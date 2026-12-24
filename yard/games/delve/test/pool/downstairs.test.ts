@@ -26,6 +26,7 @@ const WOLF: FoePut = { key: "wolf", hp: 20, full: 21 };
 const fight = (row: Row, foes: readonly FoePut[] = [STRIKES, WOLF], opts: Parameters<typeof foeFight>[2] = {}): FoeFight => foeFight(foes, row, { lit: true, ...opts });
 const line = (s: GameState) => read(s, game).enc.enemies.map((e) => ({ uid: e.uid as number, kind: e.enemy as string, hp: e.hp, max: e.maxHp }));
 const noise = (s: GameState): NoiseFight => read(s, game).enc.mech![NOISE] as unknown as NoiseFight;
+const noiseOf = (es: EncSim): NoiseFight => es.enc.mech![NOISE] as unknown as NoiseFight;
 const runOf = (s: GameState): NoiseRun => s.run.mech![NOISE] as unknown as NoiseRun;
 const seen = (s: GameState): NoiseView => ((o) => (o.screen.view === "encounter" ? (o.screen.mech![NOISE] as unknown as NoiseView) : (null as never)))(observe(game, s));
 const won = (s: GameState): boolean => s.screen.screen !== "encounter";
@@ -60,16 +61,27 @@ describe("See You Downstairs", () => {
   });
 
   it("wins a room it leaves empty, and he stands in front in the next one from its first turn, with his part of his health", () => {
-    const own = line(on(press(fight([{ kind: "sledge", tier: 4 }], [{ ...WOLF, hp: 1 }])).next, 2)).map((e) => e.kind);
+    const plain = on(press(fight([{ kind: "sledge", tier: 4 }], [{ ...WOLF, hp: 1 }])).next, 2), own = line(plain).map((e) => e.kind), sleeper = seen(plain).next;
+    expect(sleeper).not.toBeNull();
     for (const [tier, left] of [[1, 47], [2, 24], [3, 16], [4, 12]] as const) {
       const last = press(fight([hole(tier), null, null, null], [STRIKES])).next;
       expect([won(last), last.screen.screen, nextView(game, last.run)]).toMatchObject([true, "reward", [{ kind: "delve_noonman", hp: left }]]);
       const s = on(last, 2), [him, ...rest] = line(s);
       expect([him, rest.map((e) => e.kind)]).toMatchObject([{ kind: "delve_noonman", hp: left, max: 47 }, own]);
-      // He is just in: he sits out this turn's foes' turn. Nobody else sleeps there, and he waits no more.
+      // He is just in: he sits out this turn's foes' turn. Who sleeps there sleeps on beside him, and he waits no more.
       expect(read(s, game).enc.enemies[0]!.justIn).toBe(true);
-      expect([seen(s).next, seen(s).told, noise(s).below]).toEqual([null, [], undefined]);
+      expect([seen(s).next, seen(s).told, noise(s).below]).toEqual([sleeper, [], undefined]);
     }
+  });
+
+  it("stands beside who sleeps there: the noise wakes that one, a bone turns that one and not him, and he alone keeps the room from being won", () => {
+    const s = edit(on(press(fight([HOLE, null, null, null], [STRIKES])).next, 2), alone, game), him = line(s)[0]!.uid, f = { game, s, payload: "", uids: [], foes: [] }, sleeper = seen(s).next!;
+    const loud = asShown(nextTurn(f, edit(s, (es) => void (noiseOf(es).heard += 200), game), ["cavein", null, null, null])).next;
+    expect([line(loud).map((e) => e.uid === him), seen(loud).next]).toEqual([[false, true], null]);
+    const t = asShown(nextTurn(f, s, ["bone", null, null, null])).next;
+    expect([line(t).map((e) => e.uid === him), line(t)[1]!.max, seen(t).bone!.foes]).toEqual([[true, false], sleeper.hp, [line(t)[1]!.uid]]);
+    const felled = press(nextTurn(f, edit(t, (es) => void (es.enc.enemies[0]!.hp = 1), game), ["pick"]));
+    expect(won(felled.next)).toBe(true);
   });
 
   it("does it again in the next fight, and a third time in the one after", () => {

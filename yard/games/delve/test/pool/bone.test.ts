@@ -49,7 +49,7 @@ function turned(kind: string): { readonly f: FoeFight; readonly s: GameState; re
 
 describe("Throw It a Bone", () => {
   it("says what it does, and how hard, at every level", () => {
-    expect([1, 2, 3, 4].map((tier) => cardText(game, game.content.cards[kindId("bone")]!, tier))).toEqual(["", ", twice as hard,", ", 3 times as hard,", ", 4 times as hard,"].map((n) => `Wake what sleeps here. It hits the front foe instead of you${n} until the rest are down. Once a fight.`));
+    expect([1, 2, 3, 4].map((tier) => cardText(game, game.content.cards[kindId("bone")]!, tier))).toEqual(["", ", twice as hard", ", 3 times as hard", ", 4 times as hard"].map((n) => `Wake what sleeps here. It hits the front foe, not you${n}. Once a fight.`));
   });
 
   it("wakes who sleeps here as the noise does: he comes in behind the others as the Work ends, and sits that turn out", () => {

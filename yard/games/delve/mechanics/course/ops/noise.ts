@@ -116,7 +116,8 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor" | "bone
     part: "P-noise",
     fields: { times: is.whole },
     fire: (op, x) => x.port.throwBone(stepsAt(op.times, x.s.tier)),
-    words: (op, s) => `Wake what sleeps here. It hits the front foe instead of you${s.n(op.times) === 1 ? "" : `, ${timesWord(s.n(op.times))} as hard,`} until the rest are down`,
+    // 2026-12-24, as asked, word for word: "Wake what sleeps here. It hits the front foe, not you." That it leaves with the last of the rest, the fight's own rule says (noise `bone`).
+    words: (op, s) => `Wake what sleeps here. It hits the front foe, not you${s.n(op.times) === 1 ? "" : `, ${timesWord(s.n(op.times))} as hard`}`,
     // What it keeps off her and does to the others is priced where the noise prices who it woke (noise `value`).
     worth: () => 0,
     scales: () => [],

@@ -35,8 +35,8 @@ export const RISE = "rise";
 /** The pack's status Cracked Bell gives every foe each time the dark hears you (content/statuses.ts, P-quarry's). */
 export const CRACKS = "cracks";
 
-/** An arrival that came in this fight: its uid, the level it came at (S44; Rope and Bell, Toll Jar), the Rise it came with, and whether she has dropped it into the next fight, so it is not felled here. */
-export type Came = { readonly uid: number; readonly level: number; readonly rise?: number; readonly dropped?: true };
+/** An arrival that came in this fight: its uid, the level it came at (S44; Rope and Bell, Toll Jar), the Rise it came with, whether she has dropped it into the next fight, so it is not felled here, and whether she dropped it into this one (`below`). */
+export type Came = { readonly uid: number; readonly level: number; readonly rise?: number; readonly dropped?: true; readonly below?: true };
 
 /**
  * `enc.mech.noise` as A3 r1 widens it (types.ts `NoiseState`, the contract's): each arrival that came, and the noise of
@@ -186,9 +186,12 @@ export function towardWaking(es: EncSim, n: NoiseFight): number {
  * the Lake ran 100 turns, the census's T2 on Regular dev seed 1003356).
  */
 function ownFoesLeft(es: EncSim, n: NoiseFight): boolean {
-  const came = new Set((n.came ?? []).map((c) => c.uid));
-  return es.enc.enemies.some((e) => !came.has(e.uid));
+  const woke = wokeHere(n);
+  return es.enc.enemies.some((e) => !woke.has(e.uid));
 }
+
+/** Who came in here for her noise. One she dropped into this fight (See You Downstairs) stands as the room's own foes do: who sleeps here sleeps on beside him (2026-12-24, as asked). */
+const wokeHere = (n: NoiseFight): ReadonlySet<number> => new Set((n.came ?? []).flatMap((c) => (c.below === true ? [] : [c.uid])));
 
 /** Whether something the run holds keeps who sleeps by the seam from coming at all (the horn, in two of The King's fights). */
 function heldBack(es: EncSim): boolean {
@@ -206,7 +209,7 @@ function heldBack(es: EncSim): boolean {
  * price: a mark lifts every card a tier for the fight, and past the first it woke nobody.
  */
 const emptied = (es: EncSim, n: NoiseFight): boolean =>
-  heldBack(es) || (holds(es.run, "echostone") ? (n.came ?? []).length > 0 && !ownFoesLeft(es, n) : (n.came ?? []).length + n.told.length + (n.owed === null ? 0 : 1) > 0);
+  heldBack(es) || (holds(es.run, "echostone") ? wokeHere(n).size > 0 && !ownFoesLeft(es, n) : wokeHere(n).size + n.told.length + (n.owed === null ? 0 : 1) > 0);
 
 /**
  * The A3 r2 fixer (the referee's F3; LN291, B5.29-fights-end, LN154): while only foes the noise woke stand, at the start
@@ -218,8 +221,8 @@ const emptied = (es: EncSim, n: NoiseFight): boolean =>
  */
 function bolderAlone(es: EncSim, n: NoiseFight): void {
   if (es.enc.outcome !== null) return;
-  const woke = new Set((n.came ?? []).map((c) => c.uid as number));
-  const standing = es.enc.enemies.filter((e) => woke.has(e.uid as number));
+  const woke = wokeHere(n);
+  const standing = es.enc.enemies.filter((e) => woke.has(e.uid));
   if (standing.length === 0 || ownFoesLeft(es, n)) return;
   n.alone = (n.alone ?? 0) + 1;
   for (const e of standing) changeStacks(es, { unit: "enemy", uid: e.uid }, RISE, n.alone);
@@ -262,8 +265,7 @@ const toLose = (n: NoiseFight, e: EnemyState): number => Math.ceil(e.maxHp / 4) 
  * (core `arrivalOrigin`: "<moment>/<kind>#<n>").
  */
 function mustFall(es: EncSim, n: NoiseFight): readonly EnemyState[] {
-  const woke = new Set((n.came ?? []).map((c) => c.uid));
-  const own = es.enc.enemies.filter((e) => !woke.has(e.uid) && !e.origin.includes("/"));
+  const own = es.enc.enemies.filter((e) => !e.origin.includes("/") || n.came?.some((c) => c.uid === e.uid && c.below === true) === true);
   return own.length > 0 ? own : es.enc.enemies;
 }
 
@@ -394,8 +396,8 @@ export function comesForward(es: EncSim): void {
 export function throwsBone(es: EncSim, times: number): void {
   const n = fightOf(es);
   if (n === null || es.enc.outcome !== null) return;
-  const up = (n.came ?? []).filter((c) => enemyByUid(es, c.uid as EnemyUid) !== null);
-  if (up.length === 0 && n.told.length === 0 && n.owed === null) {
+  const up = [...wokeHere(n)].some((uid) => enemyByUid(es, uid as EnemyUid) !== null);
+  if (!up && n.told.length === 0 && n.owed === null) {
     if (emptied(es, n)) return;
     n.owed = arrivalLevel(es.game, es.run, n.level0 + wakingMark(es, n));
     n.woke = { turn: es.enc.turn, level: n.owed };
@@ -414,7 +416,7 @@ function goesAfterThem(es: EncSim, n: NoiseFight): void {
 /** How many times as hard this foe hits the others in Wren's place: 0 for one who hits her. */
 export function turnedTimes(es: EncSim, uid: number): number {
   const n = fightOf(es);
-  return n?.bone !== undefined && (n.came ?? []).some((c) => c.uid === uid) ? n.bone : 0;
+  return n?.bone !== undefined && wokeHere(n).has(uid) ? n.bone : 0;
 }
 
 /** Whoever is on her side stands behind the others, one who comes in after him too: her hits on the front foe are for them. */
@@ -466,12 +468,12 @@ function bringIn(es: EncSim, n: NoiseFight, who: Wait, said: () => void = () => 
   return stands(es, n, { kind: who.kind, level: who.level, rise, max: hp, left: hp }, said);
 }
 
-function stands(es: EncSim, n: NoiseFight, { kind, level, rise, max, left }: Down, said: () => void): EnemyUid {
+function stands(es: EncSim, n: NoiseFight, { kind, level, rise, max, left }: Down, said: () => void, from: Pick<Came, "below"> = {}): EnemyUid {
   const k = enemyId(kind);
   const uid = addEnemy(es, k, { origin: arrivalOrigin(es, k), cast: null, ownStep: null, from: null, hp: max, left, ...(n.bone === undefined ? { at: 0 } : {}) });
   if (rise > 0) changeStacks(es, { unit: "enemy", uid }, RISE, rise);
   n.arrived += 1;
-  n.came = [...(n.came ?? []), { uid, level, ...(rise > 0 ? { rise } : {}) }];
+  n.came = [...(n.came ?? []), { uid, level, ...(rise > 0 ? { rise } : {}), ...from }];
   said();
   return uid;
 }
@@ -941,7 +943,7 @@ export const noise: Mechanic = {
       }
       n.told = waiting;
       // The front one in front again.
-      for (const d of [...(n.below ?? [])].reverse()) stands(es, n, d, () => emit(es, "below", d.left));
+      for (const d of [...(n.below ?? [])].reverse()) stands(es, n, d, () => emit(es, "below", d.left), { below: true });
       delete n.below;
       // Held at the door in the last Work; or owed in a fight saved while a mark still owed a tell.
       comesIn(es, n);
