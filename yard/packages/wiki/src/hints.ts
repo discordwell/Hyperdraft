@@ -38,10 +38,15 @@ export type Hints = {
 /** The ids the hints may name, and the foes that need a line. */
 export type HintIds = { readonly cards: ReadonlySet<string>; readonly relics: ReadonlySet<string>; readonly foes: ReadonlySet<string> };
 
+/** Where a full stop ends no sentence. */
+const SHORT = /\b(?:Mr|Mrs|Ms|Dr|St|No)$/;
+
 /** A mistake as two parts: what beginners do, and what to do instead ("" where the line has one sentence). */
 export function mistakeOf(line: string): { readonly wrong: string; readonly instead: string } {
-  const end = /(?<!\b(?:Mr|Mrs|Ms|Dr|St|No))[.!?](?=\s+["“A-Z0-9[])/.exec(line);
-  return end === null ? { wrong: line, instead: "" } : { wrong: line.slice(0, end.index + 1), instead: line.slice(end.index + 1).trim() };
+  for (const { index } of line.matchAll(/[.!?](?=\s+["“A-Z0-9[])/g)) {
+    if (!SHORT.test(line.slice(0, index))) return { wrong: line.slice(0, index + 1), instead: line.slice(index + 1).trim() };
+  }
+  return { wrong: line, instead: "" };
 }
 
 /** What is missing from a game's hints, or names what the game does not have. Advice: each a line for whoever writes them. */
