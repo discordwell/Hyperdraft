@@ -76,8 +76,11 @@ export type WickView = {
   readonly each: number;
   /** Whom the foes' blows would land on, until your next turn: a foe, "you", or null where nothing turns them. */
   readonly lured: EnemyUid | "you" | null;
-  /** The next hits on you that miss. */
+  /** The next hits on you that miss; and how many of each foe's do as the turn ends now, by its uid. */
   readonly misses: number;
+  readonly missing: Readonly<Record<number, number>>;
+  /** Your next turn goes down to 1 energy (Owe the Ferryman). */
+  readonly owes: boolean;
 };
 
 /** What the page of a fight shows of the lantern's rules. */
@@ -387,13 +390,13 @@ const DAZZLED = 3;
 /** A foe's Block changes sides, as a card's own Block. */
 function eat(es: EncSim, uid: EnemyUid, { source }: EffectCtx): void {
   const e = enemyByUid(es, uid);
-  if (e !== null && e.block > 0) addBlock(es, PLAYER, loseBlock(es, { unit: "enemy", uid }, e.block), source);
+  if (e !== null && e.block > 0) addBlock(es, PLAYER, loseBlock(es, { unit: "enemy", uid }, e.block, PLAYER), source, { unit: "enemy", uid });
 }
 /** Whether this side of the card is for one foe, and whether this one fits it. */
 const aims = (es: EncSim, card: CardUid): boolean => { const face = faceNow(es, card); return face !== null && needsTarget(face); };
 const fits = (es: EncSim, card: CardUid, uid: EnemyUid): boolean => sideOf(es, card).only !== "block" || (enemyByUid(es, uid)?.block ?? 0) > 0;
-/** Whether the turn now starting was paid for: Owe the Ferryman, set for it by any number of them. */
-const owes = (es: EncSim): boolean => es.enc.delayed.some((line) => line.turn === es.enc.turn && line.effect.some((op) => op.op === "mech" && op.id === WICK && op.ev === "debt"));
+/** Whether the turn now starting, or the one `after` it, was paid for: Owe the Ferryman, set for it by any number of them. */
+const owes = (es: EncSim, after = 0): boolean => es.enc.delayed.some((line) => line.turn === es.enc.turn + after && line.effect.some((op) => op.op === "mech" && op.id === WICK && op.ev === "debt"));
 
 function choose(es: EncSim, s: Fight, n: number, must: boolean): void {
   s.play.burnt = 0;
@@ -569,6 +572,15 @@ function luredThen(es: EncSim): EnemyUid | "you" {
   return to === undefined ? brightest(es) ?? "you" : to === 0 ? "you" : to as EnemyUid;
 }
 
+/** Whose hits would miss, and how many, were the turn ended now. A turn that ends you is played twice, and each miss is counted once: by how many are left after it. */
+function missing(es: EncSim, s: Fight): Readonly<Record<number, number>> {
+  if (!s.misses?.length || es.enc.phase !== "player" || es.enc.outcome !== null) return {};
+  const by = new Map<number, number>(), sum: Record<number, number> = {};
+  forecastTurn(es, { listen: (e) => { if (e.e === "mech" && e.by === "wick" && e.ev === "missed" && e.about?.foe !== undefined) by.set(e.n, e.about.foe); } });
+  for (const uid of by.values()) sum[uid] = (sum[uid] ?? 0) + 1;
+  return sum;
+}
+
 /** Whether this is the last fight of all, after which no lantern counts. */
 const endsRun = (es: EncSim): boolean => atBeacon(es) && beaconGives(es) === 0 && es.run.act === es.game.content.acts.at(-1)!.act;
 
@@ -694,14 +706,14 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     const lights = tuned(es.game).carry > 0;
     if (es.enc.outcome === "victory") {
       const won = lightsAfter(es, s);
-      return lights ? worth(es, won.lit) + 1.1 * won.gave + won.heals : 0;
+      return (lights ? worth(es, won.lit) + 1.1 * won.gave + won.heals : 0) + 0.5 * waveOf(es);
     }
-    return leftStanding(es, s.raft > 0, holds(es, "boats") || everyCardBurns(es.game)) + thrown(es, s.kept ?? 0) + (lights ? worth(es, s.lit) / 2 : 0);
+    return leftStanding(es, s.raft > 0, holds(es, "boats") || everyCardBurns(es.game)) + thrown(es, s.kept ?? 0) + (lights ? worth(es, s.lit) / 2 : 0) + (1 + 2 * es.run.act) * Math.min(4, s.misses?.length ?? 0);
   },
   observe: (es, s): WickView => ({
     lit: s.lit, next: flameOf(s.lit + 1, es.game), played: es.enc.turnState.played, caught: s.caught,
     ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es), third: holds(es, "third") ? 3 - (s.plays % 3) : 0, spark: tuned(es.game).spark, everyWin: litByEveryWin(es.game), beacon: beaconGives(es),
-    won: holds(es, "neverLit") || endsRun(es) ? null : lightsAfter(es, s, es.enc.player.energy), each: endsRun(es) ? 0 : leftOn(es, 1), lured: s.decoy ? luredThen(es) : null, misses: s.misses?.length ?? 0,
+    won: holds(es, "neverLit") || endsRun(es) ? null : lightsAfter(es, s, es.enc.player.energy), each: endsRun(es) ? 0 : leftOn(es, 1), lured: s.decoy ? luredThen(es) : null, misses: s.misses?.length ?? 0, missing: missing(es, s), owes: owes(es, 1),
     dark: takesCard(es, s, cardsATurn(es.game, es.run)),
   }),
   canPlay: (es, _s, card) => {
