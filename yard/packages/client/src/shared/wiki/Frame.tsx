@@ -80,7 +80,8 @@ function PicOf(props: PicLook) {
   return <Art assetKey={assetKey} act={act} fit={fit} within={{ w, h }} {...(props.alt === undefined ? {} : { alt: props.alt })} {...(pic.startsWith("e:") ? { style: { objectPosition: "50% 100%" } } : {})} />;
 }
 
-const DRAW: Draw = { Card: CardOf, shape: 1 / TALL, tiers: (id) => facesOf(id).length, Pic: PicOf, Sign: SignIn, bare: ["t:turn"] };
+/** `bare`: END TURN says its own name, and on a step a name lies over the circles one came to read. */
+const DRAW: Draw = { Card: CardOf, shape: 1 / TALL, tiers: (id) => facesOf(id).length, Pic: PicOf, Sign: SignIn, bare: ["t:turn", "t:step"] };
 
 // ---- the page under it -----------------------------------------------------------------------------------------------------
 
