@@ -137,20 +137,21 @@ export function landsAt(b: Pick<Board, "fish" | "kin" | "hunter">, m: Measure): 
 /** Column and row of each place, in the order they are taken: there and back, so that each is beside the next. */
 const SIX: readonly (readonly [0 | 1, 0 | 1 | 2])[] = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 2], [1, 2]];
 /** Whose each place is, which her signs close, and which a hunter's ring has closed, for one fight's water (`Spots` is made new, or emptied, with each). */
-type Six = { readonly whose: Map<number, number>; signs: readonly number[]; readonly shut: number[] };
+type Six = { readonly whose: Map<number, number>; signs: readonly number[]; readonly shut: number[]; soon: ReadonlyMap<number, number> };
 const kept = new WeakMap<Spots, Six>();
 const sixOf = (spots: Spots): Six => {
   let six = kept.get(spots);
-  if (six === undefined) kept.set(spots, (six = { whose: new Map(), signs: [], shut: [] }));
+  if (six === undefined) kept.set(spots, (six = { whose: new Map(), signs: [], shut: [], soon: new Map() }));
   return six;
 };
 
 /**
  * Gives whoever has none the first place that is free, and keeps everyone else's: that of one who goes as another comes only
  * where there is no other, so that neither is on top of the other (2026-12-23: a Moray that had Bosun strike and die stood on
- * him, and nobody saw who died). A place the ring has closed is nobody's.
+ * him, and nobody saw who died). One that was shown coming has the place it was shown in, if that is free (`soon`: a fry of a
+ * Cannonball was seen on an empty place and came to that of the one it sank). A place the ring has closed is nobody's.
  */
-function take(six: Map<number, number>, ids: readonly number[], shut: readonly number[]): Map<number, number> {
+function take(six: Map<number, number>, ids: readonly number[], shut: readonly number[], soon: ReadonlyMap<number, number> = new Map()): Map<number, number> {
   const left = new Set<number>();
   for (const [id, i] of [...six]) if (!ids.includes(id)) {
     six.delete(id);
@@ -159,7 +160,8 @@ function take(six: Map<number, number>, ids: readonly number[], shut: readonly n
   for (const id of ids) if (!six.has(id)) {
     const taken = new Set([...six.values(), ...shut]);
     const open = SIX.flatMap((_, i) => (taken.has(i) ? [] : [i]));
-    const free = open.find((i) => !left.has(i)) ?? open[0] ?? -1;
+    const shown = soon.get(id);
+    const free = shown !== undefined && open.includes(shown) ? shown : open.find((i) => !left.has(i)) ?? open[0] ?? -1;
     if (free >= 0) six.set(id, free);
   }
   return six;
@@ -192,8 +194,8 @@ export function ringOf(b: Pick<Board, "fish" | "floor">, spots: Spots, n: number
  * sent, so nobody moves because another came, went or was sent out. One that joins takes the first that is free.
  */
 export function placesOfSix(spots: Spots, fish: readonly Pick<Fish, "id">[]): ReadonlyMap<number, number> {
-  const { whose, signs, shut } = sixOf(spots);
-  return take(whose, fish.map((f) => f.id), [...signs, ...shut]);
+  const { whose, signs, shut, soon } = sixOf(spots);
+  return take(whose, fish.map((f) => f.id), [...signs, ...shut], soon);
 }
 
 /** Her places nobody has and neither a sign nor a ring has closed, the one the next that joins takes before the others. */
@@ -248,6 +250,7 @@ export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Mea
   // The first to come has the place she gives it, whoever else dies of the card.
   b.fish.filter((f) => f.dies === "now" && f.room && six.has(f.id)).slice(0, come.length).forEach((f, i) => six.set(come[i]!, six.get(f.id)!));
   take(six, [...stay, ...come], [...sixOf(spots).signs, ...sixOf(spots).shut]);
+  if (come.length > 0) sixOf(spots).soon = new Map(come.flatMap((id) => (six.has(id) ? [[id, six.get(id)!] as const] : [])));
   // With all six taken, one that joins in the hunt's turn has the place of one that is sunk by then.
   const freed = b.fish.filter((f) => f.dies !== null && six.has(f.id)).map((f) => six.get(f.id)!);
   const going = new Set(b.fish.filter((f) => f.dies === "now" && !f.room).flatMap((f) => placesOfSix(spots, b.fish).get(f.id) ?? []));

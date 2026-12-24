@@ -34,7 +34,7 @@ import { COLOURS, orbsAt, signsAt } from "../board/ink/painter.ts";
 import { slotsAt, slotsBox } from "../board/ink/skin-arms.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
-import { INKED, atTheTop, attackers, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, homes, hunterTag, inkedAt, kinSize, nextWays, restOf, roomIn, tallOf, tires } from "../board/stand.ts";
+import { INKED, atTheTop, attackers, berth, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, homes, hunterTag, inkedAt, kinSize, nextWays, placesOfSix, restOf, roomIn, tallOf, tires } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
@@ -917,5 +917,16 @@ describe("a card held that has one of hers strike at once", () => {
       expect(comes.length).toBe(floor.length < 6 ? 1 : 0);
       for (const p of comes) expect(Math.hypot(p.x - dead.x, p.y - dead.y)).toBeGreaterThan(80);
     }
+  });
+
+  it("comes to the place it was shown in, also when who dies is gone before it is there", () => {
+    // Regression (2026-12-24): a Cannonball's fry was shown on an empty place, and stood where the one it sank had stood.
+    const { b, u } = held(["krill", "ghost", "fry"]);
+    const spots = new Map();
+    const [[id, shown]] = [...ghostsAt(b, spots, u)] as [[number, { x: number; y: number }]];
+    const left = b.fish.filter((f) => f.dies !== "now");
+    placesOfSix(spots, left);
+    const place = placesOfSix(spots, [...left, { id }]).get(id);
+    expect({ x: berth(place, u).x, y: berth(place, u).y }).toEqual({ x: shown.x, y: shown.y });
   });
 });
