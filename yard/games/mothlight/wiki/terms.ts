@@ -118,7 +118,7 @@ const HOLDS: Readonly<Partial<Record<Rule, readonly RoleOf[]>>> = {
   neverLit: reads(T.lantern), fee: makes(T.light), stone: makes(T.light), star: reads(T.light), reading: reads(T.light), porch: [...reads(T.light), ...makes(T.free)],
   ashpan: [...makes(T.burn), ...reads(T.soot, T.shadow)], gaff: [...reads(T.mark), ...makes(...MARKS)], dial: reads(T.later), chart: makes(T.soot), candle: makes(T.twice),
   whale: [{ term: T.flame, role: "makes", on: "you", way: "puts" }, { term: T.block, role: "reads" }],
-  ballast: reads(T.free), grate: [...makes(T.burn, T.flame), ...reads(T.hand)], glass: reads(T.flame), chain: makes(T.block),
+  ballast: reads(T.free), grate: [...makes(T.burn, T.flame), ...reads(T.hand)], glass: reads(T.flame), chain: makes(T.block), bullseye: reads(T.flame, T.energy),
 };
 
 /** What an effect, a count or a passive says of the terms core does not know. */
@@ -632,7 +632,7 @@ export const terms: GameTerms = {
         "Played, it counts as a card you played this turn, and as a card burned this fight.",
         "Flame adds to its damage.",
         `With ${eco.handCap} cards in your hand no more are made.`,
-        `An upgraded ${card("swarm")} makes every Firefly do more for the rest of the fight.`,
+        `${card("round")}, played down to 1 energy, and an upgraded ${card("swarm")} make every Firefly do more for the rest of the fight.`,
         `These make them: ${makers(T.firefly)}.`,
         unarmedRule,
       ],

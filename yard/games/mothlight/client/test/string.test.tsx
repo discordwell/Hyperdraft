@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { hasCorner } from "../../../../packages/shell/src/app/corner.ts";
+import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
@@ -18,7 +19,6 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { fight } from "../../test/table.ts";
 import type { Shape } from "../engine.tsx";
-import { cornerKey } from "../corner.ts";
 import client from "../index.tsx";
 import { LAMP_H, hooksOf, lineOf } from "../line.ts";
 import { HERO, topOf } from "../table.tsx";
@@ -41,11 +41,17 @@ function table(state: GameState | null, storage: KeyValueStore = memoryStore()) 
   if (state !== null) store.loadFixture(state as Shape["state"]);
   else {
     store.newRun("hard", { seed: 3, intro: false });
-    store.press("takeRelic:moth_flint");
+    // Whichever lantern this seed is offered first.
+    store.press(store.getSnapshot().model.legal.find((l) => l.key.startsWith("takeRelic:"))!.key);
     clock.advance(4000);
   }
   store.settleNow();
-  return { store, clock, draw: (box: DesignBox) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box }))) };
+  /** The page and what the shell lays over it: a drawer, and the corner. */
+  const draw = (box: DesignBox): string => {
+    const snap = store.getSnapshot(), at = { box, model: snap.model, send: sendOf(store) }, { drawer } = snap.shell, Corner = client.views.corner!, Drawer = drawer === null ? null : client.views.drawers[drawer]!;
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box }), Drawer && createElement(Drawer, at), hasCorner(client.views, snap) && createElement(Corner, at)));
+  };
+  return { store, clock, draw };
 }
 const frame = (id: string): GameState => client.frames.scripted().find((f) => f.id === id)!.save as GameState;
 
@@ -123,15 +129,11 @@ it("a lone relic on a phone is pressed clear of Pip's lantern", () => {
 
 // Regression (filmed, 2026-12-23): the chart's button in a fight on a desk opened a drawer the game does not have. The page
 // lay dead under nothing until Escape was pressed.
-it("opens no drawer that is not there, and the chart over a fight, with the way back on it", () => {
+it("opens no drawer that is not there", () => {
   const here = new URL("..", import.meta.url), files = readdirSync(here, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx") && !f.startsWith("test"));
   const opened = files.flatMap((f) => [...readFileSync(new URL(f, here), "utf8").matchAll(/kind: "drawer", open: "(\w+)"/g)].map((m) => m[1]!));
-  expect(opened).toContain("deck");
+  expect(opened).toContain("map");
   for (const name of opened) expect.soft(Object.keys(client.views.drawers), name).toContain(name);
-  const { store } = table(frame("fight-deal")), over = () => client.views.over?.(store.getSnapshot().model)?.name;
-  expect(over()).toBeUndefined();
-  store.send({ kind: "local", msg: { t: "chart", open: true } });
-  expect(over()).toBe("chart");
 });
 
 // Seen 2026-12-23: a press on a pile's number opened a page of the rules, and its cards could be looked at nowhere.
@@ -171,52 +173,45 @@ describe("what a fight tells the line", () => {
     expect(flares["moth_dial"]).toBe(1);
     expect(flares["moth_coat"]).toBeUndefined();
   });
+  // Regression (filmed, 2026-12-24): the Black Candle hung still while the card it lit happened twice. What a relic does by a rule of its own, and by no trigger, is told too.
+  it("a relic that works by a rule of its own, as it does", () => {
+    const works: readonly (readonly [string, readonly string[], readonly string[]])[] = [
+      ["candle", ["beam", "fold", "fold", "fold", "fold"], ["play:2", "play:1:e1"]],
+      ["grate", ["fold", "fold", "fold", "fold", "fold"], ["endTurn:"]],
+      ["dial", ["current", "fold", "fold", "fold", "fold"], ["play:1:e1"]],
+    ];
+    for (const [relic, hand, keys] of works) {
+      expect.soft(after(fight([...hand], { relics: [relic], foes: [400] }), ...keys).flares[`moth_${relic}`] ?? 0, relic).toBeGreaterThan(0);
+      expect.soft(after(fight([...hand], { relics: [relic], foes: [400] })).flares[`moth_${relic}`] ?? 0, relic).toBe(0);
+    }
+  });
   it("a heavy blow, and not a light one", () => {
     expect(after(fight(["beam", "fold", "fold", "fold", "fold"], { foes: [400] }), "play:1:e1").gust).toBeNull();
     expect(after(fight(["fold", "fold", "fold", "fold", "fold"], { hp: 12, foes: [400] }), "endTurn:").gust?.n ?? 0).toBeGreaterThan(0);
   });
 });
 
-describe("the map and the deck by their keys", () => {
-  const at = (name: string) => {
-    const { store } = table(frame(name)), model = () => store.getSnapshot().model;
-    const press = (key: string): boolean => client.views.keys({ key } as KeyboardEvent, model(), (input) => void store.send(input));
-    /** As what lies over the page hears a key: the shell gives the page none then. */
-    const over = (key: string): boolean => cornerKey(key, model(), (input) => void store.send(input), true);
-    const lies = () => ({ map: client.views.over?.(model())?.name === "chart", drawer: model().shell.drawer });
-    return { store, press, over, lies };
-  };
-  it.each(["reward", "cove", "fence", "fight-deal"])("M lays the map over %s and puts it away, and so does Escape", (name) => {
-    const { store, press, over, lies } = at(name), was = store.getSnapshot().model.legal.map((l) => l.key);
-    expect(press("m")).toBe(true);
-    expect(lies()).toEqual({ map: true, drawer: null });
-    expect(over("M")).toBe(true);
-    expect(lies()).toEqual({ map: false, drawer: null });
-    press("m");
-    store.cancel();
-    expect(lies()).toEqual({ map: false, drawer: null });
-    expect(store.getSnapshot().model.legal.map((l) => l.key)).toEqual(was);
+// The owner, 2026-12-24: "You should always have a map button that you can pull up because sometimes when you're taking a
+// card, you have to decide on the map." Its key, Escape and the press beside it are the shell's (app/corner.ts).
+describe("the map over any page", () => {
+  const sign = (html: string): string => /<button[^>]*data-control="map"[^>]*>/.exec(html)![0];
+  it.each(["reward", "cove", "fence", "fight-deal"])("comes over %s, whole, and leaves it as it was", (name) => {
+    for (const box of Object.values(BOXES)) {
+      const { store, draw } = table(frame(name)), was = store.getSnapshot().model.legal.map((l) => l.key), page = draw(box);
+      expect(sign(page)).toContain('aria-expanded="false"');
+      expect(page).not.toContain('data-region="chart"');
+      store.openDrawer("map");
+      const over = draw(box);
+      expect(over).toContain('data-region="chart"');
+      expect(sign(over)).toContain('aria-expanded="true"');
+      expect((client.views.full as Readonly<Record<string, (box: DesignBox) => unknown>>)["map"]!(box)).toEqual({ x: 0, y: 0, ...box.size });
+      expect(store.getSnapshot().model.legal.map((l) => l.key)).toEqual(was);
+      store.cancel();
+      expect(draw(box)).toBe(page);
+    }
   });
-  it("D shows the deck and puts it away, over the map too, and M goes from the deck to the map", () => {
-    const { press, over, lies } = at("reward");
-    press("d");
-    expect(lies()).toEqual({ map: false, drawer: "deck" });
-    over("d");
-    expect(lies()).toEqual({ map: false, drawer: null });
-    press("d");
-    over("m");
-    expect(lies()).toEqual({ map: true, drawer: null });
-    over("d");
-    expect(lies()).toEqual({ map: true, drawer: "deck" });
-    over("m");
-    expect(lies()).toEqual({ map: true, drawer: null });
-  });
-  it("lays no second map over the map, and the button on it stands pressed", () => {
-    const { press, lies } = at("run-map-1-2");
-    expect(press("m")).toBe(false);
-    expect(lies()).toEqual({ map: false, drawer: null });
-    const button = (name: string) => /<button[^>]*data-control="map"[^>]*>/.exec(table(frame(name)).draw(BOXES["a desk"]))![0];
-    expect(button("run-map-1-2")).toContain('aria-pressed="true"');
-    expect(button("reward")).toContain('aria-pressed="false"');
+  it("lays no second map over the map: the button on it stands pressed", () => {
+    expect(sign(table(frame("run-map-1-2")).draw(BOXES["a desk"]))).toContain('aria-pressed="true"');
+    expect(sign(table(frame("reward")).draw(BOXES["a desk"]))).not.toContain("aria-pressed");
   });
 });

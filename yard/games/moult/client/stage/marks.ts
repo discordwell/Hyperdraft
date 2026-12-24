@@ -30,6 +30,10 @@ const RULES: GlyphSet = {
   bodies: { svg: cut("M12 2.4C15.2 2.4 17 4.4 17 6.8S15.2 11.2 12 11.2S7 9.2 7 6.8S8.8 2.4 12 2.4ZM6.4 12.8C9.4 12.8 11.2 14.8 11.2 17.2S9.4 21.6 6.4 21.6S1.6 19.6 1.6 17.2S3.4 12.8 6.4 12.8ZM17.6 12.8C20.6 12.8 22.4 14.8 22.4 17.2S20.6 21.6 17.6 21.6S12.8 19.6 12.8 17.2S14.6 12.8 17.6 12.8Z"), title: "Carries its dead" },
   // A belly on the boil.
   heats: { svg: cut("M3 13H21C21 18.4 17.4 22 12 22S3 18.4 3 13Z") + line("M7 11C5.2 8.6 8.8 6.6 7 3M12 11C10.2 8.6 13.8 5.6 12 2M17 11C15.2 8.6 18.8 6.6 17 3"), title: "Boils" },
+  // A piece of leaf, cut to its size.
+  measures: { svg: cut("M12 1.4C17.6 3 21 7.4 21 12.4S17.6 21.6 12 22.8C6.4 21.6 3 17.4 3 12.4S6.4 3 12 1.4Z") + `<path d="M12 4.6V20M12 10.4L16.6 7M12 10.4L7.4 7M12 15.6L17.2 12M12 15.6L6.8 12" fill="none" stroke="#fff" stroke-width="1.6"/>`, title: "Shell she wants" },
+  // A hook with a ring hung on it.
+  carries: { svg: line("M12 1.6V8.4M12 8.4C16.4 8.4 17 13.6 12.6 13.8C10.4 13.8 9.2 12.6 9 11", 2.4) + `<path d="M12.4 12.2A5.2 5.2 0 1 1 12.39 12.2Z" fill="none" stroke="currentColor" stroke-width="2.6"/>`, title: "Your relics" },
   // Four rings of a long body, and the legs of each.
   pairs: { svg: cut([4, 9.4, 14.8, 20.2].map((x) => round(x, 12, 3.2)).join("")) + line([4, 9.4, 14.8, 20.2].map((x) => `M${x} 9.6L${x - 2} 6L${x - 0.4} 1.4M${x} 14.4L${x - 2} 18L${x - 0.4} 22.6`).join(""), 1.8), title: "Its legs" },
   // A great ball with straw in it.
@@ -97,7 +101,8 @@ const RULES: GlyphSet = {
 
   // The King. What eats a plate.
   sours: { svg: cut("M7.6 1.8C9.6 4.8 10.6 6.2 10.6 7.9A3 3 0 0 1 4.6 7.9C4.6 6.2 5.6 4.8 7.6 1.8ZM16.4 1.8C18.4 4.8 19.4 6.2 19.4 7.9A3 3 0 0 1 13.4 7.9C13.4 6.2 14.4 4.8 16.4 1.8ZM1.8 13.4H4.6A3 3 0 0 0 10.6 13.4H13.4A3 3 0 0 0 19.4 13.4H22.2V21.8H1.8Z"), title: "Sours your shell" },
-  squirts: { svg: cut("M7.6 1.8C9.6 4.8 10.6 6.2 10.6 7.9A3 3 0 0 1 4.6 7.9C4.6 6.2 5.6 4.8 7.6 1.8ZM16.4 1.8C18.4 4.8 19.4 6.2 19.4 7.9A3 3 0 0 1 13.4 7.9C13.4 6.2 14.4 4.8 16.4 1.8ZM1.8 13.4H4.6A3 3 0 0 0 10.6 13.4H13.4A3 3 0 0 0 19.4 13.4H22.2V21.8H1.8Z"), title: "Sprays when hit" },
+  // Struck, and what its tail sends out.
+  squirts: { svg: line("M16.4 21.6C21.4 16.4 23 9 19.4 2", 2.6) + cut("M14.2 16.6L10.7 18.1L11.7 21.8L8.4 19.9L6.1 23.0L5.5 19.3L1.7 19.5L4.2 16.6L1.7 13.7L5.5 13.9L6.1 10.2L8.4 13.3L11.7 11.4L10.7 15.1ZM12.4 2.6C13.8 5 14.4 5.8 14.4 7A2.2 2.2 0 0 1 10 7C10 5.8 11 5 12.4 2.6ZM5 1.4C6.4 3.8 7 4.6 7 5.8A2.2 2.2 0 0 1 2.6 5.8C2.6 4.6 3.6 3.8 5 1.4Z"), title: "Sprays when hit" },
   // A drop, and what drinks it.
   drinks: { svg: cut("M9.8 5C14 10.4 16.6 13 16.6 16.2A6.8 6.4 0 0 1 3 16.2C3 13 5.6 10.4 9.8 5ZM20.8 0.8L23.2 2.8L11.4 17.4L9 15.4Z"), title: "Drinks" },
   // An eye, and then on.
@@ -143,6 +148,10 @@ const RULES: GlyphSet = {
   copies: { svg: cut(`${round(6.3, 6, 3.3)}M1 21C1 14.4 3 10.8 6.3 10.8S11.6 14.4 11.6 21Z${round(17.7, 6, 3.3)}M12.4 21C12.4 14.4 14.4 10.8 17.7 10.8S23 14.4 23 21Z`), title: "Does what you do" },
   // A break, and the stitches over it.
   follows: { svg: cut("M1.4 5.4L10 2.4L14.4 7.2L9.6 8.4L12.2 19L6 19.6ZM11.4 9.6L19.6 7.8L22.8 20.6L14.6 22.4Z"), title: "Card for card" },
+  // A hand held out, and the shell that goes into it.
+  offers: { svg: cut("M12 1.2C16 1.2 18.8 4 19 8.4L16.6 7.4L14.2 9L12 7.4L9.8 9L7.4 7.4L5 8.4C5.2 4 8 1.2 12 1.2ZM1.4 13.4H7.4L10 15.4H15.4C17 15.4 17 18 15.4 18H11V19H16.4L21 14.6C22.6 13.6 24 15.4 22.8 16.8L17.4 22.6H1.4Z"), title: "Your squire" },
+  // Sand that has still to run down.
+  inTurns: { svg: cut("M3.4 1.4H20.6V4.4H3.4ZM3.4 19.6H20.6V22.6H3.4ZM5.6 5.6H18.4L13.4 12L18.4 18.4H5.6L10.6 12ZM12 13.2L15 17H9Z"), title: "Turns until it comes" },
   mended: { svg: cut("M3 2.4H11L9 8.4L11.6 14L9.6 21.6H3ZM14 2.4H21V21.6H12.6L14.6 14L12 8.4Z") + line("M7 5.6H17.4M7 11.4H17.4M7 17.6H17.4", 1.7), title: "Mended on the left" },
 };
 /** What stands on one of them now, where it is not its rule's own number (`marks` of a rule). */
@@ -161,7 +170,7 @@ const STATES: GlyphSet = {
   dry: { svg: cut(`${DROP}M3.6 23.4L1.2 21.4L20.2 2.6L22.6 4.6Z`), title: "Hit" },
   thirsty: { svg: line(DROP, 2.3), title: "Not hit yet" },
   // Its tail up, and nothing out of it yet; and what has come out at the root of it.
-  unhit: { svg: line(TAIL, 2.2), title: "Not hit yet" },
+  unhit: { svg: line(TAIL, 2.2), title: "Has not sprayed" },
   sprayed: { svg: line("M15.4 16C19 12.6 20.6 8 18.6 2", 2.4) + cut("M9.4 22.8C9.8 18 12.4 14.6 16.2 14.6C20 14.6 22.6 18 22.8 22.8ZM10.6 6.2C11.8 8.2 12.4 9 12.4 10A2 2 0 0 1 8.4 10C8.4 9 9.2 8.2 10.6 6.2ZM4 3C5.2 5 5.8 5.8 5.8 6.8A2 2 0 0 1 1.8 6.8C1.8 5.8 2.8 5 4 3ZM4.2 12.2C5.4 14.2 6 15 6 16A2 2 0 0 1 2 16C2 15 3 14.2 4.2 12.2Z"), title: "Has sprayed" },
   // The tail up, and a shell under it.
   tailUp: { svg: `<g transform="translate(-9 0) scale(.9)">${line(TAIL, 2.2)}</g>` + cut("M17.8 9.4C21 9.8 23.2 12.4 23.2 16S21 22.6 17.8 23C14.6 22.6 12.4 19.6 12.4 16S14.6 9.8 17.8 9.4ZM17.8 12C16.8 13.6 15.8 14.8 15.8 16.4A2 2 0 0 0 19.8 16.4C19.8 14.8 18.8 13.6 17.8 12Z"), title: "Its tail is up" },
@@ -195,6 +204,7 @@ const STATES: GlyphSet = {
   // The same, split where she got out of it.
   toCast: { svg: cut("M0.8 10.4H4.4V7.4L9 12L4.4 16.6V13.6H0.8ZM15 2.6L14 7.4L16 11.4L13.8 15.6L15.6 21.4C11.8 19.6 10.2 16 10.2 12S11.6 4.4 15 2.6ZM18.6 2.6C22 4.4 23.4 8 23.4 12S21.8 19.6 18 21.4L16.6 16L18.8 11.4L16.8 7Z"), title: "Runs for your cast" },
   toNext: { svg: cut(TO + EGG), title: "Runs for the next shell" },
+  shellsLeft: { svg: cut([3.9, 12, 20.1].map((x) => `M${x} 5C${x + 2.6} 6.2 ${x + 3.8} 9 ${x + 3.8} 12S${x + 2.6} 17.8 ${x} 19C${x - 2.6} 17.8 ${x - 3.8} 15 ${x - 3.8} 12S${x - 2.6} 6.2 ${x} 5Z`).join("")), title: "Shells still to come" },
   // The one side of it.
   half: { svg: line("M12 3.2A8.8 8.8 0 1 1 11.99 3.2Z", 2.2) + cut("M12 2.2A9.8 9.8 0 0 0 12 21.8Z"), title: "First hit" },
   // The quarter it keeps.
@@ -224,7 +234,7 @@ const WAITS: GlyphSet = {
 
 /** The same thing done or standing, by another name: the state is its rule's own number. */
 const SAME: Readonly<Record<string, string>> = {
-  bodiesLeft: "bodies", ballTo: "ball", pairsLeft: "pairs", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst", primed: "lit", atFirst: "hair", worst: "heads",
+  bodiesLeft: "bodies", ballTo: "ball", pairsLeft: "pairs", named: "measures", toNext: "carries", loosens: "carries", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst", primed: "lit", atFirst: "hair", worst: "heads", handed: "offers",
 };
 const ALL: GlyphSet = { ...RULES, ...STATES, ...WAITS };
 /** Each mark there is, once (tools/outlines.mjs --marks). */

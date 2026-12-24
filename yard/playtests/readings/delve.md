@@ -1,10 +1,10 @@
-# Delve!: the build that puts the Plug Drill beside Temper (f876ffca5), read by 23:45 UTC on 23 December 2026
+# Delve!: the King comes in three ways (the live build 9f8b9520c), read by 04:47 UTC on 24 December 2026
 
-- **A strong human should win between a quarter and a bit over half of the runs on Hard.** Our strongest test player, which chooses its cards by trial fights and looks three turns ahead, won 12 of 30 on f57d6ccfde. Three rules have changed since (Temper, one room, one boss), and no whole runs were counted on the new ones.
-- **A player with a person's habits wins next to nothing on Hard:** 0 of 30 there. Of its runs 27 reached Act 2 and 9 reached Act 3.
-- **A Lamp on the Stair is fair now.** The Ravine Climber climbs out first and grabs from turn three, where it used to strike on turn two, unannounced. Eighteen meetings begun again from their doors: 8 lost now, 11 before. The strongest player's ten doors cost 23.0 health, from 30.7, and lost 3, from 6. Whoever comes in whole loses 1 of 6; with 30 health or less, 6 of 7.
-- **No first fight is over before it begins.** None of 72 first fights ended in the first Work, whichever pair was taken. With Temper and the Plug Drill it takes three Works and 1 health (three starts). Before that change, runs opened with Temper won 2 of 14 where the player's own card won 5: Temper is a bargain, not a strong first card.
-- **The Mason has a new form.** He lays two steps after his Break and treads the ones left on his next turn, and any card laid on a step breaks it. The game's lead played twenty meetings with the strongest player: 21.2 health each, and one ended. We have not counted him ourselves. On f57d6ccfde he took 18.9.
-- **Act 2 is where runs end:** 10 of the strongest's 18 lost runs and 18 of the habits' 30, on f57d6ccfde. The Thing in the Lake ended 5 of 15 meetings, all five of runs that came in with 39 health or less. It stays as it is.
-- **What to change first:** Light the Room as an opening. Its first fight took 9 to 16 health on average, by its partner, and mostly five Works or more (seven fights, with Lamp Niche, Moonstone or Glowworm Jar), where every other pair averaged 10 or under. A new player who takes the lamp first starts hurt.
-- How: Hard only. First fights: 24 starts on this build, each opened with all three of its pairs, by the strongest player. Whole runs: 30 by each player on f57d6ccfde. Temper: fourteen starts, and the room: eighteen doors, both on b85c6338f, which has the later rules but for The Mason and the Plug Drill. Both players see only what a player sees.
+- **A strong human should win between a quarter and two thirds of the runs on Hard.** Our strongest test player, which chooses its cards by trial fights and looks three turns ahead, won 9 of 20. On the same starts it won 5 on f57d6ccfde.
+- **The Mason, at the end of Act 2, is the wall now.** He lays his steps after his Break too: he takes 28 health where he took 19, and ended 4 of 16 runs, one of which came to him with 70.
+- **The three ways of the King ask different things.** The King takes 24 health and beat 2 of ten decks, the King in His House takes 10 and beat 1, the King in Gold takes 20 and beat 3. Only one deck lost to all three.
+- **The King in Gold is all or nothing.** Seven of the ten decks strike through his number and pay nothing. The other three die, two of them from more than 60 health.
+- **The House is the light one:** eight of ten decks pay nothing.
+- **A player with a person's habits wins next to nothing on Hard,** 0 of 30 on f57d6ccfde. It was not counted again.
+- **What to change first:** a little off The Mason, then a second way to wear down the number of the King in Gold.
+- How: twenty whole runs on Hard by the strongest player, then the three Kings before the ten decks that reached them. The player sees only what a player sees.

@@ -30,7 +30,7 @@ describe("the wiki's hints", () => {
   });
 
   it("are few enough to read", () => {
-    expect(hints.ways.length).toBeLessThanOrEqual(5);
+    expect(hints.ways.length).toBeLessThanOrEqual(6);
     expect(hints.mistakes).toHaveLength(10);
     for (const says of hints.mistakes) expect(mistakeOf(says), says).toMatchObject({ wrong: expect.stringMatching(/^You /), instead: expect.stringMatching(/./) });
     for (const says of [...hints.play, ...hints.ways.flatMap((w) => w.lines), ...hints.mistakes, ...Object.values(hints.helps)]) expect(says.length, says).toBeLessThan(260);

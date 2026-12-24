@@ -93,6 +93,13 @@ export const CARDS: Readonly<Record<string, readonly number[]>> = {
   dance: [-1.4, 0.2, 10.6, 19],
   swarm: [-0.7, 0.4, 3.2, 6.5],
   chorus: [7.6, 12.3, 5.6, 5.9],
+  keelhaul: [5, 10.6, 6.3, 10.6],
+  rocksalt: [1.9, 1.9, 4, 4.7],
+  elmo: [-0.7, -0.7, 0, 0.2],
+  sandbar: [2.1, 3.1, 4.9, 6.3],
+  current: [5.5, 8.8, 4, 5.2],
+  sandflies: [2.2, 3.1, 6.3, 7.2],
+  round: [0.1, 1, 5.2, 7.1],
 };
 
 /** In a deck with no plan, then in one of each kind, in the order of content/deck-kinds.ts. */
@@ -145,4 +152,7 @@ export const RELICS: Readonly<Record<string, readonly number[]>> = {
   wreck: [13.6, 11.7, 13, 14.4, 7.9, 13.6, 16],
   chain: [2.9, 3.7, 4.1, 3.6, 1.5, 1, 5.3],
   glass: [2.9, 7, 12.1, 2.8, 1.2, 1.8, 2.9],
+  port: [10.7, 16.2, 14.8, 8.7, 6.4, 9.1, 17.2],
+  turning: [15.9, 13.6, 22.6, 9.1, 10.7, 12.1, 18.2],
+  bullseye: [3.7, 4, 5.9, 0.5, 1.3, 1.4, 4.9],
 };
