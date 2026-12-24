@@ -58,6 +58,7 @@ import { carriedWords } from "../mechanics/road/terms.ts";
 import { standsOnTrain } from "../mechanics/road/train.ts";
 import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
 import { flungAt } from "../mechanics/train/fling.ts";
+import { showsOn, showsOver } from "../mechanics/train/foe-words/bottles.ts";
 import { betsOn } from "../mechanics/train/foe-words/bets.ts";
 import { burstIn } from "../mechanics/train/foe-words/bursts.ts";
 import { asNow } from "../mechanics/train/foe-words/table.ts";
@@ -319,8 +320,10 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   const [highball, wide] = [ahead("highball"), ahead("wide")];
   const struck = o.screen.enemies.flatMap((e) => (e.intent?.nothing === "falls" ? [[String(e.uid), intentNow(es, e.uid)!] as const] : []));
   // One that moves twice a turn makes the next of them this turn too, and that one stands over its head already.
+  const later = showsOn(ctx).length === 0 ? es : quiet(g, cloneState(s.inner));
+  if (later !== es) showsOver(ctxOf(later, trainIn(later)!));
   const coming = o.screen.enemies.flatMap((e) => {
-    const moves = movesToCome(es, e.uid, asNow(ctx, String(e.enemy), e.uid as number)?.twice === true ? 1 : 0, ts.again?.[String(e.uid)] ?? 0);
+    const moves = movesToCome(later, e.uid, asNow(ctx, String(e.enemy), e.uid as number)?.twice === true ? 1 : 0, ts.again?.[String(e.uid)] ?? 0);
     return moves === null ? [] : [[String(e.uid), moves] as const];
   });
   const fight: FightObs = {

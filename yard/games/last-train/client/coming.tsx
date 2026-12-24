@@ -19,7 +19,7 @@ type Order = { readonly once: readonly (readonly Sign[])[]; readonly round: read
 /**
  * A move's signs with their numbers: the ones that stand over the foe when its turn comes (table.tsx `intentOf`). A hit that
  * counts something as it lands says how much for each, as the foe's page in the wiki does, and the Strength it adds to the
- * whole: how many there will be by then nobody knows.
+ * whole: how many there will be by then nobody knows. So does one that drinks the bottles left.
  */
 function signsOf(kind: string, move: IntentView, strength: number, hard: boolean): readonly Sign[] {
   const does = game.content.enemies[kind as keyof typeof game.content.enemies]?.pattern.actions.find((a) => a.id === move.action);
@@ -30,7 +30,7 @@ function signsOf(kind: string, move: IntentView, strength: number, hard: boolean
     const { glyph, n, times } = chips[i]!;
     const word = p.part === "mech" || (p.part === "hit" && p.text !== undefined) ? words.shift() : undefined;
     const each = word === undefined ? undefined : FOR_EACH[word.ev];
-    if (each !== undefined && typeof word!.n === "number") return { glyph, n: `${word!.n}${each}${strength > 0 ? ` + ${strength}` : ""}` };
+    if (each !== undefined && typeof word!.n === "number") return { glyph, n: `${word!.n}${each}${strength > 0 && p.part === "hit" ? ` + ${strength}` : ""}` };
     return { glyph, n: n === null ? "" : times > 1 ? `${n}×${times}` : String(n) };
   });
 }

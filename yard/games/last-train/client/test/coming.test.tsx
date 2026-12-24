@@ -5,7 +5,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { EnemyView, GameState } from "../../../../packages/core/src/index.ts";
+import type { CardId, EnemyView, GameState } from "../../../../packages/core/src/index.ts";
 import { legalActions, step } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -45,7 +45,7 @@ const without = (strength: number) => ([glyph, n]: readonly [string, string]): r
   return [glyph, `${Number(each) - strength}${times === undefined ? "" : `×${times}`}`];
 };
 
-const started = (key: FightKey): GameState => edit(fightStart(game, { caseId: fight(key), deck: Array.from({ length: 8 }, () => ({ card: card("brace"), tier: 0 })), relics: [], hp: 70, maxHp: 80, flatcars: 4, seed: 5 }), (es) => void (es.run.hp = es.run.maxHp = 1e6), game);
+const started = (key: FightKey, first?: { readonly card: CardId; readonly tier: number }): GameState => edit(fightStart(game, { caseId: fight(key), deck: Array.from({ length: 8 }, (_, i) => (i > 3 && first !== undefined ? first : { card: card("brace"), tier: 0 })), relics: [], hp: 70, maxHp: 80, flatcars: 4, seed: 5 }), (es) => void (es.run.hp = es.run.maxHp = 1e6), game);
 const seen = (s: GameState): { readonly foes: readonly EnemyView[]; readonly fight: FightObs } | null => {
   const o = client.engine.observe({ inner: s, seam: [] });
   return o.inner.screen.view !== "encounter" || o.fight == null ? null : { foes: o.inner.screen.enemies, fight: o.fight };
@@ -119,6 +119,28 @@ describe("a foe's moves to come", () => {
     expect(signs(ended(ended(s)))).toEqual([[0, ["car-hit", "hit"]], [0, ["hit", "car-hit"]]]);
   });
 
+  it("begin with what it was made to do again, one that moves twice a turn with both", () => {
+    for (const [key, tier, turns] of [["a1_gate", 1, 2], ["a1_gate", 0, 1], ["a3_devil", 1, 2]] as const) {
+      const s = started(key, { card: card("deja_moo"), tier });
+      const foe = seen(s)!.foes[0]!;
+      const play = legalActions(game, s).find((l) => l.action.t === "play" && l.action.target === foe.uid && String(s.run.deck[l.action.card]!.card) === String(card("deja_moo")))!;
+      const r = step(game, s, play.action);
+      if (!r.ok) throw new Error(JSON.stringify(r.rejected));
+      const plain = (e: EnemyView): Move => over(e).map(without(strengthOf(e)));
+      const at = seen(r.state)!, here = at.foes[0]!, { once } = told(here, at.fight)!;
+      const each = once.length / turns;
+      expect([key, each]).toEqual([key, key === "a3_devil" ? 2 : 1]);
+      let next = r.state;
+      for (let i = 0; i < turns; i++) {
+        next = ended(next);
+        const e = seen(next)!.foes[0]!;
+        expect(once[i * each]!.map(without(strengthOf(here))), `${key}: turn ${i + 1}`).toEqual(plain(e));
+        expect(plain(e)).toEqual(plain(here));
+        if (i === 0) expect(told(e, seen(next)!.fight)!.once.length, `${key}: once made, one less`).toBe(once.length - each);
+      }
+    }
+  });
+
   it("take in the Strength it gains, and say of a hit that counts your carriages how much it is for each", () => {
     const s = started("a1_gate");
     const strong = seen(edit(s, (es) => void es.enc.enemies.forEach((e) => ((e.statuses as Record<string, number>)["grit"] = 4)), game))!;
@@ -126,6 +148,19 @@ describe("a foe's moves to come", () => {
     const papers = FIGHT_KEYS.map((k) => seen(started(k))!).find((x) => x.foes.some((e) => String(e.enemy) === "notice_imp"))!;
     const man = papers.foes.find((e) => String(e.enemy) === "notice_imp")!;
     expect(told(man, papers.fight)!.round.flat().map(([, n]) => n)).toContain("3 a carriage");
+  });
+
+  // Found as his fight was joined with these signs (2026-12-24): a bottle drunk made every later act of his say double.
+  it("count no encore of this turn's in a later one, and say of the bottles left how much each gives", () => {
+    const s = started("a1_show"), at = seen(s)!, sulfur = at.foes[0]!;
+    const row = told(sulfur, at.fight)!;
+    expect(row.round.flat().filter(([glyph]) => glyph === "bottle").map(([, n]) => n)).toEqual(["1 a bottle", "1 a bottle", "1 a bottle"]);
+    const bottle = legalActions(game, s).find((l) => l.action.t === "play" && ["horsepower", "eye_opener"].includes(String(s.run.deck[l.action.card]!.card)))!;
+    const r = step(game, s, bottle.action);
+    if (!r.ok) throw new Error(JSON.stringify(r.rejected));
+    const drunk = seen(r.state)!;
+    expect(over(drunk.foes[0]!)).not.toEqual(over(sulfur));
+    expect(told(drunk.foes[0]!, drunk.fight)).toEqual(row);
   });
 
   it("say of a foe in the smoke its whole order from the top, so where it stands in it stays hidden", () => {

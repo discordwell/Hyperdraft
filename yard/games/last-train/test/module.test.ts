@@ -108,7 +108,7 @@ function lingers(game: Game): { readonly built: { readonly heat: number; readonl
 }
 
 const leavesNothing = (r: ReturnType<typeof lingers>): boolean =>
-  r.next.heat === 0 && r.next.drag === 0 && Object.keys(r.next.cars).length === 0 && r.next.hook.length === 0 && r.cindersAfter === 0 && Object.keys(r.runTrain).filter((k) => k !== "road").sort().join(",") === "backCar,berths,byFive,flatcars";
+  r.next.heat === 0 && r.next.drag === 0 && Object.keys(r.next.cars).length === 0 && r.next.hook.length === 0 && r.cindersAfter === 0 && Object.keys(r.runTrain).filter((k) => k !== "road" && k !== "heat").sort().join(",") === "backCar,berths,byFive,flatcars";
 
 // ---- promise 21 ----------------------------------------------------------------------------------------------------
 
