@@ -191,7 +191,7 @@ function barring(t, now, pen) {
 }
 /** The armor of a great ship that is pointed at: a shield with its number at each of its sides. */
 function shields(t, now, pen) {
-  const g = t.focus === 'me' ? now.me : t.focus === 'him' || t.shields === 'him' ? now.him : null; if (!g?.armor || t.held) return []; const { px, flat, UP } = t.scene, [aft, fore] = rowsOf(g), at = { port: [-0.3, -1.95], starboard: [-0.3, 1.95], bow: [fore + 1.1, 0], stern: [aft - 1.1, 0] }
+  const g = t.focus === 'me' ? now.me : t.focus === 'him' || t.shields === 'him' ? now.him : null; if (!g?.armor || t.held) return []; const { px, flat, UP } = t.scene, [aft, fore] = rowsOf(g), at = { port: [-1.4, -1.95], starboard: [-1.4, 1.95], /* between the bays: what lies in them has its name beside it */ bow: [fore + 1.1, 0], stern: [aft - 1.1, 0] }
   return Object.entries(at).filter(([side]) => side !== t.flank).map(([side, [u, o]]) => ({ key: `shield ${side}`, html: pen.shield(px(flat(from(g, u, o)), UP * 0.5), g.armor[side].armor), layer: 2 }))
 }
 /** No two labels over each other: each stands on the first side of its foe where nothing else does. Whoever fires now chooses first. */
@@ -244,10 +244,10 @@ function clear(t) {
   }
   const small = bodies(t.seen).filter((q) => q.id !== 'me' && q.id !== 'him').map((q) => t.scene.framed(q.id)).filter(Boolean).concat([...t.glass.svg.querySelectorAll('[data-key^=gone],[data-key^=clamp],[data-key^=dry]')].map((e) => plain(e.getBoundingClientRect()))) // and no number and no button on a ship or on a cross (the lead, 2026-12-23, letter 42: "no sign covers a ship")
   // The button that is pointed at stays under the pointer, and all else gives way to it. (A stranger, 2026-12-23: the ×2 "slid from under my pointer, the press did nothing, I ended the turn: no win". What it showed took its place.)
-  const button = (e) => e.querySelector('button[data-key]'), mid = (e) => { const b = button(e).getBoundingClientRect(); return [(b.left + b.right) / 2, (b.top + b.bottom) / 2] }, on = all.findIndex((e) => button(e)?.dataset.key === t.over), at = on >= 0 && stood?.state === t.state && stood.at.get(t.over)
+  const button = (e) => e.querySelector('button[data-key]'), shut = [...t.glass.svg.querySelectorAll('[data-key^=shield]')].map((e) => plain(e.getBoundingClientRect())), mid = (e) => { const b = button(e).getBoundingClientRect(); return [(b.left + b.right) / 2, (b.top + b.bottom) / 2] }, on = all.findIndex((e) => button(e)?.dataset.key === t.over), at = on >= 0 && stood?.state === t.state && stood.at.get(t.over)
   if (at) { const [e] = all.splice(on, 1), [r] = boxes.splice(on, 1), [x, y] = mid(e).map((v, i) => at[i] - v); moves.push([e, x, y]); stand.push({ left: r.left + x, right: r.right + x, top: r.top + y, bottom: r.bottom + y }) }
   boxes.forEach((r, i) => {
-    if (r.right < r.left) return; if (firm(all[i])) return void stand.push(r); const best = seek(r, all[i].matches('.next') ? (phone ? 60 : 90) : phone ? 110 : 170, all[i].classList.contains('line') ? hulls : all[i].matches('.less,.work,.able,.then,.stuck') ? small : [])
+    if (r.right < r.left) return; if (firm(all[i])) return void stand.push(r); const best = seek(r, all[i].matches('.next') ? (phone ? 60 : 90) : phone ? 110 : 170, all[i].classList.contains('line') ? [...hulls, ...shut] : all[i].matches('.less,.work,.able,.then,.stuck') ? small : [])
     if (best.x || best.y) moves.push([all[i], best.x, best.y]); stand.push({ left: r.left + best.x, right: r.right + best.x, top: r.top + best.y, bottom: r.bottom + best.y })
   })
   for (const [e, x, y] of moves) { e.style.left = `${x.toFixed(0)}px`; e.style.top = `${y.toFixed(0)}px` }
@@ -508,7 +508,7 @@ function sinkable(t, him, all) {
 /** A side of him is pointed at: all of hers together less his armor, "10 − 3: 7" (the lead's words, 2026-12-23), as long as nobody has gone there with all of it. */
 function asked1(t, g, side, q, there) {
   const { armor: n } = g.armor[side], [aft, fore] = rowsOf(g), [a, o] = { port: [0, -1], starboard: [0, 1], bow: [1, 0], stern: [-1, 0] }[side], end = a > 0 ? fore : aft, { high, flat, UP, unit } = t.scene, [l, r] = a ? [from(g, end + a * 0.7, -1.5), from(g, end + a * 0.7, 1.5)] : [from(g, aft - 0.5, o * 1.7), from(g, fore + 0.5, o * 1.7)]
-  high.line([flat(l), flat(r)], 5 * unit, q.all ? HERS : PALE, 1, { y: UP }); if (q.all && there === q.all) return // nobody can add to what goes there already, and that is drawn
+  if (q.all) high.line([flat(l), flat(r)], 3 * unit, HERS, 1, { y: UP }); if (q.all && there === q.all) return // nobody can add to what goes there already, and that is drawn
   t.tag(flat(from(g, a && end + a * 2, o * 2.5)), 0, !q.all ? `<i>${n}</i>` : n ? `<b>${q.all}</b>−<i>${n}</i>:<em>${Math.min(q.through, g.most ?? 99)}</em>${q.through > g.most ? '<small>at most</small>' : ''}` : `<em>${Math.min(q.all, g.most ?? 99)}</em>${q.all > g.most ? '<small>at most</small>' : ''}`, `armor his asked${n ? '' : ' bare'}`)
 }
 /** Where a foe's words stand: away from her rail. */

@@ -98,7 +98,7 @@ export function signs(t, q, { dim = () => 1, seen, after, was = null, stage = 'r
       const works = b.hurts || mine && !b.stops && (b.kills || b.dmg > 0 || b.lost)
       if (b.stops) { // it comes to nothing there
         to(big ? 0 : Math.min(d * 0.4, half(b.to) * 0.8)); const key = `${b.to} ${b.side ?? ''}`, first = !barred.has(key), more = first && b.stops.more > 0 && mine ? b.stops.more : null; if (b.stops.why !== 'guard') barred.add(key)
-        put(`blow ${b.by} ${b.to} ${b.part}`, pen.line(p0, p1, mine ? HERS : THEIRS) + pen.bar(p1, [p1[0] - p0[0], p1[1] - p0[1]], more), k, 1)
+        put(`blow ${b.by} ${b.to} ${b.part}`, pen.line(p0, p1, mine ? HERS : THEIRS) + pen.bar(p1, [p1[0] - p0[0], p1[1] - p0[1]], more), k, 1); const by = b.stops.why === 'guard' && body.get(b.stops.who); if (by) put(`guard ${b.by}`, pen.dots(p1, P(by.at, 6), mine ? THEIRS : HERS), 0.8 * k, 1) // and who does it
       } else if (works) { if (!big) to(Math.min(d * 0.3, half(b.to) * 0.35)); put(`blow ${b.by} ${b.to} ${b.part}`, pen.beam(p0, p1, { color, w: b.kills && !big ? 12 : b.how === 'gun' || b.how === 'torpedo' || b.how === 'shot' ? 22 : 18, star: b.to === 'me' ? 22 : 0 }), k, 1) }
       else put(`blow ${b.by} ${b.to} ${b.part}`, pen.line(p0, p1, mine ? HERS : THEIRS), k, 1)
     }
@@ -110,6 +110,7 @@ export function signs(t, q, { dim = () => 1, seen, after, was = null, stage = 'r
   function seenFrom(g, [x, y]) { const [u, v] = g.facing, [a, b] = [x - g.at[0], y - g.at[1]]; return [a * u + b * v, b * u - a * v] }
   /** Where on a great ship a blow lands: at the outer edge of the part, there where it comes to. */
   function place(b, g) {
+    if (b.part === '') { const [aft, fore] = g.long ?? [-3, 3], [a, o] = seenFrom(g, b.from ?? b.at); return Math.abs(o) > 1.4 ? on(g, Math.max(aft, Math.min(fore, a)), Math.sign(o) * 1.32) : on(g, a > 0 ? fore + 0.42 : aft - 0.4, o) } // stopped before it is anywhere on her: at her rail, on the side it comes from
     const p = b.pose[b.to], [x, y] = b.at ? [b.at[0] - p.at[0], b.at[1] - p.at[1]] : [0, 0], [u, v] = p.facing; let a = x * u + y * v, o = y * u - x * v
     if (typeof b.part === 'number') { a = BERTHS[b.part % 3] + Math.max(-0.4, Math.min(0.4, a - [2, 0, -2][b.part % 3])); o = b.part < 3 ? -1.28 : 1.28 } else if (b.part === 'bow') { a = (g.long?.[1] ?? 3) + 0.42 - Math.max(0, Math.abs(o) - 0.5) * 0.7; o = Math.max(-1.3, Math.min(1.3, o)) } else if (b.part === 'stern') { a = (g.long?.[0] ?? -3) - 0.4; o = Math.max(-1.2, Math.min(1.2, o)) } else o = b.part === 'port' ? -1.32 : 1.32
     return on(g, a, o)

@@ -33,6 +33,8 @@ export function pens(phone) {
     hollow: (a, b, w = 20) => `<path d="${wedge(a, b)(w * k * 0.17, w * k / 2)}" fill="${RIM_IN}" fill-opacity=".55" stroke="${HARM}" stroke-width="${W(2.4, 1.6)}" stroke-linejoin="round"/>`,
     /** a thin line of what comes to nothing, or of what is no blow */
     line: (a, b, color, w = W(2.9, 1.8)) => `<path d="${L([a, b])}" stroke="${DARK}" stroke-width="${f(w + 3)}" opacity=".5"/><path d="${L([a, b])}" stroke="${color}" stroke-width="${f(w)}"/>`,
+    /** who does it, from where it is done */
+    dots: (a, b, color) => `<path d="${L([a, b])}" stroke="${color}" stroke-width="${W(2.6, 1.8)}" stroke-linecap="round" stroke-dasharray="0 ${W(7, 5)}"/>`,
     /** gone when the turn is over: red on what is hers, white on what is his; hollow: the turn after */
     cross: ([x, y], mine, r = W(14, 8), later = false) => { const d = `M${f(x - r)} ${f(y - r)}L${f(x + r)} ${f(y + r)}M${f(x + r)} ${f(y - r)}L${f(x - r)} ${f(y + r)}`, line = (tone, w) => `<path d="${d}" stroke="${tone}" stroke-width="${f(w)}" stroke-linecap="square"/>`; return later ? line(mine ? HARM : PALE, r * 0.8) + line(RIM_IN, r * 0.8 - W(4.8, 3)) : line(mine ? PALE : '#0a0f19', r * 0.84) + line(mine ? HARM : PALE, r * 0.46) },
     /** stopped there, across the way it came; more: so many more and something comes of it */
