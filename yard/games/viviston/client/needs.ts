@@ -37,14 +37,14 @@ const small = (all: readonly Need[]): Promise<unknown> => Promise.allSettled(all
 // Until it is known where the page goes on, nothing large of the title has the line: a button that was pressed before the script was here may have a page behind it that is waited for already (asked for so, 2026-12-24).
 let clear = (): void => undefined;
 if (typeof document !== "undefined" && document.querySelector(".hf-start") !== null) { keepsClear(new Promise<void>((done) => { clear = done; setTimeout(done, 2 * LONGEST_MS); })); }
-/** Whether one was. It is done as the title first stands there, and nothing on the button says so any more then. */
-const EARLY = typeof document !== "undefined" && document.querySelector(".hf-start[data-kept-press]") !== null;
+/** Whether one was, whose page has not been asked for yet. It is done as the title first stands there, and nothing on the button says so any more then. */
+let early = typeof document !== "undefined" && document.querySelector(".hf-start[data-kept-press]") !== null;
 
 /** The run that Continue goes on with, as the title has it. The script and the small copies for its page are asked for as the title stands there, then the page's own pictures, and behind them the large ones of the title itself (asked for so, 2026-12-24). */
 let kept: Observation | null = null, told = false;
 export const goesOnWith = (): Observation | null => kept;
 export function willGoOn(obs: Observation | null): void {
-  if (told && kept === obs) return; told = true; kept = obs; if (obs === null) { if (!EARLY) { void small(FIGHTS); void lettersCome(); clear(); } return; }
+  if (told && kept === obs) return; told = true; kept = obs; if (obs === null) { if (!early) { void small(FIGHTS); void lettersCome(); clear(); } return; }
   const page = pageName(routeOf(obs)), all = (): readonly Need[] => needsOf(page, obs);
   void Promise.all([small(all()), script(page)?.()]).then(() => small(all())).then(() => large(all())).then(clear);
 }
@@ -55,15 +55,16 @@ const isMet = (need: Need): boolean => (typeof need === "string" ? seen(need) !=
 function sharpOrSoft(all: readonly Need[], until: number): Promise<unknown> | null {
   for (const n of all) if (typeof n !== "string") n.then(() => settled.add(n), () => settled.add(n));
   const wanting = all.filter((n) => !isMet(n)); if (wanting.length === 0) { clear(); return null; }
-  return Promise.race([large(wanting), Promise.all([small(wanting), after(Math.max(0, until - performance.now()))]), after(LONGEST_MS)]).then(() => { void small(FIGHTS); soften(inOrder(wanting.filter((n) => typeof n === "string"))); clear(); });
+  // The script and the small copies have the line before any large picture: without them nothing of the page is seen (measured 2026-12-24: beside 900 KB of pictures the script of a fight came after ten seconds instead of two).
+  const least = small(wanting), sharp = least.then(() => large(wanting));
+  return Promise.race([sharp, Promise.all([least, after(Math.max(0, until - performance.now()))]), after(LONGEST_MS)]).then(() => { void small(FIGHTS); soften(inOrder(wanting.filter((n) => typeof n === "string"))); clear(); });
 }
 /** The same for a page: what it needs besides may be known only when its script is here (`its`), and without that it does not come at all (`behind` in `index.tsx`). */
 function comes(all: () => readonly Need[], its: (() => Promise<unknown>) | null, until: number): Promise<unknown> | null {
   const now = sharpOrSoft(all(), until); return its === null ? now : Promise.all([now, its().then(() => sharpOrSoft(all(), until))]);
 }
-const BEGAN = performance.now(), BEGINS = 2000;
 /** Until when what a press brings is waited for: five seconds from that press (asked for so, 2026-12-24). One that was made before the script was here is done as that begins, and has had its time by then: its page comes with the small copies. */
-const fromNow = (): number => { const now = performance.now(); return now - BEGAN < BEGINS ? 0 : now + LONGEST_MS; };
+const fromNow = (): number => { const past = early; early = false; return past ? 0 : performance.now() + LONGEST_MS; };
 let until: number | null = null;
 /** For the page that a press on the title brings: she stands there as she did for so long, and the button is lit. The page has what is left of its time then. A run that is yet to begin has half of it, for what every first chart shows; then that chart is there with her, and what else is on it stands there softly. */
 export function awaits(obs: Observation | null): Promise<unknown> | null { const page = pageName(routeOf(obs)); until = fromNow(); return comes(() => needsOf(page, obs), script(page), obs === null ? until - LONGEST_MS / 2 : until); }
