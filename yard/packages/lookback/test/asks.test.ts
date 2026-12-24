@@ -69,7 +69,7 @@ type Play = Extract<Job, { t: "play" }>;
 async function toldOf(fight: FightKept, won: ((job: Play) => boolean) | null = null): Promise<Told> {
   const turns = turnsOf(r, fight)!, all: Told[] = [];
   let ms = 0;
-  await lookBack(r, fight, {}, { now: () => (ms += 1), tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => (job.t === "play" && won !== null ? { won: won(job), hp: 10, turns: 1 } : answer(r, turns, job))) });
+  await lookBack(r, fight, { now: () => (ms += 1), tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => (job.t === "play" && won !== null ? { won: won(job), hp: 10, turns: 1 } : answer(r, turns, job))) });
   return all.at(-1)!;
 }
 

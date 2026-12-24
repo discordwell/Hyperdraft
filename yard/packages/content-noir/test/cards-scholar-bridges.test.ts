@@ -317,9 +317,9 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
       "You may Exhaust a card from your hand. Gain 4 Block, plus 2 for each card Exhausted this case.",
       "Costs 0. You may Exhaust a card from your hand. Gain 4 Block, plus 2 for each card Exhausted this case.",
     ],
-    ["By the Book", "common", 1, "attack", ["boot", "lens", "book"], "Deal 4 damage once for each step still to fill.", "Deal 4 damage once for each step still to fill. If only 1 step is still to fill, Fill 2."],
+    ["Unfinished Business", "common", 1, "attack", ["boot", "lens", "book"], "Deal 4 damage once for each step still to fill.", "Deal 4 damage once for each step still to fill. If only 1 step is still to fill, Fill 2."],
     [
-      "See Through Him", "common", 1, "skill", ["lips", "key", "book"],
+      "Anything Goes", "common", 1, "skill", ["lips", "key", "book"],
       "Every symbol in your hand is wild this turn.",
       "Every symbol in your hand is wild this turn. Your spend limit is 1 higher this turn.",
     ],
@@ -349,7 +349,7 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
     ["Called Shot", "common", 1, "attack", ["boot", "lens"], "Next turn, deal 18 damage.", "Each of your next 2 turns, deal 18 damage."],
     ["Mean Streak", "uncommon", 1, "habit", ["boot", "lips"], "Gain 2 Grit. Each time you gain any Grit, apply 2 Bleeding to all enemies.", "Costs 0. Gain 2 Grit. Each time you gain any Grit, apply 2 Bleeding to all enemies."],
     ["Knock Heads", "uncommon", 1, "attack", ["boot", "key"], "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies again.", "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies twice more."],
-    ["Shake Him Down", "common", 1, "attack", ["boot", "book"], "Deal 6 damage. If you have 4 or more Grit, Fill 1.", "Gain 1 Grit. Deal 6 damage. If you have 4 or more Grit, Fill 1."],
+    ["Shake the Truth Out", "common", 1, "attack", ["boot", "book"], "Deal 6 damage. If you have 4 or more Grit, Fill 1.", "Gain 1 Grit. Deal 6 damage. If you have 4 or more Grit, Fill 1."],
     [
       "Get It in Writing", "uncommon", 1, "skill", ["lips", "book"],
       "Draw 1 card. If the target has 2 or more different statuses, Fill 1.", "Apply 1 Shaken. Draw 1 card. If the target has 2 or more different statuses, Fill 1.",
@@ -405,7 +405,7 @@ describe("Scholar, the doubled pool", () => {
     expect(enc(done(play(G, begin(["weed_out"]), 1))).player.block).toBe(4);
   });
 
-  it.each([[false, [4]], [true, [4]]])("By the Book (upgraded %s) hits 4 once for each step still to fill, one hit %j on the last", (up, last) => {
+  it.each([[false, [4]], [true, [4]]])("Unfinished Business (upgraded %s) hits 4 once for each step still to fill, one hit %j on the last", (up, last) => {
     const none = act(G, begin([{ card: "by_the_book", upgraded: up }], { case: "sb_steps2" }), { t: "play", card: cardUid(1), target: 2 as never });
     expect([hits(none.events), hp(none.state, 1), energy(none.state)]).toEqual([[4, 4, 4], 200, 2]);
     const s = twoFilled({ card: "by_the_book", upgraded: up }, "sb_steps2");
@@ -414,7 +414,7 @@ describe("Scholar, the doubled pool", () => {
     expect([hits(r.events), caseShape(r.state)]).toEqual([last, ["done", "done", up ? "2/40" : "0/40"]]);
   });
 
-  it("By the Book: with the target down, the hits left land on the next enemy", () => {
+  it("Unfinished Business: with the target down, the hits left land on the next enemy", () => {
     const s = edit(begin(["by_the_book"], { case: "sb_steps2" }), (x) => void (enc(x).enemies[0]!.hp = 4));
     expect(enc(play(G, s, 1, 1)).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 192]]);
   });
@@ -544,7 +544,7 @@ describe("bridges, the doubled pool", () => {
     [false, 4, [10], "1/40"],
     [true, 0, [7], "0/40"],
     [true, 3, [10], "1/40"],
-  ])("Shake Him Down (upgraded %s) at %i Grit hits %j, and fills 1 with 4 or more Grit: %s", (up, g0, h, filled) => {
+  ])("Shake the Truth Out (upgraded %s) at %i Grit hits %j, and fills 1 with 4 or more Grit: %s", (up, g0, h, filled) => {
     const r = act(G, grit(begin(["shake_him_down"], { up }), g0), { t: "play", card: cardUid(1), target: 2 as never });
     expect([hits(r.events), caseShape(r.state), enc(r.state).player.statuses.grit, energy(r.state)]).toEqual([h, [filled], g0 + (up ? 1 : 0), 2]);
   });

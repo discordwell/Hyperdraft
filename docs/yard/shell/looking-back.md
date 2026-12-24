@@ -82,12 +82,12 @@ lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { t
   one, as on a phone. `labels` gives the two buttons' words as the game's other buttons are written. `onShow` runs before SHOW ME takes the stage: a drawer that holds the button shuts itself there.
 - **Other places ask `useLostFight()`** (`src/lookback/asking.ts`): the fight the last run was lost in, or null. `fight.id` is its
   encounter's. The answer is one for the page: two places that show it show the same, and it is asked once.
-- **Words.** Cards and foes go by the names the player reads, and END TURN is said by itself. A key that is neither a card nor the end of
-  the turn gets its words in the second argument of `serve` (`Words` in `packages/lookback/src/words.ts`). Last Train says
-  its lever that way: "pulled the lever to HIGHBALL". The second argument of `step` is what stood there, so that a word can
-  depend on it. `not` is what leaving the step out is called ("let a ghost wait"), and `who` the name in it that becomes
-  "it" the second time. `together` says several steps as one: "sent three ghosts to guard". More than three things are not told
-  one by one: SHOW ME plays them. `card` is a card's name, for a page that writes it otherwise than core's `cardLabel`.
+- **Words.** Cards and foes go by the names the player reads, and END TURN is said by itself. A step whose name does not
+  turn into what was done (`session/did.ts`) gets its words from `Engine.did`, as UNDO's do. Last Train says its lever that way:
+  "pulled the lever to HIGHBALL". Two of `Did`'s fields are for the look back alone: `not` is what leaving the step out is called
+  ("did not ink"), and `who` the name in it that becomes "it" the second time. More than three things are not told one by one:
+  SHOW ME plays them. `Rules.together` says several steps as one, "sent three ghosts to guard", and `Rules.card` is a card's
+  name, for a page that writes it otherwise than core's `cardLabel`.
 - **A game whose keys are not the steps of a turn** gives an engine of its own for this and says how the page's fight goes into
   it and back (`Rules.page`). In Pelagic the orders of the followers are keys of the page's, may stand over from the turn
   before, and are all named again in END TURN's key: with one of them changed, END TURN is another key. Its
@@ -100,8 +100,8 @@ lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { t
 
 - The lost run's ending can be opened again after a reload, by SEE THE ENDING on the title, for as long as no new run is begun. A
   won run's could be already.
-- A run that came from a build that did not keep its fight, or whose fight this build plays otherwise, cannot be gone through. It says so
-  in one line.
+- A run carried over in the middle of a fight, from a build that kept none or that played this one otherwise, is gone through from where it
+  stood then, or from the oldest step in that fight the save's undo has at hand. One lost before it was carried over has no button.
 - How deep it looks depends on how fast the device is: a slow one looks 600 steps ahead where a fast one looks 1500, so the same lost fight can
   get another answer on another machine. Seen with the last boss.
 - With four plays a turn is a sample, not a proof. That is why a change is judged on fresh shuffles and must win by

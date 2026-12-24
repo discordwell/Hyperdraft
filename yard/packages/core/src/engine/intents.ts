@@ -17,6 +17,7 @@ import { opsIn, progressSteps } from "../query.ts";
 import { hasStatic } from "./in-force.ts";
 import { mechFoeMove, mechHidesIntent } from "../mechanic.ts";
 import { hesitate } from "../ops/changeIntent.ts";
+import { hisHits } from "../ops/playsYours.ts";
 
 /** The built-in Hesitate action (rule 57): does nothing. */
 export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate", effect: [] };
@@ -273,12 +274,24 @@ export function intentHidden(es: EncSim, uid: EnemyUid): boolean {
 }
 
 const strikes = fact((effect: Effect): boolean => opsIn(effect).some((op) => op.op === "attack"));
+/** The words of a move that have him play cards of yours at you. */
+const borrows = fact((effect: Effect) => opsIn(effect).flatMap((op) => (op.op === "playsYours" ? [op] : [])));
 
-/** Whether this enemy attacks you at the end of this turn, as things stand: what he shows holds an attack, he was not just let in (rule 54) and he does not Hesitate (rule 57). */
-export function aboutToAttack(es: EncSim, e: EnemyState): boolean {
-  if (e.intent === null || e.intent.hesitate || e.justIn) return false;
-  return strikes(actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty).effect);
+const NOTHING: Effect = [];
+/** What this enemy does at the end of this turn, as things stand: nothing where he was just let in (rule 54) or Hesitates (rule 57). */
+function doesNow(es: EncSim, e: EnemyState): Effect {
+  if (e.intent === null || e.intent.hesitate || e.justIn) return NOTHING;
+  return actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty).effect;
 }
+
+/** Whether this enemy attacks you at the end of this turn: what he does holds an attack, or cards of yours that hit in his hands. */
+export function aboutToAttack(es: EncSim, e: EnemyState): boolean {
+  const does = doesNow(es, e);
+  return strikes(does) || borrows(does).some((op) => hisHits(es, op).length > 0);
+}
+
+/** How many of your coming cards he plays at you at the end of this turn. */
+export const aboutToPlay = (es: EncSim, e: EnemyState): number => borrows(doesNow(es, e)).reduce((n, op) => n + op.n, 0);
 
 /**
  * Whether he swings at the end of this turn at all: at you, or at somebody here who is theirs to hit and not yours

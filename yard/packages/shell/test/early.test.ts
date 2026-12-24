@@ -50,11 +50,11 @@ describe("the title before the script", () => {
     const { client, other, sheets } = await clientForEarly(m);
     // Regression (2026-12-24): a title carried every picture its client fetches behind it, and stood after ten seconds in place of two.
     expect(client.art?.part?.now().it ?? null).toBeNull();
-    const seen = [[1728, 934], [1512, 860], [1366, 700], [1280, 720], [1024, 768], [1920, 970], [844, 390], [750, 340], [667, 331], [800, 360]] as const;
+    const seen = [[1728, 934], [1512, 860], [1366, 700], [1280, 720], [1024, 768], [1920, 970], [2560, 1080], [844, 390], [750, 340], [667, 331], [800, 360]] as const;
     // Each picture of it has a small copy, whose address is no place for the sizes between two boxes to be read.
     const starts = startsHere({ game: client });
     const shown = other.shownOn([other.titleOf(client, NEW, false, true), ...(starts ? [] : [other.newRunOf(client, FIRST_RUN)])], seen.flatMap(([w, h]) => {
-      const fit = boxOf({ w, h }, client.forms ?? [], undefined, client.fillsWindow === true);
+      const fit = boxOf({ w, h }, client.forms ?? [], undefined, client.titleFills ?? client.fillsWindow === true);
       return fit.ok ? [fit.box] : [];
     }));
     const pictures = [...shown.pictures.keys()];
@@ -70,6 +70,8 @@ describe("the title before the script", () => {
       const fit = boxOf({ w, h }, titles.forms, undefined, titles.fills);
       if (!fit.ok) continue;
       for (const kept of kepts) {
+        // A title that begins a run itself has no page behind it.
+        if (titles.starts && !("runs" in kept)) continue;
         const html = earlyMarkup(titles, kept, fit.box)!;
         for (const [name, still] of Object.entries(stills)) if (html.includes(`url(&quot;${still}&quot;)`) || html.includes(`url("${still}")`)) stood.add(name);
         const early = bare(html).replace(/^<div[^>]*>|<\/div>$/g, "");
