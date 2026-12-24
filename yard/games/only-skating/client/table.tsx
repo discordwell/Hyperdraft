@@ -21,13 +21,14 @@ import { andList, cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, CardMark, DesignBox, Ground, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { castName } from "../content/act2.ts";
 import { game } from "../content/index.ts";
-import { FOES, looksLike } from "../content/keys.ts";
+import { FOES, foe, looksLike } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT, GOD_TRICK_OF, type ManagementView } from "../mechanics/types.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { THIRD } from "../mechanics/line/cardop.ts";
 import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
+import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { Take } from "../mechanics/line/glance.ts";
 import { glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
 import { deedMarks } from "./deeds.ts";
@@ -46,7 +47,7 @@ import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, God
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
-import { withOf } from "./blows.ts";
+import { HELD, withOf } from "./blows.ts";
 import { topOf, whoseBody } from "./bodies.ts";
 import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import { thingGlyph } from "./place-marks.ts";
@@ -741,8 +742,8 @@ export const sceneOf: SceneOf = (m, box) => {
       ...foes.map((e): StageFigure => {
         const f = placeOf(l, e.uid as number);
         const figure = look.figureArt(e.enemy as string);
-        const ready = readyWith(e, enc), shows = framedBy(m, f.uid), block = m.view?.encounter?.enemies.find((x) => x.uid === e.uid)?.block ?? e.block;
-        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}) };
+        const ready = heldNow(e, m.view) ? HELD : readyWith(e, enc), shows = framedBy(m, f.uid), block = m.view?.encounter?.enemies.find((x) => x.uid === e.uid)?.block ?? e.block;
+        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...lifts(figure) };
       }),
     ],
@@ -1066,7 +1067,7 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
     ...(seen === undefined ? [] : [{ glyph: "seen", n: seen.best, tip: `A landing no bigger than your best on him does half.${seen.best === 0 ? "" : ` Your best is ${seen.best}.`}` }]),
     ...(fat === undefined ? [] : [{ glyph: "fat", n: fat.per, tip: `Every ${fat.per} health a landing takes off him hits you for 1. Block stops it.` }]),
     ...(up === undefined ? [] : [{ glyph: "gets_up", n: up.times ?? up.with, tip: up.says ?? (up.times === undefined ? getsUpSays(`${up.with} health`, mech?.line.board?.on !== "encore") : partsSay(up.times, up.with)) }]),
-    ...(held.length === 0 ? [] : [{ glyph: "seized", n: held.length, tip: held[0]!.aTurn === true ? `Has ${held.map((x) => x.card).join(", ")} from your last landing. ${held.length === 1 ? "It is" : "They are"} yours again as this turn ends.` : `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
+    ...(held.length === 0 ? [] : [{ glyph: "kept", n: held.length, tip: held[0]!.aTurn === true ? `Has ${held.map((x) => x.card).join(", ")} from your last landing. ${held.length === 1 ? "It is" : "They are"} yours again as this turn ends.` : `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
     ...(lifted === 0 ? [] : [{ glyph: "shorthanded", n: lifted, tip: `Took ${lifted === 1 ? "a card" : `${lifted} cards`} of this turn's hand.` }]),
     ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `Has ${framed.map((c) => `${c.name} (${c.points})`).join(", ")} in a frame. Land on it, or beat it, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
     ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god) }]),
@@ -1165,12 +1166,12 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   his_grind: "grind",
   his_hands: "hands",
   his_flip: "flip",
-  // One sign for whoever no landing reaches, now or in her next turn.
-  at_back: "roped",
-  across: "roped",
-  behind_pots: "roped",
-  his_only: "roped",
-  behind_sword: "roped",
+  // One sign for whoever no landing reaches, now or in her next turn; the same in the place of LAND (board-sign.tsx).
+  at_back: "unreached",
+  across: "unreached",
+  behind_pots: "unreached",
+  his_only: "unreached",
+  behind_sword: "unreached",
   says_hurt: "letter",
   at_front: "first",
   bids_coin: "gold",
@@ -1235,6 +1236,12 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
 function sparesOnce(chips: readonly IntentChip[]): IntentChip[] {
   const says = chips.filter((c) => c.glyph === "spares"), kept = says.find((c) => c.n === null) ?? says[0];
   return chips.filter((c) => c.glyph !== "spares" || c === kept);
+}
+
+/** Velvet stopped at 1, from the blow that does it on: she hangs there whatever the badge over her still says. */
+function heldNow(e: EnemyView, v: View | null): boolean {
+  const hp = v?.encounter?.enemies.find((x) => x.uid === e.uid)?.hp ?? e.hp;
+  return e.enemy === foe("velvet") && hp > 0 && hp <= lineTuning(game).velvetFloor;
 }
 
 /** The Cook has no pot before him and none on its way: he knows it, and it is in his face (the shell's cinema/figure/features.ts). */

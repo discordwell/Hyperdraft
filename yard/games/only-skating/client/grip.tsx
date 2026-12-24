@@ -9,7 +9,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CardPicture, type SmallCard } from "./card-plus.tsx";
-import { WOULD_LINE, useThing } from "./cost.tsx";
+import { UndoPaper, WOULD_LINE } from "./cost.tsx";
 import { written } from "./line.tsx";
 import type { N, Takes } from "./num.tsx";
 import { Num, UNSURE } from "./num.tsx";
@@ -119,10 +119,10 @@ export function Pile(props: { readonly form: Form; readonly x: number; readonly 
 
 /** UNDO, its right edge at `right` on the drawn page. It is gone while there is nothing to take back (sheet.ts). */
 export function Undo(props: { readonly form: Form; readonly right: number }) {
-  const paper = useThing("paper"), z = AT[props.form].undo;
+  const z = AT[props.form].undo;
   return (
-    <span data-undo="" data-goes="" style={{ position: "absolute", left: 0, width: u(props.right), top: u(z.y), display: "flex", justifyContent: "flex-end", pointerEvents: "none", ["--paper-of" as string]: paper, ["--sign" as string]: u(z.sign) }}>
+    <UndoPaper sign={z.sign} attrs={{ "data-goes": "" }} style={{ position: "absolute", left: 0, width: u(props.right), top: u(z.y), display: "flex", justifyContent: "flex-end", pointerEvents: "none" }}>
       <UndoButton style={{ pointerEvents: "auto", flexDirection: props.form === "phone" ? "column" : "row", gap: u(props.form === "phone" ? 0 : 6), minWidth: 0, minHeight: 0, height: u(z.h), padding: z.pad.replace(/([\d.]+)px/g, (_, n: string) => u(Number(n))), border: "none", borderRadius: 0, fontSize: u(z.f), letterSpacing: "0.02em" }} />
-    </span>
+    </UndoPaper>
   );
 }
