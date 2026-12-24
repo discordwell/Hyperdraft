@@ -1,5 +1,6 @@
-// Many small ships that lie plate to plate, so that at the first look they are one great one (The Muster; asked for so, 2026-12-24). They are all dark and have one edge of light around
-// all of them, and between them there is no gap. As its seams open that goes, and each has its own edge again. Stands in until there is a picture of all twelve as one.
+// Many small ships that lie plate to plate, so that at the first look they are one great one (The Muster; asked for so, 2026-12-24). What is open between them is as dark as they are.
+// It has no outline of its own and no edge of light: a thin pale line ran round all twelve, straight from tip to tip (asked for so, 2026-12-24). As its seams open it goes. Stands in until
+// there is a picture of all twelve as one.
 import type { Spot } from '../client/fight/arms-types.ts';
 
 /** The line around all of these points, one after the other. */
@@ -11,12 +12,12 @@ function around(points: readonly Spot[]): readonly Spot[] {
   };
   return [...half(all), ...half(all.toReversed())];
 }
-/** What is between them, `plate` how closed it is, 0 to 1; `ships`: the corners of each, one rank of `abreast` after the other. Drawn before the ships. */
+const DARK = '#17111c';
+/** What is between them, `plate` how closed it is, 0 to 1; `ships`: the corners of each within its hull, one rank of `abreast` after the other. Drawn before the ships, which cover all of its edges but those between two of them. */
 export function paintMassed(g: CanvasRenderingContext2D, d: number, ships: readonly (readonly Spot[])[], abreast: number, plate: number): void {
-  if (ships.length < 2 || plate < 0.02) return; const ys = ships.flat().map((p) => p.y), fill = g.createLinearGradient(0, Math.min(...ys), 0, Math.max(...ys));
-  for (const [at, c] of [[0, '#2a2330'], [0.4, '#1b161f'], [1, '#0f0b12']] as const) fill.addColorStop(at, c);
+  if (ships.length < 2 || plate < 0.02) return;
   g.save(); g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = plate; g.beginPath();
-  // From each to the next beside it and to the one behind it: so the outline keeps the notches between their bows.
+  // From each to the next beside it and to the one behind it.
   ships.forEach((own, i) => { for (const next of [i % abreast === abreast - 1 ? undefined : ships[i + 1], ships[i + abreast]]) if (next !== undefined) { around([...own, ...next]).forEach((p, j) => { if (j === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y); }); g.closePath(); } });
-  g.fillStyle = fill; g.shadowColor = 'rgba(216,182,232,.95)'; g.shadowBlur = 3 * d; g.fill(); g.restore();
+  g.fillStyle = g.shadowColor = DARK; g.shadowBlur = 12 * d; g.fill(); g.restore();
 }

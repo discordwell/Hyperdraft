@@ -240,7 +240,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
       for (const id of waits.keys()) if (!seen.has(id)) waits.delete(id);
       glow.sweeps(); parting = parting.filter((p) => now - p.t < p.lasts); if (seen.size === 0 && parting.length === 0 && !shown) return; shown = seen.size > 0 || parting.length > 0; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, over.width, over.height); g.imageSmoothingQuality = 'high';
       tethers(hulls, now, calm, dt); links.draw(g, d, hulls, (id) => { const by = seen.get(id), at = by === undefined || by.wreck ? undefined : ship(by).hauls; return by === undefined || at === undefined ? null : [put(by, at[0]), put(by, at[1])]; }, now, calm, dt); lines(now, calm, heat); feeds(now, calm, dt);
-      const close = [...seen.values()].filter((q) => !q.wreck && (q.late?.plate ?? 0) > 0); if (close.length > 1) paintMassed(g, d, close.map((q) => { const s = ship(q), t = 0.3 * s.thick, [, y] = s.mid; return [put(q, s.bow), put(q, [0.3 * s.w, y - t]), put(q, [0.3 * s.w, y + t]), put(q, [0.96 * s.w, y - t]), put(q, [0.96 * s.w, y + t])]; }), 4, close[0]!.late!.plate!);
+      const close = [...seen.values()].filter((q) => !q.wreck && (q.late?.plate ?? 0) > 0); if (close.length > 1) paintMassed(g, d, close.map((q) => { const s = ship(q), t = 0.15 * s.thick, [, y] = s.mid; return [put(q, [0.3 * s.w, y - t]), put(q, [0.3 * s.w, y + t]), put(q, [0.84 * s.w, y - t]), put(q, [0.84 * s.w, y + t])]; }), 4, close[0]!.late!.plate!);
       // The great one is behind all others, but when it comes down over her.
       for (const q of [...seen.values()].toSorted((a, b) => rank(a) - rank(b))) {
         if (!q.wreck) { draw(q, now, calm); continue; }
