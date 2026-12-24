@@ -402,7 +402,7 @@ function Climb(props: { readonly p: Playback; readonly i: number; readonly t: nu
     <>
       {/* All of it over the sum, as over the whole one: under it lie the ring and the number of the place's own thing. */}
       <div className="display" style={{ position: "absolute", left: 0, bottom: 34 * u, display: "flex", flexDirection: "column", gap: 8 * u, fontSize: 20 * u, lineHeight: 1 }}>
-        {s.mark === undefined && s.parts.length > 0 && <SumParts parts={s.parts} glyph={18 * u} style={{ fontSize: 18 * u, flexWrap: "wrap", maxWidth: props.room }} />}
+        {s.mark === undefined && s.parts.length > 0 && <SumParts parts={s.parts} glyph={18 * u} style={{ fontSize: 18 * u, flexWrap: "wrap", width: "max-content", maxWidth: props.room }} />}
         <div style={{ display: "flex", gap: 10 * u, alignItems: "baseline" }}>
           <span style={{ textTransform: "uppercase", letterSpacing: "0.04em" }}>{props.name}</span>
           {put > 0 && <span style={MULTIPLIED}>+{figure(put)}</span>}
@@ -449,7 +449,7 @@ function Whole(props: { readonly p: Playback; readonly t: number; readonly u: nu
       {!phone && (big || still) && (
         <div style={{ position: "absolute", left: 0, bottom: px * 0.52, ...goes, display: "flex", flexDirection: "column", gap: 6 * u }}>
           {later.length > 0 && <span style={{ fontSize: 16 * u, lineHeight: 1 }}>{later.map((x) => x.words).join("  ")}</span>}
-          {last.parts.length > 0 && <SumParts parts={last.parts} glyph={18 * u} style={{ fontSize: 18 * u, flexWrap: "wrap", maxWidth: props.room }} />}
+          {last.parts.length > 0 && <SumParts parts={last.parts} glyph={18 * u} style={{ fontSize: 18 * u, flexWrap: "wrap", width: "max-content", maxWidth: props.room }} />}
           {sum}
         </div>
       )}
