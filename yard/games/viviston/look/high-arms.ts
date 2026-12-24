@@ -189,7 +189,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   }
   /** An arm: it stands behind her, and only what comes back down before her is on the sheet before her. At every moment a hand has one, whole and up to the hand: none draws back or grows by itself, for that is a stick that ends in nothing (asked for so, 2026-12-24). */
   function arm(r: Reach, p: Pose): void {
-    const it = armOf(p), n = p.line.length - 1, top = p.back > n ? n : /* where its bend is told for its colours only, that may lie before her: a piece was missing (2026-12-24) */ Math.min(Math.round(p.bend), p.back - 1), behind_ = (): void => jib(hid, d, it, 0, Math.min(n, top + 1)); if (r.passes === undefined) behind_(); else outside(hid, behind_); if (top < n) jib(back, d, it, top, n);
+    const it = armOf(p), n = p.line.length - 1, top = p.back > n ? n : /* where its bend is told for its colours only, that may lie before her: a piece was missing. And it goes over from sheet to sheet clear of her edge, or there is a notch in it (2026-12-24) */ Math.min(Math.round(p.bend), Math.max(p.from, p.back - Math.ceil((1.5 * THICK.wrist * p.unit) / (away(p.line[0]!, p.line[1]!) || 1)))), behind_ = (): void => jib(hid, d, it, 0, Math.min(n, top + 1)); if (r.passes === undefined) behind_(); else outside(hid, behind_); if (top < n) jib(back, d, it, top, n);
   }
   /** An arm before a wall is before all but her own back: it is cut at that line, followed both ways from where it leaves her. Where the line jumps up to her flukes it goes on level, and the arm passes before them. */
   function offBack(g: CanvasRenderingContext2D, from: Spot, draws: () => void): void {
