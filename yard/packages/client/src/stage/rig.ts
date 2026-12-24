@@ -11,6 +11,8 @@
 import { skin } from "../shared/theme/skin.ts";
 import type { Weight } from "../shared/theme/weight.ts";
 import type { Rig } from "./director.ts";
+import { mannerOf } from "./manner.ts";
+import type { Channel } from "./motion.ts";
 
 /** How much the stage moves: off is reduced motion (rig samples at rest); lively is one step past the default. */
 export type MotionLevel = "off" | "light" | "lively";
@@ -168,7 +170,27 @@ export type Sample = {
   readonly rim: number;
   /** How much of it shows, 0 to 1. */
   readonly alpha: number;
+  /** 0 on its feet, 1 flat on the floor. */
+  readonly lie: number;
+  /** While it walks: how many strides in it is, of how many. */
+  readonly stride?: Stride | null;
+  /** While it winds up for a blow: the pose the blow will land in, and how far into the wind-up it is, 0 to 1. */
+  readonly winds?: Wound | null;
+  /** The blows it has thrown, so one after another in the same pose is told from the one before. */
+  readonly blows?: number;
 };
+
+export type Wound = { readonly pose: string; readonly at: number };
+
+export type Stride = { readonly at: number; readonly of: number };
+
+/** Where a figure is in its walk (`Rig.walk`), or null standing. */
+export function strideAt(t: number, w: Rig["walk"]): Stride | null {
+  return w === null || t < w.t0 || t >= w.t1 ? null : { at: (t - w.t0) / w.period, of: (w.t1 - w.t0) / w.period };
+}
+
+/** How far into his wind-up he is: one nobody sees moving is only ever at a stop of it. */
+const stops = (at: number, cuts: boolean): number => (cuts ? Math.floor(at * 3) / 3 : at);
 
 export type SampleOpts = {
   /** The client's clock, for the idles. */
@@ -228,23 +250,27 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const pose = r.pose.at(t);
   if (o.reduced || o.level === "off") {
     // No idles and no walks: everyone is where they end, as they end (ui-v2 section 9).
-    return { x: r.slot.final(), y: r.feetY, ground: r.feetY, rotation: 0, skew: 0, sx: 1, sy: 1, body: null, pose, from: null, ink: r.ink.at(t), flash: false, drain: 0, pool: r.pool.final(), value: r.value.final(), rim: r.rim.final(), alpha: r.alpha.final() };
+    return { x: r.slot.final(), y: r.feetY, ground: r.feetY, rotation: 0, skew: 0, sx: 1, sy: 1, body: null, pose, from: null, ink: r.ink.at(t), flash: false, drain: 0, pool: r.pool.final(), value: r.value.final(), rim: r.rim.final(), alpha: r.alpha.final(), lie: r.lie.final() };
   }
   const scale = o.scale ?? 1;
   const lively = o.level === "lively";
-  const squash = r.squash.at(t) + footfall(t, r.walk);
-  const grow = r.grow.at(t);
+  // Who is no living man (manner.ts) goes where he is taken and does nothing else that a man's body does.
+  const manner = mannerOf(r.id);
+  const cuts = manner?.goes === "cuts";
+  const to = (c: Channel): number => (cuts ? c.ahead(t) : c.at(t));
+  const squash = manner !== null ? 0 : r.squash.at(t) + footfall(t, r.walk);
+  const grow = to(r.grow);
   const idles = o.idles !== false;
   const drunk = idles && r.who === "augie" && o.drunk >= SWAY.from && pose === "idle" ? SWAY.radians * Math.sin((o.now / SWAY.period) * Math.PI * 2) : 0;
-  const lean = r.side * r.tilt.at(t);
+  const lean = manner !== null ? 0 : r.side * r.tilt.at(t);
   // A falling figure, a leaving one, a waiting one and one seen through an opening keep their painting whole.
-  const still = !idles || r.kind === "waiting" || r.leaveAt !== null || r.ink.at(t) || (r.kind === "person" && STILL.has(r.id));
+  const still = manner !== null || !idles || r.lie.at(t) > 0 || r.kind === "waiting" || r.leaveAt !== null || r.ink.at(t) || (r.kind === "person" && STILL.has(r.id));
   const idle = still ? null : idleAt(r, o.now, lively);
   // A waiting figure breathes and sways as before the classes: a scale at half depth, a drift at half a bystander's.
   const waitDrift = idles && r.kind === "waiting" ? IDLE.waitingShare * IDLE.swayPx * scale * Math.sin(((o.now + r.seed.phase) / IDLE.swayPeriod) * Math.PI * 2) : 0;
   // One seen through an opening breathes by its scale (its clip is drawn in its frame, so no mesh and no lean).
   const waitBreath = idles && r.kind === "waiting" ? 1 + (breath(o.now, r.seed.phase) - 1) * IDLE.waitingShare : r.clip !== null && idle !== null ? 1 + idle.body.rise : 1;
-  const extra = { rise: r.rise.at(t), nod: r.nod.at(t) };
+  const extra = manner !== null ? { rise: 0, nod: 0 } : { rise: r.rise.at(t), nod: r.nod.at(t) };
   // A coat's hem lags a lean by 70 ms at lively; a figure with a long rigid prop keeps its painting straight.
   const hem = lively && !r.rigid && !still ? lean - r.side * r.tilt.at(t - 70) : 0;
   const body: Body | null = r.clip !== null ? null : { rise: (idle?.body.rise ?? 0) + extra.rise, nod: (idle?.body.nod ?? 0) + extra.nod, waist: idle?.body.waist ?? 0, hem };
@@ -262,7 +288,9 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const since = shown === null ? Number.POSITIVE_INFINITY : t - shown.t;
   const left = shown === null || shown.from === pose ? null : shown.from;
   const from =
-    left !== null && r.fall !== null && t >= r.fall.t0 && t < r.fall.t0 + r.fall.ms
+    left !== null && cuts
+      ? { pose: left, left: 0, fall: false }
+      : left !== null && r.fall !== null && t >= r.fall.t0 && t < r.fall.t0 + r.fall.ms
       ? { pose: left, left: 1 - ((t - r.fall.t0) / r.fall.ms) ** 2, fall: true }
       : left !== null && ms !== undefined && since < ms
         ? { pose: left, left: 1 - smooth(0, 1, since / ms), fall: false }
@@ -270,10 +298,10 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
           ? { pose: left, left: (1 - since / RETURN_MS) ** 3, fall: false }
           : null;
   return {
-    x: r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)) + shakeAt(t, r.shake) + waitDrift,
-    y: r.feetY + r.dy.at(t) + r.lift.at(t) + walkBob(t, r.walk) + (idle?.lift ?? 0) * scale,
-    ground: r.feetY + r.dy.at(t),
-    rotation: r.side * r.spin.at(t) + drunk,
+    x: to(r.slot) + r.side * (to(r.lunge) - r.knock.at(t) * (manner?.gives ?? 1)) + (manner !== null ? 0 : shakeAt(t, r.shake)) + waitDrift,
+    y: r.feetY + to(r.dy) + (manner !== null ? 0 : r.lift.at(t) + walkBob(t, r.walk)) + (idle?.lift ?? 0) * scale,
+    ground: r.feetY + to(r.dy),
+    rotation: (manner !== null ? 0 : r.side * r.spin.at(t)) + drunk,
     skew: r.clip !== null ? 0 : lean + (idle?.sway ?? 0),
     sx: (1 + (squash + (idle?.squash ?? 0)) * 0.6) * grow * (idle?.grow ?? 1),
     sy: (1 - squash - (idle?.squash ?? 0)) * waitBreath * grow * (idle?.grow ?? 1),
@@ -287,5 +315,10 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     value: r.value.at(t),
     rim: r.rim.at(t),
     alpha: r.alpha.at(t),
+    // One nobody sees moving falls as a thing falls, and is on his feet again at once.
+    lie: cuts && r.lie.final() === 0 ? 0 : r.lie.at(t),
+    stride: manner !== null ? null : strideAt(t, r.walk),
+    winds: r.coil === null || t < r.coil.from || t >= r.coil.blow ? null : { pose: r.coil.pose, at: stops((t - r.coil.from) / (r.coil.blow - r.coil.from), cuts) },
+    blows: r.blows,
   };
 }

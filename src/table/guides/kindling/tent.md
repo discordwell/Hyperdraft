@@ -20,6 +20,8 @@ With Ringmistress on the bench every small one of yours does two more. She never
 
 Grand Finale hurts everything when he comes, yours too: step your own out of three health first, and count how many of theirs fall at once.
 
+Sudden Spring grows a creature without the lights it lacks: with it Grand Finale can come a turn or two early.
+
 Call Them Back brings a fallen grown one back with lights on it, ready to strike the turn after.
 
 ## Traps
@@ -28,6 +30,8 @@ A Jack who strikes with an empty bench leaves nobody in front.
 
 In matches where you never have a vast one you win two in five. If they still have five candles by your fifth turn, stop sending small ones into it and grow a vast one.
 
-## Against The Fen King's Court
+Against The Fen King's Court every small one you lose is food for them. Feed your own ghosts there, even when a card would serve you better.
 
-Every small one you lose feeds them. Eat your own ghosts, even when a card would serve you better.
+## Against The Old Orchard
+
+Your worst match: they heal more than small ones bite. When the first vast one is theirs you win one in five, when it is yours one in two. So grow early here: Jack of Knives, then Grand Finale, who hurts the whole bench that Threesister counts on.

@@ -29,7 +29,7 @@
 // repository does not hold, or whose build is older than the reader, stays refused.
 //
 // --from DIR      also read this folder (repeatable); YARD_HUMAN_RUNS, a list split by ":", adds folders the same way
-// --players a,b   who plays each person's start: sim skills (expert, mid, newcomer, careless, greedy) or a bot kind
+// --players a,b   who plays each person's start: sim skills (expert, greedy) or a bot kind
 //                 (random, greedy, t2); the first is the reference. Default: expert
 // --lab PATH      the lab report whose best build is the search's best (report.json, or a folder holding one); default:
 //                 the newest under packages/discover/out for this game; `none` reads no lab
@@ -49,7 +49,7 @@ import { DEFAULT_GAME } from "../../packages/core/src/manifest.ts";
 import { gameIds, pathIn, readManifest } from "../../packages/core/node/manifest.ts";
 import { shellGameIds } from "../../packages/shell/node/load.ts";
 import { readShellRuns, shellRunsText, splitRuns } from "../../packages/shell/node/runs.ts";
-import { loadGame } from "./check.ts";
+import { loadGame } from "../run/load-game.ts";
 import { type OnBuild, commitOf, readOnBuild } from "../run/on-build.ts";
 import { topOf } from "../run/lanes.ts";
 

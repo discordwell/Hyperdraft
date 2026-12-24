@@ -2,7 +2,7 @@
 
 `build()` reads the core (`src/engine/clankers_core.py`) and the cards the decks are made of. Every number comes through a
 `{NAME}` slot out of `constants()`. The words are also what the board says when one points at them:
-`python -m src.wiki.clankers` writes them to the page's `said.json`.
+`python -m src.wiki.clankers` prints them for the page's `said.json`.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import json
 import sys
 
 from src.engine import clankers_core as C
-from src.table.games.clankers import picture
+from src.table.games.clankers import AHEAD, picture
 
 from . import render, schema
 
@@ -24,6 +24,7 @@ def constants() -> dict[str, object]:
     return {
         "WORKSHOP": C.WORKSHOP, "HAND": _WORDS[C.HAND], "DECK": len(deck.cards), "COPIES": _WORDS[max(d.cards.count(n) for d in C.decks().values() for n in d.cards)],
         "FIRST": C.compute_on(1), "FIRST_SECOND": C.compute_on(2), "CAP": C.COMPUTE_CAP, "YARD": C.YARD_PRICE, "ALONE": C.DRONE_ALONE,
+        **{f"N{n}": n for n in (0, 1, 2, 3, 5, 8, 20)},  # on the signs of the chapter about them
         "OVERTIME": C.OVERTIME, "LOSS": C.overtime(C.OVERTIME), "LOSS_NEXT": C.overtime(C.OVERTIME + 2), "LOSS_THEN": C.overtime(C.OVERTIME + 4),
     }
 
@@ -50,7 +51,7 @@ MANUAL = (
         ("Is damage mended by itself?", "No. Only cards mend."),
         ("Do both hit at once?", "Yes. A robot that breaks has still hit back with all its power."),
         ("What happens to the parts of a robot that breaks from inside?", "They fall into the yard too."),
-        ("What goes on when a card, not an attack, hits a robot?", "Nothing. Only what is left of an attack does."),
+        ("What goes on when a card, not an attack, hits a robot?", "Nothing, unless the card says so. Big Swing does."),
     ), "test_a_hit_goes_from_the_outside_in_and_the_rest_goes_on_into_the_workshop"),
     ("yard", "The yard", (
         "What comes off a robot falls into the yard between the two workshops, as good as new.",
@@ -97,6 +98,31 @@ MANUAL = (
         ("Can a machine be attacked?", "No."),
         ("Do a program’s hits go from the outside in?", "Yes, like every hit."),
     ), "test_a_program_and_a_machine_as_the_wiki_tells_it"),
+    # "[cuts] " is a sign of the table, drawn by the page (`drawn` in games/clankers/does.tsx); its name is none of the words explained below.
+    ("signs", "The signs", (
+        "Point at a sign, or rest a finger on it, to read it in words.",
+        "On a robot: [blade {N3}] its power, grey [tired {N3}] while it is exhausted, and [nut {N8}] its body, all its layers together. "
+        "Between them its mounts: [slot free] free, [slot weapon] with a weapon or a gadget, [slot armour] with armour, [slot lost] about to lose its part. "
+        "[locked] It cannot attack or block in its owner’s next turn, or a part of the other side holds it.",
+        "What is still to come stands in a ring of chalk beside the number: [ring {N8} {N5}] Over a workshop a sign says when: [open] if nobody blocks, "
+        "[end] at the end of this turn. What waits for their next turn is grey: [back] if all of them attack then and your ready robots block.",
+        "[dial {N3}] What a card costs, and on the large dial what compute you have left. [papers {N5}] Cards in a hand, [crate {N20}] and in a deck. "
+        "[hours {N3}] Turns until overtime.",
+        "A dark plate says what a part or a chassis does. It is grey when that was used this turn, or does not hold now. With a rotor on it, [rotor] it is a drone’s.",
+        "Power: [grows +{N2}] more for good, [surge +{N2}] more for now, [crowd +{N1}] more for each other robot of yours, [weighs] more the more body it has left, "
+        "[others +{N1}] more for your other robots, [blocks +{N3}] more while it blocks.",
+        "Attacking: [dash] in the turn it is built, [shoots] from home, and nothing hits back, [needle] past every part at the chassis, [slips] only a robot with no parts can block it, "
+        "[rooted] never. [wakes] A robot is ready again, [lock] or can neither attack nor block. [guards] It blocks even when it is exhausted.",
+        "Hits: [hit -{N2}] each is so much smaller, [hit {N0}] one does nothing, [hit {N5}] whoever knocks this off is hit for so much. [stops] What is left of a hit goes no further, "
+        "[sealed] their programs do nothing to it, [repairs] it is repaired.",
+        "Parts: [cuts] the outermost one of the other robot comes off, [sheds] one of its own does, [takes] what it knocks off is yours, [returns] what comes off it goes back to your hand, "
+        "[moves] they go to another robot, [heap {N0}] from the yard they cost nothing. [mount +{N2}] So many more mounts, [mount {N0}] or it takes none.",
+        "And: [shop -{N2}] their workshop loses so much, [shop x{N2}] what gets through to it is doubled, [gauge +{N2}] more compute next turn, [price -{N2}] something costs less, "
+        "[price +{N1}] or more, [card] you draw a card, [again] a program runs again, [again x{N2}] or twice, [builds +{N2}] so many robots more.",
+    ), (
+        ("Why has a chassis no sign once it stands there?", "What it does it did as it was built. In your hand it has its sign."),
+        ("What are the photographs on the wall?", "The programs that side has run. When one of them can be run again, it says what that costs, and what it does now."),
+    ), "tests/clankers/test_signs.py::test_the_signs_as_the_wiki_tells_it"),
     ("end", "Winning, and overtime", (
         "Each workshop starts at {WORKSHOP}. When yours is at nothing, you have lost.",
         "From turn {OVERTIME} of the match on, whoever starts a turn loses {LOSS} workshop, then {LOSS_NEXT}, then {LOSS_THEN}, and so on.",
@@ -105,7 +131,7 @@ MANUAL = (
         ("Can a workshop be repaired?", "No."),
     ), "test_the_clock_ends_a_match_nobody_wins"),
 )
-_PROOF = {id: proof for id, _, _, _, proof in MANUAL}
+_PROOF = {id: proof if "::" in proof else _RULES + proof for id, _, _, _, proof in MANUAL}
 
 # Term, sentence, the section whose test plays it. The board explains them when one points at a card that uses them.
 WORDS = (
@@ -142,8 +168,15 @@ def _card(c: C.Card) -> schema.WikiCard:
                        type_line=_type(c), face_stats=face, art=picture(c.name), group=C.decks()[c.ai].name)
 
 
+# What a store of a side says, to you of yours; of theirs it says the same of them.
+SIDES = {
+    "compute": "It pays for everything, and what you do not spend is gone.",
+    "deck": "As your turn begins you draw until you hold {HAND}. When the deck is empty you draw no more.",
+}
+
+
 # What the board explains beside a card: the words nobody can guess.
-SAID = ("outermost", "mounts", "yard", "exhaust", "exhausted")
+SAID = ("outermost", "mounts", "yard", "exhaust", "exhausted", "Drone")
 
 
 # Who plays the two introduction pictures.
@@ -155,6 +188,11 @@ def said() -> dict[str, dict]:
     numbers = constants()
     return {
         "terms": {term: render.render(f"glossary {term}", says, numbers) for term, says, _ in WORDS if term in SAID},
+        "ahead": AHEAD,
+        **{key: {"you": render.render(key, says, numbers), "foe": render.render(key, says.replace("your", "their").replace("You", "They").replace("you", "they"), numbers)}
+           for key, says in SIDES.items()},
+        "overtime": render.render("overtime", "From then on whoever starts a turn loses {LOSS} workshop, and more each time.", numbers),
+        "hand": render.render("hand", "As their turn begins they draw until they hold {HAND}.", numbers),
         "numbers": {"workshop": C.WORKSHOP, "yard": C.YARD_PRICE},
         "shown": {n: {"kind": C.card(n).kind, "power": C.card(n).power, "body": C.card(n).body, "art": picture(n)} for n in SHOWN},
     }
@@ -168,8 +206,8 @@ def build() -> schema.WikiPayload:
         game="clankers",
         title="Clankers",
         rules_version=render.rules_version(numbers, cards),
-        manual=[render.section(numbers, id, heading, paragraphs, _RULES + proof, questions) for id, heading, paragraphs, questions, proof in MANUAL],
-        glossary=[render.glossary_entry(numbers, term[0].upper() + term[1:], says, _RULES + _PROOF[where]) for term, says, where in WORDS if term != "exhaust"],
+        manual=[render.section(numbers, id, heading, paragraphs, _PROOF[id], questions) for id, heading, paragraphs, questions, _ in MANUAL],
+        glossary=[render.glossary_entry(numbers, term[0].upper() + term[1:], says, _PROOF[where]) for term, says, where in WORDS if term != "exhaust"],
         cards=cards,
         decks=[render.deck(d.name, {_key(n): d.cards.count(n) for n in dict.fromkeys(d.cards)}, line=d.line, art=picture(d.core)) for d in decks.values()],
     )

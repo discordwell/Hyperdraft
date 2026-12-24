@@ -1,0 +1,36 @@
+// The places the map offers a road to, fetched while she looks at it: each open stop's fight has its spot's set here by
+// the time she stands in it (skin/site.tsx `fetchSets`). A stop whose fight is dealt as she enters it fetches what it
+// may deal.
+
+import { useEffect } from "react";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
+import type { MapFacts } from "../../../packages/shell/src/page.ts";
+import { game } from "../content/index.ts";
+import { fetchSets } from "./skin/site.tsx";
+import type { SpotId } from "./spots.ts";
+import { spotOfFight } from "./spots.ts";
+
+type Stop = MapFacts["stops"][number];
+
+const CASES = game.content.cases as Readonly<Record<string, { readonly act: number; readonly tier: string; readonly name: string }>>;
+
+/** The fights a stop may hold: the one it is named by, or where the map does not say yet, each its kind may deal in this act. */
+function fightsAt(stop: Stop, act: number): readonly string[] {
+  const named = Object.keys(CASES).filter((c) => CASES[c]!.act === act && CASES[c]!.name === stop.name);
+  if (named.length > 0) return named;
+  if (stop.kind === LAST_STOP) return Object.keys(CASES).filter((c) => CASES[c]!.act === act && CASES[c]!.tier === "boss");
+  const does = game.content.map?.kinds[stop.kind]?.does;
+  return does?.does === "fight" ? (does.cases ?? []).filter((c) => CASES[c]?.act === act) : [];
+}
+
+/** The spots of the stops she may go to now, nearest first as the map holds them, each once. */
+export function spotsAhead(stops: readonly Stop[], open: Readonly<Record<string, unknown>>, act: number): readonly SpotId[] {
+  const ids = stops.filter((s) => s.id in open).flatMap((s) => fightsAt(s, act)).map((c) => spotOfFight(c.replace(/_/g, "-")));
+  return [...new Set(ids.filter((id) => id !== null))];
+}
+
+/** Fetches them, behind whatever the page still waits for. */
+export function useSetsAhead(stops: readonly Stop[], open: Readonly<Record<string, unknown>>, act: number): void {
+  const ids = spotsAhead(stops, open, act).join(",");
+  useEffect(() => fetchSets(ids === "" ? [] : (ids.split(",") as SpotId[])), [ids]);
+}

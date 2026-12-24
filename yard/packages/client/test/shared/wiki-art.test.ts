@@ -4,7 +4,9 @@
 
 import { describe, expect, it } from "vitest";
 import { noir, wiki } from "@yard/content-noir";
+import { paintOf } from "../../scripts/paint-names.ts";
 import { buildCatalog } from "../../src/shared/assets/catalog.ts";
+import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { noirArt } from "../../../wiki/src/game.ts";
 
 describe("the wiki's pictures", () => {
@@ -40,13 +42,24 @@ describe("the wiki's pictures", () => {
   it("leave no person without a picture", () => {
     const cases = JSON.stringify(Object.values(c.cases));
     const onAPage = (id: string) => cases.includes(`"${id}"`) || wiki.people.some((p) => p.id === id);
-    // The words table (2026-12-09) took Doc's and the housekeeper's fight lines (cut, or Strand's), so they speak only on
-    // lead cards and in closes, which no wiki page reads yet (the wiki's, with W5 and W6). The shift boss speaks Section
+    // The words table (2026-12-09) took the housekeeper's fight lines (cut, or Strand's), so she speaks only on lead cards
+    // and in closes, which no wiki page reads yet (the wiki's, with W5 and W6). The shift boss speaks Section
     // Four's beat line again since Her Mark 4b (C3), so his case's page names him.
     // Mayor Hale the person left the Ball's picture (Her Mark 4c, the split's ruling 5: his portrait in crepe stands there
     // as a thing); he stays defined for no case.
-    expect(Object.keys(c.people).filter((id) => !onAPage(id))).toEqual(["doc", "housekeeper", "hale", "clerk"]);
+    expect(Object.keys(c.people).filter((id) => !onAPage(id))).toEqual(["housekeeper", "hale", "clerk"]);
     const none = Object.keys(c.people).filter((id) => onAPage(id) && noirArt.person(id) === null && !(id in noirArt.paintedIn));
     expect(none).toEqual([]);
+  });
+
+  // The hosted site's art folder is only there when the site runs, so its wiki was built all in drawings, and stayed so:
+  // people and cards were line doodles where a painting existed. A drawing names the paintings that take its place.
+  it("name their paintings when the art folder is not there at the build", async () => {
+    await initAssets(noir.content, async () => null, async () => null);
+    expect(paintOf(noirArt.card("haymaker" as never))).toMatch(/^ data-paint="\S+\.\w+"$/);
+    const unnamed = Object.keys(c.cards).filter((id) => paintOf(noirArt.card(id as never)) === "");
+    expect(unnamed).toEqual([]);
+    // A person painted only at full length lends the portrait: the figure's name, and where the face is on it.
+    expect(paintOf("bust/dunne")).toMatch(/ data-paint="\S+ \S+" data-head="[\d.]+ [\d.]+ [\d.]+"$/);
   });
 });

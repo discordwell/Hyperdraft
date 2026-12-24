@@ -20,8 +20,9 @@ BLANK = Card("?", ORDER, 99)            # nobody can pay it, no moment wakes it
 del C.CARDS["?"]                        # it is no card of the game
 HOPELESS = 14.0                         # with so much Capital more than ``reach`` sees, a glance is enough
 GLANCE = 150
-WAYS = 600                              # so many ways to block are looked at, those that stop most first
+WAYS = 300                              # so many ways to block are looked at, those that stop most first
 ANSWERS = 8                             # so many of them when it is about what the turn leaves standing
+BEYOND = 12.0                           # where they can take so much more than there is, it is lost without a look
 
 
 def blind(f: Floor, seat: int) -> Floor:
@@ -57,7 +58,7 @@ def ended(f: Floor) -> Floor:
 
 
 class Search:
-    """``clock`` says when it is time to stop."""
+    """The way of ``me``, whose turn it is, to a sure win. ``nodes`` positions are looked at; ``clock`` says when it is time to stop."""
 
     def __init__(self, me: int, nodes: int, orders: list[Card], clock: Optional[Callable[[], bool]] = None):
         self.me, self.nodes, self.orders, self.clock = me, nodes, orders, clock
@@ -199,15 +200,18 @@ class Search:
         return out
 
     def _answers(self, f: Floor) -> Iterator[Floor]:
-        """The floors after each way to block, or the one there is."""
+        """The floors after each way to block, or the one there is. The way that stops most comes before the others are thought of."""
         if f.winner is not None or f.phase != "block":
             yield f
             return
+        coming, first = stoutest(f)
+        yield _blocked(f, first)
+        foe = 1 - f.active
+        if f.seats[foe].capital <= coming and f.seats[f.active].capital > f.seats[f.active].debt + 5 * len(f.traders()):
+            return                      # no way stops enough, and whoever falls does not cost the attacker the match
         for blocks in blockings(f):
-            g = f.copy()
-            g.blocks = blocks
-            C._resolve(g)
-            yield g
+            if blocks != first:
+                yield _blocked(f, blocks)
 
     def far(self, sight: Sight) -> float:
         return max([f.seats[1 - self.me].capital for f in sight]) - reach(sight[0], self.me)
@@ -216,23 +220,27 @@ class Search:
 class Shelter(Search):
     """For a line after whose end nothing in sight kills ``me``. Each ending is looked at with ``care`` positions."""
 
-    def __init__(self, me: int, nodes: int, orders: list[Card], care: int):
-        super().__init__(me, nodes, orders)
+    def __init__(self, me: int, nodes: int, orders: list[Card], care: int, clock: Optional[Callable[[], bool]] = None):
+        super().__init__(me, nodes, orders, clock)
         self.care = care
 
     def safe(self, sight: Sight) -> bool:
+        """Whether nothing was found that kills it once the turn ends here. With no positions left to look at nothing is."""
         for f in sight:
             if f.ask is not None:
                 return False
-            search = Search(1 - self.me, self.care, [])
             g = ended(f)
             if g.winner is not None:
                 self.nodes -= 1
                 if g.winner != self.me:
                     return False
                 continue
+            if self.nodes <= 0 or self.clock is not None and self.clock():
+                self.nodes = 0
+                return True
+            search = Search(1 - self.me, min(self.care, self.nodes), [])
             found = search.line([blind(g, self.me)])
-            self.nodes -= search.looked
+            self.nodes -= search.looked + 1
             if found is not None:
                 return False
         return True
@@ -249,23 +257,35 @@ class Shelter(Search):
             if not after:
                 return True
             if len(after) > 1:
-                order = sorted([(-self.threat(to[0]), n) for n, to in enumerate(after)])
-                return all([self.holds(after[n], line[i + 1:]) for _, n in order[:ANSWERS]])
+                for _, n in self._worst(after)[:ANSWERS]:
+                    if not self.holds(after[n], line[i + 1:]):
+                        return False
+                return True
             sight = after[0]
+            if sight[0].ask is not None:                # one blank is as good as another
+                sight = (self.after(sight, (("pick", 0),)) or [sight])[0]
         return self.safe(sight)
 
-    def threat(self, f: Floor) -> float:
-        """How much more than the Capital ``me`` has left they can take next turn, about."""
-        if f.ask is not None:
-            return 0.0
-        g = ended(f)
-        if g.winner is not None:
-            return -99.0 if g.winner == self.me else 99.0
-        return reach(g, 1 - self.me) - g.seats[self.me].capital
+    def _worst(self, answers: list[Sight]) -> list[tuple[float, int]]:
+        """The answers with the worst first: what is left of ``me``'s Capital next turn, about (less than 0: that much too
+        little), and which answer it is."""
+        out = []
+        for n, sight in enumerate(answers):
+            self.nodes -= 1
+            f = sight[0]
+            threat = 0.0
+            if f.ask is None:
+                g = ended(f)
+                if g.winner is None:
+                    threat = reach(g, 1 - self.me) - g.seats[self.me].capital
+                else:
+                    threat = -99.0 if g.winner == self.me else 99.0
+            out.append((-threat, n))
+        return sorted(out)
 
     def lines(self, sight: Sight, most: int) -> list[list[Step]]:
         """Up to ``most`` such lines. An attack is among them only where every block leaves it safe."""
-        found: list[list[Step]] = [[]] if self.safe(sight) else []
+        found: list[list[Step]] = [[]] if self.safe(sight) and self.nodes > 0 else []
         queue: list[tuple[float, int, Sight, list[Step]]] = [(0.0, 0, sight, [])]
         met, n = {look(sight[0])}, 0
         while queue and self.nodes > 0 and len(found) < most:
@@ -276,16 +296,22 @@ class Shelter(Search):
                 after = self.after(here, step)
                 if not after:
                     continue
-                fresh = [to for to in after if look(to[0]) not in met]
-                if not fresh:
+                key = look(after[0][0])
+                if len(after) == 1 and key in met:
                     continue
-                met.update([look(to[0]) for to in fresh])
-                worst = max([self.threat(to[0]) for to in after])
-                if worst < 12.0 and all([self.safe(to) for to in after]):
-                    found.append(line + [step])
+                met.add(key)
+                worst = self._worst(after)
+                threat = -worst[0][0]
+                if threat < BEYOND:
+                    for _, i in worst:
+                        if not self.safe(after[i]):
+                            break
+                    else:
+                        if self.nodes > 0:
+                            found.append(line + [step])
                 if len(after) == 1:
                     n += 1
-                    heappush(queue, (worst + 0.3 * len(line), n, after[0], line + [step]))
+                    heappush(queue, (threat + 0.3 * len(line), n, after[0], line + [step]))
         return found
 
 
@@ -368,10 +394,40 @@ def _attacks(f: Floor, same: dict[str, tuple], all_or_none: bool) -> list[Step]:
     return out
 
 
+def _blocked(f: Floor, blocks: dict[str, str]) -> Floor:
+    g = f.copy()
+    g.blocks = dict(blocks)
+    C._resolve(g)
+    return g
+
+
+def _coming(f: Floor, auras: list[Piece]) -> list[tuple[int, str, Piece]]:
+    """Who attacks: less than nothing by its Attack, so that the strongest is first, and its id."""
+    return sorted([(-f.attack(p, auras), p.id, p) for p in map(f.find, f.sent) if p is not None], key=lambda x: x[:2])
+
+
+def stoutest(f: Floor) -> tuple[int, dict[str, str]]:
+    """What at least gets through the attack that is under way, and a way to block that stops about as much as can be."""
+    auras = f.auras()
+    free = sorted([(-max(0, f.health(p, auras)), p.id, p) for p in f.seats[1 - f.active].floor if not p.spent], key=lambda x: x[:2])
+    blocks: dict[str, str] = {}
+    through, stops, bulwark = 0, [], -free[0][0] if free else 0
+    for less, cid, a in _coming(f, auras):
+        through -= less
+        able = [x for x in free if f.can_block(x[2], a)]
+        if able:
+            stops.append(min(-less, bulwark) if f.has(a, TRAMPLES) else -less)
+        for x in able:
+            if x[1] not in blocks.values():
+                blocks[cid] = x[1]
+                break
+    return through - sum(sorted(stops, reverse=True)[:len(free)]), blocks
+
+
 def blockings(f: Floor) -> list[dict[str, str]]:
     """The ways to block the attack that is under way (attacker -> blocker), those that stop most first."""
     auras = f.auras()
-    coming = sorted([(-f.attack(p, auras), p.id, p) for p in map(f.find, f.sent) if p is not None], key=lambda x: x[:2])
+    coming = _coming(f, auras)
     free = [(p, _piece(p), max(0, f.health(p, auras))) for p in f.seats[1 - f.active].floor if not p.spent]
     out: list[tuple[int, dict[str, str]]] = [(0, {})]
     for less, cid, a in coming:

@@ -21,7 +21,12 @@ export const words: Partial<Words> = {
   // LN120 (harness HT, asks T5-take-partial and T5-status-zero): a hit says what reached health, and a status at 0 is over.
   hits: "reached",
   statusEnds: "ends",
-  opening: "Choose a starting card",
+  // "Choose a starting card" (the maintainer's page, 2026-12-13) is a pair since each comes with a partner (2026-12-22).
+  opening: "Choose a pair of starting cards",
   // A3 r1 (the integrator, 2026-12-12): the pack holds keepsakes, and the game's word for a relic is keepsake.
   relic: "keepsake",
+  // LN227 (ask A1-foe-hit-words): a hit nothing stopped is said once ("Starving Wolf 1 takes 5.").
+  hitOnce: true,
+  // LN157 (ask T5-unless-held): the King's intent says what lands, then the part a held piece of the kit stops.
+  heldParts: "stopped",
 };

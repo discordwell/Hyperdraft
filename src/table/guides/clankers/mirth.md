@@ -4,7 +4,7 @@ Two robots a turn from the start. Attack from turn 2 or 3 on with everything tha
 
 ## What to keep
 
-In the first hand: Mass-Production Line, Linked Crawler, Scout Drone, one or two robots for 1. Back go Swarm Surge, Joyful Walker, Tickle-Saw, Crowd Marcher and most Alphas.
+In the first hand: Mass-Production Line, Joybuzzer, Linked Crawler, one or two robots for 1. Against Bulwark Sparkbot and Affection-Bot are worth as much as the Line. Back go Swarm Surge, Joyful Walker, Tickle-Saw, Crowd Marcher and most Alphas.
 
 Later: Joybomb, always. It is the card you win with.
 
@@ -32,7 +32,7 @@ Quickforge Drudge first, then the others: they attack the turn they are built.
 
 ## Against each deck
 
-Forge races you with one tall robot. Send everything but one body, and take the last points with Joybomb.
+Forge races you with one tall robot. Send everything but one body, and take the last points with Joybomb: one kept from the first hand wins three of five here. Affection Module and Joyful Walker come late.
 
 Ethos sweeps the floor with Subroutine Cascade in the turn it runs three programs: 3 to each robot. Put parts on some of yours before the others.
 

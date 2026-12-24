@@ -1,0 +1,68 @@
+import type { Animal } from '../figures.ts'
+import type { Held } from '../profile.ts'
+import type { Lid } from '../unknowns/kit.ts'
+
+/** One that lies there: what it is and how, where that is not what every other does (fallen.ts `lies`). */
+export type Body = {
+  /** Whose figure, where it is not the hunter's own (roster.ts). */
+  readonly id?: Animal
+  /** How wide it is drawn, and how far its middle is from the page's, or over the ground. */
+  readonly w?: number, readonly x?: number, readonly y?: number
+  /** How much of it is in the ground, where `y` does not say how high it lies. */
+  readonly deep?: number
+  readonly angle?: number, readonly flip?: boolean
+  /** The posture its figure holds (poses.ts). */
+  readonly held?: Held
+  readonly lid?: Lid | 'open'
+  /** Its light is out: colours of its lamps, each with what is left of it; or all it wears, from the darkest to the brightest. */
+  readonly out?: Readonly<Record<string,string>> | readonly [deep: string, bright: string]
+}
+/**
+ * Who lies there, the hunter first. Beside a hard one: where Maren stands, from the middle of the page; where the breath of
+ * one that only sleeps goes up; and which of the act's grounds it is, any number for another.
+ */
+export type Beaten = { readonly who?: readonly Body[], readonly maren?: number, readonly breath?: readonly [x: number, y: number], readonly ground?: number }
+
+/**
+ * How each hunter lies once it is beaten, by the key of its hunt (content/keys.ts `FIGHTS`). This is the one place where a
+ * hunt says so: a hunter with no row lies as any does, tilted in the sand with its lid down, a boss across the page.
+ */
+export const beaten: Readonly<Record<string,Beaten>> = {
+  // He came down in one long furrow, and his sword is in the sand.
+  'boss-1': { who: [{ w: 1240, x: -60, y: 170, angle: 13, lid: 'half' }] },
+  // Her light is out.
+  'boss-2': { who: [{ w: 820, x: -60, y: 226, angle: -13, lid: 'open', out: ['#150c26','#8d7cb4'] }] },
+  // His fight ends the run: nobody comes back to where he lay.
+  'boss-3': { who: [] },
+
+  // Only this end of it lies here, its lights out; the rest goes on past the edge of the page, still lit.
+  'a1-long': { who: [{ w: 430, x: -130, angle: -3, deep: .5, out: { '#e8f7b8': '#9a90aa' } }, { w: 430, x: 250, angle: 4, deep: .5, out: { '#e8f7b8': '#c2c0a8' } }, { w: 430, x: 630, angle: -4, deep: .5 }, { w: 430, x: 1010, angle: 3, deep: .5 }, { w: 430, x: 1390, angle: -4, deep: .5 }] },
+  // On its back: a shark turned over lies still.
+  'a1-shark': { maren: 440, who: [{ w: 660, x: -80, angle: 172, deep: .3 }] },
+  // The pack that came with it lies round it.
+  'a1-biggest': { who: [{ w: 560, x: 60, angle: -7, deep: .26 }, { id: 'pack_squid', w: 210, x: 450, angle: 16, flip: true }, { id: 'pack_squid', w: 180, x: 620, angle: -12 }, { id: 'pack_squid', w: 190, x: -330, angle: 20 }], maren: -560, ground: 2 },
+  // Its tail has come down.
+  'a1-thresher': { who: [{ w: 800, x: 70, angle: -9, deep: .3, held: { sink: 1 } }], maren: -500 },
+  // Only sleeping.
+  'a1-humpback': { maren: 510, who: [{ w: 780, x: -90, angle: 1, deep: .42, held: { sink: .5 } }], breath: [130,215] },
+
+  'a2-fangtooth': { who: [{ w: 460, x: 60, angle: 22, deep: .24 }] },
+  // The red light under its eye is out, and its jaw has fallen open on the sand.
+  'a2-red': { maren: 480, who: [{ w: 720, x: -60, angle: 2, deep: .3, held: { strike: .9 }, out: { '#cd283c': '#5c2a3c', '#ff9d8c': '#7c4c5c', '#d2f878': '#5d6a56' } }] },
+  // All its long arms gone slack.
+  'a2-giant': { who: [{ w: 680, x: 130, angle: -3, flip: true, deep: .42, held: { sink: 1 } }], maren: -400 },
+  // Its belly is empty, and who was in it is out.
+  'a2-swallower': { maren: 440, who: [{ w: 580, x: -60, angle: 6, deep: .2, held: { n: -4, sink: 1 } }, { id: 'lanternfish', w: 90, x: 290, y: 240, angle: -24, lid: 'open' }, { id: 'krill', w: 70, x: 400, y: 300, angle: -18, lid: 'open' }] },
+  // The barrel it lived in lies by it, and somebody is asleep in there.
+  'a2-phronima': { who: [{ w: 400, x: 0, angle: 18, held: { sink: 1 } }, { id: 'barrel', w: 260, x: 370, angle: 24 }], maren: -440 },
+
+  // It comes with them, and it still has not eaten.
+  'a3-unfed': { who: [{ w: 540, x: 60, angle: -4, flip: true, deep: .24, lid: 'half' }], maren: -400 },
+  // On its back, its legs in the air, and those who came with it rolled up.
+  'a3-spider': { maren: 520, who: [{ w: 560, x: -40, angle: 174, deep: .1, held: { recoil: 1 } }, { id: 'isopod', w: 120, x: 370, angle: 0, held: { leave: .8 } }, { id: 'isopod', w: 110, x: -430, angle: 0, held: { leave: .8 } }] },
+  'a3-brisinga': { who: [{ w: 560, x: 60, angle: 6, deep: .3, held: { sink: 1 } }] },
+  // Out of breath, and asleep.
+  'a3-goosebeak': { maren: 500, who: [{ w: 720, x: -80, angle: 5, deep: .3, held: { n: 0 } }], breath: [170,250] },
+  // Its hat is down, and its four ribbons lie where they fell.
+  'a3-phantom': { who: [{ w: 420, x: 60, angle: 0, deep: .62, held: { sink: 1 } }] },
+}

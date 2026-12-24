@@ -1,20 +1,30 @@
-// Only Skating's facts and frames (facts.tsx; the plan's unit "frames", run/results/T7/r1/p0/architect.md). The frames
-// reach every moment the plan names, none missed; each composed screen the art check photographs is one frame; every
-// fight of the pack is framed by its id; every save loads into the shell's store; every number a frame's page marks
-// (`data-value-of`) is one the facts' truth gives; and every status, mark and debt a figure holds is drawn under it. From
-// yard/:
+// Only Skating's facts and frames (facts.tsx; the plan's unit "frames", run/results/T7/r1/p0/architect.md and
+// run/results/T7/r5/p0/architect.md). The frames reach every moment the plan names, none missed; each composed screen
+// the art check photographs is one frame, standing where the plan says; every fight of the pack is framed by its id;
+// every save loads into the shell's store and draws on the desk and on a phone at every size of the phone grid; every
+// number a frame's page marks (`data-value-of`), on the desk and on a phone, is one the facts' truth gives; and every
+// status, mark and debt a figure holds is drawn under it. From yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/facts.test.tsx
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { renderFrame } from "../../../../harness/checks/page/sweep.tsx";
-import type { FrameRecord } from "../../../../packages/shell/src/game.ts";
+import { renderFrame } from "../../../../packages/shell/node/sweep.tsx";
+import { PHONE_GRID } from "../../../../harness/targets.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import type { FrameRecord, GameShape } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { MOMENT_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import { fight } from "../../content/keys.ts";
+import { PARK } from "../../content/park.ts";
+import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { script } from "../facts.tsx";
 import type { Shape } from "../shape.tsx";
-import { COMPOSED, composeTag, offerOf, readHub } from "../shape.tsx";
+import { COMPOSED, END, PLATE, composeTag, offerOf, readEnd, readHub, flatPlate } from "../shape.tsx";
 import client from "../index.tsx";
 
 const { frames, missed } = script();
@@ -27,13 +37,41 @@ const byId = (id: string): FrameRecord => {
 };
 const obsOf = (f: FrameRecord) => client.engine.observe(f.save as Shape["state"]);
 
+/** A frame's save loaded into the shell's store, and its tags placed, as the graphics loop loads it. */
+function loaded(f: FrameRecord): Store<Shape> {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(f.save as Shape["state"]);
+  store.settleNow();
+  client.frames.place(f.tags, (i) => store.send(i));
+  store.settleNow();
+  return store;
+}
+
+/** A frame's page drawn in the phone's box at a size of the phone grid (the client lays its pages out on a phone, FORMS_LAID). */
+function onPhone(f: FrameRecord, [w, h]: readonly [number, number]): string {
+  const b = boxFor({ w, h }, "phone");
+  if (!b.ok) throw new Error(`no phone box at ${w} by ${h}: ${b.reason}`);
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: loaded(f) as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+}
+
+/** The plate a frame's fight stands on (`StageScene.backdrop`, the key the 3D stage's world is chosen by). */
+const plateOf = (f: FrameRecord): string | null => {
+  const b = boxFor({ w: 1440, h: 900 });
+  if (!b.ok) throw new Error("no desk box at 1440 by 900");
+  return client.views.stage(loaded(f).getSnapshot().model, b.box)?.backdrop ?? null;
+};
+
 /**
- * The moments the plan's frames unit names, by frame: the title and the new run; the intro's screens; the cold open, its
- * line of three, its landing at each motion level, its deck, its map and a hand of ten; Hard's first hand; the line
- * spinning, ridden, held; a bail held where it lands and the Bailiff it brings, Scuff Winded; section 9's opening, its
- * 720 before and as it lands, and the let-off; Grabbed, Whistled, Roped; the Unbending Captain; the cold open's reward,
- * the opening stash with the wrapped gift, the map; a Rest with two gifts, its rest and its fix; a Stash; the Shop; the
- * map with the harder way and the part it pays; a scene by row (a1-home); Act 1's boss; the ending won and lost.
+ * The moments the plan's frames unit names, by frame (T4 r4 unit client, 2026-12-20: the line of four kinds; T7 r5: the
+ * Last Park and the secret ending, the gods' offer at a Rest as a composed screen): the title
+ * and the new run; the intro's screens; the cold open, its line of three, its landing at each motion level, its deck,
+ * its map and a hand of ten; Hard's first hand; a card aimed and played at its foe; the bar of several kinds; a line
+ * with Grip open and ridden; Dead Hang holding the closing-in hit; a Bailiff come in for a debt; Act 1's boss with his
+ * Bailiff, the counter under the bar, the 720 before and as it lands, and the debt let go; Grabbed, Whistled, Roped;
+ * a trick seized; the sand; the Unbending Captain; the cold open's reward, the opening stash with the gods' offer, the
+ * map; a Rest with the offer, its rest and its fix; a Stash; the Shop; the map with the harder way and the part it pays;
+ * a scene by row (a1-home); Act 1's boss; the ending won and lost.
  */
 const NAMED = [
   "title",
@@ -51,18 +89,16 @@ const NAMED = [
   "fight-map",
   "fight-hand-10",
   "fight-hard",
-  "fight-aim",
-  "fight-statuses",
-  "line-spin",
+  "line-bar",
+  "line-open",
   "line-ridden",
   "line-held",
-  "ride-bail",
-  "ride-bail-moment",
-  "bailiff-winded",
+  "line-counter",
+  "bailiff-in",
   "boss-bailiff",
   "boss-720",
   "boss-720-land",
-  "boss-let-off",
+  "boss-let-go",
   "grabbed",
   "whistled",
   "roped",
@@ -84,6 +120,13 @@ const NAMED = [
   "boss-act-1",
   "ending-won",
   "ending-lost",
+  // The Last Park (T7 r5; LN613, LN614, LN620, LN621): the 8x4 with Skate with her open, the skate held as it goes, the
+  // secret ending, Velvet at 1 and the Receiver stood up.
+  "last",
+  "last-skate",
+  "ending-secret",
+  "last-velvet",
+  "last-receiver",
 ] as const;
 
 describe("the scripted frames", () => {
@@ -112,12 +155,80 @@ describe("the scripted frames", () => {
     expect(of("boss").tags).toContain(encounterTag("a1_boss"));
     expect((of("run").save as Shape["state"]).run.act).toBe(1);
     expect(of("home").id).toBe("stash");
+    expect(of("last").tags).toContain(encounterTag(fight(PARK)));
+    expect(of("offer").tags).toContain("page:rest");
   });
 
-  it("draw the gods' offer where it stands: the opening stash's wrapped gift, and two gifts and a way past at a Rest", () => {
+  it("open the run on its first choice: the opening stash deals as many parts as the pack draws (LN545)", () => {
+    const home = frames.find((f) => f.tags.includes(composeTag("home")))!;
+    const parts = client.engine.legal(obsOf(home)).filter((l) => l.key.startsWith("takeRelic:"));
+    expect(parts.length).toBe(game.content.firstChoice?.drawRelics);
+  });
+
+  it("hold out the gods' offer at a Rest whole: as many blessings as an offer shows, each its own control, and Walk on (LN577, LN597)", () => {
+    const offer = frames.find((f) => f.tags.includes(composeTag("offer")))!;
+    const acts = offerOf(obsOf(offer)).map((h) => readHub(h.key as string)?.t);
+    expect(acts.filter((t) => t === "take").length).toBe(debtTuning(game).shown);
+    expect(acts).toContain("walk");
+  });
+
+  it("compose the Last Park with Skate with her open beside the landings, Velvet at 1 and every blessing held free and clear (LN613, LN620, LN621)", () => {
+    const last = byId("last");
+    const o = obsOf(last);
+    const ends = client.engine.legal(o).map((l) => readEnd(l.key)?.t);
+    expect(ends).toContain("skate");
+    expect(ends).toContain("land");
+    expect(o.gods.places.every((p) => p.blessing !== null)).toBe(true);
+    expect(o.gods.owed).toHaveLength(0);
+    // Taken, it is the secret ending; landed on Velvet, she hangs at 1; hit at 1, the Receiver stands up.
+    expect(obsOf(byId("ending-secret")).screen.view).toBe("over");
+    const velvet = (o.screen.view === "encounter" ? o.screen.enemies : []).find((e) => e.enemy === "velvet");
+    expect(velvet).toBeDefined();
+    const hung = obsOf(byId("last-velvet"));
+    expect((hung.screen.view === "encounter" ? hung.screen.enemies : []).find((e) => e.uid === velvet!.uid)?.hp).toBe(1);
+    expect(client.engine.legal(hung).map((l) => l.key)).toContain(END.ride);
+    const after = obsOf(byId("last-receiver"));
+    expect((after.screen.view === "encounter" ? after.screen.enemies : []).map((e) => e.enemy)).toContain("receiver");
+  });
+
+  it("stand each composed fight in its place: Act 1's in Holy Ground, the Last Park's in the park", () => {
+    // The park's case id is `a4_park` (content/keys.ts `fight`) and its page key `a4-park` (shape.tsx `placeOfFight`
+    // reads the page key), and core fights it as Act 3's: a place read off the case id as it stands, or off the act,
+    // stands the Last Park's frames on the Deep End's plate.
+    const of = (name: (typeof COMPOSED)[number]) => frames.find((f) => f.tags.includes(composeTag(name)))!;
+    for (const name of ["fight", "hard", "boss"] as const) expect(flatPlate(plateOf(of(name)) ?? ""), name).toBe(PLATE["holy-ground"]);
+    for (const id of ["last", "last-velvet", "last-receiver"]) expect(plateOf(byId(id)), id).toBe(PLATE["last-park"]);
+  });
+
+  // T7 r5 integrator: core fights the park on Act 3's map, and the run bar said "ACT 3 The Deep End" over the Last Park.
+  it("name the Last Park's act on the run bar as Act 4, on the desk and on a phone", () => {
+    const desk = boxFor({ w: 1440, h: 900 });
+    if (!desk.ok) throw new Error(desk.reason);
+    const actOf = (html: string) => /data-region="act"[^>]*aria-label="([^"]+)"/.exec(html)?.[1];
+    for (const id of ["last", "last-velvet"]) {
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: loaded(byId(id)) as unknown as Store<GameShape> }, createElement(Page, { box: desk.box })));
+      expect(actOf(html), id).toMatch(/^Act 4/);
+      expect(actOf(onPhone(byId(id), [844, 390])), id).toMatch(/^Act 4/);
+    }
+    expect(actOf(onPhone(byId(frames.find((f) => f.tags.includes(composeTag("fight")))!.id), [844, 390]))).toMatch(/^Act 1/);
+  });
+
+  // T7 r5 integrator: the bar's four god marks sat in one marked region, so `pnpm gfx` read "2222" against the 8 she holds.
+  it("mark each god's count on the run bar as its own number, which the truth gives", () => {
+    const desk = boxFor({ w: 1440, h: 900 });
+    if (!desk.ok) throw new Error(desk.reason);
+    const f = byId("last");
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: loaded(f) as unknown as Store<GameShape> }, createElement(Page, { box: desk.box })));
+    const truth = client.facts.truth(obsOf(f));
+    const shown = [...html.matchAll(/data-value-of="(blessings[^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1]!, m[2]!] as const);
+    expect(shown.map(([field]) => field).sort()).toEqual(["blessings:flip", "blessings:grind", "blessings:hands", "blessings:spin"]);
+    for (const [field, text] of shown) expect(Number(text), field).toBe(truth[field]);
+  });
+
+  it("draw the gods' offer where it stands: beside the opening stash's parts, and blessings and a way past at a Rest", () => {
     const takes = (id: string) => offerOf(obsOf(byId(id))).filter((h) => readHub(h.key as string)?.t === "take").length;
     expect(takes("stash")).toBeGreaterThanOrEqual(1);
-    expect(takes("rest-offer")).toBeGreaterThanOrEqual(2);
+    expect(takes("rest-offer")).toBeGreaterThanOrEqual(1);
     expect(offerOf(obsOf(byId("rest-offer"))).some((h) => readHub(h.key as string)?.t === "walk")).toBe(true);
   });
 
@@ -128,6 +239,19 @@ describe("the scripted frames", () => {
 });
 
 describe("every frame's save", () => {
+  it("draws on a phone held on its side, at every size of the phone grid (LN4013)", () => {
+    const bad: string[] = [];
+    for (const f of saved)
+      for (const size of PHONE_GRID) {
+        try {
+          if (onPhone(f, size).length === 0) bad.push(`${f.id} at ${size.join("x")}: nothing drawn`);
+        } catch (e) {
+          bad.push(`${f.id} at ${size.join("x")}: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+    expect(bad).toEqual([]);
+  });
+
   it("loads into the shell's store as a page of the game", () => {
     const bad: string[] = [];
     for (const f of saved) {
@@ -145,13 +269,19 @@ describe("every frame's save", () => {
 });
 
 describe("the facts", () => {
-  it("give every number a frame's page marks", () => {
+  it("give every number a frame's page marks, on the desk and on a phone", () => {
     const unread: string[] = [];
+    let read = 0;
+    const phone = PHONE_GRID[PHONE_GRID.length - 1]!;
     for (const f of atRest) {
-      const markup = renderFrame(client, f, [1024, 768]);
       const truth = client.facts.truth(obsOf(f));
-      for (const m of markup.matchAll(/\sdata-value-of="([^"]+)"/g)) if (!(m[1]! in truth)) unread.push(`${f.id}: ${m[1]}`);
+      for (const [where, markup] of [["desk", renderFrame(client, f, [1024, 768])], ["phone", onPhone(f, phone)]] as const)
+        for (const m of markup.matchAll(/\sdata-value-of="([^"]+)"/g)) {
+          read++;
+          if (!(m[1]! in truth)) unread.push(`${f.id} on the ${where}: ${m[1]}`);
+        }
     }
+    expect(read).toBeGreaterThan(0);
     expect([...new Set(unread)]).toEqual([]);
   });
 
@@ -177,8 +307,8 @@ describe("the facts", () => {
     expect(hero("whistled")["whistled"]).toBe(1);
     expect(hero("roped")["roped"]).toBe(1);
     expect(hero("grabbed")["grabbed"]).toBe(1);
-    expect(hero("bailiff-winded")).toMatchObject({ winded: 1, debt: 1 });
-    expect(hero("boss-let-off")["debt"]).toBeUndefined();
+    expect(hero("bailiff-in")).toMatchObject({ debt: 1 });
+    expect(hero("boss-bailiff")).toMatchObject({ debt: 1 });
     const foes = client.facts.figures!(obsOf(byId("seized"))).filter((x) => x.figure !== "hero");
     expect(foes.some((x) => (x.statuses["seized"] ?? 0) > 0)).toBe(true);
   });

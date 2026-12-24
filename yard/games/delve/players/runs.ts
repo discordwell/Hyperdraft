@@ -1,7 +1,7 @@
 // Whole runs of delve for the forks that are read on whole runs (bible/forks.json: mason-blow, temper-step, light-room;
 // synthesis 13.15 and 16.4). A run starts from a road's first-morning seed (content/seeds.ts), takes no reward card, is
-// given the cards its plan grants after the fights it names, and forges by its plan's order, with a cap on worked edges
-// where the plan sets one. The engine's searching player plays every fight and every other choice between them. The
+// given the cards its plan grants after the fights it names, and forges by its plan's order, with a cap on the edges
+// raised past the starter's tier where the plan sets one. The engine's searching player plays every fight and every other choice between them. The
 // record is what the forks' measures read (measures.ts): the run's result and acts cleared, and for each fight its
 // Works, what stood on and beside the course as each Work began, the cards laid, a card held in hand with no free
 // block, the health each card took off foes, and the noise heard.
@@ -16,8 +16,9 @@ import { caseDef, cardUid, cloneState, createCard, createLog, encSim, gainPlace,
 import { flat, hpAfterFight, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
+import { startsFire } from "../mechanics/course/forecast.ts";
 import { countsOne } from "../mechanics/course/forge.ts";
-import { workedCard } from "../mechanics/course/ops/edges.ts";
+import { countEdges, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { onCourse } from "../mechanics/course/ops/counts.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { NoiseTuning, Road, Tier } from "../mechanics/types.ts";
@@ -63,10 +64,10 @@ export type Grant = { readonly kind: KindKey; readonly after: number; readonly t
 
 /**
  * How a run is built: its road's seed, the cards granted, the forge's order (the kinds it raises first, each kind's
- * lowest tier first; a kind not named after them, in the forge's own order), and the most worked edges the forge makes
- * (null: no cap). No other card is taken: a reward is skipped, and the player is shown no card to take, buy or remove.
+ * lowest tier first; a kind not named after them, in the forge's own order), and the most edges the forge raises past the
+ * starter's tier (null: no cap). No other card is taken: a reward is skipped, and the player is shown no card to take, buy or remove.
  */
-export type RunPlan = { readonly road: Road; readonly grants: readonly Grant[]; readonly forge: readonly KindKey[]; readonly workedCap: number | null };
+export type RunPlan = { readonly road: Road; readonly grants: readonly Grant[]; readonly forge: readonly KindKey[]; readonly raisedCap: number | null };
 
 // ---- the record -------------------------------------------------------------------------------------------------------
 
@@ -82,8 +83,8 @@ export type WorkRecord = {
   readonly row: readonly string[];
   /** Cards laid. */
   readonly laid: number;
-  /** Worked edges in the row (Temper's count, ops/edges.ts `workedCard`: by its metal or its card, as the bar reads it). */
-  readonly worked: number;
+  /** Edges in the row Temper counts (ops/edges.ts `countEdges`, as `temperBar` reads them; A4 r2: no card marks one). */
+  readonly counted: number;
   /** Blocks a card could be laid in as the Work began, and the blocks the row took. */
   readonly free: number;
   readonly widths: number;
@@ -204,7 +205,7 @@ export function dealtIn(entries: readonly LogEntry[], fired: (x: MechLine) => st
         const inner = x.block === "endTurn" ? true : NOT_THE_WORK.has(x.block) ? false : work;
         walk(x.children, inner);
         if (inner !== work) firing = null;
-      } else if (x.e === "mech" && x.by === COURSE && x.ev === "fired") firing = work ? fired(x) : null;
+      } else if (x.e === "mech" && x.by === COURSE && startsFire(x.ev)) firing = work ? fired(x) : null;
       else if (x.e === "hp" && x.unit.unit === "enemy" && x.cause === "damage") bump(into, work && firing !== null ? firing : OTHER, -x.delta);
     }
   };
@@ -243,7 +244,7 @@ export function workOf(game: Game, state: GameState, payload: string): WorkRecor
     beside,
     walls,
     row: laid.map((l) => kindOf(l.card)),
-    worked: laid.filter((l) => workedCard(l.data, l.tier, rules.t, rules.starterTier, c.seam.metal)).length,
+    counted: countEdges(onBlocks(c.len, laid), -1, rules.t, rules.starterTier, c.seam.metal),
     ...counts,
     held: blocksBind(counts),
   };
@@ -286,7 +287,7 @@ export function fightOf(seat: RunSeat, start: GameState): { readonly fight: RunF
 // ---- between fights ---------------------------------------------------------------------------------------------------
 
 /** Actions that gain or lose a card or a relic: the plan's, never the player's. */
-const GAINS: ReadonlySet<string> = new Set(["takeCard", "buyCard", "takeRelic", "buyRelic", "removeCard", "upgrade"]);
+const GAINS: ReadonlySet<string> = new Set(["takeCard", "buyCard", "takeRelic", "buyRelic", "tradeCard", "removeCard", "upgrade"]);
 
 /** The forge's raise of a card: the uid it raises, or null for any other action. */
 function raiseOf(a: LegalAction): number | null {
@@ -294,6 +295,9 @@ function raiseOf(a: LegalAction): number | null {
   const m = /^raise:([1-9][0-9]*)$/.exec(a.action.payload);
   return m === null ? null : Number(m[1]);
 }
+
+/** A night at the bunk spent on the deck in the rest's place, a card raised or burned: the deck is the plan's, so no choice of the player's. */
+const bunkOnDeck = (a: LegalAction): boolean => a.action.t === "mech" && a.action.id === COURSE && /^(?:sit|burn):/.test(a.action.payload);
 
 /** Of the run's copies of a counting spike, the one the Work counts: the highest tier, then the lowest uid. */
 function countedCopy(run: RunState, card: string): number | null {
@@ -305,20 +309,20 @@ function countedCopy(run: RunState, card: string): number | null {
 /**
  * The raise the plan takes among those offered, or null: the plan's order (its kinds first, in order, each kind's lowest
  * tier first, then the lowest uid; a kind not named after them, in the order offered), and no edge raised past the
- * starter's tier once the deck holds `workedCap` worked edges. Of a spike that reads a count it raises only the copy
+ * starter's tier once the deck holds `raisedCap` edges raised past it. Of a spike that reads a count it raises only the copy
  * that counts, as a person would: 2026-12-12, A2 (ask T5-forge-fold; LN90, LN111): the forks' mason with a second Fold
  * raised the two in turn (204 of 890 raises to the Fold that does not count).
  */
 export function forgeChoice(game: Game, run: RunState, plan: RunPlan, offered: readonly LegalAction[]): LegalAction | null {
   const base = starterTier(game);
   const edge = (card: string): boolean => courseData(game, card)?.kind === "edge";
-  const worked = Object.values(run.deck).filter((c) => c.lifetime === "run" && edge(c.card) && c.tier > base).length;
+  const raised = Object.values(run.deck).filter((c) => c.lifetime === "run" && edge(c.card) && c.tier > base).length;
   const raises = offered.flatMap((a, i) => {
     const uid = raiseOf(a);
     const inst = uid === null ? undefined : run.deck[cardUid(uid)];
     if (uid === null || inst === undefined) return [];
     if (countsOne(game, inst.card) && countedCopy(run, inst.card) !== uid) return [];
-    if (plan.workedCap !== null && edge(inst.card) && inst.tier <= base && worked >= plan.workedCap) return [];
+    if (plan.raisedCap !== null && edge(inst.card) && inst.tier <= base && raised >= plan.raisedCap) return [];
     const at = plan.forge.indexOf(kindOf(inst.card) as KindKey);
     return [{ a, rank: [at === -1 ? 1000 + i : at, inst.tier, uid] as const }];
   });
@@ -356,7 +360,7 @@ export function fightsFirst(game: Game, state: GameState, legal: readonly LegalA
 }
 
 /**
- * One choice between fights: the plan's raise at the forge while it takes one; on a reward, no card; on the map, a
+ * One choice between fights: the plan's raise at the forge while it takes one; on a reward, no card and no keepsake; on the map, a
  * fight where one is a way on (`fightsFirst`); otherwise the player's choice among what gains nothing and raises nothing
  * (the forge is the plan's).
  */
@@ -369,16 +373,14 @@ function between(seat: RunSeat, plan: RunPlan, state: GameState, raised: string[
     raised.push(`${kindOf(inst.card)}@${inst.tier + 1}`);
     key = raise.key;
   } else {
-    const kept = fightsFirst(seat.game, state, obs.legal.filter((a) => !GAINS.has(a.action.t) && raiseOf(a) === null));
-    const skip = kept.find((a) => a.action.t === "skipCard");
-    if (skip !== undefined) key = skip.key;
+    const kept = fightsFirst(seat.game, state, obs.legal.filter((a) => !GAINS.has(a.action.t) && raiseOf(a) === null && !bunkOnDeck(a)));
+    // Every keepsake can be left since 2026-12-22 (core `leaveRelic`), a boss's too.
+    const pass = kept.find((a) => a.action.t === "skipCard" || a.action.t === "leaveRelic");
+    if (pass !== undefined) key = pass.key;
     else if (kept.length > 0) key = seat.bot.decide({ ...obs, legal: kept }, publicModel(seat.botGame, state)).key;
     else {
       key = seat.bot.decide(obs, publicModel(seat.botGame, state)).key;
-      // A3 r1 (the integrator, 2026-12-12): a keepsake a harder fight or a boss offers with no way to leave it (ask
-      // G2-keepsake-leave) is no choice of the plan's, so it is not counted as taken.
-      const t = obs.legal.find((a) => a.key === key)?.action.t ?? "";
-      if (GAINS.has(t) && !(t === "takeRelic" && obs.legal.every((a) => a.action.t === "takeRelic"))) taken.push(key);
+      if (GAINS.has(obs.legal.find((a) => a.key === key)?.action.t ?? "")) taken.push(key);
     }
   }
   const legal = legalAction(seat.game, state, key) ?? fail(`${key} is not legal on ${state.screen.screen}`);

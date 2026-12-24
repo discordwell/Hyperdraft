@@ -10,17 +10,26 @@ export const CARD_CSS = `
   border: var(--stroke-hair) solid var(--card-frame);
 }
 .card-cost[data-playable="false"] { background: var(--card); color: var(--on-card); border: var(--stroke-hair) dashed var(--card-frame); }
-.card-window { display: grid; place-items: center; background: var(--ground); color: var(--paper); border: var(--stroke-hair) solid var(--card-frame); }
+.card-also {
+  position: absolute; display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 6px; border-radius: 12px;
+  background: var(--ink); color: var(--paper); border: var(--stroke-hair) solid var(--card-frame); font-size: var(--fs-md); line-height: 1;
+  pointer-events: none;
+}
+.card-window { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; background: var(--ground); color: var(--paper); border: var(--stroke-hair) solid var(--card-frame); }
 .card-kind {
   position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); white-space: nowrap;
   font-size: var(--fs-2xs); line-height: 13px; height: 13px; padding: 0 6px; background: var(--card); color: var(--on-card);
   border-radius: 3px 3px 0 0;
 }
+.card-kind[data-at="left"] { left: 0; transform: none; border-radius: 0 3px 0 0; }
+.card-text { text-transform: none; }
 .card-band {
   position: absolute; left: 5px; right: 5px; bottom: 5px; display: flex; align-items: center; justify-content: center;
   padding: 0 6px; background: var(--ink); color: var(--paper); border-radius: 0 0 calc(var(--radius-card) - 4px) calc(var(--radius-card) - 4px);
   font-size: var(--fs-xs);
 }
+.card-new { background: color-mix(in srgb, var(--focus) 55%, transparent); color: inherit; border-radius: 3px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 55%, transparent); }
+.card-cost[data-new] { box-shadow: 0 0 0 3px var(--focus); }
 .kw { font-variant-caps: all-small-caps; letter-spacing: 0.03em; border-bottom: 1px dotted currentColor; cursor: help; }
 `;
 

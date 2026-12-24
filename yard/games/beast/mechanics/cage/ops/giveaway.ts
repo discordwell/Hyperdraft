@@ -1,16 +1,19 @@
 // The Giveaway family (A3 r1, 2026-12-17; synthesis 5.9, 6, 7, 9.7 and 9.8, results/A3/r1/p0/synthesis.md, as its fixer
 // amended them): P-giveaway's file. It builds the pool's `giveaway` words (types.ts `POOL_WORDS.giveaway`), the cards
-// used up this fight as a count the screen shows, and the five trophies that act on it.
+// used up this fight as a count the screen shows, and the six trophies that act on it.
 //
 // The count is core's used-up pile (`CagePort.usedUp`): every card used up this fight, played or given. A give-away is
 // core's `exhaustFromHand` on a face (kind.ts `giveAway`), so a reader after a give-away on one card reads the card it
 // gave. The card being played is not in the pile until it is done, so a used-up reader does not count itself.
 //
-// What hears each card used up (Biggest Giveaway Ever, Gift Bag, The Prize Wheel, Everything Must Go, Clearance Sale's price) hears it at the
+// What hears each card used up (Biggest Giveaway Ever, Gift Bag, Gaffer Tape, The Prize Wheel, Everything Must Go, Clearance Sale's price) hears it at the
 // `beforeLoud` point of the card that used it up, before that card's noise and run-in: the card itself, where it is used
 // up, and every card the pile gained since the card before it (the cards its give-aways took, which core tells no
 // module: ask A3-give-choice, part 2). `heard` is the pile as it will stand once the card being played is done, so no
 // card is heard twice. Its Fright lands before the run-in, so a thing it fills runs in with that card (promise 3).
+//
+// `drawByGiven n` (as many cards as the card gave away, and n more) and `loudByGiven n` (Loud n for each) are Jumble Sale's
+// (2026-12-22): he chooses how many, and so how loud.
 //
 // A give-away never takes a kept card where the cage does it (`useUpHand`, Empty the Warehouse; synthesis 9.7, LN153);
 // core's `exhaustFromHand` may until ask A3-give-choice (part 3) lands.
@@ -18,15 +21,16 @@
 // This file imports value.ts, which loads the registry (ops/index.ts): load the registry, rules.ts or the pack before it,
 // never this file first.
 
-import type { CountDef, EncSim, Game } from "../../../../../packages/core/src/index.ts";
+import type { CardFace, CountDef, EncSim, Game } from "../../../../../packages/core/src/index.ts";
 import { blockWord, emitMech, faceOf, toDiscard, toExhausted, wordsOf } from "../../../../../packages/core/src/index.ts";
 import type { CageState, PoolCardEv, RuleCtx } from "../../types.ts";
 import { CAGE, POOL_WORDS } from "../../types.ts";
+import { usedUp } from "../box.ts";
 import { KINDS } from "../cards.ts";
 import type { CardFight } from "../value.ts";
 import { BAR, BLOCK, FOE_HP, moneyWorth } from "../value.ts";
 import type { Said } from "../words.ts";
-import type { Family, PointCtx, TrophyRule, WordAct } from "./family.ts";
+import type { Family, PointCtx, TrophyRule, WordAct, WordNow } from "./family.ts";
 
 /** The family's fight state (`CageState.fam.giveaway`), plain JSON. */
 export type GiveawayState = {
@@ -50,6 +54,11 @@ function stateOf(s: CageState): GiveawayState {
  */
 export const GIVEAWAY_TROPHIES = {
   gift_bag: { block: 3 },
+  /**
+   * Gaffer Tape: the bars the first card used up in a fight puts up; each after it puts up as many more than the one before.
+   * 2026-12-22 (the trophies round): it halved what a thing's cut takes off the bars, which few rooms' things make.
+   */
+  gaffer: { bars: 1 },
   donation_box: { money: 2 },
   prize_wheel: { draw: 1 },
   clearance: { times: 2, price: 2 },
@@ -63,6 +72,9 @@ export const GIVEAWAY_TROPHIES = {
 
 /** What a card of this family that counts the cards used up reads: the pile, each counted twice under Clearance Sale. */
 const usedOf = (w: { readonly port: { readonly usedUp: () => number }; readonly ctx: RuleCtx }): number => w.port.usedUp() * (w.ctx.r.clearance ? GIVEAWAY_TROPHIES.clearance.times : 1);
+
+/** The cards the card being played has given away: the pile past what was heard as the card before it was done. */
+export const givenBy = (w: { readonly s: CageState; readonly port: { readonly usedUp: () => number } }): number => Math.max(0, w.port.usedUp() - (w.s.fam?.giveaway?.heard ?? 0));
 
 /** The phrase every reader says its count by (bible/plan.ts `scalesSaid`). */
 const EACH = "for each card used up this fight";
@@ -97,6 +109,16 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "giveAll":
       port.useUpHand();
       return;
+    case "blockByUsed":
+      none();
+      if (used > 0) port.block(n * used);
+      return;
+    case "drawByGiven":
+      kit.draw(givenBy(w) + n);
+      return;
+    case "loudByGiven":
+      s.loudAs = Math.max(s.loudAs ?? 0, n * givenBy(w));
+      return;
     case "giveaway":
       stateOf(s).giveaway += n;
       port.emit("power", n);
@@ -106,13 +128,23 @@ function apply(ev: PoolCardEv, w: WordAct): void {
   }
 }
 
+/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  return fight !== null && READS_USED.has(ev) ? n * usedOf(fight) : null;
+}
+/** Its words that count the cards used up this fight. */
+const READS_USED: ReadonlySet<PoolCardEv> = new Set(["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "blockByUsed"]);
+
 // ---- hearing a card used up -----------------------------------------------------------------------------------------
+
+/** 1 for the first, 2 for the second, up to `n`, added up: what Gaffer Tape has put up once `n` cards are used up. */
+const summed = (n: number): number => (n * (n + 1)) / 2;
 
 /**
  * Each card used up since the last card was heard, at the `beforeLoud` point of the card being played: that card where
  * it is used up, and the cards its give-aways took. Everything Must Go first uses up the next card a draw would take for
  * each, and those are heard with them; then Biggest Giveaway Ever frightens every loose thing for each, Gift Bag gives
- * Block and The Prize Wheel draws. Clearance Sale's price is paid for each card given from the hand alone.
+ * Block, Gaffer Tape puts up its bars and The Prize Wheel draws. Clearance Sale's price is paid for each card given from the hand alone.
  */
 function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null }): void {
   const { s, port, ctx, kit } = p;
@@ -146,10 +178,15 @@ function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null
     port.emit("giveaway:bag", block);
     port.block(block);
   }
+  if (ctx.r.gaffer) {
+    const bars = GIVEAWAY_TROPHIES.gaffer.bars * (summed(st.heard) - summed(st.heard - now));
+    s.bars += bars;
+    port.emit("giveaway:tape", bars);
+  }
   if (ctx.r.prize_wheel) {
     const draw = GIVEAWAY_TROPHIES.prize_wheel.draw * now;
     port.emit("giveaway:wheel", draw);
-    port.draw(draw);
+    kit.dig(draw);
   }
 }
 
@@ -157,7 +194,7 @@ function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null
 function close(p: { readonly es: EncSim; readonly s: CageState; readonly ctx: RuleCtx; readonly won: boolean }): number {
   if (!p.won || !p.ctx.r.donation_box) return 0;
   // The last card may close the fight before it reaches the pile: what was heard counts it.
-  const used = Math.max(p.es.enc.piles.exhausted.length, p.s.fam?.giveaway?.heard ?? 0);
+  const used = Math.max(usedUp(p.es).length, p.s.fam?.giveaway?.heard ?? 0);
   const pay = GIVEAWAY_TROPHIES.donation_box.money * used;
   if (pay > 0) emitMech(p.es, CAGE, "giveaway:donation", pay);
   return pay;
@@ -184,6 +221,13 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
       return `gain ${num} Hype ${EACH}`;
     case "scareLooseByUsed":
       return `frighten every loose thing ${num} ${EACH}`;
+    case "blockByUsed":
+      return `gain ${num} ${said?.block ?? "Block"} ${EACH}`;
+    case "drawByGiven":
+      return k === 0 ? "draw as many" : `draw ${k === 1 ? "one" : num} more than that`;
+    // The face's last sentence, its Loud's (words.ts `clausesOf`).
+    case "loudByGiven":
+      return `Loud ${num} for each used up`;
     case "giveAll": {
       const kept = keptNames();
       return kept === "" ? "use up your hand" : `use up your hand; ${kept} stay`;
@@ -191,7 +235,7 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     // A3 r2 (judge-true-text TT-2): "for each card used up this fight" is the readers' phrase for the count times n; this
     // pays n each time, as Gift Bag and The Prize Wheel say it.
     case "giveaway":
-      return `for the rest of the fight, each time a card is used up, frighten every loose thing ${num}`;
+      return `this fight, each time a card is used up, frighten every loose thing ${num}`;
     default:
       return ev;
   }
@@ -205,6 +249,8 @@ function line(ev: string, n: number): string | null {
       return `Biggest Giveaway Ever: every loose thing takes ${n} Fright.`;
     case "giveaway:bag":
       return `Gift Bag: you gain ${n} Block.`;
+    case "giveaway:tape":
+      return `Gaffer Tape: you put up ${n === 1 ? "1 bar" : `${n} bars`}.`;
     case "giveaway:wheel":
       return `The Prize Wheel: you draw ${n === 1 ? "a card" : `${n} cards`}.`;
     case "giveaway:sale":
@@ -238,6 +284,8 @@ const USED_FIGHT = (1 - FIGHT.built) * USED.plain + FIGHT.built * USED.builtTurn
 const USED_AFTER = 1 + FIGHT.built * USED.builtTurn * (FIGHT.turns - 1);
 /** The hand Empty the Warehouse uses up before its reader reads: five cards less itself and those played before it. */
 const HAND_GIVEN = 2;
+/** The cards Jumble Sale trades for new ones. */
+const GIVEN_SWAPPED = 2;
 
 function worth(ev: PoolCardEv, n: number, k: CardFight): number {
   const fright = (x: number): number => FOE_HP * Math.min(x, k.nerve);
@@ -249,6 +297,13 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return fright(n * (USED_MET + HAND_GIVEN)) * FIGHT.loose;
     case "barsByUsed":
       return BAR * Math.min(n * USED_MET, 2 * k.push);
+    case "blockByUsed":
+      return BLOCK * n * USED_MET;
+    // A card for each he gives away, and his choice of how many: the worst of the hand for new ones.
+    case "drawByGiven":
+      return (GIVEN_SWAPPED * FIGHT.card * FOE_HP) / 2 + n * FIGHT.card * FOE_HP;
+    case "loudByGiven":
+      return GIVEN_SWAPPED * n * (FOE_HP * FIGHT.loose - BAR * k.caged);
     case "hypeByUsed":
       // Hype at what the best reader makes of it, where a deck holds one (value.ts `opWorth`'s `hype`).
       return n * USED_MET * FIGHT.perHype * FOE_HP * FIGHT.drawn * FIGHT.built;
@@ -262,13 +317,16 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
   }
 }
 
+/** Whether playing a face uses a card up: itself, or others from the hand. */
+export const usesUp = (f: CardFace): boolean => f.keywords.includes("exhaust") || f.effect.some((o) => o.op === "exhaustFromHand" || (o.op === "mech" && o.id === CAGE && o.ev === "giveAll"));
+
 /** Cards of the fight's deck still to play that would use a card up: a used-up card, or one that gives cards away. */
 function feeders(es: EncSim): { readonly feed: number; readonly cards: number } {
   const p = es.enc.piles;
   const uids = [...p.hand.map((h) => h.uid), ...p.window, ...p.unseen, ...p.discard];
   const feed = uids.filter((uid) => {
     const f = faceOf(es.game, es.run, uid);
-    return f !== null && (f.keywords.includes("exhaust") || f.effect.some((o) => o.op === "exhaustFromHand" || (o.op === "mech" && o.id === CAGE && o.ev === "giveAll")));
+    return f !== null && usesUp(f);
   }).length;
   return { feed, cards: uids.length };
 }
@@ -297,15 +355,15 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
  */
 function setUsed(es: EncSim, s: CageState, n: number): void {
   const p = es.enc.piles;
-  const was = p.exhausted.length;
+  const was = usedUp(es).length;
   const to = Math.max(0, Math.round(n));
-  while (p.exhausted.length > to) toDiscard(es, p.exhausted[p.exhausted.length - 1]!);
-  while (p.exhausted.length < to) {
+  while (usedUp(es).length > to) toDiscard(es, usedUp(es).at(-1)!);
+  while (usedUp(es).length < to) {
     const uid = p.discard[p.discard.length - 1] ?? p.unseen[p.unseen.length - 1] ?? p.window[p.window.length - 1];
     if (uid === undefined) break;
     toExhausted(es, uid);
   }
-  const moved = p.exhausted.length - was;
+  const moved = usedUp(es).length - was;
   if (moved !== 0) stateOf(s).heard = Math.max(0, (s.fam?.giveaway?.heard ?? 0) + moved);
 }
 
@@ -315,13 +373,17 @@ function counts(): readonly CountDef[] {
       id: "used",
       name: "Used up",
       on: "fight",
-      read: (es) => es.enc.piles.exhausted.length,
+      read: (es) => usedUp(es).length,
       set: (es, s, n) => setUsed(es, s as unknown as CageState, n),
-      // Synthesis 7, the Used up row: the sentence a player would say of it.
-      says: "Every card that leaves for the fight counts, and my Giveaway cards read it.",
+      // Synthesis 7, the Used up row: the sentence a player would say of it. A4 r2 (content.counts-explained, LN172): it
+      // said only that it counts, and play showed what a used-up card does first, which is to stay out of his draws.
+      says: "Every card I use up is out for the rest of the fight, so I draw my other cards instead. My Giveaway cards read it.",
       // Raised by a used-up card played and by a give-away, both in a card's play; nothing lowers it in a fight. Taken
-      // away, Bargain Bin and Empty the Warehouse frighten less (Bars on the House's bars and Bury the Tape's Hype follow).
-      claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "hurts", when: "card" }] },
+      // away, those cards go back to the discard pile and come round in the hand the next turn draws. A4 r2: it claimed a
+      // foe's health, through Bargain Bin and Empty the Warehouse, and the plain player's runs, whose drafts take its
+      // makers (Don't Flinch, Gift Card, Clear the Shelves) and none of its readers, took it away on 1483 steps and never
+      // saw one; they saw the next hand change in 16 fights. The readers' Fright is theirs, said on each reader's face.
+      claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "hand", when: "turn-start" }] },
       mechanic: "used up",
     },
   ];
@@ -331,10 +393,14 @@ function counts(): readonly CountDef[] {
 
 const timesWord = (n: number): string => (n === 2 ? "twice" : n === 3 ? "three times" : `${n} times`);
 
-const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "donation_box" | "prize_wheel" | "clearance" | "must_go", TrophyRule>>> = {
+const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "gaffer" | "donation_box" | "prize_wheel" | "clearance" | "must_go", TrophyRule>>> = {
   gift_bag: {
     text: (game: Game) => `Each time a card is used up, gain ${GIVEAWAY_TROPHIES.gift_bag.block} ${blockWord(wordsOf(game))}.`,
     worth: () => GIVEAWAY_TROPHIES.gift_bag.block * USED_FIGHT * BLOCK,
+  },
+  gaffer: {
+    text: () => `Each card used up puts up ${GIVEAWAY_TROPHIES.gaffer.bars} ${GIVEAWAY_TROPHIES.gaffer.bars === 1 ? "bar" : "bars"} more than the last.`,
+    worth: () => GIVEAWAY_TROPHIES.gaffer.bars * ((1 - FIGHT.built) * summed(USED.plain) + FIGHT.built * summed(USED.builtTurn * FIGHT.turns)) * BAR,
   },
   donation_box: {
     text: (game: Game) => `When you win a fight, gain ${GIVEAWAY_TROPHIES.donation_box.money} ${wordsOf(game).money ?? "gold"} for each card used up in it.`,
@@ -372,11 +438,13 @@ export const giveaway: Family = {
   apply,
   text: (ev, k, q, who, said) => text(ev, k, q, who, said),
   worth,
+  now,
   grows: {
     scareByUsed: "cards used up this fight",
     barsByUsed: "cards used up this fight",
     hypeByUsed: "cards used up this fight",
     scareLooseByUsed: "cards used up this fight",
+    blockByUsed: "cards used up this fight",
     giveaway: "cards used up this fight",
   },
   line: (ev, n) => line(ev, n),

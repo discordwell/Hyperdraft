@@ -2,6 +2,7 @@
 
 import type { Economy, Tuning } from "@yard/core";
 import { cardId } from "@yard/core";
+import { HARD } from "./level.ts";
 
 export const economy: Economy = {
   maxHp: 70,
@@ -19,11 +20,14 @@ export const economy: Economy = {
   // no lever and an act's boss can take a built deck close to the edge. Hard's 10% is near-full; Act 2 decides it.
   bossHealMissing: { regular: 10000, hard: 9000 },
   restHeal: 3000,
-  gold: { normal: 15, elite: 30, boss: 100 },
+  // A range, so no two cases pay alike; Act 1's, and an act that pays its own says so (ActDef.gold).
+  gold: { normal: { min: 12, max: 20 }, elite: { min: 28, max: 40 }, boss: { min: 90, max: 110 } },
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },
-  fence: { cards: 6, relics: 3, halfPrice: 1 },
+  // The boss relic under the counter is about an act's pay less one other thing (the lead, 2026-12-22, of a run that ended with
+  // 600 gold and no shop seen: "two dear things an act are bought and five wanted").
+  fence: { cards: 6, relics: 3, halfPrice: 1, counter: 350 },
   offerOdds: {
     normal: { common: 6000, uncommon: 3700, rare: 300 },
     elite: { common: 5000, uncommon: 4000, rare: 1000 },
@@ -31,9 +35,11 @@ export const economy: Economy = {
   rarePity: { start: -500, perCommon: 100 },
   upgradedOfferByAct: [0, 2500, 5000],
   offerSize: 3,
+  // Passing a card pays nothing, so no `passPays` (the owner, 2026-12-22, BRIEF 5.101: "Skip is already a meaningful choice
+  // in a normal deck builder because adding a card that's kind of mid is a cost.").
   // The decks' powers, each deck's Demon Form (the maintainer's ruling, 2026-12-07, teeth-check: the elite's take always
   // offers one of them first; act1/cases.ts eliteTake's tier is "power").
-  powers: [cardId("bad_temper"), cardId("the_long_con"), cardId("dead_to_rights"), cardId("on_the_payroll"), cardId("airtight_case")],
+  powers: [cardId("bad_temper"), cardId("the_long_con"), cardId("dead_to_rights"), cardId("on_the_payroll"), cardId("airtight_case"), cardId("short_fuse"), cardId("casing_the_joint"), cardId("word_gets_around"), cardId("connections"), cardId("the_big_picture")],
   // The maintainer's ruling 23, 2026-12-04: "An elite's relic is a choice of two (the boss's is a choice of three), not one at random."
   eliteRelicOffer: 2,
   daysPerAct: 12,
@@ -47,7 +53,7 @@ export const economy: Economy = {
   // of cash ... Rest is something that you do when you have to." Study upgrades 2, the usual pick; the days off are fine
   // unequal.
   studyUpgrades: 2,
-  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1, waveEarlier: 1 },
+  hard: HARD,
 };
 
 /** Section 9's fork numbers at their defaults (section 3.1). The playtest bots vary them with withTuning. */
@@ -74,4 +80,13 @@ export const tuning: Tuning = {
   // health each time; a fill puts it back as it first came. The fixed reference meets it nowhere (the house and the
   // Mirrors +0.0 HP on their boards); a player who farms the returns meets it within a few.
   lastWaveGrows: { grit: 2, healthBps: 15000 },
+  // Rule 70's re-aim. 2026-12-18, the owner (LN447, every game): "Things that promise firing twice should, if the first
+  // fire would mine the ore out, fire after that as well". A repeat's later hits, and a later damage part of the same
+  // card, land on the leftmost enemy standing once the chosen one is down.
+  repeatHitsRetarget: true,
+  // Rule 5's clause (form F5 of the doubled pool): a Habit is in play from the moment you play it, so what its text does
+  // as you play it can set off its own "Whenever" (Hothead's own 2 Grit deals its 6).
+  habitInPlayFirst: true,
+  // The first people in the room come in as arrivals do: nobody swings on turn 1 (fights.md section 2, rule 1).
+  firstInWait: true,
 };

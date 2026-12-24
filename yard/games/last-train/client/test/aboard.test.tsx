@@ -1,0 +1,98 @@
+// Who rides with her and what the Devil will take are on the train as it fights, as they are between fights: a rider was
+// gone from it the moment a fight began, and a card with his bill of sale on it was played, laid and lost like any other.
+
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
+import { TRAIN, at } from "../../mechanics/types.ts";
+import { runTrain } from "../../test/helpers/chart-walk.ts";
+import { between, inFight } from "../../test/helpers/road-stops.ts";
+import { edit } from "../../test/helpers/train-fixture.ts";
+import { aspectOf } from "../art.tsx";
+import client from "../index.tsx";
+import { sceneOf } from "../scene.tsx";
+import type { Model, Shape } from "../shape.tsx";
+import { FIG } from "../shape.tsx";
+import { enemyPlate, onDecoy } from "../table.tsx";
+import { redraw, tagsWith } from "./page-at.tsx";
+
+const SIZES = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;
+
+/** A fight with a Buckshot on carriage 1 and a Steam Hammer in the hand, his bill on both, and these riders. */
+function fought(riders: readonly string[], billed: boolean): Store<Shape> {
+  const s = between({ cards: ["buckshot", "steam_hammer"] });
+  const uid = (key: string): number => Number(Object.entries(s.run.deck).find(([, c]) => String(c!.card) === key)![0]);
+  const [buckshot, hammer] = [uid("buckshot"), uid("steam_hammer")];
+  const train = runTrain(s);
+  s.run.mech = { ...s.run.mech, [TRAIN]: { ...train, riders: riders as never, road: { ...train.road, bills: billed ? [buckshot, hammer] : [] } } };
+  const inner: GameState = edit(inFight(s, "a1_rustlers"), (es, t) => {
+    const { piles } = es.enc;
+    piles.hand = [{ uid: hammer as never, paired: false }];
+    piles.unseen = [];
+    piles.window = [];
+    piles.exhausted = [buckshot as never];
+    t.cars = { [at(1)]: buckshot };
+    t.order = [buckshot];
+  }, game);
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture({ inner, lays: [], seam: [] } as never);
+  store.settleNow();
+  return store;
+}
+
+describe("the train as it fights", () => {
+  it("carries who rides with her, those with no seat of their own side by side on the caboose", () => {
+    const store = fought(["mabel", "ezra", "cow_on_the_line"], false);
+    for (const [form, size] of SIZES) {
+      const { model, box } = redraw(store, size, form);
+      const { figures } = sceneOf(model as Model, box, aspectOf)!;
+      const riders = figures.filter((f) => f.id.startsWith("rider:"));
+      expect(riders.map((f) => f.id).sort(), form).toEqual(["rider:cow_on_the_line", "rider:ezra", "rider:mabel"]);
+      const caboose = figures.find((f) => f.id === FIG.caboose)!;
+      const roof = riders.filter((f) => f.id !== "rider:cow_on_the_line").map((f) => f.feet.x - caboose.feet.x);
+      for (const x of roof) expect(Math.abs(x), form).toBeLessThan(caboose.height);
+      expect(Math.abs(roof[0]! - roof[1]!), form).toBeGreaterThan(10);
+    }
+  });
+
+  it("shows each foe's move after the next one while the Lookout rides with her, and only then", () => {
+    for (const [form, size] of SIZES)
+      for (const riders of [["lookout"], ["mabel"]]) {
+        const page = redraw(fought(riders, false), size, form);
+        expect(tagsWith(page.markup, { "data-then-act": null }).length, `${form} ${riders[0]}`).toBe(riders[0] === "lookout" ? 2 : 0);
+      }
+  });
+
+  it("names the decoy where a foe's words name a carriage, and the carriage itself where there is no decoy", () => {
+    // A Rustler climbs onto the carriage coupled last.
+    const said = (front: "cowlossus" | "buckshot"): string => {
+      const s = between({ cards: [front, "steam_hammer"] });
+      const uids = [front, "steam_hammer"].map((key) => Number(Object.entries(s.run.deck).find(([, c]) => String(c!.card) === key)![0]));
+      const inner = edit(inFight(s, "a1_rustlers"), (es, t) => {
+        es.enc.piles.exhausted = uids as never;
+        t.cars = { [at(1)]: uids[0]!, [at(2)]: uids[1]! };
+        t.order = uids;
+      }, game);
+      const { screen, ...o } = client.engine.observe({ inner, seam: [] }).inner;
+      if (screen.view !== "encounter") throw new Error(`no fight: ${o.run.day}`);
+      const { decoy } = client.engine.observe({ inner, seam: [] }).fight!;
+      return screen.enemies.map((e) => onDecoy(enemyPlate(e, null, false), decoy)).flatMap((p) => [p.tip, ...p.intent!.chips.map((c) => c.tip)]).join(" ");
+    };
+    expect(said("cowlossus")).toContain("your decoy (no. 1)");
+    expect(said("cowlossus")).not.toContain("the carriage you coupled last");
+    expect(said("buckshot")).toContain("the carriage you coupled last");
+  });
+
+  it("wears the Devil's bill on the carriage of each card it is on, and on the card in the hand, and none where he has none", () => {
+    for (const [form, size] of SIZES)
+      for (const billed of [true, false]) {
+        const { model, box, markup } = redraw(fought([], billed), size, form);
+        const { figures } = sceneOf(model as Model, box, aspectOf)!;
+        expect(figures.filter((f) => f.id.startsWith("bill:")).map((f) => f.id), form).toEqual(billed ? ["bill:1"] : []);
+        expect(tagsWith(markup, { "data-bill": null }).length > 0, form).toBe(billed);
+      }
+  });
+});

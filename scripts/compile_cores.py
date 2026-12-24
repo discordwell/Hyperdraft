@@ -18,16 +18,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 #: Modules that call each other are compiled together. The Dockerfile copies them into its stage ``cores``.
 CORES = {
-    "hearthstone": ["src/engine/hearthstone_core.py", "src/ai/hearthstone/bot.py", "src/ai/hearthstone/judge.py"],
-    "yugioh": ["src/engine/yugioh_core.py", "src/ai/yugioh/sense.py", "src/ai/yugioh/judge.py", "src/ai/yugioh/win.py", "src/ai/yugioh/bot.py"],
+    "hearthstone": ["src/engine/hearthstone_core.py", "src/ai/hearthstone/judge.py", "src/ai/hearthstone/win.py", "src/ai/hearthstone/bot.py"],
+    "yugioh": ["src/engine/yugioh_core.py", "src/ai/yugioh/sense.py", "src/ai/yugioh/judge.py", "src/ai/yugioh/win.py", "src/ai/yugioh/bot.py", "src/ai/yugioh/guide.py"],
     "draft": ["src/engine/draft_core.py", *(f"src/ai/draft/{part}.py" for part in ("value", "combat", "judge", "bot", "sure", "quick", "drafter"))],
     "finance": ["src/engine/finance_core.py", *(f"src/ai/finance/{part}.py" for part in ("worth", "judge", "search", "win", "mind"))],
     "kindling": ["src/engine/kindling_core.py", *(f"src/ai/kindling/{part}.py" for part in ("judge", "quick", "win", "bot"))],
     "minecraft": ["src/engine/minecraft_core.py", "src/ai/minecraft/win.py", "src/ai/minecraft/bot.py"],
     "depths": ["src/engine/depths_core.py", "src/ai/depths/judge.py", "src/ai/depths/win.py", "src/ai/depths/think.py"],
     "clankers": ["src/engine/clankers_core.py", "src/ai/clankers/judge.py", "src/ai/clankers/win.py", "src/ai/clankers/bot.py"],
-    "scp": ["src/engine/scp_core.py", *(f"src/ai/scp/{part}.py" for part in ("value", "quick", "bot", "read"))],
+    "scp": ["src/engine/scp_core.py", *(f"src/ai/scp/{part}.py" for part in ("value", "quick", "win", "bot", "read"))],
     "pokemon": ["src/engine/pokemon_core.py", *(f"src/ai/pokemon/{part}.py" for part in ("facts", "value", "policy", "think", "win"))],
+    "mtg": ["src/ai/mtg/combat.py"],
 }
 #: What mypy says about Optionals and tables of functions; at run time the compiled code checks these as Python does.
 LET_BE = ("operator", "index", "union-attr", "misc", "arg-type", "call-overload", "assignment", "attr-defined", "var-annotated",
@@ -62,8 +63,8 @@ r = importlib.import_module(f"src.ai.{sys.argv[1]}.registry")
 a, b = r.pairings()[0]
 # A visiting AI's look at its turn: the match is copied, dealt again and played on.
 rules = table_game(sys.argv[1])
-dealt = rules.deal(Setup(sys.argv[1], (a, b), None, "regular", 1))
-seat = rules.port.decision(dealt.game).seat
+seated = [(n, rules.deal(Setup(sys.argv[1], (a, b), None, "regular", 1, guest=n))) for n in (0, 1)]
+dealt, seat = next((d, d.seats[n]) for n, d in seated if rules.port.decision(d.game).seat == d.seats[n])
 for line in rules.lines(dealt.game, seat, a, 1.0, 1):
     rules.try_line(dealt.game, seat, line, 1)
 # A deploy in the middle of a match: every position is written down and stood up again (src/table/keep.py).

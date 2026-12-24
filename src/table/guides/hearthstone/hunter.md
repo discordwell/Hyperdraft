@@ -1,18 +1,18 @@
 ## The plan
 
-Hide traps in your fire and let the pack run at their throat.
+Burn traps, which go off when the enemy attacks or plays a minion. Attack with beasts every turn.
 
 Early, a trap is the best burn there is: mana and a threat in one card. Put a minion out beside it, because a trap alone does not win.
 
-In the middle, Old Fox and Beast Friend make the beasts large, Chain Fang kills one minion after another, Aimed Shot deals 5 while you have a Beast. Attack the hero whenever the trade is not clearly good: your power is 2 damage a turn, your last cards have Charge, and you win more than half of the matches that end within seven turns each, but fewer than four in ten of the long ones.
+In the middle, Old Fox and Beast Friend make the beasts large, Chain Fang kills one minion after another, Aimed Shot deals 5 while you have a Beast. Attack the hero whenever the trade is not clearly good: your power is 2 damage a turn, and your last cards have Charge.
 
 Late, Patient Trapper and The Old Tracker set sprung traps again. The Horned King hits for 7 the turn he arrives; burned early he comes back cheap.
 
 ## What to keep
 
-Snare, Beetle Keeper, Ashborn Falconer and Hearth Keeper. Put Open the Pit, Mother of the Pack, Chain Fang and Old Fox back: they want a table that stands first, and matches begun with one of them were won 8 to 14 times less often in 100.
+Beetle Keeper (6 more matches won in 100). Put Aimed Shot and Beast Friend back (5 fewer each): they want a Beast that stands first.
 
-Snare is the best first burn (9 more in 100), then Jaws.
+As a first burn one trap is as good as another.
 
 ## Lines
 

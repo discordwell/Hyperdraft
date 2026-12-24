@@ -91,10 +91,11 @@ describe("the pool's terms at the leaf (P-quarry, P-lode, P-lamplight, P-neutral
   });
 
   it("a light standing is paid as a road's kind while the deck holds Light the Room, and not without it (P-lamplight, LN167 R2)", () => {
+    // A4 r3 (LN468): Lamp Niche keeps no block and is no light now; Moonstone is a light that stands.
     const standing = (deck: readonly Entry[]): number => {
       const s = fightOf("tor", deck);
-      return value(edit(s, (es, c) => raise(es, c, deckOf(s, "niche")[0]!, 0)));
+      return value(edit(s, (es, c) => raise(es, c, deckOf(s, "moonstone")[0]!, 0)));
     };
-    expect(standing(["niche", "lightroom", ...BRACES]) - standing(["niche", "brace", ...BRACES])).toBeGreaterThan(0);
+    expect(standing(["moonstone", "lightroom", ...BRACES]) - standing(["moonstone", "brace", ...BRACES])).toBeGreaterThan(0);
   });
 });

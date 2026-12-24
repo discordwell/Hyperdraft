@@ -15,8 +15,8 @@
 // A source whose offers name the same few things in every run (an opening choice, a prize stop's stated list) is a named
 // slot: it is read apart, never mixed into its rarity's draw, and listed with the share of runs it shows.
 
-import type { CardDef, Game } from "@yard/core";
-import { cloneState, createLog, finishEndedEncounters, legalAction, newRun, observe, seed as seedOf, step } from "@yard/core";
+import type { CardDef, CardOffer, Game, GameState } from "@yard/core";
+import { cardsBeside, cardsForSale, cardsTaken, cloneState, createLog, facesTaken, finishEndedEncounters, legalAction, newRun, observe, seed as seedOf, step } from "@yard/core";
 import type { Bot, BotSpec, GameRef } from "@yard/sim";
 import { flat, makeBot, publicModel } from "@yard/sim";
 import { loadGame } from "./game.ts";
@@ -52,6 +52,8 @@ export type SeenRun = {
   readonly act: number;
   readonly cards: readonly SeenOffer[];
   readonly relics: readonly SeenOffer[];
+  /** The cards its player took or bought. */
+  readonly took: readonly string[];
   readonly revived: number;
   readonly closed: number;
 };
@@ -59,13 +61,17 @@ export type SeenRun = {
 const games = new Map<string, Game>();
 const bots = new Map<string, Bot>();
 
-/** Plays one run carried whole, and returns every offer it showed. */
-export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty" | "floor" | "fightTurns">, s: number): SeenRun {
+/**
+ * Plays one run carried whole, and returns every offer it showed. With `fightTurns` at 0 each fight is closed as won as it
+ * starts, which is many times quicker; `onFight` is then handed each as it starts, with the deck the run brought to it.
+ */
+export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty" | "floor" | "fightTurns"> & { readonly onFight?: (start: GameState) => void }, s: number): SeenRun {
   const content = game.content;
   const lastAct = Math.max(...content.acts.map((x) => x.act));
   const kinds = (content.map?.kinds ?? {}) as Readonly<Record<string, { readonly does: { readonly does: string } }>>;
   const cards: SeenOffer[] = [];
   const relics: SeenOffer[] = [];
+  const took: string[] = [];
   let revived = 0;
   let closed = 0;
   let state = newRun(game, { seed: seedOf(s), difficulty: job.difficulty });
@@ -98,6 +104,7 @@ export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty
       }
       if (sc.screen === "encounter" && sc.enc.turn > job.fightTurns) {
         const tier = tierOf(sc.enc.caseId);
+        if (sc.enc.turn === 1) job.onFight?.(state);
         if (job.floor <= 0) {
           result = tier === "boss" && state.run.act === lastAct ? "stalledAtLastBoss" : `stalled:${tier}`;
           break;
@@ -131,11 +138,12 @@ export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty
         const k = `${state.run.act}:${state.run.fenceVisits}`;
         if (!shops.has(k)) {
           shops.add(k);
-          cards.push({ a: state.run.act, s: "shop", ids: sc.stock.cards.map((c) => c.offer.card as string) });
+          cards.push({ a: state.run.act, s: "shop", ids: [...cardsForSale(sc.stock).map((c) => c.slot.offer), ...cardsBeside(sc.stock)].map((c) => c.card as string) });
           if (sc.stock.relics.length > 0) relics.push({ a: state.run.act, s: "shop", ids: sc.stock.relics.map((r) => r.relic as string) });
         }
       }
-      const d = bot.decide(observe(game, state), publicModel(game, state));
+      const obs = observe(game, state);
+      const d = bot.decide(obs, publicModel(game, state));
       const legal = legalAction(game, state, d.key);
       if (legal === null) throw new Error(`${bot.name} chose ${d.key}, which is not legal`);
       const action = legal.action;
@@ -143,10 +151,12 @@ export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty
         const head = sc.queue[0];
         const answers = action.t === "takeCard" || action.t === "skipCard" || action.t === "takeRelic" || action.t === "leaveRelic";
         if (head !== undefined && answers) {
-          if (head.choice === "card") cards.push({ a: state.run.act, s: head.opening === true ? "opening" : head.take === true ? "elite" : from, ids: head.options.map((o) => o.card as string) });
-          else relics.push({ a: state.run.act, s: "opening" in head && head.opening === true ? "opening" : head.choice, ids: head.options.map((r) => r as string) });
+          if (head.choice === "card") cards.push({ a: state.run.act, s: head.opening === true ? "opening" : head.take === true ? "elite" : from, ids: head.options.flatMap((o) => cardsTaken<CardOffer>(o).map((c) => c.card as string)) });
+          else if (head.choice !== "thing") relics.push({ a: state.run.act, s: "opening" in head && head.opening === true ? "opening" : head.choice, ids: head.options.map((r) => r as string) });
         }
       }
+      if (action.t === "takeCard") took.push(...facesTaken(obs, action.card).map((c) => c.card as string));
+      if (action.t === "buyCard" || action.t === "tradeCard") took.push(action.card);
       const res = step(game, state, action, { events: true });
       if (!res.ok) throw new Error(`legal action ${d.key} was rejected`);
       state = res.state;
@@ -158,7 +168,7 @@ export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty
   } catch (err) {
     result = `error: ${err instanceof Error ? err.message : String(err)}`;
   }
-  return { seed: s, result, act: state.run.act, cards, relics, revived, closed };
+  return { seed: s, result, act: state.run.act, cards, relics, took, revived, closed };
 }
 
 /** A worker's chunk: the job's seeds, each a whole run. */

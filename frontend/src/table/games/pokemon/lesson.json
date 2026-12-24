@@ -1,0 +1,25 @@
+{
+  "seed": 37,
+  "later": "Do anything else you like, then end your turn.",
+  "steps": [
+    { "say": "Choose Miraidon ex to fight first, and it stands in front.", "do": { "kind": "pick", "card": "Miraidon ex", "at": "active" }, "or": [{ "kind": "pick", "at": "active" }] },
+    { "say": "Give it an Energy card, which you may do once each turn.", "do": { "kind": "energy", "at": "you.active" }, "or": [{ "kind": "energy" }],
+      "else": [
+        { "say": "Your other Pokémon wait on the Bench, so put them there.", "do": { "kind": "pick", "at": "bench" }, "if": { "phase": "setup" } },
+        { "say": "Press Ready, and the match begins.", "do": { "kind": "stop" }, "if": { "phase": "setup" } }
+      ] },
+    { "say": "Touch its red Ability, which puts two more Pokémon on your Bench.", "do": { "kind": "ability" } },
+    { "say": "Energy stays on the Pokémon, so give it another one this turn.", "do": { "kind": "energy", "at": "you.active" }, "or": [{ "kind": "energy" }] },
+    { "say": "Drag its attack onto their Pokémon last, because it ends your turn.", "do": { "kind": "attack" },
+      "else": [{ "say": "An attack needs all its Energy first, so give it one more.", "do": { "kind": "energy", "at": "you.active" } }] },
+    { "say": "Each Knock Out gives you a Prize card, and six of them win.", "do": {} }
+  ],
+  "else": [
+    { "say": "Take two, and they come straight to your Bench.", "do": { "kind": ["pick", "part"] }, "if": { "ask.source": "Tandem Unit" } },
+    { "say": "Choose one of the Energy beads that are lit.", "do": { "kind": ["pick", "part"] }, "if": { "ask.where": "energy" } },
+    { "say": "Choose one of the answers.", "do": { "kind": ["pick", "part"] }, "if": { "ask.where": "words" } },
+    { "say": "Choose one of the cards that are lit.", "do": { "kind": ["pick", "part", "promote"] } },
+    { "say": "Nothing here fits, so press the button and go on.", "do": { "kind": "stop" } },
+    { "say": "Drag its attack onto their Pokémon last, because it ends your turn.", "do": { "kind": "attack" } }
+  ]
+}

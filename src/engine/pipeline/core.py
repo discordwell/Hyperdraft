@@ -9,6 +9,7 @@ and dispatches resolution to the per-family handlers registered in
 from typing import Optional
 
 from .. import faults
+from ..abilities import return_hidden
 from ..types import (
     Event, EventType, EventStatus,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
@@ -101,6 +102,10 @@ class EventPipeline:
         if event.type not in (EventType.OBJECT_DESTROYED, EventType.ZONE_CHANGE, EventType.SACRIFICE, EventType.EXILE):
             return
 
+        if event.type == EventType.ZONE_CHANGE and event.payload.get('from_zone_type') == ZoneType.LIBRARY \
+                and self.state.game_mode == 'mtg':
+            return      # nothing it has could have ended
+
         # Some events (EXILE) can operate on multiple objects.
         object_ids: list[str] = []
         if 'object_id' in event.payload:
@@ -143,6 +148,9 @@ class EventPipeline:
                     del self.state.interceptors[int_id]
                 if int_id in obj.interceptor_ids:
                     obj.interceptor_ids.remove(int_id)
+                obj.stripped = True
+            if obj.zone in (ZoneType.HAND, ZoneType.LIBRARY):
+                return_hidden(obj, self.state)
 
             # Remove any Marvin-style ability mirror registered with this
             # object as its mimic. Additive — no-op for objects without a
@@ -288,6 +296,7 @@ class EventPipeline:
                 trigger_event=event.copy(),
                 effect_fn=effect_fn,
                 description=interceptor.description or '',
+                aims=interceptor.aims,
             ))
             any_queued = True
             self._consume_use(interceptor)

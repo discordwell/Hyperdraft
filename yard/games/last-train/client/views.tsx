@@ -3,29 +3,84 @@
 // over the stage (fight.tsx, scene.tsx), the pages between fights, the act seams and the ending (pages.tsx). Every legal
 // action has one control on its page (gestures.tsx). A unit that needs this changed writes it in its notes.
 
-import type { Views } from "../../../packages/shell/src/game.ts";
+import { createElement } from "react";
+import type { View, ViewProps, Views, Waiting } from "../../../packages/shell/src/game.ts";
+import { game } from "../content/index.ts";
+import { hasOwnCar } from "./art.tsx";
 import { RunPage, layerOf } from "./chart.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
+import { giftOver } from "./gift.tsx";
 import { DeckDrawer, Ending, Rest, Reward, Shed, Shop, over, route } from "./pages.tsx";
 import { stageScene } from "./scene.tsx";
-import type { Shape } from "./shape.tsx";
+import { lineHold } from "./said.ts";
+import type { Model, Shape } from "./shape.tsx";
+import { ART, FIG, pageObs } from "./shape.tsx";
+import { StartPage, startPage } from "./start.tsx";
+import { encounterOf, foesOf } from "./table.tsx";
 import { NewRunPage, Title } from "./title.tsx";
+import { PhoneEnding, PhoneNewRun, PhoneRest, PhoneReward, PhoneShed, PhoneShop, PhoneTitle } from "./phone/views.tsx";
+
+/**
+ * A page drawn by its form (the YARD kit, last-train-phone, 2026-12-19): the desk's view as it was, and on a phone's box
+ * the phone's (phone/views.tsx). A function component adds nothing to the page's markup.
+ */
+function byForm(desk: View<Shape>, phone: View<Shape>): View<Shape> {
+  const View = (p: ViewProps<Shape>) => createElement(p.box.form === "phone" ? phone : desk, p);
+  View.displayName = desk.displayName ?? desk.name;
+  return View;
+}
+
+/** A page of a run, or a start's own in its place where the page is one (start.tsx). */
+function onStart(run: View<Shape>): View<Shape> {
+  const View = (p: ViewProps<Shape>) => {
+    const start = startPage(p.model);
+    return start === null ? createElement(run, p) : createElement(StartPage, { ...p, start });
+  };
+  View.displayName = run.displayName ?? run.name;
+  return View;
+}
+
+/**
+ * A fight opens on its foes, drawn: nothing of it is played until every one of them stands in his place, and a boss has
+ * said the line he comes with (a press goes on from the line, never from a foe not yet there). Regression (two players'
+ * looks, 2026-12-21): foes stood on the board as bare plates for up to five seconds, and the Devil had lost a fifth of
+ * his health before he was seen at all.
+ */
+function fightWaits(m: Model, at: Waiting): boolean {
+  const v = m.view?.inner.encounter ?? null;
+  const enc = encounterOf(pageObs(m));
+  if (v === null || enc === null || v.turn !== 0 || v.enemies.length === 0 || v.enemies.length < foesOf(enc, m.brief).length) return false;
+  const stood = v.enemies.map((e) => at.stood(FIG.foe(e.uid as number)));
+  if (stood.some((ms) => ms === null)) return true;
+  return !at.hurried && Math.min(...stood.map((ms) => ms!)) < lineHold(enc.case.id as string);
+}
+
+/** The figures the next fight may stand: this act's foes, the train and what the deck couples on it. Asked for between fights. */
+function figuresAhead(m: Model): readonly string[] {
+  const run = pageObs(m)?.inner.run;
+  if (run === undefined) return [];
+  const foes = Object.values(game.content.enemies).filter((e) => e.acts.includes(run.act)).map((e) => ART.foe(e.id as string));
+  const cars = [...new Set(run.deck.map((c) => String(c.card)))].filter(hasOwnCar).map(ART.car);
+  return [ART.hero, ART.engine, ART.caboose, ART.empty, ...foes, ...cars];
+}
 
 export const views: Views<Shape> = {
-  title: Title,
+  title: byForm(Title, PhoneTitle),
   // The new-run page on the title's poster (early slice, verifier r1 finding 6).
-  newRun: NewRunPage,
-  run: RunPage,
+  newRun: byForm(NewRunPage, PhoneNewRun),
+  run: onStart(RunPage),
   layer: layerOf,
   fight: Fight,
-  reward: Reward,
-  rest: Rest,
+  reward: byForm(Reward, PhoneReward),
+  rest: byForm(Rest, PhoneRest),
   // The services by the pack's screen names: the Cash Cow's shop (`fence`) and the engine shed (`study`).
-  services: { fence: Shop, study: Shed },
-  ending: Ending,
+  services: { fence: byForm(Shop, PhoneShop), study: byForm(Shed, PhoneShed) },
+  ending: onStart(byForm(Ending, PhoneEnding)),
   drawers: { deck: DeckDrawer },
   route,
-  over,
+  over: (m) => giftOver(m) ?? over(m),
   stage: stageScene,
   keys: fightKeys,
+  waits: fightWaits,
+  soon: figuresAhead,
 };

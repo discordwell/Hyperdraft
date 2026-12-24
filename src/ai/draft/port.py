@@ -49,6 +49,16 @@ class DraftGame:
                          {reader: list(told) for reader, told in self.told.items()}, self._core_world_seat, self.waved)
 
 
+def still_placed(game: DraftGame) -> list[tuple[str, str]]:
+    """What is ``placed`` and can still be there: a creature sent to attack may have left the table since."""
+    g = game.g
+    if g.att:
+        pairs = set(D.block_pairs(g))
+        return [p for p in game.placed if tuple(p) in pairs]
+    able = set(D.can_attack(g, g.active))
+    return [p for p in game.placed if p[0] in able]
+
+
 def go_on(game: DraftGame, move: tuple) -> None:
     """``move`` is made, and what needs no answer from a person (``stops``) happens."""
     g = game.g
@@ -57,6 +67,11 @@ def go_on(game: DraftGame, move: tuple) -> None:
     D.apply(g, move)
     while (a := g.ask) is not None and a.kind == "respond" and a.seat in game.people and not stops.asks(g, game.waved):
         D.apply(g, D.PASS)
+
+
+def on_table(g: D.Game, ref: str) -> str:
+    """What stands on the table for ``ref``: a spell on its way lies there as its card."""
+    return next((it.src for it in g.stack if it.id == ref and it.kind == "spell"), ref)
 
 
 def write(move: tuple) -> str:
@@ -127,11 +142,11 @@ class DraftPort:
         if kind in ("land", "cast", "act", "mana"):
             source = move[1]
         if kind == "cast":
-            targets, x = tuple(r for r in move[3] if r is not None), move[4] or None
+            targets, x = tuple(on_table(g, r) for r in move[3] if r is not None), move[4] or None
             way = (several or {}).get(source, {}).get((move[2], move[5], move[6]))
             modes = () if way is None else (way,)
         elif kind == "act":
-            targets = tuple(r for r in move[3] if r is not None)
+            targets = tuple(on_table(g, r) for r in move[3] if r is not None)
             if len(g.obj[source].card.acts) > 1:
                 modes = (move[2],)
         elif kind == "attack":
@@ -142,9 +157,11 @@ class DraftPort:
             option = move[1]
             kind = "first" if a.window == "order" else "choose"
             if isinstance(option, str):
-                targets = (option,)
-            elif isinstance(option, tuple) and option[0] in ("top", "bottom"):
+                targets = (on_table(g, option),)
+            elif isinstance(option, tuple) and option[0] in ("top", "bottom", "grave"):
                 targets, extra["placement"] = (option[1],), option[0]
+            elif isinstance(option, tuple) and option[0] == "scry":
+                targets, extra["placement"] = option[1], "top" if option[1] else "bottom"
         return Action(write(move), words.move(move), kind, source=source, targets=targets, modes=modes, x=x, **extra)
 
     def apply(self, game: DraftGame, a: Action) -> Result:
@@ -160,6 +177,8 @@ class DraftPort:
             seen[name] = seen.get(name, 0) + 1
         g.log = []
         go_on(game, move)
+        if game.placed:
+            game.placed = still_placed(game)
         return Result(True, events=tuple(str(n[0]) for n in g.log))
 
     def outcome(self, game: DraftGame) -> Optional[Outcome]:
@@ -215,9 +234,27 @@ def _use(a: Action) -> Optional[str]:
     return f"use:{read(a.id)[2]}" if a.kind in ("act", "mana") else None
 
 
-def _shoots_itself(g: D.Game, m: tuple) -> bool:
-    """A harmful use aimed at the creature it belongs to (Mogg Fanatic at Mogg Fanatic): legal, and never meant."""
-    return m[0] == "act" and m[1] in m[3][:1] and not g.obj[m[1]].card.acts[m[2]].specs[0].good
+def _never_meant(g: D.Game, m: tuple) -> bool:
+    """Legal, and nobody wants it: a harmful use aimed at the creature it belongs to (Mogg Fanatic at Mogg Fanatic), and a
+    crew for a Vehicle that is tapped and can neither attack nor block."""
+    if m[0] != "act":
+        return False
+    act = g.obj[m[1]].card.acts[m[2]]
+    return m[1] in m[3][:1] and not act.specs[0].good or act.label == "Crew" and g.obj[m[1]].tapped
+
+
+def _turning_up(game: DraftGame, moves: list[Action]) -> list[Action]:
+    """What is asked for on the table is chosen by one click where Undo can take it back: so each says beforehand whether
+    it shows the chooser a card they have not seen."""
+    g, me = game.g, game.g.ask.seat
+
+    def shows(a: Action) -> bool:
+        if not a.targets or a.placement or a.targets[0] not in (*g.bf, *SEATS):
+            return False
+        then = game.copied()
+        go_on(then, read(a.id))
+        return then.g.peeks[me] != g.peeks[me]
+    return [replace(a, chance=shows(a)) for a in moves]
 
 
 class HandPort(DraftPort):
@@ -241,10 +278,10 @@ class HandPort(DraftPort):
             return []
         words, kind = Words(g, g.ask.seat), g.ask.kind
         if kind in ("choice", "target", "mulligan"):
-            return apart(self.actions(game, D.moves(g)))
+            return _turning_up(game, apart(self.actions(game, D.moves(g))))
         moves: list[Action] = []
         if kind in ("main", "respond"):
-            moves += self.actions(game, [m for m in D.moves(g) if m[0] != "pass" and not _shoots_itself(g, m)])
+            moves += self.actions(game, [m for m in D.moves(g) if m[0] != "pass" and not _never_meant(g, m)])
         if kind == "main":
             if g.step == "main1":
                 moves += self._sending(game, words)
@@ -376,22 +413,15 @@ class HandPort(DraftPort):
     def _stand(game: DraftGame) -> None:
         """What is laid out and can still be there, and in the attack whoever has no choice."""
         g = game.g
-        if g.ask is None:
-            game.placed = []
-        elif g.ask.kind == "block" or g.ask.window == "attack":
-            fine = set(D.block_pairs(g))
-            game.placed = [p for p in game.placed if tuple(p) in fine]
-        else:
-            fine = set(D.can_attack(g, g.active))
-            game.placed = [p for p in game.placed if p[0] in fine]
-            if g.ask.kind == "attack":
-                there = {p[0] for p in game.placed}
-                game.placed += [(i, SEATS[1 - g.active]) for i in D.must_attack(g) if i not in there]
+        game.placed = still_placed(game) if g.ask is not None else []
+        if g.ask is not None and g.ask.kind == "attack":
+            there = {p[0] for p in game.placed}
+            game.placed += [(i, SEATS[1 - g.active]) for i in D.must_attack(g) if i not in there]
 
     def do(self, game: DraftGame, move: tuple) -> Result:
         before = game.g.ask.kind, game.g.step
         done = super().do(game, move)
-        if (game.g.ask.kind if game.g.ask else "", game.g.step) != before or game.placed:
+        if (game.g.ask.kind if game.g.ask else "", game.g.step) != before:
             self._stand(game)
         return done
 

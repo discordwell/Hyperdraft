@@ -127,7 +127,7 @@ export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replay
       settleFns.add(fn);
       return () => settleFns.delete(fn);
     },
-    progress: (): ReplayProgress | null => (playing === null ? null : { replay: playing.n, t: playing.t, factor: playing.factor }),
+    progress: (): ReplayProgress | null => (playing === null ? null : { replay: playing.n, t: playing.t, factor: playing.factor, total: playing.cues.at(-1)?.end ?? 0 }),
     setReach() {},
     setGoing() {},
     setPlaced() {},
