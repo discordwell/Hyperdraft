@@ -1,0 +1,37 @@
+{
+ "signs": {
+  "{pin:3}": ["", "the black bomb with a number", "the bomb", "the black ball with a number"],
+  "{patch:3}": ["", "the white square with a number", "the white patch", "the white number on a trader"],
+  "{slip}": ["", "the red paper on a trader", "the red slip", "the red ticket", "the red note"],
+  "{slip:6}": ["So many Debts on this Trader.", "the red paper with a number"],
+  "{locked}": ["A Debt that cannot be paid back this turn.", "the red paper with a lock", "the lock"],
+  "{room}": ["", "the dashed square with a plus", "the plus in a dotted frame", "the grey stamp with a plus"],
+  "{star}": ["It dies in this fight.", "the explosion on a trader", "the orange star"],
+  "{chevrons}": ["", "the double arrow to the right on a trader", "the two arrows"],
+  "{bend}": ["", "the bent arrow on a trader", "the curved arrow"],
+  "{stamp}": ["", "the arrow down on a line", "the arrow down on a trader"],
+  "{umbrella}": ["", "the umbrella on a trader", "the umbrella"],
+  "{barred}": ["It cannot block this turn.", "the crossed out shield"],
+  "{hourglass}": ["It dies when the turn ends.", "the hourglass on a trader", "the hourglass"],
+  "{gold:40}": ["", "the golden banner with a number", "the gold sign with a number", "the 40", "the number on the gold sign"],
+  "{black:3}": ["So much Capital an attack or a card takes.", "the black banner with a minus", "the black minus number"],
+  "{open:3}": ["So much Capital an attack takes if nobody blocks.", "the dashed banner with a minus", "the see through minus number"],
+  "{red:2}": ["So much Capital the next bill takes.", "the red banner with a minus", "the red minus number"],
+  "{star} On a banner": ["Nothing is left of this Capital.", "the explosion on a banner"],
+  "{sun}{fair}{rain}{storm}": ["The Rate of a day: what each Debt costs at the end of a turn. The sun is the cheapest, the storm the dearest.", "a weather card over the street", "the weather cards over the street", "the weather", "the sun with a number", "the cloud with a number", "the clouds", "the storm cloud"],
+  "{rain:1}": ["A Rate that a card has changed.", "the weather card with a plus"],
+  "{mine:2}": ["What you pay that day.", "the red flag with a gold edge", "the red flag under a day"],
+  "{theirs:2}": ["What they pay that day.", "the red flag with a blue edge"],
+  "{coin:3}": ["", "the gold coin with a number", "the coin", "the yellow circle with a number"],
+  "{pump}": ["Borrow: the Trader you give it to gets a Debt.", "the pump", "the air pump", "the tool with a handle"],
+  "{bell}": ["It ends your turn.", "the yellow bell", "the bell"],
+  "{crate}": ["The cards left in a library.", "the crate with balls", "the box with fruit"],
+  "{scraps}": ["The cards of a discard.", "the grey scraps", "the torn paper"],
+  "{balloon}": ["A card in their hand.", "the blue balloon", "the balloons"],
+  "{envelope}": ["A face-down order. Something you do may set it off.", "the envelope with a red dot", "the letter", "the envelope"],
+  "{bet}": ["Who bet against whom.", "the dotted line between traders", "the purple dotted line"]
+ },
+ "called": {
+  "t:spent": ["the trader that looks tired", "the grey trader"]
+ }
+}
