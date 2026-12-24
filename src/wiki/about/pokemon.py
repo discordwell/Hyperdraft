@@ -107,7 +107,10 @@ def _when(card: Card) -> Row | None:
         also = [f"why cant i put {short} down", f"{short} wont go on", f"it wont let me play {short}", f"can {short} attack right away"]
         rare = f" Or play [Rare Candy] on a [{card.root}] that came in an earlier turn." if card.stage == 2 else ""
         fire = " That way its Ability works too, but not when [Technical Machine: Evolution] takes it out of the deck." if card.ability and card.ability.entry else ""
-        return (card.name, f"When can I evolve into {card.name}?", f"Put it on a [{card.evolves_from}] that was there before this turn and has not evolved in it.{rare}{fire} Nobody evolves in their own first turn.",
+        an = lambda name: f"an [{name}]" if name[0] in "AEIO" else f"a [{name}]"
+        put = f"Put it on {an(card.evolves_from)} that was there before this turn and has not evolved in it.{rare}{fire}" if CARDS.get(card.evolves_from) in SERVED else (
+            f"Play [Rare Candy] on {an(card.root)} that came in an earlier turn. No deck here has {card.evolves_from}, which stands between the two.")
+        return (card.name, f"When can I evolve into {card.name}?", f"{put} Nobody evolves in their own first turn.",
                 f"{short} wont go on my {card.evolves_from}", f"why cant i evolve {card.evolves_from}", f"put {short} on {card.evolves_from}", f"i just put {card.root or card.evolves_from} down", *also)
     does = re.sub(r" ?\([^)]*\)| Then, (that player shuffles their|shuffle your) deck\.", "", card.text).strip()
     also += [f"what does {short} do", f"how does {short} work", f"how do i use {short}", f"what does {short} do to me", f"what is {short} for", f"they played {short}"]
@@ -238,8 +241,8 @@ RULES: tuple[Row, ...] = (
      "[Iron Bundle] pushes away the one in front, but they choose who comes.", "pull up a pokemon without boss", "already played a supporter and want to pull one up", "get their bench pokemon to the front"),
     ("Switch", "When should I play Switch?", "When the one in front cannot pay to retreat, is Asleep or Paralyzed, or when another can attack this turn. It costs no Energy, and you may still retreat in the same turn.", "keep switch", "switch and retreat in one turn",
      "switch or retreat"),
-    ("Technical Machine: Evolution", "How do I use Technical Machine: Evolution?", "Put it on your Pokémon in front, with any one Energy, and attack with it: up to two Pokémon on your Bench evolve from the deck. That is your attack, so your turn is over. "
-     "Best in your second turn, to make two [Kirlia] or [Drakloak].", "when can i play technical machine", "how long does technical machine stay", "technical machine in the first turn", "the cd", "what is the disc card", "evolve two at once", "technical machine did nothing", "when does technical machine go away", "can i use tm evolution on the first turn", "tm evolution first turn"),
+    ("Technical Machine: Evolution", "How do I use Technical Machine: Evolution?", "Put it on your Pokémon in front, with any one Energy, and attack with it: up to two Pokémon on your Bench evolve from the deck. That is your attack, so your turn is over, and the card is thrown away. "
+     "Best in your second turn, to make two [Kirlia] or [Drakloak].", "when can i play technical machine", "how long does technical machine stay", "technical machine in the first turn", "the cd", "what is the disc card", "evolve two at once", "technical machine did nothing", "when does technical machine go away", "can i use tm evolution on the first turn", "tm evolution first turn", "evolution disc ended my turn and now its gone", "where did the evolution disc go", "the evolution card is gone after my attack", "why did technical machine evolution end my turn"),
     ("Rare Candy", "Can I use Rare Candy on a Pokémon I just put down?", "No. The Basic must have been in play since an earlier turn, and it does not work in your first turn. Put the Basic down now and use the candy in your next turn.",
      "rare candy on charmander i just played", "rare candy right away", "skip the stage 1", "do i need the middle one"),
     ("Bravery Charm", "Who can wear Bravery Charm?", "Any Pokémon may hold it, but only a Basic gets the 50 Hit Points. A Basic Pokémon ex counts too, such as [Miraidon ex] or [Iron Hands ex]. When it evolves, the 50 are gone.", "bravery charm on ex", "bravery charm on charizard",

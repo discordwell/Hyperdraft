@@ -23,7 +23,7 @@ const ORDER = ['kindling', 'pokemon', 'cats', 'hearthstone', 'clankers', 'scp', 
 
 const GAMES: readonly CardGame[] = [
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'A creature’s card feeds whoever you drop it on', at: '2026-12-24T16:37:25Z' } },
+    news: { said: 'Whoever can grow now shows it on the wall', at: '2026-12-24T19:52:06Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Point at a deck to see the five cards that make it', at: '2026-12-24T17:37:16Z' } },
@@ -32,7 +32,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Fire burns behind the window of the deck you choose', at: '2026-12-24T17:34:17Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'X is one row of numbers', at: '2026-12-24T18:51:46Z' } },
+    news: { said: 'Each deck’s strongest creature stands at the door', at: '2026-12-24T19:22:47Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'Lightning strikes across the table, and cracks', at: '2026-12-24T17:50:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',

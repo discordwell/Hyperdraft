@@ -495,7 +495,7 @@ export function Uses() {
         if (use) return <Place key={name} name={name} exact={!!use.id} asks className="mx-use" data-off={names.includes(name) ? undefined : ''}><Cost of={use.cost} />{use.tap && <Pip of="T" />}<b>{withSigns(use.label)}</b></Place>;
         // Another way to cast it: the game has the words, and of a whole sentence the strip has the beginning and whoever points at it the rest.
         const other = table.moves.find((m) => m.source === source && m.placement === name), way = other && (game.modeName?.(other, board) ?? other.label), whole = typeof way === 'string' ? way : undefined;
-        return <Place key={name} name={name} exact={!!other} asks className="mx-use" data-off={names.includes(name) ? undefined : ''} data-own-touch={whole?.includes(': ') ? '' : undefined} data-say={whole?.includes(': ') ? whole : undefined}>{way && <b>{whole ? withSigns(whole.split(': ')[0]) : way}</b>}</Place>;
+        return <Place key={name} name={name} exact={!!other} asks className="mx-use" data-off={names.includes(name) ? undefined : ''} data-say={whole?.includes(': ') ? whole : undefined}>{way && <b>{whole ? withSigns(whole.split(': ')[0]) : way}</b>}</Place>;
       })}
     </div>
   );

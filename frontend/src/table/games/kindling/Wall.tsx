@@ -16,7 +16,7 @@ import { known, list, type Become, type Card, type KinBoard, type Light, type Ne
 export const TINTS: Record<Need, string> = { ember: '#a83a30', rain: '#2a56a8', leaf: '#3d7046', sun: '#a5701c', moon: '#5b3f94', any: '#54506e' };
 
 /** A form's shadow has the colour of the light that leads to it and not to its brother. */
-function tintOf(form: Card | undefined, others: (Card | undefined)[]): string {
+export function tintOf(form: Card | undefined, others: (Card | undefined)[]): string {
   const needs = (form?.needs ?? []).filter((n) => n !== 'any');
   const own = needs.filter((n) => others.every((o) => !o?.needs?.includes(n)));
   const most = [...needs].sort((a, b) => needs.filter((n) => n === b).length - needs.filter((n) => n === a).length)[0];
