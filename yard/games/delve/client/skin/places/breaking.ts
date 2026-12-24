@@ -29,12 +29,15 @@ function behind(r: Raster) {
 function stands(r: Raster) {
   const { x, z } = groundAt(r, r.w*AT, UP-3, 1), high = r.h-UP-8, low = Math.round(high*.34), stone = Math.max(11, Math.min(18, Math.round(high*.38)));
   timber(r, [x+16, 0, z+20], [x-1, high+3, z+1], 4.5, I.oak, -4);
+  r.moves({ what: "hangs", holds: Math.round((high-low-stone)/2) }, () => {
+    for (const s of [-1, 1]) rope(r, [x+s, high, z], [x+s*4, low+stone-1, z], 1, 1.4);
+    r.box(x-9, low, z-8, 18, stone, 16, I.peat, "rock", 1, 3);
+    r.box(x-10, low+Math.round(stone*.4), z-9, 20, 3, 18, I.ash, "weave", -1, 4);
+  });
+  // The legs on our side of it, and the lashing that holds all three.
   timber(r, [x-31, 0, z+3], [x+2, high+4, z], 5, I.wood, -2);
   timber(r, [x+30, 0, z-7], [x-2, high+4, z], 5, I.wood, 0);
   r.box(x-5, high-2, z-4, 9, 4, 8, I.ash, "weave", -2);
-  for (const s of [-1, 1]) rope(r, [x+s, high, z], [x+s*4, low+stone-1, z], 1, 1.4);
-  r.box(x-9, low, z-8, 18, stone, 16, I.peat, "rock", 1, 3);
-  r.box(x-10, low+Math.round(stone*.4), z-9, 20, 3, 18, I.ash, "weave", -1, 4);
   // Under it one of the white sills, in two.
   r.turned([x-9, 3, z-2], [[.97, -.24, 0], [.24, .97, 0], [0, 0, 1]], [9, 2.5, 5], ROSE.frame, "bed", -1);
   r.turned([x+10, 3, z-2], [[.97, .24, 0], [-.24, .97, 0], [0, 0, 1]], [9, 2.5, 5], ROSE.frame, "bed", -1);

@@ -274,9 +274,22 @@ export function HeldCards(props: { readonly at: readonly { readonly uid: number;
   });
 }
 
+type OnBlocks = { readonly course: Pick<CourseView, "foes" | "blocks">; readonly covered: ReadonlySet<number>; readonly l: FightLayout };
+function boxOf(t: Thing, { course, covered, l }: OnBlocks): Rect {
+  const c = l.course, d = foeThing(t.thing), chips = t.from === "hangs" && !covered.has(t.block) && course.blocks[t.block]!.stands !== null;
+  const cell = Math.min(t.tall === undefined ? c.block * (t.cell ?? CELL) : (t.tall * c.cell) / d.h, chips ? (c.cell - CHIPS_H) / d.h : Infinity);
+  const r = t.from === "face" ? blockAt(c, t.block) : cellAt(c, t.block);
+  const down = t.foot === "floor" ? FLOOR[isPhone(l) ? "phone" : "desk"] : t.foot, foot = down !== undefined ? down * c.cell - d.y * cell : t.from === "hangs" ? hangsAt(c, d.h * cell, chips) - d.y * cell : t.y * c.block;
+  return { x: r.x + t.x * c.block - d.x * cell, y: r.y + foot - (d.h - d.y) * cell, w: d.w * cell, h: d.h * cell };
+}
+/**
+ * How far what stands in a block rises over its cell: the block answers for all of it. Regression (every sign held by a finger,
+ * 2026-12-23): the head of a Miner's pick stands over its block, and answered a finger near it and no mouse.
+ */
+export const riseOver = (at: number, signs: readonly FoeSign[], on: OnBlocks): number => Math.max(0, ...thingsOn(on.course, on.covered, signs).flatMap((t) => (t.block === at && t.from === "face" && t.layer === "front" ? [cellAt(on.l.course, at).y - boxOf(t, on).y] : [])));
+
 /** The things of one layer: behind the blocks and what lies on them, or in front of the blocks and under the cards. */
 export function FoeThings(props: { readonly layer: Layer; readonly course: CourseView; readonly covered: ReadonlySet<number>; readonly signs: readonly FoeSign[]; readonly will?: readonly Told[]; /** The blocks whose ground shakes (`STIRS`). */ readonly stirs?: ReadonlySet<number>; readonly l: FightLayout; /** The blocks whose Crawler or Hall Miner is in their row of marks (`overStanding`). */ readonly inRow?: ReadonlyMap<number, OverIt> }) {
-  const c = props.l.course;
   return (
     <>
       {props.layer === "front" && props.course.foes.some((f) => f.ask === "stowe") && <style>{OPENS_CSS}</style>}
@@ -287,11 +300,7 @@ export function FoeThings(props: { readonly layer: Layer; readonly course: Cours
       {thingsOn(props.course, props.covered, props.signs, props.will)
         .filter((t) => t.layer === props.layer && !(t.from === "hangs" && props.inRow?.has(t.block) === true))
         .map((t) => {
-          const d = foeThing(t.thing), chips = t.from === "hangs" && !props.covered.has(t.block) && props.course.blocks[t.block]!.stands !== null;
-          const cell = Math.min(t.tall === undefined ? c.block * (t.cell ?? CELL) : (t.tall * c.cell) / d.h, chips ? (c.cell - CHIPS_H) / d.h : Infinity);
-          const r = t.from === "face" ? blockAt(c, t.block) : cellAt(c, t.block);
-          const down = t.foot === "floor" ? FLOOR[isPhone(props.l) ? "phone" : "desk"] : t.foot, foot = down !== undefined ? down * c.cell - d.y * cell : t.from === "hangs" ? hangsAt(c, d.h * cell, chips) - d.y * cell : t.y * c.block;
-          const box = { x: r.x + t.x * c.block - d.x * cell, y: r.y + foot - (d.h - d.y) * cell, w: d.w * cell, h: d.h * cell };
+          const d = foeThing(t.thing), box = boxOf(t, props);
           return <span key={t.key} aria-hidden="true" data-foe-thing={t.thing} data-over={t.block} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", ...(t.over === true ? { zIndex: t.thing === "man" ? 4 : 3 } : {}), ...(t.faint === true ? { opacity: t.thing === "man" ? MAN_COMES : FAINT } : {}), ...(t.goes === true ? OVER : {}), ...(t.falls === true ? { animation: "delve-falls var(--t-base) ease-in" } : {}), ...(t.opens === true ? { transformOrigin: "50% 70%", animation: "delve-opens var(--t-slow) ease-out backwards", animationDelay: `calc(var(--t-slow) * ${t.thing === "slab" ? 1.4 : 2})` } : {}), ...(t.thing === "stone" ? { transition: "left var(--t-slow) ease-in-out" } : {}), ...(t.thing === "crack" && props.stirs?.has(t.block) === true ? STIRS : {}) }} dangerouslySetInnerHTML={{ __html: d.svg }} />;
         })}
     </>

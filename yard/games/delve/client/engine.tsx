@@ -7,7 +7,7 @@
 // `step` are deterministic.
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, dealTable, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, SCHEMA, contentHash, dealTable, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
@@ -323,9 +323,10 @@ function grewOf(g: Game, state: GameState): Pick<AtBoss, "grew"> {
   return grew === null ? {} : { grew };
 }
 
-/** Between fights, who waits with the act's boss (mechanics/noise/waits.ts); in a fight and at the run's end nobody. */
+/** Who waits with the act's boss (mechanics/noise/waits.ts), for the act's map, which opens over a fight too; in his own fight and at the run's end nobody. */
 function atBossOf(g: Game, state: GameState): { readonly atBoss?: AtBoss } {
-  if (state.screen.screen === "encounter" || state.screen.screen === "over") return {};
+  const { map } = state.run, his = map?.stops.some((s) => s.id === map.at && s.kind === LAST_STOP) !== false;
+  if (state.screen.screen === "over" || (state.screen.screen === "encounter" && his)) return {};
   const who = waitsView(g, state.run);
   return who === null ? {} : { atBoss: { boss: THE_BOSS, foe: bossFoe(g, state.run), who, ...grewOf(g, state) } };
 }
@@ -427,9 +428,9 @@ const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> 
   return fell === undefined ? {} : { fell };
 };
 
-/** On the run's last page, her way through it; between fights, her way through the act. */
+/** On the run's last page, her way through it; on every other, her way through the act, which its map shows. */
 const digSeen = (g: Game, state: GameState): Pick<DelveObs, "dig" | "dug"> =>
-  state.screen.screen === "over" ? { dig: digOf(g, state.run) } : state.screen.screen === "board" ? { dug: dugHere(g, state.run) } : {};
+  state.screen.screen === "over" ? { dig: digOf(g, state.run) } : { dug: dugHere(g, state.run) };
 
 /** The foes that stand on a page, from the left. */
 const standingOn = (o: Observation): readonly number[] => (o.screen.view === "encounter" ? o.screen.enemies.map((e) => e.uid as unknown as number) : []);

@@ -19,7 +19,7 @@ import type { Later } from "./app/later.ts";
 import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
-import type { TipWords } from "./ui/Tip.tsx";
+import type { TipExtra } from "./ui/tip-extra.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
 import type { NumberLook } from "./stage/fx/numbers.ts";
@@ -416,7 +416,7 @@ export type DealDress = {
   /** What pointing at a laid deal says, for a card that does not print the deal's whole rule; that a press starts the run when absent. */
   readonly rule?: (deal: Deal) => string;
   /** What stands under those words: the cards a deal's words name, say, which a finger learns by a hold on the deal alone. */
-  readonly shows?: (deal: Deal) => TipWords["extra"];
+  readonly shows?: (deal: Deal) => TipExtra | undefined;
   readonly words: {
     /** What the game calls them, over the wall ("Sponsors"). */
     readonly wall: string;
@@ -466,6 +466,8 @@ export type Views<G extends GameShape> = {
   readonly drawers: Readonly<Record<string, View<G>>>;
   /** Those of them that hold a list of cards with the one pointed at large beside it (ui/CardList.tsx): on a desk they stand wide (ui/Drawer.tsx `wideDrawer`). */
   readonly wide?: readonly string[];
+  /** Those of them the game draws whole, its ground, its name and its close mark too, in place of the shell's drawer round them (ui/Drawer.tsx): a map that lies at one side of the page. Opened and shut as the others are. */
+  readonly own?: readonly string[];
   /** The game's own page of settings, drawn in place of the shell's drawer (ui/Settings.tsx) and opened and shut as it is. */
   readonly settings?: View<G>;
   route(model: ModelOf<G>, shell: ShellState): Route;

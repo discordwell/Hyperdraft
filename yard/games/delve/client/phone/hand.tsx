@@ -12,7 +12,7 @@ import type { Says } from "../../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../../packages/shell/src/page.ts";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
+import type { TipExtra, TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_PRESS_MS, TIP_SLOP, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
@@ -198,17 +198,19 @@ export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: 
  * A row of a popout's list: a glyph (or `lead`, a mark drawn as words, as a forecast's arrow; or `pic`, the thing's own
  * picture as it stands on the page), a title and its words.
  */
-export type Listed = { readonly glyph: string; readonly lead?: string; readonly pic?: ReactNode; readonly title: string; readonly line: string; readonly n?: number | null; readonly go?: { readonly control: string; readonly label: string; readonly run: () => void } };
+export type Listed = { readonly glyph: string; readonly lead?: string; readonly pic?: ReactNode; readonly title: string; readonly line: string; readonly n?: number | null; /** What stands under its words: the moves of one on his way. */ readonly under?: TipExtra | undefined; readonly go?: { readonly control: string; readonly label: string; readonly run: () => void } };
 
 /** What a list's rows say, as one key: an open popout redraws its list when it changes. */
-export const listedKey = (rows: readonly Listed[]): string => rows.map((x) => `${x.glyph}${x.lead ?? ""}:${x.title}:${x.n ?? ""}:${x.line}`).join("|");
+export const listedKey = (rows: readonly Listed[]): string => rows.map((x) => `${x.glyph}${x.lead ?? ""}:${x.title}:${x.n ?? ""}:${x.line}${x.under?.key ?? ""}`).join("|");
 
 /**
  * A tap target's words with its list under them (a figure's column, a block, the things beside the course, the rim):
- * the words as they are where nothing is listed.
+ * the words as they are where nothing is listed. What the words have under them already (a foe's row of moves) stays over it.
  */
 export function listedWords(words: TipWords, rows: readonly Listed[]): TipWords {
-  return rows.length === 0 ? words : { ...words, extra: { key: listedKey(rows), node: <ListedRows rows={rows} /> } };
+  if (rows.length === 0) return words;
+  const over = words.extra, list = <ListedRows rows={rows} />;
+  return { ...words, extra: over === undefined ? { key: listedKey(rows), node: list } : { ...over, key: `${over.key}|${listedKey(rows)}`, node: <div style={{ display: "grid", gap: 8 }}>{over.node}{list}</div> } };
 }
 
 /** The titles a target lists, on the target, for the harness and the tests: what a tap there names. */
@@ -239,6 +241,7 @@ export function ListedRows(props: { readonly rows: readonly Listed[] }): ReactNo
           <span>
             <b>{rowName(x)}</b>
             {x.line === "" ? null : <> <Words text={x.line} /></>}
+            {x.under !== undefined && <span style={{ display: "block", marginTop: 4 }}>{x.under.node}</span>}
             {x.go !== undefined && (
               <button
                 type="button"

@@ -35,8 +35,8 @@ export const BREAKS = { first: DEALT.first - 80, next: 110 } as const;
 const SOONER = DEALT.first - 160;
 /** The page is all there. */
 const STANDS = DEALT.forge + DEALT.ms;
-/** The act's end gives its health back as she goes: a piece flies so long, so much after the one before at the most, and the last is in before the page turns (taken.tsx `OUT`). */
-export const PARTS = { ms: 220, pieces: 30, by: OUT - 20 } as const;
+/** The act's end gives its health back as she goes: a piece flies so long, so much after the one before at the most, and the last is in before the page turns (taken.tsx `OUT`), with some frames over for the page to be drawn before the first leaves. */
+const PARTS = { ms: 220, pieces: 30, by: OUT - 60 } as const;
 /** The most pieces one count comes in. */
 const MOST = 6;
 

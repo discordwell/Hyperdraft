@@ -263,5 +263,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A card's next tier: the card, and behind it the same card raised to bluesilver, its corner turned up.
   // A card of the deck going out, an arrow off it in the rose of a hit: what the trader's removal does (G2 r1 p1).
   out: { svg: block(2.4, 4.2, 12, 15.6, INK.paper) + flat(5.4, 8.4, 6, 1.6, INK.text) + flat(5.4, 12, 4.2, 1.6, INK.text) + keyed("M10.8 12H21.6M18 8.4L21.6 12L18 15.6", INK.rose, 2.2), title: "Take out" },
+  // The act's map: a folded sheet, the way on it and its end (as asked, 2026-12-24: one sign for the map).
+  map: { svg: inked("M1.4 5.6L8.4 2.6V18.8L1.4 21.8Z", INK.paper) + inked("M8.4 2.6L15.6 5.6V21.8L8.4 18.8Z", INK.paperDim) + inked("M15.6 5.6L22.6 2.6V18.8L15.6 21.8Z", INK.paper) + line("M4.6 17.4L7.4 12.8L12 14.8L15.6 11.6", 1.9, INK.unread) + line("M16.8 5.8L20.8 10M20.8 5.8L16.8 10", 2.1, INK.hit), title: "Map" },
   peek: { svg: block(9.6, 1.8, 12, 15.6, INK.bluesilver) + line("M12.6 7.8L15.6 4.8L18.6 7.8", 2, INK.text) + block(2.4, 6.6, 12, 15.6, INK.paper) + flat(5.4, 10.2, 6, 1.6, INK.text) + flat(5.4, 13.8, 4.2, 1.6, INK.text), title: "Next level" },
 };

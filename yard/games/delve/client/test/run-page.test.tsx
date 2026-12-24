@@ -347,7 +347,7 @@ describe("the run page: the act's map", () => {
         if (who === null || stop.been !== undefined) continue;
         const tag = mark.slice(0, mark.indexOf(">"));
         expect(/data-tip="([^"]*)"/.exec(tag)![1], stop.id).toBe(html(map.kinds[stop.kind]!));
-        expect(/data-tip-line="([^"]*)"/.exec(tag)![1]!.startsWith(html([`${who.name}.`, stop.says === "" ? "" : `${stop.says[0]!.toUpperCase()}${stop.says.slice(1)}`].join(" ").trim())), stop.id).toBe(true);
+        expect(/data-tip-line="([^"]*)"/.exec(tag)![1]!.startsWith(html([who.comes?.says ?? `${who.name}.`, stop.says === "" ? "" : `${stop.says[0]!.toUpperCase()}${stop.says.slice(1)}`].join(" ").trim())), stop.id).toBe(true);
       }
     }
   });

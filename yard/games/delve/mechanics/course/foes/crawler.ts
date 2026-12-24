@@ -13,6 +13,7 @@ const DROP = "Drop";
 
 export const crawler: Foe = {
   says: () => "Only cards under it or hitting every foe can hit it. It crawls nearer each turn.",
+  brief: () => "Only cards under it or hitting every foe can hit it, and it crawls nearer each turn.",
   more: [
     "For a card or a thing standing under it, it is both the front foe and the last foe. A wide card is under it with any of its blocks. If it falls partway through a card, the card's other hits go to the foes in the line.",
     "A card that digs on the last block digs and does not strike it. A card activated from the hand misses it.",

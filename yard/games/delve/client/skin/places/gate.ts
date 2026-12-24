@@ -30,6 +30,7 @@ export const gate: PlaceArt = {
     shine(r, I.work, (x, up) => .5*Math.max(0, 1-Math.abs(x-at+(up < FOOT ? (FOOT-up)*.3 : 0))/(up < FOOT ? 26+(FOOT-up)*.9 : 16))*(up < FOOT ? .9 : 1)+.12*glow([at, 40], 90)(x, up));
     // The gap itself, down to the uppermost step.
     r.fill(Math.round(at)-1, FOOT+3, 2, r.h-FOOT, I.flame);
+    r.stirs({ what: "drifts", many: 9, ink: tone(I.flame, -2), size: 1, each: 3, sways: 2, top: [3, 23], foot: [3, 23] }, at-13, FOOT+3, 26, r.h-FOOT-3);
   },
 };
 

@@ -1062,7 +1062,7 @@ const hitLine = (p: { readonly hits: number; readonly perHit: number }): string 
  * 14."), without the move's name; null for a part with no words of its own (T7 r7 fixer, 2026-12-10, looker-rules 1:
  * "Howl: 2 Rise on itself." had no verb).
  */
-function partsOf(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number; readonly line: string }[] | null {
+export function partsOf(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number; readonly line: string }[] | null {
   switch (p.part) {
     case "hit":
       if (!isBlow(p)) return [];
@@ -1128,9 +1128,49 @@ function chipsOf(p: PartView, i: IntentView): IntentChip[] {
   return parts.map((x) => ({ glyph: x.glyph, n: x.n, times: x.times, tip: `${i.name}: ${lowerFirst(x.line)}` }));
 }
 
-/** What a move does, part by part, each a whole sentence: "It hits you 2 times for 14. These hits pass your walls." */
+/** One part of a move as a verb and what follows it ("hits you", "2 times past your walls for 14"); null for a part with no words of its own. */
+function deedOf(p: PartView): readonly [verb: string, rest: string] | null {
+  if (partsOf(p) === null) return null;
+  switch (p.part) {
+    case "hit": {
+      const times = p.hits > 1 ? `${p.hits} times ` : "", has = (f: string): boolean => p.flags?.includes(f) === true;
+      if (has(BEHIND)) return ["hits you", `${times}from behind for ${p.perHit} more`];
+      return ["hits you", `${times}${has("reach") ? "past your walls " : ""}for ${p.perHit}${has("stretch") ? " along your longest unbroken stretch" : ""}${has("batter") ? ", walls twice as hard" : ""}`];
+    }
+    case "block":
+      return p.to === "self" ? ["gains", `${p.amount} Guard`] : [`gives ${p.to !== "named" ? "the foe beside it" : /^The /.test(p.name) ? lowerFirst(p.name) : `each ${p.name}`}`, `${p.amount} Guard`];
+    case "status":
+      return [p.on === "self" ? "gains" : `gives ${p.on === "you" ? "you" : "every foe"}`, `${p.stacks} ${statusName(p.status)}`];
+    case "arrives":
+    case "call":
+      return ["calls", `${p.arrivals.length === 1 ? "one" : p.arrivals.length} more in`];
+    case "flees":
+      return ["walks", "out"];
+    case "mend":
+      return p.who === "self" ? ["heals", String(p.amount)] : [`heals ${p.name}`, `for ${p.amount}`];
+    case "heal":
+      return ["heals", String(p.amount)];
+    case "mech":
+      return p.ev === "mends" ? ["heals", String(p.n)] : [p.text, ""];
+    default:
+      return null;
+  }
+}
+
+/**
+ * What a move does, in one sentence without its subject (as asked, 2026-12-23: "one sentence for what he does next"): "hits you
+ * for 8 and gains 16 Guard and 2 Rise". What a word in it does is that word's own (its term), and its chip's over the head.
+ */
 function moveWords(i: IntentView): string {
-  return i.parts.flatMap((p) => partsOf(p)?.map((x) => x.line) ?? [sentence(i.text)]).join(" ");
+  const does: (readonly [string, string[]])[] = [];
+  for (const p of i.parts) {
+    if (partsOf(p)?.length === 0) continue;
+    const [verb, rest] = deedOf(p) ?? [lowerFirst(i.text.trim().replace(/[.!?]$/, "")), ""], last = does.at(-1);
+    if (last !== undefined && last[0] === verb) last[1].push(rest);
+    else does.push([verb, [rest]]);
+  }
+  const said = does.map(([verb, rests]) => `${verb} ${rests.join(" and ")}`.trim());
+  return said.length <= 1 ? (said[0] ?? "") : `${said.slice(0, -1).join(", ")}${said.length > 2 || said[0]!.includes(",") ? "," : ""} and ${said.at(-1)}`;
 }
 
 /**
@@ -1138,14 +1178,15 @@ function moveWords(i: IntentView): string {
  * 2026-12-09, looker-rules 7: the Thaw's hover said "Breath of Rime" before each part).
  */
 export function intentLine(i: IntentView | null, hidden: boolean, justIn = false, next?: NextMove): string | null {
-  if (justIn) return justInLine(i, hidden);
+  // What its next move does the row under these words shows (foe-moves.tsx).
+  if (justIn) return hidden || i === null ? JUST_IN_LINE : i.hesitate || nothingIn(i) !== null ? justInLine(i, false) : `${JUST_IN_LINE.slice(0, -1)}, then uses ${i.name}.`;
   if (hidden) return next === undefined ? UNREAD_LINE : darkNextLine(next);
-  if (i === null) return null;
-  if (i.hesitate) return LOST_LINE;
+  // A move with no effect (the Lamp-eater's Creep In) has no intent.
+  if (i === null || i.hesitate) return LOST_LINE;
   const none = nothingIn(i);
   if (none !== null) return none;
   const said = moveWords(i);
-  return said === "" ? null : `${i.name}: ${lowerFirst(said)}`;
+  return said === "" ? null : `${i.name}: it ${said}.`;
 }
 
 /** What a lost move's chip says. */
@@ -1156,17 +1197,18 @@ export const LOST_LINE = "It does nothing this turn.";
  * after that, when it can be seen (T7 r6 fixer, 2026-12-09, looker-rules 2: an eel just in showed "Lash: hits you 2
  * times for 8" and did nothing, and a wall laid against it was a block spent on nothing).
  */
-export const JUST_IN_LINE = "It just came in, so it does nothing when the foes act this turn.";
+export const JUST_IN_LINE = "It just came in, so it does nothing this turn.";
 export function justInLine(i: IntentView | null, hidden: boolean): string {
-  if (hidden) return `${JUST_IN_LINE} From where you stand you can't see what it will do after that.`;
+  const now = JUST_IN_LINE.slice(0, -1);
+  if (hidden) return `${now}, and from where you stand you can't see what comes after.`;
   if (i === null) return JUST_IN_LINE;
-  if (i.hesitate) return `${JUST_IN_LINE} It loses its move after that too.`;
-  // Its move after that in a sentence of its own (T7 r7 fixer, 2026-12-10, looker-rules 1: "Next turn, Bite: hits you
-  // for 14." put the move's name after a comma).
+  if (i.hesitate) return `${now}, and it loses its move after that too.`;
   const none = nothingIn(i);
   if (none !== null) return `${JUST_IN_LINE} ${none}`;
+  // One sentence (as asked, 2026-12-23), the move's name a verb's (T7 r7 fixer, 2026-12-10, looker-rules 1: "Next turn, Bite:
+  // hits you for 14." put the name after a comma).
   const said = moveWords(i);
-  return said === "" ? JUST_IN_LINE : `${JUST_IN_LINE} After that it uses ${i.name}. ${said}`;
+  return said === "" ? JUST_IN_LINE : `${now}; then it uses ${i.name} and ${said}.`;
 }
 
 /**
@@ -1203,7 +1245,7 @@ export const UNREAD_LINE = "You can't see what it will do from where you stand."
  * Shield-bearer whose rule says what Set the Shield does stood a closed eye alone, and "Next is Set the Shield. In the dark
  * you can't see what it does." The dark hides how hard it hits, and no more.
  */
-export const darkNextLine = (next: NextMove): string => `Next is ${next.name}.${next.hits ? " In the dark you can't see how hard it hits." : ""}`;
+export const darkNextLine = (next: NextMove): string => `Its next move is ${next.name}${next.hits ? "; in the dark you can't see how hard it hits" : ""}.`;
 
 /** The head of a foe whose "?" says what the dark there does, in the words of its plate's own mark (`marksOf`). */
 export const darkHead = (over: Intent | null, marks: readonly Mark[]): Intent | null => {
@@ -1534,14 +1576,22 @@ export function figuresOf({ inner: o, turn }: Pick<DelveObs, "inner" | "turn">):
 /** Wren's words, on her figure's hover and her plate's: her health. */
 export const heroSaid = (hp: number, maxHp: number): { readonly title: string; readonly line: string } => ({ title: "Wren", line: `You have ${hp} of ${maxHp} health.` });
 
+/** What a foe asks of her in one sentence (course/foes `brief`), and what it has of hers now, in as many as there are. */
+export type Asks = { readonly rule: string; readonly has: string };
+/** The most words a foe's explanation has. */
+const FOE_WORDS = 45;
+const wordsIn = (s: string): number => s.split(/\s+/).filter((w) => w !== "").length;
+
 /**
- * A foe's words, on its figure's hover and its plate's: who it is, its health, what it will do, the move named once
- * (`intentLine`), and its moves in order where the game shows them, lit or in the dark, the next one named while it can
- * be read (`movesLine`; ask T3-moves-order). `asks` (2026-12-22): the question it asks, first (course/foes `saysOf`).
+ * A foe's words, on its figure's hover and its plate's. As asked (2026-12-23): "one sentence for what he does next, one for his
+ * own rule, then his moves as a row of signs with their numbers, the next one marked", "aim at 30 words, never over 45". The
+ * row of signs stands under them (foe-moves.tsx); his health is on his plate. What he has of hers follows while it fits, as
+ * its own mark on the course or on him says it too.
  */
-export function foeSaid(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView, asks = "", enemy?: EnemyId): { readonly title: string; readonly line: string } {
+export function foeSaid(name: string, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView, asks: Asks = { rule: "", has: "" }, enemy?: EnemyId): { readonly title: string; readonly line: string } {
   const next = hidden && enemy !== undefined ? nextInDark(enemy, moves) : undefined;
-  return { title: name, line: [asks, `It has ${hp} of ${maxHp} health.`, intentLine(intent, hidden, justIn, next) ?? "", movesLine(moves, next === undefined) ?? ""].join(" ").replace(/ +/g, " ").trim() };
+  const line = [intentLine(intent, hidden, justIn, next) ?? "", asks.rule].filter((s) => s !== "").join(" ");
+  return { title: name, line: asks.has.split(/(?<=\.)\s+/).reduce((said, s) => (s === "" || wordsIn(`${said} ${s}`) > FOE_WORDS ? said : `${said} ${s}`), line).trim() };
 }
 
 /**
@@ -1594,16 +1644,16 @@ export function plateScale(w: number, hp: number, max: number, least = 0): numbe
 
 /**
  * A foe's plate, its numbers as the replay has folded them; the King's bar takes the villain's ink where the skin has one.
- * Its tooltip is the foe's words (`foeSaid`), as its figure's hover says them, its moves in order among them (LN158, the
- * shell's `PlateModel.tip`; ask T7-plate-tip: the plate said only "Health 16 of 16.", so a player who hovered the plate
- * never read the order).
+ * Its tooltip is the foe's words (`foeSaid`), as its figure's hover says them (LN158, the shell's `PlateModel.tip`; ask
+ * T7-plate-tip: the plate said only "Health 16 of 16."). On a desk the row of its moves lies over it with the same words
+ * (fight.tsx `PlateTip`), as the shell's plate takes words alone.
  */
-export function foePlate(e: EnemyView, now: { readonly hp: number; readonly statuses: Statuses } | null, villain: boolean, block = 0, asks = ""): PlateModel {
+export function foePlate(e: EnemyView, now: { readonly hp: number; readonly statuses: Statuses } | null, villain: boolean, block = 0, asks?: Asks): PlateModel {
   const hp = now?.hp ?? e.hp;
   const hidden = e.intentHidden === true;
   // Its page in the wiki (`e:<id>`), but for a foe of the act the wiki keeps to itself (things.tsx `foePage`).
   const page = foePage(e.enemy);
-  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", ...(page === null ? {} : { page }), statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn, hidden ? nextInDark(e.enemy, e.moves) : undefined), tip: foeSaid(e.name, hp, e.maxHp, e.intent, hidden, e.justIn, e.moves, asks, e.enemy).line };
+  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", ...(page === null ? {} : { page }), statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn, hidden ? nextInDark(e.enemy, e.moves) : undefined), tip: foeSaid(e.name, e.intent, hidden, e.justIn, e.moves, asks, e.enemy).line };
 }
 
 // ---- a foe's status line --------------------------------------------------------------------------------------------

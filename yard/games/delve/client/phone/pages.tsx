@@ -8,7 +8,7 @@
 // the forge over it where the desk draws one. Pure: no React, no DOM.
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
-import { BELT, LIP, NARROW, PAST, PILES_ON_BELT, STONE, phoneRoom } from "../frame/room.ts";
+import { BELT, CORNER, LIP, NARROW, PAST, PILES_ON_BELT, STONE, cornerFoot, phoneRoom } from "../frame/room.ts";
 import { FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import type { PairBox } from "../pair.tsx";
@@ -21,14 +21,14 @@ import type { PhoneFightLayout } from "./fight.tsx";
 
 // ---- her frame --------------------------------------------------------------------------------------------------------
 
-/** What of her frame (../frame/frame.tsx) lies over a page `size` large: the belt and the pack on it, the two stones, and the rock under them, pressed down to `depthTo`. */
+/** What of her frame (../frame/frame.tsx) lies over a page `size` large: the belt and the pack on it, the corner's stones, and the rock under them, pressed down to `depthTo` where that leaves a finger room. */
 function frameParts({ w, h }: Size, depthTo = Infinity): readonly Part[] {
-  const { w: sw, h: sh } = STONE.phone, belt = BELT.phone + LIP.phone, x = w - sw;
+  const { w: sw, h: sh } = STONE.phone, belt = BELT.phone + LIP.phone, x = w - sw, deep = Math.min(h - belt, depthTo) - cornerFoot("phone");
   return [
     part("belt", "area", { x: 0, y: h - belt, w, h: belt }),
     part("deck", "control", { x: w - PILES_ON_BELT.right, y: h - belt, w: PILES_ON_BELT.right, h: belt }, { in: "belt", px: 19 }),
-    ...["settings", "rules"].map((name, i) => part(name, "control", { x, y: 1 + i * sh, w: sw, h: sh })),
-    part("depth", "control", { x, y: 1 + 2 * sh, w: sw, h: Math.min(h - belt, depthTo) - 1 - 2 * sh }),
+    ...CORNER.map((name, i) => part(name === "deck" ? "deck sign" : name, "control", { x, y: 1 + i * sh, w: sw, h: sh })),
+    ...(deep < sh ? [] : [part("depth", "control", { x, y: cornerFoot("phone"), w: sw, h: deep })]),
   ];
 }
 

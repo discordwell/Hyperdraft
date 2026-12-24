@@ -82,8 +82,10 @@ export type WorkDone = {
  * Work, has none in that Work or in the foes' turn after it (core rule 54). The rest are what it is, and are asked always.
  */
 export type Foe = {
-  /** Its question in a line or two with its number, word for word as the design has it: on its hover, in the text game and on its wiki page. */
+  /** Its question in a line or two with its number, word for word as the design has it: in the text game and on its wiki page, and on its hover where that has no `brief`. */
   readonly says: (hard: boolean, /** Its own number this turn (`FoeState.n`), in a fight; none on its wiki page. */ n?: number, /** The block it is at (`FoeState.at`), from 0, in a fight. */ at?: number) => string;
+  /** The same in one sentence, on its hover (as asked, 2026-12-23: "one sentence for what he does next, one for his own rule"); the rest is on its wiki page. Absent where `says` is one sentence. */
+  readonly brief?: Foe["says"];
   /** The rest of its rule, for its wiki page: what counts and what does not. */
   readonly more?: readonly string[];
   /**

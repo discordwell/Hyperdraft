@@ -30,7 +30,7 @@ import { edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
-import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, putsOf, questionOf, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
+import { FOE_RULES, askOf, briefOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, movesNow, putsOf, questionOf, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { trodden } from "./foes/steps.ts";
 import { passesOn, takesAdrift } from "./passon.ts";
@@ -324,6 +324,15 @@ function example(es: EncSim, c: CourseState): string | null {
   return rowName(row, named);
 }
 
+/** Whether the dark hides a foe's moves now, but for those its own rule shows all the same (`seenInDark`). */
+function darkHides(es: EncSim, c: CourseState, enemy: EnemyUid): boolean {
+  // A3 r1 S39: once Night Eyes has fired, no foe's move is hidden for the rest of the fight.
+  if (lit(c, dataFn(es.game)) || revealed(c)) return false;
+  const hidden = c.place === "hall" || (c.place === "fell" && courseTuning(es.game).fellDark !== "none" && !inLamplight(es, enemy));
+  // Keepsake point `reveal` (Pocket Mirror): a hidden move, `block` the foe's uid, shows when the point gives back 1.
+  return hidden && atPoint("reveal", { es, c, n: 0, block: enemy }) === 0;
+}
+
 /** What the module shows of its state (6.1's `observe`): never a foe's intent, which the chassis shows or hides. */
 function observe(es: EncSim, s: Json): Json {
   const c = st(s);
@@ -458,7 +467,10 @@ function observe(es: EncSim, s: Json): Json {
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
       ...askOf(c, e.uid),
       ...((says) => (says === null ? {} : { says }))(saysOf(questionOf(c, e), es.run.difficulty === "hard", c.foes?.[e.uid]?.n, c.foes?.[e.uid]?.at)),
+      ...((brief) => (brief === null ? {} : { brief }))(briefOf(questionOf(c, e), es.run.difficulty === "hard", c.foes?.[e.uid]?.n, c.foes?.[e.uid]?.at)),
       ...((has) => (has === null ? {} : { has }))(hasOf(es, c, e.uid)),
+      // How hard it hits is what the dark hides (rule light.order), so an unlit foe's are left out.
+      ...(es.game.content.movesShown !== true || darkHides(es, c, e.uid) ? {} : { moves: movesNow(es, e) }),
       ...(countsRow(questionOf(c, e)) ? { counts: true } : {}),
     })),
     ...((hole) => (hole === undefined ? {} : { behind: hole }))(behindView(es)),
@@ -802,11 +814,7 @@ export const course: Mechanic = {
   },
   intentHidden: (es, s, enemy) => {
     const c = st(s);
-    // A3 r1 S39: once Night Eyes has fired, no foe's move is hidden for the rest of the fight.
-    if (lit(c, dataFn(es.game)) || revealed(c) || seenInDark(es, c, enemy)) return false;
-    const hidden = c.place === "hall" || (c.place === "fell" && courseTuning(es.game).fellDark !== "none" && !inLamplight(es, enemy));
-    // Keepsake point `reveal` (Pocket Mirror): a hidden move, `block` the foe's uid, shows when the point gives back 1.
-    return hidden && atPoint("reveal", { es, c, n: 0, block: enemy }) === 0;
+    return !seenInDark(es, c, enemy) && darkHides(es, c, enemy);
   },
   progress: (_es, s) => {
     const c = st(s);
