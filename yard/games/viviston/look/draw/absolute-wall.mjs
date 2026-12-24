@@ -10,6 +10,7 @@ let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return see
 /** The lines, their top and height in units: two over the ledge, three in the course of the shutters, one on the step under it. So a sign is 40 px high on a page of 1440 x 800. */
 const LINES = [[-3, 50], [48, 50], [136, 49], [186, 49], [236, 49], [295, 51]], FILLS = 0.95;
 /** Clear of every number, of the light and of her own head, on a desk and on a phone. */
+// One place in the list is still blank, in her outline, and it is hers: it stays through every later change of this wall (asked for so, 2026-12-24).
 const HERS = { line: 5, x: 716 };
 /** The step under the shutters stands so much lower than it was painted: three lines go in over it. */
 const STEP = 21;
