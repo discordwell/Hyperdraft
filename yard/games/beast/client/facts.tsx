@@ -197,7 +197,7 @@ export const facts: FactsTable<Shape> = {
     Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - back, [VALUE.box]: boxed });
     // While the game waits on a choice from the hand, no card can be played and the page counts none: a count of 0 there
     // would say that ending the choice frees four cards (Cardboard Box's DONE, 2026-12-22).
-    if (e.pending === null && o.turn?.cage.next === undefined) t[VALUE.free] = freeNow(e.hand, toPlay);
+    if (e.pending === null && o.turn?.cage.next === undefined) t[VALUE.free] = freeNow(e.hand, false, toPlay)?.n ?? 0;
     if (toPlay !== null) t[VALUE.playsLeft] = toPlay.left;
     if (o.turn !== null) {
       const out = outNow(o);

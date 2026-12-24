@@ -1096,12 +1096,15 @@ export type ThingLineProps = {
   readonly play?: ReactNode;
 };
 
+/** The cards of the hand shown he can play now, of how many it has (cage.tsx `freeNow`). */
+export type Free = { readonly n: number; readonly of: number };
+
 /**
  * The ends of the turn (T3-cage-screen (4); LN17, LN24, L61): the next-video disc (`CONTROL.endTurn`, `endTurn:press`) named by
  * its offer's `name`, its label chip "End turn"; while the pack offers `hold`, a second control beside it
  * (`CONTROL.holdDoor`) with its own name and price. Each anchors a tooltip; the hits after each are under it.
  */
-export type EndsProps = { readonly ends: readonly EndOffer[]; /** Those that lose the dare the card in the air takes, as they would then be (`PlayPreview.ends`). */ readonly then?: readonly EndOffer[]; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit?: boolean; /** Whom what the end costs waits for (quiet.ts). */ readonly waits?: Awaited; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
+export type EndsProps = { readonly ends: readonly EndOffer[]; /** Those that lose the dare the card in the air takes, as they would then be (`PlayPreview.ends`). */ readonly then?: readonly EndOffer[]; readonly free: Free | null; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit?: boolean; /** Whom what the end costs waits for (quiet.ts). */ readonly waits?: Awaited; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
 
 /** The counts by his plate that a card brings (2.9): Hype once a card names it, the turn's Loud on the speaker, the Stick of Chalk. */
 export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null; readonly held?: number | undefined };

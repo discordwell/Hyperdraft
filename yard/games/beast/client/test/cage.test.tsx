@@ -129,7 +129,7 @@ function parts(state: GameState, opts: { readonly card?: string | null; readonly
     null,
     createElement(CagePlate, { cage: t.cage, box: BOX, preview: null }),
     ...t.cage.things.map((x) => createElement(ThingLine, { key: x.uid, thing: x, enemy: es.find((e) => e.uid === x.uid) ?? null, box: BOX, preview: null, pick: thingPick(t.cage, card, x.uid) })),
-    createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }),
+    createElement(Ends, { ends: t.ends, free: null, box: ENDS_BOX, send, disabled: false }),
     createElement(CageCounts, { cage: t.cage, chalk: t.chalk, box: BOX, preview: null }),
     createElement(DareChips, { dare: t.dare, things: [], owed: opts.owed ?? [], box: BOX }),
   );
@@ -679,7 +679,7 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const line = endLine(press);
     expect(line).not.toContain("every bar is gone");
     expect(line).toContain("the bars take 6");
-    expect(render(createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }))).toContain('data-door-breaks="6"');
+    expect(render(createElement(Ends, { ends: t.ends, free: null, box: ENDS_BOX, send, disabled: false }))).toContain('data-door-breaks="6"');
     const hp = s.run.hp;
     const after = stepped(s, { t: "endTurn", payload: "press" } as Action);
     expect(cageOf(after).bars).toBe(press.barsLeft);
@@ -700,7 +700,7 @@ describe("what the cage's parts must show (each held here, as nothing else held 
         const press = t.ends.find((x) => x.payload === "press");
         if (press === undefined || press.does !== "none" || press.hits.unknown) break;
         const stood = cageOf(s).bars;
-        const markup = render(createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }));
+        const markup = render(createElement(Ends, { ends: t.ends, free: null, box: ENDS_BOX, send, disabled: false }));
         s = stepped(s, { t: "endTurn", payload: "press" } as Action);
         if (s.screen.screen !== "encounter") break;
         const stay = cageOf(s).bars;
@@ -804,7 +804,7 @@ describe("a hold not offered", () => {
       st.setSettings({ speed: "instant" });
       st.loadFixture(state as Shape["state"]);
       st.settleNow();
-      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: st as unknown as Store<GameShape> }, createElement(Ends, { ends, free: 0, box: ENDS_BOX, send, disabled: false })));
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: st as unknown as Store<GameShape> }, createElement(Ends, { ends, free: null, box: ENDS_BOX, send, disabled: false })));
     };
     const said = heldOffLine(t.cage.door)!.replace(/'/g, "&#x27;");
     expect(said).toContain(`it would cost ${price} health, the last of yours.`);
@@ -828,7 +828,7 @@ describe("a hold not offered", () => {
     expect([low.ends.length, press.does, press.caught]).toEqual([1, "shut", []]);
     const line = endLine(press);
     expect(line).toMatch(/^The door shuts on nobody\. Everything in the cage gets out again\. /);
-    expect(render(createElement(Ends, { ends: low.ends, free: 0, box: ENDS_BOX, send, disabled: false }))).toContain("The door shuts on nobody");
+    expect(render(createElement(Ends, { ends: low.ends, free: null, box: ENDS_BOX, send, disabled: false }))).toContain("The door shuts on nobody");
     expect(heldOffLine(low.cage.door)).toBeNull();
   });
 });
@@ -873,7 +873,7 @@ describe("the counts with no figure of their own", () => {
         PresenceContext.Provider,
         { value: present as never },
         createElement(CagePlate, { cage: t.cage, box: BOX, preview: null }),
-        createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }),
+        createElement(Ends, { ends: t.ends, free: null, box: ENDS_BOX, send, disabled: false }),
         createElement(CageCounts, { cage: { ...t.cage, hype: t.cage.hype ?? 1 }, chalk: 0, box: BOX, preview: null }),
       );
     const before = render(el(new Set()));
