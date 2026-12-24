@@ -154,9 +154,10 @@ export type GateState = { stage: GateStage; since: number; hits?: true; behind?:
  *
  * `oneHand` (2026-12-22): the room is one hand long and pays by rungs (cage/one-hand.ts).
  * `blow` (2026-12-23): how much harder each move that hits him hits in it on Hard from turn two on, shared out over its hits.
+ * `push` (2026-12-24): how much harder each thing in it pushes the bars on Hard, where that is not what its act adds.
  * `slips` (2026-12-23): the enemy ids that slip a door in it (cage/foes/moth.ts, scp_1048.ts): in the Yard on Hard alone.
  */
-export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly string[]; readonly slips?: readonly string[]; readonly blow?: number; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
+export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly string[]; readonly slips?: readonly string[]; readonly blow?: number; readonly push?: number; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
 
 /** What a rung of a one-hand room pays: prize money, Ruth reading a page (a card made better), a card out of the deck, one of so many trophies, shown as he walks in, or a second one of the last card he played there. */
 export type RungPay = { readonly pays: "money"; readonly n: number } | { readonly pays: "page" } | { readonly pays: "off" } | { readonly pays: "trophy"; readonly of: number } | { readonly pays: "copy" };
@@ -449,17 +450,18 @@ export const POWER_EVS: readonly CageCardEv[] = [
  * his bars the door swings back on the thing, and it takes n Fright; at the last of its nerve the door shuts on it
  * (index.ts `swing`). `burn` (the Masked Man, 2026-12-22): the last cell shut comes open (rules.ts `openCell`). `winds` (2026-12-22):
  * it does nothing, and says the n its next move hits for (content/things.ts `windUpOf`). `windsLong`: the same, for the
- * blow a turn later still.
+ * blow a turn later still. `lays` and `hatches` (SCP-3199, 2026-12-24): half of the thing goes into an egg beside it, and an
+ * egg is one of them from then on (index.ts `layEgg`); their n is read by nobody.
  */
-export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" | "burn" | "winds" | "windsLong";
-export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong"];
+export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" | "burn" | "winds" | "windsLong" | "lays" | "hatches";
+export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "lays", "hatches"];
 /**
  * The enemy words built: T4's `cut` and `call`, A4's `open` and `forget` (`cage.check` refuses any other), and A4 r3's
  * `fade` (the act-three author, 2026-12-21; LN711): a spider entity's Derealizing on the script's last turn, which does
  * nothing at its move, as the gate takes every loose spider away when that turn ends (cage/gate.ts). Its intent is the
  * move's icon and words.
  */
-export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong"];
+export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "lays", "hatches"];
 
 /**
  * A card's word to the dare (6, 13.2), each one bet. `bet` n: the next door shuts on n heads or more. `betTight` n: the next door shuts, not held, with n bars to spare or fewer
@@ -959,6 +961,10 @@ export type FoeState = {
   away?: number;
   /** The cards in its memory, of the three it holds (cage/foes/scp_079.ts). */
   memory?: number;
+  /** The times it has halved, an egg each time: its push is halved as often (cage/foes/scp_3199.ts). */
+  halved?: number;
+  /** It is still an egg (cage/foes/scp_3199.ts). */
+  egg?: true;
   /** The slip he holds out (cage/foes/scp_049.ts). */
   slip?: Slip;
   /** The chains it hangs on (cage/foes/scp_2317.ts): how many are off, of how many, and how much harder it pushes for each. */
@@ -1026,6 +1032,8 @@ export const ACT_KINDS = [
   "leaves",
   "winds",
   "windsLong",
+  "lays",
+  "hatches",
   "learns",
   "chainOff",
   "leans",

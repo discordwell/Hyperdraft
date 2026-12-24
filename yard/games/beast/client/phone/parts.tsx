@@ -14,6 +14,7 @@ import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
 import { raisedOf } from "../raised.tsx";
 import { faceOf } from "../table.tsx";
 import { SHEET_BETWEEN, SHEET_OVER, phoneCardSheet, sheetNote, sheetRoom } from "./fight.tsx";
@@ -34,7 +35,7 @@ export const PHONE_CSS = `[data-form="phone"] [data-region="run-bar"], [data-for
 [data-form="phone"] [data-region="run-bar"] { padding: 0 !important; }
 [data-form="phone"] [data-region^="drawer-"] > .row > [data-control="drawer-close"] { position: absolute; right: 12px; top: 0; }
 [data-form="phone"] [data-region="run-bar"] > div { padding: 0 12px !important; }
-[data-form="phone"] [data-way] > button { flex: 1; min-height: 44px; font-size: 15px; padding: 0 8px; white-space: nowrap; }`;
+[data-form="phone"] [data-way] > button { flex: 1; min-height: 44px; font-size: 20px; padding: 0 8px; white-space: nowrap; }`;
 
 export function PhoneStyle() {
   return <style>{PHONE_CSS}</style>;
@@ -128,7 +129,7 @@ export function PhoneSheet(props: { /** The page's. */ readonly size: Size; /** 
       data-region="sheet"
       data-sheet-of={String(props.uid)}
       role="dialog"
-      aria-label={face.title}
+      aria-label={titleOf(face)}
       onClick={(e) => {
         e.stopPropagation();
         if (ground.click(e.target === e.currentTarget)) props.close();

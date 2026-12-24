@@ -14,6 +14,7 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, EnemyView, Game, Observation } from "../../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, PlateModel, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
@@ -43,7 +44,7 @@ import { look } from "../art.tsx";
 import { Card, useCardPicture } from "../pictured.tsx";
 import { mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink } from "../cage.tsx";
 import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
-import { CHALK, PALETTE } from "../skin.tsx";
+import { CHALK, HOLDS, PALETTE, READ } from "../skin.tsx";
 import { healthPx } from "../battery.tsx";
 import { StripEnd, useBetterHeard } from "../black-bar.tsx";
 import type { Dress } from "../dress.tsx";
@@ -59,6 +60,7 @@ import { FallenSpots } from "../fallen.tsx";
 import { goesOn, openDoorBox, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, asksWhy, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace, InFront, saysWhyAt } from "../fight.tsx";
 import { Fear } from "../low-health.tsx";
 import type { FreePlay, HandChoice, LensSpot, Places } from "../fight.tsx";
+import { RowName } from "../plus.tsx";
 import type { BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPreview, Shape, ThingMark } from "../shape.tsx";
 import { ownSign, wornBy } from "../plate-signs.ts";
 import { rodsOf, CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "../shape.tsx";
@@ -66,7 +68,7 @@ import { blowOf, withSteps } from "../from-far.ts";
 import type { HandCard, comersOf, comingOf } from "../table.tsx";
 import { atTheDoor, platesRule, cageOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell, withHarder } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
-import { END_ROW, HELD_PX, TAB_IN, TAB_LINE, TAB_PAD, TAB_SAYS_W, TAB_TOP, captionHolds, cornerOf, endRow, heldFace, phoneFallenSpot, phoneHandSlots, tabName } from "./fight.tsx";
+import { END_ROW, HELD_PX, TAB_IN, TAB_LINE, TAB_PAD, TAB_SAYS_W, TAB_TOP, captionHolds, cornerOf, endRow, heldFace, phoneFallenSpot, phoneHandSlots, tabName, tabNamePx } from "./fight.tsx";
 import type { LineChip } from "./marks.tsx";
 import { TabMarks, chipRows, lineChips } from "./marks.tsx";
 import type { Drawn, Listed } from "./parts.tsx";
@@ -471,7 +473,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         <>
           <ChoicePrompt choice={b.choice} spot={l.choice} oneRow />
           {b.done !== null && (
-            <ActionButton actionKey={b.done} moveOn="done" control="done-choosing" attrs={MAIN_KEY} style={{ ...box(l.done), fontSize: 18 }}>
+            <ActionButton actionKey={b.done} moveOn="done" control="done-choosing" attrs={MAIN_KEY} style={{ ...box(l.done), fontSize: 24 }}>
               DONE
             </ActionButton>
           )}
@@ -537,7 +539,7 @@ function FightCorners(props: { readonly bits: PhoneFightBits }) {
       ) : (
         <PileItem pile="draw" words={PILE_TIPS.draw} n={n(held.draw)} open={() => send({ kind: "drawer", open: DRAWER.draw })} />
       )}
-      <PileItem pile="discard" words={pileTip("discard", gameAt(o))} usedWords={pileTip("exhausted", gameAt(o))} n={n(held.discard)} open={() => send({ kind: "drawer", open: DRAWER.discard })} out={held.out.map((c) => c.name)} used={held.exhausted ?? 0} style={unlessCome(come, "discard", "played", "exhausted")} />
+      <PileItem pile="discard" words={pileTip("discard", gameAt(o))} usedWords={pileTip("exhausted", gameAt(o))} n={n(held.discard)} open={() => send({ kind: "drawer", open: DRAWER.discard })} out={held.out.map((c) => cardLabel(c))} used={held.exhausted ?? 0} style={unlessCome(come, "discard", "played", "exhausted")} />
     </>
   );
   return (
@@ -648,17 +650,26 @@ const GATE = { px: 17, takes: 21 } as const;
  * (null for none). The digits' widths are the display face's, at the line's 15, 14 and 11 px. Pure. Regression (Act 1 by
  * finger, 2026-12-23): in a line of 98 the "→28" of a held Surprise! ran under the push, and neither could be read.
  */
-export function pushInLine(w: number, x: Pick<CageThing, "fright" | "nerve" | "push">, ghost: number | null): boolean {
+export function pushInLine(w: number, x: Pick<CageThing, "fright" | "nerve" | "push">, ghost: number | null, large = false): boolean {
+  if (large) return numbersLarge(x, ghost) + 24 + LARGE_DIGIT * digits(x.push) <= w - 10;
   if (w < PUSH_IN_LINE || ghost === null) return w >= PUSH_IN_LINE;
   return numbersIn(x, ghost) <= w - 10 - pushTakes(x);
 }
 const digits = (n: number): number => String(n).length;
+/**
+ * SCP-3199 and its brood, up to eight in a row: every number of theirs on a phone is READ px or more. As asked, 2026-12-24:
+ * "No number under 15.5 px on 844 by 390", and "if the push does not fit eight times, it goes behind the press".
+ */
+const isLarge = (x: Pick<CageThing, "foe">): boolean => x.foe?.ask === "scp_3199";
+const LARGE_DIGIT = 0.57 * READ;
+/** What its numbers take: its Fright, the stroke, where it breaks, and what a card held would make of it. */
+const numbersLarge = (x: Pick<CageThing, "fright" | "nerve">, ghost: number | null): number => LARGE_DIGIT * (digits(x.fright) + digits(x.nerve) + 0.5) + 2 + (ghost === null ? 0 : 24 + LARGE_DIGIT * digits(ghost));
 const numbersIn = (x: Pick<CageThing, "fright" | "nerve">, ghost: number | null): number => 8.5 * digits(x.fright) + 6.5 * (digits(x.nerve) + 1) + 2 + (ghost === null ? 0 : 21 + 6.5 * digits(ghost));
 const pushTakes = (x: Pick<CageThing, "push">): number => 4 + 18 + 7.5 * digits(x.push);
 
 /** Whether the cage's gate has room at the end of the Fright too, once the numbers and the push have theirs (cage.tsx `BreakTarget`). Pure. */
-export const gateInLine = (w: number, x: Pick<CageThing, "fright" | "nerve" | "push" | "inCage">, ghost: number | null): boolean =>
-  gateUp(x) && numbersIn(x, ghost) + GATE.takes + (pushInLine(w, x, ghost) ? pushTakes(x) : 0) <= w - 10;
+export const gateInLine = (w: number, x: Pick<CageThing, "fright" | "nerve" | "push" | "inCage" | "foe">, ghost: number | null): boolean =>
+  gateUp(x) && (isLarge(x) ? numbersLarge(x, ghost) : numbersIn(x, ghost)) + GATE.takes + (pushInLine(w, x, ghost, isLarge(x)) ? pushTakes(x) : 0) <= w - 10;
 
 /**
  * A thing's line on a phone, one row a tap tall (phone/fight.tsx `LINE`): its Fright and where it breaks over the
@@ -677,23 +688,28 @@ function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; 
   const pv = props.preview;
   const ghost = pv === null || (pv.fright === x.fright && pv.atLeast !== true) ? null : pv.fright;
   const runsIn = pv !== null && pv.inCage && !x.inCage;
-  const wide = pushInLine(props.box.w, x, ghost);
+  const large = isLarge(x);
+  const wide = pushInLine(props.box.w, x, ghost, large);
+  // A line with no room for all of them says what the card held would make of it, over the strip that shows the rest.
+  const bare = large && ghost !== null && numbersLarge(x, ghost) > props.box.w - 10;
   const lit = gateLit(x, pv);
   // Four of its own signs at most, its push among them, and the rest behind one mark (plate-signs.ts).
   const { shown, folded } = usePlateSigns(`${props.page ?? ""} ${props.turn} ${props.onBody.includes("keys")}`, props.chips.filter((c) => ownSign(c.key) && !props.onBody.some((id) => c.key === `mark-${id}`)), props.held);
-  const chips = [...props.chips.filter((c) => c.key === "block"), ...shown.filter((c) => !(wide && c.key === "push")), ...props.chips.filter((c) => c.key !== "block" && !ownSign(c.key))];
+  const chips = [...props.chips.filter((c) => c.key === "block"), ...shown.filter((c) => !((wide || large) && c.key === "push")), ...props.chips.filter((c) => c.key !== "block" && !ownSign(c.key))];
   const share = Math.max(0, Math.min(1, x.fright / Math.max(1, x.nerve)));
   const then = ghost === null ? null : Math.max(0, Math.min(1, ghost / Math.max(1, x.nerve)));
   return (
     <>
-    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...box(props.box), ...enamel(true), display: "flex", alignItems: "center", gap: 4, padding: "0 5px", zIndex: "var(--z-live)", opacity: arrived ? 1 : 0, pointerEvents: "none", ...(runsIn ? { outline: "var(--stroke) dashed var(--focus)" } : {}) }}>
+    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...box(props.box), ...enamel(true), display: "flex", alignItems: "center", gap: 4, padding: large && !wide ? "0 1px" : "0 5px", zIndex: "var(--z-live)", opacity: arrived ? 1 : 0, pointerEvents: "none", ...(runsIn ? { outline: "var(--stroke) dashed var(--focus)" } : {}) }}>
       <span {...tip} style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 3, flex: 1, minWidth: 0 }}>
-        <span className="display" style={{ fontSize: 15, lineHeight: 1, whiteSpace: "nowrap", display: "flex", alignItems: "baseline", gap: 2 }}>
-          <span data-value-of={VALUE.fright(fig)}>{x.fright}</span>
-          <span style={{ fontSize: 11 }}>
-            /<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span>
-          </span>
-          {ghost !== null && <Ghost n={ghost} style={{ fontSize: 11, ...(lit ? EXACT : {}) }} />}
+        <span className="display" style={{ fontSize: large ? READ : 15, lineHeight: 1, whiteSpace: "nowrap", display: "flex", alignItems: "baseline", gap: large ? 0 : 2, ...(large && !wide ? { justifyContent: "center" } : {}) }}>
+          {!bare && <span data-value-of={VALUE.fright(fig)}>{x.fright}</span>}
+          {!bare && (
+            <span style={{ fontSize: large ? READ : 11 }}>
+              /<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span>
+            </span>
+          )}
+          {ghost !== null && <Ghost n={ghost} style={{ fontSize: large ? READ : 11, ...(lit ? EXACT : {}) }} />}
           {pv?.atLeast === true && <span style={{ fontSize: 11 }}>+</span>}
         </span>
         <span aria-hidden="true" style={{ ...filled(up), position: "relative", display: "block", height: 5, background: "var(--hp-trough)", boxShadow: "0 0 0 1px var(--plate-frame)", overflow: "hidden" }}>
@@ -710,7 +726,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; 
         </span>
       )}
       {wide && (
-        <span {...push} data-class={CLASS_NAME[x.cls]} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 14, flex: "none" }}>
+        <span {...push} data-class={CLASS_NAME[x.cls]} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: large ? READ : 14, flex: "none" }}>
           <Glyph name="push" size={16} />
           <span data-value-of={VALUE.thingPush(fig)}>{x.push}</span>
         </span>
@@ -884,15 +900,15 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
   const laid = useRef({ turn: "", n: 0, names: new Set<string>() });
   if (laid.current.turn !== b.turnKey) laid.current = { turn: b.turnKey, n: 0, names: new Set() };
   laid.current.n = Math.max(laid.current.n, b.row.length);
-  for (const h of hand) laid.current.names.add(h.name);
+  for (const h of hand) laid.current.names.add(cardLabel(h));
   // A hand of one card has two places by turns (fight.tsx `turnOver`), the next card face down in the other; both are as
   // wide as the longer of their names, so neither moves.
   const one = holdsOne(gameAt(o));
   const spots = useRef<Places | null>(null);
   if (one) spots.current = turnOver(spots.current, b.turnKey, hand.map((h) => h.uid));
   const next = one && b.cage?.next !== undefined && b.choice === null ? { ...b.cage.next, at: nextPlace(spots.current!) } : null;
-  const wide = [NEXT_NAME, ...hand.map((h) => h.name)].reduce((x, y) => (y.length > x.length ? y : x));
-  const order: readonly (readonly [uid: number | null, name: string])[] = one ? Array.from({ length: Math.max(2, ...hand.map((h) => spots.current!.at.get(h.uid)! + 1)) }, (_, i) => [hand.find((h) => spots.current!.at.get(h.uid) === i)?.uid ?? null, wide] as const) : b.row.map((h) => [h?.uid ?? null, h?.name ?? ""] as const);
+  const wide = [NEXT_NAME, ...hand.map((h) => cardLabel(h))].reduce((x, y) => (y.length > x.length ? y : x));
+  const order: readonly (readonly [uid: number | null, name: string])[] = one ? Array.from({ length: Math.max(2, ...hand.map((h) => spots.current!.at.get(h.uid)! + 1)) }, (_, i) => [hand.find((h) => spots.current!.at.get(h.uid) === i)?.uid ?? null, wide] as const) : b.row.map((h) => [h?.uid ?? null, h === undefined ? "" : cardLabel(h)] as const);
   const rots = behindAt(b.cage, b.preview, m.told ?? null);
   const tabs = phoneHandSlots(l, order.map(([, name]) => name), one ? undefined : { n: laid.current.n, names: [...laid.current.names] });
   // How many tabs stand past the row's right edge (coordinator's choice c: a "+N" mark there says a swipe shows them).
@@ -1000,9 +1016,9 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
   const picture = useCardPicture(h.card as string);
   const paper = props.picked ? "color-mix(in srgb, var(--focus) 30%, var(--card, var(--paper)))" : "var(--card, var(--paper))";
   const says = r.w >= TAB_SAYS_W;
-  const name = tabName(h.name, r.w, r.h);
+  const named = cardLabel(h), name = tabName(named, r.w);
   // A narrow tab's picture begins under the name; a wider one's is behind it.
-  const inner = { w: r.w - 4, h: r.h - 4 }, sky = says ? TAB_SKY : Math.ceil(name.lines.length * name.px * TAB_LINE) + TAB_TOP + 2;
+  const inner = { w: r.w - 4, h: r.h - 4 }, sky = says ? TAB_SKY : Math.ceil(tabNamePx(r.w) * TAB_LINE) + TAB_TOP + 2;
   // On a picture the words and the marks stand on strips of the tab's own paper, where they stand without one.
   const strip: CSSProperties | undefined = picture === null ? undefined : { background: paper, boxShadow: `0 0 0 2px ${paper}`, borderRadius: 1, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" };
   const style: CSSProperties = {
@@ -1025,7 +1041,7 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
     flexDirection: "column",
     justifyContent: "space-between",
     overflow: "hidden",
-    textTransform: "none",
+    ...HOLDS,
     minHeight: 0,
     minWidth: 0,
     textAlign: "left",
@@ -1038,8 +1054,8 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
   const marked = seenBeside + (props.seen ? SEEN_W + 2 : 0);
   const body = (
     <>
-      <span className="display" data-tab-name="" style={{ display: "flex", flexDirection: "column", alignItems: says ? "flex-start" : "center", fontSize: name.px, lineHeight: TAB_LINE, letterSpacing: `${name.track}em`, whiteSpace: "nowrap" }}>
-        {name.lines.map((line, i) => <span key={i} style={says ? strip : undefined}>{line}</span>)}
+      <span className="display" data-tab-name="" style={{ alignSelf: says ? "flex-start" : "center", fontSize: name.size, lineHeight: TAB_LINE, whiteSpace: "nowrap" }}>
+        <span style={says ? strip : undefined}><RowName set={name} /></span>
       </span>
       <span style={{ paddingRight: marked }}>
         <TabMarks numbers={says ? handNumbers(props.o, h) : []} loud={loud !== null && loud > 0 ? loud : null} w={r.w - TAB_IN - marked} most={2} paper={strip} />
@@ -1055,7 +1071,7 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
           {props.cut}
         </span>
       )}
-      {props.fits && <FitsTab right={1 + beside} name={h.name} />}
+      {props.fits && <FitsTab right={1 + beside} name={named} />}
       {props.seen && <SeenTab right={1 + seenBeside} />}
       {again !== null && (
         <span {...again.attrs} data-preview="" role="img" aria-label={again.label} className="display" style={{ position: "absolute", right: 1 + againBeside, bottom: 1, width: AGAIN_W, boxSizing: "border-box", textAlign: "center", borderRadius: 3, border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.lemon, color: PALETTE.ink, fontSize: 13, lineHeight: "15px" }}>
@@ -1114,7 +1130,7 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
       e.stopPropagation();
     },
   };
-  const label = dead !== null ? `${h.name}: ${dead.line}` : h.name;
+  const label = dead !== null ? `${named}: ${dead.line}` : named;
   if (props.chosen !== null)
     return (
       <span {...handlers} data-hand-card={h.uid} data-card-uid={h.uid} data-card-zone={ZONE.hand} data-tab="" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }}>
@@ -1198,7 +1214,7 @@ function FightSheet(props: { readonly bits: PhoneFightBits; readonly card: HandC
   const why = useTip({ title: "Why not?", line: dead ?? "" });
   const act = dead === null || !asksWhy({ line: dead }) ? {} : {
     act: (
-      <button type="button" {...why} data-control="sheet-why" onClick={() => openWhy(whyReason(card, gameAt(o)), `Play ${card.name}`)} style={{ flex: 1, fontSize: 15, minHeight: TAP }}>
+      <button type="button" {...why} data-control="sheet-why" onClick={() => openWhy(whyReason(card, gameAt(o)), `Play ${cardLabel(card)}`)} style={{ flex: 1, fontSize: 20, minHeight: TAP }}>
         WHY?
       </button>
     ),
@@ -1260,13 +1276,13 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly waits
   const under = !tall && face.glyph === null && props.atDoor !== true;
   const disc = Math.min(tall ? 44 : 32, props.r.h - (under ? 20 : 12));
   const marks = o.payload === "enter" || props.atDoor || waits ? null : <EndMarks o={o} w={props.r.w - 12 - (tall || under ? 0 : 32) - (o.sinks === undefined || tall ? 0 : 27)} />;
-  const sinks = o.payload === "enter" || o.sinks === undefined ? null : <SinksTab name={o.sinks.name} narrow={!tall} />;
+  const sinks = o.payload === "enter" || o.sinks === undefined ? null : <SinksTab name={o.sinks.name} w={props.r.w - 12} narrow={!tall} />;
   const named = (
     <>
       {face.glyph === null ? <EndFace size={props.atDoor ? Math.min(26, disc) : disc} lit={props.lit === true} /> : <Glyph name={face.glyph} size={Math.min(26, disc)} />}
       <span style={{ display: "flex", flexDirection: "column", alignItems: tall ? "center" : "flex-start", gap: 2 }}>
         <FreeCards n={props.free} inControl={tall ? "wide" : "narrow"} />
-        <span className="display" style={{ fontSize: props.atDoor ? 14 : o.payload === "press" ? 15 : 13, lineHeight: 1, whiteSpace: "nowrap" }}>
+        <span className="display" style={{ fontSize: props.atDoor ? 18 : o.payload === "press" ? 20 : 17, lineHeight: 1, whiteSpace: "nowrap" }}>
           {props.atDoor && o.payload === "press" ? WALK_AWAY_WORDS : face.word}
         </span>
         {!under && marks}
@@ -1275,7 +1291,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly waits
     </>
   );
   return (
-    <ActionButton actionKey={o.key} moveOn={face.moveOn} control={face.control} tip={tip} {...(main ? { attrs: MAIN_KEY } : {})} style={{ ...box(props.r), display: "flex", flexDirection: tall || under ? "column" : "row", alignItems: "center", justifyContent: "center", gap: under ? 2 : tall ? 4 : 6, padding: "2px 4px", minHeight: TAP, boxSizing: "border-box", textTransform: "none" }}>
+    <ActionButton actionKey={o.key} moveOn={face.moveOn} control={face.control} tip={tip} {...(main ? { attrs: MAIN_KEY } : {})} style={{ ...box(props.r), display: "flex", flexDirection: tall || under ? "column" : "row", alignItems: "center", justifyContent: "center", gap: under ? 2 : tall ? 4 : 6, padding: "2px 4px", minHeight: TAP, boxSizing: "border-box", ...HOLDS }}>
       {under ? <span style={{ display: "flex", alignItems: "center", gap: 6 }}>{named}</span> : named}
       {under && (sinks === null ? marks : <span style={{ display: "flex", alignItems: "center", gap: 5, maxWidth: "100%" }}>{marks}{sinks}</span>)}
     </ActionButton>
@@ -1294,7 +1310,7 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number]; /** The width i
   const o = props.o;
   const row = endRow(props.w, {
     broken: o.clears ? 0 : o.hits.bars,
-    price: pricedEnd(o) ? "− HEALTH".length + (o.costs > 0 ? String(o.costs).length : 0) + (mayBeMore(o) ? (o.costs > 0 ? 2 : 1) : 0) : 0,
+    price: pricedEnd(o) ? `−${o.costs > 0 ? o.costs : ""}${mayBeMore(o) ? (o.costs > 0 ? "+?" : "?") : ""} HEALTH` : "",
     rare: (o.doors !== null && o.doors.swings > 0 ? 1 : 0) + (o.doors?.back === true ? 1 : 0) + (o.endsRun ? 1 : 0),
   });
   const parts: ReactNode[] = [];

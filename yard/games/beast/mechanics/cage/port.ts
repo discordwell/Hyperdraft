@@ -11,11 +11,12 @@
 import type { ActionDef, ActionId, CardFace, CardUid, CaseDef, EffectSource, EncSim, EnemyId, EnemySlot, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
 import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
-import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
+import type { CagePort, CageState, CardInfo, FoeState, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { handToBox, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, drawsNothing } from "./deals.ts";
 import { remake } from "./made.ts";
+import { cardSaid } from "./named.ts";
 import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
 import { ringAhead } from "./ring.ts";
@@ -41,7 +42,8 @@ export const shownHit = (es: EncSim, e: EnemyState): { readonly hit: number; rea
 /** The move a thing shows, or undefined for none and for one it loses. */
 const moveShown = (es: EncSim, e: EnemyState): ActionDef | undefined => (e.intent === null || e.intent.hesitate ? undefined : moveOf(es, e));
 const moveOf = (es: EncSim, e: EnemyState): ActionDef | undefined => enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent?.action);
-const watchedNow = (es: EncSim, uid: number): boolean => (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[uid]?.lostBy === "watched";
+const foeNow = (es: EncSim, uid: number): FoeState | undefined => (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[uid];
+const watchedNow = (es: EncSim, uid: number): boolean => foeNow(es, uid)?.lostBy === "watched";
 
 function largestHit(action: ActionDef | undefined): { readonly hit: number; readonly times: number } {
   let best = { hit: 0, times: 0 };
@@ -115,10 +117,8 @@ function comesTo(es: EncSim, e: EnemyState, turns: number, more: number): number
 
 /** How much harder a thing of this push pushes on Hard in this fight: nothing at the front gate, in a room one hand long, or for one that pushes nothing. */
 export function hardPushIn(game: Game, c: Pick<CaseDef, "id" | "act">, push: number): number {
-  const more = cageTuning(game).hardPush[c.act - 1]!;
-  if (push === 0 || more === 0) return 0;
-  const { gate, oneHand } = caseDataOf(game, c.id);
-  return gate === undefined && oneHand === undefined ? more : 0;
+  const { gate, oneHand, push: more = cageTuning(game).hardPush[c.act - 1]! } = caseDataOf(game, c.id);
+  return push === 0 || gate !== undefined || oneHand !== undefined ? 0 : more;
 }
 
 /**
@@ -174,7 +174,7 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     enemy: e.enemy,
     nerve: e.maxHp,
     left: e.hp,
-    push: pushOn(es, d.push),
+    push: pushOn(es, d.push) / 2 ** (foeNow(es, e.uid)?.halved ?? 0),
     cls: d.cls,
     hides: hiders.has(e.enemy),
     counts: d.counts ?? 0,
@@ -364,7 +364,7 @@ export function nerveGone(es: EncSim, uid: number, n: number): void {
  * `tell`.
  */
 export function cagePort(es: EncSim, card: CardUid | null): CagePort {
-  const cardName = (uid: number): string => defOf(es.game, es.run, uid as CardUid).name;
+  const cardName = (uid: number): string => cardSaid(es, uid as CardUid);
   const find = (uid: number): EnemyState | undefined => es.enc.enemies.find((e) => e.uid === uid);
   const by: EffectSource | undefined = card === null ? undefined : { src: "card", card, attack: false };
   const lose = (uid: number, n: number, from: EffectSource | undefined): number => {

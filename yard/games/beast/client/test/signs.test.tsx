@@ -787,7 +787,7 @@ describe("SCP-914's booths", () => {
 
   it("shows a card's numbers in it only where they leave its name whole", () => {
     const n = (k: number) => Array.from({ length: k }, () => ({ glyph: "fright", n: 10 }) as unknown as CardNumber);
-    expect([["Surprise!", 1], ["Jump Scare", 2], ["The Unboxing", 3]].map(([title, k]) => boothNumbers(title as string, n(k as number), 1, 80).length)).toEqual([1, 2, 0]);
+    expect([1, 2, 3].map((k) => boothNumbers(n(k), 1, 80).length)).toEqual([1, 2, 0]);
   });
 
   it("lets the card out of the right one as the turn ends, the left one empty, and is done with it by the next hand", () => {
