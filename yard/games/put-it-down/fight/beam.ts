@@ -72,7 +72,10 @@ export type Lift = { gone: number; here: boolean; since: number };
  * piano is held level: she carries nothing for it, each rung lights a square, and the cage goes on to where it stops next. `lit`: how many are. `n`: how often it
  * has gone on. `out`: how many have got out of it.
  */
-export type Cage = { lit: number; n: number; out: number };
+export type Cage = { lit: number; n: number; out: number; crate?: boolean; his?: number; rides?: number; used?: number };
+export const ENV = process.env as Readonly<Record<string, string | undefined>>;
+export const rule = (x: string): boolean => (ENV["RULE"] ?? "").split("+").includes(x);
+export const num = (x: string, d: number): number => Number(ENV[x] ?? d);
 /**
  * What the keys of one way to win make in a fight, and the payoffs of that way count. `swing`: it was tipped the other way than the last time somebody was
  * thrown. `crate`: one fell off. `music`: somebody played. `rung`: a key broke it.
@@ -232,16 +235,23 @@ export const signOf = (f: Pick<Fight, "lift">): number => (f.lift === null ? 0 :
 /** How many rungs down the cage hangs, now or so many stops from now. */
 export const stopAt = (cage: Cage, on = 0): number => CAGE.stops[(cage.n + on) % CAGE.stops.length]!;
 /** How many squares of the cage's sign light as her end is taken up from where it hangs. */
-export const lights = (f: Pick<Fight, "cage" | "h">): number => (f.cage === undefined ? 0 : Math.min(CAGE.squares - f.cage.lit, START - f.h[1]));
+export const doorHeld = (f: Fight): boolean => f.cage?.crate === true || f.who.some((w) => onFloor(w) && w.side === 1 && w.hung !== true && w.want > 0);
+export const lights = (f: Fight): number => {
+  if (f.cage === undefined) return 0;
+  const low = START - f.h[1];
+  if (rule("door") && !doorHeld(f)) return 0;
+  if (rule("reach") && low !== stopAt(f.cage)) return 0;
+  return Math.min(CAGE.squares - f.cage.lit, rule("walk") ? Math.min(low, f.cage.his ?? 0) : low);
+};
 /** Who gets out of the cage next, and at the end of which turn from now, 1 for this one: not then while there is no room for him. */
 export const comesOut = (f: Pick<Fight, "cage" | "turn" | "who" | "rules">): { readonly id: string; readonly in: number } | null => (f.cage === undefined ? null : { id: CAGE.then[f.cage.out % CAGE.then.length]!, in: risesOf(f) - (f.turn - 1) % risesOf(f) });
 const milder = (f: Pick<Fight, "rules">): "regular" | "hard" => (f.rules.foeHits < 1 ? "regular" : "hard");
-export const risesOf = (f: Pick<Fight, "rules">): number => RISES[milder(f)];
+export const risesOf = (f: Pick<Fight, "rules">): number => (milder(f) === "hard" ? num("RISEH", RISES.hard) : num("RISER", RISES.regular));
 /** How many times what is written on them those in the cage want it. */
-export const wantIn = (f: Pick<Fight, "rules">): number => CAGE.want * f.rules.foeHits;
+export const wantIn = (f: Pick<Fight, "rules">): number => num("WANT", CAGE.want) * f.rules.foeHits;
 export const halfOf = (place: number): End | null => (place < 0 ? null : place < MID ? 0 : place > MID ? 1 : null);
 /** What the piano itself weighs on each end now: more as arms tire. What people gave them to take up stands in its middle and weighs on neither. */
-export const own = (f: Fight): number => OWN + Math.floor((f.turn - 1) / TIRE);
+export const own = (f: Fight, e?: End): number => (f.cage === undefined ? OWN + Math.floor((f.turn - 1) / TIRE) : Math.max(0, num("OWNC", OWN) + Math.floor((f.turn - 1) / num("TIREC", TIRE)) + Math.floor(f.cage.lit / num("HIGH", 99)) + Math.floor((f.cage.rides ?? 0) * (e === undefined ? 0 : milder(f) === "regular" && ENV["RIDER"] !== undefined ? num("RIDER", 1) : e === 0 ? num("RIDEH", 0) : num("RIDES", 0)))));
 export const health = (f: Fight): number => (f.down !== null ? 0 : f.reach[0] + f.reach[1]);
 export const over = (f: Fight): "won" | "lost" | null => (f.lesson ? null : f.down !== null ? "lost" : (f.cage !== undefined ? f.cage.lit >= CAGE.squares : f.lift === null ? people(f).length + f.waits.length === 0 : f.lift.gone >= TRIPS.length) ? "won" : null);
 
@@ -399,7 +409,7 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
         lose(w, off(fell), lost);
         if (f.just.door > 0) f.just.door--, (w.side = other(end));
         w.plan = comesBack(f, w);
-      } else if ((f.made.crate++, inside)) w.plan = { do: "on", end: f.stay.round > 0 ? other(end) : end };
+      } else if ((f.made.crate++, f.cage !== undefined && end === 1 && (f.cage.crate = true), inside)) w.plan = { do: "on", end: f.stay.round > 0 ? other(end) : end };
       else {
         f.who = f.who.filter((x) => x !== w);
         if (f.stay.round > 0) add(f, w.id, other(end)).plan = { do: "on", end: other(end) };
@@ -675,7 +685,7 @@ function liftActs(f: Fight, log: Log): void {
 /** One more gets out of the cage. He stands beside it, and gets on when the next turn ends. */
 function getsOut(f: Fight, log: Log): void {
   const cage = f.cage!, id = CAGE.then[cage.out++ % CAGE.then.length]!;
-  say(f, log, { t: "lift", does: "opens", uids: [add(f, id, 1, Math.round(KINDS[id]!.want * wantIn(f))).uid] });
+  say(f, log, { t: "lift", does: "opens", uids: [add(f, id, rule("round") ? 0 : 1, Math.round(KINDS[id]!.want * wantIn(f))).uid] });
 }
 /** By the cage a turn begins with somebody on the lid: whoever stands beside it gets on at once when nobody is, and where nobody stands there one gets out. */
 function someoneUp(f: Fight, log: Log): void {
@@ -685,7 +695,11 @@ function someoneUp(f: Fight, log: Log): void {
 }
 /** The cage's own part of a turn's end: every so many turns one more gets out. */
 function cageActs(f: Fight, log: Log): void {
-  if (comesOut(f)?.in === 1 && people(f).length < MOST) getsOut(f, log);
+  if (f.cage !== undefined && (rule("perturn") || (rule("goeson") && f.cage.used !== f.turn))) f.cage.n++;
+  if (!rule("crowd") && comesOut(f)?.in === 1 && people(f).length < num("MOST", MOST)) {
+    getsOut(f, log);
+    if (rule("atonce")) { const w = f.who.at(-1)!; w.plan = { do: "on", end: 1 }; act(f, w, [0, 0], log); }
+  }
 }
 
 /** For everybody who went home the next one comes out of his door, and gets on: the next turn has as many on it as the first. */
@@ -702,7 +716,7 @@ function nextOnes(f: Fight, log: Log): void {
 
 /** What stands on each end, the piano with it. */
 export function loadOf(f: Fight): [number, number] {
-  const load: [number, number] = [own(f), own(f)];
+  const load: [number, number] = [own(f, 0), own(f, 1)];
   for (const w of onIt(f)) {
     const e = halfOf(w.place);
     if (e !== null) load[e] += w.weight;
@@ -720,16 +734,28 @@ export function levels(f: Fight, log: Log): void {
   const from: [number, number] = [...f.h];
   if (from[0] === START && from[1] === START) return;
   const n = lights(f);
-  if (f.cage !== undefined && n > 0) f.cage.lit += n, f.cage.n++;
+  if (f.cage !== undefined) {
+    if (rule("walk") && f.h[0] < START) f.cage.his = Math.max(f.cage.his ?? 0, START - f.h[0]);
+    if (n > 0) f.cage.lit += n, (rule("perturn") ? 0 : f.cage.n++), (f.cage.his = 0), (f.cage.rides = (f.cage.rides ?? 0) + 1), (f.cage.used = f.turn);
+    else if (rule("door") && f.h[1] < START) f.cage.n++;
+    f.cage.crate = false;
+  }
   f.h = [START, START];
   say(f, log, { t: "tip", from, to: [...f.h] });
+  if (rule("crowd") && n > 0 && over(f) === null) for (let i = 0; i < Math.ceil(n / num(f.rules.foeHits < 1 ? "PERR" : "PER", 2)) && people(f).length < num("MOST", MOST); i++) {
+    getsOut(f, log);
+    if (rule("atonce")) f.who.at(-1)!.plan = { do: "on", end: 1 };
+  }
   if (f.cage === undefined || over(f) === null) return;
   const uids = people(f).map((w) => w.uid);
   f.who = [];
   say(f, log, { t: "go", uids, last: true });
 }
 /** How many rungs an end has to be taken up again when the turn ends: each asks as much of whoever carries it as a weight does. */
-export const lowBy = (f: Fight, e: End): number => (f.just[e === 0 ? "full0" : "full1"] > 0 || (e === 1 && f.cage !== undefined) ? 0 : Math.max(0, START - f.h[e] - f.just.down));
+export const lowBy = (f: Fight, e: End): number => {
+  const n = lights(f), own_ = f.just[e === 0 ? "full0" : "full1"] > 0 || (e === 1 && n > 0) ? 0 : Math.max(0, START - f.h[e] - f.just.down);
+  return e === 0 && n > 0 && rule("hold") && f.just.full1 === 0 ? own_ + Math.ceil(num(f.rules.foeHits < 1 ? "RATER" : "RATE", 1) * Math.max(0, n - f.just.down)) : own_;
+};
 /** How many rungs so much weight breaks that nobody carries. */
 export const breaksOf = (f: Fight, short: number): number => (f.just.soft > 0 ? Math.floor(short / 2) : short);
 /** How low a hand can pull an end: to its last rung, and hers no further than the cage, where it is under it. */
@@ -799,6 +825,7 @@ export function turnOver(f: Fight, log: Log): void {
 function ending(f: Fight, log: Log): void {
   // An end that stands on the floor is carried by it, with everybody there and all the way up again.
   const up: [number, number] = [lowBy(f, 0), lowBy(f, 1)], rests = ENDS.find((e) => f.h[e] === 0);
+  const lifted = lights(f);
   levels(f, log);
   if (over(f) !== null) return;
   const load: [number, number] = [0, 0], below = helpers(f), helped = helpOf(f);
@@ -818,6 +845,12 @@ function ending(f: Fight, log: Log): void {
   nextOnes(f, log);
   if (over(f) !== null) return;
   const stands = loadOf(f);
+  if (f.cage !== undefined) {
+    const at1 = f.who.filter((w) => halfOf(w.place) === 1 || (w.hung === true && w.side === 1)), weighs = at1.reduce((n, w) => n + w.weight, 0);
+    const slip = num(milder(f) === "hard" ? "SLIP" : "SLIPR", 0) + num("SLIPW", 0) * weighs + num("SLIPP", 0) * at1.filter((w) => !isThing(w)).length + num("SLIPX", 0) * Math.max(0, stands[1] - heldBy(f, 1));
+    f.cage.lit = Math.max(0, f.cage.lit - Math.round(slip));
+  }
+  if (rule("own") && lifted > 0 && f.just.full1 === 0) stands[0] += own(f), stands[1] -= own(f);
   const heavy: [number, number] = [stands[0] + load[0] + up[0], stands[1] + load[1] + up[1]];
   if (rests !== undefined) heavy[rests] = up[rests] = 0;
   const held: [number, number] = [heldBy(f, 0) + helped[0], heldBy(f, 1) + helped[1]];

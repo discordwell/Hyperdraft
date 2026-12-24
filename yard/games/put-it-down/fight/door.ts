@@ -4,7 +4,7 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, across, add, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heldBy, inIt, isThing, leave, levels, loadOf, lowest, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, slope, strengthOf, strike, tell, timesFrom, turnOver, wantIn } from "./beam.ts";
+import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, across, add, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heldBy, inIt, isThing, leave, levels, loadOf, lowest, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, slope, stopAt, strengthOf, strike, tell, timesFrom, turnOver, wantIn } from "./beam.ts";
 import { CARDS, PLAYED, type Per, type Piano, type Which } from "./cards.ts";
 import { CAGE, KINDS, LATER, TRIPS, laterOn } from "./foes.ts";
 
@@ -51,7 +51,7 @@ function fresh(f: Fight): void {
   f.arms = [Math.max(0, f.rules["his"]! - f.owe[0]), Math.max(0, f.rules["hers"]! - f.owe[1])];
   f.owe = [0, 0];
   f.hold = [0, 0];
-  f.shut = [false, false];
+  f.shut = [false, f.cage !== undefined && process.env["RULE"]?.includes("gate") === true];
   f.just = { ...NO_JUST };
   f.tips = 1;
   f.thrown = false;
@@ -98,7 +98,7 @@ const targets = (f: Fight, uid: string): Body[] => {
 /** Any number of them, and at least one: AFTER YOU, tuned. */
 const manyOf = (f: Fight, uid: string): boolean => (faceOf(f, uid).does as readonly { readonly many?: boolean }[]).some((u) => u.many === true);
 /** The ends a key can be played at: her end hangs over the cage, where it is under it, and is never taken up; and what holds at an end already is not played there again. */
-const endsFor = (f: Fight, uid: string): readonly End[] => (faceOf(f, uid).does.some((u) => u.v === "full") ? ENDS.filter((e) => (e === 0 ? f.just.full0 : f.just.full1) === 0 && (e === 0 || f.cage === undefined)) : ENDS);
+const endsFor = (f: Fight, uid: string): readonly End[] => (faceOf(f, uid).does.some((u) => u.v === "full") ? ENDS.filter((e) => (e === 0 ? f.just.full0 : f.just.full1) === 0 && (e === 0 || f.cage === undefined || process.env["RULE"]?.includes("hold"))) : ENDS);
 /** Every choice of any number of these, and of one at least. */
 const choices = (uids: readonly string[]): string[] => uids.reduce<string[]>((all, uid) => [...all, uid, ...all.map((c) => `${c}+${uid}`)], []);
 
@@ -296,8 +296,9 @@ function fills(f: Fight): number {
   return v;
 }
 
+const VR = Number(process.env["VR"] ?? 0), VSQ = Number(process.env["VSQ"] ?? 9), VB = Number(process.env["VB"] ?? 5), VW = Number(process.env["VW"] ?? 0.12), VH = Number(process.env["VH"] ?? 5);
 /** How near the cage's sign is to its last square; and whoever wants it less is the sooner gone, and leaves her end light. */
-const climbed = (f: Fight): number => (over(f) === "won" ? 200 : 9 * f.cage!.lit - people(f).reduce((n, w) => n + 5 + w.want * 0.12, 0));
+const climbed = (f: Fight): number => (over(f) === "won" ? 200 : VSQ * f.cage!.lit - VR * (f.cage!.rides ?? 0) - people(f).reduce((n, w) => n + VB + w.want * VW, 0) + (process.env["RULE"]?.includes("walk") ? VH * Math.min(stopAt(f.cage!), f.cage!.his ?? 0) : 0));
 
 /**
  * How many times what is written on them they want it on this floor: seven times as much on the twelfth as on the first, and most of that

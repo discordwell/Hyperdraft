@@ -87,7 +87,8 @@ export const TRIPS: readonly Trip[] = [
  * from the first). Her end goes down no further, and is taken up again by the lift, a square for each rung; with `squares` of them it is won. `then`: who is still in it, and gets out one after the other.
  * `want`: how many times what is written on them they want it, as `wants` in door.ts says it of the floors.
  */
-export const CAGE = { stops: [2, 4, 3, 1, 5, 4], squares: 24, then: ["aunt", "widow", "sitter", "boy", "widow"], want: 3.5 } as const;
+const list = <T>(x: string | undefined, d: readonly T[], as: (s: string) => T): readonly T[] => (x === undefined ? d : x.split(",").map(as));
+export const CAGE = { stops: list(process.env["STOPS"], [2, 4, 3, 1, 5, 4], Number), squares: Number(process.env["SQ"] ?? 24), then: list(process.env["THEN"], ["aunt", "widow", "sitter", "boy", "widow"], (s) => s), want: 3.5 };
 /** After so many turns each time one more gets out: on Hard, and on Regular. With one every second turn, two trips of 8 and 18 squares both ways cost a thinking player half a rung in two turns, and a stranger said the end fell flat (12-24; ~ 1.6 and 2.7 rungs in four to five turns now). */
 export const RISES = { hard: 1, regular: 2 } as const;
 /** And that in words. */
