@@ -23,7 +23,6 @@ import type { DebtRun, LineState } from "../../mechanics/types.ts";
 import { LINE } from "../../mechanics/types.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
 import { debtIn, edit, endTurn as endTurnIn, fightOf, inHand, play, read } from "../../test/helpers/fight.ts";
-import { numberWord } from "../../mechanics/line/say.ts";
 import { lineFor, spotFight, tricksFor, unhurt, viewOf as turnView } from "../../test/helpers/spots.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
@@ -278,6 +277,7 @@ describe("RIDE ON's number", () => {
     const clock = (block: number, difficulty: "hard" | "regular" = "hard"): GameState => edit(game, lineFor(fightOf(game, fight("a1-clock"), STARTER, { difficulty, hp: 60 }), 60), (es) => {
       es.enc.turn = 2;
       es.enc.player.block = block;
+      (es.enc.mech![LINE] as unknown as LineState).spot.trick!.n = 8;
     });
     const [held, open] = [clock(50), clock(0)], n = rideOf(held)!.after!.takes;
     expect(n).toBeGreaterThan(0);
@@ -287,11 +287,11 @@ describe("RIDE ON's number", () => {
     expect(rideOf(open)!.after!.takes).toBeGreaterThan(n);
     expect(face(open).numbers).toContain(String(n));
     // The hour the hand stays at is by the dial where it is another number than what it costs: half of it, on Regular.
-    const half = clock(50, "regular"), by = (s: GameState) => costsOf(turnOf(s)!, null, null, { hp: 60, block: 50 }, null).tail.find((p) => p.part.why === "place")!, hour = by(half).stays!;
-    expect(by(half).n).toBe(Math.ceil(Number(hour) / 2));
-    expect(rideOf(half)!.words).toContain(`stays at ${numberWord(Number(hour))}.`);
-    expect(face(half).numbers).toContain(hour);
-    expect(by(held).stays).toBeUndefined();
+    const half = clock(50, "regular"), by = (s: GameState) => costsOf(turnOf(s)!, null, null, { hp: 60, block: 50 }, null).tail.find((p) => p.part.why === "place");
+    expect([by(held), by(half)]).toMatchObject([{ n: 8 }, { n: 4, stays: "8" }]);
+    expect(by(held)!.stays).toBeUndefined();
+    expect(face(half).numbers).toContain("8");
+    expect(rideOf(half)!.words).toContain("the hand stays at eight.");
     // Nor a fourth time at the top left (somebody new, 2026-12-24): it stands over the clock and on both ends.
     const o = client.engine.observe(held), at = { theirs: false, line: null, ride: false, thing: false, foe: null } as const;
     expect(endsOn(o, encounterOf(o)!, null, at).costs.place).toBeNull();
