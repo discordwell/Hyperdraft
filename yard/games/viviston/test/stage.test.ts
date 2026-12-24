@@ -2605,6 +2605,7 @@ test("hands hold Sentence by its lowest blocks, beside what is said of it or und
       const stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot; hulls: unknown }; seen.hulls = { draw: () => undefined, way: () => null, gun: () => null, breaks: () => undefined, size: () => undefined, dispose: () => undefined }; await lies(stage, s); const where = `${w}, ${loose} blocks gone, falls in ${quiet}, ${many} hands`;
       const lines = [...written.filter((q) => q.s === String(f.hull) || q.s.startsWith("→") || q.s === "✕"), ...written.filter((q) => q.s === "145").map((q) => ({ ...q, s: "the blow", x: q.x - 1.48 * q.px, w: q.w + (1.48 + 0.14 + 0.4 * quiet) * q.px }))]; if (lines.length < 2) wrong.add(`${where}: nothing is said of it`); for (const c of clashes()) wrong.add(`${where}: ${c}`);
       for (const a of s.arms) if (a.on === "f1") { const p = seen.p(a.id), size = stage.palm(a.id), y = p.y - 1.3 * size; for (const q of lines) if (Math.min(p.x + 1.1 * size, q.x + q.w) - Math.max(p.x - 1.1 * size, q.x) > 1 && Math.min(y + size, q.y + q.h) - Math.max(y - 1.6 * size, q.y) > 1) wrong.add(`${where}: ${a.id} on "${q.s}"`); }
+      /* and each has room of its own */ const xs = s.arms.filter((q) => q.on === "f1").map((q) => seen.p(q.id).x).sort((p, q) => p - q), near = Math.min(...xs.slice(1).map((x, i) => x - xs[i]!)); if (near < 1.8 * stage.palm("a0")) wrong.add(`${where}: two hands ${near.toFixed(0)} apart`);
       stage.dispose();
     }
   } finally { painted = rests = whole = false; }
