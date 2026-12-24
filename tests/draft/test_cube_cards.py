@@ -14,6 +14,13 @@ def test_a_card_does_what_it_prints(name):
     CHECKS[name]()
 
 
+def test_the_weakest_creature_that_makes_mana_pays_first():
+    """What pays by itself takes what a fight misses least (Magic's awake land that paid, 2026-12-24)."""
+    for grown, small in (("Llanowar Elves", "Alloy Myr"), ("Alloy Myr", "Llanowar Elves")):
+        s = Scene(mine=[f"{grown}+2", small], hand=["Elvish Visionary"], colours="G", lands=1).cast("Elvish Visionary")
+        assert s.obj(small).tapped and not s.obj(grown).tapped
+
+
 def test_what_taps_itself_for_its_ability_pays_none_of_the_mana():
     """Rishkar lets a creature with a counter be tapped for {G}: not for an ability that taps it already."""
     tappers = [(name, n, act) for name in CUBE for n, act in enumerate(card_named(name).acts) if act.tap and act.cost.value and act.zone == "bf"]
