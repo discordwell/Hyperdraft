@@ -498,12 +498,19 @@ const CASES = {
   },
   'an order of each kind is given by a hand that goes where the page says': async (page) => {
     await page.setViewportSize({ width: 1440, height: 900 }); const wrong = []
-    /** The hand until something is given: what then stands there, or null. */
-    const gives = async (key, now, was) => { for (let i = 0; i < 6; i++) { const does = await page.evaluate((k) => window.table.hand(k), key); if (!does) return null; const [from, to] = does.drag ?? [does.press]; await page.mouse.move(...from); await page.mouse.down(); if (to) await page.mouse.move(...to, { steps: 6 }); await page.mouse.up(); for (let n = 0; n < 15; n++) { await page.waitForTimeout(60); const is = await page.evaluate(now); if (is !== was) return is; if (JSON.stringify(await page.evaluate((k) => window.table.hand(k), key)) !== JSON.stringify(does)) break /* the page has gone on to the next thing to press; before that a second press on the map shut it again, on a machine that was slow (2026-12-24) */ } } return null }
+    /** Where the hand goes next for this order, once that is the same place twice: a map that still comes up is not pressed where it has been. Null where the page gives none, and so it does when it still moves after 20 seconds (reach.js). */
+    const reach = async (key) => { let was = null; for (let n = 0; n < 20; n++) { const is = await page.evaluate((k) => window.table.hand(k), key); if (JSON.stringify(is) === JSON.stringify(was)) break; was = is; await page.waitForTimeout(60) } return was }
+    /** The hand until something is given: what then stands there, or null. It presses again only when the page has gone on or has had its time: a second press on the map shuts it. */
+    const gives = async (key, now, was) => {
+      for (let i = 0; i < 6; i++) {
+        const does = await reach(key); if (!does) return null; const [from, to] = does.drag ?? [does.press]; await page.mouse.move(...from); await page.mouse.down(); if (to) await page.mouse.move(...to, { steps: 6 }); await page.mouse.up()
+        for (let n = 0; n < 15; n++) { await page.waitForTimeout(60); const is = await page.evaluate(now); if (is !== was) return is; if (JSON.stringify(await page.evaluate((k) => window.table.hand(k), key)) !== JSON.stringify(does)) break }
+      } return null
+    }
     for (const s of full.slice(0, 2)) for (const key of new Map(duel.legal(s).map((k) => [k.key.replace(/\d+/g, '#'), k.key])).values()) {
-      await page.evaluate((s) => window.table.begin(s), s); await stands(page) /* a press while it still opens only ends that, and on a crowded machine it opened for longer than the hand tried (2026-12-24) */; const is = await gives(key, () => JSON.stringify(window.table.state), JSON.stringify(s))
+      await page.evaluate((s) => window.table.begin(s), s); await stands(page); const is = await gives(key, () => JSON.stringify(window.table.state), JSON.stringify(s))
       if (!is && await page.evaluate((c) => { const sc = window.table.scene, [x, y] = c ? sc.px(sc.flat(c)) : [0, 0]; return x < 0 || y < 0 || x > innerWidth || y > innerHeight }, key.match(/:c(-?\d+),(-?\d+)$/)?.slice(1).map(Number))) continue // a space outside the picture is in nobody's reach
-      if (!is || (key !== 'end' && is !== JSON.stringify(duel.step(s, key).state))) wrong.push(`${key}: ${is ? 'another was given' : 'none was'}`)
+      if (!is || (key !== 'end' && is !== JSON.stringify(duel.step(s, key).state))) wrong.push(`${key}: ${is ? 'another was given' : `none was, and the page had ${await page.evaluate(async (k) => JSON.stringify({ is: document.querySelector('.tb').className, busy: !!window.table.busy, still: !!window.table.scene.still, menu: !document.querySelector('.tb-panel').hidden, hand: await window.table.hand(k) }), key)}`}`)
     }
     const road = () => JSON.stringify(window.table.road.state); await page.evaluate(() => { const r = window.table.road; r.state = r.rules.start(4, 'hard') }) // and the pages of a run: a stop on the map, a card at the berth, the map again
     for (const what of ['next', 'card', 'after', 'sail']) { const [key, was, then] = await page.evaluate((what) => { const { rules: R, state: s } = window.table.road, key = R.legal(s).find((k) => k.key.startsWith(what))?.key; return [key, JSON.stringify(s), key && JSON.stringify(R.step(s, key).state)] }, what); if (!key || await gives(key, road, was) !== then) wrong.push(`${what} of the run: ${key}`) }
