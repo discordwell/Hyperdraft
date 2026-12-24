@@ -16,6 +16,7 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { SCENE_MIDDLE } from "./art.tsx";
 import { kerbH } from "./kerb.tsx";
 import { marginOf, underCorner } from "./margins.ts";
 import type { EndingKey, Model, Shape } from "./shape.tsx";
@@ -110,16 +111,18 @@ function useSeenEndings(ending: EndingKey | null): readonly string[] {
   return seen;
 }
 
-/**
- * Whether the gods' mark still burns in the last picture of this ending: over Velvet's empty hand, on the way down they fell
- * for, until he has seen the run where the signs go out. It is all that says there is another.
- */
+/** Whether the gods' mark still burns in the last picture of this ending, until he has seen the run where the signs go out. It is all that says there is another. */
 export const markBurns = (ending: EndingKey | null, seen: readonly string[]): boolean => ending === "a4-down" && !seen.includes(ENDING_ID["a4-free"]);
 
-/** The mark over her empty hand, in shares of that picture. */
+/** The mark's middle and its width, in shares of that picture's width and height: the Hands on the concrete. */
+const BURNS = { x: 0.88, y: 0.615, wide: 0.18 } as const;
+/** How wide the whole picture is in a window that cuts it (Art.tsx `cover`), and where its left and its top edge lie: the mark stays on its sign however much is cut. */
+const WHOLE = "max(100cqw, 100cqh * 16 / 9)", LEFT = `(100cqw - ${WHOLE}) * ${SCENE_MIDDLE[0]}`, TOP = `(100cqh - ${WHOLE} * 9 / 16) * ${SCENE_MIDDLE[1]}`;
 function Mark(props: { readonly moves: boolean }) {
+  const { x, y, wide } = BURNS;
   return (
-    <span data-mark-burns="" aria-hidden="true" style={{ position: "absolute", left: "79%", top: "45.5%", width: "18%", height: "32%", background: "radial-gradient(closest-side, var(--game-uv), transparent)", mixBlendMode: "screen", opacity: 0.7, pointerEvents: "none", ...(props.moves ? { animation: "end-mark 1.9s ease-in-out infinite alternate" } : {}) }}>
+    <span aria-hidden="true" style={{ position: "absolute", inset: 0, containerType: "size", overflow: "hidden", pointerEvents: "none" }}>
+      <span data-mark-burns="" style={{ position: "absolute", left: `calc(${LEFT} + ${WHOLE} * ${x - wide / 2})`, top: `calc(${TOP} + ${WHOLE} * ${((y * 9) / 16 - wide / 2).toFixed(4)})`, width: `calc(${WHOLE} * ${wide})`, aspectRatio: "1", background: "radial-gradient(closest-side, var(--game-uv), transparent)", opacity: 0.7, ...(props.moves ? { animation: "end-mark 1.9s ease-in-out infinite alternate" } : {}) }} />
       {props.moves && <style>{"@keyframes end-mark { from { opacity: .12; } to { opacity: .95; } }"}</style>}
     </span>
   );
