@@ -17,13 +17,12 @@ import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { cardName, cardWords } from "../shared/ui/card/words.ts";
-import { phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { Listed } from "./CardRoom.tsx";
-import { CardRoom, LIST_K, Many, once } from "./CardRoom.tsx";
+import { CardRoom, Many, listFace, once } from "./CardRoom.tsx";
 import { InHandPresses, PickTile, PickedUp } from "./PickedUp.tsx";
-import { CountPips, Fact, RunScreen, STUDY_K, faceScaleAt } from "./parts.tsx";
+import { CountPips, Fact, RunScreen } from "./parts.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 import { spare } from "../shared/layout/screens.ts";
 import { Art } from "../shared/ui/Art.tsx";
@@ -83,9 +82,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
   const visit = obs === null ? "" : `${obs.run.act}|${obs.run.day}`;
   const grid = useRef<HTMLDivElement>(null);
   const phone = props.frame.form === "phone";
-  const faceK = phone ? faceScaleAt(props.frame.size.w, STUDY_K.narrow, STUDY_K.wide) : LIST_K;
-  // On a phone a face's rules are never under PHONE.rules (run-phone.ts).
-  const floor = phone ? phoneTextFloor(faceK) : undefined;
+  const { k: faceK, floor } = listFace(phone);
   useLayoutEffect(() => {
     const g = grid.current;
     if (g === null) return;
@@ -130,7 +127,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
         </div>
       }
     >
-      <div className="col" style={{ position: "absolute", inset: 0, gap: 0 }}>
+      <div className="col list-page" style={{ position: "absolute", inset: 0, gap: 0 }}>
         <header className="row study-head">
           {/* No heading (the words table, 2026-12-09): the lamp-lit desk says where you are. */}
           {/* Those left and those done this visit: the base economy's count is not the visit's when a relic moves it (screen look 5, defect 2). */}
@@ -157,7 +154,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
               ),
             )}
           </div>
-          <ScrollMore list={grid} name="study" />
+          {!phone && <ScrollMore list={grid} name="study" />}
         </CardRoom>
       </div>
       {phone && picked?.up !== undefined && <PickedUp actionKey={picked.key} label={label!} press="UPGRADE" now={picked.now} up={picked.up} act={act} frame={props.frame} />}
