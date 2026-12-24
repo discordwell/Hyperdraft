@@ -40,14 +40,14 @@ import { GEODE } from "../mechanics/course/foes/geode.ts";
 import { COMES_ITS_WAY, JOB_DONE, NEARS, BOSS_COMES, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GAS_CATCHES, GAS_SCORCHES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STONE_HITS, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS, gasNow, ADDER_COMES, SLIDES, NEXT_COMES, CALLS_ANEW, CART_ROLLS, CLOSES_UP, DROPS, DROPS_IN, GOES_DOWN, HANGS_OVER, FALLS_AGAIN, FALLS_FOR, FALLS_IN, RUNS_OUT } from "./foe-looks.ts";
 import { GAITS, HAULS, walksAs, type Goes } from "./gaits.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
-import { MADE, STONE_FLIES, heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
+import { MADE, STONE_FLIES, heardBeats, heardByNone, noiseBeats, wokenBeats } from "./heard.ts";
 import { OF_HOUSE, houseBeats } from "./house-beats.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
 import { HOUSE_COMES, HOUSE_DRAWS, HOUSE_LIFTS, HOUSE_MS, HOUSE_NEARS } from "./house-moves.ts";
 import { hauls, onFours } from "./skin/cast.ts";
 import { giltAt } from "./skin/gilded.ts";
 import { FALL as MASON_FALL } from "./skin/mason.ts";
-import { type Within, giftBeats, partBeats } from "./keeps.tsx";
+import { type Within, giftBeats, partBeats, underGift } from "./keeps.tsx";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy, waitsOn } from "./plays.ts";
 import { atBunk } from "./bunk.tsx";
@@ -64,6 +64,7 @@ import { oreBack, oreBeats } from "./ore-flies.tsx";
 import { ADDER, GILDED, HOUSED, VILLAIN, courseOf, isKing, oreOut, reachHeld } from "./table.tsx";
 import { gainBeats, leftBeats, nightFalls } from "./taken.tsx";
 import { CUT, NIGHT_MORE } from "./first-night.ts";
+import { SEEN_IN } from "./turns.ts";
 import { walkBeats } from "./walk.tsx";
 import { PAYS, goldLands, payOf, paySounds, paysAfter } from "./won.tsx";
 import { numbers } from "./numbers.tsx";
@@ -872,10 +873,10 @@ function underDeal(cue: Cue<DelveEvent>, at: At): number | null {
   return outer.block === "turnStart" ? null : cue.t === "event" && isHeroHit(cue.event) ? HOLD.struckDeals : HOLD.actsDeals;
 }
 
-/** The beats of a cue the new hand is dealt under: whoever struck sets out for home when he would have. */
+/** The beats of a cue the new hand is dealt under, or what a keepsake gave before it: whoever struck sets out for home when he would have. */
 function dealtUnder(beats: readonly Beat[], cue: Cue<DelveEvent>, at: At): readonly Beat[] {
   if (("level" in at && at.level === "off") || beats.every((b) => b.beat === "sound" || b.beat === "turn")) return beats;
-  const ms = underDeal(cue, at);
+  const ms = (cue.t === "event" ? underGift(cue.event, cue.within, at.log ?? []) : null) ?? underDeal(cue, at);
   if (ms === null) return beats;
   const act = cue.t === "event" ? cue.within.at(-1) : undefined, uid = act?.block === "enemyAct" && cue.t === "event" ? actorOf(act, cue.within.slice(0, -1), at) : null;
   const by = uid === null || cue.t !== "event" ? null : weightOf(uid, cue, at);
@@ -948,8 +949,8 @@ function bossOf(foe: number, at: At): string | null {
   const was = at.before?.inner.screen, it = was?.view === "encounter" ? was.enemies.find((x) => (x.uid as unknown as number) === foe) : undefined;
   return it !== undefined && BOSS_MOVES[it.enemy] !== undefined ? it.enemy : null;
 }
-/** The bosses who lie still two seconds after the blow or sooner (each one's `FALL`, skin/). */
-const FALLS_SHORT: ReadonlySet<string> = new Set([DIGGER, ADDER, TOAD, GEODE_ID]);
+/** The bosses who lie still by the time what the fight pays is in, 2.4 s after the blow (each one's `FALL`, skin/). */
+const FALLS_SHORT: ReadonlySet<string> = new Set([DIGGER, ADDER, TOAD, GEODE_ID, TOR]);
 
 /** Whether the sign at `i` is a part of `foe` breaking out in the Work (`erupts`), before he strikes; `last`: and nothing more of it follows. */
 function brokeOut(list: Log<DelveEvent>, i: number, foe: number, last = false): boolean {
@@ -1192,7 +1193,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "cardGained":
     case "relic":
       // What a keepsake makes as the next fight opens is no prize, though the step began on the page of prizes.
-      return at.before?.inner.screen.view === "reward" && at.view.inner.encounter == null ? gainBeats(e, at.before, at.level ?? "light", nightFalls(at.before, at.obs)) : handedBeats(e, at);
+      return at.before?.inner.screen.view === "reward" && at.view.inner.encounter == null ? gainBeats(e, at.before, at.obs, at.level ?? "light") : handedBeats(e, at);
     case "cardUpgraded":
       return raiseBeats(e, at.before, at.level ?? "light");
     case "cardRemoved":
@@ -1213,7 +1214,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : isBite(e) ? bitten(cue, at) : [...(e.cause === "damage" ? pastNotch(e, -e.delta, at) : []), ...wrenFalls(cue, at), ...paysHealth(e, at)];
     case "triggered":
-      return e.by.src === "relic" && !("level" in at && at.level === "off") ? giftBeats(e.by.relic, placeOf(cue)) : [];
+      return e.by.src === "relic" && !("level" in at && at.level === "off") ? giftBeats(cue.within, placeOf(cue), at.log ?? []) : [];
     case "shuffled": {
       // The deck of a fight with the Great Tor is shuffled as it stands, and the deal follows: it was heard under the hill coming up (2026-12-23).
       const prev = before(cue)[0];
@@ -1261,7 +1262,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return nightFalls(at.before, at.obs) && at.level !== "off" ? [{ beat: "cut", same: true }, { beat: "hold", ms: CUT - NIGHT_MORE }] : [{ beat: "cut" }, ...bossNears(e.case, at)];
     case "day":
       // The night fell in her page's own time: nothing is left to cut to, and a press that ended it is not followed by a page that stands still.
-      return [nightFalls(at.before, at.obs) && at.level !== "off" ? { beat: "cut", same: true } : { beat: "cut" }];
+      // The next act is heard as its page comes, and no sooner (2026-12-24: it began under the page before, half a second ahead).
+      return [nightFalls(at.before, at.obs) && at.level !== "off" ? { beat: "cut", same: true } : { beat: "cut" }, ...((at.log ?? []).flatMap(flat).some((x) => x.e === "actStarted") ? [{ beat: "sound", sound: "act.deeper", after: at.level === "off" ? 0 : SEEN_IN } as const] : [])];
     case "encounterEnded":
     case "runEnded":
       return [{ beat: "cut" }];
@@ -1383,6 +1385,7 @@ export const cues: CueTable<Shape> = {
     if (night !== null) return night;
     const swing = swingBeats(cue, at, "level" in at ? at.level : undefined);
     if (swing !== null) return swing;
+    if (cue.t === "event" && isMech(cue.event, COURSE, "rang") && heardByNone(at.before ?? null, at.view)) return [];
     const seen = dealtUnder(seenOf(cue, at), cue, at), dug = dugBeats(cue, at, "level" in at ? at.level : undefined);
     return [...(dug ?? []), ...seen, ...soundsOf(seen, cue, at), ...paidBeats(seen, at)];
   },

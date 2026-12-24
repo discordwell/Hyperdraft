@@ -605,8 +605,8 @@ export type GivenNow = { readonly relics: readonly string[]; readonly cards: rea
 /** What a step at the stall paid with: the card given for a ware, or the one the crusher took (`crushed`), as the deck held it, and gold. stall-moves.tsx sends each from where the page showed it to where it goes. */
 export type PaidNow = { readonly card: CardView | null; readonly crushed: boolean; readonly gold: number };
 /** What was taken at a reward: the cards by the numbers they are offered under, or a keepsake by its id; neither where it was all left (2026-12-23). */
-/** `night`: the first night falls as it goes (first-night.ts). */
-export type Took = { readonly cards: readonly number[]; readonly relic: string | null; readonly night?: true };
+/** `night`: the first night falls as it goes (first-night.ts). `on`: she goes straight on into a fight from there, with no map between, as into the next act. */
+export type Took = { readonly cards: readonly number[]; readonly relic: string | null; readonly night?: true; readonly on?: true };
 /** A card of the pack by its uid, and one of hers by its id. */
 export type TradePick = { readonly mine: number | null; readonly hers: string | null };
 export type Refused = { readonly uid: number; readonly why: string | null; readonly n: number };

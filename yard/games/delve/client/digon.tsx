@@ -135,6 +135,24 @@ function useDug(face: OpenFace): Dug {
   return seen;
 }
 
+/** The sign in the dark way goes and comes back in so long, in slow moves. */
+const ASIDE = 0.4;
+/** What the sign in the dark way wears while `face` is dug at: it goes aside as what a dig on wakes comes out there, which had it on its chest, and stands again when that has gone (as asked, 2026-12-24). The way itself is pressed all the while. `out`: she goes out there herself. */
+export function useWaySign(face: OpenFace | undefined, out: boolean): CSSProperties {
+  const lively = useLively(), made = face?.made ?? 0, dug = useRef(made), [aside, setAside] = useState(false);
+  useEffect(() => {
+    const wakes = made > dug.current && lively;
+    dug.current = made;
+    if (!wakes) return setAside(false);
+    const goes = setTimeout(() => setAside(true), slowMs() * (DIG.comes - ASIDE)), back = setTimeout(() => setAside(false), slowMs() * DIG.gone);
+    return () => {
+      clearTimeout(goes);
+      clearTimeout(back);
+    };
+  }, [made, lively]);
+  return { ...(aside || out ? { opacity: 0 } : {}), transition: `opacity calc(var(--t-slow) * ${ASIDE})` };
+}
+
 /** She in the room a fight was won in (slabs.tsx), whether or not its face stands open. */
 export function useOpenFace(face: OpenFace | undefined, room: DigRoom, lively: boolean): OpenRoom {
   const name = face === undefined ? undefined : TIER_NAMES[face.metal];

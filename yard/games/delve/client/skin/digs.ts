@@ -49,6 +49,8 @@ export function struckAt(room: DigRoom): { readonly x: number; readonly y: numbe
 }
 /** How long its sparks fly, ms. */
 const SPARKS = 480;
+/** The rock stands when so much of her swing at it is over. */
+const RISEN = .8;
 /** And the chips of rock off her pick. */
 const CHIPS = 520;
 
@@ -66,6 +68,7 @@ export class DigScene {
   private digs = 0;
   private strikes = { from: -Infinity, blow: -Infinity };
   private broke = { from: -Infinity, blow: -Infinity };
+  private stands = { from: -Infinity, by: -Infinity };
   private goes: { readonly t0: number; readonly ms: number } | null = null;
   readonly room: DigRoom;
   constructor(room: DigRoom) {
@@ -76,12 +79,16 @@ export class DigScene {
     this.actor = new Actor(ground);
   }
 
-  /** She turns to the rock behind the last foe and strikes it, the blow `lead` ms after `t`. */
-  breaks(t: number, lead: number) {
+  /** She turns to the rock behind the last foe and strikes it, the blow `lead` ms after `t`. `rises`: it comes up out of the ground as she swings. */
+  breaks(t: number, lead: number, rises: boolean) {
+    if (rises) this.stands = { from: t, by: t+lead*RISEN };
     this.actor.begin("delve_pick", { spot: null, lead, on: [], blows: [], digs: 0, metal: null, nth: 1, stood: false, then: null }, t, null);
     this.broke = { from: t, blow: t+lead };
     this.digs++;
   }
+
+  /** How much of the rock's way up is done at `t`, 0 to 1. */
+  risen(t: number): number { return t >= this.stands.by ? 1 : clamp((t-this.stands.from)/(this.stands.by-this.stands.from)); }
 
   /** Whether the rock is open at `t`: from her blow on. */
   open(t: number): boolean { return t >= this.broke.blow; }

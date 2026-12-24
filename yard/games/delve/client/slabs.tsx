@@ -12,7 +12,7 @@ import { type TipProps, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { HpBar, HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { figureAspect, look } from "./art.tsx";
-import { holeOf, useOpenFace } from "./digon.tsx";
+import { holeOf, useOpenFace, useWaySign } from "./digon.tsx";
 import { WALL, overBelt } from "./frame/room.ts";
 import { useFilms, useLively, usePace } from "./lively.ts";
 import { DUSK, groundOf, type Hour } from "./plan.ts";
@@ -26,7 +26,7 @@ import { asideOf, liesAcross, type Cells, type Rock } from "./skin/rock.ts";
 import { unitOf } from "./skin/rooms.ts";
 import { WonRoom, type Strikes } from "./skin/theatre.tsx";
 import { BOSSES, fightLayout, heroSaid, hourAt, tallOf, weightOf } from "./table.tsx";
-import { OUT } from "./taken.tsx";
+import { goesOutIn } from "./taken.tsx";
 import { BREAKS, WON, atParting } from "./won.tsx";
 import { PRESS, enamel } from "./enamel.ts";
 import { placesOf, widths } from "./wide.ts";
@@ -169,12 +169,12 @@ export function WonPlace(props: { readonly model: Model; readonly size: DesignBo
   const act = o.inner.run.act, place = placeOfAct(act);
   const hour: Hour = o.won === undefined ? DUSK : hourAt(place, o.inner.run.map, o.won.fight), ground = groundOf(place, hour);
   const open = useOpenFace(props.face, p.room, lively);
-  const art = fell === null || p.lies.tall === 0 ? null : look.figureArt(fell.enemy), out = m.took != null && m.took.cards.length === 0 && m.took.relic === null;
+  const art = fell === null || p.lies.tall === 0 ? null : look.figureArt(fell.enemy), out = m.took == null ? null : goesOutIn(m.took);
   const rock: Rock = { w: Math.ceil(size.w / unit), h: Math.ceil(size.h / unit), from: p.from, foot: Math.round(p.foot / unit), ground, beds: p.offers.map((r) => cells(r, unit)), way: cells(p.way, unit), pit: p.pit === null ? null : cells(holeOf(p.pit), unit), lamp: { x: Math.round(p.room.home + 8), y: Math.round(p.room.floor - 44 * p.room.k) }, deep: Math.round(p.high / unit) + BRINK };
   const body = art === null ? NOBODY : lieIn(fell!.enemy, p.lies.tall, unit);
   return (
     <>
-      <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit, edge: edgeOf(p) }, out: out && pace > 0 ? OUT * pace : null, breaks: films ? { first: BREAKS.first * pace, next: BREAKS.next * pace } : null }} />
+      <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit, edge: edgeOf(p) }, out: out !== null && pace > 0 ? out * pace : null, breaks: films ? { first: BREAKS.first * pace, next: BREAKS.next * pace } : null }} />
       {/* The gold comes out of him (won.tsx). */}
       {art !== null && <span data-fell={fell!.enemy} aria-hidden="true" style={{ position: "absolute", left: p.lies.x - GOLD / 2, top: p.lies.y - body.h / 2 - GOLD / 2, width: GOLD, height: GOLD, pointerEvents: "none" }} />}
     </>
@@ -227,10 +227,11 @@ export const SKIP_H = 36;
 export const skipLift = (r: Rect): number => Math.max(2, Math.min(r.w * 0.18, (r.h - 12 - SKIP_H) / 2));
 
 /** The black way out: the whole of it is pressed, and its one word says what it is. */
-export function WayOn(props: { readonly r: Rect; readonly k: ActionKey; readonly tip: TipProps; readonly px?: number }) {
+export function WayOn(props: { readonly r: Rect; readonly k: ActionKey; readonly tip: TipProps; readonly face: OpenFace | undefined; readonly took: Model["took"]; readonly px?: number }) {
+  const sign = useWaySign(props.face, props.took != null && goesOutIn(props.took) !== null);
   return (
     <ActionButton actionKey={props.k} moveOn="skip" tip={props.tip} attrs={{ "data-tip-clear": "others", "data-way-on": "" }} style={{ ...at(props.r), minHeight: 0, minWidth: 0, padding: 0, border: "none", boxShadow: "none", background: "transparent", display: "flex", alignItems: "flex-end", justifyContent: "center", borderRadius: `${props.r.w / 2}px ${props.r.w / 2}px 0 0` }}>
-      <span {...PRESS} className="display" style={{ marginBottom: skipLift(props.r), paddingInline: 10, paddingTop: 5, fontSize: props.px ?? 20, lineHeight: 1.1 }}>
+      <span {...PRESS} className="display" style={{ marginBottom: skipLift(props.r), paddingInline: 10, paddingTop: 5, fontSize: props.px ?? 20, lineHeight: 1.1, ...sign }}>
         Skip
       </span>
     </ActionButton>
