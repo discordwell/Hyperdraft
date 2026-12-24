@@ -118,7 +118,7 @@ MANUAL = (
         "A player: {{flag:{LIFE}}}life. Beside it stands what an attack, or the card you hold, will leave of it: {{later:{TWO}:down}}less, {{later:{LIFE}:up}}more. "
         "{{speed:{TWO}}}The speed, for cards that say “Max speed”.",
         "A creature: {{plate:{TWO}/{THREE}}}how much damage it deals, and how much kills it. {{plate:{THREE}/{THREE}:grown}}Green is more than printed, "
-        "{{plate:{TWO}/{ONE}:hurt}}red is less, or damage it has taken. {{after:{THREE}/{ONE}}}Above it stands what it will be, and {{falls}}the skull when it dies.",
+        "{{plate:{TWO}/{ONE}:hurt}}red is less, or damage it has taken. {{after:{THREE}/{ONE}}}Above it stands what it will be, and {{falls}}the skull when it dies. {{gone}}It is exiled.",
         "On a creature: {{coin:{TWO}}}its +{ONE}/+{ONE} counters, which are in its numbers already. {{alike:{THREE}}}So many of the same stand here. {{snail}}It came this "
         "turn and cannot attack yet. {{leaves}}It leaves when this turn ends.",
         "What a creature has: {{isFlying}}flying, {{isReach}}reach, {{isDoubleStrike}}double strike, {{isDeathtouch}}deathtouch, {{isLifelink}}lifelink, "

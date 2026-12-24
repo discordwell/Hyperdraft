@@ -39,6 +39,9 @@ export interface Card {
   on?: string;
   /** Cards it keeps in exile. */
   held?: string[];
+  /** In exile: who holds it there for as long as they stand, by name; or the step it waits for to come back ("end"). */
+  held_by?: string;
+  returns?: string;
   modes?: string[];
   /** In your hand: what else it can be cast for than its cost. */
   also?: { how: 'warp' | 'adventure' | 'door' | 'spree'; cost: string; name?: string }[];

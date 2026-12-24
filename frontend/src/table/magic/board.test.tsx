@@ -223,6 +223,14 @@ describe('the draft', () => {
     await waitFor(() => expect(seer().dataset.fate).toBe('dies'));
   });
 
+  // The critic, 2026-12-24: "It dies of this", with the crack, for a creature that is only exiled.
+  it('who is exiled is not torn, and it is said for how long', async () => {
+    ahead = board({ stack: [], you: side('p1', { exile: ['seer'] }), cards: { ...board().cards, seer: card('Faerie Seer', { held_by: 'Banisher Priest' }) } });
+    await sit('draft');
+    await waitFor(() => expect(seer().querySelector('.mx-gone')?.getAttribute('data-say')).toBe('It is gone for as long as Banisher Priest is here.'));
+    expect(seer().querySelector('.mx-rip')).toBeNull();
+  });
+
   it('shows whose ability it is once: at its card while it is only watched, and beside it to be aimed at while you may answer', async () => {
     await sit('draft', board(), [], 'foe');
     await waitFor(() => expect(document.querySelector('.t-line[data-quiet]')).not.toBeNull());

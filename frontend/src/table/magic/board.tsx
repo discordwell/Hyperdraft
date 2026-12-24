@@ -25,8 +25,8 @@ import { Undone, comesToNothing } from './countered';
 import { plain, type Dress } from './dress';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { ranks, standAside, type Row, type Spot } from './ranks';
-import { Rip } from './rip';
-import { countersSay, lifeSays, throughSays } from './says';
+import { Gone, Rip } from './rip';
+import { awayIn, countersSay, lifeSays, throughSays } from './says';
 import { Signs } from './signs';
 import type { Hit } from './strikes';
 import { OUT, athome, buriedIn, cardAt, COLOURS, drawn, fightOf, has, waits, weighed, type Card, type Colour, type Combat, type Item, type MagicBoard, type Lane, type Side } from './shape';
@@ -86,7 +86,7 @@ function useCovered(art: string | null) {
 /** A creature: its painting, its name, its words, and power and toughness as they are now. */
 function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; ghost?: boolean; doom?: boolean; maybe?: boolean; mark?: ReactNode; same?: boolean }) {
   const play = usePlay<MagicBoard>(), { board, preview, table } = play;
-  const down = useFallen().has(id), card = cardAt(play, id, ghost), chosen = useChosen(id), falls = !down && (doom || (!ghost && preview?.fate(id)?.kind === 'dies')), met = down || falls ? null : metIn(table, id);
+  const down = useFallen().has(id), card = cardAt(play, id, ghost), chosen = useChosen(id), fate = ghost ? null : preview?.fate(id), away = awayIn(preview?.board as MagicBoard | undefined, id, fate), falls = !down && (doom || (fate?.kind === 'dies' && !away)), met = down || falls ? null : metIn(table, id);
   const hurt = ((preview?.board as MagicBoard | undefined)?.cards[id]?.damage ?? 0) - (card?.damage ?? 0);
   const worn = board.you.others.concat(board.foe.others).filter((o) => board.cards[o]?.on === id);
   const [p, t] = card?.base ?? [], art = card ? drawn(card.art) : null, body = useCovered(art);
@@ -96,7 +96,7 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
   return (
     <Thing
       id={id} ghost={ghost} className="mx-unit" data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined}
-      data-sick={fresh ? '' : undefined} data-same={same ? '' : undefined} data-doom={falls ? '' : undefined} data-down={down ? '' : undefined} data-chosen={chosen ? '' : undefined} data-gift={useGift(id) ? '' : undefined} style={{ '--worn': worn.length } as CSSProperties}
+      data-sick={fresh ? '' : undefined} data-same={same ? '' : undefined} data-doom={falls ? '' : undefined} data-away={away ? '' : undefined} data-down={down ? '' : undefined} data-chosen={chosen ? '' : undefined} data-gift={useGift(id) ? '' : undefined} style={{ '--worn': worn.length } as CSSProperties}
     >
       {worn.length > 0 && <span className="mx-worn">{worn.map((o) => <Attached key={o} id={o} />)}</span>}
       <span ref={body} className="mx-unit-in">
@@ -112,7 +112,7 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
         {!!card?.damage && <span className="mx-damage" data-say="Damage it has taken. When the turn ends it is whole again."><Stat of={`${id}.damage`} good="down" floats={false} /></span>}
         {hurt > 0 && !falls && <span className="mx-damage mx-hurt" data-say={`It takes ${hurt} damage and lives.`}>−{hurt}</span>}
       </span>
-      {falls ? <Rip /> : met !== null && <Rip after={met} />}
+      {falls ? <Rip /> : away ? <Gone says={away} /> : met !== null && <Rip after={met} />}
       {maybe && <span className="mx-skull" data-say="It may die: that depends on what is still to be chosen."><Question /></span>}
       {chosen && <Chosen />}
       {mark}
@@ -128,11 +128,12 @@ function Attached({ id }: { id: string }) {
 
 /** An artifact or an enchantment that stands by itself. */
 function Standing({ id, ghost }: { id: string; ghost: boolean }) {
-  const { board, card: find, preview } = usePlay<MagicBoard>(), card = find(id), chosen = useChosen(id), falls = !ghost && preview?.fate(id)?.kind === 'dies', art = card ? drawn(card.art) : null, body = useCovered(art);
+  const { board, card: find, preview } = usePlay<MagicBoard>(), card = find(id), chosen = useChosen(id), fate = ghost ? null : preview?.fate(id), away = awayIn(preview?.board as MagicBoard | undefined, id, fate), falls = fate?.kind === 'dies' && !away, art = card ? drawn(card.art) : null, body = useCovered(art);
   return (
-    <Thing id={id} ghost={ghost} className="mx-other" data-gift={useGift(id) ? '' : undefined} data-doom={falls ? '' : undefined} data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined} data-chosen={chosen ? '' : undefined}>
+    <Thing id={id} ghost={ghost} className="mx-other" data-gift={useGift(id) ? '' : undefined} data-doom={falls ? '' : undefined} data-away={away ? '' : undefined} data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined} data-chosen={chosen ? '' : undefined}>
       <span ref={body} className="mx-unit-in"><Painting art={art} width={250} /><b className="mx-name">{card?.name}</b><Signs waits={waits(ghost && preview ? (preview.board as MagicBoard) : board, id)} /></span>
       {falls && <Rip />}
+      {away && <Gone says={away} />}
       {chosen && <Chosen />}
     </Thing>
   );

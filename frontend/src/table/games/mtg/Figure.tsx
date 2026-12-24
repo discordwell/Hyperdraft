@@ -1,7 +1,7 @@
 /** A creature cut from its painting and woven into the cloth; its numbers and signs lie over everything woven. */
 import { memo, useId, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Painting, Skull, Thing, usePlay } from '../../kit';
-import { Cost, Moon, Snail, TERMS, SignOf, cardAt, countersSay, drawn, has, meaning, signsOf, type Card, type MagicBoard } from '../../magic';
+import { Cost, Moon, Out, Snail, TERMS, SignOf, cardAt, countersSay, drawn, has, meaning, signsOf, type Card, type MagicBoard } from '../../magic';
 import { useAir } from '../../magic/clock';
 import { useGift } from '../../magic/gift';
 import { useBaked, type Job } from './cloth/bake';
@@ -14,6 +14,8 @@ import type { Spot } from './layout';
 /** What the fight or the move in the hand does to a creature. */
 export interface Fall {
   dies: boolean;
+  /** It is exiled and does not die: what is said of that. */
+  away?: string;
   /** Damage it takes and lives. */
   hurt: number;
 }
@@ -141,8 +143,8 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, c
       <span className="ty-tag">
         {waits(card, mine) && !spot.bare && SNAIL}
         {half > 0 && <span className="ty-signs">{all.slice(0, half).map(sign)}</span>}
-        <span className="ty-pt" aria-label={`${was.p} power, ${was.t} toughness left${fall?.dies ? ': it dies' : changes ? `, would be ${will.p} and ${will.t}` : ''}`}>
-          {fall?.dies ? <em className="ty-will" data-dies="" data-say="It dies of this."><Skull /></em> : changes && <em className="ty-will" data-say={`After this it is ${will.p}/${will.t}.`}><b data-way={goes(will.p, was.p)}>{will.p}</b><i>/</i><b data-way={goes(will.t, was.t)}>{will.t}</b></em>}
+        <span className="ty-pt" aria-label={`${was.p} power, ${was.t} toughness left${fall?.dies ? (fall.away ? ': it is exiled' : ': it dies') : changes ? `, would be ${will.p} and ${will.t}` : ''}`}>
+          {fall?.dies ? <em className="ty-will" data-dies={fall.away ? 'away' : ''} data-say={fall.away ?? 'It dies of this.'}>{fall.away ? <Out /> : <Skull />}</em> : changes && <em className="ty-will" data-say={`After this it is ${will.p}/${will.t}.`}><b data-way={goes(will.p, was.p)}>{will.p}</b><i>/</i><b data-way={goes(will.t, was.t)}>{will.t}</b></em>}
           <b data-way={way(was.p, p0)}>{was.p}</b><i>/</i><b data-way={way(was.t, t0)}>{was.t}</b>
           {!!more && <em className="ty-more" data-say={countersSay(stays ? next! : card)}>{more}</em>}
         </span>

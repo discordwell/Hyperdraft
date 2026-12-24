@@ -453,3 +453,14 @@ def test_a_vehicle_that_came_this_turn_says_so_and_a_tapped_one_asks_for_no_crew
     assert t.board["cards"][copter]["sick"] and any(m.label == crew for m in t.moves().values())
     t.game.g.obj[copter].tapped = True
     assert not any(m.label == crew for m in t.moves().values())
+
+
+@pytest.mark.parametrize("spell, away", [("Banisher Priest", {"held_by": "Banisher Priest"}), ("Flickerwisp", {"returns": "end"}), ("Swords to Plowshares", {})])
+def test_what_is_exiled_says_how_long(spell, away):
+    """Banisher Priest's target was torn on the page with "It dies of this." (2026-12-24)."""
+    t = Table(Scene(hand=(spell,), theirs=("Vorstclaw",), colours="W"))
+    it = t.named("Vorstclaw")
+    t.do(next(m.id for m in t.moves().values() if m.source == t.named(spell)))
+    while it not in t.board["foe"]["exile"]:
+        t.do(next((m.id for m in t.moves().values() if it in m.targets), "pass"))
+    assert {k: v for k, v in t.board["cards"][it].items() if k in ("held_by", "returns")} == away
