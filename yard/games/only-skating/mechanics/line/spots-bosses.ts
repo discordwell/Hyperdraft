@@ -96,9 +96,10 @@ type MarksDo = { readonly n: number; readonly her: number; readonly him: number;
 function marksDo(at: SpotAt, end?: Extract<SpotEnd, { readonly landing: Landing }>): MarksDo {
   const [uid, l] = [lordOf(at), end?.landing];
   const lord = uid === null ? null : enemyByUid(at.es, uid as EnemyUid);
-  const n = marksLeft(at, l?.fells);
+  // Where it fells him the marks are paid for as he falls: an Attendant the landing carries on to after him has rubbed his out by then.
+  const falls = lord === null ? -1 : (l?.fells.indexOf(lord.uid) ?? -1), n = marksLeft(at, falls < 0 ? l?.fells : l!.fells.slice(0, falls));
   const her = n * offHer(at);
-  if (lord === null || l?.fells.includes(lord.uid) === true) return { n, her, him: 0, he: "fallen" };
+  if (lord === null || falls >= 0) return { n, her, him: 0, he: "fallen" };
   const him = n * lords(LORD.him, isHard(at.es));
   if (him < lord.hp + lord.block - (l?.hurts[lord.uid] ?? 0)) return { n, her, him, he: "stands" };
   // The fight is over with him on his last floor, and a fight that is won costs her nothing.
@@ -491,7 +492,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     sign: (h, at) => {
       const [wants, on] = [lords(LORD.wants, h), at?.now.n ?? 0];
       const n = at === null ? 1 : marksLeft(at);
-      return figure(on < wants ? `${on}/${wants}` : on, n === 0 ? [] : [strikes(n * lords(LORD.him, h)), costs(n * (at === null ? lords<readonly number[]>(LORD.her, h)[0]! : offHer(at)))]);
+      // Marks that are all rubbed out first cost her nothing, and it says so: there are marks there, and a mark costs her.
+      return figure(on < wants ? `${on}/${wants}` : on, n === 0 ? (on === 0 ? [] : [costs(0)]) : [strikes(n * lords(LORD.him, h)), costs(n * (at === null ? lords<readonly number[]>(LORD.her, h)[0]! : offHer(at)))]);
     },
     pays: [],
     place: true,
@@ -536,9 +538,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     things: (at) => ({ sand1: filled(at) > 0 ? 1 : 0, sand2: filled(at) > 1 ? 1 : 0 }),
     chalked: ({ now }) => [now.n],
     note: (at) => {
-      if (wanting(at) > 0) return `${wanting(at)} more and you can land on him`;
-      const rubbed = at.now.n - marksLeft(at);
-      return rubbed === 0 ? null : `the cloths rub out ${rubbed}`;
+      const rubbed = at.now.n - marksLeft(at), says = [...(wanting(at) > 0 ? [`${wanting(at)} more and you can land on him`] : []), ...(rubbed === 0 ? [] : [`his Attendants rub ${rubbed} out first`])];
+      return says.length === 0 ? null : says.join("; ");
     },
     stands: (at, uid) => {
       const left = FILLS - filled(at);
