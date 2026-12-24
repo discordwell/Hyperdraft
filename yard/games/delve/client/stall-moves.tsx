@@ -71,7 +71,7 @@ const PACK = "[data-pack-card]";
 const uidsAt = (el: Element): readonly string[] => (el.getAttribute("data-pack-card") ?? "").split(" ");
 
 /** Where a card given may stand, the first of these the page has: let go over a ware, agreed to beside it, picked for the crusher, or in the pack; at an event's place, the deck's own tile. */
-const HELD = (uid: string): readonly string[] => [`[data-drag-ghost="${uid}"]`, `[data-pair-card="give"] [data-card-uid="${uid}"]`, `[data-take-out-large] [data-card-uid="${uid}"]`, `[data-pack-card~="${uid}"]`, `[data-control="${CONTROL.deck}"]`];
+const HELD = (uid: string): readonly string[] => [`[data-drag-ghost="${uid}"]`, `[data-pair-card="give"] [data-card-uid="${uid}"]`, `[data-take-out-large] [data-card-uid="${uid}"]`, `[data-pack-card~="${uid}"]`, `[data-control="${CONTROL.pack}"]`];
 
 function stood({ card }: PaidNow): Stood | null {
   const host = wholePage();

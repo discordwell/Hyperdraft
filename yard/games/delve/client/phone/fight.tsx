@@ -328,9 +328,10 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     return p;
   });
   // With a line over them they stand as much further apart, as far as the page leaves room (2026-12-23: two who join a
-  // fight on turn two lay one over the other, name and turn).
-  const heads = waiting.map((p) => p.intent.y), high = TOLD_CHIP_H + (shapes.lined === true ? TOLD_LINE_H : 0);
-  const chipsY = chipsApart(heads, Math.max(TOLD_CHIP_H + 4, Math.min(high + 4, (Math.min(...heads) - high) / Math.max(1, told - 1))));
+  // fight on turn two lay one over the other, name and turn). The one on top needs room for a line only where he has one.
+  const heads = waiting.map((p) => p.intent.y), over = (lined: boolean | undefined): number => TOLD_CHIP_H + (lined === true ? TOLD_LINE_H : 0);
+  const onTop = heads.reduce((at, y, i) => (y >= heads[at]! ? i : at), 0);
+  const chipsY = chipsApart(heads, Math.max(TOLD_CHIP_H + 4, Math.min(over(shapes.lined?.includes(true)) + 4, (Math.min(...heads) - over(shapes.lined?.[onTop])) / Math.max(1, told - 1))));
 
   const rimLeft = Math.min(rim.x, rim.x + inner - apart.w - (told - 1) * apart.step);
   // What a tap on a figure opens: from its intent's chips to its plate's foot, a finger wide at least, and never past the

@@ -44,7 +44,7 @@ export function mapOver(m: Model, box: { readonly size: Size; readonly form?: Bo
   return { rock: { ...rock, places: phonePlaces(map, across, centres, null), form: "phone" }, tags: centres.under };
 }
 
-/** Beside the map the page stands as it was, neither dimmed (the shell's ui/Drawer.tsx) nor its buttons paled (its theme/css.ts); a press there is the shell's, which puts the map away. */
+/** Beside the map the page stands as it was (on a phone her belt), neither dimmed (the shell's ui/Drawer.tsx) nor its buttons paled (its theme/css.ts); a press there is the shell's, which puts the map away. */
 const BESIDE_CSS = `
 [data-drawer-beside]:has(+ [data-region="drawer-map"]) { background: none !important; }
 [data-region="drawer-map"] { pointer-events: none; }
@@ -72,16 +72,18 @@ export function MapOver({ box, model }: ViewProps<Shape>) {
     <div ref={ref} style={{ position: "absolute", inset: 0 }}>
       {drawn !== null && o !== null && (
         <div style={{ position: "absolute", left, top: 0, width: room.w, height: room.h, pointerEvents: "auto", ...edge, animation: pace === 0 ? undefined : `delve-map-over ${Math.round(170 * pace)}ms steps(6, end) both` }}>
-          <style>{`@keyframes delve-map-over { from { clip-path: inset(${comes[0]}); } to { clip-path: inset(${comes[1]}); } }${phone ? "" : BESIDE_CSS}`}</style>
+          <style>{`@keyframes delve-map-over { from { clip-path: inset(${comes[0]}); } to { clip-path: inset(${comes[1]}); } }${BESIDE_CSS}`}</style>
           <HillPicture {...drawn.rock} />
           <PhoneMap map={drawn.rock.map} open={{}} lit={waysAhead(drawn.rock.map)} tags={drawn.tags} places={drawn.rock.places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} high={room.h} form={drawn.rock.form} />
           <RunHead o={o.inner} x={room.w / 2 - (phone ? STONE.phone.w / 2 : 0)} to={room.w - (phone ? STONE.phone.w : 0)} rock={drawn.rock} />
         </div>
       )}
-      {phone && o !== null && <Depth o={o} size={box.size} phone cell={frameCell(px, true)} to={H} fight={false} open={() => store.openDrawer(DRAWER.stats)} />}
-      {o?.king !== undefined && <div style={{ display: "contents", pointerEvents: "auto" }}><KingSign comes={o.king} size={box.size} {...(phone ? { phone } : {})} /></div>}
+      <div style={{ display: "contents", pointerEvents: "auto" }}>
+        {phone && o !== null && <Depth o={o} size={box.size} phone cell={frameCell(px, true)} to={H} fight={false} open={() => store.openDrawer(DRAWER.stats)} />}
+        {o?.king !== undefined && <KingSign comes={o.king} size={box.size} {...(phone ? { phone } : {})} />}
+      </div>
       {phone && (
-        <button type="button" {...tip} data-control="drawer-close" aria-label="Close" onClick={closes(() => store.openDrawer(null))} className="display" style={{ position: "absolute", left: 4, top: 4, width: STONE.phone.w, height: STONE.phone.h, minHeight: 0, padding: 0, background: "none", border: 0, boxShadow: "none", color: "var(--paper)", fontSize: 20, textShadow: `0 1px 0 ${INK.coal}, 0 0 4px ${INK.coal}` }}>
+        <button type="button" {...tip} data-control="drawer-close" aria-label="Close" onClick={closes(() => store.openDrawer(null))} className="display" style={{ position: "absolute", left: 4, top: 4, width: STONE.phone.w, height: STONE.phone.h, pointerEvents: "auto", minHeight: 0, padding: 0, background: "none", border: 0, boxShadow: "none", color: "var(--paper)", fontSize: 20, textShadow: `0 1px 0 ${INK.coal}, 0 0 4px ${INK.coal}` }}>
           ✕
         </button>
       )}

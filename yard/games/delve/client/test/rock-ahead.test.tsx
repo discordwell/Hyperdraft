@@ -58,9 +58,9 @@ describe("the act's map", () => {
     for (const id of [FRAME.rewardPaid, FRAME.trader, FRAME.bench, FRAME.restSlept])
       for (const b of BOXES) {
         const at = `${id}, ${b.form}`, from = opened(save(id));
-        // The next map's own page, and the map that opens over this one (map-over.tsx).
+        // The next map's own page, and the map that opens over this one (map-over.tsx); a night slept through has given way to the map itself.
         const [[rock, ...more], over] = [rocksOf(from, b).filter((r) => r.over === undefined), rocksOf(from, b).filter((r) => r.over)];
-        expect([rock === undefined, more.length, over.length], at).toEqual([false, 0, 1]);
+        expect([rock === undefined, more.length, over.length], at).toEqual([false, 0, id === FRAME.restSlept ? 0 : 1]);
         paintRockAhead(rock!, b.scale);
         while (idle.length > 0) idle.shift()!();
         // A night's page stands over its map, and gives way to it with no step.

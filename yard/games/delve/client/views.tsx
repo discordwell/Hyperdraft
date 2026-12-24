@@ -1546,7 +1546,7 @@ export const views: Views<Shape> = {
   // G2 (the architect, 2026-12-12): the statistics drawer is stats.tsx's, opened at the rock's edge (DRAWER.stats).
   drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.map]: MapOver, [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },
   // The act's map lies where it says itself (map-over.tsx), on a desk at one side of the page.
-  full: { [DRAWER.map]: (box) => ({ x: 0, y: 0, ...box.size }) },
+  full: { [DRAWER.map]: (box: DesignBox) => ({ x: 0, y: 0, ...box.size }) },
   corner: RunCorner,
   settings: SettingsBench,
   route,

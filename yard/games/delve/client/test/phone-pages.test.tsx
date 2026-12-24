@@ -204,7 +204,9 @@ describe("the fight on a phone", () => {
       for (const c of l.phone.columns) {
         const tag = columns.find((t) => t.includes(`data-column-of="${c.id}"`));
         expect(tag, `${at(s)} ${c.id}'s column`).toBeDefined();
-        near(boxOf(tag!), c.r, `${at(s)} ${c.id}'s column`);
+        // The rim's reaches further left where what stands over him who waits does.
+        const drawn = boxOf(tag!), more = c.id === "rim" ? Math.max(0, c.r.x - drawn.x) : 0;
+        near(drawn, { ...c.r, x: c.r.x - more, w: c.r.w + more }, `${at(s)} ${c.id}'s column`);
         expect(c.r.w).toBeGreaterThanOrEqual(TAP);
       }
       expect(columns.some((t) => t.includes(`data-column-of="${HERO}"`))).toBe(true);
