@@ -218,7 +218,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "red-splash",
       q: "What does the red splash over a foe mean?",
-      a: "It's how hard he hits you if you land now, before your Block. Struck through, he doesn't hit you this turn. A number with an arrow is how hard he hits next turn.",
+      a: `It's how hard he hits you if you land now, before your Block. In ${way("a3-deep")} it's how hard he hits you if you ride on. Struck through, he doesn't hit you this turn. A number with an arrow is how hard he hits next turn.`,
       also: [
         "What is the red splash?", "What does the red number mean?", "What is the red number over his head?", "What is the number over a foe's head?", "What does the red star mean?", "What do the signs over his head mean?", "What are the numbers over their heads?", "What are the numbers above the enemies?", "What do the signs over the foes mean?", "What are the icons over the foes?", "What does the arrow over a foe mean?",
         "What does the crossed out splash mean?", "Why is the splash crossed out?", "How much will he hit me for?", "How hard will he hit me?", "How much damage will I take?", "What will he do next?", "What is he going to do?", "How do I see what a foe will do?",
@@ -1006,8 +1006,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "lap-and-ride",
       q: `Is ${card("lap_of_honour")} the same as riding on?`,
-      a: `No. Your cards that say Ride do what they do, they close in on you once, and the next closing-in hit is twice as big, as after a ride. But it's still your turn: you can play more cards, land, or ride on as well. Nothing comes off the bar, no Grip is spent, and nobody takes his turn.`,
-      also: ["Can I land after Lap of Honour?", "Does Lap of Honour cost me a turn?", "How often do they close in for two laps?", "Does Let It Ride count a lap as a ride?"],
+      a: `No. Your cards that say Ride do what they do, they close in on you once, and the next closing-in hit is twice as big, as after a ride. But it's still your turn: you can play more cards, land, or ride on as well. Nothing comes off the bar, no Grip is spent, and nobody takes his turn. ${card("let_it_ride")} counts a lap as a ride. The ${PARTS.velvet_rope.name} doesn't: a lap's closing in hits you.`,
+      also: ["Can I land after Lap of Honour?", "Does Lap of Honour cost me a turn?", "How often do they close in for two laps?", "Does Let It Ride count a lap as a ride?", `Does the ${PARTS.velvet_rope.name} stop a lap?`],
     },
   ],
   "c:any_second_now": [
@@ -1022,8 +1022,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "which-are-plain",
       q: `Which cards does ${card("back_to_basics")} multiply?`,
-      a: `Your plain cards, the ones with damage and no symbol, like an Ollie. ${card("back_to_basics")} is one itself. It works for those already in the line and for those you play after it, until the line is landed or lost.`,
-      also: ["What is a plain card?", "Does Back to Basics multiply an Ollie I played before it?", "Do two Back to Basics multiply twice?"],
+      a: `Your plain cards, the ones with damage and no symbol, like an Ollie. ${card("back_to_basics")} is one itself. It works for those already in the line and for those you play after it, until the line is landed or lost. Two of them don't multiply twice. Fixed, it also adds 1 to the multiplier for each of those cards.`,
+      also: ["What is a plain card?", "Does Back to Basics multiply an Ollie I played before it?", "Do two Back to Basics multiply twice?", "What does a fixed Back to Basics count?", `Does Back to Basics work with ${PARTS.locals_only.name}?`],
     },
   ],
   "c:carve": [
@@ -1042,12 +1042,52 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["How does Hold Tight count?", "Why did Hold Tight only give 5?", "Does Late Grab count Grip or hand tricks?", "I spent my Grip, does Hold Tight still count the hands?"],
     },
   ],
-  "c:wind_up": [
+  "c:from_the_top": [
     {
-      id: "two-wind-ups",
-      q: `If I play two ${card("wind_up")}s, does my next spin get both?`,
-      a: `No. The second ${card("wind_up")} is a spin trick itself, so it takes the first one's extra spin. The spin trick after it gets one more, not two.`,
-      also: ["Does Wind Up stack?", "Do two Wind Ups add up on one trick?", "Where did my first Wind Up go?"],
+      id: "which-come-back",
+      q: `What do I draw after ${card("from_the_top")}?`,
+      a: `The line you landed: ${card("from_the_top")} first, then the others in the order you played them, from turns before as well. If the line is longer than your hand, the last ones wait on top of the draw pile. A card that Snapped, stays in the line or is back in your hand isn't among them.`,
+      also: ["Does From the Top bring back every card?", "Does From the Top bring back a card that Snaps?", "Do I have to pay for those cards again?", "In which order do my cards come back?"],
+    },
+  ],
+  "c:crumple_zone": [
+    {
+      id: "what-comes-off",
+      q: `What do I lose when ${card("crumple_zone")} takes a hit?`,
+      a: `Points, and nothing else. Your Block goes first, then the points of your line, and only what is left hits you. The cards and their symbols stay, so the multiplier stays too. It works while you ride on, not after a landing.`,
+      also: ["Do I lose my tricks with Crumple Zone?", "Does Crumple Zone stop me from wiping out?", "What happens when my line has no points left?", "Does Crumple Zone lower my multiplier?"],
+    },
+  ],
+  "c:one_of_these_days": [
+    {
+      id: "which-fall-counts",
+      q: `Which fall makes ${card("one_of_these_days")} better?`,
+      a: `The first of the fight with it in the line. A fall without it doesn't count and doesn't use it up. Two of them in the line each get their points, and they keep them for the rest of the run.`,
+      also: ["How often does One of These Days get better?", "Does One of These Days keep its points after the fight?", `Does a fall from ${card("hospital_flip")} count for it?`],
+    },
+  ],
+  "c:on_the_nose": [
+    {
+      id: "to-spare",
+      q: `What does “to spare” mean on ${card("on_the_nose")}?`,
+      a: `What is left of the landing once everybody on the stage is down. A line of 50 on a foe with 44 health has 6 to spare. His Block counts, and with two foes it is what is left after the second. One card keeps out one lot, and if they were the last, you have won.`,
+      also: ["Does On the Nose work with nobody left to come?", "Does On the Nose count both foes?", "Do two of On the Nose keep out two lots?", "Can On the Nose win the fight?"],
+    },
+  ],
+  "c:high_five": [
+    {
+      id: "when-the-hand-comes",
+      q: `When does the golden hand come for ${card("high_five")}?`,
+      a: `When you land more tricks in one line than ever before in the run, five at the least. The card says how many the next one takes. You get the Fix on a page after the fight, for the trick before it alone. If that trick is Fixed already, it gets 4 more points for good.`,
+      also: ["Does the golden hand come more than once?", "Do tricks from earlier turns count for the golden hand?", "Is the card fixed at once?", "What if the trick before High Five is already fixed?"],
+    },
+  ],
+  "c:doing_great": [
+    {
+      id: "weakest-hit",
+      q: `Which hit is the weakest for ${card("doing_great")}?`,
+      a: `Of all its moves that hit you, the one that would take least from you now, all its blows together. Whatever else goes with that move it does too, like Block for itself or a trick off your line. A foe with one hit keeps it. Moves that hit nobody, like calling for help, it doesn't make while it is held.`,
+      also: ["Does the foe go back to its own move after You're Doing Great?", "What does You're Doing Great do to a foe with one move?", "Does a foe still call for help under You're Doing Great?", "How long does You're Doing Great last?"],
     },
   ],
   "c:deja_vu": [

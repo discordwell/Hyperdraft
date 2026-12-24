@@ -56,11 +56,12 @@ function Does(props: { readonly chip: IntentChip; readonly h: number; readonly l
 }
 
 /** A sign beside his blow that is about the blow: what it does besides, and what riding makes of it. */
-type Beside = { readonly glyph: string; readonly says: string; readonly tip: string; /** Nothing of it is lost by this end, or it isn't so yet. */ readonly pale?: boolean; readonly would?: boolean };
+type Beside = { readonly glyph: string; /** It takes of hers: a minus before it, as before what a card takes. */ readonly less?: boolean; readonly says: string; readonly tip: string; /** Nothing of it is lost by this end, or it isn't so yet. */ readonly pale?: boolean; readonly would?: boolean };
 function With(props: Beside & { readonly h: number }) {
   const title = useGlyphTitle(props.glyph), tip = useOwn({ title, line: props.tip });
   return (
     <Deed h={props.h} attrs={{ ...tip, "data-blow-does": props.glyph, "data-blow-does-n": props.says, role: "img", "aria-label": `${title}. ${props.tip}` }} style={{ opacity: props.pale === true ? PALE : undefined }}>
+      {props.less === true && "\u2212"}
       <DeedSign name={props.glyph} />
       {props.says !== "" && <span style={props.would === true ? WOULD_LINE : undefined}>{props.says}</span>}
     </Deed>
@@ -75,6 +76,11 @@ function Blow(props: { readonly blow: Seen; readonly uid: number; readonly chip:
   const tip = useOwn(hidden ? UNREAD_TIP : { title, line });
   return <BlowSplash {...seenStar(blow, props.uid)} n={hidden ? null : blow.n} h={props.h} attrs={{ ...tip, ...(unread ? { "data-intent-unread": "true", "data-chip-glyph": UNREAD_GLYPH } : chip === undefined ? {} : chipAttrs(chip)), role: "img", "aria-label": hidden ? `${UNREAD_TIP.title}. ${UNREAD_TIP.line}` : `${title}${none ? "" : ` ${blow.n}`}. ${line}` }} />;
 }
+
+/** What he does without the card held for him, before what he would do with it: "45 →". */
+const WAS_OF = 0.62;
+const wasSays = (was: Over["was"]): string => (typeof was === "number" ? `${was} →` : "? →");
+const Was = (props: { readonly was: Over["was"]; readonly h: number }) => <Deed h={props.h * WAS_OF} attrs={{ "data-blow-was": props.was }}>{wasSays(props.was)}</Deed>;
 
 /** The number of turns beside a struck-out splash: how high it is of that, and how far off. */
 const TURNS_OFF = { of: 0.62, gap: 4 } as const;
@@ -102,14 +108,14 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
   const next: Beside[] = i.unread || blow !== undefined || spares === undefined || turnsOff(spares) > 1 || hit?.later !== true ? [] : [{ glyph: "grows", says: String(hits.reduce((n, c) => n + (c.n ?? 0) * c.times, 0)), tip: hit.tip }];
   const about: Beside[] = blow === undefined || i.unread ? next : [
     // It takes as much coin as gets through her Block, and with nothing through none.
-    ...(hit?.glyph === "hit_coin" ? [{ glyph: "coin_less", says: "", tip: hit.tip, pale: blow === over && blow.pale }] : []),
+    ...(hit?.glyph === "hit_coin" ? [{ glyph: "gold", less: true, says: "", tip: hit.tip, pale: blow === over && blow.pale }] : []),
     ...(penance === undefined ? [] : [{ glyph: "trick", says: "", tip: penance.tip }]),
     // Nothing in her line, and the Mummer has nothing to double yet.
     ...(hit?.glyph === "cue" && hit.later === true && ride === undefined ? [{ glyph: "ride", says: "×2", tip: hit.tip, pale: true }] : []),
   ];
   const does = i.chips.filter((c) => !HITS.has(c.glyph) && c.glyph !== SPARES && c.glyph !== PENANCE).slice(0, Math.max(0, MOST - about.length));
   // What riding makes of it is half of what the turn costs her: it takes no other sign's place.
-  const rides: Beside[] = ride !== undefined ? [{ glyph: "ride", says: rideSays(blow!.n, ride.n), tip: hit?.tip ?? "Riding changes how hard it hits you.", pale: ride.pale, would: ride.would }] : stops ? [{ glyph: "ride", says: "×0", tip: STOPS }] : [];
+  const rides: Beside[] = ride !== undefined ? [{ glyph: "ride", says: rideSays(blow!.n, ride.n), tip: hit?.tip ?? "Riding changes how hard it hits you.", pale: ride.pale, would: ride.would }] : blow?.ifRides === true && blow.n !== 0 ? [{ glyph: "ride", says: "", tip: hit?.tip ?? "", pale: blow.pale }] : stops ? [{ glyph: "ride", says: "×0", tip: STOPS }] : [];
   // Whose turn comes later has it in the words of that number alone.
   const waits = spares !== undefined && turnsOff(spares) > 1 && hit?.later === true ? { ...spares, tip: `${spares.tip} ${hit.tip}` } : spares;
   return { hit, spares: waits, blow, about: [...rides, ...about], does };
@@ -125,9 +131,10 @@ const between = (h: number): number => (h > 50 ? 8 : 5);
 export function overWide(i: Intent | null, over: Over | undefined, stops: boolean, h: number, deed: number): number {
   if (i === null) return 0;
   const { spares, blow, about, does } = drawnOf(i, over, stops), n = blow?.n === 0 ? 1 : figureOf(blow?.n ?? null).length;
-  const signs = [...about.map((b) => deedWide(deed, 1, b.says.length)), ...does.map((c) => deedWide(deed, IF_SHE_RIDES.has(c.glyph) ? 2 : 1, said(c).length))];
+  const signs = [...about.map((b) => deedWide(deed, 1, b.says.length + (b.less === true ? 1 : 0))), ...does.map((c) => deedWide(deed, IF_SHE_RIDES.has(c.glyph) ? 2 : 1, said(c).length))];
   const off = turnsOff(spares) > 1 ? TURNS_OFF.gap + deedWide(h * TURNS_OFF.of, 0, String(turnsOff(spares)).length) : 0;
-  return (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + off + signs.reduce((w, x) => w + between(h) + x, 0);
+  const was = blow?.was === undefined ? 0 : deedWide(h * WAS_OF, 0, wasSays(blow.was).length) + between(h);
+  return was + (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + off + signs.reduce((w, x) => w + between(h) + x, 0);
 }
 
 /** What stands over one of them: its middle, its foot, how wide and how high it is, and how far to the left it may reach. */
@@ -156,7 +163,7 @@ export function OverHim(props: { readonly figure: FigureId; readonly uid: number
   return (
     <div role="group" data-intent-of={props.figure} aria-label={i.unread ? UNREAD_TIP.title : "Intent"} {...whole} style={{ display: "flex", alignItems: "center", gap: u(between(h)), ...props.style, ...arrivedStyle(arrived) }}>
       <Whole.Provider value={whole !== undefined}>
-      {i.unread ? <Blow blow={{ n: null, pale: false, would: false }} uid={uid} chip={undefined} h={h} unread /> : blow !== undefined ? <Blow blow={blow} uid={uid} chip={hit} h={h} unread={false} /> : spares !== undefined && <Spares chip={spares} uid={uid} h={h} />}
+      {i.unread ? <Blow blow={{ n: null, pale: false, would: false }} uid={uid} chip={undefined} h={h} unread /> : blow !== undefined ? <>{blow.was !== undefined && <Was was={blow.was} h={h} />}<Blow blow={blow} uid={uid} chip={hit} h={h} unread={false} /></> : spares !== undefined && <Spares chip={spares} uid={uid} h={h} />}
       {about.map((b) => <With key={b.glyph} {...b} h={deed} />)}
       {does.map((c, k) => (
         <Does key={k} chip={c} h={deed} lit={sign !== undefined && sign.is.does === c.glyph && !sign.pale && !sign.would} />
