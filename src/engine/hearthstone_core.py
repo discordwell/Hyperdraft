@@ -27,6 +27,7 @@ HEARTH_MAX = 9
 FIRE = 1  # the mana a hearth gives with no stone in it
 DRAWS = 2
 LATE_FIRE = 1  # more mana for the seat that does not start, on its first turn
+MELLOW = 1  # how much cheaper a card gets with each turn it lies in a hearth, when it says nothing else
 OPENING = (4, 6)  # cards dealt to the seat that starts, and to the other
 
 # Keywords, as bits.
@@ -51,15 +52,16 @@ class Def:
     cost: int = 0
     atk: int = 0
     hp: int = 0  # health, or a weapon's durability
-    text: str = ""
+    text: str = ""  # as it is printed: "you" is whoever plays it
     kw: int = 0
     tribe: str = ""
     art: str = ""
     token: bool = False
+    across: str = ""  # the same as the other side reads it on their card, where "you" is the reader; "" where nothing changes
     # What it asks for when played: a target ``side:what`` (``foe:minion``, ``any:character`` ...), with a test on it.
     target: str = ""
     target_if: Optional[Callable] = None  # (g, me, thing) -> bool
-    may: bool = False  # the target is optional ("you may")
+    may: str = ""  # the target is optional ("you may"): what a player says who chooses none, "Copy nobody"
     options: tuple["Option", ...] = ()  # "Choose one"
     playable: Optional[Callable] = None  # (g, me) -> reason it cannot be played, or None
     price: Optional[Callable] = None  # (g, me, card) -> how much less it costs
@@ -67,6 +69,7 @@ class Def:
     play: Optional[Callable] = None  # (g, me, src, target)
     ember: Optional[Callable] = None  # (g, me, card, target): when it is burned
     ember_target: str = ""
+    ember_may: str = ""  # as ``may``
     dies: Optional[Callable] = None  # (g, me, minion)
     on: Optional[dict[str, Callable]] = None  # event -> (g, me, self, info), while it is in play
     glow: Optional[dict[str, Callable]] = None  # the same while it is a stone
@@ -74,7 +77,7 @@ class Def:
     glow_aura: Optional[Callable] = None  # the same while it is a stone
     trap: Optional[tuple[str, Callable]] = None  # (event, fn -> True when it sprang)
     chosen: Optional[Callable] = None  # (g, me, ask, id): the answer to an ``Ask`` it raised; 0 for "none"
-    mellow: int = 1  # how much cheaper it gets with each turn it lies in a hearth
+    mellow: int = MELLOW
     spell_damage: int = 0  # its owner's spells deal this much more while it is in play
     worth: float = 0.0  # what the bot adds for what the numbers do not show, while it is in play
     aim: str = ""  # for the bot: "foe", "own" or "both": whom it is worth aiming at
@@ -618,7 +621,7 @@ class Game:
             return
         at = self.targets(d.ember_target, seat) if d.ember_target else []
         if at:
-            self.question(seat, card.key, f"{d.name}: choose a target", at=at, note=more)
+            self.question(seat, card.key, f"{d.name}: choose a target", at=at, note=more, skip=d.ember_may)
             if self.later:
                 self.later = self.later[:-1] + (self.later[-1]._replace(ember=card),)
             else:
@@ -927,15 +930,25 @@ class Game:
                 return [Move("play", card.id, t) for t in found] + ([Move("play", card.id)] if d.may else [])
         return [Move("play", card.id)]
 
-    def burns_left(self, seat: int) -> int:
-        """How many cards ``seat`` may still burn from its hand this turn."""
+    def _extra_left(self, seat: int) -> int:
+        """How many cards ``seat`` may still burn on top of the turn's one card, in or out."""
         s = self.sides[seat]
         extra = -s.extra_burns
         for m in s.board:
             on = CARDS[m.key].on
             if on and "burns" in on:
                 extra += on["burns"]
-        return (not s.tended) + max(0, extra)
+        return max(0, extra)
+
+    def burns_left(self, seat: int) -> int:
+        """How many cards ``seat`` may still burn from its hand this turn."""
+        return (not self.sides[seat].tended) + self._extra_left(seat)
+
+    def may_take(self, seat: int) -> bool:
+        """Whether the turn's one card may still come out of the hearth. While an extra burn is left, a burn already made was that
+        one: burning first and taking back second comes to the same as the other way round."""
+        s = self.sides[seat]
+        return not s.tended or s.tended == "burn" and self._extra_left(seat) > 0
 
     def burn_refusal(self, seat: int) -> Optional[str]:
         s = self.sides[seat]
@@ -950,7 +963,7 @@ class Game:
         if d.ember_target:
             found = self.targets(d.ember_target, seat)
             if found:
-                return [Move("burn", card.id, t) for t in found]
+                return [Move("burn", card.id, t) for t in found] + ([Move("burn", card.id)] if d.ember_may else [])
         return [Move("burn", card.id)]
 
     @staticmethod
@@ -959,7 +972,7 @@ class Game:
 
     def take_refusal(self, seat: int) -> Optional[str]:
         s = self.sides[seat]
-        if s.tended:
+        if not self.may_take(seat):
             return self._had(s)
         if len(s.hand) >= HAND_MAX:
             return "Your hand is full"
@@ -1220,7 +1233,8 @@ class Game:
             raise Illegal("That is not a target")
         if s.tended:
             s.extra_burns += 1
-        s.tended = "burn"
+        else:
+            s.tended = "burn"
         s.hand.remove(card)
         self.burn(seat, card, move.target, down=CARDS[card.key].is_trap)
 
@@ -1230,7 +1244,10 @@ class Game:
             raise Illegal("It is not in your hearth")
         if (why := self.take_refusal(seat)) is not None:
             raise Illegal(why)
-        self.sides[seat].tended = "take"
+        s = self.sides[seat]
+        if s.tended:
+            s.extra_burns += 1
+        s.tended = "take"
         self.take_back(seat, move.src)
 
     def _power(self, move: Move) -> None:
@@ -1286,6 +1303,6 @@ def new_game(decks: tuple[Deck, Deck], seed: int, first: Optional[int] = None) -
 _NUMBER = re.compile(r"\{(\d+)\}")
 
 
-def words(d: Def, bonus: int = 0) -> str:
-    """The card's text with its spell damage as it is now: ``{3}`` reads 3 plus the bonus."""
-    return _NUMBER.sub(lambda m: str(int(m.group(1)) + bonus), d.text)
+def words(d: Def, bonus: int = 0, across: bool = False) -> str:
+    """The card's text with its spell damage as it is now: ``{3}`` reads 3 plus the bonus. ``across``: as the other side reads it."""
+    return _NUMBER.sub(lambda m: str(int(m.group(1)) + bonus), across and d.across or d.text)

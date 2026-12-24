@@ -8,7 +8,9 @@
 //   recorded frames (loops/frames.jsonl, which `pnpm game:frames` writes, recorded first here when it is missing) and
 //   its own, facts and drawn suite, as before the shell;
 // - a game the shell draws: the shell's typecheck and unit tests, the game's build (packages/shell/bin/build.ts), the
-//   shell's frames pass (packages/shell/gfx/run.ts) over the frames the page scripts, and the facts.
+//   shell's frames pass (packages/shell/gfx/run.ts) over the frames the page scripts, and the facts (which read a
+//   phone-form game on a phone too, loops/phone-facts.ts); and for a client drawn in the phone form, the phone run: the
+//   game played by a finger alone at a phone's size in Chromium and WebKit, and its frame record (`phoneRun`).
 //
 //   pnpm gfx                          the whole loop
 //   pnpm gfx --tag case:wine_cellar   one case's frames alone: build and draw only, no typecheck or unit tests
@@ -20,15 +22,18 @@
 // (the shell's: packages/shell/gfx/out/<id>/) and loops/.cache/<id>/.
 
 import { existsSync } from "node:fs";
-import { withoutGame } from "../packages/core/node/manifest.ts";
-import { gfxPlan, graphicsFor, planLines, runPlan } from "./client.ts";
+import { readManifest, withoutGame } from "../packages/core/node/manifest.ts";
+import { gfxPlan, graphicsFor, phoneOf, planLines, runPlan, tsProjects } from "./client.ts";
 import { loopGame } from "./steps.ts";
 import { loopPort } from "./ports.ts";
 import { withBrowser } from "../packages/lock/src/index.ts";
 
 const g = graphicsFor(process.argv.slice(2), "pnpm gfx", loopGame);
 const argv = withoutGame(process.argv.slice(2)).filter((a) => a !== "--dry-run");
-const plan = gfxPlan(g, argv, existsSync);
+// Whether its client is drawn in the phone form: read off the client module (a few seconds), for a shell game only.
+const forms = g.client.kind === "shell" ? await phoneOf(readManifest(g.id)) : { phone: false, note: null };
+const plan = gfxPlan(g, argv, existsSync, tsProjects, forms.phone);
+if (forms.note !== null) console.log(`pnpm gfx: ${forms.note}`);
 if (process.argv.includes("--dry-run")) {
   console.log(`pnpm gfx --game ${g.id} (${g.client.kind === "app" ? `its own client, ${g.client.dir}` : `drawn by the shell, ${g.client.module}`}):`);
   for (const l of planLines(plan)) console.log(`  ${l}`);

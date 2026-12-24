@@ -2,13 +2,13 @@
 // the gate does (ask T7-batch-floor; builder C's line for the checker, harness unit HU): before, the command read a
 // batch alone while the gate read it with the kept cast, so a batch the command passed could fail the gate.
 
-import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { keptDir } from "../cmd/art.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-art-kept-"));
+const root = testDir("yard-art-kept-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe("the art command's kept finals", () => {

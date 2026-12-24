@@ -3,7 +3,7 @@
  * match ends, so nothing is ever counted from a list. A match against an AI of your own is kept apart, under its name; a
  * draft counts as one thing, by what came of its matches.
  */
-import { read, write } from './memory';
+import { anyPicked, lastPicked, read, write } from './memory';
 import type { Level, Page } from './types';
 
 /** One match, or one run of several (a draft): how many were won and lost. A drawn match is neither. */
@@ -45,6 +45,8 @@ export const LAST = 10;
 
 const NEW: Tally = { played: 0, won: 0, lost: 0, streak: 0, best: 0, last: [] };
 const all = () => read<Record<string, Partial<GameRecord>>>(RECORD, {});
+/** The level a game stands at: the one played last; for somebody who knows another game here Hard, for somebody who knows none Regular. */
+export const levelFor = (game: string): Level => lastPicked(game)?.level ?? (Object.keys(all()).length || anyPicked() ? 'hard' : 'regular');
 export const recordOf = (game: string): GameRecord => ({ matches: {}, runs: {}, guests: {}, decks: {}, ...all()[game] });
 const keep = (game: string, record: GameRecord): void => write(RECORD, { ...all(), [game]: record });
 

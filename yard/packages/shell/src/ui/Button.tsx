@@ -2,11 +2,12 @@
 // name, enabled exactly when the key is legal now. A press sends the key through the one input path (game.ts `Input`
 // act), which reads it again against the state.
 
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode, Ref } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import type { ActionKey } from "../game.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
 import { byPointer, useTip } from "./Tip.tsx";
+import { openWhy } from "../wiki/store.ts";
 
 export function ActionButton(props: {
   /** The legal key this control sends, or null for a control with nothing legal to send now. */
@@ -22,11 +23,14 @@ export function ActionButton(props: {
   /**
    * A tooltip's handlers (Tip.tsx): what the control does, in the game's words. Absent, its tooltip is the engine's own
    * name for the action (a disabled control's, the reason it gives), so no control the shell draws for an action stands
-   * with none (ask T7-tip-every-control).
+   * with none (ask T7-tip-every-control). Null: the game says it its own way, beside the pointer or in the control, and
+   * the control has no tooltip at all.
    */
-  readonly tip?: TipProps | undefined;
+  readonly tip?: TipProps | null | undefined;
   /** A control that moves the game on (END TURN, SKIP, LEAVE ...): the screen checks hold it whole on screen. */
   readonly moveOn?: string | undefined;
+  /** What a screen reader calls it, where the game says it better than the engine's name for the action; absent, that name. */
+  readonly label?: string | undefined;
   /** The control's name for a gesture or a test (page.ts `data-control`). */
   readonly control?: string | undefined;
   /** Further attributes of the page contract the control carries (page.ts ATTR: a map's stop and its kind). */
@@ -39,11 +43,15 @@ export function ActionButton(props: {
   const legal = key !== null && legalNow.some((l) => l.key === key);
   const name = key !== null && legal ? store.nameOf(key) : undefined;
   const said = useTip({ title: name ?? props.reason ?? "", line: "" });
-  const own = props.tip ?? (name !== undefined || props.reason !== undefined ? said : undefined);
+  const own = props.tip === null ? undefined : (props.tip ?? (name !== undefined || props.reason !== undefined ? said : undefined));
   // A disabled control's reason, read by a finger (touch rule 4): its native `title` and a hover never reach one. A tap
   // on it opens the control's words with the reason under them (a disabled control acts on no tap, Tip.tsx `actsOf`).
   const whyTitle = own?.["data-tip"] || (props.reason ?? "");
-  const why = useTip({ title: whyTitle, line: whyTitle === props.reason ? "" : (props.reason ?? "") });
+  // For a game that gives its terms, the reason's popout offers Why?: the game's wiki, the reason at once and on the
+  // hosted page its model's answer (wiki/Panel.tsx; the YARD kit's design 2.5).
+  const terms = store.game.words.terms !== undefined;
+  const reason = props.reason;
+  const why = useTip({ title: whyTitle, line: whyTitle === reason ? "" : (reason ?? ""), ...(terms && reason !== undefined ? { more: { label: "Why?", go: () => openWhy(reason, whyTitle === reason ? null : whyTitle) } } : {}) });
   const tip = !legal && props.reason !== undefined && own !== undefined ? byPointer(own, why) : own;
   return (
     <button
@@ -57,7 +65,7 @@ export function ActionButton(props: {
       data-control={props.control}
       data-danger={props.danger === true ? "true" : undefined}
       data-move-on={props.moveOn}
-      aria-label={name}
+      aria-label={props.label ?? name}
       disabled={!legal}
       title={!legal ? props.reason : undefined}
       onClick={(event) => {
@@ -72,7 +80,7 @@ export function ActionButton(props: {
 }
 
 /** A control that sends nothing to the engine (open a drawer, pick a card up). */
-export function UiButton(props: { readonly children: ReactNode; readonly onClick: () => void; readonly disabled?: boolean; readonly selected?: boolean; readonly label?: string; readonly control?: string; readonly tip?: TipProps | undefined; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>> | undefined }) {
+export function UiButton(props: { readonly children: ReactNode; readonly onClick: (e: MouseEvent) => void; readonly disabled?: boolean; readonly selected?: boolean; readonly label?: string; readonly control?: string; readonly tip?: TipProps | undefined; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>> | undefined }) {
   return (
     <button type="button" {...props.tip} {...props.attrs} onClick={props.onClick} disabled={props.disabled} data-selected={props.selected === true ? "true" : undefined} data-control={props.control} aria-label={props.label} style={props.style}>
       {props.children}

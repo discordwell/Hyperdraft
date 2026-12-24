@@ -30,7 +30,7 @@ def player(rules: Any, seat: str, deck: str, ask: argparse.Namespace, seed: int,
 
     def move(game: Any, n: int) -> Any:
         port = rules.hand  # it sits where a person sits: that is what the lines are spelled for
-        able = [a for a in port.legal(game, port.decision(game)) if not a.disabled_reason]
+        able = [a for a in port.legal(game, port.decision(game)) if not a.disabled_reason and a.kind not in rules.asides]
         if len(able) == 1:
             queue.clear()  # or a planned "end" left over would end the next turn before it began
             return able[0]
@@ -79,7 +79,7 @@ def work(job: tuple[int, argparse.Namespace]) -> tuple[dict[str, list[float]], d
         theirs = mine if ask.same else theirs
         seed = rng.getrandbits(30)
         for me in (0, 1) if rules.seat_for(mine) is None else (rules.seat_for(mine),):
-            dealt = rules.deal(Setup(ask.game, (mine, theirs) if me == 0 else (theirs, mine), None, ask.against, seed))
+            dealt = rules.deal(Setup(ask.game, (mine, theirs) if me == 0 else (theirs, mine), None, ask.against, seed, guest=me))
             seat, foe = dealt.seats[me], dealt.seats[1 - me]
             mover = player(rules, seat, mine, ask, seed, tally)
             bot, port = rules.bot(foe, theirs, ask.against, seed), rules.port

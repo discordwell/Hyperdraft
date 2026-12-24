@@ -4,7 +4,7 @@ Lay an order face down on every early turn and let them walk into it. Each one m
 
 ## What to keep
 
-Loan Shark before all others, then two cheap orders of different kinds. Pike is better drawn later.
+Loan Shark, Jellyfish, and a cheap order or two of different kinds. Audit is worth keeping, too. Pike and Anglerfish are better drawn later.
 
 ## Lines
 
@@ -26,8 +26,8 @@ A Debt you give is Attack for them. Poison Pill holds it back for one turn only:
 
 ## Against the other decks
 
-- Bull Run: a good match. Loan Shark early, Tripwire beside him, Undertow for the dear ones, and Whale when they are wide.
-- Bear Raid: even. The Debt they lend you kills more than their attacks: repay it before Black Swan, and keep Audit for Compound Interest.
+- Bull Run: a little better for you. Loan Shark early, Tripwire beside him, Undertow for the dear ones, and Whale when they are wide.
+- Bear Raid: hard. The Debt they lend you kills more than their attacks: repay it before Black Swan, and keep Audit for Compound Interest.
 - Old Money: even, and long. They do not borrow and are in no hurry to attack, so half your traps wait in vain. An attack into a Monopoly costs rent: send few and big.
-- Vulture Fund: even. Whale sends their small ones home without killing them.
-- Quick Money: a little worse for you. Whale turns it where you live to play her; Piranhas are wasted on Traders that cost 1.
+- Vulture Fund: even. Their dead pay them, so do not trade small for small. Whale sends their small ones home without killing them.
+- Quick Money: even. Whale turns it where you live to play her, and Foreclose does before that; Piranhas are wasted on Traders that cost 1.

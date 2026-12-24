@@ -13,7 +13,7 @@ import { cardDef, createCard, gainPlace } from "../engine/lookup.ts";
 import { toDiscard, toDrawTop } from "../engine/zones.ts";
 import { article, voiceOf } from "../text/grammar.ts";
 
-const LIFETIME: Readonly<Record<JunkCardDef["leaves"], CardLifetime>> = { encounter: "encounter", act: "act", never: "run" };
+const LIFETIME: Readonly<Record<JunkCardDef["leaves"], CardLifetime>> = { encounter: "encounter", act: "act", never: "run", shop: "run" };
 
 export const addJunk: OpModule<"addJunk"> = {
   execute(op, _ctx, es) {

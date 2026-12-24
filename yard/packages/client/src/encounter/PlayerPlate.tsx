@@ -18,7 +18,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { useSnap } from "../shared/app/context.tsx";
 import type { Heart } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
-import { at } from "./place.ts";
+import { at, plateAt } from "./place.ts";
 import { BlockShield, HpBar, HpNumbers, RowChip, StatusRow, bare } from "./PlateParts.tsx";
 import type { PlayAfter } from "./targeting.ts";
 
@@ -37,11 +37,11 @@ export function drunkChip(drinking: EncounterView["drinking"], drunk: number): {
   const line =
     next === null || chances === null
       ? `At ${drinking.free} or under it does nothing. It drops by 1 as each of your turns starts.`
-      : `As your next turn starts, each Attack you draw misses on ${pct(chances.miss)} and each card loses its symbols on ${pct(chances.dead)}. Then it drops by 1.${reads}${next.mayRise ? " Hidden moves may pour you more, so these are the least." : ""}`;
+      : `As your next turn starts, ${[...(chances.miss > 0 ? [`each Attack you draw misses on ${pct(chances.miss)}`] : []), ...(chances.dead > 0 ? [`each card loses its symbols on ${pct(chances.dead)}`] : [])].join(" and ")}. Then it drops by 1.${reads}${next.mayRise ? " Hidden moves may pour you more, so these are the least." : ""}`;
   // Ruling 26 (2026-12-04: "Cards drawn during a turn come clean, and the screen says so"): the debuff's own words from
   // the observation, which end with it.
   const math = drinking.refuses ? words("refused").line : `${drinking.tip === null ? "" : `${drinking.tip} `}At ${drinking.cap} you can't play a Drink card.`;
-  return { sym: drinking.refuses ? "refused" : "drunk", hurt: chances !== null || drinking.refuses, chances, mayRise: next?.mayRise === true, tip: { title: drinking.refuses ? `Drunk ${drunk} · ${words("refused").title}` : `Drunk ${drunk}`, line, math } };
+  return { sym: drinking.refuses ? "refused" : "drunk", hurt: chances !== null || drinking.refuses, chances, mayRise: next?.mayRise === true, tip: { page: "t:drunk", title: drinking.refuses ? `Drunk ${drunk} · ${words("refused").title}` : `Drunk ${drunk}`, line, math } };
 }
 
 function Tag(props: { readonly heart: Heart; readonly u: number; readonly reduced: boolean }) {
@@ -50,8 +50,8 @@ function Tag(props: { readonly heart: Heart; readonly u: number; readonly reduce
   const causes =
     heart.unknown.length === 0
       ? undefined
-      : heart.unknown.map((x, i) => <Sym key={i} name={x.why === "hiddenIntents" ? "hidden" : "deck"} size={17 * u} style={{ color: "var(--glyph)" }} />);
-  return <HeartTag loss={heart.loss} causes={causes} label={`${heart.tip.title}. ${heart.tip.line}`} scale={u} attrs={{ ...tip, "data-heart-unknown": heart.unknown.map((x) => x.why).join(" ") || undefined }} />;
+      : heart.unknown.map((x, i) => <Sym key={i} name={x.why === "unseenCard" ? "deck" : "hidden"} size={17 * u} style={{ color: "var(--glyph)" }} />);
+  return <HeartTag loss={heart.loss} gold={heart.gold} causes={causes} label={`${heart.tip.title}. ${heart.tip.line}`} scale={u} attrs={{ ...tip, "data-heart-unknown": heart.unknown.map((x) => x.why).join(" ") || undefined }} />;
 }
 
 export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart: Heart | null; readonly after: PlayAfter | null; readonly reduced: boolean }) {
@@ -73,10 +73,9 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
         <RowChip sym={d.sym} n={pv.drunk} kind={d.hurt ? "hurt" : "board"} u={u} reduced={props.reduced} tip={d.tip} attrs={{ "data-region": "drunk", "data-drunk": pv.drunk, "data-next-drunk": drinking.next?.drunk, "data-drunk-miss": d.chances?.miss, "data-drunk-dead": d.chances?.dead }}>
           {d.chances !== null && (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 1 * u, marginLeft: 3 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 16 * u), lineHeight: 1 }}>
-              <Sym name="miss" size={Math.max(12, 15 * u)} style={{ color: "var(--glyph)" }} />
-              {pct(d.chances.miss)}
-              <Sym name="dead" size={Math.max(12, 15 * u)} style={{ color: "var(--glyph)", marginLeft: 2 * u }} />
-              {pct(d.chances.dead)}
+              {/* A thing that cannot happen yet is not said. */}
+              {d.chances.miss > 0 && <><Sym name="miss" size={Math.max(12, 15 * u)} style={{ color: "var(--glyph)" }} />{pct(d.chances.miss)}</>}
+              {d.chances.dead > 0 && <><Sym name="dead" size={Math.max(12, 15 * u)} style={{ color: "var(--glyph)", marginLeft: 2 * u }} />{pct(d.chances.dead)}</>}
               {d.mayRise && <Sym name="hidden" size={Math.max(12, 13 * u)} />}
             </span>
           )}
@@ -90,23 +89,24 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
           ghost
           u={u}
           reduced={props.reduced}
-          tip={{ title: `Drunk ${drink.drunk} after this card`, line: drink.next === "unknown" ? "Cards you haven't seen yet can change this." : drink.next === null ? `At ${drinking.free} or under it does nothing.` : `${drink.next.text}.` }}
+          tip={{ page: "t:drunk", title: `Drunk ${drink.drunk} after this card`, line: drink.next === "unknown" ? "Cards you haven't seen yet can change this." : drink.next === null ? `At ${drinking.free} or under it does nothing.` : `${drink.next.text}.` }}
           attrs={{ "data-drink-preview": drink.drunk, "data-preview": "true" }}
         />
       )}
       {/* V11: what the next turn starts with, one effect a line in the observation's words. */}
-      {enc.nextTurn.length > 0 && <RowChip sym="next" n={enc.nextTurn.length > 1 ? enc.nextTurn.length : null} kind="help" u={u} reduced={props.reduced} tip={{ title: "Next turn", line: `${enc.nextTurn.join(". ")}.` }} attrs={{ "data-next-turn": enc.nextTurn.length }} />}
+      {enc.nextTurn.length > 0 && <RowChip sym="next" n={enc.nextTurn.length > 1 ? enc.nextTurn.length : null} kind="help" u={u} reduced={props.reduced} tip={{ page: "t:turn", title: "Next turn", line: `${enc.nextTurn.join(". ")}.` }} attrs={{ "data-next-turn": enc.nextTurn.length }} />}
     </>
   );
+  const { tabIndex: _, ...tip } = useTip({ title: `HP ${hp} of ${max}`, line: "At 0 the run is over.", page: "t:hp" }, { reduced: props.reduced });
   return (
-    <div data-region="player-plate" className={bare ? undefined : "plate"} style={at(layout.playerPlate, { height: undefined, minHeight: layout.playerPlate.h, padding: bare ? 0 : "3px 6px", zIndex: "var(--z-live)", display: "flex", flexDirection: "column", gap: 5 * u })}>
+    <div {...tip} data-region="player-plate" className={bare ? undefined : "plate"} style={plateAt(layout, layout.playerPlate, { padding: bare ? 0 : "3px 6px", zIndex: "var(--z-live)", display: "flex", flexDirection: "column", gap: 5 * u })}>
       <span style={{ display: "flex", alignItems: "center", gap: 6 * u }}>
-        {pv.block > 0 && <BlockShield n={pv.block} u={u} attr="data-block" reduced={props.reduced} />}
+        {pv.block > 0 && <BlockShield m={m} n={pv.block} u={u} attr="data-block" reduced={props.reduced} />}
         <HpNumbers hp={hp} max={max} u={u} attr="data-hp" />
         <HpBar hp={hp} max={max} loss={loss} height={12 * u} label={`HP ${hp} of ${max}${loss > 0 ? `; ending the turn now leaves ${Math.max(0, hp - loss)}` : ""}`} />
         {heart !== null && <Tag heart={heart} u={u} reduced={props.reduced} />}
       </span>
-      <StatusRow statuses={pv.statuses} u={u} reduced={props.reduced} extra={extra} />
+      <StatusRow statuses={pv.statuses} u={u} room={Math.max(layout.playerPlate.w, (layout.enemyPlates[0]?.x ?? layout.backdrop.w) - 10 * u - layout.playerPlate.x)} reduced={props.reduced} extra={extra} extras={`${pv.drunk}|${drinking.next?.drunk ?? ""}|${drink?.drunk ?? ""}|${d.chances?.miss ?? 0},${d.chances?.dead ?? 0}|${enc.nextTurn.length}`} />
     </div>
   );
 }

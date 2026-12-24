@@ -4,21 +4,16 @@
 // the rest in draw/). Every image the client shows comes through
 // `resolveAsset`; nothing else builds an art path.
 
-import type { CardSymbol, Content } from "@yard/core";
+import type { Content } from "@yard/core";
+import { noir } from "@yard/content-noir";
 import type { ArtManifest, ArtStatus, CatalogRow, HubManifest, ManifestPerson, Polygon } from "./catalog.ts";
-import { artIdOf, parseManifest } from "./catalog.ts";
-import { CATALOG } from "./catalog.gen.ts";
-import { emblemSvg } from "./draw/emblem.ts";
-import { motifSvg } from "./draw/motif.ts";
-import { dutySvg, panelSvg } from "./draw/plate.ts";
-import { hubSvg } from "./draw/hub.ts";
-import { stagePropSvg } from "./draw/stage-props.ts";
+import { artIdOf, buildCatalog, parseManifest, selvesOf, standsAsHimself } from "./catalog.ts";
+import { HASHES, fileAt } from "./carried.ts";
 import { svgUrl } from "./draw/seed.ts";
-import { personBustSvg, personFigureSvg } from "../../assets/busts.ts";
-import { ALT_FIGURES, DRAWN_AS_ENEMY, FIGURES } from "../../assets/cast.ts";
-import { figureSvg } from "../../assets/figures.ts";
-import { actPlateSvg, casePlateSvg, districtPlateSvg } from "../../assets/plates.ts";
-import type { DistrictId } from "../../assets/settings.ts";
+import { KNOWN } from "./known.ts";
+import type { Tables } from "./tables.ts";
+import { add } from "./tables.ts";
+import { CAST_AS, WEARS } from "../../assets/cast.ts";
 import { skin } from "../theme/skin.ts";
 
 export type AssetStatus = "real" | "standin" | "drawn";
@@ -30,7 +25,8 @@ export type Resolved = {
   readonly url: string | null;
 };
 
-const rows = new Map<string, CatalogRow>(CATALOG.map((r) => [r.key, r]));
+/** Made here from the content, as catalog.gen.ts is: the list itself would be 16 KB of the page's script. */
+const rows = new Map<string, CatalogRow>(buildCatalog(noir.content).map((r) => [r.key, r]));
 let content: Content | null = null;
 let status: ArtStatus = { style: skin.art, source: null, real: {}, standins: {} };
 let manifest: ArtManifest | null = null;
@@ -43,17 +39,61 @@ export function artBase(): string {
   return `art/${skin.art}/`;
 }
 
+/** What a build carries of the art (carried.ts), or null where the page has to ask. */
+function carriedStatus(): ArtStatus | null {
+  const real: Record<string, string> = {};
+  const standins: Record<string, string> = {};
+  for (const path of Object.keys(HASHES)) {
+    if (!path.startsWith(artBase())) continue;
+    const file = path.slice(artBase().length);
+    const [into, name] = file.startsWith("standin/") ? [standins, file.slice("standin/".length)] : [real, file];
+    into[name.replace(/\.\w+$/, "")] = name;
+  }
+  return Object.keys(real).length === 0 ? null : { style: skin.art, source: "the build", real, standins };
+}
+
 /**
- * Loads the status file and the finals' manifest that scripts/sync-art.ts wrote. Without a status every key is
- * drawn; without a manifest every figure stands at its role's height (stage/actors.ts).
+ * Learns which pictures there are and how the art measured them: from the build itself where it carries them, else from
+ * the status file and the finals' manifest scripts/sync-art.ts wrote. Without a status every key is drawn; without a
+ * manifest every figure stands at its role's height (stage/actors.ts).
  */
-export async function initAssets(c: Content, fetchStatus: () => Promise<ArtStatus | null> = () => fetchJson("status.json") as Promise<ArtStatus | null>, fetchManifest: () => Promise<unknown> = () => fetchJson("manifest.json")): Promise<void> {
+export async function initAssets(
+  c: Content,
+  fetchStatus: () => Promise<ArtStatus | null> = async () => carriedStatus() ?? ((await fetchJson("status.json")) as ArtStatus | null),
+  fetchManifest: () => Promise<unknown> = async () => KNOWN.manifest ?? (await fetchJson("manifest.json")),
+): Promise<void> {
   content = c;
   drawn.clear();
   const [s, m] = await Promise.all([fetchStatus(), fetchManifest()]);
   status = s ?? { style: skin.art, source: null, real: {}, standins: {} };
   manifest = parseManifest(m);
 }
+
+/** How often the page has learnt of more pictures: whoever draws by the tables draws again when it changes (App.tsx). */
+let learnt = 0;
+const ears = new Set<() => void>();
+export const timesLearnt = (): number => learnt;
+export const onLearnt = (fn: () => void): (() => void) => {
+  ears.add(fn);
+  return () => void ears.delete(fn);
+};
+
+/** The rest of the page's tables has come (parts.ts PICTURES): what was made from the first of them is made again. */
+export function learn(rest: Tables): void {
+  add(KNOWN, rest);
+  rows.clear();
+  for (const r of buildCatalog(noir.content)) rows.set(r.key, r);
+  status = carriedStatus() ?? status;
+  manifest = parseManifest(KNOWN.manifest) ?? manifest;
+  drawn.clear();
+  learnt++;
+  for (const fn of [...ears]) fn();
+}
+
+/** Whether every picture of a case is known: the opening's from the start, any other's once the rest of the tables has come. */
+export const knowsCase = (id: string): boolean => KNOWN.cases === null || KNOWN.cases.has(id);
+/** Whether every picture there is is known. */
+export const knowsAll = (): boolean => KNOWN.cases === null;
 
 async function fetchJson(file: string): Promise<unknown> {
   try {
@@ -85,7 +125,16 @@ const NO_HUB: HubManifest = { map: null, office: null, shops: {} };
 
 /** A bystander's figure in the manifest (rule 184), placed and sized by its own entry. */
 export function personEntry(who: string): ManifestPerson | undefined {
-  return manifest?.people[who];
+  // By the painting he stands in: a guest painted as a fighter too (Ma Mulcahy) is measured among those.
+  const [kind, name] = (rows.get(`person/${who}`)?.file ?? "").split(".");
+  return (name === undefined ? undefined : kind === "char" ? manifest?.characters[name] : manifest?.people[name]) ?? manifest?.people[who] ?? manifest?.people[WEARS[who] ?? ""];
+}
+
+/** The file a key's own painting is, or its parent's where it has none on disk, without its ending. */
+export function paintedFile(key: string): string | null {
+  const own = rows.get(key);
+  const up = own?.parent == null ? undefined : rows.get(own.parent);
+  return [own, up].find((r) => r !== undefined && status.real[r.file] !== undefined)?.file ?? null;
 }
 
 /**
@@ -97,7 +146,7 @@ export function personEntry(who: string): ManifestPerson | undefined {
 export function leftFacing(pose: string): string | null {
   if (manifest?.characters["augie"]?.poses.includes(`${pose}.left`) !== true) return null;
   const file = status.real[`char.augie.${pose}.left`];
-  return file === undefined ? null : `${artBase()}${file}`;
+  return file === undefined ? null : fileAt(`${artBase()}${file}`);
 }
 
 /**
@@ -113,7 +162,7 @@ export function morePoses(id: string): readonly string[] {
 /** The URL of one of a figure's `morePoses`, or null when the manifest does not list it or its file is not on disk. */
 export function morePoseUrl(id: string, pose: string): string | null {
   if (!morePoses(id).includes(pose)) return null;
-  return `${artBase()}${status.real[`char.${artIdOf(id)}.${pose}`]!}`;
+  return fileAt(`${artBase()}${status.real[`char.${artIdOf(id)}.${pose}`]!}`);
 }
 
 /** The pose the stage draws for Augie at a step: the left-facing one where the art has it and the step faces left. */
@@ -125,6 +174,9 @@ export function drawnPose(pose: string, faces: "left" | "right"): string {
 export function plateKeyOf(caseId: string, act: number): string {
   return rows.has(`bg/case/${caseId}`) ? `bg/case/${caseId}` : `bg/act/${act}`;
 }
+
+/** The catalog key of the picture a fight stands on: its place's own, or without an art row the case's or its act's. */
+export const plateOf = (plate: string, caseId: string, act: number): string => (catalogRow(plate) !== null ? plate : plateKeyOf(caseId, act));
 
 /**
  * Whether it rains on a background, as the finals' manifest says (tools/art/finals.ts `raining`). owner 2026-12-03:
@@ -160,13 +212,19 @@ const STRANGERS = "a yard man";
 /**
  * The figure a cast enemy is drawn as (art top-up 3, 2026-12-05): an enemy shown under name `cast` takes the first
  * figure the finals' manifest lists for it (`casts[enemy][cast]`) that no other standing enemy is drawn as (`taken`)
- * and whose idle is on disk; one shown under no name takes a stranger's (`STRANGERS`); null when there is none, and it
- * is drawn as its own kind.
+ * and whose idle is on disk; one shown under no name takes a stranger's (`STRANGERS`), or the next of the people its kind
+ * is painted as (assets/acts/ `painted`), and round again; null when there is none, and it is drawn as its own kind.
  */
-export function castFigure(enemy: string, cast: string | null, taken: ReadonlySet<string>): string | null {
+export function castFigure(enemy: string, cast: string | null, taken: Iterable<string>): string | null {
   if (manifest === null) return null;
-  const free = (figs: readonly string[] | undefined) => figs?.find((f) => !taken.has(f) && status.real[`char.${f}.idle`] !== undefined) ?? null;
+  const drawn = [...taken];
+  const selves = cast === null ? selvesOf(enemy) : [];
+  const times = (f: string) => drawn.filter((d) => d === f).length;
+  if (selves.length > 0) return selves.reduce((a, b) => (times(b) < times(a) ? b : a));
+  const free = (figs: readonly string[] | undefined) => figs?.find((f) => !drawn.includes(f) && status.real[`char.${f}.idle`] !== undefined) ?? null;
   if (cast === null) return free(manifest.casts[enemy]?.[STRANGERS]);
+  const himself = CAST_AS[cast];
+  if (himself !== undefined) return standsAsHimself(himself) ? free([himself]) : null;
   // One person is one figure whatever enemy shows them (screen look 5, defect 5, 2026-12-05: Stanley Kowalczyk as a
   // Pickpocket and Fritz Haller as a Mugger were the generic figures, though each has his own painting as a Debtor). A
   // name with several figures ("a yard man") is a kind of person, not one, and stays its own enemy's.
@@ -176,6 +234,11 @@ export function castFigure(enemy: string, cast: string | null, taken: ReadonlySe
 /** Whether an enemy kind is drawn as the people it is cast as (the manifest lists figures for it): its own face is no one's. */
 export function castsFigures(enemy: string): boolean {
   return manifest?.casts[enemy] !== undefined;
+}
+
+/** The pictures there are, by name, and the art's manifest, for the checks and the test hooks. */
+export function artStatus(): ArtStatus {
+  return status;
 }
 
 /** Where the real art came from (status.json `source`), for the test hooks. */
@@ -193,61 +256,23 @@ function recolour(standin: string, act: number): string {
   return standin;
 }
 
+/** A catalog row's drawing as SVG, or null where code draws none. */
+export type Draws = (row: CatalogRow, act: number, content: Content | null) => string | null;
+let draws: Draws | null = null;
+
+/** The drawings in code have come (drawings.ts): until then a key with no painting has no picture. */
+export function drawWith(d: Draws): void {
+  draws = d;
+}
+
+/** Whether a key has no picture only because the drawings have not come: whoever shows it asks for them (parts.ts DRAWINGS). */
+export const undrawn = (r: Resolved | null): boolean => draws === null && r !== null && r.url === null && r.row.kind !== "scene";
+
 function drawing(row: CatalogRow, act: number): string | null {
   const cacheKey = `${row.key}@${act}`;
   const hit = drawn.get(cacheKey);
   if (hit !== undefined) return hit;
-  let svg: string | null = null;
-  switch (row.kind) {
-    case "char":
-      svg = figureSvg(row.contentId, row.role ?? "bruiser", row.pose ?? "idle", row.act ?? act);
-      break;
-    case "person": {
-      const enemy = DRAWN_AS_ENEMY[row.contentId];
-      const drawable = (FIGURES as readonly string[]).includes(row.contentId) || (ALT_FIGURES as readonly string[]).includes(row.contentId);
-      // The stations' figures (catalog HUB_FIGURES) have no drawing: the bust stands in for them (hub/city.ts figureOf).
-      svg = enemy !== undefined ? figureSvg(enemy, "minion", "idle", act) : drawable ? personFigureSvg(row.contentId as (typeof FIGURES)[number], row.facing, act) : null;
-      break;
-    }
-    case "bust":
-      svg = personBustSvg(row.contentId, act);
-      break;
-    case "bgCase":
-      svg = casePlateSvg(row.contentId, row.act ?? act);
-      break;
-    case "bgDistrict":
-      svg = districtPlateSvg(row.contentId as DistrictId, act);
-      break;
-    case "bgAct":
-      svg = actPlateSvg(row.act ?? act);
-      break;
-    case "scene":
-      svg = null;
-      break;
-    case "fx":
-      svg = stagePropSvg(row.contentId);
-      break;
-    case "card": {
-      const def = content?.cards[row.contentId as keyof Content["cards"]];
-      const symbols: readonly CardSymbol[] = def === undefined || def.type === "junk" ? [] : def.symbols;
-      svg = def === undefined ? null : motifSvg(def, symbols, act);
-      break;
-    }
-    case "relic": {
-      const def = content?.relics[row.contentId as keyof Content["relics"]];
-      svg = def === undefined ? null : emblemSvg(def, act);
-      break;
-    }
-    case "panel":
-      svg = panelSvg(row.contentId);
-      break;
-    case "duty":
-      svg = dutySvg(row.contentId);
-      break;
-    case "hub":
-      svg = hubSvg(row.key);
-      break;
-  }
+  const svg = draws?.(row, act, content) ?? null;
   const url = svg === null ? null : svgUrl(svg);
   if (url !== null) drawn.set(cacheKey, url);
   return url;
@@ -261,13 +286,13 @@ export function resolveAsset(key: string, act: number): Resolved | null {
     return null;
   }
   const real = status.real[row.file] ?? (row.parent === null ? undefined : status.real[rows.get(row.parent)?.file ?? ""]);
-  if (real !== undefined) return { row, status: "real", url: `${artBase()}${real}` };
+  if (real !== undefined) return { row, status: "real", url: fileAt(`${artBase()}${real}`) };
   // Nothing is mirrored (the maintainer's ruling, 2026-12-03: B's light comes from the upper left in screen space, so
   // every pose is painted facing the way it is shown). A stand-in that faces the wrong way is drawn in code instead.
   if (row.standin !== null && row.standinFacing === row.facing) {
     const name = recolour(row.standin, act);
     const file = status.standins[name];
-    if (file !== undefined) return { row, status: "standin", url: `${artBase()}standin/${file}` };
+    if (file !== undefined) return { row, status: "standin", url: fileAt(`${artBase()}standin/${file}`) };
   }
   return { row, status: "drawn", url: drawing(row, act) };
 }

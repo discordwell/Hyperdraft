@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Board } from '../types';
-import { agreed, changeAt, fatesOf, valueAt, zoneOf, zonesOf } from './compare';
+import { agreed, changeAt, dealsHand, fatesOf, valueAt, zoneOf, zonesOf } from './compare';
 
 const board = (you: object, foe: object, cards: Record<string, object>, more: object = {}): Board =>
   ({ turn: 1, you, foe, cards: Object.fromEntries(Object.entries(cards).map(([id, c]) => [id, { name: id, ...c }])), ...more }) as Board;
@@ -66,4 +66,13 @@ describe('what changes between two boards', () => {
     const two = board({ hand: ['y'], used: ['x'] }, { life: 6 }, { x: {}, y: {}, imp: { health: 1 } });
     expect(agreed(now, one, two)).toEqual({ ...now, foe: one.foe, cards: one.cards });
   });
+});
+
+it('knows a hand that is dealt before the first turn from cards that are drawn', () => {
+  const holds = (turn: number, ...hand: string[]) => board({ hand }, {}, Object.fromEntries(hand.map((id) => [id, {}])), { turn });
+  const start = holds(0), first = holds(0, 'a', 'b', 'c', 'd', 'e');
+  expect(dealsHand(start, first, start)).toBe(true);
+  expect(dealsHand(first, holds(0, 'v', 'w', 'x', 'y', 'a'), start)).toBe(true); // one of the old ones came again
+  expect(dealsHand(first, holds(0, 'a', 'b', 'c', 'd', 'x'), start)).toBe(false); // one swapped
+  expect(dealsHand(holds(1), holds(1, 'a', 'b', 'c'), start)).toBe(false); // in the middle of a match
 });

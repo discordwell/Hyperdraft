@@ -19,9 +19,11 @@ import type { Weight } from "../shared/theme/weight.ts";
 import { ACT_LEAD, heavyBlow, hitPause, stepOutMs, weightOf } from "../shared/theme/weight.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
+import type { Ease } from "./motion.ts";
 import type { IdleSeed } from "./rig.ts";
 import { hash01, idleSeed, shakeAt } from "./rig.ts";
-import type { StageScene } from "./scene.ts";
+import { mannerOf } from "./manner.ts";
+import type { StagePerson, StageScene } from "./scene.ts";
 
 /** A figure on the stage: "augie", an enemy by its uid, or one in the picture but not in the fight, by its scene key ("p:landlady", "w:1:0"). */
 export type Who = "augie" | number | `p:${string}` | `w:${string}`;
@@ -228,6 +230,9 @@ const RIGID: ReadonlySet<string> = new Set(["lamplighter", "ragpicker", "ragman"
 /** How a blow is thrown (4.6), from the intent's `how` and the attacker's class; Augie's Attack at every enemy sweeps. */
 export type Throw = "blow" | "raise" | "shot" | "throw" | "bite" | "sweep";
 
+/** How a figure gets from one place to another in `steps` strides: one who glides, in none. */
+const gaitOf = (r: Rig, steps: number): Ease => (mannerOf(r.id)?.goes === "glides" ? ease.inOut : strides(steps));
+
 /** A blow struck hand to hand: its figure goes to its victim. A shot, a thrown bottle and a call stay where they stand. */
 function melee(t: Throw | null): boolean {
   return t === "blow" || t === "raise" || t === "bite";
@@ -235,6 +240,16 @@ function melee(t: Throw | null): boolean {
 
 /** The stage punch shakes and settles over this long (4.9; long enough to see at 30 frames a second). */
 const PUNCH_MS = 260;
+/** Going down to the floor, and getting up off it (ms at Normal), and how dark one lying there is drawn. */
+const LIE_MS = 340;
+const STAND_MS = 620;
+/** One who goes down through the floor, and comes up through it again (manner.ts `sinks`). */
+const SINK_MS = 1300;
+const LYING_VALUE = 0.55;
+/** How dark one out of the light is drawn, and how long the light takes going from one man to the next (ms at Normal). */
+const DARK_VALUE = 0.16;
+const BEAM_MS = 420;
+
 /** A boss holds its defeat painting this long before it crumples, inks and drains (named, 4.10: its fall 400 to 800 ms). */
 const BOSS_FALL = 400;
 /**
@@ -242,12 +257,16 @@ const BOSS_FALL = 400;
  * starts where the one before had its head and comes down faster and faster, landing with dust (art top-up 4).
  */
 export const FALL_MS = 120;
+/** A fall made by his joints alone, from his feet to his back on the floor (body.ts `down`). */
+export const JOINTED_FALL_MS = 340;
 /**
  * A figure with a fall painting that is no boss (Big Sal, the Peacoat) holds it in colour this long after it lands, then
  * inks and drains, its drain running on past the `defeated` beat's 400 ms; the beat is no longer (4.10).
  */
 const FALLEN_HOLD = 170;
 const FALLEN_DRAIN = 220;
+/** How long a painted man takes to run off his picture. */
+const RUN_MS = 1100;
 /** How long Augie settles on in a card's painting after its first beat: past the end of most plays, which cut it short. */
 const SETTLE_MS = 700;
 /** A hit of this much or more that gets through puts Augie on one knee, where his stagger is painted (art top-up 4). */
@@ -272,12 +291,16 @@ export type Rig = {
   /** The catalog id: "augie", an enemy id, or a person id. */
   id: string;
   role: string;
-  /** The pose it stands in at rest: Augie's step's pose (encounter v2 2.6), "idle" for everyone else. */
+  /** The pose it stands in at rest: Augie's step's pose (encounter v2 2.6), "seated" or "asleep" for one painted waiting so, "idle" for everyone else. */
   rest: string;
   /** A waiting figure's wave. */
   wave: number | null;
   /** The opening a figure is seen through (a way's, the cab's window), on the canvas: it is drawn clipped to it; null for none. */
   clip: readonly { readonly x: number; readonly y: number }[] | null;
+  /** The foot of the pole a figure stands on top of, on the canvas (scene.ts `StagePerson.pole`); null for none. */
+  pole: NonNullable<StagePerson["pole"]> | null;
+  /** Asleep on his feet (scene.ts `StagePerson.asleep`). */
+  asleep: boolean;
   /** Where the face of a figure seen from the chest up through an opening shows, on the canvas; null otherwise. */
   face: { readonly x: number; readonly y: number } | null;
   /** +1 faces right (Augie), -1 faces left (enemies): the way toward the other side. */
@@ -320,10 +343,14 @@ export type Rig = {
   readonly grow: Channel;
   /** Its value, 1 as painted: a bystander a little darker, a waiting figure a fifth, a wave brightening as it walks in. */
   readonly value: Channel;
+  /** Out of the light (scene.ts `dark`), which its value is drawn by. */
+  dark: boolean;
   /** A waiting figure's rim, 0 unlit to 1 lit (rule 179's tell). */
   readonly rim: Channel;
   /** How much of it shows: a bystander fades in and out of the picture. */
   readonly alpha: Channel;
+  /** 0 on his feet, 1 flat on the floor: one beaten who will get up again (core engine/down.ts). */
+  readonly lie: Channel;
   shake: Shake | null;
   /** The paper flash's window (§8.1: 48 ms, at most 3 a second). */
   flash: { readonly t0: number; readonly t1: number } | null;
@@ -352,9 +379,9 @@ export type Rig = {
   /**
    * Its act's wind-up still to come: from when, to the blow, and the earliest its raise painting may show (its act's start,
    * or the end of a reaction). A reaction before the blow (a Bleeding tick at the act's start, a status, a trigger) plays
-   * first and the wind-up is laid again after it, so neither erases the other.
+   * first and the wind-up is laid again after it, so neither erases the other. `pose`: the pose the blow will land in.
    */
-  coil: { readonly from: number; readonly blow: number; readonly raise: number } | null;
+  coil: { readonly from: number; readonly blow: number; readonly raise: number; readonly pose: string } | null;
   /** When the stage first drew it, on the client's clock (app.ts): its breath starts from there, so a room starts out of step. */
   born: number;
   /**
@@ -419,6 +446,8 @@ export type DirectorEnv = {
    * `guard` and `stagger`, a `defeat` fall, a second attack, `attack2`). Without one, or without this, it moves as before.
    */
   painted?(who: Who, pose: string): boolean;
+  /** Whether a figure does `pose` by the joints of the body it stands in, having no painting of it (body.ts `Act`). */
+  jointed?(who: Who, pose: string): boolean;
   /**
    * Where the top of a figure's head stands in `pose`, from its feet, in px as drawn at rest (actors.ts `headIn`), or null
    * until loaded: a change of painting after a blow is blended for as long as its head has to travel (`blendMs`).
@@ -427,6 +456,9 @@ export type DirectorEnv = {
   /** Whether the play of `card` is a Block card (no Attack; Block is its first effect): Augie puts his guard up. */
   guards?(card: number): boolean;
 };
+
+/** How long a pole takes to go over with whoever is on it and to come back, ms. */
+const SHAKES = { over: 170, back: 260 } as const;
 
 /** The key a person's old painting fades out under when a beat repaints them (`Director.repaint`). */
 function paintedOut(who: Who, id: string): Who {
@@ -449,6 +481,8 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     rest: "idle",
     wave: null,
     clip: null,
+    pole: null,
+    asleep: false,
     face: null,
     side,
     weight: "medium",
@@ -472,8 +506,10 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     dy: new Channel(0),
     grow: new Channel(1),
     value: new Channel(1),
+    dark: false,
     rim: new Channel(0),
     alpha: new Channel(1),
+    lie: new Channel(0),
     shake: null,
     flash: null,
     walk: null,
@@ -585,6 +621,9 @@ export class Director {
   private rowKnown = false;
   private rowJump = false;
 
+  /** When the last card was played (manner.ts `listens`). */
+  heard = Number.NEGATIVE_INFINITY;
+
   constructor(env: DirectorEnv) {
     this.env = env;
   }
@@ -609,9 +648,14 @@ export class Director {
     this.placeNow = { plate: scene.plateKey, mirror: scene.mirror };
     const live = new Set<Who>(["augie"]);
     this.putAugie(scene, t);
+    this.rigs.get("augie")!.lie.place(scene.augie.lies === true ? 1 : 0);
     for (const e of scene.enemies) {
       live.add(e.uid);
+      const known = this.rigs.has(e.uid);
       this.put(e.uid, e.id, e.role, e.feet.x, e.feet.y, e.height, -1, t);
+      this.lay(e.uid, e.down === true, known ? t : null);
+      this.darken(e.uid, e.dark === true, known ? t : null);
+      if (e.rests !== undefined) this.settle(e.uid, e.rests, known ? t : null);
     }
     for (const p of scene.people) {
       // Painted into the plate (the trapped sandhog in Section Four): placed for its name, never drawn over the painting.
@@ -619,7 +663,7 @@ export class Director {
       const key = p.key as Who;
       live.add(key);
       this.putExtra(key, "person", p.drawn, "person", null, p.feet.x, p.feet.y, p.height, false, t);
-      Object.assign(this.rigs.get(key)!, { clip: p.clip, face: p.face });
+      Object.assign(this.rigs.get(key)!, { clip: p.clip, face: p.face, pole: p.pole ?? null, asleep: p.asleep === true });
     }
     for (const w of scene.waiting) {
       if (this.cameIn.has(w.wave)) continue;
@@ -749,7 +793,7 @@ export class Director {
         const at = Math.max(t, r.walk?.t1 ?? t, this.exitsEnd());
         const ms = Math.max(beat.slide, walkMs(shift, this.width));
         const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
-        r.slot.to(at, ms, x, strides(steps));
+        r.slot.to(at, ms, x, gaitOf(r, steps));
         this.stride(r, at, ms, steps);
       }
     }
@@ -795,7 +839,11 @@ export class Director {
       return;
     }
     const moved = Math.abs(r.slot.final() - x) > 0.5 || Math.abs(r.feetY - y) > 0.5;
-    if (moved && !this.reduced && !this.snapped && swap === null) {
+    if (moved && r.pole !== null && !this.reduced && !this.snapped && swap === null) {
+      // The pole he is on leans: over too far, back, and there it stays.
+      const by = x - r.slot.final();
+      r.slot.to(t, SHAKES.over, x + by * 0.8, ease.out).to(t + SHAKES.over, SHAKES.back, x - by * 0.4, ease.inOut).to(t + SHAKES.over + SHAKES.back, SHAKES.back, x, ease.inOut);
+    } else if (moved && !this.reduced && !this.snapped && swap === null) {
       const ms = walkMs(x - r.slot.final(), this.width);
       r.slot.to(t, ms, x, ease.inOut);
       r.dy.set(t, r.feetY + r.dy.at(t) - y).to(t, ms, 0, ease.inOut);
@@ -893,7 +941,7 @@ export class Director {
     const ms = from === null ? beat.walk : walkMs(Math.hypot(x - start.x, start.y - r.feetY), this.width);
     // In strides, down and forward with each (`STRIDE`).
     const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
-    const gait = strides(steps);
+    const gait = gaitOf(r, steps);
     r.slot.place(start.x);
     r.slot.to(t, ms, x, gait);
     r.dy.set(t, start.y - r.feetY).to(t, ms, 0, gait);
@@ -956,6 +1004,7 @@ export class Director {
 
   /** A card leaves the hand to resolve: Augie takes its pose (§8.2). An attack winds up and waits for its hit. */
   playCard(card: number, t: number): void {
+    this.heard = t;
     const a = this.rigs.get("augie");
     if (a === undefined) return;
     this.light("augie", t);
@@ -1119,10 +1168,12 @@ export class Director {
         }
       }
       // A raise painting shows from the wind-up, or while it steps out of the row (never held still before either).
-      r.coil = { from, blow, raise: r.approach > 0 ? t : from };
+      r.coil = { from, blow, raise: r.approach > 0 ? t : from, pose: this.strikePose(r, 1) };
       this.windUp(r);
     } else if (!this.reduced) {
-      // Anything else (Block, a buff, a Junk card, a call): a step into the light and a brace.
+      // Anything else (Block, a buff, a Junk card, a call): a step into the light and a brace, or his own move.
+      // Of one who strikes nobody the painted blow is that move (the bandsman blows his tuba).
+      if (this.env.jointed?.(uid, "move") === true) r.pose.cut(t, this.env.painted?.(uid, "attack") === true ? "attack" : "move");
       r.lunge.to(t, beat.windUp, 12 * this.scale(), ease.out);
       r.squash.to(t, beat.windUp, 0.04, ease.out).to(t + beat.windUp, 160, 0, ease.out);
     }
@@ -1162,7 +1213,7 @@ export class Director {
   private rewind(r: Rig, after: number): void {
     const c = r.coil;
     if (c === null || c.blow <= after) return;
-    r.coil = { from: Math.min(Math.max(c.from, after), c.blow - 60), blow: c.blow, raise: Math.max(c.raise, Math.min(after, c.blow - 60)) };
+    r.coil = { from: Math.min(Math.max(c.from, after), c.blow - 60), blow: c.blow, raise: Math.max(c.raise, Math.min(after, c.blow - 60)), pose: c.pose };
     this.windUp(r);
   }
 
@@ -1321,7 +1372,7 @@ export class Director {
    */
   private goOut(r: Rig, t0: number, ms: number): void {
     const steps = Math.max(1, Math.round(ms / 110));
-    r.lunge.to(t0, ms, r.approach, strides(steps));
+    r.lunge.to(t0, ms, r.approach, gaitOf(r, steps));
     this.stride(r, t0, ms, steps);
     r.tilt.to(t0, Math.min(90, ms / 2), this.lv(4 * DEG), ease.out);
   }
@@ -1345,7 +1396,7 @@ export class Director {
   private walkHome(r: Rig, t: number, ms?: number): void {
     const walk = this.walkBack(r);
     const steps = Math.max(2, Math.round(walk / STRIDE.ms));
-    r.lunge.to(t, walk, 0, strides(steps));
+    r.lunge.to(t, walk, 0, gaitOf(r, steps));
     this.stride(r, t, walk, steps);
     r.homing = t + walk;
     this.home(r, t, ms);
@@ -1500,10 +1551,10 @@ export class Director {
    * A fall into the painting just cut to (art top-up 4): it starts where the painting before had its head and comes down
    * faster and faster (rig.ts `sample`'s `from`), landing with a squash and dust, and a heavy's or a boss's stage shake.
    */
-  private fallInto(r: Rig, t: number): void {
-    if (this.reduced) return;
-    r.fall = { t0: t, ms: FALL_MS };
-    const land = t + FALL_MS;
+  private fallInto(r: Rig, t: number, ms: number = FALL_MS): void {
+    if (this.reduced || mannerOf(r.id) !== null) return;
+    r.fall = { t0: t, ms };
+    const land = t + ms;
     r.squash.set(land, 0.07).to(land, 220, 0, ease.out);
     this.dust(r, land, 1.4);
     const px = CLASS[r.weight].punch;
@@ -1512,7 +1563,7 @@ export class Director {
 
   /** Dust at a figure's feet (4.9), `size` times half its width. */
   private dust(r: Rig, t: number, size: number): void {
-    if (this.reduced) return;
+    if (this.reduced || mannerOf(r.id) !== null) return;
     this.fx.push({ kind: "dust", who: r.who, t0: t, t1: t + 300, size });
   }
 
@@ -1762,7 +1813,8 @@ export class Director {
     // When it comes into its rest painting: later than `back` through a recover painting.
     let home = back;
     if (h.through > 0) {
-      const hurt = h.through >= STAGGER_AT && this.has(v, "stagger") ? "stagger" : hurtPose(v);
+      // A man hit in his chair is rocked in it: his flinch is painted on his feet.
+      const hurt = v.rest === "seated" && !h.kill ? v.rest : h.through >= STAGGER_AT && this.has(v, "stagger") ? "stagger" : hurtPose(v);
       v.pose.cut(t, hurt);
       // A kill holds the painting into the fall (`hp`): no way back to rest.
       if (!h.kill) home = this.backToRest(v, hurt, back);
@@ -2025,9 +2077,18 @@ export class Director {
    * it falls (4.7). Fled: stumbles and backs off to the right into the dark (§8.5), still facing the fight: nothing is
    * mirrored (the maintainer's ruling, 2026-12-03).
    */
-  defeat(uid: number, how: "killed" | "fled", t: number): void {
+  defeat(uid: number, how: "killed" | "fled", t: number, getsUp = false): void {
     const r = this.rigs.get(uid);
     if (r === undefined) return;
+    if (getsUp) {
+      r.pose.cut(t, "hit");
+      r.lunge.to(t, 200, 0, ease.out);
+      r.knock.to(t, 200, 0, ease.out);
+      if (this.lamp === uid) this.lamp = null;
+      this.lay(uid, true, t);
+      if (!this.reduced) this.dust(r, t + LIE_MS, 1.2);
+      return;
+    }
     r.pool.to(t, beat.lampOff, 0, ease.in);
     if (this.lamp === uid) this.lamp = null;
     const boss = r.role === "boss";
@@ -2041,30 +2102,47 @@ export class Director {
     // The owner, 2026-12-07 (BRIEF 5.16): Big Sal and the Peacoat fall in their defeat painting at the kill, where it is
     // painted, with the dust and the stage shake a heavy's fall earns, instead of draining away in the hit painting.
     const falls = boss || this.has(r, "defeat");
+    // Everybody else with a body of his own goes over by his joints, onto his back (the lead, 2026-12-22): he leaned back
+    // from the blow and was gone within a tenth of a second, in every fight.
+    const jointed = this.env.jointed?.(uid, "defeat") === true;
     if (this.reduced) {
       if (how === "killed") r.pose.cut(t, falls ? "defeat" : "hit");
       r.leaveAt = t + beat.reducedHold;
       return;
     }
-    if (how === "killed" && falls && !boss) {
+    if (how === "killed" && (falls || jointed) && !boss) {
+      const ms = jointed ? JOINTED_FALL_MS : FALL_MS;
       r.pose.cut(t, "defeat");
       r.knock.set(t, r.knock.at(t));
-      this.fallInto(r, t);
+      this.fallInto(r, t, ms);
       // Held in colour on the floor, then ink and the drain, which runs on past the 400 ms beat (it holds no press).
-      const ink = t + FALL_MS + FALLEN_HOLD;
-      r.ink.cut(ink, true);
-      r.drain.to(ink + 30, FALLEN_DRAIN, 1, ease.inOut);
+      // A body on its back is let through whole: the drain wipes from the top down, and lying it has no height to wipe.
+      const ink = t + ms + FALLEN_HOLD;
+      if (jointed) r.alpha.to(ink + 30, FALLEN_DRAIN, 0, ease.inOut);
+      else if (mannerOf(r.id) !== null) {
+        // One who is paint runs down off his own picture in his own colours: there is no man in him to go dark.
+        r.drain.to(t + 120, RUN_MS, 1, ease.in);
+        r.leaveAt = t + 120 + RUN_MS;
+        return;
+      } else {
+        r.ink.cut(ink, true);
+        r.drain.to(ink + 30, FALLEN_DRAIN, 1, ease.inOut);
+      }
       r.leaveAt = ink + 30 + FALLEN_DRAIN;
     } else if (how === "killed") {
       // A boss holds its defeat painting before it goes (named, 4.10: 400 to 800 ms).
-      const at = boss ? BOSS_FALL : 0;
+      // One with no painting of it goes over by his joints, which takes longer, and lies there as long.
+      const at = boss ? BOSS_FALL + (jointed ? JOINTED_FALL_MS : 0) : 0;
       r.pose.cut(t, boss ? "defeat" : "hit");
       r.knock.set(t, r.knock.at(t));
-      if (boss) this.fallInto(r, t);
+      if (boss) this.fallInto(r, t, jointed ? JOINTED_FALL_MS : FALL_MS);
       r.squash.to(t + at + 60, 220, 0.12, ease.out);
       r.tilt.to(t + at + 60, 220, -this.lv(6 * DEG), ease.out);
-      r.ink.cut(t + at + beat.inkAt, true);
-      r.drain.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 1, ease.inOut);
+      if (boss && jointed) r.alpha.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 0, ease.inOut);
+      else {
+        r.ink.cut(t + at + beat.inkAt, true);
+        r.drain.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 1, ease.inOut);
+      }
       this.dust(r, t + at + 160, 1.2);
       r.leaveAt = t + at + beat.gone;
     } else {
@@ -2078,6 +2156,53 @@ export class Director {
       r.ink.cut(t + 160, true);
       r.leaveAt = t + beat.walk;
     }
+  }
+
+  /** One beaten who will get up lies down where he fell, in the dark; standing, he comes back into the light. `t` null: at once. */
+  lay(uid: number, down: boolean, t: number | null): void {
+    const r = this.rigs.get(uid);
+    if (r === undefined || r.lie.final() === (down ? 1 : 0)) return;
+    if (t === null || this.reduced || this.snapped) {
+      r.lie.place(down ? 1 : 0);
+      r.value.place(down ? LYING_VALUE : 1);
+      r.pool.place(down ? 0 : POOL_REST);
+      return;
+    }
+    const sinks = mannerOf(r.id)?.sinks !== undefined;
+    const ms = sinks ? SINK_MS : down ? LIE_MS : STAND_MS;
+    r.lie.to(t + (down ? 60 : 0), ms, down ? 1 : 0, down && !sinks ? ease.in : ease.inOut);
+    r.value.to(t, ms, down ? LYING_VALUE : 1, ease.out);
+    r.pool.to(t, down ? beat.lampOff : STAND_MS, down ? 0 : POOL_REST, ease.in);
+  }
+
+  /** The light leaves a man, or comes to him (content's in_the_dark trait). `t` null: at once. */
+  private darken(uid: number, dark: boolean, t: number | null): void {
+    const r = this.rigs.get(uid);
+    if (r === undefined || r.dark === dark) return;
+    r.dark = dark;
+    if (r.lie.final() === 1) return;
+    const value = dark ? DARK_VALUE : 1;
+    const pool = dark ? 0 : 1;
+    if (t === null || this.reduced || this.snapped) return void (r.value.place(value), r.pool.place(pool));
+    r.value.to(t, BEAM_MS, value, ease.inOut);
+    r.pool.to(t, BEAM_MS, pool, ease.inOut);
+  }
+
+  /** He sits down to wait, or gets up to act (scene.ts `rests`). `t` null: at once. In the middle of an act he does so after it. */
+  private settle(uid: number, rest: string, t: number | null): void {
+    const r = this.rigs.get(uid);
+    if (r === undefined || r.rest === rest) return;
+    const from = r.rest;
+    r.rest = rest;
+    if (r.pose.final() !== from) return;
+    if (t === null || this.reduced || this.snapped) return void r.pose.place(rest);
+    r.pose.cut(Math.max(t, r.pose.lastAt()), rest, this.blendMs(r, from, rest));
+  }
+
+  /** Somebody who lay beaten gets to his feet. */
+  standUp(uid: number, t: number): void {
+    this.rigs.get(uid)?.pose.cut(t, "idle");
+    this.lay(uid, false, t);
   }
 
   /**
@@ -2120,7 +2245,7 @@ export class Director {
     this.row.prune(t);
     for (const [who, r] of this.rigs) {
       if (r.leaveAt !== null && t >= r.leaveAt) this.rigs.delete(who);
-      for (const c of [r.slot, ...moves(r), r.drain, r.pool, r.dy, r.grow, r.value, r.rim, r.alpha]) c.prune(t);
+      for (const c of [r.slot, ...moves(r), r.drain, r.pool, r.dy, r.grow, r.value, r.rim, r.alpha, r.lie]) c.prune(t);
       r.pose.prune(t);
       r.ink.prune(t);
       if (r.shake !== null && t >= r.shake.t0 + r.shake.ms) r.shake = null;
@@ -2144,7 +2269,7 @@ export class Director {
       if (r.leaveAt !== null || (r.shake !== null && t < r.shake.t0 + r.shake.ms) || (r.flash !== null && t < r.flash.t1) || (r.walk !== null && t < r.walk.t1) || (r.fall !== null && t < r.fall.t0 + r.fall.ms)) return true;
       // A blend into its last painting still under way moves it too.
       if (r.pose.settledAt() > t || r.ink.lastAt() > t) return true;
-      for (const c of [r.slot, ...moves(r), r.drain, r.pool, r.dy, r.grow, r.value, r.rim, r.alpha]) if (!c.still(t)) return true;
+      for (const c of [r.slot, ...moves(r), r.drain, r.pool, r.dy, r.grow, r.value, r.rim, r.alpha, r.lie]) if (!c.still(t)) return true;
     }
     return false;
   }
@@ -2170,7 +2295,8 @@ export class Director {
       }
       r.slot.place(r.slot.final());
       for (const c of [...moves(r), r.drain, r.dy, r.grow]) c.reset();
-      r.value.place(r.kind === "person" ? skin.stage.bystander : r.kind === "waiting" ? skin.stage.waiting : 1);
+      r.value.place(r.kind === "person" ? skin.stage.bystander : r.kind === "waiting" ? skin.stage.waiting : r.lie.final() === 1 ? LYING_VALUE : r.dark ? DARK_VALUE : 1);
+      r.lie.place(r.lie.final());
       r.rim.place(r.rim.final());
       r.alpha.place(1);
       r.approach = 0;
@@ -2190,6 +2316,6 @@ export class Director {
       r.hits = 0;
     }
     this.lamp = "augie";
-    for (const r of this.rigs.values()) r.pool.place(r.who === "augie" ? 1 : r.kind === "fighter" ? POOL_REST : 0);
+    for (const r of this.rigs.values()) r.pool.place(r.who === "augie" ? 1 : r.kind === "fighter" && r.lie.final() === 0 ? POOL_REST : 0);
   }
 }

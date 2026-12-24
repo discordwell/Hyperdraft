@@ -45,7 +45,7 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
   it("break: a spike with a top (Temper stops at three), on its spike data or on its op, caught by course.check", () => {
     const temper = json(KINDS.temper.course);
     expect(found(withCard("temper", { ...temper, spike: { grows: 0, ring: "ring", top: 3 } }), "card", "has a top")).toBeDefined();
-    expect(found(withCard("temper", { ...temper, ops: [{ op: "edgeTier", count: "worked", top: 3 }] }), "card", "has a top")).toBeDefined();
+    expect(found(withCard("temper", { ...temper, ops: [{ op: "edgeTier", count: "edges", top: 3 }] }), "card", "has a top")).toBeDefined();
   });
 
   it("break: a spike marked used up, caught by course.check", () => {
@@ -145,7 +145,7 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
     expect(found(withCard("temper", old), "card", "(edgeTier) has a field the course does not know: at")).toBeDefined();
     expect(found(withCard("temper", old), "card", "(edgeTier) has a field the course does not know: per")).toBeDefined();
     expect(found(withCard("temper", old), "card", "(edgeTier) has no proper count")).toBeDefined();
-    expect(found(withCard("temper", { ...old, ops: [{ op: "edgeTier", count: "worked", at: "right", per: 1 }] }), "card", "has a field the course does not know: at")).toBeDefined();
+    expect(found(withCard("temper", { ...old, ops: [{ op: "edgeTier", count: "edges", at: "right", per: 1 }] }), "card", "has a field the course does not know: at")).toBeDefined();
   });
 
   it("break: the Fold's round 4 op (`foldMend` with `per`), and a count that pays from no wall, caught by course.check", () => {
@@ -163,19 +163,21 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
     expect(found(withCard("drive", { ...old, ops: [{ op: "hitStanding", who: "front", size: { m: 1, plus: 0 }, count: "cairn", base: -1 }] }), "card", "(hitStanding) has no proper base")).toBeDefined();
   });
 
-  it("each road's tuning key out of its set is a fault: the Fold's first strike and shape, Topple under a Fold, Temper's step, ring, bar and Work of setting", () => {
+  it("each road's tuning key out of its set is a fault: the Fold's shape, Topple under a Fold, Temper's step, ring, bar and Work of setting", () => {
     const bad: readonly [string, Record<string, unknown>][] = [
-      ["foldFresh", { foldFresh: "half" }],
       ["foldShape", { foldShape: "cube" }],
       ["toppleFold", { toppleFold: -1 }],
       ["temperPer", { temperPer: 0 }],
       ["temperRings", { temperRings: "yes" }],
       ["temperBar", { temperBar: "tier" }],
+      // A4 r2 (LN456): the old bars "worked" and "card" are gone, and the steps' shape is its own switch.
+      ["temperBar", { temperBar: "card" }],
+      ["temperShape", { temperShape: "square" }],
       ["temperSet", { temperSet: "never" }],
     ];
     for (const [key, change] of bad) expect([key, faults(withTuning(change as never)).map((f) => f.path)]).toEqual([key, [`content.tuning.mech.course.${key}`]]);
     // Every arm the forks name is in its set (bible/forks.json mason-blow, temper-step).
-    for (const change of [{ foldFresh: "base" }, { foldFresh: "none" }, { foldShape: "square" }, { toppleFold: 1 }, { temperPer: 2 }, { temperRings: false }, { temperBar: "place" }, { temperSet: "waits" }, { temperSet: "whole" }])
+    for (const change of [{ foldShape: "square" }, { toppleFold: 1 }, { temperPer: 2 }, { temperRings: false }, { temperBar: "place" }, { temperBar: "every" }, { temperBar: "raised" }, { temperShape: "flat" }, { temperSet: "waits" }, { temperSet: "whole" }])
       expect([change, faults(withTuning(change as never))]).toEqual([change, []]);
   });
 
@@ -185,7 +187,7 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
     // @ts-expect-error: a spike has no top.
     const top: CourseCardData = { kind: "spike", ops: [], spike: { grows: 1, ring: "ring", top: 3 } };
     // @ts-expect-error: Temper's op reaches no block of its own: where it stands is its reach (round 5).
-    const reach: CourseCardData = { kind: "spike", ops: [{ op: "edgeTier", count: "worked", at: "right" }], spike: { grows: 0, ring: "ring" } };
+    const reach: CourseCardData = { kind: "spike", ops: [{ op: "edgeTier", count: "edges", at: "right" }], spike: { grows: 0, ring: "ring" } };
     // @ts-expect-error: a road counts a kind it names, and no other.
     const kind: CourseCardData = { kind: "stands", feeds: "tower", ops: [] };
     expect([left, top, reach, kind]).toHaveLength(4);

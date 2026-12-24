@@ -606,16 +606,25 @@ def make_spree_resolve(modes: Sequence[SpreeMode]):
                 legal[idx] = [t for t in recorded.get(idx, []) if t in now]
         if legal and not any(legal.values()):
             return []  # every target is illegal: the spell does nothing (CR 608.2b)
-        events: list[Event] = []
-        for idx in order:
-            mode = mode_list[idx]
-            if mode.targets_required > 0 and not legal.get(idx):
-                continue
-            events.extend(_run_effect(mode, spell_obj, state, legal.get(idx, [])))
-        return events
+        return _in_turn(spell_obj, state, [(mode_list[idx], legal.get(idx, [])) for idx in order
+                                           if mode_list[idx].targets_required <= 0 or legal.get(idx)])
 
     _resolve.spree_modes = names
     return _resolve
+
+
+def _in_turn(spell: GameObject, state: GameState, left: list) -> list[Event]:
+    """The chosen modes one after the other, each with its targets. One that searches the library waits for its answer, and
+    the modes after it with it: Insatiable Avarice draws the card it has just put on top."""
+    events: list[Event] = []
+    for at, (mode, targets) in enumerate(left):
+        asked = state.pending_choice
+        events.extend(_run_effect(mode, spell, state, targets))
+        search, rest = state.pending_choice, left[at + 1:]
+        if rest and search is not None and search is not asked and search.choice_type == "library_search":
+            search.callback_data["on_chosen"] = lambda choice, found, st: _in_turn(spell, st, rest)
+            break
+    return events
 
 
 def _run_effect(mode: SpreeMode, spell: GameObject, state: GameState, targets: list) -> list[Event]:

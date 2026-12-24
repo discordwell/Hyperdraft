@@ -4,8 +4,8 @@
 // Names are built from the Observation alone, so a player is never told a
 // name for something it cannot see.
 
-import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, endTurnNames, observe, ruleCited, studyBackWord } from "@yard/core";
+import type { Action, CardFaceView, CardUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, Words, TypedAt } from "@yard/core";
+import { actionKey, cardLabel, cardsForSale, cardUid, CHASSIS_WORDS, CLASSIC_STATUSES, endTurnNames, facesTaken, moneyWord, observe, passSaid, playNames, relicsOffered, ruleCited, studyBackWord, thingSaid, enemyUid } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -35,24 +35,40 @@ function lookupOf(obs: Observation): Lookup {
   const cards = new Map<number, string>();
   for (const c of obs.run.deck) cards.set(c.uid, `${cardLabel(c)} #${c.uid}`);
   const enemies = new Map<number, string>();
-  if (obs.screen.view === "encounter") for (const e of obs.screen.enemies) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
+  if (obs.screen.view === "encounter") {
+    for (const e of obs.screen.enemies) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
+    for (const e of obs.screen.down ?? []) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid} (down)`);
+    for (const f of obs.screen.rack ?? []) cards.set(f.card.uid, f.card.name);
+  }
   return {
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
     enemy: (uid) => enemies.get(uid) ?? `enemy ${uid}`,
   };
 }
 
+/** What a play names besides its card and its foe, in the module's words, after them (core Observation.playNames). */
+const wayOf = (obs: Observation, legal: LegalAction): string => ((way) => (way === undefined ? "" : ` ${way}`))(obs.playNames?.[legal.key]);
+
+/** The card on the same tray, which comes with what is bought (content `FenceDef.trays`). */
+const beside = (item: { readonly with?: CardFaceView }): string => (item.with === undefined ? "" : ` with ${cardLabel(item.with)}`);
+
 function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): string {
   const screen = obs.screen;
   const a = legal.action;
   switch (a.t) {
     case "play":
-      return `play ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}`;
+      return `${screen.view === "encounter" && screen.rack?.some((f) => f.card.uid === a.card) === true ? "ask" : "play"} ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}${wayOf(obs, legal)}`;
+    case "answer": {
+      const gold = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === a.enemy)?.answer?.gold : undefined;
+      return a.card === null ? `pay ${look.enemy(a.enemy)} ${gold ?? ""} ${w.money ?? "gold"}`.replace(/ +/g, " ") : `answer ${look.enemy(a.enemy)} with ${look.card(a.card)}`;
+    }
     case "endTurn":
       // The defining module's name for its payload, which the observation carries (core observe endTurnNames).
       return obs.endTurnNames?.[legal.key] ?? (a.payload === "" ? "end turn" : `end turn: ${a.payload}`);
     case "scryPlace": {
       const pending = screen.view === "encounter" && screen.pending?.choice === "scryPlace" ? screen.pending : null;
+      // A look that takes one card (core Choice `take`) is named by the card taken.
+      if (pending?.take === 1 && a.window.length === 1) return `take ${look.card(a.window[0]!)}`;
       const shown = pending === null ? [] : [...pending.window, ...pending.revealed].map((c) => c.uid);
       const out = shown.filter((u) => !a.window.includes(u));
       const keep = a.window.length === 0 ? "scry: keep nothing" : `scry: keep ${a.window.map(look.card).join(", ")}`;
@@ -60,11 +76,11 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     }
     case "chooseCard": {
       const pending = screen.view === "encounter" ? screen.pending : null;
-      const verb = pending?.choice === "exhaustFromHand" ? "exhaust" : "put on top";
-      return `${verb} ${look.card(a.card)}`;
+      if (pending?.choice !== "exhaustFromHand") return `put on top ${look.card(a.card)}`;
+      return `${pending.own?.pick ?? "exhaust"} ${look.card(a.card)}`;
     }
     case "doneChoosing":
-      return "exhaust no more";
+      return (screen.view === "encounter" && screen.pending?.choice === "exhaustFromHand" ? screen.pending.own?.done : undefined) ?? "exhaust no more";
     case "follow": {
       const lead = screen.view === "board" ? screen.leads.find((l) => l.lead === a.lead) : undefined;
       const title = lead?.title ?? a.lead;
@@ -76,25 +92,42 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "walkBeat":
       return w.passDay;
     case "takeCard": {
-      const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((o) => o.card === a.card) : undefined;
-      return `take ${offer === undefined ? a.card : cardLabel(offer)}`;
+      const got = facesTaken(obs, a.card);
+      return `take ${got.length === 0 ? a.card : got.map(cardLabel).join(" and ")}`;
     }
-    case "skipCard":
-      return "skip the card";
+    case "skipCard": {
+      // Where passing a card pays, the action says exactly what (core rewards.ts `passPay`; the owner, 2026-12-22).
+      const pass = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.pass : undefined;
+      return pass === undefined ? "skip the card" : `skip the card for ${passSaid(pass, w)}`;
+    }
     case "leaveRelic":
       // A prize of one relic is left as one (HP check: "leave them" over one trophy).
-      return screen.view === "reward" && screen.choice.choice !== "card" && screen.choice.options.length === 1 ? "leave it" : "leave them";
+      return screen.view === "reward" && relicsOffered(screen.choice).length === 1 ? "leave it" : "leave them";
     case "takeRelic": {
-      const relic = screen.view === "reward" && screen.choice.choice !== "card" ? screen.choice.options.find((r) => r.relic === a.relic) : undefined;
+      const relic = screen.view === "reward" ? relicsOffered(screen.choice).find((r) => r.relic === a.relic) : undefined;
       return `take ${relic?.name ?? a.relic}`;
     }
+    case "takeThing": {
+      const thing = screen.view === "reward" && screen.choice.choice === "thing" ? screen.choice.options[a.at] : undefined;
+      if (thing?.gives === "card") return `take ${cardLabel(thing.card)}`;
+      if (thing?.gives === "relic" || thing?.gives === "exhibit") return `take ${thing.name}`;
+      if (thing?.gives === "lead") return `have ${thing.lead.title} come next`;
+      return thing === undefined ? `take the ${a.at + 1}th` : thing.gives === "gold" ? `take ${thingSaid(thing, w)}` : `have ${thingSaid(thing, w)}`;
+    }
     case "buyCard": {
-      const item = screen.view === "fence" ? screen.cards.find((c) => c.card.card === a.card && !c.sold) : undefined;
-      return item === undefined ? `buy ${a.card}` : `buy ${cardLabel(item.card)} for ${item.price}`;
+      // Either shelf's card (core `cardsForSale`, LN538): no card is on both.
+      const item = screen.view === "fence" ? cardsForSale(screen).find((c) => c.slot.card.card === a.card && !c.slot.sold)?.slot : undefined;
+      return item === undefined ? `buy ${a.card}` : `buy ${cardLabel(item.card)}${beside(item)} for ${item.price}`;
     }
     case "buyRelic": {
       const item = screen.view === "fence" ? screen.relics.find((r) => r.relic === a.relic) : undefined;
-      return item === undefined ? `buy ${a.relic}` : `buy ${item.name} for ${item.price}`;
+      return item === undefined ? `buy ${a.relic}` : `buy ${item.name}${beside(item)} for ${item.price}`;
+    }
+    case "tradeCard": {
+      // The card comes at the tier of the one given (core run/fence.ts), so it is named without one here.
+      const got = screen.view === "fence" ? screen.cards.find((c) => c.card.card === a.card)?.card.name : undefined;
+      const starting = screen.view === "fence" && screen.trade !== undefined && obs.run.deck.find((c) => c.uid === a.give)?.rarity === "starter";
+      return `trade ${look.card(a.give)}${starting ? ` and ${screen.trade.starter} ${moneyWord(w)}` : ""} for ${got ?? a.card}`;
     }
     case "removeCard": {
       const price = screen.view === "fence" ? ` for ${screen.removalPrice}` : "";
@@ -103,15 +136,27 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "leaveFence":
       return w.leaveShop;
     case "upgrade":
-      return `upgrade ${look.card(a.card)}`;
+      return `${w.upgrade?.act ?? "upgrade"} ${look.card(a.card)}`;
+    case "copyCard":
+      return `make a second ${look.card(a.card)}`;
+    case "letGo":
+      return `let ${obs.run.favors?.find((f) => f.favor === a.favor)?.name ?? a.favor} go`;
+    case "leavePiece": {
+      const piece = screen.view === "study" ? screen.pieces?.find((p) => p.kind === a.kind) : undefined;
+      return `leave behind: ${piece?.name ?? a.kind}${piece?.pays === undefined ? "" : `, for ${piece.pays} ${moneyWord(w)}`}`;
+    }
     case "finishStudy":
       // While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back).
       return screen.view === "study" && screen.back === true ? studyBackWord(w) : w.finishUpgrades;
     case "mech": {
-      // A module's act between fights (X4b), by the name and price the board or the reward screen carries for it.
-      const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
-      return offer === undefined ? legal.key : hubName(offer);
+      // A module's act between fights (X4b), by the name and price the board, the reward screen or the Fence carries for it.
+      const offer = screen.view === "board" || screen.view === "reward" || screen.view === "fence" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
+      // One of a fight's (mechanic.ts Acts) is named whole by the observation.
+      return offer === undefined ? (obs.playNames?.[legal.key] ?? legal.key) : hubName(offer);
     }
+    case "setting":
+      // A module's setting (core mechanic.ts Settings), by the name its screen lists it under; never a numbered action.
+      return settingsOf(obs)?.find((x) => x.key === legal.key)?.name ?? legal.key;
     case "travel": {
       // A stop of the act's map by its place, as the text game's map prints it, and its kind: "go to 2b (Elite fight)".
       const stop = obs.run.map?.stops.find((x) => x.id === a.stop);
@@ -136,19 +181,45 @@ function travelSaid(obs: Observation, stop: string): string {
   return `go to the ${word} ${where}`;
 }
 
-/** A module's act between fights by its name and price: the action's name, and the line the screen lists it on. */
-export function hubName(h: Pick<HubView, "name" | "price">): string {
-  return `${h.name} (${h.price})`;
+/** The settings the screen lists (core observe `SettingView`), or undefined where it lists none. */
+function settingsOf(obs: Observation): readonly SettingView[] | undefined {
+  const v = obs.screen;
+  return v.view === "board" || v.view === "reward" || v.view === "fence" ? v.settings : undefined;
 }
 
-/** Names for the observation's legal actions, in their order. A name two actions share gets the action's key appended. */
+/**
+ * A module's setting typed as the screen lists it, or by its key (core mechanic.ts Settings; ask T3-settings): never a
+ * numbered action, so it is read here, and `step` checks it. Case and spacing are loose. Null where the command names
+ * none.
+ */
+function settingTyped(s: string, obs: Observation): ParseResult | null {
+  const plain = (x: string) => x.toLowerCase().replace(/\s+/g, " ").trim();
+  const hit = settingsOf(obs)?.find((x) => x.key === s || plain(x.name) === plain(s));
+  if (hit === undefined) return null;
+  const payload = hit.key.slice(`setting:${hit.by}:`.length);
+  const action: Action = { t: "setting", id: hit.by, payload };
+  return { ok: true, legal: { key: actionKey(action), action } };
+}
+
+/** A module's act between fights by its name and price, where it has one: the action's name, and the line the screen lists it on. */
+export function hubName(h: Pick<HubView, "name" | "price">): string {
+  return h.price === "" ? h.name : `${h.name} (${h.price})`;
+}
+
+/** Names for the observation's legal actions, in their order. Those that share a name are numbered: "burn Ember (2)". */
 export function actionNames(obs: Observation): NamedAction[] {
   const look = lookupOf(obs);
   const w = vocabularyOf(obs).words;
   const named = obs.legal.map((legal) => ({ name: nameOf(obs, look, legal, w), legal }));
-  const seen = new Map<string, number>();
-  for (const n of named) seen.set(n.name, (seen.get(n.name) ?? 0) + 1);
-  return named.map((n) => ((seen.get(n.name) ?? 0) > 1 ? { name: `${n.name} [${n.legal.key}]`, legal: n.legal } : n));
+  const alike = new Map<string, NamedAction[]>();
+  for (const n of named) alike.set(n.name, [...(alike.get(n.name) ?? []), n]);
+  return named.map((n) => ((all) => (all.length > 1 ? { name: `${n.name} (${all.indexOf(n) + 1})`, legal: n.legal } : n))(alike.get(n.name)!));
+}
+
+/** A look's answer the observation does not list, though the step takes it (any order of any cards shown: core scryMenu), by its key; null for any other key. */
+function unlistedAnswer(obs: Observation, key: string): LegalAction | null {
+  const r = key.startsWith("scryPlace:") ? scryAnswer(key, obs) : null;
+  return r !== null && r.ok ? r.legal : null;
 }
 
 /**
@@ -157,16 +228,20 @@ export function actionNames(obs: Observation): NamedAction[] {
  * label, with no number; a target by the name the screen gives it, with its number only where another foe standing has
  * the same name. The text game keeps `actionNames`, whose names a player types back (the HG cold read, 2026-12-09: the
  * client template spoke the typed names, "play Scaffold Strike #2 -> Scaffold Dummy 1", on every shell game).
+ * `called`: the name a game gives a foe for the whole of its fight, as `narrate`'s `foeName`, so the control and the log
+ * call it the same; null names it as above.
  */
-export function spokenName(obs: Observation, key: string): string {
-  const legal = obs.legal.find((l) => (l.key as string) === key);
-  if (legal === undefined) return key;
+export function spokenName(obs: Observation, key: string, called?: (uid: number) => string | null): string {
+  const legal = obs.legal.find((l) => (l.key as string) === key) ?? unlistedAnswer(obs, key);
+  if (legal === null) return key;
   const cards = new Map(obs.run.deck.map((c) => [c.uid as number, cardLabel(c)]));
   const enemies = obs.screen.view === "encounter" ? obs.screen.enemies : [];
   const enemyName = (e: (typeof enemies)[number]) => e.cast ?? e.name;
   const look: Lookup = {
     card: (uid) => cards.get(uid) ?? "a card",
     enemy: (uid) => {
+      const own = called?.(uid) ?? null;
+      if (own !== null) return own;
       const e = enemies.find((x) => x.uid === uid);
       if (e === undefined) return "a foe";
       return enemies.some((x) => x.uid !== uid && enemyName(x) === enemyName(e)) ? `${enemyName(e)} ${uid}` : enemyName(e);
@@ -176,14 +251,14 @@ export function spokenName(obs: Observation, key: string): string {
   const a = legal.action;
   const said =
     a.t === "play"
-      ? `play ${look.card(a.card)}${a.target === null ? "" : ` on ${look.enemy(a.target)}`}`
+      ? `play ${look.card(a.card)}${a.target === null ? "" : ` on ${look.enemy(a.target)}`}${wayOf(obs, legal)}`
       : a.t === "endTurn"
         ? // The defining module's name for its payload names its cards as the text game types them, "spend Jab #1".
           nameOf(obs, look, legal, vocabularyOf(obs).words).replace(/ #\d+/g, "")
         : a.t === "travel"
         ? travelSaid(obs, a.stop)
         : a.t === "mech"
-        ? ((o) => (o === undefined ? nameOf(obs, look, legal, vocabularyOf(obs).words) : `${o.name}, for ${o.price}`))(screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => h.key === legal.key) : undefined)
+        ? ((o) => (o === undefined ? nameOf(obs, look, legal, vocabularyOf(obs).words) : o.price === "" ? o.name : `${o.name}, for ${o.price}`))(screen.view === "board" || screen.view === "reward" || screen.view === "fence" ? screen.hub?.find((h) => h.key === legal.key) : undefined)
         : nameOf(obs, look, legal, vocabularyOf(obs).words);
   return said.charAt(0).toUpperCase() + said.slice(1);
 }
@@ -194,7 +269,7 @@ export function spokenName(obs: Observation, key: string): string {
  */
 export function nameActions(game: Game, state: GameState, legal: readonly LegalAction[]): NamedAction[] {
   const obs = observe(game, state);
-  return actionNames({ ...obs, legal, endTurnNames: { ...obs.endTurnNames, ...endTurnNames(game, state, legal) } });
+  return actionNames({ ...obs, legal, endTurnNames: { ...obs.endTurnNames, ...endTurnNames(game, state, legal) }, playNames: { ...obs.playNames, ...playNames(game, state, legal) } });
 }
 
 export type ParseResult = { readonly ok: true; readonly legal: LegalAction } | { readonly ok: false; readonly error: string };
@@ -322,7 +397,8 @@ function scryAnswer(s: string, obs: Observation): ParseResult | null {
  * by its number ("#3") or by its name alone, the first copy not yet named.
  */
 function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { readonly refused: string } | null {
-  const read = game.rules.mechanics.defining.endTurn?.read;
+  const { id, endTurn } = game.rules.mechanics.defining;
+  const read = endTurn?.read;
   const v = obs.screen;
   if (read === undefined || v.view !== "encounter" || v.pending !== null) return null;
   const used = new Set<number>();
@@ -342,10 +418,65 @@ function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { 
     used.add(hit.uid);
     return cardUid(hit.uid);
   };
-  const payload = read(s, card);
+  const payload = read(s, card, v.mech?.[id]);
   if (payload === null || typeof payload !== "string") return payload;
   const action: Action = { t: "endTurn", payload };
   return { key: actionKey(action), action };
+}
+
+/** The play or the act a key names, `play:12:e3>how` or `mech:<id>:<payload>`; null for any other text. */
+function actionKeyed(s: string): Action | null {
+  const play = /^play:([1-9]\d*)(?::e([1-9]\d*))?(?:>(.+))?$/.exec(s);
+  if (play !== null) return { t: "play", card: cardUid(Number(play[1])), target: play[2] === undefined ? null : enemyUid(Number(play[2])), ...(play[3] === undefined ? {} : { how: play[3] }) };
+  const act = /^mech:([^:]+):(.*)$/.exec(s);
+  return act === null ? null : { t: "mech", id: act[1]!, payload: act[2]! };
+}
+
+/**
+ * A play or an act of a fight typed in the defining module's words (core mechanic.ts `Plays.read`, `Acts.read`), listed
+ * or not; null for a game whose module reads none, or words that are neither. After "play", the longest name of a card
+ * in hand, then the module's words for the way: "play Nip -> Squid 3 aboard Bosun 1".
+ */
+function typedPlay(s: string, obs: Observation, game: Game): LegalAction | { readonly refused: string } | null {
+  const { plays, acts, id } = game.rules.mechanics.defining;
+  const v = obs.screen;
+  if (v.view !== "encounter" || v.pending !== null) return null;
+  const view = v.mech?.[id];
+  if (view === undefined) return null;
+  const plain = (x: string) => x.replace(/\s+/g, " ").trim().toLowerCase();
+  type Shown = Parameters<typeof cardLabel>[0] & { readonly uid: number };
+  const namesOf = (c: Shown): readonly string[] => [`${cardLabel(c)} #${c.uid}`, `${c.name} #${c.uid}`, `#${c.uid}`, cardLabel(c), c.name].map(plain);
+  const at: TypedAt = {
+    view,
+    card: (named) => {
+      const hit = [...v.hand, ...v.discard].find((c) => namesOf(c).includes(plain(named)));
+      return hit === undefined ? null : cardUid(hit.uid);
+    },
+    foe: (named) => {
+      const want = plain(named);
+      const is = (e: (typeof v.enemies)[number]) => [e.cast ?? e.name, e.name].map(plain);
+      const numbered = v.enemies.find((e) => is(e).some((n) => want === `${n} ${e.uid}`));
+      const alike = v.enemies.filter((e) => is(e).includes(want));
+      const hit = numbered ?? (alike.length === 1 ? alike[0] : undefined);
+      return hit === undefined ? null : enemyUid(hit.uid);
+    },
+  };
+  const legal = (action: Action): LegalAction => ({ key: actionKey(action), action });
+  if (plays?.read !== undefined && /^(?:play|cast|lay) /i.test(s)) {
+    const typed = s.replace(/^\S+\s+/, "").replace(/\s+/g, " ");
+    let best: { readonly card: Shown; readonly n: number } | null = null;
+    for (const card of v.hand)
+      for (const name of namesOf(card)) {
+        const after = typed.slice(name.length);
+        if (plain(typed).startsWith(name) && (after === "" || /^(?:\s|,|->)/.test(after)) && name.length > (best?.n ?? 0)) best = { card, n: name.length };
+      }
+    if (best === null) return null;
+    const card = cardUid(best.card.uid);
+    const way = plays.read(typed.slice(best.n), card, at);
+    return way === null || "refused" in way ? way : legal({ t: "play", card, target: way.target, ...(way.how === "" ? {} : { how: way.how }) });
+  }
+  const act = acts?.read?.(s, at) ?? null;
+  return act === null || typeof act !== "string" ? act : legal({ t: "mech", id, payload: act });
 }
 
 /**
@@ -369,6 +500,9 @@ function hubShort(s: string, named: readonly NamedAction[]): ParseResult | null 
   return null;
 }
 
+/** Actions that name one card or keepsake of a list on the screen. */
+const SHORTENED: ReadonlySet<Action["t"]> = new Set<Action["t"]>(["scryPlace", "buyCard", "buyRelic", "removeCard", "upgrade"]);
+
 /**
  * Accepts the action's number in the list (from 1, as the screen shows it),
  * its exact name, its ActionKey, or any answer to a pending scry ("scry: keep
@@ -387,6 +521,8 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   }
   const exact = named.find((n) => n.name === s) ?? named.find((n) => n.legal.key === s);
   if (exact !== undefined) return { ok: true, legal: exact.legal };
+  const setting = obs === undefined ? null : settingTyped(s, obs);
+  if (setting !== null) return setting;
   // A stop of the map typed by its place alone, as the map prints it: "2b", "go 2b", "go to 2b".
   const place = /^(?:go(?: to)? )?(\d+[a-z])$/i.exec(s.replace(/\s+/g, " "));
   if (place !== null) {
@@ -403,6 +539,9 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
     const action: Action = { t: "endTurn", payload: s.slice("endTurn:".length) };
     return { ok: true, legal: { key: actionKey(action), action } };
   }
+  // A play or an act of a fight typed as its key, though the list leaves it out (core step.ts `legalAction`).
+  const keyed = obs?.screen.view === "encounter" ? actionKeyed(s) : null;
+  if (keyed !== null) return { ok: true, legal: { key: actionKey(keyed), action: keyed } };
   // Case and spacing are loose, and so is the order of spent cards (rule 27: the order never matters).
   // A target may be typed as its row shows it, the kind after a cast name included: "the Ragman's yard man (Mugger) 4"
   // for "the Ragman's yard man 4" (tune-midcheck, 2026-12-06).
@@ -413,10 +552,33 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
     return `spend ${m[1]!.split(" + ").map((p) => p.trim()).sort().join(" + ")}${m[2] ?? ""}`;
   };
   const want = canon(targetNumbered(s, obs));
-  const loose = named.filter((n) => canon(n.name) === want);
+  // "skip the card" is the skip whether or not its name goes on to say what it pays.
+  const loose = named.filter((n) => canon(n.name) === want || (n.legal.action.t === "skipCard" && canon(n.name).startsWith(`${want} for `)));
   if (loose.length === 1) return { ok: true, legal: loose[0]!.legal };
+  // A card of a look, a shop or a bench is named without its number and its price: "take Bosun", "buy Dog-Ear", "remove
+  // Bosun #7". Of two alike it is the first.
+  const bare = named.find((n) => {
+    if (!SHORTENED.has(n.legal.action.t)) return false;
+    const unpriced = canon(n.name).replace(/ for \d+$/, "");
+    return unpriced === want || unpriced.replace(/ #\d+$/, "") === want;
+  });
+  if (bare !== undefined) return { ok: true, legal: bare.legal };
+  // A play or an act of a fight in its module's words, listed or not: `step` checks it and says why it refuses.
+  const own = obs === undefined || game === undefined ? null : typedPlay(s, obs, game);
+  if (own !== null && "refused" in own) return { ok: false, error: `"${s}" cannot be done now: ${own.refused}` };
+  if (own !== null) {
+    // A card that asks for a foe, typed with none while one foe alone can be named, goes at that one.
+    const play = own.action;
+    const ways = play.t !== "play" || play.target !== null ? [] : named.filter(({ legal: { action: a } }) => a.t === "play" && a.card === play.card && a.how === play.how);
+    return { ok: true, legal: ways.length === 1 ? ways[0]!.legal : own };
+  }
   const hub = hubShort(s, named);
   if (hub !== null) return hub;
+  // "end" where every end listed says more than that is the first of them, where the module says the screen has it ready.
+  if (game?.rules.mechanics.defining.endTurn?.ready === true && /^end( turn)?$/i.test(s)) {
+    const shown = named.find((n) => n.legal.action.t === "endTurn");
+    if (shown !== undefined) return { ok: true, legal: shown.legal };
+  }
   // A turn of several cards typed in the action list's words (T5 r1 finding F6): `step` checks it, and a row it refuses
   // says why in the module's words.
   const typed = obs === undefined || game === undefined ? null : typedEndTurn(s, obs, game);

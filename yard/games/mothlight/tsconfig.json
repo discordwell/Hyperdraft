@@ -8,7 +8,9 @@
   "include": [
     "content/**/*.ts",
     "mechanics/**/*.ts",
+    "players/**/*.ts",
     "bible/**/*.ts",
-    "test/**/*.ts"
+    "test/**/*.ts",
+    "wiki/**/*.ts"
   ]
 }

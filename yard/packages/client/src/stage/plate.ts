@@ -8,25 +8,35 @@
 
 import type { Sprite } from "pixi.js";
 import { Texture } from "pixi.js";
-import { resolveAsset } from "../shared/assets/resolve.ts";
+import { resolveAsset, undrawn } from "../shared/assets/resolve.ts";
+import { DRAWINGS } from "../shared/app/parts.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
-import { PLATE_FEET } from "../assets/plates.ts";
-import { raster } from "./actors.ts";
+import { PLATE_FEET } from "../assets/settings.ts";
+import { raster } from "./raster.ts";
 import type { ShadeStops } from "./shade.ts";
 import { shadeAt } from "./shade.ts";
 
 export type Plate = { readonly texture: Texture; readonly status: "real" | "standin" | "drawn" };
 
 const plates = new Map<string, Promise<Plate | null>>();
+const here = new Set<string>();
+
+/** Whether a place's painting has come. */
+export const plateHere = (key: string, act: number): boolean => here.has(`${key}@${act}`);
 
 export function loadPlate(key: string, act: number): Promise<Plate | null> {
   const cacheKey = `${key}@${act}`;
   let p = plates.get(cacheKey);
   if (p === undefined) {
-    const r = resolveAsset(key, act);
-    p = r === null || r.url === null ? Promise.resolve(null) : raster(r.url).then((c) => ({ texture: Texture.from(c), status: r.status })).catch(() => null);
+    const load = async (): Promise<Plate | null> => {
+      if (undrawn(resolveAsset(key, act))) await DRAWINGS.load();
+      const r = resolveAsset(key, act);
+      return r === null || r.url === null ? null : { texture: Texture.from(await raster(r.url)), status: r.status };
+    };
+    p = load().catch(() => null);
+    void p.then(() => here.add(cacheKey));
     plates.set(cacheKey, p);
   }
   return p;

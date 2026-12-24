@@ -11,6 +11,7 @@ from src.ai.core.fork import fork_for_seat
 from src.ai.core.seeds import bot_rng
 from src.ai.pokemon import registry
 from src.ai.pokemon.port import HAND, PORT, SEATS
+from src.cards.pokemon.printed.cards import CARDS
 from src.cards.pokemon.printed.decks import DECKS
 from src.engine import pokemon_core as C
 from src.table.game import Setup
@@ -125,10 +126,24 @@ def test_damage_counters_of_one_attack_are_told_as_one_step():
     assert told
     for board, step in told:
         many, each = step.label.removeprefix("Puts ").split(" damage counters: ")
-        assert int(many) == 6 == sum(int(x.split(" on ")[0]) for x in each.split(", "))
+        laid = sum(int(x.split(" on ")[0]) for x in each.split(", "))
+        assert int(many) == laid and (laid == 6 or match.ended or any(b["kind"] == "ko" for b in step.beats))
         fell = [b for b in step.beats if b["kind"] == "counters"]
-        assert sum(b["n"] for b in fell) == 60
+        assert sum(b["n"] for b in fell) == 10 * laid
         assert all(b["left"] == max(0, board["cards"][b["on"]]["hp_left"] - b["n"]) for b in fell)
+
+
+def test_the_counter_that_ends_the_question_early_is_told_like_the_last_of_six():
+    """Else a bot that wins with its second counter has put nobody knows what where."""
+    g = position([("Dragapult ex", "RP")], ["Iron Hands ex", ("Pidgey", "", 40), "Ralts"], prizes=(1, 6))
+    attack(g, "Phantom Dive")
+    pidgey, ralts = [m.id for m in g.seats[1].bench]
+    kinds = lambda: {a.id: a.kind for a in PORT.legal(g, PORT.decision(g))}
+    assert GAME.board(g, SEATS[0])["ask"]["lay"] == {"many": 6, "each": 10, "put": {}}
+    assert set(kinds().values()) == {"part"}
+    C.make(g, ("pick", pidgey))
+    assert GAME.board(g, SEATS[0])["ask"]["lay"] == {"many": 5, "each": 10, "put": {pidgey: 1}}
+    assert kinds() == {f"pick|{pidgey}": "pick", f"pick|{ralts}": "part"}
 
 
 def plate(g: C.Game, seat: int, name: str) -> dict:
@@ -189,6 +204,69 @@ def test_an_attack_that_does_nothing_says_why():
     assert a["now"] == 0 and a["nothing"].startswith("Safeguard")
     assert "nothing" not in plate(position([("Raikou", "LLL")], ["Mimikyu"]), 0, "Electro Fall")
     assert "nothing" not in plate(position([("Miraidon ex", "LLL")], ["Munkidori"]), 0, "Photon Blaster")
+
+
+TOOLS = [None, *(c.name for c in CARDS.values() if c.kind == C.TOOL)]
+STADIUMS = [None, *(c.name for c in CARDS.values() if c.kind == C.STADIUM)]
+POKEMON = [c for c in CARDS.values() if c.kind == C.POKEMON]
+
+
+@pytest.mark.parametrize("attacker", [c for c in POKEMON if c.attacks], ids=lambda c: c.name)
+def test_what_a_plate_says_is_what_the_attack_does(attacker):
+    """Ghost Eye said nothing where it does 70, and Cruel Arrow 0 where it had the Bench to go for (2026-12-23)."""
+    rng, made = random.Random(attacker.name), 0
+    for target in POKEMON:
+        hurt = lambda c: 10 * rng.randrange(0, c.hp // 10)
+        g = position([(attacker.name, "RRWWLLPPDDGG", hurt(attacker), rng.choice(TOOLS)), "Ralts", ("Raikou", "", 40)],
+                     [(target.name, rng.choice(["", "R", "DD", "PPP"]), hurt(target), rng.choice(TOOLS)), *rng.choice([(), ("Pidgey", ("Dreepy", "", 30))])],
+                     stadium=rng.choice(STADIUMS))
+        for i, a in enumerate(g.attacks(g.seats[0].active)):
+            if ("attack", str(i)) not in C.moves(g):
+                continue
+            says, h, front = plate(g, 0, a.name), g.copied(), g.seats[1].active.id
+            hp, damage, counters, on_bench, fell = g.left(g.seats[1].active), 0, 0, 0, False
+            for n in range(20):
+                before, action = h.copied(), PORT.named(h, f"attack|{i}") if h.asked is None else rng.choice(PORT.legal(h, PORT.decision(h)))
+                PORT.apply(h, action)
+                for b in GAME.beats(before, h, action, SEATS[0]):
+                    damage += b["n"] if b["kind"] == "damage" and b["on"] == front else 0
+                    counters += b["n"] if b["kind"] == "counters" and b["on"] == front else 0
+                    on_bench += b["n"] if b["kind"] == "counters" and b["on"] != front else 0
+                    fell |= b["kind"] == "ko" and b["on"] == front
+                if h.over or h.mover != 0 or h.asked is not None and h.asked.seat != 0 or h.asked is None and n >= (1 if says.get("attacks_twice") else 0):
+                    break
+            where = f"{a.name} at {target.name}"
+            made += 1
+            times = 1 + ("attacks_twice" in says and not (fell and damage == says["now"]))
+            assert times * says["now"] <= damage <= times * says["now_most"], where
+            if a.name != "Genome Hacking":  # what it copies is chosen first
+                assert counters == says.get("counters", 0), where
+                assert on_bench <= says.get("bench_counters", 0), where
+            if says["now"] + says.get("counters", 0) >= says["now_most"]:  # nothing is left to a choice or a coin
+                assert says["knocks_out"] == fell, where
+            else:
+                assert fell <= (says["now_most"] >= hp), where
+                assert says["knocks_out"] <= (says["now_most"] + says.get("counters", 0) >= hp), where
+            if "made_of" in says:
+                m = says["made_of"]
+                assert (m["from"] + sum(x["n"] for x in m["adds"])) * (2 if m["doubled"] else 1) - m["resisted"] == says["now"], where
+            assert (says["now_most"] == 0 and "counters" not in says and bool(a.damage or a.amount or a.most)) == ("nothing" in says), where
+    assert made
+
+
+def test_a_plate_of_a_pokemon_that_puts_counters_says_how_many_and_who_falls():
+    g = position([("Mimikyu", "PP")], [("Grookey", "", 0), "Ralts"])
+    a = plate(g, 0, "Ghost Eye")
+    assert (a["now"], a["counters"], a["leaves"], a["knocks_out"]) == (0, 70, 0, True) and "nothing" not in a
+    a = plate(position([("Dragapult ex", "RP")], ["Iron Hands ex", "Ralts"]), 0, "Phantom Dive")
+    assert (a["now"], a["bench_counters"]) == (200, 60) and "counters" not in a
+    assert "bench_counters" not in plate(position([("Dragapult ex", "RP")], ["Iron Hands ex"]), 0, "Phantom Dive")
+
+
+def test_an_attack_that_may_go_for_the_bench_is_not_nothing_past_safeguard():
+    arrow = lambda *theirs: plate(position([("Fezandipiti ex", "DDD")], theirs), 0, "Cruel Arrow")
+    assert arrow("Mimikyu", "Ralts")["now_most"] == 100 and "nothing" not in arrow("Mimikyu", "Ralts")
+    assert arrow("Mimikyu")["nothing"].startswith("Safeguard")
 
 
 def test_who_is_sent_in_goes_to_the_active_spot():

@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { newsOf, type News } from '../shelf/news';
+import type { Cover, Photograph } from '../shelf/Picture';
 
 /** One game as games.json lists it. */
 export interface ShelfGame {
@@ -26,8 +27,9 @@ export interface ShelfGame {
   news: News | null;
 }
 
-/** A shelf game with where it is played: a page outside this app, so a plain link. */
-export interface Roguelike extends ShelfGame {
+/** A shelf game with where it is played: a page outside this app, so a plain link; and with the addresses of its pictures. */
+export interface Roguelike extends Omit<ShelfGame, 'cover'> {
+  cover: Cover;
   href: string;
 }
 
@@ -40,6 +42,12 @@ function isShelfGame(x: unknown): x is ShelfGame {
   return typeof g?.id === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(g.id) && typeof g.title === 'string' && Array.isArray(g.difficulties);
 }
 
+/** The photograph a build brought (scripts/roguelike/picture.py), whose files lie beside its page. */
+function photographOf(home: string, told: unknown): Photograph | null {
+  const { src, small, faint } = (told ?? {}) as Partial<Record<keyof Photograph, unknown>>;
+  return typeof src === 'string' && typeof small === 'string' && typeof faint === 'string' ? { src: `${home}${src}`, small: `${home}${small}`, faint } : null;
+}
+
 /** The shelf as the server lists it; a game it cannot read is left off. */
 export async function readShelf(signal?: AbortSignal): Promise<Roguelike[]> {
   const res = await fetch(SHELF_URL, { cache: 'no-cache', signal });
@@ -50,7 +58,7 @@ export async function readShelf(signal?: AbortSignal): Promise<Roguelike[]> {
     id: g.id,
     title: g.title,
     hook: g.hook ?? null,
-    cover: g.cover ? `/roguelike/${g.id}/${g.cover}` : null,
+    cover: { photograph: photographOf(`/roguelike/${g.id}/`, (g as { picture?: unknown }).picture), painted: g.cover ? `/roguelike/${g.id}/${g.cover}` : null },
     difficulties: g.difficulties,
     screen: g.screen ?? null,
     note: g.note ?? null,

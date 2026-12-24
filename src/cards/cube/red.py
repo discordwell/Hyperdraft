@@ -79,15 +79,8 @@ def borrow(c):
 rule("Zealous Conscripts", etb(borrow, aim(lambda g, s, src, o: True, "Target permanent")))
 
 
-def _exert(c):
-    if c.t() is not None:
-        if c.src is not None:
-            c.src.marks |= {"stays tapped"}
-        c.hurt(c.t(), 4)
-
-
-rule("Glorybringer", attacks(_exert, aim(lambda g, s, src, o: is_creature(o) and o.ctl != s and not named(o, "Dragon"),
-                                        "Exert: 4 damage to a creature of theirs", optional=True)))
+rule("Glorybringer", attacks(burn(4), aim(lambda g, s, src, o: is_creature(o) and o.ctl != s and not named(o, "Dragon"),
+                                        "Exert: 4 damage to a creature of theirs", optional=True)), makes="exert")
 rule("Burst Lightning", **spell(lambda c: c.hurt(c.t(), 4 if c.kick else 2), ANY, stops=ANYTIME))
 rule("Flame Slash", **spell(burn(4), CREATURE))
 
@@ -150,8 +143,8 @@ rule("Kiln Fiend", magecraft(lambda c: c.pump(c.me if c.src else None, 3, 0)))
 
 
 def _sun(c):
-    c.hurt(("p1", "p2")[c.foe], 3)
-    c.hurt(c.t(), 3)
+    c.hurt(c.t(0), 3)
+    c.hurt(c.t(1), 3)
 
 
-rule("Burning Sun's Avatar", etb(_sun, aim(_creature, "3 damage to a creature too", optional=True)))
+rule("Burning Sun's Avatar", etb(_sun, OPPONENT, aim(_creature, "3 damage to a creature too", optional=True)))

@@ -1,0 +1,21 @@
+/* The card under the pointer (kit/Inspect.tsx): the card, and nailed under it a sign of oak planks with its words. Beside a thing in the world only the sign. */
+.t-table[data-game=minecraft] { --t-read-w: clamp(230px, 30vh, 310px); --t-read-words: 330px; --t-read-small: 220px; }
+.t-table[data-game=minecraft] .t-read { filter: drop-shadow(0 10px 0 rgb(20 12 40 / .28)); }
+.t-table[data-game=minecraft] .t-stuff {
+  --rim: 14px 22px 18px; --key: #f3dcae; --key-ink: #231a33; --key-edge: inset 0 3px 0 #fff2d2, inset 0 -5px 0 #b98a52, 0 0 0 3px #231a33; --key-round: 0; font: 600 16.5px/1.3 var(--t-font);
+  --nail: linear-gradient(#5a4a4a, #2b2233) no-repeat; --p: 34px; --n: 5px; --e: 3px; /* a plank, a nail, an edge */
+  border-radius: 0; color: #231a33;
+  background: var(--nail) 7px 8px / var(--n) var(--n), var(--nail) calc(100% - 7px) 8px / var(--n) var(--n), var(--nail) 7px calc(100% - 11px) / var(--n) var(--n), var(--nail) calc(100% - 7px) calc(100% - 11px) / var(--n) var(--n),
+    linear-gradient(90deg, transparent 0 62%, rgb(138 92 51 / .26) 62% calc(62% + 3px), transparent calc(62% + 3px)) 0 0 / 100% calc(var(--p) * 2) , linear-gradient(90deg, transparent 0 27%, rgb(138 92 51 / .26) 27% calc(27% + 3px), transparent calc(27% + 3px)) 0 0 / 100% var(--p),
+    repeating-linear-gradient(#dcb47a 0 9%, #d3a86d 9% 35%, #ceA266 35% 44%, #d3a86d 44% 79%, #cc9f63 79% 94%, #b98a52 94% 100%) 0 0 / 100% var(--p);
+  box-shadow: inset 0 var(--e) 0 #efcb92, inset 0 calc(-1.7 * var(--e)) 0 #8a5c33, inset var(--e) 0 0 #dcb278, inset calc(-1 * var(--e)) 0 0 #a87643, 0 0 0 var(--e) #231a33;
+}
+.t-table[data-game=minecraft] .t-read-words { gap: 5px; padding: 11px 20px 14px; text-wrap: pretty; }
+/* An open pile: on boards of the same oak. */
+.t-table[data-game=minecraft] .t-stuff.t-large { --p: 64px; --n: 9px; --e: 5px; padding: 18px 28px 28px; box-shadow: inset 0 5px 0 #efcb92, inset 0 -9px 0 #8a5c33, inset 5px 0 0 #dcb278, inset -5px 0 0 #a87643, 0 0 0 5px #231a33, 0 22px 0 5px rgb(20 12 40 / .3); }
+.t-table[data-game=minecraft] .t-stuff :is(.t-sheet-head, .t-choice-head) { font: 400 21px/1.15 var(--t-display); } .t-table[data-game=minecraft] .t-stuff .t-sheet-head span { font: inherit; }
+.t-table[data-game=minecraft] .t-read[data-up] .t-read-words { margin-top: 3px; }
+.t-table[data-game=minecraft] .t-read-name { font: 400 19px/1.15 var(--t-display); }
+.t-table[data-game=minecraft] .t-read-line { font-size: 16px; opacity: 1; color: #4a3040; }
+.t-table[data-game=minecraft] .t-read-why { color: #8f0f24; }
+.t-table[data-game=minecraft] .t-read-terms { font-size: 16px; opacity: 1; color: #33213c; }

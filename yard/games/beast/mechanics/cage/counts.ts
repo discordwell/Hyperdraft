@@ -18,15 +18,17 @@
 
 import type { CountDef, EncSim, EnemyState, EnemyUid, Json } from "../../../../packages/core/src/index.ts";
 import { andList } from "../../../../packages/core/src/index.ts";
-import type { CageState, RuleCtx } from "../types.ts";
+import type { CageState } from "../types.ts";
 import { key } from "../types.ts";
 import { NOISE_CARRIERS, TROPHIES } from "../../content/relics.ts";
-import { makersOf } from "../../content/statuses.ts";
-import { trophiesOf } from "./data.ts";
+import { CORNERED } from "../../content/keys.ts";
+import { answersTo, makersOf } from "../../content/statuses.ts";
+import { KINDS } from "./cards.ts";
+import type { Kind } from "./cards.ts";
+import { ruleCtx } from "./data.ts";
 import { poolCounts } from "./ops/index.ts";
 import { cagePort, viewOf } from "./port.ts";
 import { cagePush, corneredStacks, frightOf, spookedOn } from "./rules.ts";
-import { cageTuning } from "./tuning.ts";
 import type { CageView } from "./words.ts";
 import { cageObserve } from "./words.ts";
 
@@ -40,7 +42,6 @@ export type CageCountId = (typeof CAGE_COUNT_IDS)[number];
 
 const stateOf = (s: Json): CageState => s as unknown as CageState;
 /** index.ts `ruleCtx`, made here: index.ts loads this file. */
-const ctxOf = (es: EncSim): RuleCtx => ({ t: cageTuning(es.game), r: trophiesOf(es) });
 const whole = (n: number): number => Math.max(0, Math.round(n));
 /** The cage as the screen draws it. */
 const shown = (es: EncSim, s: CageState): CageView => cageObserve(es, s) as unknown as CageView;
@@ -83,11 +84,11 @@ function setPanic(s: CageState, e: EnemyState, n: number): void {
 
 /**
  * The push in the cage set to n, through its panic: the last thing in takes what is added, and what is taken comes off
- * the last thing in first. The things' own push stays, so the push falls no lower than it; with panic "off" nothing
- * moves it.
+ * the last thing in first, then off the cage's own. The things' own push stays, so the push falls no lower than it; with
+ * panic "off" nothing moves it.
  */
 function setPush(es: EncSim, s: CageState, n: number): void {
-  const ctx = ctxOf(es);
+  const ctx = ruleCtx(es);
   if (ctx.t.panic !== "on" || s.inCage.length === 0) return;
   let change = whole(n) - cagePush(s, cagePort(es, null), ctx);
   if (change > 0) {
@@ -110,7 +111,7 @@ function setCornered(es: EncSim, s: CageState, e: EnemyState, n: number): void {
   const to = whole(n);
   if (to === 0) delete s.cornered[key(e.uid)];
   else s.cornered[key(e.uid)] = to;
-  cagePort(es, null).corner(e.uid, corneredStacks(viewOf(es, e), to, ctxOf(es)));
+  cagePort(es, null).corner(e.uid, corneredStacks(viewOf(es, e), to, ruleCtx(es)));
 }
 
 /**
@@ -119,6 +120,7 @@ function setCornered(es: EncSim, s: CageState, e: EnemyState, n: number): void {
  * does and where in the turn, in core's terms (sim counts.ts reads each in play).
  */
 export function cageCounts(): readonly CountDef[] {
+  const uncornered = answersTo(CORNERED, Object.values(KINDS) as Kind[]).length > 0;
   return [
     {
       id: "fright",
@@ -133,7 +135,7 @@ export function cageCounts(): readonly CountDef[] {
       },
       // A3 r1 (synthesis 9.1, judge-true-text): Creeped Out's tick lands Fright with his first card each turn too.
       says: "My scares and my noise fill it, and Creeped Out adds to it with my first card each turn. Full, it runs into my cage, and the door shuts it in at the end of my turn.",
-      // A burst lets it out at half its nerve (the turn); Duck calms the panic out of it (a card). Taken away, what is in
+      // A burst lets it out at half its nerve (the turn); a calm takes the panic out of it, or half (a card). Taken away, what is in
       // the cage is under its nerve and out of it, and the door does not shut on it.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "out", when: "turn-end" }] },
       mechanic: "the cage",
@@ -151,7 +153,7 @@ export function cageCounts(): readonly CountDef[] {
       },
       // TT-0.2 (A3 r1, a built defect): it named noise alone, while a scare bigger than the nerve left panics too (Jump
       // Scare 12 on a Hall Moth of nerve 8).
-      says: "Fright past its nerve: a scare bigger than the nerve it has left, or noise once it is full. It pushes harder for it, so the door costs me health or the cage bursts. Duck takes it off.",
+      says: "Fright past its nerve: a scare bigger than the nerve it has left, or noise once it is full. It pushes harder for it, so the door costs me health or the cage bursts. Duck takes half of it off, and other cards that calm the cage take it all.",
       // Raised by a card's noise or scare; lowered by Duck, Hold Still and Reaction Shot (cards) and by the turn's end,
       // which empties the cage. Taken away, a short cage holds: the door costs nothing and nothing bursts out.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
@@ -164,9 +166,9 @@ export function cageCounts(): readonly CountDef[] {
       id: "push",
       name: "push",
       on: "fight",
-      read: (es, s) => cagePush(stateOf(s), cagePort(es, null), ctxOf(es)),
+      read: (es, s) => cagePush(stateOf(s), cagePort(es, null), ruleCtx(es)),
       set: (es, s, n) => setPush(es, stateOf(s), n),
-      says: "What is in my cage pushes on the bars: big old things push hard, and panic adds to it. If it is more than my bars, the door costs me health or the cage bursts.",
+      says: "What is in my cage pushes on the bars: big old things push hard, and panic adds to it, the cage's own too. If it is more than my bars, the door costs me health or the cage bursts.",
       // Raised as a thing runs in or panics after a card; lowered by a calm or a cell (cards) and by the turn's end.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
       mechanic: "the cage",
@@ -180,7 +182,7 @@ export function cageCounts(): readonly CountDef[] {
       read: (_es, s) => stateOf(s).bars,
       set: (_es, s, n) => void (stateOf(s).bars = whole(n)),
       says: "Bar cards put them up. If they cover the push, the door shuts on everything in my cage for free; short, I pay health for each bar missing or the cage bursts. A cell takes them all.",
-      // Lowered by Rattle the Bars, Behind the Bars and a door in the middle of a turn (cards), and by the turn's end (a
+      // Lowered by Rattle the Bars and a door in the middle of a turn (cards), and by the turn's end (a
       // door, a burst) and a guard's cut. Taken away, a cage they held bursts, and what was in it stays in the fight and
       // hits him; a door he holds costs more.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "out", when: "turn-end" }, { move: "guards", when: "turn-end" }] },
@@ -214,11 +216,10 @@ export function cageCounts(): readonly CountDef[] {
       set: (es, s, n, foe) => {
         for (const e of named(es, foe)) setCornered(es, stateOf(s), e, n);
       },
-      // A3 r1: the pool's There, There takes it off (P-marks), so the sentence and its claims say a card lowers it.
-      says: "It got out of my cage. It hits half again as hard for each time, until I cage it or a card takes it off.",
-      // Raised by a burst at the turn's end; lowered by There, There, and gone with the thing into a cell. Taken away, its
-      // hits land softer.
-      claims: { raisedBy: ["turn"], loweredBy: ["card"], does: [{ move: "costs", when: "foes" }] },
+      // A card lowers it while a card of the pack answers Cornered (content/statuses.ts `ANSWERS`): read from the pack.
+      says: `It got out of my cage. It hits half again as hard for each time, until I cage it${uncornered ? " or a card takes it off" : ""}.`,
+      // Raised by a burst at the turn's end, and gone with the thing into a cell. Taken away, its hits land softer.
+      claims: { raisedBy: ["turn"], loweredBy: uncornered ? ["card"] : [], does: [{ move: "costs", when: "foes" }] },
       mechanic: "the cage",
     },
     {

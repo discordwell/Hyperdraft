@@ -16,6 +16,7 @@ _WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", 
 _RULES = "tests/table/test_kindling_rules.py::"
 _MODULE = "src.cards.kindling.cards"
 _CRYSTAL = max(len(c.lights) for c in BOOK.cards.values())
+_FOE, _BLOW = BOOK.cards["skyfork"], BOOK.cards["chainhound"].attacks[0].hit  # who stands in the chapter of the signs, and what strikes it
 
 
 def constants() -> dict[str, object]:
@@ -23,6 +24,9 @@ def constants() -> dict[str, object]:
         "CANDLES": _WORDS[C.CANDLES], "BENCH": _WORDS[C.BENCH], "HAND": _WORDS[C.HAND], "DRAW": _WORDS[C.DRAW],
         "SMALL": _WORDS[1], "GROWN": _WORDS[2], "VAST": _WORDS[3], "GROWN_STEP": _WORDS[2 - 1], "VAST_STEP": _WORDS[3 - 1],
         "CRYSTAL": _WORDS[_CRYSTAL], "LIGHTS": _WORDS[len(C.LIGHTS)], "NAMED": f"{', '.join(C.LIGHTS[:-1])} and {C.LIGHTS[-1]}",
+        "HEALTH": _FOE.health, "BLOW": _BLOW, "LEFT": _FOE.health - _BLOW, "ONE": 1, "RAGE": BOOK.cards["temper"].does[0].n, "GUARD": BOOK.cards["holdfast"].does[0].n,
+        "BURN": next(d.n for a in BOOK.cards["cogbubble"].attacks for d in a.does if d.op == "burn"),
+        "HAUNTS": " ".join(f"{{{h.name.lower()}}}{h.name}: {words.haunt(h)[0].lower()}{words.haunt(h)[1:]}" for h in BOOK.haunts.values()),
         "DECK": len(DECKS["storm"].cards), "COPIES": _WORDS[max(n for d in DECKS.values() for n in d.counts.values())],
     }
 
@@ -82,8 +86,8 @@ MANUAL = (
         "It gives as many lights as the creature was large: {SMALL}, {GROWN} or {VAST}. And it leaves its haunt, a small power that stays for good.",
         "Whoever lost the creature draws a card.",
     ), (
-        ("Does eating a ghost count as feeding?", "Yes. It is that turn's feeding."),
-        ("How long does a ghost stay?", "Until somebody eats it."),
+        ("Does a ghost count as the card I may feed in a turn?", "Yes."),
+        ("How long does a ghost stay?", "Until somebody feeds it to a creature."),
         ("Can one creature carry several haunts?", "Yes, and the same one twice counts twice."),
         ("What happens to the haunts when it falls?", "They are gone. Its ghost leaves only its own."),
     ), "test_ghosts_as_the_wiki_tells_it"),
@@ -112,6 +116,18 @@ MANUAL = (
         ("What if I begin without a creature?", "That cannot happen. There are always at least two in your first hand."),
         ("How many cards can I hold?", "As many as you like."),
     ), "test_a_turn_as_the_wiki_tells_it"),
+    ("signs", "The signs", (
+        "Point at a sign on the table, or hold a finger on it, and it says what it means there.",
+        "The lights are " + ", ".join(f"{{{{seal {x}}}}}{x}" for x in C.LIGHTS) + ". On a card or a ghost it is what you can feed. {{cup ember}}In a glass, a creature holds it. "
+        "{{cup rain empty}}An empty glass in front of a shadow: this one is still missing. {{cup any empty}}Here any light will do.",
+        "At a creature: {{heart {HEALTH}}}its health, {{heart {HEALTH} {LEFT}}}what a blow would leave it, {{heart {LEFT} ×}}it would fall, and its paper tears. {{burst {BLOW}}}The damage it takes. "
+        "{{paw {BLOW}}}The damage its attack does now. {{dots {BLOW}}}A dot for each light the attack asks for, gold for those the creature has. {{paw ?}}The attack counts something that is not known yet.",
+        "{{hand}}It has a power you can still use this turn. {{zz}}It is asleep. {{web}}It is held. {{fire {BURN}}}It burns: this much at the end of its turn, and one less each turn after that. "
+        "{{shield {GUARD}}}Attacks do this much less to it until its next turn. {{arrow {RAGE}}}Its attacks do this much more this turn.",
+        "The haunts, on a ghost and at the creature it was fed to. {HAUNTS}",
+        "{{candle}}A candle that burns, {{candle out}}and one that is out. {{candle goes −{ONE}}}Nobody stands in front: an attack puts out a candle. "
+        "{{match}}A card you may still feed this turn. {{pile {DECK}}}How many cards lie in a pile. {{bell}}Ends your turn. {{spool}}Takes back what you did last.",
+    ), (), "test_the_signs_as_the_wiki_tells_it"),
 )
 
 _PROOF = {id: proof for id, _, _, _, proof in MANUAL}
@@ -128,7 +144,7 @@ GLOSSARY = (
     ("Bench", "Where the others wait. There is room for {BENCH}.", "bench"),
     ("Step back", "The one in front and one on the bench change places, once a turn.", "bench"),
     ("Ghost", "What is left of a creature that fell. Either side may feed it to one of its own.", "ghosts"),
-    ("Haunt", "What a ghost leaves for good with the creature that eats it.", "ghosts"),
+    ("Haunt", "What a ghost leaves for good with the creature it is fed to.", "ghosts"),
     ("Charm", "A card that does what it says once.", "charms"),
     ("Place", "Lies on the table for both sides, until another is laid.", "charms"),
     ("Asleep", "It cannot attack, step back or use a power on its next turn, unless it grows.", "asleep"),

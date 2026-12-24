@@ -4,7 +4,8 @@
 // theirs from (art.tsx, title.tsx). The colours are the packet's by role:
 //
 // - the line round every shape and the flat panels: deep plum; the paper and the words on plum: bone;
-// - iron: slate, never black; steel: pale steel grey;
+// - iron: slate, never black, and the cab's iron is the page round the window and the hand's band; steel: pale steel
+//   grey;
 // - lamps, sparks and the heart of a fire: lemon and white; the moon: lime; brimstone: pale blue;
 // - raspberry is the Devil's alone: his side's health bars (a mark on each of his hands and machines) and nothing else;
 // - each act its own night: violet dusk, iron blue, bottle green;
@@ -25,7 +26,7 @@ export const INK = {
   // ---- the line and the furniture (sections 1, 5, 6: "flat plum panels") ----
   /** The line round every shape; the words on bone. */
   plum: "#4A2C63",
-  /** The darkest the game draws: a panel, a plate, a chip, the hand's band (L* 20.6: deep, never near black). */
+  /** The darkest the game draws: a panel, a plate, a chip, the run bar (L* 20.6: deep, never near black). */
   plumDeep: "#3F2955",
   /** A panel's edge, a trough's lit side. */
   plumLight: "#6E4C8C",
@@ -67,6 +68,8 @@ export const PAINT: { readonly [P in Paint]: string } = {
   bone: "#EFE7D4",
   // 2026-12-14, LN375: Codex named the ash cards' paint, smoke lilac #BCA2FA; kept as given.
   ash: "#BCA2FA",
+  // The sixth, for the cards that bring cows: a candy pink, as pale as the others and far from the Devil's raspberry.
+  pink: "#F7A6C8",
 };
 
 /** Each act's night (packet section 1, "Each place"): its sky, the sky low at the horizon, its open ground, the ground's foot. */
@@ -100,7 +103,11 @@ export const nightLine: Skin = {
     ink: INK.plumDeep,
     paper: INK.bone,
     onPaper: INK.plum,
-    ground: INK.plumDeep,
+    // The page round the window is the cab's iron wall, as the home and the chart draw the cab (section 1, "Home: the
+    // cab: slate walls lined in pale steel"). Regression (G1 r1, art.screens, LN411): in deep plum, the ground, the
+    // band and the sky were one violet holding 54% to 61% of a fight's strong colour, and every fight screen of Acts 1
+    // and 3 held 3.2 to 3.6 hues, under the accepted screens' least 3.83.
+    ground: INK.slateDeep,
     line: INK.steel,
     shadow: INK.plumDeep,
     focus: INK.lemon,
@@ -115,12 +122,17 @@ export const nightLine: Skin = {
     plate: { fill: INK.plumDeep, text: INK.bone, frame: INK.plumLight, trough: INK.plum, back: INK.plumDeep, health: { hero: INK.cream, enemy: INK.raspberry, boss: INK.raspberry } },
     // Section 5: a card is flat and plum, its words readable; its rarity is its frame's line (finding 7: not a paint).
     card: { fill: INK.plum, text: INK.bone, frame: RARITY.plain, back: { fill: INK.slate, text: INK.lemon }, rarity: { starter: RARITY.plain, common: RARITY.plain, uncommon: RARITY.uncommon, rare: RARITY.rare, special: RARITY.plain } },
-    // The pictures carry the packet's one plum line, so the stage draws no keyline of its own over it. A struck figure
-    // flashes toward white fire, never red (section 7); the light under whoever acts is lamp-lemon.
-    stage: { keyline: null, flash: INK.white, pool: INK.lemon, dark: INK.slateDeep, rim: INK.steel, shade: INK.plumDeep },
+    // The pictures carry the packet's one plum line, and the stage edges it in pale steel, the moonlight the lit rim
+    // already is. Regression (G1 r1, art.outline): with no keyline, a pale foe on Act 3's ash ground and the flatcars
+    // on its canyon rim lost their edge, 41 figures out on the composed fights; edged in plum, 142 (the figures' own line
+    // is plum, so a plum edge outside it erases it); in steel, 22. A struck figure flashes toward white fire, never red
+    // (section 7); the light under whoever acts is lamp-lemon.
+    stage: { keyline: INK.steel, flash: INK.white, pool: INK.lemon, dark: INK.slateDeep, rim: INK.steel, shade: INK.plumDeep },
   },
   fonts: {
-    faces: { display: stack(FACES.display), body: stack(FACES.body), mono: "Menlo, Consolas, monospace" },
+    // A card's rules are in the words' face wherever it stands: inside a button (the hand, a reward, the shop) they would
+    // take the button's condensed one.
+    faces: { display: stack(FACES.display), body: stack(FACES.body), mono: "Menlo, Consolas, monospace", card: stack(FACES.body) },
     load: (fonts) => loadFaces(fonts, [`700 20px "${FACES.display.family}"`, `400 16px "${FACES.body.family}"`, `600 16px "${FACES.body.family}"`]),
   },
   game: {
@@ -153,8 +165,8 @@ export const nightLine: Skin = {
     /** The cab wall the chart is pinned on, iron (the kept style's compose/chart.py). */
     "cab-wall": INK.slateDeep,
     // ---- the train and the fight (packet sections 3 and 5) ----
-    /** The hand's band and every flat panel over the stage. */
-    band: INK.plumDeep,
+    /** The hand's band: the cab's iron under the window, where its gauge and whistle stand (the page's ground, above). */
+    band: INK.slateDeep,
     /** The next car to fire is ringed, and a car a foe's intent names is bracketed, in lamp-lemon. */
     ring: INK.lemon,
     bracket: INK.lemon,
