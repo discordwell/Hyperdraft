@@ -905,6 +905,27 @@ describe('a match in the page', () => {
       expect(moves()).toEqual([]);
     });
 
+    // Depths' shields stand only while a boat is taken up, and no mouse could ask them (depths-9 and cats-9, 2026-12-24).
+    it('asked by a mouse at rest with a card taken up by a click, it is told, and nothing else is', async () => {
+      await sit();
+      const bolt = screen.getByLabelText('Bolt'), lamp = document.querySelector('.lamp')!, imp = screen.getByLabelText('Imp');
+      const rest = async (el: Element, x: number, y: number) => {
+        under(el);
+        point('pointermove', el, x, y);
+        await act(() => new Promise((done) => { setTimeout(done, 330); }));
+      };
+      under(bolt);
+      point('pointerdown', bolt, 510, 120);
+      point('pointerup', bolt, 510, 120);
+      expect(bolt.dataset.held).toBe('click');
+      await rest(lamp, 320, 120);
+      expect(sheet()).toHaveTextContent('It goes out without oil.');
+      await rest(imp, 560, 120);
+      expect(sheet()).toBeNull();
+      expect(bolt.dataset.held).toBe('click');
+      expect(moves()).toEqual([]);
+    });
+
     // "Whatever lies under it, and whether or not it had something to explain" (the lead, 2026-12-23).
     it('a finger that has rested plays, answers and presses nothing when it is lifted: on a place that takes the card, a sign without words, the big button', async () => {
       first = page([step(0, board())], { moves: [move('bolt-fire', { source: 'bolt', placement: 'fire' }), MOVES[2]] });
@@ -1663,6 +1684,29 @@ describe('a match in the page', () => {
     tap(imp);
     expect(moves()).toEqual([]);
     tap(imp);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
+  // The draft, 24 December 2026: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.
+  it.each([['is let go of', 'drag'], ['is clicked', 'click']])('what is aimed at keeps the place it had before what is foreseen moved it: %s', async (_, how) => {
+    await sit();
+    const imp = screen.getByLabelText('Imp'), floor = document.querySelector('.t-board')!;
+    const lifted = () => imp.dataset.fate === 'dies';
+    imp.getBoundingClientRect = () => new DOMRect(0, lifted() ? 56 : 100, 100, 200);
+    document.elementFromPoint = (x, y) => { const r = imp.getBoundingClientRect(); return x <= r.right && y >= r.top && y <= r.bottom ? imp : y > 400 ? screen.getByLabelText('Bolt') : floor; };
+    const bolt = screen.getByLabelText('Bolt');
+    point('pointerdown', bolt, 10, 420);
+    if (how === 'click') point('pointerup', bolt, 10, 420);
+    point('pointermove', window, 40, 350);
+    point('pointermove', window, 50, 290);
+    await waitFor(() => expect(lifted()).toBe(true));
+    for (const y of [289, 288, 290, 285]) {
+      point('pointermove', window, 50, y);
+      await new Promise((done) => { setTimeout(done, 30); });
+      expect(lifted()).toBe(true);
+    }
+    if (how === 'click') point('pointerdown', floor, 50, 285);
+    point('pointerup', how === 'click' ? floor : window, 50, 285);
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
   });
 

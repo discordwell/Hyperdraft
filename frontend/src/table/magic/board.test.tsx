@@ -1,5 +1,5 @@
 /** A match by Magic's rules in the page, in both of its dresses: the drafted one and the eight decks'. */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import MatchPage from '../Match';
@@ -122,6 +122,27 @@ describe.each(['draft', 'mtg'])('%s, when a part of what an attack costs has com
   });
 });
 
+it('who falls beside the fight, of what it sets off, is seen in the row', async () => {
+  const lanes = [{ attacker: 'titan', at: 'p1', blockers: [], dies: false, kills: [], through: 6 }], cards = { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }), hawk: card('Hawk', { power: 1, toughness: 1 }) };
+  await sit('draft', board({ stack: [], ask: { kind: 'block', prompt: '', source: null, options: [], picked: [] }, you: side('p1', { creatures: ['seer', 'hawk'] }), foe: side('p2', { creatures: ['titan'] }), cards,
+    combat: { by: 'foe', stage: 'attacked', lanes, result: { you: 14, foe: 20, dies: ['seer'], maybe: ['hawk'] }, could: [] } }), [PASS]);
+  expect(document.querySelector('.mx-row [data-thing=seer][data-doom]')).not.toBeNull();
+  expect(document.querySelector('.mx-row [data-thing=hawk] .mx-skull')).not.toBeNull();
+});
+
+// The critic, 2026-12-24: a Copter played and crewed in one turn stood there bright, would not attack, and nothing said why.
+it('what came this turn wears the snail, a Vehicle too, and only yours in your own turn', async () => {
+  const cards = { ...board().cards, hawk: card('Hawk', { power: 1, toughness: 1, sick: true }), copter: { ...card('Copter', { power: 3, toughness: 3, sick: true }), types: ['Artifact'] }, titan: card('Grave Titan', { power: 6, toughness: 6, sick: true }) };
+  const laid = board({ active: 'you', stack: [], ask: null, you: side('p1', { creatures: ['seer', 'hawk'], others: ['copter'] }), foe: side('p2', { creatures: ['titan'] }), cards });
+  const slow = () => [...document.querySelectorAll('[data-thing]:has(.mx-snail)')].map((e) => (e as HTMLElement).dataset.thing).sort();
+  await sit('draft', laid, [PASS]);
+  expect(slow()).toEqual(['copter', 'hawk']);
+  expect(document.querySelector('.mx-snail')?.getAttribute('data-say')).toBe('It cannot attack yet.');
+  cleanup();
+  await sit('draft', { ...laid, active: 'foe' }, [PASS]);
+  expect(slow()).toEqual([]);
+});
+
 // The critic, 2026-12-23: a card cracked 650 ms before the blow that broke it, in a block that was theirs to choose.
 describe.each(['draft', 'mtg'])('%s, when they block', (game) => {
   const lanes = [{ attacker: 'seer', at: 'p2', blockers: ['titan'], dies: true, kills: [], through: 0 }], cards = { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }) };
@@ -202,6 +223,14 @@ describe('the draft', () => {
     await waitFor(() => expect(seer().dataset.fate).toBe('dies'));
   });
 
+  // The critic, 2026-12-24: "It dies of this", with the crack, for a creature that is only exiled.
+  it('who is exiled is not torn, and it is said for how long', async () => {
+    ahead = board({ stack: [], you: side('p1', { exile: ['seer'] }), cards: { ...board().cards, seer: card('Faerie Seer', { held_by: 'Banisher Priest' }) } });
+    await sit('draft');
+    await waitFor(() => expect(seer().querySelector('.mx-gone')?.getAttribute('data-say')).toBe('It is gone for as long as Banisher Priest is here.'));
+    expect(seer().querySelector('.mx-rip')).toBeNull();
+  });
+
   it('shows whose ability it is once: at its card while it is only watched, and beside it to be aimed at while you may answer', async () => {
     await sit('draft', board(), [], 'foe');
     await waitFor(() => expect(document.querySelector('.t-line[data-quiet]')).not.toBeNull());
@@ -209,6 +238,7 @@ describe('the draft', () => {
     await waitFor(() => expect(document.querySelector('.mx-item')).toBeNull());
     expect(document.querySelectorAll('[data-thing=gun]')).toHaveLength(1);
     expect(document.querySelector('.mx-says')).toHaveTextContent('1 damage');
+    expect(document.querySelector('.mx-says')!.parentElement).toHaveClass('t-table'); // over all that moves on the board, and not in it, where the row that closed up went over it
     now = page('draft', board(), [PASS]);
     await waitFor(() => expect(document.querySelectorAll('.mx-item[data-thing=s1]')).toHaveLength(1), { timeout: 4000 });
   });

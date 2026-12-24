@@ -41,7 +41,7 @@ const around = (...boxes: Box[]): Box => {
 };
 
 /** A place of the frame that lies over a box of the scene; what is in it is set by the scene's measures too. */
-function Spot({ name, box, label, className = '', children, ...rest }: { name: string; box: Box; label: string; className?: string; children?: ReactNode; 'data-say'?: string; 'data-refuses'?: string }) {
+function Spot({ name, box, label, className = '', children, ...rest }: { name: string; box: Box; label: string; className?: string; children?: ReactNode; meant?: boolean; 'data-met'?: string; 'data-say'?: string; 'data-refuses'?: string }) {
   const style = useBox(box);
   return (
     <Origin.Provider value={[box.left, box.top]}>
@@ -80,6 +80,32 @@ function useScene(board: McBoard): { seen: McBoard; light: McBoard; ghosts: Set<
   return { seen: { ...board, lanes, cards, you: { ...board.you, base: base('you') }, foe: { ...board.foe, base: base('foe') } }, light, ghosts, fails };
 }
 
+/** On what a strike of yours at their base down a lane falls: the first thing in its way; or else the open base there (`foe0..2`),
+ * wherever its player stands, and the player too who stands at home before the hills. */
+function landing(board: McBoard, n: number, striker?: McCard): string[] {
+  const id = meets(board, 'you', n, striker);
+  return id !== board.foe.id ? [id] : [`foe${n}`, ...(n === 1 && board.foe.stands === 'home' ? [id] : [])];
+}
+
+/** What a click comes to while somebody is held who can strike: a mob of yours that stands in the world, or you. */
+function useAims() {
+  const { board, hold, by, asked } = usePlay<McBoard>();
+  const id = hold?.source ?? '', strikes = id === board.you.id || board.cards[id]?.side === 'you';
+  const open = (spot: string) => asked.spots.has(spot);
+  /** A strike at their base falls on it. */
+  const met = (what: string) => strikes && LANES.some((n) => open(`place:base${n}`) && landing(board, n, board.cards[id]).includes(what));
+  return {
+    met,
+    /** It stands on ground that can be gone to, but is meant itself. What is theirs is struck or says why not, and the mob stays where it
+     * is; clicked, another of yours is taken up instead. (Dragged onto one of yours, a mob goes where that one stands.) */
+    meant: (what: string, side: Who | undefined) => strikes && what !== id && !open(`thing:${what}`) && (side === 'you' ? by !== 'drag' : !met(what)),
+    /** Nothing down this column of theirs can be struck. */
+    shut: (n: number) => strikes && !open(`place:base${n}`),
+    /** The torch of this lane cannot be struck out. */
+    stays: (n: number) => strikes && !open(`place:torch${n}`),
+  };
+}
+
 // ── over the figures ──────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Attack and health, in one form for every mob and thing: what it deals, and what it takes to bring it down. It is its mob's: pointed at,
@@ -105,8 +131,11 @@ function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean 
   );
 }
 
-function Piece({ id, card, at, places, line = null, crowd }: { id: string; card: McCard; at: P3; places: Places; line?: number | null; crowd?: boolean }) {
+/** So wide are a mob's two numbers with their signs (minecraft.css). With less room beside the next mob's they draw closer, and where there is none at all the signs go. */
+const PLATE = { small: { whole: 52, least: 38 }, large: { whole: 78, least: 42 } };
+function Piece({ id, card, at, places, line = null, room = Infinity }: { id: string; card: McCard; at: P3; places: Places; line?: number | null; room?: number }) {
   const { table } = usePlay<McBoard>();
+  const { met, meant } = useAims();
   const ghost = id.startsWith(GHOST);
   const real = ghost ? id.slice(1) : id;
   const mob = MOBS.has(card.kind);
@@ -116,9 +145,10 @@ function Piece({ id, card, at, places, line = null, crowd }: { id: string; card:
   const box = places.round([at[0], at[1] + (flies ? 0.35 : 0), at[2]], Math.max(mob ? 13 : 15, wide) * size, Math.min(high, mob ? 30 : 20) * (mob ? size : places.phone ? 0.52 : 1));
   const style = useBox(box);
   const foot = box.top + box.height;
+  const { whole, least } = PLATE[places.phone || places.tight ? 'small' : 'large'];
   const under = line !== null ? line + 4 - foot : !mob && places.phone ? Math.min(0, places.floor - 7 - foot) : 0;
   return (
-    <Thing id={real} ghost={ghost} className="mc-body" data-own-way="" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-tired={card.tired ? '' : undefined} data-frozen={card.frozen ? '' : undefined} data-crowd={crowd ? '' : undefined} style={{ ...style, '--under': `${under}px`, '--falls': `${mob ? fallsFor(table.pace) : BREAKS}ms` } as CSSProperties}>
+    <Thing id={real} ghost={ghost} className="mc-body" data-own-way="" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-met={!ghost && met(real) ? '' : undefined} data-meant={!ghost && mob && meant(real, card.side) ? '' : undefined} data-tired={card.tired ? '' : undefined} data-frozen={card.frozen ? '' : undefined} data-crowd={room >= whole ? undefined : room < least ? 'bare' : ''} style={{ ...style, '--under': `${under}px`, '--room': `${room}px`, '--falls': `${mob ? fallsFor(table.pace) : BREAKS}ms` } as CSSProperties}>
       <i className="mc-hit" />
       {!bare(card) && <Plate id={real} card={card} ghost={ghost} />}
     </Thing>
@@ -134,6 +164,7 @@ function standsSo(who: Who, side: Side): string {
 
 function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: Places; at: P3 }) {
   const { table } = usePlay<McBoard>();
+  const { met, meant } = useAims();
   const side = board[who];
   const { high } = extentOf(hero(table.page?.decks[who]?.id, wornBy(board, who), who === 'foe'));
   const box = places.round(at, 16 * places.size.you, high * places.size.you);
@@ -144,7 +175,7 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
   const style = { ...useBox(box), '--under': `${under}px` } as CSSProperties;
   const says = standsSo(who, side);
   return (
-    <Thing id={side.id} className="mc-body mc-figure" data-own-way="" data-kind="mob" data-side={who} label={who === 'you' ? 'You' : 'The other player'} data-say={says} style={style}>
+    <Thing id={side.id} className="mc-body mc-figure" data-own-way="" data-kind="mob" data-side={who} data-met={met(side.id) ? '' : undefined} data-meant={meant(side.id, who) ? '' : undefined} label={who === 'you' ? 'You' : 'The other player'} data-say={says} style={style}>
       <i className="mc-hit" />
       <span className="mc-plate" data-say={says}><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of="sword" /></Stat></span>
     </Thing>
@@ -178,11 +209,11 @@ interface Standing { board: McBoard; places: Places }
 
 /** Everybody of one side in a lane, a player too when it stands there. */
 function Folk({ who, n, board, places }: Standing & { who: Who; n: number }) {
-  const { mobs, player, crowd } = rowOf(board, places, who, n);
+  const { mobs, player, room } = rowOf(board, places, who, n);
   const figure = player ?? (board[who].stands === 'home' && n === 1 ? places.home(who) : null);
   return (
     <>
-      {mobs.map(({ id, at }) => <Piece key={id} id={id} card={board.cards[id]} at={at} places={places} line={places.line(n)} crowd={crowd} />)}
+      {mobs.map(({ id, at }) => <Piece key={id} id={id} card={board.cards[id]} at={at} places={places} line={places.line(n)} room={room} />)}
       {figure && <Figure who={who} board={board} places={places} at={figure} />}
     </>
   );
@@ -198,11 +229,13 @@ function letsIn(who: Who, lit: boolean, { clock }: McBoard): string {
 
 function Square({ who, q, board, places }: Standing & { who: Who; q: number }) {
   const { piece, lit } = board[who].base[q];
+  const { met, shut } = useAims();
+  const name = `${who === 'you' ? 'sq' : 'foe'}${q}`;
   const card = piece ? board.cards[piece] : undefined;
   return (
     <Spot
-      name={`${who === 'you' ? 'sq' : 'foe'}${q}`} className="mc-square" box={places.squareBox(who, q)} label={`${who === 'you' ? 'Your' : 'Their'} base, ${ROWS[Math.floor(q / 3)]} square behind the ${board.lanes[q % 3].name}`}
-      data-say={piece ? undefined : letsIn(who, lit, board)}
+      name={name} className="mc-square" box={places.squareBox(who, q)} label={`${who === 'you' ? 'Your' : 'Their'} base, ${ROWS[Math.floor(q / 3)]} square behind the ${board.lanes[q % 3].name}`}
+      data-met={met(name) ? '' : undefined} meant={who === 'foe' && shut(q % 3)} data-say={piece ? undefined : letsIn(who, lit, board)}
     >
       {piece && known(card) && <Piece id={piece} card={card} at={places.square(who, q)} places={places} />}
     </Spot>
@@ -218,6 +251,7 @@ function useRefuses(): readonly string[] {
 function Lane({ n, board, places }: Standing & { n: number }) {
   const lane = board.lanes[n];
   const refuses = useRefuses();
+  const { stays } = useAims();
   const theirs = [n, n + 3, n + 6];
   const mid = places.phone ? 0.52 : 0.5;
   const torch = places.round(places.torch(n), 12, 24 * (places.phone ? 0.85 : 1));
@@ -234,7 +268,7 @@ function Lane({ n, board, places }: Standing & { n: number }) {
       </Spot>
       {lane.torch && (
         <Spot
-          name={`torch${n}`} className="mc-torch" box={torch} label={`The torch in the ${lane.name}`} data-refuses={refuses.includes(`torch${n}`) ? '' : undefined}
+          name={`torch${n}`} className="mc-torch" box={torch} meant={stays(n)} label={`The torch in the ${lane.name}`} data-refuses={refuses.includes(`torch${n}`) ? '' : undefined}
           data-say={`${board.clock.fog ? 'In the fog it lights nothing.' : `It lights the ${lane.name}, for both sides.`} One hit puts it out, once no mob guards the lane.`}
         />
       )}
@@ -491,6 +525,7 @@ function Says() {
 function useMarks(board: McBoard, places: Places): Mark[] {
   const { hold, by, asked, sent, aim, aimed, standing, table, preview } = usePlay<McBoard>();
   const open = !!preview && isBoard(preview.board) && preview.board.you.open === true;
+  const reached = !hold && table.moves.some((m) => m.why_not === null && m.targets.includes(board.foe.id));
   const spots = sent ? '' : [...asked.spots.keys()].join(), over = !!table.over && !table.lookingBack;
   const free = !hold && table.yours ? [board.you.id, ...LANES.flatMap((n) => board.lanes[n].you.mobs), ...SQUARES.flatMap((q) => board.foe.base[q].piece ?? [])].filter((id) => standing(id) === 'use').join() : '';
   return useMemo(() => {
@@ -516,12 +551,16 @@ function useMarks(board: McBoard, places: Places): Mark[] {
       const at = id && where(id);
       if (at) corners(at, places.phone ? 0.4 : 0.46, places.phone ? 0.4 : 0.42, GOLD, 0.95);
     }
-    // a player out in a lane that nobody of theirs guards can be struck there, past every wall
+    // a player out in a lane that nobody of theirs guards can be struck there, past every wall: the other one as long as somebody of yours still can
     if (!hold && !over) for (const who of SIDES) {
-      const at = board[who].open && where(board[who].id);
+      const at = board[who].open && (who === 'you' || reached) && where(board[who].id);
       if (at) corners(at, places.phone ? 0.42 : 0.5, places.phone ? 0.42 : 0.44, RED, 0.9);
     }
     if (!hold && board.asked?.seat !== 'you') return out;
+    const lands = (n: number) => landing(board, n, board.cards[hold?.source ?? '']).flatMap((what) => {
+      const at = what === `foe${n}` ? places.square('foe', n) : where(what);
+      return at ? [{ what, at }] : [];
+    });
     for (const spot of spots.split(',')) {
       const on = spot === aim;
       const grown = on ? 1.14 : 1;
@@ -533,16 +572,16 @@ function useMarks(board: McBoard, places: Places): Mark[] {
         const theirs = board.cards[id]?.side === 'foe' || id === board.foe.id;
         if (at) corners(at, 0.5 * grown, 0.44 * grown, theirs ? RED : SKY, a);
       } else if (/^place:ground/.test(spot)) corners(places.node('you', n), (places.phone ? 0.42 : 0.62) * grown, (places.phone ? 0.5 : 0.46) * grown, GOLD, a);
-      else if (/^place:base/.test(spot)) corners(where(meets(board, 'you', n)) ?? places.square('foe', n), tile * grown, (L.W[n] / 32) * 0.92 * grown, RED, a);
+      else if (/^place:base/.test(spot)) lands(n).forEach(({ what, at }) => (what === board.foe.id ? corners(at, 0.5 * grown, 0.44 * grown, RED, a) : corners(at, tile * grown, (L.W[n] / 32) * 0.92 * grown, RED, a)));
       else if (/^place:sq/.test(spot)) corners(places.square('you', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
       else if (/^place:foe/.test(spot)) corners(places.square('foe', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
       else if (/^place:lane/.test(spot)) corners(L.spot(n, (places.phone ? 20 : 36) / L.lane, 0.52), (places.phone ? 1.1 : 1.25) * (on ? 1.05 : 1), (L.W[n] / 32) * 0.86, SKY, on ? 1.4 : 0.9, 5); // a crowd stands on it: the ground itself is lit
     }
     // the way a blow goes, down the lane to what it reaches first
     if (aimed && /strike|hit/.test(aimed.kind) && aim) {
-      const id = aim.startsWith('thing:') ? aim.slice(6) : aim.startsWith('place:base') ? meets(board, 'you', Number(aim.slice(-1))) : null;
-      const to = id ? where(id) : null;
-      const n = to ? LANES.reduce((best, k) => (Math.abs(L.spot(k, 0.5, 0.5)[2] - to[2]) < Math.abs(L.spot(best, 0.5, 0.5)[2] - to[2]) ? k : best), 0 as number) : -1;
+      const down = aim.startsWith('place:base') ? Number(aim.slice(-1)) : -1;
+      const to = down >= 0 ? lands(down)[0]?.at : aim.startsWith('thing:') ? where(aim.slice(6)) : null;
+      const n = down >= 0 ? down : to ? LANES.reduce((best, k) => (Math.abs(L.spot(k, 0.5, 0.5)[2] - to[2]) < Math.abs(L.spot(best, 0.5, 0.5)[2] - to[2]) ? k : best), 0 as number) : -1;
       if (to) {
         const y = L.spot(n, 0.5)[1] + 0.045;
         const z = L.spot(n, 0.5, places.phone ? 0.5 : 0.66)[2];
@@ -565,7 +604,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
     }
     return out;
     // `spots` and `free` stand for the question and the standings they were read from
-  }, [board, places, hold, by, spots, free, aim, aimed, over, open]);
+  }, [board, places, hold, by, spots, free, aim, aimed, over, open, reached]);
 }
 
 /** What the question on the table wants touched. */

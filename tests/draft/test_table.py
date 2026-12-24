@@ -389,3 +389,78 @@ def test_the_first_of_up_to_two_shows_what_it_will_get():
     assert (board["cards"][knight]["power"], board["cards"][claw]["power"], board["ask"]["picked"]) == (3, 7, [knight])
     t.do(first.id)
     assert (t.board["ask"]["picked"], t.board["ask"]["most"], t.board["cards"][knight]["power"]) == ([knight], 2, 2)
+
+
+def test_a_block_shows_what_the_dead_will_say():
+    """At 2 life a Goat before the attacker showed 2 life left and no skull; Blood Artist heard two deaths, and the match was over (2026-12-24)."""
+    def blocked(by: str) -> Table:
+        t = Table(Scene(mine=(by,), theirs=("Blood Artist", "Llanowar Elves"), colours="W", life=2), attacks="Llanowar Elves")
+        t.do(f'guard:{t.named(by)}>{t.named("Llanowar Elves")}')
+        return t
+    one = blocked("Attended Knight").fight["result"]
+    assert (one["you"], one["foe"]) == (1, 21) and "between" not in one, "nobody aims that at themselves"
+    both = blocked("Selfless Spirit")
+    assert both.fight["result"]["you"] == 0
+    both.do("go:block")
+    while both.game.g.over is None:
+        D.apply(both.game.g, ("pick", "p1") if both.game.g.ask.kind == "target" else D.PASS)
+    assert both.game.g.over == 1
+
+
+def test_an_attack_nobody_can_stop_shows_its_number():
+    """Smuggler's Copter asks whether you draw: the copies for the other answer struck unheard, and every arrow of the blow that won said "0-3" (2026-12-24)."""
+    t = Table(Scene(hand=("Island", "Plains"), mine=("Smuggler's Copter", "Attended Knight", "Vorstclaw"), their_life=10, colours="WU"))
+    t.do("Smuggler's Copter: Crew")
+    t.do(f'["pick","{t.named("Attended Knight")}"]')
+    t.do("send_all")
+    assert sorted(lane["through"] for lane in t.fight["lanes"]) == [3, 7] and all("most" not in lane for lane in t.fight["lanes"])
+    assert t.fight["result"]["foe"] == 0 and "between" not in t.fight["result"]
+
+
+def test_what_stands_beside_a_fight_may_fall_with_it():
+    """Perilous Myr's two damage, theirs to aim: who may fall of it has the sign, and your life the range."""
+    t = Table(Scene(mine=("Vorstclaw", "Llanowar Elves"), theirs=("Perilous Myr",), colours="G"), attacks="Perilous Myr")
+    t.do(f'guard:{t.named("Vorstclaw")}>{t.named("Perilous Myr")}')
+    result = t.fight["result"]
+    assert result["dies"] == [t.named("Perilous Myr")] and result["maybe"] == [t.named("Llanowar Elves")] and result["between"] == {"you": [18, 20]}
+
+
+def test_who_is_sent_out_and_comes_back_has_not_died():
+    """Brago sends out what it likes and has it back at once: the preview now goes past the blows, to where that happens."""
+    t = Table(Scene(mine=("Brago, King Eternal", "Attended Knight"), colours="WU"))
+    t.do(f'send:{t.named("Brago, King Eternal")}')
+    assert t.fight["result"]["dies"] == [] and t.fight["result"].get("maybe", []) == []
+
+
+def test_what_is_shown_of_a_fight_is_what_comes():
+    """Of sixty matches between quick players with drafted decks: each attack and each block, as it was shown and as it went."""
+    from scripts.table.foretold import draft
+    fights, wrong = 0, []
+    for seed in range(1, 61):
+        for shown, came in draft(seed, "quick"):
+            fights += 1
+            wrong += [(seed, shown.view, said)] if (said := shown.against(*came)) else []
+    assert fights > 500 and [w for w in wrong if "killed" in w[2]] == [] and len(wrong) <= fights // 200, wrong
+
+
+def test_a_vehicle_that_came_this_turn_says_so_and_a_tapped_one_asks_for_no_crew():
+    """A Copter played and crewed in one turn stood there bright and would not attack; one that had attacked wore the green
+    edge in their turn, for a crew that could do nothing (2026-12-24)."""
+    t = Table(Scene(hand=("Smuggler's Copter",), mine=("Attended Knight",)))
+    t.do("Cast Smuggler's Copter")
+    copter = t.named("Smuggler's Copter")
+    crew = "Smuggler's Copter: Crew"
+    assert t.board["cards"][copter]["sick"] and any(m.label == crew for m in t.moves().values())
+    t.game.g.obj[copter].tapped = True
+    assert not any(m.label == crew for m in t.moves().values())
+
+
+@pytest.mark.parametrize("spell, away", [("Banisher Priest", {"held_by": "Banisher Priest"}), ("Flickerwisp", {"returns": "end"}), ("Swords to Plowshares", {})])
+def test_what_is_exiled_says_how_long(spell, away):
+    """Banisher Priest's target was torn on the page with "It dies of this." (2026-12-24)."""
+    t = Table(Scene(hand=(spell,), theirs=("Vorstclaw",), colours="W"))
+    it = t.named("Vorstclaw")
+    t.do(next(m.id for m in t.moves().values() if m.source == t.named(spell)))
+    while it not in t.board["foe"]["exile"]:
+        t.do(next((m.id for m in t.moves().values() if it in m.targets), "pass"))
+    assert {k: v for k, v in t.board["cards"][it].items() if k in ("held_by", "returns")} == away

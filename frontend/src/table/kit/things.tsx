@@ -72,7 +72,8 @@ export interface PlaceProps extends Html {
   label?: string;
   /** It must be hit: a card let go elsewhere on the board does not go here, even when it can go nowhere else. */
   exact?: boolean;
-  /** Pointed at, it is meant, also when it will not have what is held: never the lit place beside it that a finger reaches too. */
+  /** Pointed at, it is meant, also when it will not have what is held: never the lit place it stands on, or the one beside it that a
+   * finger reaches too. (A Thing has it as `data-meant`.) */
   meant?: boolean;
   /** A card touched to it that needs a target as well asks for that at once; without it, the second touch there does. */
   asks?: boolean;
