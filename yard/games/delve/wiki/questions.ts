@@ -16,6 +16,7 @@
 // `fires-twice-on-the-face` (LN447).
 
 import { DEALS_OFFERED, RULE_FACTORS, drawnBossesOf, starterTier } from "../../../packages/core/src/index.ts";
+import { healsBetween } from "../../../packages/wiki/src/heals.ts";
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { KING, MINERS_PICK } from "../content/act3/foes.ts";
 import type { FoeKey } from "../content/foes.ts";
@@ -88,6 +89,8 @@ const LESS = shareWords(1 - RULE_FACTORS.shaken / 10000);
 
 /** What of each blow comes from behind her on Hard. */
 const HALF = shareWords(t.behindPart[1]!);
+/** What the boss of Act 2 gives back on Hard of the health she is missing. */
+const INTO_THREE = shareWords(healsBetween(game).find((x) => x.into === 3)!.share.hard / 10000);
 /** A count that opens an answer. */
 const count = (k: number): string => said(k).replace(/^./, (x) => x.toUpperCase());
 
@@ -1362,7 +1365,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "on-hard",
       q: "What is different on Hard?",
-      a: `From Act 2 on every fight's foes have far more health and hit harder, and in most fights ${HALF} of each blow comes from behind you, where no wall stands. In every act a fight heals you less, ${ECO.healAfterCase.hard} health and not ${ECO.healAfterCase.regular}. Your deck starts with a ${game.content.cards[game.content.hardJunk]!.name}, and UNDO goes back no further than your last Work.`,
+      a: `From Act 2 on every fight's foes have far more health and hit harder, and in most fights ${HALF} of each blow comes from behind you, where no wall stands. In every act a fight heals you less, ${ECO.healAfterCase.hard} health and not ${ECO.healAfterCase.regular}, and the boss of Act 2 gives back ${INTO_THREE} of the health you are missing, not all of it. Your deck starts with a ${game.content.cards[game.content.hardJunk]!.name}, and UNDO goes back no further than your last Work.`,
       also: ["What does Hard change?", "How much harder is Hard?", "What is the difference between Regular and Hard?", "What makes Hard harder?", "What happens if I play on Hard?"],
     },
     {

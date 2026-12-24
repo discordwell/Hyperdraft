@@ -440,7 +440,7 @@ export const nextWords = (next: Next): string => (next.act === null ? `Next: ${n
 /** The tooltip of that line: when the next fight starts, and what the act's end gives back. */
 export function nextTip(next: Next): { readonly title: string; readonly line: string } {
   const heal = next.heal ?? 0;
-  return { title: next.act === null ? next.name : `Act ${actWord(next.act)}`, line: `It starts as soon as you take a card or skip${heal > 0 ? `, and you get back ${heal} more health` : ""}.` };
+  return { title: next.act === null ? next.name : `Act ${actWord(next.act)}`, line: `It starts as soon as you take a card or skip${heal > 0 ? `, and you get back ${heal} more health${next.share === undefined ? "" : `, ${next.share} of what you have lost`}` : ""}.` };
 }
 
 /** What a plain fight chosen on the map paid, as its reward's tooltip says it. At rest the reward draws the ore's number by its glyph (`Gain`). */

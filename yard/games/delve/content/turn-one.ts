@@ -4,10 +4,12 @@
 
 import type { ActionId, EnemySlot } from "../../../packages/core/src/index.ts";
 
-/** It sits the turn out, opens on another move of its order, or makes moves of its own first and then starts its order. */
-export type FirstTurn = "waits" | { readonly opensOn: ActionId } | { readonly opensWith: readonly [ActionId, ...ActionId[]] };
+type Moves = readonly [ActionId, ...ActionId[]];
+
+/** It sits the turn out, opens on another move of its order, or makes moves of its own first and then starts its order: on both settings, or on Hard alone. */
+export type FirstTurn = "waits" | { readonly opensOn: ActionId } | { readonly opensWith: Moves } | { readonly hardOpensWith: Moves };
 
 export type TurnOne = Readonly<Record<number, FirstTurn>>;
 
 /** The part of a foe's slot that says it. */
-export const slotOn = (first: FirstTurn | undefined): Pick<EnemySlot, "late" | "opensOn" | "opensWith"> => (first === undefined ? {} : first === "waits" ? { late: true } : first);
+export const slotOn = (first: FirstTurn | undefined): Pick<EnemySlot, "late" | "opensOn" | "opensWith" | "hardOpensWith"> => (first === undefined ? {} : first === "waits" ? { late: true } : first);
