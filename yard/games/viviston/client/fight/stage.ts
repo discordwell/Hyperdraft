@@ -615,7 +615,7 @@ export class Stage {
   private wall: Niches | null = null;
   /** Sentence: the blocks that hang over her, and the room they have (`blocks.ts`). */
   private readonly slabs = new Blocks();
-  private get sky(): Room { const row = rowIn({ w: this.w, h: this.h }); return { w: this.w, bar: this.bar, k: this.phone ? this.w / 1728 : this.k, foot: row.top }; }
+  private get sky(): Room { const row = rowIn({ w: this.w, h: this.h }); return { w: this.w, h: this.h, bar: this.bar, k: this.phone ? this.w / 1728 : this.k, foot: row.top }; }
   private slabPx(f: Foe): number { return this.phone ? 18 : Math.max(18, 0.62 * 43 * this.small(f) * this.z); }
   /** What is said of it stands on the stone: its hull, as large as the wall lets it be; and under that how much of it falls, and in how many turns. */
   private slab(t: CanvasRenderingContext2D, f: Foe, end: Fight | null, falls: number): void {
@@ -2714,7 +2714,7 @@ export class Stage {
   breaks(id: string, into: string | null, last: Leaves | null = null): void {
     if (last !== null) { this.finale = this.now; this.won = true; }
     if (last === "boss" && !this.o.calm) this.past.breaks(this.p(id), this.now);
-    const slab = foeOf(this.view as Fight, id); if (slab?.kind === HANGS) { this.slabs.breaks(slab, this.p(id), this.sky, this.now, this.fallen_ ? (this.o.her.under(this.w * 0.475)?.y ?? null) : null); this.fallen_ = false; }
+    const slab = foeOf(this.view as Fight, id); if (slab?.kind === HANGS) { this.slabs.breaks(slab, this.p(id), this.sky, this.now, slab.hull > 0 ? { text: `${slab.hull}`, at: this.mark(slab), px: 43 * this.small(slab) * this.z } : null); }
     if (this.trial && !this.o.calm && this.hulls?.great?.(this.kindOf(id) ?? "") === true) this.ended = this.now;
     { const f = this.view === null ? undefined : foeOf(this.view, id); if (Number(f?.memo?.["blood"] ?? 0) > 0) this.owed = { ...this.p(id), at: this.now }; }
     /* a wall breaks as a wall does (niches.ts, blocks.ts) */ if (this.kindOf(id) !== HAS_WALL && slab?.kind !== HANGS) this.hulls?.breaks(id, into); if (into !== null) this.pieces.set(into, { r: this.radius(id), from: this.now }); if (this.o.calm) return;
@@ -2727,10 +2727,9 @@ export class Stage {
     this.pos.set(id, { x: q.x, y: q.y, vx: (q.x < this.w / 2 ? -40 : 60) * this.z, vy: 90 * this.z, shake: 0, seen: this.now }); this.pieces.set(id, { r: q.r, from: this.now }); if (!this.o.calm) this.add({ k: "bits", x: q.x, y: q.y, n: 9, color: "#c9c3b4", from: this.now, life: 0.8, seed: this.now * 7 + q.x });
   }
   /** Sentence lets go of the sky, and is down on her after `takes` seconds. */
-  letsFall(id: string): void { this.fallen_ = true; /* what it lost is not carried down with it */ this.fx = this.fx.filter((e) => e.k !== "say" || e.lost?.id !== id); if (!this.o.calm) this.slabs.falls(this.now); }
-  private fallen_ = false;
+  letsFall(id: string): void { /* what it lost is not carried down with it */ this.fx = this.fx.filter((e) => e.k !== "say" || e.lost?.id !== id); if (!this.o.calm) this.slabs.falls(this.now); }
   /** It lifts off her, and what holds it is still on it. */
-  lifts(): void { this.fallen_ = false; if (!this.o.calm) this.slabs.rises(this.now); }
+  lifts(): void { if (!this.o.calm) this.slabs.rises(this.now); }
   /** It is down on her: nothing in the game is heavier. */
   liesOn(id: string, n: number): void {
     if (this.o.calm) return; const p = this.p(id), z = this.z, hard = Math.min(1, 0.45 + n / 300), back = this.o.her.under(p.x)?.y ?? this.sky.foot, { wide } = this.slabs.lies(this.sky); this.quake = Math.max(this.quake, 3.2 * hard); this.halt(0.09 + 0.1 * hard);
