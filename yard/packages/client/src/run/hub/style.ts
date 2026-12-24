@@ -249,7 +249,8 @@ export const HUB_CSS = `
 /* A lead told with nobody's words: its pin and its name on the picture, no paper, which looked like a button (12-23). */
 .close-card .words.handed-only { align-self: center; background: none; border: 0; color: var(--paper); text-shadow: 0 2px 6px var(--ink), 0 0 2px var(--ink); }
 .close-card .caret { display: inline-block; width: 0.5em; height: 1.05em; margin-left: 1px; vertical-align: text-bottom; background: currentColor; opacity: 0.55; }
-.close-card .drop-slot { width: 44px; height: 44px; flex: none; }
+.close-card .drop-slot { position: relative; width: 44px; height: 44px; flex: none; }
+.close-card .one-more { position: absolute; right: -6px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--mark); color: var(--paper); font: 700 18px/19px var(--font-display); text-align: center; text-shadow: none; }
 /* The words box hugs its words: a short day-off line sits in a small card, not an empty 840-wide one (hub look, defect 10). */
 .close-card .words { flex: 0 1 auto; min-width: 0; box-sizing: border-box; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); padding: 18px 22px; }
 .close-card .how { font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.45; margin: 0; }

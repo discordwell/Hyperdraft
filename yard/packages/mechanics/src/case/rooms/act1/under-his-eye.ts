@@ -20,7 +20,7 @@ export const underHisEye: RoomRule = {
   id: "under_his_eye",
   foes: {
     reach: (es, _s, foe) => !handsOff(es, foe),
-    traits: (es, _s, foe) => (handsOff(es, foe) ? [{ id: "under_his_eye", name: "The sergeant is watching", says: `You can't lay a hand on her until “${stepOf(es)}” is done.` }] : []),
+    traits: (es, _s, foe) => (handsOff(es, foe) ? [{ id: "under_his_eye", name: "The sergeant is watching", says: `You can't hit her until you have filled “${stepOf(es)}”.` }] : []),
   },
   observe: (es) => (es.enc.enemies.some((e) => handsOff(es, e.uid)) ? {} : { short: "", sign: { off: true } }),
 };

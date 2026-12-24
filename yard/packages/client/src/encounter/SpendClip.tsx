@@ -416,9 +416,9 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         {wild !== null && (
           <Part key="wild" tip={wild.tip} reduced={reduced} u={u} {...(wild.is === "rest" ? {} : { family: wild.is === "comes" ? ("case" as const) : ("board" as const) })} attrs={wild.attrs} style={wild.is === "near" ? { borderStyle: "dashed" } : wild.is === "rest" ? { padding: `${3 * u}px 0`, color: "var(--on-paper)" } : {}}>
             {KINDS.map((k) => (
-              <Sym key={k} name={k as SymbolName} size={Math.max(14, 16 * u)} style={{ transition: "opacity 160ms", ...(wild.is === "comes" ? { color: "var(--glyph)" } : {}), opacity: kinds.has(k) ? 1 : wild.is === "near" && adds.has(k) ? 0.75 : wild.is === "comes" ? 0.3 : 0.25, ...(wild.is === "near" && adds.has(k) && !kinds.has(k) ? { outline: "1.5px dashed currentColor", outlineOffset: 1, borderRadius: 3 } : {}) }} />
+              <Sym key={k} name={k as SymbolName} size={Math.max(14, 19 * u)} style={{ transition: "opacity 160ms", ...(wild.is === "comes" ? { color: "var(--glyph)" } : {}), opacity: kinds.has(k) ? 1 : wild.is === "near" && adds.has(k) ? 0.75 : wild.is === "comes" ? 0.3 : 0.42, ...(wild.is === "near" && adds.has(k) && !kinds.has(k) ? { outline: "1.5px dashed currentColor", outlineOffset: 1, borderRadius: 3 } : {}) }} />
             ))}
-            <span data-preview={wild.is === "comes" ? "true" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 2, opacity: wild.is === "comes" ? 1 : wild.is === "near" ? 0.6 : 0.25 }}>
+            <span data-preview={wild.is === "comes" ? "true" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 2, opacity: wild.is === "comes" ? 1 : wild.is === "near" ? 0.6 : 0.42 }}>
               +{wild.n}
               <Sym name="wild" size={sym} />
             </span>

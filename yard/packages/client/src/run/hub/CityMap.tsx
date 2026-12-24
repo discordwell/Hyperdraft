@@ -191,7 +191,8 @@ export function DayStrip(props: { readonly day: number; /** The days off he can 
 
 /**
  * The two the act is about, over their days on the strip from its first morning: who comes on day 4 and who waits on day
- * 12 (core observe.ts `AheadView.people`), a face and the case's name each. A run is dealt them, so two runs of an act differ here
+ * 12 (core observe.ts `AheadView.people`), a face and its name each; the case's name is in the tip, since "The Eleventh Day of
+ * the Dance" over a row of days was read as one of them. A run is dealt them, so two runs of an act differ here
  * first. Each goes once it stands on the map itself: the midpoint's lead as a pin, the boss on his day (DayPlace).
  */
 function AheadFaces(props: { readonly ahead: AheadView | undefined; readonly act: number; readonly stripW: number; readonly phone: boolean }) {
@@ -210,7 +211,7 @@ function AheadFace(props: { readonly p: AheadPerson; /** Whose face stands at it
   const { p, phone } = props;
   const boss = props.what === "boss";
   const name = p.who?.name ?? p.title;
-  const tip = useTip({ title: p.title, line: boss ? `${name}, on day ${p.day}. The last case of the act.` : `${name}. The case comes on day ${p.day}.` });
+  const tip = useTip({ title: p.title, line: boss ? `${name}, on day ${p.day}. The last case of the act.` : `${name}. From day ${p.day} you can follow this lead.` });
   const sizeOf = (b: boolean) => (phone ? 34 : b ? 62 : 48);
   const size = sizeOf(boss);
   // The strip's cells share its width; a face stands over the middle of its day's, the last one flush with the strip's end.
@@ -220,7 +221,7 @@ function AheadFace(props: { readonly p: AheadPerson; /** Whose face stands at it
   const room = props.beside === undefined ? undefined : rightOf(props.beside.day, sizeOf(false)) - size - 16;
   return (
     <div {...tip} className="ahead-face" data-ahead={props.what} data-ahead-case={p.case} role="img" aria-label={`Day ${p.day}: ${p.title}, ${name}`} style={{ right, bottom: phone ? 56 : 60 }}>
-      <span className="ahead-name" style={{ maxWidth: room }}>{p.title}</span>
+      <span className="ahead-name" style={{ maxWidth: room }}>{name}</span>
       {p.who === null ? <Sym name="ko" size={size * 0.7} /> : <EnemyFace enemy={p.who.enemy} act={props.act} size={size} ring={boss ? "var(--mark)" : "var(--paper)"} />}
     </div>
   );

@@ -68,6 +68,28 @@ function Line(props: { readonly text: string }) {
   return props.text.split(/\{(\w+)\}/).map((t, i) => (i % 2 === 1 ? <Sym key={i} name={t as SymbolName} size={20} label={t} style={{ verticalAlign: "-0.2em" }} /> : t));
 }
 
+/**
+ * While a lesson waits for NEXT its fight takes no press, and everything in it still explains itself under the pointer.
+ * Regression (a player's first half hour, 2026-12-23): a sheet lay over it all, so a sign the turn had just brought
+ * could not be asked what it was.
+ */
+function Rests() {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const fight = ref.current?.parentElement;
+    if (fight == null) return;
+    const swallow = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest("[data-region=guide]") !== null) return;
+      e.stopPropagation();
+      e.preventDefault();
+    };
+    for (const k of PRESSES) fight.addEventListener(k, swallow, true);
+    return () => PRESSES.forEach((k) => fight.removeEventListener(k, swallow, true));
+  }, []);
+  return <span ref={ref} hidden data-region="lesson-rests" />;
+}
+const PRESSES = ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "contextmenu"] as const;
+
 /** The words of the lesson over the encounter, and nothing in a run. */
 export function EncounterTeach(props: { readonly m: EncounterModel }) {
   const store = useStore();
@@ -108,7 +130,7 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
   const text = right === null ? lesson.asks : right ? lesson.answer : lesson.wrong;
   return (
     <>
-      {over && <div data-region="lesson-over" style={{ position: "absolute", inset: 0, zIndex: "var(--z-preview)" }} />}
+      {over && (snap.obs?.screen.view === "encounter" ? <Rests /> : <div data-region="lesson-over" style={{ position: "absolute", inset: 0, zIndex: "var(--z-preview)" }} />)}
       <div data-region="guide" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, maxHeight: r.h, zIndex: "var(--z-preview)" }}>
         <aside className="teach-note paper" role="note" aria-live="polite" data-lesson={said.at + 1} data-right={right === null ? undefined : String(right)}>
           <div className="teach-kicker">

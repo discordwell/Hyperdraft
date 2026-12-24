@@ -13,6 +13,7 @@
 // lantern, the Mack's razor) shows that portrait, so the picture says what the
 // name means and no line has to.
 
+import type { ReactNode } from "react";
 import type { EnemyId, EnemyUid, IfClearedView, Statuses } from "@yard/core";
 import { Fragment } from "react";
 import { CAST } from "../assets/cast.ts";
@@ -152,6 +153,12 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
   );
 }
 
+/** The face by somebody's health, which says who is meant wherever it stands: beside who comes in, the fist, a step. */
+function Whose(props: { readonly name: string; readonly reduced: boolean; readonly children: ReactNode }) {
+  const tip = useTip({ title: props.name, line: `Wherever this face stands, it means ${props.name}.` }, { reduced: props.reduced });
+  return <span {...tip} data-whose={props.name} style={{ display: "inline-flex", flex: "none" }}>{props.children}</span>;
+}
+
 /** What his health takes of a phone's plate: the numbers, two figures and two, and the bar at its least. */
 const HP_LEAST = 84;
 
@@ -211,7 +218,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
     ) : null;
   const badges = (
     <>
-      {face}
+      {face !== null && <Whose name={cast ?? name} reduced={props.reduced}>{face}</Whose>}
       <BlockShield m={m} n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />
     </>
   );

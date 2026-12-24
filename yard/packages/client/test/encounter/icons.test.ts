@@ -70,7 +70,7 @@ describe("a fight's page", () => {
     // A player's first half hour, 2026-12-23: "Hear June's story first" was read as a step that is shut, and his best blow was meant for her.
     const lock = /<span[^>]*data-lock[^>]*>/.exec(render(begun("night_court"), frame))?.[0];
     expect(lock).toContain("data-tip");
-    expect(lock).toContain("until “June&#x27;s story” is done.");
+    expect(lock).toContain("until you have filled “June&#x27;s story”.");
   });
 
   it("has a drawing for every rule's sign, and no number on one that its rule doesn't say", () => {
