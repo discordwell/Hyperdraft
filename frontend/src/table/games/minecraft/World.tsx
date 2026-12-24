@@ -19,6 +19,7 @@ import { Face } from './Face';
 import { useFront } from './front';
 import { BREAKS, LAND_MS, Stage, fallsFor, inPurse, shot, type Sent } from './scene/stage';
 import { useCovered } from '../../../turning';
+import { flies } from '../../kit/flies';
 import { fromNow, still, type Lands } from '../../kit/motion';
 import words from './words.json';
 import { blowOf, figOf, rowOf, viewOf, wornBy, type View } from './scene/view';
@@ -960,12 +961,7 @@ function useFelt(own: RefObject<HTMLDivElement>, places: Places) {
       const home = own.current.getBoundingClientRect(), figure = el(`thing:${board[who].id}`), stands = figure && laid(figure);
       const now = beat.last ? figure?.getBoundingClientRect() : undefined; // the world is close to them
       const [x, y] = now?.width ? [now.left - home.left + now.width / 2, now.top - home.top + now.height * 0.3] : typeof beat.into === 'number' ? places.cam.project(places.square(who, beat.into)) : stands ? [stands[0] + figure.offsetWidth / 2, stands[1] + figure.offsetHeight * 0.3] : [0, 0];
-      const says = document.createElement('span');
-      Object.assign(says, { className: 't-float', textContent: `${by > 0 ? '+' : '−'}${Math.abs(by)}`, onanimationend: () => says.remove() });
-      says.dataset.way = by > 0 ? 'good' : 'bad';
-      Object.assign(says.style, { left: `${home.left + x}px`, top: `${home.top + y}px` });
-      says.style.setProperty('--much', Math.min(1, Math.abs(by) / 6).toFixed(2));
-      own.current.append(says);
+      flies(own.current, { of: `${who} life`, by, much: Math.min(1, Math.abs(by) / 6) }, home.top + y, () => home.left + x); // the next blow pushes it up: of two that struck one after another the second lay on the first (2026-12-24)
     }
     // once for each beat
     // eslint-disable-next-line react-hooks/exhaustive-deps
