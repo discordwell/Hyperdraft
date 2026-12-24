@@ -430,6 +430,9 @@ describe("a card laid on a thing that stands", () => {
     // Its words are the card's own, and no "Hit 0" (seen on the page): it does nothing itself.
     expect([rowFace(o, pick!)!.face.first, laidWords(o, pick!, rowFace(o, pick!)!.said).line]).toEqual(["Hit 5", "Pick does nothing this turn. It returns next turn, 2 levels higher for the fight. Press it to take it back to your hand."]);
     expect(page(onAnvil, "desk", null)).not.toContain("Hit 0");
+    // Nor does it say its hit in the air over it, which it says over a free block (seen on the page).
+    const hits = (form: "desk" | "phone", over: number): number => page(s, form, pick!, over).split(/\bHit\b/).length;
+    for (const form of ["desk", "phone"] as const) expect(hits(form, 1), form).toBeLessThan(hits(form, 2));
     const other = go(laid, KEY.move(brace!, 0));
     expect(other.row).toEqual([{ uid: brace, at: 0 }]);
   });

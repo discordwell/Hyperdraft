@@ -544,10 +544,11 @@ function Lying(props: { readonly face: CardFace; readonly stopped: StoppedAs | n
 
 /** A card held over its blocks: the one that will lie there, as it will lie there. Regression (a test player, 2026-12-24): it was drawn as another face of its size, whose words had no room for a picture. */
 export function HeldOver(props: { readonly m: Model; readonly o: DelveObs; readonly face: CardFace; readonly w: number; readonly h: number }) {
+  const face = laysDown(props.o, props.face);
   return (
     <div style={{ position: "relative", width: props.w, height: props.h }}>
-      <Lying face={props.face} stopped={stoppedOn(props.o, props.face.uid)} r={props}>
-        <Card {...laidFace(props.face, props)} />
+      <Lying face={face} stopped={stoppedOn(props.o, face.uid)} r={props}>
+        <Card {...laidFace(face, props)} />
       </Lying>
       <HeldMark m={props.m} uid={props.face.uid} w={props.w} h={props.h} phone={false} />
     </div>
@@ -556,7 +557,7 @@ export function HeldOver(props: { readonly m: Model; readonly o: DelveObs; reado
 
 /** The card a finger holds in the air, as the small card it is wherever it is held, struck through where a foe stops it (2026-12-24: its tile on the block was and it was not). */
 export function HeldSmall(props: { readonly m: Model; readonly o: DelveObs; readonly face: CardFace; readonly w: number; readonly h: number }) {
-  const { face, w, h } = props, { style, ...struck } = struckOn(face, stoppedOn(props.o, face.uid));
+  const { w, h } = props, face = laysDown(props.o, props.face), { style, ...struck } = struckOn(face, stoppedOn(props.o, face.uid));
   return (
     <div {...struck} style={{ position: "relative", width: w, height: h, ...style }}>
       <SmallCard face={face} w={w} style={{ position: "absolute", left: 0, bottom: 0 }} />
@@ -668,6 +669,8 @@ const turnsGuard = (o: DelveObs, uid: number): boolean => [...(o.turn?.dealt[uid
 
 /** Whether a laid card is given to the thing it lies on, and does nothing itself (Heaped Cairn, Anvil, 2026-12-24). */
 const isGiven = (o: DelveObs, uid: number): boolean => o.row.some((l) => l.uid === uid && o.turn?.onThing[uid]?.[l.at]?.given === true);
+/** What a card shows on the blocks, laid or held over them: one that does nothing itself is its picture alone. "Hit 5" stood on a Pick over the Anvil, and "Hit 0" on it laid there. */
+const laysDown = (o: DelveObs, face: CardFace): CardFace => (isGiven(o, face.uid) ? { ...face, first: "", text: "" } : face);
 
 /** A card as the row on this page works it: its tier, its hits, the Guard it gives and its counts as the forecast's Work fires it. */
 export function rowFace(o: DelveObs, uid: number): Faced | null {
@@ -745,8 +748,7 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
   const step: CSSProperties = { touchAction: onDown === undefined ? undefined : isPhone(props.l) && props.l.phone.scrolls ? "pan-x" : "none", transition: "left var(--t-fast), top var(--t-fast)", ...(props.handled === null ? {} : HANDLED[props.handled]), ...props.goes };
   const stopped = stoppedOn(o, laid.uid);
   if (isPhone(props.l)) return <PhoneLaid r={whole} tile={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} reach={props.reach} stopped={stopped ?? undefined} raised={raisedTo(o, laid.uid)} style={step} />;
-  // One that does nothing itself is its picture alone: "Hit 0" stood on a Pick laid on the Anvil.
-  const box = laidBox(r), face = isGiven(o, laid.uid) ? { ...faced.face, first: "", text: "" } : faced.face;
+  const box = laidBox(r), face = laysDown(o, faced.face);
   // The mouse's own click takes it along (carried.ts); a finger's tap and a key's press lift it back to the hand.
   const onClick = (e: MouseEvent<HTMLElement>): void => {
     if (!byMouse(e) || props.onTake?.({ at: e, card: designRect(e.currentTarget.firstElementChild) }) !== true) return;
