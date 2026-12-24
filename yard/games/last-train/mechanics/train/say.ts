@@ -57,14 +57,14 @@ export const reach = (name: CarName, p: Place): number | null => carNamed(p.coup
  * by no other word. "In the last pass", never bare "last pass", here and in every tally: the latest pass is as a rule this
  * same turn's, and bare it read as last turn's.
  */
-export const madeBy = (w: Saying): string => (w.face === "coupled" ? "your train generated this pass" : "your train generated in the last pass");
+export const madeBy = (w: Saying): string => (w.face === "coupled" ? "your train just generated" : "your train just generated");
 export const asMuch = (k: number): string => (k === 1 ? "as much" : `${times(k)} as much`);
 
 /** The carriage a thing heard is about, as a listener names it: "a carriage", "another carriage". */
 export const aCarriage = (who: "self" | "others" | "ahead" | undefined): string => (who === "self" ? "this carriage" : who === "others" ? "another carriage" : who === "ahead" ? "the carriage ahead" : "a carriage");
 
 /** Until when what a played card leaves behind lasts. */
-export const LASTS: Readonly<Record<Till, string>> = { pass: "for the rest of this pass", turnEnd: "for the rest of this turn", nextTurn: "until your next turn", fight: "for the rest of this fight" };
+export const LASTS: Readonly<Record<Till, string>> = { pass: "that time", turnEnd: "for the rest of this turn", nextTurn: "until your next turn", fight: "for the rest of this fight" };
 
 /**
  * How a listener's sentence opens: whenever the thing happens, or only which times of it, a turn's or a fight's. Two things
@@ -107,7 +107,7 @@ export function carriagesOf(who: Who, w: Saying): string {
     case "allAhead":
       return "every carriage ahead";
     case "heaters":
-      return w.face === "coupled" ? "every carriage that generated Heat this pass" : "every carriage that generated Heat in the last pass";
+      return w.face === "coupled" ? "every carriage that just generated Heat" : "every carriage that just generated Heat";
     case "cowed":
       return "every carriage with a cow aboard";
   }

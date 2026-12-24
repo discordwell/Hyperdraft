@@ -21,7 +21,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { aimAmong } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
-import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
+import type { SumOf } from "./lever.tsx";
+import type { CarWork, FoeHit, PlayAhead } from "../mechanics/train/forecast.ts";
 import type { Lever } from "../mechanics/types.ts";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
 import { sounds } from "./heard-now.ts";
@@ -68,6 +69,16 @@ export type Rest = { readonly on: "lever"; readonly notch: Lever; readonly turn:
  * choice), else a card held over a carriage, a foe or the ground as if it were let go there, else the notch's the player
  * rests on, else END TURN's, the sight as it would stand on the foe rested on. Null while something else plays, and off a turn.
  */
+const FIRST: ReadonlySet<CarWork["when"]> = new Set(["laid", "highball", "end", "burnUp"]);
+/** What a turn's end comes to: the health the foes will have lost by her next choice, as their plates say it, and the Block the train puts up before they hit. */
+export const sumOf = (a: TurnAhead | PlayAhead | null): SumOf | null =>
+  a === null
+    ? null
+    : {
+        deals: a.cars.reduce((n, c) => n + c.deals.reduce((m, d) => m + d.n, 0), "now" in a ? Object.values(a.now.foes).reduce((n, f) => n + f.took, 0) : 0),
+        guards: a.cars.reduce((n, c) => n + (FIRST.has(c.when) ? c.block : 0), "now" in a ? Math.max(0, a.now.block.gained) : 0),
+        heat: a.cars.reduce((n, c) => n + c.heat, 0),
+      };
 export function shownAhead(m: Model, rest: Rest | null, held: Held | null): TurnAhead | null {
   // While a card he played plays out, what the turn leaves is already the turn with it played. Regression (played,
   // 2026-12-21): the plate of a dog his Headbutt had just felled went on saying it would be left with 4.
@@ -187,7 +198,7 @@ export function workOf(cars: readonly CarWork[], card: number): readonly WorkChi
   ];
 }
 
-const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "In the extra pass", end: "At the end of your turn", burnUp: "As it burns up", foes: "As a carriage is lost", pass: "Next turn's pass" };
+const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "With the Highball", end: "At the end of your turn", burnUp: "As it burns up", foes: "As a carriage is lost", pass: "As your next turn starts" };
 
 /**
  * One carriage's working in words, for its tooltip: each time it activates, and what that does; twice in one pass (a
@@ -461,7 +472,7 @@ export function goneAt(a: TurnAhead | null, card: number, alight: number | null)
 }
 
 /** What the fire's mark on a carriage says. `now`: it is alight already; else it will be, once the turn has gone as it stands. `times`: how often one alight activates in a pass (shape.tsx `FightObs.makes`). */
-export const goneSaid = (at: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends. Until then it activates ${often(times)} in each pass.` });
+export const goneSaid = (at: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends. Until then it activates ${often(times)} each time.` });
 
 /**
  * The cows aboard a carriage, and what they give its numbers (view.ts `herd`). Regression (a player's run with a Herd

@@ -10,8 +10,8 @@ import type { Miss, Step } from "./lesson.ts";
 
 /** What each kind of card means, by the kind's word as a face shows it: its kind tag's tooltip. */
 export const KINDS: Readonly<Record<string, string>> = {
-  attack: "Play it at a foe, or lay it on a carriage to activate each pass.",
-  skill: "Play it for what it does, or lay it on a carriage to activate each pass.",
+  attack: "Play it at a foe, or couple it to activate every turn.",
+  skill: "Play it for what it does, or couple it to activate every turn.",
   junk: "It can't be played. It takes a place in your hand.",
 };
 
@@ -38,13 +38,13 @@ const TRAIN = trainTuning(game);
  * What End turn does, in the turn's own order (whistle.ts). Regression (early slice, verifier r3 finding 2): it said the
  * cars fire in order and then the foes act, so a Brace car's Block was looked for before a hit that came first.
  */
-export const END_TURN_LINE = `The cards you laid couple${TRAIN.firesAtCoupling ? " and activate once" : ""}, then the foes act. Your whole train activates as your next turn starts, after the draw.`;
+export const END_TURN_LINE = "Cards you coupled this turn activate, then the foes act, then your whole train activates.";
 
 /**
  * What a Highball does, in the same order: `passes`, the passes it makes. Regression (a player's run, 2026-12-23): it said
  * one more pass with Till the Cows Come Home coupled, which makes it two.
  */
-export const highballLine = (passes: number): string => `The cards you laid couple${TRAIN.firesAtCoupling ? " and activate" : ""}, then your whole train makes ${passes === 1 ? "one more pass" : `${passes} more passes`} before the foes act, and your Drag is gone.`;
+export const highballLine = (passes: number, drag: number): string => `Your whole train activates ${passes === 1 ? "once" : often(passes)} more, before the foes act${drag > 0 ? ", and your Drag is gone" : ""}.`;
 
 export const often = (n: number): string => (n === 2 ? "twice" : `${n} times`);
 
@@ -60,16 +60,13 @@ export const IDLE_LINE = "No carriage is coupled yet, so played now it does noth
 
 /** The Cinders a pull drops. Regression (two players' looks, 2026-12-21): "It can throw Cinders", where the number is known. */
 // 2026-12-23: "It drops 2 Cinders into your ash pan." is the owner's own sentence.
-export const throwsLine = (cinders: number): string => ` It drops ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} into your ash pan.`;
+export const throwsLine = (cinders: number): string => `\nIt drops ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} into your ash pan.`;
 
 /** The arm's grip, pointed at: the two ways to pull it. */
 export const LEVER_GRIP = { mouse: "Pull it to a notch and let go, or press the notch itself.", touch: "Pull it to a notch and let go, or tap the notch itself.", keys: "Press a notch to end the turn there." } as const;
 
 /** What Runaway Boiler does as the turn ends there. */
-export const burnsLine = (n: number): string => (n === 0 ? "" : ` Your boiler burns you for ${n}.`);
-
-/** The two notches past End turn, in a few words beside the lever, on a device that has had the first fight's lesson. */
-export const LEVER_REMINDER = ["Further: one more pass.", "All the way: alight."] as const;
+export const burnsLine = (n: number): string => (n === 0 ? "" : `\nYour boiler burns you for ${n}.`);
 
 // ---- the first fight's lesson --------------------------------------------------------------------------------------------
 

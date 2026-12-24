@@ -279,7 +279,7 @@ export const HAND: Family<
     next: {
       does: promises,
       says: (a, w) => {
-        if (a.what === "noPass") return alone("your train makes no pass as your next turn starts");
+        if (a.what === "noPass") return alone("your train doesn't activate as your next turn starts");
         const { what } = a;
         const said = counted(what === "block" ? withCows(a, w) : a, w, (n) => (what === "draw" ? `draw ${n} more ${n === 1 ? "card" : "cards"} next turn` : `gain ${n} more ${what === "block" ? "Block" : "energy"} next turn`));
         return said.alone ? said : alone(said.clause);

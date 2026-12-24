@@ -34,6 +34,6 @@ function turnRound(ctx: TrainCtx): void {
 }
 
 export const MOVE_WORDS: Readonly<Record<Extract<FoeWord, "freeze" | "turn">, FoeWordRow>> = {
-  freeze: { does: freeze, says: (_n, car) => `makes ${FOE_CAR[car ?? "newest"]} sit out the next pass`, names: frozen },
+  freeze: { does: freeze, says: (_n, car) => `makes ${FOE_CAR[car ?? "newest"]} sit out next turn`, names: frozen },
   turn: { does: turnRound, says: () => "turns your train round, so your back carriage is your front one" },
 };

@@ -54,7 +54,7 @@ import type { ComesRow, Held as HeldOver, Rest } from "./ahead.tsx";
 import { LAYS_MS, PLATE_FALLS_MS, PLATE_STAYS_MS } from "./blow.ts";
 import { paceOf } from "./going.ts";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
-import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, goneAt, meantAt, neverActs, nowHitRect, shownAhead, strikesFirst, sightOn, sightX, workLine, workOf } from "./ahead.tsx";
+import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadWith, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, goneAt, meantAt, neverActs, nowHitRect, shownAhead, strikesFirst, sightOn, sightX, sumOf, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar } from "./art.tsx";
 import { Purse } from "./clopper.tsx";
 import { BAR_LAYER, DAYS, FittingsHeld, cornerOf } from "./chart.tsx";
@@ -94,7 +94,7 @@ import type { Points } from "./taught.tsx";
 import { PLAYS_BY, Ticket, useHurry, useTaught } from "./taught.tsx";
 import { pullsByKey, takesNone } from "./touch.ts";
 import type { SignName } from "./foe-signs.ts";
-import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, IDLE_LINE, LEVER_REMINDER, PAN_LINE, SIGHT_LESSON, SIGHT_LINE, burnsLine, highballLine, throwsLine, wideLine } from "./words.tsx";
+import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, IDLE_LINE, PAN_LINE, SIGHT_LESSON, SIGHT_LINE, burnsLine, highballLine, throwsLine, wideLine } from "./words.tsx";
 import { CONTROL, DROP, FIG, VALUE, ZONE, faceOf, pageObs, paintToken, troubleOf } from "./shape.tsx";
 import type { FlatcarCards, HandCard as HeldCard, Holds, TrainCard } from "./table.tsx";
 import type { PhoneTrainLayout } from "./phone/fight.tsx";
@@ -182,7 +182,7 @@ const DIAL_NAME: CSSProperties = { position: "absolute", left: 0, right: 0, top:
  * page's markup the same; the dial now is never painted again, and a turned layer draws the same every time.
  */
 function Gauge(props: { readonly n: number | null; readonly full: number }) {
-  const tip = useTip({ title: props.n === null ? "Energy" : `Energy ${props.n}`, line: "What you have left this turn to play cards and lay them on carriages." });
+  const tip = useTip({ title: props.n === null ? "Energy" : `Energy ${props.n}`, line: "What you have left this turn to play and couple cards." });
   const form = useForm();
   const labels = useSnap().shell.settings.labels;
   const phoneNamed = form === "phone" && labels;
@@ -284,29 +284,26 @@ export const handCinders = (card: string, tier: number, ran: number, fewer: numb
  * with two.
  */
 export function handLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly over?: number; readonly highball: boolean; readonly cinders?: number; readonly coupled: number; readonly aimed: boolean; readonly dead?: boolean; readonly touch?: boolean; readonly health?: number; readonly idle?: boolean; /** He has played cards before: only what this one does that its face does not say. */ readonly known?: boolean }): string {
-  // Regression (T7 r2 first-timer 10): a Cinder's and the Ear Tag's tooltips promised a car that fires every turn.
-  const couples = p.dead === true ? "it couples when you end the turn, as a dead carriage. It activates nothing, and it stays out of your draw for the rest of the fight." : "it couples when you end the turn and activates by itself every turn.";
-  // Regression (the kit, 2026-12-22): with Swing Coupling and no carriage empty, the tooltip sent the card to "an empty
-  // carriage", and said it couples when you end the turn; a card laid over a loaded carriage couples at once.
   const over = p.over ?? 0;
   const onlyOver = over > 0 && over === p.lays;
-  const place = onlyOver ? "a loaded carriage" : "an empty carriage";
-  const laid = onlyOver ? `the old card comes back to your hand, and this one couples at once${p.dead === true ? ". It activates nothing." : ", then activates when you end the turn and every turn after."}` : over > 0 ? `${couples} On a loaded carriage it couples at once, and the old card comes back to your hand.` : couples;
+  const place = onlyOver ? "a loaded carriage" : over > 0 ? "a carriage" : "an empty carriage";
+  // Regression (the kit, 2026-12-22): with Swing Coupling and no carriage empty, the tooltip sent the card to "an empty carriage".
+  const back = over === 0 ? "" : onlyOver ? " The old card comes back to your hand." : " On a loaded one, the old card comes back to your hand.";
+  // Regression (T7 r2 first-timer 10): a Cinder's and the Ear Tag's tooltips promised a car that fires every turn. Their own faces say it does nothing.
+  const dead = p.dead === true ? " Coupled, it stays out of your draw for the rest of the fight." : "";
   // Regression (T7 r2 looker-rules 3): Open Her Up's tooltip never said the Cinders its highball drops.
-  const cars = p.coupled === 0 ? "no carriage: no card is coupled yet" : `the ${p.coupled === 1 ? "carriage" : `${p.coupled} carriages`} coupled now`;
-  const drops = p.coupled === 0 ? "" : throwsLine(p.cinders ?? 0);
-  const highball = p.highball ? ` Its Highball activates ${cars}.${drops} Cards ${over > 0 ? "laid on an empty carriage" : "laid this turn"} couple after it, when you end the turn.` : "";
+  const cars = p.coupled === 0 ? "no carriage: none holds a card yet" : p.coupled === 1 ? "1 carriage" : `${p.coupled} carriages`;
+  const highball = p.highball ? ` Its Highball activates ${cars}.${p.coupled === 0 ? "" : throwsLine(p.cinders ?? 0)} Cards you coupled ${over > 0 ? "on empty carriages " : ""}this turn come after it, as you end the turn.` : "";
   // A finger's words name a tap (phone/words.tsx); a mouse's and the keys' are the desk's as they were.
   const owes = `${p.health === undefined ? "" : ` ${owesLine(p.health)}`}${p.idle === true ? ` ${IDLE_LINE}` : ""}`;
-  if (p.known === true && p.plays + p.lays > 0) return `${p.dead === true ? `Laid, ${couples}` : ""}${owes}${highball}`.trim();
-  if (p.touch === true) return touchHandLine({ ...p, place, any: over > 0 && !onlyOver }, laid, `${owes}${highball}`);
-  if (p.plays === 0 && p.lays === 0) return "It can't be played or laid now.";
+  if (p.known === true && p.plays + p.lays > 0) return `${p.lays === 0 ? "" : dead}${owes}${highball}`.trim();
+  const more = `${p.lays === 0 ? "" : `${back}${dead}`}${owes}${highball}`;
+  if (p.touch === true) return touchHandLine({ ...p, place }, more);
+  if (p.plays === 0 && p.lays === 0) return "It can't be played or coupled now.";
   const at = p.plays === 0 ? null : p.target ?? "the open ground";
-  const there = over > 0 && !onlyOver ? "a carriage" : place;
-  if (p.aimed) return `Now press ${at ?? there}${at !== null && p.lays > 0 ? ` or ${there}` : ""}, or press it again to put it back.`;
-  const play = at === null ? "" : p.target === null ? "Drag it up, or press it and then the open ground, to play it." : `Drag it onto ${at}, or press it and then ${at}, to play it.`;
-  const lay = p.lays === 0 ? "" : at === null ? `Drag it onto ${place}, or press it and then the carriage: ${laid}` : ` Or put it on ${place} the same way: ${laid}`;
-  return `${play}${lay}${owes}${highball}`;
+  if (p.aimed) return `Now press ${at ?? place}${at !== null && p.lays > 0 ? ` or ${place}` : ""}, or press it again to put it back.`;
+  const ways = [...(at === null ? [] : [p.target === null ? "up to play it" : `onto ${at} to play it`]), ...(p.lays === 0 ? [] : [`onto ${place} to couple it`])];
+  return `Drag it ${ways.join(", or ")}.${more}`;
 }
 
 /**
@@ -436,7 +433,7 @@ export const numbersOn = (foe: Rect): Rect => ({ x: foe.x + foe.w / 2 - 32, y: f
 
 /** What keeps a carriage out of a pass, this turn's (`now`) or next turn's (`then`): Drag, or being told to miss one (its own Couple line, a foe that freezes it). */
 type HeldBack = { readonly by: "drag" | "rest"; readonly when: "now" | "then" };
-const HELD_SIGN = { drag: { glyph: "drag", ink: "var(--game-drag)", then: "Drag will hold it from next turn's pass." }, rest: { glyph: "freeze", ink: "var(--game-ink-white)", then: "It sits out next turn's pass." } } as const;
+const HELD_SIGN = { drag: { glyph: "drag", ink: "var(--game-drag)", then: "Drag will hold it next turn." }, rest: { glyph: "freeze", ink: "var(--game-ink-white)", then: "It sits out next turn." } } as const;
 
 /** A card's small face over its car: its picture framed in its paint, its flatcar's number, the ring of the next to fire. */
 function ChipFace(props: { readonly card: TrainCard; readonly flatcar: number; readonly zone: string; readonly rect: Rect; readonly next: boolean; readonly marked: boolean; readonly torn?: boolean; readonly says?: Says | null; readonly held?: HeldBack | null }) {
@@ -541,14 +538,14 @@ function CoupledChip(props: { readonly f: FlatcarCards; readonly card: TrainCard
 }
 
 /**
- * A laid card's tooltip: where it couples, what its car does there once the whistle has coupled every laid card (the
+ * A laid card's tooltip: what its car does there once the whistle has coupled every laid card (the
  * train's words read where it will stand: table.tsx `flatcarCards`), and how to take it back, or that it `stays`.
  * Regression (early slice, verifier r4 finding 1): Coupling Rod laid on flatcar 1 beside Brace on 2 said only where it
  * couples while its face said "Swap two carriages. Activate both."; at the whistle it swapped nothing and activated car 2
  * alone.
  */
-export function markedLine(flatcar: number, does: string, kind: InputKind = "mouse", stays = false): string {
-  return `${does === "" ? "" : `${does}\n`}Couples on carriage ${flatcar} when you end the turn. ${stays ? "A card you played counted it, so it stays here." : kind === "touch" ? TAKE_BACK.touch : TAKE_BACK.mouse}`;
+export function markedLine(does: string, kind: InputKind = "mouse", stays = false): string {
+  return `${does === "" ? "" : `${does}\n`}Coupled this turn. ${stays ? "A card you played counted it, so it stays here." : kind === "touch" ? TAKE_BACK.touch : TAKE_BACK.mouse}`;
 }
 
 /** A laid card comes down onto its flatcar, which gives under it (rail/scenery.ts "card"). */
@@ -562,7 +559,7 @@ function MarkedChip(props: { readonly f: FlatcarCards; readonly card: TrainCard 
     if (card.lift !== null) liftLaid(e, { card: card.uid, flatcar: f.flatcar, rect: props.rect, places: props.places, blocked: () => store.getSnapshot().shell.replayKind === "other", act: (key) => void store.send({ kind: "act", key }) });
   };
   const ms = LAYS_MS * paceOf(store.getSnapshot().shell);
-  const tip = useTip({ title: card.name, line: `${markedLine(f.flatcar, card.line, useInputKind(), card.stays)}${props.work}` });
+  const tip = useTip({ title: card.name, line: `${markedLine(card.line, useInputKind(), card.stays)}${props.work}` });
   return (
     <Rests onRest={props.onRest}>
       <span style={{ display: "contents" }} onPointerDown={lift}>
@@ -640,7 +637,7 @@ function Becomes(props: { readonly comes: TurnAhead["arrives"][number]; readonly
  * cars coupled now, from the back. Regression (T7 r1 p1, first-timer 7): it said "your rearmost cars", and with one card
  * on flatcar 1 Drag 2 stopped that car, behind the tender, which read as a fault.
  */
-export const DRAG_LINE = "That many of your coupled carriages, counted from the back, sit out every pass until a Highball clears it.";
+export const DRAG_LINE = "That many of your coupled carriages, counted from the back, sit out until a Highball clears it.";
 
 /** What a count comes to by the player's next choice, after the count: "▸ 4". */
 function Then(props: { readonly of: string; readonly text: string }) {
@@ -674,16 +671,17 @@ function TrainCount(props: { readonly glyph: string; readonly n: number; readonl
 // ---- the ends of the turn ------------------------------------------------------------------------------------------
 
 /** What each notch of the lever shows and does now: its key while it can be pulled, its price by the rules, why it can't be, and what the boiler burns Daisy for there. */
-function notchesOf(fight: FightObs | null, ends: ReturnType<typeof endsOf>, live: boolean): Readonly<Record<Notch, NotchFace>> {
+function notchesOf(fight: FightObs | null, ends: ReturnType<typeof endsOf>, live: boolean, over: HeldOver | null, left: number | null): Readonly<Record<Notch, NotchFace>> {
+  const sum = (n: Notch) => (fight === null || !live ? null : sumOf((over === null ? null : aheadWith(fight, { lever: n, ...over })) ?? fight[n]));
   const burns = (n: Notch): number => fight?.[n]?.daisy.boiler ?? 0;
   const makes = fight?.makes ?? { passes: 1, alight: 2, turns: 1 };
   const pull = (n: "highball" | "wide", name: string, does: string, hotkey: string): NotchFace => {
     const p = fight?.pulls[n] ?? { energy: 0, cinders: 0, why: null };
-    return { key: live ? ends[n] : null, energy: p.energy, cinders: p.cinders, why: p.why, burns: burns(n), title: `${name}: ${p.energy === 0 ? "no" : p.energy} energy`, line: p.why === ALIGHT_ALREADY ? "" : `${does}${throwsLine(p.cinders)}${burnsLine(burns(n))}`, hotkey };
+    return { key: live ? ends[n] : null, energy: p.energy, cinders: p.cinders, why: p.why, burns: burns(n), title: `${name}: ${p.energy === 0 ? "no" : p.energy} energy`, line: p.why === ALIGHT_ALREADY ? "" : `${does}${throwsLine(p.cinders)}${burnsLine(burns(n))}`, hotkey, sum: p.why === null ? sum(n) : null, dark: p.why === null && left !== null && p.energy > left };
   };
   return {
-    end: { key: live ? ends.endTurn : null, energy: 0, cinders: 0, why: null, burns: burns("end"), title: "End turn", line: `${END_TURN_LINE}${burnsLine(burns("end"))}`, hotkey: "E" },
-    highball: pull("highball", "Highball", highballLine(makes.passes), "H"),
+    end: { key: live ? ends.endTurn : null, energy: 0, cinders: 0, why: null, burns: burns("end"), title: "End turn", line: `${END_TURN_LINE}${burnsLine(burns("end"))}`, hotkey: "E", sum: sum("end") },
+    highball: pull("highball", "Highball", highballLine(makes.passes, fight?.train.drag ?? 0), "H"),
     wide: pull("wide", "Wide open", wideLine(makes), "W"),
   };
 }
@@ -856,7 +854,6 @@ export function Fight(props: Props) {
   const turn = shownAhead(m, rests, heldOver);
   /** What the card held does at once, where it is held over a foe or the ground. */
   const now = heldPlay !== null && turn !== null && "now" in turn ? (turn as PlayAhead).now : null;
-  const notches = notchesOf(fight, ends, onNewestTurn(m));
   const waiting = atRest(m);
   const heldCard = held.hand.find((h) => h.uid === heldUid);
   // Regression (looked at, 2026-12-23): a card of cost 0 held over a carriage left the gauge as it was, and took 1 as it was laid.
@@ -865,6 +862,7 @@ export function Fight(props: Props) {
   const over = heldUid === null || heldPlay === null ? null : (playsOf(m.legal, heldUid).find((x) => x.key === heldPlay)?.target ?? null);
   /** The energy the card held would leave, over a place that takes it. */
   const left = energy === null || asks === null || asks === 0 ? null : energy - asks;
+  const notches = notchesOf(fight, ends, onNewestTurn(m), heldOver, left);
   const nameOfFoe = (uid: number): string => foeNames.get(uid) ?? (turn?.arrives.some((x) => x.foe === uid) === true ? (game.content.enemies[turn.arrives.find((x) => x.foe === uid)!.key as never] as { readonly name: string } | undefined)?.name ?? "a foe" : "a foe");
   const resting = (r: Rest) => (on: boolean) => setRest((was) => (on ? r : was !== null && JSON.stringify(was) === JSON.stringify(r) ? null : was));
   const details = m.details === true;
@@ -1246,7 +1244,6 @@ export function Fight(props: Props) {
         onSkip={() => send({ kind: "local", msg: { t: "lesson", to: "skip" } })}
         onAgain={() => send({ kind: "turnBack" })}
       />
-      {lesson === null && !taught.off && phone === null && choice === null && lever.hub.x - 201 * lever.k - handTo >= REMINDER.w + 2 * REMINDER.gap && <Reminder right={box.size.w - (lever.hub.x - 201 * lever.k) + REMINDER.gap} bottom={34} />}
       {phone === null && now !== null && <NowBlock gained={now.block.gained} plate={l.hero.plate} />}
       {working !== null && <Comes place={working} />}
       <WorkLines lines={lines} w={box.size.w} h={box.size.h} />
@@ -1458,18 +1455,6 @@ function AimSight(props: { readonly foe: EnemyView; readonly line: string; reado
         <ActionButton actionKey={props.actionKey} tip={tip} control="aim-sight" style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none" }}>{null}</ActionButton>
       </span>
     </Rests>
-  );
-}
-
-/** The two notches past End turn in a few words, left of the grip, once the lesson is over. */
-const REMINDER = { w: 178, gap: 14 } as const;
-function Reminder(props: { readonly right: number; readonly bottom: number }) {
-  return (
-    <span data-lever-reminder="" data-words="line" style={{ position: "absolute", right: props.right, bottom: props.bottom, width: REMINDER.w, textAlign: "right", fontSize: 15.5, lineHeight: 1.35, color: "var(--paper)", opacity: 0.8, pointerEvents: "none" }}>
-      {LEVER_REMINDER.map((x) => (
-        <span key={x} style={{ display: "block" }}>{x}</span>
-      ))}
-    </span>
   );
 }
 

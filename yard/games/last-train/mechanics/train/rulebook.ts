@@ -10,7 +10,7 @@ import { TRAIN_TUNING } from "./tuning.ts";
 
 /** The train's rules at the given numbers, each with its text. No rule names a turn's number (promise 15). */
 export function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING): readonly MechRule[] {
-  const floor = t.layFloor <= 0 ? "" : `, but a lay never costs less than ${t.layFloor}`;
+  const floor = t.layFloor <= 0 ? "" : `, but coupling never costs less than ${t.layFloor}`;
   const hitCar =
     t.carHit === "loose"
       ? `A hit on a carriage meets your Block. If any of it gets past, the carriage takes up to ${t.hold} of it and is destroyed, and you take the rest.`
@@ -18,7 +18,7 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING
   const chain = t.chain === "none" ? "A carriage that another activates sets off nothing of its own." : "A carriage that another activates may activate others, but a Coupling Rod never sets off a Coupling Rod that one set off.";
   return [
     { id: "train.cars", text: `Your train is the locomotive, then carriages numbered from 1, then the caboose. A run starts with ${numberWord(t.startFlatcars)} empty carriages, and each Pick-up brings one more, up to ${numberWord(t.cap)}. A card you couple loads one for the rest of the fight.` },
-    { id: "train.lay", text: `Each card in your hand can be played, or laid on an empty carriage. Either way it costs its cost${floor}. A laid card couples when you end your turn.` },
+    { id: "train.lay", text: `Each card in your hand can be played, or coupled on an empty carriage. Either way it costs its cost${floor}. Until you end your turn you can take a card you coupled back.` },
     { id: "train.coupled", text: "A coupled card stays on the train and out of your draw until the fight ends or its carriage is destroyed. It goes back into your deck when the fight ends." },
     { id: "train.leaves", text: "A carriage is destroyed when it leaves your train, whichever way it went: hit, burned up, hooked, pulled off by a foe, or uncoupled. Its card goes to your discard pile and comes round again, unless a card put it in your hand or the hook holds it." },
     { id: "train.run", text: "At the start of each turn, after you draw, the train makes its pass: the locomotive, then every loaded carriage from carriage 1 to the last, then the caboose." },
@@ -26,8 +26,8 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING
     { id: "train.sit-out", text: "A carriage a foe stands on does not activate. Drag: the back carriages, as many as the Drag, sit out each pass. A carriage that a card or a foe makes sit out a pass misses its own turn in it, once; another card can still activate it." },
     { id: "train.aim", text: "Your carriages hit the foe your sight is on. You can move the sight to another foe at any time in your turn, for nothing, and it stays there until you move it or that foe falls. Until you set it, your carriages hit the foe with the least health. A card you play hits the foe you aim it at." },
     { id: "train.in-the-way", text: "While a foe stands in the way, a carriage's hit on one foe lands on it first: on the one your sight is on, or else on the one in the way with the least health. A card you play reaches past it, and so does a hit on every foe." },
-    { id: "train.whistle", text: t.firesAtCoupling ? "When you end your turn, the cards you laid couple and each activates once, front to back." : "When you end your turn, the cards you laid couple. They first activate on the next pass." },
-    { id: "train.turn-end", text: "As your turn ends, in this order: the cards you laid couple and activate, a Highball or Wide open makes its pass, Runaway Boiler burns you, carriages whose time is up burn up, the Cinders in your hand burn, and the foes act." },
+    { id: "train.whistle", text: t.firesAtCoupling ? "When you end your turn, each card you coupled activates once, front to back." : "Cards you couple first activate on the next pass." },
+    { id: "train.turn-end", text: "As your turn ends, in this order: the cards you coupled activate, a Highball or Wide open makes its pass, Runaway Boiler burns you, carriages whose time is up burn up, the Cinders in your hand burn, and the foes act." },
     { id: "train.highball", text: `Highball: pay ${t.highball} energy as you end your turn, and the train makes one more pass. Drag holds no carriage back in it, and is gone after it. It drops one Cinder into your ash pan for every carriage that activated in it.` },
     { id: "train.wide", text: `Wide open: a Highball with your whole train set alight first. It costs ${t.highball + t.wideOpen} energy.` },
     { id: "train.alight", text: `An alight carriage activates twice in each pass, and the second is a repeat. As your next turn ends it burns up: it is destroyed, and every foe takes ${t.burnUp} damage. Setting it alight again changes nothing.` },
@@ -37,7 +37,7 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING
     { id: "train.later", text: "Nothing your train gives you is lost. Cards it draws and energy it gives as your turn ends are there as your next turn starts." },
     { id: "train.heat", text: "Heat stays between turns and costs nothing to hold. Heat and Drag are gone when the fight ends." },
     { id: "train.spend", text: "A card that spends Heat, Block or a Cinder you do not have does nothing, unless it says what it does without." },
-    { id: "train.foes", text: "Foes act on the train. A foe ahead lays Drag. A foe alongside goes for a carriage or for you. A foe aboard climbs onto a carriage. Some set a carriage alight." },
+    { id: "train.foes", text: "Foes act on the train. A foe ahead adds Drag. A foe alongside goes for a carriage or for you. A foe aboard climbs onto a carriage. Some set a carriage alight." },
     { id: "train.car-hit", text: hitCar },
     { id: "train.smoke", text: "You can't see what a foe in the smoke will do until something hits it this turn." },
     { id: "train.end", text: "The fight ends when the last foe falls. It ends when a boss falls too: what the boss brought leaves with it. Coupled and hooked cards go back into your deck." },

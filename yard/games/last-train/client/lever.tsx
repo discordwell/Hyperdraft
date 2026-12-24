@@ -36,7 +36,7 @@ import type { Lever as Notch } from "../mechanics/types.ts";
 import type { LastPress } from "./come.ts";
 import { GONE, MOVED, comes, hurries, inARow, mouseAt, strays, usePointerMoves } from "./come.ts";
 import { glyphs } from "./glyphs.tsx";
-import { Heap } from "./coal.tsx";
+import { Lump } from "./coal.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER } from "./layout.tsx";
 import { CONTROL, FALLS_HOME_MS, WIDE_STOP_MS } from "./shape.tsx";
@@ -64,7 +64,10 @@ export type NotchFace = {
   readonly title: string;
   readonly line: string;
   readonly hotkey: string;
+  readonly sum?: SumOf | null;
+  readonly dark?: boolean;
 };
+export type SumOf = { readonly deals: number; readonly guards: number; readonly heat: number };
 
 /** The way on from where she stands: the one face, its one or two words, and what of the page it leaves (page.ts `data-move-on`). */
 export type WayOn = { readonly key: ActionKey | null; readonly words: readonly string[]; readonly title: string; readonly line: string; readonly leaves: string };
@@ -313,6 +316,17 @@ const CSS = `
 .lever .notch .face{fill:${ink("bone")};stroke:${ink("plum")};stroke-width:2.6;transition:fill .09s}
 .lever .notch .edge{fill:none;stroke:${ink("plum")};stroke-width:2.6}
 .lever .notch .gloss{fill:none;stroke:${ink("white")};stroke-width:5;stroke-linecap:round;opacity:.95}
+.lever .notch .sum{color:${ink("plum")}}
+.lever .notch .sum .shield text{fill:${ink("bone")}}
+.lever .notch .sum .deck{fill:none;stroke:${ink("plum")};stroke-width:2.6;stroke-linecap:round}
+.lever .notch .sum .wheel{fill:${ink("steel")};stroke:${ink("plum")};stroke-width:2}
+.lever .cost{color:${ink("bone")}}
+.lever .cost circle{fill:${ink("lemon")};stroke:${ink("plum")};stroke-width:2.4}
+.lever .cost text{fill:${ink("plum")}}
+.lever .cost .tag rect{fill:${ink("plum-deep")};stroke:${ink("bone")};stroke-width:1.6}
+.lever .cost .tag text{fill:${ink("bone")}}
+.lever .cost[data-cant] circle{fill:${ink("plum-deep")};stroke:${ink("slate")}}
+.lever .cost[data-cant] text{fill:${ink("steel")}}
 .lever .notch .price{color:${ink("plum")}}
 /* At rest: nothing can be pulled yet. */
 .lever .notch[data-rests] .face{fill:${ink("slate")}}
@@ -347,7 +361,7 @@ const OUT: Readonly<Record<Stop, string>> = { on: "translate(-2.4px,-2.4px)", en
 const CONTROLS: Readonly<Record<Notch, string>> = { end: CONTROL.endTurn, highball: CONTROL.highball, wide: CONTROL.wideOpen };
 
 /** One of the game's glyphs, `size` units square, its top left corner at `x`, `y`. */
-const Mark = (props: { readonly name: "energy" | "health"; readonly x: number; readonly y: number; readonly size: number }) => <g transform={`translate(${props.x} ${props.y}) scale(${(props.size / 24).toFixed(3)})`} dangerouslySetInnerHTML={{ __html: glyphs[props.name].svg }} />;
+const Mark = (props: { readonly name: "energy" | "health" | "hit" | "guard" | "heat"; readonly x: number; readonly y: number; readonly size: number }) => <g transform={`translate(${props.x} ${props.y}) scale(${(props.size / 24).toFixed(3)})`} dangerouslySetInnerHTML={{ __html: glyphs[props.name].svg }} />;
 
 /** A notch's name, squeezed or stretched to its place whatever face the page has. */
 const Name = (props: { readonly x: number; readonly y: number; readonly size: number; readonly w: number; readonly children: string }) => (
@@ -356,21 +370,6 @@ const Name = (props: { readonly x: number; readonly y: number; readonly size: nu
   </text>
 );
 
-/** What a pull costs: its energy about `x`, and the Cinders it drops as the lumps themselves (coal.tsx), in a heap of its own. */
-function Price(props: { readonly x: number; readonly y: number; readonly size: number; readonly energy: number; readonly cinders: number; readonly heap: { readonly x: number; readonly foot: number; readonly size: number } }) {
-  const { x, y, size, cinders } = props;
-  const g = size * 1.12;
-  const at = x - (g + 2 + String(props.energy).length * size * 0.5) / 2;
-  return (
-    <g className="price" data-energy={props.energy} data-cinders={cinders}>
-      <Mark name="energy" x={at} y={y - size * 0.92} size={g} />
-      <text x={at + g + 2} y={y} fontSize={size} style={{ textAnchor: "start" }}>
-        {props.energy}
-      </text>
-      <Heap n={cinders} {...props.heap} />
-    </g>
-  );
-}
 
 /** What the Boiler burns Daisy for, hung on the notch whose end burns it, about (`x`, `y`): a heart and what it loses. The notch's own words say it whole. */
 function Burns(props: { readonly n: number; readonly x: number; readonly y: number; readonly size: number }) {
@@ -405,53 +404,121 @@ const WayWords = (props: { readonly words: readonly string[] }) =>
     </Name>
   ));
 
+const PRICE_AT = { highball: [47.5, 202], wide: [67.5, 210] } as const;
+/** Where the tag with the Cinders begins and its middle stands, from the middle of its disc, whose edge lies over it. */
+const TAG_FROM = { highball: [4, -21], wide: [9, -13] } as const;
+/** What a pull costs, on the casting's edge: its energy in the disc a card has, and the Cinders it drops on a tag behind it. */
+function Cost(props: { readonly notch: "highball" | "wide"; readonly energy: number; readonly cinders: number; readonly cant: boolean }) {
+  const [angle, r] = PRICE_AT[props.notch];
+  const [x, y] = pt(r, angle);
+  const [from, up] = TAG_FROM[props.notch];
+  const long = String(props.cinders).length * 8.6;
+  const [left, middle, wide] = [x + from, y + up, 28 + long];
+  return (
+    <g className="cost" data-energy={props.energy} data-cinders={props.cinders} data-cant={props.cant ? "" : undefined}>
+      {props.cinders > 0 && !props.cant && (
+        <g className="tag">
+          <rect x={left} y={middle - 10} width={wide} height={20} rx={6} />
+          <Lump x={left + 13} y={middle} size={15} turn={0} />
+          <text x={left + 22.5} y={middle + 5.8} fontSize={16.5} style={{ textAnchor: "start" }}>{props.cinders}</text>
+        </g>
+      )}
+      <circle cx={x} cy={y} r={13} />
+      <text x={x - 0.5} y={y + 6} fontSize={17.5}>{props.energy}</text>
+    </g>
+  );
+}
+function Sum(props: { readonly x: number; readonly y: number; readonly size: number; readonly most: number; readonly under?: readonly [x: number, y: number, size: number]; readonly of: SumOf }) {
+  const parts = [{ glyph: "hit" as const, n: props.of.deals }, { glyph: "heat" as const, n: props.of.heat }, { glyph: "guard" as const, n: props.of.guards }].filter((p) => p.n > 0);
+  const two = parts.length > 2 ? parts.filter((p) => p.glyph !== "heat") : parts;
+  const below = props.under !== undefined && two.length > 1 ? two.find((p) => p.glyph === "guard") : undefined;
+  const shown = two.filter((p) => p !== below);
+  const digits = (n: number): number => String(n).length * 0.52;
+  const wideOf = (p: (typeof parts)[number]): number => (p.glyph === "guard" ? 1.12 : 0.9 + digits(p.n));
+  const all = shown.reduce((w, p) => w + wideOf(p), (shown.length - 1) * 0.22);
+  const size = Math.min(props.size, props.most / all);
+  const w = all * size;
+  let at = props.x - w / 2;
+  const [left, deck] = [at - 3, props.y + 4.5];
+  return (
+    <g className="sum" data-deals={props.of.deals} data-guards={props.of.guards} data-heat={props.of.heat}>
+      <path className="deck" d={`M${num(left)} ${num(deck)}h${num(w + 6)}`} />
+      {[0.2, 0.8].map((share) => <circle key={share} className="wheel" cx={left + (w + 6) * share} cy={deck + 4} r={3.4} />)}
+      {shown.map((p) => {
+        const x = at;
+        at += (wideOf(p) + 0.22) * size;
+        return p.glyph === "guard" ? (
+          <Stops key={p.glyph} x={x + size * 0.56} y={props.y} size={size} n={p.n} />
+        ) : (
+          <g key={p.glyph}>
+            <Mark name={p.glyph} x={x} y={props.y - size * 0.8} size={size * 0.88} />
+            <text x={x + size * 0.92} y={props.y} fontSize={size} style={{ textAnchor: "start" }}>{p.n}</text>
+          </g>
+        );
+      })}
+      {below !== undefined && <Stops x={props.under![0]} y={props.under![1]} size={props.under![2]} n={below.n} />}
+    </g>
+  );
+}
+const Stops = (props: { readonly x: number; readonly y: number; readonly size: number; readonly n: number }) => (
+  <g className="shield">
+    <Mark name="guard" x={props.x - props.size * 0.65} y={props.y - props.size * 1.08} size={props.size * 1.3} />
+    <text x={props.x} y={props.y - props.size * 0.18} fontSize={props.size * (props.n > 9 ? 0.72 : 0.84)}>{props.n}</text>
+  </g>
+);
+
 /** What is written on a notch, in units. */
 function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly hurry: boolean }) {
   const { face: f, phone } = props;
   if (props.notch === "end" && props.hurry) return <Hurry />;
-  const { cinders } = f;
-  // Where it burns her too, that is written in the heap's place, and the coal lies small beside the energy.
-  const beside = f.burns > 0 && cinders > 0;
-  const price = beside ? 15 : phone ? 19 : 16;
+  const sum = f.sum == null || f.dark === true || f.why !== null || f.sum.deals + f.sum.guards + f.sum.heat === 0 ? null : f.sum;
   const burns = phone ? 17 : 16;
   switch (props.notch) {
-    // It shows no price: it is pressed every turn and costs nothing.
     case "end":
-      return (
+      if (f.burns > 0)
+        return (
+          <>
+            <Name x={-131} y={sum === null ? -29 : -24} size={sum === null ? 23 : 19} w={sum === null ? 82 : 74}>END TURN</Name>
+            {sum !== null && <Sum x={-134} y={-48} size={20} most={76} of={sum} />}
+            <Burns n={f.burns} x={-139} y={sum === null ? -65 : -74} size={burns} />
+          </>
+        );
+      return sum === null ? (
         <>
-          {f.burns > 0 ? (
-            <>
-              <Name x={-131} y={-29} size={23} w={82}>END TURN</Name>
-              <Burns n={f.burns} x={-137} y={-65} size={burns} />
-            </>
-          ) : (
-            <>
-              <Name x={-143} y={-58} size={29} w={48}>END</Name>
-              <Name x={-130} y={-31} size={29} w={74}>TURN</Name>
-            </>
-          )}
+          <Name x={-143} y={-58} size={29} w={48}>END</Name>
+          <Name x={-130} y={-31} size={29} w={74}>TURN</Name>
+        </>
+      ) : (
+        <>
+          <Sum x={-139} y={-54} size={30} most={70} of={sum} />
+          <Name x={-129} y={-27} size={18} w={74}>END TURN</Name>
         </>
       );
     case "highball":
       return (
         <>
-          <Name x={-109} y={phone ? -121 : -122} size={phone ? 17.5 : 16.5} w={64}>HIGHBALL</Name>
-          <Price x={beside ? -114 : -101} y={phone ? -99 : -102} size={price} energy={f.energy} cinders={cinders} heap={beside ? { x: -83.5, foot: -100, size: 10.5 } : { x: -73, foot: -73.5, size: 14.5 }} />
+          {sum !== null && <Sum x={-107} y={-112} size={32} most={63} under={[-67, -62, 20]} of={sum} />}
+          <Name x={sum === null ? -105 : -85} y={sum === null ? -110 : -86} size={sum === null ? 18 : 15} w={sum === null ? 66 : 56}>HIGHBALL</Name>
           {f.burns > 0 && <Burns n={f.burns} x={-71} y={-80} size={burns} />}
         </>
       );
-    case "wide": {
-      // With coal between its price and its fire, the words stand a little higher.
-      const up = cinders > 0 ? 3 : 0;
+    case "wide":
       return (
         <>
-          <Name x={-41} y={(phone ? -169 : -170) - up} size={phone ? 20.5 : 20} w={phone ? 47 : 45}>WIDE</Name>
-          <Name x={-38.5} y={(phone ? -149 : -150.5) - up} size={phone ? 20.5 : 20} w={phone ? 50 : 48}>OPEN</Name>
-          <Price x={beside ? -50 : -41} y={-129 - up / 1.5} size={price} energy={f.energy} cinders={cinders} heap={beside ? { x: -23.5, foot: -127, size: 8 } : { x: -31, foot: -103, size: 10.8 }} />
+          {sum === null ? (
+            <>
+              <Name x={-41} y={-163} size={20} w={45}>WIDE</Name>
+              <Name x={-38.5} y={-143} size={20} w={48}>OPEN</Name>
+            </>
+          ) : (
+            <>
+              <Sum x={-43} y={-164} size={30} most={56} under={[-37, -110, 22]} of={sum} />
+              <Name x={-41} y={-137} size={14.5} w={54}>WIDE OPEN</Name>
+            </>
+          )}
           {f.burns > 0 && <Burns n={f.burns} x={-30} y={phone ? -107 : -104} size={burns} />}
         </>
       );
-    }
   }
 }
 
@@ -593,7 +660,7 @@ export function Lever(props: LeverProps) {
     return () => clearTimeout(timer);
   }, [stopped]);
   // The strap stands before the first notch that can't be paid.
-  const strapped = one ? null : (NOTCHES.find((n): n is Exclude<Notch, "end"> => n !== "end" && notches[n].why !== null) ?? null);
+  const strapped = one ? null : (NOTCHES.find((n): n is Exclude<Notch, "end"> => n !== "end" && (notches[n].why !== null || notches[n].dark === true)) ?? null);
   const live = pulled === null;
   const lit = live && props.lit !== null && notches[props.lit].key !== null ? props.lit : null;
 
@@ -788,6 +855,7 @@ export function Lever(props: LeverProps) {
       ))}
       {svg(
         <>
+          {!one && (["highball", "wide"] as const).map((n) => <Cost key={n} notch={n} energy={notches[n].energy} cinders={notches[n].cinders} cant={notches[n].why !== null || notches[n].dark === true} />)}
           <path className="steel" d={teeth} />
           {lit !== null && <path className="way" d={arc(63.5, 2, STOP[lit] - 3)} />}
           {pulled === null && strapped !== null && <Strap before={strapped} />}
@@ -813,7 +881,7 @@ function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; 
   const { notch, way, face: f, phone, live } = props;
   const { k } = props.place;
   const { box } = props.hit;
-  const poor = f.why !== null;
+  const poor = f.why !== null || f.dark === true;
   const kind = useInputKind();
   const tip = useTip({ title: f.title, line: f.why === null ? f.line : `${f.why} ${f.line}`.trim(), key: f.hotkey });
   const rest = (on: boolean) => (e: PointerEvent) => {

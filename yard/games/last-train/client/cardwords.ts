@@ -40,6 +40,9 @@ export const CARD_CSS = `
 [data-ticket] [data-fold] { fill: var(--game-ink-bone); stroke: ${DEEP}; }
 [data-ticket]:is([data-no], [data-rest]) [data-fold] { fill: color-mix(in srgb, var(--game-ink-bone) 60%, var(--game-ink-slate-deep)); }
 [data-form="phone"] [data-ticket] [data-side="0"] { border-top-width: 1.5px; }
+[data-ticket="two"][data-plate] [data-side="0"] { position: absolute !important; left: 0; bottom: 100%; border-top: none; border-radius: 0 9px 0 0; padding-block: 5px 6px; padding-right: 11px; }
+[data-ticket="two"][data-plate] [data-side="1"] { padding-block: 5px 11px; }
+[data-ticket][data-plate] [data-card-marks] { justify-content: flex-start !important; }
 /* Pointed at while it can be played, or taken up: lemon round it. */
 [data-ticket] [data-glow] { opacity: 0; transition: opacity 90ms ease-out; }
 [data-ticket][data-lit] [data-glow] { opacity: 1; }

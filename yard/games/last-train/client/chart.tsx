@@ -338,7 +338,7 @@ export function cornerOf(m: Model): CornerSays | null {
   const here = mapIsPage(m);
   const line = here ? "This is it: the whole act, and where Daisy is." : m.shell.drawer === CONTROL.map ? "Press to put it away." : "The whole act over this page, and where Daisy is.";
   return {
-    deck: { n, field: VALUE.deck, tip: { title: `Your deck, ${n} cards`, line: "Every card you own. Each one can be played or laid on a carriage.", key: "D" } },
+    deck: { n, field: VALUE.deck, tip: { title: `Your deck, ${n} cards`, line: "Every card you own. Each can be played or coupled.", key: "D" } },
     map: mapOf(o) === null || pageObs(m)?.start !== undefined ? null : { here, tip: { title: "Map", line, ...(here ? {} : { key: "M" }) } },
   };
 }

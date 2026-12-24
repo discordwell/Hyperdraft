@@ -53,8 +53,8 @@ export const goesTo = (ctx: TrainCtx, card: number): "hand" | "exhausted" | null
 /** The health a card takes that costs more energy than she has, `short` of it by so much; null where nothing lets her play it. */
 export const healthFor = (ctx: TrainCtx, short: number): number | null => (holdsNow(ctx, "oweHealth") ? short * holding(ctx, "oweHealth", 0) : null);
 
-/** The cards a rule with a limit is about ("the next two cards you lay this turn", "the first card you play each turn"), and whether that is one; null for a rule with none. */
-function whichCards(a: Hold, verb: "play" | "lay"): { readonly cards: string; readonly when: string; readonly said: string; readonly one: boolean } | null {
+/** The cards a rule with a limit is about ("the next two cards you couple this turn", "the first card you play each turn"), and whether that is one; null for a rule with none. */
+function whichCards(a: Hold, verb: "play" | "couple"): { readonly cards: string; readonly when: string; readonly said: string; readonly one: boolean } | null {
   const [n, which] = a.uses !== undefined ? [a.uses, "next"] : [a.first, "first"];
   if (n === undefined) return null;
   const when = a.uses !== undefined ? "this turn" : a.inFight === true ? "each fight" : "each turn";
@@ -78,9 +78,9 @@ export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "
     },
     laid: {
       reads: (ctx) => ctx.s.turn.laid.length,
-      each: "card you've laid this turn",
-      many: "cards you've laid this turn",
-      asks: (least) => `if you've laid ${least === 1 ? "a card" : `${numberWord(least)} cards`} this turn`,
+      each: "card you coupled this turn",
+      many: "cards you coupled this turn",
+      asks: (least) => `if you coupled ${least === 1 ? "a card" : `${numberWord(least)} cards`} this turn`,
       mean: 0.8,
       found: 0.6,
       grows: SCALE_COUNTS.laid,
@@ -138,13 +138,13 @@ export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "
     freeLays: {
       stack: "any",
       says: (a) => {
-        const which = whichCards(a, "lay");
-        if (which === null) return alone(`laying a card costs nothing${a.till === undefined ? "" : " for the rest of this turn"}`);
+        const which = whichCards(a, "couple");
+        if (which === null) return alone(`coupling a card costs nothing${a.till === undefined ? "" : " for the rest of this turn"}`);
         return alone(`${which.said} ${which.one ? "costs" : "cost"} nothing`);
       },
       worth: (a) => uses(a, 2) * 2,
     },
-    laidTimes: { stack: "most", says: (a) => alone(`cards you lay activate ${times(a.n)} as they couple`), worth: (a) => (a.n - 1) * ONE_MORE },
-    swingLay: { stack: "any", says: () => alone("you may lay a card on a loaded carriage", "the old card comes back to your hand"), worth: () => 1 },
+    laidTimes: { stack: "most", says: (a) => alone(`cards you couple activate ${times(a.n)} that turn`), worth: (a) => (a.n - 1) * ONE_MORE },
+    swingLay: { stack: "any", says: () => alone("you may couple a card on a loaded carriage", "the old card comes back to your hand"), worth: () => 1 },
   },
 };

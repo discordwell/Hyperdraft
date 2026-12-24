@@ -66,7 +66,7 @@ export const FITTINGS = {
   bigger_whistle: {
     name: "Bigger Whistle", rarity: "uncommon", from: 2,
     rules: [{ do: "while", what: "highballCost", n: 0 }, { do: "on", hears: "pass", nth: [2], then: [{ do: "rattle", n: 1, to: "all" }] }],
-    says: "A Highball costs no energy. The {on.nth|nth} pass each turn Rattles every foe for {rattle} turn.",
+    says: "A Highball costs no energy. The {on.nth|nth} time your train activates each turn, it Rattles every foe for {rattle} turn.",
   },
   // Its picture is a pan heaped with hot ash. Its first name, Ash Pan, is what every train has now (mechanics/ash/pan.ts).
   ash_pan: { name: "Brazier", rarity: "uncommon", rules: [{ do: "on", hears: "turnStart", every: 3, inFight: true, then: [{ do: "flag", n: 1, to: "all" }] }, { do: "while", what: "cinderHeat", n: 2 }] },
@@ -101,7 +101,7 @@ export const FITTINGS = {
   superheater: {
     name: "Superheater", rarity: "rare", from: 2,
     rules: [{ do: "on", hears: "pass", then: [{ do: "heat", n: 2 }, { do: "if", when: { count: "heat", least: 5 }, then: [{ do: "spend", n: 5 }, { do: "while", what: "hitsMore", n: 3, till: "pass" }] }] }],
-    says: "As each pass starts, generate {heat} Heat. If you then have {if.least} or more, spend {spend}: your carriages' hits deal {hitsMore} more that pass.",
+    says: "Each time your train activates, first generate {heat} Heat. If you then have {if.least} or more, spend {spend}: your carriages' hits deal {hitsMore} more that time.",
   },
   mailbag: { name: "Mailbag", rarity: "rare", rules: [{ do: "while", what: "moreDraw", n: 1 }] },
   fireproof_paint: {
@@ -109,7 +109,7 @@ export const FITTINGS = {
     rules: [{ do: "while", what: "fireproof", who: "front" }, { do: "on", hears: "turnStart", nth: [2], inFight: true, then: [{ do: "light", who: "front" }] }],
     says: "As your {on.nth|nth} turn starts, set your front carriage alight. It never burns up: when it would, its fire goes out.",
   },
-  open_gate: { name: "Open Gate", rarity: "rare", from: 2, rules: [{ do: "on", hears: "pass", then: [{ do: "cows", who: "rear", n: 1 }] }], says: "Each pass, a cow climbs aboard your back carriage." },
+  open_gate: { name: "Open Gate", rarity: "rare", from: 2, rules: [{ do: "on", hears: "pass", then: [{ do: "cows", who: "rear", n: 1 }] }], says: "Each time your train activates, a cow climbs aboard your back carriage." },
   fourth_stomach: { name: "Fourth Stomach", rarity: "rare", rules: [{ do: "while", what: "lastStand", n: 25 }] },
   // A boss's.
   first_class_berth: { name: "First-Class Berth", rarity: "boss", rules: [], berth: 3, says: "Choose a card and one of your first three carriages. It starts every fight coupled there." },
@@ -130,7 +130,7 @@ export const FITTINGS = {
   express_ticket: {
     name: "Express Ticket", rarity: "boss",
     rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "draw", n: 1 }, { do: "while", what: "freeLays", till: "turnEnd" }] }, { do: "while", what: "moreDraw", n: -1, from: 4 }],
-    says: "On your first turn, draw {next} more card, and laying a card costs nothing. From turn {moreDraw.from} on, draw {moreDraw} card fewer each turn.",
+    says: "On your first turn, draw {next} more card, and coupling a card costs nothing. From turn {moreDraw.from} on, draw {moreDraw} card fewer each turn.",
   },
   herd_bull: {
     name: "Herd Bull", rarity: "boss",

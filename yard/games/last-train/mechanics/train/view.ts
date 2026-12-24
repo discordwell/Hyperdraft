@@ -73,7 +73,7 @@ function dragged(s: TrainState): ReadonlySet<number> {
 export type ObservedCard = { readonly name: string; readonly key: string; readonly tier: number };
 
 /** What a chip says of why its carriage sits out. */
-const SITS: Readonly<Record<Sits, string>> = { boarder: "a foe stands on it", rest: "the next pass only", drag: "Drag" };
+const SITS: Readonly<Record<Sits, string>> = { boarder: "a foe stands on it", rest: "next turn only", drag: "Drag" };
 
 /**
  * What a card's carriage does where it stands, or would: its words at the tier it works at now, and for a Copycow the words
@@ -160,8 +160,8 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   // Each carriage's paint, which Pressure Gauge counts (T5 r1 finding 13: both first-timers met "three paints" on no screen).
   const said = (c: { readonly name: string; readonly paint: Paint | null }): string => `${c.name}${c.paint === null ? "" : ` (${c.paint})`}`;
   for (const f of v.flatcars) {
-    if (f.card !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.card)}. ${f.chip}${aboard(f.cows)}${f.last > 0 ? ` Last pass it dealt ${f.last}.` : ""}`);
-    else if (f.laid !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.laid)}, laid: it couples as your turn ends${f.laid.stays ? ", for a card you played counted it" : ", and until then you can take it back"}. ${f.chip}`);
+    if (f.card !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.card)}. ${f.chip}${aboard(f.cows)}${f.last > 0 ? ` It last dealt ${f.last}.` : ""}`);
+    else if (f.laid !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.laid)}, coupled this turn: it activates as your turn ends${f.laid.stays ? ", and it stays, for a card you played counted it" : ", and until then you can take it back"}. ${f.chip}`);
     else lines.push(`  Carriage ${f.flatcar}: empty.`);
   }
   if (v.cab > 0) lines.push(`  In the cab: ${v.cab === 1 ? "1 cow" : `${v.cab} cows`}, for the next card you couple.`);

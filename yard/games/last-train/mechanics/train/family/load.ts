@@ -80,7 +80,7 @@ function heatSays(a: ActOf<"heat">, w: Saying): Part {
 function heatThere(a: ActOf<"heat">, _w: Saying, p: Place): Part | null {
   if (a.per !== "aheadHeat") return null;
   const f = reach("ahead", p);
-  return f === null ? clause(`generate ${a.plus ?? 0} Heat`) : alone(`generate ${a.plus ?? 0} Heat; ${(a.plus ?? 0) + a.n} if carriage ${f} generated Heat this pass`);
+  return f === null ? clause(`generate ${a.plus ?? 0} Heat`) : alone(`generate ${a.plus ?? 0} Heat; ${(a.plus ?? 0) + a.n} if carriage ${f} just generated Heat`);
 }
 
 /** The act `multiply`. */
@@ -394,15 +394,15 @@ export const LOAD: Family<
     heat: { reads: (ctx) => ctx.s.heat, each: "Heat you have", many: "Heat you have", whole: "your Heat", asks: (least) => `if you have ${least} Heat or more`, mean: MEANS.heat, found: 0.2, grows: SCALE_COUNTS.heat },
     heatRun: {
       reads: (ctx) => above0(ctx.s.run.heatBy).reduce((a, b) => a + b, 0),
-      each: { played: "Heat your train generated in the last pass", coupled: "Heat your train generated this pass" },
-      asks: (least) => `if your train has generated ${least} Heat or more this pass`,
+      each: "Heat your train just generated",
+      asks: (least) => `if your train just generated ${least} Heat or more`,
       mean: 3,
       grows: SCALE_COUNTS.heatMade,
     },
     heatCars: {
       reads: (ctx) => above0(ctx.s.run.heatBy).length,
-      each: { played: "carriage that generated Heat in the last pass", coupled: "carriage that generated Heat this pass" },
-      asks: (least) => `if ${least === 1 ? "a carriage has" : `${numberWord(least)} carriages have`} generated Heat this pass`,
+      each: "carriage that just generated Heat",
+      asks: (least) => `if ${least === 1 ? "a carriage" : `${numberWord(least)} carriages`} just generated Heat`,
       mean: 1,
       grows: SCALE_COUNTS.heatMade,
     },
@@ -412,7 +412,7 @@ export const LOAD: Family<
         return ahead !== undefined && (ctx.s.run.heatBy[String(ctx.s.cars[at(ahead)])] ?? 0) > 0 ? 1 : 0;
       },
       each: null,
-      asks: () => "if the carriage ahead generated Heat this pass",
+      asks: () => "if the carriage ahead just generated Heat",
       mean: 0.25,
       grows: SCALE_COUNTS.heatAhead,
     },
@@ -426,8 +426,8 @@ export const LOAD: Family<
     },
     otherHeatCars: {
       reads: (ctx, d) => Object.entries(ctx.s.run.heatBy).filter(([card, n]) => n > 0 && (d.at.face !== "coupled" || card !== String(d.at.card))).length,
-      each: { played: "other carriage that generated Heat in the last pass", coupled: "other carriage that generated Heat this pass" },
-      asks: (least) => `if ${least === 1 ? "another carriage has" : `${numberWord(least)} other carriages have`} generated Heat this pass`,
+      each: "other carriage that just generated Heat",
+      asks: (least) => `if ${least === 1 ? "another carriage" : `${numberWord(least)} other carriages`} just generated Heat`,
       mean: 0.7,
       grows: SCALE_COUNTS.heatMade,
     },
@@ -519,8 +519,8 @@ export const LOAD: Family<
     cowAboard: { says: (which) => `a cow climbs aboard ${aCarriage(which.who)}`, often: 0.7, grows: SCALE_COUNTS.cows },
   },
   holds: {
-    firstHeat: { stack: "add", says: (a) => alone(`each pass, the first carriage that generates Heat generates ${a.n} more`), worth: (a) => a.n * PRICE.heat },
-    cinderHeat: { stack: "add", says: (a) => alone(`each coupled Cinder generates ${a.n} Heat each pass`), worth: (a) => a.n * MEANS.cinders * PRICE.heat },
+    firstHeat: { stack: "add", says: (a) => alone(`each time your train activates, the first carriage that generates Heat generates ${a.n} more`), worth: (a) => a.n * PRICE.heat },
+    cinderHeat: { stack: "add", says: (a) => alone(`each coupled Cinder generates ${a.n} Heat each time your train activates`), worth: (a) => a.n * MEANS.cinders * PRICE.heat },
     boilerEvery: { stack: "most", says: (a, w) => alone(`Runaway Boiler burns you 1 for every ${a.n} Heat, not every ${w.t.boilerEvery}`), worth: () => 1.5 },
     fewerCinders: { stack: "add", says: (a) => alone(`a Highball drops ${a.n} fewer ${a.n === 1 ? "Cinder" : "Cinders"}`), worth: (a) => a.n },
     softCinders: { stack: "least", says: (a, w) => alone(`a Cinder you hold at the end of your turn burns you for ${a.n}, not ${w.ash.burn}`), worth: () => 0.5 },
