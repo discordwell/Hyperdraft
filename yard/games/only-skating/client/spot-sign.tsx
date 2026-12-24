@@ -75,8 +75,8 @@ export const sentenceEnd = (key: string, says: string, wide: number, phone: bool
 };
 /** How wide a letter of it is, of its size, with the space after it. */
 const LETTER = 0.4;
-/** How far her hat reaches over the height a page gives her, and her head to the side of her feet, as shares of that height. */
-const HEAD = { over: 0.1, side: 0.17 } as const;
+/** How far her hair reaches over the height a page gives her, and how far to the side of her feet the sentence keeps off, its margin more: her face, which she holds out before her, ends at .36. As shares of that height. */
+const HEAD = { over: 0.05, side: 0.32 } as const;
 /** How high a foe's row of signs is on a phone, and how far it reaches to a side where it holds two. */
 const FOE_SIGNS = { h: 21, half: 42 } as const;
 /**

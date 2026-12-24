@@ -99,7 +99,7 @@ describe("the sentence on a phone", () => {
         if (at === null) expect(feet.y - height, `${key} at ${w}: her head`).toBeGreaterThanOrEqual(foot - 1);
         else {
           beside++;
-          expect(from, `${key} at ${w}: her head`).toBeGreaterThan(feet.x + height * 0.17);
+          expect(from, `${key} at ${w}: her head`).toBeGreaterThan(feet.x + height * 0.36);
           expect(at.px, `${key} at ${w}: its size`).toBeGreaterThanOrEqual(13);
         }
         for (const { intent } of l.foes) if (intent.y - 21 < foot) expect(to, `${key} at ${w}: a foe's signs`).toBeLessThanOrEqual(intent.x - 22);
