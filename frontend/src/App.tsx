@@ -53,8 +53,8 @@ needs(/^\/play\/([^/]+)\/?$/, async (id) => {
   await Promise.all([import('./table/Match'), game ? dressed(game) : table.look(id, -1).then(bring).then((page) => dressed(page.game))]);
 });
 
-// Who comes to a wiki by its address: the wiki, the game and the frame are fetched side by side, not one after the other.
-if (/\/wiki\/?$/.test(location.pathname)) void ahead(location.pathname);
+// Who comes to a door or a wiki by its address: the page, the game and the list of games are fetched side by side, not one after the other.
+if (/^\/draft\/[^/]+(\/wiki)?\/?$/.test(location.pathname)) void ahead(location.pathname);
 
 // On a slow line the shelf's pictures hold it for ten seconds: the list every door asks for goes before them.
 if (/^\/(?:draft\/?)?$/.test(location.pathname)) void table.games().then(bringGames, () => undefined);
