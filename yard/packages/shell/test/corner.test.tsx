@@ -113,6 +113,21 @@ describe("the corner", () => {
     expect([drawer(store), open()]).toEqual([null, [["deck", "false"], ["map", "false"]]]);
   });
 
+  // Regression (a player's report, 2026-12-24): the deck open over the map's own page, a press on the map's sign to get back did nothing.
+  it("has the map's sign shut what lies over the map's own page, and stand pressed there again", async () => {
+    const store = inRun(withCorner({ map: { here: true } }));
+    const page = await mounted(layer(store)), map = () => page.of("button").find((b) => b["data-control"] === "map")!["aria-pressed"];
+    expect(map()).toBe("true");
+    await page.point("data-control", "deck");
+    await page.click();
+    expect([drawer(store), map()]).toEqual(["deck", "false"]);
+    await page.point("data-control", "map");
+    await page.click();
+    expect([drawer(store), map()]).toEqual([null, "true"]);
+    await page.click();
+    expect(drawer(store)).toBeNull();
+  });
+
   // Regression (a player's look at a phone, 2026-12-24): with a stop's words open on the map, the first press on the map's
   // sign shut the words alone, and the sign seemed dead.
   // Regression (2026-12-24, walked): a pile looked through in a fight was gone once the map opened over it was shut.

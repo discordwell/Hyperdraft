@@ -6,10 +6,11 @@ import { expect } from "vitest";
 import type { EventBlock, GameEvent } from "../../../../packages/core/src/index.ts";
 import { leadId, relicId, runRunExample, stepKey } from "../../../../packages/core/src/index.ts";
 import type { InCase } from "../../../../packages/wiki/src/examples/dsl.ts";
-import { act, after, card, endTurn, endTurnOptionalFirst, expect as check, inCase, play, scry } from "../../../../packages/wiki/src/examples/dsl.ts";
+import { act, after, card, endTurn, endTurnOptionalFirst, expect as check, play, scry } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { eco, noir, tune } from "../../wiki/numbers.ts";
 import { relicSays, says } from "../../wiki/reads.ts";
 import type { Play, Proofs } from "../helpers/proof.ts";
+import { bothWays, hitOf, inCase, level } from "../helpers/proof.ts";
 import { asItCloses, cardIn, fightOf, inside, plays as playsNow, worn } from "./against.ts";
 
 const hpOf = (id: string): number => {
@@ -50,7 +51,10 @@ const energy = (is: number) => ({ check: "energy", is }) as const;
 const hand = (...is: string[]) => ({ check: "hand", is }) as const;
 const hp = (is: number) => ({ check: "hp", is }) as const;
 
-const ran = (p: Play) => runRunExample(noir, { kind: "run", id: "proof", title: "", teaches: [], setup: p.setup, script: p.script }).trace;
+/** What the Torpedo of Act 2 takes with each of his three hits. */
+const SPRAY = hitOf("torpedo", "spray");
+
+const ran = (p: Play) => runRunExample(noir, { kind: "run", id: "proof", title: "", teaches: [], setup: { ...p.setup, difficulty: level.now }, script: p.script }).trace;
 const flat = (xs: readonly (GameEvent | EventBlock)[]): GameEvent[] => xs.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
 /** What the last step of a play did, event by event. */
 const eventsOf = (p: Play): GameEvent[] => flat(ran(p).at(-1)!.events);
@@ -126,6 +130,8 @@ export const TOGETHER: Proofs = {
     plays: [
       { setup: ninth([card("In", "closing_in"), card("Snap", "snap_judgment"), card("D1", "duck"), ...jabs(3)]), script: [play("In", "Mugger"), play("D1"), check({ check: "pile", pile: "discard", is: ["In", "D1"] }), play("Snap"), check({ check: "case", steps: ["done", [0, 5]] }, hand("J1", "J2", "In"))] },
       { setup: ninth([card("D1", "duck"), card("Snap", "snap_judgment"), card("D2", "duck"), ...jabs(2), card("J3", "jab"), card("In", "closing_in")]), script: [play("D1"), play("D2"), play("Snap"), check({ check: "case", steps: ["done", [0, 5]] }, hand("J1", "J2"), { check: "pile", pile: "draw", is: ["J3", "In"] })] },
+      // Regression (2026-12-24): the answer left out the one still in the hand as END TURN fills a step.
+      { setup: ninth([...SOLVED, card("In", "closing_in"), ...jabs(7)]), script: [endTurn("Cross", "Index"), after({ check: "case", steps: ["done", "open"] }), check(hand("J3", "J4", "J5", "J6", "J7"), { check: "pile", pile: "discard", is: ["Cross", "Index", "In", "J1", "J2"] })] },
     ],
     pack: () => {
       const after = (left: number) => {
@@ -294,7 +300,7 @@ export const TOGETHER: Proofs = {
     shows: "A Torpedo's three hits of 4 all land, and he takes one hit back.",
     plays: ((): Play[] => {
       const deck = [card("Alley", "back_alley_rules"), ...jabs(9)];
-      return [{ setup: inCase("the_other_detective", { act: 2, day: 5, deck, shuffles: [order(deck)], enemies: { Vera: 1, Torpedo: 2 } }), script: [check({ check: "enemyHp", enemy: "Torpedo", is: TORPEDO }), play("Alley"), endTurn(), after(hp(HP - 3 * 4), { check: "enemyHp", enemy: "Torpedo", is: TORPEDO - BACK })] }];
+      return [{ setup: inCase("the_other_detective", { act: 2, day: 5, deck, shuffles: [order(deck)], enemies: { Vera: 1, Torpedo: 2 } }), ...bothWays((d) => [check({ check: "enemyHp", enemy: "Torpedo", is: TORPEDO }), play("Alley"), endTurn(), after(hp(HP - 3 * SPRAY[d]), { check: "enemyHp", enemy: "Torpedo", is: TORPEDO - BACK })]) }];
     })(),
   },
   "alley-block": {
@@ -369,6 +375,25 @@ export const TOGETHER: Proofs = {
       setup: ninth([card("Two", "the_old_one_two"), card("File", "case_file"), card("Talk", "sweet_talk"), ...jabs(2)]),
       script: [play("Two", "Mugger"), act(does === "choose" ? { do: "choose", card: "File" } : { do: "doneChoosing" }), endTurn("Talk", "J1"), check({ check: "case", steps: does === "choose" ? ["done", [on, 5]] : [[on, 2], [0, 5]] })],
     })),
+  },
+  "disorderly-miss": {
+    says: "yes",
+    shows: "Needle Beer, drawn to miss, is aimed at the Mugger and puts the Pickpocket down too, and Ricochet has the Mugger bleeding for it.",
+    plays: [
+      {
+        setup: ninth(drunkDeck.map((c) => (c.label === "DuckA" ? card("Loud", "drunk_and_disorderly") : c.label === "SweetTalk" ? card("Bounce", "ricochet") : c)), { seed: 189 }),
+        script: [
+          play("GinA"), play("GinB"), play("Shot"), play("Loud"), play("Bounce"), endTurn(), check({ check: "misses", are: ["NeedleBeer"] }), play("NeedleBeer", "Mugger"),
+          // 6 swings of 4 at 4 Drunk, at each of them.
+          check(mugger(MUGGER - 24), { check: "enemies", are: ["Mugger"] }, { check: "status", unit: "Mugger", status: "bleeding", is: says("ricochet", "applyStatus").base }),
+        ],
+      },
+    ],
+  },
+  "disorderly-sober": {
+    says: "no",
+    shows: "With it in play and no Drunk a Jab hits the one it is aimed at.",
+    plays: [{ setup: ninth([card("Loud", "drunk_and_disorderly"), ...jabs(4)]), script: [play("Loud"), play("J1", "Mugger"), check(mugger(MUGGER - says("jab", "damage").base), pickpocket(PICKPOCKET))] }],
   },
   "murder-back": {
     says: "fact",

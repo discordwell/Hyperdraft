@@ -18,7 +18,7 @@ import { cardsLeft, printedCard } from "../wiki/pages.ts";
 import { TERMS, cardTerms, termPage, termsIn, useTerms } from "../wiki/terms.ts";
 import { Card } from "./card/Card.tsx";
 import { installCardCss } from "./card/style.ts";
-import { cardName, upgradeOf } from "./card/words.ts";
+import { cardName, ruleOf, upgradeOf } from "./card/words.ts";
 import type { Open } from "./Tip.tsx";
 import { TIP_ID, pageOf, tips } from "./Tip.tsx";
 import { TipTerm, Words } from "./Words.tsx";
@@ -216,7 +216,7 @@ function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly
   const k = props.phone ? Math.min(PHONE_FACE, props.room / h) : Math.max(DESK_FACE, drawn === null ? 0 : Number.parseFloat(getComputedStyle(drawn).getPropertyValue("--face-k")) || 0);
   const shown = up ?? now;
   const marked = props.marks.map((id) => TERMS.byId.get(id)).filter((t): t is CompiledTerm => t !== undefined);
-  const all = [...new Set([...marked, ...cardTerms({ type: now.type, text: `${now.text}\n${shown.text}` })])];
+  const all = [...new Set([...marked, ...cardTerms({ type: now.type, text: `${now.text}\n${shown.text}\n${ruleOf(props.face)}` })])];
   const brief = props.only !== undefined && !props.held;
   const words = brief ? all.filter((t) => props.only?.includes(t.id)) : all;
   const means = words.length > 0 && (
