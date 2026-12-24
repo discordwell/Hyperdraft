@@ -172,6 +172,16 @@ const THINGS = {
     flinch: (t, far) => ({ ...stung(t), across: 0.11 * far * trip(t, 0, 80, 160, FLINCH), tip: -0.075 * far * trip(t, 0, 70, 130, 280) }),
     shut: (t, late) => ({ ...waits(0.06, 0.03, 0, 1, 1, 0.03)(t, late), wide: 1, attack: 0 }),
   },
+  // SCP-3199, all neck (2026-12-24; big/scp_3199.ts has its limbs): behind the door it is down in its shell, and shut in it.
+  // A blow has its neck shoot up and its hands with it, a step back.
+  // Runs with its head in its shell, on short quick steps.
+  // Comes out over the rest in one hop, its neck straight out before it.
+  plucked: {
+    bursts: (t, of) => { const o = outOf(t, of, 0.4), go = loose(t, of); return { ...o, tall: 1, wide: 1, tip: 0.07 * packed(t) - 0.14 * go + 0.06 * sin(t / 34) * go, attack: 0.25 * packed(t) + 0.8 * go }; },
+    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.045 * step(t, 100) * go, tip: 0.09 * go + 0.06 * sin((t / 100) * PI) * go - 0.14 * b }; },
+    flinch: (t, far) => ({ ...stung(t), across: 0.12 * far * trip(t, 0, 70, 140, FLINCH), tip: -0.1 * far * trip(t, 0, 70, 120, 280), up: leap(t, 0, 160, 0.03 * far) }),
+    shut: (t, late) => ({ ...waits(0.08, 0.07, 0, 1, 1, 0.1)(t, late), wide: 1, attack: 0 }),
+  },
   // A heap bursts, and gathers up against the bars.
   // A blow splashes it flat and wide, and it runs together again.
   // Pours along the floor, and piles up against the bars.
@@ -218,6 +228,7 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   shoes: "trained", gold: "trained", twin: "trained", quiet: "trained", fence_walker: "trained", pole: "trained", runner: "trained",
   kennel_dog: "paws", extra_dog: "paws", extra_dog_up: "paws", vents: "paws",
   scp_939: "ears",
+  scp_3199: "plucked",
   scp_682: "hulk",
   scp_2006: "sheeted",
   rat_swarm: "heap",

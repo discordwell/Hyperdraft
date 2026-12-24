@@ -271,6 +271,11 @@ export const SEARCHES = "searches";
 export const SEARCHES_MS = 1500;
 const searches: FoeAct = { ms: SEARCHES_MS, aim: "none", at: (t) => ({ seeks: sin((t / SEARCHES_MS) * 3 * PI) * trip(t, 0, 160, SEARCHES_MS - 200, SEARCHES_MS) }) };
 
+/** SCP-682 grows back in place of its bite (2026-12-24): it stands quite still, shakes off all that is dead on it, and has its plates again. */
+export const REGROWS = "regrows";
+export const REGROWS_MS = 1500;
+const regrows: FoeAct = { ms: REGROWS_MS, aim: "none", at: (t) => ({ own: min(0.999, t / REGROWS_MS), tip: 0.012 * sin(t / 26) * trip(t, 330, 480, 860, 1050) }) };
+
 /** The Doorman in his open cell as what is under his livery begins to push (mechanics/cage/gate.ts), till `UNLOCKS` takes it from there. */
 export const SEAMS = "seams";
 const seams: FoeAct = {
@@ -332,6 +337,9 @@ export const STANCES = {
   hears: ofItsBody,
   springs: (t: number): FoePose => ({ across: 0.05 * ease(t, 0, 320) }),
   curls: ofItsBody,
+  // SCP-682 before its bites, low with its jaws coming open, and before the worst of them up on its hind legs; while its next move is to grow back it
+  // stands quite still; and in the cage it lies with its tail round it (2026-12-24; its body is big/scp_682.ts's).
+  lowers: ofItsBody, rears_up: ofItsBody, knits: ofItsBody, coiled: ofItsBody,
   // The Grey Man while the next card costs him one of his hand (asked for so, 2026-12-24): his arm is half up already, the palm open for it
   // (grey_man.ts's), he leans to it a little, and his field's own act goes on from there (room-acts.ts `palms`).
   asks: (t: number): FoePose => ({ tip: 0.04 * ease(t, 0, 320) }),
@@ -558,6 +566,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   scp_2006: { "Say Boo": "boos", "Drop the Sheet": "gathers" },
   scp_1471: "lays",
   scp_3199: "cranes",
+  scp_682: { Adapt: "lowers", "Hard to Destroy": "lowers", Hatred: "rears_up" },
   masked: "braced",
   head: "braced",
   vents: "crouches",
@@ -597,7 +606,7 @@ export function standing(ways: readonly Way[], blow: number, body: BodyKind = "s
   const out = { attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0 };
   for (const { so, on, into, ms } of ways) {
     const t = on ? ms : 1000, nth = (SHUT as readonly Stance[]).indexOf(so);
-    const pose: FoePose = nth < 0 ? (body === "trained" || body === "small" || body === "sewn" || body === "stitched" || body === "sheeted" ? HIS_OWN[so] ?? STANCES[so] : STANCES[so])(t) : BODIES[body].shut(t, nth * NEXT_DOWN), part = (on ? 1 : into) * (1 - blow);
+    const pose: FoePose = nth < 0 ? (body === "trained" || body === "small" || body === "ears" || body === "hulk" || body === "plucked" || body === "sewn" || body === "stitched" || body === "sheeted" ? HIS_OWN[so] ?? STANCES[so] : STANCES[so])(t) : BODIES[body].shut(t, nth * NEXT_DOWN), part = (on ? 1 : into) * (1 - blow);
     for (const k of ["attack", "across", "up", "spin", "tip", "down"] as const) out[k] += (pose[k] ?? 0) * part;
     for (const k of ["tall", "wide", "eyes"] as const) out[k] *= 1 + ((pose[k] ?? 1) - 1) * part;
   }
@@ -612,7 +621,7 @@ export const unstanced = (key: string): readonly [key: string, stances: readonly
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
-export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === GOES_OVER ? goesOver : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === LEAPS ? leapsAt : name === BARES ? baresAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === GOES_OVER ? goesOver : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === REGROWS ? regrows : name === LEAPS ? leapsAt : name === BARES ? baresAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
 
 /** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
 export function middleOf(p: FoePose): readonly [across: number, up: number] {

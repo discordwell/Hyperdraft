@@ -36,6 +36,7 @@ import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
+import { GROWS as GROWS_BACK } from "../mechanics/cage/foes/scp_682.ts";
 import { EACH_LOUD } from "../mechanics/cage/foes/scp_939.ts";
 import { BEHIND, FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { SCP_1471, blowOn, stepsOf, stoodAt } from "./from-far.ts";
@@ -1233,6 +1234,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
         // card is held that it would hear (scp_939.ts).
         case "scp_939":
           return inTheCage(m, uid) ? "curls" : bitesOf(held?.things[String(uid)]?.move?.intent) > bitesOf(standing(m).find((e) => (e.uid as unknown as number) === uid)?.intent) ? "hears" : null;
+        // It lies with its tail round it in there; and it is seen to grow back before he ends the turn (big/scp_682.ts).
+        case "scp_682":
+          return x.inCage ? (bursting ? "shoves" : "coiled") : standing(m).find((e) => (e.uid as unknown as number) === uid)?.intent?.name === GROWS_BACK.move ? "knits" : null;
         // They hold the next loose one behind them, and the bear whoever pushes hardest in there with it.
         case "hands":
           return heldBy(uid) !== null ? "holds" : null;
@@ -1284,6 +1288,11 @@ export function sceneWith(dress: Dress | null): SceneOf {
         }
         case "white":
           return dueOf(x) === null ? [] : ["back_turned"];
+        // A ring of sound before its ears for each bite of its next move, the one of the card held with them (big/scp_939.ts).
+        case "scp_939": {
+          const n = Math.min(5, bitesOf(held?.things[String(uid)]?.move?.intent ?? standing(m).find((e) => (e.uid as unknown as number) === uid)?.intent));
+          return x.inCage ? [] : ([1, 2, 3, 4, 5] as const).filter((k) => k <= n).map((k) => `loud_${k}` as const);
+        }
         case "security":
           return ([1, 2, 3, 4] as const).filter((n) => n <= (x.foe?.holds?.length ?? 0)).map((n) => `net_${n}` as const);
         case "typewriter": {
