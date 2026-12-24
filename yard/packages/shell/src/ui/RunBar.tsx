@@ -123,7 +123,8 @@ export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrad
  * for a player who never points at a word, and the keys' way to every term. The same control stands where a layer
  * covers the bar (the introduction, a drawer) and on the ending, which has none (`RulesControl`); `stop` keeps its
  * press from the layer under it (the introduction goes on at a press anywhere). On the bar it is the bar's height; in a
- * row of controls (`row`) the row's, as tall as the control beside it, and its sign as large.
+ * row of controls (`row`) the row's, as tall as the control beside it, and its sign as large, with its word beside it as
+ * the others have theirs (2026-12-24, one game's lead).
  */
 export function RulesButton(props: OwnButton & { readonly stop?: boolean; readonly row?: boolean }) {
   const { game } = useStore();
@@ -133,8 +134,9 @@ export function RulesButton(props: OwnButton & { readonly stop?: boolean; readon
   // In the frame the corner stays over the wiki, and the press that opened it shuts it (ui/Corner.tsx).
   const open = useSyncExternalStore(wiki.subscribe, wiki.isOpen, () => false) && framed;
   return (
-    <button type="button" {...tip} {...OPENS_ONLY} data-control="rules" className={props.className} {...(framed ? { "aria-expanded": open } : {})} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: props.row === true ? "var(--fs-lg)" : "var(--fs-md)", border: "none", ...(framed && props.children === undefined ? { display: "inline-flex", alignItems: "center", justifyContent: "center" } : {}), ...props.style }} onClick={(e) => (props.stop === true && e.stopPropagation(), open ? wiki.close() : openWiki())} aria-label={words.title}>
+    <button type="button" {...tip} {...OPENS_ONLY} data-control="rules" className={props.className} {...(framed ? { "aria-expanded": open } : {})} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: props.row === true && !framed ? "var(--fs-lg)" : "var(--fs-md)", border: "none", ...(framed && props.children === undefined ? { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 } : {}), ...props.style }} onClick={(e) => (props.stop === true && e.stopPropagation(), open ? wiki.close() : openWiki())} aria-label={words.title}>
       {props.children ?? (framed ? <Sign name="book" size={20} /> : "?")}
+      {props.children === undefined && framed && props.row === true && rulesWord(game)}
     </button>
   );
 }

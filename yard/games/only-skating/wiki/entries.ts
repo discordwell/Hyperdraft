@@ -372,6 +372,7 @@ export const entries: OwnEntries = {
   },
   how: HOW,
   plain: PLAIN,
+  known: ["act", "fight", "hard-fight", "boss", "stash", "shop", "rest", "coin", "health", "energy"],
   shows: SHOWS,
   wordSigns: WORD_SIGNS,
   pages: PEOPLE,

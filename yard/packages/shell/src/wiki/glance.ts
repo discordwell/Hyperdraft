@@ -24,7 +24,7 @@ export function pointedAt(doc: Document = document): string | null {
  * too, but with a card in the air, or while something is typed. True where it opened the wiki. The page under it is held
  * still, whatever plays there, and goes on after.
  */
-export function wikiTakes<G extends GameShape>(store: Store<G>, e: KeyPress & { readonly code?: string }): boolean {
+export function wikiTakes<G extends GameShape>(store: Store<G>, e: KeyPress & { readonly code?: string; readonly timeStamp?: number }): boolean {
   if (store.game.wiki?.frame === undefined || !isWikiKey(e.key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented === true || typing(e.target)) return false;
   if (drags.get() !== null && drags.get()!.carried !== true) return false;
   e.preventDefault();

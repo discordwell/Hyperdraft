@@ -151,15 +151,10 @@ if (o.sounds) {
   there.searchParams.set("hooks", "1");
   await page.goto(there.href);
 }
-await page.waitForSelector('[data-control="new-run"]');
+await page.waitForSelector('[data-control="new-regular"]');
 await rest(2500);
 await shot("title");
-await press('[data-control="new-run"]');
-await rest(500);
-await shot("new-run");
-// The menu's car is still pulling in: a press on START before it stands misses it.
-await atRest('[data-control="start"]');
-await press('[data-control="start"]');
+await press('[data-control="new-regular"]');
 await page.waitForSelector('[data-control="intro-continue"]');
 for (let n = 1; (await at('[data-control="intro-continue"]')) !== null && n < 9; n++) {
   await rest(700);

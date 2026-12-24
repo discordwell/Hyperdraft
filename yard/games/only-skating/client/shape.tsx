@@ -158,8 +158,8 @@ export type End = {
     readonly price?: number;
     readonly bail?: number;
   } | null;
-  /** What a ride does besides what it takes off her (the line's words). */
-  readonly rides?: { readonly more: string };
+  /** What a ride does besides what it takes off her (the line's words), a sentence for each thing. */
+  readonly rides?: { readonly more: readonly string[] };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
   readonly own?: number;
   /** Every cause by itself before her Block, as it stands on the page (bill.ts): `after.takes` is their sum less her Block. */
@@ -609,8 +609,8 @@ export const GLYPHS = [
   "unreached", "kept",
   // the same trick again in one line
   "stale",
-  // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
-  "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
+  // the undercity's: how late she has kept one up, the hush, a sign against each kind, and what is eaten
+  "up_late", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
   // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again
   "worm", "put_by", "stamped", "chip",
   // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her

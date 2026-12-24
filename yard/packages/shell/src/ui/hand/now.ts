@@ -16,10 +16,12 @@ export type HandNow = {
   readonly key: ActionKey | null;
   /** The things it has marked, for a card that takes any number. */
   readonly marked: readonly string[];
+  /** It was up and was put back by a key: it is read only for the focus it kept, so that the keys go on from it, and nobody has gone to it since. */
+  readonly back?: true;
 };
 
 const same = (a: HandNow | null, b: HandNow | null): boolean =>
-  a === b || (a !== null && b !== null && a.uid === b.uid && a.by === b.by && a.over === b.over && a.key === b.key && a.marked.length === b.marked.length && a.marked.every((m, i) => m === b.marked[i]));
+  a === b || (a !== null && b !== null && a.uid === b.uid && a.by === b.by && a.over === b.over && a.key === b.key && a.back === b.back && a.marked.length === b.marked.length && a.marked.every((m, i) => m === b.marked[i]));
 
 class NowStore {
   private now: HandNow | null = null;

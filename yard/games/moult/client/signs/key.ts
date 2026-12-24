@@ -24,7 +24,7 @@ const once = (all: readonly Row[]): readonly Row[] => [...new Map([...all].rever
 
 /** What waits on her, and what of hers is on a foe: all of it at once. */
 function hers(): readonly Row[] {
-  const all: Partial<MoultView & ThingView> = { due: N, owed: N, chin: true, tight: N, eyes: N, next: { happens: N, hits: N }, slip: N, decoys: N, better: N, roped: true, boundless: true, door: "ready" } as never;
+  const all: Partial<MoultView & ThingView> = { due: N, owed: N, chin: true, tight: N, eyes: N, next: { happens: N, hits: N }, slip: N, decoys: N, better: N, roped: true, boundless: true, door: "ready", moult: { gets: N, per: N }, bets: [N] } as never;
   const held = { grips: [{ foe: 1, n: N, might: false }], held: [{ foe: 1, n: N }] } as unknown as MoultView;
   return [...waitingOn(all as MoultView, { nextTurn: ["What a card has put off until your next turn."] }), ...waitingOnFoe(held, 1)].map((c) => row(c.glyph, c.title ?? "", c.tip));
 }
