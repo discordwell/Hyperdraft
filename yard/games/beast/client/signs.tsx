@@ -419,24 +419,24 @@ export const doorHeOf = (does: readonly FoeSign[]): { readonly short: number } |
 };
 
 /**
- * The front Site Security's hand on the cage's door (mechanics/cage/foes/guard.ts; asked for 2026-12-23, "seen, not read"): his
- * hooked pole is round the gate's edge for as long as he is loose. With a card held that runs something in, the way he
+ * The front Site Security has the cage's door on a line (mechanics/cage/foes/guard.ts; asked for 2026-12-23, "seen, not read"): from
+ * the hook of the pole he holds (skin/units1.ts) to the gate's edge, taut for as long as he is loose. With a card held that runs something in, the way he
  * throws the gate to, and over it that it shuts, or how many bars short it is.
  */
-function HisDoor(props: { readonly t: Signed; /** His pole says what it is under the pointer: on a desk, with no card held. */ readonly tips: boolean; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+function HisDoor(props: { readonly t: Signed; /** The line says what it is under the pointer: on a desk, with no card held. */ readonly tips: boolean; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { t, does, cage, stage, u } = props;
   // The gate stands open in the last fifth of the cage's box (skin/cage.ts `openCage`).
   const gate = { x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 };
   const post = cage.x + cage.w * 0.79;
-  // With his net back for a blow (skin/foe-acts.ts `cocks`), his hands are a head further off.
-  const fist = t.strikes === true ? { x: t.box.x + t.box.w * 0.51, y: t.box.y + t.box.h * 0.55 } : { x: t.box.x + t.box.w * 0.25, y: t.box.y + t.box.h * 0.42 };
-  const pole = `M${fist.x + 16 * u} ${fist.y + 3 * u}L${gate.x + 13 * u} ${gate.y - 9 * u}`;
+  // Where the hook is from his middle and over his feet, in his heights; with his pole up for a blow it is higher and nearer to him.
+  const [out, up] = t.strikes === true ? [0.3, 0.43] : [0.48, 0.335], his = { x: t.box.x + t.box.w / 2 - out * t.box.h, y: t.box.y + (1 - up) * t.box.h };
+  const line = `M${his.x} ${his.y}L${gate.x + 13 * u} ${gate.y - 9 * u}`;
   const hook = `C${gate.x + 4 * u} ${gate.y - 26 * u} ${gate.x - 17 * u} ${gate.y - 16 * u} ${gate.x - 13 * u} ${gate.y + 5 * u}`;
   const foot = cage.y + cage.h - 10 * u;
   const swing = `M${gate.x + 8 * u} ${foot}Q${(gate.x + post) / 2 + 10 * u} ${foot + 24 * u} ${post - 26 * u} ${foot + 6 * u}`;
   const swung = `M${post - 9 * u} ${foot - 9 * u}L${post - 28 * u} ${foot + 6 * u}L${post - 8 * u} ${foot + 17 * u}`;
-  const tip = { title: "His hand is on the door", line: "He shuts it as soon as your card is done, if anything is in the cage. With too few bars up, it walks straight out." };
-  const at = { x: Math.min(gate.x, fist.x) - 20 * u, y: Math.min(gate.y, fist.y) - 26 * u, w: Math.abs(fist.x - gate.x) + 46 * u, h: Math.abs(fist.y - gate.y) + 52 * u };
+  const tip = { title: "His hook is on the door", line: "He shuts it as soon as your card is done, if anything is in the cage. With too few bars up, it walks straight out." };
+  const at = { x: Math.min(gate.x, his.x) - 20 * u, y: Math.min(gate.y, his.y) - 26 * u, w: Math.abs(his.x - gate.x) + 46 * u, h: Math.abs(his.y - gate.y) + 52 * u };
   const words = does === null ? null : does.short === 0
     ? { title: `${t.x.name} shuts the door`, line: "Everything in the cage is shut in as soon as this card is done. The cell takes all your bars." }
     : { title: `${does.short} ${does.short === 1 ? "bar" : "bars"} short`, line: `${t.x.name} shuts the door as soon as this card is done, and everything in the cage walks straight out.` };
@@ -444,11 +444,8 @@ function HisDoor(props: { readonly t: Signed; /** His pole says what it is under
     <>
       <Said tip={tip} attrs={{ "data-his-door": String(t.x.uid) }} at={at} style={{ zIndex: 2, pointerEvents: "none" }}>
         <svg width={at.w} height={at.h} viewBox={`${at.x} ${at.y} ${at.w} ${at.h}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-          <g dangerouslySetInnerHTML={{ __html: rod(pole + hook, 8 * u) }} />
-          {props.tips && <path d={pole + hook} fill="none" stroke="transparent" strokeWidth={22 * u} style={{ pointerEvents: "stroke" }} />}
-          <circle cx={fist.x} cy={fist.y} r={11 * u} fill="#8a5239" />
-          <circle cx={fist.x} cy={fist.y - 0.8 * u} r={10 * u} fill="#d99a72" />
-          <circle cx={fist.x - u} cy={fist.y - 3 * u} r={6.5 * u} fill="#FFC699" />
+          <g dangerouslySetInnerHTML={{ __html: rod(line + hook, 4 * u) }} />
+          {props.tips && <path d={line + hook} fill="none" stroke="transparent" strokeWidth={22 * u} style={{ pointerEvents: "stroke" }} />}
         </svg>
       </Said>
       {words !== null && does !== null && (

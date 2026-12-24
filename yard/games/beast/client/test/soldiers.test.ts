@@ -87,6 +87,17 @@ describe("the soldiers' bodies", () => {
     expect(() => makeCast("enemy/beast_guard")).toThrow("fist1");
   });
 
+  // Regression (2026-12-24): the Researcher and Site Security were painted with one leg all but straight, and it was wrung by
+  // a quarter turn as they stood: the coat came apart at the belt.
+  it.each(IDS)("%s: as he stands his legs are as his file has them", (id) => {
+    const figure = bonesOf(id), rest = new Map<string, THREE.Quaternion>();
+    figure.scene.traverse((o) => { if (o instanceof THREE.Bone) rest.set(o.name, o.getWorldQuaternion(new THREE.Quaternion())); });
+    foeIs(id, { figure, wears: worn });
+    makeCast(`enemy/beast_${id}`).root.traverse((o) => {
+      if (o instanceof THREE.Bone && /^(leg|shin|shoe)/.test(o.name)) expect(THREE.MathUtils.radToDeg(o.quaternion.angleTo(rest.get(o.name)!)), o.name).toBeLessThan(12);
+    });
+  });
+
   // Regression (2026-12-24): the ring on the Breacher's ram said nothing of how it swings, so the first frame that swung it
   // had numbers that are none in one bone, and all of him was gone from the fight.
   it.each(IDS)("%s: every bone has a place at every moment of all he does, and his feet stay on the floor", (id) => {

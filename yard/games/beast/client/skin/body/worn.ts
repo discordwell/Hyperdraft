@@ -99,7 +99,9 @@ export function worn(him: Man, figure: Figure, fits: Fits, who: number): Worn {
   /** How far a piece of the man has turned since the rest. */
   const since = (n: string): THREE.Quaternion => rig[n]!.turn.clone().multiply(back.get(n)!);
   const limbs = ([["leg", "shin", "shoe"], ["sleeve", "fore", "fist"]] as const).flatMap((names) => ENDS.map((s) => {
-    const [a, b, c] = names.map((n) => n + s) as [string, string, string], A = R(a).at, B = R(b).at, C = R(c).at, d = along(A, C).normalize(), p = along(A, B);
+    const [a, b, c] = names.map((n) => n + s) as [string, string, string], A = R(a).at, B = R(b).at, C = R(c).at, d = along(A, C).normalize(), p = along(was[a]!.at, was[b]!.at), line = along(was[a]!.at, was[c]!.at).normalize();
+    // The side his knee or his elbow is on is the man's, at rest too. Regression (2026-12-24): by the file's own, a leg painted all but straight was wrung by a quarter turn as he stood, and the Researcher's coat came apart at his belt.
+    p.addScaledVector(line, -p.dot(line));
     p.addScaledVector(d, -p.dot(d)).normalize();
     return { a, b, c, arm: names[0] === "sleeve", one: A.distanceTo(B), two: B.distanceTo(C), up: frame(along(A, B), p).invert(), low: frame(along(B, C), p).invert() };
   }));

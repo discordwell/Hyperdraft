@@ -26,7 +26,8 @@ type Picture = { readonly texture: THREE.Texture; readonly came: Promise<void> }
 const pictures = new Map<string, Picture>();
 function pictureOf(name: string): Picture | null {
   const url = PICTURES[`../figures/foes/${name}.webp`], had = pictures.get(name);
-  if (url === undefined || had !== undefined) return had ?? null;
+  // Off a page (a test) no picture can be read.
+  if (url === undefined || had !== undefined || typeof document === "undefined") return had ?? null;
   let came = (): void => {};
   const here = new Promise<void>((done) => { came = done; }), texture = new THREE.TextureLoader().load(url, came, undefined, came);
   texture.colorSpace = THREE.SRGBColorSpace;
