@@ -16,6 +16,7 @@
 //   its data names (`throws`), once a fight. `comesDown`, once the next turn's opening pass has run (turn.ts `handDrawn`):
 //   it is down on the line, and until then nothing reaches it (aim.ts `foesThere`). It must not come down sooner: a train
 //   alight from Wide open would fell it in that pass, before its player had done a thing.
+//   Those left with no hit of their own leave, too (`FoeData.flees`).
 // - `makesRoom`, once the hit that set it off is over: the line has two places, and with a model on each the front one leaves.
 // - `roomEmpties`, as no foe stands and the fight would be won (core `cleared`): a herd felled with the last foe
 //   stampedes first, one that has not thrown what it `throws` does, and one that becomes another (`then`).
@@ -79,6 +80,13 @@ export function settleFoes(ctx: TrainCtx): void {
   makesRoom(ctx);
   kinFell(ctx);
   foes = port.foes();
+  // Regression (2026-12-24): the Fence with no Wire-Stringer behind it, and the Mail Van with the engine and the guns gone,
+  // stood there and hit nobody, and a train could be mended and built for the next fight in as many turns as one liked.
+  if (foes.length > 0 && !port.over() && foes.every((f) => f.flees === true)) {
+    port.emit("flees", foes.length);
+    port.sendOff(foes.map((f) => f.uid));
+    foes = port.foes();
+  }
   const stands = (uid: number): boolean => foes.some((f) => f.uid === uid);
   for (const k of Object.keys(s.boarders)) if (!stands(s.boarders[k]!)) delete s.boarders[k];
   if (s.aim !== null && !stands(s.aim)) s.aim = null;
@@ -217,11 +225,12 @@ const HELPERS: Readonly<Partial<Record<FoeRole, FoeRole | null>>> = { town: "mod
 
 /**
  * The foes whose fall ends the fight now while others stand: a boss every other foe standing is a helper of, and that
- * becomes no other and has thrown what it `throws`; what it threw too, while that stands; or beside a herd, every foe but the herd.
+ * becomes no other and has thrown what it `throws`; what it threw too, while that stands; or beside a herd or one that `flees`, every foe but those.
  */
 export function endsTheFight(ctx: TrainCtx): FoeView[] {
   const foes = ctx.port.foes();
-  if (byRole(foes, "herd").length > 0) return foes.filter((f) => f.role !== "herd");
+  const needed = foes.filter((f) => f.role !== "herd" && f.flees !== true);
+  if (needed.length < foes.length) return needed;
   const house = ctx.s.thrown?.foe;
   const boss = foes.find((b) => {
     const helper = b.role === null ? undefined : HELPERS[b.role];

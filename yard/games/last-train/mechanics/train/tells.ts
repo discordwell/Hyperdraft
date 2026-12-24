@@ -38,7 +38,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `line`: the card of a carriage does its Play line, or another card's (`n` not 0), its hits the chassis's lines after; `lined`: it has, and says no line.
  *   `moved`: a carriage moved by hand (`n` the place it came from).
  * - `lay`, `lift`: a card laid in the turn, or taken back; `rest`: a carriage misses its turn in the pass; `out`: a fire goes
- *   out; `returned`: a card is back in the hand; `tuned`: a carriage works as if upgraded; `laterBlock`: Block promised; `eased`: Drag taken off (`n`).
+ *   out; `returned`: a card is back in the hand; `tuned`: a card is upgraded for the fight; `carried`: a carriage will start the next fight coupled; `flees`: the foes left have no hit of their own, and leave (`n` how many); `laterBlock`: Block promised; `eased`: Drag taken off (`n`).
  * - `still`: no pass this turn. `tip`, `cut`, `kick`, `saved`: a carriage gone (`about` its card and carriage), and how.
  *   `worn`: one that stands where it would be (`n` the damage it took). `freeze`: one stopped for the next pass.
  *   `halve`: Heat a foe let out (`n`). `turned`: the train is turned round. `off`: a foe thrown off a carriage. `prick`,
@@ -48,7 +48,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  *   `gives`: what a copy adds to the hit that comes next (`n`). `melts`: one is gone with its carriage.
  * - `beside`: so many of her front places are beside the foe's train from now on (`n`).
  * - `betMet`, `betMissed`: a foe's bet (`n`) is settled; what it costs either side is the chassis's next line. `newGame`: at
- *   half her health she bets on Block instead (`n` what she bets).
+ *   two thirds of her health she bets on Block instead (`n` what she bets).
  * - `standsUp`: her health would have reached 0 and is `n`. `answered`: Mabel answers for Daisy, and the Devil's pull takes
  *   nothing. `sitsOnIt`: the cow on the line is sitting on the brake he goes to throw. `noOne`: nobody builds the Town a model.
  * - `collected`: the Devil takes the carriages his bills are on (`n`). `billed`: he nails one to a card.
@@ -116,7 +116,9 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   returned: (_ev, _w, card) => `${card ?? "A card"} comes back to your hand.`,
   laterBlock: (ev) => `You have ${ev.n} more Block next turn.`,
   eased: (ev) => `${ev.n} Drag off your train.`,
-  tuned: (ev, _w, card) => `${cardOn(ev, card)} works as if upgraded for the rest of the fight.`,
+  tuned: (_ev, _w, card) => `${card ?? "A card"} is upgraded for this fight.`,
+  carried: (ev, _w, card) => `${cardOn(ev, card)} will start the next fight coupled.`,
+  flees: (ev) => (ev.n === 1 ? "It won't fight alone, and leaves." : "They won't fight alone, and leave."),
   still: () => "Your train doesn't activate this turn.",
   tip: (ev, _w, card) => `${cardOn(ev, card)} is destroyed.`,
   cut: (ev, _w, card) => `${cardOn(ev, card)} is destroyed.`,

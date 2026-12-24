@@ -79,7 +79,7 @@ export function copyTrain(s: TrainState): TrainState {
     cows: { ...s.cows },
     lasting: each(s.lasting),
     ...(s.shut === undefined ? {} : { shut: [...s.shut] }),
-    next: { ...next, hand: [...next.hand], back: each(next.back) },
+    next: { ...next, hand: [...next.hand], back: each(next.back), ...(next.free === undefined ? {} : { free: { ...next.free } }) },
     run: { fired: { ...run.fired }, heatBy: { ...run.heatBy }, damage: { ...run.damage }, blockBy: { ...run.blockBy } },
     turn: {
       ...turn,
@@ -98,6 +98,7 @@ export function copyTrain(s: TrainState): TrainState {
       lineup: turn.lineup === null ? null : [...turn.lineup],
       landing: turn.landing === null ? null : { ...turn.landing, took: [...turn.landing.took], gone: [...turn.landing.gone] },
       ...(turn.returned === undefined ? {} : { returned: [...turn.returned] }),
+      ...(turn.free === undefined ? {} : { free: { ...turn.free } }),
       ...(turn.copied === undefined ? {} : { copied: { ...turn.copied } }),
       ...(turn.moves === undefined ? {} : { moves: Object.fromEntries(Object.entries(turn.moves).map(([foe, ms]) => [foe, [...ms]])) }),
     },
@@ -112,6 +113,7 @@ export function copyTrain(s: TrainState): TrainState {
       worn: { ...fight.worn },
       notes: { ...fight.notes },
       worked: { ...fight.worked },
+      ...(fight.carried === undefined ? {} : { carried: each(fight.carried) }),
       ...(fight.blockLeft === undefined ? {} : { blockLeft: { ...fight.blockLeft } }),
     },
     lastRun: { ...s.lastRun },
@@ -160,10 +162,14 @@ export function turnStarts(ctx: TrainCtx): void {
   // One that came back after her last turn had ended is back now.
   for (const uid of late ?? []) if (port.hand().some((c) => c.uid === uid)) isBack(ctx, uid);
   s.next.hand = [];
+  if (s.next.free !== undefined) s.turn.free = s.next.free;
+  delete s.next.free;
   s.next.back = s.next.back.filter((b) => flatcarOf(ctx, b.card) === null && !s.hook.includes(b.card));
   for (const b of s.next.back) port.couple(b.card);
   s.turn.kept = port.hand().map((c) => c.uid);
   if (port.turn() === 1) {
+    // What rode over from the last fight stands on the train already (index.ts `init`), and is off the pile before the draw.
+    for (const uid of s.order) if (port.inDrawPile(uid)) port.couple(uid);
     betsOpen(ctx);
     // The run's own cows stood in the cab before a word was told of the fight: a page that follows what it is told has them now.
     if (s.cab > 0) port.emit("cab", s.cab);

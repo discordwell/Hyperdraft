@@ -78,9 +78,9 @@ describe("a run an earlier build saved", () => {
     expect(["reward", "ended", "board", "over"]).toContain(foughtOut(o.envelope.state));
   });
 
-  // 2026-12-24: Milk It, Moove Over and Go Down Swinging took the places of the first three in the offers, Déjà Moo, Look, No
-  // Hooves and You're Hired those of the others. Whoever holds one keeps it.
-  it.each(["axle_grease", "switchback", "insurance_job", "rattle_the_rails", "round_trip", "gravy_train"] as const)("opens with a card in the hand that no run is offered any more, and the card is played: %s", (key) => {
+  // 2026-12-24: Milk It, Moove Over, Go Down Swinging, Twice Cooked, All Change!, Déjà Moo, Look, No Hooves and You're Hired
+  // took the places of these in the offers. Whoever holds one keeps it.
+  it.each(["axle_grease", "switchback", "insurance_job", "kindling", "loading_dock", "rattle_the_rails", "round_trip", "gravy_train"] as const)("opens with a card in the hand that no run is offered any more, and the card is played: %s", (key) => {
     const o = openEnvelope<Shape>(left("fight", (s) => {
       if (s.inner.screen.screen !== "encounter") throw new Error("the save stands in no fight");
       const { enc } = s.inner.screen;
@@ -92,9 +92,9 @@ describe("a run an earlier build saved", () => {
     const { state } = o.envelope;
     const { uid } = o.envelope.state.inner.screen.enc.piles.hand[0]!;
     expect([game.content.cards[card(key)]!.rarity, state.inner.run.deck[uid]!.card]).toEqual(["special", card(key)]);
-    const play = engine.legal(engine.observe(state)).find((l) => new RegExp(`^play:${uid}(:|$)`).test(String(l.key)));
+    const play = engine.legal(engine.observe(state)).map((l) => String(l.key)).find((k) => k === `play:${uid}` || k.startsWith(`play:${uid}:`));
     expect(play).toBeDefined();
-    expect(engine.step(state, play!.key).ok).toBe(true);
+    expect(engine.step(state, play as never).ok).toBe(true);
     expect(["reward", "ended", "board", "over"]).toContain(foughtOut(state));
   });
 

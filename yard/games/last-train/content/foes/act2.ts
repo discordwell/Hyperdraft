@@ -41,7 +41,7 @@ export const ACT2_FOES = {
   },
   // It hits nobody: its wire is what hurts. grown: 24
   fence: {
-    name: "The Fence", role: "regular", hp: 24, data: { at: "ahead", inWay: true, pricks: 2 },
+    name: "The Fence", role: "regular", hp: 24, data: { at: "ahead", inWay: true, pricks: 2, flees: true },
     cycle: [move("Hold the Line", null, [block(4)])],
   },
   // grown: 78; 13, 14. small: 59; 9, 9

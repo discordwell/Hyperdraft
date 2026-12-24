@@ -1,8 +1,8 @@
 // The moon the Devil fights from, behind her train and over it (layout.tsx `MOON`). He has it on a cord as one has a lamp:
 // dark, half and full, a turn each, and the land takes the light it gives. In the moon he is a shadow (shade.ts), and in the
 // dark two lime eyes. What he strikes with is a shadow too: the dog's head his two hands make, that runs along her train
-// from the caboose and bites, twice as large at full moon; in the dark it only snaps, over the back carriage. Struck for the
-// last time he is off his feet, and hangs from the cord before her engine in his own colours; it gives, he drops beside the
+// from the caboose and bites, twice as large at full moon; in the dark it only snaps, over the back carriage. Each time the
+// moon has come round one more of them runs behind it, to three. Struck for the last time he is off his feet, and hangs from the cord before her engine in his own colours; it gives, he drops beside the
 // line, the moon comes down on it, and her train goes over the moon, engine first, as the cow did. Behind her it goes up
 // again without him, two hoofprints in it where it had one.
 //
@@ -41,6 +41,8 @@ const RISES = { up: 0.62, from: 0.56 } as const;
 
 /** The dog's head: how high it is by her engine's height, small and large; how wide open its mouth is; how long it is seen after it has bitten. */
 const DOG = { small: 0.95, large: 1.9, after: 240, alpha: 0.72 } as const;
+/** The pack, the first of it first: how far behind the first one's nose each has its own, by the first one's width; how large it is by the first; and how long after it, by the whole way there, it shuts its mouth. */
+const PACK = [{ behind: 0, size: 1, late: 0 }, { behind: 0.64, size: 0.86, late: 0.06 }, { behind: 1.2, size: 0.74, late: 0.12 }] as const;
 /** How long before its bite lands the one in the dark is there. */
 const SNAPS_FROM = 0.35;
 
@@ -59,7 +61,7 @@ const PRINT = { at: [0.443, -0.623], second: [0.3, -0.47], size: 0.24 } as const
 const smooth = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u;
 
-type Bite = { readonly at: number; readonly lands: number; readonly light: Light; readonly to: () => { readonly x: number; readonly y: number; readonly w: number } | null };
+type Bite = { readonly at: number; readonly lands: number; readonly light: Light; readonly dogs: number; readonly to: () => { readonly x: number; readonly y: number; readonly w: number } | null };
 
 /** The picture of his two hands with the sleeves thinned out to nothing from the wrists on: what is thrown on her train is a head, and no arm. */
 function thinned(art: PoseArt): Texture {
@@ -100,7 +102,7 @@ export class Lamp {
   private readonly shade = makeShade();
   private readonly eyes = new Graphics();
   private readonly cord = new Graphics();
-  private readonly dog = new Sprite(Texture.EMPTY);
+  private readonly dogs = PACK.map(() => new Sprite(Texture.EMPTY));
   private hands: Texture | null = null;
   private readonly dogsEyes = new Graphics();
   private readonly freed = new Container();
@@ -141,9 +143,8 @@ export class Lamp {
     this.moon.addChild(this.halo, this.dark, this.bright, this.lit, this.print, this.round);
     this.back.addChild(this.moon, this.sky, this.cord, this.him, this.eyes);
     this.freed.addChild(this.loose);
-    this.dog.anchor.set(0, 1);
-    this.dog.tint = INK.plumDeep;
-    this.front.addChild(this.dog, this.dogsEyes, this.rope, this.freed);
+    for (const s of this.dogs) s.tint = INK.plumDeep;
+    this.front.addChild(...this.dogs, this.dogsEyes, this.rope, this.freed);
     this.hide();
   }
 
@@ -175,9 +176,9 @@ export class Lamp {
     if (this.light.to !== to) this.light = { from: this.light.to, to, at: t };
   }
 
-  /** What he does, by its cue: the dog's head on its way to a place on her train; hanging from the cord; and the cord gives. */
-  strikes(t: number, lands: number, light: Light, to: Bite["to"]): void {
-    this.bites = [...this.bites, { at: t, lands, light, to }];
+  /** What he does, by its cue: the dog's head, and those behind it, on the way to a place on her train; hanging from the cord; and the cord gives. */
+  strikes(t: number, lands: number, light: Light, dogs: number, to: Bite["to"]): void {
+    this.bites = [...this.bites, { at: t, lands, light, dogs, to }];
   }
   catches(t: number): void {
     this.hangs = t;
@@ -412,13 +413,13 @@ export class Lamp {
     g.moveTo(x0, y0).lineTo(x1, y1).stroke({ color: DRAW.line, width: 2.4 * w }).moveTo(x0, y0).lineTo(x1, y1).stroke({ color: INK.boneDim, width: w });
   }
 
-  /** The dog's head on its way along her train, and biting. */
+  /** The dogs' heads on their way along her train, and biting. */
   private shadows(g: Going, t: number): void {
     this.bites = this.bites.filter((b) => t < b.lands + DOG.after);
     const b = this.bites[0];
     const o = b === undefined || !g.moving ? null : this.outlines.of(ART.foe("devil_hands"));
     const at = b?.to() ?? null;
-    this.dog.visible = o !== null && at !== null;
+    for (const s of this.dogs) s.visible = false;
     if (b === undefined || o === null || at === null) return;
     const from = g.standing.find((s) => s.id === FIG.caboose) ?? g.engine;
     const u = over(t, b.at, b.lands - b.at);
@@ -430,21 +431,26 @@ export class Lamp {
     const dark = b.light === 0;
     const start = from.x + from.w / 2 + 0.25 * wide;
     const nose = dark ? at.x - 0.42 * wide : mix(start, at.x - 0.1 * wide, u * u * (1.6 - 0.6 * u));
-    const lope = dark ? 0 : Math.abs(Math.sin(u * 5 * Math.PI)) * 0.07 * tall * (1 - u);
-    const open = 1 - 0.34 * smooth(over(t, b.lands - 90, 90)) + 0.2 * smooth(3 * gone);
-    this.dog.texture = this.hands ??= thinned(o.art);
-    this.dog.pivot.set(left, 0);
-    this.dog.anchor.set(0, 0);
-    this.dog.scale.set(k, k * open);
     const foot = dark ? at.y + 0.1 * tall : g.rail;
-    const top = foot - lope - tall * (0.5 + 0.5 * open);
-    this.dog.position.set(nose, top - o.art.top * k * open);
-    this.dog.alpha = DOG.alpha * (dark ? smooth(over(u, SNAPS_FROM, 0.3)) : smooth(6 * u)) * (1 - gone);
-    if (!dark) return;
-    // In the dark it has his eyes.
-    const eye = { x: nose + 0.33 * wide, y: top + 0.36 * tall * open };
-    const size = 0.035 * tall;
-    this.dogsEyes.ellipse(eye.x, eye.y, 1.3 * size, size).ellipse(eye.x + 3.4 * size, eye.y - 0.4 * size, 1.1 * size, 0.85 * size).fill({ color: INK.lime, alpha: this.dog.alpha / DOG.alpha });
+    const there = (dark ? smooth(over(u, SNAPS_FROM, 0.3)) : smooth(6 * u)) * (1 - gone);
+    this.hands ??= thinned(o.art);
+    for (const [i, { behind, size, late }] of PACK.slice(0, b.dogs).entries()) {
+      const s = this.dogs[i]!;
+      const [high, x] = [size * tall, nose + behind * wide];
+      const lope = dark ? 0 : Math.abs(Math.sin((u * 5 - late * 4) * Math.PI)) * 0.07 * high * (1 - u);
+      const open = 1 - 0.34 * smooth(over(t, b.lands - 90 + late * (b.lands - b.at), 90)) + 0.2 * smooth(3 * gone);
+      const top = foot - lope - high * (0.5 + 0.5 * open);
+      s.visible = true;
+      s.texture = this.hands;
+      s.pivot.set(left, 0);
+      s.scale.set(k * size, k * size * open);
+      s.position.set(x, top - o.art.top * k * size * open);
+      s.alpha = DOG.alpha * there;
+      if (!dark) continue;
+      // In the dark they have his eyes.
+      const [eye, r] = [{ x: x + 0.33 * wide * size, y: top + 0.36 * high * open }, 0.035 * high];
+      this.dogsEyes.ellipse(eye.x, eye.y, 1.3 * r, r).ellipse(eye.x + 3.4 * r, eye.y - 0.4 * r, 1.1 * r, 0.85 * r).fill({ color: INK.lime, alpha: there });
+    }
   }
 
   /** He, out of the moon and in his own colours: hanging before her engine, and beside the line. */

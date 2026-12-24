@@ -173,7 +173,7 @@ export const hints = {
     milk_train: "Every third turn it hits you very hard, and the turns between are light. Hit it on the light turns, and on turns 3 and 6 play your Block first.",
     hangman: `Beat the engine and you have won, whether the hook still stands or not. The ${FOES.hook_car.name} takes your back carriage every other turn, and he hits harder for each one it holds, so keep a Cinder or a spare card at the back.`,
     hook_car: `It has little health, and your carriages go for it by themselves until you set your sight on ${foe("hangman")}. Fell it if it holds a card you need: the card drops into your discard pile, and the Strength it gave him is gone.`,
-    riverboat_queen: "She bets that you can't deal her as much damage as she says this turn. Do it, and she loses that much more and doesn't hit you, but the next bet is double. Meet the low bets, and let a high one go when you have the Block for it: she starts low again. From half her health on she bets on your Block, so keep Block cards for then.",
+    riverboat_queen: "She bets you can't deal her as much damage as she says this turn. Do it, and she loses that much more and doesn't hit you, but the next bet is double. Meet the low bets, and let a high one go when you have the Block for it: she starts low again. From two thirds of her health she bets on your Block, so keep Block cards for then.",
     // ---- Act 2 ----
     model_one: `Every move makes it hit ${FOES.model_one.cycle[0].grow} harder or more, faster than any foe before it. Couple all you can on turns 1 to 3, Highball from turn 2, and have it down by turn 4 or 5.`,
     rail_gang: "They put Drag on you one turn and hit hard the next. Highball on turns 2, 4 and 6, when the big hit comes: that clears the Drag.",
@@ -234,6 +234,9 @@ export const hints = {
     ghost_car: { cards: ["kerosene"], line: `Couple ${c("kerosene")} behind a ${c("ghost_car")}: it burns up, couples again by itself the next turn, and hits harder each time.` },
     spare_parts: { cards: ["wrecking_crane"], line: `A ${c("wrecking_crane")} smashes the carriage ahead of it for damage, and ${c("spare_parts")} couples that carriage again next turn, for the Crane to smash once more.` },
     scrap_heap: { cards: ["rolling_blaze"], line: `After a ${c("rolling_blaze")}, or after going Wide open, every carriage that burned up counts for the rest of the fight, so a ${c("scrap_heap")} you draw later hits for all of them.` },
+    twice_cooked: { cards: ["rolling_blaze"], line: `Couple ${c("twice_cooked")} at the back and play ${c("rolling_blaze")}. Your train burns up from the front, and every card ahead of it comes back upgraded and costs nothing to couple.` },
+    all_change: { cards: ["dead_mans_switch"], line: `Stand a ${c("dead_mans_switch")} in front and play ${c("all_change")}: it comes off first, so every other carriage activates once more before it is back in your hand.` },
+    carry_on: { cards: ["mail_car"], line: `Couple ${c("carry_on")} right behind a ${c("mail_car")}: both start the next fight coupled, and the ${c("mail_car")} draws a card on your first turn.` },
     fire_drill: { cards: ["rolling_blaze"], line: `With ${c("fire_drill")} coupled, a train set alight by ${c("rolling_blaze")} or Wide open burns up a turn later, so you get one more pass with everything activating twice.` },
     go_down_swinging: { cards: ["straw_cow"], line: `A hit that destroys a ${c("straw_cow")} stops there. With ${c("go_down_swinging")} coupled it does its Play line as it goes, and you gain ${STRAW} Block against the hits that follow.` },
     moove_over: { cards: ["straw_cow"], line: `With ${c("moove_over")} coupled, move a ${c("straw_cow")} to the place a foe is going for: the hit that destroys it goes no further.` },

@@ -28,8 +28,8 @@ export type Sits = "boarder" | "rest" | "drag";
 export type FlatcarView = {
   readonly flatcar: number;
   readonly card: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null } | null;
-  /** The card laid on it this turn, which couples as the turn ends. `stays`: a card played since has counted it, so it can't be taken back. */
-  readonly laid: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null; readonly stays: boolean } | null;
+  /** The card laid on it this turn, which couples as the turn ends. `stays`: a card played since has counted it, so it can't be taken back. `paid`: the energy it took, which taking it back returns. */
+  readonly laid: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null; readonly stays: boolean; readonly paid: number } | null;
   readonly boarded: boolean;
   readonly sits: Sits | null;
   readonly chip: string;
@@ -157,7 +157,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
       const plays = l === undefined ? null : playsOf(l.card, f);
       const place: Place = { flatcar: f, coupled: loaded, ...blowOf(s, l?.card) };
       const chip = l === undefined ? "empty" : sits !== null ? `Sits out: ${SITS[sits]}.` : ((c === undefined ? null : doesNow(game, coupledOn, l.card, c, place)) ?? "A dead carriage.") + (plays === null ? "" : doesAgain(plays));
-      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true || boarded }, boarded, sits, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0, ...(plays === null ? {} : { plays }) });
+      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true || boarded, paid: l.paid }, boarded, sits, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0, ...(plays === null ? {} : { plays }) });
       continue;
     }
     // What the train remembers of a carriage is kept by its card, so it goes with the card when two change places.
@@ -214,7 +214,7 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   if (v.repeats > 0) lines.push(`  Repeats this turn: ${v.repeats}.`);
   if (v.drawnPast > 0) lines.push(`  Extra cards drawn this turn: ${v.drawnPast}.`);
   if (v.hook.length > 0) lines.push(`  On the hook: ${v.hook.join(", ")}.`);
-  for (const b of v.bets) lines.push(`  The bet: ${b.count} of ${b.n} ${b.on === "block" ? "Block" : "damage dealt"}. Met, the next is ${b.met}; not met, ${b.missed}.${b.turns === null ? "" : ` ${b.turns} more damage takes her to half her health and calls it off.`}`);
+  for (const b of v.bets) lines.push(`  The bet: ${b.count} of ${b.n} ${b.on === "block" ? "Block" : "damage dealt"}. Met, the next is ${b.met.n}${b.met.on === b.on ? "" : " on Block"}; not met, ${b.missed}.${b.on === "block" ? "" : b.turns === null ? " Once she is down to two thirds of her health, she bets on Block instead." : ` ${b.turns} more damage takes her to two thirds of her health: she calls it off and bets on Block instead.`}`);
   if (v.thrown?.up === true) lines.push(`  ${COMING_DOWN.replace("It is", "The house is")}`);
   if (!v.starts.hand) lines.push("  You draw no hand next turn.");
   if (v.starts.passes !== 1) lines.push(`  Your train makes ${v.starts.passes === 0 ? "no pass" : `${numberWord(v.starts.passes)} passes`} as your next turn starts.`);

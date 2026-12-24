@@ -46,6 +46,8 @@ function didBy(f: Fight, key: string): Marks {
   const stood = new Map(Object.entries(was.cars).map(([n, uid]) => [uid, Number(n)]));
   const [cards, foes, places]: number[][] = [[], [], []];
   const [hires, again]: [Hires[], { foe: number; turns: number }[]] = [[], []];
+  const goes = new Map<number, number>();
+  const better: number[] = [];
   let lost = false;
   const walk = (events: readonly Ev[]): void => {
     for (const e of events) {
@@ -63,19 +65,22 @@ function didBy(f: Fight, key: string): Marks {
       if (e.ev === "loose" || e.ev === "uncouple") lost = true;
       // The cows of a carriage destroyed climb on by themselves.
       if (["firing", "light", "out", "tuned", "loose", "uncouple"].includes(e.ev!) || (e.ev === "cows" && !lost)) cards!.push(uid);
-      if (e.ev === "couple") places!.push(flatcar);
+      if (e.ev === "tuned") better.push(uid);
+      if (e.ev !== "couple") continue;
+      if (was.cars[String(flatcar)] === undefined) places!.push(flatcar);
+      if (f.hand.includes(uid as CardUid)) goes.set(flatcar, uid);
     }
   };
   walk((r.events[0] as unknown as Ev).children!);
   if (key.startsWith("play:") && r.state.screen.screen === "encounter") cards!.push(...trainIn(r.state, f.game).resting.filter((uid) => !was.resting.includes(uid)));
   const view = observe(f.game, r.state).screen;
   const starts = key.startsWith("play:") ? (view.view === "encounter" ? (view.mech!["train"] as unknown as TrainView).starts : AS_EVER) : turnAhead(f.game, f.s, key.slice("endTurn:".length))!.starts;
-  return { carriages: inOrder(cards!.flatMap((uid) => stood.get(uid) ?? [])), foes: inOrder(foes!), places: inOrder(places!), hires, again, next: starts.hand && starts.passes === 1 ? null : starts };
+  return { carriages: inOrder(cards!.flatMap((uid) => stood.get(uid) ?? [])), foes: inOrder(foes!), places: inOrder(places!), goes: [...goes].sort((a, b) => a[0] - b[0]).map(([flatcar, card]) => ({ card, flatcar })), better: inOrder(better.flatMap((uid) => stood.get(uid) ?? [])), hires, again, next: starts.hand && starts.passes === 1 ? null : starts };
 }
 const AS_EVER: NextTurn = { hand: true, passes: 1 };
 
 /** Whether a side names carriages it leaves as they are: it copies one, or holds of some. No event tells of those: their own tests are below. */
-const onlyNames = (side: readonly Act[]): boolean => flatActs(side).some((a) => a.do === "copy" || a.do === "sitOut" || (a.do === "while" && ("who" in a || a.what === "mirror")));
+const onlyNames = (side: readonly Act[]): boolean => flatActs(side).some((a) => a.do === "copy" || a.do === "carry" || a.do === "sitOut" || (a.do === "while" && ("who" in a || a.what === "mirror")));
 
 /** Each way a held card can be let go: over a foe or the open ground, and on the first, the last and a middle one of the empty carriages. */
 function* waysOf(f: Fight): Generator<{ readonly key: string; readonly said: Marks; readonly side: "played" | "coupled"; readonly foe: number | null }> {
@@ -156,5 +161,18 @@ describe("what the player asked to see", () => {
   it("one that holds of a carriage marks it: Tune-Up and Sacred Cow coupled, and Copycow, which does what the one ahead of it does", () => {
     for (const held of ["tune_up", "sacred_cow", "copycow"] as const) expect(carriages(held, five, 6), held).toEqual([5]);
     expect(carriages("copycow", five, null)).toEqual([1]);
+  });
+  it("All Change! marks every carriage that leaves, and the place each card of the hand takes", () => {
+    const f = train("all_change", all("brace", 1, 2), { hand: ["headbutt", "coal_shovel", "cinder"] });
+    const m = over(f, null);
+    expect(m.carriages).toEqual([1, 2]);
+    expect(m.goes).toEqual([1, 2, 3].map((flatcar) => ({ card: cardAt(f, flatcar), flatcar })));
+  });
+  it("Carry On marks the front carriage, and over a place those that would stay with it: none that is alight", () => {
+    expect(carriages("carry_on", all("brace", 2, 3), null)).toEqual([2]);
+    expect(carriages("carry_on+", all("brace", 2, 3, 4), null)).toEqual([2, 3]);
+    expect(carriages("carry_on", five, 6)).toEqual([5]);
+    expect(carriages("carry_on+", five, 6)).toEqual([1, 2, 3, 4, 5]);
+    expect(over(train("carry_on+", five, { alight: { 2: 2 } }), 6).carriages).toEqual([1, 3, 4, 5]);
   });
 });

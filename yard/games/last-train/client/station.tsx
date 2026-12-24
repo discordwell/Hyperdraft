@@ -61,7 +61,7 @@ export function Station(props: Props) {
   useLayoutEffect(() => {
     if (!fromShed && m.back !== true) tagged = false;
   }, []);
-  if (lt === null || !atStation(lt)) return <TrainBar model={m} send={props.send} />;
+  if (lt === null || !atStation(lt)) return <TrainBar model={m} />;
   const o = lt.inner;
   const L = stationLay(props.box);
   const tags = (): void => {
@@ -97,7 +97,7 @@ export function Station(props: Props) {
           </span>
         </div>
       </div>
-      <TrainBar model={m} send={props.send} />
+      <TrainBar model={m} />
     </>
   );
 }

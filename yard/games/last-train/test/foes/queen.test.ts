@@ -1,5 +1,5 @@
 // The Riverboat Queen (content/foes/act1.ts, mechanics/train/foe-words/bets.ts): she bets each turn on the damage she will
-// take, and from half her health on the Block it will meet. Met, she loses as much and hits nobody; not met, she hits for
+// take, and from two thirds of her health on the Block it will meet. Met, she loses as much and hits nobody; not met, she hits for
 // it. Every end of a turn here is held to what the page said before it (helpers/ahead.ts), at the notch it is made at.
 
 import { describe, expect, it } from "vitest";
@@ -10,7 +10,7 @@ import { game } from "../../content/index.ts";
 import type { CardKey, FittingKey } from "../../content/keys.ts";
 import { FOE_KEYS, card, fight, fitting } from "../../content/keys.ts";
 import { givenBy } from "../../mechanics/train/forecast.ts";
-import { halfOf } from "../../mechanics/train/foe-words/bets.ts";
+import { changesAt } from "../../mechanics/train/foe-words/bets.ts";
 import type { TrainView } from "../../mechanics/train/view.ts";
 import { ASH, TRAIN, at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
@@ -22,7 +22,7 @@ type Set = { readonly cars?: readonly CardKey[]; readonly hand?: readonly CardKe
 const { hp: HP, data: { bets } } = HARD.riverboat_queen;
 const { first: BET, step: STEP } = bets!;
 /** The health she changes the game at. */
-const HALF = halfOf(HP);
+const THERE = changesAt(HP);
 const LEVERS = ["", ":hb", ":wo"] as const;
 
 /** Her fight as it opens, with a deck of Braces: `cars` coupled, a hand, and the health she has left, the rest dealt to her this turn. */
@@ -65,11 +65,11 @@ const all = (n: number, c: CardKey): CardKey[] => Array.from({ length: n }, () =
 describe("a bet that is met", () => {
   it("costs her as much health again, no hit lands, and the next bet is double", () => {
     const s = river({ hp: HP - BET });
-    expect(bet(s)).toEqual({ on: "damage", n: BET, chips: 1, count: BET, met: 2 * BET, missed: BET + STEP, last: false, turns: null });
+    expect(bet(s)).toEqual({ on: "damage", n: BET, chips: 1, count: BET, met: { on: "damage", n: 2 * BET }, missed: BET + STEP, last: false, turns: null, waits: false });
     const { act, hits, state } = end(s);
     expect([act!.bet, hits]).toMatchObject([{ foe: act!.foe, ...bet(s) }, []]);
     expect([her(state).hp, state.run.hp]).toEqual([HP - 2 * BET, 900]);
-    expect(bet(state)).toEqual({ on: "damage", n: 2 * BET, chips: 2, count: 0, met: 4 * BET, missed: BET + STEP, last: false, turns: null });
+    expect(bet(state)).toEqual({ on: "damage", n: 2 * BET, chips: 2, count: 0, met: { on: "damage", n: 4 * BET }, missed: BET + STEP, last: false, turns: null, waits: false });
   });
 
   it("doubles each time", () => {
@@ -96,17 +96,17 @@ describe("a bet that is met", () => {
 describe("a bet that is not met", () => {
   it("lands once for the bet, one short of it too, and she starts again a step above her last start", () => {
     const { act, hits, state } = end(river({ hp: HP - BET + 1 }));
-    expect([act!.bet, hits]).toMatchObject([{ foe: act!.foe, on: "damage", n: BET, chips: 1, count: BET - 1, met: 2 * BET, missed: BET + STEP, last: false, turns: null }, [BET]]);
+    expect([act!.bet, hits]).toMatchObject([{ foe: act!.foe, on: "damage", n: BET, chips: 1, count: BET - 1, met: { on: "damage", n: 2 * BET }, missed: BET + STEP, last: false, turns: null, waits: false }, [BET]]);
     expect([her(state).hp, state.run.hp]).toEqual([HP - BET + 1, 900 - BET]);
-    expect(bet(state)).toEqual({ on: "damage", n: BET + STEP, chips: 1, count: 0, met: 2 * (BET + STEP), missed: BET + 2 * STEP, last: false, turns: null });
+    expect(bet(state)).toEqual({ on: "damage", n: BET + STEP, chips: 1, count: 0, met: { on: "damage", n: 2 * (BET + STEP) }, missed: BET + 2 * STEP, last: false, turns: null, waits: false });
     expect(bet(end(end(state).state).state).n).toBe(BET + 3 * STEP);
   });
 
-  it("goes back to her starts from however high she had doubled", () => {
-    const up = end(deal(end(deal(river(), BET)).state, 2 * BET)).state;
-    expect(bet(up)).toEqual({ on: "damage", n: 4 * BET, chips: 4, count: 0, met: 8 * BET, missed: BET + STEP, last: false, turns: null });
-    const { hits, state } = end(deal(up, 4 * BET - 1));
-    expect([hits, bet(state).n]).toEqual([[4 * BET], BET + STEP]);
+  it("goes back to her starts from where she had doubled", () => {
+    const up = end(deal(river(), BET)).state;
+    expect(bet(up)).toMatchObject({ n: 2 * BET, chips: 2, missed: BET + STEP });
+    const { hits, state } = end(deal(up, 2 * BET - 1));
+    expect([hits, bet(state).n]).toEqual([[2 * BET], BET + STEP]);
   });
 
   it("is an ordinary hit: Block takes it, and Rattled takes a quarter off it and nothing off the bet", () => {
@@ -149,40 +149,57 @@ describe("what counts", () => {
   });
 });
 
-describe("her second game, at half her health", () => {
+describe("her second game, at two thirds of her health", () => {
   const BUTT = 6;
   /** Her fight with this much health left her and so much of it dealt to her this turn. */
   const down = (hp: number, dealt: number, more: Set = {}): GameState => edit(river({ hp, ...more }), (es, t) => void (t.fight.notes[`betMark:${es.enc.enemies[0]!.uid}`] = hp + dealt), game);
   const play = (s: GameState): GameState => playsAsSaid(game, s, legalActions(game, s).find((l) => l.key.startsWith("play:"))!.key);
   /** On Block, from her first start there. */
-  const second = (more: Set = {}): GameState => end(down(HALF - 1, BET, more)).state;
+  const second = (more: Set = {}): GameState => end(down(THERE - 1, BET, more)).state;
   const SECOND = BET + STEP;
 
   it("starts the moment damage has taken her there with the bet not met: that is off, and she bets on Block, a step above her last start", () => {
-    const before = down(HALF + BUTT, 1, { hand: ["headbutt"], block: 7 });
-    expect(bet(before)).toEqual({ on: "damage", n: BET, chips: 1, count: 1, met: 2 * BET, missed: SECOND, last: false, turns: BUTT });
+    const before = down(THERE + BUTT, 1, { hand: ["headbutt"], block: 7 });
+    expect(bet(before)).toEqual({ on: "damage", n: BET, chips: 1, count: 1, met: { on: "block", n: SECOND }, missed: SECOND, last: false, turns: BUTT, waits: false });
     const s = play(before);
-    expect([her(s).hp, bet(s)]).toEqual([HALF, { on: "block", n: SECOND, chips: 1, count: 7, met: 2 * SECOND, missed: SECOND + STEP, last: false, turns: null }]);
+    expect([her(s).hp, bet(s)]).toEqual([THERE, { on: "block", n: SECOND, chips: 1, count: 7, met: { on: "block", n: 2 * SECOND }, missed: SECOND + STEP, last: false, turns: null, waits: false }]);
     // One more than that, and nothing has changed.
-    expect(bet(play(down(HALF + BUTT + 1, 1, { hand: ["headbutt"] })))).toMatchObject({ on: "damage", n: BET, count: 1 + BUTT, turns: 1 });
+    expect(bet(play(down(THERE + BUTT + 1, 1, { hand: ["headbutt"] })))).toMatchObject({ on: "damage", n: BET, count: 1 + BUTT, turns: 1 });
   });
 
   it("does not take a bet off that is met: she pays that as she moves, and then starts it", () => {
-    const s = play(down(HALF + BUTT, BET - BUTT, { hand: ["headbutt"] }));
-    expect([her(s).hp, bet(s)]).toMatchObject([HALF, { on: "damage", n: BET, count: BET }]);
+    const s = play(down(THERE + BUTT, BET - BUTT, { hand: ["headbutt"] }));
+    expect([her(s).hp, bet(s)]).toMatchObject([THERE, { on: "damage", n: BET, count: BET }]);
     const { hits, state } = end(s);
-    expect([hits, her(state).hp, bet(state)]).toMatchObject([[], HALF - BET, { on: "block", n: SECOND, chips: 1 }]);
+    expect([hits, her(state).hp, bet(state)]).toMatchObject([[], THERE - BET, { on: "block", n: SECOND, chips: 1 }]);
   });
 
-  it("starts as what she pays takes her there, and no sooner", () => {
-    expect(bet(end(down(HALF + BET, BET)).state)).toMatchObject({ on: "block", n: SECOND });
-    expect(bet(end(down(HALF + BET + 1, BET)).state)).toMatchObject({ on: "damage", n: 2 * BET });
+  // Regression (a reader who knew nothing of her, 2026-12-24): "bets 40 next", and then a bet of 12 on Block lay there.
+  it("starts as what she pays takes her there, and no sooner, and what she bets next is told before it", () => {
+    for (const [hp, next] of [[THERE + BET, { on: "block", n: SECOND }], [THERE + BET + 1, { on: "damage", n: 2 * BET }]] as const) {
+      const s = down(hp, BET);
+      expect([bet(s).met, bet(end(s).state)]).toMatchObject([next, next]);
+      // The same with the bet still to be met, from as much more health.
+      expect(bet(down(hp + BET, 0)).met).toEqual(next);
+    }
   });
 
-  it("starts in the lever's pass too, and the Block of that same turn answers it", () => {
-    const s = down(HALF + 1, 0, { cars: ["headbutt"], block: SECOND });
-    const at3 = LEVERS.map((l) => end(s, l));
-    expect(at3.map((x) => [x.act!.bet!.on, x.act!.bet!.n, x.hits])).toEqual([["damage", BET, [BET]], ["block", SECOND, []], ["block", SECOND, []]]);
+  // Regression (a reader who knew nothing of her, 2026-12-24): a Highball brought her to it, the Block that stood met the bet
+  // she had made in that same pass, and the next turn opened on 24 where the page had said 12.
+  it("starts in the lever's pass too: she does nothing that turn, whatever Block there is, and the same bet is counted as the next turn ends", () => {
+    for (const block of [0, SECOND]) {
+      const s = down(THERE + 1, 0, { cars: ["headbutt"], block });
+      const [plain, ...pulled] = LEVERS.map((l) => end(s, l));
+      expect([plain!.act!.bet, plain!.hits]).toMatchObject([{ on: "damage", n: BET, waits: false }, [BET]]);
+      for (const { act, hits, said, state } of pulled) {
+        expect([act!.bet, hits, state.run.hp]).toMatchObject([{ on: "block", n: SECOND, waits: true }, [], s.run.hp]);
+        // Nothing but the train has taken health off her: the pass, and the one that opens the next turn.
+        expect(her(state).hp).toBe(said.foes[String(her(s).uid)]!.n);
+        expect(bet(state)).toMatchObject({ on: "block", n: SECOND, chips: 1, waits: false });
+        const met = edit(state, (es) => void (es.enc.player.block = SECOND), game);
+        expect([bet(end(met).state).n, bet(end(state).state).n]).toEqual([2 * SECOND, SECOND + STEP]);
+      }
+    }
   });
 
   it("costs her as much health where that much Block stands as she moves, no hit lands, and she doubles", () => {
@@ -227,7 +244,7 @@ describe("her plate", () => {
     expect(text(river())).toContain(`bets ${BET}. Deal her ${BET} damage this turn, and she loses ${BET} more and doesn't hit you; deal less, and she hits you for ${BET}`);
     expect(text(end(river()).state)).toContain(`bets ${BET + STEP}.`);
     const n = BET + STEP;
-    expect(text(end(river({ hp: HALF - 1 })).state)).toContain(`bets ${n}. Have ${n} Block as your turn ends, and she loses ${n} health and doesn't hit you; have less, and she hits you for ${n}`);
+    expect(text(end(river({ hp: THERE - 1 })).state)).toContain(`bets ${n}. Have ${n} Block as your turn ends, and she loses ${n} health and doesn't hit you; have less, and she hits you for ${n}`);
   });
 
   // Regression (a player's look, 2026-12-24): with Clinker's Cap, which asks whether a Cinder is drawn, and the ash pan going

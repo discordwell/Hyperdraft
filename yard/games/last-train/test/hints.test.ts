@@ -19,7 +19,7 @@ import { numberOn } from "../wiki/reads.ts";
 import { braces, does, same } from "./helpers/foe-work.ts";
 import type { Held, Scene } from "./helpers/scene.ts";
 import { bites, foe, hits, idle, scene } from "./helpers/scene.ts";
-import { edit, trainIn } from "./helpers/train-fixture.ts";
+import { edit, nextFight, read, trainIn } from "./helpers/train-fixture.ts";
 
 const helps: Readonly<Partial<Record<FoeKey, string>>> = hints.helps;
 const line = (k: FoeKey): string => helps[k] ?? "";
@@ -345,6 +345,22 @@ const PLAYED: Readonly<Record<keyof typeof hints.pairs, () => void>> = {
   scrap_heap: () => {
     const burned = scene({ cars: HEADS(3), draw: ["brace", "brace", "brace", "brace", "brace", "scrap_heap"] }).end({ lever: "wide" }).end();
     expect(burned.foes[0]! - burned.play("scrap_heap").foes[0]!).toBe(5 + 3 * 5);
+  },
+  twice_cooked: () => {
+    const s = scene({ cars: ["headbutt", "headbutt", "twice_cooked"], hand: ["rolling_blaze"] }).play("rolling_blaze").end().end();
+    expect(s.hand.filter((k) => k === "headbutt+")).toHaveLength(2);
+    expect(s.change({ energy: 0 }).lay("headbutt+", 1).lay("headbutt+", 2).end().train).toEqual(["headbutt+", "headbutt+"]);
+  },
+  all_change: () => {
+    const [with_, without] = [["dead_mans_switch", "headbutt", "headbutt"], ["brace", "headbutt", "headbutt"]].map((cars) => scene({ cars: cars as readonly Held[], hand: ["all_change"] }).play("all_change"));
+    expect([200 - with_!.foes[0]!, 200 - without!.foes[0]!, with_!.hand]).toEqual([2 * 2, 0, ["dead_mans_switch", "headbutt", "headbutt"]]);
+  },
+  carry_on: () => {
+    const won = scene({ cars: ["mail_car", "carry_on", "headbutt"], foes: [idle(2)] }).end();
+    const next = nextFight(won.s, "second", won.game);
+    expect(Object.keys(trainIn(next, won.game).cars)).toEqual(["1", "2"]);
+    // Five, and the Mail Car's.
+    expect(read(next, won.game).enc.piles.hand).toHaveLength(6);
   },
   fire_drill: () => {
     const [with_, without] = [["headbutt", "fire_drill"], ["headbutt", "brace"]].map((cars) => scene({ cars: cars as readonly Held[] }).end({ lever: "wide" }).end());

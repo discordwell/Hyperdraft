@@ -5,7 +5,7 @@
 // data.ts asks this of every card and every relic of the game as it loads.
 
 import type { Act, ActKind, Hears, Standing, StandingName, Tally, WhoName } from "../types.ts";
-import { FROM_A_PLACE, MAY_ACTIVATE, hearsOf } from "../types.ts";
+import { FROM_A_PLACE, MAY_ACTIVATE, flatActs, hearsOf } from "../types.ts";
 
 /** Whose acts they are: a card's Play side or Couple side, or a fitting's (a rider's, a debt's) rules. */
 export type Said = "played" | "coupled" | "bolted";
@@ -125,17 +125,19 @@ const ACT: { readonly [K in Exclude<ActKind, "while">]: Fields<FieldsOf<Act, "do
   light: { who: who() },
   putOut: {},
   tune: { who: who() },
+  carry: { who: who() },
   copy: { who: who(), n: SOME },
   throw: { n: SOME, to: opt(oneOf("hand")) },
   drawTo: { n: SOME },
   shuffle: {},
   couple: { from: oneOf("draw", "discard", "lost", "hand"), n: must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1)), times: opt(SOME) },
-  return: { who: oneOf("self", "heard"), to: oneOf("hand", "train") },
+  change: { less: opt(SOME) },
+  return: { who: oneOf("self", "heard"), to: oneOf("hand", "train"), free: opt(oneOf("couple", "both")) },
   next: { ...COUNT, what: oneOf("draw", "energy", "block", "passes") },
   drag: { n: must("none or a whole number", (x) => x === "none" || (typeof x === "number" && Number.isInteger(x))) },
   if: { when: COND, then: ACTS, else: opt(ACTS) },
   on: {
-    hears: HEARD, then: ACTS, who: opt(oneOf("self", "others", "ahead")), atLeast: opt(SOME), when: opt(COND), first: opt(SOME), nth: opt(NTH), every: opt(EVERY), inFight: opt(YES),
+    hears: HEARD, then: ACTS, who: opt(oneOf("self", "others", "ahead")), by: opt(oneOf("fire")), atLeast: opt(SOME), when: opt(COND), first: opt(SOME), nth: opt(NTH), every: opt(EVERY), inFight: opt(YES),
     till: opt(TILL), uses: opt(SOME),
   },
 };
@@ -151,7 +153,7 @@ const HOLD: { readonly [W in StandingName]: Fields<FieldsOf<Standing, "what", W>
   softer: N, holds: N, carHolds: N,
   takesAll: { to: opt(oneOf("hand")) }, saves: { rest: opt(YES) },
   safe: WHO, tuned: WHO, twice: WHO, fireproof: WHO,
-  keepHand: NONE, sharedHerd: NONE, swingLay: NONE, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE, freeBack: NONE, noHand: NONE, moves: { activate: opt(YES) },
+  keepHand: NONE, sharedHerd: NONE, swingLay: { less: opt(must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1))) }, carriesOn: { who: oneOf("ahead", "allAhead") }, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE, freeBack: NONE, noHand: NONE, moves: { activate: opt(YES) },
   handBack: N, oweHealth: N, playCinders: N, cheaper: N, comesBack: { n: NUM }, laidTimes: N, bothLines: N, alightTimes: N, burnLate: N, spareFires: N, startPasses: { n: EVERY }, morePasses: N, mirror: N, hitsMore: N, cowsCount: N, dragSlips: N,
   moreCars: { n: SIGNED }, boxcars: N, highballCost: { n: NUM }, fewerCinders: N, softCinders: { n: NUM },
   moreDraw: { n: SIGNED, from: opt(SOME) }, moreEnergy: { n: SIGNED, from: opt(SOME) },
@@ -217,6 +219,12 @@ function misplaced(a: Act, w: Where): string | null {
   const activates = a.do === "activate" || a.do === "highball" || a.do === "playLine" || (a.do === "swap" && a.activate === true);
   // What a carriage or a fitting does as it hears activates nothing (language.ts, a listener): its own hit or Heat would set it off for ever.
   if ((activates || a.do === "couple") && w.under !== null && !w.under.every((h) => MAY_ACTIVATE.includes(h) || (a.do === "couple" && h === "turnStart"))) return `a ${a.do} under an on that hears ${w.under.join(" or ")}: an answer activates carriages only as it hears ${MAY_ACTIVATE.join(", ")}`;
+  if (a.do === "change" && w.face !== "played") return `a change on ${w.face === "coupled" ? "a Couple side" : "a fitting"}: the train would come off with each pass`;
+  if (a.do === "change" && w.under !== null) return "a change under an on: the train comes off as the card is played, and by no answer";
+  if (a.do === "on" && a.by !== undefined && !hearsOf(a).every((h) => h === "lost")) return `an on that hears ${hearsOf(a).join(" or ")} by ${a.by}: only a carriage lost is lost by something`;
+  if (a.do === "return" && a.free !== undefined && a.to !== "hand") return "a return to the train that is free: nobody couples it";
+  if (a.do === "while" && a.what === "carriesOn" && (w.face !== "coupled" || !w.top)) return "a carriesOn that is no Couple side's own: it is read of the carriages that stand as the fight is won";
+  if (a.do === "burn" && a.n === "all" && flatActs(a.each).some((x) => x.do === "throw" && x.n > 1)) return "a burn of every Cinder that throws 2 for each: they double with every carriage that does it, without end";
   if (a.do === "highball" && w.face === "coupled") return "a highball on a Couple side: a pass starts no pass";
   if (a.do === "swap" && a.which === "sides" && w.face !== "coupled") return "a swap of the sides on a Play side: a card played stands on no carriage";
   if (a.do === "playLine" && a.who === "heard" && w.under === null) return "a playLine of the carriage it heard, and it hears nothing";

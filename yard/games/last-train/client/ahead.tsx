@@ -36,7 +36,7 @@ import type { Lever } from "../mechanics/types.ts";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
 import { sounds } from "./heard-now.ts";
 import type { FightObs, GlyphName, Lay, LtObs, Model, Pull, PullPrice, TrainLayout, TurnAhead } from "./shape.tsx";
-import type { Badge, Half } from "./table.tsx";
+import type { Badge, BarMark } from "./table.tsx";
 import { pageObs } from "./shape.tsx";
 import { lineGives } from "./gives.ts";
 import { cardSides } from "./sides.ts";
@@ -578,8 +578,8 @@ export function BurntAfter(props: { readonly uid: number; readonly plate: Rect; 
   );
 }
 
-/** When a carriage's fire takes it: as this turn ends or as the next one does; and whether its card comes back to the hand. */
-export type GoneAt = { readonly at: "this" | "next"; readonly back: boolean };
+/** When a carriage's fire takes it: as this turn ends or as the next one does; and whether its card comes back to the hand, and upgraded. */
+export type GoneAt = { readonly at: "this" | "next"; readonly back: boolean; readonly better?: true };
 /**
  * When a card's carriage will be gone, by the turn the page shows; a carriage alight now keeps its mark while nothing is
  * forecast (`alight`: how many of the player's turns' ends it has left, the train's own count).
@@ -590,7 +590,7 @@ export function goneAt(a: TurnAhead | null, card: number, alight: number | null)
 }
 
 /** What the fire's mark on a carriage says. `now`: it is alight already; else it will be, once the turn has gone as it stands. `times`: how often one alight activates in a pass (shape.tsx `FightObs.makes`). */
-export const goneSaid = ({ at, back }: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends${back ? ", and its card comes back to your hand" : ""}. Until then it activates ${often(times)} each time.` });
+export const goneSaid = ({ at, back, better }: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends${back ? `, and its card comes back to your hand${better === true ? " upgraded" : ""}` : ""}. Until then it activates ${often(times)} each time.` });
 
 /**
  * The cows aboard a carriage, and what they give its numbers (view.ts `herd`). Regression (a player's run with a Herd
@@ -603,7 +603,7 @@ const MARK = { desk: { h: 20, px: 15.5 }, phone: { h: 16, px: 12 } } as const;
 /**
  * The mark on a carriage that will be gone, at the foot of its card right of its number, a part of the card it lies on: a
  * flame, hot for one that burns up as this turn ends, an hourglass by it for next turn's, a hand for a card that comes
- * back to it; its frame whole for one alight already. It stands on the card alone, whatever the carriage's length: beside it lay the plate of a foe on the carriage.
+ * back to it, with a "+" for one that comes back upgraded; its frame whole for one alight already. It stands on the card alone, whatever the carriage's length: beside it lay the plate of a foe on the carriage.
  */
 export function GoneMark(props: { readonly gone: GoneAt; readonly now: boolean; readonly times: number; readonly chip: Rect }) {
   const { chip, gone } = props;
@@ -616,6 +616,23 @@ export function GoneMark(props: { readonly gone: GoneAt; readonly now: boolean; 
       <Glyph name="light" size={look.px} />
       {!hot && <Glyph name="later" size={look.px} />}
       {gone.back && <Glyph name="hand" size={look.px} />}
+      {gone.back && gone.better === true && <span data-gone-better="" className="display" style={{ fontSize: look.px, marginLeft: -2 }}>+</span>}
+    </span>
+  );
+}
+
+/**
+ * The luggage label on a carriage that starts the next fight coupled, hung at the top right corner of its card, clear of
+ * the cows' and of its fire's mark; with the draw pile's sign on one that will find no carriage there and goes into that pile.
+ */
+export function StaysMark(props: { readonly stands: boolean }) {
+  const look = MARK[useForm()];
+  const said = { title: "Luggage label", line: props.stands ? "When you win, this carriage starts the next fight coupled." : "When you win, there is no carriage for it in the next fight: its card goes into your draw pile." };
+  const tip = useTip(said, { focusable: false, page: "c:carry_on" });
+  return (
+    <span {...tip} data-stays={props.stands ? "train" : "draw"} role="img" aria-label={`${said.title}. ${said.line}`} style={{ position: "absolute", right: -9, top: -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h, boxSizing: "border-box", padding: "0 3px", borderRadius: 4, background: "var(--plate)", color: "var(--game-ink-bone)", border: "1.5px solid var(--game-ink-bone)", lineHeight: 1, zIndex: 1 }}>
+      <Glyph name="label" size={look.px} />
+      {!props.stands && <Glyph name="draw" size={look.px} />}
     </span>
   );
 }
@@ -733,21 +750,35 @@ export function NowBlock(props: { readonly gained: number; readonly plate: Rect 
   );
 }
 
+/** How many cards her hand holds. */
+const HAND_CAP = game.content.economy.handCap;
+/** All she will draw, in words: "Next turn you draw 3 cards". */
+const drawnWords = ({ n, sure }: NonNullable<TurnAhead["next"]["drawn"]>): string => `Next turn you draw ${sure ? "" : "at least "}${n === 0 ? "no cards" : n === 1 ? "1 card" : `${n} cards`}`;
+/** The sign of a draw that a full hand ends, as hot as the mark of a carriage that burns up. */
+const HOT = {
+  row: { padding: "1px 5px", marginLeft: -5, borderRadius: 4, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", opacity: 1 },
+  corner: { background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", borderColor: "var(--game-ink-white)" },
+} as const satisfies Readonly<Record<"row" | "corner", CSSProperties>>;
 /**
  * A count kept for next turn, small beside the count it joins: the cards by the draw pile, the energy by the gauge.
  * `back`: the cards that come back to the hand by then, burned carriages' above all, by a hand of their own beside the
- * draw's. `corner`: over the corner of its plate, on a phone.
+ * draw's. `drawn`: where she keeps her hand (against the Devil in the moon, or by the Baggage Car), all the cards she will
+ * draw, for a hand is full at some number and the draw ends there; hot once it does. Regression (a player's look,
+ * 2026-12-24): she kept nine cards, drew one, and nothing had said so before. `corner`: over the corner of its plate, on a phone.
  */
-export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: number; readonly back?: number; readonly corner?: boolean }) {
-  const { n, back = 0 } = props;
-  const more = n === 0 ? [] : [props.of === "draw" ? (n === 1 ? "1 more card" : `${n} more cards`) : `${n} more energy`];
+export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: number; readonly back?: number; readonly drawn?: TurnAhead["next"]["drawn"]; readonly corner?: boolean }) {
+  const { n, back = 0, drawn = null } = props;
+  const all = drawn === null ? null : countWords(drawn.n, drawn.sure);
+  const hot = drawn?.full === true;
+  const more = drawn !== null ? [drawnWords(drawn)] : n === 0 ? [] : [props.of === "draw" ? (n === 1 ? "1 more card" : `${n} more cards`) : `${n} more energy`];
   const what = [...more, ...(back === 0 ? [] : [back === 1 ? "1 card back in your hand" : `${back} cards back in your hand`])].join(", ");
-  const tip = useTip({ title: what, line: back === 0 ? "Kept for the start of your next turn." : "There as your next turn starts, before you draw." }, { focusable: false, page: "t:next-turn" });
-  if (n === 0 && back === 0) return null;
+  const line = drawn !== null ? `You keep the cards you don't use, and your hand holds ${HAND_CAP} at most.` : back === 0 ? "Kept for the start of your next turn." : "There as your next turn starts, before you draw.";
+  const tip = useTip({ title: what, line }, { focusable: false, page: "t:next-turn" });
+  if (n === 0 && back === 0 && drawn === null) return null;
   return (
-    <span {...tip} data-next-turn={props.of} data-n={n} data-back={back} role="img" aria-label={`${what} next turn`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 15.5, lineHeight: 1, opacity: 0.85, whiteSpace: "nowrap", ...(props.corner === true ? { position: "absolute", right: -5, top: -8, padding: "2px 4px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)", fontSize: 12, opacity: 1 } : {}) }}>
+    <span {...tip} data-next-turn={props.of} data-n={n} data-back={back} {...(all === null ? {} : { "data-drawn": all })} {...(hot ? { "data-full": "" } : {})} role="img" aria-label={drawn === null ? `${what} next turn` : what} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 15.5, lineHeight: 1, opacity: 0.85, whiteSpace: "nowrap", ...(props.corner === true ? { position: "absolute", right: -5, top: -8, padding: "2px 4px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)", fontSize: 12, opacity: 1 } : {}), ...(hot ? HOT[props.corner === true ? "corner" : "row"] : {}) }}>
       <Glyph name="later" size={props.corner === true ? 10 : 13} />
-      {n > 0 && `+${n}`}
+      {all !== null ? all : n > 0 && `+${n}`}
       {back > 0 && <Glyph name="hand" size={props.corner === true ? 10 : 13} />}
       {back > 0 && `+${back}`}
     </span>
@@ -872,20 +903,20 @@ export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; r
 }
 
 /**
- * What a foe does once it is down to half its health, as a small sign on the line across its bar: a house with the health
- * that comes with beside it, or a chip with a shield (table.tsx `halfOf`): lit where the turn as it is laid out brings it there, and cracked as it goes.
+ * What a foe does once it is down to a part of its health, as a small sign on the line across its bar: a house with the health
+ * that comes with beside it, or a chip with a shield (table.tsx `barMarkOf`): lit where the turn as it is laid out brings it there, and cracked as it goes.
  * A finger finds more round it than is drawn. Regression (a player's look, 2026-12-24): the number stood in the wiki alone,
  * and whoever chose the turn to set it off, the pointer on the lever, had no way to know what would come.
  */
-export function HalfMark(props: { readonly half: Half; readonly lit: boolean; readonly goes: boolean; readonly u: number }) {
-  const { half, lit, goes, u } = props;
-  const tip = useTip({ title: half.title, line: half.line }, { focusable: false });
+export function MarkOnBar(props: { readonly mark: BarMark; readonly lit: boolean; readonly goes: boolean; readonly u: number }) {
+  const { mark, lit, goes, u } = props;
+  const tip = useTip({ title: mark.title, line: mark.line }, { focusable: false });
   return (
-    <span {...tip} data-half-mark={goes ? "goes" : lit ? "lit" : ""} role="img" aria-label={half.n === null ? half.title : `${half.title}, ${half.n} health`} style={{ position: "relative", display: "block", lineHeight: 0, color: lit || goes ? "var(--game-ink-lemon)" : "var(--on-plate)", filter: "drop-shadow(0 0 1px var(--plate)) drop-shadow(0 0 1px var(--plate))" }}>
+    <span {...tip} data-bar-mark={goes ? "goes" : lit ? "lit" : ""} role="img" aria-label={mark.n === null ? mark.title : `${mark.title}, ${mark.n} health`} style={{ position: "relative", display: "block", lineHeight: 0, color: lit || goes ? "var(--game-ink-lemon)" : "var(--on-plate)", filter: "drop-shadow(0 0 1px var(--plate)) drop-shadow(0 0 1px var(--plate))" }}>
       <span aria-hidden="true" style={{ position: "absolute", inset: `${-8 * u}px ${-28 * u}px ${-14 * u}px ${-10 * u}px` }} />
-      <Glyph name={half.glyph} size={17 * u} />
+      <Glyph name={mark.glyph} size={17 * u} />
       {/* Beside the house, which stands on its line. */}
-      {half.n !== null && <span className="num" data-half-n={half.n} style={{ position: "absolute", left: "100%", bottom: 0, marginLeft: 2, fontSize: Math.max(12, 15 * u), lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap" }}>{half.n}</span>}
+      {mark.n !== null && <span className="num" data-bar-mark-n={mark.n} style={{ position: "absolute", left: "100%", bottom: 0, marginLeft: 2, fontSize: Math.max(12, 15 * u), lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap" }}>{mark.n}</span>}
       {goes && (
         <svg viewBox="0 0 24 24" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
           <path d="M13 5L10 10.5L14.500 13L10.500 22" fill="none" stroke="var(--plate)" strokeWidth={2.2} strokeLinejoin="round" />

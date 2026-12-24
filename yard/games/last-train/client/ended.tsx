@@ -289,7 +289,7 @@ export function Ending(props: Props) {
         <style>{CSS}</style>
         <div style={{ position: "absolute", top: 0, bottom: 0, left, width: props.box.size.w }}>{o === undefined || waits ? null : won ? <Won {...props} o={o} /> : <Lost {...props} o={o} />}</div>
       </div>
-      <TrainBar model={props.model} send={props.send} />
+      <TrainBar model={props.model} />
     </>
   );
 }

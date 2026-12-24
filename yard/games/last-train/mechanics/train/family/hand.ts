@@ -13,7 +13,7 @@ import type { ActOf, By, Drew, TrainCtx } from "../../types.ts";
 import { SCALE_COUNTS, at, countOf } from "../../types.ts";
 import type { Doing } from "../acts.ts";
 import { amount, cowsOf, doAll } from "../acts.ts";
-import { couple, settleIn } from "../couple.ts";
+import { costsLessNow, couple, settleIn, stand } from "../couple.ts";
 import { counted, inner, withCows } from "../face.ts";
 import { happens, hear, tallied } from "../hear.ts";
 import { isBack, laysCounted } from "../lays.ts";
@@ -21,7 +21,9 @@ import { emptyPlaces } from "../places.ts";
 import type { Family, Part } from "../rows.ts";
 import { nextCinder } from "./load.ts";
 import type { Chain } from "../run.ts";
-import { giveEnergy, startChain } from "../run.ts";
+import { giveEnergy, leave, startChain } from "../run.ts";
+import { isBoxcar } from "../side.ts";
+import { coupledFlatcars, flatcarOf } from "../who.ts";
 import { LASTS, alone, cards, clause, numberWord, ordinal, times } from "../say.ts";
 import { MEANS, ONE_MORE, PRICE, TURNS } from "../worth.ts";
 
@@ -146,6 +148,38 @@ function couples(ctx: TrainCtx, a: ActOf<"couple">, d: Doing): void {
   for (const card of a.n === "all" ? all : all.slice(0, a.n)) if (there(card) && !one(card)) return;
 }
 
+/**
+ * The act `change`. Which cards of the hand and which carriages is settled as it begins, so what a carriage draws as it goes
+ * is no part of it, and none that comes to the hand couples again. As the turn ends what comes off is promised to the next
+ * one's hand: with this one's it would go.
+ */
+function changes(ctx: TrainCtx, a: ActOf<"change">, d: Doing): void {
+  const { s, port, t } = ctx;
+  laysCounted(ctx);
+  const held = port.hand().map((c) => c.uid);
+  const train = coupledFlatcars(ctx).map((f) => s.cars[at(f)]!).filter((uid) => !isBoxcar(ctx, uid));
+  for (const uid of held) port.couple(uid);
+  const got: number[] = [];
+  for (const uid of train) {
+    const f = port.over() ? null : flatcarOf(ctx, uid);
+    if (f !== null && leave(ctx, f, "hand", d.chain) !== null) got.push(uid);
+  }
+  const ending = s.turn.ending !== null && s.turn.lineup === null;
+  for (const uid of got) if (port.hand().some((c) => c.uid === uid)) {
+    if (!ending) costsLessNow(ctx, uid, a.less ?? 0);
+    else if (!s.next.hand.includes(uid)) s.next.hand.push(uid);
+  }
+  for (const uid of held) {
+    const flatcar = port.over() ? null : firstEmpty(ctx);
+    if (flatcar === null) {
+      port.toHand(uid);
+      continue;
+    }
+    stand(ctx, { card: uid, flatcar });
+    settleIn(ctx, uid, t.firesAtCoupling ? 1 : 0, d.chain);
+  }
+}
+
 /** This card, or the one heard, comes back from the discard pile: to the hand, or to its place on the train as the next turn starts. One the Hangman's hook holds stays there. */
 function comesBack(ctx: TrainCtx, a: ActOf<"return">, d: Doing): void {
   const { s, port } = ctx;
@@ -158,6 +192,11 @@ function comesBack(ctx: TrainCtx, a: ActOf<"return">, d: Doing): void {
     // Two that bring back one card bring it once, to where it stood last.
     if (flatcar !== null) s.next.back = [...s.next.back.filter((b) => b.card !== card), { card, flatcar }];
     return;
+  }
+  const { free } = a;
+  if (free !== undefined) {
+    const on = s.turn.ending === null ? s.turn : s.next;
+    on.free = { ...on.free, [String(card)]: on.free?.[String(card)] === "both" ? "both" : free };
   }
   // The hand is about to go: it is in the next one's.
   if (s.turn.ending !== null && s.turn.lineup === null) {
@@ -210,7 +249,7 @@ const HELD = 3;
 const HAND_WORTH = 4 * PRICE.draw;
 
 export const HAND: Family<
-  "draw" | "energy" | "loseHealth" | "heal" | "scrip" | "discard" | "drawTo" | "shuffle" | "couple" | "return" | "next",
+  "draw" | "energy" | "loseHealth" | "heal" | "scrip" | "discard" | "drawTo" | "shuffle" | "couple" | "change" | "return" | "next",
   "drawn" | "drawnPast" | "hand" | "energy" | "scrip" | "health",
   "drawn" | "drawnPast" | "cinderDrawn" | "shuffled" | "fight" | "won",
   "moreDraw" | "keepHand" | "handBack" | "moreEnergy" | "noHand"
@@ -278,10 +317,21 @@ export const HAND: Family<
       // Each is a card laid for nothing: an activation or more now, and one in each pass to come.
       worth: (a) => Math.min(a.n === "all" ? ROOM : a.n, ROOM) * ONE_MORE * (1 + (a.times ?? 1)),
     },
+    change: {
+      does: changes,
+      says: (a) => alone("your hand and your train change places", ...(a.less === undefined ? [] : [`the cards you get cost ${a.less} less to play this turn`])),
+      // The hand couples and activates once, and the energy left plays the best of what the train was.
+      worth: (a) => (HELD * ONE_MORE + PRICE.energy) + (a.less ?? 0) * 2 * PRICE.energy,
+    },
     return: {
       does: comesBack,
-      says: (a) => clause(`${a.who === "heard" ? "it" : "this card"} ${a.to === "hand" ? "comes back to your hand" : "couples again as your next turn starts"}`),
-      worth: (a) => (a.to === "hand" ? PRICE.draw : 2 * ONE_MORE),
+      says: (a, _w, prev) => {
+        const free = a.free === undefined ? "" : `, free to couple${a.free === "both" ? " or play" : ""} that turn`;
+        // Said of the card, once something has been done to it: "its card comes back upgraded for this fight".
+        if (a.who === "heard" && prev?.do === "tune") return clause(`its card comes back upgraded for this fight${free}`);
+        return clause(`${a.who === "heard" ? "it" : "this card"} ${a.to === "hand" ? `comes back to your hand${free}` : "couples again as your next turn starts"}`);
+      },
+      worth: (a) => (a.to === "hand" ? PRICE.draw + (a.free === undefined ? 0 : a.free === "both" ? 1.5 * PRICE.energy : PRICE.energy) : 2 * ONE_MORE),
     },
     next: {
       does: promises,

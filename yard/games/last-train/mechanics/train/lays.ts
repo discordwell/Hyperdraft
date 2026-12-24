@@ -66,25 +66,31 @@ export function isBack(ctx: TrainCtx, card: number): void {
   turn.returned = [...(turn.returned ?? []).filter((c) => c !== card), card];
 }
 
-/** A card is played: drawn again this turn, it is one that was drawn. */
+/**
+ * A card is played: drawn again this turn, it is one that was drawn, and what made it free or cheaper is spent. With that
+ * kept, Porter and Greener Grass given back by All Change! drew each other for no energy to the end of the turn (2026-12-24).
+ */
 export function isPlayed(ctx: TrainCtx, card: number): void {
   const { turn } = ctx.s;
   if (turn.returned?.includes(card) === true) turn.returned = turn.returned.filter((c) => c !== card);
+  if (turn.free?.[String(card)] !== undefined) delete turn.free[String(card)];
+  delete turn.less[String(card)];
 }
 
 /**
- * Whether a card lays for nothing because it came back to the hand this turn (`freeBack`). One whose carriage has done its
- * Play line does not: Iron Hide behind a coupled Cut Loose, with Milk It or Go Down Swinging, doubled her Block every turn
+ * Whether a card lays for nothing because it came back to the hand this turn, by what brought it back (`return`'s `free`)
+ * or by a `freeBack`. By that, one whose carriage has done its Play line does not: Iron Hide behind a coupled Cut Loose, with Milk It or Go Down Swinging, doubled her Block every turn
  * for no energy (2026-12-24).
  */
 function backForNothing(ctx: TrainCtx, card: number): boolean {
   const { turn, lined } = ctx.s;
+  if (turn.free?.[String(card)] !== undefined) return true;
   return turn.returned?.includes(card) === true && lined?.includes(card) !== true && holdsNow(ctx, "freeBack");
 }
 
 /**
  * What laying this card costs now: the cost printed on it and never under `layFloor` (a Cinder's, too), or nothing for one
- * that a `freeBack` lays, or while a `freeLays` has a use left. `nth`: how many lays that take a use of that are made
+ * that came back for nothing, or while a `freeLays` has a use left. `nth`: how many lays that take a use of that are made
  * before it, `gone`: the carriages those took the place of. What makes a play cheaper is no part of it.
  */
 export const layCost = (ctx: TrainCtx, card: number, nth = 0, gone?: ReadonlySet<number>): number => (backForNothing(ctx, card) || nth < usesLeft(ctx, "freeLays", gone) ? 0 : Math.max(ctx.port.cost(card), ctx.t.layFloor));
@@ -346,6 +352,26 @@ export function laysCounted(ctx: TrainCtx): void {
 function countsLays(ctx: TrainCtx, card: number): boolean {
   const c = dataOfCard(ctx, card);
   return c !== null && doneAsPlayed(c.data.played[c.tier]).some((a) => countsOf(a).some((of) => OF_LAYS.has(of)));
+}
+
+/**
+ * The lays over a loaded carriage whose card comes back cheaper to play (All Change!), which who thinks a turn through
+ * weighs with its plays, for each gives another: the first copy of each kind of the hand on the first such carriage that is
+ * alight, on the first and on the last.
+ */
+export function swapMenu(ctx: TrainCtx): string[] {
+  if (!held(ctx, "swingLay").some((h) => h.rule.less !== undefined)) return [];
+  const loaded = openFlatcars(ctx).filter((f) => ctx.s.cars[at(f)] !== undefined);
+  const alight = loaded.find((f) => ctx.s.alight[String(ctx.s.cars[at(f)])] !== undefined);
+  const over = [...new Set([alight, loaded[0], loaded.at(-1)])].flatMap((f) => f ?? []);
+  const energy = ctx.port.energy();
+  const kinds = new Set<string>();
+  return ctx.port.hand().flatMap((h) => {
+    const kind = `${h.key}:${ctx.port.card(h.uid).tier}`;
+    if (kinds.has(kind) || layCost(ctx, h.uid) > energy) return [];
+    kinds.add(kind);
+    return over.map((flatcar) => layPayload({ card: h.uid, flatcar }));
+  });
 }
 
 /**

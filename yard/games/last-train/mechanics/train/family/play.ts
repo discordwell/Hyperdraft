@@ -21,8 +21,8 @@ import { aCarriage, alone, clause, numberWord, often, ordinal, times } from "../
 import { dataOfCard, sideOf } from "../side.ts";
 import { MEANS, ONE_MORE, PRICE } from "../worth.ts";
 
-/** How much less a card in the hand costs to play now. */
-export const costsLess = (ctx: TrainCtx, card: number): number => holding(ctx, "cheaper", 0) + (ctx.s.turn.less[String(card)] ?? 0);
+/** How much less a card in the hand costs to play now: all of it for one that came back free to play. */
+export const costsLess = (ctx: TrainCtx, card: number): number => holding(ctx, "cheaper", 0) + (ctx.s.turn.less[String(card)] ?? 0) + (ctx.s.turn.free?.[String(card)] === "both" ? ctx.port.cost(card) : 0);
 
 /** What playing a card in the hand costs now. */
 export const playCost = (ctx: TrainCtx, card: number): number => Math.max(0, ctx.port.cost(card) - costsLess(ctx, card));
@@ -31,13 +31,14 @@ export const playCost = (ctx: TrainCtx, card: number): number => Math.max(0, ctx
 export function startsPlay(ctx: TrainCtx, card: number): void {
   const { turn } = ctx.s;
   const paid = playCost(ctx, card);
+  const less = turn.less[String(card)] ?? 0;
   useUp(ctx, "cheaper");
   turn.back = null;
   isPlayed(ctx, card);
   if (paid === 0 || !holdsNow(ctx, "comesBack")) return;
   turn.back = card;
   isBack(ctx, card);
-  turn.less[String(card)] = (turn.less[String(card)] ?? 0) + holding(ctx, "comesBack", 0);
+  turn.less[String(card)] = less + holding(ctx, "comesBack", 0);
   useUp(ctx, "comesBack");
 }
 
@@ -251,6 +252,15 @@ export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "couple
       },
       worth: (a) => 2 + (a.activate === true ? ONE_MORE : 0),
     },
-    swingLay: { stack: "any", says: () => alone("you may couple a card on a loaded carriage, once a turn on each", "the old card comes back to your hand"), worth: () => 1 },
+    swingLay: {
+      stack: "any",
+      says: (a) => {
+        if (a.less === undefined) return alone("you may couple a card on a loaded carriage, once a turn on each", "the old card comes back to your hand");
+        // Said short: All Change!, better, says two such rules, and a card holds 40 words.
+        return alone("you may couple on a loaded carriage", `the old card comes back${a.less === "all" ? ", free" : ` to your hand and costs ${a.less} less`} to play this turn`);
+      },
+      // The old card played once more, a turn in two.
+      worth: (a) => 1 + (a.less === undefined ? 0 : (LINE + Math.min(1, a.less === "all" ? 1.5 : a.less) * PRICE.energy) / 2),
+    },
   },
 };

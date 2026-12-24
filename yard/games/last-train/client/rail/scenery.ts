@@ -382,7 +382,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (b.cue.startsWith("shade:")) {
       const n = b.n ?? 0;
       const on = n === 0 ? FIG.engine : FIG.car(n);
-      lamp.strikes(t, t + dur, Number(b.cue.slice(6)) as MoonLight, () => figure(on) ?? inPlace(on));
+      const [light, dogs] = b.cue.slice("shade:".length).split(":").map(Number);
+      lamp.strikes(t, t + dur, light as MoonLight, dogs ?? 1, () => figure(on) ?? inPlace(on));
       return true;
     }
     const at = figure(who);

@@ -150,6 +150,7 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  *   sight if it is one, else the weakest of them). A card from the hand, and a hit on every foe, reach past it.
  * - `air`: a card from the hand deals it half, rounded down. `pricks`: each hit it takes costs Daisy n health, the one that
  *   fells it too, her Block no help.
+ * - `flees`: it has no hit of its own, and leaves once no other foe but its like stands (foes.ts `settleFoes`).
  * - `mad`: it gains n Strength when another of its kind falls.
  * - `herd`: felled, it stampedes and costs Daisy `stampede` health; still standing as the fight ends, `spared` cows ride
  *   with her for the rest of the run.
@@ -173,8 +174,8 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  *   what a hit counts at the moment, on a page (foe-words/moon.ts; the Devil in the moon).
  *
  * `bets`: what the Riverboat Queen's word `bet` goes by, which says it, so it wears no badge: her first bet (`hard`: on
- * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At half her health
- * she bets on Block instead of damage, for the rest of the fight (foe-words/bets.ts `changesGame`).
+ * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At two thirds
+ * of her health she bets on Block instead of damage, for the rest of the fight (foe-words/bets.ts `changesGame`).
  */
 export type FoeData = {
   readonly at: Trouble;
@@ -184,6 +185,7 @@ export type FoeData = {
   readonly town?: { readonly model: string; readonly hp: number; readonly step: number; readonly shell: number; readonly harder?: number; readonly hard?: { readonly hp: number; readonly step: number; readonly shell: number } };
   readonly air?: true;
   readonly pricks?: number;
+  readonly flees?: true;
   readonly mad?: number;
   readonly herd?: { readonly stampede: number; readonly spared: number };
   readonly calls?: { readonly foe: string; readonly hp: number; readonly hard?: number };
@@ -234,7 +236,8 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  * - `cast`: casts a copy of each carriage that has none. `copies`: one hit of n, and for each copy half of what its carriage
  *   has dealt this turn (foe-words/copies.ts). `serve`: one hit of n for each of your places beside the foe (foe-words/beside.ts).
  * - `bet`: settles the bet that stands (`FoeData.bets`; n her first): dealt that much damage since her last move, or met by
- *   that much Block in her second game, she loses as much health and hits nobody; with less, she hits for it (foe-words/bets.ts).
+ *   that much Block in her second game, she loses as much health and hits nobody; with less, she hits for it. One made as the
+ *   turn ends she doesn't settle in it (foe-words/bets.ts).
  */
 export type TrainEnemyEv = "drag" | "pull" | "town" | "tip" | "cut" | "kick" | "bill" | "pack" | "crash" | "rob" | "call" | "halve" | "turn" | "ash" | "cast" | "copies" | "serve" | "bet" | `${"board" | "hook" | "light" | "freeze"}:${FoeCar}`;
 
@@ -324,7 +327,8 @@ export type EndStep = "laid" | "lever" | "end" | "hand";
  * - `stops`: Block stands to stop the whole of the hit now landing. Set before Block and read once the hit has landed, so
  *   it is false whenever nothing is landing.
  * - `returned`: the cards that came back to the hand this turn, and none that was drawn; absent until one does. One that comes
- *   back in the foes' turn counts for the turn after it.
+ *   back in the foes' turn counts for the turn after it. `free`: those of the hand that cost nothing to couple this turn, or
+ *   to play once as well; absent for none.
  * - `copied`: the damage each carriage that a foe has a copy of has dealt this turn, by its card; absent until one has.
  * - `moves`: the moves each foe has made in the foes' turn, by its uid, in order, one it has begun among them; absent before the first.
  * - `landing`: what becomes of the foe's hit now landing (`Landing`), null whenever nothing is. The forecast reads it as core
@@ -364,6 +368,7 @@ export type TurnTally = {
   stops: boolean;
   landing: Landing | null;
   returned?: number[];
+  free?: Record<string, "couple" | "both">;
   copied?: Record<string, number>;
   moves?: Record<string, string[]>;
 };
@@ -385,7 +390,9 @@ export type Landing = { readonly struck: Lay | null; none: number; readonly took
  *   times a foe has hit).
  * - `lostBy`: how often each card's own carriage was destroyed. `gone`: the cards of carriages destroyed, in order, the
  *   newest last. `lately`: how many went since your last turn began to end, `ended` since this turn did.
- * - `tuned`: the cards that work as if upgraded for the rest of the fight. `worn`: what each carriage has taken of the hits
+ * - `tuned`: the cards that are upgraded for the rest of the fight: the run's deck has them so until the fight closes
+ *   (train/index.ts `closes`). `carried`: the cards a card played has start the next fight coupled, each with the place it
+ *   stood on then; absent for none. `worn`: what each carriage has taken of the hits
  *   on it, for one that `holds` so much in all.
  * - `notes`: a number a foe's own word keeps, by a name of its own. `worked`: how often each card's carriage has activated.
  * - `blockLeft`: the Block she still had (`n`) as a turn started (`turn`), before it went; absent until she has some.
@@ -399,6 +406,7 @@ export type FightTally = {
   lately: number;
   ended: number;
   tuned: number[];
+  carried?: Lay[];
   worn: Record<string, number>;
   notes: Record<string, number>;
   worked: Record<string, number>;
@@ -410,9 +418,10 @@ export type FightTally = {
  * couple again (`back`, each on the carriage it stood on or the first empty one), energy and Block, and whether the train
  * makes no pass. A card that comes back is off the piles before the draw, so the draw never takes it; one that finds no
  * empty carriage goes back to the discard pile, and one the Hangman's hook holds stays there. `noHand`: no hand is drawn.
- * `passes`: how many passes the train makes, absent for the one it always makes.
+ * `passes`: how many passes the train makes, absent for the one it always makes. `free`: those of
+ * `hand` that cost nothing to couple that turn, or to play as well; absent for none.
  */
-export type Promised = { draw: number; energy: number; block: number; hand: number[]; back: Lay[]; noPass: boolean; noHand?: true; passes?: number };
+export type Promised = { draw: number; energy: number; block: number; hand: number[]; back: Lay[]; noPass: boolean; noHand?: true; passes?: number; free?: Record<string, "couple" | "both"> };
 
 /** A foe that joins the train as it falls: what it deals there, null where nobody knows whether it was about to hit (a reading's copy), and the empty carriage it takes, null for the hand. */
 export type Hires = { readonly foe: number; readonly blow: number | null; readonly flatcar: number | null };
@@ -511,6 +520,8 @@ export type TrainState = {
  *   until its carriage is.
  * - `gift`: the three card kinds Buck holds out at the first switch, by key, until one is taken or left; absent otherwise.
  * - `brought`: the card of his that was taken, by uid, until the fight after it closes: that fight's first hand holds it.
+ * - `carried`: the cards that start the next fight coupled, each with the place it stood on, front first; written as a fight is
+ *   won (train/carry.ts), and absent where none does and in a run saved before there were any.
  * - `riders`: the riders aboard, by key, in the order picked up. `owed`: what the run owes or is owed, by key, and how long
  *   each runs (`Term`). Their rules are the content's (content/riders.ts), read as a fitting's are.
  * - `cows`: the cows that ride with her for good: in the cab as each fight starts.
@@ -526,6 +537,7 @@ export type TrainRun = {
   readonly berthing?: number;
   readonly gift?: readonly string[];
   readonly brought?: number;
+  readonly carried?: readonly Lay[];
   readonly riders?: readonly string[];
   readonly owed?: Readonly<Record<string, Term>>;
   readonly cows?: number;
@@ -605,7 +617,9 @@ export type RoadRun = {
  * - `returned` (card): a card of the train is back in the hand.
  * - `laterBlock` (n): Block promised for the next turn, told once a turn's end, its whole, as `later` is. `eased` (n): so
  *   much Drag is off the train, by a card of yours.
- * - `tuned` (card, flatcar): a carriage works as if upgraded for the rest of the fight.
+ * - `tuned` (card, flatcar): the card of a carriage is upgraded for the rest of the fight. One of a carriage just lost
+ *   names the place it stood on.
+ * - `carried` (card, flatcar): a carriage will start the next fight coupled.
  * - `still`: the train makes no pass as the turn starts, for that was promised away.
  * - `tip`, `cut`, `kick` (card, flatcar): a foe tips a carriage off the rails, cuts the back one off, or kicks one loose: told
  *   in place of `loose` (`leave`'s `told`). `saved` (card, flatcar): a carriage takes a whole hit and is destroyed by it.
@@ -621,7 +635,8 @@ export type RoadRun = {
  *   then `cast` (card, flatcar, foe) for each. `gives` (card, flatcar, foe; n): what a copy adds to the foe's next hit.
  *   `melts` (card, flatcar): a copy goes with its carriage. `beside` (n of them): so many of your places are beside the foe's train now.
  * - `betMet`, `betMissed` (foe; n the bet): a foe's bet is settled, what it costs her or what she hits for told next.
- *   `newGame` (foe; n what she bets now): at half her health she calls off the bet that stood, and bets on Block.
+ *   `newGame` (foe; n what she bets now): at two thirds of her health she calls off the bet that stood, and bets on Block.
+ * - `flees` (n the foes): every foe left has no hit of its own (`FoeData.flees`), and they leave, told before they go.
  * - `again` (foe; n the turns): a foe will do again what it does this turn. `hire` (foe, card; flatcar where it couples, none where
  *   it goes to the hand; n what it deals): a foe that has fallen joins the train; with no card, on a reading's copy only,
  *   one that would join if it was about to hit, which nobody knows. `noHand`: no hand is drawn as the turn starts.
@@ -629,7 +644,7 @@ export type RoadRun = {
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "betMet", "betMissed", "newGame", "closeUp", "again", "hire", "noHand"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "carried", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "betMet", "betMissed", "newGame", "closeUp", "flees", "again", "hire", "noHand"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 
@@ -719,6 +734,8 @@ export type FoeView = {
   readonly inWay: boolean;
   /** It takes half again as much now. */
   readonly flagged: boolean;
+  /** It leaves once no other foe stands (`FoeData.flees`). */
+  readonly flees?: true;
 };
 
 /** A card in the hand as the train sees it. */
@@ -782,6 +799,10 @@ export type TrainPort = {
   readonly copies: (uid: number, n: number) => void;
   /** A new card for this fight, in no pile yet, for a foe that joins the train (content/keys.ts `HIRED`); null where none can be made (value.ts). */
   readonly hire: () => number | null;
+  /** A card is upgraded for the rest of the fight. */
+  readonly better: (uid: number) => void;
+  /** Whether a card is still in her deck when the fight is over: no Cinder, no boxcar, and nothing made or lent for this fight. */
+  readonly hers: (uid: number) => boolean;
   readonly gainEnergy: (n: number) => void;
   readonly spendEnergy: (n: number) => void;
   readonly heal: (n: number) => void;

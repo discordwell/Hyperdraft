@@ -111,18 +111,19 @@ const MOONS: readonly { readonly glyph: MoonGlyph; readonly title: string }[] = 
 ];
 
 /** The badge of each thing a foe has of its own, on its plate for as long as it stands: its sign and its name. Its rule is the row's (foe-words/rows.ts `FoeTraitRow`). */
-export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "house" | "hook" | "bursts" | "beside" | MoonGlyph; readonly title: string }>> = {
+export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "house" | "hook" | "bursts" | "flee" | "beside" | MoonGlyph; readonly title: string }>> = {
   inWay: { glyph: "in-the-way", title: "In the way" },
   smoke: { glyph: "unread", title: "In the smoke" },
   air: { glyph: "air", title: "In the air" },
   pricks: { glyph: "pricks", title: "Pricks" },
+  flees: { glyph: "flee", title: "Won't fight alone" },
   twice: { glyph: "twice", title: "Two moves a turn" },
   mends: { glyph: "mends", title: "Mends its models" },
   mad: { glyph: "mad", title: "Goes mad" },
   herd: { glyph: "cows", title: "Don't hurt them" },
   calls: { glyph: "arrive", title: "Calls for help" },
   then: { glyph: "then", title: "Fights on" },
-  // On its bar at half, not among its badges (table.tsx `halfOf`).
+  // On its bar at half, not among its badges (table.tsx `barMarkOf`).
   throws: { glyph: "house", title: "Throws a house" },
   keeps: { glyph: "hook", title: "Keeps carriages" },
   bursts: { glyph: "bursts", title: "Bursts" },

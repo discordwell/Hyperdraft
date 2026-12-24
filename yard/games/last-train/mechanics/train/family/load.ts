@@ -21,7 +21,7 @@ import { worksAtNow } from "../side.ts";
 import { tallyRow } from "../table.ts";
 import { carriages, coupledFlatcars, flatcarOf } from "../who.ts";
 import { ALIGHT, COW, HAS_HEAT, MEANS, PRICE } from "../worth.ts";
-import { howMany } from "./pass.ts";
+import { howMany, severalOf } from "./pass.ts";
 
 const above0 = (r: Readonly<Record<string, number>>): number[] => Object.values(r).filter((n) => n > 0);
 /** The Cinders she has: those in the hand and those in the ash pan. */
@@ -377,7 +377,10 @@ export const LOAD: Family<
       does: (ctx, a, d) => {
         for (const f of carriages(ctx, a.who, fromOf(d))) light(ctx, f);
       },
-      says: (a, w) => clause(a.who === "all" ? "set your train alight" : `set ${carriagesOf(a.who, w)} alight`),
+      says: (a, w, prev) => {
+        if (prev?.do === "tune" && "who" in prev && JSON.stringify(prev.who) === JSON.stringify(a.who)) return clause(`set ${severalOf(a.who) ? "them" : "it"} alight`);
+        return clause(a.who === "all" ? "set your train alight" : `set ${carriagesOf(a.who, w)} alight`);
+      },
       there: lightThere,
       // A carriage that lights its neighbours finds them alight every other time.
       worth: (a) => ALIGHT * (typeof a.who === "object" ? ("first" in a.who ? a.who.first : a.who.last) : a.who === "sides" ? 1 : a.who === "ahead" || a.who === "behind" ? 0.5 : howMany(a.who)),
@@ -526,7 +529,7 @@ export const LOAD: Family<
   hears: {
     // 2026-12-13, LN217: the owner's Dead Man's Switch, "When this carriage is destroyed, activate every other carriage."
     // His word is the game's for a carriage a hit takes off the train (2026-12-22: it was "knocked loose" everywhere else).
-    lost: { says: (which) => `${aCarriage(which.who)} is destroyed`, opens: (which) => (which.who === "self" ? `when ${aCarriage("self")} is destroyed` : null), often: 0.15, grows: SCALE_COUNTS.lost },
+    lost: { says: (which) => `${aCarriage(which.who)} ${which.by === "fire" ? "burns up" : "is destroyed"}`, opens: (which) => (which.by === "fire" ? `when ${aCarriage(which.who)} burns up` : which.who === "self" ? `when ${aCarriage("self")} is destroyed` : null), often: 0.15, grows: SCALE_COUNTS.lost },
     burned: { says: () => "a Cinder burns", often: MEANS.cinders, grows: SCALE_COUNTS.cinders },
     spent: { says: (which) => (which.atLeast === undefined ? "you spend Heat" : `you spend ${which.atLeast} Heat or more at once`), often: 0.6, grows: SCALE_COUNTS.spent },
     cowAboard: { says: (which) => `a cow climbs aboard ${aCarriage(which.who)}`, often: 0.7, grows: SCALE_COUNTS.cows },

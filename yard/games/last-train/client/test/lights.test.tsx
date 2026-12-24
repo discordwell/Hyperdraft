@@ -27,7 +27,7 @@ import { movedTo } from "../laid.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { movePayload } from "../../mechanics/train/lays.ts";
 import { DROP, ZONE } from "../shape.tsx";
-import { laysOf, playsOf } from "../table.tsx";
+import { encounterOf, laysOf, playsOf, presentedHand } from "../table.tsx";
 import { elements } from "./elements.ts";
 import { createCard, gainPlace } from "../../../../packages/core/src/index.ts";
 
@@ -56,18 +56,19 @@ function stands(o: Stands): { readonly s: GameState; readonly hand: readonly num
   return { s, ...out };
 }
 
-const desk = boxFor({ w: 1728, h: 934 }, "desk", true);
-const box = desk.ok ? desk.box : null!;
+const boxOf = (w: number, h: number, form: "desk" | "phone") => { const b = boxFor({ w, h }, form, true); return b.ok ? b.box : null!; };
+const DESK = boxOf(1728, 934, "desk");
+const PHONE = boxOf(800, 360, "phone");
 
 /** The fight's page, `change`d as a test hands it more than the engine lists. */
-function page(s: GameState, change: (m: Model) => Model = (m) => m) {
+function page(s: GameState, change: (m: Model) => Model = (m) => m, box = DESK) {
   const store = new Store<Shape>({ game: client, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
   store.loadFixture({ inner: s, seam: [] });
   const m = change(store.getSnapshot().model as Model);
   const draw = () => {
     const els = elements(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: m, send: sendOf(store) }))));
     const all = (name: string): string[] => els.flatMap((e) => (name in e.attrs ? [e.attrs[name]!] : []));
-    const places = els.flatMap((e) => ("data-mark" in e.attrs ? e.kids.map((k) => ({ place: e.attrs["data-mark"]!, stands: k.attrs["data-place-mark"] === "lit" ? "lit" : "data-quiet" in k.attrs ? "quiet" : "rests" })) : []));
+    const places = els.flatMap((e) => ("data-mark" in e.attrs ? e.kids.map((k) => ({ place: e.attrs["data-mark"]!, stands: k.attrs["data-place-mark"] === "lit" ? "lit" : "data-quiet" in k.attrs ? "quiet" : "rests", whole: k.kids.some((x) => x.attrs["d"]?.endsWith("z") === true) })) : []));
     return { marked: all("data-about"), places, els, all };
   };
   return { m, draw };
@@ -81,6 +82,56 @@ function holding(p: ReturnType<typeof page>, uid: number, over: string | null): 
   return p.draw();
 }
 afterEach(() => (drags.set(null), handNow.set(null)));
+
+// Regression (played on a phone, 2026-12-24): END TURN stopped the page. The next turn's cards are dealt while the page still
+// reads the fight that turn ended, and it asked that fight, whose hand they are not in, what each of them would do played now. One
+// picked up and held over the ground then stopped it by its marks too.
+describe("a turn that plays out", () => {
+  /** The page of a fight at each tenth of a second its turn takes to play out, and the cards in the hand there. */
+  function* playing(s: GameState, box: typeof DESK) {
+    const clock = new ManualClock();
+    const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
+    store.loadFixture({ inner: s, seam: [] });
+    store.settleNow();
+    expect(store.press("endTurn:")).toBeNull();
+    for (let t = 0; t < 600 && store.getSnapshot().shell.busy; t++, clock.advance(100)) {
+      const model = store.getSnapshot().model as Model;
+      const draw = () => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model, send: sendOf(store) })));
+      yield { model, draw, late: presentedHand(model)!.hand.map((h) => h.uid).filter((uid) => !(encounterOf(model.shown)?.hand ?? []).some((h) => (h.uid as number) === uid)) };
+    }
+    expect(store.getSnapshot().shell.busy).toBe(false);
+  }
+
+  it("draws the next turn's cards as they are dealt, at rest and held over the ground and each carriage", { timeout: 60_000 }, () => {
+    const { s } = stands({ hand: ["brace", "stampede", "headbutt"], cars: ["brace", null, null], flatcars: 3 });
+    const stopped = new Set<string>();
+    const whole = (at: string, draw: () => string): void => {
+      try {
+        draw();
+      } catch (e) {
+        stopped.add(`${at}: ${(e as Error).message}`);
+      }
+    };
+    for (const box of [DESK, PHONE]) {
+      let dealt = 0;
+      for (const { model, draw, late } of playing(s, box)) {
+        whole("at rest", draw);
+        dealt = Math.max(dealt, late.length);
+        for (const uid of late) {
+          const ways = [...playsOf(model.legal, uid).map((x) => ({ on: x.target === null ? DROP.stage : DROP.foe(x.target), key: x.key })), ...laysOf(model.legal, uid).map((x) => ({ on: DROP.flatcar(x.flatcar), key: x.key }))];
+          for (const { on, key } of ways) {
+            drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over: on });
+            handNow.set({ uid, by: "drag", over: on, key, marked: [] });
+            whole(`held over ${on}`, draw);
+          }
+          drags.set(null), handNow.set(null);
+        }
+      }
+      expect(dealt).toBe(5);
+    }
+    expect([...stopped]).toEqual([]);
+  });
+});
 
 describe("a card held", () => {
   it("lights every place that takes it, the one it is over whole and the others quieter", () => {
@@ -99,15 +150,31 @@ describe("a card held", () => {
     const { s, hand } = stands({ hand: ["cut_loose", "tune_up", "double_shift"], cars: ["brace", "coal_shovel", "steam_hammer", null, "brace"], flatcars: 7 });
     const p = page(s);
     const [cut, tune, shift] = hand as [number, number, number];
-    for (const over of [null, DROP.stage]) {
-      expect(holding(p, cut, over).marked).toEqual(["carriage:5"]);
-      expect(holding(p, tune, over).marked).toEqual(["carriage:1", "carriage:2"]);
-      expect(holding(p, shift, over).marked).toEqual(["carriage:5"]);
-    }
+    expect(holding(p, cut, DROP.stage).marked).toEqual(["carriage:5"]);
+    expect(holding(p, tune, DROP.stage).marked).toEqual(["carriage:1", "carriage:2"]);
+    expect(holding(p, shift, DROP.stage).marked).toEqual(["carriage:5"]);
     expect(holding(p, shift, DROP.flatcar(4)).marked).toEqual(["carriage:3"]);
     expect(holding(p, shift, DROP.flatcar(6)).marked).toEqual(["carriage:5"]);
     drags.set(null), handNow.set(null);
     expect(p.draw().marked).toEqual([]);
+  });
+
+  // Regression (a stranger's look, 2026-12-24): over a full carriage the word there was FULL and the back carriage was still
+  // ringed as for a play. Let go there the card came home.
+  it("marks nothing where letting go would do nothing, and up by a press what its Play line is about", () => {
+    const { s, hand } = stands({ hand: ["double_shift"], cars: ["brace", "coal_shovel"], flatcars: 4 });
+    const p = page(s);
+    for (const over of [null, DROP.flatcar(1), DROP.flatcar(2)]) expect(holding(p, hand[0]!, over).marked, String(over)).toEqual([]);
+    drags.set(null), handNow.set(null);
+    expect(page(s, (m) => ({ ...m, aim: hand[0]! })).draw().marked).toEqual(["carriage:2"]);
+  });
+
+  it("on a phone frames the ground it is played on whole, as any place under the card, and only while it would be played", () => {
+    const { s, hand } = stands({ hand: ["tune_up"], cars: ["brace", "coal_shovel"], flatcars: 4 });
+    const ground = (box: typeof DESK, over: string | null) => holding(page(s, undefined, box), hand[0]!, over).places.find((x) => x.place === DROP.stage);
+    expect(ground(PHONE, DROP.stage)).toMatchObject({ stands: "lit", whole: true });
+    expect(ground(PHONE, null)).toMatchObject({ stands: "rests", whole: false });
+    expect(ground(DESK, DROP.stage)).toMatchObject({ stands: "lit", whole: false });
   });
 
   it("marks with a sign of its own, drawn on no place that is lit by it", () => {
@@ -130,6 +197,14 @@ describe("a card held that would do nothing", () => {
     expect(said(page(s), cut)).toBe("No carriage is coupled yet, so played now it does nothing.");
     expect([said(page(s), cow), said(page(s), brace)]).toEqual([undefined, undefined]);
     expect(said(page(once), cow)).toBe("It has stopped hits once this fight, so played now it does nothing.");
+  });
+
+  // Regression (a stranger's look by finger, 2026-12-24): dragged, the card took its energy and nothing was said.
+  it("says it on a phone's bar while it is in the air", () => {
+    const { s, hand } = stands({ hand: ["double_shift", "brace"], flatcars: 4 });
+    const why = "No carriage is coupled yet, so played now it does nothing.";
+    const says = (uid: number): boolean => holding(page(s, undefined, PHONE), uid, DROP.stage).els.some((e) => e.attrs["data-region"] === "captions" && e.text === why);
+    expect([says(hand[0]!), says(hand[1]!)]).toEqual([true, false]);
   });
 
   it("is not told a carriage is full that took its card this turn, where another full one would take one", () => {

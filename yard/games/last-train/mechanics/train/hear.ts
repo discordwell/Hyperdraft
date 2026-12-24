@@ -18,8 +18,8 @@ import { newChain, sitsOut } from "./run.ts";
 import { sideOf } from "./side.ts";
 import { carAt, coupledFlatcars, flatcarOf } from "./who.ts";
 
-/** What a thing heard is about: the card of a carriage and the flatcar it stands on (or stood on), a foe, and how much it came to. `tier`: what a carriage destroyed worked at as it stood. `fell`: the foe as it fell. */
-export type About = { readonly card?: number | null; readonly flatcar?: number | null; readonly foe?: number | null; readonly n?: number; readonly tier?: 0 | 1; readonly fell?: Fell };
+/** What a thing heard is about: the card of a carriage and the flatcar it stands on (or stood on), a foe, and how much it came to. `tier`: what a carriage destroyed worked at as it stood. `by`: that it burned up. `fell`: the foe as it fell. */
+export type About = { readonly by?: "fire"; readonly card?: number | null; readonly flatcar?: number | null; readonly foe?: number | null; readonly n?: number; readonly tier?: 0 | 1; readonly fell?: Fell };
 
 /** Which time this is that it has happened, from the turn's start and from the fight's. */
 export type Nth = { readonly turn: number; readonly fight: number };
@@ -99,13 +99,14 @@ const answering = (chain: Chain, key: string): Chain => ({ ...chain, pairs: new 
 function answers(ctx: TrainCtx, a: Listen, key: string, here: ActAt, what: Hears, about: About, nth: Nth, chain: Chain): boolean {
   if (!hearsOf(a).includes(what) || chain.deaf.has(key)) return false;
   if (a.who !== undefined && !isAbout(ctx, a.who, here, about)) return false;
+  if (a.by !== undefined && about.by !== a.by) return false;
   if (a.atLeast !== undefined && (about.n ?? 0) < a.atLeast) return false;
   const d: Doing = { at: here, chain, about, dealt: 0, took: 0 };
   if (a.when !== undefined && !holdsTrue(ctx, d, a.when)) return false;
   if (a.first === undefined && a.nth === undefined && a.every === undefined) return true;
   const span = a.inFight === true ? ctx.s.fight : ctx.s.turn;
   let k = a.inFight === true ? nth.fight : nth.turn;
-  if (a.who !== undefined || a.atLeast !== undefined || a.when !== undefined || hearsOf(a).length > 1) {
+  if (a.who !== undefined || a.by !== undefined || a.atLeast !== undefined || a.when !== undefined || hearsOf(a).length > 1) {
     k = (span.asked[key] ?? 0) + 1;
     span.asked[key] = k;
   }

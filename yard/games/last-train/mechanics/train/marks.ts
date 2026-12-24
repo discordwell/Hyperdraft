@@ -10,10 +10,11 @@
 
 import type { CardUid, EncSim, EnemyUid, Game, GameState } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, cloneState, createLog, encSim, intentHidden, redrawPiles, startCardPlay } from "../../../../packages/core/src/index.ts";
-import type { Act, Hires, TrainCtx, TrainState } from "../types.ts";
+import type { Act, Hires, Lay, TrainCtx, TrainState } from "../types.ts";
 import { at, carNamed } from "../types.ts";
 import type { Doing } from "./acts.ts";
 import { fromOf, playCard } from "./acts.ts";
+import { staysWith } from "./carry.ts";
 import { aimsAtTarget, doneAsPlayed } from "./cards.ts";
 import { lay, moveCarriage, moveProblem } from "./lays.ts";
 import { carsAimed, ctxOf, trainIn } from "./port.ts";
@@ -29,10 +30,12 @@ export type NextTurn = { readonly hand: boolean; readonly passes: number };
  * Loaded carriages and empty ones by their numbers, as the train stands while the card is held; foes by their uids.
  * - `hires`: the foes that fall by it and join the train, with what each will deal there and the carriage it takes.
  * - `again`: the foes it has do again what they show, and on how many turns: the one it is held over too.
+ * - `goes`: the cards of the hand that would couple, each on its carriage, empty now or one of those that leave. What comes
+ *   from a pile is not named: nobody has seen which card it is. `better`: those of `carriages` that would be upgraded.
  * - `next`: how her next turn will start, where the card changes that; null where it does not.
  */
-export type Marks = { readonly carriages: readonly number[]; readonly foes: readonly number[]; readonly places: readonly number[]; readonly hires: readonly Hires[]; readonly again: readonly { readonly foe: number; readonly turns: number }[]; readonly next: NextTurn | null };
-export const NO_MARKS: Marks = { carriages: [], foes: [], places: [], hires: [], again: [], next: null };
+export type Marks = { readonly carriages: readonly number[]; readonly foes: readonly number[]; readonly places: readonly number[]; readonly goes: readonly Lay[]; readonly better: readonly number[]; readonly hires: readonly Hires[]; readonly again: readonly { readonly foe: number; readonly turns: number }[]; readonly next: NextTurn | null };
+export const NO_MARKS: Marks = { carriages: [], foes: [], places: [], goes: [], better: [], hires: [], again: [], next: null };
 
 /** How her next turn starts as the train stands, the cards laid on it coupled: what holds for the fight, and no longer what holds for this turn. */
 export function nextTurn(ctx: TrainCtx): NextTurn {
@@ -64,10 +67,13 @@ function changed(act: Act, was: Look, now: Look, uid: number): boolean {
   );
 }
 
-/** The cards on the carriages an act is about and leaves as they are: the one it copies, and those something then holds of. */
+/** The cards on the carriages an act is about and leaves as they are: the one it copies, those something then holds of, and those that would stay for the next fight. */
 function names(ctx: TrainCtx, act: Act, d: Doing): number[] {
-  const who = act.do === "copy" || (act.do === "while" && "who" in act) ? act.who : null;
-  return who === null ? [] : carriages(ctx, who, fromOf(d)).map((f) => ctx.s.cars[at(f)]!).filter((uid) => act.do !== "copy" || !isBoxcar(ctx, uid));
+  const who = act.do === "copy" || act.do === "carry" || (act.do === "while" && "who" in act) ? act.who : null;
+  if (act.do === "while" && act.what === "carriesOn" && d.at.face === "coupled") return [...staysWith(ctx, act.who, d.at)];
+  const all = who === null ? [] : carriages(ctx, who, fromOf(d)).map((f) => ctx.s.cars[at(f)]!);
+  if (act.do === "copy") return all.filter((uid) => !isBoxcar(ctx, uid));
+  return act.do === "carry" ? all.filter((uid) => ctx.port.hers(uid)) : all;
 }
 
 /** The foes an act does something to that is no hit. A hit says itself where it lands. */
@@ -86,7 +92,9 @@ export function marksOf(ctx: TrainCtx, card: number, on: number | null, target: 
   const stood = { ...loadedCars(ctx) };
   const cards = new Set<number>();
   const foes = new Set<number>();
-  const loaded = new Set<number>();
+  const loaded = new Map<number, number>();
+  const tuned = [...s.fight.tuned];
+  const hand = ctx.port.hand().map((c) => c.uid).filter((uid) => uid !== card);
   /** The act of this card's under way, none while another's is, and the train since the last act began or ended. */
   let mine: Act | null = null;
   /** The cards whose Play lines this one's carriage does: what they do there is its own doing. */
@@ -102,7 +110,7 @@ export function marksOf(ctx: TrainCtx, card: number, on: number | null, target: 
     if (mine !== null) {
       const before = Object.values(was.s.cars);
       for (const uid of before) if (changed(mine, was, now, uid)) cards.add(uid);
-      for (const [f, uid] of Object.entries(now.s.cars)) if (!before.includes(uid)) loaded.add(Number(f));
+      for (const [f, uid] of Object.entries(now.s.cars)) if (!before.includes(uid)) loaded.set(Number(f), uid);
     }
     was = now;
   };
@@ -135,11 +143,14 @@ export function marksOf(ctx: TrainCtx, card: number, on: number | null, target: 
   }
   delete ctx.sees;
   const after = nextTurn(ctx);
+  const grown = s.fight.tuned.filter((uid) => cards.has(uid) && !tuned.includes(uid));
   const inOrder = (ns: Iterable<number>): number[] => [...ns].sort((a, b) => a - b);
   return {
     carriages: inOrder(Object.keys(stood).filter((f) => stood[f] !== card && cards.has(stood[f]!)).map(Number)),
+    better: inOrder(Object.keys(stood).filter((f) => stood[f] !== card && grown.includes(stood[f]!)).map(Number)),
     foes: inOrder([...foes].filter((foe) => foe !== target)),
-    places: inOrder([...loaded].filter((f) => f !== on && f <= s.flatcars && stood[at(f)] === undefined)),
+    places: inOrder([...loaded.keys()].filter((f) => f !== on && f <= s.flatcars && stood[at(f)] === undefined)),
+    goes: inOrder(loaded.keys()).flatMap((flatcar) => (hand.includes(loaded.get(flatcar)!) ? [{ card: loaded.get(flatcar)!, flatcar }] : [])),
     hires,
     again: Object.entries(s.again ?? {}).filter(([foe, turns]) => turns !== held[foe]).map(([foe, turns]) => ({ foe: Number(foe), turns })),
     next: after.hand === before.hand && after.passes === before.passes ? null : after,
@@ -152,7 +163,7 @@ const inAll = (all: readonly Marks[]): Marks => {
   if (first === undefined) return NO_MARKS;
   const both = <T>(of: (m: Marks) => readonly T[]): T[] => of(first).filter((x) => others.every((m) => of(m).some((y) => JSON.stringify(y) === JSON.stringify(x))));
   const { next } = first;
-  return { carriages: both((m) => m.carriages), foes: both((m) => m.foes), places: both((m) => m.places), hires: both((m) => m.hires), again: both((m) => m.again), next: others.every((m) => JSON.stringify(m.next) === JSON.stringify(next)) ? next : null };
+  return { carriages: both((m) => m.carriages), foes: both((m) => m.foes), places: both((m) => m.places), goes: both((m) => m.goes), better: both((m) => m.better), hires: both((m) => m.hires), again: both((m) => m.again), next: others.every((m) => JSON.stringify(m.next) === JSON.stringify(next)) ? next : null };
 };
 
 /**
