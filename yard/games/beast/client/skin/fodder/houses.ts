@@ -40,7 +40,7 @@ export type House = {
 };
 
 const placesOf = (bones: readonly THREE.Bone[]): readonly Point[] => bones.map(b => [b.position.x, b.position.y, b.position.z]);
-const TRIM = coat(0xf1ebdc, -.25, .1), GLOW = lit(0xffc777, .62), WARM = lit(0xffe3a8, 1.25), NIGHT = coat(0x1a1f2b, -.3, .02), MORTAR = cloth(0x9d9184), CARPET = cloth(0xb02c50, .16), CARPETED = cloth(0xf0b9a0, .14), PANE = coat(0x2a3a4c, .5, .03);
+const TRIM = coat(0xf1ebdc, -.25, .1), GLOW = lit(0xffae4c, .92), WARM = lit(0xffe3a8, 1.25), NIGHT = coat(0x1a1f2b, -.3, .02), MORTAR = cloth(0x9d9184), CARPET = cloth(0xb02c50, .16), CARPETED = cloth(0xf0b9a0, .14), PANE = coat(0x2a3a4c, .5, .03);
 export const RUG = CARPET, RUGGED = CARPETED;
 
 type Put = (color: number, geometry: THREE.BufferGeometry, shade?: Shade) => void;
