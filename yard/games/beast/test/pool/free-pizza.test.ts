@@ -58,7 +58,7 @@ describe("FREE PIZZA!", () => {
   it("says who comes and that nobody pays for them", () => {
     expect([0, 1].map((t) => cageCardText(game, game.content.cards[kindId(PIZZA)]!, t))).toEqual([
       "Two D-Class walk into the room. They bring no prize money. Used up. Quiet.",
-      "Two D-Class walk into the room, and one more for each thing in the cage. They bring no prize money. Used up. Quiet.",
+      "Two D-Class walk into the room, and one for each thing in the cage. They bring no prize money. Used up. Quiet.",
     ]);
   });
 
@@ -77,7 +77,7 @@ describe("FREE PIZZA!", () => {
 
   it("lets one more in for each thing in the cage, and says how many it would be", () => {
     const f = fight(["monitor", caged("eyes")], 1);
-    expect(says(f)).toBe("Two D-Class walk into the room, and one more for each thing in the cage (3 now). They bring no prize money. Used up. Quiet.");
+    expect(says(f)).toBe("Two D-Class walk into the room, and one for each thing in the cage (3 now). They bring no prize money. Used up. Quiet.");
     expect(letIn(come(f))).toHaveLength(3);
     // Five would come where three are shut in, and the floor has a place for four.
     const g = fight(["monitor", caged("eyes"), caged("eyes"), caged("eyes")], 1);

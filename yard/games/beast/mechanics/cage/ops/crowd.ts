@@ -696,8 +696,9 @@ export const crowd: Family = {
   // Bring a Friend's thing, and then its class.
   joins: (ev, k, q, last) => {
     if (ev === "scareClass" && last.ev === "scare") return `${last.text}, then every other loose thing of its class ${q(() => "")}`;
-    // As asked, 2026-12-24: FREE PIZZA!'s better face says who comes in one sentence, and the money after it (words.ts splits the two).
-    if (ev === "letInByHeads" && last.ev === "letIn") return `${last.text}, and ${numberWord(k)} more for each thing in the cage`;
+    // Exact wording asked for, 2026-12-24: FREE PIZZA!'s better face says who comes in one sentence, "and one for each", and the
+    // money after it (words.ts splits the two).
+    if (ev === "letInByHeads" && last.ev === "letIn") return `${last.text}, and ${numberWord(k)} for each thing in the cage`;
     return null;
   },
   line,
