@@ -2,7 +2,7 @@
 // shop at the Harrow Club, and one of them is Ashworth. They get up one a turn, from the left, and each one's shoes say who
 // he is to whoever looks.
 
-import type { ActionDef, EnemyDef, EnemyId, EnemySlot } from "@yard/core";
+import type { ActionDef, Count, EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { actionId, caseId, enemyId, leadId, stepKey } from "@yard/core";
 import { FLATFOOT } from "../../act2/enemies.ts";
 import { slot } from "../../act1/fights/fight.ts";
@@ -45,16 +45,22 @@ const CHAIRS = [
   chair("man_under_a_towel", "Gray Spats", HIM),
 ] as const;
 
-/** What the razor takes, and how much more of it with each turn. */
+/** Whose shoes are bad news. The bishop is on nobody's side. */
+const FRIENDS = [AMORY, HAIG, LINDAUER] as const;
+/** What the razor takes, and how much more for each of his friends who is up: beat one, or leave him under his towel, and it takes less. */
 const RAZOR = 10;
-const CLOSER = 5;
+const EMBOLDENED = 5;
+const friends: Count = { count: "mech", id: "case", of: "friend of his on his feet" };
+
+/** A look that shakes you. It left you Exposed once, and a full room then hit for 25 on one turn and 96 on the next. */
+const SHAKES_YOU = apply("shaken", 2, player);
 
 const people: readonly EnemyDef[] = [
   ...CHAIRS.map((c) => c.def),
-  { id: BARBER, name: "The Barber", named: true, acts: [3], role: "hitter", hp: 95, getsUp: GETS_UP, triggers: [], pattern: cycle([], [action("a_close_shave", "A Close Shave", [attack({ base: RAZOR, per: CLOSER, of: { count: "turn" } })], "knife")]) },
+  { id: BARBER, name: "The Barber", named: true, acts: [3], role: "hitter", hp: 95, getsUp: GETS_UP, triggers: [], pattern: cycle([], [action("a_close_shave", "A Close Shave", [attack({ base: RAZOR, per: EMBOLDENED, of: friends })], "knife")]) },
   { id: AMORY, name: "Judge Amory", named: true, acts: [3], role: "hitter", hp: 70, triggers: [], pattern: cycle([], [action("overruled", "Overruled", [attack(11)], "club")]), traits: [{ id: "contempt_of_court", name: "Contempt of court", says: "While he is up, lips on your cards count for nothing." }] },
   { id: HAIG, name: "Commissioner Haig", named: true, acts: [3], role: "support", hp: 70, triggers: [], pattern: cycle([], [action("blows_his_whistle", "Blows His Whistle", [summon(FLATFOOT, 1, 1)])]) },
-  { id: LINDAUER, name: "Mr. Lindauer", named: true, acts: [3], role: "hitter", hp: 70, triggers: [], pattern: cycle([], [action("sizes_you_up", "Sizes You Up", [apply("exposed", 2, player)]), action("rings_for_the_valet", "Rings for the Valet", [attack(10)], "fist")]) },
+  { id: LINDAUER, name: "Mr. Lindauer", named: true, acts: [3], role: "hitter", hp: 70, triggers: [], pattern: cycle([], [action("sizes_you_up", "Sizes You Up", [SHAKES_YOU]), action("rings_for_the_valet", "Rings for the Valet", [attack(10)], "fist")]) },
   { id: CARROW, name: "Bishop Carrow", named: true, acts: [3], role: "support", hp: 1, untouchable: true, triggers: [], pattern: cycle([], [action("forgives_you", "Forgives You", [{ op: "heal", amount: 5 }])]), traits: [{ id: "not_yours_to_hit", name: "Not yours to hit", says: "He is a bishop, and he is on nobody's side." }] },
   { id: HIM, name: "Alderman Ashworth", named: true, acts: [3], role: "hostage", hp: 1, untouchable: true, triggers: [], pattern: cycle([], [action("lather_on_his_face", "Lather on His Face", [])]), traits: [{ id: "not_yours_to_hit", name: "Not yours to hit", says: "You came to hand him his papers." }] },
 ];
@@ -62,7 +68,7 @@ const people: readonly EnemyDef[] = [
 export const fiveChairs: Fight = {
   kase: {
     id: CASE, name: "Five Chairs", act: 3, tier: "normal", street: false,
-    mech: says("One of these is Ashworth. Every turn the next man gets up. Any card you spend lifts a towel.", "Any card lifts a towel", { pic: "pole" }, { rule: { id: "chairs", under: Object.fromEntries(CHAIRS.map((c) => [c.def.id, c.who])), dozes: dozes.id, rises: RISES, he: HIM, find: TRAY, judge: AMORY, silences: "lips" } }),
+    mech: says("One of these is Ashworth. Every turn the next man gets up. Any card you spend on a towel lifts it.", "A card on a towel lifts it", { pic: "pole" }, { rule: { id: "chairs", under: Object.fromEntries(CHAIRS.map((c) => [c.def.id, c.who])), dozes: dozes.id, rises: RISES, he: HIM, find: TRAY, judge: AMORY, silences: "lips", friends: FRIENDS } }),
     place: { plate: "bg/case/five_chairs", mirror: false, ways: [] },
     opening: null,
     people: [],
@@ -70,7 +76,7 @@ export const fiveChairs: Fight = {
     waves: [],
     scene: { name: "The Harrow Club", pattern: null },
     beats: inOrder(
-      step(TRAY, "Whose gloves are on the tray", [symbols(3, "lens"), deed("lift his towel", "or his towel", { did: "rule" })], { at: 0.38, pose: "lens", subject: { thing: "the gloves on the tray", at: 0.565 } }),
+      step(TRAY, "Whose gloves are on the tray", [symbols(3, "lens"), deed("lift his towel", "his towel", { did: "rule" }, 1, { pic: "pole" })], { at: 0.38, pose: "lens", subject: { thing: "the gloves on the tray", at: 0.565 } }),
       step("serve_the_papers", "Serve the papers", [symbols(7, "boot", "lips")], { at: 0.34, pose: "lips", startFrom: [{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }], onFill: [fleeAll(HIM)] }),
       step("past_the_striped_pole", "Past the striped pole", [symbols(3, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the door by the striped pole", at: 0.96 } }),
     ),

@@ -3,11 +3,15 @@
 // it.", and the clue glyph's line was "The story remembers this." for every flag.
 
 import { describe, expect, it } from "vitest";
-import type { EncounterView, PartView } from "@yard/core";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { EncounterView, PartView, RewardGrant } from "@yard/core";
+import { grantText } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
-import { bandOf, partLine, rewardMarks } from "../../src/encounter/band.ts";
-import { partSymbol, words } from "../../src/shared/theme/symbols.ts";
+import { bandOf, partLine, rewardMarks, tabOf } from "../../src/encounter/band.ts";
+import { grantMark, partSymbol, words } from "../../src/shared/theme/symbols.ts";
+import { Given } from "../../src/run/parts.tsx";
 
 function optionalOf(caseId: string) {
   const o = firstTurnSession(noir, caseId).obs();
@@ -29,6 +33,8 @@ describe("an optional step's pay, of each kind", () => {
     expect(tile.reward.map((r) => [r.sym, r.n])).toEqual(marks);
     expect(tile.tip.title).toBe(`${e.optional!.name} · optional`);
     expect(tile.tip.line).toContain(`If it fills: ${pay}`);
+    // And what one does with it (a first half hour, 2026-12-23: "explained by nothing").
+    expect(tile.tip.line).toMatch(/^Beside the case: spend \d of [^.]+ here before it closes\. /);
     expect(tile.tip.line).not.toMatch(/never needs/i);
   });
 
@@ -40,6 +46,33 @@ describe("an optional step's pay, of each kind", () => {
     const elite: PartView = { part: "tip", gold: null };
     expect(rewardMarks([elite])).toEqual([{ sym: "tip", n: null }]);
     expect(partSymbol(elite)).toBe("tip");
+  });
+
+  // Regression (a reader of every sign, 2026-12-24): the Night Exchange's steps pay max health, a card made better, a card
+  // taken out and a rare card, and each wore the casebook's clipboard with no number.
+  it("draws what a step pays as that thing, with its number, on the step's own tab", () => {
+    const o = firstTurnSession(noir, "the_night_exchange").obs();
+    if (o.screen.view !== "encounter") throw new Error("not an encounter");
+    const tab = Object.fromEntries(o.screen.beats.flatMap((b) => b.steps).map((s) => [s.name, tabOf(s.onFillParts).map((t) => `${t.sym} ${t.n ?? ""}`.trim())]));
+    expect([tab["Nell Pacek"], tab["The Ledger's night desk"], tab["Doc Hennessy"], tab["A line cut off in 1921"], tab["Gorski"], tab["Rosa"]]).toEqual([["maxHp +2"], ["upgrade"], ["remove"], ["gift"], ["owed"], ["coin 12"]]);
+  });
+
+  it("draws a reward alike wherever it is paid, and the casebook's clipboard only for what goes into it", () => {
+    const { content } = noir;
+    const grants: readonly RewardGrant[] = Object.values(content.cases).flatMap((c) => [
+      ...c.beats.flatMap((b) => b.steps.flatMap((s) => s.onFill)), ...(c.optional?.reward ?? []), ...c.onClose,
+    ]).flatMap((op) => (op.op === "reward" ? [op.grant] : [])).concat(Object.values(content.cases).flatMap((c) => (c.pays ?? []).flatMap((w) => w.gives ?? [])));
+    expect(new Set(grants.map((g) => g.grant)).size).toBeGreaterThan(5);
+    expect(grants.filter((g) => grantMark(g).sym === "clue" && g.grant !== "exhibit")).toEqual([]);
+    // What a lead's card draws for the same words (run/parts.tsx).
+    const there = (g: RewardGrant): string => /data-sym="([^"]*)"/.exec(renderToStaticMarkup(createElement(Given, { said: grantText(noir, g), size: 20 })))![1]!;
+    const apart = grants.filter((g) => !["exhibit", "nextLead", "rest", "more", "upgraded"].includes(g.grant)).filter((g) => there(g) !== grantMark(g).sym);
+    expect(apart).toEqual([]);
+  });
+
+  it("puts the number of a status a step gives beside its ring", () => {
+    const exposed = { part: "status", status: "exposed", stacks: 3, on: "enemies" } as const satisfies PartView;
+    expect(tabOf([exposed])).toEqual([{ sym: "exposed", faces: [], n: "3" }]);
   });
 
   it("the clue glyph's line is its flag's casebook meaning, and the tip glyph's the story's words", () => {

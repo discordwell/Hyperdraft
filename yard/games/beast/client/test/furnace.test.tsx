@@ -5,6 +5,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -24,6 +25,8 @@ import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
 import { cageOf, layoutOf } from "../table.tsx";
+import { ARCH, HAND } from "../skin/fire-now.ts";
+import { makeFire } from "../skin/scp_457.ts";
 
 const HIT = ACT_THREE_THINGS.gate_fire.moves[1]!.hit;
 const deck = ["duck", "duck", "hello", "hello", "surprise"].map((k) => ({ card: `beast_${k}`, upgraded: false, tier: 0 as const }));
@@ -106,5 +109,18 @@ describe("the Doorman's furnace", () => {
     expect(lit(html)).toEqual([]);
     const unlocked = shutIn(encounterState(pack, { caseId: GATES.queue, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 } as never, 1));
     expect(shown(unlocked, null, size).html).not.toContain('data-region="furnace"');
+  });
+});
+
+// The page lays the card on his fingers, and the figure they belong to is drawn on the stage under it.
+describe("SCP-457's raised hand", () => {
+  it.each([0, 0.1, 0.5, 1])("has its two fingertips where the page's card stands, with %f of the arch burned", (fed) => {
+    const fire = makeFire("fire", () => ({ fed, strikes: false, shut: false, opens: false }));
+    fire.root.scale.setScalar(ARCH.h * 0.92);
+    fire.root.updateMatrixWorld(true);
+    const tips = new THREE.Box3().setFromObject(fire.root.getObjectByName("up")!, true), foot = -0.53 * ARCH.h;
+    expect(tips.max.y - foot).toBeCloseTo((1 - HAND.y) * ARCH.h, 0);
+    expect(tips.min.x).toBeLessThan((HAND.x - 0.5) * ARCH.w);
+    expect(tips.max.x).toBeGreaterThan((HAND.x - 0.5) * ARCH.w);
   });
 });

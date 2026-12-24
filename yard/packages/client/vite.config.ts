@@ -6,7 +6,7 @@
 import { execFile, execFileSync } from "node:child_process";
 import { cpSync, existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { Plugin } from "vite";
+import type { Plugin, Rollup } from "vite";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { runlogHandler } from "../../tools/play-server/handler.ts";
@@ -16,6 +16,7 @@ import type { HomeFile } from "../shell/node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "../shell/node/icons.ts";
 import { withWaitingPage } from "../shell/node/waiting.ts";
 import { carriesItsFiles } from "./scripts/carry.ts";
+import { cuts } from "./scripts/cuts.ts";
 import { firstScripts, weighsFirstScene } from "./scripts/first-scene.ts";
 import { bodyOutlines, madeBodies } from "./scripts/made-bodies.ts";
 import { firstAgain } from "./src/run/first-again.ts";
@@ -94,6 +95,12 @@ function buildCommit(): string | null {
   }
 }
 
+/** The page's head says which commit it is (run/variant.ts `BUILD_COMMIT`). */
+const saysItsCommit = (commit: string | null): Plugin => ({
+  name: "yard-says-its-commit",
+  transformIndexHtml: () => (commit === null ? [] : [{ tag: "meta", attrs: { name: "build", content: commit }, injectTo: "head" }]),
+});
+
 /** The dev server takes the client's run logs as the play server does (tools/play-server), into packages/client/.runlog. */
 function runlogInDev(): Plugin {
   return {
@@ -165,7 +172,7 @@ function firstFiles(): Plugin {
 }
 
 /**
- * Tells the first script where what comes after it is (src/main.tsx `game`): the game's own script, and the place a first
+ * Tells the first script where what comes after it is (src/main.tsx `ahead`): the game's own scripts, and the place a first
  * run opens on. And the other scripts a run's first scene waits for, which a tab left open on an older build has ready
  * before a run begins on this one (the shell's src/app/newest.ts `bring`).
  */
@@ -176,10 +183,11 @@ function comesNext(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler: (_html, ctx) => {
-        const scripts = firstScripts(ctx.bundle ?? {}).filter((c) => !c.isEntry);
-        const game = scripts.find((c) => c.facadeModuleId?.endsWith("/src/game.tsx") === true)?.fileName;
+        const bundle = ctx.bundle ?? {};
+        const after = (come: readonly Rollup.OutputChunk[], here: readonly Rollup.OutputChunk[]) => come.filter((c) => !here.includes(c)).map((c) => c.fileName);
+        const [title, game, scene] = [firstScripts(bundle, "title"), firstScripts(bundle, "game"), firstScripts(bundle)];
         const place = carries.picture(carries.opens()[0]!);
-        const named = [["game", game], ["place", place], ...scripts.filter((c) => c.fileName !== game).map((c) => ["scene", c.fileName] as const)] as const;
+        const named = [...after(game, title).map((f) => ["game", f] as const), ["place", place] as const, ...after(scene, game).map((f) => ["scene", f] as const)];
         return named.flatMap(([name, file]) => (file == null ? [] : [{ tag: "meta", attrs: { name, content: `./${file}` }, injectTo: "head" as const }]));
       },
     },
@@ -191,16 +199,25 @@ const inDev = async (): Promise<Record<string, string>> => ({ __BODIES__: JSON.s
 
 const carries = carriesItsFiles(PUBLIC, OUT);
 const COMMIT = buildCommit();
+// Vite writes every such name of the environment into each script that reads one of them.
+delete process.env["VITE_YARD_COMMIT"];
+const files = cuts();
 
 export default defineConfig(async ({ command }) => ({
   base: "./",
-  plugins: [react(), carries, wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace(), firstFiles(), comesNext(), buildFile(COMMIT), weighsFirstScene(PUBLIC, carries.opens)],
-  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(COMMIT), ...(command === "serve" ? await inDev() : {}) },
+  plugins: [react(), files, carries, wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace(), firstFiles(), comesNext(), saysItsCommit(COMMIT), buildFile(COMMIT), weighsFirstScene(PUBLIC, carries.opens)],
+  define: command === "serve" ? await inDev() : {},
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },
   build: {
-    // The rules, the content and the protocol are plain modules: one a script does not use goes with the part that does.
-    rolldownOptions: { treeshake: { moduleSideEffects: [{ test: /packages\/(core|content-noir|mechanics|protocol|wiki)\/src\/|games\/four-dollars\/wiki\//, sideEffects: false }] } },
+    rolldownOptions: {
+      // The rules, the content and the protocol are plain modules: one a script does not use goes with the part that does.
+      treeshake: { moduleSideEffects: [{ test: /packages\/(core|content-noir|mechanics|protocol|wiki)\/src\/|games\/four-dollars\/wiki\//, sideEffects: false }] },
+      // One name more that a file hands out letters none of the others anew.
+      output: { minifyInternalExports: false, codeSplitting: { groups: [{ name: files.fileOf, debugName: "cuts", includeDependenciesRecursively: false }] } },
+    },
+    // A file's name is of its own bytes alone (scripts/cuts.ts).
+    chunkImportMap: true,
     outDir: "dist",
     target: "es2023",
     sourcemap: true,

@@ -4,7 +4,7 @@
 //   text under 11 px;
 // - a tap on a tab raises the card's whole face, raising never plays, and a tap on its PLAY plays it; a hold reads it;
 // - a finger's drag of a tab onto its enemy plays it; a tap on a card, then on its foe's plate, plays it there;
-// - the title and the new run keep every control in the window; the scry's tray keeps clear of DONE; a foe's panel
+// - the title keeps every control in the window; the scry's tray keeps clear of DONE; a foe's panel
 //   draws its chips a tap's size and its WIKI in sight;
 // - a tap on an intent opens its words pinned with a close mark, and the tap that closes them presses nothing;
 // - the phone turned upright draws "Turn the phone." over the page, and turned back the fight is as it was;
@@ -251,9 +251,9 @@ test("a card reward on a small phone draws no word under 11 px", async ({ page }
 });
 
 // Regression (unit hermark-phone, verify r2): the title's row of WIKI, SETTINGS and CREDITS ran past the window's foot
-// at 750 by 340 and 800 by 360, and at 844 by 390 with CONTINUE or THE LAST RUN over NEW RUN, cut off by the title's
-// hidden overflow; the new run's BACK ran 5 px past the foot at 750 by 340.
-test("the title and the new run keep every control in the window, with a run to continue and without", async ({ page, browserName }) => {
+// at 750 by 340 and 800 by 360, and at 844 by 390 with CONTINUE or THE LAST RUN over the rest, cut off by the title's
+// hidden overflow.
+test("the title keeps every control in the window, with a run to continue and without", async ({ page, browserName }) => {
   // Twelve page loads, some 15 s apiece on a busy machine.
   test.setTimeout(480_000);
   const errors = watchErrors(page);
@@ -272,17 +272,10 @@ test("the title and the new run keep every control in the window, with a run to 
       await page.setViewportSize(size);
       await restart();
       const at = `${kept?.join(" ") ?? "no save"} at ${size.width}x${size.height}`;
-      await expect(page.locator("[data-region=title] [data-control=new-run]")).toBeVisible();
+      await expect(page.locator("[data-region=title] [data-control=hard]")).toBeVisible();
       if (kept !== null) await expect(page.locator("[data-region=title] [data-control=continue]")).toHaveCount(1);
       expect(await offWindow(page, "[data-region=title]"), `the title, ${at}`).toEqual([]);
       expect(await coveredControls(page), `the title, ${at}`).toEqual([]);
-      if (kept === null) {
-        await tap(f, await centre(page, "[data-control=new-run]"));
-        await expect(page.locator("[data-region=title]")).toHaveCount(0);
-        await page.waitForTimeout(300);
-        expect(await offWindow(page, "body"), `the new run, ${at}`).toEqual([]);
-        expect(await coveredControls(page), `the new run, ${at}`).toEqual([]);
-      }
     }
   }
   expect(real(errors)).toEqual([]);
@@ -597,7 +590,7 @@ test.describe("the fight on a phone", () => {
       });
       expect(overRail, `${f.id} at ${size.width}x${size.height}: rows over the IN PLAY rail`).toBe(0);
     }
-    await expect(page.locator('[data-region="in-play"] button')).toHaveText(/MORE/);
+    await expect(page.locator('[data-region="in-play"] button')).toHaveText(/^\+?\d+$/);
     await expect(page.locator("[data-scene-chips]")).not.toHaveCount(0);
   });
 
@@ -843,7 +836,7 @@ for (const direct of [false, true]) {
     test.setTimeout(480_000);
     const errors = await open(page, null);
     const f = await finger(page, browserName);
-    await tap(f, await centre(page, "[data-control=guided]"));
+    await tap(f, await centre(page, "[data-control=tutorial]"));
     await settle(page);
     // Where nothing is marked a turn is ended as it stands, and AGAIN marks the way.
     const [note, solved] = [page.locator("[data-region=guide] [data-lesson]"), page.locator('[data-lesson="6"][data-right=true]')];

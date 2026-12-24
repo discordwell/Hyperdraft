@@ -10,7 +10,8 @@ Then each idea was laid over the rules in a throwaway script and played by hand 
 turn better is under "Tried and not kept". A small count came after that, for the price alone.
 
 Numbers are for Hard, Regular's in brackets. Regular's follow what these rooms had there, about two thirds of
-Hard's, and nobody has played or counted them.
+Hard's, and nobody has counted them: a middling
+deck's first turns in the Ditch and in Private View asked the same there as on Hard.
 
 | Room | From now on | Asks | Its sign |
 |---|---|---|---|
@@ -264,7 +265,7 @@ as they step in (`onIn`).
 | The sentence | | "The landing that clears a room costs you 8 health for each one it fells." |
 | Under it | | "With most hand tricks on the bar you pay 25 coin each instead, with most flips a card each. Block doesn't stop it, and the landing that wins costs nothing." |
 | The sign | `cloth` 2 and a kind: the one the bar has most of, and how many more than of the next. No number while two are level, nor on the map. One mark, what emptying the room would cost with the line as it is, for those who still stand: `costs` −16, or `coin` 50, or `short` 2, and half of that with one left standing. In the colour of a loss while this line would empty the room. In the last room it rests | "−16 of your health", "50 of your coin" or "2 off your next hand" |
-| LAND, it empties the room | health −16, where it is health | "It clears the room: you lose 16 health." or "It clears the room: they take 50 coin as they step in." or "Who steps in cuts two cards from your next hand." |
+| LAND, it empties the room | health −16, or under the button `cloth` with `coin` 50 or `short` 2; nothing while it leaves somebody up | "It clears the room: you lose 16 health." or "It clears the room: they take 50 coin as they step in." or "Who steps in cuts two cards from your next hand." |
 | NEXT IN | their faces; while hand tricks or flips are ahead `fee` 50 or `shorthanded` 2, for both of them together | "If most of that landing is hand tricks they take 25 coin for each one it fells; if it's flips, a card." |
 | RIDE ON | nothing of the place | |
 
@@ -401,8 +402,11 @@ on top.
 Two fights a deck tell a room that has become dearer from one that hasn't, and health to about 3. They say nothing about
 whether a turn asks something: that comes from playing. The player who counts doesn't see further than its next turn
 either. At Next in Line it fells two for 8 health on turn 1 nearly every time, also where one a turn would have cost it
-nothing. In Private View three strong decks that nobody could hurt put the price off and took eleven or twelve turns:
-the 5.5 come from there.
+nothing. In Private View three strong decks took eleven or twelve turns, and the 5.5 come from there. It isn't the room: that
+player hands a turn that costs health to a search that would rather let a line grow, and one of them rode on for six turns
+with 2,700 on the line, enough for the room.
+
+As built they were counted once more, one fight a deck: [level.md](level.md) has the rows, and they say the same.
 
 To make a room dearer or cheaper, turn its own number and not their health: the 500 of the Ditch (less is tighter), the
 8 for two in the line, the 8 a head, the tenth of the drag.
@@ -417,6 +421,9 @@ To make a room dearer or cheaper, turn its own number and not their health: the 
   what this line would be paid with, health, coin or cards.
 - **What a landing pays goes once for all who step in** (`paid` on a `SpotArrival`): NEXT IN reckoned coin and cards for
   each of them, and a place where no landing let them in still took them.
+- **In Private View LAND names coin and cards too.** The design had only the health on the button, and coin or cards in the
+  sign and in NEXT IN. With five standing, 125 coin read on the button as 0. So the mark hangs under LAND, as it does at
+  More Attendants, by the number that falls, and it is gone while the landing leaves somebody up.
 - **A landing on all of them is priced before its blow** (`landingOnAll` in `landing.ts`). A card that lands on everybody
   asked the place for its price after the blow, when those who had stepped in stood there already, so it would have paid
   nothing at Next in Line and in Private View.
