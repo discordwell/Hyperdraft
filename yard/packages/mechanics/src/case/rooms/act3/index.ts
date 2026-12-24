@@ -26,4 +26,4 @@ import { tradeRule } from "./trade.ts";
 import { wakeRule } from "./wake.ts";
 import { wetRule } from "./wet.ts";
 
-export const act3Rooms: readonly RoomRule[] = [sleepersRule, returnedRule, stiffRule, tradeRule, lapsRule, tenCardsRule, wakeRule, lotRule, chairsRule, onTheAirRule, gatesRule, coversRule, grudgeRule, seanceRule, cartRule, fireRule, hatRule, mirrorRule, headlineRule as RoomRule, wetRule as RoomRule, goesFirstRule, firstTagRule, boxedRule as RoomRule, spinsOnRule];
+export const act3Rooms: readonly RoomRule[] = [sleepersRule, returnedRule, stiffRule, tradeRule, lapsRule, tenCardsRule, wakeRule, lotRule, chairsRule, onTheAirRule, gatesRule, coversRule, grudgeRule, seanceRule, cartRule, fireRule, hatRule, mirrorRule, headlineRule as RoomRule, wetRule as RoomRule, goesFirstRule, firstTagRule, boxedRule as RoomRule, spinsOnRule as RoomRule];

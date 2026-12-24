@@ -17,17 +17,20 @@ const AN_ENERGY = 18;
 const AN_ENERGY_ON_HARD = 26;
 /** On Hard the house takes its stake first, so a card that costs nothing is no way out of a red. */
 const STAKE = 14;
-const rule = (each: number, stake = 0): CaseRules => ({ says: { line: `On red, ${stake > 0 ? `you pay ${stake}, and ${each} more for each energy your next card costs` : `what your next card costs hits you, ${each} an energy`}. On black, it's yours.`, short: stake > 0 ? `Red: ${stake}, +${each} an energy` : `Red hits for ${each} an energy`, sign: { pic: "fist", n: stake > 0 ? `+${each}` : each } } });
+/** What he offers on turn 1, on Hard: this much energy next turn, and a stake that is as much again on every red. */
+const TO_PLAY_HIGHER = 2;
+const inShort = (each: number, stake: number): string => `Red: ${stake}, +${each} an energy`;
+const rule = (each: number, stake = 0): CaseRules => ({ says: { line: `On red, ${stake > 0 ? `you pay ${stake}, and ${each} more for each energy your next card costs` : `what your next card costs hits you, ${each} an energy`}. On black, it's yours.`, short: stake > 0 ? inShort(each, stake) : `Red hits for ${each} an energy`, sign: { pic: "fist", n: stake > 0 ? `+${each}` : each } } });
 const topCost = (per: number, base = 0) => ({ base, per, of: { count: "topCost" } }) as const;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
 const red = onHard([attack(topCost(AN_ENERGY_ON_HARD, STAKE))], action("comes_up_red", "Red: You Pay", [attack(topCost(AN_ENERGY))], "hook"));
+/** The same once you play higher. */
+const higher = action("comes_up_red_higher", "Red: You Pay", [attack(topCost(AN_ENERGY_ON_HARD, 2 * STAKE))], "hook");
 /** You collect, and he has the rake in his hand: with the wheel looked into it is black every time, and on Hard that is no truce. */
 const RAKE = 18;
-/** On Hard the house stands you one before the first card is turned: energy for your next turn, and cards that may miss in it. At 4 or 5 Drunk he is dearer than he was. */
-const ONE_ON_THE_HOUSE = 3;
-const stands = onTheCase("lips", action("stands_you_a_drink", "Stands You a Drink", [{ op: "addDrunk", n: ONE_ON_THE_HOUSE }, { op: "nextEnergy", n: 1 }]));
+const raises = onTheCase("lips", action("raises_the_stake", "Raises the Stake", [{ op: "nextEnergy", n: TO_PLAY_HIGHER }, { op: "mech", id: "case", ev: "stake", n: STAKE }]));
 const yours = { op: "nextEnergy", n: topCost(1) } as const;
 const black = onHard([attack(RAKE), yours], action("comes_up_black", "Black: You Collect", [yours]));
 /** The same where red was due and you have looked into his wheel. */
@@ -37,11 +40,11 @@ const people: readonly EnemyDef[] = [
   {
     id: ORR, name: "Valentine Orr", named: true, acts: [3], role: "elite", hp: 150, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     // The wheel looked into, it comes up black for the next red.
-    pattern: also(cycle([], [red, black], [onceFilled("the_wheel", red, turned)]), stands),
+    pattern: also(cycle([], [red, black], [onceFilled("the_wheel", red, turned), onceFilled("the_wheel", higher, turned)]), raises),
   },
 ];
 
-const SPINS_ON = { id: "spins_on", turned: turned.id, onBlack: { moves: [black.id, turned.id], short: "Black: what it costs is yours", sign: { pic: "energy", n: "+1" } } };
+const SPINS_ON = { id: "spins_on", turned: turned.id, onHigher: { from: red.id, to: higher.id, short: inShort(AN_ENERGY_ON_HARD, 2 * STAKE) }, onBlack: { moves: [black.id, turned.id], short: "Black: what it costs is yours", sign: { pic: "energy", n: "+1" } } };
 
 export const croupier: Fight = {
   kase: {
@@ -50,7 +53,7 @@ export const croupier: Fight = {
     place: { plate: "bg/case/the_croupier", mirror: false, ways: [] },
     opening: null,
     people: [],
-    enemies: [{ ...slot(ORR), hardAtIt: stands.id }],
+    enemies: [{ ...slot(ORR), hardAtIt: raises.id }],
     waves: [wave([slot(USHER)], 3), wave([slot(USHER)], 5)],
     scene: { name: "The Members' Room", pattern: null },
     faceUp: 1,

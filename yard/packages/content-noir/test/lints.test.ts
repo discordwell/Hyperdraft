@@ -160,8 +160,8 @@ describe("lint 14: every case with enemies has a last wave, no earlier than turn
   });
 
   // Rule 176: a step's on-fill effect calls the next wave (rule 138), and a room that holds so many calls until it is full
-  // (`upTo`: Going Up's car). No other case effect does.
-  it("only a step's on-fill effect calls the next wave, and a room that holds so many", () => {
+  // (`upTo`: Going Up's car). No other case effect does. A man does only where you can stop him (the Recorder's page).
+  it("only a step's on-fill effect calls the next wave, a room that holds so many, and a man you can stop", () => {
     const calls = (effect: Effect) => opsIn(effect).some((op) => op.op === "call" && op.upTo === undefined);
     const bad = cases.flatMap((c) => [
       ...(c.optional !== null && calls(c.optional.reward) ? [`${c.id} optional`] : []),
@@ -169,7 +169,7 @@ describe("lint 14: every case with enemies has a last wave, no earlier than turn
       ...(calls(c.onClose) ? [`${c.id} onClose`] : []),
       ...(c.scene.pattern?.actions.filter((a) => calls(a.effect)).map((a) => `${c.id} scene ${a.id}`) ?? []),
     ]);
-    const enemies = Object.values(content.enemies).flatMap((e) => e.pattern.actions.filter((a) => calls(a.effect)).map((a) => `${e.id} ${a.id}`));
+    const enemies = Object.values(content.enemies).flatMap((e) => e.pattern.actions.filter((a) => a.answer === undefined && calls(a.effect)).map((a) => `${e.id} ${a.id}`));
     expect([...bad, ...enemies]).toEqual([]);
   });
 
