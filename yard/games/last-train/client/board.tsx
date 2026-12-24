@@ -100,13 +100,13 @@ const FLAPS_HEARD = { name: { sound: "board.flap" satisfies TrainSound }, small:
 /** How wide a flap is: a boss's name as large as the page has room for, a hard fight's foe smaller. */
 const FLAP_AT = { desk: { boss: 46, hard: 27 }, phone: { boss: 24, hard: 16 } } as const;
 
-type At = { readonly left: number; readonly right: number; /** The ground it stands on: from the rail's plates down to the hand's rack, which its posts go behind. */ readonly top: number; readonly foot: number };
+type At = { readonly left: number; readonly right: number; /** Where the first of the foes stands: a board that stands still stands clear of him. */ readonly clear: number; /** The ground it stands on: from the rail's plates down to the hand's rack, which its posts go behind. */ readonly top: number; readonly foot: number };
 
 /** The board with a name on it, going by from the left as the land does. */
-function Passing(props: { readonly name: string; readonly by: Coming; readonly at: At; readonly phone: boolean; readonly onGone: () => void }) {
-  const { board, how } = props.by;
+function Passing(props: { readonly name: string; readonly how: Coming["how"]; readonly board: NonNullable<Coming["board"]>; readonly at: At; readonly phone: boolean; readonly onGone: () => void }) {
+  const { board, how } = props;
   const cells = [...props.name].length;
-  const wide = props.at.right - props.at.left;
+  const wide = (board.stands ? props.at.clear : props.at.right) - props.at.left;
   const u = Math.min(FLAP_AT[props.phone ? "phone" : "desk"][how === "hard" ? "hard" : "boss"], (0.9 * wide) / (cells * (1 + FLAP.gap) + 1));
   const { w, h } = boardSize(cells, u);
   // On the open ground, over the middle of it, so its posts are seen to stand.
@@ -140,7 +140,8 @@ export function NameBoard(props: { readonly m: Parameters<typeof comingIn>[0]; r
   const { m, enc, day } = props;
   const store = useStore();
   const [by] = useState(() => (props.opens && !store.clock.frozen() ? comingIn(m, enc, day) : null));
-  const [gone, setGone] = useState(by === null);
+  const board = by?.board ?? null;
+  const [gone, setGone] = useState(board === null);
   const pressed = m.shell.hurried === true;
   const boss = enc.enemies[0];
   const over = (): void => {
@@ -148,8 +149,8 @@ export function NameBoard(props: { readonly m: Parameters<typeof comingIn>[0]; r
     props.onGone();
   };
   useEffect(() => {
-    if (by === null) props.onGone();
-    else if (by.how !== "hard") comesNow(enc.case.id as string, fightOf(m, day), store.sessionMode() === "run");
+    if (board === null) props.onGone();
+    if (by !== null && by.how !== "hard") comesNow(enc.case.id as string, fightOf(m, day), store.sessionMode() === "run");
   }, []);
   // He is heard as he comes up beside her: at once where a press has him there.
   const heard = useRef(false);
@@ -164,11 +165,11 @@ export function NameBoard(props: { readonly m: Parameters<typeof comingIn>[0]; r
   useEffect(() => {
     if (pressed && !gone) over();
   }, [pressed]);
-  if (by === null || gone || pressed || boss === undefined) return null;
+  if (by === null || board === null || gone || pressed || boss === undefined) return null;
   return (
     <div style={{ position: "absolute", left: props.at.left, width: props.at.right - props.at.left, top: 0, height: props.at.foot, overflow: "hidden", pointerEvents: "none" }}>
       <FlapsCss />
-      <Passing name={boss.name} by={by} at={{ ...props.at, left: 0, right: props.at.right - props.at.left }} phone={props.phone} onGone={over} />
+      <Passing name={boss.name} how={by.how} board={board} at={{ ...props.at, left: 0, right: props.at.right - props.at.left, clear: props.at.clear - props.at.left }} phone={props.phone} onGone={over} />
     </div>
   );
 }

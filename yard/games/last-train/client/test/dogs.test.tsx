@@ -50,6 +50,17 @@ describe("a pack beside the train", () => {
     }
   });
 
+  // Regression (a film, 2026-12-23): the Hangman went on past a train he had beaten, and his crane rose off the rail to go
+  // round the place where he had stood.
+  it("goes round nobody while all of them go on ahead together", () => {
+    const bearing = new Bearing();
+    const [he, his] = [dog("e1", 600, "enemy/hangman"), dog("e2", 1000, "enemy/hook_car")];
+    for (let on = 0; on <= 900; on += 10) {
+      bearing.saw("e2", 1000 - on, 600, on);
+      expect(bearing.carry(his, still, 0, [he, his]).dy, `${on} px on`).toBe(0);
+    }
+  });
+
   // Regression (filmed, 2026-12-23): three hounds howled with one voice.
   it("howls with three throats, each his own the whole fight", () => {
     const enemies = [4, 5, 6].map((uid) => ({ uid, enemy: "hound", intent: null }));

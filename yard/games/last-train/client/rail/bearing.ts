@@ -102,9 +102,13 @@ export class Bearing {
     return at !== undefined && Math.abs(at.x - f.feet.x) >= by * f.height;
   }
 
-  /** Where a foe's drawing stands on the stage this frame. */
-  saw(who: FigureId, x: number, y: number): void {
-    this.drawn.set(who, { x, y: y - (this.round.get(who) ?? 0) });
+  /**
+   * Where a foe's drawing stands on the stage this frame; `on`: px all of them have gone on ahead together, in which none
+   * passes another. Regression (a film, 2026-12-23): the Hangman went on past a train he had beaten, and his crane rose off
+   * the rail to go round the place where he had stood.
+   */
+  saw(who: FigureId, x: number, y: number, on = 0): void {
+    this.drawn.set(who, { x: x + on, y: y - (this.round.get(who) ?? 0) });
   }
 
   clear(): void {
