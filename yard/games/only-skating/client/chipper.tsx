@@ -41,6 +41,9 @@ const LID = 0.45;
 /** The size a card is drawn at before it is made as small as the mouth. */
 const MEAL = { w: 150, h: 210 } as const;
 
+/** On the machine while a card is up that it won't have: a press there is no press on the stage behind it. */
+export const REFUSES = "data-refuses";
+
 /** The act that feeds it this card now, or null: the card is not one it takes, or it has had its card. */
 export function feedOf(legal: readonly Legal<Shape>[], uid: number): ActionKey | null {
   return legal.find((l) => l.action.t === "mech" && (l.key as string) === `mech:line:feed:${uid}`)?.key ?? null;
@@ -106,6 +109,8 @@ export function Chipper(props: { readonly view: ChipperView; readonly layout: Pi
   const reach = { ...r, y: Math.round(r.y - r.h * LID), h: Math.round(r.h * (1 + LID)) };
   const chew = props.pops.filter((p) => p.relic === PART).at(-1);
   const lit = takes !== null;
+  // A card is up that it won't have: it stands over the stage, which waits for that card.
+  const refuses = !lit && picked !== null && !view.fed;
   // The last card it could have had: it is in no pile by the time it is chewed.
   const meal = useRef<CardFace | null>(null);
   if (lit && props.meal !== null) meal.current = props.meal;
@@ -149,11 +154,11 @@ export function Chipper(props: { readonly view: ChipperView; readonly layout: Pi
       </div>
       {!view.fed && <div data-drop={DROP.chipper} aria-hidden="true" style={{ ...at(reach), pointerEvents: "none" }} />}
       {lit && picked !== null ? (
-        <ActionButton actionKey={takes} tip={tip} control={CONTROL.feed} style={{ ...at(reach), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", borderRadius: 10, cursor: "pointer", zIndex: "calc(var(--z-live) + 1)", outline: "3px solid var(--hot)", outlineOffset: 2 }}>
+        <ActionButton actionKey={takes} tip={tip} control={CONTROL.feed} style={{ ...at(reach), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", borderRadius: 10, cursor: "pointer", zIndex: "calc(var(--z-live) + 1)", outline: `3px ${over ? "solid" : "dashed"} var(--hot)`, outlineOffset: 2 }}>
           {null}
         </ActionButton>
       ) : (
-        <span {...tip} role="img" aria-label={`${PARTS[PART].name}. ${restLine(view.fed)}`} style={{ ...at(r), cursor: "help" }} />
+        <span {...tip} {...(refuses ? { [REFUSES]: "" } : {})} role="img" aria-label={`${PARTS[PART].name}. ${restLine(view.fed)}`} style={{ ...at(refuses ? reach : r), cursor: "help", ...(refuses ? { zIndex: "calc(var(--z-live) + 1)" } : {}) }} />
       )}
     </>
   );

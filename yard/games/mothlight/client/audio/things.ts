@@ -235,14 +235,6 @@ export const THINGS = {
   ),
 
   // A fight: the water parts. A hard one, and a keeper, from further down.
-  "fight.begins": fx("effects", 1700, -7, 1, (s) =>
-    room(s, 1.4, 1300, -8, (d) => {
-      slosh(d, 0, 1.0, 420, 1100, 1.2, 7);
-      warmth(d, 0.05, hz("D3"), 0.35, 1.4, 0.4);
-      warmth(d, 0.05, hz("A3"), 0.35, 1.4, 0.35);
-      warmth(d, 0.2, hz("D4"), 0.35, 1.2, 0.25);
-    }),
-  ),
   "fight.hard": fx("effects", 2400, -4, 1, (s) =>
     room(s, 1.8, 1000, -7, (d) => {
       thud(d, 0, 78, 0.8, 0.8);

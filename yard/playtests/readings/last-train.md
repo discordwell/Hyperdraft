@@ -1,10 +1,10 @@
-# Last Train: the Riverboat Queen's second game (live since 12:31, 99f4f62a10), read by 12:42 UTC on 24 December 2026
+# Last Train: Milk It, Moove Over and Go Down Swinging (live since 12:49, 52aa14755), read by 13:29 UTC on 24 December 2026
 
-- **On Hard a strong human should win about seven runs in ten.** Our strongest test player won 14 of 20 and one with a person's habits 12, on a build of this morning.
-- **At half her health the Queen bets on your Block, and a person sees it.** Three readers who had never met her said so from the blue chip and the shield on her sign, before anybody pointed at them. Two of them would have laid out just the Block she asked for.
-- **Why she changes is a guess.** Her box names the half only when it can come before the bet is won. A reader whose bet was won first had read that she would bet 40 next, and got a blue 12.
-- **Her second game is short.** She falls in about seven turns, and only two of them are on Block. In ten fights of 24 it was one turn or none. It is also the easier one: more than half of the bets on Block are won, and about a quarter of those on damage.
-- **The Copy Works asks how hard you let your own train work.** Half of the decks lose hardly anything to it, three strong trains lost about 50 health. Its sword shows only its own hit now, so that the sum is right.
-- **What to change first:** let the Queen's red box always say what happens at half her health. If her second game is to be felt more, let it begin at two thirds.
-- **Then the first two fights,** which still take about 20 health together.
-- How: the Queen was fought from 24 starts of `?trial&start=queen` by our strongest test player, and three readers looked at pictures of the live page. The whole runs are 40 on Hard on f489b6751, by two test players that see only what a player sees. Whole runs with the two new bosses in them were not played.
+- **On Hard a strong human should win about two runs in three.** A test player with a person's habits won 13 of 20, and 13 of the same 20 again when it took every one of the three new cards it was offered.
+- **The three new cards are taken about every second time and used on one side only.** They are played and hardly ever coupled, Moove Over not once. Gone on with from the same turn, a fight ends with 6 to 8 health less when one of them is coupled instead of played; with Cowhand it is 2 less.
+- **No turn with one of them runs away.** The biggest was seven cards.
+- **The first two fights take 19 health together,** as before. Nobody dies there and nobody gets by for nothing. The Brand Crew costs twice what the Heelers do as a first fight. The new cards cannot change that: hardly anybody has one by the second fight.
+- **At half her health the Queen bets on your Block, and a person sees it.** Why she changes is a guess, and her second game is short: only two turns of it are on Block. Both are being changed.
+- **Nobody ends in Act 1.** Of the seven lost runs two end in Act 2 and five in Act 3, three of those at The Devil Himself and two at the Vultures.
+- **What to change first:** the coupled sides of these three, Moove Over's before the others. Then the first two fights, which nobody gets by for nothing.
+- How: 40 whole runs on Hard by the player with habits, from 20 starts, and the first two fights of 40 starts by it and by our strongest test player. For the two sides of a card, 109 fights of its first 20 runs were gone on with both ways from the same turn, by the same player. The Queen was read on 99f4f62a10. Nobody has played these cards by hand.

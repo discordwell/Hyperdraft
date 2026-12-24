@@ -254,6 +254,8 @@ function toAction(setup: RunExampleSetup, labels: RunLabels, state: GameState, a
       return { t: "finishStudy" };
     case "choose":
       return { t: "chooseCard", card: cardOfLabel(labels, a.card) };
+    case "takeOff":
+      return { t: "chooseStep", step: a.step };
     case "doneChoosing":
       return { t: "doneChoosing" };
   }

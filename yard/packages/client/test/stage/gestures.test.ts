@@ -58,4 +58,29 @@ describe("what he does as a card is played", () => {
     expect(at(200)).toMatchObject({ pose: "guard", x: 300 });
     expect(at(200).bends ?? null).toBeNull();
   });
+
+  // Regression (2026-12-24): The Big Picture's blow on a Hunch: he slid at the man with his hand at his chin, and the man fell back from nothing.
+  it("goes and strikes with his fist when the play has a blow though the card is no Attack", () => {
+    const plays = (pose: "boot" | "book", gesture: Gesture | null, reduced: boolean) => {
+      const d = new Director({ playPose: () => pose, attackOf: () => null, playTarget: () => null, hasArt: () => true, painted: (who) => who === "augie", gesture: () => gesture });
+      d.place(scene, 0);
+      d.reduced = reduced;
+      d.blowAt = 700;
+      d.blowOn = 1;
+      d.playCard(7, 100);
+      const said = d.rigs.get("augie")!.pose.at(250);
+      d.hit(1, 10, 0, "augie", 700, 300);
+      d.playEnd(1000);
+      const at = (t: number) => sample(d.rigs.get("augie")!, t, { now: 0, reduced, drunk: 0, idles: false, level: d.level, scale: 1 });
+      return { said, pose: at(705).pose, x: at(705).x, home: at(2500).x, rests: at(2500).pose };
+    };
+    for (const reduced of [false, true]) {
+      const attack = plays("boot", null, reduced);
+      for (const g of [null, ...Object.values(GESTURES)]) {
+        const he = plays("book", g, reduced);
+        expect({ ...he, said: "" }).toEqual({ ...attack, said: "" });
+        if (g !== null && !reduced) expect(he.said).toBe(g.bodies.filter(([t]) => t <= 150).at(-1)![1]);
+      }
+    }
+  });
 });
