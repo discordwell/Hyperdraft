@@ -221,6 +221,11 @@ export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Span => {
   const reach = spanOf(look.figureArt(f.enemy)), span = partyOf(f.enemy) === "swarm" ? { ...reach, left: Math.max(reach.right, reach.left - HEAPS) } : reach;
   return f.apart === true ? { ...span, left: span.left + APART } : span;
 };
+/** What of its room a foe covers as it stands: one whose body is out of a file may keep more ground than he has (`KEEPS`, bodies.ts `reach`). */
+const coversOf = (f: Pick<LaidFoe, "enemy" | "apart">): Reach => {
+  const room = roomOf(f), has = REACHES[figureId(look.figureArt(f.enemy)) ?? ""] ?? room;
+  return { left: Math.min(room.left, has.left), right: Math.min(room.right, has.right) };
+};
 /** What a place has standing on a foe it sets apart from the others (mechanics/line/spots2.ts). */
 const SET_APART = "across";
 
@@ -329,16 +334,16 @@ export function apart(xs: readonly number[], d: number, most = Infinity, least =
   return runs.flatMap((r) => Array.from({ length: r.n }, () => Math.max(least, Math.min(r.at, end)))).map((at, i) => at + i * d);
 }
 
-/** How far foes step after their healths, and, where more than four stand, how much of the narrower of two may come before the other by it. */
+/** How far foes step after their healths, and, where more than four stand, how much of the narrower's room may come before the other by it. */
 const FOLLOWS = 0.7, BEFORE = 0.4;
 /** What two foes side by side keep between them, px, so that no whole pixel their feet and heights are rounded to puts one over the other. */
 const ROUNDED = 2;
 /**
  * Where foes standing at `row` stand once they have stepped towards `mids`, all by one share of their way: none comes
- * before another by it, or in a crowd by more than `BEFORE` of the narrower's drawing (`left` and `right` of his feet), and
- * none leaves a page `w` wide. Pure.
+ * before another by it, or in a crowd by more than `BEFORE` of the narrower's room (`wide`), by what each covers `left`
+ * and `right` of his feet, and none leaves a page `w` wide. Pure.
  */
-function stepped(row: readonly number[], mids: readonly number[], left: readonly number[], right: readonly number[], w: number): number[] {
+function stepped(row: readonly number[], mids: readonly number[], left: readonly number[], right: readonly number[], wide: readonly number[], w: number): number[] {
   let share: number = FOLLOWS;
   /** No more of the way than takes `now` by `by` down to `least`. */
   const no = (now: number, by: number, least: number): void => {
@@ -347,7 +352,7 @@ function stepped(row: readonly number[], mids: readonly number[], left: readonly
   row.forEach((x, i) => {
     no(w - x - right[i]!, mids[i]! - x, 0);
     if (i === 0) return;
-    const before = i - 1, gap = x - row[before]!, narrower = Math.min(left[i]! + right[i]!, left[before]! + right[before]!);
+    const before = i - 1, gap = x - row[before]!, narrower = Math.min(wide[i]!, wide[before]!);
     no(gap, gap - (mids[i]! - mids[before]!), right[before]! + left[i]! + (row.length > 4 ? -BEFORE * narrower : ROUNDED));
   });
   return row.map((x, i) => x + (mids[i]! - x) * share);
@@ -474,7 +479,8 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
   // foe on the floor steps after his own (`stepped`).
   const theirs = theirsFrom(W, place), least = Math.min(PLATE_HOLDS + GAP, (to - theirs) / Math.max(1, foes.length));
   const mids = apart(rowX, least, to - least / 2, theirs + least / 2);
-  const feetX = stepped(rowX, rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : mids[i]!)), reach, widths.map((wide, i) => wide - reach[i]!), W);
+  const covers = foes.map(coversOf);
+  const feetX = stepped(rowX, rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : mids[i]!)), heights.map((h, i) => h * covers[i]!.left), heights.map((h, i) => h * covers[i]!.right), widths, W);
   const bounds = mids.map((x, i) => ({ lo: i === 0 ? theirs : (mids[i - 1]! + x) / 2, hi: i === mids.length - 1 ? to : (x + mids[i + 1]!) / 2 }));
   const stoneY = kerb.y + kerb.iron;
   const lineX = W < LINE_FROM.under ? LINE_FROM.narrow : LINE_FROM.act;
