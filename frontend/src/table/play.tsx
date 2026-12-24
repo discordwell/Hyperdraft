@@ -648,7 +648,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       return;
     }
     const twice = s.lone ?? s.again;
-    if (twice && id === s.hold?.source) { // raised to answer them, or to be used: again does it, but not the second of two quick ones
+    // Raised to answer them, or to be used: again does it, on itself or on what it is shown to bring, but not the second of two quick ones.
+    if (twice && (id === s.hold?.source || onGhost(x, y))) {
       if (at - markedAt.current > TWICE_MS) make(twice);
       return;
     }
@@ -1062,6 +1063,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
 const inside = (r: DOMRect | undefined, x: number, y: number): boolean => !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && r.width > 0;
 const within = (el: Element | null | undefined, x: number, y: number): boolean => inside(el?.getBoundingClientRect(), x, y);
+/** On something that only stands there as the move in hand would leave it. A finger that touched the soldier a power would call put the power away (2026-12-24). */
+const onGhost = (x: number, y: number): boolean => [...document.querySelectorAll('.t-board [data-ghost]')].some((e) => within(e, x, y));
 
 /** Which gap of a row a point is in: how many of its cards stand to the left. Ghosts do not count. */
 function gapAt(row: HTMLElement, x: number): number {
