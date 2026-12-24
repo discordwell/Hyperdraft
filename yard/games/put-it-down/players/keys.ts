@@ -3,12 +3,12 @@
 // `node games/put-it-down/players/keys.ts [deals] [keys, with commas]`. The last lines go into worth.ts. A tuned key is asked for by its `+`.
 
 import { book } from "../content/index.ts";
-import { CARDS } from "../fight/cards.ts";
+import { CARDS, KEPT } from "../fight/cards.ts";
 import { LOST, fight, near } from "./fights.ts";
 
 const ON = [["party", 10], ["meeting", 11], ["lift", 13]] as const;
 const deals = Number(process.argv[2] ?? 12);
-const all = Object.keys(CARDS).filter((id) => CARDS[id]!.build !== "curse");
+const all = KEPT.filter((id) => CARDS[id]!.build !== "curse");
 const said = process.argv[3]?.split(",") ?? all.map((id) => (CARDS[id]!.rarity === "starter" ? `${id}+` : id));
 
 type Row = { readonly won: readonly number[]; readonly rungs: number; readonly turns: number; readonly worth: number };

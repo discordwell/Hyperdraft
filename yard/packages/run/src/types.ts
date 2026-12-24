@@ -78,6 +78,8 @@ export type Card<U extends Use = Use> = Face<U> & {
   readonly job?: string;
   /** It cannot be thrown out: somebody is coming back for it. */
   readonly bound?: true;
+  /** A second one of it does nothing: whoever has one in the deck is offered no other, and sold none. */
+  readonly single?: true;
   /** Each upgrade in turn: what it changes of the face before it. */
   readonly up: readonly Partial<Face<U>>[];
 };

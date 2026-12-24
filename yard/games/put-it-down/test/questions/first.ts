@@ -147,7 +147,7 @@ export const PROOFS: Proofs = {
       expect([p, one!.counts, one!.each, 900 - wants(act(f, "lift:1=4"))["sitter"]!]).toEqual([p, PLACES - p, 3, (PLACES - p) * 3]);
       expect([p, shut?.counts ?? 0]).toEqual([p, PLACES - p - 1]);
     }
-    expect(answer("falling-is-a-place")).toMatch(/beside an end it is 1 place, from the middle 5, and from the other end 9\. .*: 9 × 4 is/);
+    expect(answer("falling-is-a-place")).toMatch(/beside an end it is 1 place, from the middle seat 5, and from the other end 9\. .*: 9 × 4 is/);
   }),
   "who-goes-first": proof("fact", "A crate, the man with his lunch and the aunt roll to her end: crate, aunt, man, who falls on her. The widow holds on at that slope, and he runs into her on the lid.", () => {
     const f = on([["sitter", 3, 900], ["crate", 1], ["aunt", 6, 900]]);

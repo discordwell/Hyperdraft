@@ -16,8 +16,9 @@ export const hints: Hints = {
   ways: [
     { name: "There and back", lines: ["Throw them to one end, then back over the whole lid in the same turn. You need keys that let you throw once more, and then To and Fro, which counts how many of those your deck has."], cards: ["seesaw", "foot", "geton", "andup", "rock", "seasick", "again"], relics: ["oil"] },
     { name: "Crates", lines: [`Put a crate down right beside somebody: it takes ${BUMP} off him. Then pull the other end down. It rolls through everybody, and takes ${BOX} and its way off each. The more keys with a crate your deck has, the more Mind Your Heads adds.`], cards: ["upstairs", "aside", "counter", "through", "round", "longway"], relics: ["truck"] },
-    { name: "Music", lines: ["Get everybody on the lid and keep them there. The more often there was music, the more Encore and Keep Playing take off each."], cards: ["hum", "quiet", "play", "middle", "three", "tune", "encore"], relics: ["sewing"] },
-    { name: "One deep pull", lines: ["Pull an end down to its last rung, with a key that has it taken up again for nothing."], cards: ["heave", "hoist", "drop", "near", "straps"], relics: ["oil"] },
+    { name: "Music", lines: ["Get everybody on the lid and keep them there. The more often there was music, the more Encore and Keep Playing take off each."], cards: ["hum", "quiet", "play", "middle", "tune", "encore"], relics: ["sewing"] },
+    { name: "The middle seat", lines: ["Get somebody onto the fifth of the nine seats, with Shove or In the Middle. Then the lid can open under him, and every key you play strikes him, each one harder than the last. Or have the Best Seat in the House, and a slide that begins there or right beside it counts four times."], cards: ["inyougo", "bestseat", "three", "shove", "middle"], relics: ["sewing"] },
+    { name: "One deep pull", lines: ["Pull an end down to its last rung, with a key that has it taken up again for nothing. Or have him put his back into it: all his strength goes into the slide, and none is left to carry, so throw them to her end."], cards: ["heave", "hoist", "yourback", "near", "straps"], relics: ["oil"] },
     { name: "Rungs to spend", lines: ["Break a few of your own rungs for more black keys and one more throw. Then play what counts them, end the floor quickly, and mend where nobody is home."], cards: ["myback", "second", "allgot", "worn", "guilt"], relics: ["ladder", "rice"] },
   ],
   mistakes: [
@@ -28,7 +29,7 @@ export const hints: Hints = {
     "You shove somebody into an empty place. Shove him into the next one, and both of them lose.",
     "You put the crate at the end you pull down. It drops off and hits nobody on the lid. Put it at the other end.",
     "You keep black keys for later. What is not spent when the turn ends is gone.",
-    "You want everybody off the piano. Somebody who sits right in the middle weighs on neither end.",
+    "You want everybody off the piano. Whoever has the middle seat weighs on neither end.",
     "You take no new keys. The first ten alone seldom get to the lift: take one after nearly every floor, and most of them for the same way to win.",
     "You forget UNDO. It takes back pulls and keys, and on Regular whole turns too.",
   ],

@@ -12,7 +12,7 @@ import { EVENTS } from "../content/events.ts";
 import { KEYS, RESTS, floorOf } from "../content/says.ts";
 import { GROUP_NAMES, STOPS, rungs, words } from "../content/words.ts";
 import type { Fight, Shown } from "../fight/door.ts";
-import { cardOf, door } from "../fight/door.ts";
+import { cardOf, door, upToDate } from "../fight/door.ts";
 import { pitch } from "../fight/cards.ts";
 import { GROUPS, KINDS } from "../fight/foes.ts";
 
@@ -209,7 +209,7 @@ export const engine: Engine<Shape> = {
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? CONTENT : null),
   // A run that an earlier build saved goes on here. Not where a card or a foe it holds is gone.
-  migrateSave: (saved) => carried(book, run, saved),
+  migrateSave: (saved) => ((was) => carried(book, run, was?.place?.at === "fight" && was.place.fight !== null ? { ...was, place: { ...was.place, fight: upToDate(was.place.fight as Fight) } } : saved))(saved as RunState<Mine> | null),
   variants: [],
   starts,
   variantOf: () => null,

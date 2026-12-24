@@ -92,7 +92,18 @@ What each way of a deck has to do there: there and back lights squares twice in 
 more. Counted from the doors of 80 runs with the keys one picks and 80 with keys by chance (Hard): nobody who thinks a turn through lost at either; Full Up is over in 2.2 turns, Mind the Step in 3.9 with the keys one picks and 4.7 with keys by chance.
 
 **The ways to win** are kinds of keys: there and back (the same people over the whole lid twice in a turn), crates (what rolls goes through all of them), music (they sit
-together and somebody plays), one deep pull (the price of it is taken away), rungs to spend. A key that asks for nothing and makes the deep pull free wins alone, so there is none.
+together and somebody plays), the middle seat (the lid opens under whoever has it, and every key strikes him), one deep pull (the price of it is taken away), rungs to spend. A key that asks for nothing and makes the deep pull free wins alone, so there is none.
+
+**The middle seat** is the fifth of the nine, the only one that weighs on neither end, and has that name everywhere. While a key is held that moves somebody or asks for a seat all nine are marked thinly on the lid, and gold
+are those that count: where whom it moves will stop, or the seat it asks for (`fight/door.ts` `seatsOf`, `fight/inside.tsx`). In You Go wins a floor in another way than sliding: whoever has that seat falls into the piano,
+for this turn and the next, and each key played after it strikes him with its hammer, 12 the first, 24 the second, 36 the third. Any key does, so a cheap one (New Grip, Lullaby, Hum Along) is worth as much as a dear one, and he lies on nobody's
+end meanwhile. What it asks is who sits there: Shove sends somebody three seats inwards, from where he sits as a fight begins that one. The price is no number: nobody else is struck, and he climbs out again.
+Best Seat in the House makes the same seat the one to throw from: a slide that begins there or right beside it counts four times. It was written as that one seat and three times. But whoever has fallen gets on at an end again, a Shove takes him
+from there to the seat beside it, and of 120 fights on floor 11, with three good keys beside it, none was won; now 18 of 100 are, where a third Brace wins 1, In You Go 7, and To and Fro with Mind Your Heads 37. The two want the same man, and not in the same turn.
+
+**Put Your Back into It** takes the place of Let It Hang in the way of the deep pull: all his strength goes into the pull, a place more for each, and he carries nothing this turn. So his end has to be empty, or stand on a crate.
+
+**A key that is no longer to be had** (`gone` in `fight/cards.ts`) is never offered or sold and not in the book, and a run that was saved with it plays it as before.
 
 Each of four has a key that stays for the whole fight and counts the keys of the deck: so many for every one that throws once more, has a crate, is music, breaks a rung. It lies in the first hand of every fight, and says what it comes to with this deck, also where it is offered: so every key one takes afterwards makes it more. While these keys counted what had been done in the fight, four keys of a way won less than two, for a floor is over in four turns. Three quicker ones (Seasick, Encore, Look What You Did) still count the fight, and that number stands under the piano with its sign (`fight/counts.ts`).
 

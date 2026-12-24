@@ -2,7 +2,7 @@
 // and the words for whoever points at it. A count is shown from the first turn on where a key of the deck counts it, and nowhere else.
 
 import { words } from "../content/words.ts";
-import { type Count, type Fight, furtherNow } from "./beam.ts";
+import { type Count, type Fight, furtherNow, strengthOf } from "./beam.ts";
 import { cardOf, countsOf, inHand } from "./door.ts";
 
 /** `glyph`: ../client/glyphs.tsx. */
@@ -27,7 +27,7 @@ export function countedIn(f: Fight): readonly Counted[] {
 function slides(f: Fight): readonly Counted[] {
   const n = furtherNow(f), waits = f.just.again > 0 || inHand(f, "again"), again = words.name("again");
   if (n === 0 && !waits) return [];
-  const from = [[words.name("rock"), f.stay.fro], [words.name("oil"), f.stay.far], ["Keys of this turn", f.just.soap], [again, f.slid === true ? f.just.again : 0]].flatMap(([name, k]) => (Number(k) > 0 ? [`${name}: ${k}.`] : []));
+  const from = [[words.name("rock"), f.stay.fro], [words.name("oil"), f.stay.far], ["Keys of this turn", f.just.soap], [words.name("yourback"), f.just.back * strengthOf(f, 0)], [again, f.slid === true ? f.just.again : 0]].flatMap(([name, k]) => (Number(k) > 0 ? [`${name}: ${k}.`] : []));
   return [{ what: "slide", n, glyph: "far", title: `Every slide counts ${n} ${n === 1 ? "place" : "places"} more`, line: [...from, ...(waits ? [f.slid === true ? `The first slide of this turn is made: ${again} counts from now on.` : `Nothing has slid yet this turn: ${again} counts from the second slide on.`] : [])].join(" "), ...(waits && { first: f.slid === true }) }];
 }
 /** What a key gives once, and for each it counts. */

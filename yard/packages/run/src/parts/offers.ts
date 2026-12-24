@@ -20,11 +20,11 @@ export function show(book: Book, s: RunState, d: Die, ids: readonly string[]): C
   });
 }
 
-/** One card of a rarity that is not among `taken`, of one of `builds` if they are given; the nearest rarity below when there is none, then any above. */
-export function cardOf(book: Book, d: Die, rarity: Sold, taken: readonly string[], builds?: readonly string[]): string | null {
+/** One card of a rarity that is not among `taken`, and no second one of a card that is `single`, of one of `builds` if they are given; the nearest rarity below when there is none, then any above. */
+export function cardOf(book: Book, s: Pick<RunState, "deck">, d: Die, rarity: Sold, taken: readonly string[], builds?: readonly string[]): string | null {
   const at = SOLD.indexOf(rarity);
   for (const r of [...SOLD.slice(0, at + 1).reverse(), ...SOLD.slice(at + 1)]) {
-    const pool = Object.keys(book.cards).filter((id) => book.cards[id]?.rarity === r && !taken.includes(id) && (builds?.includes(book.cards[id]?.build ?? "") ?? true));
+    const pool = Object.keys(book.cards).filter((id) => book.cards[id]?.rarity === r && !taken.includes(id) && !(book.cards[id]?.single === true && s.deck.some((c) => c.id === id)) && (builds?.includes(book.cards[id]?.build ?? "") ?? true));
     if (pool.length > 0) return pick(d, pool);
   }
   return null;
@@ -72,7 +72,7 @@ export function cardsAfter(book: Book, s: RunState, rank: "fight" | "hard" | "bo
       s.rare = rarity === "rare" ? rare.start : s.rare + rare.climb;
     }
     const astray = i === n - 1 && !ids.some((x) => toward.includes(book.cards[x]?.build ?? ""));
-    const id = (astray ? cardOf(book, d, rarity, ids, toward) : null) ?? cardOf(book, d, rarity, ids);
+    const id = (astray ? cardOf(book, s, d, rarity, ids, toward) : null) ?? cardOf(book, s, d, rarity, ids);
     if (id !== null) ids.push(id);
   }
   return show(book, s, d, ids);
@@ -83,7 +83,7 @@ export function cardsAt(book: Book, s: RunState, rarity: Sold, n: number): CardO
   const d = die(s.dice, "rewards");
   const ids: string[] = [];
   for (let i = 0; i < n; i++) {
-    const id = cardOf(book, d, rarity, ids);
+    const id = cardOf(book, s, d, rarity, ids);
     if (id !== null) ids.push(id);
   }
   return show(book, s, d, ids);
@@ -94,7 +94,7 @@ export function leftBehind(book: Book, s: RunState, n: number): CardOffer[] {
   const d = die(s.dice, "rewards");
   const ids = some(d, [...new Set(s.left.map((c) => c.id))], n);
   while (ids.length < n) {
-    const id = cardOf(book, d, "rare", ids);
+    const id = cardOf(book, s, d, "rare", ids);
     if (id === null) break;
     ids.push(id);
   }

@@ -413,7 +413,7 @@ export const PROOFS: Proofs = {
     },
   },
   "stays-twice": {
-    says: "yes", shows: "each From now on key played once and twice: twice as much, but for Near Enough, where as many slide as before, and Round Again, where two crates come back and not one",
+    says: "yes", shows: "each From now on key played once and twice: twice as much, but for Near Enough and Best Seat in the House, which hold already and lie grey, and Round Again, where two crates come back and not one",
     run: () => {
       const f = table([["sitter", 4, LOTS]], ["straps", "straps", "rock", "rock"]), n = num("straps", "straps"), both = (g: Fight): readonly number[] => [heldBy(g, HIS), heldBy(g, HERS)];
       const [one, two] = [press(f, "play:c1"), press(f, "play:c1", "play:c2")], base = both(f);
@@ -422,9 +422,10 @@ export const PROOFS: Proofs = {
       expect([slid(), slid("play:c3"), slid("play:c3", "play:c4")]).toEqual([5 * 2, 5 * 2 + more, 5 * 2 + 2 * more]);
       const near = table([["sailor", 4, LOTS], ["boy", 2, LOTS], ["night", 1, LOTS]], ["near", "near"]), after = (by: number, ...keys: readonly string[]): unknown => press(near, ...keys, pull(HERS, by)).who.map((w) => [w.id, w.place, w.want]);
       for (const by of [1, 3, 5]) {
-        expect(after(by, "play:c1", "play:c2")).toEqual(after(by, "play:c1"));
         expect(after(by, "play:c1")).not.toEqual(after(by));
       }
+      const seat = table([["sitter", 4, LOTS]], ["bestseat", "bestseat"]);
+      for (const g of [near, seat]) expect(whyNot(press(g, "play:c1"), "c2")).toBe("It holds already.");
       // Each crate that rolls off is on it again once, at the other end, whether the key was played once or twice.
       const again = table([["night", 4, LOTS]], ["round", "round"], { hold: [60, 60] }), back = (...keys: readonly string[]): readonly number[] => placesOf(press(again, ...keys, pull(HERS, 1), "end"), "crate");
       expect([back("play:c1@e0"), back("play:c1@e0", "play:c2@e0")]).toEqual([[0], [0, 1]]);

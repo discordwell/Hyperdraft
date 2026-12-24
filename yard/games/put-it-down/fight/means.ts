@@ -1,14 +1,14 @@
 // What each of them means to do when the turn ends: a sign over his number, with the weight that comes by it as squares, and the same in words
 // for whoever points at him.
 
-import { type Body, CLINGS, type Fight, MID, PLAYS, asleep, halfOf, hops, isThing, kindOf, letGo, sleeps, towards } from "./beam.ts";
+import { type Body, CLINGS, type Fight, MID, PLAYS, asleep, halfOf, hops, isThing, kindOf, letGo, onFloor, sleeps, strikesFor, towards } from "./beam.ts";
 import { KINDS, type Way } from "./foes.ts";
 
 /** The slope from which he slides, for whoever is on the lid, and the one up to which he does (the sailor); or that the next pull passes under him (the boy). Whoever has let go slides at any. */
 export type Slides = { readonly at: number; readonly to: number; readonly hops: boolean };
 export const slidesAt = (f: Fight, w: Body): Slides | null => (w.place < 0 || isThing(w) ? null : letGo(f, w) ? { at: 1, to: Infinity, hops: false } : { at: kindOf(w).grip, to: kindOf(w).way === "rope" ? CLINGS : Infinity, hops: hops(f, w) });
 /** `glyph`: ../client/glyphs.tsx. `back`: it points to his end. `weight`: so many squares more on an end than stand on it now. `more`: so much more everybody else will want it. */
-export type Means = { readonly glyph: string; readonly back: boolean; readonly weight: number; readonly more?: number };
+export type Means = { readonly glyph: string; readonly back: boolean; readonly weight: number; readonly more?: number; /** And what he does as the turn ends, a second sign. */ readonly ends?: string };
 
 /** He has finished his lunch and is as heavy as he gets. */
 const settled = (w: Body): boolean => w.plan?.do === "settle" && w.weight >= kindOf(w).weight + 2;
@@ -18,9 +18,11 @@ const there = (w: Body): boolean => w.plan?.do === "walk" && w.place === MID;
 export function meansOf(f: Fight, uid: string): Means | null {
   const w = f.who.find((x) => x.uid === uid);
   if (w !== undefined && sleeps(w)) return { glyph: "sleeps", back: false, weight: 0 };
+  // The number the next key takes stands over the opened lid.
+  if (w?.inside !== undefined) return { glyph: "hammer", back: false, weight: 0, more: strikesFor(w.inside), ...(w.plan?.do === "out" ? { ends: "climbsout" } : {}) };
   if (w === undefined || w.plan === null || isThing(w) || settled(w) || there(w)) return null;
   // Where three and more wait at one end each has room for his sign alone: what they weigh is in the squares by that end.
-  const many = w.place < 0 && f.who.filter((x) => !isThing(x) && x.place < 0 && x.side === w.side).length > 2;
+  const many = onFloor(w) && f.who.filter((x) => !isThing(x) && onFloor(x) && x.side === w.side).length > 2;
   const sign = (glyph: string, weight = 0, back = false): Means => ({ glyph, back, weight: many ? 0 : weight });
   if (w.hung === true) return sign("hangs");
   // In the middle he weighs on neither end, whatever he does there.
@@ -34,12 +36,13 @@ export function meansOf(f: Fight, uid: string): Means | null {
     case "run": return sign("runs", 0, end === 0);
     case "settle": return sign("settles", his ? 0 : 1);
     case "jump": return sign("jumps", his ? 0 : 2);
+    case "out": return sign("climbsout");
   }
 }
 
 const WILL = {
-  on: "When the turn ends he gets on.", put: "When the turn ends she puts a crate on at the other end.", walk: "Goes three places towards the middle.", play: `Plays when the turn ends: everybody else here wants it ${PLAYS} more. Throw her off and she does not.`, run: "Runs to the other end.",
-  settle: "Settles down, and weighs 1 more.", jump: "Jumps: 2 more weight for this turn.", tug: "Gets off when the turn ends, hangs from the end he is nearer to, and pulls: 1 more than he weighs. Pull the other end down and he is pulled up onto the lid; throw somebody off there and he is hit.",
+  on: "When the turn ends he gets on.", put: "When the turn ends she puts a crate on at the other end.", walk: "Goes three places towards the middle seat.", play: `Plays when the turn ends: everybody else here wants it ${PLAYS} more. Throw her off and she does not.`, run: "Runs to the other end.",
+  settle: "Settles down, and weighs 1 more.", jump: "Jumps: 2 more weight for this turn.", out: "Climbs out of the piano when the turn ends, onto the middle seat or the free one nearest to it.", tug: "Gets off when the turn ends, hangs from the end he is nearer to, and pulls: 1 more than he weighs. Pull the other end down and he is pulled up onto the lid; throw somebody off there and he is hit.",
 } as const;
 /** How some of them get on again who fell off. */
 const BACK: Partial<Record<Way, string>> = {
@@ -58,10 +61,11 @@ export function willOf(f: Fight, uid: string): string {
 }
 function does(f: Fight, uid: string): string {
   const w = f.who.find((x) => x.uid === uid);
-  if (w !== undefined && sleeps(w)) return "Lies across the middle of the lid. Whoever runs into him stops there.";
+  if (w !== undefined && sleeps(w)) return "Lies across the middle seat. Whoever runs into him stops there.";
+  if (w?.inside !== undefined) return `Sits in the piano among its strings, and weighs on nobody. The next key you play takes ${strikesFor(w.inside)} off him, and each one after it ${w.inside.each} more than the last. ${w.inside.turns > 1 ? "He climbs out when the next turn ends." : WILL.out}`;
   if (w === undefined || w.plan === null || there(w)) return w !== undefined && kindOf(w).way === "rope" ? "Does nothing when the turn ends." : "Does nothing this turn.";
   if (w.hung === true) return "Hangs from this end and pulls. Pull the other one down and he is pulled up onto the lid; throw somebody off here and he is hit.";
-  if (kindOf(w).way === "sleep" && w.plan.do === "walk") return "Goes three places towards the middle, and lies down there.";
+  if (kindOf(w).way === "sleep" && w.plan.do === "walk") return "Goes three places towards the middle seat, and lies down on it.";
   if (w.place < 0 && w.plan.do === "on") return BACK[kindOf(w).way] ?? WILL.on;
   return settled(w) ? "Sits, and is as heavy as he gets." : WILL[w.plan.do];
 }

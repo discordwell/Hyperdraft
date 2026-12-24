@@ -9,7 +9,7 @@ import { engine } from "../client/engine.ts";
 import { lesson } from "../client/lesson.ts";
 import { audio, cueOf, noteOf } from "../client/sound.ts";
 import { type Fight, type Shown, add } from "../fight/beam.ts";
-import { CARDS } from "../fight/cards.ts";
+import { CARDS, KEPT } from "../fight/cards.ts";
 import { when } from "../fight/times.ts";
 
 type Way = "light" | "off";
@@ -54,7 +54,7 @@ test("with no motion a moment is heard at once", () => {
 
 test("every card has a key of its own, his low and hers high, sour until it is tuned", () => {
   const at = (id: string): number => { const { sound, rate } = noteOf(id, 1); return [98, 164.81, 261.63, 440, 783.99, 1567.98][Number(sound.slice(5))]! * rate; };
-  const ids = Object.keys(CARDS).filter((id) => CARDS[id]!.build !== "curse"), by = (who: string): number[] => ids.filter((id) => CARDS[id]!.by === who).map(at);
+  const ids = KEPT.filter((id) => CARDS[id]!.build !== "curse"), by = (who: string): number[] => ids.filter((id) => CARDS[id]!.by === who).map(at);
   expect(new Set(ids.map((id) => Math.round(at(id)))).size).toBe(ids.length);
   expect(Math.max(...by("his"))).toBeLessThan(Math.min(...by("both")));
   expect(Math.max(...by("both"))).toBeLessThan(Math.min(...by("hers")));
