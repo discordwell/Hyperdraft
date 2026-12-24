@@ -2637,8 +2637,8 @@ export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Bes
 
 /**
  * A card that stands, as the look draws it by its course data: a wall (Ring Wall is one), one that hits when a card beside it does (the Turf Wall), one that turns a foe away (the Swinging Gate), Temper, Struck Lode,
- * Fault Line, Light the Room, a Lampstone, any other spike, or another thing (the Cairn, a prop). Each of the built things a player
- * meets differs at a glance, and the light that grows is never the Lampstone (LN108).
+ * Fault Line, Light the Room, a Lampstone, any other spike, each other thing by what it does (`STANDS_BY`), or a plain Cairn. Each of the
+ * built things a player meets differs at a glance, and the light that grows is never the Lampstone (LN108).
  */
 export function lookOfData(data: CourseCardData | null): BuiltLook {
   if (data === null) return "stands";
@@ -2650,9 +2650,17 @@ export function lookOfData(data: CourseCardData | null): BuiltLook {
   if (has("carryStatus")) return "fault";
   if (readsLights(data)) return "light-room";
   if (has("light")) return "lamp";
-  if (has("roll")) return "cart";
-  return data.kind === "spike" ? "spike" : "stands";
+  for (const { op } of data.ops) if (STANDS_BY[op] !== undefined) return STANDS_BY[op];
+  if (data.kind === "spike") return "spike";
+  // The one Cairn that puts something on a foe is driven into him (the Wedge Cairn).
+  return data.feeds === "cairn" && has("status") ? "wedge" : "stands";
 }
+
+/** What a thing that stands is drawn as, by the word on its card that no other has (skin/stands.ts; 2026-12-24, as asked: all of them were drawn as the Cairn's three stones). */
+const STANDS_BY: { readonly [K in CourseOp["op"]]?: BuiltLook } = {
+  roll: "cart", oreExtra: "cart", marks: "marks", shine: "flaw", freeze: "frost", balance: "rocking", blockTimes: "counting", halfGuard: "standing", digSeam: "digging",
+  liftEdges: "anvil", hitBack: "buttress", unbatter: "gatepost", rebuild: "rebuild", countDouble: "mirror", oreAgain: "heart", statusLifts: "breaker", statusOnHits: "brittle",
+};
 
 /** Light the Room: a spike that lifts the cards by the lights set (its `tierPer` over the lights). */
 const readsLights = (data: CourseCardData): boolean => data.kind === "spike" && data.ops.some((x) => x.op === "tierPer" && x.count === "light");

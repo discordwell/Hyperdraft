@@ -36,6 +36,7 @@ import type { EventPage } from "./event.ts";
 import type { Dug } from "./place-times.ts";
 import type { Swung } from "./dig-times.ts";
 import type { DenLook, Depth } from "./skin/den.ts";
+import type { StandLook } from "./skin/stands.ts";
 import type { LoudWork } from "./heard.ts";
 
 export type { CourseView, Fire, Laid, NoiseView, OreByMetal, Place };
@@ -1039,9 +1040,9 @@ export type BlockLook = { readonly index?: number; readonly place: Place; readon
  * What stands on a block or beside the course: a drystone wall (standing or flat; Ring Wall is one), a Turf Wall
  * (standing or flat) and a Swinging Gate, which hit when a card beside them does (2026-12-22: they were drawn as every other wall, and nothing on the course said which one would), a Lampstone,
  * Light the Room (a light that grows, never drawn as the Lampstone nor as the crystal of Temper or Struck Lode: LN108),
- * Temper, Struck Lode, Fault Line, any other spike, any other built thing (the Cairn, a prop).
+ * Temper, Struck Lode, Fault Line, any other spike, a plain Cairn ("stands"), and each other thing as what it does (skin/stands.ts, 2026-12-24).
  */
-export type BuiltLook = "wall" | "wall-flat" | "turf" | "turf-flat" | "hurdle" | "lamp" | "light-room" | "temper" | "lode" | "fault" | "spike" | "cart" | "stands" | FelledLook | HouseLook;
+export type BuiltLook = "wall" | "wall-flat" | "turf" | "turf-flat" | "hurdle" | "lamp" | "light-room" | "temper" | "lode" | "fault" | "spike" | "cart" | "stands" | StandLook | FelledLook | HouseLook;
 /** A foe she felled that stands as a wall (You Broke It, You Keep It), by its enemy id: the foe itself, lying down. */
 export type FelledLook = `body:${string}`;
 /** What fell off The King's walking house, by its name there (skin/walker.ts `PIECES`). */
