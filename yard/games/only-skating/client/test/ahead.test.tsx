@@ -224,7 +224,7 @@ describe("the run page's view of the act ahead", () => {
     const reads = { hard: true, kinds: false }, hard = stopWords(stop, "Fight", 2, reads).line;
     expect(hard).toContain("Land for 90 to 120");
     // What it pays is on its sign, the one the fight will have, and in the words of that sign's picture.
-    const coin = spotSign(trickOf(stop)!, true)!.pays.map((p) => p.n);
+    const coin = spotSign(trickOf(stop)!, true)!.pays.map((p) => ("n" in p ? p.n : null));
     expect(coin).toEqual([30]);
     expect(signRows(spotSign(trickOf(stop)!, true)!.figure, spotSign(trickOf(stop)!, true)!.pays).at(-1)!.says).toMatch(/coin/i);
     expect(hard).not.toContain("The spot helps");
