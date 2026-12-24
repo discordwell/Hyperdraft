@@ -198,3 +198,23 @@ it('counts a spell that takes monsters among the greatest blows, by what they co
   ];
   expect(greatest(historyOf(steps).blows, 'you').map((b) => [b.at.n, b.much, b.fell ?? 0])).toEqual([[3, 1000, 0], [4, 4900, 2], [5, 5300, 0]]);
 });
+
+/** Critic, 2026-12-24: what a card takes itself had no blow. It is on its way first, longer for more; and out of one ring both lives are hit at once. */
+it('lets what a card takes fly before the life goes down, and takes from both at once where it goes to both', () => {
+  const side = () => ({ monsters: [], backs: [], hand: [], grave: [], banished: [], extra: [], life: 8000 });
+  const board = { active: 'you', you: side(), foe: side(), cards: { r: { name: 'Ring' } }, chain: [], clashes: {}, moment: null } as unknown as DuelBoard;
+  const told = (...beats: object[]) => {
+    let now = board;
+    return beats.map((raw) => {
+      const b = beat(raw as Record<string, unknown>, now, { n: 1, by: 'you', kind: 'play', source: 'r', targets: [], beats, board } as unknown as Step<DuelBoard>);
+      if (b) now = patched(now, b.set);
+      return b && [now.you.life, now.foe.life, b.lasts];
+    });
+  };
+  const burn = (n: number, more = {}) => ({ what: 'burn', card: 'r', who: 'foe', n, ...more }), hurt = (who: string, n: number) => ({ what: 'hurt', card: 'r', who, n });
+  const [little, much] = [told(burn(500), hurt('foe', 500)), told(burn(2000), hurt('foe', 2000))];
+  expect([little[0]!.slice(0, 2), little[1]!.slice(0, 2)]).toEqual([[8000, 8000], [8000, 7500]]);
+  expect(much[0]![2]!).toBeGreaterThan(little[0]![2]!);
+  const both = told(burn(1900, { both: true }), hurt('foe', 1900), hurt('you', 1900));
+  expect([both[1]!.slice(0, 2), both[2]]).toEqual([[6100, 6100], null]);
+});

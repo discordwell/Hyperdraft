@@ -131,10 +131,10 @@ it('of two attacks on whom they are to hit, the second touch on one of them make
 // It opened a sheet over the hand with words one knows, and a second press on the same bar put it back (critic, 2026-12-24).
 describe.each(['mouse', 'touch'])('with a %s, the Ability of a Benched Pokémon', (by) => {
   const tag = () => document.querySelector('.pk-bench[data-who=you] .pk-ability')!, word = 'Use Recon Directive';
-  const bench = () => {
+  const bench = (more: object = {}) => {
     const { board, moves } = recorded.fight, [id] = board.you.bench, cards = board.cards as unknown as Record<string, object>;
     const move = { ...moves.find((m) => m.kind === 'ability')!, id: `ability|${id}`, source: id, label: 'Use Recon Directive, Drakloak (Bench 1)' };
-    return sit('fight', { board: { cards: { ...cards, [id]: { ...cards[id], ability: { name: 'Recon Directive', text: 'Look at the top 2 cards of your deck.' } } } }, moves: [...moves, move] }).then(() => move.id);
+    return sit('fight', { board: { cards: { ...cards, [id]: { ...cards[id], ability: { name: 'Recon Directive', text: 'Look at the top 2 cards of your deck.' }, ...more } } }, moves: [...moves, move] }).then(() => move.id);
   };
 
   it('is chosen by a press on its bar, and used by a second one', async () => {
@@ -146,6 +146,31 @@ describe.each(['mouse', 'touch'])('with a %s, the Ability of a Benched Pokémon'
     expect(sent).toEqual([]);
     press(tag(), by);
     await waitFor(() => expect(sent).toEqual([move]));
+  });
+
+  // Three presses and two seconds a dozen times in a match (critic-14a, 2026-12-24). A mouse has read what stands under it.
+  it('that only finds something is used by the first click, and by the second touch', async () => {
+    const move = await bench({ ability_finds: true });
+    press(tag(), by);
+    fireEvent(tag(), new PointerEvent('click', { bubbles: true, pointerType: by }));
+    if (by === 'touch') {
+      await later(400);
+      expect(sent).toEqual([]);
+      press(tag(), by);
+    }
+    await waitFor(() => expect(sent).toEqual([move]));
+  });
+
+  // A second one came up under it, its Hit Points a white strip at its feet, until the server had answered (2026-12-24).
+  it('is used where it stands: no second one is taken along meanwhile', async () => {
+    waits = true;
+    const move = await bench();
+    press(tag(), by);
+    await later(400);
+    press(tag(), by);
+    await waitFor(() => expect(sent).toEqual([move]));
+    await later(50);
+    expect(document.querySelector<HTMLElement>('.t-held')!.hidden).toBe(true);
   });
 
   it('is used by the big button, or let be by a press elsewhere', async () => {
@@ -163,7 +188,7 @@ describe.each(['mouse', 'touch'])('with a %s, the Ability of a Benched Pokémon'
 // Every card taken or thrown away wanted two clicks, some 25 in a match, though Undo went on working (critic, 2026-12-24).
 describe('a card of the hand that is asked for', () => {
   const ask = { words: 'Concealed Cards: discard an Energy', where: 'hand', options: recorded.fight.board.you.hand, picked: [], source: 'Concealed Cards', option_words: null, may_stop: null, lay: null, looked_at: [], final: [] as string[] };
-  const [id] = ask.options, card = () => document.querySelector(`.pk-hand [data-thing=${id}]`)!;
+  const [id] = ask.options, card = () => document.querySelector(`.pk-spread [data-thing=${id}]`)!; // it lies in the tray
   const asked = (final: string[] = []) => sit('fight', {
     board: { ask: { ...ask, final } },
     moves: ask.options.map((o) => ({ ...recorded.fallen.moves[0], id: `pick|${o}`, kind: 'pick', label: `Discard ${o}`, source: null, targets: [o], placement: null })),
@@ -178,7 +203,7 @@ describe('a card of the hand that is asked for', () => {
   it.each([['it cannot be taken back', 'mouse', [id]], ['a finger has not seen it yet', 'touch', []]])('is pointed out first where %s, and one button takes it', async (_, by, final) => {
     await asked(final);
     press(card(), by);
-    const done = await screen.findByText('Discard it');
+    const done = await waitFor(() => { const button = document.querySelector('.t-controls .t-end')!; expect(button.textContent).toBe('Discard it'); return button; });
     await later(100);
     expect(sent).toEqual([]);
     fireEvent.click(done);
@@ -195,12 +220,13 @@ describe('two cards of the hand are asked for', () => {
     ask: { words: `Ultra Ball: discard 2 (${picked.length + 1} of 2)`, where: 'hand', options: ['c28', 'c99'], picked, source: 'Ultra Ball', option_words: null, may_stop: null, looked_at: [], final: [],
       lay: { many: 2 - picked.length, least: 2 - picked.length, of, got: picked.length, does: 'Discard {}' } } });
   const two = () => sit('fight', { board: asks([]), moves: ['c28', 'c99'].map((o) => ({ ...end, id: `pick|${o}`, kind: 'pick', label: `Discard ${o}`, targets: [o] })) });
-  const card = (id: string) => document.querySelector(`.pk-hand [data-thing=${id}]`)!, marked = () => [...document.querySelectorAll('.pk-hand .t-chosen')].map((e) => e.closest('[data-thing]')!.getAttribute('data-thing'));
+  const card = (id: string) => document.querySelector(`.pk-spread [data-thing=${id}]`)!, marked = () => [...document.querySelectorAll('.pk-spread .t-chosen')].map((e) => e.closest('[data-thing]')!.getAttribute('data-thing'));
   const big = () => document.querySelector('.t-controls .t-end')!;
 
   it('the first bears its mark, the button counts, and a second press takes it back', async () => {
     await two();
-    expect(document.querySelector('.pk-asked')!.textContent).toBe('Ultra Ball: discard 2');
+    expect(document.querySelector('.pk-spread-head strong')!.textContent).toBe('Ultra Ball: discard 2');
+    expect(document.querySelector('.pk-hand [data-id=c28]')).toBeNull(); // it is not in two places
     expect(big().getAttribute('aria-disabled')).toBe('true');
     press(card('c28'), 'touch');
     await waitFor(() => expect(marked()).toEqual(['c28']));
@@ -218,7 +244,6 @@ describe('two cards of the hand are asked for', () => {
   it('two alike are two, and the rules are given the one they ask for', async () => {
     await two();
     press(card('c99'), 'touch');
-    await waitFor(() => expect(card('c98')).toBeTruthy()); // the other one lies beside it now
     press(card('c98'), 'touch');
     await waitFor(() => expect(big().textContent).toBe('Discard 2'));
     fireEvent.click(big());
@@ -238,6 +263,59 @@ describe('two cards of the hand are asked for', () => {
     expect(sent).toEqual([]);
     fireEvent.click(big());
     await waitFor(() => expect(sent).toEqual(['pick|c28', 'pick|c99']), { timeout: 4000 });
+  });
+});
+
+// "2 Miraidon ex / 1 Miraidon ex / None" were words over both Actives, the Energy of Electric Generator lay on a pale sheet over theirs, and
+// "Attach none" was the bright button before anything was laid (critic-14a, 2026-12-24).
+describe('every question that takes cards has one shape', () => {
+  const { board, moves: [, , , , , , , end] } = recorded.fight, cards = board.cards as unknown as Record<string, object>;
+  const names = () => [...document.querySelectorAll('.pk-spread-card')].map((e) => e.getAttribute('data-thing'));
+  const big = () => document.querySelector('.t-controls .t-end')!, refuses = () => document.querySelector('.pk')!.hasAttribute('data-refuses');
+  const ask = { picked: [], option_words: null, looked_at: [], final: [] };
+
+  it('cards all alike lie in the tray, as many as can be taken are marked, and one press takes them', async () => {
+    const two = { ...cards, c98: { ...cards.c28 }, c99: { ...cards.c28 } };
+    await sit('fight', {
+      board: { ...board, cards: two, ask: { ...ask, words: 'Tandem Unit: put up to 2 on your Bench', where: 'deck', options: ['c98'], source: 'Tandem Unit', may_stop: 'None', lay: { many: 2, least: 0, of: { c98: ['c98', 'c99'] }, got: 0, does: 'Put {} on the Bench', counted: true } } },
+      moves: ['2', '1', '0'].map((n) => ({ ...end, id: `pick|${n}`, kind: 'pick', label: `Take ${n}`, targets: [] })),
+    });
+    expect(names()).toEqual(['c98', 'c99']);
+    expect(document.querySelector('.pk-asked')).toBeNull();
+    await waitFor(() => expect(big().textContent).toBe('Bench 2'));
+    press(document.querySelector('.pk-spread [data-thing=c99]')!, 'mouse');
+    await waitFor(() => expect(big().textContent).toBe('Bench 1'));
+    await later(450);
+    press(document.querySelector('.pk-spread [data-thing=c98]')!, 'mouse');
+    await waitFor(() => expect(big().textContent).toBe('None'));
+    expect(refuses()).toBe(true);
+    await later(450);
+    press(document.querySelector('.pk-spread [data-thing=c98]')!, 'mouse');
+    await waitFor(() => expect(big().textContent).toBe('Bench 1'));
+    fireEvent.click(big());
+    await waitFor(() => expect(sent).toEqual(['pick|1']));
+  });
+
+  it.each(['mouse', 'touch'])('with a %s, Energy goes from the tray on to a Pokémon, pulled or pressed, and is made by the button', async (by) => {
+    const me = board.you.active!, energy = { name: 'Lightning Energy', kind: 'Energy' };
+    const { mine } = await sit('fight', {
+      board: { ...board, cards: { ...cards, e1: energy, e2: energy }, ask: { ...ask, words: 'Electric Generator: attach 2 Lightning Energy', where: 'play', options: [me], source: 'Electric Generator', may_stop: 'No more', lay: { many: 2, energy: 'Lightning', cards: ['e1', 'e2'] } } },
+      moves: [{ ...end, id: `pick|${me}`, kind: 'pick', label: 'Attach it', targets: [me] }, { ...end, id: 'stop', kind: 'stop', label: 'No more', targets: [] }],
+    });
+    expect(names()).toEqual(['e1', 'e2']);
+    expect(big().textContent).toBe('Attach none');
+    expect(refuses()).toBe(true);
+    mine.getBoundingClientRect = () => boxOf(WHERE.theirs); // a way off from where the pull begins
+    pull(document.querySelector('.pk-spread [data-thing=e2]')!, mine, WHERE.theirs, by);
+    await waitFor(() => expect(big().textContent).toBe('Attach 1'));
+    expect(refuses()).toBe(false);
+    expect(document.querySelector('.pk-spread [data-thing=e2]')!.hasAttribute('data-gone')).toBe(true);
+    expect(sent).toEqual([]);
+    await later(450);
+    press(mine, by);
+    await waitFor(() => expect(big().textContent).toBe('Attach 2'));
+    fireEvent.click(big());
+    await waitFor(() => expect(sent).toEqual([`pick|${me}`]));
   });
 });
 

@@ -97,7 +97,8 @@ class _Teller:
             stopped = ", ".join(self.name(b) for b in _list(lane["blockers"]))
             ends = ["it dies"] * (lane["dies"] is True) + [f"{self.name(k)} dies" for k in _list(lane["kills"])]
             out.append(f"  {self.name(lane['attacker'])} attacks {self.name(lane['at'])}, "
-                       f"{f'blocked by {stopped}' if stopped else 'not blocked'}: {self.span(lane['through'], lane.get('most'))} damage gets through"
+                       f"{f'blocked by {stopped}' if stopped else 'not blocked'}"
+                       + (f": {self.span(lane['through'], lane.get('most'))} damage gets through" if lane["through"] is not None else "")
                        + (" if nobody blocks it" if lane.get("open") else "")
                        + "".join(f", {e}" for e in ends))
         if fight.get("result") and not _unsure(fight["result"]):

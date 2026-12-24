@@ -10,9 +10,9 @@ import { Gem } from './Gem';
 import { beds, type Box, type Layout } from './layout';
 import { Lit, Pane, Picture, useScale } from './Pane';
 import { windowsLeft } from './setIn';
-import { Mark } from './signs';
+import { Effects, Mark, type Sign } from './signs';
 import { kiln, trough as troughJob } from './stage';
-import { known, shining, type Hearthstone, type Side } from './types';
+import { doesOf, known, shining, type Card, type Does, type Hearthstone, type Side } from './types';
 
 const u = (n: number) => `calc(${+n.toFixed(2)} * var(--u))`;
 export const at = ({ x, y, w, h }: Box): CSSProperties => ({ left: u(x), top: u(y), width: u(w), height: u(h) });
@@ -20,9 +20,26 @@ export const at = ({ x, y, w, h }: Box): CSSProperties => ({ left: u(x), top: u(
 /** What this stone of theirs, that lies face down, may be still, and what each would do to you. */
 export const maybe = (side: Side, id: string): string => ['It may be:', ...side.traps_unseen.filter((t) => t.may.includes(id)).map((t) => `${t.name}${t.left > 1 ? ` (${t.left} left)` : ''}: ${toReader(t)}`)].join('\n');
 
+/** What choosing it does, on a stone or a card that may be chosen: each number in the shape it has everywhere. */
+export function Chosen({ does, card, at = 'hs-price' }: { does: Does; card: Card; at?: string }) {
+  const own = `${at} hs-does`;
+  switch (does.as) {
+    case 'damage': return <Gem kind="blow" n={does.n} floats={false} className={own} label="Deals" />;
+    case 'hurts': return <Gem kind="blow" n={does.n} floats={false} className={own} label="Your hero loses" />;
+    case 'armor': return <Gem kind="armor" n={`+${does.n}`} floats={false} className={own} label="Armor" />;
+    case 'attack': return <Gem kind="attack" n={`+${does.n}`} floats={false} className={own} label="Attack" />;
+    case 'body': return <><Gem kind="attack" n={does.attack} floats={false} className={own} label="Attack" /><Gem kind="health" n={does.health} floats={false} className={own} label="Health" /></>;
+    case 'cost': return <Gem kind="mana" n={does.n} floats={false} className={own} label="It will cost" />;
+    case 'ember': return card.ember === null ? null : <span className="hs-tab hs-does" data-tab="ember"><Mark sign="flame" /><Effects text={card.ember} most={1} />{does.n > 1 && <b>{`\u00d7${does.n}`}</b>}</span>;
+  }
+}
+
+/** What a move that is weighed makes of a stone. */
+const becomes = (to: string | null): Sign | null => (to === null || /graveyard/.test(to) ? 'melt' : /hand/.test(to) ? 'back' : /minions/.test(to) ? 'body' : null);
+
 export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; layout: Layout }) {
   const trough = layout.trough[who];
-  const { zone, card: find, preview, board, table: { coming, over } } = usePlay<Hearthstone>();
+  const { zone, card: find, preview, board, hold, table: { coming, over } } = usePlay<Hearthstone>();
   const k = useScale(), doing = useContext(Now), born = doing?.born, now = board.active === who, stones = zone(`${who}.hearth`);
   const later = preview?.board as Hearthstone | undefined, then = later && typeof later[who]?.mana === 'number' ? later[who] : undefined;
   const lit = shining(side, now), stays = then && now ? shining(then, true) : lit;
@@ -44,7 +61,8 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
       <Lit className="hs-trough-glass" job={troughJob(layout, who, k, side.stones_max)} />
       {open && middles[stones.length] && <i className="hs-bed" style={at({ x: middles[stones.length][0] - bw / 2, y: middles[stones.length][1] - bh / 2, w: bw, h: bh })} />}
       {stones.slice(0, middles.length).map((s, i) => {
-        const card = known(find(s.id)) ? find(s.id) : undefined, [x, y] = middles[i];
+        const card = known(find(s.id)) ? find(s.id) : undefined, [x, y] = middles[i], does = s.ghost ? undefined : doesOf(board, hold?.source, s.id);
+        const fate = s.ghost || hold?.source === s.id || preview?.move.source === s.id ? null : preview?.fate(s.id), sign = fate && (fate.kind === 'moves' || fate.kind === 'leaves') ? becomes(fate.to) : null;
         return (
           <Thing
             key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" data-own={s.id} style={{ ...at({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }), '--waits': `${waits(i)}ms` } as CSSProperties}
@@ -57,7 +75,8 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
             {card && down.has(s.id) && <span className="hs-grille" data-off={over ? '' : undefined} />}
             {i < drawn && !s.ghost && <i className="hs-drawn" title="The next draw takes it back"><Mark sign="back" /></i>}
             {card?.glow != null && <span className="hs-lamp"><Mark sign="lamp" /></span>}
-            {card && card.trap === null && <Gem kind="mana" of={`${s.id}.cost`} good="down" floats={false} className={`hs-price ${shut ? 'hs-shut' : ''}`} label="Taken back it costs" />}
+            {sign && <i className="hs-becomes" data-sign={sign}><Mark sign={sign} /></i>}
+            {card && does ? <Chosen does={does} card={card} /> : card && card.trap === null && <Gem kind="mana" of={`${s.id}.cost`} good="down" floats={false} className={`hs-price ${shut ? 'hs-shut' : ''}`} label="Taken back it costs" />}
           </Thing>
         );
       })}
