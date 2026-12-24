@@ -24,6 +24,7 @@
 .mc-door-land { position: absolute; left: calc(50% - var(--wide) / 2); top: calc(var(--top) + var(--down)); width: var(--wide); height: var(--high); }
 .mc-door-land > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 .mc-door-land > .mc-door-far { image-rendering: pixelated; }
+.mc-door[data-wide] .mc-door-land > :is(img, .mc-lit) { left: calc((var(--wide) - 26.499 * var(--u)) / 2); right: auto; width: calc(26.499 * var(--u)); } /* that painting is wider (`PAINTED`) */
 .mc-door-name { position: absolute; left: 50%; top: calc(.13 * var(--u)); translate: -50% 0; }
 /* Who looks out of the dark: a few at dusk, more at night, and now and then one shuts them. */
 .mc-eyes { --c: #ff5a44; position: absolute; width: calc(.2 * var(--u)); height: calc(.065 * var(--u)); translate: -50% -50%; opacity: 0; transition: opacity 3s; background: linear-gradient(90deg, var(--c) 34%, transparent 0 66%, var(--c) 0); filter: drop-shadow(0 0 calc(.05 * var(--u)) var(--c)); }
