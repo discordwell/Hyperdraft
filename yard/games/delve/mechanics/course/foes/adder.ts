@@ -1,6 +1,10 @@
 // The Adder (2026-12-24): one of the bosses of Act 1, a snake as long as her row of blocks. It has as many pieces as there
 // are blocks as the fight opens, the thinnest over block 1, and all its health is in them. A card strikes the piece over
-// its own block and what is too much for that piece is lost; for each piece left it bites once.
+// its own block and what is too much for that piece is lost; for each piece left it bites once, and its neck past her walls.
+//
+// Why the neck (2026-12-24): of the players' packs twelve in twenty-one paid nothing, for a few walls met every bite of a
+// snake cut down to one or two pieces, and the last one left was its neck. Now a pack asks how it gets to the thickest
+// piece, or has Guard for the bite that comes first.
 //
 // Why no pack is without an answer: where a piece has fallen a card strikes the nearest one left, so a wall that stands
 // under one for good, or a pack with one tool, still comes to all of them.
@@ -37,19 +41,21 @@ export function piecesOf(me: Pick<FoeState, "pieces">, health: number): readonly
 const healthOf = (x: FoeCtx): number => enemyByUid(x.es, x.foe as EnemyUid)?.hp ?? 0;
 const settle = (x: FoeCtx): readonly number[] => (x.me.pieces = piecesOf(x.me, healthOf(x)));
 
-/** The bites of its next turn: one for each piece, once the Cracks on it have had theirs. */
-function bites(x: FoeCtx): number {
+/** The bites of its next turn, one for each piece once the Cracks on it have had theirs: its neck's, which go past her walls, and the others'. */
+function bites(x: FoeCtx): { readonly neck: number; readonly others: number } {
   const e = enemyByUid(x.es, x.foe as EnemyUid);
-  if (e === null) return 0;
+  if (e === null) return { neck: 0, others: 0 };
   const toCome = x.me.own?.["bled"] === x.es.enc.turn ? 0 : (e.statuses[CRACKS] ?? 0);
-  return piecesOf(x.me, Math.max(0, e.hp - toCome)).filter((n) => n > 0).length;
+  const left = piecesOf(x.me, Math.max(0, e.hp - toCome)).map((n) => (n > 0 ? 1 : 0)), neck = left.at(-1) ?? 0;
+  return { neck, others: left.reduce((a: number, b) => a + b, 0) - neck };
 }
 
 export const adder: Foe = {
-  says: () => "It lies over all your blocks, and a card strikes only the piece over its own block. It bites once for each piece left.",
-  brief: () => "A card strikes only the piece over its own block, and it bites once for each piece left.",
+  says: () => "It lies over all your blocks, and a card strikes only the piece over its own block. Each piece left bites you once, and its neck bites past your walls.",
+  brief: () => "A card strikes only the piece over its own block. Each piece left bites once, its neck past your walls.",
   more: [
     "Its health is in its pieces, one for each block you had as the fight began, thin at the tail and thick at the neck. What a hit has over for its piece is lost.",
+    "Its neck is the piece over the last of those blocks. The neck bites first, and your Guard meets that bite. Once the neck has fallen, your walls meet every bite.",
     "A card on two blocks strikes both pieces over it, each with its whole hit. A hit on every foe strikes every piece.",
     "Where the piece over a card has fallen, the card strikes the nearest one left, the thinner of two. What strikes from beside your blocks or from your hand strikes the one nearest the tail.",
     "Cracks take it from the tail on.",
@@ -73,6 +79,6 @@ export const adder: Foe = {
   },
   // Her Cracks have had what they take this turn.
   acts: (x) => void (x.me.own = { bled: x.es.enc.turn }),
-  blow: (x, as) => ({ amount: as.amount, times: bites(x) }),
-  blows: (x) => bites(x) * (BITE + x.rise),
+  blow: (x, as) => ({ amount: as.amount, times: bites(x)[as.flags.includes("reach") ? "neck" : "others"] }),
+  blows: (x) => (bites(x).neck + bites(x).others) * (BITE + x.rise),
 };
