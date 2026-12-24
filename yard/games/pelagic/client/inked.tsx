@@ -87,7 +87,7 @@ function Under(props: Lies & { readonly phone: boolean; readonly live: boolean; 
   const over = gone ? 104 : clear ? 0 : 38 + 8 * card.under;
   return (
     <div {...tip} data-inked={card.card} data-lacks={card.lacks} {...(gone ? { "data-inked-gone": "" } : {})} style={style}>
-      <Card face={{ ...face, uid: card.card }} w={at.w} h={at.h} brief kindWord={false} tips={false} />
+      <Card face={{ ...face, uid: card.card }} w={at.w} h={at.h} zone={ZONE.inked} brief kindWord={false} tips={false} />
       <span aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: 8, overflow: "hidden", pointerEvents: "none" }}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: "absolute", left: 0, bottom: 0, width: "100%", height: `${over}%`, transition: `height calc(${gone ? 260 : 320}ms * var(--pace, 1)) ease-out`, overflow: "visible" }}>
           <path d={TONGUES} fill="#0d0a1a" fillOpacity={0.94} />

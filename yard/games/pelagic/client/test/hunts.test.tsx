@@ -372,8 +372,10 @@ describe("a hunter's own rule on the page", () => {
   it("what Carmine's ink is shown to take of her draw pile is gone the turn after, and what it is shown to leave she draws", () => {
     const cleared = new Set<number>();
     for (const floor of [["krill"], ["sperm-whale^12"], ["sperm-whale^50"]]) {
-      const gone: number[] = [];
-      for (const { was, fall } of turns({ hunt: "boss-3c", floor, deck: DEEP, health: 300 }, 3, all, { kind: "s" }, 400)) {
+      // The table is set in the middle of a turn, so what lies under his ink in the first is no card of it.
+      const [first, ...rest] = turns({ hunt: "boss-3c", floor, deck: DEEP, health: 300 }, 4, all, { kind: "s" }, 400);
+      const gone = first!.fall!.inked.map((c) => c.card);
+      for (const { was, fall } of rest) {
         const fate = was.hunter!.fate;
         if (fate?.word !== "inks") throw new Error("no ink");
         const [left, lost] = [fate.lie.filter((c) => c.lacks === 0), fate.lie.filter((c) => c.lacks > 0)];
