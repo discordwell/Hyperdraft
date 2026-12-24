@@ -84,7 +84,7 @@ MANUAL = (
         "vast one. With none left, you have lost.",
         "One also goes out when you are attacked while your front is empty, and one at the start of each of your turns while your deck is empty.",
     ), (
-        ("Does it matter how my creature falls?", "No. A burn, a power or its own attack counts just the same."),
+        ("Does it matter how my creature falls?", "No. A burn, a power or its own attack counts just the same. Only when a Mirewyrm swallows it does no candle go out."),
         ("Can a candle burn again?", "Only when a card says so.",
          "light a candle again", "get a candle back", "relight a candle"),
         ("What if both sides have none left?", "Whoever’s turn it is has won, so mostly the one who attacked.",
