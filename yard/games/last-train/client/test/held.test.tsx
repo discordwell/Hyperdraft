@@ -1,14 +1,12 @@
-// A card aimed at a place (rope.ts): what it is about to do is read on the page, so the hook of its rope takes hold beside
-// the number it makes there, and it lies under all the others.
+// A card aimed at a place (packages/shell/src/ui/AimLayer.tsx): its arrow takes a foe on himself alone, and lies under every
+// number and sign of the page. That the number of the blow stands beside its point is the shell's (test/hand-aims.test.tsx).
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/held.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { ActionKey, Point, Rect, Size } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Size } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { bowOf } from "../../../../packages/shell/src/ui/AimLayer.tsx";
 import { spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { ROOMS } from "../../content/fights.ts";
-import { nowHitRect } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { markOf } from "../held.ts";
 import { trainLayout } from "../layout.tsx";
@@ -16,7 +14,7 @@ import { phoneTrainLayout } from "../phone/fight.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import type { FoePlace, TrainLayout } from "../shape.tsx";
 import { ART, DROP, troubleOf } from "../shape.tsx";
-import { dropsOf, placesOf } from "../table.tsx";
+import { placesOf } from "../table.tsx";
 import { drawnAt } from "./page-at.tsx";
 
 const DESKS: readonly Size[] = [[1024, 768], [1280, 720], [1440, 900], [1728, 934], [1920, 1080]].map(([w, h]) => ({ w: w!, h: h! }));
@@ -41,38 +39,9 @@ function* tables(form: "desk" | "phone", sizes: readonly Size[]): Generator<{ re
   }
 }
 
-/** Where a card may stand as it is aimed: along the hand, from as high as one stands out of it to its row's own top. */
-const starts = (l: TrainLayout): readonly Point[] => [0.06, 0.25, 0.5, 0.75, 0.94].flatMap((q) => [l.bandTop - 40, l.hand.y].map((y) => ({ x: l.hand.x + q * l.hand.w, y })));
-
-/** The hook as it holds: as many points of it as tell where it lies, from its foremost to where the rope is tied. */
-function hookAt(from: Point, thing: Rect, small: boolean): readonly Point[] {
-  const { head, turn } = bowOf(from, thing, small), k = small ? 0.6 : 1;
-  const [c, s] = [Math.cos(turn), Math.sin(turn)];
-  return [[-0.5, 0], [-6, 5], [-6, -5], [-16, 18], [-16, -18], [-32, 22], [-32, -22], [-38, 16], [-38, -16], [-42, 0]].map(([along, off]) => ({ x: head.x + k * (c * along! - s * off!), y: head.y + k * (s * along! + c * off!) }));
-}
-const lies = (p: Point, r: Rect): boolean => p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h;
-
-describe("the rope of a card that is aimed", () => {
-  for (const [form, sizes] of [["desk", DESKS], ["phone", PHONE_SIZES]] as const)
-    it(`takes hold beside what is read of the blow there, its hook on no part of it, on a ${form}`, () => {
-      const bad: string[] = [];
-      let n = 0;
-      for (const { name, l } of tables(form, sizes))
-        for (const d of dropsOf(l).slice(1)) {
-          const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
-          // On a carriage the numbers stand inside the mark round it.
-          const thing = foe === undefined ? markOf(l, d)! : nowHitRect(foe.box, { took: 12, sure: true }, false);
-          for (const from of starts(l)) {
-            n++;
-            if (hookAt(from, thing, form === "phone").some((p) => lies(p, thing))) bad.push(`${name}: ${d.name} from ${Math.round(from.x)},${Math.round(from.y)}`);
-          }
-        }
-      expect(n).toBeGreaterThan(1000);
-      expect({ bad: bad.length, some: bad.slice(0, 20) }).toEqual({ bad: 0, some: [] });
-    });
-
+describe("the arrow of a card that is aimed", () => {
   // The owner, 2026-12-24: "let go anywhere else", the card lies as before. The ground between two foes had been theirs, each
-  // half of it, so the rope took hold of one from half the page away.
+  // half of it, so the arrow had one from half the page away.
   it("takes hold of a foe on himself, whole and by his middle, and of no foe on the ground beside him", () => {
     for (const [form, sizes] of [["desk", DESKS], ["phone", PHONE_SIZES]] as const)
       for (const { name, l } of tables(form, sizes)) {
@@ -94,10 +63,10 @@ describe("the rope of a card that is aimed", () => {
     for (const [form, size] of [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const)
       for (const id of ["fight-three-places", "fight-aboard", "fight-lay"]) {
         const { markup } = drawnAt(id, size, form);
-        const rope = markup.indexOf("data-rope=");
-        const over = [...markup.matchAll(/data-(?:plate-of|intent-of|chip-glyph|work|status)=/g)].map((x) => x.index).filter((i) => i < rope).map((i) => markup.slice(i, i + 60));
-        expect({ id, form, rope: rope > 0, over }).toEqual({ id, form, rope: true, over: [] });
-        expect(/^data-rope=""[^>]*/.exec(markup.slice(rope))![0]).not.toContain("z-index");
+        const arrow = markup.indexOf("data-arrow-in=");
+        const over = [...markup.matchAll(/data-(?:plate-of|intent-of|chip-glyph|work|status)=/g)].map((x) => x.index).filter((i) => i < arrow).map((i) => markup.slice(i, i + 60));
+        expect({ id, form, arrow: arrow > 0, over }).toEqual({ id, form, arrow: true, over: [] });
+        expect(/^data-arrow-in=""[^>]*/.exec(markup.slice(arrow))![0]).not.toContain("z-index");
       }
   });
 });
