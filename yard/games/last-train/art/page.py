@@ -23,11 +23,11 @@ PAGES = (
 )
 
 
-# The other paints, a board's and its frame's: the plum board is dark and its frame lamp red for HARD, grey and lemon for
+# The other paints, a board's and its frame's: the plum board is dark and its frame lamp red for HARD, night blue and lemon for
 # the tutorial. A board's pixel is turned channel by channel (times, plus); a frame's takes the new paint at its own light.
 PAINTS = {
     "menu_car_hard": (((0.42, 8), (0.5, 6), (0.5, 10)), (235, 62, 70)),
-    "menu_car_small": (((0.95, 38), (1.9, 30), (1.35, 36)), (244, 236, 90)),
+    "menu_car_small": (((0.5, 8), (0.95, 10), (1.15, 18)), (244, 236, 90)),
 }
 # Where the frame is in the picture (left, top, right, bottom): green stands elsewhere on it, on the running gear.
 FRAME = (95, 120, 1205, 470)

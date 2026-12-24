@@ -93,11 +93,13 @@ export function Title(props: Props) {
     if (way === null) return null;
     // Whoever lost the tutorial's fight is shown to it once more before a run.
     const lit = way.asking || (ready === "lost" ? b.id === "tutorial" : way.lit);
+    // At rest a line stands close under its word, and the two in the middle of the panel by what is seen of them.
+    const lined = way.line !== null && !way.asking;
     const button = (
-      <button key={b.id} {...way.button} {...lettered({ ...at(b.room), padding: `0 ${b.side}px`, alignItems: "center", textAlign: "center", fontSize: way.asking ? b.asks.word : b.px }, lit)}>
+      <button key={b.id} {...way.button} {...lettered({ ...at(b.room), padding: `0 ${b.side}px ${lined ? 0.09 * b.px : 0}px`, alignItems: "center", textAlign: "center", fontSize: way.asking ? b.asks.word : b.px }, lit)}>
         <span>{way.word.toUpperCase()}</span>
         {way.line !== null && (
-          <small {...(way.asking ? { role: "status" } : {})} style={{ display: "block", fontSize: way.asking ? b.asks.line : b.line, whiteSpace: "normal", textWrap: "balance" }}>
+          <small {...(way.asking ? { role: "status" } : {})} style={{ display: "block", marginTop: lined ? -0.14 * b.px : 0, fontSize: way.asking ? b.asks.line : b.line, whiteSpace: "normal", textWrap: "balance" }}>
             {way.line}
           </small>
         )}
