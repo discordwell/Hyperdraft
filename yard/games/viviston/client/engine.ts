@@ -127,6 +127,8 @@ function purseOf(s: RunState): Purse {
 
 /** What the keys of the fight's acts start with; the rest is the fight's own key. */
 export const FIGHT = "f:";
+/** What the board is given to offer, by the fight's own keys: all that can be sent now and can be done in the fight that `obs` shows. While an act plays, or waits for the ships of a new fight, that is the one before it, and `legal` is of the one after: a throw of what no hand there held yet broke the page (2026-12-24). */
+export const fightKeys = ({ obs, legal }: Pick<Model, "obs" | "legal">): ReadonlySet<string> => new Set((obs?.legal ?? []).flatMap(({ key }) => (key.startsWith(FIGHT) && legal.has(key) ? [key.slice(FIGHT.length)] : [])));
 /** The act that takes back a hand's last one, alone or with what the hand does instead; null: this key is another's. */
 function takesBack({ fight, since }: { readonly fight: unknown; readonly since?: Since<unknown> }, key: string): Act | null {
   if (!key.startsWith(FIGHT + TAKE_BACK)) return null;

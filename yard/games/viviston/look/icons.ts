@@ -58,6 +58,8 @@ export const ICONS = {
   day: [['M12 1.6A10.4 10.4 0 1 0 12 22.4A10.4 10.4 0 1 0 12 1.6ZM12.8 4.2A7.85 7.85 0 0 1 12.8 19.8Z']],
   /** The cut of a blow, and the sign of times: the number after it says how many times as large the next one is (asked for so, 2026-12-24). */
   swells: [['M17.4 0.8C13 1.6 4.6 6.4 0.8 11.8C6.8 11 15.2 5.6 17.4 0.8Z'], ['M7 13.2L18.6 23.2M18.6 13.2L7 23.2', 3.2]],
+  /** A thick plate, and a small dart that glances off it (asked for so, 2026-12-24). */
+  thick: [['M19.2 2.4V21.6', 5.2], ['M2.2 3.6L13.4 11.6L7 16.2', 2.8], ['M1.4 20.6L3.8 12.4L9.6 19.8Z']],
   box: [['M1 6H23V18.6H1ZM4 8.4V16.2H5.6V8.4ZM8.3 8.4V16.2H9.9V8.4ZM12.6 8.4V16.2H14.2V8.4ZM16.9 8.4V16.2H18.5V8.4Z']],
 } as const satisfies Readonly<Record<string, readonly Layer[]>>;
 export type Icon = keyof typeof ICONS;

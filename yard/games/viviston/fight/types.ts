@@ -468,12 +468,12 @@ export type FoeHooks<N = Numbers> = {
   caught?(c: C, f: SeenFoe, n: N, yes: boolean): boolean;
   /** What one hand's squeeze is worth on it, each hand by itself, before they are added. */
   squeezed?(c: C, f: SeenFoe, n: N, x: number, a: Hand): number;
-  /** What it loses by a hurt. `by` is "hands" for the squeeze, added up; else the id of what hurt it. */
-  hurts?(c: C, f: SeenFoe, n: N, x: number, by: string): number;
+  /** What it loses by a hurt. `by` is "hands" for the squeeze, added up; else the id of what hurt it. `whole`: how large that was, though it had less hull left than that for a throw to take. */
+  hurts?(c: C, f: SeenFoe, n: N, x: number, by: string, whole: number): number;
   /** So much came at it, before `hurts` says what it loses by that: for one that hands it on. */
   felt?(c: C, f: SeenFoe, n: N, x: number, by: string): void;
-  /** Something is thrown at `t.to`, any foe. "mine": it is hit instead. "keeps": it takes the thing, whole, and nobody is hit. "back": it comes back at her as a shot. */
-  thrownAt?(c: C, f: SeenFoe, n: N, t: { readonly id: string; readonly to: string; readonly n: number }): "mine" | "keeps" | "back" | undefined;
+  /** Something is thrown at `t.to`, any foe. "mine": it is hit instead. "keeps": it takes the thing, whole, and nobody is hit. */
+  thrownAt?(c: C, f: SeenFoe, n: N, t: { readonly id: string; readonly to: string; readonly n: number }): "mine" | "keeps" | undefined;
   /** true: this act of hers is put off until the next turn begins. Asked before every grab, pass and throw. */
   putsOff?(c: C, f: SeenFoe, n: N, act: Did): boolean;
   /** true: she cannot do this at all now. */
@@ -569,7 +569,7 @@ export type FoeOf<N> = {
   /** Its rule, in a line, with `{x}` from `n`. */
   readonly text: string;
   /** What it asks for that the first hands do not have, for the chart to say before she gets there: an icon (look/icons.ts) and its number (asked for so, 2026-12-24). */
-  readonly asks?: { readonly icon: "catch"; readonly n: number };
+  readonly asks?: { readonly icon: "catch" | "thick"; readonly n: number };
   /** Who is locked up in it: a person's id. */
   readonly frees?: string;
   /** The fight is won though it is not broken. */
