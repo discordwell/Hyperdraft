@@ -23,12 +23,12 @@ export const hints: Hints = {
   // first 16 of 120, and the best card on offer 7 of 20, each time with five or six kinds in the deck. So each says what
   // it does and what it lacks (`players`, 2026-12-24).
   ways: [
-    { name: "The Wick: keep one energy", cards: of("pilot", "trim", "pilotlight", "stump", "spark", "furnace"), lines: ["End most turns on 1 energy, and Flame grows all fight.", "What it lacks: many hits. Each hit gains all your Flame, so add Fireflies, Echo Chamber or Slipstream."] },
-    { name: "The Wall: hit with your Block", cards: of("shellback", "raft", "glass", "wall", "mirror", "wave"), lines: ["Build one large Block, double it or carry it over, and strike with the cards that deal damage equal to it.", "What it lacks: cards that draw. Shellback waits in your hand, but Sea Glass has to be found: add Soundings or Kindling."] },
-    { name: "The Ash: burn your own cards", cards: of("kindling", "moult", "ember", "tinder", "kiln", "sunrise"), lines: ["Burn the cards you don't need. The good ones come back sooner, and Live Ember and Daybreak hit harder for each card burned.", "What it lacks: a strong first turn. Add cards of other kinds that burn by themselves, such as Dusk Oil, Blood Moon or Moth Swarm: they count too."] },
-    { name: "The Brine: make them bleed", cards: of("salt", "buoy", "rust", "prism", "spines", "shark"), lines: ["Bleeding ignores Block and gets under a hide. Mark early, then play Rust Water, Urchin Spines or Blood Moon.", "What it lacks: Block for the turn or two it takes. Add Life Raft, Turn the Wave or Trim the Wick."] },
-    { name: "The Tide: set things for the next turn", cards: of("ripples", "tonight", "comet", "swell", "hush", "highwater"), lines: ["Ripples strikes twice, Moonrise brings Flame, and High Water makes everything you set for the next turn happen twice.", "What it lacks: help in the turn you play it. Add cards that strike or give Block at once. Hush makes a foe miss its move while you wait."] },
-    { name: "The Wings: many small cards", cards: of("openjar", "foam", "swarm", "dance", "stream", "echo"), lines: ["Fireflies cost nothing. Play them first, then the cards that count how many you have played, such as Echo Chamber and Slipstream.", "What it lacks: large hits. A hide stops small ones, so add Flame, with Moonrise or Strike a Match. Each Firefly gains all of it."] },
+    { name: "The Wick: keep one energy", cards: of("pilot", "trim", "pilotlight", "stump", "spark", "furnace"), lines: ["End most turns on 1 energy, and Flame grows all fight.", "What it lacks: many hits. Each hit gains all your Flame, so add Round the Lamp, Echo Chamber or Slipstream."] },
+    { name: "The Wall: hit with your Block", cards: of("shellback", "raft", "glass", "wall", "mirror", "wave"), lines: ["Build one large Block, double it or carry it over, and strike with the cards that deal damage equal to it.", "What it lacks: cards that draw. Shellback waits in your hand, but Sea Glass has to be found: add Soundings or Kindling. Keelhaul turns Block into Bleeding, for foes with a hide."] },
+    { name: "The Ash: burn your own cards", cards: of("kindling", "moult", "ember", "tinder", "kiln", "sunrise"), lines: ["Burn the cards you don't need. The good ones come back sooner, and Live Ember and Daybreak hit harder for each card burned.", "What it lacks: a strong first turn. Add cards that burn by themselves, such as Dusk Oil or Blood Moon, and Rock Salt, which marks every foe as it burns."] },
+    { name: "The Brine: make them bleed", cards: of("salt", "buoy", "rust", "prism", "spines", "shark"), lines: ["Bleeding ignores Block and gets under a hide. Mark early, then play Rust Water, Urchin Spines or Blood Moon.", "What it lacks: Block for the turn or two it takes. Add Life Raft or Turn the Wave. Cold Current makes the wait shorter."] },
+    { name: "The Tide: set things for the next turn", cards: of("ripples", "tonight", "comet", "swell", "hush", "highwater"), lines: ["Ripples strikes twice, Moonrise brings Flame, and High Water makes everything you set for the next turn happen twice.", "What it lacks: help in the turn you play it. Add cards that strike at once. Sandbar gives Block for all you have set. Hush makes a foe miss its move while you wait."] },
+    { name: "The Wings: many small cards", cards: of("openjar", "foam", "swarm", "dance", "stream", "echo"), lines: ["Fireflies cost nothing. Play them first, then the cards that count how many you have played, such as Echo Chamber and Slipstream.", "What it lacks: large hits. A hide stops small ones, so add Flame, with Moonrise or Strike a Match, or Sandflies: Bleeding gets under it."] },
   ],
   mistakes: [
     "You wait for 1 energy to win on. Take the light when it comes. In our counts, players who let a foe live a turn longer for it won less often.",
@@ -118,6 +118,9 @@ export const hints: Hints = {
   pairs: {
     moth_shellback: { cards: of("glass", "raft"), line: "Sea Glass doubles your Block and Life Raft keeps it for the next turn. Shellback strikes with all of it." },
     moth_shark: { cards: of("salt"), line: "Blood Moon doubles the Bleeding that is there, so play Salt Spray first." },
+    moth_rocksalt: { cards: of("kindling"), line: "Kindling burns it for no energy, and every foe is marked." },
+    moth_elmo: { cards: of("feed", "boats"), line: "It comes back each turn, so there is always a card to burn." },
+    moth_sandbar: { cards: of("ripples", "mooring"), line: "Play the cards that set something first. Sandbar gives Block for each." },
     moth_driftwood: { cards: of("kindling"), line: "Kindling burns it for no energy, and Driftwood gives 1 energy and hits every foe when it burns." },
   },
 };

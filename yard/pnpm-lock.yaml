@@ -137,6 +137,8 @@ importers:
 
   packages/lock: {}
 
+  packages/lookback: {}
+
   packages/mechanics:
     dependencies:
       '@yard/core':

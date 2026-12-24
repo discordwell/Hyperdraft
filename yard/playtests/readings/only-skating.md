@@ -1,4 +1,4 @@
-# Only Skating: the build that goes out next (28e2706995; ef123ccbb is live), read by 02:46 UTC on 24 December 2026
+# Only Skating: the live build (6cd421eaa, played as 28e2706995, which has the same rules), read by 02:55 UTC on 24 December 2026
 
 - **A strong human should win a bit more than half the runs on Hard.** Our strongest test player won 11 of 19. That a card done again now gives less each time has not made the game harder: on the starts played on both builds it wins as often as before.
 - **The skates and the first ten cards carry a run far.** The same player wins 6 of 19 with the starting deck alone, 10 of 20 with cards taken by chance and 11 of 19 when it chooses. Choosing well buys shorter fights in Act 2, and hardly more runs.
