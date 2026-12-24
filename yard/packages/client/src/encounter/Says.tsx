@@ -30,6 +30,9 @@ type Lies = { readonly beside: boolean; readonly x: number; readonly y: number; 
 /** How much more a chip on the slip's words costs than a head under it. */
 const SIGNS_COST = 6;
 
+/** How much of a phone's slip hangs from the file at the least: the file may be short there, and it comes out right of his health. */
+const PHONE_HANGS = 24;
+
 /** The narrowest slip under the file that comes over nobody's face, nobody's signs (`ways`: those of who is not here yet) and no card on the table; else one beside it, as tall as the file, else one further along its foot; where none is clear, the one that covers least of them. */
 export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number): Lies {
   const { u, band, backdrop, augie, phone, health } = m.layout;
@@ -62,7 +65,7 @@ export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number
   const upTo = (at: number, atLeast: number): number[] => [...faces, ...signs].map((f) => f.x - band.x - at - SLIP.in * u).filter((w) => w >= atLeast && w <= SLIP.widths.at(-1)! * u);
   const under = [from, least, ...[...SLIP.widths.map((w) => w * u), ...upTo(x, least)].sort((a, b) => a - b).filter((w) => w > least && band.x + x + w < backdrop.w - band.x - x)].map((w): Lies => ({ beside: false, x, y: file.h, w }));
   // Or from further along the file's foot, right of a head that stands under it: tall men at a table (2026-12-23: over both Sloanes).
-  const past = [...faces, ...signs].map((f) => f.x + f.w + SLIP.in * u - band.x).filter((at) => at > x && at < file.w - SLIP.widths[0] * u * 0.5);
+  const past = [...faces, ...signs].map((f) => f.x + f.w + SLIP.in * u - band.x).filter((at) => at > x && at < file.w - (phone === true ? PHONE_HANGS : SLIP.widths[0] * u * 0.5));
   const along = past.flatMap((at) => [...SLIP.widths.map((w) => w * u), ...upTo(at, least * (phone === true ? 0.6 : 0.75))].filter((w) => band.x + at + w < backdrop.w - band.x - x).map((w): Lies => ({ beside: false, x: at, y: file.h, w })));
   // As many rows as the file is tall.
   const rows = Math.max(1, Math.floor((file.h - 2 * SLIP.foot * size) / (SLIP.row * size)));
