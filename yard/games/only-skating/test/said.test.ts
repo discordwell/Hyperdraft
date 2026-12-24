@@ -1,0 +1,271 @@
+// What the page says an end of the turn does, where it once said something else than what came: each of these was found by
+// playing fights by chance and holding every promise against the step (client/test/truth.test.tsx), and stands here planted,
+// so that it is asked whatever the chance deals. Run: `pnpm vitest run games/only-skating/test/said.test.ts`.
+
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../packages/core/src/index.ts";
+import { blowsOf, gameForRun, intentHidden } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { blessingDef } from "../mechanics/debt/blessings.ts";
+import { lineAmountNow } from "../mechanics/line/observe.ts";
+import { closesAnyway } from "../mechanics/line/ride.ts";
+import { lineTuning } from "../mechanics/line/tuning.ts";
+import { LINE_EV } from "../mechanics/types.ts";
+import type { BlessingId } from "../mechanics/types.ts";
+import type { FightOpts } from "./helpers/fight.ts";
+import { edit, endTurn, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
+import { plantHand } from "./helpers/fixture.ts";
+import { spotFight, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
+
+/** The debts of these gifts, each still owed. */
+const owes = (...gifts: readonly BlessingId[]): Pick<FightOpts, "debt"> => ({
+  debt: (r) => ({ ...r, blessings: gifts.map((id, i) => ({ id, god: blessingDef(id).god, act: 1 as const, debt: i + 1 })), owed: gifts.map((id, i) => ({ id: i + 1, god: blessingDef(id).god, blessing: id, act: 1 as const, from: "stash" as const })), nextId: gifts.length + 1 }),
+});
+const foeOf = (s: GameState, enemy: string): number => read(game, s).enc.enemies.find((e) => (e.enemy as string) === enemy)!.uid as number;
+const stands = (s: GameState, uid: number): boolean => s.screen.screen === "encounter" && read(game, s).enc.enemies.some((e) => (e.uid as number) === uid);
+const healthIn = (s: GameState, uid: number): number => read(game, s).enc.enemies.find((e) => (e.uid as number) === uid)?.hp ?? 0;
+/** The Style of the deck out, as if played, and nobody only just in. */
+const wears = (s: GameState, style: string): GameState => edit(game, s, (es) => {
+  const uid = Object.values(es.run.deck).find((c) => (c.card as string) === style)!.uid, p = es.enc.piles;
+  p.hand = p.hand.filter((h) => h.uid !== uid);
+  p.unseen = p.unseen.filter((u) => u !== uid);
+  p.window = p.window.filter((u) => u !== uid);
+  p.habits.push(uid);
+  for (const e of es.enc.enemies) e.justIn = false;
+});
+const withStyle = (style: string): readonly string[] => [...Array.from({ length: 8 }, () => "ollie"), style];
+/** So late in the fight that they have had enough. */
+const late = (s: GameState): GameState => edit(game, s, (es) => void (es.enc.turn = lineTuning(game).closing.enough + 1));
+const landsOn = (s: GameState, uid: number): string => viewOf(s).lands.find((l) => l.foe === uid)!.words;
+
+describe("a landing says where a man stands only if he is still there", () => {
+  it("not of a Bailiff whose debt it lets go: he leaves with it", () => {
+    const s = tricksFor(spotFight("a1-first-boots", owes("upTheSleeve")), [[2, "grind"], [2, "hands"], [2, "flip"]]);
+    const his = foeOf(s, "bailiff_hands");
+    expect(landsOn(s, his)).toContain("lets one go");
+    expect(landsOn(s, his)).not.toContain("stands at");
+    expect(stands(endTurn(game, s, `land:${his}`).state, his)).toBe(false);
+  });
+
+  it("nor of one whose debt goes with whoever the place sends off", () => {
+    const at = unhurt(spotFight("a2-debt", owes("upTheSleeve")));
+    // He has been matched twice, and does the kind of trick her line ends on.
+    const s = edit(game, tricksFor(at, [[2, "spin"]]), (es) => {
+      const line = lineIn(game, es.state);
+      line.tricksThisTurn = 1;
+      Object.assign(line.spot.trick!, { n: 2, on: [0] });
+    });
+    const his = foeOf(s, "bailiff_hands");
+    expect(landsOn(s, his)).toContain("your oldest debt goes with him.");
+    expect(landsOn(s, his)).not.toContain("stands at");
+    expect(stands(endTurn(game, s, `land:${his}`).state, his)).toBe(false);
+  });
+
+  it("and it fells nobody who goes home because the one it is about is down", () => {
+    // Old No without a sign of his up, and a Bailiff on his right.
+    const at = edit(game, spotFight("a1-under-last", owes("upTheSleeve")), (es) => {
+      es.enc.enemies = es.enc.enemies.filter((e) => ["old_no", "bailiff_hands"].includes(e.enemy as string)).sort((a, b) => Number((b.enemy as string) === "old_no") - Number((a.enemy as string) === "old_no"));
+      for (const e of es.enc.enemies) e.hp = 5;
+    });
+    const s = tricksFor(at, [[900, "spin"]]), boss = foeOf(s, "old_no");
+    expect(read(game, s).enc.enemies).toHaveLength(2);
+    const l = viewOf(s).lands.find((x) => x.foe === boss)!;
+    expect([l.landing.fells, l.landing.endsFight]).toEqual([[boss], true]);
+    expect(l.words).toContain("Whoever is left goes home.");
+  });
+});
+
+describe("a landing says he stands where he stands once all of it is through with him", () => {
+  it.each([
+    // They close in all the same, and Mosh Pit Pass pays every one of them four times that.
+    ["what a part of hers does to them", () => late(tricksFor(unhurt(spotFight("a1-first-boots", { parts: ["pit_pass"] })), [[2, "spin"]]))],
+    // Every second turn a tram goes through the row, after the landing.
+    ["what the place does to them", () => edit(game, tricksFor(unhurt(spotFight("a1-again")), [[2, "spin"]]), (es) => void (es.enc.turn = 2))],
+    // Three kinds landed are 15 Block for Patchwork Deck, and Gravel Rash has the foe on least health take as much.
+    ["what a Style does to one of them", () => wears(tricksFor(unhurt(spotFight("a1-first-boots", { parts: ["patchwork_deck"] }, withStyle("gravel_rash"))), [[1, "spin"], [1, "grind"], [1, "flip"]]), "gravel_rash")],
+  ])("%s", (_, make) => {
+    const s = edit(game, make(), (es) => es.enc.enemies.forEach((e, i) => {
+      e.hp = e.maxHp = 200 + i;
+      // They do nothing on their turn: where they stand after it is where the landing left them.
+      e.intent = null;
+    }));
+    const { uid } = read(game, s).enc.enemies[0]!, said = Number(/ stands at (\d+)\./.exec(landsOn(s, uid))![1]);
+    expect(said).toBe(healthIn(endTurn(game, s, `land:${uid}`).state, uid));
+    expect(200 - said).toBeGreaterThan(viewOf(s).lands[0]!.landing.deals);
+  });
+});
+
+it("a closing-in hit that Hangtime puts on her line is said to go there, and not to hurt her", () => {
+  const s = late(wears(tricksFor(unhurt(spotFight("a1-first-boots", {}, withStyle("hangtime"))), [[2, "spin"]]), "hangtime"));
+  const { uid } = read(game, s).enc.enemies[0]!, hit = closesAnyway(read(game, s), lineIn(game, s)), words = landsOn(s, uid);
+  const after = lineIn(game, endTurn(game, s, `land:${uid}`).state);
+  expect(hit).toBeGreaterThan(0);
+  expect(after.plainPoints + after.trickPoints).toBe(hit * 5);
+  expect(words).toContain(`They close in for ${hit} all the same: that's ${hit * 5} points on your line, and nothing off you.`);
+});
+
+it("he is said to get back up where a sign of his that falls first is up again before the landing is on him", () => {
+  // Under Encore everybody gets up once, his signs as well.
+  const encore = gameForRun(game, { tuning: "deal-encore" });
+  const at = edit(encore, spotFight("a1-under-last"), (es) => {
+    for (const e of es.enc.enemies) e.hp = 5;
+  });
+  const s = tricksFor(at, [[900, "spin"]]), sign = read(encore, s).enc.enemies.find((e) => (e.enemy as string) !== "old_no")!.uid, boss = foeOf(s, "old_no");
+  const l = viewOf(s, encore).lands.find((x) => x.foe === (sign as number))!;
+  expect(l.landing.up).toContain(boss);
+  expect(l.landing.endsFight).toBe(false);
+  expect(stands(endTurn(encore, s, `land:${sign}`).state, boss)).toBe(true);
+});
+
+it("nothing is promised of a move that is hidden", () => {
+  // He goes if none of their hits takes her health, and she can't see his.
+  const at = tricksFor(unhurt(spotFight("a3-blind")), [[4, "spin"]]);
+  const s = edit(game, at, (es) => {
+    es.enc.turn = 3;
+    es.enc.enemies = es.enc.enemies.filter((e) => (e.enemy as string) === "seer");
+    lineIn(game, es.state).closing = 1;
+    lineIn(game, es.state).ridden = 1;
+  });
+  expect(read(game, s).enc.enemies.some((e) => intentHidden(read(game, s), e.uid))).toBe(true);
+  expect(viewOf(s).ride.trick).toBeUndefined();
+  expect(viewOf(s).ride.words).not.toContain("he takes off his mask");
+});
+
+describe("a ride says of Decay what it takes", () => {
+  it("whatever a loss puts on the bar just before it", () => {
+    // Seeing Stars: falling off puts two spins on the bar as her turn starts, and then Decay takes one.
+    const s = wears(tricksFor(unhurt(spotFight("a1-first-boots", {}, withStyle("seeing_stars"))), [[4, "spin"], [4, "grind"]]), "seeing_stars");
+    const { state, events } = endTurn(game, s, "ride"), heard = mechEvents(events), { ride } = viewOf(s);
+    expect(heard.some((e) => e.ev === LINE_EV.wipedOut)).toBe(true);
+    expect(Object.values(ride.decay).reduce((a, b) => a + b, 0)).toBe(heard.find((e) => e.ev === LINE_EV.decayed)!.n);
+    expect(ride.words).toContain("Decay takes a spin and a grind.");
+    expect(lineIn(game, state).bar.grind).toBe(0);
+  });
+});
+
+describe("a landing is said as the Block that comes before it leaves things", () => {
+  /** On Guard with two Grip, and that Style out. */
+  const guarded = (style: string, tricks: Parameters<typeof tricksFor>[1]): GameState =>
+    edit(game, tricksFor(unhurt(spotFight("a1-first-boots", owes("foresight", "callus", "edge", "frenzy"), withStyle(style))), tricks), (es) => {
+      lineIn(game, es.state).grip = 2;
+      for (const e of es.enc.enemies) e.hp = e.maxHp = 500;
+    });
+  const isOn = (events: ReturnType<typeof endTurn>["events"], ev: string): boolean => mechEvents(events).some((e) => e.ev === ev);
+
+  it("the grind It's All a Ledge puts on the bar for it is in the sum, and pays the debt it pays", () => {
+    const s = wears(guarded("everything_is_a_ledge", [[4, "grind"], [4, "grind"], [4, "grind"]]), "everything_is_a_ledge"), l = viewOf(s).lands[0]!, was = healthIn(s, l.foe);
+    const { state, events } = endTurn(game, s, `land:${l.foe}`);
+    expect(was - healthIn(state, l.foe)).toBe(l.landing.deals);
+    expect(l.letsGo).toBeGreaterThan(0);
+    expect(l.letsGo).toBe(mechEvents(events).filter((e) => e.ev === "letGo").length);
+    expect(l.words).toContain(" go.");
+  });
+
+  it("where Gravel Rash fells him with it, the landing goes to the next one and is not lost", () => {
+    const at = wears(guarded("gravel_rash", [[4, "spin"]]), "gravel_rash"), [him, next] = read(game, at).enc.enemies.map((e) => e.uid as number);
+    const s = edit(game, at, (es) => void (es.enc.enemies[0]!.hp = 1)), l = viewOf(s).lands.find((x) => x.foe === him)!, was = healthIn(s, next!);
+    const { state, events } = endTurn(game, s, `land:${him}`);
+    expect(isOn(events, LINE_EV.landed)).toBe(true);
+    expect(isOn(events, LINE_EV.rode)).toBe(false);
+    expect(was - healthIn(state, next!)).toBe(l.landing.deals);
+  });
+});
+
+it("whoever has only just come in and gets up again still sits their turn out, as is said of him", () => {
+  const encore = gameForRun(game, { tuning: "deal-encore" });
+  const s = edit(encore, tricksFor(unhurt(spotFight("a1-first-boots")), [[900, "spin"]]), (es) => {
+    for (const e of es.enc.enemies) Object.assign(e, { hp: 5, justIn: true });
+  });
+  const { state } = endTurn(encore, s, `land:${read(encore, s).enc.enemies[0]!.uid}`);
+  expect(read(encore, state).enc.enemies.length).toBe(read(encore, s).enc.enemies.length);
+  expect(state.run.hp).toBe(s.run.hp);
+});
+
+it("Grip a trick of hers spends in their turn is not said to be taken off her", () => {
+  // Kick Out lands as he hits her, and Disarm spends a Grip on that landing.
+  const has = plantHand(game, unhurt(spotFight("a1-first-boots", {}, ["kick_out", "yank", ...Array.from({ length: 8 }, () => "ollie")])), ["kick_out", "yank"]);
+  const up = ["kick_out", "yank"].reduce((x, k) => play(game, x, inHand(game, x, k)[0]!).state, has);
+  const s = edit(game, up, (es) => {
+    lineIn(game, es.state).grip = 3;
+    for (const e of es.enc.enemies) e.justIn = false;
+  });
+  expect(mechEvents(endTurn(game, s, "ride").events).some((e) => e.ev === LINE_EV.landed)).toBe(true);
+  expect(viewOf(s).ride.words).toContain("Your tricks spend 1 Grip.");
+  expect(viewOf(s).ride.words).not.toContain("Their turn takes");
+});
+
+it("the marks on his floor are what is on it as he falls: whoever falls after him has rubbed his out", () => {
+  const s = edit(game, tricksFor(unhurt(spotFight("a3-boss")), [[900, "spin"]]), (es) => {
+    lineIn(game, es.state).spot.trick!.n = 9;
+    // He is the first the landing reaches, and it carries on to his Attendants.
+    es.enc.enemies = [...es.enc.enemies].sort((a, b) => Number((b.enemy as string) === "lord") - Number((a.enemy as string) === "lord"));
+    for (const e of es.enc.enemies) e.hp = 5;
+  });
+  const him = foeOf(s, "lord"), says = /(\d+) marks on his floor: you lose (\d+) health\./.exec(landsOn(s, him))!;
+  expect(viewOf(s).lands.find((l) => l.foe === him)!.landing.fells.length).toBeGreaterThan(1);
+  const { events } = endTurn(game, s, `land:${him}`);
+  expect(mechEvents(events).find((e) => e.ev === LINE_EV.spotMoved)!.n).toBe(Number(says[1]));
+});
+
+describe("who is next in is said to hit for what they show on the first turn they do anything", () => {
+  it.each(["a2-bigger", "a2-first-swarm", "a1-under-robe", "a3-hook"])("%s", (key) => {
+    let s = unhurt(spotFight(key)), met = 0;
+    for (let i = 0; i < 6 && viewOf(s).next.length > 0; i++) {
+      const said = viewOf(s).nextHits;
+      const come = viewOf(s).next.reduce((n, x) => n + x.n, 0), was = read(game, s).enc.waves.filter((w) => w.came === 0).length;
+      s = endTurn(game, edit(game, tricksFor(s, [[9000, "spin"]]), (es) => es.enc.enemies.forEach((e) => void (e.hp = 1))), `land:${read(game, s).enc.enemies[0]!.uid}`).state;
+      if (s.screen.screen !== "encounter" || read(game, s).enc.waves.filter((w) => w.came === 0).length === was || come !== read(game, s).enc.enemies.length) continue;
+      const es = read(game, s);
+      expect(es.enc.enemies.reduce((n, e) => n + blowsOf(es, e).reduce((x, y) => x + y, 0), 0)).toBe(said ?? 0);
+      met++;
+    }
+    expect(met).toBeGreaterThan(0);
+  });
+});
+
+describe("what is coming at her is what comes", () => {
+  /** The card of that key in her hand, with what its words say it comes to now, or null where they say none; and the Block it then gives. */
+  const duck = (s: GameState): { readonly says: number | null; readonly gives: number; readonly then: GameState } => {
+    const has = plantHand(game, s, ["duck"]), uid = inHand(game, has, "duck")[0]!;
+    const now = lineAmountNow(read(game, has), lineIn(game, has), uid as never), then = play(game, has, uid).state;
+    return { says: now?.n ?? null, gives: read(game, then).enc.player.block - read(game, has).enc.player.block, then };
+  };
+  const withDuck = Array.from({ length: 9 }, (_, i) => (i === 0 ? "duck" : "ollie"));
+
+  it("with what hangs over her, where the closing-in hit brings it down on her", () => {
+    const s = edit(game, tricksFor(spotFight("a1-first-boots", {}, withDuck), [[2, "hands"], [2, "hands"], [2, "hands"], [2, "hands"]]), (es) => {
+      es.run.hp = 20;
+      es.enc.player.block = 0;
+      Object.assign(lineIn(game, es.state), { held: 14, closing: 3 });
+    });
+    const d = duck(s), due = 14 + viewOf(s).closing.next;
+    expect(due).toBeGreaterThan(20);
+    expect(d.gives).toBeGreaterThanOrEqual(due);
+    expect(d.says).toBe(d.gives);
+    expect(endTurn(game, d.then, "ride").state.run.hp).toBe(20);
+  });
+
+  it("where she is Whistled with tricks up: she cannot ride, and it still counts what they'd hit her for", () => {
+    const s = edit(game, tricksFor(unhurt(spotFight("a1-first-boots", {}, withDuck)), [[2, "spin"]]), (es) => {
+      es.enc.player.block = 0;
+      Object.assign(lineIn(game, es.state), { closing: 1, whistled: true });
+      for (const e of es.enc.enemies) e.justIn = false;
+    });
+    const d = duck(s);
+    expect(d.gives).toBeGreaterThan(viewOf(s).closing.next);
+    expect(d.says).toBe(d.gives);
+  });
+
+  it("with a move that is hidden: it says no number before, and gives enough", () => {
+    const s = edit(game, tricksFor(unhurt(spotFight("a3-masks", {}, withDuck)), [[4, "spin"]]), (es) => {
+      es.enc.player.block = 0;
+      Object.assign(lineIn(game, es.state), { closing: 1, ridden: 1, grip: 0 });
+      for (const e of es.enc.enemies) e.justIn = false;
+    });
+    expect(read(game, s).enc.enemies.every((e) => intentHidden(read(game, s), e.uid))).toBe(true);
+    const d = duck(s);
+    expect(d.says).toBeNull();
+    expect(d.gives).toBeGreaterThan(viewOf(s).closing.next);
+    expect(endTurn(game, d.then, "ride").state.run.hp).toBe(999);
+  });
+});
