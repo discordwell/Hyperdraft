@@ -56,7 +56,7 @@ export function think(make: () => WorkerLike, fight: FightKept, workers: number,
         return give();
       case "ask":
         if (m.doing !== doing) [doing, n, of] = [m.doing, 0, 0];
-        queue.push(...m.asked);
+        queue[m.first === true ? "unshift" : "push"](...m.asked);
         of = Math.max(of, m.of, n + queue.length + hands.filter((x) => x.at !== null).length);
         hears.thinking({ doing, n, of });
         return give();

@@ -106,8 +106,10 @@ function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker, rowsOf
   };
   const asks = Object.entries(terms.questions ?? {}).flatMap(([page, qs]) => qs.filter((q) => !inRows(page as Address, q.a)).map((q): Ask => ({ id: q.id, on: own.questionsOn?.[page as Address] ?? moved.get(page as Address) ?? (page as Address), q: q.q, a: m.mark(q.a), ...(q.also === undefined ? {} : { also: q.also }) })));
   const ruled = [...new Set(asks.map((a) => a.on))].filter((to) => to.startsWith("u:") && !given.has(to)).flatMap((to) => book.get(to) ?? []);
+  // An event has its entry already: a page a game has of it for its rules pages is not a second one here.
+  const events = new Set((own.events ?? []).map((v) => v.id));
   const pages = [
-    ...(terms.pages ?? []).filter((p) => own.without?.[`u:${p.id}`] === undefined && !moved.has(`u:${p.id}`)).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
+    ...(terms.pages ?? []).filter((p) => own.without?.[`u:${p.id}`] === undefined && !events.has(p.id) && !moved.has(`u:${p.id}`)).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
     ...(own.pages ?? []).map((p) => ({ ...p, text: p.text.map((x) => m.mark(x, `u:${p.id}`, p.waits?.act ?? 1)) })),
     ...ruled.map((r): PageEntry => ({ id: r.id, name: r.title, text: r.text.split("\n").map((x) => m.mark(x, `u:${r.id}`)) })),
   ];

@@ -28,6 +28,8 @@ import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import { answers } from "./carried.ts";
 import { Practise, PractiseButton, practices } from "./practise.tsx";
+import { Shell, toldIn } from "./shell.tsx";
+import { STONE, STONE_LIT } from "./stone.ts";
 import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import { Arrow } from "./undo.tsx";
@@ -119,8 +121,12 @@ const shelfOf = (l: StopLayout): Size => ({ w: 132, h: Math.min(l.card.h, Math.m
 /** What she has not the catch for is as plain to read as the rest, and its price is red. */
 const SHORT = `
 [data-short] [data-price] { color: color-mix(in srgb, var(--game-hurt), white 34%); }
+[data-tile][data-short] [data-price] { color: color-mix(in srgb, var(--game-hurt), var(--ink) 45%); }
 [data-short] button:disabled { opacity: 1; }
-[data-tile][data-short] button { background: transparent; }
+[data-tile][data-short] [data-told] > img { filter: brightness(.86) saturate(.6); }
+[data-region="removal"] button { ${STONE} padding: 4px 26px 8px; }
+[data-region="removal"] button:enabled:hover { ${STONE_LIT} }
+[data-region="removal"] button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 [data-part="eye"] { transition: transform 190ms cubic-bezier(.2,.8,.3,1); }
 [data-part^="reach-"] { opacity: 0; }
 `;
@@ -203,6 +209,9 @@ function useEyes(still: boolean): void {
   }, [still]);
 }
 
+/** What a card brings with it stands on its upper edge ("+2" and its pearl): the title keeps clear of it. */
+const OVER_CARDS = 22;
+
 /** The stock: the cards and keepsakes for sale, each with its price, the clean-out, and LEAVE. */
 function Stock(props: Page) {
   const m = props.model;
@@ -235,8 +244,8 @@ function Stock(props: Page) {
     </Foot>
   );
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={phone && footed ? null : title}>
-      <style>{SHORT}</style>
+    <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={phone && footed ? null : phone ? title : <div style={{ marginBottom: OVER_CARDS }}>{title}</div>}>
+      <style>{SHORT + toldIn("[data-tile] > button")}</style>
       <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, gone: c.sold, back: back(`buyCard:${c.card.card}`), short: (buys[i] ?? null) === null, lacks: c.sold ? null : shortOf(c.price, o.run.gold), under: c.sold ? <ComesBack n={c.price} /> : <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} /> }))} />
       {f.relics.length > 0 && (
         <div className="row" data-region="keepsakes" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
@@ -276,11 +285,13 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
   const returned = useReturned(props.sold);
   const wide = isWide(props.box);
   const pic = phone ? 40 : wide ? 72 : 48;
-  const lies: CSSProperties = { flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" };
-  const place: CSSProperties = { display: "flex", flex: `0 1 ${phone ? TILE.phone : wide ? TILE.wide : TILE.desk}px`, minWidth: 0, borderRadius: 8 };
+  const lies: CSSProperties = { flex: "1 1 auto", display: "block", padding: 0, border: "none", background: "none", boxShadow: "none", outline: "none", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" };
+  const tile = phone ? TILE.phone : wide ? TILE.wide : TILE.desk;
+  const place: CSSProperties = { display: "flex", flex: `0 1 ${tile}px`, minWidth: 0 };
   const faint = props.sold ? { "data-faint": "" } : {};
   const inner = (
-    <>
+    <span className="col" data-told="" style={{ height: "100%", alignItems: "stretch", gap: 4, padding: phone ? "17px 22px 24px" : "18px 30px 30px" }}>
+      <Shell w={tile} h={phone ? 116 : wide ? 150 : 124} seed={props.relic} />
       <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
         <span aria-hidden="true" {...faint} {...(props.sold ? {} : { "data-home": ART.relic(props.relic) })} style={{ width: pic, height: pic, flex: "none" }}>
           <Art artKey={ART.relic(props.relic)} w={pic} h={pic} fit="contain" />
@@ -297,12 +308,11 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
         {/* On a phone a tap on the tile opens the tile's words, never a keyword's inside it (a tap on Pumice opened "Vent"). */}
         <RulesText text={props.text} size={phone ? PHONE.rules : wide ? 16 : 13} tips={!phone && !props.sold} />
       </span>
-    </>
+    </span>
   );
   if (props.sold && props.back !== null) return <span style={place}><Hung id={props.relic} name={props.name} back={props.back} style={lies}>{inner}</Hung></span>;
   return (
-    // Its own ground, so that one she cannot pay for, half seen through, has nothing of the picture under its words.
-    <span data-tile="" {...(returned ? { "data-returned": "" } : {})} {...(props.sold ? { "aria-hidden": true, "data-empty": "" } : props.k === null ? { "data-short": "" } : {})} style={{ ...place, background: "#1b1420", ...(props.sold ? { visibility: "hidden" } : {}) }}>
+    <span data-tile="" {...(returned ? { "data-returned": "" } : {})} {...(props.sold ? { "aria-hidden": true, "data-empty": "" } : props.k === null ? { "data-short": "" } : {})} style={{ ...place, ...(props.sold ? { visibility: "hidden" } : {}) }}>
       <ActionButton actionKey={props.k} control={CONTROL.keepsake(props.relic)} tip={tip} short={props.sold ? null : props.short} attrs={{ "data-keepsake": props.relic }} style={lies}>
         {inner}
       </ActionButton>

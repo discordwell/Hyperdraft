@@ -35,7 +35,7 @@ describe("a position's worth", () => {
     ["a laid source is worth more than none", { sources: ["source-glow", "source-drift", "source-heat", "source-glow"] }, { sources: ["source-glow", "source-drift"] }],
     ["a card in the hand is worth something", { hand: ["rockfish"] }, { hand: [] }],
     // Regression (2026-12-23): the turns to come were played out without it, so the bot woke the Hooded Seal early for the strike of that turn.
-    ["Bill Chip is worth something for the strikes it will add to", { keepsakes: ["bill-chip"] }, {}],
+    ["Sword Tip is worth something for the strikes it will add to", { keepsakes: ["bill-chip"] }, {}],
     ["Torn Sail is worth something for those it will bring back", { keepsakes: ["torn-sail"] }, {}],
     ["Glim's Rod is worth something for the kin it will Dazzle", { kin: ["kin-squid-1"], keepsakes: ["glims-rod"] }, { kin: ["kin-squid-1"] }],
     // Regression (2026-12-23): nothing that waits for an ink was seen in the turns to come, so the bot inked Shape in the Ink and the Vampire Squid themselves away.
