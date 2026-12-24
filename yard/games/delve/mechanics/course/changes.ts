@@ -72,7 +72,7 @@ export function priceWord(game: Game, run: RunState, c: Change): string {
 }
 
 /**
- * One change as what a choice gives says it: "35 gold", "lose 6 health", "a Cairn", "a raise at the forge for nothing". A
+ * One change as what a choice gives says it: "35 gold", "lose 6 health", "a Cairn", "a free raise at the forge". A
  * card made at a stop has its level said, where that is not the starter's: "a level 3 Cairn" (the card shown is the
  * card one gets; LN446).
  */
@@ -85,7 +85,7 @@ export function getWord(game: Game, run: RunState, c: Change, made?: Made): stri
     case "ore":
       return `${c.n} ${tierName(actMetal(game, run))} ore`;
     case "raise":
-      return c.n === 1 ? "a raise at the forge for nothing" : `${numberWord(c.n)} raises at the forge for nothing`;
+      return c.n === 1 ? "a free raise at the forge" : `${numberWord(c.n)} free raises at the forge`;
     case "card": {
       const tier = made === undefined ? foundTier(game) : madeTier(game, run, c, made);
       return article(tier === foundTier(game) ? cardName(game, c) : `${levelName(tier)} ${cardName(game, c)}`);

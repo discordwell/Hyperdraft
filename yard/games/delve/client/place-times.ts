@@ -22,11 +22,16 @@ export const DUG = {
   /** The heap over her begins to go at the third shake, and the stone that hits her foot lands. */
   stones: { ...TIN, slides: 1140, ends: 1500 },
 } as const;
+/** What it takes of her is felt so long after the page that says so comes: the blow that ends the digging has rung out, and a stone is on her foot at once. */
+export const COSTS: Readonly<Record<Dug, number>> = { anvil: 140, tin: 0, stones: 0 };
 /** How long she stays with what came of it, and how long she takes to go. */
 export const STAYS = { ms: 700, goes: 240 } as const;
 
 /** Whether the step from one page to the next paid for what it took, at a place where one pays: into the stonecutter's box, the tinker's hand, or the forge's fire and its pot. */
 export const paysAt = (before: EventPage | undefined, after: EventPage | undefined): boolean => (before?.id === "bench" || before?.id === "tinker" || before?.id === "melt") && before.chose === null && after != null && after.chose !== null;
+
+/** Whether the step from one page to the next took a choice at an event. */
+export const choseAt = (before: EventPage | undefined, after: EventPage | undefined): boolean => before?.chose === null && after !== undefined && after.chose !== null;
 
 /** What the step from one page to the next came to at the cottage, or null for any other step. */
 export function dugBy(before: EventPage | undefined, after: EventPage | undefined): Dug | null {

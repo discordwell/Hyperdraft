@@ -16,12 +16,14 @@ import { Given } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { Named, heldBy, namedIn, readsFirst } from "./named.tsx";
 import { Digging } from "./place-moves.tsx";
-import type { Dug } from "./place-times.ts";
+import { COSTS, type Dug } from "./place-times.ts";
+import { Wound } from "./numbers.tsx";
 import type { DelveObs, PaidNow } from "./shape.tsx";
 import { TAP, lineH, wrap } from "./phone/rect.tsx";
 import { ROWS } from "./skin/digs.ts";
 import type { Rooms } from "./skin/bunkhouse.ts";
 import { Wayside, inTexels, texelsAcross, useStopAhead } from "./skin/theatre.tsx";
+import { digsAt } from "./skin/place-scene.ts";
 import { digSpots, paidAt, shelfOf, topOf, type How, type Stop } from "./skin/wayside.ts";
 import { HandedOver } from "./stall-moves.tsx";
 import { CARD, CARD_BUTTON, ON_SLAB, PAD, choiceLine } from "./views.tsx";
@@ -57,6 +59,9 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
   // Once one is taken the others may say something else, now that it is paid for: the place stays where it stood.
   const asked = useRef(ev.choices);
   if (ev.chose === null) asked.current = ev.choices;
+  // What the choice took of her, once it is taken.
+  const had = useRef(o.inner.run.hp), lost = ev.chose === null ? 0 : had.current - o.inner.run.hp;
+  if (ev.chose === null) had.current = o.inner.run.hp;
   const f = LOOK[form], at = spotsOn(page, props.free, asked.current, form);
   const [up, setUp] = useState<number | null>(null);
   const goTip = useTip({ title: "Go on", line: "Back to the map." });
@@ -79,6 +84,7 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
         {props.dug === "tin" && chosen !== null && <span data-tin="" style={{ position: "absolute", ...tinAt(page, rooms) }} />}
         {props.dug !== null && <Digging dug={props.dug} past={chosen !== null} place={place} page={page} rooms={rooms} />}
       </div>
+      {lost > 0 && chosen !== null && <Wound n={lost} at={woundAt(page, rooms, props.dug, { x: at.x + chosen * at.pitch + at.w / 2, y: at.y + (at.h - at.words) / 2 })} after={props.dug === null ? 0 : COSTS[props.dug]} />}
       {PAYS.has(stop) && <Slot stop={stop} took={chosen} page={page} rooms={rooms} />}
       <HandedOver paid={props.paid} o={o} />
       <div className="col" style={{ ...ON_SLAB, position: "absolute", left: "50%", top: form === "desk" ? PAD : 6, transform: "translateX(-50%)", zIndex: 1, alignItems: "center", gap: 2, padding: form === "desk" ? "4px 16px" : "2px 10px", textAlign: "center", whiteSpace: "nowrap" }}>
@@ -141,6 +147,13 @@ function Slot(props: { readonly stop: Stop; readonly took: number | null; readon
 function tinAt(page: Size, rooms: Rooms): CSSProperties {
   const w = texelsAcross(page.w, page.h), cell = page.h / ROWS, { sets, unit } = digSpots(w, ROWS, inTexels(rooms, w, ROWS)), size = page.h < 500 ? 20 : 30;
   return { left: sets.x * cell - size / 2, top: (sets.y - 8 * unit) * cell - size / 2, width: size, height: size };
+}
+
+/** Where a wound of hers is said: over her head where she digs, else over the thing she took. */
+function woundAt(page: Size, rooms: Rooms, dug: Dug | null, thing: { readonly x: number; readonly y: number }): { readonly x: number; readonly y: number } {
+  if (dug === null) return thing;
+  const w = texelsAcross(page.w, page.h), cell = page.h / ROWS, she = digsAt(dug, w, ROWS, inTexels(rooms, w, ROWS));
+  return { x: she.x * cell, y: (she.y - 1.2 * she.tall) * cell };
 }
 
 /** A spot's button is the whole of it, the thing and its words. */

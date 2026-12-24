@@ -100,7 +100,7 @@ describe("act one's new foes", () => {
   });
 
   it("the Stone Ring's set-up lands within the turns a set-up may wait (boss.due-within), and it holds no wall for good", () => {
-    const ring = ACT_ONE_ENEMIES.find((e) => e.name === "Standing Stone")!;
+    const ring = ACT_ONE_ENEMIES.find((e) => e.name === "Leaning Stone")!;
     const cycle = ring.pattern.then.kind === "cycle" ? ring.pattern.then.order : [];
     // Its turns in order, the cycle three times round, so a set-up at the cycle's end is read with the turns after it.
     const order = [...ring.pattern.opener, ...cycle, ...cycle, ...cycle];

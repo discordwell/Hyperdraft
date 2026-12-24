@@ -77,7 +77,7 @@ export type WorkDone = {
 };
 
 /**
- * A foe's hooks, in the turn's order. `starts`, `before`, `fired`, `counted`, `acts` and `after` belong to its move: they are not
+ * A foe's hooks, in the turn's order. `starts`, `before`, `fired`, `passed`, `counted`, `acts` and `after` belong to its move: they are not
  * asked while it has none (`FoeCtx.move` null). One that came in this turn, by the noise as the turn started or in the
  * Work, has none in that Work or in the foes' turn after it (core rule 54). The rest are what it is, and are asked always.
  */
@@ -123,6 +123,8 @@ export type Foe = {
   readonly landed?: (x: FoeCtx, hit: FoeHit, dealt: Dealt, tally: readonly Tallied[]) => void;
   /** A laid card has fired for the last time this Work. */
   readonly fired?: (x: FoeCtx, at: AtBlock) => void;
+  /** The Work is done with a block, an empty one too: whatever was to activate there has. */
+  readonly passed?: (x: FoeCtx, block: number) => void;
   /** The Work has ended, before the noise is heard and the hand goes. */
   readonly counted?: (x: FoeCtx, done: WorkDone) => void;
   /** The Work has ended, as in `counted`, whatever move it has. */

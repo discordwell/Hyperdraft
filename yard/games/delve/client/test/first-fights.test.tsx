@@ -16,11 +16,10 @@ import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
 import { Course, rowFace, stoppedOn } from "../course.tsx";
 import { engine } from "../engine.tsx";
-import { CHIPS_H } from "../foe-things.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, DelveView, Model, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
-import { cellAt, layoutOfModel } from "../table.tsx";
+import { layoutOfModel } from "../table.tsx";
 
 const SIZES = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } } as const;
 const BOXES = ["desk", "phone"] as const;
@@ -108,12 +107,9 @@ describe("the Great Digger under the ground", () => {
   });
 
   it.each(BOXES)("is under the numbers of the wall it lies under, not over them, on a %s", (box) => {
-    const page = drawn(engine.observe(under([null, { stands: "wall" }])), box);
-    const crack = /data-foe-thing="crack"[^>]*style="([^"]*)"/.exec(page)!, top = Number(/top:(-?[\d.]+)px/.exec(crack[1]!)?.[1]);
-    // On a phone it is in the row of marks over the block, with no place of its own.
-    if (box === "phone") return expect(page).toMatch(/data-marks-at="1"[\s\S]*data-foe-thing="crack"/);
-    const m = { obs: engine.observe(under([null, { stands: "wall" }])), shown: null, view: null } as unknown as Model, b = boxFor(SIZES.desk);
-    if (!b.ok) throw new Error("no box");
-    expect(top).toBeGreaterThanOrEqual(cellAt(layoutOfModel(m, b.box).course, 1).y + CHIPS_H);
+    const page = drawn(engine.observe(under([null, { stands: "wall" }])), box), crack = /data-foe-thing="crack"[^>]*style="([^"]*)"/.exec(page)![1]!;
+    // The row of the wall's numbers, which a phone's block has no room to keep clear of the crack: it is drawn over it.
+    const above = page.slice(0, page.indexOf('data-value-of="wall:1"')), row = above.slice(above.lastIndexOf('class="row"'));
+    expect([Number(/z-index:(\d+)/.exec(row)?.[1]), /z-index/.test(crack)]).toEqual([1, false]);
   });
 });

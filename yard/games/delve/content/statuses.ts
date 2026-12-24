@@ -52,7 +52,7 @@ export const takesMoreWords = (bps: number): string => `${shareWords(bps / ONE_B
 export const dealsLessWords = (bps: number): string => `${shareWords(1 - bps / ONE_BPS)} less`;
 
 /** When a status that spares a fresh stack loses one (rule 76), said. */
-const FALLS = "It loses a point a turn, from its second turn on";
+const FALLS = "It loses a point as each turn ends, but not on the turn you give it";
 
 const DELVE: readonly StatusDef[] = [
   // In a person's words (T5 r4 looker-rules R8, looker-screen S32): "adds 1 to each of its owner's hits a stack".

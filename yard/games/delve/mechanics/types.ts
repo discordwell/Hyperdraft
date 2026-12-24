@@ -16,7 +16,7 @@
 // only what the rules allow (no word that points left, no spike with a top); the parser refuses the rest, so a planted
 // break written as JSON is caught by the check.
 
-import type { CardUid, EnemyUid, Json, RelicId, Tuning } from "../../../packages/core/src/index.ts";
+import type { CardUid, EnemyId, EnemyUid, Json, RelicId, Tuning } from "../../../packages/core/src/index.ts";
 
 // ---- places and tiers (2.1, 2.7) ---------------------------------------------------------------------------------
 
@@ -494,6 +494,9 @@ export type CourseFoeData = { readonly night: boolean; readonly snaps?: number }
  */
 export type HitFlag = "batter" | "reach" | "stretch" | "behind";
 
+/** One who joins a fight on Hard and is still to come (course/joins.ts): the turn he comes in on, and whether a wave of the fight's own waits before him for a cleared room. */
+export type JoinView = { readonly enemy: EnemyId; readonly name: string; readonly turn: number; readonly afterOwn: boolean };
+
 /**
  * The hole behind Wren (course/behind.ts), from a fight's first turn: the turn blows start to come from it, the part of
  * each, the boards still over it (2, 1, then 0 while they come), and all of that in a line.
@@ -659,7 +662,7 @@ export type FoeSign = {
   readonly foe: number;
   readonly kind:
     | "frost" | "stone" | "breaks" | "lamp" | "spear" | "bite" | "snaps" | "pick" | "stops" | "cap" | "sticks" | "splits"
-    | "rolls" | "digs" | "loosens" | "throws" | "gnaws" | "cracks" | "bursts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "lowers" | "rounds"
+    | "rolls" | "digs" | "loosens" | "throws" | "gnaws" | "cracks" | "bursts" | "erupts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "lowers" | "rounds"
     /** What he took goes to the foe who will carry it; what a foe held is hers again (a card, a light, or the block of the foe it is said of). */
     | "hands" | "gives"
     /** It stops this card, which breaks a ring of its shell: `n` less on its blow. */
@@ -676,8 +679,8 @@ export type FoeSign = {
     | "heaves" | "holds"
     /** He sets his staff on a block, for his next move. */
     | "sets"
-    /** As it falls: it drops on her, its last shock runs along the blocks, or he goes over onto the foe behind him. */
-    | "drops" | "runs" | "topples"
+    /** As he falls he goes over onto the foe behind him. */
+    | "topples"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
     | "opens" | "crumbles";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
@@ -756,6 +759,8 @@ export type FoesInWork = {
   readonly starts: (laid: readonly LaidAt[]) => void;
   readonly before: (at: AtBlock) => void;
   readonly fired: (at: AtBlock) => void;
+  /** The Work is done with a block, an empty one too. */
+  readonly passed: (block: number) => void;
   /** A card laid on a stone, or on several, has broken them; `spent`, it digs none and does not fire. */
   readonly broke: (stones: readonly { readonly block: number; readonly foe: FoeRef }[], card: number, spent: boolean) => void;
   /** The Work has come to a card or thing under a foe's shield that does not dig there, or under a foe's feet, so it does nothing. */
