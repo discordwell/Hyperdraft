@@ -12,10 +12,11 @@ import type { Later } from "../app/later.ts";
 import { later, useLater } from "../app/later.ts";
 import { Moving, SKIN_INKS } from "../app/waiting.ts";
 import type { GameClient, GameShape, WikiFrame } from "../game.ts";
+import type { Form } from "../layout/screens.ts";
 import { closes } from "../ui/click.ts";
 import { ENTRIES } from "./entries.ts";
 import type { LitThing } from "./lit.ts";
-import { readLit } from "./lit.ts";
+import { cardsIn, readLit } from "./lit.ts";
 import { hasPage } from "./pages.ts";
 import { Z } from "./StepBack.tsx";
 import type { WikiState } from "./store.ts";
@@ -33,21 +34,28 @@ let lit: readonly LitThing[] = [];
 /** What was on the page and has an entry, as the wiki opened over it. */
 export const litNow = (): readonly LitThing[] => lit;
 
-/** Where the wiki opens: at the page asked for, else on the page itself with its things lit, else, where nothing on it has an entry (the title), at how the game is played. */
-export function opensAt(page: string | null, onGame: boolean): string | null {
+/**
+ * Where the wiki opens: at the page asked for, else on the page itself with its things lit, else, where nothing on it has an
+ * entry (the title), at how the game is played. `run`: the page of a run under it, null where none is; what it observes says
+ * which card a number on it is.
+ */
+export function opensAt(page: string | null, run: { readonly obs: unknown; readonly form: Form } | null): string | null {
   lit = [];
   if (page !== null) return page === PLAN_PAGE ? "/plan" : page;
-  const root = onGame ? document.querySelector<HTMLElement>('[data-region="app"]') : null;
-  lit = root === null ? [] : readLit(root).filter((t) => ENTRIES.now().it === null || hasPage(t.to));
+  const root = run === null ? null : document.querySelector<HTMLElement>('[data-region="app"]');
+  lit = root === null || run === null ? [] : readLit(root, run.form, cardsIn(run.obs)).filter((t) => ENTRIES.now().it === null || hasPage(t.to));
   return lit.length === 0 ? "/how" : null;
 }
 
 export function FramedLayer(props: { readonly state: WikiState | null; readonly dress: Later<WikiFrame> }) {
-  const store = useStore();
+  const store = useStore(), form = useForm();
   useEffect(() => {
-    wiki.asksFirst((page) => opensAt(page, store.getSnapshot().shell.screen === "game"));
+    wiki.asksFirst((page) => {
+      const { shell, shown, obs } = store.getSnapshot();
+      return opensAt(page, shell.screen === "game" ? { obs: shown ?? obs, form } : null);
+    });
     return () => wiki.asksFirst(null);
-  }, [store]);
+  }, [store, form]);
   return props.state === null ? null : <Open state={props.state} dress={props.dress} />;
 }
 

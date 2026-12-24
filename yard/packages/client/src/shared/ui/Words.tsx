@@ -23,7 +23,7 @@ export const termWords = (t: CompiledTerm) => ({ title: t.name, line: t.short, p
  * The terms drawn with the picture that marks the thing on the table, for a word that says another thing to somebody new:
  * "your window" was read as the slots a card is spent in (a player, 2026-12-23), and is the cards seen on the draw pile.
  */
-const PICTURES: { readonly [term: string]: SymbolName } = { window: "eye" };
+const PICTURES: { readonly [term: string]: SymbolName } = { window: "window" };
 
 /** The term's words, its picture on one line with the first of them. */
 function Pictured(props: { readonly term: CompiledTerm; readonly text: string }) {

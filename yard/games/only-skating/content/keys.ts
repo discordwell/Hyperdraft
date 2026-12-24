@@ -291,7 +291,8 @@ export const part = (k: PartKey): RelicId => PARTS.get(k)!;
 
 /** Each foe: its party (the story's), its act, and what it is: a plain foe, a hard fight's, a boss or a Bailiff. */
 export type FoeKind = "plain" | "hard" | "boss" | "bailiff" | "park";
-export type FoeSpec = { readonly party: PartyId; readonly act: 1 | 2 | 3 | 4; readonly kind: FoeKind; readonly sim: string };
+/** `looks`: whose pictures he has, by key, where he has none of his own: somebody who fights another way in another run. */
+export type FoeSpec = { readonly party: PartyId; readonly act: 1 | 2 | 3 | 4; readonly kind: FoeKind; readonly sim: string; readonly looks?: string };
 
 export const FOES = {
   // Act 1, Holy Ground
@@ -307,6 +308,7 @@ export const FOES = {
   knight_captain: { party: "knights", act: 1, kind: "hard", sim: "unbending" },
   pay_wagon: { party: "conscripts", act: 1, kind: "boss", sim: "pay_wagon" },
   unpaid: { party: "conscripts", act: 1, kind: "plain", sim: "none" },
+  town_clock: { party: "knights", act: 1, kind: "boss", sim: "none" },
   // The undercity, Act 1's side road. The simulation knew none of them.
   many: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   handful: { party: "undercity", act: 1, kind: "plain", sim: "none" },
@@ -331,6 +333,7 @@ export const FOES = {
   huntsman: { party: "hunter", act: 2, kind: "hard", sim: "huntsman" },
   swarm_mother: { party: "swarm", act: 2, kind: "hard", sim: "teeming_big" },
   cook: { party: "brutes", act: 2, kind: "boss", sim: "cook" },
+  prizefighter: { party: "conscripts", act: 2, kind: "boss", sim: "none" },
   // Act 3, The Deep End
   deep_attendant: { party: "keepers", act: 3, kind: "plain", sim: "attendant3" },
   mummer: { party: "troupe", act: 3, kind: "plain", sim: "mummer" },
@@ -340,6 +343,10 @@ export const FOES = {
   framer: { party: "keepers", act: 3, kind: "plain", sim: "attendant3" },
   oathless: { party: "turncoats", act: 3, kind: "hard", sim: "oathless" },
   lord: { party: "keepers", act: 3, kind: "boss", sim: "lord" },
+  // The same man, fighting another way (`BOSSES`).
+  lord_collection: { party: "keepers", act: 3, kind: "boss", sim: "none", looks: "lord" },
+  // The same man in his other way to fight (`BOSSES` "a3-deep"): his own health and moves.
+  lord_deep: { party: "keepers", act: 3, kind: "boss", sim: "lord", looks: "lord" },
   // Every act: each god's collector (2.8). His health and hit are the debt's by
   // act and by the blessings she held (`DebtTuning.bailiff`); his manner is his god's (`mech.debt.god`, `dueFlag`).
   bailiff_spin: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
@@ -354,8 +361,10 @@ export const FOES = {
 export type FoeKey = keyof typeof FOES;
 export const FOE_KEYS = Object.keys(FOES) as FoeKey[];
 export const foe = (k: FoeKey): EnemyId => enemyId(k);
+/** Whose pictures a foe has, by key: his own, or whose he `looks` like. */
+export const looksLike = (k: string): string => (FOES as Readonly<Record<string, FoeSpec>>)[k]?.looks ?? k;
 
-// ---- fights (the story's page and its three bosses) ----------------------------------------------------------------------
+// ---- fights (the story's page and the bosses) -----------------------------------------------------------------------------
 
 /**
  * A fight: its act, its tier, its party and spot (the case's `marks` and `mech.line.spot`, LN361), whether it is an act's
@@ -371,6 +380,10 @@ export type FightSpec = {
   readonly newcomer?: true;
   /** It stands on the undercity's side road alone (content/map.ts `UNDER`), and pays double (act1.ts `UNDER_PAYS`). */
   readonly under?: true;
+  /** A boss's other way to fight: the fight whose scene, name, spot and place on the page it has. Its rule, its room and its moves are its own. */
+  readonly like?: string;
+  /** One of the ways he fights: its name, small under his in the largest letters and on the map, and what he says as it opens, where that isn't the scene's own line. */
+  readonly way?: { readonly name: string; readonly opens?: string };
 };
 
 /** The fight at the undercity's way in. */
@@ -381,11 +394,19 @@ export const NEWCOMER = "a1-new-boots";
 
 const actOf = (key: string): 1 | 2 | 3 => (key.startsWith("a1-") ? 1 : key.startsWith("a2-") ? 2 : 3);
 
-/** The bosses' fights: the story's scene keys, and the boss's party and spot (4.1; sim7.py `CASES`). */
-const BOSSES: Readonly<Record<string, FightSpec>> = {
+/**
+ * The bosses' fights, by the story's scene keys: each one's party and spot. Every boss of an act is in its draw, one a run
+ * (core run/deal.ts), and the map says which from the first step. The first of an act is the one a run saved before there
+ * were two meets, so a new one goes below it (docs/yard/only-skating/bosses.md, "To add one").
+ */
+export const BOSSES: Readonly<Record<string, FightSpec>> = {
   "a1-boss": { act: 1, tier: "boss", party: "conscripts", spot: "gap", first: false },
+  "a1-clock": { act: 1, tier: "boss", party: "knights", spot: "floor", first: false },
   "a2-boss": { act: 2, tier: "boss", party: "brutes", spot: "bowl", first: false },
-  "a3-boss": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false },
+  "a2-ring": { act: 2, tier: "boss", party: "conscripts", spot: "bowl", first: false },
+  "a3-boss": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, way: { name: "The Clean Floor" } },
+  "a3-collection": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Collection", opens: "Now you're standing under it." } },
+  "a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Deep Pool", opens: "It's deeper than it looks." } },
   // The Last Park (2.10): every spot's bonus and the Ultimate bonus; Velvet, the rails' Bailiffs, then the Receiver.
   "a4-park": { act: 4, tier: "boss", party: "collectors", spot: "bowl", first: false },
 };
@@ -398,6 +419,10 @@ export const FIGHTS: Readonly<Record<string, FightSpec>> = {
   ...BOSSES,
 };
 export const FIGHT_KEYS = Object.keys(FIGHTS);
+/** The fight whose scene, spot and place on the page one has: its own, or the boss's it is another way of. */
+export const likeOf = (key: string): string => FIGHTS[key]?.like ?? key;
+/** The name of the way a boss fights in this fight, by its key or its case's id, or null for one who has only the one. */
+export const wayOf = (k: string): string | null => FIGHTS[k.replace(/_/g, "-")]?.way?.name ?? null;
 /** A fight's case id: its page key with each hyphen an underscore, since a content id holds none (core `isContentId`). */
 export const fight = (k: string): CaseId => {
   if (FIGHTS[k] === undefined) throw new Error(`content/keys.ts: no fight ${k}`);

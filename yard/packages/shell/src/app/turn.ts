@@ -28,6 +28,7 @@
 import { flushSync } from "react-dom";
 import { letGo } from "../art/coming.ts";
 import type { GameClient, GameShape, Speed, Views } from "../game.ts";
+import { pageName } from "../game.ts";
 import { levelOf } from "../stage/level.ts";
 import { speedFactor } from "../stage/timing.ts";
 import { lastPress } from "../ui/click.ts";
@@ -43,10 +44,9 @@ export function standing<G extends GameShape>(views: Pick<Views<G>, "route" | "o
   const drawer = shell.drawer === null ? null : `drawer:${shell.drawer}`;
   if (shell.screen !== "game") return { page: shell.screen, over: drawer };
   const route = views.route(model, shell);
-  const page = route.view === "service" ? `service:${route.service}` : route.view;
   const panel = views.over(model);
-  const l = shell.boards ?? null, part = l === null ? route.part : `lesson-${l.at}-${l.wrong}`;
-  return { page: part === undefined ? page : `${page}:${part}`, over: drawer ?? (shell.intro ? "intro" : panel !== null ? `over:${panel.name}` : (shell.coached ?? null) !== null ? "lesson" : null) };
+  const l = shell.boards ?? null;
+  return { page: pageName(l === null ? route : { ...route, part: `lesson-${l.at}-${l.wrong}` }), over: drawer ?? (shell.intro ? "intro" : panel !== null ? `over:${panel.name}` : (shell.coached ?? null) !== null ? "lesson" : null) };
 }
 
 /** How long a turn takes at Normal, in ms: from one page to another, and where only what lies over a page comes or goes. */
@@ -281,7 +281,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     // What lies over a page is something to read meanwhile.
     const here = !other || next.stands.over !== null || listeners.size === 0 || clock.frozen() ? null : (needs?.(next.stands.page, next.snap.obs) ?? null);
     if (here !== null) return wait(here);
-    const how = world === null || cuts || listeners.size === 0 || clock.frozen() || world.hidden() || levelOf(settings.motion) === "off" ? null : jumps ? backTurn(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed) : turnOf(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed);
+    const how = world === null || listeners.size === 0 || clock.frozen() || world.hidden() || levelOf(settings.motion) === "off" ? null : jumps ? backTurn(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed) : cuts ? null : turnOf(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed);
     if (how !== null) return turn(how);
     shown = next;
     tell();

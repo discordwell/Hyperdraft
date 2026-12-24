@@ -21,7 +21,7 @@ import { page, story } from "../bible/story.ts";
 import { caseDefOf, firstsOf } from "../content/act1.ts";
 import { FIGHTS, FIGHT_KEYS, FIRST_OFFER_SCENE, NEWCOMER, fight } from "../content/keys.ts";
 import { act4 } from "../content/park.ts";
-import { AGAIN, FIRSTS, FOLLOWS, HARD, MAP, OWN_ROWS, PEOPLE, PLAIN, SCENES, STASH, STORY_ROWS, WEIGHTS, rowOfDay } from "../content/map.ts";
+import { AGAIN, FIRSTS, FOLLOWS, HARD, MAP, OWN_ROWS, PEOPLE, PLAIN, SCENES, SEAM_SCENES, STASH, STORY_ROWS, WEIGHTS, rowOfDay } from "../content/map.ts";
 import { game as pack } from "../content/index.ts";
 
 /** The four acts: the story's fights as cases (their rooms are the pack's), each act's first fights and boss, and Act 4's one road. */
@@ -323,10 +323,10 @@ describe("the fights each kind deals (story 7)", () => {
 describe("the scenes by row (story 7)", () => {
   it("play a later act's home as the run comes to its first row after the first fight, each act's midpoint and late scene to the rows after them", () => {
     expect(SCENES.map((s) => [s.id, s.act, s.row])).toEqual([
-      ["a1-mid", 1, 5],
       ["a1-late", 1, 8],
       ["a2-home", 2, 1],
       ["a2-mid", 2, 5],
+      ["a2-mid-any", 2, 5],
       ["a2-late", 2, 8],
       ["a3-home", 3, 1],
       ["a3-mid", 3, 5],
@@ -346,6 +346,19 @@ describe("the scenes by row (story 7)", () => {
     for (const id of ["a1-home", "a2-mid"]) expect(said(id).map((l) => l.says), id).toEqual(story.scenes.find((s) => s.key === id)!.lines!.map((l) => l.text));
     expect(SCENES.find((s) => s.id === "a3-home")!.panels.map((slot) => slot[0].says)).toEqual([null]);
     for (const s of SCENES) for (const slot of s.panels) expect(slot[0].panel).toBe(`scene/${s.id}`);
+  });
+
+  // The owner, 2026-12-24: an act has several bosses, one drawn for each run. A run is shown its own, never another's.
+  it("show a boss of Acts 1 and 2 to the runs that were dealt him alone, and to the others what stands there without him", () => {
+    const asked = (id: string) => [...new Set([...SCENES.filter((s) => s.id === id).flatMap((s) => s.panels), ...Object.values(SEAM_SCENES).flatMap((s) => [...(s.opening ?? []), ...(s.closing ?? [])])].flat().filter((p) => p.panel === `scene/${id}`).flatMap((p) => p.when.map((c) => (c.cond === "boss" ? `${c.is ? "" : "not "}${c.case}` : c.cond))))];
+    for (const [id, his] of [["a1-late", "a1_boss"], ["a1-close", "a1_boss"], ["a2-mid", "a2_boss"], ["a2-late", "a2_boss"], ["a2-close", "a2_boss"]] as const) {
+      expect(asked(id), id).toEqual([his]);
+      if (id !== "a1-late" && id !== "a2-late") expect(asked(`${id}-any`), id).toEqual([`not ${his}`]);
+    }
+    for (const s of SCENES.filter((x) => x.act === 3)) expect(asked(s.id), s.id).toEqual([]);
+    const ofBosses = story.spine.bosses.filter((b) => b.act < 3).map((b) => b.boss);
+    const named = story.scenes.filter((s) => s.boss === undefined && s.slot !== "boss").flatMap((s) => [...(s.lines ?? []).map((l) => l.by), ...(s.names?.people ?? [])].filter((p) => (ofBosses as readonly string[]).includes(p)).map((p) => `${s.key}: ${p}`));
+    expect(named).toEqual([]);
   });
 
   it("name every person who speaks in them, by the story's cast", () => {

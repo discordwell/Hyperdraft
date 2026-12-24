@@ -1,129 +1,142 @@
-// The end of a run won (SPEC §7.8), read by eye (screen R4, 2026-12-05); a lost one ends in Room 9 (Room9.tsx), and there
-// only. A won run's ending plays first, through the cutscene player (Seam.tsx; story v2 K7), each line beside its speaker's
-// face. Then the result; the run as a row of days, each case its picture with what it cost in HP (the heart and a minus)
-// and what its close healed, each day off its symbol, every word of it in the tooltips; the deck as its cards' names and
-// symbols; the relics as emblems. The words build (BUILD-WORDS W10, 2026-12-09; chrome.read.md screen 316): no seed, no COPY
-// and no CASE CLOSED stamp. Strand's line closes a won run only on a profile that has lost one, and so has sat across from
-// him in Room 9: his portrait squaring the typed statement beside it, with no name under it. NEW RUN opens the new-run
-// screen, the run's variant chosen (story v3 7.5).
+// The end of a run won (SPEC §7.8); a lost one ends in Room 9 (Room9.tsx), and there only. A won run's ending plays first,
+// through the cutscene player (Seam.tsx; story v2 K7). Then he stands in the place he won, his flask up, Dot beside him and
+// whoever walked down the hill with them, over the pictures of the cards he did it with. The way on is the title's: REGULAR
+// begins the next at once, and HARD one on Hard, in whose row stand the dark outlines of those who tell it another way
+// after a win there. Strand's line closes a won run only on a profile that has lost one, and so has sat across from him in
+// Room 9. A run won on Hard goes on into the next: Strand calls who tells it next (Bench.tsx).
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (no continue after a loss).
 
-import type { ReactNode } from "react";
+import type { CSSProperties } from "react";
+import { useMemo } from "react";
 import type { RunView } from "@yard/core";
-import { WALKED_DOWN } from "@yard/content-noir";
+import { dealTable } from "@yard/core";
+import { WALKED_DOWN, witnessOf } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
-import { resolveAsset } from "../shared/assets/resolve.ts";
+import { plateKeyOf } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { PersonFace } from "../shared/ui/Face.tsx";
-import { useTip } from "../shared/ui/Tip.tsx";
-import { useFrameNow } from "../shared/layout/phone.ts";
-import { spare } from "../shared/layout/screens.ts";
+import { RelicEmblem } from "../shared/ui/RelicTile.tsx";
+import { outlineOf } from "../stage/made.ts";
 import { WonOnHard } from "./Bench.tsx";
 import { Room9 } from "./Room9.tsx";
-import { RunScreen } from "./parts.tsx";
-import { PaperDrops, StatementDays, StatementDeck, StatementRelics } from "./Statement.tsx";
-import { EndCount } from "./Streak.tsx";
 import { strandLine } from "./again.ts";
+import { CardRow } from "./end/CardRow.tsx";
+import type { EndSize, OnPage } from "./end/EndPage.tsx";
+import { EndPage, EndPeople, useEndSize } from "./end/EndPage.tsx";
+import { Begins, ToTitle } from "./end/WayOn.tsx";
+import { glad, standsBy } from "./end/who.ts";
+import { shade } from "./front.ts";
+import { caseOfDay, lastCase } from "./last-case.ts";
+import { EndCount } from "./Streak.tsx";
 
-/** A line of hobo chalk under Strand's words, the stenographer's shorthand drawn in code (R9). */
-function Shorthand() {
-  const marks = ["M4 14 l8 -10 l8 10", "M28 4 v10 h10", "M46 9 a5 5 0 1 0 0.1 0", "M60 14 l6 -10 l6 10 l6 -10", "M92 4 l10 10 m0 -10 l-10 10", "M110 9 h14 m-7 -6 v12", "M132 14 q8 -16 16 0"];
+/** Those who came out of it with him, furthest from him first: Dot always, and whoever walked down the hill. */
+function useHome(run: RunView, size: EndSize): readonly OnPage[] {
+  const { content } = useStore().game;
+  return useMemo(() => {
+    const his = 700;
+    const floor = size.h - 124;
+    const x = size.w - 760;
+    const dot = { who: "dot", name: "Dot Pruitt", line: undefined };
+    const down = WALKED_DOWN.filter((w) => run.flags.includes(w.flag) && w.who !== "dot").map((w) => ({ who: w.who as string, name: w.name, line: run.flagMeanings[w.flag] }));
+    const beside = [dot, ...down].flatMap((p) => {
+      const s = standsBy(content, p.who);
+      return s === null ? [] : [{ ...p, s }];
+    });
+    const apart = Math.min(240, 600 / beside.length);
+    const people = beside.map(({ s, name, line }, i): OnPage => ({ file: s.file, faces: s.faces, mirrored: s.faces === 1, x: x + 250 + apart * i, y: floor - 12 * (i + 1), tall: his * s.share, name, ...(line === undefined ? {} : { line }) }));
+    return [...people.reverse(), glad(x, floor, his, run.act)];
+  }, [content, run, size.w, size.h]);
+}
+
+/** A painting's outline alone. */
+function Outline(props: { readonly file: string; readonly seen: boolean }) {
+  const loops = outlineOf(props.file);
+  if (loops.length === 0) return null;
+  const all = loops.flat();
+  const [xs, ys] = [all.map(([x]) => x), all.map(([, y]) => y)];
+  const [l, t] = [Math.min(...xs), Math.min(...ys)];
   return (
-    <svg data-shorthand="true" width={156} height={18} viewBox="0 0 156 18" aria-hidden="true" style={{ display: "block", marginTop: 8 }}>
-      {marks.map((d) => (
-        <path key={d} d={d} fill="none" stroke="var(--paper)" strokeWidth={1.8} strokeLinecap="round" opacity={0.85} />
-      ))}
+    <svg viewBox={`${l} ${t} ${Math.max(...xs) - l} ${Math.max(...ys) - t}`} data-seen={props.seen} aria-hidden="true">
+      <path fillRule="evenodd" d={loops.map((loop) => `M${loop.map(([x, y]) => `${Math.round(x)} ${Math.round(y)}`).join("L")}Z`).join("")} />
     </svg>
   );
 }
 
-/** One face of the run's end and its name. */
-function EndFace(props: { readonly name: string; /** What it means that they are here, in their tooltip. */ readonly line?: string; readonly children: ReactNode }) {
-  const tip = useTip({ page: null, title: props.name, line: props.line ?? "" });
+/** Those who tell it another way after a win on Hard: one never called is dark. */
+function Unheard() {
+  const store = useStore();
+  const { profile, past } = useSnap();
+  const { content } = store.game;
+  const table = dealTable(store.pageGame);
+  if (table === undefined) return null;
+  const called = past.streaks.hard.wins > 0 || profile.deals?.open === true;
   return (
-    <figure {...(props.line === undefined ? {} : tip)} className="end-face">
-      {props.children}
-      <figcaption>{props.name}</figcaption>
-    </figure>
-  );
-}
-
-/** Whoever walked down the hill with him: their faces and names. */
-function EndPeople(props: { readonly run: RunView }) {
-  const phone = useFrameNow()?.form === "phone";
-  const { run } = props;
-  const home = WALKED_DOWN.filter((w) => run.flags.includes(w.flag));
-  if (home.length === 0) return null;
-  return (
-    <div className="end-people" data-region="end-people">
-      {home.map((w) => (
-        <EndFace key={w.flag} name={w.name} {...(run.flagMeanings[w.flag] === undefined ? {} : { line: run.flagMeanings[w.flag]! })}>
-          <PersonFace person={w.who} act={run.act} size={phone ? 44 : 96} />
-        </EndFace>
-      ))}
-    </div>
+    <span className="end-unheard" data-region="unheard">
+      {table.wall(table.opened(profile)).map((m) => {
+        const face = witnessOf(m.deal.tuning)?.face;
+        const who = face === undefined ? null : standsBy(content, face.slice("bust/".length));
+        return who === null ? null : <Outline key={m.deal.id} file={who.file} seen={called && m.seen} />;
+      })}
+    </span>
   );
 }
 
 export function Over() {
-  const store = useStore();
-  const snap = useSnap();
-  const frame = useFrameNow();
-  const obs = snap.shown;
+  const obs = useSnap().shown;
   if (obs === null || obs.screen.view !== "over") return null;
   // A page opened again on a lost run is the page it was lost on.
   if (obs.screen.result !== "won") return <Room9 />;
-  const run = obs.run;
-  // A run won on Hard goes on into the next: Strand calls the next witness.
-  if (run.difficulty === "hard") return <WonOnHard run={run} />;
-  // The ending panel shows once it is drawn (real art or a stand-in); its typeset placeholder says nothing the quote does not.
-  const endingArt = (resolveAsset("panel/ending", run.act)?.status ?? "drawn") !== "drawn";
+  return obs.run.difficulty === "hard" ? <WonOnHard run={obs.run} /> : <Won run={obs.run} />;
+}
+
+function Won(props: { readonly run: RunView }) {
+  const { run } = props;
+  const store = useStore();
+  const snap = useSnap();
+  const size = useEndSize();
+  const people = useHome(run, size);
   const strand = strandLine(snap.profile, null);
-  // A page wider than 1440 would stand mostly empty after a short run: the place the run ended in is behind it.
-  const wide = frame !== null && spare(frame) > 0;
+  // The place it was won in; on a page opened again, the last case's.
+  const last = lastCase(snap.journal, run.maxHp, false);
+  const id = last === null ? null : caseOfDay(store.game.content, last.name);
+  const place = snap.room ?? (id === null ? null : (store.game.content.cases[id]?.place.plate ?? plateKeyOf(id, run.act)));
   return (
-    <RunScreen region="over" over room={wide && snap.room !== null ? { art: snap.room, act: run.act } : undefined}>
-      <div className="over-grid" style={wide ? { gridTemplateColumns: "31% 1fr", gap: 36, padding: "0 36px 0 0" } : undefined}>
-        {/* Over a painted place the result stands on an ink cover, as the title's menu does. */}
-        <section className="col" style={{ gap: 14, minHeight: 0, ...(wide ? { padding: "32px 36px", background: "var(--panel)", borderRight: "var(--stroke) solid var(--line)" } : {}) }}>
-          {endingArt && (
-            <PaperDrops className="over-ending" style={{ width: "100%", aspectRatio: "16 / 9", border: "var(--stroke) solid var(--paper)" }}>
-              <Art assetKey="panel/ending" act={run.act} />
-            </PaperDrops>
-          )}
-          <div className="over-head">
-            <h1 style={{ fontSize: "calc(var(--fs-title) * 0.9)", lineHeight: 0.95 }}>You won.</h1>
-            <EndCount end={snap.runEnd} />
-            <EndPeople run={run} />
+    <EndPage region="over" size={size}>
+      {place !== null && (
+        <div className="end-place-whole">
+          <Art assetKey={place} act={run.act} />
+        </div>
+      )}
+      <EndPeople people={people} size={size} />
+      <div className="end-shade" style={{ background: shade } as CSSProperties} />
+      <div className="end-won">
+        <h1>You won.</h1>
+        <EndCount end={snap.runEnd} />
+        {strand !== null && (
+          <div className="end-says" data-region="strand">
+            <PersonFace person="strand" act={run.act} size={84} />
+            <p className="serif" data-words="story">
+              {strand}
+            </p>
           </div>
-          {/* Room 9's win (R9): Strand beside his portrait squaring the statement, no name under it (BUILD-WORDS W10). */}
-          {strand !== null && (
-            <div data-region="strand" className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>
-              <span data-portrait="strand_statement" style={{ flex: "none", width: 132, height: 132, border: "var(--stroke) solid var(--paper)", background: "var(--ink)", overflow: "hidden" }}>
-                <Art assetKey="bust/strand_statement" act={run.act} fit="contain" />
-              </span>
-              <blockquote className="serif" data-words="story" style={{ margin: 0, fontStyle: "italic", fontSize: "var(--fs-lg)", lineHeight: 1.4 }}>
-                “{strand}”
-                <Shorthand />
-              </blockquote>
-            </div>
-          )}
-          <div className="col" style={{ gap: 10, marginTop: "auto" }}>
-            <button type="button" data-control="again" data-move-on="again" className="spot-fill btn-big" style={{ borderColor: "var(--spot)" }} onClick={() => store.fromTheTop(run.tuning?.name ?? null)}>
-              NEW RUN
-            </button>
-            <button type="button" data-control="title" data-move-on="title" onClick={() => store.toTitle()}>
-              TITLE
-            </button>
-          </div>
-        </section>
-        <section className="col over-right" style={{ gap: 18, minHeight: 0, ...(wide ? { padding: "32px 0" } : {}) }}>
-          <StatementDays run={run} journal={snap.journal} />
-          <StatementDeck run={run} />
-          <StatementRelics run={run} />
-        </section>
+        )}
+        <span className="end-relics" data-region="over-relics">
+          {run.relics.map((r) => (
+            <RelicEmblem key={r.relic} relic={r.relic} name={r.name} text={r.text} act={run.act} size={56} />
+          ))}
+        </span>
       </div>
-    </RunScreen>
+      <nav className="end-foot end-rows">
+        <Begins difficulty="regular" first />
+        <Begins difficulty="hard" of={<Unheard />} />
+        <div className="end-less">
+          <ToTitle />
+        </div>
+      </nav>
+      <div className="end-had" data-region="account" style={{ width: size.w - 600 }}>
+        <CardRow deck={run.deck} act={run.act} />
+      </div>
+    </EndPage>
   );
 }

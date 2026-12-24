@@ -133,8 +133,8 @@ export function doAgain(es: EncSim, s: LineState, uid: CardUid, share: number, n
   join(es, s, uid, pointsAt(at.d, at.tier), share, now);
   const rest = wornOps(face.effect, share).filter((op) => !(op.op === "mech" && op.id === LINE && op.ev === "trick")).flatMap((op) => {
     if (now) return [op];
-    if (op.op === "draw" && typeof op.n === "number") return (s.next.draw += worn(op.n, share)), [];
-    if (op.op === "gainEnergy" && typeof op.n === "number") return (s.next.energy += worn(op.n, share)), [];
+    if (op.op === "draw" && typeof op.n === "number") return (s.next.draw += op.n), [];
+    if (op.op === "gainEnergy" && typeof op.n === "number") return (s.next.energy += op.n), [];
     // What waits for her to pick a card waits for nothing in their turn.
     if (op.op === "scry" || op.op === "exhaustFromHand") return [];
     return op.op === "mech" && op.id === LINE && op.ev === "fx" ? [{ ...op, ev: "fxNext" }] : [op];
@@ -326,7 +326,7 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
 /** The cards foes who still stand have taken of her next draw (their word `lift`). */
 export const liftedFrom = (es: EncSim, s: LineState): number => s.lifted.filter((by) => es.enc.enemies.some((e) => (e.uid as number) === by && e.hp > 0)).length;
 
-/** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy on a fight's first turn and after a ride, the sponsor's and Loose Trucks' every turn. */
+/** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy on a fight's first turn and after a ride, Pay to Play's and Loose Trucks' every turn. */
 export function lineAfterDraw(es: EncSim, s: LineState): void {
   spotDrawn(es, s);
   let delta = 0;

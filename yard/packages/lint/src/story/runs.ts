@@ -14,13 +14,19 @@ export const when = (s: Scene): number => s.act * 100 + s.day;
 /** Scenes a run sees whatever the player does: spine scenes that are not Hard only. */
 export const spineOf = (story: Story): readonly Scene[] => story.scenes.filter((s) => isSpine(s.slot) && s.hard !== true);
 
+/** The bosses an act deals one of, by the scene of each one's fight. */
+const dealtOf = (story: Story, act: number): readonly string[] => story.spine.bosses.filter((b) => b.act === act).map((b) => b.scene);
+/** Whether a run dealt that boss plays a scene: one that goes with nobody does where none of its group goes with him. */
+const plays = (s: Scene, boss: string | undefined, group: readonly Scene[]): boolean => (s.boss === undefined ? !group.some((x) => x.boss !== undefined && x.boss === boss) : s.boss === boss);
+
 /**
  * Whether every run sees a scene that does `test`: an ungrouped spine scene does, or every member of one group does,
- * among the spine scenes `where` allows (all of them by default).
+ * among the spine scenes `where` allows (all of them by default). One that goes with a boss is seen by the runs dealt him.
  */
 export function everyRun(story: Story, test: (s: Scene) => boolean, where: (s: Scene) => boolean = () => true): boolean {
   const groups = new Map<string, Scene[]>();
   for (const s of spineOf(story).filter(where)) {
+    if (s.boss !== undefined && dealtOf(story, s.act).some((b) => b !== s.boss && !story.scenes.some((x) => x.act === s.act && x.group !== undefined && x.group === s.group && (x.boss ?? b) === b))) continue;
     if (s.group === undefined) {
       if (test(s)) return true;
     } else groups.set(s.group, [...(groups.get(s.group) ?? []), s]);
@@ -64,7 +70,10 @@ export function dealRun(story: Story, seed: number): Run {
   const show = (s: Scene, at: number) => void (out.push({ s, at }), shownAt.set(s.key, at));
   const acts = [...new Set(story.scenes.map((s) => s.act))].sort((a, b) => a - b);
   for (const act of acts) {
-    const here = story.scenes.filter((s) => s.act === act && (hard || s.hard !== true));
+    const dealt = dealtOf(story, act);
+    const boss = dealt.length > 1 ? pick(dealt) : dealt[0];
+    const all = story.scenes.filter((s) => s.act === act && (hard || s.hard !== true));
+    const here = all.filter((s) => (s.key === boss || !dealt.includes(s.key)) && ((s.boss === undefined && s.group === undefined) || (s.boss !== undefined && !dealt.includes(s.boss)) || plays(s, boss, s.group === undefined ? [] : all.filter((x) => x.group === s.group))));
     const groups = new Map<string, Scene[]>();
     for (const s of here.filter((x) => isSpine(x.slot))) {
       if (s.group === undefined) show(s, when(s));
@@ -92,9 +101,9 @@ export function dealRun(story: Story, seed: number): Run {
       show(s, when(s));
     }
   }
-  // A scene about one of an act's bosses plays where that one waits.
-  const plays = out.filter(({ s }) => s.boss === undefined || shownAt.has(s.boss));
-  return { seed, hard, scenes: plays.sort((a, b) => a.at - b.at).map((o) => o.s) };
+  // A scene about a boss who stands in his act's scenes as one of a group plays where that one waits.
+  const seen = out.filter(({ s }) => s.boss === undefined || shownAt.has(s.boss));
+  return { seed, hard, scenes: seen.sort((a, b) => a.at - b.at).map((o) => o.s) };
 }
 
 export const sampleRuns = (story: Story, n: number, seed = 1): readonly Run[] => Array.from({ length: n }, (_, i) => dealRun(story, seed + i));

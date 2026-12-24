@@ -85,7 +85,7 @@ export type Place =
   | { readonly on: "nothing" };
 
 /** Where a page stands now that has moved, a page of the game's own that another entry says as well (entries.ts `moved`); any other as it is. */
-const nowAt = (w: Wiki, page: string | null): string | null => (page === null || w.at.has(page) ? page : ((w.e.moved as Readonly<Record<string, string>> | undefined)?.[page] ?? page));
+export const nowAt = <P extends string | null>(w: Wiki, page: P): P | string => (page === null || w.at.has(page) ? page : ((w.e.moved as Readonly<Record<string, string>> | undefined)?.[page] ?? page));
 
 const SIDE = "/side/";
 /** The place where these cards lie side by side. */

@@ -33,7 +33,7 @@ describe("the shop's second shelf in the text game (LN538)", () => {
     const lines = renderObservation(shop(true)).split("\n");
     const at = lines.findIndex((l) => l.startsWith("  Jab"));
     expect(at).toBeGreaterThan(0);
-    expect(lines[at + 1]).toMatch(/^ {2}Snoop.*, sold only here, 90 gold: /);
+    expect(lines[at + 1]).toMatch(/^ {2}Snoop.*, sold only here, \$90: /);
     expect(actionNames(shop(true)).map((n) => n.name)).toEqual(["buy Jab for 50", "buy Snoop for 90"]);
   });
 

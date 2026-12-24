@@ -6,7 +6,7 @@ import type { HandLies } from "../hand-on.ts";
 import type { HandRow, HandRules } from "../hand-row.ts";
 import { handRowOf, madeWay } from "../hand-row.ts";
 import type { FightLayout } from "../shape.tsx";
-import { SLOT_MOST, handRules } from "../table.tsx";
+import { SLOT_MOST, handRoom, handRules, handScale } from "../table.tsx";
 
 type Lies = Pick<HandLies, "row" | "at" | "way">;
 /** A hand of `n`, whoever they are. */
@@ -20,14 +20,17 @@ export function drawnBox(lies: Lies, i: number, up = false, cost: number | null 
   return { x: x + (w - w * by) / 2, y: h - h * by + lift, w: w * by, h: h * by };
 }
 
-const onPage = (l: Pick<FightLayout, "hand">, r: Rect): Rect => ({ ...r, x: r.x + l.hand.x, y: r.y + l.hand.y });
+const onPage = (l: Pick<FightLayout, "hand" | "u">, r: Rect): Rect => {
+  const k = handScale(l);
+  return { x: l.hand.x + r.x * k, y: l.hand.y + r.y * k, w: r.w * k, h: r.h * k };
+};
 /** A hand of `n` at rest, and its `i`th card looked at. */
-export const handBoxes = (l: Pick<FightLayout, "hand" | "stage">, n: number): readonly Rect[] => {
-  const lies = liesWith(rowOf(n, l.hand.w, handRules(l)), -1);
+export const handBoxes = (l: Pick<FightLayout, "hand" | "stage" | "u">, n: number): readonly Rect[] => {
+  const lies = liesWith(rowOf(n, handRoom(l), handRules(l)), -1);
   return lies.row.spots.map((_, i) => onPage(l, drawnBox(lies, i)));
 };
-export const lookedAtBox = (l: Pick<FightLayout, "hand" | "stage">, n: number, i: number, cost: number | null = 1): Rect => {
-  const r = drawnBox(liesWith(rowOf(n, l.hand.w, handRules(l)), i), i, false, cost);
+export const lookedAtBox = (l: Pick<FightLayout, "hand" | "stage" | "u">, n: number, i: number, cost: number | null = 1): Rect => {
+  const r = drawnBox(liesWith(rowOf(n, handRoom(l), handRules(l)), i), i, false, cost);
   // It stands on its place's foot (hand-face.tsx `cardTop`), and grows from there.
   return onPage(l, { ...r, y: r.y + cardTop(SLOT_MOST.h, cost, true) });
 };

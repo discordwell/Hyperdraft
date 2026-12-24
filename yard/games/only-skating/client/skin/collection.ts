@@ -31,15 +31,6 @@ export function surface(width:number, beyond:boolean, finish:'sheet'|'concrete'|
       }
       #ifdef CONCRETE
         uniform vec2 signs[4];
-        uniform vec4 board, blades[4];
-        // The light follows a cut along its length. Soften the ends.
-        float spill(vec4 cut,vec2 p,vec2 radius) {
-          vec2 along=(cut.zw-cut.xy)/radius;
-          vec2 d=(p-cut.xy)/radius;
-          float t=clamp(dot(d,along)/max(.0001,dot(along,along)),0.,1.);
-          d-=along*t;
-          return exp(-dot(d,d));
-        }
       #endif
       void main() {
         vec3 N=normalize(n);
@@ -103,10 +94,6 @@ export function surface(width:number, beyond:boolean, finish:'sheet'|'concrete'|
             float riser=pool(stair,vec2(.091,.437));
             float heart=0.;
             for(int i=0;i<4;i++) heart+=pool(uv-signs[i],vec2(.053,.076));
-            float hooks=0.;
-            for(int i=0;i<4;i++) hooks+=spill(blades[i],uv,vec2(.076,.178));
-            float deck=spill(board,uv,vec2(.074,.18));
-            float contact=spill(board,uv,vec2(.034,.042));
             float sources=.347*bank+.336*low+1.235*riser+.632*heart;
             #ifdef CLOSING
               // The close of Free and Clear. The lip is out, the last
@@ -114,7 +101,6 @@ export function surface(width:number, beyond:boolean, finish:'sheet'|'concrete'|
               sources=.22*bank+.36*low+.51*riser+.086*heart;
               heart=0.;
             #endif
-            sources+=.605*hooks+.513*deck+.474*contact;
             // The grain-free quarter pipe takes a longer reflection
             // around its turn. The deck behind the coping dies away.
             float turn=clamp(N.y,0.,1.);
@@ -131,7 +117,7 @@ export function surface(width:number, beyond:boolean, finish:'sheet'|'concrete'|
             float amount=(1.-exp(-1.42*sources*roll))*mix(.89,1.,dim);
             amount-=.111*smoothstep(.675,1.,amount);
             vec3 white=vec3(.962,.947,1.);
-            float lip=.105+.269*heart+.105*contact;
+            float lip=.105+.269*heart;
             vec3 tint=mix(white,violet,lip*(1.-smoothstep(.53,.871,amount)));
             c=vec3(.017,.017,.027)+amount*tint;
             float shade=pow(max(0.,1.-abs(.296-amount)),9.);
@@ -367,29 +353,7 @@ export function park(root:T.Group,width:number,beyond:boolean,playing=false) {
     const v=p.getObjectByName('sign:'+kind)!.getWorldPosition(new T.Vector3());
     return new T.Vector2(v.x/aspect,v.y).divideScalar(5-v.z);
   });
-  const unlit=()=>new T.Vector4(-10,-10,-10,-10);
-  const board=unlit(), blades=Array.from({length:4},unlit);
-  Object.assign(concrete.uniforms,{signs:{value:signs},board:{value:board},blades:{value:blades}});
-
-  // Actors use an orthographic camera in front of the set. Only a
-  // composed fight adds light from the posed deck and the four hooks.
-  return (actors:T.Scene,height:number,centre:number)=>{
-    function cut(joint:T.Object3D,a:Pt,b:Pt,target:T.Vector4) {
-      const project=(point:Pt)=>{
-        const v=joint.localToWorld(new T.Vector3(...point));
-        return new T.Vector2(v.x/aspect,v.y-centre).divideScalar(height);
-      };
-      const start=project(a), end=project(b);
-      target.set(start.x,start.y,end.x,end.y);
-    }
-    let next=0;
-    for(const actor of actors.children) {
-      if(actor.name==='velvet') cut(actor.getObjectByName('board')!,[-31,0,7.6],[31,0,7.6],board);
-      if(actor.name==='bailiff') actor.traverse(o=>{
-        if(o.name==='hook') cut(o,[0,11,2],[-6,48,2],blades[next++]!);
-      });
-    }
-  };
+  Object.assign(concrete.uniforms,{signs:{value:signs}});
 }
 
 // Pump room units are the same 768ths as the words on the masonry.

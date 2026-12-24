@@ -15,9 +15,10 @@ import { knowsAll, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import type { Later } from "./later.tsx";
 import type { Cutscene } from "./seam.ts";
 import type { Session } from "../session/session.ts";
-import { lessonsOwed } from "../../run/teach/course.ts";
+import { afterRun } from "../../run/end/after.ts";
+import { firstTime } from "../../run/starts.ts";
 import { peopleFirst } from "./people-first.ts";
-import { BETWEEN, FIGHT, OPENING, PICTURES, STAGE, TITLE_PICTURE, WIKI } from "./parts.ts";
+import { BETWEEN, END_PEOPLE, FIGHT, OPENING, PICTURES, STAGE, TITLE_PICTURE, WIKI } from "./parts.ts";
 import type { Snapshot, Store } from "./store.ts";
 
 const code = (name: string, part: Later<unknown>): Errand => ({ name, go: () => part.load(), alone: true });
@@ -55,7 +56,7 @@ export function hereOf(s: Snapshot): Here {
   return {
     screen: s.screen,
     profile: s.profile,
-    lesson: s.mode === "guided" || lessonsOwed(s),
+    lesson: s.mode === "guided" || firstTime(s),
     prologue: s.prologue,
     act: obs?.run.act ?? 1,
     // The snapshot keeps the last fight's names after it is over; the page he is on is not that fight's any more.
@@ -81,13 +82,13 @@ export function installFetchAhead(store: Store): void {
     if (now === was) return;
     was = now;
     unheard();
-    const next = nextFrom(store.game, here);
+    const next = nextFrom(store.game, { ...here, after: afterRun(store.pageGame, snap) });
     // A run gone on with, and whoever ended the last one behind Augie on the title, may be in none of the opening's pictures.
     const pictured = knowsAll() ? [] : [code("the other pictures' tables", PICTURES)];
     const first = here.encounter === null && (snap.save.kind === "ok" || here.profile.beatenBy !== undefined) ? pictured : [];
     const title = code("the title's picture", TITLE_PICTURE);
     const pictures = filesOf(next.near, here.act).map(pictureErrand);
-    const far = [code("the run's screens", BETWEEN), code("the wiki", WIKI), title, ...filesOf(next.far, here.act).map(pictureErrand)];
+    const far = [code("the run's screens", BETWEEN), code("the wiki", WIKI), title, code("a run's end", END_PEOPLE), ...filesOf(next.far, here.act).map(pictureErrand)];
     // Before a run the first scene's place has the line to itself, then each part of the code; in one, the code of what is
     // on screen has, and the rest of the deck waits.
     const place = here.encounter === null ? pictures.splice(0, 1).map((p) => ({ ...p, alone: true })) : [];

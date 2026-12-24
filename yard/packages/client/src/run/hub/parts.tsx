@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import type { CityThing, Passage } from "@yard/content-noir";
 import { noirCity } from "@yard/content-noir";
 import { useStore } from "../../shared/app/context.tsx";
-import { usePace } from "../../shared/app/pace.ts";
+import { isBack, usePace } from "../../shared/app/pace.ts";
 import { catalogRow, isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { Portrait } from "../../shared/ui/Face.tsx";
@@ -95,19 +95,21 @@ export function SpeakerFace(props: { readonly speaker: Passage["speaker"]; reado
 
 /** Esc puts away what is open (a dialog over a place) before the place's own keys see it. */
 export function useEscape(active: boolean, close: () => void): void {
+  const store = useStore();
   const fn = useRef(close);
   fn.current = close;
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      // What lies open over the page goes first (App.tsx).
+      if (e.key !== "Escape" || store.getSnapshot().drawer !== null) return;
       e.stopImmediatePropagation();
       e.preventDefault();
       fn.current();
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [active]);
+  }, [active, store]);
 }
 
 export function Face(props: { readonly art: string; readonly act: number; readonly className?: string }) {
@@ -120,7 +122,7 @@ export function Face(props: { readonly art: string; readonly act: number; readon
 
 /**
  * Calls `done` once `ms` have passed on the client's clock (§1.4's holds). A held clock (a test's `freeze`, the
- * graphics loop's frozen page) holds the beat until it moves.
+ * graphics loop's frozen page) holds the beat until it moves. On a page he goes back to they have passed.
  */
 export function useHold(ms: number | null, done: () => void, key: unknown = null): void {
   const store = useStore();
@@ -128,6 +130,7 @@ export function useHold(ms: number | null, done: () => void, key: unknown = null
   fn.current = done;
   useEffect(() => {
     if (ms === null) return;
+    if (isBack()) return void fn.current();
     const clock = store.clock;
     let left = ms;
     let last = clock.now();
@@ -160,7 +163,7 @@ export function useRow(n: number, first: number, apart: number, on: (nth: number
   fn.current = on;
   useEffect(() => {
     if (n === 0) return;
-    if (pace === 0) return void fn.current(0);
+    if (pace === 0 || isBack()) return void fn.current(0);
     const clock = store.clock;
     const t0 = clock.now();
     let live = true;

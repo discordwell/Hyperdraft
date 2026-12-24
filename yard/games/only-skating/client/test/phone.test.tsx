@@ -31,14 +31,18 @@ import { spotFight } from "../../test/helpers/spots.ts";
 import { thingAt } from "../spot-board.tsx";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
-import { layerOf, zineGeometry } from "../grid.tsx";
-import { END_W, INTENT_ROOM, LINE_CELL, STICKER_H, besideHer, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
+import { ON_PHONE, beforeHisDome, layerOf, zineGeometry } from "../grid.tsx";
+import { LINE_CELL, OVER_HEAD, PILES, besideHer, intentRoom, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
+import { position } from "../lesson.ts";
 import { rowOf } from "./hand-boxes.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
-import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
+import { CONTROL, DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
+import { saidOn } from "../spot-sign.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import { cardMarks, placeIn } from "../table.tsx";
+import { cardMarks, foesLaid, laidFoes, placeIn, presentedHand } from "../table.tsx";
 
+/** Half a pile's width on the grip, in px of the page as drawn (grip.tsx). */
+const PILE_HALF = 22;
 /** The press floor on a phone. */
 const PRESS = LIMITS["screen.phone-press"].value as number;
 
@@ -114,8 +118,9 @@ describe("the fight's layout on a phone", () => {
       const box = phoneBox(w, h);
       for (const [place, foes] of [["last-park", ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands", "bailiff_grind"]], ["last-park", ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands"]]] as const) {
         const l = phoneLayoutOf(box, foes.map((enemy, i) => ({ uid: i + 1, enemy })), place);
-        const xs = l.foes.map((f) => f.intent.x).sort((a, b) => a - b);
-        for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!, `intents ${i} and ${i + 1} of ${foes.length}, ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.tap);
+        // One that `ends` before his head stands at its room's right; it may stand a row under his neighbour's.
+        const rows = l.foes.map(({ intent: { x, y, ends } }) => ({ x: ends === true ? x + OVER_HEAD.half - PHONE.tap / 2 : x, y })).sort((a, b) => a.x - b.x);
+        for (let i = 1; i < rows.length; i++) if (Math.abs(rows[i]!.y - rows[i - 1]!.y) < OVER_HEAD.crowd) expect(rows[i]!.x - rows[i - 1]!.x, `intents ${i} and ${i + 1} of ${foes.length}, ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.tap);
       }
     });
 
@@ -143,6 +148,15 @@ describe("the fight's layout on a phone", () => {
         }
   });
 
+  it("keeps the Town Clock's face the largest thing there, and what it costs off it", () => {
+    for (const [w, h] of SIZES)
+      for (const beside of [[], [{ uid: 2, enemy: "bailiff_hands" }]]) {
+        const l = phoneLayoutOf(phoneBox(w, h), [{ uid: 1, enemy: "town_clock" }, ...beside], "gate-clock"), [tower, ...others] = l.foes, at = `${w}x${h}, ${beside.length} beside it`;
+        for (const o of others) expect(tower!.height, at).toBeGreaterThan(1.4 * o.height);
+        if (tower!.intent.y > tower!.feet.y - 0.9 * tower!.height) expect(Math.abs(tower!.intent.x - tower!.feet.x), at).toBeGreaterThanOrEqual(0.27 * tower!.height + OVER_HEAD.half);
+      }
+  });
+
   for (const [w, h] of SIZES)
     it(`stands every figure over the line's iron at ${w}x${h}, its head and its intent on the page`, () => {
       const box = phoneBox(w, h);
@@ -157,7 +171,7 @@ describe("the fight's layout on a phone", () => {
             const { drawn, contact } = drawnOf(f);
             expect(contact - drawn, `e${f.uid}'s head, ${at}`).toBeGreaterThanOrEqual(0);
             expect(contact, `e${f.uid}'s feet, ${at}`).toBeLessThanOrEqual(l.line.y);
-            expect(f.intent.y - INTENT_ROOM, `e${f.uid}'s intent, ${at}`).toBeGreaterThanOrEqual(0);
+            expect(f.intent.y - intentRoom(l.u, l.foes.length), `e${f.uid}'s intent, ${at}`).toBeGreaterThanOrEqual(0);
           }
         }
     });
@@ -173,7 +187,7 @@ describe("the fight's layout on a phone", () => {
           expect(Math.abs(drawnOf(l.hero).contact - level(SET[place].hero.y)), `Scuff's wheels, ${at}`).toBeLessThanOrEqual(1.5);
           expect(Math.abs(l.hero.feet.x - (l.stage.x + SET[place].hero.x * l.stage.w)), `Scuff's place, ${at}`).toBeLessThanOrEqual(1);
           const perched = perchOf(box, fight.foes, place);
-          if (fight.name.startsWith("a boss") || fight.name.startsWith("a hard")) expect(perched?.uid, `a lead on a perch, ${at}`).toBe(1);
+          if (SET[place].perches.length > 0 && (fight.name.startsWith("a boss") || fight.name.startsWith("a hard"))) expect(perched?.uid, `a lead on a perch, ${at}`).toBe(1);
           // The perch the layout stands its lead on: its candidate's, or the floor where that leaves Scuff under her least.
           const stood = phonePerchOf(box, fight.foes, place);
           for (const f of l.foes) {
@@ -221,30 +235,36 @@ describe("the fight's layout on a phone", () => {
     expect(l.line.x + l.line.w).toBeLessThanOrEqual(FORMS.phone.narrow.w);
   });
 
-  it("stands UNDO over the kicktail in the band's right column at every phone size", () => {
+  it("stands the cards to draw and UNDO left of her hand, and the played ones and the tail right of it, at every phone size", () => {
     for (const [w, h] of SIZES) {
-      const l = phoneLayoutOf(phoneBox(w, h), fights[0]!.foes, "holy-ground");
-      expect(l.endColumn.w, `${w}x${h}`).toBe(END_W);
-      expect(l.endColumn.h, `${w}x${h}`).toBeGreaterThanOrEqual(PRESS + STICKER_H);
+      const l = phoneLayoutOf(phoneBox(w, h), fights[0]!.foes, "holy-ground"), at = `${w}x${h}`;
+      expect(PILES.undo * l.u, at).toBeLessThanOrEqual(l.hand.x + 0.5);
+      expect(l.hand.x + l.hand.w, at).toBeLessThanOrEqual(w - (PILES.played + PILE_HALF) * l.u);
+      expect(l.endColumn, at).toMatchObject({ x: l.hand.x + l.hand.w, w: w - l.hand.x - l.hand.w });
+      expect(l.endColumn.h, at).toBeGreaterThanOrEqual(2 * PRESS);
     }
   });
 });
 
 describe("the hand on a phone", () => {
-  it("leaves a tap's width of every card in sight at the most cards the game holds, on the phone sizes the hand's row has it at", () => {
+  // The grip's field is as drawn (the owner's sheet, 2026-12-24): ten lie a little closer in it, and the one a finger slides onto comes up.
+  it("leaves a tap's width of every card in sight up to one less than the most cards the game holds, and nearly that then", () => {
     const l = phoneLayoutOf(phoneBox(844, 390), fights[0]!.foes, "holy-ground"), rules = phoneRow(phoneCard(phoneBox(844, 390)), 150);
-    for (const p of rowOf(game.content.economy.handCap, l.hand.w, rules).spots) expect(p.inSight).toBeGreaterThanOrEqual(PRESS);
+    const most = game.content.economy.handCap;
+    for (const p of rowOf(most - 1, l.hand.w, rules).spots) expect(p.inSight).toBeGreaterThanOrEqual(PRESS);
+    for (const p of rowOf(most, l.hand.w, rules).spots) expect(p.inSight).toBeGreaterThanOrEqual(PRESS * 0.88);
   });
 });
 
 // ---- the pages, drawn on a phone box ---------------------------------------------------------------------------------------
 
 /** A scripted frame's page as markup on a phone box: the phone's fight or the phone's page for its route, or its drawer. */
-function phoneMarkup(state: GameState, size: readonly [number, number], drawer: string | null): { readonly html: string; readonly store: Store<Shape>; readonly route: string } {
+function phoneMarkup(state: GameState, size: readonly [number, number], drawer: string | null, /** The card she looks at, by its place in her hand. */ looks?: number): { readonly html: string; readonly store: Store<Shape>; readonly route: string } {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state as Shape["state"]);
   store.settleNow();
+  if (looks !== undefined) store.send({ kind: "local", msg: { t: "aim", card: presentedHand(store.getSnapshot().model)!.hand[looks]!.uid as number } });
   const box = phoneBox(size[0], size[1]);
   const snap = store.getSnapshot();
   const m = snap.model;
@@ -314,6 +334,8 @@ describe("every page of a run on a phone", () => {
           }
           // A Stash's card and its coin, one of Wheels's first parts, and sleep are looked at before they are hers.
           if ((a.t === "takeThing" || a.t === "takeRelic" || a.t === "offDuty") && drawn(html, { "data-control": CLOSER.at(l.key as string) })) continue;
+          // A card a fight pays is raised first (raise.tsx).
+          if (a.t === "takeCard" && drawn(html, { "data-raises": l.key as string })) continue;
           // The first offer has one way out: Walk on turns the gods down and leaves the parts (sellers.tsx).
           if (a.t === "leaveRelic" && drawn(html, { "data-control": "walk-on", "data-action-key": HUB.walk })) continue;
           if (!drawn(html, { "data-action-key": l.key as string })) missing.push(`${f.id}: ${l.key}`);
@@ -332,6 +354,17 @@ describe("every page of a run on a phone", () => {
       expect(r.x, at).toBeGreaterThanOrEqual(l.hero.feet.x + (l.hero.height * DRAWN_SHARE) / 2);
       expect(r.w, at).toBeGreaterThanOrEqual(150);
       for (const foe of l.foes) expect(r.x + r.w, at).toBeLessThanOrEqual(foe.plate.x + PHONE.gap);
+    }
+  });
+
+  // Regression (2026-12-24): what Lord Alabaster says first lay on the second row of his floor's rule, which is said whole till a card is played.
+  it("says a foe's line under the place's rule while that is said whole, on every phone", () => {
+    for (const [w, h] of [[712, 300], [750, 340], [844, 390], [932, 430]] as const) for (const k of ["a3-boss", "a3-deep", "a3-collection"]) {
+      const { html, store } = phoneMarkup(spotFight(k), [w, h], null), model = store.getSnapshot().model, box = phoneBox(w, h);
+      const l = phoneLayoutFor(model as never, box)!, says = /data-spoken="" style="([^"]*)"/.exec(html), at = `${k} at ${w}x${h}`;
+      expect(says, at).not.toBeNull();
+      const top = Number(/(?:^|;)top:([\d.]+)/.exec(says![1]!)![1]) + besideHer(l, box).y;
+      expect(top, at).toBeGreaterThanOrEqual(saidOn(mechOf(pageObs(model)!)!.line.spot.trick!, box, l).foot);
     }
   });
 
@@ -378,8 +411,8 @@ describe("every page of a run on a phone", () => {
 
 describe("the act's page on a phone", () => {
   // grid.tsx's zine page drew every stop at its least, 40 px, in a phone's room (318 px high at most under the bar), under
-  // the press floor; drawn at zineSize in a box that scrolls, every stop is a tap across.
-  it("draws every stop at least the press floor on every size of the phone grid, in a box that scrolls where it must", () => {
+  // the press floor; drawn at zineSize every stop has a tap of its own, in a box that scrolls where the room is too low.
+  it("gives every stop at least the press floor on every size of the phone grid, in a box that scrolls where it must", () => {
     const seen = new Set<string>();
     for (const f of frames.filter((x) => x.tags.includes("page:run"))) {
       const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -395,20 +428,53 @@ describe("the act's page on a phone", () => {
           const size = zineSize(map, room);
           expect(size.w, `${f.id} at ${w}x${h}`).toBeGreaterThanOrEqual(room.w);
           expect(size.h, `${f.id} at ${w}x${h}`).toBeGreaterThanOrEqual(room.h);
-          expect(zineGeometry(map, size.w, size.h, game, true).stop, `${f.id} at ${w}x${h}${side > 0 ? " beside the offer" : ""}`).toBeGreaterThanOrEqual(PRESS);
+          const geo = zineGeometry(map, size.w, size.h, game, true), at = `${f.id} at ${w}x${h}${side > 0 ? " beside the offer" : ""}`;
+          expect(geo.stop, at).toBeGreaterThanOrEqual(ON_PHONE.least);
+          expect(geo.press, at).toBeGreaterThanOrEqual(PRESS);
         }
     }
     expect(seen.size).toBeGreaterThan(1);
   });
 
+  // Regression (played by thumb, 2026-12-24): the page was 80 px higher than the room it had, so its top row was cut and the
+  // undercity lay under the edge. And whoever stands at the last column stood over Lord Alabaster before his dome.
+  it.each([[932, 430], [844, 390]])("holds an act whole at %d by %d, with nobody of the last column over him who waits before the dome", (w, h) => {
+    for (let n = 1; n <= 12; n++) {
+      const stops = newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!.stops;
+      const map = { stops, kinds: {}, paths: [] } as unknown as MapFacts, room = { w, h: h - 52 };
+      expect(zineSize(map, room), `seed ${n}`).toEqual(room);
+      const g = zineGeometry(map, room.w, room.h, game, true), him = beforeHisDome(map, g);
+      const street = map.stops.map((s) => g.at(s.id)).filter((p) => p.y < (g.below?.y ?? Infinity)).map((p) => p.x);
+      const last = Math.max(...street), column = Math.max(...street.filter((x) => x < last));
+      expect(him, `seed ${n}`).toBeGreaterThan(column + g.figure.broad / 2);
+      expect(him, `seed ${n}`).toBeLessThanOrEqual(last);
+    }
+  });
+
+  // Regression (seen at 932 by 430, 2026-12-24): the map opened with five marks cut through by the edge it goes on past.
+  it("opens at 712 by 300, where an act can't stand whole, with every way on whole, and an act's start with no mark cut through", () => {
+    for (let n = 1; n <= 12; n++) {
+      const stops = newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!.stops, map = { stops, kinds: {}, paths: [] } as unknown as MapFacts;
+      const room = { w: 712, h: 248 }, size = zineSize(map, room), g = zineGeometry(map, size.w, size.h, game, true), ways = stops.filter((s) => !stops.some((x) => (x.to as readonly string[]).includes(s.id))).map((s) => s.id);
+      const { y } = zineScroll(map, ways, size, room), of = (id: string) => ({ from: g.at(id).y - g.stop / 2 - y, to: g.at(id).y + g.stop / 2 - y });
+      expect(size.h, `seed ${n}`).toBeGreaterThan(room.h);
+      for (const id of ways) expect([of(id).from >= 0, of(id).to <= room.h], `seed ${n}: ${id}`).toEqual([true, true]);
+      for (const s of stops) for (const edge of [0, room.h]) expect(of(s.id).from < edge - 2 && of(s.id).to > edge + 2, `seed ${n}: ${s.id} at ${edge}`).toBe(false);
+      for (const at of stops.filter((s) => s.to.length > 0)) {
+        const y = zineScroll({ ...map, at: at.id }, at.to, size, room).y;
+        for (const id of at.to) expect([g.at(id).y - g.stop / 2 >= y, g.at(id).y + g.stop / 2 <= y + room.h], `seed ${n}: ${id} from ${at.id}`).toEqual([true, true]);
+      }
+    }
+  });
+
   // Regression (2026-12-23, a test player's F9): the map opened on day 3 with one of day 4's ways cut off above its box, which
-  // says that it goes on below and to the right and never above. The box is a phone's, 844 by 390.
+  // says that it goes on below and to the right and never above. The box is lower than any phone's, so that there are places it cannot hold.
   it("opens with none of the ways on cut off above it, from every stop of an act", () => {
     let places = 0, short = 0;
     for (let n = 1; n <= 12; n++) {
       const map = newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!;
       const facts = { stops: map.stops, kinds: {}, paths: map.stops.flatMap((s) => s.to.map((to) => [s.id, to])) } as unknown as MapFacts;
-      const room = { w: 820, h: 270 }, size = zineSize(facts, room), g = zineGeometry(facts, size.w, size.h, game, true);
+      const room = { w: 820, h: 200 }, size = zineSize(facts, room), g = zineGeometry(facts, size.w, size.h, game, true);
       for (const s of map.stops.filter((x) => x.to.length > 0)) {
         const y = zineScroll({ ...facts, at: s.id }, s.to, size, room).y;
         const ways = facts.stops.filter((x) => (s.to as readonly string[]).includes(x.id)).map((x) => ({ y: g.at(x.id).y, half: g.sizeOf(x, true) / 2 }));
@@ -431,6 +497,16 @@ describe("the act's page on a phone", () => {
   });
 });
 
+describe("what a debt asks on a phone", () => {
+  // Regression (seen, 2026-12-24): four foes with the Bailiff at the end, under the signs of the page's corner. What pays him
+  // stood under those signs, and then on what the next foe will do.
+  it.each([[844, 390], [712, 300]] as const)("is by the counter, and not over the Bailiff, where the page's corner leaves no room over him: %i by %i", (w, h) => {
+    const { html } = phoneMarkup(frames.find((x) => x.id === "boss-bailiff")!.save as GameState, [w, h], null);
+    expect(html.match(/data-asks=""/g)).toHaveLength(1);
+    expect(html).toMatch(/data-debt-asks="[^"]*"(?:(?!data-debt-asks).)*data-asks=""/);
+  });
+});
+
 describe("the stage on a phone", () => {
   // The contract (shape.tsx `SceneOf`): on a phone box the stage stands each figure where the phone's layout puts it, so a
   // plate stands under its figure, on the same set (table.tsx `placeIn`): at the Last Park too, whose case is no act's.
@@ -447,8 +523,7 @@ describe("the stage on a phone", () => {
         const box = phoneBox(w, h);
         const scene = client.views.stage(m, box)!;
         const l: FightLayout = phoneLayoutFor(m, box)!;
-        // What a debt asks stands over the intent of the man who holds it; it moves nobody.
-        expect({ ...l, foes: l.foes.map(({ asks: _, ...f }) => f) }, `${w}x${h}`).toEqual(phoneLayoutOf(box, enc!.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })), placeIn(enc!)));
+        expect(l, `${w}x${h}`).toEqual(phoneLayoutOf(box, foesLaid(laidFoes(m)!), placeIn(enc!)));
         expect(scene.rect, `${w}x${h}`).toEqual(l.stage);
         for (const fig of scene.figures) {
           const want = fig.id === "hero" ? l.hero : l.foes.find((x) => `e${x.uid}` === fig.id)!;
@@ -461,6 +536,25 @@ describe("the stage on a phone", () => {
 });
 
 describe("a hand card on a phone", () => {
+  // Regression (2026-12-24): LAND's strip came to lie over the place that plays a card, and a press there landed the line
+  // without it, at a price that counted it.
+  it("has the press on LAND's strip while it is up, as on all of the stage", () => {
+    const at = (looks?: number): string => phoneMarkup(position({ line: ["ollie_flip", "ollie_180"], hand: ["boneless"], energy: 1 }), [844, 390], null, looks).html;
+    const strips = (html: string): string[] => [...html.matchAll(/<button[^>]*data-land="[^"]*"[^>]*>/g)].map((m) => /pointer-events:(\w+)/.exec(m[0])![1]!);
+    expect(new Set(strips(at()))).toEqual(new Set(["auto"]));
+    expect(at(0)).toContain(`data-control="${CONTROL.playHere}"`);
+    expect(new Set(strips(at(0)))).toEqual(new Set(["none"]));
+  });
+
+  // Regression (2026-12-24, somebody who played Act 1 by thumb): the card lay over the LAND she lifted it for, and "22" read as "2".
+  it("stands under LAND's strip and its price while it is looked at", () => {
+    const { html } = phoneMarkup(frames.find((x) => x.id === "fight-line")!.save as GameState, [844, 390], null, 0);
+    const over = (what: string): number[] => [...html.matchAll(new RegExp(`<[a-z]+[^>]*${what}="[^"]*"[^>]*z-index:calc\\(var\\(--z-live\\) \\+ (\\d+)\\)`, "g"))].map((m) => Number(m[1]));
+    expect(over("data-peek-of")).toHaveLength(1);
+    expect(over("data-land").length).toBeGreaterThan(0);
+    expect(Math.min(...over("data-land"))).toBeGreaterThan(over("data-peek-of")[0]!);
+  });
+
   // 2026-12-22: a card in a phone's hand was a name over an empty face, so each had to be lifted to be known.
   it("prints what it gives under its name: its symbols and points, then its Block", () => {
     const f = frames.find((x) => x.id === "fight")!;

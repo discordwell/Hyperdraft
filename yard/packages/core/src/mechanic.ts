@@ -926,6 +926,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * A3-guard-stays: a guard that stands). Absent, or 0: rule 13 drops all of it.
    */
   readonly keepsBlock?: (es: EncSim, s: S) => number;
+  /**
+   * Its `blockComing` is asked of the Block a relic gives as the fight opens as well, before the module keeps anything for
+   * the fight: its state is null then. Absent: that Block is hers, whatever the module says of the rest.
+   * Regression (2026-12-24): the Umbrella's Block stayed yours where your Block covers somebody else.
+   */
+  readonly blockAsItOpens?: true;
   /** Whether the Block of this enemy stays as it acts, where rule 52 takes it away. Absent: it goes. */
   readonly foesKeepBlock?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
   /** How many cards this turn's end may take, from the chassis's own limit (engine/turn.ts `spendLimit`). Absent: as many. */
@@ -1488,9 +1494,9 @@ export function runShuffling(es: EncSim): void {
 
 /** How much of the Block coming to the hero becomes hers (`hooks.blockComing`), each module's in turn. */
 export function blockComing(es: EncSim, n: number): number {
-  if (es.enc.mech === undefined) return n;
   let left = n;
   for (const m of modulesOf(es.game)) {
+    if (es.enc.mech === undefined && m.blockAsItOpens !== true) continue;
     const hook = m.hooks.blockComing;
     if (hook !== undefined && left > 0) left = ask(es, m, "blockComing", hook, left);
   }

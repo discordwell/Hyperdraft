@@ -76,6 +76,18 @@ describe("a card lifted a little and let go", () => {
     }
   });
 
+  // The owner, 2026-12-24 (brief 5.148): held by its foot a card lay over the table and was over nothing, and by its head it was over it at once.
+  it("is over what its own middle is over, wherever it was taken hold of, where a game says so", () => {
+    for (const by of [570, 720]) for (const [up, over] of [[150, null], [170, "stage"]] as const) {
+      const store = new DragStore(), dropped: (string | null)[] = [];
+      startDrag({ uid: 7, from: "hand", event: pointerAt(0, "pointerdown", { x: 100, y: by }, "mouse") as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, away: true, middle: true, over: (_, y) => (y < 480 ? "stage" : null), onDrop: (_, to) => (dropped.push(to), "none"), store });
+      win.dispatchEvent(Object.assign(pointer("pointermove", { x: 100, y: by - up }, "mouse"), { buttons: 1 }));
+      expect(store.get()?.over, `held at ${by}, ${up} up`).toBe(over);
+      win.dispatchEvent(pointerAt(600, "pointerup", { x: 100, y: by - up }, "mouse"));
+      expect(dropped).toEqual([over]);
+    }
+  });
+
   it("where it was let go is known while its drop is answered, and to nothing after it", () => {
     const store = new DragStore();
     let at: unknown = null;

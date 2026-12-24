@@ -22,7 +22,7 @@ async function open(page: Page): Promise<string[]> {
 }
 
 // The owner, 2026-12-20: the title is "Harrow, 1931" (it was "Her Mark").
-test("the title says Harrow, 1931, and the new run has no heading and no quotation", async ({ page }) => {
+test("the title says Harrow, 1931, and quotes nothing", async ({ page }) => {
   const errors = await open(page);
   await expect(page).toHaveTitle(/^Harrow, 1931/);
   const title = await page.locator("body").innerText();
@@ -34,12 +34,7 @@ test("the title says Harrow, 1931, and the new run has no heading and no quotati
   await page.locator("[data-control=credits]").click();
   await expect(page.getByText("HYPERDRAFT YARD: Harrow, 1931.", { exact: false })).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.locator("[data-control=new-run]").click();
-  // The words build (BUILD-WORDS W10, 2026-12-09): REGULAR and HARD under what the run starts with, nothing over them.
-  await expect(page.locator("[data-control=regular]")).toBeVisible();
-  await expect(page.locator('[data-region="new-run"] h1')).toHaveCount(0);
   await expect(page.getByText("smelled", { exact: false })).toHaveCount(0);
-  await shot(page, "her-mark-new-run");
   expect(errors).toEqual([]);
 });
 
@@ -49,8 +44,12 @@ test("a run opens frozen, then on black every run with no words, then Act 1's ca
   const errors = await open(page);
   await hooks(page, (y) => y.clock.freeze());
   for (const run of [1, 2]) {
-    await page.locator("[data-control=new-run]").click();
     await page.locator("[data-control=regular]").click();
+    // The second time the first run is saved: the button asks, and a second press gives it up.
+    if (run === 2) {
+      await page.waitForTimeout(800);
+      await page.locator("[data-control=regular][data-asks]").click();
+    }
     const opening = page.locator("[data-region=prologue]");
     await expect(opening).toHaveAttribute("data-phase", "freeze");
     await page.keyboard.press("Escape");

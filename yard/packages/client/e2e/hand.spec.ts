@@ -1,6 +1,6 @@
 // The hand under a mouse in a real browser, by the boxes it draws. Going along it, and along the strips over and under
 // it, one card at a time stands up, whole and larger, and covers no more of the others than lay covered before; a press
-// on the chain between two cards is the press of the card it hangs over; and what a card says lies on none of them.
+// anywhere on a card lifts it and no more, on the chain between two cards too; and what a card says lies on none of them.
 //
 // Asked for by the owner of every game, 2026-12-23: "how cards display in the hand". Regression (played, 2026-12-23): the
 // chain took the press on the edge of the card beside it.
@@ -84,14 +84,37 @@ test("a press on the chain between two cards is that of the card under the point
     await page.waitForTimeout(400);
     const uid = await page.locator('[data-hand-uid][data-up="true"]').getAttribute("data-hand-uid");
     await page.mouse.click(x, y);
-    // Where the chain hangs lie the symbols of the card that stood up, and a press on those clips it; a press on the rest
-    // of it lifts it.
-    const clipped = page.locator(`[data-ghost-uid="${uid}"]`);
-    await expect(page.locator(`[data-hand-uid="${uid}"][data-selected="true"]`).or(clipped)).toHaveCount(1);
-    if ((await clipped.count()) === 1) await clipped.click();
-    else await page.keyboard.press("Escape");
-    await expect(page.locator('[data-hand-uid][data-selected="true"], [data-ghost-uid]')).toHaveCount(0);
+    await expect(page.locator(`[data-hand-uid="${uid}"][data-selected="true"]`)).toHaveCount(1);
+    await expect(page.locator("[data-ghost-uid]")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(page.locator('[data-hand-uid][data-selected="true"]')).toHaveCount(0);
   }
+  expect(errors).toEqual([]);
+});
+
+// Regression (played, 2026-12-24): a press on the symbols at a card's foot put it into a spend slot at once.
+test("a press on a card's name, its picture, its words or its symbols lifts it and spends nothing; the lit slot spends it", async ({ page }) => {
+  const errors = watchErrors(page);
+  await chained(page, "&sharp=0.4");
+  await waitIdle(page);
+  const cards = page.locator("[data-hand-uid]");
+  const [lifted, spent, lit] = [page.locator('[data-hand-uid][data-selected="true"]'), page.locator("[data-ghost-uid]"), page.locator('.enc-clip-slot[data-lit="true"]')];
+  const card = cards.nth(1);
+  const uid = await card.getAttribute("data-hand-uid");
+  for (const down of [0.06, 0.35, 0.7, 0.93]) {
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(400);
+    const b = (await card.boundingBox())!;
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height * down);
+    await expect(lifted).toHaveAttribute("data-hand-uid", uid!);
+    await expect(spent).toHaveCount(0);
+    // Lifted by its symbols, the slot they would go into is lit.
+    await expect(lit).toHaveCount(down > 0.9 ? 1 : 0);
+    if (down < 0.9) await page.keyboard.press("Escape");
+  }
+  await lit.click();
+  await expect(page.locator(`[data-ghost-uid="${uid}"]`)).toHaveCount(1);
+  await expect(lifted).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
