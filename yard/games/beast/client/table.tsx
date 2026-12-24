@@ -1197,7 +1197,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
       if (x === null) return null;
       if (sleeps(room, uid)) return "sleeps";
       if (x.leans === true) return "leans";
-      if (x.foe?.lostBy !== undefined) return x.inCage ? null : x.foe.lostBy;
+      if (x.foe?.lostBy !== undefined) return x.inCage || x.foe.lostBy === "asked" ? null : x.foe.lostBy;
       const cage = (turn?.cage ?? cageOf(o))!;
       const row = cage.things;
       switch (keyOf(enemy)) {
@@ -1297,6 +1297,11 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return !x.inCage && ((turn?.cage ?? cageOf(o))?.things.some((y) => y.inCage) === true || signs.some((s) => s.kind === "noBars")) ? ["shoulders"] : [];
         case "masked":
           return x.foe?.spent === true ? ["spent_gas"] : [];
+        // SCP-1779 is fatter after each meal, and only the first SCP-3586 has a tag round its ankle.
+        case "lizard":
+          return ([1, 2, 3] as const).filter((n) => n <= (x.foe?.ate?.push ?? 0) / 2).map((n) => `fed_${n}` as const);
+        case "gull":
+          return x.foe?.spent === true ? ["no_tag"] : [];
         default:
           return [];
       }
@@ -2127,7 +2132,7 @@ export function lostTip(by: LostBy, counts: number): string {
   if (by === "watched") return "It can't move while you look at it. Your last card was aimed at it, so it loses its next move, until you play anything else.";
   if (by === "fell") return "It fell off whoever ran in, so it loses its next move.";
   if (by === "writes") return "His slip is full and he's writing it down, so he makes no move this turn.";
-  if (by !== null && typeof by === "object") return waitsBehind(by.behind);
+  if (by !== null && typeof by === "object") return "behind" in by ? waitsBehind(by.behind) : "asked" in by ? `You asked it to wait, and it does. Its next explosion is ${by.asked}, to you and to everyone else.` : `Its next move is for the one in front of it: ${by.shoots} Fright, and nothing for you.`;
   const why = by === "prize" ? "It holds a prize, so it loses its next move." : by === "stopped" ? "It stopped 1 short of breaking, so it loses its next move." : by === "turn" ? "The Doorman hits this turn, so it waits its turn and makes no move." : "It loses its next move.";
   return counts > 0 ? `${why} That move still adds ${counts} to its hits.` : why;
 }
@@ -2195,7 +2200,8 @@ function intentSays(e: Parameters<typeof intentOf>[0], caught: ReturnType<typeof
   const i = e.intent;
   if (i === null) return null;
   const data = e.enemy === undefined ? null : thingDataOf(g, e.enemy);
-  if (i.hesitate && lost !== null && typeof lost === "object") return { chips: [{ glyph: "waits", n: lost.behind, times: 1, tip: lostTip(lost, 0) }], unread: false };
+  if (!i.hesitate && lost !== null && typeof lost === "object" && "shoots" in lost) return { chips: [{ glyph: "scare", n: lost.shoots, times: 1, tip: lostTip(lost, 0) }], unread: false };
+  if (i.hesitate && lost !== null && typeof lost === "object" && !("shoots" in lost)) return { chips: [{ glyph: "waits", n: "behind" in lost ? lost.behind : lost.asked, times: 1, tip: lostTip(lost, 0) }], unread: false };
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: lostTip(lost, data?.counts ?? 0) }], unread: false };
   const now = (e.statuses ?? {}) as unknown as Readonly<Record<string, number>>;
   return { chips: i.parts.flatMap((p) => chipsOf(p, i, now, waiting)), unread: false };

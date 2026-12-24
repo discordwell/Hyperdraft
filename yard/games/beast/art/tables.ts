@@ -585,6 +585,86 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     look: "A tall five-pointed rip in the air, the height of the Beast. The scorched edges peel back in glossy violet curls. Jagged layers of white and lilac light slide against one another as it breathes. Something with five hooked legs and a red eye is moving in the dark behind them",
     caged: "the same tear in the air; it is never caged",
   }),
+  // The small fry (2026-12-24): lesser-known numbers for the first hallways, each with one odd fact of its page. Built as
+  // figures of the 3D cast (client/skin/fodder).
+  beast_balloons: actThing({
+    name: "SCP-4743", act: 1, height: 0.88, noun: "heap of balloons",
+    kind: "SCP-4743, party balloons that fly like starlings",
+    look: "A floating heap of about thirty ordinary latex balloons that holds the shape of one circus animal, a seal in blues, a tiger in orange and dark red, or an elephant in greens and yellows. No strings, no faces, no print. Every balloon moves a beat after its neighbour.",
+    idle: `turns and breathes as a flock does; ${LEFT}`,
+    caged: "lies flat under the roof, looking for a gap",
+  }),
+  beast_hut: actThing({
+    name: "SCP-3168", act: 1, height: 0.5, noun: "house",
+    kind: "SCP-3168, a house that hatched from a hen's egg",
+    look: "A real small building of boards, brick and nails on two living hen's legs, a third of its height. No head, no wings and no eyes. Lamps burn inside. Three of them are three buildings: a ranch house with a garage, a log lodge with a steep roof, and a little cathedral with a dome.",
+    idle: `lifts a foot, sets it down and turns with a jerk; ${LEFT}`,
+    caged: "stands with its lamps on and its front door open, a bar half way in",
+  }),
+  beast_gorilla: actThing({
+    name: "SCP-3092", act: 1, height: 0.46, noun: "stuffed gorilla",
+    kind: "SCP-3092, a stuffed gorilla that thinks it's at war",
+    look: "A stuffed gorilla of grey-brown felt on all fours, much mended with black thread and odd patches, cotton coming out at a shoulder, glitter in the felt, two plain black buttons for eyes and a dead serious look. One has a forked slingshot, the other a red bucket.",
+    idle: `lies flat behind something far too small to hide it; ${LEFT}`,
+    caged: "plays dead with one eye open",
+  }),
+  beast_king: actThing({
+    name: "SCP-6409", act: 1, height: 0.3, noun: "bowling ball",
+    kind: "SCP-6409, a bowling ball that thinks it's a king",
+    look: "A black polished bowling ball with three curved blue lines and three finger holes that must not read as a face, knee-high to a man. It thinks it's a king, and nobody else can tell.",
+    idle: `rocks a finger's breadth to and fro; ${LEFT}`,
+    caged: "rolls at the bars, back, and at them again",
+  }),
+  beast_pin: actThing({
+    name: "Bowling Pin", act: 1, height: 0.34, noun: "bowling pin",
+    kind: "a bowling pin of SCP-6409's",
+    look: "A white bowling pin, chipped and scratched, with a red ring at its neck. One of the four is dented, one has tape round its belly, one is a finger shorter and one is new.",
+    idle: `stands stock-still in its line; ${LEFT}`,
+    caged: "stands in a row with the others",
+  }),
+  beast_lizard: actThing({
+    name: "SCP-1779", act: 1, height: 0.32, noun: "lizard", wide: true,
+    kind: "SCP-1779, a lizard that eats coins",
+    look: "A long low lizard with smooth bare skin the dull green of old copper and a thick ruff of small feathers as bright as a new coin. A heavy jaw, short strong legs, a tail as long as the rest of it, and the round edges of coins under the skin of its belly.",
+    idle: `lies curled round a little heap of coins and counts them; ${LEFT}`,
+    caged: "gnaws at a bar",
+  }),
+  beast_penguin: actThing({
+    name: "SCP-7598", act: 1, height: 0.5, noun: "penguin",
+    kind: "SCP-7598, a polite penguin that explodes",
+    look: "An ordinary Magellanic penguin, true to nature: a black back, a white front with two black bands across it, bare pink skin over the eyes and a metal tag round its left foot. No fuse, no bomb and no mad eyes: nothing on it gives away what it does.",
+    idle: `waddles two steps, looks up and tilts its head; ${LEFT}`,
+    caged: "stands at the bars and coos at whoever comes past",
+  }),
+  beast_scout: actThing({
+    name: "SCP-3198", act: 1, height: 0.28, noun: "tiny task force", wide: true,
+    kind: "SCP-3198, a task force as high as a hand",
+    look: "An armoured four-wheeled car as long as a man's forearm, with a heavy gun or a long whip aerial on its roof and yellow headlamps, four soldiers on foot beside it in charcoal kit, and a low wall of plain wooden blocks they have put up in front.",
+    idle: `two keep watch over the wall while the car creeps forward and back; ${LEFT}`,
+    caged: "builds its wall again and aims out",
+  }),
+  // Act 2's of them, and Act 3's.
+  beast_a2_gull: actThing({
+    name: "SCP-3586", act: 2, height: 0.46, noun: "gull",
+    kind: "SCP-3586, a gull out of which gulls come",
+    look: "An ordinary common gull, true to nature: a white head and breast, a grey back, black wing tips with a white spot, a thin yellow-green beak and legs, and a dark eye. The first one has a tracking tag round one ankle and the others have none.",
+    idle: `walks up and down and looks at his hand of cards with one eye; ${LEFT}`,
+    caged: "swells, and one more bursts out of it and squeezes the others against the bars",
+  }),
+  beast_a2_suit: actThing({
+    name: "SCP-4723", act: 2, height: 0.92, noun: "man in a suit",
+    kind: "SCP-4723, a cat everybody takes for a man in a suit",
+    look: "A man in a business suit with a small pistol, and at his shins what is really there: a house cat with the same pistol in its mouth. The man is only a picture and throws no shadow. Each suit has the colour of its cat: smoke grey for a Persian, blue-grey for a Russian Blue, cream for a Siamese.",
+    idle: `stands with folded hands while the cat washes a paw; ${LEFT}`,
+    caged: "stands with both hands on the bars",
+  }),
+  beast_a3_scrap: actThing({
+    name: "SCP-1661", act: 3, height: 1.05, noun: "flying heap of scrap",
+    kind: "SCP-1661, aircraft parts that fly round one squid's eye",
+    look: "Pieces of aeroplane hanging in the air at the height of his head, put together by somebody who has only heard of aeroplanes, and in the middle one wet living squid's eye a size too big. Two thin arms with too many small fingers hold pliers and a cutter with a red point. One is built on a bent propeller, one on a wheel, one on a wing tip with a red lamp.",
+    idle: `hangs and tips while the eye goes from bolt to bolt; ${LEFT}`,
+    caged: "feels along the hinges, tries each screw and turns none",
+  }),
 };
 
 export const art: GameArt = {

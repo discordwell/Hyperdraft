@@ -326,6 +326,7 @@ function afterPlay(a: Act, was: BeastObs) {
     does: [],
     signs: [],
     typed: {},
+    runs: [],
     hp: a.after.run.hp,
     block: a.after.screen.block,
     // His Hype as the cage holds it, read by a card of the deck or not (LN675).

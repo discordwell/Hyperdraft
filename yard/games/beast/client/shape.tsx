@@ -26,6 +26,7 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import type { CageThing, CageView, DoorForecast, FamilyMark, ThingMark } from "../mechanics/cage/words.ts";
+import { BLAST } from "../mechanics/cage/foes/penguin.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import type { Awaited } from "./quiet.ts";
@@ -151,10 +152,13 @@ export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => 
 export const pastGoes = (x: Pick<CageThing, "foe" | "inCage">): "lost" | "rolls" | null => (x.foe?.ask === "chair" ? "rolls" : x.foe?.ask === "white" && !x.inCage ? "lost" : null);
 
 /** Why a thing loses its next move: by its own rule (`FoeState.lostBy`), or by the mark it wears (mechanics/cage/words.ts `MARKS`), a prize, that it stopped one short of its nerve (Cliffhanger), that the Doorman who let it in hits this turn, or that it waits behind another (SCP-3125's spiders, with what each would hit for now). Null for none of them. */
-export type LostBy = "prize" | "stopped" | "turn" | "watched" | "fell" | "writes" | { readonly behind: number } | null;
+/** `asked`: it waits because he aimed a card at it, and what its next explosion then is (mechanics/cage/foes/penguin.ts). `shoots`: it makes its move, but at another in place of him, for that much Fright (scout.ts). */
+export type LostBy = "prize" | "stopped" | "turn" | "watched" | "fell" | "writes" | { readonly behind: number } | { readonly asked: number } | { readonly shoots: number } | null;
 export function lostBy(x: Pick<CageThing, "marks" | "foe"> | null): LostBy {
   const behind = x?.marks.find((m) => m.id === "behind")?.n;
-  return x?.foe?.lostBy ?? (["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? (behind === undefined ? null : { behind });
+  const own = x?.foe?.lostBy, shot = x?.foe?.shoots;
+  if (own === "asked") return { asked: BLAST.hit + (x?.foe?.grown ?? 0) };
+  return own ?? (["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? (behind !== undefined ? { behind } : shot !== undefined ? { shoots: shot.n } : null);
 }
 /**
  * The marks a thing's plate draws: all but the one its sign says with its number (it waits behind another). Five spiders
@@ -222,8 +226,9 @@ export type PlayPreview = {
   readonly strikes?: { readonly by: number; readonly n: number; readonly left: number };
   /** The cards an antimemetic field takes from his hand as this play is done (cage/field.ts): how many, never which. */
   readonly takes: number;
-  /** `CageTurn.typed` after the play. */
+  /** `CageTurn.typed` after the play, and `CageTurn.runs`. */
   readonly typed: Readonly<Record<string, number>>;
+  readonly runs: readonly number[];
   readonly kept: readonly number[];
   /**
    * The ends as each would be once the card lies there: of a card that takes a dare those that would then lose it, and of one
@@ -270,6 +275,8 @@ export type CageTurn = {
   readonly field: { readonly by: number; readonly next: boolean; readonly block: number } | null;
   /** The Fright a Sound Man's noise would give each thing as the turn ends, by uid: his loudest card's, landing once more (foes/typewriter.ts). None without one. */
   readonly typed: Readonly<Record<string, number>>;
+  /** Who runs into the cage in the things' own turn, frightened there by another of them (SCP-7598, SCP-3198), by uid: they want bars at his next door. */
+  readonly runs: readonly number[];
   /** The Fright each thing would stand at once the cage has burst as the turn ends now, by uid (Stampede, 2026-12-24); none where the bars hold. */
   readonly tramples: Readonly<Record<string, number>>;
   /** The cards of his hand that would stay in it as the turn ends (Sticky Note's), by uid; none where the whole hand stays. */
@@ -906,6 +913,19 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   chainOff: "chain",
   leans: "cut",
   breaksIn: "hit",
+  // The small fry (2026-12-24).
+  pops: "loud",
+  eatsBar: "cut",
+  sorry: "into",
+  topples: "lost",
+  eatsMoney: "prize",
+  coughsUp: "prize",
+  politely: "waits",
+  explodes: "scare",
+  shoots: "scare",
+  brings: "runs",
+  overIt: "lost",
+  strips: "noBars",
 };
 /** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
 export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { creeped: "creeped", jittery: "jittery", onCamera: "onCamera", guest: "guest" };

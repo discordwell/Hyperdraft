@@ -1063,6 +1063,19 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a3_dock: "dock",
   // 2026-12-23: the corridor before its chamber, half mopped.
   beast_room_173: "chamber",
+  // 2026-12-24: the small fry's fights, in rooms that were built for others.
+  beast_gorillas: "cloakroom",
+  beast_balloons: "kitchen",
+  beast_huts: "own_cell",
+  beast_change: "cupboard",
+  beast_league: "gym",
+  beast_good_time: "padded",
+  beast_small_arms: "ramp",
+  beast_hold_these: "corner",
+  beast_a2_lunch: "canteen",
+  beast_a2_casual: "typing",
+  beast_a3_parts: "lamp_post",
+  beast_a3_assembly: "gatehouse",
 };
 
 /**

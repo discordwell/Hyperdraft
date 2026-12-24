@@ -470,7 +470,7 @@ export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: nu
   const signs = pv === null ? (turn?.signs ?? []) : [...pv.does, ...pv.signs];
   const name = (u: number): string => turn?.cage.things.find((x) => x.uid === u)?.name ?? "It";
   const caged = pv?.things[uid]?.inCage ?? turn?.cage.things.find((x) => x.uid === uid)?.inCage ?? false;
-  const here = (s: FoeSign): boolean => (isMade(s.kind) ? caged && s.foe === uid : "thing" in s.on && s.on.thing === uid);
+  const here = (s: FoeSign): boolean => (isMade(s.kind) ? caged && s.foe === uid : s.kind === "explodes" ? s.to?.includes(uid) === true : "thing" in s.on && s.on.thing === uid);
   const seen = new Map<string, number>();
   const keyOf = (s: FoeSign): string => {
     const key = `sign-${s.kind}-${s.foe}`;

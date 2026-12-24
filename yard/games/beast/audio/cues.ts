@@ -29,6 +29,7 @@ import type { Move } from "../client/turns.ts";
 import { SPRINGS } from "../client/unlocks.ts";
 import type { BedId } from "./beds.ts";
 import { type Refuses, refusedBy } from "../client/skin/no.ts";
+import { FRY_SOUNDS } from "./fry.ts";
 import { KIND_ENTERS, KIND_LANDS } from "./kinds.ts";
 
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
@@ -47,6 +48,8 @@ export const SOUNDS = [
   "comes.rug", "comes.legs",
   // It walks into the room, and its blow lands on him, by the same (kinds.ts)
   ...KIND_ENTERS, ...KIND_LANDS,
+  // The small fry, each with a voice of its own (fry.ts)
+  ...FRY_SOUNDS,
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
   "cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut",
@@ -297,6 +300,9 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // SCP-3199's egg, set down and opened: `EGG` below has the whole of each.
   lays: "lens.lands", hatches: "dare.snaps",
   learns: "status.other", ticks: "status.other", blots: "status.other", fills: "status.other",
+  // The small fry's rules, each in its own voice (fry.ts; 2026-12-24).
+  pops: "fry.scream", eatsBar: "fry.shutters", sorry: "fry.plush", topples: "fry.pins", eatsMoney: "fry.jar", coughsUp: "coins.in",
+  politely: "fry.coo", explodes: "fry.whoomp", shoots: "fry.wasps", brings: "fry.gulls", overIt: "fry.cat", strips: "fry.driver",
 };
 
 /**

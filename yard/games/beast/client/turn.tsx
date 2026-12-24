@@ -208,7 +208,7 @@ function triedOn(game: Game, state: GameState, card: number, cage: CageView | un
 }
 
 /** What ending the turn now plays, as core's forecast plays it on a copy: each thing's next move and its statuses as its intent reads them (a move the cage hides is left out), every sign of the things' own rules, the Fright a noise typed again gives each thing (`CageTurn.typed`), and what it does to the Doorman (`CageTurn.doors`). */
-type Ahead = { readonly moves: ReadonlyMap<number, Omit<NonNullable<ThingAfter["move"]>, "lost">>; readonly signs: readonly FoeSign[]; readonly typed: Readonly<Record<string, number>>; readonly tramples: Readonly<Record<string, number>>; readonly kept: readonly number[]; readonly doors: DoorsDo | null };
+type Ahead = { readonly moves: ReadonlyMap<number, Omit<NonNullable<ThingAfter["move"]>, "lost">>; readonly signs: readonly FoeSign[]; readonly typed: Readonly<Record<string, number>>; readonly tramples: Readonly<Record<string, number>>; readonly runs: readonly number[]; readonly kept: readonly number[]; readonly doors: DoorsDo | null };
 
 function aheadOf(game: Game, state: GameState): Ahead {
   const es = encSim({ game, state, log: createLog(false) });
@@ -219,12 +219,17 @@ function aheadOf(game: Game, state: GameState): Ahead {
   // From the burst that Stampede waits for until what got out is stopped, all the Fright there is is that burst's.
   const tramples: Record<string, number> = {};
   let bursting = false;
+  // Once one of them has frightened another in their own turn, whoever runs in does so for that.
+  let frightened = false;
+  const runs: number[] = [];
   const doors = hearDoors(es), now = cageStateOf(state), wild = now !== null && stampedeNow(now) > 0;
   const nerve = new Map(es.enc.enemies.map((e) => [e.uid, e.maxHp]));
   const listen = (e: GameEvent): void => {
     doors?.hear(e);
     const now = signsIn([e]);
     signs.push(...now);
+    if (now.some((s) => s.kind === "explodes" || s.kind === "shoots")) frightened = true;
+    else if (frightened && e.e === "mech" && e.by === CAGE && e.ev === "ran") runs.push(e.about?.foe as unknown as number);
     if (now.length > 0) typing = now.at(-1)!.kind === "types";
     else if (e.e === "mech" && e.by === CAGE && (e.ev === "ran" || e.ev === "shut" || e.ev === "burst")) typing = false;
     if (e.e === "mech" && e.by === CAGE && e.ev === "crowd:tramples") bursting = true;
@@ -238,7 +243,7 @@ function aheadOf(game: Game, state: GameState): Ahead {
   const moves = new Map(plan.actors.flatMap((a) => (a.uid === null || a.statuses === null || a.arrival !== null || a.unknown ? [] : [[a.uid as unknown as number, { intent: a.intent, statuses: a.statuses }] as const])));
   // A hand that stays whole says nothing of any one card.
   const hand = es.enc.piles.hand.length;
-  return { moves, signs, typed, tramples, kept: turn.kept.length > 1 && turn.kept.length >= hand ? [] : turn.kept.map((u) => u as unknown as number), doors: doors?.said() ?? null };
+  return { moves, signs, typed, tramples, runs, kept: turn.kept.length > 1 && turn.kept.length >= hand ? [] : turn.kept.map((u) => u as unknown as number), doors: doors?.said() ?? null };
 }
 
 /** The cards a field took from his hand among some events. */
@@ -309,6 +314,7 @@ const numbersOf = (state: GameState, cage: CageView, ahead: Ahead) => ({
   signs: ahead.signs,
   typed: ahead.typed,
   tramples: ahead.tramples,
+  runs: ahead.runs,
   ...(cage.stampede === true ? { stampede: true as const } : {}),
   kept: ahead.kept,
   doors: ahead.doors,
@@ -392,7 +398,9 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     // A card that finds a hider shows its move only once it is played: `now` holds no move of it.
     const moved = (t: CageThing): Pick<ThingAfter, "move"> => {
       const was = now.moves.get(t.uid), then = (t.foe?.away === undefined ? next : later).moves.get(t.uid);
-      return was === undefined || then === undefined || t.inCage || drawn(was.intent) === drawn(then.intent) ? {} : { move: { ...then, lost: lostBy(t) } };
+      // One that shoots another and not him shows the same move for both.
+      const same = was !== undefined && then !== undefined && drawn(was.intent) === drawn(then.intent) && JSON.stringify(lostBy(t)) === JSON.stringify(lostBy(seen?.things.find((x) => x.uid === t.uid) ?? null));
+      return was === undefined || then === undefined || t.inCage || same ? {} : { move: { ...then, lost: lostBy(t) } };
     };
     const wild = lightsOf(faceIn(game, state, l.action.card) ?? { effect: [] }).door === "burst" ? next.tramples : {};
     out[l.key as string] = {
@@ -427,6 +435,7 @@ export function turnFrom(game: Game, state: GameState, o: Observation, ahead = t
     field: fieldAhead(encSim({ game, state, log: createLog(false) })),
     typed: now.typed,
     tramples: now.tramples,
+    runs: now.runs,
     kept: now.kept,
     doors: now.doors,
     dare: (o.screen.mech?.[DARE] as unknown as DareView | undefined) ?? NO_DARE,
