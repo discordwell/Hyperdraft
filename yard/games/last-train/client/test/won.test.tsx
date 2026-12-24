@@ -11,9 +11,9 @@ import { PART, bedsUnder } from "../beds.ts";
 import { FOES, withSound } from "../heard.ts";
 import { Lands } from "../rail/down.ts";
 import { CRUISE } from "../rail/parts.ts";
-import { BOOT_HEARD, HALTS_HEARD, landsHeard } from "../rail/says.ts";
+import { BOOT_HEARD, HALTS_HEARD, WINS, landsHeard } from "../rail/says.ts";
 import { BEAT, Flow } from "../rail/smoke.ts";
-import { Travel, WINS } from "../rail/travel.ts";
+import { Travel } from "../rail/travel.ts";
 import { hand } from "../touch.ts";
 
 /** What the smoke is told of a train that goes as `t` does. */

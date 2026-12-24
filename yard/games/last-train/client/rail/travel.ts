@@ -8,6 +8,7 @@
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import { STOPS_MS } from "../../audio/voices.ts";
 import { CRUISE, HARD, RUN } from "./parts.ts";
+import { WINS } from "./says.ts";
 
 /** Ms to gather a highball's speed and to lose it again, for a train of no cars, and what each car adds. */
 const GATHER = { ms: 420, car: 26 } as const;
@@ -20,8 +21,6 @@ const RUN_DOWN = 700;
 const SET_OFF_MS = 3200;
 /** To come to a halt beside what she stops at, and to gather way again. */
 const HALT = { stops: STOPS_MS, starts: 1300 } as const;
-/** She pulls once more as a fight is won, before she brakes for what fell. */
-export const WINS = 380;
 /** The hardest she pulls, by a highball's pace. */
 const STRAINS = 2.4;
 /** Whatever she was at, once her brakes are on she stands well before this many ms. */

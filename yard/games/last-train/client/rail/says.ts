@@ -3,7 +3,8 @@
 
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 
-/** A fight is won, and she pulls her last before her brakes go on (travel.ts `WINS`). */
+/** She pulls once more as a fight is won, for so long, before she brakes for what fell; said as she begins to. */
+export const WINS = 380;
 export const HALTS_HEARD = "train:halts";
 /** Who fell last has the ground under him, by his picture's name; and so has the boot that comes down after him. */
 export const landsHeard = (foe: string): string => `down:${foe}`;
