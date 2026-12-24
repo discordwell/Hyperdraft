@@ -1131,7 +1131,7 @@ Station WHRW, on the Ledger's roof · plate `case/the_roofs`
 - **Rewards:** decks whose good cards are worth spending.
 - **Best:** spend what he reads, on the step or on the Lamplighter. **Wrong:** hit the man at the microphone.
 - **Cost** 10 · Comes as Evidence, Quiet Job · **Needs** silences; gets up
-- **Built** 2026-12-22. On Hard: at 5 and 5 it cost 5 whoever played, at 6 and 6 it was 10 played carefully (2 fights) and 44 blind (2); it stands between them, not measured there.
+- **Built** 2026-12-22. On Hard: at 5 and 5 it cost 5 whoever played, at 6 and 6 it was 10 played carefully (2 fights) and 44 blind (2); it stands between them, not measured there. With the Lamplighter there from the start on Hard (2026-12-24) it costs the strongest 7, where it cost 5, on the same twelve boards.
 
 #### 63. After Hours at Lindauer's
 The department store, the street windows · plate `district/lantern_row`
