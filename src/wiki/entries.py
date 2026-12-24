@@ -114,18 +114,43 @@ def _signs(paragraphs: list[str]) -> list[dict]:
     return out
 
 
-def _card(c: WikiCard, mark: Mark, goes: list[dict]) -> dict:
+def _kinds(game: str, line: str) -> list[str]:
+    """What the list of cards can be cut down to: the few kinds of a game, out of type lines that say much more
+    (Magic's 100 cards have 49, "Legendary Creature — Orc Wizard")."""
+    first, *rest = re.split(r" [—·] ", line)
+    if game in ("mtg", "draft"):
+        return [w for w in first.split() if w not in ("Legendary", "Basic", "Token")]
+    if game == "yugioh":
+        return ["Monster" if first.startswith("Level ") else first.split()[-1].capitalize()]
+    return [first, *rest] if game == "hearthstone" else [first]  # a Beast is a Minion too
+
+
+def _card(c: WikiCard, mark: Mark, goes: list[dict], kinds: list[str]) -> dict:
     own = f"c:{slug(c.face.name)}"
     text = mark(c.rules_text, own)
     tier = {**({"cost": c.face.cost} if c.face.cost else {}), "text": [{"text": text}] if text else []}
     return {
-        "id": slug(c.face.name), "name": c.face.name, "kind": c.face.type_line, "tiers": [tier],
+        "id": slug(c.face.name), "name": c.face.name, "kind": c.face.type_line, "tiers": [tier], "does": kinds,
         **({"group": slug(c.group)} if c.group else {}),
         "words": list(dict.fromkeys(re.findall(r"\[\[t:([^|\]]+)\|", text))),
         **({"goes": goes[:3]} if goes else {}),
         **({"stats": [s.model_dump() for s in c.face.stats]} if c.face.stats else {}),
         **({"art": c.art} if c.art else {}), **({"flavor": c.flavor} if c.flavor else {}),
     }
+
+
+def _shelf(e: dict) -> dict:
+    """The picture over the tab of each section: what the section is about, and no picture twice."""
+    shown = lambda parts: [to for part in parts for to in part]
+    turn = shown(s.get("shows", []) for s in e["how"].get("turn", []))
+    ways = shown(p.get("begins", []) for p in e["plans"])
+    first = {"how": turn, "cards": ways, "decks": [d["pic"] for d in e["decks"] if "pic" in d],
+             "words": [f"glyph:{s['sign']}" for s in e["signs"]], "hints": shown(p.get("begins", []) for p in e["plans"][1:])}
+    out: dict[str, dict] = {}
+    for section, pictures in first.items():
+        if pic := next((p for p in pictures if {"pic": p} not in out.values()), None):
+            out[section] = {"pic": pic}
+    return out
 
 
 def entries(wiki: WikiPayload) -> dict:
@@ -142,14 +167,13 @@ def entries(wiki: WikiPayload) -> dict:
     for (part, head, shows), line in zip(STEPS[wiki.game], hints.play if hints else []):
         steps[part].append({"head": head, "text": mark(line), **({"shows": [to(n) for n in shows]} if shows else {})})
     mistakes = [first_sentence(m) for m in hints.mistakes] if hints else []
-    return {
+    out = {
         "v": 1,
         "game": {"id": wiki.game, "title": wiki.title},
         "say": {"examples": [*(w.cards[0] for w in (hints.ways[:1] if hints else []) if w.cards), *(g.term for g in wiki.glossary[:1]),
                              *(q.ask for s in pages[:1] for q in s.questions[:1])]},
-        "sections": {},
         "how": {k: v for k, v in steps.items() if v or k == "turn"},
-        "cards": [_card(c, mark, goes.get(c.face.name, [])) for c in wiki.cards],
+        "cards": [_card(c, mark, goes.get(c.face.name, []), _kinds(wiki.game, c.face.type_line)) for c in wiki.cards],
         "groups": [{"id": slug(g), "name": g, "line": lines.get(g, "")} for g in dict.fromkeys(c.group for c in wiki.cards if c.group)],
         "decks": [{"id": slug(d.id), "name": d.name, "line": d.line,
                    **({"text": [f"If you play against it: {mark(hints.helps[d.id])}"]} if hints and d.id in hints.helps else {}),
@@ -165,6 +189,7 @@ def entries(wiki: WikiPayload) -> dict:
                   for w in (hints.ways if hints else [])],
         "mistakes": [{"head": _NAMED.sub(r"\1", wrong), "text": mark(instead)} for wrong, instead in mistakes],
     }
+    return {**out, "sections": _shelf(out)}
 
 
 def faults(e: dict) -> list[str]:
