@@ -25,7 +25,7 @@ import { speedFactor } from "../timeline/durations.ts";
 import { motionLevel } from "../../stage/level.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
-import { TIP_PRESS_MS, TIP_SLOP, tips } from "../ui/Tip.tsx";
+import { TIP_PRESS_MS, TIP_SLOP, focusQuietly, tips } from "../ui/Tip.tsx";
 import { aim } from "../ui/aim.ts";
 import { useGlide } from "../../../../shell/src/ui/glide.ts";
 import { setSpotAct } from "../theme/css.ts";
@@ -176,7 +176,7 @@ export function App() {
     }
     const held = heldFocus.current;
     heldFocus.current = null;
-    if (held !== null && held.isConnected && document.activeElement !== held) held.focus({ preventScroll: true });
+    if (held !== null && held.isConnected && document.activeElement !== held) focusQuietly(held, { preventScroll: true });
   }, [ask !== null]);
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, snap.settings.speed !== "instant" && snap.settings.motion !== "reduced" && !(snap.settings.motion === "system" && systemReduced()));

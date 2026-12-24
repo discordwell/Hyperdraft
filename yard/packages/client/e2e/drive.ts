@@ -148,6 +148,9 @@ export async function spendCard(page: Page, uid: number): Promise<void> {
   await once(page, page.locator('.enc-clip-slot[data-lit="true"]'));
 }
 
+/** Where a card is taken up to be played: a card of the hand, by its tab under a finger, or the calling card of somebody who owes him one. */
+export const takenAt = (page: Page, uid: number): string => (fingers.has(page) ? `[data-hand-uid="${uid}"], [data-favor][data-select="${uid}"]` : `[data-select="${uid}"]`);
+
 /** A finger's drag of a card's tab onto its enemy, or onto the open stage. */
 async function dragByFinger(page: Page, f: Finger, card: number, target: number | null): Promise<void> {
   const middle = async (css: string): Promise<Point> => {
@@ -155,7 +158,7 @@ async function dragByFinger(page: Page, f: Finger, card: number, target: number 
     if (b === null) throw new Error(`nothing on the page is ${css}`);
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };
-  const from = await middle(`[data-hand-uid="${card}"]`);
+  const from = await middle(takenAt(page, card));
   const to = target === null ? await openGround(page) : await middle(`[data-enemy-uid="${target}"]`);
   await f.down(from);
   for (let i = 1; i <= 12; i++) await f.move({ x: from.x + ((to.x - from.x) * i) / 12, y: from.y + ((to.y - from.y) * i) / 12 });

@@ -34,7 +34,7 @@ import { NO_STEP } from "../stage.ts";
 import { hitsNobody, missSweeps, playCost, willMiss } from "./drunk.ts";
 import { changeEnergy, paysGold } from "./energy.ts";
 import { checkCleared, initWaves, nobodyToCall, wayOf } from "./waves.ts";
-import { progressSteps, slotComes } from "../query.ts";
+import { comesAlong, progressSteps, slotComes } from "../query.ts";
 import { layDown, lying, staysDown, takeAway } from "./down.ts";
 import { giveBack, handOn, heldBy } from "./taken.ts";
 import { comesDue, pinnable } from "./pins.ts";
@@ -198,6 +198,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   if (sent !== null) newEnemy(es, sent, { origin: "sent" as EnemyOrigin, cast: null, ownStep: null, from: null });
   lendCaseCards(es);
   formDrawPile(es);
+  bringAlong(es);
   turnUp(es);
   setRack(es);
   initEncMech(es);
@@ -217,6 +218,27 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
 }
 
 /**
+ * The card that comes along from the case before (content `lastComesAlong`) lies in your hand before you draw, and is free
+ * until you use it. In a case that deals only so many cards of the deck it is one of them. Gone from the deck since: nothing comes.
+ */
+function bringAlong(es: EncSim): void {
+  const { run, enc } = es;
+  const uid = run.along;
+  if (uid === undefined) return;
+  delete run.along;
+  const { piles } = enc;
+  if (enc.undealt?.includes(uid) === true) {
+    enc.undealt = [...enc.undealt.filter((u) => u !== uid), ...piles.unseen.splice(-1)];
+    piles.unseen.push(uid);
+  }
+  if (!piles.unseen.includes(uid)) return;
+  piles.unseen = piles.unseen.filter((u) => u !== uid);
+  piles.hand.push({ uid, paired: false, free: true });
+  enc.along = uid;
+  es.log.emit({ e: "cardMoved", card: uid, from: "unseen", to: "hand", index: 0, along: true });
+}
+
+/**
  * Called by `step` once `enc.outcome` is set. Rule 97: Exhausted cards and
  * Habits return, Drunk, Block and statuses clear, `encounter`-lifetime cards
  * leave the deck. Records `run.lastEncounter`. Each module's run state closes
@@ -229,7 +251,8 @@ export function finishEncounter(es: EncSim): void {
   if (result === null) throw new Error("finishEncounter before the encounter ended");
   const way = wayOf(enc);
   log.open("encounterEnd", result);
-  log.emit({ e: "encounterEnded", result, way, turn: enc.turn });
+  const along = result === "victory" ? comesAlong(run, enc) : null;
+  log.emit({ e: "encounterEnded", result, way, turn: enc.turn, ...(along === null ? {} : { along }) });
   run.lastEncounter = { case: enc.caseId, result, way, turns: enc.turn };
   // Rule 97: every card goes back to the deck, since the encounter's zones go
   // with its screen; temporary cards and Bruise-like Junk leave it (rule 144).
@@ -251,6 +274,7 @@ export function finishEncounter(es: EncSim): void {
   if (result === "victory") {
     // Ask T3-contract 4: a module's run state, and what it adds to the rewards, before the case closes and pays.
     runFightClose(closed);
+    if (along !== null) run.along = along;
     closeCase(es);
     // Counted once it has paid: the men it put on the floor are the next case's trouble (`Grudges`).
     // It is the last of them that closed it: one who walked out (a cup for him in the Jungle) was not put there.
@@ -408,6 +432,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
     runCardPlayed(es, uid, null);
     return { face, cost: 0, ctx: { source: { src: "card", card: uid, attack: false }, target, subject: null, paired: false } };
   }
+  if (es.game.content.lastComesAlong === true && es.run.deck[uid]?.lifetime === "run") enc.lastPlayed = uid;
   const def = defOf(es.game, es.run, uid);
   const at = enc.piles.hand.findIndex((h) => h.uid === uid);
   const held = enc.piles.hand[at];

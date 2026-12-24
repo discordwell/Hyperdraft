@@ -410,7 +410,7 @@ export const terms: GameTerms = {
       kind: "term",
       glyph: "deck",
       forms: ["decks?"],
-      short: "All the cards you have. The whole of it is shuffled into your draw pile as a case starts.",
+      short: "All the cards you have. All of it but the card that comes along is shuffled into your draw pile as a case starts.",
       page: [`You start with ${noir.content.starterDeck.length} cards.`, "When a case closes you may add one. The shop sells more.", "The shop also takes one out, for money.", "Click it on the bar to see every card in it."],
     }),
     row({
@@ -764,8 +764,8 @@ export const terms: GameTerms = {
       id: "off-duty",
       name: "Day off",
       forms: ["days? off", "off.duty"],
-      short: `A day of Rest, Study or the shop instead of a lead. You have ${eco.offDutyPerAct} in each act.`,
-      page: ["You can't take one before you have followed a lead in the act.", "You can't take two days running.", "Days off you don't use are gone when the act ends.", "Looking at one costs nothing. The day is used when you rest, upgrade or buy."],
+      short: `A day of Rest, Study or the shop instead of a lead. You have ${eco.offDutyPerAct} in each act: none before the act's first lead, and never two days running.`,
+      page: ["Days off you don't use are gone when the act ends.", "Looking at one costs nothing. The day is used when you rest, upgrade or buy."],
     }),
     row({ id: "rest", forms: ["Rest(?! of)"], short: `A day off that heals ${REST} of your full HP.`, page: [`With ${eco.maxHp} HP in all that is ${REST_HP}.`, "You never go above your full HP.", `It uses the day and one of your ${eco.offDutyPerAct} days off for the act.`] }),
     row({ id: "study", short: `A day off that upgrades ${eco.studyUpgrades} cards.`, page: ["You choose which. Each card can be upgraded once.", "You can upgrade fewer and stop.", `It uses the day and one of your ${eco.offDutyPerAct} days off for the act.`] }),
@@ -854,7 +854,7 @@ export const terms: GameTerms = {
       page: [
         `Leads go cold a day sooner. Each act has ${eco.hard.elites} hard cases, and you must follow the first.`,
         "Waves come a turn sooner.",
-        `In Act 1 hard cases and bosses have ${HARD_HP} more HP. From Act 2 on most of them have more than that, and in Act 3 so has almost everybody.`,
+        `In Act 1 hard cases and bosses have ${HARD_HP} more HP. From Act 2 on most of them have more than that, and almost everybody else has more too.`,
         "From Act 2 on enemies hit harder, and most steps ask for more symbols.",
         `From Act ${LAST_BLOWS} on, closing an ordinary case doesn't stop a swing that's coming. Closing a hard case or a boss's does.`,
         `You heal ${eco.healAfterCase.hard} after a case instead of ${eco.healAfterCase.regular}, and ${HARD_BETWEEN} of what you have lost between acts.`,
