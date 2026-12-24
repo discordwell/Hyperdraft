@@ -49,7 +49,7 @@ import { picturesOver, trainBuilt } from "./pages.tsx";
 import { aspectDrawn } from "./staged.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
-import { phoneLeverPlace, phoneTrainLayout } from "./phone/fight.tsx";
+import { phoneLeverPlace, phoneTrainLayout, stageHigh } from "./phone/fight.tsx";
 
 /** Each act's place: the backdrop the stage draws behind the line (art keys of the finals `bg.<place>.<view>`). */
 export const BACKDROPS: Readonly<Record<number, string>> = { 1: "bg/low_country/line", 2: "bg/steerworks/flats", 3: "bg/over_the_moon/trestles" };
@@ -157,8 +157,10 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o, m.obs), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...houseUp(l, m.view), ...moonUp(l, input.foes, m.view, coming) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
+  // Under the moon the track lies lower, and the painted place is as much larger, so its sky still reaches the top.
+  const rect = box.form === "desk" && l.moon !== undefined ? { ...l.stage, h: stageHigh(l.stage.w, l.rail) } : l.stage;
   const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);
-  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && (m.view?.cars[String(f.flatcar)] !== undefined || m.view?.lays.some((x) => x.flatcar === f.flatcar) === true) ? [f.flatcar] : []))), m.view).map((f) => (/^e\d+$/.test(f.id) ? { ...f, ...brought } : f)), ...bills], acting: null, bandTop: l.bandTop, scenery };
+  return { rect, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && (m.view?.cars[String(f.flatcar)] !== undefined || m.view?.lays.some((x) => x.flatcar === f.flatcar) === true) ? [f.flatcar] : []))), m.view).map((f) => (/^e\d+$/.test(f.id) ? { ...f, ...brought } : f)), ...bills], acting: null, bandTop: l.bandTop, scenery };
 }
 
 /** Where the house on its way will stand (`Running.house`), or nothing. */
