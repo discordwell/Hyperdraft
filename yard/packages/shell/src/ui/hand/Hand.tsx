@@ -19,7 +19,7 @@ import { useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { inputKind, useInputKind } from "../../app/input.ts";
 import type { AimDraw } from "../AimLayer.tsx";
-import { AimLayer, reaches } from "../AimLayer.tsx";
+import { AimLayer } from "../AimLayer.tsx";
 import { ActionButton, UiButton } from "../Button.tsx";
 import { Card, useFlying } from "../card/Card.tsx";
 import { lastPress, swallowAgain } from "../click.ts";
@@ -881,11 +881,11 @@ export function Hand(props: HandProps) {
   const arrow = (): ReactNode => {
     if (points === null || props.arrow?.in === null) return null;
     const card = seenAt(points), from: Point = { x: card.x + card.w / 2, y: card.y };
-    /** Where it takes hold on a place that takes the card; a part of one by its middle. */
-    const hold = (over: string): Point | null => {
+    /** What it takes hold of on a place that takes the card; a part of one by its middle. */
+    const hold = (over: string): Rect | null => {
       const s = spots.find((x) => x.id === over);
       if (s === undefined || s.does.t === "shut" || s.name === TABLE) return null;
-      return reaches(from, (s.id === s.name ? s.holds : undefined) ?? { x: s.rect.x + s.rect.w / 2, y: s.rect.y + s.rect.h / 2, w: 0, h: 0 }, phone);
+      return (s.id === s.name ? s.holds : undefined) ?? { x: s.rect.x + s.rect.w / 2, y: s.rect.y + s.rect.h / 2, w: 0, h: 0 };
     };
     const drawn = <AimLayer uid={points} from={from} at={hold} rests={aimed === null ? (lit?.id ?? null) : null} small={phone} {...(props.arrow?.draw === undefined ? {} : { draw: props.arrow.draw })} />;
     return props.arrow?.in === undefined ? <div style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>{drawn}</div> : createPortal(drawn, props.arrow.in);

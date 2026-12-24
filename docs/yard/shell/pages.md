@@ -143,12 +143,12 @@ where the row, the open table and the places stand, and keeps which card is up i
   raised, where it was taken up, and one arrow goes from its upper edge to the pointer; over a place that takes it the arrow takes
   hold there. Let go anywhere else, the open table too, nothing is played, though only one foe stands. Under a finger the
   arrow's head stands 56 px over it (`FINGER_UP`). `arrow.draw` on the hand is the game's own drawing of it, a pure function of
-  where it starts, where it ends and what it has hold of (`AimDraw` in `src/ui/AimLayer.tsx`; `bowOf` gives it the bow as a path,
-  its length and which way it points); with none it is a plain one in the skin's colours. `arrow.in` is the element of the page
+  the bow as a path, its length, where its head stands, which way that points, and what it has hold of (`AimDraw` in
+  `src/ui/AimLayer.tsx`); with none it is a plain one in the skin's colours. `arrow.in` is the element of the page
   it is drawn in, where it lies under something of the game's. `holds` on a place is what the arrow stops beside: the number
   the play makes there. The arrow has `data-arrow`, and `data-holds` while it has hold; there is no `data-drag-ghost` then.
 - A hand of a game's own has the same from `startDrag({ aims: true, ... })` (`src/ui/drag.ts`) and `<AimLayer>`, which is told where
-  it starts and what each place is held by, and draws itself as the pointer moves.
+  it starts and what it stops beside on each place, and draws itself as the pointer moves.
 - `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
   there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there.
 - A card that can't be played has its reason in `why`, and it is said when the card comes back.

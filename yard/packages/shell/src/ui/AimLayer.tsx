@@ -14,54 +14,70 @@ import type { Point, Rect } from "../game.ts";
 import type { DragStore } from "./drag.ts";
 import { designRect, drags } from "./drag.ts";
 
-/** An arrow to draw: from the upper edge of its card to the pointer, or to what it has hold of. `holds`: the name of that place, null over nothing that takes the card. `small`: on a phone. */
-export type Aim = { readonly from: Point; readonly to: Point; readonly holds: string | null; readonly small: boolean };
+/**
+ * An arrow as it stands: its line, a path from the upper edge of its card that ends `ROOT` px behind the foremost point of
+ * its head, inside it; about how `long` that line is; where the head's foremost point stands; and which way it points, in radians.
+ */
+export type Bow = { readonly d: string; readonly long: number; readonly head: Point; readonly turn: number };
+
+/** An arrow to draw. `holds`: the name of the place it has hold of, null over nothing that takes the card. `scale`: 1 at a desk, less on a phone, and going to nothing over the hand, where letting go does nothing. */
+export type Aim = Bow & { readonly holds: string | null; readonly scale: number };
 
 /** One line or shape of it, the first given undermost. Colours are CSS's, the skin's own among them; `move` is an SVG transform. */
 export type AimStroke = { readonly d: string; readonly move?: string; readonly fill?: string; readonly stroke?: string; readonly width?: number; readonly dash?: string; readonly cap?: "butt"; readonly opacity?: number };
 
 export type AimDraw = (aim: Aim) => readonly AimStroke[];
 
-/** How far under its end a bow is bent from, at least, in px: so its end always goes upward, and turns with the pointer and never flips. */
-const BENT = 34;
+/** How far the line ends behind the head's foremost point, in px at a desk. */
+export const ROOT = 30;
+/** How much smaller an arrow is on a phone. */
+const PHONE = 0.6;
+/** How high it is thrown up out of its card, and how far before its mark it comes in straight: of the way there, and at most, in px at a desk. */
+const THROWN = { share: 0.45, most: 230 } as const, COMES_IN = { share: 0.4, most: 300 } as const;
+/** How far it stands off what it has hold of, how round its head is taken to be there, however slant it comes, and how far over its card's edge it has its whole size, in px at a desk. */
+const OFF = 5, HEAD_R = 14, WHOLE = 44;
 
-/** A bow from a card's edge up to a point: up out of the card, then over to it. `short`: its line ends that far before the point, for a head to stand there. `long`: about how long the line is. `turn`: the way it goes at its end, in radians. */
-export function bowOf(from: Point, to: Point, short = 0): { readonly d: string; readonly long: number; readonly end: Point; readonly turn: number } {
-  const by = bend(from, to);
-  const [dx, dy] = [to.x - by.x, to.y - by.y];
-  const last = Math.hypot(dx, dy);
-  const end = { x: to.x - (dx / last) * short, y: to.y - (dy / last) * short };
-  // Between the straight way and the way round by what bends it, as a quadratic's length nearly is.
-  const long = (2 * Math.hypot(end.x - from.x, end.y - from.y) + Math.hypot(by.x - from.x, by.y - from.y) + Math.hypot(end.x - by.x, end.y - by.y)) / 3;
-  return { d: `M${n(from.x)} ${n(from.y)}Q${n(by.x)} ${n(by.y)} ${n(end.x)} ${n(end.y)}`, long, end, turn: Math.atan2(dy, dx) };
+/** The way an arrow comes in at a point: from over its card, where it is thrown up to. It turns as the point goes, and never flips. */
+function comesIn(from: Point, to: Point, k: number): Point {
+  const lift = Math.min(THROWN.share * Math.hypot(to.x - from.x, to.y - from.y), THROWN.most * k);
+  const [x, y] = [to.x - from.x, to.y - from.y + lift], long = Math.hypot(x, y) || 1;
+  return { x: x / long, y: y / long };
+}
+
+/**
+ * An arrow thrown up out of a card and over to a point, or to a thing it takes hold of: there it stops at the thing's edge,
+ * on the side it comes from, and lies over no part of it. Every part of it goes smoothly as the point does. Pure.
+ */
+export function bowOf(from: Point, to: Point | Rect, small = false): Bow {
+  const k = small ? PHONE : 1;
+  let head: Point = to, way: Point;
+  if ("w" in to) {
+    const mid = { x: to.x + to.w / 2, y: to.y + to.h / 2 }, r = HEAD_R * k;
+    way = comesIn(from, mid, k);
+    const reach = (long: number, along: number): number => (along === 0 ? Number.POSITIVE_INFINITY : (long / 2 + r + OFF * k) / Math.abs(along));
+    const out = to.w === 0 && to.h === 0 ? 0 : Math.min(reach(to.w, way.x), reach(to.h, way.y)) - r;
+    head = { x: mid.x - way.x * out, y: mid.y - way.y * out };
+  } else way = comesIn(from, to, k);
+  const far = Math.hypot(head.x - from.x, head.y - from.y);
+  const [root, up, pull] = [Math.min(ROOT * k, far / 2), Math.min(THROWN.share * far, THROWN.most * k), Math.min(COMES_IN.share * far, COMES_IN.most * k)];
+  const end = { x: head.x - way.x * root, y: head.y - way.y * root }, by = { x: end.x - way.x * pull, y: end.y - way.y * pull };
+  // Between the straight way and the way round by the points that bend it, as such a curve's length nearly is.
+  const long = (Math.hypot(end.x - from.x, end.y - from.y) + up + Math.hypot(by.x - from.x, by.y - from.y + up) + pull) / 2;
+  return { d: `M${n(from.x)} ${n(from.y)}C${n(from.x)} ${n(from.y - up)} ${n(by.x)} ${n(by.y)} ${n(end.x)} ${n(end.y)}`, long, head, turn: Math.atan2(way.y, way.x) };
 }
 const n = (x: number): string => String(Math.round(x * 100) / 100);
-/** What the bow is bent by. */
-const bend = (from: Point, to: Point): Point => ({ x: from.x + 0.15 * (to.x - from.x), y: to.y + Math.max(BENT, 0.28 * (from.y - to.y)) });
 
-/** How round an arrow's head is taken to be, in px: so far from a thing's edge its middle stands, however slant it comes. */
-const HEAD_R = { desk: 14, phone: 9 } as const;
-
-/** Where an arrow stops that takes hold of a thing: at its edge, on the side it comes from, its head clear of it. Pure. */
-export function reaches(from: Point, thing: Rect, small = false): Point {
-  const to = { x: thing.x + thing.w / 2, y: thing.y + thing.h / 2 };
-  if (thing.w === 0 || thing.h === 0) return to;
-  const { turn } = bowOf(from, to);
-  const [c, s, r] = [Math.cos(turn), Math.sin(turn), HEAD_R[small ? "phone" : "desk"]];
-  const out = Math.min(...[[thing.w, c], [thing.h, s]].map(([long, along]) => (along === 0 ? Number.POSITIVE_INFINITY : (long! / 2 + r) / Math.abs(along!)))) - r;
-  return { x: to.x - c * out, y: to.y - s * out };
-}
+/** Lays a shape drawn with its foremost point at 0 0, going right, at the arrow's head. */
+export const atHead = ({ head, turn, scale }: Aim): string => `translate(${n(head.x)} ${n(head.y)}) rotate(${n((turn * 180) / Math.PI)}) scale(${n(scale)})`;
 
 /** The plain arrow, in the skin's colours. */
-export const plainArrow: AimDraw = ({ from, to, holds, small }) => {
-  const k = small ? 0.65 : 1;
-  const { d, turn } = bowOf(from, to, 20 * k);
-  const ink = holds === null ? "var(--paper)" : "var(--focus)";
-  const head = { d: "M0 0L-26 -13L-20 0L-26 13Z", move: `translate(${n(to.x)} ${n(to.y)}) rotate(${n((turn * 180) / Math.PI)}) scale(${k})` };
+export const plainArrow: AimDraw = (aim) => {
+  const { d, holds, scale } = aim, ink = holds === null ? "var(--paper)" : "var(--focus)";
+  const head = { d: "M0 0L-38 -19L-29 0L-38 19Z", move: atHead(aim) };
   return [
-    { ...head, fill: "none", stroke: "var(--ink)", width: 7 },
-    { d, stroke: "var(--ink)", width: 12 * k },
-    { d, stroke: ink, width: 6 * k },
+    { ...head, fill: "none", stroke: "var(--ink)", width: 9 },
+    { d, stroke: "var(--ink)", width: 16 * scale },
+    { d, stroke: ink, width: 8 * scale },
     { ...head, fill: ink },
   ];
 };
@@ -87,10 +103,11 @@ const LIES: CSSProperties = { position: "absolute", left: 0, top: 0, width: 1, h
 
 /**
  * The arrow of the card that is aimed, for the hand (ui/hand/Hand.tsx) or for a hand of a game's own: it stands alone, and is
- * told where it starts. `uid`: the card held (`startDrag` with `aims`). `from`: the middle of its upper edge. `at`: where it takes hold for what the pointer is over, null where nothing there
- * takes the card. `rests`: the place it stands still at, for a card that is up and a place chosen with no drag.
+ * told where it starts. `uid`: the card held (`startDrag` with `aims`). `from`: the middle of its upper edge. `at`: what it
+ * takes hold of on what the pointer is over, and stops beside; null where nothing there takes the card. `rests`: the place
+ * it stands still at, for a card that is up and a place chosen with no drag. All in px of the page it lies over.
  */
-export function AimLayer(props: { readonly uid: number; readonly from: Point; readonly at: (over: string) => Point | null; readonly rests: string | null; readonly small: boolean; readonly draw?: AimDraw; readonly store?: DragStore }) {
+export function AimLayer(props: { readonly uid: number; readonly from: Point; readonly at: (over: string) => Rect | null; readonly rests?: string | null; readonly small: boolean; readonly draw?: AimDraw; readonly store?: DragStore }) {
   const store = props.store ?? drags;
   const ref = useRef<SVGSVGElement>(null);
   const latest = useRef(props);
@@ -100,12 +117,13 @@ export function AimLayer(props: { readonly uid: number; readonly from: Point; re
     const svg = ref.current;
     const { uid, from, at, rests, small, draw = plainArrow } = latest.current;
     const held = store.get();
-    const over = held === null ? rests : held.over;
+    const over = held === null ? (rests ?? null) : held.over;
     const hold = over === null ? null : at(over);
     const to = hold ?? (held === null ? null : { x: held.x - lies.current.x, y: held.y - lies.current.y });
     if (svg === null || to === null || (held !== null && held.uid !== uid)) return;
+    const k = small ? PHONE : 1, scale = k * (hold === null ? Math.max(0, Math.min(1, (from.y - to.y) / (WHOLE * k))) : 1);
     svg.toggleAttribute("data-holds", hold !== null);
-    put(svg, draw({ from, to, holds: hold === null ? null : over, small }));
+    put(svg, scale < 0.05 ? [] : draw({ ...bowOf(from, to, small), holds: hold === null ? null : over, scale }));
   };
   useLayoutEffect(() => {
     latest.current = props;

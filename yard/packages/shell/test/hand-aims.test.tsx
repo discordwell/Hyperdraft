@@ -9,7 +9,7 @@ import { createElement } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ActionKey, CardFace } from "../src/game.ts";
 import { StoreContext } from "../src/app/context.tsx";
-import { bowOf, reaches } from "../src/ui/AimLayer.tsx";
+import { bowOf } from "../src/ui/AimLayer.tsx";
 import { FINGER_UP, drags } from "../src/ui/drag.ts";
 import { Hand } from "../src/ui/hand/Hand.tsx";
 import { layHand } from "../src/ui/hand/lay.ts";
@@ -99,20 +99,19 @@ it("is aimed by a finger that stands under what it is for, or on it", async () =
   await card.letGo(340, 440);
 });
 
-it("bends its arrow up out of the card, so that its head never turns over, and stops it at a thing's edge", () => {
+it("throws its arrow up out of the card and over, turns it smoothly as the pointer goes, and stops it beside a thing", () => {
   const from = { x: 400, y: 600 };
-  // Straight across the card itself, high and low: from one step to the next it turns by no more than the way it goes round.
-  for (const y of [100, 400, 590, 640]) {
-    const turns = Array.from({ length: 81 }, (_, i) => bowOf(from, { x: 200 + 5 * i, y }).turn);
-    for (const t of turns) expect(t).toBeLessThan(0);
-    turns.slice(1).forEach((t, i) => expect(Math.abs(t - turns[i]!)).toBeLessThan(0.2));
+  // Across the page over the card's edge, high and low: a step of 5 px turns the head by a few degrees, never over.
+  for (const y of [60, 300, 500, 556]) {
+    const turns = Array.from({ length: 161 }, (_, i) => bowOf(from, { x: 5 * i, y }).turn);
+    turns.slice(1).forEach((t, i) => expect(Math.abs(Math.atan2(Math.sin(t - turns[i]!), Math.cos(t - turns[i]!)))).toBeLessThan(0.25));
   }
-  // A head 14 px round stands beside it whichever way it comes, and touches it.
+  // A head 14 px round stands beside it whichever way it comes, 5 px off.
   const thing = { x: 360, y: 200, w: 80, h: 40 };
   for (let x = 0; x <= 800; x += 50) {
-    const start = { x, y: 600 }, at = reaches(start, thing), { turn } = bowOf(start, { x: 400, y: 220 });
-    const [cx, cy] = [at.x - 14 * Math.cos(turn), at.y - 14 * Math.sin(turn)];
+    const { head, turn } = bowOf({ x, y: 600 }, thing);
+    const [cx, cy] = [head.x - 14 * Math.cos(turn), head.y - 14 * Math.sin(turn)];
     const off = Math.max(thing.x - cx, cx - thing.x - thing.w, thing.y - cy, cy - thing.y - thing.h);
-    expect([x, Math.round(off * 10) / 10]).toEqual([x, 14]);
+    expect([x, Math.round(off * 10) / 10]).toEqual([x, 19]);
   }
 });
