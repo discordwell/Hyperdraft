@@ -836,7 +836,7 @@ export class EncounterFx {
           return at;
         };
         // Those of one deed on one man fan out from where the first stands, though he is driven back under them.
-        const wing = req.nth > 0 && this.fan?.who === who && this.fan.away === away ? this.fan : { who, away, x: chest.x + out, y: chest.y - (req.blocked ? 0 : over ? chest.h * 0.3 : LOSS.rise) };
+        const wing: NonNullable<EncounterFx["fan"]> = req.nth > 0 && this.fan?.who === who && this.fan.away === away ? this.fan : { who, away, x: chest.x + out, y: chest.y - (req.blocked ? 0 : over ? chest.h * 0.3 : LOSS.rise) };
         this.fan = wing;
         const reach = 1.75 * size * (req.blocked ? 1.7 : 1);
         let at = place(wing.x, wing.y);
