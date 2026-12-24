@@ -9,7 +9,7 @@ if (typeof id !== 'string') { console.log(JSON.stringify(id)); process.exit(1); 
 const state = async () => (await fetch(`${at}/api/table/${id}`)).json();
 const browser = await chromium.launch({ args: ['--disable-gpu', '--mute-audio'] }), [width, height] = touch ? [390, 844] : [1728, 934];
 const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch }), page = await context.newPage(), wrong = [];
-page.on('console', (m) => m.type() === 'error' && wrong.push(m.text().slice(0, 300))); page.on('pageerror', (e) => wrong.push(String(e).slice(0, 300)));
+page.on('console', (m) => m.type() === 'error' && wrong.push(m.text().slice(0, 900))); page.on('pageerror', (e) => wrong.push(String(e).slice(0, 300)));
 await page.addInitScript(() => { try { localStorage.setItem('hyperdraft:table:intro', '["draft","mtg"]'); } catch { /* none */ } });
 await page.goto(`${at}/play/${id}`); await page.waitForSelector('.mx, .ty', { timeout: 90000 }); await wait(2600); await page.keyboard.press('Escape'); await wait(700);
 const cdp = await context.newCDPSession(page), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
@@ -41,6 +41,13 @@ for (const s of steps) {
   if (how === 'over') { const [x, y] = await mid(a); if (touch) { await T('touchStart', x, y); await wait(900); } else { await page.mouse.move(x, y, { steps: 3 }); await wait(1100); } }
   if (how === 'lift') await T('touchEnd');
   if (how === 'wait') await wait(+a);
+  if (how === 'slips') { // every slip that comes within so many ms: where it is, whose, and a picture 300 ms later
+    const until = Date.now() + +a.split(' ')[0], name = a.split(' ')[1]; let last = '', n = 0;
+    while (Date.now() < until) {
+      const it = await page.evaluate(() => { const e = document.querySelector('.mx-says'); if (!e) return null; const r = e.getBoundingClientRect(); return { said: e.textContent, at: [r.left, r.top, r.width, r.height].map(Math.round), over: [...document.querySelectorAll('.mx-unit')].map((u) => [u.getAttribute('aria-label'), Object.values(u.getBoundingClientRect().toJSON()).slice(0, 4).map(Math.round), getComputedStyle(u).zIndex, u.getAnimations().map((x) => x.playState + ' ' + JSON.stringify(x.effect.getKeyframes().map((k) => k.zIndex)))]) }; });
+      if (it && it.said !== last) { last = it.said; await wait(300); await page.screenshot({ path: `${process.env.HOME}/lab/dr10/out/${name}${n++}-${size}.png` }); console.log(JSON.stringify(it)); } if (!it) last = ''; await wait(40);
+    }
+  }
   if (how === 'key') { await page.keyboard.press(a); await wait(500); }
   if (how === 'shot') await page.screenshot({ path: `${process.env.HOME}/lab/dr10/out/${a}-${size}.png` });
   if (how === 'eval') console.log(JSON.stringify(await page.evaluate(a)));
