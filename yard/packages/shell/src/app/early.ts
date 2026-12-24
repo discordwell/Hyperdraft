@@ -465,7 +465,7 @@ const focused = (page: HTMLElement): string | null => (page.contains(document.ac
 const soFar = wayThere(() => performance.now());
 
 /** The longest a press is waited for, ms, from when it began: a finger may rest there. And how long after it was let go a browser still makes its click, where it looks for a second tap first. */
-const HELD_MS = 1500, CLICKS_MS = 350;
+const HELD_MS = 3000, CLICKS_MS = 350;
 /** Once the press that begins now has made its click, or makes none. */
 const pressEnds = (): Promise<unknown> =>
   new Promise<unknown>((on) => {
