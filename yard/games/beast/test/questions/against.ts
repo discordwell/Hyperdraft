@@ -1,0 +1,733 @@
+// The proofs of what is asked against the things and between the fights (wiki/questions.ts), by a question's id
+// (test/helpers/proof.ts says how one is written). UNDO's press the shell's own session with the game's client engine.
+
+import { join } from "node:path";
+import { readManifest } from "../../../../packages/core/node/manifest.ts";
+import type { Action, ActNo, Check, DeckEntry, Difficulty, EncSim, ExampleSetup, GameState, RelicId, RunState } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, bossCase, bossesOf, cloneState, createLog, dealTable, legalActions, makeMap, newRun, observe, profileAfterRun, relicPool, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { loadClientPart } from "../../../../packages/shell/node/load.ts";
+import { expect } from "vitest";
+import { game } from "../../content/index.ts";
+import { ACT_ONE_THINGS } from "../../content/act1/things.ts";
+import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
+import { ACT_TWO_THINGS } from "../../content/act2/things.ts";
+import { pieceCaseId } from "../../content/fights.ts";
+import { CORNERED, COUNTED, trophyId } from "../../content/keys.ts";
+import { THINGS } from "../../content/things.ts";
+import type { KindKey } from "../../mechanics/cage/cards.ts";
+import { kindId } from "../../mechanics/cage/cards.ts";
+import { FOES } from "../../mechanics/cage/foes/index.ts";
+import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
+import type { CageState, TrophyKey } from "../../mechanics/types.ts";
+import { CAGE } from "../../mechanics/types.ts";
+import { edit, putIn, toHand } from "../helpers/cage-fixture.ts";
+import type { Play, Proofs } from "../helpers/proof.ts";
+import { HP, WON, atBoss, bars, board, cageOf, canHold, canPlay, card as c, cells, end, hand, hp, inFight, intent, many, now, onto, play, seen, take, thing, turn, won } from "../helpers/proof.ts";
+
+// ---- a fight ------------------------------------------------------------------------------------------------------------
+
+/** Cards that make no noise, give no Block and are no quiet Block card, so the first hand is the deck's first five. */
+const quiet = (n: number, label = "Idle"): DeckEntry[] => many(n, label, "wait_for_it");
+const actIn = (room: string): ActNo => (room.startsWith("a2_") ? 2 : room.startsWith("a3_") ? 3 : 1);
+type Rest = Partial<Pick<ExampleSetup, "hp" | "difficulty">> & { readonly relics?: readonly TrophyKey[] };
+/** A room of the pack, its things labelled in the order they stand. */
+const fight = (room: string, enemies: readonly string[], deck: readonly DeckEntry[], { relics = [], ...rest }: Rest = {}): ExampleSetup => ({
+  case: pieceCaseId({ key: room }), difficulty: "regular", hp: HP, gold: 0, deck, relics: relics.map(trophyId), flags: [], shuffles: [deck.map((d) => d.label)], picks: [], enemies: Object.fromEntries(enemies.map((e, i) => [e, i + 1])), act: actIn(room), ...rest,
+});
+const stacks = (unit: string, status: string, is: number): Check => ({ check: "status", unit, status: status as never, is });
+/** What a move of a thing takes in all. */
+const hit = (m: { readonly hit: number; readonly times: number }): number => m.hit * m.times;
+
+const MOTH = THINGS.moth.moves.map(hit);
+const GUARD = THINGS.guard.moves.map(hit);
+const GREY = THINGS.grey.moves.map(hit);
+const TAP = hit(ACT_ONE_THINGS.tapper.moves[0]!);
+const BITE = ACT_ONE_THINGS.scp_939.moves[0]!.hit;
+/** Her guard's shots, in order. */
+const NET_GUN = ACT_TWO_THINGS.security.moves.map(hit) as [number, number];
+
+// ---- a run --------------------------------------------------------------------------------------------------------------
+
+const CARDS = game.content.cards;
+const press = (s: GameState): GameState => take(s, (a) => a.t === "endTurn" && a.payload === "press");
+const start = (n = 7, difficulty: Difficulty = "regular"): GameState => cloneState(newRun(game, { seed: seed(n), difficulty }));
+/** The reward's choices, each passed over. */
+function passed(s: GameState): GameState {
+  let st = s;
+  while (st.screen.screen === "reward") st = take(st, (a) => a.t === "skipCard" || a.t === "leaveRelic");
+  return st;
+}
+/** The cards a won fight offers, whatever is offered before them. */
+function cardsShown(s: GameState): number {
+  for (let st = s; st.screen.screen === "reward"; st = take(st, (a) => a.t === "skipCard" || a.t === "leaveRelic")) {
+    const [head] = st.screen.queue;
+    if (head?.choice === "card") return head.options.length;
+  }
+  return 0;
+}
+const deckOf = (s: GameState): string[] => Object.values(s.run.deck).map((x) => `${x.card}/${x.tier}`).sort();
+/** Everything of the fight that can be shut in stands in the cage behind bars enough. */
+const allIn = (s: GameState, only: (enemy: string) => boolean = () => true): GameState =>
+  edit(s, (es: EncSim, cage: CageState) => {
+    for (const e of es.enc.enemies) if (only(e.enemy as string)) putIn(es, cage, e.uid);
+    cage.bars = 999;
+  }, game);
+/** A fight of a room at the start of a run, on these cards, the first of them in his hand. */
+function room(key: string, cards: readonly KindKey[], health = HP): GameState {
+  const s = start();
+  s.run.act = actIn(key);
+  s.run.hp = health;
+  s.run.closed.push(pieceCaseId({ key: "lockers" }));
+  Object.values(s.run.deck).forEach((own, i) => Object.assign(own, { card: kindId(cards[i] ?? "wait_for_it"), tier: 0 }));
+  startEncounter({ game, state: s, log: createLog(false) }, { caseId: pieceCaseId({ key }), soured: false, street: null });
+  return edit(s, (es) => cards.forEach((_, i) => toHand(es, Number(Object.keys(s.run.deck)[i]) as never)), game);
+}
+
+// ---- UNDO ---------------------------------------------------------------------------------------------------------------
+
+/** The game's own client engine (client/engine.tsx): what the page reads of a state, and what UNDO may take back. */
+const clientEngine = async (): Promise<{ readonly observe: (s: GameState) => unknown }> => (await loadClientPart<{ readonly engine: { readonly observe: (s: GameState) => unknown } }>(readManifest("beast"), join(import.meta.dirname, "../../client/engine.tsx"))).engine;
+
+type Pressed = { readonly act: (key: string) => { readonly ok: boolean }; readonly undoDepth: () => number; readonly undo: () => boolean };
+type ShellSession = { readonly fixture: (g: { readonly id: string; readonly ns: string; readonly engine: unknown }, state: GameState, profile: unknown) => Pressed };
+/** The page's own run of a fight: the shell's session over the game's client engine, as a press meets them. */
+async function pageOf(): Promise<(s: GameState) => Pressed> {
+  const m = readManifest("beast"), shell = join(import.meta.dirname, "../../../../packages/shell/src/session/session.ts");
+  const engine = await clientEngine();
+  const { Session } = await loadClientPart<{ readonly Session: ShellSession }>(m, shell);
+  return (s) => Session.fixture({ id: "beast", ns: "beast", engine }, s, NEW_PROFILE);
+}
+/** The key that plays the hand's card of a kind, on a thing by its place. */
+function keyOf(s: GameState, kind: KindKey, at?: number): string {
+  const uid = inFight(s).piles.hand.map((h) => h.uid).find((u) => s.run.deck[u]!.card === kindId(kind));
+  if (uid === undefined) throw new Error(`no ${kind} in the hand`);
+  return at === undefined ? `play:${uid}` : `play:${uid}:e${inFight(s).enemies[at]!.uid}`;
+}
+
+const S3 = many(3, "Surprise", "surprise");
+const BARS2 = many(2, "Bars", "put_up_bars");
+const HELLOS = many(2, "Hello", "hello");
+/** Two guards, the first broken by three Surprise!s: 18 Fright on 14. */
+const guardOut = (first: readonly DeckEntry[]): ExampleSetup => fight("guards", ["G1", "G2"], [...first, ...S3, ...quiet(9)]);
+const BREAK_G1 = [play("Surprise1", "G1"), play("Surprise2", "G1"), play("Surprise3", "G1")];
+
+export const PROOFS: Proofs = {
+  // ---- the things of Act 1 ----------------------------------------------------------------------------------------------
+  "moth-stays-out": {
+    says: "fact",
+    shows: "Of three moths the two not frightened fly in behind the first. At the drain the first hands run in and the moth stays out, for the second hands stand before it; as those run in it flies in behind them. In Feeding Time the bear runs in and the moth does not.",
+    plays: [
+      { setup: fight("moths", ["M1", "M2", "M3"], [...S3, ...quiet(2)]), script: [play("Surprise1", "M1"), play("Surprise2", "M1"), now(...[0, 1, 2].flatMap((n) => thing(n, { inCage: true })))] },
+      {
+        setup: fight("drain", ["H1", "H2", "Moth"], [...many(4, "Surprise", "surprise"), ...quiet(1)]),
+        script: [play("Surprise1", "H1"), play("Surprise2", "H1"), now(...thing(0, { inCage: true }), ...thing(2, { inCage: false })), play("Surprise3", "H2"), play("Surprise4", "H2"), now(...thing(1, { inCage: true }), ...thing(2, { fright: 4, inCage: true }))],
+      },
+      { setup: fight("feeding", ["Bear", "Moth", "Shoes", "Guard"], [...S3, ...quiet(2)]), script: [play("Surprise1", "Bear"), play("Surprise2", "Bear"), now(...thing(0, { inCage: true }), ...thing(1, { inCage: false }))] },
+    ],
+    // No room one hand long has a Hall Moth keep its rule.
+    run: () => {
+      const rooms = Object.values(game.content.cases).filter((x) => oneHandOf(game, x.id) !== null && x.enemies.some((e) => e.enemy === "beast_moth"));
+      expect(rooms.length).toBeGreaterThan(1);
+      for (const x of rooms) expect((x.mech![CAGE] as { readonly plain?: readonly string[] }).plain, x.name).toContain("beast_moth");
+    },
+  },
+  "guard-no-hold": {
+    says: "no",
+    shows: "Three Surprise!s break the first guard on no bars: the second shuts the door in the middle of the turn, the first is loose again at half his 14, the health is whole and there is no door to hold. With the bars up first he is shut in. Out with 6 bars up, the 6 stand, no harder hits are on him and his 15 lands as 15; let out by a burst, a moth's hits are half again as hard.",
+    plays: [
+      { setup: guardOut([]), script: [...BREAK_G1, now(board("G1", "G2"), ...thing(0, { fright: 7, inCage: false }), hp(HP), turn(1), cells(0), canHold(false))] },
+      { setup: fight("guards", ["G1", "G2"], [...BARS2, ...S3]), script: [play("Bars1"), play("Bars2"), ...BREAK_G1, now(board("G2"), cells(1), turn(1))] },
+      { setup: guardOut([c("Bars", "put_up_bars")]), script: [play("Bars"), ...BREAK_G1, now(...thing(0, { fright: 7, inCage: false }), bars(6), stacks("G1", CORNERED, 0)), end(), now(turn(2), intent("G1", `Baton and Net ${GUARD[0]! + GUARD[1]!}`)), end(), now(hp(HP - GUARD[0]! - GUARD[1]!))] },
+      { setup: fight("tenant", ["Moth"], [...S3, ...quiet(9)]), script: [play("Surprise1", "Moth"), play("Surprise2", "Moth"), end(), now(intent("Moth", `Dive at the Light ${MOTH[1]! * 1.5}`))] },
+    ],
+  },
+  "shoes-count-all": {
+    says: "yes",
+    shows: "Put Up Bars first, and the Surprise! after it misses the front heap and the next one lands. Without it the first card, a Selfie, lands and the second misses; after three cards that turn, the first of the next lands again.",
+    plays: [
+      { setup: fight("gym", ["Guard", "Front", "Back"], [c("Bars", "put_up_bars"), ...S3, ...quiet(9)]), script: [play("Bars"), play("Surprise1", "Front"), now(...thing(1, { fright: 0 })), play("Surprise2", "Front"), now(...thing(1, { fright: 6 }))] },
+      {
+        setup: fight("gym", ["Guard", "Front", "Back"], [...many(2, "Selfie", "selfie"), c("Bars", "put_up_bars"), ...quiet(2), c("Next", "selfie"), ...quiet(6, "More")]),
+        script: [play("Selfie1", "Front"), now(...thing(1, { fright: 4 })), play("Selfie2", "Front"), now(...thing(1, { fright: 4 })), play("Bars"), end(), now(turn(2)), play("Next", "Front"), now(...thing(1, { fright: 8 }))],
+      },
+    ],
+  },
+  "tapper-quiet": {
+    says: "yes",
+    shows: "Five quiet cards, two of them bars, one aimed at it and one a Duck, and it walks in and the door shuts on it. One Trending, Loud 1, in their place, and it stays out and taps.",
+    plays: [
+      { setup: fight("padded", ["Wall"], [...BARS2, c("Bed", "under_bed"), c("Lean", "lean_on_it"), c("Duck", "duck")]), script: [play("Bars1"), play("Bars2"), play("Bed", "Wall"), play("Lean"), play("Duck"), now(...thing(0, { inCage: false })), end(), now(WON)] },
+      { setup: fight("padded", ["Wall"], [...BARS2, c("Loud", "turn_it_up"), ...quiet(8)]), script: [play("Bars1"), play("Bars2"), play("Loud"), end(), now(turn(2), ...thing(0, { inCage: false }), hp(HP - TAP), cells(0))] },
+    ],
+  },
+  "old-bars": {
+    says: "fact",
+    shows: "It pushes 8. Broken on turn one behind 12 bars of that turn, none counts and the door is short by its whole push. The same 12 put up a turn before hold it. One Steel Bars played on turn one is 6 then and 6 more as turn two starts, and all 12 count on turn two.",
+    plays: [
+      { setup: fight("years", ["Wing"], [...BARS2, c("Found", "found_you"), c("Scare", "jump_scare"), c("Surprise", "surprise")]), script: [play("Bars1"), play("Bars2"), play("Found", "Wing"), play("Scare", "Wing"), play("Surprise", "Wing"), now(...thing(0, { push: 8 + 5, inCage: true }), bars(12), seen("door.short", 8 + 5))] },
+      {
+        setup: fight("years", ["Wing"], [...BARS2, ...quiet(3), c("Scare", "jump_scare"), c("Found", "found_you"), ...quiet(3, "More")]),
+        script: [play("Bars1"), play("Bars2"), end(), play("Scare", "Wing"), play("Found", "Wing"), now(...thing(0, { push: 8 + 3, inCage: true }), bars(12), seen("door.short", 0)), end(), now(cells(1))],
+      },
+      { setup: fight("years", ["Wing"], [c("Steel", "steel_bars"), ...quiet(4), c("Scare", "jump_scare"), c("Found", "found_you"), ...quiet(3, "More")]), script: [play("Steel"), now(bars(6)), end(), now(turn(2), bars(12)), play("Scare", "Wing"), play("Found", "Wing"), now(...thing(0, { push: 8 + 3, inCage: true }), seen("door.short", 0))] },
+    ],
+  },
+  "shy-noise": {
+    says: "no",
+    shows: "Hello, Everybody! puts 4 on SCP-096 and its sign stays; two turns on it sobs for 4. One Surprise! aimed at it, and the sign is the run for 12 at once.",
+    plays: [
+      { setup: fight("room_096", ["Shy", "G1", "G2"], [...HELLOS, ...quiet(13)]), script: [play("Hello1"), now(...thing(0, { fright: 4 }), intent("Shy", "Hide Its Face: winds up, and hits for 4 next turn")), end(), now(intent("Shy", "Sob 4"))] },
+      { setup: fight("room_096", ["Shy", "G1", "G2"], [...S3, ...quiet(12)]), script: [play("Surprise1", "Shy"), now(intent("Shy", "Run at You 12"))] },
+    ],
+  },
+  "grey-takes-card": {
+    says: "no",
+    shows: "The second card of the turn, and a Duck that was in the hand is in the discard pile and in no other. With the draw pile empty it is dealt again on the next turn. Bars on the House, which counts the cards used up as Bargain Bin does, puts up its 6 after a card is thrown out, and 9 after a Gift Card.",
+    plays: [
+      {
+        setup: { ...fight("boss", ["Grey"], [c("Surprise", "surprise"), c("Duck", "duck"), c("Hello", "hello"), c("House", "bars_house"), c("Last", "duck")]), rolls: [{ key: "handPick/{enc}/1/2", index: 0 }] },
+        script: [play("Surprise", "Grey"), play("Duck"), now({ check: "pile", pile: "discard", is: ["Surprise", "Hello", "Duck"] }), play("House"), now(bars(6))],
+      },
+      { setup: fight("boss", ["Grey"], [c("Gift", "gift_card"), c("House", "bars_house"), ...quiet(3)]), script: [play("Gift"), play("House"), now(bars(6 + 3))] },
+      {
+        setup: fight("boss", ["Grey"], [...many(2, "Surprise", "surprise"), c("Duck", "duck")]),
+        script: [play("Surprise1", "Grey"), now(hand("Surprise2", "Duck")), play("Surprise2", "Grey"), now(hand(), { check: "pile", pile: "discard", is: ["Surprise1", "Duck", "Surprise2"] }, { check: "pile", pile: "exhausted", is: [] }), end(), now(turn(2), canPlay("Duck", null, true))],
+      },
+    ],
+  },
+  "grey-sign": {
+    says: "fact",
+    shows: "After two moves the count on him is 2 and his Grey Hands say 6 twice where they are written 4 twice; his push is 23 as it was. A turn later it is 3. A prize takes his first move and no health goes, and his count is 1 on turn two as it is with no prize.",
+    plays: [
+      { setup: fight("boss", ["Grey"], [c("Prize", "prize"), ...quiet(12)]), script: [play("Prize", "Grey"), end(), now(hp(HP), stacks("Grey", COUNTED, 1), intent("Grey", `Slip Past ${GREY[1]! + 1}`))] },
+      { setup: fight("boss", ["Grey"], quiet(13)), script: [end(), now(hp(HP - GREY[0]!), stacks("Grey", COUNTED, 1))] },
+      {
+        setup: fight("boss", ["Grey"], quiet(20)),
+        script: [now(stacks("Grey", COUNTED, 0), ...thing(0, { push: THINGS.grey.push })), end(), now(stacks("Grey", COUNTED, 1)), end(), now(stacks("Grey", COUNTED, 2), intent("Grey", `Grey Hands ${THINGS.grey.moves[2]!.hit + 2}x2`), ...thing(0, { push: THINGS.grey.push })), end(), now(stacks("Grey", COUNTED, 3), ...thing(0, { push: THINGS.grey.push }))],
+      },
+    ],
+  },
+  "blind-hushed": {
+    says: "no",
+    shows: "A Surprise! under Indoor Voice, or after Quiet on Set!, and SCP-939 bites nobody as the turn ends. The same card bare brings one bite, and so it does with Earplugs.",
+    plays: [
+      { setup: fight("boss_939", ["Blind"], [...S3, ...quiet(9)], { relics: ["indoor"] }), script: [play("Surprise1", "Blind"), end(), now(hp(HP))] },
+      { setup: fight("boss_939", ["Blind"], [c("Set", "quiet_set"), ...S3, ...quiet(9)]), script: [play("Set"), play("Surprise1", "Blind"), end(), now(hp(HP))] },
+      ...([[], ["earplugs"]] as const).map((relics): Play => ({ setup: fight("boss_939", ["Blind"], [...S3, ...quiet(9)], { relics }), script: [play("Surprise1", "Blind"), end(), now(hp(HP - BITE))] })),
+    ],
+  },
+
+  // ---- the things of Act 2 ----------------------------------------------------------------------------------------------
+  "net-back": {
+    says: "fact",
+    shows: "Five are dealt and one hangs in the net: four in the hand, and the fifth in no pile he draws from. The guard breaks and runs in, and it is in the hand that instant and can be played.",
+    plays: [
+      {
+        setup: fight("a2_nets", ["Guard"], [c("Scare", "jump_scare"), c("Found", "found_you"), ...quiet(2), c("Fifth", "hello"), ...quiet(5, "More")]),
+        script: [now(hand("Scare", "Found", "Idle1", "Idle2"), { check: "pile", pile: "discard", is: [] }), play("Scare", "Guard"), now(canPlay("Fifth", null, false)), play("Found", "Guard"), now(...thing(0, { inCage: true }), hand("Idle1", "Idle2", "Fifth"), turn(1), canPlay("Fifth", null, true))],
+      },
+    ],
+  },
+  "types-into-cage": {
+    says: "fact",
+    shows: "Jump Scare, Loud 3, breaks a Typewriter: it pushes 7 and 7 of Barricade's bars hold it. As the turn ends another types the 3 again: it pushes 10, and the cage bursts. Once both others are in the cage nobody types, and what the bars hold they hold.",
+    plays: [
+      {
+        setup: fight("a2_typing", ["T1", "T2", "T3"], [c("Wall", "wall_of_sound"), c("Scare", "jump_scare"), ...quiet(8)]),
+        script: [play("Wall"), play("Scare", "T1"), now(...thing(0, { push: 7, inCage: true }), bars(6), seen("push", 7)), end(), now(turn(2), board("T1", "T2", "T3"), cells(0))],
+      },
+    ],
+  },
+  "burned-cell-pay": {
+    says: "yes",
+    shows: "A Lab Specimen is shut in and the Masked Man burns its cell: no cell stands, and it is loose with 4 of the 9 it breaks at. With all three shut in behind one door afterwards the fight pays 9, a cell of three, and nothing for the burned one.",
+    plays: [
+      {
+        setup: fight("a2_burned", ["L1", "Man", "L2", "Back"], [c("Scare1", "jump_scare"), ...BARS2, ...quiet(2), ...many(3, "Again", "jump_scare"), ...many(2, "Hello", "hello")], { hp: 300 }),
+        script: [play("Scare1", "L1"), play("Bars1"), play("Bars2"), now(cells(0)), end(), now(turn(2), cells(0), board("Man", "L2", "Back"), ...thing(2, { fright: 4, inCage: false }))],
+      },
+    ],
+    run: () => {
+      const paid = (burned: boolean): number => {
+        let s = room("a2_burned", ["surprise"], 300);
+        const first = inFight(s).enemies[0]!.uid;
+        s = edit(s, (es, cage) => {
+          putIn(es, cage, first);
+          cage.bars = 99;
+          if (!burned) cage.foes![inFight(s).enemies[1]!.uid]!.spent = true;
+        }, game);
+        s = press(s);
+        expect(cageOf(s).cells.length).toBe(burned ? 0 : 1);
+        const before = s.run.gold;
+        return press(allIn(s)).run.gold - before;
+      };
+      // One cell of three; or the one that stands and a cell of two.
+      expect([paid(true), paid(false)]).toEqual([9, 1 + 4]);
+    },
+  },
+  "machine-this-fight": {
+    says: "no",
+    shows: "SCP-914 is given a card on each setting of its dial: one comes out upgraded, one is two, one is gone, one is halved. The fight won, the deck is card for card what it was before it.",
+    run: () => {
+      for (const [turns, does] of [[1, "was"], [2, "copy"], [3, "gone"], [4, "halved"]] as const) {
+        let s = room("a2_clockworks", ["surprise"], 300);
+        const before = deckOf(s);
+        for (let i = 0; i < turns; i++) s = press(edit(s, (es) => void (es.run.hp = 300), game));
+        s = edit(s, (es) => toHand(es, Number(Object.keys(es.run.deck)[0]) as never), game);
+        const machine = inFight(s).enemies[0]!.uid;
+        s = press(take(s, (a) => a.t === "play" && a.target === machine));
+        // What the page says the machine has made of his cards: one upgraded, one more of it, one gone, one halved.
+        const { screen } = observe(game, s);
+        const { made = {} } = (screen.view === "encounter" ? screen.mech?.[CAGE] : {}) as { readonly made?: Readonly<Record<string, object>> };
+        expect(Object.values(made).some((x) => does in x), does).toBe(true);
+        s = press(allIn(edit(s, (es) => void (es.run.hp = 300), game)));
+        expect(s.run.lastEncounter?.result, does).toBe("victory");
+        expect(deckOf(s), does).toEqual(before);
+      }
+    },
+  },
+
+  // ---- the things of the last act ----------------------------------------------------------------------------------------
+  "spare-bars": {
+    says: "fact",
+    shows: "A Shutter Crawler pushes 6 on 14 bars, 8 to spare. Hype Man's Loud 3 makes it 9 on 14. Rattle the Bars makes it 6 on 7, and the door shuts on it, where on 14 it slips out.",
+    plays: [
+      {
+        setup: fight("a3_dock", ["C1", "C2", "C3"], [...S3, c("Bars", "put_up_bars"), c("Loud", "hype_man")], { relics: ["toolbox"] }),
+        script: [...["Surprise1", "Surprise2", "Surprise3"].map((x) => play(x, "C1")), play("Bars"), now(bars(14), ...thing(0, { push: 6, inCage: true })), play("Loud"), now(bars(14), ...thing(0, { push: 9 })), end(), now(cells(0), board("C1", "C2", "C3"))],
+      },
+      {
+        setup: fight("a3_dock", ["C1", "C2", "C3"], [...S3, c("Bars", "put_up_bars"), c("Rattle", "rattle"), ...quiet(5)], { relics: ["toolbox"] }),
+        script: [...["Surprise1", "Surprise2", "Surprise3"].map((x) => play(x, "C1")), play("Bars"), play("Rattle"), now(bars(7), seen("push", 6)), end(), now(cells(1), board("C2", "C3"))],
+      },
+    ],
+  },
+  "dog-gets-up": {
+    says: "yes",
+    shows: "With the Kennel Dog loose the Extra Dog sits and only the small one bites. With the Kennel Dog shut in by the turn's own door, the Extra Dog hits three times in that same turn.",
+    plays: [
+      { setup: fight("a3_extra_dog", ["Big", "Small"], quiet(10)), script: [end(), now(hp(HP - hit(ACT_THREE_THINGS.kennel_dog.opener![0]!)))] },
+      {
+        setup: fight("a3_extra_dog", ["Big", "Small"], [c("Scare", "jump_scare"), c("Surprise", "surprise"), ...BARS2, ...quiet(6)]),
+        script: [play("Scare", "Small"), play("Surprise", "Small"), now(...thing(1, { inCage: true })), play("Bars1"), play("Bars2"), end(), now(turn(2), cells(1), board("Big"), hp(HP - hit(ACT_THREE_THINGS.extra_dog.besides![0]!)))],
+      },
+    ],
+  },
+  "doorman-unlocks": {
+    says: "fact",
+    shows: "In each of the three ways he comes, the first form shut in, by the turn's door and by A Hundred Days, and a second stands there. That one shut in, he comes no more: the open door stands alone.",
+    run: () => {
+      const doorman = (enemy: string): boolean => /gate_(?:one|two|chains|fire)$/.test(enemy);
+      const there = (s: GameState): string[] => inFight(s).enemies.map((e) => e.enemy as string);
+      for (const way of ["a3_gate", "a3_gate_chains", "a3_gate_fire"]) {
+        for (const by of ["door", "hundred"] as const) {
+          let s = room(way, ["hundred_days"], 300);
+          const shut = (): GameState => (by === "door" ? press(allIn(s, doorman)) : take(allIn(s, doorman), (a) => a.t === "play" && s.run.deck[a.card]!.card === kindId("hundred_days")));
+          expect(there(s), way).toEqual(["beast_a3_gate_one"]);
+          s = shut();
+          const second = there(s).filter(doorman);
+          expect([second.length, second.includes("beast_a3_gate_one")], `${way} by ${by}`).toEqual([1, false]);
+          s = press(allIn(s, doorman));
+          expect(there(s), `${way} by ${by}`).toEqual(["beast_a3_door"]);
+        }
+      }
+    },
+  },
+  "door-lost": {
+    says: "no",
+    shows: "Both his forms shut in and the door open: in at 5 health and down to the first hit, the run is lost. Away from the same door, it is won.",
+    run: () => {
+      const open = press(allIn(press(allIn(room("a3_gate", ["surprise"], 5)))));
+      expect(inFight(open).enemies.map((e) => e.enemy as string)).toEqual(["beast_a3_door"]);
+      const away = press(open);
+      expect(away.screen).toMatchObject({ screen: "over", result: "won" });
+      const inside = take(open, (a) => a.t === "endTurn" && a.payload === "enter");
+      expect(inside.screen.screen).toBe("encounter");
+      expect(press(inside).screen).toMatchObject({ screen: "over", result: "lost" });
+    },
+  },
+
+  // ---- the cage and the turn ---------------------------------------------------------------------------------------------
+  "full-but-outside": {
+    says: "fact",
+    shows: "A moth at 10 of 8 stays out behind loose hands, and goes in with them. One at 12 of 8 behind hands hits for its 4 as the turn ends, and a specimen that waits and the Thing in the White Room hit too. Of four Lab Specimens broken by one card two run in and two wait. The Thing in the White Room at 12 of 12 stays out, and runs in with the next turn's first card, a Duck.",
+    plays: [
+      { setup: fight("drain", ["H1", "H2", "Moth"], [c("Surprise", "surprise"), ...many(3, "Hello", "hello"), ...quiet(1)]), script: [play("Surprise", "Moth"), play("Hello1"), now(...thing(2, { fright: 10, inCage: false })), play("Hello2"), play("Hello3"), now(...[0, 1, 2].flatMap((n) => thing(n, { inCage: true })))] },
+      { setup: fight("a2_lab", ["S1", "S2", "S3", "S4"], [...many(3, "Hello", "hello"), ...quiet(2)]), script: [play("Hello1"), play("Hello2"), play("Hello3"), now(...[0, 1, 2, 3].flatMap((n) => thing(n, { fright: 12, inCage: n < 2 })))] },
+      {
+        setup: fight("a2_white_room", ["Clerk", "White"], [...S3, ...quiet(1), c("First", "duck"), ...many(5, "Duck", "duck")]),
+        script: [play("Surprise1", "White"), play("Surprise2", "White"), now(...thing(1, { fright: 12, inCage: false })), play("Surprise3", "White"), end(), now(turn(2), ...thing(1, { fright: 12, inCage: false })), play("Duck1"), now(...thing(1, { inCage: true }))],
+      },
+      { setup: fight("mirror", ["Hands", "Moth"], [...S3, ...quiet(9)]), script: [play("Surprise1", "Moth"), play("Surprise2", "Moth"), now(...thing(1, { fright: 12, inCage: false }), intent("Hands", "Feel for You: winds up, and hits for 13 next turn")), end(), now(hp(HP - MOTH[0]!))] },
+      // Two specimens behind a door that holds, and the two that wait nip as they were.
+      { setup: fight("a2_lab", ["S1", "S2", "S3", "S4"], [...many(3, "Hello", "hello"), ...BARS2]), script: [...["Hello1", "Hello2", "Hello3", "Bars1", "Bars2"].map((x) => play(x)), end(), now(cells(1), board("S3", "S4"), hp(HP - 2 * hit(ACT_TWO_THINGS.specimen.moves[0]!)))] },
+      // Broken behind a prize on the Clerk, who then only cuts: the White Room's own move still lands.
+      { setup: fight("a2_white_room", ["Clerk", "White"], [...S3, c("Prize", "prize"), c("First", "duck")]), script: [play("Prize", "Clerk"), play("Surprise1", "White"), play("Surprise2", "White"), play("Surprise3", "Clerk"), now(...thing(1, { fright: 12, inCage: false })), play("First"), end(), now(turn(2), hp(HP - Math.max(0, hit(ACT_TWO_THINGS.white.moves[0]!) - 5)))] },
+    ],
+  },
+  "out-past-the-bars": {
+    says: "fact",
+    shows: "One of the two broken behind bars enough: it is loose again at 9 of 18, the bars are gone and no cell stands. A second time the same. The third time the door keeps it. The other of the two steps out twice as well. Of the things of the first two acts that ask this in every room, it is the only one.",
+    run: () => {
+      let s = room("pair", ["surprise"], 300);
+      const [one, other] = inFight(s).enemies.map((e) => e.uid);
+      const doors = [other!, other!, one!, one!, one!].map((uid) => {
+        s = press(edit(s, (es, cage) => {
+          putIn(es, cage, uid);
+          cage.bars = 20;
+          es.run.hp = 300;
+        }, game));
+        const e = inFight(s).enemies.find((x) => x.uid === uid);
+        return { loose: e === undefined ? null : e.maxHp - e.hp, bars: cageOf(s).bars, cells: cageOf(s).cells.length };
+      });
+      expect(doors).toEqual([...Array.from({ length: 4 }, () => ({ loose: 9, bars: 0, cells: 0 })), { loose: null, bars: 0, cells: 1 }]);
+      expect(inFight(s).enemies.map((e) => e.uid)).toEqual([other]);
+      // Both in at once, and both stay in.
+      expect(cageOf(press(allIn(room("laundry", ["surprise"])))).cells.length).toBe(1);
+      expect(press(allIn(room("pair", ["surprise"]))).run.lastEncounter?.result).toBe("victory");
+      const slips = Object.entries(FOES).filter(([, f]) => f.slips !== undefined && f.slipsSays === undefined && f.onlySlips !== true).map(([k]) => k);
+      const early = slips.filter((k) => Object.values(game.content.enemies).some((e) => (e.mech?.[CAGE] as { readonly asks?: string } | undefined)?.asks === k && Math.min(...e.acts) < 3) || k in ACT_ONE_THINGS || k in ACT_TWO_THINGS || k in THINGS);
+      expect(early).toEqual(["twin"]);
+    },
+  },
+  // Regression (2026-12-24): the answer was a bare "No.", and the one that Hard has at the door hits on the turn it comes in.
+  "just-came-in": {
+    says: "fact",
+    shows: "The moth shut in and the next guard walks in, as the turn ends and, with Slam the Door, in the middle of it. Each time he shows his Baton 6 and no health goes that turn; on the next he hits for it. The Filing Room on Hard: nobody of Office Security is there on turn one, he comes in as turn two starts with his Net Gun over him, and it lands as that turn ends.",
+    plays: [
+      { setup: fight("catcher", ["Moth", "Guard"], [...HELLOS, c("Bars", "put_up_bars"), ...quiet(7)]), script: [play("Hello1"), play("Hello2"), play("Bars"), end(), now(turn(2), board("Guard"), hp(HP)), end(), now(hp(HP - GUARD[0]!))] },
+      {
+        setup: fight("catcher", ["Moth", "Guard"], [...HELLOS, c("Bars", "put_up_bars"), c("Slam", "slam"), ...quiet(11)]),
+        script: [play("Hello1"), play("Hello2"), play("Bars"), play("Slam"), now(turn(1), board("Guard"), intent("Guard", `Baton ${GUARD[0]!}`), { check: "incoming", is: 0 }), end(), now(turn(2), hp(HP)), end(), now(hp(HP - GUARD[0]!))],
+      },
+    ],
+    run: () => {
+      let s = onto("fight", () => {}, 7, "hard");
+      s.run.act = 2;
+      s.run.hp = 300;
+      startEncounter({ game, state: s, log: createLog(false) }, { caseId: pieceCaseId({ key: "a2_filing" }), soured: false, street: null });
+      const guards = () => inFight(s).enemies.filter((e) => (e.enemy as string) === "beast_a2_security");
+      expect(guards()).toEqual([]);
+      s = press(s);
+      expect([inFight(s).turn, guards().length]).toEqual([2, 1]);
+      const { screen } = observe(game, s);
+      const sign = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === guards()[0]!.uid)!.intent : null;
+      expect(sign?.text).toBe(`Net Gun ${NET_GUN[0]}`);
+      // The same turn with that guard's move taken costs just that less.
+      const without = edit(s, (es) => void (es.enc.enemies.find((e) => e.uid === guards()[0]!.uid)!.intent!.hesitate = true), game);
+      expect(press(without).run.hp - press(s).run.hp).toBe(NET_GUN[0]);
+    },
+  },
+  "undo-grey": {
+    says: "fact",
+    shows: "On the page's own session: a Surprise! and a Duck after it can both be taken back. After an Encore, which draws a card, nothing can, the Surprise! before it neither. The same with a Slam the Door that lets the next one of the room in, where one that lets nobody in can be taken back.",
+    run: async () => {
+      const page = await pageOf();
+      const s = room("moths", ["surprise", "surprise", "encore", "duck"]);
+      const plain = page(s);
+      expect(plain.act(keyOf(s, "surprise", 0)).ok).toBe(true);
+      expect(plain.act(keyOf(s, "duck")).ok).toBe(true);
+      expect([plain.undoDepth(), plain.undo(), plain.undo(), plain.undoDepth()]).toEqual([2, true, true, 0]);
+      const drew = page(s);
+      drew.act(keyOf(s, "surprise", 0));
+      expect(drew.undoDepth()).toBe(1);
+      expect(drew.act(keyOf(s, "encore")).ok).toBe(true);
+      expect([drew.undoDepth(), drew.undo()]).toEqual([0, false]);
+      // The next one of the room comes in through the door a card shut.
+      const more = edit(room("catcher", ["duck", "slam"]), (es, cage) => {
+        putIn(es, cage, es.enc.enemies[0]!.uid);
+        cage.bars = 9;
+      }, game);
+      const came = page(more);
+      came.act(keyOf(more, "duck"));
+      expect(came.undoDepth()).toBe(1);
+      expect(came.act(keyOf(more, "slam")).ok).toBe(true);
+      expect(came.undoDepth()).toBe(0);
+      const alone = edit(room("moths", ["duck", "slam"]), (es, cage) => {
+        putIn(es, cage, es.enc.enemies[0]!.uid);
+        cage.bars = 9;
+      }, game);
+      const shut = page(alone);
+      expect(shut.act(keyOf(alone, "slam")).ok).toBe(true);
+      expect([shut.undoDepth(), shut.undo()]).toEqual([1, true]);
+    },
+  },
+  "undo-only-cards": {
+    says: "no",
+    shows: "A Duck can be taken back; the turn ended after it can't, nor can the Duck then. A card taken after a fight, a tray bought in the Shop and a card taken out there can't either.",
+    run: async () => {
+      const page = await pageOf();
+      const s = room("moths", ["duck"]);
+      const p = page(s);
+      p.act(keyOf(s, "duck"));
+      expect(p.undoDepth()).toBe(1);
+      expect(p.act("endTurn:press").ok).toBe(true);
+      expect([p.undoDepth(), p.undo()]).toEqual([0, false]);
+      const after = (from: GameState, is: (a: Action) => boolean): number => {
+        const at = page(from);
+        expect(at.act(legalActions(game, from).find((l) => is(l.action))!.key).ok).toBe(true);
+        return at.undoDepth();
+      };
+      expect(after(won(onto("fight")), (a) => a.t === "takeCard")).toBe(0);
+      const shop = onto("shop", (run) => void (run.gold = 200));
+      expect(after(shop, (a) => a.t === "removeCard")).toBe(0);
+      const buys = legalActions(game, shop).filter((l) => l.action.t.startsWith("buy"));
+      expect(buys.length).toBeGreaterThan(0);
+      for (const b of buys) expect(after(shop, (a) => JSON.stringify(a) === JSON.stringify(b.action)), b.key).toBe(0);
+    },
+  },
+  "undo-card": {
+    says: "yes",
+    shows: "On Regular and on Hard, five cards played in a turn are taken back one by one, and the health and the hand are what they were; played again, they are taken back again.",
+    run: async () => {
+      const page = await pageOf();
+      for (const difficulty of ["regular", "hard"] as const) {
+        const s = edit(room("moths", ["duck", "take_cover", "put_up_bars", "surprise", "wait_for_it"]), (es) => void Object.assign(es.run, { difficulty }), game);
+        const p = page(s) as Pressed & { readonly obs: () => unknown };
+        const before = JSON.stringify(p.obs());
+        for (let round = 0; round < 3; round++) {
+          for (const k of [keyOf(s, "duck"), keyOf(s, "take_cover"), keyOf(s, "put_up_bars"), keyOf(s, "surprise", 0), keyOf(s, "wait_for_it")]) expect(p.act(k).ok, `${difficulty} ${k}`).toBe(true);
+          expect(p.undoDepth()).toBe(5);
+          for (let i = 0; i < 5; i++) expect(p.undo()).toBe(true);
+          expect(JSON.stringify(p.obs())).toBe(before);
+        }
+      }
+    },
+  },
+  "asleep-left": {
+    says: "fact",
+    shows: "In every room one hand long the turn is ended with no card played: the room is over, the health and the prize money are what they were, and nothing is chosen or given.",
+    run: () => {
+      const rooms = Object.values(game.content.cases).filter((x) => oneHandOf(game, x.id) !== null);
+      expect(rooms.length).toBeGreaterThan(8);
+      for (const x of rooms) {
+        const s = start();
+        s.run.act = x.act as ActNo;
+        s.run.map = makeMap(game, s.run, x.act as ActNo);
+        s.run.hp = 41;
+        s.run.closed.push(pieceCaseId({ key: "lockers" }));
+        startEncounter({ game, state: s, log: createLog(false) }, { caseId: x.id, soured: false, street: null });
+        const after = press(s);
+        expect([after.run.lastEncounter?.result, after.run.hp, after.run.gold, after.run.relics.length, deckOf(after).length], x.name).toEqual(["victory", 41, s.run.gold, s.run.relics.length, deckOf(s).length]);
+        expect(["reward", "study"].includes(after.screen.screen), x.name).toBe(false);
+      }
+    },
+  },
+
+  // ---- between the fights ------------------------------------------------------------------------------------------------
+  "at-the-door-early": {
+    says: "yes",
+    shows: "The Filing Room on Hard, both Clerks shut in on turn one, by the turn's door and by Slam the Door: Office Security comes in at once, nobody hits, and the fight goes on. On Regular it is won.",
+    plays: [
+      ...(["press", "slam"] as const).map((by): Play => {
+        const deck = [...many(3, "Hello", "hello"), ...BARS2, c("Slam", "slam"), ...quiet(1), ...quiet(8, "More")];
+        return {
+          setup: fight("a2_filing", ["C1", "C2", "Door"], deck, { difficulty: "hard", relics: ["clipboard"] }),
+          script: [play("Hello1"), play("Hello2"), play("Hello3"), play("Bars1"), play("Bars2"), ...(by === "slam" ? [play("Slam"), now(turn(1), board("Door"))] : []), end(), now(turn(2), board("Door"), hp(HP))],
+        };
+      }),
+      { setup: fight("a2_filing", ["C1", "C2"], [...many(3, "Hello", "hello"), ...BARS2]), script: [play("Hello1"), play("Hello2"), play("Hello3"), play("Bars1"), play("Bars2"), end(), now(WON)] },
+    ],
+  },
+  "dare-at-the-boss": {
+    says: "yes",
+    shows: "Last to Leave bets on two, and the door that wins the act shuts on the boss alone. At 40 health he pays nothing there, heals to 70, and the next act's first fight starts at 63. With no dare it starts at 70.",
+    run: () => {
+      for (const act of [1, 2] as const) {
+        const next = (dare: boolean): readonly number[] => {
+          let s = atBoss(act, 40, (run) => void Object.assign(Object.values(run.deck)[0]!, { card: kindId("last_to_leave") }));
+          s = edit(s, (es) => {
+            toHand(es, Number(Object.keys(es.run.deck)[0]) as never);
+          }, game);
+          if (dare) s = take(s, (a) => a.t === "play" && s.run.deck[a.card]!.card === kindId("last_to_leave"));
+          s = press(allIn(s));
+          expect(s.run.lastEncounter?.result).toBe("victory");
+          const won = s.run.hp;
+          let on = passed(s);
+          for (let i = 0; on.screen.screen !== "encounter" && i < 9; i++) on = take(on, () => true);
+          expect([on.run.act, inFight(on).turn]).toEqual([act + 1, 1]);
+          return [won, on.run.hp];
+        };
+        expect([next(true), next(false)]).toEqual([[40, 70 - 7], [40, 70]]);
+      }
+    },
+  },
+  "cards-by-cell": {
+    says: "fact",
+    shows: "A plain fight won with one, two, three, four and six in its fullest cell shows two, three, four, five and five cards, and three cells of one show two. A Hard fight and a boss show three whatever the cells.",
+    run: () => {
+      const at = onto("fight");
+      expect([[1], [2], [3], [4], [6], [1, 1, 1], [1, 2]].map((cellsOf) => cardsShown(won(at, cellsOf)))).toEqual([2, 3, 4, 5, 5, 2, 3]);
+      for (const n of [1, 4]) expect([cardsShown(won(onto("hard"), [n])), cardsShown(won(atBoss(1, 50), [n]))]).toEqual([3, 3]);
+    },
+  },
+  "shop-keeps": {
+    says: "fact",
+    shows: "On Hard the Shop takes out any Surprise!, bars and Duck of the starting deck, and neither Buffering nor the one Hello, Everybody!. With one of each left it takes none, the Surprise! being the last he can aim; any other card of the pack beside them it does. One taken out, it takes no second.",
+    run: () => {
+      const names = (s: GameState): string[] => [...new Set(legalActions(game, s).flatMap((l) => (l.action.t === "removeCard" ? [CARDS[s.run.deck[l.action.card]!.card]!.name] : [])))].sort();
+      const shop = (keep: (name: string, nth: number) => boolean) =>
+        onto("shop", (run) => {
+          run.gold = 99;
+          const seenOf = new Map<string, number>();
+          for (const [uid, own] of Object.entries(run.deck)) {
+            const { name } = CARDS[own.card]!, nth = seenOf.get(name) ?? 0;
+            seenOf.set(name, nth + 1);
+            if (!keep(name, nth)) delete (run.deck as Record<string, unknown>)[uid];
+          }
+        }, 7, "hard");
+      const whole = shop(() => true);
+      expect(deckOf(whole).some((x) => x.includes("buffering"))).toBe(true);
+      expect(names(whole)).toEqual(["Duck", "Put Up Bars", "Surprise!"]);
+      expect(names(shop((name, nth) => name === "Surprise!" || nth === 0))).toEqual(["Surprise!"]);
+      expect(names(take(whole, (a) => a.t === "removeCard"))).toEqual([]);
+      // One of each left: the Surprise! is the last card he can aim, and stays. Beside it any other card can go, whatever it
+      // is, and one he aims lets the Surprise! go too.
+      const one = shop((name, nth) => nth === 0);
+      expect(names(one)).toEqual([]);
+      const kept: readonly string[] = [kindId("surprise"), kindId("hello"), kindId("duck"), kindId("put_up_bars"), game.content.hardJunk];
+      for (const [id, def] of Object.entries(CARDS).filter(([x]) => !kept.includes(x))) {
+        const more = cloneState(one);
+        more.run.deck[99 as never] = { ...Object.values(more.run.deck)[0]!, uid: 99 as never, card: id as never };
+        expect(names(more), id).toEqual([def.name, ...(def.type === "attack" ? ["Surprise!"] : [])].sort());
+      }
+    },
+  },
+  "trophy-left": {
+    says: "yes",
+    shows: "One of two trophies taken at the Lockers and the other left. Over every seed of sixty whose map has all three stops, no Lockers, no Hard fight and no boss offers one left before, and some Shop does; none has one of a boss's. With every other trophy in his hands but one, the Lockers offer that one and one he left.",
+    run: () => {
+      const first = onto("stores");
+      const offered = (s: GameState): readonly RelicId[] => (s.screen.screen === "reward" ? s.screen.queue.flatMap((q) => (q.choice === "prizeRelic" || q.choice === "eliteRelic" ? (q.options as readonly RelicId[]) : [])) : []);
+      expect(offered(first)).toHaveLength(2);
+      const took = take(first, (a) => a.t === "takeRelic");
+      const [left] = offered(first).filter((r) => !took.run.relics.includes(r));
+      expect(took.run.leftBehind?.relics).toEqual([left]);
+      // Ten more he left, so that sixty seeds say it of more than one trophy.
+      const lefts = [left!, ...relicPool(game, first.run, ["common", "uncommon", "rare"]).filter((r) => r !== left).slice(0, 10)];
+      const bossOnes = relicPool(game, first.run, ["boss"]);
+      const hasLeft = (xs: readonly RelicId[]): boolean => xs.some((r) => lefts.includes(r));
+      const later = (kind: string, n: number, change: (run: RunState) => void = () => {}): GameState => onto(kind, (run) => {
+        run.leftBehind = { cards: [], relics: lefts };
+        change(run);
+      }, n);
+      const all = Array.from({ length: 60 }, (_, i) => i + 1);
+      const seeds = all.filter((n) => ["stores", "hard", "shop"].every((kind) => start(n).run.map!.stops.some((x) => x.kind === kind)));
+      expect(seeds.length).toBeGreaterThan(30);
+      const chosen = (kind: string) => seeds.flatMap((n) => offered(kind === "hard" ? won(later("hard", n)) : later(kind, n)));
+      expect([chosen("stores").length, hasLeft(chosen("stores")), hasLeft(chosen("hard"))]).toEqual([2 * seeds.length, false, false]);
+      expect(chosen("hard")).toHaveLength(2 * seeds.length);
+      // A boss's own trophies too.
+      const bosses = seeds.flatMap((n) => {
+        const s = atBoss(1, 50, (run) => {
+          Object.assign(run, { seed: seed(n) });
+          run.leftBehind = { cards: [], relics: bossOnes.slice(0, 3) };
+        });
+        const { screen } = won(s);
+        return screen.screen === "reward" ? screen.queue.flatMap((q) => (q.choice === "bossRelic" ? (q.options as readonly RelicId[]) : [])) : [];
+      });
+      expect([bosses.length > seeds.length, bosses.some((x) => bossOnes.slice(0, 3).includes(x))]).toEqual([true, false]);
+      // The same stops where he left nothing do offer it, so it is the leaving that keeps it back.
+      expect(hasLeft(seeds.flatMap((n) => offered(onto("stores", () => {}, n))))).toBe(true);
+      const trays = seeds.flatMap((n) => {
+        const { screen } = later("shop", n);
+        return screen.screen === "fence" ? screen.stock.relics.map((t) => t.relic) : [];
+      });
+      expect(hasLeft(trays)).toBe(true);
+      expect(trays.filter((r) => bossOnes.includes(r))).toEqual([]);
+      const ordinary = Object.values(game.content.relics).filter((r) => r.rarity !== "boss" && (r.acts === undefined || r.acts.includes(1))).map((r) => r.id).filter((r) => r !== left);
+      const few = offered(later("stores", 7, (run) => {
+        run.leftBehind = { cards: [], relics: [left!] };
+        run.relics.push(...ordinary.slice(1));
+      }));
+      expect([...few].sort()).toEqual([ordinary[0], left].sort());
+    },
+  },
+  "next-act-keeps": {
+    says: "yes",
+    shows: "The first act's boss and the second's beaten with 33 prize money, two trophies and a deck with a card made better: the next act starts with the same cards, the same trophies and the money the boss paid on top. Its map has none of the stops he took.",
+    run: () => {
+      for (const act of [1, 2] as const) {
+        const s = atBoss(act, 50, (run) => {
+          run.gold = 33;
+          run.relics.push(trophyId("toolbox"), trophyId("ring_light"));
+          Object.assign(Object.values(run.deck)[0]!, { tier: 1 });
+        });
+        const beaten = won(s);
+        const next = passed(beaten);
+        expect([next.run.act, next.run.gold, next.run.relics, deckOf(next)]).toEqual([act + 1, beaten.run.gold, s.run.relics, deckOf(s)]);
+        expect(beaten.run.gold).toBeGreaterThan(33);
+        expect([JSON.stringify(next.run.map!.stops) === JSON.stringify(s.run.map!.stops), next.run.map!.taken.length]).toEqual([false, 1]);
+      }
+    },
+  },
+  "boss-ahead": {
+    says: "yes",
+    shows: "On twenty runs the page's own reading of the map names, on the act's first stop, the boss the act's last fight then is. Each of the first two acts lists three, and over the runs each of the three is met.",
+    run: async () => {
+      const m = readManifest("beast"), part = (file: string) => join(import.meta.dirname, "../../client", file);
+      const engine = await clientEngine();
+      const { lastCaseOf } = await loadClientPart<{ readonly lastCaseOf: (g: typeof game, o: unknown) => (typeof game.content.cases)[keyof typeof game.content.cases] | undefined }>(m, part("behind.ts"));
+      const { bossSays } = await loadClientPart<{ readonly bossSays: (g: typeof game, kase: unknown) => { readonly title: string; readonly line: string } | null }>(m, part("boss-says.ts"));
+      for (const act of [1, 2] as const) {
+        const met = new Set<string>();
+        for (let n = 1; n <= 20; n++) {
+          const s = start(n);
+          s.run.act = act;
+          s.run.map = makeMap(game, s.run, act);
+          const drawn = lastCaseOf(game, engine.observe(s));
+          const boss = bossCase(game, s.run);
+          expect(drawn?.id).toBe(boss);
+          expect(bossSays(game, drawn)!.title).toBe(`Boss: ${game.content.enemies[game.content.cases[boss]!.enemies[0]!.enemy]!.name}`);
+          met.add(boss);
+        }
+        expect([bossesOf(game.content.acts[act - 1]!).length, met.size]).toEqual([3, 3]);
+      }
+    },
+  },
+  "hype-next-fight": {
+    says: "no",
+    shows: "A fight won with 9 Hype, 7 bars and a card used up: the next starts with no Hype and no bars, and every card of the deck is in its piles. With the Biscuit Tin and the Toolbox it starts with 3 and 8.",
+    run: () => {
+      for (const [relics, hype, up] of [[[], 0, 0], [["biscuit", "toolbox"], 3, 8]] as const) {
+        const s = edit(onto("fight", (run) => void run.relics.push(...relics.map(trophyId))), (es, cage) => {
+          cage.hype = 9;
+          cage.bars = 7;
+          es.enc.piles.exhausted.push(es.enc.piles.hand.shift()!.uid);
+        }, game);
+        let next = passed(won(s));
+        // On to the next fight, whatever stops lie between.
+        next = cloneState(next);
+        startEncounter({ game, state: next, log: createLog(false) }, { caseId: pieceCaseId({ key: "gym" }), soured: false, street: null });
+        const { piles } = inFight(next);
+        expect([cageOf(next).hype, cageOf(next).bars, piles.exhausted.length, piles.hand.length + piles.window.length + piles.unseen.length + piles.discard.length]).toEqual([hype, up, 0, deckOf(s).length]);
+      }
+    },
+  },
+  "lost-run-leaves": {
+    says: "no",
+    shows: "A run lost with 80 prize money, a trophy and a card more: the next starts on the starting deck with 20 and no trophy. Lost on Regular, or on Hard in Act 1 or 2, no sponsor's deal is laid out; lost on Hard in Act 3, one is, then two, three and no more.",
+    run: () => {
+      const lostIn = (act: ActNo, difficulty: Difficulty): GameState => {
+        const s = start(7, difficulty);
+        s.run.act = act;
+        s.run.gold = 80;
+        s.run.relics.push(trophyId("toolbox"));
+        s.run.deck[99 as never] = { ...Object.values(s.run.deck)[0]!, uid: 99 as never, card: kindId("go_viral") };
+        s.screen = { screen: "over", result: "lost" };
+        return s;
+      };
+      const offered = (p: typeof NEW_PROFILE): number => dealTable(game)!.offered(p).length;
+      const fresh = start(7);
+      for (const difficulty of ["regular", "hard"] as const) {
+        const after = profileAfterRun(NEW_PROFILE, lostIn(2, difficulty), game);
+        const next = newRun(game, { seed: seed(7), difficulty: "regular", profile: after });
+        expect([deckOf(next), next.run.gold, next.run.relics, offered(after)]).toEqual([deckOf(fresh), game.content.economy.startGold, [], 0]);
+      }
+      expect(offered(profileAfterRun(NEW_PROFILE, lostIn(3, "regular"), game))).toBe(0);
+      let p = NEW_PROFILE;
+      const laid = [1, 2, 3, 4].map(() => offered((p = profileAfterRun(p, lostIn(3, "hard"), game))));
+      expect(laid).toEqual([1, 2, 3, 3]);
+    },
+  },
+};
