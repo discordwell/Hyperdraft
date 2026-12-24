@@ -23,6 +23,9 @@ type Props = {
   readonly h: number;
 };
 
+/** The least a symbol is drawn at in a slot. */
+const LEAST = 12;
+
 /** A slot lower than this is a slip: no room for a picture over the symbols. */
 const SLIP = 40;
 
@@ -56,15 +59,19 @@ function SlipFace(props: Props) {
 export function ClipFace(props: Props) {
   const { w, h, symbols, struck = NONE, dead = [] } = props;
   if (h < SLIP) return <SlipFace {...props} />;
-  const band = Math.round(h * 0.36);
-  const size = Math.max(12, Math.min(band - 4, w / Math.max(1, symbols.length + dead.length) - 2));
+  const n = Math.max(1, symbols.length + dead.length);
+  // More than lie side by side at a size that reads lie in two rows, and the picture gives them the room. Regression (a first
+  // player on a phone, 2026-12-24): the first and the last of four were cut by the slot's edges.
+  const rows = w / n - 2 >= LEAST ? 1 : 2;
+  const size = Math.max(LEAST, Math.min(Math.round(h * 0.36) - 4, w / Math.ceil(n / rows) - 2));
+  const band = rows === 1 ? Math.round(h * 0.36) : 2 * Math.ceil(size) + 3;
   return (
     <>
       <span style={{ position: "absolute", left: 3, right: 3, top: 3, bottom: band, overflow: "hidden", borderRadius: 2 }}>
         <Art assetKey={`card/${props.face.card}`} act={props.act} within={{ w: w - 6, h: h - band }} />
         <Plus face={props.face} corner />
       </span>
-      <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, display: "flex", alignItems: "center", justifyContent: "center", gap: 1, background: "var(--band)", color: "var(--on-band)" }}>
+      <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, display: "flex", alignItems: "center", justifyContent: "center", alignContent: "center", flexWrap: rows === 1 ? "nowrap" : "wrap", gap: 1, ...(rows === 1 ? {} : { paddingInline: Math.max(0, Math.floor((w - Math.ceil(n / 2) * (size + 1) - 1) / 2)) }), background: "var(--band)", color: "var(--on-band)" }}>
         {symbols.map((s, k) => (struck.has(k) ? <StruckSym key={k} sym={s} size={size} color="var(--on-band)" /> : <Sym key={k} name={CARD_SYMBOL[s]} size={size} />))}
         {dead.map((s, k) => (
           <StruckSymbol key={`dead-${k}`} name={s} size={size} />

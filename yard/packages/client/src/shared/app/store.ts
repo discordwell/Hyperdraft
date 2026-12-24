@@ -398,6 +398,8 @@ export class Store {
   private ownCase = false;
   private room9 = false;
   private staging: Staging = NO_STAGING;
+  /** The cards put in the spend slots this fight, in that order, each with how much of the run was done by then (the journal's length). */
+  private laid: readonly { readonly uid: CardUid; readonly after: number }[] = [];
   private stagedTurn = -1;
   private endArm: { readonly kind: EndGuard; readonly revision: number; readonly staging: Staging } | null = null;
   /** Every enemy this session has shown, by uid: what the plates and the log need once it has left the board. */
@@ -554,8 +556,8 @@ export class Store {
       mode: this.session?.mode ?? null,
       fromStart: this.started !== null,
       suggested: this.session?.suggested() ?? null,
-      undoDepth: this.session?.undoDepth() ?? 0,
-      undoTakes: this.session?.undoTakes() ?? null,
+      undoDepth: (this.session?.undoDepth() ?? 0) + (this.lastLaid() === null ? 0 : 1),
+      undoTakes: this.takesBack(),
       stands: this.session?.stands() ?? null,
       wayThere: this.session?.wayThere() ?? false,
       wayOpen: this.wayOpen,
@@ -1586,6 +1588,7 @@ export class Store {
       return this.refuse("Your spend slots are full.");
     } else {
       this.staging = { ...this.staging, spend: [...this.staging.spend, uid], sent: to === null ? this.staging.sent : { ...this.staging.sent, [uid]: to } };
+      this.laid = [...this.laid.filter((x) => x.uid !== uid), { uid, after: this.session!.journal.length }];
       this.stagedTurn = obs.screen.turn;
       this.status = null;
       if (this.selected === uid) this.selected = null;
@@ -1631,6 +1634,7 @@ export class Store {
   /** Sets the staging directly (the test hook `stage`). */
   setStaging(spend: readonly CardUid[], optionalFirst = false): void {
     this.staging = { spend: [...spend], optionalFirst, sent: {} };
+    this.laid = spend.map((uid) => ({ uid, after: this.session?.journal.length ?? 0 }));
     this.stagedTurn = this.session?.obs().screen.view === "encounter" ? (this.session.obs().screen as EncounterView).turn : -1;
     this.emit();
   }
@@ -1749,11 +1753,30 @@ export class Store {
     return put;
   }
 
+  /** The card whose laying in a spend slot was the last thing he did, or null: it lies there still, and nothing was done since. */
+  private lastLaid(): CardUid | null {
+    const last = this.laid.findLast((x) => this.staging.spend.includes(x.uid));
+    return last !== undefined && last.after === this.session?.journal.length ? last.uid : null;
+  }
+
+  private takesBack(): string | null {
+    const laid = this.lastLaid();
+    const enc = this.session?.obs().screen;
+    return laid !== null && enc?.view === "encounter" ? `${nameIn(enc, laid)} put in a spend slot` : (this.session?.undoTakes() ?? null);
+  }
+
   /**
    * Takes back what his last press did. In the turn he is in, the table goes back by it; any other page, and another turn,
-   * stands as it stood when he pressed: nothing on it is told, paid or played again.
+   * stands as it stood when he pressed: nothing on it is told, paid or played again. A card laid in a spend slot since then
+   * comes back to the hand first. Regression (a first player on a phone, 2026-12-24): the act before it was taken back, and
+   * the card stayed where it lay.
    */
   undo(): boolean {
+    const laid = this.lastLaid();
+    if (laid !== null) {
+      this.unstage(laid);
+      return true;
+    }
     return this.goes((s) => s.undo(this.place()));
   }
 

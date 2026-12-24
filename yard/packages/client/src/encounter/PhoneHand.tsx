@@ -92,6 +92,16 @@ export function tabLines(w: number, symbols: number): { readonly symbols: "besid
   return beside >= 11 ? { symbols: "beside", size: beside } : { symbols: "under", size: fit(w - 11, 2) };
 }
 
+/** How high the strip on a tab's picture is that says what a press does to the card while cards are chosen. */
+const GOES = 12;
+
+/** The same in the symbols' place, on a tab that shows no picture. */
+const Goes = (props: { readonly word: string }) => (
+  <span className="display" data-goes={props.word} style={{ fontSize: 11 }}>
+    {props.word}
+  </span>
+);
+
 /** One card's tab: its picture, its cost, its name, its symbols. */
 function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly pulls: boolean; readonly asked?: "would" | "now" | undefined; readonly tag?: HandTag }) {
   const store = useStore();
@@ -121,6 +131,11 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
   // the name has both its lines. Regression (a picture of ten cards on a phone, 2026-12-24): it lay on INDEX CARDS.
   const onPicture = !beside && r.w < 84 && picture >= DISC.narrow + 3;
   const disc = beside || onPicture ? DISC.narrow : DISC.wide;
+  // What a press does to it while cards are to be chosen, on every one of them: over its picture, or in its symbols' place
+  // where it shows none. Regression (a first player on a phone, 2026-12-24): of nine cards only the last said EXHAUST, so
+  // only that one seemed to go.
+  const goes = picking === null ? null : picking === "topdeck" ? "ON TOP" : "EXHAUST";
+  const strip = goes !== null && picture >= GOES;
   const name = cardName(raw);
   if (slot.staged)
     return (
@@ -184,20 +199,25 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
           <Art assetKey={`card/${raw.card}`} act={m.act} within={{ w: r.w, h: picture }} />
         </span>
       )}
+      {strip && (
+        <span className="display" data-goes={goes} aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: GOES, background: "var(--spot)", color: "var(--on-spot)", fontSize: GOES - 1, lineHeight: `${GOES}px`, textAlign: "center" }}>
+          {goes}
+        </span>
+      )}
       <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: beside ? "flex-start" : "center", gap: beside ? 1 : 2, padding: beside ? "1px 2px 0" : "3px 5px 3px 6px" }}>
-        <span className="display" data-tab-cost={raw.cost ?? ""} aria-hidden="true" style={{ position: "absolute", left: beside || onPicture ? 2 : 5, top: onPicture ? -disc - 3 : beside ? 1 : 5, width: disc, height: disc, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: beside ? 11 : 12, lineHeight: 1 }}>
+        <span className="display" data-tab-cost={raw.cost ?? ""} aria-hidden="true" style={{ position: "absolute", left: beside || onPicture ? 2 : 5, top: onPicture ? -disc - (strip ? 1 : 3) : beside ? 1 : 5, width: disc, height: disc, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: beside ? 11 : 12, lineHeight: 1 }}>
           {raw.cost ?? "–"}
         </span>
         {beside && (
           <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ flex: "none", display: "flex", alignItems: "center", paddingLeft: disc + 2, height: disc + 1 }}>
-            <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} gap={1} lit={m.serves.lit} />
+            {goes !== null && !strip ? <Goes word={goes} /> : <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} gap={1} lit={m.serves.lit} />}
           </span>
         )}
         {/* Regression (2026-12-24): only its first line stood clear of the cost, and a long name's second was under the disc ("ELIMINATION" read "NATION"). */}
         <TabName face={raw} size={beside ? PHONE.text : r.w >= 84 ? 14 : 13} room={`${r.w}|${r.h}|${lines.symbols}`} data={{ "data-tab-name": name }} style={beside ? { flex: 1, paddingLeft: 2 } : { flex: "0 1 auto", ...(r.w >= 84 ? { paddingLeft: disc + 3 } : onPicture ? {} : { textIndent: disc + 3 }) }} />
         {!beside && (
           <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ display: "flex", alignItems: "center", paddingLeft: r.w >= 84 ? disc + 3 : 0, height: 16, color: "var(--ink)" }}>
-            {picking !== null ? <span className="display" style={{ fontSize: 12 }}>{picking === "topdeck" ? "ON TOP" : "EXHAUST"}</span> : <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} lit={m.serves.lit} />}
+            {goes !== null && !strip ? <Goes word={goes} /> : <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} lit={m.serves.lit} />}
           </span>
         )}
       </div>

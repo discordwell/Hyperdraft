@@ -63,7 +63,7 @@ export const royce: BossFight = {
   ],
   case: {
     id: CASE, name: "Captain Royce", act: 1, tier: "boss", street: false,
-    mech: says("Every other turn he hands you a paper. Sign It, and he holds back one blow. What you sign stays in your deck, and it's read out at the end.", "Sign It: he holds back one blow", { pic: "paper" }, {
+    mech: says("Every other turn he hands you Sign It. Play it and he holds back one blow, but the paper stays in your deck.", "Sign It: he holds back one blow", { pic: "paper" }, {
       rule: { id: "signed", who: ROYCE, paper: STATEMENT, pen: SIGN_IT, read: READ, twice: twice.map((a) => a.id), once: once.map((a) => a.id), louder: ["blackjack_louder", "sign_or_bleed_louder"] },
     }),
     place: { plate: "bg/case/captain_royce", mirror: false, ways: [] },

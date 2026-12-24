@@ -25,6 +25,7 @@ import { stepsOf } from "./beats.ts";
 import type { PairReader } from "./pairs.ts";
 import { pairReaders } from "./pairs.ts";
 import { payLines } from "./pays.ts";
+import { headLetters } from "./RuleSign.tsx";
 import type { Serves } from "./serves.ts";
 import { servesOf } from "./serves.ts";
 
@@ -183,8 +184,9 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   const augie = augieOf(enc, pv, placing);
   const row = rowOf(pv);
   const serves = servesOf(enc, pv.beats, hand.map((h) => h.uid), faceOf);
-  const says = (enc.mech?.["case"] as CaseView | undefined)?.says?.line;
-  const { near, tune } = ((enc.mech?.["case"] as CaseView | undefined)?.now ?? {}) as { readonly near?: number; readonly tune?: string };
+  const room = enc.mech?.["case"] as CaseView | undefined;
+  const says = room?.says?.line;
+  const { near, tune } = (room?.now ?? {}) as { readonly near?: number; readonly tune?: string };
   const whole = encounterLayout(frame, {
     ...figureCounts(content, enc.case.id, row.map((e) => drawnAs(e.uid))),
     hand: hand.length,
@@ -196,9 +198,9 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     rowK,
     ...(near === undefined ? {} : { near }),
     kit: obs.run.kit !== undefined,
-    purse: (enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold",
+    purse: room?.sale?.pays === "gold",
     pays: payLines(enc),
-    ...(says === undefined || enc.turn > 1 ? {} : { says: says.length }),
+    ...(says === undefined || enc.turn > 1 ? {} : { says: says.length + headLetters(room) }),
     ...(tune === undefined ? {} : { tune: true as const }),
     owed: live ? (enc.rack?.length ?? 0) : 0,
     inPlay: pv.habits.length,

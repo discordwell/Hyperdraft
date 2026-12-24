@@ -25,6 +25,7 @@ import type { Said } from "./said.ts";
 import { SILENCE, talk, turnsIn, waits } from "./said.ts";
 import { useHook } from "./hook.ts";
 import { CAST, ON_HIS_BACK_IN } from "../assets/cast.ts";
+import { SIGNS } from "../run/hub/note-place.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { wiki } from "../shared/wiki/store.ts";
 
@@ -281,7 +282,7 @@ function measured(): Drawn {
   // list of what the case pays with, and the next card where it lies face up (FaceUp.tsx), and the
   // name of somebody he meets for the first time.
   const walls = drawnAt("[data-band], [data-band] .enc-tab, [data-region=guide] > *, [data-region=in-play] > *, [data-region=says], [data-region=rule-sign], [data-region=pays], [data-face-up] > *, [data-name-under]");
-  return { walls, blocks: drawnAt(ROWS, true) };
+  return { walls, blocks: drawnAt(SIGNS, true) };
 }
 
 /** Where the page draws everything the selector finds, in design pixels; `whole`: each with whatever stands out of it. */
@@ -298,9 +299,6 @@ export function drawnAt(selector: string, whole = false): Rect[] {
     return [{ x: (x0 - a.left) / k, y: (y0 - a.top) / k, w: (Math.max(...rs.map((r) => r.right)) - x0) / k, h: (Math.max(...rs.map((r) => r.bottom)) - y0) / k }];
   });
 }
-
-/** Every chip row the stage draws: an enemy's, an arrival's, the tell's and the room's. */
-export const ROWS = "[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]";
 
 /**
  * A line the profile changes (rule 150, run-whole R2): after a death in Act 2, Strand's warning at the Bell names the Cut.

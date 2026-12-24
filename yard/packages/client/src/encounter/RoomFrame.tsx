@@ -5,7 +5,8 @@
 
 import { useLayoutEffect, useState } from "react";
 import type { Rect } from "../shared/layout/screens.ts";
-import { ROWS, drawnAt } from "./LineBubble.tsx";
+import { SIGNS } from "../run/hub/note-place.ts";
+import { drawnAt } from "./LineBubble.tsx";
 import type { EncounterModel } from "./model.ts";
 
 /** One straight piece of the frame. */
@@ -38,7 +39,7 @@ export function runsOf(frame: Rect, boxes: readonly Rect[], u: number): Run[] {
 
 /** What one reads on the stage: every sign, box and bar on it, and what hangs into it from its edges. */
 const READ = "[data-enemy-uid], [data-lying-uid], [data-region=player-plate], [data-region=his-health], [data-band], [data-band] .enc-tab, [data-region=in-play] > *, [data-region=says], [data-region=rule-sign], [data-region=pays], [data-region=favors] > *, [data-face-up] > *";
-const readable = (): Rect[] => [...drawnAt(ROWS, true), ...drawnAt(READ)].map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) })).filter((r) => r.w > 0 && r.h > 0);
+const readable = (): Rect[] => [...drawnAt(SIGNS, true), ...drawnAt(READ)].map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) })).filter((r) => r.w > 0 && r.h > 0);
 
 export function RoomFrame(props: { readonly m: EncounterModel; /** The card is over it. */ readonly hot: boolean; readonly strong: boolean }) {
   const { u, stage, backdrop } = props.m.layout;

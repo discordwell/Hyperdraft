@@ -13,6 +13,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { EncounterModel } from "./model.ts";
 import { ruleDrawing } from "./rule-things.ts";
+import { SLIP } from "../shared/layout/encounter.ts";
 import { pageOfRoom } from "../shared/wiki/pages.ts";
 
 /** A hand of cards against a dealer's number (a room rule's `pot`): what each card left in your hand is worth to it. */
@@ -50,16 +51,21 @@ function Who(props: { readonly m: EncounterModel; readonly who: NonNullable<Sign
   return enemy === undefined ? null : <EnemyFace enemy={m.drawnAs(who) ?? enemy.enemy} act={m.act} size={size} ring="var(--on-spot)" />;
 }
 
-export function RuleSign(props: { readonly m: EncounterModel; readonly words: TipWords; /** The picture's size, in pixels. */ readonly size: number; readonly reduced: boolean }) {
-  const { m, words, size } = props;
-  const tip = useTip(words, { reduced: props.reduced });
-  const pad = useTapPad(true);
+/** The number on the sign now: what you hold against the dealer's, or what the rule counts. */
+const countOf = (m: EncounterModel): number | string | undefined => {
+  const pot = potNow(m);
+  return pot === null ? viewOf(m)!.says!.sign.n : `${pot.yours}/${pot.number}`;
+};
+
+/** The sign's picture and what counts of it now, without the paper under them. */
+function Things(props: { readonly m: EncounterModel; readonly size: number }) {
+  const { m, size } = props;
   const sign = viewOf(m)!.says!.sign;
   const dead = (viewOf(m)?.now as Now | null | undefined)?.dead ?? [];
   const pot = potNow(m);
-  const n = pot === null ? sign.n : `${pot.yours}/${pot.number}`;
+  const n = countOf(m);
   return (
-    <span {...tip} data-rule-sign={sign.pic} data-sign-n={sign.off === true ? undefined : n} data-sign-off={sign.off === true ? "true" : undefined} role="img" aria-label={`${words.title}. ${words.line}`} className="enc-sign-paper" style={{ fontSize: size, ...pad.style }}>
+    <>
       <span className="enc-sign-pic">
         <Drawing svg={ruleDrawing(sign.pic)} size={size} name={sign.pic} />
         {sign.off === true && <Strike />}
@@ -91,7 +97,45 @@ export function RuleSign(props: { readonly m: EncounterModel; readonly words: Ti
           ))}
         </>
       )}
+    </>
+  );
+}
+
+export function RuleSign(props: { readonly m: EncounterModel; readonly words: TipWords; /** The picture's size, in pixels. */ readonly size: number; readonly reduced: boolean }) {
+  const { m, words, size } = props;
+  const tip = useTip(words, { reduced: props.reduced });
+  const pad = useTapPad(true);
+  const sign = viewOf(m)!.says!.sign;
+  return (
+    <span {...tip} data-rule-sign={sign.pic} data-sign-n={sign.off === true ? undefined : countOf(m)} data-sign-off={sign.off === true ? "true" : undefined} role="img" aria-label={`${words.title}. ${words.line}`} className="enc-sign-paper" style={{ fontSize: size, ...pad.style }}>
+      <Things m={m} size={size} />
       {pad.node}
     </span>
   );
+}
+
+/** How large the sign stands at the head of the rule's own words, in parts of their letters. */
+const HEAD = 1.35;
+
+/**
+ * The sign at the head of the slip, before the rule's words: what they speak of (the candle and its 6, the dealer's number)
+ * is read with them, wherever in the picture it is, and is known again once the slip has folded into it.
+ */
+export function SignHead(props: { readonly m: EncounterModel; /** The slip's letters, in pixels. */ readonly size: number }) {
+  const size = props.size * HEAD;
+  return (
+    <span className="enc-sign-head" aria-hidden="true" style={{ fontSize: size }}>
+      <Things m={props.m} size={size} />
+    </span>
+  );
+}
+
+/** How many letters of the slip's own that sign takes the place of. */
+export function headLetters(view: CaseView | undefined): number {
+  const sign = view?.says?.sign;
+  if (sign === undefined) return 0;
+  const pot = (view!.now as Now | null | undefined)?.pot;
+  const written = pot !== undefined ? 9 : sign.off === true ? 0 : String(sign.n ?? "").length + (sign.word?.length ?? 0) + (sign.who === undefined ? 0 : 3) + (sign.then === undefined ? 0 : 3) + (sign.done === true ? 2 : 0);
+  const dead = (view!.now as Now | null | undefined)?.dead?.length ?? 0;
+  return Math.ceil(((1.3 + 0.42 * written + 1.1 * dead) * HEAD + 0.4) / SLIP.wide);
 }

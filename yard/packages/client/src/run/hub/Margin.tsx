@@ -15,7 +15,7 @@ import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { stageReach } from "../../stage/reach.ts";
 import { useHold } from "./parts.tsx";
 import type { Box, Point } from "./note-place.ts";
-import { COVERS, FACES, KEEP_CLEAR, NoteSizes, OFFERED, PRESSES, RULE, coveredShare, cross, faceOf, placeNote, tiltOf, union } from "./note-place.ts";
+import { COVERS, FACES, KEEP_CLEAR, NoteSizes, OFFERED, PRESSES, RULE, SIGNS, coveredShare, cross, faceOf, placeNote, tiltOf, union } from "./note-place.ts";
 import type { Note } from "./notes.ts";
 import { NOTES } from "./notes.ts";
 import { knows, notesWanted } from "./teaching.ts";
@@ -108,7 +108,9 @@ export function Margin() {
       const faces = [...document.querySelectorAll(FACES)].filter(shown).map((e) => faceOf(boxOf(e))).concat(stageReach(store).get()?.face() ?? []);
       const rule = [...document.querySelectorAll(RULE)].filter(shown).map(boxOf);
       const presses = [...document.querySelectorAll(`${PRESSES}, ${OFFERED}`)].filter((e) => apart(e) && shown(e)).map(boxOf);
-      const never = [...covers, ...faces, ...rule, ...presses];
+      // A row of signs is as large as the signs in it, which stand out of it on either side.
+      const signs = [...document.querySelectorAll(SIGNS)].filter(apart).flatMap((e) => [...e.querySelectorAll("*")].filter(shown).map(boxOf));
+      const never = [...covers, ...faces, ...rule, ...presses, ...signs];
       const by = [n.id, thing.x, thing.y, thing.w, thing.h, size.w, size.h].map((v) => (typeof v === "number" ? Math.round(v) : v)).join(" ");
       // Where it stands it stays, while its thing does and nothing has come under it: it does not hop as labels come and go.
       if (placed !== null && placed.by === by && placed.el === el && placed.line === line && !never.some((k) => cross(placed.note, k))) return;
