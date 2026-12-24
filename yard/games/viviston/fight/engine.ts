@@ -720,6 +720,7 @@ export class Fight implements C {
     y = Math.max(0, Math.floor(y));
     f.hull -= y;
     f.lost += y;
+    if (y > 0) f.hurt = true;
     // Two of them come a long way, and are seen before they land: the city's fire, and she herself.
     if (who === "city" || who === "ram") this.ev.push({ t: who, to: f.id, n: y });
     this.ev.push({ t: "hurt", id: f.id, n: y, by: who, left: Math.max(0, f.hull) });
@@ -1122,6 +1123,7 @@ export class Fight implements C {
     this.moment("spent", a);
     if (lies && this.ending) s.gone.push(cardOf(a));
     else if (lies) s.later = [...s.later, cardOf(a)];
+    else if (!this.def(a).brief) s.flown = [...(s.flown ?? NONE), cardOf(a)];
   }
   grip(h: Hand, by: number): void {
     const a = h as Arm;
@@ -1669,6 +1671,7 @@ export class Fight implements C {
   private won(): void {
     if (this.s.over !== null) return;
     this.all("fightEnd");
+    for (const card of [...this.hers(), ...(this.s.flown ?? NONE)]) { const d = this.def(card); if (d.on.won !== undefined) this.call(d, "won", card, null); }
     this.s.over = "won";
     this.ev.push({ t: "won", n: this.s.things.filter((x) => x.home !== null).length });
   }

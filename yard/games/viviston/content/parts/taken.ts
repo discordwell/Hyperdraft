@@ -595,20 +595,21 @@ export const bagOfBolts = part({
   },
 });
 
-/** It hurts the foe by so much and holds that much of it as a wreck. */
+/** It hurts the foe by so much and holds that much of it as a wreck, which pays if nothing has taken any hull off that ship before. */
 const tears = (c: C, a: Hand, id: string, x: number): void => {
   const f = c.foe(id);
   if (!f || !c.held(a).includes(id)) return;
-  const { kind } = f;
+  const { kind } = f, unhurt = f.hurt !== true && f.hull >= f.max;
   c.memo(a, "wreck", "");
   c.hurt(f, x, a);
   const wreck = String(a.memo["wreck"] ?? "");
-  if (c.foe(id)) c.swap(a, id, c.wreck(kind, x).id);
+  if (c.foe(id)) { const piece = c.wreck(kind, x); if (!unhurt) c.pays(piece, 0); c.swap(a, id, piece.id); }
   else if (wreck !== "" && a.on !== wreck) takes(c, a, wreck);
 };
 export const tinOpener = part({
   id: "tinOpener", name: "Shears", family: "taken", rarity: "uncommon", looks: "claw", grip: 3, places: 1, n: { x: 6, thrown: 2 },
-  text: "When it grabs a ship, it tears {x} off its hull and holds only that piece: a wreck, which pays like any other.",
+  // Each piece paid, and a caught last ship was a mine (asked for so, 2026-12-24, and the words).
+  text: "When it grabs a ship, it tears {x} off its hull and holds only that piece, a wreck. The piece pays if the ship was unhurt.",
   job: "a wreck out of something still alive",
   on: {
     grab: (c, a, n, id) => tears(c, a, id, n.x),
