@@ -4,18 +4,21 @@ from __future__ import annotations
 
 import json
 import random
+from collections import Counter
 
 import pytest
 
-from src.ai.core.fork import fork_for_seat
+from src.ai.core.fork import fork, fork_for_seat
 from src.ai.core.seeds import bot_rng
 from src.ai.pokemon import registry
+from src.ai.pokemon.policy import Policy
 from src.ai.pokemon.port import HAND, PORT, SEATS
+from src.ai.pokemon.think import options
 from src.cards.pokemon.printed.cards import CARDS
 from src.cards.pokemon.printed.decks import DECKS
 from src.engine import pokemon_core as C
 from src.table.game import Setup
-from src.table.games.pokemon import GAME
+from src.table.games.pokemon import GAME, down
 from src.table.match import UNSURE, Match
 from tests.cards.pokemon.test_printed_cards import attack, position
 
@@ -323,7 +326,7 @@ def test_what_a_question_calls_final_is_what_undo_cannot_take_back(seed):
             move = rng.choice([m for m in moves if m.kind != "end"] or moves)
             match.act(move.id)
             if ask is not None and move.id.startswith("pick|"):
-                lasts = move.chance or move.id.split("|")[1] in ask["final"]
+                lasts = move.id.split("|")[1] in ask["final"]
                 held[lasts] += 1
                 assert (match.undo_refusal is not None) == lasts, move
     assert min(held.values()) > 5, held
@@ -340,3 +343,59 @@ def test_only_the_first_look_through_the_deck_shows_something_new():
     while g.asked is not None:
         C.make(g, C.moves(g)[0])
     assert g.seats[0].looked and not chance(poffin)
+
+
+def test_before_the_first_turn_only_what_has_two_answers_is_asked():
+    """The only Basic goes forward and the match begins by themselves, each a step of its own; the rest is the person's."""
+    held = {"asked": 0, "alone": 0}
+    for seed in range(12):
+        match = Match("m", Setup("pokemon", ("Dragapult", "Charizard"), 0, "regular", seed))
+        while match.board()["turn"] == 0 and not match.ended:
+            if match.bot_to_move:
+                match.foe_step()
+                continue
+            moves = [m for m in match.legal() if not m.disabled_reason]
+            assert match.board()["ask"] is not None and len(moves) > 1, (seed, moves)
+            held["asked"] += 1
+            match.act(moves[0].id)
+        mine = [s.label for s in match.steps if s.by == "you" and s.label != "Go first"]
+        assert mine[0].startswith("Start with") and mine[-1] == "Ready", (seed, mine)
+        held["alone"] += len(mine)
+        again = Match.replay("m", match.setup, match.moves)
+        assert again.board() == match.board() and [s.label for s in again.steps] == [s.label for s in match.steps]
+    assert held["asked"] and held["alone"] > held["asked"], held
+
+
+def test_who_is_seen_to_fall_at_a_question_is_knocked_out_whatever_is_answered():
+    """A Pokémon with nothing left goes down before the counters of the same attack are put (2026-12-24), so nothing still open may save it."""
+    rng, policy, fell = random.Random(5), Policy(), Counter()
+    for one in sorted(DECKS):
+        for other in sorted(DECKS):
+            g = registry.build_match(rng.getrandbits(30), one, other, lambda s: None, lambda s: None).game
+            while not g.over and g.turn < 40:
+                for mid in down(g):
+                    fell[g.asked.source or g.asked.prompt.split(":")[0]] += 1
+                    for _ in range(4):
+                        world = g.copied()
+                        while not world.over and world.asked is not None and world.mon(mid) is not None:
+                            C.make(world, rng.choice(C.moves(world)))
+                        assert world.over or world.mon(mid) is None, (g.asked, mid)
+                moves = options(g)
+                C.make(g, moves[0] if len(moves) == 1 else policy.best(g, C.mover(g), moves) if rng.random() < 0.85 else rng.choice(moves))
+    assert fell["Moonlight Shuriken"] and fell["Volt Cyclone"] and fell.total() > 50, fell
+
+
+@pytest.mark.parametrize("seat", (0, 1))
+def test_a_knock_out_is_told_once_and_before_the_counters_that_go_with_it(seat):
+    g = position([("Dragapult ex", "RP")], [("Charizard ex", "RR", 150), ("Charmander", "R"), "Duskull"])
+    front, told = g.seats[1].active.id, []
+    for _ in range(9):
+        move = next(m for m in PORT.legal(g, PORT.decision(g)) if g.asked is not None or m.label.startswith("Phantom Dive"))
+        before = fork(g)
+        assert PORT.apply(g, move).ok
+        told.append([b["kind"] for b in GAME.beats(before, g, move, SEATS[seat]) if b["kind"] in ("damage", "ko", "prize")])
+        board = GAME.board(g, SEATS[seat])
+        assert board["cards"].get(front, {}).get("fallen", False) == (g.mon(front) is not None)
+        if g.asked is None or g.asked.kind != "counter":
+            break
+    assert told == [["damage", "ko"], *[[]] * 5, ["prize"]]

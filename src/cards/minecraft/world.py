@@ -313,7 +313,7 @@ def _burst(w: World, m: Piece, target: str, n: int) -> None:
 
 
 # The hole in the wall, and in a crowd.
-_add("Creeper", MONSTER, "2s", 6, 1, "digs", "Blows itself up as it strikes: every other enemy mob in its lane takes {n}.", n=2, struck=_burst)
+_add("Creeper", MONSTER, "2s", 6, 1, "digs bursts", "Blows itself up as it strikes: every other enemy mob in its lane takes {n}.", n=2, struck=_burst)
 _add("Spider", MONSTER, "1w1s", 2, 3, "climbs strides", "May strike after a step.")
 # Every night again, and worse for those who have nowhere to sleep.
 _add("Phantom", MONSTER, "1w1r", 3, 1, "flies roosts", "+{n} attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave.", n=2,
@@ -365,7 +365,7 @@ _add("Blaze", MONSTER, "1i2r", 3, 3, "ranged", "When your turn ends, it burns th
      n=2, turn_ends=_burn_down)
 _add("Wither", MONSTER, "2i2r", 5, 5, "flies", "As it comes, the other player takes {n} for each other monster you have.", n=1,
      come=lambda w, m: C.hurt(w, 1 - m.owner, m.card.n * (sum(o.card.kind == MONSTER for o in C.mobs(w, m.owner)) - 1), straight=True))
-_add("Hidden Creeper", MONSTER, "", 6, 1, "digs", "Blows itself up as it strikes: every other enemy mob in the lane before it takes {n}.", n=2,
+_add("Hidden Creeper", MONSTER, "", 6, 1, "digs bursts", "Blows itself up as it strikes: every other enemy mob in the lane before it takes {n}.", n=2,
      token=True, struck=_burst)
 _add("Creeper Ambush", EVENT, "1s1r", text="A {Hidden Creeper} comes onto any empty square of the other base, lit or not.",
      aim=lambda w, seat: [f"foe{q}" for q in range(C.SQUARES) if not w.grid[1 - seat][q]],
@@ -379,7 +379,7 @@ def _tnt(w: World, seat: int, t: str) -> None:
         C.damage(w, t, _n("TNT Blast"), seat)
 
 
-_add("TNT Blast", EVENT, "1s1r", text="{n} damage to a mob or a building, or destroy a block.", n=4,
+_add("TNT Blast", EVENT, "1s1r", text="{n} damage to an enemy mob or building, or destroy an enemy block.", n=4,
      aim=lambda w, seat: _foe_mobs(w, seat) + _foe_base(w, seat), does=_tnt)
 
 
@@ -427,7 +427,7 @@ def _disfigure(w: World, seat: int, t: str) -> None:
 
 
 _add("Disfigure", EVENT, "1w1s", text="A mob takes {n} damage and has {n} less attack for good.", n=2, aim=_any_mob, does=_disfigure)
-_add("Putrefy", EVENT, "1i1r", text="Destroy a mob or a building. A Bed takes {n} instead.", n=2,
+_add("Putrefy", EVENT, "1i1r", text="Destroy an enemy mob or building. A Bed takes {n} instead.", n=2,
      aim=lambda w, seat: _foe_mobs(w, seat) + _foe_base(w, seat, BUILDING),
      does=lambda w, seat, t: C.damage(w, t, _n("Putrefy"), seat) if "bed" in w.pieces[t].card.keys else C.destroy(w, w.pieces[t]))
 
@@ -448,7 +448,7 @@ def _garden(w: World, m: Piece, what: str, **f) -> None:
 
 # Every trade is poison, whoever comes off better.
 _add("Mycosynth Garden", BUILDING, "2s1r", hp=4, text="When a mob is destroyed, yours or theirs, the other player gets {n} oil.", n=1, hears=_garden)
-_add("Glistening Oil", EVENT, "1w1r", text="A mob with {n} health or less is yours for good.", n=2,
+_add("Glistening Oil", EVENT, "1w1r", text="An enemy mob in a lane with {n} health or less is yours for good.", n=2,
      aim=lambda w, seat: [m.id for m in C.mobs(w, 1 - seat) if m.hp <= _n("Glistening Oil") and m.lane is not None and C.room(w, seat, m.lane)],
      does=lambda w, seat, t: C.turncoat(w, w.pieces[t]))
 
@@ -504,10 +504,10 @@ def _skin_ask(w: World, m: Piece) -> list[str]:
     return [*others, m.id] if others else []  # its own id: it stays what it is
 
 
-_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it may become a copy of any mob.", ask=_skin_ask,
+_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it may become a copy of any mob that was played as a card.", ask=_skin_ask,
      chosen=lambda w, m, t: t != m.id and C.become(w, m, w.pieces[t].card))
 _add("Fog Roll", EVENT, "1r", text="Until your next turn it is dark everywhere: no sun, no torch. Draw a card.", does=lambda w, seat, _: (C.fog(w), C.draw(w, seat)))
-_add("Drag to the Dark", EVENT, "1i1r", text="Destroy a mob that stands in the dark.",
+_add("Drag to the Dark", EVENT, "1i1r", text="Destroy an enemy mob that stands in the dark.",
      aim=lambda w, seat: [m.id for m in C.mobs(w, 1 - seat) if not C.piece_lit(w, m)], does=lambda w, seat, t: C.destroy(w, w.pieces[t]))
 
 
@@ -523,11 +523,12 @@ def _two(*names: str) -> list[str]:
     return [n for n in names for _ in range(2)]
 
 
-# How many of each a deck holds was settled by matches of Hard against itself: no pairing worse than 60 to 40. On Regular the horrors win 63 in 100 against the builder.
+# How many of each a deck holds was settled by matches of Hard against itself and of Regular against itself: no pairing worse than 60 to 40 on either
+# (2026-12-24; the closest to that line: Hard, the builder 59 against the horrors; Regular, the horrors 60 against the miner).
 DECKS: dict[str, list[str]] = {
-    "builder": [*_two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table", "Furnace",
-                      "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Beacon", "Alex's Scout"),
-                "Snow Golem", *["Iron Golem"] * 3],
+    "builder": [*_two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table",
+                      "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Beacon"),
+                "Furnace", "Snow Golem", *["Alex's Scout"] * 3, *["Iron Golem"] * 3],
     "miner": [*_two("Steve's Helper", "Alex's Scout", "Allay Courier", "Elder Guardian", "Shulker Sentry", "Warden", "Ender Dragon", "Explore Map",
                     "Find Diamonds", "Iron Pickaxe", "Diamond Sword", "Diamond Armor", "Enchanting Table"),
               "Furnace", *["Strip Mine"] * 3],
@@ -536,7 +537,7 @@ DECKS: dict[str, list[str]] = {
     "compleated": [*_two("Compleated Villager", "Compleated Steve", "Phyrexian Walker", "Carnophage", "Phyrexian Crusader", "Glissa, the Traitor",
                          "Phyrexian Arena", "Mycosynth Garden", "Putrefy", "Vorinclex, Voice of Hunger", "Atraxa, Grand Unifier"),
                    "Sheoldred, the Whispering One", "Glistening Oil", *["Disfigure"] * 3, *["Sangromancer"] * 3],
-    "horrors": [*_two("Hollowed Villager", "Whispering Wraith", "Shadow Crawler", "Sleep-Stealer", "Ratman", "Cave Dweller", "The Man from the Fog",
-                      "Herobrine", "Fog Roll", "Drag to the Dark", "Goatman's Hex", "Skinwalker", "Creeper Ambush"),
-                "Wither Skeleton", *["Lost Soul"] * 3],
+    "horrors": [*_two("Hollowed Villager", "Shadow Crawler", "Sleep-Stealer", "Ratman", "Cave Dweller", "The Man from the Fog", "Herobrine",
+                      "Fog Roll", "Drag to the Dark", "Goatman's Hex", "Creeper Ambush"),
+                "Whispering Wraith", "Wither Skeleton", *["Skinwalker"] * 3, *["Lost Soul"] * 3],
 }

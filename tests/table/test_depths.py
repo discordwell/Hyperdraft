@@ -10,9 +10,9 @@ from typing import Any
 
 import pytest
 
-from src.ai.depths.bot import Bot
+from src.ai.depths.bot import LEVELS, Bot
 from src.ai.depths.port import PORT, DepthsGame, heard, move_id, turned_up
-from src.ai.depths.think import Effort, Thinker, answered, redeal, shapes_of
+from src.ai.depths.think import Effort, Thinker, answered, quick_move, redeal, shapes_of, value, weighed
 from src.ai.depths.win import EACH, OFTEN, Win, doomed, most
 from src.cards.depths.fleets import CARDS, FLEETS
 from src.engine import depths_core as C
@@ -191,6 +191,18 @@ def test_a_sunk_flagship_ends_the_match():
     assert s.winner == 0 and C.moves(s) == [] and PORT.outcome(DepthsGame(s)).winner == "p1"
 
 
+def test_a_flagship_sinks_once_whatever_still_stands_in_line():
+    """Two Black Sea Doctrines at the end of a turn: the first sank the Flagship, then it lay there whole, was struck and broke in
+    two again (a critic, 2026-12-24)."""
+    s = sea({"Stalker": DEEP})
+    s.sides[0].standing = [Held(f"o{i}", CARDS["Black Sea Doctrine"]) for i in range(2)]
+    s.boats["f1"].damage = 24
+    s.events = []
+    C.do(s, Move("end"))
+    assert s.winner == 0 and s.cause == "Black Sea Doctrine"
+    assert [e["kind"] for e in s.events] == ["hurt", "sunk"]
+
+
 def test_twin_screws_do_what_a_dive_does_twice():
     s = sea({"Pressure Probe": MID}, hand=("Twin Screws",), torpedoes=2, sonar=2)
     C.do(s, Move("play", "Twin Screws"))
@@ -222,6 +234,27 @@ def test_a_phantom_grows_unseen_and_a_guess_at_a_shape_knows_how_far():
     s.find(boat)
     C.do(s, Move("end"))
     assert boat.extra == 2
+
+
+@pytest.mark.parametrize("theirs, mined", [({"Triton": DEEP}, False), ({"Triton": DEEP, "Rubber Decoy": DEEP}, False), ({"Triton": DEEP, "Stalker": SURFACE}, True)])
+def test_what_a_card_does_by_itself_next_is_shown_as_it_then_happens(theirs, mined):
+    """2026-12-24: a Black Sea Doctrine took hull each turn, and how much of it came next stood nowhere."""
+    s = sea({"Phantom": DEEP, "Light Carrier": SURFACE, "Wolf Cub": MID, "Magnetic Mine": CRUSH}, theirs)
+    if mined:
+        s.put(1, CARDS["Magnetic Mine"], PERISCOPE, "their mine")  # nobody of mine lies there
+    for side in (0, 1):
+        s.sides[side].standing = [Held(f"order{side}", CARDS["Black Sea Doctrine"])]
+    seen = board(DepthsGame(s), "p1")["cards"]
+    says = {name: seen[name]["next"] for name in ("order0", "order1", "Phantom", "Light Carrier", "Magnetic Mine")}
+    assert says["Phantom"] == {"power": 1} and says["Light Carrier"] == {"boats": 1} and says["Magnetic Mine"] == {"mine": CARDS["Magnetic Mine"].n}
+    left, power, boats = [s.flagship(i).left for i in (0, 1)], s.power(s.boats["Phantom"]), len(s.of(0))
+    C.do(s, Move("end"))
+    assert left[1] - s.flagship(1).left == says["order0"]["hits"] > 0
+    assert s.power(s.boats["Phantom"]) - power == 1
+    C.do(s, Move("end"))
+    did = left[0] - s.flagship(0).left
+    assert says["order1"]["hits"] <= did <= says["order1"].get("most", says["order1"]["hits"])
+    assert len(s.of(0)) - boats == 1
 
 
 def _walk(seed: int, moves: int):
@@ -676,6 +709,47 @@ def test_hard_does_not_leave_its_flagship_to_what_it_can_see():
         assert not doomed(_turn_of("hard", s, seed)[1], 5000)
 
 
+def test_hard_does_not_rise_into_the_light_that_it_makes_itself():
+    """In a match on 2026-12-24 its Carrier rose to Periscope in the first round and then lit it for good with Dawn Sortie: it took 5 for it."""
+    s = C.new_sea((FLEETS["carrier"], FLEETS["deep"]), 3)
+    s.sides[0].hand = [Held(name, CARDS[name]) for name in ("Periscope Sweep", "Dawn Sortie", "Drone Swarm", "Hunter-Killer", "Escort Frigate")]
+    after, _ = _turn_of("hard", s, 1)
+    assert after.turn == s.turn + 1 and not after.seen(after.boats["f0"])
+
+
+@pytest.mark.parametrize("deck", list(FLEETS))
+def test_a_hidden_flagship_is_worth_no_less_than_the_same_one_in_the_light(deck):
+    """The judge had learned it the other way round, for every fleet but one."""
+    s = _stands((deck, "deep"), 7, SURFACE, ((3, 3), (3, 3)), ((), ()), ((), ()), ((0, "f0", PERISCOPE, 15, "seen"), (1, "f1", CRUSH, 15, "seen")))
+    dark = s.copy()
+    dark.boats["f0"].found = False
+    assert value(dark, 0) >= value(s, 0)
+
+
+def test_a_flagship_goes_up_to_fire_and_not_after_it_has_fired():
+    """In the same match it lay at the Surface with its torpedo spent."""
+    s = C.new_sea((FLEETS["carrier"], FLEETS["deep"]), 3)
+    for loaded in (True, False):
+        s.boats["f0"].loaded = loaded
+        assert ("rise", "f0") in {(m.kind, m.source) for m in C.moves(s)}, "the rules let it either way"
+        assert (("rise", "f0") in {(m.kind, m.source) for m in weighed(s)}) is loaded
+
+
+@pytest.mark.parametrize("decks", [("wolfpack", "deep"), ("carrier", "silent"), ("deep", "carrier")])
+def test_hard_does_not_give_its_turn_away_when_its_time_is_up(decks):
+    """On a busy machine the clock may run out before the first move is weighed: it then plays on as the quick player would."""
+    s = C.new_sea((FLEETS[decks[0]], FLEETS[decks[1]]), 1)
+    while s.turn < 5:
+        C.do(s, quick_move(s))
+    assert quick_move(s).kind != "end"
+    line, after = Thinker(s.active, LEVELS["hard"].effort, random.Random(1)).turn(s, lambda: True), s.copy()
+    assert len(line) > 1
+    for move in line:
+        C.do(after, move)
+        after = answered(after)
+    assert after.turn == s.turn + 1
+
+
 def test_a_win_is_sure_only_if_no_dark_shape_can_stop_it():
     def found(shape: str) -> bool:
         s = _stands(("wolfpack", "silent"), 7, SURFACE, ((0, 0), (0, 0)), ((), ()), ((), ()), (
@@ -762,6 +836,50 @@ def test_damage_is_seen_to_come_from_somewhere():
     beats = _seen_of(s, "fire:Triton:Bathyscaphe")
     assert [e["kind"] for e in beats] == ["fire", "strike", "hurt", "hurt", "run", "hurt"]
     assert beats[1]["sources"] == ["Triton"] and "Bathyscaphe" not in beats[1]["targets"]
+
+
+def test_every_blow_of_a_card_is_told_with_the_boat_it_comes_out_of():
+    """On 2026-12-24 a dive done twice struck once for 3 and 3, and the barrels of two ships fell out of nowhere, as one."""
+    s = sea({"Black Demon": MID})
+    s.sides[0].standing = [Held("d", CARDS["Twin Screws"])]
+    told = [(e["sources"], e["targets"]) if e["kind"] == "strike" else e["n"] for e in _seen_of(s, "dive:Black Demon")]
+    assert told == [(["Black Demon"], ["f1"]), 3] * 2
+    s = sea({"Hunter-Killer": SURFACE}, {"Triton": DEEP})
+    other = s.put(0, CARDS["Hunter-Killer"], SURFACE, "the other")
+    told = [e for e in _seen_of(s, "look:Triton")]
+    assert [e["kind"] for e in told] == ["strike", "hurt"] * 2
+    assert [e["sources"] for e in told if e["kind"] == "strike"] == [["Hunter-Killer"], [other.id]]
+
+
+@pytest.mark.parametrize("target, guard, asked", [
+    ("Bathyscaphe", "Pressure Probe", False),  # it would take the hit, do nothing back, and has less hull than the boat it saves
+    ("Bathyscaphe", "Pressure Hull Veteran", True),  # as much hull
+    ("Bathyscaphe", "Stalker", True),  # it fires back for 2
+    ("Pressure Probe", "Wolf Cub", True),  # the first of them dies of it, the other too, and one is chosen
+    ("the Flagship", "Pressure Probe", True),
+    ("Black Demon", "Bathyscaphe", True),  # it guards again
+])
+def test_a_shot_that_nobody_would_answer_runs_on(target, guard, asked):
+    """On 2026-12-24 each of a Carrier's Drones waited for the same press on "Let it hit"."""
+    match = Match("0" * 16, Setup("depths", ("deep", "carrier"), None, "regular", 3, guest=0))
+    s, you, foe = match.game.sea, 0, 1
+    if s.active == you:
+        C.do(s, Move("end"))
+    drone, to = s.put(foe, CARDS["Drone"], SURFACE, "drone"), s.boats[C.FLAG_IDS[you]]
+    s.put(you, CARDS[guard], PERISCOPE, "guard")
+    if target != "the Flagship":
+        to = s.put(you, CARDS[target], MID, "target")
+    drone.extra = 1 if target == "Pressure Probe" else 0
+    to.loaded = s.boats[C.FLAG_IDS[you]].loaded = False
+    to.depth = MID
+    for boat in s.boats.values():
+        boat.found = boat.known = True
+    match.bots[match.seats[foe]].decide = lambda game, d, port: next(a for a in port.legal(game, d) if a.id == f"fire:drone:{to.id}")
+    left = to.left
+    match.now = replace(match.now, mover=match.seats[foe], moves=PORT.legal(match.game, PORT.decision(match.game)))
+    match.foe_step()
+    assert (match.now.mover == match.you) is asked and (match.game.sea.boats[to.id].left == left) is asked
+    assert asked or [step.kind for step in match.now.seen[match.you][-2:]] == ["fire", "alone"]
 
 
 def test_an_order_to_dive_is_told_as_one():

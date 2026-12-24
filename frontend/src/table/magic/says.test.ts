@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Card, Combat, Lane, MagicBoard } from './shape';
-import { awayIn, countersSay, heldSays, lifeSays, speedSays, throughSays } from './says';
+import { awayIn, countersSay, heldSays, keepsSays, lifeSays, speedSays, throughSays } from './says';
 
 const lane = (more: Partial<Lane> = {}): Lane => ({ attacker: 'rat', at: 'p1', blockers: [], dies: false, kills: [], through: 2, ...more });
 const board = (ask: string | null = null) => ({ you: { id: 'p1', life: 16 }, foe: { id: 'p2', life: 9 }, ask: ask && { kind: ask }, cards: { rat: { name: 'Rat' }, vivien: { name: 'Vivien Reid' } } }) as unknown as MagicBoard;
@@ -45,4 +45,11 @@ it('an exiled card says whether it comes back, and when', () => {
   expect(awayIn(then({}), 'elf', { ...out, to: 'foe.graveyard' })).toBeUndefined();
   expect(heldSays({ held_by: 'Deep-Cavern Bat' } as Card)).toBe('Held by Deep-Cavern Bat. It comes back when Deep-Cavern Bat leaves the table.');
   expect(heldSays({} as Card)).toBeUndefined();
+});
+
+it('who holds a card in exile says which, and one that only counts them there does not say that they come back', () => {
+  const board = { cards: { a: { name: 'Shock', held_by: 'Deep-Cavern Bat' }, b: { name: 'Forest' }, c: { name: 'Opt' } } } as unknown as MagicBoard;
+  expect(keepsSays({ name: 'Deep-Cavern Bat', held: ['a'] } as Card, board)).toBe('It holds Shock. It comes back when Deep-Cavern Bat leaves the table.');
+  expect(keepsSays({ name: 'Keen-Eyed Curator', held: ['b', 'c'] } as Card, board)).toBe('Exiled with it: Forest and Opt.');
+  expect(keepsSays({ name: 'Shock' } as Card, board)).toBeUndefined();
 });

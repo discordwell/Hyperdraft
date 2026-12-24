@@ -111,7 +111,7 @@ export interface Question {
    * of this attack lie already. */
   lay: { many: number; each?: number; energy?: Type; put?: Record<string, number> } | null;
   looked_at: string[];
-  /** After these answers the other side moves, or nobody does: they cannot be taken back. A match begun before 24 December 2026 does not say. */
+  /** These answers cannot be taken back: something hidden is shown after them, or the other side moves. A match begun before 24 December 2026 does not say. */
   final?: string[];
 }
 
@@ -141,6 +141,8 @@ export interface PkBeat {
   n?: number;
   left?: number;
   weak?: boolean;
+  /** Of damage that does nothing: the Pokémon in play that lets none of it through. */
+  held?: string;
   type?: Type;
   heads?: boolean;
   why?: string;

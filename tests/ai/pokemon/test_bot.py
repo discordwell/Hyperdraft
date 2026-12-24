@@ -5,9 +5,10 @@ import random
 
 import pytest
 
-from src.ai.pokemon import registry, win
+from src.ai.pokemon import registry, think, win
 from src.ai.pokemon.bot import Bot
 from src.ai.pokemon.port import PORT
+from src.cards.pokemon.printed.decks import deck_list
 from src.engine import pokemon_core as C
 from src.table.games.pokemon import GAME
 from tests.cards.pokemon.test_printed_cards import position
@@ -153,3 +154,41 @@ def test_a_win_that_hangs_on_a_coin_or_on_a_hidden_card_is_not_sure():
         return win.winning(g, 0, 500) is not None
 
     assert drawn(True) and not drawn(False)
+
+# What a critic saw Hard overlook in two matches (2026-12-24).
+
+def real(mine, theirs, shuffle, **more) -> C.Game:
+    """A position late in a match of Charizard against Dragapult, with the decks as they are played."""
+    decks = [random.Random(shuffle).sample(deck_list(name), 25) for name in ("Charizard", "Dragapult")]
+    return position(mine, theirs, deck=decks[0], foe_deck=decks[1], foe_hand=("Nest Ball", "Iono"), **more)
+
+
+def test_a_hurt_one_that_would_fall_goes_back_for_a_fresh_one_that_strikes():
+    """Charizard ex with 130 HP left struck and stood there for Phantom Dive's 200, a fresh one with its Energy behind it: two Prize cards.
+    And the turn ended with an Energy in the hand. Eight shuffles, as one alone turns with a single card of either list: without the plans it is none."""
+    seen = []
+    for shuffle in range(8):
+        g = real([("Charizard ex", "RR", 200), ("Charizard ex", "RR"), ("Charizard ex", "RRR"), "Chi-Yu", "Fezandipiti ex", "Pidgey"],
+                 [("Dragapult ex", "RP"), ("Bloodmoon Ursaluna ex", "R"), "Dreepy", "Dreepy", "Manaphy"], shuffle,
+                 hand=("Boss's Orders", "Fire Energy", "Iono", "Ultra Ball"), prizes=(3, 5), turn=9)
+        hurt = g.seats[0].active
+        kinds = [m[0] for m in turn(g)]
+        seen.append(g.seats[0].active is not hurt and kinds[-1] == "attack" and "energy" in kinds)
+    assert sum(seen) >= 4, seen
+
+
+def test_it_aims_at_nothing_an_ability_holds_off():
+    """The stars of Moonlight Shuriken fell on a Bench with Manaphy on it: one of the two has to, the Active takes the other."""
+    g = position([("Radiant Greninja", "WWW")], ["Charizard ex", "Manaphy", "Dreepy"], deck=("Pidgey",) * 10)
+    C.make(g, next(m for m in C.moves(g) if m[0] == "attack"))
+    while g.asked is not None and g.asked.kind != "target":
+        C.make(g, C.moves(g)[0])
+    assert [m[1] for m in think.options(g)] == [g.seats[1].active.id]
+
+
+def test_it_looks_for_no_second_ability_that_adds_nothing():
+    """Irida for another Baxcalibur, when one in play lays down as many Energy as there are."""
+    g = position([("Radiant Greninja", "WW"), "Baxcalibur", "Frigibax"], ["Dipplin"], hand=("Irida",),
+                 deck=("Baxcalibur", "Superior Energy Retrieval", "Water Energy"))
+    C.make(g, next(m for m in C.moves(g) if m[0] == "play"))
+    assert think.options(g) == [("stop",)]

@@ -56,6 +56,11 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
   const cardOf = (m: Move) => (m.source !== null && moves.some((o) => o.source !== m.source) ? m.source : m.targets[m.targets.length - 1]);
   const differ = (of: (m: Move) => unknown) => moves.length > 1 && new Set(moves.map(of)).size === moves.length;
   const faces = differ(cardOf) && moves.every((m) => card(cardOf(m) ?? '') !== undefined);
+  /** "Take" of "Take Hot Tip": the card says the rest itself. Of two cards to take, somebody clicked one and then the other, and had taken none (2026-12-24). */
+  const verbOf = (m: Move) => {
+    const name = faces ? card(cardOf(m) ?? '')?.name : undefined;
+    return name && m.label.endsWith(` ${name}`) ? /^[A-Z][a-z]+( [a-z]+)?$/.exec(m.label.slice(0, -name.length - 1))?.[0] : undefined;
+  };
   const numbers = differ((m) => m.x) && moves.every((m) => m.x !== null);
   const face = (m: Move): ReactNode => {
     if (faces) {
@@ -74,7 +79,7 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
   const row = ([shared, some]: [string, Move[]]) => (
     <div key={shared} className="t-choice-row" role={shared ? 'group' : undefined} aria-label={shared || undefined}>
       {shared && <div className="t-choice-shared">{shared}</div>}
-      {some.map((m) => <MoveButton key={m.id} move={m} twice={faces ? 'card' : true} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>)}
+      {some.map((m) => <MoveButton key={m.id} move={m} twice={game.atOnce?.(m, board, true) ? false : faces ? 'card' : true} verb={verbOf(m)} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>)}
     </div>
   );
   const since = useRef(performance.now()), touched = useRef(false);

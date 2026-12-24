@@ -281,6 +281,31 @@ it('a blow that lands later is counted from when its picture begins to move, and
   expect(started.map((s) => s.name)).toEqual(['hit', 'slam']); // what is heard now waits for nothing
 });
 
+it('a step of the tutorial is heard after what its card sounds like, and never under it', async () => {
+  const { say, sayAfterAll, press } = await page();
+  await press();
+  started.length = 0;
+  const at = async (ms: number) => {
+    [wall, clock] = [ms, ms / 1000];
+    await rest(160); // it asks every 60 ms
+  };
+  const names = () => started.map((s) => s.name);
+  say('hit');
+  sayAfterAll('learnt');
+  await at(200); // the blow still rings
+  say('fall');
+  await at(300);
+  say('over'); // the pointer goes its way meanwhile
+  expect(names()).toEqual(['hit', 'fall', 'over']);
+  await at(900);
+  await at(1200);
+  expect(names()).toEqual(['hit', 'fall', 'over', 'learnt']);
+  const off = sayAfterAll('learnt'); // taken back before it was heard
+  off();
+  await at(2000);
+  expect(names()).toHaveLength(4);
+});
+
 it('the noise of a place does not come round before the place does', async () => {
   const { Synth } = await import('./synth');
   const synth = new Synth(new OfflineAudioContext(2, 100, 1000), 1, 40, 3);

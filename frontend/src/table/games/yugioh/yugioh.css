@@ -75,6 +75,9 @@
 .yg-block[data-can=use]:hover .yg-body:not([data-held], [data-goes]) { transform: translateY(calc(-7 * var(--s))); }
 .yg-white { position: absolute; inset: 0; background: #fffdf2; opacity: 0; pointer-events: none; }
 .yg-night { background: #0a0618; }
+.yg-sheen { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 14%, rgb(255 190 48 / .92) 38%, #fffbe0 47% 55%, rgb(255 190 48 / .92) 64%, transparent 88%); pointer-events: none; } /* a row is lifted (Rises.tsx) */
+.yg-halo { position: absolute; inset: 0; opacity: 0; box-shadow: 0 0 calc(44 * var(--s)) calc(20 * var(--s)) rgb(255 196 54 / .95); pointer-events: none; }
+.yg-dims { background: linear-gradient(100deg, transparent 4%, rgb(24 20 58 / .78) 40% 60%, transparent 96%); }
 .yg-rift { position: absolute; left: 50%; top: 50%; width: calc(150 * var(--s)); height: calc(330 * var(--s)); margin: calc(-165 * var(--s)) calc(-75 * var(--s)); background: radial-gradient(closest-side, #fbf6ff 12%, #b48cff 34%, rgb(104 58 208 / .55) 62%, transparent); pointer-events: none; }
 .yg-light { background: radial-gradient(closest-side, #fffef4 45%, #ffe7a0); box-shadow: 0 0 calc(40 * var(--s)) calc(10 * var(--s)) rgb(255 224 130 / .9); }
 .yg-over { position: absolute; inset: 0; background: linear-gradient(135deg, var(--edge), var(--top) 30%, var(--front)); }
@@ -140,7 +143,7 @@
 .yg-plate[data-of=went] [data-name=by] { opacity: .72; }
 .yg-plate[data-of=out] { position: relative; }
 .yg-plate[data-of=out]::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 46%, #ff5b50 46% 54%, transparent 54%); }
-.wiki-signs .yg-plate { gap: .42em; margin: 0; }
+.t-wiki .yg-plate { gap: .42em; margin: 0; }
 .yg-plate [data-name=up] { width: .62em; color: #1c7a5e; }
 .yg-plate [data-name=down] { width: .62em; color: #6d2b6b; }
 
@@ -300,6 +303,7 @@
 
 /* ---- the buttons: slabs too */
 .yg-corner { position: absolute; z-index: 9; display: flex; align-items: flex-end; justify-content: flex-end; pointer-events: none; }
+.yg-court[data-done] .yg-corner { opacity: 0; transition: opacity .1s; } /* nothing more is asked; a press there still goes on to the end */
 .yg-controls { flex-direction: row; align-items: stretch; gap: calc(12 * var(--s)); }
 .yg-controls .t-button { flex-direction: column; min-height: 0; border-radius: 0; font: 400 max(17px, calc(33 * var(--s)))/1 Nib, var(--t-font); }
 .yg-controls .t-undo { gap: 0; width: calc(122 * var(--s)); padding: calc(8 * var(--s)); background: #f3ecdf; color: #1c2140; font-size: calc(24 * var(--s)); box-shadow: 0 calc(11 * var(--s)) 0 #cabda8, 0 calc(20 * var(--s)) calc(16 * var(--s)) rgb(20 20 50 / .38); }
@@ -519,12 +523,12 @@
 .t-table:has(.yg-door) .t-seat-words strong { font: 400 clamp(27px, 3.5vw, 48px)/.98 Nib, var(--t-display); text-transform: uppercase; }
 .t-table:has(.yg-door) .t-door-v { font: 400 40px/1 Nib, var(--t-display); text-transform: uppercase; }
 .t-table:has(.yg-door) .t-start { border-radius: 0; font: 400 34px/1 Nib, var(--t-display); text-transform: uppercase; box-shadow: 0 9px 0 #131f52, 0 16px 14px rgb(20 20 50 / .4); }
-.t-table:has(.yg-door) .t-start:active { transform: translateY(6px); }
+.t-table:has(.yg-door) .t-start:active { transform: translateY(6px); } @media (max-width: 700px) { .t-table:has(.yg-door) .t-start { font-size: 29px; } }
 .t-table:has(.yg) .t-strip-name { padding-top: 3px; font: 400 20px/1 Nib, var(--t-display); text-transform: uppercase; }
 @media (max-width: 700px) { .t-table:has(.yg) .t-strip-name { font-size: 14.5px; } }
 @media (max-width: 380px) { .t-table:has(.yg) .t-strip:has(.t-strip-said:not(:empty)) .t-strip-name { display: none; } } /* "Your answer" whole: the name goes, as in every game where the words need its room */
 .t-table:has(.yg) .t-note { padding: .5em .8em .36em; border-radius: 0; background: #f3ecdf; color: #1c2140; font: 400 21px/1.1 Nib, var(--t-font); text-transform: uppercase; box-shadow: inset 0 0 0 1px #fffaf0, 0 6px 0 #cabda8, 0 12px 12px rgb(20 20 50 / .38); }
-.t-table:has(.yg-door) .t-level .t-button:not([aria-checked=true]) { background: rgb(247 241 227 / .16); color: #f7f1e3; }
+.t-table:has(.yg-door) .t-door-foot .t-button:not(.t-main) { background: rgb(247 241 227 / .16); color: #f7f1e3; }
 .t-table:has(.yg-door) :is(.t-seat-face, .t-seat-deck) { border-radius: 3px; }
 .t-table:has(.yg-door) .t-seat-deck[aria-checked=true] { box-shadow: 0 0 0 4px #f0bf4c; }
 .t-table .t-shade .t-sheet, .t-table .t-choice { border-radius: 4px; }
@@ -643,7 +647,7 @@
 .yg-ruin svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .yg-ruin path, .yg-split path { fill: #120f1f; }
 .yg-ruin .yg-ruin-light, .yg-split .yg-ruin-light { fill: rgb(255 246 228 / .6); transform: translate(1px, 1.6px); }
-.yg-ruin[data-shown] i { animation: yg-in .7s .1s both; }
+.yg-ruin[data-seen] i { animation: yg-in .12s; }
 .yg-ruin[data-shown] svg { animation: yg-splits .55s cubic-bezier(.2, .7, .4, 1) both; }
 .yg-court:has(> .yg-ruin[data-shown]) { animation: yg-jolt .34s; }
 .yg-life-floor b { grid-area: 1 / 1; font-weight: 400; clip-path: polygon(-20% -30%, 58% -30%, 44% 22%, 61% 48%, 40% 80%, 47% 130%, -20% 130%); transform: translate(-.07em, .03em) rotate(-7deg); }
@@ -706,8 +710,6 @@
 /* ---- pictures outside a match */
 .yg-piece { position: relative; display: block; overflow: hidden; max-width: none; flex: none; }
 .t-intro-picture:has(> .yg-piece) { grid-template: 100% / 100%; } /* cut on both sides alike where there is less room */
-.wiki-pictures .yg-piece { scale: .96; }
-@container wiki (max-width: 520px) { .wiki-pictures .yg-piece { scale: .6; } }
 .yg-piece-court { position: absolute; display: block; isolation: isolate; }
 .yg-piece .yg-body { position: absolute; }
 .yg-door { position: absolute; inset: 0; overflow: clip; background: #1c2140; }

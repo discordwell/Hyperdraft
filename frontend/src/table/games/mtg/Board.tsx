@@ -12,8 +12,8 @@ import { useArrival } from '../../kit';
 import { fatesOf, type Dies } from '../../kit/compare';
 import type { Point } from '../../kit/drift';
 import { still } from '../../kit/motion';
-import { Aims, Asked, Buried, OUT, Undone, Uses, buriedIn, awayIn, comesToNothing, drawn, lifeSays, marksSay, speedSays, throughSays, fit, has, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
-import { InAir, clockOf, useFelt, useForetold } from '../../magic/clock';
+import { Aims, Asked, Buried, Known, Loose, Under, Undone, Uses, buriedIn, awayIn, comesToNothing, drawn, lifeSays, marksSay, speedSays, throughSays, fit, has, knownBy, outOfIt, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard, useLoose } from '../../magic';
+import { InAir, clockOf, useAir, useFelt, useForetold } from '../../magic/clock';
 import { boundFor, goesOn, goingsOf, takesOver, useHeldUp, type Going } from '../../magic/held';
 import { Blow, type Hit } from './Blow';
 import { upright } from './flights';
@@ -246,7 +246,7 @@ const treesOf = (dyes: Dye[]): Dye[][] => (dyes.length > 2 ? [[dyes[0]], dyes.sl
 /** A side's lands: blossoms on the tree of their colour. One that gives two colours goes where fewer hang. */
 function Lands({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
   const play = usePlay<MagicBoard>(), { zone, card, preview } = play;
-  const lands = zone(`${who}.lands`), trees = treesOf(dyes), then = preview?.board as MagicBoard | undefined;
+  const lands = zone(`${who}.lands`), trees = treesOf(dyes), then = preview?.board as MagicBoard | undefined, loose = useLoose(who).length;
   const hung: { id: string; ghost: boolean }[][] = trees.map(() => []);
   for (const land of lands) {
     const mana = manaOf(card(land.id));
@@ -255,15 +255,18 @@ function Lands({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
     hung[to].push(land);
   }
   const spots = new Map<string, [number, number]>();
+  let ready: [number, number]; // mana made and not spent: at the foot of the first tree, or behind the last blossom
   if (l.phone) {
     const bed = l.beds[who], all = hung.flat(), shields = who === 'you' ? shieldsOf(play, who).length : 0, from = shields * shieldStep(shields);
-    const wide = bed.w - (who === 'you' && play.board.you.exile.length ? 36 : 3), step = Math.min(30, (wide - from) / Math.max(1, all.length - 1)); // the piles begin there
+    const wide = bed.w - (who === 'you' && play.board.you.exile.length ? 36 : 3), last = Math.max(1, all.length - 1), step = Math.min(30, (wide - from - (loose ? 8 + loose * 17 : 0)) / last); // the piles begin there
     all.forEach((land, i) => spots.set(land.id, [bed.x + from + i * step, bed.y + (i % 2 ? 5 : -5)]));
+    ready = [bed.x + from + (all.length ? (all.length - 1) * step + 21 : 0), bed.y];
   } else {
     hung.forEach((some, i) => {
       const tree = l.trees[who][i], heart = tree.y - crownOf(tree.h).up;
       cluster(some.length, 25).forEach(([x, y], n) => spots.set(some[n].id, [tree.x + x, heart + y]));
     });
+    ready = [l.trees[who][0].x, l.trees[who][0].y + 22];
   }
   return (
     <>
@@ -278,6 +281,7 @@ function Lands({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
           </Thing>
         );
       })}
+      <div className="ty-loose" style={{ transform: `translate(${u(ready[0])}, ${u(ready[1])})` }}><Loose who={who} /></div>
     </>
   );
 }
@@ -288,11 +292,11 @@ const lifeAt = (board: MagicBoard | null, who: Who): number | null => (board && 
 function Life({ who, l, name, after, fight, unsure = false }: { who: Who; l: Layout; name: string; after: number | null; /** What leaves it so, where it is a fight. */ fight: Combat | null; unsure?: boolean }) {
   const { board, bind, lands, table: { beat, beatMs } } = usePlay<MagicBoard>(), felt = beat?.kind === 'blow' ? Math.round(clockOf(beatMs, beat).felt) : undefined;
   const { id, life: is } = board[who], { now: life, came, ...at } = useArrival(is, after === is || after === null ? null : { after, asked: !!board.ask }, lands === null ? null : felt ?? lands), then = at.then?.after ?? null, will = then ?? at.went?.after ?? null, { x, y, s } = l.life[who];
-  const { speed } = board[who];
+  const { speed } = board[who], broken = useAir(id) === null && is <= 0; // what took the last of it has been felt
   return (<>
-    <Thing id={id} label={`${name}: ${life} life${then === null ? '' : `, would be ${then}`}`} data-say={lifeSays(board, who, then === null ? null : { least: then, most: then }, fight, unsure)} className="ty-life" data-who={who} data-low={(then ?? life) <= 5 ? '' : undefined} data-place={who === 'foe' ? 'front' : undefined}
+    <Thing id={id} label={`${name}: ${life} life${then === null ? '' : `, would be ${then}`}`} data-say={lifeSays(board, who, then === null ? null : { least: then, most: then }, fight, unsure)} className="ty-life" data-broken={broken ? '' : undefined} data-who={who} data-low={(then ?? life) <= 5 ? '' : undefined} data-place={who === 'foe' ? 'front' : undefined}
       style={{ left: u(x), top: u(y), width: u(220 * s), height: u((l.phone ? 152 : 330) * s) }}>
-      <Standard mine={who === 'you'} short={l.phone} />
+      <Standard mine={who === 'you'} short={l.phone} broken={broken} />
       <span className="ty-num" ref={bind(`stat:${who}.life`)} data-above="" data-late={felt} data-came={came ? '' : undefined}>
         <b>{life > 0 ? life : <Skull />}</b>
         {will !== null && <em className="ty-will" data-way={will > life ? 'up' : 'down'} data-dies={will <= 0 ? '' : undefined} data-went={then === null ? '' : undefined}>{will <= 0 ? <Skull /> : will}</em>}
@@ -306,12 +310,12 @@ function Life({ who, l, name, after, fight, unsure = false }: { who: Who; l: Lay
 
 function Piles({ who, l }: { who: Who; l: Layout }) {
   const { board } = usePlay<MagicBoard>();
-  const whose = who === 'you' ? 'Your' : 'Their', { y, w } = l.piles[who], low = board[who].library <= 6;
+  const whose = who === 'you' ? 'Your' : 'Their', { y, w } = l.piles[who], low = board[who].library <= 6, { exile, exile_face_down: down = 0 } = board[who];
   return (
     <div className="ty-piles" data-who={who} style={{ top: u(y), '--w': u(w) } as CSSProperties}>
-      <Pile of={`${who}.library`} label={`${whose} library`} className={`ty-library ${low ? 'ty-low' : ''}`}><Back /></Pile>
+      <Pile of={`${who}.library`} label={knownBy(board, who, `${whose} library`)} className={`ty-library ${low ? 'ty-low' : ''}`}><Back /><Known who={who} /></Pile>
       <Pile of={`${who}.graveyard`} label={`${whose} graveyard`} says={buriedIn(who)} className="ty-grave" />
-      {board[who].exile.length > 0 && <Pile of={`${who}.exile`} label={`${whose} exiled cards`} says={OUT} className="ty-exile" />}
+      {exile.length + down > 0 && <Pile of={`${who}.exile`} label={`${whose} exiled cards`} says={outOfIt(down)} down={down} className="ty-exile">{exile.length ? undefined : <Back />}</Pile>}
     </div>
   );
 }
@@ -342,6 +346,7 @@ function Shields({ who, l }: { who: Who; l: Layout }) {
         // Those of a kind lie under the first, each to be touched there: a move of one the board does not show is asked for in words.
         return [...k.ids].reverse().map((id) => (
           <Thing key={id} id={id} ghost={k.ghost} className="ty-shield" data-tapped={c?.tapped ? '' : undefined} style={{ width: u(size), height: u(size), transform: `translate(${u(at.x)}, ${u(at.y)})` }}>
+            <Under of={id} />
             {c?.art && <Painting art={drawn(c.art)} width={160} />}
             {id === k.id && (k.ids.length > 1 ? <span className="ty-count" data-say={`${k.ids.length} of the same.`}>×{k.ids.length}</span> : !!marks && <span className="ty-marks" data-say={marksSay(c!)}>{marks}</span>)}
             <Chosen id={id} />
@@ -582,8 +587,9 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           <Life who="you" l={l} name={page.watch ? page.guest?.name ?? 'Your AI' : 'You'} after={after('you')} fight={shown?.result ? shown : null} />
           {SIDES.map((who) => <Shields key={who} who={who} l={l} />)}
           {stands.map((s) => (
-            <Figure key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} dyes={dyes[s.who]} size={sizeOf(card(s.id))} fights={s.fights} doom={!!falls.get(s.id)?.dies || undone.includes(s.who)} worn={worn(s.id)} />
+            <Figure key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} dyes={dyes[s.who]} size={sizeOf(card(s.id))} fights={s.fights} doom={undone.includes(s.who) || (falls.get(s.id)?.away ? 'away' : !!falls.get(s.id)?.dies)} worn={worn(s.id)} />
           ))}
+          <i className="ty-veil" />
           {/* Whose turn it is not, their half lies in the dark, but not who stands on it. */}
           <div className="ty-shade" /><div className="ty-shade" data-of="foe" />
           <Backs l={l} />

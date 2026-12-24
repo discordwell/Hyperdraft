@@ -269,7 +269,7 @@ class _Side:
                     v += x + y * atk + z * hp
                 if foe and m.frozen:
                     v += self.frozen * atk
-        for card, down in s.hearth:
+        for card, down, _ in s.hearth:
             if down:
                 v += self.down if foe else self.stone_down[card.key]
                 if foe:

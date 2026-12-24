@@ -3,21 +3,23 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useParams } from 'react-router-dom';
 import { DRAFT, doorOf } from '../routes';
 import { useCovered, useTurning } from '../turning';
+import { useWikiHere, useWikiSoon } from '../wiki/here';
 import { table as server, type TableError } from './api';
 import { End } from './End';
 import { backWords, CallBack, Connect, drafterWords, guestWords, quietWords, Said } from './Guest';
 import { Intro } from './Intro';
 import { LessonSlip, Taught } from './Lesson';
-import { dealLesson } from './lesson-steps';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
-import { PACES, codeOf, endLesson, forget, introSeen, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
+import { PACES, codeOf, endLesson, forget, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import { endsIn, type GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
 import { countMatch } from './record';
 import { usePlay } from './here';
 import { PlayProvider } from './play';
+import { pointedAt } from './pointed';
 import { useTable, type Table } from './useTable';
+import { isAside } from './aside';
 import { AskedChoice } from './kit/Choice';
 import { Controls } from './kit/things';
 import { Inspect } from './kit/Inspect';
@@ -47,13 +49,16 @@ function Match({ id }: { id: string }) {
   }, [loaded]);
   const { page, step, gone } = table;
   const turn = step?.board.turn ?? 0;
+  const taught = useRef(false); // a tutorial: the match left standing and the decks picked last stay what they were
   const played = useRef(false); // here, and not only looked at once it was over
   useEffect(() => {
     if (!page || page.watch) return;
     played.current ||= !page.over || isLeft(page);
     if (played.current) countMatch(page);
-    remember(page, turn);
-    if (!page.guest) keepPicked(page.game, { you: page.decks.you.id, foe: page.decks.foe.id, level: page.level });
+    taught.current ||= lessonAt(page.game) === page.id;
+    const left = leftMatches()[page.game];
+    if (!taught.current || !left || left.id === page.id) remember(page, turn);
+    if (!page.guest && !taught.current) keepPicked(page.game, { you: page.decks.you.id, foe: page.decks.foe.id, level: page.level });
   }, [page, turn]);
   const [was] = useState(() => Object.values(leftMatches()).find((m) => m.id === id) ?? null);
   useEffect(() => {
@@ -96,7 +101,7 @@ type Panel = 'log' | 'menu' | 'intro' | 'call' | null;
 function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule; pace: Pace; setPace: (p: Pace) => void }) {
   const go = useTurning();
   const page = table.page!;
-  const [panel, setPanel] = useState<Panel>(() => (introSeen(game.id) || game.greets ? null : 'intro'));
+  const [panel, setPanel] = useState<Panel>(null);
   const [lesson, setLesson] = useState(() => (game.lesson && !page.watch && lessonAt(game.id) === page.id ? game.lesson : null));
   const [opens] = useState(() => !!lesson && table.steps.filter((s) => s.by === 'you').length <= (lesson.before?.length ?? 0)); // a lesson's first moves are made before the board is seen
   const [ended, setEnded] = useState<'no' | 'told' | 'aside' | 'again'>('no');
@@ -105,8 +110,10 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
 
   const over = !!table.over;
   const empty = !!page.guest && page.guest.name === null && !over; // the other seat waits for an AI
-  const { wait } = table;
-  const turned = !useCovered(), covered = empty || panel === 'intro' || !turned; // nothing is told, dealt or heard behind the page before; a game that deals by itself looks for `.t-covered`
+  const { wait } = table, wiki = useWikiHere();
+  useWikiSoon();
+  wiki.points.current = () => pointedAt(game, table.board!);
+  const turned = !useCovered(), covered = empty || panel === 'intro' || wiki.over || !turned; // nothing is told, dealt or heard behind the page before; a game that deals by itself looks for `.t-covered`
   const [dealing, setDealing] = useState(false); // the first hand is still leaving the deck: they do not begin before that, and you are not called
   useLayoutEffect(() => wait(covered || dealing), [wait, covered, dealing]);
   useEffect(() => {
@@ -125,10 +132,6 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
     endLesson(game.id);
     setLesson(null);
   }, [game.id]);
-  /** Somebody who has seen neither may have the lesson in place of the pages. */
-  const teach = game.lesson && !page.watch && !page.guest && lessonAt(game.id) === undefined && !introSeen(game.id)
-    ? () => open('lesson', () => dealLesson(game.id, game.lesson!, page.level)) : undefined;
-
   /** The strip stays within reach under a game's own ending; the record of the match is read with the ending put aside. */
   const show = (p: Panel) => {
     if (p === 'log') setEnded((was) => (was === 'no' ? was : 'aside'));
@@ -166,7 +169,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           )}
           {panel === 'call' && callOf(page) && <CallBack name={page.guest!.name!} words={callOf(page)!} onClose={() => setPanel(null)} />}
           {empty && <Connect words={guestWords(page.guest!.code!)} onLeave={() => go(doorOf(game.id))} />}
-          {panel === 'intro' && !empty && (game.Intro ? <game.Intro onClose={closeIntro} /> : <Intro game={game} onClose={closeIntro} onLesson={teach} />)}
+          {panel === 'intro' && !empty && (game.Intro ? <game.Intro onClose={closeIntro} /> : <Intro game={game} onClose={closeIntro} />)}
           {(ended === 'told' || ended === 'again') && over && (
             <End
               seen={ended === 'again'} table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
@@ -198,11 +201,12 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   );
 }
 
+const ASKED: ReadonlySet<string> = new Set(['choice', 'target']); // a question of a card or of the rules, in whoever's turn: Kindling's bar said "Their turn ends" over "Who comes to the front?"
 /** The frame's one line: what game, whose turn, what is happening; the log and the menu. Looking back, it is the way through the steps. */
 function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   table: Table; game: GameModule; tell: ReturnType<typeof teller>; panel: Panel; setPanel: (p: Panel) => void; onEnd?: () => void;
 }) {
-  const { page, step, steps, coming, board } = table;
+  const { page, step, steps, coming, board } = table, wiki = useWikiHere();
   const lines = useMemo(() => standing(steps), [steps]);
   const say = coming ?? (table.lookingBack || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
   const said = say && say.by !== null ? tell(say, steps[say.n - 1]?.board ?? say.board, STRIP) : null;
@@ -224,6 +228,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   useEffect(() => {
     if (!table.lookingBack) return;
     const key = (e: KeyboardEvent) => {
+      if (isAside()) return;
       if (e.key === 'ArrowLeft') live.current(at - 1);
       else if (e.key === 'ArrowRight') live.current(at + 1);
       else if (e.key === 'Escape') table.revisit(null);
@@ -248,7 +253,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe');
   const quiet = !!guest?.name && !guest.here && page!.moving === guest.side && table.thinking;
   const calls = quiet && callOf(page!) !== null;
-  const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? game.yourMove?.(board!) ?? 'Your turn'
+  const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
     : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} is thinking` : mover;
   const turn = game.turnName?.(board!) ?? `Turn ${board!.turn}`;
   return (
@@ -262,8 +267,9 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
       {onEnd && <button type="button" className="t-button t-main" onClick={onEnd}>{table.over?.won && !page!.watch ? 'You won' : 'The end'}</button>}
       <span className="t-strip-decks">{page!.watch && `${nameOf(page!, 'you')}, `}{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>
       <button type="button" className="t-icon" aria-label="What happened" title="What happened" data-opens="log" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
-      <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" data-opens="intro" onClick={() => setPanel('intro')}><BookSign /></button>
       <SoundSwitch game={game.id} />
+      {/* The owner, 2026-12-24: "Probably next to the menu, just have a wiki button." How it plays is in the menu, so that there is one book. */}
+      {game.wiki && <button type="button" className="t-icon" aria-label="Wiki" title="Wiki" data-opens="wiki" onPointerEnter={wiki.ready} onClick={() => wiki.open()}><BookSign /></button>}
       <button type="button" className="t-icon" aria-label="Menu" title="Menu" data-opens="menu" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')}><MenuSign /></button>
     </header>
   );
@@ -331,7 +337,6 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
       <div className="t-menu-ways">
         {onCall && <button type="button" className="t-button" onClick={onCall}>{backWords(page.guest!.name!)}</button>}
         <button type="button" className="t-button" onClick={onIntro}>How it plays</button>
-        {game.wiki && <Link className="t-button" to={`${DRAFT}/${game.id}/wiki`} target="_blank">Wiki</Link>}
         <Link className="t-button" to={DRAFT}>Leave, and come back later</Link>
         {!table.over && !page.watch && (sure
           ? <button type="button" className="t-button t-danger" onClick={() => { void table.concede(); onClose(); }}>Yes, give up</button>

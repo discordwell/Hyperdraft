@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { useTurning } from '../../../../turning';
 import { playOf } from '../../../../routes';
 import { say } from '../../../audio';
+import { Slip } from '../../../Lesson';
 import { COLOURS, Cost, MagicFace, NAMES, Pip, frameOf, type Colour } from '../../../magic';
 import { draft, type Lists, type PackCard, type Settled } from './api';
 import { Cloth, Disc, Num, Pane, PeopleDefs, Person } from '../car';
@@ -12,15 +13,18 @@ import { useOpening } from '../../../opening';
 import { Four } from './Four';
 import { Theirs } from './Theirs';
 import { useStands } from './feel';
-import { WORDS } from './Window';
 import type { Does } from './reading';
 import { DeckSign, InHand, LandSign, OutOf, Sign, SpellSign, SwapSign, WandSign, some } from './signs';
-import { Cards, asCard, useCarried, useGlide, usePhone, useRoom } from './touch';
+import { Cards, asCard, asMeant, useCarried, useGlide, usePhone, useRoom } from './touch';
+import { atDeck } from './tutorial';
+import { WORDS } from './words';
 
 const SPELLS = 23;
 const LANDS: Readonly<Record<Colour, string>> = { W: 'Plains', U: 'Islands', B: 'Swamps', R: 'Mountains', G: 'Forests' };
 
-/** The lands for these spells, shared out by the mana signs on them. */
+const FEW = 6;
+/** The lands for these spells, shared out by the mana signs on them. Of two colours the lesser has at least six, as in the deck that is laid
+ * out for the person (`lands_for` in `src/ai/draft/drafter.py`): else the first card they add would take lands away from it. */
 export function landsFor(spells: string[], cards: Record<string, PackCard>, least: number): Lists['lands'] {
   const need = Object.fromEntries(COLOURS.map((c) => [c, 0])) as Record<Colour, number>;
   for (const name of spells) {
@@ -36,17 +40,20 @@ export function landsFor(spells: string[], cards: Record<string, PackCard>, leas
   const lands = Object.fromEntries(share.map(({ c, exact }) => [c, Math.floor(exact)])) as Partial<Record<Colour, number>>;
   let over = total - share.reduce((sum, { exact }) => sum + Math.floor(exact), 0);
   for (const { c } of [...share].sort((a, b) => (b.exact % 1) - (a.exact % 1))) if (over-- > 0) lands[c]! += 1;
+  const floor = Math.min(FEW, Math.floor(total / 2)), few = share.length === 2 && share.find(({ c }) => lands[c]! < floor);
+  if (few) for (const { c } of share) lands[c] = c === few.c ? floor : total - floor;
   return lands;
 }
 
 const same = (a: Lists, b: Lists): boolean => [...a.spells].sort().join() === [...b.spells].sort().join() && COLOURS.every((c) => (a.lands[c] ?? 0) === (b.lands[c] ?? 0));
 
-export function Build({ run, does, show }: PartProps<Settled>) {
+export function Build({ run, does, show, onSkip }: PartProps<Settled>) {
   const go = useTurning();
   const watch = run.guest !== null;
   /** How it lies, and before it how it lay before each thing the person did to it. `byHand`: the lands are theirs, and no longer shared out. */
   const [laid, setLaid] = useState<{ deck: Lists; byHand: boolean }[]>(() => [{ deck: run.deck, byHand: false }]);
   const { deck, byHand } = watch ? { deck: run.deck, byHand: false } : laid[0];
+  const [keeps, setKeeps] = useState(false); // the deck as it was laid out: the tutorial goes on
   const [shown, setShown] = useState<string | null>(null);
   const { busy, open } = useOpening();
   const root = useRef<HTMLDivElement>(null);
@@ -108,6 +115,7 @@ export function Build({ run, does, show }: PartProps<Settled>) {
   const word = playing ? `Back to ${foe}` : short > 0 ? <><DeckSign /> {size}/{run.least}</> : `Play ${foe}`;
   const many = deck.spells.length > SPELLS, laidOut = same(deck, run.suggested);
 
+  const seen = keeps || !laidOut, told = onSkip && !watch ? atDeck(run, { seen, deck, short }) : null, lit = told?.lit ?? [];
   const trade = swap && (
     <button type="button" className="t-button t-main dr-trade" aria-label="Swap them" data-say={`${swap.in}, which you won, goes into the deck and ${swap.out} comes out. It would do more there.`}
       onClick={() => lay(having([...deck.spells.filter((n) => n !== swap.out), swap.in]))}><SwapSign /></button>
@@ -126,7 +134,8 @@ export function Build({ run, does, show }: PartProps<Settled>) {
       {!still && !laidOut && <button type="button" className="t-button dr-lays" aria-label="Lay it out for me" data-say={`The best ${SPELLS} of your cards in two colours, and the lands for them. Undo brings yours back.`} onClick={() => lay(run.suggested, false)}><WandSign /></button>}
     </header>
   );
-  return (
+  return (<>
+    {told && <Slip done={null} of={0} say={told.say} ticked={busy !== null} word={seen ? 'Skip' : 'Keep it'} main={!seen} onOver={seen ? onSkip! : () => setKeeps(true)} />}
     <Cards className="dr-build" cards={run.cards} does={turns} onTap={move} onShow={setShown} onDrop={(name, place) => {
       if (!still && (place === 'deck') !== deck.spells.includes(name)) move(name);
     }}>
@@ -135,8 +144,8 @@ export function Build({ run, does, show }: PartProps<Settled>) {
         <Cloth at={COLOURS.map((c) => deck.lands[c] ?? 0).join()} />
         <Lands lands={deck.lands} coming={coming} phone={!!phone} change={still ? undefined : land} />
         <Four run={run} next={foe} />
-        {phone ? <>{count}<Two deck={deck.spells} rest={rest} cards={run.cards} side={phone === 'side'} marks={swap ? { [swap.out]: '−', [swap.in]: '+' } : undefined} /></>
-          : <><Deck deck={deck} cards={run.cards} count={count} /><Rest names={rest} cards={run.cards} /></>}
+        {phone ? <>{count}<Two deck={deck.spells} rest={rest} cards={run.cards} side={phone === 'side'} marks={swap ? { [swap.out]: '−', [swap.in]: '+' } : undefined} lit={lit} /></>
+          : <><Deck deck={deck} cards={run.cards} count={count} /><Rest names={rest} cards={run.cards} lit={lit} /></>}
         {run.prize && (
           <div className="dr-prize"><div {...asCard(run.prize)} data-glide={run.prize}><MagicFace id={run.prize} card={run.cards[run.prize]} size="hand" /></div><InHand card={run.prize} /></div>
         )}
@@ -149,13 +158,13 @@ export function Build({ run, does, show }: PartProps<Settled>) {
         )}
         <div className="dr-foe">
           {watch ? <Theirs>Building</Theirs>
-            : <button type="button" className="dr-go" disabled={busy !== null || (!playing && short > 0)} aria-label={!playing && short > 0 ? some(short, 'card more', 'cards more') : undefined}
+            : <button type="button" className="dr-go" data-meant={told?.go ? '' : undefined} disabled={busy !== null || (!playing && short > 0)} aria-label={!playing && short > 0 ? some(short, 'card more', 'cards more') : undefined}
               data-say={!playing && short > 0 ? `The deck needs ${some(short, 'more card')} before you can play it. Lands count too.` : undefined} onClick={play}><Disc green={busy === null && (playing || short <= 0)} /><span>{word}</span></button>}
           <span className="dr-bust"><Person name={foe} /></span>
         </div>
       </div>
     </Cards>
-  );
+  </>);
 }
 
 /** How many of each land `to` has more than `from`. */
@@ -207,7 +216,7 @@ function useOver(place: 'deck' | 'rest', names: readonly string[]): string | nul
 const LINE = { least: 21.5, side: 26, most: 34, gap: 2 }, HEAD = 25;
 const NAME = 165; // px: a line less wide than that leaves no room for its name
 /** On a phone: the deck and under it (on its side: beside it) what stays out, a line for each card. All of it is in sight where that leaves a finger room; else it is pushed up. */
-function Two({ deck, rest, cards, side, marks }: { deck: readonly string[]; rest: readonly string[]; cards: Record<string, PackCard>; side: boolean; marks?: Record<string, Does> }) {
+function Two({ deck, rest, cards, side, marks, lit }: { deck: readonly string[]; rest: readonly string[]; cards: Record<string, PackCard>; side: boolean; marks?: Record<string, Does>; lit: readonly string[] }) {
   const own = useRef<HTMLDivElement>(null);
   const room = useRoom(own);
   const over = useOver('deck', deck), out = useOver('rest', rest);
@@ -218,7 +227,7 @@ function Two({ deck, rest, cards, side, marks }: { deck: readonly string[]; rest
   return (
     <div ref={own} className="dr-two" style={{ '--line': `${high}px`, '--between': `${LINE.gap}px`, '--head-deck': `${HEAD}px`, '--head-rest': `${HEAD}px` } as CSSProperties}>
       <section data-drop="deck" data-over={over ? '' : undefined}><Curve names={ours} cards={cards} /><Lines names={ours} cards={cards} columns={columns} ghost={over} marks={marks} /></section>
-      <section data-drop="rest" data-over={out ? '' : undefined}><h3><OutOf count={rest.length} /></h3><Lines names={others} cards={cards} columns={columns} marks={marks} /></section>
+      <section data-drop="rest" data-over={out ? '' : undefined}><h3><OutOf count={rest.length} /></h3><Lines names={others} cards={cards} columns={columns} marks={marks} lit={lit} /></section>
     </div>
   );
 }
@@ -238,7 +247,7 @@ function Deck({ deck, cards, count }: { deck: Lists; cards: Record<string, PackC
 
 const COLUMNS = 2;
 /** What stays out, by colour: tap one and it is in. */
-function Rest({ names, cards }: { names: string[]; cards: Record<string, PackCard> }) {
+function Rest({ names, cards, lit }: { names: string[]; cards: Record<string, PackCard>; lit: readonly string[] }) {
   const own = useRef<HTMLDivElement>(null);
   const room = useRoom(own);
   const sorted = [...names].sort(bySight(cards));
@@ -252,7 +261,7 @@ function Rest({ names, cards }: { names: string[]; cards: Record<string, PackCar
         {Array.from({ length: COLUMNS }, (_, k) => (
           <div key={k} className="dr-stack-cards">
             {sorted.slice(k * each, (k + 1) * each).map((n, i, pile) => (
-              <div key={n} {...asCard(n)} className="dr-card" data-glide={n} style={{ '--i': i } as CSSProperties}>
+              <div key={n} {...asCard(n)} {...asMeant(lit, n)} className="dr-card" data-glide={n} style={{ '--i': i } as CSSProperties}>
                 <MagicFace id={n} card={cards[n]} size="hand" />{i < pile.length - 1 && <span className="dr-title" data-frame={frameOf(cards[n])} aria-hidden><b>{n}</b><Cost of={cards[n].cost} /></span>}
               </div>
             ))}

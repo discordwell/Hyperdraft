@@ -34,6 +34,27 @@ def test_the_file_for_every_games_wiki_leads_where_it_says(game):
     said = get_wiki(game, get_loader()).hints
     assert len(entries.STEPS[game]) == len(said.play)  # a line that is added needs its heading (src/wiki/steps.json)
     assert [s for part in made["how"].values() for s in part if not s["head"]] == []
+    tabs = [s["pic"] for s in made["sections"].values()]
+    assert len(set(tabs)) == len(tabs) == 5  # how, cards, decks, words, hints: each has its own picture on the shelf
+    assert 2 <= len({kind for c in made["cards"] for kind in c["does"]}) <= 14  # they stand as buttons in one row
+    # Every line of src/wiki/signs.json meets something: a sign of the chapter, a heading, a word.
+    said, signs = entries.SIGNS[game], made["signs"]
+    assert {name for name, *_ in said["signs"].values() if name} <= {s["name"] for s in signs}
+    assert {u for _, *under in said["signs"].values() for u in under} | set(said.get("under", {}).values()) <= {s["under"] for s in signs}
+    words = {w["id"]: w for w in made["words"]}
+    assert {id: words[id].get("sign") for id in said["words"]} == said["words"]
+    assert all(words[id]["shows"] in {f"c:{c['id']}" for c in made["cards"]} for id in said.get("shows", {}))
+
+
+def test_the_hints_are_found_as_questions_and_a_cost_in_signs_has_a_number():
+    made = json.loads(get_entries("mtg").body)
+    asks = {a["q"]: a for a in made["asks"]}
+    assert "mulligan" in asks["How does a match begin?"]["also"] and "draw 7 new ones" in asks["How does a match begin?"]["a"]
+    assert asks["Spending Get Lost on the first small creature?"]["on"] == "c:get-lost"
+    assert asks["Can I take a move back?"]["on"] == "u:turn"  # the table's own answer, in every game
+    cards = {c["name"]: c["tiers"][0] for c in made["cards"]}
+    assert cards["Shock"]["worth"] == 1 and "worth" not in cards["Mountain"]
+    assert entries._worth("{X}{R/G}{2}") == 3 and entries._worth("1 wood, 2 stone") == 3 and entries._worth("4") is None
 
 
 def test_a_word_in_a_decks_name_or_in_a_sign_is_no_link():
@@ -46,5 +67,10 @@ def test_a_word_in_a_decks_name_or_in_a_sign_is_no_link():
 
 def test_the_chapter_of_signs_is_a_list_of_signs():
     signs = {s["sign"]: s for s in json.loads(get_entries("kindling").body)["signs"]}
-    assert signs["{claw}"] == {"sign": "{claw}", "name": "Claw", "line": "Its attacks do 1 more damage"}
-    assert signs["{heart 7}"] == {"sign": "{heart 7}", "name": "Its health", "line": "At a creature"}
+    assert signs["{claw}"] == {"sign": "{claw}", "name": "Claw", "line": "Its attacks do 1 more damage.", "under": "Haunts", "to": "t:haunt-claw"}
+    assert signs["{heart 7}"] == {"sign": "{heart 7}", "name": "Its health", "line": "On a creature: its health", "under": "On a creature"}
+
+
+def test_the_wiki_of_scp_says_whose_world_it_is_and_under_what_licence():
+    credits = next(p for p in json.loads(get_entries("scp").body)["pages"] if p["id"] == "credits")
+    assert "SCP Wiki" in credits["text"][0] and "CC BY-SA 3.0" in credits["text"][0]

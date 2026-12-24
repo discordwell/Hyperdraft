@@ -245,7 +245,7 @@ class Seat:
 
 class State:
     __slots__ = ("seats", "names", "yard", "turn", "active", "phase", "sent", "blocks", "fought", "asks", "off", "winner",
-                 "cause", "next_id", "log", "seen", "paid")
+                 "cause", "next_id", "log", "seen", "paid", "dealt")
 
     def __init__(self) -> None:
         self.seats: list[Seat] = []
@@ -263,11 +263,13 @@ class State:
         self.log: Optional[list[dict]] = []  # what this move did, in order; None in a bot's copies
         self.seen = [0, 0]  # how many cards each seat has turned up
         self.paid: Optional[tuple[str, int]] = None  # the card the last move played, and the compute it took
+        self.dealt: dict[tuple[int, str, str], int] = {}  # (whose workshop, a card or "overtime", its robot or "") -> what it took off; a bot's copies do not go on with it
 
     def __getstate__(self):
         return {k: getattr(self, k) for k in self.__slots__}
 
     def __setstate__(self, values):
+        self.dealt = {}  # a match kept before 24 December 2026 has not counted it
         for k, v in values.items():
             setattr(self, k, v)
 
@@ -281,7 +283,7 @@ def clone(s: State) -> State:
     c.turn, c.active, c.phase = s.turn, s.active, s.phase
     c.sent, c.blocks, c.fought = s.sent[:], dict(s.blocks), s.fought
     c.asks, c.off = s.asks[:], []
-    c.winner, c.cause, c.next_id, c.log, c.seen, c.paid = s.winner, s.cause, s.next_id, None, s.seen[:], s.paid
+    c.winner, c.cause, c.next_id, c.log, c.seen, c.paid, c.dealt = s.winner, s.cause, s.next_id, None, s.seen[:], s.paid, s.dealt
     return c
 
 
@@ -472,7 +474,8 @@ def fire(s: State, i: int, moment: str, **more: Any) -> None:
     ``wins`` (the robot it fought broke and it stands). To the card itself: ``build``, ``weld``, ``set up``,
     ``comes_off``, ``run``. Read, not told: ``power``, ``aura``, ``price``, ``prices``, ``their_prices``, ``mounts``,
     ``shuts``, ``dodges``, ``always_blocks``, ``cuts``, ``ignores_first``, ``takes_parts``, ``keeps_parts``, ``melts``,
-    ``doubles``, ``twice``, ``cap``, ``guards``."""
+    ``doubles``, ``twice``, ``cap``, ``guards``, ``number`` (so many programs run this turn, itself with them -> how large
+    what this one does is)."""
     for c, r, p in sources(s, i):
         fn = c.on.get(moment)
         if fn:
@@ -595,8 +598,19 @@ def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None) -> None
     if n > 0:
         if 0 < s.seats[i].life <= n:
             s.cause = cause
+        if s.log is not None and s.seats[i].life > 0:
+            key = i, cause, by or ""
+            s.dealt = {**s.dealt, key: s.dealt.get(key, 0) + min(n, s.seats[i].life)}
         s.seats[i].life -= n
         note(s, "workshop", seat=SEATS[i], amount=n, by=by, cause=cause)
+
+
+def did_most(s: State) -> Optional[tuple[str, str, int]]:
+    """Who took most off the workshop that came down: a card's name or "overtime", its robot ("" when it was none), and how much.
+    Of two that did as much, the one that brought it down."""
+    did = [(n, name == s.cause, name, by) for (i, name, by), n in s.dealt.items() if s.winner == 1 - i]
+    n, _, name, by = max(did, default=(0, False, "", ""))
+    return (name, by, n) if n else None
 
 
 def repair(s: State, r: Robot, n: int = 99) -> int:
@@ -616,6 +630,15 @@ def take_off(s: State, i: int, r: Robot, p: Piece) -> Piece:
     r.parts.remove(p)
     note(s, "off", robot=r.id, part=p.id)
     return fresh(p)
+
+
+def _answer(s: State, i: int, moment: str, gone: Piece | Robot) -> None:
+    """Tell a seat what is gone. What a workshop loses to that says so in the log (``answers``): the page shows it with the break."""
+    at = len(s.log or ())
+    fire(s, i, moment, gone=gone)
+    for event in (s.log or ())[at:]:
+        if event["what"] == "workshop":
+            event["answers"] = gone.id
 
 
 def settle(s: State) -> None:
@@ -648,9 +671,9 @@ def settle(s: State) -> None:
                 to_yard(s, p)
             if p.id != r.id:
                 for j in (0, 1):
-                    fire(s, j, "part_off", gone=p)
+                    _answer(s, j, "part_off", p)
         for i, r in broken:
-            fire(s, i, "ally_breaks", gone=r)
+            _answer(s, i, "ally_breaks", r)
     down = [i for i in (0, 1) if s.seats[i].life <= 0]
     if down and s.phase != "over":
         s.phase, s.asks = "over", []
@@ -718,6 +741,25 @@ def resolve_fight(s: State) -> None:
             fire_on(s, i, won, "wins")
 
 
+def water(m: Piece) -> int:
+    """How many more attacks a machine lasts that hits those who attack."""
+    return m.card.on["water"] - m.dmg
+
+
+def _guard(s: State, m: Piece) -> None:
+    """A machine of who is attacked hits each robot on its way there. That empties it a little each time."""
+    a, d = s.active, 1 - s.active
+    for x in s.sent:
+        strike(s, a, find(s, x)[1], m.card.on["guards"])
+        if s.log:
+            s.log[-1]["machine"] = m.id
+    m.dmg += 1
+    settle(s)
+    if water(m) <= 0 and s.phase != "over":
+        s.seats[d].machines.remove(m)
+        note(s, "dry", machine=m.id, seat=SEATS[d])
+
+
 def _set_out(s: State) -> None:
     """The robots sent are on their way: what their attack sets off, and what falls off them or breaks before they are there."""
     a, d = s.active, 1 - s.active
@@ -731,11 +773,8 @@ def _set_out(s: State) -> None:
             fire_on(s, a, find(s, x)[1], "attacks")
     if s.off:
         settle(s)
-    guards = sum(_read(s, d, "guards"))
-    if guards:
-        for x in list(s.sent):
-            strike(s, a, find(s, x)[1], guards)
-        settle(s)
+    for m in [m for m in s.seats[d].machines if "guards" in m.card.on]:
+        _guard(s, m)
     s.sent = [x for x in s.sent if has(s, x)]
 
 

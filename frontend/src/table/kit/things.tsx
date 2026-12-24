@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { NOT_YET, usePlay } from '../here';
 import type { Move } from '../types';
-import { endMoveOf, endWordOf, marksOnly, stopOf, thing } from './acting';
+import { endMoveOf, endWordOf, marksOnly, stopOf, thing, yesOf } from './acting';
 import { UNKNOWN, type Value } from './compare';
 import { useSeen, wayOf } from './foreseen';
 import { Skull, Question, Back, Tick } from './icons';
@@ -173,6 +173,9 @@ export interface MoveButtonProps {
   /** On a phone the first tap shows what it does and the second does it. Off: press and hold to see. `card`: it is drawn as
    * a card, which a mouse too may click only to look at. */
   twice?: boolean | 'card';
+  /** Of a card: what the second click does with it ("Take"), which stands under it from the first look on. Without it the move's
+   * label comes with the first click. */
+  verb?: string;
   autoFocus?: boolean;
   /** What pressing it does, explained as every sign is. */
   says?: string;
@@ -182,7 +185,7 @@ const NEW_MS = 300; // the click that brought a button up, or the second half of
 const NEAR = 24; // one so soon after it came, and no further from where the last press before it was
 
 /** A button for one move: resting on it previews it. Pressed and slid off, it does nothing. */
-export function MoveButton({ move, children, className = '', twice = false, autoFocus, says }: MoveButtonProps) {
+export function MoveButton({ move, children, className = '', twice = false, verb, autoFocus, says }: MoveButtonProps) {
   const play = usePlay();
   const { rest, make, bind, aimed, pointer, pressedAt } = play;
   const touched = useRef(false);
@@ -216,6 +219,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       ref={bind(`move:${move.id}`)}
       data-move={move.id}
       data-say={says}
+      data-own-touch={says && ''}
       className={`t-button ${className}`}
       autoFocus={autoFocus}
       aria-disabled={off || undefined}
@@ -241,7 +245,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       }}
     >
       {children ?? move.label}
-      {ready && (twice === 'card' ? <b className="t-again">{move.label}</b> : <small className="t-again-word">Tap again</small>)}
+      {twice === 'card' ? (ready || verb) && <b className="t-again" data-yet={ready ? undefined : ''}>{verb ?? move.label}</b> : ready && <small className="t-again-word">Tap again</small>}
     </button>
   );
 }
@@ -270,6 +274,9 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   if (!waits && !queued) count.current = gathered.size;
   const swaps = !!hold && table.moves.some((m) => m.kind === game.gathers?.kind && m.source === hold.source); // pulled out, it goes by itself: "Put back" would say the opposite
   const stop = sent ? null : stopOf(hold, asked);
+  const wants = hold?.source && hold.picked.length && !sent && !stop && !fires ? game.wants?.(hold.source, board) : undefined;
+  /** Touching the one thing that answers says yes; a button says so, beside the one that says no. */
+  const yes = hold || laying || waits || plays || marked ? undefined : yesOf(table.moves, table.ask, end), yesWord = yes && game.yesWord?.(yes, board);
   const back = !!laying && !laying.going && laid.size > 0; // Undo takes back what was laid last, before any move
   /** Who hurries the other side along must not end the turn that comes, nor let an attack through, by one press too many. */
   const calm = (e: MouseEvent<HTMLElement>) => {
@@ -285,7 +292,8 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   return (
     <div ref={own} className={`t-controls ${className}`} onClickCapture={calm}>
       {/* While a card is raised to answer them, the place of Undo puts it back. */}
-      {fires ? <button type="button" className="t-button t-undo" data-back="" onClick={drop}><span aria-hidden>↓</span> Put back</button> : !table.page?.watch && <button
+      {fires ? <button type="button" className="t-button t-undo" data-back="" onClick={drop}><span aria-hidden>↓</span> Put back</button>
+        : wants ? <button type="button" className="t-button t-undo" onClick={drop}><span aria-hidden>↶</span> Undo</button> : !table.page?.watch && <button
         type="button" className="t-button t-undo" aria-disabled={!(back || undo.can) || undefined}
         title={back ? 'Take the last one back' : undo.can ? 'Take the last move back' : undo.why ?? undefined}
         onClick={() => (back ? lay(null, true) : undo.can ? void undo.take() : note(waits || plays ? NOT_YET : undo.why ?? 'Nothing to undo', 'controls'))}
@@ -293,9 +301,11 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
         <span aria-hidden>↶</span> Undo
       </button>}
       {children}
+      {yes && yesWord && <MoveButton move={yes} className="t-yes">{yesWord}</MoveButton>}
       {fires ? <MoveButton move={fires} className="t-end">{(game.pickWord ?? labelOf)(fires, board)}</MoveButton>
         : laying ? <button type="button" className="t-button t-end" data-lays="" aria-disabled={!laying.ready || laying.going || undefined} onClick={makeLaid}>{laying.word}</button>
         : stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>{game.stopWord?.(stop, board) ?? 'Done'}</button>
+        : wants ? <span className="t-button t-end" data-wants="" role="status">{wants}</span>
         : hold && !sent && !swaps ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
           : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{(game.pickWord ?? labelOf)(marked, board)}</button>
           : end && count.current ? <button type="button" className="t-button t-end" onClick={() => !waits && !queued && makeAll(end)}>{game.gathers!.word(count.current)}</button>

@@ -10,7 +10,7 @@ from typing import Any, Optional
 from src.ai.core.fork import fork_for_seat
 from src.ai.mtg import port as P
 from src.ai.mtg.combat import may_block, resolve, snapshot_of
-from src.ai.mtg.hand import open_choice, person, placed
+from src.ai.mtg.hand import open_choice, person
 from src.ai.mtg.stops import controller_of, step_name
 from src.ai.mtg.words import Words, item_text, mode_texts
 from src.engine.casting_costs import add_mana_costs
@@ -183,7 +183,7 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
         out.update(warped=parse_warp_cost(text).to_string())
     if obj.zone == ZoneType.BATTLEFIELD:
         out.update(
-            damage=obj.state.damage, tapped=bool(obj.state.tapped), on=obj.state.attached_to,
+            damage=obj.state.damage, tapped=bool(obj.state.tapped), on=obj.state.attached_to, held=_held(state, obj),
             keywords=[said for k, said in SAID.items() if has_ability(obj, k, state)],
             counters={str(k): v for k, v in sorted(obj.state.counters.items(), key=lambda kv: str(kv[0])) if v and k != "loyalty"},
             level=_level(obj), ward=_ward(game, obj),
@@ -197,12 +197,21 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
 
 
 _HOLDS = re.compile(r"until this \w+ leaves the battlefield")
+_WITH = re.compile(r"exiled with this \w+")
 
 
 def _held_by(state: Any, obj: Any) -> Optional[str]:
     """Who keeps this card in exile for as long as they stand."""
     there = (state.objects[i] for i in state.zones["battlefield"].objects)
     return next((o.name for o in there if obj.id in o.state.exiled_with_source and _HOLDS.search(getattr(o.card_def, "text", "") or "")), None)
+
+
+def _held(state: Any, obj: Any) -> list[str]:
+    """The cards it keeps in exile, or that it counts there."""
+    text = getattr(obj.card_def, "text", "") or ""
+    if not (_HOLDS.search(text) or _WITH.search(text)):
+        return []
+    return [i for i in state.zones["exile"].objects if i in obj.state.exiled_with_source and not state.objects[i].state.face_down]
 
 
 _WARD = re.compile(r"^Ward[ —]+(?:Pay |Waterbend )?(.+?)\.?(?: \(|$)", re.M)      # its price, as printed
@@ -346,19 +355,20 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
     mine = me is not None and d is not None and d.seat == seat
     placing = active == seat and (mine and (d.kind == "attack" or step == "main1")
                                   or me is not None and me["going"] == "attack" and not declared.attackers)     # sent, not yet declared
-    if placing and not me["placed"]:    # nobody is sent yet: what each could meet is known all the same
+    sent = P.placed(game, seat) if placing else []
+    if placing and not sent:    # nobody is sent yet: what each could meet is known all the same
         could = _could(game, active, None)
         return {"by": "you", "stage": "placing", "result": None, "strikes": [], "could": could, "lanes": []} if could else None
     if not placing and not (step in _COMBAT and declared.attackers):
         return None
     if placing:
-        attacks, blocks, stage = [list(p) for p in me["placed"]], [], "placing"
+        attacks, blocks, stage = [list(p) for p in sent], [], "placing"
     else:
         attacks = [[a.attacker_id, a.defending_player_id] for a in declared.attackers]
         blocks = [[b.blocker_id, b.blocking_attacker_id] for b in declared.blockers]
         stage = "blocked"
         if step == "attackers" or (d is not None and d.kind == "block"):
-            stage, blocks = "attacked", [list(p) for p in placed(game, seat)] if active != seat and me is not None and (mine or me["going"] == "block") else []
+            stage, blocks = "attacked", [list(p) for p in P.placed(game, seat)] if active != seat and me is not None and (mine or me["going"] == "block") else []
         if declared.combat_damage_dealt:
             stage = "done"
         else:  # who left the battlefield is out of the fight

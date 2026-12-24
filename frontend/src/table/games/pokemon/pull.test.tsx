@@ -108,6 +108,27 @@ describe.each(['mouse', 'touch'])('with a %s, the Active is pulled by', (by) => 
   });
 });
 
+// The plate of the attack that is looked at went for the picture of what comes, and took the choice with it: "Phantom Dive: 200" pressed
+// again and again did nothing (on a phone, 2026-12-24).
+it('of two attacks on whom they are to hit, the second touch on one of them makes it', async () => {
+  const { board, moves } = recorded.fight, id = board.you.active as keyof typeof board.cards, blow = moves.find((m) => m.kind === 'attack')!, own = board.cards[id] as { attacks: object[] };
+  const { mine, theirs } = await sit('fight', {
+    board: { cards: { ...board.cards, [id]: { ...own, attacks: [...own.attacks, { ...own.attacks[0], name: 'Phantom Dive' }] } } },
+    moves: [...moves, { ...blow, id: 'attack|1', label: 'Phantom Dive: 200' }],
+  });
+  press(mine.querySelector('.pk-scan')!, 'touch');
+  press(theirs, 'touch');
+  const way = await waitFor(() => document.querySelectorAll<HTMLElement>('.t-choice-one')[1]);
+  await later(400);
+  for (let i = 0; i < 2; i++) {
+    point('pointerdown', way, [200, 700], 'touch');
+    point('pointerup', way, [200, 700], 'touch');
+    fireEvent.click(way, { detail: 1, clientX: 200, clientY: 700 });
+    await later(150);
+  }
+  expect(sent).toEqual(['attack|1']);
+});
+
 // It opened a sheet over the hand with words one knows, and a second press on the same bar put it back (critic, 2026-12-24).
 describe.each(['mouse', 'touch'])('with a %s, the Ability of a Benched Pokémon', (by) => {
   const tag = () => document.querySelector('.pk-bench[data-who=you] .pk-ability')!, word = 'Use Recon Directive';
@@ -144,9 +165,9 @@ describe.each(['mouse', 'touch'])('with a %s, the Ability of a Benched Pokémon'
 describe('a card of the hand that is asked for', () => {
   const ask = { words: 'Ultra Ball: discard 2 (2 of 2)', where: 'hand', options: recorded.fight.board.you.hand, picked: ['c0'], source: 'Ultra Ball', option_words: null, may_stop: null, lay: null, looked_at: [], final: [] as string[] };
   const [id] = ask.options, card = () => document.querySelector(`.pk-hand [data-thing=${id}]`)!;
-  const asked = (more: { chance?: boolean; final?: string[] } = {}) => sit('fight', {
-    board: { ask: { ...ask, final: more.final ?? [] } },
-    moves: ask.options.map((o) => ({ ...recorded.fallen.moves[0], id: `pick|${o}`, kind: 'pick', label: `Discard ${o}`, source: null, targets: [o], placement: null, chance: !!more.chance })),
+  const asked = (final: string[] = []) => sit('fight', {
+    board: { ask: { ...ask, final } },
+    moves: ask.options.map((o) => ({ ...recorded.fallen.moves[0], id: `pick|${o}`, kind: 'pick', label: `Discard ${o}`, source: null, targets: [o], placement: null })),
   });
 
   it('is the answer with one click where Undo takes it back', async () => {
@@ -155,8 +176,8 @@ describe('a card of the hand that is asked for', () => {
     await waitFor(() => expect(sent).toEqual([`pick|${id}`]));
   });
 
-  it.each([['something hidden is shown next', 'mouse', { chance: true }], ['the other side moves next', 'mouse', { final: [id] }], ['a finger has not seen it yet', 'touch', {}]])('is pointed out first where %s, and one button ends the whole choice', async (_, by, more) => {
-    await asked(more);
+  it.each([['it cannot be taken back', 'mouse', [id]], ['a finger has not seen it yet', 'touch', []]])('is pointed out first where %s, and one button ends the whole choice', async (_, by, final) => {
+    await asked(final);
     press(card(), by);
     const done = await screen.findByText('Discard 2');
     await later(100);

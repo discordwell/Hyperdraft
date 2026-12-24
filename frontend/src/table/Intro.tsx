@@ -1,10 +1,10 @@
-/** Two screens: a picture and few words each. It opens before a browser's first match of a game, and from the strip. */
+/** Two screens: a picture and few words each. They open from the strip ("How it plays"). */
 import { useEffect, useRef, useState } from 'react';
 import type { GameModule } from './module';
 import { Sheet } from './kit/Sheet';
 import { Words } from './kit/Words';
 
-export function Intro({ game, onClose, onLesson }: { game: GameModule; onClose: () => void; onLesson?: () => void }) {
+export function Intro({ game, onClose }: { game: GameModule; onClose: () => void }) {
   const [at, setAt] = useState(0);
   // Every visit draws its picture anew, over the one before; the next one is fetched while this one is read.
   const [visits, setVisits] = useState([{ n: 0, at: 0 }]);
@@ -33,7 +33,6 @@ export function Intro({ game, onClose, onLesson }: { game: GameModule; onClose: 
       <p className="t-intro-term" aria-live="polite">{term && <><b>{term}</b> {terms[term]}</>}</p>
       <div className="t-intro-foot">
         <span className="t-dots" aria-label={`${at + 1} of ${game.intro.length}`}>{game.intro.map((_, i) => <i key={i} data-on={i === at ? '' : undefined} />)}</span>
-        {onLesson && at === 0 && <button type="button" className="t-button" onClick={onLesson}>Show me on the table</button>}
         {at > 0 && <button type="button" className="t-button" onClick={() => turn(at - 1)}>Back</button>}
         <button ref={main} type="button" className="t-button t-main" onClick={() => (last ? onClose() : turn(at + 1))}>{last ? 'Play' : 'Next'}</button>
       </div>

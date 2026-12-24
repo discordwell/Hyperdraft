@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { PACE_MS, tellingOf } from '../../pace';
 import type { Step } from '../../types';
 import { beatOf, landsMs, roomNow, type CatBeat } from './beats';
+import { countMs } from './count';
 import { layoutOf } from './layout';
 import type { CatsBoard, Trick } from './types';
 
@@ -42,6 +43,21 @@ it('has who drives others off lie there before they run', () => {
     const steps = [{ ...step, n: 0, by: null, board }, { ...step, n: 1, by, kind: 'answer', board: { ...board, phase: 'lead', trick: null }, beats }] as unknown as Step<CatsBoard>[];
     const told = tellingOf(steps, 1, { beat: beatOf, dies: () => false }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
     expect(told.beats[0] * PACE_MS, `${by} ${side}`).toBeGreaterThan(landsMs(told.inside[0].beat as CatBeat, board.trick, roomNow()));
+  }
+});
+
+it('shows who filled a bowl when that one is down there, then has them sick, and only then counts what it costs', () => {
+  for (const by of ['you', 'foe'] as const) for (const side of ['you', 'foe'] as const) for (const lies of ['you', 'foe'] as const) {
+    const board = { phase: 'answer', cards: { dinners: { owner: 'foe' }, b: { owner: side } }, trick: { by, lead: 'dinners', winner: by } } as unknown as CatsBoard;
+    const beats = [{ kind: 'lies', cat: 'dinners', side: lies, place: 'bowl', set: {} }, { kind: 'fills', cat: 'dinners', side, place: 'bowl', set: {} }, { kind: 'sick', side, set: { [`${side}.sick`]: true } }, { kind: 'falls', side, gains: { [side]: [['a', { bowl: -4 }], ['b', { bowl: -4 }], ['dinners', { bowl: -1 }]] }, set: { [`${side}.score`]: -5 } }];
+    const step = { source: null, targets: [], placement: null, undoes: null, beats: [] };
+    const steps = [{ ...step, n: 0, by: null, board }, { ...step, n: 1, by, kind: 'answer', board: { ...board, phase: 'lead', trick: null }, beats }] as unknown as Step<CatsBoard>[];
+    const told = tellingOf(steps, 1, { beat: beatOf, dies: () => false }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 }), [comes, fills, sick, falls] = told.beats.map((part) => part * PACE_MS), who = `${by} moves, ${side} is sick, he lies at ${lies}`;
+    expect(comes, who).toBeGreaterThan(landsMs(told.inside[0].beat as CatBeat, board.trick, roomNow()));
+    expect(fills, who).toBeGreaterThan(300);
+    expect(sick, who).toBeGreaterThan(760); // the voice `splat` comes at 720
+    expect(falls, who).toBeGreaterThanOrEqual(countMs(3) - 5);
+    expect(fills + sick + falls, who).toBeLessThan(2100);
   }
 });
 

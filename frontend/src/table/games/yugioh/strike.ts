@@ -46,6 +46,8 @@ export interface Strike {
   life?: { x: number; y: number; w: number; h: number };
   /** Whose life it takes from, and where that stands. */
   takes: { x: number; y: number; much: number }[];
+  /** It takes the last of a life, there and then: it stays at it until `goOn`, and what flies off comes as the court breaks (Ruin.tsx). */
+  ends?: boolean;
 }
 
 const animates = (el: HTMLElement | null): el is HTMLElement => !!el && typeof el.animate === 'function';
@@ -87,19 +89,20 @@ export function poise(body: HTMLElement | null, kind: BlowKind, way: -1 | 1, bac
   };
 }
 
-/** Sets the whole blow going; gives back how to take back what has not happened yet. */
-export function strike(s: Strike): () => void {
+/** Sets the whole blow going; gives back how to take back what has not happened yet, and how one that stays at the life it has ended goes home. */
+export function strike(s: Strike): { undo: () => void; goOn: () => void } {
   const met = s.whole * MEETS / 1000, stops = !s.falls.to && !!s.to;
   say(s.kind, { after: Math.max(0, met - LEADS[s.kind]), gain: -5 + s.hard * 5, pan: s.pan });
   say(stops && !s.falls.from ? 'blocked' : s.hard > 0.62 ? 'slam' : s.hard > 0.24 ? 'hit' : 'graze', { after: met, gain: (s.hard > 0.62 ? (s.hard - 1) * 6 : 0) - (s.life && s.way === 1 ? 4 : 0), pan: s.pan }); // your own life says `hurt` at the same moment: one blow, not two
-  if (still()) return () => {};
+  let own: Animation | undefined, stays = !!s.ends;
+  if (still()) return { undo: () => {}, goOn: () => {} };
   const { way, whole, hard } = s, near = NEAR.has(s.kind), meets = whole * MEETS, holds = whole * (HOLDS - MEETS), blocked = stops;
   const y = (part: number, body: HTMLElement) => `0 ${(way * part * body.offsetHeight).toFixed(1)}px`;
   if (animates(s.from)) {
     const b = s.from, turn = swings(s.kind), poised = getComputedStyle(b), stood = Math.abs(parseFloat(poised.translate.split(' ')[1]) || 0) / (b.offsetHeight || 1);
     const back = Math.max(near ? 0.2 + hard * 0.14 : 0.1 + hard * 0.05, stood + (near ? 0.1 : 0.02)); // from where it stood waiting
     const hit = near ? (s.life ? 0.3 : 0.2) : s.life ? 0.14 : 0.07, after = s.falls.from ? -0.5 : blocked ? -0.34 : near ? 0.24 : -0.12;
-    fromNow(b.animate([
+    own = fromNow(b.animate([
       { translate: poised.translate, scale: poised.scale, rotate: poised.rotate, easing: 'cubic-bezier(.2, .7, .4, 1)' },
       { translate: y(-back, b), scale: near ? '.97' : '1.05', rotate: `${way * turn}deg`, offset: BACK, easing: 'cubic-bezier(.7, 0, 1, .7)' },
       { translate: y(hit, b), scale: near ? '1.07' : '1', rotate: `${-way * turn * 0.8}deg`, offset: MEETS, easing: 'linear' },
@@ -121,11 +124,19 @@ export function strike(s: Strike): () => void {
   const timer = setTimeout(() => {
     const push: Way = [0, way];
     jolt(push, blocked ? 2 + hard * 3 : 2 + hard * 9);
+    if (stays) own?.pause();
+    if (s.ends) return;
     if (s.falls.from || !blocked) chips(s.at.x, s.at.y, [0, s.falls.from && !s.falls.to ? -way : way], hard, s.falls.from && !s.falls.to ? s.colours.from : s.colours.to);
     if (s.life) chips(s.life.x + s.life.w * 0.3, s.life.y, [1, way * 0.3], hard * 0.7, s.colours.to);
     if (blocked) chips(s.at.x, s.at.y, [0, -way], 0.12 + hard * 0.3, ['#fff6d8', '#ffdf8a', '#ffffff']);
     dust(s.life ?? footOf(s.to ?? s.from), hard * 0.7);
     for (const life of s.takes) streak(s.at, life, '#ff3d30', Math.max(120, whole - meets), life.much);
   }, meets);
-  return () => clearTimeout(timer);
+  return {
+    undo: () => clearTimeout(timer),
+    goOn: () => {
+      stays = false;
+      if (own?.playState === 'paused') own.play();
+    },
+  };
 }

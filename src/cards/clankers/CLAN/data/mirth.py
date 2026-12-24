@@ -152,9 +152,9 @@ CARDS = (
 DECKS = (
     C.DeckList("mirth", "Mirth", "MIRTHBOT-1", "Build many small robots that make each other stronger, and attack with all of them at once.",
                "Hum-Swarm Alpha", (
-        *["Sparkbot"] * 3, *["Whirring Initiate"] * 3, *["Linked Crawler"] * 3, *["Magenta Buzzer"] * 3,
+        *["Sparkbot"] * 3, *["Whirring Initiate"] * 3, *["Linked Crawler"] * 2, *["Magenta Buzzer"] * 3,
         *["Affection-Bot"] * 2, *["Skitterswarm"] * 3, *["Crowd Marcher"] * 2, *["Joyful Walker"] * 2,
         *["Quickforge Drudge"] * 2, *["Hum-Swarm Alpha"] * 3, *["Joybuzzer"] * 3, *["Scout Drone"] * 2,
-        *["Tickle-Saw"] * 2, *["Affection Module"] * 2, *["Joybomb"] * 2, "Swarm Surge",
+        *["Tickle-Saw"] * 2, *["Affection Module"] * 2, *["Joybomb"] * 2, *["Swarm Surge"] * 2,
         *["Mass-Production Line"] * 2)),
 )

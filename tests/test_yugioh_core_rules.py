@@ -332,6 +332,48 @@ def test_hard_does_not_end_its_turn_with_a_weak_monster_before_a_king(hand):
         assert not kings or all(m.pos != Y.ATK or m.card.name != "The White Stone of Legend" for m in d.mons(0))
 
 
+def test_hard_keeps_a_monster_between_itself_and_the_blow_even_when_it_is_losing():
+    """At 2100 before two attackers it spent its summon on Exiled Force and stood there with an empty field (a match on 2026-12-24): what is
+    usually done counted for as much as in an open match, and no move could make up for it any more."""
+    hand, spent = ["Command Knight", "Exiled Force", "Don Zaloog", "Don Zaloog"], ["Elemental HERO Wildheart", "Premature Burial", "Reinforcement of the Army"]
+    s = Scene(hand=hand, theirs=["Dekoichi the Battlechanted Locomotive", "Blade Knight"], their_hand=["Sangan"], their_backs=["Mystical Space Typhoon", "Snatch Steal"],
+              grave=spent, their_grave=["Heavy Storm", "Book of Moon"], deck=[n for n in DECKS["warrior"].main if n not in hand + spent], their_deck=DECKS["goat"].main[5:],
+              life=(2100, 8000), turn=9, plain=False)
+    assert sum(bool(turn_of_hard(s, n).mons(0)) for n in range(8)) >= 6  # it was 0
+
+
+def reaper_before_a_dragon() -> Scene:
+    """Turn 6 of a match against Hard (2026-12-24), from its own side."""
+    hand, backs, spent = ["Premature Burial"], ["Nobleman of Crossout", "Mirror Force", "Mystical Space Typhoon"], ["Ring of Destruction", "Sakuretsu Armor"]
+    out = hand + backs + spent + ["Spirit Reaper", "Dekoichi the Battlechanted Locomotive"]
+    return Scene(mine=["Spirit Reaper", "Dekoichi the Battlechanted Locomotive"], theirs=["Masked Dragon"], hand=hand, backs=backs, grave=spent,
+                 their_hand=["Blue-Eyes White Dragon", "Cards of Consonance"], their_grave=["Blizzard Dragon", "Luster Dragon", "Call of the Haunted"],
+                 deck=[n for n in DECKS["goat"].main if n not in out], their_deck=DECKS["dragon"].main[7:], life=(5100, 4500), turn=6, plain=False)
+
+
+def test_hard_lays_down_what_only_loses_life_standing():
+    """Nothing can hurt Spirit Reaper lying down; it stood there at 300 before Masked Dragon two turns running, and that cost 2200 life."""
+    for n in range(3):
+        d = turn_of_hard(reaper_before_a_dragon(), n)
+        stands = {m.card.name: m.pos for m in d.mons(0)}
+        assert stands.get("Spirit Reaper") == Y.DEF or not d.mons(1), stands
+
+
+@pytest.mark.parametrize("mine, theirs, up, lies", [
+    ("Spirit Reaper", "Masked Dragon", [], True),
+    ("Marshmallon", "Luster Dragon", [], True),
+    ("Dekoichi the Battlechanted Locomotive", "Luster Dragon", [], True),  # it falls either way, and 500 life with it
+    ("Dekoichi the Battlechanted Locomotive", "Masked Dragon", [], False),
+    ("Luster Dragon", "Masked Dragon", [], False),
+    ("Giant Germ", "Luster Dragon", [], False),  # it is there to be struck down
+    ("Spirit Reaper", "Luster Dragon", ["Gravity Bind"], False),  # level 4 may not attack: nothing is spared
+])
+def test_what_is_better_laid_down_before_the_turn_ends(mine, theirs, up, lies):
+    s = Scene(mine=[mine], theirs=[theirs], up=up)
+    s.d.summoned = True
+    assert bot.lies_down(s.d, 0) == (("turn", mine, ()) if lies else None)
+
+
 def test_a_monster_that_struck_on_its_own_turn_may_strike_for_whoever_takes_it():
     """Taken by Snatch Steal after it had attacked, it was refused: "It has attacked"."""
     s = Scene(theirs=["Luster Dragon"], hand=["Snatch Steal"], first=1).do("attack", "their Luster Dragon").do("end")

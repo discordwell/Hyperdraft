@@ -87,6 +87,7 @@ const PAINTS = `<defs>
 <linearGradient id="clk-brass" x1="-1" y1="-1" x2="1" y2="1" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f3d48a"/><stop offset=".5" stop-color="#b98a2e"/><stop offset="1" stop-color="#6f4c12"/></linearGradient>
 <radialGradient id="clk-glass" cx="-.2" cy="-.3" r="1.2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#efe3c6"/></radialGradient>
 <radialGradient id="clk-glass-off" cx="-.2" cy="-.3" r="1.2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d3cdbd"/><stop offset="1" stop-color="#b7b1a2"/></radialGradient>
+<radialGradient id="clk-glass-poor" cx="-.2" cy="-.3" r="1.2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#eed9c8"/><stop offset="1" stop-color="#d8b7a3"/></radialGradient>
 </defs>`;
 if (typeof document !== 'undefined' && !document.getElementById('clk-paints')) {
   const box = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -104,7 +105,7 @@ const VIEW = '-1.2 -1.2 2.4 2.4';
 const tall = (n: Number_, one: number, more: number) => (String(n).length > 1 ? more : one);
 
 /** One sign, plain. A blade turns under its number; a nut that is `gone` is cracked in two. */
-function Plain({ kind, n, off = false, gone = false }: { kind: SignKind; n: Number_; off?: boolean; gone?: boolean }) {
+function Plain({ kind, n, off = false, poor = false, gone = false, ink = poor ? '#b3240c' : off ? '#77736a' : '#20292c' }: { kind: SignKind; n: Number_; off?: boolean; /** More than there is to pay with: red, and never grey, which is who must wait for the next turn (2026-12-24). */ poor?: boolean; gone?: boolean; /** Of a dial's number. */ ink?: string }) {
   if (kind === 'blade') {
     return (
       <>
@@ -143,9 +144,9 @@ function Plain({ kind, n, off = false, gone = false }: { kind: SignKind; n: Numb
   return (
     <svg viewBox={VIEW}>
       <circle r="1.08" fill="url(#clk-brass)" stroke="#3e2a0a" strokeWidth=".04" />
-      <circle r=".88" fill={`url(#clk-glass${off ? '-off' : ''})`} />
+      <circle r=".88" fill={poor ? 'url(#clk-glass-poor)' : `url(#clk-glass${off ? '-off' : ''})`} />
       <path d={TICKS} stroke="rgba(50,44,34,.55)" strokeWidth=".06" />
-      <Digits n={n} high={tall(n, 1.04, 0.9)} ink={off ? '#77736a' : '#20292c'} />
+      <Digits n={n} high={tall(n, 1.04, 0.9)} ink={ink} />
     </svg>
   );
 }
@@ -163,6 +164,8 @@ export interface SignProps {
   /** That waits for the next turn, and is none of what the move at hand does: it is grey, as whoever must wait is, and its ring broken. */
   later?: boolean;
   off?: boolean;
+  /** A price that cannot be paid. */
+  poor?: boolean;
   /** Turns: a robot that can go. */
   turns?: boolean;
   /** Where in the board the number stands: its changes fly off it. */
@@ -176,26 +179,38 @@ export interface SignProps {
   children?: ReactNode;
 }
 
+const CHALK = <path d="M1.253 0.530A1.36 1.36 0 1 1 1.261 -0.508M-0.859 1.180A1.46 1.46 0 1 1 0.999 1.064M-0.617 -1.411A1.54 1.54 0 1 1 -0.224 1.524" />;
 const written = (v: unknown): Number_ => (isUnsure(v) ? '?' : typeof v === 'number' || typeof v === 'string' ? v : '?');
 
-export function Sign({ kind, n, next, gone = false, went = false, later = false, off, turns, side = 1, size, className = '', style, label, children }: SignProps) {
+export function Sign({ kind, n, next, gone = false, went = false, later = false, off, poor, turns, side = 1, size, className = '', style, label, children }: SignProps) {
   const changes = next !== undefined && (gone || isUnsure(next) || next !== n);
   return (
     <span
       className={`clk-sign ${className}`} data-kind={kind} data-turns={turns ? '' : undefined} data-next={changes ? '' : undefined}
       style={size ? { ...style, fontSize: size } : style} role={label ? 'img' : undefined} aria-label={label ? `${label} ${written(n)}${changes && !went ? `, would be ${gone ? 0 : written(next)}` : ''}` : undefined}
     >
-      <span className="clk-front"><Plain kind={kind} n={written(n)} off={off} gone={gone && !changes} /></span>
+      <span className="clk-front"><Plain kind={kind} n={written(n)} off={off} poor={poor} gone={gone && !changes} /></span>
       {changes && (
         <span className="clk-will t-then" data-side={side} data-gone={gone ? '' : undefined} data-went={went ? '' : undefined}>
           <Plain kind={kind} n={written(next)} gone={gone} off={later} />
           <svg className="clk-ring" viewBox="-1.8 -1.8 3.6 3.6">
             {later ? <circle r="1.46" pathLength="22" strokeDasharray="1.1 .9" />
-              : <path d="M1.253 0.530A1.36 1.36 0 1 1 1.261 -0.508M-0.859 1.180A1.46 1.46 0 1 1 0.999 1.064M-0.617 -1.411A1.54 1.54 0 1 1 -0.224 1.524" />}
+              : CHALK}
           </svg>
         </span>
       )}
       {children}
+    </span>
+  );
+}
+
+/** What a card costs. What it will cost once the move at hand is made (`then`) stands in its place, in chalk: beside it there is another card. */
+export function Price({ n, then, off, poor }: { n: number; then?: unknown; off?: boolean; /** There is not so much compute. */ poor?: boolean }) {
+  const other = typeof then === 'number' && then !== n ? then : null;
+  return (
+    <span className="clk-sign clk-price" data-kind="dial" data-then={other ?? undefined}>
+      <span className="clk-front"><Plain kind="dial" n={other ?? n} off={other === null && off} poor={other === null && poor} ink={other === null ? undefined : other < n ? '#1f6b48' : '#b3300f'} /></span>
+      {other !== null && <svg className="clk-ring" viewBox="-1.8 -1.8 3.6 3.6">{CHALK}</svg>}
     </span>
   );
 }

@@ -248,8 +248,12 @@ class Yugioh(TableGame):
                 cards[m.id] = {"name": "Face-down monster", "hidden": True, "kind": Y.MONSTER, **now}
                 return m.id
             now |= {"atk": Y.attack_of(d, m), "def": Y.defence_of(d, m), "printed": [m.card.atk, m.card.df],
-                    "held_by": [b.id for s in (0, 1) for b in d.backs(s) if b.on == m.id],
+                    "held_by": [b.id for s in (0, 1) for b in d.backs(s) if b.on == m.id], "raised_by": Y.raised_by(d, m),
                     "charge": max(m.mark, 0) if m.card.use is not None else 0, "used": m.card.use is not None and m.card.each_turn and m.used == d.turn, "home": None if m.home < 0 else "you" if m.home == me else "foe"}
+            if m.pos == SET and side == me:
+                then = d.copy()
+                Y.turn_up(then, then.mon(m.id), Y.ATK)
+                now["turned_up"] = Y.attack_of(then, then.mon(m.id))
             if side == d.active and m.pos != SET:
                 no = Y.why_no_attack(d, m)
                 now["ready"], now["why_not"], now["idle"] = no is None, no, idle(m.id, side)
