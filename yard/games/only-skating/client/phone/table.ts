@@ -57,8 +57,8 @@ export const TOP = { edge: 8, foot: 48 } as const;
 const HER_TALLEST = 1.12;
 /** A foe's part of the stone, PLATE_W wide or as wide as its chips ask, inside its own part of the width. */
 const PLATE_W = 170;
-/** The least a foe's part is wide: three figures of health and a little of its bar. */
-const PLATE_HOLDS = 62;
+/** And the least of it one of a crowd has where they have the room: three figures of health and a shield beside them, and a price of three figures on LAND. */
+const PLATE_HOLDS = 70;
 /** What a foe will do, over his head (../does.tsx), in px of the page as drawn: his splash's height and a deed's, the same where a crowd stands, and how far they reach to a side. */
 export const OVER_HEAD = { splash: 43, deed: 28, crowd: 27, gap: 3, half: 44 } as const;
 /** How far a foe's head reaches to a side, as a share of his height: an intent beside it ends there. */
@@ -342,10 +342,12 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const joint = Math.round(W * JOINT), each = Math.min(PLATE_HOLDS + apart, (part.to - joint) / Math.max(1, order.length));
   const mids = spread(order.map((p) => p.x), each, part.to - each / 2, joint + each / 2);
   const bounds = new Map(order.map((p, i) => [p.uid, { lo: i === 0 ? joint : (mids[i - 1]! + mids[i]!) / 2, hi: i === order.length - 1 ? part.to : (mids[i]! + mids[i + 1]!) / 2 }]));
+  // Of a crowd all are as narrow as the narrowest.
+  const most = order.length >= CROWDED ? Math.min(...[...bounds.values()].map((b) => b.hi - b.lo)) : Infinity;
   const handX = Math.round(HAND.from * k), handTo = Math.round(W - HAND.off * k);
   const places = foes.map((f) => {
     const p = byUid.get(f.uid)!, { lo, hi } = bounds.get(f.uid)!;
-    const w = Math.round(Math.max(PHONE.tap, Math.min(Math.max(PLATE_W * k, PLATE_ONE_ROW + PLATE_CHIP * (f.chips ?? 0)), hi - lo - apart)));
+    const w = Math.round(Math.max(PHONE.tap, Math.min(Math.max(PLATE_W * k, PLATE_ONE_ROW + PLATE_CHIP * (f.chips ?? 0)), Math.min(most, hi - lo) - apart)));
     return { x: Math.round(clamp(p.x - w / 2, Math.max(joint + apart / 2, lo + apart / 2), Math.min(part.to, hi - apart / 2) - w)), y: stoneY, w, h: kerb.stone - Math.round(LINES.stands * k) };
   });
   const row = [...places].sort((a, b) => a.x - b.x);

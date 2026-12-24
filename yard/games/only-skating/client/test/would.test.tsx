@@ -334,7 +334,7 @@ describe.each([
       if (p === undefined || more.length > 0 || seen >= 3) continue;
       const left = after(state, p.key).run.hp;
       if (left >= state.run.hp) continue;
-      expect(written(await page(state, phone, p.card)).get(valueField.hp(FIG.hero)), card).toEqual({ is: String(state.run.hp), would: String(left) });
+      expect(written(await page(state, phone, p.card)).get(valueField.hp(FIG.hero)), card).toEqual({ is: null, would: String(left) });
       seen++;
     }
     expect(seen).toBeGreaterThan(0);

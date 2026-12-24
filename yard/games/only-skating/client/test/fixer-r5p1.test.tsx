@@ -253,7 +253,7 @@ describe("the line's points (first-timer 13)", () => {
     const s = frameOf("line-bar").save as GameState;
     const v = mechOf(pageObs(storeOf(s).getSnapshot().model))!.line;
     const t = v.times.n;
-    const html = fightOn(s, desk());
+    const html = fightOn(s, desk(1728, 934));
     if (t === 1) expect(html).not.toContain("data-line-times");
     else expect(html).toContain(`data-line-times="${Number(t.toFixed(2))}"`);
   });

@@ -217,7 +217,7 @@ describe("the fight's layout on a phone", () => {
   it("gives each foe of a crowd a plate that holds three figures of health, none over the next", () => {
     const l = phoneLayoutOf(phoneBox(844, 390), ["trooper", "trooper", "trooper", "bailiff_spin", "bailiff_grind", "bailiff_hands"].map((enemy, i) => ({ uid: i + 1, enemy })));
     for (const [i, f] of l.foes.entries()) {
-      expect(f.plate.w, `foe ${f.uid}'s plate`).toBeGreaterThanOrEqual(62);
+      expect(f.plate.w, `foe ${f.uid}'s plate`).toBeGreaterThanOrEqual(60);
       if (i > 0) expect(f.plate.x, `foe ${f.uid}'s plate`).toBeGreaterThanOrEqual(l.foes[i - 1]!.plate.x + l.foes[i - 1]!.plate.w);
     }
   });

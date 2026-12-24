@@ -51,7 +51,7 @@ function BlockOn(props: { readonly figure: FigureId; readonly n: number; readonl
   if (n <= 0 && !would) return null;
   return (
     <span {...tip} data-shield={figure} role="img" aria-label={BLOCK_TIP(n).title} style={{ display: "flex", ...props.style }}>
-      <Shield h={props.h} says={says === UNSURE ? "?" : String(says)} would={would} attrs={would ? { "data-would": String(then) } : { "data-value-of": valueField.block(figure) }} />
+      <Shield h={props.h} says={says === UNSURE ? "?" : String(says)} would={would} attrs={{ "data-value-of": valueField.block(figure), ...(would ? { "data-would": String(then) } : {}) }} />
     </span>
   );
 }
@@ -64,7 +64,7 @@ function HerPlate(props: { readonly plate: PlateModel; readonly marks: readonly 
   return (
     <div {...tip} data-plate-of={p.figure} data-plate-owner={p.owner} data-tip-clear="" data-region="health" role="group" aria-label={`${props.name}, health ${p.hp} of ${p.maxHp}`} style={{ position: "absolute", willChange: "transform", left: u(at.x), top: u(at.feet - at.field), width: u(at.to - at.x), height: u(at.field), display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
       <span style={{ ...STENCIL, fontSize: u(at.hp), lineHeight: 0.86, marginBottom: "calc(-0.07em - 3px)" }}>
-        {would ? <span data-would={String(props.then)} style={WOULD_LINE}>{props.then === UNSURE ? "?" : props.then}</span> : <span data-value-of={valueField.hp(FIG.hero)}>{p.hp}</span>}
+        <span data-value-of={valueField.hp(FIG.hero)} {...(would ? { "data-would": String(props.then), style: WOULD_LINE } : {})}>{would ? (props.then === UNSURE ? "?" : props.then) : p.hp}</span>
       </span>
       <Plasters hp={p.hp} max={p.maxHp} wide={wide * k} h={at.field * k} />
       <BlockOn figure={p.figure} n={p.block} then={props.blockThen} h={at.shield.h} style={{ position: "absolute", left: u(at.shield.x - at.x), bottom: 0 }} />

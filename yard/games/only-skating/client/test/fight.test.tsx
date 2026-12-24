@@ -488,7 +488,7 @@ describe("the line's sum on the page", () => {
   it("comes to what a landing deals, with plain cards and tricks in one line", () => {
     const spin = tricksOf("spin")[0]!;
     const s = lay(troopers(), ["ollie", spin, "ollie", "brace", "brace"], ["ollie", spin, "ollie"], 9);
-    const m = page(s);
+    const m = page(s, [1728, 934]);
     const read1 = (of: string): number => {
       const at = m.indexOf(`data-value-of="${of}"`);
       expect(at, of).toBeGreaterThan(-1);
