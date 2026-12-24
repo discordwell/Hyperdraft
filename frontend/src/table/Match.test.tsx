@@ -136,6 +136,47 @@ describe('a match in the page', () => {
     await waitFor(() => expect(screen.queryByLabelText('Imp')).toBeNull());
   });
 
+  // One press on "Pay 3 life" at 3 life was the end of the match, and nothing takes that back (the critic, Magic, 2026-12-24).
+  describe('a move that loses the match for whoever makes it takes a second press', () => {
+    const lethal = move('lethal', { kind: 'pick', label: 'Pay 3 life', targets: ['imp'] });
+    beforeEach(() => {
+      const answer = fetch;
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        if (!url.endsWith('/move') || JSON.parse(init!.body as string).line === undefined) return answer(url, init);
+        return new Response(JSON.stringify({ ...(first as Page), steps: [], loses: true }));
+      });
+    });
+
+    it('a button', async () => {
+      first = page([step(0, board())], { ask: 'choice', moves: [lethal, move('no', { kind: 'pick', label: 'Discard a card' })] });
+      render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+      const pay = await screen.findByRole('button', { name: 'Pay 3 life' });
+      pushButton(pay);
+      await screen.findByText('Once more');
+      expect(moves()).toEqual([]);
+      await act(async () => { await new Promise((done) => { setTimeout(done, 320); }); }); // the second half of a double click is no second press
+      pushButton(screen.getByRole('button', { name: /^Pay 3 life/ }));
+      await waitFor(() => expect(moves()).toEqual(['lethal']));
+    });
+
+    it('a card let go on a target', async () => {
+      await sit();
+      const drag = () => {
+        under(screen.getByLabelText('Imp'));
+        point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+        point('pointermove', window, 40, 100);
+        point('pointermove', window, 50, 20);
+        point('pointerup', window, 50, 20);
+      };
+      drag();
+      await screen.findByText('Once more');
+      expect(moves()).toEqual([]);
+      await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'));
+      drag();
+      await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+    });
+  });
+
   // A creature held over the draft's table emptied the page: its strength hung on hidden cards, and the drawing did not know that (the critic, 2026-12-24).
   it('what a move would do may trip a drawing: the board stands again at once, and the move can be made without that picture', async () => {
     first = { ...page([step(0, board())]), id: 'trips' }; // what tripped is remembered for its match
