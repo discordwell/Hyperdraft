@@ -4,19 +4,21 @@
 // here (`pageNeeds`, first.ts), and one that did not come is asked for until it does.
 
 import type { ComponentType } from "react";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { later, useLater } from "../../../packages/shell/src/app/later.ts";
 import type { Route, View, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { Barred } from "./barred.tsx";
+import { Corner } from "./corner.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { lastDoor, layerOf } from "./grid.tsx";
 import { RestedOver, SceneOver, overPictures } from "./over.tsx";
+import { mapPlace } from "./map-over.tsx";
 import { drawerKey } from "./pile.tsx";
 import type { Model, PagesBetween, Shape } from "./shape.tsx";
-import { pageObs } from "./shape.tsx";
+import { DRAWER, pageObs } from "./shape.tsx";
 import { BOARDS_DRESS } from "./skin/boards.tsx";
 import { sceneOf } from "./table.tsx";
 
@@ -81,6 +83,19 @@ function byForm(name: keyof PagesBetween): View<Shape> {
   };
 }
 
+/** Whether the page she is on is the act's map itself, with no scene over it. */
+const onMap = (m: Model): boolean => route(m).view === "run" && m.scene >= overPictures(m).length;
+
+/** The map called up over the page. Where the page under the deck is the map, that page is what she asked for. */
+const MapUp = byForm("map");
+function MapDrawer(props: Props) {
+  const here = onMap(props.model), { send } = props;
+  useLayoutEffect(() => {
+    if (here) send({ kind: "drawer", open: null });
+  }, [here, send]);
+  return here ? null : <MapUp {...props} />;
+}
+
 /** The fight by form: phone/fight.tsx's on a phone box, the desk's elsewhere. */
 function FormedFight(props: Props) {
   return props.box.form === "phone" ? <PhoneFight {...props} /> : <Fight {...props} />;
@@ -95,8 +110,7 @@ export function viewsOf(_dress: Dress | null): Views<Shape> {
   return {
     part: PAGES,
     title: Cover,
-    newRun: Cover,
-    deals: BOARDS_DRESS,
+    deals: { ...BOARDS_DRESS, Page: Cover },
     run: byForm("run"),
     layer: layerOf,
     fight: FormedFight,
@@ -104,13 +118,15 @@ export function viewsOf(_dress: Dress | null): Views<Shape> {
     rest: byForm("rest"),
     services: { fence: byForm("fence"), study: byForm("study") },
     ending: byForm("ending"),
-    drawers: { deck: byForm("deck"), draw: byForm("draw"), discard: byForm("discard"), map: byForm("map") },
+    drawers: { deck: byForm("deck"), draw: byForm("draw"), discard: byForm("discard"), map: MapDrawer },
+    full: { [DRAWER.map]: mapPlace },
+    corner: (props) => <Corner {...props} isMap={onMap(props.model)} />,
     drawerRoom: (name, m, box) => PAGES.now().it?.drawerRoom(name, m, box) ?? null,
     drawerKey: (key, m) => (route(m).view === "fight" ? drawerKey(key, m) : null),
     route,
     // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1);
-    // a rest the run went straight on from, over the fight it came to.
-    over: (m) => (m.scene < overPictures(m).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: SceneOver } : m.rest !== null && route(m).view === "fight" ? { name: "rested", view: RestedOver } : null),
+    // a rest the run went straight on from, over the fight it came to. The corner stays live over both (`bar`).
+    over: (m) => (m.scene < overPictures(m).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: SceneOver, bar: true } : m.rest !== null && route(m).view === "fight" ? { name: "rested", view: RestedOver, bar: true } : null),
     stage: (m, box) => sceneOf(m, box),
     keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
   };

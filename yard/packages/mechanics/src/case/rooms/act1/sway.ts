@@ -3,7 +3,7 @@
 
 import type { EncSim } from "@yard/core";
 import { defOf, emitMech } from "@yard/core";
-import { keep, roomOf } from "../rule.ts";
+import { keep, roomOf, saysLeft } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
 /** At how much he falls. For the test players: what each costs them, in health, and what is lost past `kind` (who owes you one). */
@@ -35,10 +35,12 @@ export const swayRule: RoomRule<Pole | null> = {
   },
   counter: (_es, s) => s?.sway ?? 0,
   hears: { sway: { apply: (es, s, n) => shake(es, s, n), text: (n) => `shake the pole, ${n} Sway` } },
-  observe: (es, s) => ({ sway: s?.sway ?? 0, left: { n: dataOf(es).falls - (s?.sway ?? 0), of: dataOf(es).falls } }),
+  observe: (es, s) => {
+    const [sway, of] = [s?.sway ?? 0, dataOf(es).falls];
+    return { sway, left: { n: of - sway, of, says: `${of - sway} more, and he comes down` } };
+  },
   narrate: (now) => {
-    const { sway, left } = now as { readonly sway: number; readonly left: { readonly n: number; readonly of: number } };
-    return [`The pole: ${sway} Sway. ${left.n} more, and he comes down.`];
+    return [`The pole: ${(now as { readonly sway: number }).sway} Sway.`, ...saysLeft(now)];
   },
   carries: true,
   value: (es, s) => {

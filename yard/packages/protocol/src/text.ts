@@ -347,7 +347,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   for (const b of v.beats) {
     const together = b.steps.length > 1;
     if (together) lines.push(b.any === true ? "  Any one of these is enough:" : "  Together, in any order:");
-    for (const s of b.steps) lines.push(`${together ? "  " : ""}${step(s, `${++n}. `, b.state === "open")}`);
+    const shut = b.nextTurn === true ? `. It opens the turn after${n === 0 ? "" : ` ${n}`} is done` : "";
+    for (const s of b.steps) lines.push(`${together ? "  " : ""}${step(s, `${++n}. `, b.state === "open")}${shut}`);
   }
   // Rule 28 (ruling 10): what no open step took, held until the next beat opens.
   if (v.held.symbols.length + v.held.wilds > 0) lines.push(`  Held for a later step: ${heldText(v.held.symbols, v.held.wilds)} (placed when the next beat opens${w.ruleNumbers ? ", rule 28" : ""})`);
@@ -372,7 +373,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const body = e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`;
     const life = e.untouchable === true ? "" : uses("block") && (e.body === undefined || e.block > 0) ? `${body}, ${blockWord(w)} ${e.block}` : body;
     lines.push(`  ${who}: ${[life, st].filter((x) => x !== "").join(", ")}; ${move}`);
-    if (e.holds !== undefined) lines.push(`    Holds of yours: ${e.holds.map((c) => c.name).join(", ")}`);
+    if (e.holds !== undefined) lines.push(`    Holds of yours: ${e.holds.map(cardLabel).join(", ")}`);
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
   }
   // Ask T3-caged: who a module caged this fight, in the game's word ("Scaffold Dummy is roped in.").
@@ -604,6 +605,7 @@ export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknown
   const may = w.unknownHolds === undefined ? "" : `: ${hidden === 1 ? "it" : "each"} may be ${w.unknownHolds}`;
   if (hidden > 0) lines.push(`  ${hidden} ${hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached${may}.`);
   if (m.owes !== undefined) lines.push(...m.owes.map((x) => `  ${x}`));
+  if (m.bosses !== undefined) lines.push(`  Last fights to come: ${m.bosses.map((b) => `act ${b.act}, ${b.name}`).join("; ")}.`);
   return lines;
 }
 
@@ -733,10 +735,10 @@ const orList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? ""
 const WORK: Readonly<Record<"upgrade" | "remove" | "copy", string>> = { upgrade: "a card to make better", remove: "a card to throw out", copy: "a card to have a second of" };
 
 /** Work on the deck a case paid, which of those who owe you one goes when a fourth does, or which piece a full kit leaves behind. */
-function paidWork(s: Extract<Observation["screen"], { view: "study" }>, favors: NonNullable<Observation["run"]["favors"]>): string[] {
+function paidWork(s: Extract<Observation["screen"], { view: "study" }>, favors: NonNullable<Observation["run"]["favors"]>, w: Words): string[] {
   if (s.does === "leavePiece") return ["Your kit is full. Pick which one stays behind:", ...(s.pieces ?? []).map((p) => `  ${p.name} (${p.symbol})${p.pays === undefined ? "" : ", new"}: ${p.says}`)];
   if (s.does === "letGo") return ["Only so many people can owe you at once. Pick who no longer does:", ...favors.map((f) => `  ${f.name}: ${f.text}`)];
-  return [`Your pay: pick ${WORK[s.does ?? "upgrade"]}${s.left === 1 ? "" : `, ${s.left} times`}.`, ...s.upgrades.map((c) => `  ${cardHead(c)}: ${c.text}`)];
+  return [`${s.costs === undefined ? "Your pay: pick" : "You can pick"} ${WORK[s.does ?? "upgrade"]}${s.costs === undefined ? "" : `, for ${sumSaid(w, s.costs)}`}${s.left === 1 ? "" : `, ${s.left} times`}.`, ...s.upgrades.map((c) => `  ${cardHead(c)}: ${c.text}`)];
 }
 
 /**
@@ -783,7 +785,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       break;
     case "study":
       if (s.paid === true) {
-        lines.push(...paidWork(s, r.favors ?? []));
+        lines.push(...paidWork(s, r.favors ?? [], w));
         break;
       }
       // Four players batched "finish studying" after the last upgrade, which had already ended it (tier 2 pilot 1, missing information 10).

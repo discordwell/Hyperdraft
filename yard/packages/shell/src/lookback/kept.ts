@@ -34,10 +34,10 @@ export type FightsKept<G extends GameShape = GameShape> = { readonly now: FightK
 
 type Reads<G extends GameShape> = Pick<Engine<G>, "marks" | "opening" | "observe" | "step" | "legal">;
 
-/** What a new run keeps: nothing yet, or the fight it opens on. */
-export function keptAt<G extends GameShape>(engine: Reads<G>, state: StateOf<G>): FightsKept<G> {
+/** What a run keeps where a fight or a stop begins, after the fights `before`: nothing yet, or the fight that opens there. */
+export function keptAt<G extends GameShape>(engine: Reads<G>, state: StateOf<G>, before: FightsKept<G>["before"] = []): FightsKept<G> {
   const opens = engine.opening?.(engine.observe(state)) ?? null;
-  return { now: opens === null ? null : { id: opens.id, name: opens.name, hp: opens.hp, whole: true, base: state, keys: [], before: [] }, before: [] };
+  return { now: opens === null ? null : { id: opens.id, name: opens.name, hp: opens.hp, whole: true, base: state, keys: [], before }, before };
 }
 
 /** What is kept after a step: `marks` are the step's own (Engine.marks), `after` the state it leads to. */
@@ -104,8 +104,9 @@ export function keptOn<G extends GameShape>(engine: Reads<G>, saved: FightsKept<
   if (saved.now === null || !carried) return saved;
   const end = statesOf(engine, saved.now)?.at(-1);
   if (end !== undefined && stateHash(end) === stateHash(state)) return saved;
-  const from = keptFrom(engine, state, undo);
-  return from.now === null ? { now: null, before: saved.before } : { now: { ...from.now, name: saved.now.name, hp: saved.now.hp, before: saved.now.before }, before: saved.before };
+  const from = keptFrom(engine, state, undo).now;
+  if (from === null) return { now: null, before: saved.before };
+  return { now: { ...from, name: saved.now.name, hp: saved.now.hp, before: saved.now.before }, before: saved.before };
 }
 
 const isObj = (x: unknown): x is Readonly<Record<string, unknown>> => typeof x === "object" && x !== null && !Array.isArray(x);

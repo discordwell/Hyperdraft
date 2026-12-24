@@ -33,7 +33,7 @@ import { phoneFight } from "./phone/layout.ts";
 import { PhoneChartOver, PhoneEnding, PhoneRoad, PhoneShop } from "./phone/road.tsx";
 import { Reward, Study } from "./pages/offers.tsx";
 import { DEALS_DRESS } from "./skin/deals.tsx";
-import { NewRun, Title } from "./pages/title.tsx";
+import { DealsPage, Title } from "./pages/title.tsx";
 import { beaconLit } from "./shore.tsx";
 import { lostFigures, lostStood, pipHome, pipOn } from "./water.ts";
 import type { PartKind } from "./road/deed.ts";
@@ -213,9 +213,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
   const sceneView = at(SceneOver);
   return withTrial(withLesson({
-    deals: DEALS_DRESS,
+    deals: { ...DEALS_DRESS, Page: DealsPage },
     title: Title,
-    newRun: NewRun,
     run: at(Run),
     layer: layerOf,
     fight: at((p) => <>{p.box.form === "phone" ? <PhoneFightPage {...p} /> : <Fight {...p} />}<EndAhead o={pageObs(p.model)} /></>),

@@ -17,7 +17,7 @@ import type { Accepted } from "../session/session.ts";
 import type { WayList } from "../session/lines.ts";
 import { endsWith, linesOf, stepLines } from "../session/lines.ts";
 import type { Leads } from "../session/stood.ts";
-import { stoodAt } from "../session/stood.ts";
+import { placeOf, stoodAt } from "../session/stood.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { readTold, writeTold } from "../session/told.ts";
 import type { FightKept } from "../lookback/kept.ts";
@@ -502,8 +502,8 @@ export class Store<G extends GameShape> {
   }
 
   private asOneNow = false;
-  /** Several moves the page is told of once, at their end: none between is drawn, or turned to (app/turn.ts). */
-  private asOne(moves: () => void): void {
+  /** Moves the page is told nothing of by themselves: whoever makes them tells it at their end. */
+  private untold(moves: () => void): void {
     const outer = this.asOneNow;
     this.asOneNow = true;
     try {
@@ -511,6 +511,11 @@ export class Store<G extends GameShape> {
     } finally {
       this.asOneNow = outer;
     }
+  }
+
+  /** Several moves the page is told of once, at their end: none between is drawn, or turned to (app/turn.ts). */
+  private asOne(moves: () => void): void {
+    this.untold(moves);
     this.emit();
   }
 
@@ -740,8 +745,8 @@ export class Store<G extends GameShape> {
         this.skip();
         return null;
       case "undo":
-        // §6.10: during a replay the player did not start, a press only skips (UNDO stays live through it), but on Regular
-        // it takes back the step that plays, a foe's turn too.
+        // §6.10: during a replay the player did not start, a press only skips (UNDO stays live through it), but where the
+        // step that plays can be taken back UNDO does it: a thing bought, and on Regular a foe's turn too.
         if (this.tried() || (this.interceptsInput() && !this.undoesNow())) {
           this.skip();
           return "skipped";
@@ -1005,11 +1010,14 @@ export class Store<G extends GameShape> {
   /**
    * Why there is nothing to undo, for the Undo button's words (ask T7-undo-start, the second game's slice, 2026-12-09:
    * at a fight's start it said "the last step showed something new" where nothing had been played): "kept" when the last
-   * step taken on this page cannot be taken back, "yet" when no step on this page stands (none taken, or each undone), and
-   * "boss" on Regular, where the way back begins at the last act's.
+   * step taken on this page cannot be taken back, "yet" when no step on this page stands (none taken, or each undone). On
+   * Regular, where the way back begins: "yet" with the run, "boss" after an act's, and else that no more of it was kept
+   * ("end"), by a newer build ("changed"), as on Hard too.
    */
-  nothingToUndo(): "yet" | "kept" | "boss" {
-    if (this.session?.difficulty === "regular") return this.session.undoDepth() === 0 && this.session.begins() === "later" ? "boss" : "yet";
+  nothingToUndo(): "yet" | "kept" | "boss" | "changed" | "end" {
+    const begins = this.session?.begins();
+    if (begins === "changed") return "changed";
+    if (this.session?.difficulty === "regular") return begins === "run" ? "yet" : begins === "later" ? "boss" : "end";
     return this.keptOn !== null && this.keptOn === this.pageNow() ? "kept" : "yet";
   }
 
@@ -1021,9 +1029,9 @@ export class Store<G extends GameShape> {
     return this.session?.undoName() ?? null;
   }
 
-  /** Where one press of UNDO leads, and the step it stands before, for the button's words; null with nothing to take back. */
+  /** Where one press of UNDO leads, and what the player did from there, for the button's words; null with nothing to take back. */
   undoLeads(): Leads | null {
-    const obs = this.session?.undoTo() ?? null, before = this.undoName();
+    const obs = this.session?.undoTo() ?? null, before = this.session?.undoDone() ?? null;
     return obs === null || before === null ? null : { to: stoodAt(this.game, obs), before };
   }
 
@@ -1041,9 +1049,9 @@ export class Store<G extends GameShape> {
     return s !== null && name !== null && this.goes(s, () => s.undo(), `Taken back: ${name}.`);
   }
 
-  /** Whether UNDO takes back what plays now, though the player did not start it: a run that goes back freely has the foes' turn to take back too. */
+  /** Whether UNDO takes back what plays now, though the player did not start it: a run that goes back freely has the foes' turn to take back too, and on Hard the last step played is still open where it showed nothing. */
   undoesNow(): boolean {
-    return this.session?.difficulty === "regular" && this.session.undoDepth() > 0;
+    return (this.session?.undoDepth() ?? 0) > 0;
   }
 
   /** Takes again the step gone back over last: the page stands where it led to. */
@@ -1051,9 +1059,10 @@ export class Store<G extends GameShape> {
     if (this.intro !== null || this.coachedOver()) return false;
     const s = this.session;
     const name = s?.redoName() ?? null;
-    let step: Committed<G> | null = null;
-    if (s === null || name === null || !this.goes(s, () => (step = s.redo()) !== null, `Taken again: ${name}.`, () => this.countEnd((this.lastCommitted = step!)))) return false;
-    return true;
+    let step: Committed<G> | "over" | null = null;
+    return s !== null && name !== null && this.goes(s, () => (step = s.redo()) !== null, `Taken again: ${name}.`, () => {
+      if (step !== "over") this.countEnd((this.lastCommitted = step!));
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -1073,7 +1082,7 @@ export class Store<G extends GameShape> {
     const { moments, at } = s.whole();
     const regular = s.difficulty === "regular";
     // On Hard what goes back is a few steps of one place: each has its line.
-    const lines = regular ? linesOf(moments.map((o) => stoodAt(this.game, o)), at) : stepLines(s.stepNames(), at);
+    const lines = regular ? linesOf(moments.map((o) => stoodAt(this.game, o)), at) : stepLines(s.stepsDone(), at);
     return { lines, at, ends: endsWith(s.begins(), s.difficulty) };
   }
 
@@ -1148,7 +1157,9 @@ export class Store<G extends GameShape> {
     this.back = true;
     this.peeked = null;
     if (this.wayOpen !== null) this.wayOpen = { ...this.wayOpen, list: this.listed(s) };
-    this.replayer.reset(s.view());
+    // A replay that still runs ends here, and the page hears of it with the rest. Regression (2026-12-24): told of it before the
+    // jump was counted, the page took UNDO just after the map had come for a step from the map on, and turned it away so.
+    this.untold(() => this.replayer.reset(s.view()));
     this.inertUntil = 0;
     this.show(s.obs());
     // Nothing changed by a step of the game just now: numbers stand (ui/count.ts).
@@ -1420,7 +1431,7 @@ export class Store<G extends GameShape> {
     const session = Session.newRun(
       this.game,
       setup,
-      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), by: this.deps.by },
+      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), place: (obs) => placeOf(this.game, obs), by: this.deps.by },
     );
     if (run) {
       this.slot = { view: { kind: "none" }, profile: session.profile, env: null };
@@ -1716,7 +1727,7 @@ export class Store<G extends GameShape> {
     const env = this.slot.env;
     if (env === null) return false;
     const kept = env.kept === null ? null : (this.game.slice.kept?.read(env.kept) ?? null);
-    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), by: this.deps.by }), kept ?? this.game.slice.init(), { resumed: true });
+    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), place: (obs) => placeOf(this.game, obs), by: this.deps.by }), kept ?? this.game.slice.init(), { resumed: true });
     this.recallSoon(this.session!);
     return true;
   }

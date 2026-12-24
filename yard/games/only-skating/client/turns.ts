@@ -10,7 +10,7 @@ import type { Shape } from "./shape.tsx";
 const part = (ms: number, of: number): string => `calc(var(--turn-ms) * ${(ms / of).toFixed(4)})`;
 const turning = (from: string, to: string): string => `html[data-turn-from="${from}"][data-turn-to="${to}"]`;
 
-/** From the title to the new-run page and back: her name goes to its other place, the old words leave to the left, and the new ones ride in after them. */
+/** From the title to the page of boards and back: her name goes to its other place, the old words leave to the left, and the new ones ride in after them. */
 const WORDS_MS = 340;
 const words = (from: string, to: string, went: string, comes: string, each: string): string => {
   const at = turning(from, to);
@@ -26,9 +26,11 @@ ${at} [data-region="${comes}"] ${each} { animation: skate-rides-in ${part(160, W
 ${[2, 3, 4, 5, 6].map((n) => `${at} [data-region="${comes}"] ${each}:nth-child(${n}) { animation-delay: ${part(35 * (n - 1), WORDS_MS)}; }`).join("\n")}`;
 };
 
+/** On the page's root once she has ridden out of the title's picture, or the boards', for the run that begins (cover.tsx). */
+export const RODE_OUT = "data-rode-out";
 /** She has ridden out to the right, and the first picture comes from behind her: the page that goes is taken off from its left. */
 const BEHIND_MS = 240;
-const behindHer = ["intro", "fight", "run"].map((to) => `${turning("newRun", to)}::view-transition-old(root)`).join(", ");
+const behindHer = ["title", "newRun"].flatMap((from) => ["intro", "fight", "run"].map((to) => `${turning(from, to)}[${RODE_OUT}]::view-transition-old(root)`)).join(", ");
 
 /** On the map she pushes off, ms at Normal, and then is on her way. */
 const PUSH = 80;
@@ -72,8 +74,10 @@ const OLD = "::view-transition-old(root)";
  */
 const within = `html[data-turn-from]:not([data-turn-from="title"], [data-turn-from="newRun"], [data-turn-from="run"], [data-turn-from="ending"], [data-turn-to="title"], [data-turn-to="ending"], [data-turn-from^="drawer:"], [data-turn-to^="drawer:"], [data-turn-from^="over:"], [data-turn-to^="over:"])`;
 const BACK = `[data-turn-from^="service:"]`;
-/** What stands still: the kerb with the way on over it. */
-const PAGE = '[data-region="app"]', BAR = ':is([data-region="kerb"], [data-region="tail"])';
+/** What stands still: the kerb with the way on over it, and the signs at the corner. */
+const PAGE = '[data-region="app"]', BAR = ':is([data-region="kerb"], [data-region="tail"], [data-region="corner"])';
+/** The turns whose picture of what goes would take the signs along, or lie over them: there they are a picture of their own, on top. */
+const SIGNED = `:is(${within}, html[data-turn-from^="drawer:"])`;
 const pages = `
 ${within}${OLD} { animation: skate-goes var(--turn-ms) ${CURVE.ride} both; clip-path: inset(0 0 var(--kerb-h, 0px) 0); }
 ${within} ${PAGE} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; }
@@ -84,6 +88,9 @@ ${within}${BACK} ${BAR} { --from: 40px; }
 @keyframes skate-goes { to { translate: var(--off, -72px) 0; opacity: 0; } }
 @keyframes skate-comes { from { translate: var(--from, 40px) 0; } }
 @property --skate-hole { syntax: "<length>"; inherits: false; initial-value: 0px; }
+${SIGNED} [data-region="corner"] { view-transition-name: skate-corner; }
+${SIGNED}::view-transition-old(skate-corner) { animation: none; opacity: 0; }
+${SIGNED}::view-transition-new(skate-corner) { animation: none; }
 ${intoRing}${OLD} { mask: radial-gradient(circle at var(--ring-x, var(--turn-x)) var(--ring-y, var(--turn-y)), transparent var(--skate-hole), black calc(var(--skate-hole) + 3px)); animation: skate-opens var(--turn-ms) cubic-bezier(.35,.1,.7,.6) both; }
 @keyframes skate-opens { from { --skate-hole: var(--ring-r, 30px); } to { --skate-hole: 120vmax; } }
 `;
@@ -93,7 +100,7 @@ const TURNED = 240;
 export const DEALS_MS = TURNED + PACE.flip + 2 * PACE.row;
 /** A card's back: a wheel, seen from its side. */
 const WHEEL = "radial-gradient(circle, var(--card-frame) 0 9px, transparent 10px 24px, var(--card-frame) 25px 28px, transparent 29px 60px, var(--card-frame) 61px 66px, transparent 67px)";
-const DEALS = 'html[data-deals] [data-region="reward"] > [data-zone="reward"] > button';
+const DEALS = 'html[data-deals] [data-region="reward"] > [data-zone="reward"] > [data-raises]';
 /** `--deals-after`: how long the page needs before the first of them (takings.tsx). */
 const paced = (ms: number): string => `calc(var(--deals-after, 0ms) + var(--row) * ${(ms / PACE.row).toFixed(3)})`;
 const deals = `
@@ -140,13 +147,13 @@ ${drawers}
 ${behindHer} { mask: linear-gradient(to right, transparent 45%, black 55%) 0 0 / 220% 100% no-repeat; animation: skate-behind-her var(--turn-ms) linear both; }
 [data-rides-out] > * { transition: translate var(--short) var(--ride-ease), opacity var(--short) linear; translate: -72px 0; opacity: 0; }
 ${words("title", "newRun", "title", "new-run", "> *")}
-${words("newRun", "title", "new-run", "title", ":is(p, button)")}
+${words("newRun", "title", "new-run", "title", "> *")}
 `;
 
 export const turn: NonNullable<Exclude<GameClient<Shape>["turn"], false>> = (from, to) => {
   if ((from === "title" && to === "newRun") || (from === "newRun" && to === "title")) return { ms: WORDS_MS };
-  if (from === "newRun") return { ms: BEHIND_MS };
   if (to.startsWith("drawer:")) return { ms: PACE.flip };
   if (from.startsWith("drawer:")) return { ms: PACE.letGo };
+  if (from === "newRun" || from === "title") return { ms: BEHIND_MS };
   return from === "run" && !to.startsWith("over:") ? { ms: RING_MS } : undefined;
 };

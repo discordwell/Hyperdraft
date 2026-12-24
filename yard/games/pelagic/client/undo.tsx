@@ -17,10 +17,8 @@ import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Leads, Stood } from "../../../packages/shell/src/session/stood.ts";
-import { undoLine, useOwnUndo } from "../../../packages/shell/src/ui/UndoButton.tsx";
-import { undoKey } from "../../../packages/shell/src/app/machine.ts";
+import { HELD, undoLine, useOwnUndo, useUndoPress } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { VERB } from "./engine.tsx";
@@ -59,7 +57,7 @@ export function undoWords(depth: number, key: string | null, name: string | null
 const ENDS = /^endTurn\b/, GOES = /^travel:/;
 
 /** What UNDO's tooltip says on Regular, where a press goes back over anything: where it leads. */
-export function farWords(leads: Leads | null, key: string | null, why: "yet" | "kept" | "boss"): string {
+export function farWords(leads: Leads | null, key: string | null, why: Parameters<typeof undoLine>[1]): string {
   if (leads !== null && key !== null && ENDS.test(key)) return `Back to ${turnOf(leads.to) ?? "your last turn"}, before you ended it.`;
   if (leads !== null && key !== null && GOES.test(key)) return "Back to the map, before you chose where to go.";
   return undoLine(leads, why);
@@ -109,7 +107,6 @@ export function Arrow(props: { readonly size: number }) {
 export function UndoControl(props: { readonly rect: Rect; readonly phone: boolean; readonly kept: Kept | null; /** The card given to her arms last, where a press takes that back. */ readonly given: string | null; /** Between two hunts. */ readonly road?: boolean }) {
   const store = useStore();
   const snap = useSnap();
-  useOwnUndo();
   const { given } = props;
   const steps = snap.shell.undoDepth;
   const depth = given === null ? steps : steps + 1;
@@ -120,13 +117,16 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   const leads = far && given === null ? store.undoLeads() : null;
   const face = given !== null ? { who: given, did: null } : key === null || name === null ? null : undoFace(key, name, leads?.to);
   const kept = depth === 0 && props.kept !== null && props.kept !== "turn" ? props.kept : null;
-  // A tap is UNDO's own, on or off, and a hold reads it. Regression (the undo check, 2026-12-21): on a phone one press
-  // too many opened its card, and that card took the next touch, a card's drag or END TURN.
-  const tip = useTip({ title: "Undo", line: given !== null ? `Takes ${given} back out of her arms.` : far ? farWords(leads, key, store.nothingToUndo()) : undoWords(depth, key, name, kept, props.road), key: undoKey() }, { acts: true });
+  const line = given !== null ? `Takes ${given} back out of her arms.` : far ? farWords(leads, key, store.nothingToUndo()) : undoWords(depth, key, name, kept, props.road);
+  // A tap is UNDO's own, on or off: a hold opens the way back, and reads it where there is none. Regression (the undo
+  // check, 2026-12-21): on a phone one press too many opened its card, and that card took the next touch, a card's drag
+  // or END TURN.
+  const { on, button, arrow } = useUndoPress({ line, first: given !== null, tip: { acts: true } });
   const { phone } = props;
   const nothing = depth === 0 && kept === null;
   const style: CSSProperties = {
     ...at(props.rect),
+    ...HELD,
     minWidth: 0,
     minHeight: 0,
     padding: phone ? 2 : 0,
@@ -143,7 +143,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
     borderRadius: 12,
     lineHeight: 1,
     textTransform: "none",
-    cursor: depth > 0 ? "pointer" : "default",
+    cursor: on ? "pointer" : "default",
     opacity: 1,
     zIndex: 13,
     pointerEvents: "auto",
@@ -157,7 +157,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   const did = face?.did == null ? null : <Glyph name={face.did} size={phone ? 12 : 16} style={{ flex: "none" }} />;
   const small: CSSProperties = { fontSize: phone ? 11 : 16, maxWidth: props.rect.w - 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textTransform: "none", letterSpacing: 0 };
   return (
-    <button type="button" {...tip} className="display" data-control="undo" data-kept={kept ?? undefined} disabled={depth === 0} aria-label={kept === null ? "Undo" : `Can't undo: ${KEPT_WORDS[kept].short}`} onClick={() => store.send({ kind: "undo" })} style={style}>
+    <button {...button} className="display" data-kept={kept ?? undefined} aria-label={kept === null ? "Undo" : `Can't undo: ${KEPT_WORDS[kept].short}`} style={style}>
       {kept === null ? (
         <>
           {!long && (
@@ -186,6 +186,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
           </span>
         </>
       )}
+      {arrow({ right: 5, bottom: 5 })}
     </button>
   );
 }
@@ -210,8 +211,8 @@ function Owned(): null {
 export function RoadUndo({ m, box, left }: { readonly m: Model; readonly box: DesignBox; readonly left: number }) {
   const o = pageObs(m), store = useStore();
   if (o === null || ["fight", "ending"].includes(route(m).view)) return null;
-  const { undoDepth, free, drawer } = m.shell;
-  const stands = drawer === null && (undoDepth > 0 || (free === true && store.nothingToUndo() === "boss"));
+  const { undoDepth, aheadDepth = 0, free, drawer } = m.shell;
+  const stands = drawer === null && (undoDepth > 0 || aheadDepth > 0 || (free === true && store.nothingToUndo() === "boss"));
   if (!stands || m.local.removal || (o.screen.view === "study" && o.screen.back === true)) return <Owned />;
   const r = roadUndo(m, box);
   return <UndoControl rect={{ ...r, x: r.x - left }} phone={box.form === "phone"} kept={null} given={null} road />;
