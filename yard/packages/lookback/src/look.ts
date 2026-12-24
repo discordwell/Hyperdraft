@@ -93,7 +93,7 @@ function playedOut<G extends GameShape>(r: Rules<G>, turn: Turn<G>, change: Chan
   return { keys, end: on };
 }
 
-export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKept<G>, words: Words, { ask, tell, now }: Asks): Promise<void> {
+export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKept<G>, words: Words<G>, { ask, tell, now }: Asks): Promise<void> {
   const say = lines(r, words);
   const turns = turnsOf(r, fight), last = turns?.at(-1);
   if (turns === null || last === undefined || !leftOf(r, last.after).lost) return tell({ lines: [say.cannot], end: "cannot" });

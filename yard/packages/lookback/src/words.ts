@@ -4,18 +4,22 @@
 // (Engine.name, "Lay Pie Throw on carriage 2") and turned here into what was done and what might have been; a game whose
 // names do not turn gives its own (`Words`).
 
-import type { GameShape, StateOf } from "../../shell/src/engine.ts";
+import type { GameShape, ObsOf, StateOf } from "../../shell/src/engine.ts";
 import type { Fought } from "../../shell/src/lookback/kept.ts";
 import { cardLabel, observe } from "../../core/src/index.ts";
 import type { Change, Said } from "./changes.ts";
 import type { Rules } from "./fight.ts";
 import { fightOn, packOf } from "./fight.ts";
 
-/** A step in the three forms it is told in, small and with no stop: "lay X on carriage 2", "laid X on carriage 2" (you did), "laid X on carriage 2" (had you). */
-export type Did = { readonly do: string; readonly did: string; readonly done: string };
+/**
+ * A step in the three forms it is told in, small and with no stop: "lay X on carriage 2", "laid X on carriage 2" (you did), "laid X on carriage 2" (had you).
+ * `not`: what he did by leaving it out, where that has a word of its own ("let Rockfish wait"). `who`: the name in it that
+ * is "it" once it has been said.
+ */
+export type Did = { readonly do: string; readonly did: string; readonly done: string; readonly not?: string; readonly who?: string };
 
-/** A game's own words for a step its engine's names do not turn into, by its key; null for any other. */
-export type Words = { readonly step?: (key: string) => Did | null };
+/** A game's own words for a step its engine's names do not turn into, by its key and what stood there; null for any other. */
+export type Words<G extends GameShape = GameShape> = { readonly step?: (key: string, on: ObsOf<G>) => Did | null };
 
 /** The verbs the engines' names begin with, as they are told of a turn gone by. */
 const VERBS: Readonly<Record<string, readonly [did: string, done: string]>> = {
@@ -26,6 +30,7 @@ const VERBS: Readonly<Record<string, readonly [did: string, done: string]>> = {
   drink: ["drank", "drunk"],
   end: ["ended", "ended"],
   give: ["gave", "given"],
+  ink: ["inked", "inked"],
   keep: ["kept", "kept"],
   lay: ["laid", "laid"],
   leave: ["left", "left"],
@@ -90,30 +95,41 @@ export function cameTo(was: Left, now: Left, stood: Left): string | null {
   return said.length === 0 ? null : listed(said);
 }
 
-export function lines<G extends GameShape>(r: Rules<G>, words: Words) {
-  const step = (s: Said<G>): Did => words.step?.(s.key) ?? didOf(r.engine.name(r.engine.observe(s.on), s.key));
+export function lines<G extends GameShape>(r: Rules<G>, words: Words<G>) {
+  const step = (s: Said<G>): Did => {
+    const on = r.engine.observe(s.on);
+    return words.step?.(s.key, on) ?? didOf(r.engine.name(on, s.key));
+  };
   /** A card as the page names it, by its number in the deck. */
   const card = (s: StateOf<G>, uid: number): string => {
     const c = observe(r.game, packOf(r, s)).run.deck.find((x) => (x.uid as number) === uid);
     return c === undefined ? "a card" : cardLabel(c);
   };
   const played = (n: number): string => `The game played on from there ${times(n)}, with the cards to come shuffled anew each time`;
-  const all = (steps: readonly Said<G>[], form: keyof Did): string => eachOnce(steps.map((x) => step(x)[form]), (x, n) => (n === 1 ? x : `${x} ${times(n)}`));
+  const all = (steps: readonly Said<G>[], form: "do" | "did" | "done"): string => eachOnce(steps.map((x) => step(x)[form]), (x, n) => (n === 1 ? x : `${x} ${times(n)}`));
   const cards = (c: Change<G>): string => eachOnce(c.about.map((uid, i) => card(c.now[i]!.on, uid)), (x, n) => (n === 1 ? x : `${n === 2 ? "two" : n} of ${x}`));
+
+  /** Whom both the step taken and the one in its place are about, or null. */
+  const again = (c: Change<G>): string | null => {
+    const now = step(c.now[0]!), was = c.was.map((x) => step(x).who);
+    return now.who !== undefined && (was.length === 0 ? now.not !== undefined : was.every((who) => who === now.who)) ? now.who : null;
+  };
 
   /** What was done: "Turn 2. You played X on the clerk." */
   const what = (turn: number, c: Change<G>): string => {
     if (c.kind === "order") return `Turn ${turn}. The cards were right, but not their order.`;
     if (c.was.length > SAID_MOST) return `Turn ${turn}. It was the turn as a whole, and no one card in it.`;
     if (c.was.length > 0) return `Turn ${turn}. You ${all(c.was, "did")}.`;
-    return c.about.length > 0 ? `Turn ${turn}. You kept ${cards(c)} in your hand.` : `Turn ${turn}. You did not ${all(c.now, "do")}.`;
+    if (c.about.length > 0) return `Turn ${turn}. You kept ${cards(c)} in your hand.`;
+    const nots = c.now.flatMap((x) => step(x).not ?? []);
+    return `Turn ${turn}. You ${nots.length === c.now.length ? listed(nots) : `did not ${all(c.now, "do")}`}.`;
   };
   /** What would have done it, and what that turn would have come to. */
   const other = (c: Change<G>, came: string | null, justNamed = true): string => {
     if (c.kind === "order") return `It would have been better to ${listed(c.now.map((x) => step(x).do))}, in this order${came === null ? "" : `: ${came}`}.`;
     if (c.now.length === 0) return came === null ? "It would have been better to leave that out." : `Without that, ${came}.`;
-    // The card that was just named is "it".
-    const named = justNamed && c.now.length === 1 && c.about.length === 1 && (c.kind === "other" || c.kind === "more") ? card(c.now[0]!.on, c.about[0]!) : null;
+    // The card or the helper that was just named is "it".
+    const named = justNamed && c.now.length === 1 && (c.kind === "other" || c.kind === "more") ? (c.about.length === 1 ? card(c.now[0]!.on, c.about[0]!) : again(c)) : null;
     const it = (x: string): string => (named === null ? x : x.replace(named, "it"));
     const instead = c.was.length === 0 ? "" : " instead";
     return came === null ? `It would have been better to ${it(all(c.now, "do"))}${instead}.` : `Had you ${it(all(c.now, "done"))}${instead}, ${came}.`;

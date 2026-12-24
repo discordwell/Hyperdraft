@@ -8,11 +8,21 @@ import { gameForRun } from "../../core/src/index.ts";
 import type { ActionKey, Engine, GameShape, StateOf } from "../../shell/src/engine.ts";
 import type { FightKept } from "../../shell/src/lookback/kept.ts";
 import { statesOf } from "../../shell/src/lookback/kept.ts";
+import type { Shown } from "../../shell/src/lookback/talk.ts";
 import type { ChanceMark } from "../../sim/src/model.ts";
 import { chanceMark, metChance, publicModel, simIn } from "../../sim/src/model.ts";
 
-/** A game as it is looked back on: the page's engine, and the pack its rules are. */
-export type Rules<G extends GameShape> = { readonly engine: Engine<G>; readonly game: Game };
+/**
+ * A game as it is looked back on: the page's engine, and the pack its rules are. A game whose keys are no steps of a turn
+ * (a plan set a part at a time, an end of the turn whose key names all of it) gives an engine of its own for this, in
+ * which each thing done is a key and one of them can be left out or changed. `page` then turns the fight the page kept
+ * into that engine's, and what "Show me" is to play into the page's again.
+ */
+export type Rules<G extends GameShape> = {
+  readonly engine: Pick<Engine<G>, "legal" | "name" | "observe" | "pack" | "step">;
+  readonly game: Game;
+  readonly page?: { readonly from: (fight: FightKept) => FightKept<G>; readonly to: (fight: FightKept, shown: Shown) => Shown };
+};
 
 /** The pack's state inside the engine's (Engine.pack), and one of the pack's put into the engine's. */
 export const packOf = <G extends GameShape>(r: Rules<G>, s: StateOf<G>): GameState => (r.engine.pack === undefined ? s : r.engine.pack.state(s)) as GameState;

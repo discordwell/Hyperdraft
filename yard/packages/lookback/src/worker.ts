@@ -17,20 +17,21 @@ export type Port = { postMessage(m: FromWorker): void; onmessage: ((e: { readonl
 /** Whether this is a worker: a test in Node may import a game's worker file for what it holds, and serves nobody. */
 const here = (): Port | null => ("WorkerGlobalScope" in globalThis ? (globalThis as unknown as Port) : null);
 
-export function serve<G extends GameShape>(r: Rules<G>, words: Words = {}, port: Port | null = here()): void {
+export function serve<G extends GameShape>(r: Rules<G>, words: Words<G> = {}, port: Port | null = here()): void {
   if (port === null) return;
   let turns: readonly Turn<G>[] = [], ids = 0;
   const waits = new Map<number, (came: unknown) => void>();
   const broke = (e: unknown): void => port.postMessage({ t: "failed", why: e instanceof Error ? e.message : String(e) });
   const heard = (m: ToWorker): void => {
     switch (m.t) {
-      case "begin":
-        turns = turnsOf(r, m.fight as FightKept<G>) ?? [];
+      case "begin": {
+        const fight = r.page?.from(m.fight) ?? (m.fight as FightKept<G>);
+        turns = turnsOf(r, fight) ?? [];
         port.postMessage({ t: "ready" });
         if (m.lead)
-          lookBack(r, m.fight as FightKept<G>, words, {
+          lookBack(r, fight, words, {
             now: () => performance.now(),
-            tell: (told) => port.postMessage({ t: "told", told }),
+            tell: ({ show, ...told }) => port.postMessage({ t: "told", told: { ...told, ...(show === undefined ? {} : { show: r.page?.to(m.fight, show) ?? show }) } }),
             ask: (doing, of, jobs) => {
               const asked = jobs.map((job) => ({ id: ids++, job }));
               const all = Promise.all(asked.map(({ id }) => new Promise<unknown>((came) => waits.set(id, came))));
@@ -39,6 +40,7 @@ export function serve<G extends GameShape>(r: Rules<G>, words: Words = {}, port:
             },
           }).catch(broke);
         return;
+      }
       case "play":
         return port.postMessage({ t: "came", id: m.asked.id, came: answer(r, turns, m.asked.job as Job) });
       case "played":

@@ -45,6 +45,9 @@ export function cardOf(action: unknown): number | null {
   return typeof a.card === "number" ? a.card : cardOf(a.action);
 }
 
+/** Whose doing an action is where it is about no card, as the engine names it (`who`): of a helper that is given one order a turn, another order is the same thing done otherwise, as another place is to a card. */
+const whoOf = (action: unknown): string | null => (action as { readonly who?: string } | null)?.who ?? null;
+
 /** Shuffles the strong player is asked for a whole turn of its own on. */
 const WHOLE_TURNS = 2;
 /** Two ends of a turn no further apart than this are as good as each other, in health (packages/sim eval.ts). */
@@ -52,14 +55,14 @@ const AS_GOOD = 1;
 /** Changes of one kind to one card that are played on at most: the same card on three places more says little new. */
 const ALIKE_MOST = 3;
 
-type Option = { readonly key: ActionKey; readonly card: number | null; readonly ends: boolean };
+type Option = { readonly key: ActionKey; readonly card: number | null; readonly who: string | null; readonly ends: boolean };
 
-/** What can be done on a state, each with the card it is about and whether it ends the turn. */
+/** What can be done on a state, each with the card it is about or whose doing it is, and whether it ends the turn. */
 function optionsOf<G extends GameShape>(r: Rules<G>, on: StateOf<G>): readonly Option[] {
   const before = markOf(r, on);
   return r.engine.legal(r.engine.observe(on)).flatMap(({ key, action }) => {
     const s = r.engine.step(on, key);
-    return s.ok ? [{ key, card: cardOf(action), ends: cameOf(r, before, s.state) === "ended" && endsTurn(action) }] : [];
+    return s.ok ? [{ key, card: cardOf(action), who: whoOf(action), ends: cameOf(r, before, s.state) === "ended" && endsTurn(action) }] : [];
   });
 }
 
@@ -79,13 +82,14 @@ function inPart<G extends GameShape>(r: Rules<G>, part: Part<G>, at: number): Ch
   if (part.ends) for (const o of ends) add("end", [...keys.slice(0, -1), o.key], [last], [{ key: o.key, on: last.on }]);
   // The last of a part ends the turn, or is what showed something hidden: it can be another thing, and cannot be left out.
   const steps = part.ends ? did.slice(0, -1) : did;
-  const cards = steps.map((t, i) => options[i]!.find((o) => o.key === t.key)?.card ?? null);
+  const its = steps.map((t, i) => options[i]!.find((o) => o.key === t.key));
+  const cards = its.map((o) => o?.card ?? null), whose = its.map((o) => o?.who ?? null);
   for (const [i, t] of steps.entries()) {
     const before = keys.slice(0, i), after = keys.slice(i + 1);
     for (const o of options[i]!) {
       if (o.key === t.key || o.ends) continue;
       const now = [{ key: o.key, on: t.on }];
-      if (o.card !== null && o.card === cards[i]) add("other", [...before, o.key, ...after], [t], now, o.card);
+      if ((o.card !== null && o.card === cards[i]) || (o.who !== null && o.who === whose[i])) add("other", [...before, o.key, ...after], [t], now, o.card);
       // A card that is used later in the turn is not in another's place there: it is the same turn in another order.
       else if (o.card !== null && !cards.includes(o.card)) add("for", [...before, o.key, ...after], [t], now, o.card);
     }
@@ -97,7 +101,7 @@ function inPart<G extends GameShape>(r: Rules<G>, part: Part<G>, at: number): Ch
     if (freed.left > 0 || freed.came !== "goes on") continue;
     for (const o of optionsOf(r, freed.state)) if (o.ends && o.key !== last.key && !ends.some((e) => e.key === o.key)) add("freed", [...before, ...after.slice(0, -1), o.key], [t, last], [{ key: o.key, on: freed.state }]);
   }
-  if (part.ends) for (const o of options.at(-1)!) if (!o.ends && (o.card === null || !cards.includes(o.card))) add("more", [...keys.slice(0, -1), o.key, last.key], [], [{ key: o.key, on: last.on }], o.card);
+  if (part.ends) for (const o of options.at(-1)!) if (!o.ends && (o.card === null || !cards.includes(o.card)) && (o.who === null || !whose.includes(o.who))) add("more", [...keys.slice(0, -1), o.key, last.key], [], [{ key: o.key, on: last.on }], o.card);
   return out;
 }
 
