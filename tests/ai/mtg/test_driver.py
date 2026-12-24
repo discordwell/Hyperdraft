@@ -147,8 +147,12 @@ def test_the_driver_plays_the_game_run_turn_plays(seed, deck_a, deck_b, monkeypa
     game_a, digests_a = play_run_turn(seed, deck_a, deck_b)
     game_b, digests_b = play_port(seed, deck_a, deck_b, monkeypatch=monkeypatch)
 
+    over = game_a.is_game_over()
+    assert over == game_b.is_game_over()
+    if over:  # the port stops at the blow that kills (2026-12-24), run_turn goes on to the end of that turn
+        digests_a.pop()
     assert len(digests_a) == len(digests_b) and digests_a, (len(digests_a), len(digests_b))
     for turn, (a, b) in enumerate(zip(digests_a, digests_b), 1):
         assert a == b, f"the games differ after turn {turn}"
-    assert [e.type.name for e in game_a.state.event_log] == [e.type.name for e in game_b.state.event_log]
-    assert game_a.is_game_over() == game_b.is_game_over()
+    log_a, log_b = ([e.type.name for e in g.state.event_log] for g in (game_a, game_b))
+    assert log_a[:len(log_b)] == log_b and (over or len(log_a) == len(log_b))

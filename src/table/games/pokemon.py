@@ -383,12 +383,13 @@ class Pokemon(TableGame):
         a = g.asked
         mover = C.mover(g)
         you, foe = side(me), side(1 - me)
+        asks = self._ask(g, a, shown, cards) if a is not None and a.seat == me else None  # one that answers itself shows its cards to whoever it asks, and so not to the other side
         return {"turn": g.turn, "active": who.get(mover), "whose_turn": who[g.mover] if g.turn else None,
                 "goes_first": who[g.first] if g.turn or g.phase == "setup" and a is not None and a.kind != "first" else None,
                 "phase": "over" if g.over else g.phase, "second_attack": g.again,
                 "stadium": shown(g.stadium[0], side=who[g.stadium[1]]) if g.stadium else None,
                 "you": you, "foe": foe,
-                "ask": self._ask(g, a, shown, cards) if a is not None and a.seat == me and self.only(g) is None else None,
+                "ask": asks if asks is not None and self.only(g) is None else None,
                 "foe_is_asked": a.prompt if a is not None and a.seat != me and a.where in ("play", "words") else None,
                 "cards": cards}
 
@@ -508,6 +509,9 @@ class Pokemon(TableGame):
         """The dealt match played on for both sides at a glance, a hundredth of a second: 1 if ``seat`` won."""
         end = run_on(game, Policy(), 200)
         return 0.5 if end.winner is None else float(SEATS[end.winner] == seat)
+
+    def buried(self, game: Game) -> list[str]:
+        return [c for s in game.seats for c in (*s.deck, *s.prizes)]
 
     def tell(self, board: dict[str, Any]) -> str:
         """The position in a few lines."""
