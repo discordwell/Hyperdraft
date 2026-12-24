@@ -331,8 +331,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
     return [...spots.keys()].every((s) => s === TABLE || stands(s)) ? null : openTo(moves, held, nowhere);
   }, [questionOf, stands, moves, nowhere]);
 
+  const sole = useCallback((move: Move) => !!game.sole?.(move, board), [game, board]);
   const give = useCallback((spot: Spot) => {
-    let got = answer(moves, hold ?? NOTHING, spot, nowhere);
+    let got = answer(moves, hold ?? NOTHING, spot, nowhere, sole);
     if (!got) return;
     // What a thing marked `exact` is let go on may have been meant for something else, which it cannot do now: then it is asked, and says why not.
     const { source, picked } = hold ?? NOTHING, no = got.kind === 'move' && source !== null && !picked.length && el(thing(source))?.dataset.exact !== undefined
@@ -353,7 +354,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       setAim(null);
       setMark(null);
     }
-  }, [moves, hold, nowhere, make, unseen, el]);
+  }, [moves, hold, nowhere, sole, make, unseen, el]);
 
   /** What a card raised as an answer to them does: all it can, or what a finger has pointed out. */
   const replies = replying(table.ask, board.active !== 'you' || table.step?.by === 'foe', (game.endMove ?? endMoveOf)(moves));
@@ -364,10 +365,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (rested) return [rested, null];
     if (laying) return [null, null]; // what is laid shows on the board already
     if (ways || aim === null) return [lone ?? (ways ? null : stopOf(hold, asked)), null];
-    const got = answer(moves, hold ?? NOTHING, aim, nowhere);
+    const got = answer(moves, hold ?? NOTHING, aim, nowhere, sole);
     const lie = got?.kind === 'more' ? unseen(got.hold) : null;
     return got?.kind === 'move' ? [got.move, null] : lie ? [lie[0], lie[lie.length - 1]] : [null, null];
-  }, [rested, laying, ways, aim, moves, hold, nowhere, unseen, lone, asked]);
+  }, [rested, laying, ways, aim, moves, hold, nowhere, sole, unseen, lone, asked]);
   const fires = useMemo(() => {
     const got = replies && hold && by === 'tap' && !sent && !ways && aim !== null ? answer(moves, hold, aim, nowhere) : null;
     return lone ?? (got?.kind === 'move' ? got.move : null);
@@ -424,7 +425,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (!hold || sent || laying) return;
     let live = true;
     const timer = setTimeout(async () => {
-      for (const move of nearOf(moves, hold, asked, nowhere)) if (live) await ask(move);
+      for (const move of nearOf(moves, hold, asked, nowhere, sole)) if (live) await ask(move);
     }, REST_MS);
     return () => {
       live = false;
@@ -679,7 +680,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const meant = s.hold ? [] : s.asked.spots.get(spot)!;
       const marks = !s.hold && meant.every(marksOnly);
       const plain = meant.length === 1 && at > askedAt.current && s.board !== null && !!game.atOnce?.(meant[0], s.board, touch);
-      const got = s.hold && spot !== TABLE ? answer(s.moves, s.hold, spot, nowhere)?.kind : undefined;
+      const got = s.hold && spot !== TABLE ? answer(s.moves, s.hold, spot, nowhere, sole)?.kind : undefined;
       const asks = got === 'ways' || (got === 'more' && el(spot)?.dataset.asks !== undefined); // nothing to show yet: which of them, or what target, is asked at once
       if (marks || plain || asks || (second && (s.hold || at - markedAt.current > TWICE_MS))) give(spot);
       else if (s.hold || at > askedAt.current) { // one on its way before the question was seen is no answer to it
@@ -709,7 +710,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (why) note(why, no?.spot ?? thing(id!));
       else if (id !== null && touch && !s.hold) look(id, true);
     }
-  }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, spotAt, onself, athome, refusedUnder, nowhere, el, game]);
+  }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, spotAt, onself, athome, refusedUnder, nowhere, sole, el, game]);
 
   // What was clicked early has its turn, one at a time.
   const { yours } = table;
