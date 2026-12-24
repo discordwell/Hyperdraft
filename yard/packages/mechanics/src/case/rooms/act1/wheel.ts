@@ -15,6 +15,9 @@ const dataOf = (es: EncSim): Data => roomOf(es).rule as unknown as Data;
 
 const driven = (es: EncSim): boolean => es.enc.enemies.some((e) => e.enemy === dataOf(es).driver);
 
+/** What the wheel asks more each time it has been grabbed. */
+const ONE_MORE = 1;
+
 /** The turn the car last hit something. */
 type Grab = { readonly on: number };
 
@@ -30,7 +33,7 @@ export const wheelRule: RoomRule<Grab | null> = {
     turnStart: (es) => {
       const wheel = es.enc.progress.optional;
       if (wheel === null || !wheel.filled || !driven(es)) return;
-      es.enc.progress.optional = { def: { ...wheel.def, goal: { ...wheel.def.goal, count: wheel.def.goal.count + 1 } }, placed: 0, filled: false };
+      es.enc.progress.optional = { def: { ...wheel.def, goal: { ...wheel.def.goal, count: wheel.def.goal.count + ONE_MORE } }, placed: 0, filled: false };
     },
     turnEnd: (es, s) => {
       if (!driven(es) && s?.on !== es.enc.turn) crash(es, dataOf(es).hurts);
@@ -45,5 +48,6 @@ export const wheelRule: RoomRule<Grab | null> = {
       if (es.enc.progress.optional?.filled === false) es.enc.progress.optional = null;
     },
   },
-  observe: (es) => (driven(es) ? null : { short: `Nobody's driving: ${dataOf(es).hurts} to all` }),
+  // `regrows`: once filled it comes back asking this much more (the sign of it on the step: client band.ts).
+  observe: (es) => (driven(es) ? { regrows: ONE_MORE } : { short: `Nobody's driving: ${dataOf(es).hurts} to all` }),
 };

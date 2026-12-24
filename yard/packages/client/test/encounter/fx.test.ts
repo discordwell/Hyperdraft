@@ -176,7 +176,7 @@ describe("the effects layer", () => {
     fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
     const jab = uidOf(store, "Jab");
     const drag = dragOf(store);
-    drag.drawn = { r: { x: 700, y: 300, w: 161, h: 225 }, rot: 5, k: 1.06, grab: { x: 20, y: 20 } };
+    drag.drawn = { r: { x: 700, y: 300, w: 161, h: 225 }, rot: 5, k: 1.06 };
     drag.throws(jab);
     expect(drag.holds(jab)).toBe(true);
     store.press(legalOf(store.getSnapshot().obs, "play").find((l) => l.action.card === jab)!.key);

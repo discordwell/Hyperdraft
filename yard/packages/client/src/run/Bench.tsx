@@ -47,8 +47,8 @@ export function othersFor(game: Game, { profile, past }: Pick<Snapshot, "profile
 const PAPERS = { from: 566, to: 26, apart: 18 } as const;
 /** Strand's words, right of his mouth: how wide at most, and what the corner's buttons take of the page. */
 const SAYS = { from: 50, wide: 590, corner: 174 } as const;
-/** How tall they stand beside him. */
-const TALL = { his: 744, theirs: 600, strand: 640 } as const;
+/** How tall they stand beside him: the tallest hat is under Strand's words. */
+const TALL = { his: 744, theirs: 564, strand: 640 } as const;
 
 export function WonOnHard(props: { readonly run: RunView }) {
   const store = useStore();

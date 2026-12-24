@@ -131,17 +131,17 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "lead-dots", q: "What is the number on a calendar leaf on a lead?", a: "The last day it is open. A lit leaf is today, a red ring means it has to be followed by that day.", also: ["what does the number under a lead mean", "what is the small calendar on a lead", "how long is a lead open"] },
   ],
   "t:goes-cold": [
-    { id: "cold-ignore", q: "What happens to a lead I don't follow?", a: "It goes cold after its last day and is gone. A lemon on its card means that it will come back harder, and a red triangle that a later case will change.", also: ["what happens if a lead is ignored", "is it bad to skip a lead", "what if I leave a lead alone"] },
+    { id: "cold-ignore", q: "What happens to a lead I don't follow?", a: "It goes cold after its last day and is gone. A lemon on its card means that it will come back harder, and a snowflake that a later case will change.", also: ["what happens if a lead is ignored", "is it bad to skip a lead", "what if I leave a lead alone"] },
   ],
   "t:vanishes": [
-    { id: "just-gone", q: "What if a lead has no lemon and no red triangle?", a: "After its last day the lead is gone for good. Nothing else happens.", also: ["what happens to a lead with no mark", "does a lead just disappear", "is anything lost when a lead vanishes"] },
+    { id: "just-gone", q: "What if a lead has no lemon and no snowflake?", a: "After its last day the lead is gone for good. Nothing else happens.", also: ["what happens to a lead with no mark", "does a lead just disappear", "is anything lost when a lead vanishes"] },
   ],
   "t:sours": [
     { id: "sour-follow", q: "Can I still follow a lead that has gone sour?", a: `Yes, for ${SOUR_DAYS} days. It is harder and pays its money, but no card.`, also: ["what does soured mean", "is a sour lead worth it"] },
     { id: "lemon", q: "What does the lemon on a lead mean?", a: `After its last day the lead comes back harder, for ${SOUR_DAYS} more days, and pays no card.`, also: ["what is the lemon", "what is the yellow fruit on a lead"] },
   ],
   "t:consequence": [
-    { id: "triangle", q: "What does the red triangle on a lead mean?", a: "If you leave the lead until it goes cold, a later case changes. The lead says how.", also: ["what is the red triangle", "what is the warning sign on the map", "what is the exclamation mark on a lead"] },
+    { id: "snowflake", q: "What does the snowflake on a lead mean?", a: "If you leave the lead until it goes cold, a later case changes. The lead says how.", also: ["what is the snowflake", "what is the star on the map", "what is the snow on a lead"] },
   ],
   "t:boss": [
     { id: "boss-how", q: "How do I beat a boss?", a: "Fill every step of the case. That takes symbols, and one step needs the boss brought down to 0 HP.", also: ["what do I need for a boss", "do I have to kill the boss"] },

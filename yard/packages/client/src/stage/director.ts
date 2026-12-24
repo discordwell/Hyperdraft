@@ -33,6 +33,9 @@ import type { DoneTo, StagePerson, StageScene } from "./scene.ts";
 export type Who = "augie" | number | `p:${string}` | `w:${string}`;
 
 /** Who a figure is: a fighter (Augie, an enemy), a bystander, or an enemy of a wave still to come (rule 184). */
+/** How lit one is who would come in at once, by the card held out: neither in the dark he waits in nor yet in the fight's light. */
+const STEPPED_UP = 0.7;
+
 export type FigureKind = "fighter" | "person" | "waiting";
 
 /**
@@ -735,7 +738,7 @@ export class Director {
       const key = w.key as Who;
       live.add(key);
       // A cast enemy painted waiting as a person (the Forty-First) stands as that painting (scene.ts `drawn`).
-      this.putExtra(key, "waiting", w.drawn ?? w.id, w.drawn !== undefined ? "person" : w.role, w.wave, w.feet.x, w.feet.y, w.height, w.due, t);
+      this.putExtra(key, "waiting", w.drawn ?? w.id, w.drawn !== undefined ? "person" : w.role, w.wave, w.feet.x, w.feet.y, w.height, w.due, t, w.up === true);
       Object.assign(this.rigs.get(key)!, { clip: w.clip, face: w.face });
     }
     for (const [who, r] of this.rigs) {
@@ -876,8 +879,8 @@ export class Director {
    * waiting figure, a fifth of its value with a rim that lights while its tell shows. It comes in by fading, walks when
    * a beat moves it, and is restaged unseen during a cut.
    */
-  private putExtra(who: Who, kind: "person" | "waiting", id: string, role: string, wave: number | null, x: number, y: number, height: number, due: boolean, t: number): void {
-    const value = kind === "person" ? skin.stage.bystander : skin.stage.waiting;
+  private putExtra(who: Who, kind: "person" | "waiting", id: string, role: string, wave: number | null, x: number, y: number, height: number, due: boolean, t: number, up = false): void {
+    const value = kind === "person" ? skin.stage.bystander : up ? STEPPED_UP : skin.stage.waiting;
     const swap = this.swapAt(t);
     let r = this.rigs.get(who);
     // The same person in another painting (Dot out of her vault bars, her pigeon loft or the wire cage once its step
@@ -924,6 +927,13 @@ export class Director {
       else r.slot.set(swap, x);
       r.dy.reset();
       r.grow.reset();
+    } else if (Math.abs(r.height - height) > 0.5 && !this.reduced && !this.snapped) {
+      // In an opening he comes nearer where he stands (scene.ts `stepUp`).
+      r.grow.set(t, (r.height * r.grow.at(t)) / Math.max(1, height)).to(t, beat.rimOn, 1, ease.out);
+    }
+    if (kind === "waiting" && r.value.final() !== value) {
+      if (this.reduced || this.snapped) r.value.place(value);
+      else r.value.to(t, beat.rimOn, value, ease.out);
     }
     const lit = due ? 1 : 0;
     if (r.rim.final() !== lit) {

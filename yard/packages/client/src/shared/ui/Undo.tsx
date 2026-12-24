@@ -1,6 +1,6 @@
 // UNDO: its arrow over its name (the owner, 2026-12-22: "UNDO as a word"), left of the way on. A fight draws it at the
-// foot of the case's file, always; App.tsx draws the same one, at the same place, over every page between two cases and
-// where a run was lost, once there is a step to take back.
+// foot of the case's file, always; App.tsx draws the same one, at the same place, over every page between two cases, and
+// beside the way on where a run was lost, once there is a step to take back.
 
 import type { PointerEvent } from "react";
 import { useEffect, useRef } from "react";
@@ -9,6 +9,7 @@ import type { Snapshot } from "../app/store.ts";
 import { behindPictures } from "../app/store.ts";
 import type { EncounterLayout } from "../layout/encounter.ts";
 import { encounterLayout } from "../layout/encounter.ts";
+import { undoAtEnd } from "../layout/end.ts";
 import type { Frame, Rect } from "../layout/screens.ts";
 import { words } from "../theme/symbols.ts";
 import { Sym } from "./Sym.tsx";
@@ -29,8 +30,11 @@ function besideEnd({ endTurn, u, phone }: Beside): Rect {
 /** A fight with nobody in it: where END TURN stands is the same in every one. */
 const ANY_FIGHT = { heights: [1], tallest: 1, hand: 5, spendSlots: 2, augie: 0.2 } as const;
 
-/** Its place on every page: what a page has at its foot keeps clear of it. */
+/** Its place on every page of a run: what a page has at its foot keeps clear of it. */
 export const undoPlace = (frame: Frame): Rect => besideEnd(encounterLayout(frame, ANY_FIGHT));
+
+/** Its place on the page he is on: where a run was lost the way on is not END TURN's. */
+export const undoAt = (frame: Frame, screen: Snapshot["screen"]): Rect => (screen === "room9" || screen === "over" ? undoAtEnd(frame) : undoPlace(frame));
 
 /** How long a press lies on UNDO before the way back opens (WayBack.tsx), and how far it may stray meanwhile. */
 const HOLD_MS = 350;
@@ -129,4 +133,7 @@ function Press(props: { readonly at: Rect; readonly reduced?: boolean; readonly 
 export const UndoPress = (props: { readonly layout: Beside; readonly reduced: boolean }) => <Press at={besideEnd(props.layout)} reduced={props.reduced} />;
 
 /** It, over any page between two cases. */
-export const Undo = (props: { readonly frame: Frame }) => (undoThere(useSnap()) ? <Press at={undoPlace(props.frame)} zIndex="calc(var(--z-flight) + 1)" /> : null);
+export function Undo(props: { readonly frame: Frame }) {
+  const snap = useSnap();
+  return undoThere(snap) ? <Press at={undoAt(props.frame, snap.screen)} zIndex="calc(var(--z-flight) + 1)" /> : null;
+}

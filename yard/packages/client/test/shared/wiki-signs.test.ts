@@ -68,7 +68,7 @@ function drawn(markup: string, name: SymbolName, piece: string): void {
 }
 const DIAMOND = "M12 3.2L20.8 12L12 20.8L3.2 12z";
 const LEMON = "M3 13.6C3 8.6 7 4.6 12.4 4.6";
-const TRIANGLE = "M12 2.2 22.6 20.6H1.4Z";
+const SNOWFLAKE = "M12 1.6v20.8M9 3.4l3 3 3-3";
 
 describe("the questions the wiki answers about what is on the screen", () => {
   proves("wild-look", () => {
@@ -124,7 +124,7 @@ describe("the questions the wiki answers about what is on the screen", () => {
     expect([...kinds].sort()).toEqual(["consequence", "sour", "vanish"]);
     expect(await cardOf(SORKIN, 7)).not.toContain("data-cold=");
     drawn(await cardOf(SAL, 7), "sour", LEMON);
-    drawn(await cardOf(TAR, 7), "consequence", TRIANGLE);
+    drawn(await cardOf(TAR, 7), "consequence", SNOWFLAKE);
   });
 
   proves("just-gone", async () => {
@@ -140,9 +140,9 @@ describe("the questions the wiki answers about what is on the screen", () => {
     expect([back.soured, back.lastDay - 6 + 1, back.pays.some((p) => p.card)]).toEqual([true, SOUR_DAYS, false]);
   });
 
-  proves("triangle", async () => {
+  proves("snowflake", async () => {
     const markup = await cardOf(TAR, 7);
-    drawn(markup, "consequence", TRIANGLE);
+    drawn(markup, "consequence", SNOWFLAKE);
     expect(markup).toMatch(/data-cold="consequence"/);
     expect(after(TAR).lead).toBeUndefined();
     expect(after(TAR).flags).toContain("fire_unanswered");
