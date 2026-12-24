@@ -10,9 +10,11 @@ import { knocking } from './knocking.ts';
 import { rentedArm } from './rented-arm.ts';
 import { sister } from './sister.ts';
 import { sprout } from './sprout.ts';
+import { shadow } from './shadow.ts';
 import { stuck } from './stuck.ts';
 import { ticking } from './ticking.ts';
+import { trial, trialLost, trialWon } from './trial.ts';
 import { usher } from './usher.ts';
 import { vote } from './vote.ts';
 
-export const CALLS: Readonly<Record<string, Call>> = { asleep, ticking, vote, knocking, rentedArm, usher, sister, gangs, bet, sprout, hisPiece, bait, baitOne, baitTwo, baitAll, baitBlast, before, stuck };
+export const CALLS: Readonly<Record<string, Call>> = { asleep, ticking, vote, knocking, rentedArm, usher, sister, gangs, bet, sprout, hisPiece, bait, baitOne, baitTwo, baitAll, baitBlast, before, stuck, shadow, trial, trialWon, trialLost };
