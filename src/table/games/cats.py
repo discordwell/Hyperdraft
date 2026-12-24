@@ -499,9 +499,9 @@ def _comes(h: E.House, side: int) -> int:
     return min(E.MORE, len(h.library[side])) if h.round <= E.HALF else 0
 
 
-def _stays(h: E.House, side: int) -> list[str]:
-    """Who stays in the side's basket to the end, by the alphabet and not in the order they lie in it; nobody as long as cats still come out of it."""
-    return [] if _comes(h, side) else sorted(h.cats[c].key for c in h.library[side])
+def _stays(h: E.House, side: int) -> list[tuple[str, int]]:
+    """Who stays in the side's basket to the end, with its number, by the alphabet and not in the order they lie in it; nobody as long as cats still come out of it."""
+    return [] if _comes(h, side) else sorted((h.cats[c].key, h.cats[c].number) for c in h.library[side])
 
 
 def _basket(h: E.House, me: int) -> tuple[str, str]:

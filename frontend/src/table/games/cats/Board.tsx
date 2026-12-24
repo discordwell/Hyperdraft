@@ -421,7 +421,7 @@ function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
   return (
     <>
       {/* It counts the cats that still come, and not those that stay in it to the end. */}
-      <div ref={bind('zone:you.library')} className="cats-basket" {...basket} data-say={stays.length ? `${basket['data-say']}\n${stays.map((k) => `{face:${k}}`).join('')}` : basket['data-say']} style={{ left: at.basket.x - at.basket.w / 2, top: at.basket.y - at.basket.w * 0.66, width: at.basket.w, height: at.basket.w * 0.7, zIndex: Z.basket }}>
+      <div ref={bind('zone:you.library')} className="cats-basket" {...basket} data-say={stays.length ? `${basket['data-say']}\n${stays.map(([key, n]) => `{face:${key} ${n}}`).join('')}` : basket['data-say']} style={{ left: at.basket.x - at.basket.w / 2, top: at.basket.y - at.basket.w * 0.66, width: at.basket.w, height: at.basket.w * 0.7, zIndex: Z.basket }}>
         <Drawing name={library ? 'basket' : 'basket-empty'} u={at.basket.w / 176} style={{ left: '50%', top: '86%' }} />
         {comes > 0 && <span className="cats-basket-count">{comes}</span>}
       </div>
