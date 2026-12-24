@@ -69,7 +69,14 @@ const STAYS_CSS = ['[data-region="run-bar"] > [data-region="belt"]', '[data-regi
 ::view-transition-old(delve-stays-${i}) { animation: delve-stays var(--turn-ms) both; }\n`)
   .join("") + "@keyframes delve-stays { 80% { opacity: 1; } to { opacity: 0; } }\n";
 
-export const TURN_CSS = `${HOME_CSS}${OVER_CSS}${STAYS_CSS}@keyframes delve-turn-into { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
+/**
+ * From one board of the lesson to the next (2026-12-24, as asked: "the next one walks in over the same ground. One Wren in
+ * every frame. The line at the top changes when he stands."): the page's picture is of what lies under the stage alone
+ * (skin/theatre.tsx says where that ends), so the stage goes on and the line changes at once. The course and its cards give way as any page's do.
+ */
+const LESSON_CSS = `html[data-turn-from^="fight:lesson"][data-turn-to^="fight:lesson"]${OLD} { clip-path: inset(var(--stage-foot, 0px) 0 0 0); }\n`;
+
+export const TURN_CSS = `${HOME_CSS}${OVER_CSS}${STAYS_CSS}${LESSON_CSS}@keyframes delve-turn-into { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
 @keyframes delve-turn-off { from { transform: none; opacity: 1; } 55% { opacity: 1; } to { transform: scale(0.1); opacity: 0; } }
 html[data-turn-from="run"]${PAGE("to")}${OLD} { transform-origin: var(--stop-x, 50%) var(--stop-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
 html:is([data-turn-from^="reward"], [data-turn-from^="service"])[data-turn-to="fight"]${OLD} { transform-origin: var(--on-x, 50%) var(--on-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }

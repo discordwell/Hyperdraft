@@ -3,7 +3,9 @@
 // so neither he nor the ground under him changes as it turns, and what the fight pays comes out of him there (won.tsx `usePay`).
 
 import type { DesignBox, Rect, StageScene } from "../../../packages/shell/src/game.ts";
+import { lessonOf } from "../content/lesson.ts";
 import { look } from "./art.tsx";
+import { boardScene } from "./next-board.ts";
 import { phonePlacesWon } from "./phone/views.tsx";
 import type { CourseScene, LiesAt } from "./plan.ts";
 import { foeFigure, type DelveObs, type Model } from "./shape.tsx";
@@ -17,9 +19,9 @@ import { placesWon, rewardParts } from "./views.tsx";
 const wins = (m: Model): boolean => m.shown?.inner.screen.view === "encounter" && m.obs?.inner.screen.view === "reward";
 
 const places = new WeakMap<DelveObs, { readonly of: string; readonly lies: LiesAt | null }>();
-/** Where he lies on the page after the fight, in the Work that wins it; null in any other, and where nobody lies there. */
+/** Where he lies on the page after the fight, in the Work that wins it; null in any other, and where nobody lies there: a board of the lesson has no such page. */
 export function liesAfter(m: Model, box: DesignBox): LiesAt | null {
-  if (!wins(m)) return null;
+  if (!wins(m) || lessonOf(m.obs!.inner.run) !== null) return null;
   const o = m.obs!, there: Model = { ...m, shown: null }, fell = fellOn(there), of = `${box.form}:${box.size.w}:${box.size.h}`, had = places.get(o);
   if (fell === null) return null;
   if (had?.of === of) return had.lies;
@@ -31,7 +33,9 @@ export function liesAfter(m: Model, box: DesignBox): LiesAt | null {
 
 /** The fight's stage, and on it where the last to fall will lie: over the cards of the row, which stand before him. */
 export function stageOf(m: Model, box: DesignBox): StageScene | null {
-  const scene = sceneOf(m, box) as CourseScene | null, lies = scene === null ? null : liesAfter(m, box);
+  const scene = sceneOf(m, box) as CourseScene | null;
+  if (scene !== null && lessonOf(m.obs!.inner.run) !== null) return boardScene(scene, m, box, wins(m));
+  const lies = scene === null ? null : liesAfter(m, box);
   return scene === null || lies === null ? scene : ({ ...scene, lies: { ...lies, x: lies.x - scene.rect.x, y: Math.min(lies.y - scene.rect.y, scene.row - unitOf(scene.rect)) } } as CourseScene);
 }
 

@@ -545,6 +545,8 @@ export function Theatre(props: StageProps) {
     };
   }, [backdrop]);
   useLayoutEffect(() => place.current(), [props.scene, props.scale]);
+  // Where it ends in the window, for the page's turn to read (turns.ts).
+  useLayoutEffect(() => document.documentElement.style.setProperty("--stage-foot", `${Math.round(canvas.current!.getBoundingClientRect().bottom)}px`), [rect.h, props.scale]);
   return <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
     <canvas ref={canvas} data-cinema="fight" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />
     {/* Where Wren is, for the number of a blow that finds her out in her row. */}

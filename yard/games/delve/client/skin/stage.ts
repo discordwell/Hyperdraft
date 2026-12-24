@@ -2,15 +2,15 @@
 // beats, and Wren's cards are played by her own acts (actor.ts) in its stead. theatre.tsx draws it with WebGL; a tool or
 // a test can draw it with any stamp.
 
-import type { Clock, FigureId, Replayer, StageCue, StageProbe, StageScene, StageTable } from "../../../../packages/shell/src/game.ts";
+import type { Clock, FigureId, Replayer, StageCue, StageFigure, StageProbe, StageScene, StageTable } from "../../../../packages/shell/src/game.ts";
 import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { numbers } from "../numbers.tsx";
-import { ADDER_COMES, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SLEEPS, SPILLS, STONE_FROM, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
-import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, lastOf, liesOf, planOf, rowOf, lowOf, spotsOf, toldOf, treadOf, yardOf, type BossKey } from "../plan.ts";
+import { ADDER_COMES, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FELLED, FIGHT_WON, LAST_BLOW, NEXT_COMES, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SLEEPS, SPILLS, STONE_FROM, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
+import { BELOW, IN_HOLE, belowOf, boardOf, bossOf, holeOf, hollowOf, hourOf, lastOf, liesOf, planOf, rowOf, lowOf, spotsOf, toldOf, treadOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure, type Place } from "../shape.tsx";
 import { INK as I, LIGHT, UNLIT, type Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
@@ -229,6 +229,9 @@ export class FightStage {
     this.actor = new Actor(this.ground());
   }
 
+  /** Who has been called in from the lesson's next board (next-board.ts), until that is open. */
+  private called: readonly StageFigure[] = [];
+
   /** Who comes in on four legs, or goes to another place on them (walks.ts). */
   private readonly walks = new Walks();
   /** Who was told to come before the fight began and waits at the edge: nobody stands there until those who came first are in (as asked, 2026-12-24: "it creeps in LAST, behind the other two, and its 1 TURN comes with it"). */
@@ -261,6 +264,33 @@ export class FightStage {
   /** Her model's cells, in the stage's own. */
   private scale(height: number): number { return Math.max(1, Math.round(height/unitOf(this.scene.rect)))/figure("hero").h; }
 
+  /** Whoever stands on the lesson's next board comes in as the blow that lands at `t` fells the last of this one. */
+  private callsNext(t: number) {
+    const next = boardOf(this.scene)?.next ?? [];
+    if (next.length === 0) return;
+    this.called = next;
+    next.forEach((f, i) => this.driver.director.beat({ beat: "arrive", who: f.id, from: "right" }, t+NEXT_COMES.after+i*NEXT_COMES.apart, 0));
+    this.driver.place(this.whole(), false, true);
+  }
+  /** The scene with whoever has been called onto it. */
+  private whole(): StageScene { return this.called.length === 0 ? this.scene : { ...this.scene, figures: [...this.scene.figures, ...this.called] }; }
+
+  /** The lesson's next board opens on the same ground: nobody of it lies there any more, and whoever is not on his way yet sets out. She walks home from where she is. */
+  private boardOpens(scene: StageScene) {
+    const { director, time } = this.driver, { rigs } = director, down = (r: Rig) => r.leaveAt !== null || r.pose.final() === "defeat";
+    this.stays = null;
+    for (const f of scene.figures) {
+      const r = rigs.get(f.id);
+      if (r !== undefined && r.kind === "fighter" && f.id !== HERO && down(r)) {
+        rigs.delete(f.id);
+        this.lasts.delete(f.id);
+        this.down.delete(f.id);
+      }
+      if (!rigs.has(f.id) && (f.was === undefined || !rigs.has(f.was))) director.beat({ beat: "arrive", who: f.id, from: "right" }, time.now(), 0);
+    }
+    this.foes.prune(who => rigs.has(who) && !down(rigs.get(who)!));
+  }
+
   /** Who is held back sets out at `t`, or, where he had a time already, no sooner. */
   private letIn(t: number) {
     const now = this.driver.time.now();
@@ -279,6 +309,11 @@ export class FightStage {
   }
 
   place(scene: StageScene, level: MotionLevel, playing: boolean, snap: boolean) {
+    const board = boardOf(scene)?.nth ?? null, last = boardOf(this.scene)?.nth ?? null;
+    if (board !== last) {
+      this.called = [];
+      if (board !== null && last !== null && level !== "off" && !snap) this.boardOpens(scene);
+    }
     this.scene = scene;
     this.level = level;
     if (this.held === null) {
@@ -291,7 +326,7 @@ export class FightStage {
     this.fromTheEdge(scene);
     const { director, time } = this.driver, stood = this.present(), he = stood.find(who => this.boss.is(who));
     const tall = new Map([...director.rigs.values()].map(r => [r.who, { had: r.height, from: r.height*this.sizeOf(r, time.now()) }]));
-    this.driver.place(scene, level === "off", playing);
+    this.driver.place(this.whole(), level === "off", playing);
     if (level !== "off" && !snap) this.wakeUp();
     for (const r of director.rigs.values()) {
       const was = tall.get(r.who);
@@ -389,6 +424,8 @@ export class FightStage {
   /** A cue of the replay: the director's figures take its beats, and Wren her acts. */
   cue(told: StageCue) {
     const { driver, actor } = this, { director } = driver, hero = this.hero(), d = ofWren(told);
+    // A board of the lesson is over with its mark full, and the rest of its replay is not told: the next one opens on what stands here.
+    if (d.snap && this.level !== "off" && boardOf(this.scene)?.done === true) return;
     if (d.snap || this.level === "off") {
       bossComes();
       this.clear();
@@ -431,6 +468,7 @@ export class FightStage {
       if (b.beat === "own" && b.move === JOB_DONE) actor.downs(t);
       if (b.beat === "own" && b.move === FELLED) this.fells(b.who, t, FALLS.ms, ends(b.who));
       if (b.beat === "own" && b.move === LAST_BLOW) endMusic();
+      if (b.beat === "own" && b.move === LAST_BLOW) this.callsNext(t);
       // One that strikes back as it falls comes to her there, beside it (2026-12-23: she walked home under it, and its last number hung over the stage).
       if (b.beat === "own" && (b.move === LAST_BLOW || b.move === BOSS_FALLS)) actor.wins();
       const hangs = hangsFor(b);

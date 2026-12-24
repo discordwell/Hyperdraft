@@ -27,6 +27,7 @@ import { STRIDE } from "../../../packages/shell/src/stage/director.ts";
 import { windowPause } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { game } from "../content/index.ts";
+import { lessonNext, lessonOf } from "../content/lesson.ts";
 import { RISE } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { BREATHES } from "../mechanics/course/foes/toad.ts";
@@ -37,7 +38,7 @@ import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { notchesBehind } from "../mechanics/course/foes/foe.ts";
 import { GEODE } from "../mechanics/course/foes/geode.ts";
-import { ADDER_COMES, SLIDES, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
+import { ADDER_COMES, SLIDES, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, NEXT_COMES, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
 import { GAITS, walksAs } from "./gaits.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { MADE, STONE_FLIES, heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
@@ -753,8 +754,14 @@ function lastStrike(block: Block<DelveEvent>): Of<"hit"> | undefined {
 }
 /** The fight is won with the fall a cue tells: `chimes` ms on he lies there, the chime is heard, the lamps flare and the hand goes down (2026-12-23). */
 const wonWith = (foe: number, chimes: number): Beat => ({ beat: "own", move: FIGHT_WON, who: foeFigure(foe), n: chimes, ms: 0 });
-/** The blow that fells the last of them ends the fight's music. */
-const lastBlow = (cue: EventCue, foe: number, at: At): readonly Beat[] => (isLast(cue, foe, at) ? [{ beat: "own", move: LAST_BLOW, who: foeFigure(foe), ms: 0 }] : []);
+/** The step of the lesson that is played, or null in any run. */
+const lessonAt = (at: At) => (at.obs == null ? null : lessonOf(at.obs.inner.run));
+/** The blow that fells the last of them ends the fight's music. In the lesson the next one walks in on it. */
+function lastBlow(cue: EventCue, foe: number, at: At): readonly Beat[] {
+  if (!isLast(cue, foe, at)) return [];
+  const step = lessonAt(at), comes: readonly Beat[] = step === null || lessonNext(step) === null ? [] : [{ beat: "sound", sound: "foe.arrive", after: NEXT_COMES.after }];
+  return [{ beat: "own", move: LAST_BLOW, who: foeFigure(foe), ms: 0 }, ...comes];
+}
 
 /** Her last health is gone: she goes down with the blow that takes it, on its own cue, or where no blow does, as she loses it; and she lies there. */
 function wrenFalls(cue: EventCue, at: At): readonly Beat[] {
@@ -1159,7 +1166,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (last !== null) return [lastBeat(last), ...(ends ? [wonWith(uid, lastBeat(last).ms + HOLD.struck)] : [])];
       const falls: Beat = { beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) };
       const began = falls.how !== "flee" && wentDown(cue, uid), gone = began ? HOLD.struck : 0;
-      const won: readonly Beat[] = ends ? [...(began ? [] : lastBlow(cue, uid, at)), wonWith(uid, HOLD.chimes - gone), { beat: "hold", ms: HOLD.won - gone, press: "over" }] : [];
+      const won: readonly Beat[] = ends ? [...(began ? [] : lastBlow(cue, uid, at)), wonWith(uid, (lessonAt(at) !== null ? HOLD.struck : HOLD.chimes) - gone), { beat: "hold", ms: HOLD.won - gone, press: "over" }] : [];
       if (falls.how === "flee" || ("level" in at && at.level === "off")) return [falls, ...won];
       const down = began ? [falls] : [falls, fall(uid, at)];
       const boss = bossOf(uid, at);
@@ -1281,7 +1288,7 @@ export const cues: CueTable<Shape> = {
 /** The pay of a fight won is heard as each piece of it lands (won.tsx `usePay`). */
 function paidBeats(beats: readonly Beat[], at: At): readonly Beat[] {
   const from = paysAfter(beats), { before = null, obs } = at;
-  return from === null || before === null || obs == null || ("level" in at && at.level === "off") ? [] : paySounds(payOf(gainedOf({ before, after: obs }, {}), obs.paid ?? null, from));
+  return from === null || before === null || obs == null || ("level" in at && at.level === "off") ? [] : paySounds(payOf(gainedOf({ before, after: obs }, {}), obs.paid ?? null, from, lessonOf(obs.inner.run) !== null));
 }
 
 /** What the keepsakes ask of an event's place in the log (keeps.tsx `partBeats`). */

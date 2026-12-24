@@ -184,6 +184,12 @@ export const JOB_DONE = "job-done";
 /** The blow that fells the last foe of a fight, and that he is down and the fight won, `n` ms on (2026-12-23). */
 export const LAST_BLOW = "last-blow";
 export const FIGHT_WON = "fight-won";
+/**
+ * How a board of the lesson is won, ms at Normal: the first of the next board sets out so long after the last blow, as whom it
+ * felled comes down on the ground (skin/stage.ts `callsNext`), each other so much after him; and the mark at the top fills so
+ * long after the chime, so that the next board opens as he stands.
+ */
+export const NEXT_COMES = { after: 290, apart: 90, seen: 160 } as const;
 /** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
 export const STONE_FROM = "stone-from";
 /**
