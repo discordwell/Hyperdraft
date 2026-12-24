@@ -23,7 +23,9 @@ import { kerbH } from "./kerb.tsx";
 import { PAGE_CARD } from "./page-card.ts";
 import { CURVE, PACE, paceOf, usePaceVars } from "./pace.ts";
 import { PageCard } from "./pick.tsx";
+import { ROUND, Slip } from "./slip.tsx";
 import { copyOf } from "./takings.tsx";
+import { u, unit, unitOf } from "./unit.ts";
 import { OnPaper, OnTail, OverTail, Tail, tailW } from "./way-on.tsx";
 
 /** A thing on its page, the whole of it the control that brings it up (`at`, its name). */
@@ -330,11 +332,26 @@ function useFills(from: number, to: number, on: boolean, ms: number): number {
   return n;
 }
 
-/** A thing with a picture: a board part, a gift. */
+/** How a part looked at closer is written, in px of the page as drawn (unit.ts). */
+const SLIP = { desk: { w: 372, name: 38, words: 22, gap: 26 }, phone: { w: 262, name: 25, words: 15.5, gap: 12 } } as const;
+
+/** A thing with a picture: a board part, with its slip of paper beside it as at the cart; or a gift of the dark gods', all of it on their own ground (`look`). */
 function Thing(props: { readonly picture: ReactNode; readonly name: string; readonly by?: ReactNode; readonly text: string; readonly under?: ReactNode; readonly w: number; readonly phone: boolean; readonly look?: CSSProperties }) {
-  const { phone } = props;
+  const { phone } = props, box = useDesignBox(), k = box === null ? 1 : unitOf(box), z = SLIP[phone ? "phone" : "desk"];
+  if (props.look === undefined)
+    return (
+      <div data-region="closer-thing" style={{ flex: "0 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: u(z.gap), ...unit(k) }}>
+        {props.picture}
+        <Slip name={props.name} w={z.w} f={z.name} words={z.words}>
+          <span data-words="rules">
+            <RulesText text={props.text} size={z.words * k} tips />
+          </span>
+          {props.under}
+        </Slip>
+      </div>
+    );
   return (
-    <div data-region="closer-thing" style={{ flex: `0 1 ${props.w}px`, minWidth: 0, maxHeight: "100%", overflowY: "auto", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: phone ? 8 : 16, padding: phone ? 14 : 28, borderRadius: "var(--radius)", background: "var(--btn)", color: "var(--on-btn)", border: "var(--stroke) solid var(--btn-frame)", ...props.look }}>
+    <div data-region="closer-thing" style={{ flex: `0 1 ${props.w}px`, minWidth: 0, maxHeight: "100%", overflowY: "auto", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: phone ? 8 : 16, padding: phone ? 14 : 28, ...props.look }}>
       <div style={{ display: "flex", alignItems: "center", gap: phone ? 14 : 24 }}>
         {props.picture}
         <div style={{ display: "flex", flexDirection: "column", gap: phone ? 4 : 8, minWidth: 0 }}>
@@ -352,10 +369,10 @@ function Thing(props: { readonly picture: ReactNode; readonly name: string; read
 
 /** A part's picture for a closer look. */
 export function PartPicture(props: { readonly art: string }) {
-  const px = useForm() === "phone" ? 110 : 190;
+  const px = useForm() === "phone" ? 132 : 280;
   return (
-    <span aria-hidden="true" style={{ width: px, height: px, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
-      <Art artKey={props.art} w={px} h={px} fit="contain" />
+    <span aria-hidden="true" style={{ width: px, height: px, flex: "none" }}>
+      <Art artKey={props.art} w={px} h={px} fit="contain" style={ROUND} />
     </span>
   );
 }

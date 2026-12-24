@@ -2,20 +2,24 @@
 // ending, and a rest the run went straight on from. They may stand over the first fight, so the page has them from its
 // start (laid.tsx), and a page behind them asks whether they still play (`overPictures`).
 
+import { useEffect, useRef } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
-import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
+import { inWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { kerbH } from "./kerb.tsx";
+import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { marginOf, underCorner } from "./margins.ts";
 import type { EndingKey, Model, Shape } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
 import { bibleScene, pictureOf } from "./slice.tsx";
+import { StoryDots, StoryPage } from "./story-page.tsx";
+import { u, unit, unitOf } from "./unit.ts";
+import { OnTail, Tail } from "./way-on.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -76,28 +80,38 @@ export function storyEnding(o: Observation | null, ending: EndingKey | null): re
   return [...bibleScene(ending), ...bibleScene("a4-page")];
 }
 
-/** The room over the kerb a panel over the page stands in. */
-const overRect = (props: Props): Rect => under(props);
-
 /**
- * A scene the run plays as it comes to a row of its map, over the page the step left, one picture at a time; CONTINUE
- * goes on, and after the last the page is the player's. The core keeps the scene until the player's next action, so a
- * save taken on it opens on it again.
+ * A scene the run plays as it comes to a row of its map, over the page the step left, one picture at a time (story-page.tsx);
+ * CONTINUE goes on, a press on the picture too, and after the last the page is the player's. The core keeps the scene until
+ * the player's next action, so a save taken on it opens on it again. CONTINUE takes the focus as each picture is drawn, so
+ * Enter and Space go on as well.
  */
 export function SceneOver(props: Props) {
   const m = props.model;
   const pictures = overPictures(m);
   const n = Math.min(m.scene, pictures.length - 1);
   const picture = pictures[n];
+  const go = useRef<HTMLButtonElement>(null);
+  useEffect(() => go.current?.focus({ preventScroll: true }), [n]);
   if (picture === undefined) return null;
   const { seam, scenes } = roadPictures(m);
-  const go = (): void => {
+  const onGo = (): void => {
     props.send({ kind: "local", msg: { t: "scene", seam: seam.length } });
     // A seam or a scene gone through to its end is told: while it plays its pictures stand as they are counted.
     const told = n + 1 === seam.length ? seam : n + 1 === seam.length + scenes.length ? scenes : [];
     if (told.length > 0) props.send({ kind: "told", what: told.map(toldAs) });
   };
-  return <ScenePanel at={{ rect: overRect(props), radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={go} oneRow />;
+  return (
+    <div data-region="scene-over" onClick={(e) => inWindow(e.target) && onGo()} style={{ position: "absolute", inset: 0 }}>
+      <StoryPage box={props.box} picture={picture} n={n} level={levelOf(m.shell.settings.motion)} region="scene-picture" kerb={pageObs(m)?.screen.view === "fight"}>
+        <Tail over={<StoryDots n={n} of={pictures.length} />}>
+          <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: n < pictures.length - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), onGo())}>
+            <OnTail word="Continue" />
+          </TipButton>
+        </Tail>
+      </StoryPage>
+    </div>
+  );
 }
 
 /**
@@ -106,16 +120,21 @@ export function SceneOver(props: Props) {
  * taken on the map is seen in the run bar instead, and the map stays the page.
  */
 export function RestedOver(props: Props) {
-  const heal = props.model.rest?.heal ?? 0;
-  const rect = overRect(props);
+  const heal = props.model.rest?.heal ?? 0, { box } = props, { iron, stone } = kerbOf(box), k = unitOf(box), phone = box.form === "phone";
   const tip = useTip({ title: "Go on", line: `You rested and healed ${heal}. Go on to what comes next.` });
+  const go = (): void => props.send({ kind: "local", msg: { t: "restSeen" } });
   return (
-    <UiButton control="go-on" attrs={{ "data-move-on": "rested" }} tip={tip} label={`You rest and heal ${heal}. Go on`} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "var(--back)", color: "var(--on-back)", border: "none", zIndex: "var(--z-dialog)" }}>
-      <span data-region="rested" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 12, fontSize: "var(--fs-title)" }}>
-        <Glyph name="rest" size={64} />
+    <div onClick={go} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)", background: "var(--back)", color: "var(--on-back)", ...unit(k) }}>
+      <div data-region="rested" className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: iron + stone, display: "flex", alignItems: "center", justifyContent: "center", gap: u(phone ? 10 : 20), fontSize: u(phone ? 80 : 170), lineHeight: 1 }}>
+        <Glyph name="rest" style={{ width: "0.9em", height: "0.9em" }} />
         <span>+{heal}</span>
-      </span>
-      <span style={{ fontSize: "var(--fs-lg)" }}>You rest. Go on.</span>
-    </UiButton>
+      </div>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: iron + stone }}><KerbStone iron={iron} stone={stone} /></div>
+      <Tail>
+        <UiButton control="go-on" attrs={{ "data-move-on": "rested" }} tip={tip} label={`You rest and heal ${heal}. Go on`} onClick={go}>
+          <OnTail word="Go on" />
+        </UiButton>
+      </Tail>
+    </div>
   );
 }

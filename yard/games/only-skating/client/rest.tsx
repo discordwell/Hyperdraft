@@ -93,8 +93,8 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
   const under = Math.max(WORD.least, Math.round(WORD.under * k0));
   const at = placeIn(frame, room, pump ? 0 : under + band, centre, true);
   const least = Math.min(at.ledge, room.h - under - band);
-  // With the gods' offer under it, Velvet has the page's right end.
-  const velvet = !pump && band > 0 && props.column === undefined, right = col.x + col.w * (velvet ? 0.8 : 1);
+  // Beside the gods' offer Velvet stands on the kerb, between their slips and the page's way on.
+  const velvet = !pump && band > 0 && props.column === undefined, right = col.x + col.w;
   const left = (i: number): number => (things.length === 1 ? centre : i === 0 ? centre - LAMP * at.k : centre + LAMP * at.k);
   const hung = things.map((t, i) => {
     const h = HUNG[t.name], share = pump ? (at.w / Math.max(2, things.length)) * 0.98 : things.length === 1 ? col.w * 0.6 : i === 0 ? left(0) - col.x - 6 : right - left(1) - 6;
@@ -115,7 +115,7 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
           <div data-region="rest-picture">
             <PlacePicture art={pump ? scenePictureKey("a4-rest", 1) : "thing/rest"} frame={frame} at={at}>{!pump && <PageLife on="rest" lamp={<Art artKey="thing/rest" w={Math.round(frame.w * at.k)} h={Math.round(frame.h * at.k)} fit="fill" />} />}</PlacePicture>
           </div>
-          {velvet && <Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={room.w * 0.885} feet={room.h - band + 4} h={Math.round(330 * at.k)} />}
+          {velvet && <Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={room.w * 0.765} feet={room.h + 6} h={Math.round(340 * at.k)} />}
           {props.children}
           {hung.map(({ t, px, x, top: y }) => {
             const does: Placed["does"] = t.once ? { looks: t.k, onLook: look } : { takes: t.k };

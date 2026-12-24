@@ -22,7 +22,7 @@ import { u } from "./unit.ts";
 
 export { u, unit, unitOf } from "./unit.ts";
 
-const shade = (a: number): string => `rgba(${COSTS.shade},${a})`;
+export const shade = (a: number): string => `rgba(${COSTS.shade},${a})`;
 
 /** Six uneven stars of eleven points, in a box of 100 about its middle. */
 const STARS = [

@@ -64,6 +64,7 @@ import { viewsOf } from "../laid.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
 import { DESK_PAGES, lossLine } from "../views.tsx";
 import { PART_TILE } from "../shop.tsx";
+import { nameSize } from "../slip.tsx";
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
@@ -325,7 +326,7 @@ describe("the debt's price", () => {
         const inner = m.slice(at + g.tag.length, m.indexOf("</button>", at));
         const rest = words(inner);
         expect(rest, `${id} ${g.value} at rest`).not.toContain(means);
-        expect(inner, `${id} ${g.value}'s price`).toMatch(/data-price=""[^>]*>[\s\S]*?data-price-act="1"/);
+        expect(inner, `${id} ${g.value}'s price`).toMatch(/data-price=""[^>]* data-price-act="1"/);
       }
     }
     expect(termsOf(game)["debt"]).toContain("Bailiff");
@@ -368,23 +369,10 @@ describe("the pages between fights", () => {
   });
 
   // Rules 3, screen 1: PATCHWORK DECK read "PATCHWOR" at the cart.
-  it("set every part's name so its longest word stands whole in its tile, its price beside it", () => {
-    // The widest a capital of the display face runs, in ems with its tracking, in the Arial it falls back to.
-    const em = 0.74;
-    const price = 60;
-    for (const [form, room] of [["desk", 1024 - 32], ["phone", 844 - 100]] as const) {
-      const t = PART_TILE[form];
-      const text = Math.min(t.most, (room - 2 * 14) / 3) - 2 * t.pad - t.art - t.gap - price;
-      for (const r of Object.values(game.content.relics as Readonly<Record<string, { readonly name: string }>>)) {
-        // A line may break after a hyphen.
-        const longest = Math.max(...r.name.split(/\s+|(?<=-)/).map((x) => x.length));
-        expect(longest * em * t.name, `${form}: ${r.name}`).toBeLessThanOrEqual(text);
-      }
-    }
-    const shop = page(frame("shop"));
-    const names = tagsWith(shop, "data-part-name");
-    expect(names.length).toBeGreaterThan(0);
-    for (const n of names) expect(n.tag).toContain(`font-size:${PART_TILE.desk.name}px`);
+  it("write every part's name whole on its slip at the cart, in letters large enough to read", () => {
+    for (const [form, least] of [["desk", 16], ["phone", 11.5]] as const)
+      for (const r of Object.values(game.content.relics as Readonly<Record<string, { readonly name: string }>>)) expect(nameSize(r.name, PART_TILE[form].slip, PART_TILE[form].name), `${form}: ${r.name}`).toBeGreaterThanOrEqual(least);
+    expect(tagsWith(page(frame("shop")), "data-part-name").length).toBeGreaterThan(0);
   });
 
   // First-timer 13: a Stash after a fight on a one-way road read as that fight's reward.

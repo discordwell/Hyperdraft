@@ -57,35 +57,39 @@ describe("what she has, on the kerb", () => {
     });
 });
 
-describe("a card a fight pays", () => {
+describe("what is given for nothing", () => {
+  const GIVEN = [["a card a fight pays", "reward", "takeCard"], ["the first part", "stash", "takeRelic"], ["a boss's part", "reward-part", "takeRelic"]] as const;
   for (const form of ["desk", "phone"] as const)
-    it(`is chosen by the first press, and taken by the tail (${form})`, async () => {
-      const heard = new Map<string, (e: object) => void>();
-      vi.stubGlobal("addEventListener", (kind: string, on: (e: object) => void) => void heard.set(kind, on));
-      vi.stubGlobal("removeEventListener", () => undefined);
-      const { store, node } = stands("reward", form), on = await mounted(node);
-      const deck = () => store.getSnapshot().model.obs!.run.deck.map((c) => c.card as string), had = deck();
-      const keys = store.getSnapshot().model.legal.filter((l) => l.action.t === "takeCard").map((l) => l.key as string);
-      const up = () => on.of("span").filter((x) => x["data-raised"] !== undefined).map((x) => x["data-raises"]);
-      const press = async (key: string) => {
-        await on.point("data-control", on.of("button").find((x) => x["data-control"]?.includes(key))!["data-control"]!);
+    for (const [what, id, act] of GIVEN)
+      it(`${what} is chosen by the first press, and taken by the tail (${form})`, async () => {
+        const heard = new Map<string, (e: object) => void>();
+        vi.stubGlobal("addEventListener", (kind: string, on: (e: object) => void) => void heard.set(kind, on));
+        vi.stubGlobal("removeEventListener", () => undefined);
+        const { store, node } = stands(id, form), on = await mounted(node);
+        const run = () => store.getSnapshot().model.obs!.run, hers = (): string[] => (act === "takeCard" ? run().deck.map((c) => c.card as string) : run().relics.map((r) => (typeof r === "string" ? r : (r as { readonly relic: string }).relic))), had = hers();
+        const keys = store.getSnapshot().model.legal.filter((l) => l.action.t === act).map((l) => l.key as string);
+        const up = () => on.of("span").filter((x) => x["data-raised"] !== undefined).map((x) => x["data-raises"]);
+        const press = async (key: string) => {
+          await on.point("data-control", on.of("button").find((x) => x["data-control"]?.includes(key))!["data-control"]!);
+          await on.click();
+        };
+        expect(on.says()).not.toContain("Take it");
+        await press(keys[0]!);
+        expect([up(), hers().length]).toEqual([[keys[0]], had.length]);
+        expect(on.says()).toContain("Take it");
+        // Another one is another choice, and Escape is none.
+        if (keys[1] !== undefined) {
+          await press(keys[1]);
+          expect([up(), hers().length]).toEqual([[keys[1]], had.length]);
+        }
+        await on.after(() => heard.get("keydown")!({ key: "Escape", defaultPrevented: false, preventDefault() {} }));
+        expect([up(), hers().length]).toEqual([[], had.length]);
+        expect(on.says()).not.toContain("Take it");
+        const last = keys.at(-1)!;
+        await press(last);
+        await on.point("data-control", "take-it");
         await on.click();
-      };
-      expect(on.says()).toContain("Skip");
-      await press(keys[0]!);
-      expect([up(), deck().length]).toEqual([[keys[0]], had.length]);
-      expect(on.says()).toContain("Take it");
-      expect(on.says()).not.toContain("Skip");
-      // Another one is another choice, and Escape is none.
-      await press(keys[1]!);
-      expect([up(), deck().length]).toEqual([[keys[1]], had.length]);
-      await on.after(() => heard.get("keydown")!({ key: "Escape", defaultPrevented: false, preventDefault() {} }));
-      expect([up(), deck().length]).toEqual([[], had.length]);
-      expect(on.says()).toContain("Skip");
-      await press(keys[2]!);
-      await on.point("data-control", "take-it");
-      await on.click();
-      expect(deck().length).toBe(had.length + 1);
-      expect(keys[2]).toContain(deck().find((c) => !had.includes(c)) ?? "a new card");
-    });
+        expect(hers().length).toBe(had.length + 1);
+        expect(last).toContain(hers().find((c) => !had.includes(c)) ?? "a new one");
+      });
 });
