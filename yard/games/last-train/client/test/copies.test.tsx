@@ -22,7 +22,7 @@ import { edit } from "../../test/helpers/train-fixture.ts";
 import { shownAhead } from "../ahead.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
-import { FALLS } from "../rail/falls.ts";
+import { FALLS, valueAt } from "../rail/falls.ts";
 import { FLATCARS_MOST, trainLayout } from "../layout.tsx";
 import { phoneTrainLayout } from "../phone/fight.tsx";
 import { enemyPlate, endsOf } from "../table.tsx";
@@ -153,6 +153,28 @@ describe("where its train stands", () => {
         expect(r.y, `${name}: ${c.id}'s copy is clear of her rail`).toBeGreaterThan(l.rail);
       }
     }
+  });
+});
+
+describe("the wheel that is knocked off it", () => {
+  const wheel = FALLS[ART.foe("copy_works")]!.parts.find((p) => p.name === "wheel")!;
+
+  // Regression (its fall filmed on a phone, 2026-12-24): it rolled so many times its own length, which took it off a wide
+  // page; on a phone, where it stands farther from the page's end for its size, a piece of it stood there still as the prizes came.
+  it("rolls off the page, whatever its size, and is gone before the prizes come", () => {
+    const sizes = [{ w: 1728, h: 934 }, { w: 1280, h: 720 }, { w: 2560, h: 1080 }, { w: 3440, h: 1440 }, ...PHONES];
+    for (const [size, flatcars] of sizes.flatMap((s) => [4, 8].map((n) => [s, n] as const))) {
+      const input = { flatcars, cars: {}, foes: [{ uid: 1, kind: "copy_works", place: { at: "alongside" } as FoePlace }] };
+      const phone = PHONES.includes(size), box = boxAt(size, phone ? "phone" : "desk");
+      const f = (phone ? phoneTrainLayout : trainLayout)(box, input, aspectOf).foes[0]!;
+      const right = f.box.x + (Math.max(...wheel.mended![0]!.shape.filter((_, i) => i % 2 === 0)) + valueAt(wheel.x, FALLS[ART.foe("copy_works")]!.lies + 500)) * f.box.w;
+      expect(right, `${size.w} by ${size.h}, ${flatcars} flatcars`).toBeLessThan(-box.offset.x / box.scale);
+    }
+  });
+
+  it("goes on at the pace it left with, turning as it rolls", () => {
+    const pace = (track: typeof wheel.x, t: number) => (valueAt(track, t + 10) - valueAt(track, t)) / 10;
+    for (const track of [wheel.x, wheel.turn]) expect(pace(track, 2460) / pace(track, 2435)).toBeCloseTo(1, 1);
   });
 });
 

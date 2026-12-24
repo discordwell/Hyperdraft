@@ -359,7 +359,8 @@ const HORSE_GOES = 1150;
 /**
  * The Copy Works: the iron of all it had cast has run back into it (copies.ts `RECALLS`), and it casts once more: its arm,
  * flung up by the blow, flies round and knocks on its own roof. A smaller Copy Works grows up there, and is too heavy: the house goes down under it
- * to its eaves, and the great wheel is knocked off its wagon and rolls over all of it and away ahead of her, both oxen in it.
+ * to its eaves, and the great wheel is knocked off its wagon and rolls over all of it and away ahead of her, both oxen in it,
+ * at the pace it has, till no page of any width has it.
  */
 const WORKS_AT = [1800, 2450] as const;
 const COPY_WORKS: Way = {
@@ -372,7 +373,7 @@ const COPY_WORKS: Way = {
     { name: "house", cut: [0.005, 0.27, 0.135, 0.1, 0.14, 0.06, 0.16, 0.06, 0.155, -0.02, 0.255, -0.02, 0.25, 0.06, 0.275, 0.07, 0.275, 0.13, 0.305, 0.17, 0.31, 0.14, 0.365, 0.14, 0.365, 0.215, 0.402, 0.28, 0.385, 0.315, 0.368, 0.315, 0.368, 0.81, 0.03, 0.81, 0.045, 0.32, 0.005, 0.305], about: [0.2, 0.81], tall: [[850, 1], [1000, 0.97], [1100, 0.98], [1330, 0.36, "in"], [1410, 0.44, "out"], [1510, 0.38, "in"]], turn: [[830, 0], [920, 1.6], [1010, -1.8], [1100, 1.4], [1330, 0]], left: WORKS_AT },
     { name: "small", pose: "idle", cut: box(-0.02, -0.02, 1.02, 1.02), about: [0.5, 1], x: [[0, -0.283]], y: [[0, -0.725], [1100, -0.715], [1330, -0.33, "in"], [1410, -0.38, "out"], [1510, -0.34, "in"]], size: [[370, 0], [710, 0.42, "out"], [830, 0.4]], turn: [[830, 0], [920, 2.4], [1010, -3], [1100, 3], [1330, -6], [1510, -9]], cast: [[370, 1], [850, 1], [1600, 0]], from: 370, left: WORKS_AT },
     { name: "arm", pose: "idle", cut: [0.15, 0.2, 0.3, 0.11, 0.42, 0.04, 0.54, 0.03, 0.68, -0.02, 0.93, -0.02, 0.93, 0.21, 0.75, 0.21, 0.7, 0.14, 0.5, 0.265, 0.385, 0.335, 0.33, 0.34, 0.24, 0.272, 0.15, 0.27], about: [0.204, 0.24], turn: [[0, 4], [310, -168, "in"], [400, -150, "out"], [490, -162, "in"]], size: [[0, 1], [310, 0.6, "in"]], y: [[1100, 0], [1330, 0.36, "in"], [1410, 0.32, "out"], [1510, 0.355, "in"]], left: WORKS_AT },
-    { name: "wheel", cut: [0.402, 0.28, 0.383, 0.235, 0.41, 0.17, 0.45, 0.12, 0.5, 0.09, 0.58, 0.04, 0.67, 0.02, 0.76, 0.035, 0.85, 0.08, 0.93, 0.16, 0.985, 0.27, 1.015, 0.4, 1.02, 0.5, 1.01, 0.6, 0.98, 0.7, 0.93, 0.76, 0.87, 0.755, 0.84, 0.81, 0.495, 0.81, 0.47, 0.755, 0.39, 0.755, 0.368, 0.757, 0.368, 0.315, 0.385, 0.315], mended: [{ shape: Array.from({ length: 32 }, (_, i) => [0.668 + 0.322 * Math.cos((i * Math.PI) / 16), 0.44 + 0.387 * Math.sin((i * Math.PI) / 16)]).flat(), ink: DRAW.iron }], about: [0.668, 0.44], turn: [[1330, 0], [2450, -400, "in"]], x: [[1330, 0], [2450, -2.3, "in"]], y: [[1330, 0], [1540, -0.26, "out"], [1910, 0.158, "in"], [1990, 0.11, "out"], [2070, 0.158, "in"]] },
+    { name: "wheel", cut: [0.402, 0.28, 0.383, 0.235, 0.41, 0.17, 0.45, 0.12, 0.5, 0.09, 0.58, 0.04, 0.67, 0.02, 0.76, 0.035, 0.85, 0.08, 0.93, 0.16, 0.985, 0.27, 1.015, 0.4, 1.02, 0.5, 1.01, 0.6, 0.98, 0.7, 0.93, 0.76, 0.87, 0.755, 0.84, 0.81, 0.495, 0.81, 0.47, 0.755, 0.39, 0.755, 0.368, 0.757, 0.368, 0.315, 0.385, 0.315], mended: [{ shape: Array.from({ length: 32 }, (_, i) => [0.668 + 0.322 * Math.cos((i * Math.PI) / 16), 0.44 + 0.387 * Math.sin((i * Math.PI) / 16)]).flat(), ink: DRAW.iron }], about: [0.668, 0.44], turn: [[1330, 0], [2450, -400, "in"], [3230, -957]], x: [[1330, 0], [2450, -2.3, "in"], [3230, -5.5]], y: [[1330, 0], [1540, -0.26, "out"], [1910, 0.158, "in"], [1990, 0.11, "out"], [2070, 0.158, "in"]] },
   ],
   bursts: [
     { on: "house", at: [0.1, 0.2], t: 310, ms: 260, r: 0.07 },
