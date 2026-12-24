@@ -182,10 +182,12 @@ export function Inspect() {
     const room = roomFor(it, whole);
     if (!room) return null;
     if (way !== 'hand') {
-      fitted(it, up, room.height, room.width);
+      const from = touch ? null : byOf(at, page), free = from ? { ...room, height: from.foot - room.top } : room;
+      fitted(it, up, free.height, free.width);
       const own = { width: it.offsetWidth, height: it.offsetHeight };
-      const to = way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one, .t-board .t-button') ?? [], at), room) // on the board they keep off its buttons: they lay over "Turn back" (2026-12-24)
-        : besideOf(was, own, [...boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks], .t-button)') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)], room); // its own numbers may hang out of it
+      const others = () => [...boxes(page?.querySelectorAll('.t-board :is([data-thing]:not(.t-hand-card), [data-asks], .t-button)') ?? [], at), ...boxes(at.querySelectorAll('[data-asks]'), null)]; // its own numbers may hang out of it
+      const to = from ? besideOf(from.box, own, others(), free) : way === 'row' ? amongOf(was, own, boxes((at.closest('.t-choice, .t-sheet') ?? page)?.querySelectorAll('[data-look], .t-choice-one, .t-board .t-button') ?? [], at), room) // on the board they keep off its buttons: they lay over "Turn back" (2026-12-24)
+        : besideOf(was, own, others(), room);
       Object.assign(it.style, { left: `${to.left}px`, top: `${to.top}px` });
       it.dataset.side = to.side;
       return null;
@@ -260,6 +262,15 @@ export function Inspect() {
       )}
     </>
   );
+}
+
+/** What the words of a thing stand beside instead of the thing itself, where many are looked through while something else is to be seen (`data-beside`, a selector, round
+ * them), and how far down they may reach: to where the many begin. A finger that asks has less room, and there they stand by the finger. */
+function byOf(at: HTMLElement, page: Element | null | undefined): { box: Box; foot: number } | null {
+  const many = at.closest<HTMLElement>('[data-beside]'), all = many ? boxes(page?.querySelectorAll(many.dataset.beside!) ?? [], null) : [];
+  if (!many || !all.length) return null;
+  const left = Math.min(...all.map((r) => r.left)), top = Math.min(...all.map((r) => r.top));
+  return { box: { left, top, width: Math.max(...all.map((r) => r.right)) - left, height: Math.max(...all.map((r) => r.bottom)) - top }, foot: many.getBoundingClientRect().top - 6 };
 }
 
 const toRect = (b: { left: number; top: number; width: number; height: number } | null) => b && new DOMRect(b.left, b.top, b.width, b.height);

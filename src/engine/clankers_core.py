@@ -612,12 +612,19 @@ def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None, fires: 
         note(s, "workshop", seat=SEATS[i], amount=n, by=by, cause=cause, fires=fires)
 
 
-def did_most(s: State) -> Optional[tuple[str, str, int]]:
-    """Who took most off the workshop that came down: a card's name or "overtime", its robot ("" when it was none), and how much.
-    Of two that did as much, the one that brought it down."""
-    did = [(n, name == s.cause, name, by) for (i, name, by), n in s.dealt.items() if s.winner == 1 - i]
-    n, _, name, by = max(did, default=(0, False, "", ""))
-    return (name, by, n) if n else None
+def did_most(s: State) -> Optional[tuple[str, str, int, int]]:
+    """Who took most off the workshop that came down: a card's name or "overtime", the robot of that name that did most of it (""
+    when it was none), how much all of that name did, and how many they were: a crowd of five had done 14, and the last page named
+    one that did 8 (a critic, 2026-12-24). Of two names that did as much, the one that brought it down."""
+    did: dict[str, list[tuple[int, str]]] = {}
+    for (i, name, by), n in s.dealt.items():
+        if s.winner == 1 - i:
+            did.setdefault(name, []).append((n, by))
+    if not did:
+        return None
+    all_of = {name: sum(n for n, _ in ones) for name, ones in did.items()}
+    most = max(all_of, key=lambda name: (all_of[name], name == s.cause, name))
+    return most, max(did[most])[1], all_of[most], len(did[most])
 
 
 def repair(s: State, r: Robot, n: int = 99) -> int:

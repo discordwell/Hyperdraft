@@ -2610,6 +2610,16 @@ describe('a match in the page', () => {
     expect(document.querySelector('.t-strip-said')).toHaveTextContent('Your choice');
   });
 
+  // Kindling's walk to the front, which nobody chose: for a quarter of a second after the card "Your turn" stood there (2026-12-24).
+  it('between what you did and what comes of it by itself the strip goes on saying what you did', async () => {
+    await sit();
+    const said: string[] = [], strip = document.querySelector('.t-strip-said')!;
+    new MutationObserver(() => said.push(strip.textContent!)).observe(strip, { childList: true, characterData: true, subtree: true });
+    moved = page([step(1, board(), { label: 'Rock', beats: [{ kind: 'falls', targets: ['imp'], words: 'Ow' }] }), step(2, board(), { kind: 'alone', label: 'Imp to the front', targets: ['imp'], beats: [{ kind: 'walk', targets: ['imp'], words: 'Walks' }] })]);
+    fireEvent.click(screen.getByRole('button', { name: 'End turn' }));
+    await waitFor(() => expect(said).toEqual(['You: Rock', 'You: Imp to the front', 'Your turn']), { timeout: 5000 });
+  });
+
   it('says over the board that the match goes on under cards that have changed', async () => {
     first = page([step(0, board()), step(1, board(), { by: null, kind: 'still', label: 'The game was updated' })]);
     await sit();

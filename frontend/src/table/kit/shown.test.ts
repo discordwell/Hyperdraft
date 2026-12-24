@@ -23,6 +23,7 @@ it('a card held up comes from where it was let go, else from where it lies, else
   expect(comesFrom(play({}), 'a', 'foe', 250)).toEqual({ x: 720, y: 20, w: 40, hidden: true, seen: true }); // the very card that is gone from there while it is held up
   at(lies, 20, 20, 60, 84);
   expect(comesFrom(play({ 'zone:foe.graveyard': lies }), 'b', 'foe', 250)).toEqual({ x: 50, y: 62, w: 60, hidden: false }); // played out of a pile where everybody saw it
+  expect(comesFrom(play({ 'zone:you.deck': lies }), 'a', 'you', 250, 'you.hand')).toEqual({ x: 50, y: 62, w: 60, hidden: true, seen: true }); // one's own that was looked for, on its way to the hand
   bunch.remove();
   expect(comesFrom(play({}), 'a', 'foe', 250).y).toBeLessThan(0); // nothing says where they hold their cards: over the edge
 });

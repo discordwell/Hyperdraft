@@ -126,7 +126,7 @@ export default defineGame<Clankers>({
   cause: (over, last, _page, whose) => {
     const shop = `${whose(over.won ? 'foe' : 'you').replace(/^(Your|Their)\b/, (w) => w.toLowerCase())} workshop`;
     const did = last.board?.did_most;
-    return over.won === null ? over.cause : did ? `${did.name} did ${did.amount} damage to ${shop}` : `${over.cause} brought ${shop} down`;
+    return over.won === null ? over.cause : did ? `${(did.of ?? 1) > 1 ? `${did.of} ${did.name}s` : did.name} did ${did.amount} damage to ${shop}` : `${over.cause} brought ${shop} down`;
   },
   // The workshop has come down while its blow was shown; now all who had their current from it do, and one breath more. With nobody left there it is the workshop itself that has to lie first (2026-12-24).
   ends: (steps) => {
