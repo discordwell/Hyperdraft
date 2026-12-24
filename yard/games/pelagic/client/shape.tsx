@@ -433,10 +433,11 @@ export type Local = {
 export type Took = { readonly piece: string; readonly way: number; readonly lost: number; readonly left?: string };
 
 /**
- * The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid. `act` and
+ * The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid; and who came along
+ * for the last fight as a hunt was won, by name (an Unknown says so itself, on its own page). `act` and
  * `least`: the act that asked them back and its least, for the page may still show the act before it.
  */
-export type Went = { readonly back: readonly number[]; readonly grew: readonly number[]; readonly act: number; readonly least: number };
+export type Went = { readonly back: readonly number[]; readonly grew: readonly number[]; readonly come?: readonly string[]; readonly act: number; readonly least: number };
 
 /**
  * What a step showed that keeps it from undo: a card drawn, cards seen (a look at the pile), the pile shuffled, a move

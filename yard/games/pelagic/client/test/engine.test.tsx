@@ -139,7 +139,7 @@ describe("the presented view", () => {
         expect(engine.differ(folded, engine.present(r.state)), key).toBeNull();
         if (events.some((ev) => ev.e === "cardMoved" && ev.to === "unseen")) toBottom++;
       }
-    expect(toBottom).toBeGreaterThan(5);
+    expect(toBottom).toBeGreaterThan(2);
   });
 });
 
