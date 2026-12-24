@@ -82,8 +82,10 @@ describe("the marks on the stage", () => {
     for (const across of [(): [number, number] => [950, 1350], () => null]) expect(Math.abs(drawn({ ...crane, across }) - 1087)).toBeLessThan(8);
   });
 
-  it("draws no star of its own where the striker's picture has one in it, only the lines that fly out, from there", () => {
-    const hero: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 360, skin: 360, width: 140, height: 340, side: 1, tip: null };
+  // Regression (2026-12-24, seen in stills): on a stage where the hero faces the way her foes do, the lines flew out of the
+  // far side of the star, clear of it: their middle was told from the way she faces, not the striker.
+  it.each([1, -1] as const)("draws no star of its own where the striker's picture has one in it, only the lines that fly out, from there, a victim facing %i", (side) => {
+    const hero: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 300 + side * 60, skin: 300 + side * 60, width: 140, height: 340, side, tip: null };
     const foe: Spot = { ...hero, x: 600, front: 420, skin: 420, side: -1, tip: { x: 340, y: 590 } };
     const drawn = (starred: boolean) => {
       const fx = new FxLayer(TOKENS);

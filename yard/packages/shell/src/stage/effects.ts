@@ -257,10 +257,11 @@ export class FxLayer {
   private at(f: Extract<Fx, { kind: "impact" | "guard" }>, victim: Spot, spots: ReadonlyMap<FigureId, Spot>, k: number): { readonly x: number; readonly y: number } | null {
     const was = this.struck.get(f);
     if (was !== undefined) return was;
-    const tip = f.by == null ? null : (spots.get(f.by)?.tip ?? null);
-    if (tip === null) return null;
+    const by = f.by == null ? undefined : spots.get(f.by);
+    if (by === undefined || by.tip === null) return null;
+    const { tip } = by;
     if (f.kind === "impact" && f.starred === true) {
-      const star = { x: tip.x + victim.side * IN_STAR * k, y: tip.y };
+      const star = { x: tip.x - by.side * IN_STAR * k, y: tip.y };
       this.struck.set(f, star);
       return star;
     }
