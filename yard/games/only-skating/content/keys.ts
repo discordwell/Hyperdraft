@@ -284,7 +284,8 @@ export const PART_KEYS = [
   "stamp_of_approval",
 ] as const;
 export type PartKey = (typeof PART_KEYS)[number];
-export const part = (k: PartKey): RelicId => relicId(k);
+const PARTS = new Map<PartKey, RelicId>(PART_KEYS.map((k) => [k, relicId(k)]));
+export const part = (k: PartKey): RelicId => PARTS.get(k)!;
 
 // ---- foes (sim7.py `F`; 4.1's parties) -------------------------------------------------------------------------------
 
@@ -314,6 +315,11 @@ export const FOES = {
   inspector: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   lost: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   old_no: { party: "undercity", act: 1, kind: "hard", sim: "none" },
+  // Old No's signs, one against each kind of trick: he plants them (mechanics/line/spots-hard.ts).
+  no_spin: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  no_grind: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  no_hands: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  no_flip: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   // Act 2, No Man's Land
   brute: { party: "brutes", act: 2, kind: "plain", sim: "greedygut" },
   crawler: { party: "swarm", act: 2, kind: "plain", sim: "teeming" },

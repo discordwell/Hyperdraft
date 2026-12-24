@@ -31,7 +31,7 @@ export const BOUTS: readonly Bout[] = [
   { name: 'front-hunt', place: 'no-mans-land', gods: ['hands'], foes: ['huntsman', 'privateer', 'bought'] },
   { name: 'undercity', place: 'undercity', gods: ['spin'], foes: ['many'] },
   { name: 'undercity-two', place: 'undercity', gods: [], foes: ['bedtime', 'inspector'] },
-  { name: 'undercity-no', place: 'undercity', gods: [], foes: ['old_no'] },
+  { name: 'undercity-no', place: 'undercity', gods: [], foes: ['no_flip', 'old_no'] },
   { name: 'deep-critics', place: 'deep-end', gods: ['spin'], foes: ['critic', 'framer', 'deep_attendant'] },
   { name: 'deep-masks', place: 'deep-end', gods: ['flip'], foes: ['seer', 'mummer', 'mummer'] },
 ];

@@ -127,7 +127,7 @@ export const fallTierWord = (tier: number): string | null => (tier <= 0 ? null :
 // ---- lines that stand in more than one place --------------------------------------------------------------------------------
 
 /** What the deck's pile says of the draw to come. */
-export const deckSaid = (t: FallTuning): string => `Each turn brings ${numberWord(t.draw.perTurn)}, and you never start one without a source, or without a card to play, while one is still here.`;
+export const deckSaid = (t: FallTuning): string => `Each turn brings ${numberWord(t.draw.perTurn)}, with a source and a card to play while any are here.`;
 
 /**
  * When a foe shows an Eat, and what comes of one with the food gone (the owner, 2026-12-22: "explain how the mechanic
@@ -174,6 +174,20 @@ export const packRules = (g: Game): readonly MechRule[] => [
   rule("deeds", `A fight has deeds beside the win, and each one done pays ${fallTuning(g).deedPays} catch when you win. ${(Object.keys(DEED_NAME) as FightDeed[]).map((d) => deedAsks(g, d)).join(" ")}`),
 ];
 
+/** What only a foe does, or is, by the rule that says it. */
+const OF_FOES: readonly string[] = ["call", "beckon", "gape", "rake", "tail", "swallow", "threads", "shell", "dark"];
+/** Those of them that no foe of the game does now: they are no rule of its, no word and no sign (content/terms.ts, 2026-12-23). */
+export function idleRules(game: Game): ReadonlySet<string> {
+  const done = new Set(
+    Object.values(game.content.enemies).flatMap((d) => {
+      const f = foeOf(game, d.id);
+      const has = [...(f?.dark === true ? ["dark"] : []), ...(f?.threads === undefined ? [] : ["threads"]), ...(f?.shell === undefined ? [] : ["shell"])];
+      return [...has, ...d.pattern.actions.flatMap((a) => opsIn(a.effect)).flatMap((op): readonly string[] => (op.op === "attack" ? (op.flags ?? []) : op.op === "mech" ? [op.ev] : op.op === "summon" ? ["call"] : [op.op]))];
+    }),
+  );
+  return new Set(OF_FOES.filter((r) => !done.has(r)));
+}
+
 /** The rules of a fight and of what lies between fights, one a line, in the order a player meets them. */
 export function fallRules(t: FallTuning): readonly MechRule[] {
   const [first = 0, ...further] = t.through;
@@ -192,13 +206,13 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("fry", "A fry is a 1/1 with no words. A pup is a plain creature of the size its card says. Neither has a card, so off the floor it is gone."),
     // Food.
     rule("drop", "To drop N food is to put N food into the fall now."),
-    rule("eat", `A follower told to eat eats up to ${t.eat} food as your turn ends, before anything strikes, and is tapped. Eaters eat in the order you told them to.`),
+    rule("eat", `A follower told to eat eats up to ${t.eat} food as your turn ends, before anything strikes, and is tired. Eaters eat in the order you told them to.`),
     rule("fed", "Each food a follower eats makes it grow 1."),
-    rule("gulp", "A follower that gulps N eats up to N food at once, and is not tapped by it. One with Gulp N does so each time it strikes, before its strike lands. Gulps from several places do not add up: the largest counts. What a guest gives its host comes on top."),
+    rule("gulp", "A follower that gulps N eats up to N food at once, and does not tire by it. One with Gulp N does so each time it strikes, before its strike lands. Gulps from several places do not add up: the largest counts. What a guest gives its host comes on top."),
     rule("vent", `To Vent N is to burn up to N food out of the fall. The hunter takes ${t.vent} for each. With no food in the fall it is no Vent.`),
     // A round.
     rule("round", "A round is your turn and the hunt's turn after it. This turn means since your turn started, and a count of this fight never goes back."),
-    rule("wears", "As your turn starts, the damage on every creature wears off, and your followers untap. The hunter's wounds stay."),
+    rule("wears", "As your turn starts, the damage on every creature wears off, and your followers are rested again. The hunter's wounds stay."),
     rule("arrive", "New kin arrive as your turn starts, and every foe then shows what it will do this round."),
     rule("starts", "What says as your turn starts happens next: the tricks in your arms first, then followers in the order they joined, then keepsakes."),
     rule("opening", `A fight opens on ${cards(t.hand.opening)}, ${listed([...new Set(t.draw.sources)].map(numberWord), "or")} of them sources.`),
@@ -212,7 +226,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("turn-end", "When you end your turn, eaters eat, strikers strike in the order you sent them, and what says as your turn ends happens."),
     rule("mana-gone", "Mana you did not spend is gone as your turn ends."),
     rule("hand-limit", `You keep ${cards(t.hand.limit)} from one turn to the next, ${numberWord(t.hand.late)} from Act ${t.hand.lateAct}.`),
-    rule("full-floor", "A follower can join a full floor. It does what it does as it joins, and then your smallest sinks to make room, even if it has just joined. Of two as small, a fry goes first. A card let go on one of yours takes that one's place."),
+    rule("full-floor", "A follower can join a full floor. It does what it does as it joins, and then one sinks to make room, even if it has just joined: a ghost or a fry that has not grown, or else your smallest. A card let go on one of yours takes that one's place."),
     // Mana.
     rule("source", `You lay ${numberWord(t.lays.first)} sources on turn 1 and ${numberWord(t.lays.later)} on each later turn. A source gives one mana of its colour at once, unless its card says otherwise, and one as each later turn starts.`),
     rule("cost", "Only mana of a colour pays that colour's part of a cost, and any mana pays the rest: first of the colour your other cards ask for least. What makes a card cheaper takes the part any mana pays off first. When a cost of two colours loses one of them, any mana pays the rest."),
@@ -221,12 +235,12 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("held", "A trick that says This fight stays in one of Maren's arms, and goes back to your deck when the fight ends. Two of the same both work."),
     // Strikes.
     rule("new", "A follower that joined this turn is new. It can guard, but it cannot strike, eat, Act or rise until your next turn, unless it is Quick."),
-    rule("strike", "A striker deals its power to the hunter, unless a kin blocks it. Then the two deal their power to each other. Striking taps it."),
-    rule("block", "Each untapped kin, biggest first, blocks one striker: the biggest it kills and lives, or else one it lives through, or else one it trades with. A kin blocks once a turn."),
+    rule("strike", "A striker deals its power to the hunter, unless a kin blocks it. Then the two deal their power to each other. Striking tires it."),
+    rule("block", "Each kin that is not tired, biggest first, blocks one striker: the biggest it kills and lives, or else one it lives through, or else one it trades with. A kin blocks once a turn."),
     rule("block-saves", "When the strikes that get by would fell the hunter, a kin throws itself in front."),
-    rule("tapped", "A creature that strikes, eats or Acts is tapped, and a tapped creature cannot block or guard. The kin untap as the hunt's turn starts."),
+    rule("tapped", "A creature that strikes, eats or Acts is tired, and a tired creature cannot block or guard. The kin are rested again as the hunt's turn starts."),
     rule("twice", "A follower that strikes twice, or once more, strikes again on whatever blocks it. When that has sunk, the rest reaches the hunter."),
-    rule("strikes-now", "A follower told to strike now strikes at once, in the middle of your turn. New or tapped, it can, and it is not tapped by it. A kin may block it."),
+    rule("strikes-now", "A follower told to strike now strikes at once, in the middle of your turn. New or tired, it can, and it does not tire it. A kin may block it."),
     rule("shoal", "A striker with Shoal has +1 power for each other follower that strikes this turn."),
     rule("through", `A strike with Through goes on past a guard or a blocker. It loses that one's toughness and ${first} more${further.map((n, i) => `, at the ${nth(i + 2)} ${n} more`).join("")}. A strike without it stops at the first.`),
     rule("guard", "A guard stands before one strike and takes it. Several before one strike meet it in the order you put them there, and what is left reaches Maren."),
@@ -234,14 +248,14 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("double", "A follower whose power doubles this turn adds the power it has at that moment."),
     // Ways to stand.
     rule("quick", "A follower that is Quick can strike, eat and Act on the turn it joins."),
-    rule("rise", "Once in each of your turns a follower with Rise can go back to your hand, unless it is new or tapped. Its card costs 1 less from then on, each time, for the rest of the fight."),
-    rule("act", "An Act is what a follower does by itself, on your turn, at once, once a turn. It is tapped by it."),
-    rule("young", `A follower with Young N can be cast for ${t.young} mana. It is then a 1/1 with no words until it has eaten N food, which is used up. Then it has its full body and words, and it joins.`),
+    rule("rise", "Once in each of your turns a follower with Rise can go back to your hand, unless it is new or tired. Its card costs 1 less from then on, each time, for the rest of the fight."),
+    rule("act", "An Act is what a follower does by itself, on your turn, at once, once a turn. That tires it."),
+    rule("young", `A follower with Young N can be cast for ${t.young} mana. It is then a 1/1 that does nothing its card says, not even as it joins, until it has eaten N food, which is used up. Then it has its full body and words, and it joins: what its card does as it joins, it does then.`),
     rule("guest", `A guest is played on to one of your followers, or by itself as a plain body. Aboard, the two are one creature with both bodies and take one place on your floor, and what the guest says of its host is said of the two. A follower carries ${numberWord(t.guests)} guests at most. When its host sinks or goes back to your hand, a guest joins by itself, unhurt. When the host leaves and joins again, its guests stay aboard.`),
     rule("copy", "A copy has everything the creature has but its card, so off the floor it is gone."),
     // Marks.
     rule("stung", "A creature that is Stung N takes N, and then N falls by 1, so that Stung 3 takes 3, then 2, then 1: yours as your turn starts, the foes' as the hunt's turn starts. A second Sting adds to the first, and no guard stops it."),
-    rule("dazzled", "A Dazzled kin does nothing and blocks nothing this round. Each time you Dazzle the hunter, one more of its strikes this round is halved, rounded down. Dazzle it twice, and its next two are."),
+    rule("dazzled", "A Dazzled kin does nothing and blocks nothing this round. Each time you Dazzle the hunter, one more of its strikes this round does half, rounded down. Dazzle it twice, and its next two are."),
     // Ink.
     rule("ink", "Once a turn you can give Maren cards from your hand, and each does what its colour does. The first ink of a fight takes one card, the second two, and so on. The cards go to your spent pile, and it costs nothing else."),
     rule("ink-glow", "A Glow card in the ink flashes: every foe is Dazzled."),
@@ -249,8 +263,8 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("ink-heat", `A Heat card in the ink scalds: each kin takes ${t.ink.kin} and the hunter ${t.ink.hunter}.`),
     rule("ink-colours", "A card of two colours does what both do. A card of none does the one you pick. A source goes by its colour."),
     // The hunt.
-    rule("hunt-turn", "In the hunt's turn the kin untap, the hunter acts, and then each kin from left to right."),
-    rule("stages", "The hunter circles on turn 1: most Grow 1 then, and nothing strikes or eats. From turn 2 it hunts. From the turn on its plate it frenzies: all its strikes go Through, and each is stronger every turn, without end."),
+    rule("hunt-turn", "As the hunt's turn starts the kin are rested again. The hunter acts, and then each kin from left to right."),
+    rule("stages", "The hunter circles on turn 1: most Grow 1 then, and nothing strikes or eats. From turn 2 it hunts. When the beads under its health are full, one for each turn, it frenzies: all its strikes go Through, and each is stronger every turn, without end."),
     rule("own", "A hunter may have a rule of its own, which stands on its plate. It holds in that hunt alone."),
     rule("hunt-eats", "The hunt eats after you. A kin grows +1/+1 for each food it eats, and the hunter's strikes are 1 bigger for each it eats, from the next round on."),
     rule("hunt-eat-shown", `${eatShown("A foe")} ${EAT_ELSE}`),
@@ -258,9 +272,9 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("grows", "When the hunter Grows N, every later strike of its is N bigger. A kin that Grows N gets +N/+N."),
     rule("call", "Kin the hunter Calls come as your turn starts."),
     rule("gape", "What a Gape strike sinks leaves no food."),
-    rule("beckon", "A Beckon strike pulls your smallest untapped follower in its way, whatever you had put it to do. It meets the strike first, and any guard of yours after it."),
+    rule("beckon", "A Beckon strike pulls your smallest follower that is not tired in its way, whatever you had put it to do. It meets the strike first, and any guard of yours after it."),
     rule("rake", "When a foe Rakes N, it hits every follower for N. It is no strike, so no guard stops it."),
-    rule("tail", "When a hunter's tail is up, it stuns each follower of yours that struck this turn: that one stays tapped through your next turn. It is no strike, so no guard stops it and a flash does not dim it."),
+    rule("tail", "When a hunter's tail is up, it stuns each follower of yours that struck this turn: that one stays tired through your next turn. It is no strike, so no guard stops it and a flash does not dim it."),
     rule("swallow", "When a hunter swallows, your biggest follower is gone before the first strike comes, with whoever is aboard it. It has not sunk, it leaves no food, and its card is yours again when the fight is over."),
     rule("threads", `What a kin with Threads hits, or what hits it, is Stung ${t.threads}.`),
     rule("shell", "Each hit on a creature with a shell is 1 smaller."),

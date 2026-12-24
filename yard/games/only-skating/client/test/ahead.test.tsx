@@ -12,14 +12,15 @@ import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
 import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
+import { cutOut } from "../art.tsx";
 import client from "../index.tsx";
-import { rowOf, spotSays } from "../../mechanics/line/spots.ts";
-import { bossFoe, layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, zineGeometry } from "../grid.tsx";
+import { rowOf, spotSays, spotSign } from "../../mechanics/line/spots.ts";
+import { signRows } from "../place-marks.ts";
+import { bossFoe, layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, whoWaits, zineGeometry } from "../grid.tsx";
 import { spotsAhead } from "../sets-ahead.ts";
 import { spotOfFight } from "../spots.ts";
 import type { Model } from "../shape.tsx";
-import { ART } from "../shape.tsx";
-import { caseAt, standsAt } from "../stop-figure.tsx";
+import { HER, caseAt, standsAt } from "../stop-figure.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
 
@@ -169,7 +170,7 @@ describe("the run page's view of the act ahead", () => {
       }
       known++;
       const most = Math.max(...c.enemies.map((e) => game.content.enemies[e.enemy]!.hp));
-      expect(c.enemies.filter((e) => game.content.enemies[e.enemy]!.hp === most).map((e) => ART.foe(e.enemy as string)), s.id).toContain(it.art);
+      expect(c.enemies.filter((e) => game.content.enemies[e.enemy]!.hp === most).map((e) => cutOut(e.enemy as string)), s.id).toContain(it.art);
       people.add(it.art!);
       const line = attr(tagsWith(html, { "data-stop": s.id })[0]!, "data-tip-line") ?? "", trick = trickOf(s);
       if (trick !== null) expect(line, s.id).toContain(spotSays(trick, false)!.says);
@@ -183,14 +184,49 @@ describe("the run page's view of the act ahead", () => {
     expect(people.size).toBeGreaterThan(2);
   });
 
+  it("has a picture of whoever may stand at a stop: one with none is drawn by skin/render/wiki.ts", () => {
+    const who = [{ art: HER }, { art: cutOut("many") }, ...["shop", "rest", "stash", "fight"].map((kind) => standsAt({}, kind)!), ...Object.values(game.content.cases).map((c) => standsAt(c, "fight")!)];
+    for (const { art } of who) expect(client.art.picture(art), art).not.toBeNull();
+  });
+
+  // The coins of one stop lay over the ring of the stop above them (2026-12-23): a ring is what is pressed.
+  it("stands nobody over the ring of the stop above, and Brother Many in his own", () => {
+    const px = (style: string, of: string): number => Number(new RegExp(`(?:^|;)${of}:(-?[0-9.]+)px`).exec(style)![1]);
+    for (const s of [ways, hard]) for (const size of [[1440, 900], [1728, 934], [1024, 768]] as const) {
+      const html = renderState(client, s, size);
+      const stops = mapOf(s).stops.map((x) => {
+        const at = attr(tagsWith(html, { "data-stop": x.id }).find((t) => t.includes("style="))!, "style")!, d = px(at, "width");
+        const from = html.indexOf(` data-stop="${x.id}"`), its = tagsWith(html.slice(from, html.indexOf("</button>", from)), {}).find((t) => t.includes("data-stands="));
+        return { id: x.id, kind: x.kind as string, r: d / 2, x: px(at, "left") + d / 2, y: px(at, "top") + d / 2, who: its === undefined ? null : { art: attr(its, "data-stands"), tall: px(attr(its, "style")!, "height"), broad: px(attr(its, "style")!, "width") } };
+      });
+      for (const a of stops) {
+        if (a.who === null) continue;
+        const top = a.y + 0.34 * 2 * a.r - a.who.tall;
+        expect(a.who.tall, `${a.id} at ${size.join("x")}`).toBeGreaterThan(a.r);
+        for (const b of stops.filter((b) => b.y + b.r < a.y && Math.abs(b.x - a.x) < b.r)) expect(top, `${a.id} under ${b.id} at ${size.join("x")}`).toBeGreaterThan(b.y + b.r);
+      }
+      expect(stops.filter((x) => x.kind === "door").map((x) => x.who?.art)).toEqual([cutOut("many")]);
+    }
+  });
+
+  // "Quiet Please, Lost Property Stash, ladder up" (2026-12-23): two names ran into the next stop's.
+  it("names everybody under a stop of the undercity where there is room, and else the greatest of them", () => {
+    const stop = { name: game.content.cases["a1_under_hush" as keyof typeof game.content.cases]!.name };
+    expect(whoWaits(stop, "Fight", false, 400)).toBe("Quiet Please, Lost Property");
+    expect(whoWaits(stop, "Fight", false, 176)).toMatch(/^(Quiet Please|Lost Property)$/);
+  });
+
   // A fork between two fights is a choice by what each spot's trick asks and pays: the stop says both, at the run's
   // difficulty, and nothing of a kind the spot doesn't help any more.
   it("says a fight's own trick and what it pays in the place of the kinds its spot helps", () => {
     const stop = { id: "x", kind: "fight", x: 0, y: 0, name: "The Flyover" } as unknown as Parameters<typeof stopWords>[0];
     expect(rowOf(trickOf(stop) ?? "")).not.toBeNull();
-    const hard = stopWords(stop, "Fight", 2, { hard: true, kinds: false }).line;
+    const reads = { hard: true, kinds: false }, hard = stopWords(stop, "Fight", 2, reads).line;
     expect(hard).toContain("Land for 90 to 120");
-    expect(hard).toContain("It pays 30 coin.");
+    // What it pays is on its sign, the one the fight will have, and in the words of that sign's picture.
+    const coin = spotSign(trickOf(stop)!, true)!.pays.map((p) => ("n" in p ? p.n : null));
+    expect(coin).toEqual([30]);
+    expect(signRows(spotSign(trickOf(stop)!, true)!.figure, spotSign(trickOf(stop)!, true)!.pays).at(-1)!.says).toMatch(/coin/i);
     expect(hard).not.toContain("The spot helps");
     expect(stopWords(stop, "Fight", 2).line).toContain("Land for 60 to 80");
     expect(spotKindsOf(stop)).toEqual([]);

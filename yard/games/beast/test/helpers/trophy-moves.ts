@@ -1,6 +1,6 @@
 // What a trophy does for a deck (2026-12-23, the run's first offer and the trophies that wait for a deck): a room played with
 // the deck, and the same presses again with the trophy held, read by what they come to: his health and Block, the bars,
-// each thing's Fright and push, the cards he holds, and the prize money and the cards of the pay. Hype or a big noise that
+// each thing's Fright and push, the cards he holds, and the prize money and the cards of the pay. Hype or a turn's Loud that
 // no card of the deck reads moves none of these, so a trophy that gives only that does nothing there.
 
 import type { ActNo, ActionKey, CaseId, GameState } from "../../../../packages/core/src/index.ts";

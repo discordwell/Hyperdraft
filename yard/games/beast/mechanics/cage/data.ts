@@ -2,10 +2,10 @@
 // holds, and the module's `check` (synthesis 13.1). Owned by the T4 unit "cage": the signatures are the architect's.
 
 import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, RngKey, RunState, StatusDef } from "../../../../packages/core/src/index.ts";
-import { caseSlots, rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { caseSlots, fact, rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
 import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
-import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
+import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, GATE_WAYS, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
 import { pairsOff } from "./deals.ts";
@@ -85,15 +85,15 @@ export function readCard(raw: Json | undefined): CardData | string {
 
 /**
  * A case's `mech.cage`, or why it does not parse: `hides` and `calls`, each a list of enemy ids, `queue` (the front
- * gate's, A4) true and `waited` its percent, `plain` and `slips`, enemy ids too (2026-12-22, 2026-12-23), `blow` a count, `step` its optional step (A4 r1, the fixer), and nothing else. Absent: an empty record.
+ * gate's, A4) true and `waited` its percent, `plain` and `slips`, enemy ids too (2026-12-22, 2026-12-23), `blow` and `push` counts, `step` its optional step (A4 r1, the fixer), and nothing else. Absent: an empty record.
  */
 export function readCase(raw: Json | undefined): CaseData | string {
   if (raw === undefined) return {};
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, ["oneHand", "plain", "slips", "blow", "hides", "calls", "again", "queue", "waited", "step", "gate"]);
+  const bad = extra(raw, ["oneHand", "plain", "slips", "blow", "push", "hides", "calls", "again", "queue", "waited", "step", "gate"]);
   if (bad !== null) return bad;
   for (const k of ["plain", "slips", "hides", "calls"] as const) if (raw[k] !== undefined && !isIds(raw[k])) return `says ${k} with something other than a list of enemy ids`;
-  if (raw["blow"] !== undefined && !isCount(raw["blow"])) return "says blow with something other than a count";
+  for (const more of ["blow", "push"]) if (raw[more] !== undefined && !isCount(raw[more])) return `says ${more} with something other than a count`;
   if (raw["again"] !== undefined && (raw["again"] !== true || raw["calls"] === undefined || raw["queue"] === true)) return "says again with something other than true, or where nothing is called in";
   if (raw["queue"] !== undefined && raw["queue"] !== true) return "says queue with something other than true";
   if (raw["waited"] !== undefined && (!isCount(raw["waited"]) || (raw["waited"] as number) > 99 || raw["queue"] !== true)) return "says waited with something other than a percent under 100 of a queue's";
@@ -108,6 +108,7 @@ export function readCase(raw: Json | undefined): CaseData | string {
     ...(raw["plain"] === undefined ? {} : { plain: raw["plain"] as readonly string[] }),
     ...(raw["slips"] === undefined ? {} : { slips: raw["slips"] as readonly string[] }),
     ...(raw["blow"] === undefined ? {} : { blow: raw["blow"] as number }),
+    ...(raw["push"] === undefined ? {} : { push: raw["push"] as number }),
     ...(raw["hides"] === undefined ? {} : { hides: raw["hides"] as readonly string[] }),
     ...(raw["calls"] === undefined ? {} : { calls: raw["calls"] as readonly string[] }),
     ...(raw["again"] === true ? { again: true as const } : {}),
@@ -138,14 +139,17 @@ function readOneHand(raw: Json): OneHand | string {
 /** The keys of the front gate's chain (types.ts `GateData`; A4 r3, the act-three author): each an id, as a string. */
 const GATE_KEYS = ["risen", "door", "part", "terminal", "portal", "spider", "won", "kept"] as const;
 
-/** A case's front gate chain (types.ts `GateData`), or why it does not parse: each of its keys an id, and nothing else. */
+/** A case's front gate chain (types.ts `GateData`), or why it does not parse: each of its keys an id, `comes` a way the gate knows, and nothing else. */
 function readGate(raw: Json): GateData | string {
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, GATE_KEYS);
+  const bad = extra(raw, [...GATE_KEYS, "comes", "with"]);
   if (bad !== null) return bad;
+  const comes = GATE_WAYS.find((w) => w === raw["comes"]);
+  if (comes === undefined) return `says no way he comes (${GATE_WAYS.join(", ")})`;
   const missing = GATE_KEYS.find((k) => typeof raw[k] !== "string" || raw[k] === "");
   if (missing !== undefined) return `names no ${missing}`;
-  return Object.fromEntries(GATE_KEYS.map((k) => [k, raw[k] as string])) as GateData;
+  if (raw["with"] !== undefined && (typeof raw["with"] !== "string" || raw["with"] === "")) return "has him come back with nobody it names";
+  return { comes, ...(raw["with"] === undefined ? {} : { with: raw["with"] as string }), ...(Object.fromEntries(GATE_KEYS.map((k) => [k, raw[k] as string])) as Omit<GateData, "comes">) };
 }
 
 /** A case's optional step (types.ts `CageStep`), or why it does not parse: a name, what to do, a judge the cage knows and a pay. */
@@ -216,9 +220,9 @@ export function keyStepIn(game: Game, caseId: CaseId | string): number {
 }
 
 /** The cage's operations on a face, in order, each with its word and its `n` (a number: the cage's cards never read a core count). */
-export function cageOps(effect: readonly Op[]): readonly { readonly ev: CageCardEv | string; readonly n: number; readonly aimed: boolean }[] {
-  return effect.flatMap((o) => (o.op === "mech" && o.id === CAGE ? [{ ev: o.ev, n: typeof o.n === "number" ? o.n : Number.NaN, aimed: o.target?.sel === "chosen" }] : []));
-}
+export const cageOps = fact((effect: readonly Op[]): readonly { readonly ev: CageCardEv | string; readonly n: number; readonly aimed: boolean }[] =>
+  effect.flatMap((o) => (o.op === "mech" && o.id === CAGE ? [{ ev: o.ev, n: typeof o.n === "number" ? o.n : Number.NaN, aimed: o.target?.sel === "chosen" }] : [])),
+);
 
 /** One newly walked past takes one of the first this many places in the gate's line (`queueOf`). */
 const NEAR_THE_FRONT = 4;
@@ -257,6 +261,14 @@ export function roomOf(game: Game, c: CaseDef): readonly string[] {
 
 /** The enemy ids that hide in this case's room: by their own data, or by the case's list (10). Empty for a case the game lacks. */
 export function hidersIn(game: Game, caseId: CaseId | string): ReadonlySet<string> {
+  const known = hiders(game);
+  let of = known.get(caseId);
+  if (of === undefined) known.set(caseId, (of = readHiders(game, caseId)));
+  return of;
+}
+const hiders = fact((_: Game) => new Map<string, ReadonlySet<string>>());
+
+function readHiders(game: Game, caseId: CaseId | string): ReadonlySet<string> {
   const c = casesOf(game)[caseId];
   if (c === undefined) return new Set();
   const listed = new Set(caseDataOf(game, caseId).hides ?? []);
@@ -413,8 +425,9 @@ export function cageCheck(game: Game): readonly MechFault[] {
     // standing aside (the cage never reads them), and flags the game has.
     const gate = data.gate;
     if (gate !== undefined) {
-      for (const k of ["risen", "door", "part", "terminal", "portal", "spider"] as const) {
-        const e = enemies[gate[k]];
+      for (const k of ["risen", "with", "door", "part", "terminal", "portal", "spider"] as const) {
+        if (gate[k] === undefined) continue;
+        const e = enemies[gate[k]!];
         if (e === undefined) fault("case", `${path}.gate.${k}`, `${c.name}'s front gate names ${gate[k]} as its ${k}, a thing the game does not have`);
         else if ((k === "door" || k === "terminal" || k === "portal") !== (readThingAside(e) === true)) fault("case", `${path}.gate.${k}`, `${c.name}'s ${k}, ${e.name}, ${k === "door" || k === "terminal" || k === "portal" ? "must stand aside" : "stands aside, and is a thing of the fight"}`);
       }

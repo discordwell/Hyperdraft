@@ -38,7 +38,7 @@ export const startsFire = (ev: string): boolean => ev === "fired" || ev === "act
  * of that card it was dealt in (its index in the preview's fires; -1 for a hit a thing deals in another card's fire, as
  * a lode's ore hits as a Pick digs).
  */
-export type Dealt = { readonly card: number; readonly foe: number; readonly amount: number; readonly fire: number };
+export type Dealt = { readonly card: number; readonly foe: number; readonly amount: number; readonly fire: number; /** The piece it struck, of a foe that lies along the course. */ readonly piece?: number };
 
 /** The tiers `by` gives `to` in the Work: Temper, a Cairn, an Anvil, a Chisel. */
 export type Lift = { readonly by: number; readonly to: number; readonly n: number };
@@ -47,7 +47,17 @@ export type Lift = { readonly by: number; readonly to: number; readonly n: numbe
  * A hit as a card's face reads it (`Dealt` without the card that dealt it). The foe is kept so a fire that strikes each
  * foe twice reads as two strikes (A4 carry, 2026-12-19; ADDENDUM 10 item 2: Hail of Stones laid read "5 all").
  */
-export type Struck = Pick<Dealt, "amount" | "fire" | "foe">;
+export type Struck = Pick<Dealt, "amount" | "fire" | "foe" | "piece">;
+
+/** The hits by what takes them: each foe's, or each piece's of a foe that lies along the course (The Adder, 2026-12-24: Cave-In laid against it read "Hit 119 every foe", the sum of four pieces). */
+export function byStruck(hits: readonly Struck[]): readonly (readonly Struck[])[] {
+  const by = new Map<string, Struck[]>();
+  for (const d of hits) {
+    const key = `${d.foe}:${d.piece ?? ""}`;
+    by.set(key, [...(by.get(key) ?? []), d]);
+  }
+  return [...by.values()];
+}
 
 /**
  * The seam's ore one fire of the Work digs (ops/dig.ts `take`: the seam's `dug`), by the card that fired and the fire's
@@ -106,7 +116,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   const fires: Fire[] = [];
   const dealt: Dealt[] = [], stopped: Dealt[] = [], lifts: { by: number; to: number; n: number }[] = [];
   const signs: FoeSign[] = [];
-  let striking: { readonly card: number; readonly foe: number; readonly fire: number } | null = null;
+  let striking: Omit<Dealt, "amount"> | null = null;
   const log = createLog(said);
   // Core's hit on the foe the port is hitting is that card's hit: one event, the amount with every status in it.
   const seen: EventLog = {
@@ -155,8 +165,8 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
         else has.n += n;
       },
       stopped: (card, foe, amount) => stopped.push({ card, foe, amount, fire: fireOf(card) }),
-      hitting: (card, foe, deal) => {
-        striking = { card, foe, fire: fireOf(card) };
+      hitting: (card, foe, deal, piece) => {
+        striking = { card, foe, fire: fireOf(card), ...(piece === undefined ? {} : { piece }) };
         try {
           deal();
         } finally {

@@ -20,6 +20,7 @@ import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { liesOn, piecesOn } from "../adder.tsx";
 import type { Heard } from "../blow-sounds.ts";
 import { heard } from "../blow-sounds.ts";
+import { rowFace } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import { BACK } from "../frame/room.ts";
 import client from "../index.tsx";
@@ -66,6 +67,16 @@ const numbers = (page: string) =>
     m[1] === undefined ? [] : [{ at: Number(m[1]), n: Number(m[2]), after: Number(m[3]), gone: m[5]!.includes("line-through"), x: Number(/left:([\d.]+)px/.exec(m[4]!)![1]), top: Number(/top:([\d.]+)px/.exec(m[4]!)![1]), h: Number(/height:([\d.]+)px/.exec(m[4]!)![1]) }],
   );
 const drawn = (page: string) => [...page.matchAll(/data-adder="piece-(\d+)"/g)].map((m) => Number(m[1]));
+
+// Regression (2026-12-24, preview-is-the-fight.test.tsx): the page added up what every piece took, as one foe's hits. Cave-In read "Hit 119 every foe".
+describe("a card laid against The Adder", () => {
+  it.each(["mattock", "sledge"] as const)("%s says what the piece takes that takes the most, not what they take together", (key) => {
+    const s = fight([5, 40, 40, 40], [key]), o = engine.observe(s);
+    const page = numbers(pageOf(s, "desk")), most = Math.max(...page.map(({ n, after }) => n - (Number.isNaN(after) ? n : after)));
+    expect(page.filter(({ n, after }) => after < n).length).toBeGreaterThan(1);
+    expect(rowFace(o, s.row[0]!.uid)!.face.first).toBe(`Hit ${most}`);
+  });
+});
 
 describe.each(["desk", "phone"] as const)("The Adder on a %s", (form) => {
   it("has on each piece its health and what the turn leaves, one that falls struck through, and a bite less over its head for it", () => {

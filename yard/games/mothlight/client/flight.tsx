@@ -140,8 +140,9 @@ function Flying({ card, from, held, drawn, lamp, clear, pace, small, onOver }: F
     return () => { over = true; };
   }, []);
   const { w, h } = from;
+  // Only its flight shows it: a frame drawn without the flight had the whole card over the foe again (from film, 2026-12-24).
   return (
-    <div ref={box} aria-hidden="true" className="played" data-burns={card.to === "exhausted" ? "" : undefined} style={{ position: "absolute", left: from.x, top: from.y, width: w, height: h, zIndex: "var(--z-flight)", pointerEvents: "none", "--burns": `${BURNS_MS * pace}ms` } as CSSProperties}>
+    <div ref={box} aria-hidden="true" className="played" data-burns={card.to === "exhausted" ? "" : undefined} style={{ position: "absolute", left: from.x, top: from.y, width: w, height: h, zIndex: "var(--z-flight)", pointerEvents: "none", scale: 0, "--burns": `${BURNS_MS * pace}ms` } as CSSProperties}>
       {small ? <div className="ph-slot" style={{ inset: 0 }}><Card face={restFace(held)} w={w} h={h} zone="played" kindWord={false} spine /><Rest card={held} width={w} live /></div> : <Card face={faceOf(held)} w={w} h={h} zone="played" kindWord={false} textLeast={HAND_WORDS.least} nameLeast={HAND_WORDS.least} wordsFirst />}
     </div>
   );

@@ -12,13 +12,17 @@ import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { GameState } from "../../../../packages/core/src/index.ts";
 import { legalActions } from "../../../../packages/core/src/index.ts";
 import { fight as fightId, card, fitting } from "../../content/keys.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
+import { foeDataOf } from "../../mechanics/train/data.ts";
+import { TRAIN_TUNING } from "../../mechanics/train/tuning.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
-import { ComesTable, SIGHT, comesPlace, countAfter, goneRoom, meantAt, shownAhead, workLine } from "../ahead.tsx";
+import { edit } from "../../test/helpers/train-fixture.ts";
+import { ComesTable, SIGHT, comesPlace, countAfter, meantAt, shownAhead, sightOn, sightWay, workLine } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
@@ -26,7 +30,7 @@ import { FLATCARS_MOST, groundTaken, meets, trainLayout } from "../layout.tsx";
 import { ART, DROP } from "../shape.tsx";
 import type { FoePlace, LtState, Shape } from "../shape.tsx";
 import { highballLine, wideLine } from "../words.tsx";
-import { heroPlate, layoutOfModel } from "../table.tsx";
+import { enemyPlate, heroPlate, layoutOfModel } from "../table.tsx";
 
 /** Every element of a page's markup, by its attributes. */
 const elements = (markup: string): { readonly attrs: Readonly<Record<string, string>> }[] =>
@@ -56,8 +60,24 @@ function press(s: LtState, key: string): LtState {
 }
 const keysOf = (s: LtState): string[] => client.engine.legal(client.engine.observe(s)).map((l) => l.key as string);
 
-/** The numbers the page says each figure is left with, by figure. */
-const saidOf = (els: ReturnType<typeof elements>): Record<string, string> => Object.fromEntries(els.filter((e) => e.attrs["data-after-of"] !== undefined).map((e) => [e.attrs["data-after-of"]!, e.attrs["data-after-glyph"] ?? e.attrs["data-after"]!]));
+/** The numbers the page says each figure is left with, by figure; "falls" for a foe left with none, and for Daisy by her skull. */
+const saidOf = (els: ReturnType<typeof elements>): Record<string, string> => Object.fromEntries(els.filter((e) => e.attrs["data-after-of"] !== undefined).map((e) => [e.attrs["data-after-of"]!, e.attrs["data-after-glyph"] ?? (e.attrs["data-after"] === "0" && /^e\d+$/.test(e.attrs["data-after-of"]!) ? "falls" : e.attrs["data-after"]!)]));
+
+// 2026-12-23, as asked: what a beaten foe meant to do goes as the blow lands, his plate stays to be read.
+it("leaves a beaten foe his plate, and nothing of what he meant to do", () => {
+  const store = storeOf(start("a1_heelers", ["headbutt", "brace"]));
+  const model = store.getSnapshot().model;
+  const enc = model.view!.inner.encounter!;
+  const [first, second] = enc.enemies.map((e) => `e${e.uid as unknown as number}`);
+  const at = (hp: number): ReturnType<typeof elements> => {
+    const view = { ...model.view!, inner: { ...model.view!.inner, encounter: { ...enc, enemies: enc.enemies.map((e, i) => (i === 0 ? { ...e, hp } : e)) } } };
+    return elements(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: { ...model, view }, send: sendOf(store as unknown as Store<GameShape>) as never }))));
+  };
+  const of = (els: ReturnType<typeof elements>, mark: string): string[] => els.flatMap((e) => e.attrs[mark] ?? []).sort();
+  expect(of(at(1), "data-intent-of")).toEqual([first, second]);
+  expect(of(at(0), "data-intent-of")).toEqual([second]);
+  expect(of(at(0), "data-plate-of")).toEqual(of(at(1), "data-plate-of"));
+});
 
 describe("the turn the page shows", () => {
   const deck: CardKey[] = ["coal_shovel", "steam_hammer", "rivet_gun", "brace", "headbutt", "hot_box", "scalding_jet"];
@@ -98,15 +118,17 @@ describe("the turn the page shows", () => {
       }
     });
 
-  it("follows the lever's notch rested on, says the Cinders it throws beside its price, and a card held over a carriage as if it were laid", () => {
+  it("follows the lever's notch rested on, lays the Cinders it throws beside its price, and a card held over a carriage as if it were laid", () => {
     let s = start("a2_gang", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
     s = press(s, keysOf(s).find((x) => /^lay:\d+@1$/.test(x))!);
     s = press(s, keysOf(s).find((x) => x === "endTurn:")!);
     const store = storeOf(s);
     const m = store.getSnapshot().model;
     const f = m.obs!.fight!;
-    const priced = page(store).filter((e) => e.attrs["data-cinders"] !== undefined)[0];
-    expect(priced?.attrs["data-cinders"]).toBe(String(f.highball!.cinders));
+    // The coal lies on the notch lump by lump. Regression (a player's run, 2026-12-23): the digit 4 was read as one.
+    const lumps = page(store).filter((e) => e.attrs["class"] === "lump").length;
+    expect(lumps).toBe(f.pulls.highball.cinders + f.pulls.wide.cinders);
+    expect(f.pulls.highball.cinders).toBe(f.highball!.cinders);
     expect(shownAhead(m, null, null)).toBe(f.end);
     const turn = (at: LtState): number => { const v = client.engine.observe(at).inner.screen; return v.view === "encounter" ? v.turn : 0; };
     for (const notch of ["end", "highball", "wide"] as const) expect(shownAhead(m, { on: "lever", notch, turn: turn(s) }, null), notch).toBe(f[notch]);
@@ -197,6 +219,47 @@ describe("the turn the page shows", () => {
     }
   });
 
+  // Regression (a look at the Devil on Hard, 2026-12-23): the turn that felled him on his horse said only that he falls; he
+  // then stood on the one carriage she had, and she was dead a turn later.
+  it("says under the skull on the Devil which carriage he climbs aboard as his horse falls, and with how much health", () => {
+    const edited = (s: LtState, hp: number): LtState => {
+      const inner = structuredClone(s.inner) as GameState;
+      if (inner.screen.screen === "encounter") inner.screen.enc.enemies[0]!.hp = hp;
+      return { ...s, inner };
+    };
+    const marks = (s: LtState) => page(storeOf(s)).flatMap((e) => (e.attrs["data-becomes"] === undefined ? [] : [[e.attrs["data-becomes"], e.attrs["aria-label"]]]));
+    const fresh = start("a3_devil", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    const laid = press(fresh, keysOf(fresh).find((k) => k.startsWith("lay:") && k.endsWith("@1"))!);
+    expect(marks(laid)).toEqual([]);
+    const aboard = foeDataOf(game, "devil" as never, "hard")!.then!.hp;
+    expect(marks(edited(laid, 2))).toEqual([["1", expect.stringContaining(`climbs aboard carriage 1, which then sits out, with ${aboard} health`)]]);
+    // His plate says he fights on, where another foe's says 0.
+    const left = (s: LtState) => page(storeOf(s)).flatMap((e) => (e.attrs["data-after-of"]?.startsWith("e") === true ? [[e.attrs["data-after"], e.attrs["data-after-glyph"]]] : []));
+    expect(left(edited(laid, 2))).toEqual([["0", "then"]]);
+  });
+
+  // Regression (the same look): he said he destroys the carriage that hit hardest, a Cowlossus, and it stood for twelve turns.
+  it("a foe that would destroy a carriage that stands shows the damage that one takes of it, and says so", () => {
+    let s = start("a3_devil", ["cowlossus", "headbutt", "headbutt", "headbutt", "headbutt", "brace"], 5, []);
+    const uid = Number(Object.entries(s.inner.run!.deck).find(([, c]) => String(c!.card) === "cowlossus")![0]);
+    s = { ...s, inner: edit(s.inner as GameState, (es, t) => {
+      es.enc.piles.hand = es.enc.piles.hand.filter((h) => (h.uid as number) !== uid);
+      es.enc.piles.unseen = es.enc.piles.unseen.filter((u) => (u as number) !== uid);
+      es.enc.piles.exhausted = [uid as never];
+      t.cars = { 1: uid };
+      t.order = [uid];
+    }, game) };
+    s = press(s, "endTurn:");
+    const { screen } = client.engine.observe(s).inner;
+    if (screen.view !== "encounter") throw new Error("no fight");
+    const chip = enemyPlate(screen.enemies[0]!, null, false, [], client.engine.observe(s).fight!.end).intent!.chips[0]!;
+    expect([chip.glyph, chip.n]).toEqual(["pull", TRAIN_TUNING.wreck]);
+    expect(chip.tip).toContain(`Carriage 1 takes ${TRAIN_TUNING.wreck} damage of it and isn't destroyed yet.`);
+    // On the page the number stands on that carriage, once.
+    const signs = page(storeOf(s)).flatMap((e) => (e.attrs["data-chip-n"] === String(TRAIN_TUNING.wreck) ? [e.attrs["data-chip-glyph"]] : []));
+    expect(signs).toEqual(["car-hit"]);
+  });
+
   // Regression (played, 2026-12-22): "no. 3 6", carriage 3 taking 6 of a hit, read as 36.
   it("draws the number of the carriage that takes a hit on a plate of its own, apart from what it takes", () => {
     const row = { from: "Rustler", glyph: "car-hit", amount: 8, blocked: 2, cars: [{ flatcar: 3, n: 6 }], reached: 0 };
@@ -233,7 +296,7 @@ describe("the turn the page shows", () => {
     expect(over).toEqual([]);
   });
 
-  it("stands what a foe means to do, four things of it, clear of every other plate, and a carriage's THIS TURN short of one", () => {
+  it("stands what a foe means to do, four things of it, clear of every other plate", () => {
     const four = [{ glyph: "hit", n: 11, times: 1 }, { glyph: "burn", n: 1, times: 1 }, { glyph: "daze", n: 1, times: 1 }, { glyph: "block", n: 8, times: 1 }] as unknown as Parameters<typeof meantAt>[1];
     for (const flatcars of [3, 5, 6]) {
       const l = trainLayout(box, { flatcars, cars: {}, foes: [{ uid: 1, kind: "tie_burner", place: { at: "ahead" } }, { uid: 2, kind: "coyote", place: { at: "aboard", flatcar: 2 } }] }, aspectOf);
@@ -242,10 +305,6 @@ describe("the turn the page shows", () => {
       const drawnAt = { x: at.x - 90, y: at.y - 28, w: 180, h: 28 };
       expect(plates.filter((p) => meets(drawnAt, p)), `${flatcars} carriages`).toEqual([]);
       expect(drawnAt.x >= 0 && drawnAt.x + drawnAt.w <= l.stage.w, `${flatcars} carriages`).toBe(true);
-      const { chip, drop } = l.cars[1]!;
-      const from = chip.x + 16;
-      expect(goneRoom(chip, drop.w, [{ x: from + 70, y: chip.y, w: 120, h: chip.h }])).toBe(66);
-      expect(goneRoom(chip, drop.w, [])).toBe(chip.w / 2 + drop.w / 2 - 16);
     }
   });
 
@@ -266,6 +325,24 @@ describe("the turn the page shows", () => {
     expect(seen()).toEqual({ on: 2, first: 2 });
     s = press(s, legalActions(game, s.inner).find((l) => l.action.t === "mech" && l.action.payload === "aim:1")!.key);
     expect(seen()).toEqual({ on: 1, first: 1 });
+  });
+
+  // Regression (a player's look, 2026-12-23): the fight is drawn as it stood before the step till the step has played out, so
+  // from the blow that felled its foe the sight was on nobody for 700 ms, and then on the next in one picture.
+  it("goes over as the foe it is on falls, to the one the next hit lands on, and shuts there after he is down", () => {
+    const foe = (uid: number, hp: number, kind: string) => ({ uid, hp, kind: kind as never });
+    expect(sightOn(1, [foe(1, 3, "fence_rider"), foe(2, 9, "fence_rider"), foe(3, 7, "fence_rider")])).toBe(1);
+    expect(sightOn(1, [foe(1, 0, "fence_rider"), foe(2, 9, "fence_rider"), foe(3, 7, "fence_rider")])).toBe(3);
+    expect(sightOn(1, [foe(2, 9, "fence_rider"), foe(3, 7, "fence_rider")]), "he is gone from the fight").toBe(3);
+    expect(sightOn(1, [foe(1, 0, "night_rider"), foe(2, 2, "night_herd"), foe(3, 30, "night_rider")]), "never to a herd by itself").toBe(3);
+    expect(sightOn(1, [foe(1, 0, "wire_stringer"), foe(2, 9, "fence"), foe(3, 7, "wire_stringer")]), "one in the way first").toBe(2);
+    expect(sightOn(1, [foe(1, 0, "fence_rider")])).toBe(null);
+    expect([sightOn(null, [foe(1, 3, "fence_rider")]), sightOn(1, null)]).toEqual([null, 1]);
+  });
+
+  it("clicks as it shuts: 100 ms after a press at Normal, 260 ms later from a foe who fell, at once with Motion off", () => {
+    const at = (speed: "normal" | "fast" | "instant", motion: "full" | "reduced", fell: boolean) => sightWay({ speed, motion }, fell).clicks;
+    expect([at("normal", "full", false), at("normal", "full", true), at("fast", "full", false), at("normal", "reduced", false), at("normal", "reduced", true), at("instant", "full", true)].map(Math.round)).toEqual([100, 360, 63, 0, 260, 0]);
   });
 
   // Regression (a player's run, 2026-12-23): with Till the Cows Come Home coupled the Highball's words said one more pass, and
@@ -296,7 +373,7 @@ describe("the turn the page shows", () => {
     const then = client.engine.observe(press(s, "endTurn:")).inner.run.hp;
     expect(then).toBeGreaterThan(1);
     expect(plate.after).toEqual({ hp: then, mark: then === 25 ? "0, " : "0, 25, " });
-    expect(plate.tip).toContain(`This turn her health reaches 0, and Fourth Stomach makes it 25. After this turn: ${then}.`);
+    expect(plate.tip).toBe(`Health 1 of 80, and ${then} after this turn. On the way it reaches 0, and Fourth Stomach makes it 25.`);
   });
 
   it("says what the turn leaves with a card played from the moment it is played", () => {
@@ -325,6 +402,6 @@ describe("what one carriage does, in its tooltip", () => {
   const work = (when: "laid" | "pass", ...deals: number[]) => ({ card: 3, flatcar: 1, when, alight: false, deals: deals.map((n) => ({ foe: 1, n })), heat: 0, block: 0, draws: 0, energy: 0 });
   // Regression (played, 2026-12-22): an alight carriage's two activations read "Next turn's pass: 3 … Next turn's pass: 4 …".
   it("says a pass it activates twice in once, both activations in it", () => {
-    expect(workLine([work("laid", 2), work("pass", 3), work("pass", 4)], 3, () => "Heeler")).toBe(" As you end the turn: 2 to Heeler. Next turn's pass: 3 to Heeler, then 4 to Heeler.");
+    expect(workLine([work("laid", 2), work("pass", 3), work("pass", 4)], 3, () => "Heeler")).toBe("\nAs you end the turn: 2 to Heeler. Next turn's pass: 3 to Heeler, then 4 to Heeler.");
   });
 });

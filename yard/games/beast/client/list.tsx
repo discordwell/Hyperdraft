@@ -10,6 +10,7 @@ import { CardList, listLay } from "../../../packages/shell/src/ui/CardList.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Copies } from "./fight.tsx";
 import { Card } from "./pictured.tsx";
+import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { raisedOf } from "./raised.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import { lineH, wrap } from "./phone/rect.tsx";
@@ -20,7 +21,10 @@ import { ThisFight } from "./views.tsx";
 export const ASPECT = 170 / 120;
 
 /** The least a card stands wide in a list is where its words still stand whole at a size that is read (skin.tsx `readsAt`). A card's tag and its count hang over its top. */
-export const LIST: ListSizes = { listed: { least: 150, most: 200 }, large: { least: 184, most: 264 }, tall: ASPECT, apart: { x: 10, y: TAG_ABOVE + 6 }, between: 40, aside: 32 };
+export const LIST = { listed: { least: 150, most: 200 }, large: { least: 184, most: 264 }, tall: ASPECT, apart: { x: 10, y: TAG_ABOVE + 6 }, ends: 6, between: 40, aside: 32 } as const satisfies ListSizes;
+
+/** The same in a drawer `h` high, its cards no larger than two whole rows of them have room. */
+const listIn = (h: number): ListSizes => ({ ...LIST, listed: { ...LIST.listed, most: Math.max(LIST.listed.least, Math.min(LIST.listed.most, Math.floor(((h - LIST.ends) / 2 - LIST.apart.y) / ASPECT))) } });
 
 /** A card of a list: its face with its words, and how many equal ones it stands for. Pointed at anywhere, its noise and its tag too, it is the card that is asked about. */
 export function ListFace(props: { readonly face: CardFace; readonly n: number; readonly at: Size; readonly zone: string; readonly selected?: boolean; readonly fight?: string | null; readonly style?: CSSProperties }) {
@@ -52,7 +56,7 @@ export type Groups = readonly { readonly card: CardFaceView & { readonly uid: nu
 export function DrawerList(props: { readonly groups: Groups; readonly o: Observation | null; readonly room: Size; readonly zone: string; readonly better?: boolean }) {
   const { groups, o, room } = props;
   const [pointed, point] = useState<number | null>(null);
-  const lay = listLay(room, LIST, 1), on = (groups.find((g) => g.card.uid === pointed) ?? groups[0])!.card;
+  const sizes = listIn(room.h), lay = listLay(room, sizes, 1), on = (groups.find((g) => g.card.uid === pointed) ?? groups[0])!.card;
   const raised = raisedOf(on, on.uid, o), fight = forThisFight(o, on.uid);
   // What the fight has made of it stands under it in words, whole.
   const said = fight === null ? 0 : 4 + wrap(fight.line, SAID_PX, lay.side).lines * lineH(SAID_PX);
@@ -67,13 +71,13 @@ export function DrawerList(props: { readonly groups: Groups; readonly o: Observa
           const now = faceOf(c, c.uid, o), up = props.better === true ? raisedOf(c, c.uid, o) : null, here = forThisFight(o, c.uid);
           const face = up?.face ?? now;
           return (
-            <span role="img" tabIndex={0} aria-label={[`${face.title}. ${face.text}`, here?.line].filter((x) => x !== undefined).join(" ")} {...(up === null ? {} : { "data-raised-shown": "" })} style={{ display: "block" }}>
+            <span role="img" tabIndex={0} aria-label={[`${titleOf(face)}. ${face.text}`, here?.line].filter((x) => x !== undefined).join(" ")} {...(up === null ? {} : { "data-raised-shown": "" })} style={{ display: "block" }}>
               <ListFace face={face} n={n} at={lay.card} zone={props.zone} selected={c === on} fight={here?.tag ?? null} />
             </span>
           );
         }}
         lay={lay}
-        sizes={LIST}
+        sizes={sizes}
         tall={room.h}
         name="cards"
         point={(g) => g !== null && point(g.card.uid)}

@@ -6,6 +6,7 @@ import type { Clock } from "../shared/timeline/clock.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import { runBlockCue, runEventCue, runMarkCue } from "../shared/timeline/cue.ts";
 import type { Timeline } from "../shared/timeline/timeline.ts";
+import { endsOnStamp } from "../shared/timeline/blows.ts";
 import { StageClock } from "./clock.ts";
 import { stageBlockCues, stageEventCues, stageMarkCues } from "./cues.ts";
 import type { DirectorEnv } from "./director.ts";
@@ -38,6 +39,7 @@ export class StageDriver {
       this.director.blowPoints = first?.points ?? null;
     }
     if (c.t === "block" && c.block === "enemyAct" && c.edge === "start") this.director.actHits = this.actHits();
+    if (c.t === "event" && c.event.e === "stepFilled") this.director.closes = endsOnStamp(this.timeline.pending());
     if (c.t === "event" && c.event.e === "waveIn") this.director.arriving = this.arrivals(d);
     const cue = runEventCue(stageEventCues, d) ?? runBlockCue(stageBlockCues, d) ?? runMarkCue(stageMarkCues, d);
     if (cue === null) return;

@@ -65,7 +65,7 @@ describe("Harrow's terms", () => {
     expect(marked("The next card you play this turn has Both.")).toEqual(["both"]);
     expect(marked("Both cards stay in your hand.")).toEqual(["hand"]);
     expect(marked("Both routes go to the same house.")).toEqual([]);
-    expect(marked("Whenever the Floor gives you a wild, gain 2 Grit.")).toEqual(["floor", "wild", "grit"]);
+    expect(marked("Whenever a bad hand gives you a wild, gain 2 Grit.")).toEqual(["floor", "wild", "grit"]);
     expect(marked("Your spend limit is 1 higher this turn.")).toEqual(["spend-limit"]);
     expect(marked("Put a Bruise into your discard pile.")).toEqual(["discard-pile"]);
     expect(marked("Fills 2 more of the red track.")).toEqual(["rival"]);

@@ -16,6 +16,8 @@
 // - `slept`: the newest step was a rest (rest.tsx `Slept`).
 // - `pick`: a follower picked up by a tap or a key and waiting for its place. A step lets go of it, and so does Escape.
 // - `asked`, `asks`, `stirs`: the seahorse's words (stirs.ts); this device keeps the first.
+// - `met`: the hunters whose own rule has been said here in words, on the first turn a player ever had with each; this device
+//   keeps them, and from then on that rule is a sign (board/sign.tsx). `greeted`: the one whose first turn the newest step ended.
 // The orders themselves and the spend step are the engine's state, not this (engine.tsx): each change of them is a key the
 // run records. Nothing else here outlives a reload.
 
@@ -25,9 +27,10 @@ import { broughtBy, wentAfter } from "./brought.ts";
 import { keptBy } from "./engine.tsx";
 import { inkStirs, stirIn } from "./stirs.ts";
 import { TERM } from "../content/term-ids.ts";
-import type { ActBegun, Kept, Local, Model, Shape } from "./shape.tsx";
+import type { ActBegun, Kept, Local, Model, PgObs, Shape } from "./shape.tsx";
+import { mechOf } from "./shape.tsx";
 
-const NONE: Local = { hand: null, arms: [], laid: 0, act: null, pick: null, scene: null, removal: false, kept: null, went: null, asked: [], asks: null, stirs: null };
+const NONE: Local = { hand: null, arms: [], laid: 0, act: null, pick: null, scene: null, removal: false, kept: null, went: null, asked: [], asks: null, stirs: null, met: [], greeted: null };
 
 /** Why the newest step of this turn undo cannot take back was kept, after a step that showed `shown` (`Local.kept`). */
 export function keptAfter(was: Kept | null, why: Kept | null): Kept | null {
@@ -47,10 +50,17 @@ const stirred = (l: Local, word: string): Local => ({ ...l, stirs: null, asks: w
 /** Escape (`Slice.cancel`): what is picked up goes, then the picture an act begins on, then the cards in her arms, else the clean-out's list closes; null when nothing is held. */
 export const cancel = (l: Local): Local | null => (l.hand !== null || l.act !== null || l.pick !== null ? { ...l, ...LET_GO } : l.scene !== null ? { ...l, scene: null } : l.arms.length > 0 ? { ...l, arms: [], laid: 0 } : l.removal ? { ...l, removal: false } : null);
 
-/** What this device has kept of `Local.asked`. */
-const askedIn = (raw: unknown): readonly string[] => {
-  const asked = typeof raw === "object" && raw !== null && "asked" in raw ? raw.asked : null;
-  return Array.isArray(asked) ? asked.filter((x) => typeof x === "string") : [];
+/** What this device has kept of one of those lists. */
+const keptIn = (raw: unknown, list: "asked" | "met"): readonly string[] => {
+  const had = typeof raw === "object" && raw !== null ? (raw as Readonly<Record<string, unknown>>)[list] : null;
+  return Array.isArray(had) ? had.filter((x) => typeof x === "string") : [];
+};
+
+/** The hunter whose first turn a step ended, or null. */
+const greetedIn = ({ before, after }: { readonly before: PgObs; readonly after: PgObs }): string | null => {
+  if (before.screen.view !== "encounter" || before.screen.turn !== 1 || (after.screen.view === "encounter" && after.screen.turn === 1)) return null;
+  const uid = mechOf(before)?.fall.hunter?.uid;
+  return (before.screen.enemies.find((e) => (e.uid as number) === uid)?.enemy as string | undefined) ?? null;
 };
 
 export const slice: Slice<Shape> = {
@@ -82,17 +92,17 @@ export const slice: Slice<Shape> = {
   onStep: (c, local) => {
     const why = keptBy(c.action, c.shown as unknown as readonly LogEntry[]);
     // What she stirred for is to be asked until the turn is over.
-    return { ...NONE, asked: local.asked, asks: why === "turn" ? null : local.asks, stirs: stirIn(c, local.asked), scene: begun(c.before.run.act, c.after.run.act), arms: why === "turn" ? [] : local.arms, kept: keptAfter(local.kept ?? null, why), went: wentAfter(local.went, c), brought: broughtBy(c), slept: c.action.t === "pack" && c.action.action.t === "offDuty" && c.action.action.what === "rest" && c.after.run.hp > c.before.run.hp };
+    return { ...NONE, asked: local.asked, met: local.met ?? [], greeted: greetedIn(c), asks: why === "turn" ? null : local.asks, stirs: stirIn(c, local.asked), scene: begun(c.before.run.act, c.after.run.act), arms: why === "turn" ? [] : local.arms, kept: keptAfter(local.kept ?? null, why), went: wentAfter(local.went, c), brought: broughtBy(c), slept: c.action.t === "pack" && c.action.action.t === "offDuty" && c.action.action.what === "rest" && c.after.run.hp > c.before.run.hp };
   },
   onCue: ({ cue }, local) => (local.stirs !== null && cue.t === "event" && cue.event === local.stirs.event ? stirred(local, local.stirs.word) : local),
   onSettle: (obs, was) => {
-    const local = was.stirs === null ? was : stirred(was, was.stirs.word);
+    const local = { ...(was.stirs === null ? was : stirred(was, was.stirs.word)), met: was.greeted == null ? (was.met ?? []) : [...new Set([...(was.met ?? []), was.greeted])], greeted: null };
     const held = obs.screen.view === "encounter" ? obs.screen.hand.map((h) => h.uid as number) : [];
     const arms = local.arms.filter((x) => held.includes(x.card));
     return { ...local, hand: local.hand !== null && held.includes(local.hand) ? local.hand : null, arms, laid: Math.min(local.laid, arms.length) };
   },
   cancel,
-  device: { write: (local) => ({ asked: local.asked }), read: (raw, local) => ({ ...local, asked: askedIn(raw) }) },
+  device: { write: (local) => ({ asked: local.asked, met: local.met ?? [] }), read: (raw, local) => ({ ...local, asked: keptIn(raw, "asked"), met: keptIn(raw, "met") }) },
   // The card given to her arms last comes back first. Regression (the player of 2026-12-22): UNDO was grey with two cards in them.
   undo: (local) => (local.laid === 0 ? null : { ...local, ...LET_GO, arms: local.arms.slice(0, -1), laid: local.laid - 1 }),
 };

@@ -5,7 +5,7 @@ import * as T from 'three';
 import { box, cord, egg, loft, mesh, plate, rod, type Pt, type XY } from '../materials.ts';
 import { across, card, drape, flat, folding, footAt, frameOf, guest, plain, round, ropes, shine, shroud, toned, written } from '../museum.ts';
 import { P } from '../palette.ts';
-import type { SpotSet } from '../spot.ts';
+import { follows, type SpotSet } from '../spot.ts';
 
 const PANEL = 0x4a2c26, BEAD = 0x8a6a38, SHEET = 0xa8a698;
 
@@ -78,9 +78,10 @@ const set: SpotSet = {
     const halo = shine(k.back(.9), 1300, 900, [across(.36), 90, 0], [1, .66, .34], 's=.24*pow(max(0.,1.-length(q)),1.5);', clock);
     const side = k.pin(1.004, floor, 2.3); drape(side, 0x5e2630, -30, 700, 0, 170, 700, 4, 14, 6); cord(side, BEAD, [[-112, 270, 24], [-30, 244, 34], [50, 266, 24]], 8, false); frameOf(wall, across(.036), 160, 6, 90, 120, 12, BEAD, P.bronze);
 
-    /** How far the cloth is off: it slips a hand at each trick, and at the last of them it falls. */
+    /** How far the cloth is off: it comes down while the line in her hand would clear the room, and goes up again. */
     let off = 0;
-    return { play: { cloth(t) { off = t; } }, idle(time) { clock.value = time; hung.rotation.z = time === 0 ? 0 : .008*Math.sin(time*.7); cloth.scale.set((1+(time === 0 ? 0 : .004*Math.sin(time*1.1)))*(1+.1*off), (1+(time === 0 ? 0 : .006*Math.sin(time*1.1)))*(off<.9 ? 1-.42*off : Math.max(.12, .622-(off-.9)*5)), 1+.12*off); cloth.rotation.z = -.05*Math.sin(off*Math.PI); halo.material.uniforms['push']!.value = time === 0 ? 1 : .95+.05*Math.sin(time*7.3)*Math.sin(time*3.1); } };
+    const slips = follows(2.2, (t) => { off = t; });
+    return { play: { cloth: slips.to }, idle(time) { clock.value = time; slips.idle(time); hung.rotation.z = time === 0 ? 0 : .008*Math.sin(time*.7); cloth.scale.set((1+(time === 0 ? 0 : .004*Math.sin(time*1.1)))*(1+.1*off), (1+(time === 0 ? 0 : .006*Math.sin(time*1.1)))*(off<.9 ? 1-.42*off : Math.max(.12, .622-(off-.9)*5)), 1+.12*off); cloth.rotation.z = -.05*Math.sin(off*Math.PI); halo.material.uniforms['push']!.value = time === 0 ? 1 : .95+.05*Math.sin(time*7.3)*Math.sin(time*3.1); } };
   },
 };
 export default set;

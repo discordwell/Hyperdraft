@@ -4,7 +4,7 @@
 import type { CheckResult, Coverage } from "./checks.ts";
 import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
-import { checkBehaviour, checkCoverage, checkExamples, checkFlagClauses, checkLeftOut, checkLinks, checkOnFill, checkPatterns, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
+import { checkBehaviour, checkCoverage, checkExamples, checkFlagClauses, checkLeftOut, checkLinks, checkOnFill, checkPatterns, checkRulesCurrent, checkTextCollisions, checkWas, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
 import { checkPlayerRules, checkPlayerText, checkTermsLinked } from "./player.ts";
 import type { Source } from "./game.ts";
 import type { Credits } from "../../protocol/src/credits.ts";
@@ -101,7 +101,7 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
   files.set("assets/site.js", JS);
   files.set("assets/tips.js", tipsJs(model));
   files.set("assets/search-index.js", searchIndexJs(search));
-  checks.push(checkLinks(files, new Set(art.keys())), ...(model.leftOut === null ? [] : [checkLeftOut(model.leftOut, files)]));
+  checks.push(checkLinks(files, new Set(art.keys())), ...(model.leftOut === null ? [] : [checkLeftOut(model.leftOut, files)]), ...(model.own.was === undefined ? [] : [checkWas(model, model.own.was)]));
   const pointers = pointersNote(game.pointers ?? []);
   const notes = pointers === null ? [] : [pointers];
   const report = checksPage(model, checks, notes);

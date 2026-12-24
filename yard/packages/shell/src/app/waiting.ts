@@ -1,6 +1,7 @@
 // The page that says the game is on its way: its name over a moving line. A game's page opens on it before its script has
 // come (node/waiting.ts writes it into the built page, where no other file has loaded, so its look is all its own), and
-// it stands in place of a fight whose stage is still coming (App.tsx). The line alone is in a panel whose words are
+// it stands in place of a fight whose stage is still coming (App.tsx). Its words stand in the game's own faces where the page
+// has them. The line alone is in a panel whose words are
 // coming (wiki/Layer.tsx).
 
 import type { CSSProperties, ReactElement } from "react";
@@ -30,6 +31,6 @@ export function Waiting(props: { readonly title: string; readonly inks: WaitingI
     { "data-loading-page": "", role: "status", "aria-label": `${props.title} is loading`, style: page },
     h("span", null, props.title),
     h(Moving, { hot: inks.hot }),
-    props.says === undefined ? null : h("span", { style: { fontSize: 18, fontWeight: 400 } }, props.says),
+    props.says === undefined ? null : h("span", { style: { fontSize: 18, fontWeight: 400, fontFamily: "var(--font-body,inherit)" } }, props.says),
   );
 }

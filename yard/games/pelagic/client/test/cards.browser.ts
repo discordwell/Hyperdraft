@@ -34,7 +34,7 @@ const touch = o.phone ? await finger(page, "chromium") : null;
 let faults = 0;
 let made = 0;
 const fault = (...a: unknown[]): void => void (faults++, console.log("FAULT", ...a));
-page.on("pageerror", (e) => fault("page error", e.message));
+page.on("pageerror", (e) => fault("page error", (e.stack ?? e.message).split("\n").slice(0, 7).join(" | ")));
 page.on("console", (m) => m.type() === "error" && fault("console", m.text().slice(0, 300)));
 let shot = 0;
 const see = async (name: string): Promise<void> => {
