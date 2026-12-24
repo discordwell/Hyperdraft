@@ -281,7 +281,7 @@ describe("the wiki", () => {
     const later = entries().filter((e) => e.later);
     expect(later.length).toBeGreaterThan(0);
     for (const l of later) {
-      for (const e of entries()) if (!e.later) expect(e.text.replaceAll("Blow Catcher", "").includes(l.title), `${e.title} names ${l.title}`).toBe(false);
+      for (const e of entries()) if (!e.later) expect(e.text.replaceAll("Shutter Trap", "").includes(l.title), `${e.title} names ${l.title}`).toBe(false);
       expect(lookUp(l.title).filter((e) => e.title === l.title).map((e) => e.id)).toContain(l.id);
       const short = l.title.split(" ").slice(0, -1).join(" ");
       if (l.kind === "person") expect(lookUp(l.title).find((e) => e.id === l.id)?.short).toBe(FOLLOWS_SAY.aboard);
@@ -293,12 +293,11 @@ describe("the wiki", () => {
   });
 
   it("finds a part by its former name beside the game, and not in the game", () => {
-    expect(Object.keys(FORMER)).toHaveLength(21);
+    expect(Object.keys(FORMER)).toHaveLength(19);
     for (const [id, was] of Object.entries(FORMER)) {
       expect(lookUp(was, true)[0]?.id, was).toBe(`c:${id}`);
       expect(lookUp(was.slice(0, 5), true).map((e) => e.id), was).toContain(`c:${id}`);
     }
-    expect(lookUp("Full Spasm", true)[0]?.id).toBe("c:tantrum");
     expect(lookUp("hull", true)[0]?.id).not.toBe("c:wrongWayUp");
     expect(lookUp("Hauling Hook")).toEqual([]);
     expect([formerNow("coatHooks", new Date("2026-12-24")), formerNow("coatHooks", new Date("2027-01-08"))]).toEqual(["Hauling Hook", null]);
