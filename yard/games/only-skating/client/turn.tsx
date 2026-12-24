@@ -20,7 +20,6 @@ import { askWords, asked } from "../mechanics/feats.ts";
 import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
 import type { BlessingId, DebtRun, Kind, Landing, LineState } from "../mechanics/types.ts";
 import { emptyBar } from "../mechanics/types.ts";
-import { energyOver } from "../mechanics/line/cardop.ts";
 import { nameOfCard } from "../mechanics/line/card-name.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
@@ -128,7 +127,8 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
         // One that got back up and is down again.
         f.twice = f.up > 0;
         f.falls = true;
-      } else if (!r.theirs || r.over) {
+      } else if (!r.theirs || r.over || r.says === "debt") {
+        // One of them who goes on his own move is no work of this end's; one whose debt a landing in the middle of their hits pays is.
         Object.assign(foeAt(r, e.enemy), r.theirs ? { late: true } : { goes: true }, { by: r.says ?? "place" });
         if (r.says === "debt") r.says = null;
       }
@@ -337,7 +337,7 @@ export function turnIn(g: Game, state: GameState, obs: Observation): LineTurn | 
   const legal = obs.legal.filter((l) => l.action.t === "endTurn");
   if (legal.length === 0) return null;
   const mech = mechOf(obs);
-  const usual = (obs.screen.view === "encounter" ? obs.screen.energyPerTurn : 0) + energyOver(encSim({ game: g, state, log: createLog(false) }));
+  const usual = (obs.screen.view === "encounter" ? obs.screen.energyPerTurn : 0) + (mech?.line.energyOver ?? 0);
   const ends = legal.flatMap((l) => priced(g, state, l, obs.endTurnNames?.[l.key] ?? spokenName(obs, l.key), mech, usual) ?? []);
   const ride = ends.find((e) => e.kind === "ride")?.key ?? null;
   return { ends, sticker: ride, noRide: ride === null ? noRideOf(g, state, obs) : null };
