@@ -22,7 +22,7 @@ import { u } from "./unit.ts";
 
 export { u, unit, unitOf } from "./unit.ts";
 
-const shade = (a: number): string => `rgba(${COSTS.shade},${a})`;
+export const shade = (a: number): string => `rgba(${COSTS.shade},${a})`;
 
 /** Six uneven stars of eleven points, in a box of 100 about its middle. */
 const STARS = [
@@ -141,6 +141,9 @@ export const useThing = (name: string): string => {
   const url = useStore().game.art.picture(`thing/${name}`);
   return url === null ? "none" : `url("${url}")`;
 };
+
+/** The paper for what the shell itself draws on the page (sheet.ts `--paper-of`: its drawers), whose texture no stylesheet can name. */
+export const PaperOf = () => <style>{`:root { --paper-of: ${useThing("paper")}; }`}</style>;
 
 /** The strip of paper UNDO is, in a fight and between fights, with its arrow `sign` px high (sheet.ts `[data-undo]`): the button lies in it. */
 export function UndoPaper(props: { readonly sign: number; readonly style: CSSProperties; readonly children: ReactNode; readonly attrs?: object }) {

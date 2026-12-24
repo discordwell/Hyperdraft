@@ -23,7 +23,10 @@ import { kerbH } from "./kerb.tsx";
 import { PAGE_CARD } from "./page-card.ts";
 import { CURVE, PACE, paceOf, usePaceVars } from "./pace.ts";
 import { PageCard } from "./pick.tsx";
+import { Strip } from "./cost.tsx";
+import { ROUND, Slip } from "./slip.tsx";
 import { copyOf } from "./takings.tsx";
+import { u, unit, unitOf } from "./unit.ts";
 import { OnPaper, OnTail, OverTail, Tail, tailW } from "./way-on.tsx";
 
 /** A thing on its page, the whole of it the control that brings it up (`at`, its name). */
@@ -63,8 +66,9 @@ export type RestUp = { readonly art: string; readonly hang: { readonly x: number
 export const LETTER: CSSProperties = { fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)" };
 
 const ASPECT = PAGE_CARD.h / PAGE_CARD.w;
-const DESK = { card: 440, side: 280, gap: 40, thing: 560 } as const;
-const HAND = { card: 320, side: 168, gap: 14, thing: 470 } as const;
+/** How high a card stands, how wide a gift of the gods' is, and the strip of paper under them that says what neither does. */
+const DESK = { card: 440, thing: 560, says: 46, gap: 18 } as const;
+const HAND = { card: 320, thing: 470, says: 30, gap: 8 } as const;
 
 /** What is seen of it: its picture, or its card. */
 const PICTURE = "[data-card], [data-art]";
@@ -127,8 +131,9 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   const at = phone ? HAND : DESK;
   const { up, onLeave, leaves } = props;
   const [taken, setTaken] = useState(false);
-  const page = useDesignBox(), foot = page === null ? 0 : kerbH(page);
-  const pad = phone ? PHONE.edge : 32;
+  const page = useDesignBox(), foot = page === null ? 0 : kerbH(page), k = page === null ? 1 : unitOf(page);
+  // On a phone it stands beside the tail, clear of UNDO at the corner too.
+  const pad = phone ? PHONE.edge : 32, beyond = phone && page !== null ? tailW(page) : 0;
   const box = useRef<HTMLDivElement>(null);
   const again = phone && up.free === true && up.key !== null;
   useUnderThumb(box, props.name, again, page === null ? 0 : tailW(page));
@@ -142,7 +147,7 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   }, []);
   const take = useCallback(() => (up.stays === undefined && up.rest === undefined ? onLeave("taken") : setTaken(true)), [onLeave, up.rest, up.stays]);
   const tip = useTip({ title: "Back", line: "Nothing is spent." });
-  const h = props.room.h - foot - 2 * pad, room = { w: props.room.w - 2 * pad - at.side - at.gap, h: Math.min(at.card, h) };
+  const h = props.room.h - foot - 2 * pad - (up.says === undefined ? 0 : (at.says + at.gap) * k), room = { w: props.room.w - 2 * pad - beyond, h: Math.min(at.card, h) };
   const over: CSSProperties = { position: "absolute", left: 0, right: 0, top: 0, bottom: foot, zIndex: 3, color: "var(--on-back)", ...LETTER, ...(leaves === null ? {} : { pointerEvents: "none" }) };
   // What stands round its picture comes and goes with the dark over the page.
   const fades: CSSProperties = { animation: "closer-comes var(--way) linear", ...(leaves === null ? {} : { opacity: 0, transition: "opacity var(--let-go) linear" }) };
@@ -177,15 +182,17 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
     <div ref={box} data-region="closer" role="dialog" aria-label="A closer look" onClick={beside} style={over}>
       <style>{`@keyframes closer-comes { from { opacity: 0; } }`}</style>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "color-mix(in srgb, var(--back) 80%, transparent)", backdropFilter: "blur(14px)", ...fades }} />
-      <div data-region="closer-row" onClick={beside} style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: at.gap, padding: pad, boxSizing: "border-box", ...fades }}>
+      <div data-region="closer-row" onClick={beside} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: u(at.gap), padding: pad, paddingRight: pad + beyond, boxSizing: "border-box", ...unit(k), ...fades }}>
         {!again ? shown : (
           <div data-control={CLOSER.again} {...{ [TAP_WHOLE]: "" }} onClick={() => box.current?.querySelector<HTMLElement>(`[data-control="${CLOSER.take}"]`)?.click()} style={{ display: "flex", minWidth: 0, maxHeight: "100%" }}>
             {shown}
           </div>
         )}
         {up.says !== undefined && (
-          <p data-words="rules" style={{ flex: `0 0 ${at.side}px`, margin: 0, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.35, transition: "opacity var(--grab) linear", ...(taken ? { opacity: 0 } : {}) }}>
-            <RulesText text={up.says} size={phone ? 13 : 16} tips />
+          <p data-words="rules" style={{ flex: "none", margin: 0, transition: "opacity var(--grab) linear", ...(taken ? { opacity: 0 } : {}) }}>
+            <Strip h={at.says} f={at.says * 0.56} pad={`0 ${u(at.says * 0.5)}`} torn>
+              <span style={{ textTransform: "none" }}><RulesText text={up.says} size={at.says * 0.56 * k} tips /></span>
+            </Strip>
           </p>
         )}
       </div>
@@ -330,11 +337,29 @@ function useFills(from: number, to: number, on: boolean, ms: number): number {
   return n;
 }
 
-/** A thing with a picture: a board part, a gift. */
+/** How a part looked at closer is written, in px of the page as drawn (unit.ts). */
+const SLIP = { desk: { w: 372, name: 38, words: 22, gap: 26 }, phone: { w: 262, name: 25, words: 15.5, gap: 12 } } as const;
+
+/** How much larger a gift of the gods' lies on a desk than its words are written. */
+const GODS_LARGE = 1.3;
+
+/** A thing with a picture: a board part, with its slip of paper beside it as at the cart; or a gift of the dark gods', all of it on their own ground (`look`). */
 function Thing(props: { readonly picture: ReactNode; readonly name: string; readonly by?: ReactNode; readonly text: string; readonly under?: ReactNode; readonly w: number; readonly phone: boolean; readonly look?: CSSProperties }) {
-  const { phone } = props;
+  const { phone } = props, box = useDesignBox(), k = box === null ? 1 : unitOf(box), z = SLIP[phone ? "phone" : "desk"];
+  if (props.look === undefined)
+    return (
+      <div data-region="closer-thing" style={{ flex: "0 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: u(z.gap), ...unit(k) }}>
+        {props.picture}
+        <Slip name={props.name} w={z.w} f={z.name} words={z.words}>
+          <span data-words="rules">
+            <RulesText text={props.text} size={z.words * k} tips />
+          </span>
+          {props.under}
+        </Slip>
+      </div>
+    );
   return (
-    <div data-region="closer-thing" style={{ flex: `0 1 ${props.w}px`, minWidth: 0, maxHeight: "100%", overflowY: "auto", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: phone ? 8 : 16, padding: phone ? 14 : 28, borderRadius: "var(--radius)", background: "var(--btn)", color: "var(--on-btn)", border: "var(--stroke) solid var(--btn-frame)", ...props.look }}>
+    <div data-region="closer-thing" style={{ flex: "0 1 auto", width: props.w, zoom: phone ? 1 : GODS_LARGE * k, minWidth: 0, maxHeight: "100%", overflowY: "auto", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: phone ? 8 : 16, padding: phone ? 14 : 28, ...props.look }}>
       <div style={{ display: "flex", alignItems: "center", gap: phone ? 14 : 24 }}>
         {props.picture}
         <div style={{ display: "flex", flexDirection: "column", gap: phone ? 4 : 8, minWidth: 0 }}>
@@ -352,10 +377,10 @@ function Thing(props: { readonly picture: ReactNode; readonly name: string; read
 
 /** A part's picture for a closer look. */
 export function PartPicture(props: { readonly art: string }) {
-  const px = useForm() === "phone" ? 110 : 190;
+  const px = useForm() === "phone" ? 132 : 280;
   return (
-    <span aria-hidden="true" style={{ width: px, height: px, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
-      <Art artKey={props.art} w={px} h={px} fit="contain" />
+    <span aria-hidden="true" style={{ width: px, height: px, flex: "none" }}>
+      <Art artKey={props.art} w={px} h={px} fit="contain" style={ROUND} />
     </span>
   );
 }
