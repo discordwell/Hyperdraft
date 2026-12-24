@@ -221,7 +221,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         <Played played={m.played} small stands={stands} lamp={lamp} clear={clear} pace={paceOf(m)} />
         <Rises played={m.played} replays={m.shown !== m.obs} stands={stands} clear={clear} pace={paceOf(m)} />
         <Burnt uids={m.burnt} o={o} x={l.boat.w + 4} y={l.bandTop - 46} small />
-        <HandFull hand={hand.hand.length} x={handFullAt(l)} y={l.hand.y - 3} small />
+        <HandFull hand={hand.hand.length} crowded={m.crowded} x={handFullAt(l)} y={l.hand.y - 3} pace={paceOf(m)} small />
         <UndoButton style={at(l.undo)} />
         {choice === null ? (
           <>

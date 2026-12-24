@@ -28,9 +28,9 @@ import { KIT_FLAGS } from "../../content/kit.ts";
 import { WaysOn, placeOfAct } from "../grid.tsx";
 import type { Rock } from "../hillmap.tsx";
 import { HOUSE_W, HillPicture, phonePlaces, useHillCell } from "../hillmap.tsx";
-import { KingSign } from "../king-sign.tsx";
 import { Plank, PlankSign } from "../plank.tsx";
 import { OfferedPair } from "../pair.tsx";
+import type { KingComes } from "../../content/act3/ways.ts";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { Bunkhouse, RoadsideStall } from "../skin/theatre.tsx";
@@ -88,7 +88,7 @@ function OnHerRock(props: Pick<Props, "model" | "box"> & { readonly her?: NonNul
 }
 
 /** A page on a phone, its parts each at its own rect in the room her frame leaves (../frame/room.ts `phoneRoom`): she at its left, and her frame round it. `her`: null where the page draws her itself. */
-function PhonePage(props: Props & { readonly region: string; readonly her?: OnPage; readonly children: ReactNode }) {
+function PhonePage(props: Props & { readonly region: string; readonly king?: KingComes | undefined; readonly her?: OnPage; readonly children: ReactNode }) {
   const { model, her = {} } = props, { size } = props.box;
   return (
     <>
@@ -96,7 +96,7 @@ function PhonePage(props: Props & { readonly region: string; readonly her?: OnPa
         {props.children}
         {her !== null && <OnHerRock model={model} box={props.box} her={her} />}
       </div>
-      <Frame model={model} send={props.send} size={size} />
+      <Frame model={model} send={props.send} size={size} king={props.king} />
     </>
   );
 }
@@ -205,11 +205,10 @@ export function PhoneRun(props: Props) {
   if (o === null || laid === null || rock === null) return <PhonePage {...props} region="run">{null}</PhonePage>;
   const { map, stops, tiles, rest, l, head, hers, places } = laid;
   return (
-    <PhonePage {...props} region="run" her={{ hers, place: { act: o.inner.run.act, top: 50 } }}>
+    <PhonePage {...props} region="run" king={o.king} her={{ hers, place: { act: o.inner.run.act, top: 50 } }}>
       <HillPicture {...rock} walk={walk} />
       <PlaceHead o={o} r={head} rock={rock} />
       <PhoneMap map={map} open={stops} places={places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} high={rock.room.h} form="phone" />
-      {o.king !== undefined && <KingSign comes={o.king} size={props.box.size} phone />}
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       <MapOpens />
@@ -605,7 +604,6 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
         <Slot cart={l.cart} h={size.h} />
       </div>
       <HandedOver paid={props.model.paid ?? null} o={o} />
-      {/* The crusher stands before the rock she is on. */}
       <OnHerRock model={props.model} box={props.box} />
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
         <UnderCart cart={l.cart} h={size.h} />
@@ -649,7 +647,12 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
             <PackStrip key={k.c.uid} narrow of={k} o={o.inner} came={k.uids.some((uid) => came.has(uid))} held={held?.uid === k.c.uid} lift={lift(k.c.uid)} {...t.mine(k.c.uid)} />
           ))}
         </ListIn>
-        <Crusher s={s} held={held} gone={props.model.removed ?? null} o={o.inner} r={rectOf(l, "take out")!} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} />
+        {/* It stands before the rock she is on. Regression (a phone's pages looked through by finger, 2026-12-24): she had come
+            onto a layer of her own, and the rock hid the crusher and its price from everybody who played on a phone. The box
+            has no size, so a finger still finds her plate beside it. */}
+        <div data-before-rock="" style={{ position: "absolute", left: 0, top: 0, zIndex: 1 }}>
+          <Crusher s={s} held={held} gone={props.model.removed ?? null} o={o.inner} r={rectOf(l, "take out")!} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} />
+        </div>
         {s.leave !== null && (
           <ActionButton actionKey={s.leave} moveOn="leave" tip={leaveTip} style={{ ...at(rectOf(l, "leave")!), minHeight: TAP, padding: 0 }}>
             Leave
