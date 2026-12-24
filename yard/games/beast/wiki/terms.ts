@@ -671,7 +671,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["hold the door", "holding the door", "held door"],
       short: `When bars are missing as your turn ends, you may pay ${doorPrice} health for each. The door shuts all the same.`,
-      page: ["Block does not stop what it costs. It is not offered when it would end the run or keep nobody in."],
+      page: ["Block does not stop what it costs. It is not offered when that price alone would end the run, or when nobody would stay in.", "What still hits you that turn comes on top. HOLD DOOR shows both as one number before you press it, and says so if they would end the run."],
       rules: ["cage.short"],
     }),
     row({
