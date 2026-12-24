@@ -21,7 +21,7 @@ The hand (`lift.js`, `lift.css`, `hand.js`)
 - The front of a bettered card is another plate, welded on along its whole edge. In the hand its sentence is whole; on the pages the new words stand on plates of their own (`weld.js`).
 - Words get smaller only below 1400 px of width. From 16 px down nothing is read on a desk (`--least`).
 - Eight cards fit at every size. On a phone where they and the orders would meet, the orders lie side by side under the bar for the rest of that turn (`strip`).
-- A thing that is laid flies from its platform, or from where it was let go, to its place; only the empty platform goes down.
+- A thing that is laid by a press flies from its platform to its place; only the empty platform goes down. One that is held over its bay lies there already (`tries`, table.js), and let go nothing flies (2026-12-24). A finger carries it over itself, and where the thing hangs is the place it goes to (`hangs`).
 
 What answers
 - What is drawn answers: a ray into the picture says whose body is under the pointer (`bodyUnder` in scene.js), and then the middles are asked. Any point of a lit space takes what is held; a foe drawn over it takes it first; on her hull the nearer of bay and space is meant.
