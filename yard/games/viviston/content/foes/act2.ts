@@ -82,6 +82,8 @@ export const cutter = foe({
  */
 export const kettle = foe({
   act: 2, hull: 53, pull: 24, wreck: 8, parts: CARRIES.kettle, n: { first: 8.4, times: 2 }, asks: { icon: "catch", n: 24 },
+  // On Hard more stands beside it that can't be held (asked for so, 2026-12-24).
+  hard: { pull: 18 },
   text: "Until it's caught, its blow is {times:times} as large every turn.",
   plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }, { t: "swells", n: n.times }],
   does: { swells: { text: "Unless it's caught, its next blow is {n:times} as large.", run: (c, f, n) => c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times) } },

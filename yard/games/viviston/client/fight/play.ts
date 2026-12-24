@@ -8,6 +8,7 @@ import { gape } from "./gape.ts";
 import { DEATH, STILL, homes } from "./ends.ts";
 import { letsAt } from "./flights.ts";
 import { gifts } from "./given.ts";
+import { lateAs } from "./late.ts";
 import { told as numbered } from "./gash.ts";
 import { pxOf } from "./hits.ts";
 import { inTurn } from "./order.ts";
@@ -341,6 +342,8 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "break": {
       const p = at(id), /* nothing is left of Sentence, and its stone does not burst */ slab = foe?.kind === HANGS, wreck = slab ? null : (e.wreck ?? null); if (!slab) { bits(s.body(id), "#aebccb", 30); s.jolt(0.7); } const tears = s.breaks(id, wreck, last ?? null, e.arm ?? null); /* it is heard to tear when it is seen to */ s.voice(tears === undefined ? told : { ...told, in: tears });
       v.foes = v.foes.filter((f) => f.id !== id);
+      // It will be back: its outline stands there as it falls apart, and goes again if another breaks in the same turn (asked for so, 2026-12-24).
+      if (e.back !== undefined && foe !== undefined) v.comes = [...(v.comes ?? []), { kind: foe.kind, in: e.back, slot: foe.slot, again: id }];
       if (wreck !== null) {
         if (thingOf(v, wreck) === undefined) v.things.push(aThing(wreck, "wreck", /* one that is left behind is not there in the end: it has what it broke into */ (thingOf(next, wreck)?.n ?? n) - later.reduce((m, { e: q }) => m + (q.id !== wreck ? 0 : q.t === "grow" ? (q.n ?? 0) : q.t === "block" ? -(q.n ?? 0) : 0), 0), { of: foe?.kind ?? null, rib: foe?.rib ?? null }));
         stands(p, wreck);
@@ -352,9 +355,10 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
       if (thing !== undefined) break;
       // A block of Sentence comes out of its own place in the wall.
       const wall = e.of === HANGS ? v.foes.find((f) => f.kind === HANGS) : undefined; if (wall !== undefined) { v.things.push(aThing(id, "wreck", n, { of: HANGS, left: thingOf(next, id)?.left ?? null })); s.sheds(id, wall); break; }
-      const from = later.find((q) => q.e.wreck === id)?.e.id, there = thingOf(next, id), arm = typeof e.in === "string" ? e.in : null;
+      const from = later.find((q) => q.e.wreck === id)?.e.id, there = thingOf(next, id), arm = typeof e.in === "string" ? e.in : null, stays = from === undefined && e.kind === "wreck" ? v.comes?.find((q) => q.again !== undefined && q.kind === there?.of) : undefined;
       v.things.push(aThing(id, e.kind ?? "scrap", n, { of: e.of ?? there?.of ?? foeOf(v, from)?.kind ?? null, rib: ribAt }));
-      stands(from !== undefined ? at(from) : arm !== null ? at(arm) : (rib ?? s.middle), id);
+      stands(from !== undefined ? at(from) : stays !== undefined ? at(lateAs(stays.slot)) : arm !== null ? at(arm) : (rib ?? s.middle), id);
+      if (stays !== undefined) v.comes = (v.comes ?? []).filter((q) => q !== stays);
       if (arm !== null) setHand(v, arm, { on: id });
       break;
     }

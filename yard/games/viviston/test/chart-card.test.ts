@@ -53,7 +53,7 @@ test("the card of a stop goes when the mouse has left the stop and the card, and
 test.each(["usualChannels", "ram", "everythingInItsPlace"])("the name of the ship at the end of the act, here %s, stands clear of every stop and every other ship from the first step on", (id) => {
   for (const [size, phone] of [[{ w: 1728, h: 934 }, false], [{ w: 1280, h: 692 }, false], [{ w: 844, h: 390 }, true]] as const) for (let seed = 1; seed <= 30; seed++) {
     const seen = run.observe(run.newRun({ seed, difficulty: "hard" })), stops = seen.chart.stops.map((s) => (s.kind === "boss" ? { ...s, foes: [{ id, parts: [] }] } : s)), end = stops.find((s) => s.kind === "boss")!;
-    const l = layout(size, phone, phone ? 40 : 54), chart = charted(seen.act, stops, size, l), name = nameAt(end, 14, stops, chart, cityRects(seen.act, size, l), size, l, null), on = `${size.w} wide, seed ${seed}`;
+    const l = layout(size, phone, phone ? 40 : 54), chart = charted(seen.act, stops, size, l, seen.difficulty), name = nameAt(end, 14, stops, chart, cityRects(seen.act, size, l), size, l, null), on = `${size.w} wide, seed ${seed}`;
     expect(name.x - name.w, on).toBeGreaterThanOrEqual(0); expect(name.x + name.w, on).toBeLessThanOrEqual(size.w); expect(name.y - name.h, on).toBeGreaterThan(l.bar); expect(name.y + name.h, on).toBeLessThan(size.h);
     expect(solidsOf(end.id, stops, chart, phone).filter((r) => Math.abs(r.x - name.x) < r.w + name.w && Math.abs(r.y - name.y) < r.h + name.h), on).toEqual([]);
   }
@@ -67,7 +67,7 @@ test("she lies close to her stop at every size, the line to her crosses no stop 
     for (let i = 0; i < 9; i++) { if (i % 3 === 0) states.push(at()); const on = run.observe(at()).chart.stops.find((s) => s.open && !s.been && s.kind !== "boss"); if (on === undefined) break; been.push(on.id); }
   }
   for (const s of states) for (const [size, phone] of [[{ w: 1440, h: 800 }, false], [{ w: 1280, h: 692 }, false], [{ w: 844, h: 390 }, true]] as const) {
-    const o = run.observe(s), { stops } = o.chart, l = layout(size, phone, phone ? 40 : 54), chart = charted(o.act, stops, size, l), at = chart.spots.get(o.chart.at)!, city = cityRects(o.act, size, l), solids = [...solidsOf(o.chart.at, stops, chart, phone), ...city], on = `act ${o.act} at ${o.chart.at}, ${size.w} wide`;
+    const o = run.observe(s), { stops } = o.chart, l = layout(size, phone, phone ? 40 : 54), chart = charted(o.act, stops, size, l, o.difficulty), at = chart.spots.get(o.chart.at)!, city = cityRects(o.act, size, l), solids = [...solidsOf(o.chart.at, stops, chart, phone), ...city], on = `act ${o.act} at ${o.chart.at}, ${size.w} wide`;
     const open = new Set(stops.filter((x) => x.open).flatMap((x) => x.way.slice(1).map((b, i) => [x.way[i]!, b].sort().join()))), ways = chart.ways.map((x) => ({ points: x.fall.points, dear: open.has([x.a, x.b].sort().join()) }));
     const her = berth(at, solids, ways, herLong(phone), groundOf(size, l, false, false)), line = Array.from({ length: 101 }, (_, i) => ({ x: at.x + ((her.x - at.x) * i) / 100, y: at.y + ((her.y - at.y) * i) / 100 }));
     expect(lineOf(at, her, her.w), on).toBeLessThan(herLong(phone));
@@ -83,7 +83,7 @@ test("the face of whoever has come back lies beside its own stop, on no other st
   for (const [size, phone] of [[{ w: 1728, h: 934 }, false], [{ w: 1440, h: 800 }, false], [{ w: 844, h: 390 }, true]] as const) for (let seed = 1; seed <= 24; seed++) {
     const act = 2 + (seed % 2), began = run.newRun({ seed, difficulty: "hard" }), opens = { ...began, act: act - 1, asks: [], place: { at: "seam" as const }, promises: [0, 3, 7].map((k) => ({ id: ids[(seed + k) % ids.length]!, act: act - 1 })) }, r = run.step(opens, "on");
     if (!r.ok) throw new Error(r.why);
-    const o = run.observe(r.state), { stops } = o.chart, l = layout(size, phone, phone ? 40 : 54), chart = charted(act, stops, size, l), city = cityRects(act, size, l), half = faceWide(phone) / 2, end = stops.find((s) => s.kind === "boss")!, on = `act ${act}, seed ${seed}, ${size.w} wide`;
+    const o = run.observe(r.state), { stops } = o.chart, l = layout(size, phone, phone ? 40 : 54), chart = charted(act, stops, size, l, o.difficulty), city = cityRects(act, size, l), half = faceWide(phone) / 2, end = stops.find((s) => s.kind === "boss")!, on = `act ${act}, seed ${seed}, ${size.w} wide`;
     expect(half * 2, on).toBeGreaterThanOrEqual(phone ? 26 : 28);
     expect([...chart.faces.keys()].toSorted(), on).toEqual(r.state.returns.map((x) => x.stop).toSorted());
     const her = berth(chart.spots.get(o.chart.at)!, [...solidsOf(o.chart.at, stops, chart, phone), ...city], chart.ways.map((x) => ({ points: x.fall.points, dear: false })), herLong(phone), groundOf(size, l, false, false)), name = nameAt(end, 17, stops, chart, city, size, l, her);
@@ -99,7 +99,7 @@ test("the face of whoever has come back lies beside its own stop, on no other st
       faces++; if (inkOf(chart.ways, phone ? 0.6 : 1).some((p) => Math.hypot(p.x - c.x, p.y - c.y) < half - 2)) onWay++;
     }
     const later = stops.map((s) => (s.kind === "signal" ? { ...s, been: true } : s));
-    expect(charted(act, later, size, l).faces, on).toEqual(chart.faces);
+    expect(charted(act, later, size, l, o.difficulty).faces, on).toEqual(chart.faces);
   }
   expect(faces).toBeGreaterThan(200);
   // Where many ways meet there is no place off them all.
@@ -109,9 +109,9 @@ test("the face of whoever has come back lies beside its own stop, on no other st
 // Which of two ways she is made for has to be seen before the first step (asked for so, 2026-12-24).
 test("what a ship asks for stands under its stop from the first step of the act on, clear of every other stop, every ship beside one, the boss's name and her", () => {
   for (const [size, phone] of [[{ w: 1728, h: 934 }, false], [{ w: 1440, h: 800 }, false], [{ w: 1280, h: 692 }, false], [{ w: 844, h: 390 }, true]] as const) for (let seed = 1; seed <= 30; seed++) {
-    const drawn = drawChart(loose(seed), book, 2), begun: RunState = { ...run.newRun({ seed, difficulty: "hard" }), act: 2, chart: drawn, at: drawn.stops[0]!.id, been: [drawn.stops[0]!.id], place: { at: "chart" } };
-    const { stops, at } = run.observe(begun).chart, l = layout(size, phone, phone ? 40 : 54), chart = charted(2, stops, size, l), signs = [...chart.signs], on = `${size.w} wide, seed ${seed}`, city = cityRects(2, size, l);
-    expect(signs.map(([, s]) => `${s.icon} ${s.n}`).sort(), on).toEqual(["catch 24", "thick 9"]);
+    const difficulty = seed % 2 === 0 ? "hard" : "regular", drawn = drawChart(loose(seed), book, 2), begun: RunState = { ...run.newRun({ seed, difficulty }), act: 2, chart: drawn, at: drawn.stops[0]!.id, been: [drawn.stops[0]!.id], place: { at: "chart" } };
+    const { stops, at } = run.observe(begun).chart, l = layout(size, phone, phone ? 40 : 54), chart = charted(2, stops, size, l, difficulty), signs = [...chart.signs], on = `${size.w} wide, seed ${seed}`, city = cityRects(2, size, l);
+    expect(signs.map(([, s]) => `${s.icon} ${s.n}`).sort(), on).toEqual([difficulty === "hard" ? "catch 18" : "catch 24", "thick 9"]);
     const solids = solidsOf(at, stops, chart, phone), end = stops.find((s) => s.kind === "boss")!, name = nameAt(end, 14, stops, chart, city, size, l, null);
     for (const [id, s] of signs) {
       const own = chart.spots.get(id)!, meets = (r: { x: number; y: number; w: number; h: number }): boolean => Math.abs(r.x - s.x) < r.w + s.w && Math.abs(r.y - s.y) < r.h + s.h;

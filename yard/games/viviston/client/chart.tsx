@@ -173,7 +173,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   const cityIs = cityRects(obs?.act, box.size, l);
   const seed = `${obs?.act ?? 0}/${stops.map((s) => `${s.x},${s.y}`).join()}`;
   const drawnOf = drawnIn(stops);
-  const { place, spots, ways, moored, faces, signs, fine } = useMemo(() => charted(obs?.act ?? 1, stops, box.size, l), [seed, stops.map((s) => `${drawnOf(s).length}${s.returns ?? ""}`).join(), l.x, l.y, l.w, l.h]);
+  const { place, spots, ways, moored, faces, signs, fine } = useMemo(() => charted(obs?.act ?? 1, stops, box.size, l, obs?.difficulty ?? "hard"), [seed, stops.map((s) => `${drawnOf(s).length}${s.returns ?? ""}`).join(), l.x, l.y, l.w, l.h]);
   const overCity = useMemo(() => ({ ways: ways.map((x) => x.fall.points), marks: solidsOf("", stops, { spots, moored, faces, signs }, l.phone) }), [spots, stops]);
   const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
   const long = herLong(l.phone);
@@ -460,7 +460,7 @@ export function Told({ box, stop, obs, phone, goes, left, send }: { readonly box
       </section>
       {stop.group !== null && (
         <>
-          <section className="pl-who" data-crowd={crowd} data-stacked={stacked} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft own={stop.kind === "boss"} id={f.id} w={phone ? (crowd ? 34 : 46) : stacked ? 46 : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}{((asks) => asks !== null && <Asks id={f.id} asks={asks} size={phone ? 14 : 20} />)(asksOf(f.id))}</span>)}{phone && locked !== null && <Locked id={locked} size={40} whole={false} />}{phone && held?.is === "containers" && <b className="pl-instead">{CHART.instead(held.n)}</b>}</section>
+          <section className="pl-who" data-crowd={crowd} data-stacked={stacked} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft own={stop.kind === "boss"} id={f.id} w={phone ? (crowd ? 34 : 46) : stacked ? 46 : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}{((asks) => asks !== null && <Asks id={f.id} asks={asks} size={phone ? 14 : 20} />)(asksOf(f.id, obs.difficulty))}</span>)}{phone && locked !== null && <Locked id={locked} size={40} whole={false} />}{phone && held?.is === "containers" && <b className="pl-instead">{CHART.instead(held.n)}</b>}</section>
           {stop.back !== undefined && <section className="pl-back">{stop.back.map(({ kind, blood }, i) => <span key={kind}><Craft id={kind} w={phone ? 46 : 92} n={i} /><b>{nameOf(kind)}</b>{blood > 0 && <i><Icon id="gives" size={phone ? 13 : 17} />{repays(blood)}</i>}</span>)}</section>}
           {last && <section className="pl-last">{hull !== null && <p>{CHART.hull(hull)}</p>}<p>{CHART.with(stop.after.lights)}</p></section>}
           {phone && pays?.kept?.all === true && <OnlyOne foe={stop.foes[0]!.id} by={pays.kept.by} w={92} />}

@@ -23,8 +23,8 @@ export function whoOf(foes: SeenStop["foes"]): readonly { readonly id: string; r
 
 /** The hull a kind of ship has before anybody has touched it, where every hull is multiplied by `share`; null where its number is none of plates. */
 export const hullOf = (id: string, share: number, difficulty: Difficulty): number | null => { const k = KINDS[id]; return k === undefined || k.tally === true ? null : fullHull(difficulty === "hard" ? onHard(k) : k, share); };
-/** What a kind of ship asks for that the first hands do not have, and its own line; null: nothing. */
-export function asksOf(id: string): (NonNullable<FoeKind["asks"]> & { readonly says: string }) | null {
-  const k = KINDS[id];
-  return k?.asks === undefined ? null : { ...k.asks, says: fill(k.text, k.n as Record<string, number>) };
+/** What a kind of ship asks for that the first hands do not have, and its own line; null: nothing. Where it is a grip, that is what catches it, which can be another on Hard. */
+export function asksOf(id: string, difficulty: Difficulty): (NonNullable<FoeKind["asks"]> & { readonly says: string }) | null {
+  const own = KINDS[id], k = own !== undefined && difficulty === "hard" ? onHard(own) : own;
+  return k?.asks === undefined ? null : { icon: k.asks.icon, n: k.asks.icon === "catch" ? k.pull : k.asks.n, says: fill(k.text, k.n as Record<string, number>) };
 }

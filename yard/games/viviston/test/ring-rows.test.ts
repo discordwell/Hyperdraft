@@ -85,7 +85,7 @@ describe("the Albatross, on Hard", () => {
   });
 });
 
-it("at Loudhailer nobody but the Adjutant can be held, on Hard", () => {
-  expect(groupOn(GROUPS["ringLoudhailer"]!, "hard")).toMatchObject({ foes: ["greaser", "bosun", "greaser", "greaser"], arrives: [{ foe: 3, turn: 2 }] });
+it("at Loudhailer the Slicks can't be held but the Adjutant can, on Hard", () => {
+  expect(groupOn(GROUPS["ringLoudhailer"]!, "hard")).toMatchObject({ foes: ["greaser", "bosun", "greaser", "picket"], arrives: [{ foe: 3, turn: 2 }] });
   expect(groupOn(GROUPS["ringLoudhailer"]!, "regular").foes).toEqual(["picket", "bosun", "picket"]);
 });

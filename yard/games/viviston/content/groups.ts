@@ -64,10 +64,11 @@ const DEALT: Readonly<Record<string, Group>> = {
   // On Hard there are three, and one that breaks alone comes back: two have to break in one turn (asked for so, 2026-12-24).
   ringBothEnds: onHard(soft(2, "boom", "boom"), ["boom", "boom", "boom"], [2, 3]),
   // Two take turns and the one with no gun doubles whoever's turn it is.
-  // On Hard nobody can hold those who strike twice, and there is a third of them on turn 2: hold the one that says so (asked for so, 2026-12-24).
-  ringLoudhailer: onHard(soft(2, "picket", "bosun", "picket"), ["greaser", "bosun", "greaser", "greaser"], [3, 2]),
+  // On Hard nobody can hold two of those who strike twice, and a third comes on turn 2: hold the one that says so (asked for so, 2026-12-24).
+  ringLoudhailer: onHard(soft(2, "picket", "bosun", "picket"), ["greaser", "bosun", "greaser", "picket"], [3, 2]),
   // The one wants every hand on it at once, and the other can't be held at all. No fight to come first: what it asks for is to be found on the way to it (asked for so, 2026-12-24).
-  ringBoilingOver: fight(2, "kettle", "greaser"),
+  // On Hard there are two of those (asked for so, 2026-12-24).
+  ringBoilingOver: onHard(fight(2, "kettle", "greaser"), ["kettle", "greaser", "greaser"]),
   // It takes the strong hand that would have shifted it out of the small one's way.
   // On Hard a second pair of them: whoever is not caught first strikes with her own grip (asked for so, 2026-12-24).
   ringPressed: onHard(soft(2, "pressBoat", "tagalong"), ["pressBoat", "tagalong", "tagalong", "pressBoat"], [3, 2]),
