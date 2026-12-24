@@ -130,7 +130,7 @@ describe("the cleaners' practice", () => {
         const clicks = clicksOf(g, drawn);
         const practice = paid(store).includes(l.key as string);
         if ((l.key as string).startsWith("setting:")) {
-          expect(clicks, what).toEqual([`[data-control="gang"]`, g.at]);
+          expect(clicks, what).toEqual([`[data-control="deck"]`, g.at]);
           continue;
         }
         // A control the page draws is pressed where it stands (the strip and the button stand on both pages); one behind

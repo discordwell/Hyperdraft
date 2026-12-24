@@ -102,10 +102,6 @@ const COMES = 220;
 const LEANS = 0.08;
 
 const CSS = `
-[data-region="drawer-gang"] { width: 100% !important; border: none !important; border-radius: 0; padding: 0 !important; overflow: hidden; }
-/* What it is, what shuts it and what opens RULES are said by the run's own signs at its top right (corner.tsx). */
-[data-region="drawer-gang"] > .row { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
-[data-region="drawer-gang"] > .row > :not(h2) { display: none; }
 [data-gathered] :is(h3, .gathered-word) { font-family: var(--font-display); color: var(--paper); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
 [data-gathered] h3 { margin: 0; display: flex; align-items: baseline; gap: .4em; white-space: nowrap; }
 [data-gathered] h3 > [data-words] { align-self: center; pointer-events: auto; -webkit-text-stroke-width: 4px; }

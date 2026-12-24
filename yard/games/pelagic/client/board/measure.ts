@@ -51,8 +51,11 @@ export type Measure = {
   readonly y: (v: number) => number;
 };
 
-/** Half of what the highest hunter is, and half of the highest boss, in units: so far under the run's four signs its middle is at the least (client/corner.tsx). */
-const HALF = { hunter: 106, boss: 150 } as const;
+/**
+ * How far under the run's four signs (client/corner.tsx) the middle of a hunter is at the least, and of a boss, in units: half
+ * of what the highest is. On a phone the water has no room for that, and the back or the fin of the highest goes under them.
+ */
+const HALF = { desk: { hunter: 106, boss: 150 }, phone: { hunter: 88, boss: 108 } } as const;
 
 /** `boss`: it is a boss's hunt; he is larger, and he and his life lie lower for it. */
 export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean, boss = false): Measure {
@@ -66,7 +69,7 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean, boss = f
   const left = lineW(phone) / k;
   const wide = left + 2 * col;
   const front = W - 498;
-  const hunter = { x: W - 236, y: Math.max(y(158), cornerRoom(phone).foot / k + HALF[boss ? "boss" : "hunter"]) };
+  const hunter = { x: W - 236, y: Math.max(y(158), cornerRoom(phone).foot / k + HALF[phone ? "phone" : "desk"][boss ? "boss" : "hunter"]) };
   const l = wide + 10;
   const zone = { l, t: y(24), r: Math.min(l + (phone ? 744 : 614), front - 200), b: y(262) };
   const life = Math.max(320 * k, letterOf(k, 27, 15) * 9.4) / 2 / k;

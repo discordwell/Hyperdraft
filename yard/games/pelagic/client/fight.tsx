@@ -587,7 +587,7 @@ const PLACE_KEYS: Readonly<Record<string, OrderChoice["kind"]>> = { a: "s", w: "
  * The fight's keys. A fish by its number (1 to 6, in the order they joined), then its place by a letter: A attacks, W
  * waits, E eats, G guards, once for each strike in turn (the owner, 2026-12-21: three ways to give an order, one result);
  * R has it rise, at once; T is its Act, at once or, where that names something, with what it may name lit. With none
- * taken: E ends the turn, N turns MATH; M and D are the map's and her cards' on every page (corner.ts).
+ * taken: E ends the turn, N turns MATH; M and D are the map's and her cards' on every page (corner.tsx).
  */
 export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return false;

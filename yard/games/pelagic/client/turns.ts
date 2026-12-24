@@ -64,21 +64,21 @@ const OLD = "::view-transition-old(root)";
 const HER = "pelagic-her";
 /** What of the page that comes moves in: a picture of the story, the slope under its bar, or her water on the title. */
 const WATER = ' :is([data-scene],[data-region="run"],[data-maren])';
-/** What stands round every page of a run: her line, and the run's signs at the top right. */
-const ROUND = [["pelagic-round", '[data-region="run-bar"]'], ["pelagic-signs", '[data-region="corner"]']] as const;
+/** What stands round every page of a run: her line, and the run's signs at the top right, which the shell lays over the page and over what they open. */
+const ROUND = [["pelagic-round", '[data-region="run-bar"]', "[data-line]"], ["pelagic-signs", '[data-region="corner"]', ""]] as const;
 const SHEET = [
   // The line stands while the water behind it moves: as it was until the page that goes has gone, and the next page's hangs
   // as it did (line.tsx). A page of no run has none, and it goes with the one it hung on.
-  ...ROUND.flatMap(([name, it]) => [
-    `html[data-goes-from][data-goes-to] ${it}[data-line]{view-transition-name:${name}}`,
+  ...ROUND.flatMap(([name, it, hers]) => [
+    `html[data-goes-from][data-goes-to] ${it}${hers}{view-transition-name:${name}}`,
     each("won", ` ${it}`, `view-transition-name:${name}`),
-    // A page that another lies over is on the glass no more, and its line has the same name as that one's. Regression (the
-    // lead's look, 2026-12-24): with the map over the keepsakes the browser found the name twice and gave the turn up.
-    `html[data-goes-from][data-goes-to] [inert] ${it}[data-line]{view-transition-name:none}`,
     `::view-transition-group(${name}){z-index:1;animation:none}`,
     `::view-transition-old(${name}){animation:none}`,
     `html:not(:has(${it}))::view-transition-old(${name}){animation:pelagic-goes var(--turn-ms) linear both}`,
   ]),
+  // A page that another lies over is on the glass no more, and its line has the same name as that one's. Regression (the
+  // lead's look, 2026-12-24): with the map over the keepsakes the browser found the name twice and gave the turn up.
+  'html[data-goes-from][data-goes-to] [inert] [data-region="run-bar"][data-line]{view-transition-name:none}',
   "@keyframes pelagic-goes{to{opacity:0}}",
   "@keyframes pelagic-words{from{opacity:0;translate:0 14px}}",
   "@keyframes pelagic-up-past{to{opacity:0;transform:translateY(-9%) scale(1.2)}}",

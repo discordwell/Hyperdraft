@@ -81,7 +81,7 @@ const PAGES: Readonly<Record<string, Page>> = {
   "unknown 3": { state: () => stood(3, STOP.unknown) },
   "the cleaners' practise": { state: () => come(STOP.shop), then: press('[data-control="removal"]') },
   "a way's cards": { state: () => stood(3, STOP.unknown), then: press('[data-control="way"]:has-text("follower")') },
-  gang: { state: () => stood(1, STOP.fight), then: press('[data-control="gang"], [data-zone="deck"] button') },
+  gang: { state: () => stood(1, STOP.fight), then: press('[data-control="deck"]') },
   rules: { state: () => stood(1, STOP.fight), then: press('[data-control="rules"]') },
   settings: { state: () => stood(1, STOP.fight), then: press('[data-control="settings"]') },
   "who stays home": { state: () => offered(fresh(game), ["lanternfish"]), then: async () => void (await page.evaluate((k) => (window as unknown as Win).__yard.act(k), `takeCard:${id("lanternfish")}`)) },

@@ -15,9 +15,8 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Point } from "../../../packages/shell/src/page.ts";
 import { TERM } from "../content/term-ids.ts";
-import { Corner, mapSign } from "./corner.tsx";
 import { WentNote } from "./deck.tsx";
-import { DRAWERS, GANG_DRAWER, MAP_DRAWER } from "./drawers.ts";
+import { DRAWERS } from "./drawers.ts";
 import { useCarriedBack } from "./carried.ts";
 import { useHoming } from "./homing.tsx";
 import { lostOf } from "../skin/arms.ts";
@@ -128,8 +127,8 @@ export function HerLine(props: { readonly m: Model; readonly box: DesignBox; rea
 }
 
 /**
- * What stands round a page of a run: her line down its left side, a run's four signs at its top right, her health on her,
- * and at its foot what is said of her cards. On a phone her health hangs on the line, but in a hunt, where the water has it on her as on a desk.
+ * What stands round a page of a run: her line down its left side, her health on her, and at its foot what is said of her
+ * cards. The run's four signs at its top right are the shell's to lay (corner.tsx). On a phone her health hangs on the line, but in a hunt, where the water has it on her as on a desk.
  */
 export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; /** Her piles, which a phone's line has at its foot in a hunt. */ readonly piles?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number; /** Whether each of the fight's deeds is done as this turn would leave it (board.ts `deeds`). */ readonly deedsThen?: readonly boolean[] | null; /** Where her plate stands, under her as the page has her; null, on a page that has it on her itself. Else by her cards. */ readonly her?: (Point & { readonly size?: PlateSize }) | null | undefined }) {
   useHoming();
@@ -143,7 +142,6 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
       <WentNote m={props.m} box={box} />
       <Stays m={props.m} box={box} />
       <HerLine m={props.m} box={box} send={send} piles={props.piles} foot={foot} deedsThen={props.deedsThen} />
-      <Corner box={box} map={mapSign(props.m)} asks={props.m.local.asks} send={send} onDeck={() => send({ kind: "drawer", open: GANG_DRAWER })} onMap={() => send({ kind: "drawer", open: MAP_DRAWER })} />
       {box.form !== "phone" && o.screen.view !== "encounter" && props.her !== null && <HerPlate hp={hp} max={now.run.maxHp} at={props.her ?? box} size={props.her?.size} />}
     </>
   );
