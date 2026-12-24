@@ -27,8 +27,8 @@ const KINDS: Readonly<Record<string, { readonly name: string; readonly words: st
 const LAY = { h: 218, w: 167, whole: 150 };
 const px = (n: number): string => `${n}px`;
 
-/** Puts the page up. `list`: the fight has a control that opens the deck, and there is a page that makes a card better. */
-export function putUp(fault: Fault | null, list: boolean): void {
+/** Puts the page up. `list`: the fight has a control that opens the deck, and there is a page that makes a card better; `picks`: a press there only picks one, and a button beside the list does it. */
+export function putUp(fault: Fault | null, list: boolean, picks = false): void {
   const kinds = Object.keys(KINDS), deck = (n: number): Record<string, Owned> => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, { uid: i + 1, card: kinds[i % kinds.length]!, tier: 0 }]));
   const uids = (from: number, to: number): readonly number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
   const fight: Save = { run: { deck: deck(18), nextCardUid: 19 }, screen: { screen: "fight", enc: { pending: null, piles: { hand: uids(1, 5).map((uid) => ({ uid })), unseen: uids(6, 18), discard: [] } } } };
@@ -86,8 +86,13 @@ export function putUp(fault: Fault | null, list: boolean): void {
     for (const c of all) of.set(fault === "twice" ? String(c.uid) : `${c.card} ${c.tier}`, [...(of.get(fault === "twice" ? String(c.uid) : `${c.card} ${c.tier}`) ?? []), c]);
     const zone = document.createElement("div");
     zone.dataset["zone"] = "deck";
-    zone.innerHTML = [...of.values()].map((cs) => `<div class="listed" data-list-card="" ${better ? `data-action-key="upgrade:${cs[0]!.uid}"` : ""}>${face(cs[0]!, "deck", { count: cs.length, words: fault !== "wordless", size: fault === "small" ? 11 : 16 })}</div>`).join("");
+    zone.innerHTML = [...of.values()].map((cs) => `<div class="listed" data-list-card="" ${!better ? "" : picks ? `data-control="pick-out:${cs[0]!.uid}"` : `data-action-key="upgrade:${cs[0]!.uid}"`}>${face(cs[0]!, "deck", { count: cs.length, words: fault !== "wordless", size: fault === "small" ? 11 : 16 })}</div>`).join("");
     at.append(zone);
+    if (better && picks)
+      zone.onclick = (e) => {
+        const uid = (e.target as Element).closest<HTMLElement>("[data-control]")?.dataset["control"]?.split(":")[1];
+        if (uid !== undefined) at.insertAdjacentHTML("beforeend", `<span data-list-act=""><button data-action-key="upgrade:${uid}" style="position: absolute; left: 900px; top: 420px">Better</button></span>`);
+      };
     zone.onpointermove = (e) => {
       const listed = (e.target as Element).closest<HTMLElement>(".listed"), c = now.run.deck[listed?.querySelector<HTMLElement>("[data-card-uid]")?.dataset["cardUid"] ?? ""];
       if (listed === null || c === undefined || fault === "flat") return;

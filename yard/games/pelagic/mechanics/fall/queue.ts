@@ -17,9 +17,9 @@ import { emitMech } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallEv, FallState, Follower, Kept, ToldOf, What, Who } from "../types.ts";
 import { FALL, FALL_EV, LINE_MOST } from "../types.ts";
 import { keepsakeWords, owns, wordsOf } from "./data.ts";
-import { allMine, borrowing, byId, causeOf, floorStatic, hostOf, isFoe, isFollower, isKin, keptWords, leftOf, stands, topOf, wordsNow } from "./floor.ts";
+import { allMine, borrowing, byId, causeOf, floorStatic, isFoe, isFollower, isKin, keptWords, leftOf, servedBy, stands, topOf, wordsNow } from "./floor.ts";
 import { DID, countFight, countTurn } from "./ledger.ts";
-import type { Bearer, Body, CardLine, CardRef } from "./lines.ts";
+import type { Aim, Bearer, Body, CardLine, CardRef } from "./lines.ts";
 import { Ctx } from "./lines.ts";
 import { namedNow, playAside } from "./play.ts";
 import { fedOnce } from "./run.ts";
@@ -30,7 +30,7 @@ import { lies, spentOf, takeLooks } from "./verbs/card.ts";
 import { lift, sink, sinkKin, sinkRaised, whoMakesRoom } from "./verbs/join.ts";
 
 /** What she named as she let a card go, for the lines that read it (`aim`, `aims`, `picked`). */
-export type Named = { readonly aim: Body | CardRef | null; readonly aims: readonly (Body | CardRef)[]; readonly picked: number };
+export type Named = { readonly aim: Aim | null; readonly aims: readonly Aim[]; readonly picked: number };
 export const NOTHING_NAMED: Named = { aim: null, aims: [], picked: 0 };
 
 /**
@@ -59,16 +59,17 @@ type Waiting = {
  * What waits: a line; a floor that must make room; the end of an event, where the dead sink; as her turn starts, the cards
  * set aside whose wait is over; as it ends, those that stay no longer.
  */
-type Item = Waiting | Room | "dead" | "aside" | "until";
-/** Whose place the one that joined was given; null: whoever is the smallest. */
-type Room = { readonly place: number | null };
-/** `steps`: how much has happened since she or the game last started something. */
-type Queue = { busy: boolean; items: Item[]; head: number; steps: number; deep: number };
+type Item = Waiting | "room" | "dead" | "aside" | "until";
+/**
+ * `steps`: how much has happened since she or the game last started something. `gives`: whose place the card she played was
+ * given, by its `bearerId`, for as long as it still stands and that play goes on.
+ */
+type Queue = { busy: boolean; items: Item[]; head: number; steps: number; deep: number; gives: string | null };
 
 const queues = new WeakMap<FallState, Queue>();
 function queueOf(s: FallState): Queue {
   let q = queues.get(s);
-  if (q === undefined) queues.set(s, (q = { busy: false, items: [], head: 0, steps: 0, deep: 0 }));
+  if (q === undefined) queues.set(s, (q = { busy: false, items: [], head: 0, steps: 0, deep: 0, gives: null }));
   return q;
 }
 
@@ -115,6 +116,10 @@ function count(s: FallState, ev: Ev, body: Body | null): void {
       return countTurn(l, "joined");
     case "lifted":
       return countTurn(l, "lifted");
+    case "sourcesinks":
+      countTurn(l, "sunkany");
+      countFight(l, "sourcessunk");
+      return countFight(l, "allsunk");
     case "sinks":
       countTurn(l, "sunkany");
       countFight(l, "allsunk");
@@ -161,10 +166,8 @@ function hears(es: EncSim, s: FallState, line: CardLine, me: Follower | null, wh
       return mine && (body === me || (!ONE_BODY.has(what) && topOf(s, body) === topOf(s, me)));
     case "other":
       return mine && (me === null || topOf(s, body) !== topOf(s, me));
-    case "host": {
-      const host = me === null ? null : hostOf(s, me);
-      return mine && host !== null && topOf(s, body) === host;
-    }
+    case "host":
+      return mine && me !== null && servedBy(es, s, me).includes(topOf(s, body));
   }
 }
 
@@ -184,19 +187,21 @@ function gather(es: EncSim, s: FallState, ev: Ev, x: Told, into: Item[]): void {
       into.push({ line, me, cause, n: ev.n, it, sub, foe, blocked: ev.blocked === true, raked: ev.raked === true, named: body !== null && me === body ? (x.named ?? null) : null, from: ev.cause, own: f !== null && body !== null && isFollower(body) && (f === body || topOf(s, f) === topOf(s, body)) });
     }
   };
-  for (const k of s.kept) add(keptWords(es, k).on[what], "keep", k, null, { by: "card", key: k.key, id: k.card });
+  // A source that sinks is something that sinks, for whoever waits for anything to.
+  const heard = (on: CardOn): readonly CardLine[] | undefined => (ev.what !== "sourcesinks" ? on[what] : [...(on.sourcesinks ?? []), ...(on.sinks ?? []).filter((l) => l.whom === "any")]);
+  for (const k of s.kept) add(heard(keptWords(es, k).on), "keep", k, null, { by: "card", key: k.key, id: k.card });
   // One that is gone (it sank, it left) answers in its own place among the others.
   let own = body !== null && isFollower(body) && !stands(s, body) ? body : null;
   for (const f of allMine(s)) {
     if (own !== null && own.joined < topOf(s, f).joined) {
-      add(wordsNow(es, own).on[what], "floor", own, own, causeOf(own));
+      add(heard(wordsNow(es, own).on), "floor", own, own, causeOf(own));
       own = null;
     }
-    const on = wordsNow(es, f).on[what];
+    const on = heard(wordsNow(es, f).on);
     if (on !== undefined) add(on, "floor", f, f, causeOf(f));
   }
-  if (own !== null) add(wordsNow(es, own).on[what], "floor", own, own, causeOf(own));
-  for (const w of keepsakeWords(es.game, es.run)) add(w.on[what], "floor", null, null, { by: "keepsake", key: w.key });
+  if (own !== null) add(heard(wordsNow(es, own).on), "floor", own, own, causeOf(own));
+  for (const w of keepsakeWords(es.game, es.run)) add(heard(w.on), "floor", null, null, { by: "keepsake", key: w.key });
   if (FROM_PILES.has(ev.what)) fromPiles(es, s, ev.what, (uid, words, spent, held) => {
     const cause: Cause = { by: "card", key: words.key, id: uid };
     const me: CardRef = { uid };
@@ -240,9 +245,11 @@ export function happen(es: EncSim, s: FallState, ev: Ev, x: Told = {}): void {
   if (ev.what === "ends") q.items.push("until");
 }
 
-/** The floor makes room once those who heard the last joining have answered (rules 4). */
-export function makeRoom(s: FallState, place: number | null = null): void {
-  queueOf(s).items.push({ place });
+/** The floor makes room once those who heard the last joining have answered (rules 4): `place` is whose the newcomer was given. That one is known by its card, for it may leave and join again before it goes. */
+export function makeRoom(s: FallState, place?: number): void {
+  const [q, f] = [queueOf(s), place === undefined ? null : byId(s, place)];
+  if (f !== null) q.gives = bearerId(s, f);
+  q.items.push("room");
 }
 
 /** Something happens and is answered before anything goes on: "when it strikes" comes before the strike lands. */
@@ -263,7 +270,7 @@ export function oneThing(es: EncSim, s: FallState, run: () => void): void {
         if (item === "dead") sinkTheDead(es, s);
         else if (item === "aside") playAside(es, s);
         else if (item === "until") stayNoLonger(es, s);
-        else if ("place" in item) sinkForRoom(es, s, item.place);
+        else if (item === "room") sinkForRoom(es, s, q);
         else if (!tooLong(q)) begin(es, s, item);
         else if (s.flags[ENOUGH] === undefined) {
           s.flags[ENOUGH] = 1;
@@ -272,7 +279,7 @@ export function oneThing(es: EncSim, s: FallState, run: () => void): void {
       }
     } while (es.enc.outcome === null && (sinkTheDead(es, s) || (!busy && ((s.flags[ENDED] === 1 && takeLooks(es, s)) || (s.kitWaiting.length > 0 && comeIn(es, s))))));
   } finally {
-    Object.assign(q, { busy, items, head, deep: q.deep - 1 });
+    Object.assign(q, { busy, items, head, deep: q.deep - 1, ...(busy ? {} : { gives: null }) });
   }
   // What it has of the others comes and goes with them, and nobody does it: so it is told once all is done.
   if (had !== null && es.enc.outcome === null)
@@ -402,9 +409,10 @@ const NO_ONE: Cause = { by: "rule", key: "toughness" };
 const hurtBy = new WeakMap<object, Cause>();
 export const hurtFrom = (x: Body, cause: Cause): void => void hurtBy.set(x, cause);
 
-function sinkForRoom(es: EncSim, s: FallState, place: number | null): void {
-  const f = whoMakesRoom(es, s, place);
+function sinkForRoom(es: EncSim, s: FallState, q: Queue): void {
+  const f = whoMakesRoom(es, s, q.gives);
   if (f === null) return;
+  if (bearerId(s, f) === q.gives) q.gives = null;
   const cause: Cause = { by: "rule", key: "room" };
   tell(es, s, FALL_EV.room, f.id, { who: { f: f.id }, cause });
   happen(es, s, { what: "noroom", who: { f: f.id }, n: 0, cause }, { body: f });
