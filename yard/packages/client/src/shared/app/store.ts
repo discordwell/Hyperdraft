@@ -91,7 +91,8 @@ export type ActCard = { readonly act: number };
 export type Hub =
   | { readonly at: "close" }
   | { readonly at: "walk" }
-  | { readonly at: "office" }
+  /** The office; `calendar`: with its calendar held large. */
+  | { readonly at: "office"; readonly calendar?: true }
   /** The map; with `lead`, that lead's card turned up over it (an arrival pressed in the office). */
   | { readonly at: "map"; readonly lead?: string }
   | { readonly at: "district"; readonly district: CityDistrict }

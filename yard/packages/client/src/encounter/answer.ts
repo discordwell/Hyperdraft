@@ -33,6 +33,12 @@ export function answersHim(m: EncounterModel, uid: number, card: CardUid, ahead 
   return a !== null && a.symbol !== null && answerTakes(m, uid, card, ahead) && !m.playsOf(card).some((o) => o.target === uid);
 }
 
+/** Whether what he is given keeps him from the move he means to make: a room's own deed may leave him to it (core `AnswerDoes.acts`). */
+export function keepsHim(m: EncounterModel, uid: number, ahead = false): boolean {
+  const a = answerFor(m, uid, ahead);
+  return a === null || a.symbol === null || a.does?.acts !== true;
+}
+
 /** Somebody a card stops by its own symbol, from what he does now or (`ahead`) from the move he shows for the next turn; `word`: what giving it to him is called where the room has a name for it, else STOP. */
 export type Stops = { readonly uid: number; readonly ahead: boolean; readonly word: string };
 

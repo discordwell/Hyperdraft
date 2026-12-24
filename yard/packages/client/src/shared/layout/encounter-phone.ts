@@ -53,6 +53,11 @@ export const PHONE_ENC = {
 } as const;
 
 const GAP = 4;
+/**
+ * How far a head reaches ahead of its feet on a phone, where whatever a man will do stands beside it: enough for the strongman at the bell, chin up
+ * (0.12). Regression (a first half hour, 2026-12-24): his fist lay on his face.
+ */
+const AHEAD = 0.13;
 /** The slip with his health under the file: over the heads it is read as fast as the steps are. */
 export const HEALTH = { w: 104, h: 40 } as const;
 const TAB_GAP = 4;
@@ -217,7 +222,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const enemyDrawn = enemyHeights.map((h) => h * Math.min(1, c.rowK ?? 1));
   const heads = enemyFeet.map((p, i) => {
     const h = enemyDrawn[i]!;
-    return p.y - h < laneY + laneH ? rect(p.x - HEAD.ahead * h, p.y - h, (HEAD.ahead + HEAD.behind) * h, HEAD.deep * h) : null;
+    return p.y - h < laneY + laneH ? rect(p.x - AHEAD * h, p.y - h, (AHEAD + HEAD.behind) * h, HEAD.deep * h) : null;
   });
 
   const rowX = enemySlots[0]?.x ?? STAGE.enemyX[0] * W_;

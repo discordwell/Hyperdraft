@@ -67,7 +67,7 @@ export const END_CSS = `
 .called-rule { font-family: var(--font-body); font-size: var(--small); line-height: 1.28; letter-spacing: 0; }
 .end-had { position: absolute; right: 26px; bottom: 26px; }
 .end-cards { display: flex; gap: 3px; margin: 0; padding: 0; width: 100%; justify-content: flex-end; }
-.end-cards > li { list-style: none; flex: 1 1 0; min-width: 0; height: 84px; overflow: hidden; border: 2px solid var(--slip); background: var(--ink); }
+.end-cards > li { position: relative; list-style: none; flex: 1 1 0; min-width: 0; height: 84px; overflow: hidden; border: 2px solid var(--slip); background: var(--ink); }
 .end-cards > li:is(:hover, :focus-visible) { border-color: var(--spot); outline: none; }
 /* A phone: the way on in one row along the foot, the first of it under the thumb. */
 [data-form="phone"] .end-way .end-rows { flex-direction: row-reverse; align-items: stretch; width: auto; }

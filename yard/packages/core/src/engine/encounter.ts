@@ -295,7 +295,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const paid = cost !== face.cost;
   if (cost > enc.player.energy && mechShort(es, cost - enc.player.energy) === null) return paysGold(es.game) ? `it costs ${cost} gold and you have ${enc.player.energy}` : `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
   // A module that says how a card is played (mechanic.ts Plays) says what it aims at too, and that it aims at nothing now.
-  if ((favor || es.game.rules.mechanics.defining.plays === undefined) && needsTarget(face) && targetsOf(es, uid, face).length === 0) {
+  if ((favor || es.game.rules.mechanics.defining.plays === undefined) && needsTarget(face) && targetsOf(es, uid, face).length === 0 && (favor || !playsAlone(es, face))) {
     if (enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;
     return favor ? "there is nobody here he can take" : "it needs a target, and none can be aimed at now";
   }
@@ -321,6 +321,16 @@ const aimed = fact((effect: Effect): boolean => namesChosen(effect));
 
 /** Rule 71: whether a face's effect uses the `chosen` selector anywhere, `if` branches included. */
 export const needsTarget = (face: CardFace): boolean => aimed(face.effect);
+
+/** What a card gives you whoever is there. A drink, a price or what goes to all of them is no reason to play it to an empty room. */
+const GIVES: ReadonlySet<OpKind> = new Set(["block", "draw", "gainEnergy", "gainGrit", "scry", "fill", "heal"]);
+
+/**
+ * Whether an aimed card is played with nobody on the board, for what it gives you: the rest of it does nothing.
+ * Regression (2026-12-24, a first player in a room with nobody in it): a card that says 6 damage and 4 Block could not
+ * be played for the Block.
+ */
+export const playsAlone = (es: EncSim, face: CardFace): boolean => es.enc.enemies.length === 0 && face.effect.some((op) => GIVES.has(op.op) && !namesChosen(op));
 
 /** Whether an Attack card does all it says twice where it does not miss (content `DealRules` landsTwice). */
 export const landsTwice = (es: EncSim, uid: CardUid): boolean => dealRule(es.game, "landsTwice") === true && !isFavor(es.run, uid) && defOf(es.game, es.run, uid).type === "attack";

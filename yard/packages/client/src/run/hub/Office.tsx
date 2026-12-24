@@ -554,10 +554,11 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   const [fromNight] = useState(props.dawn === true);
   const dawn = useDawn(fromNight);
   const newDay = useMorning(snap.session, run?.act ?? 0, run?.day ?? 0, fromNight ? DAWN.leaf : props.under === true ? MAP_GOES : 0, behindPictures(snap));
-  const [calendar, setCalendar] = useState(false);
+  // Held large it is where he is: the map comes over it, and by the same key goes back to it.
+  const calendar = snap.hub.at === "office" && snap.hub.calendar === true;
+  const setCalendar = (large: boolean) => store.goHub(large ? { at: "office", calendar: true } : { at: "office" });
   // The card turned up at what brought its lead.
   const [card, setCard] = useState<{ readonly lead: string; readonly x: number; readonly y: number } | null>(null);
-  useEscape(card !== null, () => setCard(null));
   useEffect(() => {
     store.readLead(card?.lead ?? null);
   }, [card, store]);
@@ -566,7 +567,6 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   // The enlarged calendar is a dialog: Esc puts it away before anything else (hub look, defect 6).
   useEscape(calendar, () => setCalendar(false));
   useEffect(() => {
-    if (props.file) setCalendar(false);
     setCard(null);
   }, [props.file, obsDay]);
   const obs = snap.shown;
@@ -593,8 +593,11 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   const his = door !== undefined && way === null;
   const papers = papersToday(act, obs.run.day, today);
   const arrivals = today.arrivals.flatMap((a) => {
-    const r = arrivalRect(layout, pic, a.show);
-    const lead = a.show.glass !== undefined && glass === null ? undefined : board.leads.find((l) => l.lead === a.lead);
+    // Where somebody else stands at the glass, whoever brought it is not seen: what he left at the door is still pointed at.
+    // Regression (a first half hour, 2026-12-24): the chalk on the door had only the words of the man selling there.
+    const { glass: _, ...left } = a.show;
+    const r = arrivalRect(layout, pic, glass === null ? left : a.show);
+    const lead = board.leads.find((l) => l.lead === a.lead);
     // A prop that opens large on its own (Sal's card, the handbill, a paper with its own words) keeps its own press.
     if (r === null || lead === undefined || a.show.prop === "sal_card" || a.show.prop === "handbill" || papers.some((p) => p.id === a.show.prop)) return [];
     return [{ r, lead: a.lead, title: lead.title }];
@@ -662,7 +665,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         {door !== undefined && (his || glass === null) && <DoorFace door={door} whole={his} at={his ? thingRect(pic, "door") : faceAt(inPic(pic, layout.doorGlass))} gold={obs.run.gold} onOpen={() => store.pickUp(doorKey(door))} />}
         {door !== undefined && <DoorTag door={door} at={thingRect(pic, "door")} gold={obs.run.gold} act={act} onOpen={() => store.pickUp(doorKey(door))} />}
         {/* Under it hang the cards of those who owe him one, where its label would stand. */}
-        <Hot thing="calendar" pic={pic} label={(obs.run.favors ?? []).length > 0 ? null : "CALENDAR"} aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} onClick={() => setCalendar((c) => !c)}>
+        <Hot thing="calendar" pic={pic} label={(obs.run.favors ?? []).length > 0 ? null : "CALENDAR"} aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} onClick={() => setCalendar(!calendar)}>
           {props.file && <CalendarPad day={obs.run.day} />}
         </Hot>
         {!props.file && <OnTheWall pic={pic} board={board} run={obs.run} act={act} phone={isPhone(props.frame)} />}

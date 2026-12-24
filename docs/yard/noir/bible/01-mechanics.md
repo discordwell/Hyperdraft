@@ -131,7 +131,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 68. **(order)** An effect does its parts one at a time in the order written, and a part on several targets works on the targets on the board as that part starts, one at a time from left to right.
 69. **(order)** After each hit, the game first checks whether you are at 0 HP, then removes defeated enemies and fills any Defeat step they complete, then checks for victory, and then whether the room is cleared (rule 180).
 70. If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it, except that the rest of the damage of a card that targeted it hits the leftmost enemy instead, and "the target" still means the enemy that died.
-71. A card that targets an enemy can be played only while an enemy is on the board, and a card without a target can always be played.
+71. A card that targets an enemy can be played only while an enemy is on the board, unless it also gives you something (Block, a card, energy, Grit): then it can be played with nobody there, for that alone. A card without a target can always be played.
 72. **Block** absorbs damage and is removed when its owner's turn starts (for an enemy, when it acts), except that yours lasts through turn 1 (rule 13).
 73. **Grit** adds 1 damage per stack to each hit of its owner's attacks and lasts until the encounter ends.
 74. **Exposed** makes its owner take 50% more attack damage.
