@@ -984,7 +984,7 @@ describe("Act 3's rooms", () => {
   });
 
   it("Five at Table: the card The Old One-Two has you spend names one of them dead, over the limit", () => {
-    let s = act(start("five_at_table", Array<string>(10).fill("the_old_one_two")), "endTurn:");
+    let s = act(start("five_at_table", noir.content.cards["the_old_one_two" as keyof typeof noir.content.cards] as CardDef), "endTurn:");
     const limit = seen(s).spendLimit;
     s = act(s, legalActions(game, s).find((l) => l.action.t === "play")!.key);
     s = act(s, `chooseCard:${seen(s).hand[0]!.uid}>@e2`);
