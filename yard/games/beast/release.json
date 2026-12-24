@@ -1,14 +1,14 @@
 {
- "commit": "a593dbd98aa138214547c13e717a2c454d7cd2f7",
+ "commit": "20f697e466fdffba98d9421bae4ed019d8d9b755",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-24T06:44:05Z",
+ "moved": "2026-12-24T07:19:10Z",
  "news": {
-  "said": "SCP-939 stands there in full",
-  "at": "2026-12-24T06:44:05Z"
+  "said": "SCP-2006 tries to scare him",
+  "at": "2026-12-24T07:19:10Z"
  }
 }

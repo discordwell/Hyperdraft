@@ -747,7 +747,7 @@
 @keyframes scp-burn { to { filter: brightness(1.35); translate: 0 -1px; } }
 @keyframes scp-flick { to { transform: scale(.93, 1.07) skewX(3deg); } }
 @keyframes scp-flash { 0%, 40% { opacity: .9; } 20%, 60% { opacity: 0; } 80% { opacity: .5; } 100% { opacity: 0; } }
-@keyframes scp-comes { from { transform: var(--from); } to { transform: none; } }
+@keyframes scp-comes { from { transform: var(--from); opacity: 0; } 50% { opacity: 1; } to { transform: none; } } /* over one that hangs half aside it is not there at a stroke */
 @keyframes scp-looms {
   0% { transform: scale(1.24); animation-timing-function: cubic-bezier(.1, .8, .3, 1); } 12% { transform: scale(1.03); animation-timing-function: linear; }
   44% { transform: scale(1.07); animation-timing-function: cubic-bezier(.5, 0, .9, .5); } 49% { transform: scale(1.25) translate(0, 1.6%) rotate(.5deg); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
