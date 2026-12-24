@@ -9,11 +9,13 @@ import { StoreContext } from "../src/app/context.tsx";
 import type { PlateModel, TextSize } from "../src/game.ts";
 import { boxFor } from "../src/layout/screens.ts";
 import { parseSettings } from "../src/session/save.ts";
+import { PLAN_CSS } from "../../wiki/src/plan/look.ts";
 import { METRICS, PHONE, skinCss, skinVars } from "../src/theme/css.ts";
-import { TEXT_MORE, asText, sheetAsText, showText, textFactor, textPx } from "../src/theme/text.ts";
+import { TEXT_MORE, asText, sheetAsText, showText, textFactor, textPx, textShown } from "../src/theme/text.ts";
 import { Plate } from "../src/ui/plate/Plate.tsx";
 import { useTextFactor } from "../src/ui/text-px.ts";
 import { FRAME_CSS } from "../src/wiki/frame/css.ts";
+import { planAsText } from "../src/wiki/plan-text.ts";
 import { tinySkin } from "./fixture/game.tsx";
 import { testStore } from "./helpers.ts";
 
@@ -23,6 +25,9 @@ const drawnAt = (css: string, text: TextSize): number => {
   const [, px, more] = /^calc\(([\d.]+)px \+ ([\d.]+)px \* var\(--text-more, 0\)\)$/.exec(css)!;
   return Number(px) + Number(more) * TEXT_MORE[text];
 };
+
+/** As much of a page's root as says how large its words are. */
+const rootOf = (at: Map<string, string>): HTMLElement => ({ getAttribute: (k: string) => at.get(k) ?? null, setAttribute: (k: string, v: string) => void at.set(k, v), removeAttribute: (k: string) => void at.delete(k) }) as unknown as HTMLElement;
 
 describe("how large the words stand", () => {
   it("is the same size in a sheet and as a number, and grows with each step", () => {
@@ -64,14 +69,28 @@ describe("how large the words stand", () => {
     expect(sheetAsText(FRAME_CSS)).not.toMatch(/font-size: ?[\d.]+px|font: [^;(]*[\d.]+px|font: var\([\w-]+\) [\d.]+px/);
   });
 
-  it("is said on the page while it is not the normal one", () => {
-    const at = new Map<string, string>();
-    const root = { getAttribute: (k: string) => at.get(k) ?? null, setAttribute: (k: string, v: string) => void at.set(k, v), removeAttribute: (k: string) => void at.delete(k) } as unknown as HTMLElement;
-    expect(showText("largest", root)).toBe(true);
+  it("is said on the page while it is not the normal one, and read there", () => {
+    const at = new Map<string, string>(), root = rootOf(at);
+    expect([showText("largest", root), textShown(root)]).toEqual([true, "largest"]);
     expect([...at]).toEqual([["data-text", "largest"]]);
     expect(showText("largest", root)).toBe(false);
     showText("normal", root);
-    expect(at.size).toBe(0);
+    expect([at.size, textShown(root)]).toEqual([0, "normal"]);
+  });
+
+  // Regression (a stranger on a phone, 2026-12-24): with the text at Largest the page of plans stayed as it was, a page of its own in a frame.
+  it("moves every size on the page of plans, whose sheets come in bare px, and leaves them alone at the normal one", () => {
+    const own = ".pl-in .pl-tabs { font: 700 20px/1 var(--pl-head); }", sheets = [PLAN_CSS, own].map((textContent) => ({ textContent })), at = new Map<string, string>(), more = new Map<string, string>();
+    const page = { documentElement: Object.assign(rootOf(at), { hasAttribute: (k: string) => at.has(k), style: { setProperty: (k: string, v: string) => void more.set(k, v) } }), querySelectorAll: () => sheets } as unknown as Document;
+    planAsText(page, textFactor("normal"));
+    expect([sheets[0]!.textContent === PLAN_CSS, sheets[1]!.textContent]).toEqual([true, own]);
+    planAsText(page, textFactor("largest"));
+    expect(sheets.map((s) => s.textContent).join("\n")).not.toMatch(/font-size: ?[\d.]+px|font: [^;(]*[\d.]+px/);
+    expect([sheets[1]!.textContent, Number(more.get("--text-more"))]).toEqual([`.pl-in .pl-tabs { font: 700 ${asText(20)}/1 var(--pl-head); }`, expect.closeTo(TEXT_MORE.largest)]);
+    // Another size chosen while it stands is one number, and its sheets are not written twice.
+    const was = sheets.map((s) => s.textContent);
+    planAsText(page, textFactor("large"));
+    expect([sheets.map((s) => s.textContent), Number(more.get("--text-more"))]).toEqual([was, expect.closeTo(TEXT_MORE.large)]);
   });
 
   it("is kept, and one that is none is the normal one", () => {
