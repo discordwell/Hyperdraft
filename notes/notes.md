@@ -382,3 +382,11 @@
 03:28 ADDENDUM-239 (harness: a new build lost what could still be put back on the map): migrateSave keeps the list now; loops/carried.ts says 38 stops each as it was. ADDENDUM-240 (players play link 66, Carmine's three ways): nothing to do until they answer.
 03:28 LINK 67 bfc3c2cee9 named: hints on the hunters' pages, the + on every name, eight arms, Carmine's three shapes on the map. painter and wiki are done; offer has landed the corner (35fb3756fa), next link.
 03:28 ~/coordinator/tc.sh compiled all ten games' 78 projects for every lane; it runs Pelagic's nine where only games/pelagic changed.
+03:42 LINK 68 b6504c0312 named: deck, map, rules, menu at the top right of every page (ADDENDUM-231/234/236). By mouse: sign and key each open and shut the map; what looked like a sign that did not shut was the worker being busy (300 ms took 2.7 s).
+03:42 ~/coordinator/suites.sh runs its three parts side by side now, each in its own checkout on the worker, each in one of its three places.
+03:48 dcfd5ffe65 on pelagic/screen: a hunter pointed at says its own rule (stranger at Gloves), the sleeping seal's box shortened for it; boxes, own green.
+03:52 The suite's one red (who comes to Carmine at the whale) was the test: she died before turn 5 now that he eats 8. She lasts there now. Client half 0: 384 of 384.
+03:52 yard-trunk joined into our lane (138a98320d). Its brief 5.143: every wiki has its events, each with all its choices. RULES has none, so lane unknowns-wiki makes wiki/events.ts in the shared form and a fifth drawer. The owner's wish was said of another game; the brief makes it every game's.
+03:53 Whole suite of link 68: client 384/0 and 489/0, rules 1913/1, the one mended.
+03:55 Our lane landed on yard-trunk (138a98320d): 78 projects typecheck, link 68's suite green.
+03:57 The arrow of brief 5.137/5.144: ours is quiet already (a small card under the pointer, rings on what it can hit). Asked harness whether the shared hand gets it; we build none of our own.

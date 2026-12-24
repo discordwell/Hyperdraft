@@ -112,3 +112,4 @@ One bead a turn up to the frenzy, full behind us, this turn's white, then the th
 - The map is whole on a phone too: `MapDrawer` (client/map-over.tsx) draws it smaller, by the page's height over the map's.
 - `tallOf(hunter)` (client/board/size.ts) says how tall the board must take him: a hunter, a boss, or one who holds his head up (`UPRIGHT`: the Bull Sea Lion, whose face was under the signs on a phone). On a phone the back or the fin of the highest boss still goes under them.
 - Left: a boss's own rule told whole; lists that a player reads line by line; six all held on a phone.
+- 04:06, 179fe02e99: the last sign touched the page's side, for `cornerAt` left the room at the wrong end; corner.test holds both ends now. deck.browser.ts by hand after it: one stop, no faults (two stops had not ended in 400 s on the full worker).
