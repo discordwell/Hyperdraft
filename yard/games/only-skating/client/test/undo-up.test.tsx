@@ -97,3 +97,13 @@ it("a sleep taken back while she still sinks into the hammock leaves her at the 
   await p.press(name);
   expect(p.controls()).toContain(CLOSER.take);
 });
+
+// Regression (Act 4 played on the page, 2026-12-24): at a Rest where the gods offer, the hammock brought up had WALK ON over its own
+// button: the sleep could not be taken, and the press turned the gods' gift down.
+it("the hammock brought up beside the gods' offer has the page's way on to itself", async () => {
+  const at = until(1, (s) => keysOf(s).includes("offDuty:rest") && keysOf(s).includes("mech:debt:walk")), p = await page({ ...at, run: { ...at.run, hp: at.run.maxHp - 30 } });
+  expect(p.controls()).toContain("walk-on");
+  await p.press(CLOSER.at("offDuty:rest"));
+  expect(p.controls()).toContain(CLOSER.take);
+  expect(p.controls()).not.toContain("walk-on");
+});

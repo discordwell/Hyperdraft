@@ -20,6 +20,7 @@ import type { CloseUp, RestUp } from "./closer.tsx";
 import { WithCloser } from "./closer.tsx";
 import type { Placed, Room } from "./placed.tsx";
 import { PageLife } from "./living-page.tsx";
+import { usePageCovered } from "./over-page.ts";
 import { PlacePicture, PlacedThing, ThingPicture, placeIn, wordSize } from "./placed.tsx";
 import { HOME_PEOPLE, Person } from "./sellers.tsx";
 import type { Shape } from "./shape.tsx";
@@ -73,8 +74,8 @@ export function restThings(o: Observation, legal: readonly Legal<Shape>[]): read
  * something there the tail is the way past them, and this lies on a strip over it.
  */
 export function DropIn(props: { readonly door: { readonly key: ActionKey; readonly name: string } | null; readonly offered: boolean }): ReactNode {
-  const { door, offered } = props, tip = useTip({ title: door?.name ?? "", line: "The last fight." }), On = offered ? OverTail : Tail, word = "Drop in";
-  return door === null ? null : (
+  const { door, offered } = props, covered = usePageCovered(), tip = useTip({ title: door?.name ?? "", line: "The last fight." }), On = offered ? OverTail : Tail, word = "Drop in";
+  return door === null || covered ? null : (
     <On>
       <ActionButton actionKey={door.key} tip={tip} moveOn="boss" control="rest-boss">
         {offered ? <OnPaper>{word}</OnPaper> : <OnTail word={word} />}
