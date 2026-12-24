@@ -9,6 +9,7 @@ import type { CardFace, CardNow, EncSim, EnemyUid, Op } from "../../../../packag
 import { partsNow } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, PoolCardEv } from "../types.ts";
 import { CAGE } from "../types.ts";
+import { mayUse } from "./box.ts";
 import { foeKnows, takenBy } from "./foes/index.ts";
 import type { PointCtx, WordNow } from "./ops/family.ts";
 import { acts, at, familyOf } from "./ops/index.ts";
@@ -99,11 +100,10 @@ export function countsNow(face: CardFace, now: CardNow, on: EnemyUid | null = nu
   let parts: ((part: number) => EncSim) | null = null;
   const here = fight === null ? [] : (stateOf(fight)?.cells ?? []);
   const cells = [...((run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? []), ...here];
+  const simAt = (op: number): EncSim | null => (fight === null || inHand === null ? null : (parts ??= partsNow(fight, inHand))(op));
   const fightAt = (op: number): PointCtx | null => {
-    if (fight === null || inHand === null) return null;
-    const es = (parts ??= partsNow(fight, inHand))(op);
-    const s = stateOf(es);
-    return s === null ? null : pointOf(es, s, inHand);
+    const es = simAt(op), s = es === null ? null : stateOf(es);
+    return s === null ? null : pointOf(es!, s, inHand);
   };
   return ({ op: i, floor }) => {
     const op = face.effect[i];
@@ -112,7 +112,8 @@ export function countsNow(face: CardFace, now: CardNow, on: EnemyUid | null = nu
     const own = COUNTS[op.ev as CageCardEv];
     const family = familyOf(op.ev)?.now;
     if (own === undefined && family === undefined) return null;
-    const p: WordNow = { run, cells, shut: here.length, fight: fightAt(i) };
+    const es = simAt(i);
+    const p: WordNow = { run, cells, shut: here.length, fight: fightAt(i), may: es === null ? 0 : mayUse(es) };
     const got = own === undefined ? family!(op.ev as PoolCardEv, op.n, p) : p.fight === null ? null : own(op.n, p.fight);
     if (got === null || (floor !== null && got === 0) || got === OWN_FLOOR[op.ev as CageCardEv]?.(op.n)) return null;
     if (op.ev === "loud" || op.ev === "reveal") return { op: i, floor, n: halfOf(now, on)(got) };

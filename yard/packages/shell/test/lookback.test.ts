@@ -9,6 +9,8 @@ import type { Engine, Envelope, GameClient, GameShape } from "../src/game.ts";
 import { KEY, storageKey } from "../src/game.ts";
 import type { Store } from "../src/app/store.ts";
 import { EndingParts } from "../src/app/Ending.tsx";
+import { routeKey } from "../src/app/keys.ts";
+import { LessonLayer } from "../src/lesson/lesson.tsx";
 import { WhyLost } from "../src/lookback/WhyLost.tsx";
 import { Asking, askingOf } from "../src/lookback/asking.ts";
 import type { FightKept } from "../src/lookback/kept.ts";
@@ -276,5 +278,31 @@ describe("the button on an ending", () => {
     expect(store.lesson()).toBeNull();
     expect(store.ended()).toEqual(was);
     expect(store.lostFight()).toBe(fight);
+  });
+
+  // Regressions (a game's lead, 2026-12-24): the ending's AGAIN and the page's UNDO and RULES, all of the run that waits, stood live
+  // beside a turn that was only shown; and Ctrl+Z took back a step of it.
+  it("keeps back what belongs to the run that waits: a turn that lost the fight stays on its board, and only Escape is a key of it", async () => {
+    const store = lostRun({ fight: 0 }), page = store as unknown as Store<GameShape>, was = store.ended();
+    const fight = store.lostFight()!, last = { ...fight.base, hp: 1, block: 0 };
+    const press = (key: string, ctrlKey = false): boolean => routeKey(store, { key, ctrlKey, repeat: false, metaKey: false, altKey: false, shiftKey: false, target: null, preventDefault: () => {} });
+    showMe(page, { state: last, ways: [{ over: "AS YOU PLAYED IT", says: "a", keys: [`play:${last.hand.find((h) => h.card === "hit")!.uid}`, "end"] }] });
+    const until = async (is: () => boolean) => {
+      for (let i = 0; i < 400 && !is(); i++) await new Promise((r) => setTimeout(r, 10));
+      expect(is()).toBe(true);
+    };
+    await until(() => store.obs()!.hand.length < last.hand.length);
+    const made = store.obs();
+    expect([press("z", true), press("e"), press("m"), press("Enter")]).toEqual([false, false, false, false]);
+    expect(store.obs()).toBe(made);
+    await until(() => store.lesson()!.buttons.some((b) => b.word === "Done"));
+    expect(store.obs()!.result).toBe("lost");
+    // What is drawn is the fight still, with nothing open on it, and its box says that it is only shown.
+    const drawn = store.getSnapshot();
+    expect([drawn.shown!.page, store.game.views.route(drawn.model, drawn.shell).view, drawn.offered.length]).toEqual(["fight", "fight", 0]);
+    expect(tagsWith(render(store, createElement(LessonLayer, { covered: false })), { "data-region": "lesson", "data-shown": "true" })).toHaveLength(1);
+    expect(press("Escape")).toBe(true);
+    expect(store.lesson()).toBeNull();
+    expect(store.ended()).toEqual(was);
   });
 });

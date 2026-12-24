@@ -72,7 +72,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   featherplug: [
     { card: "wedge", says: "Drive the Wedge in first, then double every Crack." },
     { card: "drill", says: "Drill on the ore to crack every foe, then double it all." },
-    { card: "scoring", says: "Start the Cracks with the iron, then double them." },
+    { card: "scoring", says: "Make the first Cracks with Starter Crack, then double them." },
   ],
   // Roads only a deal's first morning lays out (deals/; 2026-12-22).
   edgeonedge: [

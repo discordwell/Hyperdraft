@@ -36,7 +36,7 @@ import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { notchesBehind } from "../mechanics/course/foes/foe.ts";
 import { GEODE } from "../mechanics/course/foes/geode.ts";
-import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
+import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { OF_HOUSE, houseBeats } from "./house-beats.ts";
@@ -112,6 +112,8 @@ const HOLD = {
   /** The Badger digs himself in; and is up, before the next card (2026-12-24). */
   beds: 820,
   wakes: 300,
+  /** He is down again, up through her block, and stands there. */
+  tunnels: 940,
   /** The Geode's lid has fallen back open, before the next card (2026-12-24, as asked: heavy, and no more than about 300). */
   gapes: 280,
   /** Ore has grown in it again, and her turn may come (2026-12-24). */
@@ -219,6 +221,8 @@ const before = (cue: EventCue): DelveEvent[] => {
 const OF_WALLS: ReadonlySet<string> = new Set(["walled", "broke", "flat"]);
 
 const isFoeHit = (e: DelveEvent): e is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => e.e === "hit" && e.attack && e.target.unit === "enemy";
+/** Whatever hits a foe, a card's blow or not: its own gas does. */
+const onFoe = (e: DelveEvent, foe: number): e is Of<"hit"> => e.e === "hit" && e.target.unit === "enemy" && (e.target.uid as unknown as number) === foe;
 const isHeroHit = (e: DelveEvent): e is Of<"hit"> => e.e === "hit" && e.attack && e.target.unit === "player";
 
 const whoOf = (u: UnitRef): FigureId => (u.unit === "player" ? HERO : foeFigure(u.uid));
@@ -337,7 +341,7 @@ function signsOf(act: Block<DelveEvent>): readonly FoeSign[] {
 /**
  * What a foe's own rule has it do in its act before any blow (2026-12-22): a rock rolls to the block it faces, into what
  * stands there, a Digger digs the seam, a Root Gnawer goes for what has stood longest, the Great Digger comes up through
- * the block it cracked, the Thaw blows cold on the blocks that struck it, and The King takes what hurt him most (he winds up with it in his arm: his blow hung in the air for 0.7 s while it was taken); and the Mason drags the course to him, whose blow hung so while it slid. The sign itself comes as it is done, so what the page shows of it does too. Null for a foe whose act starts with its blow.
+ * the block it cracked and the Badger, woken, through the one he was woken from, the Thaw blows cold on the blocks that struck it, and The King takes what hurt him most (he winds up with it in his arm: his blow hung in the air for 0.7 s while it was taken); and the Mason drags the course to him, whose blow hung so while it slid. The sign itself comes as it is done, so what the page shows of it does too. Null for a foe whose act starts with its blow.
  */
 function goesFirst(act: Block<DelveEvent>, at: At): readonly Beat[] | null {
   if ("level" in at && at.level === "off") return null;
@@ -355,6 +359,7 @@ function goesFirst(act: Block<DelveEvent>, at: At): readonly Beat[] | null {
     if (kind === "digs" && "block" in on) return [{ beat: "own", move: DIGS_SEAM, who, n: on.block, ms: HOLD.digs }];
     if (kind === "rolls" && "card" in on) return [{ beat: "own", move: ROLLS_INTO, who, n: facedBy(foe, at), ms: HOLD.rolls }];
     if (kind === "bursts" && "block" in on) return [{ beat: "own", move: COMES_UP, who, n: on.block, ms: HOLD.comesUp }];
+    if (kind === "tunnels" && "block" in on) return [{ beat: "own", move: TUNNELS, who, n: on.block, ms: HOLD.tunnels }];
     if (kind === "gnaws" && "card" in on) return [{ beat: "own", move: GNAWS, who, ...where(standsAt(on.card, at)), ms: HOLD.gnaws }];
     if (kind === "frost") return [{ beat: "own", move: FREEZES, who, ms: HOLD.freezes }, ...signs.flatMap((s): Beat[] => (s.kind === "frost" && "block" in s.on ? [{ beat: "own", move: COLD_TO, who, n: s.on.block, ms: HOLD.freezes }] : []))];
   }
@@ -375,7 +380,7 @@ function heaveBeat({ kind, foe, on, by }: FoeSign, act: Block<DelveEvent>): read
   return [{ beat: "own", move: through ? KING_HEAVES : KING_HELD, who: foeFigure(foe), ...("block" in on ? { n: on.block } : {}), ms: HOLD.heaves }];
 }
 /** The signs a foe's act opens with, after which it strikes; a thing thrown down and a stone left where the Great Digger comes up are among them. */
-const OPENS: ReadonlySet<string> = new Set(["digs", "frost", "gnaws", "bursts", "throws", "pushes", "stone", ...KING_FIRST]);
+const OPENS: ReadonlySet<string> = new Set(["digs", "frost", "gnaws", "bursts", "tunnels", "throws", "pushes", "stone", ...KING_FIRST]);
 /** The signs an act opens with, in order. The Mason lays his steps once he has struck, so his stones are none of them. */
 const openersOf = (act: Block<DelveEvent>, at: At): readonly FoeSign[] => signsOf(act).filter((s) => OPENS.has(s.kind) && !(s.kind === "stone" && actDef(s.foe, act, at)?.id === MASON));
 const opens = (act: Block<DelveEvent>, at: At): boolean => {
@@ -480,12 +485,17 @@ function answers(act: Block<DelveEvent>, e: Of<"hp">, at: At): readonly Beat[] {
   const there = new Set((at.view.inner.encounter?.enemies ?? []).map((x) => x.uid as unknown as number));
   return signsOf(act).flatMap((s): Beat[] => (s.kind === "steps" && there.has(s.foe) ? [{ beat: "own", move: KING_NOTCH, who: foeFigure(s.foe), ms: 0 }] : []));
 }
-/** Its health falls as its Cracks have opened, and then it goes about its act, or goes down. */
+/** Its health falls as its Cracks have opened, and then it goes about its act, or goes down. What takes the last of it in her Work, the ore dug out of the Geode, has it go down there and then. */
 function bitten(cue: EventCue, at: At): readonly Beat[] {
-  const act = cue.within.at(-1);
-  if (act?.block !== "enemyAct" || !isBite(cue.event) || act.children.find(isBite) !== cue.event) return [];
+  const act = cue.within.at(-1), e = cue.event;
+  if (!isBite(e)) return [];
+  if (act?.block !== "enemyAct") {
+    const { list, i } = placeOf(cue), foe = e.unit.uid as unknown as number;
+    return list.slice(i + 1).some((x) => isBite(x) && (x.unit.uid as unknown as number) === foe) ? [] : goesDown(cue, foe, at);
+  }
+  if (act.children.find(isBite) !== e) return [];
   const uid = actorOf(act, cue.within.slice(0, -1), at), now: Beat = { beat: "hold", ms: 0 };
-  return [now, ...pastNotch(cue.event, [...biteIn(act).values()].reduce((n, x) => n + x, 0), at), ...answers(act, cue.event, at), ...[...biteIn(act).keys()].flatMap((foe) => goesDown(cue, foe, at)), ...(uid === null || fallsIn(act, uid) ? [] : startsAct(act, uid, at))];
+  return [now, ...pastNotch(e, [...biteIn(act).values()].reduce((n, x) => n + x, 0), at), ...answers(act, e, at), ...[...biteIn(act).keys()].flatMap((foe) => goesDown(cue, foe, at)), ...(uid === null || fallsIn(act, uid) ? [] : startsAct(act, uid, at))];
 }
 function strikesIn(act: Block<DelveEvent>, uid: number, at: At, struck?: number): readonly Beat[] {
   const who = foeFigure(uid);
@@ -503,12 +513,14 @@ function strikesIn(act: Block<DelveEvent>, uid: number, at: At, struck?: number)
   return [{ beat: "own", move, who, ms: stays ?? 0 }, stays !== undefined ? { ...blow, swing: "sweep" } : blow];
 }
 
-const MASON = "delve_maren", TOR = "delve_tor", DIGGER = "delve_badger";
+const MASON = "delve_maren", TOR = "delve_tor", DIGGER = "delve_badger", TOAD = "delve_toad";
 /** Each boss's moves by their names in the rules (content/foes.ts, content/act2/foes.ts, content/act3/foes.ts). Who is in here goes down in a way of his own (`bossOf`). */
 const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   [TOR]: { Slam: TOR_SLAMS, Gather: TOR_GATHERS, Batter: TOR_RAMS, Hail: TOR_HAILS },
-  // He strikes as any foe does, and his digging in is told by its own sign.
+  // These strike as any foe does; his digging in and its gas are told by their own signs.
+  [ADDER]: {},
   [DIGGER]: {},
+  [TOAD]: {},
   [MASON]: { "First Step": MASON_STEPS, Break: MASON_BREAKS, Spear: MASON_SPEARS, "Call the Watch": MASON_CALLS, "Stand and Jab": MASON_STANDS },
   [VILLAIN]: { "Call the Rows": KING_CALLS, "Stand in the Dark": KING_DARKENS, Blow: KING_STRIKES, "The Great Blow": KING_CRASHES },
   [HOUSED]: { "Come Nearer": HOUSE_NEARS, "Get Up": HOUSE_RISES },
@@ -798,7 +810,7 @@ function lastBeat(sign: FoeSign): LastBeat {
 }
 /** What comes of the fall of `foe` where the blow at `i` of `list` fells it, or null where it does not. */
 function felledBy(list: Log<DelveEvent>, i: number, foe: number): readonly DelveEvent[] | null {
-  const rest = list.slice(i + 1), till = rest.findIndex((x) => !isBlock(x) && (isFire(x) || isFoeHit(x))), soon = rest.slice(0, till < 0 ? undefined : till).flatMap(flat);
+  const rest = list.slice(i + 1), till = rest.findIndex((x) => !isBlock(x) && (isFire(x) || isFoeHit(x) || onFoe(x, foe))), soon = rest.slice(0, till < 0 ? undefined : till).flatMap(flat);
   const fell = soon.findIndex((x) => x.e === "defeated" && x.how !== "fled" && (x.enemy as unknown as number) === foe);
   return fell < 0 ? null : soon.slice(fell + 1);
 }
@@ -814,7 +826,7 @@ function goesDown(cue: EventCue, foe: number, at: At): readonly Beat[] {
 const fall = (foe: number, at: At): Beat => ({ beat: "own", move: bossOf(foe, at) ? BOSS_FALLS : FELLED, who: foeFigure(foe), ms: 0 });
 /** Whether the fall a cue tells began under the blow that felled it (`goesDown`). */
 function wentDown(cue: EventCue, foe: number): boolean {
-  const { list, i } = placeOf(cue), by = list.slice(0, i).findLastIndex((x) => (!isBlock(x) && isFoeHit(x) && x.amount > 0 && (x.target.uid as unknown as number) === foe) || (isBite(x) && (x.unit.uid as unknown as number) === foe));
+  const { list, i } = placeOf(cue), by = list.slice(0, i).findLastIndex((x) => (!isBlock(x) && onFoe(x, foe) && x.amount > 0) || (isBite(x) && (x.unit.uid as unknown as number) === foe));
   return by >= 0 && felledBy(list, by, foe) !== null;
 }
 /** Whether a foe of the fight is one of the bosses, who goes down in his own way. */
@@ -1027,7 +1039,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":
-      if (!isFoeHit(e)) return [...(cameUp(before(cue)[0]) === "holds" ? [] : [hitBeat(e, rearOf(cue))]), ...wrenFalls(cue, at), ...goesOn(cue, at), ...thenSnaps(cue, at), ...treadsHome(cue, at)];
+      if (!isFoeHit(e)) return [...(cameUp(before(cue)[0]) === "holds" ? [] : [hitBeat(e, rearOf(cue))]), ...wrenFalls(cue, at), ...goesOn(cue, at), ...thenSnaps(cue, at), ...treadsHome(cue, at), ...(e.target.unit === "enemy" ? goesDown(cue, e.target.uid as unknown as number, at) : [])];
       return [...(e.amount === 0 ? takesNothing(e.target.uid as unknown as number, at) : [hitBeat(e, 0)]), ...turnsRing(cue, e.target.uid as unknown as number, at), ...breaksOpen(e, at), ...goesDown(cue, e.target.uid as unknown as number, at)];
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];

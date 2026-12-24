@@ -68,7 +68,7 @@ export const useMoves = (): boolean => levelOf(useSnap().shell.settings.motion) 
 const usePace = (): number => Math.max(0.01, speedFactor[useSnap().shell.settings.speed]);
 
 /** How the open cage stands: whole; bowed, too much in it for its bars; once it burst, until his next turn; and as it comes down, its gate to. */
-const STANDS = { whole: { bow: 0, gate: 1 }, tight: { bow: 0.5, gate: 1 }, burst: { bow: 0.16, gate: null }, comes: { bow: 0, gate: 0 } } as const satisfies Readonly<Record<string, CageBent>>;
+export const STANDS = { whole: { bow: 0, gate: 1 }, tight: { bow: 0.5, gate: 1 }, burst: { bow: 0.16, gate: null }, comes: { bow: 0, gate: 0 } } as const satisfies Readonly<Record<string, CageBent>>;
 /** From one to the other of them, where it does not burst. */
 const BENDS = 220;
 /** The gate's way through the air, and how long it lies where it came down. */
@@ -226,7 +226,7 @@ export function useStanding(bars: number): number {
 }
 
 /** The open cage's bars, and what becomes of them. `up`: how many he has put up, `old` how many of them count and `wall` how many somebody asks for (`rodsOf`), and `more` how many the card held would put up; `onRod`: one of them has come down in its place, the so-manieth of its card. `under`: a cell just shut is in their place, and `onStands` the next ones have come down there; `inside`: the things in it; `onLands`: one that ran in has come up against them. `tight`: the door would burst it, as the turn stands or with the card held played; `burst`: it has, in the turn's end that is playing. */
-export function CageBars(props: { readonly size: Size; readonly under?: boolean; readonly onStands?: () => void; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly tight: boolean; readonly burst: boolean; readonly up: number; readonly old: number; readonly wall: number; readonly more: number; readonly onRod: (step: number) => void; readonly attrs?: Readonly<Record<string, string>> }) {
+export function CageBars(props: { readonly size: Size; readonly under?: boolean; readonly onStands?: () => void; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly tight: boolean; readonly burst: boolean; readonly up: number; readonly old: number; readonly wall: number; readonly locked: boolean; readonly more: number; readonly onRod: (step: number) => void; readonly attrs?: Readonly<Record<string, string>> }) {
   const bars = useRef<HTMLSpanElement>(null);
   const gate = useRef<HTMLDivElement>(null);
   const store = useStore();
@@ -245,15 +245,17 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
   const rods = useRef<Rods>({ up: props.up });
   const home = useRef(props.up);
   const drawn = useRef<() => void>(() => {});
-  const held = useRef({ old: props.old, wall: props.wall, more: props.more });
-  held.current = { old: props.old, wall: props.wall, more: props.more };
+  const held = useRef({ old: props.old, wall: props.wall, more: props.more, locked: props.locked });
+  held.current = { old: props.old, wall: props.wall, more: props.more, locked: props.locked };
   const heard = useRef(props.onRod);
   heard.current = props.onRod;
   useLayoutEffect(() => {
     const from = was.current;
     const draw = (bent: CageBent, h: number, x = 0) => {
       was.current = bent;
-      drawn.current = () => draw(bent, h, x);
+      // Drawn again at rest, it is as tall as it is laid out by then.
+      const rests = h === now.current.h;
+      drawn.current = () => draw(bent, rests ? now.current.h : h, x);
       if (bars.current === null) return;
       bars.current.innerHTML = look.cage({ w: now.current.w, h }, bent, { ...rods.current, ...held.current });
       bars.current.style.transform = `translate(${x}px, ${now.current.h - h}px)`;
@@ -327,7 +329,7 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
       return !now.over;
     });
   }, [store, moves, props.up, props.under]);
-  useLayoutEffect(() => drawn.current(), [props.more, props.old, props.wall]);
+  useLayoutEffect(() => drawn.current(), [props.more, props.old, props.wall, props.locked]);
   return (
     <>
       <span ref={down.el} style={{ display: "inline-block", lineHeight: 0, transformOrigin: "50% 100%" }}>

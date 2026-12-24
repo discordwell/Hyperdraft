@@ -1,10 +1,9 @@
-# Pelagic: four bosses at the end of Act 2, 24 December 2026 (the live build e0001b4f4; whole runs on 48ce98491), read by 06:55 UTC
+# Pelagic: all four bosses of Act 2 settled (0c88326446), read by 07:56 UTC on 24 December 2026
 
-- **A strong human should win about half the runs on Hard.** Our strongest test player won 9 of 20, and one who plays by habit won 9 too.
-- **The Flasher is a full boss.** From the same 18 decks he takes 31 health and ends two; Auntie Glim takes 29 and ends three. Nobody gets by him for nothing.
-- **The Fire Body is where good play pays:** 24 health for the strong player, 31 for the one of habit, whom the Flasher costs 33. The longer his fight, the dearer he gets.
-- **Mother Holdfast is the light one of the four** for a strong player: 12 health, and five of 18 decks pay nothing.
-- **Glim asks something else than the two new ones.** Several decks she hurts badly get by the Fire Body cheaply. A deck the Flasher hurts the Fire Body mostly hurts too.
-- **Carmine ends most of the strong player's lost runs,** five of eleven.
-- **What to change first:** Mother Holdfast, then the hunt Four Ribbons in Act 3, which takes 8 health where One Breath takes 30.
-- How: Hard only. Twenty whole runs by each of two test players; each boss of Act 2 played before the same decks of those runs. Both players see only what a player sees.
+- **A strong human should win about half the runs on Hard.** Our strongest test player won 10 of 20 and one who plays by habit won 11. Both won 9 on the build before.
+- **Act 2 now ends at one of four full bosses.** Auntie Glim costs the most, 35 health; the Fire Body takes 24, Mother Holdfast 19 and the Flasher 18.
+- **Mother Holdfast is no longer the one you hope for.** One deck in three used to get past her unhurt, and nobody did this time.
+- **Runs end in Act 2 as often as in Act 3,** nine each. Carmine ended five, and one of his three fights waits for you there.
+- **The hunt to fear in Act 3 is The One That Hasn't Eaten:** 27 health, and it ended three runs. Four Ribbons is the mild one, 11 health.
+- **What to change first:** Four Ribbons, a little heavier. Nothing else asks for it.
+- How: Hard only, the same twenty starts as the page before, played whole by two test players who see what a player sees. Act 1 played out as before.

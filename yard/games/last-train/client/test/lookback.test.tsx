@@ -24,7 +24,6 @@ import { game } from "../../content/index.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
 import { FIGHT_KEYS, STARTER, card, fight } from "../../content/keys.ts";
 import { client } from "../index.tsx";
-import { words } from "../lookback.worker.ts";
 import type { LtState, Shape } from "../shape.tsx";
 
 const { engine } = client;
@@ -34,7 +33,7 @@ const r: Rules<Shape> = { engine, game };
 async function told(kept: FightKept<Shape>): Promise<Told> {
   const turns = turnsOf(r, kept) ?? [], all: Told[] = [];
   let ms = 0;
-  await lookBack(r, kept, words, { now: () => ms, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => ((ms += job.t === "play" ? 900 : 0), answer(r, turns, job))) });
+  await lookBack(r, kept, { now: () => ms, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => ((ms += job.t === "play" ? 900 : 0), answer(r, turns, job))) });
   expect(all.slice(0, -1).every((t) => t.end === null)).toBe(true);
   expect(all.at(-1)!.end).not.toBeNull();
   expect(all.at(-1)!.lines.length).toBeLessThanOrEqual(5);
@@ -134,7 +133,7 @@ async function toldBy(fight: FightKept<Shape>, tenths: (job: Play) => number): P
   const turns = turnsOf(r, fight)!, all: Told[] = [];
   let ms = 0;
   const came = (job: Play) => ((ms += 100), LUCK[job.shuffle % 10]! < tenths(job) ? { won: true, hp: 10, turns: 3 } : { won: false, hp: 0, turns: 3 });
-  await lookBack(r, fight, words, { now: () => ms, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => (job.t === "look" ? answer(r, turns, job) : came(job))) });
+  await lookBack(r, fight, { now: () => ms, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => (job.t === "look" ? answer(r, turns, job) : came(job))) });
   return all;
 }
 
@@ -198,7 +197,7 @@ describe("a lost fight looked back at", () => {
 
   // Regression (a game's lead, 2026-12-24): "You kept two of X and Y in your hand. Had you played X twice and played Y on Z".
   it("counts cards of one name as cards, and says a verb that goes on once", () => {
-    const on = made("a1_drive" as FightKey, 40, ["headbutt", "headbutt", "coal_shovel", "coal_shovel", "brace"]), say = lines(r, words);
+    const on = made("a1_drive" as FightKey, 40, ["headbutt", "headbutt", "coal_shovel", "coal_shovel", "brace"]), say = lines(r);
     const legal = engine.legal(engine.observe(on)), deck = observe(game, packOf(r, on)).run.deck;
     const keysOfCard = (name: string, how: RegExp) => deck.filter((c) => cardLabel(c) === name).map((c) => ({ on, key: legal.find((l) => how.test(l.key) && cardOf(l.action) === (c.uid as number))!.key }));
     const [hits, shovels, brace] = [keysOfCard("Headbutt", /^play:/), keysOfCard("Coal Shovel", /^play:/), keysOfCard("Brace", /^lay:/)];

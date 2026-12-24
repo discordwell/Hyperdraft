@@ -14,7 +14,7 @@ import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
+import { UndoButton, undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
 import type { Shape, Stood } from "../engine.tsx";
 import { useHome, useSea } from "../sea.tsx";
@@ -41,7 +41,7 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
   const over = sea && !won ? named(lostBy(props.box, props.stood!, foe), props.box) : stands ? { ...ABOVE, top: 76 } : ABOVE;
   const offer = useEndingOffer(won, run.difficulty);
   const wide = wideOf(props.box);
-  const comes = useArrival(), back = useSnap().shell.undoDepth > 0;
+  const comes = useArrival(), back = undoStands(useSnap());
   // What the ways on leave the relics is measured: a deal, a language or a font moves it.
   const between = useRef<HTMLSpanElement>(null), [room, setRoom] = useState(wide - 128 - (offer ? 1180 : back ? 860 : 700));
   useLayoutEffect(() => { if (between.current !== null && between.current.offsetWidth > 0) setRoom(between.current.offsetWidth); }, [wide, offer, back]);
@@ -68,7 +68,7 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
                 {endedWords(won, run)}
               </p>
             </div>
-            <WhyLost style={OWN_BOARD} box={BARE} />
+            <Why />
             <span style={{ flex: 1 }} />
             <div style={{ flex: "none", display: "grid", justifyItems: "end", gap: 6, fontSize: 18 }}>
               {kept.over && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 12, width: Math.ceil(run.relics.length / 2) * (kept.size + 12) }}>{relics}</span>}
@@ -93,8 +93,10 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
 }
 
 /** "Why did I lose?" (the owner, 2026-12-24) wears the game's board and not the shell's outline; its lines stand where skin/boards.ts has them. */
-export const OWN_BOARD: CSSProperties = { background: undefined, border: undefined, color: undefined };
-export const BARE: CSSProperties = {};
+const OWN_BOARD: CSSProperties = { background: undefined, border: undefined, color: undefined };
+const BARE: CSSProperties = {};
+const WHY = { ask: "Why did I lose?", show: "Show me" } as const;
+export const Why = () => <WhyLost style={OWN_BOARD} box={BARE} labels={WHY} />;
 
 /**
  * Where the relics of a run stand on its last page: left of the ways on, as large as those leave them room, or, where that

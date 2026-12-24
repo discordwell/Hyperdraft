@@ -7,6 +7,7 @@ import { CARD_SYMBOL } from "../shared/theme/symbols.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { StruckSymbol } from "../shared/ui/Glyph.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
+import { Plus } from "../shared/ui/card/Name.tsx";
 
 const NONE: ReadonlySet<number> = new Set();
 
@@ -30,6 +31,7 @@ export function ClipFace(props: Props) {
     <>
       <span style={{ position: "absolute", left: 3, right: 3, top: 3, bottom: band, overflow: "hidden", borderRadius: 2 }}>
         <Art assetKey={`card/${props.face.card}`} act={props.act} within={{ w: w - 6, h: h - band }} />
+        <Plus face={props.face} corner />
       </span>
       <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, display: "flex", alignItems: "center", justifyContent: "center", gap: 1, background: "var(--band)", color: "var(--on-band)" }}>
         {symbols.map((s, k) => (struck.has(k) ? <StruckSym key={k} sym={s} size={size} color="var(--on-band)" /> : <Sym key={k} name={CARD_SYMBOL[s]} size={size} />))}

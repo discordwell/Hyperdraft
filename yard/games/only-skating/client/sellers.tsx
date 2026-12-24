@@ -17,17 +17,20 @@ import { story } from "../bible/story.ts";
 import { cellStyle, picStyle, useLit } from "./cell.tsx";
 import type { CloseUp } from "./closer.tsx";
 import { BARE, LookAt, PartPicture, WithCloser } from "./closer.tsx";
+import type { Raised } from "./raise.tsx";
+import { Raise } from "./raise.tsx";
 import type { Fit } from "../mechanics/line/fit.ts";
 import { FitStrip, fitsOf } from "./fit.tsx";
 import { PageLife } from "./living-page.tsx";
-import { Tail } from "./kerb.tsx";
+import { OnTail, Tail } from "./way-on.tsx";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
+import { WHEELS_BROAD, WheelsStands } from "./wheels-stands.tsx";
 
 /**
  * A figure final's canvas, width for height (the look stands each figure at the foot of a canvas a little narrower than
  * tall, the room over its head left empty); each person's `shows` is the share of its canvas's height, from the foot,
- * that holds the figure, read off the look's finals (char.mentor.idle, char.villain.sit; 2026-12-20).
+ * that holds the figure, read off the look's finals (char.villain.sit; 2026-12-20).
  */
 export const PERSON_CANVAS = { aspect: 0.85 } as const;
 
@@ -35,11 +38,10 @@ export const PERSON_CANVAS = { aspect: 0.85 } as const;
  * The home's people, each by the look's final in its pose, and who it is when pointed at (T7 r2, first-timer 4: at the
  * first offer nobody on the screen was named, and Velvet read as the one offering, with nothing to say she sells the dark
  * gods' gifts). Velvet's shadow lies on the flags bigger than she is (story 7.5; packet 5, `velvet-shadow`). `body` is
- * how far across her canvas she herself is (Wheels pulls her cart behind her).
+ * how far across her canvas she herself is.
  */
 export const HOME_PEOPLE = {
-  wheels: { id: "mentor", pose: "idle", who: "She runs the cart.", shadow: false, shows: 0.66, body: 0.79 },
-  velvet: { id: "villain", pose: "sit", who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.8, body: 0.55 },
+  velvet: { id: "villain", pose: "sit", who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.73, body: 0.5 },
 } as const;
 
 /** A person of the stash, standing on its ground: named when pointed at, never a control. */
@@ -80,6 +82,8 @@ const TRAY_HEAD = { desk: 40, phone: 22 } as const;
 /** What the page measures, in its own room over the kerb: what stays bare under the tray, the tray's height on a desk and the most of the page it takes, and the page's edge; and on a phone, the strip Wheels stands in. */
 const DESK = { way: 34, tray: 412 + TRAY_HEAD.desk, edge: 28, most: 1240 } as const;
 const HAND = { way: 6, edge: 8, seller: 92 } as const;
+/** How much is seen of the tray's top, which she stands on. */
+const LEDGE = 22;
 
 /** The first parts in Wheels's tray, one of them hers, and the way past them. */
 export function FirstParts(props: { readonly o: SkateObs; readonly parts: readonly Part[]; readonly legal: readonly Legal<Shape>[]; readonly room: { readonly w: number; readonly h: number }; /** The kerb's height, under it. */ readonly foot: number }) {
@@ -93,9 +97,10 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
   const wide = phone ? w - 2 * at.edge - HAND.seller : Math.min(DESK.most, w - 2 * at.edge);
   const left = phone ? at.edge + HAND.seller : Math.round((w - wide) / 2);
   const high = phone ? h - at.way - at.edge : Math.min(DESK.tray, h - at.way - 180), top = h - at.way - high;
+  const her = Math.round((phone ? h * 0.86 : top - 10) * 0.895), soles = phone ? h - 40 : Math.round(top - her * 0.03);
   const partClose = (key: string): CloseUp | null => {
     const p = parts.find((x) => keep(x.relic) === key);
-    return p === undefined ? null : { key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={fit(p.relic)} left /> }, take: "Take it" };
+    return p === undefined ? null : { key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={fit(p.relic)} left /> }, take: { word: "Take it" }, free: true };
   };
   return (
     <WithCloser
@@ -108,7 +113,9 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
             <div data-region="home" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
               <Art artKey={ART.home} w={w} h={h} fit="cover" />
               <PageLife on="reward" />
-              <Person who={HOME_PEOPLE.wheels} x={phone ? HAND.seller * 0.52 : left + wide * 0.54} feet={phone ? h - 14 : top + 6} h={phone ? Math.round(h * 0.86) : top - 10} />
+              {!phone && <div style={{ position: "absolute", left, top: top - LEDGE, width: wide, height: LEDGE + 4, clipPath: `polygon(${LEDGE}px 0, calc(100% - ${LEDGE}px) 0, 100% 100%, 0 100%)`, background: "linear-gradient(color-mix(in srgb, var(--game-iron-edge) 26%, var(--ink)), color-mix(in srgb, var(--game-iron-edge) 58%, var(--ink)))" }} />}
+              {/* On a phone she stands at the page's left edge and gives to the right, her cart behind her out of sight. */}
+              <WheelsStands page="home" tall={her} turned={phone} style={{ position: "absolute", top: soles - her, left: Math.round(phone ? HAND.seller * 0.5 - her * (WHEELS_BROAD.all - WHEELS_BROAD.left) : left + (wide - her * WHEELS_BROAD.all) / 2) }} />
             </div>
             <div data-region="options" style={{ position: "absolute", left, top, width: wide, height: high, display: "flex", flexDirection: "column", borderRadius: "var(--radius)", boxSizing: "border-box", overflow: "hidden", ...TRAY }}>
               <TrayHead phone={phone} ink="var(--game-iron-edge)"><Free phone={phone} /></TrayHead>
@@ -149,7 +156,7 @@ const TRAY: CSSProperties = { background: "linear-gradient(color-mix(in srgb, va
 const TILL_THE_END = "It works for the rest of the run.";
 
 type Part = { readonly relic: string; readonly name: string; readonly text: string };
-type PartsProps = { readonly fit: (relic: string) => Fit | null; readonly keep: (relic: string) => ActionKey | null; readonly wide: number; readonly phone: boolean; /** On the wall and not in a tray. */ readonly hung?: boolean; /** A press brings it up close first; absent, a press takes it. */ readonly onLook?: (key: string) => void };
+type PartsProps = { readonly fit: (relic: string) => Fit | null; readonly keep: (relic: string) => ActionKey | null; readonly wide: number; readonly phone: boolean; /** On the wall and not in a tray. */ readonly hung?: boolean; /** A press brings it up close first; absent, a press takes it. */ readonly onLook?: (key: string) => void; /** On a phone's wall: a first tap raises it (raise.tsx). */ readonly raised?: Raised };
 
 /** Parts in a tray, one of them for the taking: while one is lit the others go back into the dark, since to take it is to leave them. */
 function Parts(props: PartsProps & { readonly parts: readonly Part[] }) {
@@ -190,9 +197,9 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
   const said = useTip({ title: `Take ${p.name}`, line: TILL_THE_END }, { page: `r:${p.relic}` });
   if (props.hung === true) {
     const at = HUNG[phone ? "phone" : "desk"], askew = HANGS[props.nth % HANGS.length]!;
-    return (
-      <div {...lit} data-offer={ART.part(p.relic)} style={{ flex: "1 1 0", minWidth: 0, display: "flex" }}>
-        <ActionButton actionKey={k} tip={said} moveOn="relic" style={{ ...style, flexDirection: "column", textAlign: "center", gap: 0, padding: 0 }}>
+    const look: CSSProperties = { ...style, flexDirection: "column", textAlign: "center", gap: 0, padding: 0 };
+    const hangs = (
+        <>
           <span aria-hidden="true" style={{ display: "flex", flexDirection: "column", alignItems: "center", rotate: `${on ? 0 : askew}deg`, transformOrigin: `50% ${at.bolt / 2}px`, transition: "rotate 120ms ease-out" }}>
             <span style={{ position: "relative", zIndex: 1, width: at.bolt, height: at.bolt, marginBottom: -at.over }}>
               <Art artKey="thing/bolt" w={at.bolt} h={at.bolt} fit="contain" />
@@ -208,7 +215,19 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
             </span>
             <FitStrip fit={props.fit(p.relic)} phone={phone} />
           </span>
-        </ActionButton>
+        </>
+    );
+    return (
+      <div {...lit} data-offer={ART.part(p.relic)} style={{ flex: "1 1 0", minWidth: 0, display: "flex" }}>
+        {props.raised !== undefined ? (
+          <Raise k={k} raised={props.raised} name={p.name} line={TILL_THE_END} page={`r:${p.relic}`} moveOn="relic" style={look}>
+            {hangs}
+          </Raise>
+        ) : (
+          <ActionButton actionKey={k} tip={said} moveOn="relic" style={look}>
+            {hangs}
+          </ActionButton>
+        )}
       </div>
     );
   }
@@ -247,9 +266,9 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
 function WayOut(props: { readonly leave: ActionKey | null }) {
   const tip = useTip({ title: "Walk on", line: "Take none of them." });
   return (
-    <Tail small>
+    <Tail>
       <ActionButton actionKey={props.leave} tip={tip} control="walk-on" moveOn="leave">
-        Walk on
+        <OnTail word="Walk on" />
       </ActionButton>
     </Tail>
   );

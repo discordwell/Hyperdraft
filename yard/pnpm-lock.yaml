@@ -221,6 +221,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: 6.3.0
         version: 6.3.0(vite@8.4.1(@types/node@25.9.12))
+      meshoptimizer:
+        specifier: 0.22.0
+        version: 0.22.0
       vite:
         specifier: 8.4.1
         version: 8.4.1(@types/node@25.9.12)
