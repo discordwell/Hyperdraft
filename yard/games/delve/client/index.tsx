@@ -21,6 +21,7 @@ import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { numbers } from "./numbers.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./grid.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
 import { voxel } from "./skin.tsx";
@@ -142,6 +143,7 @@ export default defineGame<Shape>({
   // every pose, at the title and again after every press (2026-12-23: a quarter of a second of the title standing still).
   nextPictures: () => [],
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   views,
   slice,
   cues,
