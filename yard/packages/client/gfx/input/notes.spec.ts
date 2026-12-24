@@ -265,7 +265,7 @@ for (const size of [{ width: 1728, height: 934 }, { width: 1024, height: 768 }, 
       await loadState(page, state, { save: true, taught: ["first-fight"] });
       await hooks(page, (y) => y.settle());
       await hooks(page, (y) => y.clock.freeze());
-      stood[name] = await eachNoteClear(page, name, `kit-${name}-${size.width}`);
+      stood[name] = await eachNoteClear(page, name, `kit-${name}-${size.width}`, size.width < 1000);
     }
     expect(stood["office"], "the kit's note in the office").toContain("kit");
     expect(errors).toEqual([]);
