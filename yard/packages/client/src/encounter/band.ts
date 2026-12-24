@@ -279,13 +279,13 @@ function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState
   else if (s.over === true) lines.push(any ? "The other way was enough." : "It went by.");
   else if (state === "done") lines.push("Done.");
   else if (twoWay) lines.push(`${s.text}: whichever comes first.`);
-  else if (opened !== null) lines.push(`Hit him, or put any symbol here: each is worth ${opened.worth} of his health. What you hit and what you put here add up.`);
+  else if (opened !== null) lines.push(`Any symbol goes here, each worth ${opened.worth} health. What you hit and what you put here add up.`);
   else if (defeat !== undefined && defeat.goal === "defeat") {
     const who = defeatWho(enc, defeat.enemy, defeat.cast);
     // Rule 35: one already down fills it the moment its beat opens.
     if (defeat.done) lines.push(`${s.text}: done already, so this fills when it opens.`);
     else lines.push(who === null ? "Beat that enemy." : words("ko", { name: who }).line);
-    if (onHim !== undefined && !defeat.done) lines.push(`Once every other step is full, any symbol goes here too, each worth ${onHim} of his health.`);
+    if (onHim !== undefined && !defeat.done) lines.push(`Once every other step is full, any symbol goes here too, each worth ${onHim} health.`);
   } else {
     const symbols = s.goals.find((g) => g.goal === "symbols");
     lines.push(symbols?.goal === "symbols" ? takesWords(symbols) : sentence(s.text));

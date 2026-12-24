@@ -77,15 +77,16 @@ export function symbols(count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal
   return { goal: "symbols", accepts: accepts.sort((a, b) => SYMBOLS.indexOf(a) - SYMBOLS.indexOf(b)), count };
 }
 
-/** `symbolWorth`: once every other step of the case is full, any symbol goes on him too, each worth so much of his health (mechanics case/lays.ts). */
+/** `symbolWorth`: once every other step of the case is full, any symbol goes on this one too, each worth so much health (mechanics case/lays.ts). */
 export function defeat(enemy: DefeatTarget, more: Pick<DefeatGoal, "symbolWorth"> = {}): DefeatGoal {
   return { goal: "defeat", enemy, ...more };
 }
 
-/** What a symbol is worth on a man himself, in his health: one number, whoever he is. */
+/** What a symbol is worth on somebody, in health: one number for Acts 1 and 2, and twice it in Act 3, where they stand that much longer. */
 export const A_SYMBOL = 6;
-/** He is the last of the case, and in the end any symbol goes on him too: Captain Royce, the Ragman, the Professor, Victor and Soldier Dace. */
-export const defeatOrLay = (enemy: DefeatTarget): DefeatGoal => defeat(enemy, { symbolWorth: A_SYMBOL });
+export const A_SYMBOL_IN_ACT_3 = 12;
+/** The last of the case, on whom any symbol goes too in the end: Captain Royce, the Ragman, the Professor, Victor and Soldier Dace, and in Act 3 the County Recorder and Matron Pruce. */
+export const defeatOrLay = (enemy: DefeatTarget, worth = A_SYMBOL): DefeatGoal => defeat(enemy, { symbolWorth: worth });
 
 /** A way through a step by something done: `says` is its line, `mark` what its tile shows, `count` how often it is wanted, `pic` its picture where the mark is a word. */
 export function deed(says: string, mark: string, what: Deed, count = 1, pic?: DeedGoal["pic"]): DeedGoal {

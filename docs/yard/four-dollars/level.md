@@ -47,6 +47,8 @@ The strongest player should win 40 to 50 runs of 100 on Hard, one with a person'
 
 Soldier Dace has 210 health on Hard since 2026-12-24, 176 before: once he has been told, any symbol goes on him too, each worth 6 of it, and the 34 more are there so that he is no cheaper for it (`MEN` in `packages/content-noir/src/level.ts`).
 
+The County Recorder and Matron Pruce take symbols the same way since then, each worth 12 of their health, as everybody in Act 3 stands that much longer. So on Hard he has 2.1 times his printed health (1.6 before) and she twice hers (1.4): 303 to 425 and 260 to 364, by the day. At 12 a symbol and no more health both rooms were cheap (16.3 where Every Death in Harrow took 21.4 on the same ten boards).
+
 Ashworth's Mirrors, the Wire Chief, the Croupier, the Mayor's Special and Pruitt's court were raised too and moved by 4 health or less, up or down, on 4 to 8 boards each. The Special and the Croupier went up once more after that (his rake on black), and those two last steps have not been measured.
 
 **Whole runs since.** Both settings play on from the same first fight of Act 2, on Hard:

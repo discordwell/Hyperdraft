@@ -460,7 +460,7 @@ export type NarrateOpts = {
 function opensHim(before: Observation, after: Observation): string | null {
   const his = (o: Observation) => (o.screen.view === "encounter" ? o.screen.enemies.find((e) => e.lays !== undefined) : undefined);
   const him = his(after);
-  return him?.lays === undefined || his(before) !== undefined ? null : `Every other step is full: any symbol goes on ${midSentence(him.name)} now, each worth ${him.lays.worth} of his health.`;
+  return him?.lays === undefined || his(before) !== undefined ? null : `Every other step is full: any symbol goes on ${midSentence(him.name)} now, each worth ${him.lays.worth} health.`;
 }
 
 /** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */
