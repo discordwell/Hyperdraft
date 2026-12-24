@@ -66,6 +66,13 @@ function shortRule(own: Own): string {
  * hunter's rule is a sign (signs.ts).
  */
 export const plateOf = (own: Own): Pick<Own, "says" | "later"> => ({ says: shortRule(own), later: own.later?.split(/[,:]/)[0]!.replace(/\.$/, "") ?? null });
+/** The same on a phone, in one row: all of its line where that is short, or the first thing it says. */
+export function rowOf(own: Own): string {
+  // Its first half alone says nothing.
+  if (own.word === "parts") return "When one falls, others strike harder";
+  const { says } = plateOf(own);
+  return (says.length <= 36 ? says : says.split(/[.,;]/)[0]!).replace(/\.$/, "");
+}
 /** Whom of hers will stay tapped by the plan: each that struck, under a tail nobody can guard; or each that guards and lives, on its hooks. */
 export type Tail = { readonly by: "tail" | "hooks"; readonly on: readonly number[] };
 

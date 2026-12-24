@@ -409,7 +409,7 @@ export function stations(rows: readonly number[], m: Measure): readonly Pt[] {
  */
 export const TIRED = { low: 0.16, nose: 0.26 } as const;
 /** Whether a kin hangs tired in its own place: it cannot block. */
-export const tires = (k: Pick<Kin, "tapped" | "holds">): boolean => k.tapped && k.holds === null;
+export const tires = (k: Pick<Kin, "tapped" | "holds" | "part">): boolean => k.tapped && k.holds === null && !k.part;
 
 // ---- the hunter's own place -------------------------------------------------------------------------------------------------
 
