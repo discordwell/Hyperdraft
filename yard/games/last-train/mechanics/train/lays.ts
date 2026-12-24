@@ -355,6 +355,26 @@ function countsLays(ctx: TrainCtx, card: number): boolean {
 }
 
 /**
+ * The lays over a loaded carriage whose card comes back cheaper to play (All Change!), which who thinks a turn through
+ * weighs with its plays, for each gives another: the first copy of each kind of the hand on the first such carriage that is
+ * alight, on the first and on the last.
+ */
+export function swapMenu(ctx: TrainCtx): string[] {
+  if (!held(ctx, "swingLay").some((h) => h.rule.less !== undefined)) return [];
+  const loaded = openFlatcars(ctx).filter((f) => ctx.s.cars[at(f)] !== undefined);
+  const alight = loaded.find((f) => ctx.s.alight[String(ctx.s.cars[at(f)])] !== undefined);
+  const over = [...new Set([alight, loaded[0], loaded.at(-1)])].flatMap((f) => f ?? []);
+  const energy = ctx.port.energy();
+  const kinds = new Set<string>();
+  return ctx.port.hand().flatMap((h) => {
+    const kind = `${h.key}:${ctx.port.card(h.uid).tier}`;
+    if (kinds.has(kind) || layCost(ctx, h.uid) > energy) return [];
+    kinds.add(kind);
+    return over.map((flatcar) => layPayload({ card: h.uid, flatcar }));
+  });
+}
+
+/**
  * The lays worth making before the turn ends: where another card of the hand counts them, the first copy of each kind on
  * the first free flatcar and on the last. Any other card is laid as well with the end of the turn, which lists it.
  */

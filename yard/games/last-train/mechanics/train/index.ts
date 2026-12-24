@@ -33,7 +33,7 @@ import { trainCheck } from "./data.ts";
 import { namerOf, parsePayload, trainPayloads } from "./payload.ts";
 import { aimMenu, aimPayload, aimProblem, aimedAt, aloft, setAim } from "./aim.ts";
 import { FLING_TYPED, fling, flingMenu, flingPayload, flingProblem, flungAt } from "./fling.ts";
-import { lay, layCost, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, liftOf, liftProblem, moveCarriage, moveMenu, moveName, moveOf, moveProblem, movesRead } from "./lays.ts";
+import { lay, layCost, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, liftOf, liftProblem, moveCarriage, moveMenu, moveName, moveOf, moveProblem, movesRead, swapMenu } from "./lays.ts";
 import { closeUp } from "./places.ts";
 import { cinderCount } from "./family/load.ts";
 import { cinderHit, costsLess, goesTo, healthFor, playCost } from "./family/play.ts";
@@ -259,8 +259,8 @@ const typed: Mechanic<TrainState, TrainRun> = {
   },
   acts: {
     menu: (es, s) => [...aimMenu(ctxOf(es, s)), ...moveMenu(ctxOf(es, s)), ...layMenu(ctxOf(es, s))],
-    // A Cinder thrown out of the pan is a card played; the sight and the lays are none.
-    play: { is: (payload) => flungAt(payload) !== null, menu: (es, s) => flingMenu(ctxOf(es, s)) },
+    // A Cinder thrown out of the pan is a card played; the sight and the lays are none, but one that gives a card to play is weighed with them.
+    play: { is: (payload) => flungAt(payload) !== null, menu: (es, s) => [...flingMenu(ctxOf(es, s)), ...swapMenu(ctxOf(es, s))] },
     problem: (es, s, payload) => {
       const ctx = ctxOf(es, s);
       const [laid, lifted, moved, flung] = [layOf(payload), liftOf(payload), moveOf(payload), flungAt(payload)];
