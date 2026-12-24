@@ -1,21 +1,25 @@
 {
-  "seed": 116,
+  "seed": 20343,
   "later": "Do anything else you like, then end your turn.",
   "steps": [
-    { "say": "Play Chief Sato, who can break into their cells.", "do": { "kind": "play", "card": "Chief Sato" } },
-    { "say": "Break into the cell, though its card may be a lie, a trap.", "do": { "kind": "run", "at": ["cell/1", "cell/2", "cell/3", "cell/4"] }, "or": [{ "kind": "run" }] },
-    { "say": "They shut a door, so pay to break it.", "do": { "kind": "break" },
+    { "say": "Play Agent No-Name, who can break their door.", "do": { "kind": "play", "card": "Agent No-Name" } },
+    { "say": "Break into the cell, though its card may be a lie, a trap.", "do": { "kind": "run", "at": ["cell/1", "cell/2", "cell/3", "cell/4"], "came": "steal" },
+      "or": [{ "came": "steal" }, { "came": "steal", "by": "foe" }],
       "else": [
-        { "say": "Break in once more, and this time break the door.", "do": { "kind": "run" } },
-        { "say": "You cannot pay for this one, so turn back.", "do": { "kind": "back" } }
-      ] },
-    { "say": "Open the cell, and steal a monster or lose cards to a lie.", "do": { "kind": "open" }, "if": { "run.office": false },
-      "else": [
+        { "say": "The door is closed, so pay to break it.", "do": { "kind": "break" } },
+        { "say": "Open the cell, for a monster to steal or a lie.", "do": { "kind": "open" }, "if": { "run.office": false } },
         { "say": "The guards’ hand lies here, so look at a card of it.", "do": { "kind": "open" } },
-        { "say": "Pay for this door too.", "do": { "kind": "break" } },
-        { "say": "Break in once more, and this time go to the end.", "do": { "kind": "run" } },
         { "say": "You cannot pay for this one, so turn back.", "do": { "kind": "back" } }
       ] },
-    { "say": "Every lie costs you cards from your hand, so draw a new one.", "do": { "kind": "draw" } }
+    { "say": "Break in again, because 9 points win the match.", "do": { "kind": "run", "at": ["cell/1", "cell/2", "cell/3", "cell/4"], "came": "lie" },
+      "or": [{ "came": "lie" }, { "came": "lie", "by": "foe" }],
+      "else": [
+        { "say": "The door is closed, so pay to break it.", "do": { "kind": "break" } },
+        { "say": "Open the cell, for a monster to steal or a lie.", "do": { "kind": "open" }, "if": { "run.office": false } },
+        { "say": "The guards’ hand lies here, so look at a card of it.", "do": { "kind": "open" } },
+        { "say": "You cannot pay for this one, so turn back.", "do": { "kind": "back" } }
+      ] },
+    { "say": "That was a lie, so draw a card, or you run out and lose.", "do": { "kind": "draw" }, "or": [{ "kind": "end_turn" }],
+      "else": [{ "say": "That was a lie, so end your turn and draw in the next.", "do": { "kind": "end_turn" } }] }
   ]
 }

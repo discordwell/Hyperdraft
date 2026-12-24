@@ -20,10 +20,11 @@ it('turns the words of a card of theirs to who reads them, and of what they burn
   expect(game.about!({ ...theirs, now: 3 }, '2', board).text).toBe(`${theirs.across} (Now: 3)`);
 });
 
-it('says what a trap of theirs would do to you', () => {
+it('says what a trap of theirs would do to you, and names none that would have sprung by now', () => {
   const side = { traps_unseen: [
-    { name: 'Jaws', text: 'When the enemy plays a minion, deal 4 damage to it.', across: 'When you play a minion, they deal 4 damage to it.', left: 2 }] } as unknown as Side;
-  expect(maybe(side)).toBe('It may be:\nJaws (2 left): When you play a minion, they deal 4 damage to it.');
+    { name: 'Jaws', text: 'When the enemy plays a minion, deal 4 damage to it.', across: 'When you play a minion, they deal 4 damage to it.', left: 2, may: ['7'] },
+    { name: 'Snare', text: 'When an enemy minion attacks, it goes back.', left: 1, may: ['8'] }] } as unknown as Side;
+  expect(maybe(side, '7')).toBe('It may be:\nJaws (2 left): When you play a minion, they deal 4 damage to it.');
 });
 
 it('draws the signs of a card of theirs as it draws yours', () => {

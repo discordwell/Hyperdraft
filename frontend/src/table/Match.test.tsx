@@ -630,19 +630,16 @@ describe('a match in the page', () => {
     });
   });
 
-  // The Ability of a Benched Pokémon took three touches: the card, the only line of its menu, and that again (2026-12-22).
-  it.each([[undefined, 2], [() => 'Roar: draw a card', 1]])('the only line of a touched thing\'s menu takes one press where the game reads it out, and else two', async (lone, presses) => {
-    vi.mocked(loadGame).mockResolvedValue(defineGame({ ...small, lone } as unknown as Parameters<typeof defineGame>[0]));
+  it('the only line of a touched thing\'s menu is pointed out by a finger and then taken', async () => {
     first = page([step(0, board({ you: { hand: ['bolt'], units: ['cub'] }, cards: { ...board().cards, cub: { name: 'Cub' } } }))], { moves: [...MOVES, move('roar', { source: 'cub', kind: 'power', label: 'Roar' })] });
     await sit();
     const touch = (el: HTMLElement) => { under(el); point('pointerdown', el, 5, 5, 'touch'); point('pointerup', el, 5, 5, 'touch'); fireEvent.click(el, { detail: 1 }); };
     touch(screen.getByLabelText('Cub'));
     const line = await screen.findByRole('button', { name: /^Roar/ });
     await act(() => new Promise((done) => { setTimeout(done, 320); })); // a button does not answer the touch that brought it up
-    for (let i = 1; i <= presses; i++) {
-      expect(moves()).toEqual([]);
-      touch(line);
-    }
+    touch(line);
+    expect(moves()).toEqual([]);
+    touch(line);
     await waitFor(() => expect(moves()).toEqual(['roar']));
   });
 
@@ -1102,6 +1099,25 @@ describe('a match in the page', () => {
       const note = await screen.findByText('Needs 3 mana'), at = new DOMRect(parseFloat(note.style.left), parseFloat(note.style.top), 160, 40);
       expect([meets(at, END), meets(at, LIFE)]).toEqual([false, false]);
     });
+
+    // It stood in the window's upper left corner, over the game's name, whenever the mouse had lain on the card before (critic-9c, 2026-12-24).
+    it('why a card cannot be played stands at that card, also when the mouse has read it first', async () => {
+      vi.mocked(loadGame).mockResolvedValue({ ...small, refusal: (own) => own[0].why_not!, Board: () => <><Stat of="you.life" className="life" /><Small /></> });
+      await sit();
+      const rock = screen.getByLabelText('Rock'), field = screen.getByLabelText('Your field');
+      const note = () => document.querySelector<HTMLElement>('.t-note');
+      under(rock);
+      point('pointerover', rock, 40, 760);
+      point('pointermove', rock, 40, 760);
+      await act(() => new Promise((done) => { setTimeout(done, 330); }));
+      point('pointerdown', rock, 40, 760);
+      point('pointerup', window, 40, 760);
+      under(field);
+      point('pointermove', window, 200, 300);
+      point('pointerover', field, 200, 300);
+      await waitFor(() => expect(note()).toHaveTextContent('Needs 3 mana'));
+      expect(note()!.style.top).not.toBe('');
+    });
   });
 
   // On a slow phone the card's sheet opened under a drag, and the drag was lost (2026-12-22).
@@ -1190,6 +1206,40 @@ describe('a match in the page', () => {
   });
 
   // The owner: "If I pick a card I should be able to drop it back in my hand unless I've moved it into the play area".
+  // SCP: "Break in past one door" let go on the cell behind the door went back without a word (2026-12-24).
+  describe('a place that answers for another one', () => {
+    const drag = (el: Element, type = 'mouse', card = 'Bolt') => {
+      point('pointerdown', screen.getByLabelText(card), 10, 200, type);
+      under(el);
+      point('pointermove', window, 40, 100, type);
+      point('pointermove', window, 50, 20, type);
+      point('pointerup', window, 50, 20, type);
+    };
+    const said = () => document.querySelector('.t-note')?.textContent;
+    beforeEach(() => {
+      vi.mocked(loadGame).mockResolvedValue({ ...small, leads: (spot, spots) => (spot === 'place:field' ? [...spots.keys()][0] ?? null : null) });
+    });
+
+    it.each(['mouse', 'touch'])('takes the card as that one does: %s', async (type) => {
+      await sit();
+      drag(screen.getByLabelText('Your field'), type);
+      await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+    });
+
+    it('gives the reason of that one, and where nothing has a reason it is said where the card goes', async () => {
+      const den = move('no', { source: 'bolt', targets: ['rock'], why_not: 'Not this one' });
+      first = page([step(0, board())], { moves: [MOVES[0], move('rock-kiln', { source: 'rock', placement: 'kiln' }), den] });
+      vi.mocked(loadGame).mockResolvedValue({ ...small, leads: (spot, spots) => (spot === 'place:field' && spots.has('thing:rock') ? 'thing:rock' : null), elsewhere: () => 'This goes into the kiln' });
+      await sit();
+      drag(screen.getByLabelText('Your field'));
+      await waitFor(() => expect(said()).toBe('Not this one'));
+      fireEvent.keyDown(window, { key: 'Escape' });
+      drag(screen.getByLabelText('Their field'), 'mouse', 'Rock');
+      await waitFor(() => expect(said()).toBe('This goes into the kiln'));
+      expect(moves()).toEqual([]);
+    });
+  });
+
   describe('a click or a tap never spends a card', () => {
     const cards = { ...board().cards, cub: { name: 'Cub', health: 2 }, owl: { name: 'Owl' } };
     const all = [

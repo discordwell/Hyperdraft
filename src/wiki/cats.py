@@ -101,7 +101,7 @@ MANUAL = (
         "Who: {{head}}one of your cats, {{friend}}one out of the basket, {{steal}}one of theirs comes over, {{off}}one runs off, {{on}}they run on to the next place, "
         "{{swap}}all at that place change houses, {{both}}it eats in both houses, {{home}}it stays with its owner.",
         "And: {{signpost}}you say where, {{peek}}you see their hand, {{peek:quilt}}they see yours, {{secret}}nobody is told the place, {{hushed}}the other cat's power does nothing.",
-        "In a trick: {{tag:{ROOM}}}how good a cat is now. {{swift}}Sleek, {{heavy}}Fluffy, {{alley}}Scrappy and {{masked}}Sneaky are the four breeds. {{high}}The bigger number wins, "
+        "In a trick: {{tag:{ROOM}}}how good a cat is now. The four breeds: {{swift}}Sleek, {{heavy}}Fluffy, {{alley}}Scrappy, {{masked}}Sneaky. {{high}}The bigger number wins, "
         "or {{low}}the smaller, when a Scrappy cat leads. {{brass:=}}The numbers are the same: the cat that led wins. {{beats:{BOWL}/{FULL}}}Your cat beats {BOWL} of the {FULL} cats they may answer with.",
         "At a place: {{points:{BOWL}}}the points it gives now, {{helps:+{COUCH}}}how much better the couch makes the cats of its house, {{mouths}}how many eat at the bowl and how many it holds, "
         "{{ring}}the place this trick is for.",

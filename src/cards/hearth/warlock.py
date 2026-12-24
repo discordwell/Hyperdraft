@@ -123,8 +123,8 @@ spell(W, "last_fire", "The Last Fire", 8, "Melt your whole hearth. Deal 2 damage
 
 def _gate(g, me, m, t, left=3):
     if len(g.sides[me].board) < 6:
-        g.question(me, "demon_gate", "Who steps out of the fire?", cards=stones(g, me, lambda c: c.d.kind == "minion"),
-                   note=left, skip="No more", into="table")
+        small = sorted(stones(g, me, lambda c: c.d.kind == "minion"), key=lambda c: c.d.atk + c.d.hp)  # whoever takes them as they come ends with the greatest
+        g.question(me, "demon_gate", "Who steps out of the fire?", cards=small, note=left, skip="No more", into="table")
 
 
 def _stepped(g, me, ask, id):

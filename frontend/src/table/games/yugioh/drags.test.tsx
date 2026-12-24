@@ -156,3 +156,20 @@ it('a spell drawn straight up out of the hand is played, and laid face-down besi
   point('pointerup', window, 704, 200, 'mouse');
   await waitFor(() => expect(sent).toEqual(['play:Pot of Greed:']));
 });
+
+/** 2026-12-24: a king let go over ATTACK jumped back into the hand and asked whom to give up for him, with one monster there. */
+describe('a king', () => {
+  const lay = () => draw(thing('Mobius the Frost Monarch'), () => place('atk'), 'mouse');
+  it('takes the only monster there is to give up', async () => {
+    await sit('king');
+    lay();
+    await waitFor(() => expect(sent).toEqual(['summon:Mobius the Frost Monarch:Sangan']));
+  });
+  it('asks for one of two', async () => {
+    await sit('kings');
+    lay();
+    await later(600);
+    expect(sent).toEqual([]);
+    expect([...document.querySelectorAll('.t-board [data-thing][data-can=spot]')].map((e) => e.getAttribute('data-thing')).sort()).toEqual(['Sangan', 'Stealth Bird']);
+  });
+});

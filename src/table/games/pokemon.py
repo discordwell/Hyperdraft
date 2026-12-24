@@ -305,7 +305,16 @@ class Pokemon(TableGame):
             for o in a.options:
                 cards[o]["copies_here"] = there[g.cards[o].name]
         return {"words": a.prompt, "where": a.where, "options": list(a.options), "picked": picked, "source": a.source or None,
-                "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": looked, "lay": laid(a)}
+                "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": looked, "lay": laid(a),
+                "final": [o for o in a.options if Pokemon._passes_on(g, a.seat, o)]}
+
+    @staticmethod
+    def _passes_on(g: Game, me: int, option: str) -> bool:
+        """Whether the other side moves after this answer, or nobody does: then it cannot be taken back."""
+        after = g.copied()
+        after.quiet = True
+        C.make(after, ("pick", option))
+        return C.mover(after) != me
 
     @staticmethod
     def _mon(g: Game, me: int, m: Mon, cards: dict[str, Any]) -> str:

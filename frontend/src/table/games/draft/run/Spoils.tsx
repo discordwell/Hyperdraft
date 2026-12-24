@@ -18,7 +18,7 @@ const DRAWN_MS = 90;
 /** Where the beaten one sits; on a phone they are not to be seen, but that is the corner they are in. */
 const seatOf = (root: HTMLElement | null): DOMRect => root?.querySelector('.dr-window .dr-bust')?.getBoundingClientRect() ?? new DOMRect(innerWidth - 60, 30, 44, 62);
 
-export function Spoils({ run, does, show }: PartProps<Settled>) {
+export function Spoils({ run, does, show }: Omit<PartProps<Settled>, 'onSkip'>) {
   const { name, cards } = run.spoils!;
   const watch = run.guest !== null;
   const [held, setHeld] = useState<string | null>(null);
