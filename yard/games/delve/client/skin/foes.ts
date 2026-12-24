@@ -6,7 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_NOTCH, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { COMES_UP, DIGS_IN, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_NOTCH, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP, WOKEN_UP } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -75,6 +75,8 @@ const BLOWS = {
 
   /** Home first; then its mattock goes into the ground at its feet, and again, and it goes down after it. */
   burrow: { keys: [[0,STILL],[.4,STILL],[.5,{arm:150,wrist:-160,tilt:10}],[.58,{arm:34,wrist:-140,tilt:-30,low:3},fall],[.68,{arm:146,wrist:-160,tilt:6}],[.76,{arm:34,wrist:-140,tilt:-28},fall],[.86,{arm:140,tilt:4}],[.95,{arm:40,tilt:-24},fall],[1,STILL]] },
+  /** Down with its forepaws into the ground at its feet, again and again, a little deeper each time. */
+  scrape: { keys: [[0,STILL],[.14,{tilt:9,nod:6}],[.26,{tilt:-7,low:3,nod:-12},fall],[.38,{tilt:5,low:2}],[.5,{tilt:-8,low:5,nod:-14},fall],[.62,{tilt:4,low:4}],[.74,{tilt:-8,low:7,nod:-16},fall],[.88,{tilt:0,low:8,nod:-10}],[1,STILL]] },
   /** Its mattock comes out first, over its head; then it shakes the earth off, and stands. */
   erupt: { keys: [[0,STILL],[.02,{arm:172,wrist:-70,tilt:2}],[.31,{arm:168,wrist:-80,tilt:9}],[.38,{tilt:-9}],[.44,{tilt:7}],[.5,{arm:60,tilt:-4,wrist:-120}],[.62,STILL],[1,STILL]] },
 
@@ -164,7 +166,7 @@ export const BLOW: Readonly<Record<BlowName, Motion<Blow>>> = BLOWS;
 /** Each foe's blow, and what it does when it strikes at no one. A foe with no row takes its family's (cast.ts). */
 export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
   wolf: ["bite", "howl"], dam: ["bite", "howl"], gnawer: ["nip", "howl"], hungry: ["gulp", "howl"], hound: ["gore", "howl"], thief: ["snatch", "howl"],
-  bear: ["maul", "roar"], thaw: ["gore", "roar"],
+  bear: ["maul", "roar"], badger: ["maul", "roar"], thaw: ["gore", "roar"],
   stone: ["slam", "stand"], ringstone: ["slam", "stand"], tor: ["slam", "stand"], pebble: ["roll", "stand"],
   noonman: ["chop", "stand"], delver: ["chop", "stand"], delver2: ["chop", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
   hod: ["jab", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"], kinggold: ["fist", "dons"],
@@ -219,6 +221,8 @@ export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; reado
   [GOES_UNDER]: { blow: "burrow", held: 1 },
   [COMES_UP]: { blow: "erupt", held: .5, there: true, stays: .96 },
   [WAKES_UP]: { blow: "rouse", held: WOKEN.held },
+  [DIGS_IN]: { blow: "scrape", held: 1 },
+  [WOKEN_UP]: { blow: "roar", held: 1, ms: 520 },
   [FREEZES]: { blow: "breathe", held: .8 },
   [DIGS_SEAM]: { blow: "dig", held: .66, short: .55 },
 };

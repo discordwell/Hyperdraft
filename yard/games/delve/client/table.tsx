@@ -18,6 +18,7 @@ import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" wi
 import { game } from "../content/index.ts";
 import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
 import { IDS as ACT_ONE } from "../content/act1/index.ts";
+import { BADGER } from "../content/act1/foes.ts";
 import { GOLD, HOUSE, KING, KINGS } from "../content/act3/index.ts";
 import { bareBlow, goldAhead } from "./gold.tsx";
 import type { GoldSeen } from "./gold-moves.ts";
@@ -1072,7 +1073,7 @@ function statusNote(id: string): string {
 }
 
 /** The mark of what a foe's own rule does in its move's place (2026-12-22, course/index.ts `ASIDE_TEXT`), as its sign has it (signs.tsx). */
-const OWN_MARK: Readonly<Record<string, GlyphName>> = { eats: "claim", fells: "jaws" };
+const OWN_MARK: Readonly<Record<string, GlyphName>> = { eats: "claim", fells: "jaws", beds: "asleep" };
 
 const hitLine = (p: { readonly hits: number; readonly perHit: number }): string => (p.hits > 1 ? `It hits you ${p.hits} times for ${p.perHit}.` : `It hits you for ${p.perHit}.`);
 
@@ -1385,6 +1386,18 @@ export function withSnaps(over: Intent | null, snaps: readonly HitPart[] = []): 
   return { chips: [...chips, ...snaps.map(({ n, times }): IntentChip => ({ glyph: "snap", n, times, tip: snapWords(n, times) }))], unread: false };
 }
 
+/**
+ * The head of a foe that sleeps on under the row as laid (2026-12-24, as asked: "heart with what he heals and zZ are one
+ * sign", and "what he hits for if he is woken now is the second, in the rose of a blow that is not certain yet"). One the row
+ * wakes has his blow alone, as any foe.
+ */
+export function asleepHead(over: Intent | null, asleep: { readonly woken: number } | undefined): Intent | null {
+  if (asleep === undefined || over === null || over.unread || !over.chips.every((c) => c.glyph === "health")) return over;
+  return { ...over, chips: [...over.chips.map((c): IntentChip => ({ ...c, ends: "asleep", tip: `Asleep. ${c.tip}` })), { glyph: "hit-later", n: asleep.woken, times: 1, later: true, tip: `A hit or any noise wakes him, and he hits you for ${asleep.woken} this turn.` }] };
+}
+/** Whether a head shows its foe asleep. */
+export const sleepsOn = (over: Intent | null): boolean => over?.chips.some((c) => c.ends === "asleep") === true;
+
 /** What a snap over a foe's head says. */
 export const snapWords = (n: number, times: number): string =>
   times === 1 ? `It hits you back for ${n} when a card you laid hits it. A wall to the left of that card stops it.` : `It hits you back for ${n} each time a card you laid hits it, ${times} times in this Work. A wall to the left of those cards stops it.`;
@@ -1496,11 +1509,11 @@ export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
 }
 
 /**
- * The Lake Serpent's coils, or the King's notches, as the health bar is cut at them; and with one who waits with this boss
+ * The Lake Serpent's coils, or the King's notches or the Badger's, as the health bar is cut at them; and with one who waits with this boss
  * the notch at which he steps in front of him, "the same notch as The King's" (as asked, 2026-12-23), whose lowest it is.
  */
 export const cutOf = (f: CourseView["foes"][number] | undefined, max: number, low?: number): { readonly part?: number } =>
-  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : f?.ask === "kinghouse" ? { part: max / HOUSE.parts } : f?.ask === "kinggold" ? { part: max / GOLD.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
+  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : f?.ask === "kinghouse" ? { part: max / HOUSE.parts } : f?.ask === "kinggold" ? { part: max / GOLD.parts } : f?.ask === "badger" ? { part: max / BADGER.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
 
 /** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
 export type Reaching = { readonly name: string; readonly whole: boolean };

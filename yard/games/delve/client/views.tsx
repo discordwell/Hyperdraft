@@ -78,9 +78,9 @@ import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { EventPlace } from "./places.tsx";
-import { KingPage } from "./king-page.tsx";
+import { BossPacks } from "./boss-page.tsx";
 import { KingSign } from "./king-sign.tsx";
-import { kingAsked, kingStartOf, leaveKing } from "./king.ts";
+import { bossAsked, leaveBoss, startOf } from "./boss-start.ts";
 import { Climbs, LitHouse, isClimbWhole, useClimb, useEndingAhead, useLights } from "./climb.tsx";
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
@@ -954,8 +954,8 @@ export const ENDING = { won: "Your house is still standing.", lost: "The King’
 
 /** The ending's one press to the next run, won or lost (ui/Again.tsx says the difficulty after it, 2026-12-22). */
 export const AGAIN_WORDS = "Defend the house again";
-/** The same of a run that set out at the last fight (king.ts), however it ended. */
-const KING_AGAIN = "Fight him again";
+/** The same of a run that set out at a boss (boss-start.ts), however it ended. */
+const BOSS_AGAIN = "Fight him again";
 
 /**
  * The fight Wren fell in, by the pack's record of the run's last fight (engine.tsx `fellIn`): its name, and the kind of
@@ -1000,8 +1000,8 @@ export const CREDITS = ["Made with Claude.", "Thank you for playing."] as const;
 /** The run's end as its page lays it out. */
 function useLastDig(o: DelveObs | null, box: Props["box"]) {
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
-  // One that set out at the last fight (king.ts) goes on to the same again, or to the page with its packs: never to a new run.
-  const setOut = kingStartOf(o);
+  // One that set out at a boss (boss-start.ts) goes on to the same again, or to the page with its packs: never to a new run.
+  const setOut = startOf(o);
   const offer = useEndingOffer(won, o?.inner.run.difficulty ?? "regular") && setOut === null;
   // The wager a run lost in Act 3 laid out (the coordinator, 2026-12-23): over the way to the next run with none, which
   // stays first and waits for nothing. It is set down there once, a moment after the page.
@@ -1056,8 +1056,8 @@ function Ending(props: Props) {
   const ways = (credits: boolean) => (
     <div data-region="ways" className="row" style={{ gap: phone ? 8 : 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
       {setOut !== null ? (
-        <TipButton words={{ title: KING_AGAIN, line: "Before The King's hall once more, with the same pack." }} data-control="again" data-move-on="new-run" style={again} onClick={() => props.send({ kind: "start", name: setOut })}>
-          {KING_AGAIN}
+        <TipButton words={{ title: BOSS_AGAIN, line: `Before ${setOut.boss.before} once more, with the same pack.` }} data-control="again" data-move-on="new-run" style={again} onClick={() => props.send({ kind: "start", name: setOut.name })}>
+          {BOSS_AGAIN}
         </TipButton>
       ) : (
         <>
@@ -1071,7 +1071,7 @@ function Ending(props: Props) {
         </button>
       )}
       <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={quiet} onClick={() => props.send({ kind: "title" })}>
-        {setOut !== null && kingAsked() !== null ? "Other packs" : "Back to the title"}
+        {setOut !== null && bossAsked() !== null ? "Other packs" : "Back to the title"}
       </button>
     </div>
   );
@@ -1522,10 +1522,10 @@ function AtTheEntrance(props: { readonly children: ReactNode; /** Its page's siz
   </div>;
 }
 
-/** The title, or at the last fight's own address the page that lays out three packs for it (king.ts). */
+/** The title, or at a boss's own address the page that lays out three packs for him (boss-start.ts). */
 function Entrance(props: Props) {
-  const [atKing, setAtKing] = useState(kingAsked);
-  if (atKing !== null) return <KingPage box={props.box} way={atKing} send={props.send} onTitle={() => (leaveKing(), setAtKing(null))} />;
+  const [boss, setBoss] = useState(bossAsked);
+  if (boss !== null) return <BossPacks box={props.box} boss={boss} send={props.send} onTitle={() => (leaveBoss(), setBoss(null))} />;
   return <AtTheEntrance size={props.box.size}><Title /></AtTheEntrance>;
 }
 
