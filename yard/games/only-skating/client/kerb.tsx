@@ -82,19 +82,14 @@ export function Tail(props: { readonly children: ReactNode; readonly small?: tru
 }
 
 /** What stands for a thing of hers where the look has no picture of it. */
-const DRAWN = { nuts: "gold", deck: "deck", book: "map" } as const;
-/** One of the things she owns, on the kerb: what it is a picture of, `w` wide. */
+const DRAWN = { nuts: { glyph: "gold" }, deck: { glyph: "deck" }, book: { glyph: "map" }, help: { letter: "?" }, radio: { letter: "≡" } } as const;
+/** One of the things she owns, as a sign: what it is a picture of, `w` wide. */
 export function KerbSign(props: { readonly of: keyof typeof DRAWN; readonly w: number; readonly h: number; readonly style?: CSSProperties }) {
   const url = usePiece(props.of);
-  if (url === null) return <Glyph name={DRAWN[props.of]} size={Math.min(props.w, props.h)} />;
+  const drawn = DRAWN[props.of], px = Math.min(props.w, props.h);
+  if (url === null) return "glyph" in drawn ? <Glyph name={drawn.glyph} size={px} /> : <span aria-hidden="true" style={{ width: props.w, fontSize: px, lineHeight: 1, textAlign: "center" }}>{drawn.letter}</span>;
   return <img src={url} alt="" draggable={false} data-kerb-sign={props.of} style={{ display: "block", flex: "none", width: props.w, height: props.h, objectFit: "contain", ...props.style }} />;
 }
-/** The radio and the scrap with a question on it, for the sheet that lays them on the shell's own two buttons. */
-export const useShellSigns = (): CSSProperties => {
-  const radio = usePiece("radio"), help = usePiece("help"), url = (at: string | null): string => (at === null ? "none" : `url("${at}")`);
-  return { ["--radio" as string]: url(radio), ["--help" as string]: url(help) };
-};
-
 // ---- her health ---------------------------------------------------------------------------------------------------------------
 
 /** What one plaster stands for. */

@@ -26,6 +26,7 @@ import { game } from "../content/index.ts";
 import { placeNow } from "./bar.tsx";
 import { KERB_H, Tail } from "./kerb.tsx";
 import { KerbBar } from "./kerb-bar.tsx";
+import { MapOver, mapRoom } from "./map-over.tsx";
 import { FixNotes, OfferNotes, PartNote, offerNotes } from "./pops.tsx";
 import { PAGE_CARD, cardMost, pickSize } from "./page-card.ts";
 import { PageCard } from "./pick.tsx";
@@ -203,11 +204,11 @@ function Run(props: Props) {
   const o = pageObs(m);
   const map = layerOf(m).map;
   const band = bandOf(o);
-  const r = under(props, band === undefined ? {} : { bottom: band });
+  const whole = mapRoom(props.box), r = { w: whole.w, h: whole.h - (band === undefined ? 0 : band + PAD) };
   return (
     <>
-      <KerbBar {...props} map={false} />
-      <div data-region="run" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }}>
+      <KerbBar {...props} />
+      <div data-region="run" style={{ position: "absolute", left: 0, top: 0, width: r.w, height: r.h }}>
         {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o.run, m.came)} bound={offTo(m.shown, m.obs)} />}
         {o !== null && (
           <div style={{ position: "absolute", left: 16, top: 12 }}>
@@ -220,13 +221,9 @@ function Run(props: Props) {
   );
 }
 
-/** The act's page, opened over any page (the map drawer): looked at, nothing taken from it. */
+/** The act's page over any page of the run (map-over.tsx). */
 function MapDrawer(props: Props) {
-  const o = pageObs(props.model);
-  const map = layerOf(props.model).map;
-  if (o === null || map === undefined) return null;
-  // The drawer is a column at the page's side (the shell's Drawer, at most 384 wide): the act runs down it.
-  return <ZineMap map={map} open={{}} w={320} h={Math.max(480, props.box.size.h - 140)} act={o.run.act} reads={readsOf(o.run, props.model.came)} />;
+  return <MapOver {...props}>{({ room, ...map }) => <ZineMap {...map} w={room.w} h={room.h} />}</MapOver>;
 }
 
 // ---- a Rest: rest, or fix a card --------------------------------------------------------------------------------------------

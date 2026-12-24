@@ -18,6 +18,9 @@ import { DEALS_MS, HOLDS } from "./turns.ts";
 /** The copy of a thing, and where it stood. */
 type Lifted = { readonly copy: HTMLElement; readonly at: Rect; readonly from: HTMLElement; readonly rest: readonly HTMLElement[] };
 
+/** Her deck's sign (corner.tsx): where a card she takes goes. */
+const DECK = `[data-region="corner"] [${ATTR.control}="${CONTROL.deck}"]`;
+
 /** Marks a page reads its controls by, which a picture of one must not have. */
 const MARKS = /^(id|tabindex|role|aria-.*|data-(action-key|control|zone|thing|region|tip.*|value.*|card-uid|page))$/;
 
@@ -104,7 +107,7 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     pressed.current = null;
     const bar = over.closest('[data-region="run-bar"]') ?? over.parentElement!;
     const sticks = gives === "card" ? document.querySelector("[data-next-sticker]") : null;
-    const goal = sticks ?? (gives === "card" ? bar.querySelector(`[data-control="${CONTROL.deck}"]`) : bar);
+    const goal = sticks ?? (gives === "card" ? document.querySelector(DECK) : bar);
     if (goal === null) return;
     const to = designRect(goal), at = thing.at, small = (sticks !== null ? to.w * 0.8 : gives === "card" ? 24 : PART) / at.w;
     // Her parts end where the bar's own room does, the newest last.
@@ -166,7 +169,7 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
   // It is there: the deck knocks as it counts, and a part as it is on.
   useLayoutEffect(() => {
     const bar = layer.current?.closest('[data-region="run-bar"]');
-    if (had !== null && deck > had.deck && pace > 0) knock(bar?.querySelector(`[data-control="${CONTROL.deck}"]`), PACE.letGo * pace);
+    if (had !== null && deck > had.deck && pace > 0) knock(document.querySelector(DECK), PACE.letGo * pace);
     if (had !== null && parts > had.parts && pace > 0) knock(bar?.querySelector('[data-region="parts"] > :last-child'), PACE.letGo * pace);
     if (shown !== null) had = { deck, parts, place };
   }, [deck, parts, place]);
@@ -227,7 +230,7 @@ function deal(pace: number, after: number): () => void {
     removeEventListener("keydown", all, true);
   };
   const all = (e: Event): void => {
-    if (e.target instanceof Element && e.target.closest('[data-region="run-bar"]') !== null) return;
+    if (e.target instanceof Element && e.target.closest('[data-region="run-bar"], [data-region="corner"]') !== null) return;
     e.preventDefault();
     e.stopPropagation();
     end();

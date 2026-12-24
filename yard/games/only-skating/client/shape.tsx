@@ -511,6 +511,8 @@ export const CONTROL = {
   draw: "draw-pile",
   discard: "discard-pile",
   map: "map",
+  /** The wiki's sign, by the name the shell gives its way in on every page. */
+  wiki: "rules",
   toTitle: "to-title",
   newRun: "new-run",
   continueRun: "continue",

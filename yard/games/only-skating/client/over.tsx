@@ -5,26 +5,27 @@
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { KERB_H } from "./kerb.tsx";
-import { marginOf } from "./margins.ts";
+import { KERB_H, PHONE_KERB_H } from "./kerb.tsx";
+import { marginOf, underCorner } from "./margins.ts";
 import type { EndingKey, Model, Shape } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
 import { bibleScene, pictureOf } from "./slice.tsx";
 
 type Props = ViewProps<Shape>;
 
-/** What a page keeps over and under what stands on it, and between two of them; its sides are the margin's (margins.ts). */
+/** What a page keeps under what stands on it, and between two of them; its sides are the margin's (margins.ts). */
 export const PAD = 16;
 
-/** The region over the kerb, less a band of `bottom` px at its foot. */
+/** The region between the signs at the page's top and the kerb, less a band of `bottom` px at its foot. */
 export const under = (props: Props, opts: { readonly bottom?: number } = {}): Rect => {
-  const { w, h } = props.box.size, x = marginOf(w, false);
-  return { x, y: PAD, w: w - 2 * x, h: h - KERB_H - 2 * PAD - (opts.bottom === undefined ? 0 : opts.bottom + PAD) };
+  const { w, h } = props.box.size, phone = props.box.form === "phone", x = marginOf(w, phone), y = underCorner(w, phone), pad = phone ? PHONE.edge : PAD;
+  return { x, y, w: w - 2 * x, h: h - (phone ? PHONE_KERB_H : KERB_H) - y - pad - (opts.bottom === undefined ? 0 : opts.bottom + pad) };
 };
 
 /** Each picture of the scenes the run plays now (core `MapView.scenes`), in order: its art key, and its lines by who says them. */
