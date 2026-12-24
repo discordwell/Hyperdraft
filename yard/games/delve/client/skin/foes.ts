@@ -42,8 +42,12 @@ const BLOWS = {
   roll: { keys: [[0,STILL],[.14,{low:1,spin:14}],[.36,{up:9,spin:-210,low:0}],[.5,{up:3,spin:-360},fall],[.7,{up:8,spin:-200},out],[.88,{up:0,spin:-30}],[1,STILL]], backs: { up: 9, spin: -250 } },
   /** What it holds goes up behind its head and comes down on her. */
   chop: { keys: [[0,STILL],[.33,{arm:166,wrist:-166,tilt:14,stride:-14,rise:-5},out],[.5,{arm:62,wrist:-152,rise:-2,tilt:-20,stride:30,low:1},fall],[.66,{arm:48,wrist:-150,tilt:-23}],[1,STILL]], backs: { arm: 160, tilt: 8, wrist: -160, rise: -5 } },
+  /** The same from one who stands no higher than her belt: it comes down in her middle, and not at her feet. */
+  hew: { keys: [[0,STILL],[.33,{arm:166,wrist:-166,tilt:14,stride:-14,rise:-5},out],[.5,{arm:104,wrist:-172,rise:-2,tilt:-20,stride:30,low:1},fall],[.66,{arm:92,wrist:-172,tilt:-23}],[1,STILL]], backs: { arm: 160, tilt: 8, wrist: -160, rise: -5 } },
   /** Drawn back level, and run in at her. */
   jab: { keys: [[0,STILL],[.32,{hand:6,wrist:-70,tilt:10,stride:-10,arm:8},out],[.5,{hand:-9,wrist:-90,tilt:-16,stride:32,arm:4},fall],[.62,{hand:-7}],[1,STILL]], backs: { hand: 5, tilt: 4 } },
+  /** He straightens under what is on his back, and goes down on his stick, and it all comes over his head at her. */
+  tips: { keys: [[0,STILL],[.32,{tilt:14,low:1,stride:-8,nod:6},out],[.5,{tilt:-36,low:3,stride:30,arm:38,nod:8},fall],[.64,{tilt:-31,arm:32}],[1,STILL]], backs: { tilt: 9, low: 1 } },
   /** From down behind it, up into her. */
   swing: { keys: [[0,STILL],[.32,{arm:-96,tilt:10,wrist:-20,stride:-10},out],[.5,{arm:38,tilt:-14,wrist:-8,stride:26},fall],[.68,{arm:66,tilt:-8}],[1,STILL]], backs: { arm: -70, tilt: 6 } },
   /** The King in gold rocks back on the rim of all he wears, and forward, and his fist comes out of it in a gauntlet much too large. */
@@ -88,7 +92,7 @@ const BLOWS = {
   /** Down with its forepaws into the ground at its feet, again and again, a little deeper each time. */
   scrape: { keys: [[0,STILL],[.14,{tilt:9,nod:6}],[.26,{tilt:-7,low:3,nod:-12},fall],[.38,{tilt:5,low:2}],[.5,{tilt:-8,low:5,nod:-14},fall],[.62,{tilt:4,low:4}],[.74,{tilt:-8,low:7,nod:-16},fall],[.88,{tilt:0,low:8,nod:-10}],[1,STILL]] },
   /** Its mattock comes out first, over its head; then it shakes the earth off, and stands. */
-  erupt: { keys: [[0,STILL],[.02,{arm:172,wrist:-70,tilt:2}],[.31,{arm:168,wrist:-80,tilt:9}],[.38,{tilt:-9}],[.44,{tilt:7}],[.5,{arm:60,tilt:-4,wrist:-120}],[.62,STILL],[1,STILL]] },
+  erupt: { keys: [[0,STILL],[.02,{arm:172,wrist:-170,tilt:2}],[.31,{arm:168,wrist:-172,tilt:9}],[.38,{tilt:-9}],[.44,{tilt:7}],[.5,{arm:60,tilt:-4,wrist:-120}],[.62,STILL],[1,STILL]] },
 
   /** Two strokes and he is in the ground at his own place (`TUNNEL.down`); then he shakes his way up out of it somewhere else, his mouth open. */
   tunnel: { keys: [[0,STILL],[.05,{tilt:9,nod:6}],[.1,{tilt:-8,low:4,nod:-14},fall],[.15,{tilt:5,low:3}],[.2,{tilt:-9,low:7,nod:-16},fall],[.24,{tilt:4,nod:16,jaw:4}],[.4,{tilt:9,nod:20,jaw:6}],[.47,{tilt:-8,nod:12,jaw:5}],[.53,{tilt:7,nod:14,jaw:4}],[.6,{tilt:-3,nod:6,jaw:2}],[.7,STILL],[1,STILL]] },
@@ -181,8 +185,8 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   wolf: ["bite", "howl"], dam: ["bite", "howl"], gnawer: ["nip", "howl"], hungry: ["gulp", "howl"], hound: ["gore", "howl"], thief: ["snatch", "howl"],
   bear: ["maul", "roar"], badger: ["maul", "roar"], thaw: ["gore", "roar"],
   stone: ["slam", "stand"], ringstone: ["slam", "stand"], tor: ["slam", "stand"], geode: ["snap", "stand"], pebble: ["roll", "stand"],
-  noonman: ["chop", "stand"], delver: ["chop", "stand"], delver2: ["chop", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
-  hod: ["jab", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"], kinggold: ["fist", "dons"], kinghouse: ["drop", "stand"],
+  noonman: ["hew", "stand"], delver: ["hew", "stand"], delver2: ["hew", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
+  hod: ["tips", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"], kinggold: ["fist", "dons"], kinghouse: ["drop", "stand"],
   household: ["swing", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
   eel: ["lash", "stand"], serpent: ["lash", "stand"], adder: ["lash", "stand"],
   shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"], toad: ["gulp", "stand"],
