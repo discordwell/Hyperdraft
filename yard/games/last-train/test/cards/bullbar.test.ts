@@ -14,7 +14,7 @@ describe("the Bull Bar's cards", () => {
       says: "Play: Gain # Block. Couple: Gain # Block. Whenever your Block stops a hit completely, a cow climbs aboard this carriage.",
       grows: [SCALE_COUNTS.cows],
     },
-    bull_bar: { says: "Play: Gain # Block and deal # damage. Couple: Gain # Block. Deal # damage for each carriage that gained you Block this pass.", grows: [SCALE_COUNTS.walls] },
+    bull_bar: { says: "Play: Gain # Block and deal # damage. Couple: Gain # Block. Deal # damage for each carriage that just gained you Block.", grows: [SCALE_COUNTS.walls] },
     buffer_stop: { says: "Play: Gain # Block now and # more next turn. Couple: Gain # Block; # if this is your back carriage." },
     pressure_cooker: {
       says: "Play: Lose all your Block. Generate # Heat for each. Couple for #: Gain # Block. Each Block you still have as your turn starts becomes # Heat.",
@@ -36,7 +36,7 @@ describe("the Bull Bar's cards", () => {
       grows: [SCALE_COUNTS.hurt],
     },
     circle_the_wagons: { says: "Play: Gain # Block for each loaded carriage. Couple: Gain # Block for each carriage that can gain you Block.", grows: [SCALE_COUNTS.cars] },
-    emergency_brake: { says: "Play: Gain # Block. Your train makes no pass as your next turn starts. Couple: Gain # Block. The carriage behind sits out this pass." },
+    emergency_brake: { says: "Play: Gain # Block. Your train doesn't activate as your next turn starts. Couple: Gain # Block. The carriage behind sits out." },
     ram: { says: "Play: Lose all your Block. Deal # damage for each. Couple: Lose half your Block. Deal # damage for each.", grows: [SCALE_COUNTS.block] },
     iron_hide: {
       says: "Play: Double your Block, and keep it next turn. Couple: You keep your Block between turns. Gain # Block.",

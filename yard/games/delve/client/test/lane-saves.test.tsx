@@ -21,7 +21,6 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
-import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FenceStock } from "../../../../packages/core/src/index.ts";
 import { gameForRun, rollFenceStock } from "../../../../packages/core/src/index.ts";
@@ -33,7 +32,7 @@ import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
-import { DROP, HERO, VALUE } from "../shape.tsx";
+import { DROP, VALUE } from "../shape.tsx";
 import { playOn } from "./hosted.ts";
 
 const FIXTURES = join(import.meta.dirname, "fixtures");
@@ -115,9 +114,9 @@ describe("a run saved at a87f8dc1b, the lane's pushed head before the Trader's n
       expect(deckOf(o), `${f}: the deck`).toEqual(facts.deck);
       expect(valuesOf(page, VALUE.deck), `${f}: the deck's count`).toContain(String(facts.deck.length));
       expect(o.inner.run.relics.map((r) => r.relic), `${f}: the keepsakes`).toEqual(facts.relics);
-      expect(valuesOf(page, valueField.hp(HERO)), `${f}: the health`).toContain(`${facts.hp}/${facts.maxHp}`);
+      expect(page, `${f}: the health`).toContain(`Wren: health ${facts.hp} of ${facts.maxHp}`);
       expect(valuesOf(page, VALUE.gold), `${f}: the gold`).toContain(String(facts.gold));
-      expect(valuesOf(page, VALUE.act), `${f}: the act`).toContain(String(facts.act));
+      expect(page, `${f}: the act`).toContain(`data-depth="${facts.act}.`);
       expect(o.inner.run.day, `${f}: the day`).toBe(facts.day);
       expect(o.inner.screen.view, `${f}: the page`).toBe(facts.screen);
       expect(o.row.length, `${f}: the row laid`).toBe(facts.laid);
@@ -155,7 +154,7 @@ describe("a Trader's visit saved before her new shelves (LN538)", () => {
       const shop = page.slice(page.indexOf('data-zone="shop"'), page.indexOf('data-zone="keepsakes"'));
       for (const c of fence!.cards) expect(shop, c.card.name).toContain(html(c.card.name));
       expect(page).not.toContain('data-zone="own"');
-      expect(page).not.toContain("data-own-caption");
+      expect(page).not.toContain('data-caption="own"');
       expect(page.split("data-keepsake-ware=").length - 1).toBe(had.relics.length);
       expect(page).toContain(`data-drop="${DROP.takeOut}"`);
       expect(page).toContain(`data-control="${TAKE_OUT.open}"`);

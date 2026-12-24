@@ -85,6 +85,7 @@ const STOKED = FOES.hangman.cycle[1]!.does.flatMap((d) => ("block" in d ? [d.blo
 /** The Town's first model as it builds it, and what it lands with two standing. */
 const FIRST_MODEL = FOES.company_town.data.town!.hp;
 const SHELL = FOES.company_town.data.town!.shell;
+const HOUSE = FOES.company_town.data.throws!.hp;
 /** How much harder its second model hits than its first. */
 const HARDER = FOES.company_town.data.town!.harder ?? 0;
 /** Three Braces of the hand played, the first `Spare` and the two after it. */
@@ -145,6 +146,8 @@ const INSPECTOR = { Inspector: 1 };
 const BULL = { Bull: 1 };
 const GANG = { Gang: 1 };
 const MODELS = { Town: 1, Model1: 2, Model2: 3 };
+/** The same with one model built when the Town throws its house. */
+const THROWN = { Town: 1, Model1: 2, House: 3 };
 
 /** A Headbutt and a Brace to couple, and what fells the Hook Car in this turn's hand, with a Cinder in turn 3's. */
 const hangmanWith = (turn: 2 | 4 = 2): ExampleSetup => {
@@ -1271,8 +1274,8 @@ export const PROOFS: Proofs = {
   },
   "model-win": {
     says: "no",
-    shows: "The Town falls with its model at full health, and the fight is won.",
-    plays: [{ setup: fightOf("a2_town", MODELS, [...spare(5), ...KILLER, ...spare(6, 6)]), script: [end(), now(foesAre("Town", "Model1"), foeHp("Model1", FIRST_MODEL)), ...kill("Town"), now(ended("victory"), events("sendOff:1"))] }],
+    shows: "The Town falls with its model at full health, and the model goes with it. The house it threw as it fell comes down, the train runs into it, and the fight is won.",
+    plays: [{ setup: fightOf("a2_town", THROWN, [...spare(5), ...KILLER, ...spare(11, 6)]), script: [end(), now(foesAre("Town", "Model1"), foeHp("Model1", FIRST_MODEL)), ...kill("Town"), now(foesAre("House"), events(`throw:${HOUSE}`, "sendOff:1")), end(), now(foesAre("House")), end(), now(ended("victory"))] }],
   },
   "model-reach": {
     says: "fact",
@@ -1324,6 +1327,14 @@ export const PROOFS: Proofs = {
         s = then;
       }
     },
+  },
+  "town-house": {
+    says: "fact",
+    shows: `One turn's cards take the Town from full health to nothing. Its house stands there with ${HOUSE}, no card can be aimed at it before it is down, and the fight goes on. The turn after, cards that fell it win the fight; with none played it hits you for all of that, and the fight is won too.`,
+    plays: [
+      { setup: fightOf("a2_town", THROWN, [...spare(5), ...KILLER, ...spare(2, 6), ...KILLER.map((d) => ({ ...d, label: `${d.label}2` }))]), script: [end(), ...kill("Town"), now(foesAre("House"), foeHp("House", HOUSE)), end(), ...["Steam2", "Coal2", "Boiler12", "Boiler22"].map((x) => play(x)), play("Firebox2", "House"), now(ended("victory"))] },
+      { setup: fightOf("a2_town", THROWN, [...spare(5), ...KILLER, ...spare(11, 6)]), script: [...guard(1), end(), ...kill("Town"), end(), now(hp(HP - (2 * SHELL - 3 * BRACE)), foeHp("House", HOUSE)), end(), now(ended("victory"), hp(HP - (2 * SHELL - 3 * BRACE) - HOUSE + eco.healAfterCase.regular))] },
+    ],
   },
   "smoke-see": {
     says: "fact",
@@ -1564,13 +1575,13 @@ export const PROOFS: Proofs = {
   },
   "fight-win": {
     says: "fact",
-    shows: "One Heeler felled, the fight goes on; the second felled, it is won. The Town felled with its model standing, it is won.",
+    shows: "One Heeler felled, the fight goes on; the second felled, it is won. The Town felled with its model standing, it is won once the house it threw is gone.",
     plays: [
       {
         setup: fightOf("a1_heelers", HEELERS, [...STRIKE, ...spare(4), ...STRIKE.map((d) => ({ ...d, label: `${d.label}2` })), ...spare(3, 5)]),
         script: [...strikes("HeelerA"), now(foesAre("HeelerB")), end(), play("Coal2"), now(foesAre("HeelerB")), play("Strike2", "HeelerB"), now(ended("victory"))],
       },
-      { setup: fightOf("a2_town", MODELS, [...spare(5), ...KILLER, ...spare(6, 6)]), script: [end(), now(foesAre("Town", "Model1")), ...kill("Town"), now(ended("victory"))] },
+      { setup: fightOf("a2_town", THROWN, [...spare(5), ...KILLER, ...spare(11, 6)]), script: [end(), now(foesAre("Town", "Model1")), ...kill("Town"), now(foesAre("House")), end(), end(), now(ended("victory"))] },
     ],
   },
 };

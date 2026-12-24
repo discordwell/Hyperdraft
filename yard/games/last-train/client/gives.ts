@@ -1,5 +1,5 @@
-// What a half of a card gives, read from its own words as signs, for a ticket too small for the sentence: the hand on a
-// phone, and one a full hand on a desk covers. No sign says a thing its words do not, and none says two things: a half
+// What a half of a card gives, read from its own words as signs, for a ticket in the hand, which has no sentence (the owner,
+// 2026-12-23: "an icon with numbers is all you need"). No sign says a thing its words do not, and none says two things: a half
 // with no true sign has none. A sign whose number is not simply given waits (`Sign.waits`), and a half that says more
 // than plain signs do has `more`: ticket.tsx draws the first in the dashes of what is only foretold and the second as a
 // corner folded over. The dashes say already that there is more to read, so a half has one of the two and never both. No
@@ -50,12 +50,12 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   { find: /(?:gain|gives? you) (\d+) energy/i, glyph: "energy" },
   { find: /activate/i, glyph: "fire" },
   { find: /highball (?:now|once)/i, glyph: "highball" },
-  { find: /your Highballs make (one|two) more pass(?:es)?/i, glyph: "highball", text: (m) => (m[1] === "one" ? "+1" : "+2") },
+  { find: /your Highballs activate your train (twice|three times), not once/i, glyph: "highball", text: (m) => (m[1] === "twice" ? "+1" : "+2") },
   { find: /flag [\w ]+? for (\d+) turn/i, glyph: "exposed" },
   { find: /rattle [\w ]+? for (\d+) turn/i, glyph: "shaken" },
   { find: /couple the (?:last|top) (\d+) cards/i, glyph: "couple" },
   { find: /(?:last (\d+) destroyed carriages couple|couples) again/, glyph: "couple", text: (m) => m[1] ?? "" },
-  { find: /(?:next|first) (?:(two|three) cards|card) you lay/, glyph: "flatcar", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
+  { find: /(?:next|first) (?:(two|three) cards|card) you couple/, glyph: "flatcar", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
   { find: /works? as if upgraded/, glyph: "upgrade", text: () => "" },
   { find: /set (?:your (two|three)|the carriage|your train)[\w ]* alight/i, glyph: "light", text: (m) => (m[1] !== undefined ? String(COUNTED[m[1]]) : /either side/.test(m[0]) ? "2" : /the carriage/i.test(m[0]) ? "1" : "") },
   { find: /(?<!with )\b(\d+|a) cows? (?:climbs? )?aboard(?: each of your (two|three))?/i, glyph: "cows", text: (m) => String(Number(one(m[1])) * (COUNTED[m[2] ?? ""] ?? 1)) },
@@ -108,8 +108,8 @@ function halfGives(words: string): Gives {
   return told(two.map((x) => (same ? { ...x.sign, waits: true } : x.sign)), more);
 }
 
-/** What coupling a card costs by its words, where that is not the card's own cost ("Couple for 1"). */
-export const layPrice = (words: string): string | undefined => cardSides(words)?.flatMap((p) => p.name.match(/couple for (\d+)$/i)?.[1] ?? [])[0];
+/** What laying a card costs by its words, where that is not the card's own cost: "Couple for 1", or a Cinder's "Coupled for 1". */
+export const layPrice = (words: string): string | undefined => (cardSides(words) === null ? words.match(/\bcoupled for (\d+)\b/i)?.[1] : cardSides(words)!.flatMap((p) => p.name.match(/couple for (\d+)$/i)?.[1] ?? [])[0]);
 
 const NOTHING: Gives = { signs: [], more: false };
 /**

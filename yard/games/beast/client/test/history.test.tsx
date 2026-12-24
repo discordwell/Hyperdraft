@@ -15,6 +15,7 @@ import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { engine } from "../engine.tsx";
 import { endingLost } from "../facts.tsx";
+import { deskPlanGeometry } from "../plan-lies.ts";
 import { Book, NO_HISTORY, PastPlan, bookFit, SEED_UNREAD, Videos, doorShut, historyAfter, historyOf, keepPlan, moveLine, movesOf, plansAfter, readHistory, readPlans, videoOf, writeHistory } from "../history.tsx";
 import client from "../index.tsx";
 import { slice } from "../slice.tsx";
@@ -243,15 +244,6 @@ describe("the drawers", () => {
     expect(html).toContain('data-tip="SCP-173"');
   });
 
-  // Regression (G2 r1 integrator, 2026-12-17): a video that reached a later act drew its sheets on a game of one act,
-  // so the three-act video's Act 1 sheet read "SHEET 1 OF 1". A4: every run's game has three acts, so a run lost in Act
-  // 1 reads its sheet as the first of three, as its run page did.
-  it("number a video's sheets by the game's three acts", () => {
-    const sheet = (html: string) => decodeURIComponent(/src="data:image\/svg\+xml;charset=utf-8,([^"]+)"/.exec(html)?.[1] ?? "");
-    expect(sheet(drawn(Videos, h(), 1))).toContain("SHEET 1 OF 3");
-    expect(sheet(drawn(Videos, h(), 0))).toContain("SHEET 1 OF 3");
-  });
-
   it("give a lost video of one act no sheet tabs: a page of one plan offers no choice", () => {
     const html = drawn(Videos, h(), 0);
     expect(html).toContain('data-past-plan="1"');
@@ -289,7 +281,7 @@ describe("the drawers", () => {
     const plan: KeptPlan = { act: 1, map: { ...p1.map, at: route.at(-1)!, stops } };
     const store = storeOn(null);
     store.toTitle();
-    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PastPlan, { plan, result: "lost", last: true, w: 320, h: 390 })));
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PastPlan, { plan, result: "lost", last: true, geometry: deskPlanGeometry(12, { w: 1300, h: 700 }, { side: 4 }) })));
     const walked = plan.map.paths.filter(([a, b]) => route.includes(a) && route.includes(b)).map(([a, b]) => `${a}>${b}`);
     expect([...html.matchAll(/data-past-walked="([^"]+)"/g)].map((m) => m[1]!.replaceAll("&gt;", ">")).sort()).toEqual([...walked].sort());
     // Every room of the route but the one the video ends in has his tally on its door.

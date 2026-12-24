@@ -441,6 +441,16 @@ const signs: readonly SignEntry[] = [
 /** The cards a run can offer: a special one is only ever given. */
 const TO_FIND = Object.values(content.cards).filter((c) => (c.rarity as string) !== "special").length;
 
+/** The thing whose picture says best what a word means. */
+const SHOWS: OwnEntries["shows"] = {
+  wild: "c:see_through_him", drunk: "c:rotgut", miss: "c:ricochet", spend: "c:jimmy", rival: "c:beat_him_to_it", bleeding: "c:cheap_shot", block: "c:duck", both: "c:inside_job", paired:
+  "c:pick_the_lock", step: "c:by_the_book", flee: "c:talk_him_down", "off-duty": "r:late_hours", grit: "c:knuckle_up", exposed: "c:rough_up", drink: "c:shot_of_rye", exhaust: "c:burn_the_letter",
+  pocket: "c:ace_in_the_hole", draw: "c:snoop", energy: "c:coffee_royale", hesitate: "c:everybody_freeze", "dead-symbols": "r:hair_of_the_dog", shaken: "c:sweet_talk", scry: "c:canvass", hunch:
+  "c:deduce", "spend-limit": "c:fast_talk", "once-a-turn": "c:peephole", window: "c:stakeout", fill: "c:method", spent: "c:shoe_leather", lens: "r:monocle", boot: "r:steel_toes", key:
+  "r:dots_way_with_a_lock", book: "r:little_black_book", lips: "r:party_line", wave: "e:nightbird", junk: "e:ragpicker", advance: "e:runner", upgrade: "s:study", case: "s:case", elite: "s:hard",
+  fence: "s:shop", rest: "s:rest", study: "s:study", boss: "s:boss",
+};
+
 export const entries: OwnEntries = {
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: "dollars",
@@ -448,7 +458,7 @@ export const entries: OwnEntries = {
     rarities: { fence: "shop" },
     relicHow: { common: "In hard cases, and in the shop.", uncommon: "In hard cases, and in the shop.", rare: "The same places, less often.", boss: "Only a boss leaves them. Most take something, too.", fence: "Only in the shop." },
     helper: { name: "Augie", pic: "bust/augie" },
-    examples: ["what is a wild", "a name, a number, a word", "Bootlegger", "why did my attack miss", "how do I beat the Ragman", "18 damage", "hatchet"],
+    examples: ["what is a wild", "how do I sober up", "why did my attack miss", "how do I beat the Ragman", "18 damage", "hatchet", "how do I get HP back"],
   },
   sections: {
     how: { pic: "bust/augie" }, cards: { line: `${TO_FIND} of them to find.`, pic: "c:case_file" }, foes: { pic: "e:ragman" }, relics: { pic: "r:brass_knuckles" }, events: { pic: "panel/doorstep_home" }, words: { pic: "glyph:lens" },
@@ -456,6 +466,7 @@ export const entries: OwnEntries = {
   },
   how: HOW,
   plain: PLAIN,
+  shows: SHOWS,
   first: ["spend", "step", "wild", "block", "hunch", "energy", "grit", "exposed", "drunk"],
   wordGroups: [
     { id: "symbols", name: "The five symbols", words: ["boot", "lens", "lips", "key", "book", "wild"] },

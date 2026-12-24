@@ -7,22 +7,22 @@
 // `step` are deterministic.
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, dealTable, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, SCHEMA, cardLabel, contentHash, dealTable, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, makeMap, mapView, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { LESSON_STEPS, lessonBoard, lessonStart } from "../content/lesson.ts";
-import { KING_STARTS } from "./king.ts";
+import { BOSS_STARTS } from "./boss-start.ts";
 import { pieceOf } from "../content/kit.ts";
-import { waitingAt } from "../mechanics/course/hard-rooms.ts";
-import { bossFoe, bossName, grewView, waitsView } from "../mechanics/noise/index.ts";
+import { kingAhead, waitingAt } from "../mechanics/course/hard-rooms.ts";
+import { THE_BOSS, bossFoe, grewView, waitsView } from "../mechanics/noise/index.ts";
 import { digOnHere } from "../mechanics/course/digon.ts";
 import { digOf, dugHere } from "../mechanics/course/dug.ts";
 import { oreOf, plainPay, plainPayWords } from "../mechanics/course/forge.ts";
-import type { Came } from "../mechanics/course/names.ts";
+import type { Came, FoeName } from "../mechanics/course/names.ts";
 import { signIn, startsFire } from "../mechanics/course/forecast.ts";
-import { foeNames, namesIn } from "../mechanics/course/names.ts";
+import { foeNames, namesIn, namesInStep, namesNow, renamed } from "../mechanics/course/names.ts";
 import { oreWonBy, oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -195,7 +195,7 @@ function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: 
 // ---- the names and lines -------------------------------------------------------------------------------------------
 
 const handName = (o: DelveObs, uid: number): string =>
-  (o.inner.screen.view === "encounter" ? o.inner.screen.hand.find((h) => h.uid === uid)?.name : undefined) ?? "a card";
+  (o.inner.screen.view === "encounter" ? o.inner.screen.hand.flatMap((h) => (h.uid === uid ? [cardLabel(h)] : []))[0] : undefined) ?? "a card";
 
 /** An action's name, read from its key, so a key no longer offered is still named (a step's, after it). */
 function nameOf(o: DelveObs, key: ActionKey): string {
@@ -210,8 +210,8 @@ function nameOf(o: DelveObs, key: ActionKey): string {
 }
 
 /**
- * A pack's action by its name in the game's words: a card by its name, never its number or a "+" for any tier above
- * the first (WORDS.md rule 7; the pages unit's open item 2: "take Sledge+", "Forge Mattock #3 to bluesilver"); the way
+ * A pack's action by its name in the game's words: a card by its name and its pluses, never its number (WORDS.md rule 7;
+ * the pages unit's open item 2: "Raise Mattock #3 to level 2"); the way
  * on by the grid's own words (T7 integrator, 2026-12-09). Each control's name is its aria-label and the live region's.
  */
 function innerName(o: Observation, key: ActionKey): string {
@@ -222,7 +222,7 @@ function innerName(o: Observation, key: ActionKey): string {
   switch (a.t) {
     case "takeCard": {
       const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((c) => c.card === a.card) : undefined;
-      return offer === undefined ? "Take the card" : `Take ${offer.name}${offer.partner === undefined ? "" : ` and ${offer.partner.name}`}`;
+      return offer === undefined ? "Take the card" : `Take ${cardLabel(offer)}${offer.partner === undefined ? "" : ` and ${cardLabel(offer.partner)}`}`;
     }
     case "skipCard":
       return "Skip the card";
@@ -249,9 +249,9 @@ function innerName(o: Observation, key: ActionKey): string {
   }
 }
 
-/** A protocol name with its numbers and tier marks taken out: "Forge Pick #2 to bluesilver" is "Forge Pick to bluesilver". */
+/** A protocol name with its numbers taken out: "Raise Pick+ #2 to level 3" is "Raise Pick+ to level 3". */
 const plain = (name: string): string => {
-  const s = name.replace(/ \[[^\]]*\]$/, "").replace(/\+? #\d+/g, "").replace(/(\w)\+(?=[\s,)]|$)/g, "$1");
+  const s = name.replace(/ \[[^\]]*\]$/, "").replace(/ #\d+/g, "");
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
@@ -323,21 +323,37 @@ function grewOf(g: Game, state: GameState): Pick<AtBoss, "grew"> {
   return grew === null ? {} : { grew };
 }
 
-/** Between fights, who waits with the act's boss (mechanics/noise/waits.ts); in a fight and at the run's end nobody. */
+/** Who waits with the act's boss (mechanics/noise/waits.ts), for the act's map, which opens over a fight too; in his own fight and at the run's end nobody. */
 function atBossOf(g: Game, state: GameState): { readonly atBoss?: AtBoss } {
-  if (state.screen.screen === "encounter" || state.screen.screen === "over") return {};
+  const { map } = state.run, his = map?.stops.some((s) => s.id === map.at && s.kind === LAST_STOP) !== false;
+  if (state.screen.screen === "over" || (state.screen.screen === "encounter" && his)) return {};
   const who = waitsView(g, state.run);
-  return who === null ? {} : { atBoss: { boss: bossName(g, state.run), foe: bossFoe(g, state.run), who, ...grewOf(g, state) } };
+  return who === null ? {} : { atBoss: { boss: THE_BOSS, foe: bossFoe(g, state.run), who, ...grewOf(g, state) } };
 }
 
-/** Whose head each hard room and the boss's stop shows on the act's map. */
-function headsOf(g: Game, state: GameState): { readonly heads?: MapHeads } {
+/** Whose head each hard room and the boss's stop shows on the act's map, and how The King comes at the run's end. */
+function headsOf(g: Game, state: GameState): Pick<DelveObs, "heads" | "king"> {
   const { map } = state.run;
   if (map === undefined) return {};
-  return { heads: Object.fromEntries(map.stops.flatMap((s) => {
+  const king = kingAhead(g, state.run);
+  return { ...(king === null ? {} : { king }), heads: Object.fromEntries(map.stops.flatMap((s) => {
     const who = waitingAt(g, state.run, s);
     return who === null ? [] : [[s.id, who] as const];
   })) };
+}
+
+/** What a run's first page shows of the act's map: none is made before the act's first day, so it is made here as that day will make it, once a run. */
+const ahead = new WeakMap<GameState["run"], NonNullable<DelveObs["ahead"]>>();
+function aheadOf(g: Game, state: GameState): Pick<DelveObs, "ahead"> {
+  const { run, screen } = state;
+  if (run.map !== undefined || screen.screen === "encounter" || screen.screen === "over") return {};
+  const had = ahead.get(run);
+  if (had !== undefined) return { ahead: had };
+  const then: GameState = { ...state, run: { ...run, map: makeMap(g, run) } }, map = mapView(g, then.run);
+  if (map === null) return {};
+  const made = { map, ...headsOf(g, then) };
+  ahead.set(run, made);
+  return { ahead: made };
 }
 
 /** Between fights, who waits in the next one, and which stops that may be: the first fight on each way open to the run. */
@@ -363,7 +379,7 @@ function faceOf(g: Game, state: GameState): { readonly face?: OpenFace } {
   const d = digOnHere(g, state.run, state.run.mech?.[COURSE] ?? null, hubAtOf(state) ?? undefined);
   const s = state.screen;
   const last = s.screen === "reward" && s.queue.length + s.later.length <= 1;
-  return d === null ? {} : { face: { ...(last ? { last: true as const } : {}), ore: d.ore, metal: d.metal, loud: d.loud, wait: d.wait, more: d.more, made: d.made, left: d.left, steps: d.steps, own: d.own, boss: bossName(g, state.run), ...(d.made === 0 ? grewOf(g, state) : {}) } };
+  return d === null ? {} : { face: { ...(last ? { last: true as const } : {}), ore: d.ore, metal: d.metal, wait: d.wait, more: d.more, made: d.made, left: d.left, own: d.own, boss: THE_BOSS, ...(d.made === 0 ? grewOf(g, state) : {}) } };
 }
 
 /** The ore a plain fight chosen on the map pays beyond what is dug in it (course/forge.ts `plainPay`), as the pages draw and say it; null for any other fight. */
@@ -426,20 +442,23 @@ const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> 
   return fell === undefined ? {} : { fell };
 };
 
-/** On the run's last page, her way through it; between fights, her way through the act. */
+/** On the run's last page, her way through it; on every other, her way through the act, which its map shows. */
 const digSeen = (g: Game, state: GameState): Pick<DelveObs, "dig" | "dug"> =>
-  state.screen.screen === "over" ? { dig: digOf(g, state.run) } : state.screen.screen === "board" ? { dug: dugHere(g, state.run) } : {};
+  state.screen.screen === "over" ? { dig: digOf(g, state.run) } : { dug: dugHere(g, state.run) };
 
-/** In a fight, each foe that has come into it by the one name it keeps there (names.ts). */
-const foesOf = (g: Game, state: GameState): Pick<DelveObs, "foes"> => (state.screen.screen === "encounter" ? { foes: namesIn(g, state.screen.enc) } : {});
+/** The foes that stand on a page, from the left. */
+const standingOn = (o: Observation): readonly number[] => (o.screen.view === "encounter" ? o.screen.enemies.map((e) => e.uid as unknown as number) : []);
+
+/** In a fight, each foe that has come into it by its name on this page (names.ts). */
+const foesOf = (g: Game, state: GameState, o: Observation): Pick<DelveObs, "foes"> => (state.screen.screen === "encounter" ? { foes: namesNow(namesIn(g, state.screen.enc), standingOn(o)) } : {});
 
 /**
- * Each foe's one name in a step's lines (names.ts): its fight's newest page's. A step that ended the fight ends on a page
- * with none, so its names are the fight's page before it and each foe that came in during the step, which neither page
- * shows (a wave that comes in as the room clears, felled by the rest of the Work).
+ * Each foe that a step's lines may name, by the engine's one name for it (names.ts `foeNames`): its fight's newest page's.
+ * A step that ended the fight ends on a page with none, so its names are the fight's page before it and each foe that came
+ * in during the step, which neither page shows (a wave that comes in as the room clears, felled by the rest of the Work).
  */
-function namedIn(log: Log<DelveEvent>, before: DelveObs, after: DelveObs): (uid: number) => string | null {
-  let foes = after.foes ?? before.foes ?? [];
+function namedIn(log: Log<DelveEvent>, before: DelveObs, after: DelveObs): readonly FoeName[] {
+  let foes: readonly FoeName[] = (after.foes ?? before.foes ?? []).map((f) => ({ ...f, name: f.line }));
   if (after.foes === undefined && before.foes !== undefined && before.inner.screen.view === "encounter") {
     const came: Came[] = [...before.foes];
     walk(blocksOf(log), (e) => {
@@ -448,7 +467,14 @@ function namedIn(log: Log<DelveEvent>, before: DelveObs, after: DelveObs): (uid:
     });
     foes = foeNames(gameForRun(game, before.inner.run.tuning === null ? {} : { tuning: before.inner.run.tuning.name }), before.inner.screen.case.id, came);
   }
-  return (uid) => foes.find((f) => f.uid === uid)?.name ?? null;
+  return foes;
+}
+
+/** A step's lines in the game's words, each foe by its name on the page before it (names.ts `namesInStep`). */
+function linesOf(log: Log<DelveEvent>, before: DelveObs, after: DelveObs): string[] {
+  const foes = namedIn(log, before, after);
+  const names = namesInStep(before.foes ?? [], standingOn(before.inner), foes);
+  return narrate(packBlocks(log), before.inner, after.inner, { turns: "rule", foeName: (uid) => foes.find((f) => f.uid === uid)?.name ?? null }).map((l) => renamed(l, names));
 }
 
 // ---- the engine ------------------------------------------------------------------------------------------------------
@@ -564,23 +590,52 @@ export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
 }
 
 /**
- * The pages behind the ways on from here that offer cards as they open, each stepped only when it is called: their
- * pictures are drawn before the player goes (offered.tsx). Of the map's stops only a stall does, and a reward's choice
- * may go straight on to hers. Nothing is saved or recorded.
+ * What the ways on from the page she stands at come to, as they were looked behind: the press that takes one has its step
+ * and its page made, which took it 20 to 100 ms (2026-12-23). Of one page alone, the last looked from.
  */
-export function pagesNext(o: DelveObs): readonly (() => DelveObs | null)[] {
+let looked: { readonly from: DelveState; readonly steps: Map<ActionKey, ReturnType<typeof stepOf>> } | null = null;
+const lookedAt = new WeakMap<DelveState, DelveObs>();
+
+/** A way on from a page, looked behind before she takes it, in two pieces: its step, and the page that leads to, null where there is none. Nothing is saved or recorded. */
+export type WayOn = { readonly step: () => void; readonly page: () => DelveObs | null };
+function wayOn(from: DelveState, { key, action }: Legal<Shape>): WayOn {
+  const step = () => {
+    if (looked?.from !== from) looked = { from, steps: new Map() };
+    const r = looked.steps.get(key) ?? stepOf(from, action);
+    looked.steps.set(key, r);
+    return r;
+  };
+  const page = () => {
+    const r = step();
+    if (!r.ok) return null;
+    const o = lookedAt.get(r.state) ?? observed(r.state, "all");
+    lookedAt.set(r.state, o);
+    return o;
+  };
+  return { step, page };
+}
+
+/**
+ * The ways on from here to a page that is no map: what it shows first is drawn before the player goes (offered.tsx). They
+ * are the map's open stops, and a reward's choice may go straight on to a stall or to the next fight.
+ */
+export function pagesNext(o: DelveObs): readonly WayOn[] {
   const s = seen.get(o)?.state;
   if (s === undefined) return [];
-  const kinds = gameOf(s).content.map?.kinds, stops = s.inner.run.map?.stops ?? [];
-  const offers = ({ action: a }: Legal<Shape>): boolean => {
-    if (a.t !== "inner") return false;
-    if (a.action.t === "skipCard") return (o.next ?? null) === null;
-    const { action } = a, stop = action.t === "travel" ? stops.find((x) => x.id === action.stop) : undefined;
-    return stop !== undefined && kinds?.[stop.kind]?.does.does === "fence";
-  };
-  return o.legal.filter(offers).map((l) => () => {
-    const r = stepOf(s, l.action);
-    return r.ok ? engine.observe(r.state) : null;
+  const leads = ({ action: a }: Legal<Shape>): boolean => a.t === "inner" && (a.action.t === "travel" || a.action.t === "skipCard");
+  return o.legal.filter(leads).map((l) => wayOn(s, l));
+}
+
+export type TurnOn = WayOn & { readonly card: number | null };
+/** The ways on from a fight's turn at rest, looked behind while she thinks: each card of the hand laid on the first block that takes it, which is `card`, and the Work of the row as it lies. */
+export function turnsNext(o: DelveObs): readonly TurnOn[] {
+  const s = seen.get(o)?.state, lays = new Set<number>();
+  if (s === undefined || o.turn === null) return [];
+  return o.legal.flatMap((l): readonly TurnOn[] => {
+    if (l.action.t === "work") return [{ ...wayOn(s, l), card: null }];
+    if (l.action.t !== "lay" || lays.has(l.action.card)) return [];
+    lays.add(l.action.card);
+    return [{ ...wayOn(s, l), card: l.action.card }];
   });
 }
 
@@ -588,18 +643,17 @@ export function pagesNext(o: DelveObs): readonly (() => DelveObs | null)[] {
 export const onMap = (o: DelveObs): boolean => o.inner.screen.view === "board" && o.event === undefined && o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "travel");
 
 /**
- * The act's map behind the ways on from here, each way stepped only when it is called; null where one leads elsewhere, to
- * another page of the same reward. Its rock is painted before the page comes (offered.tsx). None from the map itself, whose
+ * The ways on from here to the act's map; the page is null where one leads elsewhere, to another page of the same reward. Its rock is painted before the page comes (offered.tsx). None from the map itself, whose
  * ways lead off it, or from a fight.
  */
-export function mapsNext(o: DelveObs): readonly (() => DelveObs | null)[] {
+export function mapsNext(o: DelveObs): readonly WayOn[] {
   const s = seen.get(o)?.state, view = o.inner.screen.view;
   if (s === undefined || view === "encounter" || view === "over" || onMap(o)) return [];
   // What leaves a page before what is taken there, and that before what is done there.
   const last = ({ action: a }: Legal<Shape>): number => (a.t !== "inner" ? 2 : /^(skip|leave)/.test(a.action.t) ? 0 : a.action.t.startsWith("take") ? 1 : 2);
-  return [...o.legal].sort((a, b) => last(a) - last(b)).map((l) => () => {
-    const r = stepOf(s, l.action), next = r.ok ? engine.observe(r.state) : null;
-    return next !== null && onMap(next) ? next : null;
+  return [...o.legal].sort((a, b) => last(a) - last(b)).map((l) => {
+    const { step, page } = wayOn(s, l), map = () => { const next = page(); return next !== null && onMap(next) ? next : null; };
+    return { step, page: map };
   });
 }
 
@@ -630,7 +684,7 @@ function observed(s: DelveState, reads: "all" | "forecast"): DelveObs {
   const g = gameOf(s);
   const inner = observe(g, s.inner);
   const turn = turnOf(g, s.inner, s.row, reads, inner);
-  const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(hubAtOf(s.inner)?.screen === "reward" ? { heals: { n: healAfterCase(g, s.inner.run), byAct: new Set(g.content.acts.map((a) => fightHeal(g.content, a.act)[s.inner.run.difficulty])).size > 1 } } : {}), ...fellOf(g, s, inner), ...digSeen(g, s.inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...wonOf(g, s.inner), ...foesOf(g, s.inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...headsOf(g, s.inner), ...faceOf(g, s.inner) };
+  const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(hubAtOf(s.inner)?.screen === "reward" ? { heals: { n: healAfterCase(g, s.inner.run), byAct: new Set(g.content.acts.map((a) => fightHeal(g.content, a.act)[s.inner.run.difficulty])).size > 1 } } : {}), ...fellOf(g, s, inner), ...digSeen(g, s.inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...wonOf(g, s.inner), ...foesOf(g, s.inner, inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...headsOf(g, s.inner), ...aheadOf(g, s.inner), ...faceOf(g, s.inner) };
   seen.set(o, { state: s, ifs: new Map() });
   return o;
 }
@@ -641,8 +695,8 @@ export const engine: Engine<Shape> = {
   contentHash: headHash,
   variants: VARIANTS,
   deals: dealTable(game),
-  // The lesson's boards (client/lesson.ts), each opened by its step's name, and the last fight with three packs (client/king.ts).
-  starts: { ...Object.fromEntries(LESSON_STEPS.map((step) => [lessonStart(step), (of: number): DelveState => ({ inner: lessonBoard(step, of), row: [] })])), ...KING_STARTS },
+  // The lesson's boards (client/lesson.ts), each opened by its step's name, and a boss with three packs (client/boss-start.ts).
+  starts: { ...Object.fromEntries(LESSON_STEPS.map((step) => [lessonStart(step), (of: number): DelveState => ({ inner: lessonBoard(step, of), row: [] })])), ...BOSS_STARTS },
   // A run any earlier build saved goes on, under the variant or the deal it was taken with, where this build still has
   // all it names and can play it on. Until 2026-12-22 a table here listed the hashes of the builds that had been hosted,
   // and a run of any other was refused.
@@ -661,10 +715,12 @@ export const engine: Engine<Shape> = {
   },
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), row: [] }),
   variantOf: (s) => s.inner.run.tuning ?? null,
-  observe: (s) => observed(s, "all"),
+  observe: (s) => lookedAt.get(s) ?? observed(s, "all"),
   counted: (s) => observed(s, "forecast"),
   legal: (o) => o.legal,
   step: (s, key) => {
+    const known = looked?.from === s ? looked.steps.get(key) : undefined;
+    if (known !== undefined) return known;
     const a = actionOf(s, key);
     return a === null ? { ok: false, reason: REFUSED } : stepOf(s, a);
   },
@@ -722,7 +778,7 @@ export const engine: Engine<Shape> = {
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => [
-    ...narrate(packBlocks(log), before.inner, after.inner, { turns: "rule", foeName: namedIn(log, before, after) }),
+    ...linesOf(log, before, after),
     ...rowEvents(log).flatMap((e) => rowLine(e, before) ?? []),
   ],
   own: (a) => a.t === "lay" || a.t === "lift" || a.t === "move" || (a.t === "inner" && OWN.has(a.action.t)),

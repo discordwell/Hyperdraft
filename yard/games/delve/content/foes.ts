@@ -39,6 +39,8 @@ type Part =
 
 const hit = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: [] });
 const batter = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: ["batter"] });
+/** One that passes her walls: only Guard meets it. */
+const past = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: ["reach"] });
 const guard = (n: number): Part => ({ k: "guard", n });
 const rise = (n: number): Part => ({ k: "rise", n });
 
@@ -67,7 +69,13 @@ const FOES = {
   wolf: { name: "Starving Wolf", hp: 12, night: true, snaps: 6, role: "regular", moves: [move("Bite", "bite", hit(6)), move("Tear", "bite", hit(3, 2)), move("Howl", null, rise(2))], weights: [5, 3, 2] },
   // T5 r3 (LN32 (1)): the meadow's boss snaps too, so it asks for the first fight's order again and a careless row
   // loses it.
-  tor: { name: "The Great Tor", hp: 100, night: true, snaps: 6, role: "boss", moves: [move("Slam", "earth", hit(14)), move("Gather", null, guard(10), rise(2)), move("Batter", "earth", batter(9)), move("Hail", "earth", hit(7, 2))] },
+  // 2026-12-23, as asked: "his Hail falls past walls, with the arc the page has for it ... It is his answer to a row that
+  // stands, so nothing else of his gets stronger." Its rocks come down on her and on the whole course.
+  // 2026-12-24: 8 twice, where it was 11, and as asked no lower. Measured on the same 30 starts of Act 1 on Hard, the
+  // player with habits (packages/sim habits.ts): with the Hail on her walls, then past them at 11, 8 and 6 a rock, 28, 27,
+  // 27 and 27 got through; they went on with 53.0, 44.9, 48.1 and 50.2 health; he took 3.6, 11.5, 8.5 and 6.5. On
+  // Regular, on her walls and then past them at 8: 29 and 29 through, with 66.0 and 64.9. A boss is meant to be hard.
+  tor: { name: "The Great Tor", hp: 100, night: true, snaps: 6, role: "boss", moves: [move("Slam", "earth", hit(14)), move("Gather", null, guard(10), rise(2)), move("Batter", "earth", batter(9)), move("Hail", "earth", past(5, 2))] },
 } as const satisfies Record<string, Foe>;
 
 /** The meadow's six kept kinds, as this file builds them. */

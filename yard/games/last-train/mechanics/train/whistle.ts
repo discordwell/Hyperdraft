@@ -25,6 +25,7 @@
 import { cindersThrown } from "../ash/tuning.ts";
 import type { Lay, TrainCtx, Whistle } from "../types.ts";
 import { at } from "../types.ts";
+import { foesThere } from "./aim.ts";
 import { settleIn, stand } from "./couple.ts";
 import { burnCinder } from "./family/load.ts";
 import { settleFoes } from "./foes.ts";
@@ -127,7 +128,7 @@ function burnCars(ctx: TrainCtx): void {
     leave(ctx, f, "discard", undefined, "burnUp");
     isBackNextTurn(ctx, uid);
     const last = { at: { face: "played", card: uid, target: null } as const, chain: newChain("hand"), about: null, dealt: 0, took: 0 };
-    for (const foe of port.foes().map((x) => x.uid)) {
+    for (const foe of foesThere(ctx).map((x) => x.uid)) {
       if (port.over()) break;
       strike(ctx, last, foe, t.burnUp);
     }

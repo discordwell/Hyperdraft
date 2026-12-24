@@ -46,9 +46,10 @@ import type { AshView, Lay, LtAction, LtObs, LtState, LtView, Model, Shape, Trai
 import { ART, CONTROL, DROP, FIG, SEL, VALUE, ZONE, layKey, liftKey, readKey } from "../shape.tsx";
 import { skins } from "../skin.tsx";
 import { TicketFace } from "../ticket.tsx";
-import { dropsOf, endsOf, layoutOfModel, laysOf, placesOf, playsOf, stageDrop } from "../table.tsx";
+import { stageDrop } from "../held.ts";
+import { dropsOf, endsOf, layoutOfModel, laysOf, placesOf, playsOf } from "../table.tsx";
 import { dropCard, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
-import { trainLayout } from "../layout.tsx";
+import { meets, trainLayout } from "../layout.tsx";
 import { dropUnder, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { Director } from "../../../../packages/shell/src/stage/director.ts";
 
@@ -123,7 +124,7 @@ function look(s: LtState): LtObs {
 
 function present(s: LtState): LtView {
   const t = trainOf(s.inner);
-  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: laidOn(t), pan: 0 };
+  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: laidOn(t), pan: 0, thrown: null };
 }
 
 /** The game's cards are its tickets, as its page wears them (index.tsx). */
@@ -494,10 +495,12 @@ describe("a picked card's foe (verifier r2 finding 3)", () => {
       const along = [...l.foes].sort((a, b) => a.feet.x - b.feet.x);
       for (const [i, f] of along.entries()) {
         const y = f.box.y + f.box.h / 2;
-        // The body from its own edge (the first's left, the last's right) to the middle between two foes' feet.
-        const from = i === 0 ? f.box.x + 2 : (along[i - 1]!.feet.x + f.feet.x) / 2 + 2;
-        const to = i === along.length - 1 ? f.box.x + f.box.w - 2 : (f.feet.x + along[i + 1]!.feet.x) / 2 - 2;
-        for (const x of [from, (from + to) / 2, to]) expect(dropUnder(drops, x, y, 0), `${name}: ${f.id} at ${Math.round(x)},${Math.round(y)}`).toBe(DROP.foe(f.uid));
+        const next = along[i + 1];
+        // The body from edge to edge: his own, or the one's beside him where they stand that close.
+        const his = (x: number): readonly string[] => along.filter((g) => x >= g.box.x && x <= g.box.x + g.box.w).map((g) => DROP.foe(g.uid));
+        for (let x = f.box.x + 2; x < f.box.x + f.box.w; x += 8) expect(his(x), `${name}: ${f.id} at ${Math.round(x)},${Math.round(y)}`).toContain(dropUnder(drops, x, y, 0));
+        if (next !== undefined) expect(dropUnder(drops, f.box.x + 2, y, 0), name).toBe(DROP.foe(f.uid));
+        else expect(dropUnder(drops, f.box.x + f.box.w - 2, y, 0), name).toBe(DROP.foe(f.uid));
       }
     }
   });
@@ -530,7 +533,7 @@ describe("the Drag (verifier r2 findings 4 and 5)", () => {
     expect(left(END) - left(HIGHBALL)).toBe(2);
     const tip = select(elements(drawn(storeOf(dragTwo), boxes[0]!.box)), `[data-value-of="${VALUE.drag}"]`)[0]!.parent!;
     expect(tip.attrs["data-tip-line"]!.startsWith(DRAG_LINE)).toBe(true);
-    expect(DRAG_LINE).toMatch(/every pass until a Highball/);
+    expect(DRAG_LINE).toMatch(/sit out until a Highball/);
     expect(DRAG_LINE).not.toMatch(/next/);
   });
 });
@@ -555,7 +558,7 @@ describe("Hard's Ear Tag (verifier r2 finding 7)", () => {
   })();
 
   // Waits on the pack's Ear Tag words (ask T7-ear-tag-words, words.ts `hardJunkWords`); runs once they land (shape.tsx rule 2).
-  it("says on its face what laying it costs, the energy laying it takes (ask T7-ear-tag-words)", () => {
+  it("says on its face what coupling it costs, the energy coupling it takes (ask T7-ear-tag-words)", () => {
     const s: LtState = { inner: hard.g, seam: [] };
     const o = look(s);
     const lay = laysOf(o.legal, hard.tag)[0];
@@ -563,11 +566,11 @@ describe("Hard's Ear Tag (verifier r2 finding 7)", () => {
     const cost = o.fight!.energy - look({ ...s, inner: withLaid(hard.g, [{ card: hard.tag, flatcar: lay!.flatcar }]) }).fight!.energy;
     expect(cost).toBeGreaterThan(0);
     const face = (o.inner.screen.view === "encounter" ? o.inner.screen.hand : []).find((h) => (h.uid as unknown as number) === hard.tag)!;
-    expect(face.text).toContain(`lay it for ${cost}`);
+    expect(face.text).toContain(`Coupled for ${cost}`);
     expect(face.text).toContain("never leaves your deck");
     // Drawn so on the hand's card.
     const html = drawn(storeOf(s), boxes[2]!.box).replace(/<!-- -->/g, "");
-    expect(html.replace(/<[^>]*>/g, "")).toContain(`lay it for ${cost}`);
+    expect(html.replace(/<[^>]*>/g, "")).toContain(`Coupled for ${cost}`);
   });
 });
 
@@ -605,8 +608,7 @@ describe("the whistle's words (verifier r3 finding 2)", () => {
     expect(after[0]).toBe(1);
     const end = select(elements(drawn(storeOf(coupledAndLaid), boxes[0]!.box)), `[data-control="${CONTROL.endTurn}"]`)[0]!;
     const line = end.attrs["data-tip-line"] ?? "";
-    expect(line).toMatch(/laid couple and activate once, then the foes act\./);
-    expect(line).toMatch(/whole train activates as your next turn starts/);
+    expect(line).toMatch(/^Cards you coupled this turn activate, then the foes act, then your whole train activates\./);
     expect(line).not.toMatch(/activate in order.*then the foes act/);
   });
 });
@@ -699,11 +701,24 @@ describe("a hand card pressed (T7 r1 p1, first-timer 3)", () => {
     expect(anchorsTip(here[0]!)).toBe(true);
   });
 
-  // LN4015: "a second act on the target": the picked card says so, and nothing says it at rest.
-  it("says what to do next on a picked card, and nothing at rest", () => {
-    const line = (pick?: number) => elements(drawn(storeOf(firstTurn, pick ?? null), boxes[0]!.box)).filter((e) => "data-where-it-goes" in e.attrs).length;
-    expect(line()).toBe(0);
-    for (const uid of hand0(first)) if (playsOf((storeOf(firstTurn).getSnapshot().model as Model).legal, uid).length > 0) expect(line(uid), `card ${uid}`).toBe(1);
+  // LN4015: "a second act on the target": the picked card says so, and nothing says it at rest. Regression (a player's look,
+  // 2026-12-24): it was said over the health of the foe behind the card.
+  it("says what to do next on a picked card, over no foe and no carriage, and nothing at rest", () => {
+    let said = 0;
+    for (const { name, box } of boxes) {
+      const lines = (pick?: number): readonly El[] => elements(drawn(storeOf(firstTurn, pick ?? null), box)).filter((e) => "data-where-it-goes" in e.attrs);
+      expect(lines().length, name).toBe(0);
+      const model = storeOf(firstTurn).getSnapshot().model as Model, l = layoutOfModel(model, box, aspectOf)!;
+      const places = placesOf(l, { name: "", lays: [] }, new Map(), () => "");
+      for (const uid of hand0(first)) {
+        if (playsOf(model.legal, uid).length === 0) continue;
+        const now = lines(uid);
+        expect(now.length, `${name}: card ${uid}`).toBeLessThanOrEqual(1);
+        said += now.length;
+        for (const line of now) expect(places.filter((p) => meets(p.rect, placed(line))).map((p) => p.name), `${name}: card ${uid}`).toEqual([]);
+      }
+    }
+    expect(said).toBeGreaterThan(0);
   });
 });
 

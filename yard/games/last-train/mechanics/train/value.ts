@@ -60,7 +60,7 @@ import { TRAIN, at } from "../types.ts";
 import { nextDraw } from "../ash/pan.ts";
 import { boltedHolds } from "./bolted.ts";
 import { enemyOpApply, settleFoes } from "./foes.ts";
-import { aimOf } from "./aim.ts";
+import { aimOf, foesThere } from "./aim.ts";
 import { happens, listens } from "./hear.ts";
 import { noteBlockLeft } from "./hits.ts";
 import { laysCost, openFlatcars } from "./lays.ts";
@@ -409,7 +409,7 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
   /** Where the hand's hits land: where the train's do, but past a model to its Town, where a played attack is aimed (promise 18), and past a herd to a foe that must fall. */
   const handAim = (): number | null => {
     const foe = aimOf(c.ctx);
-    const now = c.ctx.port.foes();
+    const now = foesThere(c.ctx);
     return foe === null || !needless(now, foe) ? foe : (now.find((f) => !needless(now, f.uid))?.uid ?? null);
   };
 
@@ -451,9 +451,10 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
     endOf(c, leaf, turn, back, hitsOn(k));
     dealt += turn.dmg;
     // The foes' turn: the Company Town's one move builds its next model while fewer than `townModels` stand, out of its own
-    // health, which the fight no longer needs taken. Its shelling lands nothing on the copy (`foeHit`): the Block share
-    // prices the foes' hits.
+    // health, which the fight no longer needs taken, or throws its house, which the train runs into as the next turn ends.
+    // Its shelling and the house land nothing on the copy (`foeHit`): the Block share prices the foes' hits.
     for (const f of c.ctx.port.foes()) {
+      if (f.role === "house" && c.s.thrown?.down === true) enemyOpApply(c.ctx, "crash", 0, f.uid);
       if (f.role !== "town") continue;
       enemyOpApply(c.ctx, "town", 0, f.uid);
       dealt += f.hp - c.hp.get(f.uid)!.hp;

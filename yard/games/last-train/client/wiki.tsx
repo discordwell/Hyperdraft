@@ -30,7 +30,7 @@ import { eventPage } from "../wiki/pages.ts";
 import { HAPPENINGS } from "../wiki/road.ts";
 import { terms } from "../wiki/terms.ts";
 import type { SignName } from "./foe-signs.ts";
-import { SIGN_SAYS, moveSigns } from "./foe-signs.ts";
+import { SIGN_SAYS, TRAIT_SIGNS, moveSigns } from "./foe-signs.ts";
 import { TAP, pressed } from "./phone/rect.tsx";
 import { riderPage } from "../wiki/pages.ts";
 import type { Riding } from "./road.tsx";
@@ -185,6 +185,8 @@ const TITLED: Readonly<Record<string, string>> = {
   "Your carriages hit this one first": "t:aim",
   Acts: "t:intent",
   "Left behind": "t:intent",
+  // The mark at half on the Company Town's bar (table.tsx `halfOf`): the house it is about.
+  [TRAIT_SIGNS.throws.title]: "e:company_house",
   "This turn too": "t:intent",
   "After that": "t:intent",
   Junk: "t:intent",
@@ -304,10 +306,10 @@ export function refusal(m: Pick<Model, "obs" | "shown" | "view" | "legal">, card
   const lay = Math.max(LAY_LEAST, card.cost ?? 0);
   const free = flatcarCards(m).some((f) => f.coupled === null && f.marked === null);
   const left = `you have ${energy === 0 ? "none" : energy} left`;
-  if (card.type === "junk") return `${name} can't be played. ${energy < lay ? `Laying it costs ${lay} energy, and ${left}.` : free ? "It can't be laid now." : "It can be laid, but you have no empty carriage."}`;
+  if (card.type === "junk") return `${name} can't be played. ${energy < lay ? `Coupling it costs ${lay} energy, and ${left}.` : free ? "It can't be coupled now." : "It can be coupled, but you have no empty carriage."}`;
   const cost = card.cost ?? 0;
   if (energy < cost) return `${name} costs ${cost} energy, and ${left}.`;
-  return `${name} can't be played or laid now.`;
+  return `${name} can't be played or coupled now.`;
 }
 
 /**
@@ -320,7 +322,7 @@ export function whyNot(m: Model, card: HandCard, words: TipWords): TipWords {
   return { ...words, line, more: { label: "Why?", go: () => openWhy(line, `Play ${cardLabel(card)}`) } };
 }
 
-const SITS: Readonly<Record<"boarder" | "rest" | "drag", string>> = { boarder: "sits out, a foe stands on it", rest: "sits out the next pass", drag: "sits out for Drag" };
+const SITS: Readonly<Record<"boarder" | "rest" | "drag", string>> = { boarder: "sits out, a foe stands on it", rest: "sits out the next time", drag: "sits out for Drag" };
 
 /**
  * The fight as a refused action's Why sends it, in the game's words and only what the page shows: the hand, each carriage
@@ -334,7 +336,7 @@ export function why(m: Model): WhyState | null {
   const hand = (presentedHand(m)?.hand ?? []).map((h) => (playsOf(m.legal, h.uid).length + laysOf(m.legal, h.uid).length > 0 ? cardLabel(h) : `${cardLabel(h)} (not now)`));
   const train = flatcarCards(m).map((f) => {
     const on = f.coupled === null ? null : `${f.coupled.name}${f.coupled.sits === null ? "" : `, ${SITS[f.coupled.sits]}`}`;
-    const laid = f.marked === null ? null : `${f.marked.name}, laid this turn`;
+    const laid = f.marked === null ? null : `${f.marked.name}, coupled this turn`;
     return `carriage ${f.flatcar}: ${[on, laid].filter((x) => x !== null).join("; ") || "empty"}`;
   });
   const foes = enc.enemies.map((e) => {

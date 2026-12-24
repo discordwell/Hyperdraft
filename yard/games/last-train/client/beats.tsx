@@ -44,11 +44,11 @@ import { GOES, gaveBy, liesFor } from "./going.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
 import { COAL, COAL_MS, fedFor, poursFor } from "./thrown.tsx";
-import { BOARDS, DRIVES_MS, DROPS_MS, HOOKED_MS, SHOT_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
+import { BOARDS, DRIVES_MS, DROPS_MS, HOOKED_MS, HOUSE_MS, RAMS_MS, SHOT_MS, TOWN_DROPS_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
 import { UP_AGAIN_MS } from "./arrival.ts";
 import { BOSSES } from "./said.ts";
 import { gaitOf } from "./rail/ride.ts";
-import { BLOCK, FIG, WIDE_STOP_MS, ZONE, atStation, cardKind, isTakes, troubleOf } from "./shape.tsx";
+import { BLOCK, FIG, WIDE_STOP_MS, ZONE, atStation, cardKind, isHouse, isTakes, troubleOf } from "./shape.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 /** The cue of a shot by the size of its blow. */
@@ -454,7 +454,8 @@ function actBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   const targets = cars.length > 0 ? cars.map(FIG.car) : onHero > 0 ? [FIG.hero] : [];
   const hits = cars.length > 0 ? cars.length : onHero;
   const turn: Beat = { beat: "turn", who };
-  if (targets.length === 0) return [turn];
+  // Her train runs into the house: the blow is told by that (`houseBeats`).
+  if (targets.length === 0 || isHouse(foe.enemy)) return [turn];
   const weight = foeWeight(foe.uid as number, at);
   if (isMachine(foe)) {
     const first = events.findIndex(isBlow);
@@ -833,7 +834,7 @@ const ofBoss = (at: At): boolean => at.before?.inner.screen.view === "encounter"
 const LIES_MS = { hangman: 950, company_town: 1340, bessemer: 920 } as const satisfies Partial<Record<FoeKey, number>>;
 /** The same for a boss with no way of his own yet. */
 const DOWN_MS = 1200;
-const GOES_BY: Readonly<Record<string, number>> = { ...LIES_MS, devil: 250, devil_aboard: 1500 } satisfies Partial<Record<FoeKey, number>>;
+const GOES_BY: Readonly<Record<string, number>> = { ...LIES_MS, company_house: 450, devil: 250, devil_aboard: 1500 } satisfies Partial<Record<FoeKey, number>>;
 /** All that is told in a step beside `e`, before it and after it. */
 function toldBeside(e: LtEvent, within: readonly Block<LtEvent>[]): { readonly before: readonly LtEvent[]; readonly after: readonly LtEvent[] } {
   const all = within[0] === undefined ? [] : flat(within[0]);
@@ -892,6 +893,45 @@ const there = (sound: Sound, ms: number, at: At, how: Omit<SoundAsk, "sound" | "
 const lands = (...a: Parameters<typeof there>): readonly Beat[] => (a[2].level === "off" && byHand(a[2]) ? [] : [there(...a)]);
 
 type Arrived = Extract<GameEvent, { e: "arrived" }>;
+
+const houseComes = (e: LtEvent | undefined): e is LtEvent & Arrived => e?.e === "arrived" && isHouse(String((e as Arrived).def));
+/** What the Town pays for the house, told as that flies: the first thing told after its coming, its move aside. */
+const paysFor = (x: LtEvent, parent: Block<LtEvent> | undefined): boolean => x.e === "hp" && houseComes(beside(x, parent).before.find((y) => y.e !== "intent"));
+/** With the motion off nothing flies, and the Town is looked at this long with its house gone. */
+const GONE_STILL_MS = 500;
+/** How much of its flight is seen before the Town goes down, where the blow that set it off felled that too. */
+const FLIES_FIRST_MS = 380;
+
+/**
+ * The house the Company Town throws (rail/house.ts), or null for any event that is none of it. The page waits while the
+ * Town gathers itself, its first pictures the struck one and the one it shells in; then while the house is over the train,
+ * the Town's health gone down by it already. It comes down after the next turn's pass, and is run into as that turn ends.
+ */
+function houseBeats(e: LtEvent, parent: Block<LtEvent> | undefined, at: At): readonly Beat[] | null {
+  if (paysFor(e, parent)) return [{ beat: "hold", ms: at.level === "off" ? GONE_STILL_MS : HOUSE_MS.flies }];
+  if (houseComes(e)) {
+    const { before, after } = beside(e, parent);
+    const by = before.find((x): x is Mech => isTrain(x) && x.ev === "throw")?.about?.foe as number | undefined;
+    const pays = after.some((x) => paysFor(x, parent));
+    const flies: Beat = { beat: "scenery", cue: "flies", who: FIG.foe(e.enemy as number), ...(by === undefined ? {} : { n: by }), ms: FLIES_FIRST_MS };
+    return [flies, heard("goes.bursts", { rate: 1.25, gain: -5 }), heard("voice.horn", { after: 140, gain: -2 }), ...(pays ? [heard("falls.machine", { after: TOWN_DROPS_MS - HOUSE_MS.heaves, gain: -7 }), under(1)] : at.level === "off" ? [{ beat: "hold", ms: GONE_STILL_MS } as Beat] : [])];
+  }
+  // The model that makes room for it drives off, and nothing waits for that.
+  if (isDefeated(e) && beside(e, parent).before.slice(0, 1).some((x) => isTrain(x) && x.ev === "makeWay")) return [{ beat: "defeat", who: FIG.foe(e.enemy as number), how: "fall", weight: foeWeight(e.enemy as number, at) }];
+  const foe = isTrain(e) ? (e.about?.foe as number | undefined) : undefined;
+  if (foe === undefined || !isTrain(e)) return null;
+  const who = FIG.foe(foe);
+  switch (e.ev) {
+    case "throw":
+      return [STEADY, { beat: "scenery", cue: "heaves", who, ms: HOUSE_MS.heaves }, { beat: "pose", who, pose: "hit", ms: 150 }, { beat: "pose", who, pose: "attack", after: 150, ms: HOUSE_MS.heaves - 150 }, heard("held.breaks"), heard("whistle.long", { after: 150, rate: 1.3, gain: -2, dip: 9 })];
+    case "lands":
+      return [STEADY, { beat: "arrive", who, from: "left", by: { pose: "hit", ms: HOUSE_MS.lands } }, heard("goes.house", { after: HOUSE_MS.falls, dip: 8 })];
+    case "crash":
+      return [STEADY, { beat: "scenery", cue: "rams", who, ms: RAMS_MS }, heard("train.brake"), heard("goes.ploughs", { after: RAMS_MS, gain: -2 })];
+    default:
+      return null;
+  }
+}
 /** The foes a fight's opening brings, in order. */
 const comeIn = (b: Block<LtEvent>): readonly Arrived[] => b.children.filter((x): x is Arrived => !isBlock(x) && x.e === "arrived");
 /**
@@ -916,6 +956,8 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "rides":
       return [];
   }
+  const thrown = houseBeats(e, within.at(-1), at);
+  if (thrown !== null) return thrown;
   const g = e as GameEvent;
   switch (g.e) {
     case "mech":
@@ -1004,8 +1046,8 @@ export const cues: CueTable<Shape> = {
       const told = eventBeats(event, at, within);
       if (parent === undefined || told.every((b) => b.beat === "sound")) return told;
       const laps = (ms: number | null): readonly Beat[] => (ms === null ? [] : [under(ms)]);
-      // One on its way out of the pan is waited for as long as it says.
-      if (isOut(event)) return told;
+      // One on its way out of the pan is waited for as long as it says, and so is the Town's house.
+      if (isOut(event) || houseBeats(event, parent, at) !== null) return told;
       // What a boss says as it falls is heard to its end, whatever felled it. Regression (a film, 2026-12-24): felled by a
       // carriage it fell 80 ms into its last words, as the next hit of a pass does.
       if (event.e === "words") return told;

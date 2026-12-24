@@ -191,17 +191,26 @@ function Eats(props: { readonly at: Layout["window"]; readonly her: Placed; read
     </span>
   );
 }
-/** Those who are on their way in, how many, at the edge of the picture they come in by: red-edged in the turn that brings them. */
-function OnTheWay(props: { readonly more: NonNullable<BeastsView["more"]>; readonly turn: number; readonly frame: Rect; readonly rim: number; readonly phone: boolean }) {
-  const { more, frame, rim, phone } = props, tip = useTip({ title: "More on the way", line: more.says }, { focusable: true });
+/** Those who are on their way in, how many, at the edge of the picture they come in by: red-edged in the turn that brings them. Under the signs over the foes' heads (`heads`) where it would lie on one. */
+function OnTheWay(props: { readonly more: NonNullable<BeastsView["more"]>; readonly turn: number; readonly frame: Rect; readonly rim: number; readonly heads: readonly Rect[]; readonly phone: boolean }) {
+  const { more, frame, rim, phone } = props, off = rim + (phone ? 8 : 16), right = frame.x + frame.w - off, wide = (phone ? 60 : 90) + more.blows.length * (phone ? 66 : 90), high = phone ? 36 : 50;
+  const top = [...props.heads].sort((a, b) => a.y - b.y).reduce((y, h) => (h.x + h.w > right - wide && h.y < y + high && h.y + h.h > y ? h.y + h.h + (phone ? 4 : 8) : y), frame.y + off);
+  const tip = useTip({ title: "More on the way", line: more.says }, { focusable: true });
   return (
-    <span {...tip} data-region="on-the-way" role="img" aria-label={more.says} style={{ ...VELLUM, ...(more.turn === props.turn ? { borderColor: "var(--hot)" } : {}), position: "absolute", left: frame.x + frame.w - rim - (phone ? 8 : 16), translate: "-100% 0", top: frame.y + rim + (phone ? 8 : 16), padding: phone ? "3px 7px" : "5px 11px", display: "flex", alignItems: "center", gap: phone ? 4 : 7, zIndex: "calc(var(--z-live) + 1)" }}>
+    <span {...tip} data-region="on-the-way" role="img" aria-label={more.says} style={{ ...VELLUM, ...(more.turn === props.turn ? { borderColor: "var(--hot)" } : {}), position: "absolute", left: right, translate: "-100% 0", top, padding: phone ? "3px 7px" : "5px 11px", display: "flex", alignItems: "center", gap: phone ? 4 : 7, zIndex: "calc(var(--z-live) + 1)" }}>
       <Glyph name="arrive" size={phone ? 26 : 36} />
-      <span className="display" style={{ fontSize: phone ? 21 : 28, lineHeight: 1 }}>{more.n}</span>
+      {/* One who strikes as it comes is told by its blow, as over a foe's head; how many, only where that says more. */}
+      {(more.n > 1 || more.blows.length === 0) && <span className="display" style={{ fontSize: phone ? 21 : 28, lineHeight: 1 }}>{more.n}</span>}
+      {more.blows.map((b, i) => (
+        <span key={i} data-blow className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: phone ? 21 : 28, lineHeight: 1 }}>
+          <Glyph name="hit" size={phone ? 22 : 30} />
+          <span>{b.times > 1 && <span style={{ fontSize: "0.75em" }}>{b.times}×</span>}{b.n}</span>
+        </span>
+      ))}
     </span>
   );
 }
-/** The man himself, sitting on the floor: nothing is under him, and over him only that he leaves, on the turn he does. */
+/** The man himself, sitting on the floor: nothing is under him, and over him what he means to do: nothing, then to go. */
 const MAN = "loy";
 /** The rules by which what a foe will do hangs on the cards she plays (mechanics/beasts/loy.ts). */
 const BY_CARDS: ReadonlySet<string> = new Set(["follows", "offers"]);
@@ -580,12 +589,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         if (climbs(e)) return null;
         const f = placed(enemyId(e.uid));
         if ((e.enemy as string) === MAN) {
-          const leaves = e.intent?.action === ("goes" as string) ? enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, enc) : null;
+          const means = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, enc);
           return o !== m.obs ? null : (
             <div key={e.uid}>
               <Says words={LOY.floor} f={f} her={hero} clear={l.window} phone={phone} />
               {/* On the phone his words are over his head, and what he means to do stands behind him. */}
-              {leaves !== null && <div data-tip-clear="" style={{ position: "absolute", ...(phone ? { left: f.feet.x + f.height * 0.64, top: f.feet.y - f.height * 0.98 } : { left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)" }), zIndex: "var(--z-live)" }}><IntentRow figure={leaves.figure} intent={leaves.intent} u={1} style={{ transformOrigin: "50% 100%" }} /></div>}
+              <div data-tip-clear="" style={{ position: "absolute", ...(phone ? { left: f.feet.x + f.height * 0.64, top: f.feet.y - f.height * 0.98 } : { left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)" }), zIndex: "var(--z-live)" }}><IntentRow figure={means.figure} intent={means.intent} u={1} style={{ transformOrigin: "50% 100%" }} /></div>
             </div>
           );
         }
@@ -623,7 +632,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* A card held says there what it would do. */}
       {heldWays.length === 0 && deeds.map((d) => { const f = l.figures.find((x) => x.id === d.who) ?? stood.current.get(d.who); return f === undefined ? null : <Did key={d.who} deed={d} f={f} phone={phone} />; })}
       {heard !== null && l.figures.some((f) => f.id === heard.who) && !(o === m.obs && enemies.some((e) => (e.enemy as string) === MAN)) && <Says words={heard.words} f={placed(heard.who)} her={hero} clear={l.window} phone={phone} />}
-      {onTheWay !== null && <OnTheWay more={onTheWay} turn={enc.turn} frame={pic} rim={rim} phone={phone} />}
+      {onTheWay !== null && <OnTheWay more={onTheWay} turn={enc.turn} frame={pic} rim={rim} heads={overs.map((x) => boxOf(x, heads.get(x.id)!, phone))} phone={phone} />}
       {beasts?.eats === true && choice === null && enemies[0] !== undefined && <Eats at={l.window} her={hero} f={placed(enemyId(enemies[0].uid))} phone={phone} />}
       {/* The ball is still there where the Dor has just gone down. */}
       {beasts?.ball != null && whose !== undefined && <Ball ball={beasts.ball} then={asks.length === 0 ? null : asked.balls?.[asks[0] as string] ?? null} her={hero} foe={whose} who={enemies.find((e) => e.uid === beasts.ball!.foe)?.name.replace(/^The /, "the ").replace(/^Loy .*/, "Loy") ?? ""} floor={l.floor} held={heldUid !== null} rolls={theirs} />}

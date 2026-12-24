@@ -14,6 +14,8 @@ import { withRun, withoutRun } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSettings, readSlot, storedPast, writeLast, writePast, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
+import type { WayList } from "../session/lines.ts";
+import { endsWith, linesOf, stepLines } from "../session/lines.ts";
 import type { Leads } from "../session/stood.ts";
 import { stoodAt } from "../session/stood.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
@@ -37,6 +39,8 @@ import type { Said } from "../lesson/lead.ts";
 
 /** Why a press behind the run's introduction is refused. */
 export const INTRO_OPEN = "the introduction is drawn over the page";
+/** Why nothing is done while the way back shows an earlier moment (`peek`). */
+const ONLY_SHOWN = "the page is only shown";
 export const COACHED_OVER = "the lesson is over";
 
 /** SPEC §6.10: how long controls that commit ignore presses once a replay the player did not start is over, or once the page it led to stands or the player last hurried it. */
@@ -270,6 +274,8 @@ export class Store<G extends GameShape> {
   /** The run last started, until its first step: how it comes to where it begins (Engine.begins). */
   private opens: { readonly session: Session<G>; readonly begins: () => Opening<G> } | null = null;
   private clearing = false;
+  /** Whether the run on the page is one he took up again. */
+  private resumed = false;
   /** Whether a stage draws the fights (the app's parts): with none, every figure stands. */
   hasStage = false;
   /** When each control came into the open, of a game whose controls settle before they take a press (ui/settle.ts); else null. */
@@ -599,7 +605,8 @@ export class Store<G extends GameShape> {
       undoDepth: s?.undoDepth() ?? 0,
       aheadDepth: s?.aheadDepth() ?? 0,
       free: s?.difficulty === "regular",
-      back: this.back,
+      back: this.back || this.peeked !== null,
+      ...(this.wayOpen === null ? {} : { way: true }),
       jump: this.jumps,
       settings: this.settings,
       save: this.slot.view,
@@ -619,6 +626,10 @@ export class Store<G extends GameShape> {
 
   private build(): Snapshot<G> {
     const shell = this.shellState();
+    if (this.peeked !== null) {
+      const { obs } = this.peeked, legal = this.game.engine.legal(obs);
+      return { shell, model: this.modelNow(shell), obs, legal, offered: legal, shown: obs };
+    }
     const obs = this.standsOn();
     return { shell, model: this.modelNow(shell), obs, legal: this.session?.legal() ?? [], offered: this.offered(), shown: this.shownObs ?? obs };
   }
@@ -643,6 +654,10 @@ export class Store<G extends GameShape> {
 
   /** The game's model of this moment. */
   private modelNow(shell: ShellState = this.shellState()): ModelOf<G> {
+    if (this.peeked !== null) {
+      const { obs, view, local } = this.peeked;
+      return this.game.slice.model({ obs, shown: obs, view, legal: this.game.engine.legal(obs), local, shell, profile: this.profileNow() });
+    }
     const obs = this.standsOn();
     const view: ViewOf<G> | null = this.session === null ? null : this.replayer.view();
     const turnAt = this.session?.turnAt() ?? null;
@@ -664,6 +679,11 @@ export class Store<G extends GameShape> {
 
   isLegal(key: string): boolean {
     return this.session?.isLegal(key) ?? false;
+  }
+
+  /** Whether UNDO could take this action back, were it taken now (a finger's slow press asks: ui/Tip.tsx). */
+  takesBack(key: string): boolean {
+    return this.session?.takesBack(key) ?? false;
   }
 
   /** The run's seed, once the run is over (§7.8). */
@@ -701,6 +721,8 @@ export class Store<G extends GameShape> {
 
   /** Every press a view makes. `act` returns the refusal reason, "skipped" or "inert", or null when it was taken. */
   send = (input: Input<MsgOf<G>>): string | null => {
+    // A moment shown from the way back is a picture: what its page would do as it comes is not done.
+    if (this.peeked !== null && input.kind !== "undo" && input.kind !== "redo") return ONLY_SHOWN;
     switch (input.kind) {
       case "act":
         return this.press(input.key);
@@ -777,6 +799,7 @@ export class Store<G extends GameShape> {
   press(key: string): string | null {
     const s = this.session;
     if (s === null) return NO_LONGER_POSSIBLE;
+    if (this.peeked !== null) return ONLY_SHOWN;
     if (this.interceptsInput() || this.tried()) {
       this.skip();
       return "skipped";
@@ -989,7 +1012,7 @@ export class Store<G extends GameShape> {
    * "boss" on Regular, where the way back begins at the last act's.
    */
   nothingToUndo(): "yet" | "kept" | "boss" {
-    if (this.session?.difficulty === "regular") return this.session.beyondStart() ? "boss" : "yet";
+    if (this.session?.difficulty === "regular") return this.session.undoDepth() === 0 && this.session.begins() === "later" ? "boss" : "yet";
     return this.keptOn !== null && this.keptOn === this.pageNow() ? "kept" : "yet";
   }
 
@@ -1036,6 +1059,73 @@ export class Store<G extends GameShape> {
     return true;
   }
 
+  // -------------------------------------------------------------------------
+  // The way back as a list (ui/WayBack.tsx)
+
+  /** The list open now: what it says, and the element it stands by. */
+  private wayOpen: { readonly by: HTMLElement | null; list: WayList } | null = null;
+  /** The moment of it the page shows while the player points at its line; null for where the run stands. */
+  private peeked: { readonly at: number; readonly obs: ObsOf<G>; readonly view: ViewOf<G>; readonly local: LocalOf<G> } | null = null;
+
+  /** The list open now, or null. */
+  wayList(): { readonly by: HTMLElement | null; readonly list: WayList } | null {
+    return this.wayOpen;
+  }
+
+  private listed(s: Session<G>): WayList {
+    const { moments, at } = s.whole();
+    const regular = s.difficulty === "regular";
+    // On Hard what goes back is a few steps of one place: each has its line.
+    const lines = regular ? linesOf(moments.map((o) => stoodAt(this.game, o)), at) : stepLines(s.stepNames(), at);
+    return { lines, at, ends: endsWith(s.begins(), s.difficulty) };
+  }
+
+  /** Opens the way back by the button pressed (`by`); false where nothing goes back or forward. */
+  openWay(by: HTMLElement | null): boolean {
+    const s = this.session;
+    if (s === null || this.intro !== null || this.coachedOver() || this.drawer !== null || (s.undoDepth() === 0 && s.aheadDepth() === 0)) return false;
+    // What plays stands at its end under it; on Hard a foe's turn is hurried on by the press, as by any other.
+    if (this.replayer.busy()) this.skipToEnd();
+    this.goOn();
+    this.wayOpen = { by, list: this.listed(s) };
+    this.emit();
+    return true;
+  }
+
+  closeWay(): void {
+    if (this.wayOpen === null) return;
+    this.wayOpen = null;
+    this.peek(null);
+    this.emit();
+  }
+
+  /** Shows the page as it stood at a moment of the list, still and silent, or as it stands (null). The run does not move. */
+  peek(at: number | null): void {
+    const s = this.session;
+    if (s === null || at === (this.peeked?.at ?? null)) return;
+    const { moments, at: here } = s.whole();
+    const obs = at === null || at === here ? undefined : moments[at];
+    if (obs === undefined && this.peeked === null) return;
+    this.peeked = obs === undefined ? null : { at: at!, obs, view: s.viewAt(at!), local: this.localAt(obs, false) };
+    this.jumps++;
+    this.fx.clear();
+    this.emit();
+  }
+
+  /** Goes to a moment of the list, which stays open. */
+  goTo(at: number): boolean {
+    const s = this.session;
+    if (s === null || this.wayOpen === null) return false;
+    this.peeked = null;
+    let step: Committed<G> | null = null;
+    const line = this.wayOpen.list.lines.find((l) => l.at === at);
+    const went = this.goes(s, () => s.goTo(at, (taken) => (step = taken)), `${at < this.wayOpen.list.at ? "Back to" : "Forward to"} ${line?.says ?? "where you were"}.`, () => {
+      if (step !== null) this.countEnd((this.lastCommitted = step));
+    });
+    if (!went) this.emit();
+    return went;
+  }
+
   /** Takes back the whole turn the slice holds (`Slice.holds`), its end included: the page is where the turn began. */
   turnBack(): boolean {
     const s = this.session;
@@ -1059,6 +1149,8 @@ export class Store<G extends GameShape> {
     }
     then();
     this.back = true;
+    this.peeked = null;
+    if (this.wayOpen !== null) this.wayOpen = { ...this.wayOpen, list: this.listed(s) };
     this.replayer.reset(s.view());
     this.inertUntil = 0;
     this.show(s.obs());
@@ -1066,13 +1158,8 @@ export class Store<G extends GameShape> {
     this.changedAt = -Infinity;
     this.status = null;
     this.announce = [says];
-    const at = this.stood.get(s.obs() as object) ?? null;
-    // What was held as the step was taken (the card it played) is not in the player's hand again. Regression (a player's
-    // look, 2026-12-22): a card played by a click and taken back stood picked up, and the next click played it again.
-    const held = at !== null ? at.local : s.stretch() === stretch ? this.local : this.game.slice.init();
-    this.keptOn = at?.keptOn ?? null;
-    this.local = this.withDevice(this.game.slice.cancel?.(held) ?? held);
-    this.local = this.game.slice.onSettle?.(s.obs(), this.local) ?? this.local;
+    this.keptOn = this.stood.get(s.obs() as object)?.keptOn ?? null;
+    this.local = this.localAt(s.obs(), s.stretch() === stretch);
     this.saveKept();
     const other = s.stretch() !== stretch || this.pageOf(s) !== page;
     if (other) {
@@ -1083,6 +1170,18 @@ export class Store<G extends GameShape> {
     if (other || this.deps.undone === undefined) draw();
     else this.deps.undone(draw, turn);
     return true;
+  }
+
+  /**
+   * The slice's local state for a moment one goes back to: as it was left there, else as it is now where `same` fight or
+   * stop, else none. What was held as the step was taken (the card it played) is not in the player's hand again. Regression
+   * (a player's look, 2026-12-22): a card played by a click and taken back stood picked up, and the next click played it again.
+   */
+  private localAt(obs: ObsOf<G>, same: boolean): LocalOf<G> {
+    const { slice } = this.game;
+    const held = this.stood.get(obs as object)?.local ?? (same ? this.local : slice.init());
+    const free = this.withDevice(slice.cancel?.(held) ?? held);
+    return slice.onSettle?.(obs, free) ?? free;
   }
 
   /** The kind of page the run stands on now. */
@@ -1611,11 +1710,16 @@ export class Store<G extends GameShape> {
     return this.clearing;
   }
 
+  /** The run was taken up where he left it, and nothing has been done in it since: whoever is on the page has been there all along (game.ts `StageProps.stands`). */
+  takenUp(): boolean {
+    return this.resumed && this.lastCommitted === null;
+  }
+
   continueRun(): boolean {
     const env = this.slot.env;
     if (env === null) return false;
     const kept = env.kept === null ? null : (this.game.slice.kept?.read(env.kept) ?? null);
-    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), by: this.deps.by }), kept ?? this.game.slice.init());
+    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), by: this.deps.by }), kept ?? this.game.slice.init(), { resumed: true });
     this.recallSoon(this.session!);
     return true;
   }
@@ -1707,7 +1811,7 @@ export class Store<G extends GameShape> {
   }
 
   /** `on`: the lesson's board, or step, that the session is; or how a run nobody has seen yet comes to where it stands, and whether a lesson's things leave the page first. */
-  private begin(session: Session<G>, local: LocalOf<G>, on: { readonly board?: OnBoards; readonly coached?: NonNullable<Store<G>["coached"]>; readonly opens?: Opening<G> | undefined; readonly clears?: boolean } = {}): void {
+  private begin(session: Session<G>, local: LocalOf<G>, on: { readonly board?: OnBoards; readonly coached?: NonNullable<Store<G>["coached"]>; readonly opens?: Opening<G> | undefined; readonly clears?: boolean; readonly resumed?: true } = {}): void {
     this.takeBack?.();
     if (this.replayer.busy()) this.replayer.finish();
     this.board = on.board ?? null;
@@ -1719,6 +1823,7 @@ export class Store<G extends GameShape> {
     this.coached = on.coached ?? null;
     this.sessions++;
     this.lastCommitted = null;
+    this.resumed = on.resumed === true;
     this.keptOn = null;
     this.back = false;
     this.screen = "game";

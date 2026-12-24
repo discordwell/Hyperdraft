@@ -12,7 +12,7 @@ import { atPoint } from "./keepsakes.ts";
 import { kindId } from "./kinds.ts";
 import type { KindKey } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
-import { cardText, raiseTells, raiseTold, tierName } from "./words.ts";
+import { cardText, raiseName, raiseTells, raiseTold, tierName } from "./words.ts";
 
 /**
  * What the forge offers first: the card that does the most with a tier (sim.ts `FORGE_ORDER`; its "glare" is Dazzle). A
@@ -192,16 +192,15 @@ export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[]
     if (seen.has(sig)) continue;
     seen.add(sig);
     const def = game.content.cards[inst.card];
-    // "Forge", not "Raise": a card named Raise the Fold read "Raise Raise the Fold" (T5 r1 finding F5). The card by
-    // core's `cardOnScreen`, its tier said as every screen says it (LN36 (1): "Forge Mattock #3 to salt-iron" named a
-    // bluesilver Mattock bare).
+    // "Raise", as asked (2026-12-23). The card by core's `cardOnScreen`, its tier said as
+    // every screen says it (LN36 (1): "Forge Mattock #3 to salt-iron" named a bluesilver Mattock bare).
     const name = def === undefined ? `${inst.card} #${inst.uid}` : cardOnScreen(game, def, inst.tier, inst.uid);
     // As the keepsakes held leave it, as the raised card's face will say it (2026-12-22: Night's Bargain's tier was missing).
     const gives = def === undefined ? null : cardText(game, def, raise.to, run.relics);
     // A raise owed for nothing (Keld's Commission) is said so in place of its ore.
     const price = raise.metal === null ? "no ore" : `${raise.price} ${tierName(raise.metal)} ore`;
     out.push({
-      offer: { payload: `raise:${inst.uid}`, name: `Forge ${name} to ${tierName(raise.to)}`, price, ...(gives === null ? {} : { gives }) },
+      offer: { payload: `raise:${inst.uid}`, name: raiseName(name, raise.to), price, ...(gives === null ? {} : { gives }) },
       rank: RANK.get(inst.card) ?? FORGE_ORDER.length,
       // 2026-12-12, A2 (ask T5-forge-fold; LN90): of two Folds or two Tempers the larger counts and the other adds
       // nothing (rules course.fold-strike, course.temper-row), so the copy that counts is offered first: a player who

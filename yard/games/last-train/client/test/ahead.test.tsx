@@ -31,6 +31,8 @@ import { ART, DROP } from "../shape.tsx";
 import type { FoePlace, LtState, Shape } from "../shape.tsx";
 import { highballLine, wideLine } from "../words.tsx";
 import { enemyPlate, heroPlate, layoutOfModel } from "../table.tsx";
+import { elements as treeOf } from "./elements.ts";
+import { drawnAt } from "./page-at.tsx";
 
 /** Every element of a page's markup, by its attributes. */
 const elements = (markup: string): { readonly attrs: Readonly<Record<string, string>> }[] =>
@@ -238,6 +240,57 @@ describe("the turn the page shows", () => {
     expect(left(edited(laid, 2))).toEqual([["0", "then"]]);
   });
 
+  it("marks half the Town's health on its bar with the house it throws there, lit by a turn that takes it so far, and says the house still comes where the turn fells it", () => {
+    const town = (s: LtState, hp: number): LtState => ({ ...s, inner: edit(s.inner as GameState, (es) => void (es.enc.enemies[0]!.hp = hp), game) });
+    const fresh = start("a2_town", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    const laid = press(fresh, keysOf(fresh).find((k) => k.startsWith("lay:") && k.endsWith("@1"))!);
+    const { maxHp } = (laid.inner as GameState & { readonly screen: { readonly enc: { readonly enemies: readonly { readonly maxHp: number }[] } } }).screen.enc.enemies[0]!;
+    const { throws } = foeDataOf(game, "company_town" as never, "hard")!;
+    const marked = (s: LtState) => {
+      const els = page(storeOf(s));
+      const of = (attr: string): string[] => els.flatMap((e) => e.attrs[attr] ?? []);
+      return { at: of("data-hp-notch"), house: of("data-half-mark"), comes: els.flatMap((e) => (e.attrs["data-becomes"] === undefined ? [] : [e.attrs["aria-label"]])) };
+    };
+    const half = String(Math.floor(maxHp / 2));
+    expect(marked(laid)).toEqual({ at: [half], house: [""], comes: [] });
+    expect(marked(town(laid, maxHp / 2 + 1))).toEqual({ at: [half], house: ["lit"], comes: [] });
+    expect(marked(town(laid, 2))).toEqual({ at: [half], house: ["lit"], comes: [`With ${throws!.hp} health. When your next turn ends you run into it, and it hits you for the health it has left.`] });
+  });
+
+  it("says of the house on the line what her train runs into, the health it will have left, and never that she fells it by that", () => {
+    let s = start("a2_town", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    s = { ...s, inner: edit(s.inner as GameState, (es) => void (es.enc.enemies[0]!.hp = 270), game) };
+    const { throws } = foeDataOf(game, "company_town" as never, "hard")!;
+    const said = () => {
+      const o = client.engine.observe(s);
+      if (o.inner.screen.view !== "encounter") throw new Error("no fight");
+      const e = o.inner.screen.enemies.find((x) => String(x.enemy) === "company_house")!;
+      const { tip, after } = enemyPlate(e, null, false, [], o.fight!.end);
+      const els = page(storeOf(s));
+      return { tip, after: after?.hp, skulls: els.filter((x) => ["falls", "then-falls"].includes(x.attrs["data-chip-glyph"] ?? "") || x.attrs["data-falls"] !== undefined).length };
+    };
+    s = press(s, keysOf(s).find((k) => k.startsWith("play:"))!);
+    expect(said()).toEqual({ tip: `Health ${throws!.hp} of ${throws!.hp}, and ${throws!.hp} after this turn.\nWhen your next turn ends you run into it, and it hits you for the health it has left.`, after: undefined, skulls: 0 });
+    s = press(s, "endTurn:");
+    expect(said()).toEqual({ tip: `Health ${throws!.hp} of ${throws!.hp}.\nWhen this turn ends you run into it, and it hits you for the health it has left.`, after: undefined, skulls: 0 });
+    // A card laid hits it as the turn ends, before the train is there.
+    s = press(s, keysOf(s).find((k) => k.startsWith("lay:") && k.endsWith("@1"))!);
+    const { tip, after, skulls } = said();
+    expect([after! < throws!.hp, skulls]).toEqual([true, 0]);
+    // Regression (a fight played whole): with Highball under the pointer its plate said 2 and the sign over it 42, the number of a plain end.
+    const { fight, inner } = client.engine.observe(s);
+    if (inner.screen.view !== "encounter") throw new Error("no fight");
+    const e = inner.screen.enemies.find((x) => String(x.enemy) === "company_house")!;
+    const [end, highball] = [fight!.end, fight!.highball].map((turn) => {
+      const plate = enemyPlate(e, null, false, [], turn);
+      const [sign] = plate.intent!.chips;
+      expect(sign).toMatchObject({ n: plate.after!.hp, tip: `House Call: hits you for the ${plate.after!.hp} health it has left, and is gone.` });
+      return sign!.n!;
+    });
+    expect(highball!).toBeLessThan(end!);
+    expect(tip).toBe(`Health ${throws!.hp} of ${throws!.hp}, and ${after} as this turn ends.\nWhen this turn ends you run into it, and it hits you for the health it has left.`);
+  });
+
   // Regression (the same look): he said he destroys the carriage that hit hardest, a Cowlossus, and it stood for twelve turns.
   it("a foe that would destroy a carriage that stands shows the damage that one takes of it, and says so", () => {
     let s = start("a3_devil", ["cowlossus", "headbutt", "headbutt", "headbutt", "headbutt", "brace"], 5, []);
@@ -340,6 +393,17 @@ describe("the turn the page shows", () => {
     expect([sightOn(null, [foe(1, 3, "fence_rider")]), sightOn(1, null)]).toEqual([null, 1]);
   });
 
+  // Regression (a stranger's fight, 2026-12-24): in the piles' row, the cards kept for next turn pushed the discard pile's
+  // number under the first card of a hand of six.
+  it("keeps what comes next turn under the draw pile, so that neither pile's count moves for it", () => {
+    const els = treeOf(drawnAt("fight-next-turn", { w: 1728, h: 934 }, "desk").markup);
+    const kept = els.find((e) => e.attrs["data-next-turn"] === "draw")!;
+    const row = els.find((e) => e.kids.some((k) => k.attrs["data-tip"] === "Discard pile"))!;
+    const moves = row.kids.filter((k) => !(k.attrs["style"] ?? "").includes("position:absolute"));
+    expect(kept.parent!.parent).toBe(row);
+    expect(moves.map((k) => k.attrs["data-tip"])).toEqual(["Draw pile", "Discard pile"]);
+  });
+
   it("clicks as it shuts: 100 ms after a press at Normal, 260 ms later from a foe who fell, at once with Motion off", () => {
     const at = (speed: "normal" | "fast" | "instant", motion: "full" | "reduced", fell: boolean) => sightWay({ speed, motion }, fell).clicks;
     expect([at("normal", "full", false), at("normal", "full", true), at("fast", "full", false), at("normal", "reduced", false), at("normal", "reduced", true), at("instant", "full", true)].map(Math.round)).toEqual([100, 360, 63, 0, 260, 0]);
@@ -357,7 +421,7 @@ describe("the turn the page shows", () => {
       const flatcar = f.train.flatcars.find((x) => x.laid?.name === "Headbutt")!.flatcar;
       const did = (lever: "highball" | "wide"): number => f[lever]!.cars.filter((c) => c.when === "highball" && c.flatcar === flatcar).length;
       expect([f.makes.passes, did("highball")]).toEqual([passes, passes]);
-      expect(highballLine(f.makes.passes)).toContain(passes === 1 ? "makes one more pass before" : "makes 2 more passes before");
+      expect(highballLine(f.makes.passes, 0)).toBe(`Your whole train activates ${passes === 1 ? "once" : "twice"} more, before the foes act.`);
       expect([f.makes.passes * f.makes.alight, wideLine(f.makes)]).toEqual([did("wide"), expect.stringContaining(passes === 1 ? "activates twice now and twice next turn" : "activates 4 times now and twice next turn")]);
     }
   });
@@ -401,7 +465,7 @@ describe("the turn the page shows", () => {
 describe("what one carriage does, in its tooltip", () => {
   const work = (when: "laid" | "pass", ...deals: number[]) => ({ card: 3, flatcar: 1, when, alight: false, deals: deals.map((n) => ({ foe: 1, n })), heat: 0, block: 0, draws: 0, energy: 0 });
   // Regression (played, 2026-12-22): an alight carriage's two activations read "Next turn's pass: 3 … Next turn's pass: 4 …".
-  it("says a pass it activates twice in once, both activations in it", () => {
-    expect(workLine([work("laid", 2), work("pass", 3), work("pass", 4)], 3, () => "Heeler")).toBe("\nAs you end the turn: 2 to Heeler. Next turn's pass: 3 to Heeler, then 4 to Heeler.");
+  it("says a moment it activates twice in once, both activations in it", () => {
+    expect(workLine([work("laid", 2), work("pass", 3), work("pass", 4)], 3, () => "Heeler")).toBe("\nAs you end the turn: 2 to Heeler. As your next turn starts: 3 to Heeler, then 4 to Heeler.");
   });
 });

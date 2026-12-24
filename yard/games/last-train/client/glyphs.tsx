@@ -27,6 +27,9 @@ const herCard = (x: number, y: number, k: number): string => `<g transform="tran
 /** A small flatcar on its two trucks, the base the train's glyphs stand on. */
 const FLATCAR = `${line("M2 15h20")}${dot(7, 18.5, 2)}${dot(17, 18.5, 2)}`;
 
+/** A sword, point up: a blow, wherever one is told. */
+const SWORD = "M21.6 2.4L20.9 7 10.8 17.1 6.9 13.2 17 3.1ZM5.1 11.3L12.7 18.9 10.8 20.8 3.2 13.2ZM5.5 16.1L7.9 18.5 4 22.4 1.6 20Z";
+
 /** A cow's skull: what falls. */
 const SKULL = `${fill("M7 6.5C9 5 15 5 17 6.5c1.2 1 1.6 3 1 5l-1.6 3.2-.9 4.8c-.2 1-6.8 1-7 0l-.9-4.8L6 11.5c-.6-2-.2-4 1-5Z")}${line("M6.6 7.5C4 7.5 2 6 1.8 3M17.4 7.5C20 7.5 22 6 22.2 3", 2.4)}<circle cx="9.3" cy="11" r="1.7" fill="var(--plate)"/><circle cx="14.7" cy="11" r="1.7" fill="var(--plate)"/><path d="M10.6 17.4h.1M13.3 17.4h.1" stroke="var(--plate)" stroke-width="1.6" stroke-linecap="round"/>`;
 
@@ -70,10 +73,10 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   fire: { svg: fill("M12 1.5l2.2 6.1 6.4-1.9-3.9 5.3 5.5 3.6-6.6.5.9 6.5L12 16.7l-4.5 4.9.9-6.5-6.6-.5 5.5-3.6-3.9-5.3 6.4 1.9Z"), title: "Fires" },
 
   // ---- intents and statuses ----
-  hit: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4"), title: "Hit" },
-  // A hit on a car: the blow coming down on a flatcar (T7 r2 first-timer 1: a hit that takes a car looked the same as one
-  // on Daisy).
-  "car-hit": { svg: `${FLATCAR}${line("M6 3l7 7M9 10h4V6")}`, title: SIGN_SAYS["car-hit"].title },
+  hit: { svg: fill(SWORD), title: "Hit" },
+  // A hit on a car: the same sword, point down over a flatcar (T7 r2 first-timer 1: a hit that takes a car looked the same
+  // as one on Daisy).
+  "car-hit": { svg: `${FLATCAR}<g transform="translate(2.6 14.6) scale(.62 -.62)">${fill(SWORD)}</g>`, title: SIGN_SAYS["car-hit"].title },
   guard: { svg: fill("M12 2L21 5.5V12c0 5-4 9-9 10C7 21 3 17 3 12V5.5Z"), title: "Block" },
   grit: { svg: fill("M7 21v-4.5L4 13V8.5l3-1.5V4.5a1.5 1.5 0 0 1 3 0V7h1V3.5a1.5 1.5 0 0 1 3 0V7h1V4.5a1.5 1.5 0 0 1 3 0V7h.5a1.5 1.5 0 0 1 1.5 1.5V13l-3 3.5V21Z"), title: "Strength" },
   // Flagged: a signal flag on its stick, hung over the foe to hit (the shell names it by the status's id).
@@ -136,6 +139,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   mad: { svg: `${line("M2.5 6c6 2.5 13 2.5 19 0M4 18.5c5-2 11-2 16 0", 2)}${fill("M4 7.5l2.8 6 2.6-5 2.6 6.5 2.6-6.5 2.6 5 2.8-6c-5 1.7-11 1.7-16 0Z")}`, title: "Goes mad" },
   // Fights on: a second heart behind the first.
   then: { svg: `${line("M9 8.5C9.5 5 14.5 4 16 7c1.5-3 6-2.3 6 1.5 0 3-2 5-5 7.5", 2)}${fill("M9.5 21.5C4.5 17.5 2 15 2 12.2a3.7 3.7 0 0 1 7.5-1.1 3.7 3.7 0 0 1 7.5 1.1c0 2.8-2.5 5.3-7.5 9.3Z")}`, title: "Fights on" },
+  // Throws a house: a house of the Company's, its horn on the roof.
+  house: { svg: `<path d="M3.5 21.5V11.500L12 4l8.500 7.500v10Z M10 21.500h4v-6.500h-4Z" fill="currentColor" fill-rule="evenodd"/>${line("M17 7V2.500", 2.8)}`, title: "Throws a house" },
 
   // ---- the chart ----
   // The act's chart itself, as it folds.

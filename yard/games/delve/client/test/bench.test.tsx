@@ -36,10 +36,12 @@ function drawn(form: "desk" | "phone", w: number, h: number, save: DelveState | 
 const named = (html: string, mark: string): string[] => [...html.matchAll(new RegExp(`${mark}="([^"]*)"`, "g"))].map((m) => m[1]!).sort();
 
 describe("her workbench", () => {
-  it.each(SIZES)("has all the shell's page has, by the same names: %s, %i by %i", (form, w, h) => {
+  it.each(SIZES)("has all the shell's page has, by the same names, and in a run the corner's four stones over it: %s, %i by %i", (form, w, h) => {
     for (const save of [null, run]) {
       const { bench, shell } = drawn(form, w, h, save);
-      for (const mark of ["data-setting", "data-control"]) expect(named(bench, mark)).toEqual(named(shell, mark));
+      expect(named(bench, "data-setting")).toEqual(named(shell, "data-setting"));
+      // The settings' stone is lit and shuts the bench; the title has no stones.
+      expect(named(bench, "data-control")).toEqual([...named(shell, "data-control"), ...(save === null ? [] : ["deck", "map", "rules", "settings-close"])].sort());
       for (const title of named(shell, 'role="radiogroup" aria-label')) expect(bench).toContain(`role="radiogroup" aria-label="${title}"`);
       for (const group of bench.split('role="radiogroup"').slice(1)) expect(group.split('role="radiogroup"')[0]!.match(/aria-checked="true"/g)).toHaveLength(1);
       expect(bench).toContain('role="dialog" aria-label="SETTINGS" data-region="drawer-settings"');

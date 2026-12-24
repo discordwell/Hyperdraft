@@ -8,11 +8,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { Model } from "../shape.tsx";
 import { DROP, pageObs } from "../shape.tsx";
+import { stageDrop } from "../held.ts";
 import type { Then } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { aimedOver, dropCard, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { aspectOf } from "../art.tsx";
 import { needsFoe } from "../fight.tsx";
-import { laysOf, layoutOfModel, placesOf, playsOf, presentedHand, stageDrop, waysOf } from "../table.tsx";
+import { laysOf, layoutOfModel, placesOf, playsOf, presentedHand, waysOf } from "../table.tsx";
 import { PHONES, drawnAt, onPhone, redraw, scripted, tagsWith } from "./page-at.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));

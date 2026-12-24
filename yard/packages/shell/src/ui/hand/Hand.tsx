@@ -22,6 +22,7 @@ import type { AimInks } from "../AimLayer.tsx";
 import { AimLayer, BESIDE } from "../AimLayer.tsx";
 import { ActionButton, UiButton } from "../Button.tsx";
 import { Card, useFlying } from "../card/Card.tsx";
+import { titleOf } from "../card/name.ts";
 import { lastPress, swallowAgain } from "../click.ts";
 import { DragLayer } from "../DragLayer.tsx";
 import type { HeldSize } from "../drag.ts";
@@ -34,7 +35,7 @@ import { TAP_WHOLE, focusQuietly, tips, useTip } from "../Tip.tsx";
 import { levelOf } from "../../stage/level.ts";
 import { readByFinger, rowAt } from "./finger.ts";
 import type { HandSpot } from "./lay.ts";
-import { RAISED } from "./lay.ts";
+import { RAISED, reachOf } from "./lay.ts";
 import { movesOf } from "./moves.ts";
 import { NarrowFace } from "./NarrowFace.tsx";
 import type { HandKey, HandNow } from "./now.ts";
@@ -81,6 +82,11 @@ export type HandProps = {
    * game's (the plates' numbers); absent, it lies over the table and under the hand's cards.
    */
   readonly arrow?: AimInks & { readonly in?: HTMLElement | null };
+  /**
+   * What to do next with a card that is up stands over it, and goes aside for the table's places. Where they leave it no
+   * room beside them it is said over them all the same; `true`: it is not said there, for a game that shows where the card goes.
+   */
+  readonly hintClear?: boolean;
   /** False where the digits are the game's own keys: they pick no card, and no card shows one. */
   readonly digits?: boolean;
   /** The question the hand is asked now ("Exhaust 2 cards"), said on the row's top edge: its cards answer it (`HandCard.answer`). */
@@ -115,7 +121,8 @@ export type HandProps = {
 
 /** How far a picked card stands out of its row. */
 const LIFT = 12;
-const HINT = { w: 260, h: 24 } as const;
+/** What to do next with it: as wide as it is written, or a little more. */
+const hintSize = (says: string) => ({ w: Math.min(260, 24 + 8 * says.length), h: 24 }) as const;
 /** The question's line: between the foot of the plates and the number keys' badges on the cards' tops. */
 const ASK_H = 28;
 /** How far over a card's top the foot of what is said of it stands, clear of its number key's badge. */
@@ -124,6 +131,8 @@ const KEY_UP = 16;
 const MORE_W = 44;
 /** What a row that scrolls leaves over its cards for one that stands out of it, with its ring. Regression (phone pictures of twelve cards, 2026-12-23): it was half the way such a card goes, and cut its top off. */
 const SCROLL_PAD = LIFT + 6;
+/** And under them, for what a face draws over its lower edge. Regression (a look at a phone, 2026-12-24): the row cut the cards' lowest line. */
+const SCROLL_FOOT = 4;
 const BARE: CSSProperties = { position: "absolute", top: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", letterSpacing: "normal", textAlign: "inherit", fontFamily: "var(--font-body)" };
 const RING: CSSProperties = { padding: 0, minWidth: 0, minHeight: 0, boxSizing: "border-box", background: "transparent", borderWidth: 2, borderStyle: "dashed", borderColor: "var(--focus)", borderRadius: "var(--radius)" };
 /** A place lit: its ring whole and its ground tinted; the open table by its ring alone, since a tint as large as the scene washes the scene out. */
@@ -203,7 +212,7 @@ const ruleOf = (card: HandCard): string | null => (card.rule !== undefined && ca
 
 function tipOf(card: HandCard, how: string): TipWords {
   const rule = ruleOf(card);
-  return card.tip ?? { title: `${card.face.title}${card.face.upgraded ? "+" : ""}`, line: rule === null ? how : `${rule} ${how}` };
+  return card.tip ?? { title: titleOf(card.face), line: rule === null ? how : `${rule} ${how}` };
 }
 
 /** How long the mouse rests on a raised card before the rule its face does not say is told beside it, in ms. */
@@ -528,6 +537,7 @@ export function Hand(props: HandProps) {
       blocked: () => latest.current.blocked,
       aims: aims(held),
       over: (x, y) => latest.current.under(uid, x, y),
+      stands: (over) => latest.current.stands(uid, over),
       onDrop: (_, over, held) => latest.current.drop(uid, over, held),
       onLost: () => latest.current.lost(uid),
       ...(held !== null && !lifts(held) ? { refuse: (at) => latest.current.cantGo(held, at) } : {}),
@@ -542,6 +552,11 @@ export function Hand(props: HandProps) {
       const spots = spotsOf(card, wanted(card), markedOf(uid));
       const over = spotUnder(spots, row, props.table.rect, x - o.x, y - o.y);
       return aims(card) ? aimedOver(spots, over) : over;
+    },
+    stands: (uid: number, over: string): Rect | null => {
+      const card = cardAt(uid), o = designRect(root.current);
+      const s = card === null ? undefined : spotsOf(card, wanted(card), markedOf(uid)).find((x) => x.id === over);
+      return s === undefined ? null : { ...s.rect, x: o.x + s.rect.x, y: o.y + s.rect.y };
     },
     drop: (uid: number, over: string | null, at: { readonly x: number; readonly y: number }): "taken" | "none" => {
       const card = cardAt(uid);
@@ -843,6 +858,10 @@ export function Hand(props: HandProps) {
   const raisedRect: Rect | null = raised === null ? null : { ...raised.rect, x: row.x + raised.rect.x, y: row.y + raised.rect.y };
   // Over the card that is up, as it is seen: none while another one is raised beside it.
   const hintOver = up === null || dragged ? null : raisedRect !== null ? (raisedIsUp ? raisedRect : null) : lookRect !== null && looked?.uid === up.uid ? lookRect : { ...rectOf(up.uid), y: rectOf(up.uid).y - LIFT };
+  /** What to do next with it, moved along to leave the table's places in sight (`hintClear`). Regression (a player's look, 2026-12-24): it stood on the health of the foe behind the card. */
+  const next = whereItGoes(input, onlySaid(open));
+  const hintAt = hintOver === null ? null : placeLook(hintOver, hintSize(next), page, hintOver.y - (input === "keys" && lookRect === null && raisedRect === null ? 16 : 6), (props.places ?? []).map((p) => p.rect), hintOver.w / 2);
+  const hinted = hintAt !== null && !(props.hintClear === true && (props.places ?? []).some((p) => meets(hintAt, p.rect)));
   const pad = scrolls ? SCROLL_PAD : 0;
   const readMore = (): void => {
     const el = zone.current;
@@ -870,7 +889,6 @@ export function Hand(props: HandProps) {
   // A card that is up and waits for a press shows its arrow to the pointer while that is on a place, or standing still to the
   // one the keys are on, and none over the open table: it would lie across the page while somebody only reads there.
   const points = aimed ?? (!dragged && up !== null && aims(up) && lit?.does.t === "play" && lit.name !== TABLE ? up.uid : null);
-  const only = onlySaid(open);
   const ask = props.askAt ?? { x: row.x, y: row.y - ASK_H - 12, w: row.w };
   /** Over a place that takes no card: a press there says why and goes no further (`dropCard` for one let go there). */
   const refusal = (name: string, rect: Rect, why: string): ReactNode => (
@@ -930,7 +948,7 @@ export function Hand(props: HandProps) {
           )}
         </div>
       )}
-      <div ref={zone} data-zone="hand" data-goes-aside={beside ? (kept.on === null ? "" : "read") : undefined} onScroll={readMore} onPointerLeave={leave} style={{ ...at({ ...row, y: row.y - pad, h: row.h + pad }), isolation: "isolate", ...(scrolls ? { overflowX: "auto", overflowY: "hidden", overscrollBehavior: "contain" } : {}) }}>
+      <div ref={zone} data-zone="hand" data-goes-aside={beside ? (kept.on === null ? "" : "read") : undefined} onScroll={readMore} onPointerLeave={leave} style={{ ...at({ ...row, y: row.y - pad, h: row.h + pad + (scrolls ? SCROLL_FOOT : 0) }), isolation: "isolate", ...(scrolls ? { overflowX: "auto", overflowY: "hidden", overscrollBehavior: "contain" } : {}) }}>
         {/* What stands over the row is the table's: only the row itself takes a finger between its cards. */}
         {scrolls && <div aria-hidden="true" style={{ position: "absolute", left: 0, top: pad, width: span, height: row.h, pointerEvents: "auto" }} />}
         {cards.map((c, i) => {
@@ -998,10 +1016,10 @@ export function Hand(props: HandProps) {
       )}
       <div ref={setHost} style={{ display: "contents" }} />
       {/* What stands in the row is no place for a note while a card is raised over it: the note goes beside the card. */}
-      {raised !== null && <div data-tip-clear="" aria-hidden="true" style={at(row)} />}
-      {hintOver !== null && (!ownLook || beside) && (
-        <div data-where-it-goes="" data-words="prompt" style={{ position: "absolute", left: Math.max(4, Math.min(page.w - HINT.w - 4, hintOver.x + hintOver.w / 2 - HINT.w / 2)), top: hintOver.y - HINT.h - (input === "keys" && lookRect === null && raisedRect === null ? 16 : 6), width: HINT.w, height: HINT.h, zIndex: "calc(var(--z-live) + 3)", display: "grid", placeItems: "center" }}>
-          <span style={{ padding: "0 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--focus)", borderRadius: "var(--radius)", fontSize: 15, lineHeight: "22px", whiteSpace: "nowrap" }}>{whereItGoes(input, only)}</span>
+      {raised !== null && <div data-tip-clear="" aria-hidden="true" style={at(reachOf(row, stand))} />}
+      {hinted && (!ownLook || beside) && (
+        <div data-where-it-goes="" data-words="prompt" style={{ ...at(hintAt), zIndex: "calc(var(--z-live) + 3)", display: "grid", placeItems: "center" }}>
+          <span style={{ padding: "0 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--focus)", borderRadius: "var(--radius)", fontSize: 15, lineHeight: "22px", whiteSpace: "nowrap" }}>{next}</span>
         </div>
       )}
       {arrow()}

@@ -16,7 +16,8 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { SettingRow, SettingWay } from "../../../packages/shell/src/ui/settings.ts";
 import { useSettings } from "../../../packages/shell/src/ui/settings.ts";
-import { focusQuietly } from "../../../packages/shell/src/ui/Tip.tsx";
+import { swallowReleaseClick } from "../../../packages/shell/src/ui/click.ts";
+import { focusQuietly, TIP_PRESS_MS } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ART, type Shape } from "./shape.tsx";
 import { PALETTE, speakerSvg } from "./skin.tsx";
 
@@ -174,6 +175,7 @@ function Choices({ row, says, phone }: { readonly row: SettingRow; readonly says
               if (!on) row.pick(o.v);
             }}
             onFocus={() => says(words)}
+            onPointerDown={() => says(words)}
             onBlur={() => says(null)}
             onPointerEnter={(e) => e.pointerType === "mouse" && says(words)}
             onPointerLeave={(e) => e.pointerType === "mouse" && says(null)}
@@ -316,6 +318,8 @@ export function CameraMenu({ box }: ViewProps<Shape>) {
   const line = (id: string) => ({ "data-line": id, "data-lit": id === lit ? "" : undefined, onFocus: (e: FocusEvent) => e.target !== root.current && setLit(id), onPointerMove: () => id !== lit && setLit(id), onPointerDown: () => setLit(id) });
   // A press beside the lines shuts it, and the end of a drag that began on one does not.
   const beside = useRef(false);
+  /** When the press under way began. A finger held on a value or a way out reads its words and lets go of it: until 2026-12-23 its lift set the value. */
+  const began = useRef(0);
   const record = rows.find((r) => r.id === "record"), last = form.ways.at(-1), low = phone ? 60 : size.h - (form.ways[0]?.y ?? size.h) + 14;
   const vars = Object.fromEntries(Object.entries({ sign: form.sign, title: form.title, bars: form.bars, tall: form.tall, pitch: form.rows[0]!.h, edge: form.rows[0]!.x + form.rows[0]!.w, low }).map(([k, v]) => [`--${k}`, `${v}px`]));
   return (
@@ -329,7 +333,11 @@ export function CameraMenu({ box }: ViewProps<Shape>) {
       className="cam display"
       data-phone={phone ? "" : undefined}
       onKeyDown={keys}
-      onPointerDown={(e) => void (beside.current = e.target === e.currentTarget)}
+      onPointerDown={(e) => {
+        beside.current = e.target === e.currentTarget;
+        began.current = e.timeStamp;
+      }}
+      onPointerUp={(e) => e.pointerType !== "mouse" && e.timeStamp - began.current >= TIP_PRESS_MS && (e.target as Element).closest("[role=radio], .cam-way") !== null && swallowReleaseClick()}
       onClick={(e) => beside.current && e.target === e.currentTarget && close()}
       style={vars as CSSProperties}
     >
@@ -371,7 +379,7 @@ export function CameraMenu({ box }: ViewProps<Shape>) {
 }
 
 /** The dark over the picture, `by` deep. White letters read over a white page at 4.5 to 1 from .6 on. */
-const dark = (by: number): string => `rgb(from ${PALETTE.ink} calc(r * .28) calc(g * .28) calc(b * .28) / ${by})`;
+const dark = (by: number): string => `color-mix(in srgb, ${PALETTE.glass} ${100 * by}%, transparent)`;
 /**
  * All of the picture is dark and a little out of focus, so that nothing on it looks as if it could be pressed and no word of
  * it is read among the menu's: least at its right, most behind the last lines (as asked, 2026-12-23). A phone has the dark
@@ -387,9 +395,9 @@ const CSS = `
 .cam[data-phone] .cam-dim { background: ${dark(0.78)}; backdrop-filter: none; }
 .cam[data-phone] .cam-dim::after { mask-image: none; }
 .cam :where(button) { appearance: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; border-radius: 0; margin: 0; padding: 0; min-width: 0; min-height: 0; cursor: pointer; }
-.cam h2 { position: absolute; display: flex; align-items: center; font-size: 46px; font-weight: 700; line-height: 1; pointer-events: none; }
+.cam h2 { position: absolute; display: flex; align-items: center; font-size: 62px; font-weight: 700; line-height: 1; pointer-events: none; }
 .cam h2 span { box-sizing: border-box; width: 26px; height: 32px; margin: 0 calc(var(--sign) - 47px) 0 21px; border: solid ${PALETTE.paper}; border-width: 0 9px; }
-.cam-line { position: absolute; display: flex; align-items: center; text-align: left; font-size: 28px; line-height: 1; }
+.cam-line { position: absolute; display: flex; align-items: center; text-align: left; font-size: 38px; line-height: 1; }
 .cam .cam-line[data-lit] { background: ${PALETTE.paper}; color: ${PALETTE.ink}; }
 .cam-sign { flex: none; width: var(--sign); display: grid; place-items: center; }
 .cam-way .cam-sign i { width: 0; height: 0; border: solid transparent; border-width: 10px 0 10px 16px; border-left-color: currentColor; }
@@ -398,13 +406,13 @@ const CSS = `
 .cam-line p { margin: 0; padding: 0 16px; }
 .cam p { font: 600 min(17px, calc(var(--pitch) * .3))/1.12 var(--font-body); letter-spacing: 0; text-transform: none; text-wrap: pretty; }
 .cam-choices { display: flex; gap: 8px; height: 100%; align-items: center; }
-.cam .cam-choices button { position: relative; z-index: 0; display: flex; align-items: center; justify-content: center; gap: 10px; width: calc((var(--bars) - 24px) / 4); height: var(--pitch); font-size: 21px; }
+.cam .cam-choices button { position: relative; z-index: 0; display: flex; align-items: center; justify-content: center; gap: 10px; width: calc((var(--bars) - 24px) / 4); height: var(--pitch); font-size: 28px; }
 .cam .cam-choices button::before { content: ""; position: absolute; z-index: -1; inset: calc((var(--pitch) - var(--tall)) / 2) 0; border: 2px solid ${PALETTE.paper}; }
 .cam .cam-choices button[aria-checked=true] { color: ${PALETTE.ink}; }
 .cam .cam-choices button[aria-checked=true]::before { background: ${PALETTE.paper}; }
-.cam [data-lit] .cam-choices button::before { border-color: ${PALETTE.ink}; }
+.cam [data-lit] .cam-choices button::before { border-color: ${PALETTE.glass}; }
 .cam [data-lit] .cam-choices button[aria-checked=true] { color: ${PALETTE.paper}; }
-.cam [data-lit] .cam-choices button[aria-checked=true]::before { background: ${PALETTE.ink}; }
+.cam [data-lit] .cam-choices button[aria-checked=true]::before { background: ${PALETTE.glass}; }
 .cam-volume { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-rows: var(--tall); align-content: center; align-items: end; width: var(--bars); height: 100%; cursor: pointer; touch-action: none; }
 .cam-volume i { box-sizing: border-box; margin: 0 5px; border: 2px solid currentColor; pointer-events: none; }
 .cam-volume i[data-on] { background: currentColor; }
@@ -416,12 +424,12 @@ const CSS = `
 .cam-sample { display: grid; justify-items: center; gap: 1px; line-height: 1; }
 .cam-sample small { font-size: 15.5px; line-height: 1; letter-spacing: 0; }
 .cam .cam-says { position: absolute; margin: 0; font-size: 20px; }
-.cam .cam-close { position: absolute; display: grid; place-items: center; line-height: 1; background: ${PALETTE.ink}; border: 3px solid ${PALETTE.paper}; }
+.cam .cam-close { position: absolute; display: grid; place-items: center; line-height: 1; background: ${PALETTE.glass}; border: 3px solid ${PALETTE.paper}; }
 .cam :focus-visible { outline: 3px solid ${PALETTE.chalkBright}; outline-offset: 2px; }
 .cam-volume input:focus-visible { outline: none; }
-.cam[data-phone] h2 { font-size: 20px; }
+.cam[data-phone] h2 { font-size: 27px; }
 .cam[data-phone] h2 span { width: 12px; height: 16px; border-width: 0 4px; margin: 0 10px 0 9px; }
-.cam[data-phone] .cam-line { font-size: 14.5px; }
+.cam[data-phone] .cam-line { font-size: 20px; }
 .cam[data-phone] .cam-line b { letter-spacing: 0; }
 .cam[data-phone] .cam-choices button { gap: 5px; }
 .cam[data-phone] .cam-sample small { font-size: 12.5px; }
@@ -430,7 +438,7 @@ const CSS = `
 .cam[data-phone] .cam-way b { min-width: 0; }
 .cam[data-phone] .cam-way i { border-width: 6px 0 6px 10px; }
 .cam[data-phone] .cam-choices { gap: 6px; }
-.cam[data-phone] .cam-choices button { width: calc((var(--bars) - 18px) / 4); font-size: 14px; letter-spacing: 0; }
+.cam[data-phone] .cam-choices button { width: calc((var(--bars) - 18px) / 4); font-size: 19px; letter-spacing: 0; }
 .cam[data-phone] .cam-volume i { margin: 0 3.5px; }
 .cam[data-phone] .cam-says { font-size: 13px; }
 .cam[data-phone] .cam-close { border-width: 2px; }

@@ -41,6 +41,31 @@ describe("a fight's start on the stage", () => {
     expect(xAt(d, "hero", t)).toBe(HERO.x);
   });
 
+  it("has him stand there who stood in the picture before it, and only the others walk in", () => {
+    const d = new Director(tableEnv());
+    d.enters = true;
+    d.there = ["hero"];
+    d.place(fight(), 0);
+    expect([xAt(d, "hero", 0), d.present(0)]).toEqual([HERO.x, ["hero"]]);
+    expect(xAt(d, "e1", 0)).toBeGreaterThan(1440);
+  });
+
+  // Regression (filmed, 2026-12-23): on CONTINUE in the middle of a turn everybody walked in again, one straight through another.
+  it("has nobody come in where the fight was long under way, and one who comes later still does", () => {
+    let now = 0;
+    const clock = { now: () => now } as unknown as ConstructorParameters<typeof StageDriver>[0];
+    const s = new StageDriver(clock, { progress: () => null }, tableEnv()), d = s.director;
+    d.enters = s.stands = true;
+    s.place(fight(), false, false);
+    for (const who of ["hero", "e1", "e2"]) expect(xAt(d, who, 0), who).toBe(d.rigs.get(who)!.slot.final());
+    expect([...d.present(0)].sort()).toEqual(["e1", "e2", "hero"]);
+    now = 1000;
+    d.beat({ beat: "arrive", who: "e3", from: "right" }, now, 350, []);
+    s.place(scene([{ id: "e1" }, { id: "e2" }, { id: "e3", x: 1200 }]), false, true);
+    expect(xAt(d, "e3", now)).toBeGreaterThan(1440);
+    expect(d.present(now)).not.toContain("e3");
+  });
+
   // Regression (played, 2026-12-23): a run's first foes came in behind the introduction's pictures.
   it("comes in once the introduction over it is gone, whoever stood there under it", () => {
     let now = 0;
@@ -68,6 +93,19 @@ describe("a fight's start on the stage", () => {
     expect(d.rigs.get("e2")!.alpha.at(1001)).toBeGreaterThan(0.9);
     d.place({ ...scene([]), figures: [], elsewhere: true }, 1010);
     expect([...d.rigs.keys()]).toEqual([]);
+  });
+
+  // Regression (seen on a phone, 2026-12-24): on last-train's title the Devil rides in while HARD is held. A tap took him away
+  // and asked for him again within a tenth of a second, and he was gone for good.
+  it("keeps one the scene takes away and has again before it is gone", () => {
+    const d = staged({ reduced: true });
+    d.reduced = false;
+    d.place(scene([{ id: "e1" }]), 1000);
+    expect(d.rigs.get("e2")!.alpha.at(1060)).toBeLessThan(1);
+    d.place(fight(), 1060);
+    for (let t = 1060; t < 4000; t += 16) d.present(t);
+    const back = d.rigs.get("e2")!;
+    expect([back.leaveAt, back.alpha.at(4000), back.slot.at(4000)]).toEqual([null, 1, fight().figures.find((f) => f.id === "e2")!.feet.x]);
   });
 
   // As the first lesson ends (StageProps.clears): its foes run off in 300 ms, and only the hero, who stays, is there.
