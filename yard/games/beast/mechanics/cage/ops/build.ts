@@ -98,6 +98,9 @@ export const tugNow = (s: CageState): number => s.fam?.build?.tug ?? 0;
 /** Whether this turn's door stays open where the bars hold (Foot in the Door). */
 export const ajarNow = (s: CageState): boolean => s.fam?.build?.ajar === true;
 
+/** The bars that go up as the next turn starts for who then waits in the cage (its better face). */
+export const barsWaiting = (s: CageState, port: CagePort, ctx: RuleCtx): number => (s.fam?.build?.waits ?? 0) * headsIn(s, port, ctx);
+
 /** Which push of the cage's counts alone this turn (Traffic Jam); null where they all do. */
 export const jamNow = (s: CageState): "most" | "least" | null => s.fam?.build?.jam ?? null;
 
@@ -360,7 +363,7 @@ const points: Points = {
   turnStart: ({ s, port, ctx, kit }) => {
     const st = stateOf(s);
     // Who waited in the cage puts up its bars first, for the turn that starts.
-    const waited = (st.waits ?? 0) * headsIn(s, port, ctx);
+    const waited = barsWaiting(s, port, ctx);
     if (waited > 0) {
       port.emit("build:waited", waited);
       kit.addBars(waited);
