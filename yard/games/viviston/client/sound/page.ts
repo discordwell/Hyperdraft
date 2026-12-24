@@ -51,21 +51,17 @@ export const PAGE = {
       thud(b, 0.225, 150, 105, 0.09, 0.6, out);
     },
   },
-  /** A day has passed and a quarter of the city is dark: some of them were on the radio with a note of the tune, and are cut off. */
+  /**
+   * A light of the city goes out, and nothing in the game is quieter (asked for so, 2026-12-24): far off somebody hums one note of the tune over the radio, alone, and stops in the middle
+   * of it, at 1.215 s, as the light is seen to go. The radio stays open a moment longer, and nobody is there. No blow, no click, and she doesn't answer: there is nothing she could feel.
+   */
   day: {
-    bus: "effects", takes: 6, ms: 2000, level: -10,
+    bus: "effects", takes: 6, ms: 1700, level: -22,
     draw: (b, take, out) => {
-      const on = radio(b, out);
-      open(b, 0.02, 1.22, 0.05, on);
-      const voices = b.gain(1, on);
-      line(voices.gain, [[0, 1], [1.2, 1], [1.215, 0]]);
-      some(b, 0.14, [[0, OTHER[take % 6]!, 3]], 0.9, { unit: 1, vowel: "oo", singers: 3, loose: 0.04, low: 0, breath: 0.5, wide: 0.1 }, voices);
-      const f = hz(OTHER[take % 6]!);
-      const under = b.gain(0, voices);
-      line(under.gain, [[0.1, 0], [0.4, 0.05], [1.2, 0.05]]);
-      b.osc("sine", f * 2, 0.1, 1.21, under);
-      // What is left is she, who heard it.
-      thud(b, 1.42, 92, 50, 0.26, 0.32, out);
+      const on = radio(b, out), one = b.gain(1, on);
+      gust(b, [[0, 0], [0.18, 0.05], [1.35, 0.05], [1.62, 0]], "bandpass", 1100, 0.7, on);
+      line(one.gain, [[0, 1], [1.19, 1], [1.23, 0]]);
+      some(b, 0.16, [[0, OTHER[take % 6]!, 3]], 0.9, { unit: 1, vowel: "oo", singers: 1, loose: 0, low: 0, breath: 0.35, wide: 0 }, one);
     },
   },
   /** One of them has power again: the radio opens and the note is there, and nobody cuts it off. A stand-in (2026-12-24). */

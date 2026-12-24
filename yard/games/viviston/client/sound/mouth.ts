@@ -348,6 +348,14 @@ export const sound = {
   mends: (near: boolean, how: How = {}): void => say("appeal.mends", { gain: near ? 0 : -7, ...how }),
   /** With each of the three that is broken a third of its wall goes. */
   third: (how: How = {}): void => say("appeal.third", { dip: 5, ...how }),
+  /** Sentence comes a step nearer, and so many turns are left before it is down: each is nearer than the one before. */
+  nears: (left: number): void => say("sentence.tolls", { gain: -2.5 * Math.min(3, left), dip: 4 }),
+  /** A block of it comes loose, the `i`th of those that do at once. */
+  sheds: (i = 0): void => say("sentence.sheds", { after: 120 * i, gain: -1.5 * Math.min(4, i), dip: 3 }),
+  /** It is down on her, everywhere at once, with so much of it; nothing in the game is heavier. */
+  downs: (harm: number): void => say("sentence.falls", { gain: mix(-6, 0, Math.min(1, harm / 100)), dip: 14 }),
+  /** The first time it lies there, lifts off her again and draws itself up. */
+  lifts: (how: How = {}): void => say("sentence.lifts", { dip: 6, ...how }),
   /** They take something of ours, or keep it off, each with a tool of their own. */
   taking: (tool: Takes, how?: How): void => say(tool, how),
   /** How near something is that creeps toward her, 0 to 1: a low pulse, until it is told null. */
