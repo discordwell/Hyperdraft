@@ -23,7 +23,8 @@ import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
 import { keepsHim } from "./answer.ts";
 import { BossComes } from "./BossComes.tsx";
 import { CaseBand } from "./CaseBand.tsx";
-import { ChoiceBanner } from "./ChoiceBanner.tsx";
+import { tearsOf } from "./asked.ts";
+import { ChoiceBanner, OverHim } from "./ChoiceBanner.tsx";
 import { FirstFightDemo } from "./Demo.tsx";
 import { Lessons } from "./Lessons.tsx";
 import { dragOf, under } from "./drag.ts";
@@ -50,7 +51,7 @@ import { currentModel, encounterModel, rememberModel } from "./model.ts";
 import { at } from "./place.ts";
 import { PlayerPlate } from "./PlayerPlate.tsx";
 import type { ScreenPlan } from "./plan.ts";
-import { asLetGo, heartOf, hookAsEnds, idleOf, overHisBox } from "./plan.ts";
+import { asLetGo, fireAsEnds, heartOf, hookAsEnds, idleOf, overHisBox } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
 import { Tune } from "./Tune.tsx";
@@ -105,12 +106,14 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const laid = told === null || store.game.content.cases[told.enc.case.id]?.faceUp !== "his" ? {} : { laid: shown === null ? stillLaid(currentModel(store), told) : laidBy(shown.plan) };
   // The card whose play the screen previews: the one being dragged, else the selected one.
   const previewUid = dragging?.uid ?? snap.selected;
-  const options = now !== null && previewUid !== null && settled ? now.playsOf(previewUid) : [];
+  // While symbols come off the case for a blow, that blow at the man it is for, as it stands.
+  const tears = now === null ? null : tearsOf(now);
+  const options = now === null || !settled ? [] : tears?.target != null ? [{ key: "doneChoosing", target: tears.target }] : previewUid !== null ? now.playsOf(previewUid) : [];
   const aim = aimOf(snap.aiming, snap.aimAt, options, now?.pv.enemies ?? []);
   // Regression (2026-12-03, VERIFY-client defect 9): every plate showed its cut and none looked focused.
   const shownOptions = shownPlays(options, held, aim.focus, snap.aiming !== null);
   const better = settled ? betteredNext(session, shownOptions, shown?.plan ?? null) : null;
-  const m = now === null ? null : { ...now, ...laid, ...(better === null ? {} : { betters: better }), ...(shown === null ? {} : { enc: hookAsEnds(now.enc, shown.plan) }) };
+  const m = now === null ? null : { ...now, ...laid, ...(better === null ? {} : { betters: better }), ...(shown === null ? {} : { enc: fireAsEnds(hookAsEnds(now.enc, shown.plan), shown.plan) }) };
   if (m !== null) {
     fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
     rememberModel(store, m);
@@ -164,8 +167,9 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <StageCanvas key={snap.session} rect={m.layout.backdrop} scale={props.frame.scale} form={props.frame.form} scene={scene} />
       {/* The band the figures act in: no drawing of its own, the region a dropped card plays in. */}
       <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
-      {/* On a phone they stand over the strip's chips and their tap pads, which reach up into them. */}
-      <HisInFight u={m.layout.u} purse={m.enc.paysGold === true || (m.enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold" || ending === "won" || fx.closed() !== null} {...(m.layout.phone === true ? { style: { zIndex: "var(--z-preview)" } } : {})} />
+      {/* On a phone they stand over the strip's chips and their tap pads, which reach up into them. Where cards are paid with money
+          (Big Sal's telling) it stands in the star over the block there, and the purse, which would lie on a step, stays away. */}
+      <HisInFight u={m.layout.u} purse={(m.enc.paysGold === true && m.layout.phone !== true) ||(m.enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold" || ending === "won" || fx.closed() !== null} {...(m.layout.phone === true ? { style: { zIndex: "var(--z-preview)" } } : {})} />
       <CaseBand m={m} preview={shown?.plan ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, [{ intent: sceneIntent(m, shown, snap.intents), by: null, later: false }, ...comingMoves(m, moves, snap.intents, held !== null && stopsHim(held.zone) && keepsHim(m, held.target!, held.zone === "ahead") ? { uid: held.target!, later: held.zone === "ahead" } : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
       <Leaves by="left">
         <InPlayRail m={m} />
@@ -202,6 +206,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       </Leaves>
       <ScryPanel m={m} />
       <ChoiceBanner m={m} />
+      <OverHim m={m} />
       <FxLayer act={m.act} size={m.layout.backdrop} />
       <FirstFightDemo m={m} reduced={reducedMotion} />
       <Lessons m={m} reduced={reducedMotion} />

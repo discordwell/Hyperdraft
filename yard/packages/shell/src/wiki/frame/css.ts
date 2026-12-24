@@ -117,7 +117,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-few li { display: flex; align-items: center; gap: 10px; }
 .wk-few em { flex: none; width: 44px; font: 600 16px/1 var(--w-body); opacity: .75; }
 .wk-few li.wk-now em { opacity: 1; font-weight: 700; }
-.wk-few span.wk-signs { display: flex; flex-wrap: wrap; gap: 5px; }
+.wk-few span.wk-signs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.wk-few .wk-signs i { margin: 0 4px; font: 600 16px/1 var(--w-body); opacity: .75; }
 .wk-sg { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px; border-radius: 5px; background: var(--w-deep); color: var(--w-ink); font-size: 18px; line-height: 1; cursor: help; }
 .wk-sg b { font-size: 20px; line-height: 1; }
 .wk-sg i { font-style: normal; }
@@ -131,7 +132,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-root > .wk-say { pointer-events: none; }
 
 /* what was found */
-.wk-found { position: absolute; z-index: 40; left: ${D.rail + D.gut}px; top: ${D.line + 2}px; min-height: min(560px, calc(100% - ${D.line + 18}px)); max-height: calc(100% - ${D.line + 18}px); max-width: calc(100% - ${D.rail + 2 * D.gut}px); width: 1080px; overflow: hidden; display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); background: var(--w-paper); color: var(--w-paper-ink); border-radius: calc(var(--w-r) + 4px); box-shadow: 0 16px 50px var(--w-shade); }
+.wk-found { position: absolute; z-index: 40; left: ${D.rail + D.gut}px; top: ${D.line + 2}px; min-height: min(620px, calc(100% - ${D.line + 18}px)); max-height: calc(100% - ${D.line + 18}px); max-width: calc(100% - ${D.rail + 2 * D.gut}px); width: 1080px; overflow: hidden; display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); background: var(--w-paper); color: var(--w-paper-ink); border-radius: calc(var(--w-r) + 4px); box-shadow: 0 16px 50px var(--w-shade); }
 .wk-found.wk-wide { right: ${D.gut}px; width: auto; }
 .wk-hits { overflow: auto; overscroll-behavior: contain; padding: 18px 14px 14px; touch-action: pan-y; }
 .wk-wide .wk-hits { columns: 2; column-gap: 18px; }
@@ -379,9 +380,11 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-root blockquote cite { display: block; margin-top: 4px; font-size: 17px; font-style: normal; color: var(--w-ink-2); }
 .wk-waysof { display: grid; gap: 12px; }
 .wk-way { padding: 14px 18px; border-radius: 8px; background: var(--w-raise); }
+/* what it asks stands at the right of its name, and under it where that is a whole sentence */
+.wk-way header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
 .wk-way b { font-size: 22px; }
 .wk-way p { margin: 5px 0 0; font-size: 19px; }
-.wk-asks { float: right; margin-left: 12px; padding: 3px 9px; font-style: normal; font-weight: 650; font-size: 16px; border-radius: 4px; background: var(--w-badge); color: var(--w-badge-ink); }
+.wk-asks { padding: 3px 9px; font-style: normal; font-weight: 650; font-size: 16px; border-radius: 4px; background: var(--w-badge); color: var(--w-badge-ink); }
 .wk-shown .wk-way { background: var(--w-paper-2); }
 .wk-also { margin-top: 40px; }
 @media (hover: hover) { .wk-relic:hover { background: var(--w-raise); } .wk-evt:hover .wk-scenic { transform: scale(1.05); } .wk-stop:hover b, .wk-rl a:hover { color: var(--w-hot); } }

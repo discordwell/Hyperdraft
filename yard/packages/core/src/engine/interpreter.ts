@@ -225,6 +225,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.tagged?.length ?? 0;
     case "taken":
       return enc.taken?.length ?? 0;
+    case "torn":
+      return Object.values(enc.turnState.torn ?? {}).reduce((n, k) => n + k, 0);
     case "aboutToAttack":
       return ctx.his !== undefined ? 0 : enc.enemies.filter((e) => aboutToAttack(es, e)).length;
     case "comingIn": {

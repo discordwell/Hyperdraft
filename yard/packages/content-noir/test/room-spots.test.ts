@@ -56,6 +56,18 @@ describe("a room that acts says where in its picture (SceneDef.at)", () => {
     for (const e of arrived) if (e.e === "arrived") expect(e.from).toEqual(chute);
   });
 
+  // Regression (2026-12-24): the Ragpicker who waits at Dot's window came in with no word of the window, and crouched in the
+  // air under its sill.
+  it("who waits by a way comes in by it as it says", () => {
+    const s = start(noir, { case: "somebodys_been_in_her_room", deck: Array<string>(15).fill("duck") });
+    const o = observe(noir, s);
+    if (o.screen.view !== "encounter") throw new Error("not in her room");
+    const sill = o.screen.stage.place.ways.find((w) => w.id === "window")!.at;
+    const arrived = flatEvents(act(noir, s, spendAction([])).events).flatMap((e) => (e.e === "arrived" ? [e.from] : []));
+    expect(arrived).toEqual([{ x: 0.9, lift: 0.3, comes: (sill as { readonly comes?: unknown }).comes }]);
+    expect(arrived[0]).toHaveProperty("comes.how", "jumps");
+  });
+
   it("a room that acts nowhere in particular (the study's lights) has no spot", () => {
     const study = observe(noir, start(noir, { case: "ashworth_study", deck: Array<string>(10).fill("duck") }));
     if (study.screen.view !== "encounter") throw new Error("not in the study");

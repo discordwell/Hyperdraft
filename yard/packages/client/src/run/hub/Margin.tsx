@@ -14,7 +14,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { useHold } from "./parts.tsx";
 import type { Box, Point } from "./note-place.ts";
-import { COVERS, FACES, KEEP_CLEAR, PRESSES, RULE, coveredShare, cross, faceOf, placeNote, tiltOf, union } from "./note-place.ts";
+import { COVERS, FACES, KEEP_CLEAR, NoteSizes, PRESSES, RULE, coveredShare, cross, faceOf, placeNote, tiltOf, union } from "./note-place.ts";
 import type { Note } from "./notes.ts";
 import { NOTES } from "./notes.ts";
 import { knows, notesWanted } from "./teaching.ts";
@@ -42,6 +42,13 @@ const LOOKS_MS = 200;
 const LONG_NOTE = 36;
 const VERY_LONG_NOTE = 52;
 
+/** How large a note will be about, before it has been drawn once: its letters, in as many lines as its style gives them (style.ts). */
+function guess(line: string, phone: boolean): { readonly w: number; readonly h: number } {
+  const long = line.length * 8 + 24;
+  const most = line.length > VERY_LONG_NOTE || (phone && line.length > LONG_NOTE) ? (phone ? 232 : 360) : long;
+  return { w: Math.min(long, most), h: 14 + 16 * Math.ceil((long - 24) / (Math.min(long, most) - 24)) };
+}
+
 type Placed = { /** The thing's own box, and the note's size, as it was put there for. */ readonly by: string; readonly n: Note; readonly line: string; readonly el: HTMLElement; readonly note: Box; readonly from: Point; readonly to: Point };
 
 const same = (a: Placed, b: Placed) =>
@@ -52,8 +59,9 @@ export function Margin() {
   const snap = useSnap();
   const [placed, setPlaced] = useState<Placed | null>(null);
   const [, look] = useState(0);
-  // The note's own size, measured once it is drawn, so it is placed whole.
+  // A note's own size, measured once it is drawn, so it is placed whole.
   const box = useRef<HTMLDivElement>(null);
+  const [sizes] = useState(() => new NoteSizes());
   // Between two acts the whole page is a picture's, a heal's or an act card's (App.tsx): a note is about what is under it.
   // Regression (a player's log, 2026-12-22): the kit's note lay on Act 2's closing painting, its arrow at nothing.
   const away = snap.seam !== null || snap.cutscene !== null;
@@ -68,6 +76,7 @@ export function Margin() {
     const scale = app === null ? 1 : app.getBoundingClientRect().width / (app.offsetWidth || 1);
     const appW = app?.offsetWidth ?? globalThis.innerWidth;
     const appH = app?.offsetHeight ?? globalThis.innerHeight;
+    if (placed !== null && box.current !== null) sizes.drawn(placed.line, appW, { w: box.current.offsetWidth, h: box.current.offsetHeight });
     const boxOf = (e: Element): Box => {
       const r = e.getBoundingClientRect();
       return { x: (r.left - base.left) / scale, y: (r.top - base.top) / scale, w: r.width / scale, h: r.height / scale };
@@ -85,9 +94,9 @@ export function Margin() {
       if (coveredShare(thing, covers) > 0.5) continue;
       const keep = [...document.querySelectorAll(KEEP_CLEAR)].filter((e) => apart(e) && shown(e)).map(boxOf);
       const line = typeof n.line === "string" ? n.line : n.line(store.game.content.tuning, snap);
-      const w = box.current?.offsetWidth || line.length * 8 + 24;
+      const { w, h } = sizes.of(line, appW) ?? guess(line, el.closest('[data-form="phone"]') !== null);
       const tilt = tiltOf(w);
-      const size = { w, h: (box.current?.offsetHeight || 30) + tilt, tilt };
+      const size = { w, h: h + tilt, tilt };
       const faces = [...document.querySelectorAll(FACES)].filter(shown).map((e) => faceOf(boxOf(e)));
       const rule = [...document.querySelectorAll(RULE)].filter(shown).map(boxOf);
       const presses = [...document.querySelectorAll(PRESSES)].filter((e) => apart(e) && shown(e)).map(boxOf);
