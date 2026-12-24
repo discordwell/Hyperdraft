@@ -290,9 +290,9 @@ function wouldDo(es: EncSim, s: FallState, x: Coming, n: number): { readonly rea
 }
 
 /**
- * The hunter's strikes that a Dazzle lies on, one on each. The one she has put somewhere lies there; any other lies where
- * it saves her the most health as the guards stand, then the most of hers, then the most of the strike: so on one that
- * misses last of all. A dark hunter's nobody sees.
+ * The hunter's strikes that a Dazzle lies on, one on each. The one she has put somewhere lies there while that strike
+ * hits at all; any other lies where it saves her the most health as the guards stand, then the most of hers, then the
+ * most of the strike: so on one that misses last of all. A dark hunter's nobody sees.
  * The lead, 2026-12-24, of a stranger ("The ink picks which strike Glow halves. It took the 14, which one guard stops
  * anyway"): "She aims the light."
  */
@@ -301,7 +301,7 @@ function lightsOn(es: EncSim, s: FallState, all: readonly Coming[], put: readonl
   const n = hunter === null ? 0 : foeRead(s, hunter).dazzled;
   if (n <= 0) return [];
   const his = all.filter((x) => x.foe === hunter && x.hidden !== true);
-  const hers = put.filter((ref, i) => put.indexOf(ref) === i && his.some((x) => x.ref === ref)).slice(0, n);
+  const hers = put.filter((ref, i) => put.indexOf(ref) === i && his.some((x) => x.ref === ref && !x.misses)).slice(0, n);
   const saves = (x: Coming): readonly number[] => {
     const [whole, half] = [wouldDo(es, s, x, x.amount), wouldDo(es, s, x, x.half)];
     return [whole.reaches - half.reaches, whole.sinks - half.sinks, x.amount - x.half];

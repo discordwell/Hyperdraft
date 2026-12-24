@@ -179,7 +179,8 @@ export function winsOf(o: Outcome | null, hunter: number | null): boolean {
 export type TurnKeys = Omit<TurnView, "outcome" | "blocks">;
 
 /**
- * The turn as the page sets it, without the outcome (`turnOf` adds it; a step reads this alone, so no forecast runs).
+ * The turn as the page sets it, without the outcome (`turnOf` adds it; a step reads this alone, so a forecast runs only
+ * where a Dazzle may be moved).
  * Null where no turn is offered: off a fight, in the hunt's turn, with a choice open, or with no draft. In the spend step
  * no follower takes a change: only the hand's cards, the way back and DONE.
  */
@@ -196,6 +197,11 @@ export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "spendin
     const shown = strikesOn(es, fs, d.orders, d.light);
     const refs = shown.map((x) => x.ref);
     lights = lightsOf(shown, d.light ?? []);
+    // None is moved to a strike that misses, nor to one that will not come and has no number to press (the hunter dies or is held as the turn ends).
+    if (lights.may.length > 0) {
+      const come = new Set(outcomeOf(inner, d)?.strikes.flatMap((x) => (x.comes && x.amount > 0 ? [x.ref] : [])));
+      lights = { ...lights, may: lights.may.filter((ref) => come.has(ref)) };
+    }
     for (const f of [...fs.followers].sort((a, b) => a.joined - b.joined)) choices[f.id] = choicesFor(es, d, f, refs);
   }
   return { draft: d, choices, lights, spend, end: endOf(spend, s, d, problemIn(es, d)) };

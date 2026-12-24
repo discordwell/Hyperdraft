@@ -692,6 +692,31 @@ describe("a Dazzle on the hunter", () => {
     }
   });
 
+  // Regression (a stranger's run, 2026-12-24): the light lay on "a strike Jet Away had already made miss".
+  it("neither lies on a strike that misses nor may be moved to it, and leaves it if she had put it there", () => {
+    const inner = structuredClone(lit.inner) as unknown as { screen: { enc: { mech: { fall: { flags: Record<string, number> } } } } };
+    inner.screen.enc.mech.fall.flags["turn.miss"] = 1;
+    const [first, ...others] = strikes(lit).map((x) => x.ref);
+    for (const light of [undefined, [first!]]) {
+      const missed: State = { ...lit, inner: inner as unknown as State["inner"], draft: { ...NO_DRAFT, ...(light === undefined ? {} : { light }) } };
+      const { lit: on, may } = turnOf(missed).lights;
+      expect(on).toHaveLength(1);
+      expect([...on, ...may].sort()).toEqual([...others].sort());
+      expect(keys(missed)).not.toContain(KEY.light([first!]));
+    }
+  });
+
+  it("is moved nowhere while the hunter dies as the turn ends: no strike of it comes, and none has a number to press", () => {
+    const inner = structuredClone(lit.inner) as unknown as { screen: { enc: { enemies: { hp: number }[] } } };
+    inner.screen.enc.enemies[0]!.hp = 1;
+    const dying: State = { ...lit, inner: inner as unknown as State["inner"] };
+    const fish = mechOf(engine.observe(dying))!.fall.followers;
+    const all = fish.reduce((s, f) => go(s, turnOf(s).choices[f.id]!.find((w) => w.order.kind === "s" && w.key !== null)!.key!), dying);
+    expect(strikes(all).some((x) => x.comes)).toBe(false);
+    expect(turnOf(all).lights.may).toEqual([]);
+    expect(turnOf(dying).lights.may).not.toEqual([]);
+  });
+
   it("is seen on that strike's number and nowhere else, there to be picked up, and each other strike takes a press", () => {
     for (const box of [desk, boxOf(844, 390, "phone")]) {
       const html = drawnWith(storeOf(lit), box);
