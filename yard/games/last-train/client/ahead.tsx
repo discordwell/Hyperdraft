@@ -1023,16 +1023,26 @@ const chipsWide = (chips: readonly IntentChip[]): number => chips.reduce((w, c) 
 /** What a chip shows after its number is about as wide as a sign. */
 const signWide = (c: IntentChip): number => 22 * (Number(c.per !== undefined) + Number(c.ends !== undefined));
 /** How wide `chips` are drawn in a row at `by` as large: on a phone each is a finger wide at least. */
-const rowWide = (chips: readonly IntentChip[], by: number, phone: boolean): number =>
+export const rowWide = (chips: readonly IntentChip[], by: number, phone: boolean): number =>
   phone ? chips.reduce((w, c) => w + Math.max(PHONE.tap, (chipsWide([c]) + signWide(c)) * PHONE.u * by), (chips.length - 1) * 6 * PHONE.u * by) : (chipsWide(chips) + chips.reduce((w, c) => w + signWide(c), 0)) * by;
 /** How much larger the chips over a foe are drawn at most: the layout keeps that much clear over them. */
-const CHIPS_MOST = 1.2;
+export const CHIPS_MOST = 1.2;
 /** How much larger a row of a foe's chips is drawn, as the player has the words: as far as `room` px hold it, and never less than drawn. */
 export function chipsBy(chips: readonly IntentChip[], room: number, phone: boolean, tx: TextPx): number {
   if (chips.length === 0) return 1;
   const px = 18 * (phone ? PHONE.u : 1);
   for (let by = Math.min(CHIPS_MOST, tx(px) / px); by > 1; by -= 0.05) if (rowWide(chips, by, phone) <= room) return by;
   return 1;
+}
+/**
+ * How wide a row over `at` on a desk may be and touch none of what stands at its height: the page's sides, the `plates`, and
+ * what each other foe means to do (`others`, each `w` wide as drawn), which has half of the way between.
+ */
+export function chipsRoom(at: Point, others: readonly (Point & { readonly w: number })[], plates: readonly Rect[], W: number): number {
+  const high = 28 * CHIPS_MOST;
+  const sides = plates.filter((p) => at.y > p.y && at.y - high < p.y + p.h).map((p) => Math.max(p.x - at.x, at.x - p.x - p.w));
+  const ways = others.filter((o) => Math.abs(o.y - at.y) < high).map((o) => Math.abs(o.x - at.x) - Math.max(Math.abs(o.x - at.x), o.w) / 2);
+  return 2 * (Math.min(at.x, W - at.x, ...sides, ...ways) - 4);
 }
 /** How much wider a row is for that. */
 export const widerBy = (chips: readonly IntentChip[], by: number, phone: boolean): number => rowWide(chips, by, phone) - rowWide(chips, 1, phone);
