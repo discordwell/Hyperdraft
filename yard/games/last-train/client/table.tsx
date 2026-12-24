@@ -13,6 +13,7 @@ import { flungAt } from "../mechanics/train/fling.ts";
 import { dataOf } from "../mechanics/train/data.ts";
 import { foeTraitsSay, foeWordOf, traitsOf } from "../mechanics/train/foe-words/table.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
+import type { Bet } from "../mechanics/train/foe-words/bets.ts";
 import type { FlatcarView } from "../mechanics/train/view.ts";
 import type { FoeWork } from "../mechanics/train/forecast.ts";
 import type { FoeCar, FoeData, FoeRole, Lever } from "../mechanics/types.ts";
@@ -511,14 +512,32 @@ function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, model:
 }
 
 /**
+ * A foe that bets: her bet, with the damage dealt towards it in the turn shown, and beside it the hit that lands while it is
+ * not met. In the turn as it is laid out (`act`) both are what the turn's end comes to; else as they stand.
+ */
+function betChips(p: PartView, i: IntentView, stands: Bet, act: FoeWork | null): readonly IntentChip[] {
+  const bet = act?.bet ?? stands;
+  const { n, dealt } = bet;
+  const lands = act?.hits[0]?.amount ?? (p.part === "hit" ? p.perHit : n);
+  const met = bet.last ? "she can't pay, and she falls" : `she loses ${n} more, doesn't hit you, and bets ${bet.met} next`;
+  return [
+    { glyph: "bet", n: dealt, of: n, times: 1, tip: `${i.name}: deal her ${n} damage this turn, and ${met}. Deal less, and she hits you for ${lands}, and bets ${bet.missed} next.` },
+    ...(dealt >= n ? [] : [{ glyph: "hit", n: lands, times: 1, tip: `${i.name}: ${lands} damage, if you deal her less than ${n} this turn.` }]),
+  ];
+}
+
+/** Whether a part of a foe's move is its bet: the core gives it as a hit while it is one. */
+export const isBet = (p: PartView): boolean => (p.part === "mech" ? p.ev === "bet" : p.part === "hit" && p.text !== undefined);
+
+/**
  * A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp when intents are hidden. A
  * foe that falls before it acts does none of it, and the core gives its parts as 0: its chips show what the move was
  * and no number. Regression (a player's look, 2026-12-22): the struck-out move read "0" and "0".
  */
-export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, holds: Holds | null = HANGMANS, town?: number | null, takes: Taking = AS_SAID, act: FoeWork | null = null): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, holds: Holds | null = HANGMANS, town?: number | null, takes: Taking = AS_SAID, act: FoeWork | null = null, bet: Bet | null = null): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  const chips = i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town, act) : [chipOf(p, i, drags, holds, takes, act)]));
+  const chips = i.parts.flatMap((p) => (bet !== null && isBet(p) ? betChips(p, i, bet, act) : p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town, act) : [chipOf(p, i, drags, holds, takes, act)]));
   return { chips: i.nothing === "falls" ? chips.map((c) => ({ ...c, n: null, times: 1, tip: `${i.text}. It falls before it can act.` })) : chips, unread: false };
 }
 
@@ -535,15 +554,18 @@ export function meantBy(o: LtObs, foe: number): readonly Meant[] | null {
   const e = encounterOf(o.inner)?.enemies.find((x) => (x.uid as unknown as number) === foe);
   if (e === undefined || e.intent === null) return null;
   const again = o.fight?.end?.acts.filter((a) => a.foe === foe)[1]?.move ?? null;
-  return [e.intent, ...(again === null ? [] : [again])].flatMap((i) => meantIn(i, String(e.enemy), townWork(o.fight?.end ?? null, foe)));
+  const bet = o.fight?.train.bets.find((b) => b.foe === foe) ?? null;
+  return [e.intent, ...(again === null ? [] : [again])].flatMap((i) => meantIn(i, String(e.enemy), townWork(o.fight?.end ?? null, foe), bet));
 }
 
 /** The signs of one move of such a foe. */
-function meantIn(i: IntentView, enemy: string, town: number | null | undefined): readonly Meant[] {
+function meantIn(i: IntentView, enemy: string, town: number | null | undefined, bet: Bet | null): readonly Meant[] {
   const words = (game.content.enemies[enemy as keyof typeof game.content.enemies]?.pattern.actions.find((a) => a.id === i.action)?.effect ?? []).flatMap((op) => (op.op === "mech" ? [op] : []));
   const only = (tip: string): string => cap([carHitLine(true), carHitLine(false), DRAG_RULE].reduce((x, rule) => x.replace(rule, ""), tip).replace(`${i.name}: `, "").trim());
   return i.parts.flatMap((p): Meant[] => {
     const word = p.part === "mech" || (p.part === "hit" && p.text !== undefined) ? words.shift() : undefined;
+    // Her bet as it stands, whatever has been dealt towards it.
+    if (bet !== null && isBet(p)) return [{ glyph: "bet", n: bet.n, times: 1, say: only(betChips(p, i, bet, null)[0]!.tip) }];
     const chips = p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town, null) : [chipOf(p, i, null, holdsFor(enemy))];
     const car = p.part === "mech" ? p.ev.split(":")[1] : p.part === "hit" ? p.flags?.find((f) => f.startsWith("car:"))?.slice("car:".length) : undefined;
     return chips.map(({ glyph, n, times, tip }): Meant => {
@@ -583,7 +605,7 @@ const addsToHits = (id: string): boolean => (game.statuses ?? []).find((d) => d.
  * its page says it (`foeOrder`). What its next move does is each of its signs' own to say. The Hangman's engine's Strength says how much of it the cards on his hook give (`hook`: their names, the
  * train's view).
  */
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = [], turn: TurnAhead | null = null, holds: Holds | null = HANGMANS): PlateModel {
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = [], turn: TurnAhead | null = null, holds: Holds | null = HANGMANS, bets: readonly Bet[] = []): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const hooked = String(e.enemy) === holds?.kind && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "carriage" : `${hook.length} carriages`} hooked off your train.` : "";
@@ -592,7 +614,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   // One that falls and fights on isn't left with nothing: "▸ 0" on the Devil's plate read as the end of the fight.
   const after = becomes(turn, uid, String(e.enemy)) === null ? foeAfter(turn, uid, e.hp) : { hp: 0, glyph: "then" };
   const def = game.content.enemies[e.enemy]!;
-  const shown = intentOf(e.intent, hidden, dragLine(turn, uid), holds, townWork(turn, uid), takingOf(turn, uid), turn?.acts.find((a) => a.foe === uid) ?? null);
+  const shown = intentOf(e.intent, hidden, dragLine(turn, uid), holds, townWork(turn, uid), takingOf(turn, uid), turn?.acts.find((a) => a.foe === uid) ?? null, bets.find((b) => b.foe === uid) ?? null);
   const intent = shown !== null && e.justIn ? { ...shown, chips: shown.chips.map((c) => ({ ...c, tip: `Next turn. ${c.tip}` })) } : shown;
   return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent, tip: `Health ${hp} of ${e.maxHp}${foeAfterLine(turn, uid)}\n${foeOrder(game, def, undefined, false, hidden ? undefined : e.intent?.action)}`, ...(after === undefined ? {} : { after }) };
 }

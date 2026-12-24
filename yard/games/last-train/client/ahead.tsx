@@ -18,6 +18,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { useBesideArrow } from "../../../packages/shell/src/ui/AimLayer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
+import { chipNumber } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { aimAmong } from "../mechanics/train/aim.ts";
@@ -133,12 +134,15 @@ export function daisyAfter(a: TurnAhead | null): PlateModel["after"] {
   return up === null ? { hp: a.daisy.n } : { hp: a.daisy.n, mark: up.n === a.daisy.n ? "0, " : `0, ${up.n}, ` };
 }
 
+/** Whether a foe falls this turn to a bet it pays with the last of its health, and not to the train. */
+const goesBroke = (a: TurnAhead | null, uid: number): boolean => a?.foes[String(uid)]?.falls === "after" && a.acts.some(({ foe, bet }) => foe === uid && bet !== undefined && bet.last && bet.dealt >= bet.n);
+
 /** A foe's plate's words for it, after its health. */
 export function foeAfterLine(a: TurnAhead | null, uid: number): string {
   const f = a?.foes[String(uid)];
   if (f === undefined) return ".";
   if (f.falls === "before") return ", and it falls this turn before it can act.";
-  if (f.falls === "after") return ", and your train fells it this turn, after it acts.";
+  if (f.falls === "after") return goesBroke(a, uid) ? ", and she falls this turn: she can't pay her bet." : ", and your train fells it this turn, after it acts.";
   return `, and ${f.n}${f.sure ? "" : " or less"} after this turn.`;
 }
 
@@ -162,7 +166,7 @@ export const neverActs = (a: TurnAhead | null, uid: number): boolean => a?.foes[
  * Regression (a player's run, 2026-12-23): both had the skull on the body, and she took 3 from a foe she held for dead.
  */
 export const strikesFirst = <C extends Omit<IntentChip, "tip">>(chips: readonly C[], a: TurnAhead | null, uid: number): readonly (C | IntentChip)[] =>
-  a?.foes[String(uid)]?.falls === "after" ? [...chips, { glyph: "then-falls", n: null, times: 1, tip: "It does this first, and then your train fells it." }] : chips;
+  a?.foes[String(uid)]?.falls === "after" ? [...chips, { glyph: "then-falls", n: null, times: 1, tip: goesBroke(a, uid) ? "She can't pay, and she falls." : "It does this first, and then your train fells it." }] : chips;
 
 /** A count's number then, where it changes: the Heat, the Drag. "?" where the turn does not say. */
 export function countAfter(now: number, then: { readonly n: number; readonly sure: boolean } | null): string | null {
@@ -712,7 +716,7 @@ export const chipsAt = (at: { readonly x: number; readonly y: number }, n: numbe
 };
 
 /** How wide a foe's chips are drawn on a desk: a glyph each, and its number. */
-const chipsWide = (chips: readonly IntentChip[]): number => chips.reduce((w, c) => w + 34 + (c.n === null ? 0 : 4 + 9 * (c.times > 1 ? `${c.times}×${c.n}` : String(c.n)).length), (chips.length - 1) * 5);
+const chipsWide = (chips: readonly IntentChip[]): number => chips.reduce((w, c) => w + 34 + (c.n === null ? 0 : 4 + 9 * chipNumber(c).length), (chips.length - 1) * 5);
 
 /**
  * Where a foe's chips stand on a desk `W` wide: over their point (layout.tsx, which keeps room for three), stepped aside

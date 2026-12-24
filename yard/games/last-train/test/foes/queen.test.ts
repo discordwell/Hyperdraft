@@ -58,11 +58,11 @@ const all = (n: number, c: CardKey): CardKey[] => Array.from({ length: n }, () =
 describe("a bet that is met", () => {
   it("costs her as much health again, no hit lands, and the next bet is double", () => {
     const s = river({ hp: 142 });
-    expect(bet(s)).toEqual({ n: 8, dealt: 8, met: 16, missed: 10 });
+    expect(bet(s)).toEqual({ n: 8, dealt: 8, met: 16, missed: 10, last: false });
     const { act, hits, state } = end(s);
     expect([act!.bet, hits]).toEqual([{ foe: act!.foe, ...bet(s) }, []]);
     expect([her(state).hp, state.run.hp]).toEqual([142 - 8, 900]);
-    expect(bet(state)).toEqual({ n: 16, dealt: 0, met: 32, missed: 10 });
+    expect(bet(state)).toEqual({ n: 16, dealt: 0, met: 32, missed: 10, last: false });
   });
 
   it("doubles each time: 8, 16, 32, 64", () => {
@@ -89,15 +89,15 @@ describe("a bet that is met", () => {
 describe("a bet that is not met", () => {
   it("lands once for the bet, one short of it too, and she starts again 2 above her last start", () => {
     const { act, hits, state } = end(river({ hp: 143 }));
-    expect([act!.bet, hits]).toEqual([{ foe: act!.foe, n: 8, dealt: 7, met: 16, missed: 10 }, [8]]);
+    expect([act!.bet, hits]).toEqual([{ foe: act!.foe, n: 8, dealt: 7, met: 16, missed: 10, last: false }, [8]]);
     expect([her(state).hp, state.run.hp]).toEqual([143, 892]);
-    expect(bet(state)).toEqual({ n: 10, dealt: 0, met: 20, missed: 12 });
+    expect(bet(state)).toEqual({ n: 10, dealt: 0, met: 20, missed: 12, last: false });
     expect(bet(end(end(state).state).state).n).toBe(14);
   });
 
   it("goes back to her starts from however high she had doubled", () => {
     const up = end(deal(end(deal(river(), 8)).state, 16)).state;
-    expect(bet(up)).toEqual({ n: 32, dealt: 0, met: 64, missed: 10 });
+    expect(bet(up)).toEqual({ n: 32, dealt: 0, met: 64, missed: 10, last: false });
     const { hits, state } = end(deal(up, 31));
     expect([hits, bet(state).n]).toEqual([[32], 10]);
   });
