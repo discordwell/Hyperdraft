@@ -368,7 +368,7 @@ function shows(es: EncSim, e: EnemyState, a: ActionDef | undefined): void {
 }
 
 /** What an action's id ends in after its turn's own: the form of the turn it is ("turn_4_x3", "turn_4_dry"). */
-const turnOf = (id: string): string => /^(?:turn|frenzy)_\d+/.exec(id)?.[0] ?? id;
+const turnOf = (id: string): string => /^(?:turn|turned|frenzy)_\d+/.exec(id)?.[0] ?? id;
 /** Shows the turn in the form the hunter's own rule picks, where it picks one. Once the hunt's turn has begun it stays as it is. */
 export function takesForm(es: EncSim, s: FallState, e: EnemyState): void {
   const form = e.intent === null || s.flags[HUNTS] === 1 ? undefined : ownForm(es, s);

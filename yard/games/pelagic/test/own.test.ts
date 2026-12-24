@@ -1048,9 +1048,8 @@ describe("The Fire Body", () => {
 
   it("breaks as a turn ends that leaves it half its health or less, and each half has what was left; the turn says so before", () => {
     const w = open(2);
-    expect(endAhead(w.es, "")!.told.some((t) => t.ev === FALL_EV.splits)).toBe(false);
-    const orders = `${w.follower("sperm-whale").id}:s`;
-    expect(endAhead(w.es, orders)!.told.filter((t) => t.ev === FALL_EV.splits).map((t) => t.n)).toEqual([at + 2 - 9]);
+    const breaks = (payload: string): readonly number[] => ahead(w.game, w.state, { t: "endTurn", payload })!.told.filter((t) => t.ev === FALL_EV.splits).map((t) => t.n);
+    expect([breaks(""), breaks(`${w.follower("sperm-whale").id}:s`)]).toEqual([[], [at + 2 - 9]]);
     const heard = saidAs(w, () => w.end([["sperm-whale", "s"]]));
     expect([bodies(w), own(w).turned, own(w).at]).toEqual([[at - 7, at - 7], w.es.enc.turn, null]);
     expect(heard.filter((x) => x === `The Fire Body breaks in two, and each half has the ${at - 7} health that was left.`)).toHaveLength(1);
