@@ -125,7 +125,7 @@ const REWARDS = ["wrecks", "parts", "arm"];
 function route({ obs }: Model): Route {
   const page = obs?.page;
   if (page === undefined) return { view: "run" };
-  if ("ask" in page) return REWARDS.includes(page.ask) ? { view: "reward" } : { view: "service", service: page.ask };
+  if ("ask" in page) return REWARDS.includes(page.ask) ? { view: "reward", part: page.ask } : { view: "service", service: page.ask };
   return page.at === "chart" ? { view: "run" } : page.at === "fight" ? { view: "fight" } : page.at === "end" ? { view: "ending" } : { view: "service", service: page.at };
 }
 const Reward: View<Shape> = (props) => {

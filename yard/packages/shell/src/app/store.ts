@@ -34,6 +34,7 @@ import { pageHeld } from "./held.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
 import { standsAt } from "./stands.ts";
+import { standing } from "./turn.ts";
 import type { Said } from "../lesson/lead.ts";
 
 /** Why a press behind the run's introduction is refused. */
@@ -1028,7 +1029,7 @@ export class Store<G extends GameShape> {
    * an undo changed the page and a screen reader heard nothing). `then`: what is kept of the moment before the page is drawn.
    */
   private goes(s: Session<G>, move: () => boolean, says: string, then: () => void = () => {}, turn = false): boolean {
-    const [stretch, page, end] = [s.stretch(), this.pageNow(), s.runKept()?.end];
+    const [stretch, page, end] = [s.stretch(), standing(this.game.views, this.snap).page, s.runKept()?.end];
     const obs = s.obs(), left = { local: this.local, keptOn: this.keptOn };
     if (!move()) return false;
     if (typeof obs === "object" && obs !== null) this.stood.set(obs, left);
@@ -1065,10 +1066,10 @@ export class Store<G extends GameShape> {
     return true;
   }
 
-  /** The kind of page the run stands on now. */
+  /** The page the run stands on now, by its name: from one service, or one part of a page, to another is to another page. */
   private pageOf(s: Session<G>): string {
     const { engine, slice, views } = this.game, shell = this.shellState();
-    return views.route(slice.model({ obs: s.obs(), shown: s.obs(), view: s.view(), legal: engine.legal(s.obs()), local: this.local, shell, profile: this.profileNow() }), shell).view;
+    return standing(views, { shell, model: slice.model({ obs: s.obs(), shown: s.obs(), view: s.view(), legal: engine.legal(s.obs()), local: this.local, shell, profile: this.profileNow() }) }).page;
   }
 
   openDrawer(name: string | null): void {
