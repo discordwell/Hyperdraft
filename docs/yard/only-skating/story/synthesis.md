@@ -794,8 +794,8 @@ was a trap: they'd promised to let her down if she brought me. She went down in 
 when I hit her again this horned thing came out of her shadow. I beat it, and she hit the floor an old woman. She
 said she'd forgotten how loud it is."
 
-**A run that took deals, on Hard.** "I took the Carver's at the stash and the Kick's at the first rest. I got a cut
-down my arm that never closed, my eyes went strange, and my board cracked twice. I could land four spins at will, so
+**A run that took deals, on Hard.** "I took the Carver's at the stash and the Kick's at the first rest. I got cracks
+all up my arm like an old plate, my eyes went strange, and my board cracked twice. I could land four spins at will, so
 the gods let the first two go: 'yeah, consequences are for other people.' In Act 2 four of a kind didn't do it any
 more, and I had to get one of every other kind in the line too. By the dome I owed three. The Bailiffs came in one
 after another in the pool. The last picture was an Attendant polishing out my wheel mark."

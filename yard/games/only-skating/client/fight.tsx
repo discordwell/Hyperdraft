@@ -83,7 +83,7 @@ import { PlaceSign, costOf, saidOn, signFoot } from "./spot-sign.tsx";
 import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { kerbFalls } from "./kerb.tsx";
-import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
+import { BlowMarks, FourLit, LandingCount, WillHit, chestIn } from "./sum.tsx";
 import { KIND_NAME, asksFirst, landingAt, landings, offSign, outOf, skateEnd, speaksOfGrip } from "./line.tsx";
 import { NextIn, nextAt } from "./next-in.tsx";
 import type { Stamp } from "./line.tsx";
@@ -719,6 +719,7 @@ export function Fight(props: Props) {
   const theirs = m.shell.replayKind === "other", rides = rideLeaves(o, asksRide && !theirs);
   const aim = m.aim;
   const { asked, costs, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, ...(onWhom !== null && onEach.has(onWhom) ? {} : { each: onEach }) });
+  const pointed = asked === null ? undefined : o.turn?.ends.find((e) => e.key === asked);
   const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, false, besides([...lands.values()], costs), nearest(l.foes) / l.u, landRoom(l, box.size.w - tailW(box)));
   // What each will do, over his head: nobody's over another's, nor under the place's sign.
   const deed = look.size === "wide" ? 42 : 34, does = new Map(foes.map((e) => [e.uid as number, overHead(e, enc, { costs, lost })]));
@@ -904,6 +905,7 @@ export function Fight(props: Props) {
       <WayUp landed={counted.landed} obs={counted.obs} />
       <FightEnds ends={m.ends ?? null} layout={l} falls={falls} />
       <BlowMarks layout={l} wide={box.size.w} />
+      {!lineHeld && pointed !== undefined && <WillHit layout={l} wide={box.size.w} end={pointed} block={enc.enemies.find((e) => (e.uid as number) === pointed.foe)?.block ?? 0} />}
       <PayFlight paid={m.paid ?? null} />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} />
       <SignAnswers draws={m.draws ?? null} />

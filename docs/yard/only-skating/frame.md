@@ -185,6 +185,7 @@ page's foot, and the tail at the right, which is RIDE ON.
 **The law.** A player can add up both ways to end a turn with what stands on the page.
 
 - **LAND** is the blows of those left standing, plus the price in the place's sign and on that strip, less her Block.
+  While she points at him, what the landing does to him lies faintly on him, where the blow's own number stands a moment later and as large (`WillHit`): LAND's number is what she loses.
 - **RIDE ON** is the blows over the foes, each with what the ride sign beside it makes of it, plus the parts on the tail, less her Block.
 
 `client/bill.ts` reads the bill of each end off the end itself, played out. `client/costs.ts` says which number stands where.
