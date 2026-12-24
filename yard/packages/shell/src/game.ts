@@ -2193,8 +2193,12 @@ export type GameAudio<G extends GameShape = GameShape> = {
   event?(e: EventOf<G>): string | null;
   /** The sound a beat plays; null for none. */
   beat?(b: Beat): string | null;
-  /** Where the run stands, read off the observation the page is drawn from; absent, no act and no boss. */
-  at?(obs: ObsOf<G>): BedAt;
+  /**
+   * Where the run stands, read off the observation the page is drawn from; absent, no act and no boss. `model`: the
+   * page's own, for one that still shows what the run has left: an act's closing, over the next act's first page. Absent
+   * where no page asks (the wiki's).
+   */
+  at?(obs: ObsOf<G>, model?: ModelOf<G>): BedAt;
   /**
    * The bed under a page; null for none; a list plays together (the sea, and the music over it). The first is the page's
    * ground: the last page's plays on until it is there, so no page falls silent. The others are its tunes: they leave
