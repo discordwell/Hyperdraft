@@ -15,7 +15,7 @@ import { Fill, fillTo } from "../../../../packages/shell/src/ui/plate/Fill.tsx";
 import { useDesignBox, useForm } from "../../../../packages/shell/src/app/box.ts";
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import type { Statuses } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, Rect, Send, StatusChip, Touched } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Rect, Send, StatusChip, Touched } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { swallowReleaseClick } from "../../../../packages/shell/src/ui/click.ts";
 import { untilTakenAway } from "../../../../packages/shell/src/ui/taken-away.ts";
@@ -28,11 +28,10 @@ import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { IntentChipView } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { setCardFace } from "../../../../packages/shell/src/ui/card/faces.ts";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { foeLine, heroLine, withLine } from "../after.tsx";
-import { asInHand, printedFaceOf } from "../cards.tsx";
+import { asInHand, printedFaceOf, wearsCard } from "../cards.tsx";
 import type { GlyphName, Held, Model, OrderChoice, Shape, TurnView } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, orderText } from "../shape.tsx";
 import { ORDER, RISE } from "../foes.ts";
@@ -98,33 +97,25 @@ type Props = {
 };
 
 /** An element that rides on the animals: at its place at rest until the stage moves it. */
-function Pinned(props: { readonly name: string; readonly at: Pin | undefined; readonly k: number; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string | undefined>>; /** The card it is, as it is (`itsCard`). */ readonly card?: CardFace | null | undefined; readonly children?: ReactNode }) {
+function Pinned(props: { readonly name: string; readonly at: Pin | undefined; readonly k: number; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string | undefined>>; /** One of hers, which is a card: the wiki reads here which (cards.tsx `wearsCard`). */ readonly of?: { readonly kind: string; readonly tier: number; readonly high: number }; readonly children?: ReactNode }) {
   if (props.at === undefined) return null;
-  const pin = live.pin(props.name);
+  const pin = live.pin(props.name), { of } = props;
+  // Wider than high, or the wiki took a tall animal for a card whose words are read on the page.
+  const wide: CSSProperties = of === undefined ? {} : { display: "flex", justifyContent: "center", minWidth: of.high * 1.4 };
   return (
     <div
       ref={(el) => {
         pin(el);
-        if (el !== null && props.card != null) setCardFace(el, props.card);
+        if (of !== undefined) wearsCard(el, of.kind, of.tier);
       }}
+      {...(of === undefined ? {} : { "data-thing": followerPage(of.kind) })}
       {...props.attrs}
-      style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", ...props.style, transform: placed(props.at, props.k) }}
+      style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", ...wide, ...props.style, transform: placed(props.at, props.k) }}
     >
       {props.children}
     </div>
   );
 }
-
-/**
- * The frame round one of hers in the water that says which card it is, practised and all: the wiki opened over the page
- * reads it there (the shell's wiki/lit-read.ts), and showed the plain Bosun for Bosun+ (a stranger, 2026-12-24). It is
- * wider than high, or the wiki took a tall animal for a card whose words are read on the page. The explanation in the fight
- * is the button's in it, and says no card's words.
- */
-const itsCard = (v: { readonly kind: string; readonly tier: number }, box: Rect | undefined): { readonly card: CardFace | null; readonly style: CSSProperties } => ({
-  card: printedFaceOf(v.kind, v.tier),
-  style: { display: "flex", justifyContent: "center", minWidth: (box?.h ?? 0) * 1.4 },
-});
 
 const PILL: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", boxSizing: "border-box" };
 
@@ -931,10 +922,9 @@ function FishAnchor(props: { readonly f: Fish; /** The card in the hand reaches 
     onFocus: () => point(true),
     onBlur: () => point(false),
   });
-  const its = itsCard(f.view, props.box);
   const card = f.view.card === null ? {} : { "data-card-uid": String(f.view.card), "data-card-zone": ZONE.floor };
   return (
-    <Pinned name={`fig:${f.fig}`} at={props.pin} k={k} card={its.card} style={{ ...its.style, zIndex: 2 }} attrs={{ "data-named": act === null ? undefined : "", "data-thing": followerPage(f.view.kind), ...card }}>
+    <Pinned name={`fig:${f.fig}`} at={props.pin} k={k} of={{ ...f.view, high: props.box?.h ?? 0 }} style={{ zIndex: 2 }} attrs={{ "data-named": act === null ? undefined : "", ...card }}>
       <button
         type="button"
         {...tip}
@@ -1025,7 +1015,6 @@ export function riderLine(g: Rider, host: string): string {
 /** A guest on its host's back: what is read of it; a hand on it is a hand on its host, but for an Act that names the guest itself. */
 function RiderAnchor(props: { readonly g: Rider; readonly host: Fish; readonly box: Rect | undefined; readonly pin: Pin | undefined; readonly k: number; readonly naming: Naming | null; readonly send: Send<Shape>; readonly grabs: boolean; readonly onDown: (e: ReactPointer<HTMLElement>) => void }) {
   const { g, host } = props;
-  const its = itsCard(g.view, props.box);
   const itself = g.pale ? null : named(props.naming, "f", g.id);
   const act = itself ?? named(props.naming, "f", host.id);
   // The one pointed at lies over the other guest of its host: the two swell and shift under a still pointer.
@@ -1046,7 +1035,7 @@ function RiderAnchor(props: { readonly g: Rider; readonly host: Fish; readonly b
     onPointerLeave: (e) => e.pointerType === "mouse" && look(false),
   });
   return (
-    <Pinned name={`fig:${g.fig}`} at={props.pin} k={props.k} card={its.card} style={{ ...its.style, zIndex: looked ? 3 : 2 }} attrs={{ "data-named": itself === null ? undefined : "", "data-thing": followerPage(g.view.kind) }}>
+    <Pinned name={`fig:${g.fig}`} at={props.pin} k={props.k} of={{ ...g.view, high: props.box?.h ?? 0 }} style={{ zIndex: looked ? 3 : 2 }} attrs={{ "data-named": itself === null ? undefined : "" }}>
       <div {...tip} role="img" aria-label={`${g.name}, ${g.pale ? "would ride" : "rides"} on ${host.name}`} data-rider={g.id} data-on={host.id} data-pale={g.pale ? "" : undefined} data-tip-clear={g.pale ? "" : undefined} data-goes={g.goes ?? undefined} style={{ ...bare, ...(itself === null ? {} : NAMED), boxSizing: "border-box", width: props.box?.w, height: props.box?.h, cursor: act !== null ? "pointer" : props.grabs ? "grab" : "default", touchAction: "none", ...(g.pale ? { pointerEvents: "none" } : {}) }} />
     </Pinned>
   );
