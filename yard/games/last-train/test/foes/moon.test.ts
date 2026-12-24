@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../../packages/core/src/index.ts";
-import { cloneState, createCard, createLog, encSim, gainPlace, legalActions } from "../../../../packages/core/src/index.ts";
+import { cloneState, createCard, createLog, encSim, gainPlace, legalAction, legalActions, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { CINDER, card, fight, fitting } from "../../content/keys.ts";
 import type { CardKey, FittingKey } from "../../content/keys.ts";
@@ -136,6 +136,41 @@ describe("the moon's light", () => {
     expect([him(t).hp, end(t, HIGHBALL).said.cars.filter((c) => c.when === "highball").flatMap((c) => c.deals.map((d) => d.n))]).toEqual([1, []]);
     // The turn after it opens at half moon, and there he falls before his second move.
     expect(encOf(end(t).state)).toBeNull();
+  });
+});
+
+describe("a carriage moved, destroyed, or doing its card's Play line is under the same light", () => {
+  /** An act of hers in the turn. */
+  const does = (s: GameState, payload: string): GameState => {
+    const r = step(game, s, legalAction(game, s, `mech:train:${payload}`)!.action);
+    if (!r.ok) throw new Error(`the train refuses ${payload}`);
+    return r.state;
+  };
+  const uidOn = (s: GameState, place: number): number => trainIn(s, game).cars[at(place)]!;
+  /** What the Play lines of an end came to. */
+  const lines = (t: ReturnType<typeof end>): number[] => t.said.cars.flatMap((c) => (c.line === true ? [c.deals.reduce((n, d) => n + d.n, 0)] : []));
+
+  it("a card laid that does its Play line too deals by the light of the turn she lays it in", () => {
+    const laid = (turns: number): readonly number[] => {
+      const s = under(turns, [], { hand: ["milk_it", "headbutt"] });
+      const milk = playsAsSaid(game, s, plays(s, "milk_it"));
+      return lines(end(does(milk, `lay:${held(milk).find((uid) => milk.run.deck[uid as never]!.card === card("headbutt"))}@1`)));
+    };
+    expect([0, 1, 2].map(laid)).toEqual([[0], [BUTT], [2 * BUTT]]);
+  });
+
+  it("the back carriage he bites off in the dark does its Play line for nothing against him, and its Block counts", () => {
+    const s = night(["go_down_swinging", "headbutt"]);
+    expect(lines(end(s))).toEqual([0]);
+    const swings = (turns: number): number => deals(under(turns, ["headbutt"], { hand: ["go_down_swinging"] }), "go_down_swinging");
+    expect([0, 1, 2].map(swings)).toEqual([0, 2 * BUTT, 4 * BUTT]);
+  });
+
+  it("moved off the back of the train, another is the one he bites", () => {
+    const s = night(["moove_over", "headbutt", "brace"]);
+    const bitten = (x: GameState): readonly number[] => end(x).act!.hits.flatMap((h) => h.cars.map((c) => c.card));
+    const [second, third] = [uidOn(s, 2), uidOn(s, 3)];
+    expect([bitten(s), bitten(does(s, `move:${third}@1`)), bitten(does(s, `move:${second}@4`))]).toEqual([[third], [uidOn(s, 1)], [second]]);
   });
 });
 

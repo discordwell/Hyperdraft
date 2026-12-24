@@ -5,10 +5,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../../packages/core/src/index.ts";
-import { legalActions, observe } from "../../../../packages/core/src/index.ts";
+import { legalAction, legalActions, observe, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { card, fight } from "../../content/keys.ts";
 import type { CardKey } from "../../content/keys.ts";
+import { moveAhead, turnAhead } from "../../mechanics/train/forecast.ts";
+import { linesNow } from "../../mechanics/train/lines-now.ts";
 import type { TrainView } from "../../mechanics/train/view.ts";
 import { TRAIN, at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
@@ -136,6 +138,67 @@ describe("only those can touch him", () => {
     expect(foeHp(s) - foeHp(playsAsSaid(game, s, plays(s, "headbutt")))).toBe(6);
     const lit = end(s, WIDE).state;
     expect(foeHp(lit) - foeHp(end(lit).state)).toBeGreaterThan(0);
+  });
+});
+
+describe("a carriage moved, destroyed, or doing its card's Play line goes by its place too", () => {
+  /** Moves what stands on one place to another, as the page said the turn's end then comes to. */
+  const moved = (s: GameState, from: number, to: number): GameState => {
+    const uid = trainIn(s, game).cars[at(from)]!;
+    const said = moveAhead(game, s, { card: uid, flatcar: to }, "");
+    const r = step(game, s, legalAction(game, s, `mech:train:move:${uid}@${to}`)!.action);
+    if (!r.ok) throw new Error("the train refuses the move");
+    expect(turnAhead(game, r.state, "")).toEqual(said);
+    return r.state;
+  };
+  /** The places whose carriages did their Play line in that end, and what each dealt him. */
+  const lines = (t: ReturnType<typeof end>): (readonly [number, number])[] => t.said.cars.flatMap((c) => (c.line === true ? [[c.flatcar, c.deals.reduce((n, d) => n + d.n, 0)] as const] : []));
+  /** What a Headbutt deals played. */
+  const PLAYED = 6;
+
+  it("moved from beside him to the back it deals him nothing, and moved up again it does", () => {
+    const s = table(["slag_shot", null, null, null, "moove_over"]);
+    const back = moved(s, 1, 4);
+    expect([dealt(s), dealt(back), dealt(moved(back, 4, 3)), dealt(moved(back, 4, 2))]).toEqual([SLAG, 0, SLAG, SLAG]);
+    // Its place says so before the turn ends.
+    expect([seen(s).flatcars[0], seen(back).flatcars[3]].map((f) => [f?.card?.name, f?.far === true])).toEqual([["Slag Shot", false], ["Slag Shot", true]]);
+  });
+
+  it("the carriage at his table is whoever stands there once she has moved them", () => {
+    const s = abreast(after(table(["headbutt", "headbutt", "slag_shot", "moove_over"]), ""), 3);
+    expect(seen(s).named).toEqual([2]);
+    const goes = (x: GameState) => end(x).act!.hits.flatMap((h) => h.cars.map((c) => c.card));
+    const [second, third] = [trainIn(s, game).cars[at(2)]!, trainIn(s, game).cars[at(3)]!];
+    expect([goes(s), goes(moved(s, 3, 2))]).toEqual([[second], [third]]);
+    // Off the place and nobody in its stead: he hits her.
+    expect(end(moved(s, 2, 5)).act!.hits.map((h) => [h.cars.length, h.reached])).toEqual([[0, FORK + GROWS]]);
+  });
+
+  it("destroyed by a card, it does its Play line at him only from a place beside him, and the rest of its line from any", () => {
+    const loses = (...cars: readonly (CardKey | null)[]): GameState => ((s) => playsAsSaid(game, s, plays(s, "go_down_swinging")))(table(cars, { hand: ["go_down_swinging"] }));
+    const hp = foeHp(table([]));
+    expect([loses(null, "headbutt"), loses(null, null, "headbutt")].map((s) => hp - foeHp(s))).toEqual([2 * PLAYED, 0]);
+    expect([loses(null, "brace"), loses(null, null, "brace")].map((s) => encOf(s)!.player.block)).toEqual([10, 10]);
+  });
+
+  it("destroyed at his table, it does its Play line at him: it was beside him", () => {
+    const s = after(table(["headbutt", "headbutt", "go_down_swinging"]), HIGHBALL);
+    const t = end(s);
+    expect([t.act!.hits.flatMap((h) => h.cars.map((c) => c.flatcar)), lines(t)]).toEqual([[2], [[2, PLAYED]]]);
+  });
+
+  it("a card laid that does its Play line too does it at the place it is laid on, once the lever has moved how many are beside him", () => {
+    const laid = (place: number): GameState => {
+      const s = table([], { hand: ["milk_it", "headbutt"] });
+      const milk = playsAsSaid(game, s, plays(s, "milk_it"));
+      const r = step(game, milk, legalAction(game, milk, `mech:train:lay:${inHand(milk, "headbutt")}@${place}`)!.action);
+      if (!r.ok) throw new Error("the train refuses the lay");
+      return r.state;
+    };
+    const does = (place: number, lever = "") => lines(end(laid(place), lever));
+    expect([does(1), does(2), does(2, HIGHBALL), does(3, HIGHBALL), does(4, HIGHBALL)]).toEqual([[[1, PLAYED]], [[2, 0]], [[2, PLAYED]], [[3, PLAYED]], [[4, 0]]]);
+    // What its mark says of it is the turn as it stands, which drops one back.
+    expect([1, 2].map((place) => linesNow(game, laid(place)).map((l) => l.does))).toEqual([[[{ do: "hit", ns: [PLAYED] }]], [[]]]);
   });
 });
 

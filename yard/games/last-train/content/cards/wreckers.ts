@@ -39,8 +39,21 @@ export const WRECKERS_CARDS = {
     ],
     own: { played: "Destroy your back carriage to gain {block} Block." },
   },
+  go_down_swinging: {
+    name: "Go Down Swinging", rarity: "uncommon", cost: [1, 1], paint: "azure",
+    played: [
+      [{ do: "destroy", who: "rear", then: [{ do: "playLine", who: "gone", times: 2 }] }],
+      [{ do: "destroy", who: "rear", then: [{ do: "playLine", who: "gone", times: 3 }] }],
+    ],
+    coupled: [
+      [{ do: "on", hears: "lost", who: "others", then: [{ do: "playLine", who: "heard" }] }],
+      [{ do: "on", hears: "lost", who: "others", then: [{ do: "playLine", who: "heard", times: 2 }] }],
+    ],
+    own: { played: "Destroy your back carriage. It does its Play line {playLine.times|times} as it goes." },
+  },
+  // Go Down Swinging has its place in the offers since 24 December 2026.
   insurance_job: {
-    name: "Insurance Job", rarity: "uncommon", cost: [1, 1], paint: "jade",
+    name: "Insurance Job", rarity: "special", cost: [1, 1], paint: "jade",
     played: [
       [{ do: "destroy", who: "rear", then: [{ do: "energy", n: 2 }, { do: "draw", n: 2 }] }],
       [{ do: "destroy", who: "rear", then: [{ do: "energy", n: 3 }, { do: "draw", n: 2 }] }],

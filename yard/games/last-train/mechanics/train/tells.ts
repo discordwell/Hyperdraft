@@ -33,6 +33,8 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `heat`: a card or a carriage made Heat (`n` the Heat added), about the card.
  * - `swap`: two carriages change places (`about` the one nearer the locomotive, `n` the other's number).
  * - `pickUp`: a carriage joins the train between fights (`n` the carriages the next fight starts with, 0 of a full train, which pays money).
+ * - `line`: the card of a carriage does its Play line, its hits the chassis's lines after; `lined`: it has, and says no line.
+ *   `moved`: a carriage moved by hand (`n` the place it came from).
  * - `lay`, `lift`: a card laid in the turn, or taken back; `rest`: a carriage misses its turn in the pass; `out`: a fire goes
  *   out; `returned`: a card is back in the hand; `tuned`: a carriage works as if upgraded; `laterBlock`: Block promised; `eased`: Drag taken off (`n`).
  * - `still`: no pass this turn. `tip`, `cut`, `kick`, `saved`: a carriage gone (`about` its card and carriage), and how.
@@ -100,6 +102,9 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   makeWay: () => "A model drives off to make room for the house.",
   crash: () => "Your train runs into the house.",
   lay: (ev, _w, card) => `${card ?? "A card"} is on ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}, and activates as your turn ends.`,
+  line: (ev, _w, card) => `${cardOn(ev, card)} does its Play line.`,
+  lined: () => "",
+  moved: (ev, _w, card) => `${card ?? "A carriage"} moves from carriage ${ev.n} to ${flatcarOf(ev) === null ? "another place" : `carriage ${flatcarOf(ev)}`}.`,
   lift: (_ev, _w, card) => `${card ?? "A card"} comes back to your hand.`,
   out: (ev, _w, card) => `The fire on ${named(ev, card) ? `${card}, carriage ${flatcarOf(ev)},` : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} goes out.`,
   rest: (ev, _w, card) => `${cardOn(ev, card)} sits out.`,

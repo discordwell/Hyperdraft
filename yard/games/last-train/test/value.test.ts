@@ -299,6 +299,11 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect(playRuns(trainOn(["semaphore", "rivet_gun"], { hp: 100 }).ctx, leafWith()).runs.slice(0, 2).map((r) => r.dmg)).toEqual([4, 4]);
   });
 
+  it("the Play line of the first card laid each turn is one more of the hand's plays, while a flatcar is free", () => {
+    const dealt = (flatcars: number): number => playRuns(trainOn(["milk_it"], { flatcars }).ctx, leafWith({ hand: STARTER_HAND })).dealt;
+    expect([dealt(1), dealt(2), dealt(4)]).toEqual([0, STARTER_HAND.dmg, 3 * STARTER_HAND.dmg]);
+  });
+
   it("a card the hand plays is heard by the train: a Kitchen Car's 4 for each", () => {
     expect(playRuns(trainOn(["kitchen_car"], { hp: 100 }).ctx, leafWith()).runs[0]!.dmg).toBe(4 * NO_HAND.plays);
   });

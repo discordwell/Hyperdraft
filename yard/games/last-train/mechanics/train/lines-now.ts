@@ -1,0 +1,143 @@
+// What a carriage's Play line does before it is done (language.ts `playLine`, `bothLines`), for the page: no one can call
+// it off once it comes, and it may pay money, throw away Block or set the train alight.
+//
+// As in marks.ts, nothing here knows a card or counts by itself. What makes a carriage do its Play line is done on a public
+// copy, by the functions that do it, and what the line's own acts then give and take is written down: a card played, a card
+// laid that does both its lines, and each carriage a foe is going for, or a fire burns up as this turn ends, destroyed.
+
+import type { CardUid, EncSim, EnemyUid, Game, GameState } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, redrawPiles, startCardPlay } from "../../../../packages/core/src/index.ts";
+import type { TrainCtx, TrainState } from "../types.ts";
+import { at, flatActs } from "../types.ts";
+import { playCard } from "./acts.ts";
+import { besideAtEnd } from "./foe-words/beside.ts";
+import { actAhead } from "./forecast.ts";
+import { doesBothLines } from "./lays.ts";
+import type { Does } from "./plays-now.ts";
+import { doesNow } from "./plays-now.ts";
+import { carsAimed, ctxOf, trainIn } from "./port.ts";
+import { leave } from "./run.ts";
+import { dataOfCard } from "./side.ts";
+
+/**
+ * A carriage's Play line as it would be done: where the carriage stands, its card, how many times over, what it gives (as
+ * plays-now.ts gives a card's of the hand), and what it takes of hers: money, Block, and carriages set alight.
+ * `when`: `now`, as the card held is played; `laid`, as the turn ends and it couples; `lost`, if it is destroyed.
+ */
+export type LineNow = { readonly flatcar: number; readonly card: number; readonly when: "now" | "laid" | "lost"; readonly times: number; readonly does: readonly Does[]; readonly takes: { readonly money: number; readonly block: number; readonly alight: number } };
+
+/** A reading's own copy of a fight, no foe of which falls to it, or null off a fight. `first`: what core does on it before the train is read. */
+function copyOf(game: Game, state: GameState, first?: (es: EncSim) => void): TrainCtx | null {
+  if (state.screen.screen !== "encounter") return null;
+  const copy = cloneState(state);
+  redrawPiles(copy, SCREEN_SEED);
+  const es = encSim({ game, state: copy, log: createLog(false) });
+  for (const e of es.enc.enemies) if (e.hp > 0) e.hp += UNHURT;
+  first?.(es);
+  const s = trainIn(es);
+  return s === null ? null : ctxOf(es, s);
+}
+
+type Doing = { flatcar: number; times: number; readonly does: Map<Does["do"], number[]>; readonly takes: { money: number; block: number; alight: number } };
+
+/** The Play lines that carriages do while `run` is done on a reading's copy, each by its card. */
+function linesIn(ctx: TrainCtx, when: LineNow["when"], run: () => void): readonly LineNow[] {
+  const by = new Map<number, Doing>();
+  const look = () => ({ money: ctx.port.money(), block: ctx.port.block(), alight: Object.keys(ctx.s.alight).length });
+  let mine: Doing | null = null;
+  let was = look();
+  /** Puts down to the line under way what has changed since: what a carriage it sets off does is that one's. */
+  const settle = (): void => {
+    const now = look();
+    if (mine !== null) {
+      mine.takes.money += Math.max(0, was.money - now.money);
+      mine.takes.block += Math.max(0, was.block - now.block);
+      mine.takes.alight += Math.max(0, now.alight - was.alight);
+    }
+    was = now;
+  };
+  ctx.sees = {
+    act: (act, d, does) => {
+      const outer = mine;
+      settle();
+      mine = null;
+      // A Play side that answers to a carriage is that carriage's Play line, and none played from the hand (acts.ts `doesPlayLine`).
+      if (d.at.face === "played" && d.about?.card === d.at.card) {
+        mine = by.get(d.at.card)!;
+        const now = doesNow(ctx, act, d);
+        const ns = now?.ns.filter((n) => n > 0) ?? [];
+        if (now !== null && ns.length > 0) mine.does.set(now.do, [...(mine.does.get(now.do) ?? []), ...ns]);
+      }
+      does();
+      settle();
+      mine = outer;
+    },
+    line: (card, flatcar) => {
+      const it = by.get(card) ?? { flatcar, times: 0, does: new Map(), takes: { money: 0, block: 0, alight: 0 } };
+      it.times += 1;
+      by.set(card, it);
+    },
+  };
+  run();
+  delete ctx.sees;
+  return [...by].map(([card, { flatcar, times, does, takes }]) => ({ flatcar, card, when, times, does: [...does].map(([kind, ns]) => ({ do: kind, ns })), takes }));
+}
+
+/** The laid cards coupled, with nothing of theirs done: the train the foes' turn finds. */
+function coupledUp({ s }: TrainCtx): void {
+  for (const l of s.laid) {
+    s.cars[at(l.flatcar)] = l.card;
+    s.order.push(l.card);
+  }
+  s.laid = [];
+}
+
+/** Whether anything on this train has a carriage do its Play line when it is destroyed. */
+const answersLoss = (ctx: TrainCtx, cars: TrainState["cars"]): boolean => Object.values(cars).some((card) => flatActs((dataOfCard(ctx, card)?.data.coupled ?? []).flat()).some((a) => a.do === "playLine"));
+
+/**
+ * Every Play line a carriage does, or would, before the player's next turn: of the cards laid, and of each carriage a foe is
+ * going for or a fire burns up. As the turn stands if she only ends it: the place a foe's train beside hers then drops back
+ * is one no line reaches it from.
+ */
+function linesStanding(game: Game, state: GameState): readonly LineNow[] {
+  const es = state.screen.screen === "encounter" ? encSim({ game, state, log: createLog(false) }) : null;
+  const s = es === null ? null : trainIn(es);
+  if (es === null || s === null) return [];
+  const laid = s.laid.filter((l) => l.lines !== undefined).flatMap((l) => {
+    const ctx = copyOf(game, state)!;
+    besideAtEnd(ctx, "end");
+    return linesIn(ctx, "laid", () => doesBothLines(ctx, l)).filter((x) => x.card === l.card);
+  });
+  const then = { ...s, cars: { ...s.cars, ...Object.fromEntries(s.laid.map((l) => [at(l.flatcar), l.card])) } };
+  if (!answersLoss(ctxOf(es, s), then.cars)) return laid;
+  const burning = Object.entries(then.cars).flatMap(([f, card]) => ((s.alight[String(card)] ?? 2) <= 1 ? [Number(f)] : []));
+  const lost = [...new Set([...carsAimed(es, then), ...burning])].sort((a, b) => a - b).flatMap((flatcar) => {
+    const ctx = copyOf(game, state)!;
+    besideAtEnd(ctx, "end");
+    coupledUp(ctx);
+    ctx.s.turn.lineup = Object.keys(ctx.s.cars).map((f) => ctx.s.cars[f as never]!);
+    ctx.s.turn.ending = "hand";
+    const card = ctx.s.cars[at(flatcar)];
+    return linesIn(ctx, "lost", () => void leave(ctx, flatcar, "discard")).filter((x) => x.card === card);
+  });
+  return [...laid, ...lost];
+}
+
+/**
+ * The Play lines to come on the fight as it stands, or once `act` is made (a key of core's own: a card played or laid, a
+ * carriage moved), with those the act itself has carriages do. A card played has them at once.
+ */
+export function linesNow(game: Game, state: GameState, act: { readonly key: string; readonly play: { readonly card: CardUid; readonly target: EnemyUid | null } | null } | null = null): readonly LineNow[] {
+  if (act === null) return linesStanding(game, state);
+  const next = actAhead(game, state, act.key);
+  if (next === null) return [];
+  const { play } = act;
+  const now = play === null ? [] : played(game, state, play.card, play.target);
+  return [...now, ...linesStanding(game, next)];
+}
+
+function played(game: Game, state: GameState, card: CardUid, target: EnemyUid | null): readonly LineNow[] {
+  const ctx = copyOf(game, state, (es) => startCardPlay(es, card, target));
+  return ctx === null ? [] : linesIn(ctx, "now", () => playCard(ctx, card as number, target as number | null));
+}

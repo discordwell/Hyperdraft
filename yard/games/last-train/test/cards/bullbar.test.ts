@@ -44,8 +44,8 @@ describe("the Bull Bar's cards", () => {
       grows: [SCALE_COUNTS.block],
     },
     holy_cow: {
-      says: "Play: Until your next turn, foes' hits deal nothing. Couple: Once a fight, a hit that gets past your Block destroys this carriage and does nothing else.",
-      plus: "Play: Until your next turn, foes' hits deal nothing. Draw # cards. Couple: Twice a fight, a hit that gets past your Block destroys this carriage and does nothing else.",
+      says: "Play: Once a fight, foes' hits deal nothing until your next turn. Couple: Once a fight, a hit that gets past your Block destroys this carriage and does nothing else.",
+      plus: "Play: Once a fight, foes' hits deal nothing until your next turn. Draw # cards. Couple: Twice a fight, a hit that gets past your Block destroys this carriage and does nothing else.",
     },
     cowlossus: { says: "Play: Deal # damage for every # health you have. Couple: A foe that goes for a carriage goes for this one. It isn't destroyed until it has taken # damage.", grows: [SCALE_COUNTS.health] },
   });

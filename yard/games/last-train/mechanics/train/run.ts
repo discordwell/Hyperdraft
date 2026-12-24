@@ -27,7 +27,7 @@ import { copyGoes } from "./foe-words/copies.ts";
 import { answer, happens, hear, tallied } from "./hear.ts";
 import { held, holding, holdsNow, stays, wear } from "./holds.ts";
 import { isBack } from "./lays.ts";
-import { isBoxcar, sideOf } from "./side.ts";
+import { isBoxcar, sideOf, worksAtNow } from "./side.ts";
 import { standing } from "./strike.ts";
 import { carAt, carriages, coupledFlatcars, flatcarOf } from "./who.ts";
 
@@ -248,6 +248,7 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   if (uid === undefined || stays(ctx, flatcar)) return null;
   // What it does as it goes is what it did while it stood there: read before it comes off.
   const side = sideOf(ctx, uid);
+  const tier = worksAtNow(ctx, uid);
   const card = String(uid);
   delete s.cars[k];
   delete s.boarders[k];
@@ -274,7 +275,7 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   port.emit(told ?? (to === "discard" ? "loose" : to === "hand" ? "uncouple" : "hook"), 0, { card: uid, flatcar });
   copyGoes(ctx, uid, flatcar);
   const own = chain ?? newChain("hand");
-  const about = { card: uid, flatcar };
+  const about = { card: uid, flatcar, tier };
   if (side !== null) {
     const dealt = answer(ctx, side, { face: "coupled", card: uid, flatcar, activated: false, by: null, root: uid, heard: true }, card, "lost", about, nth, own);
     if (dealt > 0) happens(ctx, "dealt", { card: uid, flatcar: null, n: dealt }, own);

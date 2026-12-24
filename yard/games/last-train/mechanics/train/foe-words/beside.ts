@@ -7,8 +7,9 @@
 //   anything else of the turn's end, so what couples, runs and strikes then does it at the new number; a card's moves it at
 //   once, before its pass, and the turn that ends has had its Highball.
 // - A carriage that is not beside it does not touch it: no hit, no Flag, no Rattle, nothing off its Strength. What it would
-//   have paid for those it keeps (`outOfReach`), and all else it does it does. What is played from the hand, a fitting's hits
-//   and a carriage that burns up always reach.
+//   have paid for those it keeps (`outOfReach`), and all else it does it does. Its card's Play line, where it does that
+//   (acts.ts `doesPlayLine`), goes by its place too, the one it stood on for one just destroyed. What is played from the
+//   hand, a fitting's hits and a carriage that burns up always reach.
 
 import type { Act, Lever, TrainCtx, TrainState } from "../../types.ts";
 import type { FoeTrait, FoeTraitRow, FoeWord, FoeWordRow } from "./rows.ts";

@@ -1,7 +1,7 @@
 // How a card couples, whatever couples it: a lay as the turn ends (whistle.ts), a card laid over a loaded carriage
 // (lays.ts), a Berth and a carriage that comes back as a turn starts (turn.ts).
 
-import type { Lay, TrainCtx } from "../types.ts";
+import type { Laid, Lay, TrainCtx } from "../types.ts";
 import { at } from "../types.ts";
 import { happens } from "./hear.ts";
 import { holding } from "./holds.ts";
@@ -19,9 +19,9 @@ export function couple(ctx: TrainCtx, lay: Lay): void {
  * A card that has left the hand stands coupled on its flatcar: a car already there goes to the hand, and the cab's cows climb
  * aboard the new one. A laid card is one of the laid until it stands, so nothing that hears the old one go couples in its
  * place. Where the old one has come to be one that can't be destroyed, the new card finds no place and goes to the discard
- * pile, as one promised back does with no carriage empty.
+ * pile, as one promised back does with no carriage empty. `lines`: it has just done its Play line as well.
  */
-export function stand(ctx: TrainCtx, lay: Lay): void {
+export function stand(ctx: TrainCtx, lay: Lay & Pick<Laid, "lines">): void {
   const { s, port, t } = ctx;
   const stays = s.cars[at(lay.flatcar)] !== undefined && leave(ctx, lay.flatcar, "hand") === null;
   s.laid = s.laid.filter((l) => l.card !== lay.card);
@@ -29,6 +29,7 @@ export function stand(ctx: TrainCtx, lay: Lay): void {
   const late = holding(ctx, "burnLate", 0);
   s.cars[at(lay.flatcar)] = lay.card;
   s.order.push(lay.card);
+  if (lay.lines === undefined && s.lined) s.lined = s.lined.filter((c) => c !== lay.card);
   if (t.carHit === "hold") s.holds[at(lay.flatcar)] = t.hold;
   // A card that makes alight carriages last longer does so for those already alight as it couples, this turn's to burn up too.
   const longer = holding(ctx, "burnLate", 0) - late;

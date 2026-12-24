@@ -27,11 +27,11 @@ const core = (six: readonly Named[], adds: readonly Named[]): Core => ({ act2: {
 export const CORES = {
   plain: core(["slag_shot+", "moving_violation", "cowcatcher+", "full_freight", "buffer_stop", "buffalo_wings"], ["buffalo_gun+", "rattle_the_rails+", "get_off_my_train", "sacred_cow", "milk_run+", "semaphore"]),
   firebox: core(["coal_shovel+", "bellows", "steam_hammer+", "hot_box", "well_done", "firebox_blast"], ["condenser", "coal_shovel", "friction+", "steam_curtain+", "firebox_blast", "runaway_boiler"]),
-  works: core(["trip_hammer+", "ratchet", "double_shift+", "flywheel", "switchback", "coupling_rod"], ["governor", "friction", "open_her_up", "overtime", "steam_hammer+", "crankshaft"]),
+  works: core(["trip_hammer+", "ratchet", "double_shift+", "flywheel", "moove_over", "coupling_rod"], ["governor", "friction", "open_her_up", "overtime", "steam_hammer+", "crankshaft"]),
   dining: core(["mail_car+", "milk_run", "salvage_crew+", "whistle_stop", "porter", "graze"], ["dining_car", "kitchen_car+", "mail_car", "ticket_punch", "whistle_stop", "baggage_car"]),
   ash: core(["slag_shot+", "ash_hopper+", "ash_blanket", "hot_hooves", "blowdown", "shake_the_grate"], ["shake_the_grate+", "smoke_signals+", "burnt_ends", "spark_shower", "ash_hopper", "ashes_to_ashes"]),
-  bullbar: core(["cowcatcher+", "bull_bar+", "cow_tipping", "beef_up", "buffer_stop", "circle_the_wagons"], ["armour_plate", "barbed_wire", "stock_pen+", "switchback", "ram", "iron_hide"]),
-  wreckers: core(["powder_car+", "wrecking_crane+", "straw_cow", "loose_coupling", "spare_parts", "kerosene"], ["cut_loose", "insurance_job", "scrap_heap+", "powder_car", "ghost_car", "udder_destruction"]),
+  bullbar: core(["cowcatcher+", "bull_bar+", "cow_tipping", "beef_up", "buffer_stop", "circle_the_wagons"], ["armour_plate", "barbed_wire", "stock_pen+", "moove_over", "ram", "iron_hide"]),
+  wreckers: core(["powder_car+", "wrecking_crane+", "straw_cow", "loose_coupling", "spare_parts", "kerosene"], ["cut_loose", "go_down_swinging", "scrap_heap+", "powder_car", "ghost_car", "udder_destruction"]),
   herd: core(["cowhand+", "cattle_car+", "buckshot", "stock_pen", "hay_wagon", "nobody_left_behind"], ["round_up", "barn_dance+", "double_shift", "branding_iron", "stampede", "calving_season"]),
   /** The owner's own three, Coal Shovel, Steam Hammer and Salvage Crew, and what they ask for. */
   pitch: core(["coal_shovel+", "coal_shovel", "steam_hammer+", "steam_hammer", "salvage_crew", "hot_box"], ["scalding_jet+", "firebox_blast", "pressure_valve", "steam_curtain", "mail_car", "runaway_boiler"]),

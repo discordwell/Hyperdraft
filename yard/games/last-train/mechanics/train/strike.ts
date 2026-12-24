@@ -106,6 +106,7 @@ export function strike(ctx: TrainCtx, d: Doing, foe: number, n: number, only = f
   const lands = car !== null ? n + holding(ctx, "hitsMore", 0) : own?.air === true && byHand ? Math.floor(n / 2) : n;
   const light = lightOn(ctx, foe, own);
   const took = ctx.port.hit(foe, lands * light, d.at.face === "bolted" ? d.at.key : d.at.card, true);
+  ctx.sees?.hit?.(foe);
   if (light === 0) return 0;
   if (!s.turn.hitFoes.includes(foe)) s.turn.hitFoes.push(foe);
   if (car !== null) {

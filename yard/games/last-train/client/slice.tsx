@@ -91,7 +91,8 @@ export function lostBy(shown: Log<LtEvent>): Lost[] {
   const walk = (xs: readonly LogEntry<LtEvent>[], by: string | null): void => {
     for (const x of xs) {
       if ("children" in x) {
-        walk(x.children, x.block === "enemyAct" ? x.label : by);
+        // What a carriage does in a foe's turn, her own card does.
+        walk(x.children, x.block === "enemyAct" ? x.label : x.block === BLOCK.car ? null : by);
         continue;
       }
       const e = x as { e: string; by?: string; ev?: string; about?: { block?: number; card?: number } };

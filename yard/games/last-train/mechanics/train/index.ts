@@ -7,8 +7,8 @@
 // - `hooks.turnStart` and `hooks.afterDraw`: `turn.ts`. The draw (`draw`) is asked by every reader of the coming one, so it
 //   writes nothing: what was promised for it (`next`) is spent after the draw.
 // - `hooks.turnEnd`: `whistle.ts`. `cardOp`: `acts.ts` `playCard`. A foe's hit and what you keep of your Block: `hits.ts`.
-// - `acts`: `lay:<card>@<flatcar>` and `lift:<card>`, a card laid and taken back (`lays.ts`), and `aim:<foe>`, the sight
-//   (`aim.ts`). The menu lists the sight's moves and the lays a card of the hand counts; a page asks `problem` of any other.
+// - `acts`: `lay:<card>@<flatcar>` and `lift:<card>`, a card laid and taken back, `move:<card>@<flatcar>`, a carriage moved
+//   (all `lays.ts`), and `aim:<foe>`, the sight (`aim.ts`). The menu lists the sight's moves, a carriage's and the lays a card of the hand counts; a page asks `problem` of any other.
 //   And `cinder:<foe>`, a Cinder of the ash pan thrown at a foe (`fling.ts`), the one of them a search weighs with the plays.
 // - What a card costs, what may be played, and where a card goes once it has been: `family/play.ts`.
 // - `fellToWin`: each boss whose fall ends the fight now, so the goal line names it and not a count of its helpers.
@@ -33,7 +33,7 @@ import { trainCheck } from "./data.ts";
 import { namerOf, parsePayload, trainPayloads } from "./payload.ts";
 import { aimMenu, aimPayload, aimProblem, aimedAt, aloft, setAim } from "./aim.ts";
 import { FLING_TYPED, fling, flingMenu, flingPayload, flingProblem, flungAt } from "./fling.ts";
-import { lay, layCost, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, liftOf, liftProblem } from "./lays.ts";
+import { lay, layCost, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, liftOf, liftProblem, moveCarriage, moveMenu, moveName, moveOf, moveProblem, movesRead } from "./lays.ts";
 import { closeUp } from "./places.ts";
 import { cinderCount } from "./family/load.ts";
 import { cinderHit, costsLess, goesTo, healthFor, playCost } from "./family/play.ts";
@@ -244,21 +244,23 @@ const typed: Mechanic<TrainState, TrainRun> = {
     },
   },
   acts: {
-    menu: (es, s) => [...aimMenu(ctxOf(es, s)), ...layMenu(ctxOf(es, s))],
+    menu: (es, s) => [...aimMenu(ctxOf(es, s)), ...moveMenu(ctxOf(es, s)), ...layMenu(ctxOf(es, s))],
     // A Cinder thrown out of the pan is a card played; the sight and the lays are none.
     play: { is: (payload) => flungAt(payload) !== null, menu: (es, s) => flingMenu(ctxOf(es, s)) },
     problem: (es, s, payload) => {
       const ctx = ctxOf(es, s);
-      const [laid, lifted, flung] = [layOf(payload), liftOf(payload), flungAt(payload)];
+      const [laid, lifted, moved, flung] = [layOf(payload), liftOf(payload), moveOf(payload), flungAt(payload)];
       if (laid !== null) return layProblem(ctx, laid, namerOf(es));
+      if (moved !== null) return moveProblem(ctx, moved, namerOf(es));
       if (lifted !== null) return liftProblem(ctx, lifted, namerOf(es));
       if (flung !== null) return flingProblem(ctx, flung);
       if (payload.startsWith("aim:")) return aimProblem(ctx, payload, (foe) => foeLabel(es, foe));
-      return `"${payload}" is nothing the train does inside a turn: write lay:card@carriage, lift:card, aim:foe or cinder:foe`;
+      return `"${payload}" is nothing the train does inside a turn: write lay:card@carriage, lift:card, move:card@carriage, aim:foe or cinder:foe`;
     },
     name: (es, s, payload) => {
-      const [laid, lifted, flung, foe] = [layOf(payload), liftOf(payload), flungAt(payload), aimedAt(payload)];
+      const [laid, lifted, moved, flung, foe] = [layOf(payload), liftOf(payload), moveOf(payload), flungAt(payload), aimedAt(payload)];
       if (laid !== null) return layName(laid, namerOf(es));
+      if (moved !== null) return moveName(moved, namerOf(es));
       if (lifted !== null) return liftName(lifted, s.laid.find((l) => l.card === lifted)?.flatcar ?? null, namerOf(es));
       if (flung !== null) return `Throw a Cinder from your ash pan at ${foeLabel(es, flung)}`;
       return foe === null ? payload : `Set the sight on ${foeLabel(es, foe)}`;
@@ -267,6 +269,8 @@ const typed: Mechanic<TrainState, TrainRun> = {
       const { flatcars } = at.view as unknown as TrainView;
       const act = laysRead(typed, at.card, flatcars.flatMap((f) => (f.laid === null ? [] : [{ uid: f.laid.uid, name: f.laid.name, flatcar: f.flatcar }])));
       if (act !== null) return act;
+      const moved = movesRead(typed, flatcars.flatMap((f) => (f.card === null ? [] : [{ uid: f.card.uid, name: f.card.name, flatcar: f.flatcar }])));
+      if (moved !== null) return moved;
       const aims = AIM_TYPED.exec(typed.trim());
       const named = aims ?? FLING_TYPED.exec(typed.trim());
       if (named === null) return null;
@@ -276,8 +280,9 @@ const typed: Mechanic<TrainState, TrainRun> = {
     },
     apply: (es, s, payload) => {
       const ctx = ctxOf(es, s);
-      const [laid, lifted, flung, foe] = [layOf(payload), liftOf(payload), flungAt(payload), aimedAt(payload)];
+      const [laid, lifted, moved, flung, foe] = [layOf(payload), liftOf(payload), moveOf(payload), flungAt(payload), aimedAt(payload)];
       if (laid !== null) lay(ctx, laid);
+      else if (moved !== null) moveCarriage(ctx, moved);
       else if (lifted !== null) lift(ctx, lifted);
       else if (flung !== null) fling(ctx, flung);
       else if (foe !== null) setAim(ctx, foe);
