@@ -28,6 +28,9 @@ export const coinsIn = (gold: number): number => COINS.goes + (coinsFor(gold) - 
 /** Each coin rings at its own pitch. */
 const PITCH = [1, 1.12, 0.94, 1.19, 1.06] as const;
 
+/** What she pays is heard to leave her as she lets go of it, under what then takes it: the stall answered a press with nothing for a quarter of a second (played by mouse, 2026-12-24). */
+const LEAVES = { card: { beat: "sound", sound: "card.take", gain: -4, rate: 1.1 }, gold: { beat: "sound", sound: "gold.lands", gain: -6, rate: 0.9 } } as const satisfies Readonly<Record<string, Beat>>;
+
 type Handed = Extract<GameEvent, { readonly e: "cardGained" | "cardRemoved" | "relic" | "gold" }>;
 
 /** What is heard as a card, a keepsake or gold changes hands: at the stall as it lands, where the page moves; anywhere else at once. */
@@ -45,10 +48,10 @@ export function handedBeats(e: Handed, at: { readonly obs: DelveObs | null; read
     case "gold": {
       if (stall === null || e.delta >= 0) return heard("ore.pay", 0);
       const n = at.level === "off" ? 1 : coinsFor(-e.delta);
-      return Array.from({ length: n }, (_, i): Beat => ({ beat: "sound", sound: "stall.coin", rate: PITCH[i]!, ...(at.level === "off" ? {} : { after: COINS.goes + i * COINS.apart }) }));
+      return [...(at.level === "off" ? [] : [LEAVES.gold]), ...Array.from({ length: n }, (_, i): Beat => ({ beat: "sound", sound: "stall.coin", rate: PITCH[i]!, ...(at.level === "off" ? {} : { after: COINS.goes + i * COINS.apart }) }))];
     }
     case "cardRemoved":
       if (stall === null) return heard("card.remove", 0);
-      return stall.crushed ? [...heard("stall.mill", waits(CRUSHED.goes)), ...heard("card.remove", waits(CRUSHED.goes + CRUSHED.turn / 2))] : heard(stall.burnt ? "night.burn" : "stall.slot", waits(GIVEN.goes));
+      return [...(at.level === "off" ? [] : [LEAVES.card]), ...(stall.crushed ? [...heard("stall.mill", waits(CRUSHED.goes)), ...heard("card.remove", waits(CRUSHED.goes + CRUSHED.turn / 2))] : heard(stall.burnt ? "night.burn" : "stall.slot", waits(GIVEN.goes)))];
   }
 }
