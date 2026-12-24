@@ -232,6 +232,8 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
     store.scene = props.scene;
     return () => void (store.scene = null);
   }, [store, props.scene]);
+  const covered = props.inert || props.scene.hidden === true;
+  useLayoutEffect(() => void (store.stageCovered = covered), [store, covered]);
   if (Stage === null) return null;
   const skin = store.skin;
   return (
