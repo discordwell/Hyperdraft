@@ -140,6 +140,7 @@ import { comeBy, unlessCome } from "./first-use.ts";
 import { Tape } from "./tape.tsx";
 import { ScriptOver, inCut, GateSays } from "./script-stage.tsx";
 import { Fear } from "./low-health.tsx";
+import { RoomQuiet } from "./room-quiet.tsx";
 import { PhoneFight } from "./phone/play.tsx";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 
@@ -2293,6 +2294,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         e.preventDefault();
         act(freeAim.key);
       }}>
+      <RoomQuiet />
       <Fear hp={hp} max={o.run.maxHp} bars={cage?.bars ?? 0} />
       {lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={overRoom} whole={on!.things.length > 0} />}
       {takesAll !== null && <RoomLit {...takesAll} whole takes />}

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Pen } from "./brush.ts";
+import { isQuiet } from "./quiet.ts";
 import type { Stand } from "./room.ts";
 
 // What moves in the rooms (2026-12-23, asked for so: few kinds of movement, used by every room with its own place, colour and
@@ -112,6 +113,49 @@ export const shown = ({ every, from, to }: Spell, kind: Kind): Kind => (time) =>
   return { ...pose, seen: (pose.seen ?? 1) * (0.5 - 0.5 * cos(PI * max(0, min(1, t, to - from - t)))) };
 };
 
+/** Something that happens and is over: how it is `t` seconds in, how long it lasts, and from `t` on when it may next stand still. */
+export type Once = { readonly lasts: number; readonly pose: (t: number) => Pose; readonly rests: (t: number) => number };
+/**
+ * Asked for so (2026-12-24): what moves with nobody at it moves seldom and stops, once in `every` seconds from start to
+ * start, and never while a foe acts. It sets off only while no turn is played; one that is played makes it stand as soon as it can, and it goes on after.
+ */
+export const seldom = (every: number, { lasts, pose, rests }: Once, quiet: () => boolean = isQuiet): Kind => {
+  // `waited`: how long it has stood; `t`: how far into it it is, null while it stands; `last`: the time it was asked for last.
+  let waited = every / 2, t: number | null = null, last = 0;
+  return (time) => {
+    const gone = time < last ? null : min(0.25, time - last);
+    last = time;
+    if (gone === null) [waited, t] = [every / 2, null];
+    else if (t === null) { waited += gone; if (waited >= every && quiet()) t = 0; }
+    else {
+      const to = quiet() ? lasts : rests(t);
+      t = max(t, min(to, t + gone));
+      if (t >= lasts) [waited, t] = [lasts, null];
+    }
+    return pose(t ?? 0);
+  };
+};
+/** A ball on the ground that goes up by itself, `high` at first and less each time, and lies still. */
+export const bounces = (o: { readonly high: number; readonly times: number }): Once => {
+  const FALL = 900, hops: (readonly [from: number, lasts: number])[] = [];
+  let lasts = 0;
+  for (let k = 0; k < o.times; k++) { const long = 2 * Math.sqrt((2 * o.high * 0.6 ** k) / FALL); hops.push([lasts, long]); lasts += long; }
+  const hop = (t: number): readonly [number, number] => hops.findLast(([from]) => t >= from)!;
+  return {
+    lasts,
+    pose: (t) => {
+      const [from, long] = hop(t), u = t - from, up = max(0, (FALL / 2) * u * (long - u)), flat = 0.12 * max(0, 1 - up / 9) * (t > 0 && t < lasts ? 1 : 0);
+      return { down: -up, tall: 1 - flat, wide: 1 + flat, turn: 0.5 * sin((PI * t) / lasts) };
+    },
+    rests: (t) => { const [from, long] = hop(t); return t === from ? t : from + long; },
+  };
+};
+/** Along the ground by `far`, a while there, and back; it can stop anywhere. */
+export const slides = (o: { readonly far: number; readonly takes: number; readonly stays: number }): Once => {
+  const soft = (u: number): number => 0.5 - 0.5 * cos(PI * max(0, min(1, u)));
+  return { lasts: 2 * o.takes + o.stays, pose: (t) => ({ right: o.far * (soft(t / o.takes) - soft((t - o.takes - o.stays) / o.takes)) }), rests: (t) => t };
+};
+
 /** A part of a room that moves, or stands still over one that does. The later in the list, the nearer. */
 export type Part = {
   readonly w: number;
@@ -128,6 +172,8 @@ export type Part = {
   readonly hold?: readonly [x: number, y: number];
   /** Where it stands on the floor before the wall: how far down its foot is seen, its other measures as it is seen there too. */
   readonly foot?: number;
+  /** It falls, as a drop does, and so may be quicker than what goes by itself. */
+  readonly falls?: true;
   readonly does?: Kind;
 };
 
