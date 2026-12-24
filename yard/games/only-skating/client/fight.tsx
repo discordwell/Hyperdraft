@@ -73,7 +73,7 @@ import { LiftFlight } from "./lifted.tsx";
 import { SignAnswers } from "./answers.tsx";
 import { ThrownCards } from "./thrown.tsx";
 import { LetOff, saidThen } from "./let-off.tsx";
-import { PayFlight, PaysHere, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "./spot-board.tsx";
+import { PayFlight, PaysHere, SpotMoves, SpotThing, WayUp, guardOf, wakes, wouldDo } from "./spot-board.tsx";
 import { PlaceSign, sentenceEnd, sentenceFoot, signFoot } from "./spot-sign.tsx";
 import { NARROW, TOP_LINE, marginOf } from "./margins.ts";
 import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
@@ -89,7 +89,7 @@ import type { Aside, N, Takes } from "./num.tsx";
 import { knowsPlaying } from "./played.ts";
 import { Foretold, Num, WOULD_FRAMES, wouldCome, wouldPace } from "./num.tsx";
 import type { Numbers, Ridden } from "./would.ts";
-import { costWith, doesNothing, endThen, fallsWith, landsWith, ridden, useWould } from "./would.ts";
+import { costWith, doesNothing, endThen, fallsWith, hitsMore, landsWith, ridden, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs, Wiped } from "./shape.tsx";
 import { CONTROL, DROP, END, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
@@ -97,6 +97,7 @@ import type { PartKey } from "../content/keys.ts";
 import { wayOf } from "../content/keys.ts";
 import type { Bar } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
+import { Hung, dropsStamp } from "./hung.tsx";
 import { FightEnds } from "./last.tsx";
 import { CURVE, PACE, pageRate, usePaceVars } from "./pace.ts";
 import type { HandCard } from "./table.tsx";
@@ -416,6 +417,17 @@ export function FallsMark(props: { readonly falls: boolean | null; readonly size
     </span>
   );
 }
+/** Before a foe's intent, while a card of hers is pointed at: what playing it adds to his hit. */
+export function HitMark(props: { readonly more: number | null; readonly size: number }) {
+  const { more, size } = props;
+  if (more === null) return null;
+  return (
+    <span aria-hidden="true" className="display" data-would-hit={more} style={{ position: "absolute", right: "calc(100% + 6px)", top: 0, bottom: 0, display: "flex", alignItems: "center", gap: 2, whiteSpace: "nowrap", fontSize: size, lineHeight: 1, textShadow: "0 0 4px var(--ink), 0 0 2px var(--ink)", ...wouldCome(more > 0 ? "var(--hot)" : undefined) }}>
+      {more > 0 ? "+" : "\u2212"}
+      {Math.abs(more)}
+    </span>
+  );
+}
 /**
  * What a foe is about to do: his sign, and in its place that he waits while the pointer is on an end of the turn that makes
  * him lose it (`End.stops`): the same turn landed, he does all of it. One sign at a time: the one laid over the other, both
@@ -484,6 +496,8 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
     if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: "0", line: `This fight takes no ${KIND_NAME[kind].many}: they score nothing.` };
     if (stale !== null && kind === stale) return { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: "0", line: mech.line.marks.heckled ? `Your last trick was a ${KIND_NAME[kind].one} too: right after it this one scores nothing.` : `Your next ${KIND_NAME[kind].one} scores nothing here.` };
   }
+  const falls = d === null ? null : dropsStamp(mech.line.spot.trick, d.symbols[h.tier > 0 ? 1 : 0] ?? {});
+  if (falls !== null) return falls;
   const share = mech.line.worn[String(h.uid)];
   if (share !== undefined) return { glyph: "stale", says: shareSign(share), line: againLine(share, mech.line.wornBefore.includes(String(h.uid)) ? "line" : "turn") };
   if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null, line: "In your hand as your turn ends, it is eaten." };
@@ -827,6 +841,7 @@ export function Fight(props: Props) {
                 <PaysHere traits={e.traits} />
                 {debtOn(mech, uid) !== null && <Asks debt={debtOn(mech, uid)!} then={would?.then.debts[String(debtOn(mech, uid)!.id)] ?? null} px={20} style={OVER_HIM} />}
                 <FallsMark falls={fallsWith(would, uid)} size={24} />
+                <HitMark more={hitsMore(would, uid)} size={26} />
               </span>
             )}
             <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} then={runs.get(uid)} plate={aimed} name={name(uid)} rect={healthRect(f.plate, f.feet.x, besideHealth(aimed))} high={l.kerb.stone} low={low} clear actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
@@ -842,6 +857,7 @@ export function Fight(props: Props) {
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} />}
+      {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} />}
       {mech !== null && dealt && <NextIn line={mech.line} room={nextIn.room} style={{ right: nextIn.right, top: TOP_LINE }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} />}
@@ -850,13 +866,14 @@ export function Fight(props: Props) {
       <BossName comes={m.comes ?? null} name={bossName(o)} wide={box.size.w} y={l.stage.y + l.stage.h * 0.34} size={96} />
       <FourLit {...counted} />
       <LandingCount {...counted} />
+      <WayUp landed={counted.landed} obs={counted.obs} />
       <FightEnds ends={m.ends ?? null} hero={herPlaceAtTheEnd(l, falls)} falls={falls} />
       <BlowMarks layout={l} wide={box.size.w} />
       <PayFlight paid={m.paid ?? null} />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} />
       <SignAnswers draws={m.draws ?? null} />
       <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} />
-      <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={34} wide={box.size.w} />
+      <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null)} size={34} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at(styles)} />}
       <LetOff said={m.said} on="desk" stage={l.stage} wide={box.size.w} top={0.115} />

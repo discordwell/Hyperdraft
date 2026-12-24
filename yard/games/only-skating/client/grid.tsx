@@ -364,7 +364,7 @@ const PAGE_VEIL = "linear-gradient(rgb(0 0 0 / .35), #000 26%)";
  * own run page draws them (client/skin/map.ts; packet sections 5 and 7: "never a bright sheet"). T7 r6 (looker-screen 5,
  * first-timer 5): the stops were cream discs over a cream key band, the brightest things on the page.
  */
-const INK = { pen: "var(--game-hero, var(--game-verdigris, var(--hot)))", pencil: "var(--game-pencil, var(--line))", key: "var(--game-iron-edge, var(--line))", paper: "var(--game-slate, var(--ink))", onPaper: "var(--paper)", tag: "var(--ink)", page: "var(--game-night, var(--ink))" } as const;
+const INK = { pen: "var(--game-hero, var(--game-verdigris, var(--hot)))", pencil: "var(--game-pearl, var(--line))", key: "var(--game-iron-edge, var(--line))", paper: "var(--game-slate, var(--ink))", onPaper: "var(--paper)", tag: "var(--ink)", page: "var(--game-night, var(--ink))" } as const;
 
 export type ZineMapProps = {
   readonly map: MapFacts;
@@ -435,6 +435,7 @@ export function ZineMap(props: ZineMapProps) {
       </div>
       {geo.below !== null && <Pocket box={geo.below} w={w} h={h} across={geo.orient === "across"} pays={down} />}
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
+        <StopLights stops={map.stops.flatMap((s) => (s.been === "passed" || s.lifted !== undefined || isHole(s) ? [] : [{ id: s.id, ...geo.at(s.id), r: geo.sizeOf(s, isOpen(s.id)) / 2, of: map.at === s.id && way === null ? "her" : isOpen(s.id) ? "open" : s.kind === LAST_STOP ? "last" : "ahead" }]))} />
         {map.paths.map(([a, b]) => {
           const p = geo.at(a);
           const q = geo.at(b);
@@ -449,12 +450,13 @@ export function ZineMap(props: ZineMapProps) {
             : isHole(byId.get(b)) && !behind
               ? { stroke: SIGN_RED, width: onNow ? 5 : 3.5, dash: `${0.1 * unit} ${9 * unit}`, opacity: 1 }
             : onNow
-              ? { stroke: INK.key, width: 4, dash: `${0.1 * unit} ${9 * unit}`, opacity: 1 }
+              ? { stroke: INK.pen, width: 5.5, dash: `${0.1 * unit} ${9.5 * unit}`, opacity: 1 }
               : behind
-                ? { stroke: INK.pencil, width: 2, dash: `${2 * unit} ${8 * unit}`, opacity: 0.4 }
-                : { stroke: INK.pencil, width: 3, dash: `${0.1 * unit} ${8 * unit}`, opacity: 0.9 };
+                ? { stroke: INK.pencil, width: 2, dash: `${2 * unit} ${8 * unit}`, opacity: 0.3 }
+                : { stroke: INK.pencil, width: 3.6, dash: `${0.1 * unit} ${8 * unit}`, opacity: 0.95 };
           return (
             <g key={`${a}>${b}`}>
+              {!behind && <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={INK.page} strokeWidth={(look.width + 4) * unit} strokeLinecap="round" opacity={0.42} />}
               <line data-path={`${a}>${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={look.stroke} strokeWidth={look.width * unit} strokeDasharray={look.dash} strokeLinecap="round" opacity={look.opacity} />
               {onCourse(a, b) && !walked && !closed && <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={INK.pen} strokeWidth={2.5 * unit} strokeDasharray={`${6 * unit} ${5 * unit}`} strokeLinecap="round" opacity={0.85} />}
             </g>
@@ -505,8 +507,35 @@ export function ZineMap(props: ZineMapProps) {
   );
 }
 
-/** A stop past the ones she may go to next, until it is pointed at or she plans by it. */
-const QUIET = `[data-region="map"] [data-far] { opacity: .5; filter: grayscale(.75) } [data-region="map"] [data-far]:is(:hover, :focus-visible) { opacity: 1; filter: none }`;
+/** A stop past the ones she may go to next, until it is pointed at or she plans by it: whole, with less of its colour and its light. */
+const QUIET = `[data-region="map"] [data-far] { filter: saturate(.58) brightness(.92) } [data-region="map"] [data-far]:is(:hover, :focus-visible) { filter: none }`;
+
+/** The light a stop stands in on the dark page, by what it is to her: its colour, how much, and how far it goes, in halves of the stop. */
+const LIGHTS = {
+  her: { ink: "var(--game-brass, var(--paper))", much: 0.5, far: 2.5 },
+  open: { ink: INK.pen, much: 0.46, far: 2.4 },
+  last: { ink: "var(--game-rose, var(--hot))", much: 0.42, far: 2.7 },
+  ahead: { ink: INK.pencil, much: 0.32, far: 2.3 },
+} as const;
+/** The lights under the stops, each at the middle of whoever stands there: a still picture, laid before the roads. */
+function StopLights(props: { readonly stops: readonly { readonly id: string; readonly x: number; readonly y: number; readonly r: number; readonly of: keyof typeof LIGHTS }[] }) {
+  return (
+    <>
+      <defs>
+        {(Object.keys(LIGHTS) as (keyof typeof LIGHTS)[]).map((k) => (
+          <radialGradient key={k} id={`stop-light-${k}`}>
+            <stop offset="0.3" stopColor={LIGHTS[k].ink} stopOpacity={LIGHTS[k].much} />
+            <stop offset="0.62" stopColor={LIGHTS[k].ink} stopOpacity={LIGHTS[k].much * 0.32} />
+            <stop offset="1" stopColor={LIGHTS[k].ink} stopOpacity={0} />
+          </radialGradient>
+        ))}
+      </defs>
+      {props.stops.map((s) => (
+        <circle key={s.id} data-light={s.of} cx={s.x} cy={s.y - s.r * 0.55} r={s.r * LIGHTS[s.of].far} fill={`url(#stop-light-${s.of})`} />
+      ))}
+    </>
+  );
+}
 
 /**
  * The undercity on the page: a hole worn in the paper under the street, wet black, with a red lamp down it and something
@@ -605,12 +634,12 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
 /** Where Lord Alabaster's dome stands on an act's page, in stops: how wide, and how far its foot is over the road's end. Inside it (Act 3) and past it, nowhere. */
 const DOME: Readonly<Record<number, { readonly wide: number; readonly up: number }>> = { 1: { wide: 3.7, up: 1.15 }, 2: { wide: 6.6, up: 0.4 } };
 /** How large a boss may stand at the road's end, and how far below its middle his feet are, in the last stop's rings. */
-const BOSS_IN_RINGS = { tall: 1.5, broad: 1.45, foot: 0.46 } as const;
+const BOSS_IN_RINGS = { tall: 1.4, broad: 1.45, foot: 0.46 } as const;
 /**
  * Where he whose dome it is stands before it: so many stops tall, and off the last stop so many stops to the left and
  * rings up, between the roads' last column and the head of whoever waits there.
  */
-const AT_THE_DOME = { tall: 1.15, left: 1, up: 0.9 } as const;
+const AT_THE_DOME = { tall: 1.15, left: 0.6, up: 0.95 } as const;
 /** The dome's picture: its shape, its foot's share off the bottom, and the share of its width the dome fills. */
 const DOME_PICTURE = { wide: 1200 / 480, foot: 0.03, fills: 0.95 } as const;
 

@@ -30,6 +30,8 @@ const FRAMES = `@keyframes skate-let-off { from { clip-path: ${SHUT} } to { clip
 const sprays = (said: Said | null | undefined): said is Said => said?.ev === "letGo";
 /** From its start to when it begins to go. */
 const until = (on: On): number => SKY.comes + SKY.stands[on];
+/** How long the replay keeps the next debt's Bailiff out for it: he brings a line of his own, which takes its place. */
+export const LET_OFF_MS = until("desk");
 
 /** The words over the sky of `stage`, `top` of its height down. */
 export function LetOff(props: { readonly said: Said | null | undefined; readonly on: On; readonly stage: Rect; readonly wide: number; readonly top: number }) {

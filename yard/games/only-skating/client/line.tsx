@@ -591,7 +591,7 @@ export function Stuck(props: { readonly card: LineChip; readonly w: number; read
   const put = signs.map(({ k, n }, i) => {
     const off = (t.off?.[k] ?? 0) >= signs.slice(0, i + 1).reduce((m, x) => m + (x.k === k ? x.n : 0), 0);
     return (
-      <span key={i} data-puts={`${k}:${n}`} {...(off ? { "data-off": "" } : {})} style={{ display: "inline-flex", alignItems: "center", fontSize: sign * 0.9, ...(off ? { opacity: 0.35, filter: "saturate(0)" } : {}) }}>
+      <span key={i} data-puts={`${k}:${n}`} {...(off ? { "data-off": "" } : {})} style={{ display: "inline-flex", alignItems: "center", fontSize: sign * 0.9, ...(off ? { opacity: 0.45, filter: "saturate(0)" } : {}) }}>
         <Glyph name={kindGlyph(k)} size={sign} />
         {n > 1 && `×${n}`}
       </span>

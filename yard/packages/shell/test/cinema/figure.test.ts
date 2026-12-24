@@ -11,8 +11,8 @@ import { FALLS } from "../../src/cinema/figure/falls.ts";
 import { GOES } from "../../src/cinema/figure/steps.ts";
 import { cornerOf, figureOf, meshesOf, settle } from "../../src/cinema/figure/read.ts";
 
-/** 2 high, its front to +Z, its feet a little apart. */
-function file(): THREE.Group {
+/** 2 high, its front to +Z, its feet a little apart; `plated`: each foot a boot and a plate of its own on the shin, up over the knee. */
+function file(plated = false): THREE.Group {
   const bone = (name: string, y: number, over?: THREE.Bone) => Object.assign(new THREE.Bone(), { name }).translateY(y - (over ? over.getWorldPosition(new THREE.Vector3()).y : 0));
   const scene = new THREE.Group(), root = bone("root", 0);
   scene.add(root);
@@ -35,8 +35,10 @@ function file(): THREE.Group {
     scene.add(mesh);
     mesh.bind(skeleton, new THREE.Matrix4());
   };
-  part("foot1", 0, [0.2, 0.7, 0.3], [-0.22, 0.35, 0.1]);
-  part("foot2", 0, [0.2, 0.7, 0.3], [0.22, 0.35, -0.1]);
+  for (const [name, x, z] of [["1", -0.22, 0.1], ["2", 0.22, -0.1]] as const) {
+    part("foot" + name, 0, [0.2, plated ? 0.3 : 0.7, 0.3], [x, plated ? 0.15 : 0.35, z]);
+    if (plated) part("plate" + name, 0, [0.18, 0.48, 0.1], [x, 0.52, z + 0.12]);
+  }
   part("trunk", 2, [0.6, 0.9, 0.35], [0, 1.1, 0]);
   part("head", 3, [0.3, 0.4, 0.3], [0, 1.8, 0]);
   part("weapon-club", 4, [0.1, 0.1, 0.8], [-0.4, 1.3, 0.5]);
@@ -62,6 +64,29 @@ describe("a figure out of a file", () => {
     const [low, high] = reach(cast);
     expect(low).toBeCloseTo(GROUND, 2);
     expect(high - low).toBeCloseTo(HEIGHT, 1);
+  });
+
+  // Regression (a stranger's film, 2026-12-23): the Greedygut's boot went with his leg and most of the plate on his shin
+  // stayed behind on the body, so in every stride a brown sheet was drawn out between the two.
+  it("keeps a plate on its shin where it is over the boot, however far that steps out", () => {
+    const cast = stand(figureOf(file(true), []), { height: HEIGHT, ground: GROUND, turn: -33, goes: "stamps", falls: "tree", strikes: { blow: "heave" } }), at = new THREE.Vector3();
+    /** How tall the plate is drawn, and how far from it the boot is. */
+    const seen = (name: string): readonly [number, number] => {
+      settle(cast.root);
+      const box = (mesh: string) => new THREE.Box3().setFromPoints(meshesOf(cast.root).filter((m) => m.name === mesh).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => cornerOf(m, i, at).clone())));
+      const plate = box("plate" + name), boot = box("foot" + name);
+      return [plate.getSize(new THREE.Vector3()).length(), plate.getCenter(new THREE.Vector3()).distanceTo(boot.getCenter(new THREE.Vector3()))];
+    };
+    cast.animate(0, 0, 0, null, told({}));
+    const stood = ["1", "2"].map(seen);
+    for (const swing of [{ at: 0.5, left: 1 }, { at: 1, left: 1, held: 0 }, { at: 1, left: 1, held: 1 }, { at: 1, left: 0.4, held: 1 }]) {
+      cast.animate(0, 0, 0, null, told({ swing: { ...swing, by: "blow", went: swing.at === 1 ? 0.14 : 0, gone: 0 } }));
+      ["1", "2"].forEach((name, i) => {
+        const [long, off] = seen(name);
+        expect(long, `plate ${name} at ${swing.at}`).toBeLessThan(1.35 * stood[i]![0]);
+        expect(off, `plate ${name} at ${swing.at}`).toBeLessThan(1.35 * stood[i]![1]);
+      });
+    }
   });
 
   it("walks on its feet: one at least as near the floor as its stride has it, never under it, and each heard once as it comes down", () => {

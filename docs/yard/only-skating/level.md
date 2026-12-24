@@ -43,7 +43,8 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 | hard | 1.68, 1.43 | 5, 1.9 | 4.8, 1.75 |
 | last | 1.68, 1.65 | 5, 1.6 | 9.5, 2.4 |
 
-The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), Suet's pots are `POT` (a landing
+The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), his health and his cart's blow in
+the Deep Pool are `DEEP`, Suet's pots are `POT` (a landing
 of 150 for the first, 70 more for each next one, 25 more for each turn over the fire), the Last Park's are `PARK_LEVEL`, the
 hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
 in Velvet and until its first turn out, then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counted.
@@ -250,6 +251,8 @@ The very same card in one line counts whole, half, a quarter, then for nothing (
 Two cards are outside it on purpose. Slow Grind triples when she rides, and Muscle Memory doubles when her deck is shuffled, so neither is a trick done again: of 24 strong decks ridden on for up to twelve turns without a landing, the two built on these grew without end and the rest went flat or crept by the fourth lap. What they cost is turns, and from turn 10 the foes close in through Block, twice as hard each turn. They stay as they are: wild, and paid for.
 
 Tried against (whole, half, half, half), which never stops adding, and against going by the card's name, which makes three of the first deck's ten cards stale before any has come round.
+
+Tried too, with the cards and the energy: whole until the card counts for nothing, and then none (branch `skate/try-stale-last`). It ends the same turns, but later: 26 cards for the nine at no cost, and of 17,900 small decks 97 have a turn of forty moves or more, where the halves leave 13. The halves stay, since they cost a strong player no wins: 10 of 17 runs, beside 11 and 12 from the same starts on the two builds before.
 
 | What a line deals, all of it landed at once | first lap | second | third | fourth | tenth |
 |---|---|---|---|---|---|

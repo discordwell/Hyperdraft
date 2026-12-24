@@ -18,7 +18,7 @@ import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { Gives, LandingItem, TimesPart } from "../mechanics/types.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { look } from "./art.tsx";
-import { type Playback, type PlayedStep, landingOn, playbackOf, stepAt } from "./playback.ts";
+import { type Playback, type PlayedStep, landingOn, placeTimes, playbackOf, stepAt } from "./playback.ts";
 import { wouldCome } from "./num.tsx";
 import type { FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
 import { FIG, KINDS, VALUE, handsOf, kindGlyph } from "./shape.tsx";
@@ -195,7 +195,7 @@ export function useSince(at: Pick<Landed, "replay" | "at"> | null): number | nul
 }
 
 /** What comes into the sum after the multiplier and the plain points, as the landing says it: "× 1.33 for Blood In". */
-const LATER: ReadonlySet<LandingItem["what"]> = new Set(["part", "blessing", "board", "mark", "sand"]);
+const LATER: ReadonlySet<LandingItem["what"]> = new Set(["part", "blessing", "board", "place", "mark", "sand"]);
 
 export const INK_EDGE = "0 0 3px var(--ink), 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink)";
 export const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
@@ -313,8 +313,8 @@ export function FourLit(props: Counted) {
   );
 }
 
-/** A trick's name as her deck has it. */
-const nameOf = (o: SkateObs, s: PlayedStep): string => o.run.deck.find((c) => (c.uid as number) === s.uid)?.name ?? "";
+/** A trick's name as her deck has it, or the step of the place she comes up by. */
+const nameOf = (o: SkateObs, s: PlayedStep): string => (s.mark !== undefined ? `Step ${s.mark.on}` : o.run.deck.find((c) => (c.uid as number) === s.uid)?.name ?? "");
 
 type SumSoFar = { readonly points: number; readonly times: number; readonly plain: number };
 /** What the multiplier takes is in its gold, and what goes on after it in bone, as on the card and on the kerb. */
@@ -339,7 +339,7 @@ function Climb(props: { readonly p: Playback; readonly i: number; readonly t: nu
   const { p, i, u } = props;
   const s = p.steps[i]!;
   const from = i > 0 ? p.steps[i - 1]! : p.landing.tally.length > p.steps.length ? p.landing.tally[p.landing.tally.length - p.steps.length - 1]! : { points: 0, times: 1, plain: 0 };
-  const put = s.points - from.points, after = s.plain - from.plain;
+  const put = s.mark?.adds ?? s.points - from.points, after = s.plain - from.plain;
   return (
     <>
       <div className="display" style={{ position: "absolute", left: 0, bottom: 34 * u, display: "flex", gap: 10 * u, alignItems: "baseline", fontSize: 20 * u, lineHeight: 1 }}>
@@ -348,8 +348,9 @@ function Climb(props: { readonly p: Playback; readonly i: number; readonly t: nu
         {after > 0 && <span style={AFTER}>+{figure(after)}</span>}
       </div>
       <div style={{ position: "absolute", left: 0, top: -28 * u }}>
-        <Sum s={s} px={COUNT * u} pop={slam(props.t - s.at, 1.28)} />
-        {s.parts.length > 0 && <SumParts parts={s.parts} glyph={18 * u} style={{ marginTop: 8 * u, fontSize: 18 * u }} />}
+        {/* Up the steps of a place it is one number, the same again with each and larger with each. */}
+        <Sum s={s.mark === undefined ? s : { points: s.mark.sum, times: 1, plain: 0 }} px={COUNT * u * (s.mark === undefined ? 1 : Math.min(2, 1 + 0.2 * (s.mark.sum / props.p.landing.deals) * placeTimes(props.p.landing)))} pop={slam(props.t - s.at, s.mark === undefined ? 1.28 : 1.5)} />
+        {s.mark === undefined && s.parts.length > 0 && <SumParts parts={s.parts} glyph={18 * u} style={{ marginTop: 8 * u, fontSize: 18 * u }} />}
       </div>
     </>
   );
