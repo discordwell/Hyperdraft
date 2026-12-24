@@ -13,10 +13,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UNREAD_GLYPH, UNREAD_TIP } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { BlowSplash, Deed, DeedSign, Plaster, Splash, WOULD_LINE, figureOf, seenStar, u } from "./cost.tsx";
 import type { Over, Seen } from "./costs.ts";
-import { IF_SHE_RIDES } from "./foe-signs.ts";
+import { HITS, IF_SHE_RIDES } from "./foe-signs.ts";
 
-/** The signs of a hit (foe-signs.ts `hitGlyphOf`): it is the splash. */
-const HITS: ReadonlySet<string> = new Set(["hit", "hit_coin", "cue"]);
 /** A hit more for every trick she played: it is in the splash's number, and its sign stands beside that. */
 const PENANCE = "penance";
 /** He doesn't hit her. */
@@ -96,7 +94,9 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
   const means: Over | undefined = hit === undefined || spares !== undefined ? undefined : { n: hits.reduce((n, c) => n + (c.n ?? 0) * c.times, 0), pale: true, would: false };
   // The card looked at can make one strike who would not have.
   const blow = over !== undefined && (spares === undefined || (over.would && over.n !== 0 && !over.pale)) ? over : means, ride = blow?.ride;
-  const about: Beside[] = blow === undefined || i.unread ? [] : [
+  // One who waits doesn't hit her yet: what he will hit her for stands beside that, so that she knows it before she rides.
+  const next: Beside[] = i.unread || blow !== undefined || spares === undefined || hit?.later !== true ? [] : [{ glyph: "grows", says: String(hits.reduce((n, c) => n + (c.n ?? 0) * c.times, 0)), tip: hit.tip }];
+  const about: Beside[] = blow === undefined || i.unread ? next : [
     ...(hit?.glyph === "hit_coin" ? [{ glyph: "gold", says: "", tip: hit.tip }] : []),
     ...(penance === undefined ? [] : [{ glyph: "trick", says: "", tip: penance.tip }]),
     // Nothing in her line, and the Mummer has nothing to double yet.

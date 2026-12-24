@@ -20,9 +20,12 @@ import { engine } from "../engine.tsx";
 import { endsOn, overHead } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
+import { END } from "../shape.tsx";
 import { encounterOf } from "../table.tsx";
 
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+/** Whose blow comes on which turn, and how hard. */
+type Coming = { readonly turn: number; readonly uid: number; readonly n: number | null };
 type At = { readonly ride: boolean; readonly foe: number | null };
 const REST: At = { ride: false, foe: null };
 
@@ -34,9 +37,9 @@ function over(o: SkateObs, e: EnemyView, at: At): { readonly html: string; reado
   return { html: renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, him)), says: overSays(intent, stops) };
 }
 const text = (s: string): string => s.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
-/** Each sign of the row: what it is, and what it says for itself. */
+/** Each sign of the row (the drawing in it has no words of its own): what it is, and what it says for itself. */
 const signs = (html: string): readonly { readonly is: string; readonly line: string }[] =>
-  [...html.matchAll(/<[a-z]+[^>]*role="img"[^>]*>/g)].map(([tag]) => ({
+  [...html.matchAll(/<(?!svg)[a-z]+[^>]*role="img"[^>]*>/g)].map(([tag]) => ({
     is: /data-blow-does="(\w+)"/.exec(tag!)?.[1] ?? (/data-blow="/.test(tag!) ? "blow" : (/data-chip-glyph="(\w+)"/.exec(tag!)?.[1] ?? tag!)),
     line: text(/data-tip-line="([^"]*)"/.exec(tag!)?.[1] ?? ""),
   }));
@@ -82,6 +85,33 @@ describe("what stands over a foe", () => {
     }
     expect([...wrong].slice(0, 20)).toEqual([]);
     expect(seen).toBeGreaterThan(1000);
+  });
+
+  // Regression (2026-12-24, two runs lost at the Last Park in turn 2 to one blow of a god's Bailiff, 58 and 35): one who waits had
+  // his struck splash alone over him, and what he would hit for, doubled for each turn he waits, stood nowhere on the page.
+  it("has what each who waits will hit for beside his struck splash, and that is what comes when she only rides on", () => {
+    const gods = ["spin", "flip", "hands"] as const;
+    for (const [f, act] of [["a4-park", 3], ["a1-sacks", 1], ["a3-boss", 3]] as const) {
+      let s = fightOf(game, fight(f), STARTER, { act, hp: 900, difficulty: "hard", debt: (r) => ({ ...r, owed: gods.map((god, i) => ({ id: i + 1, god, blessing: null, act: 1, from: "foe" as const })), nextId: 4 }) });
+      const g = gameForRun(game, s.run), came: Coming[] = [], said: Coming[] = [];
+      for (let turn = 1; turn <= gods.length; turn++) {
+        const o = engine.observe(s) as SkateObs, ride = o.turn!.ends.find((e) => e.key === END.ride)!;
+        // What riding on brings of each (bill.test.tsx reads it against her health).
+        for (const uid of said.filter((x) => x.turn === turn).map((x) => x.uid)) came.push({ turn, uid, n: ride.bill.blows.find((b) => b.uid === uid)?.n ?? 0 });
+        for (const e of encounterOf(o)!.enemies) {
+          const { html, says } = over(o, e, REST), n = /data-blow-does="grows" data-blow-does-n="(\d+)"/.exec(html)?.[1];
+          if (html.includes('data-blow="') || n === undefined) continue;
+          expect(html, f).toContain('data-chip-glyph="spares"');
+          if (says.includes(`Next turn he hits for ${n}.`)) said.push({ turn: turn + 1, uid: e.uid as number, n: Number(n) });
+          else expect(says, f).toMatch(new RegExp(`(On turn \\d+ he|Next turn it) hits for ${n}\\.`));
+        }
+        const r = step(g, s, legalActions(g, s).find((l) => l.key === END.ride)!.action);
+        if (!r.ok || r.state.screen.screen !== "encounter") throw new Error(`${f}: she cannot ride on`);
+        s = r.state;
+      }
+      expect(said.length, f).toBeGreaterThan(1);
+      expect(came, f).toEqual(said.filter((x) => x.turn <= gods.length));
+    }
   });
 
   it("has the Mummer's cue as the blow of a landing, with twice it beside that for riding, and the words of both", () => {

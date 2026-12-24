@@ -22,12 +22,13 @@ import { FORMS, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { LIMITS, PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { FOES, STARTER } from "../../content/keys.ts";
+import { FOES, STARTER, fight } from "../../content/keys.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
-import { edit } from "../../test/helpers/fight.ts";
-import { spotFight } from "../../test/helpers/spots.ts";
+import { edit, fightOf } from "../../test/helpers/fight.ts";
+import { plantHand } from "../../test/helpers/fixture.ts";
+import { lineFor, spotFight } from "../../test/helpers/spots.ts";
 import { thingAt } from "../spot-board.tsx";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
@@ -522,10 +523,10 @@ describe("a hand card on a phone", () => {
   // Regression (2026-12-24): LAND's strip came to lie over the place that plays a card, and a press there landed the line
   // without it, at a price that counted it.
   it("has the press on LAND's strip while it is up, as on all of the stage", () => {
-    const fight = frames.find((x) => x.id === "fight-line")!.save as GameState;
-    const strips = (looks?: number): string[] => [...phoneMarkup(fight, [844, 390], null, looks).html.matchAll(/<button[^>]*data-land="[^"]*"[^>]*>/g)].map((m) => /pointer-events:(\w+)/.exec(m[0])![1]!);
+    const HAND = ["ollie", "brace", "kickflip"], lined = lineFor(plantHand(game, fightOf(game, fight("a1-example"), [...HAND, ...STARTER]), HAND), 12);
+    const strips = (looks?: number): string[] => [...phoneMarkup(lined, [844, 390], null, looks).html.matchAll(/<button[^>]*data-land="[^"]*"[^>]*>/g)].map((m) => /pointer-events:(\w+)/.exec(m[0])![1]!);
     expect(new Set(strips())).toEqual(new Set(["auto"]));
-    const free = [0, 1, 2, 3, 4].filter((i) => phoneMarkup(fight, [844, 390], null, i).html.includes(`data-control="${CONTROL.playHere}"`));
+    const free = HAND.map((_, i) => i).filter((i) => phoneMarkup(lined, [844, 390], null, i).html.includes(`data-control="${CONTROL.playHere}"`));
     expect(free.length).toBeGreaterThan(0);
     for (const i of free) expect(new Set(strips(i)), `card ${i}`).toEqual(new Set(["none"]));
   });

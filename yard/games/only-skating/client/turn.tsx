@@ -117,7 +117,8 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
     case "hit":
       if (e.target.unit !== "player") return;
       r.blocked += e.absorbed;
-      r.bill.hit(r.comes === "closes" || r.comes === "hangs" ? r.comes : r.acts ? "theirs" : "strikes", e.amount - (e.taken ?? 0), e.absorbed);
+      // What Kick Out lets down on her in the middle of his blow is counted in that blow (core's plan has all of his act in one).
+      r.bill.hit(r.acts ? "theirs" : r.comes === "closes" || r.comes === "hangs" ? r.comes : "strikes", e.amount - (e.taken ?? 0), e.absorbed);
       if (e.absorbed >= e.amount) r.comes = null;
       return;
     case "block":

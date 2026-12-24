@@ -88,6 +88,9 @@ describe("what RIDE ON does to them", () => {
   });
 });
 
+/** A trick in the line. */
+const TRICKED = { cards: [{ uid: 1, key: "kickflip", tier: 0, points: 5, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 1 } }], trickPoints: 5, bar: { spin: 0, grind: 0, hands: 0, flip: 1 } };
+
 describe("RIDE ON's number", () => {
   it("is the health riding on takes, over a run's fights, and what it is made of adds up to it", () => {
     let known = 0;
@@ -104,9 +107,10 @@ describe("RIDE ON's number", () => {
         continue;
       }
       // Where it is all she has it says the whole of it, and so how much Block she is short of.
-      if (lost >= s.run.hp) expect(-Number(price.replace("−", "-")), at).toBeGreaterThanOrEqual(lost);
-      else expect(price, at).toBe(lost < 0 ? `+${-lost}` : lost === 0 ? "0" : `−${lost}`);
-      expect(comesTo(ride.bill, read(gameOf(s), s).enc.player.block), at).toBe(lost);
+      const comes = comesTo(ride.bill, read(gameOf(s), s).enc.player.block);
+      if (lost >= s.run.hp) expect(comes, at).toBeGreaterThanOrEqual(lost);
+      else expect(comes, at).toBe(lost);
+      expect(price, at).toBe(comes < 0 ? `+${-comes}` : comes === 0 ? "0" : `−${comes}`);
       expect(ride.bill.parts.filter((x) => x.why === "asks" && x.name === undefined), at).toEqual([]);
     }
     expect(known).toBeGreaterThan(200);
@@ -126,7 +130,7 @@ describe("RIDE ON's number", () => {
     const s = edit(game, fightOf(game, fight("a1-example"), STARTER), (es) => {
       es.enc.player.block = 0;
       const line = es.enc.mech![LINE] as unknown as LineState;
-      Object.assign(line, { cards: [{ uid: 1, key: "kickflip", tier: 0, points: 5, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 1 } }], trickPoints: 5, bar: { spin: 0, grind: 0, hands: 0, flip: 1 }, closing: 2, grip: 0 });
+      Object.assign(line, { ...TRICKED, closing: 2, grip: 0 });
     });
     const ride = rideOf(s)!, lost = s.run.hp - endTurn(s).run.hp;
     const of = (why: string): number => ride.bill.parts.find((x) => x.why === why)?.n ?? 0, hits = ride.bill.blows.reduce((n, b) => n + (b.n ?? 0), 0);
@@ -153,11 +157,12 @@ describe("RIDE ON's number", () => {
   // Regression (2026-12-24, the same player, who tore loose of a Greedygut with no Grip): 2 energy came next turn in place of 3,
   // and nothing on the page had said so. "You tear loose and wipe out: 4 of that." had to be read twice.
   it("has the energy a fall takes beside its health, whether she had no Grip for their hits or tore loose of one who held her", () => {
-    const at = (grip: number, held: boolean): GameState => edit(game, lineFor(fightOf(game, fight("a2-first-scouts"), STARTER, { act: 2 }), 12), (es) => {
-      Object.assign(es.enc.mech![LINE] as unknown as LineState, { grabbedBy: held ? es.enc.enemies.find((e) => (e.enemy as string) === "brute")!.uid : null, grip });
+    const at = (grip: number, held: boolean): GameState => edit(game, held ? fightOf(game, fight("a2-first-scouts"), STARTER, { act: 2 }) : fightOf(game, fight("a1-example"), STARTER), (es) => {
+      es.enc.player.block = 0;
+      Object.assign(es.enc.mech![LINE] as unknown as LineState, { ...TRICKED, closing: 2, ...(held ? { grabbedBy: es.enc.enemies.find((e) => (e.enemy as string) === "brute")!.uid } : {}), grip });
     });
-    const energy = (s: GameState): number => read(game, endTurn(s)).enc.player.energy, stays = energy(at(9, false));
-    for (const s of [at(0, false), at(1, true)]) {
+    const energy = (s: GameState): number => read(game, endTurn(s)).enc.player.energy;
+    for (const [s, stays] of [[at(0, false), energy(at(9, false))], [at(1, true), energy(at(9, true))]] as const) {
       const ride = rideOf(s)!, falls = ride.bill.parts.find((p) => p.why === "falls")!;
       expect([ride.after!.wipeOut, falls.energy]).toEqual([true, stays - energy(s)]);
       expect(falls.energy).toBeGreaterThan(0);

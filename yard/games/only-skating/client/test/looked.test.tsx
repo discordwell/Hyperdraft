@@ -58,6 +58,7 @@ import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
 import { godsOfRun } from "../turn.tsx";
 import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, lineData, owing as owingRun, tricksOf } from "./pack.tsx";
 import { saidAt } from "../slice.tsx";
+import { HITS } from "../foe-signs.ts";
 import { JUST_IN, WAITS_CHIP, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
 import { viewsOf } from "../laid.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
@@ -298,7 +299,7 @@ describe("a foe's intent", () => {
     expect(first).toEqual(WAITS_CHIP);
     expect(client.glyphs[WAITS_CHIP.glyph]).toBeDefined();
     expect(rest.length).toBe(base().intent!.parts.length);
-    for (const c of rest) expect(c.tip.startsWith(JUST_IN)).toBe(true);
+    for (const c of rest) expect(c.tip.startsWith(HITS.has(c.glyph) ? `Next turn it hits for ${c.n}.` : JUST_IN), c.tip).toBe(true);
     for (const c of intentOf(base(), { intentsHidden: false })!.chips) {
       expect(c.glyph).not.toBe(WAITS_CHIP.glyph);
       expect(c.tip.startsWith(JUST_IN)).toBe(false);
