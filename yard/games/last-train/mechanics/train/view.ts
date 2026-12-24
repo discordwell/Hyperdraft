@@ -10,6 +10,7 @@ import type { Bet } from "./foe-words/bets.ts";
 import { betsOn } from "./foe-words/bets.ts";
 import { holderOf } from "./foes.ts";
 import { holding, holdsNow, wear } from "./holds.ts";
+import { wouldActivate } from "./lays.ts";
 import type { Place } from "./rows.ts";
 import { times } from "./say.ts";
 import { worksAs } from "./side.ts";
@@ -36,6 +37,8 @@ export type FlatcarView = {
   readonly alight: number | null;
   /** Whether that fire goes out then, and the carriage stays. */
   readonly goesOut: boolean;
+  /** Moved by hand now it activates (lays.ts `wouldActivate`); absent for one that would not. */
+  readonly movedActivates?: true;
   /** The damage it has dealt this turn, for one a foe has a copy of (foe-words/copies.ts); absent for one with none. */
   readonly copied?: number;
   /** The damage this carriage dealt in the last whole pass (count `hardest`: the Devil's Reach takes the most). */
@@ -145,7 +148,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const does = c === undefined ? null : doesNow(game, ctx, uid, c, place);
     const taken = ctx === null ? 0 : wear(ctx, f).worn;
     const chip = `${sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0, place.goesOut)}` : (does ?? `A dead carriage.${aflame(alight, 0, place.goesOut)}`)}${taken > 0 ? ` It has taken ${taken} damage.` : ""}`;
-    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0, ...(isCopied(s, uid) ? { copied: s.turn.copied?.[String(uid)] ?? 0 } : {}) });
+    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0, ...(ctx !== null && wouldActivate(ctx, uid) ? { movedActivates: true } : {}), ...(isCopied(s, uid) ? { copied: s.turn.copied?.[String(uid)] ?? 0 } : {}) });
   }
   const view: TrainView = {
     heat: s.heat,

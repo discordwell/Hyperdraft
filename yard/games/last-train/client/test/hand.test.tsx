@@ -352,9 +352,9 @@ describe("the signs on a card in the hand", () => {
     expect(wearing("hand")).toEqual(["copycow", "cut_loose", "return_ticket"]);
     expect(gives("copycow")).toBe("hand 1, + / +");
     expect(gives("fire_drill")).toBe("guard 8, + / +");
-    expect([gives("milk_it"), gives("milk_it", 1)]).toEqual(["play-line 1, + / for 1, play-line 1, +", "play-line 2, + / for 1, play-line 2, +"]);
+    expect([gives("milk_it"), gives("milk_it", 1)]).toEqual(["play-line 1, + / for 1, couple play-line, +", "play-line 2, + / for 0, couple play-line, +"]);
     expect(gives("go_down_swinging")).toBe("play-line ×2, + / (play-line)");
-    expect(gives("moove_over")).toBe("guard 7, move, + / move");
+    expect(gives("moove_over")).toBe("guard 7, move, + / move, +");
     const undrawn = playable.filter((d) => !/draw/i.test(words(String(d.id)))).map((d) => String(d.id));
     expect(wearing("draw").filter((id) => undrawn.includes(id))).toEqual([]);
   });
