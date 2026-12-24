@@ -23,10 +23,10 @@ const ORDER = ['kindling', 'pokemon', 'cats', 'hearthstone', 'clankers', 'scp', 
 
 const GAMES: readonly CardGame[] = [
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'Touch the word on a card to play it', at: '2026-12-24T20:47:42Z' } },
+    news: { said: 'Offered cards lie by your hand', at: '2026-12-24T22:21:52Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Point at a deck to see the five cards that make it', at: '2026-12-24T17:37:16Z' } },
+    news: { said: 'Choices no longer hide the fight', at: '2026-12-24T22:21:52Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire. Burn one of your cards each turn: the burned ones pay for those you play.',
     news: { said: 'The door is the match’s own room', at: '2026-12-24T21:13:46Z' } },
