@@ -52,7 +52,7 @@ import {
 } from "../grid.tsx";
 import type { Room } from "../plan-lies.ts";
 import { CORRIDOR, bossPageOf, corridorsOf, deskPlanGeometry, sheetOf, stripPlanGeometry } from "../plan-lies.ts";
-import { phonePlanGeometry } from "../phone/pages.tsx";
+import { phonePlanGeometry, phonePlanOver } from "../phone/pages.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, BlockCell, Model, Msg, Shape } from "../shape.tsx";
 import { FRAME, GLYPHS, VALUE } from "../shape.tsx";
@@ -63,7 +63,6 @@ import { faceOf } from "../table.tsx";
 import { nowOf } from "../study.tsx";
 import { thingName, trayName } from "../trays.tsx";
 import {
-  aheadNow,
   OPEN_TAKE_OUT,
   OWN_SHELF,
   RESTED_WORDS,
@@ -410,7 +409,7 @@ describe("the run on the Site's plan", () => {
   });
 
   // The run's page on a wide desk and a narrow one, a past video's, the map opened over a page of each, and a phone's page and its drawer.
-  const PLANS = { page: PAGE_PLAN, narrow: deskPlanGeometry(12, { w: 1180, h: 824 }, { side: 56 }), video: deskPlanGeometry(12, { w: 1370, h: 700 }, { side: 4, top: 48 }), drawer: stripPlanGeometry(12, { w: 356, h: 764 }), strip: stripPlanGeometry(12, { w: 320, h: 632 }), phone: phonePlanGeometry(12, { x: 12, y: 54, w: 820, h: 324 }), least: phonePlanGeometry(12, { x: 12, y: 54, w: 616, h: 254 }), sheet: phonePlanGeometry(12, { x: 0, y: 0, w: 600, h: 290 }) };
+  const PLANS = { page: PAGE_PLAN, narrow: deskPlanGeometry(12, { w: 1180, h: 824 }, { side: 56 }), video: deskPlanGeometry(12, { w: 1370, h: 700 }, { side: 4, top: 48 }), drawer: stripPlanGeometry(12, { w: 356, h: 764 }), strip: stripPlanGeometry(12, { w: 320, h: 632 }), phone: phonePlanGeometry(12, { x: 12, y: 54, w: 820, h: 324 }), least: phonePlanGeometry(12, { x: 12, y: 54, w: 616, h: 254 }), over: phonePlanOver(12, { w: 844, h: 390 }), small: phonePlanOver(12, { w: 712, h: 353 }) };
 
   it("lays every room on the sheet from left to right, or from the foot up where it stands, clear of every other and of the boss's page, on every page that has the plan", () => {
     for (let n = 1; n <= 12; n++) {
@@ -426,7 +425,7 @@ describe("the run on the Site's plan", () => {
         const last = sheet.rooms.get(map.stops.find((s) => s.kind === LAST_STOP)!.id)!;
         for (const name of ["The Grey Man", "The Counting Man", "SCP-3125"]) {
           const page = bossPageOf(sheet, last, name, !["page", "narrow", "video", "drawer", "strip"].includes(on));
-          expect(page.picture, `${on}: ${name}'s picture`).toBeGreaterThanOrEqual(40);
+          expect(page.picture, `${on}: ${name}'s picture`).toBeGreaterThanOrEqual(on === "small" ? 32 : 40);
           expect(page.x + page.w).toBeLessThanOrEqual(sheet.paper.w);
           for (const r of rooms) expect(apart(page, r.box), `${on}, seed ${n}: ${name}'s page and ${r.id}`).toBe(true);
         }
@@ -1038,16 +1037,6 @@ describe("the pages between fights", () => {
     expect(owedNow(owes([7], [trophyId("stunt_mat") as string]))?.n).toBe(0);
     expect(owedNow(owes([7, 9], [trophyId("stunt_mat") as string]))?.n).toBe(9);
     expect(owedNow({ ...owes([7]), screen: { view: "over", result: "won", ending: [] } } as never)).toBeNull();
-  });
-
-  // The cards round, 2026-12-22: Last to Leave's better face leaves bars for the next fight.
-  it("shows the bars a won dare left for the next fight beside it, and none where none wait or no fight comes", () => {
-    const board = PAGES.get("board")!;
-    const waiting = JSON.parse(JSON.stringify(board)) as GameState & { run: { mech?: Record<string, unknown> } };
-    waiting.run.mech = { ...(waiting.run.mech ?? {}), [DARE]: { owed: [], ahead: 14 } };
-    expect(renderPage(waiting)).toContain('aria-label="14 bars for your next fight"');
-    expect(renderPage(board)).not.toContain("bars for your next fight");
-    expect(aheadNow({ ...obsOf(board), ahead: 14, screen: { view: "over", result: "won", ending: [] } } as never)).toBe(0);
   });
 
   // 2026-12-23, the coordinator: "NO LINE BEFORE OR AFTER A FIGHT."

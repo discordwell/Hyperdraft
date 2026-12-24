@@ -170,26 +170,27 @@ export const TROPHY_NUMBERS = {
    * threshold, L124; the block's job a person can say, ask T5-block-job).
    */
   studio_audience: { hype: 2, block: 2 },
-  /** Echo Chamber: the share of a turn's Loud that carries into the next turn, rounded down. */
-  echo_chamber: { carryBps: 5000 },
+  /** Echo Chamber: the share of a turn's Loud that lands again as the next turn starts, rounded down. */
+  echo_chamber: { againBps: 5000 },
   /** Turnstile: cards drawn for each door shut in the middle of a turn. */
   turnstile: { draw: 2 },
-  /** Second Camera: what a card that reads Hype reads it times; its price, the Loud more on every card aimed. */
+  /** Second Camera: the times a card counts his Hype, one that spends it too (2026-12-24); its price, the Loud more on every card aimed. */
   second_camera: { times: 2, loud: 1 },
   /**
-   * The Seeker's Lamp: the times each Jittery counts; its price, the push more of a thing aimed at this fight (A3 r2,
-   * judge-sameness 1.3: 4 Fright on every aimed card was Jittery's act whole on every thing from the first turn, with no
-   * card to place it, and it paid for the starter's Surprise!, LN297; as Jittery's multiplier it pays only for the Jittery
-   * the player put on, as Collector's Shelf multiplies Special Guest).
+   * The Seeker's Lamp: the Fright more on every card aimed; its price, the push more of a thing aimed at this fight.
+   * 2026-12-24: it gave a fight's first things a mark and made each such mark count three times, three things in three
+   * sentences, and a first-time player read it three times.
    */
-  seekers_lamp: { times: 3, push: 2 },
+  seekers_lamp: { fright: 3, push: 2 },
+  /** Running Commentary: cards drawn for each turn's first aimed card; its price, that card's Loud more. */
+  commentary: { draw: 1, loud: 2 },
   /** Late Checkout: its price, the health more a held door costs; it gives Block equal to the health the hold cost. */
   late_checkout: { price: 2 },
   /**
-   * Feedback Loop (A3 r2, judge-bold B19): the share of each turn's Loud that carries into the next, all of it, so the
-   * noise never falls in a fight; its price, a card of Loud 3 or more lands its noise once more on what is in the cage.
+   * Feedback Loop (A3 r2, judge-bold B19): a turn's Loud, all of it, lands again as the next turn starts; its price, every
+   * Loud lands twice in the cage. 2026-12-24: it carried the count from turn to turn, unseen, and the count never fell.
    */
-  feedback_loop: { carryBps: 10000 },
+  feedback_loop: { againBps: 10000 },
 } as const satisfies Partial<Readonly<Record<TrophyKey, Readonly<Record<string, number>>>>>;
 
 /**
@@ -199,11 +200,11 @@ export const TROPHY_NUMBERS = {
  */
 export type PlainUse = {
   /**
-   * What brings it: a fight's start, its second turn's, every turn's; a thing that runs in; a door shut, or each thing one
+   * What brings it: a fight's start, its second turn's; a thing that runs in; a door shut, or each thing one
    * shuts in; a card aimed; a card played, one that makes a noise, a Quiet one, or one that puts up bars; a fight won, or won
    * with no health lost; each kind of thing shut in for the first time this run.
    */
-  readonly on: "fight" | "second" | "turn" | "runIn" | "door" | "caught" | "aim" | "card" | "noise" | "quiet" | "bars" | "won" | "unhurt" | "found";
+  readonly on: "fight" | "second" | "runIn" | "door" | "caught" | "aim" | "card" | "noise" | "quiet" | "bars" | "won" | "unhurt" | "found";
   /** The first in a fight or in a turn alone. */
   readonly once?: "fight" | "turn";
   readonly block?: number;
@@ -221,9 +222,8 @@ export type PlainUse = {
   readonly loud?: number;
   readonly creep?: number;
   readonly spook?: number;
-  readonly jitter?: number;
-  /** Whom its Fright or its mark reaches: the thing it is about, the loose thing with the most nerve, every other loose thing; every loose thing where it says none. */
-  readonly to?: "it" | "one" | "others";
+  /** Whom its Fright or its mark reaches: the thing it is about, the loose thing with the most nerve; every loose thing where it says none. */
+  readonly to?: "it" | "one";
 };
 
 /** Each a draft number. Night-Vision Camera's, The Padded Cage's, The Tally Wall's, Prop Box's, Studio Audience's, Velvet Rope's, Gaffer Tape's and the Chalk's stand with their own rule's. */
@@ -235,7 +235,7 @@ export const PLAIN = {
   boombox: { on: "fight", loud: 4 },
   // One more is Incident Report's own on it, so it stands at 2.
   bedtime: { on: "fight", creep: 1, to: "one" },
-  glow_stick: { on: "aim", once: "fight", creep: 3, to: "it" },
+  glow_stick: { on: "aim", once: "fight", creep: 4, to: "it" },
   clicker: { on: "runIn", block: 2 },
   poker_chip: { on: "won", money: 3 },
   gift_bag: { on: "fight", block: 3 },
@@ -253,31 +253,18 @@ export const PLAIN = {
   catch_release: { on: "caught", heal: 1 },
   foam_finger: { on: "aim", once: "turn", fright: 2, to: "it" },
   teleprompter: { on: "second", draw: 2 },
-  echo_chamber: { on: "aim", once: "turn", fright: 2, to: "others" },
   night_light: { on: "runIn", once: "turn", calm: true },
   blackout: { on: "fight", spook: 1, to: "one" },
   collector_shelf: { on: "found", money: 2 },
   prize_wheel: { on: "runIn", once: "fight", draw: 1 },
   must_go: { on: "won", money: 3 },
   turnstile: { on: "runIn", once: "turn", draw: 1 },
-  bullhorn: { on: "fight", fright: 6 },
-  seekers_lamp: { on: "fight", jitter: 1 },
-  commentary: { on: "aim", once: "fight", draw: 2 },
-  prize_budget: { on: "won", money: 5 },
-  found_footage: { on: "fight", creep: 3 },
-  clearance: { on: "won", money: 5 },
-  feedback_loop: { on: "turn", fright: 2 },
+  prize_budget: { on: "won", money: 8 },
+  found_footage: { on: "fight", creep: 5 },
 } as const satisfies Partial<Readonly<Record<TrophyKey, PlainUse>>>;
 
-/**
- * The trophies that carry a turn's Loud into the next: each one whose numbers give a `carryBps`. The cage's rule
- * carries the biggest share held (mechanics/cage/trophies.ts), and that Loud's sentence on the screen names each
- * (A3 r2 referee, G4: the sentence named Echo Chamber alone, and under Feedback Loop the noise never falls).
- */
-export const NOISE_CARRIERS: readonly TrophyKey[] = (Object.keys(TROPHY_NUMBERS) as TrophyKey[]).filter((k) => "carryBps" in (TROPHY_NUMBERS as Readonly<Record<string, object>>)[k]!);
-
-/** The share of a turn's Loud a carrier carries, in basis points. */
-export const carryBpsOf = (k: TrophyKey): number => (TROPHY_NUMBERS as unknown as Readonly<Record<string, { readonly carryBps?: number }>>)[k]?.carryBps ?? 0;
+/** The trophies that make a turn's Loud land again as the next turn starts: each by its own share (mechanics/cage/trophies.ts). */
+export const LOUD_AGAIN = ["echo_chamber", "feedback_loop"] as const;
 
 /** Snack Bag, Clipboard, Sticky Note and Reading Glasses act through core (synthesis 6, "core"): their passives, their numbers. */
 export const TROPHY_PASSIVES: Partial<Readonly<Record<TrophyKey, Passives>>> = {

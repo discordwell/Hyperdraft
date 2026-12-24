@@ -21,17 +21,16 @@ export const DREAD_KINDS = {
   overnight: { name: "Overnight Challenge", group: "dread", route: "dread", role: "maker", aimed: false, usedUp: true, power: true, rarity: "uncommon", base: face(2, c("haunt", 1)), upgraded: face(2, c("hauntTwo", 1)) },
   // The multiplier on one thing: its stack doubles.
   night_terrors: { name: "Night Terrors", group: "dread", route: "dread", role: "multiplier", aimed: true, rarity: "uncommon", base: face(0, c("creep", 2), c("doubleCreep")), upgraded: face(0, c("creep", 4), c("doubleCreep")) },
-  // The cash-in: three times the room's stacks now, and then they are gone (B9). A3 r2 (judge-bold B15): what it runs in
-  // puts up bars of all its push, so the room it runs in at once has a door; the round-1 fixer's traces read the Dread
-  // running the whole room in on one turn and holding the door for 20 to 42 health.
+  // The cash-in: three times the room's stacks now, and then they are gone (B9). As asked, 2026-12-24: it stays until it is
+  // played, since when to let it go is its question, and puts up no bars for what it runs in.
   // 2026-12-22: it waits in his hand for the stack, and its floor of Creeped Out 1 went for the words that say so. Drawn on a
-  // young stack it was played for nothing or lost, and a boss came to its nerve with no bars up.
-  flicker: { name: "Lights Flicker", group: "dread", route: "dread", role: "converter", aimed: false, pocket: true, rarity: "uncommon", base: face(1, c("tickNow", 300), c("barsOnOwnRun", 100)), upgraded: face(1, c("tickNow", 400), c("barsOnOwnRun", 100)) },
+  // young stack it was played for nothing or lost.
+  flicker: { name: "Lights Flicker", group: "dread", route: "dread", role: "converter", aimed: false, pocket: true, rarity: "uncommon", base: face(1, c("tickNow", 300)), upgraded: face(1, c("tickNow", 400)) },
   // An aimed reader: twice its stack as Fright, three times at its better face, and the stack stays.
   boo: { name: "Boo!", group: "dread", route: "dread", role: "reader", aimed: true, rarity: "uncommon", base: face(2, c("scare", 4), c("scareByCreep", 200)), upgraded: face(2, c("scare", 4), c("scareByCreep", 300)) },
   // Fright now into Fright every turn: the bridge from any deck that frightens (F2: a reader with its floor first).
   ghost_story: { name: "Ghost Story", group: "dread", route: "dread", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("creepLoose", 1), c("creepByFright", 50)), upgraded: face(0, c("creepLoose", 2), c("creepByFright", 75)) },
-  // The bridge to the Volume: Creeped Out with Spooked (Blackout Curtains lands it once more for each Spooked).
+  // The bridge to the Volume: Creeped Out with Spooked.
   monster_vents: { name: "Monster in the Vents", group: "dread", route: "dread", role: "maker", aimed: true, rarity: "uncommon", base: face(1, c("creep", 3), c("spook")), upgraded: face(1, c("creep", 5), c("spook")) },
   // Block from the room's stacks, which stay and keep landing (LN141: it pays twice, read first by the tuning).
   under_covers: { name: "Under the Covers", group: "dread", route: "dread", role: "reader", aimed: false, rarity: "uncommon", base: face(0, block(4), c("blockByCreep", 50)), upgraded: face(0, block(6), c("blockByCreep", 75)) },
@@ -43,7 +42,7 @@ export const DREAD_KINDS = {
   // against one big thing is nothing, and one big thing is how a run ends: there the stack was 10 by the fifth turn, all
   // landings were 15% of the deck's Fright, and the kind won least of the six. It doubles what other cards put on and puts
   // on none itself, so it does nothing alone, and what lands past a nerve is panic on the bars.
-  nightmare_fuel: { name: "Nightmare Fuel", group: "dread", route: "dread", role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(2, c("creepGrows", 100), c("creepLeft", 100)), upgraded: face(2, c("creepGrowsNow", 100), c("creepLeft", 100)) },
+  nightmare_fuel: { name: "Nightmare Fuel", group: "dread", route: "dread", role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(2, c("creepGrows", 100)), upgraded: face(2, c("creepGrowsNow", 100)) },
   // B13: each landing lands once more for each copy down.
   double_feature: { name: "Double Feature", group: "dread", route: "dread", role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(1, c("creepLoose", 1), c("doubleTick")), upgraded: face(1, c("creepLoose", 3), c("doubleTick")) },
 } as const satisfies Record<string, Kind>;

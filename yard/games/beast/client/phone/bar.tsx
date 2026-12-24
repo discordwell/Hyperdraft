@@ -4,10 +4,10 @@
 //
 // At its left, from the corner: the red light and REC, the tape's counter with his money, the stack of tapes that is his
 // deck; then what the run holds now: the trophies (one chip: the first one's picture and "+N"; a tap lists them all with
-// their words), the hard rooms walked past, a forfeit owed, bars ahead, who is watching (a tap says all three counts of
+// their words), the hard rooms walked past, a forfeit owed, who is watching (a tap says all three counts of
 // his channel), the run's deal, and that the browser keeps no save. At its right the battery, which is his health; before
-// it the settings, the rules and the map, and UNDO in a fight or his cells between fights. The act's place and the Route
-// stand at the head of the map's drawer: no room is theirs here.
+// it the settings, the rules and the map, and UNDO in a fight or his cells between fights. How far he is stands on the map
+// itself: it has no room here.
 // The right side stands at fixed places (`rightCorner`), so the fight's layout knows where UNDO is. The fight's piles
 // stand by the hand they feed (phone/fight.tsx).
 
@@ -29,7 +29,6 @@ export const BAR_ITEM = {
   trophies: 60,
   behind: 48,
   owed: 56,
-  ahead: 56,
   watching: 62,
   likes: 50,
   subscribed: 50,
@@ -54,7 +53,6 @@ export type BarNeeds = {
   readonly behind: boolean;
   readonly owed: boolean;
   /** Bars a won dare puts up in the next fight. Absent: none. */
-  readonly ahead?: boolean;
   readonly cells: boolean;
   readonly map: boolean;
   /** The run's variant's mark (the shell's `VariantMark`). */
@@ -66,10 +64,10 @@ export type BarNeeds = {
 /**
  * What gives way, in order, while the row is wider than the picture: who subscribed and the likes, which the watchers' own
  * words say then; REC's word (its light stays); who is watching, which changes nothing in a run; the deal's mark; the hard
- * rooms walked past (the map marks each); bars ahead and a forfeit owed, which the next fight says as it opens; last, on
+ * rooms walked past (the map marks each); a forfeit owed, which the next fight says as it opens; last, on
  * the narrowest, that the browser keeps no save.
  */
-export const FOLDS = ["subscribed", "likes", "rec", "watching", "variant", "behind", "ahead", "owed", "unsaved"] as const;
+export const FOLDS = ["subscribed", "likes", "rec", "watching", "variant", "behind", "owed", "unsaved"] as const;
 export type Fold = (typeof FOLDS)[number];
 
 type Name = keyof typeof BAR_ITEM;
@@ -101,7 +99,6 @@ function leftOf(need: BarNeeds, folds: ReadonlySet<Fold>): readonly Item[] {
     ...(need.trophies > 0 ? [item("trophies")] : []),
     ...stands(need.behind, "behind"),
     ...stands(!need.fight && need.owed, "owed"),
-    ...stands(!need.fight && need.ahead === true, "ahead"),
     ...stands(true, "watching"),
     ...stands(true, "likes"),
     ...stands(true, "subscribed"),

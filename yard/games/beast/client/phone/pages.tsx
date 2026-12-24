@@ -152,18 +152,20 @@ const LINE_GAP_PLAN = 4;
 /**
  * The plan on a phone (plan-lies.ts): what a tap on a room takes is a finger's size; the room drawn in it is narrower, so
  * the ways between two rows show; the two share a middle. Twelve rows of 44 px rooms do not stand up a phone's 190 px of
- * plan, and stand across its 636.
+ * plan, and stand across its 636. `least`: where nothing is taken from it (`phonePlanOver`), a room is as narrow as its row.
  */
-export function phonePlanGeometry(rows: number, box: Rect): PlanGeometry {
+export function phonePlanGeometry(rows: number, box: Rect, least: number = ROOM.least): PlanGeometry {
   const px = box.w / Math.max(1, rows);
-  const w = Math.max(ROOM.least, Math.min(ROOM.most, Math.floor(px - GAP)));
+  // A little of the sheet over the first rooms and under the last, where it has that to spare.
+  const edge = Math.min(6, Math.floor(Math.max(0, box.h - 4 * ROOM.least - 3 * LINE_GAP_PLAN) / 8)), tall = box.h - 2 * edge;
+  const w = Math.max(least, Math.min(ROOM.most, Math.floor(px - GAP)));
   // A row's rooms stand two columns apart at the least, so a room may be as tall as two columns' pitch less a gap: the
   // columns' middles run from a room's half height under the top to a half height over the foot.
-  const h = Math.max(ROOM.least, Math.min(ROOM.most, Math.floor((box.h - 3 * LINE_GAP_PLAN) / 4)));
-  const py = (box.h - h) / (PLAN_COLS - 1);
+  const h = Math.max(ROOM.least, Math.min(ROOM.most, Math.floor((tall - 3 * LINE_GAP_PLAN) / 4)));
+  const py = (tall - h) / (PLAN_COLS - 1);
   const dw = Math.max(ROOM_DRAWN.least, Math.round(px * ROOM_DRAWN.share));
   const dh = Math.max(ROOM_DRAWN.least, Math.round(Math.min(h, 2 * py * ROOM_DRAWN.share)));
-  const at = (row: number, col: number): Rect => ({ x: Math.round(box.x + (row + 0.5) * px - w / 2), y: Math.round(box.y + col * py), w, h });
+  const at = (row: number, col: number): Rect => ({ x: Math.round(box.x + (row + 0.5) * px - w / 2), y: Math.round(box.y + edge + col * py), w, h });
   return {
     paper: box,
     room: { w, h },
@@ -176,6 +178,9 @@ export function phonePlanGeometry(rows: number, box: Rect): PlanGeometry {
     },
   };
 }
+
+/** The plan in the map's drawer of a phone `size` large: the whole act across it, his place, the ways on and its boss in one look. */
+export const phonePlanOver = (rows: number, size: Size): PlanGeometry => phonePlanGeometry(rows, { x: 0, y: 0, w: drawerBodyW(size), h: Math.max(160, size.h - TAP - 14) }, 0);
 
 /** The run page's needs: the bar, the plan's rows and each row's rooms, a heal just taken. */
 export type RunNeeds = { readonly bar: BarNeeds; readonly rows: number; readonly perRow: readonly number[]; readonly rested: boolean };

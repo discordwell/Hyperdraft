@@ -11,8 +11,7 @@
 // cage) less a figure that stands aside (A4 r3: the front gate's door, terminal and portal, types.ts `ThingData.aside`);
 // `init` an empty cage (The Biscuit Tin's Hype), the first hand's quiet Block card ordered into the hand (promise 13),
 // `written` from the case's enemies and waves; `run` the block (`close` on a win and on a loss, LN229: the fight's
-// cells to the block, prize money by the square of each cell's heads on a win, once more for each
-// class past the first under Mixed Bag); `hooks.turnStart` `turnStartRules`; `hooks.turnEnd` `endOfTurn` on the
+// cells to the block, prize money by the square of each cell's heads on a win); `hooks.turnStart` `turnStartRules`; `hooks.turnEnd` `endOfTurn` on the
 // payload; `cardOp.apply` `applyCardEv` through a port made for the card; `enemyOp` `cut`, `call`, and A4's `open`
 // and `forget` (the front gate's queue and SCP-3125; `cleared` brings the rest of the queue); `canPlay` refuses A
 // Hundred Days with the cage empty and Last One In with no thing to pick (by the room, never by a target: 13.5, G2), and
@@ -29,7 +28,7 @@
 import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic } from "../../../../packages/core/src/index.ts";
 import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, defOf, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, StepOwed } from "../types.ts";
-import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, barsAhead, key } from "../types.ts";
+import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
@@ -391,15 +390,14 @@ export const cage: Mechanic = {
     if (acts("init")) {
       const ctx = ruleCtx(es);
       const port = cagePort(es, null);
-      at.init({ s, port, ctx, kit: kitOf(s, port, ctx), block: kept?.cells ?? [], ahead: barsAhead(es) });
+      at.init({ s, port, ctx, kit: kitOf(s, port, ctx), block: kept?.cells ?? [] });
     }
     return s as unknown as Json;
   },
   run: {
     init: (): Json => ({ cells: [] }) satisfies CageRun,
     // 2.8, 12.2, promise 22: the fight's cells go to the block, won or lost (LN229); a won fight pays each cell the
-    // square of its head count, once more for each class past the first under Mixed Bag (A3 r1, the fixer's F1: no cap
-    // at two). Nothing reads the turns the fight took or the days on a door.
+    // square of its head count. Nothing reads the turns the fight took or the days on a door.
     close: (es: EncSim, s: Json, r: Json): Json => {
       const cells: readonly Cell[] = s === null ? [] : cageOf(s).cells;
       const won = es.enc.outcome === "victory";
@@ -409,15 +407,11 @@ export const cage: Mechanic = {
       const more = s !== null && acts("close") ? at.close({ es, s: cageOf(s), ctx: ruleCtx(es), won }) : 0;
       let owed: StepOwed | undefined;
       const extra: PaidExtra[] = [];
-      const mixed = trophiesOf(es).mixed_bag;
       if (won) {
         const rungs = s !== null && cageOf(s).oneHand !== undefined;
-        const doubled = (c: Cell): boolean => mixed && new Set(c.classes).size >= 2;
-        const pay = rungs ? closeOneHand(es, cageOf(s)) : cells.reduce((sum, c) => sum + cellPay(c, mixed), 0);
-        // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2), Mixed Bag named
-        // where it doubled a cell (T5 r8, looker-screen S4: the reason's numbers did not add up to the pay). The cells'
-        // pay alone: a family's money more (Donation Box) says its own line (A3 r1's integrator, P-giveaway's report).
-        if (pay > 0) cagePort(es, null).emit(rungs ? "paidRungs" : cells.some(doubled) ? "paidMixed" : "paid", pay);
+        const pay = rungs ? closeOneHand(es, cageOf(s)) : cells.reduce((sum, c) => sum + cellPay(c), 0);
+        // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2). The cells' pay alone: a family's money more (Donation Box) says its own line (A3 r1's integrator, P-giveaway's report).
+        if (pay > 0) cagePort(es, null).emit(rungs ? "paidRungs" : "paid", pay);
         if (pay + more > 0) gainGold(es, pay + more);
         // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, met and paid now, or owed to the reward
         // page in place of the prize money just paid (steps.ts).
@@ -439,7 +433,6 @@ export const cage: Mechanic = {
         cells: [...blockOf(r).cells, ...cells],
         ...(owed === undefined ? {} : { owed }),
         ...(extra.length === 0 ? {} : { extra }),
-        ...(won ? { mixed } : {}),
         ...playedStill(es),
         ...shutInLast(es, cells),
         ...((better ?? 0) > 0 ? { better: better! } : {}),

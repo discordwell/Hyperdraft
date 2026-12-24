@@ -52,13 +52,13 @@ import { InHerHands, stacked, studyPlace } from "../study.tsx";
 import { faceOf, forThisFight, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Gone, Offered, PageHead, TakeOutState } from "../views.tsx";
-import { usePurseWaits, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, deckGroups, AheadItem, OwedItem, aheadNow, Plain, PlainButton, skipIsAll, Price, Reading, Wall, choiceParts, finishWords, leaveTip, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, useStudyAll, PAGE_WORK, workOf, studyHead, studyLeft, studyParts, useHeadTip, HeadGone, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
+import { usePurseWaits, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, deckGroups, OwedItem, Plain, PlainButton, skipIsAll, Price, Reading, Wall, choiceParts, finishWords, leaveTip, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, useStudyAll, PAGE_WORK, workOf, studyHead, studyLeft, studyParts, useHeadTip, HeadGone, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
 import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds, Fold } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import type { Page as Laid } from "./rect.tsx";
-import { drawerBodyW, phonePlanGeometry, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, saidTabs, TRAY } from "./pages.tsx";
+import { drawerBodyW, phonePlanOver, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, saidTabs, TRAY } from "./pages.tsx";
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { rowsOf } from "../plan-lies.ts";
@@ -86,7 +86,7 @@ export function barNeedsOf(o: BeastObs, unsaved = false): BarNeeds {
   const g = gameAt(o);
   const behind = behindCount(g, o);
   const owed = owedNow(o);
-  return { fight: false, trophies: o.run.relics.length, behind: behind !== null, owed: owed !== null && owed.n > 0, ahead: aheadNow(o) > 0, cells: (o.block ?? []).length > 0, map: o.run.map !== undefined, variant: (o.run.tuning?.name ?? null) !== null, unsaved };
+  return { fight: false, trophies: o.run.relics.length, behind: behind !== null, owed: owed !== null && owed.n > 0, cells: (o.block ?? []).length > 0, map: o.run.map !== undefined, variant: (o.run.tuning?.name ?? null) !== null, unsaved };
 }
 
 /** The corners on a phone between fights: health, prize money, the deck, and what the run holds now (phone/bar.tsx). */
@@ -120,7 +120,6 @@ function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
             <PhoneHeld o={o} />
             {!folds.has("behind") && <BehindItem o={o} />}
             {!folds.has("owed") && <OwedItem o={o} />}
-            {!folds.has("ahead") && <AheadItem o={o} />}
           </>
         }
         first={<CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />}
@@ -896,28 +895,14 @@ export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; /**
   );
 }
 
-/** The plan opened over any page on a phone, across the drawer, looked at: how far he is stands on it. */
-export function PhoneMapDrawer(props: { readonly model: Model; readonly size: { readonly w: number; readonly h: number } }) {
-  const layer = layerOf(props.model);
-  const o = pageObs(props.model);
-  const map = layer.map;
+/** The plan opened over any page on a phone, the whole act across the drawer, looked at: how far he is stands on it. */
+export function PhoneMapDrawer(props: { readonly model: Model; readonly size: Size }) {
+  const { map } = layerOf(props.model), o = pageObs(props.model);
   if (map === undefined || o === null) return null;
-  const w = drawerBodyW(props.size);
-  const rows = rowsOf(map);
-  const span = Math.max(w, rows * (TAP + 6));
-  const h = Math.max(160, props.size.h - TAP - 14);
-  const plan: Rect = { x: 0, y: 0, w: span, h };
-  const geometry = phonePlanGeometry(rows, plan);
-  // Opened at his row: the plan scrolled so the room he stands in is in sight.
-  const at = map.stops.find((s) => s.id === map.at);
-  const scroll = at === undefined ? 0 : Math.max(0, Math.min(span - w, geometry.at(at.row ?? 0, 3).x - w / 3));
+  const geometry = phonePlanOver(rowsOf(map), props.size);
   return (
-    <div data-phone-map="" style={{ width: w }}>
-      <div ref={(el) => void (el !== null && el.scrollLeft === 0 && scroll > 0 && (el.scrollLeft = scroll))} data-plan-scroll="" style={{ position: "relative", width: w, height: h, overflowX: "auto", overflowY: "hidden" }}>
-        <div style={{ position: "relative", width: span, height: h }}>
-          <SitePlan map={map} open={{}} geometry={geometry} act={o.run.act} fighting={o.screen.view === "encounter"} />
-        </div>
-      </div>
+    <div data-phone-map="" style={{ position: "relative", width: geometry.paper.w, height: geometry.paper.h }}>
+      <SitePlan map={map} open={{}} geometry={geometry} act={o.run.act} fighting={o.screen.view === "encounter"} />
     </div>
   );
 }
