@@ -240,6 +240,7 @@ card.keep_an_eye_out.webp -filter -diff -merge
 card.lean_on_him.webp -filter -diff -merge
 card.lit_stick.webp -filter -diff -merge
 card.loaf_of_bread.webp -filter -diff -merge
+card.off_the_books.webp -filter -diff -merge
 card.over_the_side.webp -filter -diff -merge
 card.owed_big_sal.webp -filter -diff -merge
 card.owed_captain_toomey.webp -filter -diff -merge
@@ -259,7 +260,10 @@ card.owed_mrs_abernathy.webp -filter -diff -merge
 card.owed_mrs_sabo.webp -filter -diff -merge
 card.owed_old_tuesday.webp -filter -diff -merge
 card.owed_sparrow_quinn.webp -filter -diff -merge
+card.pass_the_hat.webp -filter -diff -merge
 card.sealed_letter.webp -filter -diff -merge
+card.see_through_him.webp -filter -diff -merge
+card.shake_him_down.webp -filter -diff -merge
 card.sign_it.webp -filter -diff -merge
 card.signed_statement.webp -filter -diff -merge
 card.snoop.webp -filter -diff -merge
