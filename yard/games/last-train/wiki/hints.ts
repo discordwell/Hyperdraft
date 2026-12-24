@@ -186,7 +186,8 @@ export const hints = {
     model_two: `On turns 2 and 5 it rolls through your train from the front, three carriages deep or more. Put ${c("brace")}s in front and the good cards at the back, and play Block on those turns. A ${c("straw_cow")} in front stops the whole hit.`,
     auditor: "On turn 1 he climbs onto your third carriage and stays there, so stand a spare in that place. On turns 2, 4, 5 and 7 he charges you damage for every loaded carriage. Lay what hits hard, and play the weak cards or leave them.",
     turntable: `On turn 2 it turns your train round, and on turn 5 it turns it back. Build one that works both ways, such as a ${c("double_shift")} with a good card on each side. On turn 3 it adds ${TURN_DRAG} Drag: Highball on turn 4.`,
-    company_town: `It builds models out of its own health, and your carriages have to go through them. That is not wasted: the Town pays for every model you fell, and mends the rest out of its own health. Your cards can hit it past them, so finish it that way. It shells your back carriage every turn: a ${c("brace")} goes there.`,
+    company_town: `It builds models out of its own health and mends them out of it too, so what your carriages do to them is not wasted. Your cards can hit it past them: finish it that way. It shells your back carriage every turn, so a ${c("brace")} goes there. The turn after it is down to half its health its house lands: have Block or hard hits for it.`,
+    company_house: "It hits you once, for the health it has left. Damage takes that down and Block stops it, one for one, so use what your hand has. It lands after the pass, so your carriages hit it only if you Highball.",
     town_model: "Put everything into one of them until it falls. A model that falls stops hitting, and one left standing is mended and hits on.",
     // ---- Act 3 ----
     outrider: OUTRIDERS,

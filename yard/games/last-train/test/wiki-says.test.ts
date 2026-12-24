@@ -144,8 +144,8 @@ describe("what a person wrote of the foes", () => {
 
   it("has every line that counts something held here", () => {
     const counts = e.foes.filter((f) => COUNTED.test(bare(`${f.rule} ${f.hint ?? ""}`))).map((f) => f.id);
-    // Each of these is said of a rule that is no turn: who stands in the way, what a hit costs, half a card's damage.
-    const plain = ["brand_hand", "brand_hand_rear", "rodeo_clown", "slag_ladle", "rail_gang", "her_hook", "drover"];
+    // Each of these is said of a rule that is no turn: who stands in the way, what a hit costs, half a card's damage, what stops the thrown house (foes/house.test.ts).
+    const plain = ["brand_hand", "brand_hand_rear", "rodeo_clown", "slag_ladle", "rail_gang", "her_hook", "drover", "company_house"];
     expect(counts.filter((id) => CLAIMS[id] === undefined && !plain.includes(id))).toEqual([]);
   });
 
