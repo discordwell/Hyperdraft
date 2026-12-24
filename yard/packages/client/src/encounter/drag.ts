@@ -25,6 +25,7 @@ import type { Rect } from "../shared/layout/screens.ts";
 import type { EncounterModel } from "./model.ts";
 import { CARRIED } from "./carry.ts";
 import { tips } from "../shared/ui/Tip.tsx";
+import { STAND_MS, STILL_PX } from "../shared/ui/aim.ts";
 import { untilTakenAway } from "../../../shell/src/ui/taken-away.ts";
 import { cannotPlay } from "./why.ts";
 import { answerKey } from "./answer.ts";
@@ -222,6 +223,23 @@ export class DragStore {
    */
   meant(uid: CardUid): boolean {
     return !this.swallowClick && (this.pressed === undefined || this.pressed === uid);
+  }
+
+  /** Where and when a card was last chosen for an open choice. */
+  private chose: { readonly x: number; readonly y: number; readonly at: number } | null = null;
+
+  /**
+   * Whether a click on the card `uid` chooses it for an open choice (`ON TOP`, `EXHAUST`): one meant for it, and not the
+   * second of a double click, under which the hand has closed up. Regression (somebody who plays him, 2026-12-24): of
+   * five cards to put on top, a card pressed twice took the one beside it too, unread.
+   */
+  chooses(uid: CardUid, e: { readonly clientX: number; readonly clientY: number; readonly timeStamp: number; readonly detail: number }): boolean {
+    const was = this.chose;
+    // A key's press has no place, and is one press.
+    const again = e.detail > 0 && was !== null && e.timeStamp - was.at < STAND_MS && Math.hypot(e.clientX - was.x, e.clientY - was.y) < STILL_PX;
+    if (!this.meant(uid) || again) return false;
+    if (e.detail > 0) this.chose = { x: e.clientX, y: e.clientY, at: e.timeStamp };
+    return true;
   }
 
   subscribe = (fn: () => void): (() => void) => {

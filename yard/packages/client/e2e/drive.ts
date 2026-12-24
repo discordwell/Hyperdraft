@@ -215,6 +215,9 @@ export async function perform(page: Page, key: string, action: Action): Promise<
         return [...p.window, ...p.revealed].map((c) => c.uid);
       });
       const want = action.window as readonly number[];
+      // Taken back, it stands as he had laid it.
+      const reset = page.locator('[data-control="scry-reset"]:not([disabled])');
+      if ((await reset.count()) > 0) await press(page, reset);
       if (fingers.has(page)) {
         await scryByFinger(page, shown, want);
         await pressKey(page, key);

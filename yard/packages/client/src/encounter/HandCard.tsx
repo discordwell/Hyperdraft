@@ -206,7 +206,14 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
       )}
       {picking !== null && (
         // The choice's button sits on the spend band, which a choice cannot use; the rest of the card presses it too.
-        <div data-choose-band={uid} style={{ position: "absolute", bottom: 3 - below, left: big.x - r.x + 3, width: big.w - 6, height: big.w < 136 ? 30 : 34, zIndex: 1 }}>
+        <div
+          data-choose-band={uid}
+          onPointerDownCapture={(e) => pressCard(store, uid as CardUid, e.currentTarget, arrival !== null)}
+          onClickCapture={(e) => {
+            if (!drag.chooses(uid as CardUid, e)) e.stopPropagation();
+          }}
+          style={{ position: "absolute", bottom: 3 - below, left: big.x - r.x + 3, width: big.w - 6, height: big.w < 136 ? 30 : 34, zIndex: 1 }}
+        >
           <ChooseButton actionKey={chooseKey} choice={picking} name={cardName(raw)} index={index} size={big.w < 136 ? 20 : 24} />
         </div>
       )}
@@ -223,10 +230,10 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
           if (!pressCard(store, uid as CardUid, e.currentTarget, arrival !== null) || (choosing && !now)) return;
           startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, big);
         }}
-        onClick={() => {
-          if (!drag.meant(uid as CardUid)) return;
-          if (chooseKey !== null) store.press(chooseKey);
-          else if (!choosing || now) store.select(uid as CardUid);
+        onClick={(e) => {
+          if (chooseKey !== null) {
+            if (drag.chooses(uid as CardUid, e)) store.press(chooseKey);
+          } else if (drag.meant(uid as CardUid) && (!choosing || now)) store.select(uid as CardUid);
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
