@@ -3,14 +3,17 @@
 
 import { Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import type { Beat } from "../../../../packages/shell/src/game.ts";
+import type { Beat, StageFigure } from "../../../../packages/shell/src/game.ts";
+import type { Carry, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { bedsHere } from "../../audio/beds.ts";
 import { BEAT as JOINT, ROLL } from "../../audio/roll.ts";
 import { SOUNDS } from "../../audio/sounds.ts";
 import { STOPS_MS } from "../../audio/voices.ts";
+import { SETTLES_MS } from "../arrival.ts";
 import { PART, bedsUnder } from "../beds.ts";
 import { GOES, arrives } from "../going.ts";
 import { FOES, withSound } from "../heard.ts";
+import { Arrival } from "../rail/arrival.ts";
 import { Lands } from "../rail/down.ts";
 import { Funnels, MOUTHS } from "../rail/funnels.ts";
 import LIES from "../rail/lies.json" with { type: "json" };
@@ -152,13 +155,15 @@ describe("who falls last", () => {
     for (const foe of Object.keys(LOOSE)) {
       const cut = cutOf(foe)!;
       expect(cut.length, foe).toBeGreaterThan(6);
-      expect(cut.every((n) => n >= 0 && n <= 1), foe).toBe(true);
+      expect(cut.every((n) => n > -0.05 && n < 1.05), foe).toBe(true);
       const [xs, ys] = [0, 1].map((odd) => cut.filter((_, i) => i % 2 === odd)) as [number[], number[]];
       // An outline about one thing, not a strip of the drawing.
       expect(Math.max(...xs) - Math.min(...xs), foe).toBeLessThan(0.75);
       expect(LIES, foe).toHaveProperty(foe);
     }
     expect(cutOf("vulture")).toBeUndefined();
+    // Past the edge of the drawing, where the boot comes up to it: the stage draws a rim round it there.
+    expect(Math.min(...cutOf("heeler")!.filter((_, i) => i % 2 === 1))).toBeLessThan(0);
   });
 
   /** She brakes beside one thrown `way` px, at `at` ms and down at `lands`: he and the ground at his row, each 10 ms. */
@@ -292,6 +297,25 @@ describe("the Riverboat Queen's funnels", () => {
     expect(Math.max(...smoke.map((p) => p.x))).toBeGreaterThan(she.x + 180);
     // Thin: what stands on the last cars is read through it.
     expect(Math.max(...smoke.map((p) => p.alpha))).toBeLessThan(0.6);
+  });
+
+  // Regression (a film, 2026-12-24): the scene lets go of her a moment before she is level. Her cloud faded there and then,
+  // and her funnels stood cold for half a second as the hand was dealt.
+  it("take over from the cloud she came in without a hole", () => {
+    const [a, f] = [new Arrival(atlas), new Funnels(atlas)];
+    const foe = { id: she.id, art: she.art, feet: { x: she.x, y: she.y }, height: she.h };
+    const [ms, seen] = [4000, [] as number[]];
+    a.place("boat", [{ ...foe, comes: ms - SETTLES_MS } as unknown as StageFigure], { left: 0, right: 1728 } as SceneryView, 0, true);
+    for (let t = 16; t < 1.5 * ms; t += 16) {
+      if (t > 0.9 * ms) a.place("boat", [foe as unknown as StageFigure], { left: 0, right: 1728 } as SceneryView, t, true);
+      const g = { moving: true, dt: 16, way: CRUISE * t, idles: true, scale: 0.6, speed: CRUISE, rail: 330, act: 2, view: { left: 0, right: 1728, height: 934 } } as unknown as Going;
+      const boat = { ...she, x: she.x + a.carry({ dx: 0, dy: 0, turn: 0 } as Carry, t).dx };
+      a.draw(g, 934, t, boat);
+      f.draw(g, boat, a.clouds(boat.id, t));
+      const smoke = [...a.front.children, ...f.front.children].filter((p) => p.scale.x !== 0 && p.alpha > 0.15);
+      if (t > 0.7 * ms) seen.push(Math.min(...MOUTHS.map(([along, up]) => Math.min(...smoke.map((p) => Math.hypot(p.x - boat.x - along * boat.w, p.y - boat.y + up * boat.h))))));
+    }
+    expect(Math.max(...seen)).toBeLessThan(75);
   });
 
   it("have smoked all along on a page that opens on her, and hang so where nothing moves", () => {

@@ -41,7 +41,7 @@ describe("one that lies on the stage drawn without WebGL", () => {
     const hole = (drawnFacing: "left" | "right", faces: "left" | "right"): string => {
       const fallen: StageScene = { ...scene, figures: [{ ...scene.figures[0]!, faces, kind: "down", lies: { turn: 0, foot: 0.5, from: -0.5, to: 0.5, cut: [0.1, 0, 0.4, 0, 0.4, 0.3] } }] };
       const m = renderToStaticMarkup(createElement(StageFallback, { scene: fallen, table: base, art: { ...art, drawnFacing: () => drawnFacing }, tokens: tinySkin.tokens.stage }));
-      return /clip-path:polygon\(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, (\S+ \S+),/.exec(m)?.[1] ?? m;
+      return /clip-path:polygon\(evenodd, (?:-?\d+% -?\d+%, ){5}(\S+ \S+),/.exec(m)?.[1] ?? m;
     };
     expect([hole("left", "left"), hole("left", "right")]).toEqual(["10.00% 0.00%", "10.00% 0.00%"]);
     expect([hole("right", "left"), hole("right", "right")]).toEqual(["90.00% 0.00%", "90.00% 0.00%"]);

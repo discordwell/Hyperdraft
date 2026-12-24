@@ -183,4 +183,20 @@ describe("where one that lies is drawn", () => {
     expect(seen("left")).toEqual([false, true]);
     expect(seen("right")).toEqual([true, false]);
   });
+
+  // Regression (a film, 2026-12-24): the boot was painted up to the top of the dog's drawing, and a sliver of the rim round it
+  // stayed in the air over him: what was left out ended where the drawing does, and the rim is outside of that.
+  it("has nothing left of what struck it at the edge of its drawing, and the rim of all the rest there", () => {
+    const d = fight();
+    const cut = [0.1, -0.02, 0.4, -0.02, 0.4, 0.3, 0.1, 0.3];
+    d.place(scene([{ ...fallen, faces: "left", lies: { turn: 0, foot: 0.5, from: -0.5, to: 0.5, cut } }]), 0);
+    d.snap();
+    const v = new ActorView(TOKENS) as unknown as { arts: Map<string, PoseArt>; idle: PoseArt; drainMask: Graphics; draw: ActorView["draw"] };
+    const art = { ...ends, texture: Texture.WHITE, status: "picture" } as unknown as PoseArt;
+    v.idle = art;
+    v.arts.set("idle", art).set("hit", art);
+    v.draw(d.rigs.get("e1")!, at(d, 0), {} as never, null);
+    const seen = (x: number, y: number) => v.drainMask.containsPoint({ x: (x - 0.5) * 400, y: (y - 1) * 300 } as Point);
+    expect([0.25, 0.75].map((x) => seen(x, -0.01))).toEqual([false, true]);
+  });
 });

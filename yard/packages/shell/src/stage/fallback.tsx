@@ -39,7 +39,7 @@ function figureFilter(f: StageFigure, tokens: StageTokens): string | undefined {
 
 /** A picture but for what is inside an outline of its own shares. */
 const allBut = (hole: readonly (readonly [x: number, y: number])[]): string =>
-  `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${[...hole, hole[0]!].map(([x, y]) => `${(x * 100).toFixed(2)}% ${(y * 100).toFixed(2)}%`).join(", ")}, 0 0)`;
+  `polygon(evenodd, -50% -50%, 150% -50%, 150% 150%, -50% 150%, -50% -50%, ${[...hole, hole[0]!].map(([x, y]) => `${(x * 100).toFixed(2)}% ${(y * 100).toFixed(2)}%`).join(", ")}, -50% -50%)`;
 
 /** Where a drawing's ink stands in its canvas, in the canvas's px (drawing.ts `measure`). */
 export type Ink = Pick<Measured, "top" | "bottom" | "feetX" | "width" | "height">;

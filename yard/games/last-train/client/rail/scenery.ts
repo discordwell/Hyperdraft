@@ -861,7 +861,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       // He stands in the sky: nothing of the ground's is stirred up under him.
       smoke.draw(running.moon === undefined ? going : { ...going, standing: going.standing.filter((s) => !lamp.has(s.id)) });
       arrival.draw(going, view.height, stage, boat);
-      funnels.draw(going, boat, boat !== null && arrival.comes(boat.id, stage));
+      funnels.draw(going, boat, boat !== null && arrival.clouds(boat.id, stage));
       falls.draw(going, stage);
       copies.draw(going, stage, copies.of === null ? null : figure(copies.of), copies.of !== null && moving && arrival.comes(copies.of, stage));
       diner.draw(going, stage, diner.of === null ? null : figure(diner.of));

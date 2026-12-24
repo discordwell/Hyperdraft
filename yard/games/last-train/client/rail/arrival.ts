@@ -19,7 +19,7 @@ import type { Comer } from "../arrival.ts";
 import { CASTS_FROM, SETTLES_MS } from "../arrival.ts";
 import { reachOf } from "../reach.ts";
 import { DRAW } from "../skin.tsx";
-import { MOUTHS } from "./funnels.ts";
+import { MOUTHS, leftAt } from "./funnels.ts";
 import type { Going, Standing } from "./parts.ts";
 import { pool, seed } from "./smoke.ts";
 import type { SmokeAtlas } from "./smoke-atlas.ts";
@@ -88,6 +88,18 @@ const BANK = { billows: 11, every: 0.034, lasts: 0.4, from: 0.1 } as const;
  * thick and then thinner until she is level. How many puffs, from when to when, shares of her way; and how long one lasts.
  */
 const FUNNELS = { puffs: 44, from: 0.54, to: 1, lasts: 0.27 } as const;
+/**
+ * As she comes level the train's own wind takes hold of it, from here on, a share of her way: how much of her way that has
+ * blown by `v` of it. Regression (a stranger's look, 2026-12-24): it stood straight up beside the train's slanting smoke,
+ * and what she gives after it (funnels.ts) would lean away from under it.
+ */
+const WIND_FROM = 0.78;
+/** She is as good as there with less than this left of her way, on either side of her place: she sails past it and falls back. */
+const NEAR = 0.13;
+const blown = (v: number): number => {
+  const [all, s] = [1 - WIND_FROM, clamp((v - WIND_FROM) / (1 - WIND_FROM))];
+  return all * (s ** 3 - s ** 4 / 2) + Math.max(0, v - 1);
+};
 /**
  * How far along the dust of a rider or a wagon is at `v` of his way, shares of the page's height and of his own way in: it comes on ahead
  * of him, and in with him behind his horse. Regression (films, 2026-12-24): it stood in one place for two seconds.
@@ -175,6 +187,11 @@ export class Arrival {
     return on !== null && on.who.has(who) && (on.ended === null ? clock - on.at < on.ms : clock - on.ended.at < THERE_MS);
   }
 
+  /** Whether `who` still gives the cloud he comes out of. */
+  clouds(who: FigureId, clock: number): boolean {
+    return this.on !== null && this.on.ended === null && this.comes(who, clock);
+  }
+
   carry(base: Carry, clock: number): Carry {
     if (this.on === null) return base;
     const way = this.leftAt(clock);
@@ -193,16 +210,19 @@ export class Arrival {
   }
 
   /** What her funnels give (`FUNNELS`): each puff goes up out of it, at first as fast as she goes, and is left behind with the land. */
-  private puffs(on: On, boat: Standing, rolls: readonly Texture[], height: number, clock: number, over: number): void {
+  private puffs(g: Going, on: On, boat: Standing, rolls: readonly Texture[], height: number, clock: number, over: number): void {
     const v = (clock - on.at) / on.ms;
+    const wind = g.speed * leftAt(g, boat.y) * on.ms;
     const now = this.leftAt(clock);
+    // She is let go of a moment before she is level: she gives no more of it then, and what is in the air goes its way.
+    const until = on.ended === null ? FUNNELS.to : (on.ended.at - on.at) / on.ms;
     for (let i = 0; i < FUNNELS.puffs; i++) {
       const born = FUNNELS.from + (FUNNELS.to - FUNNELS.from) * (i / FUNNELS.puffs) ** 1.3;
       const u = (v - born) / FUNNELS.lasts;
-      if (u <= 0 || u >= 1) continue;
+      if (u <= 0 || u >= 1 || born > until) continue;
       const [mouth, a] = [MOUTHS[i % 2]!, seed(i + 1093)];
       const w = height * (0.06 + 0.15 * u ** 0.8 + 0.02 * a);
-      const x = boat.x + mouth[0] * boat.w + (left(on.how, born) - now) * on.far * (1 - (1 - u) ** 3) + 0.27 * height * u ** 1.4;
+      const x = boat.x + mouth[0] * boat.w + (left(on.how, born) - now) * on.far * (1 - (1 - u) ** 3) + 0.27 * height * u ** 1.4 + wind * (blown(v) - blown(born));
       const y = boat.y - mouth[1] * boat.h - 0.3 * w - 0.27 * height * (1 - (1 - u) ** 1.7);
       const alpha = Math.min(1, 16 * u) * (1 - u) ** 0.9 * (1 - 0.5 * (i / FUNNELS.puffs) ** 2) * over;
       this.smoke.put(this.atlas.soot, x + 0.05 * w, y + 0.05 * w, w * 1.08, w * 0.8, alpha, -0.2);
@@ -235,8 +255,8 @@ export class Arrival {
         if (rides === null) smoke.put(this.atlas.soot, x + 0.05 * w, y + 0.06 * w, w * 1.08, w * 0.76, alpha, -0.2);
         smoke.put(roll, x, y, w, w * 0.68, alpha * (rides !== null ? 0.75 : 0.5), 0.3 * (a - 0.5));
       }
-      // She is let go of a moment before she is level: what is in the air by then goes up and is gone by itself.
-      if (on.how === "boat" && boat !== null) this.puffs(on, boat, rolls, height, clock, Math.abs(on.ended?.left ?? 0) < 0.02 ? 1 : over);
+      // Sent on by a press while she is still far off, it goes with the smoke she came in.
+      if (on.how === "boat" && boat !== null) this.puffs(g, on, boat, rolls, height, clock, Math.abs(on.ended?.left ?? 0) < NEAR ? 1 : over);
     }
     smoke.end();
   }

@@ -26,15 +26,16 @@ LOOSE = {
     'outrider': [(1308, 64)],
 }
 RING = 6
+PAD = 60
 
 
-def outline(mask, within):
-    """The one outline of `mask`, no farther than `within` px from it."""
+def outline(mask, within, pad=0):
+    """The one outline of `mask`, no farther than `within` px from it; `pad` px of it on every side are past the picture."""
     rings = measure.find_contours(np.pad(mask, 1).astype(float), 0.5)
     ring = max(rings, key=len) - 1
     ring = measure.approximate_polygon(ring, within)[:-1]
     h, w = mask.shape
-    return [n for y, x in ring for n in (int(np.clip(round(x), 0, w)), int(np.clip(round(y), 0, h)))]
+    return [n for y, x in ring for n in (int(np.clip(round(x), 0, w)) - pad, int(np.clip(round(y), 0, h)) - pad)]
 
 
 def round_of(r):
@@ -51,12 +52,16 @@ def loose(foe):
     body = np.argmax(np.where(np.arange(len(sizes)) == 0, 0, sizes))
     assert body not in ids, f'{foe}: that is the foe'
     thing = parts == ids[0]
-    out = ndimage.binary_closing(np.pad(np.isin(parts, ids), 60), round_of(30))[60:-60, 60:-60]
-    out = ndimage.binary_dilation(out, round_of(RING)) & ~ndimage.binary_dilation(parts == body, round_of(2))
-    rest = a & ~out & (parts != body)
-    print(foe, 'left over beside him, px:', int(rest.sum()), 'cut off him:', int((out & (parts == body)).sum()))
+    # It goes past the edge of the picture where the thing does. Regression (a film, 2026-12-24): the dog's boot comes up to it, and
+    # the rim that the stage draws round a drawing stood there by itself, a dark sliver in the air over the dog.
+    out = ndimage.binary_closing(np.pad(np.isin(parts, ids), PAD), round_of(30))
+    out = ndimage.binary_dilation(out, round_of(RING)) & ~ndimage.binary_dilation(np.pad(parts == body, PAD), round_of(2))
+    within = out[PAD:-PAD, PAD:-PAD]
+    rest = a & ~within & (parts != body)
+    print(foe, 'left over beside him, px:', int(rest.sum()), 'cut off him:', int((within & (parts == body)).sum()))
     about = FOES[foe].get('round', False)
-    of, out = (outline(m[:, ::-1] if about else m, within) for m, within in ((ndimage.binary_dilation(thing, round_of(1)), 1.2), (out, 1)))
+    thing = ndimage.binary_dilation(thing, round_of(1))
+    of, out = (outline(m[:, ::-1] if about else m, *how) for m, how in ((thing, (1.2,)), (out, (1, PAD))))
     return {'w': a.shape[1], 'h': a.shape[0], **({'round': True} if about else {}), 'of': of, 'out': out}
 
 
