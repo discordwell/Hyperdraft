@@ -5,6 +5,7 @@ import type { CardId, CardUid, Game, RewardChoice, RunState, Sim } from "../../.
 import { cardDef, cardLabel, createCard, deckCards, dropFromRun, emitMech, gainPlace, moneyWord, raiseMostHealth, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { RoadRun, TrainRun } from "../types.ts";
 import { TRAIN } from "../types.ts";
+import { roomFor, trainCount } from "../train/carriages.ts";
 import { trainTell } from "../train/tells.ts";
 import { trainTuning } from "../train/tuning.ts";
 
@@ -62,9 +63,9 @@ export function addCarriages(sim: Sim, r: TrainRun, n: number): TrainRun {
   const t = trainTuning(sim.game);
   let out = r;
   for (let i = 0; i < n; i++) {
-    const room = out.flatcars < t.cap;
+    const room = roomFor(sim.game, out, 1) === 1;
     out = room ? { ...out, flatcars: out.flatcars + 1 } : earn(sim, out, t.pickUpAtCap);
-    const now = room ? out.flatcars : 0;
+    const now = room ? trainCount(sim.game, sim.state.run, out).has : 0;
     emitMech(sim, TRAIN, "pickUp", now, () => trainTell({ by: TRAIN, ev: "pickUp", n: now }, wordsOf(sim.game)) ?? "");
   }
   return out;

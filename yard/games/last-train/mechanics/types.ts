@@ -385,6 +385,8 @@ export type Promised = { draw: number; energy: number; block: number; hand: numb
  * - `cars`: the card uid coupled on each flatcar, by flatcar ("1" to the last); a free flatcar has none.
  * - `order`: the coupled cards in the order they coupled, the newest last.
  * - `laid`: the cards laid this turn and told to the fight, in the order laid. The page's other lays ride the payload.
+ * - `shut`: the places of boxcars that are gone, on which no card can stand, until the train has drawn together
+ *   (train/places.ts `closeUp`); absent while there are none, as it is whenever the page shows the train.
  * - `heat`: the boiler's count; it stays between turns and is gone at the fight's end (3.5).
  * - `drag`: the rearmost coupled cars, as many as this, sit out each run; a highball clears it (3.7).
  * - `resting`: the cards whose carriages miss their own turn in the next pass that comes to them, while they stay coupled.
@@ -420,6 +422,7 @@ export type TrainState = {
   cars: Record<string, number>;
   order: number[];
   laid: Laid[];
+  shut?: number[];
   holds: Record<string, number>;
   heat: number;
   drag: number;
@@ -548,10 +551,11 @@ export type RoadRun = {
  * - `off` (flatcar, foe): a foe is thrown off a carriage. `prick` (foe; n the health): hitting it costs Daisy, her loss told
  *   next. `stampede` (foe; n the health): a beast felled runs her down, her loss told next. `spared` (n the cows): the fight
  *   is over with cattle standing, and they ride with her.
+ * - `closeUp` (flatcar): the place of a boxcar that is gone leaves the train, and each one behind it moves up. Quiet.
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "closeUp"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 

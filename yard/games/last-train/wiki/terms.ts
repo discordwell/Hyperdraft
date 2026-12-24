@@ -30,7 +30,7 @@ import { PAGES } from "./pages.ts";
 import { HOOKED, ONE_WAITS, bossNames, runLines } from "./parts.ts";
 import { QUESTIONS, STARTS_WITH } from "./questions.ts";
 import type { TermId } from "./reads.ts";
-import { CLIMBS_AGAIN, T, actOn, cardsThat, fittingNumber, numberOn, reading } from "./reads.ts";
+import { CLIMBS_AGAIN, T, actOn, cardsThat, fittingNumber, limitWith, numberOn, reading } from "./reads.ts";
 
 export { T, reading } from "./reads.ts";
 
@@ -103,7 +103,7 @@ export const terms: GameTerms = {
       forms: ["(?<=[Yy]our )train", "(?<=[Tt]he whole )train", "(?<=[Yy]our whole )train"],
       short: "The locomotive, then your carriages, then the caboose. Each carriage takes one card.",
       page: [
-        `You start a run with ${START} empty carriages. Each Pick-up adds one, up to ${MOST}.`,
+        `You start a run with ${START} empty carriages, and Buck brings one more at the first switch. Each Pick-up adds one, up to ${MOST}. Point at your train to see how many it has.`,
         "At the start of each turn, after you draw, the train makes its pass: every loaded carriage activates, from front to back, unless a foe stands on it or Drag holds it.",
         "Every fight starts with empty carriages. The cards you coupled go back into your deck when a fight ends.",
       ],
@@ -124,7 +124,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["caboose"],
       short: "The back of your train. It holds no card and does nothing in the pass.",
-      page: ["Your back carriage is the last card on the train, not the caboose.", "Foes never hit it. A hit lands on a carriage or on you."],
+      page: ["Point at it and it says how many carriages you have, how many you can have, and why.", "Your back carriage is the last card on the train, not the caboose.", "Foes never hit it. A hit lands on a carriage or on you."],
       rules: ["train.run", "train.cars"],
     }),
     row({
@@ -134,15 +134,18 @@ export const terms: GameTerms = {
       forms: ["carriages?"],
       short: "A place on your train for one card. The card you lay on it couples when you end your turn, and activates in every pass.",
       page: [
-        `You start a run with ${START}, numbered from the locomotive back. Each Pick-up adds one, up to ${MOST}. ${HOOKED} takes your back one, and you have it again once that foe is beaten.`,
-        `${fit("old_flatcar")} adds ${numberWord(fittingNumber("old_flatcar", "moreCars"))} more, even past ${MOST}. ${fit("flying_switch")} takes one away.`,
+        `You start a run with ${START}, numbered from the locomotive back. Buck brings one more at the first switch, and so does each rider from a Pick-up, until you have ${MOST}. Then your train is full, and a rider brings ${t.pickUpAtCap} money instead.`,
+        `${HOOKED} takes your back one, and you have it again once that foe is beaten.`,
+        `A fitting that adds a carriage or takes one moves the limit too. With ${fit("old_flatcar")} you can have ${limitWith("old_flatcar")}, with ${fit("flying_switch")} or ${fit("gravity_yard")} ${limitWith("flying_switch")}. Your riders bring as many as without it.`,
+        `The boxcars of ${fit("long_siding")} ride behind your train and take hits. They hold no card and don't count.`,
+        "Point at your caboose, at a carriage's number or at an empty carriage to see how many you have, how many you can have, and why.",
         "A carriage with a card on it is loaded, whether the card works or not. It costs no more energy. It activates once as its card couples, then once in each pass, unless a foe stands on it or Drag holds it.",
         "The card stays on the train, and out of your draw, until the fight ends or its carriage is destroyed.",
         "It is destroyed when any of a hit on it gets past your Block, when it burns up, when a foe hooks it or pulls it off, or when a card of yours takes it off.",
         "Cows aboard a carriage make its damage and Block bigger. Set alight, it activates twice in each pass, and then it burns up.",
         "An empty carriage does nothing, takes no hits and doesn't count for Drag.",
       ],
-      rules: ["train.cars", "train.lay", "train.coupled", "train.leaves", "train.run", "train.pick-up"],
+      rules: ["train.cars", "train.lay", "train.coupled", "train.leaves", "train.run", "train.pick-up", "train.fitting-cars"],
     }),
     // ---- what you do with a card -------------------------------------------------------------------------------------
     row({
@@ -851,8 +854,8 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["Pick-ups?"],
       short: "A stop where two riders wait, and you can stop for one.",
-      page: ["A rider brings one more carriage, and helps you for the rest of the run.", "The one you leave is at the act's next Pick-up, beside another.", `Your train takes ${MOST} carriages at most. At ${MOST}, a rider brings ${t.pickUpAtCap} money instead of a carriage.`],
-      rules: ["train.cars", "train.pick-up", "train.pick-up-cap"],
+      page: ["A rider brings one more carriage, and helps you for the rest of the run.", "The one you leave is at the act's next Pick-up, beside another.", `A train takes ${MOST} carriages at most. Once yours is full, a rider brings ${t.pickUpAtCap} money instead of a carriage. The stop on the map and each rider's ticket say so before you choose.`],
+      rules: ["train.cars", "train.pick-up", "train.pick-up-cap", "train.fitting-cars"],
     }),
     row({
       id: T.rider,
@@ -1001,7 +1004,7 @@ export const terms: GameTerms = {
    */
   asks: {
     [`t:${T.locomotive}`]: ["engine", "loco"],
-    [`t:${T.carriage}`]: ["flatcar", "flatcars", "slot", "slots", "empty space", "how many carriages", "longer train", "room on the train", "car", "cars", "wagon", "wagons", "coach", "coaches", "coupled card", "coupled cards", "laid card", "card on the train", "cards on the train", "train full"],
+    [`t:${T.carriage}`]: ["flatcar", "flatcars", "slot", "slots", "empty space", "how many carriages", "longer train", "room on the train", "car", "cars", "wagon", "wagons", "coach", "coaches", "coupled card", "coupled cards", "laid card", "card on the train", "cards on the train", "train full", "carriage limit", "most carriages", "max carriages", "maximum carriages", "full train", "train is full"],
     [`t:${T.pickUp}`]: ["more carriages"],
     [`t:${T.backCar}`]: ["carriage taken", "missing carriage", "carriage is missing", "fewer carriages", "one carriage fewer", "one less carriage", "lost my back carriage", "train is shorter"],
     [`t:${T.play}`]: ["play a card", "playing a card", "use a card"],
