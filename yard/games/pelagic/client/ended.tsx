@@ -21,6 +21,7 @@ import { ScenePage } from "./scenes.tsx";
 import type { Model, PgObs, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Slope } from "./slope.tsx";
+import { UndoControl } from "./undo.tsx";
 
 /** A won run's picture (story synthesis 8.4, bible/screens.json "Death and victory"): Maren at home in the whale's jaw, her eggs hung from the bone. */
 export const WON_PICTURE = ART.won;
@@ -57,8 +58,21 @@ const keepOf = (form: DesignBox["form"], { w, h }: Size, line: string): readonly
     ? [{ x: 0, y: h - 58, w: 400, h: 58 }, { x: w - 400, y: h - 58, w: 400, h: 58 }, { x: w - 110, y: 0, w: 110, h: 60 }]
     : [{ x: 0, y: h - 100, w: 28 + Math.min(LINE.w, LINE.letter * line.length), h: 100 }, { x: w - 540, y: h - 116, w: 540, h: 116 }, { x: w - 130, y: 0, w: 130, h: 70 }];
 
+/** How large UNDO is beside the title's control. */
+const BACK = { desk: { w: 136, h: 57 }, phone: { w: 92, h: PHONE.tap } } as const;
+/** On Regular a lost run is gone back into: UNDO, first in the row, where the page has something to go back to. */
+function WayBack({ model, box }: Pick<Page, "model" | "box">) {
+  const size = BACK[formOf(box)];
+  if (model.shell.undoDepth === 0) return null;
+  return (
+    <span style={{ position: "relative", flex: "none", width: size.w, height: size.h }}>
+      <UndoControl rect={{ x: 0, y: 0, ...size }} phone={box.form === "phone"} kept={null} given={null} />
+    </span>
+  );
+}
+
 /** What the run was, and on from it: the title, and the next run, one press away. */
-function Foot({ o, box, send, won }: Page & { readonly won: boolean }) {
+function Foot({ model, o, box, send, won }: Page & { readonly won: boolean }) {
   const phone = box.form === "phone";
   const { h, edge } = BAND[formOf(box)];
   const at = { position: "absolute", bottom: phone ? 5 : edge, height: h, display: "flex", alignItems: "center", zIndex: 4 } as const;
@@ -69,6 +83,7 @@ function Foot({ o, box, send, won }: Page & { readonly won: boolean }) {
         {endingSaid(o, won)}
       </p>
       <div style={{ ...at, right: edge, gap: phone ? 8 : 12 }}>
+        <WayBack model={model} box={box} />
         <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })} style={{ ...QUIET, ...tall, background: "color-mix(in srgb, var(--ink) 55%, transparent)" }}>
           TITLE
         </TipButton>
