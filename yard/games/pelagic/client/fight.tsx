@@ -30,7 +30,7 @@ import { useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { game } from "../content/index.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
 import { endTurnShell } from "../skin/ui.ts";
-import { GangItem, RunBar } from "./bar.tsx";
+import { RunBar } from "./bar.tsx";
 import { actKey, riseKey } from "./board/act.ts";
 import { armSlot } from "./board/ink/painter.ts";
 import type { Board } from "./board/board.ts";
@@ -147,7 +147,7 @@ const OUTLINED: CSSProperties = { color: "var(--paper)", WebkitTextStroke: "4px 
  */
 function MathToggle(props: { readonly rect: Rect; /** On a phone what a finger finds is higher than what is drawn. */ readonly phone: boolean }) {
   const on = useMath();
-  const tip = useTip({ title: "Math", line: "Shows the working: what each strike is made of, what of it lands, and what each creature takes." });
+  const tip = useTip({ title: "Math", line: "Shows the working: what each strike is made of, what of it lands, and what each creature takes.", key: "N" });
   const { rect, phone } = props;
   const chip: CSSProperties = { ...CHIP, borderRadius: 10, fontWeight: 750, letterSpacing: 0.4, ...(on ? { background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)" } : { opacity: 0.86 }) };
   const button: CSSProperties = { ...at(rect), minWidth: 0, minHeight: 0, padding: 0, zIndex: 13, cursor: "pointer" };
@@ -473,7 +473,6 @@ function Hunt(props: Props) {
   // and the limit is said where it is near, over the hand's end.
   const piles = l.piles !== null && (
     <div data-region="piles" className="col" style={{ ...at(l.piles), gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
-      <GangItem send={send} />
       <Pile kind="unseen" zone={ZONE.draw} n={draw} title="Still to draw" line={`Cards you have not drawn yet. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} onOpen={openPiles} />
       <Pile kind="spent" zone={ZONE.discard} n={spent} title="Spent pile" line="The cards you have played or spent this fight." size={pileSize} thing={THING.term(TERM.spent)} onOpen={openPiles} />
       {exhausted > 0 && <Pile kind="out" zone={ZONE.exhausted} n={exhausted} title="On the floor" line="The cards you have laid this fight: the followers standing and the sources." size={pileSize} thing={THING.term(TERM.floor)} />}
@@ -585,7 +584,7 @@ const PLACE_KEYS: Readonly<Record<string, OrderChoice["kind"]>> = { a: "s", w: "
  * The fight's keys. A fish by its number (1 to 6, in the order they joined), then its place by a letter: A attacks, W
  * waits, E eats, G guards, once for each strike in turn (the owner, 2026-12-21: three ways to give an order, one result);
  * R has it rise, at once; T is its Act, at once or, where that names something, with what it may name lit. With none
- * taken: E ends the turn, M turns MATH.
+ * taken: E ends the turn, N turns MATH; M and D are the map's and her cards' on every page (corner.ts).
  */
 export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
@@ -622,7 +621,7 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
     if (act !== null) send({ kind: "act", key: act });
     return true;
   }
-  if (key === "m") {
+  if (key === "n") {
     live.setMath(!live.mathOn());
     return true;
   }
