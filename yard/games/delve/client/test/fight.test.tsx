@@ -1340,7 +1340,7 @@ describe("a card's line of glyphs, op by op", () => {
     const f = op(fold, "foldMend");
     expect(opLine(f, 1, t)).toContain(`+${[1, 3, 6].map((k) => k * magnitudeAt(t, 1)).join("/")}`);
     // 2026-12-23: Temper's face says what its first Work gives and what each Work adds, both at its own metal; laid, this Work's.
-    for (const own of [1, 2, 3, 4]) expect(faceWords(temper, own, t).first, `Temper at ${own}`).toBe(`+${temperStep(t, 1, own)} level${temperStep(t, 1, own) === 1 ? "" : "s"}`);
+    for (const own of [1, 2, 3, 4]) expect(faceWords("Temper", temper, own, t).first, `Temper at ${own}`).toBe(`+${temperStep(t, 1, own)} level${temperStep(t, 1, own) === 1 ? "" : "s"}`);
     expect(opLine(op(temper, "edgeTier"), 1, t, temperTiers(t, 2, false, 2, 1))).toContain("+3");
     for (const d of [fold, temper]) for (const o of d.ops) expect(opLine(o, 1, t), o.op).not.toContain("×");
   });
