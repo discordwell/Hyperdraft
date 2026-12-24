@@ -165,11 +165,11 @@ const THERE: { readonly [K in Answer]?: readonly (How & { readonly id: Sound })[
   "rentedArm.hire": [{ id: "clasp" }],
   "usher.gun": [{ id: "falls.iron", dip: 5 }], "usher.tea": [{ id: "clasp", gain: -3, rate: 0.93 }],
   // Her fingers shut on the hull of the one that is to be held still.
-  "bet.hold": [{ id: "clasp", rate: 0.95 }], "bet.lose": [{ id: "box.stands", gain: -2 }], "gangs.slick": [{ id: "clasp", rate: 1.06 }], "gangs.boarder": [{ id: "clasp", rate: 0.9 }],
+  "bet.hold": [{ id: "clasp", rate: 0.95 }], "bet.lose": [{ id: "box.stands", gain: -5 }], "gangs.slick": [{ id: "clasp", rate: 1.06 }], "gangs.boarder": [{ id: "clasp", rate: 0.9 }],
   "sprout.grow": [{ id: "clasp", rate: 1.12, gain: -3 }], "sprout.eat": [{ id: "clasp", rate: 0.95 }], "hisPiece.sell": [{ id: "free.flesh" }], "hisPiece.swap": [{ id: "free.flesh" }], "hisPiece.learn": [{ id: "palm" }],
   "stuck.pull": [{ id: "clasp", rate: 0.95 }], "stuck.push": [{ id: "palm" }], "before.drink": [{ id: "palm" }], "before.open": [{ id: "palm", rate: 0.9 }], "before.arm": [{ id: "free.flesh" }],
   // A container is set down on the ship that sleeps, and nobody is to wake of it.
-  "asleep.blanket": [{ id: "box.stands", gain: -4, rate: 0.85 }],
+  "asleep.blanket": [{ id: "box.stands", gain: -7, rate: 0.85 }],
   "sister.own": [{ id: "cases" }], "sister.wilf": [{ id: "hollow" }], "sister.look": [{ id: "palm" }],
 };
 function there(deed: string): void { for (const { id, ...how } of THERE[deed as Answer] ?? []) say(id, how); }

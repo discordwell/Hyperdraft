@@ -202,9 +202,9 @@ const hull = (whose: People, nears: Presses, level: number): Drawn => ({ bus: "e
 const broken = (whose: People, takes: number, level: number): Drawn => ({ bus: "effects", takes, ms: 3300, level, draw: (b, take, out) => breaks(b, take, whose, out) });
 
 export const OFTEN = {
-  /** A hand closes on a small ship of theirs, and on a great one. */
-  "grip.melk": hand("melk", false, 3, -3), "grip.bitaxi": hand("bitaxi", false, 2, -3), "grip.court": hand("court", false, 2, -4),
-  "grasp.melk": hand("melk", true, 2, -1), "grasp.bitaxi": hand("bitaxi", true, 2, -1), "grasp.court": hand("court", true, 2, -2),
+  /** A hand closes on a small ship of theirs, and on a great one: 3 dB louder than it was told apart at over quiet, so that it is over a boss's music too (asked for so, 2026-12-24). */
+  "grip.melk": hand("melk", false, 3, 0), "grip.bitaxi": hand("bitaxi", false, 2, 0), "grip.court": hand("court", false, 2, -0.5),
+  "grasp.melk": hand("melk", true, 2, 2), "grasp.bitaxi": hand("bitaxi", true, 2, 2), "grasp.court": hand("court", true, 2, 1),
   /** A hull bends under one hand: far from breaking, half way, and one more would do it; 0: it breaks. */
   "bends0.melk": hull("melk", 0, -2), "bends0.bitaxi": hull("bitaxi", 0, -2), "bends0.court": hull("court", 0, -3),
   "bends1.melk": hull("melk", 1, -3), "bends2.melk": hull("melk", 2, -1.5), "bends3.melk": hull("melk", 3, 0),
@@ -212,7 +212,7 @@ export const OFTEN = {
   "bends1.court": hull("court", 1, -4), "bends2.court": hull("court", 2, -2.5), "bends3.court": hull("court", 3, -1),
   /** A container stands in her cubicle; and one that is set down before her, or holds a blow there. */
   "stows.box": { bus: "effects", takes: 3, ms: 1200, level: -2, draw: (b, take, out) => stands(b, take, true, out) },
-  "box.stands": { bus: "effects", takes: 3, ms: 1100, level: -6, draw: (b, take, out) => stands(b, take, false, out) },
+  "box.stands": { bus: "effects", takes: 3, ms: 1100, level: -3, draw: (b, take, out) => stands(b, take, false, out) },
   /** One that stands before her is struck, and holds: one blow into hollow steel, whose side bends in and comes out again. */
   "box.holds": {
     bus: "effects", takes: 2, ms: 640, level: -3,
