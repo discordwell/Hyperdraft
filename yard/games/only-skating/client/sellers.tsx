@@ -98,6 +98,9 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
   const left = phone ? at.edge + HAND.seller : Math.round((w - wide) / 2);
   const high = phone ? h - at.way - at.edge : Math.min(DESK.tray, h - at.way - 180), top = h - at.way - high;
   const her = Math.round((phone ? h * 0.86 : top - 10) * 0.895), soles = phone ? h - 40 : Math.round(top - her * 0.03);
+  // On a phone she stands at the page's left edge and gives to the right, over the tray's edge, her cart behind her out of sight.
+  const x = Math.round(phone ? HAND.seller * 0.37 - her * (WHEELS_BROAD.all - WHEELS_BROAD.left) : left + (wide - her * WHEELS_BROAD.all) / 2);
+  const wheels = <WheelsStands page="home" tall={her} turned={phone} reaches={phone ? x + her * WHEELS_BROAD.all - left : 0} style={{ position: "absolute", top: soles - her, left: x }} />;
   const partClose = (key: string): CloseUp | null => {
     const p = parts.find((x) => keep(x.relic) === key);
     return p === undefined ? null : { key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={fit(p.relic)} left /> }, take: { word: "Take it" }, free: true };
@@ -114,8 +117,7 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
               <Art artKey={ART.home} w={w} h={h} fit="cover" />
               <PageLife on="reward" />
               {!phone && <div style={{ position: "absolute", left, top: top - LEDGE, width: wide, height: LEDGE + 4, clipPath: `polygon(${LEDGE}px 0, calc(100% - ${LEDGE}px) 0, 100% 100%, 0 100%)`, background: "linear-gradient(color-mix(in srgb, var(--game-iron-edge) 26%, var(--ink)), color-mix(in srgb, var(--game-iron-edge) 58%, var(--ink)))" }} />}
-              {/* On a phone she stands at the page's left edge and gives to the right, her cart behind her out of sight. */}
-              <WheelsStands page="home" tall={her} turned={phone} style={{ position: "absolute", top: soles - her, left: Math.round(phone ? HAND.seller * 0.5 - her * (WHEELS_BROAD.all - WHEELS_BROAD.left) : left + (wide - her * WHEELS_BROAD.all) / 2) }} />
+              {!phone && wheels}
             </div>
             <div data-region="options" style={{ position: "absolute", left, top, width: wide, height: high, display: "flex", flexDirection: "column", borderRadius: "var(--radius)", boxSizing: "border-box", overflow: "hidden", ...TRAY }}>
               <TrayHead phone={phone} ink="var(--game-iron-edge)"><Free phone={phone} /></TrayHead>
@@ -123,6 +125,7 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
                 <Parts parts={parts} keep={keep} fit={fit} wide={wide / parts.length} phone={phone} onLook={look} />
               </div>
             </div>
+            {phone && <div aria-hidden="true">{wheels}</div>}
           </div>
           <WayOut leave={leave} />
         </>

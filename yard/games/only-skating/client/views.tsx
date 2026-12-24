@@ -424,9 +424,9 @@ const NO_CUT: readonly Kind[] = [];
 const FELLED = { desk: 240, phone: 84 } as const;
 /** One painted as he lies (`felled.<foe>`, fetched with the rest of a run's pictures): how high, as a share of that, over the edges of his room. */
 const PAINTED = 0.62;
-/** One painted with all that is round it hangs on the wall as a print: larger, so high as a share of that, and so much of itself up from the row its name is in, clear of what is offered under it. */
+/** One painted with all that is round it hangs on the wall as a print: larger, so high as a share of that, and so much of itself up from the row its name is in, clear of what is offered under it. A phone's page begins under its four signs and cuts off what is higher. */
 const PRINTS: ReadonlySet<string> = new Set(["town_clock"]);
-const PRINT = { desk: { tall: 0.84, up: 0.13 }, phone: { tall: 1.08, up: 0.24 } } as const;
+const PRINT = { desk: { tall: 0.84, up: 0.13 }, phone: { tall: 0.86, up: 0 } } as const;
 
 /**
  * A beaten boss as he lies. A picture, never a control. One with no painting of it is the figure's standing pose, tipped
@@ -520,8 +520,10 @@ function Shop(props: Props) {
   const [on, setOn] = useState<number | null>(null);
   const [dear, setDear] = useState(false);
   const seen = shop === null ? undefined : [...shop.offered, ...shop.only, ...shop.fixed].find((c) => c.uid === on && !c.sold);
-  // She stands as high as the lowest shelf and the room round it: over that her head was before a price at 1366 by 768.
-  const wheels = Math.min(props.box.size.h * 0.36, SHELF.label + size.h + SHELF.price + 2 * SHELF.gap, (props.box.size.w - 3 * size.w - SHELF.between - size.w) / 2 / 1.3);
+  // She stands as high as the lowest shelf and the room over it (higher, her head was before a price at 1728 and at 1366),
+  // between that shelf and the tail: her cart is not to lie under the tail.
+  const lowest = shelves.x + (shelves.w + 4 * size.w + 2 * CARD_GAP + SHELF.between) / 2, tail = tailW(props.box);
+  const wheels = Math.min(props.box.size.h * 0.36, SHELF.label + size.h + SHELF.price + SHELF.gap, (props.box.size.w - tail - lowest) / 1.3);
   /** A group of a shelf; nothing at all, its sign included, where a run is sold none of them (deals/the-same-ten.ts). */
   const cards = (of: readonly ShelfCard[], look: (name: string) => void, shelf: "offered" | "only" | "fixed") =>
     of.length > 0 && (
@@ -532,7 +534,7 @@ function Shop(props: Props) {
   return (
     <>
       <PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} region="fence" />
-      <WheelsAtTheCart shop={shop} tall={wheels} dear={dear} style={{ position: "absolute", right: 14, bottom: kerbH(props.box) }} />
+      <WheelsAtTheCart shop={shop} tall={wheels} dear={dear} style={{ position: "absolute", right: tail, bottom: kerbH(props.box) }} />
       <KerbBar {...props} />
       {shop !== null && (
         <ShopWithDeck
@@ -577,8 +579,8 @@ function Shop(props: Props) {
 }
 
 /** Wheels, whose cart the Shop is, by it and turned to what she sells: glad as something is bought, worried while a thing too dear is looked at (`dear`) and as it is put down. Nowhere on a page with no room for her. */
-export function WheelsAtTheCart(props: { readonly shop: ShopRead | null; readonly tall: number; readonly dear: boolean; readonly style?: CSSProperties }) {
-  const { shop, dear } = props, [mood, says] = useWheelsMood();
+export function WheelsAtTheCart(props: { readonly shop: ShopRead | null; readonly tall: number; readonly dear: boolean; /** To her right is what she sells. */ readonly turned?: boolean; readonly style?: CSSProperties }) {
+  const { shop, dear, turned = false } = props, [mood, says] = useWheelsMood();
   const bought = shop === null ? 0 : [...shop.offered, ...shop.only, ...shop.fixed, ...shop.parts].filter((x) => x.sold).length + (shop.takesOut && shop.takeOut === null ? 1 : 0);
   const had = useRef({ bought, dear });
   useEffect(() => {
@@ -587,7 +589,7 @@ export function WheelsAtTheCart(props: { readonly shop: ShopRead | null; readonl
     if (bought > was.bought) says("glad");
     else if (dear !== was.dear) says("worried", dear ? null : undefined);
   }, [bought, dear, says]);
-  return props.tall < 80 ? null : <WheelsStands page="shop" tall={props.tall} mood={mood} {...(props.style === undefined ? {} : { style: props.style })} />;
+  return props.tall < 80 ? null : <WheelsStands page="shop" tall={props.tall} mood={mood} turned={turned} {...(props.style === undefined ? {} : { style: props.style })} />;
 }
 
 /** A shelf of the cart: its groups side by side, each under its word. */

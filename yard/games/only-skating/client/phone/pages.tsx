@@ -53,6 +53,7 @@ import { StashPlace } from "../stash.tsx";
 import { TurnedUp } from "../trace.tsx";
 import type { Owned } from "../her-board.tsx";
 import { BOARD_HIGH } from "../her-board.tsx";
+import { WHEELS_BROAD } from "../wheels-stands.tsx";
 import { PartsForSale, Price, ShopWithDeck, Sold, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
 import { kerbH } from "../kerb.tsx";
 import { KerbBar } from "../kerb-bar.tsx";
@@ -268,8 +269,9 @@ const ZINE_MOST = { w: 1400, h: 640 } as const;
 /**
  * Where a page of `size` is scrolled to in a `box` smaller than it: the middle of the ways `open` and of where she stands,
  * so they're in sight together (T7 r6, looker-screen 1: brought to the first way open alone, three of four ways open and
- * her stop were out of the box at 750 by 340). Where the box can't hold them all the ways come before her stop: each whole
- * with whoever stands there, clear of an edge the page goes on past, or else their rings, or else the highest of them. Of
+ * her stop were out of the box at 750 by 340). She and every way on stand there whole, clear of an edge the page goes on
+ * past (beside an offer the page opened with her head cut off; played by thumb, 2026-12-24). Where the box can't hold them
+ * all the ways come before her: each whole with whoever stands there, or else their rings, or else the highest of them. Of
  * the places that do so it is the nearest at which the box's edges go through the fewest marks (the lead's look at 932 by
  * 430, 2026-12-24: the page opened with five of them cut through).
  */
@@ -283,13 +285,14 @@ export function zineScroll(map: MapFacts, open: readonly string[], size: { reado
   const mid = (of: "x" | "y"): number => (Math.min(...ps.map((p) => p[of])) + Math.max(...ps.map((p) => p[of]))) / 2;
   const r = g.stop / 2, most = Math.max(0, size.h - box.h);
   const within = (y: number): number => Math.max(0, Math.min(most, y));
-  const marks = spots(map.stops.map((s) => s.id)), ways = map.stops.filter((s) => open.includes(s.id)).map((s) => ({ y: g.at(s.id).y, half: g.sizeOf(s, true) / 2 }));
-  /** From where to where the page may be scrolled for the ring of every way on to be in the box, `clear` of its edges with whoever stands there too. */
-  const holds = (clear: boolean) => ({
-    low: within(Math.max(0, ...ways.map((w) => w.y + w.half + (clear ? GOES_ON : 0) - box.h))),
-    high: within(Math.min(most, ...ways.map((w) => w.y - (clear ? g.figure.tall + GOES_ON : w.half)))),
+  const marks = spots(map.stops.map((s) => s.id)), ringed = (of: (s: MapFacts["stops"][number]) => boolean) => map.stops.filter(of).map((s) => ({ y: g.at(s.id).y, half: g.sizeOf(s, true) / 2 }));
+  const ways = ringed((s) => open.includes(s.id)), hers = ringed((s) => s.id === map.at || open.includes(s.id));
+  /** From where to where the page may be scrolled for the rings of `rings` to be in the box, `clear` of its edges with whoever stands there too. */
+  const holds = (rings: typeof ways, clear: boolean) => ({
+    low: within(Math.max(0, ...rings.map((w) => w.y + w.half + (clear ? GOES_ON : 0) - box.h))),
+    high: within(Math.min(most, ...rings.map((w) => w.y - (clear ? g.figure.tall + GOES_ON : w.half)))),
   });
-  const clear = holds(true), { low, high } = clear.low <= clear.high ? clear : holds(false);
+  const { low, high } = [holds(hers, true), holds(ways, true)].find((x) => x.low <= x.high) ?? holds(ways, false);
   /** How many marks an edge of the box goes through, more than a hair of their rim, with the page scrolled to `y`: none at an end of the page. */
   const cuts = (y: number): number => marks.filter((p) => [...(y > 0 ? [y] : []), ...(y < most ? [y + box.h] : [])].some((edge) => Math.abs(p.y - edge) < r - 2)).length;
   const want = Math.max(Math.min(low, high), Math.min(high, mid("y") - box.h / 2));
@@ -536,27 +539,33 @@ function PhoneReward(props: Props) {
 /** What a tap on a thing of the cart, or on a card to fix, does. */
 const LOOK_TAP = "Tap to take a closer look.";
 
-/** The cart's shelves on a phone: the parts, the eight cards a fight could offer or she has fixed, then the ones sold only here, the tile that takes a card out and the way on. */
+/** The cart's shelves on a phone: she stands on the kerb at the left of the cards, as the tail lies at their right, in sight wherever they are scrolled to; on them the parts, the eight cards a fight could offer or she has fixed, then the ones sold only here, the tile that takes a card out and the way on. */
 function PhoneShop(props: Props) {
   const m = props.model;
   const [dear, setDear] = useState(false);
   const shop = shopOf(m);
   const named = (cards: readonly ShelfCard[]) => cards.map((c) => ({ ...c, at: shelfName.card(c.face) }));
+  // The eight cards take two rows with her beside them as without her. The parts lie over her head at their full width.
+  const room = tailW(props.box), her = Math.round(room / WHEELS_BROAD.all);
   const page = (open: () => void, look: (name: string) => void) => (
-    <Page {...props} region="fence" clear align="flex-start" way={<Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />} behind={<PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} region="fence" />}>
-      {shop !== null && (
-        <>
-          <PartsForSale parts={shop.parts} phone onLook={look} />
-          <Offered zone={ZONE.shop} size={LISTED.phone} take={LOOK_TAP} onLook={look} cards={named([...shop.offered, ...shop.fixed])} />
-          <div className="row" style={{ gap: 2 * PHONE.gap, justifyContent: "center", alignItems: "flex-start", flexShrink: 0, width: "100%" }}>
-            <WheelsAtTheCart shop={shop} tall={SMALL.h} dear={dear} />
-            <TurnedUp o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} side="row" />
-            <Offered zone={ZONE.shop} size={LISTED.phone} take={`${LOOK_TAP} No fight offers it.`} onLook={look} cards={named(shop.only)} wide={false} />
-            {shop.takesOut && <TakeOutTile takeOut={shop.takeOut} size={SMALL} onOpen={open} />}
-          </div>
-        </>
-      )}
-    </Page>
+    <>
+      <Page {...props} region="fence" clear align="flex-start" way={<Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />} behind={<PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} region="fence" />}>
+        {shop !== null && (
+          <>
+            <PartsForSale parts={shop.parts} phone onLook={look} />
+            <div className="col" style={{ width: "100%", boxSizing: "border-box", paddingLeft: room - PHONE.edge, gap: PHONE.gap, flexShrink: 0 }}>
+              <Offered zone={ZONE.shop} size={LISTED.phone} take={LOOK_TAP} onLook={look} cards={named([...shop.offered, ...shop.fixed])} />
+              <div className="row" style={{ gap: 2 * PHONE.gap, justifyContent: "center", alignItems: "flex-start", flexShrink: 0, width: "100%" }}>
+                <TurnedUp o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} side="row" />
+                <Offered zone={ZONE.shop} size={LISTED.phone} take={`${LOOK_TAP} No fight offers it.`} onLook={look} cards={named(shop.only)} wide={false} />
+                {shop.takesOut && <TakeOutTile takeOut={shop.takeOut} size={SMALL} onOpen={open} />}
+              </div>
+            </div>
+          </>
+        )}
+      </Page>
+      <WheelsAtTheCart shop={shop} tall={her} dear={dear} turned style={{ position: "absolute", left: 0, bottom: kerbH(props.box) }} />
+    </>
   );
   return shop === null ? page(() => undefined, () => undefined) : <ShopWithDeck shop={shop} room={props.box.size} foot={kerbH(props.box)} onDear={setDear} page={page} />;
 }
