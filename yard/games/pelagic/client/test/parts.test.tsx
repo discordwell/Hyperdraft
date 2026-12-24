@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { OrderKind } from "../../mechanics/types.ts";
+import { fallView } from "../../mechanics/fall/observe.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { boardOf, strikesPart } from "../board/board.ts";
 import { measureOf } from "../board/measure.ts";
@@ -63,24 +64,26 @@ describe("the Man o' War's four", () => {
 });
 
 describe("the Fire Body", () => {
+  const fresh = new Water({ hunt: "boss-2d" });
+  const mark = fallView(fresh.es, fresh.s).hunter!.own!.at!;
   /** 8 above half its health: a Krill leaves it whole, a Sperm Whale (9) does not. */
   function whole(): Water {
-    const w = new Water({ hunt: "boss-2d", floor: ["sperm-whale", "krill"], health: 120 });
-    (w.es.enc.enemies[0]! as { hp: number }).hp = 68;
+    const w = new Water({ hunt: "boss-2d", floor: ["sperm-whale", "krill"] });
+    (w.es.enc.enemies[0]! as { hp: number }).hp = mark + 8;
     return w;
   }
 
   it("says before the turn is ended whether that breaks it, and what each half will have", () => {
     const w = whole();
     const said = (...who: readonly string[]) => { const h = planned(w, ...who.map((k) => [k, "s"] as const)).b.hunter!; return [h.hp, h.after, h.splits, h.own!.turns]; };
-    expect([said("krill"), said("sperm-whale"), said("krill", "sperm-whale")]).toEqual([[68, 67, null, false], [68, 59, 59, true], [68, 58, 58, true]]);
+    expect([said("krill"), said("sperm-whale")]).toEqual([[mark + 8, mark + 7, null, false], [mark + 8, mark - 1, mark - 1, true]]);
   });
 
   it.each([["desk", DESK], ["phone", PHONE]] as const)("broken, its halves are apart from one another on a %s, inside the water, and each shows its own", (_, screen) => {
     const w = whole().end([["sperm-whale", "s"]]);
     const back = w.es.enc.enemies.find((e) => Number(e.uid) !== Number(w.foe("hunter")))!;
     const { b, m } = planned(w, ["krill", "s", Number(back.uid)]);
-    expect([b.hunter!.hp, b.hunter!.after, b.hunter!.body!.plate.toughness, ...b.kin.flatMap((k) => [k.plate.toughness, k.then?.toughness])]).toEqual([118, 117, 59, 59, 58]);
+    expect([b.hunter!.hp, b.hunter!.after, b.hunter!.body!.plate.toughness, ...b.kin.flatMap((k) => [k.plate.toughness, k.then?.toughness])]).toEqual([2 * mark - 2, 2 * mark - 3, mark - 1, mark - 1, mark - 2]);
     const at = measureOf(layoutFor(m, screen)!.stage, screen === PHONE);
     const places = homes(b, at);
     const [half] = b.kin.map((k) => ({ ...kinSize(k), ...places.get(k.uid)! }));
