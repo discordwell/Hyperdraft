@@ -28,11 +28,11 @@ export const sunk: Call = {
       behind(g, art, near) {
         const from0 = on(0, 0), dark = mix(0.1, 0.62, soft(0, AT.there, t)), list = art(LIST.picture), stone = (x: number, y: number, w: number, h: number, lit: number): void => { g.filter = `brightness(${lit.toFixed(2)})`; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.drawImage(list, 0, 0, LIST.w, LIST.h); g.restore(); };
         g.save(); g.translate(from0.x, from0.y); g.scale(k, k);
-        stone(0, 0, LIST.w, LIST.h, dark); const [x, y, w, h] = LIST.hers; stone(x - 14, y, w + 14, h + 28, mix(dark, 1.08, soft(AT.stands, AT.there, t)));
+        stone(0, 0, LIST.w, LIST.h, dark); const [x, y, w, h] = LIST.hers; stone(x - 14, y, w + 14, h + 28, mix(dark, 0.96, soft(AT.stands, AT.there, t)));
         // The line goes through her, and is hot where it is being cut.
         const [l, r, high_] = LIST.line, cut = soft(AT.there, 1130, t), tip = mix(l, r, cut);
         if (cut > 0) {
-          g.filter = 'none'; g.lineCap = 'butt'; for (const [wide_, colour, down] of [[4.4, '#221c1c', 0], [1.8, '#c9a55f', 0.6]] as const) { g.strokeStyle = colour; g.lineWidth = wide_; g.beginPath(); g.moveTo(l, high_ + down); g.lineTo(tip, high_ + down); g.stroke(); }
+          g.filter = 'none'; g.lineCap = 'butt'; for (const [wide_, colour, down] of [[6, '#1a1414', 0], [3, '#e2b962', 0.6]] as const) { g.strokeStyle = colour; g.lineWidth = wide_; g.beginPath(); g.moveTo(l, high_ + down); g.lineTo(tip, high_ + down); g.stroke(); }
           const hot = 1 - soft(1130, 1700, t), tail = g.createLinearGradient(tip - 90, 0, tip, 0); tail.addColorStop(0, 'rgba(255,190,90,0)'); tail.addColorStop(1, `rgba(255,232,180,${hot.toFixed(3)})`); g.globalCompositeOperation = 'lighter'; g.strokeStyle = tail; g.lineWidth = 3; g.beginPath(); g.moveTo(Math.max(l, tip - 90), high_); g.lineTo(tip, high_); g.stroke();
           const glow = g.createRadialGradient(tip, high_, 0, tip, high_, 26); glow.addColorStop(0, `rgba(255,236,190,${(0.95 * hot).toFixed(3)})`); glow.addColorStop(1, 'rgba(255,170,70,0)'); g.fillStyle = glow; g.fillRect(tip - 26, high_ - 26, 52, 52); g.globalCompositeOperation = 'source-over';
         }
