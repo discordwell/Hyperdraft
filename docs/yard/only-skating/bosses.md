@@ -504,7 +504,8 @@ where the blow's numbers are (`PLANK`); their health is in `content/act2.ts`.
 - **What she sees as she plays:** over the head of the one his number, over the other a sword struck out. LAND has the
   blow that comes back after it, with who it is, on each of the two, and while she points at one of them the number stands
   over the head of whoever that landing has hit her.
-- **With one down** all that the other has left is more: the great blow is the one after the first of them falls.
+- **When one is down** the other hits for 12, and 1 more for each 40 health he has left: the great blow is the one after the
+  first of them falls. The line under the folded sign says it so, with the numbers of the difficulty she plays.
 - **It asks a small deck** to land on the one who is up in number, a little each turn, so that they stay near each other.
   **It asks a big deck** to have Block for the other's blow in the turn its great landing fells the first.
 - **They are over when both are down.** Nobody has to go first.

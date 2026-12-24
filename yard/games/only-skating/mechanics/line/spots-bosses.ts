@@ -528,8 +528,9 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // goes under their plank. Their two places are the fight's own first two, so it is known which end is empty.
   "a2-plank": {
     says: (hard) => `Whoever has more health left hits you: ${PLANK.level[+hard]}, plus 1 for each ${PLANK.each[+hard]} he has more.`,
-    rule: (hard) => `As your turn ends one of the two hits you: whoever has more health left, for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has more than his brother. The other does nothing. While they are level it is the left one, for ${PLANK.level[+hard]}. What is left of a landing never goes on into a brother, only into whoever else is there. With one of them down, the other has all he has left more. Block stops it. It is over when both are down.`,
-    more: "The other does nothing, and what's left of a landing never goes on into him. Block stops the blow, and with one of them down all the other has left is more.",
+    rule: (hard) => `As your turn ends one of the two hits you: whoever has more health left, for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has more than his brother. The other does nothing. While they are level it is the left one, for ${PLANK.level[+hard]}. What is left of a landing never goes on into a brother, only into whoever else is there. When one is down, the other hits you for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has left. Block stops it. It is over when both are down.`,
+    // The number for when one is down is in a sentence of its own: "with one of them down all the other has left is more" had to be read twice (2026-12-24, somebody new).
+    more: (hard) => `When one is down, the other hits you for ${PLANK.level[+hard]}, plus 1 for each ${PLANK.each[+hard]} health he has left. Block stops it, and what's left of a landing never goes on into a brother.`,
     name: "Level them",
     thing: "plank",
     // The blow stands over whoever strikes it.
