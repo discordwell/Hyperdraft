@@ -3,4 +3,10 @@
 // have room for half of it.
 
 export const grown = (size: string, most = 16): string => `calc(${size} + min(${size}, ${most}px) * var(--text-more, 0))`;
-export const grownOnPhone = (size: string): string => grown(size, 8);
+export const grownOnPhone = (size: string): string => grown(size, HALF);
+const HALF = 8;
+
+/** The same as a number, for a page that lays itself out by the size of its words: the size it would have them at, for how large the player has them. */
+export type Grows = (px: number, phone: boolean) => number;
+export const asItIs: Grows = (px) => px;
+export const growsBy = (more: number): Grows => (px, phone) => px + Math.min(px, phone ? HALF : 16) * more;

@@ -23,7 +23,7 @@ import { alone } from "../stage/castnow.ts";
 import { HERO } from "../table.tsx";
 import { takenBack } from "./back.ts";
 import type { Frame } from "./frame.ts";
-import { frameOf, roomFrom, wholeOf } from "./frame.ts";
+import { frameOf, isLow, roomFrom, wholeOf } from "./frame.ts";
 import { useCounted, usePace } from "./goes.tsx";
 import { grownOf } from "./kept.tsx";
 import type { Tab } from "./leather.ts";
@@ -86,7 +86,7 @@ export function Binding(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> 
 
 /** The frame's sizes for what stands in it or beside it: the drawers and the wiki are no children of a page. */
 export const Sizes = (props: { readonly box: Box }): ReactNode => { const box = wholeOf(props.box); return <style>{sizes(frameOf(box), roomFrom(box.size))}</style>; };
-const sizes = (f: Frame, from: number): string => `:root { --k: ${f.k}px; --f-from: ${from}px; --f-left: ${f.margin}px; --f-right: ${f.edge}px; --f-top: ${f.head}px; --f-leaves: ${f.leaves}px; --f-board: ${f.board}px; ${Object.entries(f.tabs).map(([id, t]) => `--f-top-${id}: ${t.top}px; --f-w-${id}: ${t.w}px; --f-h-${id}: ${t.h}px;`).join(" ")} ${f.phone && f.tabs.deck.h < 70 ? `--f-deck-word: none; --f-tab-sign: ${f.tabs.map.h < 48 ? 21 : 27}px;` : ""} }`;
+const sizes = (f: Frame, from: number): string => `:root { --k: ${f.k}px; --f-from: ${from}px; --f-left: ${f.margin}px; --f-right: ${f.edge}px; --f-top: ${f.head}px; --f-leaves: ${f.leaves}px; --f-board: ${f.board}px; ${Object.entries(f.tabs).map(([id, t]) => `--f-top-${id}: ${t.top}px; --f-w-${id}: ${t.w}px; --f-h-${id}: ${t.h}px;`).join(" ")} ${isLow(f) ? `--f-gap: ${LOW.gap}px; --f-purse: ${LOW.purse}px; --f-jars: ${LOW.jars}px; --f-deck-word: none; --f-tab-sign: ${f.tabs.map.h < 48 ? 21 : 27}px;` : ""} }`;
 
 /** The number of the leaf: the stop she is at, counted through all the acts. */
 function leafOn(run: Run): number {
@@ -150,7 +150,7 @@ function Hers(props: { readonly o: Observation; readonly f: Frame; readonly figh
   // Where they do not fit two by two on a desk they stand three by three.
   const small = !f.phone && relics.length + 2 * waits > cells;
   // On a phone with much waiting for her it stands closer, over the one badge of her relics; what there is no room for is in the drawer that opens (kept.tsx). Her relics lay under the way back (2026-12-24).
-  const free = freeOn(f) - (relics.length > 0 ? CELL + 6 : 0), high = f.phone && !all && waits > 0 ? Math.max(26, Math.min(CELL - 1, Math.floor(free / waits) - 1)) : undefined;
+  const free = freeOn(f) - (relics.length > 0 ? CELL + 1 + setOn(f).gap : 0), high = f.phone && !all && waits > 0 ? Math.max(26, Math.min(CELL - 1, Math.floor(free / waits) - 1)) : undefined;
   return (
     <>
       {!fight && <Waiting of={o} {...(high === undefined ? {} : { high, most: Math.max(1, Math.floor(free / (high + 1))) })} />}
@@ -167,10 +167,13 @@ function Hers(props: { readonly o: Observation; readonly f: Frame; readonly figh
   );
 }
 /** What a badge takes of a phone's margin, where they begin there, under her jars, and how much farther her relics stand from what waits than from each other; from there to the way back they have the room. */
-const CELL = 45, UNDER_JARS = 175, BETWEEN = 4;
-const freeOn = (f: Frame): number => f.tabs.undo.top - UNDER_JARS + 1;
+const CELL = 45;
+/** What is between the things in a phone's margin, how high her purse and her jars are there, and where what is under them begins; and the same on a low page, where they stood under the way back. */
+const HIGH = { gap: 5, purse: 44, jars: 44, under: 175 }, LOW = { gap: 2, purse: 36, jars: 28, under: 142 };
+const setOn = (f: Frame): typeof HIGH => (isLow(f) ? LOW : HIGH);
+const freeOn = (f: Frame): number => f.tabs.undo.top - setOn(f).under + 1;
 /** How many of them there is room for: on a phone's page one under the other, in its fight two beside her purse. */
-const roomIn = (f: Frame, fight: boolean, both: boolean): number => (f.phone ? (fight ? 2 : Math.floor((freeOn(f) - (both ? BETWEEN : 0)) / CELL)) : 2 * Math.floor((f.leaf.h / f.k - 330) / 53));
+const roomIn = (f: Frame, fight: boolean, both: boolean): number => (f.phone ? (fight ? 2 : Math.floor((freeOn(f) - (both ? setOn(f).gap - 1 : 0)) / CELL)) : 2 * Math.floor((f.leaf.h / f.k - 330) / 53));
 
 function Badge(props: { readonly art: string; readonly name: string; readonly says: string; readonly page: string; readonly n: string | undefined; readonly nth: number }) {
   const tip = useTipOn({ title: props.name, line: props.says }, props.says, { page: props.page });
