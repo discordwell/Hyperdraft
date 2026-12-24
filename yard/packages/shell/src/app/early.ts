@@ -335,6 +335,8 @@ const PICTURE_MS = 500;
  * picture back that was already there, a quarter of a second at the middle and over a second on a busy machine (ADDENDUM-289).
  */
 export function startScript(root: HTMLElement): void {
+  // The link is the page's last word (node/early.ts), and this runs just before it is read.
+  if (document.readyState === "loading") return addEventListener("DOMContentLoaded", () => startScript(root), { once: true });
   const link = document.querySelector<HTMLLinkElement>(`link[${LATER}]`);
   if (link === null) return;
   let begun = false;
