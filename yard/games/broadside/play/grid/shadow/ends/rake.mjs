@@ -1,11 +1,11 @@
 // THE RAKE: an ice harvester with a huge arm on each side that crushes whatever it flies over. Break one arm off in a single turn, and it can only turn to that side. (The owner's side, 24 December 2026, in these words.)
-// Under an arm is: the two bays from his bow on, three spaces out from his hull. It crushes as he goes and as he swings, and not while he lies still: whoever lay under it has struck by then. Torpedoes and mines lie lower. His own ships he lets through.
+// Under an arm is: the two bays from his bow on, three spaces out from his hull. It crushes as he goes and as he swings, and not while he lies still: whoever lay under it has struck by then. Over her great ship it goes as well, and she loses hull for it, once a turn. Torpedoes and mines lie lower. His own ships he lets through.
 // With both arms gone he is level again and turns to either side.
-import { B, D, W, breaks, cell, her, swings } from '../core.mjs'
+import { B, D, W, breaks, cell, her, loses, say, swings } from '../core.mjs'
 import { lose } from '../ships.mjs'
 
-/** breaks: so much has to reach the side of an arm in one turn, armor counted in; a bow that goes into that side does it too. */
-export const RULE = { breaks: 8 }
+/** breaks: so much has to reach the side of an arm in one turn, armor counted in; a bow that goes into that side does it too. takes: so much hull an arm that goes over her great ship costs her in a turn, past any armor. */
+export const RULE = { breaks: 8, takes: 2 }
 const ALONG = [-1, 0, 1, 2, 3], OUT = [2, 3, 4], SIDES = ['port', 'starboard']
 /** The cells under the arms that he still has: arms is [port, starboard]. */
 export const under = (h, arms = h.bound.arms) => arms.flatMap((on, i) => (on ? ALONG.flatMap((t) => OUT.map((o) => cell(h, t, i ? o : -o))) : []))
@@ -18,7 +18,8 @@ function passes(h, by) {
 export const rake = {
   begins(s) { s.him.bound = { arms: [1, 1] } },
   went(s, was, by) {
-    const h = s.him, on = passes(h, by), had = h.bound.over?.turn === s.turn ? h.bound.over.cells : []; h.bound = { ...h.bound, over: { turn: s.turn, cells: [...new Set([...had, ...on])] } }
+    const h = s.him, on = passes(h, by), last = h.bound.over?.turn === s.turn ? h.bound.over : { cells: [], hers: 0 }, hers = B.nums(her(s)).filter((n) => on.has(n)); h.bound = { ...h.bound, over: { turn: s.turn, cells: [...new Set([...last.cells, ...on])], hers: last.hers || +!!hers.length } }
+    if (hers.length && !last.hers) { const n = hers[hers.length >> 1]; say({ t: 'hit', by: 'arm', to: 'me', cell: [n % W, Math.floor(n / W)], bay: -1, dmg: loses(s, RULE.takes), n: RULE.takes, stopped: 0, his: 1 }) }
     for (const p of s.ships.slice()) if (p.card !== 'claw' && on.has(p.y * W + p.x)) lose(s, p, 'crushed')
     breaks(s, (n) => on.has(n))
   },

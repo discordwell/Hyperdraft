@@ -35,7 +35,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useFoePicture } from "../../../packages/shell/src/ui/Foe.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, OtherButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { DealOffer, RUN_DEAL_H, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -1604,7 +1604,7 @@ function Ending(props: Dressed) {
       <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...quiet }} onClick={() => props.send({ kind: "title" })}>
         {from !== null && gateAsked() !== null ? "OTHER DECKS" : "TITLE SCREEN"}
       </TipButton>
-      {from === null && <ChooseButton send={props.send} deals={!offer} style={quiet} />}
+      {from === null && o !== null && <OtherButton difficulty={o.run.difficulty} style={quiet} />}
       {again}
     </span>
   );

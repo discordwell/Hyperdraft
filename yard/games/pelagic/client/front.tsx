@@ -10,16 +10,12 @@
 // renders. A press made there is kept, and is made again once the script stands.
 
 import type { CSSProperties } from "react";
-import { useEffect, useRef, useState } from "react";
-import type { Difficulty, GameShape } from "../../../packages/shell/src/game.ts";
-import { GoesOn } from "../../../packages/shell/src/app/GoesOn.tsx";
-import { RecordNotice, difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
+import { useEffect, useRef } from "react";
+import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
+import { StartLine, useStarts } from "../../../packages/shell/src/app/Starts.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
-import type { Store } from "../../../packages/shell/src/app/store.ts";
+import { START_CONTROL } from "../../../packages/shell/src/app/starts.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
-import { askLesson, hasPlayed, lessonKey, lessonLeft } from "../../../packages/shell/src/lesson/play.ts";
-import { givesUpLine } from "../../../packages/shell/src/session/past.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
@@ -31,23 +27,7 @@ import { p } from "../skin/palette.ts";
 import { WAYS } from "./ways.made.ts";
 
 type WayId = keyof typeof WAYS;
-export const CONTROL = { regular: "new-regular", hard: "new-hard", tutorial: "lesson" } as const satisfies Readonly<Record<WayId, string>>;
-const ORDER = ["regular", "hard", "tutorial"] as const;
-
-/** How soon after the first press on a start a second is no answer to what it asks: a double click gave up a run nobody meant to give up. */
-const SOON_MS = 350;
-
-/** The start that was pressed over a run that waits, and when. */
-export type Asked = { readonly on: Difficulty; readonly at: number } | null;
-/** What a press on a start comes to: the run, or the question before it while a run waits. */
-export const answered = (asked: Asked, on: Difficulty, at: number, waits: boolean): Asked | "begins" =>
-  !waits ? "begins" : asked?.on !== on ? { on, at } : at - asked.at < SOON_MS ? asked : "begins";
-
-/** The shell lays the lesson over the first hunt of a browser that has not had it, and he pressed a run and no tutorial. */
-export function startRun(store: Store<GameShape>, difficulty: Difficulty): void {
-  if (!lessonLeft(store)) store.deviceStore()?.setItem(lessonKey(store.game.ns), "skipped");
-  store.send({ kind: "newRun", difficulty, variant: store.getSnapshot().shell.variant });
-}
+export const CONTROL = START_CONTROL;
 
 const SHADE = `text-shadow: 0 1px 6px ${p.ink};`;
 export const DRESS = `
@@ -66,14 +46,16 @@ export const DRESS = `
 [data-way] { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0; border: none; background: none; box-shadow: none; color: var(--paper); font-size: 22px; line-height: 1; cursor: pointer; }
 [data-front="phone"] [data-way] { font-size: 17px; }
 [data-way] > span { position: relative; width: 100%; aspect-ratio: 4 / 3; transform-origin: 50% 70%; transition: scale 170ms cubic-bezier(.3, 1.6, .5, 1); }
-[data-way]:is(:hover, :focus-visible, [data-asks]) > span { scale: 1.1; }
+[data-way]:is(:hover, :focus-visible, [data-asking]) > span { scale: 1.1; }
 [data-way]:not(:focus-visible) { outline: none !important; }
 [data-way]:active > span { scale: 1.02; transition-duration: 60ms; }
 [data-way] > span > i { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
 [data-way] > b { box-sizing: border-box; margin-top: 2px; padding: 6px 12px 5px; border: 2.5px solid transparent; border-radius: 999px; font-weight: inherit; white-space: nowrap; ${SHADE} }
 [data-way]:is(:hover, :focus-visible) > b { border-color: currentColor; }
-[data-way]:is([data-lit], [data-asks], [data-kept-press]) > span::before { content: ""; position: absolute; inset: -14%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--hot) 82%, transparent) 30%, color-mix(in srgb, var(--hot) 34%, transparent) 66%, transparent); }
-[data-way]:is([data-lit], [data-asks], [data-kept-press]) > b, [data-region="title"] [data-control="continue"] { background: var(--hot); color: var(--on-hot); border-color: var(--hot); text-shadow: none; }
+[data-way] > small { margin-top: 4px; font-size: 17px; line-height: 1.2; text-wrap: balance; text-transform: none; letter-spacing: 0; ${SHADE} }
+[data-front="phone"] [data-way] > small { font-size: 15px; line-height: 1.1; margin-top: 0; }
+[data-way]:is([data-lit], [data-asking], [data-kept-press]) > span::before { content: ""; position: absolute; inset: -14%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--hot) 82%, transparent) 30%, color-mix(in srgb, var(--hot) 34%, transparent) 66%, transparent); }
+[data-way]:is([data-lit], [data-asking], [data-kept-press]) > b, [data-region="title"] [data-control="continue"] { background: var(--hot); color: var(--on-hot); border-color: var(--hot); text-shadow: none; }
 /* A press made before the script is the one that is lit, and breathes until its run comes. */
 [data-region="ways"]:has([data-kept-press]) [data-lit]:not([data-kept-press]) > b { background: none; color: inherit; border-color: transparent; ${SHADE} }
 [data-region="ways"]:has([data-kept-press]) [data-lit]:not([data-kept-press]) > span::before { content: none; }
@@ -140,10 +122,6 @@ const Picture = ({ id }: { readonly id: WayId }) => (
   </span>
 );
 
-const NAMES: Readonly<Record<WayId, { readonly label: string; readonly title: string }>> = {
-  regular: { label: "REGULAR", title: "Regular" }, hard: { label: "HARD", title: "Hard" }, tutorial: { label: "TUTORIAL", title: "Tutorial" },
-};
-
 /** How wide the name and one start's picture are: on a phone what the words' part of it leaves beside the small buttons, and under the name and over a finger's line of words. */
 function wide(phone: boolean, size: { readonly w: number; readonly h: number }, waits: boolean): { readonly name: number; readonly way: number } {
   if (!phone) return { name: 520, way: Math.round(Math.min(184, size.w * 0.108)) };
@@ -151,46 +129,22 @@ function wide(phone: boolean, size: { readonly w: number; readonly h: number }, 
   return { name: Math.round(Math.max(120, Math.min(204, across - 286))), way: Math.round(Math.max(72, Math.min(152, high, (across - 28) / 3))) };
 }
 
-export function Front(props: { readonly phone: boolean; readonly size: { readonly w: number; readonly h: number }; readonly browser: boolean }) {
-  const { phone, browser } = props;
+export function Front(props: { readonly phone: boolean; readonly size: { readonly w: number; readonly h: number } }) {
+  const { phone } = props;
   const store = useStore();
   const { shell } = useSnap();
   const { words } = store.game;
-  const going = goingOn(shell.save);
-  const waits = going?.first === true;
-  const { name: nameWide, way } = wide(phone, props.size, waits);
+  const { onward, ending, regular, hard, tutorial } = useStarts();
+  const waits = onward !== null;
+  const { name: nameWide, way: wayWide } = wide(phone, props.size, waits);
   const box = useEyes(levelOf(shell.settings.motion) !== "off");
-
-  /** Till it is pressed again or left. */
-  const [asks, setAsks] = useState<Asked>(null);
-  useEffect(() => {
-    if (asks === null) return;
-    const keeps = (e: KeyboardEvent): void => void (e.key === "Escape" && (e.preventDefault(), setAsks(null)));
-    window.addEventListener("keydown", keeps);
-    return () => window.removeEventListener("keydown", keeps);
-  }, [asks]);
-  const givesUp = store.givesUp();
-
-  const press = (difficulty: Difficulty, at: number): void => {
-    const now = answered(asks, difficulty, at, givesUp !== null);
-    if (now === "begins") startRun(store, difficulty);
-    else setAsks(now);
-  };
-
-  /** The one he most likely wants. How hard he plays the page before the script cannot tell, but where it stands for a run already asked for (`newRun`; packages/shell/src/app/newest.ts). */
-  const likely: WayId | null = !browser && shell.screen === "newRun" ? store.lastDifficulty : !hasPlayed(store) && !lessonLeft(store) ? "tutorial" : browser ? store.lastDifficulty : null;
-  const lit = waits || asks !== null ? null : likely;
-  const says = (id: WayId): string => (id === "tutorial" ? "Shows how to play, one move at a time. Leave it whenever you like." : difficultyLine(words, id));
+  const ways = [regular, hard, tutorial].filter((w) => w !== null);
 
   const beside = (
     <div data-region="beside">
-      {going?.first === false && (
-        <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => store.send({ kind: "continue" })}>
-          {going.label}
-        </TipButton>
-      )}
-      {store.story && !(phone && going?.first === false) && (
-        <TipButton words={{ title: "The story", line: "Shows how it begins." }} data-control="story" onClick={() => (store.send({ kind: "newRunPage" }), store.openIntro())}>
+      {ending !== null && <button {...ending.button}>{ending.word}</button>}
+      {store.story && !(phone && ending !== null) && (
+        <TipButton words={{ title: "The story", line: "Shows how it begins." }} data-control="story" onClick={() => store.openIntro()}>
           THE STORY
         </TipButton>
       )}
@@ -207,32 +161,24 @@ export function Front(props: { readonly phone: boolean; readonly size: { readonl
     <div ref={box} data-region="title" data-front={phone ? "phone" : "desk"} {...(levelOf(shell.settings.motion) === "off" ? {} : { "data-moves": "" })}>
       {phone ? <header>{name}{beside}</header> : name}
       <p data-words="story">{words.hook}</p>
-      {waits && (
-        <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => store.send({ kind: "continue" })}>
-          {going.label}
-          <GoesOn going={going} />
-        </TipButton>
+      {onward !== null && (
+        <button {...onward.button}>
+          {onward.word.toUpperCase()}
+          <StartLine way={onward} />
+        </button>
       )}
-      <div data-region="ways" role="group" aria-label="Start a run, or the tutorial" onPointerLeave={(e) => e.pointerType === "mouse" && setAsks(null)} style={{ "--way": `${way}px` } as CSSProperties}>
-        {ORDER.map((id) => (
-          <TipButton
-            key={id}
-            words={{ title: NAMES[id].title, line: says(id) }}
-            data-way={id}
-            data-control={CONTROL[id]}
-            {...(lit === id ? { "data-lit": "" } : {})}
-            {...(asks?.on === id ? { "data-asks": "" } : {})}
-            {...(id === "tutorial" ? {} : { "data-move-on": "start" })}
-            onClick={(e) => (id === "tutorial" ? askLesson(store) : press(id, e.timeStamp))}
-          >
-            <Picture id={id} />
-            <b>{asks?.on === id ? "PRESS AGAIN" : NAMES[id].label}</b>
-          </TipButton>
+      <div data-region="ways" role="group" aria-label="Start a run, or the tutorial" style={{ "--way": `${wayWide}px` } as CSSProperties}>
+        {ways.map((way) => (
+          <button key={way.id} data-way={way.id} {...way.button}>
+            <Picture id={way.id as WayId} />
+            <b>{way.word.toUpperCase()}</b>
+            {way.rests !== null && <small>{way.rests}</small>}
+          </button>
         ))}
       </div>
       {waits && (
         <p data-region="gives-up" role="status">
-          {asks !== null && givesUp !== null && givesUpLine(givesUp)}
+          {ways.find((w) => w.asking)?.asks}
         </p>
       )}
       {!phone && beside}

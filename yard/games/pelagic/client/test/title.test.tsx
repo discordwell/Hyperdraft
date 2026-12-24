@@ -8,10 +8,10 @@ import { quietMarkup } from "../../../../packages/shell/node/early.ts";
 import type { GameShape, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { askLesson, lessonDue } from "../../../../packages/shell/src/lesson/play.ts";
 import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
-import { Front, answered, startRun } from "../front.tsx";
+import { beginOn } from "../../../../packages/shell/src/app/starts.ts";
+import { Front } from "../front.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { Title } from "../title.tsx";
@@ -24,7 +24,7 @@ function browser(): () => Store<GameShape> {
 }
 /** The controls on the title in order, and which is lit. */
 function title(store: Store<GameShape>): { readonly controls: readonly string[]; readonly lit: readonly string[] } {
-  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Front, { phone: false, size: { w: 1665, h: 900 }, browser: true })));
+  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Front, { phone: false, size: { w: 1665, h: 900 } })));
   const all = html.match(/<button[^>]*>/g) ?? [], name = (b: string) => /data-control="([^"]*)"/.exec(b)![1]!;
   return { controls: all.map(name), lit: all.filter((b) => b.includes("data-lit")).map(name) };
 }
@@ -42,30 +42,20 @@ describe("the title", () => {
   it.each(["regular", "hard"] as const)("has the tutorial lit for one who never played, and %s begins with no lesson over it", (difficulty) => {
     const store = browser()();
     expect(title(store)).toEqual({ controls: ["new-regular", "new-hard", "lesson", "settings", "rules"], lit: ["lesson"] });
-    startRun(store, difficulty);
-    expect([store.getSnapshot().shell.screen, store.lastDifficulty, lessonDue(store, store.obs()!)]).toEqual(["game", difficulty, false]);
+    beginOn(store, difficulty);
+    expect([store.getSnapshot().shell.screen, store.lastDifficulty, store.inTutorial()]).toEqual(["game", difficulty, null]);
   });
 
   it("has a run lit once the tutorial was left", () => {
     const store = browser()();
-    askLesson(store);
+    store.openTutorial();
     store.lesson()!.buttons.find((b) => b.is === "skip")!.go();
     expect([store.getSnapshot().shell.screen, title(store).lit]).toEqual(["title", ["new-regular"]]);
   });
 
-  it("has CONTINUE first over a run that waits, and nothing else lit", () => {
+  it("has CONTINUE first over a run that waits, and lit alone", () => {
     const open = browser();
-    startRun(open(), "hard");
-    expect(title(open())).toEqual({ controls: ["continue", "new-regular", "new-hard", "lesson", "settings", "rules"], lit: [] });
-  });
-
-  it("gives up a run that waits only at a second press on the same start, which is no double click", () => {
-    expect(answered(null, "hard", 1000, false)).toBe("begins");
-    const asked = answered(null, "hard", 1000, true);
-    expect(asked).toEqual({ on: "hard", at: 1000 });
-    if (asked === "begins") throw new Error("it began");
-    expect(answered(asked, "hard", 1200, true)).toBe(asked);
-    expect(answered(asked, "regular", 3000, true)).toEqual({ on: "regular", at: 3000 });
-    expect(answered(asked, "hard", 3000, true)).toBe("begins");
+    beginOn(open(), "hard");
+    expect(title(open())).toEqual({ controls: ["continue", "new-regular", "new-hard", "lesson", "settings", "rules"], lit: ["continue"] });
   });
 });

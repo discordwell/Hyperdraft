@@ -18,6 +18,7 @@ import { goOn } from "./saved.ts";
 import type { Deed, PartKind } from "./road/deed.ts";
 import type { RoadView } from "./road/view.ts";
 import { roadView } from "./road/view.ts";
+import { BOSS_STARTS } from "./trial.ts";
 import type { TurnEnd } from "./turn-end.ts";
 import { turnEndOf } from "./turn-end.ts";
 import { undoable, walk } from "./undo.ts";
@@ -122,6 +123,7 @@ export const engine: Engine<Shape> = {
   migrateSave: (state) => goOn(state as GameState),
   variants: VARIANTS,
   deals: dealTable(game),
+  starts: BOSS_STARTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
   observe: (state) => {

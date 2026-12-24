@@ -94,7 +94,7 @@ export function Title(props: ViewProps<Shape>) {
       <div data-her-still="" aria-hidden="true" style={{ left: x - REACH.left * tall, top: y - REACH.top * tall, width: (REACH.left + REACH.right) * tall, height: (REACH.top + REACH.bottom) * tall, ...PICTURE }} />
       {browser && <Maren key={String(still)} still={still} box={box} ink={ink} at={pointed} />}
       <div onPointerOver={onControl} onPointerLeave={gone} onFocus={onControl} onBlur={gone} style={{ position: "absolute", top: 0, bottom: 0, ...place.words, ...DRAWN_NAME }}>
-        <Front phone={box.form === "phone"} size={box.size} browser={browser} />
+        <Front phone={box.form === "phone"} size={box.size} />
       </div>
       {browser && isTrial() && <Trial />}
     </>

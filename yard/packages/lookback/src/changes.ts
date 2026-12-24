@@ -137,7 +137,9 @@ function wholeTurns<G extends GameShape>(r: Rules<G>, part: Part<G>, at: number)
       if (all === null) return [];
       const now = all.filter((x) => !did.includes(x.key));
       const cards = now.flatMap((x) => cardOf(r.engine.legal(r.engine.observe(x.on)).find((l) => l.key === x.key)?.action) ?? []);
-      const was = part.taken.filter((x) => !keys.includes(x.key));
+      // Where it only goes as far as something hidden, the turn is still open there: what he did besides and still can is not left out.
+      const open = part.ends && taken(r, part.start, keys).came !== "ended";
+      const was = part.taken.filter((x) => !keys.includes(x.key) && !(open && r.engine.step(all.at(-1)!.on, x.key).ok));
       if (was.length === 0 && now.length === 0) return [{ kind: "order", part: at, keys, was, now: all, about: [] }];
       return [{ kind: "turn", part: at, keys, was, now, about: cards.length === now.length ? cards : [] }];
     });
@@ -147,16 +149,18 @@ function wholeTurns<G extends GameShape>(r: Rules<G>, part: Part<G>, at: number)
 /** Every change there is of a part of a turn, the smallest first, some of them the same in what they come to. */
 export const everyChange = <G extends GameShape>(r: Rules<G>, part: Part<G>, at: number): readonly Change<G>[] => [...inPart(r, part, at), ...wholeTurns(r, part, at)].sort((a, b) => sizeOf(a) - sizeOf(b));
 
-/** What a part of a turn comes to on a few shuffles: what it leaves standing, how good that looks (packages/sim eval.ts), and on how many of them the player still stands. */
+/** What a part of a turn comes to on a few shuffles: what it leaves standing, how good that looks (packages/sim eval.ts), and on how many of them the player lives through the turn. */
 export type Look = { readonly same: string; readonly looks: number; readonly lives: number };
 
 export function lookAt<G extends GameShape>(r: Rules<G>, part: Part<G>, keys: readonly ActionKey[], shuffles: number): Look {
   const ended = Array.from({ length: shuffles }, (_, k) => {
-    const pack = packOf(r, taken(r, shuffled(r, part.start, k), keys).state);
-    const over = pack.screen.screen === "over" && pack.screen.result === "lost";
-    if (fightOn(pack) === null) return { same: `${over ? "lost" : "won"}|${pack.run.hp}`, value: over ? -1000 : 1000 + pack.run.hp, lives: over ? 0 : 1 };
+    const from = shuffled(r, part.start, k), to = taken(r, from, keys), pack = packOf(r, to.state);
+    const fell = (s: typeof pack): boolean => s.run.hp <= 0 || (s.screen.screen === "over" && s.screen.result === "lost");
+    // A turn that showed something hidden goes on, and nobody has lived through it yet: the rest of it as he meant it says.
+    const end = to.came === "shown" ? taken(r, from, keys, true) : to, lives = end.came === "ended" && !fell(packOf(r, end.state)) ? 1 : 0;
+    if (fightOn(pack) === null) return { same: `${fell(pack) ? "lost" : "won"}|${pack.run.hp}`, value: fell(pack) ? -1000 : 1000 + pack.run.hp, lives };
     const es = simIn(playedIn(r, part.start), pack);
-    return { same: outcomeKey(es), value: evaluate(es), lives: pack.run.hp > 0 ? 1 : 0 };
+    return { same: outcomeKey(es), value: evaluate(es), lives };
   });
   return { same: ended.map((e) => e.same).join("\n"), looks: ended.reduce((a, e) => a + e.value, 0) / ended.length, lives: ended.reduce((a, e) => a + e.lives, 0) };
 }
