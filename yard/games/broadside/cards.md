@@ -46,12 +46,13 @@ Torpedoes of one side fly past one another. A torpedo hits everything else it me
 | Scramble | 0 | 0 plain | Two flights from your deck come into your hand. (+) They cost nothing this turn |
 | Recall | 0 | 0 seldom | Every flight comes aboard now, from anywhere, and is in your hand |
 | Again | 2 | 0 old | Every ship that is out works twice this turn, and none rests after it (one ship alone does it for an order, and rests the next turn) |
-| Run Again | 1 | 2 seldom | Every torpedo of yours that is out runs twice this turn |
+| Run Again | 1 | not offered since 24 December, The Salvo has it | Every torpedo of yours that is out runs twice this turn |
 | Full Burn | 1 | 1 seldom | She goes four this turn. Her way shows it at once. A swing for the next turn can be ordered beside it (until 23 December only with the +); not in the turn she swings. (+) A ram does not stop her: she pushes him before her for what is left of the four, 2 a space past any armor. Bow against bow too, unless both burn |
 | Seal the Bays | 1 | 1 plain | Every side has 3 more armor this turn, in a fight against small foes too, where there is none; what it stops at the bow costs no plate. Nothing leaves the bays. (+) It does all the same |
 | Hold Fire | 1 | 1 seldom | No Fire this turn, but each loaded gun hits and stops one torpedo or small ship that strikes at its side, and stays loaded. Next turn her guns reach eight spaces and bring 1 more each. (+) And they stay loaded when they fire |
 | Barrel Roll | 0 | 2 plain | Her port and starboard bays change places, bow with bow and stern with stern, with all that lies in them and with the parts that hang at them. A shut bay stays shut on its new side; a Pod that was taking one begins again at the bay that comes round to it. Lit only when her two sides are not the same. (+) Each empty gun comes round loaded |
 | Jettison | 1 | 2 seldom | Every other card of the hand goes to the pile, and as the turn ends each flies out of her stern, one by one: 2 at the first foe that lies within three spaces behind her, along any of the three lanes she is wide. The nearest foe that still stands gets the next piece. It adds up to a small foe's size and against his armor like any blow; rubble stops a piece and loses that block, and a loaded Close Gun of his, or one of his guns under Hold Fire, shoots one down. A lane in which a ship of hers comes first is not used. What a part put into the hand counts too, and goes to no pile. (+) On whichever side of her one lays it |
+| No Time to Weld | 1 | 2 seldom | Whatever she hits this turn is not whole again in the next: a small foe goes on from the hits it has, and a great ship's armor that was used up on a side is used up there still. A half of The Halves keeps its losses anyway. A plate a bow has lost for good is not counted twice, and what his shutters stopped uses up nothing. (+) It goes on for as long as something of hers hits there again in every turn |
 | Swing Now | 2 | 1 old | She swings this turn. Once a fight |
 
 ## Parts (they are no cards; each gives something and takes something)
@@ -76,4 +77,4 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 | Deck Guard | Every small foe right beside her takes 1 a turn, and nobody holds a bay of hers shut | Nothing | 1 |
 | Bulkheads | One turn costs her at most 4 hull, whatever strikes (5 at first: taken 0 of 5 times; 3 for a day: the strongest part in any deck, 2.5 hull a match with guns): shots, torpedoes, mines or a ram. Dead Stop has it (the lead, 23 December) | Nothing | 1 |
 
-Cards from act 2 on: Again, Recall, Run Again, Destroyer, Long Gun, Swing Now. Of the parts Second Hangar and Throttle (Held Fire gives his own in act 1). Everything else from act 1.
+Cards from act 2 on: Again, Recall, Destroyer, Long Gun, Swing Now. Of the parts Second Hangar and Throttle (Held Fire gives his own in act 1). Everything else from act 1.

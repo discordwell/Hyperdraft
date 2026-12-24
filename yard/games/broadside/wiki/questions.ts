@@ -230,6 +230,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:jettison": [
     { id: "jettison-back", q: "Do the cards I throw out with Jettison come back?", a: `Yes. They go to the pile like a card you have laid, and come round again with the rest of the deck. Only what a part has put into your hand is gone.`, also: ["does Jettison lose my cards for good", "where do the cards go that I throw overboard", "is my hand empty after Jettison"] },
   ],
+  "c:seam": [
+    { id: "seam-one-turn-off", q: "With No Time to Weld+, does it stay open if I miss a turn?", a: `No. ${card("seam2")} keeps open only what you hit again in every turn. After one turn without a hit a small ship is whole, and so is his armor on that side.`, also: ["how long does No Time to Weld+ last", "when does his armor come back after No Time to Weld", "do I have to hit the same ship every turn"] },
+  ],
   "c:grapple": [
     { id: "grapple-off", q: "How do I get rid of the Grapple on my ship?", a: `Send a ship that hits to the ${card("grapple")}: one hit breaks it, and she goes ahead that same turn. Left alone, it lets go after ${word(num("grapple", "turns"))} turns.`, also: ["held by the Grapple, what now", "why can't my ship move", "what can break the hook on me", "if I break his Grapple, do I still move this turn"] },
     { id: "swing-waits", q: "What happens to the swing I ordered when he grapples me?", a: `It waits as long as the ${card("grapple")} holds her. In the turn in which you break it she goes ahead, and she swings the turn after.`, also: ["do I swing at once when the Grapple is gone", "is my swing lost when he holds me"] },

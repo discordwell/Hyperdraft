@@ -36,6 +36,7 @@ export const CARDS = {
   seal: { cost: 1, order: 'me', armor: 3 }, // armor: so much more on every side of her this turn, and nothing leaves her bays
   roll: { cost: 0, order: 'me' }, // her port and her starboard bays change places, with all that lies in them (core.mjs, rolls)
   jettison: { cost: 1, order: 'lanes', hits: 2, within: 3 }, // every other card of the hand flies out behind her before the torpedoes run, and each brings so much to the first foe within so many spaces (ships.mjs, scraps)
+  seam: { cost: 1, order: 'me', open: 1 }, // open: what is hit this turn is not whole again in the next, and armor that was used up there stays used up (core.mjs, keeps)
   hold: { cost: 1, order: 'me', reach: 8, adds: 1 }, // no Fire this turn, but each loaded gun stops one torpedo or small ship at its side (core.mjs, parried); next turn every gun reaches so far and brings so much more. (Until 23 December what fired then stayed loaded: ordered in 2 of 100 turns in which it lay open, for he is seldom where her guns reach)
   claw: { cost: 0, order: 'none', fly: 1, stays: 1, go: 0, hull: 1 }, // the Grapple that holds a great ship, as it hangs there: no card. Guns keep clear of it as of a flight, and whoever takes out flights takes it off
   jammed: { cost: 0, order: 'none' }, // a hold that was hit and does not open: it only lies in a hand (../../run/road.mjs)
@@ -72,6 +73,7 @@ up('over', { cost: 1 })
 up('seal', { opens: 1 }) // what lies in her bays leaves all the same
 up('roll', { reloads: 1 }) // and every empty gun comes round loaded, for no order
 up('jettison', { around: 1 }) // out of any side of her
+up('seam', { open: 2 }) // and so on, for as long as something hits there again in every turn
 up('hold', { stays: 1 }) // and what fires then stays loaded
 /** Which card it is, upgraded or not. */
 export const plain = (id) => CARDS[id]?.of ?? id
