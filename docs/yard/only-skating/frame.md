@@ -236,8 +236,11 @@ what it does to them, and what it costs her now. The splash on them says in one 
 - An end that would wipe her out has the falling skater in the plaster's place. Its number is the whole sum, more than she has: so it still adds up, and
   says how much Block she is short of. Where Bail Money pays, the price is the sign of getting up and the health she has then, in mint.
 - A landing that wins the fight has the chequered flag on ink at the strip's left end. Each foe's bar shows what the landing on him scrapes off, and
-  who falls has the sign of it on his bar. So has whoever the place takes away without a blow, whichever landing is pointed at: all the
-  Ditch's flood takes, the one who leaves the Play, those who go home.
+  who falls has the sign of it on his bar, with one more beside it for each other foe the same landing takes.
+- While she points at a landing the bars speak of that one alone. It goes over them in the order it comes to them: the number of its blow lies faint on each,
+  and who falls by it has an empty bar. Who keeps his red is not touched.
+- The sign on a bar says what does it: the falling skater is her blow, the place's own thing is its rule (the hole a Crawler goes with, the Ditch's flood, the one
+  who leaves the Play, those who go home), the debt is a Bailiff who is paid. Where the place only hurts him its thing stands beside his number.
 - While she cannot ride there is red and white tape over the tail with the sign of why.
 - Where a strip gets too narrow the part beside its price goes first, then it is drawn smaller; its word goes last, against five and more. No price lies
   under the next man's strip, and nothing over a foe lies on another's number.
@@ -375,6 +378,9 @@ A tap does what was meant or nothing, and no tap spends a card.
 - **LAND lands through an explanation that is open**, which closes with it (`LANDS_THROUGH`). RIDE ON does not: that tap only closes the words.
 - **The hand waits for the thumb.** For a moment after a card is played a tap means the card that stood there as it began, and the others set out
   only once the finger has been off (`client/hand-on.ts` `KEPT_MS`, `SETS_OUT_MS`).
+- **What she has skated is taken from behind her** (`client/roped.tsx`): on every map Lord Alabaster's rope stands across each stop she has ridden, his
+  card with the carved hand on it, and one stop behind her an Attendant with his broom has just done that one; as she rides off he comes on. Her line
+  stays whole, a stop she left out is grey print. Under the street the undercity bars a stop with its own red No, and he waits at the last one over it.
 - **The map on a phone** stands whole where its stops keep room for a thumb, and scrolls to where she is where they don't, going into the dark under an arrow at
   each edge it goes on past (`client/grid.tsx` `ON_PHONE`, `client/phone/pages.tsx` `zineSize`).
 - **A finger held long enough to ask takes nothing as it lifts**, whether the thing has words or none. Only a play of the fight that UNDO takes back
@@ -399,6 +405,8 @@ Four materials, each with one meaning: stone is hers and the page's, grip is the
 - **The dark gods' offers** (`client/offer.tsx`) are slips of ink with a violet rim, read in three steps: what she gets, who comes for it, what pays him off.
 - **A picture of the story is a page** (`client/story-page.tsx`): it goes down to the kerb, what is said lies over its foot on slips of paper, and CONTINUE is
   the tail. So are the opening's; SKIP and the rules lie on paper over the tail.
+  On a phone it is whole at the left, over the kerb, on a dark soft copy of itself, with the slips beside it over the way on:
+  nothing that tells of it lies under a word (`besideOf`).
 - **A drawer is one sheet of paper from the right** (`drawers` in `client/sheet.ts`, over the shell's own markup): its name on a band of ink with the corner's
   signs on it, ink letters, strips of paper for what can be pressed, a strip of ink for what is set. The deck and the piles are as wide as their cards ask.
 - **What is said of a thing looked at closer** lies on a strip of paper under it (`client/closer.tsx`).

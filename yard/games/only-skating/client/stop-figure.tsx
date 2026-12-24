@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import type { CaseId, Game } from "../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { game } from "../content/index.ts";
@@ -28,6 +29,12 @@ export function leadOf(room: readonly { readonly enemy: unknown }[], g: Game = g
 export function bossFoe(kase: string, g: Game = game): string | null {
   const fight = g.content.cases[kase as CaseId];
   return leadOf(fight?.waves.at(-1)?.enemies ?? fight?.enemies ?? [], g);
+}
+
+/** Whether this act ends on the Cook: its giants are his then, on the map and in a fight. In a run that was dealt another boss nobody names him (test/one-villain.test.ts). */
+export function endsOnTheCook(map: { readonly stops: readonly (Named & { readonly kind: string })[] } | null | undefined): boolean {
+  const kase = map?.stops.find((s) => s.kind === LAST_STOP)?.case;
+  return kase !== undefined && bossFoe(kase) === "cook";
 }
 
 /** A picture cut close to what it shows, so its foot is the thing's own; `dark`: somebody, and not yet known who. */
