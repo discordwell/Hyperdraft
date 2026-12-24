@@ -11,8 +11,8 @@ import { basename, dirname, join, resolve } from "node:path";
 import type { Plugin } from "vite";
 import { run, sizeIn } from "./pictures.ts";
 
-/** What one figure may cost at the most. */
-export const BUDGET = { triangles: 42_000, materials: 3, bones: 60, picture: 2048, bytes: 1_600_000 } as const;
+/** What one figure may cost at the most: what its maker's file weighs once it is made light (lighten.ts). */
+export const BUDGET = { triangles: 42_000, materials: 3, bones: 60, picture: 1536, bytes: 1_100_000 } as const;
 /** The clips it brings: how it breathes, strikes and takes a blow. One whose file names its joints (cinema/figure/joints.ts) does all three by those. */
 export const ITS_CLIPS = ["idle", "attack", "hit"] as const;
 /** Parts of which one of its kind wears one and goes without the rest: the dearest of them counts. */
@@ -26,16 +26,17 @@ const MADE = "3";
 type Lies = { buffer?: number; byteOffset?: number; byteLength: number };
 type Packed = Lies & { readonly byteStride: number; readonly count: number; readonly mode: string; readonly filter?: string };
 export type View = Lies & { byteStride?: number; extensions?: { EXT_meshopt_compression?: Packed } };
-type Texture = { readonly index: number };
+type UsesTexture = { readonly index: number };
+export type Texture = { source?: number; extensions?: { EXT_texture_webp?: { source: number }; EXT_texture_avif?: { source: number } } };
 export type Gltf = {
   buffers: { byteLength: number; extensions?: { EXT_meshopt_compression: { fallback: true } } }[];
   bufferViews: View[];
   images?: { bufferView?: number; mimeType?: string }[];
-  textures?: { source?: number; extensions?: { EXT_texture_webp?: { source: number } } }[];
+  textures?: Texture[];
   accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number; min?: number[]; max?: number[] }[];
   meshes?: { name?: string; primitives: { indices?: number; material?: number; attributes: { POSITION: number } & Record<string, number> }[] }[];
   nodes?: { extras?: { joint?: string } }[];
-  materials?: { pbrMetallicRoughness?: { baseColorTexture?: Texture; metallicRoughnessTexture?: Texture }; normalTexture?: Texture; occlusionTexture?: Texture; emissiveTexture?: Texture }[];
+  materials?: { pbrMetallicRoughness?: { baseColorTexture?: UsesTexture; metallicRoughnessTexture?: UsesTexture }; normalTexture?: UsesTexture; occlusionTexture?: UsesTexture; emissiveTexture?: UsesTexture }[];
   skins?: { joints: number[] }[];
   animations?: { name?: string }[];
   extensionsUsed?: string[];
@@ -125,6 +126,20 @@ export function closed(gltf: Gltf, bin: Buffer, instead: ReadonlyMap<View, Buffe
   return Buffer.concat([head, json, next, ...parts]);
 }
 
+/** The picture a texture of the file shows, by its number. */
+export const sourceOf = (t: Texture): number | undefined => t.extensions?.EXT_texture_avif?.source ?? t.extensions?.EXT_texture_webp?.source ?? t.source;
+/** Says of picture `i` that it is of this kind now, where it stands and where it is shown. */
+export function nowOf(gltf: Gltf, i: number, kind: "avif" | "webp"): void {
+  gltf.images![i]!.mimeType = `image/${kind}`;
+  for (const t of gltf.textures ?? []) {
+    if (sourceOf(t) !== i) continue;
+    delete t.source;
+    t.extensions = { [`EXT_texture_${kind}`]: { source: i } };
+  }
+  const used = new Set((gltf.textures ?? []).flatMap((t) => Object.keys(t.extensions ?? {})));
+  for (const list of ["extensionsUsed", "extensionsRequired"] as const) gltf[list] = [...(gltf[list] ?? []).filter((e) => !e.startsWith("EXT_texture_")), ...used];
+}
+
 /** A picture no wider than `wide`, pressed as webp; the same one where it is none. */
 export async function pictureAt(picture: Buffer, wide: number, quality: number): Promise<Buffer> {
   const size = sizeIn(picture);
@@ -137,12 +152,12 @@ export async function pictureAt(picture: Buffer, wide: number, quality: number):
 export async function withSmallPictures(glb: Buffer): Promise<Buffer> {
   const { gltf, bin } = open(glb);
   const small = new Map<View, Buffer>();
-  for (const image of gltf.images ?? []) {
+  for (const [i, image] of (gltf.images ?? []).entries()) {
     if (image.bufferView === undefined) continue;
     const view = gltf.bufferViews[image.bufferView]!, whole = bytesOf(view, bin), made = await pictureAt(whole, SMALL, QUALITY);
     if (made === whole) continue;
     small.set(view, made);
-    image.mimeType = "image/webp";
+    nowOf(gltf, i, "webp");
   }
   return closed(gltf, bin, small);
 }
@@ -173,7 +188,7 @@ export function yardFigures(cache: string): Plugin {
       if (!existsSync(file)) return null;
       const over = said.has(file) ? [] : overBudget(costsOf(readFileSync(file)));
       said.add(file);
-      if (over.length > 0) this.warn(`the figure ${basename(file)} is over what one may cost: ${over.join("; ")}`);
+      if (over.length > 0) this.warn(`the figure ${basename(file)} is over what one may cost: ${over.join("; ")} (packages/shell/bin/lighten.ts makes one light)`);
       if (query !== "url&small") return null;
       try {
         return `${await smallCopy(file, cache)}?url`;

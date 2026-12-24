@@ -2,16 +2,20 @@
 // the repository as it came, and what this makes of it goes in: every body goes through here before it goes on a stage.
 // Its names, bones, clips and surfaces stay as they are, and so do its triangles: what goes is what no screen draws.
 //
-// A body stands three to five inches high on the stage, and no page of a game shows one closer. The owner's line brings 60
-// to 90 KB a second, a body was 18 seconds of it, and the first fight has two (2026-12-24). Looked at old beside new on a
-// screen of twice the pixels: with half its triangles a wheel has corners and a helmet's edge takes the light otherwise.
+// The owner's line brings 60 to 90 KB a second, a body was 18 seconds of it, and the first fight has two (2026-12-24). Each
+// recipe is the lightest that looked the same beside the whole file on a screen of twice the pixels, in face, hands and
+// coat's edge. With half its triangles a wheel has corners and a helmet's edge takes the light otherwise.
 
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import type { Gltf, View } from "./figures.ts";
-import { bytesOf, closed, open, pictureAt } from "./figures.ts";
+import { bytesOf, closed, nowOf, open, sourceOf } from "./figures.ts";
+import { run, sizeIn } from "./pictures.ts";
 
-/** A picture is so wide at the most, and pressed so hard (webp's own measure). */
-type Picture = { readonly wide: number; readonly quality: number };
+/** A picture is so wide at the most, and pressed so hard (AV1's own measure: less is finer). */
+type Picture = { readonly wide: number; readonly hard: number };
 export type Recipe = {
   /** How finely a corner's place is kept, in bits: 12 are half a millimetre on a man. */
   readonly place: number;
@@ -24,7 +28,13 @@ export type Recipe = {
   /** How it shines, and where no light gets. */
   readonly shine: Picture;
 };
-export const RECIPE: Recipe = { place: 12, facing: 8, laid: 12, colour: { wide: 1024, quality: 80 }, bumps: { wide: 512, quality: 80 }, shine: { wide: 256, quality: 80 } };
+const FINE = { place: 12, facing: 8, laid: 12 };
+export const RECIPES = {
+  /** For whoever is only seen on a stage, half the window high at the most. */
+  stage: { ...FINE, colour: { wide: 1024, hard: 30 }, bumps: { wide: 512, hard: 30 }, shine: { wide: 256, hard: 30 } },
+  /** For whoever stands as high as the window, as on a title: under this the specks on her coat went, and the chips in her board. */
+  close: { ...FINE, colour: { wide: 1536, hard: 30 }, bumps: { wide: 1024, hard: 35 }, shine: { wide: 512, hard: 35 } },
+} satisfies Readonly<Record<string, Recipe>>;
 
 /** The bytes of a view as a stage reads them. */
 function plain(view: View, bin: Buffer): Uint8Array {
@@ -52,11 +62,28 @@ function coarser(name: string, kind: number, data: Uint8Array, count: number, st
   return { data };
 }
 
+/**
+ * A picture as AVIF, every dot with its own colour. WebP keeps one colour for four dots, and a picture of bumps or of
+ * what shines is all colour: at the same weight its dots were off by a third to two thirds more (2026-12-24).
+ */
+async function pressed(picture: Buffer, to: Picture): Promise<Buffer> {
+  const { w, h } = sizeIn(picture) ?? { w: 0, h: 0 }, share = Math.min(1, to.wide / Math.max(w, h));
+  if (w === 0) throw new Error("a picture of it is neither PNG nor WebP");
+  const folder = mkdtempSync(join(tmpdir(), "lighten-")), out = join(folder, "picture.avif");
+  try {
+    // AVIF's writer goes back to its beginning at the end, which a pipe cannot.
+    await run("ffmpeg", ["-v", "error", "-i", "-", "-vf", `scale=${Math.round(w * share)}:${Math.round(h * share)}:flags=lanczos,format=gbrp,scale=out_color_matrix=bt709:out_range=full`, "-frames:v", "1", "-c:v", "libaom-av1", "-still-picture", "1", "-crf", String(to.hard), "-b:v", "0", "-cpu-used", "4", "-pix_fmt", "yuv444p", "-color_range", "pc", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "iec61966-2-1", out], picture);
+    return readFileSync(out);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+}
+
 /** Which picture is for what, by the surfaces that have it. */
 function uses(gltf: Gltf): ReadonlyMap<number, "colour" | "bumps" | "shine"> {
   const of = new Map<number, "colour" | "bumps" | "shine">();
   const put = (at: { readonly index: number } | undefined, use: "colour" | "bumps" | "shine"): void => {
-    const texture = at === undefined ? undefined : gltf.textures?.[at.index], image = texture?.extensions?.EXT_texture_webp?.source ?? texture?.source;
+    const texture = at === undefined ? undefined : gltf.textures?.[at.index], image = texture === undefined ? undefined : sourceOf(texture);
     if (image !== undefined && !of.has(image)) of.set(image, use);
   };
   for (const m of gltf.materials ?? []) {
@@ -70,7 +97,7 @@ function uses(gltf: Gltf): ReadonlyMap<number, "colour" | "bumps" | "shine"> {
 }
 
 /** The same figure, light. */
-export async function lighten(glb: Buffer, by: Recipe = RECIPE): Promise<Buffer> {
+export async function lighten(glb: Buffer, by: Recipe): Promise<Buffer> {
   await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
   const { gltf, bin } = open(glb), parts = new Map<View, Buffer>();
   const pack = (view: View, data: Uint8Array, count: number, stride: number, mode: "ATTRIBUTES" | "TRIANGLES", filter?: "EXPONENTIAL" | "OCTAHEDRAL"): void => {
@@ -104,11 +131,11 @@ export async function lighten(glb: Buffer, by: Recipe = RECIPE): Promise<Buffer>
   }
   for (const [i, use] of uses(gltf)) {
     const image = gltf.images![i]!;
-    if (image.bufferView === undefined) continue;
-    const view = gltf.bufferViews[image.bufferView]!, whole = bytesOf(view, bin), made = await pictureAt(whole, by[use].wide, by[use].quality);
-    if (made === whole) continue;
-    parts.set(view, made);
-    image.mimeType = "image/webp";
+    if (image.bufferView === undefined || image.mimeType === "image/avif") continue;
+    const view = gltf.bufferViews[image.bufferView]!;
+    parts.set(view, await pressed(bytesOf(view, bin), by[use]));
+    nowOf(gltf, i, "avif");
   }
+  for (const list of ["extensionsUsed", "extensionsRequired"] as const) gltf[list] = [...new Set([...(gltf[list] ?? []), "EXT_meshopt_compression"])];
   return closed(gltf, bin, parts);
 }
