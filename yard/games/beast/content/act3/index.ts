@@ -295,17 +295,18 @@ const GATE_CHAIN = {
   kept: KEPT,
 } as const;
 
-/** Who comes in as his first form is shut in, for each way he fights there, and what he opens his door to. The fire stands on the first's until it has its own. */
-const RISEN: Readonly<Record<GateWay, Foe>> = { queue: "gate_two", chains: "gate_chains", fire: "gate_two" };
-const COMES_WITH: Partial<Readonly<Record<GateWay, Foe>>> = { chains: "scp_2317" };
+/** His second form, for each way he comes (ways.ts). */
+export const RISEN: Readonly<Record<GateWay, EnemyId>> = { queue: foeId("gate_two"), chains: foeId("gate_chains"), fire: foeId("gate_fire") };
+/** What he opens his door to as he comes back. */
+const COMES_WITH: Partial<Readonly<Record<GateWay, EnemyId>>> = { chains: foeId("scp_2317") };
 /** Only the first way's lets in who waits at the gate, so in no other does anybody wait there. */
-const letsIn = (way: GateWay): boolean => RISEN[way] === "gate_two";
+const letsIn = (way: GateWay): boolean => way === "queue";
 
 /** The Front Gate's own case, whose picture all three ways stand before. */
 const GATE = caseId(`${PREFIX}a3_gate`);
 
 /** What the gate's chain brings in beyond its first wave, for the art plan's rooms (`ACT_THREE_CAST`). */
-const GATE_CHAIN_KINDS: readonly EnemyId[] = [...new Set([...Object.values(RISEN), ...Object.values(COMES_WITH)])].map(foeId).concat([GATE_CHAIN.door, GATE_CHAIN.part, GATE_CHAIN.terminal, GATE_CHAIN.portal, GATE_CHAIN.spider]);
+const gateChainKinds = (way: GateWay): readonly EnemyId[] => [RISEN[way], ...(COMES_WITH[way] === undefined ? [] : [COMES_WITH[way]!]), GATE_CHAIN.door, GATE_CHAIN.part, GATE_CHAIN.terminal, GATE_CHAIN.portal, GATE_CHAIN.spider];
 
 // ---- the cases ----------------------------------------------------------------------------------------------------------
 
@@ -341,7 +342,7 @@ function caseOf(p: Piece): CaseDef {
     ...(p.calls === undefined || (p.comes !== undefined && !letsIn(p.comes)) ? (atDoor.includes("scp_1048") ? { calls: BUILDS.map(foeId) } : {}) : { calls: p.calls.map(foeId) }),
     ...(slips.length === 0 ? {} : { slips: slips.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
-    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { ...GATE_CHAIN, risen: foeId(RISEN[p.comes]), ...(COMES_WITH[p.comes] === undefined ? {} : { with: foeId(COMES_WITH[p.comes]!) }), comes: p.comes } }),
+    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { ...GATE_CHAIN, risen: RISEN[p.comes], ...(COMES_WITH[p.comes] === undefined ? {} : { with: COMES_WITH[p.comes]! }), comes: p.comes } }),
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);
@@ -578,7 +579,7 @@ export const ACT_THREE: {
 /** The things a case brings in beyond its waves: its calls (`mech.cage.calls`), and at the gate the chain (`GATE_CHAIN`). */
 function roomCalls(c: CaseDef): readonly EnemyId[] {
   const piece = ACT_THREE_PIECES.find((p) => pieceCaseId(p) === c.id);
-  return [...(piece?.calls ?? []).map(foeId), ...(piece?.kind === "boss" ? GATE_CHAIN_KINDS : [])];
+  return [...(piece?.calls ?? []).map(foeId), ...(piece?.comes === undefined ? [] : gateChainKinds(piece.comes))];
 }
 
 /** For the art plan: every thing and person the act shows, with the rooms it is in (`ACT_THREE.enemies` are all new kinds). */

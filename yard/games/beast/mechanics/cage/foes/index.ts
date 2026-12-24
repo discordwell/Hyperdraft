@@ -17,6 +17,7 @@ import { crawler } from "./crawler.ts";
 import { director } from "./director.ts";
 import { extraDog } from "./extra_dog.ts";
 import { fenceWalker } from "./fence_walker.ts";
+import { gateFire } from "./gate_fire.ts";
 import { gateGuard } from "./gate_guard.ts";
 import { gold } from "./gold.ts";
 import { guard } from "./guard.ts";
@@ -80,6 +81,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   clerk,
   typewriter,
   gate_guard: gateGuard,
+  gate_fire: gateFire,
   kennel_dog: kennelDog,
   lab_rat: labRat,
   pole,

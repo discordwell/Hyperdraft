@@ -74,9 +74,9 @@ import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
 import { CHALK, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
 import { aheadLine } from "./cage.tsx";
-import { Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
+import { Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
-import { BagLine, bagMatters, bagWords, deckSays } from "./bag.tsx";
+import { BagLine, bagMatters, deckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { HEAD, corners, underCorners, underWords, wholePicture } from "./corners.ts";
 import { gateAsked, gateStartOf } from "./gate.ts";
@@ -515,19 +515,13 @@ export function Wall(props: { readonly model: Model; readonly w: number; readonl
 function Run(props: Dressed) {
   const rest = props.model.rest;
   const heal = rest?.heal ?? null;
-  const words = healedWords(rest?.by ?? "other");
   const choice = choiceParts(props.model);
   return (
     <Page {...props} region={rest?.by === "rest" ? "rest" : "run"} style={{ isolation: "isolate" }}>
       {(room) => {
         const over = (heal !== null || choice.plain.length > 0) && (
           <>
-            {heal !== null && (
-              <span role="img" aria-label={words.chip(heal)} className="display" style={{ ...RESTED_CHIP, gap: 10, height: 48, padding: "0 16px", fontSize: 36, lineHeight: 1, pointerEvents: "none" }}>
-                <Glyph name={words.glyph} size={34} />
-                <span>+{heal}</span>
-              </span>
-            )}
+            <RestedNote heal={rest} glyph={34} style={{ gap: 10, height: 48, padding: "0 16px", fontSize: 36, lineHeight: 1 }} />
             <Plain legal={choice.plain} />
           </>
         );
@@ -761,16 +755,18 @@ export function paidTitle(p: Paid): string {
 }
 
 /**
- * The pay's sentence behind its hover: what a cell pays (as words.ts `cageLine` says it), what each here paid, and the tier's pay:
+ * The pay's sentence behind its hover: what a cell pays (as words.ts `cageLine` says it), the fullest here as the
+ * example (the row draws what each paid), and the tier's pay:
  * its range, and what this fight drew of it (LN540).
  */
 export function paidLine(p: Paid): string {
   if (p.rungs === true) return cageLine("paidRungs", p.pay)!;
-  const each = p.cells.map((c) => `a cell of ${c.heads} pays ${c.pays}`).join(", ");
+  const fullest = [...p.cells].sort((a, b) => b.heads - a.heads || b.pays - a.pays)[0];
+  const each = fullest === undefined ? "" : `: a cell of ${fullest.heads} pays ${fullest.pays}`;
   const why = p.mixed ? ", and once more for each class past its first" : "";
   const t = p.tier;
   const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of].said} pays ${t.n} more.` : ` A ${TIER_SAID[t.of].said} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
-  return `A cell pays the square of how many are in it${why}: ${each}.${tier}`;
+  return `A cell pays the square of how many are in it${why}${each}.${tier}`;
 }
 
 /** How large what a fight paid in all is drawn, with its glyph: the first number the page is read for (end-screen.tsx). */
@@ -1159,7 +1155,7 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
     <div style={{ ...IN_THE_DARK, borderRadius: props.radius ?? 0 }}>
       <TakeOut
         cards={cards}
-        words={{ ...TAKE_OUT_WORDS, gone: takeOutMeans(o) }}
+        words={{ ...TAKE_OUT_WORDS, gone: <BagLine o={o} by={-1} style={{ fontSize: "inherit" }} /> }}
         price={<Price n={parts.removal ?? 0} />}
         zone="remove"
         top={props.top}
@@ -1176,15 +1172,9 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
   );
 }
 
-/** What taking out the card picked means: it is gone, and what the Doorman's bag counts then. */
-export function takeOutMeans(o: Observation): string {
-  return [TAKE_OUT_WORDS.gone, bagWords(o, -1)].filter((x) => x !== null).join(" ");
-}
-
-/** What the take-out says over his opened deck: what to do, why some of it is grey, and what taking the card picked means. */
+/** What the take-out says over his opened deck: what to do. What taking the card picked makes of his deck is its count (`BagLine`). */
 export const TAKE_OUT_WORDS = {
   ask: "Pick the card to take out.",
-  gone: "It's gone for good.",
   take: "Take it out",
   // Why some of it is grey each of those says for itself, pressed or pointed at (`keptWhy`; LN169 (1), LN185 (2)): "Greyed
   // cards stay in." stood here too until 2026-12-23, a sentence for what is seen.

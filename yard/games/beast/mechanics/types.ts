@@ -873,6 +873,8 @@ export type CagePort = {
    * `gone` where his used-up cards go; false, with nothing done, for `better` on a card upgraded no further.
    */
   readonly remake: (card: number, to: Remade, n: number) => boolean;
+  /** The biggest number on a card of his hand, as its words read now (cage/words.ts `biggestOn`). */
+  readonly biggestOn: (card: number) => number;
   /** Cards things took go back to his hand, or past a full hand to his discard pile. */
   readonly give: (cards: readonly number[]) => void;
   /** The last cell's things, by kind, are on the board again, each as one that comes in now (cage/foes): who, and the turn it is. */
@@ -948,6 +950,11 @@ export type IdleWhy = (typeof IDLE_WHY)[number];
 /** SCP-049's slip: the signs his cards are to fit, first to last, and how many of them are filled. */
 export type Slip = { readonly signs: readonly ("quiet" | "loud")[]; readonly filled: number };
 
+/** A card by its uid and its name, and the number the fire takes from it. */
+export type Burns = { readonly card: number; readonly name: string; readonly n: number };
+/** The fire in the Doorman's furnace: the numbers it has burned (`fed`), the last card he played that it can burn, null until he has played one, and each card of his hand it can burn, left to right. */
+export type Fire = { readonly fed: number; readonly last: Burns | null; readonly hand: readonly Burns[] };
+
 export type FoeState = {
   /** Its key: whose question it is. */
   readonly ask: string;
@@ -971,6 +978,8 @@ export type FoeState = {
   slip?: Slip;
   /** The chains it hangs on (cage/foes/scp_2317.ts): how many are off, of how many, and how much harder it pushes for each. */
   chains?: { readonly off: number; readonly of: number; readonly each: number };
+  /** The fire he feeds with his cards (cage/foes/gate_fire.ts), from his first turn with it on. */
+  fire?: Fire;
   /** It slips a door in this room (`CaseData.slips`). */
   slips?: true;
   /** Its rule is done for this fight, and its hover says so (cage/foes `spent`). */
@@ -1026,6 +1035,7 @@ export const ACT_KINDS = [
   "refines",
   "doubles",
   "wrecks",
+  "feeds",
   "halves",
   "leaves",
   "winds",

@@ -21,6 +21,7 @@ import { costTip, endLine } from "../cage.tsx";
 import client from "../index.tsx";
 import type { EndOffer, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
+import type { FightLayout } from "../table.tsx";
 import { layoutOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 
@@ -99,7 +100,7 @@ describe("SCP-2317 on the page", () => {
   it.each([["a desk", 1728, 934], ["a phone", 844, 390], ["the smallest phone", 667, 331]] as const)("stands in the cage and nowhere in the row, with the next chain's number on its lock, on %s", (_, w, h) => {
     for (const off of [1, 4, of]) {
       const s = given(calm, { off, bars: 14 }), huge = read(s, pack).enc.enemies[1]!.uid as number;
-      const l = layoutOf(opened(s).getSnapshot().model, box(w, h))!;
+      const l = layoutOf(opened(s).getSnapshot().model, box(w, h)) as FightLayout;
       expect([l.things.some((t) => t.uid === huge), l.stands.has(thingFigure(huge)), l.lines.has(huge)]).toEqual([false, false, false]);
       const markup = page(s, w, h);
       expect(markup).toContain("data-chained-body");

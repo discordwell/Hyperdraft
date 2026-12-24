@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react"
 import type { Game } from "../../../packages/core/src/index.ts";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { foeId } from "../content/act3/index.ts";
+import { RISEN, foeId } from "../content/act3/index.ts";
 import { art, dayOneCell, look, PLATE } from "./art.tsx";
 import { LOCKED_UP, cellTip } from "./grid.tsx";
 import type { Lit } from "./lights-up.tsx";
@@ -23,7 +23,7 @@ import { HIS, blockWall, cellBars, cellBehind, crowdIn, hisFrame, lampLight, roo
 import { stills } from "./skin/site.tsx";
 
 /** Who the ending has somewhere else by then: the Doorman, holding the Beast's own door, and SCP-3125, in its room. */
-const ELSEWHERE: ReadonlySet<string> = new Set([foeId("gate_one"), foeId("gate_two"), foeId("scp_3125")]);
+const ELSEWHERE: ReadonlySet<string> = new Set([foeId("gate_one"), ...Object.values(RISEN), foeId("scp_3125")]);
 
 /** The cells of a block with somebody in them on day one, each with its place in the block and its things. */
 export const whoIsIn = (block: readonly BlockCell[]): readonly { readonly i: number; readonly cell: BlockCell; readonly things: readonly string[] }[] =>

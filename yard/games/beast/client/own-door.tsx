@@ -6,7 +6,6 @@ import type { CSSProperties } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { actThreeThingId } from "../content/act3/things.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { look } from "./art.tsx";
 import { doorsTip } from "./cage.tsx";
@@ -50,10 +49,10 @@ export function OwnDoor(props: { readonly doors: DoorsDo; readonly faint: boolea
           <Glyph name="scare" size={17 * u} />+{d.gives}
         </span>
       )}
-      {d.back && (
+      {d.as !== undefined && (
         <span {...tip} style={{ ...takes, position: "absolute", right: -face * 0.6, top: -face * 0.12, width: face, height: face, borderRadius: "50%", overflow: "visible" }}>
           <span style={{ position: "absolute", inset: 0, borderRadius: "50%", overflow: "hidden", background: PALETTE.deep, border: `3px dashed ${PALETTE.pink}`, boxSizing: "border-box" }}>
-            <span style={{ position: "absolute", left: -face * 0.68, top: -face * 0.3 }}><ThingPicture enemy={actThreeThingId("gate_two")} size={face * 2.36} /></span>
+            <span style={{ position: "absolute", left: -face * 0.68, top: -face * 0.3 }}><ThingPicture enemy={d.as} size={face * 2.36} /></span>
           </span>
           <span style={{ position: "absolute", left: -10 * u, bottom: -8 * u }}><Glyph name="key" size={38 * u} /></span>
         </span>

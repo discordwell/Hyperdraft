@@ -40,7 +40,7 @@ import { CORNERED, BAG, COUNTED, thingId } from "../content/keys.ts";
 import { loudSaid } from "../mechanics/cage/words.ts";
 import type { CageEvent } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
-import { BOSSES_LATER, gameAt } from "./acts.ts";
+import { BOSSES_LATER, gameAt, isRisen } from "./acts.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
@@ -54,10 +54,10 @@ import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFO
 import { LAST_DOOR, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
-import { ALL_ALONG, ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
+import { ALL_ALONG, LAYS, PALM, ROOM_ACTS, WIPES, roomMove } from "./skin/room-acts.ts";
 import { quietOf } from "./quiet.ts";
 import type { Quiet } from "./quiet.ts";
-import { GREY_MAN } from "./all-along.ts";
+import { GREY_MAN, WIPE_IT_CLEAN } from "./all-along.ts";
 import { CLOSES_ON } from "./script-lines.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
@@ -1024,6 +1024,12 @@ function cageBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
 /** Where the chassis's zones are drawn (`ZONE` in shape.tsx). A card played leaves the hand into `resolving`: `played`. */
 const ZONE_OF: Readonly<Partial<Record<Zone, string>>> = { hand: ZONE.hand, unseen: ZONE.draw, window: ZONE.draw, discard: ZONE.discard, exhausted: ZONE.exhausted, deck: ZONE.deck, resolving: ZONE.played };
 
+/** The Grey Man in the room or the open cage as the step opens. */
+const greyMan = (at: At): FigureId | null => {
+  const him = enemiesIn(at.before).find((x) => x.enemy === GREY_MAN);
+  return him === undefined ? null : thingFigure(him.uid as number);
+};
+
 /** Whether a thing is SCP-106, whose cards are in the hole in his chest (behind.tsx `Sunk`; 2026-12-23). */
 const isInWall = (uid: number, at: At): boolean => at.before?.turn?.cage.things.find((x) => x.uid === uid)?.foe?.ask === "scp_106";
 
@@ -1041,13 +1047,16 @@ function boxFlight(e: Of<"cardMoved">, cue: EventCue, at: At): { readonly from: 
   if (by !== null && isMade(by.kind)) return { from: undefined, to: undefined };
   // SCP-106's sinks into the hole in his chest, and comes out of it again.
   if (e.to === "exhausted" && by?.kind === "sinks") return { from: ZONE_OF[e.from], to: ZONE.wall };
+  if (e.to === "exhausted" && by?.kind === "feeds") return { from: ZONE_OF[e.from], to: ZONE.furnace };
   const back = e.from === "exhausted" ? beside(-1) : null;
   if (back?.kind === "givesBack" && isInWall(back.foe, at)) return { from: ZONE.wall, to: ZONE_OF[e.to] };
   if ((e.to === "exhausted" && by?.kind === "takes") || back?.kind === "givesBack") return { from: undefined, to: undefined };
   const next = list[i + 1];
-  // One SCP-3125's field takes goes into it (skin/field.tsx); any other thing's field only empties his hand.
-  const taken = next !== undefined && isCage(next, "field") && enemiesIn(at.before).some((x) => x.enemy === BOSSES_LATER.enemies.scp3125);
-  if (taken) return { from: ZONE_OF[e.from], to: ZONE.field };
+  // One SCP-3125's field takes goes into it (skin/field.tsx), and one the Grey Man's takes into his palm (palm.tsx).
+  if (next !== undefined && isCage(next, "field")) {
+    if (enemiesIn(at.before).some((x) => x.enemy === BOSSES_LATER.enemies.scp3125)) return { from: ZONE_OF[e.from], to: ZONE.field };
+    if (at.level !== "off" && greyMan(at) !== null) return { from: ZONE_OF[e.from], to: ZONE.palm };
+  }
   const boxed = e.to === "exhausted" && next !== undefined && next.e === "mech" && next.by === CAGE && next.ev === "turn:boxed";
   return { from: e.from === "exhausted" ? ZONE.box : ZONE_OF[e.from], to: boxed ? ZONE.box : ZONE_OF[e.to] };
 }
@@ -1060,6 +1069,10 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   if (e.from === "resolving" && e.to === "discard") return [];
   const { from, to } = boxFlight(e, cue, at);
   if (from === undefined || to === undefined || from === to) return [];
+  // The lamps' hum drops out as he lifts his hand, and nothing is heard till the wipe: the field's own word, the next cue.
+  if (to === ZONE.palm) {
+    return [{ beat: "card", uid: e.card, from, to }, { beat: "pose", who: greyMan(at)!, pose: "palms", ms: ROOM_ACTS.palms.ms, quick: true, as: "attack" }, { beat: "sound", sound: "lamps.out", instead: true }, hold(PALM.wipes, at)];
+  }
   // One that goes down with SCP-106 is not screwed up: it leaves the hand as any does, and the rot is heard to take it.
   return [{ beat: "card", uid: e.card, from, to }, ...(to === ZONE.wall ? [{ beat: "sound", sound: "card.discard", instead: true } as const] : [])];
 }
@@ -1074,6 +1087,28 @@ function turnEndBeats(at: At): readonly Beat[] {
   return (before?.turn?.played ?? []).filter((uid) => pile.has(uid) && !inside.has(uid)).map((uid): Beat => ({ beat: "card", uid, from: ZONE.played, to: ZONE.discard }));
 }
 
+/**
+ * The Grey Man's first blow of the fight, before he has counted any, from where he stands loose (2026-12-23, asked for so): no
+ * walk and no rush. The lamps go out, one contact brings them back with his palm on the Beast's face, and then it lands
+ * (his-lights.tsx). His Wipe It Clean lands in the dark, and no contact is heard. Null for any other blow.
+ */
+function inHisDark(uid: number, hits: number, at: At): readonly Beat[] | null {
+  const him = enemiesIn(at.before).find((x) => (x.uid as number) === uid);
+  if (at.level === "off" || hits !== 1 || him?.enemy !== GREY_MAN) return null;
+  const wipes = him.intent?.name === WIPE_IT_CLEAN;
+  if (!wipes && (him.statuses[COUNTED] ?? 0) > 0) return null;
+  if (at.before?.turn?.cage.things.find((x) => x.uid === uid)?.inCage === true) return null;
+  const who = thingFigure(uid), pose = wipes ? "wipesClean" : "laysHand";
+  return [
+    { beat: "pose", who, pose, ms: ROOM_ACTS[pose].ms, at: [HERO], quick: true, as: "attack" },
+    // From where he stands: the stage gives a blow that is brought to the Beast the time of a walk.
+    { beat: "attack", who, at: [HERO], hits, swing: "sweep", weight: weightOf(who, at) },
+    { beat: "sound", sound: "lamps.out", instead: true },
+    ...(wipes ? [] : [{ beat: "sound", sound: "lamps.contact", after: LAYS.on } as const]),
+    hold(wipes ? WIPES.hit : LAYS.hit, at),
+  ];
+}
+
 /** A thing's act: the light moves to it, and it attacks him as often as its act hits him; one that cuts the bars and lands no hit takes its attack pose. */
 function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], at: At): readonly Beat[] {
   const uid = actorOf(act, within, at);
@@ -1084,6 +1119,8 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
   // Of several, one that breaks his Block lands twice (`BREAKS`), so the last of them is still the thing's own.
   const hits = blows.length + (blows.length > 1 ? blows.filter((e) => e.e === "hit" && heldOf(e) > 0).length : 0);
   const turn: Beat = { beat: "turn", who };
+  const his = inHisDark(uid, hits, at);
+  if (his !== null) return [turn, ...his];
   if (hits > 0) {
     // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
     const swing = swingOf(uid, at);
@@ -1209,8 +1246,9 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (isFright(e)) return frightBeats(cue, at);
       return e.cause === "heal" && e.delta > 0 && !partOfBurst(cue) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived": {
-      if (e.def === BOSSES_LATER.enemies.unlocked && at.level !== "off") {
-        const first = firstForm(at);
+      if (isRisen(e.def as string) && at.level !== "off") {
+        // He is another only where he comes back unlocked; with the fire he is who he was.
+        const first = e.def === BOSSES_LATER.enemies.unlocked ? firstForm(at) : null;
         return [{ beat: "sound", sound: "line.door", after: SWINGS + 60 }, ...(first === null ? [] : [{ beat: "pose", who: thingFigure(first), pose: SEAMS, as: "hit", ms: SWELLS + 300, after: SPEAKS - SWELLS } as const]), hold(SPEAKS, at)];
       }
       // He goes to the door meanwhile, and into its light; what is in there is not seen yet.

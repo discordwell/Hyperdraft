@@ -308,7 +308,7 @@ describe("beast's cue table on the cage", () => {
     expect({ ...ruthAt(ROOM_ACTS.runsIn.ms), stride: 0 }).toEqual(ruthAt(null));
   });
 
-  // The card SCP-3125's field takes is seen going to it; the Grey Man's only leaves the hand.
+  // The card SCP-3125's field takes is seen going to it (and the Grey Man's into his palm: grey-man.test.tsx).
   it("flies the card a field takes into SCP-3125's part, and to the discard pile under any other", () => {
     const { view, obs } = handOpen();
     const card = enc(obs).hand[0]!.uid as unknown as number;
@@ -420,7 +420,7 @@ describe("beast's cue table on the cage", () => {
     };
     const kinds = { moth: "wings", chair: "wheels", lab_rat: "paws", rats: "heap", hands: "arms", crawler: "rug", fence_walker: "legs", scp_173: "stone", guard: "person" } as const;
     for (const [key, kind] of Object.entries(kinds)) expect(heard(key), key).toEqual([`comes.${kind}`, "hit.beast", `lands.${kind}`]);
-    for (const key of ["bear", "grey", "director"]) expect(heard(key), key).toEqual(["thing.lunge", "hit.beast"]);
+    for (const key of ["bear", "director"]) expect(heard(key), key).toEqual(["thing.lunge", "hit.beast"]);
   });
 
   // Asked for 2026-12-23: "eyes shut, one tells who came"; of several the second and third 3 dB softer, and never more than three.
