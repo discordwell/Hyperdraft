@@ -734,14 +734,15 @@ describe('a match in the page', () => {
     await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'), { timeout: 4000 });
   });
 
-  it('the only line of a touched thing\'s menu is pointed out by a finger and then taken', async () => {
+  // Turning a monster up took three touches: on it, on the only button there was, and on that again (Yu-Gi-Oh! on a phone, 2026-12-24).
+  it('the only line of a touched thing\'s menu shows at once what it does, and the next touch takes it', async () => {
     first = page([step(0, board({ you: { hand: ['bolt'], units: ['cub'] }, cards: { ...board().cards, cub: { name: 'Cub' } } }))], { moves: [...MOVES, move('roar', { source: 'cub', kind: 'power', label: 'Roar' })] });
     await sit();
     const touch = (el: HTMLElement) => { under(el); point('pointerdown', el, 5, 5, 'touch'); point('pointerup', el, 5, 5, 'touch'); fireEvent.click(el, { detail: 1 }); };
     touch(screen.getByLabelText('Cub'));
     const line = await screen.findByRole('button', { name: /^Roar/ });
     await act(() => new Promise((done) => { setTimeout(done, 320); })); // a button does not answer the touch that brought it up
-    touch(line);
+    await waitFor(() => expect(sent.filter((s) => s.path.endsWith('/preview')).map((s) => s.body.move)).toEqual(['roar']));
     expect(moves()).toEqual([]);
     touch(line);
     await waitFor(() => expect(moves()).toEqual(['roar']));
@@ -1207,6 +1208,30 @@ describe('a match in the page', () => {
     expect(bolt.dataset.held).toBe('drag');
     point('pointercancel', window, 40, 120, 'touch');
     expect(moves()).toEqual([]);
+  });
+
+  // One's own figure, no card: rested on, its number was explained, and from then on it stayed where it was however far the finger went (Minecraft, 2026-12-24).
+  it('what is no card comes along too when it is pulled while a sign on it is explained', async () => {
+    const strike = move('strike', { kind: 'attack', source: 'me', targets: ['imp'] });
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Figure() {
+      const { bind } = usePlay();
+      return <><Small /><div ref={bind('thing:me')} data-thing="me"><i className="fist" data-say="You strike for 1">1</i></div></>;
+    } });
+    first = page([step(0, board())], { moves: [...MOVES, strike] });
+    await sit();
+    const fist = document.querySelector('.fist')!;
+    under(fist);
+    document.elementsFromPoint = () => [fist];
+    point('pointerdown', fist, 200, 400, 'touch');
+    await waitFor(() => expect(document.querySelector('.t-read')).toHaveTextContent('You strike for 1'));
+    under(document.querySelector('.t-board')!);
+    point('pointermove', window, 190, 300, 'touch');
+    expect(document.querySelector('.t-read')).toBeNull();
+    Reflect.deleteProperty(document, 'elementsFromPoint');
+    under(screen.getByLabelText('Imp'));
+    point('pointermove', window, 180, 200, 'touch');
+    point('pointerup', window, 180, 200, 'touch');
+    await waitFor(() => expect(moves()).toEqual(['strike']));
   });
 
   // Taken up on a phone, the first card of the hand lay over one's own life, and the reason why another cannot be played over the button beside it (2026-12-23).

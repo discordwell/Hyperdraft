@@ -263,6 +263,16 @@ def test_what_tramples_goes_through():
     assert capital(f)[1] == 30 - (CARDS["Bull Calf"].attack + 2 - CARDS["Hare"].health)
 
 
+def test_a_hurt_bull_calf_dies_when_the_debt_it_lived_on_is_paid_back():
+    """It stood there with no Health left until the next card was played (2026-12-24)."""
+    f = table([("Bull Calf", 2)], ["Lone Wolf"], cash=2)
+    attack(f, "Bull Calf", blocks={"Bull Calf": "Lone Wolf"})
+    assert f.health(at(f, "Bull Calf")) == 1
+    before = capital(f)[0]
+    do(f, "repay", "Bull Calf", 1)
+    assert at(f, "Bull Calf") is None and capital(f)[0] == before - 1, "it dies, and the Debt it still had falls due"
+
+
 def test_a_face_down_order_waits_for_the_other_seats_turn_and_is_not_named():
     f = table(["Fox"], hand=["Riptide"])
     do(f, "play", "Riptide")
@@ -271,6 +281,27 @@ def test_a_face_down_order_waits_for_the_other_seats_turn_and_is_not_named():
     assert len(f.seats[0].hidden) == 1
     board = table_game("finance").board(f, "p1")
     assert "Riptide" not in repr(board) and "Riptide" not in table_game("finance").tell(board)
+
+
+def test_a_face_down_order_that_never_sprang_is_seen_when_the_match_is_over():
+    f, game = table(["Fox"], hidden=["Riptide", "Tripwire"]), table_game("finance")
+    lie = [h.id for h in f.seats[1].hidden]
+    names = lambda board: [board["cards"][c]["name"] for c in board["foe"]["face_down"]]
+    before, end = game.board(f, SEATS[0]), game.at_end(f, SEATS[0])
+    assert names(before) == ["A face-down order"] * 2 and names(end) == ["Riptide", "Tripwire"]
+    assert end["foe"] == before["foe"] and [end["cards"][c]["called"] for c in lie] == ["their Riptide", "their Tripwire"]
+    assert "Face down: their Riptide; their Tripwire" in game.tell(end) and "Riptide" not in repr(game.board(f, SEATS[0]))
+
+
+def test_the_cash_told_for_the_next_turn_counts_what_the_cards_give():
+    """1 or 2 too low in 363 of 3086 turns: it left out Cash Cow and Pilot Fish (found by nine-15, 2026-12-24)."""
+    for mine, theirs in ((["Cash Cow", "Pilot Fish", "Fox"], ["Cash Cow"]), (["Pilot Fish"], ["Pilot Fish", "Hare"]), (["Fox"], [])):
+        f = table(mine, theirs, cash=3)
+        told = {who: table_game("finance").board(f, SEATS[0])[who]["cash_next_turn"] for who in ("you", "foe")}
+        do(f, "end")
+        assert f.seats[1].cash == told["foe"]
+        do(f, "end")
+        assert f.seats[0].cash == told["you"] == 4 + mine.count("Cash Cow") + (len(mine) > len(theirs)) * mine.count("Pilot Fish")
 
 
 def test_two_face_down_orders_on_one_attacker():

@@ -23,18 +23,18 @@ const ORDER = ['kindling', 'pokemon', 'cats', 'hearthstone', 'clankers', 'scp', 
 
 const GAMES: readonly CardGame[] = [
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'A lit bell makes the attack you point at', at: '2026-12-24T16:15:34Z' } },
+    news: { said: 'A lit bell makes the attack you point at', at: '2026-12-24T16:21:39Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Hard thinks before it risks the last Prize cards', at: '2026-12-24T13:56:55Z' } },
+    news: { said: 'Hard gives its Energy to a Pokémon that can use it', at: '2026-12-24T15:46:59Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire. Burn one of your cards each turn: the burned ones pay for those you play.',
     news: { said: 'Ask the wiki whether a card is better in the hearth or on the table, what beats it, and what two cards do together', at: '2026-12-24T13:08:38Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'See what warping a card costs before you let go', at: '2026-12-24T16:10:07Z' } },
+    news: { said: 'See what warping a card costs before you let go', at: '2026-12-24T16:21:39Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'Share out Verdurous Gearhulk’s four counters in one go', at: '2026-12-24T16:10:07Z' } },
+    news: { said: 'Share out Verdurous Gearhulk’s four counters in one go', at: '2026-12-24T16:21:39Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'One click turns a face-down monster up', at: '2026-12-24T15:32:47Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
@@ -50,7 +50,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'Your robots fire together; cards say why they cost more', at: '2026-12-24T14:40:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'See when an umbrella will save their Trader', at: '2026-12-24T14:45:03Z' } },
+    news: { said: 'At the end you see what their envelopes held', at: '2026-12-24T15:41:28Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */

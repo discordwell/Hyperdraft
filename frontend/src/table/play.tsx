@@ -827,14 +827,15 @@ export function PlayProvider({ game, table, children, strip, over }: {
         if (press.hand && !live.current.hold) setRaised(id);
         // On a slow page the finger may have moved long ago and the page hears of it only with its next picture.
         timer = setTimeout(() => requestAnimationFrame(() => {
-          if (id === null || !isCard(id) || pressed.current !== press || press.pulled) return;
-          pressed.current = null;
+          if (id === null || pressed.current !== press || press.pulled) return;
           const over = press.hand ? null : toldAt(mount.closest('.t-table') ?? mount, press.x, press.y, true, isCard);
+          if (!over && !isCard(id)) return; // nothing to read of it
+          pressed.current = null;
+          opened = { press, before: live.current };
           if (over && ('sign' in over || over.id !== id)) { // a sign that lets the finger through to it, or the plate of the one beside it
             setLooking(lookOf(over, true));
             return;
           }
-          opened = { press, before: live.current };
           if (live.current.hold?.source === id || !live.current.hold) drop(); // what is taken up waits while something else is read
           setLooking({ id, pinned: true, on: over && 'on' in over ? signOn(over) : null });
         }), PRESS_MS);
