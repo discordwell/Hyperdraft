@@ -185,6 +185,7 @@ page's foot, and the tail at the right, which is RIDE ON.
 **The law.** A player can add up both ways to end a turn with what stands on the page.
 
 - **LAND** is the blows of those left standing, plus the price in the place's sign and on that strip, less her Block.
+  While she points at him, what the landing does to him lies faintly on him, where the blow's own number stands a moment later and as large (`WillHit`): LAND's number is what she loses.
 - **RIDE ON** is the blows over the foes, each with what the ride sign beside it makes of it, plus the parts on the tail, less her Block.
 
 `client/bill.ts` reads the bill of each end off the end itself, played out. `client/costs.ts` says which number stands where.
@@ -331,7 +332,7 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   - A trick's points are gold, on the card, on its sticker and in the sum, as the multiplier that takes them is; a plain card's are bone and stand after it,
     since they are added when the rest is multiplied.
   - On a phone the place's rule hangs at the top left over Scuff, up to the foes' part; so does a choice the hand has to answer. Her Block stands after
-    her plasters, the marks on her over the iron. What a debt asks stands on his Bailiff, or just over the iron while he is not there.
+    her plasters, the marks on her over the iron. A foe's marks stand over the iron before his feet, where nobody else stands: over his shins they hid his legs. What a debt asks stands on his Bailiff, or just over the iron while he is not there.
   - By the last boss the place's words hang beside him: over him they hid what he is about to do.
   - A phone's card held up ends under the iron, so that what it makes of the line can be read over it.
   - A trick a foe has roped off has its picture out in the hand, with the

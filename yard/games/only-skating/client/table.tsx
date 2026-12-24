@@ -58,10 +58,12 @@ import { hangsInAir, topOf, whoseBody } from "./bodies.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import { notThingGlyph, thingGlyph } from "./place-marks.ts";
 import type { Span } from "./spans.ts";
+import { NO_HIT } from "../mechanics/line/spots.ts";
 import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
 import { SPANS } from "./spans.ts";
 import { REACHES } from "./reaches.ts";
+import { HIGHEST, headOn, upOf } from "./plank.ts";
 import { headAt, uprightOf } from "./stands.ts";
 import { figureId } from "./standins.tsx";
 import type { HandRules } from "./hand-row.ts";
@@ -181,6 +183,7 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
   town_clock: inScuffs(2.1),
   lord: inScuffs(1.38),
   prizefighter: inScuffs(2.05),
+  brother: inScuffs(1.5),
   velvet: inScuffs(1.14),
   receiver: inScuffs(1.95),
   swarm_mother: inScuffs(1.1),
@@ -241,6 +244,8 @@ export function spanOf(art: string): Reach {
 }
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
 export function crestOf(enemy: string): number {
+  // One of the Two Brothers with his end of the plank all the way up.
+  if (enemy === "brother") return HIGHEST;
   const top = topOf(look.figureArt(enemy)) ?? uprightOf(looksLike(enemy));
   return top === null ? 1 : top / DRAWN_SHARE;
 }
@@ -663,13 +668,16 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
   return { ...page, enemies };
 }
 
+/** The figure a foe is drawn as: his kind's, and of the Two Brothers the right one is another man. */
+const drawnAs = (e: EnemyView): string => (e.cast === "The Right Brother" ? "brother_right" : (e.enemy as string));
+
 /** The foes of a page as a layout stands them, each with how many chips its plate starts from (its statuses, and what a boss's own rule puts there), and whether it is he who asks a debt back. */
 export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
   const mech = enc.mech as Partial<FightMech> | undefined, rules = mech?.line?.management, owed = mech?.debt?.owed ?? [];
-  // Whoever stands as his place has him stand (the Prizefighter) holds his head by the same share.
-  const stands = mech?.line?.spot.trick?.things ?? {}, head = (e: EnemyView): number => headAt(e.enemy as string, stands);
+  // Whoever stands as his place has him stand (the Prizefighter, one of the Two Brothers by his end of the plank) holds his head by the same share.
+  const stands = mech?.line?.spot.trick?.things ?? {}, head = (e: EnemyView): number => ((up) => (up === null ? headAt(e.enemy as string, stands) : headOn(up)))(upOf(e, enc.enemies));
   const ruled = (uid: number): number => (rules === undefined ? 0 : [rules.seen, rules.fat, rules.getsUp].filter((of) => of.some((x) => x.uid === uid)).length);
-  return enc.enemies.map((e, i) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...(clearOf(enc.enemies, i) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}), ...(head(e) < 1 ? { head: head(e) } : {}) }));
+  return enc.enemies.map((e, i) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...(clearOf(enc.enemies, i) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}), ...(head(e) < 1 ? { head: head(e) } : {}), ...(drawnAs(e) === (e.enemy as string) ? {} : { drawn: drawnAs(e) }) }));
 }
 
 /**
@@ -763,7 +771,7 @@ export const sceneOf: SceneOf = (m, box) => {
       hero,
       ...foes.map((e): StageFigure => {
         const f = placeOf(l, e.uid as number);
-        const figure = look.figureArt(e.enemy as string);
+        const figure = look.figureArt(drawnAs(e));
         const ready = heldNow(e, m.view) ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
         const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...lifts(figure) };
@@ -1115,7 +1123,7 @@ function hitLine(p: Hit, over?: Over, tricks = 0): string {
   const n = typeof over?.n === "number" ? over.n : null, rides = typeof over?.ride?.n === "number" ? over.ride.n : null, cue = cueIn(p), cues = (p.flags ?? []).includes("cue"), counted = byThenWords(p);
   const whole = (k: number): string => (p.hits > 1 ? `${k} damage in all` : `${k} damage`);
   const own = p.hits > 1 ? `${p.perHit} damage, ${p.hits === 2 ? "twice" : `${p.hits} times`}` : `${p.perHit} damage`;
-  if (n === 0 && !rides) return "doesn't hit you this turn";
+  if (n === 0 && !rides) return NO_HIT;
   const dmg = n === 0 ? `doesn't hit you if you land, ${whole(rides!)} if you ride`
     : n !== null && rides !== null ? `${whole(n)}, ${rides === 0 ? "none" : rides} if you ride`
     : cue > 0 ? `${whole((p.perHit - cue) * p.hits)}, ${p.perHit * p.hits} if you ride`
@@ -1127,7 +1135,7 @@ function hitLine(p: Hit, over?: Over, tricks = 0): string {
 }
 
 /** The traits that size a hit and have no sign of their own beside it (`growsChip`, `STANDS`): what the blow says of him besides itself, and the rest is on his plate and in the wiki. */
-const SIZES: ReadonlySet<string> = new Set(["levy", "up_late", "sworn", "sent_home", HITS_BACK]);
+const SIZES: ReadonlySet<string> = new Set(["levy", "up_late", "sworn", "sent_home", "up_in_the_air", HITS_BACK]);
 /**
  * A foe's traits as a person reads them ("The Levy: its hits are 1 more for each other Trooper standing."), or "" for a
  * foe with none. Core gives each foe its kind's traits from the first turn (rule 188, `EnemyView.traits`), and a hit
@@ -1143,6 +1151,9 @@ const givesNothing = (p: PartView): boolean => (p.part === "block" || p.part ===
 /** What his move does, part by part: a part that comes to nothing isn't said beside one that does something, and where nothing does, the move is said once. */
 const partsOf = (i: IntentView): readonly PartView[] => (i.parts.every(givesNothing) ? i.parts.slice(0, 1) : i.parts.filter((p) => !givesNothing(p)));
 
+/** Whether an end of the turn has him hit her though he doesn't as things stand: the lighter of the Two Brothers, once she lands on the other. */
+const comesAll = (over: Over | undefined): boolean => over !== undefined && (over.n !== 0 || (over.ride !== undefined && over.ride.n !== 0));
+
 /** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'; a hit's with what sizes it (`SIZES`) after it. */
 function chipOf(p: PartView, i: IntentView, e: Pick<EnemyView, "traits">, over: Over | undefined, spare: number): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
@@ -1150,10 +1161,11 @@ function chipOf(p: PartView, i: IntentView, e: Pick<EnemyView, "traits">, over: 
   switch (p.part) {
     case "hit": {
       const flags = p.flags ?? [];
-      // A place that holds his hit back for a turn sizes it at none (Lord Alabaster under his collection).
-      if (p.hits === 0) return { glyph: "spares", n: null, times: 1, tip: said("doesn't hit you this turn") };
-      const traits = traitWords(e, SIZES), tricks = i.parts.reduce((n, x) => n + (x.part === "mech" && x.ev === "penance" ? x.n : 0), 0), line = said(hitLine(p, over, tricks));
-      return { glyph: hitGlyphOf(flags), n: p.perHit, times: p.hits, tip: traits === "" || (over?.n === 0 && !over.ride) ? line : `${line} ${traits}`, ...(flags.includes("cue") && cueIn(p) === 0 ? { later: true as const } : {}) };
+      const traits = traitWords(e, SIZES);
+      // A place that holds his hit back for a turn sizes it at none (Lord Alabaster under his collection, the lighter of the Two Brothers).
+      if (p.hits === 0 && !comesAll(over)) return { glyph: "spares", n: null, times: 1, tip: `${said(NO_HIT)}${traits === "" ? "" : ` ${traits}`}` };
+      const tricks = i.parts.reduce((n, x) => n + (x.part === "mech" && x.ev === "penance" ? x.n : 0), 0), line = said(hitLine(p, over, tricks));
+      return { glyph: hitGlyphOf(flags), n: p.perHit, times: Math.max(1, p.hits), tip: traits === "" || p.hits === 0 || (over?.n === 0 && !over.ride) ? line : `${line} ${traits}`, ...(flags.includes("cue") && cueIn(p) === 0 ? { later: true as const } : {}) };
     }
     case "block":
       return { glyph: "armour", n: p.amount, plus: true, times: 1, tip: said("name" in p ? `gives ${p.amount} Block to ${p.name}` : p.to === "self" ? `gains ${p.amount} Block` : `gives ${p.amount} Block to the one on its left`) };
@@ -1209,6 +1221,8 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   strikes_hour: "health",
   strikes_next: "health",
 };
+/** What has a sign of its own on him, with its words under the pointer there: his plate's need not say it again. A place's reason why no landing reaches him has its sign where LAND would stand (board-sign.tsx `noLanding`). */
+const SIGNED: ReadonlySet<string> = new Set([...Object.keys(STANDS), NO_PART, "standing_up", "clean_floor"]);
 const standsChips = (e: Pick<EnemyView, "traits">, enc: Pick<EncounterView, "mech">): IntentChip[] =>
   (e.traits ?? []).flatMap((t) => {
     if (t.id === "in_line") return inLineChips(t);
@@ -1375,7 +1389,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
   const intent = intentOf(e, enc, over);
   // A foe just in waits out their next turn (T7 r2, first-timer 11: the Bailiff's plate said "Next: Hook 6" under his waiting mark).
   const next = e.intent === null || banOf(e, enc) !== undefined ? "" : intent?.unread === true ? " Its next move is hidden." : e.justIn ? ` ${waitOf(e, enc)?.then ?? JUST_IN} ${e.intent.text}.` : ` Next: ${moveSays(e.intent, over)}`;
-  const traits = traitWords(e);
+  const traits = traitWords({ traits: (e.traits ?? []).filter((x) => !SIGNED.has(x.id)) });
   // A debt's Bailiff says what sends him off: the feat that pays the debt he stands for.
   const god = bailiffGod(e.enemy as string);
   const due = god === null ? undefined : gods.owed.find((d) => d.stands === (e.uid as number));
@@ -1392,8 +1406,8 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
   };
 }
 
-/** Who he is under the pointer: a man of Lord Alabaster's by whose he is as well, which the map says of him too; anybody else by his name. */
-export const whoHeIs = (e: Pick<EnemyView, "enemy" | "name">): string => (partyOf(e.enemy as string) === "keepers" && weightOf(e.enemy as string) !== "boss" ? `${castName("boss-3")}'s ${e.name}` : e.name);
+/** Who he is under the pointer: a man of Lord Alabaster's by whose he is as well, which the map says of him too; anybody else by his name, his own where two of a kind have one each. */
+export const whoHeIs = (e: Pick<EnemyView, "enemy" | "name" | "cast">): string => (partyOf(e.enemy as string) === "keepers" && weightOf(e.enemy as string) !== "boss" ? `${castName("boss-3")}'s ${e.name}` : (e.cast ?? e.name));
 
 /**
  * A foe's wiki page (the wiki's `e:<foe id>`): a click on its plate or its figure opens it (LN496; T7 r5 p1, looker-rules
