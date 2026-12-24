@@ -2472,3 +2472,18 @@ test("when the last ship of the run has broken its windows fall with it, held or
   expect(fell).toEqual(["f1", "f2", "f3"]);
   stage.dispose();
 });
+
+test("eight ships of The Muster at once lie in two lines, and nothing that is read of one lies on what is read of another", async () => {
+  painted = rests = true;
+  try {
+    for (const [w, h, phone] of [[1728, 934, false], [1440, 800, false], [844, 390, true]] as const) {
+      const shot = (rib: number): Act[] => [{ t: "shot", rib, n: 8, counts: true } as Act], six = board({ hand: ["palm", "palm", "palm", "palm"], foes: [4, 2, 1, 3, 0, 2].map((rib) => ({ kind: "muster", acts: shot(rib) })), turn: 2 });
+      const s = { ...six, foes: [...six.foes, ...[1, 0].map((rib, i) => ({ ...structuredClone(six.foes[0]!), id: `g${i}`, slot: 6 + i, acts: shot(rib) }))] };
+      const stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot }; let clock = 0;
+      stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s, true)) }); await opens(stage); for (let i = 0; i < 200; i++) frame?.((clock += 16));
+      const at = s.foes.map((f) => seen.p(f.id)); if (!phone) expect(Math.min(...at.filter((_, i) => i % 2 === 1).map((p) => p.y)) - Math.max(...at.filter((_, i) => i % 2 === 0).map((p) => p.y))).toBeGreaterThan(40);
+      expect(at.every((p) => p.x > 40 && p.x < 0.8 * w)).toBe(true);
+      expect(clashes(), `${w}x${h}`).toEqual([]); stage.dispose();
+    }
+  } finally { painted = rests = false; }
+});
