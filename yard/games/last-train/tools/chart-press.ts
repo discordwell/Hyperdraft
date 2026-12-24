@@ -180,11 +180,12 @@ for (const { hand, w, h } of HANDS.filter((x) => o.hands.split(",").includes(x.h
           for (const x of got.lost) wrong.push(`${hand}, ${w} by ${h}, act ${act}, seed ${seed}, ${rows} taken: ${x}`);
           if (got.names === 0) continue;
           const slip = await middle(page, "[data-known] [data-slip]");
+          const name = await page.locator("[data-known]").first().getAttribute("data-tip");
           await (hand === "mouse" ? page.mouse.click(slip.x, slip.y) : page.touchscreen.tap(slip.x, slip.y));
-          await page.waitForTimeout(300);
-          if ((await page.locator("[data-wiki-page]").count()) === 0) wrong.push(`${hand}, ${w} by ${h}, act ${act}, seed ${seed}, ${rows} taken: a name pressed opened no page`);
+          const headed = page.locator('[data-region="wiki"] h1', { hasText: name! });
+          if (!(await headed.first().waitFor({ timeout: 8000 }).then(() => true, () => false))) wrong.push(`${hand}, ${w} by ${h}, act ${act}, seed ${seed}, ${rows} taken: ${name} pressed did not open its page`);
           await page.keyboard.press("Escape");
-          await page.waitForSelector("[data-wiki-page]", { state: "detached" });
+          await page.waitForSelector('[data-region="wiki"]', { state: "detached" });
         }
   await context.close();
 }
