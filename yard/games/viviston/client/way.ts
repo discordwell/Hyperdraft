@@ -22,8 +22,8 @@ const L = '[data-region="way-back"]', M = `${L} > [role="menu"]`, W = `${L} [dat
 export const WAY_CSS = `
 .hf-undo > [data-way-arrow] { position: absolute; right: -14px; top: 0; bottom: 0; width: 28px; display: grid; place-items: center; font-style: normal; opacity: .62; } .hf-undo > [data-way-arrow]:hover { opacity: 1; }
 ${M} { background: #0d0310 !important; border-radius: 0 !important; box-shadow: 26px 0 30px #0d0310, -24px 0 20px #0d0310, 0 -10px 22px #0d0310, 0 10px 22px #0d0310 !important; color: #f6e9dd; scrollbar-width: thin; scrollbar-color: #5b3a54 transparent; }
-${W} { font: 700 17.5px/1.2 var(--font-display) !important; color: #fbefe3 !important; gap: 14px !important; border: none !important; border-radius: 8px !important; text-shadow: none; }
-${W}:not(:has(svg)) { font: 400 16px/1.2 var(--font-body) !important; color: #d9bcb8 !important; }
+${W} { font: 700 18px/1.2 var(--font-display) !important; color: #fbefe3 !important; gap: 14px !important; border: none !important; border-radius: 8px !important; text-shadow: none; }
+${W}:not(:has(svg)) { font: 400 17.5px/1.2 var(--font-display) !important; color: #ecd8cf !important; }
 ${W}:hover { outline: none !important; background: #35182f !important; opacity: 1 !important; } ${W}[data-way-where="here"] { background: #6f1d3b !important; box-shadow: none !important; color: #fbefe3 !important; } ${W}:focus-visible { outline: 2px solid #f0a096 !important; outline-offset: -2px; }
 ${W} > span[aria-hidden] { width: 46px !important; height: 30px !important; place-content: center; } ${W} svg { width: 46px; height: 46px; --sign: #f2907f; --signShade: #c25a52; } ${W} svg[data-glyph="stop-gate"] { --sign: #dfd3dd; --signShade: #a497ad; } ${W} svg:is([data-glyph="stop-gate"], [data-glyph="stop-boss"]) { width: 26px; height: 26px; }
 /* On Hard no line has a picture. */ ${M}:not(:has(svg)) :is([data-way] > span[aria-hidden]) { display: none !important; }

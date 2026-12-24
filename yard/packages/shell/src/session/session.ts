@@ -385,7 +385,7 @@ export class Session<G extends GameShape> {
   /** The steps between those moments, as the list says them. */
   stepNames(): readonly string[] {
     const floor = floorOf(this.way, this.difficulty);
-    return this.way.steps.slice(floor).map((s, i) => this.engine.did?.(this.way.moments[floor + i]!.obs, s.key) ?? this.stepName(floor + i));
+    return this.way.steps.slice(floor).map((s, i) => this.engine.tells?.(this.way.moments[floor + i]!.obs, s.key) ?? this.stepName(floor + i));
   }
 
   /** What a player sees at one of them, without going there. */

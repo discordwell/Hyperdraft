@@ -11,7 +11,7 @@ import { GROUPS } from "../content/groups.ts";
 import { broughtUpFight } from "../fight/older.ts";
 import type { State as Fighting } from "../fight/types.ts";
 import type { Door } from "../fight/door.ts";
-import { didText } from "../fight/words.ts";
+import { tellAct } from "../fight/words.ts";
 import type { Fight } from "./fight/seam.ts";
 import type { Observation } from "../rules/observe.ts";
 import { SHAPE, broughtUp } from "../rules/older.ts";
@@ -185,39 +185,41 @@ function said(obs: Observation, a: Act): string {
   }
 }
 
-/** What the player did by it, as the way back says it on Hard: "Before you bought Hook" (asked for so, 2026-12-24). */
-function did(obs: Observation, a: Act): string {
+/** A ship where one speaks of it: "the Slick", "the Harrow", "Appeal". */
+const theShip = (kind: string): string => amid(groupSaid(kind));
+/** An act as one tells it, for the way back on Hard: "Before you graft Casting Rod" (asked for so, 2026-12-24). */
+function tells(obs: Observation, a: Act): string {
   const { page } = obs, ask = "ask" in page ? page : null;
   const part = (uid: string | null | undefined): string => (uid == null ? "a container" : (partNamed(obs, uid) ?? "a part"));
-  const wreck = (i: number): string => { const foe = ask?.ask === "wrecks" ? ask.wrecks[i]?.foe : undefined; return foe === undefined ? "a wreck" : `the wreck of ${amid(nameOf(foe))}`; };
+  const wreck = (i: number): string => { const foe = ask?.ask === "wrecks" ? ask.wrecks[i]?.foe : undefined; return foe === undefined ? "a wreck" : `the wreck of ${theShip(foe)}`; };
   const lifted = (i: number): string => { const x = "at" in page && page.at === "graveyard" ? page.things[i] : undefined; return x === undefined ? "a part" : x.card === null ? amid(nameOf(x.salvage)) : cardName(x.card); };
   switch (a.do) {
-    case "go": { const stop = obs.chart.stops.find((x) => x.id === a.stop); return stop === undefined ? "you set out" : stop.group === null ? `you set out for ${STOPS[stop.kind].name.charAt(0).toLowerCase()}${STOPS[stop.kind].name.slice(1)}` : `you set out against ${amid(groupSaid(stop.group))}`; }
-    case "feed": return "you ate a container";
-    case "graft": return `you grafted ${said(obs, a).slice(`${WRECKS.graft}: `.length)}`;
-    case "eat": return `you ate ${wreck(a.wreck)}`;
-    case "strip": return `you stripped ${wreck(a.wreck)}`;
-    case "arm": return `you grew ${amid(nameOf(a.kind))}`;
-    case "take": return `you took ${said(obs, a)}`;
-    case "none": return "you took none of them";
-    case "pick": return `you picked ${part(a.uid)}`;
-    case "way": return `you made ${part(ask?.ask === "further" ? ask.uid : null)} better`;
-    case "goHome": return ask?.ask === "home" && ask.days !== undefined ? `you sent ${part(a.uid)} out` : ask?.ask === "home" && ask.into !== undefined ? `you used ${part(a.uid)} up` : `you left ${part(a.uid)} here`;
+    case "go": { const stop = obs.chart.stops.find((x) => x.id === a.stop); return stop === undefined ? "you set out" : stop.group === null ? `you set out for ${STOPS[stop.kind].name.charAt(0).toLowerCase()}${STOPS[stop.kind].name.slice(1)}` : `you set out against ${theShip(stop.group)}`; }
+    case "feed": return "you eat a container";
+    case "graft": return `you graft ${said(obs, a).slice(`${WRECKS.graft}: `.length)}`;
+    case "eat": return `you eat ${wreck(a.wreck)}`;
+    case "strip": return `you strip ${wreck(a.wreck)}`;
+    case "arm": return `you grow ${amid(nameOf(a.kind))}`;
+    case "take": return `you take ${said(obs, a)}`;
+    case "none": return "you take none of them";
+    case "pick": return `you pick ${part(a.uid)}`;
+    case "way": return `you make ${part(ask?.ask === "further" ? ask.uid : null)} better`;
+    case "goHome": return ask?.ask === "home" && ask.days !== undefined ? `you send ${part(a.uid)} out` : ask?.ask === "home" && ask.into !== undefined ? `you use ${part(a.uid)} up` : `you leave ${part(a.uid)} here`;
     case "over": return `you cut ${part(a.uid)} loose`;
-    case "back": return "you went back";
-    case "deal": return `you paid ${amid(said(obs, a))}`;
-    case "home": return "you chose to leave a part here";
-    case "heal": return "you lay still";
-    case "further": return "you chose to make a part better";
-    case "grow": return "you chose to grow a new part";
-    case "yes": return `${amid(nameOf(a.who))} came aboard`;
-    case "nobody": return "you left them where they were";
-    case "lift": return `you lifted ${lifted(a.thing)}`;
+    case "back": return "you go back";
+    case "deal": return `you pay ${amid(said(obs, a))}`;
+    case "home": return "you choose to leave a part here";
+    case "heal": return "you lie still";
+    case "further": return "you choose to make a part better";
+    case "grow": return "you choose to grow a new part";
+    case "yes": return `${amid(nameOf(a.who))} comes aboard`;
+    case "nobody": return "you leave them where they are";
+    case "lift": return `you lift ${lifted(a.thing)}`;
     case "down": return `you put ${lifted(a.thing)} down`;
-    case "choose": return `you chose \u201c${said(obs, a)}\u201d`;
-    case "leave": return "at" in page && page.at === "port" ? "you undocked" : "you went on";
-    case "done": case "on": return "you went on";
-    case "fight": return "at" in page && page.at === "fight" ? didText((book.door as Door).known, page.fight as Fighting, a.key.slice(FIGHT.length)) : "you fought";
+    case "choose": return `you choose \u201c${said(obs, a)}\u201d`;
+    case "leave": return "at" in page && page.at === "port" ? "you undock" : "you go on";
+    case "done": case "on": return "you go on";
+    case "fight": return "at" in page && page.at === "fight" ? tellAct((book.door as Door).known, page.fight as Fighting, a.key.slice(FIGHT.length), theShip) : "you fight";
   }
 }
 
@@ -285,9 +287,9 @@ export const engine: Engine<Shape> = {
     const act = obs.legal.find((a) => a.key === key) ?? ("at" in obs.page && obs.page.at === "fight" ? takesBack(obs.page, key) : null) ?? undefined;
     return act === undefined ? "" : said(obs, act);
   },
-  did(obs, key) {
+  tells(obs, key) {
     const act = obs.legal.find((a) => a.key === key) ?? ("at" in obs.page && obs.page.at === "fight" ? takesBack(obs.page, key) : null) ?? undefined;
-    return act === undefined ? "" : did(obs, act);
+    return act === undefined ? "" : tells(obs, act);
   },
   narrate: (log) => eventsOf(log).flatMap((e) => told(e) ?? []),
   own: (a) => !(a.do === "fight" && (a.fight as FightAct | undefined)?.kind === "end"),

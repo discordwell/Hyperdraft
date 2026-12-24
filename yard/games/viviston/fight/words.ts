@@ -84,23 +84,27 @@ export function actText(k: Known, s: State, key: string): string {
   }
 }
 
-/** The same, once it is done: as it goes into "Before Hook hit Picket" (asked for so, 2026-12-24). */
-export function didText(k: Known, s: State, key: string): string {
+/** The same as one tells it, in the verbs of the cards: as it goes into "Before Suture grabs the Slick" (asked for so, 2026-12-24). `the`: a kind of ship where it is spoken of. */
+export function tellAct(k: Known, s: State, key: string, the: (kind: string) => string): string {
   const [verb, who = "", to = ""] = key.split(":");
-  const it = (id: string): string => { const x = s.things.find((t) => t.id === id); return x === undefined || x.card !== null ? nameOf(k, s, id) : x.kind === "crate" ? "a container" : x.kind === "wreck" && x.of !== null ? `the wreck of ${k.book.name(x.of)}` : nameOf(k, s, id); };
+  const it = (id: string): string => {
+    const foe = s.foes.find((f) => f.id === id), x = s.things.find((t) => t.id === id);
+    if (foe !== undefined) return the(foe.kind);
+    if (x === undefined || x.card !== null) return nameOf(k, s, id);
+    return x.kind === "crate" ? "a container" : x.kind === "wreck" && x.of !== null ? `the wreck of ${the(x.of)}` : `the ${inWords(k, x)}`;
+  };
   switch (verb) {
-    case "grab": return `${it(who)} took hold of ${it(to)}`;
-    case "pass": return `${it(who)} took ${it(to)}`;
-    case "move": return `${it(who)} let go and took hold of ${it(to)}`;
-    case "throw": return `you threw ${it(who)} at ${it(to)}`;
-    case "strike": return `${it(who)} hit ${it(to)}`;
-    case "use": return `${it(who)} did this: ${it(to)}`;
-    case "drop": return `${it(who)} let go`;
-    case "put": return `${it(who)} went in front of ${RIB[Number(to)]}`;
-    case "stow": return `you stowed ${it(who)}`;
-    case "sit": return `${it(who)} went to place ${Number(to) + 1}`;
-    case "back": return `you took back what ${it(who)} did`;
-    default: return "you ended the turn";
+    case "grab": case "pass": return `${it(who)} grabs ${it(to)}`;
+    case "move": return `${it(who)} lets go and grabs ${it(to)}`;
+    case "throw": return `you throw ${it(who)} at ${it(to)}`;
+    case "strike": return `${it(who)} hits ${it(to)}`;
+    case "use": return `${it(who)} is used on ${it(to)}`;
+    case "drop": return `${it(who)} lets go`;
+    case "put": return `${it(who)} is put before ${RIB[Number(to)]}`;
+    case "stow": return `you stow ${it(who)}`;
+    case "sit": return `${it(who)} goes to place ${Number(to) + 1}`;
+    case "back": return `you take back what ${it(who)} did`;
+    default: return "you end the turn";
   }
 }
 
