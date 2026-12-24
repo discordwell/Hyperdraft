@@ -54,13 +54,14 @@ export function FieldPage(props: Props) {
   useEffect(() => { if (page !== null) field.current?.tells({ things, hands: page.hands, box: laid, stand: scene.inside }); }, [shown, page, sets]);
   const pointed = over ?? el?.closest<HTMLElement>('.lk-find')?.dataset['i'] ?? null; useEffect(() => field.current?.points(pointed), [pointed]);
   if (page === null || obs === null) return null; const rest = barOf(shown), any = page.things.some((t) => t.lifted), says = [page.overboard > 0 ? GRAVES.overboard(page.overboard) : null, page.behind > 0 ? GRAVES.behind(page.behind) : null].filter((x) => x !== null);
+  /** A part she has in a hand already counts as in its cubicle. */ const left = obs.racks.free - page.things.filter((t) => t.lifted && t.card !== null).length;
   const goes = (e: MouseEvent): void => {
     const more = page.things.reduce((n, t) => n + (t.lifted ? racksIn(t.salvage) : 0), 0); if (more === 0 || sets || shell.busy || calm() || pace() === 0) return;
     e.preventDefault(); e.stopPropagation(); setSets(true); void her()?.tell({ hold: obs.racks.all + more }); soon.current = setTimeout(() => send({ kind: 'act', key: 'done' as ActionKey }), OPENS * pace());
   };
   return (
     <Page {...props} at="graveyard" made="field" bare rest={rest} stand={scene.stand} preview={false} foot={<span style={{ display: 'contents' }} onClickCapture={goes}><Go k="done" quiet={!any}>{any ? GRAVES.on : GRAVES.nothing}</Go></span>}>
-      <header className="lk-field-head"><h1 {...(phone ? { className: 'lk-unseen' } : {})}>{GRAVES.title}</h1>{says.length > 0 ? says.map((x) => <em key={x} className="hf-bad">{x}</em>) : obs.racks.free > 0 && page.things.some((t) => t.card !== null) && <Exchange obs={obs} room={{ open: true, why: null, overboard: false }} />}</header>
+      <header className="lk-field-head"><h1 {...(phone ? { className: 'lk-unseen' } : {})}>{GRAVES.title}</h1>{says.length > 0 ? says.map((x) => <em key={x} className="hf-bad">{x}</em>) : left > 0 && page.things.some((t) => t.card !== null) && <Exchange obs={{ ...obs, racks: { ...obs.racks, free: left } }} room={{ open: true, why: null, overboard: false }} />}</header>
       <article className="lk-field" style={{ left: scene.x, top: scene.y - rest, width: laid.size.w, height: laid.size.h, scale: `${k}`, '--k': k } as CSSProperties}>
         {page.things.map((t, i) => {
           const face = t.card === null ? null : faceOf(t.card), name = face === null ? nameOf(t.salvage!) : face.name;
