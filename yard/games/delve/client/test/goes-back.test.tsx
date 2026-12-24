@@ -15,8 +15,10 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
 import { KEY, openEnvelope, storageKey } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { linesOf } from "../../../../packages/shell/src/session/lines.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { Session, expectOf } from "../../../../packages/shell/src/session/session.ts";
+import { stoodAt } from "../../../../packages/shell/src/session/stood.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { stateHash } from "../../../../packages/protocol/src/runlog/hash.ts";
 import { game } from "../../content/index.ts";
@@ -219,5 +221,24 @@ describe("UNDO at a stop", () => {
         // On Regular a press on it still opens the way, which leads forward from here.
         expect(stands(), at).toEqual({ stones: idle, live: difficulty === "regular", hidden: false });
       }
+  });
+
+  // Regression (a look at the built copy, 2026-12-24): the way back said "Where you were" and nothing else, however far it
+  // went, for the shell looked for the page's name beside the chassis's observation, which this game's holds as `inner`.
+  it("names every page it leads to: a fight by its foe, a stop by what stands there", () => {
+    const said = new Set<string>();
+    for (const run of [1, 2]) {
+      let state = engine.newRun({ seed: run, difficulty: "regular", variant: null }, engine.profiles.fresh);
+      const stood: ReturnType<typeof stoodAt>[] = [];
+      let x = run;
+      for (let i = 0; i < 160 && state.inner.screen.screen !== "over"; i++) {
+        const o = engine.observe(state), legal = engine.legal(o);
+        stood.push(stoodAt(client, o));
+        state = state.inner.screen.screen === "encounter" ? won(state) : (engine.step(state, legal[(x = (x * 48271) % 2147483647) % legal.length]!.key) as { state: DelveState }).state;
+      }
+      expect(stood.filter((s) => s === null)).toEqual([]);
+      for (const line of linesOf(stood, stood.length - 1)) said.add(line.says);
+    }
+    for (const line of ["The Badger: from its start", "The reward: before you chose", "The rest: before you chose", "The shop: before you bought anything"]) expect([...said]).toContain(line);
   });
 });
