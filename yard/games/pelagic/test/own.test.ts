@@ -8,7 +8,7 @@ import { game } from "../content/index.ts";
 import type { Turn } from "../content/foes.ts";
 import { EASIER, HUNTER_SPECS } from "../content/foes.ts";
 import { FIGHTS } from "../content/keys.ts";
-import { cardOf, idOf, wholeCost } from "../mechanics/fall/data.ts";
+import { idOf, wholeCost } from "../mechanics/fall/data.ts";
 import { foeMark, powerOf } from "../mechanics/fall/floor.ts";
 import { TURNED } from "../mechanics/fall/foes.ts";
 import { costNow } from "../mechanics/fall/mana.ts";
@@ -999,7 +999,7 @@ describe("The Flasher", () => {
   };
 
   it("takes the color she spent most mana on, by the whole cost of the cards of it, and says which before the turn ends", () => {
-    const w = deep().cast("krill").cast("grouper").cast("nip");
+    const w = deep().cast("krill").cast("grouper").cast("nip", { at: "hunter" });
     // The Bosun's cost is 2, one of it Drift; the Nip is of no color.
     expect(blind(w)).toEqual({ spent: { glow: 1, drift: 2, heat: 0 }, now: [], next: ["drift"] });
     const heard = saidAs(w, () => expect(next(w)).toEqual({ glow: 3, drift: 0, heat: 0, any: 0 }));
@@ -1012,14 +1012,13 @@ describe("The Flasher", () => {
   it("takes neither of two colors she spent as much on, none where she spent nothing on a color, and a card of two counts for both", () => {
     const even = deep().cast("krill").cast("sea-cucumber");
     expect([blind(even).next, next(even)]).toEqual([[], { glow: 3, drift: 2, heat: 0, any: 0 }]);
-    expect(blind(deep().cast("nip")).next).toEqual([]);
+    expect(blind(deep().cast("nip", { at: "hunter" })).next).toEqual([]);
     expect(blind(deep().cast("salp"))).toMatchObject({ spent: { glow: 2, drift: 2 }, next: [] });
     expect(blind(deep().cast("salp").cast("krill"))).toMatchObject({ spent: { glow: 3, drift: 2 }, next: ["glow"] });
   });
 
   it("a source of two colors gives the other one, and one laid in the dark gives nothing", () => {
-    const two = Object.values(game.content.cards).map((c) => cardOf(game, c.id)!).find((c) => c.kind === "source" && c.colours.join() === "glow,drift")!;
-    const w = deep({ sources: [two.key.replaceAll("_", "-"), "source-glow"], hand: ["krill", "source-glow"] }).cast("krill");
+    const w = deep({ sources: ["dim-water", "source-glow"], hand: ["krill", "source-glow"] }).cast("krill");
     expect(next(w)).toEqual({ glow: 0, drift: 1, heat: 0, any: 0 });
     expect(fallView(w.es, w.s).sources.map((x) => x.rested)).toEqual([false, true]);
     w.cast("source-glow");
