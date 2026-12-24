@@ -675,9 +675,8 @@ describe("the King's walking house in the replay", () => {
 
   it("falls over where a wall holds a foot, draws back the leg that is free, kicks with it, and then gets up", () => {
     const f = steps([null, null, { stands: { kind: "wall", health: 60 } }]), from = { inner: f.s, row: [] }, page = standing(from), s = page.works(from, () => {});
-    expect(own(page.seen)).toEqual([[HOUSE_STEPS, 0], [HOUSE_HELD, 2], [HOUSE_TRIPS, 0]]);
+    expect(own(page.seen)).toEqual([[HOUSE_STEPS, 0], [HOUSE_HELD, 2], [HOUSE_TRIPS, 0], [HOUSE_DRAWS, null]]);
     page.rests();
-    expect(own(page.seen).slice(3)).toEqual([[HOUSE_DRAWS, null]]);
     const from2 = page.seen.length;
     page.works({ ...s, row: [] }, () => {});
     page.rests();
@@ -691,18 +690,18 @@ describe("the King's walking house in the replay", () => {
 
   it("loses a piece onto her blocks at each notch her Work takes it past, before its feet come down", () => {
     const f = steps(["pick"], { past: 1, hp: 501 }), { seen } = played(lay(f), () => {});
-    expect(own(seen)).toEqual([[HOUSE_LOSES, 2], [HOUSE_STEPS, 0], [HOUSE_HELD, 2], [HOUSE_TRIPS, 0]]);
+    expect(own(seen)).toEqual([[HOUSE_LOSES, 2], [HOUSE_STEPS, 0], [HOUSE_HELD, 2], [HOUSE_TRIPS, 0], [HOUSE_DRAWS, null]]);
   });
 
   it("has the left foot held where the wall is under that one, and goes over only once the right one is down", () => {
     const { seen } = played({ inner: steps([{ stands: { kind: "wall", health: 60 } }]).s, row: [] }, () => {}), at = (move: string) => seen.find((c) => c.beats.some((b) => b.beat === "own" && b.move === move))!.t;
-    expect(own(seen)).toEqual([[HOUSE_HELD, 0], [HOUSE_STEPS, 2], [HOUSE_TRIPS, 1]]);
+    expect(own(seen)).toEqual([[HOUSE_HELD, 0], [HOUSE_STEPS, 2], [HOUSE_TRIPS, 1], [HOUSE_DRAWS, null]]);
     expect(at(HOUSE_TRIPS) - at(HOUSE_STEPS)).toBeGreaterThanOrEqual(HOUSE_MS.then);
   });
 
   it("has its first foot held by the shield of the Shield-bearer, with no blow of it", () => {
     const { seen } = played(lay(steps([], { warm: true })), () => {});
-    expect(own(seen)).toEqual([[HOUSE_HELD, 0], [HOUSE_STEPS, 2], [HOUSE_TRIPS, 1]]);
+    expect(own(seen)).toEqual([[HOUSE_HELD, 0], [HOUSE_STEPS, 2], [HOUSE_TRIPS, 1], [HOUSE_DRAWS, null]]);
     expect(hits(seen, (who) => who === HERO)).toHaveLength(1);
   });
 });
