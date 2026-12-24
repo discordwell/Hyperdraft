@@ -12,6 +12,7 @@ import type { HandProps } from "../src/ui/hand/Hand.tsx";
 import { Hand } from "../src/ui/hand/Hand.tsx";
 import { layHand } from "../src/ui/hand/lay.ts";
 import { handKey, handNow } from "../src/ui/hand/now.ts";
+import { holesIn } from "../src/ui/hand/page-controls.ts";
 import type { HandCard, Place } from "../src/ui/hand/plays.ts";
 import { TABLE } from "../src/ui/hand/plays.ts";
 import { refusals } from "../src/ui/refused.ts";
@@ -52,13 +53,15 @@ const pointer = ({ x, y }: { readonly x: number; readonly y: number }, more: obj
 async function hand(kind: Kind, how: { readonly foes?: readonly Place[]; readonly takesUp?: (uid: number | null) => boolean } & Partial<HandProps> = {}) {
   const { foes = FOES, takesUp = () => true, ...props } = how;
   let ups: (number | null)[] = [];
+  const pressed: string[] = [];
   const Page = () => {
     const [up, setUp] = useState<number | null>(null);
     const onUp = (uid: number | null) => {
       ups.push(uid);
       if (takesUp(uid)) setUp(uid);
     };
-    return createElement(Hand, { cards: cardsOf(kind, foes), up, onUp, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 560 }, says: "the table" }, places: foes, ...props });
+    const own = (name: string) => createElement("button", { "data-control": name, onClick: () => void pressed.push(name) });
+    return createElement("div", {}, own("rules"), createElement("div", { "data-figure-of": "e1" }, own("foe")), createElement(Hand, { cards: cardsOf(kind, foes), up, onUp, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 560 }, says: "the table" }, places: foes, ...props }));
   };
   const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(Page)));
   /** The mouse clicks what carries this attribute, at this point of the page. */
@@ -77,6 +80,8 @@ async function hand(kind: Kind, how: { readonly foes?: readonly Place[]; readonl
     /** A click on the open page, on nothing of the hand's. */
     onPage: (at: { readonly x: number; readonly y: number }) => click("data-drop", TABLE, at),
     ups: () => ups,
+    /** The page's own controls that did their work. */
+    pressed,
     forget: () => void (ups = []),
   };
 }
@@ -236,5 +241,32 @@ describe("a card that needs a foe, taken up by a click", () => {
     expect(handNow.get()).toMatchObject({ over: null, key: null });
     await h.onPage(OPEN);
     expect([sent(), h.ups(), drags.get(), [undefined, flown].includes(drags.getBack()?.id)]).toEqual([[], [2, null], null, true]);
+  });
+});
+
+// Regression (a player's look, 2026-12-24): the open table's place lay over the whole page, and a click on RULES played the card.
+describe("a control of the page pressed while a card is up", () => {
+  for (const pointerType of ["mouse", "touch"])
+    it(`does its work, and the card is laid back: by ${pointerType}`, async () => {
+      const h = await hand("skill");
+      await h.takes(2, { pointerType });
+      await h.click("data-control", "rules", OPEN, { pointerType });
+      expect([h.pressed, h.ups(), sent(), drags.get()]).toEqual([["rules"], [2, null], [], null]);
+    });
+
+  it("is a foe's own where it stands on him: the click is one on the place", async () => {
+    const h = await hand("skill");
+    await h.takes();
+    await h.click("data-control", "foe", OPEN);
+    expect([h.pressed, sent()]).toEqual([[], ["play:2:stage"]]);
+  });
+
+  it("is cut out of the open table's place, each once, and nothing is where none is under it", () => {
+    const table = { x: 0, y: 40, w: 700, h: 500 };
+    const bar = { x: 600, y: 50, w: 80, h: 30 }, end = { x: 500, y: 500, w: 150, h: 80 };
+    expect(holesIn(table, [{ x: 10, y: 0, w: 80, h: 30 }])).toBeUndefined();
+    expect(holesIn(table, [bar, end])).toBe('path(evenodd, "M-8,-8h716v516h-716zM600,10h80v30h-80zM500,460h150v80h-150z")');
+    // A control in another, and the same box twice, would fill the hole again.
+    expect(holesIn(table, [bar, { ...bar, w: 20 }, bar])).toBe('path(evenodd, "M-8,-8h716v516h-716zM600,10h80v30h-80z")');
   });
 });

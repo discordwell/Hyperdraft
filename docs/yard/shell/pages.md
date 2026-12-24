@@ -254,6 +254,13 @@ where the row, the open table and the places stand, and keeps which card is up i
   a window that loses the focus, or something opened over the page. A click on another card of the hand takes that one up in its
   stead. An aimed card stays where it lies and its arrow goes with the mouse. Under a finger, and picked by a key, a card stays
   raised in its place, as a card does that a drag leaves up. A place the keys go to ends its going with the mouse.
+- The page's own controls answer while a card is up, by mouse and by finger: the corner, UNDO, a bar of the game's own, a pile, END
+  TURN. The open table's place is cut out round them (`src/ui/hand/page-controls.ts`). A press there lays the card back and the
+  control does its work. A button that stands for a foe, a plate or a laid card is none of these, by the marks it has
+  (`data-figure-of`, `data-plate-of`, `data-intent-of`, `data-card-uid`): a press there is still one on the place.
+- Where END TURN says what the turn would leave and counts the card held, put `<TurnEnds held={...}>` round it
+  (`src/ui/hand/TurnEnds.tsx`). It tells your button whether to count the card: not once the pointer or the keys are on it. A
+  finger's first press on words that count one lays the card back, and the second ends the turn. In use: `harness/ground`.
 - `useHandNow` says `by: "drag"` of it with the same `over` and `key` as of a dragged one, so a page needs no case of its own for
   it; `carried: true` is there for one that must tell them apart. `drags.get()` holds it too, with `carried: true`.
 - A card that needs a foe is aimed and not carried (the owner, 2026-12-24): `aims: true` on its `HandCard`. It stays in the hand,

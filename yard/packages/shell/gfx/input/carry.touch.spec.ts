@@ -1,11 +1,12 @@
 // A card a click of the mouse takes up goes on with the mouse, no button held (ui/drag.ts `carry`, ui/hand/Hand.tsx), in both
 // browsers, on a fight of the game served with the shared hand. The owner's wish for every hand, 2026-12-24. Its rules on a
-// page with no browser are test/hand-carry.test.tsx.
+// page with no browser are test/hand-carry.test.tsx. And the page's own controls while a card is up, by mouse and by finger
+// (ui/hand/page-controls.ts). Regression (a player's look, 2026-12-24): with a card up, a click on RULES played it.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point } from "./finger.ts";
-import { cardsUp, fightWhere, handOfPresses, opened, pressable, revision } from "./finger.ts";
+import { cardsUp, fightWhere, finger, handOfPresses, opened, pressable, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 test.use({ hasTouch: false, isMobile: false, deviceScaleFactor: 1, viewport: { width: 1440, height: 900 } });
@@ -104,3 +105,42 @@ test("two quick clicks on one card play nothing, and a click on another card tak
   await expect.poll(async () => (await cardsUp(page)).length === 1 && (await cardsUp(page))[0] !== first[0]).toBe(true);
   expect(await revision(page)).toBe(before);
 });
+
+/** A card of the shared hand that is played on the open table, at a point of it in sight; the open table's place covers the page while it is up. */
+const forTheTable = async (page: Page, press: (at: Point) => Promise<void>): Promise<boolean> => {
+  for (const at of await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-hand-card]:not([data-cant])")].map((card) => {
+    const r = card.getBoundingClientRect();
+    return { x: r.left + Math.min(r.width / 2, 40), y: r.top + r.height * 0.6 };
+  }))) {
+    await press(at);
+    await expect.poll(async () => (await cardsUp(page)).length).toBe(1);
+    if ((await page.locator('[data-spot][data-control="play-here"]').count()) > 0) return true;
+    await press(at);
+    await expect.poll(async () => (await cardsUp(page)).length).toBe(0);
+  }
+  return false;
+};
+/** The page's own controls in sight, each at its middle, with what a press there meets now. */
+const controls = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[data-control="settings"], [data-control="end-turn"], [data-control^="open-"]')].map((e) => {
+      const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      return { name: e.dataset["control"]!, x, y, meets: document.elementFromPoint(x, y)?.closest("[data-control]")?.getAttribute("data-control") ?? null };
+    }),
+  );
+
+for (const by of ["mouse", "finger"] as const)
+  test.describe(`a control of the page with a card up, by ${by}`, () => {
+    test.use(by === "mouse" ? {} : { hasTouch: true, isMobile: true, viewport: { width: 1024, height: 768 } });
+    test("is pressed and does its work, and the card is laid back and not played", async ({ page, browserName }) => {
+      await fight(page);
+      const f = by === "finger" ? await finger(page, browserName) : null;
+      const press = async (at: Point) => (f !== null ? tap(f, at) : (await page.mouse.move(at.x, at.y, { steps: 4 }), page.mouse.click(at.x, at.y)));
+      test.skip(!(await forTheTable(page, press)), "no card of this hand is played on the open table");
+      const all = await controls(page), before = await revision(page), hand = await page.locator("[data-hand-card]").count();
+      expect(all.map((c) => c.meets), "each is free, whatever lies over the page").toEqual(all.map((c) => c.name));
+      await press(all.find((c) => c.name === "settings")!);
+      await expect.poll(() => page.evaluate(() => document.body.getAttribute("data-page-over"))).toBe("drawer:settings");
+      expect([await cardsUp(page), await revision(page), await page.locator("[data-hand-card]").count()]).toEqual([[], before, hand]);
+    });
+  });

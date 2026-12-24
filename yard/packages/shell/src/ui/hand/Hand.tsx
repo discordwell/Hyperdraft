@@ -38,8 +38,9 @@ import type { HandSpot } from "./lay.ts";
 import { RAISED, reachOf } from "./lay.ts";
 import { movesOf } from "./moves.ts";
 import { NarrowFace } from "./NarrowFace.tsx";
+import { controlsOnPage, holesIn, pageControl } from "./page-controls.ts";
 import type { HandKey, HandNow } from "./now.ts";
-import { HAND_KEYS, handNow, takeHandKeys } from "./now.ts";
+import { HAND_KEYS, handNow, takeHandKeys, takeLayBack } from "./now.ts";
 import type { HandCard, Marks, Place, Spot, Then } from "./plays.ts";
 import { ARROWS, NO_MARKS, TABLE, aimedOver, aimedSpot, asksWhich, cardPlace, clickHeld, dropCard, enterCard, lifts, oneKey, onlySaid, outcome, placeThatWay, plays, pressCard, pressSpot, spotUnder, spotsOf, standing } from "./plays.ts";
 import type { Raised, Size } from "./raise.ts";
@@ -374,7 +375,7 @@ function CantMark(props: { readonly narrow: boolean; readonly ink: string }) {
 type More = { readonly left: boolean; readonly right: boolean };
 
 /** One place of the card that is up: a press there plays the card or marks the place. */
-function SpotControl(props: { readonly spot: Spot; readonly card: HandCard; readonly lit: boolean; readonly look: Pick<HandProps, "ring" | "mark">; readonly onPress: () => void; readonly onAt: (on: boolean, mouse: Point | null) => void }) {
+function SpotControl(props: { readonly spot: Spot; readonly card: HandCard; readonly lit: boolean; readonly look: Pick<HandProps, "ring" | "mark">; /** What of the page stays free under it (page-controls.ts). */ readonly clip?: string | undefined; readonly onPress: () => void; readonly onAt: (on: boolean, mouse: Point | null) => void }) {
   const { spot, card } = props;
   const marked = spot.does.t === "mark" && spot.does.marked;
   const press = useInputKind() === "touch" ? "Tap" : "Press";
@@ -383,7 +384,7 @@ function SpotControl(props: { readonly spot: Spot; readonly card: HandCard; read
   // The open table is the page itself: a mouse resting on nothing in particular gets no words for it. Regression (a blind
   // player, 2026-12-23): with a card picked, "Press to play it on the table." opened over the turn's button.
   const tip = spot.name === TABLE ? onlyHeld(says) : says;
-  const style: CSSProperties = { ...at(spot.rect), ...ringAt(props.look, spot.name, props.lit || marked), pointerEvents: "auto", cursor: "pointer", zIndex: 1 };
+  const style: CSSProperties = { ...at(spot.rect), ...ringAt(props.look, spot.name, props.lit || marked), pointerEvents: "auto", cursor: "pointer", zIndex: 1, ...(props.clip === undefined ? {} : { clipPath: props.clip }) };
   const attrs = { "data-spot": spot.id, ...(spot.exact ? { "data-exact": "" } : {}), ...(marked ? { "data-marked": "true" } : {}), ...(spot.does.t === "play" && spot.does.claims !== undefined ? saysAttrs(spot.does.claims) : {}) };
   const words = spotWords(spot);
   // A key the list leaves out (some sets of a card of any number) is sent by a press as a drop there sends it.
@@ -607,6 +608,13 @@ export function Hand(props: HandProps) {
       if (then.t === "back" && then.why !== undefined) refuse(then.why, at);
       return then.t === "back" ? "none" : "taken";
     },
+    /** A press on a control of the page: the card that is up lies down again, and the control does its work. */
+    laysBack: (): void => void (props.up !== null && settle(props.up, { t: "back" })),
+    /** Whether a control of the page is there and no place of the card's stands over it: a press there is the control's, so the card is over nothing. */
+    onControl: (uid: number, over: string, at: Point): boolean => {
+      const on = (b: Rect): boolean => at.x >= b.x && at.x <= b.x + b.w && at.y >= b.y && at.y <= b.y + b.h, place = over === TABLE ? null : latest.current.stands(uid, over);
+      return !(place !== null && on(place)) && controls.current.some(on);
+    },
     /** A click with the card that goes with the mouse, where it is now. */
     click: (e: MouseEvent["nativeEvent"]): void => {
       const s = drags.get(), card = s === null ? null : cardAt(s.uid);
@@ -672,6 +680,7 @@ export function Hand(props: HandProps) {
     latest.current = now;
   });
   useLayoutEffect(() => takeHandKeys((e) => latest.current.key(e)), []);
+  useLayoutEffect(() => takeLayBack(() => latest.current.laysBack()), []);
   // A card a click of the mouse took up goes on with the mouse, no button held (the owner's wish for every hand, 2026-12-24),
   // for as long as the page has it up. A finger's tap and a key leave it raised in its place.
   useLayoutEffect(() => {
@@ -681,21 +690,28 @@ export function Hand(props: HandProps) {
     if (up === null || now?.uid !== up.uid) return;
     const from = designPoint(now.at.clientX, now.at.clientY), aimed = aims(up), reach = aimed ? SEAM : nearMiss(now.card);
     // It is over nothing as near as this to the click that took it up, so the second of two quick ones never plays it (`CLICK`).
-    const over = (x: number, y: number): string | null => (Math.hypot(x - from.x, y - from.y) < CLICK.near ? null : latest.current.under(now.uid, x, y, null, reach));
+    const over = (x: number, y: number): string | null => {
+      const on = Math.hypot(x - from.x, y - from.y) < CLICK.near ? null : latest.current.under(now.uid, x, y, null, reach);
+      return on === null || latest.current.onControl(now.uid, on, { x, y }) ? null : on;
+    };
     carrying.current = { uid: now.uid, stop: carry({ uid: now.uid, from: "hand", card: now.card, at: now.at, aims: aimed, over, onLost: () => latest.current.lost(now.uid) }) };
   }, [up?.uid]);
   useLayoutEffect(() => () => ends(false), []);
   // What opens over the page puts it back.
   useEffect(() => void (shell.drawer !== null && carrying.current !== null && cancelDrags()), [shell.drawer]);
-  // The next click lets it go, wherever on the page: it is heard before what lies there, and after what lets a press go by
-  // (app/App.tsx). One on the hand is its own cards'. The keys, a finger and a script find the card up in its place.
+  // A press on a control of the page is that control's (page-controls.ts). Any other click lets a card go that goes with the
+  // mouse, wherever on the page; one on the hand is its own cards'. A click is heard before what lies there, and after what lets
+  // a press go by (app/App.tsx). The keys, a finger and a script find the card up in its place.
+  const someUp = up !== null;
   useLayoutEffect(() => {
-    if (!carries) return;
+    if (!someUp) return;
     const page = document.getElementById("root") ?? document.body;
     const click = (e: globalThis.MouseEvent): void => {
       const on = e.target instanceof Element ? e.target : null;
       if (e.detail === 0) return void (on?.closest("[data-spot]") != null && ends(false));
-      if (e.defaultPrevented || e.cancelBubble || latest.current.blocked || on?.closest(OF_THE_ROW) != null) return;
+      if (e.defaultPrevented || e.cancelBubble || latest.current.blocked) return;
+      if (pageControl(on) !== null) return latest.current.laysBack();
+      if (!goesByItself() || on?.closest(OF_THE_ROW) != null) return;
       e.preventDefault();
       e.stopPropagation();
       latest.current.click(e);
@@ -707,7 +723,15 @@ export function Hand(props: HandProps) {
       page.removeEventListener("click", click, { capture: true });
       window.removeEventListener("pointerdown", other, { capture: true });
     };
-  }, [carries]);
+  }, [someUp]);
+  // Where the page's controls stand, read again as the hand is drawn.
+  const controls = useRef<readonly Rect[]>([]);
+  const [holes, setHoles] = useState<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    controls.current = held === null ? [] : controlsOnPage();
+    const o = designRect(root.current), { rect } = props.table;
+    setHoles(held === null ? undefined : holesIn({ ...rect, x: rect.x + o.x, y: rect.y + o.y }, controls.current));
+  });
   useLayoutEffect(() => () => handNow.set(null), []);
 
   // What leaves the page under the pointer or with the focus says no leave of its own. Regression (2026-12-22): a foe
@@ -1017,7 +1041,7 @@ export function Hand(props: HandProps) {
         if (name === TABLE) settle(held!.uid, { t: "back" });
         refuse(why, designPoint(e.clientX, e.clientY));
       }}
-      style={{ ...at(rect), pointerEvents: "auto", zIndex: 1 }}
+      style={{ ...at(rect), pointerEvents: "auto", zIndex: 1, ...(name === TABLE ? { clipPath: holes } : {}) }}
     />
   );
 
@@ -1060,7 +1084,7 @@ export function Hand(props: HandProps) {
                 {spotWords(s)}
               </div>
             ) : (
-              <SpotControl key={s.id} spot={s} card={held} lit={lit?.id === s.id} look={props} onPress={() => settle(held.uid, pressSpot(held, s, marked))} onAt={(on, mouse) => pointsAt(s.id, on, mouse)} />
+              <SpotControl key={s.id} spot={s} card={held} lit={lit?.id === s.id} look={props} clip={s.name === TABLE ? holes : undefined} onPress={() => settle(held.uid, pressSpot(held, s, marked))} onAt={(on, mouse) => pointsAt(s.id, on, mouse)} />
             ),
           )}
         </div>

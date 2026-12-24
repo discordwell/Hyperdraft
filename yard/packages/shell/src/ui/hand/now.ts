@@ -62,6 +62,19 @@ export function takeHandKeys(take: (e: HandKey) => boolean): () => void {
   };
 }
 
+let laysBack: (() => void) | null = null;
+
+/** The hand on the page lays the card that is up down again when it is asked to, while it is drawn; returns how it lets go of that. */
+export function takeLayBack(lay: () => void): () => void {
+  laysBack = lay;
+  return () => {
+    if (laysBack === lay) laysBack = null;
+  };
+}
+
+/** Lays the card that is up in the hand on the page back into its place, as a second press on it does. */
+export const layBack = (): void => laysBack?.();
+
 /** Gives a key to the hand on the page. True when it took it. */
 export const handKey = (e: HandKey): boolean => taker?.(e) ?? false;
 
