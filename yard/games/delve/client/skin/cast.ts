@@ -332,7 +332,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
 /** A beast's head, about the joint where its neck meets it. */
 function muzzle(m: Model, id: string, p: Creature, s: Stance) {
   const b = m.add.bind(m);
-  const bear = id === "bear", thaw = id === "thaw", dam = id === "dam", stone = id === "hound", rat = id === "gnawer", maw = id === "hungry";
+  const bear = id === "bear", thaw = id === "thaw", stone = id === "hound", rat = id === "gnawer", maw = id === "hungry";
   const grain = stone ? "rock" : "hide";
   const tall = maw ? 13 : bear ? 10 : 8;
   b(p.hide, 0,0,0, 10,tall,9, grain);
@@ -341,11 +341,11 @@ function muzzle(m: Model, id: string, p: Creature, s: Stance) {
     // The ear away from her, turned to what is behind it.
     if (x === 7 && s.doing === "ear") {
       b(p.hide, x+1,tall,1, 4,rat ? 1 : 2,4, grain);
-      b(dam ? I.copper : I.mane, x+4,tall,1, 2,1,3);
+      b(I.mane, x+4,tall,1, 2,1,3);
       continue;
     }
     b(p.hide, x,tall,1, 4,(bear ? 2 : rat ? 1 : 3)+pricked,4, grain);
-    b(dam ? I.copper : I.mane, x+1,tall,0, pricked ? 2 : 1,(bear ? 1 : 2)+pricked,1);
+    b(I.mane, x+1,tall,0, pricked ? 2 : 1,(bear ? 1 : 2)+pricked,1);
   }
   b(stone ? I.iron : p.accent, stone ? -8 : -4,0,-1, stone ? 12 : 8,4,6, grain);
   if (thaw) for (const x of [-4,2]) b(I.rime,x,-3,-2,2,7,2,"steel");
@@ -356,9 +356,9 @@ function muzzle(m: Model, id: string, p: Creature, s: Stance) {
   for (const x of [0,6]) {
     b(I.key, x, tall-4,-1, 3,3,2);
     if (!bear && !rat) b(I.mane, x-1,tall-1,-1, 5,1,2, grain);
-    if (!s.hit && !s.down) b(dam || stone ? I.gold : I.eye, x,tall-4,-2, 2,1,1, "glass");
+    if (!s.hit && !s.down) b(stone ? I.gold : I.eye, x,tall-4,-2, 2,1,1, "glass");
   }
-  if (rat || maw || thaw || dam || s.lift) for (const x of [-3,2])
+  if (rat || maw || thaw || s.lift) for (const x of [-3,2])
     b(I.rime, x,maw ? 1 : -1,-2, 2,maw ? 4 : 3,1);
   if (maw) b(I.lamp, -1,-1,-3, 2,4,2, "glass");
   const fed = fedOf(s);
@@ -375,11 +375,11 @@ function muzzle(m: Model, id: string, p: Creature, s: Stance) {
 
 function beast(m: Model, id: string, p: Creature, s: Stance) {
   const b = m.add.bind(m);
-  const bear = id === "bear", thaw = id === "thaw", dam = id === "dam", stone = id === "hound";
+  const bear = id === "bear", thaw = id === "thaw", stone = id === "hound";
   const rat = id === "gnawer", sack = id === "thief", maw = id === "hungry";
   const grain = stone ? "rock" : "hide";
   const leg = Math.max(2, (s.down ? 2 : rat || thaw ? 4 : bear || sack ? 6 : stone ? 11 : 8)-s.low);
-  const high = bear ? 14 : dam || maw ? 11 : rat || stone ? 6 : 8;
+  const high = bear ? 14 : maw ? 11 : rat || stone ? 6 : 8;
   const length = rat ? 12 : bear ? 21 : thaw ? 18 : sack ? 13 : stone ? 19 : 16;
   const foot = bear || thaw ? 5 : 3;
   // The hind legs stand under it; the rest of it is turned about their hips.
@@ -402,13 +402,6 @@ function beast(m: Model, id: string, p: Creature, s: Stance) {
   if (rat) {
     for (let i=0;i<5;i++) b(I.furDeep,length+i*2,leg+4-Math.min(3,i)*2,4,3,2,2,"hide");
   }
-  if (dam) {
-    for (let i=0;i<4;i++) b(p.accent,-3+i*3,leg+high-3,-1,3,9-i*2,10,"hide",i-2);
-    // Her hackles, up along her back.
-    if (s.doing === "bristles") for (let i=0;i<5;i++) b(i%2 ? I.mane : p.accent,1+i*3,leg+high,2, 2,5-Math.floor(i/2),5,"hide",i%2);
-    b(p.hide,length,leg+3,4,5,4,4,"hide");
-    b(p.accent,length+3,leg-1,4,4,5,4,"hide");
-  }
   if (maw && s.doing === "reach") {
     // Its long hand, out along the floor to the light it will eat.
     b(p.hide,-24,leg+3,-3,21,3,3,"hide",1);
@@ -420,7 +413,7 @@ function beast(m: Model, id: string, p: Creature, s: Stance) {
     for (let j=0;j<3;j++) b(I.amber,9+j*3,leg+high,2,2,j*3+3,3,"glass");
     b(I.mane,-5,leg,0,6,high+7,11,"hide");
   }
-  if (!bear && !sack && !rat && !dam && !thaw) {
+  if (!bear && !sack && !rat && !thaw) {
     for (let i = 0; i < 3; i++) b(p.accent, 6+i*3,leg+4,-1, 1,3,1, grain, -1);
     b(p.hide, length,leg+high-3,2, 6,3,3, grain);
     b(p.accent, length+5,leg+high-5,2, 3,3,3, grain);
