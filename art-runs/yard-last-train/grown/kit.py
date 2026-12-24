@@ -250,6 +250,7 @@ WORDS = ("card", "behind", "car", "foot", "painted", "work", "who", "look", "par
 FORBIDDEN = {
     "a colour this world has not": "orange gold golden gilt brass brassy copper bronze scarlet crimson vermilion red reddish rust rusty rusted amber ochre mustard",
     "writing": "text letter letters lettering word words writing written number numbers numbered numeral numerals digit digits label labels labelled caption logo slogan sign signs signpost signboard placard symbol symbols initials monogram inscription inscribed",
+    "a kettle: the owner, 24 December 2026, wants none in any picture, nor what is taken for one (a round lidded pot with a spout, or with a handle over it)": "kettle kettles teapot teapots samovar percolator",
     "gore": "blood bloody gore gory guts entrails carcass corpse butcher slaughter skeleton skull wound wounds severed noose gallows meat beef steak steaks veal burger sausage",
 }
 HARD = "chain chains dozen dozens many several countless eight nine ten eleven twelve hundred crowd swarm transparent see-through"
