@@ -14,6 +14,7 @@ import { closeLines, runLines, takeDue } from "./later.ts";
 import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runDeals } from "./deals.ts";
 import { runHeld } from "./held.ts";
+import { openWithTheTurn } from "./staging.ts";
 import { closesAfterBlows, runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
@@ -66,6 +67,7 @@ export function startPlayerTurn(es: EncSim): void {
   const player = enc.player;
   log.open("turnStart", `Turn ${enc.turn + 1}`);
   openPlayerTurn(es);
+  openWithTheTurn(es);
   if (enc.outcome === null) {
     // V34e: with energy carried over, rule 13's "set to 3" is "gain 3".
     const carried = hasStatic(es, "energyCarry") ? player.energy : 0;

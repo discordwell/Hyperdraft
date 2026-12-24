@@ -299,7 +299,14 @@ export type MovesView = {
 };
 
 /** Rule 183: a beat's steps, and whether the beat is done, open (its steps take progress now) or locked (it opens after the ones before it). */
-export type BeatView = { readonly state: "done" | "open" | "locked"; /** Any one of its steps is enough. */ readonly any?: true; readonly steps: readonly StepView[] };
+export type BeatView = {
+  readonly state: "done" | "open" | "locked";
+  /** Any one of its steps is enough. */
+  readonly any?: true;
+  /** Locked, and it opens as a turn starts: the turn after the one before it is full (content BeatDef `nextTurn`). */
+  readonly nextTurn?: true;
+  readonly steps: readonly StepView[];
+};
 
 /**
  * Whose health it is part of, how much of his is theirs, and who gets up when it is gone. `left`: what can still be dealt
@@ -1562,8 +1569,9 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const ends = endsWith(game.content, enc.caseId, enc.progress.beats, enc.progress.beats.length - 1);
   const closing = ends === null ? null : closingSays(es, ends);
   const beats: BeatView[] = enc.progress.beats.map((b, i) => ({
-    state: open === -1 || i < open ? "done" : i === open ? "open" : "locked",
+    state: open === -1 || i < open ? "done" : i === open && b.nextTurn !== true ? "open" : "locked",
     ...(b.any === true ? { any: true as const } : {}),
+    ...(b.nextTurn === true ? { nextTurn: true as const } : {}),
     steps: b.steps.map((s): StepView => {
       const spot = stepStaging(kase, s.key);
       // Rule 193: the kit's piece this step is worked with; rules 105, 141: what gave it its start.
