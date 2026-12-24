@@ -822,6 +822,8 @@ export class Stage {
   private keel(f: Foe): Spot { if (f.kind === HANGS) { const { wide, high } = this.slabs.lies(this.sky); return { x: high - wide, y: 0 }; } const r = this.radius(f.id), b = this.bow(f), l = Math.hypot(b.x, b.y), far = Math.min((this.o.her.rests === true ? 1.9 : 1.05) * r, l); /* the bow of a great one is high over its middle: along that line the last hand lay beside its hull */ if (this.great(f)) return { x: -far, y: -0.085 * far }; return l < 0.6 * r ? { x: -0.86 * r, y: 0.36 * r } : { x: (b.x / l) * far, y: (b.y / l) * far }; }
   /** How large the number of a hand on a ship is. */
   private figure(size: number): number { return this.trial ? 24 * this.u : Math.max(1.12 * size, 24 * this.z, this.phone ? 15 : 0); }
+  /** Whether Sentence has come down over this hand: it is behind the stone then, and nothing is said of it (asked for so, 2026-12-24). */
+  private pinned(a: Hand): boolean { return this.slabs.drops > 24 * this.k && foeOf(this.view as Fight, a.on)?.kind === HANGS; }
   /** How this hand holds the ship it is on. The hands lie along the hull in the order they are in, and each has the next of the places from left to right: in any other order two of them changed places without end, and lay on one another in the middle (asked for so, 2026-12-23). */
   private grip(v: Fight, a: Hand): Grasp | null {
     const f = this.grasped(a.on); if (f === undefined) return null;
@@ -830,7 +832,7 @@ export class Stage {
     if (f.kind === HANGS) {
       // On both sides of what is said of it, for a tool in a hand lay under its number.
       const { wide, high } = this.slabs.lies(this.sky), i = all.indexOf(a), left = Math.ceil(all.length / 2), gap = 1.35 * this.slabPx(f) + 2.6 * size, step = Math.min(4.6 * size, (0.92 * wide - gap) / Math.max(1, left - 1));
-      return { at: { x: i < left ? -gap - (left - 1 - i) * step : gap + (i - left) * step, y: high + this.slabs.drops }, turn: Math.PI / 2, palm: 0.2 * size, number: 1.5 * size, thick: 1.2 * size, under: false, slim: false };
+      /* what they point at is deep in the stone: at its edge a hand that closed was so near to it that every push turned it off its arm */ return { at: { x: i < left ? -gap - (left - 1 - i) * step : gap + (i - left) * step, y: high + this.slabs.drops - 2.4 * size }, turn: Math.PI / 2, palm: 2.6 * size, number: 3.9 * size, thick: 1.2 * size, under: this.pinned(a), slim: false };
     }
     const g = all.map((_, i) => this.holds(i, f, size, all.length)).sort((p, q) => p.at.x - q.at.x)[all.indexOf(a)] as Grasp;
     const tool = this.tool(a); if (tool !== null) return this.worked(f, g, size, tool);
@@ -1635,13 +1637,15 @@ export class Stage {
   };
   /** How hard this hand presses what it holds: by itself, or with all that hold it. */
   private pressing(a: Hand): number { return a.on === null ? 0 : this.clasps.pull(this.clasps.alone(a.id) ? a.id : a.on, this.now, true); }
+  /** As a hull so large gives to her hands. A wall gives hardly, and they press it from below: by its size they came through it, and lay across their own arms (seen 2026-12-24). */
+  private soft(id: string): number { return this.kindOf(id) === HANGS ? 70 * this.k : this.radius(id); }
   /** Hands that press a ship are nearer to it, and it comes to them: that much are they out of their places. */
   private tightens(v: Fight): void {
-    const all = this.clasps.pressed().flatMap((id) => { const hands = handsOn(v, id); if (hands.length === 0) return []; const how = this.clasps.pull(id, this.now), near = hands.map((a) => 0.55 * this.radius(id) * this.pressing(a)); return how === 0 && near.every((n) => n === 0) ? [] : [{ id, how, near, hands }]; }); if (all.length === 0) return;
+    const all = this.clasps.pressed().flatMap((id) => { const hands = handsOn(v, id); if (hands.length === 0) return []; const how = this.clasps.pull(id, this.now), near = hands.map((a) => 0.55 * this.soft(id) * this.pressing(a)); return how === 0 && near.every((n) => n === 0) ? [] : [{ id, how, near, hands }]; }); if (all.length === 0) return;
     const out = new Map(this.astray);
     for (const { id, how, near, hands } of all) {
-      const p = this.p(id), was = this.astray.get(id) ?? { x: 0, y: 0, lean: 0, how: 0 }, far = hands.map((a) => { const q = this.p(a.id), x = q.x - p.x, y = q.y - p.y, long = Math.hypot(x, y) || 1; return { x: x / long, y: y / long }; });
-      const r = this.radius(id), mid = { x: far.reduce((n, q) => n + q.x, 0) / far.length, y: far.reduce((n, q) => n + q.y, 0) / far.length }, turns = (mid.x < 0 ? -1 : 1) * Math.max(0, how);
+      const p = this.p(id), was = this.astray.get(id) ?? { x: 0, y: 0, lean: 0, how: 0 }, wall = this.kindOf(id) === HANGS, far = hands.map((a) => { if (wall) return { x: 0, y: 1 }; const q = this.p(a.id), x = q.x - p.x, y = q.y - p.y, long = Math.hypot(x, y) || 1; return { x: x / long, y: y / long }; });
+      const r = this.soft(id), mid = { x: far.reduce((n, q) => n + q.x, 0) / far.length, y: far.reduce((n, q) => n + q.y, 0) / far.length }, turns = wall ? 0 : (mid.x < 0 ? -1 : 1) * Math.max(0, how);
       out.set(id, { ...was, x: was.x + mid.x * 0.12 * r * how, y: was.y + mid.y * 0.12 * r * how, lean: was.lean + 0.2 * turns });
       hands.forEach((a, i) => { const q = far[i] as Spot; out.set(a.id, { ...was, x: was.x - q.x * (near[i] as number), y: was.y - q.y * (near[i] as number) }); });
     }
@@ -3169,7 +3173,7 @@ export class Stage {
     v.arms.forEach((a, i) => {
       const p = this.p(a.id), slot = this.home.get(`slot${a.id}`) as Spot, s = this.palm(a.id);
       // Never pale because something else is pointed at: that reads as a hand that is out of use (asked for so by the lead, 2026-12-22).
-      t.save(); t.globalAlpha = (benched(a) ? 0.45 : a.waits != null ? 0.6 : 1) * (this.trial ? Math.max(0, 2 * this.come(a.id) - 1) : this.come(a.id)) * this.plainly(a.id) * (/* nothing is said of them either while a boss comes */ this.trial && meets(v) ? this.legible : 1) * (row === null || this.finale === null ? 1 : noted(Math.max(0, row.findIndex((q) => q.id === a.id)), this.now - this.finale)) * (/* nor while the last of a great one is heaved off her */ this.playing === null || this.finale === null ? 1 : Math.min(1, Math.max(0, 1 - (this.now - this.ended - 0.5) / 0.4)));
+      t.save(); t.globalAlpha = (this.pinned(a) ? 0 : benched(a) ? 0.45 : a.waits != null ? 0.6 : 1) * (this.trial ? Math.max(0, 2 * this.come(a.id) - 1) : this.come(a.id)) * this.plainly(a.id) * (/* nothing is said of them either while a boss comes */ this.trial && meets(v) ? this.legible : 1) * (row === null || this.finale === null ? 1 : noted(Math.max(0, row.findIndex((q) => q.id === a.id)), this.now - this.finale)) * (/* nor while the last of a great one is heaved off her */ this.playing === null || this.finale === null ? 1 : Math.min(1, Math.max(0, 1 - (this.now - this.ended - 0.5) / 0.4)));
       const full = t.globalAlpha, along = this.grab !== null && !this.drags(a.id) && a.on !== null && this.drags(a.on) && [...this.incoming.values()].some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 44 * z);
       // The hands that come along with what is dragged pass under the numbers that stay where they were.
       // A hand that is spent lies pale and says nothing more, where others reach over it (asked for so, 2026-12-23).
