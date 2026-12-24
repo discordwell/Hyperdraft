@@ -14,7 +14,9 @@ import { newRun, observe, playerView, seed, step } from "../../../../packages/co
 import type { ActionKey, DesignBox, GameClient, GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
@@ -30,13 +32,16 @@ import { glyphs } from "../glyphs.tsx";
 import { handSpots, trainLayout } from "../layout.tsx";
 import { NO_RIDING } from "../rail/parts.ts";
 import type { AshView, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
+import { faceOf, pageObs } from "../shape.tsx";
 import { cardSides } from "../sides.ts";
 import { skins } from "../skin.tsx";
 import { hangs, subjectOf } from "../subjects.ts";
 import { viewAt } from "../table.tsx";
 import { standsIn } from "../ticket.tsx";
 import { PAN_LINE, PAN_TIPS } from "../words.tsx";
+import type { El } from "./elements.ts";
 import { elements } from "./elements.ts";
+import { drawnAt, esc, frameOf } from "./page-at.tsx";
 
 const trainOf = (g: GameState): TrainState | null => (g.screen.screen === "encounter" ? ((g.screen.enc.mech as Record<string, unknown>)["train"] as TrainState) : null);
 
@@ -131,8 +136,60 @@ describe("a hand of the most cards the game holds", () => {
     expect(named(15)).toBe(1);
   });
 
-  it("draws a hand of five whole, with its rules, at 1440 by 900", () => {
-    expect((drawn(withHand(fight, 5), box(1440, 900)).match(/data-words="rules"/g) ?? []).length).toBe(5);
+});
+
+// The owner, 2026-12-23: "an icon with numbers is all you need." Regression (a stranger's first run, 2026-12-23): "Each card
+// has two texts, so a hand is ten small paragraphs under a slit of picture."
+describe("a card in a desk's hand", () => {
+  const TEN = ["headbutt", "hot_box", "rivet_gun", "clinkers_rake", "ear_tag", "cinder", "buffalo_gun", "pressure_valve", "baggage_car", "return_ticket"];
+  /** The game's own page of a fight with the first `n` of them in the hand: each ticket's words as they are seen and as a reader hears them, and the card's. */
+  const handOf = (n: number) => {
+    const d = drawnAt("fight-2", { w: 1728, h: 934 }, "desk", "mouse", (store) => {
+      const s = structuredClone(frameOf("fight-2").save) as unknown as { inner: GameState };
+      if (s.inner.screen.screen !== "encounter") throw new Error("fight-2 is no fight");
+      const deck = s.inner.run.deck as unknown as Record<number, { uid: number; card: string }>;
+      const like = Object.values(deck)[0]!;
+      const top = Math.max(...Object.values(deck).map((c) => c.uid));
+      s.inner.screen.enc.piles.hand = TEN.slice(0, n).map((card, i) => {
+        deck[top + 1 + i] = { ...like, uid: top + 1 + i, card };
+        return { uid: (top + 1 + i) as never, paired: false };
+      });
+      store.loadFixture(s as unknown as LtState);
+      store.settleNow();
+    });
+    const obs = pageObs(d.model)!.inner;
+    if (obs.screen.view !== "encounter") throw new Error("no fight");
+    const all = elements(d.markup);
+    const inside = (e: El, of: El): boolean => e === of || (e.parent !== null && inside(e.parent, of));
+    return obs.screen.hand.map((card) => {
+      const ticket = all.find((e) => "data-ticket" in e.attrs && inside(e, all.find((x) => x.attrs["data-hand-card"] === String(card.uid))!))!;
+      const heard = all.filter((e) => e.attrs["class"] === "sr-only" && inside(e, ticket)).map((e) => e.text).join(" ");
+      return { card, heard, seen: ticket.text.replace(heard, ""), signs: all.filter((e) => "data-card-marks" in e.attrs && inside(e, ticket)).map((e) => e.text) };
+    });
+  };
+
+  it("shows its cost, its name and its signs, and no sentence, however few there are, and is read aloud whole", () => {
+    for (const n of [5, 8, 10]) {
+      const hand = handOf(n);
+      expect(hand).toHaveLength(n);
+      for (const { card, seen, heard, signs } of hand) {
+        // What coupling costs, where that is another number, stands before the carriage's signs.
+        const [play = "", couple = ""] = signs;
+        expect(seen, `${card.name} of ${n}`).toBe(`${card.cost ?? ""}${esc(card.name)}${play}${layPrice(card.text) ?? ""}${couple}`);
+        expect(heard, `${card.name} of ${n}`).toContain(esc(card.text));
+      }
+      expect(hand[0]!.signs, `Headbutt of ${n}`).toEqual(["6", "2"]);
+    }
+  });
+
+  it("has its whole words as it is raised", () => {
+    const store = drawnAt("fight-2", { w: 1728, h: 934 }, "desk").store;
+    const words = viewAt(game.content.cards["rivet_gun" as never]!, 0);
+    const face = { ...faceOf(words), uid: -1 };
+    const up = elements(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box(1728, 934) }, createElement(Card, { face, w: 224, h: 306, zone: "peek", playable: true })))));
+    const said = up.find((e) => e.attrs["data-words"] === "rules")!.text;
+    for (const part of cardSides(face.text)!) expect(said).toContain(esc(part.text.trim()));
+    expect(up.some((e) => "data-card-marks" in e.attrs)).toBe(false);
   });
 });
 
@@ -164,8 +221,8 @@ describe("the ash pan's explanation", () => {
   });
 });
 
-// A hand of more cards than stand whole, and every hand on a phone, shows each by its name and signs (ticket.tsx).
-describe("the signs on a card too small for its words", () => {
+// Every hand shows each card by its name and signs (ticket.tsx, phone/band.tsx).
+describe("the signs on a card in the hand", () => {
   const playable = Object.values(game.content.cards).filter((d) => d.type !== "junk");
   const words = (id: string, tier = 0): string => viewAt(playable.find((d) => String(d.id) === id)!, tier).text;
   /** Both halves: what coupling costs where it stands there, each sign and its number, in brackets where it waits, and "+" where the corner is folded. */
@@ -253,7 +310,7 @@ describe("the signs on a card too small for its words", () => {
     expect(gives("cowlossus")).toBe("(hit 1) / +");
     expect(gives("barn_dance")).toBe("fire, + / (cows 1)");
     expect(gives("cut_loose")).toBe("hand 1, (energy 1) / for 1, hand 1, +");
-    const names: Readonly<Record<string, RegExp>> = { hit: /damage|\d back/, guard: /Block|hit/, heat: /Heat/, draw: /draw/i, hand: /to your hand|in your hand|comes back|get back/, energy: /energy/, cows: /cow/, fire: /activate/i, highball: /Highball/, exposed: /Flag/, shaken: /Rattle/, light: /alight/i, couple: /couple/i, flatcar: /you lay/, upgrade: /upgraded/ };
+    const names: Readonly<Record<string, RegExp>> = { hit: /damage|\d back/, guard: /Block|hit/, heat: /Heat/, draw: /draw/i, hand: /to your hand|in your hand|comes back|get back/, energy: /energy/, cows: /cow/, fire: /activate/i, highball: /Highball/, exposed: /Flag/, shaken: /Rattle/, light: /alight/i, couple: /couple/i, flatcar: /you couple/, upgrade: /upgraded/ };
     const counts: Readonly<Record<string, RegExp>> = { "1": /\b(?:1|a|an|each|first|next|this|the carriage|back carriage)\b/, "2": /\b(?:2|two|twice|either side)\b/, "3": /\b(?:3|three)\b/ };
     const faults = playable.flatMap((d) =>
       [0, 1].flatMap((tier) =>

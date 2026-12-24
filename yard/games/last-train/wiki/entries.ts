@@ -52,7 +52,7 @@ const FOES: OwnEntries["foes"] = {
   },
   rustler: {
     rule: "He jumps onto the carriage you coupled last, then hits the one he stands on.",
-    hint: "The order you lay your cards in is yours to choose.",
+    hint: "The order you couple your cards in is yours to choose.",
     looks: "thief bandit red scarf crowbar sneaking",
   },
   cow_tipper: {
@@ -76,7 +76,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "clown barrel big shoes",
   },
   bronc_rider: {
-    rule: "Every second turn he goes for the carriage that hit hardest in your last pass.",
+    rule: "Every second turn he goes for the carriage that just hit hardest.",
     hint: "He comes for it on turns 2, 4 and 6. Which carriage hits hardest before that is up to you.",
     looks: "cowboy brown horse bucking",
   },
@@ -161,7 +161,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "drummer band music marching",
   },
   cold_front: {
-    rule: "It halves your Heat, and the carriage you coupled last sits out your next pass.",
+    rule: "It halves your Heat, and the carriage you coupled last sits out once.",
     hint: "It does that on turns 1, 4 and 7. Half of nothing is nothing.",
     looks: "snowman ice cold umbrella winter snow",
   },
@@ -246,7 +246,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "cannon gift ribbon gun present",
   },
   mail_van: {
-    rule: "It never hits you. On one turn it stops your third carriage, so that it sits out your next pass; on the next it makes every foe 2 stronger.",
+    rule: "It never hits you. On one turn it stops your third carriage, so that it sits out once; on the next it makes every foe 2 stronger.",
     hint: "It is the quiet one of the three, and the other two hit harder for it.",
     looks: "present box parcel gift wagon",
   },
@@ -289,8 +289,7 @@ const FOES: OwnEntries["foes"] = {
 
 const PLAIN: OwnEntries["plain"] = {
   play: "Use the card now. It does its upper line once, and you will draw it again later.",
-  couple: "Put the card on your train instead. From then on it does its lower line every turn, by itself, and never costs you anything again.",
-  lay: "Move a card from your hand onto an empty place on the train. You can still take it back until you end your turn.",
+  couple: "Put the card on your train instead. From then on it does its lower line every turn, by itself, and never costs you anything again. You can still take it back until you end your turn.",
   pass: "Once every turn, just after you draw, your whole train goes to work: each card on it does its lower line, from the front to the back.",
   activate: "A card on your train does its lower line. It costs nothing.",
   repeat: "A card on your train does its lower line again in the same turn.",
@@ -347,7 +346,7 @@ const PLAIN: OwnEntries["plain"] = {
 const FIRST: readonly string[] = ["play", "couple", "carriage", "pass", "block", "energy", "heat", "drag", "highball", "alight", "cinder", "cows-aboard"];
 
 const WORD_GROUPS: OwnEntries["wordGroups"] = [
-  { id: "your-turn", name: "Your turn", words: ["play", "couple", "lay", "energy", "block", "deck", "draw-pile", "discard-pile", "extra-card", "next-turn", "start-of-turn", "end-of-turn", "upgraded", "colour"] },
+  { id: "your-turn", name: "Your turn", words: ["play", "couple", "energy", "block", "deck", "draw-pile", "discard-pile", "extra-card", "next-turn", "start-of-turn", "end-of-turn", "upgraded", "colour"] },
   { id: "your-train", name: "Your train", words: ["train", "carriage", "locomotive", "caboose", "pass", "activate", "repeat", "swap", "loaded", "sit-out", "drag", "cows-aboard", "knocked-loose", "uncouple", "aim"] },
   { id: "fire-and-steam", name: "Fire and steam", words: ["heat", "highball", "wide-open", "alight", "cinder", "ash-pan", "dead-carriage"] },
   { id: "which-carriage", name: "Which carriage", words: ["front-carriage", "back-carriage", "third-carriage", "middle-carriage", "carriage-ahead", "coupled-last", "hit-hardest", "carriage-short"] },
@@ -358,7 +357,6 @@ const WORD_GROUPS: OwnEntries["wordGroups"] = [
 const WORD_SIGNS: OwnEntries["wordSigns"] = {
   play: "act",
   couple: "couple",
-  lay: "couple",
   energy: "energy",
   block: "guard",
   deck: "deck",
@@ -415,12 +413,12 @@ const GROUPS: OwnEntries["groups"] = [
 ];
 
 const PLANS: OwnEntries["plans"] = [
-  { name: "Firebox", group: "firebox", text: ["Make [[t:heat|steam]] at the front of the train and spend it at the back, all in one [[t:pass|pass]].", "Steam with nothing to spend it on does nothing at all."], begins: ["c:coal_shovel", "c:bellows", "c:steam_hammer"] },
+  { name: "Firebox", group: "firebox", text: ["Make [[t:heat|steam]] at the front of the train and spend it at the back, all in one [[t:pass|go]].", "Steam with nothing to spend it on does nothing at all."], begins: ["c:coal_shovel", "c:bellows", "c:steam_hammer"] },
   { name: "The Works", group: "works", text: ["Carriages that make other carriages [[t:repeat|work again]], and carriages that grow each time somebody does.", "Where a card stands matters more here than anywhere."], begins: ["c:trip_hammer", "c:ratchet", "c:double_shift"] },
   { name: "The Herd", group: "herd", text: ["Every [[t:cows-aboard|cow aboard]] makes every number on that carriage 1 bigger. Give them to one that strikes often.", "If that carriage goes, the cows move next door."], begins: ["c:cowhand", "c:cattle_car", "c:buckshot"] },
   { name: "Ash", group: "ash", text: ["Pull the [[t:highball|lever]] all the time, and burn the [[t:cinder|coal]] it leaves before it burns you.", "Without something that burns it, the coal fills your hand."], begins: ["c:slag_shot", "c:clinkers_rake", "c:ash_hopper"] },
   { name: "Bull Bar", group: "bullbar", text: ["Pile up so much [[t:block|Block]] that you can throw it at somebody.", "Foes hit harder every turn. A wall that only stands there loses."], begins: ["c:cowcatcher", "c:bull_bar", "c:cow_tipping"] },
-  { name: "Wreckers", group: "wreckers", text: ["Carriages that go off as they are [[t:knocked-loose|destroyed]], whoever does it. You, for instance.", "The card comes round again, but you pay to lay it again."], begins: ["c:powder_car", "c:kerosene", "c:scrap_heap"] },
+  { name: "Wreckers", group: "wreckers", text: ["Carriages that go off as they are [[t:knocked-loose|destroyed]], whoever does it. You, for instance.", "The card comes round again, but you pay to couple it again."], begins: ["c:powder_car", "c:kerosene", "c:scrap_heap"] },
   { name: "Dining Car", group: "dining", text: ["Draw more than your five cards, and get something for [[t:extra-card|every extra one]].", "A full hand still needs energy."], begins: ["c:mail_car", "c:milk_run", "c:whistle_stop"] },
 ];
 
@@ -434,7 +432,7 @@ const MISTAKES: OwnEntries["mistakes"] = [
   { head: "Never moving the sight", text: "Your train shoots at the weakest foe until you say otherwise. Press another one, whenever you like, for nothing.", pic: "c:semaphore" },
   { head: "Leaving a foe on board", text: "The carriage under its feet does nothing, not even in a Highball, until you beat it.", pic: "c:get_off_my_train" },
   { head: "Riding past a Pick-up", text: "There are two in every act. Each brings one more carriage for the rest of the run, up to eight.", pic: "s:pick-up" },
-  { head: "Free to play, not to lay", text: "A card that costs 0 to play still costs 1 to put on the train.", pic: "c:handful_of_coal" },
+  { head: "Free to play, not to couple", text: "A card that costs 0 to play still costs 1 to put on the train.", pic: "c:handful_of_coal" },
 ];
 
 const HOW: OwnEntries["how"] = {
@@ -443,7 +441,7 @@ const HOW: OwnEntries["how"] = {
     { head: "Throw a card", text: "You have five cards and 3 [[t:energy|energy]]. Pull one onto a foe and it does its upper line, [[t:play|Play]], once.", shows: ["c:headbutt", "glyph:act"] },
     { head: "Or put it on the train", text: "Put it on an empty [[t:carriage|carriage]]. Now it does its lower line, [[t:couple|Couple]], every turn, for nothing.", shows: ["c:headbutt", "glyph:couple"] },
     { head: "End your turn", text: "What you put on the train works once, straight away. Then the foes move.", shows: ["glyph:flatcar"] },
-    { head: "The train goes to work", text: "Every turn begins with a [[t:pass|pass]]: each carriage does its lower line, from the front to the back.", shows: ["glyph:whistle"] },
+    { head: "The train goes to work", text: "As every turn begins, your [[t:pass|train activates]]: each carriage does its lower line, from the front to the back.", shows: ["glyph:whistle"] },
     { head: "Or pull the lever", text: "For 1 energy the whole train goes once more before the foes move: a [[t:highball|Highball]]. It drops burnt coal into your [[t:ash-pan|ash pan]], a [[t:cinder|Cinder]] for every carriage that worked, and it comes back when you shuffle.", shows: ["glyph:highball", "c:cinder"] },
   ],
   hard: [

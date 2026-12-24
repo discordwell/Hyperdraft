@@ -37,7 +37,7 @@ export function aflame(ends: number | undefined, activates: number, goesOut = fa
   if (ends === undefined) return "";
   const when = ends <= 1 ? "as this turn ends" : ends === 2 ? "as your next turn ends" : `${numberWord(ends - 1)} turns from now`;
   const then = goesOut ? `its fire goes out ${when}` : `${activates > 0 ? "" : "it "}burns up ${when}`;
-  return ` Alight: ${activates > 0 ? `it activates ${times(activates)} each pass, and ` : ""}${then}.`;
+  return ` Alight: ${activates > 0 ? `it activates ${times(activates)}, and ` : ""}${then}.`;
 }
 
 /** The words of one side of a card at a tier: its own sentence where it has one, else its acts'. */
@@ -80,7 +80,7 @@ function burnWith(game: Game, relics: readonly string[]): number {
  */
 export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING, burn: number = a.burn, played: number | null = null, lays: number = t.layFloor): string {
   const held = `If you still hold it when your turn ends, it ${a.cinders === "burn" ? `burns you for ${burn} and is gone` : "goes to your discard pile"}.`;
-  return `${played === null ? "Can't be played." : `Play: Deal ${played} damage, and it's gone.`} ${held} Lay it for ${lays} as a dead carriage.`;
+  return `${played === null ? "Can't be played." : `Play: Deal ${played} damage, and it's gone.`} ${held} Coupled for ${lays}, it does nothing.`;
 }
 
 /**
@@ -90,7 +90,7 @@ export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TU
  */
 export function hardJunkWords(game: Game, t: TrainTuning = TRAIN_TUNING, lays: number = t.layFloor): string {
   const stays = wordsOf(game).hardJunk ?? "It never leaves your deck.";
-  return `${stays} Can't be played; lay it for ${lays} as a dead carriage.`;
+  return `${stays} Can't be played. Coupled for ${lays}, it does nothing.`;
 }
 
 /** An empty boxcar's words: nobody plays or lays one. */
