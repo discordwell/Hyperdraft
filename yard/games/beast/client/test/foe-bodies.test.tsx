@@ -9,7 +9,7 @@ import { countsAt } from "../door.tsx";
 import { cageNow, justShut, shutOn } from "../fight.tsx";
 import { castKind, makeCast } from "../skin/cast.ts";
 import type { FoePose } from "../skin/foe-pose.ts";
-import { BURSTS, FLEES, READY, shutAs, stanced } from "../skin/foe-acts.ts";
+import { BURSTS, FLEES, READY, type Stance, shutAs, stanced } from "../skin/foe-acts.ts";
 import type { BodyKind } from "../skin/foe-bodies.ts";
 import { BODIES, FLINCH, GIVES, NEXT_DOWN, SETTLES, bodyKind, flinchOf, slamOf } from "../skin/foe-bodies.ts";
 import { engine } from "../engine.tsx";
@@ -203,6 +203,38 @@ describe("the men", () => {
   it("run on their own legs, one foot and then the other", () => {
     const f = makeCast("enemy/beast_guard"), shape = (t: number): string => { f.root.position.set(0, 0, 0); f.animate(1 + t / 1000, 0, 0, { name: FLEES, began: 1, at: t / 1000, to: null, blows: { landed: 0, of: 0, next: 0 } }, { struck: null, walked: { ms: t, of: 700 } }); const b = box(f.root); return `${(b.max.x - b.min.x).toFixed(2)}`; };
     expect(new Set([120, 180, 240, 300, 360, 420, 480].map(shape)).size).toBeGreaterThan(3);
+  });
+});
+
+// The small fry (2026-12-24; skin/fodder): their bodies leave all of it to their own parts, so one that reads a stance by no name, or by
+// another's, would stand there in the fight and do nothing, and nothing else would say so.
+describe("the small fry", () => {
+  const SMALL = Object.keys(READY).filter((key) => kindOf(key) === "small");
+  /** Where every part of it is, all that is drawn many times over with it, again and again in the second after it has come to stand so. */
+  const partsOf = (key: string, so: Stance | null, blow = 0): readonly number[] => {
+    const f = makeCast(so === null ? key : stanced(key, so)), out: number[] = [];
+    for (let k = 1; k <= 60; k++) {
+      f.root.position.set(0, 0, 0);
+      f.root.rotation.set(0, 0, 0);
+      f.root.scale.set(1, 1, 1);
+      f.animate(k / 30, blow, 0);
+      if (k < 30 || k % 5 !== 0) continue;
+      f.root.updateMatrixWorld(true);
+      f.root.traverse((x) => { out.push(...x.matrixWorld.elements); if (x instanceof THREE.InstancedMesh) out.push(...x.instanceMatrix.array); });
+    }
+    return out;
+  };
+  const far = (a: readonly number[], b: readonly number[]): number => a.reduce((most, x, i) => Math.max(most, Math.abs(x - b[i]!)), 0);
+
+  it("each stand another way before a blow, in it, in the open cage, against its bars and asleep", () => {
+    expect(SMALL).toEqual(expect.arrayContaining(["balloons", "king", "pin", "scout", "scrap"]));
+    for (const key of SMALL) {
+      const art = look.figureArt(thingId(key)), ready = READY[key]!, plain = partsOf(art, null);
+      // A house in the cage stands there as it stood, its lamps lit.
+      const caged = key === "hut" ? [] : (["penned", "shoves"] as const);
+      for (const so of [...(typeof ready === "string" ? [ready] : Object.values(ready)), ...caged, "sleeps"] as const) expect(far(partsOf(art, so), plain), `${key} ${so}`).toBeGreaterThan(0.03);
+      expect(far(partsOf(art, null, 1), plain), `${key} strikes`).toBeGreaterThan(0.03);
+    }
   });
 });
 
