@@ -226,10 +226,12 @@ const isBig = (p: Pick<Playback, "force">): boolean => p.force > BIG_FROM;
 /** A sign of the big number at its widest, in em of its size. */
 const SIGN_EM = 0.62;
 /** The size of a number of so many signs at `force`, no wider than `room`. */
-const blowPx = (force: number, signs: number, unit: number, room: number): number => Math.min(Math.max(BLOW.floor, BLOW.least + BLOW.more * force) * unit, room / (signs * SIGN_EM));
+export const blowPx = (force: number, signs: number, unit: number, room: number): number => Math.min(Math.max(BLOW.floor, BLOW.least + BLOW.more * force) * unit, room / (signs * SIGN_EM));
 
 /** Where a blow's number stands on a figure: at the chest, a little away from whoever struck it (`side`: 1 for one struck from the left). */
-export const chestOf = (f: { readonly feet: Point; readonly height: number }, side: 1 | -1): Point => ({ x: f.feet.x + side * Math.min(24, f.height * 0.1), y: f.feet.y - f.height * 0.62 });
+export const chestOf = (f: { readonly feet: Point; readonly height: number; readonly holds?: true }, side: 1 | -1): Point => (f.holds === true ? { x: f.feet.x, y: f.feet.y - f.height * UNDER } : { x: f.feet.x + side * Math.min(24, f.height * 0.1), y: f.feet.y - f.height * 0.62 });
+/** How high that is on whoever holds numbers of his own up beside his head (hammers.ts), in his heights: a blow's stands under them, however wide it is. */
+const UNDER = 0.37;
 /** Foe `uid`'s in a layout, or null for one with no place in it. */
 export const chestIn = (l: Pick<FightLayout, "foes">, uid: number): Point | null => {
   const f = l.foes.find((x) => x.uid === uid);
@@ -237,7 +239,7 @@ export const chestIn = (l: Pick<FightLayout, "foes">, uid: number): Point | null
 };
 /** On a phone a number is half as large as the man it is on: so much of his height further to the side she does not come from, so that it lies on neither his face nor her. */
 const ASIDE = 0.18;
-const blowOn = (f: FightLayout["foes"][number], u: number): Point => { const at = chestOf(f, 1); return u < 1 ? { ...at, x: at.x + ASIDE * f.height } : at; };
+const blowOn = (f: FightLayout["foes"][number], u: number): Point => { const at = chestOf(f, 1); return u < 1 && f.holds !== true ? { ...at, x: at.x + ASIDE * f.height } : at; };
 /** The width a number has there, its middle on the mark, on a page `wide`. */
 const roomAt = (at: Point, wide: number): number => 2 * Math.max(40, Math.min(at.x, wide - at.x) - 8);
 
