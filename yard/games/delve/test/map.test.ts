@@ -230,9 +230,10 @@ describe("what each stop shows and does (LN28, LN46)", () => {
   // ADDENDUM 10 item 7 (2026-12-19): the boss's row waits on the map with the boss its one stop (content/map.ts `waits`);
   // it went straight into the fight before (WORDS rule 8, LN46), which read as a skipped choice.
   it("the boss's row shows the map with the boss its one stop, and its fight opens on the boss's own line, where he can speak (ask T7-boss-opening)", () => {
-    const said: (string | null)[] = [];
-    for (const act of ACTS) {
-      const s = boardAt(5, act, (map) => map.stops.find((x) => x.row === 5)!.id, 7);
+    // An act draws its boss of several (2026-12-24), so over enough seeds each of them is met.
+    const said = new Map<string, string | null>();
+    for (let n = 1; n <= 12; n++) for (const act of ACTS) {
+      const s = boardAt(n, act, (map) => map.stops.find((x) => x.row === 5)!.id, 7);
       startDay(sim(s));
       expect(s.screen.screen, `act ${act}`).toBe("board");
       const boss = s.run.map!.stops.find((x) => x.kind === LAST_STOP)!;
@@ -243,9 +244,14 @@ describe("what each stop shows and does (LN28, LN46)", () => {
       expect(caseDef(game.content, r.state.screen.enc.caseId).tier).toBe("boss");
       const v = observe(game, r.state).screen;
       if (v.view !== "encounter") throw new Error("not a fight");
-      said.push(v.stage.line === null ? null : `${v.stage.line.name}: ${v.stage.line.says}`);
+      said.set(caseDef(game.content, r.state.screen.enc.caseId).name, v.stage.line === null ? null : `${v.stage.line.name}: ${v.stage.line.says}`);
     }
-    expect(said).toEqual([null, "The Mason: This stair comes up under your house.", "The King: You’re building on my roof."]);
+    const king = "The King: You’re building on my roof.";
+    expect(Object.fromEntries(said)).toEqual({
+      "The Great Tor": null, "The Badger": null,
+      "The Mason": "The Mason: This stair comes up under your house.", "The Geode": null,
+      "The King": king, "The King in Gold": king, "The King in His House": king,
+    });
   });
 });
 

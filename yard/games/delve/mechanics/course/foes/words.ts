@@ -87,7 +87,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "knocks":
       return `${foe} is shut: ${at} knocks ${n} ore out of it, and does it no harm.`;
     case "empties":
-      return `${at} has the last ore out of ${foe}, and it falls open.`;
+      return `${foe} falls open: ${at} has the last ore out of it.`;
     case "fills":
       return `${foe} shuts, with ${n} ore in it.`;
     case "topples":

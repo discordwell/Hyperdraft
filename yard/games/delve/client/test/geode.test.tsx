@@ -20,6 +20,9 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
+import { BLOW, STILL } from "../skin/foes.ts";
+import { AJAR, OPEN, SHUT, lidAt } from "../skin/geode.ts";
+import { poseAt } from "../skin/motions.ts";
 import { sceneOf } from "../table.tsx";
 
 const BOXES = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } } as const;
@@ -79,5 +82,14 @@ describe.each(["desk", "phone"] as const)("The Geode on a %s", (form) => {
     expect(body).toBe("ore-6-2");
     expect(head.join(" ")).toContain(String(EACH));
     expect(head.join(" ")).toContain(String(SNAP));
+  });
+});
+
+describe("its lid", () => {
+  // Its picture changes on the first frame of either: open where it lay on the ore, and full where it is shut.
+  it("falls open from where it lay on the ore, and comes up on the new ore from shut", () => {
+    const from = (move: "gapes" | "fills", stands: number) => lidAt(stands, poseAt(BLOW[move], 0, 0, STILL).jaw);
+    expect(from("gapes", OPEN)).toBeCloseTo(AJAR, 0);
+    expect(from("fills", AJAR)).toBeCloseTo(SHUT, 0);
   });
 });
