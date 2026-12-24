@@ -47,6 +47,8 @@ export type OwnEntries = {
   readonly groupOf?: (card: string) => string | undefined;
   /** A card's text as its sides, where it has more than one. Absent: one side, the text whole. */
   readonly sides?: (text: string) => readonly Side[];
+  /** What a card costs at a tier as one number, where its face says it in signs or words (`Tier.worth`). */
+  readonly worth?: (card: string, tier: number) => number | undefined;
   /** What a card does, as one looks for it: "damage", "draw". Absent: read from its core ops. */
   readonly does?: (card: string) => readonly string[];
   /** What goes with a card or a relic by what it makes and uses, before `hints.ts` `pairs` are added. */
