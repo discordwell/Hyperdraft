@@ -447,11 +447,11 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   }),
   beast_a2_scp_3199: actThing({
     name: "SCP-3199", act: 2, height: 1.1, noun: "thing",
-    kind: "SCP-3199, a bald wet thing between an ape and a chick just out of its egg, which lays an egg of its own every turn",
-    look: "A big bird-like figure a little taller than the Beast, standing on two thin scaly legs with three long toes. Its belly is round, its skin bare, pale and wrinkled, with wet down stuck to it in a few places. Two short arms hang where wings would be. A long bent neck carries a small round head with a short open beak and two large round eyes",
-    idle: `standing with its knees bent and its neck in a curve, its head turned to one side and its beak a little open, ${LEFT}`,
-    contact: `its long neck shot straight out and its beak coming down to peck, ${LEFT}`,
-    caged: "squatting in the cage with its legs folded under it and its neck bent round, its beak between two bars",
+    kind: "SCP-3199, a black bird-like thing whose body is its own egg, and which lays an egg of its own every turn",
+    look: "A big bird-like figure a little taller than the Beast, whose round body is its own egg, near black, wet and glossy. The shell is cracked all round the belly in two rows of pale zigzag teeth with a gap between them, and its limbs come out of holes with the same broken pale edges: two short thin arms and two thin bent legs, each with three pale claws. Jagged pieces of the shell stick to its bent neck in five rows, one over the other, each with a pale edge. Its head is a flat wedge with a heavy pale beak, two large pale eyes with small pupils under a heavy brow, and three black spikes on top",
+    idle: `standing with its knees bent and its neck in a curve, its arms out to its sides, its head turned to him and its beak a little open, ${LEFT}`,
+    contact: `its neck straight out and as long as the rest of it, its beak wide open, both arms flung back and one foot forward off the floor, ${LEFT}`,
+    caged: "standing in the cage with its claws over the rim and its neck out over the top",
     fits: TALL_CAGE,
   }),
   // Act 3 (story 7.3).
