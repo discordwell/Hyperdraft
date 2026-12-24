@@ -114,7 +114,7 @@ export function idle(f: Fight, uid: string, chosen: End | null = null): string |
       middle: () => (f.who.some((w) => w.place === MID) ? "The middle is taken." : null),
       mount: () => (people(f).some((w) => w.place < 0) ? null : "Nobody stands on the floor."),
       still: () => (people(f).some((w) => w.place < 0) ? null : "Nobody stands on the floor."),
-      up: () => tied(e),
+      up: () => tied(e) ?? (faceOf(f, uid).does.every((x) => x.v === "up" && f.h[x["e"] as End] >= f.reach[x["e"] as End]) ? "That end is as high as it goes." : null),
       swap: () => either,
       counter: () => tied(e),
       drop: () => tied(e) ?? (lowest(e) ? "That end is as low as it goes." : null),
