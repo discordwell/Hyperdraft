@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { createLog, encSim, initialRun, legalActions, relicId, relicPool, seed } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { HUNTER_SPECS } from "../content/foes.ts";
 import { SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { STARTER } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
@@ -20,6 +21,8 @@ type Held = readonly [given: Omit<Given, "keepsakes">, does: Row[1], after: Row[
 const nothing = (): void => {};
 /** Her mana, whatever it was: this much, of any colour. */
 const leave = (w: Water, any: number): void => void (w.s.mana = { glow: 0, drift: 0, heat: 0, any });
+/** All a hunter strikes for on a turn, as it is written. */
+const strikesOf = (hunt: string, turn: number): number => HUNTER_SPECS[hunt]!.turns[turn - 1]!.reduce((n, m) => n + (m.does === "strike" ? m.n : 0), 0);
 const six = Array(6).fill("moray") as string[];
 
 const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
@@ -34,8 +37,8 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     w.take(four[0]!.action);
     expect(w.hand).toHaveLength(had + 1);
   } }]],
-  // On your fourth turn of each fight, draw two more cards.
-  "tide-table": [[{}, (w) => w.end(), { also: (w) => expect(w.hand).toHaveLength(2) }], [{}, (w) => w.end().end(), { also: (w) => expect(w.hand).toHaveLength(2 + 2 + 2) }]],
+  // On your third turn of each fight, draw two more cards. (These fights are set out on turn 2.)
+  "tide-table": [[{}, (w) => w.end(), { also: (w) => expect(w.hand).toHaveLength(2 + 2) }], [{}, (w) => w.end().end(), { also: (w) => expect(w.hand).toHaveLength(2 + 2 + 2) }]],
   // The first follower you cast each fight costs 1 less and is Quick.
   "ships-bell": [[{ hand: ["rockfish", "moray"] }, (w) => w.cast("rockfish"), { paid: 1 }], [{ hand: ["rockfish", "rockfish"] }, (w) => w.cast("rockfish").cast("rockfish"), { paid: 1 + 2 }], [{ hand: ["rockfish"] }, (w) => w.cast("rockfish").end([["rockfish", "s"]]), { dealt: 2 }]],
   // Each fight starts with a source from your deck laid. (The two she may lay on turn 1 come on top of it.)
@@ -249,7 +252,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     // The Cold Squid goes without its own dead as well: it strikes no more for it.
     [{ hunt: "a2-first-cold", health: 90, hand: ["grouper", "jet"] }, (w) => { expect(saidAs(w, () => w.ink("grouper").cast("jet", { at: "kin-squid-2" }))).toContain("Blot: the hunter eats nothing this turn."); }, { also: (w) => expect(w.s.flags["own.dead"]).toBeUndefined() }],
     // Regression (who played a run by hand, 2026-12-23): Carmine ate all the same, and his pack as he fell.
-    [{ hunt: "boss-3", health: 200, hand: ["grouper"], floor: ["krill"] }, (w) => { expect(saidAs(w, () => w.ink("grouper").end())).toContain("Blot: the hunter eats nothing this turn."); }, { floor: ["krill 1/1", "ghost 0/3"], also: (w) => expect(w.hurt).toBe(7 + 5 + 2 + 2) }],
+    [{ hunt: "boss-3", health: 200, hand: ["grouper"], floor: ["krill"] }, (w) => { expect(saidAs(w, () => w.ink("grouper").end())).toContain("Blot: the hunter eats nothing this turn."); }, { floor: ["krill 1/1", "ghost 0/3"], also: (w) => expect(w.hurt).toBe(strikesOf("boss-3", 2) + 2 + 2) }],
     [{ hunt: "boss-3", health: 1, hand: ["grouper"], floor: ["rockfish^9", "fry", "fry"] }, (w) => w.ink("grouper").end([["fry", "s"], ["fry", "s"], ["rockfish", "s"]]), { also: (w) => expect(w.es.enc.enemies.map((e) => [e.hp, e.maxHp])).toEqual([[98, 98], [3, 3], [3, 3]]) }],
   ],
 
@@ -303,6 +306,10 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ hand: ["grouper"], last: { bled: 3 } }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 3 }],
     [{ hand: ["grouper"], last: { bled: 4 } }, (w) => w.cast("grouper"), { also: (w) => expect(() => w.end([["grouper", "s"]])).toThrow() }],
   ],
+  // As your turn ends, the most expensive card still in your hand costs 2 less for the rest of the fight. (Bosun costs 2, a Vampire Squid 3.)
+  "long-whisker": [[{ hand: ["nip", "grouper"] }, (w) => w.end().cast("grouper"), { paid: 2 - 2 }], [{ hand: ["vampire-squid", "rockfish"] }, (w) => w.end().cast("vampire-squid"), { paid: 3 - 2 }]],
+  // The first turn you start with the hunter at half its health or less, draw 3 more cards. They cost nothing.
+  "stolen-catch": [[{ health: 4, floor: ["rockfish"], deck: Array(8).fill("grouper") as string[] }, (w) => w.end([["rockfish", "s"]]).cast("grouper"), { paid: 0, hand: Array(4).fill("grouper") as string[] }]],
   // Each turn, the first kin you Dazzle joins you, and the first time you Dazzle the hunter a fry joins.
   "scrap-of-glims-light": [
     [{ hand: ["source-glow"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.ink("source-glow"), { floor: ["fry 1/1", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }],

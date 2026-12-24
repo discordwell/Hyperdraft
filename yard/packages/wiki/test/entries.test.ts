@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { Entries } from "../src/entries.ts";
 import { allEntries, bare, entryFaults, isOpen, linksOf, noEntries, pathOf, placeOf, readEntries, runs } from "../src/entries.ts";
+import { straysOf } from "../src/made/strays.ts";
 
 const tiny: Entries = {
   ...noEntries({ id: "tiny", title: "Tiny" }),
@@ -81,5 +82,11 @@ describe("what is wrong with a file", () => {
       "v:well: no kind of event has the id sea",
       "v:well: says neither what it does nor what one can choose",
     ]);
+  });
+
+  it("is said of a fight told as an event that is not there, and of a fight that is not there told as one", () => {
+    const told = { ...tiny, fights: tiny.fights.map((f) => ({ ...f, event: "no_such" })) };
+    expect(entryFaults(told)).toEqual(["fight beach: nothing stands at v:no_such"]);
+    expect(straysOf({ own: { toldIn: { beach: "well", no_such: "well" } } }, tiny)).toEqual(["toldIn speaks of the fight no_such, which is not there"]);
   });
 });

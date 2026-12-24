@@ -1,32 +1,26 @@
-// The wiki of every game on core as its page reads it (`wiki/entries.json`): whole, small enough for a slow line, and true.
-// Each game is read once; what a foe does is played a second time on other luck, and what the wiki calls sure must hold.
+// The wiki of a game on core as its page reads it (`wiki/entries.json`): whole, small enough for a slow line, and true.
+// Each game is read once, in a file of its own beside this one, so that two are read at a time; what a foe does is played
+// a second time on other luck, and what the wiki calls sure must hold.
 
+import { isDeepStrictEqual } from "node:util";
 import { gzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
-import { readManifest } from "../../core/node/manifest.ts";
-import { entriesFrom } from "../bin/entries.ts";
-import type { EntriesFrom } from "../src/build-entries.ts";
-import { buildEntries } from "../src/build-entries.ts";
-import type { Address, Course, Entries } from "../src/entries.ts";
-import { allEntries, entryFaults, linksOf } from "../src/entries.ts";
-import { straysOf } from "../src/made/strays.ts";
-import { playFight } from "../src/made/turns.ts";
-
-/** Each game, with the cards, relics, foes and pages its wiki leaves out for good. */
-const GAMES: Readonly<Record<string, readonly Address[]>> = {
-  // An empty boxcar is no card of a deck: it stands on the train at the start of some fights.
-  "last-train": ["c:boxcar"],
-  beast: [],
-  // What a stop of the map says is said there.
-  delve: ["u:run.rest", "u:run.trader", "u:run.hard-fight", "u:run.fight", "u:run.event", "u:run.boss"],
-};
+import { readManifest } from "../../../core/node/manifest.ts";
+import { entriesFrom } from "../../bin/entries.ts";
+import type { EntriesFrom } from "../../src/build-entries.ts";
+import { buildEntries } from "../../src/build-entries.ts";
+import type { Address, Course, Entries } from "../../src/entries.ts";
+import { allEntries, entryFaults, linksOf } from "../../src/entries.ts";
+import { straysOf } from "../../src/made/strays.ts";
+import { playFight } from "../../src/made/turns.ts";
 
 /** The page fetches the file as the wiki is opened. */
 const MOST_PACKED = 90 * 1024;
 
 const nameOf = (x: string): RegExp => new RegExp(`(^|[^A-Za-z])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^A-Za-z])`);
 
-describe.each(Object.entries(GAMES))("%s's wiki", (id, left) => {
+/** `left`: the cards, relics, foes and pages its wiki leaves out for good. */
+export const wikiHolds = (id: string, left: readonly Address[] = []): void => void describe(`${id}'s wiki`, () => {
   let from: EntriesFrom;
   let e: Entries;
   beforeAll(async () => {
@@ -36,7 +30,7 @@ describe.each(Object.entries(GAMES))("%s's wiki", (id, left) => {
 
   it("leads nowhere that is not there, and speaks of nothing that is gone", () => {
     expect(entryFaults(e)).toEqual([]);
-    expect(straysOf(from.own, e)).toEqual([]);
+    expect(straysOf(from, e)).toEqual([]);
   });
 
   it("has every card, relic and foe once, but for those named here", () => {
@@ -63,30 +57,25 @@ describe.each(Object.entries(GAMES))("%s's wiki", (id, left) => {
   });
 
   it("gives no turns to a fight that is told as an event, and leads to that event", () => {
-    const [fight, event] = [e.fights.find((f) => f.kind === "plain" && f.event === undefined)!, e.events[0]!];
-    const told = buildEntries({ ...from, own: { ...from.own, toldIn: { ...from.own.toldIn, [fight.id]: event.id } } });
-    const its = told.fights.find((f) => f.id === fight.id)!;
-    expect(its.event).toBe(event.id);
-    expect(its.rows.map((r) => r.foe)).toEqual(fight.rows.map((r) => r.foe));
-    expect(its.rows.flatMap((r) => [...r.regular.turns, ...(r.hard?.turns ?? [])])).toEqual([]);
-    expect(told.fights.filter((f) => f.id !== fight.id)).toEqual(e.fights.filter((f) => f.id !== fight.id));
-    expect(entryFaults(told)).toEqual([]);
-    expect(entryFaults({ ...told, fights: [{ ...its, event: "no_such" }] })).toContain(`fight ${fight.id}: nothing stands at v:no_such`);
-    expect(straysOf({ toldIn: { no_such: event.id } }, told)).toEqual(["toldIn speaks of the fight no_such, which is not there"]);
+    for (const [id, event] of Object.entries(from.own.toldIn ?? {})) {
+      const its = e.fights.find((f) => f.id === id)!;
+      expect([its.event, its.rows.length > 0, its.or, its.rows.flatMap((r) => [...r.regular.turns, ...(r.hard?.turns ?? [])])], id).toEqual([event, true, undefined, []]);
+    }
   });
 
   it("tells the turns as they are played on any luck", () => {
-    const some = [e.fights[Math.floor(e.fights.length / 3)]!, e.fights[Math.floor((e.fights.length * 2) / 3)]!];
+    const some = new Set([e.fights[Math.floor(e.fights.length / 3)]!, e.fights[Math.floor((e.fights.length * 2) / 3)]!, ...e.fights.filter((f) => f.or !== undefined).slice(0, 2)]);
     for (const fight of some)
-      for (const [d, seed] of [["regular", 501], ["hard", 9002]] as const) {
+      for (const [d, seed] of [["regular", 501], ["hard", 9002], ["hard", 77]] as const) {
         const played = playFight(from.game, fight.id, d, from.read, seed);
-        const nth = new Map<string, number>();
-        for (const row of fight.rows) {
-          const k = nth.get(row.foe) ?? 0;
-          nth.set(row.foe, k + 1);
+        const told = [fight.rows, ...(fight.or ?? [])].map((rows) => rows.map((row, i) => {
           const course = d === "hard" ? (row.hard ?? row.regular) : row.regular;
-          expect(played.filter((p) => p.foe === row.foe)[k]?.turns.slice(0, course.turns.length), `${fight.id}, ${row.foe}, ${d}`).toEqual(course.turns);
-        }
+          const its = played.filter((p) => p.foe === row.foe)[rows.slice(0, i).filter((r) => r.foe === row.foe).length];
+          return { foe: row.foe, told: course.turns, played: its?.turns.slice(0, course.turns.length) };
+        }));
+        // One that can open in several ways is as one of them says it, whole.
+        const as = told.find((rows) => rows.every((r) => isDeepStrictEqual(r.told, r.played))) ?? told[0]!;
+        for (const r of as) expect(r.played, `${fight.id}, ${r.foe}, ${d}, luck ${seed}`).toEqual(r.told);
       }
   });
 

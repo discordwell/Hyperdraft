@@ -14,7 +14,7 @@ import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { events } from "./events.ts";
 import { bagFree, burstShare, doorPrice, readMakes } from "./pack.ts";
-import { ruleByTrait } from "./parts.ts";
+import { firstRule } from "./parts.ts";
 import { T } from "./terms.ts";
 
 const { cards, relics, starterDeck, hardJunk } = game.content;
@@ -214,7 +214,7 @@ export const entries: OwnEntries = {
   unhidden,
   foes: Object.fromEntries(
     Object.keys(game.content.enemies).flatMap((id) => {
-      const rule = ruleByTrait(game, id);
+      const rule = firstRule(game, id);
       return rule === null ? [] : [[id, { rule }]];
     }),
   ),

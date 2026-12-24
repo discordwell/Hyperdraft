@@ -1,12 +1,11 @@
 // The signs over a thing as the wiki's table of turns writes them (packages/wiki, `Meant`): the page's own, read off `intentOf`.
 
+import { hitsYou } from "../../../packages/wiki/src/meant.ts";
 import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import type { BeastObs } from "./shape.tsx";
 import { lostBy } from "./shape.tsx";
 import { cageOf, encounterOf, intentOf } from "./table.tsx";
-
-const firstSentence = (s: string): string => /^.*?[.!?](?=\s|$)/.exec(s)?.[0] ?? s;
 
 /** A move whose number changes what comes after it, and takes no health itself. */
 const QUIET: ReadonlySet<string> = new Set(["mend", "call", "winds", "swing", "fade"]);
@@ -22,10 +21,13 @@ export function meantBy(o: BeastObs, thing: number): readonly Meant[] | null {
   const over = intentOf(e, false, game, cage?.waiting, lostBy(it));
   if (over === null) return null;
   const name = e.intent === null ? "" : `${e.intent.name}: `;
-  return over.chips.map(({ glyph, n, times, tip, later, per }): Meant => {
-    // A row says what the sign is; why its number is what it is stands among the thing's rules.
-    const said = glyph === "hit" ? firstSentence(tip.slice(name.length)).replace(/(for \d+) in all\.$/, "$1.").replace(/ this turn, and you've played none/, " that turn") : tip.startsWith(name) ? tip.slice(name.length) : tip;
-    const hits = glyph === "hit" && later !== true;
-    return { glyph, n, times, say: `${said.charAt(0).toUpperCase()}${said.slice(1)}`, ...(per === undefined ? {} : { at: "for each Loud card" }), ...(hits ? { hurts: "you" as const, tone: "hurts" as const } : QUIET.has(glyph) ? { tone: "quiet" as const } : {}) };
+  return over.chips.map(({ glyph, n, times, tip, per }): Meant => {
+    if (glyph === "hit" && n !== null) {
+      // A row says what the sign is; why its number is what it is stands among the thing's rules.
+      const say = per === undefined ? hitsYou(n, times) : `Hits you for ${n} for each Loud card you play that turn.`;
+      return { glyph, n, times, say, ...(per === undefined ? {} : { at: "for each Loud card" }), hurts: "you", tone: "hurts" };
+    }
+    const said = tip.startsWith(name) ? tip.slice(name.length) : tip;
+    return { glyph, n, times, say: `${said.charAt(0).toUpperCase()}${said.slice(1)}`, ...(QUIET.has(glyph) ? { tone: "quiet" as const } : {}) };
   });
 }
