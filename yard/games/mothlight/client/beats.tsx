@@ -10,7 +10,7 @@ import { drawnOf, heftOf, holdOf } from "./skin/heft.ts";
 import { AFTER_MS, BEACON, LOST_MS, moodOf, say } from "./skin/light.ts";
 import { HUSHED } from "./skin/quake.ts";
 import { COMES } from "./skin/rise.ts";
-import { beakOf } from "./outcome.tsx";
+import { beakOf, throughOf } from "./outcome.tsx";
 import { BURIED_MS, TAKEN_MS } from "./pace.ts";
 import { helpedIn } from "./rises.tsx";
 import { HERO, enemyId, halvesBy, marksOf, weightOf } from "./table.tsx";
@@ -73,7 +73,6 @@ type Event<K extends GameEvent["e"]> = Extract<GameEvent, { e: K }>;
 type Hit = Event<"hit">;
 /** How soon the next of one's blows lands after another, in ms: five are told in a second. */
 const NEXT_MS = 195;
-const throughOf = (e: Hit): number => Math.max(0, e.amount - (e.taken ?? 0) - e.absorbed);
 
 /** The heaviest blow of `block` on one of `whom`, known as it is drawn back for. */
 function heaviest(block: Block<GameEvent>, whom: readonly FigureId[], at: At): number {
