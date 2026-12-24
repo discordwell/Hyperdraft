@@ -16,7 +16,7 @@ import { wouldHit } from "./grows.ts";
 import { landsNow } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { OVER, SPARES, acts, bad, callOff, comeNext, costs, empties, figure, goes, isHard, justIn, kindOf, leftUp, lotsLeft, moved, nobodyUp, paysDebts, placeCostsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { OVER, SPARES, acts, bad, callOff, comeNext, costs, empties, figure, goes, isHard, justIn, kindOf, leftUp, lost, lotsLeft, moved, nobodyUp, paysDebts, placeCostsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** Who of them would do something at the end of this turn. */
 const active = ({ es }: SpotAt): number[] => theirs(es).filter((uid) => acts(es, uid));
@@ -307,8 +307,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
     // Kept from before the blow, which may be what brings him in.
     before: ({ now }, did) => void (now.n = did.n),
-    ended: ({ now }, end) => {
-      if (end.t === "land") now.state = "gone";
+    ended: (at, end) => {
+      if (end.t === "land") lost(at);
     },
     arrives: (at, landing) => !firstRoom(at.es) ? null : cuts(at.s.landings === 0 && at.now.n === 0 ? stars(isHard(at.es), landing?.deals ?? landsFor(at)) : at.now.n, "A Critic cuts a card out of your next hand for each star your first landing was given."),
     at: (at) => Math.min(1, stars(isHard(at.es), landsFor(at)) / STAR.shown),
@@ -319,9 +319,9 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a3-hook": {
-    says: "Ride on: he frames your best trick. Land it on him and it doubles for good.",
+    says: "Ride on while both stand: he frames your best trick, and on him it doubles.",
     rule: "Whoever steps in hangs the best trick you landed with on the wall, and you have it back when he falls. Once, while the first two stand: ride on as the Picture Framer is about to frame, and your best trick goes in his frame, where it scores only in a landing on him. That landing counts its points twice, and the card has as many points more for the rest of the run.",
-    more: "He does it once, while the first two stand. That trick then scores only on him, twice over there, and is as many points better for the rest of the run.",
+    more: "He does it once. That trick then scores only on him, twice over there, and is as many points better for the rest of the run.",
     name: "Through the frame",
     thing: "frame",
     sign: (_, at) => (at !== null && kindOf(at.es, "framer").some((uid) => framedBy(at.s, uid) !== undefined) ? figure("\u00d72") : figure("\u00d72", [{ does: "takes" }])),
@@ -356,8 +356,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       return es.enc.turn === 1 || !s.rode || s.scratched || him === undefined ? null : { n: 1, foe: him, says: "Not a scratch on her: he takes off his mask and goes." };
     },
     did: ({ es }, _, did) => goes(es, did.foe!),
-    gone: ({ es, now }) => {
-      if (kindOf(es, "seer").length === 0) now.state = "gone";
+    gone: (at) => {
+      if (kindOf(at.es, "seer").length === 0) lost(at);
     },
     landCosts: ({ es }) => (kindOf(es, "seer").length === 0 ? null : { n: foretold(isHard(es)), says: `He said so: you lose ${foretold(isHard(es))} health.` }),
     out: ({ es }, uid) => kindOf(es, "deep_trooper").length > 0 && kindOf(es, "seer").includes(uid),
@@ -415,8 +415,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       return other === undefined || pay === undefined ? null : { n: 1, foe: other, name: `Sold: ${pay.pays === "coin" ? `${pay.n} coin` : "a second card"}`, says: `Sold: the other one ${pay.pays === "coin" ? `pays ${pay.n} coin` : "has a second card for you"}, and goes.`, pays: [pay] };
     },
     did: ({ es }, _, did) => goes(es, did.foe!),
-    ended: ({ now }, end) => {
-      if (end.t === "land") now.state = "gone";
+    ended: (at, end) => {
+      if (end.t === "land") lost(at);
     },
     stands: ({ now }, uid) => {
       const pay = BIDS[now.on.indexOf(uid)];
@@ -486,10 +486,10 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     at: ({ now }) => Math.min(1, now.n / 3),
   },
   "a3-rewrite": {
-    says: (h) => `Wipe out and the fight is won. Landing with any Grip left costs ${heldOn(h)} health.`,
+    says: (h) => `Wipe out while both stand and you win. Landing with Grip costs ${heldOn(h)} health.`,
     still: ({ es }) => `Landing with any Grip left costs ${heldOn(isHard(es))} health.`,
     rule: (h) => `Once, while both of them stand: wipe out, by riding on into a hit you can't cover with Grip or any other way, and the fight is over there and then. They have come to see you fall: a landing with any Grip left costs you ${heldOn(h)} health, unless it wins the fight. Each Critic who steps in cuts a card out of your next hand for every trick you landed that was of the same kind as the one before it.`,
-    more: "Do it while both of them stand: ride on into a hit your Grip can't cover. A Critic who steps in cuts a card for each trick that was like the one before it.",
+    more: "You wipe out by riding on into a hit your Grip can't cover. A Critic who steps in cuts a card for each trick that was like the one before it.",
     name: "The new ending",
     thing: "curtain",
     sign: (h, at) => figure(at?.s.grip ?? null, [OVER, ...(at?.s.grip === 0 ? [] : [costs(heldOn(h))])]),
@@ -501,9 +501,9 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     did: ({ es }) => walkOff(es),
   },
   "a3-lost": {
-    says: (h) => "Ride on with just one of them left: he goes home, and the fight is won.",
+    says: (h) => "Ride on with one of the first three left: he goes home, and you win.",
     rule: (h) => `While the first three are here: end your turn on a ride with exactly one of them left standing. He goes home, and those still to come go with him. With nobody to turn them round they have come all this way, and each of them takes ${longWay(h)} coin as he steps in, or ${inHealth(longWay(h))} health if you can't pay him.`,
-    more: (h) => `Do it while the first three are here, and nobody else comes. Otherwise each one who steps in after them takes ${longWay(h)} coin, or ${inHealth(longWay(h))} health if you can't pay.`,
+    more: (h) => `Nobody else comes then. Otherwise each one who steps in after them takes ${longWay(h)} coin, or ${inHealth(longWay(h))} health if you can't pay.`,
     passes: "He doesn't count as the one left.",
     name: "He goes home",
     thing: "bag",
@@ -515,8 +515,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     did: ({ es }) => walkOff(es),
     arrives: ({ es }) => takesCoin(es, longWay(isHard(es)), comeNext(es)),
     still: ({ es }) => toCome(es, `Each to come takes ${longWay(isHard(es))} coin, or ${inHealth(longWay(isHard(es)))} health if you can't pay.`),
-    came: ({ es, now }) => {
-      if (!firstRoom(es)) now.state = "gone";
+    came: (at) => {
+      if (!firstRoom(at.es)) lost(at);
     },
     note: ({ es }) => (theirs(es).length === 1 ? "one left" : null),
     worth: ({ es }) => (theirs(es).length === 1 ? 0.6 : 0),

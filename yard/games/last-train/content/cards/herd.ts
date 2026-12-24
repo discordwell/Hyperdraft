@@ -131,8 +131,9 @@ export const HERD_CARDS = {
     ],
     own: { played: "Deal {hit} damage, and generate {heat} Heat for each cow aboard." },
   },
+  // Cowpower has its place in the offers since 24 December 2026.
   chuck_wagon: {
-    name: "Chuck Wagon", rarity: "uncommon", cost: [1, 1], paint: "pink",
+    name: "Chuck Wagon", rarity: "special", cost: [1, 1], paint: "pink",
     played: [
       [{ do: "draw", n: 1, per: "cowCars", plus: 2 }],
       [{ do: "draw", n: 1, per: "cowCars", plus: 3 }],
@@ -142,6 +143,19 @@ export const HERD_CARDS = {
       [{ do: "hit", n: 4 }, { do: "on", hears: "drawnPast", then: [{ do: "cows", who: "self", n: 1 }] }],
     ],
     own: { coupled: "Deal {hit} damage. Whenever you draw an extra card, a cow climbs aboard." },
+  },
+  // 24 December 2026, the words of the order for the card.
+  cowpower: {
+    name: "Cowpower", rarity: "uncommon", cost: [1, 1], paint: "pink",
+    played: [
+      [{ do: "while", what: "cowsGive", till: "turnEnd" }, { do: "cows", who: "front", n: 2 }, { do: "activate", who: "front" }],
+      [{ do: "while", what: "cowsGive", till: "turnEnd" }, { do: "cows", who: "front", n: 4 }, { do: "activate", who: "front" }],
+    ],
+    coupled: [
+      [{ do: "while", what: "cowsGive", who: "ahead" }],
+      [{ do: "while", what: "cowsGive" }],
+    ],
+    own: { played: "This turn, cows add to Heat and cards too. {cows|cows} climb aboard your front carriage, and it activates." },
   },
   mad_cow: {
     name: "Mad Cow", rarity: "rare", cost: [2, 2], paint: "azure",

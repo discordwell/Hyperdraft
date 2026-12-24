@@ -10,7 +10,7 @@ import { idOf } from "../mechanics/fall/data.ts";
 import { foeMark } from "../mechanics/fall/floor.ts";
 import { showMarks } from "../mechanics/fall/foes.ts";
 import { ARMS, heldArms } from "../mechanics/fall/own.ts";
-import { enemyParts, huntOfFoe } from "../wiki/foes.ts";
+import { enemyParts, huntOfFoe, owedBy } from "../wiki/foes.ts";
 import type { Given } from "./helpers/water.ts";
 import { Water } from "./helpers/water.ts";
 
@@ -100,11 +100,14 @@ describe("a hunter's page", () => {
   it("gives Hard's strikes as so much stronger", () => {
     for (const { key } of FIGHTS) {
       const by = Number(/On Hard each strike is (\d+) stronger/.exec(linesOf(key, "Turn by turn").join(" "))![1]);
-      const same = [.../but not on turns? ([\d, and]+)/.exec(linesOf(key, "Turn by turn").join(" "))?.[1]?.match(/\d+/g) ?? []];
+      const less = [.../but (?:not|less) on turns? ([\d, and]+)/.exec(linesOf(key, "Turn by turn").join(" "))?.[1]?.match(/\d+/g) ?? []];
       for (const a of game.content.enemies[idOf(hunterOf(key)) as keyof typeof game.content.enemies]!.pattern.actions) {
         const strikes = (ops: typeof a.effect | undefined) => (ops ?? []).flatMap((op) => (op.op === "attack" ? [op.amount as number] : []));
-        const more = same.includes(/^turn_(\d+)/.exec(a.id)?.[1] ?? "") ? 0 : by;
-        expect([key, a.id, strikes(a.hardEffect)]).toEqual([key, a.id, strikes(a.effect).map((n) => n + more)]);
+        const [regular, hard, turn] = [strikes(a.effect), strikes(a.hardEffect), /^turn_(\d+)/.exec(a.id)?.[1]];
+        expect([key, a.id, regular]).toEqual([key, a.id, hard.map((n) => Math.max(1, n - by))]);
+        // The strikes its own rule adds have a line of their own there, with both numbers.
+        const added = a.id.includes("_x") && owedBy(idOf(hunterOf(key)), false) !== null;
+        if (turn !== undefined && !added) expect([key, a.id, less.includes(turn)]).toEqual([key, a.id, hard.some((n) => n <= by)]);
       }
     }
   });

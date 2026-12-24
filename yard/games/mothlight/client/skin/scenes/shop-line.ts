@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { RAIL, railAt } from "../../road/lighter.ts";
 import type { Making, Now } from "./shop.ts";
 import type { Stuff, V3 } from "./cove-stuff.ts";
-import { Heap, TAU, abs, cos, max, min, ramp, sin, times } from "./cove-stuff.ts";
+import { Heap, PI, TAU, abs, cos, max, min, mix, ramp, sin, times } from "./cove-stuff.ts";
 import { THINGS } from "./cove-things.ts";
 import { PEG, PX, WICKS, on } from "./shop-plan.ts";
 
@@ -85,14 +85,20 @@ export function halos({ she, onFrame }: Making): void {
   she.add(m);
 }
 
-/** The three lamps of the hold: clay, with a spout for the wick. */
+/**
+ * The three lights of the hold: each burns in a scallop shell that stands open behind it. They were clay lamps with a spout and a
+ * handle, and those were teapots at a glance (the owner, 2026-12-24: no kettle and no teapot in any game).
+ */
 export function holdLamps({ she, stuff }: Making): void {
-  const heap = new Heap(), clay: Stuff = { color: "#8a5238", under: "#4a2a22", of: "stone", rough: 0.6 };
-  WICKS.forEach(([x, y, z]) => {
-    heap.within([x - 0.095, y - 0.062, z], [0.12, 0, 0]);
-    heap.turned(clay, [[0, 0], [0.05, 0], [0.085, 0.022], [0.088, 0.045], [0.06, 0.066], [0.02, 0.07], [0, 0.068]], 0, 0, 0, 18);
-    heap.limb(clay, [[0.05, 0.035, 0], [0.08, 0.042, 0], [0.108, 0.058, 0]], (t) => 0.032 - 0.014 * t, 6, 8);
-    heap.limb(clay, [[-0.07, 0.045, 0], [-0.125, 0.055, 0], [-0.12, 0.012, 0], [-0.07, 0.015, 0]], 0.011, 12, 6);
+  const heap = new Heap(), shell: Stuff = { color: "#eab99a", under: "#8c4f49", of: "stone", rough: 0.5 }, tallow: Stuff = { color: "#f1e2c0", under: "#a08a66", of: "stone", rough: 0.7 };
+  const R = 0.118, RIBS = 9;
+  WICKS.forEach(([x, y, z], i) => {
+    // The hinge, and the fan from it: ribs that run out to a rim of as many small arches.
+    const fan = (u: number, v: number): readonly [number, number, number] => { const a = PI * mix(0.06, 0.94, u), rib = abs(sin(RIBS * PI * u)), r = R * v * (0.93 + 0.07 * rib); return [cos(a) * r, sin(a) * r, 0.011 * v * rib]; };
+    heap.within([x, y - 0.062, z - 0.035], [0, i === 1 ? 0.18 : -0.18, 0]);
+    heap.sheet(shell, 72, 8, (u, v) => { const [p, q, rib] = fan(u, v); return [p, 0.012 + q, -0.012 - 0.034 * sin(PI * 0.62 * v) + 0.03 * v * v + rib]; });
+    heap.sheet(shell, 72, 6, (u, v) => { const [p, q, rib] = fan(1 - u, v); return [p * 0.94, 0.03 * v * v + rib * 0.7, q * 0.72]; });
+    heap.turned(tallow, [[0, 0.004], [0.027, 0.004], [0.026, 0.05], [0.018, 0.054], [0, 0.052]], 0, 0, 0.036, 14);
   });
   heap.within([0, 0, 0]);
   she.add(heap.mesh(stuff.plain, false));
