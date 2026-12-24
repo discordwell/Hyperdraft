@@ -19,7 +19,7 @@ deck's first turns in the Ditch and in Private View asked the same there as on H
 | More Attendants | whoever steps in throws out the last trick of the landing that let him in, for good; a Fixed one only loses its Fix | which card, and where in the line | `rope` 2 and that trick, `thrown` −1 (or `unfixed` −1) |
 | Next in Line | two stand in line until the last: as one falls the next takes his place at the back | one, or two for 8 health | `number` 2, `harder`, health −8 |
 | Private View | the landing that empties a room is paid for by the head: 8 health; mostly hand tricks 25 coin, mostly flips a card | with which kind, and one head or two | `cloth` with the kind ahead and by how many, health −16 (or `coin` 50, or `short` 2) |
-| Scouts | the man she drags bites her for a tenth of the drag | land or ride, and how large | `furrow` 8, `strikes` 88, health −5 |
+| Scouts | the man she drags bites her for a tenth of the health he loses, past Block | land or ride, and how large | `furrow` 8, `strikes` 88, health −5 |
 
 ## What holds for all five
 
@@ -323,12 +323,13 @@ too. A landing costs 5 health while one has her. Riding on drags him for half of
 line, and spends no Grip. So riding is always right: it costs nothing that landing wouldn't, and a good line fells him
 by the drag alone.
 
-**From now on.** One thing more. As she rides with a line up, he **bites her for a tenth of the drag** (a twentieth),
-rounded down, and Block stops it.
+**From now on.** One thing more. As she rides with a line up, he **bites her for a tenth of the health he loses by the
+drag** (a twentieth), rounded down, and Block doesn't stop it.
 
 1. The ride's drag is half of what the line would land on him for, as before.
-2. The bite comes first, then the drag. He bites though the drag fells him, and though it ends the fight. It is a hit on
-   a ride like any other: what gets through her Block takes a Grip.
+2. The bite comes first, then the drag. He bites though the drag fells him, and though it ends the fight. It counts what
+   the drag really takes off him: no more than he has left, and nothing of what his own Block stops. So a man of 144
+   bites for 14 at the most, however large the line. It is health lost and no hit: it takes no Grip.
 3. If he still stands he does what he shows as well, as before.
 4. A landing costs 5 health (3) while one has hold of her, and nothing if it wins, as before.
 5. The next one has hold of her as he steps in, as before. He doesn't hit her for 13 any more as he comes.
@@ -338,40 +339,42 @@ rounded down, and Block stops it.
 | Where | Picture and number | Words |
 |---|---|---|
 | The sentence | | "Landing costs 5 health. Ride on: he takes half the damage, and bites you." |
-| Under it | | "You needn't tear loose of him, and you keep the line. The bite is a tenth of what he takes, and then he does what he shows; Block stops both." |
-| The sign | `furrow` 8: what he bites for if she rides now, in the colour of a loss; no number while nothing is on the line. `strikes` 88, the drag, and 1/2 while nothing is on the line, as it is; `costs` −5, a landing. It rests while nobody has hold of her, as it does | "88 damage to them", "−5 of your health" |
+| Under it | | "You needn't tear loose of him, and you keep the line. The bite is a tenth of the health he loses and goes past Block, and then he does what he shows." |
+| The sign | `furrow` 8: what he bites for if she rides now, in the colour of a loss; no number while nothing is on the line. `strikes` 88, what the drag takes off him, and 1/2 while nothing is on the line, as it is; `costs` −5, a landing. It rests while nobody has hold of her, as it does | "88 damage to them", "−5 of your health" |
 | RIDE ON | `furrow`, `strikes` 88; health − all she loses by it | "You drag him along: he takes 88, and bites you for 8." |
 | LAND | health −5 | as before |
 | NEXT IN | his face and `grabbed`, and no blow any more | "He has hold of you then.", as before |
 
 In the wiki: "A Greedygut has hold of you from the start. While he has, a landing costs you 5 health, unless it wins the
 fight. Or ride on: you don't have to tear loose of him, and you keep the line. He takes half of what your line would
-have landed on him for. As you drag him he bites you for a tenth of that, though it fells him. Block stops the bite, and
-what gets through takes a Grip, as on any ride. If he still stands he does what he shows. The next one has hold of you
-as he steps in, and does nothing else that turn."
+have landed on him for. As you drag him he bites you for a tenth of the health he loses by it, though it fells him, and
+Block doesn't stop the bite. If he still stands he does what he shows. The next one has hold of you as he steps in, and
+does nothing else that turn."
 
-**The question.** Land or ride, and how large a line to ride with. The landing costs 5 whatever its size, the ride costs
-more the larger the line. Played with a strong deck: a line of 177 drags for 88 and is bitten for 8, which the Block of
-the turn took. A line of 350 fells him and is bitten for 17, one of 635 for 31. So the small line rides, the large one
-lands, and Block moves the border. Played with two decks at the door of Act 2: with a rail in hand it rode, kept 317 on
-the line and won on turn 2; without one it landed for 5.
+**The question.** Land or ride, and how large a line to ride with. A landing costs 5 whatever its size and spends the
+line; a ride costs up to 14 and keeps it. A line of 177 drags for 88 and is bitten for 8. One of 290 or more takes all of
+his 144 and is bitten for 14, and so is one of 1,600.
+
+**Why past Block, and why only what he loses.** The bite was a tenth of the whole drag, and Block stopped it. A deck with
+much Block then rode every turn for nothing, and one without was bitten for 79 by a man who had 79 left. Searched five
+turns deep with fourteen decks at the door of Act 2, landing on turn 1 was better for eight of them, riding for two, and
+for four it was the same; two of the eight ride later in the fight. With a landing at 8 and the bite a fifteenth it would
+be four, seven and three: the numbers to turn if everybody lands here.
 
 **More than one answer is right.**
 
 - *Ride small*, then land the line that has grown.
 - *Land large* and pay 5.
-- *Ride large behind Block* and keep it all.
+- *Ride large* for 14 and have the next one, who does nothing that turn, under the same line.
 
 **What can go wrong.** *Turn 1 fells him*: a landing for 5, or a drag for a bite of 15 and more with the line kept.
-*Endless Block* rides for nothing, as it does everywhere. *An empty line* drags nobody and is not bitten. *No Grip*: a
-bite that gets through her Block is a hit on a ride, so without a Grip she falls, for 4 more and with 2 energy the next
-turn. RIDE ON says so. *He is made to hesitate*: he bites all the same, since the place does it and not his move.
+*An empty line* drags nobody and is not bitten. *Much Block* takes what he shows and nothing of the bite. *He is made to hesitate*: he bites all the same, since the place does it and not his move.
 
 **The test** (`test/spots.test.ts` where Scouts stand now), with one Grip. A line of 100 ridden without Block: he has
-lost 50, she 7, his bite of 5 and the 2 they close in for. With 7 Block she loses nothing. A line of 400: he is out, she
-has lost 20 and no more, the next one has hold of her, and the line still lies there. RIDE ON's number is what she then
-loses, and the sign's what he bites for. An empty line: no drag, no bite. A line of 500 landed on him costs her 5, and
-nobody hits her as he steps in.
+lost 50, she 7, his bite of 5 and the 2 they close in for. With 80 Block she loses the 5. A line of 2,000 with 80 Block: he
+is out, she has lost 14 and no more, the next one has hold of her, and the line still lies there. With 30 Block of his own
+he loses 20 of the 50 and bites for 2. RIDE ON's number is what she then loses, and the sign's what he bites for. An empty
+line: no drag, no bite. A line of 500 landed on him costs her 5, and nobody hits her as he steps in.
 
 ## Beside the rooms nearest to them
 
@@ -395,7 +398,7 @@ the door of Act 2, two fights each. Health, then turns:
 | More Attendants | 5.2, 3.5 | 0.6, 3.5 | 10.1, 4.5 | 5.5, 4.0 |
 | Next in Line | 10.4, 4.0 | 7.0, 2.8 | 10.4, 4.1 | 7.6, 3.2 |
 | Private View | 11.3, 3.8 | 10.8, 5.5 | 14.4, 5.2 | 14.7, 5.8 |
-| Scouts | | | 6.8, 3.0 | 7.0, 3.0 |
+| Scouts (with the bite Block still stopped) | | | 6.8, 3.0 | 7.0, 3.0 |
 
 Middling decks lost two fights in the Ditch, two in Next in Line and one in Private View before, and none, none and one
 after. No strong deck lost any.
@@ -414,7 +417,7 @@ with 2,700 on the line, enough for the room.
 As built they were counted once more, one fight a deck: [level.md](level.md) has the rows, and they say the same.
 
 To make a room dearer or cheaper, turn its own number and not their health: the 500 of the Ditch (less is tighter), the
-8 for two in the line, the 8 a head, the tenth of the drag.
+8 for two in the line, the 8 a head, the tenth he bites for.
 
 ## What changed in the building
 
@@ -501,5 +504,6 @@ Each was laid over the rules and played by hand.
 - *A bite of 10 whatever the drag.* Riding stayed nearly free with a large line, and dear with a small one: the wrong
   way round.
 - *He bites and does nothing else that turn.* Two small rides killed him for nothing.
+- *A tenth of the whole drag, which Block stops.* Every deck with Block rode for nothing.
 - *The bite with the old blow of 13 beside it.* The room was 3 health dearer, and still 2 with a smaller bite or a
   smaller blow.
