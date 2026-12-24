@@ -1,7 +1,8 @@
-// A lost run's way back up (2026-12-23, as asked: "a lost run: the picture climbs the shaft she dug, past every place of
-// this run, to her house with dark windows"): one shaft from the grass down to where she fell, and off it every stop of the
-// run in its order, dug open and lit, with whom she felled there, as the act's map draws them (hillmap.ts, cut.ts). Its
-// mouth lies on the mouth of the last page's picture (lastdig.ts), whose sky and house are over it.
+// A run's way back up (2026-12-23, as asked: "a lost run: the picture climbs the shaft she dug, past every place of
+// this run, to her house with dark windows"; a won run's too since 2026-12-24): one shaft from the grass down to where its
+// last fight was, and off it every stop of the run in its order, dug open and lit, with whom she felled there, as the act's
+// map draws them (hillmap.ts, cut.ts). Its mouth lies on the mouth of the last page's picture (lastdig.ts), whose sky and
+// house are over it.
 //
 // It is drawn front on and by parts, as that picture is.
 
@@ -83,7 +84,7 @@ export function* climbUp(f: Frame, dug: Dug, high: number): Generator<void, Rast
     r.box(o.x, o.y - 2, -1, o.w, 3, DEEP + 1, GROUND[PLACE[stop.act]!].course, "rock", 0, i);
     if (stop.felled.length + stop.stood.length === 0) furnish(r, o, stop.stop, stop.event);
     foes(r, o, stop, false);
-    if (i === last) stamp(r, fallenLamp(true), o.x + 3, o.y + 1);
+    if (i === last && !dug.won) stamp(r, fallenLamp(true), o.x + 3, o.y + 1);
     yield;
   }
   // Over the grass there is the last page's own picture.
