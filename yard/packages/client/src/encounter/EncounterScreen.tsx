@@ -29,7 +29,7 @@ import { FirstFightDemo } from "./Demo.tsx";
 import { Lessons } from "./Lessons.tsx";
 import { dragOf, under } from "./drag.ts";
 import type { Held } from "./places.ts";
-import { placesOf, stopsHim, thenOf } from "./places.ts";
+import { SLOT, placesOf, stopsHim, thenOf } from "./places.ts";
 import { AimLayer } from "./AimLayer.tsx";
 import { Along } from "./Along.tsx";
 import { DragLayer } from "./DragLayer.tsx";
@@ -152,7 +152,13 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const cuts = hpCuts(settled ? session : null, shownOptions);
   const pins = pinnedOn(settled ? session : null, shownOptions);
   // Over the one man it would be pinned on, the steps show what his fall would put there.
-  const laidThen: LaidThen = { landing: shown?.plan.landing ?? null, cuts, put: pins.size === 1 && shownOptions.length === 1 ? session!.pinPays(shownOptions[0]!.key) : putOn(settled ? session : null, shownOptions) };
+  const put = pins.size === 1 && shownOptions.length === 1 ? session!.pinPays(shownOptions[0]!.key) : putOn(settled ? session : null, shownOptions);
+  // A raised card that is over nothing shows on the steps where it goes when it is spent as it is, by SPEND or its key,
+  // unless playing it puts something there.
+  const alone = now === null || !settled || raised === null || dragging !== null || held?.zone != null || put.size > 0 || snap.staging.spend.includes(raised as CardUid) ? undefined : placesOf(store, now, raised as CardUid).get(SLOT);
+  const spent = alone?.goes.zone === "spend" ? thenOf(store, now!, { uid: raised as CardUid, ...alone.goes }) : null;
+  const steps = spent?.plan ?? shown?.plan ?? null;
+  const laidThen: LaidThen = { landing: steps?.landing ?? null, cuts, put };
   // Whoever goes home with what is held out to his box goes as one a card sends off: his plate says so before it is let go.
   // Regression (Coffee in the Jungle, 2026-12-24): only the words under the box said that a cup sends a man away.
   const answered = held !== null && stopsHim(held.zone) && then !== null && then.plan !== null && !(held.target! in then.plan.foes) ? [held.target!] : [];
@@ -184,7 +190,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {/* On a phone they stand over the strip's chips and their tap pads, which reach up into them. Where cards are paid with money
           (Big Sal's telling) it stands in the star over the block there, and the purse, which would lie on a step, stays away. */}
       <HisInFight u={m.layout.u} kept={m.layout.kept} purse={(m.enc.paysGold === true && m.layout.phone !== true) ||(m.enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold" || ending === "won" || fx.closed() !== null} {...(m.layout.phone === true ? { style: { zIndex: "var(--z-preview)" } } : {})} />
-      <CaseBand m={m} preview={shown?.plan ?? null} laidThen={laidThen} reduced={reducedMotion} rewrites={comingRewrites(m, [{ intent: sceneIntent(m, shown, snap.intents), by: null, later: false }, ...comingMoves(m, moves, snap.intents, held !== null && stopsHim(held.zone) && keepsHim(m, held.target!, held.zone === "ahead", held.uid) ? { uid: held.target!, later: held.zone === "ahead" } : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
+      <CaseBand m={m} preview={steps} laidThen={laidThen} reduced={reducedMotion} rewrites={comingRewrites(m, [{ intent: sceneIntent(m, shown, snap.intents), by: null, later: false }, ...comingMoves(m, moves, snap.intents, held !== null && stopsHim(held.zone) && keepsHim(m, held.target!, held.zone === "ahead", held.uid) ? { uid: held.target!, later: held.zone === "ahead" } : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
       <Leaves by="left">
         <InPlayRail m={m} />
         <Favors m={m} />

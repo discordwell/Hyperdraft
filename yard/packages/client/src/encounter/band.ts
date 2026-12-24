@@ -351,7 +351,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       ? null
       : (() => {
           const after = afterOf(inp.preview, o.key, true);
-          const w = ways(o.goals, o.placed, after);
+          const played = inp.put?.get(o.key);
+          const w = ways(o.goals, o.placed, played === undefined ? after : Math.max(played, after ?? 0));
           const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
           const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
           const found = o.filled ? foundIn(enc.case.id, o.key) : null;
