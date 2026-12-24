@@ -57,6 +57,10 @@
   "[builds +2]": ["So many more robots.", "the yellow robot with a plus"]
  },
  "called": {
+  "d:forge": ["the big robot deck"],
+  "d:ethos": ["the program deck"],
+  "d:mirth": ["the small robot deck", "the swarm deck"],
+  "d:bulwark": ["the blocking deck"],
   "t:outermost": ["the outermost part"],
   "t:yard": ["the strip in the middle", "the junk in the middle", "the parts on the floor", "the scrap heap"],
   "t:workshop": ["the house with a number", "my base"],

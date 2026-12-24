@@ -198,7 +198,12 @@ def _against(wiki: WikiPayload, mark: Mark) -> list[dict]:
     helps = wiki.hints.helps if wiki.hints else {}
     return [{"id": f"against-{slug(d.id)}", "on": f"d:{slug(d.id)}", "q": f"What helps against {d.name}?", "a": mark(helps[d.id]),
              "also": [f"how do I beat {d.name}", f"how do I win against {d.name}", f"how do I kill {d.name}", f"how do I stop {d.name}", f"what do I do against {d.name}", f"what is good against {d.name}", f"I lose to {d.name}",
-                      *(f"how do I beat {x}" for x in _short(d.name, wiki))]} for d in wiki.decks if d.id in helps]
+                      *(f"how do I beat {x}" for x in [*_short(d.name, wiki), *_called(wiki, d.id)])]} for d in wiki.decks if d.id in helps]
+
+
+def _called(wiki: WikiPayload, deck: str) -> list[str]:
+    """What people call a deck who have only seen its cards: the oil deck."""
+    return LOOKS.get(wiki.game, {}).get("called", {}).get(f"d:{slug(deck)}", [])
 
 
 def _short(name: str, wiki: WikiPayload) -> list[str]:
@@ -211,7 +216,7 @@ def _with(wiki: WikiPayload, mark: Mark) -> list[dict]:
     """How each deck wins, out of its own line."""
     return [{"id": f"with-{slug(d.id)}", "on": f"d:{slug(d.id)}", "q": f"How do I win with {d.name}?", "a": mark(d.line),
              "also": [f"how do I play {d.name}", f"what does {d.name} do", f"is {d.name} good", f"what is {d.name}",
-                      *(f"how do I win with {x}" for x in _short(d.name, wiki))]} for d in wiki.decks if d.id and d.line]
+                      *(f"how do I win with {x}" for x in [*_short(d.name, wiki), *_called(wiki, d.id)])]} for d in wiki.decks if d.id and d.line]
 
 
 def _kinds(game: str, line: str) -> list[str]:
