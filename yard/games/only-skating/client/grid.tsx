@@ -459,6 +459,8 @@ export function ZineMap(props: ZineMapProps) {
       <Wall w={props.w} h={props.h} />
       <PaperMap act={props.act} x={sheet.x} y={sheet.y} w={sheet.w} h={sheet.h} u={props.w / 1728} page={box !== null && Math.abs(box.size.w - props.w) > 1 ? null : props.w} phone={phone} />
       <div style={{ position: "absolute", left: on.x, top: on.y, width: w, height: h }}>
+      {/* On the horizon, so the roads run before it. */}
+      {geo.orient === "across" && <Dome map={map} geo={geo} act={props.act} w={w} />}
       {geo.below !== null && <Pocket box={geo.below} w={w} h={h} across={geo.orient === "across"} pays={down} />}
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
         {start !== null && way === null && [...next].map((id) => <path key={`start>${id}`} data-start-road={id} d={startRoad({ x: start.x, y: start.y + feet }, at(id), [...next].map(at), geo.stop)} fill="none" {...road("open", unit)} />)}
@@ -482,7 +484,7 @@ export function ZineMap(props: ZineMapProps) {
         })}
       </svg>
       {start !== null && way === null && <AtTheStart {...start} geo={geo} />}
-      {geo.orient === "across" && <Dome map={map} geo={geo} act={props.act} w={w} hard={reads.hard} />}
+      {geo.orient === "across" && <AtTheDome map={map} geo={geo} act={props.act} w={w} hard={reads.hard} />}
       {geo.orient === "across" && down && <RoadSigns map={map} geo={geo} />}
       {geo.past !== null && held !== null && held.stop.been !== "taken" && <WantsOut relic={held.relic} {...geo.past} faded={held.stop.been === "passed"} says={down} />}
       {map.stops.map((s) => {
@@ -590,11 +592,14 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
             <stop offset=".45" stopColor={POCKET.dim} />
             <stop offset="1" stopColor={POCKET.dark} />
           </radialGradient>
+          <clipPath id="under-hole"><path d={d} /></clipPath>
         </defs>
         <path d={d} fill="url(#under-lamp)" stroke={POCKET.rim} strokeWidth={5} strokeLinejoin="round" />
-        {[0, 1, 2].map((k) => (
-          <path key={k} d={cord(k)} fill="none" stroke={k === 1 ? POCKET.cord : POCKET.cordFar} strokeWidth={9 - 2 * k} strokeLinecap="round" opacity={0.75} />
-        ))}
+        <g clipPath="url(#under-hole)">
+          {[0, 1, 2].map((k) => (
+            <path key={k} d={cord(k)} fill="none" stroke={k === 1 ? POCKET.cord : POCKET.cordFar} strokeWidth={9 - 2 * k} strokeLinecap="round" opacity={0.75} />
+          ))}
+        </g>
         <path d={d} fill="none" stroke={POCKET.lip} strokeWidth={1.2} strokeLinejoin="round" opacity={0.55} />
       </svg>
       {props.across ? (
@@ -714,9 +719,9 @@ const DOME_PICTURE = { wide: 1200 / 480, foot: 0.03, fills: 0.95 } as const;
 
 /**
  * The dome over the Deep End, lit, on the horizon behind the last stop: far off in Act 1 and near in Act 2, so she rides
- * toward it all the way and nobody has to say where she is going; and he who keeps it. A picture, never a control.
+ * toward it all the way and nobody has to say where she is going. A picture, never a control.
  */
-function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly act: number; readonly w: number; readonly hard: boolean }) {
+function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly act: number; readonly w: number }) {
   const { map, geo } = props;
   const last = map.stops.find((s) => s.kind === LAST_STOP), size = DOME[props.act];
   if (last === undefined || size === undefined) return null;
@@ -724,19 +729,20 @@ function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; reado
   const wide = (geo.stop * size.wide) / DOME_PICTURE.fills, high = wide / DOME_PICTURE.wide;
   // As near the road's end as the page is wide enough for, a little of it past the edge where it is near.
   const left = Math.min(p.x - wide / 2, props.w - wide * 0.94);
-  const him = map.bosses?.[0], top = p.y - geo.stop * size.up - high * (1 - DOME_PICTURE.foot), tall = geo.stop * AT_THE_DOME.tall;
   return (
-    <>
-      <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top, width: Math.min(wide, props.w - left), height: high, overflow: "hidden", pointerEvents: "none", maskImage: "linear-gradient(#000 84%, transparent)" }}>
-        <Art artKey="thing/dome" w={wide} h={high} fit="contain" />
-      </div>
-      {him !== undefined && <AtTheDome kase={him.case} name={him.name} act={him.act} hard={props.hard} x={beforeHisDome(map, geo)} y={p.y - geo.sizeOf(last, false) * AT_THE_DOME.up} tall={tall} w={props.w} />}
-    </>
+    <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top: p.y - geo.stop * size.up - high * (1 - DOME_PICTURE.foot), width: Math.min(wide, props.w - left), height: high, overflow: "hidden", pointerEvents: "none", maskImage: "linear-gradient(#000 84%, transparent)" }}>
+      <Art artKey="thing/dome" w={wide} h={high} fit="contain" />
+    </div>
   );
 }
 
 /** Before his dome, from the run's first step: Lord Alabaster, with the sign of the way he fights this time; pointed at, it is said. */
-function AtTheDome(props: { readonly kase: string; readonly name: string; readonly act: number; readonly hard: boolean; readonly x: number; readonly y: number; readonly tall: number; readonly w: number }) {
+function AtTheDome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly act: number; readonly w: number; readonly hard: boolean }) {
+  const { map, geo } = props, him = map.bosses?.[0], last = map.stops.find((s) => s.kind === LAST_STOP);
+  if (last === undefined || him === undefined || DOME[props.act] === undefined) return null;
+  return <BeforeIt kase={him.case} name={him.name} act={him.act} hard={props.hard} x={beforeHisDome(map, geo)} y={geo.at(last.id).y - geo.sizeOf(last, false) * AT_THE_DOME.up} tall={geo.stop * AT_THE_DOME.tall} w={props.w} />;
+}
+function BeforeIt(props: { readonly kase: string; readonly name: string; readonly act: number; readonly hard: boolean; readonly x: number; readonly y: number; readonly tall: number; readonly w: number }) {
   const { kase, tall } = props, who = bossFoe(kase), key = trickOf({ case: kase });
   const tip = useTip({ title: withWay(`${props.name}, Act\u00a0${props.act}`, kase), line: key === null ? "" : (spotSays(key, props.hard)?.ahead ?? "") }, { focusable: false });
   if (who === null) return null;
