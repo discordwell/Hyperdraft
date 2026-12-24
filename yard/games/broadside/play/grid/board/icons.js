@@ -2,6 +2,7 @@
 // (The owner, 2026-12-23: "an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki".) So no sentence stands beside a sign, and no thing has two of them.
 // What a turn takes, the red −N and the cross, is drawn on the board by signs.js. The drawings are in drawn.js, and the box is opened by explains.js.
 import { DRAWN } from './drawn.js'
+import { named } from './named.js'
 
 /** name: what it is called. says: what it means, in one or two sentences. Some have no drawing: they are told of an element that is there already. */
 export const ICONS = {
@@ -92,9 +93,9 @@ export const told = (id, { n = null, turns = null, says = '', more = '', name = 
 export const word = (text) => Object.keys(WORDS).map((id) => [text.search(WORDS[id].word), id]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null
 const under = (id) => id ? `<p class="also"><b>${esc(WORDS[id].name)}.</b> ${esc(WORDS[id].says)}</p>` : ''
 /** What the signs that stand on a thing say in the box of that thing: a line each. */
-export const saysOf = (all) => all.map(({ id, says }) => `<p class="does">${drawn(id)} ${esc(says || ICONS[id].says)}</p>`).join('')
+export const saysOf = (all) => all.map(({ id, says }) => `<p class="does">${drawn(id)} ${named(says || ICONS[id].says)}</p>`).join('')
 /** What the box says of these signs. */
 export function box(all) {
   const texts = all.map(({ id, says, more, turns }) => [says || ALL[id]?.says || '', more, turns != null && !says /* what is said here says when */ ? (turns > 1 ? `In ${turns} turns: this one is the first.` : 'At the end of this turn.') : ''].filter(Boolean))
-  return all.map(({ id, n, name, cap, his, harm, turns }, i) => `<h3 class="${his ? 'his' : ''}${harm ? ' harm' : ''}">${ICONS[id] ? drawn(id) : ''}${esc(name || ALL[id]?.name || '')}${n != null && n !== '' ? `<span>${turns != null ? '<i class="in"></i>' : ''}${esc(n)}</span>` : ''}${cap ? `<kbd>${esc(cap)}</kbd>` : ''}</h3>${texts[i].map((l) => `<p>${esc(l)}</p>`).join('')}`).join('') + (all.length > 1 ? '' : under(word(texts.flat().join(' '))))
+  return all.map(({ id, n, name, cap, his, harm, turns }, i) => `<h3 class="${his ? 'his' : ''}${harm ? ' harm' : ''}">${ICONS[id] ? drawn(id) : ''}${named(name || ALL[id]?.name || '')}${n != null && n !== '' ? `<span>${turns != null ? '<i class="in"></i>' : ''}${esc(n)}</span>` : ''}${cap ? `<kbd>${esc(cap)}</kbd>` : ''}</h3>${texts[i].map((l) => `<p>${named(l)}</p>`).join('')}`).join('') + (all.length > 1 ? '' : under(word(texts.flat().join(' '))))
 }

@@ -134,8 +134,7 @@ function leaves(id: string, act: number, { cards, odds: by, parts }: Lies, end: 
 /** His ship and his deck, a line each. */
 export const shipOf = (id: string): readonly [string, string] => {
   const c = run.captain(id);
-  const card = (k: string): string => `${WORDS.cards[k]!.name}${run.plain(k) === k ? "" : " (refitted)"}`;
-  return [`${c.hull} hull. ${c.parts.length === 0 ? "No parts" : listed(c.parts.map((p) => WORDS.parts[p]!.name))}.`, `His deck: ${listed([...tally(c.deck.map(card))].map(([name, n]) => `${n} ${name}`))}.`];
+  return [`${c.hull} hull. ${c.parts.length === 0 ? "No parts" : listed(c.parts.map((p) => WORDS.parts[p]!.name))}.`, `His deck: ${listed([...tally(c.deck.map((k) => WORDS.cards[k]!.name /* a refitted one has its + there: the owner, 2026-12-24 */))].map(([name, n]) => `${n} ${name}`))}.`];
 };
 export const captainId = (id: string): string => `w:${id}`;
 const matches = (ids: readonly string[], act: number, offer: Lies | null, end = false): readonly Who[] => ids.map((id) => ({ name: run.captain(id).name, page: captainId(id), chance: 1 / ids.length, foes: foesOf(id), says: shipOf(id), ...(offer === null ? {} : { offers: leaves(id, act, offer, end) }) }));

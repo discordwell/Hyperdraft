@@ -12,6 +12,7 @@ import { burns, ghosted, plan, track } from '../board/plan.js'
 import { amount, boxOf, called, signs, taken } from '../board/signs.js'
 import { aims, lines, volley } from '../board/guns.js'
 import { drawn, icon, ICONS, saysOf, small } from '../board/icons.js'
+import { heard as aloud, named as plussed } from '../board/named.js'
 import { clawAt, grapples, holdsHer } from '../board/grapple.js'
 import { EDGE, GOLD, HARM, HERPANE, HERS, HISPANE, PALE, PLATE, THEIRS, THEN } from '../board/tones.js'
 import CSS from './page.css?inline'
@@ -274,7 +275,7 @@ function bay(t, me, c, shot = null, tone = HERS, first = null) {
   const aside = () => { const at = (k) => [c.at[0] - o * me.facing[1] * k, c.at[1] + o * me.facing[0] * k], lane = c.cells.map(([x, y]) => String([x - o * me.facing[1], y + o * me.facing[0]])); return sc.flat(c.side === 'bow' ? c.at.map((n, i) => n + me.facing[i] * 2.2) : at(BESIDE[+bodies(t.seen).some((q) => q.id !== 'him' && q.cells.some((p) => lane.includes(String(p))))])) }
   if (c.shut) for (const q of c.cells) sc.high.hatch(sc.poly(q, 0.92), '#0a0f18', 0.7, sc.UP + 0.2, { every: 11, w: 1.5 }) // its doors are shut: thin bars, and what is under them stays readable
   const lies = tone === HERS && t.seen.me.bays[c.bay]; if (c.empty || lies?.load && holds === 'gun') { if (!lies?.load && !asked) return // a gun that has fired. While the button is pointed at, the turn is shown as it goes with the gun loaded, and the button stays where it is
-    const gun = c.empty ?? id, tag = t.tag(...his ? [aside(), 0] : [sc.flat(c.at), sc.UP + 6], lies?.load ? `<button data-key="load:${c.bay}" aria-label="Load the ${t.esc(short(gun))}">${icon('load', null, { on: true })}</button>` /* a sign, and its box when one points at it (told): "Load Gun" stood over her hull in words, and nothing was said there (act 2 by hand, 2026-12-24) */ : `<i>${short(gun)}<em>empty</em></i>`, `${his ? 'line' : 'chip'} empty${lies?.load ? ' loads' : ''}`); tag.style.setProperty('--tone', cards[gun]?.tone ?? '#3f6fa8'); if (his) tag.dataset.of = c.bay; return
+    const gun = c.empty ?? id, tag = t.tag(...his ? [aside(), 0] : [sc.flat(c.at), sc.UP + 6], lies?.load ? `<button data-key="load:${c.bay}" aria-label="Load the ${t.esc(aloud(short(gun)))}">${icon('load', null, { on: true })}</button>` /* a sign, and its box when one points at it (told): "Load Gun" stood over her hull in words, and nothing was said there (act 2 by hand, 2026-12-24) */ : `<i>${plussed(short(gun))}<em>empty</em></i>`, `${his ? 'line' : 'chip'} empty${lies?.load ? ' loads' : ''}`); tag.style.setProperty('--tone', cards[gun]?.tone ?? '#3f6fa8'); if (his) tag.dataset.of = c.bay; return
   }
   if (!id) return
   const waits = full(t, c), stuck = c.out && !c.next && c.shut !== 'boarded', early = first?.has(c.bay) // it would leave, and somebody is in the way; early: it is shot out of its bay before its turn to fire comes
@@ -291,24 +292,24 @@ function bay(t, me, c, shot = null, tone = HERS, first = null) {
 }
 /** Which of her bays is hit in the turn after this one, as things stand: the rows at the left say the side and no more (a stranger, 2026-12-23). Dashed and pale beside what is hit now. */
 function soon(t, me, turn) {
-  const sc = t.scene, hits = new Map(), ends = new Map(), body = new Map(turn ? bodies(turn.before).map((q) => [q.id, q]) : []), named = (h) => { const q = body.get(h.by); return h.by === 'him' ? 'gun' : q ? cards[q.card]?.name ?? called(q.kind, WORDS) : called(h.by, WORDS) }, by = (l) => ` <i>${[...new Set(l)].join(', ')}</i>`
+  const sc = t.scene, hits = new Map(), ends = new Map(), body = new Map(turn ? bodies(turn.before).map((q) => [q.id, q]) : []), named = (h) => { const q = body.get(h.by); return h.by === 'him' ? 'gun' : q ? cards[q.card]?.name ?? called(q.kind, WORDS) : called(h.by, WORDS) }, by = (l) => ` <i>${plussed([...new Set(l)].join(', '))}</i>`
   for (const h of (turn?.shots ?? []).flatMap((s) => s.hits).concat(turn?.bumps ?? [])) if (h.to === 'me' && h.bay >= 0) { const q = hits.get(h.bay) ?? [0, null, []]; hits.set(h.bay, [q[0] + (h.dmg || 0), h.lost ? cards[h.card]?.name ?? h.card : q[1], [...q[2], named(h)]]) } else if (h.to === 'me' && h.dmg && h.cell && turn.before.me) { const m = turn.before.me, side = (h.cell[0] - m.at[0]) * m.facing[0] + (h.cell[1] - m.at[1]) * m.facing[1] > 0 ? 'bow' : 'stern', q = ends.get(side) ?? [0, []]; ends.set(side, [q[0] + h.dmg, [...q[1], named(h)]]) }
   for (const e of turn?.events ?? []) if (e.t === 'ram') { const n = e.by === 'both' || e.to === 'me' ? e.dmg : e.cost, side = e.by === 'both' || e.to === 'him' ? 'bow' : e.side, q = ends.get(side) ?? [0, []]; if (n) ends.set(side, [q[0] + n, [...q[1], 'ram']]) }
   const all = (turn?.shots ?? []).flatMap((s) => s.hits).concat(turn?.bumps ?? []), cls = `soon${t.focus && (/^(me$|him$|bay:)/.test(t.focus) || all.some((h) => h.to === 'me' && h.by === t.focus)) ? '' : ' bare'}` // the number stands on her; whose it is stands in the rows at the left, and there when one points at her or at who brings it (letter 36)
   // her ends, and a side that is rammed: the whole of that edge, dashed (a stranger on a phone, 2026-12-23: "next turn -7" said how much and not from where)
   const EDGE4 = { bow: [[3.6, -1.4], [3.6, 1.4]], stern: [[-3.6, -1.4], [-3.6, 1.4]], port: [[-3.4, -1.6], [3.4, -1.6]], starboard: [[-3.4, 1.6], [3.4, 1.6]] }, mid = { bow: [2.8, 0], stern: [-2.8, 0], port: [0.9, -0.5], starboard: [0.9, 0.5] }
   for (const [side, [n, who]] of ends) { sc.high.line(EDGE4[side].map(([a, o]) => sc.flat(from(me, a, o))), 4, HARM, 0.9, { dash: 9, y: sc.UP + 0.45 }); t.tag(sc.flat(from(me, ...mid[side])), sc.UP + 6, `next <b>−${n}</b>${by(who)}`, cls) }
-  for (const [b, [n, lost, who]] of hits) { const c = me.bays[b], o = c.side === 'port' ? 1 : -1; if (!n && !lost) continue; t.outline(sc.high, c.cells, HARM, 0.75, { w: 2, dash: 7, y: sc.UP + 0.35 }); const k = c.id || c.card ? 0.8 : 0; t.tag(sc.flat([c.at[0] - o * me.facing[1] * k, c.at[1] + o * me.facing[0] * k]), sc.UP + 6, `next <b>${n ? `−${n}` : `${lost} lost`}</b>${by(who)}`, cls) } // a number is what the hull loses, as in the list and under End turn; what takes it for her has its name (the lead, 2026-12-23, letter 41)
+  for (const [b, [n, lost, who]] of hits) { const c = me.bays[b], o = c.side === 'port' ? 1 : -1; if (!n && !lost) continue; t.outline(sc.high, c.cells, HARM, 0.75, { w: 2, dash: 7, y: sc.UP + 0.35 }); const k = c.id || c.card ? 0.8 : 0; t.tag(sc.flat([c.at[0] - o * me.facing[1] * k, c.at[1] + o * me.facing[0] * k]), sc.UP + 6, `next <b>${n ? `−${n}` : `${plussed(lost)} lost`}</b>${by(who)}`, cls) } // a number is what the hull loses, as in the list and under End turn; what takes it for her has its name (the lead, 2026-12-23, letter 41)
 }
 /** A number on the board is pointed at, or a finger is on it: a box says what it is made of, one line for each that brings it and then who stops how much, so that it adds up (2026-12-23), and why a ram costs what it costs where that is not what the lessons taught. (The lead, 2026-12-23, letters 42 and 42b: "She is held and cannot give way: 5".) */
 const taps = (t, x, y) => { const room = t.root.classList.contains('phone') ? 12 : 1, e = [...t.root.querySelectorAll('.tag:is(.less,.later,.stuck,.grips)')].find((q) => { const b = q.getBoundingClientRect(); return b.width && x > b.left - room && x < b.right + room && y > b.top - room && y < b.bottom + room }); return !e ? null : e.matches('.stuck') ? `bay:${e.dataset.bay}` /* it stands beside who blocks the way, and that bay is told */ : e.matches('.grips') ? e.dataset.of : e.matches('.later') ? 'later:him' : `less:${e.dataset.of}:${e.dataset.at}` }
 function told(t, f, what) {
-  if (what.startsWith('twice:')) { const k = rules.legal(t.state).find((k) => k.key === what); return k ? `<h3>×2</h3><p>The ${t.esc(k.text)} this turn and ${/works twice$/.test(k.text) ? 'rests' : 'rest'} the next, for one order.</p>` : null } // pointed at, or a finger rests on it (2026-12-23: that it rests stood nowhere)
-  if (what.startsWith('load:')) { const id = t.state.guns?.[what.slice(5)]; return id ? `<h3>Load</h3><p>The ${t.esc(cards[id].name)} has fired. One order loads it again.</p>` : null }
+  if (what.startsWith('twice:')) { const k = rules.legal(t.state).find((k) => k.key === what); return k ? `<h3>×2</h3><p>The ${plussed(k.text)} this turn and ${/works twice$/.test(k.text) ? 'rests' : 'rest'} the next, for one order.</p>` : null } // pointed at, or a finger rests on it (2026-12-23: that it rests stood nowhere)
+  if (what.startsWith('load:')) { const id = t.state.guns?.[what.slice(5)]; return id ? `<h3>Load</h3><p>The ${plussed(cards[id].name)} has fired. One order loads it again.</p>` : null }
   if (what === 'later:him') return laters(t, t.seen.him?.later) || null
   const [kind, to, place] = what.split(':'), m = kind === 'less' && taken(f).marks.find((q) => q.to === to && String(q.place) === place); if (!m) return null
   const { title, lines, stops } = boxOf(f, m, WORDS, rules.gripped)
-  return `<h3>${t.esc(title)}<span>${amount(m)}</span></h3>${lines.map((l) => `<p class="does">${t.esc(l)}</p>`).join('')}${stops ? `<p>${t.esc(stops)}</p>` : ''}${to === 'me' && t.root.classList.contains('phone') ? t.account() : ''}`
+  return `<h3>${plussed(title)}<span>${amount(m)}</span></h3>${lines.map((l) => `<p class="does">${plussed(l)}</p>`).join('')}${stops ? `<p>${plussed(stops)}</p>` : ''}${to === 'me' && t.root.classList.contains('phone') ? t.account() : ''}`
 }
 /** Of a torpedo that is on its way: whether it can still turn. (The lead, 2026-12-23, letter 42b: his words.) */
 const flies = (t, id) => { const p = t.state.torps?.find((q) => `s${q.id}` === id && q.kind === 'torpedo'); return p ? (p.turns > 1 ? 'can still turn twice' : p.turns ? 'can still turn once' : 'goes straight on') : null }
@@ -390,7 +391,7 @@ function offers(t, ways) {
   const { flat, UP } = t.scene, { me } = t.seen, said = new Set(), taken = new Set(), legal = rules.legal(t.state)
   for (const d of ways) {
     const wheel = legal.find((k) => k.key === d.keys[0])?.to?.wheel, id = t.seen.hand?.find((c) => c.uid === d.card)?.id, name = id ? cards[id].name : d.bay !== undefined ? cards[me.bays[d.bay].card]?.name : d.ship ? null : legal.find((k) => k.key === d.keys[0])?.text, spot = d.bay ?? (wheel ? `swing${wheel}` : 'bow')
-    if (!name || said.has(name) || taken.has(spot)) continue; said.add(name); taken.add(spot); t.tag(flat(d.bay !== undefined ? me.bays[d.bay].at : wheel ? from(me, 2.6, wheel * 2.8) : from(me, -4.2, 0)), UP, t.esc(name), 'stopsit')
+    if (!name || said.has(name) || taken.has(spot)) continue; said.add(name); taken.add(spot); t.tag(flat(d.bay !== undefined ? me.bays[d.bay].at : wheel ? from(me, 2.6, wheel * 2.8) : from(me, -4.2, 0)), UP, plussed(name), 'stopsit')
   }
 }
 /** At her bow, where she is pointed at: that a swing does not happen. What a ram costs is a number like every other (signs.js). */
@@ -597,10 +598,10 @@ function land(what, d, t) {
   if (what === 'order' && d.what === 'part') t.fly(t.seen.him.at, port(d.id), 'has')
   if (what === 'hit' && d.plate !== undefined) sheds(t, d)
   if (what === 'hit' && d.to === 'me' && d.last && was) { was.bays = []; clear(); t.scene.low.clear(); t.scene.low.done(); t.scene.high.clear(); t.scene.high.done() } // what lay ready is nothing any more
-  if (what === 'hit' && d.to === 'me' && d.card) { holed(t, d, d.dmg || d.stopped || 0, `<i>${short(d.card)}</i>`, d.lost || d.dmg ? 'harm' : 'held'); if (was && d.lost) { was.bays = was.bays.map((c) => (c.bay === d.bay ? { ...c, id: null, card: null, holds: null } : c)); redraw() } return true }
+  if (what === 'hit' && d.to === 'me' && d.card) { holed(t, d, d.dmg || d.stopped || 0, `<i>${plussed(short(d.card))}</i>`, d.lost || d.dmg ? 'harm' : 'held'); if (was && d.lost) { was.bays = was.bays.map((c) => (c.bay === d.bay ? { ...c, id: null, card: null, holds: null } : c)); redraw() } return true }
   if (what === 'hit' && d.to === 'me' && was?.falls.some((c) => c.by === d.by) && !(d.bay >= 0)) { t.scene.jolt(1); t.scene.sound('deep'); holed(t, d, d.dmg); return true }
   if (what === 'hit' && d.to === 'me' && d.hole) { if (d.dmg) holed(t, d, d.dmg); else if (d.stopped) holed(t, d, 0, `<i>${d.stopped} held</i>`, 'held'); return true }
-  if (what === 'hit' && d.to === 'him') { if (d.dmg) holed(t, d, d.dmg); else holed(t, d, d.card ? d.stopped || d.n : 0, `<i>${d.card ? short(d.card) : `${d.n} held`}</i>`, d.lost ? 'good' : 'weak'); return true } // what lay in the bay took it, or the armor did
+  if (what === 'hit' && d.to === 'him') { if (d.dmg) holed(t, d, d.dmg); else holed(t, d, d.card ? d.stopped || d.n : 0, `<i>${d.card ? plussed(short(d.card)) : `${d.n} held`}</i>`, d.lost ? 'good' : 'weak'); return true } // what lay in the bay took it, or the armor did
   if (what === 'ram') { t.scene.jolt(1.3); t.scene.sound('deep'); const him = d.by === 'both' || d.to === 'him'; t.fly(d.at, `${d.by === 'both' && d.dmg !== d.cost ? '' : `−${d.dmg}`}<i>${d.by === 'both' ? 'bow to bow' : him ? 'rammed' : 'he rams you'}</i>`, `crush ${d.to === 'me' ? 'harm' : ''}`); return true }
   if (what === 'hit' && d.to !== 'me' && d.size) { climbs(t, d); return true }
   if (what === 'hit' && String(d.to)[0] === 's') { t.fly(d.cell, `−${d.dmg || d.n || 1}`, 'harm'); return true }
