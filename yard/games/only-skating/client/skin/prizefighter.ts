@@ -116,7 +116,9 @@ const OFF = .16;
 const nears = (t: number, next: boolean): number => (next ? 1-OFF*Math.min(1, (1-t)*2) : OFF*Math.min(1, t*2));
 const gives = (t: number): number => T.MathUtils.smoothstep(t, .45, .55);
 /** How far each arm goes back about its shoulder as he draws back for his blow, by how he stands, the near one first. */
-const DRAWN = [[-.5, -.36, .24], [-.34, -.22, .24]] as const;
+const DRAWN = [[-.95, -.36, .24], [-.75, -.22, .24]] as const;
+/** And how far he bends it at the elbow with that, by how he stands. */
+const BENT = [.4, .3, 0] as const;
 
 export function prizefighter(key: string) {
   const root = new T.Group(), base = group(root, 0, -.5, 0), him = puppet(LIMBS, PAINTED, FRAME);
@@ -153,7 +155,7 @@ export function prizefighter(key: string) {
         turn(p, shoulder, [elbow, wrist, fist], .022*Math.sin(t*1.3+i*2)*still);
         turn(p, elbow, [wrist, fist], .05*Math.sin(t*2.4+i*2.2)*still*Math.min(1, s));
         turn(p, shoulder, [elbow, wrist, fist], of(DRAWN[i]!, s)*back);
-        turn(p, elbow, [wrist, fist], .3*of([0, 1, 0], s)*back);
+        turn(p, elbow, [wrist, fist], of(BENT, s)*back);
       });
       turn(p, 'pelvis', ['sash'], .03*Math.sin(t*1.6)+.12*back+.1*h);
       // Drawn back he sits down on his back leg.
