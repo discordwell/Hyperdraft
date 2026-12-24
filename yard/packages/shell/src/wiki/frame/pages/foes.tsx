@@ -184,7 +184,7 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
             <div className="wk-tsum">
               <span>If you stop none of it</span>
               {sum.map((s, i) => (
-                <b key={i}>
+                <b key={i} className={cls(s.most > s.takes && "wk-from")}>
                   {s.most > s.takes ? `${s.takes} to ${s.most}` : s.takes > 0 ? s.takes : s.other > 0 ? "" : "–"}
                   {s.other > 0 && (
                     <i>
