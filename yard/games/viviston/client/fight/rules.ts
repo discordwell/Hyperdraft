@@ -257,6 +257,7 @@ export const rules: Rules = {
   // Two parts of her first body have a hand painted for themselves; the others are drawn by what they look like.
   looks: (a) => ({ looks: a.card === "seam" || a.card === "sling" ? a.card : (CARDS[a.card]?.looks ?? "plain"), metal: PARTS[a.card]?.family === "taken" || (a as unknown as Arm).way === "metal" }),
   name: (a) => partName(a as unknown as Arm),
+  plus: (a) => plusOf(a as unknown as Arm),
   fresh: (a) => faceOf(a)?.grip ?? 3,
   places: (a) => faceOf(a)?.places ?? 1,
   grown: (a) => { const { card, way } = a as unknown as Arm; return way === null ? null : (tongue.card(card, way).called ?? null); },
