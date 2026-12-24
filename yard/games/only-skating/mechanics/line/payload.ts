@@ -25,7 +25,7 @@ import { fire, lastTrick, listens, spinsCounted, standing as standing_, staysNow
 import { breakAims } from "./foes.ts";
 import { habitsAtTurnEnd, wholeFight } from "./habits.ts";
 import { giveHand, handFor, tricksIn } from "./hand.ts";
-import { deal, dealAll, dealThing, heldPuts, landingOf, landingOnAll, landingShares, landingUntold } from "./landing.ts";
+import { deal, dealAll, dealThing, foursOf, heldPuts, landingOf, landingOnAll, landingShares, landingUntold } from "./landing.ts";
 import { landPrice, ridePrice, thingPrice } from "./observe.ts";
 import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, struck, throwsThem, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
@@ -262,12 +262,10 @@ export const lineEndTurn: EndTurnPayloads = {
   },
 };
 
-/** The landing's public events, read off the bar before it deals: `landed` with the bar packed (and a card's own landing), then an `ultimate` for each kind at four or more. */
+/** The landing's public events, read off the bar before it deals: `landed` with the bar packed (and a card's own landing), then an `ultimate` for each kind that has its four. */
 function emitLanded(es: EncSim, s: LineState, foe: EnemyUid, bar: BarRead, own?: CardLanding): void {
   emitMech(es, LINE, LINE_EV.landed, packBar(bar), undefined, { foe, shares: landingShares(es, s), ...(own === undefined ? {} : { own: own as unknown as Json }) });
-  KINDS.forEach((k, i) => {
-    if (bar[k] >= 4) emitMech(es, LINE, LINE_EV.ultimate, i, undefined, { foe });
-  });
+  for (const k of foursOf(es, s, bar)) emitMech(es, LINE, LINE_EV.ultimate, KINDS.indexOf(k), undefined, { foe });
   const wanted = crowdCount(s);
   if (wanted > 0) emitMech(es, LINE, LINE_EV.roared, wanted, undefined, { foe });
 }

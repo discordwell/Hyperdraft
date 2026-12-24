@@ -72,9 +72,10 @@ No boss has changed since these were fought, but the gods' Bailiffs have: lighte
 ## Who waits, on the map
 
 Whoever this run was dealt stands at the end of the act's road with the sign of what he does, and Lord Alabaster stands before
-his dome with the sign of the way he fights this time: from the first step, on the maps of Acts 1 and 2, until he is the last stop
-himself. Pointed at or tapped, each says his name and his place's sentence. A player's second run and every later one opens on
-this page, with her before the first stop; the very first opens in its fight.
+his dome from the first step, on the maps of Acts 1 and 2, until he is the last stop himself. Pointed at or tapped, each says his
+name and his place's sentence, so the way he fights this time is told from the first step; its sign is on his own stop, in Act 3,
+since before that it is a sign nobody can read yet. A player's second run and every later one opens on this page, with her before
+the first stop; the very first opens in its fight.
 
 ![A second run's first page](signs/map-first.jpg)
 ![Act 2, before the camp](signs/map-act2.jpg)
@@ -140,19 +141,23 @@ of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack
 `client/test/{doors,ahead,place-sign,facts}.test.tsx`, and `players/proof.ts --fights a1-clock` against decks that break the game.
 
 ## 1. The Pay Wagon (`a1-boss`): built
-> **Block a man and he tears 40 off the Wagon, and its guns hit 4 harder.**
+> **Block a man's whole hit: the Wagon loses 40 health but hits 4 harder.**
 - **On the stage, before a card:** the strongbox stands in the arch of the only gate with its doors open. Two Troopers
   stand in the row before it, hands out, a 2 over each. The rest of the Levy queue behind them to the booth with the
   lamp in it, where it says NEXT.
 - **The rule:** each man hits once, and then he goes home, whatever came of it. If he got through her Block he has his
-  pay: 2 health, and as much coin, as a looting hit takes today. If she stopped him he puts his crowbar under a plate of
-  the Wagon, and it loses 40. She can't name the Wagon while a man stands before it, but a landing on the men goes on
-  through them and into it, as every landing does.
-- **What she sees as she plays:** the men take her Block from left to right, and each one's sign turns from the 2 to a
-  small Wagon, a minus and 40 as soon as her Block covers him. The Wagon's bar shows what they are about to take off it.
+  pay: 2 health, and as much coin, as a looting hit takes today. If her Block stopped all of his hit he puts his
+  crowbar under a plate of the Wagon, and it loses 40 health, whatever Block it has. She can't name the Wagon while a man
+  stands before it, but a landing on the men goes on through them and into it, as every landing does.
+- **What she sees as she plays:** the men take her Block from left to right, and beside each one's hit the coin he would take
+  turns into the Wagon's sign, lit, as soon as her Block is enough for him; by a landing that lets one of them through to it,
+  as soon as she points at that. The Wagon's bar has what it would be left with by the end she points at. The 40 is in the
+  place's own sign, once, and on none of the men.
 - **It grows:** as turn 1 ends the doors slam and plates come down over them: 270 Block, which stays. With each of its
   moves it calls the next men up, and one more than last time: 3, 4, 5, and then 5. The next men come up in front of it,
-  never behind.
+  never behind. The Block is there for her landings alone: what the men tear off is health.
+  Until 2026-12-24 a plate came off its Block first. Over 24 fights of the careful player (12 decks, two shuffles each, on
+  Hard) that was 13.1 health in 3.0 turns, and past its Block it is 15.4 in 3.1, no run ended in either: the 40 stays.
 - **Its guns:** there is one behind each plate. From turn 2 the Wagon fires every turn, for 10 with all its plates on, and
   each plate that is off makes it 4 more: as her next turn begins a barrel runs out of its side, and the number over it goes
   up. So the men she stops are what takes it apart and what makes it dangerous, and nobody can stand behind Block for long.
@@ -216,10 +221,13 @@ Counted before the guns, the same doors: careful on Hard 3, 20, 60 in 2.9 turns 
 57, 3.0 turns, 4.0; careful on Regular 8, 67, 25, 2.2 turns, 0.8; a newcomer 4.2 turns, 10.2, and it ended 6 of 60 where the
 old one ended 46 of 220. It is the shortest of the bosses, and three turns is what a first act's last fight has here.
 
-Where the page led away from the plan: what a man will do is on him as a sign (the Wagon, a minus and the 40), and Ride On says how many
-plates that makes before she takes it, so the Wagon's own bar doesn't show it as well. One number, in one place, is enough.
-Every LAND says the same of the men it leaves standing, because that is the choice each turn: three felled, or three plates.
-When the plates are what brings it down, both say **Down it goes**.
+Ride On says how many plates come off before she takes it, and every LAND says the same of the men it leaves standing, because
+that is the choice each turn: three felled, or three plates. When the plates are what brings it down, both say **Down it goes**.
+
+**Its sentence and its 40 changed on 24 December.** "Block a man" can be read as standing in his way, and nothing said what the
+40 came off: it was the Wagon's Block first, so the same man was worth 40 health on turn 1 and none on turn 2. Now the
+sentence says both, a man tears off health and nothing else, his sign lights by itself, and the Wagon's bar has what is left.
+For one great landing it is the same sum as before; what is new is that the men can end it with its Block still up.
 
 ## The Town Clock (`a1-clock`, the other boss of Act 1): built
 > **Every trick of hers moves its hand an hour. The hour is in her multiplier, and as her turn ends it strikes: she loses as
@@ -311,6 +319,7 @@ between the two on Hard, and a little over the second on Regular; it was not cou
   sinks. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
   is, the larger is its head.
 - **His end:** he comes apart into the stones he was built of, to the left and to the right, and the way between is open.
+  On the page after he lies so beside his name.
 - **There:** 850 health on Hard, 343 on Regular.
 - **To make it harder or easier:** his health, and then `HAMMERS.by`. If the hammers only grew a small deck would always be
   dead: it can't outlast them.
@@ -479,7 +488,7 @@ What it needed of the engine, for the next boss to use: `boss` in a place's row 
 stands there (`NAMES2`, `content/act2.ts`), and a blow a row sizes at none reads "doesn't hit you this turn" (`NO_HIT`).
 
 ## 3. Lord Alabaster (`a3-boss`): built
-> **Each trick marks his floor. Each turn a mark costs him 80 and you 1 health.**
+> **Each trick marks his floor. Each turn a mark costs him 80 health and you 1.**
 
 Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers are (`LORD`).
 - **On the stage, before a card:** the Deep End, white from the coping to the drain without a line on it, two Attendants
@@ -571,7 +580,7 @@ first step and what of it gets past Block, the step from which he stays down, an
     and nobody else, and so would more health.
 
 ## 3c. The Collection (`a3-collection`), a way he fights: built
-> **The first trick of a kind drops 25 on you. Then that kind's points double.**
+> **The first trick of a kind hits you for 25. Then that kind's points double.**
 
 Another way he fights, built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where its numbers are (`COLLECTION`). The
 scene before it, the reward and the story are the ones of every way; his first line there is "Now you're standing under it."
