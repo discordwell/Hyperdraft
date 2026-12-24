@@ -14,6 +14,7 @@ import type { Dress } from "./dress.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { lastDoor, layerOf } from "./grid.tsx";
 import { RestedOver, SceneOver, overPictures } from "./over.tsx";
+import { drawerKey } from "./pile.tsx";
 import type { Model, PagesBetween, Shape } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
 import { BOARDS_DRESS } from "./skin/boards.tsx";
@@ -103,7 +104,9 @@ export function viewsOf(_dress: Dress | null): Views<Shape> {
     rest: byForm("rest"),
     services: { fence: byForm("fence"), study: byForm("study") },
     ending: byForm("ending"),
-    drawers: { deck: byForm("deck"), map: byForm("map") },
+    drawers: { deck: byForm("deck"), draw: byForm("draw"), discard: byForm("discard"), map: byForm("map") },
+    drawerRoom: (name, m, box) => PAGES.now().it?.drawerRoom(name, m, box) ?? null,
+    drawerKey: (key, m) => (route(m).view === "fight" ? drawerKey(key, m) : null),
     route,
     // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1);
     // a rest the run went straight on from, over the fight it came to.

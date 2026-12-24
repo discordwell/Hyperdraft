@@ -121,7 +121,7 @@ export const words: GameWords = {
   title: env["VITE_YARD_TITLE"] ?? id,
   hook: env["VITE_YARD_HOOK"] ?? null,
   // The map is "Map", never the zine (VOICE.md: a control's words stay plain).
-  drawers: { deck: "Deck", map: "Map" },
+  drawers: { deck: "Deck", draw: "Draw pile", discard: "Discard pile", map: "Map" },
   keywords: {},
   terms,
   block: { word: blockTerm.name, line: blockTerm.short },
