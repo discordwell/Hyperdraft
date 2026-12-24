@@ -107,6 +107,8 @@ interface Stand {
   fights: boolean;
 }
 
+/** As it is for good: nobody changes places for what lasts a turn. A land gives way to whoever is as strong. */
+const mightOf = (card: Card | undefined): number => (card?.base ?? [card?.power ?? 0, card?.toughness ?? 0]).reduce((sum: number, n) => sum + (n ?? 0), 0) + 2 * (card?.counters?.['+1/+1'] ?? 0) - (has(card, 'Land') ? 1 : 0);
 /** Tokens of one kind stand one behind the other. */
 function bodies(board: MagicBoard, ids: string[], l: Layout, mine: boolean): Body[] {
   const out: Body[] = [], piles = new Map<string, Body>();
@@ -117,7 +119,7 @@ function bodies(board: MagicBoard, ids: string[], l: Layout, mine: boolean): Bod
       there.ids.push(id);
       continue;
     }
-    const body = { ids: [id], w, h: own + air, air, tag: tagOf(card, l.phone, mine), bare: l.phone ? 44 : 78 };
+    const body = { ids: [id], w, h: own + air, air, tag: tagOf(card, l.phone, mine), bare: l.phone ? 44 : 78, might: mightOf(card) };
     out.push(body);
     if (like) piles.set(like, body);
   }
