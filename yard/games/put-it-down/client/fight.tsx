@@ -20,7 +20,7 @@ import type { Mine } from "../content/index.ts";
 import { ENDS, over } from "../fight/beam.ts";
 import type { End } from "../fight/beam.ts";
 import type { Fight } from "../fight/door.ts";
-import { cardOf, costNow, saysNow, whyNot } from "../fight/door.ts";
+import { BREATH, cardOf, costNow, saysNow, whyNot } from "../fight/door.ts";
 import { pitch } from "../fight/cards.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { pageTakenBy } from "../../../packages/shell/src/app/keys.ts";
@@ -97,6 +97,16 @@ ${it.pull === undefined ? "" : `@keyframes pid-pull { from { transform: translat
   );
 }
 
+/** What his keys, or hers, are paid with this turn: black keys, lit as long as they are left. */
+function Breath({ e, left }: { readonly e: End; readonly left: number }) {
+  const tip = useTip({ title: e === 0 ? "His keys" : "Her keys", line: `The black keys on a key are what it costs. ${e === 0 ? "He" : "She"} can spend ${BREATH[e]} each turn. What is not spent is gone.` });
+  return (
+    <div {...tip} data-breath={e} role="img" aria-label={`${left} of ${BREATH[e]} left for ${e === 0 ? "his" : "her"} keys`} style={{ position: "absolute", bottom: 136, [e === 0 ? "left" : "right"]: 24, display: "flex", gap: 7, padding: 8, background: INK.ivory, borderRadius: 10 }}>
+      {Array.from({ length: Math.max(left, BREATH[e]) }, (_, i) => <span key={i} style={{ width: 24, height: 58, borderRadius: "0 0 5px 5px", boxSizing: "border-box", background: i < left ? `linear-gradient(${INK.lacquer} 62%, ${HUE[e]} 62%)` : "transparent", border: i < left ? "none" : `2px solid ${INK.dust}` }} />)}
+    </div>
+  );
+}
+
 /**
  * The one press that loses the run is asked once more, on END TURN itself (engine.ts `endsAt`). `asks` is whether the question stands; `first`
  * takes a press and says whether it was the asking one, which ends nothing. `other`: the player is about something else, a key of his hand or an end.
@@ -138,7 +148,7 @@ export function FightPage(props: Props) {
   const now = !m.shell.busy && m.legal.size > 0;
   const { asks, first } = useLastPress(held, look, m.local.up);
   const on = useForm() === "phone" ? phoneFight({ w, h }) : null;
-  /** The rungs of each end, by which each is lost by itself. As one number they lost a run with 7 on the page (a stranger, 12-23). */
+  /** The rungs of both ends: one health, for what one of them has no rung left for the other pays. */
   const has = [useWhole(shown?.fight.reach[0] ?? 0, shown?.ev ?? null), useWhole(shown?.fight.reach[1] ?? 0, shown?.ev ?? null)] as const;
   /** The end whose rungs are laid out for a thumb. */
   const [laid, setLaid] = useState<End | null>(null);
@@ -183,6 +193,7 @@ export function FightPage(props: Props) {
       <Bar {...props} clear={on !== null} />
       <Board shown={shown} then={then} rect={board} glides={levelOf(m.shell.settings.motion) !== "off"} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
       <Bed top={top - 2 + (f.lesson && on === null ? 100 : 0)} phone={on !== null} />
+      {on === null && !f.lesson && ENDS.map((e) => <Breath key={e} e={e} left={(then?.fight ?? f).breath[e]} />)}
       {on !== null && laid !== null && now && <Rungs f={f} e={laid} size={{ w, h }} legal={m.legal} close={() => setLaid(null)} />}
       <div className="col" style={on !== null ? { position: "absolute", left: 0, top: 0, visibility: f.lesson ? "hidden" : undefined } : { position: "absolute", left: 24, bottom: 24, gap: 10, alignItems: "flex-start" }}>
         {pile("draw", f.draw.length, "Draw pile", "Keys still to draw.", "draw", on?.piles[0])}
@@ -194,7 +205,7 @@ export function FightPage(props: Props) {
         <span style={{ display: "flex" }} onClickCapture={(e) => { if (first() || (asks && e.detail > 1)) e.stopPropagation(); }}>
           <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" label={asks ? "Press again: it stays here" : undefined} style={{ ...(asks ? { background: "var(--paper)", color: "var(--hot)", borderColor: "var(--hot)" } : lost ? { background: "var(--hot)", color: "var(--paper)" } : now ? { background: INK.ivory, color: INK.lacquer, borderColor: INK.bone } : {}), minWidth: END_W, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2, ...(on === null ? {} : { minWidth: 0, minHeight: 0, width: on.end.w, height: on.end.h, padding: 0, justifyContent: "center", fontSize: asks ? 15 : 18 }) }}>
             <span>{asks ? "PRESS AGAIN:" : "END TURN"}</span>
-            {asks ? <span style={{ fontSize: on === null ? "var(--fs-lg)" : 14 }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: on === null ? 14 : 7, fontSize: on === null ? "var(--fs-lg)" : 15 }}>{lost ? <Glyph name="putdown" size={30} /> : then !== null && over(then.end) === "won" ? <Glyph name="home" size={28} /> : <>{ENDS.map((e) => ((had, will) => <span key={e} data-rungs-of={e} style={{ display: "inline-flex", alignItems: "center", gap: 5, color: will < had ? "var(--hot)" : undefined }}><span aria-hidden="true" style={{ display: "grid", gap: 3 }}>{[0, 1, 2].map((i) => <span key={i} style={{ width: on === null ? 15 : 12, height: 3, borderRadius: 2, background: HUE[e] }} />)}</span>{will < had ? `${had} \u2192 ${will}` : had}</span>)(has[e], then?.end.reach[e] ?? has[e]))}{then !== null && f.lid.includes("cake") && !then.end.lid.includes("cake") && <Glyph name="cakegoes" size={24} />}</>}</span>}
+            {asks ? <span style={{ fontSize: on === null ? "var(--fs-lg)" : 14 }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: on === null ? 14 : 7, fontSize: on === null ? "var(--fs-lg)" : 15 }}>{lost ? <Glyph name="putdown" size={30} /> : then !== null && over(then.end) === "won" ? <Glyph name="home" size={28} /> : <>{((had, will) => <span data-rungs-of="both" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: will < had ? "var(--hot)" : undefined }}><Glyph name="health" size={on === null ? 22 : 17} />{will < had ? `${had} \u2192 ${will}` : had}</span>)(has[0] + has[1], then === null ? has[0] + has[1] : then.end.reach[0] + then.end.reach[1])}{then !== null && f.lid.includes("cake") && !then.end.lid.includes("cake") && <Glyph name="cakegoes" size={24} />}</>}</span>}
           </ActionButton>
         </span>
       </div>

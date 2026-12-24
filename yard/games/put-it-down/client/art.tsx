@@ -76,7 +76,7 @@ const GROUNDS: Readonly<Record<string, string>> = { starter: INK.band2, rock: IN
 const DRAWN_BY: Readonly<Record<string, string>> = {
   up: "up", both: "bothUp", trade: "trade", swap: "swap", back: "back", drop: "drop", lay: "lay", counter: "counter", hold: "hold", arms: "arms", burst: "burst", crack: "crack", lend: "lend", prop: "prop", crate: "crate", shove: "push",
   startle: "startle", shake: "shake", shut: "shut", mount: "mount", middle: "middle", still: "still", play: "note", quiet: "quiet", soft: "soft", one: "one", again: "again", far: "far", hit: "hitBy", high: "high", rock: "rock", straps: "straps",
-  round: "round", near: "near", worn: "worn", tune: "notes", draw: "draw",
+  round: "round", near: "near", worn: "worn", tune: "notes", draw: "draw", carry: "hold", soap: "far", door: "round", more: "again", letgo: "drop", sing: "middle", push: "push", smash: "crate", chorus: "note", choose: "crate",
 };
 /** A card's: the first thing it does, on the ground of its build. */
 function card(id: string): Drawn {

@@ -4,6 +4,8 @@
 import { type Body, type Fight, hangs, isThing, kindOf, sleeps } from "./beam.ts";
 import { KINDS } from "./foes.ts";
 
+/** The slope from which he slides, for whoever is on the lid: that and his number are what one needs to throw him. */
+export const slidesAt = (w: Body): number | null => (w.place < 0 || isThing(w) ? null : kindOf(w).grip);
 /** `glyph`: ../client/glyphs.tsx. `back`: it points to his end. `weight`: so many squares more on an end than stand on it now. */
 export type Means = { readonly glyph: string; readonly back: boolean; readonly weight: number };
 
@@ -19,6 +21,7 @@ export function meansOf(f: Fight, uid: string): Means | null {
   // Where three and more wait at one end each has room for his sign alone: what they weigh is in the squares by that end.
   const many = w.place < 0 && f.who.filter((x) => !isThing(x) && x.place < 0 && x.side === w.side).length > 2;
   const sign = (glyph: string, weight = 0, back = false): Means => ({ glyph, back, weight: many ? 0 : weight });
+  if (w.hung === true) return sign("hangs", w.weight);
   switch (w.plan.do) {
     case "on": return steep(f, w) ? sign("hangs", w.weight) : sign("geton", w.weight, w.side === 1);
     case "put": return sign("crate", KINDS["crate"]!.weight);
@@ -32,14 +35,15 @@ export function meansOf(f: Fight, uid: string): Means | null {
 }
 
 const WILL = {
-  on: "When the turn ends he gets on.", put: "When the turn ends a crate goes on at this end, and then it is the other end's turn.", walk: "Goes three places towards the higher end.", run: "Runs to the other end.",
-  settle: "Settles down, and weighs 1 more.", jump: "Jumps: 2 more weight for this turn.", tug: "Goes to the end that hung lower when the turn began, and pulls at it.",
+  on: "When the turn ends he gets on.", put: "When the turn ends she puts a crate on, at one end and then at the other.", walk: "Goes three places towards the higher end.", run: "Runs to the other end.",
+  settle: "Settles down, and weighs 1 more.", jump: "Jumps: 2 more weight for this turn.", tug: "Gets off when the turn ends, hangs from the end he is nearer to, and pulls: 1 more than he weighs. Lift that end and he is pulled up onto the lid; throw somebody off there and he is hit.",
   tie: "When the turn is over he ties the end he stands at, and goes to the other one. A tied end moves neither up nor down for a turn.",
 } as const;
 export function willOf(f: Fight, uid: string): string {
   const w = f.who.find((x) => x.uid === uid);
   if (w !== undefined && sleeps(w)) return "Sleeps, across the middle of the lid. Whoever runs into him stops there, and takes as much off him as off himself.";
   if (w === undefined || w.plan === null) return "Does nothing this turn.";
+  if (w.hung === true) return "Hangs from this end and pulls. Lift it and he is pulled up onto the lid; throw somebody off here and he is hit.";
   if (kindOf(w).way === "sleep" && w.plan.do === "walk") return "Goes three places towards the middle, and lies down there.";
   return settled(w) ? "Sits, and is as heavy as he gets." : steep(f, w) ? "Too steep to get on: when the turn ends he hangs from this end, with all his weight." : WILL[w.plan.do];
 }

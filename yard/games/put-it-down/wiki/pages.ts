@@ -16,17 +16,17 @@ const page = (kind: AskKind, id: string, title: string, lines: readonly string[]
 };
 
 const DOES: Readonly<Record<Way, string>> = {
-  settle: "Gets on, sits, and weighs 1 more each turn, twice.", put: "Stays on the floor and puts a crate on, at one end and then at the other.", climb: "Gets on and goes 3 places towards the higher end each turn.",
-  jump: "Gets on, runs to the other end, and jumps there: 2 more weight that turn.", tug: "Stays on the floor, goes to the end that hung lower when the turn began, and pulls at it. When nobody else is left he gets on himself.",
-  tie: "Stays on the floor. When the turn is over he ties the end he stands at, as it hangs then, and goes to the other one. A tied end moves neither up nor down for a turn, whatever weighs on it. When nobody else is left he gets on himself.",
+  settle: "Gets on, sits, and weighs 1 more each turn, twice.", put: "Puts a crate on when the turn ends, at one end and then at the other.", climb: "Gets on and goes 3 places towards the higher end each turn.",
+  jump: "Gets on, runs to the other end, and jumps there: 2 more weight that turn.", tug: "Gets off when the turn ends, hangs from the end he is nearer to and pulls: 1 more than he weighs. Lift that end and he is pulled up onto the lid, or throw somebody off there: he is hit.",
+  tie: "When the turn is over he ties the end he stands at, as it hangs then, and goes to the other one. A tied end moves neither up nor down for a turn, whatever weighs on it.",
   sleep: "Gets on, goes 3 places towards the middle each turn, and sleeps there. Whoever runs into him stops there and takes as much off him as off himself, and he does not wake. In the middle he weighs on neither end.",
   lift: `Stands at her end. Everything on the floor there stands in it, and each weight lights a square of its sign. When all are lit it goes down with them, and they are home. Whoever is in it when the turn ends gets out again. It makes ${TRIPS.length} trips and takes ${TRIPS.map((t) => t.takes).join(", then ")}, and each time it is away for a turn. Every ${RISES.hard} turns its floor comes up 1 under her end, on Regular every ${RISES.regular}. If somebody goes home by himself, another gets out of it.`, none: "Wants nothing.",
 };
-const costs = (id: string, cost: number | null): string => (cost === null ? "" : `Costs ${cost === 0 ? "nothing" : `${cost} strength, ${{ his: "his", hers: "hers", both: "half his and half hers" }[CARDS[id]!.by]}`}. `);
+const costs = (id: string, cost: number | null): string => (cost === null ? "" : `Costs ${cost === 0 ? "nothing" : `${cost}, ${{ his: "his", hers: "hers", both: "half his and half hers" }[CARDS[id]!.by]}`}. `);
 
 const pages: readonly AskPage[] = [
-  page("rule", "u:fight", "A fight", ["Everybody shows what he will do when you end your turn: pale people and a pale piano stand where they will be, and a red number is what will be left.", "When it ends, they do it first. Then each weight nobody holds sinks its end. Then whoever can't hold on at that slope slides.", "It is won when nobody on this floor wants it put down any more, and lost when an end touches the floor.", "The rungs that are left, his and hers, are all there is to lose. Between two floors the two share them.", "At the end of the turn the keys left in your hand go on the discard pile, and you draw new ones."]),
-  page("rule", "u:key", "A key", ["What you hold in your hand and play are keys of the piano. The black keys on one are what it costs in strength: his at its left, hers at its right.", "One that can't be played now lies pressed down, and says why where you point at it."]),
+  page("rule", "u:fight", "A fight", ["A turn begins with the piano level and everybody on it. Your keys put people and things where you want them: along the lid, into the middle, a crate behind them.", "Then you tip it, once, by either end. Whoever can't hold on slides, and each place takes off as much as it slopes. The numbers show what will be left before you let go.", "When you end the turn, they do what the signs over their heads say, whoever fell gets on again, and each weight that nobody carries breaks a rung.", "It is won when nobody on this floor wants it put down any more, and lost when no rung is left.", "The keys left in your hand go on the discard pile, and you draw new ones."]),
+  page("rule", "u:key", "A key", ["What you hold in your hand and play are keys of the piano. The black keys on one are what it costs: his at its left, hers at its right. Each of them has 2 to spend every turn.", "One that can't be played now lies pressed down, and says why where you point at it."]),
   page("rule", "u:undo", "UNDO", ["Takes back what you did last, as often as you like, until something hidden is shown: a key drawn, a turn ended, a stop come to."]),
   page("rule", "u:map", WAY.name, Object.values(STOPS).map((s) => `${s.name}: ${s.says}`)),
   ...terms.terms.map((t) => page("term", `t:${t.id}`, t.name, t.page)),
@@ -35,7 +35,7 @@ const pages: readonly AskPage[] = [
     return page("card", `c:${id}`, now.name, [`${costs(id, now.cost)}${now.text}`, ...(up === null ? [] : [`Tuned: ${costs(id, up.cost)}${up.text}`])]);
   }),
   ...Object.keys(ARTIFACTS).map((id) => page("trophy", `r:${id}`, NAMES[id] ?? id, [words.artifactWords(id)])),
-  ...Object.entries(KINDS).map(([id, k]) => page("foe", `e:${id}`, k.name, [...(k.way === "lift" ? [] : [`${k.thing ? "" : `Wants it ${k.want}. `}Weighs ${k.weight}.${k.grip < 9 ? ` Slides at a slope of ${k.grip}.` : ""}`]), DOES[k.way]])),
+  ...Object.entries(KINDS).map(([id, k]) => page("foe", `e:${id}`, k.name, [...(k.way === "lift" ? [] : [`${k.thing ? "" : `Wants it ${k.want}. `}Weighs ${k.weight}.${k.grip < 9 ? ` Slides from a slope of ${k.grip} on.` : ""}`]), DOES[k.way]])),
 ];
 
 export const ask: AskFile = { v: 1, game: terms.game, title: "Put It Down", relic: ["thing on the lid", "things on the lid"], build: "1", pages };

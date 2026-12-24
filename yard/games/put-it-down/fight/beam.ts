@@ -272,7 +272,9 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
     w.place = p;
     far++;
   }
-  if (far > 0) slid();
+  if (far === 0) return;
+  lose(w, count() + his(), lost);
+  slid();
 }
 
 /** Everything that cannot hold on at this slope goes, the lowest first, until nothing moves any more. */
@@ -327,6 +329,7 @@ export function tip(f: Fight, to: readonly [number, number], log: Log): { readon
 function getsOn(w: Body, place: number): void {
   if (w.place < 0) w.weight = kindOf(w).weight;
   w.place = place;
+  delete w.hung;
 }
 /** Everybody on the floor gets on where he stands, from left to right, and what he meant to do is spent. How many did. */
 export function mount(f: Fight, log: Log): number {
@@ -489,25 +492,24 @@ export const heldBy = (f: Fight, e: End): number => heldAt(f, e) + (e === 1 && f
 
 /** They take it up level again, as high as both still can. */
 export function levels(f: Fight, log: Log): void {
-  const to = Math.min(START, f.reach[0], f.reach[1]), from: [number, number] = [...f.h];
+  const to = START, from: [number, number] = [...f.h];
   if (from[0] === to && from[1] === to) return;
   f.h = [to, to];
   say(f, log, { t: "tip", from, to: [...f.h] });
 }
 /** How many rungs an end comes up in a tip: by the strength that is not needed to carry what stands there. */
 export const spare = (f: Fight, e: End): number => Math.max(0, Math.min(TOP - f.h[e], heldBy(f, e) - loadOf(f)[e] + onIt(f).filter((w) => isThing(w) && halfOf(w.place) === e).length));
-/** The steepest it can be tipped with that end low. */
-export const steepest = (f: Fight, low: End): number => (f.tied === low ? 0 : Math.min(f.h[low] - 1, DOWN + f.just.down)) + (f.tied === other(low) ? 0 : spare(f, other(low)));
+/** How far an end goes down in a tip. */
+export const downBy = (f: Fight): number => DOWN + f.just.down;
 /** The one thing that throws people: that end down, the other up, and all that comes of it. Whoever hangs from the end that comes up is pulled on. */
-export function tips(f: Fight, low: End, steep: number, log: Log): void {
+export function tips(f: Fight, low: End, down: number, byUp: number, log: Log): void {
   const from: [number, number] = [...f.h], up = other(low);
-  const byUp = Math.min(steep, f.tied === up ? 0 : spare(f, up));
   f.h[up] += byUp;
-  f.h[low] -= steep - byUp;
+  f.h[low] -= down;
   say(f, log, { t: "tip", from, to: [...f.h] });
   if (byUp > 0) for (const w of f.who) if (w.hung && w.side === up) {
     const p = free(f, up);
-    if (p >= 0) delete w.hung, getsOn(w, p);
+    if (p >= 0) getsOn(w, p);
   }
   slide(f, log);
   leave(f, log);
@@ -543,10 +545,11 @@ function ending(f: Fight, log: Log): void {
   const from: [number, number] = [...f.h];
   for (const e of ENDS) {
     short[e] = Math.max(0, heavy[e] - held[e]);
-    if (f.just.soft === 0) f.reach[e] = Math.max(0, f.reach[e] - short[e]);
+    // One health: what one of them has no rung left for, the other pays.
+    if (f.just.soft === 0) for (let i = 0; i < short[e]; i++) f.reach[f.reach[e] > 0 ? e : other(e)] = Math.max(0, f.reach[f.reach[e] > 0 ? e : other(e)] - 1);
   }
   say(f, log, { t: "weigh", heavy, held, short });
-  const down = ENDS.find((e) => f.reach[e] <= 0);
+  const down = f.reach[0] + f.reach[1] > 0 ? undefined : (ENDS.find((e) => short[e] > 0) ?? 0);
   if (down !== undefined) {
     f.down = down;
     return say(f, log, { t: "tip", from, to: [...f.h], sink: true });

@@ -13,8 +13,9 @@ import { words } from "./words.ts";
 /**
  * There is no money: the run's `gold` is what is left of the morning, in minutes, from seven till noon. A stop's things take some of
  * it, and so does every turn of a fight. `late`: it is all gone, people have come home, and each floor has one more of them.
+ * `floor`: how many floors lie behind them; the higher up, the more everybody wants it put down (../fight/door.ts `wants`).
  */
-export type Mine = { readonly gold: true; readonly own: { late: boolean }; readonly place: { readonly at: "rest" }; readonly hands: {} };
+export type Mine = { readonly gold: true; readonly own: { late: boolean; floor: number }; readonly place: { readonly at: "rest" }; readonly hands: {} };
 export const MORNING = 300;
 export const TURN_MINUTES = 5;
 /** The last floor on which the wedding comes down the stairs, and the one on which its cake is handed in. */
@@ -26,7 +27,7 @@ const offeredAt = (book: Book<Mine>, s: RunState<Mine>) => restsOf(book, s).filt
 
 export const book: Book<Mine> = {
   tongue: words, cards: CARDS, groups: GROUPS, door,
-  starter: ["carry", "carry", "push", "push", "box", "carries", "carries", "soap", "sing", "andback"],
+  starter: ["brace", "brace", "shove", "shove", "toolbox", "grip", "grip", "wax", "middle", "geton"],
   // Twelve floors and the boss on the thirteenth: every floor is somebody's, so every floor is a stop. The fifth is the shop and on the eighth
   // nobody is home, whichever way one goes; between them the ways part and meet at nearly every floor. They lay slanting across the house
   // before, which left most runs one single way from the third floor on, and up to five floors without a fight (a stranger, 12-23).
@@ -42,7 +43,7 @@ export const book: Book<Mine> = {
     foeHits: { regular: 0.75, hard: 1 },
   },
   gold: { start: MORNING, won: { fight: [0, 0], hard: [0, 0], boss: [0, 0] } },
-  own: () => ({ late: false }),
+  own: () => ({ late: false, floor: 0 }),
   won(w, { result }) {
     w.spend("events", Math.min(w.s.gold, result.turns * TURN_MINUTES));
     w.s.own.late = w.s.gold === 0;
@@ -52,6 +53,7 @@ export const book: Book<Mine> = {
   // Nobody gets married above the seventh floor: from there on the wedding counts as met. And so do the first floor's people from the second on.
   hands(w) {
     const { groups } = w.s.shown;
+    w.s.own.floor = w.s.path.length;
     if (w.s.path.length > 0) groups.unshift(...SOFT.filter((id) => !groups.includes(id)));
     if (w.s.path.length >= WEDDING && !w.s.shown.events.includes("wedding")) w.s.shown.events.push("wedding");
     return {};
