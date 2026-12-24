@@ -229,7 +229,7 @@ class Pokemon(TableGame):
         return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]])) for key in LINES]
 
     def first_match(self) -> tuple[str, str]:
-        return "Miraidon", "Gardevoir"
+        return "Miraidon", "Dragapult"  # against Gardevoir 19 of 40 first matches were won, against it 26 (2026-12-24)
 
     def printed(self) -> dict[str, Any]:
         return CARDS

@@ -83,7 +83,7 @@ class Yugioh(TableGame):
         return [Deck(d.id, d.name, d.line, picture(CARDS[d.face])) for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
-        return "warrior", "goat"
+        return "warrior", "dragon"  # 25 of 40 won on Regular; of Goat Control's 28 the critic saw only a 0 that swallows his monster (2026-12-24)
 
     def printed(self) -> dict[str, Any]:
         return CARDS

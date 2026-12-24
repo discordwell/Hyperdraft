@@ -19,6 +19,7 @@ import { usePlay } from './here';
 import { PlayProvider } from './play';
 import { pointedAt } from './pointed';
 import { useTable, type Table } from './useTable';
+import { setSeasoned, useSeasoned } from './seasoned';
 import { isAside } from './aside';
 import { AskedChoice } from './kit/Choice';
 import { Controls } from './kit/things';
@@ -102,7 +103,10 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const go = useTurning();
   const page = table.page!;
   const [panel, setPanel] = useState<Panel>(null);
-  const [lesson, setLesson] = useState(() => (game.lesson && !page.watch && lessonAt(game.id) === page.id ? game.lesson : null));
+  const [lesson, setLesson] = useState(() => {
+    const at = lessonAt(game.id);
+    return game.lesson && !page.watch && at && (at === page.id || at === page.run) ? game.lesson : null; // `run`: the draft that was the tutorial
+  });
   const [opens] = useState(() => !!lesson && table.steps.filter((s) => s.by === 'you').length <= (lesson.before?.length ?? 0)); // a lesson's first moves are made before the board is seen
   const [ended, setEnded] = useState<'no' | 'told' | 'aside' | 'again'>('no');
   const { busy, failed, open } = useOpening();
@@ -334,6 +338,7 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
         ))}
       </div>
       <PlaceInMenu game={game.id} />
+      {game.seasoned && <MoreButtons game={game.id} are={game.seasoned.are} />}
       <div className="t-menu-ways">
         {onCall && <button type="button" className="t-button" onClick={onCall}>{backWords(page.guest!.name!)}</button>}
         <button type="button" className="t-button" onClick={onIntro}>How it plays</button>
@@ -343,6 +348,17 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
           : <button type="button" className="t-button" onClick={() => setSure(true)}>Give up</button>)}
       </div>
     </Sheet>
+  );
+}
+
+/** What a first match does without. */
+function MoreButtons({ game, are }: { game: string; are: string }) {
+  const on = useSeasoned(game);
+  return (
+    <div className="t-menu-pace t-menu-more" role="group" aria-label={`More buttons: ${are}`}>
+      <span>More buttons<small>{are}</small></span>
+      {[false, true].map((is) => <button key={String(is)} type="button" className="t-button" aria-pressed={is === on} onClick={() => setSeasoned(game, is)}>{is ? 'On' : 'Off'}</button>)}
+    </div>
   );
 }
 

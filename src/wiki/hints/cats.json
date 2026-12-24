@@ -145,6 +145,16 @@
     "best deck for a beginner",
     "which deck should i start with"
    ]
+  },
+  {
+   "ask": "Bowl or sunbeam?",
+   "answer": "The bowl first: 3 points a cat, up to four. When three or four eat there, take the sunbeam: 2 points a cat, and nobody gets sick there. When you are ahead late in the match, the sunbeam is the safer one.",
+   "also": [
+    "bowl or sun when im ahead",
+    "sunbeam or bowl",
+    "is the sun better than the bowl",
+    "where should i play for when i am ahead"
+   ]
   }
  ]
 }
