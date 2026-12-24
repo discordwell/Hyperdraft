@@ -24,7 +24,6 @@ import { showOnLid } from "./skin/lid.ts";
 import { pressEnter, says } from "./skin/saying.ts";
 import type { Model, ScriptHeard } from "./shape.tsx";
 import { HERO, thingFigure } from "./shape.tsx";
-import { FACES } from "./skin.tsx";
 import type { FightLayout, Stand } from "./table.tsx";
 import { INTENT_REACH, INTENT_ROOM } from "./table.tsx";
 
@@ -126,7 +125,7 @@ function Window(props: { readonly at: Rect; readonly lid: Rect; readonly out: nu
   const { at, lid, out } = props;
   const mix = (a: number, b: number): number => a + (b - a) * out;
   return (
-    <div data-script-window="" onPointerDown={props.onPress} style={{ position: "absolute", left: 0, top: 0, width: at.w, height: at.h, transformOrigin: "0 0", transform: `translate(${mix(lid.x, at.x)}px, ${mix(lid.y, at.y)}px) scale(${mix(lid.w / at.w, 1)}, ${mix(lid.h / at.h, 1)})`, opacity: Math.min(1, out * 3), boxSizing: "border-box", padding: "0.55em 0.8em", borderRadius: 8, background: SCREEN.ground, border: `2px solid ${SCREEN.edge}`, boxShadow: "0 0 0 2px var(--ink), 0 10px 30px #000a", fontFamily: FACES.mono, fontSize: props.px, lineHeight: 1.32, color: SCREEN.words, overflow: "hidden", pointerEvents: "auto" }}>
+    <div data-script-window="" onPointerDown={props.onPress} style={{ position: "absolute", left: 0, top: 0, width: at.w, height: at.h, transformOrigin: "0 0", transform: `translate(${mix(lid.x, at.x)}px, ${mix(lid.y, at.y)}px) scale(${mix(lid.w / at.w, 1)}, ${mix(lid.h / at.h, 1)})`, opacity: Math.min(1, out * 3), boxSizing: "border-box", padding: "0.55em 0.8em", borderRadius: 8, background: SCREEN.ground, border: `2px solid ${SCREEN.edge}`, boxShadow: "0 0 0 2px var(--ink), 0 10px 30px #000a", fontFamily: "var(--font-mono)", fontSize: props.px, lineHeight: 1.32, color: SCREEN.words, overflow: "hidden", pointerEvents: "auto" }}>
       <div aria-hidden="true" style={{ display: "flex", gap: "0.3em", height: "0.6em", marginBottom: "0.3em" }}>
         {["#ff9068", "#fff3d2", "#8d84a8"].map((ink) => <i key={ink} style={{ width: "0.5em", height: "0.5em", borderRadius: "50%", background: ink }} />)}
       </div>
@@ -193,7 +192,7 @@ const unbroken = (text: string): ReactNode => text.split(/(\S+-\S+)/).map((w, i)
 function Dialog(props: { readonly x: Timed; readonly ms: number; readonly px: number; readonly onPress: () => void }) {
   const { x, px } = props, k = eased((props.ms - x.at) / (POPS + 60));
   return (
-    <div onPointerDown={props.onPress} style={{ width: `min(100%, ${px * 21}px)`, boxSizing: "border-box", padding: `${px * 0.7}px ${px * 0.95}px ${px * 0.8}px`, display: "flex", flexDirection: "column", alignItems: "center", gap: px * 0.5, borderRadius: px * 0.9, background: SYSTEM.paper, color: SYSTEM.words, boxShadow: "0 0 0 1px #0005, 0 18px 50px #000b", fontFamily: "system-ui, sans-serif", pointerEvents: "auto", transform: k === 1 ? undefined : `scale(${0.86 + 0.14 * k})`, opacity: k === 1 ? undefined : k }}>
+    <div onPointerDown={props.onPress} style={{ width: `min(100%, ${px * 21}px)`, boxSizing: "border-box", padding: `${px * 0.7}px ${px * 0.95}px ${px * 0.8}px`, display: "flex", flexDirection: "column", alignItems: "center", gap: px * 0.5, borderRadius: px * 0.9, background: SYSTEM.paper, color: SYSTEM.words, boxShadow: "0 0 0 1px #0005, 0 18px 50px #000b", fontFamily: "var(--font-body)", pointerEvents: "auto", transform: k === 1 ? undefined : `scale(${0.86 + 0.14 * k})`, opacity: k === 1 ? undefined : k }}>
       <svg aria-hidden="true" width={px * 2.1} height={px * 2.1} viewBox="0 0 42 42">
         <rect width="42" height="42" rx="10" fill={SCREEN.ground} />
         <rect x="8" y="13.5" width="18" height="15" rx="3.5" fill={SCREEN.mark} />

@@ -50,9 +50,7 @@ const FIGHTS_AN_ACT = 7;
 const TURNS_A_FIGHT = 4;
 /** The most turns ahead what stands is priced over (the simulation's leaf: six). */
 const HORIZON = 6;
-/** The share of a foe's hits Wren's Guard would have met, which the meadow's dark sends past it (the simulation's `RACE`). */
-const GUARDED = 0.5;
-/** What a light is worth where it shows intents and does no more (the Old Country): a share of the foes' hits (the simulation's leaf). */
+/** What a light is worth where it shows intents and does no more (the meadow and the Old Country): a share of the foes' hits (the simulation's leaf). */
 const READ = 0.15;
 // A3 r1 cap 8 (2026-12-12; synthesis section 2 and bold B7: "The leaf's EDGES_A_WORK 2 and WORKED_A_ROW 3: the course's
 // length"): Temper's term no longer counts at most two edges a Work and prices its lift at three edges. It reads the
@@ -125,7 +123,7 @@ export const CAIRN_PLACE = 1;
 
 /**
  * The health a wall standing holds past what its own tier builds it with (T5 r9 looker-rules R1; LN90), outside the
- * mend's cap, at this weight a point. Read the Grain laid before a wall builds it a tier up, with more health; the wall
+ * mend's cap, at this weight a point. Staircase laid before a wall builds it a tier up, with more health; the wall
  * mends at its own tier after, so that health is the whole difference, and the leaf, which counts a wall's health only
  * against the coming hit, priced "Cairn, Grain, wall, Pick" and "Cairn, wall, Grain, Pick" alike (53.8 and 53.8). Like
  * `CAIRN_PLACE` it reads no foe, so a hit never lowers it, and it only orders rows the leaf otherwise prices alike: a
@@ -151,8 +149,8 @@ export const WIDER_TURNS = 3;
 
 /**
  * The cards round (2026-12-22; LN90): what this turn leaves for the next, which the leaf priced at nothing. A card that
- * stays in the hand (Set Aside, Salt Pouch) is one more to choose three or four from, at this share of a card's hit, and a
- * tier it keeps is certain in that hand, not the deck's share of it. A sanded block (Sand the Blocks) is its tiers on
+ * stays in the hand (Set Aside, Deep Pocket) is one more to choose three or four from, at this share of a card's hit, and a
+ * tier it keeps is certain in that hand, not the deck's share of it. A sanded block (Salt the Ice) is its tiers on
  * whichever card is laid there, at the share of the cards laid whose number a tier moves.
  */
 export const STAY_TERM = 0.2;
@@ -276,13 +274,13 @@ export type Board = {
   readonly m: number;
   readonly step: number;
   readonly ore: number;
-  /** The Cracks on the front foe now (2026-12-22: Quarryman's Bar's hits read them). Absent: none. */
+  /** The Cracks on the front foe now (2026-12-22: Rock Breaker's hits read them). Absent: none. */
   readonly cracks?: number;
 };
 
 type FoldOp = Extract<CourseOp, { readonly op: "foldMend" }>;
 
-/** Raise the Fold's op on a card, if it has one. */
+/** Ring Wall's op on a card, if it has one. */
 const foldOf = (d: CourseCardData): FoldOp | undefined => d.ops.find((o): o is FoldOp => o.op === "foldMend");
 
 const targets = (who: Who, b: Board): number => (who === "front" || who === "farthest" ? Math.min(1, b.foes) : who === "night" ? b.night : b.foes);
@@ -383,8 +381,8 @@ function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
 
 /**
  * What a light standing is worth over the Works the fight has left (2.11): at each Work, a share of the hits of each foe
- * it reaches (on the meadow the foes behind the front, whose hits it stops passing Guard; in the caves each night thing,
- * which it settles; in the Old Country every foe, whose move it shows), and for each foe never more than that foe's fall
+ * it reaches (on the meadow the foes behind the front and in the Old Country every foe, whose move it shows; in the caves
+ * each night thing, which it settles), and for each foe never more than that foe's fall
  * is worth at the leaf (its health and its place in the room, the chassis's prices). 2026-12-12, A2 (LN86, LN90): priced
  * by the hits of the foes alive with no such bound, a light made a foe's fall cost the leaf more than it gave, so every
  * pilot held a Chisel that would fell the last wolf behind the Great Tor (a Lampstone beside the course, the wolf at 5
@@ -396,7 +394,7 @@ function lightWorth(es: EncSim, c: CourseState, t: CourseTuning, works: number):
   for (const e of es.enc.enemies) {
     const hit = meanHit(es.game.content.enemies[e.enemy], es.run.difficulty);
     const perWork =
-      c.place === "fell" ? (e.uid === front ? 0 : (t.fellDark === "strike" ? GUARDED : READ) * hit) : c.place === "salt" ? (isNight(es.game, e.enemy) ? t.ravenous : 0) : READ * hit;
+      c.place === "salt" ? (isNight(es.game, e.enemy) ? t.ravenous : 0) : c.place === "fell" && e.uid === front ? 0 : READ * hit;
     v += Math.min(perWork * works, FOE_HP * (e.hp + e.block / 2) + FOE_ALIVE);
   }
   return v;
@@ -550,7 +548,7 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
  * the course's worth, the ore the run carries out of the fight (the ore dug and the pack's ore, at the run's price). The
  * leaf bends an open state under the win with it. With the open state's own worth instead, the fight yet to come (Wren's
  * Rise on hits to come, what stands) ranked an open state above the win itself: on the fire census (Regular dev seed
- * 1002124) the census's T2, and the measuring player at the same turn, laid Shim and Braces behind a drystone wall for a
+ * 1002124) the census's T2, and the measuring player at the same turn, laid Step Up and Braces behind a drystone wall for a
  * hundred turns at the Lake Serpent's 201 health, the course's worth 255 open and 31 won, the open leaf 351.9 against
  * the win three Picks gave at 300.8.
  */
@@ -591,7 +589,7 @@ function foesHold(es: EncSim, r: Reading, turns: number, foeHp: number): number 
   v += shutBlocks(c).size * hit;
   v += Math.max(0, Object.keys(c.stones ?? {}).length - drawn(es, c, t, (d) => (d.digs ?? 0) > 0)) * hit;
   const own = foesOwn(es, c);
-  v += own.blows * turns - FOE_HP * own.spent;
+  v += own.blows * turns + own.owes - FOE_HP * own.spent;
   for (const { by, health } of own.raises) v += FOE_HP * Math.min(health, by.hp + by.block / 2);
   return v;
 }

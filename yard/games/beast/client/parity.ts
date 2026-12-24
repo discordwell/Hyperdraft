@@ -25,7 +25,7 @@ export type ParityLine = {
 };
 
 export const PARITY: readonly ParityLine[] = [
-  { table: REF, screen: "Title and character select", frames: ["title", "title-settings", "new-run", "title-credits"], waits: [{ ask: "G2-seed", what: "the run's seed, shown and entered on the new-run page" }] },
+  { table: REF, screen: "Title and character select", frames: ["title", "title-settings", "title-credits"], waits: [{ ask: "G2-seed", what: "the run's seed, shown and entered as a run begins" }] },
   { table: REF, screen: "Neow (run start)", frames: ["opening"] },
   { table: REF, screen: "Map", frames: ["run-*", "fight-map", FRAME.seam12, FRAME.runAct2, FRAME.seam23, FRAME.runAct3] },
   { table: REF, screen: "Top bar (every screen)", frames: ["fight", "run-*", FRAME.runAct2, FRAME.runAct3] },

@@ -14,6 +14,7 @@ import { useFontsIn } from "../fonts.ts";
 import { Glyph } from "../Glyph.tsx";
 import { CardAlso, framePath, useFlying } from "../card/Card.tsx";
 import { setCardFace } from "../card/faces.ts";
+import { titleOf } from "../card/name.ts";
 import { RarityCorner, rarityFrame } from "../card/rarity.tsx";
 
 /** The name's sizes, the largest that stands whole first; the last is the smallest word a hand shows. */
@@ -100,7 +101,7 @@ export function NarrowFace(props: {
   const marksAt = useRef<HTMLDivElement>(null), costAt = useRef<HTMLSpanElement>(null);
   useOffCost(marksAt, costAt);
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
-  const title = `${f.title}${f.upgraded ? "+" : ""}`;
+  const title = titleOf(f);
   const cost = slots?.cost !== undefined ? slots.cost(f, at) : f.cost === null ? null : (
     <span className="card-cost display" data-playable={props.playable ? "true" : "false"} aria-label={`costs ${f.cost}${props.playable ? "" : ", cannot be played now"}`} style={{ width: DISC, height: DISC, fontSize: 20 }}>
       {f.cost}

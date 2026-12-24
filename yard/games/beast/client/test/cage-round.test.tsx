@@ -1,6 +1,6 @@
 // The cage's cards of the cards round (2026-12-22, Part 2e), seen before they are played and as they land: Cage Match
-// marks the two that will fight and shows the push that is left, Conga Line says how many it runs in, Final Round what
-// its door costs him, and END TURN what stays up with Measure Twice and Scaffolding made better. Each preview is held to
+// marks the two that will fight and shows the push that is left, Conga Line says how many it runs in, Force It Shut what
+// its door costs him, and END TURN what stays up with No Bar Wasted and Scaffolding made better. Each preview is held to
 // what the step then does. From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/cage-round.test.tsx
 
@@ -129,7 +129,7 @@ describe("what a card's play costs or brings, before the play", () => {
     expect(playNow(t.cage, pickOf(o, card), t.previews[key]!)).toBe(`It runs ${["", "one", "two", "three"][n]} of them into your cage.`);
   });
 
-  it("Final Round shows the health its door takes", () => {
+  it("Force It Shut shows the health its door takes", () => {
     for (const up of [false, true]) {
       const s = room([["final_round", up]], [2, 0]);
       const { key } = held(s, "final_round");
@@ -139,7 +139,7 @@ describe("what a card's play costs or brings, before the play", () => {
     }
   });
 
-  it("END TURN says what stays up with Measure Twice and Scaffolding made better, held or not", () => {
+  it("END TURN says what stays up with No Bar Wasted and Scaffolding made better, held or not", () => {
     for (const [cards, bars, payload] of [
       [["measure"], 9, "press"],
       [["scaffolding"], 9, "press"],

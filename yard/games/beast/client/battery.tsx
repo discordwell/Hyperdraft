@@ -16,6 +16,7 @@ import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { PresenceContext } from "../../../packages/shell/src/ui/presence.ts";
 import { useMoves } from "./door.tsx";
+import { GLASS } from "./keys.ts";
 import { isAfraid, lowPlate } from "./low-health.tsx";
 import { PALETTE } from "./skin.tsx";
 
@@ -30,6 +31,13 @@ export function cellsAt(was: number, now: number, cells: number): readonly numbe
   const next = Math.min(GOES.next, GOES.most / Math.max(1, high - low));
   return Array.from({ length: cells }, (_, i) => (was === now || i < low || i > high ? 0 : (now < was ? high - i : i - low) * next));
 }
+
+/** How large a desk's battery is drawn, and how large his health stands on it, in px (the shell's `HpNumbers`). */
+const U = 1.12;
+export const healthPx = (u = U): number => 22 * u;
+
+/** The end piece at the right of the cells, and its gap. */
+const NUB_W = 6;
 
 const BREATHES = "@keyframes beast-cells-breathe { 50% { opacity: .5; } } @media (prefers-reduced-motion: reduce) { [data-cells] * { animation: none !important; } }";
 
@@ -46,11 +54,12 @@ function Cells(props: { readonly hp: number; readonly max: number; readonly afte
   const breathes = moves && isAfraid(hp, max);
   const lit = (i: number, of: number, look: CSSProperties): CSSProperties => ({ position: "absolute", left: 0, top: 0, bottom: 0, width: `${100 * part(i, of)}%`, transition: moves && fill.runs !== null ? `width ${GOES.ms * pace}ms linear ${delays[i]! * pace}ms` : "none", ...look });
   return (
-    <span role="img" aria-label={props.label} data-hp-bar="hero" data-cells={count} {...(breathes ? { "data-breathes": "" } : {})} style={{ flex: 1, minWidth: 36, height: 13 * props.u, display: "flex", gap: 2, padding: 1.5, boxSizing: "border-box", borderRadius: 3, background: "var(--plate-frame)" }}>
+    <span role="img" aria-label={props.label} data-hp-bar="hero" data-cells={count} {...(breathes ? { "data-breathes": "" } : {})} style={{ position: "relative", flex: 1, minWidth: 36, height: 20 * props.u, marginRight: NUB_W, display: "flex", gap: 2, padding: 2, boxSizing: "border-box", border: `2px solid ${PALETTE.paper}`, background: GLASS }}>
       <style>{BREATHES}</style>
       {sure < hp && <span data-hp-lost={hp - sure} hidden />}
+      <span aria-hidden="true" style={{ position: "absolute", left: "100%", top: "24%", bottom: "24%", marginLeft: 2, width: NUB_W - 2, background: PALETTE.paper }} />
       {Array.from({ length: count }, (_, i) => (
-        <span key={i} style={{ position: "relative", flex: Math.min(CELL, max - i * CELL), overflow: "hidden", borderRadius: 1, background: "var(--hp-trough)" }}>
+        <span key={i} style={{ position: "relative", flex: Math.min(CELL, max - i * CELL), overflow: "hidden", background: `${PALETTE.paper}2E` }}>
           <span style={{ position: "absolute", inset: 0, ...(breathes ? { animation: "beast-cells-breathe 3.2s ease-in-out infinite" } : {}) }}>
             <span style={lit(i, hp, { opacity: 0.6, background: "repeating-linear-gradient(-55deg, var(--hp-hero) 0 3px, transparent 3px 6px)" })} />
             <span style={lit(i, sure, { background: "var(--hp-hero)" })} />
@@ -61,17 +70,19 @@ function Cells(props: { readonly hp: number; readonly max: number; readonly afte
   );
 }
 
+/** The shell's plate with nothing of a plate: white on the picture's own dark, no paper and no line. */
+const ON_GLASS = { "--on-plate": PALETTE.paper, "--hp-back": "transparent", "--hp-hero": PALETTE.greenLight, background: "transparent", borderColor: "transparent", textShadow: `0 0 3px ${PALETTE.glass}, 0 0 3px ${PALETTE.glass}` } as CSSProperties;
+
 /**
- * The battery's body at `rect`, its nub out to the right of it. It stands on every page, so in a fight it waits for nobody to
- * walk in. Regression (filmed, 2026-12-23): his health went out for near half a second as each fight opened.
+ * His health at `rect`: its sign and its number, and the battery drawn round the cells alone. It is read and never pressed,
+ * so it has no frame of its own (keys.ts). It stands on every page, so in a fight it waits for nobody to walk in. Regression (filmed, 2026-12-23): his health went out for near half a second as each fight opened.
  */
 export function Battery(props: { readonly plate: PlateModel; readonly rect: Rect; readonly u?: number }) {
   const { rect, plate } = props;
-  const u = props.u ?? 1.12, sign = Math.round(22 * (u / 1.12));
+  const u = props.u ?? U, sign = Math.round(22 * (u / U));
   const health = `health ${plate.hp} of ${plate.maxHp}`;
   return (
     <PresenceContext.Provider value={null}>
-      <span aria-hidden="true" style={{ position: "absolute", left: rect.x + rect.w - 2, top: rect.y + rect.h / 2 - 10, width: 11, height: 20, borderRadius: "0 5px 5px 0", background: PALETTE.paper, border: `2px solid ${PALETTE.ink}`, borderLeft: "none", boxSizing: "border-box", zIndex: "var(--z-live)" }} />
       <Plate
         plate={{
           ...plate,
@@ -91,9 +102,9 @@ export function Battery(props: { readonly plate: PlateModel; readonly rect: Rect
         rect={rect}
         u={u}
         emptyRow={false}
-        style={{ ...lowPlate(plate.hp, plate.maxHp), boxSizing: "border-box", borderRadius: 8, alignItems: "center", padding: `2px 9px 2px ${12 + sign}px` }}
+        style={{ ...ON_GLASS, ...lowPlate(plate.hp, plate.maxHp), boxSizing: "border-box", alignItems: "center", padding: `2px 0 2px ${sign + 5}px` }}
       />
-      <span aria-hidden="true" style={{ position: "absolute", left: rect.x + 9, top: rect.y + rect.h / 2 - sign / 2, color: PALETTE.green, zIndex: "var(--z-live)", pointerEvents: "none", lineHeight: 0 }}>
+      <span aria-hidden="true" style={{ position: "absolute", left: rect.x + 2, top: rect.y + rect.h / 2 - sign / 2, color: PALETTE.greenLight, zIndex: "var(--z-live)", pointerEvents: "none", lineHeight: 0 }}>
         <Glyph name="health" size={sign} />
       </span>
     </PresenceContext.Provider>

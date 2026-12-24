@@ -3,15 +3,17 @@
 // moved to the start of Act 2 or 3 as the core starts an act (`atAct`) for a page that needs no act before it played.
 // This file stands where G2's three-act fixture stood (fixtures.ts, gone with A4's acts in the pack).
 
-import type { ActNo, CaseId, Difficulty, EnemyId, Game, GameState, RelicId } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseId, Difficulty, EnemyId, Game, GameState, Profile, RelicId, RunSetup } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, actKeepsKit, adjusted, createLog, economyValue, gameForRun, newRun, seed, startDay, startKit } from "../../../packages/core/src/index.ts";
 import { ACT_TWO, RUTH_HELD } from "../content/act2/index.ts";
 import { actTwoThingId } from "../content/act2/things.ts";
-import { ACT_THREE, GATES } from "../content/act3/index.ts";
+import { ACT_THREE, GATES, RISEN } from "../content/act3/index.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
+import { DRAWN } from "../content/act3/ways.ts";
 import { HARD, LOOSE } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import type { GateWay } from "../mechanics/types.ts";
+import { GATE_WAYS } from "../mechanics/types.ts";
 
 export { RUTH_HELD };
 
@@ -26,6 +28,9 @@ export const BOSSES_LATER: {
   cases: { director: ACT_TWO.act.boss.fallback, gate: ACT_THREE.act.boss.fallback, gates: GATES },
   enemies: { director: actTwoThingId("director"), doorman: actThreeThingId("gate_one"), unlocked: actThreeThingId("gate_two"), door: actThreeThingId("door"), scp3125: actThreeThingId("scp_3125"), terminal: actThreeThingId("terminal"), portal: actThreeThingId("portal"), spider: actThreeThingId("spider") },
 };
+
+/** Whether this is the Doorman's second form, whichever way he comes back (content/act3/ways.ts). */
+export const isRisen = (enemy: string): boolean => Object.values(RISEN).some((x) => x === enemy);
 
 /**
  * The game a state is observed and stepped against: the pack under the run's tuning (core `gameForRun`, one Game object
@@ -61,10 +66,19 @@ export function ruthHeld(o: { readonly run: { readonly act: number; readonly fla
   return o !== null && o.run.act === 2 && o.run.flags.includes(RUTH_HELD);
 }
 
+/** The ways the Doorman does not come yet stand under every other in the pile a run's last fight is dealt from. */
+const NOT_YET = Object.fromEntries(GATE_WAYS.filter((w) => !DRAWN.includes(w)).map((w) => [BOSSES_LATER.cases.gates[w], Number.MAX_SAFE_INTEGER]));
+type Setup = { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null };
+/** What a new run of a player's starts from, in the core's words. */
+export const runOf = (setup: Setup, profile: Profile): RunSetup => ({
+  seed: seed(setup.seed >>> 0),
+  difficulty: setup.difficulty,
+  profile: { ...profile, met: { ...profile.met, ...NOT_YET } },
+  ...(setup.variant === null ? {} : { tuning: setup.variant }),
+});
+
 /** A new run of the pack (the engine's, with a fresh profile); the same setup gives the same state. */
-export function packRun(setup: { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null }): GameState {
-  return newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile: NEW_PROFILE, ...(setup.variant === null ? {} : { tuning: setup.variant }) });
-}
+export const packRun = (setup: Setup): GameState => newRun(game, runOf(setup, NEW_PROFILE));
 
 /** Has an act of a run end on this boss, whatever it was dealt. */
 export function endsOn(run: GameState["run"], act: ActNo, boss: CaseId): void {
@@ -83,7 +97,7 @@ const hardBefore = (act: ActNo): CaseId[] => HARD.filter((c) => game.content.cas
  * (core `makeMap`), its day 1, its first row open; health, deck, prize money, trophies and flags kept. For a page of Act
  * 2 or 3 that no frame needs the acts before it played for. `walked`: Hard rooms walked past in the acts before, the
  * first `walked` of them in order, whose things then wait at the front gate (their flags set). `way`: how the Doorman
- * fights there, whatever the run was dealt.
+ * fights there, whatever the run was dealt; Act 2 ends on O-5 as well, unless `endsOn` says another after this.
  *
  * The act starts as core's `endDay` starts the next act, less the seam and its heal (core run/days.ts): the act's own
  * counts reset, a card that lasts an act gone, and day 1 started, whose row scenes then show and whose one stop (the
@@ -98,6 +112,7 @@ export function atAct(s: GameState, act: 2 | 3, walked = 0, way: GateWay = "queu
   const run = out.run;
   for (const c of before.slice(0, walked)) if (!run.flags.includes(LOOSE[c]!)) run.flags.push(LOOSE[c]!);
   comesBy(run, way);
+  endsOn(run, 2, BOSSES_LATER.cases.director);
   run.act = act;
   run.day = 1;
   delete run.map;

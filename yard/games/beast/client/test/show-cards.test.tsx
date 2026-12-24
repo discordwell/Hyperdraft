@@ -1,7 +1,7 @@
 // The cards round's part 2d on the page (2026-12-22): a dare on bars to spare is seen as bars and "or fewer"; the bars a
 // won dare leaves are up on the next fight's first turn (the bar between fights: run-pages.test.tsx); a card whose Loud its
 // own count makes wears that Loud; the prompt of Down the Chute says how loud it is with the cards given so far; and The
-// Front Row's Block lands with the Hype that brings it.
+// Bodyguards' Block lands with the Hype that brings it.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -102,7 +102,7 @@ describe("how loud a card is now", () => {
     { by: "The Bullhorn", relics: ["bullhorn"], card: ["encore", 0], loud: 4 },
     { by: "The Bullhorn, on a card of Loud 1", relics: ["bullhorn"], card: ["surprise", 0], loud: 2 },
     { by: "Indoor Voice", relics: ["indoor"], card: ["surprise", 1], loud: 0 },
-    { by: "Up to Eleven", first: [["eleven", 0]], card: ["surprise", 1], loud: 4 },
+    { by: "Turn It Up", first: [["eleven", 0]], card: ["surprise", 1], loud: 4 },
     { by: "Superfan", first: [["superfan", 0]], card: ["hype_man", 0], loud: 9 },
     { by: "Quiet on Set!", first: [["quiet_set", 0]], card: ["encore", 0], loud: 0 },
   ])("the horn, the words and the noise are one number: $by", ({ relics = [], first = [], card, loud }) => {
@@ -121,7 +121,7 @@ describe("how loud a card is now", () => {
   });
 });
 
-describe("The Front Row", () => {
+describe("Bodyguards", () => {
   it("the Block a card's Hype brings is in that card's own events, as much as the Hype", () => {
     let s = room([["front_row", 0], ["hype_man", 0], ...REST]);
     s = press(s, `play:${uidOf(s, "front_row")}`);

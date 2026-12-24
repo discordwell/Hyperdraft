@@ -75,7 +75,7 @@
     {
       "id": "cage.loud",
       "by": "cage",
-      "text": "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. Some things do not hear it, and it says when on them. A quiet card makes no noise. Where a card says its noise is never more than a thing needs, it frightens the thing until it breaks, and no further. Cards that count this turn's Loud add up the Loud numbers of the cards you played this turn, each once however often it lands.",
+      "text": "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out. What the card itself frightens has it in its number already, unless the card frightens more than once or only by a count: then it comes on top. Some things do not hear it, and it says when on them. A quiet card makes no noise. Where a card says its noise is never more than a thing needs, it frightens the thing until it breaks, and no further. Cards that count this turn's Loud add up the Loud numbers of the cards you played this turn, each once however often it lands.",
       "kind": "behaviour",
       "examples": [
         "loud-everything",
@@ -143,7 +143,7 @@
     {
       "id": "cage.their-turn",
       "by": "cage",
-      "text": "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move, and so does a thing Cut to Black stops.",
+      "text": "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move, and so does a thing Cliffhanger stops.",
       "kind": "behaviour",
       "examples": [
         "their-turn",
@@ -444,7 +444,7 @@
     },
     {
       "n": 9,
-      "text": "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize or Cut to Black takes a thing's move; a card that takes one is used up, and a boss that counts still counts the move he loses.",
+      "text": "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize or Cliffhanger takes a thing's move; a card that takes one is used up, and a boss that counts still counts the move he loses.",
       "rules": [
         "cage.their-turn",
         "cage.count"
@@ -521,7 +521,7 @@
     },
     {
       "n": 16,
-      "text": "Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
+      "text": "Hype never falls but by a card that spends it. Star Power lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
       "rules": [
         "cage.hype"
       ],

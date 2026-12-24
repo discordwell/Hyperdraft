@@ -19,6 +19,8 @@ export const CARD_CSS = `
 /* The game's own mark (CardSlots.over): 5 px in from the corner, less where the picture is hardly taller than it. */
 .card-over { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto minmax(0, 5px) / minmax(0, 1fr) auto 5px; pointer-events: none; }
 .card-over > * { grid-area: 2 / 2; pointer-events: auto; }
+/* One in the other corner, as far in. */
+.card-over > [data-corner="left"] { grid-area: 2 / 1; justify-self: start; margin-left: 5px; }
 .card-over [data-label-of] { padding: 0 3px; border-radius: 2px; background: var(--card); color: var(--on-card); }
 /* A sign stands in the middle of what its picture has, or as far left of it as keeps it clear of the mark. */
 .card-window[data-over="sign"] { display: flex; align-items: center; }
@@ -50,6 +52,9 @@ export const CARD_CSS = `
 .card-was[data-gone] { text-decoration: line-through; }
 .card-to { margin: 0 0.12em; }
 [data-change="number"] .card-new { font-size: 1.25em; line-height: 1; }
+/* A number that is not the one printed, for as long as it lands so: in the game's colour of more, or paler for less. */
+.card-now { color: var(--now-more, var(--focus)); }
+.card-now[data-by="less"] { color: var(--now-less, color-mix(in srgb, currentColor 55%, transparent)); }
 .card-cost[data-new] { box-shadow: 0 0 0 3px var(--focus); }
 /* A rule's word stands as large as the sentence it is in, and bold (asked off the films, 2026-12-23: in small capitals the words that matter were the smallest on a card). A game's own mark for one stands over this. */
 .kw { font-weight: 700; border-bottom: 1px dotted color-mix(in srgb, currentColor 60%, transparent); cursor: help; }

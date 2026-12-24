@@ -13,6 +13,7 @@ import { LAST_FIGHTS, gateStart } from "./gate.ts";
 import { TAP } from "./phone/rect.tsx";
 import { Card, useCardPicture } from "./pictured.tsx";
 import type { Shape } from "./shape.tsx";
+import { HOLDS } from "./skin.tsx";
 import { liesIn } from "./skin/pictures.ts";
 import { cardFace, upgradesOf } from "./wiki.tsx";
 
@@ -21,7 +22,8 @@ export const GATE_WORDS = {
   line: (at: LastFight): string => `${LAST_FIGHTS[at].act === 3 ? "The last fight" : `The last fight of Act ${LAST_FIGHTS[at].act}`}, on Hard, with ${LAST_FIGHTS[at].health} health. Pick a deck.`,
   /** What it leaves alone, said where he presses. */
   counts: "It counts for nothing, and a saved run stays as it is.",
-  left: (d: GateDeck): string => `Won here with ${d.left} health left`,
+  /** Under each deck: how it came out of this fight where it was played in it; else what it holds. */
+  under: (d: GateDeck, at: LastFight): string => (LAST_FIGHTS[at].won ? `Won here with ${d.left} health left` : `${d.cards.length} cards, ${d.trophies.length} trophies`),
 } as const;
 
 /** The card's box on the desk: three decks beside each other, him in the rest of the hall. */
@@ -64,9 +66,9 @@ function DeckTile(props: { readonly deck: GateDeck; readonly at: LastFight; read
       onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onClick={() => props.send({ kind: "start", name: gateStart(deck, props.at) })}
-      style={{ flex: "1 1 0", minWidth: 0, minHeight: TAP, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", gap: phone ? 4 : 12, padding: phone ? "8px 6px" : "16px 10px 12px", textTransform: "none", overflow: "hidden" }}
+      style={{ flex: "1 1 0", minWidth: 0, minHeight: TAP, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", gap: phone ? 4 : 12, padding: phone ? "8px 6px" : "16px 10px 12px", ...HOLDS, overflow: "hidden" }}
     >
-      <span className="display" style={{ fontSize: phone ? 15 : "var(--fs-lg)", lineHeight: 1.1, whiteSpace: "nowrap" }}>
+      <span className="display" style={{ fontSize: phone ? 20 : "var(--fs-lg)", lineHeight: 1.1, whiteSpace: "nowrap" }}>
         {deck.name}
       </span>
       {phone ? (
@@ -84,7 +86,7 @@ function DeckTile(props: { readonly deck: GateDeck; readonly at: LastFight; read
           ))}
         </span>
       )}
-      <span style={{ fontSize: phone ? 12 : "var(--fs-md)", lineHeight: 1.2, whiteSpace: "nowrap" }}>{GATE_WORDS.left(deck)}</span>
+      <span style={{ fontSize: phone ? 12 : "var(--fs-md)", lineHeight: 1.2, whiteSpace: "nowrap" }}>{GATE_WORDS.under(deck, props.at)}</span>
     </TipButton>
   );
 }
