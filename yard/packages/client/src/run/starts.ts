@@ -6,6 +6,7 @@
 import type { Difficulty } from "@yard/core";
 import type { Past } from "../shared/session/past.ts";
 import type { Snapshot } from "../shared/app/store.ts";
+import { WITNESS_NAMES } from "../../../content-noir/src/witnesses/names.ts";
 import { givesUpQuestion } from "../../../shell/src/app/starts.ts";
 import { DIFFICULTIES } from "../shared/session/past.ts";
 
@@ -13,7 +14,7 @@ import { DIFFICULTIES } from "../shared/session/past.ts";
 export type TitleRun = { readonly act: number; readonly day: number; readonly hp: number; readonly maxHp: number; readonly hard: boolean; readonly teller: string | null; readonly over: "won" | "lost" | null };
 
 /** Who tells a run, out of its tuning's name (core deals.ts: `deal-judge-birdsall`), which can be read before the game has come. */
-export const tellerIn = (tuning: unknown): string | null => (typeof tuning === "string" && tuning.startsWith("deal-") ? tuning.slice("deal-".length).split("-").map((w) => `${w.charAt(0).toUpperCase()}${w.slice(1)}`).join(" ") : null);
+export const tellerIn = (tuning: unknown): string | null => Object.entries(WITNESS_NAMES).find(([id]) => tuning === `deal-${id}`)?.[1] ?? null;
 
 /** Whether nobody has played in this browser: no run begun, and the tutorial neither taken nor left. */
 export const neverPlayed = (b: { readonly saved: boolean; readonly past: Past; readonly lessons: string }): boolean => !b.saved && b.lessons === "none" && DIFFICULTIES.every((d) => b.past.streaks[d].runs === 0);

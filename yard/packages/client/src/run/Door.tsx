@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AskLayer, DesignBox, useFrame } from "../shared/app/frame.tsx";
 import { PLAYER_KEY, SAVE_KEY, SETTINGS_KEY, isLeft } from "../shared/session/keys.ts";
 import { recordsRuns, runlogAt } from "../shared/session/records.ts";
+import { tellersOf } from "../shared/session/called.ts";
 import { firstPast } from "../shared/session/past.ts";
 import type { TitleRun } from "./starts.ts";
 import { givesUpOf, neverPlayed, tellerIn } from "./starts.ts";
@@ -18,6 +19,15 @@ export function savedRun(raw: string | null): TitleRun | null {
     const { act, day, hp, maxHp, difficulty, tuning } = s?.run ?? {};
     if (typeof act !== "number" || typeof day !== "number" || typeof hp !== "number" || typeof maxHp !== "number") return null;
     return { act, day, hp, maxHp, hard: difficulty === "hard", teller: tellerIn(tuning), over: s?.screen?.screen !== "over" ? null : s.screen.result === "won" ? "won" : "lost" };
+  } catch {
+    return null;
+  }
+}
+
+/** The profile a save holds, read without the game. */
+function savedProfile(raw: string | null): unknown {
+  try {
+    return (JSON.parse(raw ?? "null") as { profile?: unknown } | null)?.profile ?? null;
   } catch {
     return null;
   }
@@ -63,6 +73,7 @@ export function storedFacts(storage: Storage | null, address: URLSearchParams): 
     past,
     fresh: neverPlayed({ saved: saved !== null, past, lessons: typeof kept.lessons === "string" ? kept.lessons : "none" }),
     givesUp: saved === null || (run !== null && run.over !== null) ? null : givesUpOf(run === null ? null : { act: run.act, difficulty }, address.has("hooks") ? 0 : past.streaks[difficulty].now),
+    tellers: tellersOf(savedProfile(read(SAVE_KEY)), past.streaks.hard.wins),
     records: recordsRuns(address) && runlogAt() !== null && kept.record !== false && read(PLAYER_KEY) === null,
   };
 }

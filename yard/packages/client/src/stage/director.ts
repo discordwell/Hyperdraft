@@ -14,7 +14,7 @@ import type { HowDone, Mark, Place, StatusId } from "@yard/core";
 import type { Stand } from "../shared/layout/stand.ts";
 import { standAt } from "../shared/layout/stand.ts";
 import { ON_THE_FLOOR } from "../shared/layout/figures.ts";
-import { artIdOf } from "../shared/assets/catalog.ts";
+import { artIdOf, firstOf } from "../shared/assets/catalog.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { Weight } from "../shared/theme/weight.ts";
 import { ACT_LEAD, BOSS_LANDS_MS, FALL_LANDS_MS, HARD_LEAD, HUGE, KNEE_MS, STAGGER_AT, actLead, beyondHard, heavyBlow, joltOf, stepOutMs, stopOf, weightOf } from "../shared/theme/weight.ts";
@@ -664,7 +664,7 @@ function nameRig(r: Rig, id: string, role: string, n: number): void {
   r.role = role;
   r.weight = weightOf(id, role);
   r.seed = idleSeed(r.who, n, r.weight);
-  r.rigid = RIGID.has(id);
+  r.rigid = RIGID.has(firstOf(id) ?? id);
 }
 
 /** A shake that starts at its full size and settles: two swings, dying away, over u from 0 to 1. */
@@ -825,7 +825,7 @@ export class Director {
       // He keeps the coat he waits in: as he comes the store has counted himself among those who wore his picture.
       const coat = this.rigs.get(key)?.coat ?? w.coat ?? 0;
       // A cast enemy painted waiting as a person (the Forty-First) stands as that painting (scene.ts `drawn`).
-      this.putExtra(key, "waiting", w.drawn ?? w.id, w.drawn !== undefined ? "person" : w.role, w.wave, w.feet.x, w.feet.y, w.height, w.due, t, w.up === true);
+      this.putExtra(key, "waiting", w.drawn ?? w.figure ?? w.id, w.drawn !== undefined ? "person" : w.role, w.wave, w.feet.x, w.feet.y, w.height, w.due, t, w.up === true);
       Object.assign(this.rigs.get(key)!, { clip: w.clip, face: w.face, coat });
     }
     for (const [who, r] of this.rigs) {
