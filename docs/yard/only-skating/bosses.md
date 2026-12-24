@@ -440,12 +440,18 @@ scene before it, the reward and the story are the ones of every way; his first l
 - **To make it harder or easier:** `COLLECTION.piece`. Every deck pays it once for each kind it wants, so it is felt by all of
   them; `own` is felt by a deck that has no Block, and `hp` by one that is slow.
 
-| Counted on Hard, the strongest test player, twelve decks at his door | Health | The middle fight | Turns | Runs it ended |
+| Counted, the strongest test player, twelve decks at his door on Hard | Health | The middle fight | Turns | Runs it ended |
 |---|---|---|---|---|
 | 8,000 health, 24 a piece, 20 his own | 32.7 | 38 | 3.9 | 2 of 12 |
 | **as he is:** 7,000, 20 and 16 | 29.7 | 34 | 3.9 | 1 of 12, by a debt's Bailiff after he had fallen |
+| 7,000, 16 and 12 | 25.2 | 31 | 4.1 | none |
+| as he is, on Regular | 5.2 | 4 | 2.5 | none |
 
-That player rides on under two and three pieces at once, on a turn that brings little Block. Of the same decks, played by
+Fourteen other decks, another strong player, each at every last fight of an act: 11.1 for him, 18.6 for the Clean Floor, 5.4 for
+the Deep Pool as it was then, and he ended none of them.
+
+That player rides on under two and three pieces at once, on a turn that brings little Block, so lighter pieces save it little.
+They would make him free for a deck that takes them one or two at a time behind Block. Of the same decks, played by
 hand with one or two kinds a turn: *18 cards, 42 health:* three turns, 5 health. *15 cards, 60 health:* three turns and
 nothing, behind 121 Block and then 429. *20 cards, 40 health:* four turns, 1 health. *14 cards, 63 health and hardly any
 Block:* 27 for the first two pieces and 7 a turn after that, two big landings, and at 15 health he still had 3,609.
