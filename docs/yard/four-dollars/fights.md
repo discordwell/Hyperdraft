@@ -947,7 +947,7 @@ The barber shop at the Harrow Club · a room of its own, `case/five_chairs`
 
 *Five men under hot towels, and one of them is Ashworth.*
 
-- **Says:** "One of these is Ashworth. Every turn the next man gets up. Any card you spend lifts a towel." Beside End Turn: "Any card lifts a towel".
+- **Says:** "One of these is Ashworth. Every turn the next man gets up. Any card you spend on a towel lifts it." Beside End Turn: "A card on a towel lifts it". (Until 2026-12-24 it said "Any card you spend lifts a towel", but one spent on the case lifts none.)
 - **Who:** five chairs, dealt in any order, and the shoes that stick out say who is in each: buckled shoes, hobnailed boots, crocodile with the price still on, red sandals, gray spats. Nobody says so. The man nearest you gets up at the end of every turn, his face over his chair the turn before. Judge Amory: 11 a turn, and your lips are dead while he is up. Commissioner Haig whistles in a Flatfoot, one at a time. Mr. Lindauer, of the store: he sizes you up, 2 Shaken on you, and the turn after his valet hits for 10. Bishop Carrow is nobody's to hit, and forgives you: he heals you 5 a turn, so wake him first. The Barber, 95, *gets up*, stands at the first chair with his razor: 10, and 5 more for each friend of his on his feet, the judge, the commissioner and Lindauer. Beat one and it takes 5 less.
 - **Asks:** *Whose gloves are on the tray*, lens 3, or lift his own towel, or wait till he gets up. Then *Serve the papers*, boot or lips 8, exhibits filling it: he goes into the mirrors with lather on his face. Then *Past the striped pole*, boot or key 3. The others go on getting up.
 - **Pays:** 22 to 30 gold and a card.
