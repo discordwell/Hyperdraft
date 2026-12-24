@@ -217,11 +217,11 @@ export const paperweight = part({
 
 /** Her hands that hold a ship, whichever ship it is. */
 const onShips = (c: C): number => c.s.arms.filter((b) => c.held(b).some((id) => c.foe(id) !== undefined)).length;
-/** How often a Quick Spur squeezes the ship it holds as this turn ends. */
+/** How often a Triple Edge squeezes the ship it holds as this turn ends. */
 const spurs = (c: C, a: Hand, id: string): number => onShips(c) + (has(a, "politeCough", "own") ? c.holders(id).length - 1 : 0);
 export const politeCough = part({
   // One squeeze for each hand on a ship, where it was three whatever the others did: what it is worth hangs on the hands beside it (asked for so, 2026-12-24).
-  id: "politeCough", name: "Quick Spur", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: {},
+  id: "politeCough", name: "Triple Edge", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: {},
   // That it catches with its grip alone stands on the card, because the owner asked whether it does (2026-12-23).
   text: "Squeezes its ship once for each hand that holds a ship, this one too. For catching, its grip stays as it is.",
   job: "the more hands hold ships, the more often it squeezes",

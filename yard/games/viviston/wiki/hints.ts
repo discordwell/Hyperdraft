@@ -91,11 +91,11 @@ export const hints: Hints = {
     },
     {
       name: "Squeeze again and again", cards: ["politeCough", "oneWithButtons"],
-      lines: ["A Quick Spur squeezes its ship once for each hand that holds a ship. Grown into In Step, once more for each other hand on its own.", "So put your hands on ships, and let a Command grab last: every other hand squeezes at once, and again as the turn ends."],
+      lines: ["A Triple Edge squeezes its ship once for each hand that holds a ship. Grown into In Step, once more for each other hand on its own.", "So put your hands on ships, and let a Command grab last: every other hand squeezes at once, and again as the turn ends."],
     },
     {
       name: "Let go and strike", cards: ["sorryGun", "itchyPalm", "whip", "coldHands"],
-      lines: ["While a Trip Hammer holds, every other hand that lets go or throws strikes a ship for the grip it had left. Running Hot, each strikes harder than the last.", "So let strong hands go while they are fresh. A Training Fibre and an Iron Jaw grow stronger each time, and a Lash hurts every ship by all that have let go."],
+      lines: ["While a Trip Hammer holds, every other hand that lets go or throws strikes a ship for the grip it had left. Running Hot, each strikes harder than the last.", "So let strong hands go while they are fresh. A Training Fibre and a Chain Stopper grow stronger each time, and a Lash hurts every ship by all that have let go."],
     },
   ],
   mistakes: [
