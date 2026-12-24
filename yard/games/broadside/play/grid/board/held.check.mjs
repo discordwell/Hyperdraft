@@ -176,6 +176,15 @@ const CASES = {
       } }
     if (phone) await page.close(); return !left.size || `nobody could be asked for bay ${[...left].join(' and ')}`
   }])),
+  // (2026-12-24: once in some thirty runs the case above pressed on Fighters at his bow and took nobody up. A flight goes up and down, and there was his hull.)
+  'one of hers that lies at his hull is taken up wherever its outline is pressed, also where his hull is seen between its craft': async (page) => {
+    await page.setViewportSize({ width: 1280, height: 720 }); let n = 0
+    for (const [i, s] of [...full, ...played].entries()) for (const q of duel.see(s).ships.filter((q) => q.mine !== false && !q.sent && q.him?.includes('bow')).slice(0, 2)) {
+      await page.evaluate((s) => window.table.begin(s), duel.step(s, `send:${q.id}:him:bow`).state); await stands(page)
+      const hull = await page.evaluate((id) => { const { scene: sc, seen: V } = window.table, [u, v] = sc.px(sc.flat(V.ships.find((q) => q.id === id).cell)), others = [...V.ships, ...V.small].filter((q) => q.id !== id), all = []; for (let x = u - 50; x < u + 50; x += 4) for (let y = v - 50; y < v + 50; y += 4) if (sc.outside(id, x, y) <= 0 && sc.bodyUnder(x, y)?.id === 'him' && document.elementFromPoint(x, y)?.tagName === 'CANVAS' && !others.some((q) => sc.outside(q.id, x, y) <= 0)) all.push([x, y]); return all.filter((_, i) => i % Math.ceil(all.length / 3) === 0) }, q.id)
+      for (const at of hull) { await page.mouse.move(...at); await page.mouse.down(); await page.mouse.up(); const held = await page.evaluate(() => window.table.held); await page.keyboard.press('Escape'); await page.mouse.move(640, 700); await still(page, q.id); n++; if (held !== q.id) return `board ${i + 1}: ${q.card} pressed at ${at.map(Math.round)}, between its craft: ${held} was taken up` }
+    } return n > 5 || `only ${n} points of his hull lie in an outline`
+  },
   // (2026-12-24, counted on 15 boards: one finger in ten on a small ship of his got the number that stands at the great ship beside it, and never that ship.)
   'a finger on a small ship of his points at that ship, and the next one there at the number that stands so near': async (page) => {
     await page.close(); page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 150000 }); let near = 0, n = 0; const bad = []
@@ -287,8 +296,8 @@ const CASES = {
     let n = 0, m = 0; for (const [i, s] of full.entries()) { const r = await page.evaluate(async ({ s, kind }) => {
       const t = window.table, sc = t.scene, w = (ms) => new Promise((go) => setTimeout(go, ms)), canvas = document.querySelector('canvas'), shut = (e) => !e || !e.closest('.tag') && e !== canvas /* a button, a card, a bar: no place of the board */, send = (type, x, y) => canvas.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, bubbles: true, pointerId: 1, pointerType: kind }))
       t.begin(s); await w(300); for (let k = 0; k < 60 && !sc.still; k++) await w(100); let n = 0, m = 0; const wrong = []
-      for (let y = 4; y < innerHeight; y += 7) for (let x = 4; x < innerWidth; x += 7) { const id = sc.bodyUnder(x, y)?.id; if (!id || id === 'me' || shut(document.elementFromPoint(x, y))) continue; m++; const got = t.whoAt(x, y); if (got !== id) wrong.push(`${id} at ${x}, ${y} is taken for ${got}`) }
       const small = [...t.seen.ships, ...t.seen.small ?? []].map((b) => b.id)
+      for (let y = 4; y < innerHeight; y += 7) for (let x = 4; x < innerWidth; x += 7) { const id = sc.bodyUnder(x, y)?.id; if (!id || id === 'me' || shut(document.elementFromPoint(x, y))) continue; m++; const got = t.whoAt(x, y), before = id === 'him' ? small.filter((q) => sc.outside(q, x, y) <= 0) : [] /* his hull, seen between the craft of a flight */; if (before.length ? !before.includes(got) : got !== id) wrong.push(`${id} at ${x}, ${y} is taken for ${got}`) }
       for (const q of t.seen.ships.filter((q) => q.mine && !q.sent && q.bay == null && q.cells.length)) {
         const [x, y] = sc.px(sc.flat(q.cell), 0); send('pointerdown', x, y); send('pointerup', x, y); await w(50); if (t.held !== q.id) { dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await w(20); continue } // another one lies under the same press
         for (const p of t.spots()) for (const c of p.cells) for (const u of [-0.4, 0, 0.4]) for (const v of [-0.4, 0, 0.4]) { const up = p.own || p.him != null, [x, y] = sc.px(sc.flat([c[0] + u, c[1] + v]), up ? sc.UP : 0), on = document.elementFromPoint(x, y); if (shut(on)) continue; const theirs = p.own ? 'me' : p.him != null ? 'him' : p.who?.id, over = sc.bodyUnder(x, y)?.id ?? small.find((id) => id !== q.id && id !== theirs && sc.outside(id, x, y) <= 0); if (over && over !== theirs) continue /* somebody is drawn over it there, or it lies in a gap of their picture: what one lets go on a small ship is meant for it at any point of it (letter 42), and the rest of the space is free (two points of 1551, 23 December) */
