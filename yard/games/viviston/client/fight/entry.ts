@@ -8,6 +8,7 @@
 // other is light: in each a ship that hurt her in this run, and the blood it took; then the first of them comes out. Sentence is
 // a line first: it is drawn in the dark from the middle to both ends, then the joints of twelve blocks over it, and then the stone is there. A press cuts all of it. It is given the board's clock and keeps none of its own.
 
+import { RIPE } from "./fruit.ts";
 import type { Spot } from "./arms-types.ts";
 import { picture, ship } from "./foes.ts";
 import type { Drawn } from "./blocks.ts";
@@ -36,8 +37,11 @@ export const OUTSIDE = CASTS.far.reduce<number>((sum, n) => sum + n, 0);
 const HEARD = 0.6, CASES = { heart: 0.25, stone: 0.7, at: [HEARD + 1.12, HEARD + 1.54, HEARD + 1.96], in: 0.26, sets: HEARD + 2.5 } as const;
 /** Sentence (asked for so, 2026-12-24): when it is heard, from when to when its line is drawn, and the joints over it; and when the stone is there, with the first beat of what hangs in it (client/sound/sentence.ts). */
 const LINES = { heart: 0.2, heard: 0.5, line: [0.55, 1.3], joints: [1.15, 1.7], stone: [1.76, 1.9], over: 2.5 } as const;
+/** The Orchard (asked for so, 2026-12-24): its long bough slides in bare over her and rests; then its fruit swells out of it, the green one first and the ripe one last, which lights as it hangs there. */
+const BEARS = { sets: 0.2, first: 1.6, apart: 0.34, swells: 0.8 } as const;
 const WAYS: Readonly<Record<string, Way>> = {
   sentence: { light: "lines", comes: LINES.stone[0], heard: LINES.heard, stiff: false, over: LINES.over },
+  orchard: { light: "none", comes: BEARS.sets, heard: 0.55, stiff: false, over: BEARS.first + RIPE * BEARS.apart + BEARS.swells },
   capstan: { light: "none", comes: CASTS.heard, heard: CASTS.heard, stiff: false, over: CASTS.over },
   muster: { light: "ranks", comes: MUSTER.sets, heard: MUSTER.there, stiff: false, over: MUSTER.parts + 3 * MUSTER.apart + MUSTER.falls },
   appeal: { light: "niches", comes: CASES.sets, heard: HEARD, stiff: false, over: CASES.sets + 0.75 },
@@ -79,10 +83,12 @@ export class Entry {
   written(now: number): boolean { return this.t(now) >= this.way.over - 0.1; }
   /** What is heard now, each once: its shadow, for so many ms as it passes; her heart; and the ship with its music, which is owed to whoever cuts it short. */
   tells(now: number, cut = false): readonly Ev[] {
-    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * HARROW.sets * this.quick }], [this.way.light === "niches" ? CASES.heart : this.way.light === "lines" ? LINES.heart : HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }], ...(this.kind === "capstan" ? [[CASTS.bites, { t: "hooked", id }] as const, ...CASTS.tight.map((at, i) => [CASTS.heard + at, { t: "tugs", id, n: i + 1 }] as const), [CASTS.shuts, { t: "clacks", id }] as const] : []), ...(this.way.light === "shadow" ? [[HARROW.shuts, { t: "snaps", id }] as const] : []), ...(this.way.light === "ranks" ? [[MUSTER.parts, { t: "parts", id }] as const] : []), /* each niche is heard as it is light, and the first of the three as it is let out */ ...(this.way.light === "niches" ? [...CASES.at.map((at, i) => [at, { t: "niche", id, at: i }] as const), [CASES.sets, { t: "lets", id }] as const] : [])] as const)
+    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * HARROW.sets * this.quick }], [this.way.light === "niches" ? CASES.heart : this.way.light === "lines" ? LINES.heart : HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }], ...(this.kind === "orchard" ? [0, 1, RIPE].map((n) => [BEARS.first + n * BEARS.apart, { t: "swells", id, n }] as const) : []), ...(this.kind === "capstan" ? [[CASTS.bites, { t: "hooked", id }] as const, ...CASTS.tight.map((at, i) => [CASTS.heard + at, { t: "tugs", id, n: i + 1 }] as const), [CASTS.shuts, { t: "clacks", id }] as const] : []), ...(this.way.light === "shadow" ? [[HARROW.shuts, { t: "snaps", id }] as const] : []), ...(this.way.light === "ranks" ? [[MUSTER.parts, { t: "parts", id }] as const] : []), /* each niche is heard as it is light, and the first of the three as it is let out */ ...(this.way.light === "niches" ? [...CASES.at.map((at, i) => [at, { t: "niche", id, at: i }] as const), [CASES.sets, { t: "lets", id }] as const] : [])] as const)
       .filter(([at, e]) => !this.told.has(at) && (e.t !== "shadows" || this.way.light === "shadow") && (cut ? e.t === "pushes" : t >= at));
     for (const [at] of all) this.told.add(at); return all.map(([, e]) => e);
   }
+  /** Whether a fruit of that age is on the bough yet. */
+  bears(age: number, now: number): boolean { return this.kind !== "orchard" || this.t(now) >= BEARS.first + Math.min(RIPE, age) * BEARS.apart; }
   /** How far a hook that is thrown ahead of its ship is on its way into her, 0 to 1. */
   casts(now: number): number { return this.kind === "capstan" ? share((this.t(now) - CASTS.flies) / (CASTS.bites - CASTS.flies)) ** 1.6 : 1; }
   /** How many lengths of its chain are still to come in before a ship that winds itself in is in its place; null: it comes in another way. */

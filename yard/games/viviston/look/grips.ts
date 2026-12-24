@@ -1,7 +1,7 @@
 // Her hands with the parts they keep, in the fight: the picture one was handed at a dock (`parts.ts`), turned so that its arm comes from the left. A part that is painted anew is in the fight by itself.
 import type { Painted } from '../client/hold-hand.ts';
-import { picture } from './art.ts';
-import { type Forearm, forearmIn, ownIn } from './jib.ts';
+import { has, picture } from './art.ts';
+import { type Forearm, forearmIn, ownIn as itsOwn } from './jib.ts';
 import { type Handed, partIn, partOf } from './parts.ts';
 
 type At = readonly [number, number];
@@ -49,7 +49,7 @@ export function laidFlat<T extends Pick<Held, 'wrist' | 'whole' | 'heel' | 'set'
   const arm = forearmIn(g.getImageData(0, 0, c.width, c.height), it.wrist), set = it.set === true, high = c.height;
   /** The middle of the forearm in this column, and half of it. */ const across = (x: number): readonly [number, number] => { const { data } = g.getImageData(Math.round(x), 0, 1, c.height); const [y0, y1] = arm[Math.round(x)] ?? [0, high]; let from = y0, best = [0, 0] as readonly [number, number]; for (let y = y0; y <= y1; y++) if (y === y1 || data[4 * y + 3]! < 128) { if (y - from > best[1] - best[0]) best = [from, y]; from = y + 1; } return [(best[0] + best[1]) / 2, (best[1] - best[0]) / 2]; };
   const [a, mid, half] = it.wrist, [b] = it.whole, wrist = [a, ...(set ? [mid, half] as const : across(a))] as const, whole = [b, ...(set ? [mid, half] as const : across(b))] as const, heel = [it.heel[0], across(it.heel[0])[0]] as const;
-  const rest = document.createElement('canvas'), q = rest.getContext('2d')!; rest.width = Math.ceil(Math.max(1, b)); rest.height = high; q.drawImage(c, 0, 0); arm.slice(0, rest.width).forEach((run, x) => { if (run === null) return; const [from, to] = ownIn(run, mid, half, set); q.clearRect(x, from, 1, to - from); });
+  const rest = document.createElement('canvas'), q = rest.getContext('2d')!; rest.width = Math.ceil(Math.max(1, b)); rest.height = high; q.drawImage(c, 0, 0); arm.slice(0, rest.width).forEach((run, x) => { if (run === null) return; const [from, to] = itsOwn(run, mid, half, set); q.clearRect(x, from, 1, to - from); });
   g.globalCompositeOperation = 'destination-in'; const fades = g.createLinearGradient(a, 0, b, 0); fades.addColorStop(0, 'rgba(0,0,0,0)'); fades.addColorStop(1, '#000'); g.fillStyle = fades; g.fillRect(0, 0, c.width, high); g.globalCompositeOperation = 'source-over'; g.drawImage(rest, 0, 0);
   return { picture: c, held: { ...it, wrist, whole, heel }, arm };
 }
@@ -61,6 +61,21 @@ const cut = new Map<string, Promise<Gripped>>();
 async function cutFor(part: string): Promise<Gripped> {
   const name = partOf(part)!, it = held(part)!; if (OWN[name] !== undefined) return { picture: await picture(`grip-${name}`), held: it };
   const flat = laidFlat(await picture(`part-${name}`), it); return name === 'net' ? { ...flat, held: { ...flat.held, heel: it.heel } } : flat;
+}
+/** The hands she grows herself, each with an outline of its own, so that one tells them apart in a fight at a glance (asked for so, 2026-12-24). In a fight a hand is empty: `fight-` is that picture, on the very dots of the one it is shown by at a dock, `arm-`; these have nothing in them there either and are taken as they are. One that has neither is a plain hand. */
+const BARE = new Set(['shared-tendon', 'relay-muscle', 'clot', 'callus', 'bleeding-bud', 'late-bud', 'shed-limb', 'bone-plate', 'feeder-artery', 'pain-reflex', 'storing-tendon', 'lash', 'mimic-bud', 'new-hand', 'scar-bud', 'startle-reflex', 'settling-copy']);
+/** The name of the picture of the hand that is this part, empty; null: it is a plain one, or it keeps a part that was taken. */
+export function ownOf(part: string | undefined): string | null { const name = part === undefined ? null : partOf(part); if (name === null || !name.startsWith('arm-')) return null; const it = name.slice('arm-'.length); return has(`fight-${it}`) ? `fight-${it}` : BARE.has(it) && has(name) ? name : null; }
+/** Such a hand, its forearm coming from the left as with the others. `knuckles`: how wide it is over them. */
+export type Own = Pick<Held, 'wrist' | 'whole' | 'heel' | 'set'> & { readonly knuckles: number; /** What of it is at the edge of a ship that it holds, where that is not the middle of its palm. */ readonly over?: At };
+/** That place, in dots of its picture as it stands at a dock: a flat hand has the ship lying on it, Handover has it between its two hands, and only the tip of Finger touches it. */
+const OVER: Readonly<Record<string, At>> = {
+  'arm-sling': [450, 95], 'arm-offering-hand': [320, 85], 'arm-growth-gland': [290, 165], 'arm-wound-lifter': [150, 255], 'arm-cradle': [215, 250], 'arm-great-arm': [190, 175], 'arm-mimic-bud': [268, 190], 'arm-finger': [316, 160], 'arm-lash': [130, 200], 'arm-handover': [120, 415], 'arm-linked-shoulder': [166, 330],
+  'arm-bleeding-bud': [207, 180], 'arm-storing-tendon': [175, 215], 'arm-budding-palm': [235, 200], 'arm-nerve-block': [255, 190], 'arm-constrictor': [279, 115], 'arm-bone-plate': [250, 110], 'arm-shed-limb': [140, 120], 'arm-shared-tendon': [294, 290], 'arm-feeder-artery': [165, 150], 'arm-pain-reflex': [123, 160], 'arm-spasm': [150, 220], 'arm-slender-hand': [96, 110],
+};
+export async function ownIn(part: string): Promise<{ readonly picture: HTMLCanvasElement; readonly held: Own }> {
+  const { hand } = partIn(part)!, at = OVER[partOf(part)!], { ends, whole } = cutOf(hand), { h, wrist, half, heel, knuckles } = hand;
+  return laidFlat<Own>(await picture(ownOf(part)!), { wrist: [h - ends, wrist.x, half], whole: [h - whole, wrist.x, half], heel: [h - Math.min(heel, whole - 10), wrist.x], knuckles, ...(at === undefined ? {} : { over: turned(hand, at[0], at[1]) }), ...(hand.set === true ? { set: true } : {}) });
 }
 /** On a phone a hand that holds is so much larger than one at rest (`arms.ts`). */
 export const HOLDS = 1.12;

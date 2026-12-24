@@ -106,6 +106,8 @@ export type Hauling = { readonly stands: Promise<void>; readonly done: Promise<v
 export type Her = Answers & {
   /** An arm of hers moves one of her containers; null: she has no arm there, or is not seen. Left out, nothing of her is ever moved so (asked for so, 2026-12-23). */
   haul?(what: Haul): Promise<Hauling | null>;
+  /** How the painting of her five cranes lies in the window just now, its dots times `k` and so far along and down: her back stands open and they stand on it. null: it is shut, or she is not seen (`look/standing.ts`). */
+  cranes?(): { readonly k: number; readonly x: number; readonly y: number } | null;
   /** Settles when what is new on her is there to be looked at. */
   tell(what: Told): Promise<void>;
 };

@@ -9,13 +9,13 @@ import { drinks, rubs } from './feeds.ts';
 import { lights } from './light.ts';
 import { fitsIn, leftOf, paintFront, paintShip, paintWreck, QUIET, slidOver, type Stands, turnedBy } from './hull.ts';
 import { paintMassed } from './massed.ts';
-import { BREAKS, BURSTS, COUGHS, holds, leaks, type Parting, parts, shovedAt, SINKS } from './parting.ts';
+import { BREAKS, BURSTS, COUGHS, DRIFTS, holds, leaks, type Parting, parts, shovedAt, SINKS } from './parting.ts';
 import { forPage, isBeaten, isPainted, kinOf, type P, picturesOf, type Ship, shipOf } from './ships.ts';
 
 /** The pictures of the ship that will be met as the `n`th of its fight, one over the other, for where it is shown small; null for one that is not painted in this look. */
 export const smallShip = (kind: string, n: number): readonly string[] | null => { const s = shipOf(kind, n); return s === null ? null : forPage(s).toReversed().map(url); };
 /** How the bow hangs by itself. How large what is left of a ship is, against the ship: all of it crushed, or its bow alone. */
-const TURN = -0.24, CRUSHED = 0.64, BOW = 0.86, RAKE = 0.55, /** Seconds in which a ship comes out of another one. */ OUT = 0.6, /** How far round the root of its tine that lies under the plates of the bow. */ UNDER = 130;
+const TURN = -0.24, CRUSHED = 0.64, BOW = 0.86, /** Seconds in which a ship comes out of another one. */ OUT = 0.6, /** How far round the root of its tine that lies under the plates of the bow. */ UNDER = 130;
 const soft = (a: number, b: number, t: number): number => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };
 
 /** `first`: the kinds that are there as the fight begins. */
@@ -148,7 +148,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
   /** How much of its chain is out, in dots of its picture: as that comes in its drum goes round. */
   const drums = new Map<string, number>();
   function draw(q: Hull, now: number, calm: boolean): void {
-    const s = ship(q), comes = calm ? 1 : clamp((now - (since.get(q.id)?.t ?? -9)) / OUT), large = (q.blow?.p.large ?? 1 + 0.34 * (q.rears?.near ?? 0) + (s.great === undefined ? 0 : 0.10 * soft(0.3, 0.8, jaws.get(q.id) ?? 0) * (q.gapes ?? 0))) * (0.3 + 0.7 * soft(0, 1, comes)), /* a great one hangs half in the dark, and comes out of it as it comes in or strikes */ dark = s.great === undefined ? (q.blow?.p.dark ?? 0) : s.great.dark + (0.97 - s.great.dark) * soft(0, 0.42, q.far ?? 0) - 0.42 * soft(1, 1.14, large) + 0.5 * (q.blow?.p.dark ?? 0), /* far off it has no light */ far = q.late?.dark ?? 0, k = size(q) * large, tip = put(q, s.bow), hold = near.get(q.id) ?? 0, open = jaws.get(q.id) ?? 0, shy = calm ? 0 : hold * (s.pulls === true ? /* it draws itself together and hauls */ 2.4 + 3 * soft(0.2, 1, Math.sin(now * 2.6)) : 1.6) * Math.sin(now * 31 + q.r), glassy = s.made.t === 'panes', buckled = (glassy ? /* which pane is whole is seen in her hand too */ 0.25 : 1) * (0.09 * hold + 0.10 * clamp(q.squeezed ?? 0)), thin = 1 - 0.22 * clamp(q.squeezed ?? 0);
+    const s = ship(q), comes = calm ? 1 : clamp((now - (since.get(q.id)?.t ?? -9)) / OUT), large = (q.blow?.p.large ?? 1 + 0.34 * (q.rears?.near ?? 0) + (s.great === undefined ? 0 : 0.10 * soft(0.3, 0.8, jaws.get(q.id) ?? 0) * (q.gapes ?? 0))) * (0.3 + 0.7 * soft(0, 1, comes)), /* a great one hangs half in the dark, and comes out of it as it comes in or strikes */ dark = s.great === undefined ? (q.blow?.p.dark ?? 0) : s.great.dark + (0.97 - s.great.dark) * soft(0, 0.42, q.far ?? 0) - 0.42 * soft(1, 1.14, large) + 0.5 * (q.blow?.p.dark ?? 0), /* far off it has no light */ far = q.late?.dark ?? 0, k = size(q) * large, tip = put(q, s.bow), hold = near.get(q.id) ?? 0, open = jaws.get(q.id) ?? 0, shy = calm ? 0 : hold * (s.pulls === true ? /* it draws itself together and hauls */ 2.4 + 3 * soft(0.2, 1, Math.sin(now * 2.6)) : 1.6) * Math.sin(now * 31 + q.r), glassy = s.made.t === 'panes', buckled = s.stiff === true ? 0 : (glassy ? /* which pane is whole is seen in her hand too */ 0.25 : 1) * (0.09 * hold + 0.10 * clamp(q.squeezed ?? 0)), thin = 1 - 0.22 * clamp(q.squeezed ?? 0);
     g.setTransform(d, 0, 0, d, (tip.x + shy) * d, tip.y * d); g.rotate(turned(q)); g.scale(k, k * thin); g.translate(-s.bow[0], -s.bow[1]); g.globalAlpha = q.alpha;
     // Its way is seen behind it: thin violet, and a small hard fire.
     const clear = q.free === undefined ? Infinity : (q.free - 6) / k / Math.cos(turned(q)) + s.mid[0], fire = art(s.flame ?? 'fire');
@@ -207,7 +207,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
   }
   /** It comes apart, from where it is in the last picture. */
   function leaves(id: string, hot: boolean, kept = false): Parting | null {
-    const q = seen.get(id); if (q === undefined || q.wreck || (hot && ship(q).tanks === undefined)) return null; const large = q.blow?.p.large ?? 1, /* the last of the twelve */ coughs = q.kind === 'muster' && ![...seen.values()].some((o) => o.id !== id && !o.wreck), p: Parting = { s: ship(q), hot, at: q.at, turn: turned(q), k: size(q) * large, t: clock, ...(coughs ? { coughs } : {}), lasts: hot ? 2.2 : coughs ? COUGHS : isBeaten(ship(q).left) ? SINKS : ship(q).glass !== undefined ? BREAKS + holds(ship(q)) : 1.9, seed: hash(id), kept, flown: roosts.get(id)?.flown ?? [] }; parting.push(p);
+    const q = seen.get(id); if (q === undefined || q.wreck || (hot && ship(q).tanks === undefined)) return null; const { left } = ship(q), goes = isBeaten(left) ? left : null, large = q.blow?.p.large ?? 1, /* the last of the twelve */ coughs = q.kind === 'muster' && ![...seen.values()].some((o) => o.id !== id && !o.wreck), p: Parting = { s: ship(q), hot, at: q.at, turn: turned(q), k: size(q) * large, t: clock, ...(coughs ? { coughs } : {}), lasts: hot ? 2.2 : coughs ? COUGHS : goes !== null ? (goes.drifts === true ? DRIFTS : SINKS) : ship(q).glass !== undefined ? BREAKS + holds(ship(q)) : 1.9, seed: hash(id), kept, flown: roosts.get(id)?.flown ?? [] }; parting.push(p);
     // What is still in its frames goes first.
     const { made } = p.s; if (made.t === 'panes') for (const [i, pane] of made.at.entries()) if ((glazed.get(id)?.[i] ?? 1) >= 0.25) parting.push({ ...p, pane, lasts: BURSTS, seed: hash(`${id} ${i}`) }); return p;
   }
@@ -248,7 +248,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
       for (const q of [...seen.values()].toSorted((a, b) => rank(a) - rank(b))) {
         if (!q.wreck) { draw(q, now, calm); continue; }
         // What is left of it lies at first where it lay in the ship, and comes away from the rest.
-        const s = ship(q), p = born.get(q.id), beaten = isBeaten(s.left), on = p === undefined || calm ? 1 : beaten ? soft(0.1, 1.2, now - p.t) : soft(0, 0.55, now - p.t - holds(s)), { mid, w } = leftOf(s), lies = TURN + q.lean + 0.5 * (hash(q.id) - 0.5), k = ((q.r * s.long.far) / s.w) * (typeof s.left === 'string' ? CRUSHED : beaten ? RAKE : BOW), was = p ?? { turn: lies, k }, a = was.turn + (lies - was.turn) * on, [farX, farY] = turnedBy([(mid[0] - s.mid[0]) * was.k * (1 - on), (mid[1] - s.mid[1]) * was.k * (1 - on)], a);
+        const s = ship(q), p = born.get(q.id), beaten = isBeaten(s.left), on = p === undefined || calm ? 1 : beaten ? soft(0.1, 1.2, now - p.t) : soft(0, 0.55, now - p.t - holds(s)), { mid, w } = leftOf(s), lies = TURN + q.lean + 0.5 * (hash(q.id) - 0.5), k = ((q.r * s.long.far) / s.w) * (typeof s.left === 'string' ? CRUSHED : isBeaten(s.left) ? s.left.kept : BOW), was = p ?? { turn: lies, k }, a = was.turn + (lies - was.turn) * on, [farX, farY] = turnedBy([(mid[0] - s.mid[0]) * was.k * (1 - on), (mid[1] - s.mid[1]) * was.k * (1 - on)], a);
         // The heavy one is slower than its number, which is at once where it will drift.
         const at = p !== undefined && beaten ? { x: p.at.x + (q.at.x - p.at.x) * on, y: p.at.y + (q.at.y - p.at.y) * on } : q.at; g.setTransform(d, 0, 0, d, (at.x + farX) * d, (at.y + farY) * d); g.rotate(a); g.globalAlpha = q.alpha; paintWreck(g, art, s, w * (was.k + (k - was.k) * on));
       }

@@ -7,7 +7,7 @@ export type Exact = { /** As it comes, and grown further too. */ readonly as?: s
 export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   // What she sets out with.
   palm: {
-    own: "A third Palm on that ship ends it for all of them, until one lets go. Other hands make no difference. A Palm that has grown further is still a Palm.",
+    own: "A third Palm on that ship ends it for all of them, until one lets go. Other hands make no difference. A Palm that was made better is still a Palm.",
     metal: "By the grip it has at that moment, all in one hit. It has then let go.",
   },
   seam: {
@@ -33,7 +33,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   everybodyPull: {
     as: "A Finger, a Slender Hand, a hand that a Perch holds and a Phantom Limb that has slipped take no place. It changes at every moment with what those hands do. Limp and empty hands add nothing.",
     own: "On a ship, a wound, a container, a wreck or a missile. A hand there that takes no place adds both.",
-    metal: "Only for full sets of containers. What is in a hand is not in her bays. Grown both ways it has all of it.",
+    metal: "Only for full sets of containers. What is in a hand is not in your bays. Made better both ways, it has all of it.",
   },
   raw: {
     as: "How large the wound is does not matter.",
@@ -56,7 +56,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Only what it throws itself.",
   },
   cork: {
-    as: "At a bay that nothing stands in front of it opens a wound of 1, or takes hold of the wound that is there. What other hands do on a wound under it does nothing. A blow that reaches her there goes in under the Clot: the wound grows, and the Clot loses 1 grip, also while another hand holds it. When it slips, all of the wound bleeds. On anything but a wound it is a plain hand and tires.",
+    as: "At a bay that nothing stands in front of it opens a wound of 1, or takes hold of the wound that is there. What other hands do on a wound under it does nothing. A blow that reaches you there goes in under the Clot: the wound grows, and the Clot loses 1 grip, also while another hand holds it. When it slips, all of the wound bleeds. On anything but a wound it is a plain hand and tires.",
     own: "When the turn ends, rounded up.",
     metal: "When the turn ends, before anything bleeds. The numbers of the two are added to this wound, and those two are closed. Hands on them let go.",
   },
@@ -78,10 +78,10 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   pouch: {
     as: "Otherwise it stows as any hand does: into a free cubicle, with less grip after, and no new hand comes for it.",
     own: "All it has gained for the fight as well.",
-    metal: "The number a container has in her bays, or a wreck as its ship broke. If it has grown, it keeps the larger one.",
+    metal: "The number a container has in your bays, or a wreck as its ship broke. If it has grown, it keeps the larger one.",
   },
   mother: {
-    as: "The chain: this hand, every other that holds that hand, and every hand that holds one of these. Their grip as it stands on them, and it falls as they tire. The hand it holds does not tire. The Feeder Artery does. Two of them on one hand each add it.",
+    as: "The chain: this hand, every other that holds that hand, and every hand that holds one of these. Their grip as it stands on them, and it falls as they tire. The hand it holds does not tire. The Feeder Artery does. Two of them on one hand each add all of it.",
     own: "Whoever holds it, and for the hands that hang on it. The Long Artery need not hold anything itself, and gives itself nothing.",
     metal: "All that the chain gave it when the Feeder Artery lets go, until that hand lets go too. If it slips, what it gave in its last squeeze. What hangs on the Feeder Artery is lost with it. A hand that has kept it once does not keep it again in this fight, from any Feeder Artery.",
   },
@@ -102,7 +102,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Once for each blow, before it lands. A ship that breaks by it does not strike that blow.",
   },
   dogLead: {
-    as: "You choose the bay, as with a caught ship. If it is not caught, it still does what it showed. Its own blow at that bay goes past it, whole, and reaches her. The blows of the others land on it. The last ship loses to its own shutters what they strike for, not twice that.",
+    as: "You choose the bay, as with a caught ship. If it is not caught, it still does what it showed. Its own blow at that bay goes past it, whole, and reaches you. The blows of the others land on it. The last ship loses to its own shutters what they strike for, not twice that.",
     own: "If something else stands at one of those bays, that is struck.",
     metal: "Blows, throws and missiles, not squeezes. For as long as this hand holds it.",
   },
@@ -117,7 +117,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "While it stands there with no hand on it.",
   },
   frontDoor: {
-    as: "Nothing goes through to her either. The next blow of the turn finds what it holds as if any hand held it. A missile that lands is a blow too. What it stops adds up until something with this hand on it is thrown, and is lost when this hand is spent. A blow at a wound it holds goes in as always.",
+    as: "Nothing goes through to you either. The next blow of the turn finds what it holds as if any hand held it. A missile that lands is a blow too. What it stops adds up until something with this hand on it is thrown, and is lost when this hand is spent. A blow at a wound it holds goes in as always.",
     own: "What it stops of both adds up.",
     metal: "Only the next throw, whichever hand throws. It takes all of it along.",
   },
@@ -183,9 +183,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Until that hand is empty.",
   },
   goodBoots: {
-    as: "To grab, to take over, to throw and to stow is one act each, and to let go is none. If it has just grabbed, that was the first. It is not limp in between, and the Overdrive goes along to what it holds next. It does not tire. The Overdrive does.",
-    own: "First with all its grip, then with 1 less, down to 1. The grip is gone at once. A ship that only this hand had caught still does nothing on that turn, and is free on the next. At most once a turn.",
-    metal: "Also if it has used neither. The second squeeze comes right after the first, with the grip that hand has then.",
+    as: "At once, with the grip that hand has then, and besides its squeeze as the turn ends. Whatever made the other hand let go, but not when one slips. A hand on a wound closes it by that much. That hand does not tire. The Overdrive does.",
+    own: "As the turn ends. First with all its grip, then with 1 less, down to 1. The grip is gone at once. A ship that only this hand had caught still does nothing on that turn, and is free on the next.",
+    metal: "One right after the other. If the ship breaks by the first, there is no second.",
   },
   bagOfBolts: {
     as: "Their numbers are added. If a wreck is among them, the whole is a wreck, and pays as one: the largest. If not, each container in it is still paid by itself when the fight ends. A missile on its way is not taken. If something else stands at a bay beside it, that is struck.",
@@ -198,7 +198,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "One throw, by any hand, at any time in this fight. The ship is hurt twice as much. What is thrown loses no more than it would. Taken hold of again, the ship has a hole again.",
   },
   teaUrn: {
-    as: "Before all else as the turn ends, its grip comes off the container. By what came off, her largest wound gets smaller before it bleeds. Of two as large it is the one further left, and never one under a Clot. Then no hand tires, also on the turn that empties it. Grip that a part says it loses is lost all the same.",
+    as: "Before all else as the turn ends, its grip comes off the container. By what came off, your largest wound gets smaller before it bleeds. Of two as large it is the one further left, and never one under a Clot. Then no hand tires, also on the turn that empties it. Grip that a part says it loses is lost all the same.",
     own: "A wreck, a missile or a plate.",
     metal: "Before they act.",
   },
@@ -234,24 +234,24 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "The blows it showed when it broke. If it showed none, one blow of the wreck's number.",
   },
   bilgePump: {
-    as: "She is left with 1 blood, and a container from her fullest bay is gone. If her cubicles are empty, one in a hand goes. If there is none at all, she is lost. Each time her blood runs out it costs one.",
+    as: "You are left with 1 blood, and a container from your fullest bay is gone. If your cubicles are empty, one in a hand goes. If there is none at all, you are lost. Each time your blood runs out it costs one.",
     own: "What is left of it, if it was in a hand and has been struck.",
-    metal: "As a throw, with its number. If the last ship breaks by it, she has won.",
+    metal: "As a throw, with its number. If the last ship breaks by it, you have won.",
   },
   // One place of their own.
   paperweight: {
-    as: "Drawn, it lies in her hand and takes a place, held or not. Held, it can stand, be struck, be thrown and grow, as a missile can. Thrown, it is the first hand she draws next turn, that much larger. It grows for every ship on its way, whoever threw it. Broken or let go of, it is spent as the turn ends, and loses nothing by it. It never pays.",
+    as: "Drawn, it lies in your hand and takes a place, held or not. Held, it can stand, be struck, be thrown and grow, as a missile can. Thrown, it is the first hand you draw next turn, that much larger. It grows for every ship on its way, whoever threw it. Broken or let go of, it is spent as the turn ends, and loses nothing by it. It never pays.",
     metal: "Each ship that this throw breaks, wherever it was thrown. The wreck stays where it is.",
   },
   politeCough: {
-    as: "Whichever ship they hold, as the turn ends. Each squeeze is by its whole grip, and a hurt of its own. For catching it is its grip once. Told to squeeze by another hand, it squeezes as often again.",
-    own: "So a hand on its own ship adds two squeezes, and one on another ship adds one.",
+    as: "Whichever ship they hold, as the turn ends. With no other hand on a ship it does not squeeze, but it still catches. Each squeeze is by its whole grip, and a hurt of its own. For catching it is its grip once. Told to squeeze by another hand, it squeezes as often again.",
+    own: "So a hand on its own ship adds one squeeze more than a hand on another ship.",
     metal: "First the one it holds, then the one to the right, and so on. With more squeezes than ships it goes round again.",
   },
   sundayBest: {
     as: "What was struck loses nothing, and nothing goes through. The ship is hurt by the blow's number. For a missile that is the ship that let it go. Something you threw does not come back. A blow at a wound it holds goes in as always.",
     own: "It need not be the same ship that strikes again. Grown both ways, the second goes back only from what it holds itself.",
-    metal: "For containers, wrecks, missiles and caught ships in any of her hands, one blow each, for as long as this hand is out and has not let go.",
+    metal: "For containers, wrecks, missiles and caught ships in any of your hands, one blow each, for as long as this hand is out and has not let go.",
   },
   goodSilver: {
     as: "This hand is one of them. The squeezes of all hands as the turn ends are one hurt together. A throw, a hit, the city's light and what the ship bleeds are a hurt each.",
@@ -271,12 +271,12 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   wisdomTooth: {
     as: "It must be holding something as the fight ends. You choose one of the rare parts you are shown. It takes the same cubicle.",
     own: "In that turn or later.",
-    metal: "All she has in this fight, wherever they lie.",
+    metal: "All you have in this fight, wherever they lie.",
   },
   churchOrgan: {
-    as: "Its own throw first, then the containers one after another. If that ship breaks, the others go at the one with the least hull, and all come back too, each with the number it had. If it does not break, all that fly are gone. When the last ship breaks, the rest stay in her bays.",
+    as: "Its own throw first, then the containers one after another. If that ship breaks, the others go at the one with the least hull, and all come back too, each with the number it had. If it does not break, all that fly are gone. When the last ship breaks, the rest stay in your bays.",
     own: "What this hand itself threw does not come back.",
-    metal: "After the containers, one after another. All that fly are gone and pay nothing. When the last ship breaks, the rest stay in her bays.",
+    metal: "After the containers, one after another. All that fly are gone and pay nothing. When the last ship breaks, the rest stay in your bays.",
   },
   neverLetGo: {
     as: "On a ship, a wound or a hand it tires like any. It keeps a container, a wreck, a plate or another hand, not a ship, a missile or a wound. What it keeps does not pay. In the next fight this hand is there on the first turn beside the ones that are drawn, with its full grip. What it kept has its own number again. A hand it holds comes with it, empty, and takes a place.",
@@ -295,14 +295,14 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "As each turn ends, for the rest of the fight.",
   },
   takeThis: {
-    as: "The ship loses twice the wound, and never more than its hull. The wound closes by as much as the ship lost. What is left stays on her, open.",
+    as: "The ship loses twice the wound, and never more than its hull. The wound closes by as much as the ship lost. What is left stays on you, open.",
     own: "The ship is hurt as before. Only the Wound Lifter lets go of the wound. A Clot stays on it and keeps it from bleeding; other hands stay and close it as the turn ends, and what they leave bleeds.",
-    metal: "The ship is not hurt now. It bleeds by the whole wound, and not twice that, as each turn ends, for the rest of the fight. On her the wound is closed.",
+    metal: "The ship is not hurt now. It bleeds by the whole wound, and not twice that, as each turn ends, for the rest of the fight. On you the wound is closed.",
   },
   secondBreakfast: {
-    as: "Off a ship, what this hand's own share took, and never more than the hull that was left. A container, wreck or missile gets smaller by its grip and breaks at 0. She never has more blood than her most. Nothing comes from a wound.",
-    own: "The hands that are on it as it breaks, whatever breaks it and whoever gets the wreck. A container, wreck or missile that breaks feeds her no more than before.",
-    metal: "The blood she had no room for.",
+    as: "Off a ship, what this hand's own share took, and never more than the hull that was left. A container, wreck or missile gets smaller by its grip and breaks at 0. You never have more blood than your most. Nothing comes from a wound.",
+    own: "The hands that are on it as it breaks, whatever breaks it and whoever gets the wreck. A container, wreck or missile that breaks feeds you no more than before.",
+    metal: "The blood you had no room for.",
   },
   giveAHand: {
     as: "It is this hand's act, so it must be empty too, and it is limp after. The other hand must not be limp. It is thrown by the grip it has now.",
@@ -349,13 +349,13 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   // Grown, rare.
   midwife: {
     as: "As strong as the wound was at its largest. The hand is there for the next turn. Any hands may have closed it, if this one was on it.",
-    own: "If that ship is still there. A wound she made herself has nobody.",
+    own: "If that ship is still there. A wound you made yourself has nobody.",
     metal: "While the Scar Bud holds anything.",
   },
   badBlood: {
-    as: "All her wounds together, and that doubled, as one hurt for each ship, as she bleeds. A ship that breaks then does not act any more.",
+    as: "All that hands and parts closed in the turn, together, as one hurt for each ship, before your wounds bleed. A wound that gets smaller and stays open is part of it. A ship that breaks then does not act any more.",
     own: "What ships lose by bleeding, not what they lose by this hand.",
-    metal: "The ships lose it before she would bleed. If that breaks the last one, she has won and does not bleed.",
+    metal: "You have won, and the wounds that are still open do not bleed. Not while another ship is still to come.",
   },
   phantomLimb: {
     as: "From then on it does not tire. It ends when you open it, when what it holds is gone, or when a part's words take its grip. For as long as it goes on so, it is not in the deck.",
@@ -373,7 +373,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "All the grip that was on it, as one hurt.",
   },
   hush: {
-    as: "The ends of turns are added up for every ship by itself. A ship that comes later starts at none. This hand must hold something only at that last moment. Each ship is then a wreck in the hand that holds it. One that stays caught with no hand on it leaves her nothing.",
+    as: "The ends of turns are added up for every ship by itself. A ship that comes later starts at none. This hand must hold something only at that last moment. Each ship is then a wreck in the hand that holds it. One that stays caught with no hand on it leaves you nothing.",
     own: "It is its wreck then, in the hand that holds it.",
     metal: "Every ship caught, and none of them lost hull in that turn, by anything.",
   },
@@ -383,7 +383,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "It is asked each time the ship is hurt or loses pull while this hand is on it.",
   },
   growingPains: {
-    as: "It has grown further the same way, has the grip printed there, and still holds that hand. Words that begin with \"When it grabs\" do not happen now. For this, an empty hand can be taken hold of too.",
+    as: "It was made better the same way, has the grip printed there, and still holds that hand. Words that begin with \"When it grabs\" do not happen now. For this, an empty hand can be taken hold of too.",
     own: "It must hold something as the fight ends.",
     metal: "While it holds that ship, caught or not, the blows it showed. If the ship is not caught, it still strikes its own as well.",
   },
@@ -393,31 +393,31 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   tam: "Once in each fight. The ships are hurt before anything bleeds. The hands on them let go only after the ships have acted, so a ship that was caught does nothing on that turn. A hand on a ship Tam cannot hurt keeps it. A ship that breaks by it leaves its wreck in the hand that held it. A Chain Stopper does not let go.",
   pim: "Not ships, and missiles cannot be stowed. Stowed at once, it costs the hand what stowing always costs.",
   ulla: "The line holds and squeezes as a hand does, needs no place, and never tires. Lines on one ship add up. Alone they can catch it, but it takes a hand to throw it. Only a slip leaves one, not a hand opened by you or by a ship.",
-  keepDry: "That one and another from the same bay. If there is none, one from the nearest bay. Both are paid when the fight ends. If only one is left, the hand takes one. Thrown, it breaks, too: one of them is in our bays again, in the bay with the fewest containers.",
-  sixtieth: "Each ship once, and two ships in a fight. A hand that goes over to something else has let go, too. A throw or a slip is no letting go. Other hands can stay on that ship. It does nothing at all that turn: it does not burn us either.",
+  keepDry: "That one and another from the same bay. If there is none, one from the nearest bay. Both are paid when the fight ends. If only one is left, the hand takes one. Thrown, it breaks, too: one of them is in your bays again, in the bay with the fewest containers.",
+  sixtieth: "Each ship once, and two ships in a fight. A hand that goes over to something else has let go, too. A throw or a slip is no letting go. Other hands can stay on that ship. It does nothing at all that turn: it does not burn you either.",
   lunt: "The first hand that grabs it, for squeezing and for catching, for as long as it holds. No other hand gets this once it has let go. If the same hand comes back to that ship, it has it again.",
   bashir: "Rounded down, by the lights there are when the fight begins.",
   colin: "By 1 on the first turn, by 2 on the second, and so on, before anything bleeds. Of two as large, the one further left. A wound that closes so in a hand has closed in that hand.",
-  esperanza: "As she comes aboard, you choose a hand and the way it grows, before anything else is asked. If no hand of yours can grow further, nothing is asked. When a part grows further, the same part joins once more, as it was before: not grown further, or, where Doctor Weight opens a grown one, grown the first way. If no cubicle is empty, you choose what is cut loose for it, as always. Since she does nothing in a fight, no hand can hold her there.",
+  esperanza: "As she comes aboard, you choose a hand and the way it gets better, before anything else is asked. If no hand of yours can be made better, nothing is asked. When a part gets better, the same part joins once more, as it was before: not made better, or, where Doctor Weight opens a second way, made better the first way. If no cubicle is empty, you choose what is cut loose for it, as always. Since she does nothing in a fight, no hand can hold her there.",
   szabo: "At each wreck you then have two choices: graft it, or eat and strip it. The half is rounded up.",
-  petty: "A wound opens when a blow, or something of ours, gets through to that bay for the first time in the fight. A wound that is there and gets larger is not a new one, and a bay that has paid once pays no more. The container is one like any other until the fight ends: it can be held, thrown and moved.",
+  petty: "A wound opens when a blow, or something of yours, gets through to that bay for the first time in the fight. A wound that is there and gets larger is not a new one, and a bay that has paid once pays no more. The container is one like any other until the fight ends: it can be held, thrown and moved.",
   luis: "Again each time it slips. The hand stays in its place, rested, and one fewer is drawn. A Hauling Hook stays in its place too, and is no use for a turn.",
   agnieszka: "Any hand, however small its grip. It is asked after the squeeze, as the wounds bleed. A hand that slips does so later, so the wound does not bleed that turn.",
   abernathys: "Only if a cubicle is free. As the turn ends, before what has drifted long enough goes. It comes back as a whole container, whatever number it had.",
   ngaire: "Before the ships strike. It grows once, however many hands are on it, and only for this fight: a larger container pays no more, and a larger wreck feeds and strips no more.",
-  lucian: "Every blow of a ship that turn goes to it, wherever it was aimed, whatever becomes of the hand; missiles that come down that turn, too. A ship that is caught strikes nobody, not itself either. What burns us still reaches us. Once it is broken, the others strike you again.",
+  lucian: "Every blow of a ship that turn goes to it, wherever it was aimed, whatever becomes of the hand; missiles that come down that turn, too. A ship that is caught strikes nobody, not itself either. What burns you still reaches you. Once it is broken, the others strike you again.",
   fatoumata: "A wreck that stands at a bay and pays is asked too. Containers are not, and neither is a wreck that pays nothing anyway.",
   warden: "Missiles too. The page does not let you put anything in front of that bay.",
   sunny: "In every fight, those at the end of an act too. A fight that ends within a turn is won on that turn. If you have no container, nothing is taken.",
-  junho: "The first empty hand from the left that has not let go and has had no act this turn. The catch is his act and not the hand's, so that hand can throw at once. If there is none, any other empty hand gets it, and throws next turn at the earliest: but never the hand we have just opened to be rid of it, and never one without grip. If there is no hand for it, it drifts, and does not grow.",
+  junho: "The first empty hand from the left that has not let go and has had no act this turn. The catch is his act and not the hand's, so that hand can throw at once. If there is none, any other empty hand gets it, and throws next turn at the earliest: but never the hand you have just opened to be rid of it, and never one without grip. If there is no hand for it, it drifts, and does not grow.",
   wiebke: "One in each of the two strongest hands. Half of the number, rounded up. Each of them pays like a whole one.",
   norm: "Each hand gives what it would give as the turn ends, and gives it again then. A hand that holds more than one ship or wound squeezes them all. Every throw and every hit that takes hull off a ship shoves it, and so does whatever else hurts it. A ship whose card says that nothing shoves it stays where it is.",
   bernadette: "From the grab on. As soon as a second hand holds the ship, its pull is what it always was, for all of them; once that one lets go, it is caught again.",
-  obuya: "In the drift, for that many days more than growing a part further takes there. The part then has the words of both ways.",
+  obuya: "In the drift, for that many days more than it takes there to make a part better. The part then has the words of both ways.",
   usher: "It has its printed grip again with all it gained for the fight, and as many new hands come as if it had gone. A Hauling Hook is no use for a turn.",
   wilf: "Half of the number it had before the throw, rounded down. The hand has let go, and holds it again.",
   maud: "Every hand that is empty as the turn ends, also one that threw, hit or let go. One hurt for each, before anything bleeds, and half of an odd grip is rounded up. After that they go among the spent like any empty hand.",
-  ifeoma: "They need not follow each other. An act is a grab, a throw, a hit, a hand that takes over from another, or a use. Letting go is none, and neither is standing something in front of another bay. The ships do nothing at all: they do not burn us either.",
+  ifeoma: "They need not follow each other. An act is a grab, a throw, a hit, a hand that takes over from another, or a use. Letting go is none, and neither is standing something in front of another bay. The ships do nothing at all: they do not burn you either.",
 };
 
 export const EXACT_ARMS: Readonly<Record<string, string>> = {
@@ -434,10 +434,10 @@ const HARDER = "By {more:hits} for each that breaks, on Hard, and now and then b
 /** What the line of a ship leaves open, a line each. `{more}`: a number out of its record; `{more:hits}`: the same as it is on Hard. */
 export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   picket: ["If it stands first or third from the left, it first strikes on the second turn. If it stands second, on the third."],
-  bailiff: ["A plate in a hand of hers, too.", "What it leaves with is lost, and so is its own wreck. Caught or broken before that, it drops what it took."],
+  bailiff: ["A plate in a hand of yours, too.", "What it leaves with is lost, and so is its own wreck. Caught or broken before that, it drops what it took."],
   blockship: ["While it is there, no hand can take hold of another ship. Hands that are on one already stay, and a hit goes past it as a throw does.", "The {hands:word} hands haul it away as the turn ends, whatever their grip. Its wreck is in the strongest of them."],
   bosun: ["Each blow of the others comes a second time, at a bay of its own that the line shows. Caught or broken before the turn ends, the Adjutant takes all of these second blows away."],
-  bouncer: ["What it sends back is gone from her. It comes in that same turn as one more blow, as large as its number was, and the line shows where. A ship that is thrown at it is not sent back, and a hit hurts it."],
+  bouncer: ["What it sends back is gone from you. It comes in that same turn as one more blow, as large as its number was, and the line shows where. A ship that is thrown at it is not sent back, and a hit hurts it."],
   bumboat: ["A ship that is thrown flies past it. Caught or broken, it drops what it has."],
   cable: ["Its hull is the lengths that are still out. A hand hauls in as much with a grip of 1 as with more, and nothing else moves it: no throw and no hit.", "A card that says \"ship\" means a Tether, too."],
   station: ["A card that says \"ship\" means a Shutter, too."],
@@ -448,7 +448,7 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   fireship: ["Thrown, it hurts by as much as it would go off for on that turn, and is broken by it."],
   greaser: ["Hands squeeze it first and then slide off. The half is rounded up. A throw or a hit hurts it whole."],
   hospital: ["Throws and hits do hurt it. It mends neither itself nor another Halcyon."],
-  lighter: ["It takes one from her fullest bay, and none out of a hand. Caught, it takes none. If it is still caught when the hands have tired, it drops what it has."],
+  lighter: ["It takes one from your fullest bay, and none out of a hand. Caught, it takes none. If it is still caught when the hands have tired, it drops what it has."],
   limpet: ["The strongest hand is the one with the most grip, whether it holds something or not. As the turn ends it lets go. It keeps its place and can do nothing until the Boarder is caught or broken."],
   loft: ["The {rest:word} come even if it was caught as it broke."],
   monitor: ["On the {every:nth} turn, and every {every:nth} after it. Broken before that turn ends, it puts out none."],
@@ -461,7 +461,7 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   boom: ["It gets back what it lost in that turn, as the turn ends. If the other one breaks in that turn or is gone already, it gets nothing back."],
   everythingInItsPlace: ["A shut one with a hand on it does not open: the next one without a hand does, and after the last the first. If there is a hand on every shutter, none opens.", "One that is open already strikes with a hand on it too, unless it is caught.", "Norm shoves a ship that is hurt into the hands that hold it, and they squeeze again. Not this one, whatever hurts it. He does shove its shutters."],
   sentence: ["What falls is a fifth of the hull it has as the turn ends, rounded up, when the hands have squeezed and the lights have burned it. It is shared out over the five bays, and what is over goes to the middle ones. What is held before a bay stops its part there.", "After the first fall it draws itself up again. Hands that were on it stay on it.", "It breaks as it falls for the second time. If you still stand then, the fight is won.", "Whatever keeps it from striking puts the fall off by one turn. The second fall is always four turns after the first, however late that was.", "It has twelve blocks. One comes loose for each twelfth of its hull, whatever took it, and drifts off as every wreck does."],
-  appeal: ["What a ship takes from us is added up over the whole run: its blows, what the wounds it opened bled, and what it burned. A missile's blow is that of the ship it came from.", "All of it is on its hull. Half of it comes back to us, rounded up.", "The first is there from the start. When none of the three is out, the next comes as the next turn begins.", "Caught, it mends nobody, and the next one comes no nearer.", "Throws and hits do nothing to it. The lights of Viviston burn the one of the three with the most hull.", "What a Rook took, the Rookery has taken. A Fuse, a Snatcher, an Albatross, a Rank, a Successor and the ships at the end of an act never come back. When fewer than three have hurt us, a Raider, a Shrike or an Eclipse comes instead, with no extra hull."],
+  appeal: ["What a ship takes from you is added up over the whole run: its blows, what the wounds it opened bled, and what it burned. A missile's blow is that of the ship it came from.", "All of it is on its hull. Half of it comes back to you, rounded up.", "The first is there from the start. Caught, it lets nobody out.", "Only the first blow of each in a turn is {harder} harder.", "Throws and hits do nothing to it. The lights of Viviston burn the one of the three with the most hull.", "What a Rook took, the Rookery has taken. A Fuse, a Snatcher, an Albatross, a Rank, a Successor and the ships at the end of an act never come back. When fewer than three have hurt you, a Raider, a Shrike or an Eclipse comes instead, with no extra hull."],
   seenAndNotHeard: ["A hand that has stayed on it from the turn before does not tell where it will strike, and taking over from another hand does not either. If the hand that told lets go again, it has still told, and the blows are smaller again."],
   ifEveryoneDidThat: ["If it was throws and hits, it strikes once more for each of them, for {thrown:hits} on Hard. If it was hands laid on ships, one new hand fewer comes, however often in a row. If it was hands laid on anything else, it takes one container.", "A hand that only goes on holding has done nothing. Of two that were as many, throws come first, then hands on ships."],
   wrecker: ["{more:hits} larger is Hard's number. On Regular it is less."],
@@ -472,8 +472,8 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   turretD: [HARDER],
   knowYourStation: [HARDER, "It can be held and caught all the same, and then it does not strike."],
   properDistance: ["As it backs off, every hand on it loses hold."],
-  orchard: ["The turn after it's half gone, all its fruit is ripe at once.", "Broken, each fruit that still hangs on it is a container of ours with {box2} in it, ripe or not."],
-  thankYouForWaiting: ["Each time we take hold, take over, throw or hit, whatever it is done to. Letting go is free."],
+  orchard: ["The turn after it's half gone, all its fruit is ripe at once.", "Broken, each fruit that still hangs on it is a container of yours with {box2} in it, ripe or not."],
+  thankYouForWaiting: ["Each time you take hold, take over, throw or hit, whatever it is done to. Letting go is free."],
   leastSaid: ["A hand with more grip than that hurts it by as much as is allowed. Each hand is asked by itself, and so is each throw. For catching it, all of their grip is added up."],
   lightsOutAtNine: ["Turns are added up as they end. Of hands that have held as long, the one further left goes first. It lets go, but keeps its place and the grip it has. It is no use until it wakes."],
   wipeYourFeet: ["Containers go back as large as they are, also those that drift. Wrecks, missiles, plates and ships are loose, and hands can take them again.", "{more:hits} larger is Hard's number. On Regular it is less than half of it."],
