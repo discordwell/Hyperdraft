@@ -43,7 +43,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   160: "You can play at most 30 cards in one turn.",
   162: "Effects that happen next turn are shown until they happen.",
   164: "\"Cards you played this turn\" never counts the card that reads it.",
-  173: "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk. A relic's scry for a card you play ends that card's text, so it comes before them.",
+  173: "Effects that watch for a card you play happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk. A relic's scry for a card you play ends that card's text, so it comes before them.",
 
   // Spending
   22: "At the end of your turn you may spend cards from your hand, up to your spend limit.",
@@ -51,7 +51,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   24: "A change to your spend limit lasts only for the current turn unless it says otherwise.",
   25: "Spent cards go to your discard pile, in their order in your hand from left to right, before their symbols are placed.",
   26: "**Hunch:** if the cards you spend in a turn, Both cards included, and any you spent earlier in it, show 4 different symbols in all, you get 1 wild; if they show all 5, you get 2.",
-  27: "A card you let go on a step puts its symbols there. A step you press goes first: it takes what it can of everything that comes, in your turn and in theirs, until it is full or you press it again. All your other symbols and wilds are placed to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step. The order you pick cards in never matters.",
+  27: "A card you let go on a step puts its symbols there. A step you press goes first: it takes what it can of everything that comes, in your turn and in theirs, until it is full or you press it again. All your other symbols and wilds are placed to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost. The order you pick cards in never matters.",
   28: "Symbols no open step takes go to the optional step if it takes them (rule 42), and are otherwise lost. When the open beat had only a Defeat left before they were placed, they are held first, up to what the later steps still need, and placed when the next beat opens, or, with five men, go on him (rule 197).",
   29: "**Bad hand:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and the case had no use for any symbol they showed, or for a Hunch's wilds, you get 1 wild, placed on the case, whatever the optional step or a Fill did.",
 
@@ -109,12 +109,12 @@ export const playerRules: Readonly<Record<number, string>> = {
 
   // Damage and statuses
   64: "An attack is damage from an Attack card or from an enemy's attack intent. Damage from Skills, Habits, relics and the Scene is not an attack.",
-  65: "Each hit of an attack is worked out in this order: start from its number, add the attacker's Grit, multiply by 1.5 if the target is Exposed, multiply by 2/3 if the attacker is Shaken, round down, then the target's Block absorbs what it can.",
+  65: "Each hit of an attack starts from its number: add the attacker's Grit, multiply by 1.5 if the target is Exposed, multiply by 2/3 if the attacker is Shaken, round down, then the target's Block absorbs what it can.",
   66: "Damage that is not an attack is changed by no status, and Block absorbs it.",
   67: "Damage that hits several times works out each hit separately. Damage aimed at several enemies hits each of them, left to right, before its next hit.",
   68: "An effect does its parts one at a time, in the order written. A part on several targets works on the targets on the board as that part starts, one at a time from left to right.",
   69: "After each hit, the game checks whether you are at 0 HP, then removes defeated enemies and fills any Defeat step they complete, then checks for victory, then whether the room is cleared (rule 180).",
-  70: "If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it, but the rest of the damage of a card that targeted it hits the leftmost enemy instead. \"The target\" still means the enemy that died.",
+  70: "If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it, but a card's remaining damage hits the leftmost enemy instead. \"The target\" still means the enemy that died.",
   71: "A card that targets an enemy can be played only while an enemy is on the board, unless it also gives you something (Block, a card, energy, Grit): then it can be played for that alone. A card without a target can always be played.",
   72: "**Block** absorbs damage and is removed when its owner's turn starts (for an enemy, when it acts). Yours lasts through turn 1 (rule 13).",
   73: "**Grit** adds 1 damage per stack to each hit of its owner's attacks, and lasts until the case ends.",
@@ -185,7 +185,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   106: "An act has 12 days, and on each day you do exactly one thing.",
   107: "Act 1's day 1 is its cold open, a fixed case, one of four (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, where the Ashworth House takes the form for the kit (rule 193).",
   108: "On every other day to day 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
-  109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. One the days left have no room for is lost: the page shows only those you can still take, and says when a lead would lose one.",
+  109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. The page shows only those you still have days for, and says when a lead would lose one.",
   110: "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the shop** (buy cards and relics, or have a card removed). Looking at one first costs nothing.",
   111: "If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.",
   112: "Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it can be followed, what happens if it goes cold, and a red pencil ring if it is a hard case.",
@@ -194,7 +194,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   115: "Each day after the first board day starts in this order: its flags are set (rule 185), leads past their last day go cold, then the day's new lead arrives.",
   185: "Each act sets a calendar flag on days 5 and 9, and the ordinary cases that read them bring harder people.",
   195: "**Somebody at the door:** on each morning from the act's second on that no caller comes, somebody stands at the office door with one thing to sell. Buying takes no day, and he is gone when the day is.",
-  116: "The board holds at most 4 leads that are not follow-ups. When another arrives, the one of them with the earliest last day is pushed out: the older on a tie, and never the midpoint or Hard's first hard case. A lead pushed out vanishes; it never sours or sets a flag.",
+  116: "The board holds at most 4 leads that are not follow-ups. When another arrives, the one of them with the earliest last day is pushed out: the older on a tie, and never the midpoint or Hard's first hard case. It vanishes, and never sours or sets a flag.",
   117: "Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan: their last day is the day they join plus their lifespan.",
   118: "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days (1 on Hard), with 3 cards to choose from, not 5, that vanishes if it goes cold in turn; or it has a **consequence**: a flag that changes a named later case, after which the lead's own case cannot be played. One with no day left to sour in, or whose flag no later case reads, vanishes instead.",
   119: "Following a lead plays its case. Following one route of a split lead (rule 147) closes the other route.",
