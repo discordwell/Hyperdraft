@@ -20,6 +20,11 @@
 // - The way on takes no press of a row of them that began before what it leaves could be seen (come.ts `inARow`): one who
 //   presses on and on where he ended the turn hurries, and leaves nothing.
 //
+// What a notch says without being pointed at: what its pull adds to the turn only ended, in the signs a card in the hand has
+// for the same (ahead.tsx `givesOver`); what it costs; on its rim, who falls by it, in the mark that stands on the foe
+// himself; and in Wide open's fire, how many carriages it lights. One that can't be paid says it too, dim. While the turn
+// plays none of it stands there: it was said of a turn that is over.
+//
 // It is drawn in units round its hub, the arm lying to the left at 0 degrees and lifting as they grow; layout.tsx
 // `leverPlace` says where the hub stands and the px a unit takes.
 
@@ -33,6 +38,8 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Lever as Notch } from "../mechanics/types.ts";
+import type { Given } from "./ahead.tsx";
+import { countWords } from "./ahead.tsx";
 import type { LastPress } from "./come.ts";
 import { GONE, MOVED, comes, hurries, inARow, strays, usePointerMoves } from "./come.ts";
 import { glyphs } from "./glyphs.tsx";
@@ -60,6 +67,12 @@ export type NotchFace = {
   readonly why: string | null;
   /** What Runaway Boiler burns Daisy for at the end this notch makes. */
   readonly burns: number;
+  /** What the pull adds to the turn only ended (ahead.tsx `givesOver`): none on End turn, and while nothing is forecast. */
+  readonly gives: readonly Given[];
+  /** Who falls by it, a sign for each (table.tsx `fellsOf`). */
+  readonly fells: readonly string[];
+  /** How many carriages it sets alight. */
+  readonly lights: number;
   /** Its words when it is pointed at. */
   readonly title: string;
   readonly line: string;
@@ -68,7 +81,7 @@ export type NotchFace = {
 
 /** The way on from where she stands: the one face, its one or two words, and what of the page it leaves (page.ts `data-move-on`). */
 export type WayOn = { readonly key: ActionKey | null; readonly words: readonly string[]; readonly title: string; readonly line: string; readonly leaves: string };
-const FREE = { energy: 0, cinders: 0, why: null, burns: 0 } as const;
+const FREE = { energy: 0, cinders: 0, why: null, burns: 0, gives: [], fells: [], lights: 0 } as const;
 
 // ---- the shapes --------------------------------------------------------------------------------------------------------
 
@@ -183,9 +196,9 @@ const fire = (r: number, tongues: readonly Tongue[], m = 1): string =>
 const blazeOf = (r: number, tongues: readonly Tongue[]): readonly [line: string, lemon: string, white: string] => [fire(r, tongues), fire(r, tongues, 0.72), fire(r, tongues, 0.4)];
 /** The whole rim alight, when it is pulled all the way. */
 const BLAZE = [blazeOf(RIM.end - 2, [[9, 8, 17], [30, 9, 20], [19, 11, 32]]), blazeOf(RIM.highball - 2, [[40, 11, 26], [57, 14, 40], [48.5, 14, 50]]), blazeOf(RIM.wide - 2, [[63.5, 14, 40], [92, 14, 50], [71, 20, 66], [82, 22, 88]])];
-/** The fire behind Wide open's window: one flame of three tongues. */
-const FLAME = "M-44 -80C-51 -94 -46 -103 -43 -112C-38 -108 -36 -104 -35 -99C-35 -111 -31 -120 -21 -129C-23 -117 -17 -113 -14 -104C-12 -107 -11 -111 -11 -116C-3 -106 -2 -92 -8 -78Q-26 -86 -44 -80Z";
-const flameAt = (sx: number, sy: number): string => `translate(-28 -75) scale(${sx} ${sy}) translate(27 80)`;
+/** The fire in Wide open's window, and the middle of it, where its number stands. */
+const FLAME = "M-31.2 -79C-43.2 -81.6 -46.6 -92.8 -42.3 -102.2C-39.8 -98.8 -38 -97 -35.5 -96.2C-37.2 -105.7 -32.9 -114.3 -23.4 -120.3C-25.1 -111.7 -20.8 -107.4 -17.4 -100.5C-15.7 -103.1 -14.8 -106.5 -14.8 -110C-7.9 -101.4 -8.8 -85 -21.7 -79Z";
+const FLAME_AT = { x: -27, y: -84 } as const;
 const SPARKS: readonly (readonly [number, number, number])[] = [[-172, -160, 3], [-124, -218, 4], [-206, -104, 2.6], [-66, -268, 3.4], [-150, -196, 2.2], [6, -284, 3]];
 
 /** Points along an arc, for a button's outline. */
@@ -299,7 +312,6 @@ const CSS = `
 .lever .f-line{fill:${ink("brim")};stroke:${ink("plum")};stroke-width:5;stroke-linejoin:round;paint-order:stroke}
 .lever .f-lemon{fill:${ink("lemon")}}
 .lever .f-white{fill:${ink("white")}}
-.lever .lined{stroke:${ink("plum")};stroke-width:2.4;stroke-linejoin:round}
 .lever .blaze{display:none}
 .lever[data-burning] .blaze{display:block}
 .lever .blaze>g{animation:lever-lick .42s steps(3) infinite alternate}
@@ -314,14 +326,24 @@ const CSS = `
 .lever .notch .edge{fill:none;stroke:${ink("plum")};stroke-width:2.6}
 .lever .notch .gloss{fill:none;stroke:${ink("white")};stroke-width:5;stroke-linecap:round;opacity:.95}
 .lever .notch .price{color:${ink("plum")}}
+.lever .gives{color:${ink("plum")}}
+.lever .gives[data-n="0"]{opacity:.5}
+.lever .notch[data-poor] .gives{color:${ink("steel")}}
+.lever .hearth path{fill:${ink("lemon")};stroke:${ink("plum")};stroke-width:2.4;stroke-linejoin:round}
+.lever .notch[data-lit] .hearth path{fill:${ink("white")}}
+.lever .notch[data-poor] .hearth path{fill:${ink("slate")}}
+.lever .fells{color:${ink("lemon")}}
+.lever .fells rect{fill:${ink("plum-deep")};stroke:currentColor;stroke-width:1.8}
+.lever .fells text{fill:currentColor}
+.lever .fells[data-poor]{color:${ink("steel")}}
 /* At rest: nothing can be pulled yet. */
 .lever .notch[data-rests] .face{fill:${ink("slate")}}
 .lever .notch[data-rests] text{fill:${ink("steel")}}
 .lever .notch[data-rests] .gloss{display:none}
 .lever .notch[data-notch=wide] .face{fill:${ink("brim")}}
-.lever .notch .tag rect{fill:${ink("plum-deep")};stroke:${ink("bone")};stroke-width:1.6}
-.lever .notch .tag{color:${ink("bone")}}
-.lever .notch .tag text{fill:currentColor}
+.lever .tag rect{fill:${ink("plum-deep")};stroke:${ink("bone")};stroke-width:1.6}
+.lever .tag{color:${ink("bone")}}
+.lever .tag text{fill:currentColor}
 .lever .notch[data-lit]{transform:var(--out)}
 .lever .notch[data-lit] .face{fill:${ink("white")};stroke:${ink("lemon")};stroke-width:5;paint-order:stroke}
 .lever .notch[data-lit][data-notch=wide] .face{fill:${ink("lemon")}}
@@ -332,9 +354,9 @@ const CSS = `
 .lever .notch[data-poor] .price text{fill:${ink("bone")}}
 .lever[data-past~=end] .notch[data-notch=end] .face,.lever[data-past~=highball] .notch[data-notch=highball] .face,.lever[data-past~=wide] .notch[data-notch=wide] .face,.lever[data-past~=on] .notch[data-notch=on] .face{fill:${ink("lemon")}}
 .lever[data-rest] .notch[data-notch] .face{fill:${ink("slate")};stroke:${ink("plum")}}
-.lever[data-rest] .notch :is(.gloss,.hearth){display:none}
+.lever[data-rest] :is(.gloss,.gives,.hearth,.fells){display:none}
 .lever[data-rest] .notch text,.lever[data-rest] .notch .price text{fill:${ink("steel")}}
-.lever[data-rest] .notch .price,.lever[data-rest] .notch .tag{color:${ink("steel")}}
+.lever[data-rest] .price,.lever[data-rest] .tag{color:${ink("steel")}}
 .lever .hurry path{fill:${ink("plum")};stroke:${ink("plum")};stroke-width:5;stroke-linejoin:round;animation:lever-hurry .8s infinite}
 .lever .hurry path:nth-child(2){animation-delay:.16s}
 .lever[data-rest] .hurry path{fill:${ink("bone")};stroke:${ink("bone")}}
@@ -347,7 +369,7 @@ const OUT: Readonly<Record<Stop, string>> = { on: "translate(-2.4px,-2.4px)", en
 const CONTROLS: Readonly<Record<Notch, string>> = { end: CONTROL.endTurn, highball: CONTROL.highball, wide: CONTROL.wideOpen };
 
 /** One of the game's glyphs, `size` units square, its top left corner at `x`, `y`. */
-const Mark = (props: { readonly name: "energy" | "health"; readonly x: number; readonly y: number; readonly size: number }) => <g transform={`translate(${props.x} ${props.y}) scale(${(props.size / 24).toFixed(3)})`} dangerouslySetInnerHTML={{ __html: glyphs[props.name].svg }} />;
+const Mark = (props: { readonly name: string; readonly x: number; readonly y: number; readonly size: number }) => <g transform={`translate(${num(props.x)} ${num(props.y)}) scale(${(props.size / 24).toFixed(3)})`} dangerouslySetInnerHTML={{ __html: glyphs[props.name as keyof typeof glyphs]!.svg }} />;
 
 /** A notch's name, squeezed or stretched to its place whatever face the page has. */
 const Name = (props: { readonly x: number; readonly y: number; readonly size: number; readonly w: number; readonly children: string }) => (
@@ -356,15 +378,41 @@ const Name = (props: { readonly x: number; readonly y: number; readonly size: nu
   </text>
 );
 
-/** What a pull costs: its energy about `x`, and the Cinders it drops as the lumps themselves (coal.tsx), in a heap of its own. */
+/** What a pull adds, about `x` with its digits' foot at `y`: a sign and its number, or two, squeezed into `room` where they are long. One alone stands larger. */
+function Gives(props: { readonly gives: readonly Given[]; readonly x: number; readonly y: number; readonly room: number }) {
+  const size = props.gives.length === 1 ? 26 : 21;
+  const [sign, digit, apart] = [size * 0.92, size * 0.53, size * 0.34];
+  const all = props.gives.map((g) => {
+    const says = countWords(g.n, g.sure);
+    return { ...g, says, long: says.length * digit, w: sign + 1.5 + says.length * digit };
+  });
+  const w = all.reduce((sum, g) => sum + g.w, apart * (all.length - 1));
+  const squeezed = Math.min(1, props.room / w);
+  return (
+    <g transform={`translate(${props.x} ${props.y}) scale(${squeezed.toFixed(3)} ${Math.max(0.86, squeezed).toFixed(3)})`}>
+      {all.map((g, i) => {
+        const at = all.slice(0, i).reduce((sum, b) => sum + b.w + apart, -w / 2);
+        return (
+          <g key={g.glyph} className="gives" data-gives={g.glyph} data-n={g.sure ? g.n : g.says}>
+            <Mark name={g.glyph} x={at} y={-size * 0.8} size={sign} />
+            <text x={num(at + sign + 1.5)} y={0} fontSize={size} textLength={num(g.long)} lengthAdjust="spacingAndGlyphs" style={{ textAnchor: "start" }}>
+              {g.says}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** What a pull costs: its energy from `x` on, and the Cinders it drops as the lumps themselves (coal.tsx), in a heap of its own. */
 function Price(props: { readonly x: number; readonly y: number; readonly size: number; readonly energy: number; readonly cinders: number; readonly heap: { readonly x: number; readonly foot: number; readonly size: number } }) {
   const { x, y, size, cinders } = props;
   const g = size * 1.12;
-  const at = x - (g + 2 + String(props.energy).length * size * 0.5) / 2;
   return (
     <g className="price" data-energy={props.energy} data-cinders={cinders}>
-      <Mark name="energy" x={at} y={y - size * 0.92} size={g} />
-      <text x={at + g + 2} y={y} fontSize={size} style={{ textAnchor: "start" }}>
+      <Mark name="energy" x={x} y={y - size * 0.92} size={g} />
+      <text x={num(x + g + 1.5)} y={y} fontSize={size} style={{ textAnchor: "start" }}>
         {props.energy}
       </text>
       <Heap n={cinders} {...props.heap} />
@@ -372,9 +420,10 @@ function Price(props: { readonly x: number; readonly y: number; readonly size: n
   );
 }
 
-/** What the Boiler burns Daisy for, hung on the notch whose end burns it, about (`x`, `y`): a heart and what it loses. The notch's own words say it whole. */
-function Burns(props: { readonly n: number; readonly x: number; readonly y: number; readonly size: number }) {
-  const { x, y, size } = props;
+/** What the Boiler burns Daisy for, hung on the inner end of the notch whose end burns it: a heart and what it loses. The notch's own words say it whole. */
+function Burns(props: { readonly notch: Notch; readonly n: number }) {
+  const [x, y] = { end: [-69, -36], highball: [-55, -62], wide: [-9, -70] }[props.notch] as [number, number];
+  const size = 16;
   const loses = `\u2212${props.n}`;
   const [heart, long] = [size * 0.95, loses.length * size * 0.5];
   const [w, h] = [heart + 2 + long + 10, size * 1.4];
@@ -387,6 +436,38 @@ function Burns(props: { readonly n: number; readonly x: number; readonly y: numb
       </text>
     </g>
   );
+}
+
+/** Where the middle of a notch's marks stands on its rim, in degrees: Highball's clear of UNDO, whose corner is at 42. */
+const FELLS_AT = { end: 25, highball: 53, wide: 76 } as const;
+/** Who falls by a pull, stamped on the notch's rim: the mark that stands on the foe himself, one for each; where they are more than there is room for, one of a kind and how many. */
+function Fells(props: { readonly notch: Notch; readonly fells: readonly string[]; readonly poor: boolean; readonly phone: boolean }) {
+  const { notch, fells, phone } = props;
+  const half = phone ? 15 : 11.5;
+  // On a phone nothing of it reaches past the lever's press room.
+  const r = phone ? LEVER.press - half : RIM[notch] + 6 - half;
+  const each = fells.length <= (phone ? 2 : 3) ? fells.map((glyph) => ({ glyph, n: 1 })) : [...new Set(fells)].map((glyph) => ({ glyph, n: fells.filter((x) => x === glyph).length }));
+  const wide = each.map(({ n }) => 2 * half + (n === 1 ? 0 : half * 0.95));
+  const apart = 1.5;
+  const all = wide.reduce((sum, w) => sum + w + apart, -apart);
+  return each.map(({ glyph, n }, i) => {
+    const w = wide[i]!;
+    const along = wide.slice(0, i).reduce((sum, b) => sum + b + apart, w / 2 - all / 2);
+    const [x, y] = pt(r, FELLS_AT[notch] + deg(along / r));
+    const size = half * 1.42;
+    const from = n === 1 ? -size / 2 : 3.5 - w / 2;
+    return (
+      <g key={i} className="fells" data-fells={glyph} data-n={n} data-by={notch} data-poor={props.poor ? "" : undefined} transform={`translate(${num(x)} ${num(y)})`}>
+        <rect x={-w / 2} y={-half} width={w} height={2 * half} rx={half} />
+        <Mark name={glyph} x={from} y={-size / 2} size={size} />
+        {n > 1 && (
+          <text x={num(from + size + 1)} y={num(half * 0.46)} fontSize={num(half * 1.36)} style={{ textAnchor: "start" }}>
+            {n}
+          </text>
+        )}
+      </g>
+    );
+  });
 }
 
 /** Two arrows on End turn's face, one lit after the other: on, and faster. */
@@ -405,53 +486,37 @@ const WayWords = (props: { readonly words: readonly string[] }) =>
     </Name>
   ));
 
-/** What is written on a notch, in units. */
+/** What is written on a notch, in units. The strap of the first that can't be paid lies over the foot of its left side, so nothing stands there. */
 function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly hurry: boolean }) {
   const { face: f, phone } = props;
   if (props.notch === "end" && props.hurry) return <Hurry />;
-  const { cinders } = f;
-  // Where it burns her too, that is written in the heap's place, and the coal lies small beside the energy.
-  const beside = f.burns > 0 && cinders > 0;
-  const price = beside ? 15 : phone ? 19 : 16;
-  const burns = phone ? 17 : 16;
+  const { energy, cinders } = f;
+  const price = phone ? 17 : 16;
   switch (props.notch) {
     // It shows no price: it is pressed every turn and costs nothing.
     case "end":
       return (
         <>
-          {f.burns > 0 ? (
-            <>
-              <Name x={-131} y={-29} size={23} w={82}>END TURN</Name>
-              <Burns n={f.burns} x={-137} y={-65} size={burns} />
-            </>
-          ) : (
-            <>
-              <Name x={-143} y={-58} size={29} w={48}>END</Name>
-              <Name x={-130} y={-31} size={29} w={74}>TURN</Name>
-            </>
-          )}
+          <Name x={-139} y={-56} size={29} w={48}>END</Name>
+          <Name x={-130} y={-29} size={29} w={74}>TURN</Name>
         </>
       );
     case "highball":
       return (
         <>
-          <Name x={-109} y={phone ? -121 : -122} size={phone ? 17.5 : 16.5} w={64}>HIGHBALL</Name>
-          <Price x={beside ? -114 : -101} y={phone ? -99 : -102} size={price} energy={f.energy} cinders={cinders} heap={beside ? { x: -83.5, foot: -100, size: 10.5 } : { x: -73, foot: -73.5, size: 14.5 }} />
-          {f.burns > 0 && <Burns n={f.burns} x={-71} y={-80} size={burns} />}
+          <Name x={-104} y={-129} size={phone ? 15 : 14} w={52}>HIGHBALL</Name>
+          <Gives gives={f.gives} x={-106.5} y={-105.5} room={74} />
+          <Price x={phone ? -110 : -108} y={-82} size={price} energy={energy} cinders={cinders} heap={{ x: -66.5, foot: -80, size: 10.5 }} />
         </>
       );
-    case "wide": {
-      // With coal between its price and its fire, the words stand a little higher.
-      const up = cinders > 0 ? 3 : 0;
+    case "wide":
       return (
         <>
-          <Name x={-41} y={(phone ? -169 : -170) - up} size={phone ? 20.5 : 20} w={phone ? 47 : 45}>WIDE</Name>
-          <Name x={-38.5} y={(phone ? -149 : -150.5) - up} size={phone ? 20.5 : 20} w={phone ? 50 : 48}>OPEN</Name>
-          <Price x={beside ? -50 : -41} y={-129 - up / 1.5} size={price} energy={f.energy} cinders={cinders} heap={beside ? { x: -23.5, foot: -127, size: 8 } : { x: -31, foot: -103, size: 10.8 }} />
-          {f.burns > 0 && <Burns n={f.burns} x={-30} y={phone ? -107 : -104} size={burns} />}
+          <Name x={-43} y={-169} size={phone ? 16 : 15} w={62}>WIDE OPEN</Name>
+          <Gives gives={f.gives} x={-41} y={-146} room={58} />
+          <Price x={-62} y={-124} size={price} energy={energy} cinders={cinders} heap={{ x: -21.5, foot: -122, size: 8.2 }} />
         </>
       );
-    }
   }
 }
 
@@ -787,6 +852,8 @@ export function Lever(props: LeverProps) {
         <>
           <path className="steel" d={teeth} />
           {lit !== null && <path className="way" d={arc(63.5, 2, STOP[lit] - 3)} />}
+          {way === null && NOTCHES.map((n) => <Fells key={n} notch={n} fells={notches[n].fells} poor={notches[n].why !== null} phone={phone} />)}
+          {way === null && NOTCHES.map((n) => notches[n].burns > 0 && <Burns key={n} notch={n} n={notches[n].burns} />)}
           {pulled === null && strapped !== null && <Strap before={strapped} />}
           <g ref={arm} data-arm="" transform={`rotate(${angle.current.toFixed(2)})`}>
             <Arm />
@@ -829,8 +896,6 @@ function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; 
   };
   useEffect(() => lift, []);
   const id = `lever-window-${phone ? "phone" : "desk"}`;
-  // Wide open's fire burns low under the Cinders it drops.
-  const low = f.cinders > 0 ? 0.72 : 1;
   return (
     <span
       style={{ display: "contents" }}
@@ -866,19 +931,17 @@ function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; 
         <svg aria-hidden="true" width={1} height={1} viewBox={`0 0 ${1 / k} ${1 / k}`} style={{ left: -box.x * k, top: -box.y * k }}>
           <g className="notch" data-notch={notch} data-lit={props.lit ? "" : undefined} data-poor={poor ? "" : undefined} data-rests={way !== null && way.key === null ? "" : undefined} style={{ ["--out" as string]: OUT[notch] }}>
             <path className="face" d={FACES[notch]} />
-            {notch === "wide" && f.burns === 0 && !poor && (
+            {notch === "wide" && !(poor && f.lights === 0) && (
               <>
                 <clipPath id={id}>
                   <path d={FACES.wide} />
                 </clipPath>
-                <g className="hearth" clipPath={`url(#${id})`}>
-                  {props.lit ? (
-                    <path className="f-white lined" d={FLAME} transform={flameAt(0.85 * low, 0.9 * low)} />
-                  ) : (
-                    <>
-                      <path className="f-lemon lined" d={FLAME} transform={flameAt(0.76 * low, 0.8 * low)} />
-                      <path className="f-white" d={FLAME} transform={flameAt(0.46 * low, 0.46 * low)} />
-                    </>
+                <g className="hearth" data-lights={f.lights}>
+                  <path d={FLAME} clipPath={`url(#${id})`} />
+                  {f.gives.length > 0 && (
+                    <text x={FLAME_AT.x} y={FLAME_AT.y} fontSize={phone ? 21 : 19}>
+                      {f.lights}
+                    </text>
                   )}
                 </g>
                 <path className="edge" d={FACES.wide} />
