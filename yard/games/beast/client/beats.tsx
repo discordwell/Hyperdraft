@@ -348,7 +348,7 @@ function actsIn(cue: EventCue, at: At): number | null {
 /** What a thing's blow adds to the blow's own sound as it lands on him, by its kind of body; none outside a thing's act. */
 function landsAs(cue: EventCue, at: At): LandsSound | null {
   const uid = actsIn(cue, at);
-  const kind = uid === null ? null : heardBy(uid, at);
+  const kind = uid === null || shoots(uid, at) ? null : heardBy(uid, at);
   return kind === null ? null : (LANDS_SOUND[kind] ?? null);
 }
 
@@ -356,7 +356,22 @@ function landsAs(cue: EventCue, at: At): LandsSound | null {
 const PECKS = 170;
 function pecksOn(cue: EventCue, at: At): { readonly next?: number } {
   const uid = actsIn(cue, at);
-  return uid !== null && at.level !== "off" && halvedAt(uid, at) >= 2 ? { next: PECKS } : {};
+  if (uid === null || at.level === "off") return {};
+  return shoots(uid, at) ? { next: SHOTS.apart } : halvedAt(uid, at) >= 2 ? { next: PECKS } : {};
+}
+
+/**
+ * The Fox Captain's pistol (2026-12-24, as asked): one dry, muffled shot for Sidearm and a short burst of it for Open Fire, no two
+ * at one pitch. How far apart the shots of a burst are, in ms, and how high each is.
+ */
+const SHOTS = { apart: 170, high: [1, 0.9, 1.11] } as const;
+const shoots = (uid: number, at: At): boolean => standing(uid, at)?.def?.id === actOneThingId("captain");
+/** The shot a hit of his is, heard whether Block holds it or not. */
+function shotFired(cue: EventCue, at: At): readonly Beat[] {
+  const uid = actsIn(cue, at);
+  if (uid === null || !shoots(uid, at)) return [];
+  const { list, i } = placeOf(cue), nth = list.slice(0, i).filter((e) => e.e === "hit" && e.attack && e.target.unit === "player").length;
+  return [{ beat: "sound", sound: "gun.shot", rate: SHOTS.high[nth % SHOTS.high.length]! }];
 }
 
 /** Who acts in an `enemyAct` block: the k-th thing of the row as the turn stands (the core runs one a row, left to right). */
@@ -621,6 +636,8 @@ const rush = (sound: BeastSound, force: number): Beat => ({ beat: "sound", ...se
  * the lunge (`bossLunge`). SCP-2006 is heard only as it sets out, once its sheet has been off long enough to be seen (`bares`).
  */
 function comesFor(uid: number, force: number, at: At): readonly Beat[] {
+  // He stays where he is, and his shot is the first of it (`shotFired`).
+  if (shoots(uid, at)) return [UNHEARD];
   if (hunts(uid, at)) return [{ beat: "sound", sound: "hunts.leaps", instead: true }];
   const late = bares(uid, at) ? BARES_FOR : 0, own = bossLunge((standing(uid, at)?.def?.id ?? "") as string, force);
   if (own === null) return [{ ...rush(comesAs(uid, at), force), ...(late === 0 ? {} : { after: late }) } as Beat];
@@ -1347,7 +1364,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       const breaks: readonly Beat[] = held > 0 ? [{ beat: "hit", who: HERO, amount: held, blocked: true, by: null }, { beat: "sound", sound: "block.breaks", instead: true }] : [];
       const colour = force > 0 && e.attack ? landsAs(cue, at) : null;
       const heard: readonly Beat[] = force === 0 ? [] : [...lands("hit.beast", force, true, after), ...(colour === null ? [] : [{ beat: "sound", sound: colour, gain: 4 * (force - 1), ...(after === 0 ? {} : { after }) } as const])];
-      return [...breaks, { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(force === 0 ? {} : { force }), ...(after === 0 ? {} : { after }), ...(his ? pecksOn(cue, at) : {}), ...(his && lastBlow(cue) ? { home: STRUCK_HOME } : {}) }, ...heard, ...(his ? fallsBeats(cue, at) : []), ...(his && e.attack ? leaptHome(cue, at) : [])];
+      return [...breaks, { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(force === 0 ? {} : { force }), ...(after === 0 ? {} : { after }), ...(his ? pecksOn(cue, at) : {}), ...(his && lastBlow(cue) ? { home: STRUCK_HOME } : {}) }, ...heard, ...(his && e.attack ? shotFired(cue, at) : []), ...(his ? fallsBeats(cue, at) : []), ...(his && e.attack ? leaptHome(cue, at) : [])];
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];

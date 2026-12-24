@@ -18,7 +18,7 @@ import type { Synth } from "../../../packages/client/tools/audio/synth.ts";
 import { FURNACE_SHUTS, SPRINGS } from "../client/unlocks.ts";
 import { CHAINS } from "../mechanics/cage/foes/scp_2317.ts";
 import type { BeastSound } from "./cues.ts";
-import { ENTERS_PATCHES, LANDS_PATCHES } from "./kinds.ts";
+import { ENTERS_PATCHES, LANDS_PATCHES, squelch } from "./kinds.ts";
 
 const fx = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Patch => ({ ms, variants, level, draw });
 
@@ -445,10 +445,16 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     for (const at of [0.03, 0.2]) scrape(s, at, 0.09, 2600, 4200, 0.35);
     growl(s, 0.05, 0.34, 330, 0.4);
   }),
-  // Many small feet at once, and a squeak or three among them.
+  // Flesh over the floor, wet: one heave and a larger one (`squelch`).
   "comes.heap": fx(460, -6, (s) => {
-    for (let i = 0; i < 14; i++) s.burst({ at: i * 0.028 * s.vary(1, 0.2), dur: 0.018, type: "bandpass", freq: s.vary(3300, 0.25), q: 1.4, attack: 0.0008, peak: 0.35 + 0.03 * i });
-    for (const [at, f] of [[0.07, 3500], [0.21, 4200], [0.33, 3800]] as const) s.tone({ type: "triangle", freq: s.vary(f, 0.05), to: f * 1.25, at, dur: 0.05, attack: 0.004, peak: 0.3 });
+    squelch(s, 0, 0.18, 480, 0.6);
+    squelch(s, 0.15, 0.3, 620, 1);
+  }),
+  // A pistol with a silencer on it, dry and muffled: a push of air, a knock under it, and its slide back and home.
+  "gun.shot": fx(150, 0, (s) => {
+    thump(s, 0, 150, 0.06, 0.8);
+    s.burst({ at: 0, dur: 0.05, type: "lowpass", freq: s.vary(1500, 0.05), to: 450, q: 0.8, attack: 0.0008, peak: 1 });
+    for (const [at, f] of [[0.052, 2300], [0.088, 1800]] as const) s.burst({ at, dur: 0.008, type: "bandpass", freq: f, q: 3, attack: 0.0006, peak: 0.25 });
   }),
   // A body dragged flat over the floor: one long swish of cloth, and the flop at its end.
   "comes.rug": fx(460, -7, (s) => {
@@ -1427,7 +1433,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
  * again when a sound here is drawn anew.
  */
 const THROWS: { readonly [K in BeastSound]?: number } = {
-  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.person": 2,
+  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.person": 2, "gun.shot": 2,
   "hit.blocked": 6, "block.breaks": 2, "plan.walks": 2, "plan.lands": 1, "tape.winds": 1,
 };
 
