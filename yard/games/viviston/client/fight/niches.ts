@@ -35,6 +35,8 @@ const HEADS: readonly P[] = [[0.16, 0.5], [0.5, 0.16], [0.55, 0.86], [0.88, 0.4]
 
 export type Page = { readonly w: number; readonly bar: number; /** How large all of it is, 1 on a page 1728 wide. */ readonly k: number };
 const left = ({ w, k }: Page): number => w / 2 - (LONG / 2) * k, top = ({ bar, k }: Page): number => bar + 12 * k;
+/** So far down its stone reaches. */
+export const wallFoot = (page: Page): number => top(page) + WALL.h * page.k;
 /** So large is its head. */
 export const headSize = (k: number): number => HEAD.r * k;
 /** Where a ship of the fight has its place; null: nowhere of its own. */

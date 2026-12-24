@@ -2,7 +2,7 @@
 // the hull gives. The last grip that catches a ship is the same once more and harder. Where each palm is follows from this; the fingers are the arms' own.
 
 /** Seconds until the fingers are shut, and between two notches of a ring as it fills. */
-const SHUTS = 0.15, NOTCH = 0.035;
+export const SHUTS = 0.15; const NOTCH = 0.035;
 /** Seconds after the hull has given until nothing of it is left to be seen; and for how long everything stays pressed before it springs back. */
 const EASES = 0.7, HOLDS = 0.08;
 /** Before they clench, the hands open: for this share of the time until the hull gives, and so far of the way they will come. */

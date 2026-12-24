@@ -19,11 +19,12 @@ import type { Cost } from "../fight/cost.ts";
 import { repays } from "../fight/types.ts";
 import { useCost, useReckoning } from "./cost.ts";
 import { BackFace } from "./back.tsx";
-import { Craft } from "./craft.tsx";
+import { Craft, turnedBy } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { faceOf, linesOf } from "./face.ts";
 import { calm, under, useSea } from "./her-layer.tsx";
-import { pace, quick, sails as wayMs } from "./move/pace.ts";
+import { numbers } from "./move/numbers.ts";
+import { along, pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { astray, mouseAt, moved } from "./mouse.ts";
 import { Face } from "./marks.tsx";
@@ -34,6 +35,8 @@ import { ROOM, daysOn } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
 import { Choice, Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
 import type { People } from "./peoples.ts";
+import { lightAtStop } from "../look/city/before.ts";
+import { burns } from "../look/city/burns.ts";
 import { CityOnMap } from "../look/city/map.tsx";
 import { Icon } from "../look/icon.tsx";
 import { theShips } from "../look/late.ts";
@@ -201,7 +204,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
     let frame = 0;
     const go = (): void => {
       const t = Math.min(1, (performance.now() - t0) / long);
-      let left = t * all;
+      let left = along(t) * all;
       const leg = legs.find((x) => (left <= x.days ? true : ((left -= x.days), false))) ?? legs.at(-1);
       if (leg === undefined) return;
       const on = leg.at(Math.min(1, left / leg.days));
@@ -212,7 +215,13 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
       if (t < 1) frame = requestAnimationFrame(go);
     };
     frame = requestAnimationFrame(go);
-    return () => { cancelAnimationFrame(frame); under().her.style.translate = ""; };
+    // One press ends the way, the days and their lights, but the second of two quick ones that sent her does not, nor one on the bar (asked for so, 2026-12-24).
+    const ends = (e: Event): void => {
+      if (performance.now() - t0 < 300 || (e.target instanceof Element && e.target.closest(".hf-bar") !== null) || (e instanceof KeyboardEvent && (e.repeat || !["Enter", " "].includes(e.key)))) return;
+      burns.ends(); numbers.settle(); send({ kind: "skip" });
+    };
+    for (const what of ["pointerdown", "keydown"]) window.addEventListener(what, ends, true);
+    return () => { cancelAnimationFrame(frame); under().her.style.translate = ""; for (const what of ["pointerdown", "keydown"]) window.removeEventListener(what, ends, true); };
   }, [sails]);
   const live = seen !== undefined || !model.shell.busy;
   // A page that closed over a stop leaves the mouse lying on it: its card opens when the mouse has moved.
@@ -318,7 +327,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
       <div className="pl" data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
         {l.phone && told}
-        <CityOnMap box={box} obs={obs} lights={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} her={sails === null ? null : berthAt(sails.way.at(-1) ?? "")} at={cityAt(obs.act, box.size, l)} over={overCity} phone={l.phone} />
+        <CityOnMap box={box} obs={obs} lights={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} her={sails === null ? null : berthAt(sails.way.at(-1) ?? "")} stop={end === undefined || end.group === null ? null : lightAtStop(end.group, spot(end.id), endWide(l.phone), turnedBy(end.foes[0]!.id))} at={cityAt(obs.act, box.size, l)} over={overCity} phone={l.phone} />
         <svg className="pl-ways" width={box.size.w} height={box.size.h} aria-hidden="true" data-pointed={to !== null}>
           {fine.map((d) => <path key={d} d={d} className="v-twig" />)}
           {flows.map((x) => {

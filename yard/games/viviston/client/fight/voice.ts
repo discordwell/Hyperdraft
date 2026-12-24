@@ -9,6 +9,8 @@ import { OFF } from "../sound/harrow.ts";
 import type { Bite } from "../sound/bites.ts";
 import type { How } from "../sound/mouth.ts";
 import { sound } from "../sound/mouth.ts";
+import type { Nears } from "../sound/often.ts";
+import { LANDS } from "../../look/hauled.ts";
 import { weighs } from "../../ship/struck.ts";
 import { KNOCKS } from "./quill.ts";
 import type { Weapon } from "../weapons.ts";
@@ -54,6 +56,8 @@ type Expects = { readonly comes?: readonly { readonly kind: string }[] };
 type Asks = { readonly brief: () => boolean; readonly caught: (f: Fight, x: Foe) => boolean };
 export function voice({ brief, caught }: Asks = { brief: () => false, caught: () => false }): Voice {
   const kinds = new Map<string, string>();
+  /** What each ship was built with. */
+  const whole = new Map<string, number>();
   const whose = (id: string | null | undefined): { readonly whose: People } => ({ whose: peopleOf(kinds.get(id ?? "") ?? "") ?? "melk" });
   let burnt = -ONE, closed = -CHORD;
   /** Who has been known to be on the way, and is not here yet. A turn's board is told before the turn is played, and whoever came in it is not on the way there any more. */
@@ -109,12 +113,15 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
     if (tool !== null) sound.taking(tool);
   };
 
-  /** A hand closes on something: on a wound, a container, a wreck; on a ship it goes through her shield first, slowly. */
-  const holds = (id: string): void => {
+  /** When the page shows that it touches. */
+  const meets = (e: Ev): { readonly in?: number } => (typeof e.in === "number" ? { in: e.in } : {});
+  /** How near a ship is to breaking once this hand has pressed it: one more such would do it, it has lost half, or it is far from it; 0: it breaks (asked for so, 2026-12-24). */
+  const nears = ({ id = "", n = 0, left }: Ev): 0 | Nears => (left === undefined ? 1 : left <= 0 ? 0 : left <= n ? 3 : left <= (whole.get(id) ?? 0) / 2 ? 2 : 1);
+  /** A hand closes on something: on a wound, a container, a wreck, a ship. */
+  const holds = (id: string, e: Ev): void => {
     if (id[0] === "w") return sound.shut();
     if (isBox(id)) return sound.leaves();
-    if (id[0] === "f") sound.through();
-    sound.grip({ ...whose(id), after: id[0] === "f" ? 160 : 0 });
+    sound.grip({ ...whose(id), ...meets(e), ...(e.large === undefined ? {} : { large: e.large }) });
   };
   /** From here on `id` is heard as `from` is. */
   const alike = (id: string | null | undefined, from: string | null | undefined): void => {
@@ -134,9 +141,9 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "refused": return id[0] === "a" ? sound.no() : undefined;
       // It was let go over nothing, or over somebody who does not take it, and goes home (asked for so, 2026-12-23).
       case "homes": return sound.skin({ after: HOMES });
-      case "grab": case "pass": return holds(id);
+      case "grab": case "pass": return holds(id, e);
       // Each hand by itself; where there are several each is a step higher than the one before.
-      case "grips": return n > 0 ? sound.squeeze(n, { ...whose(id), ...(e.at === undefined ? {} : { step: e.at }) }) : undefined;
+      case "grips": return n > 0 ? sound.squeeze(n, { ...whose(id), nears: nears(e), ...meets(e), ...(e.at === undefined ? {} : { step: e.at }) }) : undefined;
       case "caught": return sound.caught(whose(id));
       case "strike": return sound.arm({ gain: 3 });
       case "slip": return sound.letGo();
@@ -148,11 +155,13 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "strains": return isHarrow(id) ? sound.strains(strained++) : undefined;
       case "tears": if (!isHarrow(id)) return; flung = 0; return sound.tears();
       // Where it stands now a hand of hers has more of it (asked for so, 2026-12-24).
-      case "gains": return sound.grip({ after: 120, gain: -3 });
+      case "gains": return sound.grip({ ...whose(id), in: 50, gain: -3 });
       case "put": return isBox(id) ? sound.rack() : sound.lay();
-      // Put away. A hand carries a thing in, which is quiet: it is heard as it stands ("stowed"), and after it the hand, which is weaker now. What the words put into her is there at once (asked for so, 2026-12-23). What her hands still hold as a fight is won has no cubicle (`rib`): it is only laid by.
+      // Put away. A hand carries a thing in, which is quiet: it is heard as it stands ("down"), and after it the hand, which is weaker now. What the words put into her is there at once (asked for so, 2026-12-23). What her hands still hold as a fight is won has no cubicle (`rib`): it is only laid by.
       case "stow": return e.arm !== undefined ? undefined : e.rib != null ? sound.stows(away(id)) : isBox(id) ? sound.rack() : sound.lay();
-      case "stowed": sound.stows(away(id)); return sound.letGo({ after: TIRED, gain: -8, rate: 0.88 });
+      // What is brought down into her, by a hand that puts it away or as she hauls in what is left of a ship, stands there in `in` ms.
+      case "down": return sound.stows(away(id), meets(e));
+      case "stowed": return sound.letGo({ after: TIRED, gain: -8, rate: 0.88 });
       case "sit": return sound.lay();
       // Taken up, and put back where it was.
       case "laid": return sound.lay({ gain: -8 });
@@ -182,7 +191,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // The city asks for a quarter of itself, over the radio; the ship it hits says the rest.
       case "city": return sound.word();
       // What holds is heard as a weight that she takes in the bone; what does not says so as it is gone (asked for so, 2026-12-23).
-      case "block": { const how = hits(e, n); return !isBox(id) || e.left === 0 ? undefined : sound.rack({ ...how, gain: 4, rate: 0.88 }); }
+      case "block": { const how = hits(e, n); return !isBox(id) || e.left === 0 ? undefined : sound.blocks(how); }
       // What her hands do to a hull is heard as they press.
       case "hurt": {
         if (n <= 0 || e.by === "hands" || e.by === "bleeding") return;
@@ -201,8 +210,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
         // The last ship of the act has an end of its own: it comes down on her, and only when her hands are rid of it do her voices close. Who wants it quick has the next page by then.
         const own = e.why === undefined ? null : momentsOf(kinds.get(id) ?? ""), later = brief() ? 0 : isHarrow(id) ? OFF : (own?.off ?? 0);
         if (id === waits) waitsFor(null);
-        if (isHarrow(id)) sound.sinks(); else if (own !== null) sound.great(last.onHer(id) ? (own.onHer ?? own.breaks) : own.breaks); else sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
-        if (e.why !== undefined) { closed = performance.now() + later; sound.chord({ after: 420 + later }); }
+        if (isHarrow(id)) sound.sinks(); else if (own !== null) sound.great(last.onHer(id) ? (own.onHer ?? own.breaks) : own.breaks); else sound.hull({ ...whose(id), ...meets(e), ...(e.why === undefined ? {} : { gain: 3 }) });
+        if (e.why !== undefined) { closed = performance.now() + later; sound.chord({ after: (/* not before what is left of it lies in her */ own === null && !isHarrow(id) ? 1000 * LANDS : 420) + later }); }
         return e.why === "boss" ? sound.chord({ after: 330 + later, rate: 0.75, gain: -2 }) : undefined;
       }
       case "gold": return sound.rack({ gain: -6 - 0.4 * n, rate: 0.9 + 0.035 * n });
@@ -240,7 +249,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "haul": return sound.tugs(n);
       case "seize": takes(e.by); return sound.leaves({ gain: -3 });
       case "stick": return takes(e.by);
-      case "cut": return sound.holds(whose(e.by));
+      case "cut": return sound.knocks({ gain: -4, rate: 1.12 });
       case "act": {
         if (e.act === "graze") {
           const again = performance.now() - burnt < ONE;
@@ -257,7 +266,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
   };
   return {
     knows: (f) => {
-      for (const x of f.foes) kinds.set(x.id, x.kind);
+      for (const x of f.foes) { kinds.set(x.id, x.kind); whole.set(x.id, x.max); }
       const things: readonly Sent[] = f.things;
       for (const x of things) if (x.kind === "crate") boxes.add(x.id); else if (x.of) kinds.set(x.id, x.of); else alike(x.id, x.by);
       const { comes = [] } = f as Fight & Expects; for (const { kind } of comes) if (!due.includes(kind)) due.push(kind);
