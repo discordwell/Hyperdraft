@@ -89,7 +89,7 @@ const CSS = `
 .wk .wk-rar { border-radius: 50%; transform: none; box-shadow: 0 0 0 1.8px ${p.ink}; }
 
 /* what is found, on stones */
-.wk :is(.wk-hits, .wk-pages) .wk-row { padding: 12px 26px 23px 20px; border-radius: 26px; background: ${stone(4)}; }
+.wk :is(.wk-hits, .wk-pages) .wk-row { break-inside: avoid; padding: calc(12px + 26px * var(--text-more, 0)) 26px calc(23px + 50px * var(--text-more, 0)) 20px; border-radius: 26px; background: ${stone(4)}; }
 .wk :is(.wk-hits, .wk-pages) .wk-row:nth-of-type(3n + 1) { background: ${stone(11)}; }
 .wk :is(.wk-hits, .wk-pages) .wk-row:nth-of-type(3n + 2) { background: ${stone(23)}; }
 .wk .wk-hits .wk-row.wk-on { background: ${p.ink}; }
@@ -98,7 +98,7 @@ const CSS = `
 
 /* Beside its words on a phone its picture hung over the rest, and made it narrow. */
 [data-form="phone"].wk-root .wk-shown { display: flow-root; }
-[data-form="phone"].wk-root :is(.wk-hits, .wk-pages) .wk-row { padding: 9px 20px 17px 15px; }
+[data-form="phone"].wk-root :is(.wk-hits, .wk-pages) .wk-row { padding: calc(9px + 20px * var(--text-more, 0)) 20px calc(17px + 36px * var(--text-more, 0)) 15px; }
 
 /* a depth, and one of its hunters in it */
 .wk :is(.wk-act, .wk-scene) { --w-ink: ${p.paper}; --w-ink-2: ${p.paper}; --w-line: ${p.paper}; border: solid ${p.ink}; border-width: 4px 0; background: ${WATER[1]}; color: ${p.paper}; }
