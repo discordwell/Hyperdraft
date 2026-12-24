@@ -717,7 +717,8 @@ function AtTheDome(props: { readonly kase: string; readonly name: string; readon
     <div {...tip} role="img" aria-label={props.name} data-region="at-the-dome" data-case={kase} style={{ position: "absolute", left: props.x - broad / 2, top: props.y - tall, width: broad, height: tall }}>
       <span style={{ position: "absolute", left: "50%", top: "100%" }}>
         <StopFigure who={{ art: cutOut(who) }} most={{ tall, broad }} />
-        <DoesTag kase={kase} hard={props.hard} px={px} y={0} left={tall * 0.36} />
+        {/* At his side and no lower than his feet: the head of a tall one at the road's end comes up to them. */}
+        <DoesTag kase={kase} hard={props.hard} px={px} y={-(px + 4) / 2} left={-tall * 0.2} />
       </span>
     </div>
   );

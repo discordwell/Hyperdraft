@@ -302,7 +302,7 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "piece":
       return kitHolds(es.run.kit, cond.kind) === cond.held;
     case "boss":
-      return dealtBoss(es.game, es.run, cond.case) === cond.dealt;
+      return dealtBoss(es.game, es.run, cond.case) === cond.is;
   }
 }
 
