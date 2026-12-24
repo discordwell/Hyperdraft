@@ -1,0 +1,21 @@
+# bar3: notes (lane bar3, link 73 = 2aeb0f57b2, begun 06:52 UTC 2026-12-24). Browser on w1, port 5397; tools and pictures ~/play/bar3/ (up.sh, d.sh, pics.sh, x.mts), pictures in shots/
+- TITLE (title0.jpg): octopus, three doors, tutorial lit for a new player. Own letters now. SETTINGS and RULES are thin outlined web boxes under painted shells.
+- LESSON 1 (les1, s-les1.jpg): "Drag your fish up to strike": the ring is to the RIGHT at the same height, not up. Preview kills the squid (cross eye, 2 -> 0, YOU WIN): good.
+- LESSON 2 (s-les2.jpg): now she swims on, the beaten squid is left behind: the cut of bar2 is mended. Dots show the drag.
+- LESSON 2b/3 (s-les3.jpg): wrong move plays out dark, "Nobody stopped it", retry; guard held now has a green shield with its number; food is taught now (3 of 5). Slow about 4 s back after a wrong move.
+- LESSON 4/5 (s-les4..9.jpg): source, mana, ink with a card: every thing taught with one sentence, real board, previews change with the hovered pearl: very good. The three ink choices of a colourless card are 72x30 px each, crammed on the card's place, while the board is empty: hard to see and to hit. Rockfish to be given as ink is greyed (cannot be paid) though it is the thing to press.
+- LESSON 5 end (s-les10.jpg): after the ink no sentence says what to do; END TURN is grey, a press on it does nothing and its tip does not say why. Only the dots help.
+- LESSON ends (s-les11.jpg): squid dies, 1.5 s, title with REGULAR lit: a real end. Lesson mark 3.
+- STORY (n3.jpg): pictures live; the words stand in a dark box with a thin glowing edge and a lone "?" (tell 9); web dialog under a painting. The whale is flatter vector work (no texture, floppy tail, eyelash) than Maren beside it.
+- MAP (n7.jpg): lively, currents drawn, whale sinking, boss waits as a silhouette: 3. The net with the money is cut off by the top edge of the page.
+- FIRST HUNT (h1.jpg): the hunter hangs under the corner signs: the deck sign lies on its bell. At the left top six small signs (net, 1+4, 60, +10 grey, +10 green, 15 m): what 1+4 is nobody can guess.
+- (1+4 is the MATH button the owner asked for: no fault.) TIPS (s-ta.jpg): every sign answers within 650 ms beside the thing, plain: 3. A pointed card comes up whole, neighbours keep names: 3.
+- PREVIEW while a card is held (s-p1, s-p2.jpg): mana 0 -> 1, cards that become playable light up, the young one's price too, where it will stand: 3. The +10 for "not touched" falls off when touched: nice.
+- JELLY STRIKES (z-jelly.jpg): its arm leaves the bell backwards, kinks at 90 degrees and passes behind the health plate; stiff like bamboo. The one blow of the first hunts that looks wrong.
+- CLICK picks a card up, targets get white rings, a sentence "Click where it goes" (x1.jpg): fine. Words on cards 16 px at 1728 (=17.8 at 1920).
+- WHISK with an empty draw pile (x3.jpg): his words promise two cards to look at; nothing happens and nothing says why.
+- LAST BLOW / REWARD (s-e, e13.jpg): ring, dead jelly lies in the sand of the same place, three cards stand in the sand each with its creature over it, PASS says what it gives. choices 3. Time from blow to reward to be measured on the glass.
+- TAKING (s-f.jpg): she reaches an arm to the offer pointed at; the card swims to the deck over the map: 3. A strip of sand asks at once whom to leave at home. BUT the deck changes its sources by itself (Drift Source out, Glow Source in) and no picture says so; only the hidden log does.
+- DECK PAGE (dk.jpg): den, home and going down, all words whole, one large beside: 3. "cast once" under the large card says nothing to a stranger.
+- SHOP (g5.jpg): inside a grouper's mouth, cleaners, price red when too dear: 3. Weak spots: the three things below stand in dashed boxes of uneven height with sentences (a web list on a painting); the tag "+2" (heat) hangs over the headline THE CLEANERS.
+- SHOP buying (s-i.jpg): cleaner fish carries the card away, it goes dark, price turns to "give back", others turn red; "40 short" stands over the word PRACTISE it explains.

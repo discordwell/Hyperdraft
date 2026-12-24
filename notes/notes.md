@@ -409,3 +409,8 @@
 06:42 The shell's own grey UNDO stood on our pages wherever ours was away, on a lost run over RULES. Now UNDO between hunts is always ours: none where nothing was done, ours and dimmed with its reason right after a boss, and on a lost run in the row of its foot beside TITLE ("Turn 2").
 06:42 bosses (a188fa..) is done. Four Ribbons 19.2 and One Breath 18.6 over 74 fights each: both stay. The players' 8 and 30 come from a few meetings each.
 06:42 From the newcomer's notes, two lines: a young one's place says it does nothing its card says until it has eaten; Eleven Arms says "None of those this turn." on a turn it only grows.
+06:46 ADDENDUM-254 (players, 18 decks, Hard): the Flasher takes 30.9 and lets nobody pass for nothing, Glim 29.2, Mother Holdfast 11.8 with five of 18 free. The Flasher stays. Holdfast goes to `bosses`: to about 20 and nobody free. Not to 30, because the act got dearer by itself: it drew Glim or Holdfast (mean 20) and draws one of four now (mean about 25).
+06:51 link 73 = 2aeb0f57b2: the way back on Regular (ADDENDUM-241 done). ADDENDUM-255: before the player of habit the Flasher takes 32.9, Glim 24.1, Holdfast 17.2; he stays, Holdfast is with `bosses`.
+06:53 ADDENDUM-256: the Fire Body takes 24.0 from the strongest over 18 decks, between Glim and Holdfast. He stays. Only Holdfast changes in Act 2, and `bosses` has that.
+06:54 ADDENDUM-257: habit pays the Fire Body 31.3, Flasher 32.9, Glim 25.2, Holdfast 17.2. The two new ones stay. No fifth boss: Holdfast is alike with neither of them (0.11, 0.01), so she gets dearer in her own kind (told `bosses`).
+07:05 ADDENDUM-258: machines may stay past 13:00. One more worker asked for: seven heavy things stand in line for w1's three places.

@@ -18,3 +18,9 @@
   won / time a turn on a busy worker: 600 steps 48 / 0.5 s; NARROW (1500) 69 / 1.1 s; narrow with `ahead` 3,2,300 74 / 2.4 s; wide (5000) 77 / 3 s;
   the count's strongest (5000, ahead 4,4,600) 78 / 10 s. So the package's player wins 9 of 10 fights the strongest wins, at a ninth of its time: it
   stays. Its fallback of 600 steps for slow devices is NOT good enough here (6 of 10).
+- 06:55 state: merged with pelagic/screen 2aeb0f57b2 (the lead's UNDO is in it): foot row UNDO, WHY DID I LOSE?, TITLE, NEW RUN; the result line is at most 300 wide
+  on a phone. Looked at on Regular at 1728x934 and 844x390: all clear of one another. `Rules.full` keeps the player at 1500 steps on a slow device.
+- The planted test (client/test/lookback.test.tsx) finds its plant as it runs: an order left out in the strong player's own line, where only that follower's order saves her.
+- MEASURED, 14 fights tried through the real worker code, 4 threads, the worker shared with others (/tmp/lb-lost3.txt): 12 were lost; done in 9, 11, 18, 19, 22, 24, 34, 43,
+  65, 76, 120 and 150 s. The last turn's line, where there is one, in 1 to 1.5 s; "could still be won" in 7 to 27 s. 7 of 12 name a change, 3 were lost when they began, in 1 nothing stood out, 1 was the cards that came.
+- Tools: build.sh NAME builds into /tmp/lookback-rel/NAME (5341/NAME/), PAGE=NAME seen.sh; save.ts --difficulty regular.
