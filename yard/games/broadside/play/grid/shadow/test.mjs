@@ -851,6 +851,17 @@ test('what he can do only by his Throttle is told at that way, with what he need
   assert.deepEqual([sure, ...all.filter((w) => !w.needs).map((w) => w.most)].filter(Boolean), []); assert.deepEqual([way.needs, way.who.map((q) => [q.id, q.side])], [['telegraph'], [['ram', 'stern']]]); assert.ok(way.most > 0); assert.equal(most, way.most)
   assert.equal(next.lights - press(next, 'his:ring:1', 'end').lights, way.most); assert.equal(press(next, 'his:', 'end').lights, next.lights)
 })
+test('a mine that a Minelayer of his leaves right under her is told the turn before, and the Minelayer is who brings it', () => { // 2026-12-24: with one lying before her bow it said 0, and 4 came
+  for (const [card, o] of [['layer', 0], ['layer2', 0], ['layer2', 2]]) { // a bettered one leaves three, across the way it goes: also from beside her way
+    const s = only({ speed: 2, lights: 12 }, { face: 0, speed: 1 }); s.him.x = s.x - 12; s.him.y = s.y - 9; s.him.ships = [{ ...guarding(901, ...cell(s, 6, o)), kind: card, card, hull: 1, of: 1, on: 'here' }]
+    const { sure, most, by } = rules.see(s).later, next = press(s, 'end'), all = rules.legal(rules.turned(next)).filter((q) => q.key.startsWith('send:s901:c')).map((q) => next.lights - press(next, `his:${q.key}`, 'end').lights)
+    assert.equal(sure, 0); assert.ok(most > 0); assert.equal(most, Math.max(...all)); assert.deepEqual(by.map((q) => [q.id, q.hull]), [['s901', most]])
+  }
+})
+test('one of his that a Grapple holds is told with what it does where it lies, also twice', () => { // 2026-12-24: a Corvette at her side was held, worked twice, and was in no number
+  const s = only({ speed: 2, lights: 12 }, { face: 0, speed: 1 }); s.him.x = s.x - 12; s.him.y = s.y - 9; s.him.ships = [{ ...guarding(901, ...cell(s, 0, 2)), held: 3, on: 'him', last: { id: 'him', at: 4 } }]
+  const { most } = rules.see(s).later, next = press(s, 'end'); assert.ok(most > 0); assert.equal(next.lights - press(next, 'his:twice:s901', 'end').lights, most)
+})
 test('her end by a card he may lay is told the turn before, apart from what lies open, with the card', () => { // 2026-12-24: a gun laid and fired in the same turn was in no number at all
   const s = abeam(), { most, left, laid } = rules.see(s).later, next = press(s, 'end'), [{ uid }] = next.him.hand
   assert.ok(most < left); assert.ok(laid.n >= left); assert.deepEqual(laid.cards, ['gun2']); assert.equal(left, next.lights)
