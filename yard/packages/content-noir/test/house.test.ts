@@ -65,7 +65,7 @@ describe("the ten forms (rules 107, 193)", () => {
 
   it("each matches exactly one kit the deal and the top-up can leave, and no other kit is matched (an enumeration)", () => {
     const run = (kinds: readonly PieceKind[]): RunState => ({ kit: kinds.map((kind) => ({ kind, name: kind, from: "carried", elite: false })) }) as unknown as RunState;
-    const holds = (when: readonly Condition[], kinds: readonly PieceKind[]) => when.every((c) => runCondition(run(kinds), c));
+    const holds = (when: readonly Condition[], kinds: readonly PieceKind[]) => when.every((c) => runCondition(noir, run(kinds), c));
     const boss = content.acts[2]!.boss;
     const every = [0, 1, 2, 3, 4].flatMap((n) => subsets(HOUSE_KINDS, n));
     for (const kinds of every) {

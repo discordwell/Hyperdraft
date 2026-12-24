@@ -285,10 +285,11 @@ export function ScriptOver(props: { readonly m: Model; readonly cut: Cut | null;
     const s = t.stand === "loose" ? stands.get(t.figure) : undefined;
     return s === undefined || s === her ? [] : [{ x: s.intent.x - INTENT_REACH / 2, y: s.intent.y - INTENT_ROOM * (phone ? 0.8 : 1), w: INTENT_REACH, h: INTENT_ROOM }];
   });
-  return <ScriptStage now={now} held={heldNow(props.m)} cut={props.cut} big={phone ? 20 : 38} spots={scriptSpots({ him: stands.get(HERO)!, her, room: props.room, clear, phone })} />;
+  return <ScriptStage now={now} here={props.m.script ?? null} held={heldNow(props.m)} cut={props.cut} big={phone ? 20 : 38} spots={scriptSpots({ him: stands.get(HERO)!, her, room: props.room, clear, phone })} />;
 }
 
-function ScriptStage(props: { readonly now: ScriptNow; readonly held: ScriptNow["held"]; readonly cut: Cut | null; readonly big: number; readonly spots: ScriptSpots }) {
+/** `here`: the script's turn that came up on this page (shape.tsx `Local.script`). */
+function ScriptStage(props: { readonly now: ScriptNow; readonly here: number | null; readonly held: ScriptNow["held"]; readonly cut: Cut | null; readonly big: number; readonly spots: ScriptSpots }) {
   const store = useStore();
   const { shell } = useSnap();
   const rate = speedFactor[shell.settings.speed];
@@ -307,7 +308,7 @@ function ScriptStage(props: { readonly now: ScriptNow; readonly held: ScriptNow[
   useLayoutEffect(() => () => showOnLid(0), []);
   return (
     <div data-region="script" data-script-turn={turn ?? undefined} style={{ position: "absolute", inset: 0, visibility: "visible", pointerEvents: "none", zIndex: "var(--z-live)" }}>
-      {turn !== null && <Turn key={turn} turn={turn} seen={() => seen.current.has(turn)} waits={waits} still={still} rate={rate === 0 ? 1 : rate} spots={props.spots} />}
+      {turn !== null && <Turn key={turn} turn={turn} told={props.here !== turn} seen={() => seen.current.has(turn)} waits={waits} still={still} rate={rate === 0 ? 1 : rate} spots={props.spots} />}
       {/* A press anywhere goes on from a scene and from the machine's line, as it does from the hold each stands in. */}
       {(held !== null || waits) && <div onPointerDown={() => store.send({ kind: "skip" })} style={{ position: "absolute", inset: 0, pointerEvents: "auto" }} />}
       {held?.turn === CLOSES_ON && <Close rate={rate} still={still} cut={props.cut} px={props.big} onSeen={() => seen.current.add(CLOSES_ON)} />}
@@ -316,13 +317,16 @@ function ScriptStage(props: { readonly now: ScriptNow; readonly held: ScriptNow[
   );
 }
 
-/** A turn's lines, chosen as the turn begins. */
-function Turn(props: { readonly turn: number; readonly seen: () => boolean; readonly waits: boolean; readonly still: boolean; readonly rate: number; readonly spots: ScriptSpots }) {
+/**
+ * A turn's lines, chosen as the turn begins. `told`: the page was loaded in it, and nothing is told a second time. Regression
+ * (filmed, 2026-12-23): after a reload on T8 the camera's question stood over the fight again for 1.6 s, as a line typed.
+ */
+function Turn(props: { readonly turn: number; readonly told: boolean; readonly seen: () => boolean; readonly waits: boolean; readonly still: boolean; readonly rate: number; readonly spots: ScriptSpots }) {
   const { turn } = props;
   const [lines] = useState(() => {
     // Before the stage is drawn with this turn: a stage that holds still is drawn once for it.
     if (props.still) showOnLid(turn);
-    return timed(linesAt(turn, props.seen()), props.still);
+    return props.told ? [] : timed(linesAt(turn, props.seen()), props.still);
   });
   const last = lines.at(-1);
   const ends = props.still || last?.place !== "machine" ? 0 : last.upto - TERMINAL.shuts;

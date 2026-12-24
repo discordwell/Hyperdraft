@@ -16,11 +16,12 @@ import type { Pointed } from "../pages/beside.tsx";
 import { LIST_LEAST } from "../pages/face.ts";
 import { fitCards } from "../pages/offers.tsx";
 import { faceOf } from "../table.tsx";
-import { Place, Quiet, pictureOf, RelicPicture, useLightOut, wideOf } from "./place.tsx";
+import { HIGH, Place, Quiet, pictureOf, RelicPicture, useLightOut, wideOf } from "./place.tsx";
+import { Plank, Posts } from "../plank.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
 import type { AnswerView, ChoiceView, LineView } from "./view.ts";
+import { Token } from "../token.tsx";
 
-export const GLYPH: Readonly<Record<LineView["icon"], string>> = { gold: "gold", health: "health", most: "health", lantern: "lantern", dark: "lantern-out", card: "deck", relic: "relic", soot: "junk", burn: "exhausted", better: "upgrade", sail: "map", bleeding: "bleeding", flame: "grit", wings: "draw" };
 export const answerKey = (answer: string, card?: number): string => `mech:wick:${answer}${card === undefined ? "" : `:${card}`}`;
 /** What an answer is called: one thing to carry away is named by what it is. */
 export const nameOfAnswer = (answer: AnswerView): string => { const found = answer.lines.length === 1 ? answer.lines[0]!.relic : undefined; return found === undefined ? answer.says : `Take ${found.name}`; };
@@ -36,10 +37,11 @@ export function Dark(props: { readonly box: DesignBox; readonly act: number; rea
       <style>{roadStyle}</style>
       {asked !== null && given !== null && <div className="road-lifts" />}
       {asked !== null && given === null ? <Burn choice={asked} cards={props.deck.filter(c => asked.burns!.some(uid => uid === c.uid))} wide={wideOf(props.box)} back={() => setAsking(null)} /> : (
-        <div className="road-answers" data-given={given ?? undefined} style={{ position: "absolute", left, top: 0, bottom: 0, width: 620, display: "flex", flexDirection: "column", justifyContent: "center", gap: 14 }}>
+        <div className="road-answers" data-given={given ?? undefined} style={{ position: "absolute", left, top: 0, bottom: 0, width: 620, display: "flex", flexDirection: "column", justifyContent: "center", gap: GAP }}>
           <h2 className="display" style={{ margin: 0, fontSize: 50, lineHeight: 1.05, textShadow: shadowText }}>{choice.name}</h2>
-          <p style={{ margin: "0 0 16px", fontSize: 23, lineHeight: 1.4, color: "var(--pale)", textShadow: shadowText }}>{choice.line}</p>
-          {choice.answers.map(a => <AnswerRow key={a.id} answer={a} given={a.id === given} ask={() => setAsking(a.id)} />)}
+          <p style={{ margin: "0 0 12px", fontSize: 23, lineHeight: 1.4, color: "var(--pale)", textShadow: shadowText }}>{choice.line}</p>
+          <div className="road-rack" style={{ position: "relative", height: 0, marginBottom: -GAP }}><Posts w={620} h={HIGH} style={{ left: 0, top: -16 }} /></div>
+          {choice.answers.map((a, n) => <AnswerRow key={a.id} n={n} answer={a} given={a.id === given} ask={() => setAsking(a.id)} />)}
           <ActionButton actionKey={answerKey("on")} className="road-quiet" control="answer-on" moveOn="on" style={{ alignSelf: "flex-end" }}>Sail on</ActionButton>
         </div>
       )}
@@ -47,35 +49,35 @@ export function Dark(props: { readonly box: DesignBox; readonly act: number; rea
   );
 }
 
-function AnswerRow({ answer, given, ask }: { readonly answer: AnswerView; readonly given: boolean; readonly ask: () => void }) {
+/** Between one board and the next. */
+const GAP = 20;
+
+function AnswerRow({ n, answer, given, ask }: { readonly n: number; readonly answer: AnswerView; readonly given: boolean; readonly ask: () => void }) {
   const card = answer.lines.find(l => l.card !== undefined)?.card;
   const relic = answer.lines.find(l => l.relic !== undefined)?.relic;
   const found = answer.lines.length === 1 ? relic : undefined;
   const says = nameOfAnswer(answer);
-  /** An answer that cannot be given is faint, but not the words that say why. */
+  /** What cannot be had is seen by its wood; what it would give is faint, and its words are not. */
   const faint = answer.not === null ? 1 : 0.5;
   const body = <span style={{ display: "grid", gridTemplateColumns: card !== undefined ? "1fr 168px" : relic !== undefined ? "1fr 92px" : "1fr", gap: 16, alignItems: "center" }}>
     <span style={{ display: "grid", gap: 6 }}>
-      <strong className="display" style={{ fontSize: 25, lineHeight: 1.1, fontWeight: 600, opacity: faint }}>{says}</strong>
-      {found !== undefined ? <span style={{ fontSize: 19, lineHeight: 1.32, opacity: faint }}><RulesText text={found.text} size={16} tips /></span> : answer.lines.map(l => <Line key={l.text} line={l} faint={faint} />)}
-      {answer.not !== null && <em style={{ fontSize: 17, color: "var(--pale)" }}>{answer.not}.</em>}
+      <strong className="display" style={{ fontSize: 25, lineHeight: 1.1, fontWeight: 600 }}>{says}</strong>
+      {found !== undefined ? <span style={{ fontSize: 19, lineHeight: 1.32 }}><RulesText text={found.text} size={16} tips /></span> : <span className="tokens" style={{ marginTop: 4 }}>{answer.lines.map(l => <Line key={l.text} line={l} size={24} />)}</span>}
     </span>
-    {relic !== undefined && <RelicPicture relic={relic.relic} size={92} />}
-    {card !== undefined && <span style={{ margin: "-4px 0", opacity: faint }}><Card face={faceOf(card, 0)} w={168} h={235} zone="shown" tips /></span>}
+    {relic !== undefined && <span style={{ opacity: faint }}><RelicPicture relic={relic.relic} size={92} /></span>}
+    {card !== undefined && <span style={{ margin: "-4px 0", opacity: faint }}><Card face={faceOf(card, 0)} w={168} h={235} zone="shown" textLeast={LIST_LEAST} tips /></span>}
   </span>;
-  if (answer.burns !== null && answer.not === null) return <button type="button" className="road-answer" data-control={`ask-${answer.id}`} data-given={given ? "" : undefined} onClick={ask}>{body}</button>;
-  return <ActionButton actionKey={answer.not === null ? answerKey(answer.id) : null} className="road-answer" style={answer.not === null ? undefined : { opacity: 1, background: night(0.5) }} control={`answer-${answer.id}`} tip={null} moveOn="answer" attrs={given ? { "data-given": "" } : undefined}>{body}</ActionButton>;
+  const board = <Plank n={n} off={answer.not !== null} />;
+  if (answer.burns !== null && answer.not === null) return <button type="button" className="road-answer planked" data-control={`ask-${answer.id}`} data-given={given ? "" : undefined} onClick={ask}>{board}{body}</button>;
+  return <ActionButton actionKey={answer.not === null ? answerKey(answer.id) : null} className="road-answer planked" control={`answer-${answer.id}`} short={answer.not} tip={null} moveOn="answer" attrs={given ? { "data-given": "" } : undefined}>{board}{body}</ActionButton>;
 }
 
-function Line({ line, faint }: { readonly line: LineView; readonly faint: number }) {
-  const more = line.icon === "soot" ? "A card you can neither play nor remove." : line.relic?.text;
-  const ink: CSSProperties = { color: line.cost ? "var(--danger)" : "var(--pale)" };
-  return (
-    <span style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 10, fontSize: 19, lineHeight: 1.32, alignItems: "start", opacity: faint }}>
-      <span style={{ ...ink, paddingTop: 2 }}><Glyph name={GLYPH[line.icon]} size={20} /></span>
-      <span style={ink}><RulesText text={line.text} size={16} tips />{more !== undefined && <span style={{ display: "block", fontSize: 16, color: "var(--soft)" }}><RulesText text={more} size={14} tips /></span>}</span>
-    </span>
-  );
+/** What it is that an answer gives or takes, over its words. */
+const NAMES: Readonly<Record<LineView["icon"], string>> = { gold: "Buttons", health: "Health", most: "Max health", lantern: "Your lantern", dark: "Your lantern", card: "A card", relic: "A relic", soot: "Soot", burn: "Remove a card", better: "Upgrade", sail: "Sail on", bleeding: "Bleeding", flame: "Flame", wings: "Next fight" };
+/** One thing an answer does, on its plate. */
+export function Line({ line, size }: { readonly line: LineView; readonly size: number }) {
+  const more = line.icon === "soot" ? " A card you can neither play nor remove." : line.relic === undefined ? "" : ` ${line.relic.text}`;
+  return <Token said={{ title: NAMES[line.icon], line: `${line.text}.${more}`, sums: line.sums }} size={size} cost={line.cost} />;
 }
 
 /** Every card an answer may burn, large enough to read. */

@@ -7,6 +7,7 @@ import type { Rect } from "../../game.ts";
 import type { HandSpot } from "./lay.ts";
 import type { Room, Strip } from "./row.ts";
 import { answers, goAside, inSight } from "./row.ts";
+import type { Level } from "./use-row.ts";
 import { lineOf } from "./use-row.ts";
 
 export type Size = { readonly w: number; readonly h: number };
@@ -21,7 +22,7 @@ export type Raised = { readonly rect: Rect; readonly by: readonly number[] };
  */
 export function raise(spots: readonly HandSpot[], at: number, size: Size, room: Room, { lift = 0, top = Number.NEGATIVE_INFINITY, pointer }: { readonly lift?: number; readonly top?: number; readonly pointer?: number | undefined } = {}): Raised {
   const own = spots[at]!, foot = own.y + own.h - lift;
-  const line = lineOf(spots, own.y), row = line.map((i) => spots[i]!);
+  const line = lineOf(spots, own), row = line.map((i) => spots[i]!);
   const tall = Math.max(own.h, Math.min(size.h, foot - top));
   // A size narrower than its place would leave the pointer that raised it beside it.
   const wide = Math.max(inSight(row, line.indexOf(at)), (size.w * tall) / size.h);
@@ -36,13 +37,13 @@ export function raise(spots: readonly HandSpot[], at: number, size: Size, room: 
 /**
  * What answers the pointer for each card, from where across the row and how wide. At rest and while the pointer reads a
  * card it is the place in the row, half way over to its neighbours, whatever is raised and whoever stands aside; `off` is
- * how far the line at `y` stands from under the pointer (use-row.ts). While the raised card takes the pointer itself
+ * how far the line of the place `line` stands from under the pointer (use-row.ts). While the raised card takes the pointer itself
  * (`over`: it is up, or was raised by a key), it is each card where it is seen beside it.
  */
-export function answering(spots: readonly HandSpot[], off: { readonly y: number | null; readonly by: number }, over: { readonly at: number; readonly raised: Raised } | null): readonly Strip[] {
-  const kept = off.y === null ? [] : lineOf(spots, off.y);
+export function answering(spots: readonly HandSpot[], off: { readonly line: Level | null; readonly by: number }, over: { readonly at: number; readonly raised: Raised } | null): readonly Strip[] {
+  const kept = off.line === null ? [] : lineOf(spots, off.line);
   return spots.map((s, i) => {
-    const line = lineOf(spots, s.y);
+    const line = lineOf(spots, s);
     const aside = over !== null && line.includes(over.at) ? over.raised : null;
     const row = line.map((k): Strip => (aside === null ? spots[k]! : k === over!.at ? aside.rect : { x: spots[k]!.x + aside.by[k]!, w: spots[k]!.w }));
     const { from, to } = answers(row, line.indexOf(i));

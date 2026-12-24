@@ -401,8 +401,11 @@ on top.
 Two fights a deck tell a room that has become dearer from one that hasn't, and health to about 3. They say nothing about
 whether a turn asks something: that comes from playing. The player who counts doesn't see further than its next turn
 either. At Next in Line it fells two for 8 health on turn 1 nearly every time, also where one a turn would have cost it
-nothing. In Private View three strong decks that nobody could hurt put the price off and took eleven or twelve turns:
-the 5.5 come from there.
+nothing. In Private View three strong decks took eleven or twelve turns, and the 5.5 come from there. It isn't the room: that
+player hands a turn that costs health to a search that would rather let a line grow, and one of them rode on for six turns
+with 2,700 on the line, enough for the room.
+
+As built they were counted once more, one fight a deck: [level.md](level.md) has the rows, and they say the same.
 
 To make a room dearer or cheaper, turn its own number and not their health: the 500 of the Ditch (less is tighter), the
 8 for two in the line, the 8 a head, the tenth of the drag.

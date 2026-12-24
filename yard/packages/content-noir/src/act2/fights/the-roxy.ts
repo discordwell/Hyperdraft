@@ -25,7 +25,7 @@ const RUNS = 4;
 export const theRoxy: Fight = {
   kase: {
     id: THE_ROXY, name: "The Roxy", act: 2, tier: "normal", street: false,
-    mech: says(`Your draw pile is the picture, and ${RUNS} more cards of it run by each turn. Once it's down to a man's number, he can see you. When it's out, they all can.`, "Your draw pile is the picture", {
+    mech: says(`Your draw pile is the picture, and ${RUNS} more cards of it run by each turn. Once it's down to a man's number, he can see you. When it's out, they all can.`, "Your draw pile is the picture", { pic: "reel" }, {
       rule: { id: "reel", finds: { [DICK]: flashlight.id, [GUNMAN]: shoots.id }, looks: looks.id, under: NUMBERS, runs: RUNS },
     }),
     // Turned round: the fire door is on Augie's side.

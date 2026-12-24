@@ -1,6 +1,7 @@
 // A press spends only what he saw under it (shared/ui/aim.ts). Regression (a player of the whole run, 2026-12-22): he was
 // clicking on through the pictures between the acts, the office came up with somebody's three answers, and the click
-// took the middle one.
+// took the middle one. And (a player's first half hour, 2026-12-23): clicking the opening's pictures on at about one a
+// second, his first turn was over before he had seen the room, the question END TURN asks answered too.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Aim, SETTLE_MS, STAND_MS, STILL_MS, STILL_PX } from "../../src/shared/ui/aim.ts";
@@ -19,7 +20,7 @@ class El {
     this.box = box;
   }
   matches(selector: string): boolean {
-    return selector.split(", ").some((s) => {
+    return selector.replace(/^button:enabled:is\((.*)\)$/, "$1").split(", ").some((s) => {
       const [, name, value] = /^\[([\w-]+)(?:="?([^"\]]*)"?)?\]$/.exec(s)!;
       return name! in this.attrs && (value === undefined || this.attrs[name!] === value);
     });
@@ -36,11 +37,87 @@ class El {
   getBoundingClientRect(): Box {
     return this.box;
   }
+  querySelectorAll(): El[] {
+    return [];
+  }
+  /** How often it has begun to come to its light: from the dark, each time. */
+  dark = 0;
+  animate(): object {
+    this.dark++;
+    const from = (): void => void this.dark++;
+    return { set currentTime(_: number) { from(); }, get currentTime() { return 0; }, playState: "running", effect: { getTiming: () => ({ duration: 1 }) }, finish: () => {}, updatePlaybackRate: () => {}, play: () => {}, pause: () => {} };
+  }
 }
 const at = (el: El): EventTarget => el as unknown as EventTarget;
 
 const HERE = { x: 1050, y: 470 };
 const picture = new El({ "data-region": "cutscene", "data-panel": "2" });
+
+describe("END TURN, come up under a hand that turned the pictures before it", () => {
+  const CORNER = { x: 1688, y: 892 };
+  const END: Box = { left: 1505, top: 845, right: 1710, bottom: 925 };
+  let aim: Aim;
+  let fight: El;
+  let corner: El;
+  let end: El;
+  beforeAll(() => {
+    vi.stubGlobal("Element", El);
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+  });
+  afterAll(() => void vi.unstubAllGlobals());
+  /** The fight comes at `ms`, and is drawn there. */
+  const comes = (ms: number) => {
+    aim.turned(at(new El({})) as unknown as Element);
+    aim.came(fight, ms, ms);
+  };
+  beforeEach(() => {
+    aim = new Aim();
+    fight = new El({ "data-region": "encounter" });
+    corner = new El({ "data-region": "end-turn" }, fight, END);
+    end = new El({ "data-action-key": "end", "data-move-on": "end-turn" }, corner, END);
+  });
+
+  it("takes none of the clicks that go on at one a second, and takes the one he comes back to it for", () => {
+    aim.moved(CORNER);
+    expect(aim.press(at(picture), 1000, CORNER)).toBe(true);
+    comes(1040);
+    for (const ms of [2000, 3000, 4000, 9000, 60_000]) expect(aim.press(at(end), ms, { x: CORNER.x + 3, y: CORNER.y - 2 }), `at ${ms}`).toBe(false);
+    aim.moved({ x: 900, y: 700 });
+    aim.moved(CORNER);
+    expect(aim.press(at(end), 60_400, CORNER)).toBe(true);
+    // The question it asks stands in its place, and is his to answer there.
+    const anyway = new El({ "data-action-key": "end", "data-move-on": "end-turn" }, corner, END);
+    aim.came(anyway, 60_410, 60_410);
+    expect(aim.press(at(anyway), 60_600, CORNER)).toBe(false);
+    expect(aim.press(at(anyway), 60_410 + SETTLE_MS, CORNER)).toBe(true);
+  });
+
+  it("nor where the pictures' last went by itself and the mouse lay there", () => {
+    aim.moved({ x: 300, y: 300 });
+    aim.press(at(picture), 1000, { x: 300, y: 300 });
+    aim.moved(CORNER);
+    comes(3000);
+    expect(aim.press(at(end), 4000, CORNER)).toBe(false);
+  });
+
+  it("takes a finger's once the finger has stopped going on, or comes from elsewhere", () => {
+    expect(aim.press(at(picture), 1000, CORNER, true)).toBe(true);
+    comes(1040);
+    for (const ms of [2000, 3000, 4000, 5000]) expect(aim.press(at(end), ms, CORNER, true), `at ${ms}`).toBe(false);
+    expect(aim.press(at(end), 5000 + STILL_MS, CORNER, true)).toBe(true);
+    comes(9000);
+    aim.press(at(new El({}, fight)), 9600, { x: 500, y: 700 }, true);
+    expect(aim.press(at(end), 9700, CORNER, true)).toBe(true);
+  });
+
+  it("nor while the hand is dealt", () => {
+    comes(1040);
+    corner.attrs = { ...corner.attrs, "data-dealing": "true" };
+    expect(aim.press(at(end), 2000, CORNER)).toBe(false);
+    corner.attrs = { "data-region": "end-turn" };
+    expect(aim.press(at(end), 2100, CORNER)).toBe(true);
+  });
+});
 
 describe("a press on a page that has just followed another", () => {
   let aim: Aim;
@@ -61,12 +138,12 @@ describe("a press on a page that has just followed another", () => {
     for (const ms of [120, 400, 700, 1000, 1300, 1600]) expect(aim.press(at(middle), 1040 + ms, HERE), `${ms} ms after it came`).toBe(false);
   });
 
-  // Regression (a player, 2026-12-23): each press in vain began the wait again, so a hand clicking on every 1.2 s got
-  // nothing from an answer standing lit, 12 times over.
-  it("and then takes the next press that begins on it, however many went before", () => {
-    const took = [1200, 2400, 3600].map((ms) => aim.press(at(middle), 1040 + ms, HERE));
-    expect(took).toEqual([1200, 2400, 3600].map((ms) => ms >= STILL_MS));
-    expect(aim.click(at(middle), 1040 + 3680)).toBe(true);
+  // Regression (a player, 2026-12-23): he clicked on every 1.2 s, and got nothing from an answer that stood lit.
+  it("nor from a hand that clicks on in one place: each press in vain puts its light out, and what is lit takes the next", () => {
+    for (const ms of [1200, 2400, 3600, 4800]) expect(aim.press(at(middle), 1040 + ms, HERE), `${ms} ms after it came`).toBe(false);
+    expect(middle.dark).toBe(4);
+    expect(aim.press(at(middle), 1040 + 4800 + STILL_MS, HERE), "he has stopped, and seen it").toBe(true);
+    expect(aim.click(at(middle), 1040 + 4880 + STILL_MS)).toBe(true);
   });
 
   it("takes it sooner once his hand has moved, and not before the page has stood a moment", () => {

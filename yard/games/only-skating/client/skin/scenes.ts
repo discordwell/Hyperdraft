@@ -70,10 +70,12 @@ function stash(s:Stage) {
 
 // These keys name the run's full-bleed pictures. The shell supplies the
 // current pair of lines separately, including the closing beats at a seam.
+// `-any`: the same place for a run that was dealt another boss, without him (bible/story.ts `his`).
 export const runScenes:Record<string,(s:Stage)=>void>={
   'a1-home':stash,
-  'a1-mid':lift, 'a1-late':gate, 'a1-close':through,
+  'a1-mid':lift, 'a1-late':gate, 'a1-close':through, 'a1-close-any':s=>through(s,false),
   'a2-open':dinner, 'a2-home':bunker, 'a2-mid':fire, 'a2-late':road, 'a2-close':journey,
+  'a2-open-any':s=>dinner(s,false), 'a2-mid-any':s=>fire(s,false), 'a2-close-any':s=>journey(s,false),
   'a3-open':threshold, 'a3-home':names, 'a3-mid':exhibits, 'a3-late':pool, 'a3-close':session,
   'a4-rest':pumpRoom, 'a4-open':lastPark, 'a4-down':down, 'a4-down-2':rolling, 'a4-free':free, 'a4-free-2':air, 'a4-free-3':kiss, 'a4-free-4':pilot, 'a4-free-5':disembark, 'a4-page':lastPage,
 };
@@ -185,7 +187,7 @@ function gate(s:Stage) {
   stand(s,'hero',2.5,-2.1,3.3,1.9,'idle',.12,true);
 }
 
-function through(s:Stage) {
+function through(s:Stage,his=true) {
   ground(s,'bg.front.trench');
   gateway(s);
   const p=s.actors;
@@ -209,11 +211,13 @@ function through(s:Stage) {
     for(let j=0;j<7;j++)
       poolOfLight(p,P.steel,x-.023*j*j,-.31+j*.115,-4.83,.29+j*.086,.52,.26);
   }
-  const wagon=payWagon(p);
-  wagon.position.set(-1.9,-.38,-.33);
-  wagon.rotation.set(0,.28,1.43);
-  wagon.scale.setScalar(.0109);
-  grimshaw(s,-2.72,.63,1.04,1.27,true);
+  if(his) {
+    const wagon=payWagon(p);
+    wagon.position.set(-1.9,-.38,-.33);
+    wagon.rotation.set(0,.28,1.43);
+    wagon.scale.setScalar(.0109);
+    grimshaw(s,-2.72,.63,1.04,1.27,true);
+  }
   const w=stand(s,'wheels',1.16,-1.17,.18,1.52,'idle',3.3);
   w.scale.x*=.94;
   stand(s,'hero',-.2,-.96,-.72,1.24,'roll',3.45);

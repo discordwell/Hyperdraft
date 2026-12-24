@@ -9,6 +9,7 @@
 // and the wiki, and the bible's chronology. Nothing here names a game.
 
 import type { CaseDef, Content, Effect, EnemyDef, Game, LeadDef, Line as CoreLine, PersonDef } from "../../../core/src/index.ts";
+import { bossesOf, casesOfBoss } from "../../../core/src/index.ts";
 import type { Line, Pay, Part, Person, Scene, SeamStep, Shown, Slot, Story } from "./types.ts";
 import { METHOD } from "./types.ts";
 
@@ -127,7 +128,7 @@ export function viewOfGame(game: Game, extras: ContentExtras): Story {
   for (const a of c.acts) {
     // An act that opens on its board brings its first case on a lead (rule 107): a case of the pool, not a forced one.
     if (a.opensOn === undefined) for (const id of a.coldOpens) slotOf.set(id, { slot: "cold-open", day: 1, group: `a${a.act}.cold-open` });
-    for (const v of [...a.boss.variants.map((x) => x.case), a.boss.fallback]) slotOf.set(v, { slot: "boss", day: 12, group: `a${a.act}.boss` });
+    for (const v of bossesOf(a).flatMap(casesOfBoss)) slotOf.set(v, { slot: "boss", day: 12, group: `a${a.act}.boss` });
     // Rule 107: the act's late case, on the act's last day but one.
     if (a.lateCase !== undefined) slotOf.set(a.lateCase, { slot: "late", day: c.economy.daysPerAct - 1 });
     for (const id of leadCases(a.midpoint)) slotOf.set(id, { slot: "midpoint", day: 4 });
@@ -193,12 +194,12 @@ export function viewOfGame(game: Game, extras: ContentExtras): Story {
   // A boss's forms (BossDef.variants that are one case under one name, its form chosen by what the run holds: the first
   // game's Ashworth House, ten forms by the kit) are one scene a run always sees, with every form's lines and pictures
   // once, under the fallback's key. Variants under names of their own (Act 1's three bosses) stay a group, one a run.
-  for (const a of c.acts) {
-    const name = c.cases[a.boss.fallback]?.name;
-    const forms = [...new Set([...a.boss.variants.map((x) => x.case as string), a.boss.fallback])].filter((id) => c.cases[id as keyof typeof c.cases]?.name === name);
+  for (const boss of c.acts.flatMap(bossesOf)) {
+    const name = c.cases[boss.fallback]?.name;
+    const forms = [...new Set(casesOfBoss(boss) as readonly string[])].filter((id) => c.cases[id as keyof typeof c.cases]?.name === name);
     if (forms.length < 2) continue;
     const of = forms.map((id) => scenes.find((x) => x.key === id)!);
-    const first = of.find((x) => x.key === a.boss.fallback)!;
+    const first = of.find((x) => x.key === boss.fallback)!;
     const once = <T,>(xs: readonly T[], key: (x: T) => string): T[] => [...new Map(xs.map((x) => [key(x), x])).values()];
     const merged: Scene = {
       ...first,

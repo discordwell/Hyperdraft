@@ -4,6 +4,7 @@
 // the game that asks brings it (`lit: keyed(…)`).
 
 import * as THREE from "three";
+import { paintedTexture } from "./painted-texture.ts";
 
 /** A lamp and where it stands, from the middle of the stage, in the stage's units (it is five high; right, up, to the player). */
 export interface Lamp {
@@ -103,13 +104,12 @@ function mirrored(renderer: THREE.WebGLRenderer, room: Lit["room"]): THREE.WebGL
 }
 
 function softSpot(): THREE.CanvasTexture {
-  const image = document.createElement("canvas");
-  image.width = image.height = 128;
-  const ctx = image.getContext("2d")!, dark = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (const [at, share] of [[0, 1], [0.35, 0.86], [0.62, 0.4], [0.85, 0.08], [1, 0]] as const) dark.addColorStop(at, `rgba(255,255,255,${share})`);
-  ctx.fillStyle = dark;
-  ctx.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(image);
+  return paintedTexture(128, 128, (pen) => {
+    const dark = pen.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [at, share] of [[0, 1], [0.35, 0.86], [0.62, 0.4], [0.85, 0.08], [1, 0]] as const) dark.addColorStop(at, `rgba(255,255,255,${share})`);
+    pen.fillStyle = dark;
+    pen.fillRect(0, 0, 128, 128);
+  });
 }
 
 /** Under one figure: a dark spot for each foot and one wide soft one. They lie on the floor whatever the figure does. */

@@ -37,7 +37,7 @@ const sitter: EnemyDef = { id: SITTER, name: "Bootlegger", acts: [2], role: "bru
 export const tooHeavy: Fight = {
   kase: {
     id: HEAVY, name: "Too Heavy", act: 2, tier: "normal", street: false,
-    mech: says(`From turn 2 the river hits you for what the boat weighs. Every card you exhaust is ${EACH} less.`, `The boat weighs ${STARTS}`, {
+    mech: says(`From turn 2 the river hits you for what the boat weighs. Every card you exhaust is ${EACH} less.`, `The boat weighs ${STARTS}`, { pic: "boat" }, {
       rule: { id: "weight", starts: STARTS, each: EACH, crate: SITTER, crateWeighs: CRATE, families: FAMILIES, familiesWeigh: AFT, throws: OVER_THE_SIDE },
     }),
     // Turned round: the gap in the rail is on Augie's side, and the crate where the two sit.

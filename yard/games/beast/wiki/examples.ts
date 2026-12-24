@@ -60,7 +60,7 @@ const DARE_NOW: Readonly<Record<string, string>> = { open: "open", won: "won", l
 
 function dareSentence(d: Json | null): string {
   if (!isObj(d)) return "";
-  const on = isObj(d["clean"]) ? "a door that shuts with no panic" : d["tight"] === true ? `a door whose bars hold with ${d["bet"]} or fewer to spare` : n(Number(d["bet"]), "thing", "things");
+  const on = isObj(d["clean"]) ? "a door that shuts with no extra push" : d["tight"] === true ? `a door whose bars hold with ${d["bet"]} or fewer to spare` : n(Number(d["bet"]), "thing", "things");
   return `a dare on ${on}, forfeit ${d["forfeit"]} health, paying ${d["pays"]} prize money${d["ahead"] === undefined ? "" : ` and ${d["ahead"]} bars as the next fight starts`}`;
 }
 
@@ -82,7 +82,7 @@ function cageShown(path: string, is: Json, m: ExampleMoment): string | null {
       case "fright":
         return `${who} has ${is} Fright.`;
       case "panic":
-        return `${who} has ${is === 0 ? "no" : is} panic.`;
+        return `${who} has ${is === 0 ? "no" : is} extra push.`;
       case "push":
         return `${who} pushes with ${is}.`;
       case "inCage":

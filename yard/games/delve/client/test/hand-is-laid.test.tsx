@@ -7,6 +7,7 @@
 // source.
 
 import { describe, expect, it } from "vitest";
+import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import type { CardFaceView, GameState, Observation, RelicId } from "../../../../packages/core/src/index.ts";
 import { cloneState, observe } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
@@ -24,7 +25,7 @@ import { nextFace } from "../peek.tsx";
 import type { CourseView } from "../../mechanics/course/words.ts";
 import type { DelveObs } from "../shape.tsx";
 import { tierPinned } from "../skin.tsx";
-import { faceOf, fireMarks, liftWords, withoutWidth } from "../table.tsx";
+import { faceOf, fireMarks, liftWords } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { upgradesOf } from "../wiki.tsx";
 
@@ -53,15 +54,18 @@ const view = (o: Observation, k: KindKey): CardFaceView & { readonly uid: number
   return o.screen.hand.find((h) => h.card === kindId(k)) as unknown as CardFaceView & { readonly uid: number };
 };
 
+/** All a face says. */
+const said = (f: CardFace): string => `${f.first ?? ""} ${f.text}`.trim();
+
 /** The face of `k` in the hand and laid alone on the second block (what one block alone adds, Plumb Line's and Double Hook's on the first, is the preview's). */
-function both(s: GameState, k: KindKey): { /** Their signs, and the tier their frames' notches say. */ readonly hand: string; readonly laid: string; readonly tiers: readonly number[]; readonly handWords: string; readonly laidWords: string; /** How often the Work fires it, and all its tooltip says once laid. */ readonly fires: number; readonly tip: string } {
+function both(s: GameState, k: KindKey): { /** All their faces say, and the tier their frames' notches say. */ readonly hand: string; readonly laid: string; readonly tiers: readonly number[]; readonly handWords: string; readonly laidWords: string; /** How often the Work fires it, and all its tooltip says once laid. */ readonly fires: number; readonly tip: string } {
   const inner = observe(game, s);
   const c = view(inner, k);
   const row = [{ uid: c.uid, at: 1 }];
   const hand = faceOf(c, c.uid, inner);
   const o = { inner, row, turn: turnOf(game, s, row) } as unknown as DelveObs;
   const laid = rowFace(o, c.uid)!;
-  return { hand: withoutWidth(hand.face.text), laid: laid.face.text, tiers: [tierPinned(hand.face.pinned), tierPinned(laid.face.pinned)], handWords: hand.said.line, laidWords: laid.said.line, fires: fireMarks(o.turn!.fires).get(c.uid)?.times ?? 0, tip: laidWords(o, c.uid, laid.said).line };
+  return { hand: said(hand.face), laid: said(laid.face), tiers: [tierPinned(hand.face.pinned), tierPinned(laid.face.pinned)], handWords: hand.said.line, laidWords: laid.said.line, fires: fireMarks(o.turn!.fires).get(c.uid)?.times ?? 0, tip: laidWords(o, c.uid, laid.said).line };
 }
 
 /** The keepsakes that fire a card at a higher tier wherever it is laid, with what each gives an edge, a Pick and any other card here. */
@@ -76,11 +80,11 @@ describe("a card in the hand says what it says laid on an empty course", () => {
     const again = new Set<string>();
     for (const relic of RELICS)
       for (const [k, tier] of same) {
-        const f = both(fight([[k, tier]], [relic]), k), at = `${k} at tier ${tier} under ${relic}`;
-        // The hand cannot know which edge of a Work comes first, which Forge Bellows fire once more: laid, the sign counts
+        const f = both(fight([[k, tier]], [relic]), k), at = `${k} at level ${tier} under ${relic}`;
+        // The hand cannot know which edge of a Work comes first, which Forge Bellows fire once more: laid, its hit counts
         // both fires, and the words say there are two.
         if (f.fires <= 1) expect([f.hand, f.handWords, f.tiers[0]], at).toEqual([f.laid, f.laidWords, f.tiers[1]]);
-        else expect([again.add(relic).size, f.tip.includes(` This Work fires it ${f.fires} times.`)], `${at}: ${f.tip}`).toEqual([1, true]);
+        else expect([again.add(relic).size, f.tip.includes(` This Work activates it ${f.fires} times.`)], `${at}: ${f.tip}`).toEqual([1, true]);
       }
     expect([...again]).toEqual([kept("bellows")]);
   });
@@ -89,7 +93,7 @@ describe("a card in the hand says what it says laid on an empty course", () => {
   it("what is added to each hit is in its number and in a sentence of its own, laid or not", () => {
     for (const [key, words, n] of [["masongloves", `Your keepsakes add ${KEEP.masongloves.hits} to each hit.`, KEEP.masongloves.hits], ["gloves", `Your Rise adds ${KEEP.gloves.rise} to each hit.`, KEEP.gloves.rise]] as const) {
       const bare = both(fight([["pick", 1]], []), "pick"), f = both(fight([["pick", 1]], [kept(key)]), "pick");
-      const hit = (line: string): number => Number(/\{glyph:hit\}(\d+)/.exec(line)![1]);
+      const hit = (line: string): number => Number(/^Hit (\d+)/.exec(line)![1]);
       expect([hit(f.hand), hit(f.laid)], key).toEqual([hit(bare.hand) + n, hit(bare.laid) + n]);
       expect([f.handWords.includes(words), f.laidWords.includes(words), bare.handWords.includes("to each hit")], key).toEqual([true, true, false]);
     }
@@ -111,14 +115,14 @@ describe("a card in the hand says what it says laid on an empty course", () => {
       const o = observe(game, fight([[k, 1]], relics));
       const c = view(o, k);
       // A card that is not in the deck: a reward's three and the trader's.
-      expect(faceOf(c, 9999, o).face.text, k).toBe(faceOf(c, c.uid, o).face.text);
+      expect(said(faceOf(c, 9999, o).face), k).toBe(said(faceOf(c, c.uid, o).face));
       const up = nextFace(c, c.uid, o);
       const next = upgradesOf(faceOf(c, c.uid, o).face, { obs: { inner: o }, shown: null } as never)![0];
       if (up === null) continue;
       const then = both(fight([[k, up.tier]], relics), k);
-      expect([tierPinned(up.face.pinned), withoutWidth(up.face.text)], k).toEqual([then.tiers[0], then.hand]);
+      expect([tierPinned(up.face.pinned), said(up.face)], k).toEqual([then.tiers[0], then.hand]);
       expect(then.tiers[0], k).toBe(up.tier + 1);
-      expect(next?.text, k).toBe(up.face.text);
+      expect(next === undefined ? null : said(next), k).toBe(said(up.face));
     }
   });
 

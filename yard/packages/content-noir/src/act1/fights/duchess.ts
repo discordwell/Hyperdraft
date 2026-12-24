@@ -47,7 +47,7 @@ export const duchess: Fight = {
   case: {
     id: CASE, name: "Nobody Touches Him", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`She bites whoever reaches for him: ${BITE}. This turn that's the bull; from the next, you, if you spend a card.`, `Spend, and she bites: ${BITE}`),
+    mech: says(`She bites whoever reaches for him: ${BITE}. This turn that's the bull; from the next, you, if you spend a card.`, `Spend, and she bites: ${BITE}`, { pic: "bite", n: BITE }),
     place: { plate: "bg/case/nobody_touches_him", mirror: false, ways: [] },
     opening: null,
     people: [{ who: WATCHMAN, at: { x: 0.47, lift: 0.05 } }],

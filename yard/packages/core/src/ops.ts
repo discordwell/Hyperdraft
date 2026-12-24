@@ -5,7 +5,7 @@
 //
 // Nothing here is a function. Conditions, amounts and selectors are data too.
 
-import type { ActionId, CardId, CardUid, EnemyId, FavorId, FlagId, RelicId, StepKey } from "./ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, FavorId, FlagId, RelicId, StepKey } from "./ids.ts";
 import type { NonEmpty, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { CastRef, FindDef, PieceKind, PrizeThing, StepDef, StepGrowth } from "./content.ts";
@@ -187,7 +187,9 @@ export type Condition =
   /** You have played more cards this turn than there are enemies on the board. */
   | { readonly cond: "busy" }
   /** Rules 105, 107, 139, 193: the kit holds (held: true) or does not hold a piece of this kind. */
-  | { readonly cond: "piece"; readonly kind: PieceKind; readonly held: boolean };
+  | { readonly cond: "piece"; readonly kind: PieceKind; readonly held: boolean }
+  /** This run was dealt that boss for his act (run/deal.ts), whichever act it is in now, or (dealt: false) was dealt another: a scene that shows him is his runs' alone. */
+  | { readonly cond: "boss"; readonly case: CaseId; readonly dealt: boolean };
 
 export type CompareCondition = Extract<Condition, { readonly cond: "compare" }>;
 
@@ -413,9 +415,10 @@ export type HealOp = { readonly op: "heal"; readonly amount: Amount };
 export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId };
 /**
  * Rules 138, 176: the next wave still to come comes in now; nothing when none is left. With `upTo`, wave after wave comes
- * in until that many enemies stand in the room: a car that holds three (Harrow's Going Up).
+ * in until that many enemies stand in the room: a car that holds three (Harrow's Going Up). With `waves`, so many of them
+ * come at once, one that brings nobody not counted.
  */
-export type CallOp = { readonly op: "call"; readonly upTo?: number };
+export type CallOp = { readonly op: "call"; readonly upTo?: number; readonly waves?: number };
 /**
  * The hot tip (story v2 BUILD R7; story v3 10.3): the act's next elite lead that has not arrived, other than Hard's first,
  * joins the board as the case closes, open the next day only; with none left, 15 gold at once (run/leads.ts tipLead).
@@ -697,9 +700,10 @@ export type StaticMod =
 /**
  * V32: the run numbers a relic may change, and the defining module's run beside them (mechanic.ts `Mechanic.economy`).
  * `fenceRelics`, `fenceLess` and `restAndStudy` are above 0 only by one of the two: more relics on the Fence's shelf, so
- * many hundredths off everything there, and a Rest at a stop of a rest or a Study that goes on to the Study.
+ * many hundredths off everything there, and a Rest at a stop of a rest or a Study that goes on to the Study. `passCosts`
+ * is the money each card that `passRemoves` takes out costs.
  */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
 
 export type StaticModKind = StaticMod["mod"];
 

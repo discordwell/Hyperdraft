@@ -57,7 +57,7 @@ const hisPortrait = { who: HALE_CREPE, at: { x: 0.52, lift: 0.08 } } as const;
  */
 export const theCivicImprovementBall: CaseDef = {
   id: THE_CIVIC_IMPROVEMENT_BALL, name: "The Civic Improvement Ball", act: 3, tier: "normal", street: false,
-  mech: says("The mirror is a turn late. The first card you play each turn, it plays at you as the next one ends.", "The mirror is a turn late", { rule: { id: "mirror", away: OUT_THE_SIDE_DOOR } }),
+  mech: says("The mirror is a turn late. The first card you play each turn, it plays at you as the next one ends.", "The mirror is a turn late", { pic: "mirror" }, { rule: { id: "mirror", away: OUT_THE_SIDE_DOOR } }),
   place: ballroom,
   // BUILD-WORDS W2 (2026-12-09): Ashworth's eulogy at the lectern (act3.read.md screen 3), and his words on being served;
   // neither is Augie's or the late mayor's. Story v2 C8: he says both as the person at the lectern (the split's ruling 7).
@@ -114,7 +114,7 @@ const PAY = 10;
  */
 export const theReadingRoom: CaseDef = {
   id: THE_READING_ROOM, name: "The Reading Room", act: 3, tier: "normal", street: false,
-  mech: says("While a Lamplighter is up, the cheapest card you keep burns every turn, for good. Keep none, and he burns a book.", "The cheapest you keep burns", { rule: { id: "fire", who: LAMPLIGHTER, books: BOOKS } }),
+  mech: says("While a Lamplighter is up, the cheapest card you keep burns every turn, for good. Keep none, and he burns a book.", "The cheapest you keep burns", { pic: "stove" }, { rule: { id: "fire", who: LAMPLIGHTER, books: BOOKS } }),
   place: readingRoom,
   opening: null,
   people: [dotAtTheTable],

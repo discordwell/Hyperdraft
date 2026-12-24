@@ -89,13 +89,15 @@ import type { Aside, N, Takes } from "./num.tsx";
 import { knowsPlaying } from "./played.ts";
 import { Foretold, Num, WOULD_FRAMES, wouldCome, wouldPace } from "./num.tsx";
 import type { Numbers, Ridden } from "./would.ts";
-import { costWith, doesNothing, endThen, fallsWith, landsWith, ridden, useWould } from "./would.ts";
+import { costWith, doesNothing, endThen, fallsWith, hitsMore, landsWith, ridden, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs, Wiped } from "./shape.tsx";
 import { CONTROL, DROP, END, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { PartKey } from "../content/keys.ts";
+import { wayOf } from "../content/keys.ts";
 import type { Bar } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
+import { Hung, dropsStamp } from "./hung.tsx";
 import { FightEnds } from "./last.tsx";
 import { CURVE, PACE, pageRate, usePaceVars } from "./pace.ts";
 import type { HandCard } from "./table.tsx";
@@ -150,12 +152,11 @@ export type CardClick = { readonly t: "pick" } | { readonly t: "show" } | { read
 /**
  * A pointer's click on a hand card (`Fight`), from what the press was. A click or a tap never spends a card (the owner,
  * 2026-12-12, BRIEF 5.99: "sometimes I will click on a card and I don't actually want to play it"): it picks the card up,
- * or puts it back, and a second click on the foe or the stage plays it (`StageTake`), as a drag does. A press that lifted
- * the card into a drag clicks nothing, and a finger's tap on a spine shows its card. `feeds`: the Wood Chipper would take
- * it, whether or not it can be played.
+ * or puts it back, and a second click on the foe or the stage plays it (`StageTake`), as a drag does. A press that dragged
+ * the card brings no click here, and a quick one that only slipped does (the shell's ui/drag.ts). A finger's tap on a spine
+ * shows its card. `feeds`: the Wood Chipper would take it, whether or not it can be played.
  */
-export function clickOnCard(c: { readonly lifted: boolean; readonly touch: boolean; readonly spine: boolean; readonly aimed: boolean; readonly feeds?: boolean; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[] }): CardClick {
-  if (c.lifted) return { t: "none" };
+export function clickOnCard(c: { readonly touch: boolean; readonly spine: boolean; readonly aimed: boolean; readonly feeds?: boolean; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[] }): CardClick {
   if (c.touch && c.spine && !c.aimed) return { t: "show" };
   return c.plays.length > 0 || c.feeds === true ? { t: "pick" } : { t: "none" };
 }
@@ -416,6 +417,17 @@ export function FallsMark(props: { readonly falls: boolean | null; readonly size
     </span>
   );
 }
+/** Before a foe's intent, while a card of hers is pointed at: what playing it adds to his hit. */
+export function HitMark(props: { readonly more: number | null; readonly size: number }) {
+  const { more, size } = props;
+  if (more === null) return null;
+  return (
+    <span aria-hidden="true" className="display" data-would-hit={more} style={{ position: "absolute", right: "calc(100% + 6px)", top: 0, bottom: 0, display: "flex", alignItems: "center", gap: 2, whiteSpace: "nowrap", fontSize: size, lineHeight: 1, textShadow: "0 0 4px var(--ink), 0 0 2px var(--ink)", ...wouldCome(more > 0 ? "var(--hot)" : undefined) }}>
+      {more > 0 ? "+" : "\u2212"}
+      {Math.abs(more)}
+    </span>
+  );
+}
 /**
  * What a foe is about to do: his sign, and in its place that he waits while the pointer is on an end of the turn that makes
  * him lose it (`End.stops`): the same turn landed, he does all of it. One sign at a time: the one laid over the other, both
@@ -484,6 +496,8 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
     if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: "0", line: `This fight takes no ${KIND_NAME[kind].many}: they score nothing.` };
     if (stale !== null && kind === stale) return { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: "0", line: mech.line.marks.heckled ? `Your last trick was a ${KIND_NAME[kind].one} too: right after it this one scores nothing.` : `Your next ${KIND_NAME[kind].one} scores nothing here.` };
   }
+  const falls = d === null ? null : dropsStamp(mech.line.spot.trick, d.symbols[h.tier > 0 ? 1 : 0] ?? {});
+  if (falls !== null) return falls;
   const share = mech.line.worn[String(h.uid)];
   if (share !== undefined) return { glyph: "stale", says: shareSign(share), line: againLine(share, mech.line.wornBefore.includes(String(h.uid)) ? "line" : "turn") };
   if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null, line: "In your hand as your turn ends, it is eaten." };
@@ -646,16 +660,6 @@ export function Fight(props: Props) {
   const touched = useRef(false);
   /** The card the press under way went down on: its click is that card's, whatever has come under the pointer by then. */
   const pressed = useRef<number | null>(null);
-  // A press that lifted a card into a drag is no click on it: the release over its own slot (a drag let go back over
-  // the hand) played the card it sprang back to (T7 r5, the fight unit's regression).
-  const liftedSincePress = useRef(false);
-  useEffect(
-    () =>
-      drags.subscribe(() => {
-        if (drags.get()?.from === ZONE.hand) liftedSincePress.current = true;
-      }),
-    [],
-  );
   const dragged = useSyncExternalStore(drags.subscribe, draggedFromHand, draggedFromHand);
   const lineHeld = useSyncExternalStore(drags.subscribe, draggingLine, draggingLine);
   const over = useSyncExternalStore(drags.subscribe, dragOver, dragOver);
@@ -766,8 +770,7 @@ export function Fight(props: Props) {
     if (h === undefined) return;
     if (choice !== null) return button?.click();
     // A finger's tap on a card that shows no words brings it up first, and no tap on one plays it (the shell's hand).
-    const did = clickOnCard({ lifted: liftedSincePress.current, touch: touched.current, spine: lies.row.spots[0]!.narrow, aimed: aim === h.uid, plays: playsOf(m.legal, h.uid), feeds: feedOf(m.legal, h.uid) !== null });
-    liftedSincePress.current = false;
+    const did = clickOnCard({ touch: touched.current, spine: lies.row.spots[0]!.narrow, aimed: aim === h.uid, plays: playsOf(m.legal, h.uid), feeds: feedOf(m.legal, h.uid) !== null });
     if (touched.current && did.t !== "none") on.finger(e);
     if (did.t === "pick") pick(h.uid);
     else if (did.t === "show") send({ kind: "local", msg: { t: "aim", card: h.uid } });
@@ -838,6 +841,7 @@ export function Fight(props: Props) {
                 <PaysHere traits={e.traits} />
                 {debtOn(mech, uid) !== null && <Asks debt={debtOn(mech, uid)!} then={would?.then.debts[String(debtOn(mech, uid)!.id)] ?? null} px={20} style={OVER_HIM} />}
                 <FallsMark falls={fallsWith(would, uid)} size={24} />
+                <HitMark more={hitsMore(would, uid)} size={26} />
               </span>
             )}
             <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} then={runs.get(uid)} plate={aimed} name={name(uid)} rect={healthRect(f.plate, f.feet.x, besideHealth(aimed))} high={l.kerb.stone} low={low} clear actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
@@ -849,10 +853,11 @@ export function Fight(props: Props) {
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} says={teach} />}
       {mech !== null && <Line line={mech.line} then={would?.then.line ?? rides} gets={gets} same={looksAt} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={17} />} cards={stayOn(lineChips(mech.line, o, m.wiped), would == null ? rides : null)} turn={o.turn} rect={l.line} asksAt={l.hero.feet.x + l.hero.height * 0.5} to={l.hero.plate.x + l.hero.plate.w} gripSaid={speaksOfGrip(held.hand)} dealt={dealt} land={act} blocked={blocked} />}
-      {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} fresh={fresh} art={(uid) => cardArt(o, uid)} />}
+      {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} fresh={fresh} art={(uid) => cardArt(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} />}
+      {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} />}
       {mech !== null && dealt && <NextIn line={mech.line} room={nextIn.room} style={{ right: nextIn.right, top: TOP_LINE }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} />}
@@ -904,7 +909,6 @@ export function Fight(props: Props) {
           onPointerDownCapture={(e) => {
             touched.current = e.pointerType === "touch";
             pressed.current = lies.under(e, touched.current);
-            liftedSincePress.current = false;
             if (!touched.current || lies.row.spots[0]?.narrow === true) on.pressing();
           }}
           onPointerDown={(e) => {

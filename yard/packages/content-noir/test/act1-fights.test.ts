@@ -925,7 +925,7 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
     const s = at("night_court", ["jab", "jab", "jab", ...GUMSHOES]);
     const up = (x: GameState) => legalActions(noir, x).some(({ action: a }) => a.t === "play" && a.target === enc(x).enemies[0]!.uid);
     expect(up(s)).toBe(false);
-    expect(see(s).enemies[0]!.traits?.map((t) => t.name)).toEqual(["The sergeant is watching"]);
+    expect(see(s).enemies[0]!.traits?.map((t) => [t.name, t.says])).toEqual([["The sergeant is watching", "You can't hit her until you have filled “June's story”."]]);
     const told = edit(s, (c) => { for (const st of progressSteps(enc(c).progress)) if (st.key === "junes_story") { st.placed = 9; st.filled = true; } });
     expect([up(told), see(told).enemies[0]!.traits ?? []]).toEqual([true, []]);
   });
