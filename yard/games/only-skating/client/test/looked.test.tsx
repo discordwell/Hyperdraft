@@ -45,7 +45,7 @@ import { DEBT, DEBT_EV } from "../../mechanics/types.ts";
 import { heldOf } from "../../mechanics/line/fit.ts";
 import type { DebtRun } from "../../mechanics/types.ts";
 import { edit, fightOf as fightIn, lineIn, read } from "../../test/helpers/fight.ts";
-import { FINAL_NAMES, art } from "../art.tsx";
+import { FINAL_NAMES, art, look } from "../art.tsx";
 import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
@@ -57,8 +57,6 @@ import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
 import { godsOfRun } from "../turn.tsx";
 import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, lineData, owing as owingRun, tricksOf } from "./pack.tsx";
 import { saidAt } from "../slice.tsx";
-import { FIGURE_INKS } from "../skin.tsx";
-import { standIn } from "../standins.tsx";
 import { JUST_IN, WAITS_CHIP, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
 import { viewsOf } from "../laid.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
@@ -472,10 +470,10 @@ describe("the pages between fights", () => {
 describe("the stand-in pictures", () => {
   // Regression (2026-12-24, the new bodies): on a slow line the introduction, a scene and a card had the old drawn Scuff and whoever spoke
   // with her in them until the picture was here, which had them as they are now.
-  it("are without her for a picture that is on its way", () => {
-    const coat = `"${FIGURE_INKS.verdigrisDeep}"`, size = { w: 400, h: 225 };
-    expect(standIn("hero", "idle")).toContain(coat);
-    for (const name of FINAL_NAMES.filter((n) => /^(scene|panel|card|char)\./.test(n))) expect(art.standIn(name.replaceAll(".", "/"))(size).includes(coat), name).toBe(false);
+  it("have nobody in them: whose picture is on its way has an empty place", () => {
+    const size = { w: 400, h: 225 }, empty = (key: string) => !/<(path|polygon|circle|rect|g)\b/.test(art.standIn(key)(size));
+    for (const key of ["hero", "player~spin", "mentor", "villain", ...Object.keys(game.content.enemies).map(look.figureArt)]) expect(empty(key), key).toBe(true);
+    for (const name of FINAL_NAMES.filter((n) => /^(scene|panel|char)\./.test(n))) expect(empty(name.replaceAll(".", "/")), name).toBe(true);
   });
 
   // Screen 9: Marble and Bell-Metal Bearings were one picture, offered side by side.
