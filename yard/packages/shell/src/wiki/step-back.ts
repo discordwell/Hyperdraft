@@ -7,7 +7,7 @@
 // small framed picture on the shelf of tabs, and pressing it puts one back."
 //
 // It takes nothing of the shell's stores: a client of its own hands in its own box and its own clock (StepBack.tsx is the
-// shell's, packages/client/src/shared/wiki/Frame.tsx Harrow's).
+// shell's, and packages/client has one of its own).
 
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";

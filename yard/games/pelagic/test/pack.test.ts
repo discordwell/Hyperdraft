@@ -29,8 +29,10 @@ function typist(n: number): () => number {
 
 /** The pack with health enough that no fight is lost, and hunters a player who picks at random can sink, the body that rises
  *  too, so that he still sees every act: a frenzied hunter takes every body he has each turn, which would end the fight for
- *  anybody else. A rule that small strikes never get past has the same answer, and is left off. */
-const SHUTS: ReadonlySet<string> = new Set(["wards", "lights", "tall"]);
+ *  anybody else. A rule that small strikes never get past has the same answer, and is left off, and so is the Sea Lion's: he takes
+ *  a card a turn, and from one who cannot lose he has them all before he is hurt enough to drop them. The hunter that is healed by
+ *  each of hers it sinks is healed faster than he strikes it, once No Vacancy has left him one place. */
+const SHUTS: ReadonlySet<string> = new Set(["wards", "lights", "tall", "steals", "feeds"]);
 const sturdy = (g: Game): Game => {
   const enemies = Object.fromEntries(
     Object.entries(g.content.enemies).map(([k, e]) => {
@@ -182,9 +184,9 @@ describe("an act's two bosses", () => {
     }
   });
 
-  it("the sims can force either, by the flag that sets one of the content's paths", () => {
+  it("the sims can force either of two, by the flag that sets one of the content's paths", () => {
     const forced = (g: Game, path: string) => applyOverrides(g, { tuning: [], content: [parseOverride(path)] });
-    for (const [g, path, who] of [[game, "acts.1.boss.fallback=boss_2b", "boss_2b"], [both, "acts.1.boss.fallback=boss_2b", "boss_2b"], [both, "acts.1.others.bosses.0.fallback=boss_2", "boss_2"]] as const)
+    for (const [g, path, who] of [[both, "acts.1.boss.fallback=boss_2b", "boss_2b"], [both, "acts.1.others.bosses.0.fallback=boss_2", "boss_2"]] as const)
       for (const n of [1, 2, 3, 4, 5]) expect([path, waits(forced(g, path), start(forced(g, path), n))[1]]).toEqual([path, who]);
   });
 
@@ -195,6 +197,6 @@ describe("an act's two bosses", () => {
 
   it("each leaves its own two keepsakes", () => {
     const left = (key: string): readonly string[] => Object.values(game.content.relics).flatMap((r) => (r.place?.at === "case" && r.place.cases.includes(fightId(key)) ? [r.name] : []));
-    expect(["boss-1", "boss-1b", "boss-1c", "boss-2", "boss-2b"].map(left)).toEqual([["Bill Chip", "Torn Sail"], ["Silky's Tooth", "White Glove"], ["Long Whisker", "Stolen Catch"], ["Scrap of Glim's Light", "Glim's Rod"], ["Rolled-Up Arm", "Yellow Bell"]]);
+    expect(["boss-1", "boss-1b", "boss-1c", "boss-1d", "boss-2", "boss-2b", "boss-2c", "boss-2d"].map(left)).toEqual([["Sword Tip", "Torn Sail"], ["Silky's Tooth", "White Glove"], ["Long Whisker", "Stolen Catch"], ["Blue String", "Pink Sail"], ["Scrap of Glim's Light", "Glim's Rod"], ["Rolled-Up Arm", "Yellow Bell"], ["Black Eyelid", "Lemon Lamp"], ["Torn Ring", "Stray Spark"]]);
   });
 });

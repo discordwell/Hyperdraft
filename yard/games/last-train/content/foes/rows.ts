@@ -51,8 +51,8 @@ export type FoeRow = {
 };
 /** What a foe goes on: rails of its own, the road beside the line, the water, or the sky. */
 export type Ground = "rails" | "road" | "water" | "sky";
-/** `tall`: how many times as tall as other foes. */
-export type Stands = { readonly tall: number; readonly on: Ground };
+/** `tall`: how many times as tall as other foes. `under`: it stands under her engine, and a train of its own goes under hers (client/rail/copies.ts). */
+export type Stands = { readonly tall: number; readonly on: Ground; readonly under?: true };
 export type FoeRows = Readonly<Record<string, FoeRow>>;
 
 /** A hit on Daisy, and one on a carriage. */

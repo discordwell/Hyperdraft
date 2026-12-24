@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as rules from '../shadow/rules.mjs'
+import { M } from './chairs.mjs'
 
 test('he counts on the flights that Scramble will bring, and on no others', () => { // they came by the order of his deck, he had guessed at another, and gave no orders at all: "cannot card:1.s2:1" (the lead, 2026-12-23)
   const holds = (s, turn, ...ids) => { s.him.hand = ids.map((id, i) => ({ uid: `${turn}.${i}`, id })) }; let brought = 0
@@ -37,4 +38,15 @@ test('he does not order a swing that the dark mass is sure to stop', () => { // 
     const s = rules.start(seed, 'match.deadstop'); s.mass = [21, 15]; s.rubble = []; Object.assign(s, { x: 22, y: 21, face: 3, turn: 7 }); Object.assign(s.him, { x: 25, y: 13, face: 1, helm: null, speed: 2 })
     assert.ok(rules.step(s, 'his').state.him.helm?.by !== 1, `seed ${seed}: he swings to starboard, where the mass is`)
   }
+})
+
+test('with no small ship left he still turns on her what he has, also when he is lost as things stand', () => { // every plan in which he was lost was worth the same to him, and the shortest was the best: with cards in his hand and guns loaded he gave no order (by hand, 2026-12-24)
+  let turns = 0
+  for (const id of ['fuse', 'fullside', 'heldfire', 'sealed']) for (const seed of [1, 2, 3]) {
+    const s = rules.start(seed, `match.${id}`), h = s.him, none = (l) => l.filter((c) => !M.isShip(c)); Object.assign(h, { ships: [], lights: 1, bays: Array(6).fill(null), deck: none(h.deck), pile: [], hand: [{ uid: 'a', id: 'gun' }, { uid: 'b', id: 'torpedo' }, { uid: 'c', id: 'seal' }] })
+    Object.assign(s, { rubble: [], torps: [0, 1, 2, 3, 4, 5].map((i) => ({ id: 900 + i, kind: 'torpedo', card: 'torpedo', mine: 1, x: h.x, y: h.y, face: i % 4, n: 9, run: 3, turns: 0, hull: 1 })) }) // whatever he does, he does not live through this turn
+    const t = rules.step(s, 'his').state; if (rules.step(t, 'end').state.over !== 'won') continue
+    turns++; assert.ok(t.him.orders < t.him.crew, `${id}, seed ${seed}: no order`); assert.ok(!t.him.seal, 'and does not hide')
+  }
+  assert.ok(turns > 6, `lost in ${turns} of 12`)
 })

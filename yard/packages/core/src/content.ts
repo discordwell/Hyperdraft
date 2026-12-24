@@ -1060,6 +1060,12 @@ export type FenceDef = {
   readonly relics: number;
   /** How many of them are always relics only the shop sells (rarity `fence`), while any is left to sell; the others are then never one. Absent: any relic may be any. */
   readonly ownRelics?: number;
+  /**
+   * What one of its relics costs, always a common one, the first after those only the shop sells; the others are any, at
+   * their rarity's price (Last Train, its test players, 2026-12-24: most shops of its first act sold no fitting the purse
+   * could pay). It stands on the shelf as they do. Absent: every relic costs its rarity's price.
+   */
+  readonly cheapRelic?: number;
   readonly halfPrice: number;
   readonly secondShelf?: SecondShelf;
   /**

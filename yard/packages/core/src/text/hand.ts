@@ -32,7 +32,7 @@
 // rule too.
 
 import type { CardUid, EnemyUid } from "../ids.ts";
-import type { Op } from "../ops.ts";
+import type { Effect, Op } from "../ops.ts";
 import type { EffectCtx } from "../state.ts";
 import type { EncSim, EventLog, LandedHit, TextCtx } from "../rules.ts";
 import { cloneState } from "../engine/clone.ts";
@@ -83,12 +83,13 @@ export function partsNow(es: EncSim, uid: CardUid): (part: number) => EncSim {
 
 /**
  * The same as text contexts, for a module that words its cards itself: who plays, whether a number can still be told
- * (`countsUnknown`), and the only enemy there is as the target, where there is one alone.
+ * (`countsUnknown`), and the only enemy there is as the target, where there is one alone. `effect`: what the module would
+ * make of the card's own as it is played (mechanic.ts `playing`), where that is another.
  */
-export function partsInHand(es: EncSim, uid: CardUid): PartCtx {
+export function partsInHand(es: EncSim, uid: CardUid, effect?: Effect): PartCtx {
   const face = faceNow(es, uid);
   const [only, ...others] = face !== null && needsTarget(face) ? targetsOf(es, uid, face) : [];
-  return playParts(es, uid, only !== undefined && others.length === 0 ? only : null);
+  return playParts(es, uid, only !== undefined && others.length === 0 ? only : null, effect);
 }
 
 /**
@@ -97,7 +98,7 @@ export function partsInHand(es: EncSim, uid: CardUid): PartCtx {
  * part the attacks it landed. The copy's hidden parts are drawn again from
  * public information, so nothing it reads is hidden.
  */
-function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
+function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null, made?: Effect): PartCtx {
   const state = cloneState(es.state, es.game);
   redrawPiles(state, SCREEN_SEED);
   // During the play only the card's own hits are attacks (rule 64): a relic's or a Habit's damage is not.
@@ -125,7 +126,7 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
   const { face, ctx } = startCardPlay(sim, uid, target);
   // The effect the play runs (a relic's scry after a Drink card's, form F6): its printed parts come first, so each is read
   // as the play reads it.
-  const effect = playedEffect(sim, face);
+  const effect = made ?? playedEffect(sim, face);
   const at: TextCtx[] = [];
   // A module's step of the play may have ended the fight before the card's own words.
   let unknown = sim.enc.outcome !== null;

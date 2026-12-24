@@ -1124,7 +1124,7 @@ Station WHRW, on the Ledger's roof · plate `case/the_roofs`
 
 *The announcer is crying, and he can't stop reading out your cards.*
 
-- **Says:** "He reads your dearest card out on the air: you can't play it this turn. You can still spend it." Beside End Turn: "Spend what he reads".
+- **Says:** "As you draw your hand, he reads its dearest card out on the air: you can't play it this turn. You can still spend it." Beside End Turn: "Spend what he reads".
 - **Who:** Guy Merrill, announcer, 75, never swings. Each turn he reads out the dearest card in your hand. Beat him, and the voice goes on without him, two cards a turn, because it no longer stops for breath. An Usher now, and a Lamplighter on T4 who has come for the name on the air: 12 a turn, *answer: lips*. On Hard he stands there from the start and nobody comes after him: 33 a turn from T2, so each turn the lips the first step asks for are a part of the case or a turn without him. There the Usher and Merrill have half as much health again, so one full hand fells neither and somebody still stands on T3.
 - **Asks:** *Read them something else*, book or lips 5, and *Cut the tower*, key or boot 4. On Hard 6 and 4, and then *Take the list from him*, book or lips 3; there each opens the turn after the one before it is done and nothing goes on it before, so the case takes three turns at least.
 - **Pays:** 16 to 24 gold, a card, and the hymn, a chant for the kit.

@@ -74,6 +74,20 @@ export const glow: Scenes = {
     const turn = (id: string, from: number) => Array.from({ length: 6 },(_,i) => `<use href="#${id}" transform="translate(800 400) scale(1.3 1) rotate(${from+i*60})"/>`).join('')
     return `<defs><g id="petal">${petal}</g><g id="bud">${animal('fry','blue',262,0,350)}</g></defs>` + turn('petal',0) + turn('bud',0) + shape(ring(800,400,112,94),coat('#d8f27a','#fbffd0')) + path([0,1,2,3,4,5,6].map(i => ring(Math.round(800+(i && 56)*Math.cos(i*1.05)),Math.round(400+(i && 46)*Math.sin(i*1.05)),13)).join(''),'#6e9a2a')
   })()),
+  // The smallest of them swims off with the biggest smile, and somebody behind it feels his gums.
+  trade_teeth: () => {
+    const grey = coat('#7f9aa8','#e8efe6'), dark = coat('#5f7a8a'), gum = '#e58aa0', tooth = (x: number, y: number, a: number, h: number) => at(x,y,path(`M-25 4Q-17 -${h*.6} 3 -${h}Q17 -${h*.5} 25 4Z`,p.foam,line(),9),a)
+    // A jaw is two bows hinged at their ends, seen from the side and a little from the front, its teeth inward.
+    const bow = (s: 1 | -1) => shape(s < 0 ? 'M-250 30C-250 -190 -90 -290 110 -280C250 -270 330 -190 330 -110Q290 -90 262 -120C230 -190 140 -214 60 -206C-70 -196 -160 -110 -168 40Z' : 'M-250 -10C-250 190 -100 270 90 262C240 256 340 190 350 100Q310 76 280 106C240 170 150 194 60 186C-70 176 -160 100 -168 -20Z',coat('#f4e6c4','#cfae86'))
+    const uppers = ([[-150,-38,76,58],[-120,-104,56,66],[-62,-158,36,72],[10,-190,14,76],[88,-200,-4,76],[164,-180,-22,68],[226,-142,-40,56]] as const).map(([x,y,a,h]) => tooth(x,y,a+180,h)).join('')
+    const lowers = ([[-146,50,102,54],[-108,112,124,60],[-46,156,146,64],[28,178,166,66],[108,178,186,64],[184,156,204,58],[244,118,222,48]] as const).map(([x,y,a,h]) => tooth(x,y,a+180,h)).join('')
+    return scene(['#bfe58c','#6fb97a','#2f7d5f'],beams(1000,1200,7) + light(1120,380,640,470,p.core,.95) +
+      // The shark: his mouth has gone soft, and the tip of a fin is in it.
+      shape('M-60 60C120 40 330 60 470 170Q590 260 580 330Q520 400 400 420L360 520Q250 610 -60 640Z',grey) + shape('M60 90L10 -80Q130 -40 210 74Z',dark) + path('M584 330Q470 392 330 392Q210 390 170 430Q210 520 330 520Q400 500 420 430Q520 400 584 330Z','#8f3f57',line(),12) +
+      stroke('M560 346Q470 402 330 404Q236 404 200 432',gum,30) + stroke('M214 474Q290 512 372 484',gum,30) + eye(390,232,50,[.34,.3],p.cream) + stroke('M330 164Q390 138 450 176',line(),20) +
+      shape('M60 800C80 660 170 560 300 480Q352 452 372 480Q384 512 340 548C260 620 230 700 220 820Z',dark) + stroke('M30 250Q60 330 30 410M90 240Q124 330 90 430',line(),13,.6) +
+      at(1210,392,bow(-1) + uppers + bow(1) + lowers,6,1) + animal('fry','blue',826,410,540,-4) + stroke('M968 474Q1010 500 1050 470',line(),13) + stroke('M560 610Q640 640 700 610M600 690Q680 716 750 680',p.foam,18,.7) + bubbles([1010,120,26],[1060,64,16],[700,190,20]))
+  },
   // Small fish in the shape of a big one, and it has turned round.
   the_shoal_turns: () => {
     // The big fish's back above the middle line and its belly below it, by x: tail, wrist, body, nose.

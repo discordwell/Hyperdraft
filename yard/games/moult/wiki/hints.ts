@@ -94,7 +94,7 @@ export const hints: Hints = {
     {
       name: "Using the old shell",
       lines: [`A big moult leaves a big old shell. ${card("topple")} does all the Shell in it as damage to every foe, ${card("stand")} puts it in front of you to take the hits, and ${card("climb")} puts it back on you. Use it before you moult again, because the next one takes its place. ${relic("kettle")} and ${relic("lodger")} both use it up, so one of them is enough.`],
-      cards: ["topple", "stand", "climb", "rope", "clout", "claw", "inside"],
+      cards: ["topple", "stand", "climb", "rope", "clout", "claw", "inside", "loaded"],
       relics: ["broom", "kettle", "lodger"],
     },
   ],

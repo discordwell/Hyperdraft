@@ -118,7 +118,7 @@ export function Herself(props: { readonly model: Model; readonly hers: Hers; rea
           <Cells of={she} cell={cell} />
         </span>
       )}
-      <Plate plate={moving({ figure: HERO, hp, maxHp: max, block: 0, owner: "hero", statuses: [], intent: null, tip: heroSaid(hp, max).line }, phone ? PHONE.u : 1)} name="Wren" rect={plate} clear emptyRow={false} style={{ ...plateInks(phone), pointerEvents: "auto" }} {...(phone ? { u: PHONE.u } : {})} />
+      <Plate plate={moving({ figure: HERO, hp, maxHp: max, block: 0, owner: "hero", statuses: [], intent: null, tip: heroSaid(hp, max).line }, phone ? PHONE.u : 1)} name="Wren" rect={plate} clear tall style={{ ...plateInks(phone), pointerEvents: "auto" }} {...(phone ? { u: PHONE.u } : {})} />
     </div>
   );
 }

@@ -74,8 +74,10 @@ export type FoeAttack = { readonly amount: number; readonly times: number; reado
  * What a foe's word to a module lands for where its number is a hit's (`Mechanic.enemyOp.hit`): `n`, before any status
  * counts. `now`: it is that one hit on the player as the fight stands, and the intent shows a hit (last-train: 2 for each
  * loaded carriage); else the intent keeps the word, its number the hit's (a brake thrown for 40 from the front carriage only).
+ * `says`: its clause as the fight stands, given what it lands for with every status counted, where the word alone does not
+ * tell it (last-train: a bet on damage, and later in the fight on Block). Absent: `enemyOp.text`.
  */
-export type WordHit = { readonly n: number; readonly now: boolean };
+export type WordHit = { readonly n: number; readonly now: boolean; readonly says?: (lands: number) => string };
 
 /**
  * A foe's attack as a module sizes it (`FoeRules.attack`); `flags`, where given, are its words in place of the move's.
@@ -603,6 +605,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * count in `afterDraw`. Defining then risk, the risk module's under the L62 comparison.
      */
     readonly cardDrawn?: (es: EncSim, s: S, card: CardUid) => void;
+    /** Once a scry is done, its cards back where they were put, before what waits for one happens. */
+    readonly scried?: (es: EncSim, s: S) => void;
     /** After a card's text has finished and the card has left play, with the foe it went to: a foe that counts cards. */
     readonly cardDone?: (es: EncSim, s: S, card: CardUid, target: EnemyUid | null) => void;
     /**
@@ -1054,8 +1058,9 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /**
    * The words of a relic this module reads by its id, from its data (RelicDef.mech; ask delve A3-relic-words), or null
    * for a relic it leaves to the chassis. Every screen that words a relic reads them in place of its passives' words.
+   * `run`: the run it is held in or offered to, for words that say what it comes to there; absent, the relic by itself.
    */
-  readonly relicText?: (game: Game, relic: RelicDef) => string | null;
+  readonly relicText?: (game: Game, relic: RelicDef, run?: RunState) => string | null;
   /**
    * The game's word for a card's tier (X4c; ask T4-tier-word): delve's slate, bluesilver, salt-iron, roots-metal. A card
    * then reads by the word, "Pick (bluesilver)", with no "+" (core observe.ts `tierMark`, the one reading of every
@@ -1409,6 +1414,14 @@ export function runCardDrawn(es: EncSim, card: CardUid): void {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.cardDrawn;
     if (hook !== undefined) ask(es, m, "cardDrawn", hook, card);
+  }
+}
+
+/** As a scry is done (`hooks.scried`). */
+export function runScried(es: EncSim): void {
+  for (const m of modulesOf(es.game)) {
+    const hook = m.hooks.scried;
+    if (hook !== undefined) ask(es, m, "scried", hook);
   }
 }
 
@@ -2140,8 +2153,9 @@ export function mechEnemyOpHit(es: EncSim, op: { readonly id: MechanicId; readon
 }
 
 /** The module's words for an enemy's `mech` operation, a clause: as written, or in play at the n it shows (`n`) and what a word whose number is a hit's lands for (`lands`). An enemy's takes a whole number (the module words it). */
-export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, now?: { readonly n: number; readonly lands?: number }): string {
+export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, now?: { readonly n: number; readonly lands?: number; readonly says?: WordHit["says"] }): string {
   if (typeof op.n !== "number") throw new Error(`an enemy's mech operation ${op.id}.${op.ev} takes a whole number, not an amount per a count`);
+  if (now?.says !== undefined && now.lands !== undefined) return now.says(now.lands);
   return enemyOpOf(game, op.id).op.text(op.ev, now?.n ?? op.n, now?.lands);
 }
 
@@ -2368,9 +2382,9 @@ export function mechCardHead(game: Game, card: CardDef, tier: number, now?: Card
 }
 
 /** A relic's words from the module that reads it (Mechanic.relicText), the defining module's first, or null. */
-export function moduleRelicText(game: Game, relic: RelicDef): string | null {
+export function moduleRelicText(game: Game, relic: RelicDef, run?: RunState): string | null {
   const { defining, risk } = game.rules.mechanics;
-  return defining.relicText?.(game, relic) ?? risk?.relicText?.(game, relic) ?? null;
+  return defining.relicText?.(game, relic, run) ?? risk?.relicText?.(game, relic, run) ?? null;
 }
 
 /** The game's word for a tier from the first module that words tiers (X4c), or null: the chassis marks it with "+". */

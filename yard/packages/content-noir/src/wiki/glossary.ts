@@ -74,7 +74,7 @@ export const glossary: readonly WikiTerm[] = [
   // Enemies and the room
   { id: "intent", name: "Intent", kind: "term", canonical: "intent", short: "What an enemy or the Scene will do on the next enemy turn, shown as a glyph and a number.", forms: ["intents?"], rules: [46, 47, 155] },
   { id: "scene", name: "Scene", kind: "term", short: "The room itself. It shows an intent each turn and acts after the enemies; cards cannot target it.", forms: ["Scenes?"], rules: [49, 51] },
-  { id: "just-in", name: "Just in", kind: "term", short: "An enemy that came in during your turn: it sits out the next enemy turn, and its intent is its move for the turn after.", forms: ["just in"], rules: [54] },
+  { id: "just-in", name: "Just in", kind: "term", glyph: "justIn", short: "An enemy that came in during your turn: it sits out the next enemy turn, and its intent is its move for the turn after.", forms: ["just in"], rules: [54] },
   { id: "wave", name: "Wave", kind: "term", glyph: "arrive", short: "A group of a case's enemies. Later waves come in on their turn, when a step calls them, or when the room is cleared.", forms: ["waves?"], rules: [176, 177, 178, 180] },
   { id: "tell", name: "Tell", kind: "term", short: "The turn before a wave comes in, the screen shows who comes, how many and from where.", forms: ["tell"], rules: [179] },
   { id: "bystander", name: "Bystander", kind: "term", short: "Someone in the picture who is not in the fight, or an enemy waiting for its wave. Nothing targets, hits or counts one.", forms: ["bystanders?"], rules: [184] },

@@ -14,6 +14,8 @@ import type { HandRules } from "../hand-row.ts";
 import { handRules, layoutOf } from "../table.tsx";
 import { drawnBox } from "./hand-boxes.ts";
 
+/** The focus as the keys bring it. */
+const KEYS = { target: { matches: () => true } as unknown as HTMLElement };
 let on: ReturnType<typeof useHandOn>, lies: HandLies, holds: (cards: readonly number[]) => void;
 /** The hand's row in a fight in a window that large: its room and its rules. */
 function rowIn(w: number, h: number): { readonly room: number; readonly rules: HandRules } {
@@ -88,7 +90,7 @@ it("a card a key brings up leaves the one under the resting pointer where it is,
           await hand(n, row);
           const x = middle(rest);
           await goes(x);
-          await act(async () => on.focused(key + 1));
+          await act(async () => on.focused(key + 1, KEYS));
           const what = `${key + 1} of ${n} up while the pointer rests on ${rest + 1} at ${w} by ${h}`, large = drawnBox(lies, key);
           expect(up(), what).toBe(key + 1);
           expect(drawnBox(lies, rest).x, what).toBe(lies.row.spots[rest]!.x);
