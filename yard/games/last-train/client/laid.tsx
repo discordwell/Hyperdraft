@@ -63,7 +63,8 @@ export function liftLaid(e: PointerEvent, o: { readonly card: number; readonly f
     card: o.rect,
     away: true,
     blocked: o.blocked,
-    over: (x, y) => nameOf(laidTo(o.places, x, y)),
+    // Its own middle says where it is, wherever it was taken hold of (the owner, 2026-12-24).
+    over: (_x, _y, middle) => nameOf(laidTo(o.places, middle.x, middle.y)),
     onDrop: (_, over) => {
       const act = laidAct(o.card, readName(over));
       if (act === null) return "none";
@@ -73,13 +74,18 @@ export function liftLaid(e: PointerEvent, o: { readonly card: number; readonly f
   });
 }
 
-/** The laid card under the pointer, at the size it has on its carriage: `face` is what is drawn there. */
-export function LaidGhost(props: { readonly face: (card: number) => ReactNode }) {
+/**
+ * The laid card under the pointer, at the size it has on its carriage: `face` is what is drawn there, with the number of
+ * the carriage it is over. Over one that takes it, it lies on it already (`on`, the place of a carriage's small card; the owner, 2026-12-24).
+ */
+export function LaidGhost(props: { readonly face: (card: number, over: number | null) => ReactNode; readonly on: (flatcar: number) => Rect }) {
   const d = useSyncExternalStore(drags.subscribe, drags.get, drags.get);
   if (d === null || !d.from.startsWith(LAID)) return null;
+  const to = readName(d.over);
+  const lies = to.to === "carriage" ? props.on(to.flatcar) : null;
   return (
-    <div data-drag-ghost={d.uid} aria-hidden="true" style={{ position: "absolute", left: d.x - d.grab.x, top: d.y - d.grab.y, width: d.w, height: d.h, zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)" }}>
-      {props.face(d.uid)}
+    <div data-drag-ghost={d.uid} data-lies={lies === null ? undefined : ""} aria-hidden="true" style={{ position: "absolute", left: lies?.x ?? d.x - d.grab.x, top: lies?.y ?? d.y - d.grab.y, width: d.w, height: d.h, zIndex: "var(--z-flight)", pointerEvents: "none", transform: lies === null ? "rotate(-3deg)" : undefined }}>
+      {props.face(d.uid, to.to === "carriage" ? to.flatcar : null)}
     </div>
   );
 }

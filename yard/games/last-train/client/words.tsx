@@ -7,6 +7,7 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { terms } from "../wiki/terms.ts";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import type { Miss, Step } from "./lesson.ts";
+import type { PaidByEnergy } from "./shape.tsx";
 
 /** What each kind of card means, by the kind's word as a face shows it: its kind tag's tooltip. */
 export const KINDS: Readonly<Record<string, string>> = {
@@ -77,9 +78,15 @@ export const burnsLine = (n: number): string => (n === 0 ? "" : `\nYour boiler b
 const GIVEN: Readonly<Record<string, (n: string) => string>> = { hit: (n) => `${n} damage`, guard: (n) => `${n} Block`, draw: (n) => (n === "1" ? "1 card next turn" : `${n} cards next turn`), energy: (n) => `${n} energy next turn`, heat: (n) => `${n} Heat` };
 const listed = (xs: readonly string[]): string => xs.join(" and ");
 
-/** The signs a pull's notch has for what it adds, in words. */
-export const givesLine = (gives: readonly { readonly glyph: string; readonly n: number; readonly sure: boolean }[]): string =>
-  `Adds ${listed(gives.map((g) => GIVEN[g.glyph]!(g.n === 0 && g.sure ? "no" : `${g.sure ? "" : "at least "}${g.n < 0 ? `\u2212${-g.n}` : g.n}`)))}.`;
+/**
+ * The signs a pull's notch has for what it adds, in words, and where it takes some away for the energy it spends, what that
+ * energy was for (`paid`). Regression (a player's look, 2026-12-24): "Adds \u22122 damage" by a Coal Scuttle read as a mistake.
+ */
+export function givesLine(gives: readonly { readonly glyph: string; readonly n: number; readonly sure: boolean }[], paid: readonly PaidByEnergy[] = []): string {
+  const names = [...new Set(paid.filter((p) => gives.some((g) => g.glyph === p.glyph && g.sure && g.n < 0)).map((p) => p.name))];
+  const why = names.length === 0 ? "" : `: ${listed(names)} ${names.length === 1 ? "does" : "do"} less with less energy left`;
+  return `Adds ${listed(gives.map((g) => GIVEN[g.glyph]!(g.n === 0 && g.sure ? "no" : `${g.sure ? "" : "at least "}${g.n < 0 ? `\u2212${-g.n}` : g.n}`)))}${why}.`;
+}
 
 /** The signs on a notch for who falls by it, in words, and that the fight is won with them (`wins`). */
 export const fellsLine = (fells: readonly string[], wins = false): string =>
@@ -92,7 +99,7 @@ export const fellsLine = (fells: readonly string[], wins = false): string =>
 
 // ---- the tutorial's lesson --------------------------------------------------------------------------------------------
 
-/** What each step of the lesson says beside its thing: one thing, in ten words at most. `rides`: a carriage activates as the turn ends. */
+/** What each step of the lesson says beside its thing: one thing, in ten words at most. `rides`: a card was laid this turn, whose carriage activates as it ends; the ones that stood activate after the foes. */
 export function lessonLine(step: Step, kind: InputKind, rides: boolean): string {
   const drag = kind === "touch" ? "Slide" : "Drag";
   switch (step) {
@@ -101,7 +108,7 @@ export function lessonLine(step: Step, kind: InputKind, rides: boolean): string 
     case "lay":
       return `${drag} a card onto a carriage. It works every turn.`;
     case "end":
-      return rides ? "Pull to END TURN: your train activates, then they hit." : "Pull to END TURN, then they hit.";
+      return rides ? "Pull to END TURN: new carriages activate, then foes hit." : "Pull to END TURN, then foes hit.";
     case "after":
       return "The health Daisy will have when this turn ends.";
     case "highball":
