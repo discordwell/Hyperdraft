@@ -74,6 +74,8 @@ interface Press {
   told?: boolean;
   /** It began on the shade of what was read: it may read the next one or pull it along, and let go it does nothing. */
   reads?: boolean;
+  /** What is held lies there already and asks for its target (a card in the fire): pulled from there, it is drawn onto it in one go. */
+  onward?: boolean;
   way: Way;
 }
 /** Whether a finger went from the first point to the last without a turn: no point lies off the line between them. */
@@ -831,6 +833,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
       id !== null && live.current.table.yours && !live.current.sent
       && live.current.moves.some((m) => m.source === id && m.why_not === null);
 
+    const laidHere = ({ hold: held, asked: q, ways: which }: typeof live.current, id: string | null, on: Element) => !!held?.source && !which && hasThings(q)
+      && held.picked.some((p) => !isUse(p)) && (id === held.source || (id === null && held.picked.includes(`place:${dataset(on, 'place')}`)));
+
     const overBoard = (e: PointerEvent) => {
       const under = document.elementFromPoint(e.clientX, e.clientY);
       return mount.contains(under) && dataset(under, 'hand') === null;
@@ -853,7 +858,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       acting.current = e.pointerId;
       opened = null;
       const id = dataset(target, 'thing');
-      const press: Press = pressed.current = { id, target, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(target, 'hand') !== null, reads: beside !== null, at: e.timeStamp, way: { from: id, points: [{ x: e.clientX, y: e.clientY }] } };
+      const press: Press = pressed.current = { id, target, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(target, 'hand') !== null, reads: beside !== null, at: e.timeStamp, onward: laidHere(s, id, target), way: { from: id, points: [{ x: e.clientX, y: e.clientY }] } };
       // A touch keeps its element until it ends; the element under it is asked for by point instead.
       if (touch && target.hasPointerCapture?.(e.pointerId)) target.releasePointerCapture(e.pointerId);
       clearTimeout(timer);
@@ -906,7 +911,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
           setRaised(over);
         }
       } else if (usable(press.id) && s.hold?.source !== press.id) pick(press.id!, 'drag', { x: press.x, y: press.y });
-      else if (usable(press.id) && s.hold?.picked.every(isUse)) setBy('drag');
+      else if (press.onward || (usable(press.id) && s.hold?.picked.every(isUse))) setBy('drag');
       else if (press.id !== null) {
         press.slid = true;
         const why = s.table.yours && !s.hold && !press.told ? refusalOf(s.moves, press.id, game.refusal) : null; // known only once the last move is back
@@ -952,7 +957,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (s.by === 'drag' && s.hold && !s.sent) {
         const spot = spotAt(e.clientX, e.clientY, true), under = dataset(document.elementFromPoint(e.clientX, e.clientY), 'thing');
         const no = spot === null ? refusedUnder(e.clientX, e.clientY) : null;
-        if (no) {
+        if (was?.onward && spot === null) {
+          setBy('click'); // it goes on asking
+          if (no) note(no.why, no.spot);
+        } else if (no) {
           drop();
           note(no.why, no.spot);
         } else if (was?.hand && spot !== null && asksFirst(s.asked.spots.get(spot))) {
