@@ -526,13 +526,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .relic-in-hand { width: 280px; }
 [data-form="phone"] .relic-in-hand .relic-ware .emblem { width: 110px; height: 110px; }
 [data-form="phone"] .picked-up { padding: 14px 16px; gap: 12px; }
-/* Everybody who tells it another way (Tellers.tsx), a signature under one who has signed. */
-.folder { display: grid; grid-template-columns: repeat(4, max-content); gap: 8px; }
-button.filed { position: relative; width: 48px; height: 48px; min-height: 0; padding: 0; background: var(--ink); border: var(--stroke-hair) solid var(--line); overflow: visible; }
-button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: var(--spot); }
-.front .filed { width: calc(78px * var(--k)); height: calc(78px * var(--k)); }
-.filed-face { display: block; width: 100%; height: 100%; overflow: hidden; }
-.filed[data-seen="false"] .filed-face { filter: brightness(0); opacity: 0.7; }
+/* A signature under whoever has signed (Tellers.tsx). */
 .filed-signed { position: absolute; left: -4%; bottom: -14%; width: 112%; height: 37%; color: var(--paper); filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
 /* Room 9 out of the dark: the bulb catches, goes, and holds. A press goes on through it. */
 .bulb-on { position: absolute; inset: 0; z-index: 2; pointer-events: none; animation: bulb-on calc(620ms * var(--pace)) step-end both; }

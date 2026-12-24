@@ -26,6 +26,7 @@ import { ActionButton } from "../../shared/ui/Button.tsx";
 import type { ShareBox } from "../../shared/assets/catalog.ts";
 import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
+import { EnemyFace } from "../../shared/ui/Face.tsx";
 import { Calls } from "../../shared/ui/Calls.tsx";
 import { DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
 import { DeckSlip, HisThings, Kept, LeafSays, Owed, TellerPhoto, useHis } from "../../shared/ui/His.tsx";
@@ -621,6 +622,8 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   // Who has something to sell stands at the glass himself, before whoever brought a lead (it is on the map and in the file).
   const glass = board.door !== undefined && today.says === null ? null : today.glass;
   const visited = glass !== null || board.door !== undefined;
+  // On the act's last day the door goes to one man, and nothing else on it says to whom.
+  const boss = visited || obs.run.day !== DAYS_PER_ACT || way === null ? null : (board.ahead?.people.boss.who?.enemy ?? null);
   // He is his offer, and the door he stands at with him: the way out is then the map on the wall. Regression (a player's
   // first half hour, 2026-12-23): a press on the man behind the glass opened the map, and only the paper what he has.
   const his = door !== undefined && way === null;
@@ -666,6 +669,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         <span style={{ position: "absolute", inset: 0, filter: OFFICE_GRADE[act], pointerEvents: "none" }}>
           <ShakingPhone ring={telephone ? rings : 0} act={act} />
           <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={glass} visitor={board.door?.by ?? null} lamp={lamp ? propRect(layout, pic, "landing_lamp") : null} act={act} comes={newDay === null ? null : newDay.from + NEW_DAY.face} />
+          {boss !== null && <BossAtDoor enemy={boss} pane={inPic(pic, layout.doorGlass)} act={act} />}
           {act !== 3 && <Prop id="blotter" pic={pic} act={act} layout={layout} />}
           {today.props
             .filter((p) => p !== "landing_lamp")
@@ -803,6 +807,17 @@ function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; 
         </span>
       )}
       <DoorLetters />
+    </span>
+  );
+}
+
+/** His face on the glass as it stood over the act's days (CityMap.tsx `AheadFace`): the door goes to him today. A first player's evening, 2026-12-24: the second act's last door showed nobody. */
+function BossAtDoor(props: { readonly enemy: string; readonly pane: Rect; readonly act: number }) {
+  const { x, y, w, h } = props.pane;
+  const size = 0.56 * w;
+  return (
+    <span className="hub-pic" data-door-boss={props.enemy} style={{ ...pos({ x: x + (w - size) / 2, y: y + 0.66 * h - size / 2, w: size, h: size }), pointerEvents: "none" }}>
+      <EnemyFace enemy={props.enemy} act={props.act} size={size} ring="var(--mark)" />
     </span>
   );
 }
