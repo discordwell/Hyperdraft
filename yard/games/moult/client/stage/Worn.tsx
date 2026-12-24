@@ -1,6 +1,6 @@
 // Her relics on the Porter's back (mechanics/beasts/hasp.ts `carries`): each hangs there in its own picture and says what it does when it
 // is pointed at. While he owes her one they come up larger, and a press on one takes it back: it goes to its place in the margin, as all
-// that are left do when Perkin Loy's shell of him breaks.
+// that are left do as he falls and when Perkin Loy's shell of him breaks.
 
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
@@ -67,9 +67,11 @@ function One(props: { readonly of: Hers; /** Null for one that goes back to her.
   const tip = useTip({ title: name, line: key === undefined ? text : `${text} Press it to have it back.` }, { page: `r:${relic}`, acts: key !== undefined, anchor: props.heap });
   useLayoutEffect(() => {
     if (at !== null) return;
-    const it = on.current, home = document.querySelector(`${MARGIN} [aria-label^="${name}"]`)?.getBoundingClientRect() ?? document.querySelector(MARGIN)?.getBoundingClientRect();
+    const it = on.current, place = document.querySelector(`${MARGIN} [aria-label^="${name}"]`), home = (place ?? document.querySelector(MARGIN))?.getBoundingClientRect();
     if (it === null || home === undefined || pace === 0) return props.gone();
     const r = it.getBoundingClientRect();
+    // Its place there is empty until it comes.
+    place?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: GOES_MS * pace });
     it.animate([{ translate: "0 0", scale: 1 }, { translate: `${home.left + home.width / 2 - r.left - r.width / 2}px ${home.top + home.height / 2 - r.top - r.height / 2}px`, scale: 40 / r.width }], { duration: GOES_MS * pace, easing: "ease-in-out", fill: "forwards" }).onfinish = props.gone;
   }, [at === null]);
   return (
