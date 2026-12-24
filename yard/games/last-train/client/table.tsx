@@ -675,7 +675,7 @@ export function intentOf(i: IntentView | null, hidden: boolean, drags: string | 
 }
 
 /** What a word that counts something comes to now, as its own clause ends: "(9 now)". */
-const NOW = / \((\d+) now\)/;
+export const NOW = / \((\d+) now\)/;
 
 /**
  * The signs over a foe with what each says of itself alone, the rule of a hit on a carriage and what a Drag will hold left
