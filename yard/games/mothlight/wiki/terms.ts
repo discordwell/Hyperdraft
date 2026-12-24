@@ -96,7 +96,7 @@ const DOES: Readonly<Partial<Record<Does, readonly RoleOf[]>>> = {
   cover: makes(T.light), putOut: reads(T.light),
   drop: reads(T.block), lose: reads(T.flame), raft: reads(T.block), wave: reads(T.block), calm: reads(T.block, T.stays),
   bleed: reads(T.bleeding), bleedAll: reads(T.bleeding),
-  // Drift Net gives what you had, so neither names a way of its own to come by one.
+  // Throw It Back gives what you had, so neither names a way of its own to come by one.
   giveAll: makes(T.mark, ...MARKS), spread: [...makes(T.mark), ...passes],
   sting: [...makes(T.mark), { term: T.bleeding, role: "makes", on: "foes", way: "puts" }],
   twice: makes(T.twice), spring: reads(T.later),

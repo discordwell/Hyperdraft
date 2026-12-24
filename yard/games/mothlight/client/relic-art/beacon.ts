@@ -4,7 +4,7 @@ import { fires, stuff } from "../skin-sprites.ts";
 import type { Pen } from "./kit.ts";
 import { oval, slab } from "./kit.ts";
 
-const { brass, iron, wood, rope, paper, coral, shell, slate, sea, leaf, hole, rim } = stuff;
+const { iron, wood, rope, paper, coral, shell, slate, leaf, hole, rim } = stuff;
 
 /** A squared block of ship's ballast, roped to be lowered, with a ring let into it. */
 const ballast = (p: Pen): string => {
@@ -27,27 +27,6 @@ const grate = (p: Pen): string => {
   );
 };
 
-/** A thick lens held to the sun, and the one bright point it makes of all that light. */
-const glass = (p: Pen): string => {
-  const pane = oval(84, 74, 58);
-  return (
-    p.glow(152, 154, 46, fires.warm.light, 1) + p.fill("M44 22L122 116L148 158L158 150L142 74Z", fires.warm.body, 0.42) +
-    p.solid(oval(84, 74, 70), brass, { lit: 4, shade: 10 }) + p.fill(pane, hole, 0.7) + p.inside(pane, p.glow(70, 58, 84, fires.warm.light, 1) + p.fill("M30 30L150 150L176 120L70-10Z", fires.warm.heart, 0.34)) + p.glass(pane, { tint: fires.warm.light, fill: 0.14, shine: "M40 72C40 48 56 32 78 30L82 42C66 44 54 56 54 74Z" }) +
-    p.bar("M32 124L10 158", wood, 19) + p.solid(oval(35, 119, 11), brass, { lit: 2, shade: 4 }) +
-    p.fill("M152 118L157 146L184 154L157 161L152 188L146 161L120 154L146 146Z", fires.warm.heart) + p.fill(oval(152, 154, 9), rim)
-  );
-};
-
-/** A lamp hung out on the rocks to look like a harbour, and what came of it. */
-const wreck = (p: Pen): string => {
-  const pane = "M88 70H140L146 118H82Z";
-  return (
-    p.glow(114, 94, 88, fires.warm.light, 0.95) + p.solid("M8 186L26 146L52 156L70 132L96 160L120 150L138 186Z", slate, { shade: 12 }) + p.bar("M42 176C40 120 34 70 54 34C64 16 92 12 112 24", wood, 14) + p.line("M112 24V44", iron.dark, 6) +
-    p.solid("M96 58Q114 36 132 58Z", iron, { lit: 2, shade: 5 }) + p.solid(slab(82, 56, 64, 14, 5), iron) + p.fill(pane, hole, 0.65) + p.inside(pane, p.glow(114, 98, 42, fires.warm.body, 1)) + p.flame(114, 117, 44, "warm") + p.glass(pane, { tint: fires.warm.light, fill: 0.08 }) + p.line("M106 72L102 116M122 72L126 116", iron.dark, 4) + p.solid(slab(76, 116, 76, 14, 5), iron) +
-    p.solid("M104 186C120 170 136 162 194 158L198 172C160 172 140 178 132 186Z", wood) + p.bar("M150 164L144 138M172 162L172 132M188 160L196 136", wood, 9) + p.line("M4 184Q24 174 44 184T84 184", sea.light, 6, 0.9)
-  );
-};
-
 /** A small ship's anchor with the chain still through its ring, long enough down there for shells to like it. */
 const chain = (p: Pen): string => {
   const link = (x: number, y: number, turn: number) => p.at(x, y, p.line(oval(0, 0, 14, 9), iron.dark, 9) + p.line(oval(-1, -1, 14, 9), iron.base, 6) + p.line(oval(-1.5, -2, 14, 9), iron.light, 2), { turn });
@@ -60,4 +39,4 @@ const chain = (p: Pen): string => {
   );
 };
 
-export const beacon: Readonly<Record<string, (p: Pen) => string>> = { ballast, grate, glass, wreck, chain };
+export const beacon: Readonly<Record<string, (p: Pen) => string>> = { ballast, grate, chain };
