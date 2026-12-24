@@ -245,7 +245,7 @@ export interface GameModule<B extends Board = Board> {
   whose?: (board: B) => Who | null;
   /** What the strip says while it is your move, where there is more to say than that. Default: "Your choice" over a question, whoever's turn it is, else "Your turn". */
   yourMove?: (board: B) => string | undefined;
-  /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
+  /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". The same words stand in full twice in a match, then for a breath (`.t-banner[data-brief]`). */
   banner?: (board: B) => string | null;
 
   /** The move on the big button by your hand (`Controls`): it ends the turn, the attack, the answering. Default: the one
