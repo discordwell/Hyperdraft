@@ -46,7 +46,7 @@ export function storedFacts(storage: Storage | null, address: URLSearchParams): 
     run,
     past,
     fresh: neverPlayed({ saved: saved !== null, past, lessons: typeof kept.lessons === "string" ? kept.lessons : "none" }),
-    givesUp: saved === null || (run !== null && run.over !== null) ? null : givesUpOf(run, run === null || address.has("hooks") ? null : { difficulty, ends: past.streaks[difficulty].now }),
+    givesUp: saved === null || (run !== null && run.over !== null) ? null : givesUpOf(run === null ? null : { act: run.act, difficulty }, address.has("hooks") ? 0 : past.streaks[difficulty].now),
     records: recordsRuns(address) && runlogAt() !== null && kept.record !== false && read(PLAYER_KEY) === null,
   };
 }

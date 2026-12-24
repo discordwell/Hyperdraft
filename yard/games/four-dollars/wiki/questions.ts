@@ -67,7 +67,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
 
   "t:hp": [
-    { id: "hp-back", q: "How do I get HP back?", a: `Closing a case heals ${eco.healAfterCase.regular}. Rest, on a day off, heals up to ${REST_HP}.`, also: ["how do I heal", "when do I heal", "how do I get health back", "where can I heal", "is there a way to heal"] },
+    { id: "hp-back", q: "How do I get HP back?", a: `Closing a case heals ${eco.healAfterCase.regular}, or ${eco.healAfterCase.hard} on Hard. Rest, on a day off, heals up to ${REST_HP}.`, also: ["how do I heal", "when do I heal", "how do I get health back", "where can I heal", "is there a way to heal"] },
   ],
 
   // ---- the cards ------------------------------------------------------------------------------------------------------------

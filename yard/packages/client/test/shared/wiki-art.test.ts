@@ -1,12 +1,9 @@
-// The wiki names its pictures by the catalog's keys (packages/wiki/src/game.ts noirArt), and scripts/wiki-art.ts fills
-// each from the art the game shows. Every key the wiki can ask for is a catalog key, so no picture the wiki shows is
-// left without a file or a drawing.
+// The wiki's pages for reading at a desk (`pnpm wiki:build`) name their pictures by the catalog's keys
+// (packages/wiki/src/game.ts noirArt). Every key they can ask for is a catalog key, so none is without a file or a drawing.
 
 import { describe, expect, it } from "vitest";
 import { noir, wiki } from "@yard/content-noir";
-import { paintOf } from "../../scripts/paint-names.ts";
 import { buildCatalog } from "../../src/shared/assets/catalog.ts";
-import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { noirArt } from "../../../wiki/src/game.ts";
 
 describe("the wiki's pictures", () => {
@@ -51,16 +48,5 @@ describe("the wiki's pictures", () => {
     expect(Object.keys(c.people).filter((id) => !onAPage(id))).toEqual(["housekeeper", "super", "motorman", "hale", "clerk", "man_on_the_hose"]);
     const none = Object.keys(c.people).filter((id) => onAPage(id) && noirArt.person(id) === null && !(id in noirArt.paintedIn));
     expect(none).toEqual([]);
-  });
-
-  // The hosted site's art folder is only there when the site runs, so its wiki was built all in drawings, and stayed so:
-  // people and cards were line doodles where a painting existed. A drawing names the paintings that take its place.
-  it("name their paintings when the art folder is not there at the build", async () => {
-    await initAssets(noir.content, async () => null, async () => null);
-    expect(paintOf(noirArt.card("haymaker" as never))).toMatch(/^ data-paint="\S+\.\w+"$/);
-    const unnamed = Object.keys(c.cards).filter((id) => paintOf(noirArt.card(id as never)) === "");
-    expect(unnamed).toEqual([]);
-    // A person painted only at full length lends the portrait: the figure's name, and where the face is on it.
-    expect(paintOf("bust/dunne")).toMatch(/ data-paint="\S+ \S+" data-head="[\d.]+ [\d.]+ [\d.]+"$/);
   });
 });

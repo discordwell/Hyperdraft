@@ -136,7 +136,8 @@ export function stillToCome(es: EncSim, actor: ActorRef, pattern: PatternDef, fr
   if (actor.actor === "scene") return ahead(es.enc.scene.cursor);
   const coming = caseHere(es).waves.some((w, i) => es.enc.waves[i]?.came === 0 && w.enemies.some((slot) => slot.enemy === actor.enemy));
   const onBoard = es.enc.enemies.filter((e) => e.enemy === actor.enemy);
-  return coming || onBoard.length === 0 || onBoard.some((e) => ahead(e.cursor));
+  // A case may open a foe with a move its pattern has nowhere (`PatternCursor.first`).
+  return coming || onBoard.length === 0 || onBoard.some((e) => e.intent?.action === from || e.cursor.first?.includes(from) === true || ahead(e.cursor));
 }
 
 function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ShownIntent {

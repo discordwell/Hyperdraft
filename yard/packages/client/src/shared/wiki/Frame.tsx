@@ -5,7 +5,7 @@
 // The owner, 2026-12-24: "Every game should have a wiki button and help so figure out a good consistent interface for that:
 // every game wiki."
 
-import type { RefObject } from "react";
+import type { CSSProperties, RefObject } from "react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Observation } from "@yard/core";
 import type { Entries } from "../../../../wiki/src/entries.ts";
@@ -24,6 +24,7 @@ import { litOn, standsAt } from "../../../../shell/src/wiki/lit-read.ts";
 import { reachedNow } from "../../../../shell/src/wiki/pages.ts";
 import { PLAN_PAGE } from "../../../../shell/src/wiki/places.ts";
 import { Plan } from "../../../../shell/src/wiki/Planned.tsx";
+import { closes } from "../../../../shell/src/ui/click.ts";
 import { stoodBack } from "../../../../shell/src/wiki/room.ts";
 import { Z, awayOf, pageAway, useStepBack } from "../../../../shell/src/wiki/step-back.ts";
 import { useSnap, useStore } from "../app/context.tsx";
@@ -32,6 +33,7 @@ import { useLater } from "../app/later.tsx";
 import { usePace } from "../app/pace.ts";
 import { FIGHT, PICTURES } from "../app/parts.ts";
 import { useFrameNow } from "../layout/phone.ts";
+import { isReal } from "../assets/resolve.ts";
 import { signsOf } from "../ui/Corner.tsx";
 import { WIKI_DRESS } from "../theme/wiki-dress.ts";
 import type { SymbolName } from "../theme/symbols.ts";
@@ -71,10 +73,10 @@ function CardOf(props: CardLook) {
 
 const SignIn = (props: SignLook) => (props.name in SYMBOLS ? <Sym name={props.name as SymbolName} size={props.size} /> : null);
 
-/** A person stands on the floor of their box, painted as in the casebook; a card, a thing of his or a place by its own picture. */
+/** A person stands on the floor of their box, by the painting that is theirs alone where there is one; a card, a thing of his or a place by its own picture. */
 function PicOf(props: PicLook) {
   const { pic, w, h } = props, id = pic.slice(2);
-  const [assetKey, fit] = pic.startsWith("e:") ? [`char/${id}/idle`, "contain" as const] : pic.startsWith("r:") ? [`relic/${id}`, "contain" as const] : pic.startsWith("c:") ? [`card/${id}`, props.fit ?? "cover"] : [pic, props.fit ?? "contain"];
+  const [assetKey, fit] = pic.startsWith("e:") ? [isReal(`own/${id}`) ? `own/${id}` : `char/${id}/idle`, "contain" as const] : pic.startsWith("r:") ? [`relic/${id}`, "contain" as const] : pic.startsWith("c:") ? [`card/${id}`, props.fit ?? "cover"] : [pic, props.fit ?? "contain"];
   return <Art assetKey={assetKey} act={act} fit={fit} within={{ w, h }} {...(props.alt === undefined ? {} : { alt: props.alt })} {...(pic.startsWith("e:") ? { style: { objectPosition: "50% 100%" } } : {})} />;
 }
 
@@ -155,7 +157,7 @@ function Open(props: { readonly state: WikiState }) {
   return (
     <>
       {/* Its own ground, under the page: a press on it, beside what is lit, shuts the wiki. */}
-      <div data-wiki-ground="" className="wk" aria-hidden="true" onClick={() => wiki.close()} style={{ position: "absolute", inset: 0, zIndex: Z.ground, background: "var(--w-leaf, var(--slip))", boxShadow: "0 0 0 100vmax var(--w-leaf, var(--slip))" }} />
+      <div data-wiki-ground="" data-beside="" className="wk" aria-hidden="true" onClick={closes(() => wiki.close())} style={{ position: "absolute", inset: 0, zIndex: Z.ground, background: "var(--w-leaf, var(--slip))", boxShadow: "0 0 0 100vmax var(--w-leaf, var(--slip))" }} />
       {entries.it !== null ? (
         <Framed state={props.state} entries={entries.it} />
       ) : (
@@ -179,6 +181,7 @@ function Framed(props: { readonly state: WikiState; readonly entries: Entries })
   useLater(PICTURES);
   const [reached] = useState(reachedNow);
   const [types] = useState(() => inputKind() !== "touch");
+  const signs = signsOf(snap, form === "phone");
   const obs: Observation | null = snap.shown ?? snap.obs;
   const enc = obs?.screen.view === "encounter" ? obs.screen : null;
   // What was lit as it opened stands for as long as it is open; the entries may have come after it.
@@ -201,7 +204,8 @@ function Framed(props: { readonly state: WikiState; readonly entries: Entries })
     if (state.stack.at(-1) === null && things.length === 0) wiki.open("/how");
   }, []);
   return (
-    <div style={{ position: "absolute", inset: 0, zIndex: Z.frame, pointerEvents: "none" }}>
+    // The line that is asked leaves the corner's signs their place.
+    <div style={{ position: "absolute", inset: 0, zIndex: Z.frame, pointerEvents: "none", ...({ "--corner-w": signs.length === 0 ? "0px" : signs.length > 4 ? "var(--his-tabs)" : "var(--his-signs)" } as CSSProperties) }}>
       <WikiRoot
         w={w}
         draw={DRAW}
@@ -216,7 +220,7 @@ function Framed(props: { readonly state: WikiState; readonly entries: Entries })
         nav={NAV}
         types={types}
         // The corner's sign shuts it where the page has one.
-        shuts={!signsOf(snap, form === "phone").includes("rules")}
+        shuts={!signs.includes("rules")}
         Plan={Plan}
         answers={hostedPage()}
       />

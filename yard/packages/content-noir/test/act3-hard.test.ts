@@ -54,6 +54,10 @@ describe("the man of a hard case of Act 3 on Hard", () => {
     const later = (x: GameState) => { const black = end(game, x); return [of(black, "valentine_orr").intent?.action, of(end(game, black), "valentine_orr").intent?.action]; };
     expect([later(let_), later(stopped)]).toEqual([["comes_up_black", "comes_up_red_higher"], ["comes_up_black", "comes_up_red"]]);
 
+    // Regression (2026-12-24): the step whose filling stops his page never said so, for no pattern of his has that move.
+    const books = (x: GameState) => sees(x).beats[0]!.steps[0]!.onFill;
+    expect([books(open("every_death_in_harrow", "hard")), books(open("every_death_in_harrow", "regular"))]).toEqual(["When it fills, the County Recorder's Finds Your Page becomes Hesitate.", null]);
+
     const read = end(game, open("every_death_in_harrow", "hard"));
     expect(enc(read).enemies.map((e) => e.enemy)).toEqual(["penhallow", "lamplighter", "lamplighter"]);
     expect(progressSteps(enc(read).progress).map((x) => x.placed)).toEqual([3, 0, 0]);

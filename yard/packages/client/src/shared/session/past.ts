@@ -48,9 +48,3 @@ export function endWords(e: RunEnd): string | null {
   if (e.row >= 2) return `That ends ${e.row} straight ${on}. ${e.best > e.row ? `Your best is ${e.best}.` : "It was your best."}`;
   return e.best >= 2 ? `Your best ${on} is ${e.best} straight.` : null;
 }
-
-/** What giving a run up costs its count, said before a new one takes its place; null when it costs nothing. `ends`: the wins in a row it ends, which says by itself that it counts as lost. */
-export function givesUpWords(difficulty: Difficulty, ends: number): string | null {
-  const on = `on ${DIFFICULTY_NAME[difficulty]}`;
-  return ends >= 2 ? `That ends your ${ends} straight ${on}.` : ends === 1 ? `That counts as a loss ${on}.` : null;
-}

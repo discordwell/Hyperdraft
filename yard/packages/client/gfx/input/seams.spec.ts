@@ -8,29 +8,24 @@ import { hooks, watchErrors } from "../../e2e/helpers.ts";
 
 const S1 = { newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } } as const;
 
-async function opens(page: import("@playwright/test").Page, href: string): Promise<number> {
-  return page.evaluate((h) => fetch(new URL(h, location.href)).then((r) => r.status), href);
-}
-
 // Regression (2026-12-03): the build left the wiki out, so the title's WIKI button and every inspect panel's wiki link opened a 404.
-// Those open the wiki inside the game now (shared/wiki/Panel.tsx), whose pages are the file beside the site; Settings
-// keeps the way to the whole wiki.
-test("every way to the wiki opens a page of it inside the game, and the whole wiki stands beside the site", async ({ page }) => {
+// Those open the wiki over the page he is on (shared/wiki/Frame.tsx), and so does its address beside the site.
+test("every way to the wiki opens a page of it over the game", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   const wiki = page.locator("[data-region=wiki]");
   const opened = async (id: string) => {
-    await expect(wiki.locator(`[data-wiki-page="${id}"]`)).toBeVisible();
-    await expect(wiki).not.toContainText("No page for that here.");
+    await expect(page.locator(`[data-wiki-at="${id}"]`)).toBeVisible();
+    // Escape goes back to where it opened, which may be the page he was on.
     await page.keyboard.press("Escape");
     await expect(wiki).toHaveCount(0);
   };
   await page.locator("[data-control=wiki]").click();
-  await opened("index");
+  await opened("/how");
   await page.locator("[data-control=settings]").click();
-  const href = await page.locator("[data-region=drawer-settings] a[target=_blank]").first().getAttribute("href");
-  expect(await opens(page, href!), href!).toBe(200);
+  await page.locator("[data-region=drawer-settings] [data-control=wiki]").click();
+  await opened("/how");
   await page.keyboard.press("Escape");
   await hooks(page, (y) => y.load({ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }));
   // The Ragpicker's panel, then a card's held explanation, a click inside it.
