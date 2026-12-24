@@ -193,6 +193,20 @@ it('Magic: whom more than enough damage has hit has 0 left, and not less', async
   expect(document.querySelector('.ty-plate[data-of=seer] .ty-pt')!.textContent).toBe('3/0');
 });
 
+// The critic, 24 December 2026: "A dying creature gets tougher for 0.7 s: 1/2, then 1/4, then 1/0."
+it.each([
+  ['creature', card('Faerie Seer', { power: 1, toughness: 2 }), card('Faerie Seer', { power: 1, toughness: 2, damage: 4 }), '.ty-pt > b:last-of-type', '2'],
+  ['planeswalker', card('Faerie Seer', { types: ['Planeswalker'], loyalty: 3 } as Partial<Card>), card('Faerie Seer', { types: ['Planeswalker'], loyalty: 0 } as Partial<Card>), '.ty-loyalty', '3'],
+])('Magic: whom more than enough damage is on its way to has no more than it had: a %s', async (kind, seer, hit, css, stood) => {
+  const shows = (life: Card) => board({ active: 'you', ask: null, stack: [], you: side('p1', kind === 'creature' ? { creatures: ['seer'] } : { others: ['seer'] }), cards: { ...board().cards, seer: life } });
+  await sit('mtg', shows(seer), [], 'foe');
+  const seen = new Set<string>(), look = setInterval(() => { const said = document.querySelector(`.ty-plate[data-of=seer] ${css}`)?.textContent; if (said) seen.add(said); }, 10);
+  now = { ...now, last: 1, steps: [{ n: 1, by: 'foe', kind: 'resolve', label: 'Shock', source: 'gun', targets: ['seer'], placement: null, undoes: null, beats: [{ kind: 'blow', what: 'gun', to: ['seer'], at: null, by: 'foe', amount: 4, note: null, blows: [['gun', 'seer', 4]], falls: [] }], board: shows(hit) }] };
+  await waitFor(() => expect([...seen]).toContain('0'), { timeout: 6000 });
+  clearInterval(look);
+  expect([...seen]).toEqual([stood, '0']);
+});
+
 describe('the draft', () => {
   const seer = () => document.querySelector<HTMLElement>('[data-thing=seer]')!;
 

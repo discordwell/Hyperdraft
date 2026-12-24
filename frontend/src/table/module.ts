@@ -213,6 +213,8 @@ export interface GameModule<B extends Board = Board> {
   endMove?: (moves: Move[]) => Move | undefined;
   /** Its word. Default: "End turn", or the move's label when it ends something else. */
   endWord?: (move: Move, board: B) => string;
+  /** What it does, said under the pointer or a held finger where its word does not say it all. Default: nothing. */
+  endSays?: (move: Move, board: B) => string | undefined;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
   /** Whether one click on a thing that answers the game's question is the whole answer: Undo takes it back. `touch`: it is
