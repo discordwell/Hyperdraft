@@ -27,7 +27,7 @@ export const tailH = (box: Parameters<typeof unitOf>[0]): number => { const t = 
 export function Tail(props: { readonly children: ReactNode; readonly foot?: number; readonly over?: ReactNode }) {
   const box = useDesignBox(), form = useForm(), t = TAIL[form], k = box === null ? 1 : unitOf(box);
   return (
-    <div data-region="tail" style={{ position: "absolute", right: t.right * k, bottom: t.foot * k - (props.foot ?? 0), width: t.w * k, height: t.h * k, zIndex: 3, ...unit(k), ["--tail" as string]: useThing("tail") }}>
+    <div data-region="tail" style={{ position: "absolute", right: t.right * k, bottom: t.foot * k - (props.foot ?? 0), width: t.w * k, height: t.h * k, zIndex: 3, pointerEvents: "auto", ...unit(k), ["--tail" as string]: useThing("tail") }}>
       {props.children}
       {props.over !== undefined && <span style={{ position: "absolute", inset: 0, pointerEvents: "none" }} data-tail-over="">{props.over}</span>}
     </div>
