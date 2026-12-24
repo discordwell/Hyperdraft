@@ -282,7 +282,7 @@ function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike
 }
 
 function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
-  const { preview, table, board, hold, bind } = usePlay<PokemonBoard>(), told = useTold(id), meant = useRef<Move | null>(null);
+  const { preview, table, board, hold, aimed, bind } = usePlay<PokemonBoard>(), told = useTold(id), meant = useRef<Move | null>(null);
   if (hold) meant.current = preview?.move ?? null; // and once that is let go, until it has come
   const then = preview && preview.move === meant.current ? (preview.board as PokemonBoard).cards[id] : undefined;
   const later = then?.place === 'active' && Array.isArray(then.attacks) ? then : null;
@@ -297,7 +297,7 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
           const was = later ? card.attacks?.find((o) => o.name === a.name) : undefined;
           const lit = !!later && ready(a) && !ready(was);
           const says = strikeSays(a, shown, against, whose);
-          return move && (!later || !hold) ? <StrikePlate key={a.name} move={move} a={a} was={was} target={board.foe.active} by={id} says={says} />
+          return move && (!later || !hold || aimed === move) ? <StrikePlate key={a.name} move={move} a={a} was={was} target={board.foe.active} by={id} says={says} />
             : <div key={a.name} className="pk-strike" data-off={ready(a) ? undefined : ''} data-lit={lit ? '' : undefined} {...told(a.name, says)}><StrikeFace a={a} was={was} /></div>;
         })}
       </div></div>

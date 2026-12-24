@@ -26,9 +26,14 @@ export function strikeOf(card: Card | undefined): { way: Way; mark: Mark } {
 }
 
 const RUN_UP = 320; // px: one that stands close still takes a run at it
-/** The way there and back, by the clock of its blow. `x`, `y` lead to where it stands against what it hits. */
-export function goes(way: Way, x: number, y: number, { wind, lands, felt, over }: Clock): Keyframe[] {
-  const lean = x === 0 ? 1 : Math.sign(x), far = Math.hypot(x, y) || 1, part = (k: number) => (k < 0 ? k * Math.max(1, RUN_UP / far) : k);
+/** The way there and back, by the clock of its blow. `x`, `y` lead to where it stands against what it hits. In the last of a match it is seen who strikes. */
+export const goes = (way: Way, x: number, y: number, clock: Clock): Keyframe[] => waits(clock, framesOf(clock.last && way === 'dash' ? 'run' : way, x, y, clock));
+/** The last of a match is soon drawn back, and then held there. */
+export const waits = ({ last, wind, over }: Clock, [still, back, ...on]: Keyframe[]): Keyframe[] => (
+  last ? [still, { ...back, offset: (wind * 0.55) / over, easing: 'linear' }, back, ...on] : [still, back, ...on]);
+
+function framesOf(way: Way, x: number, y: number, { wind, lands, felt, over, last }: Clock): Keyframe[] {
+  const lean = x === 0 ? 1 : Math.sign(x), far = Math.hypot(x, y) || 1, part = (k: number) => (k < 0 ? k * Math.max(1, RUN_UP / far) * (last ? 1.8 : 1) : k);
   const at = (ms: number, k: number, { turn = 0, grow = 1, up = 0 } = {}, more: Keyframe = {}): Keyframe => ({ offset: ms / over, transform: `translate(${x * part(k)}px, ${y * part(k) - up}px) rotate(${turn * lean}deg) scale(${grow})`, easing: 'ease-in-out', ...more });
   const between = (p: number) => wind + (lands - wind) * p, still = at(0, 0, {}, { easing: 'ease-out' }), home = at(over, 0);
   /** There, and held. */
@@ -77,7 +82,7 @@ export function blowOf(raw: Record<string, unknown>, board: MagicBoard, step?: S
   // No line from the frame: the creature goes there itself.
   // The last of a match has all the time it wants.
   const last = (['you', 'foe'] as const).some((w) => (set[`${w}.life`] ?? 1) <= 0);
-  return { ...(raw as Beat), targets: [], last, lasts: last ? 2.5 : (mine || board.active === 'you' ? 1.3 : 1.8) + ((raw.falls as string[] | undefined)?.length && step?.beats[step.beats.length - 1] === raw ? LIES : 0), says: `${hitsOf(hits, name)}${dead.length ? `. ${goneOf(dead, board, step!.board)}` : ''}`, set };
+  return { ...(raw as Beat), targets: [], last, lasts: last ? (set['you.life'] <= 0 ? 3.6 : 5) : (mine || board.active === 'you' ? 1.3 : 1.8) + ((raw.falls as string[] | undefined)?.length && step?.beats[step.beats.length - 1] === raw ? LIES : 0), says: `${hitsOf(hits, name)}${dead.length ? `. ${goneOf(dead, board, step!.board)}` : ''}`, set };
 }
 
 /** What is done, without what it costs, when it comes, and the words in brackets that only explain. */

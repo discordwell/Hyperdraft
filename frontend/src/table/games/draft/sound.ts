@@ -178,6 +178,17 @@ const voices: Record<string, Voice> = {
     china(s, 0.02, 0.45, 1);
     if (s.rng() < 0.6) shatter(s, 0.12, 0.3, 8, 2100, 0.4); // a glass does not stand it
   }), 3),
+  brink: v(900, -9, (s) => s.hall(0.6, 900, -12, () => { // before the last blow the train goes into a tunnel: the wind closes round the car, and every spoon begins to shake
+    s.burst({ at: 0, dur: 0.8, type: 'lowpass', freq: 170, to: 620, q: 0.8, attack: 0.7, peak: 1.5 });
+    s.burst({ at: 0, dur: 0.78, type: 'bandpass', freq: 380, to: 1500, q: 1.4, attack: 0.72, peak: 0.5 });
+    drone(s, 0, note('A1'), 0.85, 1.3, 300);
+    for (let i = 0; i < 9; i++) glass(s, 0.2 + 0.6 * (i / 9) ** 0.7, s.between(1500, 2700), 0.07, 0.05 + i * 0.022);
+  }), 1),
+  breaks: v(900, -3, (s) => s.hall(0.7, 2400, -11, () => { // the die goes into its pieces, and they come to lie
+    shatter(s, 0, 0.34, 14, 1300, 1);
+    knock(s, 0, 1700, 1, 0.014);
+    [0.2, 0.31, 0.39, 0.52].forEach((at, i) => { glass(s, at, s.vary(880 - i * 90, 0.05), 0.09, 0.5 - i * 0.09); wood(s, at, 330 - i * 24, 0.3 - i * 0.05, 0.05); });
+  }), 2),
   hurt: v(620, -1, (s) => s.hall(0.5, 1300, -12, () => { // the whole car gives a jolt
     thud(s, 0, 96, 0.34, 1.1);
     s.burst({ at: 0, dur: 0.19, type: 'bandpass', freq: 540, to: 310, q: 0.6, attack: 0.001, peak: 1.9 });

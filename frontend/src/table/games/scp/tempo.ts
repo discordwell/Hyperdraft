@@ -15,8 +15,11 @@ export const givesTo = (act: string | undefined): [ms: number, weight: number] =
 /** A door that slams meets its other half after this long. */
 export const SLAM_MS = 190;
 
-/** The curtain: it comes up from where it hangs, holds, tears. `bars`: the shutters fall on what is locked up; `ashes`: the cards catch fire; `lunges`: 47% of `scp-looms`. */
-export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, ashes: 860, lunges: 1400 } as const;
+/** The curtain: it comes up from where it hangs, holds, tears. `bars`: the shutters fall on what is locked up; `ashes`: the cards catch fire; `spills`: the purse gives; `lunges`: 47% of `scp-looms`. */
+export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, spills: 820, ashes: 860, lunges: 1400 } as const;
+
+/** A coin out of the purse until it lies: down, up once, and down. */
+export const FALLS_MS = 520;
 
 /** Theirs on their way in, as the guards see it: through the water to the ladder, rung after rung up it, and in under the curtain (`--way` on the page). */
 export const wayUp = (pace: number): number => pace * 0.6;

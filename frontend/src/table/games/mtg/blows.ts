@@ -1,7 +1,7 @@
 /** How each creature strikes: how its body goes, and what its blow leaves on what it hits. */
 import type { Card, Item } from '../../magic';
 import type { Clock } from '../../magic/clock';
-import { doesOf as read } from '../../magic/strikes';
+import { doesOf as read, waits } from '../../magic/strikes';
 import type { Does } from './Signs';
 
 export type Way = 'lunge' | 'leap' | 'swoop' | 'stand' | 'peck' | 'lash';
@@ -35,8 +35,9 @@ export function strikeOf(card: Card | undefined): Strike {
 
 /** How the body gets there, by the clock of its blow, and home again: `x`, `y` lead to where it stands against the one it strikes.
  *  To be added to how it stands. */
-export function motion(way: Way, x: number, y: number, { wind, lands, felt, over }: Clock): Keyframe[] {
-  const lean = x < 0 ? -1 : 1, far = Math.hypot(x, y) || 1, back = Math.min(0.3, 46 / far);
+export const motion = (way: Way, x: number, y: number, clock: Clock): Keyframe[] => waits(clock, framesOf(clock.last && way === 'peck' ? 'leap' : way, x, y, clock));
+function framesOf(way: Way, x: number, y: number, { wind, lands, felt, over, last }: Clock): Keyframe[] {
+  const lean = x < 0 ? -1 : 1, far = Math.hypot(x, y) || 1, back = Math.min(0.3, 46 / far) * (last ? 1.8 : 1);
   const at = (ms: number, k: number, turn = 0, grow = 1, up = 0, easing = 'ease-in-out'): Keyframe => ({ offset: ms / over, transform: `translate(${x * k}px, ${y * k - up}px) rotate(${turn * lean}deg) scale(${grow})`, easing });
   const between = (part: number) => wind + (lands - wind) * part, home = at(over, 0), still = at(0, 0, 0, 1, 0, 'ease-out');
   switch (way) {

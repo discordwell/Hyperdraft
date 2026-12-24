@@ -201,6 +201,8 @@
 /* ---- blows and spells where they land: `--late` when they do, `--flew` how long they were in the air */
 .mx-blows { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
 .mx-bits { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Before the last blow of a match (`stepsBack`): over all but whoever strikes, with a hole where it lands. */
+.mx-veil { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: radial-gradient(circle at var(--at, 50% 50%), #0a0f2200 58px, #0a0f22aa 150px, #0a0f22d9 360px); }
 .mx-blow { position: absolute; width: clamp(96px, 17cqh, 150px); aspect-ratio: 1; margin: calc(clamp(96px, 17cqh, 150px) / -2); display: grid; place-items: center; }
 .mx-blow > * { grid-area: 1 / 1; } .mx-blow svg { width: 100%; height: 100%; overflow: visible; scale: var(--size); opacity: 0; animation: mx-mark 500ms calc(var(--late) - 30ms) forwards; }
 /* thrown: small on its way, whole when it lands */
@@ -278,7 +280,7 @@
 .t-hand.mx-hand { position: absolute; left: 200px; right: 250px; top: calc(var(--far) + 2 * var(--row) + var(--mid) + var(--near) + 14px); }
 .mx-buttons { right: 20px; bottom: 16px; z-index: 14; display: grid; gap: 8px; width: 200px; }
 .mx-beside { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.mx-small.t-button { flex: 1; min-height: 36px; padding: 0 8px; background: rgb(255 253 246 / .75); color: var(--mx-ink); font-size: 14px; white-space: nowrap; }
+.mx-small.t-button { flex: 1; min-height: 36px; padding: 0 8px; background: rgb(255 253 246 / .75); color: var(--mx-ink); font-size: 14px; white-space: nowrap; } .mx-small.mx-no { flex: none; min-width: 72px; }
 .mx-stop.t-button { flex: none; opacity: .72; } .mx-stop.mx-on.t-button { background: #fff; opacity: 1; box-shadow: 0 0 0 3px var(--t-accent); }
 .mx-buttons .t-end { min-height: 58px; font-size: 20px; line-height: 1.1; }
 /* At the hand's side, over the buttons, where the first hand is kept too: nobody stands there, and nobody walks home over it. */
