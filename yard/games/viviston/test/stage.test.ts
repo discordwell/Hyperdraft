@@ -2413,18 +2413,19 @@ test("the middle of the Capstan's chain is halfway from the hook to the mouth of
 
 // "Having a lot of text becomes annoying when you've played the game a bit" (asked for so, 2026-12-23): on the board stand icons and numbers, and pointing explains.
 test("in the new look no sentence stands on the board, and every icon says what it is when it is pointed at", async () => {
-  const first = Object.keys(KINDS).filter((k) => KINDS[k]!.act === 1 || k === "clerk"), others = Object.keys(KINDS).filter((k) => !first.includes(k) && !["everythingInItsPlace", "station", "cable"].includes(k));
+  // Only the first act was asked, and seven ships of the other two had a sentence beside them, the Cable a line over it and each shutter its name (2026-12-24).
+  const alone = Object.keys(KINDS).map((k) => (k === "bumboat" || k === "tagalong" ? [k, "picket"] : k === "properDistance" ? [k, "cable"] : [k]));
   const words: string[] = [], dumb: string[] = [], said = new Set<string>(); let clock = 5000, seen!: { p(id: string): Spot; z: number; hulls: unknown; icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[] };
   heel = (id) => { const q = seen.p(id); return { x: q.x - 24 * seen.z, y: q.y + 62 * seen.z }; };
   rests = painted = whole = true;
   try {
-    for (const kinds of [...first.map((k) => (k === "bumboat" || k === "tagalong" ? [k, "picket"] : [k])), ...others.map((k) => [k])]) {
-      const one = first.includes(kinds[0]!); let s = board({ hand: ["palm", "greatArm", "sling"], deck: ["palm", "palm", "palm", "palm"], gone: ["palm"], foes: kinds, on: { a0: "c1", a1: "f1" }, crates: 4, turn: 1, things: [{ kind: "wreck", n: 5, of: "picket" }] });
-      for (let turn = 1; turn <= (one ? 4 : 1) && s.over === null; turn++, s = step(K, s, "end").state) {
-        if (one) for (const f of s.foes) { const { words: left } = rules.signs(s as unknown as Fight, f as unknown as Fight["foes"][number], rules.ends(s as unknown as Fight)); if (left !== null) words.push(`${f.kind}, turn ${turn}, has no icon for: ${left}`); }
+    for (const kinds of alone) {
+      let s = board({ hand: ["palm", "greatArm", "sling"], deck: ["palm", "palm", "palm", "palm"], gone: ["palm"], foes: kinds, on: { a0: "c1", a1: "f1" }, crates: 4, turn: 1, things: [{ kind: "wreck", n: 5, of: "picket" }] });
+      for (let turn = 1; turn <= 4 && s.over === null; turn++, s = step(K, s, "end").state) {
+        for (const f of s.foes) { const { words: left } = rules.signs(s as unknown as Fight, f as unknown as Fight["foes"][number], rules.ends(s as unknown as Fight)); if (left !== null) words.push(`${f.kind}, turn ${turn}, has no icon for: ${left}`); }
         const stage = up(); seen = stage as unknown as typeof seen; seen.hulls = { draw: () => undefined, way: () => null, gun: () => null, breaks: () => undefined, size: () => undefined, dispose: () => undefined, great: (kind: string) => kind === "usualChannels" };
         await lies(stage, s);
-        for (const q of written) if (one && /[a-z]{2}/i.test(q.s) && !(turn === 1 && q.s === "The Harrow")) words.push(`${kinds.join()}, turn ${turn}: "${q.s}"`);
+        for (const q of written) if (/[a-z]{2}/i.test(q.s) && !(turn === 1 && q.s === "The Harrow")) words.push(`${kinds.join()}, turn ${turn}: "${q.s}"`);
         for (const q of [...seen.icons]) {
           stage.move({ x: q.x + q.w / 2, y: q.y + q.h / 2 }); frame?.((clock += 200)); const told = (asks as unknown as { readonly told: { readonly words: string } } | null)?.told.words ?? ""; said.add(q.says);
           if (told === "" || !seen.icons.some((i) => i.says === told)) dumb.push(`${kinds.join()}, turn ${turn}: "${q.says}" is answered with "${told}"`);
@@ -2434,8 +2435,33 @@ test("in the new look no sentence stands on the board, and every icon says what 
     }
   } finally { rests = painted = whole = false; heel = null; }
   expect(words).toEqual([]); expect(dumb).toEqual([]);
-  expect(said.size).toBeGreaterThan(20);
+  expect(said.size).toBeGreaterThan(40);
 }, 120_000);
+
+test("in the new look every act of every ship has an icon, and its number is what then comes of it", () => {
+  const does_ = (kind: string, act: Act): State => board({ hand: ["palm", "palm"], foes: [{ kind, acts: [act] }, "picket"], crates: 3, on: { a0: "c1" } }), asks_ = (s: State): ReturnType<typeof rules.signs> => rules.signs(s as unknown as Fight, s.foes[0] as unknown as Fight["foes"][number], rules.ends(s as unknown as Fight));
+  // Whatever a ship does by itself, also what it comes to only once, and what the fight knows for all of them.
+  const own = Object.entries(KINDS).flatMap(([kind, k]) => Object.entries(k.does ?? {}).flatMap(([t, d]) => (d.text === "" || t === "graze" || t === "haul" || t === "sends" ? [] : [[`${kind}: ${t}`, does_(kind, { t, n: 2, always: true })] as const])));
+  const all = ([{ t: "call", of: "picket" }, { t: "seize", id: "c0" }, { t: "stick", id: "a1" }, { t: "cut", id: "a0", n: 1 }, { t: "lift" }, { t: "mend", n: 1 }, { t: "light" }, { t: "leave" }] as Act[]).map((a) => [a.t, does_("picket", a)] as const);
+  for (const [what, s] of [...own, ...all]) { const { icons, words } = asks_(s); expect(words, what).toBeNull(); expect(icons.length, what).toBeGreaterThan(0); for (const q of icons) expect(ICONS[q.icon], what).toBeDefined(); }
+  expect(own.length).toBeGreaterThan(15);
+  const at = (s: State, icon: string): unknown => { const q = asks_(s).icons.find((x) => x.icon === icon); return q === undefined ? null : [q.n, q.dots]; }, strikes = (s: State): number => s.foes[0]!.acts.filter((a) => a.t === "shot").length;
+  // So many acts are free, and with the first after them there is one blow more.
+  let s = step(K, board({ hand: ["palm", "palm", "palm", "palm"], foes: ["thankYouForWaiting"], crates: 6 }), "end").state; const free: unknown[] = [];
+  for (const id of ["a0", "a1", "a2"]) { free.push([at(s, "answers"), strikes(s)]); s = step(K, s, keys(K, s).find((k) => k.startsWith(`grab:${id}:c`))!).state; }
+  expect([...free, [at(s, "answers"), strikes(s)]]).toEqual([[[2, undefined], 1], [[1, undefined], 1], [[0, undefined], 1], [[0, undefined], 2]]);
+  // So many hands go to sleep, and so many let go.
+  for (const [kind, icon] of [["lightsOutAtNine", "sleeps"], ["wipeYourFeet", "drops"]] as const) for (const on of [{}, { a0: "f1" }, { a0: "f1", a1: "f1" }] as Readonly<Record<string, string>>[]) {
+    let q = board({ hand: ["palm:9", "palm:9"], foes: [kind], crates: 3, on }); q = step(K, q, "end").state; const n = Object.keys(on).length;
+    expect(at(q, icon), `${kind}, ${n} hands hold`).toEqual([n, undefined]); expect(rules.ends(q as unknown as Fight).events.filter((e) => e.t === "letgo" && e.why === "made").length, `${kind}, ${n} let go`).toBe(n);
+  }
+  // Each of the three that Edict forbids, and the one that is the same as out of reach has the icon of that.
+  let e = board({ hand: ["palm"], foes: ["weDontDoThatHere"] }); const forbids: unknown[] = []; for (let turn = 1; turn <= 3; turn++, e = step(K, e, "end").state) forbids.push(asks_(e).icons.map((q) => [q.icon, q.dots]));
+  expect(forbids).toEqual([[["noThrow", undefined]], [["far", 1]], [["noSqueeze", undefined]]]);
+  // The shutter that opens next says so.
+  let w = board({ hand: ["palm"], foes: ["everythingInItsPlace"], blood: 70 }); for (let turn = 0; turn < 5; turn++) w = step(K, w, "end").state;
+  for (const f of w.foes) if (f.kind === "station") expect(rules.signs(w as unknown as Fight, f as unknown as Fight["foes"][number], rules.ends(w as unknown as Fight)).icons.map((q) => [q.icon, q.dots])).toEqual(f.acts.some((a) => a.t === "load") ? [["block", 1]] : []);
+});
 
 // "Having the numbered ring is sufficient for how much grip does it take to catch" (asked for so, 2026-12-23).
 test("in the new look the ring with its number says what catches a ship, it fills as hands take hold, and closes in the colour of what is hers", async () => {

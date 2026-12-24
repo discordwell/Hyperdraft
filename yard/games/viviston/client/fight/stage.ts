@@ -1967,7 +1967,7 @@ export class Stage {
     for (const f of seen) {
       // With what is dragged let go of: who is caught then says nothing more, and who is not says it again.
       const now = foeOf(then, f.id), does = now === undefined || !this.iconic ? null : this.o.rules.signs(then, now, end), text = now === undefined ? null : does !== null ? does.words : this.o.rules.notice(then, now, end);
-      if (does !== null && does.icons.length > 0) { if (moved(f) || this.covered(f)) this.besides_.set(f.id, does.icons); else { t.save(); t.globalAlpha = this.read(f.id); read.push(...this.puts(t, f, does.icons, this.footOf(f)).flatMap((q) => this.boards(q))); t.restore(); } }
+      if (does !== null && does.icons.length > 0) { if (moved(f) || (f.kind !== "cable" && (/* the arm of a hand on it goes through that place, and on a phone a shutter's own number lies on it */ handsOn(v, f.id).length > 0 || (this.phone && f.kind === "station") || this.covered(f)))) this.besides_.set(f.id, does.icons); else { t.save(); t.globalAlpha = this.read(f.id); read.push(...this.puts(t, f, does.icons, this.footOf(f)).flatMap((q) => this.boards(q))); t.restore(); } }
       if (text === null) continue;
       const at = sign(t, f, text, this.phone, eye, [...read, ...(this.hulls?.along?.(f.id) ?? []).map((q) => ({ ...q, r: 20 * z }))], { top: this.bar, right: this.w }, this.grab === null ? null : (had.get(f.id) ?? null), now?.acts.some((a) => a.t === "leave" && this.runs(now, a)) === true ? WARN : C.lamp, others(f), seen.filter((q) => q !== f).flatMap((q) => this.numbers(q)));
       this.signs.set(f.id, at); read.push(...this.boards(at));
@@ -1982,8 +1982,8 @@ export class Stage {
       this.signs.set(key, at); read.push(...this.boards(at));
     }
   }
-  /** Where stands what a ship does as the turn ends: at its foot, where its name stood. */
-  private footOf(f: Foe): Spot { const p = this.p(f.id); return { x: p.x, y: p.y - (this.lifted.get(f.id) ?? 0) + this.radius(f.id) + this.lowName() * this.z }; }
+  /** Where stands what a ship does as the turn ends: at its foot, where its name stood. The Cable has it beside the number of its lengths, for that is what it speaks of, and off its line. */
+  private footOf(f: Foe): Spot { const p = this.p(f.id); if (f.kind === "cable") return { x: p.x + (this.phone ? 26 : 38 * this.z), y: p.y + (this.phone ? 19 : 32 * this.z) }; return { x: p.x, y: p.y - (this.lifted.get(f.id) ?? 0) + this.radius(f.id) + this.lowName() * this.z }; }
   /** The names over her resting hands: the middle of each, half as wide and half as high as it is. */
   private called: readonly (Mark & { readonly half: number })[] = [];
   /** Where the number of a hand stands that is about to stow: beside its wrist, off the cubicle and what is in it (asked for so, 2026-12-23). */
@@ -2430,7 +2430,7 @@ export class Stage {
       // What it scrapes off her is written while it will: not of one that breaks this turn (asked for so by the lead, 2026-12-22).
       const scrapes = this.rakes(f, end?.state ?? null);
       /* the great one of an act has its name as it comes, and not after */ const beside = this.great(f) && this.inRow(f) && (!this.iconic || untouched(v)); if (beside) { const m = this.mark(f), px = fine(this.phone, z), name = rules.who(f.kind); write(t, name, m.x, m.y + 36 * z, px, C.bone, "center", "sans", 400); t.font = font(px, "sans"); const w = t.measureText(name).width; this.titled.set(f.id, { x: m.x - w / 2, y: m.y + 36 * z - 0.6 * px, w, h: 1.2 * px }); } else this.titled.delete(f.id);
-      if (this.iconic && !DRAWN.has(f.kind)) { if (scrapes > 0 && !this.drags(f.id)) this.puts(t, f, [{ icon: "burn", n: scrapes, color: "#ffb3a5", says: rules.means(v, f, "burn") }], this.burns(f), "center", /* few ships burn her, and those are to be seen (asked for so, 2026-12-23) */ 1.35 * this.iconPx()); t.restore(); continue; }
+      if (this.iconic) { if (scrapes > 0 && !this.drags(f.id)) this.puts(t, f, [{ icon: "burn", n: scrapes, color: "#ffb3a5", says: rules.means(v, f, "burn") }], this.burns(f), "center", /* few ships burn her, and those are to be seen (asked for so, 2026-12-23) */ 1.35 * this.iconPx()); t.restore(); continue; }
       tag(t, f, beside || this.covered(f) ? "" : rules.who(f.kind), from?.turn === v.turn ? from.by : null, handsOn(v, f.id).length > 0, scrapes, this.phone, eye, busy ? null : (rules.reach(v, f)?.says ?? null), this.lifted.get(f.id));
       // One that is held before a rib has no room for its name under it.
       if (moved(f) && handsOn(v, f.id).length > 0 && !this.onlyShip(f, false)) { const c = this.catchAt(f); write(t, rules.who(f.kind), c.x, c.y - (this.phone ? 13 : 20 * z), fine(this.phone, z), C.bone, "center", "sans", 400); }
