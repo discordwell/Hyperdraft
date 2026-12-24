@@ -50,7 +50,7 @@ import type { StartId } from "../content/starts.ts";
 import { STARTS, openFight, startRun } from "../content/starts.ts";
 import { asKeptNow, laidAgain } from "./carried.ts";
 import { roadOf, trainRunOf } from "../mechanics/road/state.ts";
-import { stopNow } from "../mechanics/road/stops.ts";
+import { stopNow, stopsAhead } from "../mechanics/road/stops.ts";
 import { carriedWords } from "../mechanics/road/terms.ts";
 import { standsOnTrain } from "../mechanics/road/train.ts";
 import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
@@ -693,7 +693,8 @@ export const engine: Engine<Shape> = {
     const flatcars = train === null ? 0 : fightFlatcars(trainTuning(g), train, boltedOf(g, s.inner.run));
     const start = startAt(s);
     const { run } = s.inner;
-    const road: RoadObs | null = train === null ? null : { stop: s.inner.screen.screen === "encounter" ? null : stopNow(g, run), train: trainOf(g, run), ...s.did };
+    const known = stopsAhead(g, run);
+    const road: RoadObs | null = train === null ? null : { stop: s.inner.screen.screen === "encounter" ? null : stopNow(g, run), train: trainOf(g, run), ...(known === null ? {} : { known }), ...s.did };
     const { bills = [] } = roadOf(train);
     const aboard = (train?.riders ?? []).filter(isRider).map((key) => ({ key, name: RIDERS[key].name, text: carriedWords(g, RIDERS[key]) }));
     return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };

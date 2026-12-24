@@ -173,6 +173,29 @@ const drawnAt = (id: string): string => `${pct((10000 * kind(id).weight) / ALL_W
 /** The first day a kind of stop can stand on, by the map's spacing. */
 const dayFrom = (id: string): number => (MAP.spacing?.from?.[id] ?? 0) + 1;
 
+/** How often a stop of each kind stands on an act's map and what holds for it there, by the id it is listed under (`STOPS`). */
+export function stopSays(id: string): readonly string[] {
+  const often = (k: string): string => `${drawnAt(k)} of the stops the map draws are one.`;
+  switch (id) {
+    case "fight":
+      return [`${drawnAt("fight")} of the stops the map draws are a fight, and an act's first stop always is.`, "The map shows where its foes will be: ahead, alongside or aboard."];
+    case "hard-fight":
+      return [`${HARD_ACTS.length === 3 ? "Every act has" : `Acts ${and(HARD_ACTS.map(String))} each have`} ${counted("hard")}, none before day ${dayFrom("hard")}.`];
+    case "pick-up":
+      return [`Every act has ${counted("pickup")}. The rider you leave at the first stands again at the second.`];
+    case "wreck":
+      return [often("find")];
+    case "water":
+      return [`${often("water")} None stands before day ${dayFrom("water")}, and the last stop before the boss always is one.`];
+    case "shop":
+      return [often("shop")];
+    case "unknown":
+      return [often("unknown"), "The map does not say what stands there, unless Ezra is aboard."];
+    default:
+      return [];
+  }
+}
+
 /** The run between fights, a section each. */
 export function runParts(): OwnPart[] {
   const rows = MAP.rows;
@@ -263,7 +286,7 @@ export function runLines(title: string): readonly string[] {
 }
 
 /** Who stands in a fight, by their names: "two Rodeo Clowns and a Bronc Rider". */
-function whoIn(k: FightKey): string {
+export function whoIn(k: FightKey): string {
   const names = ROOMS[k].map((f) => FOES[f].name);
   const several = (n: number, name: string): string => `${numberWord(n)} ${/^Her /.test(name) ? `of ${name}` : pluralOf(name)}`;
   return and([...new Set(names)].map((name) => ((n) => (n > 1 ? several(n, name) : one(name)))(names.filter((x) => x === name).length)));
