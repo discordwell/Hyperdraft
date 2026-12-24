@@ -54,6 +54,8 @@ type Read = {
   own: number;
   /** What of that was a price and no hit: the place's for the landing, a gift's. */
   price: number;
+  /** Who had taken what by then, and the Ultimates landed. */
+  before: Pick<Read, "foes" | "ultimates"> | null;
   /** Their turn ran (not when the landing ended the fight). */
   theirs: boolean;
   /** The fight ended with nobody of theirs left. */
@@ -173,7 +175,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
 
 /** Reads a step's log in order, to its end or the fight's. */
 function readStep(log: readonly LogEntry[], askerOf: (by: EffectSource) => Asker): Read {
-  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, price: 0, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, held: 0, comes: null, stops: new Set(), bill: new Counted(), known: [], acts: false, meets: false, over: false, blows: [], says: null };
+  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, price: 0, before: null, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, held: 0, comes: null, stops: new Set(), bill: new Counted(), known: [], acts: false, meets: false, over: false, blows: [], says: null };
   let done = false;
   const visit = (x: LogEntry): void => {
     if (done) return;
@@ -182,6 +184,7 @@ function readStep(log: readonly LogEntry[], askerOf: (by: EffectSource) => Asker
         r.theirs = true;
         r.own = Math.max(0, -r.hers);
         r.known = [...r.bill.parts];
+        r.before = { foes: new Map([...r.foes].map(([uid, f]) => [uid, { ...f }])), ultimates: new Set(r.ultimates) };
       }
       const acts = x.block === "enemyAct" || x.block === "sceneAct";
       if (acts) r.acts = true;
@@ -247,11 +250,14 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   if (end === null || l.action.t !== "endTurn") return null;
   const done = step(g, state, l.action);
   if (!done.ok) throw new Error(`turn.tsx: the engine refused ${l.key}, which it lists as legal`);
-  const r = readStep(done.events, (by) => asker(g, state, by));
+  const read = readStep(done.events, (by) => asker(g, state, by));
   // Their turn as core's own plan of this end has it: who strikes, for how much, and whose move is hidden.
-  const plan = r.theirs ? endTurnPlan(g, state, l.action.payload) : null, hidden = planHides(plan);
-  // Whoever the place takes away is out of it with a health nothing touched; one who goes by what their turn did to her says so only where that is known.
-  const goes = (f: { readonly goes: boolean; readonly late: boolean; readonly falls: boolean }): boolean => !f.falls && (f.goes || (f.late && !hidden));
+  const plan = read.theirs ? endTurnPlan(g, state, l.action.payload) : null, hidden = planHides(plan);
+  // Regression (2026-12-24): Kick Out lands the line on whoever hits her, and RIDE ON said "Long Mask takes 80" of one whose move was hidden, so
+  // she knew that he would. With a move hidden an end does to them what it had done before they moved.
+  const r = hidden && read.before !== null ? { ...read, ...read.before, won: false } : read;
+  // Whoever the place takes away is out of it with a health nothing touched, and so is one who goes by what their turn did to her.
+  const goes = (f: { readonly goes: boolean; readonly late: boolean; readonly falls: boolean }): boolean => !f.falls && (f.goes || f.late);
   const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 || goes(f) ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(goes(f) ? { goes: true as const } : {}), ...(f.healed > 0 ? { healed: f.healed } : {}), ...(f.down < 0 ? { hit: f.down + f.healed } : {}), ...(f.up > 0 ? { up: f.up } : {}), ...(f.twice ? { twice: true as const } : {}), ...(f.by === undefined ? {} : { by: f.by }) }] : []));
   const known = { takes: Math.max(0, -r.hers), blocked: r.blocked, coin: Math.max(0, -r.coin), grip: r.grip, wipeOut: r.wipeOut, held: r.held, ...(r.price > 0 && r.price < -r.hers ? { price: r.price } : {}), ...(r.bail > 0 ? { bail: r.bail } : {}) };
   const line = mech?.line ?? null;

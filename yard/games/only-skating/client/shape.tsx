@@ -831,5 +831,9 @@ export type Look = {
 /** A reward or shop card's face as the shell's frame draws it (table.tsx `faceOf`). */
 export type FaceOf = (c: CardFaceView & { readonly uid?: number }, uid?: number) => CardFace;
 
-/** The plan a priced end is read beside (core `endTurnPlan`): whether any intent of their turn is hidden. */
-export const planHides = (p: EndTurnPlan | null): boolean => p !== null && p.unknown.length > 0;
+/**
+ * The plan a priced end is read beside (core `endTurnPlan`): whether any intent of their turn is hidden. Core also counts a card taken
+ * out of the draw pile, and here none is drawn before her next turn: the Stamp of Approval, a Collector's hook and a bouncer take one they
+ * name. LAND then said "Their next moves are hidden" beside a blow of 40 in plain sight (2026-12-24).
+ */
+export const planHides = (p: EndTurnPlan | null): boolean => p !== null && p.unknown.some((u) => u.why === "hiddenIntents");

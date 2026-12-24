@@ -59,6 +59,8 @@ export type At = {
   /** Block gained (`blockGained`). */
   readonly gained: number;
   readonly foe: EnemyUid | null;
+  /** Who stood there as her landing came down (`fell`): one the fall lets in is none of "the others" (2026-12-24: Dominoes felled him as he stepped in, and LAND had said what he would do to her). */
+  readonly others: ReadonlySet<number> | null;
   /** The foe the card was aimed at as it was played. */
   readonly aim: EnemyUid | null;
   /** Whether it happens in her own turn, cards in hand: what it draws, she draws now, and otherwise next turn. */
@@ -73,7 +75,7 @@ export type At = {
 const inHerTurn = (on: Moment): boolean => on === "play" || on === "third" || on === "first";
 
 /** A card's clause as it would happen now, played, with nothing brought but what `over` says. */
-export const atNow = (es: EncSim, s: LineState, by: By, over: Partial<At> = {}): At => ({ es, s, by, mine: null, on: "play", was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block, lost: 0, spent: 0, gained: 0, foe: null, aim: null, now: true, bar: s.bar, ops: [], ...over });
+export const atNow = (es: EncSim, s: LineState, by: By, over: Partial<At> = {}): At => ({ es, s, by, mine: null, on: "play", was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block, lost: 0, spent: 0, gained: 0, foe: null, others: null, aim: null, now: true, bar: s.bar, ops: [], ...over });
 
 // ---- the counts ----------------------------------------------------------------------------------------------------------------
 
@@ -527,7 +529,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   },
   drain: {
     apply: (at, n) => {
-      for (const e of [...at.es.enc.enemies]) loseHp(at.es, { unit: "enemy", uid: e.uid }, Math.min(n, hurtable(at.es, e.uid)), sourceOf(at.by));
+      for (const e of at.es.enc.enemies.filter((x) => at.others?.has(x.uid) !== false)) loseHp(at.es, { unit: "enemy", uid: e.uid }, Math.min(n, hurtable(at.es, e.uid)), sourceOf(at.by));
       return true;
     },
     say: (n, by) => `every foe loses ${figure(n)} health${by}`,
@@ -899,7 +901,7 @@ export function clausesOf(es: EncSim, uid: CardUid): readonly Clause[] {
 const NONE: readonly Clause[] = [];
 
 /** What a moment brings besides the line itself. */
-type Brings = { readonly bar?: BarRead; readonly lost?: number; readonly foe?: EnemyUid; readonly gained?: number; readonly spent?: number; readonly aim?: EnemyUid | null; readonly now?: boolean };
+type Brings = { readonly bar?: BarRead; readonly lost?: number; readonly foe?: EnemyUid; readonly others?: ReadonlySet<number>; readonly gained?: number; readonly spent?: number; readonly aim?: EnemyUid | null; readonly now?: boolean };
 
 const amountOf = (d: Do, at: At): number => {
   if (d.per === undefined) return d.n;
@@ -981,7 +983,7 @@ function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Mom
     const spent = priceNow(es, s, by, c);
     if (spent === null) continue;
     const ops: Op[] = [];
-    const at = atNow(es, s, by, { mine, on, was: without(s, mine), lost: brings.lost ?? 0, gained: brings.gained ?? 0, foe: brings.foe ?? null, aim: brings.aim ?? null, bar: brings.bar ?? s.bar, now: inHand, spent: brings.spent ?? spent, ops });
+    const at = atNow(es, s, by, { mine, on, was: without(s, mine), lost: brings.lost ?? 0, gained: brings.gained ?? 0, foe: brings.foe ?? null, others: brings.others ?? null, aim: brings.aim ?? null, bar: brings.bar ?? s.bar, now: inHand, spent: brings.spent ?? spent, ops });
     if (on === "play" && asked?.by === by) noted(clauses, c, at, share);
     if (spent > 0) purseOf(c).pay(es, s, spent, by, at.now);
     // The Best Trick Medal is seen to where the trick it finds is another than the last.

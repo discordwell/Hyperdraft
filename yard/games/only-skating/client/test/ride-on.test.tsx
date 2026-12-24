@@ -22,7 +22,7 @@ import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import type { DebtRun, LineState } from "../../mechanics/types.ts";
 import { LINE, LINE_EV } from "../../mechanics/types.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
-import { debtIn, edit, endTurn as endTurnIn, fightOf, flat, inHand, play, read } from "../../test/helpers/fight.ts";
+import { debtIn, edit, endTurn as endTurnIn, fightOf, flat, inHand, lineIn, play, read } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, tricksFor, unhurt, viewOf as turnView } from "../../test/helpers/spots.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
@@ -161,6 +161,42 @@ it("names what Decay takes whatever else the ride does, at every place, and name
     }
   expect(besides).toBeGreaterThan(3);
   expect(none).toBeGreaterThan(50);
+});
+
+it("tells nothing of a hidden move by what her own cards do for it, and names Decay where none of them does", () => {
+  // Regression (2026-12-24): Kick Out lands the line on whoever hits her, so "Long Mask takes 80" told her that his hidden move was a hit, and
+  // Decay, said to take three symbols, found a bar that had been landed.
+  const at = (key: string): GameState => {
+    const dealt = plantHand(game, unhurt(fightOf(game, fight("a3-blind"), [...STARTER, key], { act: 3 })), [key], 9);
+    return edit(game, play(game, dealt, inHand(game, dealt, key)[0]!).state, (es) => {
+      es.enc.turn = 3;
+      es.enc.enemies = es.enc.enemies.filter((e) => (e.enemy as string) === "seer").slice(0, 1);
+      Object.assign(lineIn(game, es.state), { closing: 1, ridden: 1 });
+    });
+  };
+  const says = (s: GameState): string => rideLine(rideOf(s)!, () => "Long Mask", s.run.hp), kicks = at("kick_out"), grabs = at("nose_grab");
+  expect(flat(endTurnIn(game, kicks, "ride").events).some((e) => e.e === "mech" && e.ev === LINE_EV.landed)).toBe(true);
+  expect([rideOf(kicks)!.after, rideOf(kicks)!.took]).toEqual([null, []]);
+  expect(says(kicks)).toBe("Their next moves are hidden, so you can't know what you take.");
+  expect(says(grabs)).toBe("Their next moves are hidden, so you can't know what you take, only that Decay takes a hand trick.");
+});
+
+it("says that their moves are hidden only where one is, though a card in her draw pile goes for good", () => {
+  // Regression (2026-12-24): the Stamp of Approval turned the line's first trick, shuffled in again by then, into a copy.
+  const dealt = plantHand(game, unhurt(fightOf(game, fight("a1-first-boots"), [...STARTER, "five_forty"], { parts: ["stamp_of_approval"] })), ["ollie", "five_forty"]);
+  const both = ["ollie", "five_forty"].reduce((s, key) => play(game, s, inHand(game, s, key)[0]!).state, dealt);
+  const s = edit(game, both, (es) => {
+    const { piles } = es.enc, first = piles.discard.find((uid) => (uid as number) === lineIn(game, es.state).cards[0]!.uid)!;
+    piles.discard = piles.discard.filter((uid) => uid !== first);
+    piles.unseen = [...piles.unseen, first];
+    for (const e of es.enc.enemies) e.hp = e.maxHp = 500;
+  });
+  const land = turnOf(s)!.ends.find((e) => e.kind === "land")!, after = step(game, s, legalActions(game, s).find((l) => (l.key as string) === land.key)!.action);
+  expect(landLine(land, () => "him", 500, s.run.hp)).not.toContain("hidden");
+  const then = after.ok ? after.state.run : null, gone = lineIn(game, s).cards[0]!.uid as keyof GameState["run"]["deck"];
+  expect(then!.deck[gone]?.lifetime).not.toBe("run");
+  expect(land.after!.takes).toBe(s.run.hp - then!.hp);
+  expect(land.after!.takes).toBeGreaterThan(0);
 });
 
 describe("RIDE ON's number", () => {

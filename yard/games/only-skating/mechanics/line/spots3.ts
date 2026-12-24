@@ -16,7 +16,7 @@ import { wouldHit } from "./grows.ts";
 import { landsNow } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { OVER, SPARES, acts, bad, callOff, comeNext, costs, empties, figure, goes, isHard, justIn, kindOf, leftUp, lotsLeft, moved, paysDebts, placeCostsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { OVER, SPARES, acts, bad, callOff, comeNext, costs, empties, figure, goes, isHard, justIn, kindOf, leftUp, lotsLeft, moved, nobodyUp, paysDebts, placeCostsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** Who of them would do something at the end of this turn. */
 const active = ({ es }: SpotAt): number[] => theirs(es).filter((uid) => acts(es, uid));
@@ -164,11 +164,12 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     does: ({ es, s }, end) => {
       if (end.t !== "land" || actsOn(s) < ACTS) return null;
       const up = leftUp(es, end);
-      if (up.length === 0) return { n: ACTS, ends: true, says: "Three acts: nobody else comes." };
+      // A Bailiff who stands is in no play: the fight goes on with him (LAND said it was won).
+      if (up.length === 0) return { n: ACTS, ...(nobodyUp(es, end) ? { ends: true } : {}), says: "Three acts: nobody else comes." };
       return { n: ACTS, foe: up.find((uid) => uid !== end.foe) ?? up[0]!, says: "Three acts: one of them goes." };
     },
     before: ({ es }, did) => {
-      if (did.ends === true) callOff(es);
+      if (did.foe === undefined) callOff(es);
     },
     did: ({ es }, _, did) => {
       if (did.foe !== undefined) goes(es, did.foe);
@@ -237,8 +238,9 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
     pays: [],
     place: true,
-    counts: ({ s }, _, card) => (card.nth !== THIRD ? 1 : tricksOf(s)[tricksOf(s).indexOf(card) + 1]?.nth === THIRD + 1 ? 2 : 0),
-    countsSays: () => "A turn's third trick scores nothing until you play a fourth.",
+    // One still in her hand has none after it: a fourth from a turn before, first in the line, made it count twice there (2026-12-24).
+    counts: ({ s }, _, card) => (card.nth !== THIRD ? 1 : tricksOf(s).some((c, i, all) => c.nth === THIRD + 1 && all[i - 1] === card) ? 2 : 0),
+    countsSays: ({ s }, card) => (tricksOf(s).at(-1) === card ? "A turn's third trick scores nothing until you play a fourth." : "A turn's third trick counts twice once there is a fourth."),
     joined: ({ es, s, now }) => {
       now.n = s.tricksThisTurn;
       if (now.n === THIRD) placeCostsHer({ es, s }, third(isHard(es)));
