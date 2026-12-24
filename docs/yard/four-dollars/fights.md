@@ -637,7 +637,7 @@ The Savings Bank, Lantern Row · plate `case/the_hill_account`
 
 *He keeps the clerk in front of him for as long as he's calm.*
 
-- **Says:** "Your hit on him lands on Agnes, and shakes him. While he's Shaken, your hits land on him."
+- **Says:** "Until he's Shaken, your hit on him lands on Agnes, and shakes him."
 - **Who:** Lonnie Pike, 132 (172 on Hard by day 2, 344 from day 9). Agnes Bloor, bank clerk, 20. T2 22, *answer: lips*. T3 he shoots the ceiling for 18, and his driver comes in, a Torpedo. T4 28, *answer: lips*. Round again. A card of three blows puts one on her and two on him. A card that hits everybody hits her twice, once for him, and then he is Shaken. What a relic does by itself is no hit he can hide from: she takes hers and he takes his.
 - **Asks:** together *Her way out*, key or boot 4 (she runs, and nobody stands in front of him), *Get him talking*, lips or book 4 (2 Shaken on him), and beat Pike. Pike down does all three. Hard asks 5 and 5.
 - **Pays:** an elite's prize. If Agnes goes down, the gold and no relic.
