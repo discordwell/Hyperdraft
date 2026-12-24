@@ -577,7 +577,7 @@ export class Stage {
     if (was === null && this.o.falls !== undefined) { this.before_ = this.o.falls; for (const [id, p] of this.before_.hands) this.pos.set(id, { ...p, vx: 0, vy: 0, shake: 0, seen: this.now }); }
     if (was === null) this.cargo = Math.max(this.o.rules.cargo, crates(s.see));
     if (was === null && !this.returned) { this.arrives ||= !this.o.calm && untouched(s.see); if (meets(s.see)) this.greets(s.see); if (this.arrives || this.entry !== null) { this.legible = 0; this.came = false; } if (this.arrives && this.entry === null) this.fleet = new Arrival(s.see.foes.filter((f) => ROPES[f.kind] === undefined), quick(), s.see.rank === "hard"); }
-    if (s.played !== null && was !== null) this.hurry();
+    /* the act that broke the last ship is still the last one played as the next ship comes */ if (s.played !== null && was !== null && s.played.n !== this.played) this.hurry();
     if (was === null) void ready({ hands: s.see.arms.map((a) => this.o.rules.looks(a).looks), foes: s.see.foes.map((f) => f.kind) }).then(() => { this.open = true; this.sat = 0; });
     if (this.view === null || was === null) { this.view = clone(s.see); this.played = s.played?.n ?? -1; return; }
     const jumped = this.o.jumps?.() ?? 0; if (jumped !== this.jumped) { this.jumped = jumped; return this.leaps(s); }
