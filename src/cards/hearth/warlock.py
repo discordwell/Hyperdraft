@@ -54,7 +54,7 @@ spell(W, "blood_rite", "Midnight Rite", 2, "Draw 2 cards. Burn one of them and t
       chosen=lambda g, me, ask, id: g.hit(own_hero(g, me), g.burn_from_hand(me, id).d.cost, id, me),
       across="They draw 2 cards. They burn one of them and take damage equal to its printed cost.")
 
-minion(W, "ash_fiend", "Ash Fiend", 3, 2, 3, "After you burn a card, gain +1/+1.", "kamigawa/swamp_choking_mire",
+minion(W, "ash_fiend", "Ash Fiend", 3, 2, 3, "After you burn a card, gain +1/+1.", "ravnica/dinrova_horror",
        on={"burned": lambda g, me, m, seat, info: seat == me and g.buff(m, 1, 1)}, worth=2,
        across="After they burn a card, this gains +1/+1.")
 
@@ -104,7 +104,7 @@ def _pyre(g, me, m, seat, info):
 
 
 minion(W, "pyre_tender", "Pyre Tender", 3, 1, 5, "At the end of your turn, burn the top card of your deck and take 1 damage.",
-       "kamigawa/phyrexian_arena", on={"end": _pyre}, worth=1.5,
+       "ravnica/burning_tree_shaman", on={"end": _pyre}, worth=1.5,
        across="At the end of their turn, they burn the top card of their deck and take 1 damage.")
 
 
@@ -135,5 +135,5 @@ def _stepped(g, me, ask, id):
 
 
 minion(W, "demon_gate", "Lord Under the Fire", 9, 6, 6, "When played: Up to three minions step out of your hearth into play.",
-       "kamigawa/hidetsugu_abyssal_lord", play=_gate, chosen=_stepped,
+       "ravnica/spawn_of_mayhem", play=_gate, chosen=_stepped,
        across="When played: Up to three minions step out of their hearth into play.")

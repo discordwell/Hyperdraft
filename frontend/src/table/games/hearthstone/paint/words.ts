@@ -23,12 +23,12 @@ const flame = (x: number, y: number, s: number) =>
 
 /** `w` by `h` in units of the layout, `k` pixels in a unit. Under the words nine fires, which burn or have gone out. */
 export function words(text: string, mood: Mood, w: number, h: number, k: number): Glass {
-  const c = HUES[mood], small = w < 500, rise = h * 0.13, foot = small ? 24 : 50;
+  const c = HUES[mood], small = w < 500, rise = h * 0.13, foot = small ? Math.min(24, h * 0.19) : 50, room = small ? Math.min(26, h * 0.2) : 52; // in a low one the letters keep the room
   const a = new Cartoon(w, h, { c: glow(w / 2, h * 0.95, w * 0.52, c.ground), cut: cut.rays(w / 2, h * 1.5, 46, 0, [h * 0.95, h * 1.28]), v: 0.1, sun: [w / 2, h * 0.5] });
   const known = [...text].map((ch) => (letters[ch] ? ch : ' ')), ends: number[] = [];
   let long = 0;
   known.forEach((ch, i) => { long += letters[ch][0] + (kern[(known[i - 1] ?? '') + ch] ?? 0) + (i ? 5 : 0); ends.push(long); });
-  const s = Math.min((w - (small ? 44 : 120)) / long, (h - rise - foot - (small ? 26 : 52)) / 112), left = (w - long * s) / 2, base = h - foot - (small ? 14 : 26) - (h - rise - foot - (small ? 26 : 52) - 112 * s) / 2;
+  const s = Math.min((w - (small ? 44 : 120)) / long, (h - rise - foot - room) / 112), left = (w - long * s) / 2, base = h - foot - room * (small ? 0.54 : 0.5) - (h - rise - foot - room - 112 * s) / 2;
   known.forEach((ch, i) => {
     const [wide, d] = letters[ch], x = left + (ends[i] - wide) * s;
     if (d) a.s(placed(d, x, base, s), (_x, y) => ramp(c.letter, (y - base + 100 * s) / (110 * s)), { cut: cut.bands(0.5 + (i % 3) * 0.16, 46 * s, 3, 40), v: 0.09 });

@@ -11,6 +11,8 @@ export interface Left {
   /** As the bar said it when it was left ("Round 3 of 10"); matches left before 24 December 2026 have its number. */
   turn: string | number;
   at: number;
+  /** What it is a match of, where it is one of several (a draft). */
+  run?: string;
 }
 
 export type Pace = 'slow' | 'normal' | 'fast';
@@ -45,7 +47,7 @@ export function remember(page: Omit<Page, 'steps'>, turn: string): void {
     if (all[page.game]?.id !== page.id) return;
     delete all[page.game];
   } else {
-    all[page.game] = { id: page.id, game: page.game, you: page.decks.you.name, foe: page.decks.foe.name, level: page.level, turn, at: Date.now() };
+    all[page.game] = { id: page.id, game: page.game, you: page.decks.you.name, foe: page.decks.foe.name, level: page.level, turn, at: Date.now(), ...(page.run && { run: page.run }) };
   }
   write(LEFT, all);
 }

@@ -8,7 +8,7 @@ import { say } from '../../audio';
 import type { Cue } from '../../audio/types';
 import { still } from '../../kit/motion';
 import type { Deck } from '../../types';
-import { ahead, drawn, landOf, picture } from './art';
+import { ahead, drawn, landOf, landStands, paintingOf, picture } from './art';
 import { BUILT, builder, builtOf } from './blocks';
 import { STUFFS } from './board';
 import { arrived, leaves, leftBehind } from './leaves';
@@ -30,17 +30,19 @@ const FIRST = (phone: boolean) => [
   ...[...STUFFS.map((s) => `stuff ${s}`), 'Torch', 'Wall', 'Iron Sword', 'Bed', 'figure miner', 'figure raider foe', 'Zombie', 'Creeper'].map(picture),
 ];
 
-const painted = (what: string, light: Light) => `/minecraft/door/${what}-${light}.webp`;
-const leader = (deck: string, yours: boolean, light: Light) => `/minecraft/door/${deck}${yours ? '' : '-foe'}-${light}-large.webp`;
+/** A picture of whoever leads a deck, as they stand on that side in that light. */
+const leader = (deck: string, yours: boolean, light: Light, size: '' | '-large' = '-large') => `/minecraft/door/${deck}${yours ? '' : '-foe'}-${light}${size}.webp`;
 
 /** Where the clouds are when the door opens, in parts of the window; how wide, and in how many seconds the wind takes them across it. The near ones are faster. */
 const CLOUDS = [{ x: 0.03, y: 0.06, wide: 230, seed: 2, s: 190 }, { x: 0.74, y: 0.1, wide: 280, seed: 5, s: 140 }, { x: 0.3, y: 0.015, wide: 200, seed: 1, s: 230 }] as const;
 /** Where the sun of the day and of the evening stands, and the moon, in parts of the window. */
-const STANDS: Record<Light, readonly [number, number]> = { day: [0.775, 0.085], dusk: [0.8, 0.15], night: [0.2, 0.07] };
-/** Who looks out of the dark, in parts of the painting of the land, and whose eyes they are. The first of them come with the dusk. */
+const STANDS: Record<'desk' | 'phone', Record<Light, readonly [number, number]>> = {
+  desk: { day: [0.775, 0.085], dusk: [0.8, 0.15], night: [0.235, 0.12] }, phone: { day: [0.86, 0.183], dusk: [0.8, 0.2], night: [0.14, 0.18] },
+};
+/** Who looks out of the dark, in parts of the painting of the land, and whose eyes they are. The first two come with the dusk. */
 const EYES = {
-  desk: [[76.8, 39.6, 'red'], [21.6, 17.6, 'red'], [71.5, 59.4, 'violet'], [83.8, 59.2, 'red'], [73.4, 16.4, 'violet'], [51.7, 61.6, 'red'], [60.4, 14.6, 'red']],
-  phone: [[88, 11.5, 'red'], [70, 32, 'violet'], [92, 36, 'red'], [12, 10.5, 'red'], [80, 49, 'violet']],
+  desk: [[83.8, 59.2, 'red'], [21.6, 17.6, 'red'], [67.3, 61.6, 'violet'], [51.7, 61.6, 'red'], [73.4, 16.4, 'violet'], [87.6, 17.6, 'red']],
+  phone: [[74.2, 14.2, 'red'], [77.6, 50.4, 'red'], [64.4, 12.9, 'violet'], [49.2, 24.4, 'red']],
 } as const;
 
 /** The name of the game in blocks, as the words on the last page: whole squares, eight to a block. */
@@ -55,9 +57,9 @@ function paintName(canvas: HTMLCanvasElement, name: string) {
 }
 
 /** One thing in every light there is, the later over the earlier. */
-function Lit({ of, className }: { of: (light: Light) => string; className: string }) {
+function Lit({ of, className, onLoad }: { of: (light: Light) => string; className: string; onLoad?: () => void }) {
   const light = useLight(), lights = useLights();
-  return <span className={`mc-lit ${className}`} data-light={light}>{lights.map((l) => <img key={l} data-of={l} {...drawn(of(l))} alt="" draggable={false} />)}</span>;
+  return <span className={`mc-lit ${className}`} data-light={light}>{lights.map((l) => <img key={l} data-of={l} {...drawn(of(l))} onLoad={onLoad} alt="" draggable={false} />)}</span>;
 }
 
 /** Behind the door: the sky, the land and who looks out of it. While a deck is being chosen, what a match shows first is fetched. */
@@ -68,7 +70,7 @@ export function Land({ you, foe, going = false }: { you: string; foe: string; go
     const paint = () => {
       const { innerWidth: w, innerHeight: h } = window, small = isPhone(w), px = small ? 3 : 4, all = (of: string) => own.current!.querySelectorAll<HTMLCanvasElement>(of);
       all('.mc-door-sky > canvas').forEach((sky) => {
-        const of = sky.dataset.of as Light, [x, y] = STANDS[of];
+        const of = sky.dataset.of as Light, [x, y] = STANDS[small ? 'phone' : 'desk'][of];
         if (sky.getContext('2d')) paintSky(sky, w, h, SKY[of], { px, horizon: h * (small ? 0.24 : 0.33), at: [w * x, h * y], r: small ? 13 : 30, far: small ? 0.6 : 1, clouds: [] });
       });
       if (lights.length > 1) return; // the rest stands since the day
@@ -104,15 +106,16 @@ export function Land({ you, foe, going = false }: { you: string; foe: string; go
     else if (went.current) leftBehind();
     went.current = going;
   }, [going]);
+  useEffect(() => leftBehind, []); // the page turns while they still go
   const kind = phone ? 'phone' : 'desk';
   return (
     <div ref={own} className="mc-door" data-light={light}>
       <span className="mc-lit mc-door-sky" data-light={light}>{lights.map((l) => <canvas key={l} data-of={l} />)}</span>
       {CLOUDS.map(({ seed }) => <canvas key={seed} className="mc-cloud" />)}
       <div className="mc-door-land">
-        <img className="mc-door-first" {...drawn(landOf(phone))} alt="" draggable={false} />
-        <Lit of={(l) => painted(phone ? 'land-phone' : 'land', l)} className="mc-door-ground" />
-        {EYES[kind].map(([left, top, of], i) => <i key={i} className="mc-eyes" data-of={of} style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${-i * 1.7}s` }} />)}
+        {!phone && <img {...drawn('/minecraft/land.webp')} alt="" draggable={false} />}
+        <Lit of={(l) => paintingOf(phone, l)} className="mc-door-ground" onLoad={landStands} />
+        {EYES[kind].map(([left, top, of], i) => <i key={i} className="mc-eyes" data-of={of} data-first={i < 2 ? '' : undefined} style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${-i * 1.7}s` }} />)}
       </div>
       <canvas className="mc-door-name" />
     </div>
@@ -144,7 +147,7 @@ export function Stander({ deck: { id } }: { deck: Deck }) {
   return (
     <span className="mc-stander">
       <i className="mc-shadow" />
-      <span className="mc-lit" data-light={light}>{LIGHTS.filter((l) => lights.includes(l)).map((l) => <i key={l} data-of={l} style={{ '--you': `url(${painted(id, l)})`, '--foe': `url(${painted(`${id}-foe`, l)})` } as CSSProperties} />)}</span>
+      <span className="mc-lit" data-light={light}>{LIGHTS.filter((l) => lights.includes(l)).map((l) => <i key={l} data-of={l} style={{ '--you': `url(${leader(id, true, l, '')})`, '--foe': `url(${leader(id, false, l, '')})` } as CSSProperties} />)}</span>
     </span>
   );
 }

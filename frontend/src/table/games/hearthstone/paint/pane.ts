@@ -7,6 +7,10 @@ import { canvas, clamp, glaze, type Brush, type Glass, type Glazing, type Sheet 
 export interface Outline {
   d: string;
   at: [number, number];
+  /** How much of the painting's height a minion or a weapon shows, where the usual cut leaves out what it is called after. Beyond 1000 there is ground under it. */
+  look?: number;
+  /** The colour of the glass behind the figure, where the painting has there the figure's own. */
+  sky?: string;
 }
 /** A minion's pane, a spell's round, a stone's diamond, a weapon's plate, a hero's window. */
 export type Shape = 'pane' | 'round' | 'stone' | 'plate' | 'hero';
@@ -36,16 +40,17 @@ function stained(r: number, g: number, b: number): RGB {
 }
 
 /** The colour of each piece of ground: the strongest the painting has there, the figure left out. Their mean would be mud. */
-function grounds(image: CanvasImageSource, d: string, piece: (x: number, y: number) => number): Fill {
+function grounds(image: CanvasImageSource, d: string, piece: (x: number, y: number) => number, tall: number): Fill {
   const [, x] = canvas(LOOK, LOOK, true);
   x.drawImage(image, 0, 0, LOOK, LOOK);
   x.globalCompositeOperation = 'destination-out';
   x.setTransform(LOOK / SIDE, 0, 0, LOOK / SIDE, 0, 0);
   x.fill(new Path2D(d));
   const seen = x.getImageData(0, 0, LOOK, LOOK).data, sums = new Map<number, [number, number, number, number]>();
-  for (let i = 0; i < LOOK * LOOK; i++) {
-    if (seen[i * 4 + 3] < 200) continue;
-    const [r, g, b] = [seen[i * 4], seen[i * 4 + 1], seen[i * 4 + 2]], weight = SAT(r, g, b) + 5;
+  for (let i = 0; i < LOOK * Math.ceil((LOOK * Math.max(SIDE, tall)) / SIDE); i++) {
+    const at = i < LOOK * LOOK ? i * 4 : (LOOK * (LOOK - 1) + (i % LOOK)) * 4; // under the painting its last line goes on
+    if (seen[at + 3] < 200) continue;
+    const [r, g, b] = [seen[at], seen[at + 1], seen[at + 2]], weight = SAT(r, g, b) + 5;
     const k = 1 + (piece(((i % LOOK) + 0.5) * (SIDE / LOOK), (Math.floor(i / LOOK) + 0.5) * (SIDE / LOOK)) & 8191);
     const s = sums.get(k) ?? [0, 0, 0, 0];
     sums.set(k, [s[0] + r * weight, s[1] + g * weight, s[2] + b * weight, s[3] + weight]);
@@ -79,17 +84,30 @@ const border = (x: number, y: number) => {
   return out[2] ? 1 + Math.floor((x + 60) / 280) : out[3] ? 11 + Math.floor((x + 170) / 280) : out[0] ? 21 + Math.floor(y / 260) : 31 + Math.floor((y + 130) / 260);
 };
 
+/** Which part of the painting a shape shows. */
+function viewOf(outline: Outline | undefined, shape: Shape, w: number, h: number): [number, number, number, number] {
+  const form = FORMS[shape], [ax, ay] = outline?.at ?? [500, 380], look = (shape === 'pane' || shape === 'plate') && outline?.look || form.look;
+  const tall = w <= h ? look : (look * h) / w, wide = (tall * w) / h;
+  return [clamp(ax - wide / 2, 0, SIDE - wide), clamp(ay - tall * form.down, 0, Math.max(0, SIDE - tall)), wide, tall];
+}
+
 export function leaded(image: CanvasImageSource, outline: Outline | undefined, shape: Shape, w: number, h: number, edge: Edge, seed: number): Glass {
-  const form = FORMS[shape], [ax, ay] = outline?.at ?? [500, 380];
+  const [ax, ay] = outline?.at ?? [500, 380], view = viewOf(outline, shape, w, h);
   const piece = cut.rays(ax, ay, 19, 0.02 + (seed % 7) / 90, [165, 285, 425, 585, 780]);
   const art = new Cartoon(SIDE, SIDE, outline?.d
-    ? { c: grounds(image, outline.d, piece), cut: piece, sun: [ax, ay], v: 0.12 }
+    ? { c: outline.sky ?? grounds(image, outline.d, piece, view[3]), cut: piece, sun: [ax, ay], v: 0.12 }
     : { c: '#ffffff', cut: border, sun: [ax, ay], v: 0.1 });
   if (outline?.d) art.s(outline.d, '#fff1d6', { v: 0 });
   art.picture = { image, d: outline?.d || WHOLE };
-  const tall = w <= h ? form.look : (form.look * h) / w, wide = (tall * w) / h;
-  const view: Glazing['view'] = [clamp(ax - wide / 2, 0, SIDE - wide), clamp(ay - tall * form.down, 0, SIDE - tall), wide, tall];
-  return glaze(art, w, h, { ...form.glazing(w, edge), view, seed });
+  return glaze(art, w, h, { ...FORMS[shape].glazing(w, edge), view, seed });
+}
+
+/** The figure alone, as a dark shape: what a fire behind the glass does not shine through. */
+export function figure(outline: Outline | undefined, shape: Shape, w: number, h: number): Sheet {
+  const [sheet, x] = canvas(w, h), [vx, vy, vw, vh] = viewOf(outline, shape, w, h);
+  x.setTransform(w / vw, 0, 0, h / vh, (-vx * w) / vw, (-vy * h) / vh);
+  if (outline?.d) x.fill(new Path2D(outline.d));
+  return sheet;
 }
 
 /** Clear glass for a card nobody may see: a trap in their hearth, a card in their hand. */

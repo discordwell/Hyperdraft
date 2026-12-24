@@ -5,7 +5,7 @@ import { playOf } from '../../../../routes';
 import { say } from '../../../audio';
 import { Slip } from '../../../Lesson';
 import { COLOURS, Cost, MagicFace, NAMES, Pip, frameOf, type Colour } from '../../../magic';
-import { draft, type Lists, type PackCard, type Settled } from './api';
+import { draft, keep, type Lists, type PackCard, type Settled } from './api';
 import { Cloth, Disc, Num, Pane, PeopleDefs, Person } from '../car';
 import { Curve, Lines, Stacks, byCost, bySight } from './piles';
 import type { PartProps } from './RunPage';
@@ -47,7 +47,7 @@ export function landsFor(spells: string[], cards: Record<string, PackCard>, leas
 
 const same = (a: Lists, b: Lists): boolean => [...a.spells].sort().join() === [...b.spells].sort().join() && COLOURS.every((c) => (a.lands[c] ?? 0) === (b.lands[c] ?? 0));
 
-export function Build({ run, does, show, onSkip }: PartProps<Settled>) {
+export function Build({ run, does, onSkip }: PartProps<Settled>) {
   const go = useTurning();
   const watch = run.guest !== null;
   /** How it lies, and before it how it lay before each thing the person did to it. `byHand`: the lands are theirs, and no longer shared out. */
@@ -105,7 +105,7 @@ export function Build({ run, does, show, onSkip }: PartProps<Settled>) {
       const next = saved && await does(draft.play(run.id)); // what went wrong is said there
       if (!next) throw new Error('No match was dealt');
       kept.current = deck;
-      return { to: playOf(next.match), enter: () => show(next) };
+      return { to: playOf(next.match), enter: () => keep(next) };
     });
   };
   useGlide(root, `${deck.spells.join()}|${phone}`, () => ({ how: 'down' }), run.cards);

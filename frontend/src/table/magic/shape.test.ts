@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tell } from './rules';
-import { athome, fightOf, weighed, type Combat, type Lane, type MagicBoard } from './shape';
+import type { Step } from '../types';
+import { athome, fightOf, lastTold, weighed, type Combat, type Lane, type MagicBoard } from './shape';
 
 const lane = (attacker: string, more: Partial<Lane> = {}): Lane => ({ attacker, at: 'p2', blockers: [], dies: false, kills: [], through: 1, ...more });
 const fight = (stage: Combat['stage'], ...lanes: Lane[]): Combat => ({ by: 'you', stage, lanes, result: null, could: [] });
@@ -30,6 +31,24 @@ describe('the fight in the middle of the table', () => {
   it('puts a ninja where the one that goes back was, and moves nobody', () => {
     const then = weighed(fight('blocked', lane('a'), lane('b')), fight('blocked', lane('b'), lane('ninja', { through: 5 })));
     expect(then?.lanes.map((l) => [l.attacker, l.instead, l.through])).toEqual([['a', 'ninja', 5], ['b', undefined, 1]]);
+  });
+});
+
+// The critic, 2026-12-24: on an attacker for whom she gave up three others stood 7, 0, 8, 0, 9.
+describe('a fight while they choose something of their own', () => {
+  const told = (life: number, ...lanes: Lane[]): Combat => ({ ...fight('blocked', ...lanes), result: { you: 20, foe: life, dies: [] } });
+  const steps = (...fights: (Combat | null)[]) => fights.map((combat, n) => ({ n, board: { turn: 6, combat } })) as unknown as Step<MagicBoard>[];
+  const shown = (all: Step<MagicBoard>[], n = all.length - 1) => lastTold(fightOf(all[n].board), all, n);
+
+  it('keeps every number it had until the next is told', () => {
+    const all = steps(told(13, lane('a', { through: 7 }), lane('b')), fight('blocked', lane('a', { through: null }), lane('b', { through: null })), told(12, lane('a', { through: 8 }), lane('b')));
+    expect(all.map((_, n) => shown(all, n)!.lanes.map((l) => l.through))).toEqual([[7, 1], [7, 1], [8, 1]]);
+    expect(all.map((_, n) => shown(all, n)!.result!.foe)).toEqual([13, 13, 12]);
+  });
+
+  it('shows none where none was told, or where who stands in the way has changed', () => {
+    expect(shown(steps(null, fight('blocked', lane('a', { through: null }))))!.lanes[0].through).toBeNull();
+    expect(shown(steps(told(13, lane('a', { through: 7 })), fight('blocked', lane('a', { through: null, blockers: ['x'] }))))!.lanes[0].through).toBeNull();
   });
 });
 

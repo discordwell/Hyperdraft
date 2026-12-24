@@ -69,6 +69,9 @@ export interface Table<B extends Board = Board> {
   /** What the last refused move was refused for; cleared by the next one made. */
   refused: string | null;
   over: Page<B>['over'];
+  /** `over`, for as long as the table is to show it: not while an earlier step is on the screen, nor with the last page put aside. Then all
+   * that fell off the table for it lies there again. */
+  ended: Page<B>['over'];
   /** Resolves once the server has answered, however long the line is down: to the reason the move was not made, or null when it was. */
   act: (move: Move | string) => Promise<string | null>;
   /** `act`, one after another, for as long as each can still be made: what they answer may be over before the last of them. */
@@ -371,7 +374,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     watching: page !== null && (page.turn === 'foe' || !caughtUp),
     thinking, answers, open,
     yours, busy, lookingBack: back !== null, ask: yours ? page!.ask : null, moves,
-    refused, over: caughtUp ? page?.over ?? null : null,
+    refused, over: caughtUp ? page?.over ?? null : null, ended: caughtUp && back === null ? page?.over ?? null : null,
     act: (move) => send((n) => table.move<B>(id, idOf(move), n)),
     line,
     look: (move) => {

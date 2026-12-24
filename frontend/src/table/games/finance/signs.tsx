@@ -1,8 +1,16 @@
 /** What hangs in the street and is not a balloon: weather, flags, red slips, pins, patches, coins. */
 import type { CSSProperties, ReactNode } from 'react';
+import { usePlay } from '../../kit';
 import { sprite } from './art';
 
 export const minus = (n: number | string) => String(n).replace('-', '−');
+
+/** A finger is shown first what comes of it, and the next touch does it: the frame's word for that stands at the one that is aimed at (2026-12-24: at a
+ *  Trader nothing said so). `at`: the spot it stands in. */
+export function TapAgain({ at }: { at: string }) {
+  const { aim, by, hold, sent, ways } = usePlay();
+  return by === 'tap' && hold && !sent && !ways && aim === at ? <small className="t-again-word fi-again">Tap again</small> : null;
+}
 
 /** A picture with its middle at the parent's corner; `scale`: pixels in a unit of the model. */
 export function Drawn({ name, debt = 0, scale, className = '', style }: { name: string; debt?: number; scale: number; className?: string; style?: CSSProperties }) {

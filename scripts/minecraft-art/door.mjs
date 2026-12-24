@@ -1,6 +1,7 @@
 /**
- * Paints what the game's door shows into frontend/public/minecraft/door: the empty land by day, at dusk and at night, twice as fine as the one
- * that stands on the table until the browser has built its own (land.mjs), and whoever leads a deck as they stand in that light, large and small.
+ * Paints what the game's door shows into frontend/public/minecraft/door: the empty land by day, at dusk and at night, in a wide window and on a
+ * phone, and whoever leads a deck as they stand in that light, large and small. The land by day also stands on the table until the browser has
+ * built and lit its own; ../land.webp is that one for a wide window in a smaller picture, which is there at once.
  *   node scripts/minecraft-art/door.mjs [land|leaders]      (NODE_PATH: where `playwright` is found)
  */
 import { createServer } from 'node:http';
@@ -14,7 +15,7 @@ const scene = join(root, 'frontend/src/table/games/minecraft/scene'), out = join
 const { chromium } = createRequire(join(process.cwd(), 'x.js'))('playwright');
 const { build } = createRequire(createRequire(join(root, 'frontend/package.json')).resolve('vite'))('esbuild');
 const HOURS = ['day', 'dusk', 'night'], DECKS = ['builder', 'miner', 'raider', 'compleated', 'horrors'], only = process.argv[2];
-const LAND = { desk: 2, phone: 3 }, SIZES = { '': 400, '-large': 1100 }; // how fine, and how high
+const LAND = { desk: 2, phone: 2 }, SIZES = { '': 400, '-large': 1100 }; // how fine, and how high
 
 const bundle = async (o) => (await build({ bundle: true, format: 'esm', write: false, define: { 'import.meta.url': 'location.href' }, ...o })).outputFiles[0].text;
 const page = await bundle({ stdin: { resolveDir: scene, loader: 'ts', contents: `
@@ -22,9 +23,9 @@ const page = await bundle({ stdin: { resolveDir: scene, loader: 'ts', contents: 
   import { makePainter, camera } from './gl.js'; import { poseOf, lightsOf } from './folk.js'; import { hero } from './folk2.js'; import { SKY } from './sky.js'; import { mat } from './vox.js';
   const add = () => document.body.appendChild(document.createElement('canvas'));
   window.land = async (which, hour, dpr) => {
-    const { w, h } = PAINTED[which], own = add(), stage = new Stage([document.createElement('canvas'), document.createElement('canvas')], own);
+    const { w, h, block } = PAINTED[which], own = add(), stage = new Stage([document.createElement('canvas'), document.createElement('canvas')], own);
     own.style.cssText = 'position:fixed;left:0;top:0;width:' + w + 'px;height:' + h + 'px'; stage.dpr = dpr;
-    stage.size(placesOf(w, h));
+    stage.size(placesOf(w, h, block));
     await new Promise((whole) => { stage.onReady = whole; stage.show({ actors: [], hour, station: 1, fog: false, lamps: [], pools: [], eyes: [], caveLit: hour !== 'night', solid: [] }); });
     return { w, h };
   };
@@ -74,12 +75,15 @@ if (only !== 'leaders') for (const [which, fine] of Object.entries(LAND)) for (c
   await tab.setViewportSize({ width: w, height: h });
   await tab.waitForTimeout(500);
   const png = (await tab.locator('canvas').screenshot({ omitBackground: true })).toString('base64');
-  keep(`land${which === 'phone' ? '-phone' : ''}-${hour}`, await tab.evaluate(async (png) => {
-    const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob()), canvas = document.createElement('canvas');
-    [canvas.width, canvas.height] = [picture.width, picture.height];
-    canvas.getContext('2d').drawImage(picture, 0, 0);
-    return canvas.toDataURL('image/webp', 0.35);
-  }, png));
+  const taken = (wide, quality) => tab.evaluate(async ([png, wide, quality]) => {
+    const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob()), canvas = document.createElement('canvas'), pen = canvas.getContext('2d');
+    [canvas.width, canvas.height] = [wide, Math.round((picture.height * wide) / picture.width)];
+    pen.imageSmoothingQuality = 'high';
+    pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/webp', quality);
+  }, [png, wide, quality]);
+  keep(`land${which === 'phone' ? '-phone' : ''}-${hour}`, await taken(w * fine, 0.35));
+  if (which === 'desk' && hour === 'day') keep('../land', await taken(1575, 0.62));
   await tab.close();
 }
 if (only !== 'land') {

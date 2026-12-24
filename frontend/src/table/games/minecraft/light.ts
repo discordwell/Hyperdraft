@@ -23,6 +23,7 @@ export const useLights = (): readonly Light[] => (useSyncExternalStore(looks, ()
 /** Begins with the day. What comes back ends it. */
 export function goesRound(): () => void {
   [now, all] = ['day', false];
+  tell();
   if (still()) return () => {};
   let timer: ReturnType<typeof setTimeout> | undefined;
   const wait = () => {
