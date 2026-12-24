@@ -1346,7 +1346,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "plate-by-felling",
       q: "If I drop one of his men, does a plate still come off?",
-      a: `No. A plate comes off only when your Block stops a man's whole hit: ${plateOf(false)} off the Wagon each time, ${plateOf(true)} on Hard. One you drop is gone, and what's left of that landing goes on into the Wagon.`,
+      a: `No. A plate comes off only when your Block stops all of a man's hit, and then the Wagon loses ${plateOf(false)} health, ${plateOf(true)} on Hard. One you drop is gone, and what's left of that landing goes on into the Wagon.`,
       also: ["Do I get a plate for killing a man?", "How do I get the plates off the Wagon?", "What tears a plate off the Pay Wagon?"],
     },
   ],
@@ -1356,6 +1356,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: `Does an ${card("ollie")} move the clock's hand?`,
       a: `No. Each trick moves it one hour, and an ${card("ollie")} is no trick. No card without a symbol moves it.`,
       also: ["Which cards move the clock?", "What can I play without moving the hand?", "Does a Block card move the clock?", "Does a Style move the clock?", "What moves the hand of the clock?"],
+    },
+    {
+      id: "clock-land-or-ride",
+      q: "Do I land or ride on at the Town Clock?",
+      a: "Look at the hour. The turn costs you that much health either way, or half of it on Regular. A landing has the hour added to its multiplier, and then the hand drops back to one. If you ride on, it stays where it is, and your next tricks move it on from there.",
+      also: ["When do I land on the clock?", "Does a landing move the hand of the clock?", "Why did the clock go back to one?", "What is the clock on my multiplier?", "Does riding on stop the clock?", "How do I beat the Town Clock?"],
     },
   ],
   "e:brother": [

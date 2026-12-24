@@ -15,7 +15,7 @@
 import type { CardUid, EffectSource, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { computeHit, dealHit, defOf, enemyByUid, hitFactors, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks } from "../state.ts";
-import type { Bar, BlessingId, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
+import type { Bar, BarRead, BlessingId, Kind, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
 import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
 import { barCounted, blessingSize, holds, ridesOf, spotPays, timesOf, timesParts } from "./bar.ts";
 import { encoreTimes } from "./boards.ts";
@@ -114,6 +114,17 @@ export function timesNow(es: EncSim, s: LineState): readonly TimesPart[] {
   const spins = spinsCounted(es, s, bar);
   return timesParts(t, bar, spins, spotPays(s, "spin"), timesMore(es, s, bar, spins));
 }
+
+/**
+ * The kinds that have their four on this bar, as a landing counts it (`barCounted`, `spinsCounted`): each lands as an
+ * Ultimate, the spins as a 720. The star by the sum, the one on a card that would bring it, and what a landing says of itself go by this.
+ */
+export function foursOf(es: EncSim, s: LineState, bar: BarRead = barCounted(es, s.bar)): readonly Kind[] {
+  const { seven20 } = lineTuning(es.game);
+  return KINDS.filter((k) => (k === "spin" ? spinsCounted(es, s, bar) >= seven20 : bar[k] >= FOUR));
+}
+/** 2026-12-19, LN509 (the owner's number, as mechanics/feats.ts reads it): four of a kind is an Ultimate. */
+const FOUR = 4;
 
 /** What a foe has hit her for since she last landed on it, by the Hit List. */
 export const owedBy = (s: Pick<LineState, "owes">, foe: EnemyUid): number => (s.owes ?? []).find((x) => x.foe === (foe as number))?.n ?? 0;
