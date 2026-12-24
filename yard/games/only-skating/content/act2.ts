@@ -214,7 +214,7 @@ export const FOES2: readonly Foe[] = [
   { key: "prizefighter", name: castName("fighter"), hp: 680, data: { party: "conscripts", role: "boss" }, cycle: [move("Punch", "fist", [hit(5)])] },
   // The Two Brothers: he stands there twice (`NAMES2`), and only the one with more health left hits her (`PLANK`). They
   // never mend either: a landing is what tips the plank.
-  { key: "brother", name: castName("pair"), hp: 280, data: { party: "brutes", role: "boss" }, cycle: [move("Swing", "fist", [hit(7.5)])] },
+  { key: "brother", name: castName("pair"), hp: 360, data: { party: "brutes", role: "boss" }, cycle: [move("Swing", "fist", [hit(7.5)])] },
 ];
 
 /** A foe's moves by their names. */

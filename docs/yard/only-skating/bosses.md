@@ -369,13 +369,13 @@ lost. Two or three strong decks still pay nothing, since their Block grows as fa
 paid 38.
 
 ## 2c. The Two Brothers (`a2-plank`): built
-> **Whoever has more health left hits you: 12, plus 1 for each 25 he has more.**
+> **Whoever has more health left hits you: 12, plus 1 for each 35 he has more.**
 
 Act 2's third boss: a run meets them, the Prizefighter or Suet. Built on 2026-12-24 in `mechanics/line/spots-bosses.ts`,
 where the blow's numbers are (`PLANK`); their health is in `content/act2.ts`.
 - **On the stage, before a card:** two strongmen of one size, one in red and one in blue, on the two ends of a plank laid
   over an oil drum. It stands across the road at the camp, where Suet's pot is in his runs.
-- **The rule:** as her turn ends one of the two hits her: whoever has more health left, for 12, and 1 more for each 25 he
+- **The rule:** as her turn ends one of the two hits her: whoever has more health left, for 12, and 1 more for each 35 he
   has more than his brother. The other does nothing. While they are level it is the left one. Block stops it, and no turn
   that goes by makes it more.
 - **The plank tells it.** It goes down at the end of the one with more, and he is on his feet; the other hangs in the air
@@ -387,7 +387,7 @@ where the blow's numbers are (`PLANK`); their health is in `content/act2.ts`.
   **It asks a big deck** to have Block for the turn after its great landing, or to end both at once.
 - **They are over when both are down.** Nobody has to go first.
 - **To make them harder or easier:** `PLANK.each` first, then their health, then `PLANK.level`.
-- **On Regular:** 910 health each, 6 and 1 more for each 30.
+- **On Hard:** 1,800 health each. **On Regular:** 1,170 each, 6 and 1 more for each 45.
 
 What it needed of the engine, for the next boss to use: `boss` in a place's row may stand there more than once
 (`bossesHere`, `mechanics/line/spots.ts`: the fight is won when all of them are down), one kind may have a name for each who

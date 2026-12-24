@@ -61,7 +61,7 @@ import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
 import { SPANS } from "./spans.ts";
 import { REACHES } from "./reaches.ts";
-import { TOP, headOn, upOf } from "./plank.ts";
+import { HIGHEST, headOn, upOf } from "./plank.ts";
 import { headAt, uprightOf } from "./stands.ts";
 import { figureId } from "./standins.tsx";
 import type { HandRules } from "./hand-row.ts";
@@ -244,7 +244,7 @@ export function spanOf(art: string): Reach {
 export function crestOf(enemy: string): number {
   const top = topOf(look.figureArt(enemy));
   // One of the Two Brothers with his end of the plank all the way up.
-  if (enemy === "brother") return TOP;
+  if (enemy === "brother") return HIGHEST;
   return top === null ? uprightOf(looksLike(enemy)) : top / DRAWN_SHARE;
 }
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */

@@ -3,7 +3,7 @@ import { DRAWN_SHARE } from '../shape.tsx';
 import { asked } from '../spot-play.ts';
 import { LOW, PAST, RISE, STEEP, eased, upOn } from '../plank.ts';
 import { batches } from './batches.ts';
-import { both, box, cord, egg, group, loft, rod, v, weather, type Pt } from './materials.ts';
+import { both, box, cord, egg, group, loft, mesh, rod, v, weather, type Pt } from './materials.ts';
 import { bent, blend, mix, treads, type Move, type Steps } from './poses.ts';
 import { P } from './palette.ts';
 
@@ -182,8 +182,9 @@ export function brother(key: string, right = false) {
 export function plankOver(drum: T.Group, board: T.Group): (at: number, tall: number, half: number) => void {
   // 100 across, its lid to the front.
   const red = 0x6b2a24;
-  rod(drum, red, [0, 50, -60], [0, 50, 34], 50, 50, 26); for (const z of [-22, 34]) rod(drum, 0x8a3a2e, [0, 50, z-5], [0, 50, z], 52.5, 52.5, 26);
-  rod(drum, P.shadow, [0, 50, 34], [0, 50, 35], 45, 45, 26); rod(drum, P.sulphur, [0, 50, 35], [0, 50, 36.4], 40, 40, 26); rod(drum, red, [0, 50, 36], [0, 50, 37.4], 30, 30, 26);
+  const round = (dye: number, r: number, from: number, to: number): void => void mesh(drum, dye, new T.CylinderGeometry(r, r, to-from, 28).rotateX(Math.PI/2), 0, 50, (from+to)/2);
+  round(red, 50, -60, 34); for (const z of [-22, 34]) round(0x8a3a2e, 52.5, z-5, z);
+  round(P.shadow, 45, 34, 35); round(P.sulphur, 40, 35, 36.4); round(red, 30, 36, 37.4);
   rod(drum, P.nickel, [16, 66, 36], [16, 66, 41], 6.4, 6.4, 10); rod(drum, P.nickel, [-20, 38, 36], [-20, 38, 40], 3.6, 3.6, 8);
   for (const s of both) box(drum, P.bark, s*54, 9, 20, 30, 20, 40, 3, s*-.5);
   // Two scaffold boards side by side, 1000 long and 20 thick, bound with hoop iron, and worn pale where the two of them stand.

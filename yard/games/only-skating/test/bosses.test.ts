@@ -505,13 +505,14 @@ describe("the Two Brothers", () => {
       }
   });
   it("says on LAND, for each of them, the blow that comes back after it, and that is the one that comes", () => {
+    const after = (more: number): number => level + Math.floor(more / each);
     // Off the heavier one they are level; off the lighter one the gap grows; and with one down the other has all he has more.
     for (const [left, right, points, on, says] of [
       [900, 700, 200, 0, `Then he hits you for ${level}.`],
-      [900, 700, 200, 1, `Then his brother hits you for ${level + 400 / each}.`],
-      [900, 700, 300, 0, `Then his brother hits you for ${level + 100 / each}.`],
-      [900, 700, 900, 0, `Then his brother hits you for ${level + 700 / each}.`],
-      [900, 700, 1100, 0, `Then his brother hits you for ${level + 500 / each}.`],
+      [900, 700, 200, 1, `Then his brother hits you for ${after(400)}.`],
+      [900, 700, 300, 0, `Then his brother hits you for ${after(100)}.`],
+      [900, 700, 900, 0, `Then his brother hits you for ${after(700)}.`],
+      [900, 700, 1100, 0, `Then his brother hits you for ${after(500)}.`],
     ] as const) {
       const s = at(left, right, points), n = Number(/(\d+)\.$/.exec(says)![1]);
       const { trick } = landOn(s, on).landing;

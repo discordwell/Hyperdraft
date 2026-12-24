@@ -169,10 +169,10 @@ const punch = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => PUNCH
 /**
  * Two of one size on the two ends of a plank over a barrel, and one blow a turn between them, on Regular and on Hard: who
  * has more health left stands on the ground, and he is the one who hits; for `level` while they are level, and 1 more for
- * each so many health he has more than the other. `each` is the one to turn for a harder or a kinder fight: 25 has the last
- * of them hit for 68 where his brother falls to one landing.
+ * each so many health he has more than the other. `each` is the one to turn for a harder or a kinder fight: 35 has the last
+ * of them hit for 63 where his brother falls to one landing.
  */
-export const PLANK = { level: [6, 12], each: [30, 25] } as const;
+export const PLANK = { level: [6, 12], each: [45, 35] } as const;
 type Swing = { readonly uid: number; readonly n: number };
 /** What each of them has left, left to right, as things stand or once `landing` is over; one who is down has none and is not among them. */
 const brothersLeft = ({ es }: Pick<SpotAt, "es">, landing?: Landing): readonly { readonly uid: number; readonly hp: number }[] =>

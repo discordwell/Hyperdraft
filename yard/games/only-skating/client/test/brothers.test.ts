@@ -48,6 +48,6 @@ describe("the Two Brothers' plank", () => {
   it("draws two men, not one man twice, and both by one name when they are down", () => {
     expect(foesLaid(encOf(at(900, 900))).map((f) => f.drawn ?? f.enemy)).toEqual(["brother", "brother_right"]);
     const beaten = beatenOf({ before: { screen: { view: "encounter", case: { id: fight("a2-plank") } } }, after: { screen: { view: "reward" } } } as never, { beaten: null } as never);
-    expect(beaten).toEqual({ enemy: "brother", name: "the Two Brothers", both: true });
+    expect(beaten).toEqual({ enemy: "brother", name: "The Two Brothers", both: true });
   });
 });

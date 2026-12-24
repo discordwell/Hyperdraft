@@ -21,8 +21,8 @@ export function upOf(e: Man, foes: readonly Man[]): number | null {
   return left === undefined || right === undefined ? 0 : upOn(tilts(left.hp, right.hp, left.maxHp), e.uid === right.uid);
 }
 /** How high his head is with his end all the way up, in his own heights; and how high it is now, as a share of that. */
-export const TOP = 1 + LOW + RISE;
-export const headOn = (up: number): number => (1 + LOW + RISE * up) / TOP;
+export const HIGHEST = 1 + LOW + RISE;
+export const headOn = (up: number): number => (1 + LOW + RISE * up) / HIGHEST;
 
 /** How far the plank goes on past his middle, in his own heights: past both his feet. */
 export const PAST = 0.33;
