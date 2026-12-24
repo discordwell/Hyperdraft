@@ -12,6 +12,7 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { fightsIn } from "../../content/act2/fights.ts";
+import { BREATH } from "../../content/act2/foes.ts";
 import { blastOf } from "../../mechanics/course/foes/toad.ts";
 import type { Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
@@ -49,7 +50,8 @@ function page(state: DelveState, form: keyof typeof BOXES) {
   const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
   const flames = [...html.matchAll(/data-blast="([^"]*)" data-blast-n="([^"]*)"( data-sure)?/g)].map((m) => [m[1], Number(m[2]), m[3] !== undefined]);
   const clouds = [...html.matchAll(/data-gas="([^"]*)"/g)].map((m) => m[1]);
-  return { flames, clouds, of: (name: string) => clouds.filter((x) => x === name).length, glyphs: [...html.matchAll(/data-glyph="blast"/g)].length };
+  const over = /Breathe Out: it hits you for (\d+)/.exec(html)?.[1];
+  return { flames, clouds, /** The number of its breath over its head; null with none there. */ breath: over === undefined ? null : Number(over), of: (name: string) => clouds.filter((x) => x === name).length, glyphs: [...html.matchAll(/data-glyph="blast"/g)].length };
 }
 
 describe.each(["desk", "phone"] as const)("The Gas Toad's gas on a %s", (form) => {
@@ -57,11 +59,13 @@ describe.each(["desk", "phone"] as const)("The Gas Toad's gas on a %s", (form) =
     const p = page(fight(2, ["wall"]), form);
     expect(p.flames).toEqual([["her", HER[2], false], ["toad", 2 * HER[2], false]]);
     expect([p.of("lies"), p.of("next"), p.of("lit"), p.of("her-next")]).toEqual([2, 1, 0, 0]);
+    expect(p.breath).toBe(BREATH[1] * 2);
   });
 
-  it("is whole once a card of the row laid sets it off, and that card is lit", () => {
+  it("is whole once a card of the row laid sets it off, that card is lit, and the breath over the toad's head is gone", () => {
     const p = page(fight(2, ["wall", null, null, "drive"]), form);
     expect([p.flames, p.of("lit")]).toEqual([[["her", HER[2], true], ["toad", 2 * HER[2], true]], 1]);
+    expect(p.breath).toBeNull();
   });
 
   it("says what is left of it once a light laid burns a block", () => {

@@ -131,8 +131,8 @@ export const FOES_TWO = {
   // her walls, so waiting costs her too. It has no Guard: what the blast would take from it is what it loses.
   toad: {
     name: "The Gas Toad", hp: [540, 950], night: false, role: "boss",
-    opener: move("Lick", "reach", hit([16, 25])),
-    moves: [move("Tongue Lash", "reach", hit([25, 40])), move("Slap", "fist", hit([12, 20], 2)), move("Belly Flop", "earth", hit([31, 50])), move("Breathe Out", "reach", reach(BREATH))],
+    opener: move("Lick", "reach", hit([19, 30])),
+    moves: [move("Tongue Lash", "reach", hit([30, 48])), move("Slap", "fist", hit([14, 24], 2)), move("Belly Flop", "earth", hit([37, 60])), move("Breathe Out", "reach", reach(BREATH))],
     order: [0, 1, 2],
   },
   // New, 2026-12-18 (A4, story 7.2, The Scaffold: "The Mason's crew is hauling stone up a scaffold"). The crew's
