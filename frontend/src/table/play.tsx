@@ -294,6 +294,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const lay = useCallback((id: string | null, back = false) => {
     const s = live.current;
     if (!s.laying || s.laying.going || s.sent) return;
+    if (s.laying.once && id !== null && s.left.includes(id)) back = true;
     if (!back && id !== null && s.left.length >= s.due) note(NONE_LEFT, thing(id));
     else setPlan(({ on, made }) => {
       if (!back) return id === null || on.length >= s.due ? { on, made } : { on: [...on, id], made };
@@ -307,7 +308,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const makeLaid = useCallback(() => {
     const s = live.current;
     if (!s.laying?.ready || s.laying.going || s.sent || !s.table.yours) return;
-    const stop = s.left.length < s.due ? s.moves.find((m) => m.kind === 'stop' && can(m)) : undefined;
+    const stop = s.left.length < s.due ? s.moves.find((m) => (s.laying!.stop ? m.id === s.laying!.stop : m.kind === 'stop') && can(m)) : undefined;
     const ids = [...s.left.map((id) => laysOn(id)!.id), ...(stop ? [stop.id] : [])];
     if (!ids.length) return;
     setPlan({ on: s.left, made: s.laying });
@@ -826,14 +827,15 @@ export function PlayProvider({ game, table, children, strip, over }: {
         if (press.hand && !live.current.hold) setRaised(id);
         // On a slow page the finger may have moved long ago and the page hears of it only with its next picture.
         timer = setTimeout(() => requestAnimationFrame(() => {
-          if (id === null || !isCard(id) || pressed.current !== press || press.pulled) return;
-          pressed.current = null;
+          if (id === null || pressed.current !== press || press.pulled) return;
           const over = press.hand ? null : toldAt(mount.closest('.t-table') ?? mount, press.x, press.y, true, isCard);
+          if (!over && !isCard(id)) return; // nothing to read of it
+          pressed.current = null;
+          opened = { press, before: live.current };
           if (over && ('sign' in over || over.id !== id)) { // a sign that lets the finger through to it, or the plate of the one beside it
             setLooking(lookOf(over, true));
             return;
           }
-          opened = { press, before: live.current };
           if (live.current.hold?.source === id || !live.current.hold) drop(); // what is taken up waits while something else is read
           setLooking({ id, pinned: true, on: over && 'on' in over ? signOn(over) : null });
         }), PRESS_MS);
