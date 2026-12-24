@@ -416,14 +416,15 @@ export type StageView = {
  * (the kill fills the last Defeat, or opens a beat the held symbols fill,
  * ruling 10); `passed`: an ordinary case is passed by fighting; `next`: the
  * first wave still to come comes in (or a step the kill fills calls someone),
- * `comes` who; `again`: an elite's or boss's last wave comes in again.
+ * `comes` who; `again`: an elite's or boss's last wave comes in again; `up`: nobody comes, and somebody felled is raised
+ * where he lies (engine/encounter.ts `raiseFallen`), so the room is not clear yet.
  */
 export type IfClearedView = {
-  readonly then: "next" | "again" | "passed" | "cracked";
+  readonly then: "next" | "again" | "up" | "passed" | "cracked";
   readonly comes: readonly ArrivalView[];
   /** The wave they are, and the way it comes in by (null: the right edge), as its tell has them; absent for anyone else who comes. */
   readonly wave?: { readonly i: number; readonly from: Mark | null };
-  /** For the log: "2 Yard Bulls come in", "1 Debtor comes in again", "the case is passed", "the case is cracked". */
+  /** For the log: "2 Yard Bulls come in", "1 Debtor comes in again", "2 Blackbeetles get up again", "the case is passed", "the case is cracked". */
   readonly text: string;
 };
 
@@ -1286,7 +1287,7 @@ function ifClearedView(es: EncSim): IfClearedView | null {
     };
     return flags.length === 0 ? cleared : { ...cleared, text: `${cleared.text}, which sets ${flags.map((f) => `*${f}* (${meaning(f)})`).join(" and ")}` };
   }
-  if (cleared === null || cleared.comes.length === 0) return cleared;
+  if (cleared === null || cleared.then === "up") return cleared;
   // Rule 176 (ruling 27): a wave's own effect the first time it comes in, said after who it brings, as its tell says it.
   const firsts = [...new Set(events.flatMap((e) => (e.e === "waveIn" && enc.waves[e.wave]!.came === 0 ? [e.wave] : [])))];
   return { ...cleared, text: `${cleared.text}${firsts.map((i) => onInText(es, i)).join("")}` };
@@ -1295,7 +1296,7 @@ function ifClearedView(es: EncSim): IfClearedView | null {
 /**
  * Rules 39 and 180 to 182 as a kill did them, read from its events: the case closing first (cracked or passed), else
  * who came in, by type in the order they came and how many, "again" for an elite's or boss's last wave (rule 182). Null
- * when it closed nothing and brought no one. The observation's `ifCleared` reads a copy's kill with it, and the screen's
+ * when it closed nothing, brought no one and raised no one. The observation's `ifCleared` reads a copy's kill with it, and the screen's
  * aim preview a play's own step on a public sample (ui-v2 D13), so a blow that fills a step after its kill (Throw Him
  * Out) is read as it lands. It reads only what a player may know: types, counts and the way the case closed.
  */
@@ -1307,16 +1308,22 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
     return e.way === "passed" ? { then: "passed", comes: [], text: `the ${w.fight} is ${w.passed}` } : { then: "cracked", comes: [], text: `the ${w.fight} is cracked` };
   }
   const comes: ArrivalView[] = [];
+  const up: ArrivalView[] = [];
+  const fell = new Set<EnemyUid>();
   for (const e of events) {
+    if (e.e === "defeated") fell.add(e.enemy);
     if (e.e !== "arrived") continue;
-    const at = comes.findIndex((a) => a.enemy === e.def);
-    if (at === -1) comes.push(arrivalOf(game, e.def, 1));
-    else comes[at] = arrivalOf(game, e.def, comes[at]!.count + 1);
+    // Regression (five readers of Moult, 2026-12-24): a foe that got up where it fell was told as one more coming in.
+    const who = fell.has(e.enemy) ? up : comes;
+    const at = who.findIndex((a) => a.enemy === e.def);
+    if (at === -1) who.push(arrivalOf(game, e.def, 1));
+    else who[at] = arrivalOf(game, e.def, who[at]!.count + 1);
   }
-  if (comes.length === 0) return null;
+  const rises = up.length === 0 ? [] : [`${andList(up.map((a) => a.said))} ${up.reduce((n, a) => n + a.count, 0) === 1 ? "gets" : "get"} up again`];
+  if (comes.length === 0) return rises.length === 0 ? null : { then: "up", comes, text: rises[0]! };
   const waves = events.flatMap((e) => (e.e === "waveIn" ? [e] : []));
   const again = waves.some((e) => e.why === "again");
-  return { then: again ? "again" : "next", comes, ...(waves[0] === undefined ? {} : { wave: { i: waves[0].wave, from: waves[0].from } }), text: `${comeInText(comes)}${again ? " again" : ""}` };
+  return { then: again ? "again" : "next", comes, ...(waves[0] === undefined ? {} : { wave: { i: waves[0].wave, from: waves[0].from } }), text: andList([...rises, `${comeInText(comes)}${again ? " again" : ""}`]) };
 }
 
 /** The flags a case's close sets only when it is passed by fighting (an `if` on the `passed` condition, rule 181). */
@@ -1667,8 +1674,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     stage: stageView(es),
     ifCleared: cleared,
     // The X4c check: where a module's say brings someone as the room would end (mechanic.ts `cleared`), beating those
-    // standing does not win the fight, so the line that says it would is not shown.
-    fightThrough: cleared !== null && cleared.comes.length > 0 ? null : fightThroughView(es),
+    // standing does not win the fight, so the line that says it would is not shown; nor where one of them gets up again.
+    fightThrough: cleared !== null && (cleared.comes.length > 0 || cleared.then === "up") ? null : fightThroughView(es),
     ...((fell) => (fell.length === 0 ? {} : { fellToWin: fell }))(mechFellToWin(es)),
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
