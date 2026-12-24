@@ -129,3 +129,15 @@ def test_with_no_time_left_a_turn_is_still_played_to_its_best_end(seed):
                  {1: ("team", 4, 7, "guillotine*"), 2: ("coverstory", 5, 3, "labyrinth team"), 3: ("rewrite", 3, 5, ""), 4: ("zero", 0, 9, "")})
     s.acts = 1
     assert turn_of_hard(s, seed, clock=late()).over is None
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_the_guards_put_a_door_before_the_office_that_is_walked_into(seed):
+    """Four cards laid and all of them seen, and the thieves come past the Front Desk and one alarm turn after turn. Hard put its doors before
+    those cells, six turns running, and lost to what was taken out of its hand (2026-12-24)."""
+    s = standing("blackfiles", "serpent", 21, (2, 6), (9, 5), ("answerbox mirror mirror saint vault", "photograph helix sato sprint"), ("", "lucid cross sato"),
+                 ("rain archivist archivist relocation broadcast rotation", "press noname benefactor fire embassy briefcase oracle motorcade defector"),
+                 {1: ("coverstory", 3, 5, "theater desk rook*"), 2: ("portrait", 0, 19, "hallway* lowalarm*"), 3: ("answerbox", 3, 13, ""), 4: ("ghost", 3, 5, "rook")},
+                 runs=1, office="lowalarm")
+    s.acts = 2
+    assert len(turn_of_hard(s, seed).cells[C.OFFICE].doors) == 3

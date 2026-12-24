@@ -7,13 +7,13 @@ import { Photo } from './Floor';
 import type { Hall } from './layout';
 import SAID from './said.json';
 import { Cutout, Duo, useStands } from './Machine';
-import { Crate, Digits, Sign, says } from './signs';
+import { Crate, Digits, Price, Sign, says } from './signs';
 import { isPart, type Card, type Clankers } from './types';
 
 const LEAN = [-3, 2.4, -1.8, 1.4, -2.6, 2];
 
 export function Item({ id, card, i, box }: { id: string; card: Card | undefined; i: number; box: { w: number; h: number } }) {
-  const { table } = usePlay(), stands = useStands(id);
+  const { table, preview } = usePlay<Clankers>(), stands = useStands(id);
   if (!card) return null;
   const cut = cutOf(card), can = !table.yours || stands !== 'no';
   const cost = card.cost ?? card.printed_cost;
@@ -28,7 +28,7 @@ export function Item({ id, card, i, box }: { id: string; card: Card | undefined;
           <Cutout card={card} turn={isPart(card) ? LEAN[i % 6] : 0} />
         </span>
       ) : <span className="clk-lies clk-print-box" style={{ transform: `rotate(${LEAN[i % 6]}deg)` }}><Photo card={card} /></span>}
-      <Sign kind="dial" n={cost} off={!can} className="clk-price" />
+      <Price n={cost} then={preview && preview.move.kind !== 'end' ? preview.board.cards[id]?.cost : undefined} off={!can} />
       <span className="clk-duo"><Duo card={card} /></span>
     </span>
   );

@@ -41,5 +41,6 @@ it('one click is the answer where Undo takes it back and all of it is seen: a st
   expect(answers({ placement: 'hand', chance: true })).toBe(false);
   expect(answers({ placement: 'hearth' })).toBe(false);
   expect([false, true].map((touch) => answers({ kind: 'play', modes: [1] }, touch))).toEqual([true, true]);
+  expect([false, true].map((touch) => answers({ kind: 'play', modes: [1], chance: true }, touch))).toEqual([true, false]); // it draws: no Undo after it
   expect(answers({ kind: 'play', placement: 'table' })).toBe(false);
 });
