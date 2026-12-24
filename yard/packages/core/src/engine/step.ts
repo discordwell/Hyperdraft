@@ -192,7 +192,7 @@ function encounterActions(es: EncSim): LegalAction[] {
   if (enc.outcome !== null) return [];
   if (enc.pending !== null) {
     if (enc.pending.choice.choice === "scryPlace") return scryMenu(enc).map((window) => legal({ t: "scryPlace", window }));
-    return handChoiceOptions(enc).map(legal);
+    return handChoiceOptions(es).map(legal);
   }
   const out: LegalAction[] = [...playActionsOf(es), ...mechActs(es, "rest")].map(legal);
   for (const payload of payloadsOf(es.game).menu(es)) out.push(legal({ t: "endTurn", payload }));

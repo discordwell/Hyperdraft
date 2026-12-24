@@ -28,6 +28,7 @@ import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
 import { closesAfterBlows } from "./enemy-turn.ts";
 import { startPlayerTurn } from "./turn.ts";
+import { opensFirst } from "./pick.ts";
 import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
 import { playCost, willMiss } from "./drunk.ts";
@@ -348,6 +349,11 @@ export const landsTwice = (es: EncSim, uid: CardUid): boolean => dealRule(es.gam
  * moves it on via finishCardPlay.
  */
 export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): void {
+  if (!opensFirst(es, uid, target, how)) playNow(es, uid, target, how);
+}
+
+/** `playCard` past the page a card opens before it is played (pick.ts). */
+export function playNow(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): void {
   const twice = es.enc.turnState.nextPlayTwice === true;
   if (twice) {
     const { nextPlayTwice: _twice, ...rest } = es.enc.turnState;

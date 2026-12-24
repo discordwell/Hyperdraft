@@ -60,6 +60,8 @@ export type EncSim = Sim & {
    * what several questions need is worked out once and kept here. Absent wherever anything may change.
    */
   still?: Still | undefined;
+  /** The card taken from a list before the card that asks was played, and what was laid out there, until its word asks (engine/pick.ts). */
+  picked?: { readonly card: CardUid; readonly laid: readonly CardUid[] } | undefined;
 };
 
 /** What is kept of a fight while it is only asked about: what is in force (engine/in-force.ts), and whom a hand can reach (engine/lookup.ts). */
