@@ -8,6 +8,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | --- | --- | --- |
 | Point at a thing for its words, press it for its page, right click or hold to keep the words open | `terms`, and `useTip` on what it draws itself | [pointing.md](pointing.md) |
 | A rule book inside the game, a box to ask it, a short guide in the first fight | the folder `games/<id>/wiki/`, `wiki` and `tutorial` | [wiki.md](wiki.md) |
+| A wiki of eight sections with a search, drawn from one file | `games/<id>/wiki/entries.ts`; a game with rules of its own writes the file | [wiki-entries.md](wiki-entries.md) |
 | A first lesson, before a first run | one of `lesson`, `boards` and `coached` | [wiki.md](wiki.md) |
 | A page to plan a run from: every card beside its upgrade, every stop with what it gives, the odds | the one file `games/<id>/wiki/plan.ts` | [wiki.md](wiki.md) |
 | The game on a phone held sideways | `forms: ["desk", "phone"]`, and every view branches on `box.form` | [pages.md](pages.md) |

@@ -4,7 +4,7 @@
 // the hand is laid on, and over an open drawer, so that the press that opened the map shuts it.
 
 import type { ReactNode } from "react";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CornerSign } from "../app/corner.ts";
 import { CORNER_CONTROL, CORNER_KEY, onTheMap } from "../app/corner.ts";
 import { useForm } from "../app/box.ts";
@@ -12,6 +12,8 @@ import { useSnap, useStore } from "../app/context.tsx";
 import { SETTINGS_DRAWER, sendOf } from "../app/store.ts";
 import type { DesignBox } from "../game.ts";
 import { PHONE } from "../theme/css.ts";
+import { Z } from "../wiki/StepBack.tsx";
+import { wiki } from "../wiki/store.ts";
 import { closes } from "./click.ts";
 import { Glyph } from "./Glyph.tsx";
 import type { OwnButton } from "./RunBar.tsx";
@@ -104,9 +106,10 @@ export function Corner(props: { readonly deck?: Parameters<typeof DeckButton>[0]
 
 /**
  * UNDO beside what stands at the page's top right, at its free end, so that the four signs stand where they stand without
- * it: left of a row, under a column. `fight`: the page is a fight, whose table has its own place for it.
+ * it: left of a row, under a column. `fight`: the page is a fight, whose table has its own place for it. `away`: the wiki
+ * lies over the page, and what a step back would change cannot be seen.
  */
-function WithUndo(props: { readonly fight: boolean; readonly children?: ReactNode }) {
+function WithUndo(props: { readonly fight: boolean; readonly away?: boolean; readonly children?: ReactNode }) {
   const signs = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
@@ -121,7 +124,7 @@ function WithUndo(props: { readonly fight: boolean; readonly children?: ReactNod
   return (
     <div style={{ display: "flex", flexDirection: column ? "column" : "row-reverse", alignItems: column ? "center" : "flex-start" }}>
       <div ref={signs}>{props.children}</div>
-      <UndoHere fight={props.fight} h={column ? 0 : size.h} />
+      {props.away !== true && <UndoHere fight={props.fight} h={column ? 0 : size.h} />}
     </div>
   );
 }
@@ -160,7 +163,9 @@ const LAYER = { page: "calc(var(--z-inspect) + 1)", panel: "calc(var(--z-live) +
  * over the corner too, "bar" leaves the run bar's place to it. `inert`: something lies over all of it.
  *
  * It is live over the game's own drawers and the shell's settings. A page of settings of the game's own (`Views.settings`)
- * holds its own way out, and lies over it.
+ * holds its own way out, and lies over it. In a game with the wiki every game is to have (game.ts `WikiParts.frame`) it is
+ * live over that too: the wiki's sign shuts it, and another sign shuts it and opens what it opens, for what stands under
+ * the wiki is the page as it was.
  */
 export function CornerLayer(props: { readonly box: DesignBox; readonly fight: boolean; readonly panel: "covers" | "bar" | null; readonly inert: boolean }) {
   const store = useStore();
@@ -169,6 +174,7 @@ export function CornerLayer(props: { readonly box: DesignBox; readonly fight: bo
   const el = useRef<HTMLDivElement>(null);
   const drawer = snap.shell.drawer;
   const under = props.panel === "covers" || (drawer === SETTINGS_DRAWER && store.game.views.settings !== undefined);
+  const overWiki = useSyncExternalStore(wiki.subscribe, wiki.isOpen, () => false) && store.game.wiki?.frame !== undefined;
   useLayoutEffect(() => {
     const at = el.current!, page = at.closest<HTMLElement>('[data-region="app"]');
     if (page === null) return;
@@ -187,8 +193,21 @@ export function CornerLayer(props: { readonly box: DesignBox; readonly fight: bo
   }, []);
   const V = store.game.views.corner!;
   return (
-    <div ref={el} data-region="corner" data-at-once="" inert={props.inert || under} style={{ position: "absolute", top: 0, right: 0, zIndex: under ? LAYER.panel : drawer !== null ? LAYER.drawer : LAYER.page }}>
-      <WithUndo fight={props.fight}>
+    <div
+      ref={el}
+      data-region="corner"
+      data-at-once=""
+      inert={props.inert || (under && !overWiki)}
+      style={{ position: "absolute", top: 0, right: 0, zIndex: overWiki ? Z.corner : under ? LAYER.panel : drawer !== null ? LAYER.drawer : LAYER.page }}
+      onClickCapture={(e) => {
+        const sign = e.target instanceof Element ? e.target.closest(`[data-control]:not([data-control="${CORNER_CONTROL.wiki}"])`) : null;
+        if (!overWiki || sign === null) return;
+        wiki.close();
+        // What it opens stands under the wiki already, or something lies over the page that its own ways shut.
+        if (under || sign.getAttribute("aria-expanded") === "true") e.stopPropagation();
+      }}
+    >
+      <WithUndo fight={props.fight} away={overWiki}>
         <V box={props.box} model={snap.model} send={send} />
       </WithUndo>
     </div>
