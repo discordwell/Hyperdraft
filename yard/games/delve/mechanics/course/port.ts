@@ -173,7 +173,8 @@ export function coursePort(es: EncSim): WorkPort {
     stone: (foe) => hesitate(es, foe as EnemyUid),
     built: (card) => leaveHand(es, card),
     usedUp: (card) => leaveHand(es, card),
-    toppled: (card) => toDiscard(es, card as CardUid),
+    // A piece of the King's house was no card of hers: it is gone.
+    toppled: (card) => void (courseState(es)?.pieces?.[card] === undefined && toDiscard(es, card as CardUid)),
     // ADDENDUM-16 item 1 (2026-12-20): a line comes after its cause. The cards a Work did not fire because Wren went down
     // in it are told as the fight closes (index.ts `run.close`), since core tells "You go down" then; a won fight's last
     // foe's fall is told as it falls, so the Work says its unfired cards at once.

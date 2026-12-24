@@ -607,6 +607,8 @@ export type CourseState = {
   back?: number;
   /** 2026-12-22: the blocks a foe left a stone on, each with that foe's uid; it outlasts the foe (course/foes/stones.ts). Absent: none. */
   stones?: { [block: string]: number };
+  /** The walls that are pieces of the King's house (course/foes/kinghouse.ts), by their uids: which piece each is, from 0. One that breaks or is thrown down is gone. Absent: none. */
+  pieces?: { readonly [uid: string]: number };
   /** A3 r1 S15: tiers a card keeps for the rest of the fight, by its uid (Hone, Set Aside). Absent: none. Written by families `edges` and `row`. */
   kept?: { [uid: string]: number };
   /** 2026-12-22: tiers a card gains each time it fires for the rest of the fight, by its uid (Hone). Absent: none. Written by family `edges`. */
@@ -681,6 +683,12 @@ export type FoeSign = {
     | "sets"
     /** As he falls he goes over onto the foe behind him. */
     | "topples"
+    /**
+     * The King's walking house: a foot comes down on a block (`n`: what it strikes for), what stands there holds it and the
+     * house falls over (`by`: the wall; none for the shield she carries), and a piece falls off it onto a block and stands
+     * there as a wall (`n`: its health).
+     */
+    | "stomps" | "trips" | "sheds"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
     | "opens" | "crumbles";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
@@ -724,6 +732,8 @@ export type FoeState = {
   lamp?: true;
   /** Its weapon is still up this turn: nothing laid on its block `at` draws a blow. */
   up?: true;
+  /** It has fallen over, and gets up in its next turn. */
+  down?: true;
   /** What it alone reads, never shown. */
   own?: { readonly [key: string]: Json };
 };

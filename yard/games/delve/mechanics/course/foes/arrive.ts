@@ -4,7 +4,7 @@
 // after, which no event told, so the page's replay ended with the two the wrong way round.
 
 import type { EncSim, EnemyId, EnemyUid } from "../../../../../packages/core/src/index.ts";
-import { act3FoeId } from "../../../content/act3/foes.ts";
+import { KINGS, act3FoeId } from "../../../content/act3/foes.ts";
 
 /** The origins core gives those a fight opens with (engine/encounter.ts): the case's slots, and who joins or is sent. */
 const OPENS_WITH = /^(?:s\d+|joined|sent)$/;
@@ -17,11 +17,11 @@ const OPENS_WITH = /^(?:s\d+|joined|sent)$/;
 export const cameLate = (es: EncSim): EnemyUid[] => es.enc.enemies.filter((e) => !OPENS_WITH.test(e.origin)).map((e) => e.uid);
 
 /** The kind each of these stands in front of. */
-const BEFORE: Readonly<Record<string, EnemyId>> = { [act3FoeId("hallminer")]: act3FoeId("stowe") };
+const BEFORE: Readonly<Record<string, readonly EnemyId[]>> = { [act3FoeId("hallminer")]: KINGS };
 
 /** The part of an `Arrival` that says where one of this kind stands as it comes in; empty for the back of the line. */
 export function placeOf(es: EncSim, enemy: EnemyId): { readonly at?: number } {
   const other = BEFORE[enemy];
-  const at = other === undefined ? -1 : es.enc.enemies.findIndex((e) => e.enemy === other);
+  const at = other === undefined ? -1 : es.enc.enemies.findIndex((e) => other.includes(e.enemy));
   return at === -1 ? {} : { at };
 }

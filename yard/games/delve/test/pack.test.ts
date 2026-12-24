@@ -197,7 +197,7 @@ const STORY_FOES: Readonly<Record<FoeKey, string>> = {
   pebble: "Fieldstone", ringstone: "Leaning Stone", dam: "Den Mother", delver: "Great Digger", gnawer: "Root Gnawer",
   eel: "Lake Eel", shell: "Coiled Shell-Beast", crawler: "Crawler", watch: "Stair Watch", serpent: "Lake Serpent", maren: "The Mason",
   hod: "Hod-carrier", climber: "Ravine Climber", foreman: "Foreman",
-  household: "King's Miner", tender: "Mender", tender2: "Mender", hungry: "Lamp-eater", stowe: "The King",
+  household: "King's Miner", tender: "Mender", tender2: "Mender", hungry: "Lamp-eater", stowe: "The King", kinghouse: "The King",
   hound: "Stone Hound", toll: "Toll-taker", hornblower: "Horn-blower", thief: "Lamp-thief", bearer: "Shield-bearer", hallminer: "Hall Miner", delver2: "Great Digger",
 };
 // Regression (2026-12-23): a card and a foe were both called Standing Stone, side by side on three pages of the wiki.

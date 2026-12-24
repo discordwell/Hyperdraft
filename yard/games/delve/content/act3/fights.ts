@@ -134,8 +134,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   { n: 19, slot: "pool", kind: "elite", name: "The Shield-bearer", scene: "a3.bearer", foes: ["bearer", "tender2"], gives: "warmth" },
   // The boss: his rank of Hall Miners in front of him.
   { n: 20, slot: "boss", kind: "boss", name: "The King", scene: "a3.boss", foes: [...Array.from({ length: KING.rankAtStart }, () => "hallminer" as const), "stowe"] },
-  // The two other ways he comes (ways.ts; 2026-12-24). Until each has its own rule it is fought as the first is.
-  { n: 308, slot: "boss", kind: "boss", name: "The King in His House", scene: "a3.boss", foes: [...Array.from({ length: KING.rankAtStart }, () => "hallminer" as const), "stowe"] },
+  // The two other ways he comes (ways.ts; 2026-12-24). In his walking house he stands alone (mechanics/course/foes/kinghouse.ts).
+  { n: 308, slot: "boss", kind: "boss", name: "The King in His House", scene: "a3.boss", foes: ["kinghouse"] },
+  // Until the gold has its own rule it is fought as the first is.
   { n: 309, slot: "boss", kind: "boss", name: "The King in Gold", scene: "a3.boss", foes: [...Array.from({ length: KING.rankAtStart }, () => "hallminer" as const), "stowe"] },
 ];
 

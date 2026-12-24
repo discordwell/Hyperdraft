@@ -31,6 +31,7 @@ import { hornblower } from "./hornblower.ts";
 import { hound } from "./hound.ts";
 import { household } from "./household.ts";
 import { hungry } from "./hungry.ts";
+import { kinghouse } from "./kinghouse.ts";
 import { maren } from "./maren.ts";
 import { noonman } from "./noonman.ts";
 import { pebble } from "./pebble.ts";
@@ -65,6 +66,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   hound,
   household,
   hungry,
+  kinghouse,
   maren,
   noonman,
   pebble,
@@ -208,10 +210,10 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     nth: line.slice(0, Math.max(0, line.findIndex((e) => e.uid === foe))).filter((e) => c.foes?.[e.uid]?.ask === me.ask).length,
     sign,
     steps: (who, block, by) => say(es, { foe: who, kind: "steps", on: { block }, ...(by === undefined ? {} : { by }) }),
-    strike: (amount, flags, unmet) => {
+    strike: (amount, flags, unmet, most) => {
       if (amount <= 0 || (was === null && enemyByUid(es, foe as EnemyUid) === null)) return;
       if (unmet !== undefined) c.unmet = unmet;
-      dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, was === null ? withBehind(es, flags ?? []) : flags);
+      dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, was === null ? withBehind(es, flags ?? []) : flags, most);
       delete c.unmet;
     },
     strikeUp: (amount, most) => {
