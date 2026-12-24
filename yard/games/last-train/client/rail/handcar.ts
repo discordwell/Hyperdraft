@@ -9,6 +9,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { DEPTH } from "./land.ts";
 import type { Going, Standing } from "./parts.ts";
 import { TROLLEY_DECK, TROLLEY_GOES } from "./ride.ts";
+import { STUMBLE_MS } from "../blow.ts";
 
 /** Px of the stage: how thick the deck is, its wheels' size, how far they stand in from its ends, and how far it lies out past his boots. */
 const DECK = { thick: 6, wheel: 12, in: 13, past: 18, lamp: 9 } as const;
@@ -36,6 +37,7 @@ class Handcar {
   /** Px it stands off its place, and when a weight last came on it or went. */
   private off = 0;
   private dipped = Number.NEGATIVE_INFINITY;
+  private dipsAt: number[] = [];
   private manned = true;
   /** His boots' middle, from his feet, as he stands on it at rest. */
   private boots = 0;
@@ -83,6 +85,11 @@ class Handcar {
     this.draw(g, this.off + behind);
   }
 
+  /** The car's springs answer after the man's feet have rolled back. */
+  hit(at: number): void {
+    this.dipsAt.push(at + STUMBLE_MS.handcar);
+  }
+
   /** Nobody stands on it. False once it is gone. */
   empty(g: Going): boolean {
     if (Number.isNaN(this.left)) {
@@ -98,6 +105,16 @@ class Handcar {
   }
 
   private draw(g: Going, off: number): void {
+    let due = false;
+    let kept = 0;
+    for (const at of this.dipsAt) {
+      if (at <= g.clock) due = true;
+      else this.dipsAt[kept++] = at;
+    }
+    this.dipsAt.length = kept;
+    if (due) {
+      this.dipped = g.clock;
+    }
     const s = (g.clock - this.dipped) / 1000;
     this.deck.y = s * 1000 > DIP.ms ? 0 : DIP.by * Math.exp(-DIP.dies * s) * Math.cos(DIP.swings * s);
     this.root.position.set(this.at.x, this.at.y);
@@ -114,6 +131,7 @@ class Handcar {
 export class Handcars {
   readonly root = new Container();
   private readonly cars = new Map<FigureId, Handcar>();
+  private readonly pending = new Map<FigureId, number[]>();
   private readonly parts: Parts;
 
   constructor(parts: Parts) {
@@ -127,8 +145,16 @@ export class Handcars {
       car = new Handcar(this.parts, at, man);
       this.cars.set(at.id, car);
       this.root.addChild(car.root);
+      for (const hit of this.pending.get(at.id) ?? []) car.hit(hit);
+      this.pending.delete(at.id);
     }
     car.under(g, at, man);
+  }
+
+  hit(who: FigureId, at: number): void {
+    const car = this.cars.get(who);
+    if (car !== undefined) car.hit(at);
+    else this.pending.set(who, [...(this.pending.get(who) ?? []), at]);
   }
 
   /** Each frame, before the figures are drawn: the ones nobody came back to go. */

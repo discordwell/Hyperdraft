@@ -18,7 +18,7 @@ import { ROLLS, stageDrew } from "../last-field.ts";
 import { ART, FIG, flatcarOfFigure, isBoard } from "../shape.tsx";
 import { deckAt } from "../going.ts";
 import type { Size } from "../blow.ts";
-import { DRIVES_MS, DROPS_BACK_MS, GIVES, HOOKED_MS, LAYS_MS, NEW_GAME_MS, SHOT_MS, TEARS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
+import { DRIVES_MS, DROPS_BACK_MS, GIVES, HOOKED_MS, LAYS_MS, NEW_GAME_MS, SHOT_MS, STUMBLE_MS, TEARS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
 import { signOf } from "../gains.tsx";
 import { isCoal } from "../thrown.tsx";
 import { KINDS } from "../../mechanics/train/cards.ts";
@@ -56,7 +56,7 @@ import { Pass } from "./pass.ts";
 import { Plates } from "./plates.ts";
 import type { Pots } from "./pot.ts";
 import { CHIP_INK, EMPTY_MS, Pot, tipsBack } from "./pot.ts";
-import { Ride, afloat, onRails } from "./ride.ts";
+import { Ride, afloat, gaitOf, onRails } from "./ride.ts";
 import { River } from "./river.ts";
 import { Ropes } from "./ropes.ts";
 import { rings, shoot } from "./shots.ts";
@@ -242,7 +242,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const standing = (f: StageFigure, where: SceneryFrame["where"]): Standing => {
     const c = moving ? carryOf(f) : null;
     const at = (moving ? where(f.id) : null) ?? { x: f.feet.x, y: f.feet.y, height: f.height };
-    return { id: f.id, art: f.art, x: at.x + (c?.dx ?? 0), y: at.y + (c?.dy ?? 0), w: at.height * aspectOf(f.art), h: at.height, turn: c?.turn ?? 0, bare: f.bare === true, ...(f.rides === undefined ? { row: at.y } : {}) };
+    return { id: f.id, art: f.art, x: at.x + (c?.dx ?? 0), y: at.y + (c?.dy ?? 0), w: at.height * aspectOf(f.art), h: at.height, turn: c?.turn ?? 0, ...(moving && f.rides === undefined ? { stride: bearing.stride(f, stage, travel.stride) } : {}), bare: f.bare === true, ...(f.rides === undefined ? { row: at.y } : {}) };
   };
   const figure = (id: FigureId): Standing | null => going?.standing.find((s) => s.id === id) ?? null;
   /** A figure in its place, its ride left out. */
@@ -303,6 +303,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     const k = scaleNow();
     if (b.beat === "attack") {
       striker = b.who;
+      bearing.strikes(b.who, t);
       const f = scene?.figures.find((x) => x.id === b.who);
       const at = b.at[0];
       if (f !== undefined && at !== undefined && gear.strideOf(f.art)?.throw !== undefined) ropes.throw(b.who, t, t + dur, Math.min(1, dur / WINDS_MS), () => loadOf(at), k);
@@ -325,7 +326,15 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         plates.struck(t, sizeOf(b.blocked ? held : b.amount + held), toward);
         if (held > 0 && engine !== null) rings(marks, t, () => Plates.on(figure(FIG.engine) ?? engine, 0), from === null ? Math.PI / 2 : Math.atan2(from.y - from.h / 2 - engine.y, from.x - engine.x), sizeOf(held), k);
       } else if (n !== null && n > 0) ride.strike(t, n, 0, -0.9 * DEG, 40);
-      else if (f !== undefined && n === null) bearing.struck(b, f, t);
+      else if (f !== undefined && n === null && !lamp.has(b.who)) {
+        bearing.struck(b, f, t);
+        if (b.light === true) {
+          if (gaitOf(f.art) === "trolley") {
+            gear.hit(b.who, t);
+            thud(marks, t + STUMBLE_MS.handcar, () => figure(b.who) ?? inPlace(b.who), 1, k);
+          }
+        }
+      }
     } else if (b.beat === "defeat") {
       bearing.falls(b.who);
       if (lamp.has(b.who)) return lamp.gives(t);

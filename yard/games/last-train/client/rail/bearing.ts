@@ -15,7 +15,9 @@ import type { Track } from "./falls.ts";
 import { valueAt } from "./falls.ts";
 import type { Marks } from "./marks.ts";
 import { out, over, thud } from "./marks.ts";
-import { gaitOf, onBack } from "./ride.ts";
+import { gaitOf, onBack, afloat } from "./ride.ts";
+import { saltOf } from "./parts.ts";
+import { Stumbles } from "./stumble.ts";
 
 const DEG = Math.PI / 180;
 /** The spring up: so long before its drawing changes and so long after, so high, and so far over. */
@@ -68,9 +70,18 @@ export class Bearing {
   /** Where each foe was drawn last frame, its going round left out. */
   private readonly drawn = new Map<FigureId, { readonly x: number; readonly y: number }>();
   private readonly round = new Map<FigureId, number>();
+  private readonly stumbles = new Stumbles();
 
   struck(b: Hit, f: StageFigure, t: number): void {
-    if (b.blocked || b.amount === 0 || b.light === true || (!painted(f.art) && gaitOf(f.art) !== "wheels")) return;
+    const gait = gaitOf(f.art);
+    if (b.blocked || b.amount === 0 || f.rides !== undefined) return;
+    if (b.light === true) {
+      if (gait === null) return;
+      this.stumbles.hit(f.id, gait, f.height, saltOf(f.id), t, afloat(f.art));
+      return;
+    }
+    this.stumbles.stop(f.id, t);
+    if (!painted(f.art) && gait !== "wheels") return;
     this.ups.set(b.who, t + Math.max(STANDS_MS, hitPause(b.amount, "medium") + FORCE_PAUSE * (b.force ?? 0) + CLASS[f.weight].hold));
   }
 
@@ -78,12 +89,14 @@ export class Bearing {
     this.ups.delete(who);
     this.rears.delete(who);
     this.due.delete(who);
+    this.stumbles.clear(who);
   }
 
   gains(who: FigureId, glyph: string, delta: number, at: () => { readonly x: number; readonly y: number; readonly w: number } | null, marks: Marks, k: number): void {
     if (glyph !== STRENGTH || delta <= 0) return;
     // One still on his way home from a blow does it as he is back.
     this.due.set(who, (now) => {
+      this.stumbles.stop(who, now);
       this.rears.set(who, now);
       thud(marks, now + REARS.up + REARS.down, at, 3, k);
     });
@@ -126,11 +139,23 @@ export class Bearing {
     this.due.clear();
     this.drawn.clear();
     this.round.clear();
+    this.stumbles.clear();
+  }
+
+  /** The foe's own step clock, paused and caught up by a scratch without touching another foe. */
+  stride(f: StageFigure, t: number, base: number): number {
+    const gait = gaitOf(f.art);
+    return gait === null || f.rides !== undefined ? base : this.stumbles.at(f.id, t, base, gait, f.height, f.faces === "left" ? 1 : -1, afloat(f.art)).stride;
+  }
+
+  /** A foe's own attack takes priority over a step it was recovering from. */
+  strikes(who: FigureId, t: number): void {
+    this.stumbles.stop(who, t);
   }
 
   /** `base` with what the foe `f` does itself at `t`, among `foes`, all of them that stand; `railed`: it is on its rail, and goes round nobody. */
   carry(f: StageFigure, base: Carry, t: number, foes: readonly StageFigure[], railed = false): Carry {
-    let { dy, turn } = base;
+    let { dx, dy, turn } = base;
     const back = f.faces === "left" ? 1 : -1;
     const rolls = gaitOf(f.art) === "wheels";
     const lies = onBack(f.art);
@@ -158,6 +183,30 @@ export class Bearing {
       turn += back * UP.turn * (t < up ? -u : u * u);
       if (t > up + UP.after) this.ups.delete(f.id);
     }
+    const gait = gaitOf(f.art);
+    if (gait !== null && f.rides === undefined) {
+      const stumble = this.stumbles.at(f.id, t, 0, gait, f.height, back, afloat(f.art));
+      const distance = Math.abs(stumble.dx);
+      if (distance > 0) {
+        // Every foe gives ground to the right. The facing only changes how his body leans.
+        let room = distance;
+        for (const o of foes) {
+          if (o.id === f.id || o.rides !== undefined) continue;
+          const side = o.feet.x - f.feet.x;
+          if (side <= 0) continue;
+          room = Math.min(room, Math.max(0, side - (o.height * aspectOf(o.art) + f.height * aspectOf(f.art)) / 2));
+        }
+        dx += Math.min(distance, room);
+      }
+      dy += stumble.dy;
+      turn += stumble.turn;
+      if (stumble.tall !== 1) tall = tall === 1 ? stumble.tall : tall * stumble.tall;
+      if (gait === "wheels" && !afloat(f.art)) {
+        // The machine turns about its front wheel. Lift its body by the matching amount so that wheel stays on the rail.
+        const front = f.faces === "left" ? -1 : 1;
+        dy -= front * Math.sin(stumble.turn) * wheelsOf(f.art).before * f.height;
+      }
+    } else if (f.rides !== undefined) this.stumbles.stop(f.id, t);
     const due = this.due.get(f.id);
     if (due !== undefined && !this.away(f, REARS.home)) {
       this.due.delete(f.id);
@@ -176,7 +225,7 @@ export class Bearing {
     const goes = railed ? 0 : this.goesRound(f, foes);
     this.round.set(f.id, goes);
     dy += goes;
-    return { ...base, dy, turn, ...(tall === 1 ? {} : { tall }) };
+    return { ...base, dx, dy, turn, ...(tall === 1 ? {} : { tall }) };
   }
 
   /** Px down (up: less than 0) it goes round another whose place it is passing. */

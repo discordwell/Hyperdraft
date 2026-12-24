@@ -1,0 +1,157 @@
+import { describe, expect, it } from "vitest";
+import type { Beat, StageFigure } from "../../../../packages/shell/src/game.ts";
+import { STUMBLE_MS, weightOf } from "../blow.ts";
+import { withSound } from "../heard.ts";
+import { Bearing } from "../rail/bearing.ts";
+import { wheelsOf } from "../reach.ts";
+import { Stumbles } from "../rail/stumble.ts";
+
+const still = { dx: 0, dy: 0, turn: 0, breathes: true, value: 1 } as const;
+const figure = (id: string, art: string, faces: StageFigure["faces"] = "left"): StageFigure => ({ id, art: `enemy/${art}`, faces, feet: { x: 1000, y: 700 }, height: 200, weight: "medium", kind: "fighter", dark: false });
+const light = (who: string, blocked = false): Extract<Beat, { readonly beat: "hit" }> => ({ beat: "hit", who, amount: 4, blocked, by: null, ...weightOf(4) });
+
+function film(art: string, id = "e1"): readonly { readonly t: number; readonly dx: number; readonly dy: number; readonly turn: number; readonly tall?: number }[] {
+  const f = figure(id, art);
+  const bearing = new Bearing();
+  bearing.struck(light(id), f, 0);
+  return Array.from({ length: 41 }, (_, i) => {
+    const t = i * 30;
+    const c = bearing.carry(f, still, t, [f]);
+    return { t, dx: c.dx, dy: c.dy, turn: c.turn, tall: c.tall };
+  });
+}
+
+describe("a scratch's visible stumble", () => {
+  it("puts every gait at least 20 px back, keeps 8 px at 400 ms, and comes home by 850 ms", () => {
+    for (const art of ["milk_train", "gandy_dancer", "outrider", "heeler", "repo_man", "vulture"]) {
+      const seen = film(art);
+      const peak = seen.reduce((a, b) => (b.dx > a.dx ? b : a));
+      expect(peak.dx, art).toBeGreaterThan(20);
+      expect(seen[14]!.dx, `${art} at 420 ms`).toBeGreaterThan(8);
+      expect(seen[28]!.dx, `${art} at 840 ms`).toBeLessThan(8);
+      expect(peak.t, art).toBeGreaterThanOrEqual(120);
+      expect(peak.t, art).toBeLessThanOrEqual(240);
+    }
+  });
+
+  it("answers as six different bodies", () => {
+    const machine = film("milk_train")[4]!;
+    const man = film("gandy_dancer")[4]!;
+    const dog = film("heeler")[4]!;
+    expect(machine.tall).toBeGreaterThan(1);
+    expect(man.turn).toBeGreaterThan(0);
+    expect(dog.turn).toBeLessThan(0);
+    expect(dog.dy).toBe(0);
+    expect(film("vulture")[3]!.dy).toBeGreaterThan(20);
+  });
+
+  it("adds three hits at 0, 220 and 440 ms, with a soft ceiling", () => {
+    const f = figure("e1", "heeler");
+    const bearing = new Bearing();
+    for (const t of [0, 220, 440]) bearing.struck(light(f.id), f, t);
+    const at = (t: number): number => bearing.carry(f, still, t, [f]).dx;
+    expect(at(180)).toBeGreaterThan(20);
+    expect(at(390)).toBeGreaterThan(at(180));
+    expect(at(600)).toBeGreaterThan(at(390));
+    for (let t = 0; t <= 1200; t += 16) expect(at(t)).toBeLessThan(40);
+    expect(at(600)).not.toBeCloseTo(40, 4);
+  });
+
+  it("lets six close hits build without sticking at the ceiling", () => {
+    const f = figure("e1", "heeler");
+    const bearing = new Bearing();
+    for (let i = 0; i < 6; i += 1) bearing.struck(light(f.id), f, i * 120);
+    const seen = Array.from({ length: 100 }, (_, i) => bearing.carry(f, still, i * 16, [f]).dx);
+    expect(Math.max(...seen)).toBeLessThan(40);
+    expect(seen.at(-1)).toBeLessThan(4);
+    expect(Math.max(...seen.slice(30, 60)) - Math.min(...seen.slice(30, 60))).toBeGreaterThan(1);
+  });
+
+  it("does not shrink on the tenth turn, and two alike vary in depth, distance or timing", () => {
+    const first = new Stumbles();
+    first.hit("e1", "paws", 200, 0.13, 0);
+    const tenth = new Stumbles();
+    for (let i = 0; i < 10; i++) tenth.hit("e1", "paws", 200, 0.13, i === 9 ? 0 : -2000 - i);
+    expect(tenth.at("e1", 180, 180, "paws", 200, 1).dx).toBeCloseTo(first.at("e1", 180, 180, "paws", 200, 1).dx, 6);
+
+    const maxima = [0.13, 0.99].map((salt) => {
+      const s = new Stumbles();
+      s.hit("e", "paws", 200, salt, 0);
+      let max = { dx: 0, t: 0 };
+      for (let t = 0; t <= 500; t += 5) {
+        const dx = s.at("e", t, t, "paws", 200, 1).dx;
+        if (dx > max.dx) max = { dx, t };
+      }
+      return max;
+    });
+    expect(Math.abs(maxima[0]!.dx - maxima[1]!.dx) >= 5 || Math.abs(maxima[0]!.t - maxima[1]!.t) >= 60).toBe(true);
+  });
+
+  it("keeps the feet on their row, sends right-facing foes right, and leaves a striker in place", () => {
+    const dog = figure("e1", "heeler", "right");
+    const bearing = new Bearing();
+    bearing.struck(light(dog.id), dog, 0);
+    const c = bearing.carry(dog, still, 150, [dog]);
+    expect(c.dx).toBeGreaterThan(0);
+    expect(c.dy).toBe(0);
+    bearing.strikes(dog.id, 150);
+    const after = bearing.carry(dog, { ...still, dx: 17 }, 260, [dog]);
+    expect(after.dx).toBeCloseTo(17, 5);
+    expect(Math.abs(after.dy)).toBeLessThan(1);
+  });
+
+  it("keeps a machine's front wheel and a handcar man's boots on their rows", () => {
+    const machine = figure("e1", "milk_train");
+    const bearing = new Bearing();
+    bearing.struck(light(machine.id), machine, 0);
+    const front = -wheelsOf(machine.art).before * machine.height;
+    for (let t = 0; t <= 600; t += 30) {
+      const c = bearing.carry(machine, still, t, [machine]);
+      expect(c.dy + Math.sin(c.turn) * front, `machine at ${t}`).toBeLessThan(1);
+      expect(c.dy + Math.sin(c.turn) * front, `machine at ${t}`).toBeGreaterThan(-1);
+    }
+    const man = figure("e2", "gandy_dancer");
+    bearing.struck(light(man.id), man, 0);
+    for (let t = 0; t <= 600; t += 30) expect(bearing.carry(man, still, t, [man]).dy, `man at ${t}`).toBe(0);
+  });
+
+  it("does not stumble on a held scratch", () => {
+    const f = figure("e1", "heeler");
+    const bearing = new Bearing();
+    bearing.struck(light(f.id, true), f, 0);
+    for (let t = 0; t <= 600; t += 30) expect(bearing.carry(f, still, t, [f]).dx).toBe(0);
+  });
+
+  it("lets a hard hit take over without a frame-sized step", () => {
+    const f = figure("e1", "heeler");
+    const bearing = new Bearing();
+    bearing.struck(light(f.id), f, 0);
+    const before = bearing.carry(f, still, 160, [f]).dx;
+    bearing.struck({ ...light(f.id), amount: 9, ...weightOf(9) }, f, 160);
+    const after = bearing.carry(f, still, 176, [f]).dx;
+    expect(Math.abs(after - before)).toBeLessThan(6);
+  });
+});
+
+describe("the delayed spring sounds and handcar timing", () => {
+  const cue = { t: "event", event: { e: "hit" }, within: [] } as never;
+  const at = (enemy: string, hp = 80) => ({ view: null, before: { inner: { run: { hp }, screen: { view: "encounter", turn: 1, enemies: [{ uid: 1, enemy }] } } }, obs: null }) as never;
+  const sounds = (enemy: string, hp = 80): readonly Extract<Beat, { readonly beat: "sound" }>[] => withSound(cue, at(enemy, hp), [light("e1")]).filter((b): b is Extract<Beat, { readonly beat: "sound" }> => b.beat === "sound");
+
+  it("clanks for a handcar at the same delayed time, not for a dog", () => {
+    const clank = sounds("gandy_dancer").find((b) => b.sound === "train.couple");
+    expect(clank).toMatchObject({ after: STUMBLE_MS.handcar });
+    expect(sounds("heeler").some((b) => b.sound === "train.couple")).toBe(false);
+  });
+
+  it("uses the machine's softer delayed spring knock", () => {
+    const knock = sounds("milk_train").find((b) => b.sound === "train.lay");
+    expect(knock).toMatchObject({ after: STUMBLE_MS.machine });
+    expect(knock?.gain).toBeLessThan(-8);
+  });
+
+  it("varies three nearby handcar clanks deterministically", () => {
+    const rates = [80, 76, 72].map((hp) => sounds("gandy_dancer", hp).find((b) => b.sound === "train.couple")?.rate);
+    expect(new Set(rates).size).toBeGreaterThan(1);
+  });
+});

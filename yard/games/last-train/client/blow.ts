@@ -45,6 +45,9 @@ export function shotOf(kind: string | null): Shot {
 /** What is left of a blow lands so long after her Block has begun to give, its number, its knock and its sound with it, in ms at any speed. */
 export const TEARS_MS = 70;
 
+/** The delayed spring answers of a light hit, shared by the picture, the handcar and its sound. */
+export const STUMBLE_MS = { handcar: 130, machine: 60 } as const;
+
 /** How long before its blow lands a shot leaves, in ms at Normal: it is on its way for the last of a carriage's wind-up. */
 export const SHOT_MS = 95;
 

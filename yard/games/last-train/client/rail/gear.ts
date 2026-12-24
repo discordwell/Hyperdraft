@@ -268,7 +268,8 @@ function rider(id: string, sheet: Texture, group: Container, bare: boolean): Run
   const stand = horse(id, sheet, group, { fires: true, rim: !bare });
   return (g, at, pose) => {
     group.visible = pose === "idle";
-    if (group.visible) stand((g.stride / BOUND + saltOf(at.id)) % 1, g.rush);
+    const stride = g.standing.find((s) => s.id === at.id)?.stride ?? g.stride;
+    if (group.visible) stand((stride / BOUND + saltOf(at.id)) % 1, g.rush);
     return group.visible;
   };
 }
@@ -282,7 +283,8 @@ function runs(stride: Stride, sheet: Texture, group: Container, salt: number): R
   return (g, at, pose, _turned, feet, loop) => {
     const threw = pose === "attack" && stride.throw !== undefined;
     group.visible = pose === "idle" || threw;
-    if (group.visible) stand(g.stride, { k: at.h / stride.tall, aloft: at.y - feet > ALOFT * at.h, threw, loop });
+    const clock = g.standing.find((s) => s.id === at.id)?.stride ?? g.stride;
+    if (group.visible) stand(clock, { k: at.h / stride.tall, aloft: at.y - feet > ALOFT * at.h, threw, loop });
     return group.visible;
   };
 }
@@ -324,6 +326,7 @@ export function makeGear(): Gear {
   const back = new Container();
   let ready = false;
   let cars: Handcars | null = null;
+  const pendingHits = new Map<string, number[]>();
   let horses: Texture | null = null;
   /** The drawings of those that run in a stride's: a figure's are asked for when the first of its kind comes. */
   const running = new Map<string, { sheet: Texture | null; drop: () => void }>();
@@ -352,6 +355,10 @@ export function makeGear(): Gear {
       ready = true;
       cars = new Handcars(sheet);
       back.addChild(cars.root);
+      for (const [who, hits] of pendingHits) {
+        for (const at of hits) cars.hit(who, at);
+      }
+      pendingHits.clear();
     }),
     sheetOf("horses", (source) => {
       horses = new Texture({ source });
@@ -405,6 +412,10 @@ export function makeGear(): Gear {
       }
       return rig.run !== null && rig.run(g, at, art.pose, turned, man?.y ?? at.y, loop) === true;
     },
+    hit(who, at) {
+      if (cars !== null) cars.hit(who, at);
+      else pendingHits.set(who, [...(pendingHits.get(who) ?? []), at]);
+    },
     destroy() {
       for (const texture of Object.values(sheet)) texture.destroy();
       horses?.destroy();
@@ -413,6 +424,7 @@ export function makeGear(): Gear {
         one.sheet?.destroy();
         one.drop();
       }
+      pendingHits.clear();
     },
   };
 }

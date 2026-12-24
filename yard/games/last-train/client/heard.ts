@@ -21,10 +21,10 @@ import type { Sound } from "./audio.ts";
 import { nearEnd } from "./beds.ts";
 import { UP_AGAIN_MS } from "./arrival.ts";
 import type { Size } from "./blow.ts";
-import { LAYS_MS, PLATE_SITS_MS, POPS_MS, TEARS_MS, sizeOf, sizeTold } from "./blow.ts";
+import { LAYS_MS, PLATE_SITS_MS, POPS_MS, STUMBLE_MS, TEARS_MS, sizeOf, sizeTold } from "./blow.ts";
 import { GAIN_MS } from "./gains.tsx";
 import { COAL } from "./thrown.tsx";
-import { gaitOf } from "./rail/ride.ts";
+import { afloat, gaitOf } from "./rail/ride.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
 import { BOSSES } from "./said.ts";
@@ -261,6 +261,16 @@ function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "s
     const i = heard.size;
     heard.add(on);
     out.push(ask(`${on}.${sizeTold(b)}`, { ...how, gain: gain - 3 * i, ...(held ? { after: TEARS_MS + 22 * i, real: true } : i > 0 ? { after: 22 * i } : {}), ...(b.who === FIG.hero && isLast(cue) ? HER_LAST : {}) }));
+    // A man rocks on the handcar. Its short iron clank lands with the scratch, under the soft body blow.
+    if (b.light === true) {
+      const enemy = foeOf(b.who, at)?.enemy ?? "";
+      const gait = gaitOf(enemy);
+      // The old health and the hit's place in its cue make three nearby hits slightly different without using randomness.
+      const oldHp = at.before?.inner.run.hp ?? at.obs?.inner.run.hp ?? 0;
+      const varied = 0.94 + 0.04 * (hashString(`${b.who}:${b.amount}:${oldHp}:${hits.indexOf(b)}`) % 4);
+      if (gait === "trolley") out.push(ask("train.couple", { ...how, after: STUMBLE_MS.handcar, rate: varied, gain: gain - 8 }));
+      else if (gait === "wheels" && !afloat(enemy)) out.push(ask("train.lay", { ...how, after: STUMBLE_MS.machine, gain: gain - 11 }));
+    }
   }
   return out;
 }

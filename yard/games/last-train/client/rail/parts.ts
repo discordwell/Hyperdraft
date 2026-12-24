@@ -17,7 +17,7 @@ import type { Loop, Stride } from "./strides.ts";
 export const saltOf = (who: FigureId): number => hash01(who, 11);
 
 /** A figure of the scene where it stands this frame, its ride counted: the middle of its foot, and its size. */
-export type Standing = { readonly id: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly turn: number; /** With no pale rim (`StageFigure.bare`). */ readonly bare?: boolean; /** The row of the ground he stands on, whatever lifts him off it; none for one on the train or on his way up to it. */ readonly row?: number };
+export type Standing = { readonly id: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly turn: number; /** The foe's own stride clock, paused by a light blow. */ readonly stride?: number; /** With no pale rim (`StageFigure.bare`). */ readonly bare?: boolean; /** The row of the ground he stands on, whatever lifts him off it; none for one on the train or on his way up to it. */ readonly row?: number };
 
 /**
  * What rides a carriage beside its card, by the card (its uid), so a fire and a herd go where their card goes: `who` is the
@@ -179,6 +179,8 @@ export type Gear = {
   /** What carries a man on the rails: it lies behind the figures, on the line. */
   readonly back: Container;
   dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going, turned?: boolean, man?: { readonly x: number; readonly y: number; readonly feet: number; readonly behind?: number }, loop?: Loop | null): boolean;
+  /** A light hit schedules a handcar's spring and rail chips. */
+  hit(who: FigureId, at: number): void;
   /** Each frame, before the figures are dressed. */
   draw(g: Going): void;
   destroy(): void;
