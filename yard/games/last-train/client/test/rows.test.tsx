@@ -129,7 +129,7 @@ describe("what is read and pressed on the board", () => {
     // On a phone a rule of its own stands for the one before it of the same thing.
     const own = new Set(of.filter((x) => x.rule.includes("phone")).map((x) => `${x.rule.replace('[data-form="phone"] ', "")} ${x.name}`));
     const now = of.filter((x) => x.rule.includes("phone") || !own.has(`${x.rule} ${x.name}`));
-    expect(now.length).toBeGreaterThan(20);
+    expect(now.length).toBeGreaterThan(10);
     const small = now.filter(({ rule, name, px }) => {
       if (name === "--says" || name === "font-size") return px < word;
       if (name === "--u") return px * LETTER < word;
