@@ -137,8 +137,11 @@ const by = game.words?.hero ?? "Scuff";
  * stand by his bar. Regression (2026-12-24): of 12 it took 6, and the 6 on the bar could be either.
  */
 const FIRST: Position = { foes: [{ foe: "trooper", shows: 0, all: 10 }, { foe: "trooper", shows: 0, all: 10 }], line: [], hand: ["ollie_flip"], energy: 1 };
-/** Two attendants with their brooms up, a flip on the line, and one energy for another or a spin. */
-const TWO: Position = { foes: [{ foe: "attendant", shows: 2 }, { foe: "attendant", shows: 2 }], line: ["ollie_flip"], hand: ["ollie_flip", "ollie_180"], energy: 1 };
+/**
+ * Two attendants with their brooms up, a flip on the line, and one energy for another or a spin. A flip and a spin take the
+ * health of one to the last of it. Regression (2026-12-24): 1 of the 20 ran on to the next, two steps before that is told.
+ */
+const TWO: Position = { foes: [{ foe: "attendant", shows: 2, all: 20 }, { foe: "attendant", shows: 2, all: 20 }], line: ["ollie_flip"], hand: ["ollie_flip", "ollie_180"], energy: 1 };
 /**
  * A captain of the Unbending with his hammer up, and more health than one line of two takes, or two; behind him one who
  * falls to what the line of four leaves over from him, to the last of it, so that one number is seen to run through both;
@@ -186,7 +189,7 @@ export function steps(): readonly Step<At>[] {
       state: laid(captain),
       moves: EITHER,
       given: () => false,
-      asks: (now) => `He has ${enc(now).enemies[0]!.hp} left, and this only hits for ${once}. ${RIDE}: the line stays.`,
+      asks: (now) => `He has ${enc(now).enemies[0]!.hp} left, and this only hits for ${once}. ${RIDE}: the line stays, less one flip.`,
       then: [],
       good: (now) => onLine(now) > 0,
       answer: "The line's up. The ride took a flip off it and left my spin. They knocked me off, so I've one energy less.",
@@ -201,7 +204,7 @@ export function steps(): readonly Step<At>[] {
       asks: "Same two again.",
       then: [(now) => `Now it hits for ${lands(now)}. ${LAND} it on him.`],
       good: (now, was) => enc(now).enemies.every((e) => e.uid !== enc(was).enemies[0]!.uid) && down(now, was) > 1,
-      answer: `Both down. Landed twice, it's only ${2 * once}.`,
+      answer: `Both down: what's left over hits the next one. Landed twice, it's only ${2 * once}.`,
       wrong: `He's still up. Both tricks first, then ${LAND} it on him.`,
     },
     {
@@ -225,7 +228,8 @@ export function steps(): readonly Step<At>[] {
       asks: "Every place has a trick. Read this one's, then do it.",
       then: [],
       good: (now) => mechOf(now.obs)!.line.spot.trick?.state === "done",
-      answer: "Only one of them hit me, and I kept my line.",
+      // The names stand under the signs in here, and go with it.
+      answer: "Only one of them hit me, and I kept my line. To keep the names under the signs, turn on Names in Settings.",
       wrong: (now, was) => `All three hit me, for ${lost(now, was)}.`,
       // The place's words stand at the page's top, where hers would lie over them.
       low: true,
