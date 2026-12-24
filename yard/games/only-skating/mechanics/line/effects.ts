@@ -123,14 +123,14 @@ export const onlyAsked = (): boolean => asking;
 /** Health enough that nothing that hits her on a copy is her last. */
 const SPARE = 1_000_000_000;
 
-/** Whether what is coming at her is not hers to know: one of them hides his move. */
-const comesHidden = (es: EncSim): boolean => es.enc.enemies.some((e) => intentHidden(es, e.uid));
+/** Whether what is coming at her is not hers to know: one of them hides the move he makes this turn. RIDE ON's number is "?" then, and so is that of a card that counts it. */
+export const comesHidden = (es: EncSim): boolean => es.enc.enemies.some((e) => !e.justIn && intentHidden(es, e.uid));
 
 /**
  * What would hit her now if she rode on, before Block: the foes' own hits, the hit they close in with and what hangs over
  * her where that comes down, so that this much Block is enough by itself. A closing-in hit no Block stops is not in it
  * (`ride.ts` `hadEnough`). A move he hides is in it, for it comes: she learns of it by playing the card, and the page
- * says no number before that (`fxNow`). The card that asks (`by`) is not yet in the line. `line` is the line it's asked
+ * says no number before that (`cardop.ts` `readerNow`). The card that asks (`by`) is not yet in the line. `line` is the line it's asked
  * in: a card in hand asks with its own symbols on the bar already, since a place may read the bar as her turn ends (Two
  * Licences), and it adds what it finds with them there.
  */
@@ -1268,7 +1268,6 @@ export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, blo
     if (near !== undefined) return { n: worn(near.n, shareNext(es, s, by)) * closingHit(es, s), d: near, c };
     const d = c.on === "play" ? c.do.find((x) => x.per !== undefined) : undefined;
     if (d?.per === undefined) continue;
-    if (d.per === "coming" && comesHidden(es)) return null;
     const bar = { ...s.bar };
     for (const k of KINDS) bar[k] += print[k];
     const grip = s.grip + print.hands;

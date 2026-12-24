@@ -520,4 +520,16 @@ export const PROOFS: Proofs = {
       expect(seen).toEqual([["flip"], ["flip", "spin"], ["flip", "spin", "hands"]]);
     },
   },
+  "what-to-buy": {
+    says: "fact",
+    shows: "the first card taken out costs the price named, and it leaves the deck one card smaller",
+    run: (a) => {
+      const s = shop(1);
+      if (s.screen.screen !== "fence") throw new Error("no shop");
+      expect(a).toContain(`for ${s.screen.stock.removalPrice} coin`);
+      const out = legal(s).find((k) => k.startsWith("removeCard:"));
+      expect(out, "a card can be taken out").toBeDefined();
+      expect(deckOf(act(game, s, out!).state).length).toBe(deckOf(s).length - 1);
+    },
+  },
 };
