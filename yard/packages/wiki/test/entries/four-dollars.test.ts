@@ -25,7 +25,7 @@ const asked = {
 /** What somebody types who sees a drawing and does not know its name (games/four-dollars/wiki/looks.ts), by where he wants to come out. */
 const looks = {
   "t:grit": ["muscles", "strong man"], "t:exposed": ["bullseye", "arrow and target"], "t:shaken": ["scared face"], "t:drunk": ["spiral"], "t:hesitate": ["pause"], "t:flee": ["running man"], "t:relic": ["medal"], "t:paired": ["chain"],
-  "/words?sign=hatchet-hatchet": ["axe"], "/words?sign=reach-reach": ["branches"], "/words?sign=a-cuff-cuff": ["handcuffs"], "/words?sign=the-map-tab-map": ["folded map"],
+  "/words?sign=hatchet-hatchet": ["axe"], "/words?sign=reach-reach": ["branches"], "/words?sign=a-cuff-cuff": ["handcuffs"], "/words?sign=counts-twice-tomorrow-moon": ["half a moon"], "/words?sign=the-map-tab-map": ["folded map"],
   "e:lester": ["steering wheel"], "e:diver": ["diving helmet"], "e:halfhand_rusk": ["dynamite"], "e:cyril_voss": ["ear"], "r:a_hard_man": ["hat on an anvil"], "r:gold_tooth": ["gold scales"], "r:hair_of_the_dog": ["red drink with celery"], "r:duchess": ["big brown dog"],
 } as const;
 

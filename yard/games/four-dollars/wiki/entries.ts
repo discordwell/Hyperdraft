@@ -558,6 +558,7 @@ const signs: readonly SignEntry[] = [
   { sign: "water", name: "Cold water", line: "The room itself hits you for that much. Block stops it." },
   { sign: "earth", name: "Falling rock", line: "The room itself hits you for that much. Block stops it." },
   { sign: "tag", name: "A tag", line: "The bailiff's. A relic with a tag on it is off for this fight.", to: "t:relic" },
+  { sign: "bribe", name: "Pay him off", line: "Spend any card on him, and he does nothing this turn.", to: "t:stop-move" },
   { sign: "hidden", name: "Hidden", line: "Your Smoked Glasses hide what he will do.", to: "r:smoked_glasses" },
   ...under("On a card", [
     { sign: "sweep", name: "Hits everybody", line: "This Attack would miss, so it hits every enemy instead.", to: "t:miss" },
@@ -569,6 +570,7 @@ const signs: readonly SignEntry[] = [
     { sign: "pipGhost", name: "About to fill", line: "The cards you spend put a symbol here when you end your turn.", to: "t:step" },
     { sign: "plus", name: "Together", line: "These steps are open at once. Do them in any order.", to: "t:beat" },
     { sign: "or", name: "Either way", line: "You can fill this step one way or the other.", to: "t:step" },
+    { sign: "moon", name: "Counts twice tomorrow", line: "Spend no card this turn, and what you put on the case next turn counts twice.", to: "t:spend" },
     { sign: "next", name: "Next turn", line: "It happens as your next turn starts." },
     { sign: "swap", name: "Changes a move", line: "One of their moves turns into another when this fills.", to: "t:on-fill" },
     { sign: "stove", name: "Into the stove", line: "The card on top of your draw pile is burned." },
