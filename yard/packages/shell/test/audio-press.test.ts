@@ -24,12 +24,24 @@ const flush = async () => {
 
 const heard = (sound: Name, how: Omit<Extract<Beat, { beat: "sound" }>, "beat" | "sound"> = {}): Beat => ({ beat: "sound", sound, ...how });
 
+/** A page that draws a sound only once it is asked for, and has done with it when it is told so. */
+class Slow extends RecordingWorld {
+  private readonly held: (() => void)[] = [];
+  spare = () => new Promise<void>(() => undefined);
+  override async take(sound: AudioSound, variant: number, rate: number) {
+    await new Promise<void>((go) => this.held.push(go));
+    return super.take(sound, variant, rate);
+  }
+  drawn(): void {
+    for (const go of this.held.splice(0)) go();
+  }
+}
+
 /** A run's first blow told by these beats and nothing else, over a sea that has come up, the page's clock and the audio clock moved on together. */
-async function struck(hit: readonly Beat[]) {
+async function struck<W extends RecordingWorld = RecordingWorld>(hit: readonly Beat[], world: W = new RecordingWorld() as W) {
   const cues: CueTable<TinyShape> = { ...tiny.cues, beats: (cue) => (cue.t === "event" && cue.event.e === "hit" ? hit : []) };
   const audio: GameAudio<TinyShape> = { sounds: SOUNDS, beds: { sea: SEA }, bed: () => "sea" };
   const { store, clock } = testStore({ game: { ...tiny, audio, cues } as GameClient<TinyShape>, speed: "normal", replayer: createReplayer });
-  const world = new RecordingWorld();
   let press: (() => void) | null = null;
   const player = installAudio(store, world, (fn) => ((press = fn), () => undefined))!;
   press!();
@@ -79,6 +91,19 @@ describe("a sound laid ahead of its cue", () => {
     await p.go(1000);
     // The hold ends 100 + 900 / 4 ms on, and the sound's loudest falls there.
     expect(p.when("puff")).toEqual([Math.round(225 + 25 / 4)]);
+  });
+
+  // Regression (2026-12-23): a crash asked for by the blow and first drawn then was heard half a second after it was seen.
+  it("goes with a press as well while it is still being drawn, and is not heard where the press passed it over", async () => {
+    for (const [press, at] of [[undefined, [200]], ["ends", []]] as const) {
+      const p = await struck([{ beat: "hold", ms: 1000, ...(press === undefined ? {} : { press }) }, heard("slam", { after: 475 })], new Slow());
+      await p.go(100);
+      p.store.skip();
+      await p.go(50);
+      p.world.drawn();
+      await p.go(1000);
+      expect(p.when("slam")).toEqual(at);
+    }
   });
 
   it("takes the music's way of giving to it along: what is not heard sinks nothing", async () => {

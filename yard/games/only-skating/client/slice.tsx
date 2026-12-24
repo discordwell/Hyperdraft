@@ -23,7 +23,7 @@ import { FOE_EV } from "../mechanics/line/foes.ts";
 import type { Thrown } from "../mechanics/line/park.ts";
 import type { SpotDone, SpotMoved, SpotPay } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
-import { bestOf, bestRead, leftOf, leftRead } from "./end.tsx";
+import { bestOf, bestRead, leftOf, leftRead } from "./counted.ts";
 import { NEW_ROAD, hindsight, roadAfter, roadRead } from "./hindsight.ts";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
 import { risesFor } from "./bodies.ts";

@@ -38,8 +38,13 @@ const DRAWN: Readonly<Record<Form, Grid>> = { desk: { w: [1024, 1280, 1440, 1665
 const nearest = (lines: readonly number[], v: number): number => lines.reduce((best, x) => (Math.abs(x - v) < Math.abs(best - v) ? x : best));
 
 const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
-/** What stands in for a picture on its way: a drawing's address, or a small copy's (src/art/coming.ts `stillOf`). */
-const STAND_IN = /url\(&quot;data:image\/(?:svg\+xml[^,]*,(.*?)|webp;base64,[^&]*)&quot;\)/g;
+/**
+ * What stands in for a picture on its way: a drawing's address, or a small copy's (src/art/coming.ts `stillOf`). In an
+ * element's own style its quotes are escaped, and in a style element's rules they stand as they are written. Regression
+ * (2026-12-23): only the first was looked for, and a game whose name is a drawing in its page's rules had no name on its
+ * title until the script came.
+ */
+const STAND_IN = /url\((&quot;|")data:image\/(?:svg\+xml(?:;(?!base64)[^,;]*)*,(.*?)|(?:webp|svg\+xml);base64,[^&"]*)\1\)/g;
 const unescaped = (s: string): string => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const EMPTY = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
@@ -51,10 +56,14 @@ export function quietMarkup(html: string): { readonly text: string; readonly dra
   const drawings: string[] = [];
   const text = html
     .replace(/<link\b[^>]*>/g, "")
-    .replace(STAND_IN, (all: string, svg: string | undefined) => `url(&quot;${drawingMark(drawings.push(svg === undefined ? all.slice("url(&quot;".length, -"&quot;)".length) : sizeless(decodeURIComponent(unescaped(svg)))) - 1)}&quot;)`)
+    .replace(STAND_IN, (all: string, quote: string, svg: string | undefined) => {
+      const drawing = svg === undefined ? all.slice(`url(${quote}`.length, -`${quote})`.length) : decodeURIComponent(unescaped(svg));
+      // A rule may lay a drawing at the drawing's own size.
+      return `url(${quote}${drawingMark(drawings.push(svg === undefined || quote === '"' ? drawing : sizeless(drawing)) - 1)}${quote})`;
+    })
     .replace(/(<img\b[^>]*?\ssrc=")(?!data:)[^"]*"/g, `$1${EMPTY}"`)
     .replace(/\ssrc[sS]et="[^"]*"/g, "")
-    .replace(/url\((?!&quot;[\ue001d]|#)[^)]*\)/g, "none")
+    .replace(/url\((?!(?:&quot;|")[\ue001d]|#)[^)]*\)/g, "none")
     .replace(/\b(left|top|right|bottom|width|height):0(?=[;"])/g, "$1:0px")
     // React escapes a page's own rules as it does any words, and a browser reads a style element's as they stand.
     .replace(/(<style[^>]*>)([^<]*)/g, (_, tag: string, rules: string) => tag + unescaped(rules));
@@ -190,6 +199,14 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
     }
     [grid[form], runs[form], drawn[form]] = [g, counts, sites];
   }
+  let upright: string | null = null;
+  try {
+    const turned = draw.uprightOf(game);
+    const quiet = turned === null ? null : quietMarkup(turned);
+    upright = quiet === null ? null : quiet.text.replace(/\ue001(\d+)\ue002/g, (_, n: string) => drawingMark(drawingAt(quiet.drawings[Number(n)]!)));
+  } catch (e) {
+    console.warn(`${game.id}'s page for a phone held upright waits for the script, for it was not drawn in Node: ${e instanceof Error ? e.message : String(e)}`);
+  }
   draw.keepStills({});
   const left = Object.entries(stills).flatMap(([address, still]) => {
     const [url, n] = [urlOf(address), drawings.indexOf(still)];
@@ -197,7 +214,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
   });
   const { skin } = draw.lookOf(game);
   const contentHash = Object.fromEntries([null, ...game.engine.variants.map((v) => v.name)].map((v) => [v ?? "", game.engine.contentHash(v)]));
-  return { ns: game.ns, schema: game.engine.schema, contentHash, carries: game.engine.migrateSave !== undefined, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
+  return { ns: game.ns, schema: game.engine.schema, contentHash, carries: game.engine.migrateSave !== undefined, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, upright, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
 }
 
 /**
@@ -238,7 +255,7 @@ export async function clientForEarly(m: Manifest): Promise<{ readonly client: Cl
   const had = Object.getOwnPropertyDescriptor(world, "document");
   Object.defineProperty(world, "document", { value: page, configurable: true, writable: true });
   try {
-    const { client, other } = await loadClientWith<Draw, Client>(m, DRAW);
+    const { client, other } = await loadClientWith<Draw, Client>(m, DRAW, undefined, [], false);
     const sheets = ([["head", head], ["body", body]] as const).flatMap(([at, els]) => els.filter((el) => el.tag === "style" && el.textContent !== "").map((el): OwnSheet => ({ id: el.id, css: el.textContent, at })));
     return { client, other, sheets };
   } finally {
@@ -319,7 +336,9 @@ function faceCss(face: Face, urlOf: (file: string) => string | null): { readonly
 /**
  * A built page with the title before the script in it: its look in the head, and after the app's element, which holds
  * the waiting page still (node/waiting.ts), the script that puts the title in its place and then starts the app's own,
- * for whose tag a link stands (src/app/early.ts `startScript`). `urlOf`: where the page has a file the skin names.
+ * for whose tag a link stands (src/app/early.ts `startScript`). The app's scripts are named last of all: asked for as the
+ * head was read, they took the line from the title itself, 40 KB of page that came in three seconds and not in one
+ * (2026-12-23). `urlOf`: where the page has a file the skin names.
  */
 export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string) => string | null): string {
   const root = html.indexOf('<div id="root">');
@@ -329,8 +348,9 @@ export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string
   const asked = faces.flatMap((f) => f.files).map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${f}">`);
   const sheets = (at: OwnSheet["at"]) => t.sheets.filter((s) => s.at === at).map((s) => sheetFor(s, urlOf)).join("");
   const look = `${asked.join("")}<style>${[...faces.map((f) => f.css), ...t.sheets.flatMap((s) => ownFaces(s, urlOf))].join("\n")}${t.early}</style><style id="${SKIN_STYLE}">${t.css}</style>${sheets("head")}`;
-  const withLook = html.slice(0, end) + `${sheets("body")}<script>${t.script}</script>\n  ` + html.slice(end);
-  return withLook.replace("</head>", () => `${look}</head>`).replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, `<link rel="modulepreload" crossorigin ${LATER} href="$1">`);
+  const scripts: string[] = [];
+  const bare = html.replace(/\s*<(?:script type="module" crossorigin src="([^"]+)"><\/script>|link rel="modulepreload"[^>]*>)/g, (tag: string, start?: string) => (scripts.push(start === undefined ? tag.trim() : `<link rel="modulepreload" crossorigin ${LATER} href="${start}">`), ""));
+  return bare.replace("</head>", () => `${look}</head>`).replace(/<\/body>(?![\s\S]*<\/body>)/, () => `${sheets("body")}<script>${t.script}</script>${scripts.join("")}\n  </body>`);
 }
 
 /** The script that stands them, whole in itself, as an inline script may hold it. */

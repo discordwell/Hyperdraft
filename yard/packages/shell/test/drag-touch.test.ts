@@ -130,7 +130,8 @@ describe("a drag the browser takes away", () => {
     // The card is a tooltip's anchor too: the same press claims it (Tip.tsx `useTip` onPointerDown).
     tips.touchDown({ id: tips.id(), el: card, from: card, words: () => ({ title: "Strike", line: "Deal 6." }), acts: true, took: () => undefined }, { pointerId: 1, clientX: down.x, clientY: down.y });
     const store = new DragStore();
-    startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", down) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: () => "none", store });
+    const press = pointer("pointerdown", down);
+    startDrag({ uid: 7, from: "hand", event: press as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: () => "none", store });
     const lift = { x: down.x, y: down.y - 8 };
     expect(Math.hypot(lift.x - down.x, lift.y - down.y)).toBeLessThan(TIP_SLOP);
     tips.touchMove({ pointerId: 1, clientX: lift.x, clientY: lift.y });
@@ -139,7 +140,7 @@ describe("a drag the browser takes away", () => {
     vi.advanceTimersByTime(TIP_PRESS_MS + 100);
     expect(tips.get(), "the card's words over the lifted card").toBeNull();
     // Let go off any target: the card springs back, and nothing is left open to take the next tap.
-    win.dispatchEvent(pointer("pointerup", lift));
+    win.dispatchEvent(Object.defineProperty(pointer("pointerup", lift), "timeStamp", { value: press.timeStamp + TIP_PRESS_MS + 100 }));
     expect(store.getBack()).toMatchObject({ uid: 7 });
     vi.advanceTimersByTime(TIP_PRESS_MS + 100);
     expect(tips.get()).toBeNull();

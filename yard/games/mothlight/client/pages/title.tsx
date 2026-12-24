@@ -74,8 +74,18 @@ function Still({ box, gone, held }: { readonly box: Props["box"]; readonly gone:
   );
 }
 
+/** For somebody with no run behind them: "The title does not say what the game is, but offers 'Plan a run'" (a stranger, 2026-12-23). */
+function First() {
+  return (
+    <>
+      <style>{'[data-control="plan"] { display: none !important; }'}</style>
+      <p className="first-words">A card game. Light the three beacons.</p>
+    </>
+  );
+}
+
 export function Title({ box, model, send }: Props) {
-  const save = model.shell.save;
+  const save = model.shell.save, isNew = useStore().past.last.length === 0 && save.kind === "none";
   const going = goingOn(save), sea = useSea(), page = useTurning(sea ? "open" : "covered", paceOf(model));
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className={going.first ? "first" : undefined}>
@@ -91,6 +101,7 @@ export function Title({ box, model, send }: Props) {
       </div>
       <style>{harbourStyle}</style>
       <div className="title-side">
+        {isNew && <First />}
         <Name />
         <nav data-tip-clear="">
           {going?.first === true && onward}
@@ -120,7 +131,6 @@ function Way(props: { readonly v: string; readonly name: string; readonly line: 
   return (
     <button type="button" {...tip} role="radio" aria-checked={props.on} aria-label={`${props.name}: ${props.line}`} data-setting={props.setting} data-on={props.on ? "" : undefined} className="way" onClick={props.onPick}>
       <b>{props.name}</b>
-      <span>{props.line}</span>
     </button>
   );
 }

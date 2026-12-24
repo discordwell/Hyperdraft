@@ -75,8 +75,8 @@ export const sentenceEnd = (key: string, says: string, wide: number, phone: bool
 };
 /** How wide a letter of it is, of its size, with the space after it. */
 const LETTER = 0.4;
-/** How far her hat reaches over the height a page gives her, and her head to the side of her feet, as shares of that height. */
-const HEAD = { over: 0.1, side: 0.17 } as const;
+/** How far her hair reaches over the height a page gives her, and how far to the side of her feet the sentence keeps off, its margin more: her face, which she holds out before her, ends at .36. As shares of that height. */
+const HEAD = { over: 0.05, side: 0.32 } as const;
 /** How high a foe's row of signs is on a phone, and how far it reaches to a side where it holds two. */
 const FOE_SIGNS = { h: 21, half: 42 } as const;
 /**
@@ -153,11 +153,11 @@ function Marks(props: { readonly marks: readonly SpotMark[]; readonly size: Size
 }
 
 /** What it pays, on its paper. */
-function Stamp(props: { readonly pays: readonly SpotPay[]; readonly either: boolean; readonly size: Size }) {
+function Stamp(props: { readonly pays: readonly SpotPay[]; readonly either: boolean; readonly size: Size; /** What it paid is on its way (spot-board.tsx `Flight`), from where this stood. */ readonly off?: boolean }) {
   const pays = props.pays.filter((p) => payMark(p).glyphs.length > 0), z = props.size;
   if (pays.length === 0) return null;
   return (
-    <span data-sign-pays="" className="display" style={{ ...PAY_STAMP, boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: z.gap - 2, height: z.stamp, padding: `0 ${z.gap}px`, border: "none", fontSize: z.payN, flex: "none" }}>
+    <span data-sign-pays="" className="display" style={{ ...PAY_STAMP, boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: z.gap - 2, height: z.stamp, padding: `0 ${z.gap}px`, border: "none", fontSize: z.payN, flex: "none", opacity: props.off === true ? 0 : undefined }}>
       {pays.map((p, i) => (
         <span key={i} data-spot-pays={p.pays} style={{ display: "inline-flex", alignItems: "center", gap: z.gap - 3 }}>
           {props.either && i > 0 && <Or h={z.stamp - 8} />}
@@ -167,6 +167,8 @@ function Stamp(props: { readonly pays: readonly SpotPay[]; readonly either: bool
     </span>
   );
 }
+/** A line through what counts no more. */
+const StruckOut = () => <span aria-hidden="true" style={{ position: "absolute", left: -2, right: -2, top: "50%", borderTop: "2px solid currentColor", transform: "rotate(-24deg)" }} />;
 const Stroke = (props: { readonly size: Size }) => <span aria-hidden="true" style={{ width: 1.5, height: Math.round(props.size.h * 0.55), background: "currentColor", opacity: 0.28, flex: "none" }} />;
 
 /** A kind that counts for more here, with what it gives. */
@@ -174,13 +176,13 @@ function Favours(props: { readonly line: LineView; readonly kind: Kind; readonly
   const { kind: k, size: z, line } = props, gives = GIVES[k];
   // Where the bonus is not the place's, a card or a part of hers reads the kind all the same.
   const bonus = line.spot.bonus;
-  const tip = useTip({ title: KIND_NAME[k].title, line: props.struck ? "It counted for more here. That has been eaten for this fight." : bonus ? gives.says : `This place is for ${KIND_NAME[k].many}, which something of yours looks for.` }, { focusable: false, acts: false });
+  const tip = useTip({ title: KIND_NAME[k].title, line: props.struck ? "It counted for more here. That has been eaten for this fight." : `${bonus ? gives.says : `This place is for ${KIND_NAME[k].many}, which something of yours looks for.`} The sign is no trick of yours, so it pays no debt.` }, { focusable: false, acts: false });
   return (
     <span {...tip} data-favours={k} role="img" aria-label={`${KIND_NAME[k].title} here`} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: z.near - 2, opacity: props.struck ? 0.45 : 1 }}>
       <Glyph name={kindGlyph(k)} size={z.mark - 2} />
       {bonus && gives.glyph !== undefined && <Glyph name={gives.glyph} size={z.mark - 6} />}
       {bonus && <span className="display" style={{ fontSize: z.markN, lineHeight: 1 }}>{gives.n}</span>}
-      {props.struck && <span aria-hidden="true" style={{ position: "absolute", left: -2, right: -2, top: "50%", borderTop: "2px solid currentColor", transform: "rotate(-24deg)" }} />}
+      {props.struck && <StruckOut />}
     </span>
   );
 }
@@ -269,6 +271,11 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const row = trick === null ? null : rowOf(trick.key);
   const gone = trick !== null && trick.state !== "open" && !(trick.state === "done" && row?.again === true);
   const goes = paid !== null && paid.to === null && row?.again !== true;
+  /**
+   * Its trick is over for this fight, and how. Regression (2026-12-23, a stranger's first runs): the sign was the same with
+   * "exactly one trick" done and with it lost, and nothing said which.
+   */
+  const over = trick === null || !gone || trick.still ? null : trick.state === "done" ? "done" : "lost";
   /** What of the place still counts: all of it, what outlives its trick, or nothing. */
   const says = trick === null || (gone && !trick.still) ? null : trick;
   const kinds = spot.counts || spotEaten(spot) ? spot.kinds.slice(0, 4) : [];
@@ -279,15 +286,15 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const pays = says === null || gone ? [] : says.pays;
   const means = says === null ? undefined : signMeans(says.sign, pays, row?.either === true);
   const tip = useTip(
-    says === null ? { title: props.place, line: spotLine(spot) } : { title: props.place, line: `${says.rule}${says.note === null ? "" : ` Now: ${says.note}.`}`, extra: means },
+    says === null ? { title: props.place, line: `${spotLine(spot)}${over === null ? "" : over === "done" ? " You did it." : " It can't be done any more."}` } : { title: props.place, line: `${says.rule}${says.note === null ? "" : ` Now: ${says.note}.`}`, extra: means },
     // While the sentence stands a tap only folds it.
     { anchor: () => whole.current, acts: first },
   );
-  if (says === null && kinds.length === 0) return null;
+  if (says === null && over === null && kinds.length === 0) return null;
   const spoilt = says !== null && !gone && then?.state === "gone";
   const lit = says !== null && !gone && !spoilt && (then === null ? props.lit || says.sign.awake === true : then.does === true || then.state === "done" || says.sign.awake === true);
   const bad = then === null || then.sign === null ? says?.sign.bad === true : then.sign.bad === true;
-  const ink = bad ? WORSE_INK : lit ? "var(--hot)" : undefined;
+  const ink = bad ? WORSE_INK : lit || goes ? "var(--hot)" : undefined;
   const at = signAt(props.wide, p), open = (first || asked) && says !== null;
   const beside = props.beside ?? null;
   const text = says === null ? null : { ...sentenceIn(says.key, props.wide, p), ...(beside === null ? {} : { px: beside.px }) };
@@ -297,7 +304,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const tall = text === null ? z.h : sentenceTall(text, p), art = says?.sign.card === undefined ? null : props.art(says.sign.card);
   const tail = says !== null && (says.sign.marks.length > 0 || pays.some((x) => payMark(x).glyphs.length > 0));
   return (
-    <div data-region="place-sign" {...{ [SAYS_PLACE]: "" }} {...(trick === null ? {} : { "data-spot-trick": trick.key, "data-trick-state": trick.state })} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: at.x, top: at.y, zIndex: "var(--z-live)", pointerEvents: "none", opacity: goes ? 0 : spoilt || says?.sign.rests === true ? 0.5 : 1, transition: goes ? "opacity 300ms ease-in 260ms" : "opacity var(--would-ms, 0ms)" }}>
+    <div data-region="place-sign" {...{ [SAYS_PLACE]: "" }} {...(trick === null ? {} : { "data-spot-trick": trick.key, "data-trick-state": trick.state })} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: at.x, top: at.y, zIndex: "var(--z-live)", pointerEvents: "none", opacity: spoilt || says?.sign.rests === true ? 0.5 : 1, transition: "opacity var(--would-ms, 0ms)" }}>
       <div {...tip} role="note" aria-label={says === null ? `${props.place}. ${spotLine(spot)}` : `${props.place}. ${says.says}`} style={{ position: "relative", display: "inline-flex", pointerEvents: "auto", ...(p ? { margin: `-${REACH.up}px 0 0 -${at.x}px`, padding: `${REACH.up}px 0 ${REACH.down}px ${at.x}px` } : {}) }}>
         <span data-sign="" style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: z.gap, height: z.h, padding: `0 ${z.pad}px`, borderRadius: z.round, ...frame, ...(open ? { boxShadow: undefined } : {}), transition: "box-shadow 200ms", whiteSpace: "nowrap" }}>
           {says !== null && (
@@ -307,8 +314,14 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
           )}
           {!short && tail && <Stroke size={z} />}
           {!short && says !== null && <Marks marks={says.sign.marks} size={z} then={then?.sign ?? null} />}
-          {!short && <Stamp pays={pays} either={row?.either === true} size={z} />}
-          {!short && says !== null && kinds.length > 0 && <Stroke size={z} />}
+          {!short && <Stamp pays={pays} either={row?.either === true} size={z} off={goes} />}
+          {over !== null && (
+            <span data-sign-over={over} style={{ position: "relative", display: "inline-flex", ...(over === "done" ? { color: "var(--hot)" } : { opacity: 0.45 }) }}>
+              <Glyph name={thingGlyph(row!.thing)} size={z.thing} />
+              {over === "lost" && <StruckOut />}
+            </span>
+          )}
+          {!short && (says !== null || over !== null) && kinds.length > 0 && <Stroke size={z} />}
           {!short && kinds.map((k) => (
             <Favours key={k} line={line} kind={k} size={z} struck={spotEaten(spot)} />
           ))}

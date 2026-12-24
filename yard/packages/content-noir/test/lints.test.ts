@@ -905,9 +905,22 @@ describe("lint 12: no loop of 3 or fewer distinct cards and relics gives back mo
     expect(loopOf(planted, ["t5_planted_drink", "long_way_round"])).toBe(null);
   });
 
-  it("leaves loops that only break even to rule 160: the free draw cards", () => {
-    const even = loopsIn(content, 3, true).map((l) => [...l.pieces].sort().join(" + "));
-    expect(even).toEqual(expect.arrayContaining(["pick_the_lock", "night_owl", "loose_thread"]));
-    expect(loopsIn(content, 3, true).every((l) => l.energy === 0 || l.cards === 0)).toBe(true);
+  // Free scryers go round beside the Habit that draws for each scry, as free cards that draw one for one do alone: they are played once a turn (2026-12-23).
+  it("no two pieces so much as break even, but for a favor called in, which is gone after it", () => {
+    const even = loopsIn(content, 2, true).map((l) => [...l.pieces].sort().join(" + "));
+    expect(even.sort()).toEqual(["long_way_round + owed_old_tuesday", "owed_sparrow_quinn"]);
+  });
+
+  // Two copies of such a card, or any two of them, draw a thin deck round and round for nothing, and whatever pays for a draw or a free blow is in it with them (2026-12-23).
+  it("a card that gives back what it costs and draws itself again is played once a turn, but for one", () => {
+    const more = loopsIn(content, 1, true).flatMap((l) => l.pieces);
+    // Sparrow Quinn's favor is one card, for the turn it is called in.
+    expect(more).toEqual(["owed_sparrow_quinn"]);
+  });
+
+  // What was spent last turn stays what was spent last turn, so a second play in the turn brings it all back again (2026-12-23).
+  it("a card that brings back what you spent is played once a turn", () => {
+    const back = Object.values(content.cards).flatMap((c) => (c.type === "junk" ? [] : [c.base, c.upgraded].filter((f) => f.effect.some((o) => o.op === "takeBack")).map((f) => [c.id, f.keywords.includes("onceATurn")])));
+    expect(back).toEqual([["jimmy", true], ["jimmy", true]]);
   });
 });

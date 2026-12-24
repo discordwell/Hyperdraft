@@ -77,7 +77,7 @@ describe("the spend clip", () => {
     expect(tagsWith(markup, { "data-slot": "0" })).toHaveLength(1);
     expect(tagsWith(markup, { "data-slot": "1" })).toHaveLength(1);
     expect(tagsWith(markup, { "data-slot": "2" })).toHaveLength(0);
-    expect(markup).not.toContain("data-lost=");
+    expect(markup).not.toContain("data-struck-symbol=");
     expect(markup).not.toContain("data-floor=");
   });
 

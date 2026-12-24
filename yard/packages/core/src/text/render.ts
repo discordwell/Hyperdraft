@@ -36,7 +36,7 @@ import { symbolsSeen } from "../engine/triggers.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
-import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, wordsOf } from "./words.ts";
+import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, sumSaid, wordsOf } from "./words.ts";
 import { kitHolds } from "../run/kit.ts";
 import { enemyDef } from "../engine/lookup.ts";
 import { walkMove } from "../engine/walk.ts";
@@ -67,6 +67,8 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
   parts.push(body === undefined ? effectText(tc, face.effect, face) : body.join(" "));
   if (face.returns === "stepFilled") parts.push("Whenever a step fills, this comes back to your hand and costs nothing until you use it.");
   if (face.keywords.includes("both")) parts.push("Has Both.");
+  // Before what it does when spent, which it may do however often it was played.
+  if (face.keywords.includes("onceATurn")) parts.push("Once a turn.");
   if (face.spent !== undefined && face.spent.length > 0) parts.push(`Spent: ${clauses(withVoice(tc, "you"), face.spent)}.`);
   if (face.held !== undefined) parts.push(face.held.length === 0 ? "Gone when your turn ends." : `Still in your hand when your turn ends: ${clauses(withVoice(noAttack(tc), "you"), face.held)}.`);
   if (def.type === "habit") parts.push(passivesText(tc, (upgraded ? def.upgraded : def.base).passives));
@@ -680,6 +682,8 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
       return "A card made better takes every copy of it along.";
     case "passRemoves":
       return "When you pass a card reward, take a card out of your deck.";
+    case "passCosts":
+      return `Each card you take out that way costs ${sumSaid(w, mod.set ?? delta)}.`;
     case "noRest":
       return "You cannot rest.";
     case "noFightGold":

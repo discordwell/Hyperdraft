@@ -107,7 +107,7 @@ describe("a card where its words have no room", () => {
       }
   });
   it("asks nothing for each of something there is none of yet", () => {
-    const def = game.content.cards["primo" as keyof typeof game.content.cards], health = (flips: number) => glanceOf(game, def, 0, { ...PRINTED, flipsThisTurn: flips }).takes.map((t) => t.n);
+    const def = game.content.cards["primo" as keyof typeof game.content.cards]!, health = (flips: number) => glanceOf(game, def, 0, { ...PRINTED, flipsThisTurn: flips }).takes.map((t) => t.n);
     expect([health(0), health(2)]).toEqual([[], [2]]);
   });
 });

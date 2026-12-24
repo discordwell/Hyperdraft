@@ -11,7 +11,7 @@ const HELD_BACK: readonly KindKey[] = RARES.filter((k) => (KINDS[k] as Kind).fen
 
 export const BORROW_WHAT_YOU_LIKE: DealFile = {
   name: "Borrow What You Like",
-  face: "The King lends you one of every rare card. Lay one, and it goes back when the fight is won, but the card laid after it gains a tier for good. You'll find no others.",
+  face: "The King lends you one of every rare card. Lay one, and it goes back when the fight is won, but the card laid after it gains a level for good. You'll find no others.",
   // The sixteen are the first morning, so nothing else is laid out on it.
   sets: { starterDeck: [...STARTER, ...RARES.filter((k) => !HELD_BACK.includes(k))].map(kindId), "firstChoice.cards": [] },
   leaves: RARES.map(kindId),

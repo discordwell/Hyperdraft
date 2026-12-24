@@ -12,6 +12,7 @@ import { covered, fightBudget, fightWords } from "../page-reads.ts";
 import type { FrameFacts } from "../facts.ts";
 import { collectFacts } from "../facts.ts";
 import { pageFrames } from "../frames.ts";
+import { fullestFight, withHand } from "../card-manners.ts";
 import { seenPoint } from "../drive.ts";
 import type { ShellHooks } from "../../src/page.ts";
 
@@ -27,9 +28,9 @@ const SIZES = [
 
 const OUT = new URL("../out/hand/", import.meta.url);
 
-/** The game's frame of a large hand, loaded and settled at motion off; false when the game scripts none. */
-async function bigHand(page: Page): Promise<boolean> {
-  await page.goto("index.html?hooks=1&frozen=1&motion=off");
+/** The game's frame of a large hand, loaded and settled, at motion off if nothing else is said; false when the game scripts none. */
+async function bigHand(page: Page, how = "frozen=1&motion=off"): Promise<boolean> {
+  await page.goto(`index.html?hooks=1&${how}`);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
   const f = (await pageFrames(page)).find((x) => x.id === "fight-hand-15");
   if (f === undefined) return false;
@@ -124,3 +125,81 @@ for (const size of SIZES) {
     expect(cards.length).toBe(15);
   });
 }
+
+// Regression (2026-12-23): the last of three quick moves was heard by the face of the card read before, on its
+// way back to its place, and that card stayed up over a pointer at rest on its neighbour's place.
+test("a quick pointer reads the card it comes to rest on", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  test.skip(!(await bigHand(page, "motion=full")), "the game scripts no hand of fifteen");
+  const places = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("[data-goes-aside] > [data-hand-card]")].map((el) => {
+      const r = el.querySelector("button")!.getBoundingClientRect();
+      return { uid: el.dataset["handCard"]!, x: r.left, w: r.width, y: r.top + r.height * 0.55 };
+    }),
+  );
+  test.skip(places.length < 8, "the game's hand is not the shared one");
+  const up = () => page.evaluate(() => document.querySelector<HTMLElement>("[data-raised]")?.dataset["raised"] ?? null);
+  for (const [from, to] of [[4, 0], [6, 2], [8, 3], [3, 7]] as const)
+    for (const into of [0.3, 0.5, 0.7]) {
+      const [a, z] = [places[from]!, places[to]!];
+      await page.mouse.move(a.x + a.w / 2, a.y);
+      await expect.poll(up).toBe(a.uid);
+      await page.mouse.move(z.x + z.w * into, z.y, { steps: 3 });
+      await expect.poll(up, `from card ${from + 1} to ${into} of card ${to + 1}`).toBe(z.uid);
+    }
+});
+
+// Regression (2026-12-23): as a card was drawn, the places of the hand were on their way for a moment, the browser said that
+// the mouse at rest had left them, and the card it read went down; and in a hand that is laid anew the pointer was at the very
+// end of its card's place, so that a px more gave it to the next one.
+test("cards drawn under a mouse at rest leave the card up that it reads, as it rests and as it stirs", async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("index.html?hooks=1&motion=full");
+  await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  const fight = fullestFight(await pageFrames(page));
+  test.skip(fight === null, "the game scripts no fight");
+  const lay = (n: number) => page.evaluate((save) => (window as unknown as Win).__yard.loadSave(save), withHand(fight!.save, n));
+  const places = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("[data-goes-aside] > [data-hand-card]")].map((el) => {
+        const r = el.querySelector("button")!.getBoundingClientRect();
+        return { uid: el.dataset["handCard"]!, x: r.left, w: r.width, y: r.top + r.height * 0.55 };
+      }),
+    );
+  /** Every card that is up from here on, and null where none is, as each picture shows it. */
+  const watch = () =>
+    page.evaluate(() => {
+      const w = window as unknown as { __up: (string | null)[]; __upNow?: number };
+      cancelAnimationFrame(w.__upNow ?? 0);
+      w.__up = [];
+      const look = (): void => {
+        const up = document.querySelector<HTMLElement>("[data-raised]")?.dataset["raised"] ?? null;
+        if (w.__up.at(-1) !== up) w.__up.push(up);
+        w.__upNow = requestAnimationFrame(look);
+      };
+      look();
+    });
+  for (const n of [5, 8])
+    for (const into of [0.2, 0.5, 0.8]) {
+      // The row that was kept for the pointer is laid anew once that has been gone for a while.
+      await page.mouse.move(720, 4);
+      await page.waitForTimeout(700);
+      await lay(n);
+      await page.waitForTimeout(400);
+      const hand = await places();
+      test.skip(hand.length < n, "the game's hand is not the shared one");
+      const on = hand[Math.floor(n / 2)]!, x = on.x + on.w * into;
+      await page.mouse.move(x - 2, on.y);
+      await page.mouse.move(x, on.y);
+      await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>("[data-raised]")?.dataset["raised"] ?? null)).toBe(on.uid);
+      await watch();
+      for (const more of [1, 2, 3]) {
+        await lay(n + more);
+        await page.waitForTimeout(350);
+        await page.mouse.move(x + 2 * (more % 2), on.y);
+        await page.waitForTimeout(150);
+      }
+      expect(await page.evaluate(() => (window as unknown as { __up: (string | null)[] }).__up), `three to ${n}, the mouse at ${into} of card ${Math.floor(n / 2) + 1}`).toEqual([on.uid]);
+    }
+});

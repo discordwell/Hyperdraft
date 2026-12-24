@@ -10,6 +10,7 @@ import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { bodiesAt, bodiesOf } from "./bodies.ts";
+import { pageNeeds } from "./laid.tsx";
 import { LESSON_FOES } from "./lesson.ts";
 import { firstPictures, picturesOf } from "./next.ts";
 import type { Shape } from "./shape.tsx";
@@ -58,15 +59,17 @@ comesFirst(
 /** The fight that was waited for last: it is waited for once, as it begins. */
 let waited: string | null = null;
 
-/** The shell's `GameClient.needs`: a fight comes with its place and who is in it. Its cards are dealt a second later, so their pictures are asked for as it comes, and nothing waits for them. */
+/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), and a fight with its place and who is in it. Its cards are dealt a second later, so their pictures are asked for as it comes, and nothing waits for them. */
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
+  const drawn = pageNeeds(page);
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
-  if (obs === null || enc === null) return null;
+  if (obs === null || enc === null) return drawn;
   const place = placeIn(enc, obs.run.act);
   const fight = `${obs.run.act}:${obs.run.map?.at ?? ""}:${enc.case.id}`;
   const parts = waited === fight ? null : fightNeeds(SPOT_IDS.find((id) => id === place) ?? null, enc.enemies.map((e) => e.enemy as string));
-  if (parts !== null) return parts;
-  waited = fight;
-  if (!sparing()) void preloadArt(picturesOf(enc.hand).filter((url) => !hasCome(url)));
-  return null;
+  if (parts === null) {
+    waited = fight;
+    if (!sparing()) void preloadArt(picturesOf(enc.hand).filter((url) => !hasCome(url)));
+  }
+  return drawn === null ? parts : Promise.all([drawn, parts]);
 };

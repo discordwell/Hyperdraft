@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, WAIT_WORDS } from "../src/app/App.tsx";
 import { PartsContext, StoreContext } from "../src/app/context.tsx";
-import { behind, later } from "../src/app/later.ts";
+import { behind, behindTitle, later } from "../src/app/later.ts";
 import type { Store } from "../src/app/store.ts";
 import { installTurns } from "../src/app/turn.ts";
 import { NOTHING, awaited, drawnEarly, forgetComing, letGo } from "../src/art/coming.ts";
@@ -90,6 +90,28 @@ describe("a part that comes later", () => {
     expect(two.asks).toHaveLength(1);
   });
 
+  // Regression (2026-12-23): on the owner's line the wiki stood in the way of the first fight's own pictures for a second.
+  it("lets the page he has gone on to have its pictures first: only the stage comes at once", async () => {
+    let still = () => {};
+    const [stage, wiki] = [byHand(), byHand()];
+    let done = false;
+    void behindTitle(later(stage.fetch), [later(wiki.fetch)], Promise.resolve(), () => new Promise<void>((r) => (still = r))).then(() => (done = true));
+    await turns();
+    expect(stage.asks).toHaveLength(1);
+    stage.asks[0]!.come("the stage");
+    await turns();
+    expect(wiki.asks).toHaveLength(0);
+    still();
+    await turns();
+    expect(wiki.asks).toHaveLength(1);
+    wiki.asks[0]!.come("the wiki");
+    await turns();
+    expect(done).toBe(false);
+    still();
+    await turns();
+    expect(done).toBe(true);
+  });
+
   it("has the line to itself: the pictures of a page that is gone are let go, those of the page on screen are not", () => {
     const img = (isConnected: boolean, complete: boolean) => {
       const i = { isConnected, complete, src: "a.webp", removeAttribute: () => void (i.src = "") };
@@ -117,6 +139,13 @@ describe("the wiki opened before its words are here", () => {
     expect(tagsWith(html, { "data-wiki-close": "" })).toHaveLength(1);
     expect(tagsWith(html, { "data-loading": "" })).toHaveLength(1);
     expect(html).toContain(LAYER_WORDS.coming);
+  });
+
+  it("stands with the game's own front, which waits for nothing of the panel's", () => {
+    const { store } = testStore({ game: { ...tiny, wiki: { index: () => createElement("p", null, "Four drawers.") } } as unknown as typeof tiny });
+    wiki.open();
+    const html = render(store, createElement(WikiLayer));
+    expect([html.includes("Four drawers."), html.includes(LAYER_WORDS.coming)]).toEqual([true, false]);
   });
 
   it("says what it holds once they are", async () => {

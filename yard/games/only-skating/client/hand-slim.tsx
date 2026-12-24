@@ -28,8 +28,8 @@ const FORM = {
   desk: { name: [18, 17, 16, 15, 14, 13, 12], signs: [22, 20, 18, 16, 14], disc: 28, takes: [18, 16, 14], strip: 46, gives: () => 62 },
   phone: { name: [14, 13, 12, 11, 10], signs: [18, 16, 14, 13], disc: 22, takes: [15, 13, 11], strip: 34, gives: (h: number) => Math.round(h * 0.28) },
 } as const;
-/** What it takes and what it gives where not even the smallest of those fits, set close. */
-const CLOSE = { takes: [11, 10, 9], signs: [12, 11, 10] } as const;
+/** Its name, what it takes and what it gives where not even the smallest of those fits, set close. */
+const CLOSE = { name: [9, 8], takes: [11, 10, 9], signs: [12, 11, 10] } as const;
 /** Between two of its signs, and between their rows. */
 const GAP = "2px .4em";
 const LINE = 1.08;
@@ -53,7 +53,9 @@ export function SlimFace(props: Slim) {
   const form = useForm() === "phone" ? "phone" : "desk", at = FORM[form];
   const flying = useFlying(f.uid);
   const fonts = useFontsIn();
-  const sight = Math.min(w, props.inSight), side = sight < NARROW.under ? NARROW.side : SIDE, room = Math.max(0, sight - 2 * side);
+  const sight = Math.min(w, props.inSight), side = sight < NARROW.under ? NARROW.side : SIDE;
+  // Its face begins inside its edge, further in on one that is fixed (stickers.ts `FACE`): what is to be seen of its name and its signs is that much less.
+  const inset = w * (f.upgraded ? 0.044 : 0.02), seen = Math.min(sight - inset, w - 2 * inset), room = Math.max(0, seen - 2 * side);
   const id = `${f.title}|${f.upgraded}|${sight}|${h}`;
   /** Whether a word of its name is wider than its line at every size, and is broken at a syllable. */
   const [breaks, setBreaks] = useState({ id, on: false });
@@ -86,16 +88,23 @@ export function SlimFace(props: Slim) {
       n.style.fontSize = `${px}px`;
       return n.scrollWidth <= Math.ceil(room) && n.offsetHeight <= at.strip;
     };
-    if (!at.name.some(named) && !broken) return setBreaks({ id, on: true });
+    if (!at.name.some(named)) {
+      if (!broken) return setBreaks({ id, on: true });
+      CLOSE.name.some(named);
+    }
     const signs = g.firstElementChild as HTMLElement | null;
     if (signs === null) return;
     const given = (gap: string, air: number) => (px: number): boolean => {
       signs.style.gap = gap;
       g.style.fontSize = `${px}px`;
-      return signs.offsetHeight + air <= g.clientHeight && g.scrollWidth <= Math.ceil(sight);
+      return signs.offsetHeight + air <= g.clientHeight && g.scrollWidth <= Math.ceil(seen);
     };
-    // No room for its signs whole: they are not there.
-    g.style.visibility = at.signs.some(given(GAP, 4)) || CLOSE.signs.some(given("1px 2px", 1)) ? "" : "hidden";
+    // Where there is no room for all its signs, the last are left out: what it lays and adds stands first.
+    const each = [...signs.children] as HTMLElement[];
+    for (let n = each.length; n > 0; n--) {
+      each.forEach((m, i) => (m.style.display = i < n ? "inline-flex" : "none"));
+      if (at.signs.some(given(GAP, 4)) || CLOSE.signs.some(given("1px 2px", 1))) break;
+    }
   }, [id, broken, fonts, JSON.stringify([rows, takes])]);
   // The price: the wheel, and what else it takes beside it, or over it where what is in sight of the card holds no more.
   const cost = f.cost === null && takes.length === 0 ? null : (
@@ -132,12 +141,12 @@ export function SlimFace(props: Slim) {
           {f.art !== null ? <Art artKey={f.art} w={Math.max(w, h)} h={Math.round(Math.max(w, h) / 2)} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.min(40, room)} />}
           {cost}
         </div>
-        <div className="card-bar" style={{ width: sight, ...BAR }}>
+        <div className="card-bar" style={{ width: seen, ...BAR }}>
           <span ref={name} data-card-name="true" className="display" style={{ display: "block", width: room, fontSize: at.name[0], lineHeight: LINE, letterSpacing: sight < 80 ? "-0.02em" : 0, textAlign: "center", textWrap: "balance", hyphens: "manual" }}>
             <TitleWords title={broken ? halved(f.title) : f.title} step={{ px: 12, wrap: true, ...(broken ? { syllables: true } : {}) }} plus={f.upgraded} />
           </span>
         </div>
-        <div ref={gives} data-card-marks="" aria-hidden="true" className="display" style={{ order: 2, width: sight, background: "var(--card)", display: "grid", placeItems: "center", overflow: "hidden", lineHeight: 1 }}>
+        <div ref={gives} data-card-marks="" aria-hidden="true" className="display" style={{ order: 2, width: seen, background: "var(--card)", display: "grid", placeItems: "center", overflow: "hidden", lineHeight: 1 }}>
           {rows.length > 0 && (
             <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: GAP, maxWidth: room }}>
               {rows.flat().map((m, i) => (

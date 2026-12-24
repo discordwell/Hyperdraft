@@ -23,7 +23,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
-import { gods, story } from "../bible/story.ts";
+import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import type { DebtPrice } from "../mechanics/debt/price.ts";
@@ -36,21 +36,11 @@ import { cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { DRAWN_MOST } from "./asks.tsx";
 import type { CloseUp } from "./closer.tsx";
-import { BARE, LookAt } from "./closer.tsx";
+import { LookAt } from "./closer.tsx";
+import { GODS_INK, GODS_SAY_INK, godName } from "./gods.ts";
 import type { Gods, Kind, OfferProps } from "./shape.tsx";
 import { ART, TERM, VALUE, godGlyph, kindGlyph, readHub } from "./shape.tsx";
 import { dont } from "./standins.tsx";
-
-/** The gods' own ink (packet 1: ultraviolet is theirs alone), from the look's skin where it gives one: marks and edges. */
-export const GODS_INK = "var(--game-gods, var(--focus))";
-/** Their words' ink: the look's violet for words, where it gives one that reads on the page; else the page's own. */
-export const GODS_SAY_INK = "var(--game-gods-say, currentColor)";
-
-/** Each god's name as the story gives it (story 3.2; LN624). */
-export const godName = (k: Kind): string => gods[k].name;
-
-/** What a debt means while she owes it: when its Bailiff comes, and what sends him off. */
-export const DEBT_MEANS = "Its god's Bailiff walks into every fight until it is paid. Then he's gone for good. Knock him out and he's gone till the next fight.";
 
 /** The deal in two lines, beside the gods' words until she has taken her first. */
 export const DEAL_RULE = ["What you take works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he's gone, and you keep the gift."] as const;
@@ -62,12 +52,6 @@ export const dealLines = (g: Pick<Gods, "places">): readonly string[] => (g.plac
 
 /** Said on the gods' name while more blessings are shown than she has places for: the one she leaves goes as she takes the other. */
 export const ONE_OF_THEM = "Take one. That's all for this act.";
-
-/** Each debt she owes with what pays it now, by its god: "The Kick: land 4 flips in one line, or a flip and two other kinds." */
-export const owedWords = (g: Pick<Gods, "owed">): string => g.owed.map((d) => `${capital(godName(d.god))}: ${lower(d.asks)}`).join(" ");
-
-const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** The tricks of each kind her deck holds, as its cards print them. */
 export function deckTricks(o: Observation): Readonly<Record<Kind, number>> {
@@ -153,24 +137,24 @@ function GodsSay(props: { readonly gods: Gods; readonly act: number; readonly gi
 
 /** Where a price is laid as a road: in a cell with room for it, and up close, on a desk and on a phone. */
 type RoadAs = "wide" | "close" | "hand";
-/** How tall he stands on the road, and the room he and his words have. */
-const ROAD: Readonly<Record<RoadAs, { readonly col: number; readonly h: number }>> = { wide: { col: 104, h: 100 }, close: { col: 124, h: 124 }, hand: { col: 104, h: 62 } };
+/** How tall he stands on the road, the room he and his words have, and how large the signs of it are. */
+const ROAD: Readonly<Record<RoadAs, { readonly col: number; readonly h: number; readonly px: number }>> = { wide: { col: 104, h: 100, px: 20 }, close: { col: 124, h: 124, px: 22 }, hand: { col: 104, h: 62, px: 16 } };
 
 /** A price as a road: him after her in every fight, what she lands, and him gone. */
 function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps["deck"]; readonly as: RoadAs }) {
   const { price: p, as } = props;
-  const { col, h } = ROAD[as], close = as !== "wide";
+  const { col, h, px } = ROAD[as], close = as !== "wide";
   return (
     <span data-price-act={p.act} style={{ display: "grid", gridTemplateColumns: `${col}px minmax(0, 1fr) ${col}px`, gridTemplateRows: "1fr auto", columnGap: 6, rowGap: 5, alignItems: "end", whiteSpace: "nowrap", fontSize: close ? "var(--fs-md)" : "var(--fs-sm)", lineHeight: 1.1 }}>
       <Him says={IN_EVERY} gone={false} h={h} />
       <span style={{ gridColumn: 2, gridRow: "1 / 3", alignSelf: "end", marginBottom: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: close ? 8 : 6 }}>
         <LandLabel />
-        <Ways ways={p.ways} god={p.god} deck={props.deck} px={as === "close" ? 22 : 16} lines="under" />
+        <Ways ways={p.ways} god={p.god} deck={props.deck} px={px} lines="under" />
         <RoadOn />
       </span>
       <Him says={THEN_GONE} gone h={h} />
       <span style={{ gridColumn: 1 }}>
-        <Plate bailiff={p.bailiff} px={as === "close" ? 22 : 16} />
+        <Plate bailiff={p.bailiff} px={px} />
       </span>
     </span>
   );

@@ -258,6 +258,8 @@ const SHOWN_MS = 380;
 const STRIKES_MS = 90;
 /** When in a move that comes out of the dark (game.ts `OwnMove` `dark`) it comes into the light, and for how long, as shares of the move. */
 const OUT_OF_DARK = { from: 0.25, over: 0.5 } as const;
+/** And when one that goes into the dark by a move of its own is lost to sight, in the same shares. */
+const INTO_DARK = { from: 0.4, over: 0.6 } as const;
 /** How far one that draws back on its own spot goes back, as a share of its height, and leans back, and how it leans into its way out. */
 const DRAWS = { back: 0.07, lean: 0.1, into: 0.16 } as const;
 /** How far one whose blow a figure's Block threw off is thrown back (game.ts `StageLook.blocks`), as a share of its height, and leans with it. */
@@ -2838,6 +2840,10 @@ export class Director {
     }
     if (by !== undefined) {
       this.act(who, by.pose, t, by.ms, by.at ?? [], [], "goes");
+      if (by.dark === true) {
+        r.value.to(t, by.ms * (INTO_DARK.from + INTO_DARK.over / 2), VALUE.waiting, ease.in);
+        r.alpha.to(t + by.ms * INTO_DARK.from, by.ms * INTO_DARK.over, 0, ease.in);
+      }
       r.leaveAt = t + by.ms;
       return;
     }

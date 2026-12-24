@@ -38,11 +38,11 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finge
   put({ kind: "s" }, rect(m.zone.l - 10, -80, m.W + 80, m.zone.b + 8));
   put({ kind: "w" }, Math.min(rect(-80, -80, m.wait.x + m.wait.rx - 4, m.H + 80), Math.hypot((p.x - m.maren.x + 10) / 1.12, p.y - m.maren.y) - 96));
   const ways = [...s.lanes.values()].filter((l) => p.x >= m.maren.x + 96 && p.x <= l.way.way.pts[0]!.x + 90).map(({ way: { lane, way, wide } }) => ({ lane, off: nearWay(way, p), half: wide * 0.5 }));
-  // Where two lie over each other it is in the one whose middle is nearest, and the last one holds it less; one that will not
+  // Where two lie over each other it is in the one whose middle is nearest, and the last one holds it less, least on a phone, where they cross; one that will not
   // come is never before one that will.
   const middle = Math.min(...ways.filter((w) => (w.lane.comes || w.lane.hidden) && w.off <= w.half).map((w) => w.off));
   for (const { lane, off, half } of ways)
-    put({ kind: "g", guards: lane.ref }, Math.max(0, off - half, off - middle) - (lane.ref === "h" && p.x > m.zone.r + 134 ? 2 : 0) + (lane.comes || lane.hidden ? 0 : 6), middle < Infinity ? 6 : 16);
+    put({ kind: "g", guards: lane.ref }, Math.max(0, off - half, off - middle) - (lane.ref === "h" && p.x > m.zone.r + 134 ? 2 : 0) + (lane.comes || lane.hidden ? 0 : 6), middle < Infinity ? (m.phone ? 2 : 6) : 16);
   const down = rect(m.bed.l, m.bed.t, m.bed.r, m.H + 80);
   put({ kind: "e" }, down);
   // The attack holds nobody who has left its zone for the middle of a strike: of five strikes the first runs close under it.
@@ -61,10 +61,10 @@ const onHand = (s: Scene, finger: Pt, f: Fish): boolean => f.rise !== null && fi
 /** Whether `p` is over the half of the seabed where the second green button stands, for a fish that has an Act. */
 const onAct = (s: Scene, p: Pt, f: Fish): boolean => f.act !== null && p.y > s.m.bed.t && p.x > s.m.food.x && p.x < s.m.bed.r;
 
-/** Why a fish may not be put where it is held: it joined this turn, it is gone before the strike it would guard, there is nothing left to eat, or its Act or its Rise cannot be done (each says why itself). A dark strike may be guarded like any other. */
-export type Refusal = "new" | "last" | "empty" | Does;
+/** Why a fish may not be put where it is held: it is one that never eats, it joined this turn, it is gone before the strike it would guard, there is nothing left to eat, or its Act or its Rise cannot be done (each says why itself). A dark strike may be guarded like any other. */
+export type Refusal = "never" | "new" | "last" | "empty" | Does;
 
-/** Whether `p` is over a place the fish may not go, and why: it shakes its head there, and let go there it is told (live.ts). */
+/** Whether `p` is over a place the fish may not go, and why: the current carries it back there, and let go there it is told (live.ts). */
 export function refusedAt(s: Scene, p: Pt, f: Fish, finger: Pt = p): Refusal | null {
   const { m } = s;
   if (onHand(s, finger, f)) return f.rise!.can ? null : "rise";
@@ -72,6 +72,7 @@ export function refusedAt(s: Scene, p: Pt, f: Fish, finger: Pt = p): Refusal | n
   const { x, y } = p;
   if (onAct(s, p, f)) return f.act!.can ? null : "act";
   const bed = y > m.bed.t && x > m.bed.l && x < m.bed.r;
+  if (bed && !f.view.eats) return "never";
   if (f.fresh && ((x > m.zone.l && y < m.zone.b) || bed)) return "new";
   if (bed) return f.order.kind === "e" || s.may(f.id, { kind: "e" }) ? null : "empty";
   if (f.view.last && inLane(s, p)) return "last";

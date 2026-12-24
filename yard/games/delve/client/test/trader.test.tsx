@@ -22,12 +22,14 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveAction, DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
-import { OPEN_REMOVAL, SHUT_REMOVAL, inMetal, letGoAt, packGrid, pressed, removalLine, stallLayout, stallOf, staysIn, tradeLine, waysToPay, worthLine } from "../stall.tsx";
+import { OPEN_REMOVAL, SHUT_REMOVAL, inMetal, letGoAt, packKinds, pressed, removalLine, stallLayout, stallOf, staysIn, tradeLine, waysToPay, worthLine } from "../stall.tsx";
 import { TRADE } from "../trade.tsx";
 import { TAKE_OUT_WORDS } from "../takeout.tsx";
 import { WAY_BACK, firstControl } from "../../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { BAR, PRICE_TAG, goneWords, stockLine } from "../views.tsx";
+import { STRIP } from "../listed.tsx";
+import { faceOf } from "../table.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { DROP, ZONE } from "../shape.tsx";
 import { INK, ramp, voxel } from "../skin.tsx";
@@ -238,14 +240,8 @@ describe("the Trader's shelves (LN538, LN541)", () => {
       // Never larger than a card, and no smaller than a hand card at its least (table.tsx HAND_LEAST is 80).
       expect(l.ware.w).toBeLessThanOrEqual(152);
       expect(l.ware.w).toBeGreaterThanOrEqual(80);
-      // The pack never scrolls: a deck of any size a run comes to stands whole, no card wider than one of hers.
-      for (const cards of [1, 10, 11, 20, 30, 45]) {
-        const g = packGrid(cards, l.pack, l.ware.w);
-        const rows = Math.ceil(cards / g.cols);
-        expect([w, cards, g.cols * g.size.w + (g.cols - 1) * 10 <= l.pack.w, rows * g.size.h + (rows - 1) * 10 <= l.pack.h + rows]).toEqual([w, cards, true, true]);
-        expect(g.size.w).toBeLessThanOrEqual(l.ware.w);
-        expect(g.size.w, `${cards} cards at ${w}x${h}`).toBeGreaterThanOrEqual(cards <= 30 ? 64 : 48);
-      }
+      // The pack has room for a card with its words beside its picture, in two columns from 1440 on.
+      expect(l.pack.w).toBeGreaterThanOrEqual((w >= 1440 ? 2 : 1) * (STRIP.wide + 8) + 8);
       expect(pageOf(storeOf(base), w, h)).toContain(`width:${l.ware.w}px`);
     }
   });
@@ -253,6 +249,8 @@ describe("the Trader's shelves (LN538, LN541)", () => {
 
 // 2026-12-22 (BRIEF 5.103): the trade itself, off the page's own words for it. A card held lights what it pays for.
 describe("a card of the pack held at her stall", () => {
+  /** Every card the pack's list stands for on `page`: those just alike stand once. */
+  const packed = (page: string): number[] => [...page.matchAll(/data-pack-card="([\d ]+)"/g)].flatMap((m) => m[1]!.split(" ").map(Number));
   const base = withGold(frame(FRAME.trader), 999);
   type Card = DelveState["inner"]["run"]["deck"][keyof DelveState["inner"]["run"]["deck"]];
   /** The stall with one card of each rarity in the pack, by the ids of the pool, none of them one she shows. */
@@ -332,10 +330,28 @@ describe("a card of the pack held at her stall", () => {
     for (const target of [null, "", "block:0", ...(uncommon === undefined ? [] : [DROP.trade(uncommon.card.card)]), DROP.trade(fenceOf(s).secondShelf![0]!.card.card)]) expect(letGoAt(stall(s), COMMON, target), String(target)).toBeNull();
   });
 
+  // 2026-12-23, as asked: a list of cards is read without pointing at it, so it scrolls and never draws a card smaller or part of
+  // what one says.
+  it("says of every kind of card in the pack all it does, once with how many there are", () => {
+    const s = stocked(base), o = engine.observe(s).inner;
+    const kinds = packKinds(stall(s), o);
+    expect(kinds.flatMap((k) => k.uids).length).toBe(o.run.deck.length);
+    for (const draw of [pageOf, onPhone]) {
+      const strips = zone(draw(storeOf(s)), 'data-zone="hand"').split("data-pack-card=").slice(1);
+      expect(strips).toHaveLength(kinds.length);
+      for (const [i, { c, uids }] of kinds.entries()) {
+        const said = strips[i]!.replace(/<[^>]*>/g, "").replaceAll("&#x27;", "'");
+        const { first = "", text } = faceOf(c.card, c.uid, o).face;
+        for (const word of `${first} ${text}`.split(/[\s.,:;]+/)) expect(said, c.card.name).toContain(word);
+        expect(strips[i]!.includes(`data-alike="${uids.length}"`), c.card.name).toBe(uids.length > 1);
+      }
+    }
+  });
+
   it("trades nothing and takes nothing out by a press on a card of the pack", () => {
     const page = pageOf(storeOf(base));
     const pack = zone(page, 'data-zone="hand"');
-    expect(count(pack, "data-pack-card=")).toBe(engine.observe(base).inner.run.deck.length);
+    expect(packed(pack).sort()).toEqual(engine.observe(base).inner.run.deck.map((c) => c.uid as unknown as number).sort());
     for (const l of engine.observe(base).legal) if (l.action.t === "inner" && (l.action.action.t === "tradeCard" || l.action.action.t === "removeCard")) expect(page, l.key).not.toContain(`data-action-key="${html(l.key)}"`);
   });
 
@@ -348,7 +364,7 @@ describe("a card of the pack held at her stall", () => {
       if (l.action.t !== "inner" || (l.action.action.t !== "tradeCard" && l.action.action.t !== "removeCard")) continue;
       const g = client.gestures(l, o);
       if (l.action.action.t === "removeCard") expect(firstControl(g, on)).toBe(`[data-control="${TAKE_OUT.open}"]`);
-      else expect(g.kind === "drag" && on(g.to), l.key).toBe(true);
+      else expect(g.kind === "drag" && on(g.to) && page.includes(/^\[([^\]]*)\]/.exec(g.from)![1]!), l.key).toBe(true);
       seen++;
     }
     expect(seen).toBeGreaterThan(0);
@@ -370,7 +386,7 @@ describe("a trade by presses", () => {
   const press = (store: Store<Shape>, on: Parameters<typeof pressed>[2]) =>
     store.send({ kind: "local", msg: { t: "picked", pick: pressed(stallOf(store.obs()!, store.obs()!.legal)!, store.getSnapshot().model.picked ?? null, on) } });
   /** The cards of the pack that stand lit on `page`. */
-  const litPack = (page: string) => new Set([...page.matchAll(/data-pack-card="(\d+)" data-lit="lit"/g)].map((m) => Number(m[1])));
+  const litPack = (page: string) => new Set([...page.matchAll(/data-pack-card="([\d ]+)" data-lit="lit"/g)].flatMap((m) => m[1]!.split(" ").map(Number)));
 
   it("lays hers and yours side by side with the price at the second press, in either order, and trades at the button", () => {
     for (const draw of [pageOf, onPhone])
@@ -478,7 +494,7 @@ describe("a trade by presses", () => {
         const ware = page.slice(page.indexOf(`data-trade="${hers.card}"`));
         expect(/data-card-for-card="(\w+)"/.exec(ware)![1]).toBe(tag);
         const pack = page.slice(page.indexOf('data-zone="hand"'));
-        expect(count(pack, 'data-adds-gold="75"')).toBe(stall(s).pack.filter((c) => (c.worth?.gold ?? 0) > 0).length);
+        expect(count(pack, 'data-adds-gold="75"')).toBe(packKinds(stall(s), engine.observe(s).inner).filter(({ c }) => (c.worth?.gold ?? 0) > 0).length);
       }
     }
   });
@@ -491,7 +507,7 @@ describe("a trade by presses", () => {
     for (const draw of [pageOf, onPhone]) {
       const page = draw(storeOf(base));
       const chips = page.split('data-adds-gold="75"').slice(1).map((x) => x.slice(0, x.indexOf("<span>75</span>")));
-      expect(chips.length).toBeGreaterThan(starters.length);
+      expect(chips.length).toBeGreaterThan(new Set(starters.map((c) => c.card.card)).size);
       for (const chip of chips) expect(chip).toContain('data-glyph="gold"');
       // In a price's own inks (views.tsx `WarePrice`), on a tag of its own or on the ware's.
       for (const chip of chips) expect(chip).toContain(`color:${PRICE_TAG.color}`);
@@ -620,7 +636,8 @@ describe("taking a card out for gold (LN539)", () => {
   it("a card let go on the crusher stands picked in the opened deck, nothing gone or paid until the button is pressed", () => {
     const store = storeOf(base);
     const was = store.obs()!.inner.run;
-    const [one, other] = removeKeys(base) as [ReturnType<typeof removeKeys>[number], ReturnType<typeof removeKeys>[number]];
+    // Two of the kinds the opened deck lists, each by the card that stands for it.
+    const [one, other] = packKinds(stall(base), engine.observe(base).inner).flatMap(({ c }) => removeKeys(base).filter((l) => uidIn(l) === c.uid)) as [ReturnType<typeof removeKeys>[number], ReturnType<typeof removeKeys>[number]];
     const large = (page: string): string => zone(page, 'data-take-out-large=""');
     for (const draw of [pageOf, onPhone]) {
       store.send(letGoAt(stall(base), uidIn(one), DROP.takeOut)!);
@@ -652,7 +669,7 @@ describe("taking a card out for gold (LN539)", () => {
         expect(open).toContain('data-region="take-out"');
         expect(open).toContain(`>${TAKE_OUT_WORDS.trader.ask}<`);
         expect(open).toContain(`data-control="${WAY_BACK}"`);
-        for (const c of stall(base).pack) expect(open.includes(`data-control="${TAKE_OUT.pick(c.uid)}"`), c.card.name).toBe(stall(base).takeOut(c.uid) !== null);
+        for (const { c } of packKinds(stall(base), engine.observe(base).inner)) expect(open.includes(`data-control="${TAKE_OUT.pick(c.uid)}"`), c.card.name).toBe(stall(base).takeOut(c.uid) !== null);
         // Regression (his phone, 2026-12-22): a second quick tap where the offer had been took a card out. No card's removal
         // is on the page before the card is picked.
         for (const l of removeKeys(base)) expect(open, l.key).not.toContain(`data-action-key="${html(l.key)}"`);

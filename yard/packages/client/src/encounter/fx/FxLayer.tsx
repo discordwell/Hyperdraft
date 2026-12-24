@@ -61,14 +61,17 @@ function Token(props: { readonly it: Extract<Item, { kind: "token" }>; readonly 
 /** What a blow took: bare at the chest it struck, cream on a foe and red on Augie, or in the shield that stopped it. */
 function Loss(props: { readonly it: Extract<Item, { kind: "loss" }>; readonly t: number; readonly still: boolean }) {
   const { it, t, still } = props;
-  const up = still ? 1 : ease(t / LOSS.up);
-  const going = still ? 0 : Math.max(0, (t - LOSS.up - LOSS.stays) / LOSS.goes);
+  const rises = it.his && !it.blocked ? LOSS.his : LOSS.up;
+  const up = still ? 1 : ease(t / rises);
+  const going = still ? 0 : Math.max(0, (t - rises - LOSS.stays) / LOSS.goes);
+  const at = { x: it.starts.x + (it.at.x - it.starts.x) * up, y: it.starts.y + (it.at.y - it.starts.y) * up };
   const edge = Math.max(5, it.size * 0.13);
   const [fill, rim] = it.his && !it.blocked ? ["var(--hp)", "var(--paper)"] : ["var(--paper)", "var(--ink)"];
   return (
-    <span data-fx="loss" data-loss={it.n} data-blocked={it.blocked ? "true" : undefined} className="display" style={{ position: "absolute", left: 0, top: 0, transform: `translate(${it.at.x}px, ${it.at.y - LOSS.rise * up}px) translate(-50%, -50%) scale(${(0.7 + 0.3 * up) * (1 - going * going)})`, display: "inline-grid", placeItems: "center", fontSize: it.size, lineHeight: 1, color: fill, WebkitTextStroke: `${edge}px ${rim}`, paintOrder: "stroke fill", ...({ "--cut": "var(--chip-self)" } as object) }}>
+    <span data-fx="loss" data-loss={it.n} data-blocked={it.blocked ? "true" : undefined} className="display" style={{ position: "absolute", left: 0, top: 0, transform: `translate(${at.x}px, ${at.y}px) translate(-50%, -50%) scale(${(0.7 + 0.3 * up) * (1 - going * going)})`, display: "inline-grid", placeItems: "center", fontSize: it.size, lineHeight: 1, color: fill, WebkitTextStroke: `${edge}px ${rim}`, paintOrder: "stroke fill", ...({ "--cut": "var(--chip-self)" } as object) }}>
       {it.blocked && <Sym name="shield" size={it.size * 1.7} style={{ gridArea: "1 / 1", color: "var(--chip-self)", filter: "drop-shadow(2px 0 0 var(--chip-self-rim)) drop-shadow(-2px 0 0 var(--chip-self-rim)) drop-shadow(0 2px 0 var(--chip-self-rim)) drop-shadow(0 -2px 0 var(--chip-self-rim))" }} />}
-      <span style={{ gridArea: "1 / 1" }}>{it.n}</span>
+      {/* Positioned, or the shield, which its filter lifts, is drawn over its own number. */}
+      <span style={{ gridArea: "1 / 1", position: "relative" }}>{it.n}</span>
     </span>
   );
 }
@@ -117,7 +120,8 @@ export function FxLayer(props: { readonly act: number; /** The page's, which pla
         }
         if (it.kind === "light") {
           const out = 10 * (1 - ease(f));
-          return <div key={it.id} data-fx="light" style={{ position: "absolute", left: it.at.x - out, top: it.at.y - out, width: it.at.w + 2 * out, height: it.at.h + 2 * out, border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "0 0 18px 4px var(--spot)", opacity: 1 - f * f }} />;
+          const at = fx.found(it.on) ?? it.at;
+          return <div key={it.id} data-fx="light" style={{ position: "absolute", left: at.x - out, top: at.y - out, width: at.w + 2 * out, height: at.h + 2 * out, border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "0 0 18px 4px var(--spot)", opacity: 1 - f * f }} />;
         }
         if (it.slip === true) {
           // It comes up out of his notebook and stands, and goes when it has been read.

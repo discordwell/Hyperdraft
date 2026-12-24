@@ -56,7 +56,9 @@ const GAPES = { bite: 38, again: 26, call: 46 } as const;
  * From how far up the picture and how far back, in its heights, how big it is there, and how far its legs run on the way.
  */
 export const SURFACES = "surfaces";
-const HOLE = { up: 0.3, back: 0.9, big: 0.5, runs: 1.3 } as const;
+/** And its way out, where the ground is taken from under it: tail first back into that hole, its feet still running, and down in it (`down`, in its heights). */
+export const SINKS = "sinks";
+const HOLE = { up: 0.3, back: 0.9, big: 0.5, runs: 1.3, down: 0.6 } as const;
 /**
  * How much of the swelling (cast.ts `Stands.swells`) each of its rings has, by how far back it is, 0 to 1: none in its head, most before its tail.
  * It grows evenly and its rings stand closer than they grew (`PACKED`), so no plate stands far off the one before it: the hide under them is not painted.
@@ -309,15 +311,15 @@ export function crawler(figure: Figure, as: Stands, { n, own, size: built, front
     reach: () => reach,
     // Those on the side that is seen; on its back it has a shadow wherever a plate of it lies.
     feet: () => feet.filter((_, i) => i % 2 === 0).map(({ rest, now }) => [now.at.x * tall * size * root.scale.x, lies !== 0 ? 0 : (now.at.y - rest.at.y) * tall * size + root.position.y, 0.16 * tall * size] as const),
-    plays: (name) => (name === SURFACES ? "goes" : false),
+    plays: (name) => (name === SURFACES || name === SINKS ? "goes" : false),
     animate(time, _attack, hit, act, told) {
       const felled = told?.felled ?? null, steps = felled ? null : (told?.steps ?? null), swing = felled ? null : (told?.swing ?? null);
       footfalls(steps);
       let does: Does = { ...STILL, time };
       round.rotation.y = stands;
-      const out = act?.name === SURFACES && !felled ? smooth(act.at / 0.8) : 1;
+      const comes = act?.name === SURFACES && !felled, sinks = act?.name === SINKS && !felled, out = comes ? smooth(act.at / 0.8) : sinks ? 1 - smooth(act.at / 0.75) : 1;
       if (out < 1 || root.scale.x < 1) {
-        root.position.set(0, HOLE.up * (1 - out) * tall * size, -HOLE.back * (1 - out) * tall * size);
+        root.position.set(0, (HOLE.up * (1 - out) - (sinks ? HOLE.down * smooth(act.at * 2 - 1) : 0)) * tall * size, -HOLE.back * (1 - out) * tall * size);
         root.scale.setScalar(mix(HOLE.big, 1, out));
       }
       if (felled) {
@@ -337,7 +339,7 @@ export function crawler(figure: Figure, as: Stands, { n, own, size: built, front
         const way = steps ? { gone: ((steps.gone ?? 0) * 1) / (tall * size), all: (steps.all ?? 0) / (tall * size), dir: steps.way === toward ? (1 as const) : (-1 as const) } : null;
         if (steps) round.rotation.y = stands * (1 + goes.turns * smooth(Math.min(steps.at, steps.of - steps.at) * 1.6) * (steps.way === toward ? 1 : 0.4));
         // Out of its hole its head comes first, high over the lip, and its feet run until it is down.
-        const climbs = act?.name === SURFACES ? sin(Math.PI * clamp(act.at / 0.92)) ** 1.5 : 0, runs = act?.name === SURFACES ? { gone: HOLE.runs * out, all: HOLE.runs, dir: 1 as const } : null;
+        const climbs = comes || sinks ? sin(Math.PI * clamp(act.at / 0.92)) ** 1.5 : 0, runs = comes || sinks ? { gone: HOLE.runs * (comes ? out : 1 - out), all: HOLE.runs, dir: comes ? (1 as const) : (-1 as const) } : null;
         does = { ...does, way: way ?? runs, throws, rears: Math.max(rears, 0.62 * climbs), calls, gapes: gapes + GAPES.call * calls + 24 * climbs, worries, rises: (swing?.rises ?? 0) / (tall * size), hurt: swing || steps ? 0 : smooth(clamp(hit)) * mix(0.55, 1.35, (told?.struck?.big ?? 0.5) ** 1.2) };
       }
       pose(does);

@@ -43,6 +43,9 @@ export function arrivalW(chips: number, justIn: boolean): number {
 /** A door's row where what he comes in to do is told with it: its smaller chips and what stops them (IntentChips.tsx Ahead). */
 export const doorAheadW = (chips: number): number => DOOR_W + AHEAD * (18 + (chips + 0.5) * (CHIP_W + CHIP_GAP));
 
+/** A door's row behind the one whose fall opens it: a glyph and a face. */
+export const doorFallW = DOOR_W + CHIP_W + CHIP_GAP;
+
 /** A row to place: what it is about (its spot), where its foot stands before anything under it raises it, its width. */
 export type WaySpec = {
   /** The point it is about, on the picture: the x it stands over when it can, and where its tail ends. */
@@ -112,15 +115,6 @@ export function placeWays(m: EncounterModel, specs: readonly WaySpec[]): WaySlot
 
 type Span = { readonly from: number; readonly to: number; readonly foot: number };
 
-/** On a phone, where the odd rule's line starts and ends under the menu buttons (SpendClip.tsx), as wide as its letters come to. */
-export function ruleLine(m: EncounterModel): { readonly from: number; readonly foot: number } | null {
-  const { phone, runBar, u } = m.layout;
-  const room = m.enc.mech?.["case"] as { readonly says?: { readonly short: string } | null; readonly now?: { readonly left?: { readonly of: number } } | null } | undefined;
-  if (phone !== true || room?.says == null || room.says.short === "") return null;
-  const size = Math.max(13, 17 * u);
-  return { from: runBar.x + runBar.w - 20 - 0.62 * size * room.says.short.length - (room.now?.left?.of ?? 0) * 9, foot: runBar.y + runBar.h + 1.5 * size };
-}
-
 /**
  * One row: `before`, rows it stands above where it overlaps them; `beside`, rows it steps aside from as it does from an
  * enemy's column. `crowded`: standing above `before` would put it under the run bar, where it is pushed back down.
@@ -182,12 +176,5 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   const to = s.edge === true ? { x: spot.x, y: foot - (CHIP_H * u) / 2 } : spot;
   const off = Math.hypot(to.x - x, to.y - foot) >= 12 * u;
   const tail = s.tail === "far" ? off : off && Math.abs(x - x0) > 2;
-  // Lifted onto the odd rule's line, it stands beside that instead, where the case leaves it the room.
-  const rule = ruleLine(m);
-  const aside = rule === null ? x : rule.from - GAP * u - half;
-  if (rule !== null && aside < x && foot - CHIP_H * u < rule.foot && aside - half > l.band.x + l.band.w)
-    return { slot: { x: aside - half, w: 2 * half, foot, over: aside, align: "centre", spot: to, tail: true, rowW: 2 * half }, crowded };
-  // No room beside it (two who come in at once, with the kit's places in the strip): right under it, where nobody's chips stand.
-  if (rule !== null && x + half > rule.from && foot - CHIP_H * u < rule.foot && !enemies.some((c) => c.from < span.to && c.to > span.from)) foot = rule.foot + CHIP_H * u + 2;
   return { slot: { x: span.from, w: span.to - span.from, foot, over: x, align: "centre", spot: to, tail, rowW: 2 * half }, crowded };
 }
