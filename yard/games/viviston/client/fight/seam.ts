@@ -38,7 +38,7 @@ export type Next = { readonly hands: readonly [number, number]; readonly full: b
 export const benched = (a: Hand): boolean => a.limp || (a.out ?? 0) > 0;
 /** For how long a hand is no use. */
 export const outFor = (a: Hand): string => ((a.out ?? 0) > 1 ? `no use for ${a.out} turns` : "no use this turn");
-/** A ship out of reach. `says`: the few words under its name. `why`: the sentence, with whom it waits for by name; `by`: who that is. */
+/** A ship no hand can grab now. Hits and throws may get there all the same, and only where they do not is it "out of reach". `says`: the few words under its name. `why`: the sentence, with whom it waits for by name; `by`: who that is. */
 export type Reach = { readonly says: string; readonly why: string; readonly by: string | null };
 
 /** An icon, its number, and what it says when it is pointed at. `dots`: in so many turns. `of`: the kind that comes. */
@@ -100,8 +100,10 @@ export interface Rules {
   blunt(f: Fight, foe: Foe, act?: Act): boolean;
   /** What a blow does that nothing stops: in a sentence. */
   gets(blunt: boolean): string;
+  /** How many hands at once haul it away, where that is what it asks for and no grip; null: every other ship. */
+  haulers(kind: string): number | null;
   /** What an icon at a ship says that stands there all the time, in one or two sentences. `a`: the blow it speaks of. */
-  means(f: Fight, foe: Foe, icon: "catch" | "caught" | "never" | "far" | "burn" | "blow", a?: Act): string;
+  means(f: Fight, foe: Foe, icon: "catch" | "caught" | "never" | "hands" | "far" | "burn" | "blow", a?: Act): string;
   /** Of a ship that has taken so much from us in this run, and is there again: what we get back with it. */
   owes(blood: number): readonly Sign[];
   /** The one thing of it that decides whether the hand is used now, in a few words that stand under it. */

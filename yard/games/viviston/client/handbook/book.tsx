@@ -66,13 +66,13 @@ export type BookProps = {
   /** Back to where it was before; none, and there is nowhere to go back to. */
   readonly back?: (() => void) | undefined;
   readonly close?: () => void;
-  /** Begins the lesson; none beside the game. */
-  readonly lesson?: () => void;
+  /** Opens the tutorial; none beside the game. */
+  readonly tutorial?: () => void;
   /** What she has, inside a run. */
   readonly hers?: Hers | null;
 };
 
-export function Book({ at, go, back, close, lesson, hers = null }: BookProps) {
+export function Book({ at, go, back, close, tutorial, hers = null }: BookProps) {
   const [shelf, setShelf] = useState<Shelf>(hers === null ? "how" : "parts");
   const [typed, setTyped] = useState("");
   const root = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
@@ -103,7 +103,7 @@ export function Book({ at, go, back, close, lesson, hers = null }: BookProps) {
         <div ref={body} className="hb-body">
           {looking ? (found.length > 0 ? <Found of={found} /> : <p className="hb-nothing">{BOOK.nothing(typed.trim())}</p>)
             : page !== undefined ? <div className="hb-open"><Index of={page} /><PageOf key={page.id} e={page} /></div>
-            : <div className="hb-shelf">{on === "how" && lesson !== undefined && <p className="hb-lead"><button type="button" className="hb-press" data-control="lesson" onClick={lesson}>{BOOK.lesson}</button></p>}<Shown /></div>}
+            : <div className="hb-shelf">{on === "how" && tutorial !== undefined && <p className="hb-lead"><button type="button" className="hb-press" data-control="tutorial" onClick={tutorial}>{BOOK.tutorial}</button></p>}<Shown /></div>}
         </div>
       </div>
     </Hovers></HersNow.Provider>

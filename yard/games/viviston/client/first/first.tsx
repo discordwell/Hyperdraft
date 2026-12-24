@@ -12,12 +12,11 @@ import type { Stand } from "../her-layer.tsx";
 import { MOVE_CSS } from "../move/css.ts";
 import { LOOK_TITLE_CSS } from "../../look/title-css.ts";
 import { wanted } from "../../look/wanted.ts";
-import { TITLE_CSS } from "../spine.ts";
 import picture from "./her.webp?inline";
 import at from "./her.json";
 
 /** What of the game's style sheets the title is drawn with. */
-const WORN = /\.hf-(?:title|name|hook|ways|new|go|plain|corner|which|notice|open|sky|place|light|fog|water|her|first|mark)(?![\w-])|#hf-under/;
+const WORN = /\.hf-(?:title|name|hook|ways|start|go|plain|corner|which|notice|open|sky|place|light|fog|water|her|first|mark)(?![\w-])|#hf-under/;
 const MOVES = /^@keyframes hf-(?:sail|drift|first)\b/;
 /** The rules of a sheet, each whole. */
 function* rules(sheet: string): Iterable<string> {
@@ -46,7 +45,7 @@ html, body, #hf-under, .hf-water[data-place="title"] { background: ${GROUND}; }
 [data-early] :is(.hf-water, .hf-her) { animation: hf-first .5s ease-out both; } @keyframes hf-first { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { [data-early] * { animation: none !important; } }`;
 let sheet = "";
-const css = (): string => (sheet ||= [CSS, MOVE_CSS, ...(wanted ? [TITLE_CSS, LOOK_TITLE_CSS] : [])].flatMap((all) => [...rules(all)]).filter(worn).join("\n") + FIRST);
+const css = (): string => (sheet ||= [CSS, MOVE_CSS, ...(wanted ? [LOOK_TITLE_CSS] : [])].flatMap((all) => [...rules(all)]).filter(worn).join("\n") + FIRST);
 
 /** `other`: the run that goes on has made another of her, so she is only seen as a shape in the dark until she comes. */
 export function First({ stand, other }: { readonly size: DesignBox; readonly stand: Stand; readonly other: boolean }): ReactNode {

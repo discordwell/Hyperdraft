@@ -6,8 +6,10 @@ import { book } from "../content/index.ts";
 import type { Page } from "../rules/observe.ts";
 import { deckBy } from "../rules/reckon.ts";
 import { gripOf, lastTaken, strongest } from "../rules/run-verbs.ts";
+import { anySignal } from "../rules/stock.ts";
 import type { Choice, RunState, Signal, Use } from "../rules/types.ts";
 import { NEW_TALES } from "../story/signals-2.ts";
+import { signalsOf } from "../wiki/odds.ts";
 import { begin, must, press, quick, wander } from "./quick.ts";
 
 const pageOf = (s: RunState): Page => quick.observe(s).page;
@@ -107,4 +109,12 @@ test("the captain comes only to whoever wears a part of a ship, and it is the la
   expect(lastTaken(s.deck, book.tongue)?.uid).toBe("t1");
   expect(page).toMatchObject({ choices: [{ price: expect.stringContaining(book.tongue.name(s.deck.at(-1)?.id as string)) }, {}, {}] });
   expect(press(meets(s, "hisPiece"), "choose:sell").deck.some((c) => c.uid === "t1")).toBe(false);
+});
+
+test("the wiki's odds count the events a stop can hold, and no later page of one", () => {
+  for (const act of [1, 2, 3]) {
+    // Somebody aboard and a part off a wreck are there, so none is kept back.
+    const s = { ...ship(act), shown: { ...ship(act).shown, signals: [] } }, drawn = new Set(Array.from({ length: 600 }, (_, seed) => anySignal(book, { ...s, dice: { ...s.dice, seed } })));
+    expect(new Set(signalsOf(book, act))).toEqual(drawn);
+  }
 });
