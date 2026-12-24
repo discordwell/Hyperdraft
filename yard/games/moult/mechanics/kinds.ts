@@ -120,6 +120,8 @@ export type Does =
   | "missedMe"
   /** Her next moult gives no Might: 1 energy and a card for every n Shell. */
   | "wind"
+  /** Up to n attacks of her hand go into the shell that stands in front of her, and the foe that breaks it takes their blows. */
+  | "putsIn"
   /** Her turn ends once this card is done; her hand and her energy stay. */
   | "endTurn"
   /** The rules' own steps, which no card says: she answers what has happened; what a blow comes to that lands more than once. */
