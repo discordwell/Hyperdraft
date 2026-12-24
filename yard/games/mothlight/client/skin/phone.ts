@@ -260,6 +260,7 @@ const CSS = `
 [data-form="phone"] .shore .deal > [data-sold] { visibility: hidden; }
 [data-form="phone"] .shore .thing { transition: opacity 140ms; border-radius: 16px; }
 [data-form="phone"] .shore .things:has([data-picked]) .thing:not([data-picked]) { opacity: 0.5; }
+[data-form="phone"] .shore .things[data-modelled]:has([data-picked]) .thing:not([data-picked]) { opacity: 0.75; }
 [data-form="phone"] .shore .thing[data-picked] .thing-words b { color: rgb(${LAMP}); }
 
 /* The title, and what the shell stands in its corner, outside the box that says --k. */
