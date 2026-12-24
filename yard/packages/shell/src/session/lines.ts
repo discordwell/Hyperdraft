@@ -16,6 +16,7 @@ export type WayList = { readonly lines: readonly Line[]; readonly at: number; re
 export function endsWith(begins: Begins, difficulty: Difficulty): string {
   if (begins === "run") return "The run began here.";
   if (begins === null) return "This is as far back as you can go.";
+  if (begins === "changed") return "The game has changed since: this is as far back as you can go.";
   return difficulty === "regular" ? "The last boss stays beaten: this is as far back as you can go." : "What came before showed you something new: it stands.";
 }
 
@@ -69,8 +70,8 @@ export function linesOf(stood: readonly (Stood | null)[], at: number): readonly 
   return marks.map((m, i): Line => ({ ...m, where: i > here ? "ahead" : i === here ? "here" : "behind" })).reverse();
 }
 
-/** A line a step, for a way of a few steps: each leads to before it was taken. `names`: the steps', the oldest first. */
-export function stepLines(names: readonly string[], at: number): readonly Line[] {
+/** A line a step, for a way of a few steps: each leads to before it was taken. `done`: what the player did by each ("you played Brace"), the oldest first. */
+export function stepLines(done: readonly string[], at: number): readonly Line[] {
   const where = (i: number): Line["where"] => (i > at ? "ahead" : i === at ? "here" : "behind");
-  return [...names.map((name, i): Line => ({ at: i, says: `Before ${name}`, name, sign: null, where: where(i) })), { ...newestLine(names.length, at), where: where(names.length) }].reverse();
+  return [...done.map((did, i): Line => ({ at: i, says: `Before ${did}`, name: did.replace(/^you /, ""), sign: null, where: where(i) })), { ...newestLine(done.length, at), where: where(done.length) }].reverse();
 }

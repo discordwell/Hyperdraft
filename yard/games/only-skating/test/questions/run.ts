@@ -6,7 +6,7 @@ import type { GameState, RunState } from "../../../../packages/core/src/index.ts
 import { SCHEMA, contentHash, initialRun, legalActions, makeMap, rollFenceStock, seed } from "../../../../packages/core/src/index.ts";
 import { PEBBLE, game } from "../../content/index.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
-import { STARTER, card, fight, part } from "../../content/keys.ts";
+import { STARTER, card, fight, foe, part } from "../../content/keys.ts";
 import { PARTS } from "../../content/parts.ts";
 import { debtRunOf } from "../../mechanics/state.ts";
 import { fitOf, heldBy, lineSuits } from "../../mechanics/line/fit.ts";
@@ -69,6 +69,14 @@ const range = (key: Parameters<typeof fight>[0], times = 1): string => {
 
 /** The one who gets back up in Act 2's hard fight, at `health` of his own, with this bar under a line that fells him. */
 const upTo = (bar: Partial<Bar>): GameState => lands(lined(fightOf(game, fight("a2-hunt"), STARTER, { act: 2, hp: 70 }), 9999, bar));
+
+/** The undercity's last fight, and a landing there on the one it is about, just big enough: the signs before him stand. */
+const signed = (): GameState => fightOf(game, fight("a1-under-last"), STARTER, { hp: 70 });
+const him = (s: GameState): number => read(game, s).enc.enemies.findIndex((e) => e.enemy === foe("old_no"));
+const downs = (s: GameState, bar: Partial<Bar> = {}): GameState => {
+  const he = read(game, s).enc.enemies[him(s)]!;
+  return lands(lined(s, he.hp + he.block, bar), him(s));
+};
 
 // ---- the gods ----------------------------------------------------------------------------------------------------------------
 
@@ -291,22 +299,33 @@ export const PROOFS: Proofs = {
       expect(upTo({ spin: 1, flip: 1, hands: 1 }).screen.screen).not.toBe("encounter");
       expect(a).toContain("fewer than three kinds");
       expect(won("a1-orders").screen.screen).toBe("reward");
+      // Another has a way of his own: the three kinds do nothing for it.
+      const s2 = downs(signed());
+      expect(him(s2)).toBeGreaterThanOrEqual(0);
+      expect(JSON.stringify(game.content.enemies[foe("old_no")])).not.toContain("Gets Back Up");
     },
   },
   "keep-him-down": {
     says: "fact",
-    shows: "felled with three kinds on the bar he is gone and the fight won; with two, or eight of one, he is up",
+    shows: "felled with three kinds on the bar he is gone and the fight won; with two, or eight of one, he is up; one who gets up for another reason stays down once that is dealt with",
     run: (a) => {
-      expect(a).toContain("Have three kinds");
+      expect(a).toContain("have three kinds");
+      expect(lands(lined(signed(), 9999)).screen.screen).not.toBe("encounter");
+      expect(him(downs(signed()))).toBeGreaterThanOrEqual(0);
       expect(upTo({ spin: 1, grind: 1, hands: 1 }).screen.screen).not.toBe("encounter");
       expect(upTo({ grind: 1, hands: 1 }).screen.screen).toBe("encounter");
       expect(upTo({ spin: 8 }).screen.screen).toBe("encounter");
     },
   },
   "gets-up-once": {
-    says: "no",
-    shows: "up once, he is felled with nothing on the bar and stays down",
+    says: "fact",
+    shows: "up once, he is felled with nothing on the bar and stays down; the one with the signs is up twice, and a third time",
     run: () => {
+      let s = signed();
+      for (let i = 0; i < 3; i++) {
+        s = downs(s);
+        expect(him(s)).toBeGreaterThanOrEqual(0);
+      }
       const up = upTo({});
       expect(up.screen.screen).toBe("encounter");
       expect(lands(lined(up, 9999)).screen.screen).not.toBe("encounter");

@@ -75,6 +75,8 @@ export type HandProps = {
    * there: null leaves it as it is.
    */
   readonly heldOver?: (place: string) => HeldSize | null;
+  /** The place of a card that goes with the pointer is told by the card's own middle (drag.ts `startDrag`, `middle`). An arrow's is where its point is. */
+  readonly byMiddle?: boolean;
   /**
    * The arrow of a card that is aimed (`HandCard.aims`), one shape for every game (AimLayer.tsx). `ink`, `on`: its colour,
    * and the one it has over somebody the card can go to; absent, the skin's. `in`: the element of the page it is drawn in, as large as the page, where it lies under something of the
@@ -527,6 +529,7 @@ export function Hand(props: HandProps) {
       away: true,
       blocked: () => latest.current.blocked,
       aims: aims(held),
+      middle: props.byMiddle === true && !aims(held),
       over: (x, y) => latest.current.under(uid, x, y),
       onDrop: (_, over, held) => latest.current.drop(uid, over, held),
       onLost: () => latest.current.lost(uid),

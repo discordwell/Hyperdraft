@@ -13,7 +13,7 @@
 import type { Action, Difficulty, EventBlock, GameEvent, GameState, Profile, RunSetup } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, variantsOf, withOpenStarted, withOpened } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
-import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Did, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { heldBy } from "../mechanics/line/fit.ts";
 import { wholeSave } from "../mechanics/saved.ts";
@@ -62,11 +62,19 @@ const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name
 
 const runOf = (setup: { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null }, profile: Profile): RunSetup => ({ seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) });
 
-/** A step's name without its price: a landing's sum, what a ride takes, what a god wants for his gift. */
-export function stepName(name: string, key: string): string {
-  if (key.startsWith("endTurn")) return name.split(":")[0]!;
-  const hub = readHub(key);
-  return hub === null ? name : hub.t === "walk" ? "Walk on" : `Take ${name.split(", for ")[0]!}`;
+const nameOf = (obs: Shape["obs"], key: ActionKey): string => obs.endTurnNames?.[key] ?? spokenName(obs, key as string);
+
+const told = (does: string, did = does): Did => ({ do: does, did, done: did });
+/** The ways out of a choice, and the last skate, which are no orders the shell can turn. */
+const TOLD: Readonly<Record<string, Did>> = { "Done fixing": told("finish fixing", "finished fixing"), "That is all": told("put no more on top"), "Skate with her": told("skate with her", "skated with her") };
+
+/** What she did by a step, for UNDO's words, where its name does not turn into that by itself (packages/shell/src/session/did.ts): a god's gift is named with its price, a card sent up is "On top Ollie", and a scry names every card it kept. */
+export function did(obs: Shape["obs"], key: ActionKey): Did | null {
+  const hub = readHub(key as string), name = nameOf(obs, key);
+  if (hub?.t === "walk") return told("walk on", "walked on");
+  if (hub?.t === "take") return ((gift) => ({ do: `take ${gift}`, did: `took ${gift}`, done: `taken ${gift}` }))(name.split(", for ")[0]!);
+  if ((key as string).startsWith("scryPlace")) return told("scry", "scried");
+  return name.startsWith("On top ") ? told(`put ${name.slice("On top ".length)} on top`) : (TOLD[name] ?? null);
 }
 
 export const engine: Engine<Shape> = {
@@ -111,8 +119,8 @@ export const engine: Engine<Shape> = {
   shown: (log, before, after) => playerEvents(asBlocks(log), before, after),
   // A control's words are a player's, never the typed command's ids and arrows (WORDS.md rule 7): an end of the turn by
   // the pack's own name for it, any other by protocol `spokenName`.
-  name: (obs, key) => obs.endTurnNames?.[key] ?? spokenName(obs, key as string),
-  stepName: (obs, key) => stepName(obs.endTurnNames?.[key] ?? spokenName(obs, key as string), key as string),
+  name: nameOf,
+  did,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
   own: (action) => OWN.has(action.t),

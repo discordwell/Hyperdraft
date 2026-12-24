@@ -6,12 +6,12 @@ import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { useFoePicture } from "../../../packages/shell/src/ui/Foe.tsx";
 import type { DesignBox } from "../../../packages/shell/src/layout/screens.ts";
 import { HerThings, Road } from "./did.tsx";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
 import type { SkateObs } from "./shape.tsx";
+import { ART } from "./shape.tsx";
 import { AGAIN_SPRAYED, DROP_IN_AGAIN, OVER_GLASS } from "./sprayed.tsx";
 
 type Four = readonly [x: number, y: number, w: number, h: number];
@@ -61,10 +61,9 @@ function inked(img: HTMLImageElement): readonly [number, number, number, number]
 
 /** He who beat her, behind the case and looking out over her board: as he is painted when he has won, or as he is drawn; `tall` from his feet to his crown, whatever room his picture leaves round him. */
 function Him(props: { readonly foe: string; readonly x: number; readonly feet: number; readonly tall: number }) {
-  const won = useStore().game.art.picture(`char/${props.foe}/won`), drawn = useFoePicture(won === null ? props.foe : null), picture = won === null ? drawn : { url: won };
+  const { art } = useStore().game, url = art.picture(`char/${props.foe}/won`) ?? art.figure(ART.foe(props.foe), "idle");
   const [at, setAt] = useState<{ readonly url: string; readonly style: CSSProperties } | null>(null);
-  if (picture === null || picture === "waiting") return null;
-  const { url } = picture;
+  if (url === null) return null;
   const stand = (img: HTMLImageElement): void => {
     const [l, t, r, b] = inked(img) ?? [0, 0, 1, 1], h = props.tall / (b - t), w = (h * img.naturalWidth) / Math.max(1, img.naturalHeight);
     setAt({ url, style: { left: props.x - ((l + r) / 2) * w, top: props.feet - b * h, width: w, height: h } });

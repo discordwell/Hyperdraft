@@ -438,7 +438,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "got-up-again",
       q: "Why did he get up again?",
-      a: `Some of the big ones do, once, with half their health. It says ${getsUpTrait.name} on him. You felled him with fewer than ${numberWord(KEEPS_DOWN)} kinds of trick on the bar.`,
+      a: `Some of the big ones do, each in his own way, and it says so on him. If it says ${getsUpTrait.name}, you felled him with fewer than ${numberWord(KEEPS_DOWN)} kinds of trick on the bar. He is up with half his health.`,
       also: [
         "He got up again: why?", "He got up again?", "He got back up, why?", "Why did he get back up?", "Why did he get up?", "Why did he come back?", "Why did he come back to life?", "Why did the boss get up again?", "Why did the boss get back up?", "Why did the boss come back?", "Why did the boss come back to life?", "Why didn't he die?", "Why did he not die?", "Why is he still alive?",
         "Why did it get up again?", "Why did she get back up?", "Why did the foe get back up?", "Why did the enemy come back to life?", "The boss came back to life?", "The huntsman came back to life", "The huntsman got back up?", "The cook got back up?", "Why did the huntsman get back up?", "Why did the cook get back up?", "Why did Suet get back up?", "Why did the huntsman come back?", "Why did the cook come back to life?", "What does Gets Back Up mean?",
@@ -448,7 +448,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "keep-him-down",
       q: "How do I keep him down?",
-      a: `Have ${numberWord(KEEPS_DOWN)} kinds of trick on the bar when you land the blow that fells him. Then he stays down for good.`,
+      a: `If it says ${getsUpTrait.name} on him, have ${numberWord(KEEPS_DOWN)} kinds of trick on the bar when you land the blow that fells him. Then he stays down for good. Another gets up for another reason: read what it says on him.`,
       also: [
         "How do I keep him from getting up?", "How do I keep him from getting back up?", "How do I stop him getting up?", "How do I stop him getting back up?", "How do I stop him from getting back up?", "How do I stop the boss getting back up?", "How do I stop it getting back up?", "How do I kill him for good?", "How do I finish him?", "How do I finish him off?", "How do I put him down for good?",
         "How do I keep the boss down?", "How do I keep a foe down?", "How do I keep the huntsman down?", "How do I keep the cook down?", "How do I beat someone who gets back up?", "What keeps him down?",
@@ -458,7 +458,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "gets-up-once",
       q: "Will he keep getting up?",
-      a: "No. Once, and that's it. Fell him again any way you like.",
+      a: `If it says ${getsUpTrait.name} on him, once, and that's it: fell him again any way you like. Others get up every time, until you have done what it says on them.`,
       also: ["Does he get up every time?", "Does he keep getting up?", "How many times does he get up?", "How many times does he get back up?", "How many times can he get up?", "Will he get up again?", "Does he get back up twice?", "Can he get up twice?"],
     },
   ],

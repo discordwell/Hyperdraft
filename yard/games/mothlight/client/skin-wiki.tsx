@@ -15,6 +15,9 @@ const CSS = `
   --w-common: ${INK.mist}; --w-starter: ${INK.mist}; --w-uncommon: #58a6dc; --w-rare: ${INK.lamp}; --w-boss: ${INK.violet}; --w-special: ${INK.mist};
   --w-head-case: none; --w-head-space: 0; --w-head-line: 1.08; --w-r: 9px;
 }
+/* The foes stand in the sea of their act, and some of them before its moon: their names keep the night round them. */
+.wk-act > .wk-ground { opacity: .66; }
+.wk-act .wk-foe b { text-shadow: 0 0 2px ${INK.night}, 0 0 5px ${INK.night}, 0 0 9px ${INK.night}, 0 1px 3px ${INK.night}; }
 /* The sections' names in the narrow rail of a phone: in the wide letters "How to play" was cut at both its ends. */
 [data-form="phone"].wk-root .wk-tab b { font-family: var(--w-body); font-weight: 700; }
 `;

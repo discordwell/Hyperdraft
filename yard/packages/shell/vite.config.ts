@@ -3,6 +3,7 @@
 // `virtual:yard-game` and nothing else names the game. Output: dist/<id>/ (or YARD_BUILD_INTO, bin/build.ts `buildClient`), every URL relative, so the build serves from
 // any path (`/roguelike/<id>/`).
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
@@ -120,6 +121,8 @@ export default defineConfig({
     "import.meta.env.VITE_YARD_IN_TUNING": JSON.stringify(manifest.inTuning === true),
     // The page a run is planned from stands beside this one (bin/build.ts `writePlan`): the title and the wiki lead to it.
     "import.meta.env.VITE_YARD_PLANNED": JSON.stringify(hasPlan(manifest)),
+    // It has the wiki's frame, whose dress is this one file: the panel the frame takes the place of stays out of the build (src/wiki/Layer.tsx).
+    "import.meta.env.VITE_YARD_FRAMED": JSON.stringify(existsSync(join(YARD, "games", game.id, "client", "skin-wiki.tsx"))),
   },
   // The game's client is outside this package: one copy of each of these, from here, whoever imports them.
   resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
