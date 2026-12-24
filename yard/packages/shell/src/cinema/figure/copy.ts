@@ -28,6 +28,14 @@ function facesTheEye(shader: { fragmentShader: string }): void {
 	normal = normalize(normal - 2. * min(0., dot(normal, eye)) * eye); }`);
 }
 
+/** What is painted all but black is a way in: a lining, the inside of a sleeve. No lamp glances off that, or the ones behind him edge it in their own colour. */
+function takesNoShine(shader: { fragmentShader: string }): void {
+  shader.fragmentShader = shader.fragmentShader.replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>
+	{ float shines = smoothstep(.006, .013, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
+	material.specularColor *= shines;
+	material.specularF90 *= shines; }`);
+}
+
 /** What of a figure is no cloth of his: skin, and what he carries. */
 const BARE = /^(head|hand|fist|weapon|second)/i;
 /** The same by the joints it hangs on, in a file that has all of him in one mesh; and what hangs on him. */
@@ -54,6 +62,7 @@ const dyed = (coat: number | undefined, dust: Dust | undefined, behind: Behind) 
   shader.vertexShader = `attribute float cloth; varying float vCloth;\n${shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n\tvCloth = cloth;")}`;
   shader.fragmentShader = `uniform vec3 coatDye; uniform vec4 coatDust; varying float vCloth;\n${shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n\tdiffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * coatDye, coatDust.rgb, coatDust.a), vCloth);")}`;
   facesTheEye(shader);
+  takesNoShine(shader);
   litFromBehind(shader, behind);
 };
 
@@ -71,6 +80,7 @@ export function copyOf(figure: Figure, { tint, coat, dust, without = [] }: { rea
     if (by !== undefined && "color" in it && it.color instanceof THREE.Color) it.color.multiply(new THREE.Color(by));
     it.onBeforeCompile = cloth ? dyed(coat, dust, behind) : (shader) => {
       facesTheEye(shader);
+      takesNoShine(shader);
       litFromBehind(shader, behind);
     };
     if (cloth) it.customProgramCacheKey = () => "dyed cloth";

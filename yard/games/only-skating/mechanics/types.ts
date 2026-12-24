@@ -266,8 +266,8 @@ export type CaseLine = {
   readonly trick?: string;
   /** Bare floor: no trick here, and no bonus for a kind either. */
   readonly bare?: true;
-  /** A hard fight's and a boss's: the men who hit harder with their later moves (`FoeLine.later`) hit for so much of that here, as hard as with their first. */
-  readonly even?: number;
+  /** A hard fight's and a boss's: the men who hit harder with their later moves (`FoeLine.later`) hit for so much of that here, as hard as with their first; so in the two plain fights whose own rules hold her. */
+  readonly even?: Readonly<Record<"regular" | "hard", number>>;
 };
 
 // ---- a spot's trick (line/spots.ts) --------------------------------------------------------------------------------------
@@ -339,11 +339,11 @@ export type SpotTrickView = {
 
 /**
  * What a place's rule does, one mark each (client/spot-sign.tsx `DOES`): he does not hit her; it hits them; it costs her
- * health; the fight is over; nobody else comes in; one more does; one is out of the fight; he takes a trick of hers; a trick
+ * health; the fight is over; nobody else comes in; one more does; one is out of the fight; he takes a trick of hers, or has it till he falls; a trick
  * does not go here, and with a 0 scores nothing; he hits her harder; he gets up again; a plate comes off the Pay Wagon; it
  * costs her coin, or cards of her next hand; a card of hers is gone for good, or a Fix; so much comes off whoever waits at the act's end.
  */
-export type SpotDoes = "spares" | "strikes" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "forbids" | "harder" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed" | "gate";
+export type SpotDoes = "spares" | "strikes" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "keeps" | "forbids" | "harder" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed" | "gate";
 /** One of them with its number as it is written, and the kind of trick it is about. `most`: the fight is about this number, so a button has it large. */
 export type SpotMark = { readonly does: SpotDoes; readonly n?: string; readonly kind?: Kind; readonly most?: true };
 /**

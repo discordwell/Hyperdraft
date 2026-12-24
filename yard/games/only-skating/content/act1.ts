@@ -31,10 +31,10 @@ import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { habitTrait, getsUpTrait, noKind } from "../mechanics/line/habits.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
-import { backPay } from "../mechanics/line/spots-bosses.ts";
+import { backPay, gunsSay } from "../mechanics/line/spots-bosses.ts";
 import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, NEWCOMER, fight, foe, likeOf, looksLike } from "./keys.ts";
-import { LEVEL, levelled } from "./level.ts";
+import { evenOf, levelled } from "./level.ts";
 
 // ---- a foe's acts and role ----------------------------------------------------------------------------------------------
 
@@ -141,12 +141,11 @@ const DOORS = 270;
 /** The most men before the Pay Wagon at once, and the next men up: with each of its moves it calls one more than the last time. */
 const MEN = 5;
 const men = (n: number): Does => ({ call: "unpaid", n, upTo: MEN });
-/** Its cannon fires every second turn, and harder each time: the times it does before the last of them repeats. */
-const SHOTS = 9;
 const WAGON = {
   doors: move("Shut the Doors", null, block(DOORS), men(3)),
-  load: move("Load the Gun", null, men(MEN)),
-  shots: Array.from({ length: SHOTS }, (_, i): Move => move("Cannon", "gun", hit(5 + 3 * i), men(Math.min(4 + i, MEN)))),
+  // Every plate that is off makes it more (mechanics/line/spots-bosses.ts `GUN`).
+  first: move("Cannon", "gun", hit(6), men(4)),
+  shot: move("Cannon", "gun", hit(6), men(MEN)),
 };
 
 /** The Unbending turn round slowly, and the plate swings with them: a hit as they turn (T5 finding 9 and LN74). */
@@ -216,12 +215,12 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   // Two men stand before it, and more each turn: what they do to it is its place's (mechanics/line/spots-bosses.ts).
   pay_wagon: {
     name: "The Pay Wagon",
-    hp: 256,
-    first: [WAGON.doors, ...WAGON.shots.slice(0, -1).flatMap((shot) => [shot, WAGON.load])],
-    cycle: [WAGON.shots.at(-1)!, WAGON.load],
+    hp: 280,
+    first: [WAGON.doors, WAGON.first],
+    cycle: [WAGON.shot],
     traits: [
       { id: "behind_men", name: "Behind the Queue", says: "You can't land on it while a man stands before it. A landing on the men goes on through them into it." },
-      { id: "gun_crew", name: "Gun Crew", says: "Its cannon fires every second turn, and hits 3 more each time." },
+      { id: "gun_crew", name: "Gun Crew", says: gunsSay(false), hardSays: gunsSay(true) },
     ],
   },
   // A tower: it makes no move of its own, and what it does to her is its place's (mechanics/line/spots-bosses.ts).
@@ -341,6 +340,9 @@ export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
   "a4-park": KINDS,
 };
 
+/** The Field Kitchen and The Crater: plain fights whose own rules hold her there for some turns, so their men hit with every move as with their first (act2.ts). */
+const HOLDS_HER: ReadonlySet<string> = new Set(["a2-pots", "a2-bowl"]);
+
 /**
  * A fight's line data (types.ts `CaseLine`): its spot's shape and kinds, the spot's own trick where it has
  * a row in the table (mechanics/line/spots.ts), bare floor in a new player's first fight, the Ultimate bonus where it stands, the Last Park. A spot whose first kind is not its shape's, or that wears a kind twice, fails as the pack loads.
@@ -350,15 +352,15 @@ export function spotOf(key: string, kinds: readonly Kind[] | undefined = SPOT_KI
   if (f === undefined || kinds === undefined) throw new Error(`content: no fight or no spot kinds for ${key}`);
   if (kinds[0] !== SHAPE_KIND[f.spot] || new Set(kinds).size !== kinds.length) throw new Error(`content: ${key}'s spot is a ${f.spot}, whose first kind is ${SHAPE_KIND[f.spot]}; it wears ${kinds.join(", ")}`);
   if (f.act === 4) return { spot: f.spot, kinds, ultimate: "always", park: true, trick: key };
-  const { hit, later } = LEVEL[f.act].plain;
-  return { spot: f.spot, kinds, ...(rowOf(key) !== null ? { trick: key } : key === NEWCOMER ? { bare: true as const } : {}), ...(f.tier === "normal" || later === undefined ? {} : { even: hit / later }) };
+  const even = f.tier === "normal" && !HOLDS_HER.has(key) ? null : evenOf(f.act);
+  return { spot: f.spot, kinds, ...(rowOf(key) !== null ? { trick: key } : key === NEWCOMER ? { bare: true as const } : {}), ...(even === null ? {} : { even }) };
 }
 
 // ---- a fight's way in (LN548; story 7: "every way in is one spoken line or a zine note") ---------------------------------
 
 /**
  * Who in a fight says a line of a role of the story's cast: the foes that play the role, the first in the room speaking,
- * else the first named here (a line can be said by one who stands off the board, as Sergeant Tolley does at the stair).
+ * else the first named here (a line can be said by one who stands off the board).
  */
 const VOICES: Readonly<Record<string, readonly FoeKey[]>> = {
   chaser: ["sergeant", "trooper", "front_trooper", "deep_trooper"],
@@ -393,7 +395,7 @@ const VOICES: Readonly<Record<string, readonly FoeKey[]>> = {
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** The cast's name for a role where it names one person ("Sergeant Tolley", "the floating man"); null for one of many ("a Wright"). */
+/** The cast's name for a role where it names one person ("Colonel Grimshaw", "the floating man"); null for one of many ("a Wright"). */
 function castOf(role: string): string | null {
   const who = story.cast.find((c) => c.id === role);
   if (who === undefined) throw new Error(`content: the story's cast has no ${role}`);
@@ -432,15 +434,15 @@ const roomsOwn = (k: FoeKey, act: number): Pick<EnemySlot, "hp"> => (FOES[k]?.ki
 /**
  * The case a fight makes: won by clearing the room (no step), named as the story names its scene, at its spot (the
  * line's `mech.line`, `spotOf`), with its marks; its way in, the scene's first line where it is words (LN548). `orders`:
- * what each of the room does before its own order, left to right (`Orders`).
+ * what each of the room does before its own order, left to right (`Orders`); `hard`, in its place on Hard.
  */
-export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<CaseDef> = {}, orders: Orders[string] = []): CaseDef {
+export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<CaseDef> = {}, orders: Orders[string] = [], hard?: Orders[string]): CaseDef {
   const f = FIGHTS[key];
   if (f === undefined) throw new Error(`content: no fight ${key}`);
   const s = sceneOf(key);
   const id = fight(key);
   const opening = s.opening === undefined || s.opening.text === "" ? null : lineOf(f.way?.opens === undefined ? s.opening : { ...s.opening, text: f.way.opens }, room);
-  const slot = (k: FoeKey, i: number): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null, ...roomsOwn(k, f.act), ...(typeof orders[i] === "object" && orders[i].length > 0 ? { opensWith: orders[i] as NonEmpty<ActionId> } : {}), ...(f.newcomer === true || orders[i] === "late" ? { late: true as const } : {}) });
+  const slot = (k: FoeKey, i: number): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null, ...roomsOwn(k, f.act), ...(typeof orders[i] === "object" && orders[i].length > 0 ? { opensWith: orders[i] as NonEmpty<ActionId> } : {}), ...(hard === undefined ? {} : { hardOpensWith: (hard[i] ?? []) as readonly ActionId[] }), ...(f.newcomer === true || orders[i] === "late" ? { late: true as const } : {}) });
   return {
     id,
     name: s.title,
@@ -498,7 +500,7 @@ const onceClear = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<
  * dealt one of, its hard fights its elites, `midpoint` one of its plain fights, the rest its pool, and its street lead the
  * first cold open; the fight a new player's first run opens on is `firstRun`, in no pool. Every fight of the act in content/keys.ts `FIGHTS` has a room, and no room is of another act.
  */
-export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[], rooms: Readonly<Record<string, NonEmpty<FoeKey>>>, midpoint: string, later: Readonly<Record<string, readonly Later[]>> = {}, orders: Orders = {}): ActPack {
+export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[], rooms: Readonly<Record<string, NonEmpty<FoeKey>>>, midpoint: string, later: Readonly<Record<string, readonly Later[]>> = {}, orders: Orders = {}, hardOrders: Orders = {}): ActPack {
   const keys = FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === act);
   const missing = keys.filter((k) => rooms[k] === undefined);
   const stray = Object.keys(rooms).filter((k) => !keys.includes(k));
@@ -526,8 +528,9 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
   // card core pays. The Last Park's wins the run and pays nothing.
   const pays = (k: string): CaseDef["onClose"] => (FIGHTS[k]!.tier === "boss" ? [{ op: "reward", grant: { grant: "deck", does: "remove", n: 1 } }] : []);
   // T5 r7: each act's foes at the act's level (content/level.ts).
-  const opensOn = new Set<string>(Object.values(orders).flatMap((room) => room.flatMap((x) => (x === "late" ? [] : x))));
-  return { foes: foes.map((f) => levelled(f, act, opensOn)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...roomsOwn(x, act), ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) })) }, orders[k])), leads, act: actDef };
+  // The first move of a room's own order is a light one, whatever it is.
+  const opensOn = new Set<string>([orders, hardOrders].flatMap((o) => Object.values(o)).flatMap((room) => room.flatMap((x) => (x === "late" ? [] : x.slice(0, 1)))));
+  return { foes: foes.map((f) => levelled(f, act, opensOn)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...roomsOwn(x, act), ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) })) }, orders[k], hardOrders[k])), leads, act: actDef };
 }
 
 // ---- Act 1's fights --------------------------------------------------------------------------------------------------------

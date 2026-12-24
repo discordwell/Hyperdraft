@@ -136,7 +136,7 @@ export function RideOn(props: RideOnProps) {
   const asks = useTip({ title: choosing?.says ?? "", line: choosing === null ? "" : choosing.done === null ? `Choose ${choosing.left} from your hand.` : `Choose up to ${choosing.left} more from your hand, or press here.` });
   if (choosing !== null)
     return (
-      <ActionButton actionKey={choosing.done} tip={asks} moveOn="done" control="done-choosing" attrs={{ "data-tail": "", "data-own-touch": "", "data-region": "choice" }} style={look}>
+      <ActionButton actionKey={choosing.done} tip={asks} moveOn="done" control="done-choosing" attrs={{ "data-tail": "", "data-goes": "", "data-own-touch": "", "data-region": "choice" }} style={look}>
         <TailFace form={props.form} word={choosing.done === null ? choosing.says : "Done"} cannot={false}>
           <span data-words="prompt" style={{ ...centred(z.price), height: u(z.price.h) }}>
             <Deed h={z.price.h * 0.62}>
@@ -149,13 +149,13 @@ export function RideOn(props: RideOnProps) {
     );
   if (over)
     return (
-      <span data-sticker-picture="" data-tail="" aria-hidden="true" style={look}>
+      <span data-sticker-picture="" data-tail="" data-goes="" aria-hidden="true" style={look}>
         <TailFace form={props.form} word={RIDE_ON} cannot />
       </span>
     );
   const priced = quiet ? null : end, price = priced === null ? undefined : props.price;
   return (
-    <ActionButton actionKey={key} tip={tip} reason={off ?? undefined} moveOn="end-turn" control={CONTROL.endTurn} attrs={{ "data-tail": "", "data-own-touch": "", ...(off === null || props.offSign === null ? {} : { "aria-describedby": whyId }) }} style={look}>
+    <ActionButton actionKey={key} tip={tip} reason={off ?? undefined} moveOn="end-turn" control={CONTROL.endTurn} attrs={{ "data-tail": "", "data-goes": "", "data-own-touch": "", ...(off === null || props.offSign === null ? {} : { "aria-describedby": whyId }) }} style={look}>
       <TailFace form={props.form} word={RIDE_ON} cannot={quiet || off !== null || priced === null} comes={price?.comes ?? null} would={price?.would === true} parts={props.parts} thing={props.thing} {...(off === null ? {} : { why: (
         props.offSign === null ? null : (
           <span id={whyId} data-off-sign={props.offSign} role="img" aria-label={off} style={{ ...centred({ x: z.price.x, w: z.price.w, y: z.why.y }) }}>

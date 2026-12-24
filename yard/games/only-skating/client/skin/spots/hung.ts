@@ -111,17 +111,17 @@ const set: SpotSet = {
       const py = falls<HITS ? between(y+TALL-HAULED*up, her.y, down) : between(her.y, FLOOR, over*over)-.12*Math.sin(Math.PI*over)-hop;
       return { piece: { x: px, y: py-TALL*grown, turn: falls<LETS ? .05*Math.sin(falls*60)*up : falls<HITS ? .12*down : over<1 ? .12*(1-over)-.5*Math.sin(Math.PI*over) : 0, grown }, chain };
     };
-    /** All of it on its way back up (`HAULS`), 0 to 1. */
+    /** What stood in the pool on its way back up (`HAULS`), 0 to 1. */
     let hauls = 0;
     const pose = (b: Hung): void => {
       const now = placed(b, b.loose, b.falls), home = placed(b, 0, 0);
       let { piece, chain } = now;
-      if (hauls>0 && (b.loose>0 || b.falls>0)) {
-        // The chain comes for one that stands in the pool, and takes it up swinging; one over her goes back the way it came.
-        const hooks = b.falls>0 ? HOOKS : 0, hooked = ease(Math.min(1, hauls/(hooks || 1))), up = ease(Math.max(0, (hauls-hooks)/(1-hooks)));
+      if (hauls>0 && b.falls>0) {
+        // The chain comes for it, takes hold and has it up, swinging.
+        const hooked = ease(Math.min(1, hauls/HOOKS)), up = ease(Math.max(0, (hauls-HOOKS)/(1-HOOKS)));
         const swings = .14*Math.sin(up*Math.PI*3)*(1-up);
         piece = { x: between(piece.x, home.piece.x, up), y: between(piece.y, home.piece.y, up), turn: between(piece.turn, home.piece.turn, up)+swings, grown: between(piece.grown, 1, up) };
-        chain = hauls<hooks ? { x: between(chain.x, piece.x, hooked), y: between(chain.y, piece.y, hooked), turn: chain.turn*(1-hooked) } : { x: piece.x, y: piece.y, turn: 0 };
+        chain = hauls<HOOKS ? { x: between(chain.x, piece.x, hooked), y: between(chain.y, piece.y, hooked), turn: chain.turn*(1-hooked) } : { x: piece.x, y: piece.y, turn: 0 };
       }
       b.rig.visible = b.falls<=LETS || hauls>=HOOKS;
       k.move(b.chain, chain); b.chain.rotation.z = chain.turn;
@@ -134,7 +134,7 @@ const set: SpotSet = {
       play: { ...Object.fromEntries(KINDS.flatMap((kind, i) => [[`loose-${kind}`, loosens(i)], [`fall-${kind}`, falls(i)]])), [HAULS](t: number) { hauls = t; for (const b of hung) pose(b); } },
       idle(time) {
         made.idle?.(time);
-        for (const b of hung) if (b.falls<=0 && hauls<=0) { b.wind = time === 0 ? 0 : .017*Math.sin(time*.8+b.i*1.9); pose(b); }
+        for (const b of hung) if (b.falls<=0) { b.wind = time === 0 ? 0 : .017*Math.sin(time*.8+b.i*1.9); pose(b); }
       },
     };
   },

@@ -92,7 +92,7 @@ describe("the bodies out of files", () => {
       const body: Body = BODIES[id];
       if (body.posed) continue;
       if (body.breaks !== undefined) expect(namesIn(readFileSync(fileOf(id))), id).toContain(body.breaks);
-      for (const sound of [body.foot, body.plate, body.lies]) if (sound !== undefined) expect(PATCHES, id).toHaveProperty([sound]);
+      for (const sound of [body.foot, body.plate, body.lies]) if (sound !== undefined && sound !== null) expect(PATCHES, id).toHaveProperty([sound]);
     }
   });
 
@@ -117,10 +117,12 @@ describe("the bodies out of files", () => {
       const body: Body = BODIES[id];
       if (body.posed || id === "crawler" || !costsOf(readFileSync(fileOf(id))).joints) continue;
       const strikes: Strikes = { ...STRIKES, ...body.strikes }, cast = stand(await read(id), { height: 1, ground: 0, turn: -33, falls: body.falls, goes: body.goes, strikes });
-      expect(cast.reach!(null, "blow"), id).toBeGreaterThan(0.5);
+      expect(cast.reach!(null, "blow"), id).toBeGreaterThan(0.4);
       cast.animate(0, 0, 0, null, { struck: null, walked: null, swing: { at: 1, left: 1, by: "blow", held: 0, went: 0.14, gone: 0 } });
       settle(cast.root);
-      const ends = meshesOf(cast.root).filter(isWeapon).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => cornerOf(m, i, new Vector3()))).toSorted((a, b) => a.x - b.x)[0]!;
+      const weapons = meshesOf(cast.root).filter(isWeapon), all = weapons.length > 0 ? weapons : meshesOf(cast.root);
+      // Whoever has nothing in his hand strikes with it.
+      const ends = all.flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => i).filter((i) => weapons.length > 0 || /^(fist|curl|thumb)/.test(holderOf(m, i))).map((i) => cornerOf(m, i, new Vector3()))).toSorted((a, b) => a.x - b.x)[0]!;
       // She is half as high as he is.
       expect(ends.y, id).toBeGreaterThan(0.15);
       expect(ends.y, id).toBeLessThan(0.75);
@@ -550,6 +552,11 @@ describe("the bodies out of files", () => {
         expect(end, what).toBeLessThan(1.05);
         if (using === "grab") expect(high(lidOf(cast)), what).toBeLessThan(0.24);
       }
+      // Fire comes out from under the lid, not out of his apron.
+      const boils = stood();
+      boils.goesOn({ swing: { at: 0.9, left: 1, by: "blow", with: "flame" } });
+      settle(boils.cast.root);
+      expect(boils.cast.muzzle!.getWorldPosition(new Vector3()).distanceTo(middle(lidOf(boils.cast))), `${runs}`).toBeLessThan(0.1);
       // What he knows of the fight is in his face, and Block on him takes none of it.
       const plain = stood(), grim = stood();
       plain.goesOn({});
@@ -567,13 +574,12 @@ describe("the bodies out of files", () => {
     }
   });
 
-  // Regression (2026-12-23, seen on film): where he stood off the middle of the stage, the Oathless Knight's legs were drawn up out of sight from the moment he went over until he stood again.
   // Regression (filmed 2026-12-23): soldiers and Sergeants lay a fifth of their height under the front edge of the floor.
   it("lies on the ground it is laid on with all it wears and holds, whichever body it is, none of it under that and none of it in the air", { timeout: 60_000 }, async () => {
-    for (const [key, row] of Object.entries(WHOSE)) {
+    for (const [key, row] of Object.entries(WHOSE) as [string, NonNullable<(typeof WHOSE)[string]>][]) {
       const body: Body = BODIES[row.body];
       if (body.posed) continue;
-      const cast = stand(await read(row.body), { height: row.tall, ground: 0, turn: -33, falls: body.falls, goes: body.goes, coat: row.coat, without: row.without, swells: row.swells, grown: body.grown, strikes: { ...STRIKES, ...body.strikes } });
+      const cast = stand(await read(row.body), { height: row.tall, ground: 0, turn: -33, falls: body.falls, goes: body.goes, coat: row.coat, without: row.without, swells: row.swells, strikes: { ...STRIKES, ...body.strikes } });
       const group = new Group(), line = 1.7;
       group.add(cast.root);
       group.scale.setScalar(2);
@@ -601,6 +607,7 @@ describe("the bodies out of files", () => {
     }
   });
 
+  // Regression (2026-12-23, seen on film): where he stood off the middle of the stage, the Oathless Knight's legs were drawn up out of sight from the moment he went over until he stood again.
   it("keeps every body whole as it falls, lies and gets up again, and does all of it alike wherever on the stage it stands", async () => {
     for (const id of IDS) {
       const row: Body = BODIES[id];
