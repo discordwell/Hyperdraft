@@ -133,7 +133,16 @@ check: try {
   await press(game().locator('[data-do=end]')); await rest(); await page.waitForTimeout(1500); await agree('after the turn'); await shot('turn')
   await drawer(true); await press(title('tutorial')); await lesson('in a fight'); await shot('fight-again')
   const stood = JSON.stringify(await saved())
-  await page.reload(); await title('continue').waitFor(); await page.waitForTimeout(600); { const said = await title('continue').innerText(); must(/^Continue\s+Act 1,.* \d+ hull$/.test(said), `the title says of the saved run: ${said}`) } await lit('continue', ['continue', ...WAYS]); await shot('title-saved'); await press(title('continue')); await there(); await page.waitForTimeout(2500)
+  await page.reload(); await title('continue').waitFor(); await page.waitForTimeout(600); { const said = await title('continue').innerText(); must(/^Continue\s+Act 1,.* \d+ hull$/.test(said), `the title says of the saved run: ${said}`) } await lit('continue', ['continue', ...WAYS]); await shot('title-saved')
+  // Another run while one is saved: the same button asks once more, nothing moves, and it can be taken back
+  const kept = await page.evaluate(() => localStorage.getItem('yard.broadside.save')), way = title('new-regular'), asks = () => page.locator('[data-asks]').count()
+  { const places = () => page.locator('.sa-title :is(button,h1)').evaluateAll((e) => e.map((q) => { const r = q.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(' ') }).join()), stands = await places()
+    await press(way); await page.waitForTimeout(500); const said = await way.innerText(); must((await asks()) === 1 && /Act \d.* \d+ hull/.test(said), `asked for another run, the button says: ${said}`); must((await places()) === stands, 'something moved as it asked'); await shot('title-asks')
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200); must(!(await asks()), 'Escape did not take it back')
+    await press(way); await page.waitForTimeout(500); if (phone) await page.touchscreen.tap(420, 20); else await page.mouse.click(420, 20); await page.waitForTimeout(200); must(!(await asks()), 'a press beside it did not take it back')
+    if (!phone) { await way.dblclick(); await page.waitForTimeout(200); must((await asks()) === 1, 'a double click began a run over the saved one'); await page.mouse.move(420, 20); await page.waitForTimeout(3600); must((await asks()) === 1, 'it went back while somebody still read it'); await page.waitForTimeout(2200); must(!(await asks()), 'the pointer went away, and it still asks') }
+    must(JSON.stringify(await saved()) === stood, 'the saved run is another one, and none was begun'); console.log('another run over the saved one is asked for twice, and can be taken back') }
+  await press(title('continue')); await there(); await page.waitForTimeout(2500)
   must(JSON.stringify(await mine()) === stood, 'the run did not open where it stood'); await shot('again')
   if ((await mine()).place === 'fight') { await press(game().locator('[data-do=end]')); await rest(); await page.waitForTimeout(800); await agree('after a turn of the opened run') }
   // the fight to its end, however it ends: then the page of the next stop is there, or the last page of the run
@@ -145,15 +154,8 @@ check: try {
   await page.waitForTimeout(1000); await shot('after-the-fight'); await agree('after the fight')
   must(await T((end) => (end ? !document.querySelector('.tb-panel').hidden : [...document.querySelectorAll('.road')].some((e) => !e.hidden && e.offsetHeight > 0)), !!after.end), 'nothing came after the fight'); console.log(`after the fight: ${after.end ? 'the run is over' : `stop ${after.at}, ${after.hull} hull`}`)
   await drawer(); await shot('menu'); await press(title('to-title')); await title(after.end ? 'new-hard' : 'continue').waitFor()
-  // Another run while one is saved: the same button asks once more, nothing moves, and it can be taken back
-  if (!after.end) {
-    const places = () => page.locator('.sa-title :is(button,h1)').evaluateAll((e) => e.map((q) => { const r = q.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(' ') }).join()), asks = () => page.locator('[data-asks]').count(), was = JSON.stringify(await saved()), stood = await places(), way = title('new-regular')
-    await press(way); await page.waitForTimeout(500); const said = await way.innerText(); must((await asks()) === 1 && /Act \d.* \d+ hull/.test(said), `asked for another run, the button says: ${said}`); must((await places()) === stood, 'something moved as it asked'); await shot('title-asks')
-    await page.keyboard.press('Escape'); await page.waitForTimeout(200); must(!(await asks()), 'Escape did not take it back')
-    await press(way); await page.waitForTimeout(500); if (phone) await page.touchscreen.tap(420, 20); else await page.mouse.click(420, 20); await page.waitForTimeout(200); must(!(await asks()), 'a press beside it did not take it back')
-    if (!phone) { await way.dblclick(); await page.waitForTimeout(200); must((await asks()) === 1, 'a double click began a run over the saved one'); await page.mouse.move(420, 20); await page.waitForTimeout(3200); must(!(await asks()), 'the pointer went away, and it still asks') }
-    must(JSON.stringify(await saved()) === was, 'the saved run is another one, and none was begun')
-    await press(way); await page.waitForTimeout(500); await press(way); await there(); await page.waitForTimeout(1500); const now = await saved(); must(now.hard === 'regular' && now.at === 0 && !now.log.length, 'the second press began no run')
-  }
+  // The run that was put by is saved again, however that fight ended: the second press gives it up, and a run on Regular begins
+  await page.goto(`${address}wiki/index.html`); await page.evaluate((s) => localStorage.setItem('yard.broadside.save', s), kept); await page.goto(address); await title('continue').waitFor(); await page.waitForTimeout(600)
+  await press(way); await page.waitForTimeout(500); must((await asks()) === 1, 'it did not ask for another run'); await press(way); await there(); await page.waitForTimeout(1500); { const now = await saved(); must(now.hard === 'regular' && now.at === 0 && !now.log.length, 'the second press began no run') }
   await over(); console.log(`holds: ${phone ? 'by touch at 844 by 390' : 'at 1728 by 934'}, a run began, a card was laid, taken back and laid, a turn ended, the page was read again and the run went on, no error`)
 } catch (e) { console.error(e.message, errors.length ? `\nThe page said:\n${errors.join('\n')}` : ''); process.exitCode = 1 } finally { await browser.close(); server.close() }
