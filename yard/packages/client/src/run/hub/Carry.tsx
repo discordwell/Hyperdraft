@@ -12,6 +12,7 @@ import { usePace } from "../../shared/app/pace.ts";
 import type { Frame } from "../../shared/layout/screens.ts";
 import { dayStill } from "../../shared/ui/His.tsx";
 import { officeNow } from "./city.ts";
+import { mapRect } from "./CityMap.tsx";
 import type { HisAt } from "./HisGoes.tsx";
 import { HisGoes } from "./HisGoes.tsx";
 import { inPic, officeRect } from "./Office.tsx";
@@ -58,10 +59,16 @@ export function Carry(props: { readonly place: Place; readonly his: HisAt; reado
   if (seen !== now) setNow(seen);
   const way = seen.way;
   useHold(way === null ? null : lasts(way) * pace, () => setNow((n) => ({ ...n, way: null })), way);
-  const { size } = props.frame;
   const pic = officeRect(props.frame);
   const wall = inPic(pic, officeNow().wallMap);
-  const onWall = { "--wall": `translate(${pic.x + wall.x}px, ${pic.y + wall.y}px) scale(${wall.w / size.w}, ${wall.h / size.h})` } as CSSProperties;
+  // The painted map comes to lie on the wall's own, roof on roof; what the page has beside the painting stays behind.
+  const map = mapRect(props.frame);
+  const k = { x: wall.w / map.w, y: wall.h / map.h };
+  const beside = { x: Math.max(0, map.x), y: Math.max(0, map.y) };
+  const onWall = {
+    "--wall": `translate(${pic.x + wall.x - map.x * k.x}px, ${pic.y + wall.y - map.y * k.y}px) scale(${k.x}, ${k.y})`,
+    ...(beside.x + beside.y > 0 ? { clipPath: `inset(${beside.y}px ${beside.x}px)` } : {}),
+  } as CSSProperties;
   // Whoever has had his answer is not in the run any more: his page leaves as it last stood.
   const stood = useRef(new Map<Place, ReactNode>());
   const pages = (way === null ? [props.place] : [way.under, way.sheet]).map((p) => {
