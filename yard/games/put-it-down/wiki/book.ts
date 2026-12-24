@@ -1,7 +1,8 @@
 // What the frame of the wiki in the game is filled with (packages/shell/src/wiki/frame/), read out of the rules: `wiki/entries.json` beside the page.
 // build.ts writes it. It is no entries.ts by name: that file tells the shell's build to make the entries out of a pack of core's, and this game's rules are its own.
 
-import { type Address, type CardEntry, type Course, type Entries, type EventEntry, type FightEntry, type FoeEntry, type Marked, type RelicEntry, type Row, type Step, type TurnSign, type WordEntry, noEntries } from "../../../packages/wiki/src/entries.ts";
+import { type Address, type Ask, type CardEntry, type Course, type Entries, type EventEntry, type FightEntry, type FoeEntry, type Marked, type RelicEntry, type Row, type Step, type TurnSign, type WordEntry, noEntries } from "../../../packages/wiki/src/entries.ts";
+import { type AskPage, questionLine } from "../../../packages/wiki/src/registry.ts";
 import { type Named, foeGoal, markerOf, nameGoal, wordGoal } from "../../../packages/wiki/src/made/mark.ts";
 import { MORNING, TURN_MINUTES, book } from "../content/index.ts";
 import { ARTIFACTS } from "../content/artifacts.ts";
@@ -15,6 +16,7 @@ import { GROUPS, KINDS, LATER, everySo, laterOn } from "../fight/foes.ts";
 import { meansOf, willOf } from "../fight/means.ts";
 import { hints } from "./hints.ts";
 import { ASKS, DOES, STEP, ask, slidesOf } from "./pages.ts";
+import { QUESTIONS } from "./questions.ts";
 import { terms } from "./terms.ts";
 
 const TITLE = ask.title;
@@ -178,6 +180,12 @@ const SIGNS: Readonly<Record<string, string>> = {
 const rest = (book.rest ?? []).filter((r) => RESTS[r.id] !== undefined).map((r) => mark(`${RESTS[r.id]}: ${words.words(r.does)}`));
 const said = new Map(fights.flatMap((f) => f.rows).flatMap((r) => [r.regular, ...(r.hard === undefined ? [] : [r.hard])]).flatMap((c) => c.turns).flatMap((t) => t.signs).map((s) => [s.sign, s.say]));
 
+/** The page's own lines: the questions it answers stand among `asks`. */
+const linesOf = (p: AskPage): readonly string[] => ((asked) => p.text.split("\n").filter((l) => !asked.has(l)))(new Set((p.questions ?? []).map(questionLine)));
+/** Where a question stands here: a crate is a word and no person, and what is asked of the building stands at the stop it is of. */
+const AT_A_STOP: Readonly<Record<string, Address>> = { "minutes-are-money": "s:shop", "one-open-door": "s:shop", "whole-floor-pays": "s:hard", "stairs-once": "s:unknown" };
+const standsOn = (on: string, id: string): Address => (on === "e:crate" ? "t:crate" : on === "u:map" ? (AT_A_STOP[id] ?? "s:fight") : (on as Address));
+
 export const entries: Entries = {
   ...noEntries({ id: terms.game, title: TITLE }),
   say: {
@@ -206,8 +214,11 @@ export const entries: Entries = {
   events: Object.entries(EVENTS).map(metOf),
   words: terms.terms.map(wordOf), wordGroups: Object.entries(AMONG).map(([id, name]) => ({ id, name })),
   signs: [...said].map(([sign, line]) => ({ sign, name: SIGNS[sign]!, line, under: "Over a head, for when the turn ends" })),
-  pages: ask.pages.filter((p) => p.kind === "rule" && p.id !== "u:map").map((p) => ({ id: p.id.slice(2), name: p.title, text: p.text.split("\n").map((l): Marked => mark(l)), ...(terms.asks?.[p.id] === undefined ? {} : { asks: terms.asks[p.id]! }) })),
-  asks: Object.entries(hints.helps).map(([id, a]) => ({ id: `helps-${id}`, on: `e:${id}` as const, q: `What helps against ${low(KINDS[id]!.name)}?`, a: mark(a, `e:${id}`) })),
+  pages: ask.pages.filter((p) => p.kind === "rule" && p.id !== "u:map").map((p) => ({ id: p.id.slice(2), name: p.title, text: linesOf(p).map((l): Marked => mark(l)), ...(terms.asks?.[p.id] === undefined ? {} : { asks: terms.asks[p.id]! }) })),
+  asks: [
+    ...Object.entries(QUESTIONS).flatMap(([on, those]) => those.map(({ id, q, a, also }): Ask => ((to) => ({ id, on: to, q, a: mark(a, to), ...(also === undefined ? {} : { also }) }))(standsOn(on, id)))),
+    ...Object.entries(hints.helps).map(([id, a]): Ask => ({ id: `helps-${id}`, on: `e:${id}`, q: `What helps against ${low(KINDS[id]!.name)}?`, a: mark(a, `e:${id}`) })),
+  ],
   plans: ways.map((w) => ({ name: w.name, text: w.lines.map((l) => mark(l)), group: w.group, begins: [...(w.cards ?? []).map((c): Address => `c:${c}`), ...(w.relics ?? []).map((r): Address => `r:${r}`)] })),
   mistakes: hints.mistakes.map((m, i) => (([head, text]) => ({ head, text: mark(text), pic: `mover/${LOOKS[i % LOOKS.length]}` }))(parted(m))),
 };

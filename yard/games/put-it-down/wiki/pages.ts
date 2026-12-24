@@ -1,20 +1,22 @@
 // The wiki's pages, made from the data the rules read: a new card, artifact or foe has its page the day it is written.
 // The build writes them beside the page (wiki/ask.json), for whoever asks the site a question, and build.ts makes the wiki's own page. What RULES opens
-// is book.ts, which takes its words from here.
+// is book.ts, which takes its words from here. The questions a page answers (questions.ts) stand under its lines, and in its text each is a line too,
+// which is what the ask reads.
 
-import type { AskFile, AskKind, AskPage } from "../../../packages/wiki/src/registry.ts";
+import { type AskFile, type AskKind, type AskPage, questionLine } from "../../../packages/wiki/src/registry.ts";
 import { ARTIFACTS } from "../content/artifacts.ts";
 import { NAMES, STOPS, WAY, words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
 import type { Kind, Way } from "../fight/foes.ts";
 import { CAGE, KINDS, RISES, TRIPS, everySo } from "../fight/foes.ts";
 import { CLINGS, PLAYS } from "../fight/beam.ts";
+import { QUESTIONS } from "./questions.ts";
 import { terms } from "./terms.ts";
 
 const page = (kind: AskKind, id: string, title: string, lines: readonly string[]): AskPage => {
-  const text = lines.join("\n");
-  const links = kind === "term" ? [] : terms.terms.filter((t) => (t.forms ?? [t.name]).some((f) => new RegExp(`\\b${f}\\b`).test(text))).map((t) => `t:${t.id}`);
-  return { id, kind, title, text, links, ...(kind === "term" ? { short: lines[0] ?? "" } : {}) };
+  const said = lines.join("\n"), questions = QUESTIONS[id], text = [said, ...(questions ?? []).map(questionLine)].join("\n");
+  const links = kind === "term" ? [] : terms.terms.filter((t) => (t.forms ?? [t.name]).some((f) => new RegExp(`\\b${f}\\b`).test(said))).map((t) => `t:${t.id}`);
+  return { id, kind, title, text, links, ...(questions && { questions }), ...(kind === "term" ? { short: lines[0] ?? "" } : {}) };
 };
 
 /** What each way of being is: the line that tells him from everybody else first, and what he does when the turn ends at the latest second. */
@@ -49,7 +51,7 @@ const costs = (id: string, cost: number | null): string => (cost === null ? "" :
 const pages: readonly AskPage[] = [
   page("rule", "u:fight", "A fight", ["A turn begins with the piano level and everybody on it. Your keys put people and things where you want them: along the lid, into the middle, a crate behind them.", "Then you pull one end down, as far as you like. Whoever can't hold on slides, and each place takes off as much as it slopes. The numbers show what will be left before you let go. Somebody is thrown once a turn.", "When you end the turn, they do what the signs over their heads say, whoever fell gets on again, and the two lift the piano level. Each weight that nobody carries breaks a rung, and so does each rung an end hung low that nobody has the strength to lift.", "It is won when nobody on this floor wants it put down any more, and lost when no rung is left.", "The keys left in your hand go on the discard pile, and you draw new ones."]),
   page("rule", "u:key", "A key", ["What you hold in your hand and play are keys of the piano. The black keys on one are what it costs: his at its left, hers at its right. Each of them has 2 to spend every turn.", "One that can't be played now lies pressed down, and says why where you point at it."]),
-  page("rule", "u:undo", "UNDO", ["Takes back what you did last, as often as you like, until something hidden is shown: a key drawn, a turn ended, a stop come to."]),
+  page("rule", "u:undo", "UNDO", ["Takes back what you did last, as often as you like. On Regular it goes all the way back to the beginning of the run. On Hard it goes back until something hidden is shown: a key drawn, a turn ended, a stop come to."]),
   page("rule", "u:map", WAY.name, Object.values(STOPS).map((s) => `${s.name}: ${s.says}`)),
   ...terms.terms.map((t) => page("term", `t:${t.id}`, t.name, t.page)),
   ...Object.keys(CARDS).map((id) => {
@@ -57,7 +59,7 @@ const pages: readonly AskPage[] = [
     return page("card", `c:${id}`, now.name, [`${costs(id, now.cost)}${now.text}`, ...(up === null ? [] : [`${now.name}+: ${costs(id, up.cost)}${up.text}`])]);
   }),
   ...Object.keys(ARTIFACTS).map((id) => page("trophy", `r:${id}`, NAMES[id] ?? id, [words.artifactWords(id)])),
-  ...Object.entries(KINDS).map(([id, k]) => page("foe", `e:${id}`, k.name, [...(k.way === "lift" ? [] : [`${k.thing ? "" : `Wants it ${k.want}. `}Weighs ${k.weight}.${k.grip < 9 ? ` ${slidesOf(k)}` : ""}`]), ...(id === "cage" ? STEP : [DOES[k.way].join(" ")])])),
+  ...Object.entries(KINDS).map(([id, k]) => page("foe", `e:${id}`, k.name, [...(k.way === "lift" ? [] : [`${k.thing ? "" : "Wants it more on every floor, and more on Hard. "}Weighs ${k.weight}.${k.grip < 9 ? ` ${slidesOf(k)}` : ""}`]), ...(id === "cage" ? STEP : [DOES[k.way].join(" ")])])),
 ];
 
 export const ask: AskFile = { v: 1, game: terms.game, title: "Put It Down", relic: ["thing on the lid", "things on the lid"], build: "1", pages };

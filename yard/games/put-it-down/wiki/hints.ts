@@ -8,7 +8,7 @@ export const hints: Hints = {
   play: [
     "On every floor people stand on the piano and want it put down. The number over a head says how much. At 0 he goes home, and when nobody is left on it and nobody behind the doors, you go on up.",
     "In a turn you play keys to put people and crates where you want them. Then you pull one end down, and they slide. Each place takes off as much as the piano slopes.",
-    "You have one pull a turn that moves somebody. While everybody holds on, pulling is free.",
+    "You have one pull a turn that moves somebody or a crate. While nothing moves, pulling is free.",
     "When the turn ends whoever fell gets on again, most of them where they fell. All that weighs on an end has to be carried there, and so has each rung it hangs low. What nobody carries breaks a rung.",
     "Rungs are your health for the whole run. Minutes are your money: open doors, resting and offers take them.",
     "After a floor you take a new key. At the top of the way waits the lift, in one of two ways. Either it goes down when enough people have fallen into it, or it hangs too low, and takes her end up a rung at a time.",
@@ -28,9 +28,9 @@ export const hints: Hints = {
     "You shove somebody into an empty place. Shove him into the next one, and both of them lose.",
     "You put the crate at the end you pull down. It drops off and hits nobody on the lid. Put it at the other end.",
     "You keep black keys for later. What is not spent when the turn ends is gone.",
-    "You want everybody off the piano. Somebody who sits in the middle weighs on neither end.",
+    "You want everybody off the piano. Somebody who sits right in the middle weighs on neither end.",
     "You take no new keys. The first ten alone seldom get to the lift: take one after nearly every floor, and most of them for the same way to win.",
-    "You forget UNDO. It takes back pulls and keys until you draw a key or end the turn.",
+    "You forget UNDO. It takes back pulls and keys, and on Regular whole turns too.",
   ],
   helps: {
     sitter: "Throw him off early. He grows heavier each turn he sits, and is as light as he came once he has fallen.",
