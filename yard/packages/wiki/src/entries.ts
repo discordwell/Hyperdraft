@@ -212,8 +212,8 @@ export type RelicEntry = Entry & {
   readonly exact?: readonly Marked[];
 };
 
-/** One way through an event: what it asks, and what it gives. */
-export type Way = { readonly name: string; readonly asks?: Marked; readonly gives: Marked };
+/** One way through an event: what it asks, what it gives, and where it leads (whom one then fights, what follows from it later). */
+export type Way = { readonly name: string; readonly asks?: Marked; readonly gives: Marked; readonly leads?: readonly Address[] };
 
 export type EventEntry = Entry & {
   /** The kind of event it is, by the id of `Entries.eventKinds`. */
@@ -457,6 +457,7 @@ export function entryFaults(e: Entries): string[] {
   for (const v of e.events) {
     const where = `v:${v.id}`;
     texts(where, v.text, ...(v.ways ?? []).flatMap((w) => [w.asks, w.gives]));
+    leads(where, (v.ways ?? []).flatMap((w) => w.leads ?? []));
     if (!kinds.has(v.kind)) out.push(`${where}: no kind of event has the id ${v.kind}`);
     if (v.text === undefined && (v.ways ?? []).length === 0) out.push(`${where}: says neither what it does nor what one can choose`);
   }
