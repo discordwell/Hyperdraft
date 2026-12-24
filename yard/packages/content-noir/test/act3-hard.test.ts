@@ -105,17 +105,16 @@ describe("whoever comes into a case of Act 3 later, on Hard", () => {
     expect([said([]), said(["league_knows"])]).toEqual(["2 Pale Crawlers come in", "2 Pale Crawlers and 1 Usher come in; then gain 2 Shaken"]);
   });
 
-  it("can come to make a move that is shown at the door and stopped before it bites: the lamp in The Midnight Reading", () => {
-    const s = open("the_midnight_reading", "hard");
-    const told = end(game, s);
-    const v = observe(game, told).screen;
-    const first = v.view === "encounter" ? v.scene.tell?.arrivals[0]?.first : undefined;
-    expect([first?.action, first?.stop?.symbol]).toEqual(["holds_the_lamp_on_you", "boot"]);
+  it("can come to make a move that is shown at the door and stopped before it bites: the lamp in Every Death in Harrow", () => {
+    const door = (x: GameState) => { const v = observe(game, x).screen; return v.view === "encounter" ? v.scene.tell?.arrivals[0]?.first : undefined; };
+    // The Recorder says nothing on turn 1, so his callers come on their own turn.
+    let told = edit(open("every_death_in_harrow", "hard"), (x) => { of(x, "penhallow").intent = null; });
+    for (let n = 0; n < 8 && door(told) === undefined; n++) told = end(game, told);
+    expect([door(told)?.action, door(told)?.stop?.symbol]).toEqual(["holds_the_lamp_on_you", "boot"]);
     const lit = end(game, told);
-    expect([enc(lit).player.statuses.exposed, of(lit, "lamplighter").intent?.action]).toEqual([0, "holds_the_lamp_on_you"]);
-    // Shown on turn 3, made as it ends, and it bites on turn 4.
+    expect([enc(lit).player.statuses.exposed, enc(lit).enemies.at(-1)?.intent?.action]).toEqual([0, "holds_the_lamp_on_you"]);
+    // Shown on his first turn, made as it ends, and it bites on the next.
     expect(enc(end(game, lit)).player.statuses.exposed).toBe(2);
-    expect(of(end(game, end(game, open("the_midnight_reading", "regular"))), "usher")).toBeDefined();
   });
 
   it("never comes with a blow", () => {
@@ -134,8 +133,8 @@ const felled = (kase: string, difficulty: "hard" | "regular", who: string, gone:
 
 describe("a room with nobody left who would hit you, on Hard (core `WaveDef.ifQuiet`)", () => {
   const seesComing = (s: GameState): string | null => { const v = observe(game, s).screen; return v.view === "encounter" ? v.scene.tell?.text ?? null : null; };
-  it("is not left to you: in The Midnight Reading, with only the reader standing, the Lamplighter comes in with your next turn and is told at once", () => {
-    const [hard, regular] = (["hard", "regular"] as const).map((d) => felled("the_midnight_reading", d, "usher", ""));
+  it("is not left to you: in Every Death in Harrow, with the Recorder and his lamplighter down, the next one is told at once; on Regular he comes on his turn", () => {
+    const [hard, regular] = (["hard", "regular"] as const).map((d) => felled("every_death_in_harrow", d, "penhallow", "lamplighter"));
     expect([seesComing(hard!), seesComing(regular!)]).toEqual(["1 Lamplighter comes in", null]);
     expect([of(end(game, hard!), "lamplighter") !== undefined, of(end(game, regular!), "lamplighter") !== undefined]).toEqual([true, false]);
   });
@@ -145,6 +144,25 @@ describe("a room with nobody left who would hit you, on Hard (core `WaveDef.ifQu
     expect([enc(s).enemies.length, seesComing(s)]).toEqual([0, "1 Lamplighter comes in"]);
     const next = end(game, s);
     expect([enc(next).enemies.map((e) => e.enemy), seesComing(next)]).toEqual([["lamplighter"], null]);
+  });
+});
+
+describe("The Midnight Reading's second man (core `WaveDef.hardFromTheStart`)", () => {
+  const CALLER = "lamplighter_for_the_name";
+  it("is in the room as you walk in on Hard, swings from turn 2, and nobody comes in after him; on Regular he comes in as before", () => {
+    const [hard, regular] = (["hard", "regular"] as const).map((d) => open("the_midnight_reading", d));
+    expect([hard!, regular!].map((s) => [enc(s).enemies.map((e) => e.enemy), enc(s).waves.length])).toEqual([[["usher", "guy_merrill", CALLER], 0], [["usher", "guy_merrill"], 1]]);
+    const next = end(game, hard!);
+    expect([next.run.hp, of(next, CALLER).intent?.action]).toEqual([500, "comes_for_the_name"]);
+  });
+
+  it("is stopped by the lips the first step asks for: the card on the air is a symbol on the step or a turn without him", () => {
+    const s = end(game, open("the_midnight_reading", "hard"));
+    const read = enc(s).piles.hand[0]!.uid as CardUid;
+    const placed = (x: GameState) => progressSteps(enc(x).progress)[0]!.placed;
+    const step = end(game, s, [read]), stop = end(game, act(game, s, { t: "answer", enemy: of(s, CALLER).uid, card: read }).state);
+    expect([placed(step) - placed(s), placed(stop) - placed(s)]).toEqual([1, 0]);
+    expect(stop.run.hp - step.run.hp).toBe(22);
   });
 });
 
