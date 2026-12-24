@@ -13,6 +13,9 @@ import { packWith } from "./helpers/fight.ts";
 import type { Row } from "./helpers/water.ts";
 import { played } from "./helpers/water.ts";
 
+/** A deck to draw five from and more. */
+const DEEP = ["scraps", "scraps", "scraps", "scraps", "scraps", "scraps", "scraps", "scraps", "scraps", "scraps"];
+
 const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   // ---- the starter
   grouper: [[{ floor: ["grouper"], hand: ["nip", "scraps", "little-fry"] }, (w) => w.cast("nip", { at: "hunter" }).cast("scraps").cast("little-fry").end([["grouper", "s"]]), { dealt: 2 + 5 }]],
@@ -38,6 +41,10 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ floor: ["krill", "fry", "fry"] }, (w) => w.end([["krill", "s"], ["fry", "s"], ["fry", "s"]]), { dealt: 3 + 1 + 1 }],
   ],
   lanternfish: [[{ hand: ["false-bottom", "lanternfish", "comb-jelly"] }, (w) => w.cast("false-bottom").cast("lanternfish").end().rise("lanternfish").cast("lanternfish"), { dealt: 2, floor: ["lanternfish 3/3"] }]],
+  "homesick-eel": [
+    [{ floor: ["homesick-eel"], hand: ["pilotfish"], home: ["wreckfish"] }, (w) => w.board("homesick-eel", "pilotfish").act("homesick-eel", { name: ["wreckfish"] }).end([["homesick-eel", "g>h"]]), { hurt: 0, also: (w) => expect(w.hand).toContain("wreckfish") }],
+    [{ floor: ["homesick-eel"], home: ["wreckfish"] }, (w) => w.act("homesick-eel", { name: ["wreckfish"] }), { also: (w) => expect(() => w.end([["homesick-eel", "g>h"]])).toThrow("refused") }],
+  ],
   "little-fry": [[{ floor: ["grouper"], hand: ["little-fry", "krill", "comb-jelly", "spawning-run"], deck: ["nip"] }, (w) => w.cast("little-fry").cast("krill"), { floor: ["grouper 3/3", "fry 1/1", "krill 1/1", "fry 1/1"], hand: ["comb-jelly", "nip", "spawning-run"], paid: 2 }]],
   moray: [
     [{ floor: ["sea-cucumber"], hand: ["moray"], food: 4 }, (w) => w.cast("moray"), { dealt: 2 }],
@@ -305,6 +312,12 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ floor: ["trench-amphipod"], hand: ["carry-stones"], sources: ["hot-seep", "source-glow"], food: 2 }, (w) => w.cast("carry-stones", { name: ["hot-seep", "source-glow"] }).cast("hot-seep").cast("source-glow"), { dealt: 6, floor: ["trench-amphipod 4/1"] }],
   ],
   "turncoat-octopus": [[{ floor: ["turncoat-octopus"], hand: ["change-colour", "nip", "scraps"] }, (w) => w.cast("change-colour").cast("nip", { at: "hunter" }).cast("scraps").end([["turncoat-octopus", "s"]]), { dealt: 2 + 8 }]],
+  "no-vacancy": [
+    // The turn itself has drawn two.
+    [{ floor: ["strawberry-squid"], hand: ["no-vacancy"], deck: DEEP }, (w) => w.cast("no-vacancy", { name: ["place 3", "place 4", "place 5", "place 6"] }).end([["strawberry-squid", "s"]]), { dealt: 2 + 4 }],
+    [{ hand: ["nine-brains", "no-vacancy"], deck: DEEP }, (w) => w.cast("nine-brains").cast("no-vacancy", { name: ["place 3", "place 4", "place 5", "place 6"] }), { dealt: 1 + 4 }],
+    [{ floor: ["strawberry-squid"], hand: ["no-vacancy", "pilotfish"], deck: DEEP }, (w) => w.cast("no-vacancy", { name: ["place 2", "place 3", "place 4", "place 5", "place 6"] }).board("strawberry-squid", "pilotfish"), { floor: ["strawberry-squid 2/4"], also: (w) => expect(w.follower("strawberry-squid").guests).toHaveLength(1) }],
+  ],
   "same-again": [
     [{ hand: ["same-again", "black-water"], fight: { inks: 2 } }, (w) => w.cast("same-again").cast("black-water"), { dealt: 2 * 6 }],
     [{ hand: ["same-again", "settle"] }, (w) => w.cast("same-again").cast("settle"), { food: 6 }],

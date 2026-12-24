@@ -20,6 +20,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   // ---- Glow
   krill: "Whatever joins before it in the turn. After Spawning Run or Reef Edge it brings a fry, and each of them that strikes with it makes its Shoal bigger.",
   lanternfish: "Cards that count what joins, such as False Bottom and Comb Jelly. It can go home and join again every turn, 1 bigger each time.",
+  "homesick-eel": "The dearest card you own, which need not lie in your deck. With Pilotfish aboard it fetches one and still guards.",
   "little-fry": "Krill, Comb Jelly and Spawning Run, which all want something to have joined first. It is a trick too, so Bosun hits harder for it.",
   moray: "A big follower that stands on your floor already, for it strikes as Moray joins and again as the turn ends. Sea Cucumber gulps before each of the two.",
   bristlemouth: "Other Bristlemouths. Three of them are 3/3 each, and with Shoal they strike together for 15.",
@@ -133,6 +134,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   coffinfish: "A turn with little to do before a turn with much. With three sources and what it holds you can cast Coelacanth.",
   "carry-stones": "Sources that do something as you lay them. Reef Edge, Drop-off and Hot Seep do it again, and Trench Amphipod doubles for each.",
   "turncoat-octopus": "Tricks that cost little. After Change Colour, Nip and Scraps it strikes for 8.",
+  "no-vacancy": "Strawberry Squid, who strikes once for each card you draw, and Nine Brains, which hits for each. Pilotfish still finds room, for a guest takes no place.",
   "same-again": "Black Water, which then hits twice for every ink, and Leftovers, which drops 6 food.",
   "black-water": "An ink every turn. After three of them it is 9 damage for 2 mana, and with Same Again before it 18.",
   "vampire-squid": "An ink of Heat, which each kin then takes twice, and one of Drift, which brings two ghosts. False Bottom hits for both.",
