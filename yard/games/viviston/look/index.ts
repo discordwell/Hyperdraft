@@ -35,7 +35,7 @@ export const whale: HerBody = {
   shard(g, n, long, of) {
     /* a tether is all strands: hands that haul on it break nothing off */ if (of === 'cable') return true;
     const spars = of !== undefined && shipOf(of, 0)?.glass !== undefined, /* no metal comes off stone, and not much of it (asked for so, 2026-12-24) */ stone = of !== undefined && shipOf(of, 0)?.stiff === true; if (stone && n > 2) return true; const name = stone ? STONE : spars ? SHEET : 'splinters', im = pieces.get(name);
-    if (im === undefined) { pieces.set(name, null); void import('./art.ts').then(async (m) => { pieces.set(name, await m.picture(name)); }); } if (im == null) return false;
+    if (im === undefined) { pieces.set(name, null); void import('./art.ts').then(async (m) => { pieces.set(name, await m.picture(name)); }); } if (im == null) return /* before their picture is there no plates fly off stone in their stead */ stone;
     if (stone) { chip(g, im, n, 0.5 * long); return true; }
     if (spars) { /* where it breaks its own long ones fly already (parting.ts) */ if (n < 4) splinter(g, im, n, 1.25 * long); return true; }
     const [x, y, w, h] = SPLINTERS[n % SPLINTERS.length]!, k = long / w; g.drawImage(im, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); return true;
@@ -77,7 +77,7 @@ export const wayOf = (kind: string): Way | null => (wanted ? (shipOf(kind, 0)?.w
 
 /** The ships of the Melk are corvettes; the others, and all that is no picture, as before. */
 export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
-  const over = canvas(); host.append(over); let it: Hulls | null = null, size: Parameters<Hulls['size']> | null = null, last: Parameters<Hulls['draw']> | null = null, late = true;
+  const over = canvas(); over.dataset['ships'] = ''; host.append(over); let it: Hulls | null = null, size: Parameters<Hulls['size']> | null = null, last: Parameters<Hulls['draw']> | null = null, late = true;
   /* it is told whose ships these are, and that is known with the first picture */ let told = (): void => undefined; const first = new Promise<void>((done) => (told = done));
   void Promise.all([theShips(), first]).then(async ([m]) => { it = await m.corvettesOn(over, hulls, [...new Set(last?.[0].map((q) => q.kind))]); if (size !== null) it.size(...size); if (last !== null) it.draw(...last); }, (e: unknown) => { late = false; console.warn('the corvettes did not come', e); });
   const now = (): Hulls => it ?? hulls;
@@ -93,7 +93,7 @@ export async function broken(kind: string, w: number, h: number): Promise<string
   const all = shipOf(kind, 0); if (all === null) return null; const s = all.half ?? all;
   const { picture } = await import('./art.ts'), names = wreckage(s), got = new Map(await Promise.all(names.map(async (n) => [n, await picture(n)] as const))), { paintWreck } = await import('./hull.ts');
   /** Painted `long` from end to end, `x`, `y` out of the middle of a sheet. */
-  const sheet = (wide: number, high: number, long: number, x: number, y: number): CanvasRenderingContext2D => { const g = Object.assign(document.createElement('canvas'), { width: Math.round(wide), height: Math.round(high) }).getContext('2d')!; g.imageSmoothingQuality = 'high'; g.translate(wide / 2 + x, high / 2 + y); g.rotate(-0.22); paintWreck(g, (name) => got.get(name)!, s, long); return g; };
+  const sheet = (wide: number, high: number, long: number, x: number, y: number): CanvasRenderingContext2D => { const g = Object.assign(document.createElement('canvas'), { width: Math.round(wide), height: Math.round(high) }).getContext('2d')!; g.imageSmoothingQuality = 'high'; g.translate(wide / 2 + x, high / 2 + y); g.rotate(/* what is left of a level ship lies level as well (asked for so, 2026-12-24) */ s.level === true ? 0 : -0.22); paintWreck(g, (name) => got.get(name)!, s, long); return g; };
   // All of it is in the picture, with its own torn edge: first it is seen how much room it takes (asked for so, 2026-12-23).
   const L = 200, dots = sheet(2 * L, 2 * L, L, 0, 0).getImageData(0, 0, 2 * L, 2 * L).data, seen = [2 * L, 0, 2 * L, 0] as [number, number, number, number];
   for (let y = 0, i = 3; y < 2 * L; y++) for (let x = 0; x < 2 * L; x++, i += 4) if (dots[i]! > 12) { seen[0] = Math.min(seen[0], x); seen[1] = Math.max(seen[1], x + 1); seen[2] = Math.min(seen[2], y); seen[3] = Math.max(seen[3], y + 1); }

@@ -283,7 +283,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
         // Its empty frame still stands.
         const broke = born.get(q.id); if (broke !== undefined && !calm && now - broke.t < broke.holds) continue;
         // What is left of it lies at first where it lay in the ship, and comes away from the rest.
-        const s = ship(q), p = born.get(q.id), on = p === undefined || calm ? 1 : isBeaten(s.left) ? soft(0.1, 1.2, now - p.t) : soft(0, 0.55, now - p.t - p.holds), { w } = leftOf(s), hangs = TURN + q.lean + 0.5 * (hash(q.id) - 0.5), lies = hangs + (DOWN - hangs) * soft(0.1, 0.9, q.into?.way ?? 0), k = ((q.r * s.long.far) / s.w) * (typeof s.left === 'string' ? CRUSHED : s.left.kept ?? BOW);
+        const s = ship(q), p = born.get(q.id), on = p === undefined || calm ? 1 : isBeaten(s.left) ? soft(0.1, 1.2, now - p.t) : soft(0, 0.55, now - p.t - p.holds), { w } = leftOf(s), hangs = TURN + q.lean + 0.5 * (hash(q.id) - 0.5), lies = hangs + (/* a block of stone has no bow, and stands there level (asked for so, 2026-12-24) */ (s.level === true ? 0 : DOWN) - hangs) * soft(0.1, 0.9, q.into?.way ?? 0), k = ((q.r * s.long.far) / s.w) * (typeof s.left === 'string' ? CRUSHED : s.left.kept ?? BOW);
         // As it tore its bow hung down; where that was `breaks` has said.
         const was = p === undefined ? { turn: lies, k } : { turn: p.turn - bends(p), k: p.k };
         g.save(); if (q.into !== undefined) opening(q.into); g.setTransform(d, 0, 0, d, q.at.x * d, q.at.y * d); g.rotate(was.turn + (lies - was.turn) * on); g.globalAlpha = q.alpha; paintWreck(g, art, s, w * (was.k + (k - was.k) * on)); g.restore();
