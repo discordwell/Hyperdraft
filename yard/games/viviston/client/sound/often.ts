@@ -225,5 +225,5 @@ export const OFTEN = {
     },
   },
   /** A ship breaks in her hands. */
-  "hull.melk": broken("melk", 2, 1), "hull.bitaxi": broken("bitaxi", 2, 1), "hull.court": broken("court", 2, 0),
+  "hull.melk": broken("melk", 2, -0.5), "hull.bitaxi": broken("bitaxi", 2, -0.5), "hull.court": broken("court", 2, -1.5),
 } as const satisfies Record<string, Drawn>;
