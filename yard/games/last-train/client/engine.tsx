@@ -71,7 +71,7 @@ import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
-import type { AshView, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView, TurnAhead } from "./shape.tsx";
+import type { AshView, BurntBackEvent, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView, TurnAhead } from "./shape.tsx";
 import { BLOCK, berthOfPayload, layKey, liftKey, openKey, readKey } from "./shape.tsx";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
@@ -421,6 +421,19 @@ function withBoxcars(entries: readonly LogEntry[], after: Observation): readonly
   return walked(entries);
 }
 
+/** A step's log with every card that burned up in it, and is back in the hand as the next turn starts, told with the carriage it burned on (shape.tsx `BurntBackEvent`). */
+function withBurntBack(entries: readonly LogEntry[]): readonly LogEntry[] {
+  const on = new Map<number, number>();
+  const walked = (xs: readonly LogEntry[]): LogEntry[] =>
+    xs.map((x): LogEntry => {
+      if ("block" in x) return { ...x, children: walked(x.children) };
+      if (trainEvent(x) && x.ev === "burnUp" && x.about?.card !== undefined) on.set(x.about.card as number, flatcarOf(x)!);
+      const burntOn = x.e === "cardMoved" && x.to === "hand" ? on.get(x.card as number) : undefined;
+      return burntOn === undefined ? x : ({ ...x, burntOn } as BurntBackEvent);
+    });
+  return walked(entries);
+}
+
 /**
  * What a boss says as it falls for good, told just before that fall (shape.tsx `WordsEvent`), wherever in the step it
  * comes: the Devil on his horse is only thrown onto the train (`then`), and says nothing yet; nor does what a boss brought.
@@ -708,7 +721,7 @@ export const engine: Engine<Shape> = {
     for (const k of ["cars", "boarders", "lays", "pan", "riding"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
-  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBoxcars(withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner), after.inner)] as unknown as Log<LtEvent>,
+  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBurntBack(withBoxcars(withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner), after.inner))] as unknown as Log<LtEvent>,
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   // A scene between acts is said by its own pages as they come (pages.tsx `over`), not all at once with the step.

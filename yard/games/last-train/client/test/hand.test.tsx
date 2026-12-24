@@ -185,7 +185,7 @@ describe("the signs on a card too small for its words", () => {
   it("have a number that waits for something apart from one that is given", () => {
     expect(gives("graze")).toBe("guard 7, + / (guard 10)");
     expect(gives("powder_car")).toBe("hit 6, + / (hit 18)");
-    expect(gives("clinkers_rake")).toBe("(hit 9), (draw 1) / for 1, (hit 7), (draw 1)");
+    expect(gives("clinkers_rake")).toBe("(hit 9), (draw 1) / for 1, (hit 7), (heat 3)");
     expect(gives("hot_box")).toBe("heat 2, guard 6 / heat 2, (guard 2)");
     expect(gives("insurance_job")).toBe("(energy 2), (draw 2) / (energy 1), (draw 1)");
   });

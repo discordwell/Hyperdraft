@@ -131,7 +131,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Wide open",
-        text: `For ${t.wideOpen} energy more, your whole train is set alight before that pass. An alight carriage activates twice in every pass. As your next turn ends it burns up: it is destroyed, and deals ${t.burnUp} damage to every foe.`,
+        text: `For ${t.wideOpen} energy more, your whole train is set alight before that pass. An alight carriage activates twice in every pass. As your next turn ends it burns up: it is destroyed and deals ${t.burnUp} damage to every foe, and its card comes back to your hand.`,
         rules: rules("train.wide", "train.alight"),
       },
       {

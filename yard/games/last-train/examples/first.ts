@@ -2,7 +2,7 @@
 // - way-first (train.in-the-way: a carriage's hit lands on the model, a played card and a hit on every foe reach the Town);
 // - turns-end (train.turn-end: the laid card, the Highball, Runaway Boiler, the fire, the Cinder, then the foes);
 // - wide-open (train.wide: 1 energy more than a Highball, the whole train alight and through the Drag);
-// - alight-twice (train.alight: twice a pass, then destroyed as the next turn ends, 3 damage to every foe);
+// - alight-twice (train.alight: twice a pass, then destroyed as the next turn ends, 3 damage to every foe, its card back);
 // - cows-climb (train.cows: 1 more on its number for each, and onto the next carriage when theirs is destroyed);
 // - flagged-two (train.flagged: half again as much, this turn and the next);
 // - rattled-two (train.rattled: a quarter less, this turn and the next);
@@ -103,6 +103,7 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
             "held:1",
             // The Drovers go for your middle carriage, and the Headbutt's is the only one now. The next turn's pass finds no carriage.
             "loose:0@1/Butt",
+            "returned:0/Shovel",
             "run:0",
           ),
           { check: "events", id: "ash", are: ["dropped:2", "burned:1/Ash"] },
@@ -142,7 +143,7 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "alight-twice",
-    title: `Kerosene sets the Headbutt carriage alight: it activates twice in the next pass, the second a repeat, and burns up as that turn ends for ${T.burnUp} damage to every foe`,
+    title: `Kerosene sets the Headbutt carriage alight: it activates twice in the next pass, the second a repeat, and burns up as that turn ends for ${T.burnUp} damage to every foe; its card is back in your hand as the next turn starts`,
     teaches: [],
     // Model One hits Daisy and nothing else.
     setup: fightOf("a2_model", { One: 1 }, [c("Butt", "headbutt"), ...many("Brace", "brace", 4), c("Kerosene", "kerosene"), ...many("Spare", "brace", 14)]),
@@ -153,7 +154,7 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
       end(),
       { expect: [events(...acts("Butt", 1, 2), ...acts("Butt", 1, 2, [], 1), "run:1"), seen("repeats", 1), seen("flatcars.0.alight", 1), hpOf("One", ONE - 8)] },
       end(),
-      { expect: [events("burnUp:0@0/Butt", "run:0"), seen("flatcars.0.card", null), hpOf("One", ONE - 8 - T.burnUp)] },
+      { expect: [events("burnUp:0@0/Butt", "returned:0/Butt", "run:0"), seen("flatcars.0.card", null), hpOf("One", ONE - 8 - T.burnUp), { check: "canPlay", card: "Butt", is: true }] },
     ],
   },
   {
