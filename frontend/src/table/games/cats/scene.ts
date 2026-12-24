@@ -288,7 +288,7 @@ export function sendScene(room: Element | null, { sent_by, cat, does }: CatBeat,
   say(drives ? 'growl' : 'pad', { pan: panOf(x, at), theirs: foe, gain: drives ? 1 : -2 });
 }
 
-const LIT = [0, 0.16, 0.72, 1].map((offset, i) => ({ offset, filter: `drop-shadow(0 0 2px rgb(255 251 224 / ${i % 3 ? 1 : 0})) drop-shadow(0 0 ${i % 3 ? 14 : 0}px rgb(255 201 60 / ${i % 3 ? 1 : 0}))` }));
+const LIT = [0, 0.16, 0.72, 1].map((offset, i) => ({ offset, filter: `drop-shadow(0 0 2px rgb(255 251 224 / ${i % 3 ? 1 : 0})) drop-shadow(0 0 ${i % 3 ? 14 : 0}px rgb(255 201 60 / ${i % 3 ? 1 : 0}))`, ...(i % 3 ? { opacity: 1 } : {}) })); // a shade is as clear as the cat for as long
 /** A cat does something in the house it does not lie in, or has filled a bowl: it jumps up, and it and its place there (its shade, or the sign of the couch) light up together, so that everybody sees whose doing it is. */
 export function didScene(room: Element | null, { cat, side, place }: Work, at: Layout, after = 0): void {
   const does = room?.querySelector<HTMLElement>(`.cats-thing[data-thing="${cat}"]:not([data-ghost])`), there = place === 'couch' ? room?.querySelector<HTMLElement>(`.cats-sign[data-who=${side}][data-place-sign=couch]`) : catIn(room, side, cat);
