@@ -22,7 +22,7 @@ export function layout({ w, h }: Size, phone: boolean, bar: number) {
   // She can lie to the left of the first stop, where no way is.
   // The line under the bar has its own band: no stop and no way comes up into it.
   const [head, foot] = phone ? [44, 34] : [88, 46];
-  return { phone, bar, strip, city, cityX: w - city * 1.15 - (phone ? 8 : 26), foot, x: phone ? 40 : 146, y: bar + head, w: w - (phone ? 40 + 60 + city * 2 : 146 + 70 + city * 2 + 26), h: h - bar - strip - head - foot };
+  return { phone, bar, strip, city, foot, x: phone ? 40 : 146, y: bar + head, w: w - (phone ? 40 + 60 + city * 2 : 146 + 70 + city * 2 + 26), h: h - bar - strip - head - foot };
 }
 export type Layout = ReturnType<typeof layout>;
 
@@ -46,13 +46,21 @@ export const CALLED = 29;
 /** Whose ships lie beside their stop on the chart: of those she can take now. Who ends the act is that stop itself. */
 export const drawnIn = (stops: readonly SeenStop[]) => { const waits = stops.some((s) => s.group === CALLS && !s.been); return ({ group, foes, open, been, kind }: SeenStop): SeenStop["foes"] => (been ? [] : waits ? (group === CALLS ? foes : []) : kind === "boss" ? [] : open ? foes : []); };
 
-/** Where the city of the act hangs, the middle of its room, and `r`: half as high as that is. In the first act that is under the planet, where no stop ever lies: beside its top there was one under the city on two charts of three (asked for so, 2026-12-23: clear of the planet). A phone has no room under the planet: there it is under the ring, left of the planet's lower edge, and a little smaller (asked for so, 2026-12-24). */
-export const cityAt = (act: number | undefined, size: Size, l: Layout): At & { readonly r: number } => (act === 1 ? (l.phone ? { x: size.w - 118, y: size.h - 44, r: 38 } : { x: size.w - 120, y: size.h - 166, r: l.city }) : { x: l.cityX, y: l.y + l.h * (act === 2 ? 0.3 : 0.44), r: l.city });
-/** What of it nothing is to lie over: the city, and its number under it. */
-export const cityRects = (act: number | undefined, size: Size, l: Layout): readonly Rect[] => { const { x, y, r } = cityAt(act, size, l), [above, letters] = l.phone ? [3, 16] : [6, 27], foot = y + r * 0.35 + above; return [{ x, y: (y - r + above + foot) / 2, w: r * 1.175, h: r * 0.675 }, { x, y: foot + above + letters / 2 + 1, w: letters * 1.5, h: letters / 2 + 1 }]; };
+/** From how near one sees the city: a handful of lights, then the branches they hang on, then every window. */
+export type Nearness = "far" | "middle" | "near";
+/** The city of an act on the map: the middle of its picture, how wide that is, and the middle of its number. */
+export type CityHangs = At & { readonly near: Nearness; readonly w: number; readonly number: At };
+/** It comes nearer from act to act (asked for so, 2026-12-24). In the first two it hangs in the lower right corner, under the planet, where no stop and no way ever lies; a phone has no room under the planet of the first, so there it is left of that one's lower edge. On a phone it is too small in the second for more than its forty lights. In the third it stands behind the last stops. */
+export function cityAt(act: number | undefined, { w, h }: Size, l: Layout): CityHangs {
+  if (act === 3) return l.phone ? { near: "near", x: w - 262, y: 206, w: 500, number: { x: w - 30, y: h - 20 } } : { near: "near", x: w * 0.68, y: l.y + l.h * 0.52, w: w * 0.6, number: { x: w - 84, y: h - l.strip - 6 } };
+  if (act === 2) return l.phone ? { near: "far", x: w - 66, y: h - 66, w: 120, number: { x: w - 66, y: h - 14 } } : { near: "middle", x: w - 204, y: h - 159, w: 360, number: { x: w - 204, y: h - 34 } };
+  return l.phone ? { near: "far", x: w - 118, y: h - 53, w: 89, number: { x: w - 118, y: h - 16 } } : { near: "far", x: w - 120, y: h - 187, w: 197, number: { x: w - 120, y: h - 109 } };
+}
+/** What of it nothing is to lie over: its number, and the city itself while it does not stand behind all the rest. */
+export const cityRects = (act: number | undefined, size: Size, l: Layout): readonly Rect[] => { const { near, x, y, w, number } = cityAt(act, size, l); return [...(near === "near" ? [] : [{ x, y, w: w / 2, h: w * 0.287 }]), { ...number, w: l.phone ? 26 : 42, h: l.phone ? 9 : 15 }]; };
 /** The stops, the ways between them, the ships beside them, and what lies behind: the same from the act's first day to its last, but for the ships. */
 export function charted(act: number, stops: readonly SeenStop[], size: Size, l: Layout) {
-  const drawnOf = drawnIn(stops), { x: cityX, y: cityY, r: cityR } = cityAt(act, size, l);
+  const drawnOf = drawnIn(stops), city = cityRects(act, size, l);
   const place = placeOf(act, l);
   const spots = new Map(stops.map((s) => [s.id, { x: l.x + s.x * l.w, y: l.y + s.y * l.h }]));
   const between = stops.flatMap((s) => s.lanes.filter((x) => s.id < x.to).map((x) => ({ a: s.id, b: x.to, days: x.days })));
@@ -60,10 +68,10 @@ export function charted(act: number, stops: readonly SeenStop[], size: Size, l: 
   const edged = stops.map((s) => ({ id: s.id, at: spots.get(s.id) ?? { x: 0, y: 0 }, edge: badgeEdge(s.kind, drawnOf(s).length, l.phone) }));
   const moored = moor(stops.flatMap((s, i) => { const n = drawnOf(s).length, e = edged[i]; return n === 0 || e === undefined ? [] : [{ ...e, n, wide: shipsWide(s.kind, n, l.phone) }]; }), {
     stops: edged, ways, scale: l.phone ? 0.6 : 1, page: { x0: 8, x1: size.w - 8, y0: l.bar + 10, y1: size.h - (l.phone ? 6 : l.strip + 4) },
-    not: [{ x0: cityX - cityR * 1.3, x1: cityX + cityR * 1.3, y0: cityY - cityR, y1: cityY + cityR * 1.45 }, ...(l.phone ? [] : [{ x0: 40, x1: 700, y0: 0, y1: l.bar + 58 }])],
+    not: [...city.map(({ x, y, w, h }) => ({ x0: x - w - 12, x1: x + w + 12, y0: y - h - 8, y1: y + h + 8 })), ...(l.phone ? [] : [{ x0: 40, x1: 700, y0: 0, y1: l.bar + 58 }])],
   });
   // No moon stands among the ships or behind the city, and none behind Undo or in the bearing circle.
-  const drawn = [...(l.phone ? [] : [-70, 0, 70].flatMap((x) => [-40, 20, 80].map((y) => ({ x: cityX + x, y: cityY + y })))), ...[16, 40, 64].map((x) => ({ x, y: size.h - (l.phone ? 24 : 110) })), ...(l.phone ? [] : [-0.06, 0, 0.06]).flatMap((x) => [-0.06, 0, 0.06].map((y) => ({ x: size.w * 0.07 + x * size.h, y: size.h * (0.78 + y) }))), ...ways.flatMap((x) => x.fall.points), ...spots.values(), ...[...moored.values()].flatMap(({ wide, at }) => at.flatMap((c) => [-0.4, 0, 0.4].map((x) => ({ x: c.x + x * wide, y: c.y }))))];
+  const drawn = [...(l.phone ? [] : city.flatMap(({ x, y, w, h }) => [-0.7, 0, 0.7].flatMap((a) => [-0.6, 0, 0.6].map((b) => ({ x: x + a * w, y: y + b * h }))))), ...[16, 40, 64].map((x) => ({ x, y: size.h - (l.phone ? 24 : 110) })), ...(l.phone ? [] : [-0.06, 0, 0.06]).flatMap((x) => [-0.06, 0, 0.06].map((y) => ({ x: size.w * 0.07 + x * size.h, y: size.h * (0.78 + y) }))), ...ways.flatMap((x) => x.fall.points), ...spots.values(), ...[...moored.values()].flatMap(({ wide, at }) => at.flatMap((c) => [-0.4, 0, 0.4].map((x) => ({ x: c.x + x * wide, y: c.y }))))];
   return { place: kept(place, drawn, l.phone ? 14 : 24), spots, ways, moored, fine: twigs(ways, [...spots.values()], [...moored.values()].flatMap((m) => m.at), l.phone ? 0.6 : 1) };
 }
 

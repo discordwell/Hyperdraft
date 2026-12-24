@@ -158,7 +158,7 @@ export function ChartPage(props: Props) {
   const l = layout(box.size, isPhone(box), barOf(box));
   const stops = obs?.chart.stops ?? [];
   // The same chart from the act's first day to its last: where she has been changes, and where things are does not.
-  const city = cityAt(obs?.act, box.size, l), cityIs = cityRects(obs?.act, box.size, l);
+  const cityIs = cityRects(obs?.act, box.size, l);
   const seed = `${obs?.act ?? 0}/${stops.map((s) => `${s.x},${s.y}`).join()}`;
   const drawnOf = drawnIn(stops);
   const { place, spots, ways, moored, fine } = useMemo(() => charted(obs?.act ?? 1, stops, box.size, l), [seed, stops.map((s) => drawnOf(s).length).join(), l.x, l.y, l.w, l.h]);
@@ -304,6 +304,7 @@ export function ChartPage(props: Props) {
       <div className="pl" data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
         {l.phone && told}
+        <CityOnMap obs={obs} lights={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} shown={box.scale} at={cityAt(obs.act, box.size, l)} phone={l.phone} />
         <svg className="pl-ways" width={box.size.w} height={box.size.h} aria-hidden="true" data-pointed={to !== null}>
           {fine.map((d) => <path key={d} d={d} className="v-twig" />)}
           {flows.map((x) => {
@@ -325,11 +326,11 @@ export function ChartPage(props: Props) {
         {ends !== null && <b className="pl-ends" aria-hidden="true" style={{ left: ends.x, top: ends.y, fontSize: endLetters(l.phone) }}>{called}</b>}
         {calls !== null && <><i className="pl-calls" style={{ left: spot(calls.id).x, top: spot(calls.id).y }} />{!l.phone && <span className="pl-tag" data-beside={1} style={{ left: spot(calls.id).x + CALLED + 10, top: spot(calls.id).y }}><b>{stopName(calls.kind, obs.act)}</b><Days n={calls.days} /></span>}</>}
         {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} data-sails={sails !== null} style={{ left: Math.max(90, goal.x + beside * toOff(beside)), top: goal.y - (beside === 0 ? toOff(0) : 0) }}><b>{stopName(to.kind, obs.act)}</b><Days n={to.days} /></span>}
-        <CityOnMap obs={obs} lights={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} shown={box.scale} r={city.r} x={city.x} y={city.y} phone={l.phone} />
       </div>
       {feed !== null && sails === null && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}
       {trial && sails === null && !l.phone && <button type="button" className="hf-plain pl-new" data-control="title" onClick={() => send({ kind: "title" })}>{CHART.fresh}</button>}
-      <Told box={box} stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />
+      {/* She has chosen: the card would lie over the city while its lights go out (asked for so, 2026-12-24). */}
+      {sails === null && <Told box={box} stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />}
     </Page>
   );
 }

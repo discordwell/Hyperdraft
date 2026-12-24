@@ -29,6 +29,7 @@ import { columnsOf, type Free, SIGN, type Stood } from "./blow-column.ts";
 import { fine, fromUnder, hidden, inRing, noted as notes } from "./finger.ts";
 import { C, dark, type Face, NAMES, NAMES_PHONE, UNDER, drop, even, fold, font, grounded, named, palm, pitch, plated, quote, speech, standing, under, wiped, write } from "./ink.ts";
 import { city, ray } from "./city.ts";
+import type { PutsCity } from "../../look/city/on-board.ts";
 import { among, type Grasp, grasp, PLACED, sized, strewn } from "./grasp.ts";
 import { Clasps } from "./clasps.ts";
 import { ringed } from "./ring.ts";
@@ -119,7 +120,7 @@ export type Options = {
   readonly note: (what: { readonly text: string; readonly shy: boolean; readonly at: Spot & { readonly r: number; /** It speaks of a blow at this rib. */ readonly rib?: number }; readonly turn: number; readonly acts: number; readonly moving: boolean } | null) => boolean;
   readonly say: Voice;
   /** The picture of Viviston, where there is one. */
-  readonly city?: string | null;
+  readonly city?: PutsCity | null;
   readonly calm: boolean;
   /** Whether she wants the turns quick: then nothing in them takes longer for its order. */
   readonly brief?: () => boolean;
@@ -305,14 +306,12 @@ export class Stage {
   private fast = new Set<string>(); /** Seconds nobody has moved, by the real clock. Nobody sits while a turn plays: what is shown to one who does began at a hand that had no place yet (2026-12-23). */ private sat = 0; private lesson: { readonly move: Move; readonly from: number } | null = null; private said: (Line & { readonly turn: number | null }) | null = null;
   /** Why something did not go where it was put, until the next press; and where the pointer was left after a drop: until it moves it points at nothing. */
   private refusal: (Line & Refusal & { readonly spot?: Spot }) | null = null; /** Since when it stands there. */ private refusedAt = 0; private rested: Spot | null = null;
-  private readonly vista: HTMLImageElement | null;
 
   private readonly aura: Aura; /** What flies past when a boss breaks. */ private readonly past = new Past();
   private readonly host: HTMLElement;
   private readonly o: Options;
   constructor(host: HTMLElement, o: Options) {
     this.host = host; this.o = o; this.arrives = leads() && !o.calm;
-    this.vista = o.city == null ? null : Object.assign(new Image(), { src: o.city });
     const canvas = (name: string): HTMLCanvasElement => { const c = document.createElement("canvas"); c.className = name; host.append(c); return c; };
     this.back = canvas("hff-back");
     this.aura = new Aura(() => o.her.canvas());
@@ -3098,8 +3097,7 @@ export class Stage {
     this.opened = open ? (this.opened ?? this.now) : null;
     const since = this.opened === null ? null : this.now - this.opened;
     if (!this.watches(v)) return;
-    const pic = this.vista !== null && this.vista.complete && this.vista.naturalWidth > 0 ? this.vista : null;
-    city(t, this.window, this.z, fine(this.phone, this.z, 16), v.lights ?? 0, guns, open || dark - v.turn > 1 ? null : Math.max(0, dark - v.turn), this.now, pic, this.o.calm, since === null ? 0 : this.o.calm ? 0.7 : Math.min(1, since / 0.9) * (0.45 + 0.55 / (1 + Math.max(0, since - 5) ** 2)));
+    city(t, this.window, this.z, fine(this.phone, this.z, 16), v.lights ?? 0, guns, open || dark - v.turn > 1 ? null : Math.max(0, dark - v.turn), this.o.city ?? null, since === null ? 0 : this.o.calm ? 0.7 : Math.min(1, since / 0.9) * (0.45 + 0.55 / (1 + Math.max(0, since - 5) ** 2)));
   }
   /** Who is left, `n`: the act it is told of, `ms`: when, in the time of the playing act. */
   private left: { readonly n: number; readonly says: string; readonly ms: number; from: number | null; at: Plate | null } | null = null;
