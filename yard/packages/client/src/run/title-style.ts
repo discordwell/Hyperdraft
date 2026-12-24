@@ -85,7 +85,7 @@ button.front-choice, a.front-choice {
 /* Title rain (SPEC §7.9). */
 .run-screen [data-coming]:not(img, [data-press-fills]) { animation: yard-coming 700ms ease-in-out infinite alternate; }
 /* The one that fills is the one that is lit, as on every title of the shell (packages/shell/node/early.ts). */
-.front-menu:has([data-press-fills]) .front-choice:not([data-press-fills]) { opacity: 0.5; transition: opacity 200ms linear; }
+nav:has([data-press-fills]) button:not([data-press-fills]) { opacity: 0.5; transition: opacity 200ms linear; }
 @keyframes yard-coming { to { opacity: 0.55; } }`;
 
 /** Puts the run screens' stylesheet into the page, or its longer text in the place of the title's. A no-op in Node, where tests render to markup. */
