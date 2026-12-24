@@ -29,7 +29,7 @@ import { feedOf } from "../chipper.tsx";
 import { gestures } from "../gestures.tsx";
 import { tapPick } from "../phone/fight.tsx";
 import { DROP, SEL, ZONE } from "../shape.tsx";
-import { handUid, lay } from "./pack.tsx";
+import { handUid, lay, plantHand } from "./pack.tsx";
 
 const fight = client.frames.scripted().find((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names)/.test(t)));
 
@@ -57,6 +57,27 @@ describe("a card of a hand too full for its words", () => {
     const up = cards(page())[4]!;
     expect(up).toMatch(/class="card-text"/);
     expect(up).not.toMatch(/data-slim/);
+  });
+});
+
+// Regression (2026-12-24, somebody who played it): with her energy spent every card went dark but Pebble, which can never be
+// played: the sheet asked a card's price, and it has none.
+describe("a card that cannot be played now", () => {
+  const forms = [["a desk", boxFor({ w: 1728, h: 934 })], ["a phone", boxFor({ w: 844, h: 390 }, "phone")]] as const;
+  it.each(forms)("is dark on %s, and so is one that has no price", (_, b) => {
+    if (!b.ok) throw new Error("no box");
+    const held: readonly CardKey[] = ["ollie", "pebble", "five_o"];
+    /** The names of those that are dark, with so much energy left. */
+    const dark = (energy: number): readonly string[] => {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant" });
+      store.loadFixture(plantHand(fightOf(game, fightKey("a1-first-boots"), [...STARTER, "pebble"]), held, energy) as Shape["state"]);
+      store.settleNow();
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+      return html.split(/(?=<div data-hand-place=)/).slice(1).flatMap((x, i) => (/^<div [^>]*data-cannot=/.test(x) ? [held[i]!] : []));
+    };
+    expect(dark(3)).toEqual(["pebble"]);
+    expect(dark(0)).toEqual(held);
   });
 });
 

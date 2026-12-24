@@ -186,6 +186,23 @@ it("a press made or let go before the page that is drawn stands on the glass is 
   expect(took.clicks, "the page took it itself").toEqual([]);
 });
 
+// Regression (2026-12-24, a map left for its Shop as soon as it was drawn): each page is made whole under the picture of the one before
+// it, for two or three frames where all of it is here, and a press made in them went nowhere.
+it("a press made while the next page is made whole is that page's just after the one that turned it, and later is on what is seen", () => {
+  const pressed = (turnedBy: Pages["turnedBy"]) => {
+    const page = turning(ground(), action("travel:shop"), { waits: true, turnedBy });
+    page.drawn();
+    page.down();
+    page.up();
+    expect(page.clicks).toEqual([]);
+    page.comes();
+    return page.clicks;
+  };
+  expect(pressed({ x: 100, y: 100, at: 900 })).toEqual(["kept"]);
+  expect(pressed({ x: 100, y: 100, at: -900 })).toEqual([]);
+  expect(pressed(null), "the page turned by itself").toEqual([]);
+});
+
 // Regression (2026-12-24, in a browser): it stood in the corner through the whole turn, and a press on it was one on the
 // page beneath: nothing opened, and in a fight it was the first press of play.
 it("a press on a sign that is a picture of its own while the page turns is the sign's, and nothing beneath hears it", () => {
