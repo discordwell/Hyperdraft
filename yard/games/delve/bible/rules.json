@@ -228,6 +228,15 @@
       ]
     },
     {
+      "id": "course.on-thing",
+      "by": "course",
+      "text": "Some cards are laid on a thing that stands. One Last Job goes on any thing, a Capstone on a Cairn that is no wall. A Heaped Cairn takes any card, and the Anvil a tool: that card does nothing itself. A thing holds one card a turn.",
+      "kind": "behaviour",
+      "examples": [
+        "on-thing"
+      ]
+    },
+    {
       "id": "course.on-block",
       "by": "course",
       "text": "The marks of tools (Keld's Mark), a drilled hole and the light of Look for Flaws lie on a block, for the card laid there. A wide card over several gains by the best of each, once. A foe who takes a block takes what lies on it, and one who pushes the row leaves it where it lies.",

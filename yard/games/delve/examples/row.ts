@@ -2,7 +2,7 @@
 // work-order, width, next-empty, tier-stacks (played twice: two lifts on one card, then the next Work back at its own
 // tier), stands, beside, full-course, wall-falls, fold-flat, guard-first, behind, face-dig, face-too-soft, face-covered, draw,
 // found-draw (A3 r1, B12), draw-shuffle (the draw across a shuffle), first-hand, first-hand-shuffle (the first hand from
-// a second shuffle's order), used-up, hand-stays, hand-fires, sand, on-block, stone, frozen, snap, snap-walled. Which rule each plays is bible/rules.json's.
+// a second shuffle's order), used-up, hand-stays, hand-fires, sand, on-thing, on-block, stone, frozen, snap, snap-walled. Which rule each plays is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers: M is 5 at stone, 8
 // at bluesilver, 12 at lake-iron and 24 at roots-metal, then 10 more a tier; D is 2 at stone and 3 at bluesilver
@@ -561,6 +561,26 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     script: [
       work("{Lamp}@0,{Noon}@1,{Chisel}@2,{BraceA}@3"),
       { expect: [events("fired:1@0/Lamp", "built:1@0/Lamp", "fired:1@1/Noon", "fired:1@2/Chisel", "snapped:6", "fired:2@3/BraceA", "acted:1@1/Noon", "fired:1@-2/Mattock", "beside:1@0/Lamp")] },
+    ],
+  },
+  {
+    id: "on-thing",
+    title: "A Brace laid on a Heaped Cairn and a Pick laid on the Anvil do nothing themselves: the Cairn counts as two for Drive Home, and next turn the Pick is back 2 levels higher",
+    teaches: [],
+    setup: fight(7, [card("Heaped", "heaped"), card("Anvil", "anvil"), card("BraceA", "brace"), card("PickA", "pick"), card("Drive", "drive")], { enemies: { Tor: 1 } }),
+    script: [
+      work("{Heaped}@0,{Anvil}@1"),
+      { expect: [refused("{BraceA}@0,{PickA}@0", "Brace is already on block 1"), refused("{BraceA}@1", "Anvil is on block 2, so lay Brace on block 1, 3 or 4")] },
+      work("{BraceA}@0,{PickA}@1,{Drive}@2"),
+      {
+        expect: [
+          events("fired:1@0/Heaped", "heaped:1@0/BraceA", "fired:1@1/Anvil", "kept:2@1/PickA", "reworked:2@1/PickA", "fired:1@2/Drive", "snapped:6", "snapped:6", "snapped:6", "snapped:6"),
+          { check: "pile", pile: "exhausted", is: ["Heaped", "Anvil", "BraceA"] },
+          { check: "hand", is: ["PickA", "Drive"] },
+        ],
+      },
+      work("{PickA}@2"),
+      { expect: [events("fired:1@0/Heaped", "fired:1@1/Anvil", "fired:3@2/PickA", "snapped:6")] },
     ],
   },
   {
