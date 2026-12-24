@@ -120,6 +120,8 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   const spot = (e: PointerEvent | MouseEvent) => ({ x: e.clientX, y: e.clientY });
   const cursor = (): void => { touch.dataset["hand"] = stage.holding ? "shut" : stage.canTake ? "open" : ""; };
   let from = { x: 0, y: 0 };
+  // A browser gives a finger to the nearest thing in its reach that takes a click, and the board took none: what stands close under the bar could not be held, for the city of the bar had every finger there (2026-12-24).
+  touch.addEventListener("click", () => undefined);
   touch.addEventListener("pointerdown", (e) => { stage.finger = e.pointerType === "touch"; from = spot(e); if (e.button !== 0) return; touch.setPointerCapture(e.pointerId); stage.down(spot(e)); cursor(); });
   // What lies behind the card is not pointed at through it. A press goes through.
   touch.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && over()) stage.leave(); else stage.move(spot(e)); cursor(); if (e.pointerType === "mouse") { const id = stage.meets; touches(id, true, () => { if (id !== null) o.say({ t: "over", id }); }); } });

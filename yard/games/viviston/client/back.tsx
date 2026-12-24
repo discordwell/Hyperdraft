@@ -14,7 +14,7 @@ import { COMES_BACK } from "./say.ts";
 /** Whose face it is: somebody who can also be aboard, or a round window over a picture, as in `look/people.ts`. The sentry is known by the nose of his ship and the teacher by her book as long as nobody has painted their faces. */
 type Whose = { readonly person: string } | { readonly src: () => string | null; readonly round: Round; /** The picture turned round its middle, in degrees. */ readonly turn?: number };
 const WHOSE = {
-  /* her own window looks at her hair, and she is pale */ maudBack: { src: () => url("who-maud"), round: [0.757, 0.21, 0.27] }, wilfWrites: { person: "wilf" }, wilfBack: { person: "wilf" }, usherAgain: { person: "usher" }, usherLast: { person: "usher" },
+  /* the arm you paid for: she herself is pale (chosen by the lead, 2026-12-24) */ maudBack: { src: () => url("who-maud"), round: [0.29, 0.61, 0.46] }, wilfWrites: { person: "wilf" }, wilfBack: { person: "wilf" }, usherAgain: { person: "usher" }, usherLast: { person: "usher" },
   armBack: { src: () => url("whole-dock-master"), round: [0.415, 0.2, 0.44] },
   supperPaid: { src: () => url("box-knocked"), round: [0.79, 0.196, 0.39] },
   blanketBack: { src: () => url("sentry"), round: [0.17, 0.056, 0.36], turn: -35 },

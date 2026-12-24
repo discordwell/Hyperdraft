@@ -56,8 +56,12 @@ const WHOLE: Rises = { niches: [1, 1, 1], stone: 1, full: false };
 
 const share = (x: number): number => Math.max(0, Math.min(1, x)), ease = (x: number): number => { const k = share(x); return k * k * (3 - 2 * k); };
 
-/** The sky. And the edge of broken stone: what is seen between, and how light it is inside. */
-const DARK = "#0a0410", BROKEN = [[9, "rgba(206,210,220,.55)"], [3.4, DARK]] as const;
+/** The sky. */
+const DARK = "#0a0410";
+/** Head and wall are painted broken too, along the lines of `HEADS_`, `WALLS_` and the sides of the thirds: with other lines those pictures no longer fit. Half as wide as the gap between two pieces there, and so far from its middle the raw stone reaches. */
+const TORN = { gap: 5, raw: 24 } as const;
+/** Where head and wall meet: the wall's own side goes back there, in the shadow of the head, and shows as the head is pulled out of its line (asked for so by the lead, 2026-12-24). Its upper and its lower corner, and how far it is seen to go back. */
+const JOINT = { top: 33, low: 313, back: [-16, 30] } as const;
 type Opening = { readonly x: number; readonly w: number; readonly top: number; readonly floor?: number; readonly cut?: number };
 const DOORWAY: Opening = { x: DOOR.x, w: 2 * DOOR.half, top: DOOR.top, floor: DOOR.floor, cut: DOOR.cut };
 const path = (s: CanvasRenderingContext2D, line: readonly P[]): void => line.forEach(([x, y], i) => (i === 0 ? s.moveTo(x, y) : s.lineTo(x, y)));
@@ -85,13 +89,19 @@ function slabs([from, to]: P, seeds: readonly P[]): Slab[] {
 const drifts = (t: number, slow: number): number => Math.max(0, t) - slow * (1 - Math.exp(-Math.max(0, t) / slow));
 
 const HEADS_ = slabs([-HEAD.w, 0], HEADS), WALLS_ = THIRDS.map((it) => slabs(it, WALLS));
+/** So far along this line the stone under it is broken: `paints` lays the broken picture over the whole one, and only what is raw of it is taken. */
+function tears(s: CanvasRenderingContext2D, line: readonly P[], far: number, paints: () => void): void {
+  const run = line.slice(0, Math.ceil(line.length * far)); if (run.length < 2) return;
+  s.save(); s.beginPath(); run.forEach(([x, y], i) => { const [a, b] = run[Math.max(0, i - 1)]!; for (const [u, v] of [[(x + a) / 2, (y + b) / 2], [x, y]] as const) { s.moveTo(u + TORN.raw, v); s.arc(u, v, TORN.raw, 0, 2 * Math.PI); } }); s.clip(); paints(); s.restore();
+  s.save(); s.globalAlpha = 1; s.globalCompositeOperation = "destination-out"; s.lineWidth = 2 * TORN.gap; s.lineJoin = "round"; s.beginPath(); path(s, run); s.stroke(); s.restore();
+}
 
 export class Niches {
   private readonly art = new Map<string, HTMLImageElement>();
   private readonly at: Niche[] = [];
   private shut = 0; private readonly sheet = document.createElement("canvas");
   /** When it broke. */ private ended: number | null = null;
-  constructor() { for (const name of ["appeal", "appeal-wall", "appeal-shut"]) void picture(name).then((im) => this.art.set(name, im)).catch(() => undefined); }
+  constructor() { for (const name of ["appeal", "appeal-wall", "appeal-shut", "appeal-broken", "appeal-wall-broken"]) void picture(name).then((im) => this.art.set(name, im)).catch(() => undefined); }
 
   /** What became of each since it was last asked. `gone`: Appeal is broken, and all that is left goes with it. */
   private looks(v: Fight, now: number, gone: boolean, full: boolean): void {
@@ -109,40 +119,47 @@ export class Niches {
   /** Behind all that is drawn on `g` already. How hard the page is shaken by it in this picture, 0 to 1. */
   draw(g: CanvasRenderingContext2D, v: Fight, page: Page, now: number, dt: number, calm: boolean, held: boolean, gone: boolean, rises: Rises = WHOLE, /** The line of her back: it stands behind her. */ back: (x: number) => number | null = () => null): number {
     this.looks(v, now, gone, rises.full); this.shut = calm ? Number(held) : share(this.shut + (held ? dt : -dt) / SHUTS);
-    const stone = this.art.get("appeal-wall"); if (stone === undefined) return 0; const fine = stone.naturalWidth / WALL.w;
+    const stone = this.art.get("appeal-wall"); if (stone === undefined) return 0; const torn = this.art.get("appeal-wall-broken") ?? stone;
     const d = g.getTransform().a, { k } = page, c = this.sheet, w = Math.ceil(g.canvas.width), h = Math.ceil((top(page) + (WALL.h + 220) * k) * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const s = c.getContext("2d") as CanvasRenderingContext2D; s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, w, h); s.imageSmoothingQuality = "high";
-    const t = this.ended === null ? -9 : now - this.ended, falls = t >= END.cracks;
+    const t = this.ended === null ? -9 : now - this.ended, /* the lines run through all of it that is left, and then it comes apart */ cracks = share((t - END.cracks) / (END.falls - END.cracks)), falls = t >= END.falls;
     /** Of the wall, in its own measure. `out`: how far it is from its place. */
     const piece = (mid: P, out: { readonly x: number; readonly y: number; readonly turn: number; readonly far: number }, paints: () => void): void => {
       s.save(); s.setTransform(d, 0, 0, d, 0, 0); s.translate(left(page) + (HEAD.w + mid[0] + out.x) * k, top(page) + (mid[1] + out.y) * k); s.rotate(out.turn); s.scale(k * (1 - out.far), k * (1 - out.far)); s.translate(-mid[0], -mid[1]); paints(); s.restore();
     }, still = { x: 0, y: 0, turn: 0, far: 0 }, fades = (q: number): number => 1 - ease((q - 1.2) / (SEEN - 1.2));
     const third = (i: number, seen: number): void => {
-      const [from, to] = THIRDS[i]!, { is, since } = this.at[i]!, n = NICHES[i]!;
-      s.globalAlpha = seen; s.drawImage(stone, (from - 20) * fine, 0, (to - from + 40) * fine, stone.naturalHeight, from - 20, 0, to - from + 40, WALL.h); this.edges(s, i, now);
+      const [from, to] = THIRDS[i]!, { is, since, last } = this.at[i]!, n = NICHES[i]!;
+      const paints = (im: HTMLImageElement): void => { const fine = im.naturalWidth / WALL.w; s.drawImage(im, (from - 20) * fine, 0, (to - from + 40) * fine, im.naturalHeight, from - 20, 0, to - from + 40, WALL.h); }, breaks = (): void => paints(torn);
+      s.globalAlpha = seen; if (falls && last) breaks(); else { paints(stone); this.edges(s, i, now, breaks); if (last) for (const { line } of WALLS_[i]!) tears(s, line, cracks, breaks); }
       // Behind who waits there it is light; behind who has come out it is as dark as the sky.
       this.opening(s, n); s.clip(); const lit = is === "waits" ? rises.niches[i]! : is === "broken" ? 0 : 1 - ease((now - since) / DIMS), light = s.createRadialGradient(n.x - 30, n.top + 60, 10, n.x, n.top + 110, 210);
       s.globalAlpha = (1 - lit) * 0.8 * seen; s.fillStyle = DARK; s.fillRect(n.x - 150, 0, 300, WALL.h);
       s.globalAlpha = lit * seen; light.addColorStop(0, "rgba(214,218,228,.74)"); light.addColorStop(0.55, "rgba(158,164,182,.5)"); light.addColorStop(1, "rgba(84,88,110,.34)"); s.fillStyle = light; s.fillRect(n.x - 150, 0, 300, WALL.h);
     }, head = (seen: number): void => {
-      const im = this.art.get("appeal"); if (im === undefined) return; s.globalAlpha = seen; s.drawImage(im, -HEAD.w, 0, HEAD.w, HEAD.h);
+      const im = this.art.get("appeal"); if (im === undefined) return; const breaks = (): void => { s.drawImage(this.art.get("appeal-broken") ?? im, -HEAD.w, 0, HEAD.w, HEAD.h); };
+      s.globalAlpha = seen; if (falls) breaks(); else { s.drawImage(im, -HEAD.w, 0, HEAD.w, HEAD.h); for (const { line } of HEADS_) tears(s, line, cracks, breaks); }
       s.translate(-HEAD.w, 0); s.save(); this.opening(s, DOORWAY); s.clip(); const wide = ease(t / END.opens), lit = t < END.dark ? 1 : 0; s.fillStyle = DARK; s.fillRect(0, 0, HEAD.w, HEAD.h); s.fillStyle = `rgba(196,201,214,${0.8 * lit})`; s.fillRect(0, 0, HEAD.w, HEAD.h);
       for (const side of [-1, 1]) { const x = side < 0 ? DOOR.x - DOOR.half : DOOR.x; s.drawImage(im, x * (im.naturalWidth / HEAD.w), 0, DOOR.half * (im.naturalWidth / HEAD.w), im.naturalHeight, x + side * DOOR.half * wide, 0, DOOR.half, HEAD.h); } s.restore(); s.translate(HEAD.w, 0);
-    }, unlit = (from: number, to: number): void => { if (t < END.dark) return; s.globalCompositeOperation = "source-atop"; s.globalAlpha = 0.3; s.fillStyle = DARK; s.fillRect(from, 0, to - from, WALL.h); s.globalCompositeOperation = "source-over"; };
+    }, unlit = (/** A third with its torn sides; below 0 the head. */ i: number): void => { if (t < END.dark) return; const [from, to] = i < 0 ? [-HEAD.w - 60, 0] : [i === 0 ? 0 : THIRDS[i]![0] - 20, THIRDS[i]![1] + 20]; s.globalCompositeOperation = "source-atop"; s.globalAlpha = 0.3; s.fillStyle = DARK; s.fillRect(from, 0, to - from, WALL.h); s.globalCompositeOperation = "source-over"; };
+    const joint = (seen: number): void => {
+      const { top: y, low, back: [x, deep] } = JOINT, shade = s.createLinearGradient(0, 0, x, 0); shade.addColorStop(0, "#666970"); shade.addColorStop(1, "#262833"); s.globalAlpha = seen;
+      for (const [line, tone] of [[[[0, low], [x, low + deep], [0, low + deep]], "#2c3440"], [[[0, y], [0, low], [x, low + deep], [x, y + deep]], shade]] as const) { s.fillStyle = tone; s.beginPath(); path(s, line); s.fill(); }
+    };
     for (const i of [0, 1, 2]) {
       const { is, last } = this.at[i]!, q = this.leant(i, now), [from, to] = THIRDS[i]!; if (is === "broken" && (last || calm)) continue; if (q > SEEN) continue;
-      const far = drifts(q, 0.45); piece([(from + to) / 2, WALL.h / 2], { x: [-9, 5, 15][i]! * far, y: [-26, -31, -24][i]! * far, turn: [-0.034, 0.028, 0.03][i]! * far, far: 0.035 * far }, () => { this.outline(s, i, now); s.clip(); third(i, rises.stone * fades(q)); });
+      const far = drifts(q, 0.45); piece([(from + to) / 2, WALL.h / 2], { x: [-9, 5, 15][i]! * far, y: [-26, -31, -24][i]! * far, turn: [-0.034, 0.028, 0.03][i]! * far, far: 0.035 * far }, () => {
+        const seen = rises.stone * fades(q), first = i === 0 && this.ended === null; s.save(); s.beginPath(); s.rect(-40, -20, WALL.w + 80, WALL.h + 20); s.clip(); if (first) joint(seen); this.outline(s, i, now); s.clip(); third(i, seen); s.restore();
+        if (first) { s.globalAlpha = seen; s.fillStyle = DARK; s.fillRect(-0.4, JOINT.top, 1.6, WALL.h - JOINT.top); }
+      });
     }
     if (this.ended !== null && t < lets(9) + SEEN && !calm) {
       const goes = this.at.flatMap(({ last }, i) => (last ? [i] : [])), from = goes.map((i) => NICHES[i]!.x)[0] ?? 0, all = [...HEADS_.map((q) => ({ ...q, of: -1 })), ...goes.flatMap((i) => WALLS_[i]!.map((q) => ({ ...q, of: i })))].toSorted((a, b) => Math.abs(a.mid[0] - from) - Math.abs(b.mid[0] - from));
-      if (!falls) { piece([0, 0], still, () => { head(1); unlit(-HEAD.w, 0); }); for (const i of goes) piece([0, 0], still, () => { this.outline(s, i, now); s.clip(); s.save(); third(i, 1); s.restore(); unlit(THIRDS[i]![0], THIRDS[i]![1]); }); }
+      if (!falls) { piece([0, 0], still, () => { head(1); unlit(-1); }); for (const i of goes) piece([0, 0], still, () => { this.outline(s, i, now); s.clip(); s.save(); third(i, 1); s.restore(); unlit(i); }); }
       else all.forEach((q, n) => {
         const u = t - lets(n), far = drifts(u, 0.14), x = q.mid[0] - from, y = q.mid[1] - WALL.h / 2, long = Math.hypot(x, y) + 60, seen = fades(u), spin = chance(q.mid[0], q.mid[1]) - 0.5; if (seen <= 0) return;
         piece(q.mid, { x: (64 * x * far) / long, y: (56 * y * far) / long - 9 * far, turn: 0.13 * spin * far, far: 0.02 * far }, () => {
           s.beginPath(); path(s, q.line); s.clip(); if (q.of < 0) head(seen); else { s.save(); this.outline(s, q.of, now); s.clip(); third(q.of, seen); s.restore(); }
-          // The stone is lighter inside, and the line runs through it before it gives.
-          unlit(-HEAD.w - 60, WALL.w);
-          const open = share((t - END.cracks) / (END.falls - END.cracks)); s.globalAlpha = seen; s.beginPath(); path(s, q.line.slice(0, Math.ceil(q.line.length * open))); s.lineJoin = "round"; s.globalCompositeOperation = "source-atop"; for (const [wide, tone] of BROKEN) { s.lineWidth = wide; s.strokeStyle = tone; s.stroke(); } s.globalCompositeOperation = "source-over";
+          unlit(q.of);
         });
       });
     } else if (!calm && this.ended === null) for (const [i, { is, last }] of this.at.entries()) if (is === "broken" && last) piece([0, 0], still, () => { this.outline(s, i, now); s.clip(); third(i, 1); });
@@ -151,10 +168,10 @@ export class Niches {
     const now_ = (at: number, since: number): boolean => since >= at && since - dt < at; return calm ? 0 : now_(END.falls, t) ? 1 : [0, 1, 2].some((i) => now_(0, this.leant(i, now))) ? 0.45 : 0;
   }
   /** Where a third of it is torn off, and where the line runs that it will be torn off at. */
-  private edges(s: CanvasRenderingContext2D, i: number, now: number): void {
+  private edges(s: CanvasRenderingContext2D, i: number, now: number, breaks: () => void): void {
     for (const j of [i - 1, i]) {
       const q = this.parted(j, now); if (q <= SPLITS - LEANS) continue;
-      const x = THIRDS[j]![1], u = share((q + LEANS - SPLITS) / (LEANS - SPLITS)), line = jagged([x, 0], [x, WALL.h]); s.save(); s.beginPath(); path(s, line.slice(0, Math.ceil(line.length * u))); s.lineJoin = "round"; for (const [wide, tone] of BROKEN) { s.lineWidth = wide; s.strokeStyle = tone; s.stroke(); } s.restore();
+      const x = THIRDS[j]![1], u = share((q + LEANS - SPLITS) / (LEANS - SPLITS)), line = jagged([x, 0], [x, WALL.h]); tears(s, line, u, breaks);
     }
   }
   /** A third of it: its sides are torn where one of the two beside it has gone. */
@@ -167,7 +184,7 @@ export class Niches {
     const im = this.art.get("appeal-shut"), q = ease(this.shut); if (im === undefined || q === 0) return;
     this.at.forEach(({ is }, i) => {
       if (is !== "waits") return; const n = NICHES[i]!, half = LEAVES.w / 2, wide = im.naturalWidth / 2, { k } = page;
-      t.save(); t.globalAlpha = alpha; t.translate(left(page) + HEAD.w * k, top(page)); t.scale(k, k); this.opening(t, n); t.clip();
+      t.save(); /* what is said of a ship beside it stands before them */ t.globalCompositeOperation = "destination-over"; t.globalAlpha = alpha; t.translate(left(page) + HEAD.w * k, top(page)); t.scale(k, k); this.opening(t, n); t.clip();
       for (const side of [-1, 1]) t.drawImage(im, side < 0 ? 0 : wide, 0, wide, im.naturalHeight, (side < 0 ? n.x - half : n.x) + side * half * (1 - q), n.top, half, LEAVES.h);
       t.restore();
     });

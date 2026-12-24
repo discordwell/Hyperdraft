@@ -277,7 +277,7 @@ export const SIGNALS = {
   },
   supperPaid: {
     after: "knocking",
-    back: { when: "act", at: ["quiet", "graveyard", "port"], who: "The stowaway's container", line: "The container of the stowaway you fed." },
+    back: { when: 3, at: ["quiet", "graveyard", "port"], who: "The stowaway's container", line: "The container of the stowaway you fed." },
     picture: "A container, open and empty, with one floor plate loose.",
     says: ["The stowaway you fed through the wall of a container has left.", "Under its floor lie pieces of warships they had stolen."],
     choices: [
@@ -297,7 +297,7 @@ export const SIGNALS = {
   },
   armBack: {
     after: "rentedArm",
-    back: { when: "act", at: ["port", "quiet", "graveyard"], who: "The dock master", line: "The dock master who hired your arm." },
+    back: { when: 3, at: ["port", "quiet", "graveyard"], who: "The dock master", line: "The dock master who hired your arm." },
     picture: "The dock master with his clipboard, and beside him a surgeon with her case open.",
     says: ["The dock master who hired your arm wants it again.", "He has brought his surgeon."],
     choices: [
