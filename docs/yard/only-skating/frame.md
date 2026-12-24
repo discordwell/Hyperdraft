@@ -60,14 +60,15 @@ RIDE ON, Skip, Leave, Walk on, Close, DROP IN AGAIN. One place to look, and the 
 **Press.** Stone does nothing; its tooltips stay.
 
 **The corner** (2026-12-24; the owner: "You should always have a map button that you can pull up because sometimes when you're taking a card, you
-have to decide on the map"). `client/corner.tsx`. At the top right of every page of a run four signs stand, desk and phone, in one order and one place:
+have to decide on the map"). `client/corner.tsx` draws it; the shell lays it on the page and has its keys (`views.corner`, ../shell/pages.md). At the top right of every page of a run four signs stand, desk and phone, in one order and one place:
 deck, a folded map, a zine with a question on its cover, the radio. The zine is the wiki, and says so under the pointer; it opens at the page on what is before her
-(her foe, the shop, the rest), its first page a step back. They are live over a scene and over an open drawer: the press that opened the map shuts it. D and M
-open and shut the deck and the map, each from the other's drawer too. On the map's own page its sign stands lit and M does nothing. The first lesson, the
+(her foe, the shop, the rest), its first page a step back. They are live over a scene (`bar` in `client/laid.tsx`) and over an open drawer: the press that opened
+the map shuts it. D and M open and shut the deck and the map, each from the other's drawer too. On the map's own page its sign stands lit and M does nothing. The first lesson, the
 introduction and the end of a run have none. `cornerSizes` in `client/margins.ts` says how large they are and where what is under them begins; a foe who
-would have his intent up there has it lower (`clearOfSigns` in `client/table.tsx`), and who is next in stands before them.
+would have his intent up there has it lower (`clearOfSigns` in `client/table.tsx`), and who is next in stands before them. On a phone it
+stands beside his head where there is no room over it (`intentAt` in `client/phone/table.ts`).
 
-**The map over a page.** The act's map lies over the whole page down to the kerb, where the map's own page has it (`client/map-over.tsx`), only looked at:
+**The map over a page.** The act's map lies over the whole page down to the kerb, where the map's own page has it (`views.full`, `client/map-over.tsx`), only looked at:
 her stop, the ways open next lit, the boss at the end, everything saying what it is. The sign, M, Escape or a press on the kerb put it away, and the page
 is as it was. A fight's kerb is higher up, so there the map brings the length of stone it ends on.
 
@@ -204,7 +205,7 @@ page's foot, and the tail at the right, which is RIDE ON.
 - What a landing asks that is no health (coin, cards of her next hand, a card or a Fix for good) stands on the strip in ink. It stands in the place of the
   plaster where the landing takes no health.
 - An end that would wipe her out has the falling skater in the plaster's place. Its number is the whole sum, more than she has: so it still adds up, and
-  says how much Block she is short of. Bail Money says "0 → n".
+  says how much Block she is short of. Where Bail Money pays, the price is the sign of getting up and the health she has then, in mint.
 - A landing that wins the fight has the chequered flag on ink at the strip's left end. Each foe's bar shows what the landing on him scrapes off, and
   who falls has the sign of it on his bar.
 - While she cannot ride there is red and white tape over the tail with the sign of why.

@@ -291,10 +291,11 @@ export type SpotPay =
  * fight is over with it. `thing`: what moves on the stage as this is done, where it isn't the row's, or where a step moves
  * something whole (one bell of three, the tram); it goes to `foe` where it is a thing that comes to somebody. `later`: the
  * button says it, and the place does it as her turn ends (`SpotRow.turnEnds`), so a landing in the middle of a turn does not;
+ * or as one of them `falls` to the landing (`SpotRow.gone`), so any landing that fells him does;
  * `takes`: what it takes off one of them then, after the landing has. `goes`: whoever is gone with it, whatever health
  * the landing leaves them.
  */
-export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly thing?: string; readonly foe?: number; readonly goes?: readonly number[]; readonly later?: true; readonly takes?: { readonly foe: number; readonly n: number }; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[]; /** What it does, beside the place's thing on the button that does it, where that has a number of its own. */ readonly mark?: SpotMark };
+export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly thing?: string; readonly foe?: number; readonly goes?: readonly number[]; readonly later?: true | "falls"; readonly takes?: { readonly foe: number; readonly n: number }; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[]; /** What it does, beside the place's thing on the button that does it, where that has a number of its own. */ readonly mark?: SpotMark };
 
 /**
  * Where a spot's trick stands in a fight: open until it is done or can't be any more; the row's own count and list

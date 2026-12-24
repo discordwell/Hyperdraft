@@ -265,7 +265,7 @@ as they step in (`onIn`).
 | The sentence | | "The landing that clears a room costs you 8 health for each one it fells." |
 | Under it | | "With most hand tricks on the bar you pay 25 coin each instead, with most flips a card each. Block doesn't stop it, and the landing that wins costs nothing." |
 | The sign | `cloth` 2 and a kind: the one the bar has most of, and how many more than of the next. No number while two are level, nor on the map. One mark, what emptying the room would cost with the line as it is, for those who still stand: `costs` −16, or `coin` 50, or `short` 2, and half of that with one left standing. In the colour of a loss while this line would empty the room. In the last room it rests | "−16 of your health", "50 of your coin" or "2 off your next hand" |
-| LAND, it empties the room | health −16, where it is health | "It clears the room: you lose 16 health." or "It clears the room: they take 50 coin as they step in." or "Who steps in cuts two cards from your next hand." |
+| LAND, it empties the room | health −16, or under the button `cloth` with `coin` 50 or `short` 2; nothing while it leaves somebody up | "It clears the room: you lose 16 health." or "It clears the room: they take 50 coin as they step in." or "Who steps in cuts two cards from your next hand." |
 | NEXT IN | their faces; while hand tricks or flips are ahead `fee` 50 or `shorthanded` 2, for both of them together | "If most of that landing is hand tricks they take 25 coin for each one it fells; if it's flips, a card." |
 | RIDE ON | nothing of the place | |
 
@@ -421,6 +421,9 @@ To make a room dearer or cheaper, turn its own number and not their health: the 
   what this line would be paid with, health, coin or cards.
 - **What a landing pays goes once for all who step in** (`paid` on a `SpotArrival`): NEXT IN reckoned coin and cards for
   each of them, and a place where no landing let them in still took them.
+- **In Private View LAND names coin and cards too.** The design had only the health on the button, and coin or cards in the
+  sign and in NEXT IN. With five standing, 125 coin read on the button as 0. So the mark hangs under LAND, as it does at
+  More Attendants, by the number that falls, and it is gone while the landing leaves somebody up.
 - **A landing on all of them is priced before its blow** (`landingOnAll` in `landing.ts`). A card that lands on everybody
   asked the place for its price after the blow, when those who had stepped in stood there already, so it would have paid
   nothing at Next in Line and in Private View.

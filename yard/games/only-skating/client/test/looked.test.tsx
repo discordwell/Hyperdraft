@@ -252,7 +252,7 @@ describe("the sticker", () => {
     expect(lines.some((x) => x.startsWith("You wipe out: "))).toBe(true);
     for (const x of lines) expect(t.tag.replaceAll("&#x27;", "'")).toContain(x);
     expect(t.inner).toContain(`−${ride.after!.takes}<`);
-    expect(t.inner.match(/−/g)).toHaveLength(1);
+    expect(t.inner.replace(/<[^>]*>/g, " ").match(/−/g)).toHaveLength(1);
   });
 });
 
@@ -456,12 +456,10 @@ describe("the pages between fights", () => {
     const phoneBox = boxFor({ w: 932, h: 430 }, "phone");
     if (!phoneBox.ok) throw new Error("no phone box");
     const at = (v: ComponentType<ViewProps<Shape>>, b: typeof box1024) => wrap(store, createElement(v, { model: m, send: () => undefined, box: b }));
-    // The page has the signs at its corner over it (laid.tsx `ofRun`), and their pictures are asked for with its own.
-    const bare = (html: string) => html.replace(/<link[^>]*>/g, "").replace(/^<div[^>]*>|<\/div>$/g, "");
     for (const name of ["reward", "rest"] as const) {
       const laid = viewsOf(null)[name] as ComponentType<ViewProps<Shape>>;
-      expect(bare(at(laid, phoneBox.box)), name).toContain(bare(at(PHONE_PAGES[name] as ComponentType<ViewProps<Shape>>, phoneBox.box)));
-      expect(bare(at(laid, box1024)), name).toContain(bare(at(DESK_PAGES[name] as ComponentType<ViewProps<Shape>>, box1024)));
+      expect(at(laid, phoneBox.box), name).toBe(at(PHONE_PAGES[name] as ComponentType<ViewProps<Shape>>, phoneBox.box));
+      expect(at(laid, box1024), name).toBe(at(DESK_PAGES[name] as ComponentType<ViewProps<Shape>>, box1024));
       expect(at(laid, box1024), name).not.toBe(at(laid, phoneBox.box));
     }
   });

@@ -14,6 +14,7 @@ import { routeKey } from "../../../../packages/shell/src/app/keys.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { STARTER, fight } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
@@ -45,7 +46,7 @@ function drawn(store: Store<Shape>, [w, h]: readonly [number, number]): { readon
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   const { shell } = store.getSnapshot();
   const html = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, el));
-  return { page: html(createElement(Page, { box: b.box })), drawer: shell.drawer === null ? "" : html(createElement(DrawerLayer, { box: b.box, name: shell.drawer })) };
+  return { page: html(createElement(Page, { box: b.box })) + html(createElement(CornerLayer, { box: b.box, panel: null, inert: false })), drawer: shell.drawer === null ? "" : html(createElement(DrawerLayer, { box: b.box, name: shell.drawer })) };
 }
 const press = (key: string) => ({ key, repeat: false, metaKey: false, altKey: false, ctrlKey: false, shiftKey: false, target: null, preventDefault: () => {} }) as KeyPress;
 const listed = (html: string): number[] => [...html.matchAll(/data-pile="([^"]*)"/g)].flatMap((m) => m[1]!.split(" ").map(Number));
@@ -92,7 +93,7 @@ describe("the draw pile opened", () => {
 // Regression (seen on the page at 1728 by 934, 2026-12-24): the stage takes the press that plays a card picked up, and a
 // press on the deck's sign played the card.
 it("the signs lie over the stage while a card is picked up", () => {
-  const LAYER: Readonly<Record<string, number>> = { live: 10, dialog: 40 };
+  const LAYER: Readonly<Record<string, number>> = { live: 10, inspect: 30, dialog: 40 };
   const over = (z: string | undefined): number => {
     const [, name, more] = /var\(--z-(\w+)\)(?: \+ (\d+))?/.exec(z ?? "")!;
     return LAYER[name!]! + Number(more ?? 0);
