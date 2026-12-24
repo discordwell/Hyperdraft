@@ -16,12 +16,13 @@ import { tinyOf } from "../shared/assets/tiny.ts";
 import { SoftPlace } from "./SoftPlace.tsx";
 import type { Form, Rect } from "../shared/layout/screens.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
-import { playPose } from "../shared/theme/poses.ts";
+import { THING_OF, playPose } from "../shared/theme/poses.ts";
 import type { StageApp } from "./app.ts";
 import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
 import { stageFit } from "./fit.ts";
 import { faceOf } from "../shared/app/face.ts";
+import { gestureOf } from "./gestures.ts";
 import { stageReach, stageStands } from "./reach.ts";
 import { stageResolution } from "./resolution.ts";
 import { motionLevel } from "./level.ts";
@@ -47,6 +48,13 @@ export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
       // A Block card: Block is the first thing it does, or the first thing either way of a Paired choice (Duck, Bolt Hole).
       const first = (face?.upgraded === true ? def.upgraded : def.base).effect[0];
       return first !== undefined && (first.op === "block" || (first.op === "if" && [...first.then, ...first.else].some((op) => op.op === "block")));
+    },
+    gesture(card) {
+      const def = store.game.content.cards[(faceOf(store, card)?.card ?? "") as CardId];
+      return def === undefined ? null : gestureOf(def);
+    },
+    strikesWith(card) {
+      return THING_OF[faceOf(store, card)?.card ?? ""] ?? null;
     },
     attackOf(uid) {
       const intent = store.getSnapshot().intents.get(`e${uid}`);
