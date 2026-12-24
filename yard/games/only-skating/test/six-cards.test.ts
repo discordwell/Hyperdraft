@@ -1,6 +1,6 @@
 // From the Top, Crumple Zone, One of These Days and You're Doing Great, each played on a real fight: the line that is the next
 // hand, the points that take the hits, the fall that makes a card better for the rest of the run, and the foe who only makes
-// his weakest hit.
+// his weakest hit; and On the Nose, whose landing keeps the next lot out where it fits the room.
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
@@ -52,7 +52,7 @@ const points = (s: GameState): number => line(s).trickPoints + line(s).plainPoin
 
 describe("their words", () => {
   it("say what happens in a turn", () => {
-    expect((["from_the_top", "crumple_zone", "one_of_these_days", "doing_great"] as const).map((k) => [text(k), text(k, 1)])).toMatchInlineSnapshot(`
+    expect((["from_the_top", "crumple_zone", "one_of_these_days", "doing_great", "on_the_nose"] as const).map((k) => [text(k), text(k, 1)])).toMatchInlineSnapshot(`
       [
         [
           "+3 to the line. A grind. Gain 4 Block. Land: put this line on top of your draw pile.",
@@ -69,6 +69,10 @@ describe("their words", () => {
         [
           "+4 to the line. A hand trick. In the line: the foe you pick only makes its weakest hit.",
           "+4 to the line. A hand trick. In the line: the foe you pick only makes its weakest hit, and that goes stale.",
+        ],
+        [
+          "+7 to the line. A flip. Land: clear the room with 10 or less to spare, and whoever is next in stays out.",
+          "Pocket. +7 to the line. A flip. Land: clear the room with 10 or less to spare, and whoever is next in stays out.",
         ],
       ]
     `);
@@ -226,5 +230,39 @@ describe("You're Doing Great", () => {
   it("done again it has the same foe, and nobody else is held", () => {
     const s = cast(on(fighting("a1-pilgrims", ["doing_great", "double_take"]), "doing_great", 1), "double_take");
     expect([line(s).cards.map((c) => c.key), held(s, 0), held(s, 1)]).toEqual([["doing_great", "double_take", "doing_great"], false, true]);
+  });
+});
+
+describe("On the Nose", () => {
+  /** The Oathless, who step in one after another, with these played and the first of them left so much less than the line lands for. */
+  const room = (keys: readonly CardKey[], spare: number, fixed: readonly CardKey[] = []): GameState => {
+    const s = all(edit(game, plantHand(game, fightOf(game, fight("a3-oath"), [...STARTER, ...STARTER, ...keys, "cannonball"]), keys, 20), (es) => {
+      for (const c of Object.values(es.run.deck)) if (fixed.includes(c.card as string as CardKey)) Object.assign(c, { tier: 1 });
+      for (const e of es.enc.enemies) Object.assign(e, { hp: 99999, maxHp: 99999, block: 0 });
+    }), keys);
+    const deals = seen(s).lands[0]!.landing.deals;
+    return edit(game, s, (es) => void Object.assign(es.enc.enemies[0]!, { hp: deals - spare }));
+  };
+  const price = (s: GameState) => seen(s).lands[0]!.landing;
+  const come = (s: GameState): number => read(game, s).enc.waves.filter((w) => w.came === 0).length;
+
+  it("keeps whoever is next in out where the landing fits, and lets them in where it is one too much", () => {
+    const [fits, over, short] = [room(["kickflip", "on_the_nose"], 10), room(["kickflip", "on_the_nose"], 11), room(["kickflip", "on_the_nose"], -1)] as const, lots = come(fits);
+    expect(lots).toBe(3);
+    expect([fits, over, short].map((s) => [price(s).spare ?? null, price(s).shuts ?? 0])).toEqual([[10, 1], [11, 0], [null, 0]]);
+    // The one after the next steps into the empty room.
+    expect([fits, over, short].map((s) => come(land(s)))).toEqual([lots - 2, lots - 1, lots]);
+  });
+
+  it("wins the fight where nobody comes after them, and the landing says so before", () => {
+    const last = edit(game, room(["on_the_nose"], 0), (es) => es.enc.waves.forEach((w, i) => void (w.came = i === es.enc.waves.length - 1 ? 0 : 1)));
+    expect([price(last).shuts, price(last).endsFight]).toEqual([1, true]);
+    expect(land(last).screen.screen).not.toBe("encounter");
+  });
+
+  it("does it once for each of them in the line, a copy too, and never for a landing on everybody", () => {
+    expect(come(land(room(["on_the_nose", "double_take"], 3)))).toBe(0);
+    const s = plantHand(game, room(["on_the_nose"], 0), ["cannonball"], 20);
+    expect(come(cast(s, "cannonball"))).toBe(come(s) - 1);
   });
 });

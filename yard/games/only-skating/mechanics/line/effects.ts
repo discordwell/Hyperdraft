@@ -751,6 +751,13 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     lasts: true,
     terms: [],
   },
+  // It is settled before the landing's blow, or the room it clears has let them in already (`keepsOut`, landing.ts `deal`).
+  keepsOut: {
+    apply: () => false,
+    say: (n) => `clear the room with ${figure(n)} or less to spare, and whoever is next in stays out`,
+    worth: (_n, p) => 5 * p.point + 3 * p.block,
+    terms: [],
+  },
   // Only a card that is hers for the run learns: what one of this fight alone would have is gone with it.
   learns: {
     apply: (at, n) => {
@@ -1064,6 +1071,10 @@ export function fire(es: EncSim, s: LineState, on: Exclude<Moment, "play">, brin
   }
   for (const uid of [...es.enc.piles.habits]) run(es, s, uid, null, on, brings);
 }
+
+/** How many lots the cards of the line keep out if the landing clears the room with so much to spare: each that says so of that much or more, one. */
+export const keepsOut = (es: EncSim, s: LineState, spare: number): number =>
+  s.cards.filter((c) => clausesOf(es, c.uid as CardUid).some((x) => x.on === "land" && x.do.some((d) => d.act === "keepsOut" && wornAct(d.act, d.n, countsFor(c)) >= Math.max(1, spare)))).length;
 
 /** Whether a card in the line or a Style in play listens for a moment. */
 export const listens = (es: EncSim, s: LineState, on: Moment): boolean => [...s.cards.map((c) => c.uid as CardUid), ...es.enc.piles.habits].some((uid) => clausesOf(es, uid).some((c) => c.on === on));

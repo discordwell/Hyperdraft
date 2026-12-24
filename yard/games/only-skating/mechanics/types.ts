@@ -128,7 +128,7 @@ export type Moment = "shed" | "end" | "wipeOut" | "shuffle" | "play" | "ride" | 
 export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tricksThisTurn" | "tricksInLine" | "before" | "lost" | "spent" | "gained" | "landings" | "onBar" | "flips" | "inHand" | "foes" | "moreFoes" | "coming" | "spins" | "styles" | "felled" | "linePoints" | "otherFlipsTurn";
 
 /** What a clause may do (`line/effects.ts` `ACTS`); a card act is one of them. */
-export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "shave" | "turn" | "become" | "suits" | "heal" | "pebble" | "later" | "wipe" | "land" | "landAll" | "mult" | "add" | "coin" | "spray" | "flinch" | "lap" | "topAll" | "sharpens" | "crumple" | "learns" | "weakest" | StandKey;
+export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "shave" | "turn" | "become" | "suits" | "heal" | "pebble" | "later" | "wipe" | "land" | "landAll" | "mult" | "add" | "coin" | "spray" | "flinch" | "lap" | "topAll" | "sharpens" | "crumple" | "learns" | "weakest" | "keepsOut" | StandKey;
 
 /** What a clause may say is so for as long as its card is in the line, in play or in the hand (`line/effects.ts` `standing` reads it): nothing is done as it happens. */
 export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "handTimes" | "styleTimes" | "allSpin" | "stays" | "softFall" | "hang" | "freeGrind" | "cheaper" | "holdBar" | "noFall" | "blockPoints" | "neverStale" | "plainTimes" | "plainAdds" | "closingTimes";
@@ -645,6 +645,10 @@ export type Landing = {
   readonly up: readonly number[];
   /** The health and Block it takes off the foes in all: what is past a foe's last health, or past Velvet's 1, takes nothing. */
   readonly takes: number;
+  /** Where it clears the room, landed on one of them: what of it would go on past the last of them. */
+  readonly spare?: number;
+  /** How many of the lots still to come its cards keep out for it (On the Nose); absent, none. */
+  readonly shuts?: number;
   /** What it takes, health and Block, off one who still stands after it, by uid: whoever it passes on to as well. */
   readonly hurts: Readonly<Record<number, number>>;
   /** What Dead Hang holds that this landing pays: 0 when it ends the fight (promise 14). */
@@ -701,6 +705,8 @@ export const LINE_EV = {
   lapped: "lapped",
   /** A hit took points off her line and not health off her (Crumple Zone); n: how many. */
   crumpled: "crumpled",
+  /** Her landing fits the room, and whoever was next in stays out (On the Nose); n: how many lots. */
+  shut: "shut",
   /** Dead Hang held the closing-in hit; n: held now. */
   held: "held",
   /** What Dead Hang held landed on her; n: its size. */

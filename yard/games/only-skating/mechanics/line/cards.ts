@@ -250,6 +250,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   from_the_top: { name: "From the Top", rarity: "uncommon", kind: "grind", cost: same(1), points: same(3), symbols: sym({ grind: 1 }), block: same(4), fx: [[when("land", does("topAll"))], [when("land", does("topAll"), does("sharpens", 3))]] },
   crumple_zone: { name: "Crumple Zone", rarity: "common", kind: "grind", cost: same(1), points: same(4), symbols: sym({ grind: 1 }), block: same(4), fx: [[when("ride", does("crumple"))], [when("ride", does("crumple", 2))]] },
   one_of_these_days: { name: "One of These Days", rarity: "common", kind: "spin", cost: same(1), points: same(5), symbols: sym({ spin: 1 }), fx: [[{ ...when("wipeOut", does("learns", 5)), if: "once" }], [{ ...when("wipeOut", does("learns", 3, "tricksInLine")), if: "once" }]] },
+  on_the_nose: { name: "On the Nose", rarity: "uncommon", kind: "flip", cost: same(1), points: same(7), symbols: sym({ flip: 1 }), pocket: [false, true], fx: same([when("land", does("keepsOut", 10))]) },
   doing_great: { name: "You're Doing Great", rarity: "common", kind: "hands", cost: same(1), points: same(4), symbols: sym({ hands: 1 }), aims: true, fx: [[when("play", does("weakest"))], [when("play", does("weakest", 2))]] },
   cannonball: { name: "Cannonball", rarity: "rare", kind: "hands", cost: less(2), points: same(0), symbols: sym({ hands: 3 }), fx: same([when("play", does("landAll"))]) },
 

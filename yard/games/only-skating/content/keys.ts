@@ -217,6 +217,7 @@ export const CARD_KEYS = [
   "crumple_zone",
   "one_of_these_days",
   "doing_great",
+  "on_the_nose",
 ] as const;
 export type CardKey = (typeof CARD_KEYS)[number];
 /** A card whose own picture is not painted yet, and the card whose picture it lies on until it is: the nearest there is. */

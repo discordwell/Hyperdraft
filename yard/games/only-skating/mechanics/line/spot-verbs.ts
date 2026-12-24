@@ -379,9 +379,17 @@ export function stepsIn(es: EncSim, k: FoeKey, at?: number): number {
 /** One of them walks off. */
 export const goes = (es: EncSim, uid: number): void => void defeatEnemies(es, [uid as EnemyUid], "fled");
 
-/** Nobody else comes: each wave still to come counts as one that has. */
-export function callOff(es: EncSim): void {
-  for (const w of es.enc.waves) if (w.came === 0) w.came = 1;
+/** The next `n` lots don't come, all of them unless told: each counts as one that has. */
+export function callOff(es: EncSim, n = Infinity): void {
+  for (const w of es.enc.waves.filter((x) => x.came === 0).slice(0, n)) w.came = 1;
+}
+
+/** The fight as it is for whoever steps in after a landing that keeps the first of them out (`Landing.shuts`): to be read and not changed. */
+export function pastShut(es: EncSim, landing: Landing | null): EncSim {
+  if (landing?.shuts === undefined) return es;
+  const past = { ...es, enc: { ...es.enc, waves: es.enc.waves.map((w) => ({ ...w })) } };
+  callOff(past, landing.shuts);
+  return past;
 }
 
 /** The fight is over there and then: whoever was coming doesn't, and everybody left walks off. */
