@@ -55,9 +55,9 @@ it("a hand that hangs under her and can do nothing now has less colour than one 
 /** The plain hand. */
 const PLAIN = ["palm"];
 // Two hands that looked the same were taken for each other in two fights (2026-12-24): each has a picture of its own, and it is there.
-it("no two hands have one picture in a fight", async () => {
-  const { gripOf, ownOf } = await import("../look/grips.ts"), { CARDS } = await import("../content/cards.ts"), { existsSync } = await import("node:fs"), { join } = await import("node:path");
-  const all = Object.keys(CARDS).map((id) => { const tool = gripOf(id), name = tool === null ? ownOf(id) : ["grip", "part"].map((of) => `${of}-${tool}`).find((q) => existsSync(join(import.meta.dirname, `../look/art/${q}.webp`))) ?? null; return { id, name }; });
+it("no two hands have one picture in a fight, but for those that wait for their own there", async () => {
+  const { gripOf, ownOf } = await import("../look/grips.ts"), { inFight, partOf, standsIn } = await import("../look/parts.ts"), { CARDS } = await import("../content/cards.ts"), { existsSync } = await import("node:fs"), { join } = await import("node:path");
+  const all = Object.keys(CARDS).filter((id) => !standsIn(id) && inFight(id) === partOf(id)).map((id) => { const tool = gripOf(id), name = tool === null ? ownOf(id) : ["grip", "part"].map((of) => `${of}-${tool}`).find((q) => existsSync(join(import.meta.dirname, `../look/art/${q}.webp`))) ?? null; return { id, name }; });
   expect(all.flatMap(({ id, name }) => (name === null ? [id] : [])).sort()).toEqual([...PLAIN].sort());
   const named = all.flatMap(({ name }) => (name === null ? [] : [name])); expect(named.filter((q, i) => named.indexOf(q) !== i)).toEqual([]);
 });
