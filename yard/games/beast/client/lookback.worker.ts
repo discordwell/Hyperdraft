@@ -2,10 +2,12 @@
 // pack, and the words for a step whose name on the page is an order the shared words do not turn: the ways to end a turn
 // at the cage, and what a card asks to be chosen.
 
+import type { Rules } from "../../../packages/lookback/src/fight.ts";
 import { serve } from "../../../packages/lookback/src/worker.ts";
 import type { Did, Words } from "../../../packages/lookback/src/words.ts";
 import { game } from "../content/index.ts";
-import { engine } from "./engine.tsx";
+import { counted, engine } from "./engine.tsx";
+import type { Shape } from "./shape.tsx";
 
 const same = (said: string): Did => ({ do: said, did: said, done: said });
 
@@ -34,4 +36,7 @@ export const words: Words = {
   },
 };
 
-serve({ engine, game }, words);
+/** The page's observation without what each play would do from there, which is most of its work: nothing here reads that. */
+export const rules: Rules<Shape> = { engine: { ...engine, observe: counted }, game };
+
+serve(rules, words);

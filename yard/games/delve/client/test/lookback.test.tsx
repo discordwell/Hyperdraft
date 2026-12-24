@@ -10,7 +10,7 @@ import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { ActionKey, StateOf } from "../../../../packages/shell/src/engine.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, kindId } from "../../mechanics/course/kinds.ts";
-import { client } from "../index.tsx";
+import client from "../index.tsx";
 import { rules, words } from "../lookback.worker.ts";
 import type { Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";

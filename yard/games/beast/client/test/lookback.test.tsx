@@ -4,20 +4,17 @@
 
 import { describe, expect, it } from "vitest";
 import { lostOnPurpose } from "../../../../packages/lookback/test/lost-on-purpose.ts";
-import type { Rules } from "../../../../packages/lookback/src/fight.ts";
 import { startOf, turnsOf } from "../../../../packages/lookback/src/fight.ts";
 import type { CardId, GameState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { ActionKey } from "../../../../packages/shell/src/engine.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
-import { client } from "../index.tsx";
-import { engine } from "../engine.tsx";
-import { words } from "../lookback.worker.ts";
-import type { Shape } from "../shape.tsx";
+import { clientWith } from "../index.tsx";
+import { DRESS } from "../dress.tsx";
+import { rules, words } from "../lookback.worker.ts";
 
-const r: Rules<Shape> = { engine, game };
-const on = lostOnPurpose(r, words);
+const on = lostOnPurpose(rules, words);
 
 /** Act 1's fights, the first deck with a bar more, by the health she comes with. */
 function* fights(): Generator<GameState> {
@@ -34,7 +31,7 @@ describe("a lost fight looked back at", () => {
     expect(t.lines[0]).toContain(`Turn ${p.turn.n}. `);
     expect(t.lines.slice(0, 2).join(" ")).toContain(p.card);
     const { state, ways } = t.show!;
-    expect(state).toEqual(startOf(turnsOf(r, p.fight)!.find((x) => x.n === p.turn.n)!));
+    expect(state).toEqual(startOf(turnsOf(rules, p.fight)!.find((x) => x.n === p.turn.n)!));
     expect(ways).toHaveLength(2);
   });
 });
@@ -59,4 +56,4 @@ describe("the words for a step", () => {
   });
 });
 
-it("the client has the worker the button asks", () => expect(client.lookback).toBeTypeOf("function"));
+it("the client has the worker the button asks", () => expect(clientWith(DRESS).lookback).toBeTypeOf("function"));
