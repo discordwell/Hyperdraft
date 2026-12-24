@@ -47,8 +47,8 @@ describe("a sign", () => {
       state.run.hp = state.run.maxHp = 9000;
       startEncounter({ game, state, log: createLog(false) }, { caseId: id as CaseId, soured: false, street: null });
       for (let turn = 1; turn <= 12 && state.screen.screen === "encounter"; turn++) {
-        // On whom the King's leg comes down is told at that one's feet, and its blow is no sign over itself.
-        const blows = (glyph: string): ReadonlyMap<number, readonly string[]> => new Map((encounterOf(observe(game, state))?.enemies ?? []).filter((e) => (e.enemy as string) !== "kings_leg").map((e) => [e.uid as unknown as number, (intentOf(e.intent, false, e.traits)?.chips ?? []).filter((c) => c.glyph === glyph && c.n !== null).map((c) => `${c.n} x${c.times}`)]));
+        // On whom the King's leg comes down is told at that one's feet, and its blow is no sign over itself. One more than a turn off has the turns before it.
+        const blows = (glyph: string): ReadonlyMap<number, readonly string[]> => new Map((encounterOf(observe(game, state))?.enemies ?? []).filter((e) => (e.enemy as string) !== "kings_leg").map((e) => [e.uid as unknown as number, (intentOf(e.intent, false, e.traits)?.chips ?? []).filter((c, i, all) => c.glyph === glyph && c.n !== null && all[i - 1]?.glyph !== "inTurns").map((c) => `${c.n} x${c.times}`)]));
         const next = blows("winds"), r = step(game, state, legalActions(game, state).find((l) => l.action.t === "endTurn")!.action);
         if (!r.ok) break;
         state = r.state;
