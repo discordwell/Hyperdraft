@@ -275,6 +275,17 @@ describe("the turn the page shows", () => {
     s = press(s, keysOf(s).find((k) => k.startsWith("lay:") && k.endsWith("@1"))!);
     const { tip, after, skulls } = said();
     expect([after! < throws!.hp, skulls]).toEqual([true, 0]);
+    // Regression (a fight played whole): with Highball under the pointer its plate said 2 and the sign over it 42, the number of a plain end.
+    const { fight, inner } = client.engine.observe(s);
+    if (inner.screen.view !== "encounter") throw new Error("no fight");
+    const e = inner.screen.enemies.find((x) => String(x.enemy) === "company_house")!;
+    const [end, highball] = [fight!.end, fight!.highball].map((turn) => {
+      const plate = enemyPlate(e, null, false, [], turn);
+      const [sign] = plate.intent!.chips;
+      expect(sign).toMatchObject({ n: plate.after!.hp, tip: `House Call: hits you for the ${plate.after!.hp} health it has left, and is gone.` });
+      return sign!.n!;
+    });
+    expect(highball!).toBeLessThan(end!);
     expect(tip).toBe(`Health ${throws!.hp} of ${throws!.hp}, and ${after} as this turn ends.\nWhen this turn ends you run into it, and it hits you for the health it has left.`);
   });
 
