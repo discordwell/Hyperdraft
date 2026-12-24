@@ -282,6 +282,15 @@
   .t-door-ai { flex: 1 0 100%; order: 1; justify-content: space-between; margin: 0; } .t-door-ai > .t-button { min-height: 44px; }
   .t-continue { flex: 1 0 100%; }
 }
+@media (max-width: 380px) { .t-ways > .t-button.t-button { padding-inline: 8px; } .t-door-ai { column-gap: 8px; } .t-watch { gap: 6px; font-size: 14px; } } /* three wide words on the narrowest phone */
+@media (max-height: 500px) and (min-width: 701px) { /* a phone on its side: the ways to begin take one line, and the decks are seen over it */
+  .t-door { --face: 92px; gap: 10px; padding-top: 10px; }
+  .t-door-head h1 { font-size: 36px; } .t-door-head p { margin-top: 4px; font-size: 15px; max-width: none; }
+  .t-door-seats { align-self: start; gap: 20px; }
+  .t-door-foot { flex-wrap: nowrap; padding-block: 8px; }
+  .t-door-ai { flex: 1 1 auto; flex-wrap: nowrap; gap: 10px; margin: 0; } .t-door-ai > .t-button { min-height: 44px; padding-inline: 12px; } .t-watch { font-size: 14px; }
+  .t-ways > .t-button.t-button { min-width: max-content; min-height: 48px; padding-inline: 16px; } .t-ways > .t-start { font-size: 21px; }
+}
 
 @keyframes t-in { from { opacity: 0; } }
 @keyframes t-rise { from { opacity: 0; transform: translateY(10px); } }
