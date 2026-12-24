@@ -54,7 +54,7 @@ const GAMES: readonly CardGame[] = [
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
-const SHARED: News = { said: 'The wiki says why you cannot attack or play now', at: '2026-12-24T17:09:00Z' };
+const SHARED: News = { said: 'Each win leaves a sign of the game', at: '2026-12-24T20:04:15Z' };
 const place = (g: CardGame) => (ORDER.indexOf(g.id) + 1 || Infinity); // one that is not in the list yet comes last
 export const CARD_GAMES: readonly CardGame[] = [...GAMES].sort((a, b) => place(a) - place(b) || 0)
   .map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));

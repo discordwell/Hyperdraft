@@ -4,7 +4,7 @@ from __future__ import annotations
 import random
 
 from src.ai.scp.bot import choices
-from src.engine.scp_core import GUARDS, MONSTER, THIEVES, Site
+from src.engine.scp_core import GUARDS, MONSTER, OFFICE, THIEVES, Site
 from tests.ai.scp.test_rules import hold, laid, pass_turn, site
 
 ORDER = lambda card: card.kind == "order" and not card.on.get("looked")
@@ -89,6 +89,19 @@ def test_nobody_is_hired_twice():
     s.do(("play", one, None))
     again = [m for m in s.moves() if m[:2] == ("play", two)]
     assert again and not set(again) & set(choices(s))
+
+
+def test_no_break_in_stands_before_a_door_that_nobody_can_pass():
+    """The office behind a closed Front Desk with nobody to break it: they turned back at once, and two cells had heat for it."""
+    s = site("nightshift", "wreckers")
+    s.table[THIEVES] = [c for c in s.table[THIEVES] if not s.cards[c].breaks]
+    pass_turn(s)
+    s.money[THIEVES] = 3
+    assert ("run", OFFICE) in s.moves() and ("run", OFFICE) not in choices(s)
+    breaker = next(c for c in (*s.hand[THIEVES], *s.deck[THIEVES]) if s.cards[s.cells[OFFICE].doors[0]].door in s.cards[c].breaks)
+    s.table[THIEVES].append(breaker)
+    s.money[THIEVES] = 20
+    assert ("run", OFFICE) in choices(s)
 
 
 def test_there_is_always_something_to_do():

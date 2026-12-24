@@ -7,6 +7,7 @@ import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { MODES, bubble, chain, creak, drone, embers, flame, glass, knock, paper, scrape, slap, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { outOf, sentOf } from './sent-ways';
+import { LIE_MS } from './tempo';
 import { known, sideOf, type Scp } from './types';
 
 const v = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -170,10 +171,11 @@ const voices: Record<string, Voice> = {
     for (const [i, at] of [0, 0.1, 0.19, 0.27, 0.34].entries()) paper(s, at + s.between(0, 0.015), 0.07, 1500 + 160 * i, 2700 + 200 * i);
   }),
   wreck: v(1000, -3, (s) => s.hall(0.6, 1400, -12, () => {
-    creak(s, 0, 0.16, 90, 0.7);
-    thud(s, 0.17, 92, 0.3);
-    iron(s, 0.17, 205, 0.6);
-    iron(s, 0.34, 250, 0.3, 0.45);
+    creak(s, 0, 0.24, 90, 0.7);
+    for (const [i, ms] of LIE_MS.entries()) { // one half, and the other
+      thud(s, ms / 1000, 92 + 14 * i, 0.3 - 0.08 * i);
+      iron(s, ms / 1000, 205 + 45 * i, 0.6 - 0.15 * i, 1 - 0.4 * i);
+    }
   }), 2),
   lost: v(360, -7, (s) => {
     s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: 1500, to: 500, q: 0.7, attack: 0.05, peak: 0.7 });
