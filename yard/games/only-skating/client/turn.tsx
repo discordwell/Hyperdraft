@@ -76,7 +76,7 @@ const foeAt = (r: Read, uid: number) => {
   return at;
 };
 
-type Asker = Pick<BillPart, "name" | "art" | "god" | "fixed">;
+type Asker = Pick<BillPart, "name" | "art" | "god" | "fixed" | "foe">;
 
 function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker): void {
   switch (e.e) {
@@ -189,9 +189,14 @@ function lineInFight(state: GameState): LineState | null {
 
 /** The one blessing that takes health of her, each time she lands (mechanics/debt/blessings.ts). */
 const BLEEDS = "bloodIn" satisfies BlessingId;
-/** The part, the card or the blessing of hers a loss comes of, by its name and its picture, a blessing by its god; what the line takes without a word of falling off is the place's price (spot-verbs.ts `placeCostsHer`). */
+/** The one of them, the part, the card or the blessing of hers a loss comes of, by its name and its picture, a blessing by its god; what the line takes without a word of falling off is the place's price (spot-verbs.ts `placeCostsHer`). */
 function asker(g: Game, state: GameState, by: EffectSource): Asker {
   if (by.src === "module") return by.id === LINE ? { name: "This place" } : { name: blessingDef(BLEEDS).name, god: blessingDef(BLEEDS).god };
+  // His price, where she couldn't pay it in coin (mechanics/line/foes.ts `charges`).
+  if (by.src === "enemy") {
+    const him = state.screen.screen === "encounter" ? state.screen.enc.enemies.find((e) => e.uid === by.enemy) : undefined;
+    return him === undefined ? { foe: true } : { name: g.content.enemies[him.enemy]?.name ?? "He", foe: true };
+  }
   if (by.src === "relic") {
     const name = g.content.relics[by.relic]?.name;
     return name === undefined ? {} : { name, art: ART.part(by.relic) };

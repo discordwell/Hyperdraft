@@ -1,5 +1,5 @@
 {
- "for": "The whole deck of Only Skating painted, the most met first. `subjects` are the TRIAL, twelve cards in full rows: the deck one begins with and four commons that may stand in a run's first offer. `plan` has one line for every other card and is not to be painted yet: its rows are written when the trial is as good as the sixteen of 2026-12-24-say.json.",
+ "for": "The whole deck of Only Skating painted, the most met first. `subjects` are the TRIAL, eleven cards in full rows: the deck one begins with and three commons that may stand in a run's first offer. `plan` has one line for every other card and is not to be painted yet: its rows are written when the trial is as good as the sixteen of 2026-12-24-say.json.",
  "how": "Goes to the hand with every row's `what`. Paint it the way the first picture is painted. One thing, large, close and sharp, finished down to the threads, with real weight: worn cloth, cracked leather and scratched wood in muted teal, brown and bone. Warm light from the front and above, and a thin bright edge all round that lifts it off the ground. The place behind it is quite flat: two or three shapes as if cut out of paper, in tones of ONE colour, with a little grain. All detail is in the thing itself and none in the ground. The picture is twice as wide as it is high and fills its whole frame, with no border. What it is about stands close together in the middle, a little to the left, in a piece as wide as the picture is high, and fills that piece; to the left and right of the piece is only ground, or the ends of things that run on. Over every head is a strip of plain ground, a sixth of the picture high.",
  "how_by_kind": {
   "spin": "The two upper corners of the picture are only ground.",
@@ -8,7 +8,7 @@
   "flip": "In the middle the upper two fifths of the picture are only ground, or the ends of things that run on out of it: the thing itself and every face stand in the lower three fifths."
  },
  "who_sends": "For whoever sends the jobs, never for the hand. A job is `how`, then `how_by_kind` for the row's `kind` where there is one, then the row's `pictures_say`, then its `what`, all as they are, with the picture `hand` first and those of `also_send` after it in their order. All of them are files in art-runs/yard-only-skating/final/vigil, <key>.webp. `same_person_as` says who somebody is, never how they stand. Do not send a picture's own painting of today, its idea comes back with it; where a real trick needs it for the feet, the hands and the turn of the board, the row names it under `pose_only`, and it goes last. The ground's colour is the card's kind and stays: pink for no kind, gold for spins, rust red for grinds, green for hand tricks, blue for flips, violet for what is the gods'.",
- "order_says": "The twelve can go in any order and at once, after the story's pictures (2026-12-24-story.json). One thing helps: no blue card is painted yet, so when card.ollie_flip is right, send it as `hand` with card.kickflip and every later blue one.",
+ "order_says": "The eleven can go in any order and at once, after the story's pictures (2026-12-24-story.json). One thing helps: no blue card is painted yet, so when card.ollie_flip is right, send it as `hand` with card.kickflip and every later blue one.",
  "who_judges": "For whoever judges a picture, never for the hand. First make it `read_at` px large, cut as `where` says, and look: `shape_in_the_hand` must be told there; if it is not, the picture is wrong, however good it is large. Then show it to somebody who does not know the card and ask what happens: the answer must be `told`. `told_from` names the pictures one could take it for, `where` says where things stand, `keep_out` what must not be in it; `keep_out` is never sent, because a hand often paints what it is told to leave out. Whoever skates must find the right foot, the right hand, the right side of the board and the right turn: she rides with her left foot in front.",
  "where_says": "For whoever judges, never for the hand. Shares are of the picture's width from the left and of its height from the top. What must be seen in every hand, on the desk and on a phone, is a nearly square piece a little left of the middle: from 24% to 66% across and from 14% to 82% down, without its lower left corner (up to 40% across, from 66% down), where the price lies. What tells the card lies whole inside it. The rest of the width is seen in a small hand and at a reward (300 px wide), and may be ground. A head stands at about 24% down and never near 10%: the low windows of the list, of a card pointed at and of a phone cut it there.",
  "cut_by_kind": {
@@ -47,6 +47,17 @@
   "card.yank",
   "card.hangtime"
  ],
+ "left_the_pool": {
+  "says": "These six leave the game (24 December) and are not painted. The nine cards that come in their place have an order of their own.",
+  "cards": [
+   "card.feeble",
+   "card.japan",
+   "card.long_way_round",
+   "card.one_foot",
+   "card.stalefish",
+   "card.wind_up"
+  ]
+ },
  "subjects": [
   {
    "key": "card.ollie",
@@ -515,48 +526,6 @@
    ],
    "note": "Bluntslide is for stone, sparks and the red; here is no pile of blocks but one smooth wall. char.player.title is for the shape that the shadow has: hair, goggles, coat, boots. Ledge Hog is for the iron of the rail.",
    "keep_out": "Her face or the upper part of the real her; a second shadow; horns, claws or anything strange in the shadow; a grey or blurred shadow; blocks and bricks; a sun behind her."
-  },
-  {
-   "key": "card.one_foot",
-   "no": 12,
-   "name": "One Foot",
-   "rarity": "common",
-   "kind": "hands",
-   "ground": "leaf green",
-   "cost": 0,
-   "does": "+2 to the line. A hand trick.",
-   "told": "She flies over us and kicks one foot right at our face.",
-   "today": "She sits on the board with one leg out to the side: a leg among legs.",
-   "what": "Seen from below and in front, through the eyes of somebody she flies over: very close. Nearest and largest is the sole of her front boot, her left one: she has taken that foot off the board and kicked it straight out at us, so that the whole sole faces us, as high as half the picture: thick black rubber treads worn round at the heel, a small stone stuck in them, the brown leather round the edge. Behind it the leg runs back short to her knee. Behind and below the boot is her skateboard in the air, its scratched dark teal belly and two cream wheels half to us; her other boot alone still stands on its tail, that knee bent, and one bandaged hand reaches down and holds the board by its edge so that it stays with her. Over the sole at the left, smaller, one sees her: a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots. She looks down at us past her own boot and laughs; her other arm is up in the air. The place behind is flat, as if cut out of paper, in two or three tones of one clear leaf green: the tops of a few tall arches at the lower edge, and rays that come from behind her. Warm light from the upper left and in front lies on the treads and on her face, with a thin bright edge all round the boot. Nothing is written on anything.",
-   "shape_in_the_hand": "a great boot sole in our face, a small laughing face over it",
-   "read_at": [
-    88,
-    80
-   ],
-   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 60 px, all of the width and from 12% to 82% of the height; in a hand of ten 88 by 80 px are seen, from 14% to 71% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has knuckles: its upper edge is four round bumps, and in a hand of five the notches between them, at a quarter, a half and three quarters of the width, reach down to 29% of the height. A head stands at about 38% or 62% across, never right in the middle. The sole from 42% to 64% across and from 34% to 82% down. Her face at 38% across and 24% down, its hair not above 14%, not covered by the boot. The board behind it from 28% to 72% across, at 70% down.",
-   "cut_out": false,
-   "hand": "card.hangtime",
-   "also_send": [
-    "char.player.title"
-   ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands.",
-   "pose_only": null,
-   "same_person_as": "char.player.title",
-   "size": [
-    640,
-    320
-   ],
-   "paint_at": [
-    1280,
-    640
-   ],
-   "told_from": [
-    "card.nosebone as it is planned (a stiff leg with a board at its end)",
-    "card.push as it is planned (pink, a sole from behind)",
-    "card.kick_out as it is planned (a boot behind a man)"
-   ],
-   "note": "Hangtime is for her in the air and for the green; its blade is not wanted. char.player.title is for who she is and for the boots. The rear foot, her right one, is on the board.",
-   "keep_out": "Anybody whom she hits; both feet on the board or both off it; a print of the sole on something; writing or a sign on the sole; a trail of light."
   }
  ],
  "plan": [
@@ -727,23 +696,6 @@
    "told_from": [
     "card.not_a_scratch",
     "card.caveman"
-   ],
-   "written": true
-  },
-  {
-   "key": "card.one_foot",
-   "name": "One Foot",
-   "kind": "hands",
-   "ground": "leaf green",
-   "met": "common",
-   "cost": 0,
-   "does": "+2 to the line. A hand trick.",
-   "seen_from": "the eyes of the one she comes at",
-   "idea": "Through the eyes of somebody she flies over: she has kicked her front foot off the board, straight at us, and its sole with its thick treads is the largest thing; behind it the board, held by one hand and the other boot, and her face.",
-   "shape_in_the_hand": "a boot sole in our face",
-   "told_from": [
-    "card.nosebone",
-    "card.break_a_leg"
    ],
    "written": true
   },
@@ -1085,22 +1037,6 @@
    "written": false
   },
   {
-   "key": "card.wind_up",
-   "name": "Wind Up",
-   "kind": "spin",
-   "ground": "warm gold yellow",
-   "met": "common",
-   "cost": 1,
-   "does": "+3 to the line. A spin. Your next spin trick this turn puts one more spin on the bar.",
-   "seen_from": "behind, over a shoulder",
-   "idea": "Her back, close: a big brass key, as on a toy, as wide as a third of the piece, stands out of her rucksack and is just turning; she is crouched low with the shoulders screwed round, a spring before it goes off.",
-   "shape_in_the_hand": "a brass key in a back",
-   "told_from": [
-    "card.full_send"
-   ],
-   "written": false
-  },
-  {
    "key": "card.windmill",
    "name": "Windmill",
    "kind": "spin",
@@ -1162,22 +1098,6 @@
    "shape_in_the_hand": "a board belted to a chest, a fist on it",
    "told_from": [
     "card.dead_weight"
-   ],
-   "written": false
-  },
-  {
-   "key": "card.feeble",
-   "name": "Feeble",
-   "kind": "grind",
-   "ground": "rust red",
-   "met": "common",
-   "cost": 1,
-   "does": "+4 to the line. A grind and a flip. Gain 4 Block.",
-   "seen_from": "above",
-   "idea": "Straight down: the rail runs through the piece from the lower edge to the upper one, and across it at a slant lies her board, its rear axle on the rail, its nose hanging out past it; the tops of two boots, one hand, black hair.",
-   "shape_in_the_hand": "a slanting board across an upright line",
-   "told_from": [
-    "card.hurricane"
    ],
    "written": false
   },
@@ -1409,10 +1329,7 @@
    "seen_from": "the ground, up at her",
    "idea": "From below ahead: her front leg, stretched as stiff as a pole, pushes the nose of the board away from her and out over us; the other knee is at her chin, one hand has the board's edge. The leg goes through the whole piece.",
    "shape_in_the_hand": "one long stiff leg with a board at its end",
-   "told_from": [
-    "card.one_foot",
-    "card.japan"
-   ],
+   "told_from": [],
    "written": false
   },
   {
@@ -1426,9 +1343,7 @@
    "seen_from": "behind, over a shoulder",
    "idea": "From right behind her, as high as her seat: two bent knees apart, and through between them from the front comes her own hand and grips the edge of the board nearest to us. Hand and edge are half as wide as the piece.",
    "shape_in_the_hand": "a hand coming out between two legs",
-   "told_from": [
-    "card.stalefish"
-   ],
+   "told_from": [],
    "written": false
   },
   {
@@ -1445,22 +1360,6 @@
    "told_from": [
     "card.nose_grab",
     "card.death_grip"
-   ],
-   "written": false
-  },
-  {
-   "key": "card.stalefish",
-   "name": "Stalefish",
-   "kind": "hands",
-   "ground": "leaf green",
-   "met": "common",
-   "cost": 1,
-   "does": "+4 to the line. A hand trick. Draw 1 card.",
-   "seen_from": "behind, over a shoulder",
-   "idea": "From behind: a dried grey fish on a string swings out from her rucksack, nearest to us and as long as the piece is wide; past it one sees her rear arm go down behind her back knee and hold the edge of the board.",
-   "shape_in_the_hand": "a dried fish on a string",
-   "told_from": [
-    "card.roast_beef"
    ],
    "written": false
   },
@@ -1694,8 +1593,7 @@
    "idea": "From right behind her wheels at the top of a hill: the street falls away under her like a slide, down to houses as small as matchboxes; she is folded down small on her board, the coat flat out in the wind. The street is the largest thing.",
    "shape_in_the_hand": "a street that falls away, and a folded back at its top",
    "told_from": [
-    "card.push",
-    "card.long_way_round"
+    "card.push"
    ],
    "written": false
   },
@@ -1712,23 +1610,6 @@
    "shape_in_the_hand": "a helmeted face with a gold coin for a mouth",
    "told_from": [
     "card.noise_complaint"
-   ],
-   "written": false
-  },
-  {
-   "key": "card.long_way_round",
-   "name": "Long Way Round",
-   "kind": "none",
-   "ground": "magenta pink",
-   "met": "uncommon",
-   "cost": 1,
-   "does": "Gain 7 Block. Add 3 to the multiplier for each ride on this line.",
-   "seen_from": "above",
-   "idea": "From as high as a church tower: one pale road winds in four great bends from the upper edge to the lower one; on the last bend she, small, with a long shadow.",
-   "shape_in_the_hand": "a pale road like a snake",
-   "told_from": [
-    "card.put_money_on_it",
-    "card.bomb_the_hill"
    ],
    "written": false
   },
@@ -1827,8 +1708,7 @@
    "idea": "Straight down from the top of a tower of gold coins: the uppermost as large as a plate, the tower getting thinner and thinner down to a street far below; three bandaged fingertips lay one more on it.",
    "shape_in_the_hand": "a gold disc with a tower falling away under it",
    "told_from": [
-    "card.money_talks",
-    "card.long_way_round"
+    "card.money_talks"
    ],
    "written": false
   },
@@ -2012,7 +1892,6 @@
    "idea": "From behind, at the top of a stair of fifty steps: she has just gone off the edge, coat and arms spread, as wide as the piece; far below between her wheels the landing, as small as a doormat.",
    "shape_in_the_hand": "a spread back over a stair that falls away",
    "told_from": [
-    "card.wind_up",
     "card.vertigo"
    ],
    "written": false
@@ -2162,9 +2041,7 @@
    "seen_from": "above",
    "idea": "From as high as the clouds: one white storm, wound like the shell of a snail, fills the piece, and straight through its eye goes a thin bright rail with a spark on it, and that is she.",
    "shape_in_the_hand": "a white spiral with a line through its middle",
-   "told_from": [
-    "card.feeble"
-   ],
+   "told_from": [],
    "written": false
   },
   {
@@ -2291,9 +2168,7 @@
    "seen_from": "close on wheels and boots",
    "idea": "Close over the board: a leg in thick white plaster to the knee, as wide as a third of the piece, the bare toes sticking out at us; round it red roses fall that somebody has thrown. No writing on the plaster.",
    "shape_in_the_hand": "a white plaster leg with toes, red roses",
-   "told_from": [
-    "card.one_foot"
-   ],
+   "told_from": [],
    "written": false
   },
   {
@@ -2362,23 +2237,6 @@
    "written": false
   },
   {
-   "key": "card.japan",
-   "name": "Japan",
-   "kind": "hands",
-   "ground": "leaf green",
-   "met": "uncommon",
-   "cost": 1,
-   "does": "+4 to the line. A hand trick and a spin. Gain 2 Block.",
-   "seen_from": "the ground, up at her",
-   "idea": "From below: she flies through a high pale gate of two posts and two beams, larger than she is; both knees tucked under her, the front hand on the board before the front boot, pulling it up behind her.",
-   "shape_in_the_hand": "a gate with two beams, she in the air in it",
-   "told_from": [
-    "card.nosebone",
-    "card.handplant"
-   ],
-   "written": false
-  },
-  {
    "key": "card.kick_out",
    "name": "Kick Out",
    "kind": "hands",
@@ -2438,9 +2296,7 @@
    "seen_from": "her shadow or her trace",
    "idea": "Her black shape before a pale sun as high as the piece: the back bent like a bow, both knees folded, the front hand holding the board up behind her by its heel edge, the other arm thrown up.",
    "shape_in_the_hand": "a black bow of a body in a sun",
-   "told_from": [
-    "card.japan"
-   ],
+   "told_from": [],
    "written": false
   },
   {
@@ -2971,8 +2827,7 @@
    "idea": "The eye beside her hand on the edge of a ramp: the hand large, its arm straight up like a post, her upside-down face beside it, and over that boots and board against the sky.",
    "shape_in_the_hand": "a straight arm on an edge, a face the wrong way up beside it",
    "told_from": [
-    "card.hang_on",
-    "card.japan"
+    "card.hang_on"
    ],
    "written": false
   },

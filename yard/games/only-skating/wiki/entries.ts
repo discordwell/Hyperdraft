@@ -253,7 +253,7 @@ const signs: readonly SignEntry[] = [
   { sign: "heckled", name: "Heckles you", line: "Next turn, a trick of the same kind as the one before it scores nothing.", to: "t:heckled" },
   { sign: "shorthanded", name: "Takes a card", line: "You draw that many cards fewer next turn, but always one.", to: "t:shorthanded" },
   { sign: "framed", name: "Frames a trick", line: "If you ride on, your best trick counts only when you land on him.", to: "t:framed" },
-  { sign: "fee", name: "Fee", line: "It costs you that much coin if you ride on." },
+  { sign: "fee", name: "Fee", line: "It costs you that much coin if you ride on, or health if you can't pay." },
   { sign: "net", name: "Net", line: "Ride on with that many points in your line, or more, and you lose a Grip.", to: "t:grip" },
   { sign: "collect", name: "Collects", line: "It takes the Block you have left, and wears it." },
   { sign: "floor", name: "Clears the floor", line: "The place gives you no bonus any more in this fight.", to: "t:spot" },
