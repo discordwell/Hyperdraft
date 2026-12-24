@@ -378,6 +378,29 @@ describe.each(['mouse', 'touch'])('with a %s, the sign for retreating', (by) => 
     await waitFor(() => expect(sent).toEqual([`retreat|${raikou().dataset.thing}|c1`]));
   });
 
+  it('gives the Active nothing that was held', async () => {
+    const [bolt] = recorded.fight.board.you.hand;
+    const { mine } = await sit('fight');
+    lies = document.querySelector<HTMLElement>(`.pk-hand [data-thing=${bolt}]`)!;
+    point('pointerdown', lies, [500, 800], by);
+    point('pointerup', lies, [500, 800], by);
+    await waitFor(() => expect(mine.dataset.can).toBe('spot'));
+    document.elementFromPoint = (x) => (x === WHERE.mine[0] ? mine : lies);
+    click();
+    await waitFor(() => expect(document.querySelector('.pk-price')).toBeTruthy());
+    await later(400);
+    expect(sent).toEqual([]);
+  });
+
+  it('answers no question with the Active', async () => {
+    const { board, moves } = recorded.fight, me = board.you.active, ask = { ...recorded.fallen.board.ask, words: 'Choose a Pokémon.', options: [me, 'c4'] };
+    await sit('fight', { board: { ask }, moves: [...moves.filter((m) => m.kind === 'retreat'), ...[me, 'c4'].map((id) => ({ ...recorded.fallen.moves[0], id: `choose|${id}`, source: id }))] });
+    click();
+    await screen.findByText('Not now');
+    await later(400);
+    expect(sent).toEqual([]);
+  });
+
   it('says why where it cannot be done, and its price once', async () => {
     const why = 'Retreating costs 1 Energy', { board, moves } = recorded.fight, cards = board.cards as unknown as Record<string, object>;
     await sit('fight', { board: { cards: { ...cards, [board.you.active]: { ...cards[board.you.active], energy: [] } } }, moves: moves.map((m) => (m.kind === 'retreat' ? { ...m, why_not: why } : m)) });

@@ -65,8 +65,11 @@ def _elsewhere(st: State, side: int, b: Being, a: C.Attack) -> Optional[int]:
 
 
 def _in_hand(st: State, side: int, id: str, card: Card) -> dict[str, Any]:
-    """A card one could lay now: an attack that counts something has counted it already."""
+    """A card one could lay now: an attack that counts something has counted it already. ``acts_on``: whom of one's own a charm does
+    something to that is let go anywhere on the table; over those the page keeps playing it apart from feeding it."""
     out, b = printed(card), Being(id, card, st.turn)
+    if mine := C.speaks_of(st, side, card):
+        out["acts_on"] = mine
     for a, said in zip(card.attacks, out.get("attacks", ())):
         there = _elsewhere(st, side, b, a)
         said["damage"] = max(0, _counted(st, side, b, a)) if there is None else there

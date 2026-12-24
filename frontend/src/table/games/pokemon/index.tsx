@@ -1,5 +1,6 @@
 /** Pokémon: the printed cards on a court that a Stadium card changes. Your Pokémon stand on the left, theirs on the right. */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { slug } from '../../kit/Inspect';
 import { defineGame, type BoardProps, type FaceProps } from '../../module';
 import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
@@ -159,10 +160,11 @@ function Once({ side }: { side: Side }) {
         const up = name === 'Retreat' && !!hold && hold.source === side.active;
         const own = { 'aria-label': name, 'data-used': used ? '' : undefined, 'data-can': can ? '' : undefined, 'data-uses': (up && can) || preview?.change(`you.${key}`) ? '' : undefined, 'data-say': says };
         if (name !== 'Retreat' || !front) return <span key={key} {...own}>{sign}</span>;
-        const back = side[key] ? 'You retreated this turn' : no(key) ?? bars ?? 'Not now';
+        const back = board.ask ? 'Not now' : side[key] ? 'You retreated this turn' : no(key) ?? bars ?? 'Not now';
         const press = (touch: boolean) => {
-          if (up) drop();
-          else if (can) takeUp(el(`thing:${side.active}`), touch);
+          if (hold) flushSync(drop); // what was held is not given to the Active
+          if (up) return;
+          if (can && !board.ask) takeUp(el(`thing:${side.active}`), touch);
           else note(back, 'pk:retreat');
         };
         return (
