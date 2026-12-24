@@ -14,8 +14,8 @@ import { fightOn, packOf } from "./fight.ts";
 /** A step in the three forms it is told in, small and with no stop: "lay X on carriage 2", "laid X on carriage 2" (you did), "laid X on carriage 2" (had you). */
 export type Did = { readonly do: string; readonly did: string; readonly done: string };
 
-/** A game's own words for a step its engine's names do not turn into, by its key; null for any other. */
-export type Words = { readonly step?: (key: string) => Did | null };
+/** A game's own words for a step its engine's names do not turn into, by its key and its name on the page it was taken on (Engine.name); null for any other. */
+export type Words = { readonly step?: (key: string, name: string) => Did | null };
 
 /** The verbs the engines' names begin with, as they are told of a turn gone by. */
 const VERBS: Readonly<Record<string, readonly [did: string, done: string]>> = {
@@ -91,7 +91,10 @@ export function cameTo(was: Left, now: Left, stood: Left): string | null {
 }
 
 export function lines<G extends GameShape>(r: Rules<G>, words: Words) {
-  const step = (s: Said<G>): Did => words.step?.(s.key) ?? didOf(r.engine.name(r.engine.observe(s.on), s.key));
+  const step = (s: Said<G>): Did => {
+    const name = r.engine.name(r.engine.observe(s.on), s.key);
+    return words.step?.(s.key, name) ?? didOf(name);
+  };
   /** A card as the page names it, by its number in the deck. */
   const card = (s: StateOf<G>, uid: number): string => {
     const c = observe(r.game, packOf(r, s)).run.deck.find((x) => (x.uid as number) === uid);

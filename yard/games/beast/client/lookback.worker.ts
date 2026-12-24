@@ -1,0 +1,34 @@
+// What the shell's "Why did I lose?" runs in its workers for this game (packages/lookback): the page's own engine, its
+// pack, and the words for a step whose name on the page is an order the shared words do not turn: the ways to end a turn
+// at the cage, and what a card asks to be chosen.
+
+import { serve } from "../../../packages/lookback/src/worker.ts";
+import type { Did, Words } from "../../../packages/lookback/src/words.ts";
+import { game } from "../content/index.ts";
+import { engine } from "./engine.tsx";
+
+const same = (said: string): Did => ({ do: said, did: said, done: said });
+
+/** A name on the page (Engine.name), and what was done by it. */
+const TOLD: readonly (readonly [RegExp, (what: string) => Did])[] = [
+  [/^End turn: (shut the door on .+)$/, same],
+  [/^End turn: hold the door \(take (\d+)\)$/, (n) => ({ do: `hold the door for ${n} health`, did: `held the door for ${n} health`, done: `held the door for ${n} health` })],
+  [/^End turn: the cage bursts/, () => same("let the cage burst")],
+  [/^Put in the box (.+)$/, (card) => same(`put ${card} in the box`)],
+  [/^Put on top (.+)$/, (card) => same(`put ${card} on top of the draw pile`)],
+  // A look at the top of the draw pile: what stays there, the next to be drawn first.
+  [/^Scry: keep (.+?)(?:; discard .+)?$/, (cards) => ({ do: `keep ${cards} on top of the draw pile, in this order`, did: `kept ${cards} on top of the draw pile, in this order`, done: `kept ${cards} on top of the draw pile, in this order` })],
+  [/^Scry: discard (.+)$/, (cards) => ({ do: `discard ${cards}`, did: `discarded ${cards}`, done: `discarded ${cards}` })],
+];
+
+export const words: Words = {
+  step: (_key, name) => {
+    for (const [is, told] of TOLD) {
+      const m = is.exec(name);
+      if (m !== null) return told(m[1] ?? "");
+    }
+    return null;
+  },
+};
+
+serve({ engine, game }, words);
