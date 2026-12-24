@@ -395,7 +395,7 @@ export const SYMBOLS = {
   wheel: {
     family: "case",
     // The car on two wheels. The steering wheel is his who drives (Sym.tsx `at_the_wheel`).
-    svg: `<g transform="translate(1.6 1.8) rotate(-20 5 18)"><path d="M1.2 15V7.4C1.2 6.5 1.8 6 2.6 6h9c.6 0 1 .3 1.3.8l1.9 3.4 5.8.9c1 .1 1.6.8 1.6 1.8V15Z"/><path d="M4 8.4h7l1.4 2.7H4Z" fill="var(--cut)"/><circle cx="5.6" cy="16" r="3.4" stroke="var(--cut)" stroke-width="1.4"/><circle cx="17.4" cy="16" r="3.4" stroke="var(--cut)" stroke-width="1.4"/></g><path d="M1.4 22.6h21.2" ${S} stroke-width="1.7"/>`,
+    svg: `<g transform="translate(1.6 1.4) rotate(-17 5 20.4) scale(.9)"><path d="M7.6 2.6h8.8c.9 0 1.6.5 1.9 1.3l1.6 4.5c1.1.4 1.9 1.4 1.9 2.7v5.3H2.2v-5.3c0-1.3.8-2.3 1.9-2.7l1.6-4.5c.3-.8 1-1.3 1.9-1.3Z"/><path d="M8.3 5h7.4l1.2 3.4H7.1Z" fill="var(--cut)"/><circle cx="6.2" cy="12.2" r="1.5" fill="var(--cut)"/><circle cx="17.8" cy="12.2" r="1.5" fill="var(--cut)"/><rect x="3" y="15.6" width="4.4" height="4.8" rx="1.2"/><rect x="16.6" y="15.6" width="4.4" height="4.8" rx="1.2"/></g><path d="M1.6 22.6h20.8" ${S} stroke-width="1.8"/>`,
     name: "The wheel",
     title: "The wheel",
     line: "{n} to everyone in the car, you too.",
