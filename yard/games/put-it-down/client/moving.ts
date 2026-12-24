@@ -97,6 +97,8 @@ const onFrame = (t: number): number => Math.ceil(t / FRAME) * FRAME;
 /** How long a number that fell can be read, whatever the pace. */
 const READ = 900;
 
+/** How far each has slipped down a steep lid while others went first: the next moment takes him on from there. */
+let slid: ReadonlyMap<string, number> = new Map();
 let running: Animation[] = [];
 /** All that is under way, what flies on by itself too, for a press that plays the rest of it faster. */
 let under = new Set<Animation>();
@@ -126,12 +128,14 @@ export type Playing = { readonly root: HTMLElement; readonly air: HTMLElement; r
 export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }: Playing): void {
   const { fight: now, ev } = shown;
   if (ev === null) return;
+  if ((shown.nth ?? 0) === 0) slid = new Map();
   const rate = quick / pace;
   under = new Set([...under].filter((a) => a.playState === "running"));
   waits = waits.filter(({ a }) => a.playState === "running");
   for (const a of running) a.cancel();
   running = [];
-  const w = when(ev), sets = setsDown(ev), moves = movesOf(l, was, drawn, shown, gripOf);
+  const w = when(ev), sets = setsDown(ev), moves = movesOf(l, was, drawn, shown, gripOf, slid);
+  slid = moves.slipped;
   const find = (mark: string): HTMLElement | null => root.querySelector<HTMLElement>(`[${mark}]`);
   const film = (el: Element | null, ms: number, at: (t: number) => Keyframe, own = false): Animation | null => {
     if (el === null) return null;
@@ -226,7 +230,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
   }
   if (!glides) return;
 
-  const ms = shown.ms < w.ms ? w.ms : shown.ms;
+  const ms = Math.max(shown.ms, moves.ms);
   film(find("data-grand"), ms, (t) => ({ transform: grandAt(l, moves.h(t)) }));
   // The water in the bowl stays level, and swings a little after the piano has stopped.
   film(find("data-water"), ms, (t) => ({ transform: `rotate(${-tilt(l, moves.h(t)) + (t < w.at || ev.t !== "tip" ? 0 : 5 * Math.sin((t - w.at) / 28) * Math.max(0, 1 - (t - w.at) / 260))}deg)` }));

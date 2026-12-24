@@ -11,6 +11,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { RulesText, useFlying } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import type { Observation } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { CARDS } from "../fight/cards.ts";
@@ -37,6 +38,19 @@ const inAir = new Set<number>(), landed = new Map<number, number>();
 const BLACK = 0.27;
 /** A covered key lower than this lies in a phone's hand, or is held as small: its name takes two lines of 12 px, and its picture what is left. */
 const LOW = 120;
+
+/** Whether a key was ever dragged on this device: until then one that is raised on a phone says how. */
+const DRAGGED = "yard.put-it-down.dragged";
+let dragged = false;
+try { dragged = globalThis.localStorage?.getItem(DRAGGED) === "1"; } catch { /* A window that keeps nothing says it again. */ }
+if (!dragged) {
+  const off = drags.subscribe(() => {
+    if (drags.get() === null) return;
+    dragged = true;
+    try { globalThis.localStorage?.setItem(DRAGGED, "1"); } catch { /* As above. */ }
+    off();
+  });
+}
 
 export type KeyProps = {
   readonly face: CardFace; readonly w: number; readonly h: number; readonly zone: string;
@@ -100,6 +114,8 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
     }
     if ((box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) && step < steps.length - 1) setStep(step + 1);
   });
+  /** On a phone a raised key says how it is dragged, until one was. */
+  const hints = phone && zone === "peek" && playable && !dragged;
   const title = parted(face.title.replace(/\++$/, "")), last = title.lastIndexOf(" ") + 1;
   const narrow = sight !== undefined, forked = face.upgraded && !narrow;
   const { size, back: share } = low ? { size: 12, back: 0.5 } : narrow ? { size: 16, back: sight < 80 ? 0.62 : 0.76 } : steps[step]!;
@@ -131,7 +147,7 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
       })}
       {/* A narrow key has no room for the fork beside its name: it stands on the picture's corner. */}
       {face.upgraded && narrow && <span style={{ position: "absolute", right: w - seen, top: back - 26, height: 26, padding: "3px 6px 0 2px", boxSizing: "border-box", borderRadius: "6px 0 0 0", background: INK.ivory, fontSize: 18, lineHeight: 1 }}><Fork /></span>}
-      <div style={{ position: "absolute", left: narrow ? 3 : 10, right: w - seen + (narrow ? 3 : 10), top: back + (low ? 5 : phone ? 6 : 9), bottom: lip + (low ? 0 : narrow ? 2 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
+      <div style={{ position: "absolute", left: narrow ? 3 : 10, right: w - seen + (narrow ? 3 : 10), top: back + (low ? 5 : phone ? 6 : 9), bottom: lip + (low ? 0 : narrow ? 2 : hints ? 30 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
         <span ref={called} className="display" data-card-name="true" style={{ lineHeight: 1.05, flex: "none" }}>
           {/* The owner, 12-24: "cards should show if they have an upgrade or not. Little + next to the card title!" It stays by the last word, and the fork behind it where there is room. */}
           {face.upgraded ? <>{title.slice(0, last)}<span style={{ whiteSpace: "nowrap" }}>{title.slice(last)}<span data-plus="true" style={{ marginLeft: "0.08em", color: INK.rust, fontSize: `max(1.15em, ${low ? 14 : 17}px)`, lineHeight: 0, letterSpacing: "-0.05em" }}>{"+".repeat(face.tier ?? 1)}</span>{forked && <Fork />}</span></> : title}
@@ -140,6 +156,7 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
           <div ref={text} className="card-text" data-words="rules" style={{ flex: 1, minHeight: 0, fontSize: size, lineHeight: phone && size < 14 ? 1.15 : 1.2, overflow: "hidden" }}><RulesText text={face.text} size={size} tips={tips} was={face.was?.text} /></div>
         )}
       </div>
+      {hints && <div data-says-drag="" style={{ position: "absolute", left: 6, right: 6, bottom: lip + 5, padding: "3px 4px", borderRadius: 6, background: INK.lacquer, color: INK.lamp, fontSize: 13, lineHeight: 1.15, textWrap: "balance" }}>Drag it to where it goes</div>}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: lip, background: `linear-gradient(180deg, ${INK.bone}, #b9ac93)`, borderTop: `1px solid ${INK.ivory}`, display: "flex", alignItems: "center", justifyContent: "center" }}>{front?.says}</div>
       {selected && <div aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: "inherit", boxShadow: `inset 0 0 0 4px ${INK.ochre}` }} />}
     </div>

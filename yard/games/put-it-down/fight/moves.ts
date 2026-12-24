@@ -2,8 +2,8 @@
 // here draws; board.tsx reads it frame by frame into the page's own animations. A figure is a box that stands on its feet: it is carried,
 // leaned, squashed and turned round, and never bent, so any picture can stand in it. When things happen is said by times.ts.
 
-import { type Body, ENDS, type End, type Fight, PLACES, type Shown, TOP, halfOf, other, under as underOf } from "./beam.ts";
-import { GO_EACH, HERS_LATER, PRESS, falls, setsDown, when } from "./times.ts";
+import { type Body, ENDS, type End, type Fight, PLACES, type Shown, TOP, halfOf, holdsOn, isThing, kindOf, other, sleeps, slope, under as underOf } from "./beam.ts";
+import { CAKE_MS, GO_EACH, HERS_LATER, PRESS, STRUCK_MS, falls, passes, setsDown, when } from "./times.ts";
 
 export const THICK = 62;
 /** Its legs, wheels and all: an end at 0 stands on them. */
@@ -56,8 +56,10 @@ export function spotOf(l: Lay, f: Pick<Fight, "who" | "lift"> & { readonly h: Tw
 export type Pose = Spot & { /** Where he would stand for what he says to be over him, when it is not where his feet are. */ readonly said?: { readonly x: number; readonly y: number }; readonly sx: number; readonly sy: number; readonly up: number; readonly face: number; readonly there: number };
 export const stand = (s: Spot, more: Partial<Pose> = {}): Pose => ({ sx: 1, sy: 1, up: 0, face: 1, there: 1, ...s, ...more });
 export type Moves = {
-  /** How long all of it runs. */
+  /** How long all of it runs, what rings on after the moment too: the next moment cuts that short. */
   readonly ms: number;
+  /** How far down the lid each has slipped by the end of the moment, in places, towards the lower end: he goes from there in the next one. */
+  readonly slipped: ReadonlyMap<string, number>;
   h(t: number): Two;
   /** The lift: how far it is down its shaft, 0 where it stands to 1 where it is out of sight, and how far its doors are shut. */
   cabin(t: number): { readonly down: number; readonly shut: number };
@@ -77,6 +79,8 @@ const soft = (u: number): number => 1 - (1 - u) ** 2;
 const ring = (t: number, at: number, ms: number, waves = 2): number => (t < at || t >= at + ms ? 0 : ((u) => Math.cos(u * Math.PI * waves) * (1 - u) ** 2)((t - at) / ms));
 /** A give and back: nothing at `at`, most soon after. */
 const give = (t: number, at: number, ms: number, waves = 3): number => (t < at || t >= at + ms ? 0 : ((u) => Math.sin(u * Math.PI * waves) * (1 - u) ** 2)((t - at) / ms));
+/** Out in an instant, and back in its own time. */
+const jerk = (t: number, at: number, ms: number): number => (t < at || t >= at + ms ? 0 : t < at + 50 ? soft((t - at) / 50) : 1 - smooth((t - at - 50) / (ms - 50)));
 /** Up and down again. */
 const arc = (u: number): number => 4 * u * (1 - u);
 const squash = (n: number): Pick<Pose, "sx" | "sy"> => ({ sy: 1 - n, sx: 1 + n * 0.55 });
@@ -126,11 +130,30 @@ export function hangsAt(l: Lay, f: Pick<Fight, "who"> & { readonly h: Two }, b: 
 export const turnsTo = (b: Body): -1 | 1 => ((b.place >= 0 && b.plan !== null && "end" in b.plan ? b.plan.end : other(b.side)) === 1 ? 1 : -1);
 /** She lets go of her crate so long after she has it up. */
 export const LETS = 70;
+/** So far, in places, one is thrown in the instant in which somebody runs into him; and so far one slips who can't hold on while another goes first. */
+const THROWN = 0.36, SLIPS = 0.5;
+/** Whether he goes on down the lid by himself, now that whoever was before him is gone: he can't hold on where it slopes so, and the next place is free. `struck`: whoever was run into lets go. */
+export function slipping(f: Fight, w: Body, struck = false): boolean {
+  const k = slope(f), dir = k > 0 ? -1 : 1, next = w.place + dir;
+  if (k === 0 || w.place < 0 || isThing(w) || (struck ? sleeps(w) : !w.loose && (kindOf(w).way === "jump" || (f.stay.slick === 0 && holdsOn(w, Math.abs(k)))))) return false;
+  return next < 0 || next >= PLACES ? !f.shut[dir < 0 ? 0 : 1] : f.who.every((x) => x.place !== next);
+}
+/** The crate that has just come down beside whoever this takes from (beam.ts `put`), if that is what it is. */
+export function cameDown(was: Fight, m: Pick<Shown, "ev" | "nth">): Body | undefined {
+  const { ev } = m;
+  if (ev?.t !== "tell" || ev.music === true || (m.nth ?? 0) === 0) return undefined;
+  const hurt = was.who.filter((x) => ev.lost[x.uid] !== undefined);
+  return hurt.length === 0 ? undefined : was.who.find((c) => isThing(c) && c.place >= 0 && hurt.every((x) => x.place >= 0 && Math.abs(x.place - c.place) === 1));
+}
 /** `drawn`: how high the ends were drawn just before, which is higher or lower than `was` says where the player was trying an end. */
-export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = () => null): Moves {
+export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = () => null, slid: ReadonlyMap<string, number> = new Map()): Moves {
   const { fight: now, ev } = m;
-  const w8 = when(ev);
+  const crate = cameDown(was, m);
+  // It hits as it lands, and it landed as this moment began.
+  const w8 = crate === undefined ? when(ev) : { ...when(ev), wind: 0, at: 0, land: 0 };
   const { wind, at, land } = w8;
+  /** What rings on after the moment. */
+  const rings = ev?.t === "slide" && ev.hit !== undefined ? 200 : ev?.t === "stay" ? 130 : ev?.t === "cake" ? CAKE_MS - w8.ms : 0;
   const count = new Map<string, number>();
   const old = (uid: string): Body | undefined => was.who.find((x) => x.uid === uid);
   /** What gives under a weight that comes on: an end, when, how far. */
@@ -146,7 +169,22 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
   /** Whom he falls on. */
   const under = ev?.t === "slide" && ev.off !== undefined ? underOf(was, ev.off, ev.uid) : undefined;
   if (ev !== null && "lost" in ev) for (const uid of Object.keys(ev.lost)) count.set(uid, land);
-
+  /** Whom somebody runs into, and when: what rolls goes on through all of them, and hits each as it comes to him. */
+  const struck = new Map<string, number>();
+  if (ev?.t === "slide" && before !== undefined) for (const x of was.who) {
+    if (x.uid === ev.hit) struck.set(x.uid, at);
+    else if (isThing(before) && x.place >= 0 && ev.lost[x.uid] !== undefined) struck.set(x.uid, wind + (at - wind) * passes(Math.min(ev.far, Math.abs(x.place - before.place)), ev.far)), count.set(x.uid, struck.get(x.uid)!);
+  }
+  /** How far each has slipped, towards the lower end. */
+  const slip = (b: Body, t: number): number => {
+    const from = slid.get(b.uid) ?? 0;
+    if (ev?.t === "cake" && slipping(now, b)) return mix(from, SLIPS, smooth(part(t, wind, w8.ms)));
+    if (ev?.t !== "slide" || b.uid === actor || b.place < 0) return from * (1 - smooth(part(t, 0, 140)));
+    const hit = struck.get(b.uid);
+    if (hit !== undefined && slipping(now, b, true)) return Math.max(from, THROWN * soft(part(t, hit, hit + STRUCK_MS)));
+    // Whoever can't hold on is slipping while another goes first: nobody stands still on a steep lid and then goes (the old aunt did, a strict eye, 12-24).
+    return slipping(now, b) ? mix(from, SLIPS, smooth(part(t, wind, w8.ms))) : from;
+  };
   if (ev?.t === "slide" && ev.off === undefined && one !== undefined) dipAt(one.place, at, 0.22 * force);
   if (ev?.t === "act" && one !== undefined) {
     const heavy = 0.16 + 0.07 * one.weight;
@@ -205,12 +243,13 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
   const slides = (b: Body, t: number, H: Two): Pose => {
     if (ev?.t !== "slide" || before === undefined) return stand(onLid(l, H, b.place));
     const { dir, far, off } = ev;
-    const from = before.place, lip = dir < 0 ? -0.62 : PLACES - 0.38;
+    const slips = pushes !== null ? THROWN * soft(part(t, 0, wind)) : Math.min(slid.get(b.uid) ?? 0, 0.8), from = before.place + dir * slips, lip = dir < 0 ? -0.62 : PLACES - 0.38;
     const to = off === undefined ? b.place : lip;
-    if (t < wind) return ((u) => ((s) => stand({ ...s, turn: s.turn - dir * (9 * Math.sin(u * Math.PI * 2) + 10 * u * u) }, squash(0.09 * Math.sin(u * Math.PI))))(onLid(l, H, from - dir * 0.07 * Math.sin(u * Math.PI))))(part(t, 0, wind));
+    // Shoved, thrown or slipping already, he does not draw back first.
+    if (t < wind) return pushes !== null || slips > 0.05 ? stand(((s) => ({ ...s, turn: s.turn - dir * 10 }))(onLid(l, H, from))) : ((u) => ((s) => stand({ ...s, turn: s.turn - dir * (9 * Math.sin(u * Math.PI * 2) + 10 * u * u) }, squash(0.09 * Math.sin(u * Math.PI))))(onLid(l, H, from - dir * 0.07 * Math.sin(u * Math.PI))))(part(t, 0, wind));
     // His feet go first and the rest of him comes after.
     const lag = -dir * (10 + 14 * force);
-    if (t < at) return ((u) => ((s) => stand({ ...s, turn: s.turn + mix(-dir * 10, lag, soft(Math.min(1, u * 2))) }, { sx: 1 + 0.16 * force * u, sy: 1 - 0.1 * force * u }))(onLid(l, H, mix(from, to, falls(u)))))(part(t, wind, at));
+    if (t < at) return ((u) => ((s) => stand({ ...s, turn: s.turn + mix(-dir * 10, lag, soft(Math.min(1, u * 2))) }, { sx: 1 + 0.16 * force * u, sy: 1 - 0.1 * force * u }))(onLid(l, H, mix(from, to, slips > 0.05 ? mix(u, falls(u), 0.7) : falls(u)))))(part(t, wind, at));
     if (off === undefined) {
       const s = onLid(l, H, to), jolt = ring(t, at, 230);
       return stand({ ...s, x: s.x - dir * 16 * force * Math.max(0, give(t, at, 230, 1)) * 2, turn: s.turn + dir * 24 * force * jolt }, { sx: 1 - 0.34 * force * jolt, sy: 1 + 0.2 * force * jolt });
@@ -279,14 +318,17 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
   };
 
   return {
-    ms: w8.ms, h, cabin, knee, back, falls: count,
+    ms: w8.ms + rings, h, cabin, knee, back, falls: count, slipped: new Map(now.who.flatMap((x) => ((n) => (n > 0.001 ? [[x.uid, n] as const] : []))(slip(x, w8.ms)))),
     body(b, t) {
       const H = h(t);
       const was_ = old(b.uid), is = now.who.find((x) => x.uid === b.uid);
       if (b.uid === actor) return ev?.t === "slide" ? slides(is ?? b, t, H) : acts(is ?? b, t, H);
       // Whoever goes down with the lift is seen in it until its doors are shut.
       if (is === undefined) return stand(spotOf(l, { ...was, h: H }, b), { there: ev?.t === "lift" && t < wind ? 1 : 0 });
-      const s = spotOf(l, { ...now, h: H }, is);
+      const slope_ = is.place < 0 ? 0 : slip(is, t), down_ = slope(now) > 0 ? -1 : 1;
+      const s0_ = spotOf(l, { ...now, h: H }, is), s = slope_ === 0 ? s0_ : ((x) => ({ ...x, turn: x.turn - down_ * 16 * Math.min(1, slope_ / THROWN) }))(onLid(l, H, is.place + down_ * slope_));
+      // It has just landed, and gives.
+      if (is === crate || is.uid === crate?.uid) return stand(s, squash(0.3 * ring(t, 0, 130)));
       if (was_ === undefined) {
         if (ev?.t === "lift") return stand(s, { there: part(t, ev.does === "comes" ? at : wind, ev.does === "comes" ? at + 30 : at), ...(ev.does === "comes" ? {} : squash(0.12 * ring(t, at, 220))) });
         // Somebody new: thrown on by her, or put on by a hand of ours.
@@ -311,7 +353,12 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
       if (ev === null) return stand(s);
       // The boy: he is in the air while it tips under him.
       if (ev.t === "tip" && ev.hops?.includes(b.uid) === true) return stand(s, { up: 78 * arc(part(t, 20, at + 30)), sx: 0.95, sy: 1.06, ...(t > at + 30 ? squash(0.3 * ring(t, at + 30, 200)) : {}) });
-      if (ev.t === "slide" && ev.hit === b.uid) return stand({ ...s, x: s.x + ev.dir * 30 * force * Math.max(0, give(t, at, 230, 1)) * 2, turn: s.turn + ev.dir * 21 * force * ring(t, at, 230) }, { sx: 1 - 0.36 * force * ring(t, at, 230), sy: 1 + 0.2 * force * ring(t, at, 230) });
+      const hit = struck.get(b.uid);
+      if (ev.t === "slide" && hit !== undefined && t >= hit) return ((f_, rung) => stand(slipping(now, is, true) ? s : { ...s, x: s.x + ev.dir * 34 * f_ * jerk(t, hit, 240), turn: s.turn + ev.dir * 24 * f_ * rung }, { sx: 1 - 0.36 * f_ * rung, sy: 1 + 0.2 * f_ * rung }))(Math.max(0.55, force), ring(t, hit, 230));
+      // Whoever ran into him comes to a stand behind him as he goes.
+      if (ev.t === "slide" && ev.chain > 0 && before !== undefined && was_.place >= 0 && was_.place === before.place - ev.dir) return ((rung) => stand({ ...s, turn: s.turn + ev.dir * 20 * rung }, { sx: 1 - 0.2 * rung, sy: 1 + 0.12 * rung }))(ring(t + STRUCK_MS, 0, 230));
+      // A crate comes down beside him: away from it, in the instant in which it lands.
+      if (crate !== undefined && ev.t === "tell" && ev.lost[b.uid] !== undefined) return ((away) => stand({ ...s, x: s.x + away * 38 * jerk(t, 0, 330), turn: s.turn + away * 22 * jerk(t, 0, 280) }, { up: 13 * arc(part(t, 0, 170)), sx: 1 - 0.12 * ring(t, 0, 260), sy: 1 + 0.08 * ring(t, 0, 260) }))(is.place > crate.place ? 1 : -1);
       if (ev.t === "tell" && ev.lost[b.uid] !== undefined) return ev.music === true ? stand({ ...s, turn: s.turn + 7 * give(t, at, 420, 4) }, { up: 30 * arc(part(t, at - 40, at + 130)) + 14 * arc(part(t, at + 130, at + 260)) }) : stand({ ...s, turn: s.turn + 11 * give(t, at, 320, 4) }, squash(0.17 * ring(t, at, 260)));
       // What stands on it is thrown up by whatever shakes it, the nearer the higher.
       if (is.place >= 0) {

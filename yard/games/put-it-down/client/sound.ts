@@ -6,8 +6,9 @@ import type { Beat, GameAudio, MotionLevel, ObsOf, SoundAsk, Touch, Touched } fr
 import { type Patch, fx } from "../../../packages/shell/src/audio/patches.ts";
 import { soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
 import type { Synth } from "../../../packages/shell/src/audio/synth.ts";
-import { ENDS, type Ev, type Fight, type Shown } from "../fight/beam.ts";
+import { type Body, ENDS, type Ev, type Fight, type Shown } from "../fight/beam.ts";
 import { CARDS } from "../fight/cards.ts";
+import { cameDown } from "../fight/moves.ts";
 import { cardOf } from "../fight/door.ts";
 import { GO_EACH, HERS_LATER, PRESS, passes, setsDown, when } from "../fight/times.ts";
 import type { PageEvent, Shape } from "./engine.ts";
@@ -19,8 +20,8 @@ import { CLOSING, closes, isOnTheWay } from "./music/closing.ts";
 export const FLIES_MS = 350, CLOCK_MS = 500;
 /** A hand is dealt from left to right, a key to an eighth of the fight's beat (82 to the minute, music/states.ts), and each is heard as it lands in the row (key.tsx) and goes down. */
 export const DEALT = { gap: 92, sounds: 215 } as const;
-/** A key that was played is seen to lie on its pile after so long, and what it does begins. */
-const LIES_MS = 160;
+/** A key that was played is seen to lie on its pile after so long, and what it does begins: a hand that shoves is there with it (moves.ts `slides`), 0.17 s after the key is let go. */
+const LIES_MS = 151;
 /** A key that was tuned stays where it is until its note has come right. */
 const TUNED_MS = 380;
 
@@ -117,9 +118,52 @@ const PATCHES: Readonly<Record<string, Patch>> = {
   "fall.on": fx(420, -3, (s) => { cluster(s, 0, s.vary(311, 0.015), [0, 1, 2, 5], { dur: 0.34, peak: 0.5, dark: 0.7, hammer: 0.7 }); s.tone({ type: "triangle", freq: s.vary(290, 0.04), to: 150, at: 0.02, dur: 0.16, peak: 0.5, attack: 0.012 }); }),
   "crate.breaks": fx(560, -3, (s) => { wood(s, 0.09, s.vary(260, 0.06), 0.9, 0.1); s.grains({ at: 0.1, span: 0.34, count: 12, dur: [0.012, 0.035], freq: [500, 2600], q: 3, db: [-12, -2], accel: 1.5 }); }),
 
-  // What they do as a turn ends.
+  // A hand in somebody's back: cloth, and what is in him goes out.
+  shoves: fx(300, 0, (s) => {
+    thump(s, 0, s.vary(168, 0.05), 74, 0.11, 1);
+    s.burst({ at: 0, dur: 0.045, type: "bandpass", freq: s.vary(1150, 0.08), q: 0.8, attack: 0.001, peak: 0.9 });
+    s.burst({ at: 0.03, dur: 0.17, type: "bandpass", freq: s.vary(760, 0.06), to: 380, q: 2.4, attack: 0.03, peak: 0.4 });
+  }),
+  // A crate that comes down beside somebody, on his toes: a hollow knock, and the breath he draws.
+  knocks: fx(420, 0, (s) => {
+    wood(s, 0, s.vary(196, 0.05), 1.1, 0.13);
+    wood(s, 0.028, s.vary(330, 0.05), 0.7, 0.07);
+    thump(s, 0, s.vary(140, 0.05), 58, 0.13, 0.9);
+    s.burst({ at: 0.07, dur: 0.15, type: "bandpass", freq: s.vary(1300, 0.06), to: 2300, q: 3, attack: 0.05, peak: 0.28 });
+  }),
+  // An end under the hand: a rung further down, a rung back up, and the strings under it, which nobody has struck.
+  "hand.down": fx(210, -7, (s) => creak(s, 0, s.vary(0.14, 0.1), s.vary(430, 0.05), 285, 7)),
+  "hand.up": fx(210, -8, (s) => creak(s, 0, s.vary(0.13, 0.1), s.vary(300, 0.05), 440, 7, 0.9)),
+  murmurs: fx(1200, -9, (s) => { murmur(s, 0, 1.1, 0.5, [55, 82.4, 123.5, 164.8, 246.9]); murmur(s, 0.02, 0.7, 0.16, [330, 494]); }),
+
+  // What they do as a turn ends, each in his own way. The sitter lets himself down and eats on; whoever climbs has two hands and a knee on the lid; one who
+  // hangs slaps his hands to the edge and the wood gives; the aunt lifts, and it comes down full of oranges; the boy springs off the boards.
+  munches: fx(760, -4, (s) => {
+    s.burst({ at: 0, dur: 0.2, type: "bandpass", freq: 420, to: 250, q: 2.6, attack: 0.07, peak: 0.5 });
+    thump(s, 0.13, s.vary(88, 0.05), 54, 0.18, 1);
+    creak(s, 0.17, 0.2, s.vary(260, 0.06), 180, 6, 0.5);
+    for (const at of [0.42, 0.54, 0.66]) s.grains({ at, span: 0.05, count: 4, dur: [0.006, 0.016], freq: [1300, 3400], q: 2.5, db: [-9, -2] });
+  }),
+  climbs: fx(420, -4, (s) => {
+    for (const [at, p] of [[0, 0.8], [0.07, 0.65]] as const) { s.burst({ at, dur: 0.02, type: "bandpass", freq: s.vary(1700, 0.08), q: 0.9, attack: 0.0008, peak: p }); wood(s, at, s.vary(230, 0.05), 0.5 * p, 0.06); }
+    s.burst({ at: 0.1, dur: 0.12, type: "bandpass", freq: 900, to: 1700, q: 1.1, attack: 0.05, peak: 0.3 });
+    thump(s, 0.22, s.vary(112, 0.05), 66, 0.12, 0.9);
+  }),
+  grabs: fx(520, -3, (s) => {
+    for (const at of [0, 0.045]) { s.burst({ at, dur: 0.022, type: "bandpass", freq: s.vary(1500, 0.08), q: 0.8, attack: 0.0008, peak: 0.9 }); wood(s, at, s.vary(178, 0.05), 0.6, 0.08); }
+    creak(s, 0.09, 0.34, s.vary(640, 0.05), 250, 14, 0.8);
+  }),
+  heaves: fx(230, -7, (s) => { const f = s.vary(178, 0.04); s.chain(s.osc("sawtooth", f, 0, 0.17, f * 1.3), s.filter("bandpass", 720, 2.2, { to: 980, at: 0, until: 0.17 }), s.swell(0, 0.05, 0.06, 0.06, 0.9)); }),
+  oranges: fx(520, -3, (s) => {
+    wood(s, 0, s.vary(216, 0.05), 1, 0.11); wood(s, 0.05, s.vary(290, 0.06), 0.45, 0.07); thump(s, 0, 118, 70, 0.1, 0.6);
+    for (const at of [0.1, 0.17, 0.22, 0.3, 0.41]) s.tone({ type: "sine", freq: s.vary(330, 0.16), to: 210, at: at + s.rng() * 0.02, dur: 0.05, peak: 0.34 - at * 0.4, attack: 0.002 });
+  }),
+  springs: fx(420, -4, (s) => { const f = s.vary(150, 0.04); s.tone({ type: "triangle", freq: f, to: f * 2.7, at: 0, dur: 0.24, peak: 0.7, attack: 0.004 }); for (let i = 0; i < 5; i++) wood(s, i * 0.034, f * (1.7 + i * 0.22), 0.4 - i * 0.06, 0.04); }),
+  patters: fx(90, -8, (s) => { s.burst({ at: 0, dur: 0.018, type: "bandpass", freq: s.vary(2100, 0.1), q: 0.9, attack: 0.0008, peak: 0.8 }); wood(s, 0, s.vary(420, 0.08), 0.4, 0.03); }),
+  slippers: fx(210, -10, (s) => s.burst({ at: 0, dur: 0.17, type: "bandpass", freq: s.vary(820, 0.1), to: 1500, q: 0.7, attack: 0.07, peak: 0.8 })),
+  boots: fx(260, -6, (s) => { thump(s, 0, s.vary(120, 0.06), 70, 0.08, 0.9); for (const at of [0.03, 0.06, 0.1]) s.modal(at + s.rng() * 0.01, [{ f: s.vary(3900, 0.12), decay: 0.05, amp: 0.2 }, { f: s.vary(5300, 0.1), decay: 0.035, amp: 0.13 }]); }),
+
   "gets.on": fx(620, -4, (s) => { wood(s, 0, s.vary(150, 0.06), 0.9, 0.12); wood(s, s.between(0.05, 0.08), s.vary(172, 0.06), 0.6, 0.1); murmur(s, 0.01, 0.55, 0.2, LOW); }),
-  sits: fx(620, -5, (s) => { thump(s, 0, s.vary(96, 0.05), 62, 0.16, 0.9); creak(s, 0.08, 0.34, s.vary(300, 0.06), 190, 9, 0.5); }),
   foot: fx(110, -11, (s) => s.footfall(0, 1, s.vary(1500, 0.15))),
   lands: fx(900, -1, (s) => { thump(s, 0, s.vary(128, 0.05), 60, 0.18, 1); wood(s, 0, s.vary(139, 0.05), 0.8, 0.16); cluster(s, 0.004, s.vary(130.8, 0.01), [0, 2, 3], { dur: 0.8, peak: 0.3, hammer: 0.2 }); }),
   pulls: fx(300, -5, (s) => { creak(s, 0, 0.2, s.vary(860, 0.06), 1350, 15, 0.7); s.tone({ type: "sawtooth", freq: s.vary(98, 0.05), to: 74, at: 0.02, dur: 0.2, peak: 0.35, attack: 0.05 }); }),
@@ -210,7 +254,7 @@ function dealtAt(f: Fight, uid: string, deals: number): SoundAsk {
 
 const SCALE = [0, 2, 4, 5, 7, 9, 11] as const;
 const degree = (n: number): number => 12 * Math.floor(n / 7) + SCALE[n % 7]!;
-const steps = (n: number, from: number, each: number, gain: number, fades = 0): SoundAsk[] => Array.from({ length: n }, (_, i) => ({ sound: "foot", after: from + i * each, rate: i % 2 === 0 ? 1 : 1.09, gain: gain - fades * i }));
+const steps = (n: number, from: number, each: number, gain: number, fades = 0, foot = "foot"): SoundAsk[] => Array.from({ length: n }, (_, i) => ({ sound: foot, after: from + i * each, rate: i % 2 === 0 ? 1 : 1.09, gain: gain - fades * i }));
 const HER = 1.22;
 
 /** The card a step begins with: it was in the hand, and is not any more. */
@@ -225,17 +269,23 @@ function playedIn(shown: Shown, before: ObsOf<Shape> | null): SoundAsk[] {
 /** Nobody is left: his end comes to the floor, and hers, and what closes the fight ends with them. */
 const putDown = (ev: Ev, lift: boolean): SoundAsk[] => ((sets) => (sets === null ? [] : [{ sound: "end.down", after: sets.from, rate: 0.8, gain: -4 }, { sound: "held", after: sets.to - 140, rate: 0.8, gain: 6 }, { sound: "held", after: sets.to + HERS_LATER - 140, rate: 0.95, gain: 6 }, ...closes(ev, lift)]))(setsDown(ev));
 
-function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
-  const { wind, at, land } = when(ev);
+/** The sound of a step that is one's own: the boy is barefoot, the man off the night shift in slippers, the caretaker has his keys on him. */
+const STEP: Readonly<Record<string, string>> = { boy: "patters", night: "slippers", keeper: "boots" };
+/** The heavier one is, the lower his weight is heard. */
+const heft = (w: Pick<Body, "weight"> | undefined): number => semis(5 - 2 * (w?.weight ?? 2));
+
+/** `was`: the fight as it stood before the moment, where the page had one. */
+function heardIn(ev: Ev, shown: Shown, was: Fight | null = null): SoundAsk[] {
+  const { wind, at, land } = when(ev), one = "uid" in ev ? shown.fight.who.find((w) => w.uid === ev.uid) : undefined, foot = STEP[one?.id ?? ""] ?? "foot";
   switch (ev.t) {
     case "slide": {
       // Each one after the first starts higher, and every one runs down to where he is stopped.
       const up = Math.min(12, 2.5 * ev.chain), gain = Math.min(2, -7 + ev.far);
       const run = Array.from({ length: Math.max(0, ev.far - 1) }, (_, i): SoundAsk => ({ sound: "run", after: Math.round(wind + (at - wind) * passes(i + 1, ev.far)), rate: semis(up + degree(ev.far - 1 - i)), gain: -6 + i * 0.6 }));
       // On the skateboard its wheels run low under him.
-      const slips: SoundAsk = ev.rides === true ? { sound: "lift.rises", after: wind, rate: 2, gain: -3 } : { sound: "slips", rate: semis(up / 2) };
+      const slips: SoundAsk = ev.rides === true ? { sound: "lift.rises", after: wind, rate: 2, gain: -3 } : (shown.nth ?? 0) === 0 ? { sound: "shoves", rate: heft(one) } : { sound: "slips", rate: semis(up / 2) };
       // Pushed along, and nothing in his way: he skids to a stand.
-      if (Object.keys(ev.lost).length === 0 && ev.off === undefined) return [slips, ...run, { ...slips, after: at, rate: 0.7 }];
+      if (Object.keys(ev.lost).length === 0 && ev.off === undefined) return [slips, ...run, { sound: "slips", after: at, rate: 0.7 }];
       if (ev.off === undefined) return [slips, ...run, { sound: "hit", after: at, rate: semis(4 - 0.8 * ev.far + up * 0.7), gain }, ...(ev.far >= 5 ? [{ sound: "hit.far", after: at, rate: semis(up * 0.4), gain: ev.far - 9, dip: 6 }] : [])];
       const thing = shown.fight.who.every((w) => w.uid !== ev.uid);
       const onSomebody = Object.keys(ev.lost).some((uid) => uid !== ev.uid);
@@ -254,14 +304,14 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
     }
     case "act":
       switch (ev.does) {
-        case "on": return [{ sound: "gets.on", after: at }];
-        case "hang": return [{ sound: "pulls", after: at, rate: 0.8 }];
-        case "tug": return [...(ev.far > 0 ? steps(6, 40, 70, -2) : []), { sound: "pulls", after: at }, { sound: "pulls", after: at + 170, rate: 0.88 }];
-        case "put": return [{ sound: "crate.on", after: at }, ...steps(6, at + 90, 82, -4)];
-        case "settle": return [{ sound: "sits", after: at }];
-        case "walk": return ev.far === 0 ? steps(1, 60, 0, -3) : steps(ev.far * 2, wind + 60, 75, -1);
-        case "run": return ev.far === 0 ? steps(1, 60, 0, -3) : steps(ev.far, wind + 34, 68, 1).map((a) => ({ ...a, rate: a.rate! * 1.3 }));
-        case "jump": return [{ sound: "over", after: wind, rate: 1.4, gain: -4 }, { sound: "lands", after: at }];
+        case "on": return [{ sound: "climbs", after: wind, rate: heft(one) }, { sound: "gets.on", after: at, rate: heft(one), gain: -3 }];
+        case "hang": return was?.who.find((w) => w.uid === ev.uid)?.hung === true ? [{ sound: "pulls", after: at, rate: 0.8 }] : [{ sound: "grabs", after: at, rate: heft(one) }];
+        case "tug": return [...(ev.far > 0 ? steps(6, 40, 70, -2, 0, foot) : []), { sound: "pulls", after: at }, { sound: "pulls", after: at + 170, rate: 0.88 }];
+        case "put": return [{ sound: "heaves", after: wind }, { sound: "oranges", after: at }, ...steps(5, at + 160, 92, -5)];
+        case "settle": return [{ sound: "munches", after: Math.max(0, at - 130) }];
+        case "walk": return ev.far === 0 ? steps(1, 60, 0, -3, 0, foot) : steps(foot === "slippers" ? ev.far : ev.far * 2, wind + 60, foot === "slippers" ? 150 : 75, -1, 0, foot);
+        case "run": return ev.far === 0 ? steps(1, 60, 0, -3, 0, foot) : steps(ev.far, wind + 34, 68, 1, 0, foot);
+        case "jump": return [{ sound: "springs", after: wind }, { sound: "lands", after: at, rate: heft(one) }];
       }
       break;
     case "lift":
@@ -275,7 +325,7 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
     // His door, and his steps.
     case "comes": return [{ sound: "lift.opens", rate: 1.5, gain: -6 }, ...steps(2, 200, 110, -3)];
     case "go": return ev.last === true ? [...steps(9, 900, 115, -5, 1.6), ...putDown(ev, shown.fight.lift !== null)] : ev.uids.flatMap((_, i): SoundAsk[] => [{ sound: "goes", after: i * GO_EACH, rate: semis(2 * i) }, ...steps(7, wind + 330 + i * GO_EACH, 118, -2, 2)]);
-    case "tell": return ev.music === true ? [-9, -5, -2].map((n, i): SoundAsk => ({ sound: "note.3", after: 40 + i * 90, rate: semis(n), gain: -3 })) : [{ sound: "word", after: at - 40 }];
+    case "tell": return ev.music === true ? [-9, -5, -2].map((n, i): SoundAsk => ({ sound: "note.3", after: 40 + i * 90, rate: semis(n), gain: -3 })) : cameDown(shown.fight, shown) !== undefined ? [{ sound: "knocks", dip: 4 }] : [{ sound: "word", after: at - 40 }];
     case "thing": return [{ sound: "note.5", after: wind, rate: semis(3), gain: -8 }, { sound: "note.5", after: at, rate: semis(10), gain: -8 }];
     case "cake": return [{ sound: "slips", after: wind }, { sound: "over", after: at }, { sound: "fall", after: land, rate: 0.75 }, { sound: "slips", after: land + 40, rate: 0.6 }];
     case "crack": return [{ sound: "snaps", after: at }];
@@ -322,10 +372,64 @@ export function cueOf(e: PageEvent, before: ObsOf<Shape> | null, level: MotionLe
   const { shown } = e, { ev } = shown;
   if (ev === null) return [];
   const pedal: SoundAsk[] = (shown.nth ?? 0) === 0 && ((ev.t === "act" && ev.now !== true) || ev.t === "weigh") ? [{ sound: "pedal" }] : [];
-  const asks = [...playedIn(shown, before), ...pedal, ...heardIn(ev, shown)];
+  const page = before?.page, was = page !== undefined && "at" in page && page.at === "fight" ? (page.fight as Fight) : null;
+  const asks = [...playedIn(shown, before), ...pedal, ...heardIn(ev, shown, was)];
   if (level !== "off") return [{ beat: "hold", ms: shown.ms }, ...said(asks)];
   const once = asks.filter((a, i) => !isOnTheWay(a.sound) && asks.findIndex((b) => b.sound === a.sound) === i).map(({ after: _, ...a }) => a);
   return [{ beat: "hold", ms: ev.t === "tip" && ev.sink === true ? 1400 : Math.min(460, shown.ms) }, ...said(once)];
+}
+
+/** What plays a sound that no moment and no touch asks for, once the page may be heard (game.ts `byItself`). */
+let plays: ((a: SoundAsk) => void) | null = null;
+/** Said by a page itself: a slip on the lid of the first page (alive.tsx), a key of the keyboard that does nothing else (front.tsx). */
+export const itself = (...asks: readonly SoundAsk[]): void => asks.forEach((a) => plays?.(a));
+
+/** A white key of the keyboard under a page, from the C in the middle on: each has its own note, in the key the music is in. */
+export const keyNote = (i: number, gain = 0): SoundAsk => ({ ...keyAt(60 + degree(Math.max(0, i)), 1), gain });
+/** Which of them a control of the page is, by where it lies; null for one that is no key. */
+function keyOf(id: string): number | null {
+  const key = [...(globalThis.document?.querySelectorAll<HTMLElement>(".pid-white") ?? [])].find((k) => k.dataset["control"] === id || k.dataset["actionKey"] === id || k.dataset["setting"] === id);
+  return key === undefined ? null : Number(key.style.getPropertyValue("--pid-nth"));
+}
+
+/**
+ * An end in the hand: the wood creaks at each rung it goes down or comes back up, lower the steeper it lies, and the strings murmur under it. Read
+ * off the board as it is drawn (its grip, `data-end`, and what the sign of the slope says), so that nothing is heard that is not seen.
+ */
+function followsHand(play: (a: SoundAsk) => void): void {
+  let grip: { readonly el: HTMLElement; readonly from: number } | null = null, stood = 0;
+  const topOf = (el: Element): number => el.getBoundingClientRect().y;
+  const steep = (): number => Number(/\d+/.exec(document.querySelector("[data-level]")?.getAttribute("aria-label") ?? "")?.[0] ?? 0);
+  const hears = (): void => {
+    if (grip === null || !grip.el.isConnected) return;
+    const y = topOf(grip.el), by = y - stood;
+    if (Math.abs(by) < 3) return;
+    stood = y;
+    const n = steep(), rate = (grip.el.dataset["end"] === "1" ? HER : 1) * semis(-1.1 * n);
+    play({ sound: by > 0 ? "hand.down" : "hand.up", rate });
+    play(n === 0 ? { sound: "end.sets", gain: -5 } : { sound: "murmurs", rate: semis(-n), gain: Math.min(0, 1.5 * n - 7) });
+  };
+  document.addEventListener("pointerdown", (e) => {
+    const el = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-end]") : null;
+    if (el !== null) grip = { el, from: (stood = topOf(el)) };
+  }, { capture: true });
+  // The board is drawn anew with the rung the hand asks for, a frame later.
+  document.addEventListener("pointermove", () => void (grip !== null && requestAnimationFrame(hears)), { capture: true, passive: true });
+  // Let go where it began, or put back by Escape: it comes up again. A pull that counts takes the grips away, and its moment is heard by itself.
+  for (const t of ["pointerup", "pointercancel"] as const) document.addEventListener(t, () => void (grip !== null && requestAnimationFrame(() => (hears(), (grip = null)))), { capture: true });
+}
+
+/** The first key pointed at is heard where the browser lets a page be heard before it is pressed; most wait for the first press, and then all of it is there. */
+function hearsEarly(): void {
+  if (typeof AudioContext === "undefined") return;
+  document.addEventListener("pointerover", function first(e): void {
+    if (!(e.target instanceof Element) || e.target.closest("button") === null) return;
+    document.removeEventListener("pointerover", first, { capture: true });
+    if (navigator.userActivation?.hasBeenActive === true) return;
+    const tries = new AudioContext();
+    // Let in, the shell's own is made as by a press (packages/shell/src/audio/install.ts `windowPresses`).
+    setTimeout(() => { if (tries.state === "running") window.dispatchEvent(new Event("touchend")); void tries.close(); }, 60);
+  }, { capture: true });
 }
 
 /** The card under the hand, by its picture: a card in an offer has no place in the deck yet. */
@@ -343,6 +447,9 @@ function touch(what: Touch, on: Touched): SoundAsk | null {
     return what === "refused" ? { sound: "stuck" } : what === "back" ? { sound: "felt", gain: 4 } : null;
   }
   if (what === "refused") return { sound: "stuck", gain: -3 };
+  // A key of the piano under a page sounds its own note, pointed at and pressed.
+  const nth = what === "over" || what === "press" ? keyOf(on.id) : null;
+  if (nth !== null) return keyNote(nth, what === "over" ? -17 : -3);
   const rung = /^lift:[01]=(\d)$/.exec(on.id.startsWith(FIGHT) ? on.id.slice(FIGHT.length) : "");
   if (what === "over") return { sound: "felt", ...(rung === null ? {} : { rate: semis(Number(rung[1]) * 2 - 8) }) };
   // What an act of the fight does is heard by itself.
@@ -356,5 +463,9 @@ export const audio: GameAudio<Shape> = {
   // A last chord is not cut off by the page that comes after it, and a run down nine keys is nine notes.
   mix: { ringOn: true, voices: 12 },
   touch,
+  byItself: (play) => {
+    plays = play;
+    if (typeof document !== "undefined") followsHand(play), hearsEarly();
+  },
   blow: { sound: "hit" },
 };

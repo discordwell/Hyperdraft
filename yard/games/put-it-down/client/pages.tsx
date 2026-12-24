@@ -105,7 +105,8 @@ export function MapPage(props: Props) {
       <div data-scrolls="" style={{ position: "absolute", top: PHONE_BAR, left: 0, right: 0, bottom: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain" }}>{house(phoneHigh(map))}</div>
       <Names map={map} p={plan(map, w, phoneHigh(map), true)} phone />
       <Bar {...props} />
-      <Undo style={{ position: "absolute", left: 10, bottom: 6, width: 56, height: 44, minWidth: 0, padding: 0, fontSize: 11 }} />
+      {/* Under what the signs say: at the page's left foot the two stood on it with the piano before the first floor (12-24). */}
+      <Undo style={{ position: "absolute", right: 10, bottom: 4, width: 56, height: 44, minWidth: 0, padding: 0, fontSize: 11 }} />
     </div>
   );
   return (
@@ -162,6 +163,8 @@ function Landed(props: { readonly model: Model; readonly size: Size; /** The gro
   const cut = cutOf(h, phone, "won"), top = h - cut.keys - cut.board, on = phone ? phoneFight({ w, h }) : null, k = on?.fit.k ?? 1;
   // The board of the fight's page (fight.tsx), so that nothing jumps.
   const bed = on?.bed ?? h - 288, l = layIn(on?.rect ?? { x: 16, y: BAR_H + 12, w: w - 32, h: h - 286 - BAR_H - 24 });
+  /** The board and the keys come up from under the page's foot, so that no white key shines through the hand that goes (a white flash, 12-24). */
+  const under = h - top - cut.board;
   const up = top - SEAT * k - l.floor * k, wide = w / k, tall = wide / PAINTED.wide, long = l.x[1] - l.x[0], foot = l.floor - PAINTED.from * tall;
   const picture = landingOf({ floor: floorNow(o), kind: o.chart.stops.find((s) => s.id === o.chart.at)?.kind }, (x) => whole(x.replaceAll("/", ".")) !== null);
   const met = [...(seen?.who.values() ?? [])];
@@ -169,8 +172,8 @@ function Landed(props: { readonly model: Model; readonly size: Size; /** The gro
   const homes = HOMES[picture] ?? ASIDE, lid = o.artifacts.map((a) => a.id).filter((id) => id !== props.gained), lies = l.floor - LEG - THICK;
   const url = whole(picture.replaceAll("/", ".")), moves = (name: string, ms: number, after: number): string | undefined => (pace === 0 ? undefined : `${name} ${ms * pace}ms cubic-bezier(.35, .05, .2, 1) ${after * pace}ms both`);
   return (
-    <div data-landed="" className={pace === 0 ? undefined : IDLE.on} style={{ position: "absolute", left: 0, top: 0, width: w, height: top + 8, overflow: "hidden" }}>
-      <style>{`${LANDED_CSS} .pid-bed-rises { --pid-bed: ${bed - top}px; animation: ${moves("pid-bed", 620, 160) ?? "none"} }`}</style>
+    <div data-landed="" className={pace === 0 ? undefined : IDLE.on} style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden" }}>
+      <style>{`${LANDED_CSS} .pid-bed-rises { --pid-bed: ${under}px; animation: ${moves("pid-bed", 620, 160) ?? "none"} }`}</style>
       <div style={{ position: "absolute", left: 0, top: 0, width: wide, height: h / k, transformOrigin: "0 0", transform: `scale(${k})` }}>
         <div style={{ position: "absolute", inset: 0, ["--pid-up" as string]: `${up / k}px`, translate: `0 ${up / k}px`, animation: moves("pid-landed", 620, 160) }}>
           <div aria-hidden="true">
@@ -214,6 +217,8 @@ function Landed(props: { readonly model: Model; readonly size: Size; /** The gro
           {props.gained !== null && !phone && <div style={{ position: "absolute", left: l.x[0], width: long - 12, bottom: h / k - lies - 10, display: "flex", justifyContent: "flex-end" }}><Standing id={props.gained} h={props.high} over={54} /></div>}
         </div>
       </div>
+      {/* The front of the piano as the fight left it, and the landing is seen down to it, until the board has come up. */}
+      <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: bed, bottom: 0, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 22px, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: "3px solid #4a4852" }} />
       {/* What the bar says at its two ends is read on a dark ground; between them they look over the lid. */}
       {phone && <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: PHONE_BAR + 6, background: "linear-gradient(180deg, rgb(23 22 27 / .92) 0, rgb(23 22 27 / .74) 60%, transparent 100%)", maskImage: "linear-gradient(90deg, #000 0, #000 36%, transparent 43%, transparent 69%, #000 73%)" }} />}
     </div>

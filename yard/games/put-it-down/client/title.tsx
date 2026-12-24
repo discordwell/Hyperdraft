@@ -50,7 +50,7 @@ export function TitlePage({ box: { size } }: Props) {
   ];
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "clip", background: INK.lacquer }}>
-      <Front size={size} picture="bg/title" title={words.title} says={words.hook} items={items} />
+      <Front size={size} picture="bg/title" title={words.title} says={words.hook} items={items} sinks={phone ? 46 : 0} />
       <div data-region="past" style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 8 : 20, color: INK.ivory }}>{store.past.last.length > 0 && <><StreakLine /><LastRuns /></>}{save.kind === "stale" && <SaveRefused save={save} />}</div>
     </div>
   );

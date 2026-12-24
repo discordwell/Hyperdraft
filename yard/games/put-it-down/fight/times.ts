@@ -15,6 +15,14 @@ export type When = {
   readonly ms: number;
 };
 
+/** He is off his feet so long after it took him: at once where a hand threw him or the lid went, and with no wait at all where somebody ran into him or he was slipping already. */
+const GOES = { first: 60, next: 24 } as const;
+/** Whoever was run into goes in the very instant of it: the moment of the blow is over this soon, and the one who struck rings on in the next (moves.ts). */
+export const STRUCK_MS = 50;
+/** A crate of ours hits whoever stands beside it as it comes down (beam.ts `put`): the moment in which it falls is over when it lands. */
+export const CRATE = { lands: 230, ms: 240 } as const;
+/** All of the cake's fall, which the next moment does not cut. */
+export const CAKE_MS = 1360;
 /** Each slide after the first in a row comes quicker. */
 const quick = (chain: number): number => Math.max(0.58, 1 - 0.14 * chain);
 /** How far down the lid one is, 0 to 1, at a share of the slide: hardly at first, then faster and faster. */
@@ -37,9 +45,9 @@ export function when(ev: Ev | null): When {
   switch (ev.t) {
     case "slide": {
       const q = quick(ev.chain);
-      const wind = Math.round(120 * q), at = wind + Math.round((ev.far === 0 ? 60 : 90 + 180 * Math.sqrt(ev.far)) * q);
+      const wind = ev.chain === 0 ? GOES.first : GOES.next, at = wind + Math.round((ev.far === 0 ? 60 : 90 + 180 * Math.sqrt(ev.far)) * q);
       const land = ev.off === undefined ? at : at + Math.round(330 * Math.max(0.75, q));
-      return { wind, at, land, ms: land + (ev.off !== undefined ? 260 : ev.hit !== undefined ? 210 + 12 * ev.far : 150) };
+      return { wind, at, land, ms: land + (ev.off !== undefined ? 260 : ev.hit !== undefined ? STRUCK_MS : 150) };
     }
     case "tip": {
       if (ev.sink === true) return plain(110, 400, 2120);
@@ -74,10 +82,10 @@ export function when(ev: Ev | null): When {
     case "go": return ev.last === true ? plain(420, 420, 1600 + GLAD.ms) : plain(160, 160, 620 + GO_EACH * (ev.uids.length - 1));
     case "tell": return ev.music === true ? plain(60, 180, 620) : plain(60, 140, 480);
     case "crack": return plain(60, 140, 420);
-    // It goes at `wind`, is over the end at `at`, and on the floor at `land`.
-    case "cake": return { wind: 140, at: 600, land: 940, ms: 1360 };
+    // It goes at `wind`, is over the end at `at`, and on the floor at `land`; whoever can't hold on goes as soon as it is over the end, and does not wait for it to land (`CAKE_MS`).
+    case "cake": return { wind: 140, at: 600, land: 940, ms: 620 };
     case "thing": return plain(80, 240, 620);
-    case "stay": return plain(0, 230, 360);
+    case "stay": return plain(0, CRATE.lands, CRATE.ms);
   }
   return plain(0, 0, 160);
 }

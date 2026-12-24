@@ -2,7 +2,7 @@
 // board with what this page is in gold, and under it the keys, which are what can be done here. What there is to take stands on the board's
 // upper edge; a card is a key like the others, risen. What a press does is the page's own.
 
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import { type CSSProperties, type MouseEvent, type ReactNode, useLayoutEffect, useRef } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -11,6 +11,7 @@ import { type TipWords, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Alive } from "./alive.tsx";
 import { phoneCut } from "./phone.ts";
 import { INK, MAKER } from "./skin.tsx";
+import { itself, keyNote } from "./sound.ts";
 
 /** Which white keys have a black one at their right, from C on. */
 const SHARP = [true, true, false, true, true, true, false] as const;
@@ -46,6 +47,8 @@ const CSS = `
 .pid-lip { position: absolute; left: 0; right: 0; bottom: 0; height: var(--pid-lip); display: flex; align-items: center; justify-content: center; }
 .pid-cost { position: absolute; top: 0; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; min-width: 54%; max-width: 78%; padding: 14px 16px 12px; border-radius: 0 0 7px 7px; background: linear-gradient(180deg, ${INK.lacquer} 0 80%, #3b3942 88%, ${INK.lacquer} 100%); box-shadow: 3px 5px 7px rgb(0 0 0 / 0.45), inset 3px 0 0 #4a4852; color: ${INK.ivory}; text-align: center; }
 button.pid-white:not(:disabled, [aria-checked="true"]):hover { filter: brightness(1.06); transform: translateY(5px); }
+/* A key with nothing on it is a key all the same: it goes down, and sounds. */
+span.pid-white:active { transform: translateY(13px); filter: brightness(0.94); }
 button.pid-white:not(:disabled):is(:active, [data-down]) { transform: translateY(13px); filter: brightness(0.94); }
 .pid-sharp { position: absolute; top: 0; height: 50%; border-radius: 0 0 6px 6px; background: linear-gradient(180deg, ${INK.lacquer} 0 80%, #3b3942 86%, ${INK.lacquer} 100%); box-shadow: 3px 5px 7px rgb(0 0 0 / 0.45), inset 3px 0 0 #4a4852; pointer-events: none; }
 .pid-first { background: linear-gradient(180deg, ${INK.bone} 0, ${INK.lamp} 14%, ${INK.lamp} 90%, ${INK.ochre} 91%, ${INK.brass} 100%) !important; }
@@ -112,10 +115,20 @@ export function Front(props: {
   /** What stands on the board's upper edge, at its right: whoever is in the picture is at its left. */
   readonly stands?: ReactNode;
   /** What is on the board under its name, laid out by itself: the name stands at the board's top then. */ readonly plates?: ReactNode;
+  /** So much of the picture's foot goes under the board, and so much more is seen of its top: on a phone, where whoever stands on the piano had no head. */ readonly sinks?: number;
   /** What stands in the picture. */ readonly children?: ReactNode;
 }) {
   const { w, h } = props.size;
   const { items, bar = 0 } = props;
+  // A line more under the name (how many were won in a row, which run is given up) went under the red felt on a phone: all of it is drawn smaller until it stands on the board.
+  const said = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = said.current;
+    if (el === null) return;
+    el.style.zoom = "1";
+    const room = el.parentElement!, has = room.clientHeight - Number.parseFloat(getComputedStyle(room).paddingBottom) - Number.parseFloat(getComputedStyle(room).paddingTop) - 6;
+    for (let zoom = 0.95; el.offsetHeight * Number(el.style.zoom) > has && zoom > 0.6; zoom -= 0.05) el.style.zoom = String(zoom);
+  });
   const phone = useForm() === "phone";
   const { keys: deep, board } = cutOf(h, phone, props.keys);
   const spans = items.map((x) => x?.span ?? 1);
@@ -132,24 +145,26 @@ export function Front(props: {
   const inside = new Set(laid.flatMap(({ from, span }) => Array.from({ length: span - 1 }, (_, i) => from + i + 1)));
   const blank = (i: number) => !laid.some(({ item, from, span }) => item !== null && i >= from && i < from + span);
   const name = phone ? (cards ? 24 : props.keys === "trades" || props.keys === "found" ? 28 : 34) : Math.min(78, Math.round(h * (props.keys === "won" ? 0.066 : 0.086)));
-  const seen = pictureOf(props.size, phone, bar, props.keys), found = phone && props.keys === "found";
+  const cut = pictureOf(props.size, phone, bar, props.keys), seen = { ...cut, h: cut.h + (props.sinks ?? 0) }, found = phone && props.keys === "found";
   return (
     <>
       <style>{CSS}</style>
       {props.scene ?? <div aria-hidden="true" style={{ position: "absolute", left: 0, top: bar, width: w, height: seen.h }}><Art artKey={props.picture} w={w} h={seen.h} /><Alive picture={props.picture} w={w} h={seen.h} /></div>}
       {props.children !== undefined && <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: deep + board, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>{props.children}</div>}
       <div className={props.scene === undefined ? undefined : "pid-bed-rises"} style={{ position: "absolute", left: 0, right: 0, bottom: deep, height: board, boxSizing: "border-box", paddingBottom: rises, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 9%, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: `3px solid #4a4852`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 10, textAlign: "center", ...(props.plates === undefined ? {} : { justifyContent: "flex-start", paddingTop: 16 }), ...(phone && cards ? { alignItems: "flex-start", paddingLeft: 14, gap: 1, ...(props.stands === undefined ? { alignItems: "center", paddingLeft: 0 } : {}) } : {}) }}>
+        <div ref={said} style={{ display: "flex", flexDirection: "column", alignItems: "inherit", gap: "inherit", flex: "none" }}>
         <h1 className="display" style={{ margin: 0, fontFamily: MAKER, fontWeight: 900, fontSize: name, lineHeight: 1, letterSpacing: "0.03em", textTransform: "none", color: INK.lamp }}>{props.title}</h1>
         {props.says !== undefined && props.says !== null && <div data-words="story" style={{ maxWidth: phone ? 560 : 900, fontSize: phone ? 14 : 20, lineHeight: 1.25, color: INK.bone, textWrap: "balance" }}>{props.says}</div>}
+        </div>
         {props.plates}
       </div>
       {props.stands !== undefined && <div className={found ? "pid-found" : props.scene === undefined ? undefined : "pid-bed-rises"} style={{ position: "absolute", left: 0, right: 0, bottom: deep + board - 3, display: "flex", alignItems: "flex-end", justifyContent: phone ? "center" : "flex-end", gap: phone ? 14 : 36, ...(phone ? {} : { paddingRight: STANDS }), ...(found ? { justifyContent: "flex-end", paddingRight: STANDS_PHONE } : {}), ...(phone && cards ? { left: undefined, right: 76, bottom: deep + rises } : {}) }}>{props.stands}</div>}
       {props.corner !== undefined && <div className={props.scene === undefined ? undefined : "pid-bed-rises"} style={{ position: "absolute", right: phone ? 10 : 24, bottom: deep + rises, height: board - rises, display: "flex", alignItems: "center" }}>{props.corner}</div>}
       <div data-region={props.region} className={[phone ? "pid-phone" : "", props.scene === undefined ? "" : "pid-bed-rises"].join(" ")} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: deep, borderTop: `5px solid ${INK.rust}`, background: INK.lacquer, ["--pid-lip" as string]: `${Math.round(deep * 0.1)}px`, ...(phone ? { ["--pid-price" as string]: "14px" } : {}) }}>
-        {Array.from({ length: keys }, (_, i) => blank(i) && <span key={i} aria-hidden="true" className="pid-white" style={{ left: i * each, width: each + 0.5 }} />)}
+        {Array.from({ length: keys }, (_, i) => blank(i) && <span key={i} aria-hidden="true" className="pid-white" onPointerDown={() => itself(keyNote(i, -3))} style={{ left: i * each, width: each + 0.5, touchAction: "manipulation" }} />)}
         {laid.map(({ item, from, span }) => {
           if (item === null) return null;
-          const place = { left: from * each, width: span * each + 0.5 } as const;
+          const place = { left: from * each, width: span * each + 0.5, ["--pid-nth" as string]: from } as const;
           if ("card" in item) {
             // The gap left by a card that was taken: what lies under the keys.
             if (item.gone === true) return <span key={item.id} aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, ...place, background: `linear-gradient(180deg, ${INK.hole} 0, ${INK.lacquer} 70%, #2b2932 100%)`, boxShadow: "inset 8px 0 12px -4px #000, inset -8px 0 12px -4px #000" }} />;
