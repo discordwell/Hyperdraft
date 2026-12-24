@@ -6,10 +6,17 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { openEnvelope } from "../../../../packages/shell/src/game.ts";
-import { expectOf } from "../../../../packages/shell/src/session/session.ts";
+import { keptAt } from "../../../../packages/shell/src/lookback/kept.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
+import { Session, expectOf } from "../../../../packages/shell/src/session/session.ts";
+import { turnsOf } from "../../../../packages/lookback/src/fight.ts";
+import { Water } from "../../test/helpers/water.ts";
 import { engine } from "../engine.tsx";
-import type { PgObs, PgState } from "../shape.tsx";
-import { readKey } from "../shape.tsx";
+import client from "../index.tsx";
+import { rules } from "../lookback/turns.ts";
+import type { PgObs, PgState, Shape } from "../shape.tsx";
+import { mechOf, readKey } from "../shape.tsx";
+import { NO_DRAFT, ahead } from "../turn.tsx";
 import { busyTurn, fallView } from "./held.ts";
 
 const now = expectOf({ ns: "pelagic", engine } as never);
@@ -69,5 +76,36 @@ describe("a run an earlier build saved", () => {
   it("is refused, and not half opened, when it holds a card this build has not", () => {
     const gone = left((s) => ({ ...s, run: { ...s.run, deck: Object.fromEntries(Object.entries(s.run.deck).map(([k, c]) => [k, { ...c, card: "gone" }])) as never } }));
     expect(openEnvelope(gone, now).kind).toBe("stale");
+  });
+
+  it("goes back over a follower and an ink that did not say whose place they take on a full floor", () => {
+    // Regression (the lead, 2026-12-24): until then nobody was asked, and this build refused such a play as it stepped
+    // through the run again: 17 of 24 runs played in that build came back with nothing to undo or a fight cut short.
+    const { state } = new Water({ hunt: "a1-shark", floor: ["rockfish", "wreckfish", "moray", "krill", "ghost", "ghost"], hand: ["barreleye", "source-drift", "scraps"], sources: ["source-drift", "source-heat", "source-glow", "source-drift"] });
+    const base: PgState = { inner: { ...state, contentHash: "an-earlier-build" }, draft: NO_DRAFT, spending: false };
+    const { screen } = engine.observe(base);
+    const card = (name: string): number => (screen.view === "encounter" ? screen.hand : []).find((h) => h.name === name)!.uid;
+    const init = { runlog: null, client: null, kept: () => null, at: () => null };
+    const floor = (s: Session<Shape>): readonly string[] => mechOf(s.obs())!.fall.followers.map((f) => f.name);
+    const act = (s: Session<Shape>, key: string): void => expect(s.act(key as never), key).toMatchObject({ ok: true });
+
+    const store = memoryStore(), before = new Session<Shape>(client, base, { ...init, store, by: "earlier", mode: "run", profile: engine.profiles.fresh, fights: keptAt(engine, base) });
+    const full = floor(before);
+    for (const key of [`play:${card("Barreleye")}`, `mech:fall:ink:c${card("Drift Source")}`]) {
+      // The page offers neither play any more.
+      expect(ahead(before.obs().turn!, { t: "key", key: key as never }), key).toBeNull();
+      act(before, key);
+    }
+    // As the rule was: a ghost made room for the card, and the ink's own ghost went as it came.
+    expect(floor(before)).toEqual([...full.slice(0, -1), "Barreleye"]);
+    act(before, before.obs().turn!.end.key);
+
+    const o = openEnvelope<Shape>(store.getItem("yard.pelagic.save"), now);
+    if (o.kind !== "ok") throw new Error("the save was refused");
+    const s = Session.resume(client, o.envelope, { ...init, store: memoryStore(), by: "this-build" });
+    expect(turnsOf(rules, rules.page!.from(o.envelope.fights!.now!))).toHaveLength(1);
+    expect(s.undoDepth()).toBe(3);
+    while (s.undoDepth() > 0) s.undo();
+    expect(floor(s)).toEqual(full);
   });
 });
