@@ -5,7 +5,7 @@
 // itself is behind her, and keeps to the right of her, so that he is seen in his window (as asked: "His face belongs to that
 // moment"). All of it is drawn from the stage's own clock, and nothing here holds the replay.
 
-import { HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, type HouseSeen } from "../house-moves.ts";
+import { HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS, type HouseSeen } from "../house-moves.ts";
 import type { BossSeen } from "../plan.ts";
 import { INK as I } from "../skin.tsx";
 import type { Stamp } from "./batch.ts";
@@ -33,10 +33,10 @@ const UP: Sole = { x: -19, y: 14, p: 14 };
 const LIES: Walk = { floor: 20, x: 0, tip: -45, ax: -30, ay: 5, ap: 8, bx: 56, by: 41, bp: 40, out: 1, nod: 0 };
 /** Its legs have gone from under it. */
 const SPRAWLS: Walk = { floor: 1.5, x: 0, tip: -5, ax: -34, ay: 0, ap: -30, bx: 67, by: 0, bp: 30, out: .4, nod: 14 };
-/** A wall that holds is so high (cells), and the foot stands on it for a moment. */
-const WALL = 15;
-/** After its last step it stands so long (ms) on her course, and it is home again after so many strides, each of so long. */
-const STAYS = 380, HOMEWARD = 230;
+/** A wall that holds is so high (cells), and the foot stands on it till the house goes over (2026-12-24, as asked: "the left foot stops on top of the wall"); so far (degrees) it leans away from that foot. */
+const WALL = 15, LEANS = 5;
+/** After its first step it waits so long (ms) for the second, whatever the first did meanwhile; after that one it stands so long on her course; and it goes home in strides of so long each. */
+const WAITS = 2400, STAYS = 380, HOMEWARD = 230;
 /** So much of it is left of its floor's end, in cells: with that end so far past the stage's side, none of it is seen. */
 const HALF = 34;
 /** A block that is trodden on is down and up again, and the dust off it, in so long (ms). */
@@ -118,6 +118,8 @@ export class KingHouse extends Boss {
   private entry: { readonly t0: number; readonly ms: number } | null = null;
   /** The first of this turn's two steps is made. */
   private stepped: number | null = null;
+  /** A foot of it stands on a wall. */
+  private held = false;
   private ground: Ground | null = null;
   private goingBy: ((v: View) => void) | null = null;
   protected override readonly falls = HOUSE_MS.falls;
@@ -128,7 +130,7 @@ export class KingHouse extends Boss {
     this.strides = [];
     this.falling = [];
     this.act = this.entry = this.stepped = null;
-    this.lies = this.up = false;
+    this.lies = this.up = this.held = false;
     this.lost = 0;
   }
   /** While a replay plays, it does what its beats say and nothing else. */
@@ -139,6 +141,7 @@ export class KingHouse extends Boss {
     this.lost = h.lost;
     if (this.lies !== h.lies) [this.lies, this.act] = [h.lies, null];
     if (this.up !== h.up) this.lifts(h.up, now);
+    if (this.held) [this.held, this.from, this.strides] = [false, HOME, []];
   }
 
   override does({ move, lands, t, dur, n }: Doing) {
@@ -147,6 +150,7 @@ export class KingHouse extends Boss {
     if (move === HOUSE_NEARS) this.goes([["b", 0, .5, { ...HOME.b, x: HOME.b.x-9 }, 9], ["a", .4, 1, { ...HOME.a, x: HOME.a.x-7 }, 11], ["b", 1.1, 1.5, HOME.b, 5], ["a", 1.4, 1.8, HOME.a, 5]], t, HOUSE_MS.nears*pace(dur, HOUSE_MS.nears));
     if (move === HOUSE_LIFTS) this.lifts(true, t, HOUSE_MS.lifts*pace(dur, HOUSE_MS.lifts));
     if ((move === HOUSE_STEPS || move === HOUSE_HELD) && n !== undefined) this.steps(n, t, lands[0] ?? t+Math.max(1, dur), move === HOUSE_HELD);
+    if (move === HOUSE_TRIPS) this.acts("trips", t);
     if (move === HOUSE_RISES) this.acts("rises", t);
     if (move === HOUSE_LOSES && n !== undefined && this.lost < PIECES.length) this.falling.push({ piece: this.lost++, block: n, t0: t, off: drawnAs(this.now(t)) });
   }
@@ -171,17 +175,16 @@ export class KingHouse extends Boss {
       this.strides.push({ foot: "b", t0: t, t1: t+ms*.44, to: { x: -22, y: 0, p: 0 }, lift: 12, stamps: true }, { foot: "a", t0: t+ms*.3, t1: land, to, lift: 25, stamps: true });
     } else this.strides.push({ foot: "b", t0: t, t1: land, to, lift: 23, stamps: true });
     this.stepped = first ? land : null;
-    if (holds) {
-      this.stepped = null;
-      return this.acts("trips", land);
-    }
-    const back = land+STAYS, step = (foot: Foot, i: number, x: number): Stride => ({ foot, t0: back+i*HOMEWARD*.8, t1: back+i*HOMEWARD*.8+HOMEWARD, to: { x, y: 0, p: 0 }, lift: 10, stamps: true });
+    this.held ||= holds;
+    if (this.held) return;
+    const back = land+(first ? WAITS : STAYS), step = (foot: Foot, i: number, x: number): Stride => ({ foot, t0: back+i*HOMEWARD*.8, t1: back+i*HOMEWARD*.8+HOMEWARD, to: { x, y: 0, p: 0 }, lift: 10, stamps: true });
     this.strides.push(step("b", 0, HOME.b.x-52), step("a", 1, HOME.a.x-26), step("b", 2, HOME.b.x), step("a", 3, HOME.a.x));
   }
   private acts(is: Act["is"], t: number) {
     this.act = { is, t0: t, motion: is === "rises" ? RISES : trips(this.now(t)) };
     this.lies = is === "trips";
-    this.up = false;
+    this.up = this.held = false;
+    this.stepped = null;
   }
   private get actMs() { return this.act?.is === "rises" ? HOUSE_MS.rises : HOUSE_MS.trips; }
 
@@ -228,7 +231,7 @@ export class KingHouse extends Boss {
     const a = this.foot("a", now, g), b = this.foot("b", now, g), x = this.along(now, g), goes = this.along(now+50, g)-this.along(now-50, g);
     const dips = this.strides.reduce((d, s) => d+(s.stamps ? (s.lift/9)*Math.sin(Math.PI*part(now, s.t1, s.t1+190)) : 0), 0);
     const over = -Math.min(0, a.y, b.y), near = HOME.a.x-a.x > 40 ? 0 : clamp(a.y/12);
-    return { floor: STANDS.floor-Math.min(6, over*.17)-dips, x, tip: Math.max(-9, Math.min(9, -goes*.35))+3.6*near, ax: a.x, ay: a.y, ap: a.p, bx: b.x, by: b.y, bp: b.p, out: .25*near, nod: -6*near };
+    return { floor: STANDS.floor-Math.min(6, over*.17)-dips, x, tip: Math.max(-9, Math.min(9, -goes*.35))+3.6*near+(this.held ? LEANS*Math.max(-1, Math.min(1, (a.y-b.y)/WALL)) : 0), ax: a.x, ay: a.y, ap: a.p, bx: b.x, by: b.y, bp: b.p, out: .25*near, nod: -6*near };
   }
   /** The house at `now`. */
   private poseAt(now: number, g: Ground): Walk {
@@ -253,7 +256,7 @@ export class KingHouse extends Boss {
     return { x: home-WIDE.middle*k*hall.unit, y: y-(WIDE.low-3)*k*hall.unit, k, unit: hall.unit, hall };
   }
   /** It goes over her course: she is in front of it. */
-  override isBehind(now: number): boolean { return this.strides.some(s => "block" in s.to && now >= s.t0-HOUSE_MS.steps*.3 && now < s.t1+STAYS+2*HOMEWARD) || (this.act?.is === "trips" && now < this.act.t0+this.actMs*.4); }
+  override isBehind(now: number): boolean { return this.held || this.stepped !== null || this.strides.some(s => "block" in s.to && now >= s.t0-HOUSE_MS.steps*.3 && now < s.t1+STAYS+2*HOMEWARD) || (this.act?.is === "trips" && now < this.act.t0+this.actMs*.4); }
 
   override draws({ hall, over, home, y, height, light, alpha, edge, tilt, still }: Drawn) {
     const g = this.ground = this.groundOf(hall, home, y, height), now = hall.t, { k, unit } = g;
@@ -338,7 +341,7 @@ export class KingHouse extends Boss {
       if (now > this.act.t0+this.actMs+DUST) this.act = null;
     }
     if (this.entry !== null && now > this.entry.t0+this.entry.ms) this.entry = null;
-    if (this.stepped !== null && now > this.stepped+STAYS) this.stepped = null;
+    if (this.stepped !== null && !this.held && now > this.stepped+WAITS) this.stepped = null;
   }
 
   /** The block goes down under the foot, and those beside it jump. */

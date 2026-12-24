@@ -7,10 +7,12 @@ export const HOUSE_COMES = "house-comes";
 export const HOUSE_NEARS = "house-nears";
 /** As its turn ends its near foot goes up, and stays up through hers. */
 export const HOUSE_LIFTS = "house-lifts";
-/** A foot comes down on the block `n`: the left one first in a turn, and then the right. It goes over there by itself, and home again once no further step comes. */
+/** A foot comes down on the block `n`: the left one first in a turn, and then the right. It goes home again by itself once no further step comes. */
 export const HOUSE_STEPS = "house-steps";
-/** The same, but what stands on that block holds. The house is thrown back to its place and goes down there on its front corner. */
+/** The same, but what stands on that block holds: the foot stays up on top of it, and the house does not go home. */
 export const HOUSE_HELD = "house-held";
+/** Held so, it is thrown back to its place and goes down there on its front corner. */
+export const HOUSE_TRIPS = "house-trips";
 /** It gets up. */
 export const HOUSE_RISES = "house-rises";
 /** The next piece of it falls off, and comes down on the block `n`. */
