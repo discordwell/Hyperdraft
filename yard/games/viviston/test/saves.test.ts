@@ -27,8 +27,8 @@ const opened = (state: RunState, hash = old.hash) => {
   return readSlot<Shape>(store, expectOf<Shape>(game));
 };
 
-/** The same with nobody burning her who does not any more (2026-12-23). */
-const unburnt = (state: RunState): RunState => { const s = structuredClone(state) as any; for (const f of s.place.fight?.foes ?? []) f.acts = f.acts.filter((a: any) => a.t !== "graze" || KINDS[f.kind]?.does?.["graze"]); return s; };
+/** The same with nobody burning her who does not any more (2026-12-23), and with what each ship has cost her, which it did not remember (2026-12-24). */
+const unburnt = (state: RunState): RunState => { const s = structuredClone(state) as any; s.cost = expect.any(Object); for (const f of s.place.fight?.foes ?? []) f.acts = f.acts.filter((a: any) => a.t !== "graze" || KINDS[f.kind]?.does?.["graze"]); return s; };
 
 test.each(Object.entries(old.saves))("a run saved by an older build stands where it stood, and goes on: %s", (_what, state) => {
   expect(old.hash).not.toBe(engine.contentHash(null));
@@ -275,7 +275,7 @@ test("parts that rest now stay where an older build had laid them, and in the de
     if (what === "3 graveyard") for (const t of saved.place.things) if (t.card) t.card = card(one);
     if (what === "3 port") for (const d of saved.place.deals) if (d.goods.kind === "part") d.goods.card = card(two);
     const s = inTheSlot(saved);
-    expect(s, what).toEqual(saved);
+    expect(s, what).toEqual({ ...saved, cost: expect.any(Object) });
     if (what === "3 ask wrecks") {
       const after = goes(s, `graft:0:${one}`);
       expect(after.shown.left).toBeDefined();

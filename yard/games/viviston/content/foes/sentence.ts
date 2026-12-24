@@ -13,7 +13,7 @@ const onBay = (f: SeenFoe, rib: number): number => Math.max(0, Math.floor(f.hull
  * the blow has won, for it breaks on her.
  */
 export const sentence = foe({
-  act: 3, blunt: true, hull: 270, pull: 99, wreck: 20, parts: [], n: { quiet: 7, on: 8, blocks: 12, block: 13 },
+  act: 3, blunt: true, hull: 560, pull: 99, wreck: 20, parts: [], n: { quiet: 7, on: 8, blocks: 12, block: 30 },
   text: "It does nothing for {quiet:word} turns. On the {on:nth} it falls on us with all the hull it has left, and breaks. As its hull goes down, blocks come loose that we can throw back.",
   plan: (f, turn, _roll, n): readonly Act[] => {
     const wait = Math.max(0, n.on - turn), due = wait > 0 ? { in: wait } : {};

@@ -267,6 +267,14 @@ export const BOSSES = {
     asks: "What do you ask for first, when the first thing comes late?",
     parts: ["frontDoor", "letterbox", "captainsChair"],
   },
+  capstan: {
+    name: "The Capstan", act: 1, frees: "esperanza",
+    looks: "One winch drum, as large as she is, with a press before it.",
+    does: "Its chain hauls us in one length a turn, unless our hands hold it. With the last length its press shuts on us. What we have beyond its pull tears at it.",
+    half: "",
+    asks: "How long can you hold?",
+    parts: ["tinOpener", "frontDoor", "goodBoots"],
+  },
   // They are brave in numbers: the last of the twelve hits for one (asked for so, 2026-12-23).
   muster: {
     name: "The Muster", act: 1, frees: "esperanza",
@@ -302,6 +310,15 @@ export const BOSSES = {
     half: "Half of its blocks are gone.",
     asks: "How much can you do in seven turns that nobody disturbs?",
     parts: ["churchOrgan", "paperweight", "dinnerGong"],
+  },
+  // Every case is heard again (asked for so, 2026-12-23).
+  appeal: {
+    name: "Appeal", act: 3, frees: null,
+    looks: "A pale wall with three tall niches in it, and in each stands a ship we broke long ago, whole again.",
+    does: "The three ships that hurt us most in this run come back, one after the other. Each has the blood it took on top of its hull, and gives it back when it breaks. Until it's caught, it mends them.",
+    half: "One niche of the three is left.",
+    asks: "What hurt us before, and can we hold one ship while we break another?",
+    parts: ["churchOrgan", "bigLoudOne", "dinnerGong"],
   },
 } as const satisfies Record<string, Boss>
 

@@ -28,7 +28,7 @@ it("whoever still stands after the blow has won, and what is held before a bay t
 });
 
 it("whatever takes hull off it makes the blow smaller at once, and for each twelfth that is gone a block comes loose", () => {
-  const s = meet({ hand: ["sling:9"], crates: 1, on: { a0: "c0" } }), before = s.foes[0]!.hull, hit = press(worn(s, before - 20), "throw:c0:f1");
-  expect(over(hit)).toBe(hit.foes[0]!.hull); expect(hit.foes[0]!.hull).toBeLessThan(before - 20);
+  const s = meet({ hand: ["sling:9"], crates: 1, on: { a0: "c0" } }), { max } = s.foes[0]!, before = Math.floor((max * 11) / 12) + 2, hit = press(worn(s, before), "throw:c0:f1");
+  expect(over(hit)).toBe(hit.foes[0]!.hull); expect(hit.foes[0]!.hull).toBeLessThan(before);
   expect(hit.things.filter((x) => x.kind === "wreck" && x.of === "sentence")).toHaveLength(1);
 });
