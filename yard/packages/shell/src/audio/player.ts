@@ -152,6 +152,8 @@ type BedNow = { readonly id: string; readonly gain: GainNode; stop: (at: number)
 type Laid = { readonly a: SoundAsk; readonly take: Take; readonly bus: SoundBus; readonly replay: number };
 /** One sound playing, or yet to begin: when it begins, the gain it dies away by, and how the beds give way to it. */
 type Voice = Laid & { readonly src: AudioBufferSourceNode; readonly gain: GainNode; readonly at: number; readonly dip: Dip | null };
+/** A sound asked for whose first take is still being drawn: when its beginning falls, and when it is to be heard. */
+type Awaited = { readonly a: SoundAsk; readonly replay: number; begins: number; at: number };
 /** Of the cues a press passes over, the one that is heard: its sounds, and how heavy a blow it is. */
 type Passed = { readonly asked: readonly Asked[]; readonly d: Delivered<GameEvent>; readonly pace: number; readonly lasts: number; readonly way: number };
 /** A drawn loop: its buffer once drawn, or why it could not be. */
@@ -165,6 +167,12 @@ type Loop = { buffer: AudioBuffer | null; error: string | null; readonly done: P
  * address, kept off the element until the page's pictures are in.
  */
 type Media = { readonly el: HTMLMediaElement; readonly source: AudioNode; pause: ReturnType<typeof setTimeout> | null; asked: boolean; held: string | null };
+
+/** When a sound that was to begin at `at` does once the replay is pressed on (`Pressed`); null for one of the part passed over. */
+function hurried(a: SoundAsk, at: number, now: number, { over, by }: Pressed): number | null {
+  const lands = (a.lands ?? 0) / (a.rate ?? 1) / 1000, left = at + lands - now - over / 1000;
+  return left <= 0 ? null : now + left / (a.real === true ? 1 : by) - lands;
+}
 
 /**
  * Loads the element inside a press without its file, so that it may play outside one later and nothing is fetched now:
@@ -186,6 +194,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private readonly takes: Takes;
   private readonly started = new Map<string, number>();
   private readonly sounding = new Set<Voice>();
+  /** Asked for and still being drawn: a press moves these as it does those on the clock. */
+  private readonly awaited = new Set<Awaited>();
   private passing: Passed | null = null;
   /** What the beds give way to, now and to come (dips.ts). */
   private dips: readonly Dip[] = [];
@@ -706,17 +716,22 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   /**
    * A press hurried a replay, or passed over a part of it (game.ts `Pressed`): what its cues have laid ahead on the audio
    * clock comes as much sooner, and what was to be heard in the part passed over is not. Regression (a game's lead,
-   * 2026-12-23): a train stopped by a press was heard to puff on.
+   * 2026-12-23): a train stopped by a press was heard to puff on. So with a sound that is still being drawn: asked for by
+   * the blow and hurried by the next press, a crash was heard half a second after it was seen.
    */
-  onPress({ replay, over, by }: Pressed): void {
+  onPress(p: Pressed): void {
     const now = this.ctx?.currentTime ?? 0;
     for (const v of [...this.sounding]) {
-      if (v.replay !== replay || v.at <= now) continue;
-      const lands = (v.a.lands ?? 0) / (v.a.rate ?? 1) / 1000, left = v.at + lands - now - over / 1000;
+      if (v.replay !== p.replay || v.at <= now) continue;
+      const begins = hurried(v.a, v.at, now, p);
       this.drop(v);
-      if (left <= 0) continue;
-      const at = now + left / (v.a.real === true ? 1 : by) - lands;
-      this.lay(v, Math.max(now, at), Math.max(0, now - at));
+      if (begins !== null) this.lay(v, Math.max(now, begins), Math.max(0, now - begins));
+    }
+    for (const w of [...this.awaited]) {
+      if (w.replay !== p.replay || w.at <= now) continue;
+      const begins = hurried(w.a, w.begins, now, p);
+      if (begins === null) this.forget(w);
+      else [w.begins, w.at] = [begins, Math.max(now, begins)];
     }
   }
 
@@ -761,21 +776,27 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const late = Math.max(0, lateMs) / 1000;
     const soonest = ctx.currentTime + Math.max(0, LEAD - late);
     // One that lands may have had to begin before its cue: it begins now, that far into itself.
-    const whole = a.lands === undefined ? null : ctx.currentTime + LEAD - late + (lasts - a.lands / (a.rate ?? 1)) / 1000;
-    const at = whole === null ? soonest + ((a.after ?? 0) * (a.real === true ? 1 : pace)) / 1000 : Math.max(whole, soonest);
+    const begins = a.lands === undefined ? soonest + ((a.after ?? 0) * (a.real === true ? 1 : pace)) / 1000 : ctx.currentTime + LEAD - late + (lasts - a.lands / (a.rate ?? 1)) / 1000;
+    const at = Math.max(begins, soonest);
     // The same sound at another pitch is another sound: a chord may be struck from one take.
     const what = `${a.sound}@${a.rate ?? 1}`;
     const last = this.started.get(what);
     if (last !== undefined && Math.abs(last - at) < DEDUPE) return log("deduped");
     this.started.set(what, at);
-    const start = (at: number) => {
+    const start = (at: number, begins: number) => {
       const take = this.takes.next(a.sound);
       if (take === null) return log("missing");
-      this.lay({ a, take, bus: s.bus, replay: d.replay }, at, whole === null ? 0 : at - whole);
+      this.lay({ a, take, bus: s.bus, replay: d.replay }, at, a.lands === undefined ? 0 : at - begins);
       log("played");
     };
-    if (this.takes.has(a.sound)) return start(at);
-    void this.takes.asked(a.sound).then(() => (ctx.currentTime > at + LATE ? log("late") : start(Math.max(at, ctx.currentTime))));
+    if (this.takes.has(a.sound)) return start(at, begins);
+    const w: Awaited = { a, replay: d.replay, begins, at };
+    this.awaited.add(w);
+    void this.takes.asked(a.sound).then(() => {
+      if (!this.awaited.delete(w)) return log("snap");
+      if (ctx.currentTime > w.at + LATE) return log("late");
+      start(Math.max(w.at, ctx.currentTime), w.begins);
+    });
   }
 
   /** Starts a sound at `at`, `into` seconds on in it. */
@@ -860,6 +881,12 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.layDips(v.dip.at);
   }
 
+  /** A sound still being drawn is not to be heard any more. */
+  private forget(w: Awaited): void {
+    this.awaited.delete(w);
+    this.started.delete(`${w.a.sound}@${w.a.rate ?? 1}`);
+  }
+
   /** A skip: what sounds rings out, whole for a game that asks so (`AudioMix.ringOn`); what is yet to begin is not heard. */
   skip(): void {
     const now = this.ctx?.currentTime ?? 0;
@@ -867,6 +894,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       if (v.at > now) this.drop(v);
       else if (!this.mix.ringOn) this.cut(v, now, RINGS);
     }
+    for (const w of [...this.awaited]) if (w.at > now) this.forget(w);
   }
 
   // -------------------------------------------------------------------------

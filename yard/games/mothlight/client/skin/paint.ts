@@ -199,6 +199,12 @@ export class Clay {
     return this;
   }
 
+  /** Points that have a colour each, three to a face. */
+  dyed(positions: ArrayLike<number>, normals: ArrayLike<number>, colors: ArrayLike<number>): this {
+    for (const [all, to] of [[positions, this.positions], [normals, this.normals], [colors, this.colors]] as const) for (let i = 0; i < all.length; i++) to.push(all[i]!);
+    return this;
+  }
+
   box(color: THREE.ColorRepresentation, x: number, y: number, z: number, w: number, h: number, d = w, turn = 0): this {
     return this.add(new THREE.BoxGeometry(w, h, d).rotateY(turn).translate(x, y, z), color, true);
   }

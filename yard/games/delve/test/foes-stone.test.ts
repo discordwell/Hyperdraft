@@ -36,8 +36,8 @@ describe("a stone on a block", () => {
   it("a card that digs breaks it and fires; any other breaks it and is spent, and what it does for the next card is lost with it", () => {
     const f = foeFight([STILL], ["pick", "swing", "pick"], stones([1, 2]));
     const turn = asShown(f);
-    expect(turn.hits, "the Swing Through would have fired the last Pick twice").toEqual([[f.foes[0], 5], [f.foes[0], 5]]);
-    expect(turn.said).toEqual(["The stone on block 1 breaks.", "The stone on block 2 breaks.", "Swing Through is spent on the stone and does not fire."]);
+    expect(turn.hits, "the Swing Through would have activated the last Pick twice").toEqual([[f.foes[0], 5], [f.foes[0], 5]]);
+    expect(turn.said).toEqual(["The stone on block 1 breaks.", "The stone on block 2 breaks.", "Swing Through is spent on the stone and does not activate."]);
     expect(left(turn.next)).toEqual([]);
   });
 
@@ -59,6 +59,6 @@ describe("a stone on a block", () => {
     const f = foeFight([{ ...STILL, hp: 1 }, { key: "watch", stilled: true }], ["pick", "brace"], stones([2]));
     const s = edit(f.s, (es, c) => void (c.stones = { 1: es.enc.enemies[0]!.uid as number }), game);
     const turn = asShown({ ...f, s });
-    expect([read(turn.next, game).enc.enemies.length, turn.said]).toEqual([1, ["The stone on block 2 breaks.", "Brace is spent on the stone and does not fire."]]);
+    expect([read(turn.next, game).enc.enemies.length, turn.said]).toEqual([1, ["The stone on block 2 breaks.", "Brace is spent on the stone and does not activate."]]);
   });
 });

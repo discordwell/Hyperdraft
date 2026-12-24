@@ -33,13 +33,13 @@ describe("a foe's hooks", () => {
       before: (_x, at) => say(`before ${at.block + 1}${at.card === null ? " empty" : ""}`),
       lets: (_x, hit) => (say(`lets ${hit.amount} from ${hit.block + 1}`), hit.amount),
       landed: (_x, _hit, dealt) => say(`landed ${dealt.lost}`),
-      fired: (_x, at) => say(`fired ${at.block + 1}`),
+      fired: (_x, at) => say(`activated ${at.block + 1}`),
       counted: (_x, done) => say(`counted ${done.laid.length} laid, ${done.tally.length} hit, noise ${done.noise}`),
       acts: () => say("acts"),
       after: () => say("after"),
     };
     press(asks(foe, ["pick", null, "brace"]));
-    expect(said).toEqual(["before 1", "lets 5 from 1", "landed 5", "fired 1", "before 2 empty", "before 3", "fired 3", "before 4 empty", "before 5 empty", "counted 2 laid, 1 hit, noise 0", "acts", "after"]);
+    expect(said).toEqual(["before 1", "lets 5 from 1", "landed 5", "activated 1", "before 2 empty", "before 3", "activated 3", "before 4 empty", "before 5 empty", "counted 2 laid, 1 hit, noise 0", "acts", "after"]);
     said.length = 0;
     press(asks(foe, ["pick", null, "brace"], [], true));
     expect(said, "a foe that has lost its move is only what it is").toEqual(["lets 5 from 1", "landed 5"]);

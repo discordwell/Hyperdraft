@@ -239,7 +239,7 @@ function Lost(props: Props & { readonly o: Observation }) {
           <Art artKey={backdropOf(o.run.act)} w={box.size.w} h={box.size.h} fit="cover" />
         </div>
       )}
-      <RunTicket l={l} went={went} says={`Act ${o.run.act}, stop ${stop}`} comes={(part) => (part === "ticket" ? comes("ticket", 60) : comes("rest", 380))} />
+      <RunTicket l={l} went={went} bosses={pageObs(props.model)?.bosses} says={`Act ${o.run.act}, stop ${stop}`} comes={(part) => (part === "ticket" ? comes("ticket", 60) : comes("rest", 380))} />
       <span aria-hidden="true" style={{ position: "absolute", left: D.x - D.h * 0.2, top: D.feet - D.h * 0.018, width: D.h * 0.4, height: D.h * 0.036, borderRadius: "50%", background: "var(--game-ink-plum-deep)", opacity: 0.45, ...comes("devil", 340) }} />
       <div data-region="ending-picture" role="img" aria-label={castName("villain")} style={{ position: "absolute", left: D.x - (D.h * aspectDrawn("villain")) / 2, top: D.feet - D.h, ...comes("devil", 340) }}>
         <Standing art="villain" h={D.h} style={{ maxWidth: "none" }} />

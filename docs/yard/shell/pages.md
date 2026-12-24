@@ -110,6 +110,8 @@ the smallest (`least` and `wordsFirst` on the shared hand).
   stand there, and that card's words and picture have the room.
 - What a game draws itself on a card (`cost`, `rarity`, `band`, `pinned`) is told last where it stands: the page's form, desk or
   phone, and how wide the card is.
+- A face that draws a part of its words apart (a trick's points, over its picture) hands its whole words over in `said`: its
+  explanation says those.
 - A name that is too long for its face tries smaller letters on up to three lines before it breaks inside a word.
 - A card prints its rules in the letters of what it stands in, so inside a button (a reward, a shop) it takes the display face
   and in the deck's list the body's. `card` in the skin's `fonts.faces` names one face for them wherever the card stands.
@@ -129,10 +131,16 @@ where the row, the open table and the places stand, and keeps which card is up i
 - The card the pointer is on is raised: whole, larger, its foot on the row's. The others go aside for it, so none shows less of
   itself than before. What answers the pointer is a card's place in the row and never the raised card, so one goes along the hand
   card by card. `look` is how large a raised card is, or the game's own drawing of it; `lifted` on a spot is how large that one
-  card is, for a game whose cards are raised each in its own size. `tight` is what is left between two cards that go aside.
+  card is, for a game whose cards are raised each in its own size. `tight` is what is left between two cards that go aside, and
+  `until` how far across the row they may spread, where something else stands in it past the last one.
 - While cards are drawn and played, the card under the pointer stays there. The row is laid anew half a second after the pointer
   has left it. `[data-hand-card]` stands where each card is now: read it there and not off the spots.
-- On a phone, and in a row that scrolls, the card read is shown over the row and nobody goes aside.
+- On a phone, and in a row that scrolls, the card read is shown over the row and nobody goes aside. A finger that rests on a card
+  reads it so with its words beside it, and so does a tap on one that can't be played; a second tap shuts it.
+- A press shorter than 200 ms that ends within 24 px of where it went down is a click: it picks the card up and plays nothing. A
+  card is over no place before it is 24 px from there, so a click that slips spends none (`CLICK` in `src/ui/drag.ts`).
+- `heldOver` is how the card in hand is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
+  there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there.
 - A card that can't be played has its reason in `why`, and it is said when the card comes back.
 - `gives` and `onGive` let a place hold a card before anything is sent: the first of two that are combined.
 - `draw` puts the game's own face in the row, `look` its own drawing of the card being read.
@@ -149,8 +157,10 @@ card's left edge and width in px of the row, and cards may be of many widths.
   a raised card you have put somewhere yourself. `stays(was, now, x, keeps)` is the row after cards came and went, the card under
   the pointer still under it.
 - `use-row.ts`: `useRow(uids, spots, keeps)` keeps a row so in React. Say `reads(uid, x)` when the mouse has really moved on a
-  card (`moved(e)`) and `left()` as it goes; draw from `row.spots`. A line of cards may lie on a swell, and a hand may stand in
-  two lines.
+  card (`moved(e)`) and `left()` as it goes; draw from `row.spots`. Where a face still glides to its place, `whose(uid, x)` says
+  whose place the move came to. A line of cards may lie on a swell, and a hand may stand in two lines. What stands beside the
+  hand and is less than half as high as a card is in no line of it. `gives: 1` is for cards that cannot be covered: as others
+  come they are laid anew at once, and the row moves under the pointer so that it stays on the same card.
 - `raise.ts`: `raise(spots, at, size, room)` is a raised card's rectangle with the others' ways aside, `answering` what answers
   the pointer meanwhile, `roofOf` how high it may stand.
 
@@ -230,3 +240,7 @@ it where its title cannot be drawn in Node, and the build says so.
 `index.html?hooks=1&motion=off` gives `window.__yard`: `frames()` lists every page the game can be put on, `loadSave` and `place`
 open one, `act(key)` plays. Browser tests are `gfx/input/*.spec.ts` for the mouse and `*.touch.spec.ts` for a finger in both
 engines.
+
+`pnpm yard hand --game <id>` reads the hand and every list of cards as a pointer meets them, in three windows at once, in a
+minute or two (`gfx/card-manners.ts` says what is asked of them). For a page that is open already, `cardManners(page)` there
+gives the same lines.

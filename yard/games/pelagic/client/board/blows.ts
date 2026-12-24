@@ -188,7 +188,7 @@ export function rushes(s: Scene, a: Actor, way: () => Way, secs: number, off?: (
   const on = begins(s, a.id);
   const go = secs * RUSHES;
   if (s.calm || secs <= 0) return off?.(0);
-  a.play = { coil: 1, strike: 0, lie: 0, sleep: 0 };
+  a.play = { coil: 1, strike: 0, tired: 0 };
   s.glide(a, { x: a.x - 22 - a.w * 0.14, y: a.y + 5, rot: -0.12 }, (secs - go) * 0.92, late);
   s.after(secs - go, () => {
     if (!on()) return;
@@ -206,7 +206,7 @@ export function dashes(s: Scene, a: Actor, way: Way, secs: number): void {
     return between(here, bodyAt(a, at, q, turnOf(q, true)), smooth(0, 0.35, e));
   };
   s.course(a, by, secs, FASTER);
-  a.play = { strike: 1, coil: 0, lie: 0, sleep: 0, ...by(1) };
+  a.play = { strike: 1, coil: 0, tired: 0, ...by(1) };
 }
 
 /** When one that goes faster and faster is a share `p` of its way along, as a share of its time. */

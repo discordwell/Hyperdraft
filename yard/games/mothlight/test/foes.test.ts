@@ -81,6 +81,11 @@ function end(state: GameState): GameState {
   return next;
 }
 
+/** With another beside them of the one who stands first. */
+function beside(state: GameState): GameState {
+  if (state.screen.screen === "encounter") state.screen.enc.enemies.push({ ...structuredClone(state.screen.enc.enemies[0]!), uid: "e9" as never });
+  return state;
+}
 const FILL = ["fold", "fold", "fold", "fold", "fold"];
 /** A whole hand, as with a lit lantern, and none of its Flame. */
 const plain = (state: GameState): GameState => { if (state.screen.screen === "encounter") state.screen.enc.player.statuses.grit = 0; return state; };
@@ -412,7 +417,7 @@ describe("what your cards do to its blow", () => {
   });
 
   it("two Effigies wake once nobody else is awake, and not before", () => {
-    const s = fight("2_under", ["flash", "flash", ...FILL, ...FILL], { hp: 200, foes: [100, 5, 100] });
+    const s = beside(fight("2_crypt", ["flash", "flash", ...FILL, ...FILL], { hp: 200, foes: [100, 5] }));
     const blows = (state: GameState) => foes(state).map((e) => shown(e) > 0);
     expect(blows(s)).toEqual([false, true, false]);
     expect(blows(end(s))).toEqual([false, true, false]);
@@ -611,7 +616,7 @@ describe("what it takes from you", () => {
     gone.screen.enc.enemies[0]!.hp = 1;
     const back = play(gone, `play:${page(gone).hand[0]!.uid}:e1`);
     expect(page(back).hand.map((c) => c.uid)).toContain(held);
-    const two = end(end(fight("1_roost", deck, { hp: 200 })));
+    const two = end(end(beside(fight("1_mast", deck, { hp: 200 }))));
     expect([marks(two), marks(two, 1)]).toEqual([{ thief: 1 }, { thief: 1 }]);
     expect(cards(two)).toBe(deck.length - 2);
   });
@@ -1258,4 +1263,99 @@ it("gives every foe of a room the health the room is written with, in a hard fig
     }
   }
   expect(wrong).toEqual([]);
+});
+
+// Regression (a stranger who kept the lantern lit, 2026-12-23): "The next two groups each died in one turn." A room of the
+// first act had the same health at its third stop and at its eighth, where the lantern gives three times the Flame.
+it("makes the first act's ordinary rooms tougher towards its end, the small ones most, and leaves its first stops and the other acts as written", () => {
+  const health = (room: string, day: number): number => {
+    const s = fight(room, []);
+    s.run.day = day;
+    laid.begin(s, room);
+    return foes(s).reduce((sum, f) => sum + f.maxHp, 0);
+  };
+  const rooms = Object.values(built.content.cases).filter((c) => c.act === 1 && c.tier === "normal").map((c) => c.id.replace("moth_", ""));
+  expect(rooms.length).toBeGreaterThan(8);
+  for (const room of rooms) {
+    const [first, third, sixth, last] = [1, 3, 6, 8].map((day) => health(room, day)) as [number, number, number, number];
+    expect(third, room).toBe(first);
+    expect(last, room).toBeGreaterThanOrEqual(95);
+    if (last > first) expect(sixth, room).toBeGreaterThan(first);
+  }
+  expect(["2_nave", "3_pool"].map((room) => health(room, 8))).toEqual(["2_nave", "3_pool"].map((room) => health(room, 1)));
+});
+
+// Six hard rooms had only the act's ordinary foes in them, and were dealt no more; now each has a foe of its own (2026-12-23).
+describe("the hard rooms' own six", () => {
+  const flashes = Array.from({ length: 12 }, () => "flash"), aimed = (state: GameState): string => legalOf(state).find((k) => k.startsWith("play:") && k.endsWith(":e1"))!;
+
+  it("the White Horse takes half in your first turn and every other, all of it in between, and what is set for the next in full", () => {
+    let s = fight("1_race", [...flashes, "ripples"]);
+    const lost = (key: string): number => { const [a] = hps(s); s = play(s, key); return a! - hps(s)[0]!; };
+    expect(lost("play:1:e1")).toBe(3);
+    expect(plateOf(s)).toEqual({ wave: "Takes half this turn, and all of it next turn." });
+    s = play(laid.quiet(s), "endTurn:");
+    expect(plateOf(s)).toEqual({ tide: "Takes all of it this turn, and half next turn." });
+    expect(lost(aimed(s))).toBe(5);
+  });
+
+  it("an egg hatches as your fourth turn starts, and Old Blackback is the angrier for each one broken", () => {
+    let s = fight("1_roost", flashes, { hp: 400, foes: [5, 90, 20] });
+    const anger = marks(s, 1)["mourns"];
+    expect(names(s)).toEqual(["Gull's Egg", "Old Blackback", "Gull's Egg"]);
+    s = play(s, "play:1:e1");
+    expect([names(s), foes(s)[0]!.statuses["grit"]]).toEqual([["Old Blackback", "Gull's Egg"], anger]);
+    s = play(s, "endTurn:", "endTurn:");
+    expect(names(s)).toEqual(["Old Blackback", "Gull's Egg"]);
+    s = play(s, "endTurn:");
+    expect(names(s)).toEqual(["Old Blackback", "Bread Thief"]);
+    // It leaves the shell; nobody has fallen.
+    expect(foes(s)[0]!.statuses["grit"]).toBe(anger);
+  });
+
+  it("the Great Candle loses health and gains Flame as it moves, and can burn out by itself", () => {
+    let s = fight("2_candles", flashes, { hp: 400, lit: 3 });
+    const [hp] = hps(s);
+    s = play(s, "endTurn:");
+    expect([hp! - hps(s)[0]!, foes(s)[0]!.statuses["grit"]]).toEqual([marks(s)["burns"], 3]);
+    foesOf(s)[0]!.hp = 10;
+    expect(names(play(s, "endTurn:"))).toEqual(["Wax Acolyte"]);
+  });
+
+  it("the Sexton buries the last card you played, unless it is burned, and gives them back as it falls", () => {
+    const deck = ["lens", "spark", "diver", "flash", "echo", "lens", "spark", "diver", "echo", "lens", "spark", "diver"];
+    let s = fight("2_under", deck, { hp: 400, lit: 3 });
+    s = play(s, "play:1:e1", "play:2:e1");
+    expect(plateOf(s)["buries"]).toContain("Now: Sparks.");
+    const burned = play(s, "play:4:e1");
+    expect(plateOf(burned)["buries"]).not.toContain("Now:");
+    expect(marks(play(laid.quiet(burned), "endTurn:"))).toMatchObject({ buries: 0 });
+    s = play(laid.quiet(s), "endTurn:");
+    expect([marks(s)["buries"], plateOf(s)["buries"]]).toEqual([1, expect.stringContaining("Buried so far: Sparks.")]);
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const { hand, window, unseen, discard } = s.screen.enc.piles;
+    expect([...hand.map((c) => c.uid), ...window, ...unseen, ...discard]).not.toContain(2);
+    foesOf(s)[0]!.hp = 1;
+    s = play(s, aimed(s));
+    expect(page(s).hand.map((c) => c.uid as number)).toContain(2);
+  });
+
+  it("the Albatross is out of reach for the rest of the turn once it has lost its share", () => {
+    let s = fight("3_rookery", flashes, { hp: 400, lit: 3 });
+    const share = marks(s)["wing"]!;
+    foesOf(s)[0]!.hp -= share - 4;
+    expect(marks(s)).toEqual({ wing: 4 });
+    s = play(s, "play:1:e1");
+    expect(marks(s)).toEqual({ aloft: null });
+    const [hp] = hps(s);
+    s = play(s, "play:2:e1");
+    expect(hps(s)[0]).toBe(hp);
+    s = play(laid.quiet(s), "endTurn:");
+    expect(marks(s)).toEqual({ wing: share });
+  });
+
+  it("under the Fallen Moon a turn draws two more and has one energy less", () => {
+    const deck = Array.from({ length: 20 }, () => "spark"), plain = page(fight("3_rookery", deck, { lit: 3 })), moon = page(fight("3_sunk", deck, { lit: 3 }));
+    expect([moon.hand.length - plain.hand.length, moon.energy - plain.energy]).toEqual([2, -1]);
+  });
 });

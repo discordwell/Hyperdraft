@@ -237,3 +237,24 @@ export function chartOf(map: MapFacts, act: number, box: Size, laid: Laid): Char
     },
   };
 }
+
+/** How much of two boxes lies on each other, each by its middle, in px of area. */
+const shared = (p: Point, a: Size, q: Point, b: Size): number => Math.max(0, (a.w + b.w) / 2 - Math.abs(p.x - q.x)) * Math.max(0, (a.h + b.h) / 2 - Math.abs(p.y - q.y));
+
+/**
+ * Where she waits before an act's first stop, `wide` px wide: by the stops she may go to and over none of them, clear of
+ * those further down where there is room. Regression (the lead, 2026-12-23): she hung in the middle between the first two,
+ * and where they lay 108 px apart she and her health hid both.
+ */
+export function waitsAt(map: MapFacts, chart: Chart, first: readonly string[], wide: number): Point {
+  const near = first.map(chart.at), others = map.stops.filter((s) => !first.includes(s.id)).map((s) => chart.at(s.id));
+  const her = { w: wide, h: 0.9 * wide };
+  const y = Math.max(0.45 * wide, Math.min(...near.map((p) => p.y)) - 6);
+  const from = Math.max(0.07 * chart.w + wide / 2, Math.min(...near.map((p) => p.x)) - 1.5 * wide), to = Math.min(chart.w - wide / 2, Math.max(...near.map((p) => p.x)) + 1.5 * wide);
+  const cost = (x: number): number => {
+    const over = (ps: readonly Point[]): number => ps.reduce((n, p) => n + shared({ x, y }, her, p, chart.picture), 0);
+    return 4 * over(near) + over(others) + near.reduce((n, p) => n + Math.abs(p.x - x), 0) / near.length;
+  };
+  const places = Array.from({ length: Math.max(1, Math.floor((to - from) / 4) + 1) }, (_, i) => from + 4 * i);
+  return { x: places.reduce((best, x) => (cost(x) < cost(best) ? x : best)), y };
+}

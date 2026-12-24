@@ -42,6 +42,8 @@ async function foesTurn(page: Page, press: (p: Point) => Promise<void>): Promise
   await expect.poll(() => busy(page), { message: "the foe's turn plays after END TURN", timeout: ACT_MS }).toBe(true);
   const after = await revision(page);
   expect(after).toBeGreaterThan(before);
+  // A press there within half a second is END TURN's made twice, and hurries nothing (app/App.tsx `pressedTwice`).
+  await page.waitForTimeout(600);
   return { ...s, after };
 }
 
@@ -64,7 +66,8 @@ test.describe("by finger", () => {
     const tapAt = (p: Point) => tap(f, p);
     const t = await foesTurn(page, tapAt);
     await page.evaluate(() => {
-      const b = document.querySelector<HTMLElement>("button[data-move-on][data-action-key]")!, key = b.dataset["actionKey"]!;
+      const b = document.querySelector<HTMLElement>("button[data-move-on][data-action-key]"), key = b?.dataset["actionKey"];
+      if (b === null || key === undefined) return; // the game served draws it so itself
       b.dataset["control"] ??= "end-turn";
       delete b.dataset["actionKey"];
       new MutationObserver(() => void (document.body.getAttribute("data-busy") === "false" && (b.dataset["actionKey"] = key))).observe(document.body, { attributes: true, attributeFilter: ["data-busy"] });
@@ -133,21 +136,23 @@ test.describe("by mouse, as on the desk", () => {
     const click = (p: Point) => page.mouse.click(p.x, p.y);
     const t = await foesTurn(page, click);
     let card: (Point & { readonly uid: string }) | null = null;
+    // A game may leave the hand he ended the turn with standing as its replay begins: those cards go.
+    const gone = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-card-zone="hand"][data-card-uid]')].map((el) => el.dataset["cardUid"]!));
     for (let i = 0; i < 600 && card === null; i++) {
       await page.evaluate(() => (window as unknown as Win).__yard.clock.advance(50));
       if (!(await busy(page))) break;
-      card = await page.evaluate(() => {
+      card = await page.evaluate((gone) => {
         const live = new Set((window as unknown as Win).__yard.legal().map((l) => l.key));
         if (live.size === 0) return null;
         for (const el of document.querySelectorAll<HTMLElement>('[data-card-zone="hand"][data-card-uid]')) {
           const b = el.closest<HTMLButtonElement>("button");
-          if (b === null || b.disabled) continue;
+          if (b === null || b.disabled || gone.includes(el.dataset["cardUid"]!)) continue;
           const r = el.getBoundingClientRect();
           const p = { x: r.left + Math.min(r.width / 2, 20), y: r.top + Math.min(r.height / 2, 40) };
           if (document.elementFromPoint(p.x, p.y)?.closest("[data-card-uid]") === el) return { ...p, uid: el.dataset["cardUid"]! };
         }
         return null;
-      });
+      }, gone);
     }
     test.skip(card === null, "the turn's replay ends as its cards are dealt");
     await click(card!);

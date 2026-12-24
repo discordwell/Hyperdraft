@@ -1,10 +1,10 @@
-# Last Train: the build that is live (455c9c8e6d), read by 18:40 UTC on 23 December 2026
+# Last Train: the build with the ash pan (58feb7cd6d, out since 23:27 UTC on 23 December 2026; d34cd0002, out since 00:07 UTC, plays by the same rules), read by midnight UTC
 
-- **A strong human should win about seven runs in ten on Hard.** Our strongest test player, going boldly over the map, won 14 of 20 runs, so 48 to 85 in 100. On the same 20 starts it also won 14 on the build before (9f75304842).
-- **A player with a person's habits wins about half on Hard:** 11 of 20, so 34 to 74 in 100, and 11 on the same starts before. On Regular the habits win 17 of 20 and the bold player 19 of 20.
-- **The bosses decide runs.** On Hard The Company Town takes 16 to 18 health and ended 6 of 37 meetings. The Devil takes 22 to 25 and ended 4 of 29.
-- **The three hard fights of Act 3 lie close together.** The Trestle Gang takes 11 to 17 health, The Hangman's Widow 13, The Drovers 8. Together they ended 1 run in 50 meetings.
-- **Act 3's ordinary fights are the mildest of the run,** 4 health each with habits, where Act 1 takes 10 and Act 2 takes 7. Block is why: over both levels these fights bring 65 damage each and Block takes 60 of it. In Act 1 it takes 25 of 38.
-- **No turn runs away.** In 6731 turns nobody played more than 8 cards in one.
-- **What to change first:** Act 3's ordinary fights, with something Block does not stop and not with more health. That is being built. Leave the bosses and The Drovers as they are.
-- How: 40 runs on Hard and 40 on Regular from the same 20 starts, by two test players that see only what a player sees.
+- **A strong human should win about six runs in ten on Hard.** Our strongest test player, going boldly over the map, won 12 of 20 runs, so 39 to 78 in 100. A player with a person's habits won 8 of 20. On the same starts before the pan they won 13 and 9, so the odds have not moved.
+- **The ash pan does what it is for.** Every carriage that fires at a Highball drops one Cinder into the pan, and whatever burns or throws Cinders takes them from there. They no longer fill your hand.
+- **No turn feeds itself.** We searched 350 turns for a chain of cards that never ends, with up to 20 Cinders in the pan, and every one ended by itself. A full pan gives Burnt Ends more energy than there are cards to spend it on.
+- **The road between the bosses has become lighter.** Fights in Acts 2 and 3 cost about a quarter to a third less than before the pan, ordinary and hard ones alike. In Act 3 more than half of the ordinary fights cost no health at all.
+- **So the bosses decide nearly everything.** 14 of the 20 lost runs ended at one: 8 at The Devil Himself, 4 at The Company Town, 2 at The Hangman Express. The Devil takes 26 health on average.
+- **Vultures are fair again.** They now take a carriage first and strike hard the turn after it is gone. A fight costs 4 health and nobody lost to them in 25 meetings.
+- **What to change first:** The Hounds. They took nothing in most of 8 meetings in the last act. Coyotes, at 8, show what an ordinary fight there can ask.
+- How: 40 runs on Hard on this build from the same 20 starts as before, by two test players that see only what a player sees. Regular was not played again.

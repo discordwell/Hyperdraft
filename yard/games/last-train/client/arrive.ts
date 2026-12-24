@@ -8,6 +8,7 @@
 // step's replay; iris.tsx where no step leads there). It waits `MOST_MS` at most, so a line that is down shuts nobody
 // out of a stop: then the page comes as it is, and what lands later fades in (staged.tsx).
 
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { again } from "../../../packages/shell/src/art/again.ts";
 import { askFor, hasCome, hasLanded } from "../../../packages/shell/src/art/coming.ts";
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
@@ -18,6 +19,8 @@ import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import { rowOfScene } from "../mechanics/road/chart.ts";
 import { story } from "../bible/story.ts";
 import { art, figureUrl, pagePicture } from "./art.tsx";
+import type { Bosses } from "./chart.tsx";
+import { bossFight } from "./chart.tsx";
 import { CAB, IN_CAB } from "./gift.tsx";
 import { panelKey, seamPictures } from "./pages.tsx";
 import { backdropOf, inShed } from "./scene.tsx";
@@ -73,9 +76,10 @@ function unknowns(act: number, row: number): readonly string[] {
   return [...all].sort((a, b) => late(a) - late(b));
 }
 
-const TIER: Readonly<Record<string, string>> = { hard: "elite", boss: "boss" };
+const TIER: Readonly<Record<string, string>> = { hard: "elite" };
 /** The foes a fight's stop may stand, by what the chart shows of it: its kind and its mark. `opens`: those an act's first day brings. */
-export function mayStand(act: number, stop: Pick<MapStop, "kind" | "marks">): readonly string[] {
+export function mayStand(act: number, stop: Pick<MapStop, "kind" | "marks">, bosses?: Bosses): readonly string[] {
+  if (stop.kind === LAST_STOP) return [...new Set((bossFight(act, bosses)?.enemies ?? []).map((e) => String(e.enemy)))];
   const opens = (game.content.acts[act - 1]?.coldOpens ?? []).map(String);
   const may = Object.values(game.content.cases).filter((c) => c.act === act && c.tier === (TIER[stop.kind] ?? "normal") && (stop.kind !== "open" || opens.includes(String(c.id))));
   const marked = may.filter((c) => String(c.marks ?? []) === String(stop.marks ?? []));
@@ -86,7 +90,7 @@ export function mayStand(act: number, stop: Pick<MapStop, "kind" | "marks">): re
  * What a stop on the chart opens on, as far as the chart says what it is. An Unknown stop does not: any of those it may be,
  * so what is fetched tells nobody which, and one whose name is known (the riders know some) is that one.
  */
-export function stopOpens(act: number, stop: Pick<MapStop, "kind" | "row" | "marks" | "name">): readonly Picture[] {
+export function stopOpens(act: number, stop: Pick<MapStop, "kind" | "row" | "marks" | "name">, bosses?: Bosses): readonly Picture[] {
   switch (stop.kind) {
     case "shop":
       return shop();
@@ -102,7 +106,7 @@ export function stopOpens(act: number, stop: Pick<MapStop, "kind" | "row" | "mar
       return (named.length > 0 ? named : all).flatMap(scenePicture);
     }
     default:
-      return mayStand(act, stop).map((foe) => idle(ART.foe(foe)));
+      return mayStand(act, stop, bosses).map((foe) => idle(ART.foe(foe)));
   }
 }
 

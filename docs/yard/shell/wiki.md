@@ -54,7 +54,9 @@ What is read has names to style it by: `data-wiki-body` holds it and scrolls, `d
 with a `.wiki-row` for each, a page is an `article` with `data-wiki-part="says"` and `data-wiki-part="lists"` in it, and
 an answer is `data-wiki-answer`. `wiki.lettered(name, at)` draws a name in the game's own letters, `at` being a `row` of a
 list, a `page`'s own name or a `part` of a page; the shell says the name to a screen reader beside it, so what it draws is
-`aria-hidden`.
+`aria-hidden`. The list ends on a whole row as it opens and where a press on the tab under it leads (`ScrollMore`'s `whole`,
+which any list can name its rows to). Names in a game's own letters are many parts to draw, so its list opens with the words
+that can be seen, and the others come once it stands (`WORDS_FIRST`).
 
 ## The page to plan from
 

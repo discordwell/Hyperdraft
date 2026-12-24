@@ -62,8 +62,13 @@ export function famsFilled(fam: Partial<FamStates>): Partial<FamStates> {
 
 // ---- the points, folded through every family -------------------------------------------------------------------------
 
-/** Each family's point `k`, those that have one, in order. */
-const each = <K extends keyof Points>(k: K): readonly NonNullable<Points[K]>[] => families().flatMap((f) => (f.at[k] === undefined ? [] : [f.at[k]!]));
+const points = new Map<keyof Points, readonly unknown[]>();
+/** Each family's point `k`, those that have one, in order: found once, for a page comes to them hundreds of times (2026-12-23). */
+function each<K extends keyof Points>(k: K): readonly NonNullable<Points[K]>[] {
+  let of = points.get(k);
+  if (of === undefined) points.set(k, (of = families().flatMap((f) => (f.at[k] === undefined ? [] : [f.at[k]!]))));
+  return of as readonly NonNullable<Points[K]>[];
+}
 
 /** A point that changes the fight: every family's, in order. */
 const run =

@@ -35,7 +35,7 @@ import type { EnemyView, GameEvent, Observation, UnitRef, Zone } from "../../../
 import type { Beat, Block, CueTable, FigureId, LogEntry, OwnMove, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import type { FoeKey } from "../content/keys.ts";
-import { CINDER } from "../content/keys.ts";
+import { CINDER, standsOf } from "../content/keys.ts";
 import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
@@ -704,7 +704,7 @@ function goesBy(e: Defeated, at: At): OwnMove | null {
   if (!ofBoss(at)) return null;
   const kind = foeAt(e.enemy as number, at)?.enemy as string | undefined;
   if (kind === "hook_car" && leavesWith(e, at)) return { pose: "hit", ms: LIES_MS };
-  const ms = GOES_BY[kind ?? ""];
+  const ms = GOES_BY[kind ?? ""] ?? (standsOf(kind ?? "") === undefined ? undefined : LIES_MS);
   return ms === undefined ? null : { pose: "hit", ms };
 }
 /**

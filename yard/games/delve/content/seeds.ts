@@ -46,18 +46,21 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   ],
   fold: [
     { card: "turf", says: "Lay a Pick just right of this wall, and it hits twice." },
-    { card: "hurdle", says: "Lay a card between the two: one hits, the other is mended." },
+    { card: "hurdle", says: "Lay a card between the two: one hits, the other is healed." },
     { card: "raisecourse", says: "Every wall gains health, and the Fold counts all that stand." },
   ],
   temper: [
-    { card: "hatchet", says: "Temper lifts the Hatchet, and it fires again when it fells." },
-    { card: "drawedge", says: "Temper lifts edges. Lay your best after Draw the Edge." },
-    { card: "adze", says: "An edge more for Temper, and the foe it hits is Undermined." },
+    { card: "hatchet", says: "Temper lifts the Hatchet, and it hits again when it fells." },
+    { card: "drawedge", says: "Temper lifts tools. Lay your best after Sharpen." },
+    { card: "adze", says: "A tool more for Temper, and the foe it hits is Undermined." },
   ],
+  // 2026-12-23: with Lamp in the Eyes or Dazzle, 10 of 16 of the quick player's runs on Hard ended in Act 1 (9 of 16 where a won fight gave
+  // back 12 and not 6), for neither lights a third light. Over the same 8 starts each, 1 ended with the jar, 1 with Moonstone, 2 with
+  // the Niche and 4 with Waymark.
   lightroom: [
     { card: "glowworm", says: "With the jar and your Lampstone lit, every card gains." },
-    { card: "ineyes", says: "The Room is a light, and this hits harder for each one lit." },
-    { card: "dazzle", says: "Light the Room, then Dazzle every foe in it." },
+    { card: "moonstone", says: "Lay it first, then the Room: every card after them gains." },
+    { card: "niche", says: "A wall beside it holds a light, and the Room counts it." },
   ],
   burst: [
     { card: "auger", says: "The more the Auger digs, the harder the vein bursts." },
@@ -66,40 +69,40 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   ],
   featherplug: [
     { card: "wedge", says: "Drive the Wedge in first, then double every Crack." },
-    { card: "drill", says: "Drill at the face to crack every foe, then double it all." },
+    { card: "drill", says: "Drill on the ore to crack every foe, then double it all." },
     { card: "scoring", says: "Start the Cracks with the iron, then double them." },
   ],
   // Roads only a deal's first morning lays out (deals/; 2026-12-22).
   edgeonedge: [
-    { card: "hammer", says: "Lay the Hammer beside it, and an edge in hand swings too." },
+    { card: "hammer", says: "Lay the Hammer beside it, and a tool in hand swings too." },
     { card: "crowbar", says: "The widest goes first, even a Crowbar you have no room for." },
-    { card: "sledge", says: "A Sledge is two edges, so two of your hand strike after it." },
+    { card: "sledge", says: "A Sledge is two tools, so two of your hand strike after it." },
   ],
   doubleshift: [
     { card: "hail", says: "Twice at every foe, and then twice more." },
     { card: "hatchet", says: "Two swings, and another for each foe it fells." },
-    { card: "adze", says: "The first fire Undermines, and the second hits harder." },
+    { card: "adze", says: "The first time Undermines, and the second hits harder." },
   ],
   // Pass It Down's: what each says is true of the cards as that deal's run plays them.
   swing: [
-    { card: "shim", says: "Lay both first: the whole row fires twice, two tiers higher." },
-    { card: "wedge", says: "The row fires twice, and each of its hits cracks the foe." },
+    { card: "shim", says: "Lay both first: the row activates twice, 2 levels up." },
+    { card: "wedge", says: "The row activates twice, and each hit cracks the foe." },
     { card: "barrow", says: "Lay the Wheelbarrow first, and the whole row comes back." },
   ],
   hone: [
-    { card: "hatchet", says: "It fires again when it fells, and each fire hones it." },
+    { card: "hatchet", says: "It activates again when it fells, and each time hones it." },
     { card: "turf", says: "Honed once, the wall gains more at every Work it stands." },
     { card: "barrow", says: "What you hone comes back to your hand, and climbs again." },
   ],
   cast: [
-    { card: "shim", says: "The light, the Shim, then your edges: every foe, two tiers up." },
+    { card: "shim", says: "The light, the Shim, then a tool: every foe, 2 levels up." },
     { card: "wedge", says: "After the light, every hit of the row cracks every foe." },
     { card: "adze", says: "After the light, the Adze Undermines every foe at once." },
   ],
   heaped: [
-    { card: "drive", says: "It counts as two, so Drive Home hits four times, a tier up." },
-    { card: "readstones", says: "Two Cairns stand, so the whole row gains two tiers more." },
-    { card: "capstone", says: "Two Cairns stand, so the card after Capstone gains two tiers." },
+    { card: "drive", says: "It counts as two, so Drive Home hits four times, a level up." },
+    { card: "readstones", says: "Two Cairns stand, so the whole row gains two levels more." },
+    { card: "capstone", says: "Two Cairns stand, so cards after Capstone gain 2 levels." },
   ],
   // Stop Hitting Yourself's: a blow goes back once for being stopped, and once more a wall.
   rampart: [

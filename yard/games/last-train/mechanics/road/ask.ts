@@ -47,6 +47,9 @@ export function takeable(game: Game, run: RunState): CardUid[] {
   });
 }
 
+/** Those of them somebody pays for: none the player started with, which leave a deck only at the price of a removal. */
+export const sellable = (game: Game, run: RunState): CardUid[] => takeable(game, run).filter((uid) => !["starter", "special"].includes(cardDef(game.content, run.deck[uid]!.card).rarity));
+
 const RANK = ["rare", "uncommon", "common", "starter", "special"];
 /** Those cards, one of each name and tier, best first. */
 export function listed(game: Game, run: RunState, uids: readonly CardUid[] = takeable(game, run)): { readonly uid: CardUid; readonly label: string }[] {
@@ -99,11 +102,11 @@ export const ASK_ROWS: Readonly<Record<RoadAsk["of"], AskRow>> = {
     enough: "That's enough repenting",
   },
   sell: {
-    says: () => "She buys any fitting for its full price, and any card for half.",
+    says: () => "She buys any fitting for its full price, and any card for half, but none you started with.",
     none: "You have nothing to sell.",
     choices: ({ game, run }) => [
       ...fittings(run).map((id) => ({ it: id, name: `Sell ${fittingName(game, id)}`, price: "", gives: `Get ${fittingPrice(game, id)} ${money(game)}.`, worth: moneyWorth(run, fittingPrice(game, id)) - fits(game, run, id as RelicId) })),
-      ...listed(game, run).map(({ uid, label }) => ({ it: String(uid), name: `Sell ${label}`, price: "", gives: `Get ${halfPrice(game, run, uid)} ${money(game)}.`, worth: moneyWorth(run, halfPrice(game, run, uid)) + leaves(game, run, uid) })),
+      ...listed(game, run, sellable(game, run)).map(({ uid, label }) => ({ it: String(uid), name: `Sell ${label}`, price: "", gives: `Get ${halfPrice(game, run, uid)} ${money(game)}.`, worth: moneyWorth(run, halfPrice(game, run, uid)) + leaves(game, run, uid) })),
     ],
     does: (sim, r, it) => {
       const pays = isFitting(it) ? fittingPrice(sim.game, it) : halfPrice(sim.game, sim.state.run, Number(it) as CardUid);

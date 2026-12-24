@@ -12,8 +12,11 @@ export const CATCHES = 1;
 /** Where the sea is seen: under a fight, behind an open page, or not at all, under a page that covers it. */
 export const PAGE = { fight: 0, open: 1, covered: 2 } as const;
 
-/** The scene's word for whom the next stops hold, whose bodies are to be ready (ahead.ts). */
-export const AHEAD = "ahead";
+/** The scene's words for whom the next stops hold, whose bodies are to be ready, and for the places of its own a page to come has (ahead.ts). */
+export const AHEAD = "ahead", PLACES = "places";
+/** Its words for this page's own place (places.ts), what Pip does there, whether a night has been slept in its warm bed, and how long all that takes (pace.ts). */
+export const AT = "at", DOES = "does", WARMED = "warmed", PACE = "pace";
+export type Does = "sits" | "sleeps" | "works";
 
 export type Mood = {
   /** One of `PAGE`. */
@@ -39,6 +42,8 @@ export type Mood = {
   readonly waiting: number;
   /** How near the act's own beacon is: 0 at the first stop of its coast, 1 at its foot. */
   readonly near: number;
+  /** The last page of a run won, and the share of its plain time it comes in (pace.ts): 0 has all of it there at once. */
+  readonly home?: number;
 };
 
 /** How near the beacon is from where a run stands on its chart, a stop nearer each time; with no run, at its foot. */
@@ -147,6 +152,8 @@ export const say = {
   adds: (what: Adds["what"], after: number) => `adds:${what}:${Math.round(after)}`,
   /** Health goes with no blow: Bleeding, or a price. */
   bleeds: (n: number) => `bleeds:${n}`,
+  /** A foe that burns down is `n` shorter. */
+  burns: (n: number) => `burns:${n}`,
   /** The sea falls quiet before the blow this move ends in. */
   hush: "hush",
   /** The water goes dark for an act's keeper; one comes up out of it (rise.ts). */

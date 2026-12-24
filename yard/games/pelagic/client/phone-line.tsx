@@ -1,7 +1,7 @@
 // Her line on a phone held on its side: the same line as on a desk (line.tsx), with the same things on it, but shorter, and
 // each at least as high as a finger needs, one under another with nothing between. From its top: the net with her catch, her
 // health between two hunts, the snail and the seahorse, her keepsakes, the lead with the metres; and at its foot her cards, or
-// in a hunt her piles. Keepsakes it has no room for hang as one bunch that opens them all. Till 2026-12-24 a phone had the
+// in a hunt her piles. Keepsakes it has no room for hang as one bunch that opens them all. Till 2026-12-23 a phone had the
 // shell's strip across its top, with a mark for each of these and no more of the water than was left under it.
 
 import type { CSSProperties, ReactNode } from "react";

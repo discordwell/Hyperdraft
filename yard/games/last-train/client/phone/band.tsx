@@ -26,18 +26,18 @@ import type { ComesRow } from "../ahead.tsx";
 import { COMES_SAID, ComesTable, comesFit } from "../ahead.tsx";
 import type { NotchFace } from "../lever.tsx";
 import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
-import { givesOf } from "../gives.ts";
+import { givesOf, only } from "../gives.ts";
 import { Standing } from "../staged.tsx";
 import { BILL_IS_ON } from "../marks.tsx";
 import { cardSides } from "../sides.ts";
 import type { HandCard } from "../table.tsx";
 import { paintOf } from "../table.tsx";
 import type { Folds } from "../ticket.tsx";
-import { Bolt, FOLD, Folded, HandRests, RIM, Signs, holesPath, priceOf, ringOf, slipPath, standsIn } from "../ticket.tsx";
+import { Bolt, CanCouple, FOLD, Folded, HandRests, LayPrice, RIM, Signs, holesPath, priceOf, ringOf, slipPath, standsIn } from "../ticket.tsx";
 import { putsAway } from "../touch.ts";
 import type { PhoneTrainLayout } from "./fight.tsx";
 import type { TabWriting } from "./fight.tsx";
-import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, TAB_SIGN, TAB_STUB, nameRoom, phoneCardSheet, sheetHolds, sheetRoom } from "./fight.tsx";
+import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_LAY, TAB_LOW, TAB_PAD, TAB_SIGN, TAB_STUB, phoneCardSheet, sheetHolds, sheetRoom, signRoom } from "./fight.tsx";
 import { BAR_H, TAP, TEXT_LEAST } from "./rect.tsx";
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
@@ -53,7 +53,7 @@ const SLIP = { corner: 5, notch: 4, bolt: 4 } as const;
 type TabProps = CardState & { readonly card: Held; readonly spot: HandSpot; readonly written: TabWriting };
 
 /** A card's tab in the hand, its place empty until its copy has flown there, and at rest before the turn is hers. */
-export const HandTab = (props: TabProps) => <Tab {...props} flying={useFlying(props.card.uid)} rests={useContext(HandRests)} />;
+export const HandTab = (props: TabProps) => <Tab {...props} flying={useFlying(props.card.uid)} rests={useContext(HandRests)} couples={useContext(CanCouple).has(props.card.uid)} />;
 
 /**
  * A hand card's tab, a ticket lying on its side: its cost in a disc, its name, whole, and what it gives played; at its
@@ -62,7 +62,7 @@ export const HandTab = (props: TabProps) => <Tab {...props} flying={useFlying(pr
  * (a player's run on a phone, 2026-12-23) the hand was names and costs, and what a card did took a press on each; (filmed,
  * 2026-12-23) a card dealt lay in its place already as its copy flew there from the pile.
  */
-export function Tab(props: TabProps & { readonly flying?: boolean; readonly rests?: boolean }) {
+export function Tab(props: TabProps & { readonly flying?: boolean; readonly rests?: boolean; readonly couples?: boolean }) {
   const { card, up } = props;
   const { face } = card;
   const { px, lines, over } = props.written;
@@ -75,12 +75,13 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
   const holes = tear === null ? "" : holesPath(h, tear, SLIP.notch, true, true);
   // A sign of its own or a bill beside its cost leaves the tab no room for more.
   const own = face.also !== undefined || face.pinned !== undefined;
-  // The signs stand as far as the tear, and a little smaller where not one of them would stand at their size.
-  const signRoom = own ? 0 : nameRoom(w, over) - (over ? TAB_COST + TAB_GAP : 0) + TAB_PAD - 1;
-  const signPx = [TAB_SIGN.px, TAB_SIGN.least + 1, TAB_SIGN.least].find((at) => standsIn(plays, signRoom, at).signs.length > 0) ?? TAB_SIGN.px;
-  const played = standsIn(plays, signRoom, signPx);
-  // The stub has the room for one sign, its number under it.
-  const coupled = couples.signs.length > 1 ? { signs: couples.signs.slice(0, 1), more: true } : couples;
+  // The signs stand a little smaller where not one of them would stand at their size.
+  const room = own ? 0 : signRoom(w, over);
+  const signPx = [TAB_SIGN.px, TAB_SIGN.least + 1, TAB_SIGN.least].find((at) => standsIn(plays, room, at).signs.length > 0) ?? TAB_SIGN.px;
+  const played = standsIn(plays, room, signPx);
+  // The stub has the room for one sign, its number under it, and over it what coupling costs: a little smaller then in dashes, or on a low tab.
+  const coupled = only(couples, 1);
+  const stubPx = coupled.price !== undefined && (h < TAB_LOW || coupled.signs[0]?.waits === true) ? TAB_SIGN.least : TAB_SIGN.px;
   const folds: Folds = { px: Math.min(FOLD.phone, Math.round(h * 0.19)), play: played.more ? h : null, couple: tear !== null && coupled.more ? h : null };
   const out = slipPath(w, h, SLIP.corner, SLIP.notch, tear, folds);
   const ground = parts === null ? "var(--stub)" : "var(--ground)";
@@ -117,11 +118,18 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
           </span>
         </span>
         {tear !== null && (
-          <span aria-hidden="true" data-tab-stub="" className="display" style={{ flex: "none", width: TAB_STUB, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, padding: `0 1px ${folds.couple === null ? 0 : 4}px 0`, fontSize: TAB_SIGN.px, lineHeight: 1, background: "var(--stub)", color: "var(--game-ink-plum-deep)" }}>
+          <span aria-hidden="true" data-tab-stub="" className="display" style={{ flex: "none", width: TAB_STUB, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, padding: `0 1px ${folds.couple === null || coupled.price !== undefined ? 0 : 4}px 0`, fontSize: stubPx, lineHeight: 1, background: "var(--stub)", color: "var(--game-ink-plum-deep)" }}>
+            {coupled.price !== undefined && <LayPrice n={coupled.price} px={TAB_LAY} price={priceOf(props.couples !== true, rests)} />}
             {coupled.signs.map((s, i) => (
-              <span key={i} data-waits={s.waits} style={{ display: "grid", justifyItems: "center", gap: 1, ...(s.waits === true ? { ...ringOf(TAB_SIGN.px), padding: "2px 1px 1px", minWidth: 20, boxSizing: "border-box" } : {}) }}>
-                {s.glyph !== undefined && <Glyph name={s.glyph} size={12} />}
-                {s.text}
+              <span key={i} data-waits={s.waits} style={{ display: "grid", justifyItems: "center", gap: 1, ...(coupled.price !== undefined && folds.couple !== null ? { marginRight: 4 } : {}), ...(s.waits === true ? { ...ringOf(stubPx), padding: "2px 1px 1px", minWidth: 20, boxSizing: "border-box" } : {}) }}>
+                {s.glyph !== undefined && <Glyph name={s.glyph} size={stubPx - 2} />}
+                {s.of === undefined ? s.text : (
+                  // "=" and what of, or its share of it: the stub is too narrow for both.
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+                    {s.text!.length > 1 ? s.text!.slice(1) : s.text}
+                    <Glyph name={s.of} size={11} />
+                  </span>
+                )}
               </span>
             ))}
           </span>
