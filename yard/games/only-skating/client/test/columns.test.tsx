@@ -30,7 +30,9 @@ function* turns(key: (typeof FIGHT_KEYS)[number], owed: number): Generator<{ rea
     const o = engine.observe(s) as SkateObs;
     yield { o, enc: encounterOf(o)! };
     const legal = legalActions(g, s), on = legal.find((x) => x.key === "endTurn:ride") ?? legal.find((x) => x.action.t === "endTurn")!;
-    s = step(g, s, on.action, { events: false }).state;
+    const rode = step(g, s, on.action, { events: false });
+    if (!rode.ok) throw new Error(`${key}: ${rode.rejected}`);
+    s = rode.state;
     s = { ...s, run: { ...s.run, hp: 999 } };
   }
 }
@@ -65,7 +67,6 @@ describe("a foe's column on a phone", () => {
         }
       }
     }
-    if (process.env.ALL) console.log(wrong.size, "\n" + [...wrong].join("\n"));
     expect([...wrong].slice(0, 20)).toEqual([]);
     expect(crowds).toBeGreaterThan(100);
   });
