@@ -36,7 +36,7 @@ export function meansOf(f: Fight, uid: string): Means | null {
 const WILL = {
   on: "When the turn ends he gets on.", put: "When the turn ends she puts a crate on at the other end.", walk: "Goes three places towards the middle.", play: `Plays when the turn ends: everybody else here wants it ${PLAYS} more. Throw her off and she does not.`, run: "Runs to the other end.",
   settle: "Settles down, and weighs 1 more.", jump: "Jumps: 2 more weight for this turn.", tug: "Gets off when the turn ends, hangs from the end he is nearer to, and pulls: 1 more than he weighs. Pull the other end down and he is pulled up onto the lid; throw somebody off there and he is hit.",
-  tie: "When the turn is over he ties the end he stands at, and goes to the other one. A tied end moves neither up nor down for a turn.",
+  tie: "When the turn is over he ties the end he is nearer to. A tied end moves neither up nor down for a turn, and nobody has to carry it.",
 } as const;
 /** How some of them get on again who fell off. */
 const BACK: Partial<Record<Way, string>> = {

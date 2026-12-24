@@ -23,8 +23,6 @@ export const falls = (u: number): number => u ** 2.1;
 export const passes = (i: number, far: number): number => (i / far) ** (1 / 2.1);
 /** A weight nobody holds presses one rung down at a time, and this is when the first and each next one does. */
 export const PRESS = { first: 420, each: 170, most: 6 } as const;
-/** Whoever hung from an end lets go of it so long after the weights began to count: when the last rung has burst. */
-export const letsGo = (ev: Extract<Ev, { t: "weigh" }>): number => ((most) => (most === 0 ? 90 : PRESS.first + PRESS.each * (most - 1) + 320))(Math.min(PRESS.most, Math.max(...ev.short)));
 /** With the last of them gone, nobody wants it put down any more, and they put it down: from when to when. Her end comes to the floor a little after his. */
 export const setsDown = (ev: Ev | null): { readonly from: number; readonly to: number } | null => ((ev?.t !== "go" && ev?.t !== "lift") || ev.last !== true ? null : ev.t === "go" ? { from: 1080, to: 1600 } : { from: 1600, to: 2120 });
 export const HERS_LATER = 90;
@@ -44,7 +42,7 @@ export function when(ev: Ev | null): When {
       return { wind, at, land, ms: land + (ev.off !== undefined ? 260 : ev.hit !== undefined ? 210 + 12 * ev.far : 150) };
     }
     case "tip": {
-      if (ev.sink === true) return plain(110, 280, 2000);
+      if (ev.sink === true) return plain(110, 400, 2120);
       const far = Math.max(Math.abs(ev.to[0] - ev.from[0]), Math.abs(ev.to[1] - ev.from[1]));
       return far === 0 ? plain(40, 90, 160) : plain(70, 170 + 34 * far, 260 + 34 * far);
     }
@@ -56,7 +54,6 @@ export function when(ev: Ev | null): When {
       switch (ev.does) {
         case "on": return plain(110, 370, 520);
         case "hang": return plain(100, 260, 440);
-        case "tug": return ev.far > 0 ? plain(460, 580, 900) : plain(80, 200, 520);
         case "put": return plain(120, 380, 980);
         // The rope is round it at `wind`, and tight at `at`.
         case "tie": return plain(200, 520, 1120);

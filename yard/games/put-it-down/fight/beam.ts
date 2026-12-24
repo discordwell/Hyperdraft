@@ -24,7 +24,7 @@ export const PLAYS = 12;
 export const OWN = 2;
 export const TIRE = 4;
 
-/** What somebody means to do when the turn ends. `on`: gets on at that end. `put`: a crate comes on at that end. `tug`: hangs from that end and pulls. `tie`: when all else is over he ties that end, and goes to the other. `play`: everybody else wants it more. */
+/** What somebody means to do when the turn ends. `on`: gets on at that end. `put`: a crate comes on at that end. `tug`: hangs from that end and pulls. `tie`: when all else is over he ties that end. `play`: everybody else wants it more. */
 export type Plan =
   | { readonly do: "on" | "put" | "walk" | "run" | "tug" | "tie"; readonly end: End }
   | { readonly do: "settle" | "jump" | "play" };
@@ -47,7 +47,7 @@ export type Body = {
   n: number;
   /** How often he has slid this turn. */
   slid: number;
-  /** He hangs from the end he stands at, and is on the floor: he weighs on it until it is lifted. */
+  /** He hangs from the end at `side`, his heels on the floor, and weighs on it until the other one is pulled down or a key has him get on. */
   hung?: true;
 };
 /**
@@ -112,8 +112,8 @@ export type Ev =
   | { readonly t: "tip"; readonly from: readonly [number, number]; readonly to: readonly [number, number]; readonly sink?: true }
   /** `chain`: how many slid before him in this step. `dir`: to him (-1) or to her. */
   | { readonly t: "slide"; readonly uid: string; /** How many places he came, for how many they count, and what each took off him. */ readonly far: number; readonly counts: number; readonly each: number; readonly dir: -1 | 1; readonly chain: number; /** On the skateboard. */ readonly rides?: true; readonly off?: End; readonly hit?: string; readonly lost: Readonly<Record<string, number>> }
-  /** `far`: how many places he went, and for one who pulls whether he had to go round to the other end. */
-  | { readonly t: "act"; readonly uid: string; readonly does: Plan["do"] | "hang"; readonly far: number; /** A key of ours has him do it, before the turn ends. */ readonly now?: true }
+  /** `far`: how many places he went. */
+  | { readonly t: "act"; readonly uid: string; readonly does: Plan["do"] | "hang"; readonly far: number; /** A hand or a key of ours has him do it, before the turn ends. */ readonly now?: true }
   | { readonly t: "tell"; readonly lost: Readonly<Record<string, number>>; readonly music?: true }
   /** `last`: with them the floor is won. */
   | { readonly t: "go"; readonly uids: readonly string[]; readonly last?: true }
@@ -402,7 +402,7 @@ export function plan(f: Fight, anew = false): void {
 function act(f: Fight, w: Body, load: [number, number], log: Log): void {
   const p = w.plan;
   if (p === null) return;
-  const [stood, side] = [w.place, w.side];
+  const stood = w.place;
   switch (p.do) {
     case "on":
       getsOn(w, free(f, p.end));
@@ -440,7 +440,7 @@ function act(f: Fight, w: Body, load: [number, number], log: Log): void {
       if (e !== null) load[e] += 2;
     }
   }
-  say(f, log, { t: "act", uid: w.uid, does: p.do, far: p.do === "tug" || p.do === "tie" ? Number(w.side !== side) : stood < 0 || w.place < 0 ? 0 : Math.abs(w.place - stood) });
+  say(f, log, { t: "act", uid: w.uid, does: p.do === "tug" ? "hang" : p.do, far: stood < 0 || w.place < 0 ? 0 : Math.abs(w.place - stood) });
 }
 
 /** The lift's own part of a turn's end: it is back with its next people, or one more gets out of it. */
@@ -500,7 +500,9 @@ export function pull(f: Fight, low: End, to: number, log: Log): boolean {
   say(f, log, { t: "tip", from, to: [...f.h] });
   if (to < START) for (const w of f.who) if (w.hung && w.side === up) {
     const p = free(f, up);
-    if (p >= 0) getsOn(w, p);
+    if (p < 0) continue;
+    getsOn(w, p);
+    say(f, log, { t: "act", uid: w.uid, does: "on", far: 0, now: true });
   }
   const way = Math.sign(slope(f));
   f.turned = f.lean !== 0 && way !== 0 && way !== f.lean ? f.stay.fro : 0;
@@ -550,6 +552,7 @@ function ending(f: Fight, log: Log): void {
   const down = f.reach[0] + f.reach[1] > 0 ? undefined : (ENDS.find((e) => short[e] > 0) ?? 0);
   if (down !== undefined) {
     f.down = down;
+    f.h[down] = 0;
     return say(f, log, { t: "tip", from, to: [...f.h], sink: true });
   }
   leave(f, log);
