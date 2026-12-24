@@ -297,10 +297,10 @@ describe('what they do again and again', () => {
   // While your AI plays, only the other side had the quicker pace (2026-12-24).
   it('your side has the same pace and the same sounds while your AI plays it; what you do yourself is heard each time', () => {
     const turned = (steps: Step<FinanceBoard>[]) => steps.map((s) => ({ ...s, by: s.by === 'foe' ? 'you' : s.by && 'foe' }) as Step<FinanceBoard>);
-    for (const kind of ['send', 'borrow']) {
-      expect(told(turned(match(2)), kind, () => true)).toBe(told(match(2), kind));
-      expect(heard(turned(match(2)), kind, true)).toEqual(heard(match(2), kind));
-    }
+    const yours = (x?: Step<FinanceBoard>) => x?.by === 'you';
+    expect(told(turned(match(2)), 'send', yours)).toBeLessThan(told(turned(match(1)), 'send', yours) * 0.8);
+    expect(told(turned(match(0)), 'borrow', yours)).toBeLessThan(1500);
+    for (const kind of ['send', 'borrow']) expect(heard(turned(match(2)), kind, true)).toEqual(heard(match(2), kind));
     expect(heard(turned(match(2)), 'send', false)).toEqual(['drum', 'drum', 'drum', 'drum']);
   });
 });

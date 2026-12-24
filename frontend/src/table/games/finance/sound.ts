@@ -224,7 +224,7 @@ export default {
       if (step.kind === 'block') return theirs ? [{ voice: 'swish', gain: -4 }, { voice: 'block', after: 0.25, gain: 3 }] : [{ voice: 'block' }]; // it swings in, and is there
       if (step.kind === 'send') return nth > 1 ? null : [{ voice: nth ? 'roll' : 'drum' }]; // the drum calls the first, and rolls for all that come after
       if (step.kind === 'back') return [{ voice: 'back' }];
-      if (step.kind === 'borrow' || step.kind === 'repay') return told || performance.now() - pumped.at < 1500 ? null : [{ voice: step.kind === 'borrow' ? 'pump2' : 'vent' }]; // at the pump every stroke was heard; what is told is heard as the air goes in
+      if (step.kind === 'borrow' || step.kind === 'repay') return step.by !== 'you' || told || performance.now() - pumped.at < 1500 ? null : [{ voice: step.kind === 'borrow' ? 'pump2' : 'vent' }]; // at the pump every stroke was heard; what is told is heard as the air goes in
       return usual;
     }
     // What the pictures sound by themselves: a blow, a burst, Capital that is lost, Debt on its way (`Blows.tsx`). An order that does something is heard by what it does.

@@ -20,6 +20,8 @@
 .t-table[data-game=kindling]:has(.kin[data-held-up=left]) .t-announce-card { opacity: 0; transition: opacity .05s; }
 .t-table[data-game=kindling]:has(.kin[data-held-up=spent]) .t-announce-card { opacity: 0; scale: 0; transition: opacity .16s, scale .2s ease-in; }
 .t-table[data-game=kindling]:has(.kin[data-held-up=never]) .t-announce-card { display: none; }
+.t-table[data-game=kindling]:has(.kin[data-held-up=found]) .t-announce-card { left: 50%; right: auto; top: 26%; width: min(190px, 34vw, 22vh); translate: -50% 0; } /* where the charm that found it was */
+@media (max-width: 700px) { .t-table[data-game=kindling]:has(.kin[data-held-up=found]) .t-announce-card { top: 38%; } } /* not over whom they have in front */
 
 /* ---- signs */
 .kin-light, .kin-cup, .kin-num, .kin-bead, .kin-haunt, .kin-state { display: block; position: relative; }
