@@ -10,7 +10,7 @@ const SHAPE: Record<string, number> = { mtg: 0.56, draft: 0.58, pokemon: 0.56, k
 export const shapeOf = (game: string): number => SHAPE[game] ?? 0.7;
 
 /** Narrower than this no sentence can be read on it: its picture, its name and its cost. */
-const WORDS_FROM = 160;
+const WORDS_FROM = 140;
 /** From this width on the signs that stand on it in a match stand over its sentence. */
 const SIGNS_FROM = 220;
 /** The widths below are said for a card this wide. */
@@ -30,7 +30,7 @@ function Sign({ size, children }: { size: number; children: ReactNode }) {
 const BIG_SIGN = 44; // from here on it has a box for itself; a smaller one stands in a row, which gives a wide one its room
 
 /** A card on the wiki's page: its picture, its name and its cost, its words whole, its numbers. The picture has what the words leave. */
-function Card({ c, w, game, art }: { c: CardEntry; w: number; game: GameModule; art: ReactNode }) {
+function Card({ c, w, game, kind, art }: { c: CardEntry; w: number; game: GameModule; kind: boolean; art: ReactNode }) {
   const signs = game.signs ?? String, { cost, text } = c.tiers[0], h = Math.round(w / shapeOf(game.id));
   const words = text.map((s) => s.text), long = words.reduce((n, t) => n + bare(t).length, 0);
   const size = Math.max(10, (w / DRAWN) * (long > 300 ? 12.6 : long > 190 ? 13.6 : 15));
@@ -40,6 +40,7 @@ function Card({ c, w, game, art }: { c: CardEntry; w: number; game: GameModule; 
       <div className="gw-art">{art}</div>
       <div className="gw-plate">
         <h5><span>{c.name}</span>{cost && <span className="gw-cost">{signs(cost)}</span>}</h5>
+        {reads && kind && c.kind && <p className="gw-kind">{c.kind}</p>}
         {uses && <div className="gw-uses">{uses}</div>}
         {reads && words.map((t, i) => (
           <p key={i}>{runs(t).map((r, j) => <span key={j} data-wk-to={r.to}>{signs(r.text)}</span>)}</p>
@@ -52,6 +53,7 @@ function Card({ c, w, game, art }: { c: CardEntry; w: number; game: GameModule; 
 
 export function drawOf(game: GameModule, e: Entries): Draw {
   const cards = new Map(e.cards.map((c) => [c.id, c])), { Art } = game;
+  const kind = new Set(e.cards.map((c) => c.kind)).size > 2; // of cats it need not be said that they are
   const Pic: Draw['Pic'] = ({ pic: key, w, h, fit, alt = '' }) => {
     const art = key.startsWith('c:') ? cards.get(key.slice(2))?.art : /^[a-z]:/.test(key) ? undefined : key;
     if (!art) return null;
@@ -62,7 +64,7 @@ export function drawOf(game: GameModule, e: Entries): Draw {
   return {
     Card: ({ id, w }) => {
       const c = cards.get(id)!;
-      return <Card c={c} w={w} game={game} art={c.art && <Pic pic={c.art} w={w} h={Math.round(w / shapeOf(game.id))} />} />;
+      return <Card c={c} w={w} game={game} kind={kind} art={c.art && <Pic pic={c.art} w={w} h={Math.round(w / shapeOf(game.id))} />} />;
     },
     shape: shapeOf(game.id),
     tiers: () => 1,

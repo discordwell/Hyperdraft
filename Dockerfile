@@ -19,9 +19,6 @@ COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm ci
 
 COPY frontend/ ./
-# The wiki's frame, the same in every game: the one part of YARD's this client is made of (frontend/src/wiki/frame.ts).
-COPY yard/packages/shell/src/ /build/yard/packages/shell/src/
-COPY yard/packages/wiki/src/ /build/yard/packages/wiki/src/
 RUN npm run build
 
 

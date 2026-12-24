@@ -46,7 +46,7 @@ export function Book({ game, entries, trail, walk, lit, room }: {
   }), [w]);
   const box = useMemo(() => ({ w: room.w, h: room.h }), [room.w, room.h]);
   return (
-    <div className="gw" data-tall={room.tall ? '' : undefined}>
+    <div className="gw">
       <WikiRoot
         w={w} draw={draw} css={dress} stack={stack} lit={lit} hard={false} reached={ALL_SEEN} form={room.form} box={box}
         home={`${location.origin}${DRAFT}/${game.id}/wiki`} nav={nav} types={room.form === 'desk'} shuts answers={false}

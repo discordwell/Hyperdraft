@@ -5,6 +5,8 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { doorOf } from '../routes';
+import { gamesHere } from '../table/ahead';
+import { table as server } from '../table/api';
 import { Plain, Waiting, useGameModule } from '../table/LoadGame';
 import { lastPicked } from '../table/memory';
 import type { GameModule } from '../table/module';
@@ -40,17 +42,24 @@ function Stands({ game, entries, out }: { game: GameModule; entries: Entries; ou
   }, [game]);
   const on = useMemo(() => ({ ...walk, on: (step: Step, path?: string) => (step === null ? out() : walk.on(step, path)) }), [walk, out]);
   // The door behind the way back, once the page itself stands: some of them take a while to be drawn.
-  const [door, setDoor] = useState(false);
+  const [door, setDoor] = useState<{ you: string; foe: string } | null>(null);
   useEffect(() => {
-    const timer = setTimeout(() => setDoor(true), 250);
-    return () => clearTimeout(timer);
-  }, []);
-  const { Picture } = game, { x, y, k } = stands('rail', room), was = lastPicked(game.id), [first, second] = entries.decks;
+    let live = true;
+    const timer = setTimeout(async () => {
+      const decks = lastPicked(game.id) ?? (gamesHere() ?? await server.games().catch(() => [])).find((g) => g.id === game.id)?.first;
+      if (live && decks) setDoor(decks);
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [game.id]);
+  const { Picture } = game, { x, y, k } = stands('rail', room);
   return (
     <div className="t-table t-wiki" data-ground="" data-game={game.id} data-page="wiki" style={{ ...(game.theme as CSSProperties), '--hole': `${hole(room)}px` } as CSSProperties}>
       <Book game={game} entries={entries} trail={trail} walk={on} lit={NOTHING_LIT} room={room} />
       <div className="t-wiki-door t-door" aria-hidden style={{ width: room.w, height: room.h, transform: `translate(${x}px, ${y}px) scale(${k})` }}>
-        {door && Picture && <div className="t-door-picture"><Picture you={was?.you ?? first?.id ?? ''} foe={was?.foe ?? second?.id ?? ''} /></div>}
+        {door && Picture && <div className="t-door-picture"><Picture {...door} /></div>}
       </div>
     </div>
   );

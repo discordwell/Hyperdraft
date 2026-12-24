@@ -24,8 +24,7 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"],
-      "react": ["node_modules/@types/react"],
-      "react/*": ["node_modules/@types/react/*"]
+      "@kit/*": ["src/wiki/kit/types/*"]
     },
     /* Vitest globals (describe/it/expect) — only loaded when vitest runs.
        Production builds don't pull this in because vitest types are
@@ -33,5 +32,6 @@
     "types": ["vitest/globals"]
   },
   "include": ["src"],
+  "exclude": ["src/wiki/kit/shell", "src/wiki/kit/wiki"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

@@ -37,6 +37,13 @@ def test_the_file_for_every_games_wiki_leads_where_it_says(game):
     tabs = [s["pic"] for s in made["sections"].values()]
     assert len(set(tabs)) == len(tabs) == 5  # how, cards, decks, words, hints: each has its own picture on the shelf
     assert 2 <= len({kind for c in made["cards"] for kind in c["does"]}) <= 14  # they stand as buttons in one row
+    # Every line of src/wiki/signs.json meets something: a sign of the chapter, a heading, a word.
+    said, signs = entries.SIGNS[game], made["signs"]
+    assert {name for name, *_ in said["signs"].values() if name} <= {s["name"] for s in signs}
+    assert {u for _, *under in said["signs"].values() for u in under} | set(said.get("under", {}).values()) <= {s["under"] for s in signs}
+    words = {w["id"]: w for w in made["words"]}
+    assert {id: words[id].get("sign") for id in said["words"]} == said["words"]
+    assert all(words[id]["shows"] in {f"c:{c['id']}" for c in made["cards"]} for id in said.get("shows", {}))
 
 
 def test_the_hints_are_found_as_questions_and_a_cost_in_signs_has_a_number():
@@ -59,5 +66,5 @@ def test_a_word_in_a_decks_name_or_in_a_sign_is_no_link():
 
 def test_the_chapter_of_signs_is_a_list_of_signs():
     signs = {s["sign"]: s for s in json.loads(get_entries("kindling").body)["signs"]}
-    assert signs["{claw}"] == {"sign": "{claw}", "name": "Claw", "line": "Its attacks do 1 more damage", "under": "On the table"}
-    assert signs["{heart 7}"] == {"sign": "{heart 7}", "name": "Its health", "line": "At a creature: its health", "under": "At a creature"}
+    assert signs["{claw}"] == {"sign": "{claw}", "name": "Claw", "line": "Its attacks do 1 more damage.", "under": "Haunts", "to": "t:haunt-claw"}
+    assert signs["{heart 7}"] == {"sign": "{heart 7}", "name": "Its health", "line": "On a creature: its health", "under": "On a creature"}

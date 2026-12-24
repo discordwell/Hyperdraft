@@ -21,10 +21,16 @@ from src.wiki.schema import WikiCard, WikiPayload
 STEPS = json.loads((Path(__file__).parent / "steps.json").read_text(encoding="utf-8"))
 """By game, for each line of `Hints.play`: whether it is one of the numbered steps ("turn") or what is hard, its heading, and what
 stands beside it: cards by name, and signs as they are written in a text (`{sun}`)."""
+SIGNS = json.loads((Path(__file__).parent / "signs.json").read_text(encoding="utf-8"))
+"""What the chapter of signs says of them in running text reads otherwise in a list: per game the headings (`under`) and the
+signs that are said in other words there (`signs`: the name, and the heading if it has another; a sign that stands there
+twice with the heading behind it), which sign stands for a word of the glossary (`words`), and which card shows what a word
+means that has no sign (`shows`)."""
 QUESTIONS = json.loads((Path(__file__).parent / "questions.json").read_text(encoding="utf-8"))
 """What every player asks of every game, with other words for it, and by game the chapter of its manual that answers it, or the question of its manual that is the same."""
 
 _NAMED = re.compile(r"\[([^\[\]]+)\]")
+_LINK = re.compile(r"\[\[[^|\]]+\|([^\]]+)\]\]")
 _SIGN = re.compile(r"(\{[^{}]*\}|\[[^\[\]]*\])")  # `{coin}`, and in Clankers `[blade 3]`
 _SIGNS = re.compile(rf"((?:{_SIGN.pattern[1:-1]})(?:\s?(?:{_SIGN.pattern[1:-1]}))*)")
 _ENDS = re.compile(r"[.!?](?=\s+[\"“A-Z0-9\[])")
@@ -110,6 +116,8 @@ def _signs(paragraphs: list[str]) -> list[dict]:
             if len(name) > 60 and name.find(", ") > 12:
                 name, more = name.split(", ", 1)
                 line = f"{more[0].upper()}{more[1:]} {line}".strip()
+            if not name:  # nothing is said behind it: what stands before it is about it
+                name, of = of, ""
             if name := name.strip(" ,;."):
                 name, under = name[0].upper() + name[1:], of.split(". ")[-1]
                 if under == "And":  # "And: {signpost}You say where" goes on with what stood before it
@@ -117,6 +125,25 @@ def _signs(paragraphs: list[str]) -> list[dict]:
                 line = line or (f"{under}: {name[0].lower()}{name[1:]}" if under else name)
                 out.append({"sign": sign.strip(), "name": name, "line": line[0].upper() + line[1:], "under": under or "On the table"})
     return out
+
+
+def _signs_in_words(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
+    """The signs as a list says them (`signs.json`), and those that stand for a word of the glossary lead to it. A word with
+    the name of a sign has that sign without being told."""
+    said, by_name = SIGNS[game], {w["name"].lower(): w for w in words}
+    by_sign = {w["sign"]: w for w in words if "sign" in w}
+    for s in signs:
+        name, under = [*said["signs"].get(f"{s['sign']} {s['under']}", said["signs"].get(s["sign"], [])), None, None][:2]
+        if name:
+            s |= {"name": name, "line": name}
+        under = under or said.get("under", {}).get(s["under"], s["under"])
+        s |= {"under": under, "line": re.sub(f"^{re.escape(s['under'])}(?=: )", under, s["line"])}
+        word = by_name.get(s["name"].lower())
+        if word and "sign" not in word and s["sign"] not in by_sign:
+            word["sign"], by_sign[s["sign"]] = s["sign"], word
+        if word := word or by_sign.get(s["sign"]):
+            s |= {"to": f"t:{word['id']}", "line": _LINK.sub(r"\1", word["short"])}
+    return signs
 
 
 def _kinds(game: str, line: str) -> list[str]:
@@ -146,7 +173,7 @@ def _card(c: WikiCard, mark: Mark, goes: list[dict], kinds: list[str]) -> dict:
     own = f"c:{slug(c.face.name)}"
     text = mark(c.rules_text, own)
     worth = _worth(c.face.cost) if c.face.cost else None
-    tier = {**({"cost": c.face.cost} if c.face.cost else {}), **({"worth": worth} if worth is not None else {}), "text": [{"text": text}] if text else []}
+    tier = {**({"cost": c.face.cost} if c.face.cost else {}), **({"worth": worth} if worth is not None else {}), "text": [{"text": line} for line in text.split("\n") if line]}
     return {
         "id": slug(c.face.name), "name": c.face.name, "kind": c.face.type_line, "tiers": [tier], "does": kinds,
         **({"group": slug(c.group)} if c.group else {}),
@@ -220,6 +247,10 @@ def entries(wiki: WikiPayload) -> dict:
     for (part, head, shows), line in zip(STEPS[wiki.game], hints.play if hints else []):
         steps[part].append({"head": head, "text": mark(line), "shows": [f"glyph:{n}" if n[0] in "{[" else to(n) for n in shows]})
     mistakes = [first_sentence(m) for m in hints.mistakes] if hints else []
+    signs, shows = SIGNS[wiki.game]["words"], SIGNS[wiki.game].get("shows", {})
+    words = [{"id": slug(g.term), "name": g.term, "short": mark(g.sentence, f"t:{slug(g.term)}"),
+              **({"first": i + 1} if i < FIRST else {}), **({"sign": sign} if (sign := signs.get(slug(g.term))) else {}),
+              **({"shows": to(card)} if (card := shows.get(slug(g.term))) else {})} for i, g in enumerate(wiki.glossary)]
     out = {
         "v": 1,
         "game": {"id": wiki.game, "title": wiki.title},
@@ -232,9 +263,8 @@ def entries(wiki: WikiPayload) -> dict:
                    **({"text": [f"If you play against it: {mark(hints.helps[d.id])}"]} if hints and d.id in hints.helps else {}),
                    "cards": [{"id": slug(e.key.name), "n": e.count} for e in d.cards], **({"pic": d.art} if d.art else {})}
                   for d in wiki.decks if d.id],
-        "words": [{"id": slug(g.term), "name": g.term, "short": mark(g.sentence, f"t:{slug(g.term)}"),
-                   **({"first": i + 1} if i < FIRST else {}), **({"sign": g.icon} if g.icon else {})} for i, g in enumerate(wiki.glossary)],
-        "signs": [sign for s in wiki.manual if s.id == "signs" for sign in _signs(s.paragraphs)],
+        "words": words,
+        "signs": _signs_in_words(wiki.game, [sign for s in wiki.manual if s.id == "signs" for sign in _signs(s.paragraphs)], words),
         "pages": pages, "asks": _asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark),
         "plans": [{"name": w.name, "text": [mark(x) for x in w.lines], **({"begins": [to(n) for n in w.cards]} if w.cards else {})}
                   for w in (hints.ways if hints else [])],
