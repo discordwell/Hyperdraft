@@ -290,7 +290,9 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     intent: { x, y: ground - height - 4 },
   });
   const rimW = Math.round(Math.max(W * 0.085, RIM_LEAST));
-  const rim: Rect = { x: W - STONE.phone.w - 2 - rimW, y: 0, w: rimW, h: ground };
+  // Who waits in it stands clear of the corner's stones; on his way out he slides under them.
+  const slide = Math.ceil((EXIT_SLIDE * W) / 1440);
+  const rim: Rect = { x: W - Math.max(WALL.phone + GAP, STONE.phone.w - slide) - rimW, y: 0, w: rimW, h: ground };
   const heroH = Math.round(figRoom * HERO_SHARE);
   const heroX = Math.max(Math.round(W * 0.13), SIDE + HERO_PLATE_W / 2, Math.ceil(reach(W, heroH)));
   // The foes share the stage right of Wren's plate and inside the rim, each in a place of its own, sized for the most the
@@ -318,7 +320,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   };
   const hero = place(HERO, heroX, heroH, HERO_PLATE_W);
   const figures: Placed[] = [{ ...hero, plate: { ...hero.plate, x: heroPlateX } }, ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(full(i), shapes.heavy?.[i] === true ? slot : common, shapes.foes?.[i]), plateW))];
-  const inner = rimW - Math.ceil((EXIT_SLIDE * W) / 1440) - 2;
+  const inner = rimW - slide - 2;
   const apart = waitingApart(told, inner, (k - foes.length) * slot);
   const waiting: Placed[] = Array.from({ length: told }, (_, i) => {
     const height = Math.round(Math.min(foeH * 0.7, apart.w / Math.max(0.1, shapes.told?.[i] ?? 1)));
