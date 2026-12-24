@@ -298,6 +298,8 @@ export type PoolOp =
   | { readonly op: "rebuild"; readonly n: Whole }
   /** From left to right, each wall standing after the first gains the health of the wall before it as it stands then, and `size` (Wall on Wall). */
   | { readonly op: "stagger"; readonly size: Size }
+  /** 2026-12-24: until her next turn a hit on a wall gives it `n` times the health it would have taken from it, and takes none (Is That All?). Two add up. */
+  | { readonly op: "packWalls"; readonly n: Whole }
   // ---- lights (family `lights`, part P-lamplight: S35, S39's reveal) ----
   /** S35: the card there strikes every foe with each hit it makes (Cast the Light). */
   | { readonly op: "spread"; readonly at: Where }
@@ -328,6 +330,8 @@ export type PoolOp =
   | { readonly op: "digMore"; readonly d: number }
   /** 2026-12-24: read from the hand, where its card stays (`CourseCardData.unlaid`): a card that digs does its own ops too, `n` times, so its hit lands beside its ore (Elbow Grease). Copies add. */
   | { readonly op: "digHits"; readonly n: Whole }
+  /** 2026-12-24: the ore dug and shaken loose this fight, less what went up in a blast, lies in the seam again and is won no more (`CourseState.putBack`), and Wren gains Guard of `size` for each (Put It Back). */
+  | { readonly op: "putBack"; readonly size: Size }
   // ---- the row and the run (family `row`, part P-neutral: S32 to S34, S37, S39's pull, S40, S41, S45) ----
   /** S32: after this Work, everything standing fires once more, `up` tiers higher (absent: none; Long Shift). */
   | { readonly op: "again"; readonly up?: Whole }
@@ -373,6 +377,8 @@ export type PoolOp =
   | { readonly op: "lastJob"; readonly n: Whole }
   /** 2026-12-24: where the cards just left and just right of it are one card, whatever their tiers, both fire `n` times more, once a Work (Both Hands). */
   | { readonly op: "pair"; readonly n: Whole }
+  /** 2026-12-24: until her next turn no hit reaches her, and each foe is hit for `size` the first time it is stopped so; once the Work is done, the block it lies on is gone for the fight (Burn That Bridge). */
+  | { readonly op: "burnBlock"; readonly size: Size }
   // ---- the noise (family `noise`, part P-noise: S36, S42, S43) ----
   /**
    * S36: the card there fires once more for each of `count` (Deep Echo: the dark's marks this fight). With `climb`, each

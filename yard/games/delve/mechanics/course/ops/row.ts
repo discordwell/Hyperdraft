@@ -30,10 +30,10 @@ import { hitWords, levels } from "../who.ts";
 import type { Say } from "../words.ts";
 import { allOps, countWords, leftInHand, onCourse, timesWord } from "./counts.ts";
 import { packOre } from "./dig.ts";
-import { is, reachedDo } from "./family.ts";
+import { is, reachedDo, stub } from "./family.ts";
 import type { Family, FireCtx, OpHandler, PortSlice, Slot, WorkCtx, WorkScratch } from "./family.ts";
 
-type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair";
+type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair" | "burnBlock";
 
 // ---- what this family keeps -----------------------------------------------------------------------------------------
 
@@ -535,6 +535,7 @@ export const ROW_OPS: Family<RowOp> = {
     },
     (o, s) => `if the two cards beside it are the same, both activate ${s.n(o.n) === 1 ? "again" : `${timesWord(s.n(o.n))} more`}`,
   ),
+  burnBlock: stub("P-neutral", "burnBlock", { size: is.size }),
 };
 
 // ---- the real port ----------------------------------------------------------------------------------------------------

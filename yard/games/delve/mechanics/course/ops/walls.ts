@@ -13,7 +13,7 @@ import type { ScaleWord } from "../scales.ts";
 import { sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import { freeBeside, guardsNow, isCairn, isWall, onCourse } from "./counts.ts";
-import { is, reachesBlock } from "./family.ts";
+import { is, reachesBlock, stub } from "./family.ts";
 import { levels } from "../who.ts";
 import type { Family, WorkCtx } from "./family.ts";
 
@@ -80,7 +80,7 @@ export function strikesOff(x: WorkCtx, b: number, end: number): void {
   }
 }
 
-export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" | "strikeOff" | "rebuild" | "stagger"> = {
+export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" | "strikeOff" | "rebuild" | "stagger" | "packWalls"> = {
   // S17: Raise a Course and Walling Hammer (all, now), Gatepost (right, at every Work).
   mendWalls: {
     part: "P-mason",
@@ -199,6 +199,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     worth: () => 0,
     scales: () => [WALLS_SCALE],
   },
+  packWalls: stub("P-mason", "packWalls", { n: is.whole }),
 };
 
 /** The thickest wall: of the walls standing, the one with the most health, of two as thick the one further right. */
