@@ -20,7 +20,17 @@ import { frameObs, loadFrame, loadState, officeWithDaysOff } from "./frames.ts";
 const note = "[data-region=margin-note]";
 /** A note the player sees: one is measured, unseen, until its thing has stood (Margin.tsx). */
 const SHOWN = `${note}:not([data-comes])`;
-const comes = (page: Page): Promise<boolean> => page.locator(SHOWN).waitFor({ timeout: 2500 }).then(() => true, () => false);
+/**
+ * Whether one comes, within eight seconds of the page's clock, let on in small steps: a fight's notes wait for its showing
+ * (BUILD-WORDS W7) and one of them for the next showing, and each stands its six seconds and goes.
+ */
+async function comes(page: Page): Promise<boolean> {
+  for (let i = 0; i < 20; i++) {
+    if (await page.locator(SHOWN).waitFor({ timeout: 300 }).then(() => true, () => false)) return true;
+    await hooks(page, (y) => y.clock.advance(400));
+  }
+  return false;
+}
 
 test("a fight's spend note stands inside the window at 1024 by 768", async ({ page }) => {
   const errors = watchErrors(page);
@@ -130,6 +140,15 @@ async function eachNoteClear(page: Page, where: string, shot: string, full = fal
   return seen;
 }
 
+/** Loads a state as a run the player continues, and stops the clock with it: on a slow machine the first strip had stood its time before the test looked. */
+async function loadStopped(page: Page, state: GameState): Promise<void> {
+  await page.evaluate(async (s) => {
+    const y = (window as unknown as { __yard: { loadSave(s: unknown, o: unknown): Promise<void>; clock: { freeze(): void } } }).__yard;
+    await y.loadSave(s, { save: true });
+    y.clock.freeze();
+  }, state as unknown);
+}
+
 async function fresh(page: Page, size: { readonly width: number; readonly height: number }, id: string): Promise<string[]> {
   const errors = watchErrors(page);
   await page.setViewportSize(size);
@@ -179,9 +198,13 @@ test("the note on days off never points at a day off that is closed", async ({ p
 
 for (const size of DESKS) {
   test(`a three-enemy fight's notes stand over none of its things at ${size.width} by ${size.height}`, async ({ page }) => {
-    const errors = await fresh(page, size, frameObs(["turn-start", "enemies:3"], () => true).id);
-    // Where the first fight's showing comes, it comes before its notes (BUILD-WORDS W7).
-    if (!(await comes(page))) await hooks(page, (y) => y.clock.advance(6400));
+    test.setTimeout(180_000);
+    const errors = watchErrors(page);
+    await page.setViewportSize(size);
+    await page.goto("index.html?hooks=1");
+    await hooks(page, (y) => y.ready());
+    await hooks(page, (y) => y.setSpeed("instant"));
+    await loadStopped(page, frameObs(["turn-start", "enemies:3"], () => true).save);
     expect(await eachNoteClear(page, "the fight", `fight-${size.width}`)).not.toEqual([]);
     expect(errors).toEqual([]);
   });
@@ -221,12 +244,7 @@ for (const size of [{ width: 1728, height: 934 }, { width: 844, height: 390 }]) 
       await page.goto("index.html?hooks=1");
       await hooks(page, (y) => y.ready());
       await hooks(page, (y) => y.setSpeed("instant"));
-      // The clock stands from the load on: on a slow machine the first strip had stood its time before the test looked.
-      await page.evaluate(async (s) => {
-        const y = (window as unknown as { __yard: { loadSave(s: unknown, o: unknown): Promise<void>; clock: { freeze(): void } } }).__yard;
-        await y.loadSave(s, { save: true });
-        y.clock.freeze();
-      }, state as unknown);
+      await loadStopped(page, state);
       // The first fight's showing goes before its notes.
       for (let i = 0; i < 16 && (await page.locator(note).count()) === 0; i++) await hooks(page, (y) => y.clock.advance(500));
       for (const n of await eachNoteClear(page, name, `strips-${name}-${size.width}`, size.width < 1000)) stood.add(n);
