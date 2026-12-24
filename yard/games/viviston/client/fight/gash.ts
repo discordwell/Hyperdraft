@@ -11,13 +11,13 @@ const hard = (n: number): number => clamp((n - 2) / (MOST - 2));
 /** Seconds until it is as far open as it stays. */
 export const SETTLES = 0.6;
 /** Seconds after the blow at which its number is there: the wound is seen first, for the number stands half over it. */
-export const TOLD = 0.12;
+export const told = (n: number): number => 0.1 + 0.12 * hard(n);
 
 /** How far open a wound is, `t` seconds after a blow of `n` that opens it from `from` to `to`. */
 export function gashAt(t: number, from: number, to: number, n: number): number {
   if (t <= 0) return from; if (t >= SETTLES) return to;
   const k = hard(n), takes = 0.2 - 0.13 * k, rises = 1 - (1 - clamp(t / takes)) ** 3, back = 1 - clamp((t - takes) / (SETTLES - takes));
-  return from + (to - from) * rises + 0.35 * k * rises * back ** 3;
+  return from + (to - from) * rises + 0.9 * k ** 2 * rises * back ** 2;
 }
 
 /** `way`: out of her, as long as 1. */
