@@ -33,7 +33,7 @@ export function LastRuns() {
 }
 
 function Run(props: { readonly run: PastRun }) {
-  const { run } = props, phone = useForm() === "phone", words = pastRunWords(run), foe = foeOf(run), act = actOf(run), px = phone ? 34 : 52;
+  const { run } = props, phone = useForm() === "phone", words = pastRunWords(run), foe = foeOf(run), act = actOf(run), px = phone ? 30 : 52;
   const best = run.best === undefined ? null : `Your biggest landing: ${whole(run.best)}.`, tip = useTip({ ...words, math: best });
   return (
     <span {...tip} role="img" aria-label={[`${words.title}.`, words.line, best].filter((x) => x !== null && x !== "").join(" ")} data-past-run={run.won ? "won" : "lost"}>

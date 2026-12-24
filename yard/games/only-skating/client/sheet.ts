@@ -94,12 +94,16 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${QUIET} { gap: 22px; margin-top: 0; }
 [data-form="phone"] ${QUIET} button { font-size: ${gothic(20)}; }
 /* What she has done stands beside the last row of a phone. */
-[data-form="phone"] ${TITLE} [data-region="past"] { position: absolute; right: 24px; bottom: 12px; margin: 0; align-items: flex-end; }
+[data-form="phone"] ${TITLE} [data-region="past"] { position: absolute; right: 24px; bottom: 6px; margin: 0; flex-direction: row; align-items: center; gap: 12px; }
 [data-form="phone"] ${LAST} > span { gap: 7px; }
 [data-form="phone"] ${LAST} small { font-size: 13px; }
 [data-form="phone"] ${LAST} b { font-size: ${gothic(24)}; }
-[data-form="phone"] ${WAIT} { height: 18px; }
-[data-form="phone"] ${WAIT} > span { zoom: 0.48; }
+[data-form="phone"] ${TITLE} [data-region="streak"] { max-width: 176px !important; text-align: right !important; line-height: 15px !important; }
+/* A phone has the line of the story over HARD's edge: there they stand on its plate, beside the word. */
+[data-form="phone"] ${WAIT} { inset: 7px 4px 0 auto; width: 36px; height: auto; }
+[data-form="phone"] ${WAIT} > span { zoom: 0.3; }
+[data-form="phone"] ${WAYS}:has([data-control="continue"]) [data-region="boards-wait"] { right: 2px; width: 30px; }
+[data-form="phone"] ${WAYS}:has([data-control="continue"]) [data-region="boards-wait"] > span { zoom: 0.26; }
 `;
 
 /**
