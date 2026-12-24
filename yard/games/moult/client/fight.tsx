@@ -40,7 +40,7 @@ import { usePace } from "./pages/goes.tsx";
 import { rulesOf, useMeanings } from "./pages/meaning.tsx";
 import { Lacks } from "./pages/said.tsx";
 import type { Deed } from "./stage/castnow.ts";
-import { ALL, aimed as aimedAt, alone, did, dry, laid, meant, named, spoken, usePasses, wakes as wakesNow, would } from "./stage/castnow.ts";
+import { ALL, aimed as aimedAt, alone, did, dry, fell, laid, meant, named, spoken, usePasses, wakes as wakesNow, would } from "./stage/castnow.ts";
 import { wouldWear } from "./stage/worth.ts";
 import { quiet } from "./stage/quiet.ts";
 import type { Over } from "./overhead.ts";
@@ -409,6 +409,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const picks = useMarked(m.shell.revision, pending !== null && pending.choice !== "scryPlace" ? pending.remaining : 0);
   const [going, setGoing] = useState<readonly Going[]>([]);
   const won = useSyncExternalStore(alone.subscribe, alone.get, alone.get);
+  // Beaten, and nobody comes after them: the cards she still holds are off the page before it is turned.
+  const beaten = useSyncExternalStore(fell.subscribe, fell.get, fell.get) && encounterOf(m.obs) === null;
   usePasses(m.shell.replayKind === "own", () => send({ kind: "skip" }));
   // Nothing of the table before the leaf is painted, and nothing answers a mouse that has not been moved since the map (the lead, 2026-12-23).
   const painted = useSyncExternalStore(laid.subscribe, laid.get, laid.get);
@@ -591,7 +593,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     ...(hung === undefined ? [] : [{ ...hung, y: l.window.y, h: 130 }]), ...(beasts?.eats === true && first !== undefined ? [{ x: eatsAt(hero, first) - 36, y: l.window.y, w: 72, h: 110 }] : []),
   ], letters, phone);
   return (
-    <div data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} style={{ position: "absolute", inset: 0, ["--pace" as string]: pace }}>
+    <div data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-over={beaten ? "" : undefined} data-bare={painted ? undefined : ""} style={{ position: "absolute", inset: 0, ["--pace" as string]: pace }}>
       <Inked />
       <style>{`${HAND_CSS} ${PLUS_CSS} ${LIFTS_CSS} ${JAR_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} ${NAMED_CSS} ${CORNER_CSS} ${FEET_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > :not([data-region="worn"]) { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"], [data-region="moult"], [data-region="band"], [data-region="rack"]) { opacity: 0 !important; }`}</style>
       {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
@@ -674,7 +676,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <Counter glyph="draw" n={held.draw} {...COUNTERS.draw} valueOf="draw" zone="draw" onOpen={() => send({ kind: "drawer", open: "draw" })} />
           <Counter glyph="discard" n={held.discard} {...COUNTERS.discard} valueOf="discard" zone="discard" onOpen={() => send({ kind: "drawer", open: "discard" })} />
         </div>
-        {turns && <Corner end={end} cost={theirs ? null : ends} onPeek={peeks("end")} spent={spent} flat={theirs} right={box.size.w - l.window.x - l.window.w} h={cornerHigh(box)} />}
+        {turns && <Corner end={end} cost={theirs ? null : ends} onPeek={peeks("end")} spent={spent} flat={theirs || beaten} right={box.size.w - l.window.x - l.window.w} h={cornerHigh(box)} />}
         <div className="row" style={{ position: "absolute", right: box.size.w - l.window.x - l.window.w + (turns ? CORNER.w + CORNER.gap : 20), bottom: 24, alignItems: "center", gap: 10, pointerEvents: "auto" }}>
           <UndoButton />
           {choice !== null ? (

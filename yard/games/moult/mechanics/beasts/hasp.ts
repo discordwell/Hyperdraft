@@ -24,7 +24,7 @@ export type HaspRule =
   | { readonly is: "undoes"; readonly n: number }
   | { readonly is: "glues"; readonly on: string }
   | { readonly is: "dodges" }
-  | { readonly is: "walks"; readonly turns: number }
+  | { readonly is: "walks"; readonly turns: number; readonly kick: number }
   | { readonly is: "sham"; readonly on: string; readonly kicks: string; readonly n: number; readonly tells: number }
   | { readonly is: "broods"; readonly turns: number; readonly into: string; readonly count: number }
   /** Just out of the egg: it gains nothing as a fight drags on. */
@@ -170,8 +170,9 @@ export const HASP: Table<HaspRule> = {
   },
   // in: it has lost its head; n: turns it still walks; at: whom it walks into.
   walks: {
-    words: { name: "Goes on without its head", says: (r) => `Killed, it walks on for ${r.turns} turns and kicks whoever it walks into. Alone, it walks for 1.`, more: () => "Nothing hurts it then." },
+    words: { name: "Goes on without its head", says: (r) => `Killed, it gets up headless and kicks that turn and the next: you for ${r.kick}, or another foe. Alone, it kicks you once.`, more: () => "Nothing hurts it then." },
     live: true,
+    over: (a) => a.mine.in,
     put: (a) => (!a.mine.in ? null : intoWhom(a) === null ? "kicks" : "blunders"),
     open: (a) => !a.mine.in,
     // What is left of the hits that felled it finds it on its feet again, and does nothing to it.
@@ -291,8 +292,11 @@ export const HASP: Table<HaspRule> = {
       for (const e of a.es.enc.enemies) if (r.suits.indexOf(e.enemy) > r.at) movesUp(a, r, e);
     },
     moulted(a, r) {
-      const last = a.es.enc.enemies.reduce((x, e) => (r.suits.indexOf(e.enemy) >= r.suits.indexOf(x.enemy) ? e : x));
-      if (last.uid === a.e.uid && r.at > 0) movesUp(a, r, a.e);
+      // Every one of them is asked, one after another: the first answers for all, or a second goes up once the smallest has.
+      const men = a.es.enc.enemies.filter((e) => r.suits.includes(e.enemy));
+      if (men[0]!.uid !== a.e.uid) return;
+      const last = men.reduce((x, e) => (r.suits.indexOf(e.enemy) >= r.suits.indexOf(x.enemy) ? e : x));
+      if (r.suits.indexOf(last.enemy) > 0) movesUp(a, r, last);
     },
   },
   // n: knocks since the last fall; more: falls so far; in: it listens, and each card is two.

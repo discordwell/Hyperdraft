@@ -494,8 +494,10 @@ function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.en
       const hit = computeHit(foeDeals(es, ctx.source, evalAmount(es, op.amount, ctx)), e.statuses, es.enc.player.statuses, isAttack(ctx.source, "attack"), f, statusTableOf(es.game));
       return Array.from({ length: Math.max(0, evalAmount(es, op.times, ctx)) }, () => (s.wedge === 1 ? Math.floor(hit / 2) : hit));
     }).filter((_, i) => {
-      if (i === 0 && findsHer(es, e.uid)) return !past;
+      // Whom she has shut in hits that shell and nothing else, as the card says, and Loy too: his first hit came out of it, more than
+      // half of what the last fight cost a hand who had read the card (2026-12-24, by hand).
       if (shut) return false;
+      if (i === 0 && findsHer(es, e.uid)) return !past;
       const misses = slip > 0;
       slip = Math.max(0, slip - 1);
       return !misses;
@@ -1217,7 +1219,7 @@ const mechanic: Mechanic<Fight & Json> = {
     const foe = from === null ? undefined : { foe: from };
     const cast = shutOf(s, from);
     const sure = hit.flags.includes(SURE);
-    if (cast !== null && !sure) {
+    if (cast !== null) {
       cast.hp -= hit.amount;
       emitMech(es, MOULT, "castHit", hit.amount, () => `It hits the old shell it is shut in for ${hit.amount}.`, foe);
       if (cast.hp <= 0) {
@@ -1234,7 +1236,7 @@ const mechanic: Mechanic<Fight & Json> = {
     }
     s.thrown = (s.thrown ?? 0) + hit.amount;
     const amount = s.wedge === 1 ? Math.floor(hit.amount / 2) : hit.amount;
-    if (sure && (cast !== null || s.slip > 0 || s.stand !== null || s.decoys.length > 0 || s.better > 0)) emitMech(es, MOULT, "knows", amount, () => "Loy knows where to hit you.", foe);
+    if (sure && (s.slip > 0 || s.stand !== null || s.decoys.length > 0 || s.better > 0)) emitMech(es, MOULT, "knows", amount, () => "Loy knows where to hit you.", foe);
     if (outOfIt(s, from) && !sure) {
       emitMech(es, MOULT, "missed", amount, () => "You are not in it any more.", foe);
       later(es, s, "missed", amount, foe);
