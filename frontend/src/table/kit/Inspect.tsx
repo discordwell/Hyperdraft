@@ -11,7 +11,7 @@ import { useWikiHere } from '../../wiki/here';
 import { usePlay } from '../here';
 import { aboutOf, saysOf } from '../module';
 import { refusalOf, thing } from './acting';
-import { CloseSign } from './icons';
+import { BookSign, CloseSign } from './icons';
 import { awayBy, still } from './motion';
 import type { Box } from './clear';
 import { amongOf, besideOf, roomsBeside, small, type Way } from './read';
@@ -141,7 +141,7 @@ export function Inspect() {
       })),
       foot: pinned ? <>
         {about.flavour && <p className="t-read-flavour">{about.flavour}</p>}
-        {game.wiki && about.wiki && <button type="button" className="t-read-wiki" onClick={() => wiki.open(about.wiki)}>Wiki</button>}
+        {game.wiki && about.wiki && <button type="button" className="t-read-wiki" onClick={() => wiki.open(about.wiki)}><BookSign />Wiki</button>}
       </> : undefined,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
