@@ -451,7 +451,7 @@ button.fi-pin { cursor: pointer; }
   [data-game=finance] .t-seat-words::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 12px), 0 100%); } [data-game=finance] .t-seat-words::after { left: -8px; right: -8px; }
 }
 @media (min-width: 701px) and (max-height: 500px) { /* a phone on its side: both banners whole on the page, and nobody hangs over what is written */
-  [data-game=finance] .t-door { --face: 92px; } [data-game=finance] .t-door-v { display: none; } [data-game=finance] .t-door-seats { grid-template-columns: 1fr 1fr; gap: 14px; } [data-game=finance] .t-seat { gap: 8px; }
+  [data-game=finance] .t-door { --face: 92px; } [data-game=finance] .t-door-v { display: none; } [data-game=finance] .t-door-seats { grid-template-columns: 1fr 1fr; gap: 14px; } [data-game=finance] .t-seat { gap: 2px; } [data-game=finance] .t-seat-deck > .fi-deck { padding: 0; }
   [data-game=finance] .t-seat-now { gap: 12px; } [data-game=finance] .t-seat-face { flex: none; width: 92px; } .fi-leads .fi-string { height: calc(52% + 30px); }
   [data-game=finance] .t-seat-words { flex: 1; min-width: 0; margin: 4px 0 0; padding: 7px 14px 16px; } [data-game=finance] .t-seat-words strong { font-size: 22px; } [data-game=finance] .t-seat-words p { margin-top: 3px; font-size: 14px; line-height: 1.22; }
   [data-game=finance] .t-seat-words::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 10px), 0 100%); } [data-game=finance] .t-seat-words::after { left: -8px; right: -8px; }
