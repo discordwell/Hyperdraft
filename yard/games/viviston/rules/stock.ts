@@ -139,12 +139,15 @@ export function layWhole(book: Book, s: RunState, foe: string): Wreck {
 
 const DEALS: readonly DealKind[] = ["part", "person", "surgery", "blood"];
 
-/** Every part that a port of an act may sell. */
+/** Her own new parts, common or not: one of a port's parts is always one of these, in every act. (Asked for so, 2026-12-24.) */
+export const hers = (book: Book): string[] => shownAt(book, "port", "grown", null);
+/** Every part that a port of an act may sell beside that one. */
 export const sold = (book: Book, act: number): string[] => shownAt(book, "port", null, null).filter((id) => act <= book.numbers.port.commons || book.cards[id]?.rarity !== "common");
 export function layPort(book: Book, s: RunState): Deal[] {
   const d = die(s.dice, "port");
   const { port } = book.numbers;
-  const cards = show(book, s, d, sold(book, s.act), port.deals.part, port.grown[s.act - 1] ?? 0);
+  const better = port.grown[s.act - 1] ?? 0, own = show(book, s, d, hers(book), 1, better);
+  const cards = [...own, ...show(book, s, d, sold(book, s.act).filter((id) => id !== own[0]?.id), port.deals.part - own.length, better)];
   const goods = (kind: DealKind): { goods: Goods; price: number } | null => {
     if (kind === "part") {
       const card = cards.shift();

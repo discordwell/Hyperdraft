@@ -16,8 +16,8 @@ import { hitsIn, hullIn, meetingOf, rulesOf } from "../rules/reckon.ts";
 import type { CardInDeck, Place, RunState, StopKind } from "../rules/types.ts";
 import type { Made, Route, Step } from "../wiki/odds.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
-import { anySignal, buried, layGraveyard, layLifeboat, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
-import { BESIDE, LATE, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
+import { anySignal, buried, hers, layGraveyard, layLifeboat, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
+import { BESIDE, LATE, hersAtPort, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
 import { FORMER, formerNow } from "../wiki/former.ts";
 import { BEGIN_RULES, entries, PART_IDS, RULE_LIST, STOPS, carriersOf, entryAt, groupsWith, holdsBack, leadsTo, linesOf, lookUp, onlyWith } from "../wiki/pages.ts";
 import type { Door } from "../fight/door.ts";
@@ -371,6 +371,21 @@ describe("the wiki", () => {
   it("says a part can be found where the run shows it, and nowhere else", () => {
     expect([...poolOf(book, "quiet")].sort()).toEqual([...shownAt(book, "quiet", "grown", null)].sort());
     for (let act = 1; act <= book.numbers.acts; act++) for (const [at, rules] of [["port", sold], ["graveyard", buried]] as const) expect([...poolOf(book, at, act)].sort(), `${at}s of act ${act}`).toEqual([...rules(book, act)].sort());
+    expect([...hersAtPort(book)].sort()).toEqual([...hers(book)].sort());
+  });
+
+  // Asked for so, 2026-12-24.
+  it("finds one of her own new parts at every dock, common ones in every act, and no part twice", () => {
+    const own = new Set(hers(book)), common = new Set<number>();
+    for (let seed = 1; seed <= 300; seed++) {
+      const s = run.newRun({ seed, difficulty: "hard" });
+      s.act = 1 + (seed % book.numbers.acts);
+      const ids = layPort(book, s).flatMap(({ goods }) => (goods.kind === "part" ? [goods.card.id] : []));
+      expect(new Set(ids).size, `seed ${seed}`).toBe(book.numbers.port.deals.part);
+      expect(ids.filter((id) => own.has(id)).length, `seed ${seed}`).toBeGreaterThan(0);
+      if (ids.some((id) => own.has(id) && book.cards[id]?.rarity === "common")) common.add(s.act);
+    }
+    expect([...common].sort()).toEqual([1, 2, 3]);
   });
 
   it("leads from a word only where it is the game's word, not where it is only spelled the same", () => {

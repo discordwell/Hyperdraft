@@ -5,7 +5,7 @@ import { Fragment, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { Chart, Rank, StopKind } from "../../rules/types.ts";
 import { SHAPE } from "../../rules/chart.ts";
-import { SHOWN, onWrecks, poolOf, rarities, showsOf } from "../../wiki/odds.ts";
+import { SHOWN, onWrecks, poolOf, rarities, raritiesAtPort, showsOf } from "../../wiki/odds.ts";
 import { ACTS, STOPS, linesOf } from "../../wiki/pages.ts";
 import type { Stop } from "../../wiki/pages.ts";
 import { fromOf, outcomesOf, rootOf, signalWhere } from "../../wiki/signals.ts";
@@ -74,7 +74,7 @@ function sharesAt(kind: Stop, act: number, waters: readonly Water[]): readonly n
   const { port, graveyard, rules } = book.numbers;
   const n = fought(kind)
     ? kind === "boss" && act === book.numbers.acts ? [] : waters.flatMap((w) => w.chart.stops.filter((s) => s.kind === kind).map((s) => onWrecks(book, s.group ?? ""))).reduce<readonly number[]>((x, y) => SHOWN.map((_, i) => (x[i] ?? 0) + (y[i] ?? 0)), [])
-    : kind === "port" ? rarities(book, [poolOf(book, "port", act)], port.deals.part)
+    : kind === "port" ? raritiesAtPort(book, act)
     : kind === "quiet" ? rarities(book, [poolOf(book, "quiet")], rules.grown)
     : kind === "graveyard" ? rarities(book, [poolOf(book, "graveyard", act)], graveyard.parts)
     : [];
