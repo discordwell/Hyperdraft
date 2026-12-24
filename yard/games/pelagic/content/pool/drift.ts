@@ -351,11 +351,11 @@ export const DRIFT: Cards = {
     cost: cost(0, "drift"), body: [1, 1], keywords: ["Guest"],
     plain: {
       text: "Guest. As it joins, its host grows 1. When the host is gone, this gets all the host had grown.",
-      rule: ["joins: grow(host,1)", "hostleaves: grow(me,n)"],
+      rule: ["joins: growhosts(1)", "hostleaves: grow(me,n)"],
     },
     practised: {
       text: "Guest. As it joins, its host grows 1. When the host is gone, this gets all the host had grown and boards your biggest.",
-      rule: ["joins: grow(host,1)", "hostleaves: grow(me,n); board(me,big_other)"],
+      rule: ["joins: growhosts(1)", "hostleaves: grow(me,n); board(me,big_other)"],
     },
     fact: "Lives inside a sea cucumber and comes out at night.",
   }),
