@@ -52,6 +52,8 @@ def attack(match, *names_: str) -> None:
     for name in names_:
         do(match, f"Attack them with {name}")
     do(match, "Declare the attack")
+    if may(match, "Declare the attack"):  # something came first, and it is asked once more
+        do(match, "Declare the attack")
     on(match)
 
 
@@ -182,7 +184,7 @@ def test_hired_claw_and_soulstone_sanctuary():
     assert life(match) == (22, 18), "and a Demon"
 
 
-@plays("mtg", "Why does Burnout Bashtronaut hit for twice its power?", "Burst Lightning now for 2 damage, or keep it for 4?")
+@plays("mtg", "Why does Burnout Bashtronaut hit for twice its power?", "Burst Lightning for 2 damage, or later for 4?")
 def test_bashtronaut_and_burst_lightning():
     match = table({"board": ["Burnout Bashtronaut"] + ["Mountain"] * 6, "hand": ["Shock"]}, {"board": [SENTINEL]}, bot=lambda: Passer([f"{SENTINEL} blocks"]))
     go(match, "Burnout Bashtronaut", "{2}"), go(match, "Burnout Bashtronaut", "{2}")
@@ -419,7 +421,7 @@ def test_spells_with_more_lines():
 
 @plays("mtg", "Bitter Triumph: throw a card away, or pay 3 life?", "What can Qarsi Revenant do in the graveyard?")
 def test_bitter_triumph_and_the_revenant_thrown_away_for_it():
-    lands = ["Swamp"] * 5
+    lands = ["Swamp"] * 9
     match = table({"board": [*lands, (ELVES, {"tapped": True})], "hand": ["Bitter Triumph", REVENANT]}, {"board": [SENTINEL, VIVIEN]})
     assert may(match, "Bitter Triumph", SENTINEL) and may(match, "Bitter Triumph", "Vivien")
     go(match, "Bitter Triumph", SENTINEL), go(match, "discard a card"), go(match, REVENANT)
@@ -461,8 +463,8 @@ def test_demon_wall_and_requiting_hex():
 @plays("mtg", "Which creatures can Shoot the Sheriff not kill?")
 def test_shoot_the_sheriff():
     all_ = [n for n in said._ALL if "Creature" in str(ALL_CARDS[n].characteristics.types).title()]
-    match = table({"board": ["Swamp"] * 2, "hand": ["Shoot the Sheriff"]}, {"board": [*all_, "Soulstone Sanctuary"] + ["Mountain"] * 4})
-    safe = {n for n in all_ if not may(match, "Shoot the Sheriff", n)}
+    match = table({"board": ["Swamp"] * 6, "hand": ["Shoot the Sheriff"]}, {"board": [*all_, "Soulstone Sanctuary"] + ["Mountain"] * 4})
+    safe = {n for n in all_ if not may(match, "Shoot the Sheriff", n.removeprefix("The "))}
     assert safe == set(said.outlaws()) == {CLAW}
     match = table({"board": ["Swamp"] * 2, "hand": ["Shoot the Sheriff"]}, {"board": ["Soulstone Sanctuary"] + ["Mountain"] * 4}, active="foe", bot=lambda: Passer(["Soulstone Sanctuary: "]))
     assert not may(match, "Shoot the Sheriff")
@@ -495,9 +497,8 @@ def test_what_takes_every_copy():
 @plays("mtg", "Why do I lose 2 life every turn?")
 def test_unholy_annex():
     match = table({"board": ["Swamp"] * 3, "hand": ["Unholy Annex"]}, {})
-    before = len(names(match, "you", "hand"))
     do(match, "Cast Unholy Annex"), do(match, "End turn")
-    assert life(match) == (18, 20) and len(names(match, "you", "hand")) == before
+    assert life(match) == (18, 20) and len(names(match, "you", "hand")) == 2, "its card, and that of my next turn"
     match = table({"board": ["Swamp"] * 3 + [WALL], "hand": ["Unholy Annex"]}, {})
     do(match, "Cast Unholy Annex"), do(match, "End turn")
     assert life(match) == (22, 18)
@@ -540,6 +541,388 @@ def test_harvester_and_avarice():
         else:
             do(match, next(l for l in lines if "on you" in l and draw in l and both in l)), go(match, "Choose your Shock")
             assert life(match) == (17, 20) and names(match, "you", "hand").count("Shock") == 1 and len(names(match, "you", "hand")) == 3
+
+
+# ------------------------------------------------------------------------------------------------ green
+
+@plays("mtg", "Why does one elf give two mana?", "Is Llanowar Elves worth a kill spell?", "When does Sentinel of the Nameless City bring a Map?")
+def test_the_elf_the_cub_and_the_sentinel():
+    for others, gives in (([], 1), ([CUB], 2)):
+        match = table({"board": [ELVES, "Forest", *others], "hand": [SENTINEL]}, {"board": [CLAW]})
+        assert may(match, f"Cast {SENTINEL}") == bool(others), "three mana out of one land and one elf"
+    match = table({"board": ["Forest"] * 4, "hand": [SENTINEL], "library": ["Forest"] * 9}, {"board": [ELVES]})
+    do(match, f"Cast {SENTINEL}")
+    assert names(match, "you", "others") == ["Map"]
+    rest(match)
+    attack(match, SENTINEL)
+    assert names(match, "you", "others") == ["Map"] * 2 and not one(match, SENTINEL).get("tapped")
+    go(match, "Map", SENTINEL)
+    assert "Forest" in names(match, "you", "hand"), "a land goes to the hand"
+
+
+def lay(match, name: str, *wants: str) -> None:
+    """Lay this land, and give what it brings to each of these in turn."""
+    do(match, f"Play {name}")
+    pick(match, *wants)
+
+
+@plays("mtg", "When should I pay 5 mana for Bristly Bill, Spine Sower?", "Does Fabled Passage count once or twice for Sazh's Chocobo?",
+       "Do two lands in one turn double twice with Mightform Harmonizer?", "When does the land from Fabled Passage come ready?")
+def test_cards_that_grow_with_lands():
+    bill, chocobo, harmonizer = "Bristly Bill, Spine Sower", "Sazh's Chocobo", "Mightform Harmonizer"
+    match = table({"board": ["Forest"] * 5 + [bill, ELVES], "hand": ["Forest"]}, {"board": [CUB]})
+    lay(match, "Forest", ELVES)
+    assert size(match, ELVES) == (2, 2)
+    go(match, bill, "{3}{G}{G}")
+    assert (size(match, ELVES), size(match, bill)) == ((3, 3), (2, 2))
+
+    for lands in (2, 3):
+        match = table({"board": ["Forest"] * lands + [harmonizer, chocobo], "hand": ["Fabled Passage"], "library": ["Forest"] * 9}, {})
+        lay(match, "Fabled Passage", harmonizer)
+        assert (size(match, harmonizer), size(match, chocobo)) == ((8, 4), (1, 2))
+        go(match, "Fabled Passage: ")
+        if may(match, "Choose your Forest"):
+            go(match, "Choose your Forest")
+        pick(match, harmonizer)
+        assert (size(match, harmonizer), size(match, chocobo)) == ((16, 4), (2, 3))
+        board = match.board()
+        assert sum(bool(board["cards"][i].get("tapped")) for i in board["you"]["lands"]) == (lands == 2), "four lands with the new one: it is ready"
+
+
+@plays("mtg", "When does Earthbender Ascension start to give counters?", "Which lands can I lay with Icetill Explorer?", "Which creatures bring a card with Fecund Greenshell?")
+def test_ascension_icetill_explorer_and_greenshell():
+    match = table({"board": ["Forest"] * 7 + [ELVES], "hand": ["Icetill Explorer", "Earthbender Ascension", "Fabled Passage"], "library": ["Forest"] * 12}, {})
+    do(match, "Cast Icetill Explorer"), do(match, "Cast Earthbender Ascension"), go(match, "Choose your Forest (1")
+    quest = lambda: one(match, "Earthbender Ascension")["counters"]["quest"]
+    assert quest() == 1, "the land it fetched"
+    lay(match, "Fabled Passage"), go(match, "Fabled Passage: ")
+    if may(match, "Choose your Forest"):
+        go(match, "Choose your Forest")
+    assert quest() == 3 and size(match, ELVES) == (1, 1)
+    assert may(match, "Play Fabled Passage"), "out of the graveyard"
+    lay(match, "Fabled Passage", ELVES)
+    assert quest() == 4 and size(match, ELVES) == (2, 2)
+    assert not may(match, "Play "), "two lands in a turn"
+    assert names(match, "you", "graveyard") == ["Forest"] * 4, "each land takes one from the library"
+
+    match = table({"board": ["Forest"] * 9, "hand": ["Fecund Greenshell", "Forest"], "library": ["Shock", "Forest", "Forest", "Shock"]}, {})
+    do(match, "Cast Fecund Greenshell")
+    assert "Shock" in names(match, "you", "hand")
+    match = table({"board": ["Forest"] * 9 + ["Fecund Greenshell"], "hand": ["Icetill Explorer", "Sazh's Chocobo", CUB], "library": ["Forest", "Shock", "Forest"]}, {})
+    do(match, "Cast Icetill Explorer")
+    assert may(match, "Fecund Greenshell: Into your hand")
+    go(match, "Fecund Greenshell: Onto the battlefield")
+    assert size(match, "Fecund Greenshell") == (6, 8), "ten lands"
+    do(match, "Cast Sazh's Chocobo")
+    assert may(match, "Fecund Greenshell: Into your hand")
+    match = table({"board": ["Forest"] * 3 + ["Fecund Greenshell"], "hand": ["Demon Wall", CUB], "library": ["Shock"] * 4}, {})
+    do(match, f"Cast {CUB}")
+    if may(match, "Choose your Forest"):
+        go(match, "Choose your Forest")
+    assert "Shock" not in names(match, "you", "hand"), "2 and 2 is not enough"
+
+
+@plays("mtg", "How much does Sapling Nursery cost?")
+def test_sapling_nursery():
+    for forests, others, may_ in ((3, 2, False), (4, 0, True), (6, 0, True), (2, 4, True), (1, 6, True), (1, 5, False)):
+        match = table({"board": ["Forest"] * forests + ["Mountain"] * others, "hand": ["Sapling Nursery"]}, {})
+        assert may(match, "Cast Sapling Nursery") == (forests + others >= max(8 - forests, 2) and forests >= 2 or forests + others >= 8), (forests, others)
+    match = table({"board": ["Forest"] * 6, "hand": ["Sapling Nursery", "Forest"]}, {"board": [REGENT]})
+    do(match, "Cast Sapling Nursery")
+    board = match.board()
+    assert sum(bool(board["cards"][i].get("tapped")) for i in board["you"]["lands"]) == 2
+    lay(match, "Forest")
+    assert size(match, "Treefolk") == (3, 4)
+
+
+@plays("mtg", "What should I do first with Vivien Reid?", "How much does Craterhoof Behemoth give?", "How much should I pay for X in Nature's Rhythm?")
+def test_vivien_craterhoof_and_natures_rhythm():
+    match = table({"board": [VIVIEN], "library": ["Shock", ELVES, "Forest", "Shock"]}, {"board": ["Unholy Annex", "Soul-Guide Lantern", REGENT, CUB]})
+    hits = {n for n in ("Unholy Annex", "Soul-Guide Lantern", REGENT, CUB) if may(match, "Vivien Reid on their", n)}
+    assert hits == {"Unholy Annex", "Soul-Guide Lantern", REGENT}
+    go(match, "Vivien Reid: +1")
+    assert {n for n in ("Shock", ELVES, "Forest") if may(match, "Choose your", n)} == {ELVES, "Forest"}
+    match = table({"board": [VIVIEN]}, {"board": [CLAW]}, active="foe", bot=lambda: Passer(["Attack your Vivien"]))
+    on(match)
+    assert one(match, "Vivien Reid")["loyalty"] < 5, "she can be attacked"
+
+    match = table({"board": ["Forest"] * 8 + [ELVES, ELVES, CUB, CUB], "hand": ["Craterhoof Behemoth"]}, {})
+    do(match, "Cast Craterhoof Behemoth")
+    assert size(match, "Craterhoof Behemoth") == (10, 10) and size(match, CUB) == (7, 7), "five creatures, +5/+5 each"
+    match = table({"board": ["Forest"] * 10 + [CUB], "hand": ["Nature's Rhythm"], "library": ["Craterhoof Behemoth", "Ouroboroid", "Forest"]}, {})
+    lines = [l for l in labels(match) if l.startswith("Cast Nature's Rhythm")]
+    do(match, next(l for l in lines if l.endswith("X = 8")))
+    assert may(match, "Craterhoof") and may(match, "Ouroboroid")
+    go(match, "Craterhoof")
+    assert "Craterhoof Behemoth" in names(match, "you", "creatures")
+    match = table({"board": ["Forest"] * 6, "hand": ["Nature's Rhythm"], "library": ["Craterhoof Behemoth", "Ouroboroid"]}, {})
+    do(match, next(l for l in labels(match) if l.startswith("Cast Nature's Rhythm") and l.endswith("X = 4")))
+    assert names(match, "you", "creatures") == ["Ouroboroid"], "X is 4, so the Behemoth is no choice"
+    match = table({"board": ["Forest"] * 6 + ["Fecund Greenshell"], "graveyard": ["Nature's Rhythm"], "library": ["Ouroboroid"]}, {})
+    again = [l for l in labels(match) if l.startswith("Cast Nature's Rhythm")]
+    assert max(int(l[-1]) for l in again if "tapping" not in l) == 2 and max(int(l[-1]) for l in again if "tapping" in l) == 6, "the Greenshell pays 4"
+
+
+@plays("mtg", "What is Formidable Speaker good for?", "How does Gene Pollinator give mana?", "When does Keen-Eyed Curator get +4/+4?")
+def test_speaker_pollinator_and_curator():
+    match = table({"board": ["Forest"] * 4, "hand": ["Formidable Speaker", "Forest"], "library": ["Shock", "Ouroboroid", CUB]}, {})
+    do(match, "Cast Formidable Speaker"), go(match, "Choose your Forest in hand")
+    assert may(match, "Ouroboroid") and may(match, CUB) and not may(match, "Shock")
+    go(match, "Ouroboroid")
+    assert "Ouroboroid" in names(match, "you", "hand")
+    match = table({"board": ["Forest", "Formidable Speaker", (ELVES, {"tapped": True})]}, {})
+    go(match, "Formidable Speaker on your", ELVES)
+    assert not one(match, ELVES).get("tapped")
+
+    match = table({"board": ["Forest", "Gene Pollinator"], "hand": [ELVES, "Shock"]}, {})
+    do(match, f"Cast {ELVES}")
+    assert may(match, "Cast Shock"), "it taps itself and the Elves that came just now"
+    match = table({"board": ["Gene Pollinator"], "hand": ["Shock"]}, {})
+    assert not may(match, "Cast Shock"), "alone it gives nothing"
+    match = table({"board": ["Forest", (ELVES, {"tapped": True})], "hand": ["Gene Pollinator", "Shock"]}, {})
+    do(match, "Cast Gene Pollinator")
+    assert not may(match, "Cast Shock")
+
+    match = table({"board": ["Forest"] * 4 + ["Keen-Eyed Curator"], "graveyard": ["Shock", "Forest"]}, {"graveyard": [ELVES, "Stock Up"]})
+    for name in ("Shock", "Forest", ELVES, "Stock Up"):
+        assert size(match, "Keen-Eyed Curator") == (3, 3)
+        go(match, "Keen-Eyed Curator on", name)
+    assert size(match, "Keen-Eyed Curator") == (7, 7)
+
+
+@plays("mtg", "When do the counters of Ouroboroid come?", "When does Spider Manifestation untap?", "What does Analyze the Pollen find?", "Which line of Iroh's Demonstration should I take?")
+def test_ouroboroid_spider_pollen_and_iroh():
+    match = table({"board": ["Forest"] * 4 + [ELVES], "hand": ["Ouroboroid"], "library": ["Forest"] * 9}, {"library": ["Forest"] * 9})
+    do(match, "Cast Ouroboroid")
+    sizes = []
+    for _ in range(3):
+        attack(match, ELVES)
+        sizes.append(size(match, "Ouroboroid"))
+        rest(match)
+    assert sizes == [(2, 4), (4, 6), (8, 10)], "also in the turn it came: 1, then 2, then 4"
+
+    spider = "Spider Manifestation"
+    match = table({"board": ["Forest"] * 4 + [spider], "hand": ["Fecund Greenshell", "Shock"], "library": ["Shock"] * 9}, {})
+    assert may(match, "Cast Fecund Greenshell"), "with the mana of the spider"
+    do(match, "Cast Fecund Greenshell")
+    assert not one(match, spider).get("tapped") and may(match, "Cast Shock")
+
+    for evidence, finds in ((False, {"Forest"}), (True, {"Forest", "Restless Reef", CUB})):
+        match = table({"board": ["Forest"], "hand": ["Analyze the Pollen"], "graveyard": ["Craterhoof Behemoth"], "library": ["Forest", "Forest", "Restless Reef", CUB, "Shock"]}, {})
+        do(match, next(l for l in labels(match) if l.startswith("Cast Analyze") and ("evidence" in l) == evidence))
+        if evidence:
+            go(match, "Craterhoof")
+            assert {n for n in ("Forest", "Restless Reef", CUB, "Shock") if may(match, "Choose your", n)} == finds
+        else:
+            assert "Forest" in names(match, "you", "hand") or not (may(match, CUB) or may(match, "Restless Reef"))
+
+    match = table({"board": ["Mountain"] * 2 + [ELVES], "hand": ["Iroh's Demonstration"]}, {"board": [ELVES, "Deep-Cavern Bat", SENTINEL, VIVIEN]})
+    assert not may(match, "Demonstration", "Vivien") and not may(match, "Demonstration", "on them")
+    go(match, "Deal 1 damage")
+    assert names(match, "foe", "creatures") == [SENTINEL] and names(match, "you", "creatures") == [ELVES]
+    match = table({"board": ["Mountain"] * 2, "hand": ["Iroh's Demonstration"]}, {"board": [SENTINEL]})
+    go(match, "Demonstration on their", SENTINEL)
+    assert names(match, "foe", "creatures") == []
+    match = table({"board": ["Mountain"] * 2, "hand": ["Iroh's Demonstration"]}, {"board": [SENTINEL]}, active="foe", at="end_step")
+    assert match.board()["active"] == "you", "their turn went by, and I was not asked"
+
+
+# ------------------------------------------------------------------------------------------------ blue, and several colours
+
+@plays("mtg", "When do I draw with Gran-Gran?", "What do the levels of Stormchaser's Talent give?")
+def test_gran_gran_and_the_talent():
+    match = table({"board": ["Gran-Gran"], "hand": ["Shock"], "library": ["Forest"] * 9}, {})
+    do(match, "Attack them with Gran-Gran"), do(match, "Declare the attack"), go(match, "Choose your Shock")
+    assert names(match, "you", "hand") == ["Forest"] and names(match, "you", "graveyard") == ["Shock"]
+    for lessons in (2, 3):
+        match = table({"board": ["Gran-Gran"] + ["Island"] * 2, "graveyard": ["Firebending Lesson"] * lessons, "hand": ["Stock Up"]}, {})
+        assert may(match, "Cast Stock Up") == (lessons == 3)
+
+    match = table({"board": ["Island"] * 11 + ["Mountain"] * 2, "graveyard": ["Stock Up", ELVES], "hand": ["Stormchaser's Talent", "Shock"]}, {})
+    do(match, "Cast Stormchaser's Talent")
+    assert names(match, "you", "creatures") == ["Otter"] and may(match, "Talent: {3}{U}") and not may(match, "Talent: {5}{U}")
+    go(match, "Talent: {3}{U}"), go(match, "Stock Up")
+    assert "Stock Up" in names(match, "you", "hand")
+    go(match, "Talent: {5}{U}"), do(match, "Cast Shock on them")
+    assert names(match, "you", "creatures") == ["Otter"] * 2
+
+
+@plays("mtg", "What can Jeskai Revelation send back?", "What does Maelstrom Pulse destroy?", "How do I get rid of Ugin, Eye of the Storms?")
+def test_revelation_pulse_and_ugin():
+    lands, shell = ["Island"] * 3 + ["Mountain"] * 2 + ["Plains"] * 2, "Fecund Greenshell"
+    match = table({"board": lands, "hand": ["Jeskai Revelation"]}, {"board": ["Forest"] * 6, "hand": [shell]}, active="foe", bot=lambda: Passer([f"Cast {shell}"]))
+    assert may(match, "Jeskai Revelation on their Forest")
+    go(match, "Jeskai Revelation on their", shell, "and them")
+    assert held(match) == 1 and shell not in names(match, "foe", "creatures") + names(match, "foe", "graveyard") and life(match) == (24, 16)
+    assert names(match, "you", "creatures") == ["Monk"] * 2
+    match = table({"board": ["Mistrise Village"] + ["Island"] * 7, "hand": [REGENT]}, {"board": lands, "hand": ["Jeskai Revelation"]}, bot=lambda: Passer([f"Cast Jeskai Revelation on your {REGENT}"]))
+    go(match, "Mistrise Village: "), do(match, f"Cast {REGENT}"), on(match)
+    assert names(match, "you", "hand") == [REGENT], "nothing countered it, and still it is back"
+
+    match = table({"board": ["Swamp", "Swamp", "Forest", ELVES], "hand": ["Maelstrom Pulse"]}, {"board": ["Swamp", ELVES, ELVES, CUB]})
+    assert not may(match, "Pulse on their Swamp")
+    go(match, "Pulse on their", ELVES)
+    assert names(match, "you", "creatures") == [] and names(match, "foe", "creatures") == [CUB]
+
+    ugin = "Ugin, Eye of the Storms"
+    match = table({"board": ["Island"] * 7, "hand": [ugin]}, {"board": ["Swamp", ELVES, "Unholy Annex", "Soul-Guide Lantern"]})
+    do(match, f"Cast {ugin}")
+    assert may(match, "Choose their", ELVES) and may(match, "Choose their Unholy Annex") and not may(match, "Choose their Swamp") and not may(match, "Lantern")
+    go(match, "Choose their", ELVES)
+    assert names(match, "foe", "exile") == [ELVES] and one(match, ugin)["loyalty"] == 7
+    for spell in ("Get Lost", "Maelstrom Pulse", "Bitter Triumph", "The End"):
+        match = table({"board": ["Swamp"] * 4 + ["Forest"] * 2 + ["Plains"] * 2, "hand": [spell]}, {"board": [(ugin, {"counters": {"loyalty": 7}})]})
+        assert may(match, f"Cast {spell} on their", ugin), spell
+    match = table({"board": [SENTINEL]}, {"board": [(ugin, {"counters": {"loyalty": 7}})]})
+    go(match, "Attack their", ugin), do(match, "Declare the attack"), on(match)
+    assert one(match, ugin, "foe")["loyalty"] == 4 and life(match)[1] == 20
+    match = table({"board": ["Island"] * 7, "hand": [ugin]}, {"board": ["Island"] * 3 + [ELVES], "hand": ["Three Steps Ahead"]}, bot=lambda: Passer(["Cast Three Steps Ahead on your"]))
+    do(match, f"Cast {ugin}"), go(match, "Choose their", ELVES), on(match)
+    assert names(match, "you", "others") == [] and names(match, "foe", "exile") == [ELVES], "countered, and the elf is gone all the same"
+
+
+# ------------------------------------------------------------------------------------------------ lands
+
+@plays("mtg", "How do I attack with Restless Anchorage?", "How do I attack with Restless Cottage?", "How do I attack with Restless Reef?", "Can a land I wake with Ba Sing Se attack at once?")
+def test_lands_that_attack():
+    for name, lands, cost, stands, brings in (("Restless Anchorage", ["Plains", "Island", "Island"], 3, (2, 3), "Map"), ("Restless Cottage", ["Swamp", "Forest"] * 2, 4, (4, 4), "Food"),
+                                              ("Restless Reef", ["Swamp", "Island"] * 2, 4, (4, 4), "")):
+        match = table({"board": [*lands, name], "graveyard": ["Shock"]}, {"library": ["Forest"] * 9})
+        assert len(lands) == cost
+        go(match, f"{name}: ")
+        assert size(match, name) == stands
+        do(match, f"Attack them with {name}"), do(match, "Declare the attack")
+        if name == "Restless Cottage":
+            go(match, "Choose your Shock")
+            assert names(match, "you", "exile") == ["Shock"]
+        elif name == "Restless Reef":
+            go(match, "Choose them")
+            assert names(match, "foe", "graveyard") == ["Forest"] * 4
+        on(match) if match.board()["ask"]["kind"] != "main" else None
+        assert life(match)[1] == 20 - stands[0] and one(match, name)["tapped"] and names(match, "you", "others") == ([brings] if brings else [])
+        do(match, "End turn")
+        assert name not in names(match, "you", "creatures")
+        match = table({"board": lands, "hand": [name], "library": ["Forest"] * 9}, {})
+        do(match, f"Play {name}")
+        assert one(match, name)["tapped"]
+        assert may(table({"board": [*lands, name]}, {"board": [SENTINEL]}, active="foe", bot=lambda: Passer(["Attack"])), f"{name}: "), "in their turn, to block"
+
+    match = table({"board": ["Forest"] * 4 + ["Ba Sing Se"], "hand": ["Shock"]}, {})
+    go(match, "Ba Sing Se: "), go(match, "Choose your Forest (4")
+    assert may(match, "Attack them with Forest")
+    attack(match, "Forest")
+    assert life(match)[1] == 18
+
+
+@plays("mtg", "How do I use Mistrise Village against a counterspell?", "What is Escape Tunnel good for?")
+def test_mistrise_village_and_escape_tunnel():
+    for helped in (True, False):
+        match = table({"board": ["Mistrise Village"] + ["Mountain"] * 3 + ["Island"], "hand": ["Tersa Lightshatter"]}, {"board": ["Island"] * 3, "hand": ["Three Steps Ahead"]},
+                      bot=lambda: Passer(["Cast Three Steps Ahead on your"]))
+        if helped:
+            go(match, "Mistrise Village: {U}")
+        do(match, "Cast Tersa Lightshatter"), on(match) if not may(match, "Discard nothing") else None
+        assert ("Tersa Lightshatter" in names(match, "you", "creatures")) == helped
+    match = table({"board": ["Forest"] * 6 + ["Escape Tunnel", CUB, SENTINEL, "Bristly Bill, Spine Sower"], "hand": ["Forest"]}, {"board": [REGENT]}, bot=lambda: Passer([f"{REGENT} blocks"]))
+    assert not may(match, "Escape Tunnel on your", SENTINEL)
+    go(match, "Escape Tunnel on your", CUB), lay(match, "Forest", CUB)
+    assert size(match, CUB) == (3, 3)
+    attack(match, CUB)
+    assert life(match)[1] == 17
+
+
+# ------------------------------------------------------------------------------------------------ about no one card
+
+@plays("mtg", "How does my speed go up?")
+def test_speed():
+    speed, more = lambda m: m.board()["you"]["speed"], {"library": ["Forest"] * 9}
+    match = table({"board": ["Mountain"] * 6, "hand": ["Shock"] * 3 + ["Burnout Bashtronaut"], **more}, more)
+    go(match, "Shock", "on them")
+    assert speed(match) == 0, "nobody has a speed yet"
+    do(match, "Cast Burnout Bashtronaut")
+    assert speed(match) == 1
+    go(match, "Shock", "on them"), go(match, "Shock", "on them")
+    assert speed(match) == 2, "once a turn"
+    for then in (3, 4, 4):
+        rest(match)
+        attack(match, "Burnout Bashtronaut")
+        assert speed(match) == then
+    match = table({"board": ["Mountain"] * 5, "hand": ["Burnout Bashtronaut", "Shock"], **more}, more, bot=lambda: Passer(["Nothing"]))
+    do(match, "Cast Burnout Bashtronaut"), do(match, "End turn")
+    while match.board()["active"] != "foe":
+        do(match, next(l for l in labels(match) if l.startswith("Go on")))
+    go(match, "Shock", "on them")
+    assert speed(match) == 1 and life(match)[1] == 18, "not in their turn"
+
+
+SURVEIL = [n for n in said._ALL if "surveil 1" in ALL_CARDS[n].text and not ALL_CARDS[n].mana_cost]
+
+
+@plays("mtg", *(f"What does the choice as {n} comes mean?" for n in SURVEIL))
+@pytest.mark.parametrize("name", SURVEIL)
+def test_lands_that_show_the_top_card(name):
+    for goes in (True, False):
+        match = table({"hand": [name], "library": ["Shock", "Forest"]}, {})
+        do(match, f"Play {name}")
+        do(match, next(l for l in labels(match) if ("graveyard" in l) == goes and "Shock" in l or not goes and "top" in l))
+        assert (names(match, "you", "graveyard") == ["Shock"]) == goes and one(match, name)["tapped"]
+    match = table({"board": ["Demolition Field", "Island", "Island"]}, {"board": [name]})
+    assert may(match, "Demolition Field", name), "not basic"
+
+
+@plays("mtg", "Which lands count for landfall?", "What happens to a land that earthbend has woken?", "What do I do with a Map?")
+def test_landfall_earthbend_and_a_map():
+    chocobo = "Sazh's Chocobo"
+    match = table({"board": ["Forest"] * 6 + [chocobo], "hand": [CUB, SENTINEL, "Forest"], "library": ["Swamp", "Shock", "Shock"]}, {})
+    do(match, f"Cast {CUB}"), go(match, "Choose your Forest (6")
+    assert size(match, "Forest") == (1, 1) and may(match, "Attack them with Forest") and size(match, chocobo) == (0, 1)
+    do(match, f"Cast {SENTINEL}"), go(match, "Map on your", SENTINEL)
+    assert "Swamp" in names(match, "you", "hand") and size(match, chocobo) == (0, 1), "into the hand is not onto the table"
+    lay(match, "Swamp")
+    assert size(match, chocobo) == (1, 2)
+    match = table({"board": ["Forest"] * 4, "hand": [SENTINEL], "library": ["Shock"] * 3}, {})
+    do(match, f"Cast {SENTINEL}"), go(match, "Map on your", SENTINEL)
+    assert may(match, "Map: Leave Shock on top") and may(match, "Map: Put Shock into your graveyard")
+    go(match, "Leave Shock")
+    assert size(match, SENTINEL) == (4, 5)
+
+    match = table({"board": ["Forest"] * 2 + ["Mountain", chocobo], "hand": [CUB, "Shock"]}, {})
+    do(match, f"Cast {CUB}"), go(match, "Choose your Forest (1")
+    go(match, "Cast Shock on your Forest")
+    assert "Forest" not in names(match, "you", "creatures") and len(names(match, "you", "lands")) == 3 and size(match, chocobo) == (1, 2), "it came back, and that counts"
+    match = table({"board": ["Forest", (ELVES, {"tapped": True}), "Mountain", chocobo], "hand": [CUB]}, {"board": ["Island"] * 2 + ["Mountain"] * 2 + ["Plains"] * 2 + [("Island", {"tapped": True})],
+                  "hand": ["Jeskai Revelation"], "library": ["Swamp"] * 9}, bot=lambda: Passer(["Cast Jeskai Revelation on your Forest and you"]))
+    do(match, f"Cast {CUB}"), go(match, "Choose your Forest")
+    assert size(match, "Forest") == (1, 1)
+    do(match, "End turn"), on(match)
+    assert "Forest" in names(match, "you", "hand") and names(match, "you", "lands") == ["Mountain"] and size(match, chocobo) == (0, 1), "back in the hand it stays there"
+
+
+@plays("mtg", "Can I kill a land that has become a creature?")
+def test_a_land_that_is_a_creature_dies_like_one():
+    for land, others in (("Restless Reef", ["Swamp", "Island"] * 2), ("Soulstone Sanctuary", ["Swamp"] * 4)):
+        match = table({"board": ["Swamp"] * 2, "hand": ["Bitter Triumph", "Shock"]}, {"board": [*others, land]}, active="foe", bot=lambda: Passer([f"{land}: ", "Attack"]))
+        go(match, "Cast Bitter Triumph on their", land), go(match, "discard")
+        go(match, "Choose your Shock") if may(match, "Choose your Shock") else None
+        assert land in names(match, "foe", "graveyard")
+        match = table({"board": ["Swamp"] * 2, "hand": ["Bitter Triumph", "Shock"]}, {"board": [*others, land]})
+        assert not may(match, "Bitter Triumph"), "now it is only a land"
+
+
+@plays("mtg", "Why did the Otter or the Monk grow?", "Attack the planeswalker or the player?")
+def test_prowess_and_attacking_a_planeswalker():
+    match = table({"board": ["Mountain", "Island"], "hand": ["Stormchaser's Talent"], "library": ["Shock"] * 9}, {"board": [ELVES], "library": ["Forest"] * 9}, bot=lambda: Passer([f"{ELVES} blocks"]))
+    do(match, "Cast Stormchaser's Talent"), rest(match)
+    do(match, "Attack them with Otter"), do(match, "Declare the attack")
+    if may(match, "Cast Shock on them"):
+        do(match, "Cast Shock on them")
+    on(match)
+    assert names(match, "foe", "graveyard").count(ELVES) == 1 and life(match)[1] == 18
+    assert size(match, "Otter") == (2, 2), "larger until the end of the turn"
+
+    match = table({"board": [CLAW, SENTINEL]}, {"board": [("Ugin, Eye of the Storms", {"counters": {"loyalty": 1}})]})
+    go(match, "Attack their Ugin", CLAW), go(match, "Attack them with", SENTINEL), do(match, "Declare the attack"), on(match)
+    assert names(match, "foe", "others") == [] and life(match)[1] == 16
 
 
 def test_every_question_is_played_and_every_card_has_one():
