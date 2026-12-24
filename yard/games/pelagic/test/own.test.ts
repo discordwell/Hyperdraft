@@ -158,7 +158,7 @@ describe("the Hooded Seal", () => {
   it("sleeps until a blow of 3 or more lands on it, and shows the strikes that would come of the orders as they stand", () => {
     const w = asleep();
     const [striker, guard] = w.s.followers.map((f) => f.id) as [number, number];
-    expect([own(w).now, comes(w)]).toEqual(["It is asleep. A hit of 3 or more wakes it, or turn 5.", []]);
+    expect([own(w).now, comes(w)]).toEqual(["A hit of 3 or more wakes it, or turn 5.", []]);
     expect(comes(w, [{ follower: striker, kind: "s" }])).toEqual(waking);
     // One may be set before a strike that only the other's order brings, whichever is said first, and it stands there.
     expect(fallEndTurn.problem(w.es, `${guard}:g>h`)).toBeNull();
@@ -195,7 +195,7 @@ describe("the Hooded Seal", () => {
   it("sleeps through a scratch, and woken on turn 1 says so and hunts from turn 2", () => {
     const scratched = alone(new Water({ hunt: "a2-seal", first: "set", hand: ["source-heat"], keepsakes: ["cracked-stone"] }));
     scratched.cast("source-heat");
-    expect([scratched.dealt, own(scratched).now, comes(scratched)]).toEqual([1, "It is asleep. A hit of 3 or more wakes it, or turn 5.", []]);
+    expect([scratched.dealt, own(scratched).now, comes(scratched)]).toEqual([1, "A hit of 3 or more wakes it, or turn 5.", []]);
     const woken = alone(new Water({ hunt: "a2-seal", first: "set", hand: ["jet"] }));
     const hunts = (): number | undefined => fallView(woken.es, woken.s).hunter!.stages.find((x) => x.stage === 2)?.from;
     expect(hunts()).toBe(5);
