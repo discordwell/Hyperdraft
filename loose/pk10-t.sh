@@ -1,0 +1,1 @@
+cd ~/wt/pokemon/frontend; timeout 280 ~/bin/heavy npx vitest run src/table/games/pokemon/pull.test.tsx -t "sign for retreating" --testTimeout=30000 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E "✓|×|AssertionError|Unable|Tests" | sort -u | head -30
