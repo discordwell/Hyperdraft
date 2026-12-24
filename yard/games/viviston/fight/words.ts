@@ -59,7 +59,7 @@ export function nameOf(k: Known, s: State, id: string): string {
     }
   }
 }
-const titleOf = (k: Known, x: Thing): string => (x.card ? (k.book.parts[x.card.card]?.name ?? x.card.card) : x.kind === "wreck" && x.of !== null ? `Wreck, ${k.book.name(x.of)}` : KIND[x.kind]);
+const titleOf = (k: Known, x: Thing): string => (x.card ? (k.book.parts[x.card.card]?.name ?? x.card.card) : x.kind === "wreck" && x.of !== null ? `Wreck, ${k.book.name(x.of)}` : ((x.kind === "shell" ? k.foes.get(String(x.memo["from"]))?.lobs : undefined) ?? KIND[x.kind]));
 
 /** What a key does, for a tooltip and a transcript. */
 export function actText(k: Known, s: State, key: string): string {
@@ -101,7 +101,7 @@ function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
   const gets = getsIn(new Fight(k, s).blunt(f as Foe, x));
   switch (x.t) {
     case "shot": return `Strikes for ${x.n}, ${at}${later}. ${gets}`;
-    case "lob": return `Lets a missile of ${x.n} go, ${at}${later}. ${gets}`;
+    case "lob": { const own = k.foes.get(f.kind)?.lobs; return `${own === undefined ? `Lets a missile of ${x.n} go` : `Throws a ${own.toLowerCase()} of ${x.n}`}, ${at}${later}. ${gets}`; }
     case "blast": return `Goes off for ${x.n}, ${at}${later}. ${gets}`;
     case "load": return x.n === undefined ? "Gets ready." : `Gets ready. ${x.in === undefined ? "Soon" : x.in <= 1 ? "Next turn" : `In ${x.in} turns`} it strikes for ${x.n}.`;
     case "call": {

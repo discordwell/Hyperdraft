@@ -65,7 +65,7 @@ export class Blocks {
   }
   /** Its middle, and half as wide and half as high as it is. */
   lies(room: Room): { readonly x: number; readonly y: number; readonly wide: number; readonly high: number; readonly k: number } {
-    const near = this.near ?? 0, first = room.foot - LOWERS * room.k, /* on its first turn all of it is in the picture */ far = Math.min(FAR * room.k, 0.7 * (room.foot - room.bar) / (1.55 * CELL.h), (first - room.bar - 10 * room.k) / (ROWS * CELL.h)), /* on its last half of the upper row is still in it: what is missing there is to be seen, on a phone too */ last = Math.min(room.k, (room.foot - room.bar) / (1.55 * CELL.h)), k = far + (last - far) * near, high = (ROWS * CELL.h * k) / 2;
+    const near = this.near ?? 0, sky = room.foot - room.bar, /* on its last turn half of the upper row is still in the picture: what is missing there is to be seen, on a phone too */ last = Math.min(room.k, sky / (1.55 * CELL.h)), far = Math.min(FAR * room.k, 0.7 * last), /* and on its first all of it: where there is no room for that it begins less high, and not smaller */ first = room.foot - Math.max(8 * room.k, Math.min(LOWERS * room.k, sky - 10 * room.k - ROWS * CELL.h * far)), k = far + (last - far) * near, high = (ROWS * CELL.h * k) / 2;
     return { x: room.w * 0.475, y: first + (room.foot - first) * near - high, wide: (COLS * CELL.w * k) / 2, high, k };
   }
   /** Where its number stands: in the middle of what is seen of it, over the hands that are on it. */

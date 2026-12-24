@@ -586,6 +586,8 @@ export type FoeOf<N> = {
   plan(f: SeenFoe, turn: number, roll: (k: number) => number, n: N, c: C): readonly Act[];
   /** What is said of its `call`, with `{x}` from `n`; without it "Calls a Clerk." */
   readonly calls?: string;
+  /** What a missile of this ship is called, where it is none. */
+  readonly lobs?: string;
   /** Acts of its own, by the name `plan` gives them. */
   readonly does?: Readonly<Record<string, { readonly text: string; run(c: C, f: SeenFoe, n: N, act: Act): void }>>;
   readonly on?: FoeHooks<N>;

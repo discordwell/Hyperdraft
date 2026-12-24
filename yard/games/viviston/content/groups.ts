@@ -82,6 +82,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
 
   properDistance: boss(2, "properDistance", "cable"),
   orchard: boss(2, "orchard"),
+  glasshouse: boss(2, "glasshouse"),
 
   // By the Roads she has a way of doing things. Each of these takes one away, and there is a way round each.
   // Many small hands: one is a hand a turn, and the other costs us while we send them.
