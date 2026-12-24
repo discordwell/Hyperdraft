@@ -15,9 +15,11 @@ export type { Origin, Part } from "../ship/part.ts";
 /** A place in the window, in its own pixels, and half as wide as what is there. */
 export type Mark = Spot & { readonly r: number };
 
+/** All of her from the side, in the window's own pixels: her middle, and how long she is. */
+export type Seat = { readonly at: Spot; readonly long: number };
 /** Where she is seen, in the window's own pixels: all of her from the side, or one part of her close by. */
 export type View =
-  | { readonly is: "whole"; /** Her middle, and how long she is. */ readonly at: Spot; readonly long: number }
+  | ({ readonly is: "whole" } & Seat)
   | { readonly is: "close"; readonly part: string; readonly at: Spot; /** 1 is ordinary. */ readonly near: number; /** One length of hers takes this many pixels at the most. */ readonly most: number };
 
 /** What there is to be seen, in places of the window. */
@@ -39,6 +41,8 @@ export type Told = {
   /** The edges of her empty racks are seen, for there is room in them. False: the run is over, and nothing will be put there. */
   readonly racks?: boolean;
   readonly view?: View;
+  /** While she goes from page to page she is drawn as if she stood there, and carried from there to where she is seen; what is asked of her places is answered for `view` all the while. `null`: she is drawn where she is. For a body that is drawn whole. It stays as it was told last (asked for so, 2026-12-24). */
+  readonly drawn?: Seat | null;
   /** She is dead, and how far it has come with her; null: she lives. */
   readonly dead?: Dead | null;
   /** Something struck her there just now, and it costs her so much blood. `room`: so many seconds until she is struck again, and has to lie level; left out, as long as she needs. `null`: the turn is over, and if she still swings she comes home at once. */

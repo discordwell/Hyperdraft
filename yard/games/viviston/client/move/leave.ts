@@ -25,6 +25,17 @@ function layer(): HTMLElement {
   document.body.append(el);
   return el;
 }
+/** Her arms and what they hold are taken out of her layers with their page: a picture of them goes with her, and is gone as its words are (asked for so, 2026-12-24). */
+function armsGo(ms: number): void {
+  const { hold, front } = under();
+  for (const host of [hold, front]) for (const el of host.querySelectorAll<HTMLElement>(":scope > .hf-hold-layer:not([data-leaves])")) {
+    if (el.childElementCount === 0) continue;
+    const copy = el.cloneNode(true) as HTMLElement, sheets = el.querySelectorAll("canvas");
+    copy.querySelectorAll("canvas").forEach((c, i) => { const of = sheets[i]; if (of !== undefined && of.width > 0) c.getContext("2d")?.drawImage(of, 0, 0); });
+    for (const x of copy.querySelectorAll("[data-find]")) x.removeAttribute("data-find");
+    fade(copy, host, ms);
+  }
+}
 /** Where a page lies in the window. Read at the press, while nothing has changed yet and it costs nothing. */
 const lies = (page: HTMLElement): DOMRect => { const p = pressed(); return p?.page?.el === page ? p.page.at : page.getBoundingClientRect(); };
 
@@ -44,6 +55,7 @@ export const leaving = (page: HTMLElement | null): (() => void) | undefined => {
     // What stood on the board of a fight goes with the board.
     if (k === 0 || from === "fight" || document.hidden) return;
     const { left, top, width } = lies(page), scale = width / page.offsetWidth;
+    armsGo(TURN.goes * k);
     queueMicrotask(() => {
       if (page.isConnected) return;
       for (const el of page.querySelectorAll(".hf-bar, .hf-undo, .hf-tendon, .hf-onher, .hf-further")) el.remove();
