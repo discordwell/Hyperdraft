@@ -102,7 +102,7 @@ const MOVES: GlyphSet = {
 };
 /** The moves that do what a mark or a move above says already, by its name: the same glyph, each with its own words in the tooltip. */
 const DOING: Readonly<Record<string, string>> = {
-  looks: "sees", next: "winds", behind: "shutDoor", ropes: "levers", cleans: "still", lies_up: "still", sits: "still", steps: "winds", sharpens: "edge", trims: "barbers", stands: "doors", pours: "sours", coming: "scratches", scrapes: "scratches", cutsOther: "heads", snatches: "robs", eats: "busy", wantsCast: "toCast",
+  looks: "sees", next: "winds", behind: "shutDoor", ropes: "levers", cleans: "still", lies_up: "still", sits: "still", steps: "winds", sharpens: "edge", trims: "barbers", stands: "doors", pours: "sours", coming: "scratches", scrapes: "scratches", cutsOther: "heads", snatches: "robs", eats: "busy", wantsCast: "toCast", gives: "offers",
 };
 /** Names the shell and the core ask for, and moves and states that are what she has too, each drawn by one of the above. */
 const ALSO: Readonly<Record<string, string>> = { elite: "hard", prize: "chest", potion: "unknown", eyes: "guard", split: "moult", holds: "guard", block: "guard", decoy: "cast", decoys: "cast", pinch: "hit", barely: "limb", misses: "slip", empty: "stand", mends: "health", feeds: "health", waves: "health", fans: "guard", visor: "guard", dons: "guard", sheds: "moult" };

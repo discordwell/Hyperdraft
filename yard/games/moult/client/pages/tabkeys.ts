@@ -2,6 +2,8 @@
 // press beside what lies open. The page under it is only covered: what was picked on it stays picked. (The owner,
 // 2026-12-24: "You should always have a map button that you can pull up because sometimes when you're taking a card, you
 // have to decide on the map.")
+// The shell has these keys too, for a game that gives it `views.corner` (docs/yard/shell/pages.md). Ours has its tabs sewn into the
+// binding and lays its drawers on the leaf beside them, so it gives none, and the shell's do nothing here.
 
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 

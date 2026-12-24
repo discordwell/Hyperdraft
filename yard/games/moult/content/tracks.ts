@@ -151,19 +151,19 @@ function faults(page: readonly (readonly Node[])[], hard: boolean): number {
   return n;
 }
 
-/** The two easy fights an act opens on, one a row, and those the third is one of. */
-export type Openers = Partial<Record<ActNo, readonly [CaseId, CaseId]>>;
+/** The two easy fights an act opens on, one a row; on Hard the second is one of `hard` as often. No later stop has any of them. */
+export type Openers = Partial<Record<ActNo, { readonly two: readonly [CaseId, CaseId]; readonly hard?: readonly CaseId[] }>>;
+/** Those the third is one of. */
 export type Thirds = Partial<Record<ActNo, readonly CaseId[]>>;
 
 /**
  * Which ordinary fight stands on each stop, laid with the tracks: never one with a beast of the fight before it, whatever
  * stands between them and by whichever way she came, and none twice on a track while there is another. The map does not name them.
  */
-function dealFights(game: Game, seed: Seed, act: ActNo, stops: readonly MapStop[], thirds: readonly CaseId[]): MapStop[] {
+function dealFights(game: Game, seed: Seed, act: ActNo, stops: readonly MapStop[], opens: readonly CaseId[], thirds: readonly CaseId[]): MapStop[] {
   const cases = game.content.cases, rows = game.content.map!.caseRows ?? {};
   const beasts = (c: CaseId): readonly string[] => cases[c]!.enemies.map((e) => e.enemy as string);
-  const opens = new Set(stops.flatMap((s) => (s.case === null ? [] : [s.case])));
-  const pool = Object.values(cases).filter((c) => c.act === act && c.tier === "normal" && !opens.has(c.id)).map((c) => c.id);
+  const pool = Object.values(cases).filter((c) => c.act === act && c.tier === "normal" && !opens.includes(c.id)).map((c) => c.id);
   let best: { readonly dealt: MapStop[]; readonly wrong: number } | null = null;
   for (let t = 1; t <= DEALS && best?.wrong !== 0; t++) {
     let n = 0, wrong = 0;
@@ -195,7 +195,7 @@ function dealFights(game: Game, seed: Seed, act: ActNo, stops: readonly MapStop[
   return best!.dealt;
 }
 
-export function tracks(game: Game, seed: Seed, act: ActNo, openers: Openers, thirds: Thirds = {}): MapState {
+export function tracks(game: Game, seed: Seed, act: ActNo, openers: Openers, thirds: Thirds = {}, onHard = false): MapState {
   const rules = game.content.map!;
   const hard = Object.values(game.content.cases).some((c) => c.act === act && c.tier === "elite");
   let best: { readonly page: Node[][]; readonly wrong: number } | null = null;
@@ -209,15 +209,18 @@ export function tracks(game: Game, seed: Seed, act: ActNo, openers: Openers, thi
   }
   const page = best!.page;
   const opens = openers[act];
-  const first = opens === undefined ? 0 : rollBelow(seed, rngKeys.map(act, TRIES), 0, 2);
+  const firsts = opens === undefined ? [] : ((i) => {
+    const seconds = [opens.two[1 - i]!, ...(onHard ? opens.hard ?? [] : [])];
+    return [opens.two[i]!, seconds[rollBelow(seed, rngKeys.map(act, TRIES), 1, seconds.length)]!];
+  })(rollBelow(seed, rngKeys.map(act, TRIES), 0, 2));
   const id = (row: number, place: number): MapStop["id"] => `${row + 1}${String.fromCharCode(97 + place)}`;
   const last = id(rules.rows, 0);
   const stops = page.flat().map((n): MapStop => ({
     id: id(n.row, n.place), row: n.row, col: n.place, kind: n.kind,
-    case: opens !== undefined && n.row < 2 ? opens[(n.row + first) % 2]! : null,
+    case: firsts[n.row] ?? null,
     to: n.row === rules.rows - 1 ? [last] : n.to.map((p) => id(n.row + 1, p)),
   }));
-  return { act, stops: [...dealFights(game, seed, act, stops, thirds[act] ?? []), { id: last, row: rules.rows, col: 0, kind: LAST_STOP, case: null, to: [] }], at: null, taken: [], passed: [] };
+  return { act, stops: [...dealFights(game, seed, act, stops, opens === undefined ? [] : [...opens.two, ...(opens.hard ?? [])], thirds[act] ?? []), { id: last, row: rules.rows, col: 0, kind: LAST_STOP, case: null, to: [] }], at: null, taken: [], passed: [] };
 }
 
 /** The game's rule, with the act's tracks laid as the act starts, and its boss named at the top of them from the first step. */
@@ -232,7 +235,7 @@ export function withTracks<S extends Json, R extends Json>(rule: Mechanic<S, R>,
       ...run,
       settle: (sim, r, after) => {
         const on: RunState = sim.state.run;
-        if (after === "day" && on.map?.act !== on.act) on.map = tracks(sim.game, on.seed, on.act, openers, thirds);
+        if (after === "day" && on.map?.act !== on.act) on.map = tracks(sim.game, on.seed, on.act, openers, thirds, on.difficulty === "hard");
         return run.settle?.(sim, r, after) ?? r;
       },
     },
