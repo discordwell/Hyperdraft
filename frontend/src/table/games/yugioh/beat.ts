@@ -37,7 +37,9 @@ const LAST = 1.65;
 /** While they make up their minds about your attack: long enough for the first of a turn to be waited for, whether they can answer or not (wait.ts). */
 const HANGS = 1.35, HANGS_AGAIN = 1;
 /** One that runs into a life itself is told until the two meet, and the life goes down there and then (`clockOf`). */
-const RAMS = 0.4, RAMS_LAST = 0.64, AFTER_LAST = 1.5;
+const RAMS = 0.4, RAMS_LAST = 0.64;
+/** The last of a life is gone: a third of a second in which nothing moves, and then the court breaks (Ruin.tsx). */
+const AFTER_LAST = 0.65;
 
 /** One swallows another (maw.ts): it is torn loose, drawn into the eye, and gone; what is pointed at is seen in that again, so the line to it is short. */
 const SWALLOWS = 1.35, POINTED = 0.75;
@@ -234,10 +236,10 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
         },
       }, { lasts, ...(last ? { last } : {}), ...(rams ? { rams } : {}) });
     }
-    // The blow is over as it is felt: who dealt it goes home.
+    // The blow is over as it is felt: who dealt it goes home, but not before the match is over that ends with it.
     case 'hurt': case 'pay': {
       const struck = b.what === 'hurt' && all[at - 1]?.what === 'clash', left = Math.max(0, board[who].life - b.n!);
-      return show({ [`${who}.life`]: left, ...(struck ? { moment: null } : {}) }, struck && !left && !all[at - 1].target ? { lasts: AFTER_LAST } : {});
+      return show({ [`${who}.life`]: left, ...(struck && left ? { moment: null } : {}) }, left ? {} : { lasts: AFTER_LAST });
     }
     case 'heal': return show({ [`${who}.life`]: board[who].life + b.n! });
     case 'turn': return id! in board.cards ? show({ [`${id}.stands`]: b.stands }) : null;
