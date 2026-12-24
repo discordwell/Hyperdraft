@@ -58,7 +58,7 @@ import { overHer } from "./pins.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
 import type { LaneWay, Spots, Stand } from "./stand.ts";
-import { MAREN, TIRED, atItsSide, atTheTop, ghostsAt, attackers, atTable, bites, buried, byHunter, carried, landsAt, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, homes, hunterSize, inkedAt, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomIn, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
+import { MAREN, TIRED, atItsSide, atTheTop, ghostsAt, attackers, atTable, bites, buried, byHunter, carried, landsAt, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, homes, hunterSize, inkedAt, isUnder, kinSize, laneWays, levels, nextWays, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomIn, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
 
 /** The fish in the hand: where it is and the order it would take there, or, `does`, that it would Act or rise at once. `stuck`: carried by a click, not a press. */
 export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; does: Does | null; /** What it was told before it was taken up: the board draws it as it would be where it is. */ readonly told: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
@@ -261,6 +261,10 @@ export class Scene {
   }
   readonly actors = new Map<FigureId, Actor>();
   readonly lanes = new Map<StrikeRef, LaneNow>();
+  /** The next turn's strikes, and how much of them the water shows instead of this turn's, while they are looked at (live.ts `glance`). */
+  next: ReadonlyMap<StrikeRef, LaneWay> = new Map();
+  glance = 0;
+  glances: false | true | "end" = false;
   readonly ropes = new Map<number, Rope>();
   readonly runs = new Map<number, RunNow>();
   readonly stops = new Map<number, StopNow>();
@@ -723,6 +727,8 @@ export class Scene {
     stepWorks(this);
     stepOnward(this, dt);
     this.hush = clamp(this.hush + (this.quiet ? 1 : -1) * dt * 4);
+    const seen = this.glances !== false && !this.board.playing;
+    this.glance = this.calm ? Number(seen) : clamp(this.glance + (seen ? 1 : -1) * dt * 7);
   }
 
   /** Whether one of her arms is up with her ink: from when she is in her place, till she falls. */
@@ -2674,6 +2680,7 @@ export class Scene {
     if (!b.playing) for (const f of b.fish) this.holes.set(f.fig, f.view.holes);
     const at = homes(b, m);
     const ways = laneWays(b, at, m);
+    if (this.glances !== false) this.next = nextWays(b, at, m);
     for (const [ref, way] of ways) {
       const was = this.lanes.get(ref);
       if (was === undefined) this.lanes.set(ref, { v: {}, way, open: 0, stop: way.way.len, past: 0, surge: -1, live: false, guarded: false, nip: 0, prey: null, came: 0, done: false });

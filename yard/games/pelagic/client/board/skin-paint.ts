@@ -98,10 +98,10 @@ export const PLATE = {
  * A current from `s0` to `s1` along a way, its darts flying the way it goes. `blunt`: something stands in it. `surge`: how
  * far along the blow itself has come, while it is struck. `swells`: how far along each softer swell is, while the turn is
  * only planned (rehearse.ts). `quiet`: how much of its end carries no darts, for a number. `wide`: how broad it is so far
- * along, where that is no straight line.
+ * along, where that is no straight line. `yet`: it does not come yet, and is pale, still and dashed, as all is here that is only to come.
  */
-export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: number, L: Look, clock: number, o: { readonly blunt?: boolean; readonly alpha?: number; readonly surge?: number; readonly swells?: readonly number[]; readonly quiet?: number; readonly pace?: number; readonly wide?: (s: number) => number } = {}): void {
-  const { blunt = false, alpha = 1, surge = -1, swells = [], quiet = 0, pace = 78, wide = (s: number): number => lerp(w0, w1, (s - s0) / (s1 - s0)) } = o;
+export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: number, L: Look, clock: number, o: { readonly blunt?: boolean; readonly alpha?: number; readonly surge?: number; readonly swells?: readonly number[]; readonly quiet?: number; readonly pace?: number; readonly wide?: (s: number) => number; readonly yet?: boolean } = {}): void {
+  const { blunt = false, alpha = 1, surge = -1, swells = [], quiet = 0, pace = 78, yet = false, wide = (s: number): number => lerp(w0, w1, (s - s0) / (s1 - s0)) } = o;
   const len = s1 - s0;
   if (len < 6 || alpha < 0.02) return;
   const n = Math.max(8, Math.ceil(len / 11));
@@ -138,6 +138,16 @@ export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: 
   f.addColorStop(0.85, L.head);
   f.addColorStop(1, L.head);
   g.fillStyle = f;
+  if (yet) {
+    g.globalAlpha = alpha * 0.5;
+    g.fill(body);
+    g.globalAlpha = alpha;
+    g.setLineDash([15, 11]);
+    g.strokeStyle = L.edge;
+    g.lineWidth = 3;
+    g.stroke(body);
+    return g.restore();
+  }
   g.fill(body);
   g.strokeStyle = "rgba(24,18,40,.36)";
   g.lineWidth = 6.4;

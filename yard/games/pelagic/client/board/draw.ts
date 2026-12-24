@@ -220,11 +220,13 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
   }
 
   // The hunt's strikes, each along its lane. One that never comes leaves only still water.
+  const looks = smooth(0, 1, s.glance);
+  if (looks > 0) for (const w of s.next.values()) current(g, w.way, 20, w.way.len, w.wide * 0.5, w.wide, LOOKS[act][w.lane.hidden ? "dark" : "strike"], clock, { alpha: looks, yet: true });
   const rows = [...s.lanes.values()].sort((a, z) => a.way.row - z.way.row);
   for (const l of rows) {
     const { way, lane, wide } = l.way;
     const L = LOOKS[act][lane.hidden ? "dark" : "strike"];
-    const open = clamp(l.open);
+    const open = clamp(l.open) * (s.glances === "end" ? 1 : 1 - looks);
     const stop = clamp(l.stop, 20, way.len);
     const blunt = l.guarded && stop < way.len - 12;
     // Nobody can tell what comes in the dark: no edge, no one width, only that something does (promise 24).

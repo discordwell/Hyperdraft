@@ -181,6 +181,10 @@ export type Board = {
   /** A boss's hunt that he has not come into yet. */
   readonly nears: boolean;
   readonly lanes: readonly Lane[];
+  /** The strikes of the next turn, as the plan leaves the hunt: none where that is not known, or it ends with this one. */
+  readonly next: readonly Lane[];
+  /** What all the hunt's strikes of a turn come to, by the turn, from this one to the first of its frenzy; nothing where it strikes in the dark. */
+  readonly hard: ReadonlyMap<number, number>;
   /** `simmers`: of the food there now, what her Kettle burns as her turn ends. */
   readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number; /** Who leaves and who takes what of it (heap.ts). */ readonly parts: readonly FoodPart[] };
   /** Her places: how many are hers now, of how many, and how many as her next turn starts. */
@@ -458,6 +462,12 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const dark = (foe: number): boolean => foes.some((e) => (e.uid as number) === foe && e.intentHidden === true);
   const lanes = shown.map((x): Lane => ({ ...x, comes: dark(x.foe) ? key?.won !== true && after?.foes[x.foe]?.dies !== "end" : x.comes, fig: FIG.foe(x.foe), hidden: dark(x.foe), tapped: kin.some((k) => k.uid === x.foe && k.tapped) }));
 
+  const soon = playing ? [] : (out?.next ?? []).map((x): Lane => ({ ref: x.ref, foe: x.foe, amount: x.amount, flags: x.flags, comes: true, lands: x.amount, reaches: 0, bites: null, guards: [], fig: FIG.foe(x.foe), hidden: x.hidden === true, tapped: false }));
+  const all = (x: readonly Lane[]): number => x.reduce((n, l) => n + (l.comes ? l.amount : 0), 0);
+  // Of the next turn the plan knows more than the hunt left to itself does.
+  const hard = new Map((o.plan?.hard ?? []).map((n, i) => [enc.turn + 1 + i, i === 0 && out !== null && !playing ? all(soon) : n]));
+  if (hard.size > 0) hard.set(enc.turn, all(lanes));
+
   // Who comes with it, in the order they join. One that boards another is no body of its own, and is not told here.
   const cast = Object.values(key?.hers ?? {}).filter((x) => x.fresh).map((x): Ghost => {
     const view = key!.fall.followers.find((f) => f.id === x.id);
@@ -485,6 +495,8 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     hunter,
     nears: hunter === null && enc.enemies.some((e) => isHunter(e) && isBoss(e)),
     lanes,
+    next: soon,
+    hard,
     food: { now: fall.fall, after: foodAfter, eaten: out?.huntEats ?? 0, simmers: fall.simmers, parts: playing ? [] : foodParts(told, fall.fall, foodAfter, artOf) },
     floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor },
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes },
