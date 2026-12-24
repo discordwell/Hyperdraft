@@ -420,13 +420,15 @@ describe("beast's cue table on the cage", () => {
         const blow = all(laid, "hit").find(({ b }) => b.who === HERO && b.force !== undefined && !b.blocked);
         if (blow === undefined) continue;
         const lunge = all(laid, "sound").filter((x) => x.c.seq < blow.c.seq && x.b.instead).at(-1)!;
-        return [lunge.b.sound, ...beatsOf(blow.c, "sound").map((b) => b.sound).filter((s) => s !== "blow.deep")];
+        return [...beatsOf(lunge.c, "sound").map((b) => b.sound), ...beatsOf(blow.c, "sound").map((b) => b.sound).filter((s) => s !== "blow.deep")];
       }
       throw new Error(`${key} never hit him`);
     };
     const kinds = { moth: "wings", chair: "wheels", lab_rat: "paws", rats: "heap", hands: "arms", crawler: "rug", fence_walker: "legs", scp_173: "stone", guard: "person" } as const;
     for (const [key, kind] of Object.entries(kinds)) expect(heard(key), key).toEqual([`comes.${kind}`, "hit.beast", `lands.${kind}`]);
-    for (const key of ["bear", "director"]) expect(heard(key), key).toEqual(["thing.lunge", "hit.beast"]);
+    expect(heard("bear")).toEqual(["thing.lunge", "hit.beast"]);
+    // A boss sets out with his own sound before that (2026-12-24, as asked), and lands as ever.
+    expect(heard("director")).toEqual(["comes.person", "thing.lunge", "hit.beast"]);
   });
 
   // Asked for 2026-12-24: SCP-1471's blow is the heaviest it has, and there is silence right after it.
