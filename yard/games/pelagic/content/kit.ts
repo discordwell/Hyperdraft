@@ -8,7 +8,7 @@ import type { NamedCard } from "./cards.ts";
 import type { ActNumber, Kin } from "./foes.ts";
 import { KIN_SPECS, kinKey } from "./foes.ts";
 import type { KitPiece } from "./keys.ts";
-import { KIN, KIT } from "./keys.ts";
+import { ARM, KIN, KIT } from "./keys.ts";
 import { cost, follower } from "./pool/form.ts";
 
 type Follower = Parameters<typeof follower>[0];
@@ -31,6 +31,13 @@ export const KIT_CARDS: Readonly<Record<KitPiece, NamedCard>> = {
   "kit-pigs": piece("The Sea Pigs", "sea pigs", [1, 2], ""),
 };
 
+/** The arm Maren gives (It Grows Back): who practised that has one that is not hit with her. */
+export const ARM_CARD: NamedCard = follower({
+  name: "Maren's Arm", animal: "octopus", rarity: "special", cost: cost(0), body: [6, 6], keywords: ["Quick"],
+  plain: { text: "Quick. What hits Maren hits it too. Win while it stands, and she has it back.", rule: ["reached: hurt(me,n)", "won: armback()"] },
+  practised: { text: "Quick. Win while it stands, and she has it back.", rule: ["won: armback()"] },
+});
+
 /** One of these is the same at both tiers, so there is nothing to practise. */
 const oneForm = (def: CardDef): CardDef => (def.type === "junk" ? def : { ...def, oneForm: true });
 
@@ -51,5 +58,6 @@ const kinCard = (kin: Kin, act: ActNumber): CardDef => {
 /** The pieces of the kit and the kin as core's cards, a kin's under its own id: in no offer, no shop and no starting deck. */
 export const KIT_DEFS: readonly CardDef[] = [
   ...KIT.map((k) => oneForm(cardDefOf(k, KIT_CARDS[k]))),
+  oneForm(cardDefOf(ARM.key, ARM_CARD)),
   ...KIN.flatMap((k) => ([1, 2, 3] as const).map((act) => kinCard(k, act))),
 ];

@@ -8,7 +8,7 @@ import { SCHEMA, addEnemy, arrivalOrigin, cloneState, createCard, createLog, enc
 import { fallOf } from "../state.ts";
 import type { CardKind, Cause, FallState, Follower } from "../types.ts";
 import { PLAY } from "../types.ts";
-import { shownStrikes } from "./block.ts";
+import { cutShort, shownStrikes } from "./block.ts";
 import { cardOf, caseOf, faceAt, keepsakeOf, keepsakeWords, moreCome, wordsOf } from "./data.ts";
 import { byId, foeMark, foeRead, hunterOf, kinOf, kinPower, powerOf, ready, toughnessOf } from "./floor.ts";
 import { showMarks } from "./foes.ts";
@@ -35,7 +35,7 @@ export type Yield = {
   readonly bodies: number;
   readonly power: number;
   readonly toughness: number;
-  /** Strikes of the hunt halved: a hunter Dazzled is one, a strike that misses is two. */
+  /** Strikes of the hunt halved: a hunter Dazzled is one, a strike that misses is two; one cut to what a weak one of hers strikes for is between. */
   readonly stops: number;
   /** Her health kept. */
   readonly health: number;
@@ -53,11 +53,12 @@ export const priceOf = (y: Yield): number => KEYS.reduce((v, k) => v + PRICE[k] 
 /** For a trick that stays in an arm, `strikes` is each round it is held. */
 /** `inks`: what comes of her ink beside its clouds. */
 /** `again`: what a follower does by going back to her hand and joining again, its own growth in it. `joined`: what it does as another joins. */
-export type Deeds = { readonly played: Yield; readonly strikes: Yield; readonly guards: Yield; readonly sinks: Yield; readonly again: Yield; readonly joined: Yield; readonly inks: Inks };
+/** `feels`: what reaches her hits it too, for as much; that it may sink of it is not in the others. */
+export type Deeds = { readonly played: Yield; readonly strikes: Yield; readonly guards: Yield; readonly sinks: Yield; readonly again: Yield; readonly joined: Yield; readonly inks: Inks; readonly feels: boolean };
 /** What it does as she inks, and what it makes of the ink itself: its clouds twice, a card fewer. */
 export type Inks = { readonly does: Yield; readonly twice: boolean; readonly fewer: number };
 const NO_INKS: Inks = { does: NOTHING, twice: false, fewer: 0 };
-export const NOTHING_DONE: Deeds = { played: NOTHING, strikes: NOTHING, guards: NOTHING, sinks: NOTHING, again: NOTHING, joined: NOTHING, inks: NO_INKS };
+export const NOTHING_DONE: Deeds = { played: NOTHING, strikes: NOTHING, guards: NOTHING, sinks: NOTHING, again: NOTHING, joined: NOTHING, inks: NO_INKS, feels: false };
 
 const RULE: Cause = { by: "rule", key: "middling" };
 /** So much that nothing in a round ends the fight. */
@@ -132,7 +133,7 @@ function setUp(game: Game, kin: With): GameState {
 
 /** What is gone once the round ends, read just before it does: her mana, and what the hunt's strikes have lost. */
 type Turn = { readonly mana: number; readonly stops: number };
-const inTurn = ({ es, s }: At): Turn => ({ mana: manaNow(s), stops: es.enc.enemies.reduce((n, e) => n + Math.min(1, foeRead(s, e.uid).dazzled), 0) + 2 * (s.flags["turn.miss"] ?? 0) });
+const inTurn = ({ es, s }: At): Turn => ({ mana: manaNow(s), stops: es.enc.enemies.reduce((n, e) => n + Math.min(1, foeRead(s, e.uid).dazzled), 0) + 2 * (s.flags["turn.miss"] ?? 0) + 1.5 * cutShort(s) });
 
 function read({ es, s }: At, { mana, stops }: Turn, but: { readonly card?: number; readonly body?: number }): Yield {
   let bodies = 0;
@@ -198,6 +199,7 @@ function learn(game: Game, card: string, tier: number, kin: With): Deeds {
   const face = wordsOf(game, card, tier);
   if (body === undefined && (face.armed !== null || Object.values(face.on).some((lines) => lines.some((l) => l.where === "keep")))) return { ...NOTHING_DONE, played, strikes: heldOf(game, card, tier, kin), joined: joinedOf(game, card, tier, kin), inks: inksOf(game, card, tier, kin) };
   if (body === undefined || plain) return { ...NOTHING_DONE, played };
+  const feels = face.on.reached?.some((l) => l.calls.has("hurt")) === true;
   // The same body stands there with its words and without them.
   const stood = (words: boolean, then: (x: At, f: Follower) => Yield): Yield => {
     const state = middling(game, kin);
@@ -207,7 +209,7 @@ function learn(game: Game, card: string, tier: number, kin: With): Deeds {
     oneThing(es, s, () => (f = join(es, s, { key: "pup", power: body.power, toughness: body.toughness }, { cause: RULE })));
     const me = f! as Follower;
     me.isNew = false;
-    if (words) {
+    if (words && !feels) {
       const uid = createCard(state.run, card as CardId, tier, "encounter", "start");
       es.enc.piles.exhausted.push(uid);
       Object.assign(me, { key: card, tier, card: uid as number });
@@ -235,6 +237,7 @@ function learn(game: Game, card: string, tier: number, kin: With): Deeds {
     again: againOf(game, card, tier, kin),
     joined: joinedOf(game, card, tier, kin),
     inks: inksOf(game, card, tier, kin),
+    feels,
   };
 }
 

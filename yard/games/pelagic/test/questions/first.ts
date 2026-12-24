@@ -395,12 +395,12 @@ export const PROOFS: Proofs = {
       [{ hand: ["scraps", "nip", "grouper"] }, (w) => w.cast("grouper").cast("scraps").cast("nip", { at: "hunter" }).end(), { floor: ["grouper 2/3"] }],
     ],
   },
-  "barreleye-when": {
+  "basket-when": {
     says: "yes",
     plays: [
-      [{ floor: ["barreleye", "grouper"], hand: [], deck: ["krill", "nip", "scraps", "moray"] }, (w) => { w.take({ t: "endTurn", payload: `${w.follower("barreleye").id}:s,${w.follower("grouper").id}:s` }); }, { hand: ["krill", "nip", "scraps"], also: (w) => expect(w.es.enc.turn).toBe(3) }],
-      [{ floor: ["barreleye", "grouper"], hand: [], deck: ["krill", "nip", "scraps", "moray"] }, (w) => w.end([["grouper", "s"]]), { hand: ["krill", "nip"] }],
-      [{ floor: ["barreleye", "grouper"], hand: ["punch", "punch"], deck: ["krill", "nip", "scraps", "moray"] }, (w) => w.cast("punch", { name: ["grouper"] }).cast("punch", { name: ["grouper"] }).cast("krill"), { floor: ["barreleye 2/3", "grouper 6/5", "krill 1/1"] }],
+      [{ floor: ["basket-star", "grouper"], hand: [], deck: ["krill", "nip", "scraps", "moray"], food: 3 }, (w) => { w.take({ t: "endTurn", payload: `${w.follower("grouper").id}:e` }); }, { hand: ["krill", "nip", "scraps"], also: (w) => expect(w.es.enc.turn).toBe(3) }],
+      [{ floor: ["basket-star", "grouper"], hand: [], deck: ["krill", "nip", "scraps", "moray"], food: 3 }, (w) => w.end(), { hand: ["krill", "nip"] }],
+      [{ floor: ["basket-star", "grouper"], hand: ["glass-shrimp"], deck: ["krill", "nip", "scraps", "moray"], food: 3 }, (w) => w.cast("glass-shrimp").cast("krill"), { food: 1, hand: [], also: (w) => expect(w.floor).toContain("krill 1/1") }],
     ],
   },
   // ---- the hunt

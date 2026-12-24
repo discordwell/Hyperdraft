@@ -130,6 +130,19 @@ function spread(s: PgState, by: number): PgState {
 
 const doing = (b: Board, fig: string): string => b.fish.find((f) => f.fig === fig)?.order.kind ?? b.kin.find((k) => k.fig === fig)?.does ?? "";
 
+describe("the food a strike will drop", () => {
+  it("stands on every strike that reaches Maren, a kin's as the hunter's", () => {
+    // Regression (the lead, 2026-12-24): with Chum kept the hunter's strike showed its food and the squid's none, though END TURN counted both.
+    const w = new Water({ hunt: "a1-tiger", floor: ["wreckfish"], hand: ["chum"], kin: ["kin-squid-1", "kin-isopod-1"] }).cast("chum");
+    const s: PgState = { inner: w.state, draft: NO_DRAFT, spending: false };
+    const { b } = at(modelOf(s));
+    const each = b.lanes.filter((l) => l.comes && !l.hidden && l.reaches > 0);
+    expect(each.some((l) => l.foe !== b.hunter!.uid)).toBe(true);
+    const html = htmlOf(modelOf(s), storeOf(s));
+    for (const l of each) expect(html, String(l.ref)).toContain(`data-bait="${b.bait.each * l.reaches}" data-bait-of="${l.ref}"`);
+  });
+});
+
 describe("a fish let go", () => {
   it("takes the order of the place it is over, and no order the engine refuses it", () => {
     const met = new Map<string, number>();

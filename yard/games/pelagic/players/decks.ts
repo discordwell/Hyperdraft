@@ -22,9 +22,9 @@ export const STARTER_CARDS: readonly string[] = STARTER.filter((k) => !BASICS.ha
 const COMMONS = {
   shoal: "krill bristlemouth little-fry krill spawning-run bristlemouth",
   rise: "lanternfish glass-shrimp snipe-eel undertow moray lanternfish",
-  bones: "sea-spider swimming-cucumber grenadier old-bones kitefin-shark swimming-cucumber",
-  vent: "vent-shrimp boil-up settle eelpout giant-larvacean vent-shrimp",
-  gulp: "sea-cucumber settle grenadier glass-shrimp sea-spider settle",
+  bones: "sea-spider swimming-cucumber grenadier old-bones giant-larvacean swimming-cucumber",
+  vent: "vent-shrimp boil-up spout eelpout giant-larvacean vent-shrimp",
+  gulp: "sea-cucumber stir-the-silt grenadier glass-shrimp sea-spider stir-the-silt",
 } as const;
 
 /** A drafted deck of each build as Act 2 begins, three keepsakes and three cards practised; and what Act 2 adds to it. */
@@ -38,15 +38,15 @@ const DRAFTED = {
     keepsakes: "egg_case barnacles cork", late: "salp octopus-squid moray", more: "brass_pulley bill_chip",
   },
   bones: {
-    cards: "sea-spider king-crab+ swimming-cucumber swimming-cucumber grenadier+ vent-shrimp barrel-shrimp settle cannonball down-they-go the-bones-rise coelacanth kitefin-shark+",
+    cards: "sea-spider king-crab+ swimming-cucumber swimming-cucumber grenadier+ vent-shrimp barrel-shrimp giant-larvacean cannonball down-they-go the-bones-rise coelacanth eelpout+",
     keepsakes: "rusty_bell picked_bones bit_of_amber", late: "immortal-jelly humboldt-squid bone-worm", more: "rib_cage torn_sail",
   },
   vent: {
-    cards: "vent-shrimp+ vent-shrimp boil-up+ boil-up eelpout eelpout settle ventworm+ vent-skate giant-larvacean down-they-go wreckfish wreckfish",
-    keepsakes: "kettle pumice lunch_tin", late: "barrel-shrimp king-crab settle", more: "ash_tray bill_chip",
+    cards: "vent-shrimp+ vent-shrimp boil-up+ boil-up eelpout eelpout spout ventworm+ vent-skate giant-larvacean down-they-go wreckfish wreckfish",
+    keepsakes: "kettle pumice lunch_tin", late: "barrel-shrimp king-crab spout", more: "ash_tray bill_chip",
   },
   gulp: {
-    cards: "sea-cucumber+ sea-cucumber grenadier splitting-star squat-lobster+ sea-spider sea-spider settle settle+ humboldt-squid wreckfish sea-pigs handsaw-fish",
+    cards: "sea-cucumber+ sea-cucumber grenadier splitting-star squat-lobster+ sea-spider sea-spider stir-the-silt stir-the-silt+ humboldt-squid wreckfish sea-pigs handsaw-fish",
     keepsakes: "jawbone gizzard_stone lunch_tin", late: "immortal-jelly squat-lobster humboldt-squid", more: "sunken_log bill_chip",
   },
 } as const;

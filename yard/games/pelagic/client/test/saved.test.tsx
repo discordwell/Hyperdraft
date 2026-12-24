@@ -4,13 +4,18 @@
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/saved.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { CardId, GameState } from "../../../../packages/core/src/index.ts";
+import { rewardCards } from "../../../../packages/core/src/index.ts";
 import { openEnvelope } from "../../../../packages/shell/src/game.ts";
 import { keptAt } from "../../../../packages/shell/src/lookback/kept.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { Session, expectOf } from "../../../../packages/shell/src/session/session.ts";
 import { turnsOf } from "../../../../packages/lookback/src/fight.ts";
+import { game } from "../../content/index.ts";
+import { idOf } from "../../mechanics/fall/data.ts";
+import { fallCardText } from "../../mechanics/fall/words.ts";
 import { Water } from "../../test/helpers/water.ts";
+import { printedFaceOf } from "../cards.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { rules } from "../lookback/rules.ts";
@@ -77,6 +82,25 @@ describe("a run an earlier build saved", () => {
   it("is refused, and not half opened, when it holds a card this build has not", () => {
     const gone = left((s) => ({ ...s, run: { ...s.run, deck: Object.fromEntries(Object.entries(s.run.deck).map(([k, c]) => [k, { ...c, card: "gone" }])) as never } }));
     expect(openEnvelope(gone, now).kind).toBe("stale");
+  });
+
+  it("goes on with the cards that have left the game, which say what they do and are played, and which nothing offers", () => {
+    const gone = ["settle", "gobble", "barreleye", "kitefin-shark"];
+    const w = new Water({ hunt: "a1-shark", hand: gone, floor: ["wreckfish"], food: 3 }, game);
+    w.s.mana = { glow: 0, drift: 0, heat: 0, any: 20 };
+    const slot = left(() => ({ ...w.state, contentHash: "an-earlier-build" }));
+    const o = openEnvelope<never>(slot, now);
+    if (o.kind !== "ok") throw new Error(o.kind);
+    let s = o.envelope.state as PgState;
+    expect(gone.map((k) => fallCardText(game, game.content.cards[idOf(k) as CardId]!, 0)?.length ?? 0).every((n) => n > 20) && gone.every((k) => printedFaceOf(idOf(k), 0) !== null)).toBe(true);
+    for (const h of fallView(engine, s).hand) {
+      const key = engine.legal(engine.observe(s) as PgObs).find((l) => new RegExp(`^play:${h.card}(>|$)`).test(l.key as string))!.key;
+      const r = engine.step(s, key);
+      if (!r.ok) throw new Error(`${h.name} was refused`);
+      s = r.state;
+    }
+    expect([fallView(engine, s).hand.length, fallView(engine, s).followers.map((f) => f.name)]).toEqual([0, ["Wreckfish", "Barreleye", "Kitefin Shark"]]);
+    expect(rewardCards(game).filter((c) => gone.some((k) => c.id === idOf(k)))).toEqual([]);
   });
 
   it("goes back over a follower and an ink that did not say whose place they take on a full floor", () => {

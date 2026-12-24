@@ -98,7 +98,7 @@ const NAME: Readonly<Record<string, string>> = {
   joined: TERM.join, lastjoined: TERM.join, lastsunk: TERM.sink, timesjoined: TERM.join, sunk: TERM.sink, mysunk: TERM.sink, allsunk: TERM.sink, sunkany: TERM.sink, lifted: TERM.leave, tricks: TERM.trick, food: TERM.fall, mydropped: TERM.drop,
   dropcount: TERM.drop, fell: TERM.drop, vented: TERM.vent, burned: TERM.vent, eaten: TERM.eat, sources: TERM.source, heat: TERM.heat, inks: TERM.ink, inkcards: TERM.ink, unspent: TERM.mana, gr: TERM.grows,
   shoal_each: TERM.shoal, gulp_more: TERM.gulp, gulp_any: TERM.gulp, smoker: TERM.vent, eat: TERM.eat, young_less: TERM.young, twice_join: TERM.join, twice_sink: TERM.sink, fullfood: TERM.sink, keeps: TERM.grows,
-  first_thrice: TERM.join, third_grown: TERM.join, inkedsources: TERM.ink, big_strikes: TERM.strike, guard_tough: TERM.guard, host_tough: TERM.guest, two_guests: TERM.guest, blot: TERM.ink, ink_source_all: TERM.ink, lays: TERM.source, firsttrick_free: TERM.trick, trick_less: TERM.trick, hold: TERM.mana, colour_less: TERM.mana, fromspent: TERM.spent, mass_clear: TERM.block,
+  first_thrice: TERM.join, third_grown: TERM.join, inkedsources: TERM.ink, big_strikes: TERM.strike, guard_tough: TERM.guard, host_tough: TERM.guest, two_guests: TERM.guest, blot: TERM.ink, ink_source_all: TERM.ink, ink_rest: TERM.ink, lays: TERM.source, firsttrick_free: TERM.trick, trick_less: TERM.trick, hold: TERM.mana, colour_less: TERM.mana, fromspent: TERM.spent, mass_clear: TERM.block,
 };
 const KEYWORD: Readonly<Record<KeywordName, string>> = { shoal: TERM.shoal, through: TERM.through, quick: TERM.quick, rise: TERM.rise, guest: TERM.guest, gulp: TERM.gulp, young: TERM.young };
 

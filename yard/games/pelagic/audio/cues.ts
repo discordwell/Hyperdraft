@@ -231,6 +231,10 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   clears: "silent",
   clasp: "boss.holds",
   "lets-go": "boss.closes",
+  // Her own arm goes: it is her health.
+  gives: "maren.light",
+  // The follower's side of it is heard as it grows; this is the hunter's.
+  trades: "hunt.fewer",
 };
 
 // ---- between two hunts ---------------------------------------------------------------------------------------------------

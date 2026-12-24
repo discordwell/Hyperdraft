@@ -118,7 +118,7 @@ export const DRIFT: Cards = {
   }),
 
   settle: trick({
-    name: "Leftovers", rarity: "common", step: 2, builds: ["gulp", "vent", "bones"],
+    name: "Leftovers", rarity: "common", step: 1, builds: ["gulp", "vent", "bones"],
     cost: cost(1, "drift"),
     plain: {
       text: "Drop 3 food. If a follower sank this turn, draw a card.",
@@ -246,7 +246,7 @@ export const DRIFT: Cards = {
   }),
 
   gobble: trick({
-    name: "Gobble", rarity: "uncommon", step: 3, builds: ["gulp"],
+    name: "Gobble", rarity: "uncommon", step: 1, builds: ["gulp"],
     cost: cost(2, "drift"),
     plain: {
       text: "A follower gulps all the food.",

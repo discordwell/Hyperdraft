@@ -29,7 +29,7 @@ import { live } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { letter } from "./board/measure.ts";
 import { termShort } from "./foes.ts";
-import { armsOut, colourAt, inkOf } from "./play.ts";
+import { armsOut, colourAt, colourInk, inkOf } from "./play.ts";
 import type { InkCard } from "./shape.tsx";
 import { DROP, THING, ZONE } from "./shape.tsx";
 
@@ -76,8 +76,8 @@ type Props = {
   readonly held: { readonly view: HandView; readonly over: string | null } | null;
   /** A card in an arm goes back to the hand. */
   readonly onBack: (uid: number) => void;
-  /** What a card in an arm that has no colour of its own does in the ink, picked or picked again. */
-  readonly onColour: (uid: number, colour: Colour) => void;
+  /** What the card in arm `i`, which has no colour of its own, does in the ink, picked or picked again. */
+  readonly onColour: (i: number, colour: Colour) => void;
   /** Whether her ink is pointed at. */
   readonly onLook: (on: boolean) => void;
   /** By how much every time here is multiplied (offered.tsx `paceOf`). */
@@ -265,6 +265,9 @@ export function InkBeads(props: { readonly cards: readonly { readonly uid: numbe
   return <canvas ref={el} data-ink-beads={cards.length} aria-hidden="true" style={{ position: "absolute", left: hand.x, top: t, width: w, height: h, zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }} />;
 }
 
+const ASKED = { outline: "3px solid var(--foam, #fcfff5)", outlineOffset: 2, borderRadius: 8 } as const;
+const WAITS = { filter: "brightness(.5)" } as const;
+
 export function Ink(props: Props) {
   const { fall, stage, u, phone, arms, held } = props;
   const out = armsOut(fall, arms.length);
@@ -274,7 +277,7 @@ export function Ink(props: Props) {
   /** An ink begun that wants more: it makes nothing yet, and says so (the lead, 2026-12-23: "the ink says its number"). */
   const waits = !done && arms.length > 0 && arms.length < takes;
   /** How many it has, the one that is held over her among them. */
-  const has = arms.length + (held !== null && colourAt(held.over) !== undefined && out > 0 ? 1 : 0);
+  const has = arms.length + (held !== null && colourAt(held.over) !== undefined ? (held.view.fills > 0 ? out : Math.min(1, out)) : 0);
   const call = (): void => {
     sayTouch("lift", { kind: "control", id: "ink:waits" });
     callCards(fall.hand.flatMap((h) => (arms.some((c) => c.card === h.card) ? [] : [h.card])), props.pace, props.still);
@@ -284,12 +287,15 @@ export function Ink(props: Props) {
     const own = fall.hand.find((h) => h.card === c.card)?.clouds ?? [];
     return { card: c.card, wild: own.length === 0, picked: c.colour ?? null, as: own.length > 0 ? own : c.colour === undefined ? COLOURS : [c.colour] };
   });
-  /** The card whose sign was pressed, to give another colour: it is asked again. */
+  /** The arm whose card's sign was pressed, to give another colour: it is asked again. */
   const [again, setAgain] = useState<number | null>(null);
-  const open = (given.find((c) => c.wild && c.card === again) ?? given.find((c) => c.wild && c.picked === null))?.card ?? null;
+  const asked = given.findIndex((c) => c.wild && c.picked === null);
+  const open = again !== null && given[again]?.wild === true ? again : asked < 0 ? null : asked;
+  /** Whether one card stands in several arms: the arm that is asked now is seen, and those asked after it wait. */
+  const alikes = (c: InkCard): boolean => arms.filter((x) => x.card === c.card).length > 1;
   /** The choice the pointer is on: the numbers on the water say what the ink would do with it. */
-  const [look, setLook] = useState<{ readonly card: number; readonly colour: Colour } | null>(null);
-  const looks = look === null || held !== null || !props.planning ? null : inkOf(fall, arms.map((c) => (c.card === look.card ? { ...c, colour: look.colour } : c)));
+  const [look, setLook] = useState<{ readonly arm: number; readonly colour: Colour } | null>(null);
+  const looks = look === null || held !== null || !props.planning || arms[look.arm] === undefined ? null : inkOf(fall, colourInk(fall, arms, look.arm, look.colour));
   useLayoutEffect(() => {
     if (looks === null) return;
     live.hold({ t: "key", key: looks });
@@ -340,7 +346,7 @@ export function Ink(props: Props) {
       open,
       gives: fall.ink.gives,
       look,
-      held: held === null ? null : { card: held.view.card, clouds: held.view.clouds, over: over !== undefined, as },
+      held: held === null ? null : { card: held.view.card, clouds: held.view.clouds, over: over !== undefined, as, fills: held.view.fills },
     };
   });
   // Where the held card is: the arms lean to it.
@@ -413,7 +419,7 @@ export function Ink(props: Props) {
         const face = props.faceOf(c.card);
         const [w, h] = [s.w * u.k, s.h * u.k];
         return face === null ? null : (
-          <div key={c.card} data-in-arm={c.card} style={{ position: "absolute", left: stage.x + s.x * u.k - w / 2, top: stage.y + s.y * u.k - h / 2, width: w, height: h, transform: `rotate(${s.rot}rad)`, zIndex: 4 }}>
+          <div key={`${c.card} ${i}`} data-in-arm={c.card} style={{ position: "absolute", left: stage.x + s.x * u.k - w / 2, top: stage.y + s.y * u.k - h / 2, width: w, height: h, transform: `rotate(${s.rot}rad)`, zIndex: 4, ...(open === null || !alikes(c) ? {} : i === open ? ASKED : given[i]!.picked === null ? WAITS : {}) }}>
             <UiButton control={`arm:${c.card}`} label={`${face.title}, in her arm. Press to take it back.`} onClick={() => takeBack(c.card)} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minWidth: 0, minHeight: 0, textTransform: "none" }}>
               <Card face={face} w={w} h={h} zone="arms" playable kindWord={false} brief onPointerDown={drag(c.card)} />
             </UiButton>
@@ -421,8 +427,8 @@ export function Ink(props: Props) {
         );
       })}
       {props.planning && held === null && given.flatMap((c, i) => {
-        if (c.card === open) return orbsAt(takes, u).map((o) => ({ c: o.c, rect: scaled(u, stage, orbRect(o)) })).map((q) => <Gem key={`${c.card}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} on={c.picked === q.c} rect={q.rect} onLook={(on) => setLook(on ? { card: c.card, colour: q.c } : null)} onPick={() => { setLook(null); setAgain(null); props.onColour(c.card, q.c); if (waits) call(); }} />);
-        return c.wild && c.picked === null ? [] : signsAt(takes, u, i, c.as).map((q) => ({ c: q.c, rect: scaled(u, stage, { x: q.x - q.r * 1.9, y: q.y - q.r * 0.9, w: q.r * 3.8, h: q.r * 1.8 }) })).map((q) => <Gives key={`${c.card}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} wild={c.wild} rect={q.rect} onDown={drag(c.card)} onPress={() => (c.wild ? setAgain(c.card) : takeBack(c.card))} />);
+        if (i === open) return orbsAt(takes, u).map((o) => ({ c: o.c, rect: scaled(u, stage, orbRect(o)) })).map((q) => <Gem key={`${c.card}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} on={c.picked === q.c} rect={q.rect} onLook={(on) => setLook(on ? { arm: i, colour: q.c } : null)} onPick={() => { setLook(null); setAgain(null); props.onColour(i, q.c); if (waits) call(); }} />);
+        return c.wild && c.picked === null ? [] : signsAt(takes, u, i, c.as).map((q) => ({ c: q.c, rect: scaled(u, stage, { x: q.x - q.r * 1.9, y: q.y - q.r * 0.9, w: q.r * 3.8, h: q.r * 1.8 }) })).map((q) => <Gives key={`${c.card}:${i}:${q.c}`} card={c.card} colour={q.c} does={fall.ink.does[q.c]} wild={c.wild} rect={q.rect} onDown={drag(c.card)} onPress={() => (c.wild ? setAgain(i) : takeBack(c.card))} />);
       })}
       {wrung.map((it) => {
         const face = faces.current.get(it.card);
