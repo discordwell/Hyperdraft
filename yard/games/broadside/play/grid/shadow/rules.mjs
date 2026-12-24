@@ -191,11 +191,13 @@ export function step(from, key) {
   if (!done) throw new Error(`cannot ${key}`)
   return { state: s, events: told(from, events) }
 }
+/** Where he has yet to give his orders, the turn as it begins with none of them, for nobody knows them: her ships that go back to their work by themselves have gone (../board/future.js plays it so). Two of 29 turns after this one were told wrong without it, a ram among them (24 December). */
+const opened = (s) => (s.waits && !s.chair && !over(s) ? step(s, 'his:').state : s)
 /** The turn as it will go if End turn were pressed now, played once for each state and kept. If it is the end of her, she is taken to come through it: whom she comes down on is true even then. Everything the page says about it is read here. */
 const played = new WeakMap()
 function ahead(s) {
   if (!played.has(s)) {
-    const plays = (from) => { const after = clone(from), events = [], was = listen(events); end(after); listen(was); return { after, events, dx: after.ox - s.ox, dy: after.oy - s.oy } }, so = plays(s)
+    const plays = (from) => { const after = clone(opened(from)), events = [], was = listen(events); end(after); listen(was); return { after, events, dx: after.ox - s.ox, dy: after.oy - s.oy } }, so = plays(s)
     played.set(s, so.after.over === 'lost' ? plays(afloat(s)) : so)
   }
   return played.get(s)
@@ -362,6 +364,20 @@ function laterOf(s, a) {
 }
 /** The ram this turn as things stand. to: what it takes in all, with every space the other one is pushed on under Full Burn; spaces: how many blows that is. */
 const ramOf = (a) => { const all = a.events.filter((q) => q.t === 'ram'), [e] = all; return e ? { by: e.by, side: e.side, to: all.reduce((n, q) => n + q.dmg, 0), cost: all.reduce((n, q) => n + q.cost, 0), spaces: all.length } : null }
+/** The ram of the turn after this one, as both go now: { by, side, her, his, sure, open }, or null. her, his: what it takes off each hull. sure: it is the same on every way that he may have sealed, and otherwise it comes only if he does not swing. open: an order that she can still give or take back in this turn changes it.
+ *  (The lead, 2026-12-24, of a stranger who lost hull by it: a swing comes a turn late, and the page told a ram only in the turn in which it came.) */
+const rams = new WeakMap()
+export function ramNext(s) {
+  if (!rams.has(s)) rams.set(s, foreseen(s)); return rams.get(s)
+}
+function foreseen(s) {
+  if (!s.him || s.waits || over(s)) return null
+  const next = (q) => { const a = ahead(q); return a.after.over || ramOf(a) ? null : ramOf(ahead(a.after)) }, ram = next(given(s, 0)); if (!ram) return null
+  const { by, side, to, cost } = ram, same = (r) => r?.by === by && r.side === side && r.to === to && r.cost === cost, other = (k) => !same(next(given(step(s, k.key).state, 0)))
+  /** Only what moves one of the two great ships, or lets go of her: her helm, a card on either, a ship that shoves him, a ship at the Grapple that holds her. */
+  const claws = s.him.ships.filter((p) => p.card === 'claw').map(sid), moves = (k) => k.kind === 'helm' || (k.kind === 'card' && /:(me|him|w-?1)$/.test(k.key)) || (k.kind === 'send' && (claws.includes(k.to.id) || (k.to.id === 'him' && !!CARDS[s.ships.find((p) => sid(p) === k.ship).card].shoves)))
+  return { by, side, her: by === 'me' ? cost : to, his: by === 'me' ? to : cost, sure: cone(s, lies(s, ahead(s))).every((w) => w.drag || same(next(given(s, w.by)))), open: s.helm?.in > 1 || legal(s).filter(moves).some(other) }
+}
 export function see(s) {
   const g = grid(s), a = over(s) ? { after: s, events: [], dx: 0, dy: 0 } : ahead(s)
   const v = told(s, {
@@ -398,7 +414,7 @@ export const cleared = (s) => ({ ...s, ships: [] })
 /** What this END and the ones after it do to her as things stand, summed for each side: [{ sides: [{ side, n, by: [kind], out: [card], bays: [the bays that are hit] }], n, lost }]. She is taken to come through each, so that a turn that sinks her does not hide the next.
  *  (A fresh player, 2026-12-22: "The turn after: nothing" stood there, that turn brought two hits of 4, and she was lost.) */
 export function losses(from, far = 3) {
-  const out = []; let s = unsealed(from)
+  const out = []; let s = opened(unsealed(from))
   for (let i = 0; i < far && !over(s); i++) {
     const kind = new Map([...s.chains.map((c) => [`f${c.by}`, c.kind]), ...s.foes.map((f) => [fid(f), f.kind]), ...[...(s.him?.ships ?? []), ...s.torps].map((p) => [sid(p), p.kind])]), [dx, dy] = B.dirs[s.face], me = [s.x + s.ox, s.y + s.oy], sides = new Map()
     const named = new Set(); let r = step(s, 'end'); const lost = r.state.over === 'lost'; if (lost) r = step(afloat(s), 'end'); for (const e of r.events) if (e.t === 'new' && e.piece) kind.set(e.piece.id, e.piece.kind) // what killed her was a Mine, and the page said "Torpedo" (act 1 by hand, 2026-12-23)
@@ -408,7 +424,7 @@ export function losses(from, far = 3) {
       const q = sides.get(side) ?? { side, n: 0, by: [], out: [], bays: [] }; sides.set(side, q); q.n += e.dmg; if (e.dmg && !named.has(side + e.by)) { named.add(side + e.by); q.by.push(kind.get(e.by) ?? (CARDS[e.by]?.gun ? 'gun' : e.by === 'rubble' ? 'rubble' : 'torpedo')) } /* a Gunship fires twice and is one Gunship */ if (e.lost) q.out.push(e.card)
       if (e.bay >= 0 && e.dmg + e.stopped && !q.bays.includes(e.bay)) q.bays.push(e.bay)
     }
-    const all = [...sides.values()]; out.push({ sides: all, n: all.reduce((a, q) => a + q.n, 0), lost }); s = r.state
+    const all = [...sides.values()]; out.push({ sides: all, n: all.reduce((a, q) => a + q.n, 0), lost }); s = opened(r.state)
   }
   return out
 }

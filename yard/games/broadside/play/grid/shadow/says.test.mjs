@@ -121,3 +121,12 @@ test('what hits her stern has its number at her stern, what hits her bow at her 
 test('the box of a sign explains only a word that stands in it', () => {
   assert.doesNotMatch(box([{ id: 'hull', n: 3 }]), /class="also"/); assert.match(box([{ id: 'part' }]), /class="also"><b>Bay\./); assert.ok(ICONS.load, 'an empty gun has its line behind "?"')
 })
+
+// The turn after this one was told wrong in 2 of 29: a ship of hers that goes back to its work by itself had not gone, and a ram that never came stood on End turn. (Found on the turns of real matches, 2026-12-24.)
+test('what the turn after this one costs her is what it takes when it comes, also where a ship of hers goes back to its work in it', () => {
+  for (const far of [10, 11]) { // her Corvette rested at the Grapple that holds her, and goes back to his bow: the Grapple holds on. At 10 he rams her in it, at 11 he does not come so far
+    const s = step(start(1, 'match.headlong', 'hard', { deck: ['gun'] }), 'his:').state, bare = Array(6).fill(null); Object.assign(s, { rubble: [], foes: [], torps: [], hand: [], ships: [], still: 0, helm: null, grip: 2, bays: bare.slice() }); [s.him.x, s.him.y] = cell(s, far, 0); Object.assign(s.him, { still: 0, ships: [], hand: [], bays: bare.slice(), face: (s.face + 2) % 4, helm: null })
+    shipIn(s, 'claw', cell(s, 3, -2)); const claw = s.ships.pop(); s.him.ships = [Object.assign(claw, { on: 'him', keep: [3, -2] })]; shipIn(s, 'corvette', cell(s, 4, -2)); Object.assign(s.ships[0], { on: claw.id, sent: 1, rests: 1, last: { id: 'him', at: 'bow' } })
+    const after = step(s, 'end').state, then = step(step(after, 'his:').state, 'end').state; assert.equal(rules.losses(s, 2)[1].n, after.lights - then.lights, `at ${far}`); assert.equal(!!rules.ramNext(s), far === 10, `a ram at ${far}`)
+  }
+})
