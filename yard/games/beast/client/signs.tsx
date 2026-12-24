@@ -133,12 +133,15 @@ function tagAt(t: Signed, stage: Rect, u: number): Rect {
 /** What a paper tag over a thing says of when it runs in. */
 const DUE_WORDS = { tomorrow: "NEXT TURN", next: "NEXT CARD" } as const;
 
-/** The way they go who run in with the card held: his chalk from the furthest of them over all that stand between to the open cage, and each other's own way up to it. `over`: how high it has to go. */
-function Goes(props: { readonly from: readonly Rect[]; readonly over: number; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+/**
+ * The way they go who run in with the card held: his chalk from the furthest of them over all that stand between to the open cage, and each other's own way up to it. `over`: how high it has to go.
+ * `swaps`: the one in the cage that gets out for it, so the way ends at it and points both ways (Switcheroo, as asked, 2026-12-24).
+ */
+function Goes(props: { readonly from: readonly Rect[]; readonly over: number; readonly cage: Rect; readonly swaps: Rect | null; readonly stage: Rect; readonly u: number }) {
   const { cage, stage, u } = props;
   const [far, ...rest] = props.from.map((b): Point => ({ x: b.x + b.w * 0.36, y: b.y + b.h * 0.14 })).sort((a, b) => b.x - a.x);
   if (far === undefined) return null;
-  const end = { x: cage.x + cage.w * 0.82, y: cage.y + cage.h * 0.3 };
+  const end = props.swaps === null ? { x: cage.x + cage.w * 0.82, y: cage.y + cage.h * 0.3 } : { x: props.swaps.x + props.swaps.w * 0.6, y: props.swaps.y + props.swaps.h * 0.1 };
   // Where both the curve's handles lie for its top to be there.
   const high = (Math.max(stage.y + 40 * u, props.over) - 0.125 * (far.y + end.y)) / 0.75, wide = far.x - end.x;
   const on = (t: number): Point => {
@@ -160,15 +163,18 @@ function Goes(props: { readonly from: readonly Rect[]; readonly over: number; re
     return `M${h.x} ${h.y}Q${h.x} ${to.y} ${to.x} ${to.y}`;
   });
   const d = `M${far.x} ${far.y}C${far.x - wide * 0.18} ${high} ${end.x + wide * 0.3} ${high} ${end.x} ${end.y}`;
-  const a = Math.atan2(end.y - high, -wide * 0.3);
-  const barb = (t: number): string => `${end.x - 24 * u * Math.cos(a + t)} ${end.y - 24 * u * Math.sin(a + t)}`;
+  const point = (at: Point, a: number): string => {
+    const barb = (t: number): string => `${at.x - 24 * u * Math.cos(a + t)} ${at.y - 24 * u * Math.sin(a + t)}`;
+    return `M${barb(0.55)}L${at.x} ${at.y}L${barb(-0.55)}`;
+  };
+  const points = [point(end, Math.atan2(end.y - high, -wide * 0.3)), ...(props.swaps === null ? [] : [point(far, Math.atan2(far.y - high, wide * 0.18))])].join("");
   return (
-    <svg data-goes={String(props.from.length)} data-preview="" aria-hidden="true" style={place(stage, { pointerEvents: "none", overflow: "visible", zIndex: 2 })} viewBox={`${stage.x} ${stage.y} ${stage.w} ${stage.h}`}>
+    <svg data-goes={String(props.from.length)} {...(props.swaps === null ? {} : { "data-swaps": "" })} data-preview="" aria-hidden="true" style={place(stage, { pointerEvents: "none", overflow: "visible", zIndex: 2 })} viewBox={`${stage.x} ${stage.y} ${stage.w} ${stage.h}`}>
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         {([[INK, 8], [PALETTE.pink, 5], [PALETTE.chalkLight, 1.4]] as const).map(([ink, w]) => (
           <g key={ink} stroke={ink} strokeWidth={w * u}>
             <path d={[d, ...joins].join("")} strokeDasharray={`${14 * u} ${11 * u}`} />
-            <path d={`M${barb(0.55)}L${end.x} ${end.y}L${barb(-0.55)}`} />
+            <path d={points} />
           </g>
         ))}
       </g>
@@ -191,7 +197,7 @@ export function WhoGoes(props: { readonly things: readonly Signed[]; readonly pr
   const stays = loose.filter((t) => (pv === null ? props.stays.includes(t.x.uid) : goes.length > 0 && t.follows === true && !inside.has(t.x.uid)));
   return (
     <>
-      {goes.length > 0 && <Goes from={goes.map((t) => t.box)} over={overHeads(loose, Math.max(...goes.map((t) => t.box.x)), u)} cage={cage} stage={stage} u={u} />}
+      {goes.length > 0 && <Goes from={goes.map((t) => t.box)} over={overHeads(loose, Math.max(...goes.map((t) => t.box.x)), u)} cage={cage} swaps={things.find((t) => t.x.uid === pv?.swaps?.out)?.box ?? null} stage={stage} u={u} />}
       {stays.map((t) => (
         <Said key={t.x.uid} tip={{ title: "It stays out", line: t.x.plain === true ? `In this room ${t.x.name} follows nobody.` : `Something holds ${t.x.name} back.` }} attrs={{ "data-stays": String(t.x.uid), "data-preview": "" }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
           <Tag faint u={u}>STAYS</Tag>

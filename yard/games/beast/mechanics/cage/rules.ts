@@ -182,14 +182,13 @@ export function cagePush(s: CageState, port: CagePort, ctx: RuleCtx): number {
   return pushing.reduce((sum, th) => sum + pushOf(s, port, ctx, th), s.stored?.awake === true ? asleepIn(s) * STORAGE.push : 0);
 }
 
-/**
- * What Tug of War (`tug`, in percent) adds to the bars at a door now: the push of every loose thing as it would push in the
- * cage, under A Cell for Two without its pair. It is no bar: nothing counts it but the door, and no door uses it up.
- */
-export function pullOf(s: CageState, port: CagePort, ctx: RuleCtx, percent = tugNow(s)): number {
-  if (percent <= 0) return 0;
-  return loose(s, port).reduce((n, th) => n + Math.floor((pushAs(s, port, ctx, th, false, undefined, null) * percent) / 100), 0);
-}
+/** What one loose thing pulls for at your door under Tug of War (`tug`, in percent): its push as it would push in the cage, under A Cell for Two without its pair. */
+export const pullAs = (s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, percent = tugNow(s)): number =>
+  percent <= 0 ? 0 : Math.floor((pushAs(s, port, ctx, th, false, undefined, null) * percent) / 100);
+
+/** What Tug of War adds to the bars at a door now, every loose thing's (`pullAs`). It is no bar: nothing counts it but the door, and no door uses it up. */
+export const pullOf = (s: CageState, port: CagePort, ctx: RuleCtx, percent = tugNow(s)): number =>
+  percent <= 0 ? 0 : loose(s, port).reduce((n, th) => n + pullAs(s, port, ctx, th, percent), 0);
 
 /** The bars that count at a door now: all that are up and what pulls with them (`pullOf`), or fewer where a thing in the cage says so (cage/foes `counts`). */
 export const barsCounting = (s: CageState, port: CagePort, ctx: RuleCtx): number =>

@@ -14,8 +14,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
-import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
+import type { ActionCardDef, GameState } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState, enemyDef } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -31,9 +31,11 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { PREFIX, thingId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
+import type { FoeFight, ThingPut } from "../../test/helpers/foe-fight.ts";
 import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
+import { lightsOf } from "../../mechanics/cage/lights.ts";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { landsAt, plateUnder, roomOf } from "../aim.ts";
@@ -43,7 +45,7 @@ import { handCard } from "../gestures.tsx";
 import { fatesOf } from "../signs.tsx";
 import client from "../index.tsx";
 import type { BeastState, FoeSign, Model, PlayPreview, Shape } from "../shape.tsx";
-import { DROP, HERO, VALUE, thingFigure } from "../shape.tsx";
+import { DROP, HERO, VALUE, barsDrawn, thingFigure } from "../shape.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { TAB_GHOST } from "../phone/play.tsx";
 import { BAR_H } from "../phone/rect.tsx";
@@ -444,13 +446,67 @@ describe("a card picked up, before it is over anything", () => {
     expect(fatesOf([{ target: 1, pv: pv([], [{ kind: "walksOut", foe: 1, on: { thing: 1 } } as unknown as FoeSign]) }], []).runs).toEqual([]);
   });
 
-  it("with no thing to go to, marks the cage for its bars and him for the Block it gives with them", () => {
-    const cage = { bars: 3, push: 2, things: [] };
-    const then = (bars: number, block: number, hp = 50) => goesOn({ bars, block, hp, push: 2, things: {} } as unknown as PlayPreview, cage, { block: 4, hp: 50 });
-    expect(then(5, 4)).toEqual({ cage: true, him: false, things: [] });
-    expect(then(5, 9)).toEqual({ cage: true, him: true, things: [] });
-    expect(then(3, 9)).toEqual({ cage: false, him: true, things: [] });
-    expect(then(5, 4, 48), "what it costs him is no mark").toEqual({ cage: true, him: false, things: [] });
+  it("with no thing to go to, marks the cage where the card says so, and him for the Block it gives with that", () => {
+    const then = (k: KindKey, block: number, hp = 50) => goesOn(lightsOf((game.content.cards[kindId(k)] as ActionCardDef).base), { block, hp, things: {} } as unknown as PlayPreview, { things: [] }, { block: 4, hp: 50 });
+    expect(then("put_up_bars", 4)).toEqual({ cage: true, him: false, things: [] });
+    expect(then("lean_in_hard", 9)).toEqual({ cage: true, him: true, things: [] });
+    expect(then("duck", 9)).toEqual({ cage: false, him: true, things: [] });
+    // Its bars stay from the next door on: nothing is another number yet.
+    expect(then("scaffolding", 4)).toEqual({ cage: true, him: false, things: [] });
+    expect(then("put_up_bars", 4, 48), "what it costs him is no mark").toEqual({ cage: true, him: false, things: [] });
+  });
+
+  /** How the ring on each thing of the row is drawn, by its place: "solid", "dashed", or nothing. */
+  const ringsOn = (page: string, f: FoeFight): (string | undefined)[] => f.things.map((uid) => /border:var\(--stroke(?:-heavy)?\) (\w+)/.exec(ringOf(page, thingFigure(uid)) ?? "")?.[1]);
+  const FORMS = [["desk", 1728, 934], ["phone", 844, 390]] as const;
+  const left = (key: string, n: number): ThingPut => ({ key, fright: enemyDef(game.content, thingId(key as ThingKey)).hp - n });
+  const caged = (key: string): ThingPut => ({ key, in: true });
+
+  it.each(FORMS)("Got Your Nose! has its whole ring where it comes back, and over that one it is seen in its place in the hand, on a %s", (form, w, h) => {
+    const f = foeFight([left("eyes", 5), left("monitor", 4), "grey"], ["got_your_nose", "duck"]);
+    const t = table(f.s, boxAt(w, h, form));
+    const card = f.hand[0] as unknown as number;
+    expect(ringsOn(dragged(t, card, null), f)).toEqual(["solid", "dashed", "dashed"]);
+    const home = f.things.map((uid) => dragged(t, card, DROP.thing(uid)).includes("opacity:0.55"));
+    expect(home).toEqual([form === "desk", false, false]);
+    expect(f.things.map((uid) => engine.observe(f.s as BeastState).turn!.previews[playOn(card, uid)]!.back === true)).toEqual([true, false, false]);
+  });
+
+  it.each(FORMS)("Tug of War rings each loose thing, and the bars show the sum they would hold with, on a %s", (form, w, h) => {
+    const f = foeFight([caged("eyes"), "monitor", "grey"], ["tug_of_war", "duck"], { bars: 2 });
+    const t = table(f.s, boxAt(w, h, form));
+    const card = f.hand[0] as unknown as number;
+    const page = dragged(t, card, null, false);
+    expect(ringsOn(page, f)).toEqual([undefined, "dashed", "dashed"]);
+    expect([ringOf(page, "cage"), ringOf(page, HERO)]).toEqual([undefined, undefined]);
+    const held = engine.observe(f.s as BeastState).turn!.previews[`play:${card}`]!;
+    const push = (key: string): number => (enemyDef(game.content, thingId(key as ThingKey)).mech!["cage"] as { push: number }).push;
+    expect(barsDrawn(held)).toBe(2 + push("monitor") + push("grey"));
+    if (form === "desk") expect(page).toMatch(new RegExp(`data-value-of="${VALUE.bars}">2</span><span data-preview=""[^>]*>→${barsDrawn(held)}<`));
+    // Played, the plate counts them and two bars still stand.
+    const r = engine.step(f.s as BeastState, `play:${card}` as ActionKey);
+    if (!r.ok) throw new Error("Tug of War is not played");
+    const cage = engine.observe(r.state).turn!.cage;
+    expect([cage.bars, barsDrawn(cage), cage.door.press]).toEqual([2, barsDrawn(held), "shut"]);
+  });
+
+  it.each(FORMS)("Switcheroo rings who could run in and who gets out for it, with an arrow between the two over one, on a %s", (form, w, h) => {
+    const f = foeFight(["hands", "monitor", caged("rats"), caged("eyes"), "grey"], ["switcheroo", "duck"]);
+    const t = table(f.s, boxAt(w, h, form));
+    const card = f.hand[0] as unknown as number;
+    // The Hands hold the Monitor back, and the Eyes ran in last.
+    const page = dragged(t, card, null);
+    expect(ringsOn(page, f)).toEqual(["solid", undefined, undefined, "dashed", "solid"]);
+    expect(page).not.toContain("data-swaps");
+    const on = dragged(t, card, DROP.thing(f.things[4]!));
+    expect(ringsOn(on, f)).toEqual(["solid", undefined, undefined, "solid", "solid"]);
+    expect(on).toContain("data-swaps");
+    expect(engine.observe(f.s as BeastState).turn!.previews[playOn(card, f.things[4]!)]!.swaps).toEqual({ in: f.things[4], out: f.things[3] });
+  });
+
+  it("Switcheroo has its ring on the one that steps in front, and on no other", () => {
+    const f = foeFight(["runner", "monitor", caged("eyes")], ["switcheroo", "duck"]);
+    expect(ringsOn(dragged(table(f.s), f.hand[0] as unknown as number, DROP.thing(f.things[1]!)), f)).toEqual(["solid", undefined, "solid"]);
   });
 });
 
