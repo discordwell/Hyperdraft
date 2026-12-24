@@ -35,7 +35,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   hush: "loudspeaker crossed out, mute", "no-trick": "skateboard crossed out red", eaten: "square with a bite", worm: "worm, squiggle", put_by: "hourglass on a card", stamped: "rubber stamp",
   chip: "card torn in two", otherkind: "ring of four colours", falls: "man lying on his back", inhand: "fan of three cards", turns: "clock",
   // on the page
-  deck: "box of cards", map: "folded map", relic: "cog over a skateboard", upgrade: "spanner, wrench", "no-land": "arrow down crossed out red",
+  deck: "box of cards", map: "folded map", relic: "cog over a skateboard", upgrade: "spanner, wrench", shut: "closed door", "no-land": "arrow down crossed out red",
   // what a place's rule does
   strikes: "man and a white burst", over: "chequered flag, finish", nobody: "man crossed out red", heavier: "hammer, mallet", plate: "strongbox on wheels, safe, wagon", prize: "wrapped present, gift",
 };
@@ -96,6 +96,7 @@ export const MORE_SIGNS: readonly SignEntry[] = [
   { sign: "upgrade", name: "Fix", line: "It makes a card better for good.", under: PAGE },
   { sign: "falls", name: "Falls", line: "If you do this, he is down.", under: PAGE },
   { sign: "no-land", name: "Can't land yet", line: "Your line can't be landed before you have ridden on it.", under: PAGE },
+  { sign: "shut", name: "Nobody steps in", line: "Clear the room with no more to spare than this and whoever is next in stays out.", under: PAGE },
   { sign: "prize", name: "A rare card", line: "The place pays you a rare card.", under: RULE },
   ...IN_A_RULE.map((k): SignEntry => ({ sign: DOES[k].glyph, name: NAMED[k]!, line: `${capital(DOES[k].says)}.`, under: RULE })),
   ...places,
