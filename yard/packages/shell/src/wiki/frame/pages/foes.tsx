@@ -123,13 +123,17 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
   const { say } = w.e;
   // Whose page it is stands first: what it does on a turn is what one came to see.
   const lines = [...linesOf(props.rows, hard)].sort((a, b) => Number(b.row.foe === props.me) - Number(a.row.foe === props.me));
-  const n = Math.min(MOST_TURNS, Math.max(0, ...lines.map(lastTold)));
+  const last = Math.max(0, ...lines.map(lastTold)), lucky = lines.filter((l) => l.course.then !== undefined);
+  // Regression (Delve!'s Wolves at the Door, 2026-12-24): one of three wolves comes on turn 2 and each picks its moves, so the table
+  // was one turn wide, with three empty rows. It is as wide as what is luck in it needs.
+  const n = last === 0 ? 0 : Math.min(MOST_TURNS, Math.max(last, ...lucky.map((l) => lastTold(l) + LUCK_ROOM)));
   const turns = Array.from({ length: n }, (_, i) => i + 1);
-  const sum = unstopped(props.rows, hard, n);
+  // Past the last turn told, what is taken is known only where all of them go by luck.
+  const sum = unstopped(props.rows, hard, lucky.length === lines.length ? n : Math.min(n, last));
   const told = lines.some((l) => l.course.turns.some((t) => t.takes !== undefined || t.takesOther !== undefined));
   const inRow = (l: Line): boolean => l.course.then !== undefined && n - lastTold(l) >= LUCK_ROOM;
   const said = (l: Line): string => JSON.stringify([l.row.foe, l.course.then]);
-  const picked = lines.filter((l, i) => l.course.then !== undefined && !inRow(l) && lines.findIndex((x) => !inRow(x) && said(x) === said(l)) === i);
+  const picked = lucky.filter((l) => !inRow(l)).filter((l, i, all) => all.findIndex((x) => said(x) === said(l)) === i);
   return (
     <>
       {n > 0 && (
@@ -180,7 +184,7 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
             <div className="wk-tsum">
               <span>If you stop none of it</span>
               {sum.map((s, i) => (
-                <b key={i}>
+                <b key={i} className={cls(s.most > s.takes && "wk-from")}>
                   {s.most > s.takes ? `${s.takes} to ${s.most}` : s.takes > 0 ? s.takes : s.other > 0 ? "" : "–"}
                   {s.other > 0 && (
                     <i>

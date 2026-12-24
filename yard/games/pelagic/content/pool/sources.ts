@@ -67,6 +67,13 @@ export const SOURCES: Cards = {
     rule: ["laid: morelay(1)"],
   }),
 
+  "king-tide": source({
+    name: "King Tide", rarity: "uncommon", step: 6, builds: ["gulp", "rise"],
+    gives: ["drift"], rested: true,
+    text: "As you lay it, gain 5 mana of any colour. Your sources skip their next turn. After that it gives Drift.",
+    rule: ["laid: mana(5); dry()"],
+  }),
+
   "octopus-garden": source({
     name: "Octopus Garden", rarity: "uncommon", step: 2, builds: ["rise"],
     gives: ["glow"], rested: true,

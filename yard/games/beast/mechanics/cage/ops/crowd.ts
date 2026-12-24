@@ -19,6 +19,11 @@
 // - Fire Drill (`runAll`): every loose thing at n percent of its nerve or more is frightened to its nerve and runs in
 //   now, with Everybody Back In's chain after it.
 // - Conga Line (`scareRun`, `scareRunUp`): n on every loose thing, and again while that runs one in.
+// - Switcheroo (`swap`, `swapNear` n; 2026-12-24): what ran in last goes back out, halfway to its nerve or n short of it, and the
+//   thing the card lands on runs in in its place, whatever its Fright. Who swaps is rules.ts `swapOf`.
+// - I'll Pay You to Get In (`payIn` n; 2026-12-24): the thing the card lands on walks in whatever its Fright, for 1 prize
+//   money for every n it still needs once the card is aimed at it (rules.ts `walkPrice`). One that something keeps waiting, or
+//   that asks for more than he has, stays out and is paid nothing.
 // - Trophies: Velvet Rope (a guest pushes half), Funhouse Mirror (each thing that runs in after another in a turn is a guest;
 //   2026-12-22: only what Everybody Back In ran in was, a card 15 runs of 100 are offered in Act 1), Collector's Shelf
 //   (each guest two more heads, not one), Clown Car (things push a quarter less; a held door costs twice). Their numbers
@@ -34,13 +39,14 @@ import { POOL_WORDS, key } from "../../types.ts";
 import { makersOf } from "../../../content/statuses.ts";
 import { thingDataOf } from "../data.ts";
 import { cagePort } from "../port.ts";
-import { countHeads, frightOf, pushOf } from "../rules.ts";
+import { NOBODY_TO_SWAP, countHeads, frightOf, frightenShort, keptOut, lastIn, pushOf, swapOf, walkPrice } from "../rules.ts";
 import { cageTuning } from "../tuning.ts";
 import { plainSaid } from "../plain.ts";
 import type { CardFight } from "../value.ts";
 import { BAR, FOE_HP, moneyWorth } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 import { numberWord } from "../words.ts";
+import { release } from "./build.ts";
 import type { Family, PushTold, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
 
 /** The family's fight state (`CageState.fam.crowd`), plain JSON. */
@@ -57,6 +63,8 @@ export type CrowdState = {
   ran: number;
   /** Velvet Rope: the first thing that ran in each turn, by uid. */
   firsts?: number[];
+  /** Stampede: the percent of the cage's push that a burst this turn frightens everything with, every copy's added; absent for none. */
+  stampede?: number;
 };
 
 const fresh = (): CrowdState => ({ guests: {}, shutIn: 0, plays: {}, onRun: 0, ran: 0 });
@@ -72,6 +80,9 @@ const GUEST = "counting as 2 in the cage";
 
 /** Special Guest on a thing (0: none), read without writing: the view's chip and One More Thing read it here. */
 export const guestsOf = (s: CageState, uid: number): number => s.fam?.crowd?.guests[key(uid)] ?? 0;
+
+/** Stampede: the percent of the cage's push that a burst this turn frightens everything with; 0 with none down. */
+export const stampedeNow = (s: CageState): number => s.fam?.crowd?.stampede ?? 0;
 
 /**
  * The Crowd's trophies' numbers (synthesis 6; the fixer's F1), draft numbers read by each trophy's rule and its words
@@ -254,6 +265,30 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       if (plays[key(card.uid)]! >= n) port.useUpCard();
       return;
     }
+    // Out first: the one coming in may be kept waiting by the one it changes places with.
+    case "swap":
+    case "swapNear": {
+      const out = aim === undefined ? null : swapOf(s, port, aim);
+      if (out === null) return port.emit("crowd:noSwap", 0);
+      release(w, out, ev === "swap" ? undefined : n);
+      kit.runIn(aim!.uid);
+      return;
+    }
+    case "stampede":
+      stateOf(s).stampede = (stateOf(s).stampede ?? 0) + n;
+      port.emit("crowd:stampede", 0);
+      return;
+    // Nobody is paid to stay out: the money goes only where `runIn` then lets it in. It is seen to go first, and then the thing.
+    case "payIn": {
+      if (aim === undefined) return;
+      const price = walkPrice(aim.left, n);
+      if (price > port.purse()) return port.emit("crowd:dear", price, aim.uid);
+      if (keptOut(s, port, aim)) return port.emit("crowd:kept", 0, aim.uid);
+      if (price > 0) s.spentOnThem = (s.spentOnThem ?? 0) + price;
+      port.pay(price);
+      kit.runIn(aim.uid);
+      return;
+    }
     case "runAll": {
       const fit = kit.reached().filter((t) => kit.frightOf(t) >= shareUp(t.nerve, n));
       if (fit.length === 0) {
@@ -326,6 +361,16 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `${lead}all its Fright also lands to its right, and on past what breaks`;
     case "passBoth":
       return `${lead}all its Fright also lands on both sides, and on past what breaks`;
+    // As asked, 2026-12-24, in these words.
+    case "swap":
+    case "swapNear":
+      return `${who === "a thing" ? "a loose thing" : who} swaps places with whatever ran in last, which gets out ${ev === "swap" ? "halfway to" : `${num} short of`} breaking`;
+    // As asked, 2026-12-24, in fewer words: a face holds 108 letters. That it stops 1 short is in its numbers and their hovers.
+    case "stampede":
+      return `this turn, a burst frightens everything by ${k === 100 ? "its push" : share(k, "its push", "")}, and what got out loses its move`;
+    // As asked, 2026-12-24.
+    case "payIn":
+      return `pay ${who} 1 prize money for every ${num} Fright it still needs to break, and it walks into your cage`;
     case "runAll":
       return runsAt("every loose thing", k);
     case "scareRun":
@@ -359,6 +404,16 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `Nothing loose stands to the right of ${it}, so its Fright goes no further.`;
     case "crowd:noneBeside":
       return `Nothing loose stands beside ${it}, so its Fright goes no further.`;
+    case "crowd:noSwap":
+      return "Nothing in the cage can change places with it.";
+    case "crowd:stampede":
+      return "If the cage bursts this turn, its push frightens everything.";
+    case "crowd:tramples":
+      return `The burst frightens everything ${n}, up to 1 short of breaking, and what got out makes no move.`;
+    case "crowd:dear":
+      return `${it.charAt(0).toUpperCase()}${it.slice(1)} asks ${n} prize money, more than there is, and stays out.`;
+    case "crowd:kept":
+      return `Something keeps ${it} waiting, so it isn't paid.`;
     case "crowd:none":
       return "Nothing loose is frightened enough to run in.";
     default:
@@ -425,6 +480,17 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // Each thing far enough along, run in now (Last One In's worth for each): the lower the bar, the more it takes in.
     case "runAll":
       return fright(k.nerve * (1 - n / 100)) * FIGHT.loose;
+    // A big thing in for a small one: half a nerve more than the one let out, and better, that one is in again at a whisper.
+    case "swap":
+      return k.caged * fright(k.nerve);
+    case "swapNear":
+      return k.caged * (fright(k.nerve) + fright(k.nerve / 2 - n));
+    // On the turns the cage is short: its push on everything, and the hits of what got out.
+    case "stampede":
+      return (1 - FIGHT.holds) * (fright((n / 100) * CELL * k.push) * FIGHT.loose + FIGHT.hit * CELL);
+    // All it still needs, about half its nerve as the card is played, less what it asks for that.
+    case "payIn":
+      return Math.max(0, fright(k.nerve / 2) - MONEY_AT_TEN * walkPrice(k.nerve / 2, n));
     // Its Fright on the room, and once more where that runs one in.
     case "scareRun":
       return fright(n) * FIGHT.loose * (1 + FIGHT.later);
@@ -568,6 +634,7 @@ export const crowd: Family = {
     scareByLoose: "loose things",
     scareByGuests: "things that count as 2",
     scareByShut: "things in the cage",
+    stampede: "the push in the cage",
   } satisfies Partial<Record<PoolCardEv, ScalesCount>>,
   // Bring a Friend's thing, and then its class.
   joins: (ev, _k, q, last) =>
@@ -578,13 +645,28 @@ export const crowd: Family = {
   // Help Me Out down, in its card's words, as the screen says the probe's powers.
   shown: (s, _ctx, say) => {
     const on = s.fam?.crowd?.onRun ?? 0;
-    return { fight: on > 0 ? [say("barsOnRun", on)] : [], turn: [] };
+    const wild = stampedeNow(s);
+    return { fight: on > 0 ? [say("barsOnRun", on)] : [], turn: wild > 0 ? [say("stampede", wild)] : [] };
   },
+  refuse: (ev, { s }) => ((ev === "swap" || ev === "swapNear") && lastIn(s) === null ? NOBODY_TO_SWAP : null),
   // Special Guest, for the thing's chip and One More Thing's list (TT-0.4).
   marks: { names: [GUEST], on: (s, th) => (guestsOf(s, th.uid) > 0 ? [GUEST] : []) },
   at: {
     turnStart: ({ s }) => {
-      if (s.fam?.crowd !== undefined) s.fam.crowd.ran = 0;
+      if (s.fam?.crowd === undefined) return;
+      s.fam.crowd.ran = 0;
+      delete s.fam.crowd.stampede;
+    },
+    // Stampede: the push the cage burst with, on everything loose now, who got out among them, and those make no move.
+    burstOver: ({ s, port, ctx, kit, push, out }) => {
+      const on = stampedeNow(s);
+      if (on <= 0) return;
+      const n = Math.floor((push * on) / 100);
+      if (n > 0) {
+        port.emit("crowd:tramples", n);
+        for (const th of kit.loose()) frightenShort(s, port, ctx, th.uid, n);
+      }
+      for (const uid of out) kit.stop(uid);
     },
     played: ({ s }) => {
       if (s.fam?.crowd !== undefined) s.fam.crowd.shutIn = 0;

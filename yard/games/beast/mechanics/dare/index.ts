@@ -377,8 +377,8 @@ export type DareEnd = "won" | "lost" | "burst" | "held" | "either" | "open" | nu
 /** A dare's fate at this turn's end, from the cage's forecast (`endForecast`) and the panic in it. */
 function dareEnd(es: EncSim, d: OpenDare): DareEnd {
   const f = endForecast(es);
-  // A door that shuts on nobody judges no dare (cage/rules.ts `door`): SCP-2317 stays in (2026-12-24), or all of them slipped it.
-  if (f === null || f.press === "none" || f.press === "holds" || (f.press === "shut" && f.heads === 0)) return null;
+  // Nor does one that stays open (Foot in the Door). A door that shuts on nobody judges no dare (cage/rules.ts `door`): SCP-2317 stays in (2026-12-24), or all of them slipped it.
+  if (f === null || f.press === "none" || f.press === "holds" || f.press === "open" || (f.press === "shut" && f.heads === 0)) return null;
   if (f.heads === 0) return f.hold === null ? "burst" : "open";
   if (d.tight === true) return f.press === "shut" ? (f.spare <= d.bet ? "won" : "lost") : f.hold === null ? "burst" : "either";
   const met = d.clean === undefined ? f.counts >= d.bet : panicNow(es) === 0;
@@ -395,7 +395,7 @@ function dareEnd(es: EncSim, d: OpenDare): DareEnd {
  */
 function landsNow(es: EncSim): NonNullable<DareView["lands"]> {
   const f = endForecast(es);
-  if (f === null || f.heads === 0 || f.heads < es.enc.enemies.length) return "turn";
+  if (f === null || f.press === "open" || f.heads === 0 || f.heads < es.enc.enemies.length) return "turn";
   const last = lastFight(es);
   if (f.press === "shut") return last ? "now" : "fight";
   return f.hold === null ? "turn" : last ? "heldNow" : "heldFight";

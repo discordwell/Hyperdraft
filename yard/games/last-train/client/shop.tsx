@@ -19,7 +19,9 @@ import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import { TrainSaid, withFitting } from "./train-said.tsx";
 import { SHE_BUYS } from "../mechanics/road/shop.ts";
+import type { TrainCount } from "../mechanics/train/carriages.ts";
 import type { NeedSign } from "../mechanics/train/needs.ts";
 import { TrainBar } from "./chart.tsx";
 import { Clopper, SPENT_LINE } from "./clopper.tsx";
@@ -78,6 +80,7 @@ export function Shop(props: Props) {
   if (o === undefined || o.screen.view !== "fence") return <TrainBar model={m} send={props.send} />;
   const s = o.screen;
   const { gold } = o.run;
+  const count = pageObs(m)?.count;
   const key = (t: string, test: (a: Record<string, unknown>) => boolean): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === t && test(l.action.action as unknown as Record<string, unknown>))?.key ?? null;
   const L = shopLay(props.box, s.cards.length, s.relics);
   const needs = needsOf(m);
@@ -115,6 +118,7 @@ export function Shop(props: Props) {
           </div>
           {/* What she sells goes off to the right while the car is her deck's, and comes back as it was. */}
           <div inert={open !== null} data-goods="" style={{ position: "absolute", inset: 0, ...off(open !== null) }}>
+            <TrainSaid count={count} />
             <div {...his}>
               {L.rolls === null ? (
                 <div data-zone={ZONE.shop}>{cards}</div>
@@ -125,7 +129,7 @@ export function Shop(props: Props) {
               )}
               {s.relics.map((r, i) => {
                 const f = L.fittings[i]!;
-                return <FittingWare key={r.relic} relic={r} r={f.r} picture={f.picture} words={f.words} tag={f.price} price={r.price} gold={gold} actionKey={r.sold ? null : key("buyRelic", (a) => a["relic"] === r.relic)} sold={r.sold} px={f.px} phone={L.phone} />;
+                return <FittingWare key={r.relic} relic={r} count={count} r={f.r} picture={f.picture} words={f.words} tag={f.price} price={r.price} gold={gold} actionKey={r.sold ? null : key("buyRelic", (a) => a["relic"] === r.relic)} sold={r.sold} px={f.px} phone={L.phone} />;
               })}
               {L.purse !== null && <Balance r={L.purse} money={gold} />}
               {removal !== null ? (
@@ -251,13 +255,14 @@ function CardWare(props: { readonly face: CardFaceView; readonly needs: readonly
 }
 
 /** A fitting: its plate on the car's side, with the thing itself and its price at the left and its words beside them, read before it is bought. */
-function FittingWare(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly r: Rect; readonly picture: Rect; readonly words: number; readonly tag: { readonly x: number; readonly y: number }; readonly price: number; readonly gold: number; readonly actionKey: ActionKey | null; readonly sold: boolean; readonly px: { readonly name: number; readonly words: number }; readonly phone: boolean }) {
+function FittingWare(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly count: TrainCount | undefined; readonly r: Rect; readonly picture: Rect; readonly words: number; readonly tag: { readonly x: number; readonly y: number }; readonly price: number; readonly gold: number; readonly actionKey: ActionKey | null; readonly sold: boolean; readonly px: { readonly name: number; readonly words: number }; readonly phone: boolean }) {
   const { relic, r, picture, price, gold, phone, px } = props;
   const on = PLATE[phone ? "phone" : "desk"];
   const can = props.actionKey !== null;
   const page = { page: `r:${relic.relic}` };
-  const buy = useTip({ title: `Buy ${relic.name} for ${price}`, line: `Bolt this ${RELIC} on for the rest of the run.` }, page);
-  const short = useTip({ title: `${relic.name} costs ${price}`, line: `You have ${gold}.` }, page);
+  const says = (title: string, line: string): TipWords => withFitting({ title, line }, props.count, relic.relic);
+  const buy = useTip(says(`Buy ${relic.name} for ${price}`, `Bolt this ${RELIC} on for the rest of the run.`), page);
+  const short = useTip(says(`${relic.name} costs ${price}`, `You have ${gold}.`), page);
   const place = `relic:${relic.relic}`;
   if (props.sold) return <Sold name={relic.name} at={place} x={r.x + props.tag.x} y={r.y + props.tag.y} />;
   const inside = (

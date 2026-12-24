@@ -77,7 +77,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
         <Piles m={props.m} reduced={props.reduced} />
         {!starless && (
           <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" data-ticks={fills} role="img" aria-label={label} style={{ position: "absolute", left: 0, bottom: 45, width: 56, height: 56, pointerEvents: "auto" }}>
-            <EnergyBurst size={58} value={pv.energy} per={per} store={store} />
+            <EnergyBurst size={58} value={pv.energy} per={per} store={store} money={gold} />
           </span>
         )}
         <div className="enc-beside" style={{ position: "absolute", left: 0, right: 0, bottom: pv.exhausted.length > 0 ? 200 : pv.discard.length > 0 ? 152 : 104, display: "flex", flexDirection: "column-reverse", alignItems: "stretch", gap: 4 }}>

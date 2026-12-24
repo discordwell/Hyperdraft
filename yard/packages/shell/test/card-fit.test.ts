@@ -6,7 +6,7 @@
 // browser: gfx/input/fill.spec.ts and gfx/input/names.spec.ts; the titles as drawn, gfx/input/titles.spec.ts.
 
 import { describe, expect, it } from "vitest";
-import { ART_STEPS, TEXT_LAST, TEXT_SIZES, WORDS_PAST_FIT, fitText, nameFits, windowGap, wordsFit, wordsPast } from "../src/ui/card/Card.tsx";
+import { ART_STEPS, TEXT_LAST, TEXT_SIZES, WORDS_PAST_FIT, fitText, linesOf, nameFits, windowGap, wordsAt, wordsFit, wordsPast } from "../src/ui/card/Card.tsx";
 
 type Rect = { left: number; right: number; top: number; bottom: number; width: number; height: number };
 const rect = (left: number, top: number, width: number, height: number): Rect => ({ left, top, width, height, right: left + width, bottom: top + height });
@@ -285,5 +285,33 @@ describe("the least size a face's words are kept at", () => {
     // 90 px across at 11 in 86, and 82 at 10; then 98 at the smallest.
     expect(fitOf(line(8.2), 97, cut(43), TEXT_SIZES, undefined, TEXT_LAST)).toEqual({ px: 10, window: 43, fits: true });
     expect(fitOf(line(10.9), 97, cut(43), TEXT_SIZES, undefined, TEXT_LAST)).toEqual({ px: 9, window: 43, fits: false });
+  });
+});
+
+/** A stand-in for a face of 154 px whose first thing has these boxes, each as many times as wide as its letters are tall; past the face, they break into a line each. */
+function face(parts: readonly number[]): { readonly text: HTMLElement; readonly first: () => number } {
+  let first = 0;
+  const boxes = (): Rect[] => {
+    const wide = parts.reduce((a, b) => a + b, 0) * first > 154;
+    return parts.map((w, i) => (wide ? rect(0, i * 1.1 * first, w * first, 1.2 * first) : rect(parts.slice(0, i).reduce((a, b) => a + b, 0) * first, 0, w * first, 1.2 * first)));
+  };
+  const words = { querySelector: (s: string) => (s === ".card-first" ? { textContent: "Guard hits", getClientRects: boxes } : null), getBoundingClientRect: () => rect(0, 0, 154, 60), offsetHeight: 60 };
+  const text = {
+    ...WHOLE, clientWidth: 154, scrollWidth: 154, offsetWidth: 154, firstElementChild: words, querySelector: words.querySelector, toggleAttribute: () => undefined,
+    style: { fontSize: "", setProperty: (_: string, v: string) => (first = parseFloat(v)) }, getBoundingClientRect: () => rect(0, 0, 154, 60),
+    ownerDocument: { createRange: () => ({ selectNodeContents: () => undefined, getClientRects: () => [] }) },
+  };
+  return { text: text as unknown as HTMLElement, first: () => first };
+}
+
+describe("the first thing a card does", () => {
+  it("is as large as it may be where a word in it is explained: two boxes side by side are one line", () => {
+    expect(wordsAt(face([2.1, 1.7]).text, 17, 24 / 17)?.first).toBe(24);
+    // Wider than the face at that size, it breaks, and steps down until it stands on one.
+    expect(wordsAt(face([4, 3]).text, 17, 24 / 17)?.first).toBe(21.1);
+  });
+  it("a larger number and a raised sign are on the line of their words, and a word under them is not", () => {
+    const line = [{ top: 805, bottom: 829 }, { top: 799, bottom: 834 }, { top: 796, bottom: 806 }];
+    expect([linesOf([]), linesOf(line.slice(0, 1)), linesOf(line), linesOf([...line, { top: 828, bottom: 844 }])]).toEqual([0, 1, 1, 2]);
   });
 });

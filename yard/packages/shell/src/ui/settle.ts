@@ -31,7 +31,8 @@
 // A page that is only read, whose way on puts it away and does nothing else (`data-only-read`), goes at any press made once
 // it is drawn, but for his last one made twice, which would put it away unseen. Regression (2026-12-24, the published Beast
 // on a phone): GO ON, over the whole page, came up under the press on CONTINUE before it, and a page that draws slowly
-// counted its half second from late: presses 1.5 and 4 s after it had come went nowhere.
+// counted its half second from late: presses 1.5 and 4 s after it had come went nowhere. A key's press is held to the same,
+// and to nothing else here: it goes to the control that has the focus, wherever that has come up.
 
 /** How soon after a press a second one is that press made twice, in ms. */
 const TWICE_MS = 300;
@@ -93,6 +94,13 @@ export class Settling {
     if (!again && ((read && at - this.went < TWICE_MS) || !this.settled(control, at, under, read))) return false;
     this.taken = control;
     this.last = turns === null ? null : { name: turns, at };
+    return true;
+  }
+
+  /** Whether a key's press at `at` goes to `control`, which has the focus; `read`: it is only read. */
+  keys(control: Standing, at: number, read: boolean): boolean {
+    if (read && (at - this.went < TWICE_MS || !this.settled(control, at, true, true))) return false;
+    this.went = at;
     return true;
   }
 
@@ -163,6 +171,12 @@ export function wouldTake(s: Settling, target: Element | null, at: number): bool
 export function clickSettled(s: Settling, target: EventTarget | null, at: number): boolean {
   const el = target instanceof Element ? target.closest<HTMLElement>(MOVES) : null;
   return el === null || el.closest(EXEMPT) !== null || s.clicks(el, at);
+}
+
+/** Whether the click a key makes on `target` at `at` goes there. */
+export function keySettled(s: Settling, target: EventTarget | null, at: number): boolean {
+  const el = target instanceof Element ? target.closest(MOVES) : null;
+  return el === null || s.keys(el, at, el.matches(ONLY_READ));
 }
 
 /** Whether a press on `target` at `at` goes where it landed: always where it landed on no such control. `last`: where on the page he pressed before. */

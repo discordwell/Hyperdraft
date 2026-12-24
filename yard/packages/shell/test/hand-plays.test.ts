@@ -137,6 +137,11 @@ describe("a card of the hand", () => {
     expect([over(350, 292), over(350, 284), over(350, 283)]).toEqual(["car", "car", TABLE]);
     expect([over(408, 350), over(413, 350)]).toEqual(["car", "next"]);
     expect(spotUnder(two.map((s) => ({ ...s, near: 0 })), HAND, GROUND, 350, 292)).toBe(TABLE);
+    // The place's own word on how far, however large the card is that nearly reaches it.
+    expect([284, 283].map((y) => spotUnder(two, HAND, GROUND, 350, y, null, 80))).toEqual(["car", TABLE]);
+    // Between a full one and a free one, as near to both.
+    const [full, free] = [{ ...two[0]!, does: { t: "shut", word: "FULL" } }, two[1]!] as const;
+    for (const order of [[full, free], [free, full]] as const) expect(spotUnder(order, HAND, GROUND, 410, 350)).toBe("next");
   });
 
   // The owner, 2026-12-24 (brief 5.148): it is its own middle that is over a place, and a place it nearly reaches takes it.

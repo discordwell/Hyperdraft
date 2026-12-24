@@ -7,9 +7,11 @@
 // scroll's (`pan-x pan-y`): WebKit's touches cannot be sent for real, so there its rule is read; Chromium's are real
 // touches through the DevTools protocol (gfx/input/finger.ts). The store's rules are test/drag-touch.test.ts.
 
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
 import { ACT_MS, centre, fightWhere, finger, moveOn, opened, openTip, revision, view } from "./finger.ts";
+import { holding } from "../holding.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page drags nothing");
 
@@ -28,6 +30,11 @@ const draggable = (): Drag | null => {
 /** The page's fingers moved from `a` to `b` in steps, as a hand does. */
 async function slide(f: Awaited<ReturnType<typeof finger>>, a: Point, b: Point, steps = 12): Promise<void> {
   for (let i = 1; i <= steps; i++) await f.move({ x: a.x + ((b.x - a.x) * i) / steps, y: a.y + ((b.y - a.y) * i) / steps });
+}
+/** A card brought from `a` over `b`: the finger goes there, and on to where the card's own middle lies over it, which decides. */
+async function bring(page: Page, f: Awaited<ReturnType<typeof finger>>, a: Point, b: Point): Promise<void> {
+  await slide(f, a, b);
+  await f.move(await holding(page, b));
 }
 
 test("every card a legal action drags takes no pan of the browser's, and the page only its own scroll's", async ({ page }) => {
@@ -62,7 +69,7 @@ test("a finger's drag lays the card, and the page neither scrolls nor zooms unde
   const from = await centre(page, drag.from);
   const to = await centre(page, drag.to);
   await f.down(from);
-  await slide(f, from, to);
+  await bring(page, f, from, to);
   await expect(page.locator("[data-drag-ghost]"), "the card lifted under the finger").toHaveCount(1);
   expect(await view(page)).toEqual(still);
   await f.up();
@@ -108,7 +115,7 @@ test("a drag the browser takes away springs the card back and plays nothing", as
   expect(await revision(page), "nothing played").toBe(before);
   // The next drag works as the first.
   await f.down(from);
-  await slide(f, from, to);
+  await bring(page, f, from, to);
   await f.up();
   await expect.poll(() => revision(page), { message: `${drag.key} laid by the next drag`, timeout: ACT_MS }).toBeGreaterThan(before);
 });
@@ -219,7 +226,7 @@ test.describe("on a phone, a hand wider than its row", () => {
     const f = await finger(page, browserName);
     const before = await revision(page);
     await f.down(drag!.start);
-    await slide(f, drag!.start, drag!.end);
+    await bring(page, f, drag!.start, drag!.end);
     await expect(page.locator("[data-drag-ghost]"), "the card lifted under the finger").toHaveCount(1);
     await f.up();
     await expect.poll(() => revision(page), { message: `${drag!.key} played by the drop`, timeout: ACT_MS }).toBeGreaterThan(before);

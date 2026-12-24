@@ -35,10 +35,12 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** The fight a boss of the second act has to himself. */
+const roomOf = (key: string): string => fightsIn("boss").find((x) => (x.foes as readonly string[]).includes(key))!.id;
 type Page = readonly [w: number, h: number, form: "desk" | "phone"];
 const DESK: Page = [1728, 934, "desk"], PHONE: Page = [844, 390, "phone"];
 /** The Work that wins a fight, played on a page of `w` by `h`: what each frame of it draws, one every `step` ms, and its cues. */
-function wins(foes: readonly FoePut[], row: Row, [w, h, form] = DESK, { hard = false, room, step: apart = 10 }: { readonly hard?: boolean; readonly room?: CaseId; readonly step?: number } = {}) {
+function wins(foes: readonly FoePut[], row: Row, [w, h, form] = DESK, { hard = false, room, step: apart = 10 }: { readonly hard?: boolean; readonly room?: string; readonly step?: number } = {}) {
   const f = foeFight(foes, row, { lit: true, len: 5, hard, ...(room === undefined ? {} : { room }) }), from: DelveState = { inner: f.s, row: f.uids.flatMap((uid, at) => (uid === null ? [] : [{ uid: uid as unknown as number, at }])) };
   const r = engine.step(from, KEY.work);
   if (!r.ok) throw new Error(r.reason);
@@ -111,7 +113,7 @@ describe("whoever falls last", () => {
 
   // Regression (films of both games, 2026-12-24): the Mason fell at the left of the page and lay at the right of the next one, the Adder coiled
   // up as it turned, and each of them lay lower there, or smaller. As asked: "He lies where he fell", "The shape it fells into stays".
-  it.each([["tor", IDS.tor], ["adder", IDS.adder], ["badger", IDS.badger], ["maren"], ["toad"], ["geode"]] as const)("lies on the page after the fight where his fall left him, as large and in the same shape, a boss too: %s", (key, room = fightsIn("boss").find((x) => x.foes.includes(key))!.id) => {
+  it.each([["tor", IDS.tor], ["adder", IDS.adder], ["badger", IDS.badger], ["maren", roomOf("maren")], ["toad", roomOf("toad")], ["geode", roomOf("geode")]] as const)("lies on the page after the fight where his fall left him, as large and in the same shape, a boss too: %s", (key, room) => {
     for (const page of [DESK, PHONE]) {
       const { frames, lies, there, his, unit, foot } = wins([{ key, hp: 2 }], ["pick"], page, { room, step: 40 }), left = cellsOf(frames.at(-2)!.drawn, unit), after = [...cellsOf(his, unit)];
       expect(after.length).toBeGreaterThan(200);
@@ -123,7 +125,7 @@ describe("whoever falls last", () => {
 
   // Regression (each boss's end filmed, 2026-12-24): the card used up in the last blow stood in its block for two seconds and a half, till he lay. As asked: "The spent card goes with its blow".
   it("lets the card used up in the blow go as that is done, beside a boss's fall, which keeps its time", () => {
-    const { seen, over } = wins([{ key: "maren", hp: 2 }], ["cavein"], DESK, { room: fightsIn("boss").find((x) => x.foes.includes("maren"))!.id }), fell = cueOf(seen, BOSS_FALLS), card = seen.find((c) => c.t >= fell && c.beats.some((b) => b.beat === "card"))!;
+    const { seen, over } = wins([{ key: "maren", hp: 2 }], ["cavein"], DESK, { room: roomOf("maren") }), fell = cueOf(seen, BOSS_FALLS), card = seen.find((c) => c.t >= fell && c.beats.some((b) => b.beat === "card"))!;
     expect(card.t - fell).toBeLessThan(700);
     expect(over - fell).toBeGreaterThan(2300);
   });

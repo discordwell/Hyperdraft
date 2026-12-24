@@ -95,6 +95,7 @@ export const at = {
   beforeLoud: run("beforeLoud"),
   lifted: run("lifted"),
   afterNoise: run("afterNoise"),
+  ranIn: run("ranIn"),
   played: run("played"),
   aim: run("aim"),
   again: run("again"),
@@ -103,6 +104,7 @@ export const at = {
   door: run("door"),
   out: run("out"),
   burst: run("burst"),
+  burstOver: run("burstOver"),
   held: run("held"),
   turnEnd: run("turnEnd"),
   overnight: run("overnight"),
@@ -110,6 +112,9 @@ export const at = {
   dared: run("dared"),
   prized: run("prized"),
   hyped: run("hyped"),
+  /** A card's Loud with every family's lift (`loud`) and nothing that hushes it, and what every hush (`hush`) leaves of it. */
+  full: lift,
+  hush,
   /** A card's Loud: every family's lift (`loud`), then every hush (`hush`), so a hush holds against every lift. */
   loud: (p: Omit<Parameters<NonNullable<Points["loud"]>>[0], "n">, start: number): number => hush(p, lift(p, start)),
   room: fold("room", "room"),

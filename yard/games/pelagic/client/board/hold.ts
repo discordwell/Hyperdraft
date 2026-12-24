@@ -2,6 +2,7 @@
 // defenders move to block them"; "when you drag your fish down you see two green buttons"): over the attack zone it
 // attacks, behind Maren it waits, in a strike's way it guards, over the seabed it eats. The
 // places meet: over a gap the last one stands until another is nearer, so nothing on the stage flinches as she crosses.
+// Over clear water, far from all of them, it is in none, and let go there it goes home.
 
 import type { OrderChoice } from "../shape.tsx";
 import { sameOrder } from "../turn.tsx";
@@ -9,6 +10,7 @@ import type { Fish } from "./board.ts";
 import type { Pt } from "./measure.ts";
 import { nearWay, ofZone } from "./measure.ts";
 import type { Scene } from "./scene.ts";
+import { guardSpot } from "./stand.ts";
 
 /** How far out of a place a fish may be let go and still be put in it, in the stage's units. */
 const REACH = 64;
@@ -35,18 +37,29 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finge
   const rect = (l: number, t: number, r: number, b: number): number => Math.hypot(Math.max(l - p.x, 0, p.x - r), Math.max(t - p.y, 0, p.y - b));
   const put = (order: OrderChoice, d: number, hold = 16): void => void list.push({ order, d: d - (cur !== null && sameOrder(cur, order) ? hold : 0) });
   const may = (o: OrderChoice): boolean => sameOrder(f.order, o) || s.may(f.id, o);
-  put({ kind: "s" }, rect(m.zone.l - 10, -80, m.W + 80, m.zone.b + 8));
+  // Of a hunter that is several bodies, over one of them it strikes that one. It goes for that one still where it is only
+  // moved about before them, till it is held over the hunter's own.
+  const over = s.board.kin.filter((k) => k.part && k.dies !== "now").flatMap((k) => {
+    const a = s.actor(k.fig);
+    const d = a === undefined ? Infinity : rect(a.x - a.w * 0.5, a.y - a.h * 0.5, a.x + a.w * 0.5, a.y + a.h * 0.5);
+    return d < 26 ? [{ at: k.uid, d }] : [];
+  }).sort((x, y) => x.d - y.d)[0];
+  const keeps = over === undefined && told.kind === "s" && told.at !== undefined && p.x < m.zone.r ? { at: told.at } : {};
+  put({ kind: "s", ...keeps }, rect(m.zone.l - 10, -80, m.W + 80, m.zone.b + 8));
+  if (over !== undefined) put({ kind: "s", at: over.at }, -200);
   put({ kind: "w" }, Math.min(rect(-80, -80, m.wait.x + m.wait.rx - 4, m.H + 80), Math.hypot((p.x - m.maren.x + 10) / 1.12, p.y - m.maren.y) - 96));
-  const ways = [...s.lanes.values()].filter((l) => p.x >= m.maren.x + 96 && p.x <= l.way.way.pts[0]!.x + 90).map(({ way: { lane, way, wide } }) => ({ lane, off: nearWay(way, p), half: wide * 0.5 }));
+  const ways = [...s.lanes.values()].filter((l) => p.x >= m.maren.x + 96 && p.x <= l.way.way.pts[0]!.x + 90).map(({ way: l }) => { const q = guardSpot(l, 0, 1, m); return { lane: l.lane, off: nearWay(l.way, p), half: l.wide * 0.5, on: Math.hypot(q.x - p.x, q.y - p.y) < 20 }; });
   // Where two lie over each other it is in the one whose middle is nearest, and the last one holds it less, least on a phone, where they cross; one that will not
   // come is never before one that will.
   const middle = Math.min(...ways.filter((w) => (w.lane.comes || w.lane.hidden) && w.off <= w.half).map((w) => w.off));
+  // Of seven strikes two cross where the shield of one is drawn: on a shield it is that strike it is let go at, whichever it guarded before.
+  const onShield = ways.some((w) => w.on && w.off <= middle);
   for (const { lane, off, half } of ways)
-    put({ kind: "g", guards: lane.ref }, Math.max(0, off - half, off - middle) - (lane.ref === "h" && p.x > m.zone.r + 134 ? 2 : 0) + (lane.comes || lane.hidden ? 0 : 6), middle < Infinity ? (m.phone ? 2 : 6) : 16);
+    put({ kind: "g", guards: lane.ref }, Math.max(0, off - half, off - middle) - (lane.ref === "h" && p.x > m.zone.r + 134 ? 2 : 0) + (lane.comes || lane.hidden ? 0 : 6), onShield ? 0 : middle < Infinity ? (m.phone ? 2 : 6) : 16);
   const down = rect(m.bed.l, m.bed.t, m.bed.r, m.H + 80);
   put({ kind: "e" }, down);
   // The attack holds nobody who has left its zone for the middle of a strike: of five strikes the first runs close under it.
-  const out = cur?.kind === "s" && list.some((x) => x.order.kind === "s" && x.d > -16) && list.some((x) => x.order.kind === "g" && x.d <= 0);
+  const out = over === undefined && cur?.kind === "s" && list.some((x) => x.order.kind === "s" && x.d > -16) && list.some((x) => x.order.kind === "g" && x.d <= 0);
   const best = (out ? list.filter((x) => x.order.kind !== "s") : list).sort((a, b) => a.d - b.d)[0]!;
   if (best.d > REACH) return null;
   return may(best.order) ? { order: best.order, side, does: null } : null;
