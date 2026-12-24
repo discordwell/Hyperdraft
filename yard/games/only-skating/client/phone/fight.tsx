@@ -122,8 +122,8 @@ const SKATE_W = 190, SKATE_H = 40;
  * the Kick's Bailiff's one); and where it stands across: over his head, moved inside his part where that is wide enough.
  */
 const LEAST_OVER = 0.62;
-function overAt(f: Pick<FightLayout["foes"][number], "plate" | "intent">, wide: number, k: number): { readonly x: number; readonly of: number; readonly wide: number } {
-  const of = clamp((f.plate.w + PHONE.gap) / Math.max(1, wide * k), LEAST_OVER, 1), w = wide * k * of;
+function overAt(f: Pick<FightLayout["foes"][number], "plate" | "intent">, /** How wide it is, drawn at so much of its size. */ wide: (of: number) => number, k: number): { readonly x: number; readonly of: number; readonly wide: number } {
+  const of = clamp((f.plate.w + PHONE.gap) / Math.max(1, wide(1) * k), LEAST_OVER, 1), w = wide(of) * k;
   return { of, wide: w, x: f.intent.ends === true ? f.intent.x + OVER_HEAD.half - w / 2 : f.intent.starts === true ? f.intent.x - OVER_HEAD.half + w / 2 : w > f.plate.w ? f.intent.x : Math.round(clamp(f.intent.x, f.plate.x + w / 2, f.plate.x + f.plate.w - w / 2)) };
 }
 
@@ -323,7 +323,7 @@ export function PhoneFight(props: Props) {
   const crowded = foes.length >= CROWDED, high = crowded ? OVER_HEAD.crowd : OVER_HEAD.splash, deed = (OVER_HEAD.deed * high) / OVER_HEAD.splash;
   const does = new Map(foes.map((e) => {
     const uid = e.uid as number, f = placeOf(l, uid), intent = overHead(e, enc, { costs, lost });
-    return [uid, { intent, f, ...overAt(f, overWide(intent, costs.blows.get(uid), stops.has(uid), high, deed), l.u) }] as const;
+    return [uid, { intent, f, ...overAt(f, (of) => overWide(intent, costs.blows.get(uid), stops.has(uid), high * of, deed * of), l.u) }] as const;
   }));
   const rows = rowsApart([...does].map(([uid, d]) => ({ uid, x: d.x, foot: d.f.intent.y, wide: d.wide, high: high * d.of * l.u, from: 0 })), box.size.w - PHONE.gap, OVER_HEAD.gap);
   const asksOver = (uid: number): CSSProperties | null => asksAt({ x: rows.get(uid)!, y: l.foes.find((x) => x.uid === uid)!.intent.y }, box.size.w);
@@ -444,7 +444,7 @@ export function PhoneFight(props: Props) {
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} takes={mark(DROP.thing)} phone />}
-      {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} paid={m.paid ?? null} named={(m.comes ?? null) !== null} phone />}
+      {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} paid={m.paid ?? null} named={(m.comes ?? null) !== null} hard={o.run.difficulty === "hard"} phone />}
       <div style={aside ? { ...ASIDE, opacity: 0 } : ASIDE}>
         {mech !== null && dealt && <NextIn line={mech.line} room={PHONE_NEXT} phone style={{ left: foesPart(box.size.w).from - PHONE.gap, top: Math.max(TOP.foot, fresh && trick !== null ? saidOn(trick, box, l).foot : 0) + 2, transform: "translateX(-100%)" }} />}
       </div>

@@ -268,6 +268,22 @@ describe("the fight's set", () => {
       if (set.perches.length > 0) expect(perched + fights.filter((kinds) => perchOf(phone.box, kinds.map((enemy, i) => ({ uid: i + 1, enemy })), place) !== null).length, place).toBeGreaterThan(0);
     });
 
+  // Lord Alabaster comes with two Attendants, loses them and calls others: his step is under him all that time. (His body out of
+  // a file had no room over its head on it, so he stood before it, and alone half beside it.)
+  it("keeps Lord Alabaster on his own step, whoever stands with him", () => {
+    const sizes = [[1728, 934], [1440, 900], [1280, 720]] as const;
+    for (const [place, lord] of [["pool", "lord"], ["hung", "lord_collection"], ["deep", "lord_deep"]] as const)
+      for (const beside of place === "pool" ? [0, 1, 2] : [0])
+        for (const [w, h] of sizes) {
+          const b = boxFor({ w, h }, "desk");
+          if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+          const l = layoutOf(b.box, [...Array.from({ length: beside }, () => "deep_attendant"), lord].map((enemy, i) => ({ uid: i + 1, enemy })), place);
+          const [step] = SET[place].perches, he = l.foes.at(-1)!, at = `${lord} with ${beside} beside him at ${w} by ${h}`;
+          expect(Math.abs(he.feet.x - (l.stage.x + step!.x * l.stage.w)), at).toBeLessThanOrEqual(1);
+          expect(Math.abs(contact(he) - (l.stage.y + step!.y * l.stage.h)), at).toBeLessThanOrEqual(1.5);
+        }
+  });
+
   // T7 r5 integrator: three crawlers leave Scuff the tallest, and the stage draws her picture about 0.92 of her layout
   // height, so at the old least share (0.22) the gate read her at 20.2% of the screen against its 20.8%. A small crowd's
   // tallest is drawn at 0.23 of the box at least, which the stage's trim keeps over the check's line.
