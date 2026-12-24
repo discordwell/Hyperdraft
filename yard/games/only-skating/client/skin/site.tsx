@@ -75,19 +75,10 @@ const COMING: Now<never> = { it: null, lost: false };
 const settled = (part: Later<unknown>): boolean => part.now().it !== null || part.now().lost;
 
 /**
- * How much longer than for its place a fight waits for the bodies in it, ms: while those are read that are here, which takes a
- * phone a second or two. One whose file comes over the line and not out of what the browser has kept, which `LINE_MS` tells
- * apart, is not waited for: whose it is stands as he is drawn in code.
+ * How long the page before a fight stands for what is in it, ms, from the press on: a slow line brings a body in ten seconds and more, and
+ * nobody looks at a page that long. By then the fight opens, and whoever's body is not here comes into it as it comes (skin/theatre.tsx `makeCast`).
  */
-const BODIES_MS = 4000, LINE_MS = 600, LOOK_MS = 100;
-async function longEnough(): Promise<void> {
-  const until = performance.now() + BODIES_MS;
-  // Seen twice: a page that stood still for a while has a file here that it has not been told of.
-  for (let seen = 0; seen < 2 && performance.now() < until; ) {
-    await new Promise((r) => setTimeout(r, LOOK_MS));
-    seen = CITY.now().it!.onTheLine() > LINE_MS ? seen + 1 : 0;
-  }
-}
+const BODIES_MS = 6000;
 const PLACES = new Map<string, Later<unknown>>();
 /**
  * What the fight that begins at a spot waits for: its set, where the spot has one, and the bodies in it, hers, those of
@@ -99,10 +90,11 @@ function placeOf(id: SpotId | null, standing: readonly BodyId[]): Later<unknown>
   if (known !== undefined) return known;
   if ((set === null || settled(set)) && all.every((b) => settled(bodyOf(b)))) return set;
   const place = later<unknown>(async () => {
+    const opens = new Promise((r) => setTimeout(r, BODIES_MS));
     // One after another, hers first: side by side on a slow line, none would be here before the last is.
     const bodies = wantBodies(all);
     if (set !== null && !(await set.want())) throw new Error("its set did not come");
-    await Promise.race([bodies, longEnough()]);
+    await Promise.race([bodies, opens]);
     return true;
   }, []);
   PLACES.set(under, place);
