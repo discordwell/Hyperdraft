@@ -107,9 +107,9 @@ export const isDigger = (card: string, data: CourseCardData, r: WorkRules): bool
 /** The ops a digger fires as it digs (S31: Rock Drill's), after its dig; the Work fires them as a card's ops. */
 export const faceOps = (data: CourseCardData): readonly CourseOp[] => data.onFace ?? [];
 
-/** How often a card that digs does what it does on any other block too: once for each that the cards left in the hand give (`digHits`, Elbow Grease), copies added. */
-export const hitsWithDig = (x: Pick<WorkCtx, "port" | "w" | "r">): number =>
-  leftInHand(x).filter((h) => !h.junk).reduce((n, h) => n + x.r.data(h.card).ops.reduce((m, op) => m + (op.op === "digHits" ? stepsAt(op.n, h.tier) : 0), 0), 0);
+/** The cards left in the hand by which a card that digs does what it does on any other block too, one entry for each time (`digHits`, Elbow Grease). */
+export const hitsWithDig = (x: Pick<WorkCtx, "port" | "w" | "r">): readonly number[] =>
+  leftInHand(x).flatMap((h) => (h.junk ? [] : x.r.data(h.card).ops.flatMap((op) => (op.op === "digHits" ? new Array<number>(stepsAt(op.n, h.tier)).fill(h.uid) : []))));
 
 /** Whether a Muffle to its left quiets the firing card's digs this Work (`muffle`, work.ts). */
 const quietHere = (x: FireCtx): boolean => x.b >= 0 && x.w.quiet[x.b] === true;

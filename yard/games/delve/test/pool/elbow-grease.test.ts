@@ -13,7 +13,7 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import { digAt, magnitudeAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { cardText } from "../../mechanics/course/words.ts";
-import { courseIn, edit, read } from "../helpers/course-fixture.ts";
+import { courseIn, edit, flat, read } from "../helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row, Thing } from "../helpers/foe-fight.ts";
 import { asShown, foeFight } from "../helpers/foe-fight.ts";
 
@@ -61,6 +61,17 @@ describe("Elbow Grease", () => {
     expect(turn(hold(["pick"], ["grease"]))).toEqual({ dug: 0, hits: [M(1)] });
     // The seam is empty: the Pick hits as on any block.
     expect(turn(hold(last("pick"), ["grease"], { ore: 0 }))).toEqual({ dug: 0, hits: [M(1)] });
+  });
+
+  // The page plays each of these as an act of its own: she turns from the rock and strikes.
+  it("each time it hits is told apart from the dig, within the one fire, by the card in the hand that has it do so", () => {
+    const f = hold(last("pick"), ["grease", { kind: "grease", tier: 2 }]);
+    const [pick, one, two] = f.uids.filter((u) => u !== null);
+    const p = preview(game, f.s, f.payload)!;
+    expect(p.fires.map((x) => [x.uid, x.times, x.by])).toEqual([[pick, 1, undefined], [pick, 1, one], [pick, 1, two], [pick, 1, two]]);
+    expect(p.dealt.map((d) => d.fire)).toEqual([1, 2, 3]);
+    const said = flat(p.events).flatMap((e) => (e.e === "mech" && (e.ev === "dug" || e.ev === "acted") ? [e.ev === "dug" ? "dug" : e.told] : []));
+    expect(said).toEqual(["dug", ...Array(3).fill("Block 5: Pick still hits, by Elbow Grease.")]);
   });
 
   it("is in no row: the search never lays it, and a press on it says why", () => {

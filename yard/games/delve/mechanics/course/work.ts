@@ -631,7 +631,11 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
       if (s.under === true) return;
       fireOps(faceOps(s.data), at(null, false), null, b, end, tier);
       // Elbow Grease (2026-12-24): it digs, and does what the dig is in place of too.
-      for (let k = hitsWithDig(x); k > 0; k--) fireOps(s.data.ops, at(null, false), null, b, end, tier);
+      for (const by of hitsWithDig(x)) {
+        if (port.over()) return;
+        port.acts(b, s.uid, tier, times, by);
+        fireOps(s.data.ops, at(null, false), null, b, end, tier);
+      }
       return;
     }
     if (s.under === true) return fireOps(s.data.ops.filter(digsAnywhere), at(s.built, false), s.built, b, end, tier);
