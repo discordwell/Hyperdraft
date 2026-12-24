@@ -79,7 +79,7 @@ describe("the title on a phone", () => {
 
   it("fits its menu under its title at every phone size, with a run to continue or a run to look back on", () => {
     for (const f of phones())
-      for (const rows of [3, 4]) {
+      for (const rows of [4, 5]) {
         const size = phoneTitleSize(f.size.h, rows, 96);
         expect(column(size, rows), `${rows} rows at ${f.size.w}x${f.size.h}`).toBeLessThanOrEqual(f.size.h);
         expect(size).toBeGreaterThanOrEqual(TITLE_PHONE.least);

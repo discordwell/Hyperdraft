@@ -37,7 +37,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "miss", name: "Miss", kind: "keyword", glyph: "miss", short: "An Attack card drawn while Drunk may miss: it deals no damage this turn, does the rest of its text, and can still be spent.", forms: ["miss", "misses", "missed"], rules: [167, 165, 171] },
   { id: "dead-symbols", name: "Dead symbols", kind: "keyword", glyph: "dead", short: "A card drawn while Drunk may show no symbols this turn: it cannot be spent, but can still be played.", forms: ["dead symbols", "dead"], rules: [168, 165, 171] },
   { id: "scry", name: "Scry", kind: "keyword", glyph: "eye", canonical: "scry", short: "Reveal the next N unseen cards of your draw pile at once, then order them and your window, discarding any. A short draw pile shuffles your discard pile in.", forms: ["Scry", "scry", "scries", "scried"], rules: [86, 87, 90] },
-  { id: "window", name: "Window", kind: "keyword", glyph: "eye", short: "The cards on top of your draw pile you have seen, in order. You draw from its front.", forms: ["window"], rules: [85, 88, 89] },
+  { id: "window", name: "Window", kind: "keyword", glyph: "window", short: "The cards on top of your draw pile you have seen, in order. You draw from its front.", forms: ["window"], rules: [85, 88, 89] },
   { id: "fill", name: "Fill", kind: "keyword", short: "Fill N puts N wilds on the case at once.", forms: ["Fill(?= (?:\\d|N\\b))"], rules: [38] },
   { id: "temporary", name: "Temporary", kind: "keyword", canonical: "temporary", short: "A card added to your hand for this case only. It is never drawn, so never Paired.", forms: ["temporary"], rules: [144] },
   { id: "draw", name: "Draw", kind: "keyword", canonical: "draw", short: "Take the next card of your draw pile into the right end of your hand. You draw 5 as your turn starts.", forms: ["Draw", "draws?", "drew", "drawn"], rules: [13, 14, 18, 19, 20] },
@@ -68,7 +68,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "optional-step", name: "Optional step", kind: "term", glyph: "first", short: "A step beside the case that pays something small when it fills. It takes what the case has no use for. Press it, or drop a card on it, and it goes first.", forms: ["optional steps?"], rules: [41, 42, 43] },
   { id: "rewrite", name: "Rewrite", kind: "term", glyph: "rewrite", short: "Replaces an unfilled step with another, keeping its progress.", forms: ["Rewrite", "Rewrites", "Rewritten"], rules: [44, 45, 142] },
   { id: "on-fill", name: "On-fill", kind: "term", short: "What a step does the moment it fills: enemies flee or arrive, a wave comes in, a step is Rewritten, or a move changes.", forms: ["on-fill"], rules: [138, 139] },
-  { id: "passed", name: "Passing by fighting", kind: "term", glyph: "folder", short: "Clear an ordinary case's room with no wave left to come and it closes, with the same rewards. Elite and boss cases send their last wave again.", forms: ["passed", "Passing by fighting"], rules: [181, 182] },
+  { id: "passed", name: "Passing by fighting", kind: "term", glyph: "rout", short: "Clear an ordinary case's room with no wave left to come and it closes, with the same rewards. Elite and boss cases send their last wave again.", forms: ["passed", "Passing by fighting"], rules: [181, 182] },
   { id: "victory", name: "Victory", kind: "term", short: "The case closes the moment its last step fills, everyone in it is beaten, or the elite or boss its last beat asks for is down. Nothing happens after.", rules: [39, 194, 40] },
 
   // Enemies and the room
@@ -78,7 +78,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "wave", name: "Wave", kind: "term", glyph: "arrive", short: "A group of a case's enemies. Later waves come in on their turn, when a step calls them, or when the room is cleared.", forms: ["waves?"], rules: [176, 177, 178, 180] },
   { id: "tell", name: "Tell", kind: "term", short: "The turn before a wave comes in, the screen shows who comes, how many and from where.", forms: ["tell"], rules: [179] },
   { id: "bystander", name: "Bystander", kind: "term", short: "Someone in the picture who is not in the fight, or an enemy waiting for its wave. Nothing targets, hits or counts one.", forms: ["bystanders?"], rules: [184] },
-  { id: "incoming", name: "Incoming", kind: "term", glyph: "heart", short: "The HP the coming enemy turn will take from you if you end your turn now, after your Block.", rules: [154] },
+  { id: "incoming", name: "Incoming", kind: "term", glyph: "loss", short: "The HP the coming enemy turn will take from you if you end your turn now, after your Block.", rules: [154] },
   { id: "hesitate", name: "Hesitate", kind: "term", glyph: "hesitate", short: "An intent that does nothing.", rules: [57] },
   { id: "rival", name: "Rival", kind: "term", glyph: "meter", short: "A meter of boxes beside the case, filled by named enemies' Advance intents; a Scene that drains takes boxes off it. Full, its result happens once.", forms: ["rivals?", "rival's"], rules: [60, 61, 62] },
   { id: "advance", name: "Advance", kind: "term", glyph: "advance", short: "An intent that fills a rival's boxes.", forms: ["Advance"], rules: [60, 62] },

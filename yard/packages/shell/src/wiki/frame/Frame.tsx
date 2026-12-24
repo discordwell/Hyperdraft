@@ -55,11 +55,13 @@ function facesOf(store: Store<GameShape>, id: string): readonly CardFace[] {
 
 /** A card's height for its width of 1, as the shell's pages offer it. */
 const TALL = 1.4;
+/** From this width on a card says its kind: on a phone's smallest its picture is a strip, and the kind's word lay over the name. */
+const KIND_FROM = 110;
 
 function CardOf(props: CardLook) {
   const faces = facesOf(useStore(), props.id), face = faces[Math.min(props.tier, faces.length - 1)];
   // Its words lead to their pages by the frame's own listener, and open no explanation of the page's.
-  return face === undefined ? null : <Card face={face} w={props.w} h={Math.round(props.w * TALL)} read tips={false} textLeast={15} wordsFirst />;
+  return face === undefined ? null : <Card face={face} w={props.w} h={Math.round(props.w * TALL)} read tips={false} textLeast={15} wordsFirst kindWord={props.w >= KIND_FROM} />;
 }
 
 /** A foe as it stands: on the floor of its box, and as large as the box lets it be. */

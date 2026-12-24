@@ -113,7 +113,7 @@ export function noirManual(model: Model): Manual {
       blocks: [
         {
           kind: "p",
-          text: `You play Augie Sloane, an ex-cop working as a detective. In each case, enemies and the room itself act against you while you fill the case's steps with the symbols on your cards. The numbered rules below are the whole game.`,
+          text: `You play Augie Sloane, an ex-cop working as a detective. In each case, enemies and the room itself act against you while you fill the case's steps with the symbols on your cards.`,
         },
         {
           kind: "p",
@@ -134,9 +134,9 @@ export function noirManual(model: Model): Manual {
     { id: "turn", title: "How a turn goes", blocks: [rules("turn")] },
     // Titles that name a term send its glossary entry here instead of quoting its rule again (2026-12-04, to stay under 12,000 words).
     { id: "case", title: "The case track and its beats", blocks: [{ kind: "p", text: "Every encounter is a case: steps you fill to close it." }, rules("case")] },
-    { id: "waves", title: "Waves, passing by fighting and bystanders", blocks: [{ kind: "p", text: "When enemies come in, and the other way a case ends." }, rules("waves")] },
+    { id: "waves", title: "Waves, passing by fighting and bystanders", blocks: [rules("waves")] },
     { id: "spending", title: "Spending and the spend limit", blocks: [rules("spending")] },
-    { id: "hunch-and-floor", title: "A Hunch and a bad hand", blocks: [{ kind: "p", text: "Two rules give you wild symbols when you spend." }, rules("hunch")] },
+    { id: "hunch-and-floor", title: "A Hunch and a bad hand", blocks: [rules("hunch")] },
     // Ruling 26 (2026-12-04): "Cards drawn during a turn come clean, and the screen says so", here as on the screen.
     { id: "drinking", title: "Drinking", blocks: [{ kind: "p", text: "Only the hand you draw as your turn starts is rolled; a card you draw later in the turn comes clean." }, rules("drink")] },
     { id: "window-and-pairs", title: "Scry, the window and pairs", blocks: [rules("window")] },

@@ -6,7 +6,7 @@
 // asks in the kinds' symbols, the Bailiff who comes until she lands it, and that he is gone then.
 // Only what is asked now and what he does now: a later act's price is that act's to say (the lead, 2026-12-23: whoever has
 // never seen the page reads all of it in fifteen seconds). A blessing is a temptation, and its price is on it (LN577). The whole of it is the control that brings it up
-// large (closer.tsx), its price in words; the button there takes it, for a debt is not taken back. Walk on stands apart from them, plainly
+// large (closer.tsx), its price in words; the button there takes it. Walk on stands apart from them, plainly
 // a way past (LN597); the gods' line for the act is said over them in their violet and their lower case, and is never a control. She may take either blessing, both or neither
 // (LN317), two an act and eight a run (LN612).
 //
@@ -36,10 +36,11 @@ import { cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { DRAWN_MOST } from "./asks.tsx";
 import type { CloseUp } from "./closer.tsx";
-import { LookAt } from "./closer.tsx";
+import { BARE, LookAt } from "./closer.tsx";
+import { OnPaper, OnTail } from "./way-on.tsx";
 import { GODS_INK, GODS_SAY_INK, godName } from "./gods.ts";
 import type { Gods, Kind, OfferProps } from "./shape.tsx";
-import { ART, TERM, VALUE, godGlyph, kindGlyph, readHub } from "./shape.tsx";
+import { TERM, VALUE, giftArt, godGlyph, kindGlyph, readHub } from "./shape.tsx";
 import { dont } from "./standins.tsx";
 
 /** The deal in two lines, beside the gods' words until she has taken her first. */
@@ -110,7 +111,7 @@ export function Offer(props: OfferProps & { readonly walkApart?: boolean; readon
         {blessings.map((g) => (
           <BlessingTile key={g.id} id={g.id} view={g.view} gods={props.gods} act={props.act} deck={props.deck} row={row} drawn={drawn} onLook={props.onLook} />
         ))}
-        {walk !== null && <WalkOn k={walk} row={row} />}
+        {walk !== null && <WalkOn k={walk} />}
       </div>
     </div>
   );
@@ -205,9 +206,6 @@ function PriceLines(props: { readonly price: DebtPrice; readonly deck: OfferProp
 /** Who says the offer: the story's name for the dark gods, with its capital. */
 const GODS_NAME = ((n: string) => `${n.charAt(0).toUpperCase()}${n.slice(1)}`)(story.cast.find((c) => c.id === "sellers")?.name ?? "the dark gods");
 
-/** A gift's own picture, held out in long hands from the dark (skin/giftshots.ts). */
-export const giftArt = (id: BlessingId): string => ART.part(`gift_${id}`);
-
 /** The side of a blessing's picture in a row with its price drawn beside it, in a narrower row, and in a column (a phone's page). */
 const GIFT_PX = { drawn: 104, row: 84, col: 46 } as const;
 
@@ -258,7 +256,7 @@ export function blessingCloser(p: OfferProps, key: string): CloseUp | null {
         </>
       ),
     },
-    take: "Take it",
+    take: { word: "Take it" },
     look: GODS_LOOK,
   };
 }
@@ -316,7 +314,7 @@ function PriceClose(props: { readonly price: DebtPrice; readonly deck: OfferProp
 }
 
 /** His still (the look's `char.bailiff.idle`): its size, and the box in it he fills. */
-const HIS = { w: 1208, h: 815, at: { x: 175, y: 72, w: 598, h: 700 } } as const;
+const HIS = { w: 2096, h: 1808, at: { x: 983, y: 511, w: 1042, h: 1198 } } as const;
 
 /** The Bailiff as the price draws him, `h` tall over what is said of him: after her, lit cold with the gods' violet behind him, or paid, a shadow with his back to her. */
 function Him(props: { readonly says?: string; readonly gone: boolean; readonly h: number }) {
@@ -417,13 +415,13 @@ function HeldClose(props: { readonly id: BlessingId }) {
   return <Held id={props.id} px={useForm() === "phone" ? 100 : 170} />;
 }
 
-/** Walk on: the way past the offer, apart from the gifts, plainly a way on and no gift. */
-export function WalkOn(props: { readonly k: ActionKey; readonly row: boolean }) {
+/** Walk on: the way past the offer, apart from the gifts, plainly a way on and no gift. `tail`: it is the page's own way on; else it is a strip of paper beside or under them. */
+export function WalkOn(props: { readonly k: ActionKey; readonly tail?: boolean }) {
   // T7 r5 p1 (first-timer 9): it said nothing of what else stood on the page, and the stash's Leave stood beside it.
   const tip = useTip({ title: "Walk on", line: "Turn their blessings down. You owe nothing for it, and the rest of this page stays." });
   return (
-    <ActionButton actionKey={props.k} tip={tip} control="walk-on" moveOn="walk" style={{ alignSelf: props.row ? "center" : "stretch", ...(props.row ? { flex: "none" } : {}), marginLeft: props.row ? 12 : 0, minWidth: props.row ? WALK_W : 0, textTransform: "none" }}>
-      Walk on
+    <ActionButton actionKey={props.k} tip={tip} control="walk-on" moveOn="walk" {...(props.tail === true ? {} : { style: { ...BARE, alignSelf: "center", flex: "none" } })}>
+      {props.tail === true ? <OnTail word="Walk on" /> : <OnPaper>Walk on</OnPaper>}
     </ActionButton>
   );
 }

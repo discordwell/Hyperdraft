@@ -14,6 +14,7 @@ import { routeKey } from "../../../../packages/shell/src/app/keys.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { STARTER, fight } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
@@ -21,7 +22,6 @@ import { edit, fightOf } from "../../test/helpers/fight.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, DRAWER } from "../shape.tsx";
-import { SHEET } from "../sheet.ts";
 
 const PAGES = [[1728, 934], [1440, 900], [844, 390]] as const;
 type Piles = { unseen: number[]; discard: number[]; hand: { uid: number }[] };
@@ -46,7 +46,7 @@ function drawn(store: Store<Shape>, [w, h]: readonly [number, number]): { readon
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   const { shell } = store.getSnapshot();
   const html = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, el));
-  return { page: html(createElement(Page, { box: b.box })), drawer: shell.drawer === null ? "" : html(createElement(DrawerLayer, { box: b.box, name: shell.drawer })) };
+  return { page: html(createElement(Page, { box: b.box })) + html(createElement(CornerLayer, { box: b.box, panel: null, inert: false, fight: false })), drawer: shell.drawer === null ? "" : html(createElement(DrawerLayer, { box: b.box, name: shell.drawer })) };
 }
 const press = (key: string) => ({ key, repeat: false, metaKey: false, altKey: false, ctrlKey: false, shiftKey: false, target: null, preventDefault: () => {} }) as KeyPress;
 const listed = (html: string): number[] => [...html.matchAll(/data-pile="([^"]*)"/g)].flatMap((m) => m[1]!.split(" ").map(Number));
@@ -90,15 +90,35 @@ describe("the draw pile opened", () => {
   });
 });
 
-// Regression (seen on the page at 1728 by 934, 2026-12-24): the stage takes the press that plays a card picked up, over the
-// kerb too, and a press on the deck's sign played the card.
-it("what the kerb opens lies over the stage while a card is picked up", () => {
-  const over = (z: string | undefined): number => Number(/^(?:var\(--z-live\)|calc\(var\(--z-live\) \+ (\d+)\))$/.exec(z ?? "")?.[1] ?? 0);
+// Regression (seen on the page at 1728 by 934, 2026-12-24): the stage takes the press that plays a card picked up, and a
+// press on the deck's sign played the card.
+it("the signs lie over the stage while a card is picked up", () => {
+  const LAYER: Readonly<Record<string, number>> = { live: 10, inspect: 30, dialog: 40 };
+  const over = (z: string | undefined): number => {
+    const [, name, more] = /var\(--z-(\w+)\)(?: \+ (\d+))?/.exec(z ?? "")!;
+    return LAYER[name!]! + Number(more ?? 0);
+  };
   const store = opened(fought()), free = store.getSnapshot().model.legal.find((l) => l.action.t === "play" && l.action.target === null)!.action as unknown as { card: number };
   store.send({ kind: "local", msg: { t: "aim", card: free.card } });
-  const stage = new RegExp(`<button[^>]*data-control="${CONTROL.playHere}"[^>]*>`).exec(drawn(store, [1728, 934]).page)![0];
-  const signs = /\[data-region="fight"\][^{}]*\[data-region="run-bar"\] > button \{ z-index: ([^;]+);/.exec(SHEET)?.[1];
-  expect(over(signs)).toBeGreaterThan(over(/z-index:([^;"]+)/.exec(stage)?.[1]));
+  const { page } = drawn(store, [1728, 934]), z = (tag: string): string | undefined => /z-index:([^;"]+)/.exec(new RegExp(`<${tag}[^>]*>`).exec(page)![0])?.[1];
+  expect(over(z('div data-region="corner"'))).toBeGreaterThan(over(z(`button[^>]*data-control="${CONTROL.playHere}"`)));
+});
+
+// Regression (filmed, 2026-12-24): as a fight ended the board under her hand left by the bottom edge, and the hand, the
+// wheel, the piles and RIDE ON stood on where they were, over her health that had come down to the page's foot.
+it.each(PAGES)("goes off the page with all that lies on her board as a fight ends, at %i by %i", (w, h) => {
+  const { page } = drawn(opened(fought()), [w, h]), inside: string[] = [], stays: string[] = [], hers = /data-(?:energy|undo|tail|hand-place|pile-thick)=/;
+  const goes = (tag: string): boolean => /data-goes=""|data-region="band"/.test(tag);
+  let seen = 0;
+  for (const [tag, ends, , alone] of page.matchAll(/<(\/?)([\w-]+)[^>]*?(\/?)>/g)) {
+    if (ends !== "") inside.pop();
+    else {
+      if (hers.test(tag)) (seen++, [...inside, tag].some(goes) || stays.push(tag.slice(0, 120)));
+      if (alone === "" && !/^<(?:img|br|input|hr)\b/.test(tag)) inside.push(tag);
+    }
+  }
+  expect(seen).toBeGreaterThan(8);
+  expect(stays).toEqual([]);
 });
 
 describe("an empty pile", () => {

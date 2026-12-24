@@ -34,3 +34,15 @@ export function answersHim(m: EncounterModel, uid: number, card: CardUid, ahead 
 
 /** Whether this card is played on somebody. */
 export const aimed = (m: EncounterModel, card: CardUid): boolean => m.playsOf(card).some((o) => o.target !== null);
+
+/** Somebody a card stops by its own symbol, from what he does now or (`ahead`) from the move he shows for the next turn; `word`: what giving it to him is called where the room has a name for it, else STOP. */
+export type Stops = { readonly uid: number; readonly ahead: boolean; readonly word: string };
+
+/** Everybody this card would stop, for the press beside a raised one (PhoneHand.tsx). One who takes any card, or your dearest in place of gold, has his box alone. */
+export const stopsOf = (m: EncounterModel, card: CardUid): Stops[] =>
+  m.enc.enemies.flatMap((e) =>
+    [false, true].flatMap((ahead) => {
+      const a = answerFor(m, e.uid, ahead);
+      return a !== null && a.symbol !== null && a.symbol !== "wild" && answerTakes(m, e.uid, card, ahead) ? [{ uid: e.uid, ahead, word: (a.does?.name ?? "Stop").toUpperCase() }] : [];
+    }),
+  );

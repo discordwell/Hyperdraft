@@ -109,10 +109,14 @@ describe("a module's line about a foe, beside what the chassis did to it", () =>
 
 describe("the run's money (ask beast T4-money-words)", () => {
   it("is named by the game's word on the run line and in the log, and a gain of nothing is not told", () => {
-    const o = fight({ money: "prize money" });
+    // The fixture's words with no sign for money, as a game writes it that says nothing of dollars.
+    const { sums: _, ...plain } = fight({ money: "prize money" }).words!;
+    const o = { ...fight(), words: plain };
     expect(renderObservation(o).split("\n")[0]).toContain(", prize money 99,");
-    expect(told([{ e: "gold", delta: 12, after: 111 }, { e: "gold", delta: 0, after: 111 }], o)).toEqual(["+12 prize money, 111 in all."]);
-    expect(renderObservation(fight()).split("\n")[0]).toContain(", gold 99,");
+    const sums = [{ e: "gold", delta: 12, after: 111 }, { e: "gold", delta: 0, after: 111 }, { e: "gold", delta: -11, after: 100 }];
+    expect(told(sums, o)).toEqual(["+12 prize money, 111 in all.", "-11 prize money, 100 in all."]);
+    // Harrow's money is dollars, the sign before the number (2026-12-23).
+    expect(told(sums, fight())).toEqual(["+$12, $111 in all.", "-$11, $100 in all."]);
   });
 });
 
