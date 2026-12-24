@@ -420,7 +420,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const viewOf = (uid: number): HandView | null => handViewOf(m, uid);
   const cardOfHand = (uid: number): HandCard | null => hands.hand.find((x) => x.uid === uid) ?? null;
   /** What the play she holds comes to at once. */
-  const after = t === null || card === null || card.key === null ? null : (ahead(t, { t: "key", key: card.key })?.now ?? null);
+  const after = t === null || card === null || card.key === null ? null : (ahead(t, { t: "key", key: card.key, ...(card.soFar === true ? { soFar: true } : {}) })?.now ?? null);
   /** The play she holds tells nothing, so it does nothing (test/ahead.test.ts holds the two to be one). */
   const idle = after !== null && after.told.length === 0 && after.unknown.draws === 0;
   const plays = card !== null && cardOfHand(card.now.uid)?.playable === true ? card : null;

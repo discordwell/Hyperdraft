@@ -1170,6 +1170,8 @@ function Heap(props: { readonly board: Board; readonly m: Measure; readonly size
     <div {...tip} {...SPARED} data-zone={ZONE.fall} role="img" aria-label={`Food on the sand: ${now}`} style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: u.food.x, y: u.food.y + 19 }, u.k), pointerEvents: "auto", zIndex: 3 }}>
       {b.hunter !== null && !b.playing && <><style>{EATS_HERE}</style><span data-heap-ring="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", width: (116 + Math.min(14, now) * 7) * u.k, height: (66 + high) * u.k, translate: `-50% ${-(43 + high) * u.k}px`, boxSizing: "border-box", borderRadius: "50%", border: "2.4px solid var(--game-hunt)", boxShadow: "0 0 12px var(--game-hunt), inset 0 0 12px var(--game-hunt)", pointerEvents: "none" }} /></>}
       <Tag size={size} tone="plain">
+        {/* It is money too, and where it pays as much as it is, one number says both (played, 2026-12-24: "under the heap stand two pills with the same number. I did not know why there are two"). */}
+        {worth > 0 && worth === now && <span data-food-pays={worth} style={{ display: "inline-flex" }}><Glyph name="generic" size={Math.round(size * 0.84)} /></span>}
         <span data-value-of={VALUE.fall}>{now}</span>
         {after !== now && (
           <>
@@ -1180,8 +1182,8 @@ function Heap(props: { readonly board: Board; readonly m: Measure; readonly size
         {/* What a dark strike kills falls here too. */}
         {b.doubt && !b.playing && <Doubt size={size * 0.8} way="+" />}
       </Tag>
-      {/* It is money too: so much of the mana that has no colour. */}
-      {worth > 0 && <span data-food-pays={worth} style={{ position: "absolute", right: "calc(100% + 3px)", top: "50%", translate: "0 -50%" }}><Tag size={Math.round(size * 0.86)} tone="plain"><Glyph name="generic" size={Math.round(size * 0.72)} />{worth}</Tag></span>}
+      {/* Where each pays more than one, or some is left of the last: so much of the mana that has no colour. */}
+      {worth > 0 && worth !== now && <span data-food-pays={worth} style={{ position: "absolute", right: "calc(100% + 3px)", top: "50%", translate: "0 -50%" }}><Tag size={Math.round(size * 0.86)} tone="plain"><Glyph name="generic" size={Math.round(size * 0.72)} />{worth}</Tag></span>}
       {!b.playing && <span style={{ position: "absolute", left: "calc(100% + 3px)", top: "50%", translate: "0 -50%" }}><Bait n={b.bait.comes} size={Math.round(size * 0.86)} of="heap" /></span>}
       {/* Its working stands over the heap, between those that eat of it: two abreast, and up as it needs. A phone has room for one, clear of her life. */}
       {props.math && b.food.parts.length > 0 && (

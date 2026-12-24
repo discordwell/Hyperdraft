@@ -245,8 +245,8 @@ export function cellOf(i: number, m: Measure): Pt & { readonly rx: number; reado
 /** Half as wide as the hollow of a place is seen: a small animal, and no wider than its column. */
 export const hollowOf = (m: Measure): number => Math.min(62, m.col / 2 - 5);
 
-/** Where one that makes room for a seventh goes down: beside the heap. */
-export const edgeAt = (m: Measure, i = 0): Pt => ({ x: m.food.x - 150 - i * 104, y: m.y(604) });
+/** Where one that makes room for a seventh goes down: beside the heap; several, by turns lower and higher, so that a fourth is not under the floor's lowest places. */
+export const edgeAt = (m: Measure, i = 0): Pt => ({ x: m.food.x - 150 - i * 68, y: m.y(604) - (i % 2) * 44 });
 
 /** Where a fish stands whose Act waits for what it names: over the button it was let go on. */
 export function actsAt(m: Measure): Pt {

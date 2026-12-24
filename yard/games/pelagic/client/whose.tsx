@@ -37,7 +37,7 @@ export function Whose(props: { readonly fall: FallView; readonly board: Board; r
   const boxes = boxesAt(board, u, true);
   return (
     <>
-      <Waiting n={more} rect={doneRect(u, stage, board.food.pays.each > 0)} />
+      <Waiting n={more - (seen === arms ? 0 : 1)} rect={doneRect(u, stage, board.food.pays.each > 0)} />
       {board.fish.flatMap((f) => {
         const r = boxes.get(f.fig);
         if (r === undefined) return [];
@@ -60,6 +60,7 @@ export function Whose(props: { readonly fall: FallView; readonly board: Board; r
 /** The ghosts that have no place yet, side by side, and how many. */
 function Waiting(props: { readonly n: number; readonly rect: Rect }) {
   const { n, rect } = props;
+  if (n === 0) return null;
   const one = rect.h * 0.62;
   const step = one * 0.66;
   const size = Math.max(15, Math.round(rect.w * 0.17));

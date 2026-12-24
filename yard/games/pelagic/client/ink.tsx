@@ -297,7 +297,8 @@ export function Ink(props: Props) {
   const alikes = (c: InkCard): boolean => arms.filter((x) => x.card === c.card).length > 1;
   /** The choice the pointer is on: the numbers on the water say what the ink would do with it. */
   const [look, setLook] = useState<{ readonly arm: number; readonly colour: Colour } | null>(null);
-  const looksAt = look === null || held !== null || !props.planning || arms[look.arm] === undefined ? null : colourInk(fall, arms, look.arm, look.colour);
+  // With every arm full and a colour still to say, what is said so far stays on the board, as with a card held up that has marked something.
+  const looksAt = held !== null || !props.planning ? null : look !== null && arms[look.arm] !== undefined ? colourInk(fall, arms, look.arm, look.colour) : open !== null && arms.length >= takes ? arms : null;
   const whole = looksAt === null ? null : inkOf(fall, looksAt);
   // Played, 2026-12-24: "nothing on the board tells what a colour will do", for only the last of three arms made an ink to ask about.
   const looks = whole ?? (looksAt === null ? null : inkSoFar(fall, looksAt));

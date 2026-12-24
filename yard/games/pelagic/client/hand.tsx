@@ -35,7 +35,7 @@ import { inkPlaces } from "./ink.tsx";
 import { called, meant } from "./meant.ts";
 import type { Plays } from "./play.ts";
 import { lesson } from "./ends.ts";
-import { armsOut, colourAt, eitherWay, giveInk, inkOf, keyNow, namesOf, offers, playsOf, seatAt, takesPlace, withSeats } from "./play.ts";
+import { armsOut, colourAt, eitherWay, giveInk, inkOf, inkSoFar, keyNow, namesOf, offers, playsOf, seatAt, takesPlace, withSeats } from "./play.ts";
 import { laysLine } from "./pool.tsx";
 import type { FightLayout, Model, Now, PgObs, Shape, TurnView } from "./shape.tsx";
 import { DROP, mechOf } from "./shape.tsx";
@@ -49,7 +49,7 @@ import { doneRect, wayRects, waysAt } from "./ways.tsx";
  * place of her floor, from 0, that it is over or was let go on, where its follower comes to stand; null for the first that
  * is free. `waits`: those it can be let go on before it has been told all (play.ts `withSeats`).
  */
-export type CardHeld = { readonly now: HandNow; readonly view: HandView; readonly plays: Plays; readonly key: ActionKey | null; readonly seat: number | null; readonly waits: readonly string[] };
+export type CardHeld = { readonly now: HandNow; readonly view: HandView; readonly plays: Plays; readonly key: ActionKey | null; /** `key` is an ink that wants more than it has (play.ts `inkSoFar`). */ readonly soFar?: true; readonly seat: number | null; readonly waits: readonly string[] };
 
 export function useCardHeld(m: Model): CardHeld | null {
   const now = useHandNow((n) => (n?.by === "read" ? null : n));
@@ -64,13 +64,18 @@ export function useCardHeld(m: Model): CardHeld | null {
     const over = seatAt(now.over);
     const seat = over !== null && (plays.at.has(now.over!) || waits.length > 0) ? over : eitherWay(plays) ? seatAt(now.marked[0]) : now.by === "up" && waits.length > 0 ? givenTo(live.spots, view.card) : null;
     const colour = colourAt(now.over);
-    const key = colour === undefined ? keyNow(plays, now) : armsOut(fall, m.local.arms.length) > 0 ? inkOf(fall, giveInk(fall, view, m.local.arms, colour)) : null;
-    return { now, view, plays, key, seat, waits };
+    if (colour === undefined) return { now, view, plays, key: keyNow(plays, now), seat, waits };
+    const arms = armsOut(fall, m.local.arms.length) > 0 ? giveInk(fall, view, m.local.arms, colour) : null;
+    const whole = arms === null ? null : inkOf(fall, arms);
+    // Over one of the three colours it shows what that brings, also where the ink wants a card more, or a place for its ghost.
+    const soFar = whole === null && arms !== null && colour !== null ? inkSoFar(fall, arms) : null;
+    return { now, view, plays, key: whole ?? soFar, ...(soFar === null ? {} : { soFar: true }), seat, waits };
   })();
   // Told while the page is drawn, since all that is drawn of it now stands by it; it stays told as the card is played.
   if (held !== null) giveSeat(live.spots, held.seat === null ? null : { card: held.view.card, place: held.seat });
   const key = held?.key ?? null;
-  useLayoutEffect(() => live.hold(key === null ? null : { t: "key", key }), [key]);
+  const soFar = held?.soFar === true;
+  useLayoutEffect(() => live.hold(key === null ? null : { t: "key", key, ...(soFar ? { soFar } : {}) }), [key, soFar]);
   const uid = held?.view.card ?? null;
   const latest = useRef(fall);
   latest.current = fall;
