@@ -97,7 +97,7 @@ const hardBefore = (act: ActNo): CaseId[] => HARD.filter((c) => game.content.cas
  * (core `makeMap`), its day 1, its first row open; health, deck, prize money, trophies and flags kept. For a page of Act
  * 2 or 3 that no frame needs the acts before it played for. `walked`: Hard rooms walked past in the acts before, the
  * first `walked` of them in order, whose things then wait at the front gate (their flags set). `way`: how the Doorman
- * fights there, whatever the run was dealt.
+ * fights there, whatever the run was dealt; Act 2 ends on O-5 as well, unless `endsOn` says another after this.
  *
  * The act starts as core's `endDay` starts the next act, less the seam and its heal (core run/days.ts): the act's own
  * counts reset, a card that lasts an act gone, and day 1 started, whose row scenes then show and whose one stop (the
@@ -112,6 +112,7 @@ export function atAct(s: GameState, act: 2 | 3, walked = 0, way: GateWay = "queu
   const run = out.run;
   for (const c of before.slice(0, walked)) if (!run.flags.includes(LOOSE[c]!)) run.flags.push(LOOSE[c]!);
   comesBy(run, way);
+  endsOn(run, 2, BOSSES_LATER.cases.director);
   run.act = act;
   run.day = 1;
   delete run.map;

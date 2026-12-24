@@ -734,9 +734,10 @@ describe("the skin", () => {
     expect(contrastFaults(gloss)).toEqual([]);
   });
 
-  it("is led by no red, no orange and no near-black, and no ink of it is near-black (packet section 1)", () => {
-    for (const s of skins.skins) expect(leads(s).filter((c) => redOrOrange(c) || nearBlack(c)), s.id).toEqual([]);
-    expect([...INKS].filter(nearBlack)).toEqual([]);
+  // The one near-black is the glass his camera lays under its keys and its captions, over the picture (as asked, 2026-12-24).
+  it("is led by no red, no orange and no near-black but his camera's glass, and no other ink of it is near-black (packet section 1)", () => {
+    for (const s of skins.skins) expect(leads(s).filter((c) => c !== PALETTE.glass && (redOrOrange(c) || nearBlack(c))), s.id).toEqual([]);
+    expect([...INKS].filter(nearBlack)).toEqual([PALETTE.glass]);
   });
 
   it("finds a near-black or a red planted in the skin's lead", () => {
@@ -745,11 +746,11 @@ describe("the skin", () => {
     const ember = hex(206, 52, 64);
     const soot = hex(22, 24, 29);
     const planted = { ...gloss, tokens: { ...gloss.tokens, ground: ember, ink: soot } };
-    expect(leads(planted).filter((c) => redOrOrange(c) || nearBlack(c))).toEqual([soot, ember]);
+    expect(leads(planted).filter((c) => c !== PALETTE.glass && (redOrOrange(c) || nearBlack(c)))).toEqual([soot, ember]);
   });
 
-  it("gives his video its frame: the paper page, the ink's line, his pink ring and fill, plain steel, captions on green", () => {
-    expect(gloss.tokens.frame).toEqual({ page: PALETTE.paper, line: PALETTE.ink, mark: PALETTE.pink, trough: PALETTE.steel, caption: { fill: PALETTE.caption, text: PALETTE.paper } });
+  it("gives his video its frame: the paper page, the ink's line, his pink ring and fill, plain steel, captions on his camera's glass", () => {
+    expect(gloss.tokens.frame).toEqual({ page: PALETTE.paper, line: PALETTE.ink, mark: PALETTE.pink, trough: PALETTE.steel, caption: { fill: PALETTE.glass, text: PALETTE.paper } });
   });
 
   it("draws a card's Loud number as a speaker and the number, and its rarity as a tag with one, two or three holes", () => {

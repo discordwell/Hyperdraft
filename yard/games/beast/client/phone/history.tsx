@@ -62,7 +62,7 @@ export function PhonePastPlan(props: { readonly plan: KeptPlan; readonly result:
   return (
     <div {...tip} role="img" aria-label={props.title} data-past-plan-read={props.plan.act} style={{ position: "relative", width: props.geometry.paper.w, height: props.geometry.paper.h, flex: "none" }}>
       <div style={{ pointerEvents: "none" }}>
-        <PastPlan plan={props.plan} result={props.result} last={props.last} geometry={props.geometry} {...(props.game === undefined ? {} : { game: props.game })} />
+        <PastPlan whole plan={props.plan} result={props.result} last={props.last} geometry={props.geometry} {...(props.game === undefined ? {} : { game: props.game })} />
       </div>
     </div>
   );

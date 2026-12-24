@@ -32,8 +32,8 @@ export const SHADE = { most: 0.68, melts: 1.9, middle: 0.35, down: [[0, 1], [1, 
 /** How far the corners' things stand from the picture's edge, in a wide picture and in one that is short of room for the hand. */
 const SIDE = { wide: 20, narrow: 12 } as const;
 const sideOf = (size: Size): number => (size.w < 1200 ? SIDE.narrow : SIDE.wide);
-/** The battery's body; its nub stands out to its right. */
-const BATTERY = { w: 244, h: 40, nub: 9 } as const;
+/** His health: its number and its battery. */
+const BATTERY = { w: 253, h: 40 } as const;
 /** The tape's counter, and the stack of tapes under it; as wide as his piles over them. */
 const TAPE = { w: 118, h: 36, gap: 8 } as const;
 
@@ -43,7 +43,7 @@ export function corners(size: Size): { readonly battery: Rect; readonly money: R
   const side = sideOf(size);
   const deck: Rect = { x: side, y: foot - TAPE.h, w: TAPE.w, h: TAPE.h };
   return {
-    battery: { x: size.w - side - BATTERY.nub - BATTERY.w, y: 15, w: BATTERY.w, h: BATTERY.h },
+    battery: { x: size.w - side - BATTERY.w, y: 15, w: BATTERY.w, h: BATTERY.h },
     money: { ...deck, y: deck.y - TAPE.gap - TAPE.h },
     deck,
     route: { x: ANGLE.inset + ANGLE.arm + 10, y: size.h - ANGLE.inset - ANGLE.w - 1, w: size.w - 2 * (ANGLE.inset + ANGLE.arm + 10), h: 5 },

@@ -9,8 +9,6 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { DeckButton, MapButton } from "../../../packages/shell/src/ui/Corner.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { RulesButton, SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
-import { onTheMap } from "../../../packages/shell/src/app/corner.ts";
-import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { deckSays } from "./bag.tsx";
 import { ROW, SIGNS_H, signsRow } from "./corners.ts";
 import { KEY } from "./finder.tsx";
@@ -19,15 +17,15 @@ import type { Shape } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { pageObs } from "./table.tsx";
 
-/** The signs alone take a press: the battery beside them, which the shell's layer reaches over, keeps its words. */
-const CSS = `[data-region="corner"] { pointer-events: none; } [data-region="corner"] button { pointer-events: auto; }`;
+/**
+ * The signs alone take a press: the battery beside them, which the shell's layer reaches over, keeps its words. The sign of
+ * what is open now, and of the page one is on, wears the frame of what is picked (keys.ts).
+ */
+const CSS = `[data-region="corner"] { pointer-events: none; } [data-region="corner"] button { pointer-events: auto; }
+[data-region="corner"] button:is([aria-expanded="true"], [aria-pressed="true"]) { border-color: var(--focus) !important; box-shadow: 0 0 0 2px var(--focus); }`;
 const MAP_TIP = { title: "The map", line: "Every room on this floor, and the ways between them." };
-/** The sign of a page one is on stands pressed. */
-const HERE: CSSProperties = { background: PALETTE.paper, color: PALETTE.ink };
 
 export function RunCorner({ box, model }: ViewProps<Shape>) {
-  const store = useStore();
-  const here = onTheMap(store.game.views, useSnap());
   const o = pageObs(model);
   if (o === null) return null;
   const hasMap = o.run.map !== undefined;
@@ -38,7 +36,7 @@ export function RunCorner({ box, model }: ViewProps<Shape>) {
       <div className="display" style={{ position: "relative", width: box.size.w - from, height: PHONE.bar, color: PALETTE.paper }}>
         <style>{CSS}</style>
         {hasMap && (
-          <MapButton tip={MAP_TIP} style={{ ...key, left: 0, ...(here ? HERE : {}) }}>
+          <MapButton tip={MAP_TIP} style={{ ...key, left: 0 }}>
             <Glyph name="map" size={22} />
           </MapButton>
         )}
@@ -56,7 +54,7 @@ export function RunCorner({ box, model }: ViewProps<Shape>) {
           <Glyph name="deck" size={22} />
         </DeckButton>
         {hasMap && (
-          <MapButton tip={MAP_TIP} style={{ ...KEY, ...(here ? HERE : {}) }}>
+          <MapButton tip={MAP_TIP} style={KEY}>
             <Glyph name="map" size={22} />
           </MapButton>
         )}
