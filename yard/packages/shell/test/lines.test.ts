@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameClient } from "../src/game.ts";
 import { linesOf, stepLines } from "../src/session/lines.ts";
+import { wayStands } from "../src/ui/WayBack.tsx";
 import type { Stood } from "../src/session/stood.ts";
 import { memoryStore } from "../src/session/save.ts";
 import { storageKey } from "../src/game.ts";
@@ -17,6 +18,25 @@ const steer = (turn: number): Stood => ({ turn, fight: "The Bum Steer", sign: "f
 const twins = (turn: number): Stood => ({ turn, fight: "Twins", sign: "elite" });
 const shop: Stood = { stop: "the shop", before: "you bought anything", sign: "shop" };
 const said = (stood: readonly (Stood | null)[], at: number) => linesOf(stood, at).map((l) => `${l.at} ${l.where} ${l.says}`);
+
+describe("where the list stands", () => {
+  const phone = { size: { w: 844, h: 390 }, form: "phone" } as Parameters<typeof wayStands>[0], desk = { size: { w: 1728, h: 934 }, form: "desk" } as Parameters<typeof wayStands>[0];
+  const by = (left: number, top: number, w: number, h: number) => ({ left, top, right: left + w, bottom: top + h });
+
+  it("is over a button low on the page and under one high on it, with a line cut through at its end where it is too long", () => {
+    expect(wayStands(desk, by(1390, 562, 60, 46))).toMatchObject({ left: 1130, bottom: 378 });
+    expect(wayStands(phone, by(480, 5, 44, 38))).toMatchObject({ left: 260, top: 49 });
+  });
+
+  // Regression (seen on a phone, 2026-12-24): over a button at half the page's height it showed two lines and a half of nine.
+  it("is beside a button at half the height of a low page, with the page's height for its lines, on either side", () => {
+    const right = wayStands(phone, by(800, 177, 44, 44)), left = wayStands(phone, by(12, 205, 48, 77));
+    expect([right, left]).toMatchObject([{ left: 530, top: 199, transform: "translateY(-50%)" }, { left: 66, top: 243.5 }]);
+    for (const s of [right, left]) expect(Number(s.maxHeight)).toBeGreaterThan(5 * 44);
+    // It stays on the page whole.
+    for (const s of [right, left]) expect([Number(s.top) - Number(s.maxHeight) / 2 >= 8, Number(s.top) + Number(s.maxHeight) / 2 <= 382, Number(s.left) + Number(s.width) <= 836]).toEqual([true, true, true]);
+  });
+});
 
 describe("the way back's lines", () => {
   const way = [map, steer(1), steer(1), steer(2), { stop: "the reward" }, map, shop, shop, map, twins(1), twins(1), twins(2), twins(3)];

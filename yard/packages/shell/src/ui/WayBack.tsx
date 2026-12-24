@@ -23,14 +23,31 @@ const CUT = 0.65;
 /** The most a list takes of a room this high. */
 const most = (room: number, tall: number): number => PAD + (Math.floor((room - PAD) / tall - CUT) + CUT) * tall;
 
-/** Where the list stands: up from a button in the page's lower half, down from one above, its side at the button's. */
-function placed(box: DesignBox, by: HTMLElement | null): CSSProperties {
+/** Fewer lines than this over or under the button are too few to look along: the list stands beside it then, where it has the page's height. */
+const FEW = 5;
+
+type Sides = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
+/**
+ * Where the list stands by a button `at` (design px): up from one in the page's lower half, down from one above, its side
+ * at the button's. Beside one at about half the height of a low page, level with it (seen on a phone, 2026-12-24: over such
+ * a button there was room for two lines and a half of nine).
+ */
+export function wayStands(box: DesignBox, at: Sides | null): CSSProperties {
   const { w, h } = box.size, form = box.form === "phone" ? "phone" : "desk", width = WIDE[form], tall = TALL[form];
-  const page = by?.closest<HTMLElement>('[data-region="app"]')?.getBoundingClientRect(), at = by?.getBoundingClientRect();
-  if (page === undefined || at === undefined || at.width === 0) return { right: EDGE, top: EDGE, width, maxHeight: most(h - 2 * EDGE, tall) };
-  const k = page.width / w, [left, right, top, bottom] = [(at.left - page.left) / k, (at.right - page.left) / k, (at.top - page.top) / k, (at.bottom - page.top) / k];
+  if (at === null) return { right: EDGE, top: EDGE, width, maxHeight: most(h - 2 * EDGE, tall) };
+  const { left, right, top, bottom } = at, mid = (top + bottom) / 2, up = mid > h / 2, room = (up ? top : h - bottom) - GAP - EDGE;
+  const beside = right > w / 2 ? left - GAP - width : right + GAP;
+  if (room < FEW * tall && beside >= EDGE && beside + width <= w - EDGE) return { left: beside, top: mid, transform: "translateY(-50%)", width, maxHeight: most(2 * (Math.min(mid, h - mid) - EDGE), tall) };
   const x = Math.min(Math.max(EDGE, right > w / 2 ? right - width : left), w - width - EDGE);
-  return (top + bottom) / 2 > h / 2 ? { left: x, bottom: h - top + GAP, width, maxHeight: most(top - GAP - EDGE, tall) } : { left: x, top: bottom + GAP, width, maxHeight: most(h - bottom - GAP - EDGE, tall) };
+  return up ? { left: x, bottom: h - top + GAP, width, maxHeight: most(room, tall) } : { left: x, top: bottom + GAP, width, maxHeight: most(room, tall) };
+}
+
+/** `wayStands` by the button `by`, as it is seen. */
+function placed(box: DesignBox, by: HTMLElement | null): CSSProperties {
+  const page = by?.closest<HTMLElement>('[data-region="app"]')?.getBoundingClientRect(), at = by?.getBoundingClientRect();
+  if (page === undefined || at === undefined || at.width === 0) return wayStands(box, null);
+  const k = page.width / box.size.w;
+  return wayStands(box, { left: (at.left - page.left) / k, right: (at.right - page.left) / k, top: (at.top - page.top) / k, bottom: (at.bottom - page.top) / k });
 }
 
 const ROW: CSSProperties = { display: "flex", alignItems: "center", gap: 8, width: "100%", boxSizing: "border-box", margin: 0, border: "none", borderRadius: "calc(var(--radius) / 2)", background: "transparent", color: "inherit", boxShadow: "none", clipPath: "none", transform: "none", fontSize: "var(--fs-sm)", fontWeight: 500, fontStyle: "normal", letterSpacing: "normal", lineHeight: 1.25, textAlign: "left", textTransform: "none", whiteSpace: "normal" };
@@ -50,10 +67,13 @@ export function WayBack(props: { readonly box: DesignBox }) {
   const aimed = useRef<number | null>(null), pressed = useRef<{ readonly x: number; readonly y: number } | null>(null);
   const phone = props.box.form === "phone";
   const rows = (): readonly HTMLElement[] => [...(el.current?.querySelectorAll<HTMLElement>("[data-way]") ?? [])];
+  const lineHere = (): HTMLElement | null => el.current?.querySelector<HTMLElement>('[aria-current="step"]') ?? null;
+  // Gone to another moment, the list has other lines (a fight's turns, once one is in it): where one stands is in sight.
+  const here = open?.list.at;
+  useLayoutEffect(() => lineHere()?.scrollIntoView({ block: "nearest" }), [here]);
   useLayoutEffect(() => {
-    const here = el.current?.querySelector<HTMLElement>('[aria-current="step"]') ?? null;
-    here?.scrollIntoView({ block: "nearest" });
-    if (here !== null) focusQuietly(here);
+    const line = lineHere();
+    if (line !== null) focusQuietly(line);
     const by = open?.by ?? null;
     return () => {
       clearTimeout(wait.current);
