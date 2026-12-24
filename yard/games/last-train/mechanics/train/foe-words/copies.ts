@@ -65,6 +65,6 @@ export const COPY_WORDS: Readonly<Record<Extract<FoeWord, "cast" | "copies">, Fo
       for (const c of copiesOf(ctx)) if (c.gives > 0) ctx.port.emit("gives", c.gives, { card: c.card, flatcar: c.flatcar, foe: by });
       ctx.port.foeHit(by, n + give(ctx), []);
     },
-    says: (n, _car, lands) => `hits you for ${n}, plus half the damage your copied carriages deal this turn${lands === undefined ? "" : ` (${lands} now)`}`,
+    says: (n, _car, lands) => `hits you for ${n} plus its Strength, and half the damage your copied carriages deal this turn${lands === undefined ? "" : ` (${lands} now)`}`,
   },
 };

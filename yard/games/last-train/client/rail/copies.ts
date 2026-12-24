@@ -30,7 +30,7 @@ const PIN = [-0.277, 0.758] as const;
 const HUB = [0.962, 0.427] as const;
 const SPOUT = [0.168, 0.97] as const;
 /** Where the arm's painting is cut, as shares of it from its left: its head ends, its bars begin and end, and its hub begins. The bars alone stretch, from the hub to where the head is held. */
-const CUT = { head: 0.214, bars: [0.2, 0.95], hub: 0.922 } as const;
+const CUT = { head: 0.214, bars: [0.2, 0.922], hub: 0.922 } as const;
 const HELD = [0.207, 0.42] as const;
 /** How high the arm is drawn, as a share of the Works', folded; its bars grow flatter as it goes out, and no flatter than this. */
 const TALL = 0.3;
@@ -349,7 +349,7 @@ export class Copies {
     if (head.texture === Texture.EMPTY) {
       const cut = (from: number, to: number): Texture => new Texture({ source: a.texture.source, frame: new Rectangle(a.left + from * w, a.top, (to - from) * w, h) });
       [bars.texture, hub.texture, head.texture] = [cut(CUT.bars[0], CUT.bars[1]), cut(CUT.hub, 1), cut(0, CUT.head)];
-      bars.anchor.set((HUB[0] - CUT.bars[0]) / (CUT.bars[1] - CUT.bars[0]), HUB[1]);
+      bars.anchor.set(1, HUB[1]);
       hub.anchor.set((HUB[0] - CUT.hub) / (1 - CUT.hub), HUB[1]);
       head.anchor.set(SPOUT[0] / CUT.head, SPOUT[1]);
     }
@@ -360,7 +360,7 @@ export class Copies {
     hub.scale.set(-tall, tall);
     hub.position.set(this.pin.x, this.pin.y);
     const [dx, dy] = [tip.x - (HELD[0] - SPOUT[0]) * w * tall - this.pin.x, tip.y + (HELD[1] - SPOUT[1]) * h * tall - this.pin.y];
-    const stretch = Math.max(0.2 * tall, Math.hypot(dx, dy) / ((HUB[0] - HELD[0]) * w));
+    const stretch = Math.max(0.2 * tall, Math.hypot(dx, dy) / ((CUT.bars[1] - HELD[0]) * w));
     bars.scale.set(-stretch, tall * Math.max(FLATTEST, Math.min(1, (1.4 * tall) / stretch)));
     bars.rotation = Math.atan2(dy, dx);
     bars.position.set(this.pin.x, this.pin.y);

@@ -118,17 +118,19 @@ describe("the Copy Works' signs", () => {
 });
 
 describe("where its train stands", () => {
-  it("is under hers: itself under her engine, each copy under its carriage, and no two of them meet", () => {
+  it("is under hers: itself before the second copy, on a desk under her engine, and each copy under its carriage", () => {
     const input = { flatcars: 6, cars: {}, foes: [{ uid: 1, kind: "copy_works", place: { at: "alongside" } as FoePlace }] };
-    const pages = [[1728, 934, trainLayout] as const, [1280, 720, trainLayout] as const, ...PHONES.map((p) => [p.w, p.h, phoneTrainLayout] as const)];
-    for (const [w, h, lay] of pages) {
-      const l = lay({ size: { w, h } }, input, aspectOf);
+    for (const size of [{ w: 1728, h: 934 }, { w: 1280, h: 720 }, ...PHONES]) {
+      const desk = !PHONES.includes(size);
+      const l = desk ? trainLayout(boxAt(size, "desk"), input, aspectOf) : phoneTrainLayout(boxAt(size, "phone"), input, aspectOf);
       const f = l.foes[0]!;
-      const rects = l.cars.map((c) => copyRect(c.box, f));
-      expect(f.feet.x, `${w} by ${h}: it stands under her engine`).toBeLessThan(l.engine.box.x + l.engine.box.w);
-      for (const [i, r] of rects.entries()) {
-        expect(r.x, `${w} by ${h}: copy ${i + 1} stands under its carriage`).toBe(l.cars[i]!.box.x);
-        expect(r.y, `${w} by ${h}: copy ${i + 1} stands under the rail`).toBeGreaterThan(l.rail);
+      const name = `${size.w} by ${size.h}`;
+      if (desk) expect(f.feet.x, `${name}: it stands under her engine`).toBeLessThan(l.engine.box.x + l.engine.box.w);
+      expect(f.feet.x, `${name}: it stands before the second copy`).toBeLessThan(l.cars[1]!.box.x);
+      for (const c of l.cars) {
+        const r = copyRect(c.box, f);
+        expect([r.x, r.y + r.h], `${name}: ${c.id}'s copy stands under it, on the Works' own line`).toEqual([c.box.x, f.feet.y]);
+        expect(r.y, `${name}: ${c.id}'s copy is clear of her rail`).toBeGreaterThan(l.rail);
       }
     }
   });
