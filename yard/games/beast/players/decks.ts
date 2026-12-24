@@ -24,7 +24,7 @@ export type DeckCard = { readonly key: KindKey; readonly tier: number };
 export const PLAIN_KINDS = ["mix", "draw", "fright", "bars", "cover", "scares", "aimed"] as const;
 export type PlainKind = (typeof PLAIN_KINDS)[number];
 
-/** The plain finds a strong deck starts from (sim.py `SUPPORT`): a Read Me the Rules and two Take Covers. */
+/** The plain finds a strong deck starts from (sim.py `SUPPORT`): a New Plan and two Take Covers. */
 export const SUPPORT: readonly KindKey[] = ["read_rules", "take_cover", "take_cover"];
 
 export const PLAIN7: Readonly<Record<PlainKind, readonly KindKey[]>> = {
@@ -54,7 +54,7 @@ export const ROUTE_CARDS: Readonly<Record<DeckRoute, { readonly readers: readonl
 export const IN_MAKERS_PLACES: readonly KindKey[] = ["found_you", "lean_on_it"];
 export const IN_READERS_PLACES: readonly KindKey[] = ["found_you", "steel_bars"];
 
-/** The plain deck with three Read Me the Rules (16.6, fork draw-back): its finds. */
+/** The plain deck with three New Plan (16.6, fork draw-back): its finds. */
 export const DRAW3: readonly KindKey[] = ["read_rules", "read_rules", "read_rules", "found_you", "steel_bars", "take_cover", "jump_scare"];
 
 /** The plain finds a deck of seventeen grows by to twenty-four, round and round (sim.py `grow`). */
@@ -128,7 +128,7 @@ export function nearestPlay(obs: Observation, plays: readonly LegalAction[]): Le
 export const playsOf = (obs: Observation, card: CardUid): LegalAction[] => obs.legal.filter((l) => l.action.t === "play" && l.action.card === card);
 
 /**
- * A choice inside a card (Give It Away puts a card of his hand back on the draw pile, Read Me the Rules discards some): the
+ * A choice inside a card (Give It Away puts a card of his hand back on the draw pile, New Plan discards some): the
  * last card of the hand, as sim.py's careless and slow players put it back (`payOwed`). Any other choice: the first the
  * engine lists.
  */

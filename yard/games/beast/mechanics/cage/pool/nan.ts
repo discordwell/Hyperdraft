@@ -16,7 +16,7 @@ export const MACHINE_KINDS = {
   // The Dread and the Show: the room goes cold and the camera loves it.
   lights_low: { name: "Lights Down Low", group: "dread", route: "dread", role: "maker", aimed: false, fenceOnly: true, rarity: "uncommon", base: face(1, c("hype", 2), c("creepLoose", 2)), upgraded: face(1, c("hype", up(2)), c("creepLoose", up(2))) },
   // The Dread and the Crowd: a thing creeped out, and made a Special Guest, so it counts a head more once it runs in.
-  knitted: { name: "Under Observation", group: "dread", route: "dread", role: "maker", aimed: true, fenceOnly: true, rarity: "uncommon", base: face(1, c("creep", 3), c("guest", 1)), upgraded: face(1, c("creep", 6), c("guest", 1)) },
+  knitted: { name: "Seeing Double", group: "dread", route: "dread", role: "maker", aimed: true, fenceOnly: true, rarity: "uncommon", base: face(1, c("creep", 3), c("guest", 1)), upgraded: face(1, c("creep", 6), c("guest", 1)) },
   // The Giveaway and the Volume: he uses up as many cards as he likes and draws as many (2026-12-22, the cards round). The
   // give-away's top is the hand's cap, which no hand reaches.
   jumble_sale: { name: "Down the Chute", group: "giveaway", route: "giveaway", role: "maker", aimed: false, fenceOnly: true, rarity: "rare", base: face(3, giveAway(HAND_CAP), c("drawByGiven")), upgraded: face(3, giveAway(HAND_CAP), c("drawByGiven", 1)) },

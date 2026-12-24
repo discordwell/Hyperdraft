@@ -731,15 +731,23 @@ describe("Act 3's rooms", () => {
   it("the Wake: five hold your five dearest; one answered gives his back, free, and stands, and one more of the row stands every turn", () => {
     let s = buildExampleState(game, { case: caseId("the_wake_for_augie_sloane"), difficulty: "regular", act: 3, hp: 900, gold: 0, deck: Array.from({ length: 20 }, (_, i) => ({ label: `c${i}`, card: (i < 5 ? HEAVY : SWEEP).id, upgraded: false })), relics: [], flags: [], shuffles: [], picks: [], enemies: {} });
     const swings = (x: GameState) => seen(x).enemies.map((e) => (e.intent?.parts.length ?? 0) > 0);
+    const sign = (x: GameState) => ((n) => [n.short, n.sign.n])((seen(x).mech as unknown as { case: { now: { short: string; sign: { n: string } } } }).case.now);
     expect(seen(s).enemies.map((e) => e.holds?.map((c) => c.card))).toEqual(Array.from({ length: 5 }, () => [HEAVY.id]));
+    expect(sign(s)).toEqual(["Another stands up next turn", "+1"]);
     // A lens for the second of them.
     s = act(s, legalActions(game, s).find((l) => l.action.t === "answer" && l.action.enemy === seen(s).enemies[1]!.uid)!.key);
     expect(seen(s).hand.filter((c) => c.card === HEAVY.id).map((c) => c.cost)).toEqual([0]);
     expect(seen(s).enemies[1]!.answer, "he has nothing more to give").toBeUndefined();
+    expect(sign(s)).toEqual(["2 more stand up next turn", "+2"]);
     s = act(s, "endTurn:");
     expect(s.run.hp).toBe(900);
     expect(swings(s)).toEqual([true, true, false, false, false]);
-    for (let t = 0; t < 2; t++) s = act(s, "endTurn:");
+    // The second of them was the next to stand, and is up.
+    expect(sign(s)).toEqual(["Nobody else stands up next turn", "+0"]);
+    s = act(s, "endTurn:");
+    expect(swings(s)).toEqual([true, true, false, false, false]);
+    expect(sign(s)).toEqual(["Another stands up next turn", "+1"]);
+    s = act(s, "endTurn:");
     expect(swings(s)).toEqual([true, true, true, false, false]);
   });
 

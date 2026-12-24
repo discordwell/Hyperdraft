@@ -129,7 +129,10 @@ describe("a fight's gold after it (LN540)", () => {
       const sum = after.inner.run.gold - before;
       expect(sum, `seed ${n}`).toBeGreaterThanOrEqual(10);
       expect(sum, `seed ${n}`).toBeLessThanOrEqual(20);
-      expect(pageOf(at, key), `seed ${n}`).toContain(`data-won-gold="${sum}"`);
+      const page = pageOf(at, key);
+      expect(page, `seed ${n}`).toContain(`data-won-gold="${sum}"`);
+      // 2026-12-24, as asked: "The gold comes out of whoever falls last": he lies there, and what flies leaves from him (won.tsx).
+      expect(page, `seed ${n}`).toMatch(/data-fell="delve_\w+"/);
       paid.add(sum);
     }
     expect(paid.size).toBeGreaterThan(1);

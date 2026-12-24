@@ -57,7 +57,7 @@ const view = (o: Observation, k: KindKey): CardFaceView & { readonly uid: number
 /** All a face says. */
 const said = (f: CardFace): string => `${f.first ?? ""} ${f.text}`.trim();
 
-/** The face of `k` in the hand and laid alone on the second block (what one block alone adds, Plumb Line's and Double Hook's on the first, is the preview's). */
+/** The face of `k` in the hand and laid alone on the second block (what one block alone adds, Stepping Stone's and Double Hook's on the first, is the preview's). */
 function both(s: GameState, k: KindKey): { /** All their faces say, and the tier their frames' notches say. */ readonly hand: string; readonly laid: string; readonly tiers: readonly number[]; readonly handWords: string; readonly laidWords: string; /** How often the Work fires it, and all its tooltip says once laid. */ readonly fires: number; readonly tip: string } {
   const inner = observe(game, s);
   const c = view(inner, k);
@@ -81,7 +81,7 @@ describe("a card in the hand says what it says laid on an empty course", () => {
     for (const relic of RELICS)
       for (const [k, tier] of same) {
         const f = both(fight([[k, tier]], [relic]), k), at = `${k} at level ${tier} under ${relic}`;
-        // The hand cannot know which edge of a Work comes first, which Forge Bellows fire once more: laid, its hit counts
+        // The hand cannot know which edge of a Work comes first, which a Two-Headed Hammer fires once more: laid, its hit counts
         // both fires, and the words say there are two.
         if (f.fires <= 1) expect([f.hand, f.handWords, f.tiers[0]], at).toEqual([f.laid, f.laidWords, f.tiers[1]]);
         else expect([again.add(relic).size, f.tip.includes(` This Work activates it ${f.fires} times.`)], `${at}: ${f.tip}`).toEqual([1, true]);

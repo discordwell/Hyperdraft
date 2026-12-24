@@ -13,7 +13,7 @@
 // - Every number is read from the pack (numbers.ts, reads.ts).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { CASES_GROW, DEAD_FROM, HARD_BETWEEN, HARD_HP, LESS, MISS_FROM, MORE, REST_HP, SOUR_DAYS, cardName, eco, floor, missAt, relicName, tune } from "./numbers.ts";
+import { CASES_GROW, DEAD_FROM, HARD_BETWEEN, HARD_HP, LESS, MISS_FROM, MORE, REST, SOUR_DAYS, cardName, eco, floor, missAt, relicName, tune } from "./numbers.ts";
 import { A_BOX, BRAKE, CASH, CRASH, DRINK, GRAB, GUARD, HAY, HEAVIER, INTEREST, JAB, KID, LAST_TAG, LIES, MEAN, MORE_MEN, PAPER, PIPE, PLUMB, PROOF, PUNCH, ROUGH_UP, SNOOP, SWEET_TALK, SWING, everyTurn, exposed, hug, says, shaken, stepName } from "./reads.ts";
 
 const card = cardName;
@@ -272,7 +272,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
 
   // ---- the days and the leads -------------------------------------------------------------------------------------------------
   "t:hp": [
-    { id: "hp-back", q: "How do I get HP back?", a: `Closing a case heals ${eco.healAfterCase.regular}, or ${eco.healAfterCase.hard} on Hard. Rest, on a day off, heals up to ${REST_HP}.`, also: ["how do I heal", "when do I heal", "how do I get health back", "where can I heal", "is there a way to heal"] },
+    { id: "hp-back", q: "How do I get HP back?", a: `Closing a case heals ${eco.healAfterCase.regular}, or ${eco.healAfterCase.hard} on Hard. Rest, on a day off, heals ${REST} of your full HP.`, also: ["how do I heal", "when do I heal", "how do I get health back", "where can I heal", "is there a way to heal"] },
   ],
   "t:day": [
     { id: "day-harder", q: "Do cases get harder if I wait?", a: `Yes. In Act 1 some have one man more from day ${MORE_MEN}, and in others everybody has ${HEAVIER.by} more HP from day ${HEAVIER.from}. In ${CASES_GROW.acts} their HP goes up day by day until day ${CASES_GROW.until}.`, also: ["why do Goons have more health now", "one of his men is in some of your cases, what does that mean", `why is there one more man from day ${MORE_MEN}`] },

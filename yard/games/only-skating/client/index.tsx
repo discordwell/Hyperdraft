@@ -8,6 +8,7 @@
 
 import type { Game } from "../../../packages/core/src/index.ts";
 import { cardTextAt, relicText, topTier } from "../../../packages/core/src/index.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { termsOf as withStatusRows } from "../../../packages/wiki/src/game-terms.ts";
@@ -41,9 +42,11 @@ import type { Shape } from "./shape.tsx";
 import { FORMS_LAID } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
-import { meantBy } from "./table.tsx";
-import { upgradeFaces } from "./turn.tsx";
+import { faceOf, meantBy } from "./table.tsx";
+import { printedFace, upgradeFaces } from "./turn.tsx";
 import { turn } from "./turns.ts";
+import { WAY, WayStrip, stood } from "./way-back.tsx";
+import { foePicture } from "./wiki.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads this game's id for the id and the title. */
@@ -153,7 +156,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   skin: skins,
   art,
   glyphs,
+  // UNDO: where each page of a run stood, and the strips its list is of (way-back.tsx).
   stopGlyphs: () => mapGlyphs(),
+  stood,
+  wayBack: { Line: WayStrip, ...WAY },
   slice,
   // What each moment looks like (beats.tsx), and what it sounds like (heard.ts).
   cues: heard(cues),
@@ -182,6 +188,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // A card's upgrades in its held explanation, the shell's one way for every game (LN528): a right click on an offered
   // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
   upgradesOf: (face) => upgradeFaces(face),
+  // A card of a look at the draw pile (Scout's) is the card it is in her hand, with its picture and its number.
+  sort: { face: (c) => faceOf(c as unknown as Parameters<typeof faceOf>[0]) },
   // Its own sounds over one track (audio.ts).
   audio,
   // What she meets next is fetched behind the page (next.ts).
@@ -190,7 +198,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   runSaid,
   sent,
   hooks: null,
-  wiki: { meant: meantBy },
+  // `frame`: the wiki every game has, in this game's dress, which comes with it.
+  wiki: { cardFace: printedFace, meant: meantBy, foes: { key: foePicture }, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
 };
 
 export default defineGame<Shape>(clientWith(DRESS));

@@ -10,7 +10,7 @@ import type { Kind, LineCard, LineState, SpotArrival, SpotMark } from "../types.
 import { KINDS } from "../types.ts";
 import { mostOn } from "./bar.ts";
 import { cardName } from "./card-name.ts";
-import { goesOut, hang, hush, lineEnemyOp, robs, rope, throwsOut } from "./foes.ts";
+import { charges, goesOut, hang, hush, lineEnemyOp, paysFor, rope, throwsOut } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 
 const cardsWord = (n: number): string => (n === 1 ? "a card" : `${numberWord(n)} cards`);
@@ -39,8 +39,15 @@ export function hangsBest(es: EncSim, s: LineState): SpotArrival {
   return { does: "frame", n: best === null ? 0 : 1, ...(best === null ? {} : { card: best.uid }), asks: "He hangs the best trick you land with on the wall. You have it back when he falls.", says: best === null ? "" : `Who steps in hangs ${cardName(es, best.uid)} on the wall until he falls.` };
 }
 
-/** Coin, from each of them. */
-export const takesCoin = (n: number): SpotArrival => ({ does: "fee", n, asks: `Each of them takes ${n} coin.`, says: `Each of those who step in takes ${n} coin.` });
+/** Those of them she has no coin for: "the one you can't pay", "the two you can't pay". */
+export const cantPay = (n: number): string => `the ${numberWord(n)} you can't pay`;
+/** Coin from each of the `come` who step in, or his price in health where she can't pay it (foes.ts `paysFor`). */
+export function takesCoin(es: EncSim, each: number, come: number): SpotArrival {
+  const fee = { does: "fee", n: each } as const, { coin, short, health } = paysFor(es, each, come);
+  if (short === 0) return { ...fee, asks: `Each of them takes ${each} coin.`, says: `Each of those who step in takes ${each} coin.` };
+  const costs = `you lose ${health} health for ${cantPay(short)}`;
+  return { ...fee, mark: coin > 0 ? { does: "coin", n: `${coin}` } : { does: "costs", n: `\u2212${health}` }, asks: `Each of them takes ${each} coin, and ${costs}.`, says: coin > 0 ? `Those who step in take ${coin} coin, and ${costs}.` : `Those who step in want ${each} coin each: ${costs}.` };
+}
 
 /** The last trick of the landing that let him in, out of her deck for good, or its Fix where it has one. `marks`: which of the two, as a picture. */
 export function throwsLast(es: EncSim, s: LineState): SpotArrival {
@@ -80,7 +87,7 @@ export function arrives(es: EncSim, s: LineState, uid: number, a: SpotArrival): 
     case "frame":
       return a.card === undefined ? undefined : hang(es, s, a.card, by);
     case "fee":
-      return robs(es, a.n, by);
+      return charges(es, s, a.n, by);
     case "throw":
       return a.card === undefined ? undefined : throwsOut(es, s, a.card, by);
     case "hush":

@@ -16,6 +16,7 @@ import { HisThings } from "../../shared/ui/His.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { undoPlace, undoThere } from "../../shared/ui/Undo.tsx";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { pageOfCall } from "../../shared/wiki/pages.ts";
 import { OfficeStill } from "./Office.tsx";
 import { Face } from "./parts.tsx";
 
@@ -75,7 +76,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
         {at === undefined ? <OfficeStill frame={props.frame} act={act} day={day} /> : <Art assetKey={at} act={act} fit="cover" />}
       </div>
       <HisThings />
-      <div className="caller" data-there={there} data-words-at={words}>
+      <div className="caller" data-thing={pageOfCall(name) ?? undefined} data-there={there} data-words-at={words}>
         <div className="caller-who">
           {there === undefined && <Face art={by} act={act} className="caller-face" />}
           <h1>{name}</h1>
