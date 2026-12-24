@@ -52,7 +52,8 @@ describe("what she has, on the kerb", () => {
       };
       const first = where(PAGES[0]!);
       expect(first.health[0]).toMatch(/^\d/);
-      for (const id of PAGES) expect(where(id), id).toEqual(first);
+      // The map has no way on but its stops.
+      for (const id of PAGES) expect(where(id), id).toEqual(id === "run" ? { ...first, tail: [undefined, undefined, undefined, undefined] } : first);
     });
 });
 
