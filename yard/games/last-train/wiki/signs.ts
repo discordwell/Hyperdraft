@@ -26,6 +26,7 @@ const TRAIT_LOOKS: Readonly<Partial<Record<FoeTrait, string>>> = {
   bursts: "lightning in an open ring",
   beside: "two boxes, one filled",
   quick: "a horseshoe, a signal ball",
+  parting: "a horseshoe and a skull",
 };
 
 /** The first foe that has it, as the acts bring them. Hard has every one; a few are Hard's alone. */

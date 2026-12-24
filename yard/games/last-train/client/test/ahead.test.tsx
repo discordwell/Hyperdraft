@@ -460,7 +460,7 @@ describe("the turn the page shows", () => {
       s = press(s, keysOf(s).find((k) => k.startsWith("lay:"))!);
       const o = client.engine.observe(s);
       const foes = o.inner.screen.view === "encounter" ? o.inner.screen.enemies.map((e) => ({ uid: e.uid as number, kind: e.enemy as string })) : [];
-      return firstOf(o.fight!.highball, foes, o.fight!.foes);
+      return firstOf(o.fight!.highball, foes);
     };
     expect([pulled("regular"), pulled("hard")]).toEqual([[], ["The Tuba"]]);
     expect(highballLine(1, 0, ["The Tuba"])).toBe("The Tuba moves first. Your whole train activates once more, before any other foe acts.");

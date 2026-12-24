@@ -109,6 +109,7 @@ const FACTS: Readonly<Record<string, (rows: Readonly<Record<FoeKey, FoeRow>>) =>
   "milk_train: very hard every third turn, light between": (r) => Math.min(dealt(movesOf(r.milk_train, 0)[2]!), dealt(movesOf(r.milk_train, 0)[5]!)) > 3 * dealt(movesOf(r.milk_train, 0)[1]!),
   "hook_car: it takes the back carriage every other turn, and has little health": (r) => when("hook_car", word("hook:rear")).join() === "1,3,5,7" && r.hook_car.hp < r.hangman.hp / 2,
   "model_one: it grows faster than any foe before it": (r) => r.model_one.cycle.every((m) => (m.grow ?? 0) > Math.max(...FOE_KEYS.filter((k) => FOES[k].act === 1).flatMap((k) => r[k].cycle).map((x) => x.grow ?? 0))),
+  "model_one: on Hard, and on Hard alone, it moves before a Highball": () => HARD.model_one.data.quick === true && FOES.model_one.data.quick !== true,
   "rail_gang: Drag one turn, the big hit the next": () => when("rail_gang", word("drag")).join() === "1,3,5,7",
   "committee_man and chair: the front carriage and the third": () => when("committee_man", onCar("front")).length > 0 && when("chair", onCar("third")).length > 0,
   "wire_stringer: she calls the Fence, which stands in the way and pricks": (r) => r.wire_stringer.data.calls!.foe === "fence" && r.fence.data.inWay === true && r.fence.data.pricks !== undefined,
