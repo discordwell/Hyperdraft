@@ -68,7 +68,7 @@ export function Offer(props: Props) {
   return (
     <>
       <div ref={page} data-region="reward" style={{ position: "absolute", inset: 0 }}>
-        <TrainSaid count={pageObs(m)?.count} />
+        <TrainSaid o={pageObs(m)} />
         <h2 className="sr-only">{won === null ? foundAt(o) : `${won.fight}: beaten`}</h2>
         <div data-comes="along" data-rolls="">
           <div {...his}>

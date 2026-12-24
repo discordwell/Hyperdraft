@@ -344,6 +344,12 @@ describe("the signs on a card in the hand", () => {
     expect(gives("nobody_left_behind")).toBe("(cows 1) / hit 2, +");
   });
 
+  // Regression (a stranger's look, 2026-12-24): Carry On and its better one had the same signs, and the better Twice Cooked,
+  // which sets two carriages alight, had a flame with no number beside the plain one's 1.
+  it("tell a card from its better one, where what the better one gives more of is what a sign counts", () => {
+    for (const id of ["carry_on", "twice_cooked"]) expect(gives(id, 1), id).not.toBe(gives(id));
+  });
+
   // Regression (the same look): one little wagon stood for free laying, doubled Heat, foes drawn to a carriage, one let go
   // and one that copies; and Copycow, which puts a copy in the hand, was a card drawn.
   it("have one meaning each", () => {
@@ -355,9 +361,9 @@ describe("the signs on a card in the hand", () => {
     expect([gives("milk_it"), gives("milk_it", 1)]).toEqual(["play-line 1, + / for 1, play-line 1, +", "play-line 2, + / for 1, play-line 2, +"]);
     expect(gives("go_down_swinging")).toBe("play-line ×2, + / (play-line)");
     expect(gives("moove_over")).toBe("guard 7, move, + / move");
-    expect([gives("twice_cooked"), gives("twice_cooked", 1)]).toEqual(["upgrade 1, light 1, + / (hand 1)", "upgrade 2, light, + / (hand 1)"]);
+    expect([gives("twice_cooked"), gives("twice_cooked", 1)]).toEqual(["upgrade 1, light 1, + / (hand 1)", "upgrade 2, light 2, + / (hand 1)"]);
     expect(gives("all_change")).toBe("change / hand 1, +");
-    expect(gives("carry_on")).toBe("fire, label, + / (label)");
+    expect([gives("carry_on"), gives("carry_on", 1)]).toEqual(["fire, label 1, + / (label 2)", "fire, label 2, + / (label 2+)"]);
     const undrawn = playable.filter((d) => !/draw/i.test(words(String(d.id)))).map((d) => String(d.id));
     expect(wearing("draw").filter((id) => undrawn.includes(id))).toEqual([]);
   });
@@ -369,7 +375,7 @@ describe("the signs on a card in the hand", () => {
     expect(gives("barn_dance")).toBe("fire, + / (cows 1)");
     expect(gives("cut_loose")).toBe("hand 1, (energy 1) / for 1, hand 1, +");
     const names: Readonly<Record<string, RegExp>> = { passes: /activates \w+ times/, "no-hand": /draw no hand/, hire: /joins your train/, hit: /damage|\d back/, guard: /Block|hit/, heat: /Heat/, draw: /draw/i, hand: /to your hand|in your hand|comes back|get back/, energy: /energy/, cows: /cow/, fire: /activate/i, highball: /Highball/, exposed: /Flag/, shaken: /Rattle/, light: /alight/i, couple: /couple/i, flatcar: /you couple/, upgrade: /upgraded?/i, "play-line": /Play lines?/, move: /move/, change: /change places/, label: /next fight/ };
-    const counts: Readonly<Record<string, RegExp>> = { "1": /\b(?:1|a|an|each|first|next|this|the carriage|back carriage)\b/, "2": /\b(?:2|two|twice|either side)\b/, "3": /\b(?:3|three)\b/, "4": /\b(?:4|four)\b/, "6": /\b(?:6|six)\b/ };
+    const counts: Readonly<Record<string, RegExp>> = { "1": /\b(?:1|a|an|each|first|next|this|the carriage|back carriage)\b/, "2": /\b(?:2|two|twice|either side|this carriage and the one ahead)\b/, "3": /\b(?:3|three)\b/, "4": /\b(?:4|four)\b/, "6": /\b(?:6|six)\b/ };
     const faults = playable.flatMap((d) =>
       [0, 1].flatMap((tier) =>
         givesOf(words(String(d.id), tier)).flatMap(({ signs }, half) => {

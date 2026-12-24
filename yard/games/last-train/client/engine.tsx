@@ -74,7 +74,8 @@ import { isCopied } from "../mechanics/train/foe-words/copies.ts";
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { boltedHolds, boltedOf } from "../mechanics/train/bolted.ts";
 import { fightFlatcars, trainCount } from "../mechanics/train/carriages.ts";
-import { ridesNext } from "../mechanics/train/carry.ts";
+import type { Rides } from "../mechanics/train/carry.ts";
+import { ridesNext, ridesWith } from "../mechanics/train/carry.ts";
 import type { LineNow } from "../mechanics/train/lines-now.ts";
 import { linesNow } from "../mechanics/train/lines-now.ts";
 import { NO_MARKS, marksAt } from "../mechanics/train/marks.ts";
@@ -865,13 +866,13 @@ const OWN: ReadonlySet<Action["t"]> = new Set([
   "buyCard", "buyRelic", "removeCard", "tradeCard", "leaveFence", "offDuty", "upgrade", "copyCard", "finishStudy", "letGo", "mech",
 ]);
 
-/** The run's train as it stands between fights: the cards most often on it, and who rides. */
-function trainOf(g: Game, run: RunState): RunTrain {
+/** The run's train as it stands between fights: the cards most often on it, those that start the next one coupled (`stay`), and who rides. */
+function trainOf(g: Game, run: RunState, stay: readonly Rides[] = []): RunTrain {
   const r = trainRunOf(run);
   const { bills = [] } = roadOf(r);
   const n = r === null ? 0 : fightFlatcars(trainTuning(g), r, boltedOf(g, run));
   return {
-    cars: standsOnTrain(run, r, n, boltedHolds(boltedOf(g, run), "boxcars", 0)).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid) })),
+    cars: standsOnTrain(run, r, n, boltedHolds(boltedOf(g, run), "boxcars", 0)).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid), ...(stay.some((l) => l.card === uid && l.stands) ? { stays: true } : {}) })),
     riders: (r?.riders ?? []).filter(isRider),
     ...(hauled(run) ? { hauled: true } : {}),
   };
@@ -965,10 +966,12 @@ export const engine: Engine<Shape> = {
     const start = startAt(s);
     const { run } = s.inner;
     const known = stopsAhead(g, run);
-    const road: RoadObs | null = train === null ? null : { stop: s.inner.screen.screen === "encounter" ? null : stopNow(g, run), train: trainOf(g, run), ...(known === null ? {} : { known }), ...s.did };
+    const fights = s.inner.screen.screen === "encounter";
+    const stay = train === null || fights ? [] : ridesWith(g, run, train);
+    const road: RoadObs | null = train === null ? null : { stop: fights ? null : stopNow(g, run), train: trainOf(g, run, stay), ...(known === null ? {} : { known }), ...s.did };
     const { bills = [] } = roadOf(train);
     const aboard = (train?.riders ?? []).filter(isRider).map((key) => ({ key, name: RIDERS[key].name, text: carriedWords(g, RIDERS[key]) }));
-    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { count: trainCount(g, run, train), carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };
+    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { count: trainCount(g, run, train), carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(stay.length === 0 ? {} : { labelled: stay.map(({ card, stands }) => ({ card, stands })) }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

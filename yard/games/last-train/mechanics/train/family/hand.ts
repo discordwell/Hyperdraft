@@ -327,7 +327,7 @@ export const HAND: Family<
     return: {
       does: comesBack,
       says: (a, _w, prev) => {
-        const free = a.free === undefined ? "" : `, free to couple${a.free === "both" ? " or play" : ""} that turn`;
+        const free = a.free === undefined ? "" : `, free${a.free === "both" ? "" : " to couple"} that turn`;
         // Said of the card, once something has been done to it: "its card comes back upgraded for this fight".
         if (a.who === "heard" && prev?.do === "tune") return clause(`its card comes back upgraded for this fight${free}`);
         return clause(`${a.who === "heard" ? "it" : "this card"} ${a.to === "hand" ? `comes back to your hand${free}` : "couples again as your next turn starts"}`);

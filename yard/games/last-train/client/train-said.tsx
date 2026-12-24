@@ -1,10 +1,11 @@
 // How many carriages her train has and can have, said where the train is pointed at (mechanics/train/carriages.ts): in a
 // fight at the caboose, at a carriage's number and at an empty carriage; between fights anywhere on the train behind the
-// engine, wherever it is drawn.
+// engine, wherever it is drawn, and there also which of its cards start the next fight coupled, whose carriages have a label.
 
 import type { ReactNode } from "react";
 import { createContext, useContext } from "react";
 import type { RelicId } from "../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { Rect, StageScene } from "../../../packages/shell/src/game.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -12,6 +13,7 @@ import { game } from "../content/index.ts";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
 import { countWith, countWords } from "../mechanics/train/carriages.ts";
 import { aspectOf } from "./art.tsx";
+import type { LtObs } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
 
 /** Words of a thing of the train with the count on a line of its own after them; the words alone where no run has a train. */
@@ -49,10 +51,28 @@ export function carriagesOf(scene: StageScene | null): Rect | null {
 /** Where the stage draws the train on the page this stands in (views.tsx `onLine`). */
 export const OnTheLine = createContext<Rect | null>(null);
 
+/** What the run knows of its train between fights. */
+export type TrainNow = Pick<LtObs, "count" | "labelled" | "inner">;
+
+const listed = (names: readonly string[]): string => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
+/** Which cards start the next fight coupled, by name, and which of them have no carriage there. */
+export function staysSaid(o: TrainNow): readonly string[] {
+  const names = (stands: boolean): readonly string[] =>
+    (o.labelled ?? []).filter((l) => l.stands === stands).flatMap((l) => {
+      const card = o.inner.run.deck.find((c) => (c.uid as number) === l.card);
+      return card === undefined ? [] : [cardLabel(card)];
+    });
+  const [on, off] = [names(true), names(false)];
+  return [
+    ...(on.length === 0 ? [] : [`${listed(on)} ${on.length === 1 ? "starts" : "start"} the next fight coupled.`]),
+    ...(off.length === 0 ? [] : [`There is no carriage for ${listed(off)}: ${off.length === 1 ? "it goes" : "they go"} into your draw pile.`]),
+  ];
+}
+
 /** The words over a part of the page a train is drawn on. It stands under everything that is pressed there: laid first in what it is in. */
-function Said(props: { readonly count: TrainCount; readonly rect: Rect | null; readonly children?: ReactNode }) {
-  const { count, rect: r } = props;
-  const words = withCount({ title: "Your train", line: "" }, count);
+function Said(props: { readonly o: TrainNow; readonly count: TrainCount; readonly rect: Rect | null; readonly children?: ReactNode }) {
+  const { o, rect: r } = props;
+  const words = { title: "Your train", line: [countWords(props.count), ...staysSaid(o)].join("\n") };
   const tip = useTip(words, { focusable: false, page: "t:carriage" });
   return (
     <span {...tip} data-train-said="" role="img" aria-label={`Your train: ${words.line}`} style={r === null ? { display: "block", flex: "none" } : { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }}>
@@ -61,14 +81,16 @@ function Said(props: { readonly count: TrainCount; readonly rect: Rect | null; r
   );
 }
 
-/** The count over the train the stage draws behind this page. */
-export function TrainSaid(props: { readonly count: TrainCount | undefined }) {
+/** The words over the train the stage draws behind this page. */
+export function TrainSaid(props: { readonly o: TrainNow | null }) {
+  const { o } = props;
   const rect = useContext(OnTheLine);
-  return rect === null || props.count === undefined ? null : <Said count={props.count} rect={rect} />;
+  return rect === null || o?.count === undefined ? null : <Said o={o} count={o.count} rect={rect} />;
 }
 
-/** The count over a train the page draws itself, at `rect` of what it is in, or as large as the drawing it is put round. */
-export function CountOver(props: { readonly count: TrainCount | undefined; readonly rect?: Rect | null; readonly children?: ReactNode }) {
-  if (props.count === undefined || props.rect === null) return <>{props.children}</>;
-  return <Said count={props.count} rect={props.rect ?? null}>{props.children}</Said>;
+/** The words over a train the page draws itself, at `rect` of what it is in, or as large as the drawing it is put round. */
+export function CountOver(props: { readonly o: TrainNow | null; readonly rect?: Rect | null; readonly children?: ReactNode }) {
+  const { o } = props;
+  if (o?.count === undefined || props.rect === null) return <>{props.children}</>;
+  return <Said o={o} count={o.count} rect={props.rect ?? null}>{props.children}</Said>;
 }

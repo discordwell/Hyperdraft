@@ -87,7 +87,7 @@ describe("Twice Cooked, All Change! and Carry On, opened by themselves", () => {
     expect([s.run.act, enc(s).caseId, enc(s).turn]).toEqual([2, fight("a2_slag"), 1]);
     expect(enc(s).piles.hand.map((h) => kindOf(s, h.uid))).toEqual(STARTS.cook.hand);
     expect(STARTS.cook.hand).toEqual(expect.arrayContaining(["twice_cooked", "all_change", "carry_on"]));
-    expect(STARTS.cook.coupled.slice(2, -1)).toEqual(["twice_cooked"]);
+    expect([STARTS.cook.coupled.indexOf("twice_cooked"), STARTS.cook.coupled.length]).toEqual([3, 5]);
   });
 
   it("has the carriages the Ladles set alight back in the hand of turn 3, upgraded", () => {
