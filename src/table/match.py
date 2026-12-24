@@ -208,14 +208,21 @@ class Match:
 
     def ahead(self, move_ids: list[str], seat: Optional[str] = None) -> dict[str, Any]:
         """``preview`` for a whole line of ``seat``'s moves: ``played`` says how many of them can be made from here
-        whatever is hidden, ``reason`` why it stops there, ``board`` what stands then."""
+        whatever is hidden, ``reason`` why it stops there, ``board`` what stands then, ``lost`` whether they have lost by it."""
         me, now = seat or self.you, self.now
         first = self._find(move_ids[0], me)
         try:
             return self._ahead(now, me, move_ids, first.disabled_reason)
         except Exception:
             self._unseen(move_ids)
-            return {"played": 0, "reason": "This move cannot be shown", "sure": False, "moves": [], "board": self.board(now.game, me)}
+            return {"played": 0, "reason": "This move cannot be shown", "sure": False, "lost": False, "moves": [], "board": self.board(now.game, me)}
+
+    def loses(self, move_ids: list[str], seat: Optional[str] = None) -> bool:
+        """Whether a line of ``seat``'s moves ends the match in its own defeat, as far as it may know that, where something else it can
+        do now does not: the last trick of a match that is lost whatever one plays is no slip."""
+        return self.ahead(move_ids, seat)["lost"] and any(
+            a.id != move_ids[0] and not a.disabled_reason and a.kind not in self.rules.asides and not self.ahead([a.id], seat)["lost"]
+            for a in self.legal(seat))
 
     def _ahead(self, now: Standing, me: str, move_ids: list[str], reason: Optional[str]) -> dict[str, Any]:
         worlds, moves, certain = [self._deal_again(now, me, 0)], [], True
@@ -242,8 +249,9 @@ class Match:
         for game, ids in worlds:
             with counted(ids.copy()):
                 boards.append(self.board(game, me))
-        return {"played": len(moves), "reason": reason, "sure": certain and len(worlds) == 1, "moves": moves,
-                "board": agreed(boards)}
+        ends = [self.rules.port.outcome(game) for game, _ in worlds]
+        return {"played": len(moves), "reason": reason, "sure": certain and len(worlds) == 1, "moves": moves, "board": agreed(boards),
+                "lost": reason is None and all(end is not None and end.winner not in (None, me) for end in ends)}
 
     def moves_after(self, move_ids: list[str], seat: str) -> list[Action]:
         """What ``seat`` could do after a line of its moves, in the first deal ``ahead`` looks at."""
