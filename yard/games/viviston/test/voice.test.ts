@@ -1,7 +1,8 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { beats, comes } from "../client/fight/play.ts";
 import type { Ev, Fight } from "../client/fight/seam.ts";
-import { board, events } from "./board.ts";
+import { PANE } from "../content/foes/glasshouse.ts";
+import { board, events, press } from "./board.ts";
 
 const heard: unknown[][] = [];
 vi.mock("../client/sound/mouth.ts", () => ({ sound: new Proxy({}, { get: (_, name) => (...with_: unknown[]) => void heard.push([name, ...with_]) }) }));
@@ -143,6 +144,21 @@ test("each of the small ones is heard as it comes loose, their blows are one row
   all(...["f1", "f2", "f3"].map((by) => ({ t: "batter", by, rib: 1, n: 3 })));
   expect(heard.filter(([name]) => name === "batter").map(([, , how]) => (how as { less?: number }).less !== undefined)).toEqual([false, true, true]);
   expect([all({ t: "break", id: "f1" }), all({ t: "break", id: "f2", why: "boss" })]).toEqual([["one"], ["great", "chord", "chord"]]);
+});
+test("the Glasshouse, played: each planter is heard as it is let go, and as it breaks, on her or on the pane it is thrown back at; a pane creaks and holds, or goes; and what only cracked is whole again as the turn ends", () => {
+  let s = board({ hand: ["palm:5", "palm", "palm", "palm", "palm"], deck: Array.from({ length: 12 }, () => "palm"), foes: ["glasshouse"], blood: 200 });
+  const v = voice(), its = new Set(["plants", "potted", "creaks", "goes", "heals", "tumble", "batter", "dent"]), after = (key: string): unknown[] => { const told = events(s, key) as unknown as readonly Ev[]; s = press(s, key); v.knows(s as unknown as Fight); heard.length = 0; told.forEach(v.say); return heard.map(([name]) => name).filter((name) => its.has(name as string)); };
+  const aloft = (): string => s.things.find((x) => x.kind === "shell")!.id, free = (): string => s.arms.find((a) => a.on === null)!.id;
+  v.knows(s as unknown as Fight);
+  expect(after("end")).toEqual(["plants"]);
+  const pot = aloft(); after(`grab:${free()}:${pot}`);
+  expect(after("end")).toEqual(["plants", "plants"]);
+  expect(after(`throw:${pot}:f1`)).toEqual(["tumble", "potted", "creaks"]);
+  // Two come down on her, three more are let go, and the pane that held is whole again.
+  expect(after("end")).toEqual(["potted", "batter", "potted", "batter", "plants", "plants", "plants", "heals"]);
+  s = { ...s, foes: s.foes.map((f) => ({ ...f, hull: PANE * 8 + 1 })) } as typeof s; const last = aloft(); after(`grab:${free()}:${last}`); after("end");
+  s = { ...s, foes: s.foes.map((f) => ({ ...f, hull: PANE * 8 + 1 })) } as typeof s;
+  expect(after(`throw:${last}:f1`)).toEqual(["tumble", "potted", "goes"]);
 });
 test("Sentence is heard once a turn as it comes nearer, and in the turn it falls the music stands back until it is down: that is one blow, whatever it breaks; it lifts off her, and the second time it breaks on her", () => {
   vi.useFakeTimers({ toFake: ["performance"] });
