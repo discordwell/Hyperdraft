@@ -83,7 +83,7 @@ import { useSaid } from "./words.tsx";
 import { Fingers, Rot, SinksTab, Sunk, behindAt } from "../behind.tsx";
 import { FITS_W, FitsTab, PhoneSlip, fitsSlip } from "../slip.tsx";
 import type { BarsThen, OverAgain, Signed, SignsProps } from "../signs.tsx";
-import { AtTheDoor, ComesBack, Due, GetsOut, Houses, IN_THE_ROOM, Machine, Misses, NewBars, OtherDoorway, OutAtTheGate, Prices, Pulls, SEEN_SAYS, SEEN_W, SeenTab, Threads, WayHome, WhoGoes, clerksIn, cutOf, doorwayOf, endingOf, endsHeld, overAgain, overAgainTab, slipRed, sureOf } from "../signs.tsx";
+import { AtTheDoor, ComesBack, Due, GetsOut, Houses, IN_THE_ROOM, Machine, Misses, NewBars, OtherDoorway, OutAtTheGate, Prices, Pulls, SEEN_SAYS, SEEN_W, SeenTab, StepsBack, Threads, WayHome, WhoGoes, clerksIn, cutOf, doorwayOf, endingOf, endsHeld, overAgain, overAgainTab, slipRed, sureOf } from "../signs.tsx";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import { PhoneHeld, channelOf } from "./views.tsx";
@@ -440,6 +440,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         {b.dealt && b.cage !== null && <CageCounts cage={b.cage} chalk={b.shownTurn?.chalk ?? 0} box={l.counts} preview={b.preview} held={o.hype} />}
         {b.dealt && b.dare !== null && <DareChips dare={b.dare} things={b.enc.enemies} owed={owedStill(o, m.view?.encounter?.turn ?? enc.turn)} box={daresR} told={m.told?.dares ?? []} landed={m.told?.forfeits?.length ?? 0} />}
       </div>
+      {b.dealt && <StepsBack things={b.signed} back={b.back} cage={l.cage} stage={l.stage} u={0.6} />}
       <div data-read-by-column="" style={{ pointerEvents: "none" }}>
         <ShutCells m={m} l={l} enemyOf={b.enemyOf} g={b.played} cage={b.dealt ? b.cage : null} preview={b.preview} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={b.tally} burns={endingOf("burns", signsThen, signsNow)} />
       </div>

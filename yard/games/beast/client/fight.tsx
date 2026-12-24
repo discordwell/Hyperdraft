@@ -104,7 +104,7 @@ import { BarOff, StripEnd } from "./black-bar.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
 import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
-import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, movesSays, overAgain, Prices, Signs, staysOut, sureOf, typedCard, WayHome, wishOf } from "./signs.tsx";
+import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, movesSays, overAgain, Prices, Signs, staysOut, sureOf, typedCard, StepsBack, WayHome, wishOf } from "./signs.tsx";
 import { wordsSize } from "./reads.ts";
 import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, hornOf, noiseInOf, useRead, withoutLoud } from "./skin.tsx";
 import { GLASS, KEY_FACE, MAIN_KEY } from "./keys.ts";
@@ -2355,6 +2355,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {dealt && dare !== null && <DareChips dare={dare} things={enc.enemies} owed={owed} box={daresAt(l, heroModel.statuses.length, dareChips)} told={m.told?.dares ?? []} landed={m.told?.forfeits?.length ?? 0} />}
       <ForfeitFlies landed={m.told?.forfeits ?? []} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.45 }} />
       {/* Each shut thing down in its cell, what the cell pays on its tag; the open cage over what stands in it, bars in front (2.4; packet 9). */}
+      {dealt && <StepsBack things={signed} back={outOfCells} cage={l.cage} stage={l.stage} u={1} />}
       <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} cage={dealt ? cage : null} preview={preview} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={tally} burns={endingOf("burns", ends, signsNow)} />
       {chained !== null && !theatre && <ChainedBody x={chained} cage={l.cage} top={l.stage.y} strains={tight} beside={beside} />}
       {holds !== null && !shutting && <ChainedSpot x={holds} cage={l.cage} top={l.stage.y} beside={beside} />}

@@ -99,6 +99,8 @@ describe("Group Photo, before it is let go", () => {
     const rests = page(f.s, form), held = page(f.s, form, { uid, over: DROP.stage });
     expect([tags(rests, "data-goes"), tags(rests, "data-cell-then"), tags(rests, "data-cell-pays")]).toEqual([[], [], [["0", false], ["1", false]]]);
     expect(tags(held, "data-goes")).toEqual([["3", true]]);
+    // Its line lies under the cells and what they pay.
+    expect([tags(held, "data-goes-under"), held.indexOf("data-goes-under=") < held.indexOf("data-cell-pays=")]).toEqual([[["3", true]], true]);
     expect(tags(held, "data-cell-then")).toEqual([["0", true], ["0", true]]);
     // Regression (2026-12-24): a stroke through the number alone made the 1 a plus sign, so it goes over the coin as well.
     expect([rests, held].map((html) => tags(html, "data-gone-stroke").length)).toEqual([0, 2]);
@@ -211,6 +213,13 @@ describe("You Won a House!", () => {
       // It goes into no cage, and no door shuts on it.
       expect([tags(held, "data-goes"), tags(held, "data-sign").filter((x) => x[0] === "shut")]).toEqual([[], []]);
     }
+  });
+
+  // Regression (seen on a still, 2026-12-24): the noise sent one moth in, the others behind it, and STAYS hung over the one that moved out.
+  it.each(FORMS)("held over one of several that follow each other in, says of that one that it moves out and not that it stays, on a %s", (form) => {
+    const f = foeFight(["moth", "moth", { key: "moth", fright: 6 }], ["house"]), [mover] = f.things as [number];
+    const held = page(f.s, form, { uid: f.hand[0] as unknown as number, over: DROP.thing(mover) });
+    expect([tags(held, "data-goes"), tags(held, "data-moves-out"), tags(held, "data-stays")]).toEqual([[["2", true]], [[String(mover), true]], []]);
   });
 
   it.each(FORMS)("whoever came along wears a whole house from the first frame of the next fight, loose or in the cage, and no second sign on its plate, on a %s", (form) => {
