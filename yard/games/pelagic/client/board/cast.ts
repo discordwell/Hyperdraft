@@ -152,15 +152,15 @@ function grown(art: string, act: Act, torn: boolean): Made {
   const model = makeCast(art, act, torn);
   // While it stands by itself, and not as it winds up for its first strike, where the frame has no time for it.
   for (const n of [undefined, 1]) measured(art, n, model);
-  if (art !== "maren" && subjectOf(art)?.flip === true) topsOf(art, model);
+  const subject = subjectOf(art);
+  if (subject?.flip === true) topsOf(art, model);
   const parts: (readonly [T.Mesh, string | null])[] = [];
   model.root.traverse((node) => node instanceof T.Mesh && parts.push([node, partOf(node)]));
   const group = new T.Group();
   // It rolls on its own length first, then turns in the water.
   group.rotation.order = "ZYX";
   group.add(model.root);
-  const subject = subjectOf(art);
-  return { art, group, model, eye: eyeIn(art, model), brow: 2.2 * (subject === null ? 0 : (eyeOf(subject.id)?.r ?? 0)), flip: subjectOf(art)?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), named: NAMED.flatMap((name) => model.root.getObjectByName(name) ?? []), parts, skin: parts.flatMap(([mesh]) => (mesh.material instanceof T.Material && mesh.material.side === T.BackSide ? [] : [mesh])), reaches: model.reaches(), out: false };
+  return { art, group, model, eye: eyeIn(art, model), brow: 2.2 * (subject === null ? 0 : (eyeOf(subject.id)?.r ?? 0)), flip: subject?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), named: NAMED.flatMap((name) => model.root.getObjectByName(name) ?? []), parts, skin: parts.flatMap(([mesh]) => (mesh.material instanceof T.Material && mesh.material.side === T.BackSide ? [] : [mesh])), reaches: model.reaches(), out: false };
 }
 
 /** Its colour is laid on by how much there is under it: where nothing has been drawn it is not seen. */
@@ -475,7 +475,8 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
           });
         }
         if (x.limb !== undefined || a.out) reachOut(a, x.limb, m);
-        if (x.under !== undefined) {
+        // One far below the signs, as nearly all of the kin are, needs no look.
+        if (x.under !== undefined && x.y - 1.5 * x.h < x.under.y) {
           a.group.updateMatrixWorld(true);
           const over = overRoof(a, (x.under.x - m.W / 2) * unit, (m.H / 2 - x.under.y) * unit, x.under.face);
           a.group.position.y -= over;

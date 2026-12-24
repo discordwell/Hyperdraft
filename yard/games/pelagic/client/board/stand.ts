@@ -595,10 +595,8 @@ export const nextSeen = (b: Pick<Board, "lanes" | "playing">, looked: boolean): 
 
 /** Where the next turn's strikes will come from: whoever throws one stands where it stands now, and one still to come is at the edge it comes in by. */
 export function nextWays(b: Pick<Board, "next" | "hunter">, at: ReadonlyMap<number, Pt>, m: Measure): ReadonlyMap<StrikeRef, LaneWay> {
-  // Clear under the hunter's rule, where that is written.
-  const first = Math.max(m.y(420), m.phone || !lowKin(b) ? 0 : ruleFoot(b, m) + 26);
   const late = [...new Set(b.next.filter((l) => !byHunter(l.ref) && !at.has(l.foe)).map((l) => l.foe))];
-  return laneWays({ lanes: b.next, hunter: b.hunter }, new Map([...at, ...late.map((foe, i): [number, Pt] => [foe, { x: m.W + 20, y: first + m.y(84 * i) }])]), m);
+  return laneWays({ lanes: b.next, hunter: b.hunter }, new Map([...at, ...late.map((foe, i): [number, Pt] => [foe, { x: m.W + 20, y: m.y(420 + 84 * i) }])]), m);
 }
 
 /** How far along its lane the hunter's strike says what it is: clear of his life, which a small screen writes wider toward it. */

@@ -33,7 +33,7 @@ export function bigfin({ body, moves }: Rig) {
     if (side >= 0) strikesWith(body, {
       rest: limb, long: 150, root: 20, end: 16, broad: side ? 2.2 : 3, side: [0,1,-1][side]!,
       line: () => knots.map(([a,b,c]): V => [a,b,c]),
-      draw: skin => { skin.tube(i%2 ? p.lilac : p.pearl, straight(150, u => 2.5*(1-.72*u)*blunt(u), 46), 0, p.opal, 1) },
+      draw: skin => { skin.tube(i%2 ? p.lilac : p.pearl, straight(150, u => 2.5*(1-.72*u)*blunt(u)), 0, p.opal, 1) },
     })
     moves.push(({ t, strike, recoil, leave, n = 0, then = n }) => {
       const full = min(1, max(0, n, then))*(1-strike)

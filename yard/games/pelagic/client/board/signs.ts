@@ -197,8 +197,7 @@ export function beadsOf(h: Pick<Hunter, "foe" | "own">, turn: number): ReadonlyM
     }
     case "sleeps": return h.own.until === null ? new Map() : new Map([[h.own.until, "wakes"]]);
     case "tires": return new Map([[5, "hunts"]]);
-    // Whom she makes the biggest is chosen a turn ahead.
-    case "holds": return new Map([...turns("swallow", (a) => a.evs.has("swallow"))].filter(([on]) => on >= turn).slice(0, 1));
+    case "holds": return new Map([...turns("swallow", (a) => a.evs.has("swallow"))].filter(([on]) => on >= turn));
     default: return new Map();
   }
 }

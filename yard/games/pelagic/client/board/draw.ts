@@ -14,7 +14,7 @@ import type { Laid } from "./end.ts";
 import { flashOf, laidAt } from "./end.ts";
 import { goesFor } from "./gloves.ts";
 import type { Pt, Way } from "./measure.ts";
-import type { Out } from "./limbs.ts";
+import { LAPS, type Out } from "./limbs.ts";
 import { ROOF, TAU, along, clamp, lerp, smooth, swimway, wayThrough } from "./measure.ts";
 import { goneBy } from "./onward.ts";
 import { IN_INK, blinded, eyeOn, flash, ghost, out, pooled, scald, veil } from "./skin-cloud.ts";
@@ -266,7 +266,6 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
       const round = roundHer(l.way, stop, prey, s.m);
       if (!l.done) current(g, round, clamp(l.came, 0, round.len), lerp(stop, round.len, clamp(l.nip)), wide * (l.came > 0 ? 0.9 : 0.5), wide * 0.7, L, clock, { alpha: open, surge: l.came > 0 ? l.came + 60 : -1, swells });
     } else if (!l.done && stop - came > 24) current(g, way, came, stop, came > 0 ? wide * 0.9 : wide * 0.5, wide, L, clock, { blunt, alpha: open, surge: came > 0 ? came + 60 : -1, swells, quiet });
-    // One that leaves Maren alone turns off to whom it bites.
     if (blunt) {
       // It has met them, and what is left of it has gone on.
       const by = l.done || l.came > stop + 30;
@@ -444,7 +443,8 @@ function gripOf(s: Scene, a: Actor): Out | null {
     const line = lineOf(s, a, r);
     if (line === null) return null;
     const way = wayThrough(line.pts);
-    return { way, tip: way.len, sway: 0, sag: 0, wide: 24 * line.thin, clock: s.clock };
+    // Its end is under the ring round the catch, and does not come out on the other side.
+    return { way, tip: way.len - LAPS, sway: 0, sag: 0, wide: 24 * line.thin, clock: s.clock };
   }
   return null;
 }

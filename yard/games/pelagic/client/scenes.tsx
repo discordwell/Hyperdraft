@@ -40,7 +40,8 @@ const DRESS = `
 [data-strip] button:hover { ${STONE_LIT} }
 [data-strip] button:active { translate: 0 3px; }
 [data-strip] button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-[data-strip] :is([data-move-on="intro"], [data-move-on="scene"], [data-move-on="title"]) { background: var(--hot); color: var(--on-hot); }
+[data-strip] button:is([data-move-on="intro"], [data-move-on="scene"], [data-move-on="title"]):is(*, :hover) { background: var(--hot); color: var(--on-hot); }
+[data-strip] button:is([data-move-on="intro"], [data-move-on="scene"], [data-move-on="title"]):hover { filter: brightness(1.08); }
 [data-strip="sand"] [data-intro-dots] { filter: brightness(0) opacity(.72); }
 [data-strip] [data-control="rules"] { font-size: 0 !important; padding: 5px 24px 8px !important; }
 [data-strip] [data-control="rules"]::after { content: "RULES"; font-family: var(--font-display); font-size: 18px; }

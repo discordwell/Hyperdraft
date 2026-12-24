@@ -10,7 +10,7 @@ export type Out = { readonly way: Way; readonly tip: number; readonly sway: numb
 /** How many pieces a line is laid in. */
 export const PIECES = 44;
 /** What of an arm lies on whoever it has met. */
-const LAPS = 26;
+export const LAPS = 26;
 /** From where on the way an arm lies on it: as far on as the bend down to it needs, so that it never sets out backwards. */
 function joins(root: Pt, way: Way): number {
   let s = 0;

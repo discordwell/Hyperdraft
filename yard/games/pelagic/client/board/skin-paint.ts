@@ -660,7 +660,7 @@ export function rim(cx: number, cy: number, rx: number, ry: number, square: numb
 }
 
 /** A place that takes what is held: its edge, and the water in the large ones, whose green stays green on violet. */
-const TAKES = "#c3e670";
+export const TAKES = "#c3e670";
 const TAKES_WASH = "#3fae58";
 /** `lit`: a held fish may go here. `over`: it is here. `rest`: how much shows with nothing held, a shade in the water. `gap`: a hole in a lane's current. */
 export function pool(g: G, path: Path2D, c: Pt, r: number, lit: number, over: number, rest = 0, gap = false): void {

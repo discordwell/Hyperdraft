@@ -259,7 +259,7 @@ function EndTurnFace(props: { readonly words: string; readonly phone: boolean; r
  * itself, the shell's spoken name; the slice's p1 fixer, 2026-12-20), or, past the hand's limit, that the cards over it
  * are spent first.
  */
-export const END_TURN_LINE = { end: "Yours eat first, then strike. What is left of the hunt then eats and strikes.", spend: "You will hold more cards than your hand's limit: pick the ones to spend first." } as const;
+export const END_TURN_LINE = { end: "Yours eat first, then strike. What is left of the hunt then eats and strikes.", spend: "You will hold more cards than your hand's limit: pick the ones to spend first.", costs: "Yours eat, then strike, before the hunt does." } as const;
 
 /**
  * END TURN with an ink half given ends the turn, and what is in her arms is seen to go home to the hand as it does (ink.tsx).
@@ -275,7 +275,7 @@ function EndTurnButton(props: { readonly actionKey: ActionKey | null; /** What s
   const verdict = props.board?.verdict ?? null;
   const costs = props.board === null ? 0 : turnCosts(props.board);
   const doubt = props.board?.doubt === true;
-  const tip = useTip({ title: props.words === "DONE" ? "Done" : "End turn", line: props.first !== null ? props.first : props.board !== null && verdict !== null ? VERDICT[verdict].line(props.board) : props.spend ? END_TURN_LINE.spend : costs > 0 ? `${END_TURN_LINE.end} This turn costs you ${costs} health${doubt ? " or more" : ""}.` : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
+  const tip = useTip({ title: props.words === "DONE" ? "Done" : "End turn", line: props.first !== null ? props.first : props.board !== null && verdict !== null ? VERDICT[verdict].line(props.board) : props.spend ? END_TURN_LINE.spend : costs > 0 ? `${END_TURN_LINE.costs} This turn costs you ${costs} health${doubt ? " or more" : ""}.` : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} reason={props.actionKey === null ? (props.first ?? "Not now.") : undefined} moveOn="end-turn" control={CONTROL.endTurn} style={{ width: "100%", height: "100%", padding: 0, background: "transparent", border: "none", boxShadow: "none" }}>
       <EndTurnFace words={props.words} phone={props.phone} verdict={verdict} costs={costs} doubt={doubt} />
@@ -347,7 +347,7 @@ export function Fight(props: Props) {
   const said = shown ? null : box;
   useLayoutEffect(() => void (lesson.on = said !== null), [said]);
   // Each way of a turn shown again is a hunt of its own: she had died in the one before, and lay there white (2026-12-24).
-  const page = <Hunt key={shown ? props.model.shell.session : 0} {...props} />;
+  const page = <Hunt key={shown ? props.model.shell.session : 0} {...props} taught={said !== null} />;
   const kept = useRef(page);
   if (said === null || !hadItsTurn(props.model, said.at)) kept.current = page;
   return (
@@ -359,7 +359,7 @@ export function Fight(props: Props) {
   );
 }
 
-function Hunt(props: Props) {
+function Hunt(props: Props & { /** In the tutorial, where each water shows only what it teaches: next turn's strikes stay out of it. */ readonly taught: boolean }) {
   const { model: m, send, box } = props;
   const store = useStore();
   const card = useCardHeld(m);
@@ -374,7 +374,8 @@ function Hunt(props: Props) {
   const hands = presentedHand(m);
   const quiet = useSyncExternalStore(live.subscribe, live.quiet, live.quiet);
   const swims = useSyncExternalStore(live.subscribe, live.swims, live.swims);
-  const drawn = boardOf(m, held);
+  const told = boardOf(m, held);
+  const drawn = told !== null && props.taught ? { ...told, next: [] } : told;
   const seen = quiet && drawn !== null ? unwritten(drawn) : drawn;
   const waiter = useWaiter(card, card === null ? null : (hands?.hand.find((x) => x.uid === card.now.uid)?.card ?? null), l?.stage ?? null, l === null ? 1 : measureOf(l.stage, box.form === "phone").k, m.shell.settings);
   const board = seen === null ? null : withWaiter(seen, waiter);
