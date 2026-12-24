@@ -91,7 +91,8 @@ export default defineGame<FinanceBoard>({
     const { you, foe } = last.board, won = you.capital > 0 && (foe.capital <= 0 || last.by === 'foe');
     blowUp(won);
     // As long as there is something to see: Traders that fly off, or only the banner until it is down (2026-12-24); given up, all of it goes at once.
-    return last.label !== 'conceded' && (won ? foe : you).floor.length ? 2700 : 1500;
+    const fly = last.label === 'conceded' ? 0 : (won ? foe : you).floor.length;
+    return fly ? Math.min(2700, (won ? 1800 : 2300) + 90 * (fly - 1)) : 1500; // theirs have less far to go to the roofs than yours
   },
   Ending,
   modeName: (move) => (move.kind === 'borrow' || move.kind === 'repay' ? <span className="fi-way" role="img" aria-label={`${move.kind === 'borrow' ? 'Borrow' : 'Pay back'} ${move.x}`}><Slip>{move.x}</Slip></span> : move.kind === 'use' ? 'Use it' : move.kind === 'play' ? wayWord(move.label) : undefined),

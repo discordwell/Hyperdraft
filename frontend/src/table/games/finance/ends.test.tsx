@@ -16,7 +16,7 @@ afterEach(() => vi.unstubAllGlobals());
 const over = (foe: string[], label = 'out of Capital', by: 'you' | null = null) => finance.ends!([{ n: 0, by, label, board: { you: { capital: 9, floor: ['a'] }, foe: { capital: label === 'conceded' ? 12 : 0, floor: foe } } }] as unknown as Step<FinanceBoard>[]);
 
 it('waits for the last page as long as there is something to see', () => {
-  expect([over(['b']), over([])]).toEqual([2700, 1500]);
+  expect([over([]), over(['b']), over(['b', 'c', 'd']), over([...'bcdefghijklmnop'])]).toEqual([1500, 1800, 1980, 2700]);
   expect(over(['b'], 'conceded', 'you')).toBe(1500);
 });
 
