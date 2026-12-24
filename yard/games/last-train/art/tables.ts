@@ -867,7 +867,9 @@ function vehicles(ctx: TableCtx): readonly Picture[] {
     // cars; the bare flatcar for every car whose machine stands on its deck.
     const base = id === "car_coal_shovel" ? {} : { reference: c.flatcar === true ? { sentence: FLATCAR_REFERENCE, file: "char.car_empty.idle.png" } : { sentence: CAR_REFERENCE, file: "char.car_coal_shovel.idle.png" } };
     out.push(vehicle(ctx, { id, pose: "idle", lines: [`From ${WORLD}: ${c.what} ${CAR_BODY}`], ...base }));
-    if (c.firing !== undefined) out.push(vehicle(ctx, { id, pose: "attack", reference: { sentence: FIRING_REFERENCE, file: `char.${id}.idle.png` }, lines: [`From ${WORLD}: ${c.what} ${CAR_BODY}`, `At work: ${c.firing}.`] }));
+    // One of the first carriages, painted at work once more beside the rest it has: its words are grown.json's.
+    const firing = GROWN.cards[id.slice("car_".length)]?.work ?? c.firing;
+    if (firing !== undefined) out.push(vehicle(ctx, { id, pose: "attack", reference: { sentence: FIRING_REFERENCE, file: `char.${id}.idle.png` }, lines: [`From ${WORLD}: ${c.what} ${CAR_BODY}`, `At work: ${firing}.`] }));
   }
   return out;
 }

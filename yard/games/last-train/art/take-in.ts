@@ -1,6 +1,6 @@
 // Takes the painter's pictures into the game: whatever is painted and not in it yet, and nothing else. From yard/:
 //
-//   node games/last-train/art/take-in.ts [--asks DIR] [--from DIR] [--refuse NAME ...] [--rest FIGURE ...] [--second NAME ...] [--sheet FILE] [name ...]
+//   node games/last-train/art/take-in.ts [--asks DIR] [--from DIR] [--refuse NAME ...] [--rest FIGURE ...] [--second NAME ...] [--kept DIR] [--sheet FILE] [name ...]
 //
 // `--asks` is the folder the pictures were asked for from (art-runs/yard-last-train/grown, or a later one, which may ask
 // again for what is in the game already): its `rows/*.json` say what each picture is of, and the kit beside them in which
@@ -15,7 +15,9 @@
 // drawing into its blow and back from one (packages/shell/src/stage/rig.ts `STAND_IN_LEAN`) until its own two are painted
 // and go in by themselves. `--rest char.car_<card>` does the same for a carriage, whose older picture at work goes out and
 // which activates as it stands (client/art.tsx `figureUrl`). `--second NAME` takes in the second take of a picture that was painted twice (`<name>.b.png`),
-// and it stays in when the tool is run again, until the picture is named without it. Each picture goes all the way to
+// and it stays in when the tool is run again, until the picture is named without it. A carriage painted at work alone, whose
+// older picture at rest stays (`kept` in its row), needs the painter's own file of that one, to be brought to its size:
+// `--kept` is where it lies (the run's own raw/ of the kept style, which Git LFS holds). Each picture goes all the way to
 // where the game draws it:
 //
 // 1. its words into `art/grown.json`, which the art tables read (tables.ts), over those of the picture it replaces;
@@ -60,7 +62,7 @@ const MIDDLES_FILE = join(HERE, "../client/middles.json");
 const SUBJECTS_FILE = join(HERE, "../client/subjects.json");
 
 /** What goes into the game together: its pictures, a figure's rest first, and the words they are painted from (take_in.py `words`). */
-export type Asked = { readonly id: string; readonly kind: Kind; readonly names: readonly string[]; readonly says: object; /** What its second take has otherwise, where one was asked for. */ readonly other?: string; /** Older pictures that go out with it, for it comes without its own of them (`--rest`). */ readonly drops?: readonly string[] };
+export type Asked = { readonly id: string; readonly kind: Kind; readonly names: readonly string[]; readonly says: object; /** What its second take has otherwise, where one was asked for. */ readonly other?: string; /** Older pictures that go out with it, for it comes without its own of them (`--rest`). */ readonly drops?: readonly string[]; /** A carriage painted at work alone: its older picture at rest, which stays. */ readonly kept?: string };
 
 export type Plan = {
   /** The sets to make now, each whole, since one scale draws a figure's poses. */
@@ -233,7 +235,7 @@ function drawnAs(names: readonly string[], from: string, sums: ReadonlyMap<strin
 }
 
 async function main(argv: readonly string[]): Promise<number> {
-  const { values, positionals } = parseArgs({ args: [...argv], allowPositionals: true, options: { asks: { type: "string" }, from: { type: "string" }, refuse: { type: "string", multiple: true, default: [] }, rest: { type: "string", multiple: true, default: [] }, second: { type: "string", multiple: true, default: [] }, sheet: { type: "string" }, j: { type: "string", default: "4" } } });
+  const { values, positionals } = parseArgs({ args: [...argv], allowPositionals: true, options: { asks: { type: "string" }, from: { type: "string" }, refuse: { type: "string", multiple: true, default: [] }, rest: { type: "string", multiple: true, default: [] }, second: { type: "string", multiple: true, default: [] }, kept: { type: "string" }, sheet: { type: "string" }, j: { type: "string", default: "4" } } });
   const m = readManifest(GAME);
   const asks = resolve(values.asks ?? join(m.root, m.art!.run!, "grown"));
   const from = resolve(values.from ?? join(asks, "raw"));
@@ -260,6 +262,13 @@ async function main(argv: readonly string[]): Promise<number> {
   const was = { ...read, refused: { ...read.refused, ...Object.fromEntries([...values.refuse, ...same].map((n) => [n, painted.get(n)!])) } };
   const plan = planOf(folder, asked, painted, { ...was, made }, positionals, values.rest);
   const names = plan.make.flatMap((a) => a.names);
+  const kept = plan.make.flatMap((a) => a.kept ?? []);
+  const keptIn = resolve(values.kept ?? join(m.root, m.art!.run!, "raw", m.art!.style!));
+  const lacking = kept.filter((n) => !existsSync(join(keptIn, `${n}.png`)));
+  if (lacking.length > 0) {
+    console.error(`painted at work beside a rest that stays, whose own file is not in ${keptIn}: ${lacking.join(", ")}`);
+    return 2;
+  }
   const drops = plan.make.flatMap((a) => (a.drops ?? []).filter(made));
   const next = grownAfter(was, folder, plan.make, painted);
   const foes = JSON.parse(readFileSync(FOES_FILE, "utf8")) as Record<string, Foe>;
@@ -285,7 +294,8 @@ async function main(argv: readonly string[]): Promise<number> {
       const out = join(work, "finals");
       mkdirSync(only);
       for (const n of names) symlinkSync(fileOf(n), join(only, `${n}.png`));
-      const drawn = drawnAs(names, only, painted, foes, work);
+      for (const n of kept) symlinkSync(join(keptIn, `${n}.png`), join(only, `${n}.png`));
+      const drawn = drawnAs([...kept, ...names], only, painted, foes, work);
       const scales = { ...drawn.scales };
       for (const [id, stretch] of Object.entries(drawn.stretch)) foes[id] = { ...foes[id]!, stretch };
       const lays = names.flatMap((n) => {
@@ -317,13 +327,14 @@ async function main(argv: readonly string[]): Promise<number> {
         // Every card is painted wider than the catalog's shape, and the game's frame takes its middle.
         notes.push(...rep.warnings.filter((w) => !w.includes("not the catalog's")));
         const got = new Set(rep.written.map((w) => w.file));
-        const none = names.filter((n) => !got.has(`${n}.webp`));
+        const none = [...kept, ...names].filter((n) => !got.has(`${n}.webp`));
         if (none.length > 0) throw new Error(`no WebP was made of ${none.join(", ")}`);
       } catch (e) {
         writeGrown(was);
         throw e;
       }
-      for (const n of names) {
+      // The one that stays too: all poses of a figure stand on one canvas, and the new one may need a larger.
+      for (const n of [...kept, ...names]) {
         const to = join(FINAL_DIR, `${n}.webp`);
         // Never written over: another checkout may share the older file by a link.
         rmSync(to, { force: true });
@@ -334,7 +345,7 @@ async function main(argv: readonly string[]): Promise<number> {
 
     // The boxes of what is new, and of whatever a run that stopped left without one.
     const sizes = Object.fromEntries(Object.entries(readSizesFile(readFileSync(SIZES_FILE, "utf8"))).filter(([n]) => !drops.includes(n)));
-    const unmeasured = [...new Set([...names.filter((n) => isFigureFinal(`${n}.webp`)), ...sizeFaults(sizes).map((f) => f.split(":")[0]!)])].sort();
+    const unmeasured = [...new Set([...[...kept, ...names].filter((n) => isFigureFinal(`${n}.webp`)), ...sizeFaults(sizes).map((f) => f.split(":")[0]!)])].sort();
     if (unmeasured.length > 0) writeFileSync(SIZES_FILE, sizesFile({ ...sizes, ...(await measureAll(FINAL_DIR, unmeasured)) }));
 
     const poses = JSON.parse(readFileSync(POSES_FILE, "utf8")) as { pieces: Record<string, readonly string[]> };
@@ -353,7 +364,7 @@ async function main(argv: readonly string[]): Promise<number> {
     if (names.length > 0) {
       const sheet = resolve(values.sheet ?? join(tmpdir(), "last-train-take-in", `${folder}-${new Date().toISOString().slice(5, 16).replaceAll(/\D/g, "")}.png`));
       mkdirSync(dirname(sheet), { recursive: true });
-      writeFileSync(join(work, "sheet.json"), JSON.stringify({ finals: FINAL_DIR, stands: STANDS_FILE, sizes: AT, middles, names }));
+      writeFileSync(join(work, "sheet.json"), JSON.stringify({ finals: FINAL_DIR, stands: STANDS_FILE, sizes: AT, middles, names: plan.make.flatMap((a) => [...(a.kept === undefined ? [] : [a.kept]), ...a.names]) }));
       notes.push(`look at them all: ${python(["sheet", join(work, "sheet.json"), sheet]).trim().split("\n").join(" ")}`);
     }
   } finally {
