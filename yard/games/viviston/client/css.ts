@@ -107,6 +107,9 @@ body:has([data-region^="drawer-"]) :is(.hff-note, .hff-tell) { visibility: hidde
 .hf-main { position: absolute; inset: var(--bar) 0 0 0; }
 .hf-head { position: absolute; left: 0; right: 0; top: 2px; height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; text-shadow: 0 2px 14px ${T("abyss", 85)}; pointer-events: none; }
 .hf-head h1 { font-size: 31px; }
+/* Who comes back because of a choice, and when (asked for so, 2026-12-24). */
+.hf-backs { display: block; margin-top: 5px; } .hf-back + .hf-back { margin-left: 18px; } .hf-back { display: inline-flex; align-items: center; gap: 9px; color: var(--good); font-family: var(--font-body); line-height: 1.1; } .hf-back > .hf-photo { background: #33202c; box-shadow: 0 0 0 1.5px currentColor; } .hf-back > b { font-weight: 700; } .hf-head .hf-backs { display: inline-block; vertical-align: middle; margin: 0 0 0 14px; } .hf button:disabled .hf-back { filter: saturate(.3); }
+.hf[data-form="phone"] .hf-backs { margin-top: 3px; } .hf[data-form="phone"] .hf-back + .hf-back { margin-left: 10px; } .hf[data-form="phone"] .hf-back { gap: 6px; }
 .hf-head p { font-size: 17px; } .hf-promised { margin-left: 14px; color: #a9e3d3; }
 .hf-foot { position: absolute; z-index: 4; left: 0; right: 0; bottom: 20px; display: flex; justify-content: center; align-items: center; gap: 18px; pointer-events: none; }
 .hf-foot > * { pointer-events: auto; }
@@ -121,7 +124,6 @@ body:has([data-region^="drawer-"]) :is(.hff-note, .hff-tell) { visibility: hidde
 .hf-go.hf-next:not(:disabled)::before { opacity: 1; transition: opacity .9s .15s; } .hf-go.hf-next:not(:disabled) { animation: hf-warms .9s .15s ease-in-out; } .hf-go.hf-next:hover:not(:disabled)::before { filter: brightness(1.1); } @keyframes hf-warms { 45% { transform: scale(1.045); } }
 .hf .hf-plain, .hf .hf-undo { color: var(--game-ink); background: linear-gradient(174deg, var(--game-chalk), var(--game-linen)); box-shadow: inset 0 1px 0 var(--game-white), 0 4px 12px ${T("abyss", 42)}; }
 .hf .hf-plain:hover:not(:disabled), .hf .hf-undo:hover:not(:disabled) { background: linear-gradient(174deg, var(--game-white), #e6ddd0); }
-.hf .hf-hurts { color: var(--game-hurt); }
 .hf-dims { display: grid; line-height: 1.12; } .hf-dims small { font-family: var(--font-body); font-weight: 400; font-size: .68em; }
 .hf .hf-undo { position: absolute; z-index: 6; left: 38px; bottom: 20px; display: grid; grid-template-columns: 18px 1fr; justify-content: start; justify-items: start; gap: 4px 9px; background: none; box-shadow: none; color: var(--on); padding: 4px 14px 6px; }
 .hf .hf-undo:hover:not(:disabled) { background: ${T("chalk", 16)}; }
@@ -204,8 +206,6 @@ body:has([data-region^="drawer-"]) :is(.hff-note, .hff-tell) { visibility: hidde
 .hf .hf-name { display: flex; gap: .55em; margin-top: 34px; font-size: 128px; color: var(--game-bone); text-shadow: 0 0 1.5px var(--game-bone), 0 6px 30px var(--game-abyss); } .hf-name > span { display: flex; gap: .16em; } .hf-name i { font-style: normal; display: block; }
 .hf-hook { margin-top: 8px !important; text-align: center; font-family: var(--font-display); font-size: 24px; line-height: 1.3; text-shadow: 0 2px 16px var(--game-abyss); }
 .hf-ways { position: absolute; bottom: 40px; display: flex; align-items: flex-end; gap: 22px; }
-.hf-ways > p { align-self: center; font-family: var(--font-display); font-size: 21px; }
-.hf-new { display: flex; flex-direction: column; align-items: center; gap: 6px; } .hf-new > small { font-family: var(--font-display); font-size: 16px; opacity: .92; width: 0; display: flex; justify-content: center; white-space: nowrap; } .hf-new > span { display: flex; gap: 12px; }
 .hf-corner { position: absolute; top: 12px; right: 16px; display: flex; }
 .hf-which { display: grid; line-height: 1.1; text-align: left; } .hf-ways .hf-which > small { font-size: max(var(--least), 13px); font-weight: 400; opacity: .85; white-space: nowrap; }
 /* A tooltip here is held by a right click; its words for the keyboard are a machine's. */
@@ -282,7 +282,7 @@ body:has([data-region^="drawer-"]) :is(.hff-note, .hff-tell) { visibility: hidde
 .hf[data-form="phone"] .hf-foot { bottom: 5px; gap: 10px; } .hf[data-form="phone"][data-page="lifeboat"] .hf-foot button { min-width: 168px; } .hf[data-form="phone"] :is(.hf-go, .hf-plain, .hf-undo) { min-height: 38px; font-size: 15px; padding: 2px 15px 3px; } .hf[data-form="phone"] .hf-undo { left: 6px; bottom: 1px; min-height: 44px; padding: 2px 8px 3px; } .hf[data-form="phone"] .hf-undo small { display: none; } .hf[data-form="phone"][data-page="chart"] .hf-undo { bottom: 1px; }
 .hf[data-form="phone"] .hf-offer { gap: 12px; } .hf[data-form="phone"] .hf-many { padding: 0 12px; }
 .hf[data-form="phone"] .hf-tag { font-size: 13px; margin-bottom: 2px; }
-.hf[data-form="phone"] .hf-hook { font-size: 14px; margin-top: 2px !important; } .hf[data-form="phone"] .hf-name { font-size: 54px; margin-top: 8px; } .hf[data-form="phone"] .hf-ways { bottom: 14px; gap: 12px; } .hf[data-form="phone"] .hf-title:has(.hf-notice) .hf-ways { bottom: 30px; } .hf[data-form="phone"] .hf-notice { bottom: 7px; font-size: 12px; margin: 0; } .hf[data-form="phone"] .hf-new > small { font-size: 13.5px; } .hf[data-form="phone"] .hf-new { gap: 3px; } .hf[data-form="phone"] .hf-corner { top: 4px; right: 6px; }
+.hf[data-form="phone"] .hf-hook { font-size: 14px; margin-top: 2px !important; } .hf[data-form="phone"] .hf-name { font-size: 54px; margin-top: 8px; } .hf[data-form="phone"] .hf-ways { bottom: 14px; gap: 12px; } .hf[data-form="phone"] .hf-title:has(.hf-notice) .hf-ways { bottom: 30px; } .hf[data-form="phone"] .hf-notice { bottom: 7px; font-size: 12px; margin: 0; } .hf[data-form="phone"] .hf-corner { top: 4px; right: 6px; }
 .hf[data-form="phone"] .hf-wrecks { gap: 14px; } .hf[data-form="phone"] .hf-wreck { gap: 2px; } .hf[data-form="phone"] .hf-wreck h2 { font-size: 12px; } .hf[data-form="phone"] .hf-held { display: none; } .hf[data-form="phone"] .hf-else .hf-plain { min-height: 34px; font-size: 13px; padding: 1px 11px 2px; } .hf[data-form="phone"] .hf-else .hf-good { font-size: 11.5px; }
 .hf[data-form="phone"] .hf-person { gap: 7px; } .hf[data-form="phone"] .hf-person b { font-size: 13px; }
 .hf[data-form="phone"] .hf-wide .hf-words > b { font-size: 1.14em; } .hf[data-form="phone"] .hf-deed-pic { width: 27%; } .hf[data-form="phone"] .hf-deed-pic ~ .hf-words { left: 33%; }

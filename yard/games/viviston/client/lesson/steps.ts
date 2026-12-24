@@ -30,7 +30,7 @@ function position({ hands, ships, wounds = {}, on = {} }: Lying, turn = 2): Stat
     Object.assign(at, { hull: hull ?? at.hull, tame, turns: tame ? 1 : 0, next: null, ...(strikes === undefined ? { still: 99, acts: [] } : { acts: Array.from({ length: rules?.n["bays"] ?? 1 }, (_, i) => ({ t: "shot", rib: strikes + i, n })) }) });
   }
   for (const [rib, n] of Object.entries(wounds)) f.s.wounds[Number(rib)] = { n, was: n, by: null };
-  for (const [a, [id, grip]] of Object.entries(on)) { const hand = f.s.arms.find((x) => x.id === a); if (hand !== undefined) { hand.grip = grip; f.give(hand, id); } }
+  for (const [a, [id, grip]] of Object.entries(on)) { const hand = f.s.arms.find((x) => x.id === a); if (hand !== undefined) { hand.grip = grip; f.puts(hand, id); } }
   f.look();
   return copy(f.s);
 }

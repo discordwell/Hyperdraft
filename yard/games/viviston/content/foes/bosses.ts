@@ -9,7 +9,7 @@ const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.ver
 /** What do you ask for first, when the first thing comes late? There was always one act that could wait, a hand on the ship itself: it is two of them now (asked for so by the lead, 2026-12-23). Held, it was a shield and broke without a word, so half gone it tears itself out of our hands, once, and comes down with all it has (a player's report, 2026-12-23). */
 export const usualChannels = foe({
   act: 1, hull: 50, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "esperanza", calls: "As the turn ends, a Runner comes out.", n: { opens: 3, first: 7, big: 11, small: 2, clerks: 2, late: 2, half: 2, ram: 24 },
-  text: "Can't be caught before the {opens:nth} turn. Until it is, your first {late:word} acts a turn happen next turn, unless they're hits. Once it's half gone, it tears loose, and rams you the turn after. Caught or not, a Runner comes every second turn, up to {clerks:word}.",
+  text: "Can't be caught before the {opens:nth} turn. Until it is, your first {late:word} grabs or throws a turn happen next turn. Once it's half gone, it tears loose, and rams you the turn after. Caught or not, a Runner comes every second turn, up to {clerks:word}.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn === 1) return [shot(n.first)];
@@ -68,7 +68,7 @@ export const properDistance = foe({
 });
 /** Each hand on it hauls in one length: its hull is how many are left. */
 export const cable = foe({
-  act: 0, hull: 6, pull: 99, wreck: 4, parts: CARRIES.cable, n: { haul: 1 }, meek: true, bars: 1,
+  act: 0, hull: 6, pull: 99, wreck: 4, parts: CARRIES.cable, n: { haul: 1 }, meek: true, counted: true, bars: 1,
   text: "Each hand on it hauls in {haul} length a turn.",
   plan: (): readonly Act[] => [{ t: "none" }],
   // A blow or a throw would do nothing at all, and cost the hand (2026-12-22): it is not to be had.

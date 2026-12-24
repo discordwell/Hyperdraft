@@ -58,7 +58,8 @@ const fightsIn = (b: Lists): readonly (readonly [n: number, p: number])[] => {
   const { stops, extra, more } = b.numbers, p = extra.includes("fight") ? more / extra.length : 0;
   return [[stops.fight, 1 - p], [stops.fight + 1, p]];
 };
-export const signalsOf = (b: Lists, act: number): string[] => Object.keys(b.signals).filter((id) => b.signals[id]?.after === undefined && (b.signals[id]?.acts?.includes(act) ?? true));
+/** Those a stop of that act may hold: not what comes of a choice at another, nor the later pages of one. */
+export const signalsOf = (b: Lists, act: number): string[] => Object.keys(b.signals).filter((id) => b.signals[id]?.after === undefined && b.signals[id]?.inside === undefined && (b.signals[id]?.acts?.includes(act) ?? true));
 const poolAt = { port: undefined, graveyard: "taken", quiet: "grown" } as const;
 /** The list such a stop shows parts from in an act: some parts have one place of their own, and a port sells common ones only up to an act. */
 export const poolOf = (b: Lists, at: keyof typeof poolAt, act = 1): string[] => [...partsOf(b, poolAt[at]).filter((id) => b.mayShow(id, at) && (at !== "port" || act <= b.numbers.port.commons || rarityOf(b, id) !== "common")), ...(at === "graveyard" ? b.lies(act) : [])];

@@ -18,6 +18,7 @@ import type { Made, Route, Step } from "../wiki/odds.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
 import { anySignal, buried, layGraveyard, layLifeboat, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
 import { BESIDE, LATE, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
+import { FORMER, formerNow } from "../wiki/former.ts";
 import { BEGIN_RULES, entries, PART_IDS, RULE_LIST, STOPS, carriersOf, entryAt, groupsWith, holdsBack, leadsTo, linesOf, lookUp, onlyWith } from "../wiki/pages.ts";
 import type { Door } from "../fight/door.ts";
 import { RULES as LAW } from "../fight/engine.ts";
@@ -280,7 +281,7 @@ describe("the wiki", () => {
     const later = entries().filter((e) => e.later);
     expect(later.length).toBeGreaterThan(0);
     for (const l of later) {
-      for (const e of entries()) if (!e.later) expect(e.text.replaceAll("Shutter Trap", "").includes(l.title), `${e.title} names ${l.title}`).toBe(false);
+      for (const e of entries()) if (!e.later) expect(e.text.replaceAll("Blow Catcher", "").includes(l.title), `${e.title} names ${l.title}`).toBe(false);
       expect(lookUp(l.title).filter((e) => e.title === l.title).map((e) => e.id)).toContain(l.id);
       const short = l.title.split(" ").slice(0, -1).join(" ");
       if (l.kind === "person") expect(lookUp(l.title).find((e) => e.id === l.id)?.short).toBe(FOLLOWS_SAY.aboard);
@@ -289,6 +290,18 @@ describe("the wiki", () => {
     // A choice calls him by his first name; "first" is in the name of another, and in half of the book.
     expect(lookUp("wilf")[0]).toMatchObject({ id: "r:wilf", short: FOLLOWS_SAY.aboard });
     expect(lookUp("first").filter((e) => e.kind === "person" && e.later)).toEqual([]);
+  });
+
+  it("finds a part by its former name beside the game, and not in the game", () => {
+    expect(Object.keys(FORMER)).toHaveLength(21);
+    for (const [id, was] of Object.entries(FORMER)) {
+      expect(lookUp(was, true)[0]?.id, was).toBe(`c:${id}`);
+      expect(lookUp(was.slice(0, 5), true).map((e) => e.id), was).toContain(`c:${id}`);
+    }
+    expect(lookUp("Full Spasm", true)[0]?.id).toBe("c:tantrum");
+    expect(lookUp("hull", true)[0]?.id).not.toBe("c:wrongWayUp");
+    expect(lookUp("Hauling Hook")).toEqual([]);
+    expect([formerNow("coatHooks", new Date("2026-12-24")), formerNow("coatHooks", new Date("2027-01-08"))]).toEqual(["Hauling Hook", null]);
   });
 
   it("answers for things that are in the game, and types no number there that can be tuned", () => {
@@ -1004,7 +1017,7 @@ describe("a signal's page", () => {
         if (!had.has(c.uid)) { if (shows.length > 0) said(tongue.words(shows)); else use("card", { id: c.id }); }
         else if (had.get(c.uid)?.level !== c.level) use("further");
       }
-      if (s.deck.some((c) => !kept.has(c.uid))) use("home");
+      if ((then.out ?? []).length > (s.out ?? []).length) said(tongue.words(uses.filter((u) => u.v === "away"))); else if (s.deck.some((c) => !kept.has(c.uid))) use("home");
       for (const p of then.people.slice(s.people.length)) if (stranger) use("person"); else use("gain", { id: p.id });
       for (const how of then.begins.filter((b) => !s.begins.includes(b))) use("next", { how });
       if (then.awaits.length > s.awaits.length) said(FOLLOWS_SAY.awaits);
@@ -1024,15 +1037,17 @@ describe("a signal's page", () => {
     for (const id of Object.keys(book.signals).filter((x) => rootOf(x) !== x)) expect(toldAt(id)).toContain(`It follows from a choice at ${signalName(book.signals[id]?.after ?? book.signals[id]?.inside ?? "")}`);
   });
 
-  it("says when it follows as the run does it: before any other, the first chosen first, and an act late if need be", () => {
-    const [one, two] = ["usherAgain", "maudBack"].map((id) => ({ id, act: 1 })) as [{ id: string; act: number }, { id: string; act: number }];
-    for (const act of [2, 3]) {
-      const s = { ...opens(act), promises: [one, two] }, [first, second] = signalsOn(s) as [string, string];
-      const there = sailsTo(s, first);
-      expect(there.place, `act ${act}`).toEqual({ at: "signal", id: one.id });
-      if (second !== undefined) expect(sailsTo(play(there, "leave"), second).place).toEqual({ at: "signal", id: two.id });
+  it("says when and where whoever comes back stands as the run does it: at a stop of the next act, of the kind it names, and never at a signal", () => {
+    const kinds = { port: "At a dock", quiet: "In the drift", fight: "At a fight", lifeboat: "At an escape pod" } as Readonly<Record<string, string>>;
+    let seen = 0;
+    for (const id of Object.keys(book.signals)) for (const o of outcomesOf(id)) for (const f of o.follows.filter((x) => x.at === undefined)) {
+      const when = FOLLOWS_SAY.when(f), s = play({ ...opens(1), place: { at: "seam" }, promises: [{ id: f.signal, act: 1 }] }, "on"), stop = s.chart.stops.find((x) => x.id === s.returns[0]?.stop)!;
+      if (s.chart.stops.some((x) => kinds[x.kind] === when.slice(0, kinds[x.kind]?.length))) expect(when, f.signal).toMatch(new RegExp(`^${kinds[stop.kind]} in the next act`));
+      expect(sailsTo(s, stop.id).place).toEqual({ at: "signal", id: f.signal });
+      expect(sailsTo(s, signalsOn(s)[0] as string).place).not.toEqual({ at: "signal", id: f.signal });
+      seen++;
     }
-    expect(sailsTo({ ...opens(1), promises: [one] }, signalsOn(opens(1))[0] as string).place).not.toEqual({ at: "signal", id: one.id });
+    expect(seen).toBeGreaterThan(8);
   });
 
   it("says what cannot be chosen, and that a fight pays", () => {
@@ -1041,6 +1056,8 @@ describe("a signal's page", () => {
     const can = (s: RunState, choice: string): boolean => quick.legal(s).some((a) => a.key === `choose:${choice}`);
     for (const id of Object.keys(book.signals)) for (const o of outcomesOf(id)) {
       const signal = book.signals[id]!, rich = ships["with room"]!;
+      // One that asks for somebody aboard, or for a part off a wreck, never comes to a ship that has none.
+      if (signal.needs !== undefined) continue;
       if (signal.after !== undefined || (signal.acts ?? [LAST]).includes(LAST)) expect(can(meets(rich(opens(LAST)), id), o.id), `${id} ${o.id}`).toBe(!o.more.some((m) => m.includes("no act comes after")));
       if (o.dear.includes(FOLLOWS_SAY.fewer)) {
         const s = rich(opens(actOf(id))), parts = Array.from({ length: s.racks - joinedLater(s) }, (_, i): CardInDeck => ({ uid: `x${i}`, id: "sling", level: 0, way: null, from: "port" }));

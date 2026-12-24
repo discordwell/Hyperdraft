@@ -81,7 +81,7 @@ it.each(["known", "looks"] as const)("sends a Palm home before a Suture, unless 
 describe("the player who knows what every part saves", () => {
   // 2026-12-23: it grew every Sling to Double Cast, whose number said several times what it saves in the fights of a run.
   it.each([
-    ["sling", "metal"], ["bigLoudOne", "own"], ["letterbox", "own"], ["politeCough", "own"], ["oneWithButtons", "metal"], ["sorryGun", "own"], ["palm", "own"],
+    ["sling", "metal"], ["bigLoudOne", "metal"], ["letterbox", "own"], ["politeCough", "own"], ["oneWithButtons", "metal"], ["sorryGun", "metal"], ["palm", "own"],
   ] as const)("grows %s the way that was measured to save more: %s", (id, way) => {
     const s = { ...run.newRun({ seed: 1, difficulty: "hard" }), deck: ["a", ...(id === "palm" ? ["b"] : [])].map((uid): CardInDeck => ({ uid, id, level: 0, way: null, from: "start" })) };
     expect(bestFurther(s, HABITS)).toMatchObject({ uid: "a", way });
@@ -107,7 +107,7 @@ it("waits with a throw that is worth more next turn, and throws at once with a h
   expect([first("stillTicking"), first("palm")]).toEqual(["end", "throw"]);
 });
 
-// 2026-12-24: it put a turn together act by act, each of which had to help by itself, so a Relay Muscle was the first to act, before any hand had let go.
+// 2026-12-24: it put a turn together act by act, each of which had to help by itself, so a Release Muscle was the first to act, before any hand had let go.
 it("lets hands go first where another then grips harder for it", () => {
   let s = board({ hand: ["goodRiddance", "palm:3", "palm:3", "palm:3", "palm:3"], deck: ["palm", "palm", "palm", "palm"], foes: [{ hull: 60, pull: 14, acts: [{ t: "shot", rib: 0, n: 8 }] }], crates: 4, turn: 2 });
   const next = player(K, PLAYERS.TWO, 1);

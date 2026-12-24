@@ -64,7 +64,7 @@ function opened(s: State): State {
   if (!first) return s;
   const lies = ({ id, uid, card, way, plus, learned, ever }: Arm): Card => ({ id, uid, card, way, plus, learned, ever });
   const [back, ...rest] = out.map(lies);
-  // It is drawn, and not only laid there: what a part does as it is drawn happens too, or a Hull Iron would be a hand without a grip.
+  // It is drawn, and not only laid there: what a part does as it is drawn happens too, or a Throwing Iron would be a hand without a grip.
   const f = new Fight((book.door as Door).known, { ...structuredClone(s), arms: s.arms.filter((a) => !out.includes(a)), deck: [...rest, ...s.deck.map((c) => (c === mine ? (back as Card) : c)), mine] });
   f.draw(1);
   return f.s;

@@ -27,7 +27,7 @@ function Site() {
     return () => removeEventListener("hashchange", turned);
   }, []);
   useEffect(() => { document.title = `${at === null ? BOOK.title : entryAt(at)?.title} · ${TITLE}`; }, [at]);
-  return <Book at={at} go={(page) => { location.hash = page ?? ""; }} />;
+  return <Book former at={at} go={(page) => { location.hash = page ?? ""; }} />;
 }
 
 const [skin] = skins.skins;
