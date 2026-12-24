@@ -575,11 +575,11 @@ describe("the bodies out of files", () => {
   });
 
   it("has Lord Alabaster tell his moves by how he has his rod and where he looks, go down on it whole where he gets up again, and break it last where he does not", async () => {
-    const { falls, goes, strikes } = BODIES.lord, figure = await read("lord"), joint = (cast: Cast, name: string): Object3D => cast.root.getObjectByName(name)!;
+    const { falls, goes, idles, strikes } = BODIES.lord, figure = await read("lord"), joint = (cast: Cast, name: string): Object3D => cast.root.getObjectByName(name)!;
     const at = (cast: Cast, name: string): Vector3 => joint(cast, name).getWorldPosition(new Vector3()), turn = (cast: Cast, name: string): Quaternion => joint(cast, name).quaternion.clone();
     for (const runs of [1, 0]) {
       const stood = () => {
-        const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
+        const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, idles, strikes: { ...STRIKES, ...strikes } });
         let time = 1;
         return { cast, goesOn: (told: Partial<Told>): void => { cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }); settle(cast.root); } };
       };
