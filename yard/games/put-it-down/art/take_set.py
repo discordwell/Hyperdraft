@@ -14,7 +14,7 @@ from PIL import Image, ImageFilter
 HERE = Path(__file__).resolve().parent
 KEYS = {
     "heave": ("heave", (-250, 0, 1560)), "brace": "brace", "new-grip": "grip", "shove": ("shove", (540, 240, 780, "b4b5eff1")), "hoist": ("hoist", (370, 130, 1180)), "boo": "startle", "foot-against-it": "foot", "and-up": ("andup", (60, 0, 1612)),
-    "over-to-you": ("overto", (400, 90, 960)), "shoulder-in": "shoulder", "get-on-then": ("geton", (380, 0, 1200)), "toolbox": "toolbox", "that-goes-up-too": ("upstairs", (230, 0, 1442)), "stand-back": "aside", "in-the-middle": ("middle", (500, 290, 700)),
+    "over-to-you": ("overto", (400, 90, 960)), "shoulder-in": "shoulder", "get-on-then": ("geton", (380, 0, 1200)), "that-goes-up-too": ("upstairs", (230, 0, 1442)), "stand-back": "aside", "in-the-middle": ("middle", (500, 290, 700)),
     "play-something": "play", "quiet-now": "quiet", "on-three": ("three", (380, 0, 900)), "let-it-drop": "drop", "ease-it-down": "ease", "give-me-a-hand": "lend",
 }
 RARER = {
@@ -23,6 +23,7 @@ RARER = {
     "just-for-a-second": "second", "already-scratched": "worn", "stuck-key": "stuck",
 }
 LAST = {"seasick": "seasick", "hum-along": "hum", "encore": "encore", "look-what-you-did": "guilt"}
+CRATE = {"one-more-crate": ("toolbox", (330, 80, 1342))}
 # A page shows the middle of its picture, wider than it was painted: with shares behind the name, only from here to there of its height, and from
 # there on of its width, so that the faces stand in that middle and what is on the board (at its right) stands before nobody.
 PAGES = {"places/shop": ("bg.shop", 0.04, 0.74), "places/rest": "bg.rest", "places/won": "bg.won", "places/lost": "bg.lost", "places/offer": ("bg.offer", 0.04, 0.9, 0.14)}
@@ -53,7 +54,7 @@ def lid(sets):
 def main():
     sets = Path(sys.argv[1]) / "sets"
     lid(sets)
-    jobs = [(f"{of}/{k}", f"card.{v if isinstance(v, str) else v[0]}", None if isinstance(v, str) else v[1], 640) for of, them in (("keys", KEYS), ("keys2", RARER), ("keys3", LAST)) for k, v in them.items()]
+    jobs = [(f"{of}/{k}", f"card.{v if isinstance(v, str) else v[0]}", None if isinstance(v, str) else v[1], 640) for of, them in (("keys", KEYS), ("keys2", RARER), ("keys3", LAST), ("keys4", CRATE)) for k, v in them.items()]
     jobs += [(k, v if isinstance(v, str) else v[0], None if isinstance(v, str) else v[1:], wide) for them, wide in ((PAGES, 1920), (STOPS, 1600)) for k, v in them.items()]
     for stem, name, box, wide in jobs:
         come = sorted(sets.glob(f"{stem}-????????.png"), key=lambda p: p.stat().st_mtime)

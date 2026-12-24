@@ -43,7 +43,7 @@ export const VERBS = {
  */
 export const NAMES: Readonly<Record<string, string>> = {
   heave: "Heave", brace: "Brace", shove: "Shove", hoist: "Hoist", startle: "Boo", foot: "Foot Against It",
-  andup: "And Up", overto: "Over to You", seasick: "Seasick", geton: "Get On Then", toolbox: "Toolbox", upstairs: "That Goes Up Too", aside: "Stand Back",
+  andup: "And Up", overto: "Over to You", seasick: "Seasick", geton: "Get On Then", toolbox: "One More Crate", upstairs: "That Goes Up Too", aside: "Stand Back",
   middle: "In the Middle", play: "Play Something", hum: "Hum Along", encore: "Encore", guilt: "Look What You Did", quiet: "Lullaby", three: "On Three", drop: "Let It Hang", ease: "Ease It Down", lend: "Give Me a Hand",
   seesaw: "Seesaw", wax: "Floor Wax", again: "And Again", shake: "Give It a Shake", counter: "Counterweight", through: "Coming Through", prop: "Crate Under It", straps: "Double Straps",
   gotit: "I've Got It", tune: "Keep Playing", aswere: "As We Were", allgot: "All You've Got", myback: "Never Mind My Back",

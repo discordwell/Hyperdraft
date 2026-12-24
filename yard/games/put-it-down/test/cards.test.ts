@@ -46,7 +46,7 @@ describe("the first ten", () => {
     expect(((f) => [place(f, "sitter"), wants(f)])(with1("shove", [["sitter", 1, 60], ["widow", 3, 60]], "@w1"))).toEqual([2, { sitter: 56, widow: 56 }]);
     expect(whyNot(landing([7, 7], [["sitter", 1, 60], ["crate", 2]], ["shove"]), "c1")).toBe("A crate is in the way of every one of them.");
   });
-  test("Toolbox: a crate rolls through everybody, 20 and its way off each", () => {
+  test("One More Crate: a crate rolls through everybody, 20 and its way off each", () => {
     const f = act(with1("toolbox", [["night", 4, 90], ["widow", 6, 90]], "@e0"), "lift:1=5");
     expect(wants(f)).toEqual({ night: 90 - 20 - 4 * 2, widow: 90 - 20 - 6 * 2 - 3 * 2 });
     expect(f.who.some((w) => w.id === "crate")).toBe(false);

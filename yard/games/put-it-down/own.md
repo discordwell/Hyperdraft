@@ -99,7 +99,7 @@ Each of four has a key that stays for the whole fight and counts the keys of the
 | Way | What is counted | Keys that make it | Keys that pay for it | Its thing on the lid |
 |---|---|---|---|---|
 | There and back | keys that throw once more; for Seasick swings: a throw the other way than the one before | Get On Then, And Up, Seesaw, Foot Against It, As We Were | To and Fro (stays), Seasick | the oil tin |
-| Crates | keys with a crate | Toolbox, That Goes Up Too, Stand Back, Counterweight, Coming Through, Round Again | Mind Your Heads (stays) | the hand truck |
+| Crates | keys with a crate | One More Crate, That Goes Up Too, Stand Back, Counterweight, Coming Through, Round Again | Mind Your Heads (stays) | the hand truck |
 | Music | keys with music; for Encore each time there was any | Hum Along, Lullaby, Play Something, Keep Playing | Encore, Keep Playing (stays) | the birdcage |
 | Rungs to spend | keys that break a rung; for Look What You Did the rungs they broke, not those a weight broke | Never Mind My Back, All You've Got, Just for a Second | Already Scratched (stays), Look What You Did | the stepladder |
 

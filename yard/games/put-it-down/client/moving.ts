@@ -5,7 +5,7 @@
 import { type Body, ENDS, type End, type Fight, type Shown, TOP, inLift, isThing } from "../fight/beam.ts";
 import { BACK, boardAt, standing } from "../fight/lid.tsx";
 import { BODY, CABIN, type Grip, type Lay, type Pose, THICK, type Two, type Hangs, cabinIn, deep, goesHome, hisIn, isStuck, movesOf, tilt, yOf } from "../fight/moves.ts";
-import { SUM, fallIn } from "../fight/talks.ts";
+import { SUM, type Stood, fallIn, long, standsClear } from "../fight/talks.ts";
 import { GLAD, HERS_LATER, JAMS, PRESS, falls, passes, setsDown, when } from "../fight/times.ts";
 import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
 import { INK } from "./skin.tsx";
@@ -170,7 +170,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
 
   const lost = "lost" in ev ? ev.lost : {};
   /** Where the numbers of this moment stand, so that two who stand close do not lose theirs in one place. */
-  const stood: { readonly x: number; readonly y: number }[] = [], stoodNow = new Set<HTMLElement>();
+  const stood: Stood[] = [], stoodNow = new Set<HTMLElement>();
   const falling = Object.entries(lost).flatMap(([uid, n]) => {
     const b = now.who.find((x) => x.uid === uid) ?? was.who.find((x) => x.uid === uid);
     if (b === undefined || n <= 0) return [];
@@ -194,9 +194,8 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
     if (cage === undefined) for (const older of before) older.querySelector("div")?.remove(), older.style.marginTop = `${Number.parseFloat(older.style.marginTop || "0") - high - 8}px`;
     const el = document.createElement("span");
     stoodNow.add(el);
-    const top = cage?.top ?? Math.max(62, foot - high), by = cage === undefined ? stood.find((o) => Math.abs(o.x - his) < 112 * q && Math.abs(o.y - top) < high) : undefined;
-    const x = cage?.x ?? (by === undefined ? his : by.x + (his < by.x ? -112 : 112) * q);
-    stood.push({ x, y: top });
+    const half = (long(n) * size + 8 * q) / 2, { x, top } = cage ?? standsClear(his, Math.max(62, foot - high), half, high, stood, [8, (root.offsetWidth || 1e4) - 8], 62, 6 * q);
+    stood.push({ x, top, half, high });
     el.className = "display";
     el.dataset["fell"] = uid;
     if (cage !== undefined) el.dataset["caged"] = "";

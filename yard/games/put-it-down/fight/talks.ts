@@ -146,8 +146,21 @@ export type FellAt = { readonly x: number; readonly top: number; readonly size: 
 /** How large the sum under a number is, and how much room it takes; the pale line round a number; and from the top of a head to under its chin. */
 export const SUM = { size: 24, high: 26 } as const;
 const LINE = 7, FACE = 52;
+/**
+ * Where a number that falls stands so that it lies on none that is there already: over his head, or beside the other as far as both are wide, on his own side of it, and where
+ * the page ends there over it. A fixed step let two of three digits run into each other (a marker, 12-24). `half`: half of what it is wide. `ends`: the page's two sides.
+ */
+export type Stood = { readonly x: number; readonly top: number; readonly half: number; readonly high: number };
+export function standsClear(his: number, top: number, half: number, high: number, others: readonly Stood[], ends: readonly [number, number], least: number, gap: number): { readonly x: number; readonly top: number } {
+  const within = (x: number): number => Math.max(ends[0] + half, Math.min(ends[1] - half, x)), on = (x: number, y: number): Stood | undefined => others.find((o) => Math.abs(o.x - x) < o.half + half + gap && y < o.top + o.high && y + high > o.top);
+  const at = within(his), other = on(at, top);
+  if (other === undefined) return { x: at, top };
+  const d = other.half + half + gap, way = his < other.x ? -1 : 1;
+  for (const x of [other.x + way * d, other.x - way * d]) if (within(x) === x && on(x, top) === undefined) return { x, top };
+  return { x: at, top: Math.max(least, Math.min(...others.map((o) => o.top)) - high - gap) };
+}
 /** How wide a number with its minus stands, or a sum, for a digit 1 high. */
-const long = (n: number): number => 0.4 + 0.6 * String(n).length;
+export const long = (n: number): number => 0.4 + 0.6 * String(n).length;
 const wide = (sum: string): number => [...sum].reduce((n, c) => n + (c === " " ? 0.26 : 0.6), 0);
 /**
  * Each in a part of the cabin of its own, side by side as they stand, and as large as that lets it be; over his head where that is under
