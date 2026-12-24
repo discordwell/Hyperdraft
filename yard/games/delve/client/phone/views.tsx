@@ -651,7 +651,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
         {/* It stands before the rock she is on. Regression (a phone's pages looked through by finger, 2026-12-24): she had come
             onto a layer of her own, and the rock hid the crusher and its price from everybody who played on a phone. The box
             has no size, so a finger still finds her plate beside it. */}
-        <div data-before-her="" style={{ position: "absolute", left: 0, top: 0, zIndex: 1 }}>
+        <div data-before-rock="" style={{ position: "absolute", left: 0, top: 0, zIndex: 1 }}>
           <Crusher s={s} held={held} gone={props.model.removed ?? null} o={o.inner} r={rectOf(l, "take out")!} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} />
         </div>
         {s.leave !== null && (
