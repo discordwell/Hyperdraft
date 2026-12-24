@@ -20,6 +20,7 @@ import { deckAt } from "../going.ts";
 import type { Size } from "../blow.ts";
 import { DRIVES_MS, DROPS_BACK_MS, GIVES, HOOKED_MS, LAYS_MS, NEW_GAME_MS, SHOT_MS, TEARS_MS, WINDS_MS, sizeOf } from "../blow.ts";
 import { signOf } from "../gains.tsx";
+import { roomAhead } from "../reach.ts";
 import { isCoal } from "../thrown.tsx";
 import { KINDS } from "../../mechanics/train/cards.ts";
 import { PAINT, DRAW } from "../skin.tsx";
@@ -305,11 +306,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     return s === null ? met(FIG.hero) : { x: s.x, y: s.y - 0.5 * s.h };
   };
   const ground = (): number => running.rail + GROUND * (view.height - running.rail);
-  /** How far a foe may run the way `dir` before it meets the next one on its rail. */
-  const clearAhead = (at: Standing, dir: 1 | -1): number =>
-    Math.min(...foes().flatMap((o) => {
-      const s = o.id === at.id || !onRails(o.art) ? null : figure(o.id);
-      return s === null || dir * (s.x - at.x) <= 0 || Math.abs(s.y - at.y) > 0.2 * at.h ? [] : [dir * (s.x - at.x) - (s.w + at.w) / 2];
+  /** How far a foe may run the way it faces before it meets the next one on its rail. */
+  const clearAhead = (f: StageFigure, at: Standing): number =>
+    roomAhead({ ...at, faces: f.faces }, foes().flatMap((o) => {
+      const s = o.id === f.id || !onRails(o.art) ? null : figure(o.id);
+      return s === null ? [] : [{ ...s, faces: o.faces }];
     }));
 
   /** What the train's own drawing does with a blow, a guard, a card and a carriage, told in the shell's own beats (game.ts `Beat`) at `t`. */
@@ -416,7 +417,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
       if (flings === "weight" && first) show.tosses(f, t, t + dur - SHOT_MS, () => figure(who), k);
       const { on } = pot.goes(who, t + dur - SHOT_MS, t + dur + EMPTY_MS);
-      drives.strikes(f, { chips: CHIP_INK[on], ...(flings === undefined ? {} : { flings }), lands: t + dur, pace: Math.min(1, dur / (first ? DRIVES_MS : AGAIN_MS)), first, size: Number(blow[2]) as Size, at: () => figure(who), hangs: () => lost.hangs(who), to: () => loadOf(n === 0 ? FIG.hero : FIG.car(n)), room: at === null ? 0 : f.faces === "right" ? at.x - at.w / 2 - view.left : view.right - at.x - at.w / 2, ahead: at === null || copies.of === who ? 0 : clearAhead(at, f.faces === "right" ? 1 : -1), k });
+      drives.strikes(f, { chips: CHIP_INK[on], ...(flings === undefined ? {} : { flings }), lands: t + dur, pace: Math.min(1, dur / (first ? DRIVES_MS : AGAIN_MS)), first, size: Number(blow[2]) as Size, at: () => figure(who), hangs: () => lost.hangs(who), to: () => loadOf(n === 0 ? FIG.hero : FIG.car(n)), room: at === null ? 0 : f.faces === "right" ? at.x - at.w / 2 - view.left : view.right - at.x - at.w / 2, ahead: at === null || copies.of === who ? 0 : clearAhead(f, at), k });
       return true;
     }
     if (b.cue.startsWith("shade:")) {
