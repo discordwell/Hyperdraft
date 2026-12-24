@@ -534,8 +534,9 @@ function PhoneShop(props: Props) {
     <Page {...props} region="fence" clear align="flex-start" way={<Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />} behind={<PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} region="fence" />}>
       {shop !== null && (
         <div style={{ display: "contents", ...unit(unitOf(props.box)) }}>
-          <PartsForSale parts={shop.parts} onLook={look} />
+          {/* Her cards are read first and whole; the parts, which cost most, come after them. */}
           <Offered zone={ZONE.shop} size={LISTED.phone} take={LOOK_TAP} onLook={look} cards={[...named(shop.offered), ...named(shop.fixed).map((c) => ({ ...c, fixed: true }))]} />
+          <PartsForSale parts={shop.parts} onLook={look} />
           <div className="row" style={{ gap: 2 * PHONE.gap, justifyContent: "center", alignItems: "flex-start", flexShrink: 0, width: "100%" }}>
             <WheelsAtTheCart shop={shop} tall={SMALL.h} dear={dear} />
             <TurnedUp o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} side="row" />
