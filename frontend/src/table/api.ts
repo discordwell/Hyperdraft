@@ -30,8 +30,10 @@ async function ask<T>(path: string, body?: unknown, signal?: AbortSignal, wait =
   return answer.json();
 }
 
+let list: Promise<GameOnTable[]> | null = null; // on its way: who asks meanwhile gets the same one
+
 export const table = {
-  games: () => ask<{ games: GameOnTable[] }>('/games').then((r) => r.games),
+  games: () => (list ??= ask<{ games: GameOnTable[] }>('/games').then((r) => r.games).finally(() => { list = null; })),
   open: (match: OpenMatch) => ask<Page>('', match).then(keepCode).then(bring),
   /** Deals the same match again, decks, level and options as they were, and says where it is played: a draft deals the
    * matches of its run itself. */

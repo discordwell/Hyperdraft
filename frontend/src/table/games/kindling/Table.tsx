@@ -60,7 +60,7 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   return (
     <PlanHere.Provider value={plan}>
       <div ref={room} className="kin" data-own-blow="" data-own-spent="" data-own-light="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-over={ended ? '' : undefined} data-dark={dark.join(' ') || undefined} data-last={last ? '' : undefined} data-asks={board.deciding ?? undefined}
-        data-lets={lets} data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes || b.kind === 'place' || (b.burnsOn && !still())) ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
+        data-lets={lets} data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined} data-held-up={coming?.by === 'you' && beats.some((b) => b.shows) ? 'found' : coming?.by === 'you' && !page?.watch ? 'never' : beats.some((b) => b.comes || b.kind === 'place' || (b.burnsOn && !still())) ? 'left' : beats.some((b) => /^(fall|candles)$/.test(b.kind)) ? 'spent' : undefined}><On board={board} /></div>
     </PlanHere.Provider>
   );
 }
@@ -118,7 +118,7 @@ function On({ board }: { board: KinBoard }) {
       <Piles who="foe" />
       <Piles who="you" />
       {SIDES.map((who) => <Matches key={who} who={who} board={board} />)}
-      <Hand className="kin-hand" fan={9} />
+      <Hand className="kin-hand" fan={9} aside={board.deciding === 'take'} />
       <Tools />
       {SIDES.map((who) => !board[who].candles && <Night key={who} who={who} />)}
       <Asked board={board} />

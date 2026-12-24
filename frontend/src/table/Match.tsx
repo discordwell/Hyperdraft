@@ -217,7 +217,8 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const { page, step, steps, coming, board } = table, wiki = useWikiHere();
   const lines = useMemo(() => standing(steps), [steps]);
   const next = steps[(step?.n ?? -1) + 1], own = !table.lookingBack && !page!.watch && next?.by === 'you', mine = own && next.kind === 'part'; // a spell of one's own is still doing what it does
-  const say = mine ? null : coming ?? (table.lookingBack || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
+  const alone = own && next.kind === 'alone' && !!step && step.n > 0; // what comes of it by itself is told in a moment: "Your turn" stood there for a quarter of a second (2026-12-24)
+  const say = mine ? null : coming ?? (table.lookingBack || alone || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
   const said = say && say.by !== null ? tell(begunBy(steps, say), steps[begunBy(steps, say).n - 1]?.board ?? say.board, STRIP) : null;
   const news = step?.kind === 'still' && step.label ? `${step.label}. ` : ''; // the match goes on under cards that have changed
   const at = lines.findIndex((s) => s.n === step?.n);

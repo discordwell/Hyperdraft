@@ -89,15 +89,15 @@ export const Ball: MatchSign = ({ won }) => {
   );
 };
 
-/** Magic: a banner on its pole, whole or torn off. */
+/** Magic: a banner on its pole, whole or in rags; red, for it lies on a blue tapestry with pale flowers and on pale linen. */
 export const Banner: MatchSign = ({ won }) => {
-  const pole = <path d="M4.400 2V22.400" />;
-  const cloth = won ? <path d="M4.400 3.400C9 1.800 13.600 5.600 21.400 3.600L18.400 9.200 21.400 14.800C13.600 16.800 9 13 4.400 14.600Z" /> : <path d="M4.400 3.400C7 2.500 9.400 3.300 12 3.900L10.600 7 13.600 8.800 10.200 10.800 12.400 14.200 8.600 13 7.400 16.800 4.400 14.600Z" />;
+  const pole = <path d="M3.600 1.800V22.400" />;
+  const cloth = <path d={won ? 'M3.600 2.800C9 1.200 14 5 22.400 3L19 10 22.400 17C14 19 9 15.200 3.600 16.800Z' : 'M3.600 2.800C9 1.200 14 5 22.400 3L20.200 7.200 16.200 8.200 18.600 11.400 14.800 11.200 15.600 17 11.800 13.200 9.600 18.200 7.600 14.200 3.600 16.800Z'} />;
   return (
     <Drawn edge={<>{pole}{cloth}</>}>
-      <path d="M4.400 2V22.400" stroke={won ? '#d9a05a' : '#b39a80'} strokeWidth="2" strokeLinecap="round" />
-      <g fill={won ? '#fbeecb' : '#7f7190'}>{cloth}</g>
-      {won && <><path d="M5.400 5.600C9.600 4.400 13.200 7.400 18.600 6.200M5.400 12.300C9.600 11.100 13.200 14.100 18.600 12.900" stroke="#1f7a68" strokeWidth="1.500" fill="none" /><path d="M11.800 6.700 13.900 9.300 11.800 11.900 9.700 9.300Z" fill="#d8394a" /></>}
+      <path d="M3.600 1.800V22.400" stroke={won ? '#d9a05a' : '#b39a80'} strokeWidth="2" strokeLinecap="round" />
+      <g fill={won ? '#e8303f' : '#a59bb5'}>{cloth}</g>
+      <path d={won ? 'M11.700 5.200 15.800 10 11.700 14.800 7.600 10Z' : 'M10.700 5.400 13.900 8.800 10.900 11.800 7.700 8.600Z'} fill={won ? '#ffd24a' : '#6b6180'} />
     </Drawn>
   );
 };
