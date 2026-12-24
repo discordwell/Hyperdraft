@@ -16,7 +16,7 @@ import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { CardAlso, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { RarityCorner } from "../../../packages/shell/src/ui/card/rarity.tsx";
+import { RarityCorner, rarityCornerRoom } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
 import { SINKS } from "./cardwords.ts";
 import type { Gives, Sign } from "./gives.ts";
@@ -210,9 +210,9 @@ export function nameAt(holds: (px: number, lines: 1 | 2) => boolean, most: numbe
   for (let px = most * 0.5; px > least; px -= 0.5) if (holds(px, 1)) return { name: px, lines: 1 };
   return { name: least, lines: 2 };
 }
-/** The largest a face's name stands at, and the room it has beside its cost and its rarity's corner. */
+/** The largest a face's name stands at, and the room it has beside its cost and its rarity's corner. Regression (a stranger's look, 2026-12-24): "Asleep at the Switch" ran under a rare's star. */
 export const nameMost = (cut: Cut, w: number, h: number, phone: boolean): number => cut.name + (phone ? (w >= 190 ? 2 : 0) : h >= 320 ? 4 : h >= 290 ? 3 : 0);
-export const nameWide = (cut: Cut, w: number, rarity: string): number => w - cut.side - cut.disc - 6 - (RIM[rarity] === undefined ? cut.side : 16);
+export const nameWide = (cut: Cut, w: number, rarity: string): number => w - cut.side - cut.disc - 6 - (RIM[rarity] === undefined ? cut.side : rarity === "rare" ? Math.max(16, rarityCornerRoom(rarity, w)) : 16);
 
 /** How many of the card stand under the one drawn, where a page has them in stacks (the deck). */
 export const HowMany = createContext(1);
