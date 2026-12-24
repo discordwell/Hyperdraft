@@ -12,7 +12,7 @@ import { drawFlat } from "./cast.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Scene } from "./scene.ts";
 import type { G } from "./skin-paint.ts";
-import { WATER } from "./skin-paint.ts";
+import { TAKES, WATER } from "./skin-paint.ts";
 import { berth, fishSize, hollowOf, placesOfSix } from "./stand.ts";
 
 /** How a place looks now: how clear it lies, how much of its animal's shape it keeps, how much it calls. */
@@ -37,7 +37,8 @@ function hollow(g: G, x: number, y: number, r: number, look: Look, swell: number
   g.arc(0, 0, r, 0, TAU);
   g.fill();
   g.globalAlpha *= edge;
-  g.strokeStyle = C.foam;
+  // Green is where what is held may go, here as in every other place (skin-paint.ts `pool`).
+  g.strokeStyle = look.calls > 0.5 ? TAKES : C.foam;
   g.lineWidth = 2 + look.free + 2 * look.calls + 1.5 * swell;
   g.beginPath();
   g.arc(0, 0, r - 2, 0, TAU);
