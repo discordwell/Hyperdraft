@@ -32,7 +32,7 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { CardsLevel } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, OtherButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -1011,7 +1011,7 @@ function Ending(props: Props) {
       ) : (
         <>
           <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={won ? props.send : send} noDeal={offer} style={again} />
-          <ChooseButton send={props.send} deals={!offer} style={quiet} />
+          <OtherButton difficulty={o.inner.run.difficulty} style={quiet} />
         </>
       )}
       {credits && (

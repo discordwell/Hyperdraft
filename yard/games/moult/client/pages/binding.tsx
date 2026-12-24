@@ -195,7 +195,7 @@ function Tabbed(props: { readonly tab: Tab; readonly word: string; readonly n?: 
 
 /** The way back, on every page that is no fight: there only while there is something to take back. */
 export function Undo(): ReactNode {
-  return useSnap().shell.undoDepth === 0 ? null : <UndoButton named />;
+  return useSnap().shell.undoDepth === 0 ? null : <UndoButton />;
 }
 
 /** The tabs once more, over a drawer that lies on the leaf: the open one shuts it, another opens its own in its place. */
