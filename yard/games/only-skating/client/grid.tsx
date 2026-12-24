@@ -305,13 +305,17 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
   const shortOf = (s: number): number => whole - pocketOf(s);
   // The worst neighbours, every stop open: the boss beside a plain stop along the act, two hard fights anywhere.
   const padLongOf = (s: number): number => (s * BOSS * OPEN) / 2 + GAP / 2;
-  /** Every base is whole on the paper, with some of it to be seen beside: before the first of the act's columns, past the last, whose base is the widest, and under the lowest row, where the undercity is not. */
-  const hand = handOf(w, h, phone);
-  const padsOf = (s: number): readonly [number, number] => (orient === "down" ? [padLongOf(s), padLongOf(s)] : [baseSize("her", s).w / 2 + hand.side, baseSize("her", s, BOSS_BASE).w / 2 + hand.side]);
-  const alongIn = (s: number): number => { const [before, after] = padsOf(s); return long - before - after; };
   const padShortOf = (s: number): number => (s * HARD * opens) / 2 + gap / 2;
-  const padFootOf = (s: number): number => (orient === "down" || lower.length > 0 ? padShortOf(s) : Math.max(padShortOf(s), baseEnds(s * HARD * opens, s) + hand.foot));
-  const acrossIn = (s: number): number => shortOf(s) - padShortOf(s) - padFootOf(s);
+  // Every base is whole on the paper, with some of it to be seen beside and under it, whichever way the act runs: past the
+  // last stop, whose base is the widest, and beyond the last of a row, where the undercity is not.
+  const hand = handOf(w, h, phone);
+  const besideOf = (s: number, wide = 1): number => baseSize("her", s, wide).w / 2 + hand.side;
+  /** What is kept before the act's first row and past its last. */
+  const padsOf = (s: number): readonly [number, number] => (orient === "across" ? [besideOf(s), besideOf(s, BOSS_BASE)] : [padLongOf(s), Math.max(padLongOf(s), baseEnds(s * BOSS * OPEN, s, BOSS_IN_RINGS.foot, BOSS_BASE) + hand.foot)]);
+  const nearOf = (s: number): number => (orient === "across" ? padShortOf(s) : Math.max(padShortOf(s), besideOf(s)));
+  const farOf = (s: number): number => (lower.length > 0 ? padShortOf(s) : orient === "across" ? Math.max(padShortOf(s), baseEnds(s * HARD * opens, s) + hand.foot) : nearOf(s));
+  const alongIn = (s: number): number => { const [before, after] = padsOf(s); return long - before - after; };
+  const acrossIn = (s: number): number => shortOf(s) - nearOf(s) - farOf(s);
   const fits = (s: number): boolean => {
     const along = alongIn(s) / rows;
     const across = widest <= 1 ? Infinity : acrossIn(s) / (widest - 1);
@@ -358,7 +362,7 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
         const deep = short + gap + (stop * HARD * opens) / 2;
         return orient === "across" ? { x: far, y: skyH + deep } : { x: deep, y: far };
       }
-      const across = padShortOf(stop) + acrossIn(stop) / 2 + ((place.get(id) ?? 0) - (count(p.row) - 1) / 2) * step;
+      const across = nearOf(stop) + acrossIn(stop) / 2 + ((place.get(id) ?? 0) - (count(p.row) - 1) / 2) * step;
       return orient === "across" ? { x: far, y: skyH + across } : { x: across, y: far };
     },
   };
