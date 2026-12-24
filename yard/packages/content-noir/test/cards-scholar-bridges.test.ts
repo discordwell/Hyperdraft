@@ -590,8 +590,8 @@ describe("bridges, the doubled pool", () => {
     for (const card of ["spotter", "stool_pigeon", "cast_a_wide_net"]) {
       for (const partner of ["long_way_round", "dead_to_rights", "filing_system"]) expect(loopOf(G.content, [card, partner]), `${card} + ${partner}`).toBe(null);
     }
-    // Spotter beside Long Way Round only replaces itself: at break-even it is a loop, past it none.
-    expect(loopOf(G.content, ["spotter", "long_way_round"], true)).not.toBe(null);
+    // Spotter beside Long Way Round would replace itself: it is played once a turn.
+    expect(loopOf(G.content, ["spotter", "long_way_round"], true)).toBe(null);
     const planted: Content = { ...G.content, cards: { ...G.content.cards, [cardId("sb_cash")]: cash("sb_cash", 2) } };
     expect(loopOf(planted, ["spotter", "long_way_round", "sb_cash"])).toBe(null);
   });

@@ -905,10 +905,10 @@ describe("lint 12: no loop of 3 or fewer distinct cards and relics gives back mo
     expect(loopOf(planted, ["t5_planted_drink", "long_way_round"])).toBe(null);
   });
 
-  it("leaves loops that only break even to rule 160: free scryers beside the rare Habit that draws for each scry", () => {
-    const even = loopsIn(content, 3, true).map((l) => [...l.pieces].sort().join(" + "));
-    expect(even).toEqual(expect.arrayContaining(["long_way_round + peephole", "long_way_round + spotter"]));
-    expect(loopsIn(content, 3, true).every((l) => l.energy === 0 || l.cards === 0)).toBe(true);
+  // Free scryers go round beside the Habit that draws for each scry, as free cards that draw one for one do alone: they are played once a turn (2026-12-23).
+  it("no two pieces so much as break even, but for a favor called in, which is gone after it", () => {
+    const even = loopsIn(content, 2, true).map((l) => [...l.pieces].sort().join(" + "));
+    expect(even.sort()).toEqual(["long_way_round + owed_old_tuesday", "owed_sparrow_quinn"]);
   });
 
   // Two copies of such a card, or any two of them, draw a thin deck round and round for nothing, and whatever pays for a draw or a free blow is in it with them (2026-12-23).

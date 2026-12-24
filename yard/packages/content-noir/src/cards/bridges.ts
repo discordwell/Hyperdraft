@@ -115,8 +115,8 @@ export const bridgeCards: readonly CardDef[] = [
   },
   {
     id: cardId("spotter"), name: "Spotter", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lens", "key"],
-    base: face(0, [scry(2), ifPaired([{ op: "gainGrit", n: 1 }])]),
-    upgraded: face(0, [scry(2), ifPaired([{ op: "gainGrit", n: { base: 0, per: 1, of: window } }])]),
+    base: face(0, [scry(2), ifPaired([{ op: "gainGrit", n: 1 }])], ["onceATurn"]),
+    upgraded: face(0, [scry(2), ifPaired([{ op: "gainGrit", n: { base: 0, per: 1, of: window } }])], ["onceATurn"]),
   },
   {
     id: cardId("cast_a_wide_net"), name: "Cast a Wide Net", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lens", "book"],

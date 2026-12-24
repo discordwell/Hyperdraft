@@ -35,7 +35,7 @@ The number in brackets is the cost, where it moved. The upgrade raises what the 
 | Back Alley Rules | Whenever an enemy is defeated or flees on your turn, gain 1 energy and draw 1 card. | Whenever an enemy attacks you, deal 8 damage to it. | Mop the Floor's twin. | whoever hits you is hit back |
 | Canvass | Scry 4. | Scry 4. If your window shows 4 or more different symbols, Fill 1. | A longer Peephole. | look for four symbols to work the case |
 | Shoe Leather | Deal 7 damage. Scry 2. | Deal 8 damage. Spent: deal 4 damage to all enemies. | Jab with a look. | pitch it to hit the room |
-| Peephole | Scry 2. | Scry 2. Spent: gain 3 Block for each enemy about to attack. | Scry 2 and nothing else. | pitch it as Block against a crowd |
+| Peephole | Scry 2. | Scry 2. Once a turn. Spent: gain 3 Block for each enemy about to attack. | Scry 2 and nothing else. | pitch it as Block against a crowd |
 | Keep an Eye Out | Whenever you scry, gain 3 Block. | At the start of your turn, gain 3 Block for each enemy about to attack. | One of four Habits that began "Whenever you scry". | Block each turn for each swing coming |
 | Tail Him | Deal 9 damage. If this defeats the target, scry 4. | Deal 7 damage. If the target is not about to attack, draw 1 card. | A slower Jab. | hit a man who is busy, and draw |
 | Tip-Off | Draw 2 cards. Put 2 cards from your hand on top of your draw pile. | Draw 1 card for each enemy about to attack. | A free pair of cards. | a card for each swing coming |
@@ -65,7 +65,7 @@ The number in brackets is the cost, where it moved. The upgrade raises what the 
 | Squeeze | (1) Apply 2 Exposed. Paired: apply 2 Shaken. | (0) Gain energy equal to the number of different statuses on the target. Exhaust. | Two statuses, more if Paired. | energy for each thing wrong with him |
 | Rumor Mill | (2) Apply 2 Shaken and 2 Exposed to all enemies. | (1) Apply 1 Exposed and 1 Shaken. Put the target's Exposed, Shaken and Bleeding on every other enemy too. | Two plain statuses for 2 energy. | what one has, all have |
 | Stool Pigeon | Scry 2. If your window holds 3 or more cards, apply 4 Bleeding. | Fill 2. Apply 2 Grit to all enemies. | A look with Bleeding on top. | works the case and makes them meaner |
-| Spotter | Scry 1. Paired: scry 4 instead. | Scry 2. Paired: gain 1 Grit. | A look, or a longer look. | free look, Grit if Paired |
+| Spotter | Scry 1. Paired: scry 4 instead. | Scry 2. Paired: gain 1 Grit. Once a turn. | A look, or a longer look. | free look, Grit if Paired |
 | Cast a Wide Net | Scry 1, plus 1 for each different symbol among the other cards in your hand. | Scry 3. Apply Shaken to all enemies equal to the number of different symbols in your window. | A look counted by your hand. | symbols seen scare the room |
 | Three-Card Monte | Apply 3 Bleeding. Paired: apply 3 Bleeding to all enemies. | Draw 1 card. Every card in your hand is Paired. (Upgraded, it costs 0 and is played once a turn.) | "Apply 3 Bleeding", again. | makes the hand Paired |
 | Burned Bridges | Deal 4 damage, plus 4 for each card Exhausted this encounter. | Deal 20 damage. Your spend limit is 1 lower this turn. | It paid for a pile that was never there. | big hit for a pitch less |

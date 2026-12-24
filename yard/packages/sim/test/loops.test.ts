@@ -75,7 +75,8 @@ describe("Harrow, as a run can have it at the end of Act 1", () => {
   const pairOf = (card: string, ...beside: string[]): string[] => [card, card, ...beside, "duck"];
   const THIN = [
     ...["three_card_monte+", "loose_thread+", "night_owl", "clean_slate+"].flatMap((card) => ["relic two_headed_coin", "relic matchbook", "connections"].map((pays) => pairOf(card, pays))),
-    pairOf("snoop+", "dead_to_rights"), pairOf("snoop+", "relic field_glasses"), pairOf("palm_a_card+", "double_shift+"),
+    pairOf("snoop+", "dead_to_rights"), pairOf("snoop+", "relic field_glasses"), ["palm_a_card+", "palm_a_card+", "clipping", "jab"],
+    pairOf("peephole", "long_way_round", "dead_to_rights"), pairOf("spotter", "long_way_round", "relic matchbook"),
     ["three_card_monte+", "palm_a_card+", "connections", "relic two_headed_coin", "jab", "duck"],
   ];
   const thinGoesRound = (game: Game): readonly string[] => {
