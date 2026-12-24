@@ -1,7 +1,7 @@
 /** What happened inside a move, as the core logged it (`beats()` on the server), in the frame's terms. */
 import { patched } from '../../kit/compare';
 import type { Beat, Step, Who } from '../../types';
-import { BED_MS, COMING_MS, LAST_MS, blasts, comingOf, known, other, type BedAt, type Mats, type McBoard, type McCard } from './board';
+import { BED_MS, COMING_MS, LAST_MS, blasts, comingOf, known, other, standsAt, type BedAt, type Mats, type McBoard, type McCard } from './board';
 
 type Log = {
   is: string; id?: string; side?: Who; lane?: number; was?: number; target?: string; n?: number; left?: number; now?: number;
@@ -31,7 +31,7 @@ function into(board: McBoard, id: string, side: Who, place: string): Record<stri
 
 /** What a strike of `by` down a lane meets first when it is aimed at the base, as the rules say: a square of the column, or the player. */
 export const meets = (board: McBoard, by: Who, lane: number, striker?: McCard): string =>
-  board[by].meets?.[striker?.keywords.includes('Climbs') ? 'climbs' : 'walks'][lane] ?? board[other(by)].id;
+  standsAt(board[other(by)], board[by].meets?.[striker?.keywords.includes('Climbs') ? 'climbs' : 'walks'][lane]) ?? board[other(by)].id;
 
 /** What a blow does is told as one: who is struck strikes back in the same moment, though the core logs it last. */
 interface Part {

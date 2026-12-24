@@ -103,6 +103,11 @@ def retune() -> None:
     _soon.cache_clear()
 
 
+def _plate(w: World, seat: int) -> int:
+    armor = w.seats[seat].gear[1]
+    return w.card(armor).hp if armor else 0
+
+
 def value(w: World, me: int) -> float:
     if w.over is not None:
         return 0.0 if w.over == 2 else WIN if w.over == me else -WIN
@@ -112,7 +117,7 @@ def value(w: World, me: int) -> float:
     prowl = [0.0, 0.0]               # attack inside the other base
     drip = [0.0, 0.0]                # as much of it as leaves oil
     smear = [[0.0] * 3, [0.0] * 3]   # and of what can go down each lane
-    plate = [w.card(x.gear[1]).hp if x.gear[1] else 0 for x in w.seats]
+    plate = [_plate(w, 0), _plate(w, 1)]
     dark = C.night(w)
     w_atk, w_hp, pieces = W["atk"], W["hp"], w.pieces
     leaders = [p for p in pieces.values() if p.card.lead]
@@ -396,12 +401,24 @@ def falls(w: World, seat: int, nodes: int, kills: list[tuple]) -> bool:
     return line is not None
 
 
+def _ended(w: World, seat: int, v0: float, line: tuple) -> tuple[float, tuple, World]:
+    """The turn as it ends here. Whoever has but one blow and stands before the player gives it first: it is worth no more
+    for waiting, and may be struck down with it."""
+    for m in list(w.pieces.values()):
+        if m.owner == seat and m.lane is None and "bursts" in m.card.keys and "you" in C.targets_of(w, m) and C.power(w, m) > _plate(w, 1 - seat):
+            c = w.copy()
+            C.apply(c, act := ("strike", m.id, "you"))
+            if c.over is None and ("end",) in C.legal(c):
+                w, line, v0 = c, line + (act,), value(c, seat)
+    return v0, line + (("end",),), w
+
+
 def _lines(root: World, seat: int, width: int, spent: Callable[[], float]) -> list[tuple[float, tuple, World]]:
     """The finished turns a beam of this width comes to, the best by ``value`` first; or only one that wins. When the time
     or the room is gone it goes on as narrow as Regular, so that a turn is always played to its end."""
     beam: list[tuple[float, tuple, World]] = [(value(root, seat), (), root)]
     done: list[tuple[float, tuple, World]] = []
-    seen, looked = {key(root)}, 0
+    seen, ends, looked = {key(root)}, set(), 0
     narrow = LEVELS["regular"].beam
     for _ in range(24):
         grown: list[tuple[float, tuple, World]] = []
@@ -412,7 +429,10 @@ def _lines(root: World, seat: int, width: int, spent: Callable[[], float]) -> li
                 break
             for act in sensible(w):
                 if act[0] == "end":
-                    done.append((v0, line + (act,), w))
+                    turn = _ended(w, seat, v0, line)
+                    if (k := key(turn[2])) not in ends:
+                        ends.add(k)
+                        done.append(turn)
                     continue
                 looked += 1
                 c = w.copy()

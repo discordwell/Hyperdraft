@@ -379,7 +379,7 @@ def _tnt(w: World, seat: int, t: str) -> None:
         C.damage(w, t, _n("TNT Blast"), seat)
 
 
-_add("TNT Blast", EVENT, "1s1r", text="{n} damage to a mob or a building, or destroy a block.", n=4,
+_add("TNT Blast", EVENT, "1s1r", text="{n} damage to an enemy mob or building, or destroy an enemy block.", n=4,
      aim=lambda w, seat: _foe_mobs(w, seat) + _foe_base(w, seat), does=_tnt)
 
 
@@ -427,7 +427,7 @@ def _disfigure(w: World, seat: int, t: str) -> None:
 
 
 _add("Disfigure", EVENT, "1w1s", text="A mob takes {n} damage and has {n} less attack for good.", n=2, aim=_any_mob, does=_disfigure)
-_add("Putrefy", EVENT, "1i1r", text="Destroy a mob or a building. A Bed takes {n} instead.", n=2,
+_add("Putrefy", EVENT, "1i1r", text="Destroy an enemy mob or building. A Bed takes {n} instead.", n=2,
      aim=lambda w, seat: _foe_mobs(w, seat) + _foe_base(w, seat, BUILDING),
      does=lambda w, seat, t: C.damage(w, t, _n("Putrefy"), seat) if "bed" in w.pieces[t].card.keys else C.destroy(w, w.pieces[t]))
 
@@ -448,7 +448,7 @@ def _garden(w: World, m: Piece, what: str, **f) -> None:
 
 # Every trade is poison, whoever comes off better.
 _add("Mycosynth Garden", BUILDING, "2s1r", hp=4, text="When a mob is destroyed, yours or theirs, the other player gets {n} oil.", n=1, hears=_garden)
-_add("Glistening Oil", EVENT, "1w1r", text="A mob with {n} health or less is yours for good.", n=2,
+_add("Glistening Oil", EVENT, "1w1r", text="An enemy mob in a lane with {n} health or less is yours for good.", n=2,
      aim=lambda w, seat: [m.id for m in C.mobs(w, 1 - seat) if m.hp <= _n("Glistening Oil") and m.lane is not None and C.room(w, seat, m.lane)],
      does=lambda w, seat, t: C.turncoat(w, w.pieces[t]))
 
@@ -504,10 +504,10 @@ def _skin_ask(w: World, m: Piece) -> list[str]:
     return [*others, m.id] if others else []  # its own id: it stays what it is
 
 
-_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it may become a copy of any mob.", ask=_skin_ask,
+_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it may become a copy of any mob that was played as a card.", ask=_skin_ask,
      chosen=lambda w, m, t: t != m.id and C.become(w, m, w.pieces[t].card))
 _add("Fog Roll", EVENT, "1r", text="Until your next turn it is dark everywhere: no sun, no torch. Draw a card.", does=lambda w, seat, _: (C.fog(w), C.draw(w, seat)))
-_add("Drag to the Dark", EVENT, "1i1r", text="Destroy a mob that stands in the dark.",
+_add("Drag to the Dark", EVENT, "1i1r", text="Destroy an enemy mob that stands in the dark.",
      aim=lambda w, seat: [m.id for m in C.mobs(w, 1 - seat) if not C.piece_lit(w, m)], does=lambda w, seat, t: C.destroy(w, w.pieces[t]))
 
 
