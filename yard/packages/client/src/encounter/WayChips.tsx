@@ -40,7 +40,7 @@ import { enemyShare } from "../shared/layout/figures.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { stepsOf } from "./beats.ts";
 import type { Chip } from "./chips.ts";
-import { fallChips, intentChips, tellChips } from "./chips.ts";
+import { fallChips, intentChips, tellChips, tellComes } from "./chips.ts";
 import { StopLater } from "./AnswerSlot.tsx";
 import { Ahead, ChipRow } from "./IntentChips.tsx";
 import { drawnAt } from "./LineBubble.tsx";
@@ -49,7 +49,7 @@ import type { EncounterModel } from "./model.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { plannedIntent, sceneActor } from "./plan.ts";
 import type { WaySlot, WaySpec } from "./ways.ts";
-import { arrivalSpec, arrivalW, arriving, doorFallW, figuresFor, placeWays, roomSpec, standSpec, tellSpec } from "./ways.ts";
+import { arrivalSpec, arrivalW, arriving, bareOf, doorFallW, figuresFor, placeWays, roomSpec, standSpec, tellSpec } from "./ways.ts";
 
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
 export function pickChip(a: PlanActor): Chip {
@@ -130,7 +130,7 @@ type Row = {
   readonly first?: IntentView;
 };
 
-export function WayChips(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; /** Who comes in as soon as nobody is left standing (`fallsNow`). */ readonly falls: IfClearedView | null; readonly reduced: boolean }) {
+export function WayChips(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; /** Who comes in as soon as nobody is left standing (`fallsNow`). */ readonly falls: IfClearedView | null; /** What the card held out brings by felling the last of them, on whomever it is let go. */ readonly held: readonly IfClearedView[]; readonly reduced: boolean }) {
   const snap = useSnap();
   const store = useStore();
   const { m, plan } = props;
@@ -151,9 +151,10 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   const goneNow = shown !== null && ((plan?.staged === true && plan.plan.closes) || comes.some((a) => a.arrival.wave === shown.wave));
   const tell = goneNow ? null : shown;
   if (tell !== null) {
-    const chips = tellChips(tell, { actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) });
+    const comes = tellComes(tell, enc.ifCleared, props.held);
+    const chips = tellChips(tell, { actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) }, comes);
     const first = tell.arrivals.find((a) => a.first !== undefined)?.first;
-    rows.push({ key: "tell", spec: tellSpec(m, store.game.content, tell), chips, ...(first === undefined ? {} : { first }), row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0), "data-door-brings": whoComes(tell.arrivals) } });
+    rows.push({ key: "tell", spec: tellSpec(m, store.game.content, tell), chips, ...(first === undefined ? {} : { first }), row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-comes": comes, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0), "data-door-brings": whoComes(tell.arrivals) } });
   }
 
   const { falls } = props;
@@ -195,7 +196,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
     const now = JSON.stringify(fileDrawn());
     if (now !== "[]" && now !== file) setFile(now);
   });
-  const all = placeWays(m, rows.map((r) => r.spec), file === null ? undefined : (JSON.parse(file) as Rect[]));
+  const all = placeWays(m, rows.map((r) => r.spec), file === null ? undefined : (JSON.parse(file) as Rect[]), bareOf(m, props.plan));
   const inTheWay = (i: number): boolean =>
     phone === true && rows[i]!.key === "room" && rows[i]!.row["data-nothing"] !== undefined && all[i]!.foot - CHIP_H * u < clip.y + clip.h && all[i]!.over + all[i]!.rowW / 2 > clip.x;
   const drawn = rows.map((r, i) => ({ r, slot: all[i]! })).filter((_, i) => !inTheWay(i));

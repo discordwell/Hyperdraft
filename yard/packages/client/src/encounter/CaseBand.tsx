@@ -20,8 +20,9 @@ import type { CaseView } from "@yard/mechanics";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { Fragment, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
-import { dragOf } from "./drag.ts";
-import { optionalTakes } from "./optional.ts";
+import type { Spot } from "./places.ts";
+import { OPTIONAL, nowKey, stepAt, useInHand } from "./places.ts";
+import { tearsOf } from "./asked.ts";
 import { CARD_SYMBOL, words } from "../shared/theme/symbols.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { Drawing, Fist, Pips, Sym } from "../shared/ui/Sym.tsx";
@@ -92,10 +93,16 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   });
   const tip = useTip(band.tip, { reduced });
   const inspect = (key: Tile["key"]) => store.inspect({ kind: "step", key });
-  const drag = dragOf(store);
-  const step = () => drag.get()?.step ?? null;
-  const under = useSyncExternalStore(drag.subscribe, step, step);
-  const tile = (t: Tile, joins: readonly Join[]) => <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} hot={under === t.key} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.get(t.key)} named={named} onInspect={() => inspect(t.key)} />;
+  const hand = useInHand(m);
+  const tears = tearsOf(m);
+  const tile = (t: Tile, joins: readonly Join[]) => {
+    const spot = hand?.places.get(stepAt(t.key));
+    const n = tears?.from.find((x) => x.step === t.key)?.n ?? 0;
+    const now = spot?.goes.zone === "now";
+    const press = n > 0 ? () => void store.press(`chooseStep:${t.key}`) : now ? () => void store.press(nowKey(hand!.uid, t.key)) : () => (snap.selected !== null && spot !== undefined ? store.stage(hand!.uid, t.key) : inspect(t.key));
+    // Pressed with a card raised that it takes, the card goes there; one symbol comes off it while they do; else the step's panel opens.
+    return <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} spot={spot} hot={(hand?.held?.zone === "spend" || hand?.held?.zone === "now") && hand.held.step === t.key} tears={n} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.get(t.key)} named={named} onInspect={press} />;
+  };
   // The case closing: this is its file, and it slides out of its corner to the middle of the table.
   const out = fx.closed()?.file ?? 0;
   const file = closedAt(m.layout.backdrop, store.getSnapshot().mode === "guided").file;
@@ -108,7 +115,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   return (
     <>
     {/* It hangs under the band in its corner, and is gone with it. */}
-    {out === 0 && <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} fit={fit} u={u} phone={phone} reduced={reduced} />}
+    {out === 0 && <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} health={m.layout.health} fit={fit} u={u} phone={phone} reduced={reduced} />}
     <div
       ref={ref}
       data-band="true"
@@ -229,7 +236,7 @@ function tileExtra(t: Tile, act: number): { readonly key: string; readonly node:
   };
 }
 
-function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; /** Symbols are on their way to it. */ readonly takes: boolean; /** A card held over it goes there when let go. */ readonly hot?: boolean; readonly rewritten: boolean; readonly coming?: ComingRewrite | undefined; readonly optional?: boolean; readonly named?: boolean; /** Null where what it stands in is pressed instead (`OpenOptional`): it takes no pointer of its own. */ readonly onInspect: (() => void) | null }) {
+function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; /** Symbols are on their way to it. */ readonly takes: boolean; /** It takes the card he has in hand. */ readonly spot?: Spot | undefined; /** A card held over it goes there when let go. */ readonly hot?: boolean; /** So many symbols can be taken off it now, one a press. */ readonly tears?: number; readonly rewritten: boolean; readonly coming?: ComingRewrite | undefined; readonly optional?: boolean; readonly named?: boolean; /** Null where what it stands in is pressed instead (`OpenOptional`): it takes no pointer of its own. */ readonly onInspect: (() => void) | null }) {
   const { t, m } = props;
   const u = m.layout.u;
   const extra = tileExtra(t, m.act);
@@ -264,7 +271,10 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
       data-filled={t.state === "done" ? "true" : undefined}
       data-tone={optional && t.state !== "done" ? "optional" : tone}
       data-takes={props.takes ? "true" : undefined}
+      data-lit={props.spot === undefined ? undefined : "true"}
+      data-strong={props.spot?.strong === true ? "true" : undefined}
       data-hot={props.hot === true ? "true" : undefined}
+      data-tears={props.tears !== undefined && props.tears > 0 ? props.tears : undefined}
       data-ghost-done={t.ghostDone ? "true" : undefined}
       data-step-piece={t.piece?.kind}
       data-started={t.startedBy.length > 0 ? t.startedBy.length : undefined}
@@ -355,15 +365,15 @@ function OpenOptional(props: { readonly t: Tile; readonly m: EncounterModel; rea
   const { t, m } = props;
   const store = useStore();
   const snap = useSnap();
-  const drag = dragOf(store);
-  const d = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
+  const hand = useInHand(m);
+  const spot = hand?.places.get(OPTIONAL);
   const u = m.layout.u;
   const first = snap.staging.optionalFirst;
-  const lifted = snap.selected !== null && optionalTakes(m, snap.selected) && store.spendable().has(snap.selected) ? snap.selected : null;
-  const carried = d !== null && optionalTakes(m, d.uid) && (d.from === "clip" || store.spendable().has(d.uid));
+  const lifted = snap.selected !== null && spot !== undefined ? hand!.uid : null;
   const tip = useTip({ ...t.tip, key: "O", press: first ? "Press it and the case goes first." : "Press it, or drop a card on it, and it goes first." }, { reduced: props.reduced, acts: true });
   const pad = useTapPad(true);
-  const press = () => (lifted === null ? store.toggleOptionalFirst() : store.stageOptional(lifted));
+  const torn = tearsOf(m)?.from.find((x) => x.step === t.key)?.n ?? 0;
+  const press = () => (torn > 0 ? void store.press(`chooseStep:${t.key}`) : spot?.goes.zone === "now" ? void store.press(nowKey(hand!.uid, t.key)) : lifted === null ? store.toggleOptionalFirst() : store.stageOptional(lifted));
   return (
     <div
       className="enc-beat enc-optional"
@@ -371,8 +381,10 @@ function OpenOptional(props: { readonly t: Tile; readonly m: EncounterModel; rea
       data-optional-beat="true"
       data-control="optional-first"
       data-selected={first ? "true" : undefined}
-      data-wanted={carried || lifted !== null || store.optionalFirstWanted() ? "true" : undefined}
-      data-hot={d?.zone === "optional" ? "true" : undefined}
+      data-wanted={store.optionalFirstWanted() ? "true" : undefined}
+      data-lit={spot === undefined ? undefined : "true"}
+      data-strong={spot?.strong === true ? "true" : undefined}
+      data-hot={hand?.held?.zone === "optional" || (hand?.held?.zone === "now" && hand.held.step === t.key) ? "true" : undefined}
       data-fills={t.ghostDone ? "true" : undefined}
       aria-pressed={first}
       aria-label={t.label}

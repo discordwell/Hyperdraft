@@ -46,7 +46,7 @@ describe("the end-of-turn forecast", () => {
     const heads = rows.map(([h]) => h);
     expect(new Set(heads).size).toBe(heads.length);
     const kase = rows.find(([h]) => h === "CASE")![1];
-    expect(kase).toContain("which fills");
+    expect(kase).toContain(", fills");
     expect(kase).toContain("The case closes, and nothing acts after it.");
   });
 });

@@ -15,6 +15,8 @@ export type Stand = {
   readonly soft: THREE.Texture;
   /** A picture for a patch, there again when the browser takes the graphics away. */
   picture(w: number, h: number, paint: (pen: Pen) => void): THREE.CanvasTexture;
+  /** How large a thing is made that stands on the floor before the wall, its foot seen so far down: the nearer it stands, the smaller, to be seen as large. */
+  madeAt(foot: number): number;
 };
 
 export type Room = {
@@ -118,6 +120,7 @@ export function makeRoom(room: Room, onWall: (paint: (pen: Pen) => void) => THRE
       }));
     },
     picture,
+    madeAt: (foot) => (FLOOR - 540) / (foot - 540),
   };
   const move = movesOf(room.moves, stand);
   move(0);

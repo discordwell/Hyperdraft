@@ -1,13 +1,20 @@
-// What a phone's home screen takes of a game (node/icons.ts, node/home-screen.ts; the YARD kit, DESIGN 1.1):
-// a web manifest whose every URL is relative (the build serves from any path), full screen held landscape, and icons
-// drawn in code from the skin's colours and the title's initial, encoded as PNG that a decoder reads back.
+// What stands round a game's page (node/home-screen.ts, node/icons.ts, node/icon-cut.ts, node/link.ts): a web manifest whose
+// every URL is relative (the build serves from any path), full screen held landscape; the icons of the tab and the home
+// screen, cut out of the game's own picture or, without one, drawn in code from the skin's colours and the title's initial;
+// and what a sent link shows.
 
+import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { inflateSync } from "node:zlib";
 import { createServer } from "vite";
 import { describe, expect, it } from "vitest";
+import { LINK_FILE, addressOf, linkTags } from "../node/link.ts";
+import { run, sizeOf } from "../node/pictures.ts";
 import { testDir } from "../../tmp/src/test.ts";
-import { homeScreen } from "../node/home-screen.ts";
-import { ICON_SIZES, MANIFEST_FILE, drawIcon, encodeCells, encodePng, homeScreenFiles, homeScreenTags, iconFile, initialOf, rgbOf, shortNameOf, webManifest } from "../node/icons.ts";
+import { fileAt, homeScreen, standRound } from "../node/home-screen.ts";
+import { SAFE } from "../node/icon-cut.ts";
+import { ICON_SIZES, MANIFEST_FILE, TAB, drawIcon, encodeCells, encodePng, homeScreenFiles, homeScreenTags, iconFile, initialOf, rgbOf, shortNameOf, webManifest } from "../node/icons.ts";
 
 /** A PNG read back: its size and its RGB pixels (8-bit RGB, filter 0 rows, as encodePng writes them). */
 function decode(png: Uint8Array): { readonly w: number; readonly h: number; at(x: number, y: number): readonly [number, number, number] } {
@@ -121,7 +128,7 @@ describe("the home screen's files", () => {
       if (throws) throw new Error("no such card");
       return INKS;
     };
-    const server = await createServer({ root: testDir("home-screen-"), configFile: false, logLevel: "silent", server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true }, plugins: [homeScreen("Bench", inksOf)] });
+    const server = await createServer({ root: testDir("home-screen-"), configFile: false, logLevel: "silent", server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true }, plugins: [homeScreen({ title: "Bench", root: "/" }, inksOf)] });
     try {
       const page = () => server.transformIndexHtml("/", '<!doctype html><title></title><div id="root"></div>');
       await expect(page()).rejects.toThrow("no such card");
@@ -130,5 +137,75 @@ describe("the home screen's files", () => {
     } finally {
       await server.close();
     }
+  });
+});
+
+const able = (() => {
+  try {
+    return execFileSync("ffmpeg", ["-hide_banner", "-encoders"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).includes("libwebp");
+  } catch {
+    return false;
+  }
+})();
+
+describe.skipIf(!able)("the game's own picture round its page", () => {
+  const root = testDir("home-icon-");
+  /** A picture 400 by 300, clear but for a red block from 100,50 to 200,150. */
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black@0:s=400x300:d=1:r=1,format=rgba,drawbox=x=100:y=50:w=100:h=100:c=red@1:t=fill:replace=1", "-frames:v", "1", join(root, "head.png")]);
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=blue:s=1600x1000:d=1:r=1", "-frames:v", "1", join(root, "cover.png")]);
+  const pixels = async (png: Uint8Array | string): Promise<(x: number, y: number) => readonly number[]> => {
+    const raw = await run("ffmpeg", ["-v", "error", "-i", "-", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], png as Uint8Array), w = Math.sqrt(raw.length / 3);
+    return (x, y) => [...raw.subarray((y * w + x) * 3, (y * w + x) * 3 + 3)];
+  };
+  const bytesOf = (files: Awaited<ReturnType<typeof standRound>>["files"], name: string): Uint8Array | string => files.find((f) => f.name === name)!.bytes;
+  const [RED, GROUND] = [[255, 0, 0], [16, 32, 48]];
+  const near = (a: readonly number[], b: readonly number[]) => a.forEach((n, i) => expect(Math.abs(n - b[i]!)).toBeLessThan(12));
+
+  it("fills the tab's icon with the square it names, and lays that in the middle of a home screen's", async () => {
+    const { files, said } = await standRound({ title: "Bench", root, icon: { picture: "head.png", crop: [100, 50, 100], ground: "#102030" } }, INKS);
+    expect(said).toBeNull();
+    const tab = await pixels(bytesOf(files, iconFile(TAB)));
+    for (const at of [1, 16, 30]) near(tab(at, at), RED);
+    for (const size of ICON_SIZES) {
+      const at = await pixels(bytesOf(files, iconFile(size))), edge = Math.round((size * (1 - SAFE)) / 2);
+      for (const n of [edge + 9, size / 2, size - edge - 10]) near(at(n, n), RED);
+      for (const n of [0, edge - 9, size - edge + 9]) near(at(n, n), GROUND);
+    }
+  });
+
+  it("takes all that is painted where no square is named, and the hero where the game names no picture", async () => {
+    const named = await standRound({ title: "Bench", root, icon: { picture: "head.png" } }, INKS), hero = await standRound({ title: "Bench", root }, { ...INKS, hero: `/@fs${join(root, "head.png")}?url` });
+    for (const { files } of [named, hero]) near((await pixels(bytesOf(files, iconFile(TAB))))(16, 16), RED);
+    expect(fileAt("data:image/svg+xml;charset=utf-8,%3Csvg/%3E")).toBeNull();
+  });
+
+  it("is the letter where the picture is not here, and the build says so", async () => {
+    const { files, said, card } = await standRound({ title: "Bench", root, icon: { picture: "gone.webp" } }, INKS);
+    expect(bytesOf(files, iconFile(192))).toEqual(drawIcon(192, "Bench", INKS));
+    expect(card).toBeNull();
+    expect(said).toContain("gone.webp is no picture here");
+  });
+
+  it("shows the cover to whoever is sent the link, by its whole address, and a figure on its ground where there is none", async () => {
+    for (const m of [{ title: "Bench", root, cover: "cover.png" }, { title: "Bench", root, icon: { picture: "head.png" } }]) {
+      const { card } = await standRound(m, INKS);
+      writeFileSync(join(root, "card.jpg"), card!.bytes);
+      expect(sizeOf(join(root, "card.jpg"))).toEqual({ w: 1200, h: 630 });
+    }
+  });
+});
+
+describe("the tags of a sent link", () => {
+  const said = (tags: ReturnType<typeof linkTags>) => Object.fromEntries(tags.map((t) => [t.attrs["property"] ?? t.attrs["name"]!, t.attrs["content"]]));
+
+  it("say the game's name, the shelf's line without the marks of its stress, and its picture", () => {
+    const address = addressOf("bench", "/roguelike/")!;
+    expect(new URL(address).pathname).toBe("/roguelike/bench/");
+    expect(said(linkTags("Bench", "*Somebody* sits.", address, { w: 1200, h: 630 }))).toMatchObject({ "og:title": "Bench", "og:description": "Somebody sits.", description: "Somebody sits.", "og:url": address, "og:image": `${address}${LINK_FILE}`, "og:image:width": "1200", "twitter:card": "summary_large_image" });
+  });
+
+  it("name no address in a build that is not the site's, and no picture where there is none", () => {
+    expect(addressOf("bench", undefined)).toBeNull();
+    for (const tags of [linkTags("Bench", undefined, null, { w: 1200, h: 630 }), linkTags("Bench", undefined, "https://a.example/bench/", null)]) expect(Object.keys(said(tags))).not.toContain("og:image");
   });
 });

@@ -1,6 +1,7 @@
 {
   "id": "moult",
   "title": "Moult",
+  "icon": { "picture": "yard/games/moult/client/pictures/book/hero/guard.webp", "crop": [440, 105, 290], "ground": "#b03d24" },
   "hook": "You're a knight whose armour is her own shell, and the only way to get stronger is to climb out of it in the middle of the fight, soft as butter, while something is trying to eat you.",
   "pack": {
     "module": "yard/games/moult/content/index.ts",

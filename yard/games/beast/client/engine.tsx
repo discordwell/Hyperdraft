@@ -27,8 +27,9 @@ import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt, gameOf, runOf } from "./acts.ts";
 import { GATE_STARTS } from "./gate.ts";
+import { TRY_STARTS } from "./try-cards.ts";
 import type { BeastObs, BeastState, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
-import { wordsNow } from "./table.tsx";
+import { wordsNow } from "./card-now.ts";
 import { turnFrom, withNone } from "./turn.tsx";
 
 /** The template's tests import these two from here. */
@@ -43,15 +44,18 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
 
 /**
  * Undo in a fight (SPEC §6.9; between fights, core's `takesBack`): a play or a hand choice is undoable when its events revealed nothing: no card out of the unseen
- * pile or into `revealed`, no shuffle, no new move of a thing's, no arrival, no new turn, no end of the fight or the run.
+ * pile or into `revealed`, no shuffle, no new move of a thing's, no hiding thing found, no card taken at random out of `left` of his hand, no arrival, no new turn, no end of the fight or the run.
+ * Regression (2026-12-24): a card aimed at a hiding thing showed its move and could be taken back, and so could one the field answered.
  * A move lost shows nothing, and nor does one it has back. Regression (a first-time player, 2026-12-22): no card aimed at
  * SCP-173, which loses its next move each time, could be taken back, "because it showed you something you hadn't seen".
  * A move its own rule puts in at a card (SCP-096 runs at him once he aims at it) is what the card's preview showed.
  */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
 const PUT_IN: ReadonlySet<string> = new Set(Object.values(game.content.enemies).flatMap((e) => mechFoePuts(game, e.id)?.move ?? []));
-function reveals(e: GameEvent): boolean {
+const reveals = (left: number) => (e: GameEvent): boolean => {
   switch (e.e) {
+    case "mech":
+      return e.by === CAGE && (e.ev === "found" || (e.ev === "field" && left > 1));
     case "cardMoved":
       return e.from === "unseen" || e.to === "revealed";
     case "intent":
@@ -298,7 +302,7 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   variants: VARIANTS,
   deals: dealTable(game),
-  starts: GATE_STARTS,
+  starts: { ...GATE_STARTS, ...TRY_STARTS },
   migrateSave: (state) => goesOn(state as GameState),
   newRun: (setup, profile) => newRun(game, runOf(setup, profile)),
   begins: (setup, profile) => {
@@ -338,7 +342,7 @@ export const engine: Engine<Shape> = {
   own: (action) => OWN.has(action.t),
   // Between fights whatever he chose at a stop, until he sets out for the next one, but for what showed him something he
   // could not know: the next prize, what a gamble came to (asked for so, 2026-12-24).
-  undoable: (action, log, before) => (before.screen.screen === "encounter" ? UNDOABLE.has(action.t) && !walk(asBlocks(log), reveals) : (action.t !== "travel" && endsAlike(before, action)) || takesBack(played(before), before, action, asBlocks(log))),
+  undoable: (action, log, before) => (before.screen.screen === "encounter" ? UNDOABLE.has(action.t) && !walk(asBlocks(log), reveals(before.screen.enc.piles.hand.length - (action.t === "play" ? 1 : 0))) : (action.t !== "travel" && endsAlike(before, action)) || takesBack(played(before), before, action, asBlocks(log))),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(asBlocks(log), (e) => {

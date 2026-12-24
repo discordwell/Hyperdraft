@@ -1,8 +1,8 @@
 // A game's wiki file made ready to be drawn (packages/wiki/src/entries.ts): each entry by its address and by its path, and
 // what of it goes together. Made once a file.
 
-import type { Address, AnyEntry, Ask, CardEntry, Course, Entries, FightEntry, FightRow, FoeEntry, Group, Kind, Pic, Reached, RelicEntry, SectionId, StopEntry, WordEntry } from "../../../../wiki/src/entries.ts";
-import { SECTIONS, allEntries, isOpen, linksOf, pathOf, placeOf } from "../../../../wiki/src/entries.ts";
+import type { Address, AnyEntry, Ask, CardEntry, Course, Entries, FightEntry, FightRow, FoeEntry, Group, HintAt, Kind, Pic, Reached, RelicEntry, SectionId, StopEntry, WordEntry } from "../../../../wiki/src/entries.ts";
+import { SECTIONS, allEntries, bare, hintsOf, isOpen, linksOf, pathOf, placeOf } from "../../../../wiki/src/entries.ts";
 import type { Index } from "../../../../wiki/src/find.ts";
 import { indexOf } from "../../../../wiki/src/find.ts";
 import { PLAN_PAGE, WHY_PAGE, questionOf } from "../places.ts";
@@ -13,11 +13,15 @@ export type Wiki = {
   readonly e: Entries;
   readonly at: ReadonlyMap<string, AnyEntry>;
   readonly paths: ReadonlyMap<string, Address>;
+  /** A word that names a stop of the map ("Shop"), by its address, with that stop's: the stop's page says all of the word's, and what stands there. */
+  readonly stopTells: ReadonlyMap<string, Address>;
   readonly fights: ReadonlyMap<string, FightEntry>;
   readonly groups: ReadonlyMap<string, Group>;
   /** The small questions of each address, and each by its id. */
   readonly asksOn: ReadonlyMap<string, readonly Ask[]>;
   readonly asks: ReadonlyMap<string, Ask>;
+  /** The hints, each by its place on their page. */
+  readonly hints: ReadonlyMap<string, HintAt>;
   /** The sections this game has something in, in the order of the shelf. */
   readonly sections: readonly SectionId[];
   /** Made as the first letter is typed. */
@@ -43,14 +47,18 @@ export function madeOf(e: Entries): Wiki {
   const speak = (id: string) => speaks.get(id) ?? (speaks.set(id, { cards: [], relics: [] }), speaks.get(id)!);
   for (const c of e.cards) for (const w of new Set(c.words ?? [])) speak(w).cards.push(c);
   for (const r of e.relics) for (const w of new Set(r.words ?? [])) speak(w).relics.push(r);
+  const same = (name: string): string => name.toLowerCase().replace(/^(the|an?) /, "");
+  const names = new Map(e.words.map((x) => [x.id, same(x.name)]));
   const made: Wiki = {
     e,
     at: new Map(all.map((x) => [x.to, x])),
     paths: new Map(all.map((x) => [pathOf(x.to), x.to])),
+    stopTells: new Map(e.stops.flatMap((s) => (s.word !== undefined && names.get(s.word) === same(s.name) ? [[`t:${s.word}`, `s:${s.id}`] as const] : []))),
     fights: new Map(e.fights.map((f) => [f.id, f])),
     groups: new Map(e.groups.map((g) => [g.id, g])),
     asksOn,
     asks: new Map(e.asks.map((a) => [a.id, a])),
+    hints: new Map(hintsOf(e).map((h) => [h.to, h])),
     sections: SECTIONS.filter((s) => has[s]),
     index: () => (index ??= indexOf(e)),
     speaking: (word) => speaks.get(word) ?? { cards: [], relics: [] },
@@ -58,6 +66,9 @@ export function madeOf(e: Entries): Wiki {
   files.set(e, made);
   return made;
 }
+
+/** Its name with what tells it from another of the same name (entries.ts `beside`): "Lord Alabaster, The Collection". */
+export const nameOf = (x: { readonly name: string; readonly beside?: string }): string => (x.beside === undefined ? x.name : `${x.name}, ${x.beside}`);
 
 /** The entry of one kind with this id. */
 export const entry = <K extends Kind>(w: Wiki, kind: K, id: string): OfKind<K> | null => (w.at.get(`${kind}:${id}`)?.it as OfKind<K> | undefined) ?? null;
@@ -77,6 +88,7 @@ export const tabOf = (w: Wiki, s: SectionId): string => w.e.sections[s]?.short ?
 /** A place in the wiki: what its state's last page says (wiki/store.ts), read. */
 export type Place =
   | { readonly on: "table" }
+  | { readonly on: "now" }
   | { readonly on: "entry"; readonly to: Address; readonly ask: string | null }
   | { readonly on: "section"; readonly id: SectionId; readonly query: URLSearchParams }
   | { readonly on: "side"; readonly cards: readonly string[] }
@@ -84,9 +96,19 @@ export type Place =
   | { readonly on: "why" }
   | { readonly on: "nothing" };
 
-/** Where a page stands now that has moved, a page of the game's own that another entry says as well (entries.ts `moved`); any other as it is. */
-export const nowAt = <P extends string | null>(w: Wiki, page: P): P | string => (page === null || w.at.has(page) ? page : ((w.e.moved as Readonly<Record<string, string>> | undefined)?.[page] ?? page));
+/**
+ * Where a page stands now that another entry says as well: a page of the game's own that has moved (entries.ts `moved`), and
+ * a word that names a stop. Any other as it is. Regression (2026-12-24): of an Unknown stop the map led to the word, which
+ * says that one does not know what it is, and the events that can stand there were on another page.
+ */
+export function nowAt<P extends string | null>(w: Wiki, page: P): P | string {
+  if (page === null) return page;
+  const at = w.at.has(page) ? page : ((w.e.moved as Readonly<Record<string, string>> | undefined)?.[page] ?? page);
+  return w.stopTells.get(at) ?? at;
+}
 
+/** The place where what stands on the page the player was on is gathered to be read. */
+export const NOW = "/now";
 const SIDE = "/side/";
 /** The place where these cards lie side by side. */
 export const sideOf = (cards: readonly string[]): string => `${SIDE}${cards.map((id) => pathOf(`c:${id}`).slice("/cards/".length)).join(",")}`;
@@ -101,10 +123,11 @@ export function placeFrom(w: Wiki, asked: string | null): Place {
   if (w.at.has(page)) return { on: "entry", to: page as Address, ask: null };
   const [path = "", query = ""] = page.split("?");
   const with_ = new URLSearchParams(query);
+  if (path === NOW) return { on: "now" };
   if (path.startsWith(SIDE)) return { on: "side", cards: path.slice(SIDE.length).split(",").map((s) => w.paths.get(`/cards/${s}`)?.slice(2)).filter((id) => id !== undefined) };
   const at = placeOf(path, w.paths);
   if (at === null) return { on: "nothing" };
-  return "to" in at ? { on: "entry", to: at.to, ask: with_.get("ask") } : { on: "section", id: at.section, query: with_ };
+  return "to" in at ? { on: "entry", to: nowAt(w, at.to) as Address, ask: with_.get("ask") } : { on: "section", id: at.section, query: with_ };
 }
 
 /** The address of a place behind the game's own: what a link carries, and what "Copy its address" copies. */
@@ -133,14 +156,15 @@ export function picOf(w: Wiki, to: string): Pic | null {
   if (x === undefined) return null;
   switch (x.kind) {
     case "c": case "e": case "r": return x.to;
-    case "t": return x.it.sign === undefined ? null : `glyph:${x.it.sign}`;
+    // A word that says what a stop is has the stop's sign.
+    case "t": return x.it.sign === undefined ? (w.e.stops.find((s) => s.word === x.it.id)?.pic ?? null) : `glyph:${x.it.sign}`;
     case "s": return x.it.pic ?? null;
     case "d": return x.it.pic ?? null;
     case "v": {
       const kind = w.e.eventKinds.find((k) => k.id === x.it.kind);
       return x.it.pic ?? kind?.pic ?? (kind?.stop === undefined ? null : (entry(w, "s", kind.stop)?.pic ?? null));
     }
-    case "u": return null;
+    case "u": return x.it.pic ?? null;
   }
 }
 
@@ -160,7 +184,8 @@ const ORDER = { first: 0, plain: 1, hard: 2, boss: 3 } as const;
  */
 export function gangsOf(w: Wiki, act: number): readonly { readonly fight: FightEntry | null; readonly foes: readonly { readonly id: string; readonly n: number }[] }[] {
   const met = new Set<string>();
-  const name = (id: string): string => entry(w, "e", id)?.name ?? id;
+  // Two that share a name and are told apart are two: a boss who fights in three ways stands in the list three times.
+  const name = (id: string): string => ((f) => (f === null ? id : f.role === "boss" ? nameOf(f) : f.name))(entry(w, "e", id));
   const out: { fight: FightEntry | null; foes: { id: string; n: number }[] }[] = [];
   for (const f of [...w.e.fights].filter((x) => x.act === act).sort((a, b) => ORDER[a.kind] - ORDER[b.kind])) {
     const rows = openings(f).flat();
@@ -174,7 +199,7 @@ export function gangsOf(w: Wiki, act: number): readonly { readonly fight: FightE
     for (const r of rows) met.add(name(r.foe));
     if (fresh) out.push({ fight: f, foes: [...foes.values()].filter((x) => w.at.has(`e:${x.id}`)) });
   }
-  const alone = w.e.foes.filter((f) => f.act === act && !met.has(f.name));
+  const alone = w.e.foes.filter((f) => f.act === act && !met.has(name(f.id)));
   for (const f of alone) if (!out.some((g) => g.fight === null && g.foes.some((x) => x.id === f.id))) out.push({ fight: null, foes: [{ id: f.id, n: 1 }] });
   return out.filter((g) => g.foes.length > 0);
 }
@@ -182,6 +207,8 @@ export function gangsOf(w: Wiki, act: number): readonly { readonly fight: FightE
 /** The acts that have a foe or an event in them. */
 export const actsOf = (w: Wiki): readonly number[] => [...new Set([...w.e.fights.map((f) => f.act), ...w.e.foes.map((f) => f.act)])].sort((a, b) => a - b);
 export const actName = (w: Wiki, act: number): string => w.e.say.acts?.[act - 1]?.name ?? `Act ${act}`;
+/** What wears off a foe as it is beaten, by the game's word. */
+export const healthWord = (w: Wiki): string => w.e.say.health ?? "health";
 export const groundOf = (w: Wiki, act: number): Pic | null => w.e.say.acts?.[act - 1]?.ground ?? null;
 
 /** The foes of a foe's act in the order its section shows them, for the way to its neighbours. */
@@ -203,6 +230,55 @@ export const shutBy = (x: { readonly waits?: { readonly act?: number; readonly m
 
 /** What nobody is told of yet: no list, no search and no link says that it exists. */
 export const untold = (x: AnyEntry | undefined, at: Reached): boolean => x?.it.waits?.unsaid === true && !isOpen(x.it.waits, at);
+
+// ---- two of one name --------------------------------------------------------------------------------------------------
+
+/** What one line says of an entry. */
+export function lineOf(x: AnyEntry): string {
+  switch (x.kind) {
+    case "c": return x.it.tiers[0].text.map((s) => bare(s.text)).join(" / ");
+    case "e": return x.it.rule;
+    case "r": return bare(x.it.text);
+    case "t": return x.it.plain ?? bare(x.it.short);
+    case "v": return x.it.text !== undefined ? bare(x.it.text) : (x.it.ways ?? []).map((w) => w.name).join(" · ");
+    case "s": return x.it.line;
+    case "d": return x.it.line;
+    case "u": return bare(x.it.text[0] ?? "");
+  }
+}
+
+/** The first word in which lines that begin alike differ, in each of them; null where they differ from the start on, and tell themselves apart. */
+function firstWordOf(lines: readonly string[]): readonly (string | null)[] {
+  const all = lines.map((l) => l.split(/\s+/).map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")));
+  const i = all[0]!.findIndex((w, n) => all.some((words) => words[n] !== w));
+  return all.map((words) => (i <= 0 ? null : words[i] || null));
+}
+
+/**
+ * What tells entries of one name apart, said after the name: the act, then what the game says of it (`Entry.beside`), then a
+ * foe's health, then the first word in which their lines differ. One whose name no other of `tos` has gets nothing.
+ */
+export function apartIn(w: Wiki, tos: readonly string[], hard: boolean): ReadonlyMap<string, string> {
+  const told = new Map<string, string>();
+  const foe = (x: AnyEntry): FoeEntry | null => (x.kind === "e" ? x.it : null);
+  const WAYS: readonly ((xs: readonly AnyEntry[]) => readonly (string | null)[])[] = [
+    (xs) => xs.map((x) => (x.kind === "e" || x.kind === "v") && x.it.act !== undefined ? `Act ${x.it.act}` : null),
+    (xs) => xs.map((x) => x.it.beside ?? null),
+    (xs) => xs.map((x) => foe(x)).map((f) => (f === null ? null : `${(hard ? f.health.hard : undefined) ?? f.health.regular} ${healthWord(w)}`)),
+    (xs) => firstWordOf(xs.map(lineOf)),
+  ];
+  const tell = (xs: readonly AnyEntry[], way: number): void => {
+    if (xs.length < 2 || way === WAYS.length) return;
+    const says = WAYS[way]!(xs), by = new Map<string | null, AnyEntry[]>();
+    xs.forEach((x, i) => by.set(says[i]!, [...(by.get(says[i]!) ?? []), x]));
+    if (by.size > 1) for (const [say, same] of by) if (say !== null) for (const x of same) told.set(x.to, [told.get(x.to), say].filter((s) => s !== undefined).join(", "));
+    for (const same of by.values()) tell(same, way + 1);
+  };
+  const names = new Map<string, AnyEntry[]>();
+  for (const x of once(tos).flatMap((to) => w.at.get(to) ?? [])) names.set(x.it.name.toLowerCase(), [...(names.get(x.it.name.toLowerCase()) ?? []), x]);
+  for (const same of names.values()) tell(same, 0);
+  return told;
+}
 
 // ---- odds and ends ---------------------------------------------------------------------------------------------------
 

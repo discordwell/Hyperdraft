@@ -1,11 +1,11 @@
 // The shared look at the draw pile, its pure part (ui/sort.ts): reading a look off a chassis observation, moving a
 // card, the answer's key, and the page's gesture for any answer, made as the panel takes clicks (ui/Sort.tsx: a click
-// lifts a card, a click on another card puts it in that card's place, a discard switch marks it).
+// lifts a card, a click on a place puts it there, a discard switch marks it).
 
 import { describe, expect, it } from "vitest";
 import type { Gesture } from "../src/page.ts";
 import type { SortCardView } from "../src/ui/sort.ts";
-import { SORT_WORDS, keptOf, lookIn, moveTo, plainFace, sortChoiceOf, sortGesture, sortKey, sortLine, wordsOf, sortSel } from "../src/ui/sort.ts";
+import { SORT_WORDS, keptOf, lookIn, moveTo, placeOver, plainFace, sortChoiceOf, sortGesture, sortKey, sortLine, wordsOf, sortSel } from "../src/ui/sort.ts";
 
 const card = (uid: number, name = `Card ${uid}`): SortCardView => ({ uid, card: `c${uid}`, name, type: "skill", rarity: "common", cost: 1, text: "Do a thing.", tierMark: { word: null, plus: 0 } });
 const obs = (window: SortCardView[], revealed: SortCardView[]) => ({ screen: { view: "encounter", pending: { choice: "scryPlace", window, revealed, shuffledAt: null, by: null } } });
@@ -21,14 +21,15 @@ function play(shown: readonly number[], g: Gesture): string {
     if (s.kind !== "click") throw new Error(`a ${s.kind} in a look's gesture`);
     const c = /data-sort-card="(\d+)"/.exec(s.at);
     const d = /data-sort-discard="(\d+)"/.exec(s.at);
+    const p = /data-sort-place="(\d+)"/.exec(s.at);
     if (c !== null) {
-      const uid = Number(c[1]);
-      if (lifted === null) lifted = uid;
-      else if (lifted === uid) lifted = null;
-      else {
-        order = moveTo(order, lifted, order.indexOf(uid));
-        lifted = null;
-      }
+      // Regression (2026-12-24): a place lies over every card once one is lifted, and a run played by machine pressed for the card under it.
+      if (lifted !== null) throw new Error(`a place lies over the card ${c[1]} while ${lifted} is lifted`);
+      lifted = Number(c[1]);
+    } else if (p !== null) {
+      if (lifted === null) throw new Error("a place is there only while a card is lifted");
+      order = moveTo(order, lifted, Number(p[1]));
+      lifted = null;
     } else if (d !== null) {
       const uid = Number(d[1]);
       if (out.has(uid)) out.delete(uid);
@@ -53,6 +54,15 @@ describe("the shared look, its pure part", () => {
     expect(moveTo([1, 2, 3], 1, 2)).toEqual([2, 3, 1]);
     expect(moveTo([1, 2, 3], 2, 9)).toEqual([1, 3, 2]);
     expect(moveTo([1, 2, 3], 5, 0)).toEqual([1, 2, 3]);
+  });
+
+  // The owner, 2026-12-24, of every game in which something is carried: "The thing's own middle decides the place", and "Let go anywhere else, it goes home".
+  it("a card dragged is over the place its middle is over, the end ones a little past their edge, and over none clear of the row", () => {
+    const row = { n: 3, pitch: 150, w: 120, h: 170 };
+    expect([0, 70, 80, 220, 230, 300].map((dx) => placeOver(row, 0, dx, 0))).toEqual([0, 0, 1, 1, 2, 2]);
+    expect([-70, -80, 0, 80].map((dx) => placeOver(row, 1, dx, 20))).toEqual([1, 0, 1, 2]);
+    expect([0, 110, 125].map((dx) => placeOver(row, 2, dx, 0))).toEqual([2, 2, null]);
+    expect([0, -140, 140, -150, 150].map((dy) => placeOver(row, 1, 0, dy))).toEqual([1, 1, 1, null, null]);
   });
 
   it("answers with the kept cards front first, as core's key, and reads such a key back", () => {

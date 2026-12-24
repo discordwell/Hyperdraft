@@ -1,6 +1,9 @@
 import { p } from './palette.ts'
 import { eye } from './sculpt.ts'
 import type { Rig } from './poses.ts'
+import { gapes } from './jaws.ts'
+import { blunt, straight, strikesWith } from './reach.ts'
+import type { Knot, V } from './sculpt.ts'
 
 const { sin, cos, PI, min, max } = Math
 
@@ -20,10 +23,18 @@ export function bigfin({ body, moves }: Rig) {
   for (let i=0; i<10; i++) {
     const a = i*PI/5, x = 39*cos(a), z = 27*sin(a), h = 100+32*sin(i*2.1)
     const limb = body.joint(5*cos(a), -10, 4*sin(a))
-    limb.tube(i%2 ? p.lilac : p.pearl, [
+    const knots: Knot[] = [
       [0,0,0,2.4],[x*.53,-9,z*.53,1.9],[x,-13,z,1.5],[x+2,-21,z,1.2],
       [x+5,-56,z,.93],[x+14,-h,z,.61],[x+9,-h-27,z,.06]
-    ], 0, p.opal, 6)
+    ]
+    limb.tube(i%2 ? p.lilac : p.pearl, knots, 0, p.opal, 6)
+    // The long thread below the elbow of the three in front goes out, and the elbow with it.
+    const side = [0,1,9].indexOf(i)
+    if (side >= 0) strikesWith(body, {
+      rest: limb, long: 150, root: 20, end: 16, broad: side ? 2.2 : 3, side: [0,1,-1][side]!,
+      line: () => knots.map(([a,b,c]): V => [a,b,c]),
+      draw: skin => { skin.tube(i%2 ? p.lilac : p.pearl, straight(150, u => 2.5*(1-.72*u)*blunt(u)), 0, p.opal, 1) },
+    })
     moves.push(({ t, strike, recoil, leave, n = 0, then = n }) => {
       const full = min(1, max(0, n, then))*(1-strike)
       limb.rotation.z = .033*sin(i+t) + strike*.91 - recoil*.33
@@ -65,7 +76,7 @@ export function fangtooth({ body, moves }: Rig) {
   // Its mouth opens wider for each it sees before it.
   moves.push(({ t, strike, recoil, leave, n = 0 }) => {
     tail.rotation.y = .49*sin(t*3)+strike*.51
-    chin.rotation.z = -.06*sin(t*2)-.35*strike+.28*recoil-.055*min(7, max(0, n))*(1-.5*strike)
+    chin.rotation.z = .2-gapes(strike,.2+.06*sin(t*2)+.055*min(7, max(0, n)),.52)+.28*recoil
     body.rotation.z += .18+.85*leave
     body.position.x -= 61*leave
   })

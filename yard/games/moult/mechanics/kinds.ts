@@ -106,12 +106,22 @@ export type Does =
   | "tomorrow"
   /** Every other card in her hand is played for nothing, n times, and gone. */
   | "slab"
+  /** n energy and n cards, now or with the next hand. A shell of n Shell stands in front of her, out of what she had no room for. All her Might goes back on as n Shell, whatever her shell holds. */
+  | "gets" | "props" | "mightBack"
   /** Every foe makes its move now, and has none this turn. */
   | "over"
   /** A foe is shut in the cast until it has broken all of it: it hits nothing else and nothing hits it (n 1), or she may (n 2). */
   | "shutIn"
   /** A foe makes no move this turn, and its next blow is doubled. */
   | "putOff"
+  /** A foe makes its next two moves this turn, and if it does it makes none in the next; every foe. */
+  | "bothMoves" | "bothMovesAll"
+  /** If this turn ends Soft, she gains 1 Might next turn for every n damage foes threw at her that did not hurt. */
+  | "missedMe"
+  /** Her next moult gives no Might: 1 energy and a card for every n Shell. */
+  | "wind"
+  /** Up to n attacks of her hand go into the shell that stands in front of her, and the foe that breaks it takes their blows. */
+  | "putsIn"
   /** Her turn ends once this card is done; her hand and her energy stay. */
   | "endTurn"
   /** The rules' own steps, which no card says: she answers what has happened; what a blow comes to that lands more than once. */
@@ -144,6 +154,8 @@ export type CountOf =
   | "aimCracked" | "numb"
   /** The Cracked on the foe aimed at; hits of hers on it this turn, 3 for each; the same and 2 for each this fight. 1 for every 8 it is about to hit for. */
   | "aimCracks" | "metNow" | "metEver" | "aimEights" | "aimFell"
+  /** While she is Soft, the blow the foe aimed at shows for next turn, all its hits together; 0 where it shows none. */
+  | "aimNext"
   /** 1 for every 3 Shell in the cast. Cards played this turn before this one; 1 where this is the first. What this card adds to its 3 and her Might by having been played this turn: twice as much each time. */
   | "castThirds" | "before" | "opens" | "rapped"
   /** Cards stuffed in by the card being played. The room left in a shell that has an end. 1 for every 5 Shell she wears, or for every 3. Her health. Foes on the board. */
@@ -152,6 +164,10 @@ export type CountOf =
   | "mightNow"
   /** The Might a moult gives now, half of her Shell shed for it, at 1 for every 5 or for every 3. */
   | "mightAtThree" | "halfAtFive" | "halfAtThree"
+  /** The Might she could turn back into Shell: none where she can gain no Shell. 1 where she has room for Shell, or something answers what goes over. */
+  | "mightBack" | "fits"
+  /** 1 while her next moult gives energy and cards. */
+  | "winded"
   /** The number that came with what just happened: Shell shed, Shell gained, health lost. What the blow that is landing again came to the first time. */
   | "came" | "size";
 
@@ -167,6 +183,8 @@ export type Happened =
   | "castBroken" | "toppled" | "ate" | "gone"
   /** She has lost health, by a hit or not (`came`). A card that is no attack has been played. */
   | "bled" | "skill"
+  /** A foe that was not attacking attacks her this turn after all. */
+  | "comes"
   /** She gained Shell (`came`); some of it went over what her shell holds and was lost (`came`). */
   | "shell" | "over"
   /** A card she played gave her Shell. */
@@ -191,6 +209,10 @@ export type Rule =
   | "wedge"
   /** What breaks a standing cast is stopped whole. */
   | "stout"
+  /** A foe that comes for her does not strike the blow it was drawing back. */
+  | "unwinds"
+  /** Once a foe has broken the last of her Shell its other hits miss until her next turn (n 1), or everybody's do (n 2). */
+  | "holed"
   /** Foes do not smell a moult. */
   | "unsmelt"
   /** A new cast keeps the Shell of the one before it; Shell knocked off her goes into the cast. */
@@ -216,7 +238,11 @@ export type Rule =
   /** Cracked does not wear off a foe; each past the first makes a hit on it a quarter bigger again. */
   | "unhealed" | "worse"
   /** She cannot moult. */
-  | "riveted";
+  | "riveted"
+  /** Shell still on from last turn stops n for each 1 of it that goes. */
+  | "sets"
+  /** For each limb she lacks she draws n cards more, and not one fewer. */
+  | "handless";
 
 /** What a card's cost comes down by: an amount, or all of it while something holds. */
 export type Less = { readonly by: Amount } | { readonly free: Condition };
@@ -238,6 +264,8 @@ export type Side = {
   readonly atBlow?: true;
   /** It keeps a foe waiting: aimed only at one that has struck since it last waited. */
   readonly waits?: true;
+  /** It has a foe move twice: aimed only at one about to move, and once. */
+  readonly moves?: true;
   /** While it is in her hand she can moult as often as she likes: each past the turn's own costs her so much health. */
   readonly splits?: number;
   /** Why it cannot be played twice in a turn: what it does holds for the turn already. */

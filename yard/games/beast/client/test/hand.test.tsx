@@ -15,6 +15,7 @@ import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.t
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { against } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
@@ -198,7 +199,7 @@ describe("a card's Loud mark", () => {
     let left = 0;
     for (const id of Object.keys(game.content.cards))
       for (const face of [cardFace(id) as BeastFace, ...(upgradesOf(id, false) as BeastFace[])]) {
-        const { text } = readsAt(face, hand.w, hand.h)!, mark = face.loud !== null ? `Loud ${face.loud}.` : "Quiet.";
+        const { text } = readsAt(face, hand.w, hand.h)!, mark = face.loud !== null ? `Loud ${face.loud}${face.saves === true ? " so far" : ""}.` : "Quiet.";
         if (text !== face.text) left += 1;
         // Scream in the Dark says nothing else, and Free Samples counts its Loud: both keep their words.
         if (text !== face.text) expect(`${text} ${mark}`, face.title).toBe(face.text);
@@ -225,6 +226,18 @@ describe("a card's Loud mark", () => {
     const fresh = (up: Partial<BeastFace>, was: Partial<BeastFace>): boolean => drawn(createElement(Card, { face: readAgainst({ ...base, ...up }, { ...base, ...was }), w: 240, h: 336 })).includes('data-new=""');
     expect(fresh({ text: "Draw a card. Loud 4.", loud: 4 }, {})).toBe(true);
     expect(fresh({ text: "Draw 2 cards. Quiet.", loud: null, quiet: true }, { text: "Draw a card. Quiet.", loud: null, quiet: true })).toBe(false);
+  });
+
+  // Regression (seen on Hype Man+ in the wiki, 2026-12-24): the shell reads an upgrade against the card before it by itself
+  // (a reward held, the wiki), and every loud card made better wore the ring of a new number, "3" beside "3".
+  it("is new on the pack's better cards only where the number is another, as the shell reads them too", () => {
+    const ups = Object.keys(game.content.cards).flatMap((id) => {
+      const card = cardFace(id) as BeastFace, better = upgradesOf(id, false) as BeastFace[];
+      return against(card, better).map((up, i) => ({ up: up as BeastFace, before: (better[i - 1] ?? card).loud }));
+    }).filter(({ up }) => up.loud !== null);
+    expect(ups.filter(({ up, before }) => up.loud === before).length).toBeGreaterThan(20);
+    expect(ups.filter(({ up, before }) => up.loud !== before).length).toBeGreaterThan(0);
+    for (const { up, before } of ups) expect(drawn(createElement(Card, { face: up, ...hand })).includes('data-new=""'), up.title).toBe(up.loud !== before);
   });
 
   // As asked, 2026-12-23: a card without a mark is quiet, and nothing on it says the word instead.

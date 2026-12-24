@@ -80,8 +80,11 @@ Only `v`, `game.id` and `game.title` have to be there. A section with nothing in
 **A link** in a text is `[[t:block|Block]]`: where it leads, then what is read. Name every card, foe, relic and word in this
 way, on every page but its own. A thing that is renamed later then needs no text changed but the link's.
 
+**Two of one name** are told apart after the name, wherever a list has both: by their acts, else by `beside`, which you write in a
+few words ("on the ferry"), else by a foe's health, else by the first word in which their lines differ.
+
 **A picture** (`pic`, `ground`, `shows`) is an address, whose card or foe the game draws; `glyph:<name>` for a sign; or a key of
-the game's own table of pictures. No picture is named on a card, a foe, a relic or a word: the page has it from the address.
+the game's own table of pictures, or a name its dress draws itself (`WikiFrame.Pic`, told how wide and how high; `OwnEntries.drawn` lists those names, so the check of the entries knows them). No picture is named on a card, a foe, a relic or a word: the page has it from the address.
 
 **What waits.** What is still ahead in the run stays behind one press. `waits` on an entry or a fight says what has to have been
 first: `{ "act": 2 }`, `{ "met": ["shore_crab"] }`, or `{ "secret": true }` for the press alone. With `"unsaid": true` its name
@@ -95,8 +98,8 @@ is not said before either. Rules that give away a second life or the end go into
 
 | Part | What stands in it |
 | --- | --- |
-| `say` | The game's own words for what every game has (relics, money), the acts by name with their `ground`, who says the hints (`helper`), and `examples` of what to type: each is a name or a question that finds something from the first day on |
-| `sections` | For each of `how`, `cards`, `decks`, `foes`, `relics`, `events`, `words`, `hints` and `plan`: a name of its own, a picture, a line. Give the eight that every game has (all but `decks`) a picture each |
+| `say` | The game's own words for what every game has (relics, money), the acts by name with their `ground`, who says the hints (`helper`), what a foe loses as it is beaten where the game calls it no health (`health`, read from its words), the head over the signs that stand over a foe (`over`), and `examples` of what to type: each is a name or a question that finds something from the first day on |
+| `sections` | For each of `how`, `cards`, `decks`, `foes`, `relics`, `events`, `words`, `hints` and `plan`: a name of its own, a picture, a line. Give the eight that every game has (all but `decks`) a picture each. A card's picture stands for the cards as the first of a pile, any other as it is |
 | `how` | How a turn goes in four to eight steps, what makes it hard, how a run goes |
 | `cards`, `groups` | Every level a card can reach, each with its whole text; what it is about, by the id of a group; what goes well with it (`goes`) under a head that says why |
 | `decks` | Ready decks, in a game that has them |
@@ -104,8 +107,9 @@ is not said before either. Rules that give away a second life or the end go into
 | `relics`, `events`, `eventKinds`, `stops` | Every choice of an event with what it asks and what it gives |
 | `words`, `wordGroups`, `signs` | `plain` says what a word means in one or two sentences with no other of the game's words in it. `shows` is the card, foe, relic, event or stop whose picture shows best what it means. `short` and `exact` are the rules' own. `first` numbers those a newcomer needs first |
 | `asks` | Small questions in a newcomer's words, about thirty of them, each on the page of what it is about. The search puts their answers first |
-| `plans`, `mistakes` | What a run can be about, and what beginners do wrong with what to do instead |
+| `plans`, `mistakes` | What a run can be about, and what beginners do wrong with what to do instead. The search finds each by its own words and by the names it links to, so none has to be written a second time as a question |
 | `pages` | Explanations with no other place. One thing has one entry: what an event or a stop tells is no page as well |
+| `same` | What players of other games say for what this one calls otherwise: `{ "mana": "energy" }`. Left out, the search has the roguelikes' list (monster is foe, armor is block, attack is damage); `{}` takes it away. A single thing's other names stand in its own `asks` |
 | `moved` | Addresses that lead to another entry, for what still opens the old one: `{ "u:steakhouse": "v:steakhouse" }` |
 
 A foe's turns:

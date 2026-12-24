@@ -83,7 +83,7 @@ export type Plan = "glow" | "guard" | "ash" | "brine" | "tide" | "wing";
 /** What a fight ahead starts with: on each foe, or on Pip. `fights`: how many, or the act's own beacon. */
 export type Omen = {
   readonly fights: number | "beacon";
-  readonly foes?: { readonly bleeding?: number; readonly flame?: number };
+  readonly foes?: { readonly bleeding?: number; readonly flame?: number; /** Damage to each of them as it begins. */ readonly hit?: number };
   readonly you?: { readonly flame?: number; readonly draw?: number; readonly energy?: number };
 };
 

@@ -166,7 +166,7 @@ describe("1. Lights", () => {
     const pair = ["Moth Dance", "Daybreak", "Flying Cinders", "Tinderbox"];
     expect(bare(1)(...pair, "Ash Moths")).toEqual([...pair, "Ash Moths"]);
     expect(bare(1, "ashmoths+")(...pair, "Ash Moths", "Open the Jar")).toEqual(["Ash Moths", "Open the Jar"]);
-    expect(bare(1, "dance")("Ash Moths", "Open the Jar", "Firefly Swarm", "Tinderbox")).toEqual(["Tinderbox"]);
+    expect(bare(1, "dance")("Ash Moths", "Open the Jar", "Round the Lamp", "Tinderbox")).toEqual(["Tinderbox"]);
     expect(bare(2, "ashmoths")(...pair)).toEqual(pair);
   });
 
@@ -185,7 +185,7 @@ describe("1. Lights", () => {
     const all = rewardCards(game);
     const offered = mechOfferCards(game, run, all);
     const cards = all.filter((c) => !offered.includes(c)).map((c) => c.name);
-    expect(cards.sort()).toEqual(["Lightkeeper", "Shelter the Lamp"]);
+    expect(cards.sort()).toEqual(["Blow Out the Lamp", "Lightkeeper"]);
     const pool = (relics: string[]) => relicPool(game, fight(FILL, { relics }).run, ["common", "uncommon", "rare", "boss"]);
     expect(pool(["jar"]).filter((r) => !pool(["dark"]).includes(r)).map((r) => game.content.relics[r]!.name).sort())
       .toEqual(["Dark Lantern", "Lamplighter's Fee", "North Star", "Porch Lamp", "Reading Lamp", "Warm Stone"]);

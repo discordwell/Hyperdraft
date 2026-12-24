@@ -118,7 +118,9 @@ describe("a card named by its name shows itself", () => {
       const ev = engine.observe(at).event!;
       expect(ev.id).toBe(def.id);
       const said = [ev.opening ?? "", ...(def.dig === undefined ? ev.choices.flatMap((c) => [c.label, c.price, c.gives]) : [])].join(" | ");
-      for (const { form, box } of BOXES) expect(shown(drawn(storeOf(at), box)), `${def.id} on the ${form}`).toEqual(named(said));
+      // One that is dug says its cards in words; the others show each as a small card.
+      const on = (page: string): string[] => (def.dig !== undefined ? shown(page) : [...page.matchAll(/data-sign-card="([^"]+)"/g)].map((m) => m[1]!).sort());
+      for (const { form, box } of BOXES) expect(on(drawn(storeOf(at), box)), `${def.id} on the ${form}`).toEqual(named(said));
       met += named(said).length;
       if (def.dig !== undefined) continue;
       for (const c of ev.choices.filter((x) => !x.walk && x.short === null)) {

@@ -1,0 +1,121 @@
+// The pages of the wiki's frame as they are drawn: what stands on them and what does not.
+
+import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { Entries, FoeEntry } from "../../wiki/src/entries.ts";
+import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
+import type { Draw } from "../src/wiki/frame/draw.ts";
+import { Found, resultsOf } from "../src/wiki/frame/Found.tsx";
+import { Short } from "../src/wiki/frame/Peek.tsx";
+import { cap, madeOf, placeFrom } from "../src/wiki/frame/made.ts";
+import { EventsPage } from "../src/wiki/frame/pages/events.tsx";
+import { FoesPage } from "../src/wiki/frame/pages/foes.tsx";
+import { HintsPage } from "../src/wiki/frame/pages/hints.tsx";
+import { HowPage } from "../src/wiki/frame/pages/how.tsx";
+import { NowPage, gathered, wornBy } from "../src/wiki/frame/pages/now.tsx";
+import type { LitPage } from "../src/wiki/frame/state.ts";
+import { FrameContext } from "../src/wiki/frame/state.ts";
+import type { LitThing } from "../src/wiki/lit-thing.ts";
+
+const draw: Draw = { Card: ({ id }) => <i data-card={id} />, shape: 0.7, tiers: () => 1, Pic: ({ pic }) => <i data-pic={pic} />, Sign: ({ name }) => <i data-sign={name} /> };
+const LIT: LitPage = { things: [], stands: () => [], at: { x: 0, y: 0, k: 1 }, fight: null, over: () => null };
+const wikiOf = (e: Partial<Entries>) => madeOf({ ...noEntries({ id: "tiny", title: "Tiny" }), ...e });
+const drawn = (e: Partial<Entries>, page: ReactNode): string => {
+  const w = wikiOf(e), box = { w: 1440, h: 900 };
+  return renderToStaticMarkup(<FrameContext.Provider value={{ w, draw, place: placeFrom(w, null), page: null, go: () => {}, close: () => {}, form: "desk", box, leaf: box.w, hard: false, reached: ALL_SEEN, home: "" }}>{page}</FrameContext.Provider>);
+};
+const words = (html: string): string => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+const squid = (act: number): FoeEntry => ({ id: `squid_${act}`, name: "Squid", act, role: "plain", health: { regular: "20" }, rule: `It strikes in water ${act}.`, fights: [] });
+
+describe("the wiki's pages", () => {
+  // The card games' lead, 2026-12-24: "a step of How to play without a card has an empty panel".
+  it("give a step that shows nothing no panel, and its number still", () => {
+    const html = drawn({ how: { turn: [{ head: "Play", text: "Lay a card.", shows: ["glyph:hand"] }, { head: "Wait", text: "It strikes." }, { head: "Rest", text: "You heal.", shows: ["c:gone"] }] } }, <HowPage />);
+    const steps = html.split("<figure").slice(1);
+    expect(steps.map((s) => [s.includes("wk-ph"), /<em>(\d)<\/em>/.exec(s)?.[1]])).toEqual([[true, "1"], [false, "2"], [false, "3"]]);
+  });
+
+  // The same day, Pelagic: "squid" found three rows that all said "Squid".
+  it("say after each of several found under one name what tells it apart", () => {
+    const e = { foes: [squid(1), squid(2), squid(3), { ...squid(1), id: "whale", name: "Squid Eater" }] }, w = wikiOf(e);
+    const html = drawn(e, <Found found={resultsOf(w, "squid", ALL_SEEN, new Set())} chosen={0} lit={LIT} line="squid" />);
+    expect([...html.matchAll(/<b>(Squid[^/]*?)<\/(?:em|b)>/g)].map((m) => words(m[1]!))).toEqual(["Squid Act 1", "Squid Act 2", "Squid Act 3", "Squid Eater"]);
+  });
+
+  it("tell two of one name apart among all the foes by more than the act they stand under", () => {
+    const foes = [squid(2), { ...squid(2), id: "old_squid", health: { regular: "90" } }, squid(3)];
+    expect(words(drawn({ foes }, <FoesPage />))).toContain("Squid 20 health Squid 90 health Act 3 Squid");
+  });
+
+  // Pelagic's lead, 2026-12-24: "the wiki's frame has no place for an event's ways".
+  it("give an event's ways with what each asks and gives in an answer, and by name under a tile that has no text", () => {
+    const ways = [{ name: "Reach in", asks: "lose 5 health", gives: "get 2 pearls" }, { name: "Swim on", gives: "nothing happens" }];
+    const e: Partial<Entries> = { events: [{ id: "net", name: "The Net", kind: "", pic: "panel/net", ways }, { id: "well", name: "The Well", kind: "", pic: "panel/well", text: "It is deep.", ways }] };
+    const each = "Reach in Lose 5 health Get 2 pearls Swim on Nothing happens";
+    expect(words(drawn(e, <Short to="v:net" thing={null} lit={LIT} go={false} />))).toContain(`The Net ${each}`);
+    expect(words(drawn(e, <Found found={resultsOf(wikiOf(e), "net", ALL_SEEN, new Set())} chosen={0} lit={LIT} line="net" />))).toContain(`The Net ${each}`);
+    const tiles = words(drawn(e, <EventsPage />));
+    expect(tiles).toContain("The Net Reach in · Swim on");
+    expect(tiles).toContain("The Well It is deep.");
+  });
+
+  it("light the hint that was found, among the others", () => {
+    const e = { mistakes: [{ head: "You wait.", text: "It grows." }, { head: "You run.", text: "It follows." }] };
+    const [one, other] = drawn(e, <HintsPage asked={[...wikiOf(e).hints.keys()][1]!} />).split("<li").slice(1);
+    expect([one!.includes("wk-asked-for"), other!.includes("wk-asked-for")]).toEqual([false, true]);
+  });
+});
+
+describe("what stands on the page now, as a list", () => {
+  const hit = (n: number) => ({ sign: "hit", n: `${n}`, say: `Hits you for ${n}.` });
+  const course = { turns: [5, 7, 9].map((n) => ({ signs: [hit(n)] })) };
+  const entries: Partial<Entries> = {
+    foes: [{ ...squid(1), id: "wolf", name: "Wolf", fights: ["pack"] }],
+    fights: [{ id: "pack", name: "The Pack", act: 1, kind: "plain", rows: [{ foe: "wolf", regular: course }] }],
+    cards: ["brace", "bite"].map((id) => ({ id, name: cap(id), group: "all", kind: "Blow", words: [], tiers: [{ text: [{ text: "Gain 5." }] }, { text: [{ text: "Gain 8." }] }] })) as unknown as Entries["cards"],
+    words: [{ id: "burn", name: "burn", short: "It takes 3 health each turn.", sign: "fire" }, { id: "energy", name: "energy", short: "Pays for cards." }] as unknown as Entries["words"],
+  };
+  const thing = (to: string, t: Partial<LitThing> = {}): LitThing => ({ to, kind: "thing", parts: [], title: "", says: "", wears: "", ...t });
+  const things = [
+    thing("e:wolf", { kind: "foe", who: "e1", wears: "12 7 / 20 +3" }),
+    // On a phone the plate stands apart from the figure.
+    thing("e:wolf", { kind: "sign", who: "e1", wears: "7 / 20" }),
+    thing("e:wolf", { kind: "foe", who: "e2", wears: "20 / 20" }), thing("e:wolf", { kind: "foe", who: "e3", wears: "20 / 20" }),
+    thing("t:burn", { who: "e1", title: "Burn", wears: "3", says: "It burns off next turn." }),
+    thing("t:burn", { who: "e1", title: "Hit", wears: "5", meant: true }),
+    thing("c:brace", { kind: "card", zone: "hand" }), thing("c:brace", { kind: "card", zone: "hand" }), thing("c:brace", { kind: "card", zone: "hand", face: { upgraded: true } }),
+    thing("c:bite", { zone: "car:1", title: "Bite", says: "It bites as the turn ends. Press it to look." }),
+    thing("t:energy", { title: "Energy 3" }),
+  ];
+  const lit: LitPage = { ...LIT, things, stands: () => things.map(() => null), fight: { id: "pack", turn: 1 }, over: () => [hit(6)] };
+
+  it("has each foe once with its health and what it does now and next, and two alike as one", () => {
+    const { foes } = gathered(wikiOf(entries), lit, false);
+    expect(foes.map((f) => [f.worn, f.n, f.turns.map((t) => t.signs[0]!.n), f.on.map((r) => r.to)])).toEqual([["7 / 20", 1, ["6", "7"], ["t:burn"]], ["20 / 20", 2, ["6", "7"], []]]);
+  });
+
+  it("has the hand as cards, what is laid and the rest as rows, and each leads to its page", () => {
+    const { cards, laid, rest } = gathered(wikiOf(entries), lit, false);
+    expect(cards).toEqual([{ id: "brace", tier: 0, n: 2 }, { id: "brace", tier: 1, n: 1 }]);
+    expect([laid.map((r) => r.to), rest.map((r) => r.to)]).toEqual([["c:bite"], ["t:energy"]]);
+    const html = drawn(entries, <NowPage lit={lit} />);
+    expect(words(html)).toBe("The Pack Turn 1 Wolf 7 / 20 Now 6 Next 7 Burn 3 It burns off next turn. Wolf ×2 20 / 20 Now 6 Next 7 Your hand 3 ×2 Brace Gain 8. In play Bite It bites as the turn ends. Everything else here Energy 3 Pays for cards.");
+    for (const to of ["e:wolf", "c:brace", "c:bite", "t:burn", "t:energy"]) expect(html).toContain(`data-wk-to="${to}"`);
+  });
+
+  // Regression (2026-12-24, seen in a build): "You 6" stood over "Health 47 of 64", the number of his Block.
+  it("says of a thing the pair of numbers it wears, whatever number stands before it", () => {
+    expect([wornBy({ wears: "6 47 / 64" }, "You"), wornBy({ wears: "You 47/64" }, "You"), wornBy({ wears: "+3" }, "Strong"), wornBy({ wears: "Turn 3" }, "Energy")]).toEqual(["47 / 64", "47 / 64", "+3", null]);
+  });
+
+  it("has every card there is as a card where nobody fights", () => {
+    const { foes, cards, laid } = gathered(wikiOf(entries), { ...lit, fight: null, over: () => null, things: [thing("c:bite", { zone: "reward" }), thing("e:wolf")] }, false);
+    expect([foes.map((f) => [f.worn, f.turns]), cards.map((c) => c.id), laid]).toEqual([[[null, []]], ["bite"], []]);
+  });
+
+  it("stands at an address, and says so where nothing is lit", () => {
+    expect(placeFrom(wikiOf(entries), "/now")).toEqual({ on: "now" });
+    expect(words(drawn(entries, <NowPage lit={LIT} />))).toBe("On the page Nothing here has a page of its own.");
+  });
+});

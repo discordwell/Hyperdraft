@@ -14,7 +14,7 @@
 
 import type { CSSProperties, RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
-import type { Point, Size } from "../game.ts";
+import type { Point, Rect, Size } from "../game.ts";
 import type { DragStore } from "./drag.ts";
 import { designPoint, designRect, drags } from "./drag.ts";
 
@@ -25,7 +25,7 @@ export type AimInks = { readonly ink?: string; readonly on?: string };
 const HEAD = { long: 27, broad: 22 } as const, LINE = { card: 3, head: 6.5 } as const, EDGE = 1.6;
 /** How much smaller it is on a phone. */
 const PHONE = 0.7;
-/** How far over its card's edge it is all there, in px at a desk: over the hand itself, where letting go does nothing, there is none. */
+/** How far over its card's edge it is all there, in px at a desk, over nothing that takes the card: over the hand itself, where letting go does nothing, there is none. */
 const WHOLE = 36;
 /** How far over the arrow's point what is said of the blow stands. */
 export const BESIDE = 14;
@@ -79,28 +79,42 @@ export function arrowOf(from: Point, to: Point, small = false): Arrow {
   return { shape: outline(0), edge: outline(EDGE * k) + outline(-0.5 * k), whole: on(1 / 3).at, turn: Math.atan2(way.y, way.x) };
 }
 
+/** Whom what is said of a blow is said of: the box he is marked by, and how far along the page the arrow comes from. */
+type Of = { readonly mark: Rect; readonly from: number };
+
 /**
  * Where the middle of what is said of a blow stands, `size` large on a page `wide` px wide, for an arrow whose point is at
- * `tip`: right over the point. The line comes to it from under it or from its side, so neither lies on the other. Pure.
+ * `tip`: right over the point. The line comes to it from under it or from its side, so neither lies on the other. `of`: it
+ * stays inside that mark's upper edge, and where the point comes near that edge it goes round the point to the side the arrow does not
+ * come from (the other where the page ends there), evenly as the point goes. Pure.
+ * Regression (a player's look by finger, 2026-12-24): it stood on the signs over a foe's head, which say what he will do.
  */
-export function besideArrow(tip: Point, size: Size, wide: number): Point {
-  const room = size.w / 2 + 2;
-  return { x: Math.max(room, Math.min(wide - room, tip.x)), y: Math.max(size.h / 2 + 2, tip.y - BESIDE - size.h / 2) };
+export function besideArrow(tip: Point, size: Size, wide: number, of?: Of): Point {
+  const room = size.w / 2 + 2, up = BESIDE + size.h / 2;
+  const hold = (x: number): number => Math.max(room, Math.min(wide - room, x));
+  const over = Math.max(size.h / 2 + 2, tip.y - up);
+  if (of === undefined) return { x: hold(tip.x), y: over };
+  const y = Math.max(over, of.mark.y + 4 + size.h / 2);
+  /** How much of the way to its side: all of it once it would stand on the point. */
+  const aside = Math.max(0, Math.min(1, (up - (tip.y - y)) / BESIDE)), beyond = size.w + BESIDE, end = of.mark.x + of.mark.w;
+  const right = of.mark.x + of.mark.w / 2 >= of.from ? end + beyond <= wide : of.mark.x < beyond;
+  return { x: hold(tip.x + (right ? 1 : -1) * (size.w / 2 + BESIDE) * aside), y };
 }
 
 /** It lies over the whole page, in the place it is put, and takes no pointer. */
 const LIES: CSSProperties = { position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "visible", pointerEvents: "none" };
 
-/** Where on the page the arrow's point stands while the pointer has it; null while there is no arrow, or a key chose where it points. */
+/** Where on the page the arrow's point stands while the pointer has it, and how far along it the arrow comes from; null while there is no arrow, or a key chose where it points. */
+type Tip = Point & { readonly from: number };
 class TipStore {
-  private tip: Point | null = null;
+  private tip: Tip | null = null;
   private readonly listeners = new Set<() => void>();
   subscribe = (fn: () => void): (() => void) => {
     this.listeners.add(fn);
     return () => void this.listeners.delete(fn);
   };
-  get = (): Point | null => this.tip;
-  set(tip: Point | null): void {
+  get = (): Tip | null => this.tip;
+  set(tip: Tip | null): void {
     this.tip = tip;
     for (const fn of [...this.listeners]) fn();
   }
@@ -132,8 +146,10 @@ export function AimLayer(props: { readonly uid: number; readonly from: Point; re
     const has = held ?? (stands === null ? null : mouse.current);
     const pointer = has === null ? null : { x: has.x - lies.current.x, y: has.y - lies.current.y };
     const to = pointer === null ? stands : ((over === null ? null : sent?.(over, pointer)) ?? pointer);
-    aimTip.set(pointer === null || to === null ? null : { x: to.x + lies.current.x, y: to.y + lies.current.y });
-    const seen = to === null ? 0 : Math.max(0, Math.min(1, (from.y - to.y) / (WHOLE * (small ? PHONE : 1))));
+    aimTip.set(pointer === null || to === null ? null : { x: to.x + lies.current.x, y: to.y + lies.current.y, from: lies.current.x + from.x });
+    // Over what takes the card it is seen wherever that stands. Regression (a player's look, 2026-12-24): a foe's plate lower than
+    // the raised card's upper edge was lit, and took the card, with no arrow to it.
+    const seen = to === null ? 0 : stands !== null ? 1 : Math.max(0, Math.min(1, (from.y - to.y) / (WHOLE * (small ? PHONE : 1))));
     svg.toggleAttribute("data-holds", stands !== null);
     svg.style.opacity = String(seen);
     svg.style.color = stands === null ? (inks?.ink ?? "var(--paper)") : (inks?.on ?? "var(--focus)");
@@ -184,16 +200,17 @@ export function AimLayer(props: { readonly uid: number; readonly from: Point; re
 /**
  * Keeps what a page says of the blow beside the arrow's point while a card is aimed at it (`besideArrow`), in the frame that
  * shows the arrow there. `ref`: the thing said, which stands by its middle at a place of its own when no arrow goes
- * there. `on`: whether it is said of what the arrow is over.
+ * there. `on`: whether it is said of what the arrow is over. `mark`: the box that is marked by, whose upper edge it stays under.
  */
-export function useBesideArrow(ref: RefObject<HTMLElement | null>, on: boolean, how: { readonly size: Size; readonly wide: number }): void {
+export function useBesideArrow(ref: RefObject<HTMLElement | null>, on: boolean, how: { readonly size: Size; readonly wide: number; readonly mark?: Rect }): void {
   const latest = useRef(how);
   const put = (): void => {
     const [el, tip] = [ref.current, aimTip.get()];
     if (el === null) return;
     if (!on || tip === null) return void el.style.removeProperty("translate");
     const lies = designRect(el.offsetParent);
-    const at = besideArrow({ x: tip.x - lies.x, y: tip.y - lies.y }, latest.current.size, latest.current.wide);
+    const { size, wide, mark } = latest.current;
+    const at = besideArrow({ x: tip.x - lies.x, y: tip.y - lies.y }, size, wide, mark === undefined ? undefined : { mark, from: tip.from - lies.x });
     el.style.setProperty("translate", `${n(at.x - Number.parseFloat(el.style.left))}px ${n(at.y - Number.parseFloat(el.style.top))}px`);
   };
   useLayoutEffect(() => {

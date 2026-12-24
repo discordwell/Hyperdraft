@@ -3,6 +3,7 @@ import { belowRig } from './below/index.ts';
 import { DIE, isBelow } from './below/names.ts';
 import { partyRig, isParty } from './parties.ts';
 import { receiver } from './receiver.ts';
+import { brother } from './brothers.ts';
 import { prizefighter } from './prizefighter.ts';
 import { heroGodsOf } from '../shape.tsx';
 import { changes } from './changes.ts';
@@ -30,7 +31,7 @@ import { TALL, TREADS, type Stance } from './tricks.ts';
  * On the Unbending a low bell rises out of a wall of close-set iron slabs.
  */
 export const aliases: Record<string, string> = {
-  holder: 'receiver', mentor: 'wheels', hero: 'scuff', player: 'scuff', grimshaw: 'levy',
+  holder: 'receiver', brother_right: 'brother', mentor: 'wheels', hero: 'scuff', player: 'scuff', grimshaw: 'levy',
   knight: 'unbending', knight_captain: 'unbending',
 };
 const dyes: Record<string, number> = { scuff: P.teal, wheels: P.sulphur, levy: P.drab, unbending: P.iron };
@@ -188,6 +189,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   if (blessings?.length) gods = blessings;
   if(name==='receiver') return receiver(key);
   if(name==='prizefighter') return prizefighter(key);
+  if(name==='brother') return brother(key, raw !== name);
   if (raw === 'pay_wagon') return wagonRig(step);
   if (raw === 'town_clock') return clockRig(tips);
   if (isBelow(name)) return belowRig(key, name, rank);
@@ -283,7 +285,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
     const heel = knight ? 25 : levy ? 15.5 : 11;
     const rock = -h*(levy ? .97 : knight ? .46 : scuff ? 0 : .61);
     base.rotation.set(0,trick ? trick.turn : move === 'spin' ? Math.PI*4*t : 0,rock);
-    base.position.x = heel*base.scale.x*(1-Math.cos(rock));
+    base.position.x = heel*base.scale.x*(1-Math.cos(rock)); base.position.z = 0;
     base.position.y = -.5-heel*base.scale.x*Math.sin(rock);
     if (trick) {
       // Head over heels goes about her middle.
@@ -291,6 +293,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       base.rotation.set(0,trick.turn,tip,'ZYX');
       base.position.x = base.scale.x*(trick.at[0]+mid*Math.sin(tip));
       base.position.y = -.5+base.scale.y*(trick.at[1]+mid*(1-Math.cos(tip)));
+      base.position.z = base.scale.x*(trick.near ?? 0);
     }
     const idle = Math.sin(t*2.38), fall = move === 'defeat';
     const drop = fall && !scuff && !old;

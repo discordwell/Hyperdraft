@@ -1,18 +1,30 @@
 // How the game is played: how a turn goes, what makes it hard, how a run goes. Each step has beside it what it speaks of,
 // drawn by the game itself and not photographed, so it is never out of date and every card on it leads to its page.
 
+import { Fragment, useLayoutEffect, useRef } from "react";
 import type { Pic as PicKey, Step } from "../../../../../wiki/src/entries.ts";
-import { CARD_W, CardBox, Head, Pic, SmallAsks, To, Txt } from "../bits.tsx";
-import { headOf } from "../made.ts";
+import { CARD_W, CardBox, Head, Pic, SmallAsks, To, Txt, cls } from "../bits.tsx";
+import type { Wiki } from "../made.ts";
+import { headOf, once, untold } from "../made.ts";
 import { useFrame } from "../state.ts";
 
 /** How high the panel of a step is within its edges, and how large a thing stands in it that has it for itself. */
-const PANEL = { desk: { high: 200, sign: 116, foe: 196 }, phone: { high: 126, sign: 74, foe: 122 } } as const;
+const PANEL = { desk: { high: 200, sign: 116, foe: 196 }, phone: { high: 126, sign: 74, foe: 122 }, tall: { high: 146, sign: 84, foe: 142 } } as const;
+
+/** What stands beside a step, of what it names: a card this wiki does not have is not drawn. */
+const shownIn = (w: Wiki, s: Step): readonly PicKey[] => (s.shows ?? []).filter((p) => !p.startsWith("c:") || w.at.has(p));
 
 function Shown(props: { readonly pics: readonly PicKey[] }) {
-  const { w, form, draw } = useFrame();
+  const { w, form, box, draw } = useFrame();
   const at = PANEL[form], n = props.pics.length;
-  return props.pics.map((p) => {
+  // How wide a panel is within its edges is the dress's too: what is wider together stands smaller.
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = row.current!, panel = el.parentElement!, { paddingLeft, paddingRight } = getComputedStyle(panel);
+    const room = panel.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+    el.style.transform = el.offsetWidth > room ? `scale(${room / el.offsetWidth})` : "";
+  }, [box.w, box.h, form, n]);
+  const things = props.pics.map((p) => {
     if (p.startsWith("c:")) return <CardBox key={p} id={p.slice(2)} at="step" />;
     const size = p.startsWith("e:") ? at.foe : Math.round(at.sign * (n === 1 ? 1 : n === 2 ? 0.84 : n === 3 ? 0.7 : 0.58));
     const pic = <Pic pic={p} w={p.startsWith("e:") ? Math.round(Math.min(size, CARD_W[form].step / draw.shape)) : size} h={size} />;
@@ -24,27 +36,45 @@ function Shown(props: { readonly pics: readonly PicKey[] }) {
       <span key={p}>{pic}</span>
     );
   });
+  return (
+    <div ref={row} className="wk-ph-row">
+      {things}
+    </div>
+  );
 }
 
-const StepOf = (props: { readonly s: Step; readonly n: number | null }) => (
-  <figure className="wk-step2">
-    <div className="wk-ph">
-      <Shown pics={props.s.shows ?? []} />
-      {props.n !== null && <em>{props.n}</em>}
-    </div>
-    <figcaption>
-      <b>{props.s.head}</b>
-      <p>
-        <Txt text={props.s.text} />
-      </p>
-    </figcaption>
-  </figure>
-);
+/** Where a page of the game's own is listed that says nothing else. */
+const REST = "The rest of it";
+
+/** A step: what it speaks of, and its words under that. With nothing to show it is its words alone, and its number stands beside them. */
+function StepOf(props: { readonly s: Step; readonly n: number | null }) {
+  const { w } = useFrame();
+  const pics = shownIn(w, props.s), n = props.n !== null && <em>{props.n}</em>;
+  return (
+    <figure className={cls("wk-step2", pics.length === 0 && "wk-told-only")}>
+      {pics.length > 0 && (
+        <div className="wk-ph">
+          <Shown pics={pics} />
+          {n}
+        </div>
+      )}
+      <figcaption>
+        {pics.length === 0 && n}
+        <div>
+          <b>{props.s.head}</b>
+          <p>
+            <Txt text={props.s.text} />
+          </p>
+        </div>
+      </figcaption>
+    </figure>
+  );
+}
 
 export function HowPage() {
-  const { w, form, tutorial } = useFrame();
+  const { w, form, tutorial, reached } = useFrame();
   const { how, pages, game } = w.e;
-  const sign = form === "phone" ? 44 : 62;
+  const sign = form !== "desk" ? 44 : 62;
   return (
     <div className="wk-how">
       <Head name={how === null ? game.title : headOf(w, "how")}>
@@ -92,29 +122,35 @@ export function HowPage() {
           )}
         </>
       )}
-      {pages.length > 0 && (
-        <>
-          <h2>The rest of it</h2>
-          <div className="wk-allw">
-            {pages.map((p) => (
-              <To key={p.id} to={`u:${p.id}`}>
-                {p.name}
-              </To>
-            ))}
-          </div>
-        </>
-      )}
+      {once(pages.map((p) => p.under ?? REST)).map((head) => {
+        const under = pages.filter((p) => (p.under ?? REST) === head && !untold(w.at.get(`u:${p.id}`), reached));
+        return under.length === 0 ? null : (
+          <Fragment key={head}>
+            <h2>{head}</h2>
+            <div className="wk-allw">
+              {under.map((p) => (
+                <To key={p.id} to={`u:${p.id}`}>
+                  {p.pic !== undefined && <Pic pic={p.pic} w={sign} h={sign} />}
+                  {p.name}
+                </To>
+              ))}
+            </div>
+          </Fragment>
+        );
+      })}
     </div>
   );
 }
 
 /** A page of the game's own. */
 export function OwnPage(props: { readonly id: string; readonly ask: string | null }) {
-  const { w } = useFrame();
+  const { w, form } = useFrame();
   const p = w.e.pages.find((x) => x.id === props.id);
   if (p === undefined) return null;
+  const high = form !== "desk" ? 220 : 420;
   return (
-    <div className="wk-prose">
+    <div className={cls("wk-prose", p.pic !== undefined && "wk-pictured")}>
+      {p.pic !== undefined && <Pic pic={p.pic} w={high} h={high} />}
       <Head name={p.name} />
       {p.text.map((t, i) => (
         <p key={i} className={i === 0 ? "wk-big" : undefined}>

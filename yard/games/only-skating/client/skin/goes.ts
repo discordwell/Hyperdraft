@@ -35,7 +35,7 @@ const WAYS: Readonly<Record<string, Way>> = {
   levy: SOLDIER, trooper: SOLDIER, sergeant: { ...MAN, reach: 1.1 }, bailiff: { ...MAN, reach: .72, kicks: .5 },
   attendant: KEEPER, framer: KEEPER, lord: { ...MAN, stride: 120, reach: .52, kicks: .46 },
   unbending: KNIGHT, oathless: KNIGHT, brute: { on: 'legs', stride: 108, jolt: 1, reach: 1.24, kicks: .78 },
-  cook: { on: 'legs', stride: 124, jolt: 1.6, reach: 1.24, kicks: .78 }, prizefighter: { on: 'legs', stride: 138, jolt: 1.6, reach: .7, kicks: .42 }, receiver: { on: 'legs', stride: 130, reach: 1.06, kicks: .5 },
+  cook: { on: 'legs', stride: 124, jolt: 1.6, reach: 1.24, kicks: .78 }, prizefighter: { on: 'legs', stride: 138, jolt: 1.6, reach: .7, kicks: .42 }, brother: { on: 'legs', stride: 112, jolt: 1.4, reach: .62, kicks: .4 }, receiver: { on: 'legs', stride: 130, reach: 1.06, kicks: .5 },
   provost: OFFICER, marshal: OFFICER, velvet: { on: 'rides', stride: 200, reach: .5 }, bought: { on: 'rides', stride: 200, reach: .7 },
   shrine_walker: { on: 'hops', stride: 120, jolt: 1.2, reach: .5 }, crawler: { on: 'hops', stride: 70, reach: .5 }, swarm_mother: { on: 'hops', stride: 110, jolt: 1, reach: .55 },
 };
@@ -72,26 +72,33 @@ const stepAt = (steps: NonNullable<Told['steps']>): number => steps.way > 0 && !
 const ARMS = .55;
 /** How far he is into his blow by what the stage tells of him. Its own `attack` is kept where he shoots. */
 const into = (attack: number, told: Told | null | undefined): number => told?.shoots ? attack : told?.swing ? blowAt(told.swing) : 0;
-/** How far through the time it is on her what an officer does is at its most, and is done with again. */
-const FIRES = .5;
+/** How far through its flight his shot is as his arm begins to go up after it; it is up as the shot lands. */
+const FIRES = .55;
+/** Where the mouth of a pistol is that is held out level, before his middle and over his ground, in his heights as drawn; and what he aims it at, in hers over her own. */
+const MOUTH = [.79, .755] as const, CHEST = .62;
+/** How far under level he holds it for that, radians. */
+const dipsTo = ({ rises, tall, away }: NonNullable<Told['swing']>): number =>
+  rises === undefined || tall === undefined || away === undefined ? 0 : Math.atan2(MOUTH[1]-rises-CHEST*tall, Math.max(.2, away-MOUTH[0]));
 /** What his hands do by what the stage tells of him, or nothing where that is a blow of his weapon or his boot. */
 function doesNow(way: Way, swing: Told['swing']): Does | undefined {
   const what = swing?.with === undefined ? undefined : way.does?.[swing.with]?.what;
   if (swing === undefined || what === undefined) return undefined;
   const by = soft(clamp(swing.at*2.4))*soft(swing.left), held = swing.held ?? 0;
-  // The barrel is level as the shot leaves it, and is thrown up after; behind a whistle he bends over her as it is heard.
-  const kicks = what === 'aims' ? (swing.at < 1 ? 0 : clamp(held/FIRES)) : clamp((swing.at-.5)*2)**2;
-  return { what, by, kicks: kicks*soft(swing.left) };
+  // The barrel lies as he aimed it as the shot leaves it, and is thrown up after; behind a whistle he bends over her as it is heard.
+  const kicks = what === 'aims' ? (swing.at < 1 ? 0 : soft(clamp((held-FIRES)/(1-FIRES)))) : clamp((swing.at-.5)*2)**2;
+  return { what, by, kicks: kicks*soft(swing.left), ...(what === 'aims' ? { dips: dipsTo(swing) } : {}) };
 }
-/** How wide open what takes hold of her stands: as wide as it goes on its way to her, and shut on her as it lands (../blows.ts `pullsHer`). */
-const opens = (swing: Told['swing']): number => swing?.with !== 'grab' ? 0 : swing.held === undefined ? soft(clamp(swing.at*2)) : 1-clamp(swing.held*4);
+/** How soon what takes hold of her has snapped to on her, a share of the time he has her. */
+const SNAPS = .13;
+/** How wide open what takes hold of her stands: as wide as it goes on its way to her, 1, and shut on her for as long as he has her, -1 (../blows.ts `pullsHer`). */
+const opens = (swing: Told['swing']): number | undefined => swing?.with !== 'grab' ? undefined : swing.held === undefined ? soft(clamp(swing.at*2)) : (1-2*clamp(swing.held/SNAPS))*soft(swing.left);
 
 /** His rig posed by what the stage tells of him: his weapon drawn back and brought down, and his legs under him. */
 export function onLegs(way: Way, pose: (move: Move, time: number, attack: number, hit: number, trick: null, steps: Steps | null) => void): Cast['animate'] {
   return (time, attack, hit, _act, told) => {
-    const steps = told?.steps, swing = told?.swing, legs = way.on === 'legs', kick = legs && swing?.with === BOOT ? blowAt(swing) : 0, does = doesNow(way, swing), open = opens(swing);
+    const steps = told?.steps, swing = told?.swing, legs = way.on === 'legs', kick = legs && swing?.with === BOOT ? blowAt(swing) : 0, does = doesNow(way, swing), open = opens(swing), over = told?.over;
     pose('idle', time, does ? 0 : kick === 0 ? into(attack, told) : -ARMS*Math.max(0, kick), hit, null,
-      legs && (steps || kick !== 0 || does || open > 0) ? { at: steps ? stepAt(steps) : 0, by: steps ? strides(steps).by : 0, kick, opens: open, ...(does ? { does } : {}) } : null);
+      legs && (steps || kick !== 0 || does || open !== undefined || over !== undefined) ? { at: steps ? stepAt(steps) : 0, by: steps ? strides(steps).by : 0, kick, ...(open === undefined ? {} : { opens: open }), ...(over === undefined ? {} : { over: soft(over) }), ...(does ? { does } : {}) } : null);
   };
 }
 /** One with a body of his own making (below/) has its own blow, and no legs of these: it leans back with the stage. */
@@ -102,8 +109,8 @@ const STEP = { up: .018, hop: .06, rock: .03, leans: .1 } as const;
 
 /** Where his soles are, up from the middle he is posed about (theatre.tsx `fightCast`). */
 const GROUND = FEET_DROP-.53/DRAWN_SHARE;
-/** How low on her body a weapon may end, in her heights over her ground, and where it is brought to if it would end below that. */
-const ON_HER = { low: .25, aim: .5 } as const;
+/** How low on her body a weapon may end, in her heights over her ground, and where it is brought to if it would end below that; and the same of what goes for her wheels. */
+const ON_HER = { body: { low: .25, aim: .5 }, wheels: { low: .2, aim: .27 } } as const;
 /** The least of the way down his weapon comes, and how finely the place it stops at is looked for. */
 const DOWN = { least: .7, by: .02 } as const;
 
@@ -122,25 +129,27 @@ function endOf(joint: Object3D | undefined): { readonly joint: Object3D; readonl
 /** Where all of him goes in a stride: up and over each foot, and round with his back to her where he leaves for good. */
 export function goes(way: Way, root: Object3D, inner: Cast['animate']): Pick<Cast, 'animate' | 'gait' | 'reach' | 'strikes' | 'tip'> {
   const weapon = endOf(root.getObjectByName('weapon')), boot = endOf(root.getObjectByName('shoe-1'));
+  // What has two blades takes hold between them.
+  const jaws = weapon && { joint: weapon.joint, at: weapon.at.clone().setX(0) };
   let ends: typeof weapon = null;
   const stops = new Map<string, number>(), at = new Vector3();
   /**
    * How much of the way down his weapon comes in a blow at her, 1 all of it: a cleaver laid to end on his own ground
    * went by under her board where she stands higher, or is small beside him.
    */
-  function stopsAt({ rises = 0, tall }: NonNullable<Told['swing']>): number {
+  function stopsAt({ rises = 0, tall, with: using }: NonNullable<Told['swing']>): number {
     if (weapon === null || tall === undefined) return 1;
-    const key = `${rises.toFixed(2)} ${tall.toFixed(2)}`, known = stops.get(key);
+    const grabs = using === 'grab', end = grabs ? jaws! : weapon, on = ON_HER[grabs ? 'wheels' : 'body'], key = `${grabs} ${rises.toFixed(2)} ${tall.toFixed(2)}`, known = stops.get(key);
     if (known !== undefined) return known;
     const over = (part: number): number => {
-      inner(0, 0, 0, null, { struck: null, walked: null, swing: { at: .5+.5*part, left: 1 } });
+      inner(0, 0, 0, null, { struck: null, walked: null, swing: { at: .5+.5*part, left: 1, ...(grabs ? { with: 'grab' } : {}) } });
       weapon.joint.updateWorldMatrix(true, false);
-      return ((root.worldToLocal(weapon.joint.localToWorld(at.copy(weapon.at))).y-GROUND)*DRAWN_SHARE-rises)/tall;
+      return ((root.worldToLocal(end.joint.localToWorld(at.copy(end.at))).y-GROUND)*DRAWN_SHARE-rises)/tall;
     };
     let best = 1;
     const down = over(1);
-    if (down < ON_HER.low) for (let part = 1, off = Math.abs(down-ON_HER.aim); part >= DOWN.least; part -= DOWN.by) {
-      const now = Math.abs(over(part)-ON_HER.aim);
+    if (down < on.low) for (let part = 1, off = Math.abs(down-on.aim); part >= DOWN.least; part -= DOWN.by) {
+      const now = Math.abs(over(part)-on.aim);
       if (now < off) [best, off] = [part, now];
     }
     stops.set(key, best);
@@ -153,8 +162,8 @@ export function goes(way: Way, root: Object3D, inner: Cast['animate']): Pick<Cas
     tip: (at) => ends && ends.joint.localToWorld(at.copy(ends.at)),
     animate(time, attack, hit, act, told) {
       const steps = told?.steps, swing = told?.swing;
-      ends = swing === undefined || swing.at <= .5 || told?.shoots || doesNow(way, swing) ? null : swing.with === BOOT ? boot : weapon;
-      const short = ends !== null && ends === weapon ? stopsAt(swing!) : 1;
+      ends = swing === undefined || swing.at <= .5 || told?.shoots || doesNow(way, swing) ? null : swing.with === BOOT ? boot : swing.with === 'grab' ? jaws : weapon;
+      const short = ends !== null && ends !== boot ? stopsAt(swing!) : 1;
       const moved = inner(time, attack, hit, act, short === 1 ? told : { ...told!, swing: { ...swing!, at: .5+(swing!.at-.5)*short } });
       if (!steps) return moved;
       const { by, turned } = strides(steps);

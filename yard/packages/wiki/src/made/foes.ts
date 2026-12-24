@@ -41,12 +41,12 @@ export function fightsOf(from: FoesFrom, m: Marker): FightEntry[] {
     return [{ foe, when: own.when?.(f.id, foe) ?? when, regular: onHard ? (hard ?? regular) : regular, ...(onHard || hard === undefined ? {} : { hard }) }];
   });
   const opens = new Set<string>(c.acts.flatMap((a) => (a.act === 1 ? a.coldOpens : [])));
-  /** A foe's health in one fight, for one that has another in the next. */
+  /** A foe's health in one fight, where its page says another. */
   const healthOf = (id: string, f: CaseDef): Pick<FightRow, "health"> => {
-    const def = c.enemies[id as keyof typeof c.enemies]!, [least, most] = healthMet(game, def, "regular");
+    const def = c.enemies[id as keyof typeof c.enemies]!, [least, most] = healthMet(game, def, "regular"), shown = healthShown(from, def);
     if (least === most) return {};
     const [regular, hard] = (["regular", "hard"] as const).map((d) => [...new Set(healthIn(game, def, d, f))].join(" to ")) as [string, string];
-    return { health: { regular, ...(hard === regular ? {} : { hard }) } };
+    return regular === shown.regular && hard === (shown.hard ?? regular) ? {} : { health: { regular, ...(hard === regular ? {} : { hard }) } };
   };
   const withHealth = (f: CaseDef, rows: readonly FightRow[]): FightRow[] => rows.map(({ foe, from, when, ...r }) => ({ foe, ...(from === undefined ? {} : { from }), ...(when === undefined ? {} : { when }), ...healthOf(foe, f), ...(own.foes?.[foe]?.turns === false ? { regular: { turns: [] } } : r) }));
   return Object.values(c.cases).map((f): FightEntry => {
@@ -55,7 +55,7 @@ export function fightsOf(from: FoesFrom, m: Marker): FightEntry[] {
     const lines = own.fightLines?.(f.id) ?? (fightParts?.(f.id, game) ?? []).flatMap((p) => p.lines);
     const hidden = f.enemies.map((e) => foeWaits(from, c.enemies[e.enemy]!)).find((w) => w?.unsaid === true);
     return {
-      id: f.id, name: f.name, act: f.act, kind: opens.has(f.id) ? "first" : KIND[f.tier], ...(where === undefined ? {} : { where }), ...(event === undefined ? {} : { event }), rows: withHealth(f, [...rows, ...(event === undefined ? called(f, [...rows, ...(or ?? []).flat()]) : [])]), ...(or === undefined ? {} : { or: or.map((x) => withHealth(f, x)) }), ...(lines.length === 0 ? {} : { lines: lines.map((x) => m.mark(x, undefined, f.act)) }), ...(hidden !== undefined ? { waits: hidden } : f.act > 1 ? { waits: { act: f.act } } : {}),
+      id: f.id, name: f.name, act: f.act, kind: opens.has(f.id) ? "first" : KIND[f.tier], ...(where === undefined ? {} : { where }), ...(event === undefined ? {} : { event }), rows: withHealth(f, [...rows, ...(event === undefined ? called(f, [...rows, ...(or ?? []).flat()]) : [])]), ...(or === undefined ? {} : { or: or.map((x) => withHealth(f, x)) }), ...(lines.length === 0 ? {} : { lines: lines.map((x) => m.mark(x, undefined, f.act, rows.map((r): Address => `e:${r.foe}`))) }), ...(hidden !== undefined ? { waits: hidden } : f.act > 1 ? { waits: { act: f.act } } : {}),
     };
   });
 }
@@ -84,6 +84,12 @@ export function foeWaits({ game, unsaid, comesBack }: Pick<FoesFrom, "game" | "u
   const hidden = unsaid.has(`e:${def.id}`) || back;
   if (act <= 1 && !hidden) return undefined;
   return { ...(act > 1 ? { act } : {}), ...(back ? { met: [def.id] } : {}), ...(hidden ? { unsaid: true } : {}) };
+}
+
+/** What its page says of its health: a game's own word for it, or the numbers of its fights. */
+function healthShown(from: FoesFrom, def: EnemyDef): { readonly regular: string; readonly hard: string | null } {
+  const own = from.health?.(def.id, null) ?? null;
+  return own === null ? foeHealth(from.game, def) : { regular: own, hard: null };
 }
 
 /** What a foe no fight sends does turn by turn, on its own. */
@@ -130,8 +136,7 @@ export function foesOf(from: FoesFrom, fights: readonly FightEntry[], m: Marker)
     const said = own.foes?.[def.id] ?? {};
     const act = firstMet(def);
     const waits = foeWaits(from, def);
-    const sized = from.health?.(def.id, null) ?? null;
-    const health = sized === null ? foeHealth(game, def) : { regular: sized, hard: null };
+    const health = healthShown(from, def);
     const stands = fights.filter((f) => f.rows.some((r) => r.foe === def.id));
     const alone = stands.length > 0 ? undefined : aloneRow(from, def);
     // What stands at the head of its page is its book's; the rest are its rules.

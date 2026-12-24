@@ -18,7 +18,6 @@ import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { BlessingId } from "../mechanics/types.ts";
 import { Deed, DeedSign } from "./cost.tsx";
 import { usePaceVars } from "./pace.ts";
-import { debtBoard } from "./skin/flat.ts";
 import { GODS_SAY_INK, DEBT_MEANS, godName, owedWords } from "./gods.ts";
 import type { Gods as GodsView, Kind } from "./shape.tsx";
 import { KINDS, TERM, VALUE, godGlyph, isUnder } from "./shape.tsx";
@@ -82,17 +81,6 @@ export function useBarStands(): void {
 /** What a blessing does, in its words (debt/blessings.ts), and how its debt stands. */
 export function blessingState(g: Pick<GodsView, "owed">, id: BlessingId): string {
   return `${blessingDef(id, debtTuning(game)).says} ${g.owed.some((d) => d.blessing === id) ? "You owe a debt for it, and his Bailiff is after you." : "Its debt is paid."}`;
-}
-
-// ---- her board, cracked by what she owes ------------------------------------------------------------------------------------
-
-/**
- * Her board with one crack for each debt, cut in the shape of its god's sign (packet sections 1 and 6; the look's own
- * drawing, client/skin/ui.ts `debtBoard`, so the bar, the offer's price and the composed screens draw one board). `w`
- * is its width in design px; it stands half as tall.
- */
-export function DebtBoard(props: { readonly gods: readonly Kind[]; readonly w: number; readonly style?: CSSProperties }) {
-  return <svg aria-hidden="true" data-board={props.gods.join(" ")} width={props.w} height={Math.round(props.w / 2)} viewBox="-28 -14 56 28" style={{ flex: "none", overflow: "visible", ...props.style }} dangerouslySetInnerHTML={{ __html: debtBoard(props.gods, false) }} />;
 }
 
 // ---- the gods on the bar ------------------------------------------------------------------------------------------------------

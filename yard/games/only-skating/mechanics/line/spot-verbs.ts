@@ -2,7 +2,7 @@
 // and a few lines that say when, and these are its verbs. The table itself, and where the line asks it, is spots.ts.
 
 import type { ActionId, CardUid, EffectSource, EncSim, EnemyId, EnemyUid, FoeAttack, FoeTrait, RewardGrant, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, relicPool, resume, rngKeys, rollRelics } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, caseDef, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, relicPool, resume, rngKeys, rollRelics } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
@@ -39,7 +39,7 @@ export type SpotHeard = { readonly ev: string; readonly n: number; readonly told
  * With `again` it stays open once it is done. `place`: the place does it by itself, and there is nothing to have done.
  *
  * A boss's row names him (`boss`): the spot keeps its bonus by kind beside it, and when he is down it is over, whoever
- * stood with him goes home, and the landing that fells him says so.
+ * stood with him goes home, and the landing that fells him says so. Where two of him stand there it is over with the last.
  */
 /** The health of each time he still gets back up, the next one first, and of all of them in the fight together. `says`: how long he goes on getting up, for one whom no count but the place itself stops. */
 export type Rises = { readonly yet: readonly number[]; readonly whole: number; readonly says?: string };
@@ -61,6 +61,9 @@ export const NOBODY: SpotMark = { does: "nobody" };
 /** A place's sign: the number that counts, or null where its thing says it alone, and what it does. */
 export const figure = (n: string | number | null, marks: readonly SpotMark[] = [], more: Omit<SpotFigure, "n" | "marks"> = {}): SpotFigure => ({ ...(n === null ? {} : { n: `${n}` }), marks, ...more });
 
+/** What comes down on each of them out of a thing that holds so much, by how much the landing on it comes to: of each one that goes over, one after another. */
+export type Falls = { readonly pours: readonly number[]; readonly words: string };
+
 export type SpotRow = {
   /** The sentence said large as the fight starts, and again beside the sign while it is pointed at. */
   readonly says: Says;
@@ -72,6 +75,8 @@ export type SpotRow = {
   readonly more?: Says;
   /** How whoever is next comes in, a sentence under the pointer on his sign, where it isn't as the room is cleared. */
   readonly comes?: string;
+  /** What the rule leaves alone of whoever stands here and is none of theirs (`theirs`: a debt's Bailiff), in one short sentence on his own sign. A row without it has a rule that holds for him too, or names whom it is about. */
+  readonly passes?: string;
   readonly name: string;
   readonly thing: string;
   /**
@@ -98,7 +103,7 @@ export type SpotRow = {
   /** The last fight's: the same, and its boss is on nobody's board yet as it begins, so no row's `boss` can name it. */
   readonly last?: true;
   /** A thing in the row she can land on, by its name: every one of them gets this share of the landing; or what it holds (`all`), where the landing is as big as that, and one that is smaller can't be made. `held`: whoever has hold of her doesn't keep her from it. */
-  readonly target?: { readonly name: string; readonly held?: true } & ({ readonly share: number; readonly all?: never } | { readonly all: (at: SpotAt) => number; readonly share?: never });
+  readonly target?: { readonly name: string; readonly held?: true } & ({ readonly share: number; readonly all?: never } | { readonly all: (at: SpotAt) => number; readonly falls: (at: SpotAt, comes: number) => Falls; readonly share?: never });
   /** Whether this end of the turn does it, and what comes of it. Asked with the line still up, before anything of the end has happened, of ends she may never choose: it changes nothing. */
   readonly does?: (at: SpotAt, end: SpotEnd) => SpotDid | null;
   /** What it says of a landing on its button is what comes back after it: asked once she has landed, on a copy, so that whatever a card does as she lands is in it (Disarm halves the blow). */
@@ -265,8 +270,8 @@ const AT_THE_GATE = { hard: 50, regular: 80 } as const;
 export const gateOf = (hard: boolean): number => (hard ? AT_THE_GATE.hard : AT_THE_GATE.regular);
 /** On him, while she sees the fight for the first time. */
 export const homeTrait = (men: number, hard: boolean): FoeTrait => ({ id: "sent_home", name: `\u2212${men * gateOf(hard)}`, says: `${men === 1 ? "The man you sent home" : `The ${numberWord(men)} men you sent home`} got to him first.`, n: men * gateOf(hard) });
-/** Whoever a room is known by: the one with the most health. */
-export const greatest = (es: EncSim): number | null => es.enc.enemies.reduce<EncSim["enc"]["enemies"][number] | null>((most, e) => (most === null || e.hp > most.hp ? e : most), null)?.uid ?? null;
+/** Whoever a room is known by: the one with the most health when whole, the first of two alike. */
+export const greatest = (es: EncSim): number | null => es.enc.enemies.reduce<EncSim["enc"]["enemies"][number] | null>((most, e) => (most === null || e.maxHp > most.maxHp ? e : most), null)?.uid ?? null;
 
 /** Keeps a mark for the rest of the act. */
 export function mark(s: LineState, m: ActMark, n = 1): void {
@@ -339,6 +344,9 @@ export function theirs(es: EncSim): number[] {
   return es.enc.enemies.filter((e) => e.hp > 0 && !debts.has(e.uid as number)).map((e) => e.uid as number);
 }
 
+/** What stands on one the place's rule passes over: the page has him stand clear of the others for it, with the place's thing struck out over him (client/table.tsx). */
+export const NO_PART = "no_part";
+
 /** Those of them left standing by an end of the turn, left to right. */
 export const leftUp = (es: EncSim, end: SpotEnd): number[] => theirs(es).filter((uid) => end.t === "ride" || !end.landing.fells.includes(uid) || end.landing.up.includes(uid));
 
@@ -354,6 +362,12 @@ export function onlyCome(es: EncSim, n: number): void {
 /** How many lots are still to come, and whether a landing leaves nobody up before them, a debt's Bailiff counted. */
 export const lotsLeft = (es: EncSim): number => es.enc.waves.filter((w) => w.came === 0).length;
 export const empties = (es: EncSim, landing: Landing): boolean => landing.up.length === 0 && es.enc.enemies.every((e) => e.hp <= 0 || landing.fells.includes(e.uid as number));
+
+/** How many there are in the next lot. */
+export function comeNext(es: EncSim): number {
+  const i = es.enc.waves.findIndex((w) => w.came === 0);
+  return i < 0 ? 0 : (es.enc.waves[i]!.brings?.length ?? caseDef(es.game.content, es.enc.caseId).waves[i]!.enemies.length);
+}
 
 /** One more of theirs comes in before her next turn, at `at` in the row, and does nothing else this turn. */
 export function stepsIn(es: EncSim, k: FoeKey, at?: number): number {

@@ -1,9 +1,9 @@
-# Pelagic: all four bosses of Act 2 settled (0c88326446), read by 07:56 UTC on 24 December 2026
+# Pelagic: eight new cards (aa7fa108f, live from 12:23; since 12:43 a ninth, Says Who?, in 80e72c2c4), read by 13:09 UTC on 24 December 2026
 
-- **A strong human should win about half the runs on Hard.** Our strongest test player won 10 of 20 and one who plays by habit won 11. Both won 9 on the build before.
-- **Act 2 now ends at one of four full bosses.** Auntie Glim costs the most, 35 health; the Fire Body takes 24, Mother Holdfast 19 and the Flasher 18.
-- **Mother Holdfast is no longer the one you hope for.** One deck in three used to get past her unhurt, and nobody did this time.
-- **Runs end in Act 2 as often as in Act 3,** nine each. Carmine ended five, and one of his three fights waits for you there.
-- **The hunt to fear in Act 3 is The One That Hasn't Eaten:** 27 health, and it ended three runs. Four Ribbons is the mild one, 11 health.
-- **What to change first:** Four Ribbons, a little heavier. Nothing else asks for it.
-- How: Hard only, the same twenty starts as the page before, played whole by two test players who see what a player sees. Act 1 played out as before.
+- **A strong human should win a little under half the runs on Hard.** Our strongest test player won 9 of 20 and one who plays by habit won 7. On the build before it was 8 and 9.
+- **Stargazer is the new card our players want:** taken 9 of 14 times it is offered, and four of the eight runs that had one were won. Homesick Eel is taken in one offer of three or four.
+- **Five of the new cards are never taken by our players on their own:** Cuttlefish, Trade Teeth, Paid in Fish, No Vacancy and Manta; It Grows Back once in 22 offers. That says how our players choose and nothing about the cards. Runs in which they must take them are being played.
+- **Carmine ends fewer runs,** 3 of the 24 that were lost where it was 9 of 23. Auntie Glim ends as many now. Half of the lost runs end in Act 3, three before Act 2.
+- **One small deck goes on for ever:** Everything She Knows+ twice, King Tide and Quake+. It is a find; leave it.
+- **What to change first:** nothing has to change.
+- How: Hard only, the same twenty starts as the page before, played whole by two test players who see what a player sees.

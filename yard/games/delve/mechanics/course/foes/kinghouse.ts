@@ -6,8 +6,17 @@
 // down. So she lays there what is done before the foot comes, sets what is meant to stand somewhere else, or stacks a wall
 // there on purpose; one wall trips it, and two spare her the other foot as well.
 //
-// It walks one block further with each turn of steps, and each strikes twice as hard as the last, so a long fight needs a taller
-// wall. At each notch of its health a piece falls off onto her blocks and stands there as a wall, so a deck with no walls
+// While it lies it kicks (2026-12-24, as asked): the foot no wall held strikes once more, on the block it came down on,
+// where it has just cleared what stood there; with both held, the left one does. A kick is a step in all else, but trips
+// nothing, for the house lies already, and after it the house gets up. So of `at` and `next` only the foot that kicks is
+// there while it lies. Till that day it lost the turn: one wall under one foot bought a whole free turn, and a pack that
+// was ready in time paid him nothing.
+//
+// It walks one block further with each turn of steps. Its steps get twice as hard with every turn from its first one on, also
+// while it lies. Till 2026-12-24 only a turn of steps made them harder: whoever held a foot each time met 45 and then 90 two
+// turns later, and 20 packs of 21 did, 18 of them unhurt.
+//
+// At each notch of its health a piece falls off onto her blocks and stands there as a wall, so a deck with no walls
 // gets the thing that trips it by hitting hard.
 
 import type { EnemyUid } from "../../../../../packages/core/src/index.ts";
@@ -31,25 +40,35 @@ export function feetAt(len: number, turn: number): readonly [number, number] {
 /** The turns of steps it has made. */
 const stepped = ({ me }: FoeCtx): number => Number(me.own?.["stepped"] ?? 0);
 
-/** What each foot strikes for the next time it steps: its rule says it on every turn, also where it lies or has yet to come near. */
-function weighs(x: FoeCtx): void {
-  x.me.n = stepOf(x.hard, stepped(x));
+/** What a foot strikes for in turn `on`, and while it lies what it steps for in the one after: its rule says it on every turn, also where it has yet to come near. */
+function weighs(x: FoeCtx, on: number): void {
+  const { me } = x, steps = stepped(x);
+  // A fight saved before its first step was kept goes on from as hard as it was.
+  if (me.own?.["first"] === undefined && steps > 0) me.own = { ...me.own, first: x.es.enc.turn - steps };
+  const first = me.own?.["first"], then = (turn: number): number => stepOf(x.hard, first === undefined ? 0 : turn - Number(first));
+  me.n = then(on);
+  if (me.down === true) me.feetFor = then(on + 1);
+  else delete me.feetFor;
 }
 
-/** Its shadow falls on the two blocks it steps on next. */
+/** Its shadow falls on the two blocks it steps on next; while it lies, they are only told, and the shadow is that of the foot that kicks. */
 function looms(x: FoeCtx): void {
-  const [at, next] = feetAt(x.c.len, stepped(x));
-  Object.assign(x.me, { at, next });
+  const { me } = x, [at, next] = feetAt(x.c.len, stepped(x));
+  delete me.feet;
+  Object.assign(me, me.down === true ? { feet: [at, next] } : { at, next });
 }
+
+/** The feet that are up over her blocks, left to right: both before a step, one while it lies, and none in a fight saved while it lay and lost that turn. */
+const feetUp = ({ at, next }: FoeCtx["me"]): readonly number[] => [at, next].filter((b) => b !== undefined);
 
 const under = (c: CourseState, block: number): Built | undefined => c.built.find((b) => onCourse(b) && b.at <= block && block < b.at + b.width);
 const isWall = (x: FoeCtx, b: Built): boolean => b.health > 0 && x.data(b.card).wall !== undefined;
 
 /** One foot comes down on a block, on what stands there first; what that can't take goes on to her and meets her Guard alone. Whether a wall holds it. */
-function step(x: FoeCtx, block: number): boolean {
+function step(x: FoeCtx, block: number, as: "stomps" | "kicks" = "stomps"): boolean {
   const { c } = x, amount = x.first() ?? 0, n = x.lands(amount);
   const hitsHer = (left?: number): void => x.strike(amount, [], c.built.map((b) => b.uid), left);
-  x.sign("stomps", { block }, n);
+  x.sign(as, { block }, n);
   const there = under(c, block);
   if (there === undefined || there.flat || !isWall(x, there)) {
     if (there !== undefined && !there.flat) x.throwDown(there.uid);
@@ -72,7 +91,7 @@ function behind({ es, foe }: FoeCtx): number {
   return Array.from({ length: HOUSE.parts - 1 }, (_, i) => i + 1).filter((i) => hp * HOUSE.parts <= maxHp * i).length;
 }
 
-/** The block a piece falls on: under the right foot, else under the left, else the last one, of those where nothing stands. */
+/** The block a piece falls on: under the right foot, else under the left, while it lies under the one that kicks, else the last one, of those where nothing stands. */
 const fallsOn = ({ c, me }: FoeCtx): number | undefined => [me.next, me.at, ...Array.from({ length: c.len }, (_, i) => c.len - 1 - i)].find((b) => b !== undefined && under(c, b) === undefined);
 
 /** For each notch it has come past since this was last asked a piece of the house falls onto her blocks, and stands there as a wall of hers. */
@@ -84,7 +103,7 @@ function sheds(x: FoeCtx): void {
   for (let piece = was; piece < now; piece++) {
     const block = fallsOn(x);
     if (block === undefined) return;
-    const uid = standMade(x.es, x.c, MADE.wall, block), health = stepOf(x.hard, stepped(x)) + HOUSE.piece[on(x.hard)];
+    const uid = standMade(x.es, x.c, MADE.wall, block), health = (x.me.feetFor ?? x.me.n ?? 0) + HOUSE.piece[on(x.hard)];
     x.c.built.find((b) => b.uid === uid)!.health = health;
     x.c.pieces = { ...x.c.pieces, [uid]: piece };
     x.sign("sheds", { block }, health);
@@ -92,61 +111,79 @@ function sheds(x: FoeCtx): void {
 }
 
 export const kinghouse: Foe = {
-  says: (hard, n = HOUSE.step[on(hard)]) => `Each turn it steps on two of your blocks, for ${n} with each foot. If a wall holds a foot, the house falls over and loses its next turn. Each time it steps, it steps ${GROWS} as hard.`,
-  brief: () => "Each turn it steps on two of your blocks, and if a wall holds a foot, the house falls over and loses its next turn.",
+  // Its last sentence word for word as asked (2026-12-24): "Every turn its steps get twice as hard, also while it lies."
+  says: (hard, n = HOUSE.step[on(hard)]) => `Each turn it steps on two of your blocks, for ${n} with each foot. If a wall holds a foot, the house falls over, and next turn only kicks with the other. Every turn its steps get ${GROWS} as hard, also while it lies.`,
+  // 2026-12-24, as asked: both sentences word for word.
+  brief: () => "Each turn it steps on two of your blocks. If a wall holds a foot, the house falls over, and in its next turn it only kicks with the other foot.",
   more: [
     "The two blocks lie in its shadow through your whole turn, always with one block between them. With each turn of steps it goes one block further, and at the end of your blocks it turns round.",
     "The left foot comes down first, then the right. One wall that holds is enough for the house to fall over, but the other foot still comes down before it does.",
-    "A foot strikes what stands on its block. What is no wall is thrown down to the discard pile. A wall takes the step with its health, and holds it if it has more. What it can't take goes on to you.",
+    "While it lies, the foot that no wall held kicks the block it came down on. If walls held both feet, the left one kicks. After the kick the house gets up.",
+    `A kick is as hard as a step of that turn, for every turn its steps get ${GROWS} as hard, also while it lies. The two blocks of its next step and what it strikes for there are marked by then.`,
+    "A foot strikes what stands on its block, in a step and in a kick. What is no wall is thrown down to the discard pile. A wall takes the blow with its health, and holds it if it has more. What it can't take goes on to you.",
     "It comes from above, so your other walls do not meet it. Your Guard does.",
     `As it gets up, his menders patch up to ${HOUSE.patch[0]} of its health, ${HOUSE.patch[1]} on Hard, unless you have their bucket.`,
-    `Its health bar has ${HOUSE.parts - 1} notches. For each one it has come past as your Work ends, a piece of the house falls off and stands on your blocks as a wall, with enough health to hold one step: under the right foot, or under the left if something stands there, or else on the last free block.`,
+    `Its health bar has ${HOUSE.parts - 1} notches. For each one it has come past as your Work ends, a piece of the house falls off and stands on your blocks as a wall, with enough health to hold its next step: under the right foot, or under the left if something stands there, or else on the last free block. While the house lies, it falls under the foot that kicks.`,
     "The shield-bearer's shield holds the first foot.",
   ],
-  puts: { move: HOUSE_MOVES.rises, says: "It Gets Up after a turn in which something held its foot." },
+  puts: { move: HOUSE_MOVES.kicks, says: "It Kicks, and gets up, in the turn after something has held its foot." },
   // Where it steps is on her own blocks, in the dark as well.
   seen: true,
-  has: (me) => (me.down === true ? "It lies on the ground." : me.at === undefined || me.next === undefined ? null : `Its left foot comes down on block ${me.at + 1}, then its right foot on block ${me.next + 1}.`),
+  has: (me) => (me.down === true ? `It lies on the ground.${feetUp(me).map((b) => ` Its ${b === me.at ? "left" : "right"} foot kicks block ${b + 1}, and then it gets up.`).join("")}${me.feet === undefined ? "" : ` Its next step is on block ${me.feet[0] + 1} and block ${me.feet[1] + 1}.`}` : me.at === undefined || me.next === undefined ? null : `Its left foot comes down on block ${me.at + 1}, then its right foot on block ${me.next + 1}.`),
   strikesFor: true,
   enters: (x) => {
     x.me.own = { past: 0, stepped: 0 };
-    weighs(x);
+    weighs(x, x.es.enc.turn);
   },
-  // Her course may have grown since its shadow fell.
-  readies: (x) => void (x.me.at !== undefined && looms(x)),
+  // Her course may have grown since its shadow fell, and a turn it lost counts as any other.
+  readies: (x) => {
+    weighs(x, x.es.enc.turn);
+    if (x.me.at !== undefined || x.me.down === true) looms(x);
+  },
   ends: sheds,
-  shows: (x, picked) => (x.me.down === true ? HOUSE_MOVES.rises : picked),
-  blow: (x, as) => ({ amount: x.me.n ?? as.amount, times: as.times }),
+  shows: (x, picked) => (x.me.down === true ? HOUSE_MOVES.kicks : picked),
+  // A kick with no foot up strikes nobody: one that is made, as the rest of its move comes after it, and that of a fight saved while it lay and lost the turn.
+  blow: (x, as) => ({ amount: x.me.n ?? as.amount, times: x.move === HOUSE_MOVES.kicks && feetUp(x.me).length === 0 ? 0 : as.times }),
   acts: (x) => {
     // What the Cracks took as its turn came.
     sheds(x);
     const { at, next } = x.me;
-    if (x.move !== HOUSE_MOVES.step || at === undefined || next === undefined) return;
     const goesOn = (): boolean => x.es.enc.outcome === null && enemyByUid(x.es, x.foe as EnemyUid) !== null;
+    if (x.move === HOUSE_MOVES.kicks) {
+      for (const block of feetUp(x.me)) step(x, block, "kicks");
+      delete x.me.at;
+      delete x.me.next;
+      if (goesOn()) x.sign("stands", { foe: x.foe });
+      return;
+    }
+    if (x.move !== HOUSE_MOVES.step || at === undefined || next === undefined) return;
     const shield = stepped(x) === 0 && x.es.run.flags.includes(KIT.warmth);
     if (shield) x.sign("trips", { block: at });
     const left = shield || step(x, at), right = goesOn() && step(x, next);
     if (goesOn() && (left || right)) {
       x.sign("falls", { foe: x.foe });
       x.me.down = true;
+      // The one no wall held kicks.
+      if (left && !right) delete x.me.at;
+      else delete x.me.next;
     }
-    x.me.own = { ...x.me.own, stepped: stepped(x) + 1 };
+    x.me.own = { first: x.es.enc.turn, ...x.me.own, stepped: stepped(x) + 1 };
     return true;
   },
   after: (x) => {
-    if (x.move === HOUSE_MOVES.rises) delete x.me.down;
-    weighs(x);
-    if (x.me.down === true) for (const k of ["at", "next"] as const) delete x.me[k];
-    else looms(x);
+    if (x.move === HOUSE_MOVES.kicks) delete x.me.down;
+    weighs(x, x.es.enc.turn + 1);
+    looms(x);
   },
   // What its moves strike for in the content is its first steps.
-  blows: (x) => (x.me.n === undefined || x.me.at === undefined ? 0 : 2 * (x.me.n - HOUSE.step[on(x.hard)])),
+  blows: ({ me, hard }) => (me.n === undefined || feetUp(me).length === 0 ? 0 : feetUp(me).length * me.n - 2 * HOUSE.step[on(hard)]),
   works: (x, thing) => {
-    if (x.me.at === undefined || x.me.n === undefined || !onCourse(thing)) return Infinity;
-    const n = x.me.n, wall = isWall(x, thing);
+    if (feetUp(x.me).length === 0 || x.me.n === undefined || !onCourse(thing)) return Infinity;
+    const n = x.me.n, wall = isWall(x, thing), lies = x.me.down === true ? 1 : 0;
     // It comes back to every block within a walk there and back.
     for (let i = 0; i < 2 * x.c.len; i++) {
-      const onIt = feetAt(x.c.len, stepped(x) + i).some((b) => thing.at <= b && b < thing.at + thing.width);
+      const feet = i < lies ? feetUp(x.me) : feetAt(x.c.len, stepped(x) + i - lies);
+      const onIt = feet.some((b) => thing.at <= b && b < thing.at + thing.width);
       if (onIt && (!wall || thing.health <= x.lands(n * HOUSE.grows ** i))) return i + 1;
       if (onIt && wall) return Infinity;
     }

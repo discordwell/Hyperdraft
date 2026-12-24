@@ -94,7 +94,7 @@ function storeroom(): EventEntry[] {
   if (firstChoice === undefined || from.length === 0) return [];
   const sure = (firstChoice.sureRelics ?? []).map((id) => relics[id]!.name);
   return [{
-    id: "storeroom", name: "Low security storeroom", kind: "storeroom", act: 1, pic: "glyph:trophy",
+    id: "storeroom", name: "Low security storeroom", kind: "storeroom", act: 1, pic: "section/relics",
     text: `${cap(numberWord(firstChoice.drawRelics ?? from.length))} lockers stand open, with ${numberWord(firstChoice.drawRelics ?? from.length)} of these ${numberWord(from.length)} trophies in them.${sure.length === 0 ? "" : ` At least one of them is ${sure.slice(0, -1).join(", ")} or ${sure.at(-1)}.`}`,
     ways: [...from.map((id): Way => ({ name: relics[id]!.name, gives: relicText({ game, combat: null }, relics[id]!), leads: [`r:${id}`] })), { name: "Leave them", gives: "Nothing" }],
   }];
@@ -121,8 +121,8 @@ const more = (word: string): readonly string[] => runParts(game)[0]!.lines.filte
 const WORDS: Readonly<Record<string, string>> = { rest: "rest", shop: "shop" };
 /** What a player types for a stop before they know its name here. */
 const ASKS: Readonly<Record<string, readonly string[]>> = {
-  "hard-fight": ["elite", "elites"], unknown: ["question mark", "?", "mystery", "event", "events"], lockers: ["treasure", "chest", "free trophy"],
-  rest: ["campfire", "sleep", "heal", "upgrade a card"], shop: ["merchant", "store", "buy", "vending machine", "remove a card"], boss: ["last fight", "stairs", "gate"],
+  "hard-fight": ["elite", "elites"], unknown: ["question mark", "?", "mystery", "event", "events", "what is an unknown room", "what does the question mark on the map mean"], lockers: ["treasure", "chest", "free trophy"],
+  rest: ["campfire", "sleep", "heal", "upgrade a card", "what does a rest do", "what can I do at a rest"], shop: ["merchant", "store", "buy", "vending machine", "remove a card"], boss: ["last fight", "stairs", "gate"],
 };
 const asks = (id: string): Pick<StopEntry, "asks"> => (ASKS[id] === undefined ? {} : { asks: ASKS[id] });
 

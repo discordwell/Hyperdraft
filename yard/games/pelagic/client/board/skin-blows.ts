@@ -6,10 +6,10 @@ import { p as C } from "../../skin/palette.ts";
 import type { Contact, Mark, Strikes } from "./blows.ts";
 import type { Dot } from "./cast.ts";
 import type { Pt } from "./measure.ts";
-import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
+import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Scene } from "./scene.ts";
 import type { G } from "./skin-paint.ts";
-import { DOOM, LOSS, WATER, armOf, late, tentacle } from "./skin-paint.ts";
+import { DOOM, LOSS, WATER, late } from "./skin-paint.ts";
 
 /** A die of its own for each place in a drawing: the same drawing each time it is asked. */
 const dice = (seed: number, i: number): number => {
@@ -170,37 +170,6 @@ export function markOf(by: Strikes, r: number, k: number): readonly Dot[] {
 }
 /** How sore it still is: there at once, and gone again after a while. */
 export const soreness = (q: Pick<Mark, "at" | "secs">, clock: number): number => clamp((clock - q.at) / 0.05) * (1 - smooth(q.secs * 0.6, q.secs, clock - q.at));
-
-/** What one throws down its way: out from under its body, along the way that was shown, its end at the head of it. */
-export function paintLimb(g: G, s: Scene): void {
-  const q = s.blows.limb;
-  const a = q === null ? undefined : s.actor(q.who);
-  if (q === null || a === undefined || q.tip <= 0 || q.sent) return;
-  const { way } = q.l.way;
-  const root: Pt = { x: a.x - a.w * 0.12 * (a.f < 0 ? 1 : -1), y: a.y + a.h * 0.08 };
-  const first = along(way, 0);
-  const lead = Math.hypot(first.x - root.x, first.y - root.y);
-  const kind = armOf(a.art);
-  const thick = clamp(q.l.way.wide / 24, 0.8, 1.7);
-  const n = 44;
-  // An arm goes alone; threads go several together, each on its own wave, and close on one another where they sting.
-  const strands = kind === "thread" ? [-1, 1, 0] : [0];
-  for (const side of strands) {
-    const pts = Array.from({ length: n + 1 }, (_, i): Pt => {
-      const u = i / n;
-      const at = u * (lead + q.tip + 26 * smooth(0, 200, q.tip)) - lead;
-      const w = Math.sin(Math.PI * u) * ((strands.length > 1 ? 7 : 9) * Math.sin(i * 0.42 - s.clock * 16 + side * 2.1) + side * 13);
-      if (at >= 0) {
-        const p = along(way, at);
-        return { x: p.x - p.dy * w, y: p.y + p.dx * w };
-      }
-      const v = 1 + at / lead;
-      return { x: lerp(root.x + side * a.w * 0.12, first.x, v), y: lerp(root.y, first.y, v ** 1.7) + w };
-    });
-    if (strands.length > 1) tentacle(g, pts, (side === 0 ? 17 : 11) * thick, (side === 0 ? 10 : 6) * thick, kind);
-    else tentacle(g, pts, 28 * thick, 13 * thick, kind, 1, 0, false, 13 * thick);
-  }
-}
 
 /** Everything of the blows that goes over the animals. */
 export function paintBlows(g: G, s: Scene): void {

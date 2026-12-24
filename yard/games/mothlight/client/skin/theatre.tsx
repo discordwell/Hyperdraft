@@ -494,7 +494,9 @@ export function Crossing(props: StageProps) {
       const mood = moodNow(), before = page, held = now.frozen === true && now.holding?.() !== true;
       // Gone on with from the title, a fight has another water, and the title's was gone in one frame (filmed 2026-12-23).
       const said = saidNow(), stands = now.scene.figures.find((f) => f.id === HERO), hero = stands === undefined || said === null ? stands : { ...stands, ...seated(said.place, said.does, said.warmed) }, flies = hero === undefined || mood.page === PAGE.covered || mood.page === before || still || held ? null : fliesTo(inWindow(hero.feet, hero.height));
-      if (before === PAGE.open && mood.page === PAGE.fight && !still && !held && !slept) { draw(); goesOver(surface!, host!, flies !== null); }
+      const other = mood.act !== night.act || mood.beacons !== night.beacons || (came !== null && mood.home === undefined);
+      // So was another act's water, and the ferry's quay, as a last page gave way to the title or to a new run (filmed 2026-12-24).
+      if ((mood.page === PAGE.fight ? before === PAGE.open : mood.page === PAGE.open && before !== PAGE.covered && other) && !still && !held && !slept) { draw(); goesOver(surface!, host!, mood.page === PAGE.fight && flies !== null); }
       page = mood.page;
       const ends = page === PAGE.open ? mood.home : undefined;
       // One that stood on its painting till now is all there.
@@ -621,6 +623,7 @@ export function Crossing(props: StageProps) {
           if (struck.through > 0) sway.goes(b.who, t + after, weight === "boss" ? pressed(struck.heft, hold) : thrown(struck.heft, hold, weight, falls), false);
         }
         if (b.beat === "own" && bled !== null) says(bled[1] as "bleeds" | "burns", b.who, Number(bled[2]));
+        if (b.beat === "own" && b.move === say.misses) says("missed", b.who, 0);
         if (b.beat === "own" && b.move === say.hush) quake.hush(t + dur - HUSH_MS, t + dur);
         if (b.beat === "own" && b.move === say.awaits) rises.awaits(t);
         if (b.beat === "heal" || b.beat === "guard") says(b.beat, b.who, b.amount);

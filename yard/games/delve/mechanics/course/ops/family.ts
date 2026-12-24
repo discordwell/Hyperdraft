@@ -137,6 +137,10 @@ export type WorkScratch = {
   readonly sandOn: Set<number>;
   /** The rounds more of everything standing, once this Work and what its cards do after it are done (`again`, Long Shift): the tiers higher of each. */
   readonly again: number[];
+  /** Blocks this fire sends once more, though the Work has passed them (`pair`): the Work fires each `n` times more as soon as the fire is done. */
+  readonly backs: { readonly at: number; readonly n: number }[];
+  /** What a card laid on it has had go its last times (`lastJob`), in the order they fired: the Work throws each down once what its cards do after it is done, before Long Shift's rounds. */
+  readonly downs: Built[];
   /** Things built this Work, in the order built. */
   readonly builtNow: Built[];
   /** The uids of the cards laid this Work. */
@@ -157,6 +161,8 @@ export type Slot = {
   readonly data: CourseCardData;
   readonly laid: boolean;
   built: Built | null;
+  /** 2026-12-24: the card laid on the thing that stands here (`CourseCardData.on`): it fires once, before the thing does, and what is given the block is the thing's. */
+  over?: Slot;
   /** 2026-12-22: it lies under a foe's shield, where it does nothing but dig (course/foes `shieldOver`). */
   under?: boolean;
 };
@@ -230,6 +236,9 @@ export type FireCtx = WorkCtx & {
 /** A thing standing, as its rider sees the Work (`onHit`, `onFall`). */
 export type StandCtx = WorkCtx & { readonly thing: Built; readonly data: CourseCardData };
 
+/** A thing standing, as its rider reads a hit, one made outside the Work too (port.ts `hitOutside`). */
+export type HitCtx = { readonly thing: Built; readonly port: WorkPort; readonly r: Pick<WorkRules, "t"> };
+
 // ---- an op's handler --------------------------------------------------------------------------------------------------
 
 /** Each field of an op besides `op`, with its test; optional fields too, whose tests pass `undefined`. */
@@ -244,14 +253,16 @@ export type OpHandler<K extends PoolOpName> = {
   readonly fields: Fields<K>;
   /** The op fires (work.ts `fire`). */
   readonly fire: (op: OpOf<K>, x: FireCtx) => void;
+  /** Going again in the same Work changes nothing: it holds while its thing stands, or is done once a Work (2026-12-24). */
+  readonly holds?: true;
   /** Its words at a tier, one sentence or several joined by ". ", without the last full stop (words.ts `opText`). */
   readonly words: (op: OpOf<K>, s: Say) => string;
   /** HP it yields at one Work while its thing stands, `n` the thing's number then (value.ts `opYield`). */
   readonly worth: (op: OpOf<K>, n: number, thing: Built, r: Reading) => number;
   /** The counts it grows with (scales.ts `courseScales`); empty for none. */
   readonly scales: (op: OpOf<K>) => readonly ScaleWord[];
-  /** While its thing stands: a hit a card landed this Work (Rock Breaker, Brittle Ground). */
-  readonly onHit?: (op: OpOf<K>, x: StandCtx, hit: Hit) => void;
+  /** While its thing stands: a hit a card landed, in the Work or as a Bounce Back gives one back (Brittle Ground). */
+  readonly onHit?: (op: OpOf<K>, x: HitCtx, hit: Hit) => void;
   /** While its thing stands: a foe fell to a card's hit this Work, holding `held` of each status as it fell (Fault Line). */
   readonly onFall?: (op: OpOf<K>, x: StandCtx, foe: FoeRef, held: Readonly<Partial<Record<StatusWord, number>>>) => void;
   /** While its thing stands: how much more a hit a card is about to land is for (Rock Breaker). */

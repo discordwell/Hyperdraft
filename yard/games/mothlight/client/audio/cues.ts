@@ -237,6 +237,7 @@ function won(at: At): Ask[] {
   return [{ sound: "beacon", after: BEACON.wick, dip: 12, alone: 8500 }, ...(last === "dark" || at.obs?.run.act === 3 ? [] : [{ sound: lamp, after: 5200, real: true, gain: -3 } as const])];
 }
 
+const FIGHTS = ["fight.1", "fight.2", "fight.3"] as const;
 /** How long after the blow that ends a fight its tune's last chord is struck, ms: the splash first. */
 const CHORD_MS = FELT_MS + 300;
 /** The last foe of a fight gone, and the fight won: its act's tune stops there and ends on its chord, `after` ms on. A keeper's has its beacon. */
@@ -325,6 +326,11 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
       if (e.by === "foes" && e.ev === "buries") return [{ sound: "card.draw", rate: semitones(-5) }, { sound: "card.buried", after: TAKEN_MS }];
       if (e.by === "foes") return e.ev === "locks" ? [{ sound: "lock.shut" }] : e.ev === "opens" ? [{ sound: "lock.open", dip: 3 }] : [];
       if (e.by !== "wick") return [];
+      // It comes, and goes by.
+      if (e.ev === "missed") return [{ sound: "blow.comes", rate: semitones(5), gain: -4 }];
+      // The lens turns.
+      if (e.ev === "beam") return [{ sound: "lantern.carried", rate: semitones(7), gain: -7 }];
+      if (e.ev === "wave") return [{ sound: "blow.falls", rate: semitones(2), dip: 4 }];
       return e.ev === "carried" ? [{ sound: "lantern.carried", dip: 4 }] : e.ev === "catch" ? caught(e, within, at) : [];
     case "arrived": {
       // A slow frame may bring several of a kind at once, and the shell plays one sound once in 40 ms: each is heard.
@@ -341,7 +347,7 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
     case "turnStarted":
       return (fightOf(at.obs)?.enemies ?? []).some((x) => marked(at.obs, x.uid, "wave") !== marked(at.before, x.uid, "wave") && marked(at.before, x.uid, "wave") !== marked(at.before, x.uid, "tide")) ? [{ sound: "tide.turns", real: true }] : [];
     case "encounterStarted":
-      return [{ sound: (fightOf(at.obs)?.enemies ?? []).some((x) => weightOf(x.enemy) !== "medium") ? "fight.hard" : "fight.begins", dip: 4 }];
+      return [{ sound: (fightOf(at.obs)?.enemies ?? []).some((x) => weightOf(x.enemy) !== "medium") ? "fight.hard" : FIGHTS[(at.obs?.run.act ?? 1) - 1]!, dip: 4 }];
     case "day":
       return [{ sound: "oar" }];
     case "actStarted":

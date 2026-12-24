@@ -44,11 +44,12 @@ const engine = {
 const r: Rules<GameShape> = { engine, game };
 
 const START = { strike: "b_hit", guard: "b_wall", dead: "z_dead" };
-/** The fight with this deck, dealt so that the first hand holds the deck's first card. */
-function fightOf(hp: number, deck: readonly string[]): GameState {
+/** The fight with this deck, dealt so that the first hand holds the deck's first card, and none of `without`. */
+function fightOf(hp: number, deck: readonly string[], without: string | null = null): GameState {
   for (let seed = 1; seed < 100; seed++) {
     const s = encounterState(game, { caseId: caseId("g_ox"), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: cardId(k), upgraded: false, tier: 0 })), relics: [], flags: [], hp }, seed);
-    if (s.screen.screen === "encounter" && s.screen.enc.piles.hand.some((h) => (s.run.deck[h.uid]!.card as string) === deck[0])) return s;
+    const hand = s.screen.screen === "encounter" ? s.screen.enc.piles.hand.map((h) => s.run.deck[h.uid]!.card as string) : [];
+    if (hand.includes(deck[0]!) && !hand.includes(without ?? "")) return s;
   }
   throw new Error(`${deck[0]} never comes to hand`);
 }
@@ -120,7 +121,15 @@ describe("a card that asks", () => {
   ])("is said to have saved a last turn only where the turn's end shows it: one that %s", async (_, id, saves) => {
     const base = fightOf(8, [id, START.dead, START.dead, START.dead, START.dead, START.dead, START.dead]);
     const t = await toldOf(lostFrom(base), () => false);
-    expect(t.lines[0]).toMatch(/^This fight was lost when it began\./);
+    expect(t.lines).toContainEqual(expect.stringMatching(/^The game could not win it from the start either: /));
     expect(t.lines.some((l) => l.includes("lived through"))).toBe(saves);
+  });
+
+  // Regression (the ten lost fights read, 2026-12-24): "Had you played it, you would have lived through that turn", of a card
+  // that drew five more, which were played as well.
+  it("is not said to have done alone what the cards it drew did", async () => {
+    const base = fightOf(8, ["x_look", START.dead, START.dead, START.dead, START.dead, START.guard, START.guard], START.guard);
+    const t = await toldOf(lostFrom(base), () => false);
+    expect(t.lines[0]).toMatch(/had you played Spyglass, and gone on from there, you would have lived through it\.$/);
   });
 });

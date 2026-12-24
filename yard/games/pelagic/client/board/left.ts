@@ -1,7 +1,8 @@
-// What a hunt leaves in its water once it is won: the one that was beaten, where and how it fell, and its canvases, for the
-// page after it, which is the same water (stilled.tsx). A page opened again has no hunt behind it: there he lies where he
+// What a hunt leaves in its water once it is won: the one that was beaten, where and how it fell, and nobody where it went
+// away alive; and its canvases, for the page after it, which is the same water (stilled.tsx). A page opened again has no hunt behind it: there he lies where he
 // would have come to lie.
 
+import { FIGHTS } from "../../content/keys.ts";
 import { figureOf } from "../../skin/roster.ts";
 import { OWN_END, goesOf, huntOf } from "../ends.ts";
 import { FIG } from "../shape.tsx";
@@ -20,7 +21,7 @@ import { sizeOf } from "./size.ts";
 export type Solid = { readonly animals: Cast & { readonly canvas: HTMLCanvasElement }; readonly place: Sea };
 /** One that was beaten: the figure it is on its hunt's canvas, as it fell, and what its drawing wears of what its rule counted. */
 export type Beaten = { readonly id: string; readonly art: string; readonly h: number; readonly end: End; readonly n: number | null };
-type Left = { readonly hunt: string; readonly W: number; readonly H: number; /** The hunt's own, and what its sea was drawn at. */ readonly clock: number; readonly sea: number; readonly beaten: Beaten; /** She and her own. */ readonly hers: readonly Figure[]; /** Its kin that are not out of sight yet. */ readonly kin: readonly Figure[]; /** Those it had in it, who come out of its mouth. */ readonly held: readonly Figure[]; readonly solid: Solid | null; /** What was painted last of its water, under its animals and over them. */ readonly paints: readonly HTMLCanvasElement[] };
+type Left = { readonly hunt: string; readonly W: number; readonly H: number; /** The hunt's own, and what its sea was drawn at. */ readonly clock: number; readonly sea: number; /** Null for one that went away alive. */ readonly beaten: Beaten | null; /** She and her own. */ readonly hers: readonly Figure[]; /** Its kin that are not out of sight yet, and itself where it is on its way out. */ readonly kin: readonly Figure[]; /** Those it had in it, who come out of its mouth. */ readonly held: readonly Figure[]; readonly solid: Solid | null; /** What was painted last of its water, under its animals and over them. */ readonly paints: readonly HTMLCanvasElement[] };
 
 let left: Left | null = null;
 
@@ -28,12 +29,12 @@ let left: Left | null = null;
 export function leaves(s: Scene | null, sea: number, solid: Solid | null, paints: readonly HTMLCanvasElement[]): void {
   const give = (): void => (solid?.animals.destroy(), solid?.place.destroy());
   const foe = s?.board.hunter ?? null, a = s === null || foe === null ? undefined : s.actor(foe.fig);
-  if (s === null || foe === null || a === undefined || a.end === null || s.actor(FIG.hero)?.end != null) return give();
+  if (s === null || foe === null || a === undefined || (a.end === null && !s.past.dead.has(a.id)) || s.actor(FIG.hero)?.end != null) return give();
   // One made of her ink is painted, and goes with the paint.
-  const maw = mawOf(s, a), stay = order(s).filter((x) => x !== a && !x.gone && !inInk(x));
+  const maw = mawOf(s, a), stay = order(s).filter((x) => (x !== a || a.end === null) && !x.gone && !inInk(x));
   const mine: Left = {
     hunt: huntOf(foe.foe.enemy as string), W: s.m.W, H: s.m.H, clock: s.calm ? Infinity : s.clock, sea,
-    beaten: { id: a.id, art: a.art, h: a.size.h, end: a.end, n: a.count?.n ?? null },
+    beaten: a.end === null ? null : { id: a.id, art: a.art, h: a.size.h, end: a.end, n: a.count?.n ?? null },
     hers: stay.filter((x) => x.side === "hers").map((x) => figureOfActor(x, s)),
     kin: stay.filter((x) => x.side !== "hers" && x.x - x.w / 2 < s.m.W).map((x) => figureOfActor(x, s)),
     held: figuresNow(s).flatMap(({ within, ...f }) => (within === undefined || f.id.startsWith("soon") ? [] : [{ ...f, x: maw.x + within.x, y: maw.y + within.y }])),
@@ -62,6 +63,9 @@ export function lainIn(hunt: string, m: Measure): Beaten {
   const { w, h } = sizeOf(art, hunt.startsWith("boss-") ? "boss" : "hunter"), to = bedded(goes, own, { x: m.hunter.x, h }, m);
   return { id: "beaten", art, h, n: own?.n ?? null, end: { goes, at: 0, hold: 0, secs: 0.01, rest: 0.01, from: to, to, long: w, nose: w * 0.46, seed: 0, ...(own?.each === undefined ? {} : { each: own.each }) } };
 }
+
+/** Who lies in the water of the hunt this run won last, on a page that did not see it fall: nobody where no hunt was won, and nobody where its hunter went away alive. */
+export const lainAfter = ({ won, away }: { readonly won: string | null; readonly away: boolean }, m: Measure): Beaten | null => (won === null || away || !FIGHTS.some((f) => f.key === won) ? null : lainIn(won, m));
 
 /** How it lies, `clock` by the clock its end is told in. */
 export function lying({ id, art, h, end, n }: Beaten, clock: number): { readonly figure: Figure; readonly lids: number } {

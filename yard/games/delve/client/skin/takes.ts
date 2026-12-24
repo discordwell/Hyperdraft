@@ -111,6 +111,17 @@ function ground(s: Scene, open: (x: number) => boolean, thick: number) {
   s.earth(I.turf, [0,-2,70], [300,4,110], "leaf", -1); s.ridge(I.folkDeep, 105, 14);
 }
 
+/** A tall stone of hers, broken right through and still up: what glows shows between its parts. */
+function cracked(s: Scene, at: V3, up: V3, size = 1) {
+  s.built(m => {
+    m.add(I.flame, -6,1,-5, 12,42,10, "glass", 1);
+    for (const [x, y, w, h, n] of [[-8,0,16,8,0],[-8.5,9.4,8,11,1],[.9,9.4,7.6,7,2],[.9,17.8,8,12,3],[-8,21.8,7.6,9,4],[-8,32.2,9.4,9,5],[2.8,31.2,5.2,9,6],[-6,42.4,10,4,7]] as const) m.add(n%3 === 1 ? I.slateLight : I.stone, x,y,-7+(n%2)*.6, w,h,14-(n%2)*1.2, "rock", n%3-1);
+  }, at, up, [-1,0,0], size);
+}
+
+/** A length of an arm, bare or in its sleeve, from one place to another. */
+const limb = (s: Scene, ink: string, a: V3, b: V3, w: number, grain: "hide" | "weave" = "hide", light = 0) => s.box(ink, [(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2], [w,Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),w], grain, light, [b[0]-a[0],b[1]-a[1],b[2]-a[2]], [0,0,-1]);
+
 export const TAKES: Readonly<Record<string, Take>> = {
   // Over her shoulder: her cap and her pack before us, the pick up, and the rock with its ore ahead.
   delve_pick: {
@@ -1453,5 +1464,50 @@ export const TAKES: Readonly<Record<string, Take>> = {
       ] as const) s.box(ink, [x,y,z], [w,h,w*.8], "rock", light, [turn,1,(noise(w, h)%5-2)*.1], [-1,0,turn]);
       for (const [x, z, w] of [[-31,-12,5],[31,-10,5],[-14,-17,4],[3,-18,5],[17,-17,4],[-38,4,4]] as const) s.box(x%2 ? I.stone : I.slateLight, [x,w*.4,z], [w,w*.8,w], "rock", 0, [.1,1,0], [-1,0,x*.03]);
     },
+  },
+  // The stone she has set up leans into the pack with all it has left, lit at every crack, and she pats it on the shoulder.
+  delve_lastjob: {
+    eye: { at: [4,10,-78], to: [10,19.5,0], high: 44 },
+    scene: s => {
+      cracked(s, [-10,0,2], [.95,1,0], 1.05);
+      s.lamp([4,18,-12], 44, 6); s.lamp([22,30,-8], 30, 5);
+      s.figure("enemy/delve_wolf", "hit", [35,1,-3], [-1,0,-.1], 1, [.3,1,0]);
+      s.figure("enemy/delve_wolf", "hit", [52,17,10], [-.6,.8,.1], 1, [.8,.6,0]);
+      s.chips([I.flame,I.lamp,I.slateLight], [24,30,-6], 12, 16, 2, [.6,.8,0], 6);
+      s.her({ yaw: 64, look: 40, lean: 16, nod: -8, fx: 3, bx: -8, hx: 17.4, hy: 21.5, hz: -2, gx: -4, gy: 12, gz: -5 }, {}, { at: [-18.4,0,-6] });
+    },
+    narrow: { eye: { at: [2,10,-78], to: [6,20,0], high: 58 } },
+  },
+  // Near, from below: her sleeve rolled up, the grease on her bare elbow, and the tin it came out of. As asked, 2026-12-24: the raised arm
+  // is hers at a glance, its sleeve seen from the shoulder to the bend.
+  delve_grease: {
+    eye: { at: [15,6,-56], to: [14.5,18,0], high: 31 },
+    scene: s => {
+      s.her({ yaw: 6, look: 30, nod: 14, lean: 0, hx: 11, hy: 15.6, hz: -5, gx: 8, gy: 8, gz: -9 }, {}, { at: [-1,0,2] });
+      // Her sleeve from her shoulder to where it is rolled up, her bare elbow bent, and her fist up over it.
+      limb(s, I.coat, [6,18,-3], [14.6,14.8,-7], 5.4, "weave", 1); limb(s, I.ash, [13.6,15.2,-6.6], [15.8,14.4,-7.2], 6.4, "weave", 1);
+      limb(s, I.skin, [15,14.6,-7], [21.4,12.6,-8], 4.8); limb(s, I.skin, [19.6,11.4,-8], [22.4,24.4,-8], 4.8); limb(s, I.ash, [22,22.6,-8], [22.4,24.2,-8], 5.8, "weave", 1); limb(s, I.furDeep, [22.4,24,-8], [23.4,29,-8], 6.2, "hide", 1);
+      // The grease on the elbow, and on the thumb that rubs it in.
+      s.box(I.flame, [20.4,11.4,-10.6], [6.4,3.8,1.8], "glass"); s.box(I.flame, [22.6,11.6,-8], [2.2,4.4,5], "glass"); s.box(I.lamp, [21,12.6,-11.4], [2.6,1.8,1], "glass"); s.box(I.flame, [22,8.6,-9.6], [1.8,2.6,1.8], "glass");
+      limb(s, I.coat, [3,9.6,-9], [10,7.6,-12], 4.4, "weave", -1); limb(s, I.ash, [9.4,7.8,-12], [11,7.4,-12.6], 5, "weave"); s.box(I.furDeep, [13.8,7.8,-13], [5.2,4.8,4.8], "hide", 1); s.box(I.flame, [16.6,9.6,-13.6], [2.4,2.8,2.6], "glass", 1);
+      s.box(I.stone, [31,-3.4,-13], [21,8,14], "rock", -1);
+      s.built(m => { m.add(I.wine, -6,0,-6, 12,5.4,12, "steel", 1); m.add(I.rime, -6.3,4.4,-6.3, 12.6,1,12.6, "steel"); m.add(I.flame, -5.4,5,-5.4, 10.8,2.4,10.8, "glass"); m.add(I.lamp, -3,7.4,-3, 5,2,4, "glass"); m.add(I.wine, 6.6,3,-5, 1.4,12,10, "steel", 2); m.add(I.wine, -6.4,1.4,-3, 1,2,4, "steel", -3); }, [31,.6,-14], [.04,1,0]);
+      s.thing({ kind: "pick", size: 1.4 }, [-13,12,-3], [-.2,1,0], [-1,0,0]);
+    },
+    narrow: { eye: { at: [16,6,-56], to: [15.5,17,0], high: 33 } },
+  },
+  // From straight above: she leans back, her face to the sky, and a pick in each fist comes down on either side of one stone.
+  delve_bothhands: {
+    eye: { at: [-2,96,0], to: [8,10,0], high: 50, up: [1,.1,0] },
+    scene: s => {
+      s.box(I.slate, [23,9,0], [20,18,17], "rock", 0); s.box(I.flame, [23,9.4,0], [21,18,2.6], "glass"); s.box(I.flame, [18,9.5,4], [2.4,18,8], "glass");
+      s.her({ yaw: 90, look: 90, lean: -20, nod: -36, fx: 5, bx: -5, hx: 0, hy: 22, hz: -10, gx: 0, gy: 22, gz: 10, x: -8 });
+      for (const side of [1,-1] as const) {
+        limb(s, I.coat, [-13,24,side*5], [-8,25,side*13], 5.4, "weave"); limb(s, I.coat, [-9,25,side*12.6], [-2,26,side*15.4], 5, "weave"); s.box(I.furDeep, [-.4,26.4,side*15.8], [5.4,5.4,5.4], "hide", 1);
+        s.thing({ kind: "pick", size: 1.8 }, [-1,25,side*15.6], [1,-.2,side*.16], [0,-.25,-side]);
+        s.chips([I.rime,I.lamp,I.slateLight], [20,20,side*12], 10, 24, 2.4, [.1,.3,side*1.4], 3+side);
+      }
+    },
+    narrow: { eye: { at: [-2,96,0], to: [8,10,0], high: 56, up: [1,.1,0] } },
   },
 };

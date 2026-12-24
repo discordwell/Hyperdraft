@@ -6,47 +6,11 @@
 
 import type { EventEntry, EventKind } from "../../../../../wiki/src/entries.ts";
 import { bare } from "../../../../../wiki/src/entries.ts";
-import { Copy, Exact, Head, Pic, Plain, SmallAsks, Things, To, Txt, Wide, cls, useShut } from "../bits.tsx";
-import { actName, cap, entry, headOf, once, picOf, untold } from "../made.ts";
+import { Copy, Exact, Head, Pic, Plain, SmallAsks, To, Wide, cls, useShut } from "../bits.tsx";
+import { actName, entry, headOf, once, picOf, untold } from "../made.ts";
 import { reading, useFrame, useReading } from "../state.ts";
-
-/** Every way through an event, what it asks and what it gives. */
-export function WaysOf(props: { readonly of: EventEntry }) {
-  const { w, reached } = useFrame();
-  const v = props.of;
-  return (
-    <>
-      {v.text !== undefined && (
-        <p className="wk-big">
-          <Txt text={v.text} />
-        </p>
-      )}
-      {(v.ways ?? []).length > 0 && (
-        <div className="wk-waysof">
-          {v.ways!.map((way, i) => {
-            const leads = (way.leads ?? []).filter((to) => !untold(w.at.get(to), reached));
-            return (
-              <div key={i} className="wk-way">
-                {way.asks !== undefined && (
-                  <i className="wk-asks">
-                    <Txt text={cap(way.asks)} />
-                  </i>
-                )}
-                <b>
-                  <Plain text={way.name} />
-                </b>
-                <p>
-                  <Txt text={cap(way.gives)} />
-                </p>
-                {leads.length > 0 && <Things of={leads.filter((to) => !to.startsWith("c:"))} />}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </>
-  );
-}
+import { WaysOf } from "../ways.tsx";
+import { Speaking } from "./words.tsx";
 
 function Tile(props: { readonly of: EventEntry }) {
   const { w } = useFrame();
@@ -58,7 +22,7 @@ function Tile(props: { readonly of: EventEntry }) {
     <To to={`v:${v.id}`} className={cls("wk-evt", v.pic === undefined && "wk-evt-bare")} opens={hidden}>
       {v.pic !== undefined && !hidden && <Wide pic={v.pic} alt="" />}
       <b>{hidden ? "?" : <Plain text={v.name} />}</b>
-      {!hidden && (v.text !== undefined || v.pic === undefined) && (
+      {!hidden && (v.text !== undefined || ways !== "") && (
         <p>
           <Plain text={v.text === undefined ? ways : bare(v.text)} />
         </p>
@@ -71,7 +35,7 @@ function OfKind(props: { readonly kind: EventKind | null; readonly events: reado
   const { w, reached, form } = useFrame();
   const { opened } = useReading();
   const { kind, events } = props;
-  const sign = (kind?.stop === undefined ? undefined : entry(w, "s", kind.stop)?.pic) ?? kind?.pic ?? null;
+  const sign = kind?.pic ?? (kind?.stop === undefined ? undefined : entry(w, "s", kind.stop)?.pic) ?? null;
   const acts = once(events.map((v) => v.act ?? 0)).slice().sort((a, b) => a - b);
   return acts.map((act, i) => {
     const xs = events.filter((v) => (v.act ?? 0) === act);
@@ -80,7 +44,7 @@ function OfKind(props: { readonly kind: EventKind | null; readonly events: reado
     return (
       <section key={act}>
         <h2>
-          {sign !== null && <Pic pic={sign} w={form === "phone" ? 30 : 40} h={form === "phone" ? 30 : 40} className="wk-hs" />}
+          {sign !== null && <Pic pic={sign} w={form !== "desk" ? 30 : 40} h={form !== "desk" ? 30 : 40} className="wk-hs" />}
           {kind?.name ?? "Others"}
           <small>
             {where}
@@ -107,7 +71,7 @@ export function EventsPage() {
   const { w, form, reached } = useFrame();
   const { stops, eventKinds } = w.e;
   const events = w.e.events.filter((v) => !untold(w.at.get(`v:${v.id}`), reached));
-  const size = form === "phone" ? 44 : 64;
+  const size = form !== "desk" ? 44 : 64;
   return (
     <div className="wk-events">
       <Head name={headOf(w, "events")}>
@@ -189,7 +153,7 @@ export function StopPage(props: { readonly id: string; readonly ask: string | nu
   if (s === null) return null;
   const kinds = w.e.eventKinds.filter((k) => k.stop === s.id);
   const word = s.word === undefined ? null : entry(w, "t", s.word);
-  const size = form === "phone" ? 84 : 150;
+  const size = form !== "desk" ? 84 : 150;
   return (
     <div className="wk-one-word">
       <div className="wk-wordtop">
@@ -210,6 +174,7 @@ export function StopPage(props: { readonly id: string; readonly ask: string | nu
       {kinds.map((k) => (
         <OfKind key={k.id} kind={k} events={w.e.events.filter((v) => v.kind === k.id && !untold(w.at.get(`v:${v.id}`), reached))} />
       ))}
+      {word !== null && <Speaking of={word} />}
     </div>
   );
 }
