@@ -79,7 +79,7 @@ function didBy(f: Fight, key: string): Marks {
 }
 
 /** Whether a side names carriages it leaves as they are: it copies one, or holds of some. No event tells of those: their own tests are below. */
-const onlyNames = (side: readonly Act[]): boolean => flatActs(side).some((a) => a.do === "copy" || a.do === "carry" || a.do === "sitOut" || (a.do === "while" && ("who" in a || a.what === "mirror")));
+const onlyNames = (side: readonly Act[]): boolean => flatActs(side).some((a) => a.do === "copy" || a.do === "carry" || a.do === "sitOut" || (a.do === "couple" && a.from === "cinder") || (a.do === "while" && ("who" in a || a.what === "mirror" || a.what === "deadMirror" || a.what === "cowsGive")));
 
 /** Each way a held card can be let go: over a foe or the open ground, and on the first, the last and a middle one of the empty carriages. */
 function* waysOf(f: Fight): Generator<{ readonly key: string; readonly said: Marks; readonly side: "played" | "coupled"; readonly foe: number | null }> {

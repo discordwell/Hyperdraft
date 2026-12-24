@@ -1,13 +1,16 @@
 // How a card couples, whatever couples it: a lay as the turn ends (whistle.ts), a card laid over a loaded carriage
 // (lays.ts), a Berth and a carriage that comes back as a turn starts (turn.ts), a hand that changes places with the train
-// (family/hand.ts).
+// (family/hand.ts), new Cinders behind the back carriage (`cindersRide`).
 
-import type { Laid, Lay, TrainCtx } from "../types.ts";
+import type { Act, Laid, Lay, TrainCtx } from "../types.ts";
 import { at } from "../types.ts";
 import { happens } from "./hear.ts";
 import { held, holding } from "./holds.ts";
 import type { Chain } from "./run.ts";
 import { climb, fireCar, flatcarOf, leave } from "./run.ts";
+import { emptyPlaces, isEmpty } from "./places.ts";
+import { isBoxcar, sideOf } from "./side.ts";
+import { coupledFlatcars } from "./who.ts";
 
 /** A card couples on its flatcar, without its first fire. It pays nothing here. */
 export function couple(ctx: TrainCtx, lay: Lay): void {
@@ -48,16 +51,46 @@ export function stand(ctx: TrainCtx, lay: Lay & Pick<Laid, "lines">): void {
 /**
  * A card that has coupled fires `times` as it does, each a turn of its own, and then the train hears that it has. In a
  * chain it does so once: one that destroys itself and couples again by what it did stands there, and that is the end of it.
+ * `side`: what it does then, where that is not its own.
  */
-export function settleIn(ctx: TrainCtx, card: number, times: number, chain: Chain): void {
+export function settleIn(ctx: TrainCtx, card: number, times: number, chain: Chain, side: readonly Act[] | null = null): void {
   const fires = chain.coupled.has(card) ? 0 : times;
   if (fires > 0) chain.coupled.add(card);
   for (let i = 0; i < fires; i++) {
     const f = flatcarOf(ctx, card);
     if (f === null || ctx.port.over()) return;
-    fireCar(ctx, f, { activated: false, by: null, how: chain.how }, i === 0 ? chain : { ...chain, pairs: new Set() });
+    fireCar(ctx, f, { activated: false, by: null, how: chain.how, side }, i === 0 ? chain : { ...chain, pairs: new Set() });
   }
   if (!ctx.port.over()) happens(ctx, "coupled", { card, flatcar: flatcarOf(ctx, card) }, chain);
+}
+
+/**
+ * The back carriage, by its card, and the empty places behind it, front to back: where new Cinders couple. A boxcar rides
+ * behind the carriages and is none of them: with it for the back one, a train that has any would have no place behind it
+ * all fight long. Null with no carriage coupled.
+ */
+export function behindBack(ctx: TrainCtx): { readonly back: number; readonly places: readonly number[] } | null {
+  const { s } = ctx;
+  const f = coupledFlatcars(ctx).findLast((x) => !isBoxcar(ctx, s.cars[at(x)]!));
+  return f === undefined ? null : { back: s.cars[at(f)]!, places: emptyPlaces(s).filter((x) => x > f && !s.laid.some((l) => l.flatcar === x)) };
+}
+
+/** The act `couple` from `cinder`: n new Cinders couple there, and each does once what the back carriage did as they came; the pass under way comes to none of them again. */
+export function cindersRide(ctx: TrainCtx, n: number, chain: Chain): void {
+  const { s, port } = ctx;
+  const there = behindBack(ctx);
+  if (there === null) return;
+  const side = sideOf(ctx, there.back);
+  for (const flatcar of there.places.slice(0, n)) {
+    if (port.over()) return;
+    // What the one before it did can have loaded this place.
+    if (!isEmpty(s, flatcar)) continue;
+    const card = port.newCinder();
+    couple(ctx, { card, flatcar });
+    chain.pass.had.add(card);
+    // Among Dead Ringers it does it as they say, upgraded too.
+    settleIn(ctx, card, 1, chain, sideOf(ctx, card) ?? side);
+  }
 }
 
 /** A card in the hand costs so much less to play this turn. */

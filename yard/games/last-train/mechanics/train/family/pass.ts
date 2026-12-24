@@ -256,7 +256,7 @@ export const PASS: Family<
   "activate" | "swap" | "highball" | "sitOut" | "tune" | "carry" | "copy" | "drag",
   "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "worked" | "cars" | "full" | "atBack",
   "pass" | "repeat" | "turnStart" | "turnEnd",
-  "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "startPasses" | "morePasses" | "mirror" | "tuned" | "boxcars" | "noWideOpen" | "dragSlips" | "carriesOn"
+  "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "startPasses" | "morePasses" | "mirror" | "deadMirror" | "tuned" | "boxcars" | "noWideOpen" | "dragSlips" | "carriesOn"
 > = {
   acts: {
     activate: { does: activate, says: activateSays, there: activateThere, worth: (a) => howMany(a.who) * ONE_MORE * (a.times ?? 1) },
@@ -431,6 +431,8 @@ export const PASS: Family<
     startPasses: { stack: "most", says: (a) => alone(`each turn starts with ${numberWord(a.n)} passes`), worth: (a) => 3 * ONE_MORE * (a.n - 1) },
     morePasses: { stack: "add", says: (a) => alone(`your Highballs activate your train ${times(a.n + 1)}, not once`), worth: (a) => a.n * ONE_MORE },
     mirror: { stack: "add", says: mirrorSays, worth: (a) => a.n * ONE_MORE },
+    // 24 December 2026: the words of the order for Dead Ringers. It is worth the dead carriages a deck that takes it has standing: one or two.
+    deadMirror: { stack: "any", says: (a) => alone(`each dead carriage does what the carriage ahead of it does${a.better === true ? ", as if upgraded" : ""}`), worth: (a) => (a.better === true ? 2 : 1.5) * ONE_MORE },
     tuned: { stack: "any", says: tunedSays, worth: (a) => (howMany(a.who) * ONE_MORE) / 2 },
     boxcars: {
       stack: "add",

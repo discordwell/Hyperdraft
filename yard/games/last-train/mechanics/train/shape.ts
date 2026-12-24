@@ -130,7 +130,7 @@ const ACT: { readonly [K in Exclude<ActKind, "while">]: Fields<FieldsOf<Act, "do
   throw: { n: SOME, to: opt(oneOf("hand")) },
   drawTo: { n: SOME },
   shuffle: {},
-  couple: { from: oneOf("draw", "discard", "lost", "hand"), n: must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1)), times: opt(SOME) },
+  couple: { from: oneOf("draw", "discard", "lost", "hand", "cinder"), n: must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1)), times: opt(SOME) },
   change: { less: opt(SOME) },
   return: { who: oneOf("self", "heard"), to: oneOf("hand", "train"), free: opt(oneOf("couple", "both")) },
   next: { ...COUNT, what: oneOf("draw", "energy", "block", "passes") },
@@ -153,7 +153,7 @@ const HOLD: { readonly [W in StandingName]: Fields<FieldsOf<Standing, "what", W>
   softer: N, holds: N, carHolds: N,
   takesAll: { to: opt(oneOf("hand")) }, saves: { rest: opt(YES) },
   safe: WHO, tuned: WHO, twice: WHO, fireproof: WHO,
-  keepHand: NONE, sharedHerd: NONE, swingLay: { less: opt(must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1))) }, carriesOn: { who: oneOf("ahead", "allAhead") }, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE, freeBack: NONE, noHand: NONE, moves: { activate: opt(SOME) },
+  keepHand: NONE, sharedHerd: NONE, swingLay: { less: opt(must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1))) }, carriesOn: { who: oneOf("ahead", "allAhead") }, deadMirror: { better: opt(YES) }, cowsGive: { who: opt(oneOf("ahead")) }, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE, freeBack: NONE, noHand: NONE, moves: { activate: opt(SOME) },
   handBack: N, oweHealth: N, playCinders: N, cheaper: N, comesBack: { n: NUM }, laidTimes: N, bothLines: N, alightTimes: N, burnLate: N, spareFires: N, startPasses: { n: EVERY }, morePasses: N, mirror: N, hitsMore: N, cowsCount: N, dragSlips: N,
   moreCars: { n: SIGNED }, boxcars: N, highballCost: { n: NUM }, fewerCinders: N, softCinders: { n: NUM },
   moreDraw: { n: SIGNED, from: opt(SOME) }, moreEnergy: { n: SIGNED, from: opt(SOME) },
@@ -219,6 +219,7 @@ function misplaced(a: Act, w: Where): string | null {
   const activates = a.do === "activate" || a.do === "highball" || a.do === "playLine" || (a.do === "swap" && a.activate === true);
   // What a carriage or a fitting does as it hears activates nothing (language.ts, a listener): its own hit or Heat would set it off for ever.
   if ((activates || a.do === "couple") && w.under !== null && !w.under.every((h) => MAY_ACTIVATE.includes(h) || (a.do === "couple" && h === "turnStart"))) return `a ${a.do} under an on that hears ${w.under.join(" or ")}: an answer activates carriages only as it hears ${MAY_ACTIVATE.join(", ")}`;
+  if (a.do === "couple" && a.from === "cinder" && (typeof a.n !== "number" || "times" in a)) return "a couple of new Cinders that says all or times: it is so many, and each does once what the back carriage does";
   if (a.do === "change" && w.face !== "played") return `a change on ${w.face === "coupled" ? "a Couple side" : "a fitting"}: the train would come off with each pass`;
   if (a.do === "change" && w.under !== null) return "a change under an on: the train comes off as the card is played, and by no answer";
   if (a.do === "on" && a.by !== undefined && !hearsOf(a).every((h) => h === "lost")) return `an on that hears ${hearsOf(a).join(" or ")} by ${a.by}: only a carriage lost is lost by something`;

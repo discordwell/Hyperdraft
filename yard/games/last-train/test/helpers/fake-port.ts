@@ -325,6 +325,7 @@ export function fakePort(f: FakeFight): TrainPort {
       f.log.push({ e: "foeHit", foe, n, flags: [...flags], lost });
       return lost;
     },
+    newCinder: () => cinders(1)[0]!,
     hire: () => {
       f.cards.set(++made, { key: HIRED, tier: 0, cinder: false });
       return made;

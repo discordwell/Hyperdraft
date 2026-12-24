@@ -143,6 +143,19 @@ export const HERD_CARDS = {
     ],
     own: { coupled: "Deal {hit} damage. Whenever you draw an extra card, a cow climbs aboard." },
   },
+  // 24 December 2026, the words of the order for the card.
+  cowpower: {
+    name: "Cowpower", rarity: "uncommon", cost: [1, 1], paint: "pink",
+    played: [
+      [{ do: "while", what: "cowsGive", till: "turnEnd" }, { do: "cows", who: "front", n: 2 }, { do: "activate", who: "front" }],
+      [{ do: "while", what: "cowsGive", till: "turnEnd" }, { do: "cows", who: "front", n: 4 }, { do: "activate", who: "front" }],
+    ],
+    coupled: [
+      [{ do: "while", what: "cowsGive", who: "ahead" }],
+      [{ do: "while", what: "cowsGive" }],
+    ],
+    own: { played: "This turn, cows add to Heat and cards too. {cows|cows} climb aboard your front carriage, and it activates." },
+  },
   mad_cow: {
     name: "Mad Cow", rarity: "rare", cost: [2, 2], paint: "azure",
     played: [

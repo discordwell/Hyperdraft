@@ -829,6 +829,8 @@ export type TrainPort = {
   readonly hers: (uid: number) => boolean;
   /** Makes one card of a kind for this fight, in the hand, or out of the fight's piles at once where the hand is full; its uid, or null where the port deals none (value.ts). */
   readonly newCard: (key: string) => number | null;
+  /** A new Cinder for this fight, in no pile yet: whoever asks couples it at once. */
+  readonly newCinder: () => number;
   /** A new card for this fight, in no pile yet, for a foe that joins the train (content/keys.ts `HIRED`); null where none can be made (value.ts). */
   readonly hire: () => number | null;
   readonly gainEnergy: (n: number) => void;

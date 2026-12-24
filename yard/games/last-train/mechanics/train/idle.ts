@@ -13,6 +13,7 @@ import type { Act, ActOf, Tally, TrainCtx } from "../types.ts";
 import type { Doing } from "./acts.ts";
 import { leftOften, playCard, tally } from "./acts.ts";
 import { aimsAtTarget, doneAsPlayed } from "./cards.ts";
+import { behindBack } from "./couple.ts";
 import { laysCounted } from "./lays.ts";
 import { emptyPlaces } from "./places.ts";
 import { ctxOf, trainIn } from "./port.ts";
@@ -36,6 +37,7 @@ const none = (ctx: TrainCtx, d: Doing, of: Tally | undefined): string | null => 
 
 /** Why the cards a `couple` takes are not there, or have no room. */
 function noneToCouple(ctx: TrainCtx, from: ActOf<"couple">["from"]): string | null {
+  if (from === "cinder") return behindBack(ctx) === null ? "No carriage is coupled yet" : "No empty place is behind your back carriage";
   if (emptyPlaces(ctx.s).every((f) => ctx.s.laid.some((l) => l.flatcar === f))) return "No carriage is empty";
   if (from === "discard") return "Your discard pile is empty";
   if (from === "lost") return ctx.s.fight.gone.length === 0 ? "No carriage has been destroyed this fight" : null;

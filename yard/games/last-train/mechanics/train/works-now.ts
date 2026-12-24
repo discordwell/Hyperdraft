@@ -13,7 +13,7 @@ import type { EncSim, EnemyDef, EnemyUid, Game, GameState } from "../../../../pa
 import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, enemyDef, intentHidden, redrawPiles } from "../../../../packages/core/src/index.ts";
 import type { EndStep, TrainCtx, Whistle } from "../types.ts";
 import { TRAIN } from "../types.ts";
-import { amount } from "./acts.ts";
+import { amount, cowsGiving } from "./acts.ts";
 import { foeWordOf } from "./foe-words/table.ts";
 import { carFlag } from "./hits.ts";
 import { holding } from "./holds.ts";
@@ -48,7 +48,7 @@ export function watchWorks(ctx: TrainCtx, told: Told, activated?: (card: number)
         return does();
       }
       if (a.do === "draw" || a.do === "energy") {
-        const n = amount(ctx, d, a);
+        const n = amount(ctx, d, a, a.do === "draw" ? cowsGiving(ctx, d) : 0);
         if (n > 0) told(card, a.do, [n]);
         return does();
       }

@@ -15,12 +15,13 @@ import { at, carNamed, flatActs } from "../types.ts";
 import type { Doing } from "./acts.ts";
 import { fromOf, playCard } from "./acts.ts";
 import { staysWith } from "./carry.ts";
+import { behindBack } from "./couple.ts";
 import { aimsAtTarget, doneAsPlayed } from "./cards.ts";
 import { lay, moveCarriage, moveProblem } from "./lays.ts";
 import { carsAimed, ctxOf, trainIn } from "./port.ts";
 import { playsDone } from "./family/play.ts";
 import { holding, holdsNow } from "./holds.ts";
-import { dataOfCard, isBoxcar, sideOf } from "./side.ts";
+import { dataOfCard, deadMirror, isBoxcar, sideOf } from "./side.ts";
 import { foesOf } from "./strike.ts";
 import { noHandNext, passesNext } from "./turn.ts";
 import { whistle } from "./whistle.ts";
@@ -97,9 +98,14 @@ function changed(act: Act, was: Look, now: Look, uid: number): boolean {
   );
 }
 
-/** The cards on the carriages an act is about and leaves as they are: the one it copies, those something then holds of, and those that would stay for the next fight. */
+/** The cards on the carriages an act is about and leaves as they are: the one it copies, those something then holds of, those that would stay for the next fight, and the dead ones that would work. */
 function names(ctx: TrainCtx, act: Act, d: Doing): number[] {
-  const who = act.do === "copy" || act.do === "carry" || (act.do === "while" && "who" in act) ? act.who : null;
+  if (act.do === "couple" && act.from === "cinder") return behindBack(ctx)?.places.length ? [behindBack(ctx)!.back] : [];
+  // A dead one behind Dead Ringers has its side, and is about nobody by it.
+  if (act.do === "while" && act.what === "deadMirror") return d.at.face !== "coupled" || dataOfCard(ctx, d.at.card) === null ? [] : Object.values(ctx.s.cars).filter((uid) => dataOfCard(ctx, uid) === null && sideOf(ctx, uid) !== null);
+  // Cows that add to every carriage's Heat and cards do so where there are any.
+  if (act.do === "while" && act.what === "cowsGive" && act.who === undefined) return d.at.face === "coupled" ? carriages(ctx, "cowed", fromOf(d)).map((f) => ctx.s.cars[at(f)]!) : [];
+  const who = act.do === "copy" || act.do === "carry" || (act.do === "while" && "who" in act) ? (act.who ?? null) : null;
   if (act.do === "while" && act.what === "carriesOn" && d.at.face === "coupled") return [...staysWith(ctx, act.who, d.at)];
   const all = who === null ? [] : carriages(ctx, who, fromOf(d)).map((f) => ctx.s.cars[at(f)]!);
   if (act.do === "copy") return all.filter((uid) => !isBoxcar(ctx, uid));
@@ -165,9 +171,10 @@ export function marksOf(ctx: TrainCtx, card: number, on: number | null, target: 
   if (on === null) playCard(ctx, card, target);
   else {
     lay(ctx, { card, flatcar: on });
-    // One that does what the one ahead of it does is about that one, whatever that is.
+    // One that does what the one ahead of it does is about that one, whatever that is; so is a Cinder among Dead Ringers.
     const c = dataOfCard(ctx, card);
-    const ahead = c?.data.coupled[c.tier].some((a) => a.do === "while" && a.what === "mirror") === true ? carNamed(Object.keys(loadedCars(ctx)).map(Number), "ahead", on) : null;
+    const mirrors = c === null ? deadMirror({ ...ctx, s: { ...s, cars: { ...loadedCars(ctx) } } }) !== null : c.data.coupled[c.tier].some((a) => a.do === "while" && a.what === "mirror");
+    const ahead = mirrors ? carNamed(Object.keys(loadedCars(ctx)).map(Number), "ahead", on) : null;
     if (ahead !== null) cards.add(loadedCars(ctx)[at(ahead)]!);
     whistle(ctx, { lays: [], lever: "end" });
   }

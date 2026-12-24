@@ -12,9 +12,9 @@
 import type { ActOf, By, Drew, TrainCtx } from "../../types.ts";
 import { SCALE_COUNTS, at, countOf } from "../../types.ts";
 import type { Doing } from "../acts.ts";
-import { amount, cowsOf, doAll } from "../acts.ts";
-import { costsLessNow, couple, settleIn, stand } from "../couple.ts";
-import { counted, inner, withCows } from "../face.ts";
+import { amount, cowsGiving, cowsOf, doAll } from "../acts.ts";
+import { cindersRide, costsLessNow, couple, settleIn, stand } from "../couple.ts";
+import { counted, cowsGive, inner, withCows } from "../face.ts";
 import { isBottle } from "../foe-words/bottles.ts";
 import { happens, hear, tallied } from "../hear.ts";
 import { isBack, laysCounted } from "../lays.ts";
@@ -125,6 +125,7 @@ export const inPile = (ctx: TrainCtx, card: number): boolean => ctx.port.discard
 function couples(ctx: TrainCtx, a: ActOf<"couple">, d: Doing): void {
   const { s, port, t } = ctx;
   laysCounted(ctx);
+  if (a.from === "cinder") return cindersRide(ctx, a.n, d.chain);
   // As a turn starts none activates: its pass is about to come to it.
   const fires = d.chain.how === "run" || !t.firesAtCoupling ? 0 : (a.times ?? 1);
   /** One card couples; false where it can't, for the fight is over or no carriage is empty. */
@@ -229,14 +230,16 @@ function promises(ctx: TrainCtx, a: ActOf<"next">, d: Doing): void {
     next.passes = Math.max(next.passes ?? 1, amount(ctx, d, a));
     return;
   }
-  const n = amount(ctx, d, a, a.what === "block" ? cowsOf(ctx, d) : 0);
+  const n = amount(ctx, d, a, a.what === "block" ? cowsOf(ctx, d) : a.what === "draw" ? cowsGiving(ctx, d) : 0);
   if (n <= 0) return;
   next[a.what] += n;
   if (turn.lineup !== null) ctx.port.emit(LATER[a.what], n);
 }
 
-/** What a `couple` says: where the cards come from, and the empty carriages they couple on. */
+/** What a `couple` says: where the cards come from, and the empty carriages they couple on; of new Cinders, what they do. */
 function coupleSays(a: ActOf<"couple">): Part {
+  // 24 December 2026: the words of the order for Dead Ringers.
+  if (a.from === "cinder") return alone(`couple ${a.n === 1 ? "a new Cinder" : `${a.n} new Cinders`} behind your back carriage`, `${a.n === 1 ? "it" : "each"} does once what that carriage does`);
   const one = a.n === 1;
   const on = one ? "an empty carriage" : "empty carriages";
   const some = (which: string): string => (a.n === "all" ? "every card" : one ? `the ${which} card` : `the ${which} ${a.n} cards`);
@@ -263,12 +266,12 @@ export const HAND: Family<
 > = {
   acts: {
     draw: {
-      does: (ctx, a, d: Doing) => void drawCards(ctx, amount(ctx, d, a), d.chain),
+      does: (ctx, a, d: Doing) => void drawCards(ctx, amount(ctx, d, a, cowsGiving(ctx, d)), d.chain),
       // 2026-12-13, LN216: one card is "a card", as the owner's Salvage Crew says it.
       says: (a, w, prev) => {
         // The hand has just been thrown away, card for card: "draw that many cards and 2 more".
         if (a.per === "took" && a.n === 1 && a.every === undefined && prev?.do === "discard" && prev.what === "hand") return alone(`draw that many cards${a.plus === undefined ? "" : ` and ${a.plus} more`}`);
-        return counted(a, w, (n) => `draw ${cards(n)}`);
+        return counted(cowsGive(a, w), w, (n) => `draw ${cards(n)}`);
       },
       worth: (a, v) => v.count(a) * PRICE.draw,
     },
@@ -322,7 +325,8 @@ export const HAND: Family<
       does: couples,
       says: coupleSays,
       // Each is a card laid for nothing: an activation or more now, and one in each pass to come.
-      worth: (a) => Math.min(a.n === "all" ? ROOM : a.n, ROOM) * ONE_MORE * (1 + (a.times ?? 1)),
+      // A new Cinder does what the back carriage does once, and then stands there for a hit or for Drag.
+      worth: (a) => (a.from === "cinder" ? a.n * ONE_MORE * 1.2 : Math.min(a.n === "all" ? ROOM : a.n, ROOM) * ONE_MORE * (1 + (a.times ?? 1))),
     },
     change: {
       does: changes,
@@ -347,7 +351,7 @@ export const HAND: Family<
         if (a.what === "noHand") return alone("next turn you draw no hand");
         if (a.what === "passes") return alone(`next turn your train makes ${numberWord(a.n)} passes`);
         const { what } = a;
-        const said = counted(what === "block" ? withCows(a, w) : a, w, (n) => (what === "draw" ? `draw ${n} more ${n === 1 ? "card" : "cards"} next turn` : `gain ${n} more ${what === "block" ? "Block" : "energy"} next turn`));
+        const said = counted(what === "block" ? withCows(a, w) : what === "draw" ? cowsGive(a, w) : a, w, (n) => (what === "draw" ? `draw ${n} more ${n === 1 ? "card" : "cards"} next turn` : `gain ${n} more ${what === "block" ? "Block" : "energy"} next turn`));
         return said.alone ? said : alone(said.clause);
       },
       // Tomorrow's is worth a little less than today's. A pass missed is one activation of each carriage.

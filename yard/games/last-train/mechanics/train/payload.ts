@@ -26,7 +26,7 @@ import { besideNow } from "./foe-words/beside.ts";
 import { holding, holdsNow } from "./holds.ts";
 import type { Namer } from "./lays.ts";
 import { laysCost, openFlatcars, placeProblem } from "./lays.ts";
-import { dataOfCard } from "./side.ts";
+import { sideOf } from "./side.ts";
 import { whistle } from "./whistle.ts";
 
 /** Each notch of the lever as a payload ends. */
@@ -229,13 +229,14 @@ export function whistleGrow(ctx: TrainCtx, payload: string): string[] {
  */
 export type WhistlePrice = { readonly energy: number; readonly cinders: number | null };
 
-/** The cars a highball after these lays runs: every coupled car and each laid one that is no dead carriage, none a foe stands on and none told to sit the next pass out. */
+/** The cars a highball after these lays runs: every coupled car and each laid one that does anything there (a dead carriage does among Dead Ringers), none a foe stands on and none told to sit the next pass out. */
 function highballCars(ctx: TrainCtx, lays: readonly Lay[]): number {
   const laid = new Map([...ctx.s.laid, ...lays].map((l) => [l.flatcar, l.card]));
+  const then: TrainCtx = { ...ctx, s: { ...ctx.s, cars: { ...ctx.s.cars, ...Object.fromEntries([...laid].map(([f, card]) => [at(f), card])) } } };
   let n = 0;
   for (let f = 1; f <= Math.max(ctx.s.flatcars, ...Object.keys(ctx.s.cars).map(Number)); f++) {
     const uid = laid.get(f) ?? ctx.s.cars[at(f)];
-    if (uid === undefined || dataOfCard(ctx, uid) === null || ctx.s.resting.includes(uid)) continue;
+    if (uid === undefined || sideOf(then, uid) === null || ctx.s.resting.includes(uid)) continue;
     const boarder = ctx.s.boarders[at(f)];
     if (boarder !== undefined && ctx.port.foes().some((x) => x.uid === boarder) && !holdsNow(ctx, "worksBoarded")) continue;
     n++;

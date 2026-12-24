@@ -5,13 +5,14 @@
 //
 // - Where a hit lands: a Play side's on the card's target while it stands; a car's and a fitting's where the train aims
 //   (`aim.ts`), read again at each hit, so a second hit goes on to the next foe once the first fells one.
-// - Cows aboard add 1 each to every damage and Block number a Couple side prints, each time it is dealt or gained.
+// - Cows aboard add 1 each to every damage and Block number a Couple side prints, each time it is dealt or gained; and to its
+//   Heat and its cards where something has them do so (`cowsGiving`).
 // - Every act stops once the fight is over, but one that outlives a fight just won (rows.ts `outlives`).
 
 import type { Act, ActOf, Cond, Count, Hold, Listen, Share, Tally, TrainCtx } from "../types.ts";
 import type { About } from "./hear.ts";
 import { hear, tallied } from "./hear.ts";
-import { cowsAboard, holding, holdsNow } from "./holds.ts";
+import { cowsAboard, held, holding, holdsNow } from "./holds.ts";
 import type { Fell } from "./hire.ts";
 import type { Chain } from "./run.ts";
 import { newChain } from "./run.ts";
@@ -23,7 +24,7 @@ import { laysCounted, readsLays } from "./lays.ts";
 import { dataOfCard } from "./side.ts";
 import { actRow, tallyRow } from "./table.ts";
 import type { From } from "./who.ts";
-import { flatcarOf } from "./who.ts";
+import { carriages, flatcarOf } from "./who.ts";
 
 /**
  * Where an act is done: a Play side (its card and target, none for what it left to hear later); a Couple side (its card,
@@ -116,7 +117,7 @@ export function tally(ctx: TrainCtx, d: Doing, of: Tally): number {
   return capped(tallyRow(of).reads(ctx, d));
 }
 
-/** A `Count` as it stands now. `cows`: what each number it prints is more by, where it is damage or Block. */
+/** A `Count` as it stands now. `cows`: what each number it prints is more by, where cows add to it: damage and Block, and with a `cowsGive` Heat and cards. */
 export function amount(ctx: TrainCtx, d: Doing, c: Count, cows = 0): number {
   let n = c.n + cows;
   if (c.per !== undefined) {
@@ -146,6 +147,14 @@ export function cowsFor(ctx: TrainCtx, card: number): number {
 export function cowsOf(ctx: TrainCtx, d: Doing): number {
   return d.at.face === "coupled" ? cowsFor(ctx, d.at.card) : 0;
 }
+
+/** What the cows add to the Heat and the cards of the side under way: as much as to its damage, where something has them do so for its carriage (language.ts `cowsGive`). */
+export function cowsGiving(ctx: TrainCtx, d: Doing): number {
+  return d.at.face === "coupled" && cowsGiveOn(ctx, flatcarOf(ctx, d.at.card) ?? d.at.flatcar) ? cowsFor(ctx, d.at.card) : 0;
+}
+
+/** Whether something has the cows aboard the carriage on this place add to its Heat and its cards. */
+export const cowsGiveOn = (ctx: TrainCtx, flatcar: number): boolean => held(ctx, "cowsGive").some((h) => h.rule.who === undefined || carriages(ctx, h.rule.who, h).includes(flatcar));
 
 /** The place an act's names are read from: the car's that does it, none for a card played or a fitting. */
 export const fromOf = (d: Doing): From => ({ flatcar: d.at.face === "coupled" ? d.at.flatcar : null, card: d.at.face === "coupled" ? d.at.card : null, heard: d.about?.flatcar ?? null });

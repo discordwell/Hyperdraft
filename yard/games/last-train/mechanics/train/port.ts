@@ -325,6 +325,7 @@ export function portOf(es: EncSim): TrainPort {
       toExhausted(es, uid);
       return uid;
     },
+    newCinder: () => newCard(cardDef(es.game.content, CINDER), 0),
     hire: () => newCard(cardDef(es.game.content, card(HIRED)), 0),
     gainEnergy: (n) => energy(Math.max(0, n)),
     spendEnergy: (n) => energy(-Math.min(es.enc.player.energy, Math.max(0, n))),
