@@ -77,7 +77,7 @@ const MOVES_BY: { readonly [K in Now]?: FoeSign["kind"] } = { lit: "lamp", raise
 /** What a foe is doing there once `done` has happened: a lamp's light and a shield's shade go with it, and a pick, a bite and a stone are gone once they have struck or broken. */
 const nowAfter = (course: Parameters<typeof signsNow>[0], done: readonly FoeSign[]): readonly Sign[] =>
   signsNow({ blocks: course.blocks, foes: course.foes.filter((f) => f.ask !== "hallminer") }).flatMap((s) => {
-    if (done.some((d) => (s.kind !== "lit" && s.kind !== "raised" && saidThere(s, d)) || ((s.kind === "covers" ? d.kind === "lowers" : s.kind === "shaded" && d.kind === "trips") && d.foe === s.foe))) return [];
+    if (done.some((d) => (s.kind !== "lit" && s.kind !== "raised" && saidThere(s, d)) || (s.kind === "covers" && d.kind === "lowers" && d.foe === s.foe))) return [];
     const by = MOVES_BY[s.kind as Now];
     const moved = by === undefined ? undefined : done.findLast((d) => d.kind === by && d.foe === s.foe);
     return [moved === undefined ? s : { ...s, on: moved.on }];
@@ -170,8 +170,9 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   // The King's house (2026-12-24): what a foot strikes for has a place of its own at the block's foot (`Foot`), beside what stands there.
   stomps: { as: "ground", glyph: "foot", title: "A foot comes down here", rank: 88 },
   shaded: { as: "ground", glyph: "foot", title: "Under a foot", rank: 28 },
-  // On what holds the foot, and on him.
-  trips: { as: "tag", glyph: "topples", title: "It falls over", rank: 87, good: true },
+  // On what holds the foot, which her green on its number says, and on him.
+  trips: { as: "ground", glyph: "foot", title: "A wall holds the foot", rank: 87, good: true },
+  falls: { as: "tag", glyph: "topples", title: "It falls over", rank: 87, good: true },
   sheds: { as: "ground", glyph: "wall", title: "A piece of it falls here", rank: 46, good: true },
   sets: { as: "ground", glyph: "broken", title: "His staff breaks this open next", rank: 8 },
   cracked: { as: "ground", glyph: "broken", title: "Under this block", rank: 28 },
@@ -257,7 +258,6 @@ export function signsOn(signs: readonly Sign[]): SignsOn {
     if (lookOf(s).as === "range") range.push(s);
     else if ("block" in s.on) {
       put(maps.block, s.on.block, s);
-      if (s.kind === "trips") put(maps.foe, s.foe, s);
     }
     else if ("card" in s.on) put(maps.card, s.on.card, s);
     else if ("light" in s.on) {
@@ -516,13 +516,12 @@ function Slab(props: { readonly sign: Sign; readonly picked: Picked; readonly co
 }
 /**
  * A block in the shadow of The King's house (2026-12-24): dark from above, over whatever lies on it, with what the foot
- * strikes for at its foot; struck out in her green where a wall there holds it, and with no number where the foot does not come.
+ * strikes for at its foot, struck out in her green where a wall there holds it.
  */
 function Foot(props: { readonly at: number; readonly signs: readonly Sign[]; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
-  const { signs, phone } = props, falls = signs.find((s) => s.kind === "stomps"), held = signs.some((s) => s.kind === "trips"), rests = falls === undefined && !held;
-  const ink = held ? INK.moss : INK.coal, rim = phone ? 2 : 4;
+  const { signs, phone } = props, falls = signs.find((s) => s.kind === "stomps"), held = signs.some((s) => s.kind === "trips");
   return (
-    <span data-foot={held ? "held" : rests ? "rests" : "falls"} data-over={props.at} aria-hidden="true" style={{ ...place(cellAt(props.course, props.at)), boxSizing: "border-box", borderRadius: 6, background: `linear-gradient(${INK.coal}, transparent 78%)`, boxShadow: `0 0 0 ${rests ? rim / 2 : rim}px ${ink}`, opacity: 1, zIndex: phone ? OVER_HAND : 3, pointerEvents: "none" }}>
+    <span data-foot={held ? "held" : "falls"} data-over={props.at} aria-hidden="true" style={{ ...place(cellAt(props.course, props.at)), boxSizing: "border-box", borderRadius: 6, background: `linear-gradient(${INK.coal}, transparent 78%)`, boxShadow: `0 0 0 ${phone ? 2 : 4}px ${held ? INK.moss : INK.coal}`, zIndex: phone ? OVER_HAND : 3, pointerEvents: "none" }}>
       {falls !== undefined && <SignTag sign={held ? { ...falls, kind: "holds" } : falls} struck={held} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 20 : 62}%)` }} />}
     </span>
   );

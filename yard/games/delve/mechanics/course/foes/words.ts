@@ -96,7 +96,9 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "stomps":
       return `${foe}'s house steps on ${at}${for_}.`;
     case "trips":
-      return `${s.by === undefined ? "The shield" : thing(s.by)} on ${at} holds the foot, and ${foe}'s house falls over.`;
+      return `${s.by === undefined ? "The shield" : thing(s.by)} on ${at} holds the foot.`;
+    case "falls":
+      return `${foe}'s house falls over.`;
     case "sheds":
       return `A piece of ${foe}'s house falls on ${at} and stands there as a wall with ${n} health.`;
     case "nears":

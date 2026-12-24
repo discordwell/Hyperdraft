@@ -51,10 +51,10 @@ describe("the King in his walking house", () => {
     expect(me(f, turn.next)).toMatchObject({ at: 1, next: 3, n: weighs(1) });
   });
 
-  it("a wall under the left foot that has more health holds it: the right foot does not come, the house lies a turn, and gets up", () => {
+  it("a wall under the left foot that has more health holds it: the right foot still strikes, and then the house falls over, lies a turn and gets up", () => {
     const f = fight([{ stands: { kind: "wall", health: 40 } }]), turn = asShown(f);
     const left = stands(turn.next)[0]![1]!;
-    expect([kinds(turn), turn.lost, left > 0]).toEqual([[["stomps", 1, weighs(0)], ["trips", 1, null]], 0, true]);
+    expect([kinds(turn), turn.lost, left > 0]).toEqual([[["stomps", 1, weighs(0)], ["trips", 1, null], ["stomps", 3, weighs(0)], ["falls", null, null]], weighs(0), true]);
     expect([me(f, turn.next)?.down, me(f, turn.next)?.at]).toEqual([true, undefined]);
     const lying = asShown(nextTurn(f, turn.next, []));
     expect([lying.signs, lying.lost]).toEqual([[], 0]);
@@ -65,8 +65,13 @@ describe("the King in his walking house", () => {
 
   it("a wall under the right foot holds that one, and the left one has struck her: a wall meets only the foot that comes down on it", () => {
     const f = fight([null, { stands: { kind: "wall", health: 90 } }, { stands: { kind: "wall", health: 40 } }]), turn = asShown(f);
-    expect([kinds(turn).map(([kind, at]) => [kind, at]), turn.lost]).toEqual([[["stomps", 1], ["stomps", 3], ["trips", 3]], weighs(0)]);
+    expect([kinds(turn).map(([kind, at]) => [kind, at]), turn.lost]).toEqual([[["stomps", 1], ["stomps", 3], ["trips", 3], ["falls", null]], weighs(0)]);
     expect([me(f, turn.next)?.down, stands(turn.next)[0]![1]! >= 90]).toEqual([true, true]);
+  });
+
+  it("a wall under each foot spares her both", () => {
+    const wall = { stands: { kind: "wall", health: 40 } } as const, f = fight([wall, null, wall]), turn = asShown(f);
+    expect([kinds(turn).map(([kind, at]) => [kind, at]), turn.lost, me(f, turn.next)?.down]).toEqual([[["stomps", 1], ["trips", 1], ["stomps", 3], ["trips", 3], ["falls", null]], 0, true]);
   });
 
   it("a wall it breaks takes its health off the step, and the rest goes on to her; exactly as much is no hold", () => {
@@ -97,11 +102,11 @@ describe("the King in his walking house", () => {
     const to = (left: number) => (es: EncSim): void => void (es.enc.enemies[0]!.hp = left);
     const top = HOUSE.hp[HARD], notch = (i: number): number => Math.floor((top * (HOUSE.parts - i)) / HOUSE.parts) + 1;
     const one = fight(["pick"], { before: to(notch(1)) }), turn = asShown(one);
-    expect(kinds(turn)).toEqual([["sheds", 3, PIECE], ["stomps", 1, weighs(0)], ["stomps", 3, weighs(0)], ["trips", 3, null]]);
+    expect(kinds(turn)).toEqual([["sheds", 3, PIECE], ["stomps", 1, weighs(0)], ["stomps", 3, weighs(0)], ["trips", 3, null], ["falls", null, null]]);
     expect(stands(turn.next)).toEqual([[2, PIECE - weighs(0)]]);
     // Down to its last quarter in one Work: three pieces.
     const three = asShown(fight([null, "pick"], { before: to(60) }));
-    expect(kinds(three)).toEqual([["sheds", 3, PIECE], ["sheds", 1, PIECE], ["sheds", 5, PIECE], ["stomps", 1, weighs(0)], ["trips", 1, null]]);
+    expect(kinds(three)).toEqual([["sheds", 3, PIECE], ["sheds", 1, PIECE], ["sheds", 5, PIECE], ["stomps", 1, weighs(0)], ["trips", 1, null], ["stomps", 3, weighs(0)], ["trips", 3, null], ["falls", null, null]]);
     expect(courseIn(three.next, game).pieces).toEqual(Object.fromEntries(stands(three.next).map((_, i) => [courseIn(three.next, game).built[i]!.uid, [1, 0, 2][i]])));
   });
 
@@ -115,13 +120,13 @@ describe("the King in his walking house", () => {
 
   it("a notch its Cracks take it past drops a piece before the feet come down", () => {
     const f = fight([], { before: (es) => void Object.assign(es.enc.enemies[0]!, { hp: Math.floor((HOUSE.hp[HARD] * 3) / 4) + 3, statuses: { [CRACKS]: 5 } }) });
-    expect(kinds(asShown(f)).map(([kind]) => kind)).toEqual(["sheds", "stomps", "stomps", "trips"]);
+    expect(kinds(asShown(f)).map(([kind]) => kind)).toEqual(["sheds", "stomps", "stomps", "trips", "falls"]);
   });
 
-  it("the shield-bearer's shield holds the first step, and no later one; the bucket keeps its menders off as it gets up", () => {
+  it("the shield-bearer's shield holds the first foot, and no later one; the bucket keeps its menders off as it gets up", () => {
     const has = (piece: "warmth" | "dew") => (es: EncSim): void => void es.run.flags.push(KIT[piece]);
     const first = fight([], { before: has("warmth") }), held = asShown(first);
-    expect([kinds(held), held.lost, me(first, held.next)?.down]).toEqual([[["trips", 1, null]], 0, true]);
+    expect([kinds(held), held.lost, me(first, held.next)?.down]).toEqual([[["trips", 1, null], ["stomps", 3, weighs(0)], ["falls", null, null]], weighs(0), true]);
     expect(asShown(fight([], { k: 1, before: has("warmth") })).lost).toBe(2 * weighs(1));
     const up = (bucket: boolean): number => {
       const f = foeFight([{ key: "kinghouse", move: "Get Up" }], [], { len: 5, hard: true, lit: true, before: (es, c) => {

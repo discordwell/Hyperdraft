@@ -2,8 +2,9 @@
 // built into one that walks. In her whole turn two of her blocks lie in the shadow of its feet (`FoeState.at` the left
 // foot's, `next` the right one's), and what each strikes for is known (`n`). Her Work runs first; then the feet come down,
 // left and right. A foot comes from above: it meets what stands on its block, then her Guard, and no wall that stands
-// anywhere else. One rule carries the fight: a wall that still stands under a foot makes the house fall over. So she lays
-// there what is done before the foot comes, sets what is meant to stand somewhere else, or stacks a wall there on purpose.
+// anywhere else. One rule carries the fight: a wall that still stands under a foot makes the house fall over once both are
+// down. So she lays there what is done before the foot comes, sets what is meant to stand somewhere else, or stacks a wall
+// there on purpose; one wall trips it, and two spare her the other foot as well.
 //
 // It walks one block further with each turn of steps, and each is heavier than the last, so a long fight needs a taller
 // wall. At each notch of its health a piece falls off onto her blocks and stands there as a wall, so a deck with no walls
@@ -38,7 +39,7 @@ function looms(x: FoeCtx): void {
 const under = (c: CourseState, block: number): Built | undefined => c.built.find((b) => onCourse(b) && b.at <= block && block < b.at + b.width);
 const isWall = (x: FoeCtx, b: Built): boolean => b.health > 0 && x.data(b.card).wall !== undefined;
 
-/** One foot comes down on a block, on what stands there first; what that can't take goes on to her and meets her Guard alone. True where a wall holds it, and the house falls over. */
+/** One foot comes down on a block, on what stands there first; what that can't take goes on to her and meets her Guard alone. Whether a wall holds it. */
 function step(x: FoeCtx, block: number): boolean {
   const { c } = x, amount = x.first() ?? 0, n = x.lands(amount);
   const hitsHer = (left?: number): void => x.strike(amount, [], c.built.map((b) => b.uid), left);
@@ -88,13 +89,13 @@ export const kinghouse: Foe = {
   says: (hard, n = HOUSE.step[on(hard)]) => `Each turn it steps on two of your blocks, for ${n} with each foot. If a wall holds a foot, the house falls over and loses its next turn.`,
   more: [
     "The two blocks lie in its shadow through your whole turn, always with one block between them. With each turn of steps it goes one block further, and at the end of your blocks it turns round.",
-    "The left foot comes down first. If a wall holds it, the right one does not come.",
+    "The left foot comes down first, then the right. One wall that holds is enough for the house to fall over, but the other foot still comes down before it does.",
     "A foot strikes what stands on its block. What is no wall is thrown down to the discard pile. A wall takes the step with its health, and holds it if it has more. What it can't take goes on to you.",
     "It comes from above, so your other walls do not meet it. Your Guard does.",
     `Each turn of steps strikes for ${HOUSE.heavier[0]} more than the last, ${HOUSE.heavier[1]} on Hard.`,
     `As it gets up, his menders patch up to ${HOUSE.patch[0]} of its health, ${HOUSE.patch[1]} on Hard, unless you have their bucket.`,
     `Its health bar has ${HOUSE.parts - 1} notches. For each one it has come past as your Work ends, a piece of the house falls off and stands on your blocks as a wall with ${HOUSE.piece[0]} health, ${HOUSE.piece[1]} on Hard: under the right foot, or under the left if something stands there, or else on the last free block.`,
-    "The shield-bearer's shield holds the first step.",
+    "The shield-bearer's shield holds the first foot.",
   ],
   puts: { move: HOUSE_MOVES.rises, says: "It Gets Up after a turn in which something held its foot." },
   // Where it steps is on her own blocks, in the dark as well.
@@ -112,10 +113,13 @@ export const kinghouse: Foe = {
     const { at, next } = x.me;
     if (x.move !== HOUSE_MOVES.step || at === undefined || next === undefined) return;
     const goesOn = (): boolean => x.es.enc.outcome === null && enemyByUid(x.es, x.foe as EnemyUid) !== null;
-    if (stepped(x) === 0 && x.es.run.flags.includes(KIT.warmth)) {
-      x.sign("trips", { block: at });
+    const shield = stepped(x) === 0 && x.es.run.flags.includes(KIT.warmth);
+    if (shield) x.sign("trips", { block: at });
+    const left = shield || step(x, at), right = goesOn() && step(x, next);
+    if (goesOn() && (left || right)) {
+      x.sign("falls", { foe: x.foe });
       x.me.down = true;
-    } else if (step(x, at) || (goesOn() && step(x, next))) x.me.down = true;
+    }
     x.me.own = { ...x.me.own, stepped: stepped(x) + 1 };
     return true;
   },
