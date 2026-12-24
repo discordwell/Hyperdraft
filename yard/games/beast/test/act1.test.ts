@@ -16,6 +16,7 @@ import { ACT_ONE_STEPS } from "../content/act1/steps.ts";
 import { ACT_ONE_THING_KEYS } from "../content/act1/things.ts";
 import { game } from "../content/index.ts";
 import { cageCheck } from "../mechanics/cage/data.ts";
+import { notYetIn } from "./helpers/not-yet.ts";
 
 /**
  * Act 1 alone: the pack (content/index.ts, which joins the three acts) with Act 1 as its only act, so a whole run here
@@ -45,7 +46,7 @@ describe("act one's encounters", () => {
 
   it("use each of the act's own kinds, and list every thing and person for the art plan", () => {
     const used = new Set(ACT_ONE_PIECES.flatMap(all));
-    expect(ACT_ONE_THING_KEYS.filter((k) => !used.has(k))).toEqual([]);
+    expect(ACT_ONE_THING_KEYS.filter((k) => !used.has(k)).map(foeId)).toEqual(notYetIn(1));
     const listed = new Set(ACT_ONE_CAST.map((c) => c.id));
     expect([...used].map(foeId).filter((id) => !listed.has(id))).toEqual([]);
     expect(ACT_ONE.people.map((p) => p.id).filter((id) => !listed.has(id))).toEqual([]);

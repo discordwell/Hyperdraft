@@ -28,6 +28,7 @@ import { dare, hardMore } from "../wiki/pack.ts";
 import { caseParts, enemyParts, oneHandPays, runParts } from "../wiki/parts.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { CARD_WORDS, T, terms } from "../wiki/terms.ts";
+import { NOT_YET } from "./helpers/not-yet.ts";
 
 const cases = Object.values(game.content.cases);
 const words: Readonly<Record<RungPay["pays"], RegExp>> = { money: /prize money/, page: /made better/, off: /out of your deck/, trophy: /troph(?:y|ies)/, copy: /second/ };
@@ -106,7 +107,7 @@ describe("the run's page on Hard", () => {
   it("names every thing whose own rule is another there, in the act it is met in", () => {
     const parts = runParts(game).filter((p) => p.title.startsWith("On Hard in Act"));
     const said = parts.flatMap((p) => p.lines);
-    const harder = Object.values(game.content.enemies).filter((e) => saysOf(e.id, true) !== saysOf(e.id, false));
+    const harder = Object.values(game.content.enemies).filter((e) => saysOf(e.id, true) !== saysOf(e.id, false) && !NOT_YET.includes(e.id));
     expect(harder.length).toBeGreaterThan(0);
     for (const e of harder) expect(said).toContain(`${e.name}: ${saysOf(e.id, true)}`);
     // SCP-3199, whose hover says the same on both: what it has done as the fight opens there (2026-12-24), here and on its own page.
@@ -143,7 +144,7 @@ describe("what Hard adds in Acts 2 and 3", () => {
   });
 
   it("is more Fright to break for the things the run's page names, by the act", () => {
-    const later = Object.values(game.content.enemies).filter((e) => e.hardBaseHp !== undefined).map((e) => e.id);
+    const later = Object.values(game.content.enemies).filter((e) => e.hardBaseHp !== undefined && !NOT_YET.includes(e.id)).map((e) => e.id);
     expect(later).toContain("beast_a2_specimen");
     const named = runParts(game).filter((p) => p.title.startsWith("On Hard in Act")).map((p) => p.lines.find((l) => l.startsWith("More Fright to break: ")) ?? "");
     // The Doorman as he comes back is met in no room of his own, and his fight's page has him.

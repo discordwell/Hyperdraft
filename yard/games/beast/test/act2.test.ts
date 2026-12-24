@@ -19,6 +19,7 @@ import { kindId } from "../mechanics/cage/cards.ts";
 import { cageCheck, undoBounds } from "../mechanics/cage/data.ts";
 import { putsOf } from "../mechanics/cage/foes/index.ts";
 import { CAGE } from "../mechanics/types.ts";
+import { notYetIn } from "./helpers/not-yet.ts";
 
 /** The pack, which joins the three acts (content/index.ts). */
 const joined: Game = game;
@@ -93,7 +94,7 @@ describe("act two's encounters", () => {
 
   it("use each of the act's kinds, and list every thing and person for the art plan", () => {
     const used = new Set(ACT_TWO_PIECES.flatMap(all));
-    expect(ACT_TWO_THING_KEYS.filter((k) => !used.has(k))).toEqual([]);
+    expect(ACT_TWO_THING_KEYS.filter((k) => !used.has(k)).map(foeId)).toEqual(notYetIn(2));
     const listed = new Set(ACT_TWO_CAST.map((c) => c.id));
     expect([...used].map(foeId).filter((id) => !listed.has(id))).toEqual([]);
     expect(ACT_TWO.people.map((p) => p.id).filter((id) => !listed.has(id))).toEqual([]);

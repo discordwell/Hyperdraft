@@ -35,7 +35,7 @@ const HAND: readonly KindKey[] = ["surprise", "surprise", "hello", "duck", "put_
 const REST: readonly KindKey[] = ["air_horn", "put_up_bars", "surprise", "found_you", "duck", "put_up_bars", "hello", "surprise"];
 
 /** The game with one room's things in the place of another's, for the moment a fight is laid: what is laid holds them, and nothing of this game. */
-function held(id: CaseDef["id"], row: readonly string[]): Game {
+export function held(id: CaseDef["id"], row: readonly string[]): Game {
   const { mech: _own, hardWaves: _door, ...room } = game.content.cases[id]!;
   const enemies = row.map((k): EnemySlot => ({ enemy: enemyId(`${PREFIX}${k}`), cast: null, ownStep: null }));
   return { ...game, content: { ...game.content, cases: { ...game.content.cases, [id]: { ...room, enemies, waves: [] } } } };

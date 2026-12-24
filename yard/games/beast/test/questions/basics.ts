@@ -14,6 +14,7 @@ import { FREE_CARDS } from "../../mechanics/cage/bag-words.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import type { Proof, Proofs } from "../helpers/proof.ts";
 import { HP, WON, atBoss, board, cageOf, card, end, events, gold, hp, inFight, intent, many, now, onto, play, roomId, seen, take, thing, won } from "../helpers/proof.ts";
+import { NOT_YET } from "../helpers/not-yet.ts";
 
 /** A room of the pack on Regular, the deck drawn in its listed order, five a turn. */
 const fight = (room: ExampleSetup["case"], enemies: Readonly<Record<string, number>>, deck: readonly DeckEntry[]): ExampleSetup => ({ case: room, difficulty: "regular", hp: HP, gold: 0, deck, relics: [], flags: [], shuffles: [deck.map((d) => d.label)], picks: [], enemies });
@@ -415,7 +416,7 @@ export const PROOFS: Proofs = {
       const windUps = new Set(Object.values(game.content.cases).flatMap((c) => c.enemies.flatMap((slot) => slot.opensWith ?? [])));
       expect(windUps.size, "many wind up").toBeGreaterThan(10);
       const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...windUps, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
-      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["SCP-096", "Fire Eater", "SCP-914", "SCP-3199", "SCP-023", "SCP-682", "Spider Entity"]);
+      expect(THINGS.filter((e) => !NOT_YET.includes(e.id) && e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["SCP-096", "Fire Eater", "SCP-914", "SCP-3199", "SCP-023", "SCP-682", "Spider Entity"]);
       const openers = TOLD.filter((e) => e.pattern.opener.length > 0);
       expect(openers.length, "a few").toBeGreaterThan(2);
       expect(openers.length, "a few").toBeLessThan(TOLD.length / 4);

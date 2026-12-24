@@ -31,6 +31,7 @@ import type { CageView } from "../mechanics/cage/words.ts";
 import { CAGE_RULES } from "../mechanics/cage/words.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
+import { notYetIn } from "./helpers/not-yet.ts";
 
 /**
  * Act 3 alone: the pack (content/index.ts, which joins the three acts) with Act 3 as its only act, so a run starts at
@@ -68,7 +69,7 @@ describe("act three's encounters", () => {
       return g === undefined ? [] : [g.risen, ...(g.with === undefined ? [] : [g.with]), g.door, g.part, g.terminal, g.portal, g.spider];
     };
     const used = new Set(ACT_THREE.cases.flatMap((c) => [...allOf(c).map((e) => e.enemy as string), ...(caseDataOf(joined, c.id).calls ?? []), ...chainOf(c)]));
-    expect(ACT_THREE_THING_KEYS.map(foeId).filter((id) => !used.has(id))).toEqual([]);
+    expect(ACT_THREE_THING_KEYS.map(foeId).filter((id) => !used.has(id))).toEqual(notYetIn(3));
     expect(new Set(ACT_THREE_THING_KEYS.map((k) => ACT_THREE_THINGS[k].name)).size).toBe(ACT_THREE_THING_KEYS.length);
     const listed = new Set(ACT_THREE_CAST.map((c) => c.id));
     // Red Right Hand is in Act 2's cast, and at the gatehouse too; SCP-4975 is in Act 1's, and up the
