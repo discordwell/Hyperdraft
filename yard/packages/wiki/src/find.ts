@@ -13,7 +13,7 @@ import type { Address, AnyEntry, Ask, Entries, SectionId, Turn } from "./entries
 import { SECTION_OF, allEntries, bare } from "./entries.ts";
 
 /** Words that carry nothing of what is asked. */
-const STOP = new Set("a an the and or of to in on at is are was be been am i im me my we you your it its this that these those do does did how what whats why when where which who whom with without for from by as if then than so can could will would should shall may might must have has had get got gets there their they them he she his her about into out up down any some all just only please tell show".split(" "));
+const STOP = new Set("a an the and or of to in on at is are was be been am i im me my we you your it its this that these those do does did how what whats why when where which who whom with without for from by as if then than so can could will would should shall may might must have has had get got gets there their they them he she his her about into out up down any some all just only please tell show make makes give gives".split(" "));
 
 /** That something does not happen: told apart from its opposite, and said in many ways. */
 const NOT = new Set("not no nothing never none cant cannot wont dont doesnt didnt isnt arent wasnt couldnt wouldnt shouldnt havent hasnt aint unable".split(" "));

@@ -1130,6 +1130,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:draw-pile": [
     {
+      id: "a-good-deck",
+      q: "What deck should I build?",
+      a: "One whose cards go together. Four that win: big spins, many free tricks, throw your Block, and one of each kind. Start from the best card or part you're offered early, and leave what doesn't go with it. Hints has the cards for each.",
+      also: ["What is the best deck?", "Best deck", "Best build", "What is a good deck?", "Which deck wins?", "What cards should I take?", "Which cards should I take?", "Which cards are good?", "What are the best cards?", "How do I build a deck?", "What should I build?", "What should my deck look like?", "Good decks"],
+    },
+    {
       id: "what-i-start-with",
       q: "What is in my deck when I start?",
       a: `${numberWord(STARTER.length).replace(/^./, (c) => c.toUpperCase())} cards: ${counted(STARTER)}. On Hard there is a ${game.content.cards[game.content.hardJunk]!.name} as well, and it does nothing.`,
