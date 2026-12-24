@@ -132,7 +132,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-root > .wk-say { pointer-events: none; }
 
 /* what was found */
-.wk-found { position: absolute; z-index: 40; left: ${D.rail + D.gut}px; top: ${D.line + 2}px; min-height: min(560px, calc(100% - ${D.line + 18}px)); max-height: calc(100% - ${D.line + 18}px); max-width: calc(100% - ${D.rail + 2 * D.gut}px); width: 1080px; overflow: hidden; display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); background: var(--w-paper); color: var(--w-paper-ink); border-radius: calc(var(--w-r) + 4px); box-shadow: 0 16px 50px var(--w-shade); }
+.wk-found { position: absolute; z-index: 40; left: ${D.rail + D.gut}px; top: ${D.line + 2}px; min-height: min(620px, calc(100% - ${D.line + 18}px)); max-height: calc(100% - ${D.line + 18}px); max-width: calc(100% - ${D.rail + 2 * D.gut}px); width: 1080px; overflow: hidden; display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); background: var(--w-paper); color: var(--w-paper-ink); border-radius: calc(var(--w-r) + 4px); box-shadow: 0 16px 50px var(--w-shade); }
 .wk-found.wk-wide { right: ${D.gut}px; width: auto; }
 .wk-hits { overflow: auto; overscroll-behavior: contain; padding: 18px 14px 14px; touch-action: pan-y; }
 .wk-wide .wk-hits { columns: 2; column-gap: 18px; }

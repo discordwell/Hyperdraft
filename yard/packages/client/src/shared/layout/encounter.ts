@@ -72,6 +72,8 @@ export type EncounterCounts = {
    * takes that much more of the top strip from the case band (encounter-phone.ts).
    */
   readonly kit?: boolean;
+  /** A step is bought with money here: on a phone the purse stands in the top strip too, beside what he keeps (encounter-phone.ts). */
+  readonly purse?: boolean;
   /** Which cards of the hand stand up, in its order: they serve the open step. */
   readonly stands?: readonly boolean[];
   /** How many things he keeps, at the top right beside the tabs. */

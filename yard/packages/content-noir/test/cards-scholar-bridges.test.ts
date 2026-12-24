@@ -8,6 +8,7 @@ import type { CardDef, CardFace, Content, Effect, GameState, HabitFace, Op, Play
 import { cardId, cardText, cardUid, loopOf, observe, OPS_ALLOWED_IN, spendAction, stepKey, triggerFeedsItself, upgradeText } from "@yard/core";
 import { scholarCards } from "../src/cards/scholar.ts";
 import { bridgeCards } from "../src/cards/bridges.ts";
+import { laidAsideCards } from "../src/cards/laid-aside.ts";
 import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryShows, setHand, skill, start, sym, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -78,7 +79,7 @@ function scryAll(s: GameState, discard: number[] = []): GameState {
 
 const tc = { game: G, combat: null } as const;
 const byName = (name: string): PlayableCardDef => {
-  const d = [...scholarCards, ...bridgeCards].find((c) => c.name === name);
+  const d = [...scholarCards, ...bridgeCards, ...laidAsideCards].find((c) => c.name === name);
   if (d === undefined || d.type === "junk") throw new Error(name);
   return d;
 };
@@ -308,9 +309,6 @@ describe("bridges", () => {
 // The doubled pool (plan 2026-12-19, section 4): the Scholar's 13 and the bridges' 11 more, each printed as the renderer
 // prints it (T4), each played for its own effect and for what its upgrade changes.
 
-const NEW_SCHOLAR = ["shorthand", "weed_out", "by_the_book", "see_through_him", "the_big_picture", "public_record", "breakthrough", "blue_pencil", "midnight_oil", "jack_of_all_trades", "private_collection", "closing_argument", "the_whole_story"];
-const NEW_BRIDGES = ["called_shot", "mean_streak", "the_murder_weapon", "knock_heads", "shake_him_down", "stool_pigeon", "spotter", "cast_a_wide_net", "three_card_monte", "get_it_in_writing", "double_entry"];
-
 describe("the doubled pool: printed card lines (the renderer's print)", () => {
   it.each<[string, string, number, string, string[], string, string]>([
     ["Shorthand", "common", 1, "skill", ["boot", "key", "book"], "Gain 5 Block. Draw 1 card.", "Gain 5 Block. Draw 1 card. The next card you play this turn has Both."],
@@ -367,11 +365,6 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
     expect([d.rarity, d.base.cost, d.type, [...d.symbols]]).toEqual([rarity, cost, type, symbols]);
     expect(cardText(tc, d, false)).toBe(text);
     expect(upgradeText(tc, d)).toBe(upText);
-  });
-
-  it("the files hold the 13 and the 11, after their first 13 and 10, in the plan's order", () => {
-    expect(scholarCards.slice(13).map((c) => c.id)).toEqual(NEW_SCHOLAR);
-    expect(bridgeCards.slice(10).map((c) => c.id)).toEqual(NEW_BRIDGES);
   });
 });
 
