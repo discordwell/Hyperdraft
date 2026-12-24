@@ -476,8 +476,8 @@ export type CourseCaseData = {
   readonly asks?: Readonly<Record<string, string>>;
 };
 
-/** `mech.noise` on a case: the kind the place sends when the noise wakes something (6.2). */
-export type NoiseCaseData = { readonly sends: string };
+/** `mech.noise` on a case: the kind the place sends when the noise wakes something (6.2), and the run's flag that keeps it back (the King's horn). */
+export type NoiseCaseData = { readonly sends: string; readonly unless?: string };
 
 /**
  * `mech.course` on an enemy: whether it is a night thing, what the dark woke (2.11). The King's people are not. `snaps`:
