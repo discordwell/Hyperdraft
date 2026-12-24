@@ -1,4 +1,5 @@
 // The ships of the Melk, painted from the side, bow to the left and down: which is which is in ships.ts. The drawing of all ships goes on keeping its books (shields, shots), but does not show these.
+import { type Painting, whenSharp } from './softly.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import type { Hull, Hulls } from '../client/fight/hulls-types.ts';
 import type { Landing } from '../client/fight/strikes.ts';
@@ -19,11 +20,13 @@ const soft = (a: number, b: number, t: number): number => { const k = clamp((t -
 
 /** `first`: the kinds that are there as the fight begins. */
 export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: readonly string[] = []): Promise<Hulls> {
-  const had = new Map<string, HTMLImageElement>(), /* what is left of a ship comes behind all that are whole: a shot is never so quick, but where the line is that slow it bursts without it */ blank = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }) as unknown as HTMLImageElement, art = (name: string): HTMLImageElement => had.get(name) ?? blank, g = over.getContext('2d')!, ready = new Set<string>(), asked = new Set<string>();
+  const had = new Map<string, Painting>(), /* what is left of a ship comes behind all that are whole: a shot is never so quick, but where the line is that slow it bursts without it */ blank = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }) as unknown as Painting, art = (name: string): Painting => had.get(name) ?? blank, g = over.getContext('2d')!, ready = new Set<string>(), asked = new Set<string>();
+  /** One that only waits in the dark is painted once, and again when it is seen larger or smaller by a twentieth or its edge is another: there can be eight of them for a whole fight (asked for so, 2026-12-24). `EDGE`: room round its picture, in its own points. */
+  const waits = new Map<string, { readonly k: number; readonly edge: string; readonly dots: number; readonly im: HTMLCanvasElement }>(), EDGE = 70;
   // A ship waits for its own pictures and for nobody else's.
   const brings = async (kind: string): Promise<void> => {
     if (asked.has(kind)) return; asked.add(kind);
-    const gets = (names: readonly string[]): Promise<unknown> => Promise.all(names.map(async (n) => had.set(n, await picture(n)))); try { await gets(wholeOf(kind)); ready.add(kind); await gets(brokenOf(kind)); } catch (e) { console.warn(`no picture of ${kind}`, e); setTimeout(() => asked.delete(kind), 3000); }
+    const gets = (names: readonly string[]): Promise<unknown> => Promise.all(names.map(async (n) => { const im = await picture(n); had.set(n, im); whenSharp(im, () => waits.clear()); })); try { await gets(wholeOf(kind)); ready.add(kind); await gets(brokenOf(kind)); } catch (e) { console.warn(`no picture of ${kind}`, e); setTimeout(() => asked.delete(kind), 3000); }
   };
   const painted = first.filter(isPainted); for (const kind of painted) void brings(kind); await Promise.all(painted.flatMap(wholeOf).map((n) => picture(n).catch(() => undefined)));
   const room = new Map<string, number>(), born = new Map<string, Parting>(), seen = new Map<string, Hull>(), which = new Map<string, number>(), near = new Map<string, number>(), jaws = new Map<string, number>(), stowed = new Map<string, number>(), since = new Map<string, { readonly t: number; readonly from: Spot | null }>(); /** The perches under a ship: who sits there, who has flown, one after the other from the bow, and where each of them is. */ const roosts = new Map<string, { readonly lets: string; readonly flown: string[]; at: readonly Spot[] }>(); /** How far one has come to lie level that blocks for her, 0 to 1: a great one across all of her, any other small in its row; and how large each is by now. */ const sizes = new Map<string, number>(), level = new Map<string, number>(), wide = new Map<string, number>(); /** Whether one that can lose half of itself has. */ const halved = new Map<string, boolean>(); let parting: Parting[] = [], d = 1, shown = false, last = 0, clock = 0;
@@ -148,8 +151,6 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
   }
   /** Pointed at and hit it is brighter, and the light behind its glass is stronger as it comes down. */
   const bright = (q: Hull): string => { const glows = ship(q).glass === undefined ? 0 : clamp(q.blow?.p.near ?? 0); return q.lit > 0.02 || q.shake > 0.02 || glows > 0.02 ? `brightness(${(1 + 0.18 * q.lit + 0.45 * q.shake + 0.12 * glows).toFixed(2)})` : 'none'; };
-  /** One that only waits in the dark is painted once, and again when it is seen larger or smaller by a twentieth or its edge is another: there can be eight of them for a whole fight (asked for so, 2026-12-24). `EDGE`: room round its picture, in its own points. */
-  const waits = new Map<string, { readonly k: number; readonly edge: string; readonly dots: number; readonly im: HTMLCanvasElement }>(), EDGE = 70;
   function waiting(q: Hull, s: Ship, k: number, how: Stands, edge: string): { readonly im: HTMLCanvasElement; readonly dots: number } {
     const had = waits.get(q.id); if (had !== undefined && had.edge === edge && Math.abs(k / had.k - 1) < 0.05) return had;
     const im = document.createElement('canvas'), dots = k * d, c = im.getContext('2d')!; im.width = Math.ceil((s.w + 2 * EDGE) * dots); im.height = Math.ceil((2 * s.mid[1] + 2 * EDGE) * dots); c.imageSmoothingQuality = 'high'; c.scale(dots, dots); c.translate(EDGE, EDGE); c.filter = edge; paintShip(c, art, s, how);

@@ -3,8 +3,8 @@
 
 import { CSS } from "./board.css.ts";
 import { touches } from "../move/answer.ts";
-import { bits } from "../steps/explain.ts";
-import type { Moment } from "../steps/explain.ts";
+import type { Moment } from "../steps/moment.ts";
+import { bits } from "../steps/said.tsx";
 import { lastBy } from "../steps/by.ts";
 import { during, means, wordsOn } from "../steps/open.ts";
 import { Shelf } from "../steps/put.ts";

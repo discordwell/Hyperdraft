@@ -5,7 +5,7 @@
 // breaks on her, and that is its coming turned round: its lines go out one after the other, and without them nothing holds the stone. The stage says when; where it hangs and how large it is, is said here.
 
 import { url } from "../../look/art.ts";
-import { fetched, isHere } from "../../look/fetched.ts";
+import { type Painting, painting, seen } from "../../look/softly.ts";
 import type { Spot } from "./arms-types.ts";
 import { write } from "./ink.ts";
 import type { Fight, Foe } from "./seam.ts";
@@ -52,7 +52,7 @@ export class Blocks {
   /** When each block came loose. */
   private readonly went = new Map<number, number>();
   /** Only a fight that has it asks for it: every other one waited for it too (measured 2026-12-24). */
-  private get art(): HTMLImageElement | null { const src = url("sentence-blocks"), im = isHere(src); if (im === null) void fetched(src).catch(() => undefined); return im; }
+  private get art(): Painting | null { const src = url("sentence-blocks"), im = seen(src); if (im === null) void painting(src).catch(() => undefined); return im; }
 
   /** Seen by the turn that begins: one step nearer. */
   private steps(f: Foe, now: number, calm: boolean): number {
@@ -104,7 +104,7 @@ export class Blocks {
   private there(f: Foe): readonly number[] { const gone = new Set(ORDER.slice(0, loose(f)).map(([row, col]) => row * COLS + col)); return Array.from({ length: MANY }, (_, i) => i).filter((i) => !gone.has(i)); }
 
   private block(g: CanvasRenderingContext2D, cell: number, x: number, y: number, k: number): void {
-    const im = this.art; if (im === null) return; const row = Math.floor(cell / COLS), col = cell % COLS, w = im.naturalWidth / COLS, h = im.naturalHeight / ROWS, s = k * (CELL.w + CELL.left + CELL.right) / w;
+    const im = this.art; if (im === null) return; const row = Math.floor(cell / COLS), col = cell % COLS, w = im.width / COLS, h = im.height / ROWS, s = k * (CELL.w + CELL.left + CELL.right) / w;
     g.drawImage(im, col * w, row * h, w, h, x - CELL.left * k, y - CELL.top * k, w * s, h * s);
   }
   /** `at`: its middle, as it hangs and shakes there; `back`: how high the line of her back is there. True: with this picture it sets out one step nearer. */

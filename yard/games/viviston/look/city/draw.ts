@@ -2,7 +2,7 @@
 import type { Nearness } from "../../client/berths.ts";
 import { dealt } from "../../client/shapes.ts";
 import { picture, url } from "../art.ts";
-import { isHere } from "../fetched.ts";
+import { type Painting, seen, sharpened, whenSharp } from "../softly.ts";
 import { GREAT, HARBOUR } from "./order.ts";
 import { BOXES, SPARKS, WINDOWS } from "./windows.ts";
 
@@ -35,10 +35,12 @@ export function sheetOf(near: Nearness, q: number): Sheet {
   return { x, y, w: Math.max(...of.map((l) => l.x + wide(l))) - x, h: Math.max(...of.map((l) => l.y + wide(l))) - y };
 }
 
-const there = (near: Nearness): HTMLImageElement | null => isHere(url(`city-${near}`));
+const there = (near: Nearness): Painting | null => seen(url(`city-${near}`));
 /** Whether its picture is here, and the way to wait for it. */
 export const has = (near: Nearness): boolean => there(near) !== null;
 export const comes = (near: Nearness): Promise<unknown> => picture(`city-${near}`);
+/** Settles when it is to be drawn once more, for it stood softly (`softly.ts`); null: never. */
+export const sharper = (near: Nearness): Promise<unknown> | null => { const im = there(near); return im === null ? null : sharpened([im]); };
 
 const canvas = (w: number, h: number): HTMLCanvasElement => Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.ceil(w)), height: Math.max(1, Math.ceil(h)) });
 /** The picture in one ink. */
@@ -55,7 +57,7 @@ const warm = new Map<string, HTMLCanvasElement>();
 function warmOf(near: Nearness, k: number): HTMLCanvasElement {
   const key = `${near}${k.toFixed(4)}`, old = warm.get(key); if (old !== undefined) return old;
   const made = canvas(1000 * k, CITY * 1000 * k), c = made.getContext("2d")!; c.setTransform(k, 0, 0, k, 0, 0); inked(c, near, near === "far" ? "#ffc89a" : "#ffb98a");
-  warm.set(key, made); if (warm.size > 6) warm.delete(warm.keys().next().value!);
+  warm.set(key, made); whenSharp(there(near)!, () => warm.delete(key)); if (warm.size > 6) warm.delete(warm.keys().next().value!);
   return made;
 }
 

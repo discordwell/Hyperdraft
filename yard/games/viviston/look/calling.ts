@@ -6,7 +6,8 @@ import { TAKES as LIGHT } from '../client/fight/ink.ts';
 import { bear, her, placeOf, under } from '../client/her-layer.tsx';
 import { opening } from '../client/move/pace.ts';
 import { sound } from '../client/sound/mouth.ts';
-import { clamp, picture } from './art.ts';
+import { clamp, url } from './art.ts';
+import { fetched } from './fetched.ts';
 import { type About, bowed, type Call, type Deed, type Lay, type Moment, type Moved, type Room, type Web } from './calls/call.ts';
 import { burns } from './city/burns.ts';
 import { atRest, PALM, type Rest, restsAt, type Row, SEEN } from './rests.ts';
@@ -59,7 +60,7 @@ export class Calling {
   private readonly host: HTMLElement; private readonly call: Call; private readonly how: How;
   constructor(host: HTMLElement, make: (host: HTMLElement) => Arms, call: Call, about: About, how: How) {
     this.host = host; this.call = call; this.how = how; host.append(this.canvas); under().hold.append(this.back); this.arms = make(host);
-    for (const name of new Set([...call.pictures(about), ...[0, 1, 2, 3, 4, 5].map((n) => `box-${n}`)])) void picture(name).then((im) => { this.art.set(name, im); this.came.set(name, performance.now()); }, (e: unknown) => console.warn('a picture of this event did not come', e));
+    for (const name of new Set([...call.pictures(about), ...[0, 1, 2, 3, 4, 5].map((n) => `box-${n}`)])) void fetched(url(name)).then((im) => { this.art.set(name, im); this.came.set(name, performance.now()); }, (e: unknown) => console.warn('a picture of this event did not come', e));
     if (call.wound !== undefined) { this.open = call.wound[1]; bear({ wounds: { [call.wound[0]]: this.open } }); }
     this.draw = this.draw.bind(this); this.frame = requestAnimationFrame(this.draw);
   }

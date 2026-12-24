@@ -235,7 +235,10 @@ export const SEAM = {
   /** Beside the lights of the city as the first act ends: what is left, and what the containers aboard are worth there (asked for so, 2026-12-23). */
   left: (n: number): string => `${lights(n)} left.`,
   lights: (n: number, more: number): string => (n === 0 ? "No container is aboard to light more." : `The ${n === 1 ? "container" : boxes(n)} aboard will light ${more} more.`),
-  /** In place of what the lights do to the last ship (`CITY.fires` in wiki/words.ts). */
+  /** What the lights do to the last ship; and where nothing hurts that one itself. The wiki says it too (`CITY` in wiki/words.ts). */
+  fires: "In the last fight each light burns the last ship itself for 1 at the end of every turn.",
+  among: "In the last fight each light burns the ship with the most hull for 1 at the end of every turn.",
+  /** In place of it. */
   dark: "No light is left to burn the last ship.",
 } as const;
 export const END = {

@@ -1,4 +1,5 @@
 // The new look on trial, behind the seam: she is a whale who carries her cargo behind her ribs. On in this branch; `?her=old` shows the body before it.
+import type { Painting } from './softly.ts';
 import { pictured } from '../client/first/stands.ts';
 import type { Her, HerBody, Loosens, Told } from '../client/ship.ts';
 import type { Arms } from '../client/fight/arms-types.ts';
@@ -68,7 +69,7 @@ function armsIn(host: HTMLElement): Required<Arms> {
 /** Where each piece lies in the sheet of them: four torn plates, the two halves of a bow, an engine, a strip. */
 const SPLINTERS = [[9, 41, 134, 78], [140, 28, 116, 95], [269, 30, 125, 94], [399, 39, 123, 82], [23, 152, 192, 45], [23, 199, 193, 44], [261, 163, 100, 71], [381, 154, 140, 87]] as const;
 /** The sheets that pieces are cut from, by name; null: on its way. */
-const pieces = new Map<string, HTMLImageElement | null>();
+const pieces = new Map<string, Painting | null>();
 /** One over the other wherever they are put: only the fight's own page lays its canvases so. */
 const canvas = (): HTMLCanvasElement => { const c = Object.assign(document.createElement('canvas'), { className: 'hff-look' }); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; return c; };
 

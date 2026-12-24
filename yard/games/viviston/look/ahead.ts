@@ -24,6 +24,9 @@ function useDocks(obs: Observation | null): void {
 let opened = false;
 /** What her hands are drawn with, and the ships and the shields: made once, in pieces, each when `stands` settles. */
 async function opens(stands: () => Promise<void>): Promise<void> { if (opened) return; opened = true; await stands(); await theArms().then((m) => m.shapes()).catch(() => undefined); await drawingsOpen(stands); }
+/** Between the pieces of it for a fight that is gone on with: none while the page waits for that, nor until its ships have come out of the dark. Each piece holds the page up, and that was seen in their coming (measured 2026-12-24). */
+const COME = 2500, busy = (): boolean => 'waits' in document.documentElement.dataset || document.body.dataset['dark'] !== undefined;
+async function betweenTurns(): Promise<void> { while (busy()) { while (busy()) await new Promise((done) => setTimeout(done, 200)); await new Promise((done) => setTimeout(done, COME)); } await new Promise<void>((done) => idle(done)); }
 const foesIn = (obs: Observation | null): string => (obs !== null && 'at' in obs.page && obs.page.at === 'fight' ? (obs.page.fight as { readonly foes: readonly { readonly kind: string }[] }).foes.map((f) => f.kind).join() : '');
 /** `obs`: what the page shows; `newest`: where the run is already, while the page before still plays its end; `kept`: on the title the run that Continue goes on with. */
 export function useAhead(obs: Observation | null, newest: Observation | null, kept: Observation | null): void {
@@ -31,7 +34,7 @@ export function useAhead(obs: Observation | null, newest: Observation | null, ke
   const chart = newest !== null && 'at' in newest.page && newest.page.at === 'chart', foes = foesIn(newest ?? kept), goesOn = newest === null && foes !== '';
   // Once what is seen first has come: this has the line behind it.
   useEffect(() => { if (foes !== '') void quiet().then(() => outlines(foes.split(','))); }, [foes]);
-  // While the chart is read, and while the title waits for a fight's pictures: as that opened the page stood still for it (measured 2026-12-24: three seconds of the seven that it lay in the dark).
-  useEffect(() => { if (goesOn) void opens(() => new Promise((done) => idle(done))); }, [goesOn]);
+  // While the chart is read, and while the title stands before a fight: as that opened the page stood still for it (measured 2026-12-24: three seconds of the seven that it lay in the dark).
+  useEffect(() => { if (goesOn) void opens(betweenTurns); }, [goesOn]);
   useEffect(() => { if (!chart) return; const soon = setTimeout(() => idle(() => void opens(quiet)), 900); return () => clearTimeout(soon); }, [chart]);
 }

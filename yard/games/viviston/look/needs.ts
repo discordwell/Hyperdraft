@@ -6,7 +6,7 @@ import type { Fight } from '../client/fight/seam.ts';
 import { type Body, partsOf } from '../client/her.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
 import type { Observation } from '../rules/observe.ts';
-import { NAMES, url } from './art.ts';
+import { nameOf, NAMES, url } from './art.ts';
 import { SKY } from './corrigan.ts';
 import { FLANK } from './flank.ts';
 import { gripPicture, ownPictures } from './grips.ts';
@@ -46,3 +46,6 @@ export function needsFirst(obs: Observation): readonly Need[] {
 }
 /** What a stranger's first chart shows whatever lies on it: fetched while the title is read. */
 export const FIRST_CHART: readonly string[] = at([...Object.keys(PAINTED).map((kind) => `stop-${kind}`), 'city-far', ...SKY]);
+/** What stands softly on a page grows sharp in this order, all of one line at once: she herself with her hands and all she carries, then what else is there, and last what is the largest to fetch or is not seen yet: the planet, and a ship as it strikes (asked for so, 2026-12-24). */
+const HERS = /^(bays|box|jib|bare|hand|hold|thumb|arm|fight|grip|hang|seat|machine|loose)\b/, LAST = /^(corrigan|moon)|-(strikes|open)$/, rank = (src: string): 0 | 1 | 2 => { const name = nameOf(src) ?? ''; return HERS.test(name) ? 0 : LAST.test(name) ? 2 : 1; };
+export const inOrder = (all: readonly string[]): readonly (readonly string[])[] => [0, 1, 2].map((n) => all.filter((src) => rank(src) === n));

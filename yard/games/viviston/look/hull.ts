@@ -1,10 +1,11 @@
 // One ship of the Melk as a painter would lay it down, in the dots of its own picture: quiet, as it strikes, bent over a hand, or what is left of it. Where it is, how large and how it leans is for whoever asks.
+import type { Painting } from './softly.ts';
 import { clamp } from './art.ts';
 import { isBeaten, type Knife, type P, type Ship, type Torn } from './ships.ts';
 import { CRUSHED, SHEET, splinter, tornEnd } from './splinter.ts';
 
 type G = CanvasRenderingContext2D;
-export type Art = (name: string) => HTMLImageElement;
+export type Art = (name: string) => Painting;
 export type Stands = {
   /** How far its bow stands open, or how far on it is from the one picture to the other, 0 to 1. */ readonly open: number;
   /** The same for its other half, or for what else is laid on it. */ readonly late?: number;
@@ -42,20 +43,20 @@ export const turnedBy = ([x, y]: P, a: number): P => [x * Math.cos(a) - y * Math
 
 type Shears = Extract<Ship['made'], { t: 'shears' }>;
 /** One of two blades, the upper (-1) or the lower, turned about the joint; a little of it lies under that. */
-function blade(g: G, im: HTMLImageElement, { hinge: [x, y], shuts }: Shears, open: number, side: 1 | -1): void {
+function blade(g: G, im: Painting, { hinge: [x, y], shuts }: Shears, open: number, side: 1 | -1): void {
   const w = im.width, h = im.height; g.save(); g.translate(x, y); g.rotate(side * shuts * open); g.translate(-x, -y); g.beginPath(); g.rect(-w, side < 0 ? -h : y, x + 16 + w, side < 0 ? h + y : 2 * h); g.clip(); g.drawImage(im, 0, 0); g.restore();
 }
 /** The blade that lies before what the two of them cut. */
 export const paintFront = (g: G, art: Art, made: Shears, open: number): void => { blade(g, art(made.rest), made, open, 1); };
 
 /** A spar that is out: stiff, and fast in the hull by its root. It swings down from where it is painted until it points where it goes, and shoots out as far as that is. Its point is never drawn out, only the rest of it. */
-function shoots(g: G, im: HTMLImageElement, { high, hides, folds }: Extract<Ship['made'], { t: 'spears' }>, bow: P, { to: [tx, ty], out, aims, root: [rx, ry], thick }: NonNullable<Stands['spears']>[number]): void {
+function shoots(g: G, im: Painting, { high, hides, folds }: Extract<Ship['made'], { t: 'spears' }>, bow: P, { to: [tx, ty], out, aims, root: [rx, ry], thick }: NonNullable<Stands['spears']>[number]): void {
   const POINT = folds?.blade ?? Math.min(190, im.width), round = folds?.round ?? 0, own = im.width - 2 * round, rest = Math.atan2(bow[1] - ry, bow[0] - rx), way = rest + (Math.atan2(ty - ry, tx - rx) - rest) * aims, far = Math.hypot(tx - rx, ty - ry), least = hides ?? own + round, long = least + (far - least) * out, h = im.height * thick;
   g.save(); g.translate(rx, ry); g.rotate(way - Math.PI); g.drawImage(im, 0, 0, POINT, im.height, -long, -high * thick, POINT + 1, h); if (long - round > POINT) g.drawImage(im, POINT, 0, own - POINT, im.height, POINT - long, -high * thick, long - round - POINT, h); if (round > 0) g.drawImage(im, own - 1, 0, 2 * round + 1, im.height, -round - 1, -high * thick, 2 * round + 1, h); g.restore();
 }
 
 /** A knife on its rail, behind the hull: it turns about its slot until its point is on the way to where it goes, and then all of it slides out through there, with as much rail as that takes. */
-function slices(g: G, im: HTMLImageElement, { tip: [px, py], rail, again: [from, wide], hides }: Knife, { to: [tx, ty], out, swings, slot: [x, y] }: NonNullable<Stands['knives']>[number]): void {
+function slices(g: G, im: Painting, { tip: [px, py], rail, again: [from, wide], hides }: Knife, { to: [tx, ty], out, swings, slot: [x, y] }: NonNullable<Stands['knives']>[number]): void {
   const aside = py - rail, long = hides + (Math.sqrt(Math.max(hides ** 2, (tx - x) ** 2 + (ty - y) ** 2 - aside ** 2)) - hides) * out, way = Math.atan2(ty - y, tx - x) - Math.atan2(aside, -long), turn = -Math.PI + (((way + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) * swings, end = px + long + 20;
   g.save(); g.translate(x, y); g.rotate(turn); g.translate(-px - long, -rail); g.drawImage(im, 0, 0, from, im.height, 0, 0, from + 0.6, im.height); for (let at = from; at < end; at += wide) { const w = Math.min(wide, end - at); g.drawImage(im, from, 0, w, im.height, at, 0, w + 0.6, im.height); } g.restore();
 }
@@ -63,7 +64,7 @@ function slices(g: G, im: HTMLImageElement, { tip: [px, py], rail, again: [from,
 /** How far down the bough hangs there, in dots of its picture. */
 export const sagAt = (s: Pick<Ship, 'sags'>, x: number): number => (s.sags === undefined ? 0 : s.sags.by * clamp((s.sags.from - x) / s.sags.from, 0, 2) ** 1.2);
 /** A picture of it with the bough so much lower than it is painted, less than 0 higher: in long pieces, each slanted so that it goes on from the last. */
-function sagging(g: G, im: HTMLImageElement, s: Pick<Ship, 'sags'> & { readonly sags: NonNullable<Ship['sags']> }, by: number): void {
+function sagging(g: G, im: Painting, s: Pick<Ship, 'sags'> & { readonly sags: NonNullable<Ship['sags']> }, by: number): void {
   const { from } = s.sags, N = 18, high = im.height; g.drawImage(im, from, 0, im.width - from, high, from, 0, im.width - from, high);
   for (let n = 0; n < N; n++) { const a = (from * n) / N, b = (from * (n + 1)) / N, top = by * sagAt(s, a), slant = (by * sagAt(s, b) - top) / (b - a); g.save(); g.transform(1, slant, 0, 1, 0, top - slant * a); g.drawImage(im, a, 0, b - a + 1.5, high, a, 0, b - a + 1.5, high); g.restore(); }
 }
@@ -72,11 +73,11 @@ export type Weights = Extract<Ship['made'], { t: 'weights' }>;
 /** How much of its light is left in a hollow, 0 to 1, whose weight is so far down: it goes out under it, and is there again when that is up (asked for so, 2026-12-24). */
 const litUnder = ({ foot, rim, deep }: Weights, down: number): number => { const over = (rim - foot) / deep, k = clamp((down - 0.35 * over) / Math.max(0.2, 1.1 * over)); return 1 - k * k * (3 - 2 * k); };
 /** The `i`th hollow so dark, 0 to 1. */
-export function hollow(g: G, im: HTMLImageElement, { weights, at: [x, y] }: Weights, i: number, dark: number): void {
+export function hollow(g: G, im: Painting, { weights, at: [x, y] }: Weights, i: number, dark: number): void {
   if (dark < 0.01) return; const [a, wide] = weights[i]!, from = Math.max(0, a - 9 - x), to = Math.min(im.width, a + wide + 9 - x), was = g.globalAlpha; g.globalAlpha = was * Math.min(1, dark); g.drawImage(im, from, 0, to - from, im.height, x + from, y, to - from, im.height); g.globalAlpha = was;
 }
 /** The `i`th weight so far down: what of it is in the hollow is behind the front edge of that, and along its side, where it has one, behind the stone beside it. */
-export function weight(g: G, im: HTMLImageElement, { weights, foot, rim, deep, side = [0, 0] }: Weights, i: number, down: number): void {
+export function weight(g: G, im: Painting, { weights, foot, rim, deep, side = [0, 0] }: Weights, i: number, down: number): void {
   const [x, wide] = weights[i]!, y = down * deep, w = Math.min(im.width - x + 2, wide + side[0] + 4), h = Math.min(im.height, foot + 4), draws = (): void => g.drawImage(im, Math.max(0, x - 2), 0, w, h, Math.max(0, x - 2), y, w, h); if (foot + y <= rim) return draws();
   const end = x + wide, far = im.height; g.save(); g.beginPath(); g.moveTo(x - 9, -far); g.lineTo(x - 9, rim); g.lineTo(end, rim); g.lineTo(end + side[0] + 4, rim - side[1] * (1 + 4 / Math.max(4, side[0]))); g.lineTo(end + side[0] + 4, -far); g.closePath(); g.clip(); draws();
   // Where it stands in the stone it throws a little shade on itself.
@@ -159,7 +160,7 @@ function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { o
       g.globalAlpha = was; return;
     }
     case 'noose': {
-      const { at: [ax, ay], to, eye: [ex, ey] } = made, rest = art(made.rest), was = g.globalAlpha, over = clamp(open * 1.7 - 0.35), size = 1 - 0.78 * open, [x, y] = noose?.at ?? [ax + (ex - ax) * open, ay + (ey - ay) * open], away = Math.hypot(x - ex, y - ey), body = (im: HTMLImageElement, from: number, seen: number): void => { if (seen <= 0) return; g.globalAlpha = was * seen; g.drawImage(im, from, 0, im.width - from, im.height, from, 0, im.width - from, im.height); };
+      const { at: [ax, ay], to, eye: [ex, ey] } = made, rest = art(made.rest), was = g.globalAlpha, over = clamp(open * 1.7 - 0.35), size = 1 - 0.78 * open, [x, y] = noose?.at ?? [ax + (ex - ax) * open, ay + (ey - ay) * open], away = Math.hypot(x - ex, y - ey), body = (im: Painting, from: number, seen: number): void => { if (seen <= 0) return; g.globalAlpha = was * seen; g.drawImage(im, from, 0, im.width - from, im.height, from, 0, im.width - from, im.height); };
       const out = noose?.at != null && away > 70, way = Math.atan2(ey - y, ex - x);
       if (out) { const r = 58 * size; g.lineCap = 'round'; for (const [wide, tone] of [[8, '#1d1a20'], [5.4, '#77757c'], [2, '#d0ccd0']] as const) { g.lineWidth = wide; g.strokeStyle = tone; g.beginPath(); g.moveTo(ex + 14, ey); g.lineTo(x + r * Math.cos(way), y + r * Math.sin(way)); g.stroke(); } }
       if (out) body(art(made.strikes), 86, 1); else { body(rest, to, over < 1 ? 1 : 0); body(art(made.strikes), 108, over); } g.globalAlpha = was;
@@ -177,7 +178,7 @@ function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { o
     }
     case 'rasp': {
       const rest = art(made.rest), up = art(made.strikes), was = g.globalAlpha, WIDE = 20, half = made.wide / 2, stand = open < 0.01 ? [] : (rubs ?? []).filter((q) => q.on > 0.01), from = Math.max(0, Math.floor((Math.min(...stand.map((q) => q.x)) - half) / WIDE) * WIDE), to = Math.min(rest.width, Math.ceil((Math.max(...stand.map((q) => q.x)) + half) / WIDE) * WIDE);
-      const piece = (im: HTMLImageElement, x: number, end: number): void => { if (end > x) g.drawImage(im, x, 0, end - x, im.height, x, 0, end - x, im.height); }; if (stand.length === 0 || from >= to) { part(made.rest); return; }
+      const piece = (im: Painting, x: number, end: number): void => { if (end > x) g.drawImage(im, x, 0, end - x, im.height, x, 0, end - x, im.height); }; if (stand.length === 0 || from >= to) { part(made.rest); return; }
       piece(rest, 0, from + 0.8); piece(rest, to, rest.width);
       for (let x = from; x < to; x += WIDE) {
         const end = Math.min(x + WIDE + 0.8, rest.width), on = clamp(open * 1.5 * Math.max(...stand.map((q) => { const far = clamp(1 - Math.abs(x + WIDE / 2 - q.x) / half); return q.on * far * far * (3 - 2 * far); })));
@@ -195,7 +196,7 @@ function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { o
       for (const q of knives ?? []) slices(g, art(made.knife.src), made.knife, q);
       part(made.rest); if (panes === null && sets === null && gleams === null) { part(made.glass); return; } const glass = art(made.glass), gone = art(made.gone), cracks = art(made.cracks), was = g.globalAlpha;
       for (const [i, [x, y, w, h]] of made.cut.entries()) {
-        const v = clamp(panes?.[i] ?? 1), home = sets?.[i] ?? 1, gleam = gleams?.[i] ?? 0, lay = (im: HTMLImageElement, seen: number, k = 1): void => { if (seen < 0.01) return; g.globalAlpha = was * seen; g.drawImage(im, x, y, w, h, x + (w / 2) * (1 - k), y + (h / 2) * (1 - k), w * k, h * k); };
+        const v = clamp(panes?.[i] ?? 1), home = sets?.[i] ?? 1, gleam = gleams?.[i] ?? 0, lay = (im: Painting, seen: number, k = 1): void => { if (seen < 0.01) return; g.globalAlpha = was * seen; g.drawImage(im, x, y, w, h, x + (w / 2) * (1 - k), y + (h / 2) * (1 - k), w * k, h * k); };
         if (home < 1) { lay(glass, home, 1.5 - 0.5 * home); continue; }
         if (v < 0.25) { lay(gone, 1); continue; }
         lay(glass, 1);

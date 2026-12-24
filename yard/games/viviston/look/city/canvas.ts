@@ -2,7 +2,7 @@
 import { pace } from '../../client/move/pace.ts';
 import { type Turning, burns, lampAt, windowAt } from './burns.ts';
 import type { Nearness, Rect } from '../../client/berths.ts';
-import { CITY, type Light, type Spot, burning, comes, dark, has, lamp, nearIn, sheetOf, unlit } from './draw.ts';
+import { CITY, type Light, type Spot, burning, comes, dark, has, lamp, nearIn, sharper, sheetOf, unlit } from './draw.ts';
 import { staysOf } from './order.ts';
 
 /** So far the glow of its outermost lights goes over its edge, in a city 1000 wide. */
@@ -33,10 +33,12 @@ function shadeOf({ ways, marks }: Over, k: number): HTMLCanvasElement {
   }
   return made;
 }
+/** What is drawn while its picture stands there softly is drawn once more. */
+const softly = (near: Nearness): string => (sharper(near) === null ? '' : 'softly ');
 const stills = new Map<string, HTMLCanvasElement>();
 /** The city with these lights on and nothing moving. Drawn once and kept, for the bar is made anew with every page. */
 function stillOf({ near, px, fine, of }: Of, on: readonly number[]): HTMLCanvasElement {
-  const key = `${near}${[px, fine, of].map((n) => n.toFixed(4)).join()}:${on.join()}`, old = stills.get(key); stills.delete(key);
+  const key = `${softly(near)}${near}${[px, fine, of].map((n) => n.toFixed(4)).join()}:${on.join()}`, old = stills.get(key); stills.delete(key);
   if (old !== undefined) { stills.set(key, old); return old; }
   const k = px * fine, made = Object.assign(document.createElement('canvas'), { width: Math.ceil(WIDE * k), height: Math.ceil(HIGH * k) }), g = made.getContext('2d')!;
   if (on.length > 0) g.drawImage(stillOf({ near, px, fine, of }, []), 0, 0);
@@ -67,7 +69,7 @@ export class CityCanvas {
     if (!has(near)) { void comes(near); return false; }
     const stays = staysOf(drawn, of), t = performance.now(), busy = burns.busy(), key = [drawn, of, lit, to, busy].join(), hails = busy ? burns.hails() : 0;
     if (key !== this.key) { this.goal = stays.map((n) => (n < Math.min(lit, to) ? 1 : n < lit ? LOW : n < to && !busy ? BEGINS : 0)); this.from = this.key === '' ? this.goal : this.at; this.since = t; this.key = key; this.quick = EASES * pace(); }
-    const on = this.quick <= 0 ? 1 : Math.min(1, (t - this.since) / this.quick), same = [key, near, px, fine].join();
+    const on = this.quick <= 0 ? 1 : Math.min(1, (t - this.since) / this.quick), same = [key, softly(near), near, px, fine].join();
     if (!busy && on === 1 && this.painted === same && this.shade?.over === over) return false;
     this.painted = busy || on < 1 ? '' : same;
     const turns = stays.map((n) => { const turn = busy ? burns.turn(n) : null; return turn === null || turn.t === 0 ? null : turn; }), rests = this.goal.map((g, q) => this.from[q]! + (g - this.from[q]!) * on);

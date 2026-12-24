@@ -105,8 +105,8 @@ export function Title({ box, model, send }: Props) {
   const taken = useTaken();
   const goes = (control: string, by: HTMLElement, comes: () => Promise<unknown> | null, what: () => void): void => {
     if (taken !== null) return; take(control);
-    // Before she is there the press goes through at once: the page waits by itself (`needs.ts`), and she has nothing to put away yet.
-    const waits = pictured() ? null : comes(); if (waits === null) go(by, what); else void waits.then(() => go(by, what));
+    // Before she is there the press goes through at once: the page waits by itself (`needs.ts`), and she has nothing to put away yet. The tutorial is no page of the shell's and waits here.
+    const waits = pictured() && control !== "tutorial" ? null : comes(); if (waits === null) go(by, what); else void waits.then(() => go(by, what));
   };
   const start = (difficulty: Difficulty, by: HTMLElement): void => goes(`new-${difficulty}`, by, () => awaits(null), () => send({ kind: "newRun", difficulty, variant: way }));
   // Three ways to start, and one press is the run. Only where one goes on already the button asks for a second, in its own place (asked for so, 2026-12-24).

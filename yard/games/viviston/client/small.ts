@@ -1,0 +1,23 @@
+// The pictures of which there is a small copy, which stands softly in the place of one that is still on its way when its page goes up (`look/softly.ts`): she herself and all that a chart and a fight are seen by. The build packs them into a few sheets
+// (the shell's `node/small.ts`), so that all of a fight comes in the time of two or three of its pictures (asked for so, 2026-12-24). It reads this file by itself: nothing may be imported here. What is small enough to come by itself has none (her
+// jibs, the seats of her parts), nor has what a page shows that no page is held up for. `client/test/needs.test.tsx` says what is wanting.
+
+/** On which sheet, how tall at most, in dots, and how many times wider that may be. */
+type Size = readonly [sheet: number, tall: number, wide: number];
+const SIZES: readonly (readonly [RegExp, Size])[] = [
+  // She lies on every page, and what the first chart shows is on her sheet.
+  [/^bays-sperm(-bare|-closed)?$/, [0, 96, 4.4]], [/^bays-sperm-doors$/, [0, 60, 6.6]], [/^box-\d$/, [0, 30, 3]],
+  [/^corrigan$/, [0, 200, 1]], [/^corrigan-rings$/, [0, 230, 1]], [/^moon-/, [0, 32, 1]], [/^city-far$/, [0, 88, 2]], [/^stop-/, [0, 40, 3]],
+  [/^(harrow|muster-whole|capstan-(over|jaw|beak|body))$/, [0, 60, 4]], [/^((ship|jaw|beak)-\d|snatcher-page|slick|lurker|catcher)$/, [0, 42, 5]],
+  // The fights of the first act, her bare hands, and the parts of whoever begins.
+  [/^(bare|hold-thumb$|hand-(hold|rest|lies|hang|tired)$)/, [1, 70, 2]], [/^(arm|fight|hang)-(great-arm|sling|suture)$/, [1, 76, 2]],
+  [/^(fire|links|hook|missile|harrow-(tine|plates))$/, [1, 24, 8]], [/^(ambush|flayer|precedent|capstan|muster-great|harrow-rake)/, [1, 58, 4]], [/^(boarder|catcher|fuse|lump|lurker|muster|scavenger|snatcher)/, [1, 40, 5]],
+  // Every other hand she can grow, and the ships of the other acts.
+  [/^(arm|fight|grip|hang)-/, [2, 64, 2]],
+  [/^city-(middle|near)$/, [3, 88, 2]],
+  [/^(absolute|adjutant|albatross|appeal|court-over|eider|first|fourth|fruit|garden|glass|lapwing|lyrebird|magpie|mirror|orchard|oxpecker|peregrine|planter|pod$|rank|rook|runner|second|sentence|sentry|shrike|tether|third|usher|winter)/, [3, 42, 4]], [/^(fire-blue|pieces-glass)$/, [3, 24, 6]],
+  // What she took from others: the hands that hold with it, and what three of them make of her bays.
+  [/^part-/, [4, 64, 2]], [/^machine-/, [4, 44, 3]],
+];
+export const copy = (name: string): Size | null => SIZES.find(([is]) => is.test(name))?.[1] ?? null;
+export default { from: "../look/art", copy };
