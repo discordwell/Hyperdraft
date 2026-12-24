@@ -349,7 +349,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const landing: Landing = bringingIn(es, s, lands, () => (thing !== undefined ? dealThing(es, s, thing) : mid?.all === true ? dealAll(es, s) : deal(es, s, foe)));
   // Each part of hers that counted in the landing is seen to; one that multiplies says the points it brought.
   for (const i of landing.items) if (i.by !== undefined) partDid(es, i.by, i.by === "gods_wheels" ? Math.round(landing.deals * (1 - 1 / i.n)) : i.n);
-  // Whoever was landed on owes her nothing more (the Crossed Ledger).
+  // Whoever was landed on owes her nothing more (the Hit List).
   if (thing === undefined && s.owes !== undefined) s.owes = mid?.all === true ? [] : s.owes.filter((x) => x.foe !== (foe as number));
   const most = landing.parts.find((p) => p.what === "most");
   if (most !== undefined) partDid(es, "training_wheels", most.n);
@@ -470,7 +470,7 @@ const payloadOf = (end: TurnEnd): LinePayload | null => parsePayload(end.payload
 /**
  * The turn's end (see the header). A landing deals (`landing.ts` `deal`) after `landed` and each `ultimate`, brings the
  * Receiver when Velvet is hit at 1 (promise 31), pays Dead Hang's held hit if a foe stands, gives Marble Bearings' and
- * Patchwork Deck's Block, then empties the line. Before either, Foresight gives its Block for the Grip she has, then Wire Pads give a turn that ended with no Block theirs. A ride takes the closing-in hit or holds it, sets the ride's god trick
+ * Patchwork Deck's Block, then empties the line. Before either, On Guard gives its Block for the Grip she has, then Spare Pads give a turn that ended with no Block theirs. A ride takes the closing-in hit or holds it, sets the ride's god trick
  * and `rode` (ride.ts `rideOn`). `skate` wins the fight with the secret ending (promise 32). Whistled and Roped were put
  * on her in their turn for this one, and end with it.
  */

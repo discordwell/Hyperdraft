@@ -1,0 +1,181 @@
+// Her board from above, under the kerb (docs/yard/only-skating/frame.md; the owner's sheet, 2026-12-24): grip, on which
+// lies what she does this turn, the layers of its wood along the page's foot, and its tail at the right, which is the way
+// on. In a fight that is riding on, and what it costs her is on it: one price, and under it what the ride itself adds to
+// the blows that stand over the foes (costs.ts). What those are in words is under the pointer, all of it on the tail and each on its own sign (bill-words.ts).
+
+import type { CSSProperties, ReactNode } from "react";
+import { useId } from "react";
+import { capitalize } from "../../../packages/core/src/index.ts";
+import type { ActionKey } from "../../../packages/shell/src/game.ts";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { GOD_TRICK_NAME } from "../mechanics/line/words.ts";
+import { GOD_TRICK_OF } from "../mechanics/types.ts";
+import { Deed, PART_TITLE, PartSign, Price, partWide, useThing } from "./cost.tsx";
+import type { Comes, Priced, SeenPart } from "./costs.ts";
+import { isAll } from "./costs.ts";
+import { partLine, rideLines } from "./bill-words.ts";
+import { Claim, LAND, RIDE_ON, claimsOf, tookWords } from "./line.tsx";
+import type { GlyphName, Kind, LineTurn } from "./shape.tsx";
+import { CONTROL } from "./shape.tsx";
+import { u } from "./unit.ts";
+
+type Form = "desk" | "phone";
+/** The grip and the wood under it, as far as the tail's joint; `y`: how far under the floor's own top the grip begins. */
+const GRIP = { desk: { y: 4, h: 220, ply: 18, right: 232, tile: 512 }, phone: { y: 0, h: 115, ply: 10, right: 122, tile: 300 } } as const;
+
+/** What the hand lies on, over the whole of the page's foot. A picture, never a control. */
+export function Board(props: { readonly form: Form }) {
+  const grip = useThing("grip"), ply = useThing("ply"), g = GRIP[props.form];
+  return (
+    <div aria-hidden="true" data-board="" style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "linear-gradient(#06080c, #10141c 40%, #0c0f15)" }}>
+      <div style={{ position: "absolute", left: 0, right: u(g.right), top: u(g.y), height: u(g.h), background: `linear-gradient(rgba(6,8,12,.6), transparent ${u(20)}), ${grip} 0 0/${u(g.tile)} ${u(g.tile)}, #1c1f26`, boxShadow: `0 ${u(-1)} 0 #7f8990` }} />
+      <div style={{ position: "absolute", left: 0, right: u(g.right), top: u(g.y + g.h), height: u(g.ply), background: `${ply} 0 0/${u((512 * g.ply) / 18)} 100%, #b9a678`, boxShadow: `0 ${u(5)} ${u(8)} ${u(2)} #000` }} />
+    </div>
+  );
+}
+
+/** Where things stand on the tail, in the px it was drawn in: its word, the price, what is most of that, and the tape; `two`: the price and its parts where those take two rows and would lie on the ply. */
+const ON = {
+  desk: { w: 236, h: 262, right: -4, top: 674, word: { x: 48, w: 156, y: 40, f: 45 }, price: { x: 48, w: 156, y: 95, h: 82, f: 54 }, parts: { x: 46, w: 138, y: 184, h: 34, gap: 10 }, tape: { x: 6, right: 14, y: 96, h: 30 }, why: { y: 144, h: 42 }, two: null },
+  phone: { w: 124, h: 138, right: -2, top: 253, word: { x: 24, w: 84, y: 20, f: 27 }, price: { x: 20, w: 88, y: 49, h: 46, f: 31 }, parts: { x: 27, w: 82, y: 99, h: 20, gap: 4 }, tape: { x: 4, right: 8, y: 51, h: 17 }, why: { y: 74, h: 26 }, two: { price: { x: 20, w: 88, y: 46, h: 38, f: 26 }, parts: 88 } },
+} as const;
+
+/** One row of parts as large as they are drawn, smaller where they need that, and in two rows before they are too small to read. */
+function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h: number; readonly gap: number }, comes: Comes | null = null): { readonly rows: readonly (readonly SeenPart[])[]; readonly h: number } {
+  const wide = (row: readonly SeenPart[]): number => row.reduce((n, p) => n + partWide(p, z.h, isAll(p, comes)), z.gap * (row.length - 1));
+  const one = Math.min(1, z.w / Math.max(1, wide(parts)));
+  if (one >= PARTS_LEAST || parts.length < 3) return { rows: [parts], h: z.h * one };
+  const cut = Math.ceil(parts.length / 2), rows = [parts.slice(0, cut), parts.slice(cut)];
+  return { rows, h: z.h * Math.min(0.8, z.w / Math.max(...rows.map(wide))) };
+}
+const PARTS_LEAST = 0.74;
+
+/** A part on the tail, with its own words: a hold opens them for a finger, whose tap is the tail's. */
+function TailPart(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star: number; readonly all: boolean }) {
+  const { part } = props.part, tip = useTip({ title: part.name ?? PART_TITLE[part.why], line: partLine(part) }, { focusable: false });
+  return <PartSign {...props} attrs={tip} />;
+}
+
+const centred = (at: { readonly x: number; readonly w: number; readonly y: number }): CSSProperties => ({ position: "absolute", left: u(at.x), width: u(at.w), top: u(at.y), display: "flex", alignItems: "center", justifyContent: "center" });
+
+/** The tail with a word on it and what that costs her. `cannot`: it takes no press now; `why`: the tape over it says so, and what for. */
+function TailFace(props: { readonly form: Form; readonly word: string; readonly cannot: boolean; readonly comes?: Comes | null; readonly would?: boolean; readonly parts?: readonly SeenPart[]; readonly thing?: string | null; readonly why?: ReactNode; readonly children?: ReactNode }) {
+  const z = ON[props.form], { word, cannot, comes = null, parts = [] } = props, laid = partsIn(parts, z.parts, comes);
+  const two = laid.rows.length > 1 ? z.two : null, price = two?.price ?? z.price, partsAt = { ...z.parts, y: two?.parts ?? z.parts.y };
+  return (
+    <>
+      <span style={{ ...centred(z.word), fontSize: u(Math.min(z.word.f, z.word.w / (word.length * 0.46))), lineHeight: 1, letterSpacing: "0.02em", textTransform: "uppercase", whiteSpace: "nowrap", textShadow: `0 0 ${u(7)} rgba(241,235,216,.35)`, opacity: cannot ? 0.35 : undefined }}>{word}</span>
+      {props.why !== undefined && <span aria-hidden="true" data-tape="" style={{ position: "absolute", left: u(z.tape.x), right: u(z.tape.right), top: u(z.tape.y), height: u(z.tape.h), rotate: "-5deg", background: `repeating-linear-gradient(90deg, #8f1626 0 ${u(26)}, #e9dfc6 ${u(26)} ${u(52)})`, boxShadow: `0 ${u(3)} ${u(4)} #000` }} />}
+      {props.why}
+      {!cannot && comes !== null && (
+        <span style={{ ...centred(price), height: u(price.h) }}>
+          <Price comes={comes} h={price.h} f={price.f} star={2} would={props.would === true} />
+        </span>
+      )}
+      {!cannot && parts.length > 0 && (
+        <span data-ride-parts="" style={{ ...centred(partsAt), flexDirection: "column", minHeight: u(z.parts.h), gap: u(1) }}>
+          {laid.rows.map((row, r) => (
+            <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h) }}>
+              {row.map((p, i) => <TailPart key={p.key} part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} all={isAll(p, comes)} />)}
+            </span>
+          ))}
+        </span>
+      )}
+      {props.children}
+    </>
+  );
+}
+
+const useLook = (form: Form): CSSProperties => {
+  const tail = useThing("tail"), z = ON[form];
+  return { position: "absolute", right: u(z.right), top: u(z.top), width: u(z.w), height: u(z.h), minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, color: "var(--game-bone)", fontFamily: "var(--font-display)", background: `${tail} 0 0/100% 100% no-repeat`, zIndex: 3 };
+};
+
+/** Whether somebody loses by a ride what the god trick of the line's lead takes: spin's, the 720, is a landing's. */
+const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_NAME[GOD_TRICK_OF[k]]);
+
+type RideOnProps = {
+  readonly form: Form;
+  readonly turn: LineTurn | null;
+  /** Those who stand against her, by the name each has here. */
+  readonly name: (uid: number) => string;
+  /** What the ride comes to. */
+  readonly price: Priced | undefined;
+  /** What stands on it besides its price (costs.ts `Costs.tail`). */
+  readonly parts: readonly SeenPart[];
+  /** The place's own thing. */
+  readonly thing: string | null;
+  /** Her Block now. */
+  readonly block: number;
+  /** There are tricks in her line. */
+  readonly open: boolean;
+  readonly lead: Kind | null;
+  readonly offSign: GlyphName | null;
+  /** A card waits for her to choose, and what she is asked; `done`: it takes no more. */
+  readonly choosing: { readonly says: string; readonly left: number; readonly done: ActionKey | null } | null;
+  /** Somebody waits for her answer. */
+  readonly asked: boolean;
+  /** The fight is over. */
+  readonly over: boolean;
+  /** Their turn plays out. */
+  readonly playing: boolean;
+  readonly hp: number | null;
+};
+
+/**
+ * RIDE ON: the end of the turn that is not a landing. It carries `turn.sticker`, the newest turn's, since a control is what
+ * is legal now, and says in one number all the health she loses by it. While she cannot ride there is tape over it with
+ * the sign of why (L100), and the words are under the pointer; while a card waits for her to choose, what it asks stands
+ * here instead. While the turn she ended plays out it says nothing of what comes after.
+ */
+export function RideOn(props: RideOnProps) {
+  const whyId = useId(), look = useLook(props.form), z = ON[props.form];
+  const { turn, choosing, hp } = props, key = turn?.sticker ?? null, end = key === null ? null : (turn?.ends.find((x) => x.key === key) ?? null);
+  const over = props.over && key === null, quiet = over || props.playing;
+  const why = turn?.noRide ?? "You can't ride now.";
+  const off = quiet || choosing !== null || key !== null ? null : props.asked ? why : props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
+  const trick = props.lead === null ? null : RIDE_TRICK(props.lead);
+  const took = end === null ? "" : tookWords(end.took, props.name);
+  const line = off ?? (end === null ? "Ends your turn." : [...(took === "" ? [] : [`${capitalize(took)}.`]), ...rideLines(end, hp, props.block), ...(trick === null || end.words.includes(trick) ? [] : [`${trick} covers it.`])].join("\n"));
+  const tip = useTip({ title: `${RIDE_ON}: ends your turn`, line, key: "E" });
+  const asks = useTip({ title: choosing?.says ?? "", line: choosing === null ? "" : choosing.done === null ? `Choose ${choosing.left} from your hand.` : `Choose up to ${choosing.left} more from your hand, or press here.` });
+  if (choosing !== null)
+    return (
+      <ActionButton actionKey={choosing.done} tip={asks} moveOn="done" control="done-choosing" attrs={{ "data-tail": "", "data-goes": "", "data-own-touch": "", "data-region": "choice" }} style={look}>
+        <TailFace form={props.form} word={choosing.done === null ? choosing.says : "Done"} cannot={false}>
+          <span data-words="prompt" style={{ ...centred(z.price), height: u(z.price.h) }}>
+            <Deed h={z.price.h * 0.62}>
+              {choosing.done !== null && <span style={{ textTransform: "uppercase" }}>{choosing.says}</span>}
+              <span data-value-of="choice-left">{choosing.left}</span>
+            </Deed>
+          </span>
+        </TailFace>
+      </ActionButton>
+    );
+  if (over)
+    return (
+      <span data-sticker-picture="" data-tail="" data-goes="" aria-hidden="true" style={look}>
+        <TailFace form={props.form} word={RIDE_ON} cannot />
+      </span>
+    );
+  const priced = quiet ? null : end, price = priced === null ? undefined : props.price;
+  return (
+    <ActionButton actionKey={key} tip={tip} reason={off ?? undefined} moveOn="end-turn" control={CONTROL.endTurn} attrs={{ "data-tail": "", "data-goes": "", "data-own-touch": "", ...(off === null ? { [TAP_WHOLE]: "" } : {}), ...(off === null || props.offSign === null ? {} : { "aria-describedby": whyId }) }} style={look}>
+      <TailFace form={props.form} word={RIDE_ON} cannot={quiet || off !== null || priced === null} comes={price?.comes ?? null} would={price?.would === true} parts={props.parts} thing={props.thing} {...(off === null ? {} : { why: (
+        props.offSign === null ? null : (
+          <span id={whyId} data-off-sign={props.offSign} role="img" aria-label={off} style={{ ...centred({ x: z.price.x, w: z.price.w, y: z.why.y }) }}>
+            <Deed h={z.why.h}><Glyph name={props.offSign} style={{ width: "1.1em", height: "1.1em" }} /></Deed>
+          </span>
+        )
+      ) })}>
+        {priced !== null && <span data-ride-takes={priced.after?.takes ?? "unknown"} hidden />}
+        {priced !== null && claimsOf(priced).map((s, i) => <Claim key={i} says={s} />)}
+      </TailFace>
+    </ActionButton>
+  );
+}
+
+/** How a turn with a line open ends while she cannot ride: the line landed on one of them. */
+export const LAND_TO_END = `Drag your line onto one of them, or press ${LAND} by its health, to end your turn.`;

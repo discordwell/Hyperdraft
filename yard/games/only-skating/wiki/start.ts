@@ -17,7 +17,7 @@ export const START: NonNullable<PackWikiData["differ"]> = {
     "Block stops hits until your next turn. Health you lose stays lost after the fight.",
     "You see what every foe will do before you end your turn.",
     `After a fight you take one of ${numberWord(eco.offerSize)} cards, or none.`,
-    "Each act is a map of fights, shops and rests, with a boss at its end.",
+    "Each act is a map of fights, shops and rests, with a boss at its end. In Act 3 it is always Lord Alabaster, and the map says from the start how he'll fight this time.",
   ],
   different: [
     { title: "A card hits nobody", text: "It goes into your line. When you land, the foe you pick takes the whole line, and what fells him carries on to the next.", rules: ["line.trick", "line.landing"] },

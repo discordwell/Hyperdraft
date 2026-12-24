@@ -474,20 +474,20 @@ describe("Grifter, the doubled pool", () => {
     expect([handUids(after).length, status(after, 1, "shaken")]).toEqual([4 + n, (kinds === 3 ? 1 : 0) + (u ? 1 : 0)]);
   });
 
-  it("Word Gets Around: each Exposed you apply to an enemy is 4 Bleeding on it; Shaken is not", () => {
+  it("Words Cut Deep: each Exposed you apply to an enemy is 4 Bleeding on it; Shaken is not", () => {
     let s = play(G, begin("bg_arena", ["word_gets_around", "bad_alibi", "sweet_talk"]), 1);
     s = play(G, s, 2, 1);
     expect([status(s, 1, "exposed"), status(s, 1, "bleeding"), status(s, 2, "bleeding")]).toEqual([2, 4, 0]);
     s = play(G, s, 3, 2);
     expect([status(s, 2, "shaken"), status(s, 2, "bleeding")]).toEqual([2, 0]);
   });
-  it("Word Gets Around upgraded: its own 2 Exposed on every enemy, the Habit already in play, gives each 4 Bleeding (rule 5)", () => {
+  it("Words Cut Deep upgraded: its own 2 Exposed on every enemy, the Habit already in play, gives each 4 Bleeding (rule 5)", () => {
     const base = play(G, begin("bg_arena", ["word_gets_around"]), 1);
     const up = play(G, begin("bg_arena", [at("word_gets_around", true)]), 1);
     expect([where(base, 1), me(base).energy, status(base, 1, "exposed"), status(base, 1, "bleeding")]).toEqual(["habits", 2, 0, 0]);
     expect([status(up, 1, "exposed"), status(up, 1, "bleeding"), status(up, 2, "exposed"), status(up, 2, "bleeding")]).toEqual([2, 4, 2, 4]);
   });
-  it("Word Gets Around with Con Artist: one Exposed is two applications, 5 damage each", () => {
+  it("Words Cut Deep with Con Artist: one Exposed is two applications, 5 damage each", () => {
     let s = play(G, play(G, begin("bg_arena", ["word_gets_around", "con_artist", "bad_alibi"]), 1), 2);
     s = play(G, s, 3, 1);
     expect([hp(s, 1), status(s, 1, "bleeding")]).toEqual([190, 4]);
