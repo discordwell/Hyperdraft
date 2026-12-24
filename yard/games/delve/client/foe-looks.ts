@@ -104,6 +104,9 @@ export const doingArt = (art: string, doing: string | null): string => (doing ==
 
 /** The Badger dug in and asleep, as his art says it (skin/badger.ts). */
 export const SLEEPS = "sleeps";
+/** His own moves: he digs himself in, and lies there; and up out of it, woken. */
+export const DIGS_IN = "digs-in";
+export const WOKEN_UP = "woken-up";
 /** What a foe's art says while a Mender stands beside it: as it falls it lies there, and is not gone (art.tsx `stage.looks`). It changes nothing else of the figure. */
 export const LIES = "lies";
 /** The beat a fallen foe gets up on where it lies (beats.tsx, skin/stage.ts). */
