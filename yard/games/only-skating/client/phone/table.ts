@@ -242,22 +242,25 @@ function standAt(
  * under the line, every foe keeps its intent under the stage's top, and the foes fit the foes' part side by side; a crowd
  * past the least size stands closer than its rooms. Each foe stands at its party's scale of her (table.tsx `scaleOf`).
  */
-export const phoneLayoutOf: LayoutOf = (box, foes, place = "holy-ground") => {
-  const perch = phonePerchOf(box, foes, place), { x, foot } = cornerSizes(box.size.w, true);
+export const phoneLayoutOf: LayoutOf = (box, foes, place = "holy-ground") => clearLaid(box, foes, place, phonePerchOf(box, foes, place));
+/** The same with its lead on this perch, and nobody's intent under the signs at the page's corner. */
+function clearLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, perch: Perched): FightLayout {
+  const { x, foot } = cornerSizes(box.size.w, true);
   return clearOfSigns(foes, (low) => laidOut(box, foes, place, perch, low), (f) => f.intent.x + OVER_HEAD.half > x && f.intent.y - intentRoom(unitOf(box), foes.length) < foot);
-};
+}
+type Perched = { readonly uid: number; readonly perch: Share } | null;
 
 /**
  * The perch a phone's layout stands its lead on: `perchOf`'s, unless it leaves Scuff under her least (the lead's intent, a
  * tap-high row, over a tall figure on a high perch: the Receiver at the Last Park drew her 21 px tall at 750 by 340), when
  * the lead stands on the floor.
  */
-export function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: number; readonly enemy: string }[], place: FightPlace): { readonly uid: number; readonly perch: Share } | null {
+export function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: number; readonly enemy: string }[], place: FightPlace): Perched {
   const perch = perchOf(box, foes, place);
   // Seven at the Last Park (Velvet, her two and four Bailiffs owed) with one on the perch: the others' plates and intents
   // lay over each other either side of it (2026-12-23).
   if (perch === null || foes.length >= CROWDED) return null;
-  const l = laidOut(box, foes, place, perch);
+  const l = clearLaid(box, foes, place, perch);
   // Whoever is before him in the row is before him on the stage. Regression (2026-12-23): two of the Pay Wagon's men stood
   // behind it, where the rule lets her land on nobody but those before it.
   const x = (uid: number): number => l.foes.find((f) => f.uid === uid)!.feet.x;
@@ -268,7 +271,7 @@ export function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: numb
 /** The least Scuff is drawn on a phone, as a share of the box's height: a fourteenth, beside a boss twice her height. */
 export const LEAST_HERO = 1 / 14;
 
-function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, perch: { readonly uid: number; readonly perch: Share } | null, /** Whoever stands under the signs at the page's corner: his intent is under them. */ low: ReadonlySet<number> = new Set()): FightLayout {
+function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, perch: Perched, /** Whoever stands under the signs at the page's corner: his intent is under them. */ low: ReadonlySet<number>): FightLayout {
   const { w: W, h: H } = box.size;
   const set = SET[place];
   const card = phoneCard(box);
@@ -287,12 +290,17 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const crest: ReadonlyMap<number, number> = new Map(foes.map((f) => [f.uid, crestOf(f.enemy)]));
   const wide = (uid: number): number => span.get(uid)!.left + span.get(uid)!.right;
   const part = foesPart(box.size.w), over = (uid: number): number => (low.has(uid) ? underCorner(W, true) : 0) + room;
+  const asking = new Set(foes.filter((f) => f.asks === true).map((f) => f.uid));
   const contactOf = (uid: number): number => (uid === perchedUid && perched !== null ? perched.y : floorY);
 
   // Scuff's drawn height: under what hangs from the top; every foe under the stage's top, its intent's room counted; the foes' rooms
   // side by side in their part, down to the least size.
-  let u = Math.max(1, hero.y - TOP.foot);
-  for (const f of foes) u = Math.min(u, (contactOf(f.uid) - over(f.uid) - (f.asks === true ? OVER_HORNS : 0) - stage.y) / (scale.get(f.uid)! * crest.get(f.uid)!));
+  // Where that would draw her under her least, what is over the tallest lies on the top of him instead.
+  const under = (top: (uid: number) => number): number => foes.reduce((a, f) => Math.min(a, (contactOf(f.uid) - top(f.uid) - stage.y) / (scale.get(f.uid)! * crest.get(f.uid)!)), Math.max(1, hero.y - TOP.foot));
+  let u = Math.max(
+    under((uid) => over(uid) + (asking.has(uid) ? OVER_HORNS : 0)),
+    Math.min(LEAST_HERO * H + 1, under((uid) => (low.has(uid) ? underCorner(W, true) : 0))),
+  );
   const rooms = foes.reduce((a, f) => a + scale.get(f.uid)! * wide(f.uid), 0);
   if (rooms > 0) {
     const least = (LEAST_TALLEST * H) / Math.max(...foes.map((f) => scale.get(f.uid)!));
