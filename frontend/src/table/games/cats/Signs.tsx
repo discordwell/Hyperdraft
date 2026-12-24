@@ -5,7 +5,7 @@
  */
 import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { usePlay, useSeen } from '../../kit';
-import { answeredSays, beatsOf, betAt, betOf, between, outcomes, rivalsSay, signed, takes, ticketSays, usually, wayOf, type Answered, type Bet, type Change, type Rival, type Span } from './bets';
+import { answeredSays, beatsOf, betAt, betOf, between, isLead, leadBrings, outcomes, rivalsSay, signed, takes, ticketSays, usually, wayOf, type Answered, type Bet, type Change, type Rival, type Span } from './bets';
 import { Drawing, Head, Num } from './Drawn';
 import type { Area } from './layout';
 import { Mark } from './Marks';
@@ -91,6 +91,8 @@ const goodFor = (who: Who) => (who === 'foe' ? 'down' : undefined);
 
 /** Half of a cat that hangs from a finger, and of a ticket beside it, in the 390 of a phone. */
 const HANGS = 62;
+/** Half of the widest ticket there, "−22 … +13", and a little air. */
+const WIDE = 38;
 /** On a phone the cat that is carried hangs over the place, and over what it would bring: that stands at the end of the place where she is not, px
  * from its sign (`ends`: the left and the right one). On the couch, where the sign is in the middle, it is the left arm; elsewhere where it
  * always is, at the right, until she comes there. Null: where it always is. */
@@ -99,8 +101,9 @@ function useClear(on: boolean, place: PlaceName, ends: readonly [number, number]
   useLayoutEffect(() => {
     if (!on || !ends) return stand(null);
     const [left, right] = ends, clear = () => {
-      const x = pointer.current.x - own.current!.getBoundingClientRect().left, by = (end: number) => Math.abs(x - end) < HANGS * k;
-      stand(place === 'couch' ? (by(left) ? right : left) : by(right) ? left : null);
+      const from = own.current!.getBoundingClientRect().left, x = pointer.current.x - from, by = (end: number) => Math.abs(x - end) < HANGS * k;
+      const whole = (end: number) => Math.max(WIDE * k - from, Math.min(innerWidth - WIDE * k - from, end)); // the ticket stands about it
+      stand(place === 'couch' ? whole(by(left) ? right : left) : by(right) ? whole(left) : null);
     };
     clear();
     window.addEventListener('pointermove', clear);
@@ -117,10 +120,10 @@ export function PlaceSign({ who, house, told, late, place, size, over, up, ends,
   const bet = betAt(board, hold, place), blind = !!board.trick?.covered && hold !== null;
   const said = useSaid(`${who}_${place}`), { own, aside } = useClear(over === place && by === 'drag', place, ends, k);
   const eats = (preview?.board as CatsBoard | undefined)?.[who].counts.bowl;
-  // One number: the points it brings this house, and where it brings none, how much better the couch gets. For a cat you lead it is what you can count on, and what their answer brings them; against a blanket, what the place brings whoever of the two wins the trick.
-  const counted = (all: Answered) => {
-    const { points, better } = all[who], n = points || better;
-    return n ? <Ticket by={[n, n, n]} who={who} kind={points ? 'points' : 'better'} say={answeredSays(all)}>{signed(n)}</Ticket> : null;
+  // One number: the points it brings this house, and where it brings none, how much better the couch gets. For a cat you lead it is from what you can count on to the best it may bring (`leadBrings`); against a blanket, what the place brings whoever of the two wins the trick.
+  const counted = (lead: Bet & { answered: Answered }) => {
+    const all = leadBrings(lead, who);
+    return all && <Ticket by={all.by} who={who} kind={all.kind} say={answeredSays(lead)}>{between(all.by)}</Ticket>;
   };
   const tells = ({ points, better }: Change) => {
     const [kind, by] = points[1] ? ['points', points] as const : ['better', better] as const;
@@ -139,7 +142,7 @@ export function PlaceSign({ who, house, told, late, place, size, over, up, ends,
         </span>
       )}
       <span className="cats-tickets">
-        {bet?.answered ? counted(bet.answered) : bet ? tells(takes(bet, who)) : (couch ? ['better', 'points'] as const : ['points'] as const).map((what) => {
+        {bet && isLead(bet) ? counted(bet) : bet ? tells(takes(bet, who)) : (couch ? ['better', 'points'] as const : ['points'] as const).map((what) => {
           const sure = what === 'better' ? better : points;
           return blind && sure === null ? null : <Sure key={what} by={sure} who={who} kind={what} place={place} />;
         })}

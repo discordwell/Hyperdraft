@@ -32,7 +32,7 @@ def _ring(g, me, src, t):
 
 
 spell(W, "hammer_ring", "Ring of the Hammer", 1, "Deal {1} damage to all minions. Ember: You may deal 1 damage to a minion.",
-      "kamigawa/empyrial_plate", _ring, ember=lambda g, me, card, t: t and g.hit(t, 1, card.id, me),
+      "kamigawa/day_of_judgment", _ring, ember=lambda g, me, card, t: t and g.hit(t, 1, card.id, me),
       ember_target="any:minion", ember_may="Hurt nobody", ember_aim="both",
       across="They deal {1} damage to all minions. Ember: They may deal 1 damage to a minion.")
 

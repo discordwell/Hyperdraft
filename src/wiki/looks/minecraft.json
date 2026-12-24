@@ -41,6 +41,11 @@
   "{home}": ["What you bring home if you let go now.", "the plus with a brown block", "the plus with cubes"]
  },
  "called": {
+  "d:compleated": ["the oil deck", "the phyrexian deck"],
+  "d:raider": ["the monster deck", "the zombie deck"],
+  "d:builder": ["the golem deck", "the wall deck"],
+  "d:miner": ["the diamond deck"],
+  "d:horrors": ["the dark deck"],
   "t:gear": ["sword and armor", "what am I wearing"],
   "t:block": ["wall"],
   "t:bed": ["what is the bed for", "the bed with a heart", "the bed has a heart with 6"],

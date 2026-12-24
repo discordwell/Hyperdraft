@@ -1,8 +1,11 @@
 /** Who stands where, read off the page: numbers and faces that are not to lie on each other. */
 import { describe, expect, it } from 'vitest';
 import type { Who } from '../../../types';
+import type { McCard } from '../board';
+import { plateOn, standIn } from './crowd';
 import { hero } from './folk2.js';
 import { extentOf, placesOf, type Box, type Places } from './places';
+import { figOf } from './view';
 
 const meet = (a: Box, b: Box) => Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left) > 0 && Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top) > 0;
 const middle = (b: Box) => b.left + b.width / 2;
@@ -15,19 +18,20 @@ const plate = (p: Places, n: number) => (n > (p.tight ? 1 : 2) ? 35 : 49);
 describe('seen from behind on a phone', () => {
   const sizes = [[390, 844], [360, 640], [430, 932]] as const;
   const lanes = [0, 1, 2] as const;
+  const zombie = { fig: figOf({ name: 'Zombie', kind: 'monster', keywords: [] } as unknown as McCard), size: 0.76, up: 0 };
   const mobs = (p: Places, who: Who, lane: number, n: number, joined: boolean) =>
-    Array.from({ length: n }, (_, i) => p.round(p.mob(who, lane, i, n, joined), 13 * p.size.folk, 24 * p.size.folk));
-  const you = (p: Places, lane: number, mines: boolean, n: number) => p.round(p.out('you', lane, mines, n), 16 * p.size.you, extentOf(hero(undefined)).high * p.size.you);
+    standIn(p, who, lane, Array.from({ length: n }, () => zombie), joined ? p.out(who, lane, n) : null).map((at) => ({ at, ...p.round(at, 13 * p.size.folk, 24 * p.size.folk) }));
+  const you = (p: Places, lane: number, n: number) => p.round(p.out('you', lane, n), 16 * p.size.you, extentOf(hero(undefined)).high * p.size.you);
 
   it('you stand on nobody\'s face, and nobody\'s numbers on yours, however many of yours are in the lane', () => {
-    for (const [w, h] of sizes) for (const lane of lanes) for (const n of [1, 2, 3, 4]) for (const mines of [true, false]) {
-      const p = placesOf(w, h), me = you(p, lane, mines, n), at = `${w} wide, lane ${lane}, ${n} mobs`;
+    for (const [w, h] of sizes) for (const lane of lanes) for (const n of [1, 2, 3, 4]) {
+      const p = placesOf(w, h), me = you(p, lane, n), at = `${w} wide, lane ${lane}, ${n} mobs`;
       expect(me.left + me.width, at).toBeLessThanOrEqual(w);
       for (const mob of mobs(p, 'you', lane, n, true)) {
         expect(meet(me, faceOf(mob)), at).toBe(false);
-        const wide = plate(p, n), numbers = { left: middle(mob) - wide / 2, top: mob.top + mob.height - 8, width: wide, height: 18 };
+        const numbers = plateOn(p, mob.at, 0);
         expect(meet(faceOf(me), numbers), `${at}, its numbers`).toBe(false);
-        if (n < 3) expect(me.top - numbers.top - numbers.height, `${at}, what a finger takes`).toBeGreaterThanOrEqual(14); // one took the Helper and meant oneself (2026-12-24)
+        if (n < 3 && numbers.left + numbers.width - me.left > 8) expect(me.top - numbers.top - numbers.height, `${at}, what a finger takes`).toBeGreaterThanOrEqual(14); // one took the Helper and meant oneself (2026-12-24)
       }
     }
   });

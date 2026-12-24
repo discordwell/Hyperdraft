@@ -7,10 +7,10 @@ import { jobOf, Lit, Pane, SCREEN, useScale } from './Pane';
 import { burnsIn } from './doing';
 import { useFlicker } from './flicker';
 import { Gem } from './Gem';
-import { Fire } from './Hearth';
+import { Chosen, Fire } from './Hearth';
 import { Effects, Mark, widest } from './signs';
 import type { Edge, Shape } from './paint/pane';
-import { known, type Card, type Hearthstone } from './types';
+import { known, type Card, type Does, type Hearthstone } from './types';
 
 export const shapeOf = (card: Card): Shape => (card.kind === 'minion' ? 'pane' : card.kind === 'weapon' ? 'plate' : 'round');
 
@@ -37,31 +37,31 @@ export function Back({ edge = 'cool' }: { edge?: Edge }) {
   return <Lit job={{ what: 'back', edge, w: Math.round(44 * k), h: Math.round(58 * k) }} className="hs-back" />;
 }
 
-/** What it does when burned, as a stone, or as a trap: a tab on its edge. */
-export function Tabs({ card }: { card: Card }) {
+/** What it does when burned (`times`: how often, once a card burns it so), as a stone, or as a trap: a tab on its edge. */
+export function Tabs({ card, times = 1 }: { card: Card; times?: number }) {
   return (
     <span className="hs-tabs">
-      {card.ember !== null && <span className="hs-tab" data-tab="ember"><Mark sign="flame" /><Effects text={card.ember} most={1} /></span>}
+      {card.ember !== null && <span className="hs-tab" data-tab="ember"><Mark sign="flame" /><Effects text={card.ember} most={1} />{times > 1 && <b>{`\u00d7${times}`}</b>}</span>}
       {card.glow !== null && <span className="hs-tab" data-tab="glow"><Mark sign="lamp" /></span>}
       {card.trap !== null && <span className="hs-tab" data-tab="trap"><Mark sign="jaws" /></span>}
     </span>
   );
 }
 
-/** A card of the hand: a minion is a pane, a spell a round, a weapon a plate. `id` ties its numbers to the board. */
-export function Held({ id, card, edge = 'warm' }: { id?: string; card: Card; edge?: Edge }) {
+/** A card of the hand: a minion is a pane, a spell a round, a weapon a plate. `id` ties its numbers to the board. `does`: what choosing it does, while one is to be chosen. */
+export function Held({ id, card, edge = 'warm', does }: { id?: string; card: Card; edge?: Edge; does?: Does }) {
   const at = (path: string, n: number | undefined) => (id ? { of: `${id}.${path}` } : { n });
   return (
     <span className="hs-card" data-kind={card.kind}>
       <Pane art={card.art} shape={shapeOf(card)} edge={edge} />
-      {card.trap === null && card.kind !== 'hero' && (
+      {does && does.as !== 'ember' ? <Chosen does={does} card={card} at="hs-cost" /> : card.trap === null && card.kind !== 'hero' && (
         <Gem kind="mana" {...at('cost', card.kind === 'power' ? card.power_cost : card.cost)} good="down" floats={false} className="hs-cost" label="Mana"
           printed={card.printed_cost} />
       )}
       {card.kind === 'spell' && card.trap === null && <span className="hs-plate" style={{ '--wide': widest(card.in_play, card.now) } as CSSProperties}><Effects text={card.in_play} now={card.now} /></span>}
       {card.attack !== undefined && card.kind !== 'hero' && <Gem kind="attack" {...at('attack', card.attack)} floats={false} className="hs-attack" label="Attack" printed={card.printed_attack} />}
       {card.health !== undefined && card.kind !== 'hero' && <Gem kind={card.kind === 'weapon' ? 'uses' : 'health'} {...at('health', card.health)} floats={false} className="hs-health" label={card.kind === 'weapon' ? 'Uses' : 'Health'} printed={card.printed_health} />}
-      <Tabs card={card} />
+      <Tabs card={card} times={does?.as === 'ember' ? does.n : 1} />
     </span>
   );
 }

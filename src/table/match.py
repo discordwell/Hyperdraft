@@ -103,6 +103,7 @@ class Match:
         self._past: list[_Past] = []
         self._undo_refusal = "Nothing to undo"
         self._barred: set[tuple[tuple[str, ...], str]] = set()  # (moves so far, move id) that broke there
+        self._by_itself: list[str] = []  # the moves the table has made since the last that somebody made
         self.now: Optional[Standing] = None  # until the cards are dealt
         self._told: frozenset = frozenset()  # the skipped effects that were told: (card, what it was doing, turn)
         self._hand_on = threading.RLock()  # held while a move is made: a bot moves in its own thread
@@ -451,7 +452,7 @@ class Match:
 
     def _stand(self, was: Standing) -> None:
         """The match stands where it stood."""
-        self._game, self.ids.n, self._listed = was.game, was.ids, list(was.moves)
+        self._game, self.ids.n, self._listed, self._by_itself = was.game, was.ids, list(was.moves), []
         del self.moves[was.made:]
 
     def _bar(self, move_id: str) -> None:
@@ -553,7 +554,7 @@ class Match:
 
     def _settle(self, skipped: list[faults.Fault]) -> bool:
         """Make the moves that are no choice, then see whether the match is over. True if one showed something hidden."""
-        shown = False
+        shown, self._by_itself = False, []
         for _ in range(200):
             self._listed, mover = self._list(), self._mover()
             if mover is None or mover in self.bots:
@@ -566,6 +567,7 @@ class Match:
             with counted(self.ids):
                 if not port.apply(self._game, move).ok:
                     break
+            self._by_itself.append(move.id)
             if before is not None:
                 for who in self._seen:
                     self._show(who, mover, move, before, False, alone=True)
@@ -718,6 +720,8 @@ class Match:
         if self.mover is None:
             raise Stale(f"the match was over before {move_id}")
         move = self._named(move_id)
+        if move is None and move_id in self._by_itself:  # who was asked for it then had no other answer; the table gives it now, in as many steps
+            return self._by_itself.remove(move_id)
         if move is None:
             raise Stale(f"{move_id} is not a move after {len(self.moves)} moves")
         if self._take(move) is not None:

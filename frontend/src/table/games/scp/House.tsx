@@ -1,13 +1,13 @@
 /** The house cut open: the guards' rooms above, the thieves in the drain below, and between them cells with curtains and
  *  shafts with doors. The same house from both sides; only what you know of it differs. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { MoveButton, Painting, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
+import { MoveButton, Painting, Pile, Place, Skull, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
 import { say } from '../../audio';
 import type { BoardProps } from '../../module';
 import type { Move } from '../../types';
 import { Struck } from './Carried';
 import { Climbs, useCrew } from './Climb';
-import { Back, By, Closes, focusOf, looksLeft, personOf } from './Face';
+import { Back, By, Closes, focusOf, looksLeft, personOf, whoIs } from './Face';
 import { robbedOf, useDark, useStolen } from './Fallen';
 import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
@@ -18,7 +18,7 @@ import { RAISES_MS, lateFor, useConfers, type Flight } from './Sent';
 import { Takes } from './Suspects';
 import { useLeaving } from './useLeaving';
 import { Pool, useStirs } from './Water';
-import { SAYS, cameBack, spanOf } from './words';
+import { SAYS, cameBack, spanOf, wreckedIn } from './words';
 import { laidWidth } from './ahead';
 import { breaksIn, cellOf, known, placeName, placesOf, sideOf, type Card, type Cell, type Scp, type SideName } from './types';
 
@@ -53,7 +53,7 @@ export function HouseLight({ s, seen, flame, on, looked, told }: { s: Site; seen
     return typeof to === 'number' ? to : null;
   };
   const dark = useDark(won === 'guards', told), { shut, off } = useStolen(won === 'thieves', told), robbed = shut && !off ? robbedOf(table.steps) : null;
-  const lit = houseLights(seen, { heat, flame, won: won === 'thieves' && !shut ? null : won, dark, robbed, aside: looked }), draught = useStirring(8300); // `Glow` draws only what has changed
+  const lit = houseLights(seen, { heat, flame, won: won === 'thieves' && !shut ? null : won, dark, robbed, aside: looked, wrecked: wreckedIn(table.beats) }), draught = useStirring(8300); // `Glow` draws only what has changed
   return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={{ ...lit, draught }} s={s} on={on} awaited />;
 }
 
@@ -93,10 +93,12 @@ function Stake({ cell, card }: { cell: Cell; card: Card | undefined }) {
 }
 
 function DoorSlab({ id, place, i, s, mine, aimed }: { id: string; place: number; i: number; s: Site; mine: boolean; aimed: boolean }) {
-  const { board } = usePlay<Scp>(), door = board.cards[id], sees = known(door), shut = sees && !!door.shut;
+  const { board, table, preview } = usePlay<Scp>(), door = board.cards[id], sees = known(door), shut = sees && !!door.shut, falls = wreckedIn(table.beats).includes(id);
   const price = shut && !mine ? door.break_for : null;
   return (
-    <Thing id={id} className="scp-door" style={box(relative(slotOf(s, place, i), corridorOf(s, place)))} data-shut={shut ? '' : undefined} data-mine={mine ? '' : undefined} label={sees ? undefined : 'An open door'}>
+    <Thing id={id} className="scp-door" style={box(relative(slotOf(s, place, i), corridorOf(s, place)))} data-shut={shut ? '' : undefined} data-mine={mine ? '' : undefined} data-falls={falls ? '' : undefined} label={sees ? undefined : 'An open door'}>
+      {preview?.fate(id)?.kind === 'leaves' && <span className="t-fate" data-kind="dies"><Skull /></span>}
+      {falls && <span className="scp-falls scp-sent-slab" aria-hidden><i /><i /></span>}
       {sees ? <><Sign is={door.door!} /><Stat of={`${id}.strength`} floats={false} /></> : <span className="scp-door-blind">?</span>}
       {mine && sees && !shut && <Closes at={door.cost} />}
       {aimed && shut && <span className="scp-door-toll" data-no={price === null ? '' : undefined}>{price === null ? '✕' : <><Sign is="coin" />{price}</>}</span>}
@@ -270,7 +272,7 @@ function Drain({ s, lit, over }: { s: Site; lit: boolean; over: boolean }) {
   const people = all.filter((a) => a.person), gear = all.filter((a) => !a.person);
   const crew = useCrew(people.map((a) => a.id), lit, over, theirs && !s.phone), up = crew.climb;
   const roof = s.phone ? -900 : up?.rungs && placesOf(board)[up.place].doors.length ? s.house.slots[0] + s.house.slab : s.house.shafts[0][1]; // they climb as far as the first door
-  const [x0, x1, foot, tall] = s.phone ? [50, theirs ? 232 : 288, 606, 108] : [176, 684, 876, 206];
+  const [x0, x1, foot, tall] = s.phone ? [50, theirs ? 232 : 288, 606, 108] : [whoIs(board.cards[side.boss]?.art ?? '') === 'redline' ? 218 : 176, 684, 876, 206]; // her cloak reaches so much further back, over their numbers (2026-12-24)
   const wide = (a: (typeof all)[number]) => (a.person ? 0.62 : 0.5) * tall;
   const line = [...people, ...gear], end = line.length ? wide(line[line.length - 1]) : 0; // the last one stands whole, before the edge
   const before = line.reduce((n, a) => n + wide(a), 0) - end, k = before > 0 ? Math.min(1, (x1 - x0 - end) / before) : 1;

@@ -100,3 +100,16 @@ it('stands over the card it is of, where that will lie, while it is still on its
   expect(flight.currentTime).toBe(0);
   vi.unstubAllGlobals();
 });
+
+// Magic, 2026-12-24 (the critic): thirteen buttons "X = 0" to "X = 12" took half of a phone and lay on their creatures' numbers.
+it('how much of one and the same is a strip of numbers under one word; what a game has a word of its own for keeps it', () => {
+  const xs = [0, 1, 2].map((x) => ({ id: `x${x}`, kind: 'cast', label: `Nature's Rhythm, X = ${x}`, source: 'tip', targets: [], modes: [], placement: null, x, why_not: null }) as unknown as Move);
+  const strip = () => [...document.querySelectorAll('.t-choice-numbers button')].map((b) => b.textContent), game = { Face: () => null, modeGroup: () => 'X =' };
+  shows([], [], { game: game as unknown as Play['game'] }, undefined, xs);
+  expect(strip()).toEqual(['0', '1', '2']);
+  expect(screen.getByRole('group', { name: 'X =' })).toBeTruthy();
+  cleanup();
+  shows([], [], { game: { ...game, modeName: (m: Move) => `Borrow ${m.x}` } as unknown as Play['game'] }, undefined, xs);
+  expect(strip()).toEqual([]);
+  expect(screen.getByText('Borrow 2')).toBeTruthy();
+});

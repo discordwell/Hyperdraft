@@ -42,20 +42,33 @@ export function about(card: Card, _id: string, board: KinBoard): About {
   return { text: lines.join('\n'), line: kind, wiki: `card-src-cards-kindling-cards-${slug(card.kind === 'ghost' ? card.name.replace(/^Ghost of /, '') : card.name)}` };
 }
 
+const until = (told: Told[]): Told[] => { const next = told.findIndex((b) => b.kind === 'turn'); return next < 0 ? told : told.slice(0, next); }; // what hurts or heals as the next turn begins is no part of the blow
+/** Whom an attack struck, whoever it was sent at first, and what it took of each. With nobody hurt it is still told at whom it went. */
+function struck(step: Step<KinBoard>): Map<string, number> {
+  const on = step.placement ? undefined : step.targets[0], took = new Map(on ? [[on, 0]] : []);
+  if (step.kind === 'attack') for (const b of until(step.beats as unknown as Told[])) if (b.kind === 'hurt' && b.id && b.by === step.source) took.set(b.id, (took.get(b.id) ?? 0) + (b.n ?? 0));
+  return took;
+}
+/** "Rattle, Sip and Munch"; of two alike the second is another one. */
+function together(names: string[]): string {
+  const all = names.map((n, i) => (names.indexOf(n) < i ? `another ${n}` : n)), last = all.pop();
+  return all.length ? `${all.join(', ')} and ${last}` : last ?? '';
+}
+
 /** What else a move did, for the log: a short sentence for each thing the move's own line does not say, and null for all others. `came`: how many cards were drawn. */
 export function inside(b: Told & { came?: number }, step: Step<KinBoard>, board: KinBoard): Pick<Beat, 'says' | 'by'> {
   const name = (id: string | undefined) => (board.cards[id ?? ''] ?? step.board.cards[id ?? ''])?.name ?? 'It', it = name(b.id), n = b.n ?? 0;
   const haunt = (board.cards[b.id ?? ''] ?? step.board.cards[b.id ?? ''])?.haunt?.name;
-  const whose = b.who === 'you' ? 'your' : 'their', move = step.kind, on = step.placement ? undefined : step.targets[0];
+  const whose = b.who === 'you' ? 'your' : 'their', move = step.kind, on = step.placement ? undefined : step.targets[0], told = move === 'attack' && !!b.id && struck(step).has(b.id); // in the attack's own line
   const said: Record<string, () => string | null | false> = {
-    hurt: () => (move !== 'attack' || b.id !== on || b.by !== step.source) && `${it} takes ${n} damage`,
+    hurt: () => !(told && b.by === step.source) && `${it} takes ${n} damage`,
     heal: () => `${it} heals ${n}`,
-    fall: () => (move !== 'attack' || b.id !== on) && `${it} falls`,
+    fall: () => !told && `${it} falls`,
     candles: () => (move !== 'attack' || !!on) && `${n === 1 ? 'One' : n} of ${whose} candles ${n === 1 ? 'goes' : 'go'} out`,
     relight: () => `One of ${whose} candles burns again`,
     grow: () => move !== 'grow' && `${it} grows into ${name(b.form)}`,
     shrink: () => `${it} goes back to ${name(b.form)}`,
-    front: () => !/^(open|lay|step|promote)$/.test(move) && `${it} comes to the front`,
+    front: () => !/^(open|lay|step|promote|alone)$/.test(move) && `${it} comes to the front`,
     light: () => `${it} gains ${lit(b.lights ?? [])}`,
     unlight: () => `${it} loses ${lit(b.lights ?? [])}`,
     dye: () => move !== 'play' && !!b.light && `The newest light of ${it} becomes ${lit([b.light])}`,
@@ -91,14 +104,14 @@ export function tell(step: Step<KinBoard>, before: KinBoard): string {
   if (step.kind === 'attack') {
     const on = step.placement ? null : step.targets[0];
     if (!on) return `attacks the empty front with ${name(step.source)} and puts out a candle`;
-    const told = step.beats as unknown as Told[];
-    if (told.some((b) => b.kind === 'fall' && b.id === on)) return `brings down ${name(on)} with ${name(step.source)}`;
-    const until = told.findIndex((b) => b.kind === 'turn'); // what heals as the next turn begins is no part of the blow
-    const blow = told.slice(0, until < 0 ? undefined : until).reduce((n, b) => n + (b.kind === 'hurt' && b.id === on ? b.n ?? 0 : 0), 0);
-    return `attacks ${name(on)} with ${name(step.source)} for ${blow}`;
+    const took = struck(step), fallen = new Set(until(step.beats as unknown as Told[]).flatMap((b) => (b.kind === 'fall' && b.id ? [b.id] : [])));
+    const names = (ids: string[]) => together(ids.map(name)), fell = [...took.keys()].filter((id) => fallen.has(id)), stand = [...took.keys()].filter((id) => !fallen.has(id));
+    const by = `with ${name(step.source)}`, blows = [...new Set(stand.map((id) => took.get(id)!))].map((n) => [n, names(stand.filter((id) => took.get(id) === n))] as const);
+    if (fell.length) return `brings down ${names(fell)}${blows.length ? ` and deals ${blows.map(([n, whom]) => `${n} to ${whom}`).join(' and ')}` : ''} ${by}`;
+    return blows.length === 1 ? `attacks ${blows[0][1]} ${by} for ${blows[0][0]}` : `attacks ${blows.map(([n, whom]) => `${whom} for ${n}`).join(' and ')} ${by}`;
   }
-  if (step.kind === 'step' || step.kind === 'promote') return `brings ${name(step.source)} to the front`;
+  if (step.kind === 'step' || step.kind === 'promote' || (step.kind === 'alone' && step.placement)) return `brings ${name(step.source)} to the front`;
   if (step.kind === 'power') return `uses ${label}`;
-  const [first, ...rest] = label.split(' ');
+  const [first, ...rest] = label.split(' '); // also of a card that was the only one to take, and came by itself
   return `${VERBS[first] ?? first.toLowerCase()} ${rest.join(' ')}`; // it follows a side's name
 }

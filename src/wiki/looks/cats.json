@@ -58,6 +58,12 @@
   "{head:? theirs}": ["They will choose something then.", "the grey cat with a question mark"]
  },
  "called": {
+  "d:couch-empire": ["the couch deck"],
+  "d:naptime-tyrants": ["the sunbeam deck", "the sleeping deck"],
+  "d:snack-rush": ["the food deck", "the bowl deck"],
+  "d:shadow-cats": ["the stealing deck"],
+  "d:gregs-diary": ["the losing deck"],
+  "d:naptime-denial": ["the spoiling deck"],
   "t:sick": ["the green cats", "why are the cats green"],
   "t:sneaky": ["the cat under a blanket", "the cat under a striped blanket", "why is there a cat under a blanket"],
   "t:runs-off": ["ran off the couch", "ran away", "chased off"]

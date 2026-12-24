@@ -13,7 +13,8 @@ play        a charm or place in hand                                         wha
 power       a creature                                                       what it asks for
             the ghost fed to it         ``mouth_<creature>``
 step        the one who comes forward   ``front``
-attack      the front                   ``front_foe`` if nobody is there     the enemy in front, then what it asks for
+attack      the front                   ``front_foe`` if nobody is there     the enemy in front, then what it asks for;
+                                                                             only that, where it does nothing to the front
 promote     a creature on the bench     ``front``
 take        one of the cards looked at
 end_turn
@@ -128,9 +129,12 @@ def words(st: State, m: Move) -> str:
         a = side.front.form.attacks[m.n]
         if foe.front is None:
             return f"{called(st, side.front, me)}: {a.name}. Their front is empty: a candle goes out"
+        bolt = next((_toll(st, st.find(t)[1], d.n) for d in a.does if d.op == "hurt" and d.who == "target" for t in m.targets), "")
+        if bolt and a.hit == 0:  # it does nothing to the one in front
+            return f"{called(st, side.front, me)}: {a.name}, {bolt} to {said[0]}"
         blows = C.blows(st, me, side.front, a)
         blow = _toll(st, foe.front, sum(blows)) + (f", {' and then '.join(map(str, blows))}" if len({*blows}) > 1 else f", {a.times} times {blows[0]}" if a.times > 1 else "")
-        return f"{called(st, side.front, me)}: {a.name}, {blow} to {called(st, foe.front, 1 - me)}" + (f", and at {said[0]}" if said else "")
+        return f"{called(st, side.front, me)}: {a.name}, {blow} to {called(st, foe.front, 1 - me)}" + (f", and {bolt} to {said[0]}" if bolt else f", and at {said[0]}" if said else "")
     if kind == "power":
         _, b = st.find(m.source)
         return f"{src}: {_done(C.traits(st, b).once[m.n].does[0].op, ' to '.join(said))}"
@@ -197,7 +201,8 @@ def action(st: State, m: Move, chance: bool) -> Action:
     elif m.kind == "attack":
         foe = st.sides[1 - me].front
         modes = (m.n,)
-        placement, targets = (None, (foe.id, *m.targets)) if foe is not None else ("front_foe", m.targets)
+        apart = foe is not None and bool(m.targets) and st.sides[me].front.form.attacks[m.n].hit == 0  # it is sent at whoever it hurts, and not at the one in front
+        placement, targets = ("front_foe", m.targets) if foe is None else (None, m.targets if apart else (foe.id, *m.targets))
     elif m.kind == "power":
         modes = (m.n,)
         if C.traits(st, st.find(m.source)[1]).once[m.n].does[0].op == "eat ghost":  # brought to it, as when it is fed one

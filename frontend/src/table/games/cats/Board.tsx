@@ -1,5 +1,6 @@
 /** The room you live in: their house across the garden, the trick on the window sill, your places, your hand on your blanket. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCovered } from '../../../turning';
 import type { BoardProps } from '../../module';
 import { say } from '../../audio';
 import { Controls, Place, Thing, usePlay } from '../../kit';
@@ -10,6 +11,7 @@ import { landsMs, type CatBeat, type Work } from './beats';
 import { Blow, Cloud } from './Blow';
 import { Chips, useCounting } from './Counting';
 import { Cat, Drawing, Painted, catJob, dense, pxFor } from './Drawn';
+import { uncovers } from './door/cover';
 import { boutOf, hardOf, type Bout } from './fight';
 import { useStirring } from './idle';
 import rules from './rules.json';
@@ -50,24 +52,27 @@ export function catsAhead(yours: readonly string[], theirs: readonly string[]) {
 }
 
 const VEILED_MS = 2500; // at the most
-/** Whoever comes straight to the table, and not through the door where it is painted ahead, sees the room when it and who is in it are painted, and not how they come. */
-function useVeiled(at: Layout, { you, foe, cards }: CatsBoard): boolean {
-  const [veiled, set] = useState(() => waits(at, you, foe, cards).length > 0);
+/** Whoever comes straight to the table, and not through the door where it is painted ahead, sees the room when it and who is in it are painted, and not how they come (`room`).
+ * Out of the door the room is there already and stands: only the cats that are not painted yet wait in the basket (`hand`). */
+function useVeiled(at: Layout, board: CatsBoard): 'room' | 'hand' | null {
+  const [veiled, set] = useState<'room' | 'hand' | null>(() => (roomOf(at, board).some((job) => !isBaked(job)) ? 'room' : handOf(at, board).some((job) => !isBaked(job)) ? 'hand' : null));
   useEffect(() => {
     if (!veiled) return;
-    const timer = setTimeout(() => set(false), VEILED_MS);
-    void Promise.all(waits(at, you, foe, cards).map((job) => bake(job, FIRST))).then(() => set(false));
+    const timer = setTimeout(() => set(null), VEILED_MS);
+    void Promise.all([...roomOf(at, board), ...handOf(at, board)].map((job) => bake(job, FIRST))).then(() => set(null));
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return veiled;
 }
-const waits = (at: Layout, you: House, foe: House, cards: CatsBoard['cards']): Job[] => [
+const roomOf = (at: Layout, { you, foe }: CatsBoard): Job[] => [
   ...(['room', 'lap', 'hedge'] as const).map((what) => ({ what, at, px: dense() })), catJob(you.head.key, 'sit', at.you.head.u * at.s), catJob(foe.head.key, 'sit', at.foe.head.u * at.s),
-  ...you.hand.flatMap((id) => (cards[id] ? [catJob(cards[id].key, 'sit', at.hand.u * at.s), ...marksIn(cards[id].says).map((of) => markJob(of, at.marks.hand))] : [])),
-].filter((job) => !isBaked(job));
+];
+const handOf = (at: Layout, { you, cards }: CatsBoard): Job[] =>
+  you.hand.flatMap((id) => (cards[id] ? [catJob(cards[id].key, 'sit', at.hand.u * at.s), ...marksIn(cards[id].says).map((of) => markJob(of, at.marks.hand))] : []));
 
-function useLayoutOf(box: React.RefObject<HTMLElement>): Layout {
+/** The plan of the room for this box, as large as it is now. */
+export function useLayoutOf(box: React.RefObject<HTMLElement>): Layout {
   // The first drawing goes by the window: a board that stands later has no places yet when the frame looks for them.
   const [size, setSize] = useState(windowBox);
   useLayoutEffect(() => {
@@ -100,11 +105,15 @@ export function Board({ board, table }: BoardProps<CatsBoard>) {
   // While a place is asked for, the cats lying in it are not in the way of the hand.
   const places = [...usePlay<CatsBoard>().asked.spots.keys()].some((s) => s.startsWith('place:'));
   useStirring(box);
+  const turning = useCovered();
+  useEffect(() => { // the page has turned under the room of the door
+    if (!turning) uncovers();
+  }, [turning]);
   const veiled = useVeiled(at, board), ended = table.over !== null && !table.lookingBack;
   return (
     <div className="cats" ref={box} data-phone={at.phone ? '' : undefined} data-phase={board.phase} data-asking={places ? '' : undefined} data-staked={stakeOf(board, ended) ? '' : undefined} data-tells={ended && isCounted(board) ? '' : undefined} style={{ '--k': at.s } as CSSProperties}>
       <Room at={at} board={board} table={table} />
-      <div className="cats-veil" data-veils={veiled ? '' : undefined} aria-hidden />
+      <div className="cats-veil" data-veils={veiled === 'room' ? '' : undefined} data-waits={veiled ? '' : undefined} aria-hidden />
     </div>
   );
 }
@@ -193,7 +202,7 @@ function useDeal(table: BoardProps<CatsBoard>['table']): number {
   useEffect(() => {
     if (out > 12) return;
     const timer = setInterval(() => {
-      if (!document.querySelector('.t-covered, .cats-veil[data-veils]')) bring((n) => (n >= 12 ? Infinity : n + 1));
+      if (!document.querySelector('.t-covered, .cats-veil[data-waits]')) bring((n) => (n >= 12 ? Infinity : n + 1));
     }, DEALT_MS);
     return () => clearInterval(timer);
   }, [out > 12]);
@@ -265,7 +274,7 @@ function useWarm(at: Layout, { you, foe, cards, turn, rounds }: CatsBoard) {
 }
 
 /** Sits on the hedge, and when its turn comes to stir it flies to a flower and back. */
-function Butterfly({ at }: { at: Layout }) {
+export function Butterfly({ at }: { at: Layout }) {
   const w = (at.phone ? 15 : 26) * at.s;
   return (
     <span className="cats-butterfly" data-may-stir="" style={{ left: at.win.x + at.win.w * 0.63, top: at.hedge.y - w * 0.7, width: w, height: w, zIndex: Z.sill, '--far': `${at.win.w * 0.2}px`, '--high': `${at.hedge.h * 1.6}px` } as CSSProperties} aria-hidden>

@@ -44,6 +44,12 @@
   "{tails}": ["Tails.", "the silver coin", "the coin with a star"]
  },
  "called": {
+  "d:charizard": ["the fire deck"],
+  "d:chien-pao": ["the ice deck", "the water deck"],
+  "d:miraidon": ["the lightning deck", "the electric deck"],
+  "d:gardevoir": ["the psychic deck"],
+  "d:dragapult": ["the ghost dragon deck"],
+  "d:festival": ["the apple deck"],
   "t:active-pokemon": ["the one in front", "the front spot"],
   "t:bench": ["the row behind", "the ones at the back"],
   "c:charmander": ["the little orange lizard", "the small fire lizard"],

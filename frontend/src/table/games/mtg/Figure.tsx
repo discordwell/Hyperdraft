@@ -22,7 +22,7 @@ export interface Fall {
 }
 
 const CLOUD = 'M8 36C-2 30 4 17 16 20 14 7 32 3 38 12 44 0 64 0 68 11 76 0 98 1 100 13 108 4 126 7 126 19 142 13 160 24 152 36 140 46 120 40 114 38 100 47 80 44 74 39 60 47 42 44 38 38 28 45 14 42 8 36z';
-const Cloud = () => <svg className="ty-cloud" viewBox="0 0 160 46" aria-hidden><path d={CLOUD} fill="#e9ecdf" stroke={INK} strokeWidth="2" /><path d="M14 33c-3-5 2-10 9-7 0-9 12-13 18-5 6-9 20-9 25 0 8-9 24-8 28 1 7-6 18-4 20 5 12-4 24 1 24 7" fill="none" stroke="#7fa3ad" strokeWidth="3" /></svg>;
+export const Cloud = () => <svg className="ty-cloud" viewBox="0 0 160 46" aria-hidden><path d={CLOUD} fill="#e9ecdf" stroke={INK} strokeWidth="2" /><path d="M14 33c-3-5 2-10 9-7 0-9 12-13 18-5 6-9 20-9 25 0 8-9 24-8 28 1 7-6 18-4 20 5 12-4 24 1 24 7" fill="none" stroke="#7fa3ad" strokeWidth="3" /></svg>;
 
 /** The painting itself, cut out, for as long as it is not on the cloth. */
 function Unwoven({ art, cut }: { art: string; cut: Cut }) {

@@ -243,7 +243,7 @@ def _use(st: State, who: int, side: Side, foe: Side, id: str, card: Card, mine: 
         else:
             fine = op not in ("draw", "seek") or len(side.deck) > 6
         return Move("play", id) if fine else None
-    able = C.aimed(st, who, aim, None)
+    able = C.reached(st, who, card.does, C.aimed(st, who, aim, None))
     if not able:
         return None
     if aim == "bench" and any(d.op == "swap" for d in card.does):
@@ -323,7 +323,7 @@ def _attack(st: State, who: int, side: Side) -> Optional[Move]:
     if (facing is not None and hits < C.left(st, facing) and C.own(st, facing, "sting") * attack.times >= C.left(st, front)
             and not any(d.op == "drain" for d in attack.does)):
         return None  # it would only sting itself to death
-    aims = C.aimed(st, who, attack.aim, front) if attack.aim else []
+    aims = C.reached(st, who, attack.does, C.aimed(st, who, attack.aim, front)) if attack.aim else []
     return Move("attack", front.id, (_aim(st, who, attack.aim, aims),) if aims else (), n=n)
 
 

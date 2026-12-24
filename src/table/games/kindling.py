@@ -4,7 +4,7 @@ from __future__ import annotations
 import time
 from typing import Any, Iterable, Optional
 
-from src.ai.core.port import Action
+from src.ai.core.port import Action, Decision
 from src.ai.core.seeds import bot_rng
 from src.ai.kindling import registry
 from src.ai.kindling.port import HAND, PORT, SIDE, KindlingGame, heard, move_id
@@ -59,9 +59,7 @@ def _elsewhere(st: State, side: int, b: Being, a: C.Attack) -> Optional[int]:
     does = next((d.n for d in a.does if d.op == "hurt" and d.who == "target"), None) if a.hit == 0 else None
     if does is None:
         return None
-    foe = st.sides[1 - side]
-    safe = foe.front is not None and C.own(st, foe.front, "bench safe")
-    return does if any(not safe or x == foe.front.id for x in C.aimed(st, side, a.aim, b)) else 0
+    return does if C.reached(st, side, a.does, C.aimed(st, side, a.aim, b)) else 0
 
 
 def _in_hand(st: State, side: int, id: str, card: Card) -> dict[str, Any]:
@@ -99,13 +97,15 @@ def _more(st: State, side: int, b: Being, a: C.Attack) -> list[tuple[str, int]]:
 
 
 def _attack(st: State, side: int, b: Being, a: C.Attack, mine: bool, grown: Optional[Being] = None) -> dict[str, Any]:
-    """An attack as it would strike now, whoever's it is; ``says``: that number in words, and what it is made of. ``grown``: who would become ``b`` to strike so."""
+    """An attack as it would strike now, whoever's it is; ``says``: that number in words, and what it is made of; ``also``: whom it hurts besides the one
+    in front without asking. ``grown``: who would become ``b`` to strike so."""
     foe, holds, cost = st.sides[1 - side].front, len((grown or b).lights), C.cost(st, side, a)
     there, own, more = _elsewhere(st, side, b, a), _counted(st, side, b, a), _more(st, side, b, a)
     blows = C.blows(st, side, b, a) if there is None else (there,)
     less = C.own(st, foe, "hide") + C.aura(st, 1 - side, "all hide") + foe.guard if foe is not None and own > 0 else 0
     count = C.count(st, side, b, a.hit.what) if isinstance(a.hit, C.Per) and a.hit != C.MIRROR else 0
-    return {"name": a.name, "cost": cost, "lights_short": max(0, cost - holds), "damage": sum(blows), "times": a.times,
+    also = C.hits_too(st, side, b, a)
+    return {"name": a.name, "cost": cost, "lights_short": max(0, cost - holds), "damage": sum(blows), "times": a.times, **({"also": also} if also else {}),
             "fells": foe is not None and there is None and sum(blows) >= C.left(st, foe), "text": words.attack_more(a),
             "says": words.strikes(a, blows, own, count, more, foe.form.name if foe else "", less, cost, holds, mine, grown is not None)}
 
@@ -312,6 +312,7 @@ def tell(board: dict[str, Any]) -> str:
 class Kindling(TableGame):
     id, name, port, hand = "kindling", "Kindling", PORT, HAND
     passing = {"State.events": None, "KindlingGame.last": []}
+    tells = True
 
     def decks(self) -> list[Deck]:
         return [Deck(d.id, d.name, d.line, d.art) for d in DECKS.values()]
@@ -333,6 +334,10 @@ class Kindling(TableGame):
 
     def heard(self, game: KindlingGame, action: Action) -> str:
         return heard(game.st, action)
+
+    def forced(self, game: KindlingGame, decision: Decision, moves: list[Action]) -> Optional[Action]:
+        """Who comes to the front, and which card is taken, where there is one: that was asked twice in each match (2026-12-24). The rules ask all the same."""
+        return moves[0] if len(moves) == 1 and moves[0].kind in ("promote", "take") else None
 
     def library(self, game: KindlingGame, seat: str) -> list[str]:
         return [card.name for _, card in game.st.sides[SIDE[seat]].deck]
@@ -362,6 +367,8 @@ class Kindling(TableGame):
         me, out = SIDE[seat], []
         for event in after.last:
             e = dict(event)
+            if e["kind"] == "attack" and e["on"] is not None and action.kind == "attack" and action.targets:
+                e["on"] = action.targets[0]  # it goes at whoever it is sent at, who may be on the bench
             if "side" in e:
                 e["who"] = "you" if e.pop("side") == me else "foe"
                 if e["kind"] in ("draw", "take") and e["who"] == "foe":

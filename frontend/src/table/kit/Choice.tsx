@@ -64,7 +64,8 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
     const name = faces ? card(cardOf(m) ?? '')?.name : undefined;
     return name && m.label.endsWith(` ${name}`) ? /^[A-Z][a-z]+( [a-z]+)?$/.exec(m.label.slice(0, -name.length - 1))?.[0] : undefined;
   };
-  const numbers = differ((m) => m.x) && moves.every((m) => m.x !== null);
+  /** One and the same but for how much: a strip of numbers. A game that has a word or a picture of its own for them says so (`modeName`). */
+  const numbers = (some: Move[]) => !faces && !children && some.length > 1 && new Set(some.map((m) => m.x)).size === some.length && some.every((m) => m.x !== null && m.why_not === null && game.modeName?.(m, board) === undefined);
   const face = (m: Move): ReactNode => {
     if (faces) {
       const id = cardOf(m);
@@ -72,7 +73,7 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
     }
     const name = game.modeName?.(m, board), word = typeof name === 'string' && game.signs ? game.signs(name) : name, label = game.signs?.(m.label) ?? m.label;
     if (m.why_not !== null) return <><span className="t-choice-word">{word ?? label}</span><small>{m.why_not}</small></>;
-    return word === undefined && numbers ? <span className="t-choice-number" aria-label={m.label}>{m.x}</span> : <span className="t-choice-word">{word ?? label}</span>;
+    return <span className="t-choice-word">{word ?? label}</span>;
   };
   const rows = new Map<string, Move[]>();
   for (const m of moves) {
@@ -81,7 +82,12 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
   }
   const several = at === undefined && !!laying?.once && moves.every((m) => m.targets.length === 1); // a press marks one, and the button takes all that are marked
   const one = several ? `Choose ${laying!.due}` : 'Choose one';
-  const row = ([shared, some]: [string, Move[]]) => (
+  const row = ([shared, some]: [string, Move[]]) => (numbers(some) ? (
+    <div key={shared} className="t-choice-numbers" role="group" aria-label={shared || undefined}>
+      {shared && <span>{shared}</span>}
+      <div>{some.map((m) => <MoveButton key={m.id} move={m} twice={!game.atOnce?.(m, board, true) && m.chance} autoFocus={m === moves[0]} className="t-choice-one"><span className="t-choice-number" aria-label={m.label}>{m.x}</span></MoveButton>)}</div>
+    </div>
+  ) : (
     <div key={shared} className="t-choice-row" role={shared ? 'group' : undefined} aria-label={shared || undefined}>
       {shared && <div className="t-choice-shared">{shared}</div>}
       {some.map((m) => (several ? (
@@ -91,7 +97,7 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
         </button>
       ) : <MoveButton key={m.id} move={m} twice={game.atOnce?.(m, board, true) ? false : faces ? 'card' : m.chance && m !== only} verb={verbOf(m)} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>))}
     </div>
-  );
+  ));
   /** The only way there is: the finger that brought it up has asked already, so that what it does is shown at once and the first touch does it. */
   const only = !faces && !several && moves.length === 1 && moves[0].why_not === null ? moves[0] : null, meant = useRef(only);
   meant.current = only;
@@ -142,7 +148,7 @@ export function AskedChoice() {
     let timer = setTimeout(look, outOfReach(others, stands).length ? 500 : 0);
     return () => clearTimeout(timer);
   }, [moves, yours, step, game, stands, seasoned, stop]);
-  const asks = ways ?? beside;
+  const all = ways ?? beside, can = all?.filter((m) => game.modeName?.(m, board) !== null), asks = can?.length ? can : all; // null: the game leaves it out
   if (asks) {
     const at = aim && aim !== TABLE ? aim : hold?.source ? thing(hold.source) : undefined;
     return <Choice key={at ?? ''} moves={asks} onClose={hold ? drop : undefined} at={at} />;
