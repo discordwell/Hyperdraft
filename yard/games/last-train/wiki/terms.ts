@@ -1035,7 +1035,7 @@ export const terms: GameTerms = {
     [`t:${T.dead}`]: ["decoy"],
     [`t:${T.energy}`]: ["mana", "action points", "energy points"],
     [`t:${T.turnStart}`]: ["hand size", "how many cards", "draw each turn", "beginning of the turn"],
-    [`t:${T.turnEnd}`]: ["order of events", "turn order", "when do foes act", "when do enemies act", "after my turn", "skip a turn", "end turn", "skull"],
+    [`t:${T.turnEnd}`]: ["order of events", "turn order", "when do foes act", "when do enemies act", "after my turn", "skip a turn", "end turn"],
     [`t:${T.later}`]: ["drawn at the end of my turn", "energy at the end of my turn", "next turn's energy", "next turn's cards", "extra cards next turn"],
     [`t:${T.deck}`]: ["my cards", "all my cards", "starting deck", "starter deck", "starting cards", "deck size"],
     [`t:${T.upgraded}`]: ["make a card better", "improve a card", "better card", "plus card", "level up a card"],
