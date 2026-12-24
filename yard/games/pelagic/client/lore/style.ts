@@ -2,6 +2,7 @@
 // a phone's after them; the letters of a name are 16 px and 13.
 
 import { p, water } from "../../skin/palette.ts";
+import { sand } from "../../skin/sand.ts";
 
 const down = (w: { readonly high: string; readonly mid: string; readonly low: string }): string => `linear-gradient(${w.high}, ${w.mid} 55%, ${w.low})`;
 /** Each act's water behind who lives in it. */
@@ -23,7 +24,9 @@ const CSS = `
 [data-lore-cell="kin"] { width: 122px; }
 [data-lore-cell="card"] { width: 126px; }
 [data-lore-cell="keepsake"] { width: 126px; }
-[data-lore-mark] { display: inline-grid; place-items: center; box-sizing: border-box; padding: 0 10px; border-radius: 14px; background: ${p.ink}; color: ${p.paper}; }
+/* A dark pebble with its sign on it, wet above; no two beside each other are alike. */
+[data-lore-mark] { display: inline-grid; place-items: center; box-sizing: border-box; padding: 0 10px; border-radius: 46% 54% 50% 50% / 58% 54% 46% 42%; background: radial-gradient(110% 100% at 38% 0%, #3a6152 0%, ${p.ink} 58%); box-shadow: inset 0 2px 0 rgba(255,255,255,.22), 0 4px 0 -1px ${sand.dug}; color: ${p.paper}; }
+[data-lore-cell]:nth-child(even) > [data-lore-mark] { border-radius: 55% 45% 47% 53% / 50% 60% 40% 50%; }
 [data-lore-mark="stop"] { padding: 0 2px; }
 [data-lore-shade] { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: ${p.ink}; }
 [data-lore-water] { display: block; box-sizing: border-box; width: 100%; padding: 4px; border: 3px solid ${p.ink}; border-radius: 14px; overflow: hidden; }
@@ -79,7 +82,7 @@ const CSS = `
 [data-lore-comes] { display: inline-flex !important; align-items: center; gap: 2px; min-width: 0; min-height: 0; padding: 0 !important; border: none !important; background: none; font-size: 16px; letter-spacing: normal; }
 [data-lore-comes] img { width: 52px !important; height: 34px !important; }
 [data-lore-ways] { display: flex; flex-direction: column; gap: 8px; max-width: 520px; margin: 0 0 14px; }
-[data-lore-way] { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 14px 10px; border-radius: 14px; background: ${p.ink}; color: ${p.paper}; font-size: 22px; line-height: 1.15; cursor: help; }
+[data-lore-way] { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 9px 26px 12px; border: 3px solid ${p.ink}; border-radius: 34px 40px 36px 42px / 30px 26px 32px 28px; background: linear-gradient(#f3f0df, #d6d6be); box-shadow: 0 6px 0 -1px ${sand.dug}; color: ${p.ink}; font-size: 22px; line-height: 1.15; cursor: help; }
 [data-lore-more] { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 4px; font-size: 16px; }
 
 ${PHONE} [data-lore-cell] { font-size: 13px; padding: 4px 2px; }

@@ -608,7 +608,7 @@ export function metOf(box: DesignBox, piece: string, foot = false): Met {
 }
 
 /** Letters that lie on the open water of a picture stand on this shadow of its ink. */
-const ON_WATER = ["0 0 3px", "0 0 6px", "0 1px 12px", "0 2px 20px"].map((x) => `${x} var(--ink)`).join(", ");
+export const ON_WATER = ["0 0 3px", "0 0 6px", "0 1px 12px", "0 2px 20px"].map((x) => `${x} var(--ink)`).join(", ");
 /** What a card stands in from the edge of the words' place, for the line round the one under the pointer. */
 const EDGE = 6;
 /** What the line that says what is asked takes under a title. */
@@ -675,9 +675,8 @@ export function Unknown(props: Props) {
     );
   }
   const faces = facesFor(props.box, l, now?.cards.length ?? 0, { under: 24 + l.gap });
-  // On a ground of its own: the picture behind it has bright things anywhere.
   const head = (
-    <div className="plate col" style={{ alignItems: "center", gap: 0, padding: phone ? "2px 16px" : "4px 24px 8px" }}>
+    <div className="col" style={{ alignItems: "center", gap: 0, padding: phone ? "2px 16px" : "4px 24px 8px", textShadow: ON_WATER }}>
       {title}
       {now !== null && now.step !== null && STOP_WORDS.step[now.step] !== undefined && <Asks {...STOP_WORDS.step[now.step]!} />}
     </div>
