@@ -451,6 +451,10 @@ export type CageTold = {
   /** The cards SCP-106 has taken since the step began (mechanics/cage/foes/scp_106.ts; 2026-12-23), and the things that have given back all they had. */
   readonly sunk?: readonly number[];
   readonly gaveBack?: readonly number[];
+  /** SCP-3199's brood since the step began (mechanics/cage/foes/scp_3199.ts; 2026-12-24): the one that is `laying`, those that have `laid` and are half of what they were, and those that have `hatched`. */
+  readonly laying?: number;
+  readonly laid?: readonly number[];
+  readonly hatched?: readonly number[];
   /** The card SCP-106 has come up behind since the step began: his fingers are there as he is heard, and not once the step is over (behind.tsx `behindAt`; 2026-12-23). */
   readonly behind?: number;
   /** How many chains have come off SCP-2317 since the step began (chained.tsx; 2026-12-24): each falls, and it rises, as that is heard. */
@@ -764,6 +768,8 @@ export const GLYPHS = [
   "takes", "takesNone",
   // 2026-12-24: the steps SCP-1471 still has to go, a card each
   "steps",
+  // 2026-12-24: SCP-3199 lays an egg, and an egg of it hatches
+  "lays", "hatches",
   // 2026-12-22, A Cell for Two: a thing in the cage with someone, and one left over
   "paired", "leftOver",
   // 2026-12-22: a thing that winds up, with what its next move hits for
@@ -836,6 +842,8 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   leaves: "raised",
   winds: "winds",
   windsLong: "winds",
+  lays: "lays",
+  hatches: "hatches",
   learns: "seen",
   chainOff: "chain",
   leans: "cut",

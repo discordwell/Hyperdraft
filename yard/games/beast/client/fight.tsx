@@ -108,7 +108,7 @@ import { goAside, placeAt } from "../../../packages/shell/src/ui/hand/row.ts";
 import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import { blowOf, withSteps } from "./from-far.ts";
 import type { CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, PILE_W, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W } from "./table.tsx";
 import { NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { RoomLight } from "./room-light.tsx";
@@ -901,7 +901,9 @@ export function cageNow(m: Pick<Model, "obs" | "shown" | "view" | "told">): Cage
   const cage = stood === null || taken === undefined ? stood : atDoor(m) ? { ...shutOn(stood, taken), bars: stood.bars, ...(stood.counted === undefined ? {} : { counted: stood.counted }), pays: stood.pays, ...(stood.offer === undefined ? {} : { offer: stood.offer }) } : shutOn(stood, taken);
   // Who has come in this step has its line from the moment it stands there.
   const came = cameIn(m).flatMap((e) => lineOf(newest, e.uid as unknown as number) ?? []);
-  return cage === null || came.length === 0 ? cage : { ...cage, things: [...cage.things, ...came] };
+  const brood = m.told?.laid !== undefined || m.told?.hatched !== undefined;
+  if (cage === null || (came.length === 0 && !brood)) return cage;
+  return { ...cage, things: [...(brood ? cage.things.map((x) => broodLine(m.told, x, lineOf(newest, x.uid))) : cage.things), ...came] };
 }
 
 /**

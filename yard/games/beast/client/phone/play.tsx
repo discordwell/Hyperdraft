@@ -43,7 +43,7 @@ import { look } from "../art.tsx";
 import { Card, useCardPicture } from "../pictured.tsx";
 import { mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink } from "../cage.tsx";
 import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
-import { CHALK, PALETTE } from "../skin.tsx";
+import { CHALK, PALETTE, READ } from "../skin.tsx";
 import { healthPx } from "../battery.tsx";
 import { StripEnd, useBetterHeard } from "../black-bar.tsx";
 import type { Dress } from "../dress.tsx";
@@ -646,17 +646,26 @@ const GATE = { px: 17, takes: 21 } as const;
  * (null for none). The digits' widths are the display face's, at the line's 15, 14 and 11 px. Pure. Regression (Act 1 by
  * finger, 2026-12-23): in a line of 98 the "→28" of a held Surprise! ran under the push, and neither could be read.
  */
-export function pushInLine(w: number, x: Pick<CageThing, "fright" | "nerve" | "push">, ghost: number | null): boolean {
+export function pushInLine(w: number, x: Pick<CageThing, "fright" | "nerve" | "push">, ghost: number | null, large = false): boolean {
+  if (large) return numbersLarge(x, ghost) + 24 + LARGE_DIGIT * digits(x.push) <= w - 10;
   if (w < PUSH_IN_LINE || ghost === null) return w >= PUSH_IN_LINE;
   return numbersIn(x, ghost) <= w - 10 - pushTakes(x);
 }
 const digits = (n: number): number => String(n).length;
+/**
+ * SCP-3199 and its brood, up to eight in a row: every number of theirs on a phone is READ px or more. As asked, 2026-12-24:
+ * "No number under 15.5 px on 844 by 390", and "if the push does not fit eight times, it goes behind the press".
+ */
+const isLarge = (x: Pick<CageThing, "foe">): boolean => x.foe?.ask === "scp_3199";
+const LARGE_DIGIT = 0.57 * READ;
+/** What its numbers take: its Fright, the stroke, where it breaks, and what a card held would make of it. */
+const numbersLarge = (x: Pick<CageThing, "fright" | "nerve">, ghost: number | null): number => LARGE_DIGIT * (digits(x.fright) + digits(x.nerve) + 0.5) + 2 + (ghost === null ? 0 : 24 + LARGE_DIGIT * digits(ghost));
 const numbersIn = (x: Pick<CageThing, "fright" | "nerve">, ghost: number | null): number => 8.5 * digits(x.fright) + 6.5 * (digits(x.nerve) + 1) + 2 + (ghost === null ? 0 : 21 + 6.5 * digits(ghost));
 const pushTakes = (x: Pick<CageThing, "push">): number => 4 + 18 + 7.5 * digits(x.push);
 
 /** Whether the cage's gate has room at the end of the Fright too, once the numbers and the push have theirs (cage.tsx `BreakTarget`). Pure. */
-export const gateInLine = (w: number, x: Pick<CageThing, "fright" | "nerve" | "push" | "inCage">, ghost: number | null): boolean =>
-  gateUp(x) && numbersIn(x, ghost) + GATE.takes + (pushInLine(w, x, ghost) ? pushTakes(x) : 0) <= w - 10;
+export const gateInLine = (w: number, x: Pick<CageThing, "fright" | "nerve" | "push" | "inCage" | "foe">, ghost: number | null): boolean =>
+  gateUp(x) && (isLarge(x) ? numbersLarge(x, ghost) : numbersIn(x, ghost)) + GATE.takes + (pushInLine(w, x, ghost, isLarge(x)) ? pushTakes(x) : 0) <= w - 10;
 
 /**
  * A thing's line on a phone, one row a tap tall (phone/fight.tsx `LINE`): its Fright and where it breaks over the
@@ -675,23 +684,28 @@ function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; 
   const pv = props.preview;
   const ghost = pv === null || (pv.fright === x.fright && pv.atLeast !== true) ? null : pv.fright;
   const runsIn = pv !== null && pv.inCage && !x.inCage;
-  const wide = pushInLine(props.box.w, x, ghost);
+  const large = isLarge(x);
+  const wide = pushInLine(props.box.w, x, ghost, large);
+  // A line with no room for all of them says what the card held would make of it, over the strip that shows the rest.
+  const bare = large && ghost !== null && numbersLarge(x, ghost) > props.box.w - 10;
   const lit = gateLit(x, pv);
   // Four of its own signs at most, its push among them, and the rest behind one mark (plate-signs.ts).
   const { shown, folded } = usePlateSigns(`${props.page ?? ""} ${props.turn} ${props.onBody.includes("keys")}`, props.chips.filter((c) => ownSign(c.key) && !props.onBody.some((id) => c.key === `mark-${id}`)), props.held);
-  const chips = [...props.chips.filter((c) => c.key === "block"), ...shown.filter((c) => !(wide && c.key === "push")), ...props.chips.filter((c) => c.key !== "block" && !ownSign(c.key))];
+  const chips = [...props.chips.filter((c) => c.key === "block"), ...shown.filter((c) => !((wide || large) && c.key === "push")), ...props.chips.filter((c) => c.key !== "block" && !ownSign(c.key))];
   const share = Math.max(0, Math.min(1, x.fright / Math.max(1, x.nerve)));
   const then = ghost === null ? null : Math.max(0, Math.min(1, ghost / Math.max(1, x.nerve)));
   return (
     <>
-    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...box(props.box), ...enamel(true), display: "flex", alignItems: "center", gap: 4, padding: "0 5px", zIndex: "var(--z-live)", opacity: arrived ? 1 : 0, pointerEvents: "none", ...(runsIn ? { outline: "var(--stroke) dashed var(--focus)" } : {}) }}>
+    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...box(props.box), ...enamel(true), display: "flex", alignItems: "center", gap: 4, padding: large && !wide ? "0 1px" : "0 5px", zIndex: "var(--z-live)", opacity: arrived ? 1 : 0, pointerEvents: "none", ...(runsIn ? { outline: "var(--stroke) dashed var(--focus)" } : {}) }}>
       <span {...tip} style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 3, flex: 1, minWidth: 0 }}>
-        <span className="display" style={{ fontSize: 15, lineHeight: 1, whiteSpace: "nowrap", display: "flex", alignItems: "baseline", gap: 2 }}>
-          <span data-value-of={VALUE.fright(fig)}>{x.fright}</span>
-          <span style={{ fontSize: 11 }}>
-            /<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span>
-          </span>
-          {ghost !== null && <Ghost n={ghost} style={{ fontSize: 11, ...(lit ? EXACT : {}) }} />}
+        <span className="display" style={{ fontSize: large ? READ : 15, lineHeight: 1, whiteSpace: "nowrap", display: "flex", alignItems: "baseline", gap: large ? 0 : 2, ...(large && !wide ? { justifyContent: "center" } : {}) }}>
+          {!bare && <span data-value-of={VALUE.fright(fig)}>{x.fright}</span>}
+          {!bare && (
+            <span style={{ fontSize: large ? READ : 11 }}>
+              /<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span>
+            </span>
+          )}
+          {ghost !== null && <Ghost n={ghost} style={{ fontSize: large ? READ : 11, ...(lit ? EXACT : {}) }} />}
           {pv?.atLeast === true && <span style={{ fontSize: 11 }}>+</span>}
         </span>
         <span aria-hidden="true" style={{ ...filled(up), position: "relative", display: "block", height: 5, background: "var(--hp-trough)", boxShadow: "0 0 0 1px var(--plate-frame)", overflow: "hidden" }}>
@@ -708,7 +722,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; 
         </span>
       )}
       {wide && (
-        <span {...push} data-class={CLASS_NAME[x.cls]} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 14, flex: "none" }}>
+        <span {...push} data-class={CLASS_NAME[x.cls]} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: large ? READ : 14, flex: "none" }}>
           <Glyph name="push" size={16} />
           <span data-value-of={VALUE.thingPush(fig)}>{x.push}</span>
         </span>

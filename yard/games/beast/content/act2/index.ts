@@ -34,7 +34,7 @@ import { ACT_TWO_ENEMIES, ACT_TWO_THINGS, actTwoThingId } from "./things.ts";
 import { THINGS, waitIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_TWO_STEPS } from "./steps.ts";
-import { atTheDoor, hardBlowOf, hardWaveOf } from "../hard.ts";
+import { atTheDoor, hardBlowOf, hardPushOf, hardWaveOf } from "../hard.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
 import { saidIn } from "../said.ts";
@@ -203,6 +203,8 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director"], says: "This is O-5.", calls: ["security"], plain: ["security"] },
   // The act's second boss (2026-12-24), alone. It says nothing of its own.
   { key: "a2_boss_1471", scene: "a2-boss-1471", kind: "boss", things: ["scp_1471"] },
+  // The third (2026-12-24): one of them as it opens.
+  { key: "a2_boss_3199", scene: "a2-boss-3199", kind: "boss", things: ["scp_3199"] },
 ];
 
 const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss" };
@@ -220,8 +222,9 @@ export const pieceCaseId = (p: Pick<Piece, "key">): CaseId => caseId(`${PREFIX}$
 export const RUTH_HELD: FlagId = flagId(`${PREFIX}ruth_held`);
 
 /** The act's bosses besides O-5, by their rooms' keys, as act one's (act1/index.ts `SHUT_IN`): the flag its fight's end leaves, and the scene the act then closes on. */
-export const SHUT_IN: Readonly<Record<string, { readonly who: string; readonly flag: FlagId; readonly close: string } | undefined>> = {
-  a2_boss_1471: { who: "SCP-1471", flag: flagId(`${PREFIX}scp_1471_shut_in`), close: "a2-close-1471" },
+export const SHUT_IN: Readonly<Record<string, { readonly who: string; readonly flag: FlagId; readonly close: string; /** The picture of its second half, where that has one of its own. */ readonly second?: string } | undefined>> = {
+  a2_boss_1471: { who: "SCP-1471", flag: flagId(`${PREFIX}scp_1471_shut_in`), close: "a2-close-1471", second: "a2-close-1471-lens" },
+  a2_boss_3199: { who: "SCP-3199", flag: flagId(`${PREFIX}scp_3199_shut_in`), close: "a2-close-3199" },
 };
 const SHUTS = Object.values(SHUT_IN).flatMap((x) => (x === undefined ? [] : [x]));
 
@@ -240,6 +243,7 @@ function caseOf(p: Piece): CaseDef {
   const data: CaseData = {
     ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId), 2)),
     ...hardBlowOf(2, p),
+    ...hardPushOf(p),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(actTwoThingId) }),
     ...(p.plain === undefined ? {} : { plain: p.plain.map(actTwoThingId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(actTwoThingId) }),
@@ -345,7 +349,7 @@ const twoOf = (lines: readonly StoryLine[], i: number): EndingSays => {
  */
 const CLOSING: readonly EndingSlot[] = ["scene/a2-close", "scene/a2-close-book"].map((panel, i) => {
   const own = { when: [], panel, says: twoOf(CLOSING_LINES, i) };
-  const [first, ...rest] = [...SHUTS.map(({ flag, close }) => ({ when: [{ cond: "flag" as const, flag, set: true }], panel: `scene/${close}`, says: twoOf(sceneOf(close).lines ?? [], i) })), own];
+  const [first, ...rest] = [...SHUTS.map(({ flag, close, second = close }) => ({ when: [{ cond: "flag" as const, flag, set: true }], panel: `scene/${i === 0 ? close : second}`, says: twoOf(sceneOf(close).lines ?? [], i) })), own];
   return [first!, ...rest];
 });
 

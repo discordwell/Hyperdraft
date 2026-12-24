@@ -1827,6 +1827,10 @@ export function enemyOpText(ev: string, n: number): string {
       return `winds up, and hits for ${n} next turn`;
     case "windsLong":
       return `winds up, and hits for ${n} the turn after next`;
+    case "lays":
+      return "lays an egg, with half of itself in it";
+    case "hatches":
+      return "hatches";
     // A4 r3 (the act-three author; LN711): a spider entity's Derealizing.
     case "fade":
       // Asked for 2026-12-23: that it attacks no more, and is gone when the turn ends.

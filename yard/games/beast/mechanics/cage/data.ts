@@ -85,15 +85,15 @@ export function readCard(raw: Json | undefined): CardData | string {
 
 /**
  * A case's `mech.cage`, or why it does not parse: `hides` and `calls`, each a list of enemy ids, `queue` (the front
- * gate's, A4) true and `waited` its percent, `plain` and `slips`, enemy ids too (2026-12-22, 2026-12-23), `blow` a count, `step` its optional step (A4 r1, the fixer), and nothing else. Absent: an empty record.
+ * gate's, A4) true and `waited` its percent, `plain` and `slips`, enemy ids too (2026-12-22, 2026-12-23), `blow` and `push` counts, `step` its optional step (A4 r1, the fixer), and nothing else. Absent: an empty record.
  */
 export function readCase(raw: Json | undefined): CaseData | string {
   if (raw === undefined) return {};
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, ["oneHand", "plain", "slips", "blow", "hides", "calls", "again", "queue", "waited", "step", "gate"]);
+  const bad = extra(raw, ["oneHand", "plain", "slips", "blow", "push", "hides", "calls", "again", "queue", "waited", "step", "gate"]);
   if (bad !== null) return bad;
   for (const k of ["plain", "slips", "hides", "calls"] as const) if (raw[k] !== undefined && !isIds(raw[k])) return `says ${k} with something other than a list of enemy ids`;
-  if (raw["blow"] !== undefined && !isCount(raw["blow"])) return "says blow with something other than a count";
+  for (const more of ["blow", "push"]) if (raw[more] !== undefined && !isCount(raw[more])) return `says ${more} with something other than a count`;
   if (raw["again"] !== undefined && (raw["again"] !== true || raw["calls"] === undefined || raw["queue"] === true)) return "says again with something other than true, or where nothing is called in";
   if (raw["queue"] !== undefined && raw["queue"] !== true) return "says queue with something other than true";
   if (raw["waited"] !== undefined && (!isCount(raw["waited"]) || (raw["waited"] as number) > 99 || raw["queue"] !== true)) return "says waited with something other than a percent under 100 of a queue's";
@@ -108,6 +108,7 @@ export function readCase(raw: Json | undefined): CaseData | string {
     ...(raw["plain"] === undefined ? {} : { plain: raw["plain"] as readonly string[] }),
     ...(raw["slips"] === undefined ? {} : { slips: raw["slips"] as readonly string[] }),
     ...(raw["blow"] === undefined ? {} : { blow: raw["blow"] as number }),
+    ...(raw["push"] === undefined ? {} : { push: raw["push"] as number }),
     ...(raw["hides"] === undefined ? {} : { hides: raw["hides"] as readonly string[] }),
     ...(raw["calls"] === undefined ? {} : { calls: raw["calls"] as readonly string[] }),
     ...(raw["again"] === true ? { again: true as const } : {}),

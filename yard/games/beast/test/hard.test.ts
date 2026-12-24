@@ -8,7 +8,7 @@ import { encounterState } from "../../../packages/sim/src/index.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
 import { ACT_THREE_PIECES, foeId } from "../content/act3/index.ts";
 import { ACT_TWO_PIECES, foeId as officeId } from "../content/act2/index.ts";
-import { HARD_PUSH, hardBlowOf } from "../content/hard.ts";
+import { HARD_PUSH, hardBlowOf, hardPushOf } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
@@ -79,7 +79,7 @@ describe("the push on Hard", () => {
   it("is harder in each fight of Acts 2 and 3 but the front gate's, on whatever pushes at all", () => {
     for (const p of [...ACT_ONE_PIECES, ...LATER].filter((x) => x.kind !== "probe")) {
       const { act } = game.content.cases[pieceCaseId(p)]!;
-      const more = p.oneHand !== undefined || caseDataOf(game, pieceCaseId(p)).gate !== undefined ? 0 : HARD_PUSH[act - 1]!;
+      const more = p.oneHand !== undefined || caseDataOf(game, pieceCaseId(p)).gate !== undefined ? 0 : (hardPushOf(p).push ?? HARD_PUSH[act - 1]!);
       expect(pushes(p.key, "hard"), p.key).toEqual(pushes(p.key, "regular").map((n) => (n === 0 ? 0 : n + more)));
     }
   });

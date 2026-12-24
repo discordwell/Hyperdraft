@@ -401,6 +401,12 @@ const act2: Scene[] = [
     close: host("SCP-1471 is in its cell. It isn't in the new pictures."),
   },
   {
+    // The third (2026-12-24), as SCP-1471: nobody names it before or after.
+    key: "a2-boss-3199", act: 2, day: 12, slot: "boss", title: "One Egg Each", fight: true,
+    opening: host("SCP-3199 is in the middle of the room, as tall as I am and wet all over. There's only one of it so far."),
+    close: host("Every SCP-3199 is in a cell, and there isn't an egg left on the floor."),
+  },
+  {
     // 8: two pictures. The Beast holds a cell door open and Ruth steps out with the binder: it is the only door he ever
     // opens, and no line says so. Then O-5 is behind bars, and Ruth has the book open before her.
     key: "a2-close", act: 2, day: 13, slot: "cutscene", title: "The Only Door", fight: false,
@@ -417,6 +423,11 @@ const act2: Scene[] = [
     // The same in a run that ended on SCP-1471 (2026-12-24), which says nothing: it stands behind him in every picture he takes.
     key: "a2-close-1471", act: 2, day: 13, slot: "cutscene", title: "The Only Door", fight: false,
     lines: [say("keeper", "Thank you."), host("Don't tell anyone."), say("keeper", "Is it still in your pictures?"), host("No. You are!")],
+  },
+  {
+    // The same in a run that ended on SCP-3199 (2026-12-24).
+    key: "a2-close-3199", act: 2, day: 13, slot: "cutscene", title: "The Only Door", fight: false,
+    lines: [say("keeper", "Thank you."), host("Don't tell anyone."), say("keeper", "How many of them were there?"), host("One, when I came in.")],
   },
 
   // Act 2's pool. No piece gives Ruth a line: she is held from the midpoint on, and a pool piece can stand on
@@ -696,6 +707,7 @@ export const story: Bible = {
     { path: "credits/entries/scp-049", text: "\"SCP-049\" (\"Plague Doctor\") by Gabriel Jade, rewritten by djkaktus and Gabriel Jade, from the SCP Wiki, page scp-049, licensed under CC BY-SA 3.0. A Hard fight of Act 2 is based on it.", story: false },
     { path: "credits/entries/scp-106", text: "\"SCP-106\" (\"The Old Man\") by Dr Gears, from the SCP Wiki, page scp-106, licensed under CC BY-SA 3.0. A Hard fight of Act 2 is based on it.", story: false },
     { path: "credits/entries/scp-1471", text: "\"SCP-1471\" (\"MalO ver1.0.0\") by LurkD, from the SCP Wiki, page scp-1471, licensed under CC BY-SA 3.0. A boss of Act 2 is based on it.", story: false },
+    { path: "credits/entries/scp-3199", text: "\"SCP-3199\" (\"Humans, Refuted\") by bittermixin, from the SCP Wiki, page scp-3199, licensed under CC BY-SA 3.0. A boss of Act 2 is based on it.", story: false },
     // A4 r3, the act-three author (2026-12-21, LN709): Act 3's Hard rooms (LN703, LN738), authors as the research read them.
     { path: "credits/entries/scp-079", text: "\"SCP-079\" (\"Old AI\") by Unknown author, from the SCP Wiki, page scp-079, licensed under CC BY-SA 3.0. A Hard fight of Act 3 is based on it.", story: false },
     { path: "credits/entries/scp-035", text: "\"SCP-035\" (\"Possessive Mask\") by Kain Pathos Crow, from the SCP Wiki, page scp-035, licensed under CC BY-SA 3.0. A Hard fight of Act 3 is based on it.", story: false },
