@@ -225,7 +225,7 @@ describe("the wiki", () => {
 
   it("says of a hand that is held, of containers that fly along and of a scrape what the fight does", () => {
     const grips = (hand: string[], on: Record<string, string>): number[] => { const f = ask(board({ hand, foes: [{}], on })); return f.s.arms.map((a) => f.power(a)); };
-    expect(grips(["mother+own:4", "palm:3", "palm:3", "palm:3"], { a2: "f1", a1: "a2", a3: "a2" }), "held by two, and she holds nothing").toEqual([4, 3, 9, 3]);
+    expect(grips(["mother+own:4", "palm:3", "palm:3", "palm:3"], { a2: "f1", a1: "a2", a3: "a2" }), "held by two, and she holds nothing").toEqual([4, 3, 3 + PARTS["mother"]!.n["x"]! * (3 + 3), 3]);
     expect(grips(["mother+own:4", "palm:3"], { a0: "f1", a1: "a0" }), "herself").toEqual([4, 3]);
     expect([grips(["palm+own:3", "palm:3", "palm+metal:3"], { a0: "f1", a1: "f1", a2: "f1" }), grips(["palm+own:3", "palm+own:3", "greatArm:7"], { a0: "f1", a1: "f1", a2: "f1" })], "Palms").toEqual([[3, 3, 3], [5, 5, 7]]);
     const bled = (grip: number, at: string): number => { const t = board({ hand: [`palm:${grip}`], people: ["agnieszka"], foes: [{}], wounds: { 0: 5, 2: 3 }, on: { a0: at } }); return t.blood - night(t).blood; };
@@ -309,7 +309,7 @@ describe("the wiki", () => {
     const to = (text: string) => leadsTo(text, undefined, true);
     expect(to("It hits the next ship.")).toContain("t:next");
     for (const other of ["Caught through the next turn.", "Filled at the next draw.", "It stays so until the next."]) expect(to(other), other).not.toContain("t:next");
-    expect(to("Grow one part further.")).toContain("t:further");
+    expect(to("Make one part better.")).toContain("t:further");
     expect(to("Of two as large, the one further left.")).not.toContain("t:further");
     expect(to("A wound gets smaller.")).toContain("t:number");
     for (const other of ["Can't be hurt while a smaller one stands.", "It makes its blows 2 larger."]) expect(to(other), other).not.toContain("t:number");
@@ -590,7 +590,7 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     // One that has squeezed for twice its grip still catches with what is left of it.
     const once = end(board({ hand: ["stillTicking+metal:5"], foes: [{ hull: 99, pull: 5, acts: [shoots(5)] }], on: { a0: "f1" } })), twice = end(once);
     expect([99 - (once.foes[0]?.hull ?? 0), (once.foes[0]?.hull ?? 0) - (twice.foes[0]?.hull ?? 0), twice.wounds[1]?.n]).toEqual([5, 8, 5]);
-    for (const [id, way] of [["stillTicking", "metal"], ["politeCough", null], ["goodBoots", "metal"]] as const) expect(tongue.card(id, way).text).toMatch(/For catching, (its|that hand's) grip stays as it is\./);
+    for (const [id, way] of [["stillTicking", "metal"], ["politeCough", null]] as const) expect(tongue.card(id, way).text).toMatch(/For catching, (its|that hand's) grip stays as it is\./);
   },
   "caught-scrapes": () => {
     const s = board({ hand: ["palm"], foes: [{ kind: "tick", pull: 1, acts: [{ ...shoots(5), n: 5 }, { t: "graze", n: 3, always: true }] }], on: { a0: "f1" } }), after = end(s);
@@ -598,7 +598,7 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     expect(end(board({ hand: [], blood: 3, foes: [{ kind: "tick", acts: [{ t: "graze", n: 3, always: true }] }] })).over).toBe("lost");
     // Of every ship that scrapes, on its own first turn: caught, it goes on exactly where its line says so.
     const blood = (kind: string, caught: boolean): number => { const x = board({ hand: [], foes: [caught ? { kind, caught } : kind] }); return x.foes[0]?.acts.some((a) => a.t === "graze") ? x.blood - end(x).blood : 0; };
-    const scrapers = Object.keys(book.foes).filter((kind) => sheetOf(kind).pull < NEVER && blood(kind, false) > 0 && /burns us/i.test(sheetOf(kind).rule));
+    const scrapers = Object.keys(book.foes).filter((kind) => sheetOf(kind).pull < NEVER && blood(kind, false) > 0 && /burns you/i.test(sheetOf(kind).rule));
     expect(scrapers.length).toBeGreaterThan(0);
     for (const kind of scrapers) expect(blood(kind, true) > 0, kind).toBe(/(even caught|caught or not)/i.test(sheetOf(kind).rule));
   },

@@ -26,7 +26,7 @@ export const oyster = foe({
 /** What would you hold and not hurt? */
 export const hospital = foe({
   act: 3, hull: 55, pull: 15, wreck: 8, parts: CARRIES.hospital, n: { mend: 8 }, meek: true,
-  text: "Mends the others by {mend} a turn, unless it's caught. Our hands don't hurt it, and we needn't break it.",
+  text: "Mends the others by {mend} a turn, unless it's caught. Your hands don't hurt it, and you needn't break it.",
   plan: (): readonly Act[] => [{ t: "nurse" }],
   does: { nurse: { text: "Mends the others.", run: (c, f, n) => { for (const g of c.s.foes.slice()) if (g.id !== f.id && g.kind !== f.kind && g.hull < g.max) c.mendFoe(g, Math.min(n.mend, g.max - g.hull)); } } },
   on: { squeezed: () => 0 },
@@ -35,7 +35,7 @@ export const hospital = foe({
 /** Do you shift it or work round it? */
 export const blockship = foe({
   act: 3, hull: 92, pull: 99, wreck: 10, parts: CARRIES.blockship, n: { hands: 3 }, meek: true, bars: 1,
-  text: "No hand gets past it, but a throw does. It takes {hands:word} hands at once to haul it away, or we can leave it.",
+  text: "No hand gets past it, but a throw does. It takes {hands:word} hands at once to haul it away, or you can leave it.",
   plan: (): readonly Act[] => [{ t: "none" }],
   on: {
     canGrab: (_c, f, _n, g) => (g.id !== f.id && g.kind !== f.kind ? false : undefined),
@@ -68,7 +68,7 @@ export const duellist = foe({
 /** Do you use them before it takes them? */
 export const lighter = foe({
   act: 3, blunt: true, hull: 71, pull: 17, wreck: 8, parts: CARRIES.lighter, n: { hit: 4, bays: 3 },
-  text: "Strikes {bays:word} bays side by side. Lifts a container off us every turn. Broken, it drops the lot.",
+  text: "Strikes {bays:word} bays side by side. Lifts a container off you every turn. Broken, it drops the lot.",
   plan: (_f, _turn, roll, n) => [{ t: "lift" }, ...row(roll, n.bays, n.hit)],
 });
 
