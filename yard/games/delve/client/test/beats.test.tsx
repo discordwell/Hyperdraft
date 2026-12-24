@@ -64,7 +64,7 @@ function allAt(log: Log<DelveEvent>, event: DelveEvent, view: DelveView, obs: Ob
 }
 
 const endTurn = (...children: DelveEvent[]): Block<DelveEvent> => ({ block: "endTurn", label: "", children });
-const mech = (ev: string, n = 1, about?: { readonly card: number; readonly block: number }): DelveEvent => ({ e: "mech", by: COURSE, ev, n, ...(about !== undefined && { about }) });
+const mech = (ev: string, n = 1, about?: { readonly card: number; readonly block: number }): DelveEvent => ({ e: "mech", by: COURSE, ev, n, ...(about !== undefined && { about }) }) as unknown as DelveEvent;
 
 type Work = { readonly from: DelveView; readonly shown: Log<DelveEvent>; readonly after: Observation; readonly row: readonly Laid[] };
 

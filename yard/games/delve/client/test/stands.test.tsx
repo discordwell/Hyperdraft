@@ -29,8 +29,8 @@ describe("what stands is drawn as what it does", () => {
   });
 
   it("two cards share a drawing only where both are walls or both are lights", () => {
-    const by = Map.groupBy(standing.filter((x) => !x.wall && x.look !== "lamp"), (x) => x.look);
-    expect([...by.values()].filter((xs) => xs.length > 1).map((xs) => xs.map((x) => x.name))).toEqual([]);
+    const drawn = standing.filter((x) => !x.wall && x.look !== "lamp");
+    expect([...new Set(drawn.map((x) => x.look))].map((look) => drawn.filter((x) => x.look === look).map((x) => x.name)).filter((names) => names.length > 1)).toEqual([]);
   });
 
   // On a phone at 844 by 390 the column beside the row shows a thing about 28 points wide.

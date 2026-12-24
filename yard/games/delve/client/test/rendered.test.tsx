@@ -2467,7 +2467,7 @@ describe("the roads' counts (asks T4-drive-op, T4-road-ops, T5-fold-chip; LN107)
     for (const b of folds) {
       const sc = o.turn!.scales[b.stands!.uid]!;
       expect(sc.op).toBe("foldMend");
-      expect(page).toContain(`data-value-of="${VALUE.scale(b.stands!.uid)}">${sc.count}<`);
+      expect(page).toContain(`data-value-of="${VALUE.scale(b.stands!.uid)}">${"count" in sc ? sc.count : ""}<`);
       // A spike that never grows shows no number (it read 0, "grows each time it fires").
       expect(page).not.toContain(`data-value-of="${VALUE.spike(b.at)}"`);
       const chip = tagsWith(page, { "data-scale-of": String(b.stands!.uid) })[0]!;
