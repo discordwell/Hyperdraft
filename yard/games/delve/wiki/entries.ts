@@ -204,14 +204,40 @@ function unhidden(s: GameState): GameState {
 /** The pages of the Rules that a kind of stop says already (events.ts `stops`), by the stop's address (as asked, 2026-12-24). */
 const TOLD_AS_STOP: readonly (readonly [Address, Address])[] = RUN_PAGES.flatMap((p) => stops.filter((s) => p.id === `run.${s.id}`).map((s) => [`u:${p.id}`, `s:${s.id}`] as const));
 
+/** What shows best what each word means, for its page's picture. */
+const SHOWS: Readonly<Record<string, Address>> = {
+  rise: "c:delve_peg", cracks: "c:delve_wedge", exposed: "c:delve_adze", shaken: "c:delve_dazzle", block: "c:delve_prop",
+  width: "c:delve_mattock", level: "c:delve_hone", next: "c:delve_chisel", activate: "c:delve_edgeonedge", stands: "c:delve_wall",
+  tool: "c:delve_hammer", wall: "c:delve_wall", cairn: "c:delve_cairn", light: "c:delve_lamp", guard: "c:delve_wind",
+  batter: "e:delve_ringstone", snap: "e:delve_wolf", reach: "e:delve_pebble", shy: "e:delve_wolf", rime: "e:delve_thaw",
+  seam: "c:delve_dowsing", dig: "c:delve_pick", ore: "c:delve_luckyfind", forge: "c:delve_commission", noise: "c:delve_hush",
+  mark: "c:delve_echo", arrival: "c:delve_door", size: "r:delve_toll", gold: "r:delve_coin", keepsake: "r:delve_gloves",
+  "to-the-right": "c:delve_cairn", "used-up": "c:delve_pail", "stands-up-again": "c:delve_turf", "hits-with": "c:delve_turf", "behind-your-walls": "c:delve_getbehind",
+  "beside-walls": "c:delve_fold", "each-ore-hits": "c:delve_lode", "kinds-of-card": "c:delve_kit", statuses: "c:delve_weakspot", "thrown-down": "c:delve_topple",
+  "night-thing": "c:delve_pail", "front-foe": "c:delve_holdsplit", "from-behind": "e:delve_crawler", "last-block": "r:delve_mossy", "ore-shaken-loose": "c:delve_burst",
+};
+
+/** The ground of each act's fights. */
+const GROUND: readonly string[] = ["bg/meadow/night", "bg/caves/stair", "bg/oldcountry/hall"];
+
 export const entries: OwnEntries = {
   say: {
     relic: ["keepsake", "keepsakes"], upgraded: "Raised", money: "gold",
-    acts: game.content.acts.map((a) => ({ name: a.name })),
+    acts: game.content.acts.map((a, i) => ({ name: a.name, ground: GROUND[i]! })),
     examples: ["a card's name", "what does Next do", "how do I get ore", "wolf", "Cracks", "question mark"],
   },
-  sections: { relics: { name: "Keepsakes" } },
+  sections: {
+    how: { pic: "hero" },
+    cards: { pic: "c:delve_hammer" },
+    foes: { pic: "e:delve_wolf" },
+    relics: { name: "Keepsakes", pic: "r:delve_gloves" },
+    events: { pic: "event/bench" },
+    words: { pic: "glyph:lamp" },
+    hints: { pic: "c:delve_cairn" },
+    plan: { pic: "glyph:boss" },
+  },
   plain: PLAIN,
+  shows: SHOWS,
   first: FIRST,
   wordGroups: WORD_GROUPS,
   wordSigns: WORD_SIGNS,
