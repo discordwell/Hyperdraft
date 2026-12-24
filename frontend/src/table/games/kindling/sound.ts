@@ -171,6 +171,27 @@ const voices: Record<string, Voice> = {
     tines(s, ['D4', 'A4', 'D5', 'F#5', 'A5', 'D6'], 0.49, 0.06, 1, 0.5);
     s.brushed(note('D3'), 0.48, 0.9, 0.35);
   }), 1),
+  /** On the bench it is lit up on the wall, at 0.07 s, and comes down on its stand at 0.68. */
+  risen: v(1300, -4, (s) => s.hall(0.7, 2200, -14, () => {
+    s.chain(s.noise(0, 0.12), s.filter('bandpass', 400, 0.8, { to: 1500, at: 0, until: 0.1 }), s.swell(0, 0.06, 0.01, 0.04, 0.8));
+    flame(s, 0.06, 0.5, 130, 0.6);
+    tines(s, ['D4', 'A4', 'D5', 'F#5'], 0.08, 0.055, 0.7, 0.55);
+    s.chain(s.noise(0.42, 0.26), s.filter('bandpass', 1500, 0.8, { to: 420, at: 0.42, until: 0.66 }), s.swell(0.42, 0.2, 0.01, 0.05, 0.6));
+    thud(s, 0.68, 128, 0.16, 0.9);
+    paper(s, 0.68, 0.09, 700, 2100, 0.5);
+  }), 2),
+  /** One of the largest there: lit at 0.1 s, down at 0.93. */
+  towers: v(1900, -1, (s) => s.hall(1, 1700, -12, () => {
+    s.chain(s.noise(0, 0.16), s.filter('bandpass', 260, 0.8, { to: 1400, at: 0, until: 0.13 }), s.swell(0, 0.09, 0.02, 0.05, 1.3));
+    s.burst({ at: 0.1, dur: 0.18, type: 'bandpass', freq: 900, to: 360, q: 0.6, attack: 0.001, peak: 1.2 });
+    thud(s, 0.1, 78, 0.4, 0.8);
+    flame(s, 0.09, 0.8, 110, 0.9);
+    tines(s, ['D4', 'A4', 'D5', 'F#5', 'A5', 'D6'], 0.12, 0.06, 1, 0.5);
+    s.brushed(note('D3'), 0.11, 0.9, 0.35);
+    s.chain(s.noise(0.6, 0.34), s.filter('bandpass', 1200, 0.8, { to: 300, at: 0.6, until: 0.92 }), s.swell(0.6, 0.28, 0.01, 0.05, 0.9));
+    thud(s, 0.93, 96, 0.3, 1.2);
+    for (const at of [0.93, 1.01]) paper(s, at, 0.1, 500, 1700, 0.6);
+  }), 1),
   /** Folded together, small again. */
   shrink: v(620, -7, (s) => {
     for (const [i, at] of [0, 0.09, 0.17].entries()) paper(s, at, 0.08, 2300 - 500 * i, 800, 0.8);
@@ -361,10 +382,10 @@ const OF: Partial<Record<Sprite, string>> = {
 /** By the kind of a beat; what needs more than its kind is told in `hears`. */
 const BY_KIND: Record<string, string> = {
   eat: 'eat', shrink: 'shrink', heal: 'heal', relight: 'relight', fall: 'fall', charm: 'charm', place: 'place', sleep: 'sleep', hold: 'hold', burn: 'burn',
-  guard: 'block', rage: 'rage', power: 'power', swallow: 'gulp', home: 'back', back: 'hush', gone: 'hush', unlight: 'dim',
+  guard: 'block', rage: 'rage', power: 'power', home: 'back', back: 'hush', gone: 'hush', unlight: 'dim',
 };
 
-type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' | 'foe'; n?: number; force?: number; on?: string | null; lights?: Light[]; comes?: boolean; how?: string; struck?: boolean };
+type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' | 'foe'; n?: number; force?: number; on?: string | null; lights?: Light[]; comes?: boolean; how?: string; struck?: boolean; benched?: boolean };
 
 /** Yours are heard a little to the left, where they stand, and theirs to the right. */
 const SIDE = 0.35;
@@ -384,12 +405,13 @@ function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard
       const came = Math.min(4, Math.max(1, Math.abs(after.you.hand_size - before.you.hand_size) + Math.abs(after.foe.hand_size - before.foe.hand_size)));
       return Array.from({ length: came }, (_, i) => ({ voice: 'draw', after: i * 0.07, gain: theirs ? -4 : 0 }));
     }
+    case 'swallow': return [{ voice: 'leap', pan }, { voice: 'tear', after: 0.25, gain: -2, pan }, { voice: 'gulp', after: 0.34, pan }];
     case 'lay': return [{ voice: 'lay', pan, touch: b.id, after: 0.17 }];
     case 'front': return [b.comes ? { voice: 'lay', pan, touch: b.id, after: 0.17 } : { voice: 'walk', pan }];
     case 'feed': return [{ voice: 'feed', pan }, ...notes(0.5)];
     case 'eat': return [{ voice: 'eat', pan }, ...notes(0.45)];
     case 'light': case 'dye': return notes(0.1);
-    case 'grow': return [{ voice: card?.size === 'vast' ? 'tower' : 'grow', pan: pan / 2 }];
+    case 'grow': return [{ voice: b.benched ? (card?.size === 'vast' ? 'towers' : 'risen') : card?.size === 'vast' ? 'tower' : 'grow', pan: pan / 2 }];
     case 'blow': return [{ voice: 'leap', pan }, ...(b.on && !b.force ? [{ voice: 'blocked', after: 0.32, gain: -3, pan: -pan }] : [])]; // it does nothing: paper on paper
     case 'hurt': {
       const n = b.force ?? b.n ?? 1;

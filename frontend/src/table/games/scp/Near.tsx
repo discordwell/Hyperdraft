@@ -81,7 +81,7 @@ function Deck({ at }: { at: Rect }) {
 
 function Gone({ at }: { at: Rect }) {
   const { board } = usePlay<Scp>(), n = board.you.graveyard.length;
-  return <div className="scp-own-pile" style={box(at)} data-say={SAYS.gone('Your', n)}><Pile of="you.graveyard" label="Your discard pile"><span className="scp-bare" data-own-touch="" data-say={SAYS.gone('Your', n)}><Sign is="gone" />{n}{n > 0 && <Painting className="scp-none" art={null} width={10} />}</span></Pile></div>;
+  return <div className="scp-own-pile" style={box(at)} data-say={SAYS.gone('Your', n)}><Pile of="you.graveyard" label="Your thrown-away cards"><span className="scp-bare" data-own-touch="" data-say={SAYS.gone('Your', n)}><Sign is="gone" />{n}{n > 0 && <Painting className="scp-none" art={null} width={10} />}</span></Pile></div>;
 }
 
 /** On a card a finger has lifted, when it needs no target: only the cells are lit, and there it would be laid as a lie. */
@@ -97,7 +97,8 @@ function Late() {
   return table.yours && rounds < 5 ? <span className="scp-late" data-say={SAYS.rounds(rounds, board.you.side === 'guards')}><Sign is="glass" />{rounds}</span> : null;
 }
 
-export function Near({ s, onFlame, away }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void; away: boolean }) {
+/** `away`: they are in the corridor, and what can be pressed is there. `over`: the match is, and nothing can. */
+export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void; away: boolean; over: boolean }) {
   const { board } = usePlay<Scp>(), guards = board.you.side === 'guards';
   const flame = useCallback(onFlame, [onFlame]), row = rowOf(s, !guards), [x, y, width] = row.hand, own = { '--u': `${row.u}px` };
   return (
@@ -109,7 +110,7 @@ export function Near({ s, onFlame, away }: { s: Site; onFlame: (at: { x: number;
         {(!guards || s.phone) && <Deck at={row.deck} />}
         {row.gone && <Gone at={row.gone} />}
         {!away && (
-          <div className="scp-controls" data-waits={board.run ? '' : undefined} style={box(row.controls)}>
+          <div className="scp-controls" data-waits={board.run || over ? '' : undefined} style={box(row.controls)}>
             <Controls />
             <Late />
           </div>

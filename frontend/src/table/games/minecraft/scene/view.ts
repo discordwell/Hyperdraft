@@ -79,25 +79,21 @@ const FLAT = new Set(['Bed', 'Farm Plot', 'Torch']);
 const TALL = new Set(['Village Watchtower']);
 const LAMPS = new Set(['Torch', 'Furnace', 'Beacon']);
 
-/** Those who guard stand in front, who is tired sits behind: the list runs from the base to the middle. */
-export function order(board: McBoard, ids: string[]): string[] {
-  const tired = (id: string) => !!board.cards[id]?.tired;
-  return [...ids.filter(tired), ...ids.filter((id) => !tired(id))];
-}
-
-/** Where everybody of a side stands in a lane: its mobs, and its player when they are out there. */
-export function rowOf(board: McBoard, places: Places, who: Who, n: number): { mobs: { id: string; at: P3 }[]; player: P3 | null; crowd: boolean } {
+/** Seen from behind, numbers this far under each other are on lines of their own. */
+const LINE = 19;
+/** Where everybody of a side stands in a lane: its mobs in the order they came, whoever of them is tired, and its player when they are out there. `room`: how far
+ * apart the numbers of two of them are that stand on one line. */
+export function rowOf(board: McBoard, places: Places, who: Who, n: number): { mobs: { id: string; at: P3 }[]; player: P3 | null; room: number } {
   const lane = board.lanes[n];
-  const ids = order(board, lane[who].mobs).filter((id) => known(board.cards[id]));
+  const ids = lane[who].mobs.filter((id) => known(board.cards[id]));
   const out = board[who].stands === lane.name;
   const { mined } = lane[who];
   // On a wide screen a player who has struck stands in one row with the mobs, at its front; one who mines stands at the ground's pile.
   const all = ids.length + (out && !mined && !places.phone ? 1 : 0);
-  return {
-    crowd: all > (places.tight ? 1 : 2),
-    mobs: ids.map((id, i) => ({ id, at: places.mob(who, n, i, all, out) })),
-    player: out ? places.out(who, n, mined, ids.length) : null,
-  };
+  const mobs = ids.map((id, i) => ({ id, at: places.mob(who, n, i, all, out) }));
+  const feet = mobs.map(({ at }) => places.cam.project(at));
+  const beside = feet.flatMap(([x, y], i) => feet.slice(i + 1).flatMap((other) => (!places.phone || Math.abs(other[1] - y) < LINE ? [Math.abs(other[0] - x)] : [])));
+  return { mobs, room: Math.min(...beside), player: out ? places.out(who, n, mined, ids.length) : null };
 }
 
 const heft = (n: number, most: number) => Math.min(1, n / most);

@@ -3,8 +3,8 @@ from src.cards.hearth.kit import *
 
 S = "Shaman"
 
-hero(S, "Raiko Stormcaller", "kamigawa/awakening_hour", "Spend tomorrow's mana today, and win before tomorrow comes.",
-     across="They spend tomorrow's mana today, and win before tomorrow comes.")
+hero(S, "Raiko Stormcaller", "kamigawa/awakening_hour", "Your cards do a lot for little mana, but many leave you less mana next turn.",
+     across="Their cards do a lot for little mana, but many leave them less mana next turn.")
 token(S, "flame_spirit", "Flame Spirit", 1, 1, 1, "", "ravnica/tibalt_rakish_instigator")
 token(S, "stone_spirit", "Stone Spirit", 1, 0, 2, "Taunt.", "ravnica/soulsworn_spirit", "Taunt")
 token(S, "rain_spirit", "Rain Spirit", 1, 0, 2, "At the end of your turn, restore 1 Health to your minions.",
@@ -16,15 +16,15 @@ token(S, "storm_spirit", "Storm Spirit", 1, 0, 2, "Your spells deal 1 more damag
 SPIRITS = ("flame_spirit", "stone_spirit", "rain_spirit", "storm_spirit")
 
 
-def _calls(key):
-    return lambda g, me, src, t: (g.summon(me, key), g.dim_next(me, 1))
+def _calls(text, key):
+    return Option(text, lambda g, me, src, t: (g.summon(me, key), g.dim_next(me, 1)), calls=key)
 
 
 power(S, "Call a Spirit", 0, "Dim 1. Summon a spirit: 1/1; 0/2 with Taunt; 0/2 that heals your minions; or 0/2 that makes your spells stronger.",
       "kamigawa/spirit_bond",
-      options=(Option("Flame Spirit: 1/1", _calls("flame_spirit")), Option("Stone Spirit: 0/2, Taunt", _calls("stone_spirit")),
-               Option("Rain Spirit: 0/2, heals your minions 1 a turn", _calls("rain_spirit")),
-               Option("Storm Spirit: 0/2, your spells deal 1 more", _calls("storm_spirit"))),
+      options=(_calls("Flame Spirit: 1/1", "flame_spirit"), _calls("Stone Spirit: 0/2, Taunt", "stone_spirit"),
+               _calls("Rain Spirit: 0/2, heals your minions 1 a turn", "rain_spirit"),
+               _calls("Storm Spirit: 0/2, your spells deal 1 more", "storm_spirit")),
       playable=lambda g, me: None if len(g.sides[me].board) < 6 else "Your side is full",
       across="They Dim 1 of their stones. They summon a spirit: 1/1; 0/2 with Taunt; 0/2 that heals their minions; or 0/2 that makes their spells stronger.")
 

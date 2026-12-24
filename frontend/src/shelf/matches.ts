@@ -3,15 +3,15 @@ import { useEffect, useState } from 'react';
 import { playOf } from '../routes';
 import { table, TableError } from '../table/api';
 import { draft, keep, kept, runOf, unkeep } from '../table/games/draft/run/api';
-import { forget, lastPicked, leftMatches } from '../table/memory';
+import { forget, leftMatches } from '../table/memory';
 import type { Dealt } from '../table/opening';
-import { countMatch } from '../table/record';
+import { countMatch, levelFor } from '../table/record';
 import { useReturns } from './returns';
 
 /** Play: the game's even first match, at the level its door stands at. A draft begins with its packs. */
 export async function begin(game: string): Promise<Dealt> {
   if (game === 'draft') return { to: runOf((await draft.begin(kept()?.level ?? 'regular')).id) };
-  return { to: playOf((await table.open({ game, level: lastPicked(game)?.level ?? 'hard' })).id) };
+  return { to: playOf((await table.open({ game, level: levelFor(game) })).id) };
 }
 
 /** A match goes on where it stood; a draft between two of its matches, at its table. */
@@ -42,7 +42,7 @@ export function useLeft(): Readonly<Record<string, string>> {
     if (run) drop(draft.look(run.id).then((now) => {
       if (now.phase === 'over') keep(now);
       return now.phase === 'over';
-    }), unkeep);
+    }), () => unkeep(run.id));
     return () => {
       here = false;
     };

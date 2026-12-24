@@ -1,11 +1,11 @@
-/** The signs of the rules on the page (`paint/marks.ts` paints them): one by itself, a row of them, or in the middle of a sentence. */
-import { Fragment, type CSSProperties, type ReactNode } from 'react';
+/** The signs of the rules on the page (`paint/marks.ts` paints them): one by itself, or a row of them; in the middle of a sentence they stand in `AsOnTable.tsx`. */
+import type { CSSProperties } from 'react';
 import { Painted, pxFor } from './Drawn';
 import { LEAST } from './layout';
 import { markBox, markOf } from './paint/marks';
 import type { PlaceName } from './types';
 
-const SIGN = /\{([^{}]+)\}/;
+export const SIGN = /\{([^{}]+)\}/;
 
 /** The signs of a sentence, in their order. */
 export const marksIn = (says = ''): string[] => [...says.matchAll(new RegExp(SIGN, 'g'))].map((m) => m[1]);
@@ -64,24 +64,13 @@ export function Marks({ says, high, wide, told, className = '', style }: { says:
   );
 }
 
-/** A sentence with its signs in it (`GameModule.signs`). A sign and the word after it stay on one line. */
-export function withSigns(text: string): ReactNode {
-  if (!SIGN.test(text)) return text;
-  const parts = text.split(SIGN); // words, sign, words, sign, words
-  return parts.map((part, i) => {
-    if (i % 2) return null;
-    const of = parts[i - 1], [, word = '', rest = ''] = /^(\S*)([\s\S]*)$/.exec(part) ?? [];
-    return of ? <Fragment key={i}><span className="cats-inline"><Mark of={of} size={26} />{word}</span>{rest}</Fragment> : <Fragment key={i}>{part}</Fragment>;
-  });
-}
+/** What is known of a cat in a trick. `won` null: nobody can say yet. `counts`: its own power is a part of its number. `by`: its power won, whatever the numbers. `theirs`: they play it, and its signs are told the other way round. */
+export interface Fared { won: boolean | null; leads: boolean; place: PlaceName | null; counts: boolean; by: boolean; hushed: boolean; theirs?: boolean }
 
-/** What is known of a cat in a trick. `won` null: nobody can say yet. `counts`: its own power is a part of its number. `by`: its power won, whatever the numbers. */
-export interface Fared { won: boolean | null; leads: boolean; place: PlaceName | null; counts: boolean; by: boolean; hushed: boolean }
-
-const PLACE: Readonly<Record<string, PlaceName>> = { sofa: 'couch', sun: 'sunbeam', dish: 'bowl', room: 'bowl' };
+const PLACE: Readonly<Record<string, PlaceName>> = { sun: 'sunbeam', dish: 'bowl', room: 'bowl' };
 
 /** Whether what a cat's signs say comes true in this trick, by the one that says when; null while that hangs on who wins, or on a place nobody has named. */
-export function comesTrue(says: string | undefined, { won, leads, place, counts, by, hushed }: Fared): boolean | null {
+export function comesTrue(says: string | undefined, { won, leads, place, counts, by, hushed, theirs = false }: Fared): boolean | null {
   const [first, ...rest] = marksIn(says).map(markOf);
   if (!first) return null;
   const inTrick = /^(rosette|torn|arrow|behind|brass|hushed)$/.test(first.name);
@@ -93,7 +82,8 @@ export function comesTrue(says: string | undefined, { won, leads, place, counts,
     case 'behind': return counts;
     case 'brass': return rest.some((m) => m.name === 'rosette') ? (won === null ? null : by && won) : counts;
     case 'nap': return rest[0]?.name === 'sofa' ? place && place === 'couch' : true;
-    case 'sofa': case 'sun': case 'dish': case 'room': return ['theirs', 'to', 'also'].some((w) => first.also.has(w)) ? true : place && PLACE[first.name] === place;
+    case 'sofa': return first.also.has('to') || first.also.has('also') || first.also.has('theirs') !== theirs ? true : place && place === 'couch'; // the couch of the other house it minds from wherever it lies
+    case 'sun': case 'dish': case 'room': return place && PLACE[first.name] === place;
     default: return true;
   }
 }

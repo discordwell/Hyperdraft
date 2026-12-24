@@ -54,16 +54,6 @@ def guarding(game: Any, seat: str) -> bool:
             and stops.step_name(game) == "attackers" and bool(P._block_pairs(game, seat)))
 
 
-def placed(game: Any, seat: str) -> list[list[str]]:
-    """The attackers or blockers ``seat`` has put forward. A block stands only while it can be made: a spell beside the
-    blocks may have killed either creature."""
-    at = person(game, seat)["placed"]
-    if not at or game.turn_manager.active_player == seat:
-        return at
-    pairs = P._block_pairs(game, seat)
-    return [p for p in at if tuple(p) in pairs]
-
-
 class HandPort(P.MTGPort):
     """``MTGPort`` as the person at the table meets it (module docstring)."""
 
@@ -88,13 +78,13 @@ class HandPort(P.MTGPort):
             moves += [replace(a, label=words.move(a, seat)) for a in P.priority_actions(game, seat, legal) if a.id != "pass"]
         if base.kind == "main":
             if stops.step_name(game) == "main1":
-                moves += _sending(game, words, seat, me)
+                moves += _sending(game, words, seat)
                 if _combat_matters(game, seat, me):
                     moves.append(Action("go:combat", "Go to combat without attacking yet", "combat"))
             moves.append(Action("go:end", "End turn", "end"))
         elif base.kind == "attack":
-            moves += _sending(game, words, seat, me)
-            if not me["placed"]:
+            moves += _sending(game, words, seat)
+            if not P.placed(game, seat):
                 moves.append(Action("go:attack", "No attack", "attack"))
         elif d.kind == "block":
             moves += _guarding(game, words, seat)
@@ -111,6 +101,7 @@ class HandPort(P.MTGPort):
         if base is None:
             return Result(False, "The game is over")
         me = person(game, base.seat)
+        me["placed"] = P.placed(game, base.seat)
         kind, _, rest = a.id.partition(":")
         if kind in PLACING:
             return self._place(game, base, me, kind, rest)
@@ -125,8 +116,8 @@ class HandPort(P.MTGPort):
             return super().apply(game, a)
         if rest == "block":
             if base.kind == "block":
-                return super().apply(game, Action("block:" + _pairs(placed(game, base.seat)), "", "block"))
-            me.update(going="block", placed=placed(game, base.seat))
+                return super().apply(game, Action("block:" + _pairs(me["placed"]), "", "block"))
+            me["going"] = "block"
         elif rest == "attack" and base.kind == "attack":
             return super().apply(game, Action("attack:" + _pairs(me["placed"]), "", "attack"))
         elif rest == "attack":
@@ -217,10 +208,10 @@ def _combat_matters(game: Any, seat: str, me: dict) -> bool:
                if (o := state.objects[i]).controller == seat)
 
 
-def _sending(game: Any, words: Words, seat: str, me: dict) -> list[Action]:
+def _sending(game: Any, words: Words, seat: str) -> list[Action]:
     can = game.combat_manager._get_legal_attackers(seat)
     aims = P._defenders_of(game, seat) if can else []
-    at = {a: t for a, t in me["placed"]}
+    at = dict(P.placed(game, seat))
     out = [_send(game, words, c, t) for c in can for t in aims if at.get(c) != t]
     out += [Action(f"home:{c}", f"Keep {words.card(c)} home", "home", source=c, placement="home") for c in at]
     if len(can) - len(at) > 1:
@@ -237,7 +228,7 @@ def _send(game: Any, words: Words, creature: str, at: str) -> Action:
 
 
 def _guarding(game: Any, words: Words, seat: str) -> list[Action]:
-    pairs = placed(game, seat)
+    pairs = P.placed(game, seat)
     at = {b: a for b, a in pairs}
     out = [Action(f"guard:{b}>{a}", f"{words.card(b)} blocks {words.card(a)}", "guard", source=b, targets=(a,))
            for b, a in P._block_pairs(game, seat) if at.get(b) != a]
@@ -317,7 +308,7 @@ def _with_target(game: Any, words: Words, a: Action) -> Action:
 # ---------------------------------------------------------------------------
 
 def _settings(me: dict) -> list[Action]:
-    out = [Action("hold", "Let your own spells resolve by themselves" if me["hold"] else "Keep priority after your spells",
+    out = [Action("hold", "Let your own spells happen at once" if me["hold"] else "Stop after your own spells too",
                   "hold")]
     for who, steps in stops.MAY_STOP.items():
         whose = "your" if who == "you" else "their"

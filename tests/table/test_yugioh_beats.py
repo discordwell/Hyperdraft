@@ -4,7 +4,7 @@ from __future__ import annotations
 from copy import deepcopy
 from types import SimpleNamespace
 
-from src.ai.yugioh.port import SEATS
+from src.ai.yugioh.port import SEATS, DuelGame
 from src.table.games.yugioh import GAME
 from tests.yugioh_scene import Scene
 
@@ -33,3 +33,43 @@ def test_whoever_comes_by_a_choice_is_told_with_the_pile_he_comes_out_of():
 
     s = Scene(hand=["Luster Dragon"])
     assert told(s, "summon", "Luster Dragon", seat=SEATS[0]) == [("land", "Luster Dragon")], "the card itself is held up already"
+
+
+def struck(s: Scene, *moves: tuple, seat: str) -> list[tuple]:
+    """What leaves the field in these moves, and what is turned up before it does."""
+    before, s.d.log = deepcopy(s.d), []
+    for verb, card, *picks in moves:
+        s.do(verb, card, *picks)
+    beats = GAME.beats(SimpleNamespace(duel=before), SimpleNamespace(duel=s.d), None, seat)
+    return [(b["what"], {c: f["name"] for c, f in b["cards"].items()} if b["what"] == "bare" else b["card"]) for b in beats if b["what"] in ("bare", "destroy", "banish", "bounce")]
+
+
+def test_what_lay_face_down_is_seen_before_it_is_gone():
+    """2026-12-24: Mobius broke a face-down card, and nobody saw that it had been Mirror Force."""
+    for seat in SEATS:
+        s = Scene(hand=["Heavy Storm"], backs=["Call of the Haunted"], their_backs=["Mirror Force", "Torrential Tribute"], up=["their Messenger of Peace"])
+        first, *rest = struck(s, ("play", "Heavy Storm"), seat=seat)
+        assert first == ("bare", {c: c.removeprefix("their ") for c in ("Call of the Haunted", "their Mirror Force", "their Torrential Tribute")}), "all at once, whosever they are, and none that lay open"
+        assert {what for what, _ in rest} == {"destroy"} and len(rest) == 4
+
+    s = Scene(mine=["Luster Dragon"], theirs=["Sangan/set"])
+    assert "bare" not in [what for what, _ in struck(s, ("attack", "Luster Dragon", "their Sangan"), seat=SEATS[0])], "an attack has turned it up already"
+
+
+def test_what_goes_back_face_down_is_seen_on_a_deck_and_not_in_a_hand():
+    s = Scene(mine=["Sangan"], hand=["Raiza the Storm Monarch"], their_backs=["Mirror Force", "Dark Hole"]).do("summon", "Raiza the Storm Monarch", "Sangan")
+    assert struck(s, ("pick", "Raiza the Storm Monarch", "their Mirror Force"), seat=SEATS[0]) == [("bare", {"their Mirror Force": "Mirror Force"}), ("bounce", "their Mirror Force")]
+    assert "their Mirror Force" in s.d.known
+
+    s = Scene(theirs=["Sangan/set"], backs=["Compulsory Evacuation Device"])
+    assert struck(s, ("play", "Compulsory Evacuation Device", "their Sangan"), seat=SEATS[0]) == [("bounce", "their Sangan")]
+    assert "their Sangan" not in s.d.known
+
+
+def test_a_card_that_says_what_it_holds_keeps_its_printed_words():
+    """2026-12-24: whoever had read Premature Burial had it held up for two seconds again each time, because it named another monster."""
+    s = Scene(hand=["Premature Burial"], grave=["Luster Dragon"])
+    printed = GAME.board(DuelGame(s.d), SEATS[0])["cards"]["Premature Burial"]["text"]
+    s.do("play", "Premature Burial", "Luster Dragon")
+    card = GAME.board(DuelGame(s.d), SEATS[0])["cards"]["Premature Burial"]
+    assert card["text"] == printed and "Luster Dragon" in card["says"]

@@ -9,15 +9,16 @@
  *       head: a cat of yours, or so many. friend: one comes out of the basket. off: runs off. on: runs on to the next place.
  *       signpost: you say where. swap: that place is traded. steal: one of theirs comes over. peek: you see their hand, and with `quilt` they see yours. secret: nobody
  *       knows the place. both: in both houses. hushed: the other's power is nothing. home: stays with its owner.
- * TABLE high, low: which number wins. blanket: nobody sees who. paw: somebody chooses.
- * `theirs` puts the hedge before it: the house beyond.
+ * TABLE high, low: which number wins. `head:?`: you still choose something.
+ * `theirs` puts the hedge before it: the house beyond, whoever of the two reads it.
+ * The wiki tells every one of them (`signs` in `src/wiki/cats.py`), and those of `AsOnTable.tsx`.
  */
 import { INK } from './coats';
 import { PAL, couch, rr } from './room';
-import { PATCH, basket, blanket, bowl, patch, rosette, sun, tag } from './signs';
+import { PATCH, basket, bowl, patch, rosette, sun, tag } from './signs';
 import { TAU, brushOf, canvas, curve, ell, furry, gouache, mix, num, pathOf, rng, type Brush, type Pt, type Sheet } from './tools';
 
-const CREAM = '#fff4dc', GOLD = '#f5cd55', GOLD_DARK = '#9a6420', RED = '#d8395c', GINGER = '#e8924a';
+const CREAM = '#fff4dc', GOLD = '#f5cd55', GOLD_DARK = '#9a6420', RED = '#d8395c', GINGER = '#e8924a', GREY = '#7d86a8'; // ginger is yours, grey is theirs
 
 export interface Mark { name: string; n: string | null; also: ReadonlySet<string> }
 
@@ -199,18 +200,19 @@ const DRAW: Record<string, (g: Brush, m: Mark, w: number) => void> = {
     fill(g, [[6, -29], [40, 0], [6, 29]], GOLD);
     line(g, [[-36, -5], [10, -5]], '#fff0b4', 5);
   },
-  behind: (g) => {
-    for (const [x, y, w, h, n] of [[16, -14, 56, 62, 9], [-25, 23, 42, 42, 3]] as const) {
+  behind: (g, { also }) => { // the plate beyond the hedge is theirs
+    const far = also.has('theirs') ? 3 : 9, near = 12 - far;
+    for (const [x, y, w, h, n] of [[16, -14, 56, 62, far], [-25, 23, 42, 42, near]] as const) {
       fill(g, [[x - w / 2 - 5, y - h / 2 - 5], [x + w / 2 + 5, y - h / 2 - 5], [x + w / 2 + 5, y + h / 2 + 5], [x - w / 2 - 5, y + h / 2 + 5]], CREAM);
-      gouache(g, rr(x - w / 2, y - h / 2, w, h, 7), n === 3 ? PAL.enamel : '#5b75ba', { tex: 0.25 });
-      if (n === 9) {
+      gouache(g, rr(x - w / 2, y - h / 2, w, h, 7), n === near ? PAL.enamel : '#5b75ba', { tex: 0.25 });
+      if (n === far) {
         g.save();
         g.translate(16, -23);
         g.scale(0.6, 1);
         hedge(g, 100);
         g.restore();
       }
-      num(g, n, x, n === 9 ? y - 7 : y, h * 0.76, '#ffffff');
+      num(g, n, x, n === far ? y - 7 : y, h * 0.76, '#ffffff');
     }
   },
   sofa: (g, { also }) => {
@@ -252,16 +254,17 @@ const DRAW: Record<string, (g: Brush, m: Mark, w: number) => void> = {
     fill(g, ell(-27, 18 - up, 9, 9), '#ffd978');
     num(g, n ?? '', 12, 18 - up, 47, '#fff6e0');
   },
-  head: (g, { n }) => {
-    face(g, n ? -8 : 0, n ? -8 : 0, n ? 35 : 43);
+  head: (g, { n, also }) => {
+    const up = also.has('theirs') ? 14 : 0;
+    face(g, n ? -8 : 0, (n ? -8 : 0) - up / 2, n ? 35 : up ? 38 : 43, up ? GREY : GINGER);
     if (!n) return;
-    fill(g, ell(23, 22, 26, 26), CREAM);
-    fill(g, ell(23, 22, 22, 22), '#7a3a22');
-    num(g, n, 23, 22, 38, CREAM);
+    fill(g, ell(23, 22 - up, 26, 26), CREAM);
+    fill(g, ell(23, 22 - up, 22, 22), '#7a3a22');
+    num(g, n, 23, 22 - up, 38, CREAM);
   },
-  friend: (g) => {
+  friend: (g, { also }) => {
     basket(g, -6, 42, 80, false);
-    face(g, -8, -8, 23);
+    face(g, -8, -8, 23, also.has('theirs') ? GREY : GINGER);
     fill(g, [[-42, 14], [28, 14], [24, 24], [-38, 24]], '#c79a62');
     line(g, [[-42, 13], [-8, 19], [28, 13]], '#e6c391', 6, true);
     hop(g, [8, -36], [30, -40], [37, -4]);
@@ -269,13 +272,13 @@ const DRAW: Record<string, (g: Brush, m: Mark, w: number) => void> = {
   off: (g, { also }) => {
     if (also.has('all')) {
       puffs(g, [[-38, 34, 9], [-26, 40, 7], [-42, -2, 7]]);
-      runs(g, -4, -18, 0.78, '#7d86a8');
+      runs(g, -4, -18, 0.78, GREY);
       runs(g, 6, 16, 0.86);
       return;
     }
-    const up = also.has('theirs') ? -8 : 0;
+    const up = also.has('theirs') ? -8 : 0, coat = up ? GREY : GINGER;
     puffs(g, [[-36, 26 + up, 11], [-22, 34 + up, 9], [-42, 8 + up, 7]]);
-    runs(g, 3, -2 + up, 1);
+    runs(g, 3, -2 + up, 1, coat);
   },
   on: (g) => { // three places in a ring, and on it goes
     for (const [x, y, c, d] of [[0, -28, PAL.couch.base, '#7a1f42'], [28, 20, '#ffd447', '#b26f1e'], [-28, 20, PAL.enamel, PAL.enamelDark]] as const) {
@@ -309,8 +312,14 @@ const DRAW: Record<string, (g: Brush, m: Mark, w: number) => void> = {
       }
     }
   },
-  steal: (g) => {
-    face(g, 13, 4, 27, '#7d86a8');
+  steal: (g, { also }) => {
+    if (also.has('theirs')) { // one of yours, over the hedge and away
+      hedge(g, 96);
+      face(g, -16, 14, 27);
+      hop(g, [-20, -24], [12, -46], [31, 0]);
+      return;
+    }
+    face(g, 13, 4, 27, GREY);
     hedge(g, 96);
     hop(g, [26, -36], [-16, -40], [-33, 6]);
   },
@@ -351,11 +360,6 @@ const DRAW: Record<string, (g: Brush, m: Mark, w: number) => void> = {
     tag(g, 11, -8, 26, 9, true);
     tag(g, -27, 24, 16, 3, false);
   },
-  blanket: (g) => at(g, -4, 41, 0.8, () => blanket(g, 0, 0, 1)),
-  paw: (g) => {
-    fill(g, curve([[0, -6], [20, 6], [28, 26], [14, 38], [0, 34], [-14, 38], [-28, 26], [-20, 6]]), '#7a3a22');
-    for (const [x, y, t] of [[-32, -4, -0.35], [-13, -25, -0.1], [13, -25, 0.1], [32, -4, 0.35]] as const) fill(g, ell(x, y, 10, 14, t), '#7a3a22');
-  },
 };
 
 /** The hedge aslant between two cats. */
@@ -366,7 +370,7 @@ function hedge2(g: Brush) {
 
 /** What stands at a corner or before the sign, over all of it. */
 function over(g: Brush, { also, name }: Mark, w: number) {
-  if (also.has('theirs')) hedge(g, w);
+  if (also.has('theirs') && name !== 'behind' && name !== 'steal') hedge(g, w); // those two have it among them
   if (also.has('none')) at(g, 0, -4, 1, () => crossed(g, 27));
   if (also.has('also') && name !== 'gift') {
     fill(g, ell(26, -26, 19, 19), GOLD_DARK);

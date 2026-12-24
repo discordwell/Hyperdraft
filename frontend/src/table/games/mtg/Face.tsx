@@ -22,9 +22,9 @@ function Strip({ card, width }: { card: Card; width: 320 | 640 }) {
     <span className="ty-face" style={{ '--rim': RIM[frameOf(card)] } as CSSProperties}>
       <span className="ty-face-in">
         <span className="ty-pic"><Painting art={drawn(card.art)} width={width} alt={card.name} /></span>
-        {card.warped ? <span className="ty-also" data-paid="" title="Warp: it leaves at end of turn"><i className="mx-pip"><Moon /></i><Cost of={card.warped} /></span>
+        {card.warped ? <span className="ty-also" data-paid="" title="Warp"><i className="mx-pip"><Moon /></i><Cost of={card.warped} /></span>
           : <Cost of={card.also?.some((a) => a.how === 'spree') ? `${card.cost}{+}` : card.cost} className={card.printed ? 'ty-changed' : ''} />}
-        {card.also?.filter((a) => a.cost).map((a) => <span key={a.how} className="ty-also" title={a.how === 'warp' ? 'Or for its warp cost: then it leaves at end of turn' : `Or ${a.name}`}>{a.how === 'warp' ? <i className="mx-pip"><Moon /></i> : <em>or</em>}<Cost of={a.cost} /></span>)}
+        {card.also?.filter((a) => a.cost).map((a) => <span key={a.how} className="ty-also" title={a.how === 'warp' ? 'Warp' : `Or ${a.name}`}>{a.how === 'warp' ? <i className="mx-pip"><Moon /></i> : <em>or</em>}<Cost of={a.cost} /></span>)}
         <b className="ty-name" data-long={long > 24 ? 2 : long > 15 ? 1 : 0} style={{ '--word': Math.max(...card.name.split(/[ -]/).map((w) => w.length)) } as CSSProperties}>{card.name}</b>
         {card.power !== undefined && <span className="ty-pt">{card.power}<i>/</i>{card.toughness}</span>}
         {signs.length > 0 && <span className="ty-keys">{signs.map((w) => <i key={w}><SignOf word={w} /></i>)}</span>}

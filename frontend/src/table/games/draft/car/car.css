@@ -19,11 +19,12 @@
 .dr-person { display: block; overflow: visible; }
 .dr-lamp { position: relative; z-index: 3; flex: none; display: block; width: 86px; height: 134px; align-self: end; margin: 0 8px; pointer-events: none; }
 .dr-lamp svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.dr-lamp::before { content: ''; position: absolute; inset: -50px -110px; background: radial-gradient(closest-side, rgb(255 236 168 / .75), rgb(255 226 150 / .28) 45%, transparent); opacity: 0; transition: opacity .5s; }
+.dr-lamp::before { pointer-events: none; /* its light is not the lamp, for who asks what is drawn there */ content: ''; position: absolute; inset: -50px -110px; background: radial-gradient(closest-side, rgb(255 236 168 / .75), rgb(255 226 150 / .28) 45%, transparent); opacity: 0; transition: opacity .5s; }
 .dr-lamp .on { opacity: 0; transition: opacity .5s; } .dr-lamp[data-lit] .on, .dr-lamp[data-lit]::before { opacity: 1; }
 
 .dr-die { position: relative; display: inline-grid; place-items: center; width: 116px; aspect-ratio: 1; filter: drop-shadow(0 9px 6px rgb(40 30 80 / .45)); }
 .dr-die > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .dr-die > b { position: relative; font-size: 46px; line-height: 0; }
+.dr-die > svg { overflow: visible; } .dr-shard { transform-origin: 50% 50%; transition: transform .42s cubic-bezier(.1, 1.9, .35, 1); } .dr-die[data-broken] .dr-shard { transform: var(--fly); }
 
 /* the guard's disc */
 .dr-go { position: relative; flex: none; display: grid; place-items: center; width: 124px; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; color: #14243c; font: 600 22px/1.02 var(--t-font); text-align: center; cursor: pointer; filter: drop-shadow(0 8px 6px rgb(40 30 80 / .4)); transition: transform .15s cubic-bezier(.2, .9, .25, 1), filter .2s; touch-action: manipulation; }

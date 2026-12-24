@@ -1,5 +1,7 @@
 /** Painted things on the page: a sheet, a sign, a number, and a cat put together from its sheets so that it can move. */
 import { memo, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { still } from '../../kit/motion';
+import { moves } from './act';
 import { FIRST, STEPS, useBaked, type Job } from './bake';
 import { PlainCat, PlainHead } from './Plain';
 import { HEADBOX, frameOf, type Mood } from './paint/cat';
@@ -11,26 +13,46 @@ import type { Box } from './paint/tools';
 export const dense = () => Math.min(2, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
 export const pxFor = (size: number) => STEPS.find((p) => p >= size * dense() * 0.92) ?? 4;
 
+/** So long it takes until a round has its light. */
+const DUSK_MS = 1100;
 type Picture = CanvasImageSource & { width: number; height: number };
 
-/** A picture takes no touch: what it lies on does. `stirs`: it may move when its turn comes (idle.ts). `late`: how far the afternoon has gone, from 0 to 1. `awaited`: the page is not turned to it before it is painted (the frame reads `data-arriving`). The light is painted onto the picture: laid over the page it would be mixed anew with every move of a tail. */
+/** A picture takes no touch: what it lies on does. `stirs`: it may move when its turn comes (idle.ts). `late`: how far the afternoon has gone, from 0 to 1 when the sun goes down. `awaited`: the page is not turned to it before it is painted (the frame reads `data-arriving`). The light is painted onto the picture: laid over the page it would be mixed anew with every move of a tail. A later light comes slowly: the sheet as it was fades off the new one. */
 export function Sheet({ of, late, stirs, awaited, className, style }: { of: Picture | undefined; late?: number; stirs?: boolean; awaited?: boolean; className?: string; style?: CSSProperties }) {
-  const own = useRef<HTMLCanvasElement>(null);
+  const own = useRef<HTMLCanvasElement>(null), shows = useRef<Picture>(), goes = useRef<HTMLCanvasElement | null>(null);
   useLayoutEffect(() => {
     const c = own.current;
     if (!c || !of) return;
+    const was = late !== undefined && shows.current === of && !still() ? (c.cloneNode() as HTMLCanvasElement) : null;
+    shows.current = of;
+    was?.getContext('2d')?.drawImage(c, 0, 0);
+    goes.current?.remove();
     c.width = of.width;
     c.height = of.height;
     const g = c.getContext('2d');
     if (!g) return;
     g.drawImage(of, 0, 0);
-    if (!late) return;
-    const light = g.createLinearGradient(c.width * 0.6, 0, c.width * 0.4, c.height);
-    for (const [at, colour] of [[0, '#ffd2a1'], [0.55, '#e9b6c4'], [1, '#a99ad6']] as const) light.addColorStop(at, colour);
-    g.globalCompositeOperation = 'multiply';
-    g.globalAlpha = late * 0.9;
-    g.fillStyle = light;
-    g.fillRect(0, 0, c.width, c.height);
+    if (late) {
+      const light = g.createLinearGradient(c.width * 0.6, 0, c.width * 0.4, c.height);
+      for (const [at, colour] of [[0, '#ffa866'], [0.55, '#d6829c'], [1, '#7a6ab8']] as const) light.addColorStop(at, colour);
+      g.globalCompositeOperation = 'destination-over'; // on black, and cut out again: the light must not colour a shadow, nor what is empty
+      g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'multiply';
+      g.globalAlpha = late;
+      g.fillStyle = light;
+      g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'destination-in';
+      g.globalAlpha = 1;
+      g.drawImage(of, 0, 0);
+    }
+    if (!was) return;
+    was.classList.remove('cats-came');
+    delete was.dataset.mayStir;
+    c.after(was);
+    goes.current = was;
+    const fades = moves(was, [{ opacity: 1 }, { opacity: 0 }], DUSK_MS, { easing: 'linear', fill: 'forwards' }), gone = () => was.remove();
+    if (fades) fades.finished.then(gone, gone);
+    else gone();
   }, [of, late]);
   return <canvas ref={own} className={className} data-may-stir={stirs && of ? '' : undefined} data-arriving={awaited && !of ? '' : undefined} style={{ pointerEvents: 'none', ...style }} aria-hidden />;
 }
@@ -110,10 +132,14 @@ export function Head({ k, u, className = '', style }: { k: string; u: number; cl
   );
 }
 
+/** How far a cat reaches past its body (`bodyOf`) at each side: the tip of a tail, a whisker. */
+const FRINGE = 14;
+export const fringeOf = (k: string, pose: PoseName, u: number): number => FRINGE * u * frameOf(k, pose).size;
+
 /** The part of the page a cat covers, from its feet: x, y, width, height. */
 export function bodyOf(k: string, pose: PoseName, u: number, flip = false): Box {
   const f = frameOf(k, pose), z = u * f.size, up = pose === 'sit' ? 26 : 12;
-  const x = (f.box[0] + 14) * z, w = (f.box[2] - 28) * z;
+  const x = (f.box[0] + FRINGE) * z, w = (f.box[2] - 2 * FRINGE) * z;
   return [flip ? -x - w : x, (f.box[1] - up + 8) * z, w, (-f.box[1] + up - 4) * z];
 }
 
@@ -142,7 +168,7 @@ const LINES: Record<string, [number, string]> = {
   '=': [54, 'M9 42H45M9 66H45'],
   '±': [58, 'M10 45H48M29 26V64M10 82H48'],
   '…': [66, 'M13 84V86M33 84V86M53 84V86'],
-  '~': [58, 'M9 58C14 44 24 44 30 51S44 60 50 45'],
+  '~': [76, 'M9 58C14 44 24 44 30 51S44 60 50 45'],
 };
 
 /** A number in the painter's own hand, as high as `size` pixels. Read aloud as text. */

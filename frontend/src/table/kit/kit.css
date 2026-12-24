@@ -172,12 +172,14 @@
 .t-read-terms { display: grid; gap: 4px; margin: 0; font-size: 16px; line-height: 1.26; opacity: .86; }
 .t-read-terms dt { display: inline; font-weight: 700; } .t-read-terms dt::after { content: ': '; } .t-read-terms dd { display: inline; margin: 0; }
 .t-read-flavour { font-style: italic; opacity: .72; font-size: 16px; }
-.t-read-wiki { font-size: 16px; color: inherit; }
+.t-read-wiki { display: inline-flex; align-items: center; justify-self: start; gap: 7px; min-height: 28px; font-size: 16px; font-weight: 700; color: inherit; text-decoration: underline; text-underline-offset: 3px; } .t-read-wiki svg { width: 20px; height: 20px; }
+@media (pointer: coarse) { .t-read-wiki { min-height: 44px; min-width: 88px; margin-block: -6px -10px; } }
 .t-read .t-close { position: absolute !important; z-index: 1; top: 4px; right: 4px; color: inherit; } /* whatever a game says of all that lies on its strip */
 .t-read[data-pinned] :is(.t-read-name, .t-read-words > :first-child) { padding-inline-end: 26px; }
-/* The place it came up from: seen no more, but all of what stands there is still the card. */
+/* The place it came up from: seen no more, but what stands there is still the card, across its whole width. Upwards it ends where the card lay:
+ * on the way to the table the open card is let go, and does not lie over what one is going to (hearthstone-11, 2026-12-24: 7 of 24 stones). */
 .t-hand-card[data-read]:not([data-held]) { opacity: 0; transform: translate(var(--x), 0) !important; transition: none; z-index: 30 !important; pointer-events: none; }
-.t-hand-card[data-read]:not([data-held])::before { content: ''; position: absolute; z-index: 1; pointer-events: auto; inset: calc(-1 * var(--read-top, 0px)) calc(-1 * var(--read-right, 0px)) -30px calc(-1 * var(--read-left, 0px)); }
+.t-hand-card[data-read]:not([data-held])::before { content: ''; position: absolute; z-index: 1; pointer-events: auto; inset: -6px calc(-1 * var(--read-right, 0px)) -30px calc(-1 * var(--read-left, 0px)); }
 [data-look][data-read] { z-index: 2; }
 @keyframes t-no { 20% { translate: -7px; } 45% { translate: 6px; } 70% { translate: -3px; } }
 @keyframes t-tells { from { opacity: 0; } }

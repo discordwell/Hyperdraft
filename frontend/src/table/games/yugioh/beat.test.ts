@@ -5,6 +5,7 @@ import { patched } from '../../kit/compare';
 import { beat, leaves } from './beat';
 import { castOf } from './cast';
 import { clockOf } from './strike';
+import { greatest, historyOf } from './Story';
 import type { DuelBoard } from './types';
 
 /** 2026-12-23: a struck monster stood cracked until the life had gone down; and the one that had broken it walked on into the empty middle. */
@@ -61,6 +62,21 @@ it('takes from a life at the very moment a monster runs into it', () => {
   };
   expect(told(1500)).toEqual({ late: 0, life: 100, whole: 500 });
   expect(told(1600)).toEqual({ late: 0, life: 0, whole: 800 });
+});
+
+/** 2026-12-24: after the blow that ended the match its monster walked home, and the court broke 0.85 s after the contact: two events, and the cause of the second forgotten. */
+it('keeps whoever took the last of a life there until the match is over, and that is a breath later', () => {
+  const side = (id: string | null, life = 8000) => ({ monsters: [id], backs: [], hand: [], grave: [], banished: [], extra: [], life });
+  const before = { active: 'you', you: side('a'), foe: side(null, 1600), cards: { a: { name: 'Blade', stands: 'atk' } }, chain: [], clashes: {}, moment: null } as unknown as DuelBoard;
+  const after = (n: number) => {
+    const beats = [{ what: 'attack', who: 'you', card: 'a', target: null }, { what: 'clash', card: 'a', target: null, attack: n, to_target: n }, { what: 'hurt', who: 'foe', n, card: 'a' }];
+    const step = { n: 1, by: 'you', kind: 'attack', source: 'a', targets: [], beats, board: { ...before, foe: side(null, 1600 - n) }, undoes: null } as unknown as Step<DuelBoard>;
+    const { beat: falls, board } = played(step, before, beat)[2];
+    return { life: board.foe.life, stays: !!board.moment, lasts: falls.lasts ?? 1 };
+  };
+  expect(after(1500)).toEqual({ life: 100, stays: false, lasts: 1 });
+  const last = after(1600), ms = last.lasts * 0.42 * 1300; // as pace.ts reads it
+  expect([last.life, last.stays, ms > 300 && ms < 450]).toEqual([0, true, true]);
 });
 
 /** 2026-12-23: a monster of theirs came down on the court while it was still held up beside it: one card, seen twice. */
@@ -123,4 +139,40 @@ it('lets you go on at once after your own card is laid, unless something else is
   // What they do begins when it lies there; that they only let it come takes no time at all.
   const step = (by: string, ...beats: Record<string, unknown>[]) => ({ by, kind: beats.length ? 'summon' : 'pass', beats, board: { cards: { m: {} } } }) as unknown as Step<DuelBoard>, none = { chain: [] } as unknown as DuelBoard;
   expect([[land], [gives]].map((own) => [step('foe', gives), step('foe'), step('you', land), undefined].map((next) => leaves(step('you', ...own), none, next) > 0))).toEqual([[true, false, false, true], [false, false, false, false]]);
+});
+
+/** 2026-12-24: Mobius broke a face-down card, and red shards were all that was ever seen of it: it had been Mirror Force. */
+it('turns up what is struck face-down, all at once, before it breaks', () => {
+  const back = { kind: 'back', hidden: true, down: true, answers: [] }, trap = { kind: 'trap', name: 'Mirror Force', answers: ['attack'] }, wall = { kind: 'monster', name: 'Sangan', atk: 1000 };
+  const before = { active: 'you', you: { ...EMPTY, backs: ['s'] }, foe: { ...EMPTY, monsters: ['m', null], backs: ['a', null] }, cards: { a: back, m: { ...back, stands: 'set' }, s: { name: 'Some Storm', kind: 'spell' } }, chain: [], clashes: {}, moment: null } as unknown as DuelBoard;
+  const after = { ...before, foe: { ...EMPTY, grave: ['a', 'm'] }, cards: { ...before.cards, a: trap, m: wall } } as unknown as DuelBoard;
+  const beats = [{ what: 'bare', cards: { a: trap, m: wall } }, { what: 'destroy', who: 'foe', card: 'a' }, { what: 'destroy', who: 'foe', card: 'm' }];
+  const step = { n: 1, by: 'you', kind: 'pick', source: null, targets: [], beats, undoes: null, board: after } as unknown as Step<DuelBoard>;
+  const seen = played(step, before, beat).map(({ beat: b, board }) => ({ what: b.kind, lie: [board.foe.backs[0], board.foe.monsters[0]], open: ['a', 'm'].map((id) => (board.cards[id].hidden ? null : board.cards[id].name)) }));
+  expect(seen).toEqual([{ what: 'bare', lie: ['a', 'm'], open: ['Mirror Force', 'Sangan'] }, { what: 'destroy', lie: [null, null], open: ['Mirror Force', 'Sangan'] }]);
+});
+
+/** 2026-12-24: Lightning Vortex that asks for a card first struck the canal: it was in no chain any more when it came to work. */
+it('strikes what it takes from where it lies, when it has asked for something first', () => {
+  const cards = { v: { name: 'Lightning Vortex', kind: 'spell', up: true }, a: { name: 'Blade', atk: 1900 }, b: { name: 'Lance', atk: 1000 }, h: { name: 'Frog' } };
+  const before = { active: 'you', you: { ...EMPTY, hand: ['h'], hand_size: 1, backs: ['v'] }, foe: { ...EMPTY, monsters: ['a', 'b'] }, cards, chain: [], clashes: {}, moment: null } as unknown as DuelBoard;
+  const after = { ...before, you: { ...EMPTY, grave: ['h', 'v'] }, foe: { ...EMPTY, grave: ['a', 'b'] } } as unknown as DuelBoard;
+  const beats = [{ what: 'discard', who: 'you', card: 'h' }, { what: 'works', who: 'you', card: 'v' }, ...['a', 'b'].map((card) => ({ what: 'destroy', who: 'foe', card }))];
+  const step = { n: 1, by: 'you', kind: 'pick', source: null, targets: ['h'], beats, undoes: null, board: after } as unknown as Step<DuelBoard>;
+  const [pays, works] = played(step, before, beat), table = { coming: step, beatMs: 500, lookingBack: false };
+  expect([pays.beat.kind, pays.board.you.hand, pays.board.you.grave]).toEqual(['discard', [], ['h']]);
+  expect(castOf(works.board, { ...table, beat: works.beat, beats: [pays.beat, works.beat] })).toMatchObject({ id: 'v', on: ['a', 'b'], held: false });
+});
+
+/** 2026-12-24: the Vortex that took four monsters and decided the match was not among what the last page tells. */
+it('counts a spell that takes monsters among the greatest blows, by what they could strike with', () => {
+  const cards = { v: { name: 'Lightning Vortex' }, a: { atk: 1900 }, b: { atk: 3000 } };
+  const board = (life: number, monsters: string[], turn: number) => ({ turn, own_turn: turn, active: 'foe', you: { ...EMPTY, life, monsters }, foe: EMPTY, cards }) as unknown as DuelBoard;
+  const hurt = (n: number) => ({ what: 'hurt', who: 'you', n, card: 'x' });
+  const step = (n: number, beats: Record<string, unknown>[], b: DuelBoard) => ({ n, by: 'foe', kind: 'play', source: null, targets: [], beats, undoes: null, board: b }) as unknown as Step<DuelBoard>;
+  const steps = [
+    step(0, [], board(8000, ['a', 'b'], 1)), step(1, [hurt(800)], board(7200, ['a', 'b'], 2)), step(2, [hurt(900)], board(6300, ['a', 'b'], 3)), step(3, [hurt(1000)], board(5300, ['a', 'b'], 4)),
+    step(4, [{ what: 'works', who: 'foe', card: 'v' }, ...['a', 'b'].map((card) => ({ what: 'destroy', who: 'you', card }))], board(5300, [], 5)), step(5, [hurt(5300)], board(0, [], 6)),
+  ];
+  expect(greatest(historyOf(steps).blows, 'you').map((b) => [b.at.n, b.much, b.fell ?? 0])).toEqual([[3, 1000, 0], [4, 4900, 2], [5, 5300, 0]]);
 });

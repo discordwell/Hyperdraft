@@ -41,11 +41,12 @@
 .ty-cloud { position: absolute; left: 4%; width: 92%; bottom: calc(var(--u) * -10); }
 .ty-fig[data-tapped] .ty-lift { transform: rotate(11deg); }
 .ty-fig[data-tapped][data-air] .ty-lift { transform: translateY(calc(var(--u) * -28)) rotate(11deg); }
-.ty-fig[data-doom] .ty-on { opacity: 0; }
-.ty-fig[data-doom] .ty-off { opacity: 1; }
+.ty-fig[data-doom=''] .ty-on { opacity: 0; }
+.ty-fig[data-doom=''] .ty-off { opacity: 1; }
+.ty-fig[data-doom=away]:not(.t-moving > *) .ty-lift { opacity: .5; filter: grayscale(.8); } /* exiled: it grows pale, and stays whole */
 .ty-fig[data-can=use]:not([data-aimed]) [data-for=use], .ty-fig:is([data-can=spot], [data-struck]):not([data-aimed]) [data-for=spot], .ty-fig[data-aimed] [data-for=aimed] { visibility: visible; transition: none; }
 .ty-fig[data-gift]:is([data-can=spot], [data-struck]):not([data-aimed]) [data-for=use] { visibility: visible; } .ty-fig[data-gift]:not([data-aimed]) [data-for=spot] { visibility: hidden !important; } /* given, not taken: gold */
-.ty-fig[data-strikes] { z-index: 900 !important; } .ty-fig[data-strikes] .ty-lights { display: none; }
+.ty-fig[data-strikes] { z-index: 900 !important; } :is(.ty-fig[data-strikes], .ty-fig[data-weaves]) .ty-lights { display: none; }
 .ty-fig[data-ghost] { opacity: .62; }
 .ty-fig[data-held=drag] { opacity: .35; }
 .ty .t-fate { background: none; }
@@ -87,9 +88,9 @@
 .ty-plate[data-bare] .ty-signs { position: absolute; left: 50%; top: calc(100% + var(--u) * 4); gap: calc(var(--u) * 2.5); transform: translateX(-50%); } .ty-plate[data-bare] .ty-sign { width: calc(var(--u) * 22); height: calc(var(--u) * 22); } .ty-plate[data-bare] .ty-more { display: none; } .ty-plate[data-bare] .ty-snail { width: calc(var(--u) * 32); height: calc(var(--u) * 22); }
 .ty-sign svg { width: 68%; height: 68%; } .ty-sign[data-lost] { opacity: .42; } .ty-sign[data-gained] { background: var(--up); }
 .ty-count { font-weight: 800; font-size: calc(var(--u) * 27); color: var(--cream); text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 0 5px var(--ink), 0 0 7px var(--ink); }
-.ty-leaves { position: absolute; left: 50%; bottom: calc(100% + var(--u) * 5); transform: translateX(-50%); display: grid; justify-items: center; padding: calc(var(--u) * 3) calc(var(--u) * 11); border-radius: calc(var(--u) * 14); background: var(--ink); color: #ffdf8d; font: 700 calc(var(--u) * 19)/1.2 Grenze, serif; text-align: center; white-space: nowrap; box-shadow: 0 0 0 calc(var(--u) * 1.6) var(--gold); pointer-events: auto; }
+.ty-leaves { position: absolute; left: 50%; bottom: calc(100% + var(--u) * 5); transform: translateX(-50%); display: flex; align-items: center; gap: calc(var(--u) * 5); padding: calc(var(--u) * 5); border-radius: 99px; background: var(--ink); color: #ffdf8d; font-size: calc(var(--u) * 24); box-shadow: 0 0 0 calc(var(--u) * 1.6) var(--gold); pointer-events: auto; } .ty-leaves .mx-cost { position: static; font-size: inherit; }
 [data-ghost] .ty-leaves { left: auto; right: 0; transform: none; }
-.ty-leaves svg { display: inline; width: calc(var(--u) * 15); height: calc(var(--u) * 15); margin-right: calc(var(--u) * 5); vertical-align: -.1em; } .ty-tag:has(.ty-will) .ty-leaves { bottom: calc(100% + var(--u) * 40); }
+.ty-leaves > svg { display: block; width: calc(var(--u) * 20); height: calc(var(--u) * 20); } .ty-tag:has(.ty-will) .ty-leaves { bottom: calc(100% + var(--u) * 40); }
 .ty-snail { width: calc(var(--u) * 40); height: calc(var(--u) * 27); pointer-events: auto; }
 .ty-plate[data-kind=loyalty] .ty-tag { top: calc(var(--u) * -20); }
 .ty-loyalty { position: relative; display: grid; place-items: center; min-width: calc(var(--u) * 58); height: calc(var(--u) * 52); background: var(--cream); font-size: calc(var(--u) * 36); font-weight: 800; box-shadow: 0 0 0 calc(var(--u) * 3) var(--ink); clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); }
@@ -108,13 +109,22 @@
 .ty-land > svg { width: 100%; height: 100%; transition: transform .4s, opacity .4s; transition-delay: calc(var(--nth, 0) * 24ms); overflow: visible; }
 .ty-petals { transform-origin: 50% 50%; transition: transform .4s cubic-bezier(.3, 1.5, .5, 1), opacity .3s; transition-delay: calc(var(--nth, 0) * 24ms); }
 .ty-land[data-tapped] > svg { transform: rotate(90deg) scale(.8); opacity: .5; } .ty-land[data-tapped] .ty-petals { transform: scale(.55); opacity: 0; }
+.ty-loose { position: absolute; left: 0; top: 0; font-size: calc(var(--u) * 25); color: var(--cream); } .ty-loose > * { position: absolute; translate: -50% -50%; } .ty-loose .mx-pip { font-family: Grenze, serif; }
 .ty-land[data-pays] > svg { transform: rotate(90deg) scale(.88); opacity: 1; } .ty-land[data-pays] { box-shadow: 0 0 calc(var(--u) * 6) calc(var(--u) * 1) #ffe9a9, 0 0 calc(var(--u) * 14) calc(var(--u) * 3) #ffdf8dcc; } .ty-land[data-pays] .ty-petals { transform: scale(.7); opacity: .3; }
 .ty-land[data-can=spot], .ty-land[data-aimed] { box-shadow: 0 0 calc(var(--u) * 5) calc(var(--u) * 1) #fff, 0 0 calc(var(--u) * 13) calc(var(--u) * 3) #ff9a7acc; }
 .ty-life { border-radius: 0; }
 .ty-pole { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; }
+/* None left: the pole snaps, leans over with what is nailed to it, and the rest of the banner falls (`Standard`). */
+.ty-snapped { transform-origin: 18px 150px; transform: translate(5px, 16px) rotate(17deg); animation: ty-snaps .5s cubic-bezier(.3, 0, .5, 1); } .ty-torn { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; animation: ty-torn 1s cubic-bezier(.4, 0, .8, .7); }
+.ty-life[data-broken] .ty-num { transform-origin: 3% 126%; transform: translate(calc(var(--u) * -10), calc(var(--u) * 16)) rotate(17deg) scale(.82); animation: ty-num-snaps .5s cubic-bezier(.3, 0, .5, 1); }
+@keyframes ty-snaps { from { transform: none; } 45% { transform: translate(6px, 20px) rotate(27deg); } 72% { transform: translate(5px, 15px) rotate(13deg); } }
+@keyframes ty-num-snaps { from { transform: none; } 45% { transform: translate(calc(var(--u) * -8), calc(var(--u) * 20)) rotate(27deg) scale(.86); } 72% { transform: translate(calc(var(--u) * -10), calc(var(--u) * 15)) rotate(13deg) scale(.82); } }
+@keyframes ty-torn { from { transform: none; opacity: 1; } 30% { transform: translate(26px, 14px) rotate(-14deg); opacity: 1; } 80% { opacity: 1; } to { transform: translate(64px, 190px) rotate(38deg); opacity: 0; } }
+/* Before the last blow of a match (`stepsBack`) the colours leave the cloth, but for whoever strikes and the banner it is aimed at. */
+.ty-veil { inset: 0; z-index: 899; opacity: 0; pointer-events: none; background: #100b18cc; } .ty-life[data-ends] { z-index: 901; }
 .ty-life[data-can=spot] .ty-flag { stroke: #ffcf6d; stroke-width: 6; } .ty-life[data-aimed] .ty-pole, .ty-life[data-struck] .ty-pole { filter: drop-shadow(0 0 calc(var(--u) * 4) #fff) drop-shadow(0 0 calc(var(--u) * 12) #ffcf6d); }
 .ty-if { position: absolute; left: 14%; top: calc(var(--u) * 148); white-space: nowrap; font-style: normal; font-weight: 700; font-size: calc(var(--u) * 23); line-height: 1; color: var(--cream); text-shadow: 0 0 3px var(--ink), 0 0 5px var(--ink), 0 0 7px var(--ink); }
-.ty-speed { position: absolute; left: 16%; top: calc(var(--u) * -4); display: flex; gap: calc(var(--u) * 1); }
+.ty-speed { position: absolute; z-index: 99; display: flex; gap: calc(var(--u) * 1); }
 .ty-speed i { width: calc(var(--u) * 24); height: calc(var(--u) * 24); background: #7d6a5c; clip-path: polygon(0 0, 45% 0, 100% 50%, 45% 100%, 0 100%, 50% 50%); } .ty-speed i[data-on] { background: #ffb13d; }
 .ty-num { position: absolute; left: 11%; top: calc(var(--s, 1) * var(--u) * 37); width: 65%; height: calc(var(--s, 1) * var(--u) * 90); display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 6); font-weight: 800; font-size: calc(var(--s, 1) * var(--u) * 96); line-height: 1; letter-spacing: -.01em; }
 .ty-num b { font-weight: 800; } .ty-num b svg { height: .8em; }
@@ -147,14 +157,14 @@
   background: linear-gradient(90deg, var(--ink) 0 2px, var(--gold) 2px 6px, var(--ink) 6px 7.5px, #f3e8cc 7.5px 11px, #a8393f 11px 14px, transparent 14px calc(100% - 14px), #a8393f calc(100% - 14px) calc(100% - 11px), #f3e8cc calc(100% - 11px) calc(100% - 7.5px), var(--ink) calc(100% - 7.5px) calc(100% - 6px), var(--gold) calc(100% - 6px) calc(100% - 2px), var(--ink) calc(100% - 2px)),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='76'%3E%3Cg fill='%237d9fa6'%3E%3Cpath d='M16 6c3 4 5 5 5 9 0 3-2 4-5 7-3-3-5-4-5-7 0-4 2-5 5-9zM5 14c4 0 6 2 7 5-4 1-7-1-7-5zM27 14c-4 0-6 2-7 5 4 1 7-1 7-5zM12 24h8v2.500h-8zM49 44c3 4 5 5 5 9 0 3-2 4-5 7-3-3-5-4-5-7 0-4 2-5 5-9zM38 52c4 0 6 2 7 5-4 1-7-1-7-5zM60 52c-4 0-6 2-7 5 4 1 7-1 7-5zM45 62h8v2.500h-8z'/%3E%3C/g%3E%3C/svg%3E"), var(--b); }
 /* It is hung: the cloth falls from its rod. */
-.ty-banner { transform-origin: 50% 0; animation: ty-unrolls .36s cubic-bezier(.3, .1, .3, 1) both; } .ty-banner > .ty-through { animation: ty-in .2s .24s both ease-out; }
+.ty-banner { transform-origin: 50% 0; animation: ty-unrolls .36s cubic-bezier(.3, .1, .3, 1) both; } :is(.ty-banner, .ty-gets) > .ty-through { animation: ty-in .2s .24s both ease-out; }
 @keyframes ty-unrolls { from { transform: scaleY(.03); } 72% { transform: scaleY(1.045); } to { transform: none; } }
 .ty-banner[data-hot] { --b: #f3e2a4; } .ty-banner[data-shut] { opacity: .45; }
 .ty-rod { position: absolute; left: calc(var(--u) * -8); right: calc(var(--u) * -8); top: calc(var(--u) * -5); height: calc(var(--u) * 9); border-radius: 5px; background: linear-gradient(#f0cf86, var(--gold) 45%, #94682f); box-shadow: 0 0 0 1.8px var(--ink); }
 .ty-through { position: absolute; right: calc(var(--u) * 20); top: calc(var(--u) * 14); display: flex; align-items: center; gap: calc(var(--u) * 4); font-weight: 800; font-size: calc(var(--u) * 46); line-height: 1; color: var(--down); }
 .ty-through .ty-blade { width: calc(var(--u) * 30); transform: rotate(180deg); } .ty-through[data-down] .ty-blade { transform: none; }
 .ty-through[data-down] { top: auto; bottom: calc(var(--u) * 34); }
-.ty-banner { container-type: inline-size; }
+.ty-banner, .ty-gets { container-type: inline-size; } .ty-gets { pointer-events: none; }
 .ty-through[data-big] { right: auto; left: 50%; transform: translateX(-50%); font-size: min(calc(var(--u) * 76), 42cqw); } .ty-through[data-big] .ty-blade { width: min(calc(var(--u) * 58), 30cqw); }
 .ty-through[data-big][data-down] { bottom: calc(var(--u) * 60); }
 
@@ -205,8 +215,8 @@
 .ty-beside { display: flex; gap: calc(var(--u) * 7); }
 .ty .t-controls { display: flex; flex-direction: row; gap: calc(var(--u) * 12); }
 .t-table .ty .t-controls > .t-button, .t-table .ty .ty-small { position: relative; min-height: calc(var(--u) * 58); min-width: 0; padding: 0 calc(var(--u) * 8); border-radius: 0; color: var(--ink); background: var(--cream); font: 800 calc(var(--u) * 27)/1 Grenze, Palatino, serif; white-space: nowrap; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--cream), inset 0 0 0 calc(var(--u) * 4.4) #b99a63, 0 calc(var(--u) * 6) calc(var(--u) * 12) #0d061366; }
-.t-table .ty .t-controls > .t-button { flex: 1 1 auto; }
-.t-table .ty .t-controls > .t-end { flex: 1.5 1 auto; background: var(--gold); font-size: calc(var(--u) * 31); box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--gold), inset 0 0 0 calc(var(--u) * 4.4) #8a5f2a, 0 calc(var(--u) * 6) calc(var(--u) * 14) #0d061373; }
+.t-table .ty .t-controls > .t-button { flex: 1 1 auto; } .t-table .ty .t-controls > .t-undo { flex: none; width: calc(var(--u) * 116); } /* it keeps its place, also while no big one stands beside it */
+.t-table .ty .t-controls > .t-end { flex: 1 1 0; background: var(--gold); font-size: calc(var(--u) * 31); box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--gold), inset 0 0 0 calc(var(--u) * 4.4) #8a5f2a, 0 calc(var(--u) * 6) calc(var(--u) * 14) #0d061373; }
 .t-table .ty .t-end[data-quiet] { background: #cbbfa6; }
 .t-table .ty .t-button[aria-disabled] { filter: saturate(.4) brightness(.8); }
 .t-table .ty .ty-small { flex: 1; min-height: calc(var(--u) * 38); padding: 0 calc(var(--u) * 4); font-size: calc(var(--u) * 20); }
@@ -279,7 +289,7 @@
 /* What is struck down comes apart as the blow is felt, not slowly. */
 .ty[data-striking] .ty-lift > canvas { transition-duration: .1s; }
 /* Whoever is gone comes off the cloth thread by thread (Blow.tsx): the frame's own grey end stays away. */
-.t-moving > .ty-fig[data-gone=dies] { filter: none !important; opacity: 1 !important; scale: 1 !important; }
+.t-moving > .ty-fig[data-gone=dies]:not([data-flung]) { filter: none !important; opacity: 1 !important; scale: 1 !important; }
 .t-moving > .ty-item :is(.ty-nth, .ty-bead) { display: none; }
 .t-moving > .ty-fig[data-unravels=on] .ty-on { visibility: hidden; }
 .t-moving > .ty-fig[data-unravels=on] .ty-off { opacity: 0 !important; transition: opacity .16s; }
@@ -319,12 +329,12 @@
   .ty-banner[data-slim] { background: linear-gradient(90deg, var(--ink) 0 1px, var(--gold) 1px 3px, var(--ink) 3px 4px, transparent 4px calc(100% - 4px), var(--ink) calc(100% - 4px) calc(100% - 3px), var(--gold) calc(100% - 3px) calc(100% - 1px), var(--ink) calc(100% - 1px)), var(--b); }
   .ty .ty-chosen { right: calc(var(--u) * -4); top: calc(var(--u) * -6); width: calc(var(--u) * 27); font-size: calc(var(--u) * 19); line-height: calc(var(--u) * 27); }
   .ty-more { font-size: calc(var(--u) * 14); min-width: calc(var(--u) * 20); } .ty-snail { width: calc(var(--u) * 28); height: calc(var(--u) * 19); } .ty-count { font-size: calc(var(--u) * 19); }
-  .ty-leaves { padding: calc(var(--u) * 2) calc(var(--u) * 7); border-radius: calc(var(--u) * 10); font-size: calc(var(--u) * 12); } .ty-leaves svg { width: calc(var(--u) * 10); height: calc(var(--u) * 10); margin-right: calc(var(--u) * 3); } .ty-tag:has(.ty-will) .ty-leaves { bottom: calc(100% + var(--u) * 28); }
+  .ty-leaves { padding: calc(var(--u) * 3); gap: calc(var(--u) * 3); font-size: calc(var(--u) * 16); } .ty-leaves > svg { width: calc(var(--u) * 14); height: calc(var(--u) * 14); } .ty-tag:has(.ty-will) .ty-leaves { bottom: calc(100% + var(--u) * 28); }
   .ty-offer .t-again { font-size: calc(var(--u) * 13); }
   .ty-called { top: calc(var(--u) * 24); font-size: calc(var(--u) * 12 * var(--s)); }
   .ty-loyalty { min-width: calc(var(--u) * 38); height: calc(var(--u) * 34); font-size: calc(var(--u) * 24); }
-  .ty-land { width: calc(var(--u) * 34); height: calc(var(--u) * 34); } .ty-num { --s: .47; } .ty-num { top: calc(var(--u) * 17); height: calc(var(--u) * 42); font-size: calc(var(--u) * 45); }
-  .ty-plate[data-kind=loyalty] .ty-tag { top: calc(var(--u) * -10); } .ty-marks { font-size: calc(var(--u) * 14); } .ty-if { top: calc(var(--u) * 67); font-size: calc(var(--u) * 13); } .ty-speed { top: calc(var(--u) * -3); } .ty-speed i { width: calc(var(--u) * 13); height: calc(var(--u) * 13); }
+  .ty-land { width: calc(var(--u) * 34); height: calc(var(--u) * 34); } .ty-loose { font-size: calc(var(--u) * 13); } .ty-loose > * { translate: 0 -50%; } .ty-num { --s: .47; } .ty-num { top: calc(var(--u) * 17); height: calc(var(--u) * 42); font-size: calc(var(--u) * 45); }
+  .ty-plate[data-kind=loyalty] .ty-tag { top: calc(var(--u) * -10); } .ty-marks { font-size: calc(var(--u) * 14); } .ty-if { top: calc(var(--u) * 67); font-size: calc(var(--u) * 13); } .ty-speed i { width: calc(var(--u) * 13); height: calc(var(--u) * 13); }
   .ty-fig[data-air] .ty-lift { transform: translateY(calc(var(--u) * -14)); }
   .ty-piles { right: calc(var(--u) * 9); gap: calc(var(--u) * 8); } .ty-piles .t-pile-count { font-size: calc(var(--u) * 19); bottom: calc(var(--u) * -18); }
   .t-held-card.ty-fig { scale: .62; } .t-held[data-aimed] .t-held-card.ty-fig { scale: .54; }
@@ -373,3 +383,23 @@
 
 /* What comes is woven where it stands: nothing falls on the cloth. */
 .t-table[data-game=mtg] .t-thud { display: none; }
+
+/* ---- each sign in the middle of a sentence: the wiki (`manual.tsx`) */
+.ty-told { --u: .74px; --ink: #21172a; --cream: #f3e8cc; --gold: #dcb25c; --up: #2c6b3f; --down: #b0232f; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 2px; margin: 3px 6px 3px 2px; vertical-align: middle; color: var(--ink); font: 800 21px/1 Grenze, serif; font-feature-settings: 'lnum'; white-space: nowrap; }
+@media (max-width: 699px) { .ty-told { --u: 1.05px; } }
+.t-wiki .ty-told { margin: 0; } .ty-told :is(.ty-speed, .ty-loyalty, .ty-marks, .ty-more, .ty-land) { position: static; } .ty-told .ty-pt { font-size: calc(var(--u) * 32); }
+.ty-told-flag { --u: .3px; width: 66px; height: 50px; margin-right: 0; overflow: clip; justify-content: flex-start; } .ty-told-flag .ty-life { position: absolute; left: 0; top: 4px; width: 66px; height: 99px; } .ty-told-flag .ty-num { top: 13px; height: 25px; font-size: 26px; }
+.ty-told-later { padding: 1px 7px 2px; border-radius: 6px; background: var(--cream); box-shadow: 0 0 0 1.5px var(--ink); } .ty-told-later[data-way=down] { color: var(--down); } .ty-told-later[data-way=up] { color: var(--up); }
+.ty-told-land .ty-land { width: 30px; height: 30px; }
+.ty-told-price { font-size: 17px; } .ty-told-price > .mx-pip:first-child { background: var(--ink); color: #ffdf8d; } .ty-told-price em { padding: 0 6px 1px; border-radius: 99px; background: var(--ink); color: var(--cream); font: 700 15px/1.35 Grenze, serif; }
+.ty-told-after { height: 22px; padding: 0 7px; border-radius: 8px 8px 0 0; background: #ffe9a9; box-shadow: 0 0 0 1.5px var(--ink), 0 0 10px #ffdf8d99; }
+.ty-told-falls { padding: 3px 7px; background: var(--ink); color: var(--cream); font-size: 23px; box-shadow: 0 0 0 2px var(--gold); } .ty-told-falls svg { display: block; width: 1em; height: 1em; }
+.ty-told-coin { min-width: 22px; height: 22px; border-radius: 99px; background: var(--gold); box-shadow: 0 0 0 1.4px var(--ink); font-size: 16px; }
+.ty-told-alike { color: var(--cream); font-size: 22px; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 0 5px var(--ink), 0 0 7px var(--ink), 0 0 2px var(--ink); }
+.ty-told-leaves { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #ffdf8d; box-shadow: 0 0 0 1.4px var(--gold); } .ty-told-leaves svg { width: 17px; height: 17px; }
+.ty-told-loyal { filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)); } .ty-told-seal .ty-marks { font-size: 18px; }
+.ty-told-blade { color: var(--down); font-size: 27px; } .ty-told-blade .ty-blade { width: 19px; transform: rotate(180deg); }
+.ty-told-tick { width: 26px; height: 26px; border-radius: 50%; background: var(--up); color: #fff; box-shadow: 0 0 0 1.6px var(--ink); font-size: 18px; }
+.ty-told-step { --c: .9px; } .ty-told-step .mg-bead-in { width: 27px; height: 27px; } .ty-told-step svg { width: 66%; height: 66%; fill: #d8c9b4; }
+.ty-told-mast { --c: 1.2px; width: 18px; height: 22px; } .ty-told-mast > i.mg-flag { height: 22px; }
+.ty-told-button { width: 30px; height: 30px; background: #b8ab96; box-shadow: 0 0 0 1.6px var(--ink); } .ty-told-button svg { width: 19px; height: 19px; }

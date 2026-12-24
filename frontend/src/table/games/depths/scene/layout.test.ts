@@ -1,6 +1,6 @@
 /** Where the boats lie. */
 import { expect, it } from 'vitest';
-import type { Card, DepthsBoard } from '../board';
+import type { Card, DepthsBoard } from '../board-state';
 import { Berths, measure } from './layout';
 
 const boat = (name: string, depth: number): Card => ({ name, kind: 'boat', power: 1, hull: 2, depth, seen: true, known: true, art: '' }) as unknown as Card;

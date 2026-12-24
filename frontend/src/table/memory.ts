@@ -74,6 +74,7 @@ export interface Picked {
 }
 /** What was played last at a game's door. */
 export const lastPicked = (game: string): Picked | undefined => read<Record<string, Picked>>(PICKED, {})[game];
+export const anyPicked = (): boolean => Object.keys(read<Record<string, Picked>>(PICKED, {})).length > 0;
 export const keepPicked = (game: string, picked: Picked): void => write(PICKED, { ...read<Record<string, Picked>>(PICKED, {}), [game]: picked });
 
 export const readPace = (): Pace => {
@@ -89,9 +90,11 @@ export const markIntro = (game: string): void => write(INTRO, [...new Set([...re
 const LESSON = 'hyperdraft:table:lesson';
 const lessons = (): Record<string, string | null> => read<Record<string, string | null>>(LESSON, {});
 export const lessonAt = (game: string): string | null | undefined => lessons()[game];
+/** `at`: the match it is given in, or the draft. */
+export const lessonIn = (game: string, at: string): void => write(LESSON, { ...lessons(), [game]: at });
 /** What it teaches, the pages before a first match need not say again. */
 export function beginLesson(game: string, match: string): void {
-  write(LESSON, { ...lessons(), [game]: match });
+  lessonIn(game, match);
   markIntro(game);
 }
 export const endLesson = (game: string): void => write(LESSON, { ...lessons(), [game]: null });

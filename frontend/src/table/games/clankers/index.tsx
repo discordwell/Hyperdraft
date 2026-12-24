@@ -3,7 +3,7 @@ import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { beat } from './beat';
 import { Board } from './Board';
-import { aheadOf, drawn, signed, standsOf, uses } from './does';
+import { againOf, aheadOf, drawn, signed, standsOf, uses } from './does';
 import { Ending, paintAhead } from './Ending';
 import { Face, Rows } from './Face';
 import { foresee } from './foresee';
@@ -64,7 +64,7 @@ function nowOf(card: Card, id: string, board: Clankers): string | undefined {
   if (card.kind !== 'program') return undefined;
   for (const [who, whose] of [['you', 'you have'], ['foe', 'they have']] as const) {
     const { programs_run: run } = board[who];
-    if (run.includes(id)) return run.length > 1 ? `One of ${run.length} programs ${whose} run.` : `The one program ${whose} run.`;
+    if (run.includes(id)) return [run.length > 1 ? `One of ${run.length} programs ${whose} run.` : `The one program ${whose} run.`, againOf(card)].filter(Boolean).join(' ');
   }
   return undefined;
 }
@@ -72,7 +72,7 @@ function nowOf(card: Card, id: string, board: Clankers): string | undefined {
 export default defineGame<Clankers>({
   id: 'clankers',
   name: 'Clankers',
-  line: 'Build robots, gun by gun. What you weld on last is shot off first.',
+  line: 'Build robots out of parts and attack with them. Whoever brings the other workshop to 0 wins.',
   theme: {
     '--t-ground': '#e9e4d2', '--t-ink': '#2a2624', '--t-panel': '#f7f1df', '--t-panel-ink': '#2a2624', '--t-accent': '#1f6346',
     '--t-accent-ink': '#fff6de', '--t-can': '#1f6346', '--t-turn': '#ffc928', '--t-turn-foe': '#e8431c', '--t-aim': '#cf3f1f', '--t-good': '#1f6b48', '--t-bad': '#b3300f', '--t-radius': '8px',
@@ -101,25 +101,26 @@ export default defineGame<Clankers>({
   wiki: true,
   calmDeck: true,
   intro: [
-    { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A new robot attacks from your next turn on.', picture: <WeldScreen /> },
-    { title: 'What is left of an attack goes on', text: `Bring their workshop from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute for either side. A robot you send to attack cannot block in their next turn.`, picture: <HitScreen /> },
+    { title: 'Build robots out of parts', text: 'Each turn you get compute to pay for parts. A part you weld onto a robot adds its power and body at once, and the last one on is hit first. A new robot can attack from your next turn on.', picture: <WeldScreen /> },
+    { title: 'Attack their workshop', text: `They can put one robot in the way of each of yours, and the power left over hits the workshop. Bring it from ${SAID.numbers.workshop} to 0 to win. Parts that were shot off lie in the yard, where either side can weld them on for ${SAID.numbers.yard} compute.`, picture: <HitScreen /> },
   ],
-  greets: true, // the goal stands on the crane's sign over the first question, and the rest is said by the big button when it matters
   lesson,
   tell,
   beat,
-  emptyDeck: 'An empty deck costs you nothing: you only stop drawing.',
+  emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
   banner: (board) => (board.phase === 'mulligan' || board.phase === 'blocks' ? null : 'Your turn'), // that they attack is on the sign, from the first of them on
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${board.turn}`),
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
   pickWord: () => 'This one',
+  atOnce: (move, _board, touch) => move.kind === 'pick' && !touch, // the pointer has shown what it does; a program out of the hand asks no more, also when it draws a card
   gathers: { kind: 'back under', word: (n) => `Put back ${n}` },
   endWord: (move, board) => ({
     fight: 'Attack', keep: 'Keep these', end: 'End turn', hold: board.attack?.lanes.some((l) => l.blocker) ? 'Fight it out' : 'Let them through', pick: 'Nothing',
   })[move.kind] ?? move.label,
-  cause: (over, _last, _page, whose) => {
-    const shop = `${whose(over.won ? 'foe' : 'you').replace('Your', 'your')} workshop`;
-    return over.won === null ? over.cause : `${over.cause} brought ${shop} down`;
+  cause: (over, last, _page, whose) => {
+    const shop = `${whose(over.won ? 'foe' : 'you').replace(/^(Your|Their)\b/, (w) => w.toLowerCase())} workshop`;
+    const did = last.board?.did_most;
+    return over.won === null ? over.cause : did ? `${did.name} did ${did.amount} damage to ${shop}` : `${over.cause} brought ${shop} down`;
   },
   // The workshop has come down while its blow was shown; now all who had their current from it do, and one breath more.
   ends: (steps) => {

@@ -17,6 +17,7 @@ from tests.table.two_readings import faults
      "When their turn starts and they have more Traders than you do, they get 1 more Cash."),
     ("Draw a card for each Trader of yours, 3 at most.", "They draw a card for each Trader of theirs, 3 at most."),  # nobody was named
     ("When she wins, first trade every cat at that place with theirs.", "When she wins, they first trade every cat at that place with yours."),
+    ("Light one depth. Draw a card for each boat it shows you.", "They light one depth. They draw a card for each boat it shows them."),  # whom, after one who was told
     ("It says “you lose” to them.", "It says “you lose” to you."),                                                # what is in quotes stays
     ("The first hit on its robot each turn does nothing.", ""),
     ("Cannot be blocked.", ""),

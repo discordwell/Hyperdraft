@@ -1,27 +1,27 @@
 {
   "seed": 94,
-  "later": "What comes next has to wait for another round.",
+  "later": "The next step comes in another round.",
   "else": [
-    { "say": "Theirs is hidden, so answer with one you can spare.", "do": { "kind": "answer" }, "if": { "trick.covered": true } },
-    { "say": "Theirs is scrappy, so this time the smaller number takes both.", "do": { "kind": "answer" }, "if": { "trick.smaller_wins": true } },
-    { "say": "They lead, so answer, and the bigger number takes both.", "do": { "kind": "answer" } },
+    { "say": "Their cat is hidden, so answer with a cat you do not mind losing.", "do": { "kind": "answer" }, "if": { "trick.covered": true } },
+    { "say": "Their cat is scrappy, so the smaller number wins both this time.", "do": { "kind": "answer" }, "if": { "trick.smaller_wins": true } },
+    { "say": "They played first, so answer, and the bigger number wins both.", "do": { "kind": "answer" } },
     { "say": "Your cat has a power, so choose what it does.", "do": { "kind": ["place", "choose", "pass"] } }
   ],
   "steps": [
-    { "say": "Lead The Prima Donna for the couch, and your others get better.", "do": { "kind": "lead", "card": "The Prima Donna", "at": "couch" }, "or": [{ "kind": "lead", "at": "couch" }],
-      "else": [{ "say": "Lead a cat for the couch, and your others get better.", "do": { "kind": "lead", "at": "couch" } }] },
-    { "say": "Lead Mittens for the sunbeam, where each cat is worth 2.", "do": { "kind": "lead", "card": "Mittens McSophisticated", "at": "sunbeam" }, "or": [{ "kind": "lead" }],
-      "else": [{ "say": "Lead a cat for the sunbeam, where each is worth 2.", "do": { "kind": "lead", "at": "sunbeam" } }] },
-    { "say": "Theirs is hidden, so send Snuggles, who comes home if he loses.", "do": { "kind": "answer", "card": "Sergeant Snuggles" }, "or": [{ "kind": "answer" }], "if": { "trick.covered": true },
-      "else": [{ "say": "Lead another, and the bigger number takes both.", "do": { "kind": "lead" } }] },
-    { "say": "Lead The Penumbra Twin for the sunbeam, hidden under a blanket too.", "do": { "kind": "lead", "card": "The Penumbra Twin", "at": "sunbeam" }, "or": [{ "kind": "lead" }],
-      "else": [{ "say": "Lead whom you like, for the place you like.", "do": { "kind": "lead" } }] },
-    { "say": "A scrappy lead lets the smaller number win, so lose The Brigadier.", "do": { "kind": "answer", "card": "The Brigadier" }, "or": [{ "kind": "answer" }], "if": { "trick.smaller_wins": true },
-      "else": [{ "say": "Lead another, and look at their bowl, which holds four.", "do": { "kind": "lead" } }] },
-    { "say": "Lead your Burglar for the bowl and lose, because five get sick.", "do": { "kind": "lead", "card": "The Cat Burglar", "at": "bowl" }, "or": [{ "kind": "lead", "at": "bowl" }], "if": { "foe.counts.bowl": 3 },
+    { "say": "The couch makes your cats better, so play The Prima Donna for it.", "do": { "kind": "lead", "card": "The Prima Donna", "at": "couch" }, "or": [{ "kind": "lead", "at": "couch" }],
+      "else": [{ "say": "The couch makes your cats better, so play a cat for it.", "do": { "kind": "lead", "at": "couch" } }] },
+    { "say": "Play Mittens for the sunbeam, where each cat gives 2 points.", "do": { "kind": "lead", "card": "Mittens McSophisticated", "at": "sunbeam" }, "or": [{ "kind": "lead" }],
+      "else": [{ "say": "Play a cat for the sunbeam, where each cat gives 2 points.", "do": { "kind": "lead", "at": "sunbeam" } }] },
+    { "say": "Their cat is hidden, so play Snuggles, who comes home anyway.", "do": { "kind": "answer", "card": "Sergeant Snuggles" }, "or": [{ "kind": "answer" }], "if": { "trick.covered": true },
+      "else": [{ "say": "Play another cat, and the bigger number wins both cats again.", "do": { "kind": "lead" } }] },
+    { "say": "Play The Penumbra Twin for the sunbeam, hidden under a blanket.", "do": { "kind": "lead", "card": "The Penumbra Twin", "at": "sunbeam" }, "or": [{ "kind": "lead" }],
+      "else": [{ "say": "Play any cat you like, for any place you like.", "do": { "kind": "lead" } }] },
+    { "say": "The smaller number wins here, so play The Brigadier and lose him.", "do": { "kind": "answer", "card": "The Brigadier" }, "or": [{ "kind": "answer" }], "if": { "trick.smaller_wins": true },
+      "else": [{ "say": "Play another cat, and look at their bowl, which feeds only four.", "do": { "kind": "lead" } }] },
+    { "say": "Lose your Burglar at the bowl, because five cats there get sick.", "do": { "kind": "lead", "card": "The Cat Burglar", "at": "bowl" }, "or": [{ "kind": "lead", "at": "bowl" }], "if": { "foe.counts.bowl": 3 },
       "else": [
-        { "say": "Lead your smallest for the bowl and lose, because five get sick.", "do": { "kind": "lead", "at": "bowl" }, "if": { "foe.counts.bowl": 3 } },
-        { "say": "Lead a cat for the bowl, where each is worth 3.", "do": { "kind": "lead", "at": "bowl" } }
+        { "say": "Lose your smallest cat at the bowl, because five there get sick.", "do": { "kind": "lead", "at": "bowl" }, "if": { "foe.counts.bowl": 3 } },
+        { "say": "Play a cat for the bowl, where each cat gives 3 points.", "do": { "kind": "lead", "at": "bowl" } }
       ] }
   ]
 }

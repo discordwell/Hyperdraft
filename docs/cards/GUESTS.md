@@ -4,7 +4,7 @@ A person brings Claude, or any AI that speaks MCP, and it sits down in a card ga
 
 ## How it gets there
 
-1. On a game's door the person chooses **Your own AI** (or "My AI plays, I watch") and presses Play.
+1. On a game's door the person presses **Your own AI** to play against it. Or they tick "My AI plays, I watch" and press Regular or Hard: their AI then plays our bot.
 2. The page shows one address, `https://<site>/mcp`, to add to their app once (Claude: Connectors, Add custom connector, no sign-in; Claude Code: `claude mcp add --transport http hyperdraft https://<site>/mcp`), and one message holding the **code** of the seat.
 3. The AI calls `sit` with the code; the page sees it arrive. The code is the only key to the seat, and all it opens is that seat. The AI is never told the person's match id.
 

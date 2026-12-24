@@ -16,6 +16,7 @@ Good: the Leaked Siren, the Recursive Hallway, the Black Vault. The Night Desk a
 - The Night-Shift Archivist changes a hot lie for a monster, and the heat stays: next turn it is locked up. It is your most used card, four times a match.
 - The Rotation Drill lets two laid cards change cells while the heat stays: the hot lie they have seen becomes a monster that can be locked up.
 - The Answer Box burns 3 cards with no heat at all. With 2 heat it burns 5.
+- The Blank Folder also arrests one of their crew, and you choose which. Lay it when their best breaker is on the table.
 - The Amnestic Broadcast after a turn with several break-ins burns 3. Follow it with a hot lie.
 - Rook stands before the hottest cell: he burns as many cards as there is heat behind him.
 - The Mirror goes back to your hand the first time it is found. Lay it where they are sure to look.

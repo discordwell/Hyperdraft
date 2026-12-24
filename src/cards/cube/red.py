@@ -135,9 +135,16 @@ def _an_artifact(c):
     c.sacrifice(lambda o: "Artifact" in o.card.types, "Sacrifice an artifact")
 
 
+def _artifact_to_spare(g, me, seat):
+    """A Treasure that has to make some of the mana is gone, and is no artifact to sacrifice for the rest."""
+    cost = me.card.acts[0].cost
+    return any("Artifact" in o.card.types and (o.card.makes != "once" or can_pay(g, seat, cost, without=(o.id,)))
+               for o in mine(g, seat))
+
+
 rule("Pia and Kiran Nalaar", etb(tokens("Thopter", 2)),
      acts=(Act("{2}{R}", burn(2), specs=(ANY,), pay=_an_artifact, stops=TRICK, label="Sacrifice an artifact: 2 damage",
-               can=lambda g, me, seat: any("Artifact" in o.card.types for o in mine(g, seat))),))
+               can=_artifact_to_spare),))
 rule("Hellrider", Trigger("attacks", lambda g, me, e: g.obj[e["id"]].ctl == me.ctl, lambda c: c.hurt(("p1", "p2")[c.foe], 1)))
 rule("Kiln Fiend", magecraft(lambda c: c.pump(c.me if c.src else None, 3, 0)))
 

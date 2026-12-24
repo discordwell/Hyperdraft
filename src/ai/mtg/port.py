@@ -380,12 +380,12 @@ def _segment_step(game: Any) -> bool:
             _attacks_declared(game, [])
         elif active and cm._get_legal_attackers(active) and not game.is_game_over():
             tm._set_step(Step.DECLARE_ATTACKERS)
-            if person is not None and person["going"] == "attack" and person["scene"] == stops.scene(game):
-                _attacks_declared(game, [AttackDeclaration(a, t) for a, t in person["placed"]])
+            kept = placed(game, active) if person is not None else []
+            if person is not None and person["going"] == "attack" and person["scene"] == stops.scene(game) and kept == person["placed"]:
+                _attacks_declared(game, [AttackDeclaration(a, t) for a, t in kept])
             else:
                 if person is not None:
-                    can, at = cm._get_legal_attackers(active), _defenders_of(game, active)
-                    person.update(going=None, placed=[p for p in person["placed"] if p[0] in can and p[1] in at])
+                    person.update(going=None, placed=kept)
                 _decide(cur, active, "attack")
         else:
             _attacks_declared(game, [])
@@ -400,7 +400,7 @@ def _segment_step(game: Any) -> bool:
         elif defender is not None and (pairs := _block_pairs(game, defender)) and not game.is_game_over():
             tm._set_step(Step.DECLARE_BLOCKERS)
             if person is not None:
-                kept = [p for p in person["placed"] if tuple(p) in pairs]
+                kept = placed(game, defender)
                 decls = [BlockDeclaration(b, a) for b, a in kept]
                 sure = person["going"] == "block" and kept == person["placed"]
                 person.update(placed=kept, going=None)
@@ -590,6 +590,19 @@ def _block_pairs(game: Any, defender: str) -> list[tuple[str, str]]:
             if cm._block_refusal(b, a, defender) is None]
 
 
+def placed(game: Any, seat: str) -> list[list[str]]:
+    """The attackers or blockers the person at ``seat`` has put forward and could still declare: a spell beside them may
+    have killed or tapped one, or taken away what it was sent at."""
+    at = _cursor(game)["people"][seat]["placed"]
+    if not at:
+        return at
+    if game.turn_manager.active_player == seat:
+        can, aims = game.combat_manager._get_legal_attackers(seat), _defenders_of(game, seat)
+        return [p for p in at if p[0] in can and p[1] in aims]
+    pairs = _block_pairs(game, seat)
+    return [p for p in at if tuple(p) in pairs]
+
+
 # ---------------------------------------------------------------------------
 # The driver: run_priority_loop's body
 # ---------------------------------------------------------------------------
@@ -614,7 +627,9 @@ def _window_step(game: Any) -> None:
         _answer(game, choice, _their_choice(game, choice))
         return
     if choice is not None and (script or ps.is_ai_player(choice.player)) and ps.game is not None:
-        pick = ps._auto_choice_fallback(choice)     # refused, it would be asked again until the window's cap
+        # In a combat played out a land that died and comes back is left tapped: life is paid for one only to use it at once.
+        pick = [False] if script and choice.choice_type == "shockland" else ps._auto_choice_fallback(choice)
+        # What is refused would be asked again until the window's cap.
         _answer(game, choice, pick if choice.validate_selection(pick)[0] else _their_choice(game, choice))
         return
     if choice is not None:

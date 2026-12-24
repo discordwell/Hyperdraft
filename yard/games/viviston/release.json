@@ -1,14 +1,14 @@
 {
- "commit": "0ad67a9d77089238d8dba971d191b26dda260e46",
+ "commit": "667bc00dfa1769ca120d917efda4102a4aaf01b6",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-23T17:37:01Z",
+ "moved": "2026-12-24T09:08:56Z",
  "news": {
-  "said": "polish: the title says in a line what Hard does",
-  "at": "2026-12-23T12:37:26Z"
+  "said": "A ship is taken by the fire at its tail too",
+  "at": "2026-12-24T08:15:25Z"
  }
 }

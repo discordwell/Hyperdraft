@@ -3,8 +3,8 @@ from src.cards.hearth.kit import *
 
 M = "Mage"
 
-hero(M, "Ayame of the Moon", "kamigawa/cloud_cuckoo_land", "Everything you burn goes off. Then make it go off again.",
-     across="Everything they burn goes off. Then they make it go off again.")
+hero(M, "Ayame of the Moon", "kamigawa/cloud_cuckoo_land", "Burn a card and it often deals damage at once. Other cards make that happen again.",
+     across="They burn a card and it often deals damage at once. Other cards make that happen again.")
 power(M, "Moonbeam", 2, "Deal 1 damage to any target.", "kamigawa/patron_of_the_moon",
       lambda g, me, src, t: g.hit(t, 1, g.sides[me].power_id, me), "any:character",
       across="They deal 1 damage to any target.")

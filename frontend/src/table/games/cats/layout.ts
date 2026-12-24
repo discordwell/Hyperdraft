@@ -21,6 +21,8 @@ export interface HouseAt {
   head: { x: number; y: number; u: number };
   shelf: { x: number; y: number; w: number };
   score: { x: number; y: number; h: number };
+  /** The bow, when the next cat is better (its middle): no ticket at the number lies over it. */
+  next: Dot;
   rule: Area;
   /** How far down the sunbeam the first row of cats lies: what is over it is behind something. */
   beamFrom: number;
@@ -69,6 +71,8 @@ export interface Layout {
   tag: number;
   basket: { x: number; y: number; w: number };
   tools: Area;
+  /** The end of a match (last-count.ts): the heads of the houses on the sill (their feet), how large they are, and how high the plate is that each has before it; beside them, on the lawn, stands who won. */
+  tally: Record<Who, { x: number; y: number }> & { u: number; plate: number; words: Area };
 }
 
 const scaled = (v: unknown, s: number, key = ''): unknown =>
@@ -107,6 +111,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       head: { x: X(1322), y: 232 + more * 0.3, u: 1.32 },
       shelf: { x: X(1322), y: 232 + more * 0.3, w: 226 },
       score: { x: X(1508), y: 176 + more * 0.3, h: 104 },
+      next: [X(1435), 124 + more * 0.3],
       rule: { x: X(1452), y: 262 + more * 0.3, w: 236, h: 84 },
       signs: { couch: { x: X(1449), y: 652 + more * 0.8 }, sunbeam: { x: X(500), y: 440 + more * 0.45 }, bowl: { x: X(236), y: 616 + more * 0.7 } },
       sign: 44,
@@ -125,6 +130,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       head: { x: X(572), y: 104, u: 0.62 },
       shelf: { x: X(572), y: 104, w: 108 },
       score: { x: X(664), y: 78, h: 56 },
+      next: [X(664), 123],
       rule: { x: X(812), y: 42, w: 236, h: 60 },
       signs: { couch: { x: X(363), y: 236 }, sunbeam: { x: X(774), y: 147 }, bowl: { x: X(938), y: 216 } },
       sign: 32,
@@ -146,11 +152,13 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     tag: 25,
     basket: { x: X(118), y: H - 18, w: 158 },
     tools: { x: X(1388), y: H - 138, w: 316, h: 126 },
+    tally: { foe: { x: X(776), y: 424 + more * 0.45 }, you: { x: X(980), y: 424 + more * 0.45 }, u: 1.95, plate: 74, words: { x: X(152), y: 310, w: 510, h: 102 + more * 0.45 } },
   };
 }
 
 function small(H: number): Omit<Layout, 's'> {
   const W = 390, more = H - 800, top = Math.min(0, more) * 0.3, room = more - top; // a short phone takes from the garden first
+  const headU = Math.min(0.62, (90 + room * 0.3) / 114);
   const sill = 262 + top, floor = 352 + top + room * 0.2, lap = 598 + more;
   return {
     phone: true, W, H, k: 0.5, paper: 0.52, floor, skirt: 11, vx: 190, vy: 150 + top,
@@ -164,12 +172,13 @@ function small(H: number): Omit<Layout, 's'> {
       couch: { x: 152, y: 452 + top + room * 0.5, w: 232 },
       beam: [[134, floor], [262, floor], [384, 590 + more], [196, 590 + more]],
       beamFrom: 0.56,
-      bowl: { x: 83, y: 552 + top + room * 0.8, w: 84 },
-      head: { x: 40, y: 396 + top + room * 0.3, u: 0.62 },
+      bowl: { x: 92, y: 552 + top + room * 0.8, w: 84 },
+      head: { x: 40, y: 396 + top + room * 0.3, u: headU }, // on a short phone smaller: its ears stay clear of the signs under their cat (`marks`)
       shelf: { x: 40, y: 396 + top + room * 0.3, w: 70 },
       score: { x: 109, y: 372 + top + room * 0.3, h: 42 },
+      next: [80, 351 + top + room * 0.3],
       rule: { x: 6, y: 404 + top + room * 0.3, w: 140, h: 40 },
-      signs: { couch: { x: 268, y: 441 + top + room * 0.5 }, sunbeam: { x: 371, y: 467 + top + room * 0.5 + Math.min(0, more) * 0.17 }, bowl: { x: 83, y: 541 + top + room * 0.8 } },
+      signs: { couch: { x: 268, y: 441 + top + room * 0.5 }, sunbeam: { x: 371, y: 467 + top + room * 0.5 + Math.min(0, more) * 0.17 }, bowl: { x: 92, y: 541 + top + room * 0.8 } },
       sign: 25,
       touch: {
         couch: { x: 148, y: 326 + top + room * 0.4, w: 240, h: 132 },
@@ -186,8 +195,9 @@ function small(H: number): Omit<Layout, 's'> {
       head: { x: 166, y: 54, u: 0.42 },
       shelf: { x: 166, y: 54, w: 50 },
       score: { x: 208, y: 38, h: 33 },
+      next: [126, 38],
       rule: { x: 266, y: 14, w: 99, h: 42 },
-      signs: { couch: { x: 91, y: 127 }, sunbeam: { x: 251, y: 72 }, bowl: { x: 316, y: 115 } },
+      signs: { couch: { x: 91 + Math.min(32, -top * 0.7), y: 127 }, sunbeam: { x: 251, y: 72 }, bowl: { x: 316, y: 115 } },
       sign: 19,
       touch: {
         couch: { x: 24, y: 62, w: 132, h: 82 },
@@ -203,10 +213,11 @@ function small(H: number): Omit<Layout, 's'> {
     standU: 0.92,
     stake: { x: 112, y: 172 + top * 0.6, w: 166, h: 86 + top * 0.4 },
     marks: { foe: { x: 60, y: sill + 27 }, you: { x: 330, y: sill + 27 }, high: 32, wide: 112, hand: 30 },
-    rivals: { open: { x: 16, y: sill - 98, w: 122, h: 92 }, covered: { x: 4, y: sill + 12, w: 188, h: 48 } },
+    rivals: { open: { x: 16, y: sill - 98, w: 122, h: 92 }, covered: { x: 4, y: sill + 12, w: 188, h: Math.min(48, 122 + room * 0.3 - 114 * headU) } }, // over the ears of your head of the house
     tag: 15,
     basket: { x: 44, y: H - 8, w: 68 },
     tools: { x: 92, y: H - 52, w: 292, h: 46 },
+    tally: { foe: { x: 231, y: sill - 1 }, you: { x: 321, y: sill - 1 }, u: 1.02, plate: 38, words: { x: 18, y: 160, w: 160, h: sill - 166 } },
   };
 }
 
@@ -262,13 +273,14 @@ export function seats(at: HouseAt, place: PlaceName, ids: string[], keys: (id: s
     });
   }
   const { x, y, w } = at.bowl, u = at.u * (n <= 4 ? 0.86 : n <= 7 ? 0.74 : 0.6);
-  const ring: [number, number, PoseName, boolean][] = [
-    [-0.86, 0.12, 'eat', false], [0.86, 0.12, 'eat', true], [-0.42, -0.3, 'eatfront', false], [0.42, -0.3, 'eatfront', true],
-    [-0.36, 0.34, 'eat', false], [0.42, 0.36, 'eat', true], [-1.15, -0.22, 'eat', false], [1.15, -0.22, 'eat', true],
-    [0, -0.36, 'eatfront', false], [-1.08, 0.42, 'loaf', false], [1.08, 0.42, 'loaf', true],
+  // The two before it lie beside the row that says how full it is, not under it.
+  const ring: [number, number, PoseName][] = [
+    [-0.86, 0.12, 'eat'], [0.86, 0.12, 'eat'], [-0.42, -0.3, 'eatfront'], [0.42, -0.3, 'eatfront'],
+    [-0.5, 0.46, 'eat'], [0.54, 0.48, 'eat'], [-1.15, -0.22, 'eat'], [1.15, -0.22, 'eat'],
+    [0, -0.36, 'eatfront'], [-1.08, 0.42, 'loaf'], [1.08, 0.42, 'loaf'],
   ];
   return ids.map((id, i) => {
-    const [dx, dy, p, flip] = ring[i % ring.length], out = 1 + Math.floor(i / ring.length) * 0.3;
+    const [dx, dy, p] = ring[i % ring.length], flip = dx < 0 /* its head is at the bowl: painted, it looks to the left */, out = 1 + Math.floor(i / ring.length) * 0.3;
     return { x: x + dx * w * out, y: y + dy * w * 0.62, u, flip, pose: sick ? (['belly', 'sprawl', 'curl'] as const)[(sum(keys(id)) + i) % 3] : p };
   });
 }

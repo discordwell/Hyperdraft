@@ -1,19 +1,23 @@
 {
-  "seed": 34,
-  "later": "What comes next has to wait, so end your turn.",
+  "seed": 98,
+  "later": "Do anything else you like, then end your turn.",
   "steps": [
-    { "say": "Dig in the forest yourself, and next time it gives more.", "do": { "kind": "mine", "at": "ground0" }, "or": [{ "kind": "mine" }] },
-    { "say": "Monsters come only into the dark, so put one in the cave.",
+    { "say": "Drag yourself to the forest, to dig there for wood.", "do": { "kind": "mine", "at": "ground0" }, "or": [{ "kind": "mine" }] },
+    { "say": "Monsters need a dark place, so put one in the cave.",
       "do": { "kind": "play", "card": ["Skeleton Archer", "Zombie", "Spider", "Creeper", "Pillager Patrol"], "at": "lane2" } },
-    { "say": "It is awake now, so let it strike down the cave.", "do": { "kind": "strike" },
-      "else": [{ "say": "End your turn, because it wakes on your next.", "do": { "kind": "end_turn" } }] },
-    { "say": "Monsters come where it is dark and empty, so light your base.", "do": { "kind": "craft", "card": "Torch", "at": "sq*" }, "or": [{ "kind": "craft", "card": "Torch" }], "if": { "clock.now": "day" },
+    { "say": "Attack, for you win once their Bed and health are gone.", "do": { "kind": "strike" },
+      "else": [
+        { "say": "You can still pay for a monster, so put it in the cave too.",
+          "do": { "kind": "play", "card": ["Skeleton Archer", "Zombie", "Spider", "Creeper", "Pillager Patrol"], "at": "lane2" } },
+        { "say": "New monsters act next turn, so end this one when you like.", "do": { "kind": "end_turn" } }
+      ] },
+    { "say": "Monsters come at night, so light your base with a Torch.", "do": { "kind": "craft", "card": "Torch", "at": "sq*" }, "or": [{ "kind": "craft", "card": "Torch" }], "if": { "clock.now": "day" },
       "else": [{ "say": "It is dark now, so light your own base with a Torch.", "do": { "kind": "craft", "card": "Torch", "at": "sq*" } },
         { "say": "A Torch is made of wood, so dig in the forest.", "do": { "kind": "mine", "at": "ground0" } }] },
     { "say": "It is night, so put a monster right into their base.", "do": { "kind": "play", "at": "foe*" }, "if": { "clock.now": "night" },
       "else": [
-        { "say": "Dig once more, to pay for what the night brings.", "do": { "kind": "mine" }, "if": { "clock.now": "day" } },
-        { "say": "End your turn, and wait for the night.", "do": { "kind": "end_turn" }, "if": { "clock.now": "day" } },
+        { "say": "Dig once more, to pay for a monster tonight.", "do": { "kind": "mine" }, "if": { "clock.now": "day" } },
+        { "say": "Save wood for tonight, and end your turn when you like.", "do": { "kind": "end_turn" }, "if": { "clock.now": "day" } },
         { "say": "Dig once more, so that you can pay for a monster.", "do": { "kind": "mine" } }
       ] }
   ]

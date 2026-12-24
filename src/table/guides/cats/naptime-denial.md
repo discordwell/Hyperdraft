@@ -1,6 +1,6 @@
 ## The plan
 
-Their house is the one that suffers. Their sunbeam pays 1 a cat, so they must live at the bowl, and you hold three ways to spoil it: Hairball there makes it hold 2, The Bedraggled Earl sends two cats over, Two Dinners eats at both. Your own points come quietly from the sunbeam: in the matches you win you have a cat more there than in those you lose, and no more at the bowl.
+Spoil their house: the sunbeam gives them 1 point a cat, and an overfull bowl costs them points. Their sunbeam pays 1 a cat, so they must live at the bowl, and you hold three ways to spoil it: Hairball there makes it hold 2, The Bedraggled Earl sends two cats over, Two Dinners eats at both. Your own points come quietly from the sunbeam: in the matches you win you have a cat more there than in those you lose, and no more at the bowl.
 
 ## What to keep
 

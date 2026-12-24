@@ -41,16 +41,16 @@ Each pair has a plan, four cards of both colours that say so, and commons in bot
 
 | | Plan | What it does |
 |---|---|---|
-| White blue | **Blink** | Creatures that do something when they enter, sent away and brought back to do it again. |
-| Blue black | **Ninjas** | Small creatures nobody can block carry ninjas past the blockers. |
+| White blue | **Blink** | Play creatures that do something when they arrive, then send them away and back so that they do it again. |
+| Blue black | **Ninjas** | Attack with small creatures that are hard to block, then swap one that got through for a ninja from your hand. |
 | Black red | **Sacrifice** | Your own creatures are the price, and every death hurts them. |
 | Red green | **Heavyweights** | Creatures with power 4 or more, and cards that pay for having one. |
-| Green white | **Counters** | Many small creatures, each a +1/+1 counter larger every time you look. |
+| Green white | **Counters** | Play many small creatures and keep putting +1/+1 counters on them, until they are too big to block. |
 | White black | **Life** | A little life every turn, and something paid for each drop of it. |
-| Blue red | **Spells** | Cheap instants and sorceries, and creatures that grow with each one cast. |
+| Blue red | **Spells** | Play a few creatures that get stronger with every spell, then cast several cheap spells in a turn and attack. |
 | Black green | **Graveyard** | Fill the graveyard, then use what lies in it. |
 | Red white | **All out** | A full table fast, then one card that makes everybody bigger. |
-| Green blue | **Evolve** | Small creatures that grow each time a larger one arrives. |
+| Green blue | **Evolve** | Play small creatures first and larger ones after them: each larger one makes the small ones grow. |
 
 Removal is cheap where it is narrow (only small ones, only nonblack, only attackers) and dear where it takes anything. Every rarity holds cards to build a deck around.
 

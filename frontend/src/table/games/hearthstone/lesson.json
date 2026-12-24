@@ -1,17 +1,23 @@
 {
   "seed": 226,
   "before": [{ "kind": "done" }],
-  "later": "What comes next has to wait, so end your turn.",
+  "later": "Do anything else you like, then end your turn.",
   "steps": [
     { "say": "Burn Golden Oath, and it gives 1 mana every turn.", "do": { "kind": "burn", "card": "Golden Oath" }, "or": [{ "kind": "burn" }] },
-    { "say": "Spend that mana on one of the cards you kept.", "do": { "kind": "play" } },
-    { "say": "Burn Muster, because its Ember calls a Retainer as it burns.", "do": { "kind": "burn", "card": "Muster" }, "or": [{ "kind": "burn" }],
-      "else": [{ "say": "The fire takes one card a turn, so end yours.", "do": { "kind": "end" } }] },
-    { "say": "Take Golden Oath back, because it got cheaper in the fire.", "do": { "kind": "take", "card": "Golden Oath" }, "or": [{ "kind": "take" }],
-      "else": [{ "say": "Take a stone back, because a card in the fire gets cheaper.", "do": { "kind": "take" } },
-        { "say": "You have mana left, so play another card.", "do": { "kind": "play" } },
-        { "say": "You burn or take back once a turn, so end yours.", "do": { "kind": "end" } }] },
+    { "say": "Spend that mana on one of the cards you kept.", "do": { "kind": "play", "at": "table" }, "or": [{ "kind": "play" }] },
+    { "say": "Burn Muster, and its Ember puts a small soldier on your side.", "do": { "kind": "burn", "card": "Muster" }, "or": [{ "kind": "burn" }],
+      "else": [{ "say": "You have mana left, so play another card.", "do": { "kind": "play", "at": "table" } },
+        { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
+        { "say": "Your minion can attack now, so point it at their hero.", "do": { "kind": "attack", "at": "foe.hero" } },
+        { "say": "You can burn only one card a turn, so end your turn.", "do": { "kind": "end" } }] },
+    { "say": "Take Golden Oath back, as it costs less now, but you lose the mana it gave.", "do": { "kind": "take", "card": "Golden Oath" }, "or": [{ "kind": "take" }],
+      "else": [{ "say": "Take a stone back, as it costs less now, but you lose the mana it gave.", "do": { "kind": "take" } },
+        { "say": "You have mana left, so play another card.", "do": { "kind": "play", "at": "table" } },
+        { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
+        { "say": "Your minion can attack now, so point it at their hero.", "do": { "kind": "attack", "at": "foe.hero" } },
+        { "say": "You burn or take back one card a turn, so end your turn.", "do": { "kind": "end" } }] },
     { "say": "Now play it on a minion of yours.", "do": { "kind": "play", "card": "Golden Oath", "at": "you.minions" },
-      "else": [{ "say": "It needs a minion of yours, so play one first.", "do": { "kind": "play", "at": "table" } }] }
+      "else": [{ "say": "You have mana left, so play another card.", "do": { "kind": "play", "at": "table" }, "if": { "you.minions.length": 1 } },
+        { "say": "It needs a minion of yours, so play one first.", "do": { "kind": "play", "at": "table" } }] }
   ]
 }

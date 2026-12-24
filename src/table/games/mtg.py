@@ -23,7 +23,7 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
     Combat  {by: "you" | "foe", stage: "placing|attacked|blocked|done",
              lanes: [{attacker, at: id of a player or planeswalker, blockers: [id], dies: bool, kills: [id], through: n}],
              result: {you: life, foe: life, dies: [id]}     once it is over, if nobody does anything more
-             (the draft adds, where something is still open: lanes most, maybe, open; result between, comes)
+             (the draft adds, where something is still open: lanes most, maybe, open; result between, maybe, comes)
              strikes: [{step: 1 | 2, from, to, amount}]     how it gets there
              could: [{blocker, attacker, blocker_dies, attacker_dies}]}     every single block there could be, while placing: in your first main phase too, with no lanes as long as nobody is sent
     Ask     {kind: "mulligan|main|attack|block|respond|choice|target|divide", prompt, source: id | null,
@@ -51,7 +51,7 @@ from src.ai.core.uncollected import uncollected
 from src.ai.mtg import advice, quick
 from src.ai.mtg import port as P
 from src.ai.mtg import registry
-from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, placed, sit
+from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, sit
 from src.ai.mtg.stops import step_name
 from src.ai.mtg.words import Words, plain
 from src.cards.mtg import CARDS
@@ -76,21 +76,21 @@ _LETS_GO = ("pass", "go:end", "go:combat")  # moves that do nothing themselves: 
 # Each deck's name, its one sentence, and the card whose painting stands for it.
 DECKS = {
     "mono_red_netdeck": (
-        "Mono-Red Aggro", "Quick lizards and goblins in front, burn behind them, a dragon to finish.", "Nova Hellkite"),
+        "Mono-Red Aggro", "Attack every turn from the start with small quick creatures. Burn removes what blocks, then hits the player.", "Nova Hellkite"),
     "golgari_midrange_netdeck": (
-        "Golgari Midrange", "Big plain creatures, cheap removal, and an extra card every turn.", "Sentinel of the Nameless City"),
+        "Golgari Midrange", "Play one strong creature a turn and kill theirs with cheap spells. You draw extra cards, so a long match suits you.", "Sentinel of the Nameless City"),
     "simic_ouroboroid_netdeck": (
-        "Simic Ouroboroid", "Mana creatures first, then a serpent that makes all of them grow every turn.", "Ouroboroid"),
+        "Simic Ouroboroid", "Start with small creatures that give mana, so that Ouroboroid comes early. It makes all your creatures grow every turn.", "Ouroboroid"),
     "sc32_2026_02_03_1st_mono_green_landfall_netdeck": (
-        "Mono-Green Landfall", "Every land it plays makes something bigger.", "Mightform Harmonizer"),
+        "Mono-Green Landfall", "Put out creatures that grow whenever you play a land, then play a land every turn, some turns two.", "Mightform Harmonizer"),
     "sc32_2026_02_03_4th_izzet_lessons_netdeck": (
-        "Izzet Lessons", "Small creatures and cheap fire, until a dragon lands.", "Stormchaser's Talent"),
+        "Izzet Lessons", "Kill their first creatures with cheap burn while small ones of yours hold on. Then a big flier wins the match.", "Stormchaser's Talent"),
     "sc64_2026_02_02_7th_ub_netdeck": (
-        "Dimir Excruciator", "Kills what you play, then a demon leaves both libraries with six cards.", "Doomsday Excruciator"),
+        "Dimir Excruciator", "Kill what they play until you have six black mana. Then a 6/6 flier arrives and leaves both libraries with six cards.", "Doomsday Excruciator"),
     "azorius_simulacrum_netdeck": (
-        "Azorius Control", "Counters and sweepers until a dragon or Ugin ends it.", "Marang River Regent"),
+        "Azorius Control", "Counter their spells and destroy all creatures at once when there are too many. Late, one big card of yours wins.", "Marang River Regent"),
     "jeskai_control_netdeck": (
-        "Jeskai Control", "An answer to everything, then a Revelation that burns, heals and refills the hand. The hardest of the eight to win with.", "Jeskai Revelation"),
+        "Jeskai Control", "Stop everything they do until you have seven mana for Jeskai Revelation. The hardest of the eight decks to win with.", "Jeskai Revelation"),
 }
 
 
@@ -241,7 +241,7 @@ class MagicTable(TableGame):
         if me is not None and me["divide"]:     # our bots leave the order of their damage to the rules
             return [(a,) for a in self.hand.legal(game, self.hand.decision(game)) if a.kind == "first"]
         with uncollected():
-            at = dict(placed(game, seat))
+            at = dict(P.placed(game, seat))
             lines: dict[frozenset, tuple[Action, ...]] = {}
             for way in advice.ways(game, seat, deck, seconds, seed, LINES):
                 said = self._offered(game, seat, _by_hand(way, at), seed)
