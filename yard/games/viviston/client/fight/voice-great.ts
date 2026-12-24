@@ -77,8 +77,14 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
     return e.t === "caught" || e.t === "hurt" || e.t === "mend";
   };
 
-  // The Glasshouse: what is hit is a pane, and it holds or it goes; the last one is its breaking (bosses.ts).
+  // The Glasshouse: what is hit is a pane, and it holds or it goes; the last one is its breaking (bosses.ts). Its planters by their ids, and whether one of them is on its way down.
+  const pots = new Set<string>(); let falls = false;
   const glasshouse = (e: Ev): boolean => {
+    if (e.t === "lob" && e.id != null && is(e.by, "glasshouse")) { pots.add(e.id); sound.plants(nth("plants")); return true; }
+    // It breaks with its blow, whether that gets through or not; what the blow does to her is heard with it.
+    if (e.t === "land") falls = pots.has(e.id ?? "");
+    else if (falls && (e.t === "batter" || e.t === "block" || e.t === "blank")) { falls = false; sound.potted(nth("potted")); }
+    else if (e.t === "hurt" && pots.has(e.by ?? "")) sound.potted(0, { gain: -4 });
     if (!is(e.id, "glasshouse")) return false;
     if (e.t === "mend") { sound.heals(); return true; }
     if (e.t !== "hurt" || (e.n ?? 0) <= 0 || e.left === undefined || e.left <= 0) return false;

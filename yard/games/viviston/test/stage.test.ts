@@ -2576,6 +2576,18 @@ test("when the last ship of the run has broken its windows fall with it, held or
   stage.dispose();
 });
 
+// A hand she had grown lay before the stone that had come down on it, and an arm before her side (2026-12-24).
+test("while Sentence lies on her, the hands that are on it are behind it and not seen", async () => {
+  painted = rests = whole = true;
+  try {
+    const s = board({ hand: ["palm", "palm", "palm"], foes: ["sentence"], turn: 4, on: { a0: "f1", a1: "f1" } }), f = s.foes[0]!; f.acts = f.acts.map((a) => ({ ...a, in: undefined }) as unknown as Act); s.blood = 400; f.hull = 300; f.memo = { ...f.memo, loose: 7 };
+    const done = step(K, s, "end"), at = (q: State): Fight => q as unknown as Fight, stage = up(1728, 934, false, false), seen = stage as unknown as { hulls: unknown; slabs: { flat: boolean; drops: number } }; seen.hulls = { draw: () => undefined, way: () => null, gun: () => null, breaks: () => undefined, size: () => undefined, dispose: () => undefined };
+    await lies(stage, s); let t = 0, lay = 0; const wrong = new Set<string>(); stage.show({ see: at(s), next: at(done.state), played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => t, legal: new Set() });
+    for (; t < 8000 && stage.busy; t += 16) { frame?.(5000 + t); if (!seen.slabs.flat) continue; lay++; for (const r of reached.filter((q) => ["a0", "a1"].includes(q.id))) if (r.on?.hull !== "pinned" || r.seen !== 0) wrong.add(`${r.id} ${r.on?.hull} ${r.seen}`); }
+    expect(lay).toBeGreaterThan(10); expect([...wrong]).toEqual([]); stage.dispose();
+  } finally { painted = rests = whole = false; }
+});
+
 // The feet of her arms are drawn behind her, outside the board: they stood there alone in full light while she and her hands went dark (2026-12-24).
 test("as she dies the feet of her arms go dark with her hands", async () => {
   const stage = up(1728, 934, false, false), feet = { style: {} as Record<string, string> }; await lies(stage, board({ hand: ["palm"], foes: ["picket"] }));
