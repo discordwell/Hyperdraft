@@ -252,13 +252,19 @@ export function clearOfNext(y: number, asks: boolean): number {
   const clear = NEXT_IN.down + NEXT_IN.row + (asks ? NEXT_IN.asks : 0);
   return y < clear + AIR && y >= clear - LOWERS ? Math.max(clear, Math.min(clear + AIR, y + LOWERS)) : y;
 }
+const nextRoom = (wide: number): number => {
+  const [few, most] = NEXT_IN.room;
+  return Math.round(Math.max(few, Math.min(most, few + ((wide - 1024) * (most - few)) / 704)));
+};
+/** What it keeps of a desk's top, before the signs at the page's corner, with the air at both its ends. */
+export const nextKept = (wide: number): number => nextRoom(wide) + 2 * NEXT_IN.off;
 /**
  * Where who is next in stands along a desk's top: how far off the page's right edge, and what it may take from there.
  * Before the signs at the page's corner; left of a foe whose signs stand as high there (2026-12-23: it lay over a Bailiff's, and over what his
  * debt asks). `from`: where the place's sentence ends while it stands.
  */
 export function nextAt(wide: number, foes: FightLayout["foes"], next: NextLine | null, from: number = marginOf(wide, false)): { readonly right: number; readonly room: number } {
-  const [few, most] = NEXT_IN.room, has = Math.round(Math.max(few, Math.min(most, few + ((wide - 1024) * (most - few)) / 704)));
+  const has = nextRoom(wide);
   let end = cornerSizes(wide, false).x - NEXT_IN.off;
   if (next === null || next.next.length === 0) return { right: wide - end, room: Math.min(has, end - from) };
   const least = nextWide(next, 0, false), high = foes.filter((f) => f.intent.y - NEXT_IN.row - (f.asks === true ? NEXT_IN.asks : 0) < NEXT_IN.down).map((f) => f.intent.x);

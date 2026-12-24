@@ -36,7 +36,7 @@ import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
 import { godName } from "./gods.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
-import { STICKER_W, clearOfNext } from "./line.tsx";
+import { STICKER_W, clearOfNext, nextKept } from "./line.tsx";
 import { NARROW, WALL_FOOT, cornerSizes, marginOf, underCorner } from "./margins.ts";
 import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
 import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
@@ -464,7 +464,10 @@ function pinsOf(foes: readonly Pick<LaidFoe, "enemy" | "apart">[], place: FightP
  * Greedyguts ran past the window's edge at 1440 by 900, and the Bailiff stood over the Pay Wagon's wheel (the T7
  * verifier's finding 1, 2026-12-15).
  */
-export const layoutOf: LayoutOf = (box, foes, place = "holy-ground") => clearOfSigns(foes, (low) => deskLaid(box, foes, place, low), (f) => f.intent.x + INTENT_HALF > cornerSizes(box.size.w, false).x && f.intent.y - ROW.high + 2 - (f.asks === true ? ROW.asks : 0) < underCorner(box.size.w, false));
+export const layoutOf: LayoutOf = (box, foes, place = "holy-ground", kept = 0) => {
+  const { x, foot } = cornerSizes(box.size.w, false);
+  return clearOfSigns(foes, (low) => deskLaid(box, foes, place, low), (f) => f.intent.x + INTENT_HALF > x - kept && f.intent.y - ROW.high + 2 - (f.asks === true ? ROW.asks : 0) < foot);
+};
 
 /**
  * A layout whose foes keep their intents out from under the signs at the page's corner: laid again with whoever stands
@@ -642,13 +645,19 @@ export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
 export function layoutFor(box: DesignBox, enc: EncounterView): FightLayout {
   const of = box.form === "phone" ? phoneLayoutOf : layoutOf;
   const place = placeIn(enc);
-  const here = foesLaid(enc);
-  if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return of(box, here, place);
+  const here = foesLaid(enc), kept = calls(enc) ? nextKept(box.size.w) : 0;
+  if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return of(box, here, place, kept);
   // Where each man keeps his place, the room is laid out as it stood when they came in, and the ones who are gone leave a gap.
   const came = game.content.cases[enc.case.id]!.enemies.map((e, i) => here.find((h) => h.uid === i + 1) ?? { uid: i + 1, enemy: e.enemy as string });
-  const l = of(box, [...came, ...here.filter((e) => e.uid > came.length)], place);
+  const l = of(box, [...came, ...here.filter((e) => e.uid > came.length)], place, kept);
   return { ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) };
 }
+
+/** Whether more of them wait to come in, all through a fight where some did: nobody is laid out anew as the last ones do. */
+const calls = (enc: EncounterView): boolean => {
+  const { waves, hardWaves } = game.content.cases[enc.case.id]!;
+  return waves.length + (hardWaves?.length ?? 0) > 0;
+};
 
 /** A standing foe's place in a layout. */
 export const placeOf = (l: FightLayout, uid: number): FightLayout["foes"][number] => {

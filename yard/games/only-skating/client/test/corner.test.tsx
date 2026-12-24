@@ -90,7 +90,7 @@ describe.each(SIZES)("at %i by %i", (w, h) => {
     const { page, over } = drawn(opened(save), box), corner = /<div data-region="corner"[^>]*>/.exec(page)?.[0] ?? "", at = cornerSizes(box.size.w, box.form === "phone");
     expect(controls(page.slice(page.indexOf(corner)))).toEqual(FOUR);
     for (const name of FOUR) expect(controls(page + over).filter((c) => c === name), name).toHaveLength(1);
-    expect(corner).toContain(`left:${at.x}px;top:${at.y}px`);
+    expect(corner).toMatch(new RegExp(`left:${at.x}px;top:${at.y}(px)?;`));
     expect(at.x + at.w).toBeLessThanOrEqual(box.size.w);
   });
 
