@@ -281,6 +281,9 @@ export function effectWorth(effect: Effect): number {
       case "thisTurn":
         v += op.rule === "both" ? 8 : op.rule === "wild" ? 5 : 3;
         break;
+      case "goad":
+        v += 2;
+        break;
       case "turnAround":
       case "twice":
         v += 8;

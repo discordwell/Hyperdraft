@@ -54,6 +54,7 @@ Crime Scene|swap the whole hand
 Case Board|a filled step feeds next turn
 Caught Red-Handed|stop the blow and hit double
 Bluff|stop one blow
+Crack Wise|Block, and everybody swings at you
 Get Under His Skin|his Grit is yours
 Cheap Shot|hit and bleed
 Talk Him Down|scare him enough and he walks out

@@ -8,7 +8,7 @@
 
 import type { Amount, CardDef, Condition, Count, Effect, HabitFace, Op, StaticMod, Trigger } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, chosen, damage, draw, drink, face, fill, ifAttacking, ifQuiet } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, drink, face, fill, gainEnergy, ifAttacking, ifQuiet } from "../dsl.ts";
 
 const shakenOnTarget: Count = { count: "statusStacks", status: "shaken", target: chosen };
 const perShaken = (per: number, base: number): Amount => ({ base, per, of: shakenOnTarget });
@@ -49,6 +49,12 @@ export const grifterCards: readonly CardDef[] = [
     id: cardId("bluff"), name: "Bluff", rarity: "common", archetype: "grifter", type: "skill", symbols: ["lips", "lips"],
     base: face(1, [{ op: "changeIntent", target: { sel: "chosen" }, to: "hesitate" }], ["exhaust"]),
     upgraded: face(0, [{ op: "changeIntent", target: { sel: "chosen" }, to: "hesitate" }], ["exhaust"]),
+  },
+  {
+    // You say something you shouldn't, and nobody calls for help, takes cover or spoils the case: they all swing at you.
+    id: cardId("crack_wise"), name: "Crack Wise", rarity: "common", archetype: "grifter", type: "skill", symbols: ["lips"],
+    base: face(1, [block(9), { op: "goad" }]),
+    upgraded: face(1, [block(9), { op: "goad" }, gainEnergy({ base: 0, per: 1, of: { count: "goaded" } })]),
   },
   {
     id: cardId("get_under_his_skin"), name: "Get Under His Skin", rarity: "common", archetype: "grifter", type: "skill", symbols: ["lips"],
