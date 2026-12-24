@@ -29,6 +29,7 @@ import { stopPage, thingPage } from "../wiki.tsx";
 import { useCalm } from "./calm.ts";
 import { overWindow, windowIn } from "./edges.ts";
 import { installPhoneCss, scaled } from "../skin/phone.ts";
+import { grows } from "../skin/grows.ts";
 
 installPhoneCss();
 
@@ -122,7 +123,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
   const shown = map.stops.find((s) => s.id === picked);
   return (
     <div ref={page} className="ph" data-region="chart" style={{ ...ROAD, ...scaled(box), "--boat": `${berthOf(box, false).w + 10}px`, position: "absolute", inset: 0, color: "var(--pale)", fontFamily: "var(--font-body)", fontWeight: 500 } as CSSProperties}>
-      <style>{roadStyle}</style>
+      <style>{grows(roadStyle)}</style>
       <div style={{ ...overWindow(box), background: "var(--chart-sea)" }}>
         <ChartSea coast={picture.coast} drawn={picture} way={sea} moving={props.moving} sweeps={lit ? SWEEP_MS : null} rests
           seen={{ stops: map.stops.filter((s) => s.kind !== LAST_STOP).map((s): StopSeen => ({ id: s.id, kind: s.kind, at: on(spots[s.id]!), size: sizeOf(s, props.open[s.id] !== undefined) * 2, is: s.been === "taken" ? "gone" : s.been === undefined && ahead.has(s.id) ? "on" : "off", next: !lit && props.open[s.id] !== undefined, up: picked === s.id })), pip: on({ x: pip.x, y: pip.y - 6 }), lit: props.lantern.lit > 0, reach: reach * 2, pool: pool * 2 }} />
