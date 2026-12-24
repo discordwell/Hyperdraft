@@ -710,7 +710,7 @@ export class Stage {
   /** How far to the left of this ship what is said of it begins, or null. Where nothing is said on its ring it is nearer: it was as near to the ship beside it. */
   private leftOf(f: Foe): number | null {
     const out = this.inRow(f) ? this.roomy() : /* over a rib it has the room for that on trial, and its hull is free of it (asked for so, 2026-12-23) */ this.trial && moved(f) && !DRAWN.has(f.kind) && !this.drags(f.id) ? 132 : null, v = this.view as Fight;
-    return out === null ? null : (this.trial || (this.o.rules.reach(v, f) === null && this.o.rules.pull(v, f) !== null) ? out : 128) + (f.hull > 99 ? 14 : 0);
+    return out === null ? null : (this.trial || (this.o.rules.reach(v, f) === null && this.o.rules.pull(v, f) !== null) ? out : 128) + (f.hull > 99 ? 14 : 0) + (f.kind === "glasshouse" ? /* it is broader than the others up there, and nothing is to lie on its panes (asked for so, 2026-12-24) */ 58 : 0);
   }
   /** How far to the right of this ship its fires may be seen: to the numbers of the next one in the row. */
   private free(f: Foe, foes: readonly Foe[]): number {
@@ -734,7 +734,7 @@ export class Stage {
   /** Where a ship's number stands: off its hull, in one line with its catch, which stands on the top of its ring; what this turn leaves of it is between the two, what it burns is under it. All of that lay on the ship, and with two hands on it there was no ship left (asked for so, 2026-12-23). Before a rib it is over its shoulder, for the bows point down to the left. What is no ship has it in its middle. */
   private mark(f: Foe): Spot {
     const r = this.radius(f.id), p = this.nudged(f), out = this.leftOf(f);
-    if (out !== null && this.great(f)) return { x: p.x - (BESIDE + (f.kind === "glasshouse" ? /* it is wider than the others up there */ 40 : 0)) * this.z, y: /* its name too stands over the fingers of the hands on it (asked for so, 2026-12-23) */ Math.max(this.bar + 26 * this.z, p.y - OVER * this.z) };
+    if (out !== null && this.great(f)) return { x: p.x - BESIDE * this.z, y: /* its name too stands over the fingers of the hands on it (asked for so, 2026-12-23) */ Math.max(this.bar + 26 * this.z, p.y - OVER * this.z) };
     // One that is pulled has its hull in the middle of its ring, and what catches it on the ring: nothing else is said of it then (asked for so, 2026-12-23).
     if (this.iconic && !this.finger && this.drags(f.id)) return { x: p.x - 24 * this.z, y: p.y };
     if (this.rowed(f) && !this.drags(f.id)) { const side = this.half(f), x = side > 0 ? 58 : -112; return { x: p.x + x * this.z, y: /* its hull leans */ p.y - 0.12 * x * this.z }; }
