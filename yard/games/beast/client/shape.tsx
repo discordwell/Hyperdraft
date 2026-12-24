@@ -203,6 +203,8 @@ export type PlayPreview = {
   /** `CageTurn.typed` after the play. */
   readonly typed: Readonly<Record<string, number>>;
   readonly kept: readonly number[];
+  /** Of a card that takes a dare: the ends that would then lose it, as each would be once it lies there. Absent where none does. */
+  readonly ends?: readonly EndOffer[];
   /** `CageTurn.doors` after the play. */
   readonly doors: DoorsDo | null;
   readonly things: Readonly<Record<string, ThingAfter>>;
@@ -293,6 +295,8 @@ export type BeastObs = Observation & {
   readonly hype?: number;
   /** The numbers the cards of his hand make now, by card, where they are not all as printed (mechanics/cage/words.ts `cageAmounts`): their words say them, a narrow face shows them. Absent off a fight. */
   readonly numbers?: Readonly<Record<string, readonly AmountNow[]>>;
+  /** What a card that counts the cards used up gives where he uses up no more, while it waits for his pick (turn.tsx `withNone`); absent elsewhere. */
+  readonly withNone?: WithNone;
   /** What the fight just won paid for its cells, on the reward pages after it (engine.tsx `paidOf`); absent elsewhere. */
   readonly paid?: Paid;
   /**
@@ -301,6 +305,9 @@ export type BeastObs = Observation & {
    */
   readonly bonusTaken?: { readonly name: string; readonly gave: number };
 };
+
+/** The Fright on the thing the card was played on, or the Hype, by its glyph. */
+export type WithNone = { readonly glyph: "scare" | "hype"; readonly n: number };
 
 /**
  * What a won fight's cells paid as it closed (the cage's run close: each cell the square of its head count): each
@@ -469,6 +476,9 @@ export type CageTold = {
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
+  /** When the last of those was told, and that what follows it is on: SCP-1471 is far away again (from-far.ts `blowOn`; 2026-12-24). */
+  readonly struckAt?: number;
+  readonly blowOver?: true;
   /** What the front gate's chain has told since the step began (mechanics/cage/gate.ts): the cell the Doorman was shut in stands `open` with him in it as he was, he `changes` there (`gateAt`: when that was told), then he is `free` of it and goes to his place; or the Beast `goes` to the open door of SCP-3125's room, is `in` it while the light is full, is `there` as it falls on the empty room and SCP-3125 unfolds in it, and then that `stands`; or he `leaves` that door open and walks away. */
   readonly gate?: "open" | "changes" | "free" | "goes" | "in" | "there" | "stands" | "leaves";
   readonly gateAt?: number;
@@ -1046,7 +1056,7 @@ export type ThingLineProps = {
  * its offer's `name`, its label chip "End turn"; while the pack offers `hold`, a second control beside it
  * (`CONTROL.holdDoor`) with its own name and price. Each anchors a tooltip; the hits after each are under it.
  */
-export type EndsProps = { readonly ends: readonly EndOffer[]; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit?: boolean; /** Whom what the end costs waits for (quiet.ts). */ readonly waits?: Awaited; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
+export type EndsProps = { readonly ends: readonly EndOffer[]; /** Those that lose the dare the card in the air takes, as they would then be (`PlayPreview.ends`). */ readonly then?: readonly EndOffer[]; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit?: boolean; /** Whom what the end costs waits for (quiet.ts). */ readonly waits?: Awaited; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
 
 /** The counts by his plate that a card brings (2.9): Hype once a card names it, the turn's Loud on the speaker, the Stick of Chalk. */
 export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null; readonly held?: number | undefined };

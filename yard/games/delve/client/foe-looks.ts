@@ -131,6 +131,8 @@ export const SLEEPS = "sleeps";
 /** His own moves: he digs himself in, and lies there; and up out of it, woken. */
 export const DIGS_IN = "digs-in";
 export const WOKEN_UP = "woken-up";
+/** Woken, in his own turn: down into the ground at his place, and up through the block `n` her card woke him from, before he strikes. */
+export const TUNNELS = "tunnels";
 /** The Geode's own moves: its lid falls open as the last ore goes (skin/geode.ts), it throws what is left in it from where it lies, its lid snaps shut on her, and it is full again (skin/geode-room.ts). */
 export const GEODE_OPENS = "geode-opens";
 export const GEODE_THROWS = "geode-throws";

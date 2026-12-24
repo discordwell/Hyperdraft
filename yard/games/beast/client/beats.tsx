@@ -609,9 +609,8 @@ const popOf = (l: Landing, at: At, over: number | null = null, heard: Heard | nu
 /** The setting out for a blow, in place of its beat's own sound: the heavier the blow to come (`force`), the lower and louder. */
 const rush = (sound: BeastSound, force: number): Beat => ({ beat: "sound", sound, instead: true, rate: 1.12 - 0.3 * force, gain: 4 * (force - 1) });
 
-/** The same for a thing by who it is: SCP-1471 is right behind him already, and its blow at the turn's end is heard as the one in the middle of it (`FOLLOWS_STRIKES`; 2026-12-24); SCP-939 is heard to go down and leap. */
-const comesFor = (uid: number, force: number, at: At): Beat =>
-  hunts(uid, at) ? { beat: "sound", sound: "hunts.leaps", instead: true } : standing(uid, at)?.def?.id === actTwoThingId("scp_1471") ? { beat: "sound", ...FOLLOWS_STRIKES, lands: FOE_LEAD, instead: true } : rush(comesAs(uid, at), force);
+/** The same for a thing by who it is: SCP-939 is heard to go down and leap. */
+const comesFor = (uid: number, force: number, at: At): Beat => (hunts(uid, at) ? { beat: "sound", sound: "hunts.leaps", instead: true } : rush(comesAs(uid, at), force));
 
 /**
  * His attack for a play's own blows, set on the play's start so he winds up before the first lands: a sweep from where
@@ -1165,6 +1164,8 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
   const turn: Beat = { beat: "turn", who };
   const his = inHisDark(uid, hits, at);
   if (his !== null) return [turn, ...his];
+  // SCP-1471 is right behind him already: its blow at the turn's end is the one in the middle of it (2026-12-24).
+  if (hits > 0 && standing(uid, at)?.def?.id === actTwoThingId("scp_1471")) return [turn, ...ruleBeats({ kind: "strikes", foe: uid, on: { thing: uid } }, [], at), { beat: "sound", ...FOLLOWS_STRIKES, instead: true }, hold(HOLD.foe, at)];
   if (hits > 0) {
     // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
     const swing = swingOf(uid, at);
