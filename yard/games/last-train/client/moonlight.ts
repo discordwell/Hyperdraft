@@ -17,6 +17,9 @@ export function moonOf(kind: string, action: string | undefined): number | null 
   return counts === undefined || i < 0 ? null : counts[i % counts.length]!;
 }
 
+/** How often that moon has come round by a turn of the fight, this one's round with it: 1 for the first. */
+export const roundOf = (kind: string, turn: number): number => 1 + Math.floor((Math.max(1, turn) - 1) / (countsOf(kind)?.length ?? 1));
+
 /** The moon of the fight by who stands before it, or null. */
 export function moonBy(foes: readonly { readonly uid: unknown; readonly enemy: string; readonly intent?: { readonly action: string } | null }[]): LtView["moon"] {
   const by = foes.find((f) => countsOf(f.enemy) !== undefined);

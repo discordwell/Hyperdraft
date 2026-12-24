@@ -364,7 +364,7 @@ describe("what the page promises, played", () => {
     const mail = Object.values(s.run.deck).find((c) => (c.card as string) === "mail_car")!.uid as number;
     if (!handOf(s).includes(mail)) encOf(s)!.piles.hand[0] = { ...encOf(s)!.piles.hand[0]!, uid: mail as never };
     const said = turnAhead(game, s, `${mail}@1`)!;
-    expect(said.next).toEqual({ draw: 1, energy: 0, block: 0, back: 0 });
+    expect(said.next).toEqual({ draw: 1, energy: 0, block: 0, back: 0, drawn: null });
     expect(said.cars[0]).toMatchObject({ when: "laid", card: mail, draws: 1 });
     const next = keeps(game, said, s, `${mail}@1`);
     const inPass = said.cars.filter((w) => w.when === "pass").reduce((n, w) => n + w.draws, 0);

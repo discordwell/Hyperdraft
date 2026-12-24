@@ -1786,7 +1786,7 @@ export const PROOFS: Proofs = {
   },
   "moon-save": {
     says: "fact",
-    shows: "Turns only ended leave her the energy of each and every card of the hand.",
+    shows: "Turns only ended leave her the energy of each and every card of the hand, and once that is ten no other comes.",
     plays: [{ setup: underMoon(c("Head", "headbutt")), script: [now(hand("Head", "Spare1", "Spare2", "Spare3", "Spare4")), end(), now(energy(6), hand("Head", "Spare1", "Spare2", "Spare3", "Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9")), end(), now(energy(9), hand("Head", "Spare1", "Spare2", "Spare3", "Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9"))] }],
   },
   "moon-when": {

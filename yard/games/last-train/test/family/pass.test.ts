@@ -449,7 +449,7 @@ describe("a turn starts and ends", () => {
     const { s } = stood(game, { hand: [], cars: ["salvage_crew", "steam_hammer"], drag: 2 });
     const { said, state } = ends(game, s);
     expect(said.cars.map((c) => [c.when, c.flatcar])).toEqual([["end", 1]]);
-    expect([said.next, encOf(game, state).player.energy, handOf(game, state).length]).toEqual([{ draw: 1, energy: 1, block: 0, back: 0 }, 4, 6]);
+    expect([said.next, encOf(game, state).player.energy, handOf(game, state).length]).toEqual([{ draw: 1, energy: 1, block: 0, back: 0, drawn: null }, 4, 6]);
   });
 
   it("two Overtimes each have the one ahead, and a turn's end inside it goes round no more", () => {
