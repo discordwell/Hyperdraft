@@ -132,6 +132,8 @@ const unseen = (p: Part, way: "own" | "metal" | null): string[] => {
   return [...hooksOf(`${p.id} ${way ?? "-"}`, its?.on).filter((h) => !ran.has(h)), ...printed(its?.text ?? "").map((x) => `${p.id} ${x}`).filter((x) => !read.has(x) && !(x in SAID))];
 };
 const TIME = 180_000;
+/** So many fights for a rare moment at the most: a Chain Stopper never tires, and is made to slip in one of seven hundred. */
+const RARE = 4000;
 /** How often each comparison was made, so that none stands on nothing. */
 const compared = { acts: 0, ends: 0, wins: 0, caught: 0 };
 beforeAll(() => {
@@ -169,7 +171,7 @@ beforeAll(() => {
   });
   // What needs a rare moment gets decks, or places and company, of its own until it comes.
   for (const p of Object.values(BOOK.parts)) if (!p.brief) for (const way of [null, "own", "metal"] as const) {
-    for (let seed = 1; seed <= 400 && unseen(p, way).length > 0; seed++) romp(seed, () => {}, [...Array.from({ length: 5 }, (_, i) => ({ uid: `x${i}`, id: p.id, way })), ...deckOf(seed).slice(0, 7)]);
+    for (let seed = 1; seed <= RARE && unseen(p, way).length > 0; seed++) romp(seed, () => {}, [...Array.from({ length: 5 }, (_, i) => ({ uid: `x${i}`, id: p.id, way })), ...deckOf(seed).slice(0, 7)]);
   }
   for (const h of ruleHooks) for (let seed = 1; seed <= 400 && !ran.has(h); seed++) romp(seed, () => {}, deckOf(seed), h.split(" ")[0]);
 }, TIME);

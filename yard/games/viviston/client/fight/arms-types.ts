@@ -99,6 +99,8 @@ export type Arms = {
   there?(): boolean;
   /** Where the number of a hand stands, beside its wrist, as it was drawn last; null for one that was not. */
   heel?(id: string): Spot | null;
+  /** Where the sign of a hand that was made better stands: beside its wrist too, on the other side of it, or so many pixels further down the arm (asked for so, 2026-12-24). Null for one that was not drawn. */
+  plus?(id: string, far?: number): Spot | null;
   /** Where what hangs from a hand (`hull` "box") hangs, the middle of its upper edge, as it was drawn last, and how far that is turned; null for a hand that has nothing so. */
   web?(id: string): (Spot & { readonly turn: number }) | null;
   /** Where an arm grows out of her, where its elbow is and where its hand, as it was drawn last: whoever looks after it asks here (asked for so, 2026-12-23). Null for one that was not drawn. */

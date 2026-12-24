@@ -7,7 +7,8 @@ import type { Card, Foe, State, Thing } from "./types.ts";
 
 /** An act by its key, with the hand it is of also where the key says only what is thrown or stowed: beside other acts it would be another's. */
 export function named(k: Known, s: State, key: string): string {
-  const [verb, what = ""] = key.split(":"), f = verb === "throw" || verb === "stow" ? new Fight(k, s) : null, by = verb === "throw" ? f?.thrower(what) : f?.stower(what);
+  const [verb, what = "", , one] = key.split(":"); if (one !== undefined) return key;
+  const f = verb === "throw" || verb === "stow" ? new Fight(k, s) : null, by = verb === "throw" ? f?.thrower(what) : f?.stower(what);
   return by === undefined ? key : `${key}:${by.id}`;
 }
 /** Whose act it is: a hand's, or a person's (`q...`); null: nobody's, for a thing is only put elsewhere, or a hand sits elsewhere. */

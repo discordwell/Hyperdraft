@@ -24,7 +24,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   keeps: (f) => R.keeps(f).map((k) => k.id),
   looks: (a) => ({ looks: LOOKS[a.card] ?? "plain", metal: ["vise", "nerve", "great"].includes(a.card) }),
   name: (a) => R.CARDS[a.card]!.name,
-  grown: () => null,
+  grown: () => null, plus: () => "",
   slot: () => "",
   changes: () => false, tosses: () => false, forHand: () => false,
   who: (kind) => R.FOES?.[kind]?.name ?? kind,

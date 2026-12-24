@@ -59,6 +59,8 @@ const INK = {
   city: "#ffe6a3",
   gain: "#1c6863",
   cost: "#b3261b",
+  // The sign of a part that was made better (rules/plus.ts), and nothing else.
+  plus: "#ffcc5c",
 } as const;
 
 /** The paint of the containers, faded by weather. */
