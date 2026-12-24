@@ -36,6 +36,7 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./grid.tsx";
 import { INTRO } from "./intro.ts";
 import { hadTheGuide } from "./lesson/had.ts";
 import { cues, meantBy } from "./later.tsx";
@@ -72,6 +73,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   skin: skins,
   art,
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   slice,
   cues,
   stage,

@@ -322,23 +322,23 @@ export function dressFor(titles: Pick<EarlyTitles, "pages">, css: string, sheets
   return { worn, bare: bare.filter((c) => !worn.some((sheet) => names(sheet.css, c))) };
 }
 
-/** The game's title before the script with its new-run page, or why it has none: a client whose title draws only in a browser. */
-export async function earlyTitle(m: Manifest, built: Built): Promise<EarlyTitle | { readonly none: string }> {
+/** The game's title before the script with its new-run page, or why it has none (a client whose title draws only in a browser) and the skin's faces. */
+export async function earlyTitle(m: Manifest, built: Built): Promise<EarlyTitle | { readonly none: string; readonly faces: readonly Face[] }> {
   let titles: EarlyTitles;
   let css: string;
   let sheets: readonly OwnSheet[];
-  let faces: readonly Face[];
+  let faces: readonly Face[] = [];
   try {
     const { client, other, sheets: all } = await clientForEarly(m);
-    if (client.opensOn !== undefined) return { none: `it opens on "${client.opensOn}" and not on its title` };
+    faces = await other.facesOf(client);
+    if (client.opensOn !== undefined) return { none: `it opens on "${client.opensOn}" and not on its title`, faces };
     titles = titlesOf(client, other, m.title, built, await stillsOf(client, other));
     css = other.lookOf(client).css;
     const { worn, bare } = dressFor(titles, css, all);
     sheets = worn;
     if (bare.length > 0) console.warn(`${m.id}'s pages before the script have classes that no sheet they are given dresses: ${bare.join(" ")}. Give the sheet as the skin's (game.ts \`Skin.sheet\`), or put it in as its module is read.`);
-    faces = await other.facesOf(client);
   } catch (e) {
-    return { none: e instanceof Error ? e.message : String(e) };
+    return { none: e instanceof Error ? e.message : String(e), faces };
   }
   return { css, sheets, early: EARLY_CSS, script: await scriptOf(titles), faces };
 }
@@ -366,7 +366,13 @@ const sheetFor = ({ id, css }: OwnSheet, urlOf: (file: string) => string | null)
 const ownFaces = ({ css }: OwnSheet, urlOf: (file: string) => string | null): readonly string[] =>
   (css.match(FACE_RULE) ?? []).map((rule) => filesOf(rule, urlOf, "lost").replace(/font-display:\s*block/g, "font-display:swap")).filter((rule) => !/(?<![\w-])lost(?![\w-])/.test(rule));
 
-/** A face as the page's own style names it, its files by the address the built page has them at; null where the build has no such file. */
+/** What a script's `FontFace` calls these, a rule calls by its own name. */
+const RULE_WORDS: ReadonlySet<string> = new Set(["weight", "style", "stretch", "display"]);
+
+/**
+ * A face as the page's own style names it, its files by the address the built page has them at; null where the build has
+ * no such file. How its words stand until it is here is the skin's to say (`display`); absent, in another face.
+ */
 function faceCss(face: Face, urlOf: (file: string) => string | null): { readonly css: string; readonly files: readonly string[] } | null {
   const files: string[] = [];
   let lost = false;
@@ -377,8 +383,14 @@ function faceCss(face: Face, urlOf: (file: string) => string | null): { readonly
     return `url("${url}")`;
   });
   if (lost) return null;
-  const words = Object.entries({ fontDisplay: "swap", ...face.descriptors }).map(([k, v]) => `${k === "weight" || k === "style" || k === "stretch" ? `font-${k}` : k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}:${v}`);
+  const words = Object.entries({ display: "swap", ...face.descriptors }).map(([k, v]) => `${RULE_WORDS.has(k) ? `font-${k}` : k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}:${v}`);
   return { css: `@font-face{font-family:${JSON.stringify(face.family)};src:${src};${words.join(";")}}`, files };
+}
+
+/** A built page that opens on its waiting page alone, with the skin's faces: the browser asks for the one its words are in (node/waiting.ts). */
+export function withFaces(html: string, faces: readonly Face[], urlOf: (file: string) => string | null): string {
+  const rules = faces.flatMap((f) => faceCss(f, urlOf)?.css ?? []);
+  return rules.length === 0 ? html : html.replace("</head>", () => `<style>${rules.join("\n")}</style></head>`);
 }
 
 /**
