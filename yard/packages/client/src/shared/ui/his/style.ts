@@ -58,7 +58,8 @@ export const HIS_CSS = `
 .wall-leaf > .leaf-photo { right: -32em; bottom: 34em; }
 .wall-leaf > .wall-off { position: absolute; right: 12em; top: 9em; color: var(--slip-ink); }
 .wall-owes { position: absolute; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.desk-slip { position: absolute; left: 25.7%; top: 77.5%; width: 2.5%; height: 2.9%; display: grid; place-items: center; background: var(--slip); color: var(--slip-ink); font-family: var(--font-display); font-size: calc(var(--his-k) * 34px); line-height: 1; box-shadow: 2px 2px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); pointer-events: none; }
+/* As high as its number, which on a phone's small desk stood out under it. */
+.desk-slip { position: absolute; left: 25.7%; bottom: 19.6%; min-width: 2.5%; min-height: 2.9%; padding: 0 0.12em; box-sizing: border-box; display: grid; place-items: center; background: var(--slip); color: var(--slip-ink); font-family: var(--font-display); font-size: calc(var(--his-k) * 34px); line-height: 1; box-shadow: 2px 2px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); pointer-events: none; }
 .his-under { position: absolute; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
 .his-under > * { pointer-events: auto; }
 .leaf-card { margin-top: -10px; padding: 11px 10px 4px; background: var(--slip); color: var(--ink); border-bottom: 3px solid var(--aim-line); box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 45%, transparent); font-size: 17px; line-height: 1; white-space: nowrap; }
