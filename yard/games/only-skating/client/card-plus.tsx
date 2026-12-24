@@ -58,7 +58,7 @@ export const signsGo = (names: readonly { readonly shown: number; readonly whole
 /**
  * What a phone's one row of Styles in play keeps when it is full. The shell's plaque (ui/InPlay.tsx) cuts a name at its
  * end and gives the room to the sign before it, which every Style shares, and to the count behind it. So where a name
- * would keep less than TELLS, the whole row leaves its signs out; and the + that is cut off with the end of a name comes
+ * would keep less than TELLS, the whole row leaves its signs out (ROW); and the + that is cut off with the end of a name comes
  * again behind what is left of it, before the count. `on`: what the row shows and how wide it is, for it is measured
  * anew when that changes.
  */
@@ -88,9 +88,11 @@ export function CutPlus(props: { readonly on: string }) {
   }, [props.on]);
   return <style>{ROW}</style>;
 }
-/** The + stands before the count, which is the plaque's second span, and after the name. */
-const ROW = `[data-no-signs] .display > svg { display: none; }
-[data-no-signs] .display { padding: 0 4px !important; }
-[data-cut-plus] > .display { gap: 2px !important; }
+/** The + stands before the count, which is the plaque's second span; in a full row the count stands on the plaque's corner and takes no room of the name. */
+const ROW = `[data-no-signs] { gap: 4px !important; }
+[data-no-signs] .display { padding: 0 3px !important; }
+[data-no-signs] .display > svg { display: none; }
+[data-no-signs] .display > span:nth-of-type(2):not([data-lit]) { position: absolute; top: -8px; right: -4px; padding: 1px 2px; background: var(--chip); border-radius: 3px; }
+[data-cut-plus] > .display { gap: 1px !important; }
 [data-cut-plus] > .display::after { content: "+"; flex: none; order: 1; }
 [data-cut-plus] > .display > span:nth-of-type(n+2) { order: 2; }`;
