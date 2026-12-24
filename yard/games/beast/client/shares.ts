@@ -234,3 +234,21 @@ export function cagedSpots(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | 
   const fit = at <= room ? 1 : room / at;
   return { inCage: groups.flatMap((g) => g.of), fit, x: new Map([...x].map(([uid, m]) => [uid, (room - at * fit) / 2 + m * fit])) };
 }
+
+/** As many of SCP-3199's smallest stand side by side in the cage, and how far up those behind them stand, in their own heights. */
+const IN_ONE_LINE = 4, BEHIND_UP = 0.5;
+
+/**
+ * Everybody in the cage as `cagedSpots` stands them, those drawn first at the front of the list. More than four of
+ * SCP-3199's smallest (`small`) stand in two lines, the first half of them behind the other and `up` the floor from it
+ * (2026-12-24): eight in one line were a quarter as tall as the cage.
+ */
+export function cagedLines(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap">, room: number, wide: (uid: number) => number, small: (uid: number) => boolean): readonly { readonly uid: number; readonly fit: number; readonly x: number; readonly up: number }[] {
+  const caged = i.roster.filter((uid) => i.stands.get(uid) === "cage");
+  const behind = caged.length > IN_ONE_LINE && caged.every(small) ? caged.slice(0, caged.length / 2) : [];
+  const line = (roster: readonly number[], up: number) => {
+    const { inCage, fit, x } = cagedSpots({ ...i, roster }, room, wide);
+    return inCage.map((uid) => ({ uid, fit, x: x.get(uid)!, up }));
+  };
+  return [...line(behind, BEHIND_UP), ...line(caged.filter((uid) => !behind.includes(uid)), 0)];
+}

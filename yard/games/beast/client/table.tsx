@@ -64,7 +64,7 @@ import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTold, CageTurn, CageView, CardPick, EncounterOf, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
 import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
-import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, cellReach, closesUp, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
+import { CAGE_BODY, HUDDLE, backToFront, cagedLines, cellReach, closesUp, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 import { INTENT_H as PHONE_INTENT_H, GAP as PHONE_GAP, heldFace, phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
@@ -500,8 +500,6 @@ const CAGE_LEAST = 0.5;
 const CAGE_MOST = 1.08;
 /** The cage's bars and its frame round what stands in it, in design px. */
 const CAGE_PAD = 10;
-/** As many of SCP-3199's smallest stand side by side in the cage, and how far up those behind them stand, in their heights (2026-12-24): eight in one line were 50 px tall. */
-const IN_ONE_LINE = 4, BEHIND_UP = 0.5;
 /**
  * A figure's box is at least this far each side of its feet, as a share of its height: a standing figure's, however
  * narrow it is drawn. Regression (G2 r1, 2026-12-17): at the front gate at 1024 by 768, SCP-3125 and two narrow things
@@ -565,7 +563,7 @@ export type FightLayout = Layout & {
 };
 
 /** A figure's height beside the Beast's, and how far it reaches either side of its feet for each unit of its height. */
-export type FigureSize = { readonly scale: number; readonly reach: number; /** How far right of its feet it is drawn at the most, leaning back for its blow (skin/reach.ts `CAST_RIGHT`); absent, as far as it reaches. */ readonly right?: number; /** How far off the floor it hops, in its heights. */ readonly air?: number; readonly keep?: boolean; readonly drawn?: boolean; /** One of SCP-3199's smallest: more than `IN_ONE_LINE` of them in the cage stand in two lines. */ readonly small?: boolean; readonly place?: "front" | "back" | "alone" | "door" };
+export type FigureSize = { readonly scale: number; readonly reach: number; /** How far right of its feet it is drawn at the most, leaning back for its blow (skin/reach.ts `CAST_RIGHT`); absent, as far as it reaches. */ readonly right?: number; /** How far off the floor it hops, in its heights. */ readonly air?: number; readonly keep?: boolean; readonly drawn?: boolean; /** One of SCP-3199's smallest: many of them in the cage stand in two lines (shares.ts `cagedLines`). */ readonly small?: boolean; readonly place?: "front" | "back" | "alone" | "door" };
 
 /** How heavy a thing moves, by its role in the game the run plays (`g`, default the pack). */
 export function weightOf(def: string, g: Game = game): Weight {
@@ -829,26 +827,21 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   const room = (cageTo - cageFrom) * CAGE_BODY - 2 * CAGE_PAD;
   const tall = (uid: number): number => Math.min(styled(uid), heroH * CAGE_MOST - 2 * CAGE_PAD);
   // Each as wide as the box it stands in, so a figure drawn narrower than that is not huddled past the bars.
-  const huddle = (roster: readonly number[]) => cagedSpots({ ...i, roster }, room, (uid) => 2 * Math.max(BOX_HALF, size(uid).reach) * tall(uid));
-  const caged = i.roster.filter((uid) => i.stands.get(uid) === "cage");
-  // The first half of a small crowd stands behind the other, which is drawn after it.
-  const behind = caged.length > IN_ONE_LINE && caged.every((uid) => size(uid).small === true) ? caged.slice(0, caged.length / 2) : [];
-  const inCage = [huddle(behind), huddle(caged.filter((uid) => !behind.includes(uid)))].flatMap(({ inCage: line, fit, x }) => line.map((uid) => ({ uid, high: tall(uid) * fit, x: x.get(uid)! })));
+  const inCage = cagedLines(i, room, (uid) => 2 * Math.max(BOX_HALF, size(uid).reach) * tall(uid), (uid) => size(uid).small === true);
   let high = heroH * CAGE_LEAST;
-  inCage.forEach(({ uid, high: h, x }) => {
-    const up = behind.includes(uid) ? h * BEHIND_UP : 0;
-    const s = stand(thingFigure(uid), cageFrom + CAGE_PAD + x, h, size(uid).air, ground - up);
-    high = Math.max(high, h + up + 2 * CAGE_PAD);
+  inCage.forEach(({ uid, fit, x, up }) => {
+    const s = stand(thingFigure(uid), cageFrom + CAGE_PAD + x, tall(uid) * fit, size(uid).air, ground - up * tall(uid) * fit);
+    high = Math.max(high, s.height * (1 + up) + 2 * CAGE_PAD);
     stands.set(s.id, s);
     things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: "cage" });
   });
   const cageH = Math.round(Math.min(heroH * CAGE_MOST, high));
   // Its base stands on the floor under the feet of what is in it.
   const cage: Rect = { x: Math.round(cageFrom), y: Math.round(ground + 2 - cageH), w: Math.round(cageTo - cageFrom), h: cageH };
-  // In-cage figures' intents stand over the cage's top, clear of its bars, and those of a line behind over the front one's.
+  // In-cage figures' intents stand over the cage's top, clear of its bars.
   for (const { uid } of inCage) {
     const s = stands.get(thingFigure(uid))!;
-    stands.set(s.id, { ...s, intent: { x: s.feet.x, y: Math.min(s.intent.y, cage.y - 6) - (behind.includes(uid) ? INTENT_H + 4 : 0) } });
+    stands.set(s.id, { ...s, intent: { x: s.feet.x, y: Math.min(s.intent.y, cage.y - 6) } });
   }
   const inGap = gapStand(i, cage, tall);
   if (inGap !== null) {

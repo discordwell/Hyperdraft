@@ -216,7 +216,7 @@ describe("Act 2's boss beaten", () => {
     expect(saidIn(own)).toEqual(linesOf("a2-close"));
     for (const [key, x] of Object.entries(SHUT_IN_TWO)) {
       const other = closes(pieceCaseId({ key }));
-      expect(new Set(other.map((p) => p.panel))).toEqual(new Set([`scene/${x!.close}`]));
+      expect(new Set(other.map((p) => p.panel))).toEqual(new Set([`scene/${x!.close}`, `scene/${x!.second ?? x!.close}`]));
       expect(saidIn(other)).toEqual(linesOf(x!.close));
       expect(JSON.stringify(other)).not.toContain("O-5");
     }
