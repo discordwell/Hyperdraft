@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTip } from '../../../../packages/shell/src/ui/Tip.tsx';
 import type { CityHangs } from '../../client/berths.ts';
 import { CHART } from '../../client/words.ts';
+import { fetched, isHere } from '../fetched.ts';
 import { type Before, STONE, beforeOf, beforeRect, lightOf, struckAt } from './before.ts';
 import { FLASH, burns } from './burns.ts';
 import { type Spot, door, strikes } from './draw.ts';
@@ -27,8 +28,8 @@ function paint(c: HTMLCanvasElement, im: HTMLImageElement, of: Before, k: number
   const at = lightOf(of, { x: ROUND + w / 2, y: ROUND + h / 2, w: w / 2, h: h / 2 }); g.setTransform(k, 0, 0, k, 0, 0); door(g, at, Math.max(1.15, h / 26));
 }
 function Shape({ of, near, w, h, shown, glows }: { readonly of: Before; readonly near: CityHangs['near']; readonly w: number; readonly h: number; readonly shown: number; readonly glows: number }): ReactNode {
-  const ref = useRef<HTMLCanvasElement>(null), [im, setIm] = useState<HTMLImageElement | null>(null), k = Math.min(2, devicePixelRatio) * shown;
-  useEffect(() => { let gone = false; const im = new Image(); im.src = of.src; void im.decode().then(() => { if (!gone) setIm(im); }, () => undefined); return () => { gone = true; }; }, [of.src]);
+  const ref = useRef<HTMLCanvasElement>(null), [im, setIm] = useState(isHere(of.src)), k = Math.min(2, devicePixelRatio) * shown;
+  useEffect(() => { let gone = false; setIm(isHere(of.src)); void fetched(of.src).then((im) => { if (!gone) setIm(im); }, () => undefined); return () => { gone = true; }; }, [of.src]);
   useLayoutEffect(() => { if (ref.current !== null && im !== null) paint(ref.current, im, of, k, w, h, STONE[near === 'far' ? 'far' : 'middle'], glows); }, [im, of, w, h, k, near, glows]);
   return <canvas ref={ref} style={{ position: 'absolute', left: -ROUND, top: -ROUND, width: w + 2 * ROUND, height: h + 2 * ROUND }} />;
 }
