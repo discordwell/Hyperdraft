@@ -45,7 +45,7 @@ export function lightsByAge(c: CourseState, data: (card: string) => CourseCardDa
 /** Whether a light is all a thing is: a foe takes it whole. A wall and a Cairn stay where they stand, and their light goes out. */
 const onlyLight = (d: CourseCardData): boolean => isLight(d) && d.feeds === undefined && !isWall(d);
 
-/** A foe takes a light: a thing leaves the course and is out of the fight while it is held, a wall or a Waymark goes dark. */
+/** A foe takes a light: a thing leaves the course and is out of the fight while it is held, a wall or a Lamp Cairn goes dark. */
 export function takeLight(c: CourseState, data: (card: string) => CourseCardData, light: Built): HeldLight {
   const d = data(light.card);
   if (onlyLight(d)) {
@@ -82,8 +82,8 @@ export const LIGHT_OPS: Family<"spread" | "reveal" | "lampWalls"> = {
   spread: {
     part: "P-lamplight",
     fields: { at: is.word("next") },
-    // The Work reads the mark for the block's every fire (work.ts `fire`: its `foes` names every foe there), so a Swing
-    // Through after Cast the Light makes the next card strike every foe twice.
+    // The Work reads the mark for the block's every fire (work.ts `fire`: its `foes` names every foe there), so a Once
+    // More after Cast the Light makes the next card strike every foe twice.
     fire: (op, x) => {
       for (const b of x.reach(op.at, x.end)) x.w.spread[b] = true;
     },

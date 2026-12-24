@@ -14,7 +14,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { metalInk } from "./bar.tsx";
 import { digBeats } from "./digon.tsx";
-import { useLively } from "./lively.ts";
+import { cameBack, useFilms } from "./lively.ts";
 import { OUT } from "./taken.tsx";
 import type { DelveObs, Gained, Model } from "./shape.tsx";
 import { HERO, VALUE } from "./shape.tsx";
@@ -208,7 +208,7 @@ function Flies(props: Air["all"][number] & { readonly pace: number; readonly ove
 
 /** The ore a dig on has just broken loose, until it lands in her tin. */
 function useDugOre(model: Model): { readonly to: Count; readonly n: number } | null {
-  const lively = useLively(), o = model.shown ?? model.obs, face = o?.face, made = face?.made ?? 0;
+  const lively = useFilms(), o = model.shown ?? model.obs, face = o?.face, made = face?.made ?? 0;
   const held = face === undefined || o == null ? 0 : (o.ore[String(face.metal)] ?? 0);
   const [seen, setSeen] = useState<{ readonly made: number; readonly held: number; readonly flies: { readonly to: Count; readonly n: number } | null }>({ made, held, flies: null });
   if (made !== seen.made || held !== seen.held) setSeen({ made, held, flies: lively && face !== undefined && made > seen.made && held > seen.held ? { to: `ore:${face.metal}`, n: held - seen.held } : made === seen.made ? seen.flies : null });
@@ -235,7 +235,7 @@ export function dugOnSounds(from: Model, to: Model): readonly SoundAsk[] | null 
 
 /** What her belt shows of what was won: `short`, how much of a count is still on its way, and `air`, what flies. */
 export function useWon(model: Model): { readonly short: (to: Count) => number; readonly air: ReactNode } {
-  const lively = useLively(), pace = speedFactor[useSnap().shell.settings.speed], gained = model.gained ?? null;
+  const lively = useFilms(), pace = speedFactor[useSnap().shell.settings.speed], gained = model.gained ?? null;
   // Read once, as the page comes with her belt.
   const [out, setOut] = useState<readonly Piece[]>(() => (lively && typeof document !== "undefined" && gained !== null && !came.has(gained) ? piecesOf(model) : []));
   const [air, setAir] = useState<Air | null>(null);
@@ -274,7 +274,7 @@ export function useWon(model: Model): { readonly short: (to: Count) => number; r
 
 /** The page's sheet: how its things come, and once it stands, how those of a second choice do. */
 export function useComes(stays = false): string {
-  const pace = speedFactor[useSnap().shell.settings.speed], [stands, setStands] = useState(false);
+  const { model, shell } = useSnap(), pace = cameBack(model as unknown as Model) ? 0 : speedFactor[shell.settings.speed], [stands, setStands] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => setStands(true), STANDS * pace);
     return () => clearTimeout(id);

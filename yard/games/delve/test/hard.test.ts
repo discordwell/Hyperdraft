@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionId, CaseDef, Difficulty, EnemyDef, GameState, Op } from "../../../packages/core/src/index.ts";
 import { actionDef, cloneState, enemyMaxHp, initialRun, seed } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
+import { fightsIn } from "../content/act2/fights.ts";
 import { GOLD, MINERS_PICK, THIEF } from "../content/act3/foes.ts";
 import { ENEMIES } from "../content/foes.ts";
 import type { Num } from "../content/hard.ts";
@@ -15,6 +16,7 @@ import { RISE } from "../content/statuses.ts";
 import { FOES, shutBlocks } from "../mechanics/course/foes/index.ts";
 import { SPEAR } from "../mechanics/course/foes/watch.ts";
 import { SHOCK, SHOCK_HARDER } from "../mechanics/course/foes/eel.ts";
+import { GEODE } from "../mechanics/course/foes/geode.ts";
 import { LIT, LIT_MOST } from "../mechanics/course/foes/hungry.ts";
 import { RING } from "../mechanics/course/foes/shell.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
@@ -38,6 +40,7 @@ const movesOf = (e: EnemyDef, difficulty: Difficulty) => e.pattern.actions.map((
 /** Every foe a fight brings, its waves too. */
 const foesOf = (c: CaseDef): EnemyDef[] => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((s) => game.content.enemies[s.enemy]!);
 
+const STONE = fightsIn("boss").find((f) => f.foes.includes("geode"))!;
 const lit = (on: Difficulty): number => LIT_MOST * onEither(LIT, on);
 const rings = (on: Difficulty, turn: number): number => Math.min(6, 2 * (turn - 1)) * onEither(RING, on);
 /** The number on the King's breastplate by a turn. The notches of his health, which put more on it, come when she brings them on. */
@@ -69,6 +72,11 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   // Its breath, for each block of gas: four at most, for with every block of the caves' five it goes off before its move.
   // The blast is no move of its own: test/foes-toad.test.ts has it.
   toad: { "Breathe Out": (n, rise) => 4 * n + rise },
+  // One for each ore it comes with, and its lid harder each turn. The lid is in both its moves, so she first meets it on turn one.
+  geode: {
+    Throw: (n, rise, on, turn) => (n === onEither(GEODE.throws, on) ? STONE.seam!.ore * (n + rise) : n + rise + (turn - 1) * onEither(GEODE.harder, on)),
+    Snap: (n, rise) => n + rise,
+  },
   // His first hit is through her course or, with nothing marked there, over it (`COMES_UP`).
   stowe: {},
   // Its first steps, which are what its move says: each turn of them strikes twice as hard as the last.

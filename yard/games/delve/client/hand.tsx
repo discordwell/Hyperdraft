@@ -119,8 +119,8 @@ export const drawnAt = (s: Pick<Stand, "place" | "seen">): number => {
 
 /**
  * A hand card's box. A card a small window draws smaller is laid out at its full size and scaled down, so its name and its
- * numbers fit as they do on a card at full size (T7 r2 fixer, 2026-12-09: drawn 84 px wide, "Swing Through" and "Read the
- * Grain" were cut and "Lampstone" broke inside the word). `rise`: how far it stands up in its place.
+ * numbers fit as they do on a card at full size (T7 r2 fixer, 2026-12-09: drawn 84 px wide, "Once More" and "Staircase"
+ * were cut and "Lampstone" broke inside the word). `rise`: how far it stands up in its place.
  */
 export function handCardBox(s: Stand, at: { readonly z: number; readonly raised: boolean; readonly rise: number; readonly order: number | null }): CSSProperties {
   const { place, by } = s, full = handFull(place);

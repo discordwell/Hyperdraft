@@ -32,6 +32,7 @@ import { poseAt } from "./motions.ts";
 import { bossComes, endMusic } from "./quiet.ts";
 import { Toad } from "./toad-falls.ts";
 import { Tor } from "./tor.ts";
+import { Geode } from "./geode-room.ts";
 import { fallingAt, lastPieces, overAt, type Her, type Last } from "./last.ts";
 import { buried, contact, cracked, drawFigure, picture, rimOf, shadow, surface, underfoot, SHADE, type Cracked } from "./paint.ts";
 import { pointed } from "./pointed.ts";
@@ -47,7 +48,7 @@ import { Model, cached, type Raster } from "./voxels.ts";
 import { REST, wren, type Body, type Hands } from "./wren.ts";
 
 /** Each boss's own things (boss.ts). */
-const BOSSES: Readonly<Record<BossKey, () => Boss>> = { tor: () => new Tor(), adder: () => new Adder(), badger: () => new Badger(), maren: () => new Mason(), toad: () => new Toad(), stowe: () => new King(), kinghouse: () => new KingHouse(), kinggold: () => new KingGold() };
+const BOSSES: Readonly<Record<BossKey, () => Boss>> = { tor: () => new Tor(), adder: () => new Adder(), badger: () => new Badger(), maren: () => new Mason(), toad: () => new Toad(), geode: () => new Geode(), stowe: () => new King(), kinghouse: () => new KingHouse(), kinggold: () => new KingGold() };
 
 /** How the page has the stage drawn: its motion setting's level, and whether idles run. */
 export type Showing = { readonly level: MotionLevel; readonly frozen: boolean };
@@ -218,11 +219,13 @@ export class FightStage {
       const x = this.placeOf(r), wide = r.height*figureAspect(r.art);
       return { x, near: x-wide*.34, tall: r.height, wide };
     };
+    const ore = this.boss.holdsOre ? [...rigs.values()].find(r => this.boss.is(r.who) && r.leaveAt === null) : undefined;
     return {
       home: hero?.slot.final() ?? 0,
       tall: height,
       cell: unit*this.scale(height),
       spots: spotsOf(this.scene),
+      ...(ore === undefined ? {} : { holds: standing(ore).near }),
       foe: id => {
         const r = rigs.get(id);
         return r === undefined || r.leaveAt !== null ? null : standing(r);

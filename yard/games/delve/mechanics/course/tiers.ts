@@ -20,7 +20,7 @@ export function digAt(t: CourseTuning, tier: Tier): number {
 }
 
 /**
- * The tier a thing that stands works at between its fires (Raise the Fold's mend, Prospector's Lamp's dig, Buttress's hit
+ * The tier a thing that stands works at between its fires (Ring Wall's mend, Prospector's Lamp's dig, Bounce Back's hit
  * back, Shale Wall's Cracks): the one it last fired at. Regression (2026-12-22, played on Hard): each read its metal
  * alone, so a Fold lifted by a Cairn said 24, 72 and 144, and gave 12 and 36.
  */
@@ -28,8 +28,8 @@ export const standingTier = (b: { readonly tier: Tier; readonly lift?: number })
 
 /**
  * The ops that add to every dig while their thing stands: their numbers go by the tier it stands at, tables too, and it
- * keeps the highest it has fired at (`liftAfter`). Regression (2026-12-22, a fresh player): Shim before Mother Lode
- * showed it fire at roots-metal, and it counted by its own metal, so the Shim was thrown away.
+ * keeps the highest it has fired at (`liftAfter`). Regression (2026-12-22, a fresh player): Step Up before Mother Lode
+ * showed it fire at roots-metal, and it counted by its own metal, so the Step Up was thrown away.
  */
 const RIDES_DIGS: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["oreAgain", "oreExtra", "digMore"]);
 export const ridesDigs = (d: { readonly ops: readonly CourseOp[] }): boolean => d.ops.some((op) => RIDES_DIGS.has(op.op));
@@ -76,7 +76,7 @@ export function idleAt(op: CourseOp, own: Tier): boolean {
 /**
  * The tiers more a raise gives the next card (2026-12-22, the rule for the forge): every card that changes the cards after
  * it holds `LIFT_NEXT` beside what it does. As every `Steps` it goes by the lifter's own metal, so a lifter does not hand on
- * what it was given: read at the tier the row lifted it to, Double Shift, Shim, Shim, Hail of Stones hit every foe for 1056
+ * what it was given: read at the tier the row lifted it to, Double Shift, Step Up, Step Up, Hail of Stones hit every foe for 1056
  * in Act 2, and 288 so (the critic, 2026-12-22). This table is the one place the rule is tuned.
  */
 export const LIFT: Steps = [0, 0, 1, 2, 3];
@@ -84,7 +84,7 @@ export const LIFT_NEXT = { op: "tier", at: "next", n: LIFT } as const;
 /** A level for the next card at stone already, and what a raise gives it on top of that. */
 export const NEXT_LEVEL = { op: "tier", at: "next", n: [1, 1, 2, 3, 4] } as const satisfies { readonly op: "tier"; readonly at: "next"; readonly n: Steps };
 
-/** A Size at the tier the card fires at: `m` times M, to the nearest whole, and `d` times D, plus `plus` (Mattock 2M+2; Burst the Vein 2 at stone; Drill the Line; Dig In). */
+/** A Size at the tier the card fires at: `m` times M, to the nearest whole, and `d` times D, plus `plus` (Mattock 2M+2; Burst the Vein 2 at stone; Drill the Line; Hunker Down). */
 export function sizeAt(t: CourseTuning, size: Size, tier: Tier): number {
   return Math.round(size.m * magnitudeAt(t, tier)) + size.plus + (size.d === undefined ? 0 : size.d * digAt(t, tier));
 }

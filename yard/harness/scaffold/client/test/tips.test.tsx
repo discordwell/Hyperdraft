@@ -1,7 +1,7 @@
 // Every control this client draws anchors a tooltip that says what it does (the owner, BRIEF 5.4: "Then you can hover
 // over and it gives a slight tooltip"; ask T7-tip-every-control: with a control's tooltip removed every client test passed). Each scripted frame is loaded as the graphics loop loads it
 // (packages/shell/src/hooks/hooks.ts `loadSave`, `place`) and drawn at every size of the grid: the page, the shell's own
-// title and new-run pages, the run's introduction, a panel over the page and an open drawer. A control is what the facts
+// title, the run's introduction, a panel over the page and an open drawer. A control is what the facts
 // walker takes for one (packages/shell/gfx/facts.ts `CONTROL`), less a bare `[tabindex]`, which is a tooltip's own
 // anchor; it anchors one when it, an element round it, or an element inside it carries `data-tip` with a title. From yard/:
 //   node_modules/.bin/vitest run --config <the client's folder>/vitest.config.ts test/tips.test.tsx
@@ -79,7 +79,6 @@ function loaded(f: { readonly tags: readonly string[]; readonly save: unknown })
   else store.loadFixture(f.save as Shape["state"]);
   store.settleNow();
   const tag = (k: string): string | undefined => f.tags.find((t) => t.startsWith(`${k}:`))?.slice(k.length + 1);
-  if (tag("page") === "newRun") store.openNewRun();
   const drawer = tag("drawer");
   if (drawer !== undefined) store.openDrawer(drawer);
   if (f.tags.includes(INTRO_TAG)) store.openIntro(introScreenOf(f.tags));
@@ -134,7 +133,7 @@ describe("every control this client draws", () => {
     expect([...new Set(bare)]).toEqual([]);
   });
 
-  it("reads the shell's own title, settings and new-run pages and the introduction", () => {
+  it("reads the shell's own title, its settings and the introduction", () => {
     const ids = new Set(frames.filter((f) => f.save === null || f.tags.includes(INTRO_TAG)).map((f) => f.id));
     expect(ids.size).toBeGreaterThan(2);
   });

@@ -801,10 +801,6 @@ export function Fight(props: Props) {
   useEffect(() => {
     if (!playsKnown && turnNow !== null && turnNow > PLAYS_BY) taught.tell("plays");
   }, [turnNow]);
-  // A device whose fights taught the lever by a line of its own has had its first fight.
-  useEffect(() => {
-    if (m.lesson !== undefined && m.lesson.over !== true && m.lesson.again !== true && taught.told.includes("lever")) send({ kind: "local", msg: { t: "lesson", to: "skip" } });
-  }, []);
   // On the way down to what is clicked: the click that plays the last card finds them standing.
   useEffect(() => {
     const on = (e: MouseEvent): void => void (e.detail > 0 && !store.interceptsInput() && hurriesFall(store.getSnapshot().model as Props["model"], e.target instanceof Element ? e.target : null) && store.skip());
@@ -1031,7 +1027,7 @@ export function Fight(props: Props) {
   // The sight's line waits for a carriage that hits: until then a press on a foe changes no number.
   const hits = fight?.end?.cars.some((w) => w.deals.length > 0) === true;
   const settled = m.ending === undefined && choice === null && onNewestTurn(m);
-  // The first fight's lesson comes first; the sight's line waits for the end of it.
+  // The Tutorial's lesson comes first; the sight's line waits for the end of it.
   const lesson = m.lesson === undefined || m.lesson.over === true ? null : m.lesson;
   const sightLine = !settled || taught.off || lesson !== null || !hits || taught.told.includes("sight") ? null : sightLesson({ l, phone: phone !== null, lever, box: box.size, aims: [...aims.keys()], drawn });
   stood.current = [...stood.current.filter((turn) => turn !== turnNow), ...(turnNow !== null && sightLine !== null ? [turnNow] : [])];
@@ -1265,7 +1261,7 @@ export function Fight(props: Props) {
         kind={kind}
         rides={cars.some((f) => f.marked !== null)}
         held={heldUid === null ? null : places.map((p) => p.rect)}
-        onSkip={() => send({ kind: "local", msg: { t: "lesson", to: "skip" } })}
+        onSkip={() => store.leaveTutorial()}
         onAgain={() => send({ kind: "turnBack" })}
       />
       {phone === null && now !== null && <NowBlock gained={now.block.gained} plate={l.hero.plate} />}

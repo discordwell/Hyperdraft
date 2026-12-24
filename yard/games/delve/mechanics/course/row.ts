@@ -188,7 +188,7 @@ export function standPairs(v: RowView): Laid[][] {
  * Every row that lays one more hand card on any free block the row leaves open: before, between or after the cards
  * already laid, each legal and each distinct (two copies of one card at one tier at one block grow one row). The turn
  * search grows rows by this, not by `grown`: a row fires left to right, so a card that changes the cards to its right
- * (a Cairn, Read the Grain, Swing Through, a Chisel) pays only through cards laid after it, and grown right to left of
+ * (a Cairn, Staircase, Once More, a Chisel) pays only through cards laid after it, and grown right to left of
  * nothing it was pruned before they came. LN100 (2026-12-11, the maintainer; yard/notes/delve-why/WHY.md): the strong
  * player, Hard, the starter, 61.0% of runs won growing rightward and 88.5% growing by insertion (55 gained, 0 lost).
  */
@@ -220,7 +220,7 @@ export function grownInto(v: RowView, row: readonly Laid[]): Laid[][] {
 /**
  * The rows that swap two cards of the row of one width and of different kinds or tiers, so each keeps the other's
  * blocks and the row stays legal. The turn search grows by these as well as by `grownInto`, which never moves a card
- * already laid. T5 r9 looker-rules R1 (LN89, LN90): a Raise the Fold laid first on block 2 kept its block and the wall
+ * already laid. T5 r9 looker-rules R1 (LN89, LN90): a Ring Wall laid first on block 2 kept its block and the wall
  * went into block 1, to its left: in 100 mason runs "wall, Fold, Brace, Mattock" was laid where "Fold, wall, Brace,
  * Mattock" hit 5 to 24 harder, in 93 Works, a play a person sees at once; the swap then moved only a card that lifts
  * the cards to its right before one it lifts. 2026-12-12, A2 (LN90): any two are swapped, so a card that lifts what

@@ -87,7 +87,7 @@ describe("the one sign of a foe's rule", () => {
     for (const hard of [false, true]) {
       const { s, uid } = alone(key, hard), o = engine.observe(s), e = encounterOf(o.inner)!.enemies.find((x) => (x.uid as unknown as number) === uid)!;
       const f = courseOf(o)!.foes.find((x) => x.uid === uid)!;
-      const own = ruleSign(f, { hard, elite: false, hp: e.hp, max: e.maxHp, ring: 2, signs: [] });
+      const own = ruleSign(f, { hard, elite: false, hp: e.hp, max: e.maxHp, ring: 2, ore: 3, signs: [] });
       if (own === null) continue;
       expect(own.tip.line.split(/(?<=[.!?])\s+/).length, own.tip.line).toBeLessThanOrEqual(2);
       expect(own.tip.line, key).not.toBe("");
