@@ -44,7 +44,7 @@ describe("about to attack", () => {
 
 describe("a habit in play that counts what your next turn brings", () => {
   // Reported by a player, 2026-12-22: "it fills in the Paired cards of the hand you hold NOW, though it counts the hand you are about to draw".
-  it("says its rule, and no number of this turn's: On the Payroll and Keep an Eye Out", () => {
+  it("says its rule, and no number of this turn's: Take a Few More and See It Coming", () => {
     const s = play(noir, play(noir, energy(bar("on_the_payroll", "keep_an_eye_out"), 9), 1), 2);
     const o = observe(noir, s).screen;
     expect(o.view === "encounter" ? o.habits.map((h) => h.text) : []).toEqual([
@@ -243,7 +243,7 @@ describe("cards that ask for a different turn", () => {
     expect(by(true)[1]).toBe(by(false)[1]);
   });
 
-  it("See Through Him makes every symbol in the hand wild for the turn, and no longer", () => {
+  it("Anything Goes makes every symbol in the hand wild for the turn, and no longer", () => {
     const s = play(noir, bar("see_through_him", "duck", "snoop"), 1);
     const feet = (x: GameState) => { const o = observe(noir, x).screen; return o.view === "encounter" ? o.hand.flatMap((c) => c.symbols) : []; };
     expect(new Set(feet(s))).toEqual(new Set(["wild"]));

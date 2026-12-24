@@ -13,7 +13,7 @@ export const neutralRelics: readonly RelicDef[] = [
     passives: { triggers: [{ on: "turnStart", when: { cond: "turnIs", turn: 1 }, effect: [gainEnergy(1)] }], statics: [] },
   },
   {
-    id: relicId("rabbits_foot"), name: "Rabbit's Foot", rarity: "common",
+    id: relicId("rabbits_foot"), name: "Better Luck Next Time", rarity: "common",
     passives: { triggers: [{ on: "symbolLost", when: null, effect: [block(2)] }], statics: [] },
   },
   {
@@ -62,7 +62,7 @@ export const neutralRelics: readonly RelicDef[] = [
     passives: { triggers: [], statics: [{ mod: "energyCarry", cap: 10 }] },
   },
   {
-    id: relicId("typewriter"), name: "Typewriter", rarity: "rare",
+    id: relicId("typewriter"), name: "Slow Typist", rarity: "rare",
     passives: { triggers: [], statics: [{ mod: "spendLimitAlways", delta: 1, when: { cond: "compare", of: { count: "playedThisTurn" }, atMost: 1 } }] },
   },
   // The doubled pool (2026-12-19).

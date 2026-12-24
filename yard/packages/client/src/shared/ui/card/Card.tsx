@@ -261,7 +261,7 @@ export const wordsRead = (h: number): boolean => h >= TALL;
 const PAIRED_TAB = 14;
 /**
  * Where the text at 12 px does not fit, the art strip gives it its height, down to this share of its own, and last all of it, with the lines
- * set closer (ART_LAST_LINE). Regression (the doubled pool's review, 2026-12-20): at 120 by 180 Hothead+ and Ricochet+
+ * set closer (ART_LAST_LINE). Regression (the doubled pool's review, 2026-12-20): at 120 by 180 Hothead+ and Even a Miss Hurts+
  * were cut at a quarter's strip, and under the PAIRED tab eleven of the pool's upgraded faces and two older ones.
  */
 const ART_STEPS = [1, 0.75, 0.5, 0.25, 0] as const;

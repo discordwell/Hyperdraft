@@ -658,13 +658,13 @@ describe("rule 5 (F5): a Habit whose own text sets off its own Whenever is in pl
     };
     const planted = [
       habit("Hothead", [{ op: "gainGrit", n: 2 }], [{ on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "damage", amount: 6, times: 1, target: { sel: "allEnemies" } }] }]),
-      habit("Keep an Eye Out+", [{ op: "scry", n: 2 }], [{ on: "scried", when: null, effect: [{ op: "block", amount: 3 }] }]),
+      habit("See It Coming+", [{ op: "scry", n: 2 }], [{ on: "scried", when: null, effect: [{ op: "block", amount: 3 }] }]),
       habit("Block and Draw", [{ op: "block", amount: 3 }], [{ on: "scried", when: null, effect: [{ op: "draw", n: 1 }] }]),
     ];
-    // Only the planted Habits: the pool's own are read by the test above, and the doubled pool's (Keep an Eye Out's upgrade
+    // Only the planted Habits: the pool's own are read by the test above, and the doubled pool's (See It Coming's upgrade
     // among them) would be caught here too, as they should be with the flag off.
     const off: Content = { ...content, tuning: { ...content.tuning, habitInPlayFirst: false }, cards: Object.fromEntries(planted.map((d) => [d.id, d])) };
-    expect(lostStarts(off)).toEqual(["Hothead", "Keep an Eye Out+"]);
+    expect(lostStarts(off)).toEqual(["Hothead", "See It Coming+"]);
   });
 });
 
@@ -715,7 +715,7 @@ describe("T1 (the doubled pool): no status triggers set each other off in a ring
       habit("Hot Head", [onEnemy("bleeding", [{ op: "gainGrit", n: 1 }])]),
       habit("Cool Head", [{ on: "statusApplied", to: "player", status: "grit", when: null, effect: [apply("exposed", 1, allEnemies)] }]),
     ];
-    expect(rings(planted(chain))).toEqual(["Billy Club + Bleeder + Cool Head + Hot Head + Mean Streak + Word Gets Around"]);
+    expect(rings(planted(chain))).toEqual(["Billy Club + Bleeder + Cool Head + Hot Head + Mean Streak + Words Cut Deep"]);
     const enemysOnly = habit("Cool Head", [{ on: "statusApplied", to: "player", status: "grit", by: "enemy", when: null, effect: [apply("exposed", 1, allEnemies)] }]);
     // Cool Head heard only for an enemy's Grit breaks the ring of four; Mean Streak and the planted Hot Head still close
     // their own, your Grit to Bleeding and back.

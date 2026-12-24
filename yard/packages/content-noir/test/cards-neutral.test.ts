@@ -122,7 +122,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Sacramental Wine", "Gain 1 energy. Fill 2. Drink. Exhaust.", "Gain 1 energy. Fill 2, plus 1 for each Drunk you have. Drink. Exhaust."],
     ["Absinthe", "Draw 3 cards. Drink 2.", "Draw until your hand is full. Drink 2."],
     [
-      "Clear Your Head",
+      "Second Wind",
       "Exhaust up to 2 cards from your hand. Gain 1 energy for each card Exhausted this case. Exhaust.",
       "Costs 0. Exhaust up to 2 cards from your hand. Gain 1 energy for each card Exhausted this case. Exhaust.",
     ],
@@ -140,14 +140,14 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Moonshine", "Gain energy equal to your Drunk. Draw 2 cards. Drink 2. Exhaust.", "Drink 2. Gain energy equal to your Drunk. Draw 1 card for each Drunk you have. Exhaust."],
     ["Roundhouse", "Deal 6 damage to all enemies. Spent: gain 4 Block.", "Deal 6 damage to all enemies. Apply 1 Exposed to all enemies. Spent: gain 4 Block."],
     ["Burn the Letter", "Draw 3 cards. Exhaust.", "Draw 3 cards. You may Exhaust a card from your hand. Exhaust."],
-    ["Clipping", "Put a card from your hand on top of your draw pile. Gain 5 Block.", "Put a card from your hand on top of your draw pile. Gain 5 Block. Spent: gain 8 Block."],
+    ["Save It for Later", "Put a card from your hand on top of your draw pile. Gain 5 Block.", "Put a card from your hand on top of your draw pile. Gain 5 Block. Spent: gain 8 Block."],
     ["Run For It", "Gain 15 Block. Next turn, lose 1 energy.", "Costs 0. Gain 15 Block. Next turn, lose 1 energy."],
     ["Dig In", "Gain 4 Block, plus 8 for each Dig In you've played this case.", "Gain 4 Block, plus 8 for each Dig In you've played this case. This goes on top of your draw pile."],
     ["Clean Slate", "Exhaust up to 2 cards from your hand. Your spend limit is 1 higher this turn.", "Exhaust up to 2 cards from your hand. Draw 1 card. Your spend limit is 1 higher this turn. Once a turn."],
     ["Forty Winks", "Gain 6 Block. Spent: your Drunk drops by 2.", "Gain 6 Block. Spent: your Drunk drops by 2 and you gain 6 Block."],
     ["On a Roll", "If you played 3 or more cards this turn, gain 1 energy and draw 2 cards. Once a turn.", "Draw 1 card. If you played 3 or more cards this turn, gain 1 energy and draw 2 cards. Once a turn."],
     [
-      "Ricochet",
+      "Even a Miss Hurts",
       "Gain 6 Block. Whenever an Attack card misses, apply 3 Bleeding to all enemies.",
       "Gain 6 Block. Apply 1 Shaken to all enemies. Whenever an Attack card misses, apply 3 Bleeding and 1 Shaken to all enemies.",
     ],
@@ -157,7 +157,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
       "Exhaust up to 2 cards from your hand. At the start of your turn, deal 2 damage to all enemies for each card Exhausted this case.",
       "Exhaust up to 4 cards from your hand. At the start of your turn, deal 2 damage to all enemies for each card Exhausted this case.",
     ],
-    ["Big Score", "Your spend limit is 1 higher this case. Exhaust.", "Your spend limit is 1 higher this case. Draw 2 cards. Exhaust."],
+    ["The Sky's the Limit", "Your spend limit is 1 higher this case. Exhaust.", "Your spend limit is 1 higher this case. Draw 2 cards. Exhaust."],
     [
       "Desk Job",
       "Your spend limit is 1 lower. Whenever you spend 2 or more cards and none fits, next turn, draw 3 cards.",
@@ -361,7 +361,7 @@ describe("uncommons", () => {
     expect(accepted(game, setDrunk(begin("n_post", ["absinthe"]), 10), { t: "play", card: cardUid(1), target: null })).toBe(false);
   });
 
-  it("Clear Your Head Exhausts up to 2 chosen cards, Junk included, then gains energy for every card Exhausted this case, the two just chosen counted", () => {
+  it("Second Wind Exhausts up to 2 chosen cards, Junk included, then gains energy for every card Exhausted this case, the two just chosen counted", () => {
     let s = play(game, begin("n_post", ["off_the_books", "clear_your_head", "bruise", "n_lips"]), 1);
     s = play(game, s, 2);
     expect(e(s).pending?.choice).toEqual({ choice: "exhaustFromHand", remaining: 2 });
@@ -372,7 +372,7 @@ describe("uncommons", () => {
     expect([e(s).player.energy, e(s).piles.exhausted]).toEqual([2 + 3, [1, 3, 4, 2]]);
   });
 
-  it("Clear Your Head ended early with nothing chosen gains only for earlier Exhausts; upgraded it costs 0", () => {
+  it("Second Wind ended early with nothing chosen gains only for earlier Exhausts; upgraded it costs 0", () => {
     let s = play(game, begin("n_post", ["clear_your_head"]), 1);
     s = act(game, s, { t: "doneChoosing" }).state;
     expect([e(s).player.energy, e(s).piles.exhausted]).toEqual([2, [1]]);
@@ -612,7 +612,7 @@ describe("the doubled pool's other neutral cards", () => {
     expect([handSize(u), e(u).piles.exhausted, e(u).pending]).toEqual([4 + 2, [2, 1], null]);
   });
 
-  it("Clipping puts a chosen card on top of your draw pile, which the next turn draws, and gains 5 Block for no energy", () => {
+  it("Save It for Later puts a chosen card on top of your draw pile, which the next turn draws, and gains 5 Block for no energy", () => {
     let s = play(game, begin("n_post", ["clipping", "n_lips"]), 1);
     expect(e(s).pending?.choice).toEqual({ choice: "topdeck", remaining: 1 });
     s = choose(s, 2);
@@ -621,7 +621,7 @@ describe("the doubled pool's other neutral cards", () => {
     expect(e(s).piles.hand.some((h) => h.uid === 2)).toBe(true);
   });
 
-  it("Clipping upgraded spent gains 8 Block, which takes 8 of the Hitter's 10; the base spent gains none", () => {
+  it("Save It for Later upgraded spent gains 8 Block, which takes 8 of the Hitter's 10; the base spent gains none", () => {
     expect(end(game, begin("n_hitter", [up("clipping")]), [1]).run.hp).toBe(70 - 10 + 8);
     expect(end(game, begin("n_hitter", ["clipping"]), [1]).run.hp).toBe(70 - 10);
   });
@@ -678,7 +678,7 @@ describe("the doubled pool's other neutral cards", () => {
     expect([me(u).energy, handSize(u)]).toEqual([2, 4 + 1]);
   });
 
-  it("Ricochet gains 6 Block as it lands, and an Attack card that misses then applies 3 Bleeding to every enemy", () => {
+  it("Even a Miss Hurts gains 6 Block as it lands, and an Attack card that misses then applies 3 Bleeding to every enemy", () => {
     let s = play(game, begin("n_posts", ["ricochet", "n_jab", "n_jab"]), 1);
     expect([e(s).piles.habits, me(s).block, status(s, 1, "shaken")]).toEqual([[1], 6, 0]);
     s = edit(s, (c) => void (e(c).piles.hand.find((h) => h.uid === 2)!.miss = true));
@@ -689,7 +689,7 @@ describe("the doubled pool's other neutral cards", () => {
     expect([enemyHp(s, 1), status(s, 1, "bleeding"), status(s, 2, "bleeding")]).toEqual([197, 3, 3]);
   });
 
-  it("Ricochet upgraded applies 1 Shaken to every enemy as it lands, and a miss applies 1 Shaken with the 3 Bleeding", () => {
+  it("Even a Miss Hurts upgraded applies 1 Shaken to every enemy as it lands, and a miss applies 1 Shaken with the 3 Bleeding", () => {
     let u = play(game, begin("n_posts", [up("ricochet"), "n_jab"]), 1);
     expect([me(u).block, status(u, 1, "shaken"), status(u, 2, "shaken")]).toEqual([6, 1, 1]);
     u = play(game, edit(u, (c) => void (e(c).piles.hand.find((h) => h.uid === 2)!.miss = true)), 2, 1);
@@ -725,7 +725,7 @@ describe("the doubled pool's other neutral cards", () => {
     expect([enemyHp(u, 1), enemyHp(u, 2)]).toEqual([196, 196]);
   });
 
-  it("Big Score raises your spend limit by 1 for the encounter and Exhausts; upgraded, it draws 2 as well", () => {
+  it("The Sky's the Limit raises your spend limit by 1 for the encounter and Exhausts; upgraded, it draws 2 as well", () => {
     let s = play(game, begin("n_post", ["big_score", "n_lips", "n_key", "n_book", "n_book"]), 1);
     expect([spendLimit(s), widestSpend(s), e(s).piles.exhausted, me(s).energy, handSize(s)]).toEqual([3, 3, [1], 1, 4]);
     s = end(game, s);

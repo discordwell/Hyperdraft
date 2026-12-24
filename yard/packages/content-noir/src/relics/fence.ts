@@ -10,7 +10,7 @@ export const fenceRelics: readonly RelicDef[] = [
     passives: { triggers: [], statics: [{ mod: "floorRule", minSpent: 1, fits: true }] },
   },
   {
-    id: relicId("pawnbrokers_loupe"), name: "Pawnbroker's Loupe", rarity: "fence",
+    id: relicId("pawnbrokers_loupe"), name: "More to Choose From", rarity: "fence",
     passives: { triggers: [], statics: [{ mod: "economy", field: "offerSize", delta: 1 }] },
   },
   {
@@ -18,11 +18,11 @@ export const fenceRelics: readonly RelicDef[] = [
     passives: { triggers: [], statics: [{ mod: "economy", field: "studyUpgrades", delta: 1 }] },
   },
   {
-    id: relicId("wanted_poster"), name: "Wanted Poster", rarity: "fence",
+    id: relicId("wanted_poster"), name: "Still Wanted", rarity: "fence",
     passives: { triggers: [], statics: [{ mod: "economy", field: "leadLifespan", delta: 1 }] },
   },
   {
-    id: relicId("shoeshine_kit"), name: "Shoeshine Kit", rarity: "fence",
+    id: relicId("shoeshine_kit"), name: "Good as New", rarity: "fence",
     passives: { triggers: [{ on: "caseClosed", when: null, effect: [{ op: "heal", amount: 3 }] }], statics: [] },
   },
   {

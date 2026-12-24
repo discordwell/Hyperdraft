@@ -82,7 +82,7 @@ export const burstAndGone: RunExample = {
   title: "Drinking on the turn that ends the fight",
   teaches: [83],
   setup: inCase("the_ragmans_cart_act1", {
-    // Encounter v2 batch B4 (2026-12-04): Which cart asks 5, so the Typewriter lets three cards be spent on turn 1.
+    // Encounter v2 batch B4 (2026-12-04): Which cart asks 5, so the Slow Typist lets three cards be spent on turn 1.
     relics: [relicId("typewriter")],
     deck: [
       card("JabA", "jab"),

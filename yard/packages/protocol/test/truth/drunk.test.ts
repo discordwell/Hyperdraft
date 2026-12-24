@@ -130,7 +130,7 @@ describe("rule 172: the next turn's Drunk on the screen is the Drunk the next tu
     expect(drunkRead(endNow(s).events)).toBe(3);
   });
 
-  it("Smelling Salts' clear head on turn 3 is in what turn 2 says of turn 4", () => {
+  it("Sobering Salts' clear head on turn 3 is in what turn 2 says of turn 4", () => {
     const s = edit(endNow(start(noir, { case: "ninth_street_shakedown", deck: ["jab", "duck", "snoop", "duck", "jab", "duck"], relics: ["smelling_salts"] })).state, (c) => void (enc(c).player.drunk = 5));
     expect(screen(noir, s).drinking.next).toMatchObject({ drunk: 5, then: { drunk: 0 } });
     expect(drunkRead(endNow(endNow(s).state).events)).toBe(0);

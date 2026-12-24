@@ -105,7 +105,7 @@ describe("what a card counts", () => {
     expect(onCase(s) - was).toBe(2);
     expect(hp(done(play(noir, s, 4)))).toEqual([90, 90]);
   });
-  it("Private Collection gives a Block for each symbol on the case, By the Book a hit for each step left", () => {
+  it("Private Collection gives a Block for each symbol on the case, Unfinished Business a hit for each step left", () => {
     const s = play(noir, play(noir, bar(up("private_collection"), "stool_pigeon", "by_the_book"), 1), 2);
     const left = view(s).beats.flatMap((b) => b.steps).filter((x) => !x.filled).length;
     expect(100 - him(play(noir, s, 3, 1)).hp).toBe(4 * left);
@@ -133,7 +133,7 @@ describe("what goes from one to another", () => {
     const s = play(noir, bar(up("twist_the_knife")), 1, 1);
     expect([him(s).hp, him(s).statuses.bleeding]).toEqual([100 - 13 - 3, 2]);
   });
-  it("Shiner gives back twice the health a blow took, and nothing for one your Block took", () => {
+  it("Right Back at You gives back twice the health a blow took, and nothing for one your Block took", () => {
     const G = gameWith({});
     const s = edit(start(G, { case: "last_call_at_the_gilded_bell", deck: Array<string>(12).fill("jab"), relics: ["shiner"] }), (x) => { for (const e of enc(x).enemies) e.hp = e.maxHp = 100; });
     const t = end(G, s);
@@ -168,7 +168,7 @@ describe("a foot that shows more", () => {
     expect(view(bar(up("sweet_talk"))).hand[0]!.symbols).toEqual(["lips", "wild"]);
     expect(view(bar("sweet_talk")).hand[0]!.upgrade?.to.symbols).toEqual(["lips", "wild"]);
   });
-  it("Index Cards is a Hunch by itself", () => {
+  it("That Was Close is a Hunch by itself", () => {
     const s = act(noir, bar(up("index_cards")), { t: "endTurn", payload: "1" } as never);
     expect(JSON.stringify(s)).toContain('"hunch"');
   });

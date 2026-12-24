@@ -95,7 +95,7 @@ describe("rules 118 and 158: a souring lead (Big Sal's Back Office, A1-9)", () =
   });
 });
 
-describe("Wanted Poster, 'Leads stay open 1 day longer.' (V32), on soured leads", () => {
+describe("Still Wanted, 'Leads stay open 1 day longer.' (V32), on soured leads", () => {
   it("a lead that sours while it is held stays open 3 days, not 2", () => {
     const without = rest(board(5, [{ lead: A1_9, lastDay: 5 }])).state;
     const withPoster = rest(board(5, [{ lead: A1_9, lastDay: 5 }], { relics: ["wanted_poster"] })).state;

@@ -75,7 +75,7 @@ describe("rare relics", () => {
     s = end(s, [1]);
     expect(placed(s)).toEqual(["done", 0, 0]);
   });
-  it("Little Black Book: a book counts as no symbol for Theory (rule 151): one hit and one for the boot", () => {
+  it("Little Black Book: a book counts as no symbol for Hit Him with Everything (rule 151): one hit and one for the boot", () => {
     const s = play(begin("v4_post", ["theory", "f_book", "f_boot", "f_none", "f_none"], { relics: ["little_black_book"] }), 1, 1);
     expect(hp(s, 1)).toBe(192);
   });
@@ -106,13 +106,13 @@ describe("rare relics", () => {
   });
 
   // "If you played 1 or fewer cards this turn, your spend limit is 1 higher."
-  it("Typewriter: 3 spends with 0 or 1 cards played", () => {
+  it("Slow Typist: 3 spends with 0 or 1 cards played", () => {
     let s = begin("v4_post", ["f_none", "f_none"], { relics: ["typewriter"] });
     expect(spendLimit(s)).toBe(3);
     s = play(s, 1);
     expect(spendLimit(s)).toBe(3);
   });
-  it("Typewriter: the second card played takes the spend back", () => {
+  it("Slow Typist: the second card played takes the spend back", () => {
     let s = begin("v4_post", ["f_none", "f_none"], { relics: ["typewriter"] });
     s = play(play(s, 1), 2);
     expect(spendLimit(s)).toBe(2);
@@ -195,7 +195,7 @@ describe("boss relics", () => {
   });
 
   // "Gain 1 more energy each turn. Your spend limit is 1 lower."
-  it("Violin Case: 4 energy and 1 spend, every turn", () => {
+  it("Shoot First, Ask Later: 4 energy and 1 spend, every turn", () => {
     let s = begin("v4_post", [], { relics: ["violin_case"] });
     expect([energy(s), spendLimit(s)]).toEqual([4, 1]);
     s = end(s);
@@ -249,7 +249,7 @@ describe("boss relics", () => {
     expect(s.run).toMatchObject({ act: 2, day: 1, hp: 70 });
     expect(s.run.relics).toContain("float");
   });
-  it("Head Start: no heal from Shoeshine Kit's 'When you close a case, heal 3', while the case's gold still comes", () => {
+  it("Head Start: no heal from Good as New's 'When you close a case, heal 3', while the case's gold still comes", () => {
     const s = end(begin("v4_three_small", ["f_book"], { relics: ["float", "shoeshine_kit"], hp: 50 }), [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
@@ -318,11 +318,11 @@ describe("relics with part 4 vocabulary", () => {
   });
 
   // "Whenever you spend a Paired card, next turn, draw 1 card."
-  it("Marked Deck: spending a Paired card draws 6 next turn", () => {
+  it("One Card Too Many: spending a Paired card draws 6 next turn", () => {
     const s = end(begin("v4_post", ["f_lips", "f_lips", "f_none", "f_none", "f_none"], { relics: ["marked_deck"] }), [1]);
     expect(hand(s).length).toBe(6);
   });
-  it("Marked Deck: an unpaired spend draws 5", () => {
+  it("One Card Too Many: an unpaired spend draws 5", () => {
     const s = end(begin("v4_post", ["f_lips", "f_key", "f_none", "f_none", "f_none"], { relics: ["marked_deck"] }), [1]);
     expect(hand(s).length).toBe(5);
   });
@@ -417,7 +417,7 @@ describe("relics with part 4 vocabulary", () => {
   });
 
   // "Whenever a symbol you spend fits nothing, gain 2 Block."
-  it("Rabbit's Foot: a card that shows no symbol has none to lose, so no Block against the Biter's 3", () => {
+  it("Better Luck Next Time: a card that shows no symbol has none to lose, so no Block against the Biter's 3", () => {
     const s = end(begin("v4_biter", ["f_none", "f_none"], { relics: ["rabbits_foot"], hp: 70 }), [1, 2]);
     expect(s.run.hp).toBe(67);
   });
@@ -501,27 +501,27 @@ describe("relics with part 4 vocabulary", () => {
   });
 
   // "Card rewards offer 4 cards, not 3."
-  it("Pawnbroker's Loupe: 4 cards offered", () => {
+  it("More to Choose From: 4 cards offered", () => {
     const s = end(begin("v4_short", ["f_book"], { relics: ["pawnbrokers_loupe"] }), [1]);
     expect((s.screen as unknown as { queue: { options: unknown[] }[] }).queue[0]!.options.length).toBe(4);
   });
-  it("Pawnbroker's Loupe with Retainer: 3", () => {
+  it("More to Choose From with Retainer: 3", () => {
     const s = end(begin("v4_short", ["f_book"], { relics: ["pawnbrokers_loupe", "retainer"] }), [1]);
     expect((s.screen as unknown as { queue: { options: unknown[] }[] }).queue[0]!.options.length).toBe(3);
   });
 
   // "Study upgrades 3 cards, not 2." / "Leads stay open 1 day longer."
-  it("Forged Library Card and Wanted Poster read as 3 upgrades and +1 lead day", () => {
+  it("Forged Library Card and Still Wanted read as 3 upgrades and +1 lead day", () => {
     const s = begin("v4_post", [], { relics: ["forged_library_card", "wanted_poster"] });
     expect(economyValue(G, s.run, "studyUpgrades")).toBe(3);
   });
 
   // "When you close a case, heal 3."
-  it("Shoeshine Kit: closing a case heals 5 + 3", () => {
+  it("Good as New: closing a case heals 5 + 3", () => {
     const s = end(begin("v4_short", ["f_book"], { relics: ["shoeshine_kit"], hp: 50 }), [1]);
     expect(s.run.hp).toBe(58);
   });
-  it("Shoeshine Kit: no heal on a lost encounter (the run is over)", () => {
+  it("Good as New: no heal on a lost encounter (the run is over)", () => {
     const s = end(begin("v4_biter", [], { relics: ["shoeshine_kit"], hp: 3 }));
     expect(s.screen.screen).toBe("over");
   });

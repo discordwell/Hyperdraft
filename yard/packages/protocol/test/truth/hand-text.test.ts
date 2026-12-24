@@ -33,14 +33,14 @@ function playOut(s: GameState, uid: number, target: number | null, game = noir) 
 }
 
 describe("hand card numbers", () => {
-  it("Theory counts the other cards' symbols, not its own book: it shows 4 hits and deals 4, on the observation and the text screen", () => {
+  it("Hit Him with Everything counts the other cards' symbols, not its own book: it shows 4 hits and deals 4, on the observation and the text screen", () => {
     const s = begin(["theory", "jab", "snoop", "duck", "jab"]);
     expect(textOf(s, 1)).toBe("Deal 4 damage 4 times (once, and again for each different symbol among the other cards in your hand).");
-    expect(renderObservation(observe(noir, s))).toContain("Theory #1 (1) [boot, book]: Deal 4 damage 4 times (once,");
+    expect(renderObservation(observe(noir, s))).toContain("Hit Him with Everything #1 (1) [boot, book]: Deal 4 damage 4 times (once,");
     expect(playOut(s, 1, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([4, 4, 4, 4]);
   });
 
-  it("a Paired Pass the Hat does not count itself among the Paired cards in your hand", () => {
+  it("a Paired Safe Among Friends does not count itself among the Paired cards in your hand", () => {
     const s = begin(["jab", "pass_the_hat", "duck", "snoop", "jab"]);
     expect(screen(noir, s).hand.find((h) => h.uid === 2)?.paired).toBe(true);
     expect(textOf(s, 2)).toBe("Gain 8 Block (4, plus 4 for each Paired card in your hand).");
@@ -58,7 +58,7 @@ describe("hand card numbers", () => {
     expect(textOf(s, 1)).toBe("Scry 3. Apply 1 Shaken to all enemies for each different symbol in your window.");
   });
 
-  it("Clear Your Head's energy follows its own Exhaust choice, so the screen prints the rule", () => {
+  it("Second Wind's energy follows its own Exhaust choice, so the screen prints the rule", () => {
     const s = begin(["clear_your_head", "jab", "duck", "snoop", "jab", "duck"]);
     expect(textOf(s, 1)).not.toMatch(/Gain \d+ energy\./);
     expect(textOf(s, 1)).toContain("Gain 1 energy for each card Exhausted this case.");
