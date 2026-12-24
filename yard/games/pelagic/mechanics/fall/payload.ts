@@ -11,9 +11,9 @@ import { fallOf } from "../state.ts";
 import type { FallPayload, FallState, Follower, KinBlock, Order, OrderKind, StrikeRef } from "../types.ts";
 import { inPlace, parsePayload, payloadText } from "../types.ts";
 import type { ShownStrike } from "./block.ts";
-import { canStillGuard, darkStrikes, kinBlocks, shownStrikes, standingThen, strikesOn, throughLoss } from "./block.ts";
+import { canStillGuard, darkStrikes, kinBlocks, shownStrikes, standingThen, strikesOn, throughLoss, wholeStrikes } from "./block.ts";
 import { cardByUid, idOf } from "./data.ts";
-import { byId, eatsNothing, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, strikesOf, theHunter } from "./floor.ts";
+import { byId, eatsNothing, foeRead, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, strikesOf, theHunter } from "./floor.ts";
 import { handExtra } from "./hand.ts";
 import type { FallView } from "./observe.ts";
 import { ownAsleep, ownGoesAt, ownHeeds, ownSends } from "./own.ts";
@@ -94,6 +94,17 @@ export function handThen(es: EncSim, s: FallState, orders: readonly Order[]): Ha
 
 const stonesWait = (s: FallState): boolean => s.stones.n > 0 && s.stones.colours === null;
 
+/** Why a Dazzle cannot lie where she puts it, or null. The strikes of a hunter that heeds her orders come and go with them: any may be named. */
+function lightProblem(es: EncSim, s: FallState, light: readonly StrikeRef[], shown: readonly ShownStrike[]): string | null {
+  if (light.length === 0) return null;
+  const hunter = theHunter(es);
+  const n = hunter === null ? 0 : foeRead(s, hunter).dazzled;
+  if (light.length > n) return n === 0 ? "The hunter is not Dazzled." : `Only ${n === 1 ? "one of its strikes is" : `${n} of its strikes are`} halved.`;
+  if (new Set(light).size !== light.length) return "A strike is halved once.";
+  const none = light.find((ref) => !ownHeeds(es, s) && !shown.some((x) => x.ref === ref && x.hidden !== true));
+  return none === undefined ? null : `The hunter shows no such strike to halve.`;
+}
+
 function problemOf(es: EncSim, payload: string): string | null {
   const p = parsePayload(payload);
   if ("refused" in p) return p.refused;
@@ -106,6 +117,8 @@ function problemOf(es: EncSim, payload: string): string | null {
     if (why !== null) return why;
     if (o.kind === "e" && s.fall <= 0) return "There is no food to eat.";
   }
+  const dim = lightProblem(es, s, p.light ?? [], shown);
+  if (dim !== null) return dim;
   if (p.spend.length === 0) return null;
   if (new Set(p.spend).size !== p.spend.length) return "A card is named twice to give up.";
   const held = new Set<number | null>(es.enc.piles.hand.map((h) => h.uid as number));
@@ -130,7 +143,8 @@ function readFloor(es: EncSim, s: FallState): Floor {
     s,
     ready: can,
     rest: all.filter((f) => !can.includes(f) && (!f.tapped || canStillGuard(es, s, f))),
-    strikes: worstFirst(shownStrikes(es)),
+    // A guard goes before the worst as it is, and what is halved is then one that no guard stops.
+    strikes: worstFirst(wholeStrikes(es, s)),
   };
 }
 /** The strikes a guard can stand before, the worst first. A dark strike has no number: it is guarded as if it were the worst. */
@@ -319,7 +333,8 @@ function growOf(es: EncSim, payload: string): readonly string[] {
   const p = parsePayload(payload);
   const s = fallOf(es);
   if ("refused" in p || s === null || problemOf(es, payload) !== null) return [];
-  const refs = [...new Set(strikesOn(es, s, p.orders).flatMap((x) => darkStrikes(es, x)).map((x) => x.ref))];
+  const strikes = ownHeeds(es, s) ? strikesOn(es, s, p.orders, p.light) : shownStrikes(es, p.light);
+  const refs = [...new Set(strikes.flatMap((x) => darkStrikes(es, x)).map((x) => x.ref))];
   const parts = partsOf(es, s).map((e) => e.uid as number);
   const more: Order[] = [];
   for (const f of floorOf(s)) {
@@ -329,7 +344,10 @@ function growOf(es: EncSim, payload: string): readonly string[] {
     // Of a hunter of several bodies: at another of them.
     for (const o of [now ?? order(f, "s")]) if (o.kind === "s") more.push(...parts.filter((at) => at !== o.at).map((at) => ({ ...o, at })));
   }
-  return legal(es, more.map((o) => payloadText({ ...p, orders: asJoined(s, [...p.orders.filter((x) => x.follower !== o.follower), o]) }))).filter((t) => t !== payload);
+  // A Dazzle she has not placed yet, on each of the strikes.
+  const hunter = theHunter(es);
+  const lights = hunter === null || foeRead(s, hunter).dazzled <= (p.light?.length ?? 0) ? [] : strikes.flatMap((x) => (typeof x.ref !== "string" || x.hidden === true || p.light?.includes(x.ref) === true ? [] : [[...(p.light ?? []), x.ref]]));
+  return legal(es, [...more.map((o) => payloadText({ ...p, orders: asJoined(s, [...p.orders.filter((x) => x.follower !== o.follower), o]) })), ...lights.map((light) => payloadText({ ...p, light }))]).filter((t) => t !== payload);
 }
 
 // ---- its words, and reading them ------------------------------------------------------------------------------------------------------
@@ -377,6 +395,7 @@ function nameOf(payload: string, card: (uid: CardUid) => string, fight?: EncSim)
     return `${each} ${VERB[o.kind][n]}${o.at === undefined ? "" : ` at ${fight === undefined ? `foe ${o.at}` : foeName(o.at, fight)}`}${guards}`;
   });
   const parts = [orders.length === 0 ? "all wait" : orders.join(", ")];
+  if (p.light !== undefined) parts.push(`halve ${p.light.map((ref) => strikeName(ref, fight)).join(", ")}`);
   if (p.spend.length > 0) parts.push(`give up ${p.spend.map((uid) => card(uid as CardUid)).join(", ")}`);
   return `End turn: ${parts.join("; ")}`;
 }
@@ -438,7 +457,18 @@ function readNamed(text: string, card: (named: string) => CardUid | null, at: Sh
   }
   if (named.length > 0) return null;
   const spend: number[] = [];
+  const light: StrikeRef[] = [];
   for (const part of rest) {
+    const dim = /^halve (.+)$/i.exec(part);
+    if (dim !== null) {
+      for (const named of dim[1]!.split(",").map((x) => x.trim())) {
+        const ref = readStrike(named, at);
+        if (ref === null || typeof ref === "number") return { refused: `"${named}" is not a strike of the hunter's to halve.` };
+        if (typeof ref === "object") return ref;
+        light.push(ref);
+      }
+      continue;
+    }
     const sp = /^give up (.+)$/i.exec(part);
     if (sp === null) return null;
     for (const named of sp[1]!.split(",").map((x) => x.trim())) {
@@ -447,7 +477,7 @@ function readNamed(text: string, card: (named: string) => CardUid | null, at: Sh
       spend.push(uid as number);
     }
   }
-  return { orders, spend };
+  return { orders, ...(light.length > 0 ? { light } : {}), spend };
 }
 
 function readTyped(typed: string, card: (named: string) => CardUid | null, view?: Json): string | { readonly refused: string } | null {

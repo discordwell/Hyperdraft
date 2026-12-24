@@ -226,7 +226,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("turn-end", "When you end your turn, eaters eat, strikers strike in the order you sent them, and what says as your turn ends happens."),
     rule("mana-gone", "Mana you did not spend is gone as your turn ends."),
     rule("hand-limit", `You keep ${cards(t.hand.limit)} from one turn to the next, ${numberWord(t.hand.late)} from Act ${t.hand.lateAct}.`),
-    rule("full-floor", "A follower can join a full floor. It does what it does as it joins, and then one sinks to make room, even if it has just joined: a ghost or a fry that has not grown, or else your smallest. A card let go on one of yours takes that one's place."),
+    rule("full-floor", "When every place on your floor is taken, a follower from your hand, or a ghost from your ink, takes the place of one of yours: you say whose. It does what it does as it joins, and then that one sinks. One that joins by itself takes the place of a ghost or a fry that has not grown, or else of your smallest, and that may be itself."),
     // Mana.
     rule("source", `You lay ${numberWord(t.lays.first)} sources on turn 1 and ${numberWord(t.lays.later)} on each later turn. A source gives one mana of its colour at once, unless its card says otherwise, and one as each later turn starts.`),
     rule("cost", "Only mana of a colour pays that colour's part of a cost, and any mana pays the rest: first of the colour your other cards ask for least. What makes a card cheaper takes the part any mana pays off first. When a cost of two colours loses one of them, any mana pays the rest."),
@@ -255,7 +255,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("copy", "A copy has everything the creature has but its card, so off the floor it is gone."),
     // Marks.
     rule("stung", "A creature that is Stung N takes N, and then N falls by 1, so that Stung 3 takes 3, then 2, then 1: yours as your turn starts, the foes' as the hunt's turn starts. A second Sting adds to the first, and no guard stops it."),
-    rule("dazzled", "A Dazzled kin does nothing and blocks nothing this round. Each time you Dazzle the hunter, one more of its strikes this round does half, rounded down. Dazzle it twice, and its next two are."),
+    rule("dazzled", "A Dazzled kin does nothing and blocks nothing this round. Each time you Dazzle the hunter, one more of its strikes this round does half, rounded down: you say which."),
     // Ink.
     rule("ink", "Once a turn you can give Maren cards from your hand, and each does what its colour does. The first ink of a fight takes one card, the second two, and so on. The cards go to your spent pile, and it costs nothing else."),
     rule("ink-glow", "A Glow card in the ink flashes: every foe is Dazzled."),

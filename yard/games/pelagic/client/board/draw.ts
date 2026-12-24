@@ -33,6 +33,7 @@ import { eightNow } from "./arms.ts";
 import { isAway, outOf, sentFigure } from "./blows.ts";
 import { paintBlows, soreness } from "./skin-blows.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
+import { paintSix } from "./skin-places.ts";
 import { paintSparksOver, paintSparksUnder, paintSparksWater } from "./skin-sparks.ts";
 import { paintWorksOver, paintWorksUnder, simmering, worksFigures } from "./skin-works.ts";
 import { STANDS, heightOf, sizeOf } from "./numbers.ts";
@@ -214,6 +215,7 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
   sign(g, "wait", m.wait.x, m.wait.y - m.wait.ry + 26, 21, show("w", 0.62), clock);
   sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show("bed", 0.66), clock);
 
+  paintSix(g, s, act);
   paintOwnUnder(g, s, act);
   paintBottomWater(g, s);
   if (b.hunter?.fate?.word === "clasp") paintHeld(g, s, act);

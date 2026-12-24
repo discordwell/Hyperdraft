@@ -65,8 +65,8 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ],
   // Once a turn, when a follower finds no room on your floor, draw a card.
   "full-net": [
-    [{ floor: ["rockfish", "rockfish", "rockfish", "wreckfish", "wreckfish", "grouper"], hand: ["goatfish", "nip"], deck: ["scraps", "nip"] }, (w) => w.cast("goatfish"), { hand: ["nip", "scraps"] }],
-    [{ floor: six, hand: ["krill", "krill"], deck: ["nip", "scraps"] }, (w) => w.cast("krill").cast("krill"), { hand: ["nip"] }],
+    [{ floor: ["rockfish", "rockfish", "rockfish", "wreckfish", "wreckfish", "grouper"], hand: ["goatfish", "nip"], deck: ["scraps", "nip"] }, (w) => w.cast("goatfish", { on: "rockfish" }), { hand: ["nip", "scraps"] }],
+    [{ floor: six, hand: ["krill", "krill"], deck: ["nip", "scraps"] }, (w) => w.cast("krill", { on: "moray" }).cast("krill", { on: "krill" }), { hand: ["nip"] }],
   ],
   // Your biggest follower has Shoal. Shoal gives +2 for each other striker, not +1.
   "lantern-shard": [

@@ -152,9 +152,9 @@ export function tagOf(b: Pick<Board, "hunter" | "lanes">, m: Measure, w: LaneWay
   return { x: at.x, y: at.y, fade: now !== null && (now.done || now.came >= now.stop) ? 0 : 1 };
 }
 
-/** What the marks beside a strike's number are. */
+/** What the marks beside a strike's number are, the Dazzle that lies on it first. */
 const FLAG: Readonly<Record<string, GlyphName>> = { through: "through", beckon: "beckon", gape: "gape", sword: "sword" };
-export const marksOf = (lane: LaneWay["lane"]): readonly GlyphName[] => lane.flags.flatMap((f) => FLAG[f.split(":")[0]!] ?? []);
+export const marksOf = (lane: LaneWay["lane"]): readonly GlyphName[] => [...(lane.lit ? ["dazzled" as const] : []), ...lane.flags.flatMap((f) => FLAG[f.split(":")[0]!] ?? [])];
 /** Whether a strike says its number on its way: the hunter's own, and what its kin's numbers do not say. */
 export const tagged = (b: Pick<Board, "kin">, lane: LaneWay["lane"]): boolean => {
   const kin = b.kin.find((x) => x.uid === lane.foe);

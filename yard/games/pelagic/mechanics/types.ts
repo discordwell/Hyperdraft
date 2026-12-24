@@ -85,7 +85,7 @@ export type Keepsake = { readonly rule: readonly string[]; readonly text: string
 //
 //   play.how        [WAY;]THING.THING…     WAY: `young` (cast for 1, to be grown), `on=f3` (a guest, aboard follower 3)
 //   act             act:f4[>e2][:THING.THING…]  follower 4's own Act, at foe 2
-//   ink             ink:c12.c15h…          cards of the hand; one of no colour is followed by the colour she picks, g d h
+//   ink             ink:c12.c15h…[;in=f3.f4]  cards of the hand; one of no colour is followed by the colour she picks, g d h; `in`: whose places the ghosts take that find none free
 //   stones          stones:glow.heat       turn 1 of a fight, before anything else: her mana stones' colours
 //   THING           f<follower id>, c<card uid> (hand or spent pile), s<a laid source's card uid>
 //
@@ -93,12 +93,16 @@ export type Keepsake = { readonly rule: readonly string[]; readonly text: string
 
 export type Way = { readonly way: "whole" } | { readonly way: "young" } | { readonly way: "guest"; readonly host: number };
 export type Thing = { readonly t: "f" | "c" | "s"; readonly id: number };
-/** `place`: the follower whose place it takes on a full floor; without one a ghost, a fry or the smallest goes. */
-export type How = { readonly way: Way; readonly things: readonly Thing[]; readonly place?: number };
+/**
+ * `place`: the follower whose place it takes on a full floor, where it must name one. `least`: whoever makes room for one
+ * that comes by itself goes, as every play had it before she was asked (2026-12-24): only a play kept from then says so
+ * (client/earlier.ts), and nothing lists it.
+ */
+export type How = { readonly way: Way; readonly things: readonly Thing[]; readonly place?: number; readonly least?: true };
 export type FallAct =
   | { readonly act: "act"; readonly follower: number; readonly target: number | null; readonly things: readonly Thing[] }
   | { readonly act: "rise"; readonly follower: number }
-  | { readonly act: "ink"; readonly cards: readonly { readonly card: number; readonly colour?: Colour }[] }
+  | { readonly act: "ink"; readonly cards: readonly { readonly card: number; readonly colour?: Colour }[]; readonly places?: readonly number[]; readonly least?: true }
   | { readonly act: "stones"; readonly colours: readonly Colour[] };
 
 // ---- events, their causes and the ledger -------------------------------------------------------------------------------
@@ -252,6 +256,8 @@ export type FallState = {
   kitWaiting: string[];
   /** The orders of the last END TURN: each guard stands against the strike it names in the hunt's turn after it. */
   orders: Order[];
+  /** In the hunt's turn: the strikes of the hunter's that a Dazzle lies on. */
+  lit?: StrikeRef[];
   /** A hit took her health this fight. */
   touched: boolean;
   hpAtHit: number;
@@ -277,8 +283,14 @@ export type Order = { readonly follower: number; readonly kind: OrderKind; reado
 /** Why a kin blocks a striker, in the order it looks: it kills and lives; it lives; both die; it saves the hunter. `held`: the hunter holds it out before that one (`carries`). */
 export type BlockWhy = "kills" | "lives" | "trades" | "saves" | "held";
 export type KinBlock = { readonly kin: number; readonly striker: number; readonly why: BlockWhy };
-/** `<id>:<s|g|e|w>[@<part>][><strike>]` joined by commas, then `;spend:<uid>.<uid>` (the cards given up at the hand's limit). */
-export type FallPayload = { readonly orders: readonly Order[]; readonly spend: readonly number[] };
+/**
+ * `<id>:<s|g|e|w>[@<part>][><strike>]` joined by commas, then `;light:<strike>.<strike>` (the hunter's strikes she has put a Dazzle on:
+ * block.ts `lightsOn`), then `;spend:<uid>.<uid>` (the cards given up at the hand's limit).
+ */
+export type FallPayload = { readonly orders: readonly Order[]; readonly light?: readonly StrikeRef[]; readonly spend: readonly number[] };
+
+/** Which of the hunter's strikes of the round it is, from 0. */
+export const strikeNth = (ref: StrikeRef): number => (typeof ref === "string" ? Number(ref.slice(1) || 1) - 1 : -1);
 
 /** Whether two of hers do one thing one after another, so that who was told first is heard: both strike, both eat, or both guard against one strike. */
 const inTurn = (a: Order, b: Order): boolean => (a.kind === b.kind && (a.kind === "s" || a.kind === "e")) || (a.guards !== undefined && a.guards === b.guards);
@@ -301,12 +313,16 @@ export function inPlace(orders: readonly Order[]): readonly Order[] {
   return out;
 }
 
-/** The payload as a string, in the one order `parsePayload` reads: the orders (`inPlace`), then the cards given up. */
+/** The hunter's strikes she has put a Dazzle on, written the one way. */
+export const lightText = (on: readonly StrikeRef[]): string => [...on].sort((a, b) => strikeNth(a) - strikeNth(b)).join(".");
+
+/** The payload as a string, in the one order `parsePayload` reads: the orders (`inPlace`), the lights by their strikes, then the cards given up. */
 export function payloadText(p: FallPayload): string {
   const orders = inPlace(p.orders)
     .map((o) => `${o.follower}:${o.kind}${o.at === undefined ? "" : `@${o.at}`}${o.guards === undefined ? "" : `>${o.guards}`}`)
     .join(",");
-  return `${orders}${p.spend.length > 0 ? `;spend:${p.spend.join(".")}` : ""}`;
+  const light = lightText(p.light ?? []);
+  return `${orders}${light === "" ? "" : `;light:${light}`}${p.spend.length > 0 ? `;spend:${p.spend.join(".")}` : ""}`;
 }
 
 /** The payload a string names, or why it names none (in words the text game can show). Order of the parts is free. */
@@ -324,12 +340,20 @@ export function parsePayload(s: string): FallPayload | { readonly refused: strin
     orders.push({ follower: Number(m[1]), kind, ...(m[3] === undefined ? {} : { at: Number(m[3]) }), ...(guards === undefined ? {} : { guards }) });
   }
   let spend: number[] = [];
+  let light: StrikeRef[] = [];
   for (const f of flags.map((x) => x.trim()).filter((x) => x !== "")) {
+    if (f.startsWith("light:")) {
+      const refs = f.slice(6).split(".").filter((x) => x !== "");
+      const wrong = refs.find((x) => !/^h\d*$/.test(x));
+      if (wrong !== undefined) return { refused: `"${wrong}" is no strike of the hunter's to put a Dazzle on` };
+      light = refs as StrikeRef[];
+      continue;
+    }
     if (!f.startsWith("spend:")) return { refused: `"${f}" is not spend` };
     spend = f.slice(6).split(".").filter((x) => x !== "").map(Number);
   }
   if (spend.some((n) => !Number.isInteger(n) || n < 0)) return { refused: "spend names cards by their numbers" };
-  return { orders, spend };
+  return { orders, ...(light.length > 0 ? { light } : {}), spend };
 }
 
 // ---- the hunt: `mech.fall` on a foe and on a case ----------------------------------------------------------------------

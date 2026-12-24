@@ -37,7 +37,7 @@ const COLOUR_MARK = 18, APART = 2;
  * follower's numbers, from `most` down to `least`. In two rows it pushed the name down and the picture was a slit on the dearest
  * cards (a third measuring, 2026-12-24). `digit`, `or`: how wide its number's digits and the word before its other price stand.
  */
-const ROW = { from: 136, most: 21, least: 14, digit: 10, or: 20, gap: 3 } as const;
+const ROW = { from: 104, most: 21, least: 14, digit: 10, or: 20, gap: 3 } as const;
 /** The size of the pearls of a price in one row on a card `w` px wide; null where the card has no room for such a row. */
 function rowMark(w: number, head: CardHead, colours: number): number | null {
   if (w < ROW.from) return null;
@@ -136,26 +136,21 @@ function band(face: CardFace, small?: boolean, at?: SlotAt) {
 }
 
 /**
- * A desk's card large enough to be read has its price, its name and its picture where every other has them, and its picture as
- * tall as any of its row: what six lines of words of 16 px leave (the lead, 2026-12-24, of the dearest cards: "a price in two rows
- * pushes the name down and squeezes the picture to a slit"). A longer text is drawn smaller; one with nothing to pay keeps the
- * price's row free. The shell fits the words to the picture it finds (ui/card/Card.tsx `fitText`), and tries a name at steps it
- * numbers, of which only the largest two were for a card's whole width: these are drawn in their places, on one line down to 14 px, then on two.
+ * On a desk's card large enough to be read the name stands beside the price where both have room, else on a row of its own under
+ * it, and the picture has all that the words leave (ui/card/Card.tsx `fitText`). Regression (2026-12-24): so that the dearest cards
+ * would not have a slit for a picture, every card had two rows and a picture of 56 px, less than half of what it had been.
+ * The shell tries a name at steps it numbers (its ui/card/name.ts `phoneNameSteps`): 0 to 2 beside the price, 3 to 8 under it.
+ * It has none of 16 px on two lines, and none of 16 beside the price: these are drawn so, the last at 14 for one long word.
  */
-const LEVEL = `
+const HEAD = `
 [data-form="desk"] [data-card]:has(> div > .card-bar) { container: pg-card / size; }
 @container pg-card (min-width: ${ROW.from}px) and (min-height: 200px) {
   div:has(> .card-bar) { gap: 1px !important; }
-  .card-bar { flex-wrap: wrap; align-content: flex-end; gap: 0 !important; min-height: 47px !important; padding-right: 4px !important; }
-  .card-bar > .display:last-child { flex: 1 1 100% !important; margin: -1px 0 -2px; }
-  .card-window { height: clamp(44px, 100cqh - 178px - max(0px, 154px - 100cqw), 50cqw - 7px) !important; margin-bottom: 4px !important; }
-  [data-fit-name='1'] { font-size: 16px; }
-  :is([data-fit-name='2'], [data-fit-name='3'], [data-fit-name='4']) { font-size: 16px; letter-spacing: 0 !important; white-space: nowrap !important; }
-  [data-fit-name='3'] { font-size: 15px; }
-  [data-fit-name='4'] { font-size: 14px; }
-  [data-fit-name='5'] { font-size: 14px; letter-spacing: -0.05em !important; white-space: nowrap !important; }
-  :is([data-fit-name='6'], [data-fit-name='7']) { font-size: 16px; letter-spacing: 0 !important; white-space: normal !important; }
-  [data-fit-name='8'] { font-size: 14px; letter-spacing: -0.08em !important; white-space: normal !important; }
+  :is([data-fit-name='1'], [data-fit-name='2']) { font-size: 16px; }
+  [data-fit-name='1'] { letter-spacing: inherit !important; }
+  :is([data-fit-name='2'], [data-fit-name='7']) { letter-spacing: 0 !important; }
+  :is([data-fit-name='7'], [data-fit-name='8']) { white-space: normal !important; }
+  [data-fit-name='8'] { font-size: 14px; letter-spacing: -0.08em !important; }
 }
 `;
 
@@ -171,7 +166,7 @@ const SHEET = `
 [data-form] :is(input, select, textarea) { font-family: inherit; }
 [data-form="desk"] :is([data-tip-hold-key], [data-tip-hold-mouse], [data-upgrades] > .small) { font-size: var(--fs-sm) !important; }
 [data-form="desk"] [data-hand-card] [data-fit-name='9'] { font-size: 13px; letter-spacing: -0.07em !important; }
-${LEVEL}`;
+${HEAD}`;
 
 const panel = { fill: p.ink, text: p.paper, frame: p.glow };
 const mat: Skin = {

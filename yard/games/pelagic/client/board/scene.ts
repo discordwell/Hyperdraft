@@ -373,6 +373,9 @@ export class Scene {
   /** Mana comes from there, or, null, out of the card let go (live.ts). */
   springs: (p: Pt | null) => void = () => {};
   enterFrom: (Pt & { readonly uid?: number }) | null = null;
+  /** Whether one that comes has to be told whose place it takes (hand.tsx, whose.tsx), and when the open water last refused one for that: her six places answer (skin-places.ts). */
+  calls = false;
+  refused = -9;
   /** A source sets out for its place over the cup, which is the page's to show (live.ts `lays`). */
   lays: (to: string, secs: number) => void = () => {};
   /** The cards in her arms go into her ink (`uid:colours`, by +), which is the page's to show too (live.ts `wrings`). */
