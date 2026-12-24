@@ -648,12 +648,11 @@ describe("words a newcomer has been shown", () => {
   // nothing of the three snaps that cost the 18.
   it("speaks of the noise by digging, and of the forge's raise as a person would", () => {
     const n = engine.observe(firstFight()).turn!.noise!;
-    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig fills a wave toward it, and so does the noise of some cards. The third from now wakes it, with 16 health." });
-    expect(sleeperWords({ ...n, heard: 2 }).line).toContain("The next wakes it, with 16 health.");
+    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "3 more waves wake it: 16 health. Digging and noise make waves." });
+    expect(sleeperWords({ ...n, heard: 2 }).line).toContain("1 more wave wakes it: 16 health.");
     // Where it takes more than one, and once one of them is full.
-    expect(sleeperWords({ ...n, wakesAt: 3 }).line).toBe("Each ore you dig fills a third of a wave toward it, and so does the noise of some cards. Each full wave stirs it, and the third from now wakes it, with 16 health.");
-    expect(sleeperWords({ ...n, wakesAt: 3, marks: 1 })).toMatchObject({ title: "Starving Wolf, stirring", line: expect.stringContaining("the second from now wakes it") });
-    expect(sleeperWords({ ...n, wakesAt: 5 }).line).toContain("the fifth from now wakes it");
+    expect(sleeperWords({ ...n, wakesAt: 3, next: { ...n.next!, hp: 61, rise: 4 } }).line).toBe("3 more waves wake it: 61 health, each hit 4 harder. Digging and noise make waves.");
+    expect(sleeperWords({ ...n, wakesAt: 3, marks: 1 })).toMatchObject({ title: "Starving Wolf, stirring", line: expect.stringContaining("2 more waves wake it") });
     // Once it is up, no next one is promised.
     expect(sleeperWords({ ...n, next: null })).toEqual({ title: "An empty hollow", line: "What slept here is up. No more noise wakes anything in this fight." });
     const forge = readFileSync(new URL("../views.tsx", import.meta.url), "utf8");
@@ -1371,11 +1370,13 @@ describe("what the Work as laid does to who sleeps by the seam", () => {
   };
   const DIG = [["Mattock", 2]] as const;
   const saysOf = (s: DelveState) => [.../data-den-does="(\w+)"/.exec(render(s)) ?? []][1];
-  it("sleeps, stirs or wakes: a word on his hollow, and none with nothing laid", () => {
+  it("sleeps, stirs or wakes: his hover says it, no word on his hollow does, and nothing with nothing laid", () => {
     // A stone Mattock digs 4 ore, which is one mark: it wakes him in Act 1 and stirs him in Act 2.
     expect([saysOf(at(1, 0, DIG)), saysOf(at(2, 0, DIG)), saysOf(at(2, 0, [["Swing Through", 1]])), saysOf(at(2, 0, []))]).toEqual(["wakes", "stirs", "sleeps", undefined]);
     const page = render(at(2, 0, DIG));
-    expect(page).toContain("This Work stirs it. It turns over and sleeps on. Twice more, and it wakes with ");
+    expect(page).toContain("This Work stirs it. It turns over and sleeps on. 2 more waves wake it: ");
+    expect(page).not.toMatch(/>Stirs</);
+    expect(render(at(2, 0, [["Swing Through", 1]]))).toContain("This Work lets it sleep. ");
     const r = engine.step(at(2, 0, DIG), KEY.work);
     if (!r.ok) throw new Error("the Work was refused");
     const n = engine.observe(r.state).turn!.noise!;
@@ -1391,7 +1392,7 @@ describe("what the Work as laid does to who sleeps by the seam", () => {
     s = r.state;
     const n = engine.observe(s).turn!.noise!;
     expect([n.level, n.marks, n.wakesAt, n.next?.level]).toEqual([1, 0, 1, 2]);
-    expect(render(s)).toContain("The second from now wakes it");
+    expect(render(s)).toContain("2 more waves wake it");
     // The last noise short of a wave says that it sleeps on.
     expect(saysOf(held(at(2, 0, [["Swing Through", 1]])))).toBe("sleeps");
   });
