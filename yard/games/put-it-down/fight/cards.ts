@@ -114,8 +114,9 @@ export type By = "his" | "hers" | "both";
 /** `gone`: no page offers, sells or tells of it any more, but whoever has one in a run goes on playing it: its rarity is one that is not offered. */
 export type Key = Card & { readonly by: By; readonly stays?: true; readonly gone?: true };
 type Up = { readonly cost?: number; readonly does?: Does };
-const key = (rarity: Card["rarity"], build: string, by: By, cost: number, does: Does, up: Up, more: { readonly stays?: true; readonly gone?: true } = {}): Key => ({ rarity, build, by, cost, does, up: [up], ...more });
-const once = { stays: true } as const, gone = { gone: true } as const;
+const key = (rarity: Card["rarity"], build: string, by: By, cost: number, does: Does, up: Up, more: { readonly stays?: true; readonly gone?: true; readonly single?: true } = {}): Key => ({ rarity, build, by, cost, does, up: [up], ...more });
+/** `one`: it holds or it does not, and a second one lies grey. */
+const once = { stays: true } as const, one = { stays: true, single: true } as const, gone = { gone: true } as const;
 
 /**
  * The first ten, and then the ways to win: `rock`, there and back, the same people again and again; `crates`, what rolls through all of them; `music`,
@@ -155,9 +156,9 @@ export const CARDS: Readonly<Record<string, Key>> = {
   inyougo: key("uncommon", "seat", "hers", 1, [{ v: "inside", n: 12 }], { does: [{ v: "inside", n: 18 }] }),
   // Written as the middle seat alone and three times. Whoever has fallen gets on at an end again, and a Shove takes him from there to the seat beside it: by a count of 300 whole
   // runs with keys taken by chance 43 of 100 were won with it in the deck and 63 without. As it is now 57 and 63 (12-24).
-  bestseat: key("uncommon", "seat", "his", 1, [{ v: "seat", n: 2 }], { cost: 0, does: [{ v: "seat", n: 2 }] }, once),
+  bestseat: key("uncommon", "seat", "his", 1, [{ v: "seat", n: 2 }], { cost: 0, does: [{ v: "seat", n: 2 }] }, one),
 
-  near: key("rare", "one", "hers", 0, [{ v: "slick" }], { does: [{ v: "slick" }, { v: "draw", n: 1 }] }, once),
+  near: key("rare", "one", "hers", 0, [{ v: "slick" }], { does: [{ v: "slick" }, { v: "draw", n: 1 }] }, one),
 
   heave: key("common", "one", "his", 1, [{ v: "full", e: 0 }], { does: [{ v: "full", e: 0 }, { v: "soap", n: 2 }] }),
   hoist: key("common", "one", "hers", 1, [{ v: "full", e: 1 }, { v: "draw", n: 1 }], { does: [{ v: "full", e: 1 }, { v: "draw", n: 2 }] }),

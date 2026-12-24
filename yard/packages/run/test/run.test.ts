@@ -184,6 +184,20 @@ test("offers show a build the deck has least of, and where the Book leans, the o
   expect(shown(undefined, ["spear"])).toEqual(["blade"]);
 });
 
+test("of a card that is `single` no second one is offered or sold", () => {
+  const book: Book = { ...least.book, cards: { ...least.book.cards, sword: { ...least.book.cards["sword"]!, single: true } } };
+  const shown = (of: Book, seed: number): boolean => {
+    let twice = false;
+    wander(runOf(of), seed, ({ asks, deck, place }) => {
+      const there = [...asks.flatMap((a) => (a.ask === "offer" ? (a.cards ?? []) : [])), ...(place.at === "shop" ? place.shelf.cards : [])];
+      if (deck.some((c) => c.id === "sword") && there.some((c) => c.id === "sword")) twice = true;
+    });
+    return twice;
+  };
+  expect(seeds(40).some((seed) => shown(least.book, seed))).toBe(true);
+  expect(seeds(40).some((seed) => shown(book, seed))).toBe(false);
+});
+
 test("a map lays what its weights ask for where no promise speaks, from the row it may, and `mostly` holds it to one kind", () => {
   const of = { rows: 6, ends: [2], wide: [2, 3], whole: { 0: "fight" }, others: { fight: { weight: 1 }, rest: { weight: 1 }, hard: { weight: 8, from: 2 } } } as const;
   const laid = (map: Book["map"], kind: string) => seeds(100).flatMap((seed) => map.draw(die(newDice(seed), "map"), 1).stops).filter((x) => x.kind === kind && x.row > 0);
