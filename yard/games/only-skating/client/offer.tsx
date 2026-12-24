@@ -422,7 +422,7 @@ export function WalkOn(props: { readonly k: ActionKey; readonly row: boolean }) 
   // T7 r5 p1 (first-timer 9): it said nothing of what else stood on the page, and the stash's Leave stood beside it.
   const tip = useTip({ title: "Walk on", line: "Turn their blessings down. You owe nothing for it, and the rest of this page stays." });
   return (
-    <ActionButton actionKey={props.k} tip={tip} control="walk-on" moveOn="walk" style={{ alignSelf: props.row ? "center" : "stretch", ...(props.row ? { flex: "none" } : {}), marginLeft: props.row ? 12 : 0, minWidth: props.row ? WALK_W : 0, textTransform: "none" }}>
+    <ActionButton actionKey={props.k} tip={tip} control="walk-on" moveOn="walk" style={{ alignSelf: props.row ? "center" : "stretch", ...(props.row ? { flex: "none" } : {}), marginLeft: props.row ? 12 : 0, minWidth: props.row ? WALK_W : 0 }}>
       Walk on
     </ActionButton>
   );

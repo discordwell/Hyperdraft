@@ -220,7 +220,7 @@ export const art: GameArt = {
           "the picture is drawn in far fewer and larger shapes: the far city in the haze is three large dark silhouettes against the slate haze with no windows, no arcades, no stair treads and no clouds drawn inside them; the near tower at the left is one plain shape with one bell; the column of soldiers is seven larger figures, not a long line of small ones; the wall under the four giants is a few large plain blocks; the four giants, the young woman on the rail and the three searchlight beams stay as they are",
       },
     },
-    // The intro's second and third pictures (T7 r1, the look unit, 2026-12-14), from the bible's `a1-intro` lines' `when`:
+    // Wheels's shop with the zine, which no page shows, and the intro's third picture, from the bible's `a1-intro` lines' `when`:
     // the slice paints neither (LN372), so these are the briefs the art handoff gives Codex, and the client draws a
     // stand-in of each until a final is kept (client/standins.tsx). Each carries the story's own hand lettering, 720 and
     // DON'T, the one lettering in any picture of the game: the scene says it letter for letter, ahead of the no-text
@@ -239,21 +239,14 @@ export const art: GameArt = {
       scene:
         "A double page of a hand-made skate zine, seen flat from straight above and filling the whole picture: soot-darkened, water-stained paper burnt at its edges, with its gutter down the middle and a few old pencil lines. On it the whole road is drawn in pencil as a map: from a small inked cathedral city of spires in the lower left, along a winding road past a trench and a great dark dome, to a small drawn swimming pool in the top right corner. The first stretch of the road, out of the city, is drawn over in her verdigris pen. In the margins are three blots of black ink, each edged in the gods' violet like a crack of dark light, and over each blot the word DON'T is hand-lettered in bone-white capitals. Nothing else in the picture is violet, and the three words are the only lettering in it.",
     },
-    // Act 1's midpoint, The Lift (story 7.1): the collector lifts the square out of the street with her on it.
-    act1_lift: {
+    // The intro's second picture, The Lift: the collector lifts the square out of the street with her on it, and stands in front.
+    intro_lift: {
       act: 1,
-      scene: `A whole city square of black wet slate ledges, steps and iron handrails is lifting out of the street on four great iron chains that come down out of the haze, tilting as it rises, with a rope of dark velvet already hung round its edge on small brass posts. A small young woman in a weathered verdigris parka rides her skateboard off the square's rising edge toward the rooftops, in mid-air. On a high iron gallery in the haze above stands ${LORD} At the square's edge stands one of his servants, a tall skeleton of dark ancient metal in a long charcoal museum guard's coat and a peaked cap with a plain band, two cold white points for eyes, holding the end of the rope. Where the square has left the street there is a clean square hole. The sky is a bruised slate haze lit rose from the horizon, crossed by searchlight beams of cold white; the far roofs are dark gothic shapes. Nothing in the picture is violet.`,
+      scene: `A whole city square of black wet slate ledges, steps and iron handrails is lifting out of the street on four great iron chains that come down out of the haze, tilting as it rises, with a rope of dark velvet already hung round its edge on small brass posts. A small young woman in a weathered verdigris parka rides her skateboard off the square's rising edge toward the rooftops, in mid-air. In front of it all, as tall as he is, stands ${LORD} At the square's edge stands one of his servants, a tall skeleton of dark ancient metal in a long charcoal museum guard's coat and a peaked cap with a plain band, two cold white points for eyes, holding the end of the rope. Where the square has left the street there is a clean square hole. The sky is a bruised slate haze lit rose from the horizon, crossed by searchlight beams of cold white; the far roofs are dark gothic shapes. Nothing in the picture is violet.`,
       cast: [
         { file: "sheet.player.png", who: "Scuff, a small young woman on a skateboard" },
         { file: "char.attendant.idle.png", who: "an Attendant, a skeleton of dark ancient metal in a charcoal coat and cap" },
       ],
-      // The first painting read 22.6% edges in the middle band at the narrowest size, against the busiest accepted
-      // scene's 22.2%. Painted again from it, the far city plainer.
-      repaint: {
-        from: "panel.act1_lift.r1.png",
-        change:
-          "the far city behind the square is two large flat silhouettes in the haze with no windows and no small roofs drawn inside them, and the square's paving is plain, with a few long lines and no small flagstones; the chains, the square, the young woman, the servant, the lord on his gallery and the square hole stay as they are",
-      },
     },
   },
   // The stage a fight stands on, as shares of a plate's height: the hero's idle from 0.30 to 0.62. The tallest foe of

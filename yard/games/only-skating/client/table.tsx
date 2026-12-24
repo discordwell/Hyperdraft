@@ -68,8 +68,7 @@ export const COUNTERS_W = 150;
 const END = STICKER_W + 12 + 56 + 8;
 /** On a narrow page UNDO stands over the sticker: her hand has the room beside them, about the page's middle. */
 export const endW = (wide: number): number => marginOf(wide, false) + (wide < NARROW ? STICKER_W + 8 : END);
-/** The slots the hand always lays, and a slot's size: a card's. */
-export const SLOTS = 5;
+/** A card's size in the hand, and what stands between two. */
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 /**
  * The most a slot grows to where the row has the room (hand-row.ts): the owner's window, 1728 by 934,
@@ -560,8 +559,8 @@ const IN_PLAY_H = 30;
 /** Where a line is said with `n` Styles in play: in their row's place (`r`), or under it. */
 export const saidUnder = (r: Rect, n: number, h: number): Rect => ({ ...r, y: n === 0 ? r.y : r.y + IN_PLAY_H + GAP, h });
 
-/** How the desk's hand lies in the layout's `hand` (hand-row.ts): laid for SLOTS at least, so it stands the same each turn; one looked at grows as high as the landing signs hang (line.tsx `landRect`). */
-export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, sight: 40, gap: SLOT.gap, lap: 24, grows: 1.1, large: 172, least: SLOTS };
+/** How the desk's hand lies in the layout's `hand` (hand-row.ts); one looked at grows as high as the landing signs hang (line.tsx `landRect`). */
+export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, sight: 40, gap: SLOT.gap, lap: 24, grows: 1.1, large: 172 };
 /** The same in a fight's layout, about the page's middle. */
 export const handRules = (l: Pick<FightLayout, "hand" | "stage">): HandRules => ({ ...HAND_ROW, middle: l.stage.w / 2 - l.hand.x });
 
@@ -633,10 +632,12 @@ export const placeOf = (l: FightLayout, uid: number): FightLayout["foes"][number
   return f;
 };
 
-/** Where the words over a foe that fell stand: `up` of his height over his feet; he keeps his place, standing or not. */
-export const overFallen = (l: FightLayout, fallen: Fallen | null, up: number): { readonly x: number; readonly y: number } => {
+/** How high over his feet the words over a foe that fell stand, as shares of his height: over his middle, and at his knees where he gets up on legs of his own, for his face comes up through all that is higher while they stand. */
+const WORDS_UP = { over: 0.6, knees: 0.28 } as const;
+/** Where those words stand; he keeps his place, standing or not. */
+export const overFallen = (l: FightLayout, fallen: Fallen | null): { readonly x: number; readonly y: number } => {
   const f = l.foes.find((x) => x.uid === fallen?.uid);
-  return f === undefined ? { x: 0, y: 0 } : { x: f.feet.x, y: f.feet.y - up * f.height };
+  return f === undefined ? { x: 0, y: 0 } : { x: f.feet.x, y: f.feet.y - (fallen?.ms === undefined ? WORDS_UP.over : WORDS_UP.knees) * f.height };
 };
 
 /** As the last blow lands the picture stands so long at least, ms of the stage's own time, then goes along with her and comes down so far `under` the kerb's edge, where that comes to stand (last.tsx). */

@@ -9,7 +9,7 @@ Three bosses and two hard fights got a new idea: the Pay Wagon, Suet the Cook, L
 Velvet and the Receiver keep theirs, because it is right. Numbers are for Hard as the page shows them, with the act's level
 already in; Regular's stand beside them.
 
-**In the game:** the Pay Wagon, Suet, Lord Alabaster, the Last Park and Old No (2026-12-23). Their sections say what stands.
+**In the game:** the Pay Wagon, Suet, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
 **Not yet:** the Huntsman, whose section is still a plan.
 
 Beside a number stands where it comes from. **Counted:** 28 whole runs of the careful player on Hard. **Tried:** the
@@ -96,16 +96,23 @@ one goes below it.
    kept as webp in `art-runs/yard-only-skating/final/vigil/`; then `client/skin/render/wiki.ts new` cuts out the one that
    stands on the map (`foe.town_clock`) and his place's page (`place.a1-clock`).
 
-**A way Lord Alabaster fights** (`a3-deep`, `lord_deep`) has his name, his figure, his place and his words already:
+**A way Lord Alabaster fights** (`a3-deep`, `lord_deep`) has his name, his figure, his place and his story already:
 
 1. `content/keys.ts`: `lord_deep: { ..., kind: "boss", looks: "lord" }` in `FOES`, and in `BOSSES`
-   `"a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss" }`.
+   `"a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name, opens } }`.
+   `name` is the way's own ("The Clean Floor"): it stands under his on the map, at the head of the fight and in the wiki.
+   `opens` is the first thing he says there, in place of the scene's last line. Without it he says the scene's own. All else of the scene is every way's.
 2. `content/act3.ts`: his moves and his health under `lord_deep` (`name: castName("boss-3")`), and his room in `ROOMS3`.
 3. `mechanics/line/spots-bosses.ts`: his row in `BOSS_SPOTS`, `boss: "lord_deep"`, with a `thing` no other way of his has: it is
-   how the map tells them apart.
-4. `node games/only-skating/client/skin/render/wiki.ts new` for the place's page.
-5. If he needs them: kinds (`SPOT_KINDS`, act1.ts) and a hall (`client/spots.ts`) of his own; with no row for `a3-deep` both are
-   `a3-boss`'s. The chalk (`CHALKED`) and the sounds of his blows (`BOSS_MOVES`) are nobody's until there is a row.
+   how the map tells them apart. A blow the place adds to his is a part of his own (`attack` in the row), never one struck in
+   `turnEnds`: what stands over his head, on LAND and on RIDE ON is read off his next move before the turn is over.
+4. `wiki/hints.ts`: one line of what to do against him.
+5. `node games/only-skating/client/skin/render/wiki.ts new` for the place's page.
+6. What a place's row can do is in `mechanics/line/spot-verbs.ts` (`SpotRow`): a blow it sizes (`attack`), a landing it counts
+   more than once (`multiplies`), a trick it does (`counts`), a ride it prices (`does`), him not acting this turn (`waits`).
+7. If he needs them: kinds (`SPOT_KINDS`, act1.ts) and a hall (`client/spots.ts`) of his own; with no row for `a3-deep` both are
+   `a3-boss`'s. A hall that is another's with something in it calls that one's `build` and adds to it
+   (`client/skin/spots/hung.ts`). The chalk (`CHALKED`) and the sounds of his blows (`BOSS_MOVES`) are nobody's until there is a row.
 
 Whatever counts the bosses reads the list: the deal, the map, the door, the wiki, the counting players and the tests.
 
@@ -282,6 +289,57 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
 - **To make it harder or easier:** `LORD.her`, what a mark costs her on each floor. It is what he asks of every deck.
   `LORD.wants` is how many she must make before she can land on him, and is felt most by a deck that needs few.
   `LORD.floor` only makes him longer, and asks a very strong deck little.
+
+## 3b. The Deep Pool (`a3-deep`), a way he fights: built
+> **Each ride goes a step deeper: your landing and his blow count ×2, ×3, ×4.**
+
+Built on 2026-12-24 in `mechanics/line/deep-pool.ts`, where his numbers are (`DEEP`: his health, and what a cart hits for
+on the first step).
+- **On the stage, before a card:** his pool, and there turns out to be more of it. Its wall goes down in steps, each with
+  its mark in tiles, ×1, ×2, ×3 and on. The lamp is on hers. He stands alone at the far side, and one of his carts hangs
+  over her on its chains.
+- **The rule:** she begins at the top. A ride takes her a step down. On step 2 her whole landing counts ×2 and his cart
+  hits for twice as much, on step 3 both count ×3, and there is no last step. One number, one step, both sides of it.
+- **A landing takes her back up to the top before he tips the cart,** so on a turn she lands it is one step's blow.
+  A wipe-out takes neither the step nor the line.
+- **On turn 1 he tips it only if she rides on.** Nothing falls on her there that she didn't choose, and riding at once is
+  still worth something: the first landing counts ×2.
+- **What she sees as she plays:** ×2 on the sign and on the wall, his blow as it stands over him, already with the step it
+  will come from, LAND with the landing multiplied and one step's blow, RIDE ON with ×3 and the blow of that step.
+- **Why he does it:** he owns the pool. Whoever wants to go deeper in it does so under his sand.
+- **It asks a small deck** to put two or three small lines together before it lands them once.
+- **It asks a big deck** how much of the next cart its Block and its Grip will hold. No landing is too big for him, and
+  none is made smaller.
+- **On Regular:** 65 in 100 of his health and half the blow.
+- **To make it harder or easier:** `DEEP.blow`. It is felt by every deck, and by one that never rides the least.
+  `DEEP.hp` makes him longer, most of all for a deck that lands every turn from the top.
+- **Tried first:** the step she stood on as the turn began for his blow, and the one after it for her landing, so that the
+  first ride cost no more than a landing did. Then riding once was right with every deck, and no sentence was true of both.
+
+## 3c. The Collection (`a3-collection`), a way he fights: built
+> **The first trick of a kind drops 20 on you. Then that kind counts double.**
+
+Another way he fights, built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where its numbers are (`COLLECTION`). The
+scene before it, the reward and the story are the ones of every way; his first line there is "Now you're standing under it."
+- **On the stage, before a card:** the same drained pool, and nobody but him. Four pieces of the park he took hang on chains
+  under the dome, each in its kind's paint: a bowl for spins, a rail for grinds, six stairs for hand tricks and a halfpipe
+  for flips. Each wears its kind's sign and what it hits for (`client/skin/spots/hung.ts`, `client/hung.tsx`).
+- **The rule:** the first trick of a kind brings its piece loose, and it swings in over her. As her turn ends, landed or
+  ridden, it falls on her for 20, less her Block, and goes on over the edge into the pool. From her next turn it stands
+  there with a ×2 on it, and every trick of that kind counts double. A card of two kinds brings two pieces down; one with no
+  symbol, none. If the landing fells him, nothing falls.
+- **What he does himself:** nothing on turn 1, and 16 a turn from turn 2 on. All that comes is one number over his head: his
+  own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn.
+- **What she sees as she plays:** a card of a kind that still hangs says +20 in her hand, and under the pointer the piece
+  turns red and his number says what it would be.
+- **Why:** he took the park apart because people wore it out. Whatever she skates, he drops on her, and then it is hers to
+  skate again.
+- **It asks a small deck** to bring them down one a turn, behind Block for one piece and for him, and to use each before
+  the next.
+- **It asks a big deck** whether to take 40 or 60 at once on the first turn, when he does nothing himself, for a second turn
+  that counts double throughout.
+- **A turn-1 kill** has to be 7,000 with no kind doubled.
+- **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow.
 
 ## 4. Velvet and the Receiver (`a4-park`): built
 > **Each time it gets up it hits you with every card you landed or still hold.**

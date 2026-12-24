@@ -73,7 +73,7 @@ import { LiftFlight } from "./lifted.tsx";
 import { SignAnswers } from "./answers.tsx";
 import { ThrownCards } from "./thrown.tsx";
 import { LetOff, saidThen } from "./let-off.tsx";
-import { PayFlight, PaysHere, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "./spot-board.tsx";
+import { PayFlight, PaysHere, SpotMoves, SpotThing, WayUp, guardOf, wakes, wouldDo } from "./spot-board.tsx";
 import { PlaceSign, sentenceEnd, sentenceFoot, signFoot } from "./spot-sign.tsx";
 import { NARROW, TOP_LINE, marginOf } from "./margins.ts";
 import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
@@ -87,7 +87,7 @@ import { godName } from "./gods.ts";
 import { Asks, AsksElsewhere, debtOn } from "./asks.tsx";
 import type { Aside, N, Takes } from "./num.tsx";
 import { knowsPlaying } from "./played.ts";
-import { Foretold, Num, WOULD_FRAMES, wouldCome, wouldPace } from "./num.tsx";
+import { Foretold, Num, WORSE_INK, WOULD_FRAMES, wouldCome, wouldPace } from "./num.tsx";
 import type { Numbers, Ridden } from "./would.ts";
 import { costWith, doesNothing, endThen, fallsWith, hitsMore, landsWith, ridden, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -422,7 +422,7 @@ export function HitMark(props: { readonly more: number | null; readonly size: nu
   const { more, size } = props;
   if (more === null) return null;
   return (
-    <span aria-hidden="true" className="display" data-would-hit={more} style={{ position: "absolute", right: "calc(100% + 6px)", top: 0, bottom: 0, display: "flex", alignItems: "center", gap: 2, whiteSpace: "nowrap", fontSize: size, lineHeight: 1, textShadow: "0 0 4px var(--ink), 0 0 2px var(--ink)", ...wouldCome(more > 0 ? "var(--hot)" : undefined) }}>
+    <span aria-hidden="true" className="display" data-would-hit={more} style={{ position: "absolute", right: "calc(100% + 6px)", top: 0, bottom: 0, display: "flex", alignItems: "center", gap: 2, whiteSpace: "nowrap", fontSize: size, lineHeight: 1, textShadow: "0 0 4px var(--ink), 0 0 2px var(--ink)", ...wouldCome(more > 0 ? WORSE_INK : undefined) }}>
       {more > 0 ? "+" : "\u2212"}
       {Math.abs(more)}
     </span>
@@ -791,6 +791,7 @@ export function Fight(props: Props) {
     // A card picked up is put back by a click anywhere off a foe, a card or a control (packet section 6; Escape too).
     <div
       data-region="fight"
+      {...(m.landed == null ? {} : { "data-lands": "" })}
       style={{ position: "absolute", inset: 0, userSelect: "none", ...wouldPace(still) }}
       onClick={(e) => {
         if (putsBack(aim, e.detail, (e.target as Element).closest(TAKES_A_CLICK) !== null)) send({ kind: "local", msg: { t: "drop" } });
@@ -866,13 +867,14 @@ export function Fight(props: Props) {
       <BossName comes={m.comes ?? null} name={bossName(o)} wide={box.size.w} y={l.stage.y + l.stage.h * 0.34} size={96} />
       <FourLit {...counted} />
       <LandingCount {...counted} />
+      <WayUp landed={counted.landed} obs={counted.obs} />
       <FightEnds ends={m.ends ?? null} hero={herPlaceAtTheEnd(l, falls)} falls={falls} />
       <BlowMarks layout={l} wide={box.size.w} />
       <PayFlight paid={m.paid ?? null} />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} />
       <SignAnswers draws={m.draws ?? null} />
       <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} />
-      <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={34} wide={box.size.w} />
+      <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null)} size={34} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at(styles)} />}
       <LetOff said={m.said} on="desk" stage={l.stage} wide={box.size.w} top={0.115} />
