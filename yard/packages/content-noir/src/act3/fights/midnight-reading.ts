@@ -7,16 +7,18 @@ import { caseId, enemyId, leadId } from "@yard/core";
 import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { action, attack, cycle, nextTurn, onHard, says, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
-import { GETS_UP, USHER } from "../enemies.ts";
+import { GETS_UP, usherOf } from "../enemies.ts";
 
 const CASE = caseId("the_midnight_reading");
 const MERRILL = enemyId("guy_merrill");
+const DOORMAN = enemyId("usher_at_the_station");
 const CALLER = enemyId("lamplighter_for_the_name");
 
 /** His one move, stopped by what the first step asks: each turn the same card is a part of the case or a turn without him. */
-const comes = stoppedBy({ symbol: "lips" }, onHard([attack(22)], action("comes_for_the_name", "Comes for the Name", [attack(12)], "club")));
+const comes = stoppedBy({ symbol: "lips" }, onHard([attack(33)], action("comes_for_the_name", "Comes for the Name", [attack(12)], "club")));
 
 const people: readonly EnemyDef[] = [
+  usherOf(DOORMAN),
   { id: MERRILL, name: "Guy Merrill", named: true, acts: [3], role: "support", hp: 75, triggers: [], pattern: cycle([], [action("reads_the_next_name", "Reads the Next Name", [])]) },
   { id: CALLER, name: "Lamplighter", acts: [3], role: "hitter", hp: 41, getsUp: GETS_UP, triggers: [], pattern: cycle([], [comes]) },
 ];
@@ -28,7 +30,7 @@ export const midnightReading: Fight = {
     place: { plate: "bg/case/the_midnight_reading", mirror: false, ways: [] },
     opening: null,
     people: [],
-    enemies: [slot(USHER), slot(MERRILL)],
+    enemies: [slot(DOORMAN), slot(MERRILL)],
     waves: [wave([slot(CALLER)], 4, undefined, { hardFromTheStart: true })],
     scene: { name: "Station WHRW", pattern: null },
     // On Hard there is a step more, and each opens the turn after the one before it, so it lasts three turns at least: a deck

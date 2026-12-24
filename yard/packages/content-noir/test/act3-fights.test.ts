@@ -12,6 +12,8 @@ const card = (id: string, symbols: string[], f: ReturnType<typeof face>) => ({ i
 const SWEEP = card("test_sweep", ["key", "lens"], face(900, "allEnemies"));
 /** Puts one man down; pitched, a word or a line in a book. */
 const PUNCH = card("test_punch", ["lips", "book"], face(60, "chosen"));
+/** The same blow, and it works both of the Other Mr. Sloane's first steps. */
+const KNOWS = card("test_knows", ["lips", "key"], face(900, "allEnemies"));
 /** Costs two, hits for nine, and covers you for five. */
 const HEAVY = card("test_heavy", ["boot"], { cost: 2, keywords: [], effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "chosen" } }, { op: "block", amount: 5 }] } as unknown as ReturnType<typeof face>);
 /** A lens and a key, and it costs two. */
@@ -28,7 +30,7 @@ const GRITS = card("test_grits", ["lips"], { cost: 0, keywords: [], effect: [{ o
 /** Makes him Hesitate; and turns him on his own. */
 const HOLDS = card("test_holds", ["lips"], { cost: 0, keywords: [], effect: [{ op: "changeIntent", target: { sel: "chosen" }, to: "hesitate" }] } as unknown as ReturnType<typeof face>);
 const FRIEND = card("test_friend", ["lips"], { cost: 0, keywords: [], effect: [{ op: "turnAround", target: { sel: "chosen" } }] } as unknown as ReturnType<typeof face>);
-const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [FLURRY.id]: FLURRY, [GRITS.id]: GRITS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND } } };
+const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [KNOWS.id]: KNOWS, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [FLURRY.id]: FLURRY, [GRITS.id]: GRITS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND } } };
 
 const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular", length = 20): GameState =>
   buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
@@ -423,6 +425,19 @@ describe("Act 3's elites", () => {
       // And from then on it is yours, and he has what your cards give him in his own hands.
       const mine = act(settled, `play:${seen(settled).hand[0]!.uid}:e${him(settled).uid}`);
       expect([seen(mine).block, him(mine).block]).toEqual([5, 2 * 5 - 9]);
+    });
+
+    // Regression (somebody new to him, 2026-12-24): his step said "Defeat him, or 13 of any symbol: whichever comes first", and
+    // beaten on turn 3 he lay there and the fight went on.
+    it("beaten before the first two steps are done he gets up again, and his own step says so until they are", () => {
+      const his = (x: GameState) => seen(x).beats[1]!.steps[0]!.onFill;
+      const until = "The Other Mr. Sloane gets up again until every other step is done.";
+      let s = start(CASE, KNOWS, [], 9000);
+      expect(his(s)).toContain(until);
+      expect(seen(sweep(s)).down).toHaveLength(1);
+      while (!seen(s).beats[0]!.steps.every((x) => x.filled)) s = pitch(s, 2);
+      expect(his(s) ?? "").not.toContain(until);
+      expect(observe(game, sweep(s)).screen.view).not.toBe("encounter");
     });
 
     it("gives back what you gave him this turn, and keeps what is his own", () => {
@@ -943,17 +958,40 @@ describe("the Reading Room", () => {
   const size = (x: GameState): number => Object.keys(x.run.deck).length;
   const books = (x: GameState): number => (seen(x).mech!["case"] as { now: { left: { n: number } } }).now.left.n;
 
+  /** The same turn with only the first `n` cards left in the hand. */
+  const holding = (x: GameState, n: number): GameState => {
+    const s = { ...x, screen: structuredClone(x.screen) } as GameState;
+    const { piles } = (s.screen as unknown as { enc: { piles: { hand: { uid: number }[]; discard: number[] } } }).enc;
+    piles.discard.push(...piles.hand.splice(n).map((h) => h.uid));
+    return s;
+  };
+
   it("burns the cheapest card you kept as your turn ends, for good, or a book when you kept none; with every Lamplighter down it is out", () => {
     const s = start("the_reading_room", PUNCH);
     const kept = act(s, "endTurn:");
     expect([books(kept), seen(kept).exhausted.length]).toEqual([3, 1]);
     // All of them played: nothing is left in the hand to burn.
-    const none = { ...s, screen: structuredClone(s.screen) } as GameState;
-    (none.screen as { enc: { piles: { hand: unknown[]; discard: number[] } } }).enc.piles.discard.push(...(none.screen as { enc: { piles: { hand: { uid: number }[] } } }).enc.piles.hand.splice(0).map((h) => h.uid));
-    expect(books(act(none, "endTurn:"))).toBe(2);
+    expect(books(act(holding(s, 0), "endTurn:"))).toBe(2);
     const lamp = seen(s).enemies.find((e) => e.enemy === "lamplighter")!.uid;
     const out = act(punch(s, lamp), "endTurn:");
     expect([books(out), seen(out).exhausted.length]).toEqual([3, 0]);
+  });
+
+  it("on Hard one card is for the fire, and it hits you for every other you keep, from turn 1, as the screen said before; with every Lamplighter down it does not", () => {
+    const s = start("the_reading_room", PUNCH, [], 900, [], "hard");
+    const lost = (x: GameState): number => x.run.hp - act(x, "endTurn:").run.hp;
+    const { hand } = seen(s);
+    const each = lost(holding(s, 2));
+    expect(each).toBeGreaterThan(0);
+    expect([0, 1, 3].map((n) => lost(holding(s, n)))).toEqual([0, 0, 2 * each]);
+    const all = (hand.length - 1) * each;
+    expect(endTurnPlan(game, s, "")).toMatchObject({ lost: all, early: { total: all, afterBlock: all } });
+    expect(lost(s)).toBe(all);
+    // A card you spend is not kept.
+    expect(s.run.hp - act(s, `endTurn:${hand[0]!.uid}`).run.hp).toBe(all - each);
+    expect(lost(punch(s, seen(s).enemies.find((e) => e.enemy === "lamplighter")!.uid))).toBe(0);
+    // On Regular it only burns the one.
+    expect(lost(start("the_reading_room", PUNCH))).toBe(0);
   });
 
   it("pays ten for every book left, and the burned card is out of the deck", () => {
@@ -967,8 +1005,9 @@ describe("the Reading Room", () => {
   });
 
   it("whoever comes in later only comes in, on Hard too: every blow takes what is printed on him, and nothing in the room makes all of them heavier", () => {
-    // The Lamplighter who came as turn 1 ended left you 2 Exposed: late in the act the room hit for 166 on turn 2, and it hits for 111.
-    const days: readonly (readonly [readonly FlagId[], number])[] = [[[], 71], [[LEAGUE_KNOWS], 93], [[LEAGUE_KNOWS, TENANTS_OUT], 111]];
+    // The Lamplighter who comes in later left you 2 Exposed, and late in the act the room hit for 166 the turn after. On Hard he
+    // comes with turn 3, so turn 2 has only those who were there from the start.
+    const days: readonly (readonly [readonly FlagId[], number])[] = [[[], 49], [[LEAGUE_KNOWS], 71], [[LEAGUE_KNOWS, TENANTS_OUT], 71]];
     for (const [flags, onTurn2] of days) {
       let s = start("the_reading_room", NOTHING, flags, 900, [], "hard");
       const takes: number[] = [];

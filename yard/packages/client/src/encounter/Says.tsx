@@ -32,7 +32,7 @@ const SIGNS_COST = 6;
 
 /** The narrowest slip under the file that comes over nobody's face, nobody's signs (`ways`: those of who is not here yet) and no card on the table; else one beside it, as tall as the file, else one further along its foot; where none is clear, the one that covers least of them. */
 export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number): Lies {
-  const { u, band, backdrop, augie, phone } = m.layout;
+  const { u, band, backdrop, augie, phone, health } = m.layout;
   const stands = (feet: { readonly x: number }, up: number, h: number): Rect => faceBox(feet.x, up, h);
   const him = speakerHead(m, { who: { by: "augie" } });
   const faces = [
@@ -47,8 +47,8 @@ export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number
   // The rows of chips are drawn over the slip, on its words, so they cost it more than a head, over which it stays whole:
   // every man's, what the room does, at its own place in the picture, who comes next, over the heads that wait, and who
   // comes in as this turn ends (`waysAt`). At the Undertaker's the room's lay on the rule's own words, at Lindauer's the
-  // next one's (2026-12-23), at Down Number Nine the last (a reader, 2026-12-24).
-  const signs = [...rowsAt(m), ...ways];
+  // next one's (2026-12-23), at Down Number Nine the last (a reader, 2026-12-24). On a phone his health hangs there too.
+  const signs = [...rowsAt(m), ...ways, ...(health === undefined ? [] : [health])];
   const covers = (l: Lies): number => {
     const [x, y] = [band.x + l.x, band.y + l.y];
     const h = l.beside ? slipTall(letters, l.w, size, SLIP.foot * size) : slipTall(letters, l.w, size, top);
@@ -63,7 +63,7 @@ export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number
   const under = [from, least, ...[...SLIP.widths.map((w) => w * u), ...upTo(x, least)].sort((a, b) => a - b).filter((w) => w > least && band.x + x + w < backdrop.w - band.x - x)].map((w): Lies => ({ beside: false, x, y: file.h, w }));
   // Or from further along the file's foot, right of a head that stands under it: tall men at a table (2026-12-23: over both Sloanes).
   const past = [...faces, ...signs].map((f) => f.x + f.w + SLIP.in * u - band.x).filter((at) => at > x && at < file.w - SLIP.widths[0] * u * 0.5);
-  const along = past.flatMap((at) => [...SLIP.widths.map((w) => w * u), ...upTo(at, least * 0.75)].filter((w) => band.x + at + w < backdrop.w - band.x - x).map((w): Lies => ({ beside: false, x: at, y: file.h, w })));
+  const along = past.flatMap((at) => [...SLIP.widths.map((w) => w * u), ...upTo(at, least * (phone === true ? 0.6 : 0.75))].filter((w) => band.x + at + w < backdrop.w - band.x - x).map((w): Lies => ({ beside: false, x: at, y: file.h, w })));
   // As many rows as the file is tall.
   const rows = Math.max(1, Math.floor((file.h - 2 * SLIP.foot * size) / (SLIP.row * size)));
   const wide = (Math.ceil(letters / rows) * SLIP.wide + 2 * SLIP.side + 2) * size;

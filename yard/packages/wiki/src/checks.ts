@@ -177,9 +177,9 @@ export function checkBehaviour(model: Model, results: ClaimResults, seeds: numbe
   };
 }
 
-/** Who swaps an action the moment this step fills (rule 139): the Scene, and each kind of enemy the case can bring. */
+/** Who swaps an action of their pattern the moment this step fills (rule 139): the Scene, and each kind of enemy the case can bring. A move that only Hard opens a case with is no part of a pattern (`hardAtIt`): the page says it as Hard's. */
 function swappersOn(content: Content, def: CaseDef, step: StepKey): ("scene" | EnemyId)[] {
-  const on = (p: PatternDef | null) => p?.swaps.some((s) => s.when.swap === "stepFilled" && s.when.step === step) === true;
+  const on = (p: PatternDef | null) => p?.swaps.some((s) => s.when.swap === "stepFilled" && s.when.step === step && (p.opener.includes(s.from) || (p.then.kind === "cycle" ? p.then.order : p.then.options.map((o) => o.action)).includes(s.from))) === true;
   return [...(on(def.scene.pattern) ? ["scene" as const] : []), ...[...enemiesOfCase(content, def)].filter((e) => on(content.enemies[e]?.pattern ?? null))];
 }
 
