@@ -3,6 +3,7 @@
 import { LIES } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
+import { kingsHead } from "./kings-head.ts";
 import { FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
 import { tool, type Tool } from "./tools.ts";
 import { HANGS, NAPE, braid, face } from "./wren.ts";
@@ -323,9 +324,10 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
       // A blow throws it forward over her shoulder, so her hit pose takes no more room behind her than her body does (table.tsx `HIT_REACH`).
       return s.hit ? braid(m, NAPE, 12, 18, 3) : braid(m, NAPE, ...HANGS);
     }
-    const head = king ? 14 : guard || digger ? 13 : tender ? 10 : 11;
-    b(king ? I.slateDeep : p.hood, -1,0,0, head,11,10, king ? "rock" : "weave");
-    b(p.face, 0,0,-1, head-3,8,2, mask || king ? "rock" : "hide");
+    if (king) return kingsHead(m, { bare: s.doing === "bare", shut: s.hit || s.down });
+    const head = guard || digger ? 13 : tender ? 10 : 11;
+    b(p.hood, -1,0,0, head,11,10, "weave");
+    b(p.face, 0,0,-1, head-3,8,2, mask ? "rock" : "hide");
     if (hearth) {
       // The lintel of a little roof frames the hearth keeper's mask.
       for (let k=0;k<3;k++) b(I.copper,k*2-3,8+k*2,-2,15-k*4,2,13,"bed");
@@ -369,26 +371,18 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
       b(I.greyHair, 0,-3,-2, 8,5,3, "hide");
       b(I.beard, 2,-5,-2, 4,4,3, "hide");
     }
-    if (king) {
-      if (s.doing === "bare") b(I.greyHair, -1,9,0, 14,3,10, "hide");
-      else m.joint(-2,9,-1, () => crown(m));
-      for (let j = 0; j < 5; j++) b(I.beard, j*2,-4-(j%3)*2,-2, 2,7+(j%3)*2,4, "hide", j%2 ? -2 : 0);
-      b(I.slateDeep, -1,6,-2, 13,2,4);
-      b(I.coal, 0,3,-2, 10,3,1);
-      b(I.iron, 4,2,-3, 2,4,3);
-    }
     if (mask) b(I.folkDeep, 0,3,-2, 8,3,1, "steel");
-    for (const x of [0, king ? 7 : 5]) {
+    for (const x of [0, 5]) {
       if (s.hit || s.down || blind) {
         b(I.key, x,4,-3, 3,1,1);
-      } else if (king || mask) {
-        b(king ? I.gold : I.litEye, x,4,-3, 2,2,1, "glass");
+      } else if (mask) {
+        b(I.litEye, x,4,-3, 2,2,1, "glass");
       } else {
         b(I.eye, x,3,-2, 3,2,1);
         b(I.key, x,3,-3, 2,3,1);
       }
     }
-    if (!king) b(mask ? I.slateDeep : I.furDeep, 2,1,-2, 2,1,1);
+    b(mask ? I.slateDeep : I.furDeep, 2,1,-2, 2,1,1);
   }));
   if (s.doing.startsWith("laden")) {
     // What he carries off her course: the block, and on it the card, its face to her; or the one of them alone.
