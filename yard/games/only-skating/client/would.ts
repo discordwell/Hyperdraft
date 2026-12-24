@@ -22,7 +22,7 @@ import { UNSURE } from "./num.tsx";
 import type { LineView, TimesPart } from "../mechanics/types.ts";
 import type { Extra } from "./tally.ts";
 import { tallyOf } from "./tally.ts";
-import type { End, Kind, Model, SkateObs } from "./shape.tsx";
+import type { End, Kind, Model, SkateObs, TookBy } from "./shape.tsx";
 import { DROP, mechOf, pageObs } from "./shape.tsx";
 import { wouldDo } from "./spot-board.tsx";
 
@@ -40,6 +40,8 @@ export type EndNumbers = {
   readonly goes: Maybe<boolean>;
   /** Everybody who is out of the fight with it, by uid. */
   readonly out: Readonly<Record<string, Maybe<true>>>;
+  /** What has a hand in what becomes of each, by uid: only her blow, or the rule that does (`Took.by`). */
+  readonly by: Readonly<Record<string, Maybe<TookBy | "blow">>>;
   readonly wins: Maybe<boolean>;
   readonly goesOn: Maybe<boolean>;
   /** It does the spot's trick. */
@@ -90,7 +92,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
   const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on !== undefined && outOf(on), goes: on?.goes === true, out: Object.fromEntries(e.took.filter(outOf).map((t) => [t.uid, true as const])), wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, mark: e.trick?.mark?.n ?? null, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on !== undefined && outOf(on), goes: on?.goes === true, out: Object.fromEntries(e.took.filter(outOf).map((t) => [t.uid, true as const])), by: Object.fromEntries(e.took.map((t) => [t.uid, t.by ?? ("blow" as const)])), wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, mark: e.trick?.mark?.n ?? null, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
   });
   return {
     hp: o.run.hp,
@@ -157,14 +159,25 @@ export function* playing(state: GameState, key: string): Generator<undefined, Nu
     all = n === null ? null : all === null ? n : (common(all as Json, n as Json) as Numbers);
     return n !== null;
   };
+  const asks = (s: GameState): boolean => s.screen.screen === "encounter" && s.screen.enc.pending !== null;
   /** The fight as each way of answering what the card asks leaves it. */
-  function* answered(s: GameState): Generator<GameState> {
-    const asks = s.screen.screen === "encounter" && s.screen.enc.pending !== null;
-    if (!asks) return yield s;
+  function* answers(s: GameState): Generator<GameState> {
+    if (!asks(s)) return yield s;
     for (const l of legalActions(g, s)) {
       const r = step(g, s, l.action, { events: false });
-      if (r.ok) yield* answered(r.state);
+      if (r.ok) yield* answers(r.state);
     }
+  }
+  /** The same, and first of all as the last answer to each question leaves it (none of them, or no more): there may be more ways than are played, and those begin with her picking every card. */
+  function* answered(s: GameState): Generator<GameState> {
+    let last = s;
+    while (asks(last)) {
+      const l = legalActions(g, last).at(-1), r = l === undefined ? null : step(g, last, l.action, { events: false });
+      if (r?.ok !== true) break;
+      last = r.state;
+    }
+    if (last !== s && !asks(last)) yield last;
+    yield* answers(s);
   }
   const dealt = (deal: (copy: GameState) => void) => {
     const copy = cloneState(state);
@@ -412,4 +425,4 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, out: {}, wins: false, goesOn: false, own: 0, trick: false, mark: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, out: {}, by: {}, wins: false, goesOn: false, own: 0, trick: false, mark: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };

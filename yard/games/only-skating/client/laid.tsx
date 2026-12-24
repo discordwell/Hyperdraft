@@ -16,6 +16,7 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { lastDoor, layerOf } from "./grid.tsx";
 import { RestedOver, SceneOver, pictureStands } from "./over.tsx";
 import { mapPlace } from "./map-over.tsx";
+import { Once } from "./once.tsx";
 import { usePageCovered } from "./over-page.ts";
 import { drawerKey } from "./pile.tsx";
 import type { Model, PagesBetween, Shape } from "./shape.tsx";
@@ -78,7 +79,7 @@ function byForm(name: keyof PagesBetween): View<Shape> {
     const Page = (props.box.form === "phone" ? pages?.PHONE_PAGES : pages?.DESK_PAGES)?.[name] as ComponentType<Props> | undefined;
     return Page === undefined ? null : (
       <Barred.Provider value={pageObs(props.model)?.barred ?? null}>
-        <Page {...props} />
+        <Once><Page {...props} /></Once>
       </Barred.Provider>
     );
   };
@@ -106,7 +107,7 @@ function MapDrawer(props: Props) {
 
 /** The fight by form: phone/fight.tsx's on a phone box, the desk's elsewhere. */
 function FormedFight(props: Props) {
-  return props.box.form === "phone" ? <PhoneFight {...props} /> : <Fight {...props} />;
+  return <Once>{props.box.form === "phone" ? <PhoneFight {...props} /> : <Fight {...props} />}</Once>;
 }
 function PhoneFight(props: Props) {
   const Page = usePages()?.PhoneFight;

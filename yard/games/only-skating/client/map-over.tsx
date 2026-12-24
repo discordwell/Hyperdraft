@@ -4,8 +4,8 @@
 // stands as it was.
 //
 // It lies in the shell's drawer (ui/Drawer.tsx), which gives it the whole page down to the kerb (`mapPlace`) and shuts by its
-// own key, by Escape and by a press beside it: on the kerb. A fight has its kerb higher up, so there the map brings the length
-// of stone it ends on.
+// own key, by Escape and by a press beside it: on the kerb. The page's way on stands up over the kerb and is put away for as
+// long (way-on.tsx `Tail`). A fight has its kerb higher up, so there the map brings the length of stone it ends on.
 
 import type { ReactNode } from "react";
 import type { DesignBox, MapFacts, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";

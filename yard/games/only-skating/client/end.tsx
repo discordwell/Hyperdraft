@@ -1,8 +1,9 @@
 // A run's last page, on both forms. Behind it stands the fight's own stage (stood.ts): after a loss whoever felled her, over
 // her where she lies, and after a win she herself, large and glad, in the place she won in. Along its foot is the kerb with
 // her board and every card of the run on it, and beside that the next run at one press: REGULAR and HARD as on the title,
-// the one just played first and lit. In words it says at most one thing more: after a loss what would have held (hindsight.ts)
-// or how near she was, after a win on Regular what Hard has. After a win on Hard Wheels lays out her boards.
+// the one just played first and lit, or HARD after a win on Regular with none on Hard yet. In words it says at most one
+// thing more: after a loss what would have held (hindsight.ts) or how near she was, after a win on
+// Regular what Hard has. After a win on Hard Wheels lays out her boards.
 // What the run counted for it is in counted.ts.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -207,14 +208,17 @@ function Landing(props: { readonly best: Best | null; readonly px: number; reado
   );
 }
 
+/** A run won on Regular by one whom Wheels has lent no board yet: what is new to him is on Hard, so that is what the page says and the button it lights (2026-12-24: the words sent him to Hard and the light to Regular again). */
+const useToHard = (o: SkateObs): boolean => (useStore().dealsNow()?.offered.length ?? 0) === 0 && o.screen.view === "over" && o.screen.result === "won" && o.run.difficulty === "regular";
+
 /** A run won, with no boards laid out: on Regular, what Hard has. */
 function Won(props: { readonly o: SkateObs; readonly best: Best | null }) {
-  const phone = useForm() === "phone";
+  const phone = useForm() === "phone", toHard = useToHard(props.o);
   return (
     <>
       <Title as="won">You won</Title>
       <Landing best={props.best} px={phone ? 44 : 104} under />
-      {props.o.run.difficulty === "regular" && <p data-region="on-hard" style={P}>{ON_HARD}</p>}
+      {toHard && <p data-region="on-hard" style={P}>{ON_HARD}</p>}
     </>
   );
 }
@@ -308,19 +312,19 @@ export const AGAIN_WORDS = "Drop in again";
  */
 function Foot(props: { readonly o: SkateObs; readonly as: Ending; readonly offers: boolean; readonly box: DesignBox; readonly send: Send<Shape> }) {
   const { o, box, send, offers } = props, { w } = box.size, phone = box.form === "phone", { iron, stone } = kerbOf(box);
-  const edge = marginOf(w, phone), wide = Math.round(Math.min(w * 0.42, ((stone + iron) * 1.24) / BOARD_HIGH)), last = o.run.difficulty;
+  const edge = marginOf(w, phone), wide = Math.round(Math.min(w * 0.42, ((stone + iron) * 1.24) / BOARD_HIGH)), next = useToHard(o) ? "hard" : o.run.difficulty;
   const deal = useStore().deal(), { again, none } = useDress().words, on = offers ? (again?.none ?? none.title) : deal === null ? null : (again?.on(deal.name) ?? deal.name);
   return (
     <Kerb box={box}>
       <HerBoard deck={o.run.deck as unknown as readonly Owned[]} wide={wide} next={null} style={{ position: "absolute", left: edge, bottom: phone ? 3 : 7, rotate: "-0.6deg" }} />
       <div data-row="ways" style={{ position: "absolute", right: edge + (phone ? 0 : 14), top: iron, height: stone }}>
         <TakeBack style={{ position: "relative", right: "auto", bottom: "auto", flex: "none", marginRight: phone ? 2 : 10 }} />
-        {/* The one just played is the same again, on the board that was lost with where there was one; beside boards laid out it is hers. */}
-        <AgainButton label={AGAIN_WORDS} difficulty={last} send={send} noDeal={offers}>
-          {DIFFICULTY_NAME[last].toUpperCase()}
+        {/* The one lit is the same again, on the board that was lost with where there was one; beside boards laid out it is hers. */}
+        <AgainButton label={AGAIN_WORDS} difficulty={next} send={send} noDeal={offers}>
+          {DIFFICULTY_NAME[next].toUpperCase()}
           {on !== null && <small>{on.trim()}</small>}
         </AgainButton>
-        <OtherButton difficulty={last} className="other">{DIFFICULTY_NAME[last === "hard" ? "regular" : "hard"].toUpperCase()}</OtherButton>
+        <OtherButton difficulty={next} className="other">{DIFFICULTY_NAME[next === "hard" ? "regular" : "hard"].toUpperCase()}</OtherButton>
         <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>
           TITLE
         </TipButton>

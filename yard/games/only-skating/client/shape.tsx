@@ -93,11 +93,14 @@ export function readHub(key: string): { readonly t: "take"; readonly id: Blessin
  */
 /**
  * What an end's step did to one foe: `hp` what it is down when the step ends (a mend on their turn taken off), whether it
- * fell, `healed` what their turn mended of it (0 for none), so the words say the hit and the mend apart, and `up` the
+ * fell, `healed` what their turn mended, `hit` what he was hit for where that gave him back more (less, and no hit, is
+ * `hp` with the mend on it: `hitOf`), so the words and the bar say the hit and the mend apart, and `up` the
  * health one that fell got back up with; `twice`, that he is felled again after it; `goes`, that he is out of the fight
  * before their turn with health left (his hole caves in under him).
  */
-export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean; readonly goes?: true; readonly healed?: number; readonly up?: number; readonly twice?: true };
+export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean; readonly goes?: true; readonly healed?: number; readonly hit?: number; readonly up?: number; readonly twice?: true; readonly by?: TookBy };
+/** What has a hand in it besides her own blow: the place's rule, which hits him or takes him away, or the debt he came for, which this pays. */
+export type TookBy = "place" | "debt";
 
 /**
  * One end of the turn open now. Its numbers are what stepping a copy of the state with its key did (turn.tsx), so the
@@ -125,8 +128,9 @@ export type End = {
   readonly longest?: number;
   /** A landing on what goes over one after another (Suet's pots): how many go (`Landing.pours`). */
   readonly pours?: number;
-  /** A landing: the debts its feats let go (`LandPrice.letsGo`). */
+  /** The debts its feats let go, a ride's where the line lands as they hit her (`LandPrice.letsGo`, `EndPrice.letsGo`), and the line's sentence for them. */
   readonly letsGo: number;
+  readonly gone?: string;
   /** A landing that leaves her Block to the Receiver: how much it takes, and its next move's hits then (`LandPrice.collected`). */
   readonly collects?: { readonly n: number; readonly blow: Blow | null };
   /** A landing the Receiver answers with her cards: how many of those she lands hit her, and how many still in her hand (`LandPrice.cards`). */
@@ -137,6 +141,8 @@ export type End = {
   readonly wins: boolean;
   /** What each foe it reaches is down by the step's end (a mend in their turn counted). Empty for a ride with no foe hit. */
   readonly took: readonly Took[];
+  /** A landing: each of them it goes over, in that order, and what the blow says on him: the whole of it, then what the ones before him left of it. */
+  readonly over?: readonly { readonly uid: number; readonly n: number }[];
   /** Those who lose their turn by it, by uid; absent where nobody does. */
   readonly stops?: readonly number[];
   /**
