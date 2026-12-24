@@ -13,6 +13,9 @@ export const STRAND = { wide: 0.0052, tuft: 0.05, pieces: 4 } as const;
 type Holds<T> = THREE.IUniform<T>;
 export type FurUniforms = {
   readonly map: Holds<THREE.Texture | null>;
+  /** The faint light his skin gives of itself (the file's own picture of it, and how much), which his fur gives too. */
+  readonly glowMap: Holds<THREE.Texture | null>;
+  readonly glow: Holds<THREE.Color>;
   /** His bones, and where they were a moment ago (fur-late.ts). */
   readonly boneTexture: Holds<THREE.Texture | null>;
   readonly lateTexture: Holds<THREE.Texture>;
@@ -73,7 +76,8 @@ attribute vec3 root, pull;
 attribute vec4 facing, way, seed, onBones, byWeights;
 uniform highp sampler2D boneTexture, lateTexture;
 uniform mat4 bound, inward;
-uniform sampler2D map;
+uniform sampler2D map, glowMap;
+uniform vec3 glow;
 uniform float longest, wide, pixel, grown, time, sways;
 varying vec3 vBase, vLit;
 varying float vAcross, vThin;
@@ -139,9 +143,9 @@ void main() {
 	vec3 lies = normalize((viewMatrix * vec4(normalize(Nw + round_ * mix(.2, .75, shaggy) * (1. - .3 * t) + across * corner.x * .25), 0.)).xyz), runs = normalize((viewMatrix * vec4(T, 0.)).xyz), eye = normalize((viewMatrix * vec4(V, 0.)).xyz);
 	// Looked at from its tips it is a bright pile and no hole.
 	float down = pow2(dot(runs, eye));
-	vec3 paint = textureLod(map, laid, 2.).rgb, deep = mix(paint, paint * (paint * .55 + .12) * vec3(1., .86, .8), shaggy * (1. - .45 * down)), tip = paint * vec3(1.28, 1.34, 1.42) + vec3(.05, .034, .012) * shaggy;
-	vBase = mix(mix(deep, paint, smoothstep(0., .45, t)), tip, smoothstep(.45, 1., t)) * (1. + mix(.12, .36, shaggy) * (fract(seed.z * 7.3 + seed.y * .6) - .5));
-	float open = mix(mix(1., .26 + .34 * down, shaggy), 1., pow(t, .7)), edge = pow2(1. - clamp(dot(lies, eye), 0., 1.));
+	vec3 paint = textureLod(map, laid, 2.).rgb, deep = mix(paint, paint * (paint * .55 + .12) * vec3(1., .86, .8), shaggy * (1. - .45 * down)), tip = paint * vec3(1.35, 1.42, 1.5) + vec3(.05, .034, .012) * shaggy;
+	vBase = mix(mix(deep, paint, smoothstep(0., .45, t)), tip, smoothstep(.45, 1., t)) * (1. + .2 * shaggy + mix(.12, .36, shaggy) * (fract(seed.z * 7.3 + seed.y * .6) - .5));
+	float open = mix(mix(1., .32 + .32 * down, shaggy), 1., pow(t, .7)), edge = pow2(1. - clamp(dot(lies, eye), 0., 1.));
 	vLit = getAmbientLightIrradiance(ambientLightColor) * vBase * open * RECIPROCAL_PI;
 	#if NUM_HEMI_LIGHTS > 0
 	for (int i = 0; i < NUM_HEMI_LIGHTS; i++) vLit += mix(hemisphereLights[i].groundColor, hemisphereLights[i].skyColor, .5 * dot(lies, hemisphereLights[i].direction) + .5) * vBase * open * RECIPROCAL_PI;
@@ -149,6 +153,12 @@ void main() {
 	#if NUM_DIR_LIGHTS > 0
 	for (int i = 0; i < NUM_DIR_LIGHTS; i++) vLit += lamp(directionalLights[i].direction, directionalLights[i].color, lies, runs, eye, t, open, edge, own, shaggy);
 	#endif
+	#if NUM_POINT_LIGHTS > 0
+	vec3 seen = (viewMatrix * vec4(at, 1.)).xyz;
+	IncidentLight falls;
+	for (int i = 0; i < NUM_POINT_LIGHTS; i++) { getPointLightInfo(pointLights[i], seen, falls); vLit += lamp(falls.direction, falls.color, lies, runs, eye, t, open, edge, own, shaggy); }
+	#endif
+	if (glow.r + glow.g + glow.b > 0.) vLit += textureLod(glowMap, laid, 2.).rgb * glow * open;
 	vAcross = corner.x;
 	vec3 transformed = (inward * vec4(at, 1.)).xyz;
 	#include <project_vertex>

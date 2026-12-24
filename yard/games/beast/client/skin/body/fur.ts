@@ -98,8 +98,9 @@ const lengths = new THREE.Vector3(), size = new THREE.Vector2();
 function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, still: boolean): Coat {
   const most = still ? finest() : beginsWith(), { skeleton } = skin, late: LateBones = lateBones(skeleton), own = [skin.material].flat()[0]!;
   if (skeleton.boneTexture === null) skeleton.computeBoneTexture();
+  const { map = null, emissiveMap = null, emissive = null, emissiveIntensity = 1 } = own as Partial<THREE.MeshStandardMaterial>;
   const uniforms: FurUniforms = {
-    map: { value: "map" in own && own.map instanceof THREE.Texture ? own.map : null }, boneTexture: { value: skeleton.boneTexture }, lateTexture: { value: late.texture }, bound: { value: skin.bindMatrix }, inward: { value: new THREE.Matrix4() },
+    map: { value: map }, glowMap: { value: emissiveMap }, glow: { value: emissiveMap === null || emissive === null ? new THREE.Color(0) : emissive.clone().multiplyScalar(emissiveIntensity) }, boneTexture: { value: skeleton.boneTexture }, lateTexture: { value: late.texture }, bound: { value: skin.bindMatrix }, inward: { value: new THREE.Matrix4() },
     longest: { value: pelt.long }, wide: { value: STRAND.wide }, pixel: { value: 0.001 }, grown: { value: 1 }, time: { value: 0 }, sways: { value: 1 }, light: { value: 1 },
   };
   const shape = join(strandsFor(pelt, most)), mesh = new THREE.Mesh(shape, furMaterial(uniforms));
