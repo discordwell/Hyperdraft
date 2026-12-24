@@ -83,7 +83,9 @@ export type Scene = {
   /** What its words lean on, introduced before it or in it (rule 1). */
   readonly names?: { readonly people?: readonly PersonId[]; readonly objects?: readonly ObjectId[]; readonly facts?: readonly FactId[] };
   readonly shows?: readonly Shown[];
-  /** Its picture shows its act's own boss, so a run dealt another of the act's has another picture. */
+  /** The scene of the boss it is about, where its act has several: only a run dealt that one sees it. */
+  readonly boss?: SceneKey;
+  /** Its picture shows its act's own boss: a run dealt another of the act's hears its words without that picture. */
   readonly showsBoss?: true;
   /**
    * What its pictures show in place of a line (docs/yard/harness/WORDS.md rule 2: a fact the story needs is a picture):
