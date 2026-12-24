@@ -128,13 +128,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "off-locked", q: "Why is the shop locked today?", a: "You can't take a day off, so Rest, Study and the shop are shut. It is so before your first lead of an act, on the day after a day off, with none left, and on a day you must follow a lead.", also: ["why is the shop locked", "why is rest closed today", "what does the padlock mean", "why can't I rest"] },
   ],
   "t:lead": [
-    { id: "lead-dots", q: "What are the dots on a lead?", a: "The days it is still open, counting today.", also: ["what do the circles on a lead mean", "what are the white dots under a lead", "how long is a lead open"] },
+    { id: "lead-dots", q: "What is the number on a calendar leaf on a lead?", a: "The last day it is open. A lit leaf is today, a red ring means it has to be followed by that day.", also: ["what does the number under a lead mean", "what is the small calendar on a lead", "how long is a lead open"] },
   ],
   "t:goes-cold": [
-    { id: "cold-ignore", q: "What happens to a lead I don't follow?", a: "It goes cold after its last day. A snowflake on its card means it will be gone, a lemon that it will come back harder, and a red triangle that a later case will change.", also: ["what happens if a lead is ignored", "is it bad to skip a lead", "what if I leave a lead alone"] },
+    { id: "cold-ignore", q: "What happens to a lead I don't follow?", a: "It goes cold after its last day and is gone. A lemon on its card means that it will come back harder, and a red triangle that a later case will change.", also: ["what happens if a lead is ignored", "is it bad to skip a lead", "what if I leave a lead alone"] },
   ],
   "t:vanishes": [
-    { id: "snowflake", q: "What does the snowflake on a lead mean?", a: "After its last day the lead is gone for good. Nothing else happens.", also: ["what is the snowflake", "what is the ice symbol on the map", "what is the star shape on a lead"] },
+    { id: "just-gone", q: "What if a lead has no lemon and no red triangle?", a: "After its last day the lead is gone for good. Nothing else happens.", also: ["what happens to a lead with no mark", "does a lead just disappear", "is anything lost when a lead vanishes"] },
   ],
   "t:sours": [
     { id: "sour-follow", q: "Can I still follow a lead that has gone sour?", a: `Yes, for ${SOUR_DAYS} days. It is harder and pays its money, but no card.`, also: ["what does soured mean", "is a sour lead worth it"] },

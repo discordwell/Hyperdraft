@@ -36,7 +36,7 @@ export const starterCards: readonly CardDef[] = [
   {
     id: SNOOP, name: "Snoop", rarity: "starter", archetype: "starter", type: "skill", symbols: ["lens"],
     base: face(1, [scry(3), draw(1)]),
-    upgraded: face(1, [scry(3), { op: "draw", n: 1, free: true }]),
+    upgraded: face(1, [scry(3), { op: "draw", n: 1, free: true }], ["onceATurn"]),
   },
   {
     id: SWEET_TALK, name: "Sweet Talk", rarity: "starter", archetype: "starter", type: "skill", symbols: ["lips"],

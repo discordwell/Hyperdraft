@@ -113,7 +113,7 @@ export const tarStreet: CaseDef = {
   place: { plate: "bg/case/smoke_over_tar_street", mirror: false, ways: [] },
   // Whoever else is in the hall, the house is what he fights: nobody's fall gets Lottie out.
   shut: true,
-  mech: says(`Each turn the smoke takes 1 more card off your draw, till you open her door. Then the fire hits for ${FLAMES}, not ${SMOKE}.`, "1 card fewer each turn", { pic: "smoke", n: "−1" }, { rule: { id: "the_smoke", opens: stepKey("the_jammed_door") } }),
+  mech: says(`Each turn you draw 1 card fewer, and from turn 2 the smoke hits for ${SMOKE}. Open her door and that stops, but the fire hits for ${FLAMES}.`, "1 card fewer each turn", { pic: "smoke", n: "−1" }, { rule: { id: "the_smoke", opens: stepKey("the_jammed_door") } }),
   // From behind the door: who is left in there if he goes.
   opening: null,
   people: [],
@@ -232,7 +232,7 @@ export const ashworthStudy: CaseDef = {
   people: [],
   // The footman stands with the butler, and what Augie finds brings the Alderman's driver.
   grows: GROWS,
-  mech: says("The butler won't fight you. Every second turn he reaches for the bell: give him a key, or a Goon comes.", "A key for the bell, or a Goon", { pic: "bell" }),
+  mech: says("The butler won't fight you. Every second turn he rings for a Goon, unless you spend a key on him.", "A key for the bell, or a Goon", { pic: "bell" }),
   enemies: [slot(BUTLER), { enemy: GOON, cast: { cast: "fixed", name: "the gardener" }, ownStep: null }],
   waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Ashworths' driver" }, ownStep: null }], null)],
   scene: { name: "The Study", pattern: null },
@@ -339,7 +339,7 @@ export const waterTower: CaseDef = {
   people: [{ who: BRAKEMAN, at: 0.05 }],
   // Nobody watches the clock here: the mark read, the yard boss comes out of the office.
   grows: GROWS,
-  mech: says(`Each drink for the brakeman, $${A_DRINK}, gives 1 of the mark and brings a man.`, "Each drink brings a man", { pic: "arrive", n: "+1" }, {
+  mech: says(`Buy the brakeman a drink for $${A_DRINK}: it fills 1 of “The chalk mark” and brings one more man to the fight.`, "Each drink brings a man", { pic: "arrive", n: "+1" }, {
     gold: { price: A_DRINK, steps: [stepKey("the_mark_by_matchlight")], onceATurn: true }, rule: { id: "he_sings", brings: GOON, upTo: YARD_MEN },
   }),
   enemies: [{ enemy: YARD_BULL, cast: { cast: "fixed", name: GATE_BULL }, ownStep: null }, slot(RAGPICKER), { enemy: GOON, cast: { cast: "fixed", name: "the yard man" }, ownStep: null }],
@@ -390,7 +390,7 @@ export const grayHomburg: CaseDef = {
   // Two rats and the Packard's lookout under the pier; the padlock off, its driver comes back, and the crates open, a dock
   // walloper with him.
   grows: GROWS,
-  mech: says("The tide's coming in. It takes 1 off the crates at the end of any turn you spend nothing on them.", "The tide takes 1 off the crates", { pic: "water", n: "−1" }, { rule: { id: "the_tide", step: stepKey("the_crates") } }),
+  mech: says("The tide's coming in. End a turn without filling any of “The crates” and it takes 1 back.", "The tide takes 1 off the crates", { pic: "water", n: "−1" }, { rule: { id: "the_tide", step: stepKey("the_crates") } }),
   enemies: [slot(E.sewerRat), slot(E.sewerRat), { enemy: GOON, cast: { cast: "fixed", name: "the lookout" }, ownStep: null }],
   waves: [
     wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Packard's driver" }, ownStep: null }], null, undefined, { via: WAREHOUSE_DOOR }),
@@ -433,7 +433,7 @@ export const cleanHands: CaseDef = {
   people: [],
   // Two pickers at the coat, and the lining open, one more down the coal hatch.
   grows: GROWS,
-  mech: says("What they took off him is in their sacks: each Ragpicker you put down fills 1.", "A Ragpicker down fills 1", { pic: "his_sack", n: "+1" }, { rule: { id: "the_sacks", who: RAGPICKER } }),
+  mech: says("Their sacks hold the dead man's things: each Ragpicker you put down fills 1 of the open step.", "A Ragpicker down fills 1", { pic: "his_sack", n: "+1" }, { rule: { id: "the_sacks", who: RAGPICKER } }),
   enemies: [slot(E.ragpicker), slot(E.ragpicker)],
   waves: [wave([slot(E.ragpicker)], null, undefined, { via: COAL_HATCH })],
   scene: { name: "The Morgue", pattern: null },

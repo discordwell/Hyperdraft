@@ -27,12 +27,12 @@ export function filledIn(events: readonly EventBlock[]): StepKey[] {
   return out;
 }
 
-/** The steps of the case the journal ends in (`id`), in the order they filled. */
-export function filledLately(journal: readonly JournalEntry[], id: CaseId): StepKey[] {
-  const out: StepKey[] = [];
+/** The steps of the case the journal ends in (`id`), in the order they filled, those that filled at once together. */
+export function filledLately(journal: readonly JournalEntry[], id: CaseId): (readonly StepKey[])[] {
+  const out: (readonly StepKey[])[] = [];
   for (let i = journal.length - 1; i >= 0 && journal[i]!.caseName !== null; i--) {
     const f = journal[i]!.filled;
-    if (f !== undefined && f.case === id) out.unshift(...f.steps);
+    if (f !== undefined && f.case === id) out.unshift(f.steps);
   }
   return out;
 }

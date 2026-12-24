@@ -80,7 +80,7 @@ const designed: Record<string, readonly [string, string]> = {
   second_look: ["Scry 2. Scry 2.", "Scry 2. Scry 2. Scry 2."],
   read_his_moves: ["Scry 3. If your window holds 3 or more cards, make an enemy Hesitate. Exhaust.", "Scry 3. If your window holds 3 or more cards, make an enemy Hesitate and apply 3 Shaken. Exhaust."],
   same_time_tomorrow: ["At the end of your turn, the cards left in your hand go on top of your draw pile instead of to your discard pile.", "At the end of your turn, the cards left in your hand go on top of your draw pile instead of to your discard pile. Draw 1 more card each turn."],
-  palm_a_card: ["Put 2 cards from your hand on top of your draw pile. Draw 3 cards.", "Put 2 cards from your hand on top of your draw pile. Draw 3 cards. Paired: gain 1 energy."],
+  palm_a_card: ["Put 2 cards from your hand on top of your draw pile. Draw 3 cards.", "Put 2 cards from your hand on top of your draw pile. Draw 3 cards. Paired: gain 1 energy. Once a turn."],
   two_fingers: ["Gain 1 energy. Paired: gain 2 energy and draw 1 card instead. Drink.", "Gain 1 energy. Paired: gain 2 energy and draw 1 card instead. Drink. Spent: next turn, gain 1 energy."],
   blackjack: ["Pocket. Deal 5 damage. Paired: deal 5 damage 3 times instead.", "Pocket. Deal 7 damage. Paired: deal 7 damage 3 times instead."],
   connections: ["Whenever a card you draw becomes Paired, deal 3 damage to all enemies.", "Draw 1 more card each turn. Whenever a card you draw becomes Paired, deal 3 damage to all enemies."],

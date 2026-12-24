@@ -111,10 +111,10 @@ describe("an intent's chips", () => {
     expect(chips[0]!.tip.line).toBe("Gives Mayor Hale back 12 health.");
   });
 
-  it("draws an arrival as the door, the faces of who comes and how many; at its cap nobody, and why", () => {
+  it("draws an arrival as the door, the faces of who comes, and how many where it is more than one; at its cap nobody, and why", () => {
     const boss = ref("v2-boss");
     const ledger = chipsOf(boss, "The Ragman");
-    expect(ledger.map(look)).toEqual([{ family: "board", sym: "arrive", times: null, n: "1", riders: [], byThen: null, faces: ["debtor"] }]);
+    expect(ledger.map(look)).toEqual([{ family: "board", sym: "arrive", times: null, n: null, riders: [], byThen: null, faces: ["debtor"] }]);
     // The crowded cellar: four rats stand, the drain's cap, so its pick would bring no one (rule 155, decision 1).
     const cellar = ref("v2-cellar");
     const drain = cellar.scene.intent!;

@@ -577,14 +577,6 @@ export const SYMBOLS = {
     title: "A relic",
     line: "",
   },
-  vanish: {
-    family: "run",
-    // A snowflake: the lead goes cold and is gone.
-    svg: `<path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10" ${S} stroke-width="2.4"/><path d="M9.2 3.4 12 6.2l2.8-2.8M9.2 20.6 12 17.8l2.8 2.8M3.6 10.8l3.8-1.1-1-3.8M20.4 13.2l-3.8 1.1 1 3.8M3.6 13.2l3.8 1.1-1 3.8M20.4 10.8l-3.8-1.1 1-3.8" ${S} stroke-width="2"/>`,
-    name: "Goes cold",
-    title: "Goes cold",
-    line: "After its last day it comes off the map.",
-  },
   sour: {
     family: "run",
     // A lemon: the lead goes sour.
@@ -624,6 +616,14 @@ export const SYMBOLS = {
     name: "Closed today",
     title: "Closed today",
     line: "{why}",
+  },
+  dayOff: {
+    family: "run",
+    // A leaf of the calendar with a made bed on it: a day he does not go out.
+    svg: `<path d="M3.2 3.6h17.6v17H3.2Z" ${S} stroke-width="2"/><path d="M2.2 2.2h19.6v5H2.2Z"/><path d="M6.6 10.4v7.8M6.6 15.6h10.8v2.6" ${S} stroke-width="1.8"/><path d="M9.6 11.6h5.2a2.6 2.6 0 0 1 2.6 2.6v.6H9.6Z"/>`,
+    name: "Days off left",
+    title: "{n} days off left",
+    line: "Resting, studying and shopping take a whole day each.",
   },
   casebook: {
     family: "run",
@@ -677,8 +677,8 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   hat: "t:passed", folder: "t:passed", meter: "t:rival",
   coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:incoming", heal: "t:hp", first: "t:optional-step", next: "t:turn",
   deck: "t:draw-pile", discard: "t:discard-pile", eye: "t:window", exhaust: "t:exhaust", spend: "t:spend", undo: null,
-  link: "t:paired", relic: "t:relic", vanish: "t:goes-cold", sour: "t:sours", consequence: "t:consequence",
-  upgrade: "t:upgrade", remove: "t:removal", closed: "t:off-duty", casebook: "t:flag", log: null,
+  link: "t:paired", relic: "t:relic", sour: "t:sours", consequence: "t:consequence",
+  upgrade: "t:upgrade", remove: "t:removal", closed: "t:off-duty", dayOff: "t:off-duty", casebook: "t:flag", log: null,
   boot: "t:boot", lens: "t:lens", lips: "t:lips", key: "t:key", book: "t:book", wild: "t:wild",
   pip: "t:step", pipOn: "t:step", pipGhost: "t:step",
 };
@@ -701,10 +701,10 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   table: ["deck", "discard", "eye", "exhaust", "spend", "undo", "next", "first", "plus", "chevron", "link", "wild"],
   /** A step's pips. */
   pips: ["pip", "pipOn", "pipGhost"],
-  /** A lead's card on the board: its hint, what it pays, what going cold does, a lead to the same case, one pushed off tomorrow (its days left are dots, not symbols). */
-  lead: ["boot", "lens", "lips", "key", "book", "coin", "gift", "relic", "vanish", "sour", "consequence", "link", "flee", "tip"],
-  /** The days off: what each gives and a closed one; and the calendar's past days and its boss (the days off left are dots, not symbols). */
-  duty: ["heal", "upgrade", "coin", "closed", "ko", "tick"],
+  /** A lead's card on the board: its hint, what it pays, what going cold does, a lead to the same case, one pushed off tomorrow (its last day is a leaf of the calendar with its number). */
+  lead: ["boot", "lens", "lips", "key", "book", "coin", "gift", "relic", "sour", "consequence", "link", "flee", "tip"],
+  /** The days off: what each gives and a closed one; the calendar's past days and its boss; and the days off left. */
+  duty: ["heal", "upgrade", "coin", "closed", "dayOff", "ko", "tick"],
   /** The run bar and the summary: HP, gold, the deck, the Casebook, the Log, a relic, a case's cost in HP. */
   run: ["heart", "coin", "deck", "casebook", "log", "relic", "remove", "tick"],
 };

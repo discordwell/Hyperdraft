@@ -267,8 +267,8 @@ export class Session {
     return cases.includes(caseId) ? def.title : null;
   }
 
-  /** The steps filled so far in the case the run is in, or has just closed, in the order they filled. */
-  filled(id: CaseId): readonly StepKey[] {
+  /** The steps filled so far in the case the run is in, or has just closed, in the order they filled, those that filled at once together. */
+  filled(id: CaseId): readonly (readonly StepKey[])[] {
     return filledLately(this.journal, id);
   }
 
@@ -368,7 +368,7 @@ export class Session {
     const flags = flagsIn(r.events);
     const at = before.screen.view === "encounter" ? before.screen : after.screen.view === "encounter" ? after.screen : null;
     const filled: Filled | null = at === null || steps.length === 0 ? null : { case: at.case.id, steps };
-    const findings = found === null || before.screen.view !== "encounter" ? [] : findingsOf(before.screen, [...this.filled(before.screen.case.id), ...steps]);
+    const findings = found === null || before.screen.view !== "encounter" ? [] : findingsOf(before.screen, [...this.filled(before.screen.case.id).flat(), ...steps]);
     const favors = found === null ? [] : owedBy(r.events, r.state.screen);
     const receipt = found === null ? null : { ...found, ...(favors.length === 0 ? {} : { favors }), ...(title === null ? {} : { caseName: title }), ...(findings.length === 0 ? {} : { findings }) };
     const told = toldOf(noirStory, this.game.content, { before, after, action: legal.action, events: r.events, last: r.state.run.lastEncounter });
