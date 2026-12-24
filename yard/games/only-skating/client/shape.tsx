@@ -124,6 +124,8 @@ export type End = {
   readonly goesOn?: boolean;
   /** A landing: the tricks in it, where it is the longest line of the run and the golden hand comes for it (`LandPrice.longest`). */
   readonly longest?: number;
+  /** A landing on what goes over one after another (Suet's pots): how many go (`Landing.pours`). */
+  readonly pours?: number;
   /** A landing: the debts its feats let go (`LandPrice.letsGo`). */
   readonly letsGo: number;
   /** A landing that leaves her Block to the Receiver: how much it takes, and its next move's hits then (`LandPrice.collected`). */
@@ -224,7 +226,7 @@ export type Paid = { readonly pays: readonly SpotPay[]; /** The trick's own coun
 export type PlacePaid = { readonly place: string; readonly pays: readonly SpotPay[]; readonly here: number | null; readonly cards: number };
 
 /** A foe drawing back for the blow his sign promises, as it happens (slice.tsx `onCue`; answers.tsx): who, and when, on which replay's clock. */
-export type Draws = { readonly foe: number; readonly replay: number; readonly at: number };
+export type Draws = { readonly foe: number; readonly replay: number; readonly at: number; /** Everybody who has struck in this turn of theirs, him with them: what stands over their heads is done, till they show the next. */ readonly struck: readonly number[] };
 
 /** A foe taking a card of her next hand, as it happens (slice.tsx `onCue`; lifted.tsx): who, and when, on which replay's clock. */
 export type Lifted = { readonly foe: number; /** How many go at once. */ readonly n: number; readonly replay: number; readonly at: number };
@@ -240,8 +242,8 @@ export type Flung = Thrown & { /** What they take of her in all. */ readonly n: 
 /** One picture of a scene played over the page (the shell's `ScenePicture`): its art key, and its lines by who says them. */
 export type SeamPicture = { readonly picture: string | null; readonly lines: readonly { readonly by: string | null; readonly text: string }[] };
 
-/** The boss a fight won was, by its enemy id and its name, on every reward page the win pays. */
-export type Beaten = { readonly enemy: string; readonly name: string };
+/** The boss a fight won was, by its enemy id and its name, on every reward page the win pays; `both`, where two of him stood there. */
+export type Beaten = { readonly enemy: string; readonly name: string; readonly both?: true };
 
 /**
  * The blow that ends a fight: hers on the last of them, or one that fells her; `after`: how long all she plays with stands on
@@ -441,7 +443,9 @@ export type Share = { readonly x: number; readonly y: number };
  * the Theatre's set (client/skin/world.ts) builds what she rides at `hero` and a perch under each of `perches`, at the
  * stage's aspect on every box, desk and phone, so no figure stands on air. The numbers are the composed screens' contacts.
  */
-export type SetLevels = { readonly hero: Share; readonly floor: number; readonly perches: readonly Share[] };
+/** `air`: how high one who hangs in the air over it has the wheels under her on a desk, where the perch itself leaves no room over her head. */
+export type Perch = Share & { readonly air?: number };
+export type SetLevels = { readonly hero: Share; readonly floor: number; readonly perches: readonly Perch[] };
 
 export const SET: Readonly<Record<FightPlace, SetLevels>> = { ...LEVELS, ...SPOTS };
 
@@ -807,7 +811,7 @@ export type FightLayout = {
  */
 export type LayoutOf = (box: DesignBox, foes: readonly LaidFoe[], place?: FightPlace, /** How much of a desk's top, before the signs at the corner, no foe's intent stands in: who is next in has it. */ kept?: number) => FightLayout;
 /** A foe as a layout stands it; `chips`: how many stand on its plate, which a phone's is made wide enough for; `apart`: he stands well clear of the one before him (table.tsx `roomOf`); `asks`: he asks a debt back, which stands over his signs. */
-export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number; readonly apart?: true; readonly asks?: true; /** How high he holds his head, of his drawing's height, where he doesn't stand upright (stands.ts). */ readonly head?: number };
+export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number; readonly apart?: true; readonly asks?: true; /** How high he holds his head, of his drawing's height, where he doesn't stand upright (stands.ts). */ readonly head?: number; /** The figure he is drawn as, where he is one of two alike and has a body of his own. */ readonly drawn?: string };
 
 /** The gods' offer on a page (offer.tsx): the acts legal now, each its own control in its own place, Walk on apart. */
 export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>> };

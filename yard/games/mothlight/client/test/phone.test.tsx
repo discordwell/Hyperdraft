@@ -15,7 +15,7 @@ import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { game } from "../../content/index.ts";
 import { SOLD } from "../../mechanics/road.ts";
-import { fight, play } from "../../test/table.ts";
+import { fight, play, withEnergy } from "../../test/table.ts";
 import client from "../index.tsx";
 import { berthOf } from "../berth.ts";
 import { topOf } from "../table.tsx";
@@ -122,7 +122,7 @@ describe("a card at rest in a phone's hand", () => {
   it("shows only numbers its own words say", () => {
     const all = told();
     expect(all.length).toBe(cards.length * 2);
-    for (const c of all) for (const m of marksOf(c.text)) for (const n of m.n.split("×")) expect(c.text, c.name).toMatch(new RegExp(`\\b${n}\\b|twice`));
+    for (const c of all) for (const m of marksOf(c.text)) for (const n of m.n.split("×")) expect(c.text, c.name).toMatch(new RegExp(`\\b${n}\\b|twice|double your`, "i"));
     expect(all.filter((c) => marksOf(c.text).length > 0).length).toBeGreaterThan(all.length / 2);
   });
 
@@ -133,6 +133,10 @@ describe("a card at rest in a phone's hand", () => {
     expect(marksOf("Gain 6 Block. End your turn with 1 energy: next turn, gain 1 energy and draw 3 cards.").map((m) => m.glyph)).toEqual(["guard"]);
     expect(marksOf("Gain 11 Block. When this burns, draw 2 cards.").map((m) => m.glyph)).toEqual(["guard"]);
     expect(marksOf("Gain 8 Block. Apply 2 Shaken. Draw 1 card.").map((m) => m.glyph)).toEqual(["guard", "shaken", "draw"]);
+    expect(marksOf("Take all the Flame every foe has. Then deal 12, 17 or 23 damage to every foe.")).toEqual([{ glyph: "hit", n: "12–23" }]);
+    // What has no number says what it is about.
+    expect(marksOf("Stays. Eat the Block of every foe. It is yours now.")).toEqual([{ glyph: "guard", n: "" }]);
+    expect(marksOf("Put out every light in your lantern. For each, the next hit on you misses, and you gain 3 Flame as it does. Burns.")).toEqual([{ glyph: "lantern-out", n: "" }]);
   });
 
   it("breaks a long name once at most, and loses no letter", () => {
@@ -270,11 +274,16 @@ it("marks every foe a card picked up can go to and says what it would do there, 
     }
   };
   const aimed = carried(1), sea = carried(2);
-  expect(aimed.map((x) => [x.said, x.light !== ""])).toEqual([["−1 falls", true], [expect.stringMatching(/^−[1-9]/), true]]);
+  expect(aimed.map((x) => [x.said, x.light !== ""])).toEqual([["−10 falls", true], [expect.stringMatching(/^−[1-9]/), true]]);
   expect(aimed[0]!.light).not.toBe(aimed[1]!.light);
   expect(sea.map((x) => [x.said, x.light])).toEqual([[null, ""], [null, ""]]);
-  // On the pier the bollard takes what is meant for the crab.
-  expect(carried(1, two("1_pier"))[1]!.said).toBe("−0");
+  // On the pier the bollard takes the first card, so the crab is no place for it.
+  expect(carried(1, two("1_pier")).map((x) => [x.said, x.light !== ""])).toEqual([[expect.stringMatching(/^−[1-9]/), true], [null, false]]);
   // Said in the same words with the light and without it: else React took the words away with the light, and a white frame stood round every foe.
   expect(sea.map((x) => x.frame)).toEqual(aimed.map((x) => x.frame));
+});
+
+it("strikes through the hits that will miss, as the desk does", () => {
+  const out = play(withEnergy(fight(["blowout", "fold", "fold"], { room: "1_quay", lit: 3 }), 3), "play:1");
+  expect(drawn(out).match(/data-chip-misses=""/g)).toHaveLength(1);
 });

@@ -204,6 +204,19 @@ export const LIT_OVER = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlp
 /** A figure this near its place (in its heights) is in it. */
 const NEAR = .02;
 
+/** The room of all that is seen of a figure: what is built with it and kept out of sight till later is no part of how high it is. */
+function seen(root: THREE.Object3D): THREE.Box3 {
+  const box = new THREE.Box3(), one = new THREE.Box3();
+  root.traverseVisible((node) => {
+    const { geometry } = node as Partial<THREE.Mesh>;
+    if (geometry === undefined) return;
+    if (node instanceof THREE.SkinnedMesh) node.computeBoundingBox(); else geometry.computeBoundingBox();
+    const its = node instanceof THREE.SkinnedMesh ? node.boundingBox : geometry.boundingBox;
+    if (its) box.union(one.copy(its).applyMatrix4(node.matrixWorld));
+  });
+  return box;
+}
+
 /**
  * A figure and the shell's part in its moves: a breath's bob around it, how far it stands from its place, and its way home
  * from a move that ended or was cut away from there.
@@ -254,7 +267,7 @@ export function mover(model: Cast) {
   }
   // How it is drawn at rest: its lowest point and its highest, in its own units.
   root.updateWorldMatrix(true,true);
-  const box = new THREE.Box3().setFromObject(root);
+  const box = seen(root);
   const y = root.position.y;
   const body = box.isEmpty() ? { low: -.5, high: .5 } : { low: box.min.y - y, high: box.max.y - y };
   return { bob, body, animate, plays: (name:string) => model.plays?.(name) ?? false };
@@ -598,10 +611,13 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     else mouth.copy(figure.group.position).add({x:-.5*figure.group.scale.x,y:.1*figure.group.scale.y,z:0});
     return [mouth.x,mouth.y];
   }
-  /** The end of what the figure standing as `id` strikes with, while it swings that, else its gun's mouth; with neither it comes out of its chest. */
+  /** The end of what the figure standing as `id` strikes with, while it swings that, else its gun's mouth; with neither it comes out of its chest, high on it for one that strikes and has no hand in this blow. */
   function handOf(id:string): readonly [x:number,y:number]|null {
     const figure = cast.get(id), end = figure?.tip?.(new THREE.Vector3()) ?? null;
-    return end !== null ? [end.x,end.y] : figure?.muzzle ? mouthOf(id) : chestOf(id);
+    if (end !== null) return [end.x,end.y];
+    if (figure?.muzzle) return mouthOf(id);
+    const chest = chestOf(id);
+    return chest !== null && figure?.strikes ? [chest[0],chest[1]+.11*figure.group.scale.y] : chest;
   }
   function chestOf(id:string): readonly [x:number,y:number]|null {
     const figure = cast.get(id);

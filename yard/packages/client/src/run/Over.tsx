@@ -24,7 +24,7 @@ import { strandLine } from "./again.ts";
 import { CardRow } from "./end/CardRow.tsx";
 import type { EndSize, OnPage } from "./end/EndPage.tsx";
 import { EndPage, EndPeople, useEndSize } from "./end/EndPage.tsx";
-import { Begins, ToTitle } from "./end/WayOn.tsx";
+import { Again, Begins, ToTitle } from "./end/WayOn.tsx";
 import { glad, standsBy } from "./end/who.ts";
 import { shade } from "./front.ts";
 import { caseOfDay, lastCase } from "./last-case.ts";
@@ -83,11 +83,12 @@ function Unheard() {
 }
 
 export function Over() {
-  const obs = useSnap().shown;
+  const { shown: obs, fromStart } = useSnap();
   if (obs === null || obs.screen.view !== "over") return null;
   // A page opened again on a lost run is the page it was lost on.
   if (obs.screen.result !== "won") return <Room9 />;
-  return obs.run.difficulty === "hard" ? <WonOnHard run={obs.run} /> : <Won run={obs.run} />;
+  // The bench calls whoever tells the next run, and from a start there is none.
+  return obs.run.difficulty === "hard" && !fromStart ? <WonOnHard run={obs.run} /> : <Won run={obs.run} />;
 }
 
 function Won(props: { readonly run: RunView }) {
@@ -128,8 +129,14 @@ function Won(props: { readonly run: RunView }) {
         </span>
       </div>
       <nav className="end-foot end-rows">
-        <Begins difficulty="regular" first />
-        <Begins difficulty="hard" of={<Unheard />} />
+        {snap.fromStart ? (
+          <Again on="on Hard" />
+        ) : (
+          <>
+            <Begins difficulty="regular" first />
+            <Begins difficulty="hard" of={<Unheard />} means="Win there and Lt. Strand calls the next witness. Each of them tells the case another way." />
+          </>
+        )}
         <div className="end-less">
           <ToTitle />
         </div>

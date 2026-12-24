@@ -15,8 +15,8 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { rand } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { CARD_KEYS, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
-import { fightOf } from "../../test/helpers/fight.ts";
-import { OverHim, overSays } from "../does.tsx";
+import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
+import { OverHim, overSays, overWide } from "../does.tsx";
 import { engine } from "../engine.tsx";
 import { endsOn, overHead } from "../fight.tsx";
 import client from "../index.tsx";
@@ -90,6 +90,28 @@ describe("what stands over a foe", () => {
     expect(seen).toBeGreaterThan(1000);
   });
 
+  // Regression (2026-12-24, three Troopers on a phone, five against her at a desk): a small deed was reckoned narrower than it
+  // is drawn and the turns somebody waits not at all, so that the next man's blow lay on the last sign of the one before him.
+  it("is reckoned as wide as it is drawn, so that nothing over one lies on the next one's", { timeout: 120_000 }, () => {
+    const narrow = new Set<string>();
+    let seen = 0;
+    for (const f of FIGHT_KEYS) for (const o of moments(f, 4)) for (const e of encounterOf(o)?.enemies ?? []) for (const [h, deed] of [[43, 28], [68, 34], [68, 42]] as const) {
+      const enc = encounterOf(o)!, ends = endsOn(o, enc, null, { theirs: false, line: null, thing: false, ...REST }), uid = e.uid as number, intent = overHead(e, enc, ends), of = ends.costs.blows.get(uid), stops = ends.stops.has(uid);
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(OverHim, { figure: `foe:${uid}` as never, uid, intent, over: of, stops, h, deed })));
+      // What each deed has inside its rim: its room at both ends (cost.tsx), its signs, and its letters at the narrowest.
+      const px = (style: string, name: string): number => Number(new RegExp(`${name}:[^;"]*?\\* ?([\\d.]+)\\)`).exec(style)?.[1] ?? NaN);
+      const deeds = html.split('data-deed=""').slice(1).map((x) => x.split("</span></span>")[0]!).map((x) => {
+        const inner = /<span style="([^"]*)"/.exec(x.slice(x.indexOf(">") + 1))![1]!, letters = text(x.slice(x.indexOf(">") + 1).replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]*>/g, "")).length, signs = (x.match(/<svg/g) ?? []).length;
+        return 3 + 2 * Number(/padding:0 [^;"]*?\* ?([\d.]+)\)/.exec(inner)![1]) + signs * px(inner, "font-size") + letters * px(inner, "font-size") * 0.38;
+      });
+      seen += deeds.length;
+      const least = (html.includes("data-splash") ? (h * 78) / 68 : 0) + deeds.reduce((n, w) => n + w + 5, 0) - (html.includes("data-splash") ? 0 : 5);
+      if (html !== "" && !(overWide(intent, of, stops, h, deed) >= least - 1)) narrow.add(`${f}, ${e.name}, ${deed}: ${Math.round(overWide(intent, of, stops, h, deed))} for at least ${Math.round(least)}`);
+    }
+    expect([...narrow].slice(0, 20)).toEqual([]);
+    expect(seen).toBeGreaterThan(1000);
+  });
+
   // Regression (2026-12-24, two runs lost at the Last Park in turn 2 to one blow of a god's Bailiff, 58 and 35): one who waits had
   // his struck splash alone over him, and what he would hit for, doubled for each turn he waits, stood nowhere on the page.
   it("has what each who waits will hit for beside his struck splash, and that is what comes when she only rides on", () => {
@@ -122,18 +144,26 @@ describe("what stands over a foe", () => {
 
   // Regression (2026-12-24, the Last Park on a phone with three debts owed): what stood over six of them lay over each other and ran out of the
   // page, and moved apart it lay under what is said to her, in front of the foes' part.
+  // So did the signs of the five men before the Pay Wagon (2026-12-24, the bosses' pictures on a phone).
   it("stands over six of them on a phone inside their part of the page, and none over another's", () => {
     const fits = boxFor({ w: 844, h: 390 }, "phone");
     if (!fits.ok) throw new Error("a phone has no box");
-    const s = fightOf(game, fight("a4-park"), STARTER, { act: 3, hp: 70, difficulty: "hard", debt: (r) => ({ ...r, owed: (["spin", "flip", "hands"] as const).map((god, i) => ({ id: i + 1, god, blessing: null, act: 1, from: "foe" as const })), nextId: 4 }) });
-    const o = engine.observe(s) as SkateObs, enc = encounterOf(o)!, ends = endsOn(o, enc, null, { theirs: false, line: null, thing: false, ...REST }), W = fits.box.size.w;
-    const l = phoneLayoutOf(fits.box, enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy })), "last-park");
-    const { does, rows } = overRows(l, enc.enemies.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, ends), over: ends.costs.blows.get(e.uid as number), stops: ends.stops.has(e.uid as number) })), W);
-    const at = [...does].map(([uid, d]) => ({ from: rows.get(uid)! - d.wide / 2, to: rows.get(uid)! + d.wide / 2, top: d.foot - d.h * l.u, foot: d.foot })).sort((a, b) => a.from - b.from);
-    expect(at).toHaveLength(6);
-    expect(at[0]!.from).toBeGreaterThanOrEqual(foesPart(W).from - 8);
-    expect(Math.max(...at.map((x) => x.to))).toBeLessThanOrEqual(W);
-    for (const [i, a] of at.entries()) for (const b of at.slice(i + 1)) expect(a.to <= b.from || a.top >= b.foot || b.top >= a.foot, JSON.stringify([a, b])).toBe(true);
+    const W = fits.box.size.w;
+    const park = fightOf(game, fight("a4-park"), STARTER, { act: 3, hp: 70, difficulty: "hard", debt: (r) => ({ ...r, owed: (["spin", "flip", "hands"] as const).map((god, i) => ({ id: i + 1, god, blessing: null, act: 1, from: "foe" as const })), nextId: 4 }) });
+    // One man more comes each turn; behind her Block each takes his pay from the Wagon, which is a sign more over him.
+    let wagon = fightOf(game, fight("a1-boss"), STARTER, { act: 1, hp: 999, difficulty: "hard" });
+    for (let i = 0; i < 4; i++) wagon = endTurn(game, wagon).state;
+    for (const [s, where] of [[park, "last-park"], [wagon, "gate"], [edit(game, wagon, (es) => void (es.enc.player.block = 400)), "gate"]] as const) {
+      const o = engine.observe(s) as SkateObs, enc = encounterOf(o)!, ends = endsOn(o, enc, null, { theirs: false, line: null, thing: false, ...REST });
+      const l = phoneLayoutOf(fits.box, enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy })), where);
+      const { does, rows } = overRows(l, enc.enemies.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, ends), over: ends.costs.blows.get(e.uid as number), stops: ends.stops.has(e.uid as number) })), W);
+      const at = [...does].map(([uid, d]) => ({ from: rows.get(uid)! - d.wide / 2, to: rows.get(uid)! + d.wide / 2, top: d.foot - d.h * l.u, foot: d.foot })).sort((a, b) => a.from - b.from);
+      expect(at, where).toHaveLength(6);
+      if (s !== park) for (const [uid, d] of does) expect(Math.abs(rows.get(uid)! - d.x), `${where}: over his own head`).toBeLessThan(d.wide / 2);
+      expect(at[0]!.from, where).toBeGreaterThanOrEqual(foesPart(W).from - 8);
+      expect(Math.max(...at.map((x) => x.to)), where).toBeLessThanOrEqual(W);
+      for (const [i, a] of at.entries()) for (const b of at.slice(i + 1)) expect(a.to <= b.from || a.top >= b.foot || b.top >= a.foot, `${where} ${JSON.stringify([a, b])}`).toBe(true);
+    }
   });
 
   it("has the Mummer's cue as the blow of a landing, with twice it beside that for riding, and the words of both", () => {

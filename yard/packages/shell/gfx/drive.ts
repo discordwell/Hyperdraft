@@ -20,6 +20,7 @@ import type { ControlsRead, WaysBack } from "./controls.ts";
 import { controlsRead, neitherDrawn, wayIn, wayWords } from "./controls.ts";
 import type { Finger } from "./input/finger.ts";
 import { ACT_MS, tap } from "./input/finger.ts";
+import { holding } from "./holding.ts";
 
 type Win = { __yard: ShellHooks };
 
@@ -108,12 +109,18 @@ export async function seenPoint(page: Page, sel: string, nth = 0): Promise<{ rea
   }, [sel, nth] as const);
 }
 
-/** What makes the gestures: the mouse and the keyboard (the desk), or a finger and nothing else (a phone). */
-export type By = { readonly kind: "desk" } | { readonly kind: "touch"; readonly finger: Finger };
+/**
+ * What makes the gestures: the mouse and the keyboard (the desk), or a finger and nothing else (a phone). `held`: whoever
+ * plays holds the whole page to a copy of the game after every action (loops/whole.ts), so an action that a control on the
+ * way to another takes late is found there, and none is waited for here: `LATE_MS` for each card lifted was most of a run's time.
+ */
+export type By = ({ readonly kind: "desk" } | { readonly kind: "touch"; readonly finger: Finger }) & { readonly held?: true };
 export const DESK: By = { kind: "desk" };
 
 /** How long a finger rests on a drop target before it lifts: long enough that the browser reads no fling. */
 const REST_MS = 150;
+/** The steps of a drag, and after how many of them what is dragged is in the air. */
+const STEPS = 12, LIFTED = 3;
 
 /**
  * A tap on the first element `sel` names (or the `nth`, the last at -1), where it is seen (`seenPoint`), brought into its scroller's view first as a
@@ -272,10 +279,11 @@ async function step(page: Page, key: string, way: Way, d: number, by: By, nth = 
   const which = drawn[nth];
   if (which === undefined) throw new Error(`${key}: ${way.rest[d]} names ${drawn.length} control${drawn.length === 1 ? "" : "s"} drawn, and no ${ordinal(nth)}`);
   const opener = pressedName(way, d, nth, drawn.length);
-  const was = await calmNow(page);
+  const calm = async (quiet?: number): Promise<Now> => (by.held === true ? (await still(page), gameNow(page)) : calmNow(page, quiet));
+  const was = await calm();
   const at = await press(page, way.rest[d]!, by, d === 0 ? `${key}: the control that opens its control,` : `${key}: a control on the way to its control,`, which, before);
   const came = await until(page, async () => brought(way, d, await controlOf(page, key)) || (await gameNow(page)).revision !== was.revision, ACT_MS);
-  const now = await calmNow(page, LATE_MS);
+  const now = await calm(LATE_MS);
   if (now.revision !== was.revision) throw new Error(`${key}: pressing ${opener} took an action (the game moved from revision ${was.revision} to ${now.revision}): a control that opens a list shows it and takes nothing`);
   if (!came) throw new Error(`${key}: pressing ${opener} did not bring ${d + 1 < way.rest.length ? `${nextOf(way, d)}, the next on the way to its control ${way.g.at},` : `its control ${way.g.at}`} in ${ACT_MS / 1000} s`);
   return at;
@@ -347,14 +355,20 @@ async function make(page: Page, key: string, g: One, by: By, first: boolean): Pr
       // it lifts, as a hand placing a card does: a finger lifted while still moving is a fling to Chromium, and the
       // next tap only stops the fling and is never a click (END TURN tapped after three such drops did nothing).
       await by.finger.down(a);
-      for (let i = 1; i <= 12; i++) await by.finger.move({ x: a.x + ((to.x - a.x) * i) / 12, y: a.y + ((to.y - a.y) * i) / 12 });
+      let end = to;
+      for (let i = 1; i <= STEPS; i++) {
+        if (i === LIFTED + 1) end = await holding(page, to);
+        await by.finger.move({ x: a.x + ((end.x - a.x) * i) / STEPS, y: a.y + ((end.y - a.y) * i) / STEPS });
+      }
       await page.waitForTimeout(REST_MS);
-      await by.finger.move(to);
+      await by.finger.move(await holding(page, to));
       await by.finger.up();
     } else {
       await page.mouse.move(a.x, a.y);
       await page.mouse.down();
-      await page.mouse.move(to.x, to.y, { steps: 12 });
+      await page.mouse.move(a.x + ((to.x - a.x) * LIFTED) / STEPS, a.y + ((to.y - a.y) * LIFTED) / STEPS, { steps: LIFTED });
+      const end = await holding(page, to);
+      await page.mouse.move(end.x, end.y, { steps: STEPS - LIFTED });
       await page.mouse.up();
     }
   } else if (by.kind === "touch") throw new Error(`${key}: its only gesture is the key ${g.key}, and a phone has no keys: give it a control a finger presses (the game's gesture table)`);

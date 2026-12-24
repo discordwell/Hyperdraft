@@ -1,8 +1,8 @@
 {
- "for": "The whole deck of Only Skating, the most met first. All rows are to be painted now, in the order of their numbers. 1 to 11 are the trial: the first four are painted (Ollie, Board Up, Boneless, Pebble), the other seven are at work. 12 to 154 are the rest, commons, uncommons, rares, and last what only the shop or one foe has. Four of them have been painted once and come once more, with `again` saying what was wrong: no 64 card.boneless, no 125 card.bluntslide, no 126 card.wax, no 65 relic.wire_pads.",
+ "for": "The whole deck of Only Skating in one list, the nine new cards of 24 December with it. 1 to 11 without 9 are painted and in the game (Kickflip, once 9, comes now). 12 to 164 are still to be painted, in twelves (`twelve`): one can stop after any of them, for what is met most comes first. The first twelve begins with the three new cards that are in the game and have no picture of their own; the other six new ones are in the second. After that commons, uncommons, rares, and last what only the shop or one foe has. Four come once more, with `again` saying what was wrong: no 74 card.boneless, no 75 relic.wire_pads, no 135 card.bluntslide, no 136 card.wax.",
  "how": "Paint it the way the first picture is painted. One thing, large, close and sharp, finished down to the threads, with real weight: worn cloth, cracked leather and scratched wood in muted teal, brown and bone. Strong warm light from the front and above, and a thin bright edge all round that lifts it off the ground. Where nothing else is said below, the thing is clearly lighter than the ground behind it: the light lies full on the teal coat, the sheepskin and the bandages, and the brown trousers and the underside of the board are lit as well. Made as small as a thumbnail, the picture still shows one light thing on a darker, plain ground. The place behind it is quite flat: two or three shapes as if cut out of paper, in tones of ONE colour, with a little grain. All detail is in the thing itself and none in the ground. The picture is twice as wide as it is high and fills its whole frame, with no border. What it is about stands close together a little left of the middle, in a piece as wide as the picture is high, and fills that piece; to the left and right of the piece is only ground, or the ends of things that run on. Nothing is cut off by a hair: a thing either lies well inside the picture, with ground all round it, or runs far out over its edge. Over every head is a strip of plain ground, a sixth of the picture high. Nothing is written anywhere.",
- "who_sends": "For whoever sends the jobs, never for the hand. A job is `how`, then `how_by_edge` for the row's `edge` where there is one (`straight` has none), then the row's `pictures_say`, then its `what`, all as they are, with the picture `hand` first and those of `also_send` after it in their order. `pictures_say` must go along: the hand takes from a picture whatever it is not told to leave. Go by `edge` and not by `kind`: a Style has its kind's colour and a straight edge. The one row whose `edge` is `square` takes `how_square` instead of `how`. The pictures are files in art-runs/yard-only-skating/final/vigil, <key>.webp. `same_person_as` says who somebody is, never how they stand. Do not send a picture's own painting, old or new, its idea comes back with it; where a real trick needs today's picture for the feet, the hands and the turn of the board, the row names it under `pose_only`, and it goes last. The ground's colour is the card's kind and stays: pink for no kind, gold for spins, rust red for grinds, green for hand tricks, blue for flips, violet for what is the gods'.",
- "order_says": "By number: the most met first, the colours in turn, so that nearly any nine in a row hold all five and can be judged against each other. In thirds: 12 to 59, 60 to 106, 107 to 154. The first pictures of each colour teach most; look at them in the hand before the next go out. One thing helps the blue: when card.ollie_flip is right, send it LAST with every later row whose ground is sky blue, with the sentence 'The last picture is only for the blue of its ground.' at the end of `pictures_say`. Never first: the picture sent first gives its pose away.",
+ "who_sends": "For whoever sends the jobs, never for the hand. A job is `how`, then `how_by_edge` for the row's `edge` where there is one (`straight` has none), then the row's `pictures_say`, then its `what`, all as they are, with the picture `hand` first and those of `also_send` after it in their order. `pictures_say` must go along: the hand takes from a picture whatever it is not told to leave. Go by `edge` and not by `kind`: a Style has its kind's colour and a straight edge. The one row whose `edge` is `square` takes `how_square` instead of `how`. The pictures are files in art-runs/yard-only-skating/final/vigil, <key>.webp. `same_person_as` says who somebody is, never how they stand. Do not send a picture's own painting, old or new, its idea comes back with it; where a real trick needs today's picture for the feet, the hands and the turn of the board, the row names it under `pose_only`, and it goes after the others; only the picture for the blue comes behind it. The ground's colour is the card's kind and stays: pink for no kind, gold for spins, rust red for grinds, green for hand tricks, blue for flips, violet for what is the gods'. A name with wiki/ before it lies in that folder there.",
+ "order_says": "By number, in twelves: the most met first, and inside a twelve the colours in turn, so that a twelve can be judged by itself. It can stop after any twelve. Every row whose ground is sky blue has card.ollie_flip as its last picture, only for the blue: take the one in final/vigil, whose blue was made truer here, and not the painting itself. Never send it first: the picture sent first gives its pose away.",
  "who_judges": "For whoever judges a picture, never for the hand. First make it `read_at` px large, cut as `where` says, and once more 46 px wide, as a phone's hand shows it, and lay it beside two painted cards of its colour: `shape_in_the_hand` must be told there; if it is not, the picture is wrong, however good it is large. Then show it to somebody who does not know the card and ask what happens: the answer must be `told`. `told_from` names the pictures one could take it for, `where` says where things stand, `keep_out` what must not be in it; `keep_out` is never sent, because a hand often paints what it is told to leave out. A picture that is right but lies wrong in the piece is moved, turned over or given more ground by whoever takes it in, and does not go back; one that is turned over must not show her other foot in front. What goes back is a wrong foot, a wrong hand, a wrong side of the board, or a card that says something else. Whoever skates must find the right foot, the right hand, the right side of the board and the right turn: she rides with her left foot in front. So when she goes to the right her toes look to us, when she goes to the left we see her heels, and when she goes away from us her toes point to the right.",
  "where_says": "For whoever judges, never for the hand. Shares are of the picture's width from the left and of its height from the top. What must be seen in every hand, on the desk and on a phone, is a nearly square piece a little left of the middle: from 24% to 66% across and from 14% to 82% down, without its lower left corner (up to 40% across, from 66% down), where the price lies. On a phone the price covers more, from 24% to 49% across and from 52% down: what tells the card stands in the upper or in the right half of the piece, its middle at about 50% across. What tells the card lies whole inside the piece. The rest of the width is seen in a small hand and at a reward (300 px wide), and may be ground. A head stands at about 24% down and never near 10%: the low windows of the list, of a card pointed at and of a phone cut it there.",
  "lessons": [
@@ -15,7 +15,7 @@
   "One close thing comes back right the first time; all of her, head to boots, does not: she is whole only where the card cannot be told without it.",
   "The picture that is sent first gives its pose away as well: never send one that has the pose you do not want.",
   "Two rows that are each good alone can come back as one picture: a seventh of these were changed for that when all of a colour was read in one go.",
-  "What is right when large can still be too wide: Ollie Flip, Five-O, Nose Grab and 360 filled the whole width, and a hand of ten cut off what tells the card. So every row from 12 on says in its own words that the thing stands between a fifth and two thirds of the width; what may still stand in the right third is named there, and Layback (35) alone needs more, for its body lies level."
+  "What is right when large can still be too wide: Ollie Flip, Five-O, Nose Grab and 360 filled the whole width, and a hand of ten cut off what tells the card. So every row from 12 on says in its own words that the thing stands between a fifth and two thirds of the width; what may still stand in the right third is named there, and Layback alone needs more, for its body lies level."
  ],
  "cut_out_says": "None is cut out: each picture fills its whole frame, with no border.",
  "size_says": "`size` is what the game has today, and a new picture takes the old one's file: same key, same size, no change in code. `paint_at` is what to paint, in the same shape; if the hand gives another shape, leave ground at the sides or above, never cut the thing. Whoever puts it in makes it small, webp, about 25 kB, as a plain file.",
@@ -119,7 +119,8 @@
    ],
    "note": "Three of the ten cards she begins with are this one, so it is seen more than any other. Victory Lap is for the pink, for her and for the light; its coat and its street are not wanted. char.player.title is for who she is.",
    "again": null,
-   "keep_out": "A rail, a ramp or stairs under her; a hand on the board; fire or a trail of light; a second board; the soles of her boots (they stand on the board); the board standing on its end; a picture on the board's belly."
+   "keep_out": "A rail, a ramp or stairs under her; a hand on the board; fire or a trail of light; a second board; the soles of her boots (they stand on the board); the board standing on its end; a picture on the board's belly.",
+   "twelve": 0
   },
   {
    "key": "card.brace",
@@ -164,7 +165,8 @@
    ],
    "note": "All In has her face, her fingers and the pink at the size and in the light that are wanted here; its wheels are not. char.trooper.idle is only for the rifle and its long blade.",
    "again": null,
-   "keep_out": "The soldier's face or body; his hands larger than the ends of his sleeves; a round or pointed shield; the blade coming out behind the board or touching her; blood; more than one blade; her mouth."
+   "keep_out": "The soldier's face or body; his hands larger than the ends of his sleeves; a round or pointed shield; the blade coming out behind the board or touching her; blood; more than one blade; her mouth.",
+   "twelve": 0
   },
   {
    "key": "card.boneless",
@@ -206,9 +208,10 @@
     "card.stomp (the board comes down flat with both boots on it)",
     "card.drop_in (a star of dust, from above)"
    ],
-   "note": "Do not send today's picture for the pose, it has the wrong foot on the ground. Front foot, down: left. Hand on the board: right. Foot on the board: right. char.player.title is for who she is. Painted on 24 December; it comes once more as no 64, with another text: do not paint this row again.",
+   "note": "Do not send today's picture for the pose, it has the wrong foot on the ground. Front foot, down: left. Hand on the board: right. Foot on the board: right. char.player.title is for who she is. Painted on 24 December; it comes once more as no 74, with another text: do not paint this row again.",
    "again": null,
-   "keep_out": "Both feet on the ground or both on the board; the board under the foot that stands; a second hand on the board; a rocket or a ship in the sky; her lying or falling."
+   "keep_out": "Both feet on the ground or both on the board; the board under the foot that stands; a second hand on the board; a rocket or a ship in the sky; her lying or falling.",
+   "twelve": 0
   },
   {
    "key": "card.pebble",
@@ -252,7 +255,8 @@
    ],
    "note": "All In is for wheels and stone and for the pink; here is one wheel only, and it is cream, as in Hangtime. This card has no price, so nothing covers the lower left corner. Hard puts one in every deck, and it is meant to be a nuisance and not a danger.",
    "again": null,
-   "keep_out": "Sparks, stars or splinters; more than one stone; a stone with a face; a big rock; her face; coloured wheels; the board in the air."
+   "keep_out": "Sparks, stars or splinters; more than one stone; a stone with a face; a big rock; her face; coloured wheels; the board in the air.",
+   "twelve": 0
   },
   {
    "key": "card.ollie_180",
@@ -296,7 +300,8 @@
    ],
    "note": "Spin Cycle is for the gold, for her and for how the light is painted; its drum and its rings are not wanted. char.player.title is for who she is and what is on her back. Do not send Learn the Hard Way for the eye from above: she lies on the ground there, and that comes along. If the ring comes back whole, the picture is wrong: half a ring is what the card is.",
    "again": null,
-   "keep_out": "A whole ring or a spiral; more than one light; a horizon; her lying on the ground; letters or numbers on the paving."
+   "keep_out": "A whole ring or a spiral; more than one light; a horizon; her lying on the ground; letters or numbers on the paving.",
+   "twelve": 0
   },
   {
    "key": "card.ollie_flip",
@@ -340,7 +345,8 @@
    ],
    "note": "Hangtime is for wheels, wood and boots and for the light; its green and its blade are not wanted. There is no painted blue card yet: the blue is that of card.do_a_kickflip, a clear sky blue and neither navy nor grey. When this one is right it goes along with every later blue card, last and only for the blue (see `order_says`). char.player.title is for the boots.",
    "again": null,
-   "keep_out": "Her face or her hands; the board the right way up; the boots standing on it; more than one board; a picture on the board's belly; a rail."
+   "keep_out": "Her face or her hands; the board the right way up; the boots standing on it; more than one board; a picture on the board's belly; a rail.",
+   "twelve": 0
   },
   {
    "key": "card.five_o",
@@ -385,7 +391,8 @@
    ],
    "note": "Ledge Hog is for iron, sparks and the red. Hangtime is for wheels and boots. Today's picture goes along FOR THE POSE ONLY: it has the right axle on the rail and the nose up; there one sees it from the side, here from right behind.",
    "again": null,
-   "keep_out": "The front wheels on the rail; the whole of her; her face; a second rail; stairs; the board level."
+   "keep_out": "The front wheels on the rail; the whole of her; her face; a second rail; stairs; the board level.",
+   "twelve": 0
   },
   {
    "key": "card.nose_grab",
@@ -431,52 +438,8 @@
    ],
    "note": "Hangtime is for her in the air, for the green and for the light. Who's Next? has a hand this large before a face, and is sent for that alone: here no finger points. Today's picture goes along FOR THE POSE ONLY: left hand, on the nose.",
    "again": null,
-   "keep_out": "An open hand or a pointing finger; a second hand on the board; the hand on the long side of the board; six fingers; a trail of light; anybody else."
-  },
-  {
-   "key": "card.kickflip",
-   "no": 9,
-   "name": "Kickflip",
-   "rarity": "common",
-   "kind": "flip",
-   "edge": "flip",
-   "ground": "sky blue",
-   "cost": 1,
-   "does": "+9 to the line. A flip.",
-   "told": "A foot flicks the board, and it turns over.",
-   "today": "Good from a trick's point of view, but the boots stand in the part that the card's upper edge cuts away, and what is left is a board like three others.",
-   "what": "Seen from right beside her, on the side she faces, the eye as high as her ankles, in the middle of a jump. She goes from left to right; of her one sees only the two legs from the knees down. Nearest and largest is her skateboard, hanging in the air as long as the picture is high: it has just begun to roll over about its length and stands on its side, its belly turned to us: dark teal paint scratched down to the pale wood, two steel axles, four fat cream wheels, its round nose at the right and a little higher than the tail. Just behind its upper edge, close to the nose, is the front boot, heavy, brown and sharp: its toe has this moment flicked off the far edge of the board, the leg is kicked out ahead and a little away from us, the toe points down to the right. A short white streak goes from the toe round the board and shows which way it turns: its upper edge goes over, away from us. The other boot is drawn up over the tail, at the left, and touches nothing. Nothing touches the board any more. Far under it lies its small shadow on the street. The place behind is flat, as if cut out of paper, in two or three tones of one clear sky blue: the street with one white line on it, a low kerb and a few roofs far away. Warm light from the upper left and in front lies on the front boot and on the board's belly, with a thin bright edge all round both. Nothing is written on anything.",
-   "shape_in_the_hand": "a board on its side in the air, a boot toe just off its edge, a white streak",
-   "read_at": [
-    88,
-    92
-   ],
-   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. The card has a bite out of the middle of its upper edge, from 20% to 80% of the width: in a hand of five it reaches down to 43% of the height (48% on a card that costs 0, 37% on one that costs 2 or more), in a hand of ten to 24%. What tells the card, and every face, stands under that. The board from 24% to 68% across, its middle at 66% down. The toe of the front boot at 58% across and 46% down, the other boot at 32% across, its sole at 46% down. The legs go out over the upper edge. The streak lies round the board between 50% and 60% across.",
-   "cut_out": false,
-   "hand": "card.hangtime",
-   "also_send": [
-    "char.player.title",
-    "card.kickflip"
-   ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for her boots and the ends of her trousers. The third is only for the pose: which boot flicks, over which edge, and which way the board turns. Its eye, its size and its light are not wanted.",
-   "pose_only": "card.kickflip",
-   "same_person_as": null,
-   "size": [
-    640,
-    320
-   ],
-   "paint_at": [
-    1280,
-    640
-   ],
-   "told_from": [
-    "card.ollie_flip (from above, wheels up, two toes under it)",
-    "card.pop_shove_it (from below, the board flat)",
-    "card.impossible (a board on end beside one boot, a bow of light)"
-   ],
-   "note": "Hangtime is for wood, wheels and boots; as soon as Ollie Flip is right it goes along as the last picture, only for the blue. Today's picture goes along FOR THE POSE ONLY: which foot, which edge, which way the board turns. Its eye is another, and its boots are too high. Do a Kickflip! puts this very card in the hand, so it is met more often than any other common one.",
-   "again": null,
-   "keep_out": "Her face; a hand; a boot standing on the board; the board flat or upright on its end; more than one board; two streaks; a picture on the board's belly."
+   "keep_out": "An open hand or a pointing finger; a second hand on the board; the hand on the long side of the board; six fingers; a trail of light; anybody else.",
+   "twelve": 0
   },
   {
    "key": "card.three_sixty",
@@ -520,7 +483,8 @@
    ],
    "note": "Spin Cycle is for the gold and for how the light is painted. Second Wind is only for the coat and its brown lining. The ring must be closed: a whole turn is what the card is, and Ollie 180 beside it has half a ring.",
    "again": null,
-   "keep_out": "A real umbrella; her face; a spiral, two rings or a ring with a gap; a figure seen from the side; wings."
+   "keep_out": "A real umbrella; her face; a spiral, two rings or a ring with a gap; a figure seen from the side; wings.",
+   "twelve": 0
   },
   {
    "key": "card.rail_ride",
@@ -565,11 +529,194 @@
    ],
    "note": "Bluntslide is for stone, sparks and the red; here is no pile of blocks but one smooth wall. char.player.title is for the shape that the shadow has: hair, goggles, coat, boots. Ledge Hog is for the iron of the rail.",
    "again": null,
-   "keep_out": "Her face or the upper part of the real her; a second shadow; horns, claws or anything strange in the shadow; a grey or blurred shadow; blocks and bricks; a sun behind her."
+   "keep_out": "Her face or the upper part of the real her; a second shadow; horns, claws or anything strange in the shadow; a grey or blurred shadow; blocks and bricks; a sun behind her.",
+   "twelve": 0
+  },
+  {
+   "key": "card.back_to_basics",
+   "no": 12,
+   "name": "Back to Basics",
+   "rarity": "common",
+   "kind": "none",
+   "edge": "straight",
+   "ground": "magenta pink",
+   "cost": 1,
+   "does": "+8 damage. In the line: the damage of your plain cards is multiplied too.",
+   "told": "She has only hopped, and the big gun she came down on is bent.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "what": "Seen from the side, close, the eye as high as her wheels. Nearest and largest is the long barrel of a big old field gun, as thick as a tree, of pale grey steel rubbed bright. It comes in from the left edge, and in the middle of the picture it is bent down like a wet straw into a deep wide dip, with a few folds in the steel at the lowest place; from there it goes steeply up again to the right and ends in its round mouth, a thick bright ring with a black hole, that now points helplessly up at the sky and a little towards us. In the dip, right across it, stands a skateboard, quite level: a scratched dark teal edge, four fat cream wheels, two of them near us. On it stand two heavy brown boots, side by side and quite still, as neat as on a doormat, with the ends of wide brown trousers going up out of the picture: she has made one small plain hop and come down, nothing more. A little pale dust still flies from under the wheels. The place behind is flat, as if cut out of paper, in two or three tones of one clear deep magenta pink: a low bank of earth along the foot and a wide empty sky. Warm light from the upper left and in front lies along the pale steel and on the toes of the boots, with a thin bright edge all round them; the barrel is the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; the right third is only ground. Nothing is written on anything.",
+   "shape_in_the_hand": "a pale gun barrel bent into a V, a board with two boots in its dip",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has a straight upper edge. On a phone the price lies over the piece from 25% to 48% across, from 52% down. The dip of the barrel at 48% across and 78% down. From there it goes up to the left edge at 40% down, and at the right to its mouth at 64% across and 26% down. The board from 36% to 60% across at 56% down, the two boots at 44% and 53% across between 32% and 54% down.",
+   "cut_out": false,
+   "hand": "card.pebble",
+   "also_send": [],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.stomp as it is planned (a level board between two bursts of broken slabs)",
+    "card.pebble (a round stone before one wheel)",
+    "card.ollie (a board from below, she over it)",
+    "card.too_easy as it is planned (straight into the black mouth of a gun)"
+   ],
+   "note": "Pebble is for the boot, the wood, the wheels and the pink; its stone and how near it stands are not wanted. The joke is that there is no trick at all: if the board stands slantwise or she crouches, the picture is wrong.",
+   "again": null,
+   "keep_out": "Her face or hands; the board tilted; fire or a shot; a gun that is broken in two; more than one gun; the barrel straight; dark steel.",
+   "twelve": 1
+  },
+  {
+   "key": "card.any_second_now",
+   "no": 13,
+   "name": "Any Second Now",
+   "rarity": "uncommon",
+   "kind": "flip",
+   "edge": "flip",
+   "ground": "sky blue",
+   "cost": 1,
+   "does": "+2 to the line. A flip. In the line: the next closing-in hit is added to the multiplier.",
+   "told": "They are all but upon her with their bayonets, and she looks what time it is.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "what": "Seen from right in front of her hand, very close. Nearest and largest is a big old pocket watch that she holds up to us: a round white face as wide as two fifths of the picture's height, with a thick brass rim and a ring at its top, twelve short black strokes round its edge and two plain black hands, both nearly upright, the longer one a hair's breadth before the topmost stroke. A bandaged hand holds it from below and from the right: the thumb on the rim, the fingers behind it, a worn sheepskin cuff at the lower edge. From the left and from the right five long steel bayonets come into the picture, bright and sharp, each from another height, and all of them point at the watch and stop a finger's breadth before its rim; none touches it. One sees only the blades, not who holds them. High over the watch, smaller and out of the light, her skateboard hangs in the air, upside down and quite still, its four cream wheels up, as if it were waiting too. The place behind is flat, as if cut out of paper, in two or three tones of one clear middle sky blue, neither navy nor grey, with broad rays that go out from behind the watch. Warm light from the upper left and in front lies on the white face, on the brass and on the edges of the blades, with a thin bright edge all round the hand; the face of the watch is the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; in the right third is only ground and the ends of the blades. Nothing is written on anything.",
+   "shape_in_the_hand": "a white watch in a hand, blade points all round it",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has a bite out of the middle of its upper edge, from 20% to 80% of the width: in a hand of five it reaches down to 43% of the height (48% on a card that costs 0, 37% on one that costs 2 or more), in a hand of ten to 24%. What tells the card, and every face, stands under that. On a phone the price lies over the piece from 25% to 48% across, from 52% down. The face of the watch at 55% across and 66% down, from 45% to 65% across, its upper rim at 45% down. The hand under it and at its right, down to the lower edge. Two blades from the left, their points at 42% across, one at 38% and one at 60% down; three from the right, their points at 68% across, between 36% and 80% down. The board from 28% to 58% across at 26% down: a hand of five cuts it away, and the picture says the same without it.",
+   "cut_out": false,
+   "hand": "card.yank",
+   "also_send": [
+    "card.hangtime",
+    "card.ollie_flip"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the long blade and for the board with its wheels. The last picture is only for the blue of its ground.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.steeze as it is planned (a round mirror with her face in it)",
+    "card.come_at_me as it is planned (a hand that beckons, blades at both edges)",
+    "card.double_take as it is planned (two round glasses in a face)"
+   ],
+   "note": "Disarm is for the bandaged hand and for the light; its rifle, its soldier and the green are not wanted. As soon as card.ollie_flip is right, send it as the third, for the blue. A face with strokes and two hands is a watch at any size; with numbers it would be small print.",
+   "again": null,
+   "keep_out": "Numbers or letters on the watch; a wrist watch; a third hand; a chain round the picture; soldiers' faces; a blade that touches the hand or the watch; blood; a wall clock or a tower.",
+   "twelve": 1
+  },
+  {
+   "key": "card.lap_of_honour",
+   "no": 14,
+   "name": "Lap of Honour",
+   "rarity": "uncommon",
+   "kind": "none",
+   "edge": "straight",
+   "ground": "magenta pink",
+   "cost": 0,
+   "does": "Everything in your line that says Ride happens now. They close in, and your turn goes on.",
+   "told": "She rides round as the winner, with a bunch of dead flowers, and nobody has come but one soldier.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "what": "Seen from right in front of her, as high as her chest, close: she comes rolling at us and is seen from the belt up. She is a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists. She has thrown both arms up as a winner does, so that they stand over her like a wide letter V, and between them is her face, the chin up, laughing with her whole mouth. Nearest and largest is what she holds in the hand at the right of the picture: a bunch of three big sunflowers, long dead and dry, pale as straw. Each flower is as large as her face; their stalks have given way, and all three heads hang down over her fist, and a few dry petals fall. Her other hand, at the left, is open, its fingers spread. The place behind is flat, as if cut out of paper, in two or three tones of one clear deep magenta pink: empty rows of benches that run in a wide bend round behind her from the left edge to the right one. On the lowest bench, far away at the right and all alone, sits one soldier in a flat steel helmet, small, and claps. Warm light from the upper left and in front lies on her face, on the pale flowers and on the bandages, with a thin bright edge all round her; the flowers are the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; in the right third is only ground and the far benches with the one small soldier. Nothing is written on anything.",
+   "shape_in_the_hand": "two arms up in a V, a laughing face between them, three great drooping flowers in one fist",
+   "read_at": [
+    88,
+    80
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 60 px, all of the width and from 12% to 82% of the height; in a hand of ten 88 by 80 px are seen, from 14% to 71% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has a straight upper edge. On a phone the price lies over the piece from 25% to 48% across, from 52% down. Her face at 45% across and 42% down. The open hand at 31% across and 22% down, the fist with the flowers at 58% across and 24% down; the flower heads hang from there between 51% and 66% across and 24% and 54% down. The soldier at 86% across and 50% down, no higher than a sixth of the picture.",
+   "cut_out": false,
+   "hand": "card.bank_it",
+   "also_send": [
+    "char.player.title"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.victory_lap, which is called Second Wind (the whole of her on her board, the coat spread as a sail)",
+    "card.too_cool as it is planned (a calm face with black glasses, hands in her pockets)",
+    "card.when_in_rome as it is planned (one arm up, a statue in a sheet)"
+   ],
+   "note": "All In is for the pink, for her face from the front and for the light; its wheels are not wanted. Do not send Second Wind: it is the other lap of the deck, and its coat comes along.",
+   "again": null,
+   "keep_out": "Her board or her legs; fresh or red flowers; a cup, a medal or a wreath; a crowd; a second soldier; her coat spread like a sail; a flag.",
+   "twelve": 1
+  },
+  {
+   "key": "card.kickflip",
+   "no": 15,
+   "name": "Kickflip",
+   "rarity": "common",
+   "kind": "flip",
+   "edge": "flip",
+   "ground": "sky blue",
+   "cost": 1,
+   "does": "+9 to the line. A flip.",
+   "told": "A foot flicks the board, and it turns over.",
+   "today": "Good from a trick's point of view, but the boots stand in the part that the card's upper edge cuts away, and what is left is a board like three others.",
+   "what": "Seen from right beside her, on the side she faces, the eye as high as her ankles, in the middle of a jump. She goes from left to right; of her one sees only the two legs from the knees down. Nearest and largest is her skateboard, hanging in the air as long as the picture is high: it has just begun to roll over about its length and stands on its side, its belly turned to us: dark teal paint scratched down to the pale wood, two steel axles, four fat cream wheels, its round nose at the right and a little higher than the tail. Just behind its upper edge, close to the nose, is the front boot, heavy, brown and sharp: its toe has this moment flicked off the far edge of the board, the leg is kicked out ahead and a little away from us, the toe points down to the right. A short white streak goes from the toe round the board and shows which way it turns: its upper edge goes over, away from us. The other boot is drawn up over the tail, at the left, and touches nothing. Nothing touches the board any more. Far under it lies its small shadow on the street. The place behind is flat, as if cut out of paper, in two or three tones of one clear sky blue: the street with one white line on it, a low kerb and a few roofs far away. Warm light from the upper left and in front lies on the front boot and on the board's belly, with a thin bright edge all round both. Nothing is written on anything.",
+   "shape_in_the_hand": "a board on its side in the air, a boot toe just off its edge, a white streak",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. The card has a bite out of the middle of its upper edge, from 20% to 80% of the width: in a hand of five it reaches down to 43% of the height (48% on a card that costs 0, 37% on one that costs 2 or more), in a hand of ten to 24%. What tells the card, and every face, stands under that. The board from 24% to 68% across, its middle at 66% down. The toe of the front boot at 58% across and 46% down, the other boot at 32% across, its sole at 46% down. The legs go out over the upper edge. The streak lies round the board between 50% and 60% across.",
+   "cut_out": false,
+   "hand": "card.hangtime",
+   "also_send": [
+    "char.player.title",
+    "card.kickflip",
+    "card.ollie_flip"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for her boots and the ends of her trousers. The third is only for the pose: which boot flicks, over which edge, and which way the board turns. Its eye, its size and its light are not wanted. The last picture is only for the blue of its ground.",
+   "pose_only": "card.kickflip",
+   "same_person_as": null,
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.ollie_flip (from above, wheels up, two toes under it)",
+    "card.pop_shove_it (from below, the board flat)",
+    "card.impossible (a board on end beside one boot, a bow of light)"
+   ],
+   "note": "Hangtime is for wood, wheels and boots; as soon as Ollie Flip is right it goes along as the last picture, only for the blue. Today's picture goes along FOR THE POSE ONLY: which foot, which edge, which way the board turns. Its eye is another, and its boots are too high. Do a Kickflip! puts this very card in the hand, so it is met more often than any other common one.",
+   "again": null,
+   "keep_out": "Her face; a hand; a boot standing on the board; the board flat or upright on its end; more than one board; two streaks; a picture on the board's belly.",
+   "twelve": 1
   },
   {
    "key": "card.call_it_a_night",
-   "no": 12,
+   "no": 16,
    "name": "Call It a Night",
    "rarity": "common",
    "kind": "none",
@@ -609,11 +756,12 @@
    ],
    "note": "That the two glasses stand one above the other says 'lying down' before one has understood the rest.",
    "again": null,
-   "keep_out": "Open eyes; a pillow, a bed or a candle; letters that mean sleep; a bruise or anything that says she was knocked out; her whole body."
+   "keep_out": "Open eyes; a pillow, a bed or a candle; letters that mean sleep; a bruise or anything that says she was knocked out; her whole body.",
+   "twelve": 1
   },
   {
    "key": "card.curl_up",
-   "no": 13,
+   "no": 17,
    "name": "Curl Up",
    "rarity": "common",
    "kind": "hands",
@@ -653,11 +801,12 @@
    ],
    "note": "The eyes are at the right, because the price covers the lower left corner, on a phone up to the middle. Hangtime is for the green, the wool and the light; char.player.title is for the coat and the helmet.",
    "again": null,
-   "keep_out": "A real tortoise or a real shell; her whole face; an arm or a leg outside the coat; spikes; a foe; a tent on poles; the board without wheels."
+   "keep_out": "A real tortoise or a real shell; her whole face; an arm or a leg outside the coat; spikes; a foe; a tent on poles; the board without wheels.",
+   "twelve": 1
   },
   {
    "key": "card.do_a_kickflip",
-   "no": 14,
+   "no": 18,
    "name": "Do a Kickflip!",
    "rarity": "common",
    "kind": "flip",
@@ -677,9 +826,10 @@
    "cut_out": false,
    "hand": "card.pebble",
    "also_send": [
-    "card.yank"
+    "card.yank",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for what the soldier looks like: his face, his flat helmet, his coat; here he holds no rifle and nobody takes one from him.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for what the soldier looks like: his face, his flat helmet, his coat; here he holds no rifle and nobody takes one from him. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.trooper.idle",
    "size": [
@@ -697,11 +847,12 @@
    ],
    "note": "The card gives a Kickflip into the hand, and this is what people call out to somebody with a board. He wants to see one: he cheers and does not threaten.",
    "again": null,
-   "keep_out": "A gun barrel or a cannon instead of the funnel; an angry face; more than one soldier; sound waves, letters or a speech bubble; her; a rifle."
+   "keep_out": "A gun barrel or a cannon instead of the funnel; an angry face; more than one soldier; sound waves, letters or a speech bubble; her; a rifle.",
+   "twelve": 1
   },
   {
    "key": "card.axle_stall",
-   "no": 15,
+   "no": 19,
    "name": "Axle Stall",
    "rarity": "common",
    "kind": "grind",
@@ -741,11 +892,12 @@
    ],
    "note": "Changed from the first idea: there the pool's wall was the large thing and she stood whole and small on its edge. The trial says that her whole figure comes back with faults, and at 92 px a small figure on an edge is what Wallride and Handrail could be too. The sparrow carries the stillness, so it has come nearer. The feet: she faces the pool, so her toes are towards us and her left foot, the front one, is at our right, under the bird. So the eye is now close on wheels and boots.",
    "again": null,
-   "keep_out": "Her face or her body above the knees; sparks; the wheels standing on the rim; the board tipping over the edge; water in the pool; more than one bird; a rail."
+   "keep_out": "Her face or her body above the knees; sparks; the wheels standing on the rim; the board tipping over the edge; water in the pool; more than one bird; a rail.",
+   "twelve": 1
   },
   {
    "key": "card.big_spin",
-   "no": 16,
+   "no": 20,
    "name": "Big Spin",
    "rarity": "common",
    "kind": "spin",
@@ -785,11 +937,12 @@
    ],
    "note": "Spin Cycle is for the gold and for how fast light is painted, Pebble for boot, wheel and wood.",
    "again": null,
-   "keep_out": "Her face or her hands; a boot on the board; a sharp, still board; the blades of a real propeller; a ring of light round the boots."
+   "keep_out": "Her face or her hands; a boot on the board; a sharp, still board; the blades of a real propeller; a ring of light round the boots.",
+   "twelve": 1
   },
   {
    "key": "card.duck",
-   "no": 17,
+   "no": 21,
    "name": "Duck!",
    "rarity": "common",
    "kind": "none",
@@ -830,11 +983,12 @@
    ],
    "note": "The ball is twice as large as her face, so that the two are not taken for a pair.",
    "again": null,
-   "keep_out": "The ball touching her; her standing or crouching; a cannon or a soldier; more than one ball; fire; a face on the ball; blood."
+   "keep_out": "The ball touching her; her standing or crouching; a cannon or a soldier; more than one ball; fire; a face on the ball; blood.",
+   "twelve": 1
   },
   {
    "key": "card.death_grip",
-   "no": 18,
+   "no": 22,
    "name": "Death Grip",
    "rarity": "common",
    "kind": "hands",
@@ -874,11 +1028,12 @@
    ],
    "note": "Fingers and wood have to differ: the bandages are cream, the paint is dark teal, the cracks are the palest of all. Disarm is for the bandaged hand and the green, Board Up for the board from below. The thumb is on the other side and is not seen, so there are four fingers and not five.",
    "again": null,
-   "keep_out": "Her face; a thumb; a second hand; blood; the board broken in two; claws or bones; a picture on the belly of the board; the blade that sticks in it in Board Up."
+   "keep_out": "Her face; a thumb; a second hand; blood; the board broken in two; claws or bones; a picture on the belly of the board; the blade that sticks in it in Board Up.",
+   "twelve": 1
   },
   {
    "key": "card.hospital_flip",
-   "no": 19,
+   "no": 23,
    "name": "Hospital Flip",
    "rarity": "common",
    "kind": "flip",
@@ -898,9 +1053,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.brace"
+    "card.brace",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -919,11 +1075,288 @@
    ],
    "note": "The card is strong, and she falls after it: so the board is hurt, and not she. The strips lie aslant and are cream, never upright and never red. The bend is what tells it from Tre Flip and Pop Shove-It, which slant.",
    "again": null,
-   "keep_out": "An upright cross; anything red; a bandage wound all round the board; two separate halves; boots, hands or a face; more than two strips; a picture on the board's underside."
+   "keep_out": "An upright cross; anything red; a bandage wound all round the board; two separate halves; boots, hands or a face; more than two strips; a picture on the board's underside.",
+   "twelve": 1
+  },
+  {
+   "key": "card.from_the_top",
+   "no": 24,
+   "name": "From the Top",
+   "rarity": "uncommon",
+   "kind": "grind",
+   "edge": "grind",
+   "ground": "rust red",
+   "cost": 1,
+   "does": "+3 to the line. A grind. Gain 4 Block. Land: put this line on top of your draw pile.",
+   "told": "She has ridden over them, and now she comes up the stair again to do it once more.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "what": "Seen from the stair itself, the eye just over the edge of a step, very close. Nearest and largest is a stern grown woman who lies flat on her belly on the steps, her chin on the edge of the step before us. On her head is a huge stiff bonnet of white linen that frames her face; its two wide corners, which ought to stand up, are pressed flat to both sides, and across the white go three dusty wheel tracks, one beside the other. She is not hurt, only flattened and very cross. Her face is turned to us, but her eyes are rolled up as far as they will go to the left, to what is coming past her: a big heavy brown boot, as high as her face, that has just been set down on the next step beside her head and goes on up the stair to the left. Over the boot is the end of a wide brown trouser leg, and beside it, out of the picture's upper edge at the left, hangs the round tail of a skateboard with two cream wheels, carried under an arm. Lower down on the stair, at the right and much smaller, lie two more such women with the same flattened white bonnets, one below the other, and look up too. The place behind is flat, as if cut out of paper, in two or three tones of one clear dark rust red: broad plain steps, and nothing over them. Warm light from the upper left and in front lies on the white linen, on her face and on the toe of the boot, with a thin bright edge all round them; the bonnet is the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; in the right third is only ground and the steps with the two others, small. Nothing is written on anything.",
+   "shape_in_the_hand": "a cross face in a flattened white bonnet with wheel tracks on it, a boot stepping past",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card slants: its upper edge falls from the left to the right, in a hand of five down to a quarter of the height in the middle and to nearly half of it at the right end. A head stands at about 31% down, or left of the middle. On a phone the price lies over the piece from 25% to 48% across, from 52% down. Her face at 53% across and 60% down, the bonnet from 39% to 67% across and from 40% to 76% down. The boot from 22% to 40% across and from 26% to 50% down, its toe to the left; the tail of the board over it at 30% across, above 24% down. The two others at 80% and 90% across, between 70% and 90% down.",
+   "cut_out": false,
+   "hand": "card.wax",
+   "also_send": [
+    "wiki/foe.sister",
+    "card.pebble"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who the woman is and for her bonnet; her sword, her bell and her shield are not wanted. The third is only for the boot, the board and its wheels.",
+   "pose_only": null,
+   "same_person_as": null,
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.run_it_back as it is planned (green, her back going up a stair with the board under her arm)",
+    "card.sparks as it is planned (a soldier blowing on his fingers)",
+    "card.rot as it is planned (an old soldier with mushrooms on his helmet)",
+    "card.handrail as it is planned (down a stair over her shoulder)"
+   ],
+   "note": "Her back as she climbs a stair is Run It Back already, so here one sees it from the side of those it happens to. She is a Sister of the Stair: Act 1 is full of them. Wax is for the red and for the light; its hand and its rail are not wanted. wiki/foe.sister lies in the same folder, in wiki/.",
+   "again": null,
+   "keep_out": "The climbing woman's face or back; blood, a wound or a dead face; a cross, beads or anything of a church; a sword or a bell; the bonnet standing up; a rail before the face; the boot on her.",
+   "twelve": 2
+  },
+  {
+   "key": "card.doing_great",
+   "no": 25,
+   "name": "You're Doing Great",
+   "rarity": "common",
+   "kind": "hands",
+   "edge": "hands",
+   "ground": "leaf green",
+   "cost": 1,
+   "does": "+4 to the line. A hand trick. In the line: the foe you pick only makes its weakest hit.",
+   "told": "She gives a huge knight a thumb up, because he hits so nicely with a tiny hammer.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "what": "Seen through her own eyes. Nearest and largest is her own hand, held out at arm's length before us, at the right of the picture's middle: a bandaged fist seen from its thumb side, the four fingers closed and lying one over the other at the left of it, and over them the thumb straight up, short, thick and pale, a little bent back at its tip, as one says well done. It comes up from the lower edge with a worn sheepskin cuff and the end of a patched teal sleeve. Past it, at the left, one sees whom it is meant for: an enormous knight who bends down to us, his plain round steel helmet with one narrow slit for the eyes, and his broad ribbed breastplate, swollen with pride; the rest of him goes out of the picture. With the thumb and one finger of a clumsy brown leather mitten he holds up a tiny wooden toy hammer, no longer than her thumb, as daintily as a teaspoon, and out of the slit of the helmet look two round, bright, hopeful eyes. The place behind is flat, as if cut out of paper, in two or three tones of one clear deep leaf green: a low wall along the foot and rays that come from behind the knight; at the left edge, leaning on the wall and forgotten, stands his real hammer, as large as a barrel, only a dark shape. Warm light from the upper left and in front lies on the thumb first, then on the edge of the helmet and on the little hammer, with a thin bright edge all round them; the hand is the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; the right third is only ground. Nothing is written on anything.",
+   "shape_in_the_hand": "a great thumb up, and behind it a helmet with two round eyes",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has knuckles: its upper edge is four round bumps, and in a hand of five the notches between them, at a quarter, a half and three quarters of the width, reach down to 29% of the height. A head stands at about 38% or 62% across, never right in the middle. On a phone the price lies over the piece from 25% to 48% across, from 52% down. The thumb at 60% across, its tip at 24% down, the fist from 52% to 68% across and from 48% to 78% down. The helmet at 37% across and 33% down, from 28% to 46% across, its slit at 34% down. The toy hammer at 47% across and 48% down. The great hammer at 10% across.",
+   "cut_out": false,
+   "hand": "card.yank",
+   "also_send": [
+    "char.knight.idle"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the knight's helmet, his breastplate and the colour of his steel; his great hammer, his arms and how he stands are not wanted.",
+   "pose_only": null,
+   "same_person_as": "char.knight.idle",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.yank, which is called Disarm (a fist round a rifle, a soldier beside it)",
+    "card.kinetic as it is planned (gold, one finger with a wheel on it)",
+    "card.look_no_hands as it is planned (blue, a face between two open hands)",
+    "card.slam_section as it is planned (pink, two boots and a small thumb)"
+   ],
+   "note": "Through her own eyes one thumb is enough, and it is large; the toy hammer says 'his weakest hit' without a word. Disarm is for the bandaged hand, the green and the light; the rifle is not wanted. It is her right hand: thumb up, the four closed fingers at the left, one over the other, the back of the hand at the right. Look at this first: if one could take the thumb for another finger, the picture is wrong.",
+   "again": null,
+   "keep_out": "An iron fist or iron fingers; great round shoulder plates; an emblem, a skull or wings on him; a second hand of hers; her face; any other finger held up in the place of the thumb; the thumb down; six fingers; the great hammer in his hand.",
+   "twelve": 2
+  },
+  {
+   "key": "card.crumple_zone",
+   "no": 26,
+   "name": "Crumple Zone",
+   "rarity": "common",
+   "kind": "grind",
+   "edge": "grind",
+   "ground": "rust red",
+   "cost": 1,
+   "does": "+4 to the line. A grind. Gain 4 Block. Ride: what gets past your Block comes off the line first, not off you.",
+   "told": "The front of her board is folded up like the bonnet of a car, and she stands behind it unhurt.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "what": "Seen from the side, close, the eye as high as her wheels. Nearest and largest is a skateboard on a low ledge of stone that has been hit from the front like a car that has met a wall. Its rear half, at the left, is whole and level, with its two cream wheels on the stone. Its front half, at the right, is folded up like a paper fan: four or five sharp steep folds of pale fresh wood, one close behind the other, standing up higher than her boots and nearly half as high as the picture, with splinters at their edges, and the round nose of the board pushed back on top of them. The steel axle under it is bent, one cream wheel has come off and rolls away to us, and a small white puff of steam rises out of the folds. Hard against the folds, from the right edge of the picture, lies the thick round head of a heavy wooden club that has struck and stopped there. On the whole half, right behind the folds, stand two heavy brown boots, close together and without a scratch, with the ends of wide brown trousers that go up out of the picture. The place behind is flat, as if cut out of paper, in two or three tones of one clear dark rust red: the ledge, a low wall, and nothing over it. Warm light from the upper left and in front lies on the pale broken wood and on the toes of the boots, with a thin bright edge all round them; the folds are the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; in the right third is only ground and the end of the club. Nothing is written on anything.",
+   "shape_in_the_hand": "a board folded up like a fan at one end, two boots on the other",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card slants: its upper edge falls from the left to the right, in a hand of five down to a quarter of the height in the middle and to nearly half of it at the right end. A head stands at about 31% down, or left of the middle. On a phone the price lies over the piece from 25% to 48% across, from 52% down. The folds from 46% to 66% across and from 34% to 78% down, their highest point at 50% across. The two boots at 32% and 40% across between 30% and 54% down. The board under them at 58% down, from 24% across. The club from 66% across to the right edge at 56% down. Right of 60% across there is only ground above 45% down.",
+   "cut_out": false,
+   "hand": "card.wax",
+   "also_send": [
+    "card.pebble"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boots, the board and its wheels.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.darkslide as it is planned (a board on its back, a boot at each end)",
+    "card.smith as it is planned (a board nose down over a rail)",
+    "card.dig_in as it is planned (a furrow in stone)",
+    "card.hospital_flip as it is planned (blue, a cracked board with plaster on it)"
+   ],
+   "note": "Wax is for the red and for the light; its hand and its rail are not wanted. The fresh inside of the wood is much paler than the board's paint: that is what makes the folds seen on the red. Her front is at the right: the folded end is the nose, she stands over the rear wheels.",
+   "again": null,
+   "keep_out": "Her face or hands; a car; fire; the board broken in two; the folds at the end she stands on; a soldier; a spiked club; blood.",
+   "twelve": 2
+  },
+  {
+   "key": "card.one_of_these_days",
+   "no": 27,
+   "name": "One of These Days",
+   "rarity": "common",
+   "kind": "spin",
+   "edge": "spin",
+   "ground": "warm gold yellow",
+   "cost": 1,
+   "does": "+5 to the line. A spin. In the line: once a fight, when you wipe out, this has 5 more points for good.",
+   "told": "She has fallen again and again, and chalks one more stroke on the wall.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "what": "Seen from the side, the eye close over the ground, right before a wall. Largest is the wall itself, smooth and plain: it is covered from edge to edge with thick white chalk strokes, drawn by hand, four upright ones side by side and a fifth slantwise across them, bundle after bundle, each bundle as high as a third of the picture, a few large ones in the middle and more and more of them to both sides. At the foot of the wall lies who made them: a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists. She lies flat on her back, her head at the middle of the picture, her body going out to the right; one sees her face from the side, dusty, tired and quite sure of herself, with a small lump on the forehead. She has not got up; she has only stretched one arm straight up, and with a thick piece of white chalk in her bandaged fingers she draws the next stroke, the first one of a new bundle. At the right edge, small, her board lies on its back, and one of its cream wheels still spins. The wall and the ground are flat, as if cut out of paper, in two or three tones of one clear warm gold yellow, the wall a deep dark gold so that the white stands out on it. Warm light from the upper left and in front lies on her arm and on her face, with a thin bright edge all round her; the chalk strokes are the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; in the right third is only ground and the wall with its strokes, the rest of her and the small board. Nothing is written on anything.",
+   "shape_in_the_hand": "white bundles of five strokes on a wall, an arm from below that draws one more",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card is a dome: in a hand of five its two upper corners are cut off, down to half the height at the very edge and to nothing at a quarter of the width. On a phone the price lies over the piece from 25% to 48% across, from 52% down. Two whole bundles in the piece, one from 25% to 41% across, one from 44% to 58% across, both between 16% and 48% down. The new stroke at 63% across, the hand with the chalk at 62% across and 46% down, the arm straight down from it. Her face at 55% across and 74% down. The board at 88% across and 82% down.",
+   "cut_out": false,
+   "hand": "card.red_mist",
+   "also_send": [
+    "char.player.title"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.ambidextrous as it is planned (green, two great white curls, both arms up)",
+    "card.drop_in (pink, she lies spread out, from above)",
+    "card.revert as it is planned (two black stripes in a bend)"
+   ],
+   "note": "Who's Next? is for the gold, for her and for the light; its pointing hand and its soldier are not wanted. The strokes are a count and no letters, and the card is about counting. If there are so many small ones that the wall is only grey in the hand, the picture is wrong: two bundles, large.",
+   "again": null,
+   "keep_out": "Numbers, letters or drawings on the wall; small or thin strokes; black strokes; a crying or a hurt face; blood; her standing or sitting; anybody else.",
+   "twelve": 2
+  },
+  {
+   "key": "card.on_the_nose",
+   "no": 28,
+   "name": "On the Nose",
+   "rarity": "uncommon",
+   "kind": "flip",
+   "edge": "flip",
+   "ground": "sky blue",
+   "cost": 1,
+   "does": "+7 to the line. A flip. Land: clear the room with 10 or less to spare, and whoever is next in stays out.",
+   "told": "Her board has stopped dead on the tip of a soldier's nose.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "what": "Seen from the side and very close, the eye as high as his mouth. Nearest and largest, a little right of the middle, is the face of a soldier under a flat steel helmet, half turned to us and to the left: a long pale face with a big round nose, the lips pressed together, the cheeks blown up because he does not dare to breathe. Both his eyes are turned in as far as they will go to the tip of his nose, so that he squints badly. For there stands the round nose of a skateboard: the board comes down slantwise from the upper left, long and straight, its scratched dark teal belly with the front axle and two cream wheels half turned to us, and with its foremost edge it just touches the tip of his nose, which gives a little, like dough. It has stopped dead there. One heavy brown boot stands on the board, far up at the left, and goes out over the picture's edge. Two short white ticks at the place where they touch show that it was exact. Far behind him at the right, small, is a doorway in a wall: the next soldier stands in it, has seen it all, and quietly pulls the door shut again. The place behind is flat, as if cut out of paper, in two or three tones of one clear middle sky blue, neither navy nor grey: a plain wall with that one doorway. Warm light from the upper left and in front lies on his nose and his cheeks and along the edge of the board, with a thin bright edge all round both; his face is the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; in the right third is only ground and the wall with its small doorway. Nothing is written on anything.",
+   "shape_in_the_hand": "the tip of a board on the tip of a nose, two eyes squinting at it",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has a bite out of the middle of its upper edge, from 20% to 80% of the width: in a hand of five it reaches down to 43% of the height (48% on a card that costs 0, 37% on one that costs 2 or more), in a hand of ten to 24%. What tells the card, and every face, stands under that. On a phone the price lies over the piece from 25% to 48% across, from 52% down. The two noses meet at 50% across and 66% down. His face from 48% to 67% across and from 49% to 90% down, his eyes at 58% down, the brim of the helmet at 48% down, its top not above 30%. The board from there up to the left, its wheels at 37% across and 50% down, the boot at 20% across and 20% down. The doorway from 80% to 90% across.",
+   "cut_out": false,
+   "hand": "card.yank",
+   "also_send": [
+    "card.pebble",
+    "card.ollie_flip"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boot, the board and its wheels. The last picture is only for the blue of its ground.",
+   "pose_only": null,
+   "same_person_as": "char.trooper.idle",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.loose_board as it is planned (pink, a board that flies in our own face)",
+    "card.did_you_see_that as it is planned (gold, a soldier's face with its mouth wide open)",
+    "card.rot as it is planned (rust red, a cross-eyed old man with mushrooms)",
+    "card.do_a_kickflip as it is planned (a funnel before a face)"
+   ],
+   "note": "Disarm is for the soldier, his helmet and the light; the rifle and the green are not wanted. As soon as card.ollie_flip is right, send it as the third, for the blue. Nobody is hurt: board and nose touch as two fingertips do.",
+   "again": null,
+   "keep_out": "Blood or a broken nose; the board hitting his mouth or his helmet; his hands; her face; more than two people; a gap between the board and the nose; eyes that look at us.",
+   "twelve": 2
+  },
+  {
+   "key": "card.high_five",
+   "no": 29,
+   "name": "High Five",
+   "rarity": "common",
+   "kind": "hands",
+   "edge": "hands",
+   "ground": "leaf green",
+   "cost": 0,
+   "does": "+2 to the line. A hand trick. Land: if the golden hand comes down, it fixes the trick before this for good.",
+   "told": "A giant golden hand out of the sky gives her a high five.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "what": "Seen from the side, high in the air over a town. Nearest and largest is a giant open hand of solid gold, as high as three quarters of the picture. Its thick golden wrist comes out of a torn dark cloud at the left edge; the hand stands upright, its five fingers up and a little apart, its palm turned to the right and half to us, so that one sees the thumb nearest to us and the deep lines of the palm. The gold is old, smooth and warm, bright on every fingertip and brown in the lines. From the right somebody has jumped up to meet it, seen whole and no longer than its fingers: a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots. She hangs at the top of her leap, the knees drawn up, laughing, her coat flying out behind her to the right, one arm stretched out as far as it goes, and she has clapped her small open palm flat against the middle of the golden one. Right there a short white star of light bursts, no larger than her head. Her skateboard hangs in the air under her boots, its cream wheels down. The place behind is flat, as if cut out of paper, in two or three tones of one clear deep leaf green: small roofs far below along the lower edge, and broad rays that go out from the place where the two hands meet. Warm light from the upper left and in front lies on the gold and on her face, with a thin bright edge all round both; the golden hand is the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; the right third is only ground. Nothing is written on anything.",
+   "shape_in_the_hand": "a great golden open hand, somebody small who claps her hand on it",
+   "read_at": [
+    88,
+    80
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 60 px, all of the width and from 12% to 82% of the height; in a hand of ten 88 by 80 px are seen, from 14% to 71% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has knuckles: its upper edge is four round bumps, and in a hand of five the notches between them, at a quarter, a half and three quarters of the width, reach down to 29% of the height. A head stands at about 38% or 62% across, never right in the middle. On a phone the price lies over the piece from 25% to 48% across, from 52% down. The golden hand from 24% to 50% across and from 14% to 80% down, its fingertips between 14% and 24% down, so that all five are seen over the price. The two palms meet at 52% across and 46% down. She from 53% to 70% across and from 30% to 76% down, her face at 61% across and 38% down, the board under her at 76% down. The cloud left of 14% across.",
+   "cut_out": false,
+   "hand": "card.yank",
+   "also_send": [
+    "char.player.title"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.owe_it (violet, her own bandaged hand with five small things on its fingers)",
+    "card.let_go as it is planned (she falls with arms and legs wide open)",
+    "card.nosebone as it is planned (a stiff leg with a board at its end)"
+   ],
+   "note": "Seen from beside, because from above she would be a dot under the hand. Disarm is for the green, for her bandaged hand and for the light; the rifle and the soldier are not wanted. The game has this golden hand already, it comes down when one lands the longest line of the run: solid gold, a plain human hand. It is a left hand, so its thumb is on our side.",
+   "again": null,
+   "keep_out": "Two fingertips that touch, or a pointing finger; a fist; a face or a god in the clouds; rings, a sleeve or an iron glove on the golden hand; four or six fingers; a second golden hand; coins; anybody else.",
+   "twelve": 2
   },
   {
    "key": "card.barricade",
-   "no": 20,
+   "no": 30,
    "name": "Barricade",
    "rarity": "common",
    "kind": "grind",
@@ -964,11 +1397,12 @@
    ],
    "note": "Changed from the first idea, a heap of furniture with her board on top. That was the third level board with two boots in this colour, beside Axle Stall and Everything Is a Ledge, and a heap is a lump at 92 px. The card gives more Block the more foes stand: so many push, and nobody gets in.",
    "again": null,
-   "keep_out": "Faces or bodies of those outside; a blade or an axe through the wood; the door broken or off its hinges; a chair under the handle; her; blood on the fingers."
+   "keep_out": "Faces or bodies of those outside; a blade or an axe through the wood; the door broken or off its hinges; a chair under the handle; her; blood on the fingers.",
+   "twelve": 2
   },
   {
    "key": "card.blur",
-   "no": 21,
+   "no": 31,
    "name": "Blur",
    "rarity": "common",
    "kind": "spin",
@@ -1008,11 +1442,12 @@
    ],
    "note": "If it comes back as a being with three heads, the smear between the faces is missing: that is what makes it one head.",
    "again": null,
-   "keep_out": "Three necks or three bodies; a gap between the faces; her board; a ring of light; eyes shut; anything of a monster."
+   "keep_out": "Three necks or three bodies; a gap between the faces; her board; a ring of light; eyes shut; anything of a monster.",
+   "twelve": 2
   },
   {
    "key": "card.energy_drink",
-   "no": 22,
+   "no": 32,
    "name": "Energy Drink",
    "rarity": "common",
    "kind": "none",
@@ -1051,11 +1486,12 @@
    ],
    "note": "Changed from the first idea: seen from beside her and not from under her chin, since from there the chin would be nearer and larger than the tin. The tin is pale, because today's pink one is lost on the pink.",
    "again": null,
-   "keep_out": "A brand, a word or a number on the tin; a tin that looks like a known drink; a bottle or a glass; a hand over the bolt; her whole body."
+   "keep_out": "A brand, a word or a number on the tin; a tin that looks like a known drink; a bottle or a glass; a hand over the bolt; her whole body.",
+   "twelve": 2
   },
   {
    "key": "card.eat_it",
-   "no": 23,
+   "no": 33,
    "name": "Eat It",
    "rarity": "common",
    "kind": "hands",
@@ -1096,11 +1532,12 @@
    ],
    "note": "The top of her head is at the right, so that the open eye stays free of the price on a phone. All In is for her face and is pink: only the face is to be taken from it.",
    "again": null,
-   "keep_out": "Blood, a broken tooth, tears, stars round her head; the board; arms thrown wide; both eyes shut: then she sleeps; anybody else."
+   "keep_out": "Blood, a broken tooth, tears, stars round her head; the board; arms thrown wide; both eyes shut: then she sleeps; anybody else.",
+   "twelve": 2
   },
   {
    "key": "card.look_no_hands",
-   "no": 24,
+   "no": 34,
    "name": "Look, No Hands",
    "rarity": "common",
    "kind": "flip",
@@ -1120,9 +1557,10 @@
    "cut_out": false,
    "hand": "card.bank_it",
    "also_send": [
-    "char.player.title"
+    "char.player.title",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is: her face, her hair, her goggles; not for how she stands.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is: her face, her hair, her goggles; not for how she stands. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.player.title",
    "size": [
@@ -1140,11 +1578,12 @@
    ],
    "note": "Hands at one height and over her head say that she gives herself up: so one is higher, both stay beside her face, and she grins. All In stays the `hand`, because it has her face at this size.",
    "again": null,
-   "keep_out": "Hands over her head; fear; anything in the hands; six fingers; hands as claws; a board close to her; anybody else."
+   "keep_out": "Hands over her head; fear; anything in the hands; six fingers; hands as claws; a board close to her; anybody else.",
+   "twelve": 2
   },
   {
    "key": "card.body_armour",
-   "no": 25,
+   "no": 35,
    "name": "Body Armour",
    "rarity": "common",
    "kind": "grind",
@@ -1184,11 +1623,12 @@
    ],
    "note": "Board Up is the neighbour to fear: there is no face here, the belts are broad, and the wood is bare and pale where that one is dark teal.",
    "again": null,
-   "keep_out": "Her face; both hands; fingers round the edge of the board; metal armour or a round shield; a blade in the wood; blood."
+   "keep_out": "Her face; both hands; fingers round the edge of the board; metal armour or a round shield; a blade in the wood; blood.",
+   "twelve": 2
   },
   {
    "key": "card.body_varial",
-   "no": 26,
+   "no": 36,
    "name": "Body Varial",
    "rarity": "common",
    "kind": "spin",
@@ -1228,11 +1668,12 @@
    ],
    "note": "Brought down to one closed shape: arms and legs in, as a figure skater turns. All other figures of the game have their arms out, so this one is told by its outline alone. Today's picture does not go along: she hardly turns in it.",
    "again": null,
-   "keep_out": "Arms spread; a boot or a hand on the board; the board turning, tipping or in the air; a ribbon or a ring of light; drops of water; ice or skates."
+   "keep_out": "Arms spread; a boot or a hand on the board; the board turning, tipping or in the air; a ribbon or a ring of light; drops of water; ice or skates.",
+   "twelve": 3
   },
   {
    "key": "card.getting_warmer",
-   "no": 27,
+   "no": 37,
    "name": "Getting Warmer",
    "rarity": "common",
    "kind": "none",
@@ -1273,11 +1714,12 @@
    ],
    "note": "Without her crouching behind it: two hands are enough and may then be large. The ground is pink; today's rust red belongs to the grinds.",
    "again": null,
-   "keep_out": "Open flames or a camp fire; sparks; her face; the board on its wheels; hands that touch the wheels; more than two hands."
+   "keep_out": "Open flames or a camp fire; sparks; her face; the board on its wheels; hands that touch the wheels; more than two hands.",
+   "twelve": 3
   },
   {
    "key": "card.hang_on",
-   "no": 28,
+   "no": 38,
    "name": "Hang On",
    "rarity": "common",
    "kind": "hands",
@@ -1319,11 +1761,12 @@
    ],
    "note": "No other green card but Crowd Surf and Cannonball is seen from above, and neither has a hand of hers in it that is large. Disarm is for the hand, All In for her face; char.player.title is for the coat and the boots.",
    "again": null,
-   "keep_out": "Her standing on the board or on a roof; one hand only; a rope or a ladder; the ground close under her; other people; a clock."
+   "keep_out": "Her standing on the board or on a roof; one hand only; a rope or a ladder; the ground close under her; other people; a clock.",
+   "twelve": 3
   },
   {
    "key": "card.lunch_money",
-   "no": 29,
+   "no": 39,
    "name": "Lunch Money",
    "rarity": "common",
    "kind": "flip",
@@ -1343,9 +1786,10 @@
    "cut_out": false,
    "hand": "card.pebble",
    "also_send": [
-    "card.yank"
+    "card.yank",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for what the soldier looks like: his face, his flat helmet, his coat; here he holds no rifle and nobody takes one from him.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for what the soldier looks like: his face, his flat helmet, his coat; here he holds no rifle and nobody takes one from him. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.trooper.idle",
    "size": [
@@ -1363,11 +1807,12 @@
    ],
    "note": "Who shakes him is not shown, the card's upper edge would cut it. If the face comes back wrong that way up, have it painted upright and turn it by half a circle.",
    "again": null,
-   "keep_out": "A rope or a gallows; blood; a dead man's face; a purse; a sign on the coins; his helmet on his head; her; a second soldier."
+   "keep_out": "A rope or a gallows; blood; a dead man's face; a purse; a sign on the coins; his helmet on his head; her; a second soldier.",
+   "twelve": 3
   },
   {
    "key": "card.handrail",
-   "no": 30,
+   "no": 40,
    "name": "Handrail",
    "rarity": "common",
    "kind": "grind",
@@ -1407,11 +1852,12 @@
    ],
    "note": "The first idea's eye and its stair; the shoulder before it is gone, since it would have stood under the cut or under the price. The feet: she goes away from us with the left foot in front, so both toes point to the right.",
    "again": null,
-   "keep_out": "Her head or shoulders; soldiers; a stair that goes up; a second rail; the board level; a landing half way."
+   "keep_out": "Her head or shoulders; soldiers; a stair that goes up; a second rail; the board level; a landing half way.",
+   "twelve": 3
   },
   {
    "key": "card.disaster",
-   "no": 31,
+   "no": 41,
    "name": "Disaster",
    "rarity": "common",
    "kind": "spin",
@@ -1452,11 +1898,12 @@
    ],
    "note": "The real trick: half a turn, then the board's middle down on the edge, front wheels over the pool. Spin Cycle is for the gold, Bluntslide for wood on stone. The board rides on the edge with its wood, never with an axle: that would be a grind.",
    "again": null,
-   "keep_out": "A wheel or an axle standing on the stone; a rail; sparks; water in the pool; her face or hands; the board broken; stones that fly up; rays."
+   "keep_out": "A wheel or an axle standing on the stone; a rail; sparks; water in the pool; her face or hands; the board broken; stones that fly up; rays.",
+   "twelve": 3
   },
   {
    "key": "card.manual",
-   "no": 32,
+   "no": 42,
    "name": "Manual",
    "rarity": "common",
    "kind": "none",
@@ -1497,11 +1944,12 @@
    ],
    "note": "Mirrored against the other cards, she rolls to the left: so the price covers only empty air, and nobody takes it for Ollie. Today's picture is not sent for the pose, it rolls the other way.",
    "again": null,
-   "keep_out": "The tail scraping on the ground; sparks; all four wheels in the air or on the street; a rail or a ramp; her face; coloured rings; toes that point towards us."
+   "keep_out": "The tail scraping on the ground; sparks; all four wheels in the air or on the street; a rail or a ramp; her face; coloured rings; toes that point towards us.",
+   "twelve": 3
   },
   {
    "key": "card.let_it_ride",
-   "no": 33,
+   "no": 43,
    "name": "Let It Ride",
    "rarity": "common",
    "kind": "hands",
@@ -1542,11 +1990,12 @@
    ],
    "note": "Changed from the first idea. There she lay along the board as on a sofa, seen from the side: all of her, long and flat, and in a full hand a thin line in the middle. Here it is told by one close thing, her crossed boots, and still says the same: she does nothing, and it rolls and rolls. The eye is on the road ahead of her now, not beside her.",
    "again": null,
-   "keep_out": "Her standing or sitting; hands on the board; a pillow, a sofa or an umbrella; anybody else; a rail or a slope down which she could fall; a tongue of fire or speed lines; a sign beside the road."
+   "keep_out": "Her standing or sitting; hands on the board; a pillow, a sofa or an umbrella; anybody else; a rail or a slope down which she could fall; a tongue of fire or speed lines; a sign beside the road.",
+   "twelve": 3
   },
   {
    "key": "card.nightmare_flip",
-   "no": 34,
+   "no": 44,
    "name": "Nightmare Flip",
    "rarity": "common",
    "kind": "flip",
@@ -1566,9 +2015,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.brace"
+    "card.brace",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -1586,11 +2036,12 @@
    ],
    "note": "A strong flip with a curse on it: a Pebble comes after it. The hands are eerie and beautiful, not gruesome.",
    "again": null,
-   "keep_out": "Bones, claws, skulls, faces or blood; a hand that holds the board; sheets; her boots or her face; flames."
+   "keep_out": "Bones, claws, skulls, faces or blood; a hand that holds the board; sheets; her boots or her face; flames.",
+   "twelve": 3
   },
   {
    "key": "card.layback",
-   "no": 35,
+   "no": 45,
    "name": "Layback",
    "rarity": "common",
    "kind": "grind",
@@ -1631,11 +2082,12 @@
    ],
    "note": "The first idea showed all of her from the side; here the hand that carries her is the one large thing, as the trial asks, and the body goes away behind it. So the eye is now close on a hand. Today's picture goes along FOR THE POSE ONLY: the right hand behind her, the left boot in front, how far she leans back. Its rail and its stair are not wanted.",
    "again": null,
-   "keep_out": "Her sitting on the stone; both hands on the stone; her back on the board; an armchair; the eyes open in fright; a rail or a stair; water in the pool."
+   "keep_out": "Her sitting on the stone; both hands on the stone; her back on the board; an armchair; the eyes open in fright; a rail or a stair; water in the pool.",
+   "twelve": 3
   },
   {
    "key": "card.not_yet",
-   "no": 36,
+   "no": 46,
    "name": "Not Yet",
    "rarity": "common",
    "kind": "none",
@@ -1675,11 +2127,12 @@
    ],
    "note": "The iron is light grey and not black, since a black ball would be a hole in the picture at 46 px.",
    "again": null,
-   "keep_out": "A flame on the fuse; an explosion; a skull or a sign on the bomb; a match or a lighter; two hands; her face."
+   "keep_out": "A flame on the fuse; an explosion; a skull or a sign on the bomb; a match or a lighter; two hands; her face.",
+   "twelve": 3
   },
   {
    "key": "card.frontside_180",
-   "no": 37,
+   "no": 47,
    "name": "Frontside 180",
    "rarity": "common",
    "kind": "spin",
@@ -1721,11 +2174,12 @@
    ],
    "note": "It needs all of her: that she opens her chest the way she goes is the whole trick (the other way of turning shows her back). Today's picture goes along FOR THE POSE ONLY: nose at our right, left boot there, chest to us. Its head is thrown back, hers here looks at us.",
    "again": null,
-   "keep_out": "Her back to us; the board pointing at us; crouching low; a hand on the board; a ring or ribbon of light; a mountain; anybody else."
+   "keep_out": "Her back to us; the board pointing at us; crouching low; a hand on the board; a ring or ribbon of light; a mountain; anybody else.",
+   "twelve": 3
   },
   {
    "key": "card.long_game",
-   "no": 38,
+   "no": 48,
    "name": "Long Game",
    "rarity": "common",
    "kind": "hands",
@@ -1765,11 +2219,12 @@
    ],
    "note": "The chequered board is what one sees first, and nothing else in the game has one; so its squares are few and large. Hand and wheel come from the right, away from the price.",
    "again": null,
-   "keep_out": "Her face or the other player's; a crown or a cross on a piece; more than one wheel; a clock; letters or numbers at the edge of the board; coins or cards; the wheel standing on its rim: then it rolls away."
+   "keep_out": "Her face or the other player's; a crown or a cross on a piece; more than one wheel; a clock; letters or numbers at the edge of the board; coins or cards; the wheel standing on its rim: then it rolls away.",
+   "twelve": 4
   },
   {
    "key": "card.pop_out",
-   "no": 39,
+   "no": 49,
    "name": "Pop Out",
    "rarity": "common",
    "kind": "flip",
@@ -1789,9 +2244,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "char.player.title"
+    "char.player.title",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.player.title",
    "size": [
@@ -1809,11 +2265,12 @@
    ],
    "note": "It draws cards for the Block she holds: so the box is of stone. The first idea had both arms up; at her sides they leave the spring free, and no hand can go wrong.",
    "again": null,
-   "keep_out": "A clown, a painted toy's face, a crank; arms thrown up; legs; a wooden or gift box; a second figure; a thin wire spring; a coffin."
+   "keep_out": "A clown, a painted toy's face, a crank; arms thrown up; legs; a wooden or gift box; a second figure; a thin wire spring; a coffin.",
+   "twelve": 4
   },
   {
    "key": "card.not_a_scratch",
-   "no": 40,
+   "no": 50,
    "name": "Not a Scratch",
    "rarity": "common",
    "kind": "grind",
@@ -1854,11 +2311,12 @@
    ],
    "note": "The first idea showed the whole outline with arms, hair and board; a hand does not leave out a shape as exactly as that, and she would have been small in it. Head and shoulders say the same and are one large thing. So the eye is now close on her face. The wall stays the palest of the colour together with Rail Ride's.",
    "again": null,
-   "keep_out": "Blood, wounds, holes in the coat; bullets in the air; guns or soldiers; holes like nuts or stars; a blindfold; her arms raised."
+   "keep_out": "Blood, wounds, holes in the coat; bullets in the air; guns or soldiers; holes like nuts or stars; a blindfold; her arms raised.",
+   "twelve": 4
   },
   {
    "key": "card.photo_incentive",
-   "no": 41,
+   "no": 51,
    "name": "Photo Incentive",
    "rarity": "common",
    "kind": "none",
@@ -1899,11 +2357,12 @@
    ],
    "note": "The hand comes from the right, so that the price does not cover the coins.",
    "again": null,
-   "keep_out": "A photographer; a picture coming out of the camera; a money sign, a head or a number on a coin; banknotes; a modern camera or a telephone; a left hand."
+   "keep_out": "A photographer; a picture coming out of the camera; a money sign, a head or a number on a coin; banknotes; a modern camera or a telephone; a left hand.",
+   "twelve": 4
   },
   {
    "key": "card.nosebone",
-   "no": 42,
+   "no": 52,
    "name": "Nosebone",
    "rarity": "common",
    "kind": "hands",
@@ -1943,11 +2402,12 @@
    ],
    "note": "Seen a little more from the side: from straight ahead the leg would be shortened to a boot. She rides with her left foot in front. Left leg: stiff. Right knee: at the chin. Right hand: on the edge at her toes, between the boots. In this trick the nose points down, though in every other jump it points up; so the common sentence about a climbing board is not in this row. Today's picture is not sent: its front leg is bent, and its hand is at the nose.",
    "again": null,
-   "keep_out": "Both knees bent; both legs stiff; a boot off the board; the hand on the nose or on the tail; a ground close under the wheels; a rail or a ramp; aeroplanes."
+   "keep_out": "Both knees bent; both legs stiff; a boot off the board; the hand on the nose or on the tail; a ground close under the wheels; a rail or a ramp; aeroplanes.",
+   "twelve": 4
   },
   {
    "key": "card.pop_shove_it",
-   "no": 43,
+   "no": 53,
    "name": "Pop Shove-It",
    "rarity": "common",
    "kind": "flip",
@@ -1967,9 +2427,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.brace"
+    "card.brace",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -1987,11 +2448,12 @@
    ],
    "note": "For whoever skates: in a shove-it the board does not roll over. Its wheels look down at the street all the time, and it goes half round under her; here it has done the first quarter, tail behind her heels. Seen from below that is against the clock.",
    "again": null,
-   "keep_out": "The board rolling over or standing on its edge; its black top; a boot on the board; a whole closed ring; an aeroplane; a hand; a picture on the board's underside."
+   "keep_out": "The board rolling over or standing on its edge; its black top; a boot on the board; a whole closed ring; an aeroplane; a hand; a picture on the board's underside.",
+   "twelve": 4
   },
   {
    "key": "card.overrotate",
-   "no": 44,
+   "no": 54,
    "name": "Overrotate",
    "rarity": "common",
    "kind": "spin",
@@ -2031,11 +2493,12 @@
    ],
    "note": "Hair and coat streaming upwards are what makes it a fall and not a 'stop!': if they hang down, the picture is wrong.",
    "again": null,
-   "keep_out": "A smile; a hand that points or holds something; the hair hanging down; the board under her feet; a ring of light; blood; six fingers."
+   "keep_out": "A smile; a hand that points or holds something; the hair hanging down; the board under her feet; a ring of light; blood; six fingers.",
+   "twelve": 4
   },
   {
    "key": "card.rail_burn",
-   "no": 45,
+   "no": 55,
    "name": "Rail Burn",
    "rarity": "common",
    "kind": "grind",
@@ -2075,11 +2538,12 @@
    ],
    "note": "The first idea had her still on the rail, all of her seen from above. She is off it now and nearer, so that the seat is the one large thing. No trick is shown, so no foot can be wrong. It is a joke and not a pin-up: baggy trousers, thick wool.",
    "again": null,
-   "keep_out": "Bare skin; flames; her sitting on the rail; a board under her; blood; a second person; tight trousers."
+   "keep_out": "Bare skin; flames; her sitting on the rail; a board under her; blood; a second person; tight trousers.",
+   "twelve": 4
   },
   {
    "key": "card.powerslide",
-   "no": 46,
+   "no": 56,
    "name": "Powerslide",
    "rarity": "common",
    "kind": "none",
@@ -2120,11 +2584,12 @@
    ],
    "note": "With less of her: the wave hides her from the chest down. The wave is a wall because the card gives Block. Her raised arm goes to the left; in Ollie and Boneless it goes to the right.",
    "again": null,
-   "keep_out": "Water, foam or snow; a surfboard; fire; all of her in front of the wave; the nose of the board at the left; a soldier; black tyre marks."
+   "keep_out": "Water, foam or snow; a surfboard; fire; all of her in front of the wave; the nose of the board at the left; a soldier; black tyre marks.",
+   "twelve": 4
   },
   {
    "key": "card.roast_beef",
-   "no": 47,
+   "no": 57,
    "name": "Roast Beef",
    "rarity": "common",
    "kind": "hands",
@@ -2165,11 +2630,12 @@
    ],
    "note": "The hand is her right one, the rear one, and it holds the edge at her heels, between the boots. Seen from behind she flies from right to left, so her left foot, the front one, is at the left. Today's picture is not sent: it shows her from the front. No head is in this one, so the rule for heads does not hold for it.",
    "again": null,
-   "keep_out": "Her face or her head; the hand coming round the outside of a leg; a second hand; bare skin above the boots; a cow, a roast or any meat; the board standing on the ground."
+   "keep_out": "Her face or her head; the hand coming round the outside of a leg; a second hand; bare skin above the boots; a cow, a roast or any meat; the board standing on the ground.",
+   "twelve": 4
   },
   {
    "key": "card.quick_feet",
-   "no": 48,
+   "no": 58,
    "name": "Quick Feet",
    "rarity": "common",
    "kind": "flip",
@@ -2189,9 +2655,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.pebble"
+    "card.pebble",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boot and the cream wheel; here is no stone.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boot and the cream wheel; here is no stone. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -2209,11 +2676,12 @@
    ],
    "note": "Every third trick of a turn gives cards and energy: speed is what it is about. The boots must be told as boots one by one; a brown disc says nothing.",
    "again": null,
-   "keep_out": "Wings; a real wheel or a cog; her face or arms; eight whole legs like a spider's; the boots of several people; fire."
+   "keep_out": "Wings; a real wheel or a cog; her face or arms; eight whole legs like a spider's; the boots of several people; fire.",
+   "twelve": 4
   },
   {
    "key": "card.revert",
-   "no": 49,
+   "no": 59,
    "name": "Revert",
    "rarity": "common",
    "kind": "spin",
@@ -2253,11 +2721,12 @@
    ],
    "note": "The half circle is the half turn she makes with the wheels on the ground: black on pale, so that nobody takes it for Ollie 180's half ring of light.",
    "again": null,
-   "keep_out": "More than two stripes; a whole circle; light, fire or sparks along the stripes; the tyre of a car; her face; the board in the air."
+   "keep_out": "More than two stripes; a whole circle; light, fire or sparks along the stripes; the tyre of a car; her face; the board in the air.",
+   "twelve": 4
   },
   {
    "key": "card.smith",
-   "no": 50,
+   "no": 60,
    "name": "Smith",
    "rarity": "common",
    "kind": "grind",
@@ -2297,11 +2766,12 @@
    ],
    "note": "Today's picture must not go along for the pose, its nose is up. The feet, for whoever judges: right boot at the rear, left boot in front; she goes to the right with her toes towards us and has come to the rail from our side, so the front axle hangs on our side and the far edge of the board leans on the iron. If the board comes back level or nose up, it is another trick.",
    "again": null,
-   "keep_out": "Her face or body above the knees; the front wheels on the rail or behind it; the board level or its nose up; a second rail; a stair."
+   "keep_out": "Her face or body above the knees; the front wheels on the rail or behind it; the board level or its nose up; a second rail; a stair.",
+   "twelve": 5
   },
   {
    "key": "card.scout",
-   "no": 51,
+   "no": 61,
    "name": "Scout",
    "rarity": "common",
    "kind": "none",
@@ -2341,11 +2811,12 @@
    ],
    "note": "",
    "again": null,
-   "keep_out": "Two eyes; a second glass, as on field glasses; a picture or a landscape mirrored in the glass; a gun's telescope or cross lines; an eye without skin round it."
+   "keep_out": "Two eyes; a second glass, as on field glasses; a picture or a landscape mirrored in the glass; a gun's telescope or cross lines; an eye without skin round it.",
+   "twelve": 5
   },
   {
    "key": "card.show_off",
-   "no": 52,
+   "no": 62,
    "name": "Show Off",
    "rarity": "common",
    "kind": "hands",
@@ -2387,11 +2858,12 @@
    ],
    "note": "The board hangs by its axle, because a finger can really hold it there. Card and finger agree: the more she holds, the more it pays. If the first try has the board in the whole hand, the picture is wrong.",
    "again": null,
-   "keep_out": "The board resting on a flat palm or on her shoulder; two fingers or a fist round the axle; a second hand; the board spinning; a crowd; her looking at the board."
+   "keep_out": "The board resting on a flat palm or on her shoulder; two fingers or a fist round the axle; a second hand; the board spinning; a crowd; her looking at the board.",
+   "twelve": 5
   },
   {
    "key": "card.sticky_feet",
-   "no": 53,
+   "no": 63,
    "name": "Sticky Feet",
    "rarity": "common",
    "kind": "flip",
@@ -2411,9 +2883,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.pebble"
+    "card.pebble",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boot and the cream wheel; here is no stone.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boot and the cream wheel; here is no stone. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -2431,11 +2904,12 @@
    ],
    "note": "The card comes back on top of the draw pile when it lands: she does not get rid of it. This is the only card with pink on the blue, so the gum must be a true chewing-gum pink.",
    "again": null,
-   "keep_out": "Slime, blood or flesh; tentacles; two boots; a hand; a board that hangs from the boot; tape; hearts."
+   "keep_out": "Slime, blood or flesh; tentacles; two boots; a hand; a board that hangs from the boot; tape; hearts.",
+   "twelve": 5
   },
   {
    "key": "card.tough_crowd",
-   "no": 54,
+   "no": 64,
    "name": "Tough Crowd",
    "rarity": "common",
    "kind": "spin",
@@ -2475,11 +2949,12 @@
    ],
    "note": "Three on purpose: the card pays for each foe standing. Disarm is for the soldier as he is painted.",
    "again": null,
-   "keep_out": "A rifle or a blade; a fourth man; she herself; open hands; anger or shouting; a sign on a helmet; round armoured shoulders."
+   "keep_out": "A rifle or a blade; a fourth man; she herself; open hands; anger or shouting; a sign on a helmet; round armoured shoulders.",
+   "twelve": 5
   },
   {
    "key": "card.sparks",
-   "no": 55,
+   "no": 65,
    "name": "Hot to the Touch",
    "rarity": "common",
    "kind": "grind",
@@ -2519,11 +2994,12 @@
    ],
    "note": "The axle is needed, or he may be cold or play a whistle; but it stays smaller than the face. The soldier is the painted one of Disarm.",
    "again": null,
-   "keep_out": "Her; flames on him; blood or blisters; a whistle, a pipe or a cigarette; a rifle; a second soldier; an open mouth that screams."
+   "keep_out": "Her; flames on him; blood or blisters; a whistle, a pipe or a cigarette; a rifle; a second soldier; an open mouth that screams.",
+   "twelve": 5
   },
   {
    "key": "card.too_cool",
-   "no": 56,
+   "no": 66,
    "name": "Too Cool",
    "rarity": "common",
    "kind": "none",
@@ -2563,11 +3039,12 @@
    ],
    "note": "The goggles hang round her neck, since goggles over glasses would be four round things in one face.",
    "again": null,
-   "keep_out": "Her looking round or being frightened; a cigarette; a person in the burst; a mushroom cloud; blood; a gun; a grin."
+   "keep_out": "Her looking round or being frightened; a cigarette; a person in the burst; a mushroom cloud; blood; a gun; a grin.",
+   "twelve": 5
   },
   {
    "key": "card.take_the_hit",
-   "no": 57,
+   "no": 67,
    "name": "Take the Hit",
    "rarity": "common",
    "kind": "hands",
@@ -2607,11 +3084,12 @@
    ],
    "note": "The fist is a soldier's in a leather glove; today's hammer and iron plates must not come back. Disarm is for the green, the glove and the sleeve, All In for her face: there she nearly grins already.",
    "again": null,
-   "keep_out": "Blood, a broken tooth, a black eye; an iron glove, a hammer, an armoured man; the rest of the soldier; tears; stars; both eyes shut; her own fist."
+   "keep_out": "Blood, a broken tooth, a black eye; an iron glove, a hammer, an armoured man; the rest of the soldier; tears; stars; both eyes shut; her own fist.",
+   "twelve": 5
   },
   {
    "key": "card.switch_up",
-   "no": 58,
+   "no": 68,
    "name": "Switch Up",
    "rarity": "common",
    "kind": "flip",
@@ -2631,9 +3109,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "char.player.title"
+    "char.player.title",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.player.title",
    "size": [
@@ -2651,11 +3130,12 @@
    ],
    "note": "One of the few blue rows that show her whole: without all of her nobody sees that it is a reflection. To ride switch is to ride with the other foot in front; a true reflection does that by itself, so nothing more need be asked. If she comes back upright in the water, the picture is wrong.",
    "again": null,
-   "keep_out": "A second person under the water; her upper body over the puddle; big waves; the reflection standing apart from the wheels; a drowning face; a mirror's frame."
+   "keep_out": "A second person under the water; her upper body over the puddle; big waves; the reflection standing apart from the wheels; a drowning face; a mirror's frame.",
+   "twelve": 5
   },
   {
    "key": "card.windmill",
-   "no": 59,
+   "no": 69,
    "name": "Windmill",
    "rarity": "common",
    "kind": "spin",
@@ -2695,11 +3175,12 @@
    ],
    "note": "Changed from the first idea, which had pale lattice sails and she, small, on the tip of one. The trial says that all of her comes back with a fault, and so small she would be a dot in the hand. Skateboards as sails say windmill and skating at once and need nobody. Slantwise and not upright, so that it is no cross; straight ends and the blur along the whole side, never as a hook at the tip, because four hooked arms are a sign that nobody wants.",
    "again": null,
-   "keep_out": "Arms with bent or hooked ends; short curved streaks at the tips; an upright cross; lattice or cloth sails; more or fewer than four boards; she herself; a ring of light."
+   "keep_out": "Arms with bent or hooked ends; short curved streaks at the tips; an upright cross; lattice or cloth sails; more or fewer than four boards; she herself; a ring of light.",
+   "twelve": 5
   },
   {
    "key": "card.sweep_the_spot",
-   "no": 60,
+   "no": 70,
    "name": "Sweep the Spot",
    "rarity": "common",
    "kind": "grind",
@@ -2737,11 +3218,12 @@
    ],
    "note": "Without her small face over the stick: it would have stood close under the slanting edge and told nothing. The broom is yellow and large, the rubbish dark and small, so that the two are not one lump.",
    "again": null,
-   "keep_out": "Her face; the broom from the side or its stick across the picture; stones flying through the air; a witch's round broom; a skateboard; a soldier."
+   "keep_out": "Her face; the broom from the side or its stick across the picture; stones flying through the air; a witch's round broom; a skateboard; a soldier.",
+   "twelve": 5
   },
   {
    "key": "card.when_in_rome",
-   "no": 61,
+   "no": 71,
    "name": "When in Rome",
    "rarity": "common",
    "kind": "none",
@@ -2780,11 +3262,12 @@
    ],
    "note": "Changed from the first idea: three heads and not three whole figures with an arm up. At 92 px the first idea's statues would be 25 px wide; so each head is as large as the whole statue was. The card gives what the place asks for: do as those here do.",
    "again": null,
-   "keep_out": "Whole figures on plinths; broken noses or missing arms; a sword or a helmet of a Roman; her face as white as stone; more than one pigeon; columns in front."
+   "keep_out": "Whole figures on plinths; broken noses or missing arms; a sword or a helmet of a Roman; her face as white as stone; more than one pigeon; columns in front.",
+   "twelve": 5
   },
   {
    "key": "card.white_knuckles",
-   "no": 62,
+   "no": 72,
    "name": "White Knuckles",
    "rarity": "common",
    "kind": "hands",
@@ -2824,11 +3307,12 @@
    ],
    "note": "As in today's picture, but larger and with a pale wall. Everything stands low, because on a card that costs 0 the notches reach farther down. All In is for her face and for her fingers.",
    "again": null,
-   "keep_out": "An open or waving hand; her mouth; her whole arms; a dark wall; a crack in the wall or loose stones; a nose that hangs over the edge: that is an old scribble everybody knows; a second person."
+   "keep_out": "An open or waving hand; her mouth; her whole arms; a dark wall; a crack in the wall or loose stones; a nose that hangs over the edge: that is an old scribble everybody knows; a second person.",
+   "twelve": 6
   },
   {
    "key": "card.tre_flip",
-   "no": 63,
+   "no": 73,
    "name": "Tre Flip",
    "rarity": "common",
    "kind": "flip",
@@ -2848,9 +3332,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.brace"
+    "card.brace",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -2868,11 +3353,12 @@
    ],
    "note": "Gold is the colour of spins and blue that of flips: the board does both at once, a whole turn and a roll, and the card puts spins on the bar. It slants the other way than Pop Shove-It.",
    "again": null,
-   "keep_out": "A closed ring; a cloth ribbon with a bow; two separate ribbons; a snake; boots, hands or a face; fire; a picture on the board's underside."
+   "keep_out": "A closed ring; a cloth ribbon with a bow; two separate ribbons; a snake; boots, hands or a face; fire; a picture on the board's underside.",
+   "twelve": 6
   },
   {
    "key": "card.boneless",
-   "no": 64,
+   "no": 74,
    "name": "Boneless",
    "rarity": "the deck one begins with",
    "kind": "none",
@@ -2912,11 +3398,12 @@
    ],
    "note": "Do not send its own first painting or today's picture: both have a foot in the wrong place. Not All In, Board Up either: she hides behind something there, and that comes along. For whoever skates: front foot down, the left one; rear foot on the tail, the right one; the right hand on the edge at her toes.",
    "again": "In the first painting her rear boot is kicked up behind her, off the board, and she is a brown lump on dark crimson. The boot on the tail is what makes this trick.",
-   "keep_out": "The right boot in the air behind her; both feet on the ground or both on the board; anything under her arm; a second hand on the board; a rocket or a ship in the sky; her lying or falling."
+   "keep_out": "The right boot in the air behind her; both feet on the ground or both on the board; anything under her arm; a second hand on the board; a rocket or a ship in the sky; her lying or falling.",
+   "twelve": 6
   },
   {
    "key": "relic.wire_pads",
-   "no": 65,
+   "no": 75,
    "name": "Spare Pads",
    "rarity": "common part",
    "kind": "part",
@@ -2956,11 +3443,12 @@
    ],
    "note": "Its own first painting is not sent, its bag would come along. The first is sent for leather and light.",
    "again": "In the first painting the bag is as large as the pad: at the size it is always seen, 40 px, it is a rucksack.",
-   "keep_out": "More of the bag than a strip; wire, spikes, a second pad, a knee or a leg; scratches or slits on the cap; anything written."
+   "keep_out": "More of the bag than a strip; wire, spikes, a second pad, a knee or a leg; scratches or slits on the cap; anything written.",
+   "twelve": 6
   },
   {
    "key": "card.clean_catch",
-   "no": 66,
+   "no": 76,
    "name": "Clean Catch",
    "rarity": "uncommon",
    "kind": "flip",
@@ -2980,9 +3468,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.brace"
+    "card.brace",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard and for her bandaged fingers round its edge; here is no blade and no face.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard and for her bandaged fingers round its edge; here is no blade and no face. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.player.title",
    "size": [
@@ -3000,11 +3489,12 @@
    ],
    "note": "It makes every flip on the bar count for more: the clean end of a trick. Nothing in the picture may whirl but the two ticks that say 'stopped'.",
    "again": null,
-   "keep_out": "Streaks, rings or stars; a second hand; fingers stretched or open; her face; six fingers; the board aslant; a picture on the board's underside."
+   "keep_out": "Streaks, rings or stars; a second hand; fingers stretched or open; her face; six fingers; the board aslant; a picture on the board's underside.",
+   "twelve": 6
   },
   {
    "key": "card.caveman",
-   "no": 67,
+   "no": 77,
    "name": "Caveman",
    "rarity": "uncommon",
    "kind": "grind",
@@ -3042,11 +3532,12 @@
    ],
    "note": "Whoever skates knows the trick by this name: one jumps with the board in the hand and puts it under the feet over the rail. So the hand on the board is what makes it right. Pale on dark, because black on a pale wall is Rail Ride.",
    "again": null,
-   "keep_out": "A real person; her clothes on the man; a black figure; a spear or a hunt; letters or signs; hand prints; a clean modern drawing; the man standing on the board; the torch."
+   "keep_out": "A real person; her clothes on the man; a black figure; a spear or a hunt; letters or signs; hand prints; a clean modern drawing; the man standing on the board; the torch.",
+   "twelve": 6
   },
   {
    "key": "card.bomb_the_hill",
-   "no": 68,
+   "no": 78,
    "name": "Bomb the Hill",
    "rarity": "uncommon",
    "kind": "none",
@@ -3087,11 +3578,12 @@
    ],
    "note": "She must be seen here, but small and from behind, where little can go wrong; the street tells the card.",
    "again": null,
-   "keep_out": "Her arms spread; a level street; cars; a bomb or an explosion; a second rider; her face; her in the air."
+   "keep_out": "Her arms spread; a level street; cars; a bomb or an explosion; a second rider; her face; her in the air.",
+   "twelve": 6
   },
   {
    "key": "card.backspin",
-   "no": 69,
+   "no": 79,
    "name": "Backspin",
    "rarity": "uncommon",
    "kind": "spin",
@@ -3133,11 +3625,12 @@
    ],
    "note": "Changed in one thing: the first idea had both hands holding the board to her boots. Seen from above the board would lie over her, wheels up, and hide all that tells the card. So there is no board, and her hands hold her knees.",
    "again": null,
-   "keep_out": "A skateboard; arms or legs spread; a face in pain; cracks in the paving; a closed ring of light; a horizon; anybody else."
+   "keep_out": "A skateboard; arms or legs spread; a face in pain; cracks in the paving; a closed ring of light; a horizon; anybody else.",
+   "twelve": 6
   },
   {
    "key": "card.break_a_leg",
-   "no": 70,
+   "no": 80,
    "name": "Break a Leg",
    "rarity": "uncommon",
    "kind": "hands",
@@ -3177,11 +3670,12 @@
    ],
    "note": "The leg in plaster is the left one, the front one. White and red are only in this picture of the green, so it is told by colour alone. The upper end of the plaster may go under the notches; the toes and the roses do not.",
    "again": null,
-   "keep_out": "Writing, names or drawings on the plaster; a red cross; crutches; blood; her face; the people who throw; petals that look like drops of blood; a hospital bed."
+   "keep_out": "Writing, names or drawings on the plaster; a red cross; crutches; blood; her face; the people who throw; petals that look like drops of blood; a hospital bed.",
+   "twelve": 6
   },
   {
    "key": "card.come_at_me",
-   "no": 71,
+   "no": 81,
    "name": "Come At Me",
    "rarity": "uncommon",
    "kind": "flip",
@@ -3202,9 +3696,10 @@
    "hand": "card.bank_it",
    "also_send": [
     "char.player.title",
-    "card.red_mist"
+    "card.red_mist",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands. The third is only for how large a hand may be before a face; here no finger points.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands. The third is only for how large a hand may be before a face; here no finger points. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.player.title",
    "size": [
@@ -3222,11 +3717,12 @@
    ],
    "note": "What is coming at her this turn is added to her line: the more they hit, the better for her. All In stays the `hand`, because it has her face; Who's Next? is sent for the size of the hand alone. No blades: a hand with bayonets from both sides is Any Second Now, a new card in the same blue.",
    "again": null,
-   "keep_out": "Blades or rifles; a pointing finger; a fist or an open palm turned to us like a stop sign; a palm that begs for money; a rude sign; a soldier who is there himself; blood; her board."
+   "keep_out": "Blades or rifles; a pointing finger; a fist or an open palm turned to us like a stop sign; a palm that begs for money; a rude sign; a soldier who is there himself; blood; her board.",
+   "twelve": 6
   },
   {
    "key": "card.darkslide",
-   "no": 72,
+   "no": 82,
    "name": "Darkslide",
    "rarity": "uncommon",
    "kind": "grind",
@@ -3267,11 +3763,12 @@
    ],
    "note": "Seen along the rail from ahead, so that the two boots stand left and right of the wheels. Today's picture must not go along for the pose: its boots hang in the air. The feet: she comes towards us, so her left foot is at our right.",
    "again": null,
-   "keep_out": "The wheels down; boots in the air over the board; boots on the wheels; her face; a second board; hands."
+   "keep_out": "The wheels down; boots in the air over the board; boots on the wheels; her face; a second board; hands.",
+   "twelve": 6
   },
   {
    "key": "card.hush_money",
-   "no": 73,
+   "no": 83,
    "name": "Hush Money",
    "rarity": "uncommon",
    "kind": "none",
@@ -3312,11 +3809,12 @@
    ],
    "note": "",
    "again": null,
-   "keep_out": "The coin between his teeth or in his hand; a money sign, a head or a number on it; more than one coin; blood; her face; the hand on his throat; a gun."
+   "keep_out": "The coin between his teeth or in his hand; a money sign, a head or a number on it; more than one coin; blood; her face; the hand on his throat; a gun.",
+   "twelve": 6
   },
   {
    "key": "card.blindside",
-   "no": 74,
+   "no": 84,
    "name": "Blindside",
    "rarity": "uncommon",
    "kind": "spin",
@@ -3356,11 +3854,12 @@
    ],
    "note": "The blank cards are the hand that one throws away for spins. They fly off in a bow and do not go round her head: that is Seeing Stars. Small, so that the white band stays the one thing.",
    "again": null,
-   "keep_out": "An eye that is seen; signs or pictures on the cards; blood on the bandage; hands at the knot; fear; a pair of scales or a sword."
+   "keep_out": "An eye that is seen; signs or pictures on the cards; blood on the bandage; hands at the knot; fear; a pair of scales or a sword.",
+   "twelve": 7
   },
   {
    "key": "card.crash_test",
-   "no": 75,
+   "no": 85,
    "name": "Crash Test",
    "rarity": "uncommon",
    "kind": "hands",
@@ -3401,11 +3900,12 @@
    ],
    "note": "The disc is the plain mark that every test dummy has, and it is what one sees in a full hand; so it is large, flat to us, and yellow, which nothing else in the green has. A style card has a straight edge, so the head may stand in the middle.",
    "again": null,
-   "keep_out": "A real dummy or a car; a skull or another sign on the helmet; blue and white quarters: that is a car maker's; blood; the wall whole; her board; a horned or a plumed helmet."
+   "keep_out": "A real dummy or a car; a skull or another sign on the helmet; blue and white quarters: that is a car maker's; blood; the wall whole; her board; a horned or a plumed helmet.",
+   "twelve": 7
   },
   {
    "key": "card.dominoes",
-   "no": 76,
+   "no": 86,
    "name": "Dominoes",
    "rarity": "uncommon",
    "kind": "flip",
@@ -3425,9 +3925,10 @@
    "cut_out": false,
    "hand": "card.pebble",
    "also_send": [
-    "card.yank"
+    "card.yank",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for what the soldier looks like: his face, his flat helmet, his coat; here he holds no rifle and nobody takes one from him.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for what the soldier looks like: his face, his flat helmet, his coat; here he holds no rifle and nobody takes one from him. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.trooper.idle",
    "size": [
@@ -3445,11 +3946,12 @@
    ],
    "note": "When it fells a foe, all the others lose as much health as he had. Five is enough: the slant from fallen to upright is what tells it.",
    "again": null,
-   "keep_out": "Rifles; domino stones; men lying in a heap; blood; the row falling towards the boot; men of different kinds; her face."
+   "keep_out": "Rifles; domino stones; men lying in a heap; blood; the row falling towards the boot; men of different kinds; her face.",
+   "twelve": 7
   },
   {
    "key": "card.dead_weight",
-   "no": 77,
+   "no": 87,
    "name": "Dead Weight",
    "rarity": "uncommon",
    "kind": "grind",
@@ -3489,11 +3991,12 @@
    ],
    "note": "The weight is before her and hides most of her, so that little can go wrong and it is plainly the largest thing.",
    "again": null,
-   "keep_out": "Numbers, letters or a plate on the weight; the weight on her head or falling; a ball and chain; the rail broken; a dumb-bell; a second person."
+   "keep_out": "Numbers, letters or a plate on the weight; the weight on her head or falling; a ball and chain; the rail broken; a dumb-bell; a second person.",
+   "twelve": 7
   },
   {
    "key": "card.loose_board",
-   "no": 78,
+   "no": 88,
    "name": "Loose Board",
    "rarity": "uncommon",
    "kind": "none",
@@ -3534,11 +4037,12 @@
    ],
    "note": "We see the black top and not the teal belly with its axle, for that is Board Up.",
    "again": null,
-   "keep_out": "Anybody on the board; hands that hold it; the belly of the board turned to us; a soldier's face; stars or a burst; her standing or laughing."
+   "keep_out": "Anybody on the board; hands that hold it; the belly of the board turned to us; a soldier's face; stars or a burst; her standing or laughing.",
+   "twelve": 7
   },
   {
    "key": "card.carve",
-   "no": 79,
+   "no": 89,
    "name": "Carve",
    "rarity": "uncommon",
    "kind": "spin",
@@ -3580,11 +4084,12 @@
    ],
    "note": "The eye is now behind her trailing hand, and the hand is the large thing, not all of her. She rides with her left foot in front and her chest to the wall, so the hand behind her is the right one.",
    "again": null,
-   "keep_out": "Water or a real wave; bricks; five separate lines; the left hand on the wall; her lying on the ground; her standing upright; a second person."
+   "keep_out": "Water or a real wave; bricks; five separate lines; the left hand on the wall; her lying on the ground; her standing upright; a second person.",
+   "twelve": 7
   },
   {
    "key": "card.grudge",
-   "no": 80,
+   "no": 90,
    "name": "Grudge",
    "rarity": "uncommon",
    "kind": "hands",
@@ -3625,11 +4130,12 @@
    ],
    "note": "The strip between teeth and fist is what no other picture has: it must be free against the dark collar, one straight pale line. A style card has a straight edge, so the face may stand in the middle. Today's tally marks go: they are writing.",
    "again": null,
-   "keep_out": "Tally marks or any marks on the wall; blood on the bandage; a boxing glove; a gun or a knife; a second fist; smoke; a cloth over her face; tears."
+   "keep_out": "Tally marks or any marks on the wall; blood on the bandage; a boxing glove; a gun or a knife; a second fist; smoke; a cloth over her face; tears.",
+   "twelve": 7
   },
   {
    "key": "card.double_flip",
-   "no": 81,
+   "no": 91,
    "name": "Double Flip",
    "rarity": "uncommon",
    "kind": "flip",
@@ -3649,9 +4155,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.brace"
+    "card.brace",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -3669,11 +4176,12 @@
    ],
    "note": "Two flips, two rings; Triple Flip has three boards and no ring. If three rings or one come back, the picture is wrong.",
    "again": null,
-   "keep_out": "One ring or three; a spiral; burning hoops; a tunnel; boots, hands or a face; the board from the side."
+   "keep_out": "One ring or three; a spiral; burning hoops; a tunnel; boots, hands or a face; the board from the side.",
+   "twelve": 7
   },
   {
    "key": "card.dig_in",
-   "no": 82,
+   "no": 92,
    "name": "Dig In",
    "rarity": "uncommon",
    "kind": "grind",
@@ -3713,11 +4221,12 @@
    ],
    "note": "",
    "again": null,
-   "keep_out": "Her face; a plough, a horse or a shovel; earth or snow; a trench with soldiers; the board on top of the stone; the walls dark."
+   "keep_out": "Her face; a plough, a horse or a shovel; earth or snow; a trench with soldiers; the board on top of the stone; the walls dark.",
+   "twelve": 7
   },
   {
    "key": "card.mixtape",
-   "no": 83,
+   "no": 93,
    "name": "Mixtape",
    "rarity": "uncommon",
    "kind": "none",
@@ -3757,11 +4266,12 @@
    ],
    "note": "The shell is cream and not black, since a black one is a hole in the picture at 46 px.",
    "again": null,
-   "keep_out": "A label, letters or numbers; a radio or headphones; notes of music; her face; tape round her fingers in a tangle; more than two hands."
+   "keep_out": "A label, letters or numbers; a radio or headphones; notes of music; her face; tape round her fingers in a tangle; more than two hands.",
+   "twelve": 7
   },
   {
    "key": "card.double_take",
-   "no": 84,
+   "no": 94,
    "name": "Double Take",
    "rarity": "uncommon",
    "kind": "flip",
@@ -3782,9 +4292,10 @@
    "hand": "card.pebble",
    "also_send": [
     "card.yank",
-    "card.ollie"
+    "card.ollie",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for what the soldier looks like: his face, his flat helmet, his coat; here he holds no rifle and nobody takes one from him. The third is only for what the two glasses show: she in the air on her board; not for its colour.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for what the soldier looks like: his face, his flat helmet, his coat; here he holds no rifle and nobody takes one from him. The third is only for what the two glasses show: she in the air on her board; not for its colour. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.trooper.idle",
    "size": [
@@ -3802,11 +4313,12 @@
    ],
    "note": "It does the trick before it again. If the two little pictures do not come back alike, whoever takes it in lays the better one over the other. At 46 px two pale rounds in a face are enough.",
    "again": null,
-   "keep_out": "His eyes behind the glasses; dark or cracked glasses; two different pictures; a pair of field glasses; a third reflection; anybody beside him; her in the background."
+   "keep_out": "His eyes behind the glasses; dark or cracked glasses; two different pictures; a pair of field glasses; a third reflection; anybody beside him; her in the background.",
+   "twelve": 7
   },
   {
    "key": "card.everything_is_a_ledge",
-   "no": 85,
+   "no": 95,
    "name": "It's All a Ledge",
    "rarity": "uncommon",
    "kind": "grind",
@@ -3847,11 +4359,12 @@
    ],
    "note": "With three heads for five, so that each is large enough for its eyes. If they are not seen at 92 px, the picture is stones again.",
    "again": null,
-   "keep_out": "The men falling, hurt or angry; rifles; helmets without faces; her face; a rail; blood; round or pointed helmets."
+   "keep_out": "The men falling, hurt or angry; rifles; helmets without faces; her face; a rail; blood; round or pointed helmets.",
+   "twelve": 7
   },
   {
    "key": "card.cover_shot",
-   "no": 86,
+   "no": 96,
    "name": "Cover Shot",
    "rarity": "uncommon",
    "kind": "spin",
@@ -3892,11 +4405,12 @@
    ],
    "note": "Changed in one thing: the first idea had a gloved hand laying the coin down. The coin alone says it, and a hand is one more thing that can go wrong. A painter likes to give a magazine a title: if there are letters, the picture goes back.",
    "again": null,
-   "keep_out": "A title, letters, numbers or a price on the cover or on the backs of the pile; a head or a number on the coin; more than one coin; a hand; string across the picture; a camera."
+   "keep_out": "A title, letters, numbers or a price on the cover or on the backs of the pile; a head or a number on the coin; more than one coin; a hand; string across the picture; a camera.",
+   "twelve": 8
   },
   {
    "key": "card.hold_my_drink",
-   "no": 87,
+   "no": 97,
    "name": "Hold My Drink",
    "rarity": "uncommon",
    "kind": "hands",
@@ -3936,11 +4450,12 @@
    ],
    "note": "The mug says it alone; the boot on the board only says why, and only in a small hand. char.player.title is for her hair, the coat and the boots.",
    "again": null,
-   "keep_out": "A label, a word or a sign on the mug; a glass bottle; her face to us; our own hands; a second mug; a party of people; smoke or steam."
+   "keep_out": "A label, a word or a sign on the mug; a glass bottle; her face to us; our own hands; a second mug; a party of people; smoke or steam.",
+   "twelve": 8
   },
   {
    "key": "card.money_talks",
-   "no": 88,
+   "no": 98,
    "name": "Big Spender",
    "rarity": "uncommon",
    "kind": "none",
@@ -3981,11 +4496,12 @@
    ],
    "note": "With one coin much larger than the other and that one on the right, clear of the price. Its name on the card is Big Spender.",
    "again": null,
-   "keep_out": "A money sign, a head or a number on a coin; cream wheels; banknotes; a purse; a crowd catching the money; fire."
+   "keep_out": "A money sign, a head or a number on a coin; cream wheels; banknotes; a purse; a crowd catching the money; fire.",
+   "twelve": 8
   },
   {
    "key": "card.easy_come",
-   "no": 89,
+   "no": 99,
    "name": "Easy Come",
    "rarity": "uncommon",
    "kind": "flip",
@@ -4006,9 +4522,10 @@
    "hand": "card.yank",
    "also_send": [
     "card.bank_it",
-    "char.player.title"
+    "char.player.title",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the coloured wheels; here is no table and no face. The third is only for the rucksack on her back and for her coat, not for how she stands.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the coloured wheels; here is no table and no face. The third is only for the rucksack on her back and for her coat, not for how she stands. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.player.title",
    "size": [
@@ -4026,11 +4543,12 @@
    ],
    "note": "When she loses a sign from the bar she draws a card: what is lost, comes back. The four colours are those of the four kinds of trick: gold for spins, orange for grinds, green for hand tricks, blue for flips.",
    "again": null,
-   "keep_out": "Coins, balls or apples; more than five wheels; her face; somebody who picks them up; a sad or frightened figure; wheels with signs on them."
+   "keep_out": "Coins, balls or apples; more than five wheels; her face; somebody who picks them up; a sad or frightened figure; wheels with signs on them.",
+   "twelve": 8
   },
   {
    "key": "card.hurricane",
-   "no": 90,
+   "no": 100,
    "name": "Hurricane",
    "rarity": "uncommon",
    "kind": "grind",
@@ -4070,11 +4588,12 @@
    ],
    "note": "The eye of the storm is larger and she can be seen in it, since a spark alone could be anything. Turning cloud and straight rail are the spin and the grinds that the card gives.",
    "again": null,
-   "keep_out": "A face in the cloud; lightning; a ship or an aeroplane; a map or the shape of a real land; two storms; a whirlwind from the side; a blurred spiral like smoke."
+   "keep_out": "A face in the cloud; lightning; a ship or an aeroplane; a map or the shape of a real land; two storms; a whirlwind from the side; a blurred spiral like smoke.",
+   "twelve": 8
   },
   {
    "key": "card.did_you_see_that",
-   "no": 91,
+   "no": 101,
    "name": "Did You See That?",
    "rarity": "uncommon",
    "kind": "spin",
@@ -4114,11 +4633,12 @@
    ],
    "note": "Disarm has the same soldier painted, eyes down; here they look up.",
    "again": null,
-   "keep_out": "A second man; she herself, or she mirrored in his eyes; a rifle; fear, tears or pain; the cigarette still between his lips; a sign on the helmet."
+   "keep_out": "A second man; she herself, or she mirrored in his eyes; a rifle; fear, tears or pain; the cigarette still between his lips; a sign on the helmet.",
+   "twelve": 8
   },
   {
    "key": "card.hold_tight",
-   "no": 92,
+   "no": 102,
    "name": "Hold Tight",
    "rarity": "uncommon",
    "kind": "hands",
@@ -4158,11 +4678,12 @@
    ],
    "note": "Only down to her belt and without the leg round the board: that way arms, board and flying coat are larger. The wind has to blow from the left, or the coat flies behind the price.",
    "again": null,
-   "keep_out": "Her standing on the board or riding it; a real mast, a ship or a flag; an open umbrella; lightning; barbed wire; her eyes on us; the board lying slantwise."
+   "keep_out": "Her standing on the board or riding it; a real mast, a ship or a flag; an open umbrella; lightning; barbed wire; her eyes on us; the board lying slantwise.",
+   "twelve": 8
   },
   {
    "key": "card.noise_complaint",
-   "no": 93,
+   "no": 103,
    "name": "Noise Complaint",
    "rarity": "uncommon",
    "kind": "none",
@@ -4202,11 +4723,12 @@
    ],
    "note": "The rings of sound are part of the flat ground, so that they do not compete with his face.",
    "again": null,
-   "keep_out": "Notes of music; blood from his ears; a loudspeaker or a bell; her face; more than one soldier; his mouth wide open."
+   "keep_out": "Notes of music; blood from his ears; a loudspeaker or a bell; her face; more than one soldier; his mouth wide open.",
+   "twelve": 8
   },
   {
    "key": "card.fingerflip",
-   "no": 94,
+   "no": 104,
    "name": "Fingerflip",
    "rarity": "uncommon",
    "kind": "flip",
@@ -4226,9 +4748,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.brace"
+    "card.brace",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard and for her bandaged fingers; here is no blade and no face.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard and for her bandaged fingers; here is no blade and no face. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.player.title",
    "size": [
@@ -4246,11 +4769,12 @@
    ],
    "note": "For whoever skates: it is the hand at the nose that flips the board, and no foot is near it. The fingers are off the board: a hand that holds it is Nose Grab.",
    "again": null,
-   "keep_out": "A hand that holds the board; a gun made of fingers; a coin; a boot; six fingers; a second hand; her face; a small toy board."
+   "keep_out": "A hand that holds the board; a gun made of fingers; a coin; a boot; six fingers; a second hand; her face; a small toy board.",
+   "twelve": 8
   },
   {
    "key": "card.jersey_barrier",
-   "no": 95,
+   "no": 105,
    "name": "Jersey Barrier",
    "rarity": "uncommon",
    "kind": "grind",
@@ -4290,11 +4814,12 @@
    ],
    "note": "The two must be equal: a small and a large one say 'it grows', two equal ones say 'twice'. Of her only the board and the toes, small.",
    "again": null,
-   "keep_out": "One barrier only, or three; stripes of red and white; letters, arrows or signs on them; lamps or cones; cars; soldiers; her face."
+   "keep_out": "One barrier only, or three; stripes of red and white; letters, arrows or signs on them; lamps or cones; cars; soldiers; her face.",
+   "twelve": 8
   },
   {
    "key": "card.flip_out",
-   "no": 96,
+   "no": 106,
    "name": "Flip Out",
    "rarity": "uncommon",
    "kind": "flip",
@@ -4314,9 +4839,10 @@
    "cut_out": false,
    "hand": "card.bank_it",
    "also_send": [
-    "char.player.title"
+    "char.player.title",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is: her face, her hair, her goggles; not for how she stands.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is: her face, her hair, her goggles; not for how she stands. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.player.title",
    "size": [
@@ -4334,11 +4860,12 @@
    ],
    "note": "It counts every trick of the turn: she has gone wild. All In stays the `hand`, because it has her face at this size. If the face comes back wrong that way up, have it painted upright, hair blown straight up, light from below, and turn it by half a circle.",
    "again": null,
-   "keep_out": "Boards round her; fear, tears or blood; her hands; her face upright; hair that stands up against its weight; a tongue hanging out."
+   "keep_out": "Boards round her; fear, tears or blood; her hands; her face upright; hair that stands up against its weight; a tongue hanging out.",
+   "twelve": 8
   },
   {
    "key": "card.push",
-   "no": 97,
+   "no": 107,
    "name": "Push",
    "rarity": "uncommon",
    "kind": "none",
@@ -4379,11 +4906,12 @@
    ],
    "note": "Today's picture is not sent, it has both boots on the board.",
    "again": null,
-   "keep_out": "Both boots on the board; the boot stepping on somebody; the left boot on the ground; a foot without a boot; coloured rings; her face; flames."
+   "keep_out": "Both boots on the board; the boot stepping on somebody; the left boot on the ground; a foot without a boot; coloured rings; her face; flames.",
+   "twelve": 8
   },
   {
    "key": "card.five_forty",
-   "no": 98,
+   "no": 108,
    "name": "540",
    "rarity": "uncommon",
    "kind": "spin",
@@ -4424,11 +4952,12 @@
    ],
    "note": "This is the trick as it is really done: head down, front hand on the toe side of the board. She rides with her left foot in front, so it is the left hand. The number is in the light: 360 has one ring, 540 one and a half, 900 two and a half.",
    "again": null,
-   "keep_out": "Her face the right way up; one closed ring or three rounds; the right hand on the board; a boot off the board; her hand on the ramp; numbers."
+   "keep_out": "Her face the right way up; one closed ring or three rounds; the right hand on the board; a boot off the board; her hand on the ramp; numbers.",
+   "twelve": 9
   },
   {
    "key": "card.kick_out",
-   "no": 99,
+   "no": 109,
    "name": "Kick Out",
    "rarity": "uncommon",
    "kind": "hands",
@@ -4469,11 +4998,12 @@
    ],
    "note": "Changed from the first idea. There one looked over his shoulder: what is nearest then is a mud green pack on a green ground, and it hides the boot. From the side one sees the one thing that matters, the sole and what it has hit. He flies to the left, because in Chicken a man leaps to the right.",
    "again": null,
-   "keep_out": "Her face or the rest of her; the boot in his face or his belly; blood; his rifle; a second soldier; her board; a wall that he hits."
+   "keep_out": "Her face or the rest of her; the boot in his face or his belly; blood; his rifle; a second soldier; her board; a wall that he hits.",
+   "twelve": 9
   },
   {
    "key": "card.long_rail",
-   "no": 100,
+   "no": 110,
    "name": "Long Rail",
    "rarity": "uncommon",
    "kind": "grind",
@@ -4513,11 +5043,12 @@
    ],
    "note": "The left foot is the front one, and she rides sideways, so its toe points to the right.",
    "again": null,
-   "keep_out": "Railway sleepers, a second rail or a train; houses, trees or people on the plain; a bend in the rail; her hands; a fence."
+   "keep_out": "Railway sleepers, a second rail or a train; houses, trees or people on the plain; a bend in the rail; her hands; a fence.",
+   "twelve": 9
   },
   {
    "key": "card.gazelle_flip",
-   "no": 101,
+   "no": 111,
    "name": "Gazelle Flip",
    "rarity": "uncommon",
    "kind": "flip",
@@ -4537,9 +5068,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.pebble"
+    "card.pebble",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boot and the cream wheel; here is no stone.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boot and the cream wheel; here is no stone. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -4556,11 +5088,12 @@
    ],
    "note": "Two flips and a spin, and it gets cheaper with every kind on the bar. The first idea had all of her, small; boots and board do it and cannot go wrong. The shadow is one of the few dark things on a light ground in the deck.",
    "again": null,
-   "keep_out": "A real gazelle; a deer with branched horns, a goat or a bull; her own shadow beside it; a brand's leaping cat; a blurred or grey shadow; her face; trees."
+   "keep_out": "A real gazelle; a deer with branched horns, a goat or a bull; her own shadow beside it; a brand's leaping cat; a blurred or grey shadow; her face; trees.",
+   "twelve": 9
   },
   {
    "key": "card.put_money_on_it",
-   "no": 102,
+   "no": 112,
    "name": "Put Money on It",
    "rarity": "uncommon",
    "kind": "none",
@@ -4601,11 +5134,12 @@
    ],
    "note": "The eye stands a little to one side of the tower, or one would see one coin and no tower.",
    "again": null,
-   "keep_out": "A money sign, a head or a number on a coin; a table or a card game; the tower falling; a second tower; her face; a chest."
+   "keep_out": "A money sign, a head or a number on a coin; a table or a card game; the tower falling; a second tower; her face; a chest.",
+   "twelve": 9
   },
   {
    "key": "card.full_send",
-   "no": 103,
+   "no": 113,
    "name": "Full Send",
    "rarity": "uncommon",
    "kind": "spin",
@@ -4646,11 +5180,12 @@
    ],
    "note": "Changed from the first idea, her back from close behind with the coat spread and the board right across: that was Frontside 180 once more. The stair is the one thing now. The card spends all she has, so it has no end that one could see. She goes to the right with her left foot in front, so her toes look to us.",
    "again": null,
-   "keep_out": "The foot of the stair or a landing; a ring or ribbon of light; the board touching a step; a rail; people on the stair; her without her board; her falling; wings."
+   "keep_out": "The foot of the stair or a landing; a ring or ribbon of light; the board touching a step; a rail; people on the stair; her without her board; her falling; wings.",
+   "twelve": 9
   },
   {
    "key": "card.late_grab",
-   "no": 104,
+   "no": 114,
    "name": "Late Grab",
    "rarity": "uncommon",
    "kind": "hands",
@@ -4691,11 +5226,12 @@
    ],
    "note": "Her right hand, the rear one, on the edge at her toes, between the boots; the boot over the wheel is the left one. The light under the wheel is the card: if it is gone, it is only a grab. Today's picture has the right hand in the right place, but shows her whole; it is not sent, so that she does not come back whole.",
    "again": null,
-   "keep_out": "The wheel on the ground; sparks or dust under it; a deep fall under the board; her face; a second hand; a stone; the hand on the nose or the tail."
+   "keep_out": "The wheel on the ground; sparks or dust under it; a deep fall under the board; her face; a second hand; a stone; the hand on the nose or the tail.",
+   "twelve": 9
   },
   {
    "key": "card.salad_grind",
-   "no": 105,
+   "no": 115,
    "name": "Salad Grind",
    "rarity": "uncommon",
    "kind": "grind",
@@ -4736,11 +5272,12 @@
    ],
    "note": "The first idea let sparks run along below; they are gone, because they told nothing beside a lettuce. It heals, so she looks well.",
    "again": null,
-   "keep_out": "Tomatoes, cucumbers or a bowl; a fork; the lettuce flying or falling apart; a cabbage in brown or grey; a face that is disgusted; a rail."
+   "keep_out": "Tomatoes, cucumbers or a bowl; a fork; the lettuce flying or falling apart; a cabbage in brown or grey; a face that is disgusted; a rail.",
+   "twelve": 9
   },
   {
    "key": "card.ghost_ride",
-   "no": 106,
+   "no": 116,
    "name": "Ghost Ride",
    "rarity": "uncommon",
    "kind": "flip",
@@ -4760,9 +5297,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "char.player.title"
+    "char.player.title",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the brass goggles, the boots and the board, not for who is seen and not for how she stands.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the brass goggles, the boots and the board, not for who is seen and not for how she stands. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -4780,11 +5318,12 @@
    ],
    "note": "On a ride it does the trick before it again. The joke is that somebody plays ghost: so it is linen with a strap round it, and boots.",
    "again": null,
-   "keep_out": "A pointed white hood; holes for eyes without the goggles; a mouth; a skull; arms or hands; a sheet that floats without feet; a real ghost one can see through."
+   "keep_out": "A pointed white hood; holes for eyes without the goggles; a mouth; a skull; arms or hands; a sheet that floats without feet; a real ghost one can see through.",
+   "twelve": 9
   },
   {
    "key": "card.slam_section",
-   "no": 107,
+   "no": 117,
    "name": "Slam Section",
    "rarity": "uncommon",
    "kind": "none",
@@ -4825,11 +5364,12 @@
    ],
    "note": "The thumb says why the card is good to have: a fall that pays.",
    "again": null,
-   "keep_out": "Her face; her board on top of her; blood or a bone; stars; hands that pull her out; a soldier; a gravestone or flowers."
+   "keep_out": "Her face; her board on top of her; blood or a bone; stars; hands that pull her out; a soldier; a gravestone or flowers.",
+   "twelve": 9
   },
   {
    "key": "card.shrapnel",
-   "no": 108,
+   "no": 118,
    "name": "Shrapnel",
    "rarity": "uncommon",
    "kind": "grind",
@@ -4870,11 +5410,12 @@
    ],
    "note": "The pieces must be known as a wheel: round outer edge, cream, a bearing in the middle. All of one size and in a ring, because as pale chunks of all sizes they were the stones of Gravel Rash.",
    "again": null,
-   "keep_out": "Her; a head or a face in the helmet; blood; a grenade or a bomb; more than one ring; one piece much larger than the others; flames that hide the pieces; coloured wheels."
+   "keep_out": "Her; a head or a face in the helmet; blood; a grenade or a bomb; more than one ring; one piece much larger than the others; flames that hide the pieces; coloured wheels.",
+   "twelve": 9
   },
   {
    "key": "card.on_a_roll",
-   "no": 109,
+   "no": 119,
    "name": "On a Roll",
    "rarity": "uncommon",
    "kind": "spin",
@@ -4915,11 +5456,12 @@
    ],
    "note": "She is whole but small, standing just as Ledge Hog came back right; the drum is the one thing and carries the card alone.",
    "again": null,
-   "keep_out": "A wheel of a car or a cart; a barrel; more than one drum; her running or falling; soldiers under it; a ribbon of light."
+   "keep_out": "A wheel of a car or a cart; a barrel; more than one drum; her running or falling; soldiers under it; a ribbon of light.",
+   "twelve": 9
   },
   {
    "key": "card.let_go",
-   "no": 110,
+   "no": 120,
    "name": "Let Go",
    "rarity": "uncommon",
    "kind": "hands",
@@ -4960,11 +5502,12 @@
    ],
    "note": "Changed from the first idea, her laughing face and her open arms large and from below: that was Crowd Surf once more. The empty rope is the one thing now, and she may be small, because arms spread out are told at any size. The rope just ends: no loop and no knot.",
    "again": null,
-   "keep_out": "The rope in her hand or round her; a loop, a knot or a noose at its end; a hand that reaches for it; a frightened face; balloons, a parachute or wings; the ground close under her; anybody else; her board."
+   "keep_out": "The rope in her hand or round her; a loop, a knot or a noose at its end; a hand that reaches for it; a frightened face; balloons, a parachute or wings; the ground close under her; anybody else; her board.",
+   "twelve": 10
   },
   {
    "key": "card.kitchen_sink",
-   "no": 111,
+   "no": 121,
    "name": "Kitchen Sink",
    "rarity": "uncommon",
    "kind": "flip",
@@ -4984,9 +5527,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.bank_it"
+    "card.bank_it",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the coloured wheels; here is no table and no face.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the coloured wheels; here is no table and no face. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -5004,11 +5548,12 @@
    ],
    "note": "It puts one of every kind that is missing on the bar: everything but the kitchen sink, and the sink too. The four colours are those of the four kinds of trick.",
    "again": null,
-   "keep_out": "Dishes, foam or running water; a bath or a stone trough; more than four coloured wheels; her; a modern steel sink; signs on the wheels."
+   "keep_out": "Dishes, foam or running water; a bath or a stone trough; more than four coloured wheels; her; a modern steel sink; signs on the wheels.",
+   "twelve": 10
   },
   {
    "key": "card.sleep_when_youre_dead",
-   "no": 112,
+   "no": 122,
    "name": "Sleep When You're Dead",
    "rarity": "uncommon",
    "kind": "none",
@@ -5048,11 +5593,12 @@
    ],
    "note": "The candle has to end inside the piece, or in a hand of ten it burns at no end.",
    "again": null,
-   "keep_out": "One flame only; a stick of dynamite or a fuse; a skull; hair on fire; a second candle; blood; a hand that holds it."
+   "keep_out": "One flame only; a stick of dynamite or a fuse; a skull; hair on fire; a second candle; blood; a hand that holds it.",
+   "twelve": 10
   },
   {
    "key": "card.slow_grind",
-   "no": 113,
+   "no": 123,
    "name": "Slow Grind",
    "rarity": "uncommon",
    "kind": "grind",
@@ -5092,11 +5638,12 @@
    ],
    "note": "Changed a little: in the first idea the snail overtakes her, which wants two tracks on one rail; now she is stuck behind it, and it is told at once. Today's joke is good and is kept, with her in it.",
    "again": null,
-   "keep_out": "The snail on the board; a snail with a human face, a hat or wheels; slime that drips; her standing; sparks; a tortoise."
+   "keep_out": "The snail on the board; a snail with a human face, a hat or wheels; slime that drips; her standing; sparks; a tortoise.",
+   "twelve": 10
   },
   {
    "key": "card.no_comply",
-   "no": 114,
+   "no": 124,
    "name": "No Comply",
    "rarity": "uncommon",
    "kind": "flip",
@@ -5116,9 +5663,10 @@
    "cut_out": false,
    "hand": "card.bank_it",
    "also_send": [
-    "char.player.title"
+    "char.player.title",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.player.title",
    "size": [
@@ -5136,11 +5684,12 @@
    ],
    "note": "With it in the line she cannot fall and loses nothing: she does not give in. The first idea had her down to the foot on the street; from the belt up arms and chin are twice as large, and no foot can be the wrong one (it would be the left on the ground). All In stays the `hand`, because it has her face.",
    "again": null,
-   "keep_out": "Anger or shouting; open eyes; a hand on the board; feet; a sulking child; three or more hands; anybody she speaks to."
+   "keep_out": "Anger or shouting; open eyes; a hand on the board; feet; a sulking child; three or more hands; anybody she speaks to.",
+   "twelve": 10
   },
   {
    "key": "card.vertigo",
-   "no": 115,
+   "no": 125,
    "name": "Vertigo",
    "rarity": "uncommon",
    "kind": "spin",
@@ -5181,11 +5730,12 @@
    ],
    "note": "No board: with one it is Ollie Flip in gold. The streets must be pale enough to be seen as a spiral at the hand's size; the usual quiet ground would lose the card.",
    "again": null,
-   "keep_out": "A skateboard; water; a winding stair; a horizon or sky; her hands or face; rings that are not joined; somebody falling."
+   "keep_out": "A skateboard; water; a winding stair; a horizon or sky; her hands or face; rings that are not joined; somebody falling.",
+   "twelve": 10
   },
   {
    "key": "card.method",
-   "no": 116,
+   "no": 126,
    "name": "Method",
    "rarity": "uncommon",
    "kind": "hands",
@@ -5225,11 +5775,12 @@
    ],
    "note": "The one picture of the green in which she is darker than the ground; the sun does the work of the light. She comes towards us and rides with the left foot in front, so her chest is to the left; the hand on the board is the left one, on the edge at her heels. If the picture comes back the other way round, turn it over: there is no writing in it. Today's picture is not sent: its back is bent forward.",
    "again": null,
-   "keep_out": "Her back bent forward; a face or colours in the black shape; the board under her as if she stood on it; both hands on the board; a second figure; clouds before the sun; rays like a sign."
+   "keep_out": "Her back bent forward; a face or colours in the black shape; the board under her as if she stood on it; both hands on the board; a second figure; clouds before the sun; rays like a sign.",
+   "twelve": 10
   },
   {
    "key": "card.stomp",
-   "no": 117,
+   "no": 127,
    "name": "Stomp",
    "rarity": "uncommon",
    "kind": "none",
@@ -5270,11 +5821,12 @@
    ],
    "note": "The two slabs are larger than the board, so that at 46 px one still sees something break.",
    "again": null,
-   "keep_out": "The board in the air or tilted; a hand on the board; her face; a foe under the board; fire; a hole that swallows her; lightning."
+   "keep_out": "The board in the air or tilted; a hand on the board; her face; a foe under the board; fire; a hole that swallows her; lightning.",
+   "twelve": 10
   },
   {
    "key": "card.timber",
-   "no": 118,
+   "no": 128,
    "name": "Timber",
    "rarity": "uncommon",
    "kind": "grind",
@@ -5314,11 +5866,12 @@
    ],
    "note": "The rings of the sawn end are what makes it wood at 92 px; without them it is a ball.",
    "again": null,
-   "keep_out": "A tree with branches or leaves; an axe or a saw; soldiers; a rocket or a cannon; the post seen from the side; a target painted on the disc."
+   "keep_out": "A tree with branches or leaves; an axe or a saw; soldiers; a rocket or a cannon; the post seen from the side; a target painted on the disc.",
+   "twelve": 10
   },
   {
    "key": "card.showboat",
-   "no": 119,
+   "no": 129,
    "name": "Showboat",
    "rarity": "uncommon",
    "kind": "flip",
@@ -5338,9 +5891,10 @@
    "cut_out": false,
    "hand": "card.bank_it",
    "also_send": [
-    "char.player.title"
+    "char.player.title",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is: her face, her hair, her goggles; not for how she stands.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is: her face, her hair, her goggles; not for how she stands. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.player.title",
    "size": [
@@ -5358,11 +5912,12 @@
    ],
    "note": "It pays for every other flip on the bar: she plays to the crowd. The red of the rose is the only red on a blue card. All In stays the `hand`, because it has her face at this size.",
    "again": null,
-   "keep_out": "A bunch of roses; roses in the air; a hand at the rose; blood from thorns; paint on her lips; a hat; people."
+   "keep_out": "A bunch of roses; roses in the air; a hand at the rose; blood from thorns; paint on her lips; a hat; people.",
+   "twelve": 10
   },
   {
    "key": "card.where_am_i",
-   "no": 120,
+   "no": 130,
    "name": "Where Am I?",
    "rarity": "uncommon",
    "kind": "spin",
@@ -5403,11 +5958,12 @@
    ],
    "note": "The upper corners stay sky, because the card's dome cuts them. Whoever takes it in does not turn it round: the towers belong at the top.",
    "again": null,
-   "keep_out": "Towers that stand up; a ring of light; her face or hands; a spiral; anybody falling; clock faces with numbers; the picture turned round."
+   "keep_out": "Towers that stand up; a ring of light; her face or hands; a spiral; anybody falling; clock faces with numbers; the picture turned round.",
+   "twelve": 10
   },
   {
    "key": "card.say_your_prayers",
-   "no": 121,
+   "no": 131,
    "name": "Say Your Prayers",
    "rarity": "uncommon",
    "kind": "hands",
@@ -5448,11 +6004,12 @@
    ],
    "note": "The card's upper edge has a deep notch right in the middle, so the hands stand right of it, at 60%. The goggles say whose hands they are; without them it could be anybody's prayer. The card costs less for each blessing, and it lays all four kinds: neither is to be drawn.",
    "again": null,
-   "keep_out": "A cross, beads, a candle, a church window, a halo; her face; a book; a third hand; rings; the hands folded with the fingers between each other; the goggles over the fingertips."
+   "keep_out": "A cross, beads, a candle, a church window, a halo; her face; a book; a third hand; rings; the hands folded with the fingers between each other; the goggles over the fingertips.",
+   "twelve": 10
   },
   {
    "key": "card.whiplash_claim",
-   "no": 122,
+   "no": 132,
    "name": "Whiplash Claim",
    "rarity": "uncommon",
    "kind": "none",
@@ -5493,11 +6050,12 @@
    ],
    "note": "Hand and coins at the right, clear of the price.",
    "again": null,
-   "keep_out": "A paper, a pen or a judge; a money sign, a head or a number on a coin; a red cross; a bandage round her head; blood; tears; a frill or a clown's collar."
+   "keep_out": "A paper, a pen or a judge; a money sign, a head or a number on a coin; a red cross; a bandage round her head; blood; tears; a frill or a clown's collar.",
+   "twelve": 11
   },
   {
    "key": "card.wallride",
-   "no": 123,
+   "no": 133,
    "name": "Wallride",
    "rarity": "uncommon",
    "kind": "grind",
@@ -5538,11 +6096,12 @@
    ],
    "note": "The first idea had the wall at the left. It stands at the right now: there the price does not cover it, and so she faces down to us, as she does when the wall is at her back; with the wall at the left she would show us her back. She must be seen whole here, because standing sideways is the card. The feet: the left one in front, nearer to us.",
    "again": null,
-   "keep_out": "Her feet on the ground; one hand on the wall; a rope; a ladder; the wall dark or far away; the picture turned so that the wall lies like a floor; soldiers."
+   "keep_out": "Her feet on the ground; one hand on the wall; a rope; a ladder; the wall dark or far away; the picture turned so that the wall lies like a floor; soldiers.",
+   "twelve": 11
   },
   {
    "key": "card.steeze",
-   "no": 124,
+   "no": 134,
    "name": "Steeze",
    "rarity": "uncommon",
    "kind": "flip",
@@ -5562,9 +6121,10 @@
    "cut_out": false,
    "hand": "card.bank_it",
    "also_send": [
-    "char.player.title"
+    "char.player.title",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is: her face, her hair, her goggles; not for how she stands.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is: her face, her hair, her goggles; not for how she stands. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.player.title",
    "size": [
@@ -5583,11 +6143,12 @@
    ],
    "note": "Steeze is style with ease: she does her hair while she rides. The comb is what tells this round thing from the watch of Any Second Now, so it must be large. All In stays the `hand`, because it has her face at this size.",
    "again": null,
-   "keep_out": "Her face outside the mirror; a cracked mirror; a different face in it; lipstick or powder; a wall mirror; more than two hands; signs on the comb or the rim."
+   "keep_out": "Her face outside the mirror; a cracked mirror; a different face in it; lipstick or powder; a wall mirror; more than two hands; signs on the comb or the rim.",
+   "twelve": 11
   },
   {
    "key": "card.bluntslide",
-   "no": 125,
+   "no": 135,
    "name": "Bluntslide",
    "rarity": "uncommon",
    "kind": "grind",
@@ -5628,11 +6189,12 @@
    ],
    "note": "Its own first painting is not sent, its wall in the corner would come along. Not Dig In either: its ledge flies to pieces. Ledge Hog is for the red, the sparks and the light.",
    "again": "In the first painting the wall is a dark grey corner behind her shoulder: in a hand it is a plain grind. The wall is the card.",
-   "keep_out": "Flying, falling or broken stones; blocks in steps like a stair; holes in the wall; pink bricks; the wall only at one side; anybody behind it."
+   "keep_out": "Flying, falling or broken stones; blocks in steps like a stair; holes in the wall; pink bricks; the wall only at one side; anybody behind it.",
+   "twelve": 11
   },
   {
    "key": "card.wax",
-   "no": 126,
+   "no": 136,
    "name": "Wax",
    "rarity": "uncommon",
    "kind": "grind",
@@ -5672,11 +6234,12 @@
    ],
    "note": "Its own first painting is not sent. The shining rail is half of the card: the next grind costs nothing. The block is a block by its corners alone.",
    "again": "In the first painting the block is a yellow lump with curls: at the size of a hand it is cheese on a pipe. The shining rail is hardly seen.",
-   "keep_out": "Curls, crumbs or drops of wax; holes in the block; a candle, a flame or a wick; sparks; a board; a spray can."
+   "keep_out": "Curls, crumbs or drops of wax; holes in the block; a candle, a flame or a wick; sparks; a board; a spray can.",
+   "twelve": 11
   },
   {
    "key": "card.deja_vu",
-   "no": 127,
+   "no": 137,
    "name": "Déjà Vu",
    "rarity": "rare",
    "kind": "flip",
@@ -5696,9 +6259,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.brace"
+    "card.brace",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -5717,11 +6281,12 @@
    ],
    "note": "Changed from the first idea, her head twice in two windows: that was Double Take once more, and one more face of hers in the blue. The first trick of a turn happens twice: so print and sky show the same. If they come back unlike, whoever takes it in lays a small copy of the sky into the print.",
    "again": null,
-   "keep_out": "Her face; a cat; a camera; a second photograph; something else on the print than in the sky; writing or a date on the border; a mirror or a window; boots."
+   "keep_out": "Her face; a cat; a camera; a second photograph; something else on the print than in the sky; writing or a date on the border; a mirror or a window; boots.",
+   "twelve": 11
   },
   {
    "key": "card.ambidextrous",
-   "no": 128,
+   "no": 138,
    "name": "Both Hands",
    "rarity": "rare",
    "kind": "hands",
@@ -5761,11 +6326,12 @@
    ],
    "note": "Both curls have to be there at the same size, or it is a woman who writes on a wall. They are ornament and no letter, no number and no known sign. A style card has a straight edge, so her head may stand in the middle; it stands low, so that the curls are free.",
    "again": null,
-   "keep_out": "Letters, numbers, a heart, wings with feathers, a face or a known sign in the chalk; more than two arms; her face; the board; a brush or a spray can; colours in the chalk; one curl larger than the other."
+   "keep_out": "Letters, numbers, a heart, wings with feathers, a face or a known sign in the chalk; more than two arms; her face; the board; a brush or a spray can; colours in the chalk; one curl larger than the other.",
+   "twelve": 11
   },
   {
    "key": "card.broken_record",
-   "no": 129,
+   "no": 139,
    "name": "Broken Record",
    "rarity": "rare",
    "kind": "spin",
@@ -5805,11 +6371,12 @@
    ],
    "note": "With the eye a little higher: from the record itself one would see grooves and no record. It is the one dark thing among the gold cards, and that is wanted.",
    "again": null,
-   "keep_out": "Words or signs on the label; a gramophone or its arm; the record in pieces; her face; a second record; the board flat on the record."
+   "keep_out": "Words or signs on the label; a gramophone or its arm; the record in pieces; her face; a second record; the board flat on the record.",
+   "twelve": 11
   },
   {
    "key": "card.everything_at_once",
-   "no": 130,
+   "no": 140,
    "name": "All at Once",
    "rarity": "rare",
    "kind": "none",
@@ -5849,11 +6416,12 @@
    ],
    "note": "The four colours are the four kinds of symbols: gold for spins, orange for grinds, green for hand tricks, blue for flips. That is why none of them is missing and none is larger.",
    "again": null,
-   "keep_out": "Pink or white rockets beside the four; a fifth burst; a board over her head; a crowd; bombs that fall on houses; her face."
+   "keep_out": "Pink or white rockets beside the four; a fifth burst; a board over her head; a crowd; bombs that fall on houses; her face.",
+   "twelve": 11
   },
   {
    "key": "card.gravel_rash",
-   "no": 131,
+   "no": 141,
    "name": "Gravel Rash",
    "rarity": "rare",
    "kind": "grind",
@@ -5894,11 +6462,12 @@
    ],
    "note": "The boot on the tail is the right one, the rear one; only its toe and laces are seen, so nothing hangs on it. The wheels are the large thing and the stones small: large stones were Shrapnel once more.",
    "again": null,
-   "keep_out": "Her face; a soldier; round pebbles or cubes; a stone as large as a wheel; blood; sparks; stars."
+   "keep_out": "Her face; a soldier; round pebbles or cubes; a stone as large as a wheel; blood; sparks; stars.",
+   "twelve": 11
   },
   {
    "key": "card.encore",
-   "no": 132,
+   "no": 142,
    "name": "Encore",
    "rarity": "rare",
    "kind": "flip",
@@ -5918,9 +6487,10 @@
    "cut_out": false,
    "hand": "card.bank_it",
    "also_send": [
-    "char.player.title"
+    "char.player.title",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is: her face, her hair, her goggles; not for how she stands.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is: her face, her hair, her goggles; not for how she stands. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": "char.player.title",
    "size": [
@@ -5938,11 +6508,12 @@
    ],
    "note": "It does the trick before it again, once for each Style: 'again!' is what the hands say. The first idea had her whole and small on the stage, in the part that the card's upper edge cuts away. All In stays the `hand`, because it has her face.",
    "again": null,
-   "keep_out": "Roses; hands that reach for her or are raised to hit; faces in the crowd; an open stage; her whole figure; a red curtain; a hand without an arm."
+   "keep_out": "Roses; hands that reach for her or are raised to hit; faces in the crowd; an open stage; her whole figure; a red curtain; a hand without an arm.",
+   "twelve": 11
   },
   {
    "key": "card.cannonball",
-   "no": 133,
+   "no": 143,
    "name": "Cannonball",
    "rarity": "rare",
    "kind": "hands",
@@ -5983,11 +6554,12 @@
    ],
    "note": "With six soldiers and not a crowd, so that each face is large enough to be told. She falls ON them: her shadow and their open mouths say it. The face may stand near the middle, because on a card that costs 2 the notches reach only a fifth down.",
    "again": null,
-   "keep_out": "A real cannonball or a cannon; her board; the soldiers lying down or running; rifles pointed at her; water; a hole in the ground; faces of old or horned men; more than seven people."
+   "keep_out": "A real cannonball or a cannon; her board; the soldiers lying down or running; rifles pointed at her; water; a hole in the ground; faces of old or horned men; more than seven people.",
+   "twelve": 11
   },
   {
    "key": "card.kinetic",
-   "no": 134,
+   "no": 144,
    "name": "Kinetic",
    "rarity": "rare",
    "kind": "spin",
@@ -6027,11 +6599,12 @@
    ],
    "note": "Who's Next? is sent because its bandaged hand and its gold are right; there the finger points at us, here it stands up.",
    "again": null,
-   "keep_out": "A finger pointing at us; a second finger stretched; a face; a ball or a plate; the wheel upright like a coin; a whole skateboard; six fingers."
+   "keep_out": "A finger pointing at us; a second finger stretched; a face; a ball or a plate; the wheel upright like a coin; a whole skateboard; six fingers.",
+   "twelve": 12
   },
   {
    "key": "card.hair_trigger",
-   "no": 135,
+   "no": 145,
    "name": "Hair Trigger",
    "rarity": "rare",
    "kind": "flip",
@@ -6051,9 +6624,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.pebble"
+    "card.pebble",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boot and the cream wheel; here is no stone.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boot and the cream wheel; here is no stone. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -6071,11 +6645,12 @@
    ],
    "note": "Every third trick of a turn lands the line by itself: it goes off at a touch. If the trap is not told at 92 px, the bow is too thin: it must be as thick as a finger.",
    "again": null,
-   "keep_out": "A mouse or cheese; a gun; the boot on the plate; a trap that has gone off; a burst; teeth like a bear trap's; blood; a second boot."
+   "keep_out": "A mouse or cheese; a gun; the boot on the plate; a trap that has gone off; a burst; teeth like a bear trap's; blood; a second boot.",
+   "twelve": 12
   },
   {
    "key": "card.muscle_memory",
-   "no": 136,
+   "no": 146,
    "name": "Muscle Memory",
    "rarity": "rare",
    "kind": "none",
@@ -6116,11 +6691,12 @@
    ],
    "note": "We see the cover and not the pages, since the pages are turned to her. The book is yellow, so that it is not taken for the board in Board Up.",
    "again": null,
-   "keep_out": "Her eyes over the book; letters or a title on the cover; a map or a newspaper; a hand on the rail; a fall; a soldier; three of her."
+   "keep_out": "Her eyes over the book; letters or a title on the cover; a map or a newspaper; a hand on the rail; a fall; a soldier; three of her.",
+   "twelve": 12
   },
   {
    "key": "card.chicken",
-   "no": 137,
+   "no": 147,
    "name": "Chicken",
    "rarity": "rare",
    "kind": "hands",
@@ -6161,11 +6737,12 @@
    ],
    "note": "He jumps by himself, nothing has touched him: so there is air between him and the board. The nose of the board has to be in it, small as it is, or he jumps for joy. char.trooper.idle is for him and his rifle.",
    "again": null,
-   "keep_out": "Her face or her hands; the board touching him; blood; more than one man; a real chicken; the rifle pointed at us; him smiling; him lying on the ground."
+   "keep_out": "Her face or her hands; the board touching him; blood; more than one man; a real chicken; the rifle pointed at us; him smiling; him lying on the ground.",
+   "twelve": 12
   },
   {
    "key": "card.nine_hundred",
-   "no": 138,
+   "no": 148,
    "name": "900",
    "rarity": "rare",
    "kind": "spin",
@@ -6205,11 +6782,12 @@
    ],
    "note": "Count the rounds: 360 has one, 540 one and a half, this one two and a half. She may stay small, the coil tells the card.",
    "again": null,
-   "keep_out": "One or two loose ribbons; a coil lying down; a real spring; her large in the foreground; a sun disc behind her; numbers; a crowd."
+   "keep_out": "One or two loose ribbons; a coil lying down; a real spring; her large in the foreground; a sun disc behind her; numbers; a crowd.",
+   "twelve": 12
   },
   {
    "key": "card.no_pads",
-   "no": 139,
+   "no": 149,
    "name": "No Pads",
    "rarity": "rare",
    "kind": "grind",
@@ -6250,11 +6828,12 @@
    ],
    "note": "With the pads near enough to be seen in a hand of five; in a hand of ten the knees alone tell it. relic.wire_pads is a square picture on a black ground and goes along for the pad only.",
    "again": null,
-   "keep_out": "Blood, open wounds; her face; pads on the knees; writing or a pattern on the plasters; bare thighs; a child's legs; a red cross."
+   "keep_out": "Blood, open wounds; her face; pads on the knees; writing or a pattern on the plasters; bare thighs; a child's legs; a red cross.",
+   "twelve": 12
   },
   {
    "key": "card.impossible",
-   "no": 140,
+   "no": 150,
    "name": "Impossible",
    "rarity": "rare",
    "kind": "flip",
@@ -6274,9 +6853,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.pebble"
+    "card.pebble",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boot and the cream wheel; here is no stone.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boot and the cream wheel; here is no stone. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -6294,11 +6874,12 @@
    ],
    "note": "For whoever skates: rear foot, the right one; the board goes end over end round it, nose up first, and stays pressed to the foot all the way. She goes from left to right, so the front foot would be outside at the right and is not shown. The light is a quarter of a circle and no ring: Double Flip has the rings.",
    "again": null,
-   "keep_out": "A closed ring; a second boot; a hand; the board rolling about its length; the boot standing on the ground; a real hoop of metal; the board bent like rubber."
+   "keep_out": "A closed ring; a second boot; a hand; the board rolling about its length; the boot standing on the ground; a real hoop of metal; the board bent like rubber.",
+   "twelve": 12
   },
   {
    "key": "card.crowd_surf",
-   "no": 141,
+   "no": 151,
    "name": "Crowd Surf",
    "rarity": "rare",
    "kind": "hands",
@@ -6339,11 +6920,12 @@
    ],
    "note": "Only down to her knees, so that her face and the hands are larger, and a dozen hands and not forty. Without the gloves round her edge she lies on the ground: they matter more than the helmets. Do not send Learn the Hard Way: she lies on paving there, and it comes along. A style card has a straight edge.",
    "again": null,
-   "keep_out": "Her lying on paving or on a bed; hands that grab, scratch or tear; bare bones or claws; faces of the men; her asleep or dead; a stage with writing; her board in her hand."
+   "keep_out": "Her lying on paving or on a bed; hands that grab, scratch or tear; bare bones or claws; faces of the men; her asleep or dead; a stage with writing; her board in her hand.",
+   "twelve": 12
   },
   {
    "key": "card.stunt_double",
-   "no": 142,
+   "no": 152,
    "name": "Stunt Double",
    "rarity": "rare",
    "kind": "none",
@@ -6384,11 +6966,12 @@
    ],
    "note": "The sack has two buttons and no face, so that nobody takes him for a living person on the blades.",
    "again": null,
-   "keep_out": "Blood; a painted face on the sack; a living body on the blades; the soldiers themselves; a cross or a gallows; a field of corn; two living women."
+   "keep_out": "Blood; a painted face on the sack; a living body on the blades; the soldiers themselves; a cross or a gallows; a field of corn; two living women.",
+   "twelve": 12
   },
   {
    "key": "card.juggling_act",
-   "no": 143,
+   "no": 153,
    "name": "Juggling Act",
    "rarity": "rare",
    "kind": "flip",
@@ -6408,9 +6991,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.pebble"
+    "card.pebble",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boot and the cream wheel; here is no stone.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boot and the cream wheel; here is no stone. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -6428,11 +7012,12 @@
    ],
    "note": "It puts a flip on the bar for every card left in the hand: many things in the air at once. The first idea had all of her on her back; the boots alone say it, larger.",
    "again": null,
-   "keep_out": "Her face or hands; the boots standing on the board; more than three boards; a circus tent; balls or plates; one boot; a board with its wheels on the soles."
+   "keep_out": "Her face or hands; the boots standing on the board; more than three boards; a circus tent; balls or plates; one boot; a board with its wheels on the soles.",
+   "twelve": 12
   },
   {
    "key": "card.seeing_stars",
-   "no": 144,
+   "no": 154,
    "name": "Seeing Stars",
    "rarity": "rare",
    "kind": "spin",
@@ -6473,11 +7058,12 @@
    ],
    "note": "The stars have to be nearly white, or they are lost in the gold.",
    "again": null,
-   "keep_out": "Blood, tears or a black eye; a plain hoop or a halo; birds; crosses for eyes; missing teeth; her whole body."
+   "keep_out": "Blood, tears or a black eye; a plain hoop or a halo; birds; crosses for eyes; missing teeth; her whole body.",
+   "twelve": 12
   },
   {
    "key": "card.handplant",
-   "no": 145,
+   "no": 155,
    "name": "Handplant",
    "rarity": "rare",
    "kind": "hands",
@@ -6518,11 +7104,12 @@
    ],
    "note": "Right hand, the rear one, on the edge; left hand, the front one, on the board. The other way round is a real trick too, so a picture that comes back with the hands changed may be kept. What may not be is a boot off the board or a bent arm. Today's picture is not sent: it stands on the left hand, and its arm is bent behind the head. If her face comes back the right way up, the picture is wrong.",
    "again": null,
-   "keep_out": "Both hands on the edge; her head on the ground; a bent arm; the board flying off or under her hand; her hair standing upwards; a frightened face; water; a second person."
+   "keep_out": "Both hands on the edge; her head on the ground; a bent arm; the board flying off or under her hand; her hair standing upwards; a frightened face; water; a second person.",
+   "twelve": 12
   },
   {
    "key": "card.primo",
-   "no": 146,
+   "no": 156,
    "name": "Primo",
    "rarity": "rare",
    "kind": "flip",
@@ -6542,9 +7129,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.brace"
+    "card.brace",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -6562,11 +7150,12 @@
    ],
    "note": "For whoever skates: she stands on the edge, toes to the side of the wheels. It costs health and comes back in the hand: one can do it as long as one can stand it. The boots must press on the edge; in today's picture they float over it.",
    "again": null,
-   "keep_out": "Air between the boots and the board; the board flat or aslant; boots before or behind it; a rail or a ledge; hands; her face; a picture on the board's underside."
+   "keep_out": "Air between the boots and the board; the board flat or aslant; boots before or behind it; a rail or a ledge; hands; her face; a picture on the board's underside.",
+   "twelve": 13
   },
   {
    "key": "card.rot",
-   "no": 147,
+   "no": 157,
    "name": "Rot",
    "rarity": "rare",
    "kind": "grind",
@@ -6606,11 +7195,12 @@
    ],
    "note": "He is old and funny, not dead: his look at his shoulder is what one laughs at, the mushrooms are what one sees first. He does not squint, and nothing sits on his nose: a soldier who squints at his nose is On the Nose, a new card.",
    "again": null,
-   "keep_out": "A skull, bones, holes in the face, flies or worms; pink or red spotted mushrooms; a mushroom with a face; a squint; anything on his nose; a rifle; more than one man; her."
+   "keep_out": "A skull, bones, holes in the face, flies or worms; pink or red spotted mushrooms; a mushroom with a face; a squint; anything on his nose; a rifle; more than one man; her.",
+   "twelve": 13
   },
   {
    "key": "card.too_easy",
-   "no": 148,
+   "no": 158,
    "name": "Too Easy",
    "rarity": "rare",
    "kind": "none",
@@ -6650,11 +7240,12 @@
    ],
    "note": "Changed from the first idea: she lies on the barrel, and one sees her head and her arms only. Sitting cross-legged on it she would be 30 px high and the yawn 3 px, and the yawn is what the card says.",
    "again": null,
-   "keep_out": "Fire, smoke or a ball coming out of the cannon; her whole body; a soldier; a gun of today; her eyes open; her screaming; an emblem on the bronze."
+   "keep_out": "Fire, smoke or a ball coming out of the cannon; her whole body; a soldier; a gun of today; her eyes open; her screaming; an emblem on the bronze.",
+   "twelve": 13
   },
   {
    "key": "card.storm_eye",
-   "no": 149,
+   "no": 159,
    "name": "Eye of the Storm",
    "rarity": "rare",
    "kind": "spin",
@@ -6694,11 +7285,12 @@
    ],
    "note": "She is whole, but sits still and closed, with nothing to get wrong in feet or hands. She sits right of the middle, so that a phone's price does not cover her.",
    "again": null,
-   "keep_out": "Lightning or rain; her hair or coat blowing; eyes open; her floating; soldiers in the wind; a face in the storm; a ring of light round her."
+   "keep_out": "Lightning or rain; her hair or coat blowing; eyes open; her floating; soldiers in the wind; a face in the storm; a ring of light round her.",
+   "twelve": 13
   },
   {
    "key": "card.run_it_back",
-   "no": 150,
+   "no": 160,
    "name": "Run It Back",
    "rarity": "rare",
    "kind": "hands",
@@ -6740,11 +7332,12 @@
    ],
    "note": "Cropped at the knees. What says 'once more' is the many scratches beside her and the dust on her back; one scratch alone says nothing. She goes UP: the steps rise before her to the upper edge. The rail stands at the right, where the price does not cover it.",
    "again": null,
-   "keep_out": "Her face; her riding; two or three of her; somebody else on the stair; an arrow or a number; a sun like a finish line at the top; her sad or limping; a glowing rail."
+   "keep_out": "Her face; her riding; two or three of her; somebody else on the stair; an arrow or a number; a sun like a finish line at the top; her sad or limping; a glowing rail.",
+   "twelve": 13
   },
   {
    "key": "card.triple_flip",
-   "no": 151,
+   "no": 161,
    "name": "Triple Flip",
    "rarity": "rare",
    "kind": "flip",
@@ -6764,9 +7357,10 @@
    "cut_out": false,
    "hand": "card.yank",
    "also_send": [
-    "card.brace"
+    "card.brace",
+    "card.ollie_flip"
    ],
-   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face.",
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the underside of her skateboard: paint, wood, axle and wheels; here is no blade and no face. The last picture is only for the blue of its ground.",
    "pose_only": null,
    "same_person_as": null,
    "size": [
@@ -6784,11 +7378,12 @@
    ],
    "note": "Three flips, three boards; Double Flip has two rings and one board. The boots of the first idea are gone: the card's upper edge would cut them, and three boards want all the room.",
    "again": null,
-   "keep_out": "Four boards or two; three different boards; a shelf or a ladder; boots, hands or a face; a ring; the boards crossing each other."
+   "keep_out": "Four boards or two; three different boards; a shelf or a ladder; boots, hands or a face; a ring; the boards crossing each other.",
+   "twelve": 13
   },
   {
    "key": "card.lean_on_it",
-   "no": 152,
+   "no": 162,
    "name": "Lean On It",
    "rarity": "sold in the shop only",
    "kind": "none",
@@ -6829,11 +7424,12 @@
    ],
    "note": "Leaning to the left and she at the right, clear of the price. The card turns the Block of grinds into points: the wall that covered her becomes the blow. All of her is seen, but sitting and in one piece.",
    "again": null,
-   "keep_out": "The slab falling on her; somebody under it; a wall of many blocks; a gravestone or letters in the stone; her board; her hands doing the work."
+   "keep_out": "The slab falling on her; somebody under it; a wall of many blocks; a gravestone or letters in the stone; her board; her hands doing the work.",
+   "twelve": 13
   },
   {
    "key": "card.pay_them_back",
-   "no": 153,
+   "no": 163,
    "name": "Pay Them Back",
    "rarity": "sold in the shop only",
    "kind": "none",
@@ -6873,11 +7469,12 @@
    ],
    "note": "Count Your Blessings is sent first: it is the painted violet, and it has her hands.",
    "again": null,
-   "keep_out": "Letters, numbers or a seal on the paper; fire; coins; him laughing or hitting; her face; a third hand; an emblem on his coat."
+   "keep_out": "Letters, numbers or a seal on the paper; fire; coins; him laughing or hitting; her face; a third hand; an emblem on his coat.",
+   "twelve": 13
   },
   {
    "key": "card.sign_here",
-   "no": 154,
+   "no": 164,
    "name": "Sign Here",
    "rarity": "dealt by one foe",
    "kind": "none",
@@ -6916,7 +7513,8 @@
    ],
    "note": "With one hand less: the pen lies ready and is not held out, so that one finger is the only thing that acts. The card lets a Bailiff into the fight, and this is his hand.",
    "again": null,
-   "keep_out": "Letters, numbers, a cross or a name on the paper; a seal; her own hand writing; blood for ink; a claw or a hoof; his face; a second old hand."
+   "keep_out": "Letters, numbers, a cross or a name on the paper; a seal; her own hand writing; blood for ink; a claw or a hoof; his face; a second old hand.",
+   "twelve": 13
   }
  ],
  "in_no_offer": {

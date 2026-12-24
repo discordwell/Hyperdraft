@@ -36,8 +36,8 @@ const TAKES = { lies: [1.15, 0.05], stands: [0.55, 0.55] } as const;
 const OVER_HER = 0.3;
 /** So much is left free beside him, a share of his height. */
 const BY_HIM = 0.06;
-/** With so much of the page between them he stayed where he stood. */
-const APART = 0.2;
+/** With so much between them, in his own heights, he stayed across the place from her: on a phone everybody is smaller and the page is not. */
+const APART = 1;
 /** She lies so far from the side of one who has no legs, a share of her height. */
 const OFF_HIM = 0.08;
 
@@ -47,7 +47,7 @@ export type Laid = {
   readonly l: FightLayout;
   readonly place: FightPlace;
   readonly her: Standing;
-  readonly him: (Standing & { readonly uid: number; readonly enemy: string; /** Over her, or in the place he had. */ readonly over: boolean }) | null;
+  readonly him: (Standing & { readonly uid: number; readonly enemy: string; readonly drawn?: string; /** Over her, or in the place he had. */ readonly over: boolean }) | null;
   readonly part: Rect;
   /** He stayed where he stood, and she lies there with him, not where she fell. */
   readonly beside: boolean;
@@ -59,11 +59,11 @@ export type Laid = {
 export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood">, ending: Ending, box: DesignBox): Laid {
   const stood = m.stood ?? null, act = pageObs(m)?.run.act ?? 1, place = stood?.place ?? placeOfFight(act, ""), l = layoutAt(box, stood?.foes ?? [], place), { w: W, h: H } = box.size, { hero } = l;
   const seen = ending === "lost" ? leftStanding() : null;
-  const at = l.foes.find((f) => (seen?.him == null ? f.uid === stood?.by : FIG.foe(f.uid) === seen.him.who)), enemy = stood?.foes.find((f) => f.uid === at?.uid)?.enemy;
+  const at = l.foes.find((f) => (seen?.him == null ? f.uid === stood?.by : FIG.foe(f.uid) === seen.him.who)), laid = stood?.foes.find((f) => f.uid === at?.uid), enemy = laid?.enemy;
   // Where the last blow threw her: how far, the stage says.
   const fell: Standing = { feet: { x: hero.feet.x + (seen?.her.thrown ?? 0) * hero.height, y: hero.feet.y }, height: hero.height };
-  const him = at === undefined || enemy === undefined ? null : { uid: at.uid, enemy, height: at.height, ...cameTo(at, fell, enemy, seen) };
-  const beside = him !== null && him.feet.x - fell.feet.x > W * APART;
+  const him = at === undefined || enemy === undefined ? null : { uid: at.uid, enemy, ...(laid?.drawn === undefined ? {} : { drawn: laid.drawn }), height: at.height, ...cameTo(at, fell, enemy, seen) };
+  const beside = him !== null && him.feet.x - fell.feet.x > him.height * APART;
   const her: Standing = beside ? { ...fell, feet: { x: him.feet.x - (hasLegs(him.enemy) ? OVER_HER * him.height : reachOf(him.enemy).left * him.height + OFF_HIM * fell.height), y: him.feet.y } } : fell;
   const lies = ending === "lost", [back, fore] = TAKES[lies ? "lies" : "stands"], from = her.feet.x - back * her.height;
   const to = Math.max(her.feet.x + fore * her.height, him === null ? 0 : him.feet.x + (reachOf(him.enemy).right + BY_HIM) * him.height);
@@ -101,7 +101,7 @@ export function endScene(m: Model, box: DesignBox): StageScene | null {
   const lost = ending === "lost", art = heroArt(godsHeld(o.gods)), playing = m.scene < overPictures(m).length;
   // Where she went on from the fight's last picture she keeps her place: the blow that threw her off it is the stage's own.
   const her: StageFigure = { id: !lost || beside ? FIG.last : FIG.hero, art, faces: "right", feet: local(last === null ? at.feet : l.hero.feet), height: at.height, weight: "small", kind: "fighter", dark: false, mood: lost ? { down: 1 } : { glad: 1 }, ...(LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] }) };
-  const his = him === null ? null : ({ id: FIG.foe(him.uid), art: look.figureArt(him.enemy), faces: "left", feet: local(him.feet), height: him.height, weight: weightOf(him.enemy), kind: "fighter", dark: false, ...(him.over ? { over: true } : {}), ...(him.enemy === VELVET ? { mood: { cold: 1 } } : {}) } satisfies StageFigure);
+  const his = him === null ? null : ({ id: FIG.foe(him.uid), art: look.figureArt(him.drawn ?? him.enemy), faces: "left", feet: local(him.feet), height: him.height, weight: weightOf(him.enemy), kind: "fighter", dark: false, ...(him.over ? { over: true } : {}), ...(him.enemy === VELVET ? { mood: { cold: 1 } } : {}) } satisfies StageFigure);
   const figures = playing ? [] : his === null ? [her] : [her, his];
   return {
     rect: stage,

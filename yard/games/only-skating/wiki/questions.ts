@@ -212,6 +212,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Can I tell what he does the turn after this one?", "When does his big hit come again?", "Do foes have a pattern?", "Do their moves repeat?", "How do I know what he does next?"],
     },
     {
+      id: "hidden-move",
+      q: "Why can't I see what he does next?",
+      a: "Some of them hide it for as long as you ride on with a line. Land, and your next turn shows it.",
+      also: ["Why can't I see his next move?", "Why is his move hidden?", "Why is his next move hidden?", "Why is there a question mark over him?", "What does the question mark over a foe mean?", "How do I see what he does next?", "Can a foe hide what it does?"],
+    },
+    {
       id: "close-the-game",
       q: "Can I close the game in the middle of a fight?",
       a: "Yes. The game saves after everything you do, and you come back to the same turn with the same hand.",
@@ -567,7 +573,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "block-at-the-end",
       q: "Why does the closing-in hit go through my Block now?",
       a: `From turn ${t.closing.enough} of a fight they've had enough of you. They close in every turn then, landed or not, and no Block stops it.`,
-      also: ["What does they've had enough of you mean?", "I had plenty of Block and still got hit at the end", "Does a long fight turn bad?", "Why does Block not stop them closing in?", "What happens in a long fight?"],
+      also: ["What does they've had enough of you mean?", "I had plenty of Block and still got hit at the end", "Does a long fight turn bad?", "Why does Block not stop them closing in?", "What happens in a long fight?", "Is there a time limit in a fight?", "Is there a time limit?", "Is there a turn limit?", "How many turns do I have?"],
     },
     {
       id: "closing-in-is-no-foe",
@@ -634,7 +640,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "one-kind-or-a-mix",
       q: "Should I play one kind of trick or a mix?",
       a: `Either works. Four spins land at ${times(lands(t.seven20))}, one of each kind at ${times(lands(1, 3, 4))}. Look at what your parts want and go that way.`,
-      also: ["Should I play one kind or mix?", "Should I mix my tricks?", "Should I mix kinds?", "Should I mix tricks?", "Should I stick to one kind?", "Should I stick to one kind of trick?", "Is it better to mix or play one kind?", "Is it better to play one kind of trick?", "Is it good to mix kinds?", "Which kind is best?", "Which kind of trick is best?", "Which kind should I play?", "What deck should I build?", "What kind of trick is best?"],
+      also: ["Should I play one kind or mix?", "Should I mix my tricks?", "Should I mix kinds?", "Should I mix tricks?", "Should I stick to one kind?", "Should I stick to one kind of trick?", "Is it better to mix or play one kind?", "Is it better to play one kind of trick?", "Is it good to mix kinds?", "Which kind is best?", "Which kind of trick is best?", "Which kind should I play?", "What kind of trick is best?"],
     },
     {
       id: "own-symbol",
@@ -1185,6 +1191,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
   "t:draw-pile": [
+    {
+      id: "a-good-deck",
+      q: "What deck should I build?",
+      a: "One whose cards go together. Four that win: big spins, many free tricks, throw your Block, and one of each kind. Start from the best card or part you're offered early, and leave what doesn't go with it. Hints has the cards for each.",
+      also: ["What is the best deck?", "Best deck", "Best build", "What is a good deck?", "Which deck wins?", "What cards should I take?", "Which cards should I take?", "Which cards are good?", "What are the best cards?", "How do I build a deck?", "What should I build?", "What should my deck look like?", "Good decks"],
+    },
     {
       id: "what-i-start-with",
       q: "What is in my deck when I start?",

@@ -1,6 +1,8 @@
 {
   "id": "only-skating",
   "title": "Only Skating",
+  "icon": { "picture": "yard/games/only-skating/cover.webp", "crop": [510, 94, 236] },
+  "cover": "yard/games/only-skating/cover.webp",
   "hook": "In the grim darkness of the far future, there is only skating",
   "pack": {
     "module": "yard/games/only-skating/content/index.ts",

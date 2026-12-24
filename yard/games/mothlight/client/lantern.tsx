@@ -2,6 +2,7 @@
 // on the quay between fights (shore.tsx), where the reward's page says what the fight just won did to it.
 
 import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import { KEEP_IT_LIT } from "../deals/keep-it-lit.ts";
@@ -13,6 +14,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Sum } from "../mechanics/road.ts";
+import { leftFlame } from "../mechanics/road.ts";
 import type { MothObs } from "./engine.tsx";
 import { AIMED_LOOK } from "./phone/plays.tsx";
 import { lanternArt, lanternFire, plainLantern } from "./relic-art/lanterns.ts";
@@ -58,32 +60,35 @@ type Line = { readonly on: "end" | "win"; readonly sums: readonly Sum[]; readonl
  * 2026-12-23, who won two hard fights for it). They were two small lines in two places: "That this is the whole game I learnt from two hovers" (a
  * stranger, 2026-12-23); and then words, which the owner asked to have as signs and numbers on every page (2026-12-23).
  */
-export function onOne(wick: WickView | null, lantern: Lantern, energy: number): readonly Line[] {
+export function onOne(wick: WickView | null, energy: number): readonly Line[] {
   const ones = wick?.ones ?? [1], won = wick?.won ?? null;
   const end: Line = { on: "end", sums: [["turn"], ["flame", `+${wick?.spark ?? WICK_TUNING.spark}`]], now: ones.includes(energy) };
   if (wick === null || won === null) return [end];
-  const { beacon } = wick, now = keeps(won), most = now ? won.gave : beacon * (lantern.lit + 1), flame = flameOf(now ? won.lit : lantern.lit + 1);
+  const { beacon } = wick, now = keeps(won), most = now ? won.gave : beacon * (wick.lit + 1), flame = flameOf(now ? won.lit : wick.lit + 1);
   const win: Line = { on: "win", sums: [["win"], beacon > 0 ? ["most", `+${most}`] : ["flame", `+${flame}`]], now };
   return [end, win];
 }
 
+/** The Flame the next fight starts with. */
+const starts = (n: number): readonly Sum[] => (n > 0 ? [["flame", `+${n}`]] : []);
+
 /** The same place while a card is held that would win the fight: what that win leaves, and nothing of what another would. */
-const outcome = (won: Won): readonly Line[] => [{ on: "win", now: true, sums: won.last === "given" ? [["lantern"], ["most", `+${won.gave}`]] : keeps(won) ? [["lantern"], ["flame", `+${flameOf(won.lit)}`]] : [["dark"], ...(won.heals > 0 ? [["health", `+${won.heals}`] as const] : [])] }];
+const outcome = (won: Won): readonly Line[] => [{ on: "win", now: true, sums: won.last === "given" ? [["lantern"], ["most", `+${won.gave}`], ...starts(won.left)] : keeps(won) ? [["lantern"], ...starts(flameOf(won.lit) + won.left)] : [["dark"], ...(won.heals > 0 ? [["health", `+${won.heals}`] as const] : []), ...starts(won.left)] }];
 
 /**
  * What stands over End turn. While a card is held that would win the fight (`would`): what that win leaves, ringed like a
  * foe's changed move where it is not what a win now would leave.
  */
-export function signOf(wick: WickView | null, would: Won | null, lantern: Lantern, energy: number): { readonly kept: boolean; readonly turns: boolean; readonly lines: readonly Line[] } {
+export function signOf(wick: WickView | null, would: Won | null, energy: number): { readonly kept: boolean; readonly turns: boolean; readonly lines: readonly Line[] } {
   const now = wick?.won ?? null;
   if (would !== null && now !== null) return { kept: keeps(would), turns: keeps(would) !== keeps(now), lines: outcome(would) };
-  const lines = onOne(wick, lantern, energy);
+  const lines = onOne(wick, energy);
   return { kept: lines.some((l) => l.now), turns: false, lines };
 }
 
 /** The sign itself: the energy it is about, and what the turn's end and a win give with it; of a win held in the hand, only what that does. */
-export function OnOne({ lantern, wick, would, energy, act, small = false }: { readonly lantern: Lantern; readonly act: number; readonly wick: WickView | null; readonly would: Won | null; readonly energy: number; readonly small?: boolean }) {
-  const { kept, turns, lines } = signOf(wick, would, lantern, energy), { title, line } = onOneTip(wick, act), tip = useTip({ title, line }), size = small ? 14 : 20;
+export function OnOne({ wick, would, energy, act, small = false }: { readonly act: number; readonly wick: WickView | null; readonly would: Won | null; readonly energy: number; readonly small?: boolean }) {
+  const { kept, turns, lines } = signOf(wick, would, energy), { title, line } = onOneTip(wick, act), tip = useTip({ title, line }), size = small ? 14 : 20;
   return (
     <span {...tip} role="img" aria-label={`${title}. ${line}`} data-region="lantern" data-lit={kept ? "" : undefined} data-turns={turns ? "" : undefined} className={small ? "on-one ph-on-one" : "on-one"} style={turns ? AIMED_LOOK : undefined}>
       <b className="display" data-more={would === null && (wick?.ones.length ?? 1) > 1 ? "" : undefined}>{would !== null ? <Sign of="win" size={size * 1.4} /> : <><Sign of="energy" size={size * 1.4} />{numbersShort(wick?.ones ?? [1])}</>}</b>
@@ -111,13 +116,17 @@ export function LostCard({ rect, over, small = false }: { readonly rect: { reado
 /** Over the hand and between Pip's marks and the first foe's: in the middle of the hand it lay over a foe's marks. */
 export const handFullAt = ({ figures: [pip, foe], stage }: { readonly figures: readonly { readonly plate: { readonly x: number; readonly w: number } }[]; readonly stage: { readonly w: number } }): number => (pip!.plate.x + pip!.plate.w + (foe?.plate.x ?? stage.w / 2)) / 2;
 
-/** Said over a hand that can hold no more: a guest made four Fireflies, got three, and was not told (2026-12-22). */
-export function HandFull({ hand, x, y, small = false }: { readonly hand: number; readonly x: number; readonly y: number; readonly small?: boolean }) {
+/** Said over a hand that can hold no more: a guest made four Fireflies, got three, and was not told (2026-12-22). It starts up at each card there was no room for (`crowded`, of the step shown). */
+export function HandFull({ hand, crowded, x, y, pace, small = false }: { readonly hand: number; readonly crowded: number; readonly x: number; readonly y: number; readonly pace: number; readonly small?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (crowded > 0 && pace > 0) ref.current?.animate?.([{ scale: 1, boxShadow: "0 0 0 0 var(--focus)" }, { scale: 1.7, boxShadow: "0 0 0 3px var(--focus)", offset: 0.25, easing: "ease-out" }, { scale: 1.6, boxShadow: "0 0 0 3px var(--focus)", offset: 0.6 }, { scale: 1, boxShadow: "0 0 0 0 var(--focus)" }], { duration: 900 * pace, easing: "ease-out" });
+  }, [crowded]);
   const cap = game.content.economy.handCap;
   const tip = useTip({ title: "Your hand is full", line: `It holds ${cap} cards. No more are drawn or made.` });
   if (hand < cap) return null;
   return (
-    <div {...tip} data-region="hand-full" className="display" style={{ position: "absolute", left: x, top: y, transform: "translate(-50%, -100%)", padding: small ? "1px 9px" : "2px 14px", borderRadius: 999, background: "var(--ink)", color: "var(--focus)", fontSize: small ? 12 : 17, lineHeight: 1.3, whiteSpace: "nowrap" }}>
+    <div {...tip} ref={ref} data-region="hand-full" data-crowded={crowded > 0 ? crowded : undefined} className="display" style={{ position: "absolute", left: x, top: y, transform: "translate(-50%, -100%)", padding: small ? "1px 9px" : "2px 14px", borderRadius: 999, background: "var(--ink)", color: "var(--focus)", fontSize: small ? 12 : 17, lineHeight: 1.3, whiteSpace: "nowrap" }}>
       <Glyph name="deck" size={small ? 14 : 20} /> {cap}/{cap}
     </div>
   );
@@ -163,11 +172,12 @@ type Stands = { readonly sums: readonly Sum[]; readonly title: string; readonly 
 /** What the dark costs from Act 2 on. */
 export const costs = (short: boolean): readonly Sum[] => [["foe"], ["flame"], ...(short ? [["draw", "\u22121"] as const] : [])];
 /** What the reward's page says the fight did to it, and what that brings in the next one. */
-function after({ lit, last, gave = 0, healed = 0 }: Lantern, act: number, short: boolean): Stands | null {
+function after(lantern: Lantern, act: number, short: boolean): Stands | null {
+  const { lit, last, gave = 0, healed = 0 } = lantern, left = leftFlame(lantern as never), whole = left + flameOf(lit);
   if (last === null) return null;
-  if (last === "given") return { sums: [["lantern"], ["most", `+${gave}`]], title: "The beacon took your lights", line: `+${gave} max health. One stays lit.` };
-  if (last === "lit" || (last === "kept" && lit > 0)) return { sums: [["lantern"], ["flame", `+${flameOf(lit)}`]], title: lit === 1 && last === "lit" ? "Your lantern is lit" : "Still lit", line: `You start the next fight with ${flameOf(lit)} Flame.` };
-  return { sums: [["dark"], ...(healed > 0 ? [["health", `+${healed}`] as const] : []), ...(act > 1 ? costs(short) : [])], title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: `${healed > 0 ? `Its light healed you ${healed}. ` : ""}${act > 1 ? `${darkShort(short)}. ` : ""}Win with exactly 1 energy left to light it.` };
+  if (last === "given") return { sums: [["lantern"], ["most", `+${gave}`], ...starts(left)], title: "The beacon took your lights", line: `+${gave} max health. One stays lit.` };
+  if (last === "lit" || (last === "kept" && lit > 0)) return { sums: [["lantern"], ["flame", `+${whole}`]], title: lit === 1 && last === "lit" ? "Your lantern is lit" : "Still lit", line: `You start the next fight with ${whole} Flame.` };
+  return { sums: [["dark"], ...(healed > 0 ? [["health", `+${healed}`] as const] : []), ...starts(left), ...(act > 1 ? costs(short) : [])], title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: `${healed > 0 ? `Its light healed you ${healed}. ` : ""}${left > 0 ? `The energy you had left is ${left} Flame in the next fight. ` : ""}${act > 1 ? `${darkShort(short)}. ` : ""}Win with exactly 1 energy left to light it.` };
 }
 
 /**

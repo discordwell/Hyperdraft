@@ -15,7 +15,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
-import { atShop } from "../../test/helpers/stops.ts";
+import { atShop, keysOf, until } from "../../test/helpers/stops.ts";
 import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
@@ -24,13 +24,15 @@ const desk = boxFor({ w: 1728, h: 934 }, "desk");
 if (!desk.ok) throw new Error("1728x934 draws no box");
 const box = desk.box;
 
-async function page(state: GameState) {
+async function page(state: GameState, /** Whether what a choice plays is still playing when it is taken back. */ plays = false) {
   for (const listens of ["addEventListener", "removeEventListener"]) vi.stubGlobal(listens, () => undefined);
   vi.stubGlobal("CSS", { escape: (s: string) => s });
+  for (const frame of ["requestAnimationFrame", "cancelAnimationFrame"]) vi.stubGlobal(frame, () => 0);
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state as Shape["state"]);
   store.settleNow();
+  if (plays) store.setSettings({ speed: "normal" });
   const on = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
   Object.assign(document.body, { matches: () => false });
   const press = async (name: string) => (await on.point("data-control", name), await on.click());
@@ -73,11 +75,25 @@ it("the first of two cards fixed and taken back is not up again", async () => {
 
 // Regression (2026-12-24): with everything at a stop taken back, Regular's UNDO went from the kerb to a second place, up
 // beside the deck, where the shell puts one on a page that has none.
-it("UNDO has one place, on the kerb, and is nowhere with nothing to take back", async () => {
+it("UNDO has one place, on the kerb, whatever there is to take back", async () => {
   const at = atShop(), p = await page({ ...at, run: { ...at.run, gold: 900 } });
   await p.does(legal(p.store, "buyCard").key);
   expect(p.undos()).toEqual({ buttons: 1, onKerb: 1 });
   await p.undo();
   expect(p.store.getSnapshot().shell.undoDepth).toBe(0);
-  expect(p.undos()).toEqual({ buttons: 0, onKerb: 0 });
+  expect(p.undos()).toEqual({ buttons: 1, onKerb: 1 });
+});
+
+it("a sleep taken back while she still sinks into the hammock leaves her at the Rest", async () => {
+  const at = until(1, (s) => keysOf(s).includes("offDuty:rest") && s.screen.screen === "board"), p = await page({ ...at, run: { ...at.run, hp: at.run.maxHp - 30 } }, true);
+  const name = CLOSER.at("offDuty:rest");
+  await p.press(name);
+  await p.press(CLOSER.take);
+  const { busy, undoDepth } = p.store.getSnapshot().shell;
+  expect([busy, undoDepth, p.up()]).toEqual([true, 1, ["closer"]]);
+  await p.undo();
+  expect(p.store.getSnapshot().shell.undoDepth).toBe(0);
+  expect(p.up()).toEqual([]);
+  await p.press(name);
+  expect(p.controls()).toContain(CLOSER.take);
 });

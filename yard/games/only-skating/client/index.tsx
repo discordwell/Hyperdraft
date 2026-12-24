@@ -45,6 +45,7 @@ import { slice } from "./slice.tsx";
 import { faceOf, meantBy } from "./table.tsx";
 import { printedFace, upgradeFaces } from "./turn.tsx";
 import { turn } from "./turns.ts";
+import { WAY, WayStrip, stood } from "./way-back.tsx";
 import { foePicture } from "./wiki.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -155,7 +156,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   skin: skins,
   art,
   glyphs,
+  // UNDO: where each page of a run stood, and the strips its list is of (way-back.tsx).
   stopGlyphs: () => mapGlyphs(),
+  stood,
+  wayBack: { Line: WayStrip, ...WAY },
   slice,
   // What each moment looks like (beats.tsx), and what it sounds like (heard.ts).
   cues: heard(cues),

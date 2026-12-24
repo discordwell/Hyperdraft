@@ -4,7 +4,7 @@
 // words with their rules in terms.ts, and every number here is read from the game.
 
 import type { CardDef } from "../../../packages/core/src/index.ts";
-import { cardTextAt, enemyId, goldRange } from "../../../packages/core/src/index.ts";
+import { cardTextAt, caseId, enemyId, goldRange } from "../../../packages/core/src/index.ts";
 import { moduleRules } from "../../../packages/wiki/src/ask.ts";
 import type { EventEntry, EventKind, SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
@@ -23,6 +23,7 @@ import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { caseParts } from "./index.ts";
+import { ASKS } from "./questions.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
 const t = lineTuning(game), d = debtTuning(game);
@@ -51,6 +52,8 @@ const HOW: OwnEntries["how"] = {
     { head: "Three acts, and one last fight", text: "Health you lose stays lost. A Rest gives some of it back, and so does beating a boss.", shows: ["glyph:health", "glyph:last"] },
   ],
 };
+
+const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 
 /** A word said to somebody who knows none of the others. */
 const PLAIN: OwnEntries["plain"] = {
@@ -110,6 +113,19 @@ const PLAIN: OwnEntries["plain"] = {
   pocket: "The card stays in your hand when your turn ends.",
   scry: "You see the next cards you would draw. Throw out the ones you don't want.",
   spot: "The place you fight at. Many have a trick of their own, and it pays if you do it.",
+  act: "A run goes through acts. Each has a map of its own, and a boss waits at the end of it.",
+  fight: "A stop where somebody stands in your way. Win, and you get coin and a choice of cards.",
+  "hard-fight": "A fight with somebody stronger. Win, and you get a board part as well.",
+  boss: "The strongest foe of an act, at the end of its map. Beat it to go on.",
+  stash: "A stop with nobody in it. You see three things, and you take one.",
+  shop: "Wheels sells you cards and board parts here. She takes a card out of your deck too, if you pay her.",
+  rest: "A stop with nobody in it. You heal, or you fix a card.",
+  coin: "The money of the game. What you don't spend, you keep for the next shop.",
+  "draw-pile": `The cards you have still to draw. ${capital(numberWord(tuning.draw))} of them come to your hand every turn.`,
+  "discard-pile": "Where a card goes when you have played it, or when your turn ends. They all come back when the draw pile is empty.",
+  // Both come late in a run, so they say no more than that they are there (the lead, 2026-12-24).
+  "the-crowd": "People who come to watch your last fight. You call one kind of trick for them, and it counts for more.",
+  "skate-with-her": "A button that comes up in one late fight, and only if you have earned it.",
 };
 
 // ---- the cards ------------------------------------------------------------------------------------------------------
@@ -202,7 +218,7 @@ const LOOKS: Readonly<Record<string, string>> = {
 const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "prizefighter", "lord_deep"];
 const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: LOOKS[id] }), ...(BY_WHAT_SHE_DOES.includes(id) ? { turns: false as const } : {}) }]));
 /** Lord Alabaster fights in three ways and has one name: each way by its own, as the map and the fight say it. */
-const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases.a4_park.name };
+const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases[caseId("a4_park")]!.name };
 
 const ruleOf = new Map(moduleRules(game).map((r) => [r.id, r.text]));
 const NUMBER = /\d+|\b(?:one|two|three|four|five|six)\b/g;
@@ -232,31 +248,40 @@ function fightLines(id: string): readonly string[] {
 
 // ---- the gods and the road ------------------------------------------------------------------------------------------
 
-const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 const godName = (k: Kind): string => gods[k].name;
 /** What a god takes for a debt, the acts that ask the same together. */
 function asked(k: Kind): string {
   const by = new Map<string, number[]>();
   for (const { act } of content.acts) by.set(askWords(k, act), [...(by.get(askWords(k, act)) ?? []), act]);
-  return [...by].map(([says, acts]) => `In ${acts.length === 1 ? "Act" : "Acts"} ${acts.join(" and ")}: ${says.charAt(0).toLowerCase()}${says.slice(1)}`).join(" ");
+  return [...by].map(([says, acts]) => `In ${acts.length === 1 ? "Act" : "Acts"} ${acts.join(" and ")}, ${says.charAt(0).toLowerCase()}${says.slice(1)}`).join(" ");
 }
-const eventKinds: readonly EventKind[] = KINDS.map((k) => ({ id: k, name: `From ${godName(k)}`, line: `${capital(KIND_WORD[k].many)} are his. What pays him: ${asked(k)}`, stop: "rest", pic: `glyph:god-${k}` }));
+const eventKinds: readonly EventKind[] = KINDS.map((k) => ({ id: k, name: `From ${godName(k)}`, line: `${capital(KIND_WORD[k].many)} are his. You pay him with a landing. ${asked(k)}`, stop: "rest", pic: `glyph:god-${k}` }));
 const events: readonly EventEntry[] = blessingsOf(d).map((b) => ({
-  id: b.id, name: b.name, kind: b.god, act: b.from, ...(b.from > 1 ? { waits: { act: b.from } } : {}), pic: `relic/gift_${b.id}`,
+  id: b.id, name: b.name, kind: b.god, ...(b.from > 1 ? { act: b.from, waits: { act: b.from } } : {}), pic: `relic/gift_${b.id}`,
   text: b.says, note: `It is yours for the run. You owe ${godName(b.god)} for it, and his Bailiff comes to every fight until you have paid.`,
 }));
 
 const pays = (tier: "normal" | "elite" | "boss"): string => (({ lo, hi }) => (lo === hi ? `${lo}` : `${lo} to ${hi}`))(goldRange(eco, tier));
 const [under] = MAP.detours!;
 const stops: readonly StopEntry[] = [
-  { id: "fight", name: "Fight", word: "fight", pic: "glyph:fight", line: `It pays ${pays("normal")} coin and one of ${numberWord(eco.offerSize)} cards. The first of a run gives you a board part as well.` },
+  { id: "fight", name: "Fight", word: "fight", pic: "glyph:fight", line: `It pays ${pays("normal")} coin and one of ${numberWord(eco.offerSize)} cards. The first of a run gives you a board part as well.`, text: ["A dark figure on the map is somebody you find out about when you get there."] },
   { id: "hard", name: "Hard fight", word: "hard-fight", pic: "glyph:hard", line: `Drawn bigger on the map. It pays ${pays("elite")} coin, one of ${numberWord(eco.eliteRelicOffer)} board parts and one of ${numberWord(eco.offerSize)} cards.` },
   { id: "stash", name: "Stash", word: "stash", pic: "glyph:stash", line: "Three of these, and you take one.", text: ["A rare card.", "Throw one card out of your deck.", "Fix two cards.", "A copy of a card you have.", "120 coin."] },
-  { id: "shop", name: "Shop", word: "shop", pic: "glyph:shop", line: `It sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} board parts. One card is at half price.`, text: [`It takes a card out of your deck for ${eco.removal.base} coin. That gets dearer each time.`] },
+  { id: "shop", name: "Shop", word: "shop", pic: "glyph:shop", line: `It sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} board parts. One card is at half price.` },
   { id: "rest", name: "Rest", word: "rest", pic: "glyph:rest", line: `Heal ${eco.restHeal / 100}% of your health, or fix a card. Not both.`, text: ["The dark gods show you two gifts here. Take what you want of them, or walk on."] },
   { id: "undercity", name: "The undercity", pic: "e:many", line: "A side road under Act 1. Nobody makes you go down.", text: ["Two fights and a Stash, then a ladder back up, or one hard fight more. The fights pay double coin.", `Win the hard one for a board part you get nowhere else: ${under!.holds!.map((h) => `[[r:${h.relic}|${content.relics[h.relic]!.name}]]`).join(", ").replace(/, ([^,]*)$/, " or $1")}.`] },
   { id: "boss", name: "Boss", word: "boss", pic: "glyph:boss", line: `The end of the act. It pays ${pays("boss")} coin, one of ${numberWord(eco.eliteRelicOffer)} board parts and a rare card, and you throw a card out of your deck.`, text: ["You heal before the next act."] },
 ];
+
+// ---- a player's own words -------------------------------------------------------------------------------------------
+
+/** Words a player looks for a thing by, beside the ones the ask box knows (questions.ts `ASKS`). */
+const ALSO_ASKED: Readonly<Record<string, readonly string[]>> = {
+  "t:block": ["defence"], "t:exhaust": ["exhaust", "one use"], "t:pocket": ["keep a card"], "t:rest": ["heal"], "t:stash": ["event"], "t:bar": ["multiplier"], "t:land": ["attack", "hit"], "t:ride": ["wait"],
+  "t:closing-in": ["extra hit", "2 4 8 16"], "t:blessing": ["dark gods"],
+};
+/** The ask box's too, but for the page the wiki has no entry of. */
+const ASKED = Object.fromEntries([...new Set([...Object.keys(ASKS), ...Object.keys(ALSO_ASKED)])].flatMap((k) => (k === "u:line.mix" ? [] : [[k, [...new Set([...(ASKS[k] ?? []), ...(ALSO_ASKED[k] ?? [])])]]])));
 
 // ---- the signs ------------------------------------------------------------------------------------------------------
 
@@ -342,7 +367,7 @@ export const entries: OwnEntries = {
     examples: ["why did my line do nothing", "when should I land", "man with a broom", "how do I stop wiping out", "720", "how do I get more coin"],
   },
   sections: {
-    how: { pic: "thing/kerb_help" }, cards: { pic: "c:three_sixty" }, foes: { pic: "e:knight" }, relics: { pic: "r:gods_wheels" }, events: { name: "Blessings and stops", short: "Blessings", pic: "relic/gift" }, words: { pic: "glyph:spin" },
+    how: { pic: "thing/kerb_help" }, cards: { pic: "c:three_sixty" }, foes: { pic: "e:knight" }, relics: { name: "Board parts", short: "Parts", pic: "r:gods_wheels" }, events: { name: "Blessings and stops", short: "Blessings", pic: "relic/gift" }, words: { pic: "glyph:spin" },
     hints: { line: "Decks that win often mix two of these.", pic: "person/mentor" }, plan: { pic: "thing/kerb_book" },
   },
   how: HOW,
@@ -365,10 +390,7 @@ export const entries: OwnEntries = {
   groupOf,
   does: (id) => DOES.filter(([, re]) => re.test(textOf(id))).map(([what]) => what),
   pairsBy: PAIRS,
-  asks: {
-    "t:block": ["armour", "armor", "shield", "defence"], "t:exhaust": ["exhaust", "one use"], "t:pocket": ["retain", "keep a card"], "t:rest": ["campfire", "heal"], "t:hard-fight": ["elite"], "t:stash": ["treasure", "chest", "event"], "t:energy": ["mana"], "t:bar": ["multiplier", "combo"], "t:style": ["power"], "t:land": ["attack", "hit"], "t:ride": ["end turn", "wait"],
-    "t:closing-in": ["extra hit", "2 4 8 16"], "t:blessing": ["gift", "dark gods"], "t:coin": ["money", "gold"],
-  },
+  asks: ASKED,
   foes: FOES,
   beside: WAYS,
   unsaid: ["receiver"],

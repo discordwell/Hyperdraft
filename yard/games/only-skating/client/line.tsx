@@ -20,14 +20,11 @@ import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { story } from "../bible/story.ts";
 import { KIND_WORD } from "../mechanics/line/words.ts";
-import type { Lot, SpotArrival } from "../mechanics/types.ts";
-import { FoeSign } from "./stop-figure.tsx";
 import { figure, whole } from "./sum.tsx";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import { markGlyph } from "./place-marks.ts";
-import { cornerSizes, marginOf } from "./margins.ts";
-import type { End, FightLayout, GlyphName, Kind, LineTurn, LineView, Took } from "./shape.tsx";
+import type { End, GlyphName, Kind, LineTurn, LineView, Took } from "./shape.tsx";
 import { DROP, FIG, KINDS, VALUE, foeOfFigure, ultimatesOn } from "./shape.tsx";
 
 /** The uid the line's drag carries: no card of a run has it (core numbers cards from 1). */
@@ -139,130 +136,6 @@ export function landingAt(ends: ReadonlyMap<number, End>, target: string | null)
 
 /** A number after a card, as the strip writes it. */
 export const written = (n: N | undefined, sign = ""): string | undefined => (n === undefined ? undefined : n === UNSURE ? UNSURE : `${sign}${figure(n)}`);
-
-/** How many they are, all these lots together. */
-const heads = (lots: readonly Lot[]): number => lots.flat().reduce((n, x) => n + x.n, 0);
-
-/** What one who steps in does, by the sign his own kind wears for it (foe-signs.ts `MECH_GLYPH`). A rope with no kind yet is on none of the four. */
-const DEED_GLYPH: Readonly<Record<SpotArrival["does"], GlyphName>> = { lift: "shorthanded", rope: "no-trick", collect: "collect", frame: "framed", fee: "fee", hush: "hush", heckle: "heckled", grab: "grabbed", throw: "deck" };
-/** Those that say how much, and those that each of several does. */
-const COUNTED_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "collect", "fee"]);
-const EACH_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "fee"]);
-
-export type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes" | "nextComes">;
-const lotNames = (lot: Lot): string => lot.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
-/** What she has to meet first: what they do as they step in, where they do something. */
-const meetsFirst = (l: NextLine): number => (l.nextSwing > 0 ? l.nextSwing : l.nextDoes !== null ? 0 : (l.nextHits ?? 0));
-/** The number beside what they do as they step in, for all of them together: 6 coin each is 12 for two. None where the deed has no number. */
-const doesMuch = ({ next, nextDoes: d }: NextLine): number => (d === null || !COUNTED_DEEDS.has(d.does) ? 0 : d.n * (EACH_DEEDS.has(d.does) && d.paid !== true ? heads([next]) : 1));
-
-/** How large who steps in is drawn, those who come after them, what they do, and what is between two of those, in px. */
-const NEXT = { desk: { first: 34, then: 26, glyph: 22, gap: 8, sides: 16, digit: 10 }, phone: { first: 20, then: 16, glyph: 15, gap: 4, sides: 10, digit: 7 } } as const;
-/** How wide who is next in is with `k` of the lots after the first drawn, the others counted. */
-export function nextWide(l: NextLine, k: number, phone: boolean): number {
-  const n = NEXT[phone ? "phone" : "desk"];
-  const wide = (lot: Lot, size: number): number => lot.reduce((w, x) => w + n.gap / 2 + size + (x.n === 1 ? 0 : 2 + String(x.n).length * n.digit), n.gap / 2);
-  const marked = (x: number): number => n.gap + n.glyph + (x === 0 ? 0 : 2 + (String(x).length + 1) * n.digit);
-  const first = n.sides + n.glyph + wide(l.next, n.first) + (meetsFirst(l) > 0 ? marked(meetsFirst(l)) : 0) + (l.nextDoes === null ? 0 : marked(l.nextDoes.mark === undefined ? doesMuch(l) : 1));
-  const rest = heads(l.nextThen.slice(k));
-  return first + l.nextThen.slice(0, k).reduce((w, lot) => w + n.gap + 2 + wide(lot, n.then), 0) + (rest === 0 ? 0 : n.gap + (String(rest).length + 1) * n.digit);
-}
-/** How many of the lots after the first are drawn in `room` px, the others counted. */
-export function lotsIn(l: NextLine, room: number, phone: boolean): number {
-  for (let k = l.nextThen.length; k > 0; k--) if (nextWide(l, k, phone) <= room) return k;
-  return 0;
-}
-
-/** Who is next in along a desk's top: how far down it reaches, the least and the most it takes on a narrow page and on a wide one; how high a foe's signs stand over their foot and what his debt asks over those, and how far they reach to a side where they are four; in px. */
-const NEXT_IN = { off: 14, down: 53, room: [226, 283], row: 72, asks: 24, half: 104 } as const;
-/** How much lower a foe's row of signs may stand than 6 over his crown to clear who is next in (4 of it are his crown's), and the air it leaves under them where that is enough. */
-const LOWERS = 10, AIR = 4;
-/**
- * Where a foe's row of signs has its foot: a row that is in the way of who is next in by no more than `LOWERS` stands that
- * much lower (2026-12-23, The Brooms and the Oathless at 1024 by 768: 3 px of a row sent who is next in onto the place's
- * sentence).
- */
-export function clearOfNext(y: number, asks: boolean): number {
-  const clear = NEXT_IN.down + NEXT_IN.row + (asks ? NEXT_IN.asks : 0);
-  return y < clear + AIR && y >= clear - LOWERS ? Math.max(clear, Math.min(clear + AIR, y + LOWERS)) : y;
-}
-const nextRoom = (wide: number): number => {
-  const [few, most] = NEXT_IN.room;
-  return Math.round(Math.max(few, Math.min(most, few + ((wide - 1024) * (most - few)) / 704)));
-};
-/** What it keeps of a desk's top, before the signs at the page's corner, with the air at both its ends. */
-export const nextKept = (wide: number): number => nextRoom(wide) + 2 * NEXT_IN.off;
-/** Where that begins, and what is said at the page's left ends (spot-sign.tsx). */
-export const nextFrom = (wide: number): number => cornerSizes(wide, false).x - nextKept(wide);
-/**
- * Where who is next in stands along a desk's top: how far off the page's right edge, and what it may take from there.
- * Before the signs at the page's corner; left of a foe whose signs stand as high there (2026-12-23: it lay over a Bailiff's, and over what his
- * debt asks). `from`: where the place's sentence ends while it stands.
- */
-export function nextAt(wide: number, foes: FightLayout["foes"], next: NextLine | null, from: number = marginOf(wide, false)): { readonly right: number; readonly room: number } {
-  const has = nextRoom(wide);
-  let end = cornerSizes(wide, false).x - NEXT_IN.off;
-  if (next === null || next.next.length === 0) return { right: wide - end, room: Math.min(has, end - from) };
-  const least = nextWide(next, 0, false), high = foes.filter((f) => f.intent.y - NEXT_IN.row - (f.asks === true ? NEXT_IN.asks : 0) < NEXT_IN.down).map((f) => f.intent.x);
-  for (const x of high.sort((a, b) => b - a)) {
-    if (x + NEXT_IN.half + least <= end) return { right: wide - end, room: Math.min(has, end - Math.max(from, x + NEXT_IN.half)) };
-    end = x - NEXT_IN.half;
-  }
-  return { right: wide - end, room: Math.min(has, end - from) };
-}
-
-/**
- * Who steps in once the room is cleared, at the stage's edge from the fight's first turn: a landing carries nothing on to
- * them, so she knows it before she spends a huge one on what stands now. Each kind of them by his picture with how many,
- * and what they do as they come; then, smaller and each lot behind its own line, who comes after those: how long the road
- * is. Their names are under the pointer. `room`: what it may take of the page's top beside the place's sign.
- */
-export function NextIn(props: { readonly line: NextLine; readonly style: CSSProperties; readonly room: number; readonly phone?: boolean }) {
-  const { next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes, nextComes } = props.line;
-  const phone = props.phone === true, look = NEXT[phone ? "phone" : "desk"];
-  const all = next.length > 1 || (next[0]?.n ?? 0) > 1 ? " between them" : "";
-  const comes = nextSays !== null ? `. ${nextSays}` : nextSwing > 0 ? `. They hit you for ${nextSwing}${all} as they come.` : nextDoes !== null || nextComes !== null ? "." : ", and they do nothing the turn they come.";
-  const now = nextDoes === null ? comes : `${comes} ${nextDoes.asks}`;
-  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${lotNames(next)}`, line: `${nextComes ?? "Clear the room and they step in."} Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(lotNames).join("; then ")}.`}` }));
-  if (next.length === 0) return null;
-  const first = meetsFirst(props.line), much = doesMuch(props.line);
-  const drawn = lotsIn(props.line, props.room, phone), rest = heads(nextThen.slice(drawn));
-  const beside: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 2 };
-  const lot = (l: Lot, size: number): ReactNode =>
-    l.map((x) => (
-      <span key={x.name} data-next-who={`${x.foe}:${x.n}`} style={beside}>
-        <FoeSign foe={x.foe} size={size} />
-        {x.n > 1 && x.n}
-      </span>
-    ));
-  return (
-    <span {...tip} {...attrs} data-next-in="" className="display" style={{ position: "absolute", display: "inline-flex", alignItems: "center", gap: look.gap, padding: `${phone ? 2 : 4}px ${look.sides / 2}px`, background: "var(--ink)", color: "var(--paper)", fontSize: phone ? PHONE.text : "var(--fs-md)", lineHeight: 1, whiteSpace: "nowrap", zIndex: "var(--z-live)", ...props.style }}>
-      <span style={{ ...beside, gap: look.gap / 2 }}>
-        <Glyph name="arrive" size={look.glyph} />
-        {lot(next, look.first)}
-      </span>
-      {first > 0 && (
-        <span data-next-hits={first} style={beside}>
-          <Glyph name={nextNoHit ? "health" : "hit"} size={look.glyph} />
-          {nextNoHit ? `−${first}` : first}
-        </span>
-      )}
-      {nextDoes !== null && (
-        // Dim while the line as it stands gives him nothing to do.
-        <span data-next-does={nextDoes.does} data-n={much} style={{ ...beside, opacity: nextDoes.n === 0 ? 0.45 : 1 }}>
-          <Glyph name={nextDoes.mark !== undefined ? markGlyph(nextDoes.mark) : nextDoes.kind === undefined ? DEED_GLYPH[nextDoes.does] : `no-${nextDoes.kind}`} size={look.glyph} />
-          {nextDoes.mark?.n ?? (much > 0 && much)}
-        </span>
-      )}
-      {nextThen.slice(0, drawn).map((l, i) => (
-        <span key={i} data-next-then="" style={{ ...beside, gap: look.gap / 2, paddingLeft: look.gap, borderLeft: "2px solid var(--game-iron-edge)", opacity: 0.85 }}>
-          {lot(l, look.then)}
-        </span>
-      ))}
-      {rest > 0 && <span data-next-rest={rest}>+{rest}</span>}
-    </span>
-  );
-}
 
 /** What the line says of it. */
 export const ultimateWords = (bar: LineView["bar"]): string => ultimatesOn(bar, ULTIMATE_AT).map((k) => ` Four ${KIND_NAME[k].many}: landed, that is an ${ULTIMATE}.`).join("");
