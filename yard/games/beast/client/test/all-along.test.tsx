@@ -12,9 +12,10 @@ import { game } from "../../content/index.ts";
 import { gameOf } from "../acts.ts";
 import { GREY_MAN, HIS_SIGN, comesInDark, darkAt } from "../all-along.ts";
 import { cues } from "../beats.tsx";
+import { lastCaseOf } from "../behind.ts";
 import { DRESS } from "../dress.tsx";
 import client from "../index.tsx";
-import type { BeastEvent, BeastState, Model, Shape } from "../shape.tsx";
+import type { BeastEvent, BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 import { ALL_ALONG, ROOM_ACTS } from "../skin/room-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import { sceneWith } from "../table.tsx";
@@ -25,7 +26,7 @@ function hisAct() {
     const state = newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE });
     delete state.run.map;
     const g = gameOf(state), map = ensureMap({ game: g, state, log: createLog(false) });
-    if (map.stops.some((s) => s.kind === "boss" && s.case === "beast_boss")) return { state, g, map };
+    if (lastCaseOf(g, client.engine.observe(state as BeastState) as BeastObs)?.id === "beast_boss") return { state, g, map };
   }
   throw new Error("no seed from 11 to 59 ends Act 1 on the Grey Man");
 }
