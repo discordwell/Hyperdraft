@@ -508,14 +508,18 @@ function bitten(cue: EventCue, at: At): readonly Beat[] {
   const uid = actorOf(act, cue.within.slice(0, -1), at), now: Beat = { beat: "hold", ms: 0 };
   return [now, ...pastNotch(e, [...biteIn(act).values()].reduce((n, x) => n + x, 0), at), ...answers(act, e, at), ...[...biteIn(act).keys()].flatMap((foe) => goesDown(cue, foe, at)), ...(uid === null || fallsIn(act, uid) ? [] : startsAct(act, uid, at))];
 }
+/** Whom a foe she threw a bone hits in her place, hit for hit (2026-12-24, Throw It a Bone). Empty for one who hits her. */
+const turnedOnto = (evs: readonly DelveEvent[], uid: number): readonly number[] =>
+  evs.flatMap((e, i) => (e.e !== "mech" || !isMech(e, COURSE, "turnsOn") || (e.about?.foe as unknown as number) !== uid ? [] : evs.slice(i + 1).flatMap((h) => (h.e === "hit" && h.target.unit === "enemy" ? [h.target.uid as unknown as number] : [])).slice(0, 1)));
 function strikesIn(act: Block<DelveEvent>, uid: number, at: At, struck?: number): readonly Beat[] {
   const who = foeFigure(uid);
   const evs = flat(act);
-  const hits = struck ?? overCourse(evs);
+  const onto = turnedOnto(evs, uid);
+  const hits = onto.length > 0 ? onto.length : (struck ?? overCourse(evs));
   const acts = evs.some((e) => !(e.e === "block" && e.delta <= 0) && !(e.e === "hp" && e.cause === "bleeding"));
   const d = actDef(uid, act, at), first = d?.id === GEODE_ID && oreLeft(at) > 0 ? Math.min(hits, oreLeft(at)) : hits;
   if (hits === 0 && !acts && !(d !== undefined && atRest(d, uid, at))) return [];
-  const blow = { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits: first, swing: swingOfDef(d), weight: weightOfDef(d) } as const;
+  const blow = { beat: "attack", who, at: onto.length > 0 ? [...new Set(onto)].map(foeFigure) : hits > 0 ? [HERO] : [], hits: first, swing: swingOfDef(d), weight: weightOfDef(d) } as const;
   const move = "level" in at && at.level === "off" ? undefined : bossMove(d, evs, uid, at);
   if (move === undefined) return [blow];
   const goes = STRIKES_NOBODY.get(move);
@@ -986,7 +990,9 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const uid = hit.target.uid;
       const d = standing(uid, at);
       const own: readonly Beat[] = d?.id !== TOR || ("level" in at && at.level === "off") ? [] : [{ beat: "own", move: TOR_SNAPS, who: foeFigure(uid), ms: 0 }];
-      return [...own, { beat: "attack", who: foeFigure(uid), at: [HERO], hits: 1, swing: d === undefined ? "bite" : swingOfDef(d), weight: weightOf(uid, cue, at) }];
+      // One she threw a bone snaps at the front foe.
+      const onto = turnedOnto(restOfFire(cue), uid)[0];
+      return [...own, { beat: "attack", who: foeFigure(uid), at: [onto === undefined ? HERO : foeFigure(onto)], hits: 1, swing: d === undefined ? "bite" : swingOfDef(d), weight: weightOf(uid, cue, at) }];
     }
     case "behind":
       return frontOf(e.n, cue);

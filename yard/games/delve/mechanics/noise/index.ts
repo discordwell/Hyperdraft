@@ -373,7 +373,7 @@ export function comesForward(es: EncSim): void {
   for (const x of n.told.filter((x) => called(es, x))) {
     n.told = n.told.filter((y) => y !== x);
     if (n.bone !== undefined) {
-      bringIn(es, n, x);
+      n.forward = { turn: es.enc.turn, uid: bringIn(es, n, x) };
       continue;
     }
     const boss = bossIn(es)!, says = () => `The ${arrivalView(es.game, es.run, x).name} steps in front of ${inSentence(enemyDef(es.game.content, boss.enemy).name)}: he has lost ${lostWords(noiseTuning(es.game))}.`;

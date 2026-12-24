@@ -768,6 +768,8 @@ export type Waiting = {
   readonly waited: WaitRoom | null;
   /** The boss it waits with, and the health of his at which it steps in front of him, should that come first (2026-12-23). */
   readonly low?: { readonly foe: number; readonly hp: number };
+  /** She has thrown him a bone (2026-12-24): what he hits the front foe for in her place, once he is in behind the others. */
+  readonly bone?: number;
 };
 
 /** A foe of a wave still to come and when it comes; `on`: the turn of one more that only Hard has here (content/second.ts), null for a fight's own. */
@@ -862,7 +864,8 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
       ...(a.on === null ? {} : { second: { turn: a.on, opens: joinerOpens(a.enemy) } }),
     };
   });
-  const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, turns: t.turns, from: "noise", waited: t.waited ?? null, ...(t.low === undefined ? {} : { low: t.low }) }));
+  const bone = (o.turn?.after.noise ?? noiseOf(o))?.bone;
+  const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, turns: t.turns, from: "noise", waited: t.waited ?? null, ...(t.low === undefined ? {} : { low: t.low }), ...(bone === undefined ? {} : { bone: t.hit * bone.times }) }));
   const all = [...waves, ...told];
   // Each foe the replay brought in that the page did not hold takes the first waiting figure of its kind with it.
   const v = m.view?.inner.encounter ?? null;
@@ -1120,7 +1123,9 @@ function blowSign(p: { readonly hits: number; readonly perHit: number; readonly 
   return { ...at, glyph: "hit", line: hitLine(p) };
 }
 
-const hitLine = (p: { readonly hits: number; readonly perHit: number }): string => (p.hits > 1 ? `It hits you ${p.hits} times for ${p.perHit}.` : `It hits you for ${p.perHit}.`);
+/** Whom a hit comes to, as a verb's object. */
+const struckBy = (p: { readonly flags?: readonly string[] }): string => (p.flags?.includes(TURNED) === true ? "the front foe" : "you");
+const hitLine = (p: { readonly hits: number; readonly perHit: number; readonly flags?: readonly string[] }): string => `It hits ${struckBy(p)} ${p.hits > 1 ? `${p.hits} times ` : ""}for ${p.perHit}.`;
 
 /**
  * One part of an intent as glyphs, each with what it does as a whole sentence whose subject is the foe ("It hits you for
@@ -1180,6 +1185,17 @@ export function bothSides(i: IntentView | null, course: Pick<CourseView, "behind
   };
 }
 
+/** The word on a hit that comes to the front foe in Wren's place (`turnedMove`). */
+const TURNED = "turned";
+/** How many times as hard a foe hits the front foe in Wren's place once the Work as laid is done (2026-12-24, Throw It a Bone); 0 for one who hits her. */
+export function turnedIn(o: DelveObs | null, uid: number): number {
+  const bone = (o?.turn?.after.noise ?? noiseOf(o))?.bone;
+  return bone?.foes.includes(uid) === true ? bone.times : 0;
+}
+/** The move of a foe who hits the front foe in Wren's place, `times` as hard: her walls and her back are nothing to it. The same move where `times` is 0. */
+export const turnedMove = (i: IntentView | null, times: number): IntentView | null =>
+  i === null || times === 0 ? i : { ...i, parts: i.parts.map((p) => (p.part === "hit" ? { ...p, perHit: p.perHit * times, flags: [...(p.flags ?? []).filter((f) => f !== "reach" && f !== "batter" && f !== BEHIND), TURNED] } : p)) };
+
 /** A foe's move while a card on the course as laid makes the walls meet every hit (`reachHeld`): none of its hits passes them. */
 export const metByWalls = (i: IntentView | null): IntentView | null => (i === null ? null : { ...i, parts: i.parts.map((p) => (p.part === "hit" && p.flags !== undefined ? { ...p, flags: p.flags.filter((f) => f !== "reach") } : p)) });
 
@@ -1200,7 +1216,7 @@ function deedOf(p: PartView): readonly [verb: string, rest: string] | null {
     case "hit": {
       const times = p.hits > 1 ? `${p.hits} times ` : "", has = (f: string): boolean => p.flags?.includes(f) === true;
       if (has(BEHIND)) return ["hits you", `${times}from behind for ${p.perHit} more`];
-      return ["hits you", `${times}${has("reach") ? "past your walls " : ""}for ${p.perHit}${has("stretch") ? " along your longest unbroken stretch" : ""}${has("batter") ? ", walls twice as hard" : ""}`];
+      return [`hits ${struckBy(p)}`, `${times}${has("reach") ? "past your walls " : ""}for ${p.perHit}${has("stretch") ? " along your longest unbroken stretch" : ""}${has("batter") ? ", walls twice as hard" : ""}`];
     }
     case "block":
       return p.to === "self" ? ["gains", `${p.amount} Guard`] : [`gives ${p.to !== "named" ? "the foe beside it" : /^The /.test(p.name) ? lowerFirst(p.name) : `each ${p.name}`}`, `${p.amount} Guard`];
@@ -2689,7 +2705,7 @@ export function firingAt(m: Pick<Model, "obs" | "shown" | "view">): number | nul
  * Who a Work's noise wakes; `ahead`, the boss he goes on to wait with, where that Work ends the fight first, and `joins`,
  * what he makes of one who waits there already; `held`, a braced door keeps him out until the next turn starts.
  */
-export type Wakes = NonNullable<NoiseView["next"]> & { readonly ahead: string | null; readonly joins: Heavier | null; readonly held: boolean };
+export type Wakes = NonNullable<NoiseView["next"]> & { readonly ahead: string | null; readonly joins: Heavier | null; readonly held: boolean; /** She has thrown him a bone: how many times as hard he hits the front foe in her place. */ readonly bone?: number };
 
 /**
  * Who the Work as laid wakes, or null where it wakes nobody. A Work that ends the fight wakes him for the act's boss
@@ -2700,7 +2716,7 @@ export function wakesOf(after: Pick<Outcome, "won" | "noise"> | null | undefined
   const n = after?.noise ?? null;
   const woke = n?.woke ?? null;
   if (n === null || woke === null || (after!.won && n.ahead === null)) return null;
-  return { ...woke, ahead: after!.won ? n.ahead : null, joins: after!.won ? (n.joins.at(-1) ?? null) : null, held: !after!.won && n.owed !== null };
+  return { ...woke, ahead: after!.won ? n.ahead : null, joins: after!.won ? (n.joins.at(-1) ?? null) : null, held: !after!.won && n.owed !== null, ...(n.bone === undefined ? {} : { bone: n.bone.times }) };
 }
 
 /**
@@ -2711,11 +2727,11 @@ export const aheadWords = (boss: string, joins: Heavier | null, as = ""): string
 
 const TIMES_OVER = ["", "once", "twice", "three times"];
 /** What the Work as laid wakes, in words, over who is waking. `waves`: how often over the dark hears it, and `more`: the health they give him past the one that wakes him. */
-export const wakeWords = (w: Pick<Wakes, "name" | "hp" | "ahead" | "joins" | "held">, { waves, more }: { readonly waves: number; readonly more: number } = { waves: 1, more: 0 }): { readonly title: string; readonly line: string } => ({
+export const wakeWords = (w: Pick<Wakes, "name" | "hp" | "ahead" | "joins" | "held"> & Partial<Pick<Wakes, "hit" | "bone">>, { waves, more }: { readonly waves: number; readonly more: number } = { waves: 1, more: 0 }): { readonly title: string; readonly line: string } => ({
   title: "This Work wakes it",
   // "One of the King's Folk", never "a King's Folk" (noise/index.ts `oneOf`; ask T4-pack-names).
   // 2026-12-22 (a first player dug six ore in one Work, his number went from 16 to 21, and nothing on the page said why).
-  line: `${more > 0 ? `Heard ${TIMES_OVER[waves] ?? `${waves} times`} over: it wakes with ${more} more health. ` : ""}${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so it goes on ahead${aheadWords(w.ahead, w.joins)}` : w.held ? "is awake, and your door holds it until next turn. It strikes the turn after." : "comes in as the Work ends, and strikes next turn."}`,
+  line: `${more > 0 ? `Heard ${TIMES_OVER[waves] ?? `${waves} times`} over: it wakes with ${more} more health. ` : ""}${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so it goes on ahead${aheadWords(w.ahead, w.joins)}` : w.held ? `is awake, and your door holds it until next turn. It ${w.bone === undefined ? "strikes" : `hits the front foe${w.hit === undefined ? "" : ` for ${w.hit * w.bone}`}`} the turn after.` : w.bone === undefined ? "comes in as the Work ends, and strikes next turn." : `comes in behind the others as the Work ends, and hits the front foe${w.hit === undefined ? "" : ` for ${w.hit * w.bone}`} from next turn.`}`,
 });
 
 /** The card laid on the seam's face that will stand there and cover it, or null (synthesis 2.9, promise 19). */
