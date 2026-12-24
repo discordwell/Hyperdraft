@@ -237,13 +237,25 @@ When the plates are what brings it down, both say **Down it goes**.
   small. Or ride: pay the eight, keep them, and land them next turn with whatever they have grown to, if the hand has not gone
   past twelve by then. And a number still: the trick that makes it one o'clock takes eleven off the multiplier, and eleven off
   what the turn costs.
-- **Why both halves** (tried on 24 December, by hand on three decks and by count on 18 of Hard, each with a look ahead at the
-  turns to come). As it was built, the hour cost the same on both ends and said nothing about which. *A landing shakes the
-  hand to one before it strikes*, alone: on turn 2 it is LAND for 15 decks of 18, and landing every turn is safe and long.
-  *The hour lands with her*, alone: it is RIDE for 13 of 18, then the one great landing; its end is what it would be with no
-  clock there. Both, with the strike before the drop: turn 1 is LAND for 7 and RIDE for 11, turn 2 for 6 and 11, turn 3 for 3
-  and 9 with 5 felled. One habit all fight long (land each turn, each second, only to fell it) loses 17 health where choosing
-  loses 13, and choosing is better in 15 of the 18.
+- **Why both halves** (24 December, by hand on three decks, then by count on 18 of Hard). As it was built, the hour cost the
+  same on both ends and said nothing about which. Five ways were counted, each at two to four healths; these are the ones nearest
+  to each other in cost. *Everything* plays every trick and takes the quickest end; *the end* chooses LAND or RIDE ON
+  by what they cost, looking ahead; *both* chooses the number of tricks too.
+
+  | Rule | Health | Everything | The end | Both | Turn 2, of 18: LAND, RIDE ON, felled |
+  |---|---|---|---|---|---|
+  | as it was | 600 | 17.7 | 17.7 | 11.4 | 4, 13, 1 |
+  | (a) a landing drops the hand to one, then it strikes | 960 | 15.4 | 12.2 | 12.2 | **16**, 2, 0 |
+  | the same, but it strikes first | 780 | 17.1 | 17.2 | 16.3 | 4, 14, 0 |
+  | (b) the hour is in her multiplier, the hand stays | 1,200 | 17.9 | 17.9 | 13.8 | 5, 12, 1 |
+  | **kept: (b), and it strikes, then a landing drops the hand** | 1,080 | 13.9 | 13.4 | 11.6 | 5, 12, 1 |
+  | (a) and (b) | 1,200 | 11.3 | 8.6 | 6.9 | **16**, 1, 1 |
+
+  **By what choosing gains, the kept one isn't first:** 2.3 health, where (a) gains 3.2, (b) 4.1 and the old rule 6.2. It was
+  kept for the rest. With (a) turn 2 is LAND for nearly every deck, and the fight is 6 turns long. With (b), as before, the
+  end costs the same either way, so all of the gain is in playing fewer tricks. In the kept one the two ends differ, though in health
+  only by about a half: what they differ in is how big the landing is and where the next turn begins. One end all fight long (each
+  turn, each second, only to fell it) loses 25, 17 and 23 there, and choosing 11.6.
 - **Turn 1 costs nothing.** Tried both ways by hand with three decks of Act 1's end: struck from turn 1 it took 3 to 5
   health for an ordinary first hand, and nothing to do about it but play fewer tricks. That is a fee. Left alone, turn 1 is
   where the hand is set: it stands at 3 to 5 as turn 2 begins, and that is already the question.
@@ -261,21 +273,23 @@ When the plates are what brings it down, both say **Down it goes**.
   goes, with a blow's number and its sound, as it reaches her.
 - **Its end:** it goes over like a tree, its hand running, and lies there with its face dark. On the page after, a print of
   her riding over it out through the gate hangs beside its name.
-- **There:** 600 health on Hard, the hour through Block. On Regular 281 and half the hour, rounded up.
-- **To make it harder or easier:** its health, which is how many strikes there are; on Hard only up to 600, since the landing
-  that fells it is as a rule far bigger than what it has left.
+- **There:** 1,149 health on Hard, 747 on Regular; the hour through Block, on Regular half of it, rounded up. It had 600 and
+  281 while the hour did nothing for her: with the hour in her multiplier the same 600 cost a good deck 3.
+- **To make it harder or easier:** its health, which is how many strikes there are.
 
-Counted as built, by the careful player, each deck against the Pay Wagon as well (health it cost; none of these runs ended):
+Counted by the careful player from the same doors as before (health it cost; none of these runs ended). What it has now lies
+between the two on Hard, and a little over the second on Regular; it was not counted again:
 
-| Decks at the door | Town Clock | Turns | Pay Wagon | Turns |
-|---|---|---|---|---|
-| Hard, 12 of the careful player's own | 11.4 (4 to 25, half of them 8 or less) | 3.3 | 3.9 | 2.8 |
-| Hard, 6 of cards taken at random | 9 | 3.3 | 0 | 2.8 |
-| Regular, 12 of a newcomer's | 10 (0 to 29) | 4.5 | 0.6 | 2.4 |
+| Decks at the door | As it was | Turns | Now, with | Cost | Turns |
+|---|---|---|---|---|---|
+| Hard, 12 of the careful player's own | 11.4 (4 to 25) | 3.3 | 1,080 health | 10.1 (0 to 22, the middle 8) | 3.5 |
+| | | | 1,260 | 13.7 (4 to 29, the middle 10) | 3.8 |
+| Hard, 6 of cards taken at random | 9 | 3.3 | 1,080 | 7.5 (6 gained to 17 lost) | 3.7 |
+| | | | 1,260 | 8.7 (6 gained to 21 lost) | 4.2 |
+| Regular, 12 of a newcomer's | 10 (0 to 29) | 4.5 | 506 | 5.8 (0 to 13, the middle 5) | 3.9 |
+| | | | 703 | 8.8 (0 to 20, the middle 6) | 5 |
 
-- With 520 health it cost the first twelve 9.9, with 680 no more than with 600. On Regular 390 was too much: three of the
-  twelve ended there, one of them after ten turns. A small deck is hurt by the turns, not by the hour, so its share on Regular
-  is less than the other bosses' (`GENTLER`, `content/level.ts`).
+- She lands twice on Hard in a fight of four turns, and four times on Regular in one of five.
 - Block is worth nothing here but for riding on: the decks that pay the Wagon least pay the Clock most.
 
 ## 2. Suet the Cook (`a2-boss`): built
