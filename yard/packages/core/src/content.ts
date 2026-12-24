@@ -715,7 +715,16 @@ export type PayWay = { readonly when: readonly Condition[]; readonly says: strin
   /** Its gold is counted from the room as the case closes (a pot, a bet that shrinks): no less and no more than `gold`, which is what the lead says. */
   readonly counts?: Amount;
   /** Its gold was in your hand as you took the lead (a kind of lead's own way, `JobDef`), and the case pays none as it closes. */
-  readonly upFront?: true };
+  readonly upFront?: true;
+  /** The way as a picture and a number, for a screen that says it so. */
+  readonly mark?: WayMark };
+
+/**
+ * A way of ending a case that a thing and a number say whole: by turn 4 is the clock and at most 4, a boat at 4 or less
+ * the boat and at most 4. `pic` is named as on the sign of a case's odd rule. A way that they do not say has none, and is
+ * named in words.
+ */
+export type WayMark = { readonly pic: string } & ({ readonly atMost: number } | { readonly atLeast: number } | { readonly just: number });
 
 /** The ordinary cases a run has closed by beating everybody (RunState `byFists`), counted as at least and at most so many. */
 export type Grudges = { readonly atLeast: number; readonly atMost: number };

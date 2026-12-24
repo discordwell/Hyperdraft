@@ -34,6 +34,7 @@ export const cartRule: RoomRule = {
   observe: (es, s) => {
     const { aboard } = numbers(es);
     if (!driving(es)) return { short: "The cart has stopped", sign: { off: true } };
-    return { left: { n: aboard - offOf(s), of: aboard } };
+    const n = aboard - offOf(s);
+    return { left: { n, of: aboard, says: n === 0 ? "Nobody is left on his cart" : `${n} still on his cart` } };
   },
 };

@@ -5,7 +5,7 @@
 import type { PayingView } from "@yard/core";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Fact, Given, JobStamp, PayCoin, sentence } from "../run/parts.tsx";
+import { Fact, Given, JobStamp, PayCoin, PayMark, owesTip, sentence } from "../run/parts.tsx";
 import { PAYS } from "../shared/layout/encounter.ts";
 import { Strike } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -15,16 +15,17 @@ import { chipBox, faceBox, speakerHead } from "./LineBubble.tsx";
 import type { EncounterModel } from "./model.ts";
 import { thingsOf, waysListed } from "./pays.ts";
 
-/** What one way of ending the case pays, as symbols. */
-function Pay(props: { readonly pay: PayingView; readonly size: number }) {
-  const { pay, size } = props;
+/** What one way of ending the case pays, as symbols, and before it how it comes about, where a thing and a number say that. */
+function Pay(props: { readonly pay: PayingView; readonly size: number; /** The turn it is. */ readonly turn: number }) {
+  const { pay, size, turn } = props;
   const nothing = pay.goldRange === undefined && pay.gold === 0 && !pay.card && !pay.relic && pay.owes === undefined && pay.gives === undefined;
   return (
     <>
+      <PayMark pay={pay} size={size} turn={turn} focusable={false} />
       <PayCoin pay={pay} size={size} focusable={false} />
       {pay.relic && <Fact sym="relic" size={size} focusable={false} tip={{ title: "A relic", line: "Yours as the case closes." }} />}
       {pay.card && <Fact sym="gift" size={size} {...(pay.picks === undefined ? {} : { n: pay.picks })} focusable={false} tip={{ title: pay.picks === undefined ? "A card" : `${pay.picks} cards`, line: `Pick ${pay.picks ?? "a card"}${pay.picks === undefined ? " for your deck" : " of the cards offered"} when the case closes.` }} />}
-      {pay.owes !== undefined && <Fact sym="owed" size={size} focusable={false} tip={{ title: "A favor", line: `${pay.owes} owes you one.` }} />}
+      {pay.owes !== undefined && <Fact sym="owed" size={size} focusable={false} tip={owesTip(pay)} />}
       {pay.gives?.map((g) => (
         <Given key={g} said={g} size={size} />
       ))}
@@ -109,7 +110,7 @@ export function PaysList(props: { readonly m: EncounterModel; readonly under: bo
       )}
       {paying?.ways.map((w) => (
         <Row key={w.says} words={{ page: "t:case", title: w.says ?? "What it pays", line: `Pays ${w.text}.` }} state={paying.byDeed === true ? "open" : w === paying.now || w.says === paying.now.says ? "now" : "not"} reduced={reduced}>
-          <Pay pay={w} size={size} />
+          <Pay pay={w} size={size} turn={m.enc.turn} />
         </Row>
       ))}
     </div>
@@ -139,7 +140,7 @@ export function PaysNow(props: { readonly m: EncounterModel; readonly reduced: b
   return (
     <span data-region="pays-now" style={{ display: "contents" }}>
       <Row words={{ page: "t:case", title: `It would pay ${paying.now.text} now`, line: paying.ways.length > 1 ? paying.ways.map((w) => `${w.says}: ${w.text}.`).join(" ") : "" }} state="now" reduced={reduced}>
-        <Pay pay={now} size={Math.max(16, 22 * m.layout.u)} />
+        <Pay pay={now} size={Math.max(16, 22 * m.layout.u)} turn={m.enc.turn} />
       </Row>
     </span>
   );

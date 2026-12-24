@@ -57,8 +57,8 @@ export const tooHeavy: Fight = {
     // You throw it across, or it goes down: nobody gets there by beating two men on a crate.
     shut: true,
     pays: [
-      { when: [{ cond: "compare", of: weight, atLeast: LIGHT + 1 }], says: "Across", gold: { min: 10, max: 16 }, card: false, gives: [{ grant: "deck", does: "remove", n: 1 }] },
-      { when: [], says: `Across, at ${LIGHT} or less`, gold: { min: 10, max: 16 }, card: false, gives: [{ grant: "deck", does: "remove", n: 1 }], owes: CAPTAIN_TOOMEY },
+      { when: [{ cond: "compare", of: weight, atLeast: LIGHT + 1 }], says: "Across", mark: { pic: "boat", atLeast: LIGHT + 1 }, gold: { min: 10, max: 16 }, card: false, gives: [{ grant: "deck", does: "remove", n: 1 }] },
+      { when: [], says: `Across, the boat at ${LIGHT} or less`, mark: { pic: "boat", atMost: LIGHT }, gold: { min: 10, max: 16 }, card: false, gives: [{ grant: "deck", does: "remove", n: 1 }], owes: CAPTAIN_TOOMEY },
     ],
   },
   enemies: [sitter],

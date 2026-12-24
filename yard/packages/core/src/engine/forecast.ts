@@ -200,6 +200,8 @@ export type TurnForecast = {
   readonly kept: readonly CardUid[];
   /** Rules 13, 77: the HP your Bleeding takes as your next turn starts, after the enemy turn (0 when the encounter ends first). */
   readonly bleedNext: number;
+  /** Rules 60 to 62: the boxes filled on the rival's meter as your next turn begins, or as the case ended if it does first; null with no meter. */
+  readonly meter: number | null;
 };
 
 /** What to end the turn with on the copy, and an ear on its events (plan.ts reads the spend's landing there). */
@@ -284,6 +286,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   let closes = false;
   let bleedNext = 0;
   let lost = 0;
+  let meter = es.enc.progress.meter?.filled ?? null;
   const then: Record<EnemyUid, FoeThen> = {};
   const standing = (at: EncSim, who: ReadonlySet<EnemyUid>): void => {
     for (const e of at.enc.enemies) if (who.has(e.uid)) then[e.uid] = { hp: e.hp, block: e.block };
@@ -454,6 +457,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
       arrivals.set(e.uid, { ...now({ actor: "enemy", uid: e.uid }, unknown ? null : move, true), at: later!, arrival: { origin: e.origin, from: brought.get(e.uid) ?? null }, unknown });
     }
     lost = es.run.hp + spare - sim.run.hp;
+    meter = sim.enc.progress.meter?.filled ?? null;
     // One who fell in the enemy turn may stand again as your turn opens (Harrow's Around the Block), and one who came in
     // may be gone by then.
     const everyone = new Set([...onBoard, ...ended.enemies.map((e) => e.uid)]);
@@ -515,6 +519,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     closes,
     kept,
     bleedNext,
+    meter,
   };
   return { told, fell };
 }

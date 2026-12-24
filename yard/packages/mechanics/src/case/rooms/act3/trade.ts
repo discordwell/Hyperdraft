@@ -4,7 +4,7 @@
 import type { EnemyId } from "@yard/core";
 import { tradedHealth } from "@yard/core";
 import { roomOf } from "../rule.ts";
-import type { RoomRule } from "../rule.ts";
+import type { Left, RoomRule } from "../rule.ts";
 
 /** How much of the difference counts with so many turns' ends still to come before the trade: the case may be closed first. */
 const COUNTS = [0.8, 0.5, 0.3];
@@ -16,7 +16,9 @@ export const tradeRule: RoomRule = {
   // How many of your turns still end before it, the one it comes at the end of counted.
   observe: (es) => {
     const { every } = roomOf(es).rule as unknown as Data;
-    return { sign: { n: every - ((es.enc.turn - 1) % every) } };
+    const n = every - ((es.enc.turn - 1) % every);
+    const left: Left = { n, of: every, says: n === 1 ? "You change places as this turn ends" : `${n} turns until you change places, this one counted` };
+    return { left };
   },
   value: (es) => {
     const { who, every } = roomOf(es).rule as unknown as Data;

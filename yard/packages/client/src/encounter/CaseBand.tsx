@@ -14,7 +14,7 @@
 // frame with its pay drawn inside it, and the rival's track is drawn red, with
 // the runner's face on it and what it costs at its end.
 
-import type { CardSymbol, SpendLanding } from "@yard/core";
+import type { CardSymbol, EndTurnPlan } from "@yard/core";
 import { SYMBOLS } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
@@ -46,13 +46,13 @@ import { FoundSlip, foundSoFar, strip } from "./Found.tsx";
  * `rewrites`: the steps a coming move rewrites, each with how many more symbols it will take (its tile wears a dashed
  * pencil and the count; screen look 3, defect 9) and the symbol that stops him who does it; next turn's in grey.
  */
-export function CaseBand(props: { readonly m: EncounterModel; readonly preview: SpendLanding | null; readonly reduced?: boolean; readonly rewrites?: ReadonlyMap<string, ComingRewrite> }) {
+export function CaseBand(props: { readonly m: EncounterModel; readonly preview: EndTurnPlan | null; readonly reduced?: boolean; readonly rewrites?: ReadonlyMap<string, ComingRewrite> }) {
   const store = useStore();
   const fx = fxOf(store);
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const { enc, pv, layout, obs } = props.m;
   const kase = store.game.content.cases[enc.case.id];
-  const band = bandOf(enc, { fights: kase?.tier === "normal" && kase.shut !== true, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
+  const band = bandOf(enc, { fights: kase?.tier === "normal" && kase.shut !== true, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview?.landing ?? null, meterNext: props.preview?.meter ?? null, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
   return (
     <>
       {/* The strip the panel and its tabs stand in: no drawing of its own (the band stands on the picture). */}

@@ -44,7 +44,7 @@ const kinds: readonly JobDef[] = [
   },
   {
     id: RUSH_JOB, name: "Rush Job", says: "",
-    pays: TIER.map((g, i) => [way(`Closed by turn ${TRAIN[i]!}`, range(g), { when: [byTurn(TRAIN[i]!)], ...twoPicks }), way("Later", 10)]),
+    pays: TIER.map((g, i) => [way(`Closed by turn ${TRAIN[i]!}`, range(g), { when: [byTurn(TRAIN[i]!)], ...twoPicks, mark: { pic: "clock", atMost: TRAIN[i]! } }), way("Later", 10, { mark: { pic: "clock", atLeast: TRAIN[i]! + 1 } })]),
   },
   {
     id: NEIGHBOR, name: "Neighbor's Trouble", says: "There is one man more in there than usual.", more: 1,

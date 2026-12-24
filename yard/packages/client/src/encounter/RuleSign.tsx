@@ -26,6 +26,8 @@ export function signWords(m: EncounterModel): TipWords | null {
   const says = viewOf(m)?.says;
   if (says === undefined || (says.sign.off === true && says.short === "")) return null;
   const pot = potNow(m);
+  // Where the number counts what is left, it is said first what it counts, and the rule after it.
+  if (says.count !== undefined) return { page: "t:odd-rule", title: says.count, line: says.news === true ? `${says.short}. ${says.line}` : says.line };
   const title = pot !== null ? `He has ${pot.number}, you hold ${pot.yours}` : says.short === "" ? "The odd rule here" : says.short;
   return { page: "t:odd-rule", title, line: says.line };
 }

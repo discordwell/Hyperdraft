@@ -14,7 +14,7 @@ import { EVERYTHING, STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
-import { STATUS_SYMBOL, SYMBOL_PAGE, mechHarms, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
+import { STATUS_SYMBOL, SYMBOL_PAGE, grantMark, mechHarms, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 
 export type { TipWords };
 
@@ -167,6 +167,8 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
   if (i.hesitate) return [{ family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: words("hesitate"), hit: null }];
   const none = i.nothing !== null;
   const out: Chip[] = [];
+  /** Who would come, by name, where nobody more of them can. */
+  let nobody: string[] | null = null;
   const parts = i.parts;
   for (let k = 0; k < parts.length; k++) {
     const p = parts[k]!;
@@ -214,7 +216,10 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       case "call": {
         const count = p.arrivals.reduce((n, a) => n + a.count, 0);
         // Nobody comes, so nobody is announced: with nothing else in the move, he is shown doing nothing.
-        if (count === 0) break;
+        if (count === 0) {
+          nobody ??= p.arrivals.map((a) => a.said.replace(/^0 /, ""));
+          break;
+        }
         const names = and(p.arrivals.filter((a) => a.count > 0).map((a) => a.said));
         out.push({ ...plain("board", howMany(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: words("arrive", { names }).line }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
         break;
@@ -300,7 +305,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push(plain("case", p.gold === null ? null : `+${p.gold}`, { title: i.name, line: p.gold === null ? words("tip").line : words("coin", { n: p.gold }).title }));
         break;
       case "reward":
-        out.push(plain("case", p.grant.grant === "gold" ? `+${p.grant.amount}` : null, { title: i.name, line: p.grant.grant === "gold" ? words("coin", { n: p.grant.amount }).title : `${p.says}.` }));
+        out.push(plain("case", p.grant.grant === "gold" ? `+${p.grant.amount}` : grantMark(p.grant).n, { title: i.name, line: p.grant.grant === "gold" ? words("coin", { n: p.grant.amount }).title : `${p.says}.` }));
         break;
       case "mend":
         out.push({ ...plain("self", `+${p.amount}`, { title: `${i.name} · mends ${p.amount}`, line: p.who === "self" ? `Gets back ${p.amount} health.` : `Gives ${p.name} back ${p.amount} health.` }), faces: p.who === "self" ? [] : [p.who] });
@@ -317,6 +322,11 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
   for (const p of i.stopped ?? []) {
     if (p.part !== "junk") continue;
     out.push({ family: "none", sym: partSymbol(p), times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: `${i.name} · No ${p.name}`, line: `Your Block stops the blow, so no ${p.name} goes ${junkGoes(p)}.`, page: `c:${p.card}` }, hit: null });
+  }
+  // He calls, and as many as may come are here. Regression (2026-12-24): one just in, or a move of the turn after, has no
+  // `nothing`, so the Masked Guest's call was a clock that said "Ring for the Staff: no Lamplighters arrive."
+  if (out.length === 0 && nobody !== null && i.nothing === null) {
+    return [{ family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: i.name, line: `It does nothing now: no more ${orList(nobody)} can come.`, page: "t:intent" }, hit: null }];
   }
   // Nothing lands this turn: a coming action by its clock, or one that does nothing now struck out (rule 155).
   if (out.length === 0) out.push(i.nothing === null ? comingChip(i) : { family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: i.name, line: nothingLine(i), page: "t:intent" }, hit: null });

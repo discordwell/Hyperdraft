@@ -27,7 +27,7 @@ const line = (key: string, name: string, n: number, accepts: [Sym, ...Sym[]], on
 export const nightExchange: Fight = {
   kase: {
     id: NIGHT_EXCHANGE, name: "The Night Exchange", act: 2, tier: "normal", street: false,
-    mech: says(`Three lines light each turn. Fill one to take the call. From turn 2, each one you leave ringing hits you for ${LOUD}.`, `${LOUD} for each line left ringing`, { pic: "telephone", n: LOUD }, {
+    mech: says(`Three lines light each turn. Fill one to take the call. From turn 2, each one you leave ringing hits you for ${LOUD}.`, `${LOUD} for each line left ringing`, { pic: "clock" }, {
       rule: {
         id: "lines",
         rings: { [CROWN_HILL_1]: RANG_MIDPOINT, [CROWN_HILL_2]: RANG_BOSS },

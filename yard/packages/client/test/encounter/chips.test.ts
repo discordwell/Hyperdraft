@@ -47,6 +47,15 @@ function chipsOf(e: EncounterView, name: string, nth = 0): Chip[] {
 /** What a chip draws, as a player reads it: family, glyph, "2×", number, riders, the by-then mark, faces. */
 const look = (c: Chip) => ({ family: c.family, sym: c.sym, times: c.times, n: c.n, riders: c.riders.map((r) => `${r.status} ${r.stacks}`), byThen: c.byThen, faces: c.faces });
 
+// Regression (a reader of every sign, 2026-12-24): a call that brings nobody, on one just in or for the turn after, was
+// drawn as a clock whose words were the engine's own, "Ring for the Staff: no Lamplighters arrive."
+it("shows a call nobody can answer as doing nothing, and says who cannot come", () => {
+  const none = { exposed: 0, shaken: 0, bleeding: 0, grit: 0 };
+  const call = { action: "ring" as IntentView["action"], name: "Ring for the Staff", text: "Ring for the Staff: no Lamplighters arrive", hesitate: false, nothing: null, parts: [{ part: "arrives", arrivals: [{ enemy: "lamplighter", name: "Lamplighter", count: 0, said: "0 Lamplighters" }] }] } as unknown as IntentView;
+  const chips = intentChips(call, { actor: none, you: none, meter: null, steps: [] } as unknown as Parameters<typeof intentChips>[1]);
+  expect(chips.map((c) => [c.sym, c.nothing, c.tip.title, c.tip.line])).toEqual([["hesitate", true, "Ring for the Staff", "It does nothing now: no more Lamplighters can come."]]);
+});
+
 describe("an intent's chips", () => {
   it("draws the Peacoat's two swings as 2×n, the Goon's Grab with its Exposed riding, and the next Goon's Punch marked by then", () => {
     const e = elite();

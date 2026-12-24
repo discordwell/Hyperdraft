@@ -42,6 +42,18 @@ export function picturesOf(markup: string): Stands[] {
   return out;
 }
 
+/** Whatever is pressed or explains itself: every button and every anchor of a tooltip, itself the last of `up`. */
+export function pressedOf(markup: string): Stands[] {
+  const out: Stands[] = [];
+  walk(markup, { tag: (t, up) => {
+    if ((t.name === "button" || t.attrs["data-tip"] !== undefined) && shown([...up, t])) out.push({ text: t.attrs["aria-label"] ?? t.name, up: [...up, t] });
+  } });
+  return out;
+}
+
+/** Whether a pointer gets through to it, by the styles written on it and on what it stands in: the innermost that says either way. */
+export const reached = (s: Stands): boolean => s.up.map((t) => /pointer-events: ?(\w+)/.exec(t.attrs["style"] ?? "")?.[1]).findLast((v) => v !== undefined) !== "none";
+
 /** Whether one of the elements round it is of this class, or carries this attribute (with this value). */
 export const inClass = (s: Stands, ...names: readonly string[]): boolean => s.up.some((t) => (t.attrs["class"] ?? "").split(" ").some((c) => names.includes(c)));
 export const inAttr = (s: Stands, name: string, value?: string): boolean => s.up.some((t) => t.attrs[name] !== undefined && (value === undefined || t.attrs[name] === value));

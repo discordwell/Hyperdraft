@@ -28,7 +28,8 @@ export const dance: Fight = {
   case: {
     id: CASE, name: "The Eleventh Day of the Dance", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`The band calls a symbol, and it counts twice this turn. Cards you don't use stay in your hand, and he hits you ${EACH} harder for each one.`, `${EACH} harder for each card you hold`, { pic: "note", n: `+${EACH}` }, { rule: { id: "the_tune" } }),
+    // The sign wears his ruler, for the +3 is on his blow. The note is the band's own: its tune, that counts twice.
+    mech: says(`The band calls a symbol, and it counts twice this turn. Cards you don't use stay in your hand, and he hits you ${EACH} harder for each one.`, `${EACH} harder for each card you hold`, { pic: "club", n: `+${EACH}` }, { rule: { id: "the_tune" } }),
     place: { plate: "bg/case/the_eleventh_day_of_the_dance", mirror: false, ways: [] },
     opening: null,
     people: [{ who: EDDIE, at: 0.5 }],
