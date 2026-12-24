@@ -206,7 +206,7 @@ function scenes(): readonly { readonly name: string; readonly state: GameState; 
     { name: "the first turn", state: first },
     { name: "a short cage", state: short },
     { name: "after a burst", state: burst },
-    { name: "Hype, the big noise and a dare", state: shown },
+    { name: "Hype, this turn's Loud and a dare", state: shown },
     { name: "Last One In held", state: picked, card: kindId("last_one") as string },
     { name: "Starstruck and Spooked", state: marked },
   ];
@@ -320,7 +320,7 @@ describe("the cage's parts on a fight", () => {
     expect(t.dare.open[0]).toMatchObject({ now: "open", pays: 10, forfeit: 7, clean: { perHead: 0 } });
     expect(markup).not.toContain(`data-value-of="${VALUE.dareBet(0)}"`);
     const chip = walk(markup).elements.find((a) => a["data-dare"] === "0")!;
-    expect(chip["data-tip"]).toBe("Dare: the next door shuts with no extra push");
+    expect(chip["data-tip"]).toBe("Dare: the next door shuts on a calm cage");
     expect(chip["data-tip-line"]).toMatch(/^If it does, you get 10 prize money\. If it doesn't, you lose 7 health/);
     for (const tier of [0, 1]) expect([betOf(null, { card: kindId("dont_flinch"), tier }), cardNumbers(null, { card: kindId("dont_flinch"), tier })[0]]).toEqual([null, { glyph: "dare", n: null }]);
   });
@@ -548,13 +548,13 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     }
   });
 
-  it("draw every count the turn holds: a thing's panic past its nerve, as its run past the strip, Cornered, Hype and the big noise", () => {
+  it("draw every count the turn holds: a thing's panic past its nerve, as its run past the strip, Cornered, Hype and this turn's Loud", () => {
     const seen = { panic: 0, out: 0, hype: 0, noise: 0 };
     for (const s of all) {
       const { markup, t } = parts(s.state, s.card === undefined ? {} : { card: s.card });
       const drawn = drawnOf(markup);
       if (t.cage.hype !== null) (seen.hype++, expect(drawn.get(VALUE.hype), `${s.name}: Hype`).toBe(t.cage.hype));
-      if (t.cage.noise !== null) (seen.noise++, expect(drawn.get(VALUE.noise), `${s.name}: the big noise`).toBe(t.cage.noise));
+      if (t.cage.noise !== null) (seen.noise++, expect(drawn.get(VALUE.noise), `${s.name}: this turn's Loud`).toBe(t.cage.noise));
       for (const x of t.cage.things) {
         const f = thingFigure(x.uid);
         if (x.panic > 0) {

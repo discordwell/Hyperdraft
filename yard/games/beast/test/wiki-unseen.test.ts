@@ -24,10 +24,10 @@ const COUNT: Readonly<Record<string, string>> = {
   panic: "cage.panic",
   push: "cage.push",
   bars: "cage.bars",
-  // Hype and the big noise are shown only while a card that reads them is in hand (sim share.ts `gatedRoles`), so the
+  // Hype and the turn's Loud are shown only while a card that reads them is in hand (sim share.ts `gatedRoles`), so the
   // cage's own state is read for them.
   hype: "raw.hype",
-  "big-noise": "raw.noise",
+  loud: "raw.noise",
   "creeped-out": "cage.creeped",
   "special-guest": "cage.guest",
   "used-up": "cage.used",
@@ -255,12 +255,12 @@ const PLAYS: Readonly<Record<string, Play>> = {
     const s = at(fight(["house", "duck"], tr), (es, c, [a]) => cageIt(es, c, a!));
     return readOf(play(s, "house", thingsOf(s)[2]!));
   }),
-  // Feedback Loop: the big noise carries into the next turn.
-  "trophy:feedback_loop:big-noise": trophy("feedback_loop", (tr) => {
+  // Feedback Loop: the turn's Loud carries into the next.
+  "trophy:feedback_loop:loud": trophy("feedback_loop", (tr) => {
     const s = fight(["house", "duck"], tr);
     return readOf(endTurn(play(s, "house", thingsOf(s)[2]!), "press").next);
   }),
-  // The Echo Chamber: half the big noise carries into the next turn.
+  // The Echo Chamber: half the turn's Loud carries into the next.
   "trophy:echo_chamber": trophy("echo_chamber", (tr) => {
     const s = fight(["house", "duck"], tr);
     return readOf(endTurn(play(s, "house", thingsOf(s)[2]!), "press").next);
