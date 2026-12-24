@@ -81,7 +81,8 @@ export async function entriesFrom(m: Manifest, { odds = true } = {}): Promise<En
   const all = termsOf(game, given?.terms ?? { game: m.id, terms: [] });
   const unmet = new Set(given === null ? [] : unmetRows(game, given.terms, m.title));
   const own = (await moduleAt<{ readonly entries: OwnEntries }>(m, "entries.ts"))?.entries ?? {};
-  // A game that lists its events in a file of their own gives them there (`events`, `eventKinds`, `stops`).
+  // A game that lists its events in a file of their own gives them there (`events`, `eventKinds`, `stops`): what a stop
+  // says there stands before what entries.ts says of it, which fills what is left open.
   const { events, eventKinds, stops } = (await moduleAt<Pick<OwnEntries, "events" | "eventKinds" | "stops">>(m, "events.ts")) ?? {};
   const hints = (await moduleAt<{ readonly hints: Hints }>(m, "hints.ts"))?.hints;
   const plan = odds ? (await loadPlan(m))?.plan : undefined;
@@ -90,7 +91,7 @@ export async function entriesFrom(m: Manifest, { odds = true } = {}): Promise<En
     id: m.id, title: m.title, ...(m.hook === undefined ? {} : { hook: m.hook }), game,
     terms: { ...all, terms: all.terms.filter((t) => !unmet.has(t.id)) }, ...(given?.rules === undefined ? {} : { rules: given.rules }),
     wiki: { own: wikiOwn, signWords: (sign) => art.glyphWords(sign) ?? glyphs(sign), ...(comesBack === undefined ? {} : { comesBack }) },
-    own: { ...own, ...(events === undefined ? {} : { events }), ...(eventKinds === undefined ? {} : { eventKinds }), ...(stops === undefined ? {} : { stops }) },
+    own: { ...own, ...(events === undefined ? {} : { events }), ...(eventKinds === undefined ? {} : { eventKinds }), ...(stops === undefined ? {} : { stops: stops.map((s) => ({ ...own.stops?.find((x) => x.id === s.id), ...s })) }) },
     ...(hints === undefined ? {} : { hints }), ...(plan === undefined ? {} : { plan }), read, draws,
   };
 }

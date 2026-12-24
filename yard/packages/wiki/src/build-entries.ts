@@ -171,7 +171,7 @@ export function buildEntries(from: EntriesFrom): Entries {
     relics: relicsOf(game, own, m).map((x) => known("r", thing("r", x))),
     events: (own.events ?? []).map((v) => known("v", eventBy(m, v))),
     eventKinds: own.eventKinds ?? [],
-    stops: (own.stops ?? []).map((s) => known("s", { ...s, ...(s.text === undefined ? {} : { text: s.text.map((x) => m.mark(x, `s:${s.id}`, 1)) }) })),
+    stops: (own.stops ?? []).map((s) => known("s", { ...s, ...(s.text === undefined ? {} : { text: s.text.map((x) => m.mark(x, s.word === undefined ? `s:${s.id}` : `t:${s.word}`, 1)) }) })),
     words: words.map((x) => known("t", x)),
     wordGroups: wordGroups.map(({ id, name }) => ({ id, name })),
     signs: signsOf(from, { fights, foes, words }),
