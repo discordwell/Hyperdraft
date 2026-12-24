@@ -42,8 +42,8 @@ describe("the Works' cards", () => {
     crankshaft: { says: "Play: Deal # damage. Double it for each time your front carriage has repeated this turn. Couple: Deal # damage. Double it for each time it has repeated this turn.", grows: [SCALE_COUNTS.repeats] },
     double_header: { says: "Play: Every carriage activates twice. Couple: Every carriage ahead of it activates again." },
     look_no_hooves: {
-      says: "Play: Next turn you draw no hand, and your train activates four times. Couple: You draw no hand. As each turn starts, your train activates three times.",
-      plus: "Play: Next turn you draw no hand, and your train activates six times. Couple: You draw no hand. As each turn starts, your train activates four times.",
+      says: "Play: Next turn draw no hand, and your train activates four times. Couple: You draw a hand only after a Highball. Each turn your train activates three times.",
+      plus: "Play: Next turn draw no hand, and your train activates six times. Couple: You draw a hand only after a Highball. Each turn your train activates four times.",
     },
     asleep_at_the_switch: {
       says: "Play: For two turns, every carriage activates as your turn ends. Couple: Every carriage activates as your turn ends, unless you've played a card.",

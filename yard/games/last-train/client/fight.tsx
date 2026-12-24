@@ -68,6 +68,7 @@ import { Purse } from "./clopper.tsx";
 import { BAR_LAYER, DAYS, FittingsHeld } from "./chart.tsx";
 import { BesideLight } from "./beside.tsx";
 import { CopySaid, NoCopySaid, casterOf, copyRect } from "./copied.tsx";
+import { HiredFace, hiredBox } from "./hired-face.tsx";
 import { CLAIMED_GREY, ClaimedBy, ClaimedCar, claimsOf, hatRect } from "./claimed.tsx";
 import { StruckSigns, TORN, movedOff, struckOf } from "./struck.tsx";
 import { over as sceneOver } from "./pages.tsx";
@@ -467,7 +468,7 @@ function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard;
     >
       {(props.torn === true ? [TORN.left, TORN.right] : [{}]).map((half, i) => (
         <span key={i} data-torn={props.torn === true ? card.uid : undefined} aria-hidden={i > 0 ? true : undefined} style={{ position: "absolute", inset: 0, boxSizing: "border-box", borderRadius: 4, overflow: "hidden", background: "var(--plate)", border: `2px ${props.marked ? "dashed" : "solid"} ${card.paint === null ? "var(--line)" : paintToken(card.paint)}`, ...half, ...(props.claimed === true ? { filter: CLAIMED_GREY } : {}) }}>
-          {card.kind !== null && <Art artKey={`card/${card.kind}`} w={rect.w} h={rect.h} fit="cover" alt={i > 0 ? "" : card.name} />}
+          {card.kind !== null && (card.hired !== null ? <HiredFace foe={card.hired} w={rect.w} h={rect.h} alt={i > 0 ? "" : card.name} /> : <Art artKey={`card/${card.kind}`} w={rect.w} h={rect.h} fit="cover" alt={i > 0 ? "" : card.name} />)}
         </span>
       ))}
       <ChipNumber flatcar={props.flatcar} size={n} says={props.number ?? null} />
@@ -515,8 +516,10 @@ function coupledWords(p: { readonly flatcar: number; readonly card: TrainCard; r
 }
 
 /**
- * A coupled carriage as it stands on the rail: pointed at, it says what the small card over it says. Under every foe,
- * plate and chip. Regression (played, 2026-12-22): only the small card said it, and the carriage itself nothing.
+ * A coupled carriage as it stands on the rail, or the hired foe on it: pointed at, it says what the small card over it says.
+ * Under every foe, plate and chip. Regressions: only the small card said it, and the carriage itself nothing (played,
+ * 2026-12-22); of a hired foe his card and his carriage spoke, and he, the largest thing on the train, did not (a stranger's
+ * look, 2026-12-24).
  */
 function CarriageSaid(props: { readonly flatcar: number; readonly rect: Rect; readonly words: TipWords; readonly lift: Lift; readonly onRest: (on: boolean) => void }) {
   const tip = useTip(props.words, { focusable: false });
@@ -566,6 +569,12 @@ function CoupledChip(props: { readonly count: TrainCount | undefined; readonly f
 export function markedLine(does: string, kind: InputKind = "mouse", stays: StaysFor | null = null, waits = false): string {
   return `${does === "" ? "" : `${does}\n`}Coupled this turn. ${waits ? "It works from your next turn. " : ""}${stays === "foe" ? "It stays here now." : stays === "counted" ? "A card you played counted it, so it stays here." : kind === "touch" ? TAKE_BACK.touch : TAKE_BACK.mouse}`;
 }
+
+/**
+ * What the carriage under a laid card says: the card's own words, whose small face alone takes it back. Regression (a
+ * stranger's look, 2026-12-24): it stood there bare until the turn's end, and said nothing.
+ */
+const laidWords = (card: TrainCard, work: string): TipWords => ({ title: card.name, line: `${card.line === "" ? "" : `${card.line}\n`}Coupled this turn.${work}` });
 
 /** A laid card comes down onto its flatcar, which gives under it (rail/scenery.ts "card"). */
 const COMES_DOWN = "@keyframes lt-comes-down { from { transform: translateY(-34px) scale(2.1) rotate(-4deg); opacity: .8 } to { transform: none; opacity: 1 } }";
@@ -1004,7 +1013,7 @@ export function Fight(props: Props) {
   const bareOf = (e: EnemyView, place: FoePlace) => {
     const uid = e.uid as unknown as number;
     const now = fight?.struck?.[String(uid)];
-    const p = placed(carsNumbered(enemyPlate(now === undefined ? e : { ...e, intent: now }, v, enc.intentsHidden || e.intentHidden === true, hook, turn, holds, fight?.train.bets, fight?.coming[String(uid)]), { ...fight, blocker: takenBy(turn, uid) }), place);
+    const p = placed(carsNumbered(enemyPlate(now === undefined ? e : { ...e, intent: now }, v, enc.intentsHidden || e.intentHidden === true, hook, turn, holds, fight?.train.bets, fight?.coming[String(uid)], fight?.foes[String(e.enemy)]), { ...fight, blocker: takenBy(turn, uid) }), place);
     const why = fight?.unreached[String(uid)];
     return { ...p, tip: `${p.tip ?? ""}${why === undefined ? "" : `\n${why}`}` };
   };
@@ -1214,7 +1223,11 @@ export function Fight(props: Props) {
       {v !== null && <NameBoard key={run.day} m={m} enc={enc} day={run.day} opens={v.turn === 0} at={{ left: -(box.bleed?.left ?? 0), right: box.size.w + (box.bleed?.right ?? 0), clear: Math.min(box.size.w, ...l.foes.flatMap((f) => [f.box.x, f.plate.x])), top: l.rail, foot: l.bandTop }} phone={phone !== null} onGone={() => setNamed(run.day)} />}
       <div data-aim="stage" aria-hidden="true" style={{ ...at(stageAim(l)), pointerEvents: "none" }} />
       {aim === null && choice === null && <StageWords l={l} foe={(uid) => foes.get(uid)} plateOf={plateOf} aimed={phone === null && aims.size > 0 ? sighted : null} count={o.count} riding={ridersOn(trainInFight(o, []).seated, { engine: l.engine, cars: [], caboose: l.caboose })} aboard={o.aboard ?? []} />}
-      {aim === null && choice === null && cars.map((f) => (f.coupled === null || f.marked !== null ? null : <CarriageSaid key={f.flatcar} flatcar={f.flatcar} rect={drawnCar(l.cars[f.flatcar - 1]!.box, f.coupled)} words={coupled.get(f.flatcar)!} lift={liftCar(f, l.cars[f.flatcar - 1]!.chip)} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />))}
+      {/* A hired foe before any carriage: he stands over the ones beside his, whose own words they keep. */}
+      {aim === null && choice === null && [...cars.flatMap((f) => { const he = f.coupled?.hired == null || f.marked !== null ? null : hiredBox(f.flatcar, f.coupled.hired, l, form); return he === null ? [] : [{ f, rect: he }]; }), ...cars.map((f) => ({ f, rect: null }))].map(({ f, rect }) => {
+        const [car, words] = [l.cars[f.flatcar - 1]!, f.marked !== null ? laidWords(f.marked, worksAt(f.flatcar, f.marked.uid)) : coupled.get(f.flatcar)];
+        return words === undefined ? null : <CarriageSaid key={`${f.flatcar}${rect === null ? "" : ":hired"}`} flatcar={f.flatcar} rect={rect ?? (f.marked === null ? drawnCar(car.box, f.coupled!) : car.box)} words={words} lift={f.marked === null ? liftCar(f, car.chip) : null} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />;
+      })}
       {caster !== null && aim === null && choice === null && cars.map((f) => (f.coupled === null || m.view?.riding.copies?.[String(f.coupled.uid)] === undefined ? <NoCopySaid key={f.flatcar} flatcar={f.flatcar} rect={copyRect(l.cars[f.flatcar - 1]!.box, caster)} /> : <CopySaid key={f.flatcar} flatcar={f.flatcar} name={cardName(f.coupled.uid)} rect={copyRect(l.cars[f.flatcar - 1]!.box, caster)} gives={copiesGive === null ? null : (copiesGive[String(f.coupled.uid)] ?? 0)} dealt={m.obs?.fight?.train.flatcars.find((x) => x.card?.uid === f.coupled!.uid)?.copied ?? 0} u={phone === null ? 1 : PHONE.u} />))}
       {/* The turn as it was laid out stands on the page while it plays, so once he has dropped back the light goes by where he is. */}
       {beside !== undefined && v !== null && v.turn > 0 && l.foes.length > 0 && <BesideLight l={l} now={beside} then={m.shell.busy && turn?.acts.some((a) => a.comesBack === beside) === true ? null : (turn?.beside ?? null)} drops={m.view?.drops === true ? paceOf(m.shell) : null} style={trainIn} />}
@@ -1335,7 +1348,7 @@ export function Fight(props: Props) {
         const stays = top === null ? undefined : fight?.stays?.find((x) => x.card === top.uid);
         /** By its card, or, of a carriage held to be moved, by the place it will have. */
         const lineOf = (card: number | undefined): readonly LineNow[] => playLines.filter((x) => (moveKey !== null ? x.flatcar === f.flatcar : (x.by ?? x.card) === card));
-        const lineMarks = (card: number | undefined): ReactNode => lineOf(card).map((x, i) => <LineMark key={`${x.when}:${x.card}`} line={x} face={faceByUid(x.card)} chip={raised} most={spot.drop.w - 4} under={i + (gone === null ? 0 : 1)} />);
+        const lineMarks = (card: number | undefined): ReactNode => lineOf(card).map((x, i) => <LineMark key={`${x.when}:${x.card}`} line={x} face={faceByUid(x.card)} hired={fight?.train.hired[String(x.card)]?.key ?? null} chip={raised} most={spot.drop.w - 4} under={i + (gone === null ? 0 : 1)} />);
         const marks = (
           <>
             {moveKey === null && lineMarks(top?.uid)}

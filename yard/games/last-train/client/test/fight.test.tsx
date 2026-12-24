@@ -333,7 +333,9 @@ describe("the fight page", () => {
       const over = select(els, `[data-card-zone="${ZONE.car(n)}"]`)[0]!.parent!;
       expect([said.attrs["data-tip"], said.attrs["data-tip-line"]], `carriage ${n}`).toEqual([over.attrs["data-tip"], over.attrs["data-tip-line"]]);
     }
-    expect(select(els, `[data-carriage-said="3"]`)).toEqual([]);
+    // Regression (a stranger's look, 2026-12-24): under a card coupled this turn it said nothing.
+    expect(select(els, `[data-carriage-said="3"]`).map((e) => [e.attrs["data-tip"], e.attrs["data-tip-line"]?.includes("Coupled this turn.")])).toEqual([[m.obs!.inner.run.deck.find((c) => (c.uid as unknown as number) === third)!.name, true]]);
+    expect(select(els, `[data-carriage-said="4"]`)).toEqual([]);
   });
 
   it("shows the energy left with the laid cards paid, and HIGHBALL with its price, pressed only while the engine offers it", () => {

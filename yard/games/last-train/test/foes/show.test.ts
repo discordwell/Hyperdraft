@@ -161,6 +161,20 @@ describe("a bottle left", () => {
   });
 });
 
+describe("All Change! in his fight", () => {
+  // Regression (found by any-train, 2026-12-24): it coupled his bottles with the hand, though a bottle can't be coupled, and one
+  // that burned up on the train was promised back to the hand and never came.
+  it("leaves his bottles in the hand, to be drunk or left, and couples the rest", () => {
+    const s = edit(on(BOTH, { deck: all(20, "all_change") }), (es) => void (es.enc.player.energy = 9), game);
+    const uid = encOf(s)!.piles.hand.find((h) => s.run.deck[h.uid]!.card === card("all_change"))!.uid;
+    const then = playsAsSaid(game, s, `play:${uid}`);
+    expect(handOf(then)).toEqual(handed(BOTH));
+    const { cars } = encOf(then)!.mech![TRAIN] as unknown as { cars: Record<string, CardUid> };
+    expect(Object.values(cars).map((c) => then.run.deck[c]!.card)).toEqual(all(4, "all_change").map((c) => card(c)));
+    expect(strength(end(drink(then, 2)).state)).toBe(strength(s));
+  });
+});
+
 describe("what his plate says is what lands", () => {
   it("at every notch of the lever, on each act, with none, some and all of the bottles drunk", () => {
     const deck = [...all(8, "headbutt"), ...all(8, "brace")];
