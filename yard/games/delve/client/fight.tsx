@@ -1751,13 +1751,12 @@ export function Fight(props: Props) {
 
 /**
  * E works the row as laid, while Work is legal (its keycap shows in Work's tooltip once a key has been used): the key that
- * ends the turn in the Beast too. W, its key until 2026-12-24, does the same until the common wiki is in, whose key W is in
- * every game (ADDENDUM-445). Never while the run's introduction stands over the fight (T7 r2 fixer, 2026-12-09, looker-rules 2: W under the intro worked
+ * ends the turn in the Beast too. W, its key until 2026-12-24, is the wiki's in every game (packages/shell wiki/glance.ts). Never while the run's introduction stands over the fight (T7 r2 fixer, 2026-12-09, looker-rules 2: W under the intro worked
  * the first turn the player had not seen, and Undo could not take it back; the shell's own guard is ask T7-intro-keys).
  */
 export const fightKeys: Keys = (e, m, send) => {
   if (m.shell.intro) return false;
-  if (e.ctrlKey || e.metaKey || e.altKey || !["e", "w"].includes(e.key.toLowerCase())) return false;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== "e") return false;
   if (!m.legal.some((x) => x.key === KEY.work)) return false;
   workPressed();
   send({ kind: "act", key: KEY.work });

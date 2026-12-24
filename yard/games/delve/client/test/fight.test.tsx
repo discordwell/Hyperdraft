@@ -1197,7 +1197,7 @@ describe("a drop and a key", () => {
     expect(shown).toEqual({ why: AWAY_LINE, at: 0, n: 1, point: { x: 640, y: 240 } });
   });
 
-  it("works the row on E, and on W until the wiki has that key, while Work is legal, and only then (M32)", () => {
+  it("works the row on E, while Work is legal, and only then (M32)", () => {
     const st = startFight(1, "regular");
     const o = engine.observe(st);
     const m = { obs: o, shown: o, view: engine.present(st), legal: o.legal, aim: null, dug: [], shell: {} } as unknown as Model;
@@ -1211,10 +1211,11 @@ describe("a drop and a key", () => {
     workPressed();
     expect(tips.get()).toBeNull();
     expect(sent).toEqual([{ kind: "act", key: KEY.work }]);
-    expect(views.keys!(key("W"), m, (x) => sent.push(x))).toBe(true);
+    // Regression (2026-12-24): W is the wiki's, which lets it by with a card in the air, and it worked the row then.
+    expect(views.keys!(key("w"), m, (x) => sent.push(x))).toBe(false);
     expect(views.keys!(key("e", { metaKey: true }), m, (x) => sent.push(x))).toBe(false);
     expect(views.keys!(key("e"), { ...m, legal: m.legal.filter((l) => l.key !== KEY.work) }, (x) => sent.push(x))).toBe(false);
-    expect(sent).toHaveLength(2);
+    expect(sent).toHaveLength(1);
   });
 });
 
