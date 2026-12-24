@@ -207,8 +207,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "What does the plus on a card mean?",
         "What does ++ mean?",
         "What is a Pick+?",
-        "How do I upgrade a card?",
-        "How do I make a card stronger for good?",
       ],
     },
     {

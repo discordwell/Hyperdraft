@@ -95,7 +95,7 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "in a fight the page is given the hand, the discard pile card by card and how many are left to draw, which together are the deck, turn after turn; that the corner's sign and D open the deck is client/test/wiki.test.tsx's",
     play: () => {
-      const deck = [...STARTER], f = fight(deck, LONG);
+      const deck = [...STARTER, ...STARTER], f = fight(deck, LONG);
       for (let i = 0; i < 4; i++, f.work()) {
         const { hand, discard, unseenCount } = f.screen;
         expect([i, hand.length + discard.length + unseenCount]).toEqual([i, deck.length]);
