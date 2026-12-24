@@ -21,8 +21,8 @@ describe("the band's sign", () => {
   const rect = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
   const at = (...over: readonly number[]) => tuneAt({ backdrop: rect(0, 0, 1728, 934), runBar: rect(0, 0, 1728, 64), u: 1, chips: over.map((x) => ({ over: x, foot: 140 })) } as unknown as Parameters<typeof tuneAt>[0]);
   it("hangs over the floor where nobody's move is", () => expect(at(300)).toBeCloseTo(1728 * 0.6));
-  it("gives way to the move of whoever stands there, and to the next man's", () => {
-    expect(at(1088) + TUNE_HALF).toBeLessThan(1088 - 58);
-    expect(at(1088, 800) + TUNE_HALF).toBeLessThan(800 - 58);
+  it("gives way to the move of whoever stands there: to its right, or to its left where another man's is", () => {
+    expect(at(1088) - TUNE_HALF).toBeGreaterThan(1088 + 58);
+    expect(at(1088, 1300) + TUNE_HALF).toBeLessThan(1088 - 58);
   });
 });

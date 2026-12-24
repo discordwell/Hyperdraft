@@ -3,6 +3,7 @@
 
 import type { CaseView } from "@yard/mechanics";
 import type { Sym as CardSym } from "@yard/core";
+import type { Rect } from "../shared/layout/screens.ts";
 import type { EncounterModel } from "./model.ts";
 import { chipBox } from "./LineBubble.tsx";
 import { CARD_SYMBOL } from "../shared/theme/symbols.ts";
@@ -16,15 +17,26 @@ type Where = Pick<EncounterModel["layout"], "backdrop" | "runBar" | "chips" | "u
 const topOf = (l: Where): number => l.runBar.y + l.runBar.h + 14 * l.u;
 
 /**
- * The middle of the sign off a phone: over the floor, or as far left as keeps clear of what a man there is about to do.
+ * The middle of the sign off a phone: over the floor, or right of what a man there is about to do, by the bandstand; left
+ * of it where the right is taken, by another man or by who comes in at the door (`DOOR`).
  * Regression (a player's first half hour, 2026-12-23): Major Farrell's 23 lay over the symbols the band plays next.
  */
 export function tuneAt(l: Where): number {
   const half = (TUNE_HALF + 8) * l.u;
-  let x = l.backdrop.x + l.backdrop.w * 0.6;
-  const beside = l.chips.map((c) => chipBox(c, l.u)).filter((c) => c.y < topOf(l) + TALL * l.u && c.y + c.h > topOf(l)).sort((a, b) => b.x - a.x);
-  for (const c of beside) if (c.x < x + half && c.x + c.w > x - half) x = c.x - half;
-  return x;
+  const floor = l.backdrop.x + l.backdrop.w * 0.6;
+  const moves = l.chips.map((c) => chipBox(c, l.u)).filter((c) => c.y < topOf(l) + TALL * l.u && c.y + c.h > topOf(l)).sort((a, b) => b.x - a.x);
+  const clear = (x: number) => x + half <= l.backdrop.x + l.backdrop.w - DOOR * l.u && moves.every((c) => c.x >= x + half - 1 || c.x + c.w <= x - half + 1);
+  return [floor, ...moves.map((c) => c.x + c.w + half).reverse(), ...moves.map((c) => c.x - half)].find(clear) ?? floor;
+}
+/** What the door at the right keeps for its own sign, in parts of the screen's u. */
+const DOOR = 230;
+
+/** Where the sign hangs, for whatever finds a place of its own beside it (the rule's slip, Says.tsx); null where no band plays. */
+export function tuneBox(m: EncounterModel): Rect | null {
+  const l = m.layout;
+  if ((m.enc.mech?.["case"] as CaseView | undefined)?.now?.["tune" as never] === undefined) return null;
+  if (l.phone === true) return { x: l.backdrop.x + l.backdrop.w * 0.2 - 84, y: l.stage.y, w: 168, h: 40 };
+  return { x: tuneAt(l) - TUNE_HALF * l.u, y: topOf(l), w: 2 * TUNE_HALF * l.u, h: TALL * l.u };
 }
 
 type TuneNow = { readonly tune: CardSym; readonly next: readonly CardSym[] };

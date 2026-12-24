@@ -216,7 +216,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         // Nobody comes, so nobody is announced: with nothing else in the move, he is shown doing nothing.
         if (count === 0) break;
         const names = and(p.arrivals.filter((a) => a.count > 0).map((a) => a.said));
-        out.push({ ...plain("board", String(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: words("arrive", { names }).line }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
+        out.push({ ...plain("board", howMany(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: words("arrive", { names }).line }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
         break;
       }
       case "cuff":
