@@ -132,8 +132,8 @@ export const secondBreakfast = part({
   job: "eats in the middle of a fight, and eats the pay",
   on: {
     work: (c, a, _n, id, g) => {
-      const x = c.thing(id);
-      if (c.foe(id)) c.memo(a, "share", g);
+      const x = c.thing(id), f = c.foe(id);
+      if (f) c.memo(a, "share", c.squeezeOn(a, f, g));
       if (!x) return;
       const bite = Math.min(x.n, g);
       c.grow(x, -bite, a.id);
@@ -141,9 +141,9 @@ export const secondBreakfast = part({
     },
     // The squeeze of all hands is one hurt: her share is what this one put in, and no more than came off.
     hurtHeld: (c, a, _n, f, x, by) => {
-      if (by !== "hands") return;
-      const bite = Math.min(took(f, x), num(a.memo["share"]));
-      c.memo(a, "share", 0);
+      if (!c.squeezing || (by !== "hands" && by !== a.id)) return;
+      const bite = by === a.id ? took(f, x) : Math.min(took(f, x), num(a.memo["share"]));
+      if (by !== a.id) c.memo(a, "share", 0);
       if (bite > 0) eats(c, a, bite, f.hull <= 0 ? f.id : undefined);
     },
   },
@@ -248,12 +248,12 @@ export const boa = part({
   },
   metal: {
     name: "One Contraction", grip: 5, text: "Instead: each turn it holds the same ship, its grip there doubles, up to {most:times} as much. It squeezes only when it lets go: {all:times} the sum of all those turns.",
-    now: { text: "Lets go now: {sum}.", n: (_c, a, n) => ({ sum: num(a.memo["sum"]) * n.all }) },
+    now: { text: "Lets go now: {sum}.", n: (c, a, n) => { const f = c.foe(a.on), sum = num(a.memo["sum"]) * n.all; return { sum: f ? c.squeezeOn(a, f, sum) : sum }; } },
     on: {
       letGo: (c, a, n, l) => {
         const [f, sum] = [c.foe(l.id), num(a.memo["sum"])];
         c.memo(a, "sum", 0);
-        if (f && sum > 0) c.hurt(f, sum * n.all, a);
+        if (f && sum > 0) c.squeezes(a, f, sum * n.all);
       },
     },
   },

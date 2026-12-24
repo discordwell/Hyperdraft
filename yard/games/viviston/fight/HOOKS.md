@@ -142,6 +142,7 @@ holders held power gripOn pullOf caught front openWounds bareRib adrift bleeding
   keeps it until it breaks), `ticks` 1 (goes off as the foe next acts); on a foe `thrown` 2 (the next throw at it hurts twice, and uses that up). `c.pays(x, 0)`: it does not pay.
 - A hand that is a thing (`asThing`): `x.card`; it takes a place, goes among the spent when nobody holds it as the turn ends. Thrown, its `goesHome` says with what number it comes back; `ever.soon` 1 puts it on top of the deck.
 - A foe bleeds by her own rule: what is on `bleeds` is lost at each end of a turn on which **nobody holds it**.
+- What a card calls a squeeze is `c.squeezes(a, f, x)`, one by one, and what it will come to `c.squeezeOn(a, f, x)`: the ship's line has its say in it. `c.hurt` is a hit. Whoever hears of a hurt asks `c.squeezing`.
 - `c.hurt` inside `hurtHeld` comes back to you: check `by` so that an echo ends. After 600 hooks in one act the engine stops calling them and the test fails.
 - An act of its own (give a thing to a foe, eat a wreck, point at a target): `uses` answers the ids it can be done to, `use` does it; it takes the hand's act, or a person's once a turn.
 - For a choice that waits (whom a puppet shoots), `use` can `c.memo(a, "aim", id)` and `c.again(a)`.
