@@ -254,7 +254,7 @@ export const ACT3_FOE_KEYS = Object.keys(FOES) as Act3Key[];
 export const act3FoeId = (key: InActThree): EnemyId => enemyId(`delve_${key}`);
 
 /** The King, by the ways he fights at the end: whom his Hall Miners stand in front of and fall on. */
-export const KINGS: readonly EnemyId[] = [act3FoeId("stowe"), act3FoeId("kinggold")];
+export const KINGS: readonly EnemyId[] = ACT3_FOE_KEYS.filter((k) => FOES[k].name === FOES.stowe.name).map(act3FoeId);
 
 /** The foes of one wave, front first, each on the move it opens on. */
 export function act3Slots(keys: readonly InActThree[], turnOne: TurnOne = {}): readonly EnemySlot[] {

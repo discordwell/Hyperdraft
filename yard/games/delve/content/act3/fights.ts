@@ -7,8 +7,8 @@
 // The act's shape:
 // - the spine: three cold opens (a run meets one: The Miners, A Mender at the Wall, Lamp-eaters, the bible's three),
 //   the middle (a run meets one of two: Miner, Hound and Mender, the bible's midpoint, or The Low Gallery; a row of one
-//   every road runs through), the late fight (The King's Gate, on the row before the bunk at the earliest) and the boss
-//   (The King);
+//   every road runs through), the late fight (The King's Gate, on the row before the bunk at the earliest) and the boss,
+//   The King, who comes one of three ways (ways.ts): a run meets one;
 // - the pool: The Menders' Yard, The Horn Hall, A Dry Fountain and Stone Hounds, and the two elites, The Lamp-thief and
 //   The Shield-bearer;
 // - the kit (story 7.4): four fights give a keeper's thing as they close, the two plain ones and the two elites, and
@@ -134,8 +134,10 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   { n: 19, slot: "pool", kind: "elite", name: "The Shield-bearer", scene: "a3.bearer", foes: ["bearer", "tender2"], gives: "warmth" },
   // The boss: his rank of Hall Miners in front of him.
   { n: 20, slot: "boss", kind: "boss", name: "The King", scene: "a3.boss", foes: [...Array.from({ length: KING.rankAtStart }, () => "hallminer" as const), "stowe"] },
-  // The King in gold, alone (2026-12-24).
-  { n: 309, slot: "boss", kind: "boss", name: "The King", scene: "a3.boss", foes: ["kinggold"] },
+  // The two other ways he comes (ways.ts; 2026-12-24). Until the house has its own rule it is fought as the first is.
+  { n: 308, slot: "boss", kind: "boss", name: "The King in His House", scene: "a3.boss", foes: [...Array.from({ length: KING.rankAtStart }, () => "hallminer" as const), "stowe"] },
+  // In gold he stands alone (mechanics/course/foes/kinggold.ts).
+  { n: 309, slot: "boss", kind: "boss", name: "The King in Gold", scene: "a3.boss", foes: ["kinggold"] },
 ];
 
 /** A fight's content id, as fights.ts `fightId` makes one: `delve_fight_<n>`. */
@@ -192,7 +194,7 @@ export const ACT3_PARTS = {
   elites: idsOf("pool", "elite") as [CaseId, ...CaseId[]],
   pool: idsOf("pool", "normal"),
   late: idsOf("late")[0]!,
-  boss: idsOf("boss")[0]!,
+  bosses: idsOf("boss") as [CaseId, ...CaseId[]],
   /**
    * The late fight stands no higher than the row before the bunk (map.ts rows count from 0: row 4 of 6), so his folk in
    * rows before his hall come last before the rest and the King (story a3.late).
