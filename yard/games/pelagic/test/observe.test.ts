@@ -177,7 +177,7 @@ describe("whom and what a card means, before it is let go", () => {
     for (const [k, face] of young) {
       const w = new Water({ hand: [k.replaceAll("_", "-")] });
       const v = view(w.game, w.state).hand[0]!;
-      expect([k, v.young?.joins !== null]).toEqual([k, face.rule.some((l) => l.startsWith("joins:"))]);
+      expect([k, v.young?.joins !== null]).toEqual([k, face.rule.some((l) => /^joins( once)?:/.test(l))]);
     }
   });
 });

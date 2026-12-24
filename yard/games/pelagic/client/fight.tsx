@@ -516,7 +516,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   // Another limit than the hunts before had: it stands beside the old one for the turn it comes in, as every number that becomes another.
   const { limitWas } = fall;
   const limit = (style: CSSProperties): ReactNode => (
-    <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={{ ...style, ...(limitWas === null ? {} : { color: LOSS }) }}>
+    <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={{ ...style, whiteSpace: "nowrap", ...(limitWas === null ? {} : { color: LOSS }) }}>
       <span aria-hidden="true" style={{ color: "var(--paper)" }}>≤{limitWas !== null && <span data-limit-was={limitWas}> {limitWas} →</span>}</span>
     </Count>
   );
@@ -586,7 +586,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
 
       {/* ---- the piles, the limit and the hand */}
       {piles}
-      {phone && hands.hand.length >= fall.handLimit - 1 && limit({ position: "absolute", left: l.hand.x + l.hand.w - PHONE.tap, top: l.bandTop - PHONE.tap + 8, zIndex: 4, ...OUTLINED })}
+      {phone && (limitWas !== null || hands.hand.length >= fall.handLimit - 1) && limit({ position: "absolute", left: l.hand.x + l.hand.w - PHONE.tap, transform: `translateX(calc(${PHONE.tap}px - 100%))`, top: l.bandTop - PHONE.tap + 8, zIndex: 4, ...OUTLINED })}
       {card !== null && <WhileHeld card={card} />}
       <Sand backdrop={backdrop} phone={phone} stands={askew} cards={cards.map((c, i) => ({ uid: c.uid, out: outs[i]!, rest: askew ? riseOf(c.uid, phone) : 0 }))} />
       {!phone && <style>{ROW_SHEET}</style>}
