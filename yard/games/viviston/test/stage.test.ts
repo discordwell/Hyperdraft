@@ -244,7 +244,7 @@ test("a ship that fires twice, nobody knows where, has two marks at two places",
 
 test("nothing that is read lies on anything else that is read, however many shots come at once and whatever is held there", async () => {
   // On the page as it is played these two are icons, and only `?her=old` still writes them: they are not weighed against each other. On a phone this weighed words that no phone writes any more, so it is a desk only (2026-12-24).
-  const w = 1728, h = 934; let many = 0; const found = (): string[] => clashes().filter((c) => !/^"only a throw gets there" and "gone (?:in \d+ turns|this turn)"/.test(c));
+  const w = 1728, h = 934; let many = 0; const found = (): string[] => clashes().filter((c) => !/^"can't be grabbed" and "gone (?:in \d+ turns|this turn)"/.test(c));
   for (let seed = 1; seed <= 9; seed++) {
     const stage = up(w, h), seen = stage as unknown as { incoming: ReadonlyMap<string, Spot>; p(id: string): Spot };
     const foes = [["monitor", "duellist", "cutter"], ["hospital", "oyster", "bailiff"], ["ram", "lighter", "monitor"], ["blockship", "duellist", "monitor"]][seed % 4]!;
