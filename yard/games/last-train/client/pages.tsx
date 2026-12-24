@@ -22,6 +22,7 @@ import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
+import { WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import type { TakeOutAt, TakeOutCard } from "../../../packages/shell/src/ui/TakeOut.tsx";
@@ -1104,9 +1105,10 @@ export function Ending(props: Props) {
           {panel === undefined ? <TrainAtRest cars={trainBuilt(props.model)} w={w} h={h} /> : <Art artKey={panelKey(panel.panel)} w={w} h={h} fit="cover" />}
         </span>
       )}
-      {/* A run lost: the Devil on foot, back at his desk at the foot of the road, saying her number (story 8.5). */}
+      {/* A run lost: the Devil on foot, back at his desk at the foot of the road, saying her number (story 8.5). He draws smaller
+          where the page has much to say, so its controls stay on it (WhyLost's lines, and the runs before). */}
       {!won && (
-        <span data-region="ending-picture" style={{ width: Math.round(h * 0.7), height: h, display: "block" }}>
+        <span data-region="ending-picture" style={{ width: Math.round(h * 0.7), height: h, flex: "0 1 auto", minHeight: 96, display: "block" }}>
           <Art artKey="char/villain/idle" w={Math.round(h * 0.7)} h={h} fit="contain" alt={castName("villain")} />
         </span>
       )}
@@ -1114,6 +1116,7 @@ export function Ending(props: Props) {
       <BeatBy />
       <EndLine style={{ fontSize: "var(--fs-lg)" }} />
       <LastRuns named />
+      <WhyLost />
       {o !== undefined && <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} />}
       <div className="row" style={{ gap: 10 }}>
         <ChooseButton send={props.send} />

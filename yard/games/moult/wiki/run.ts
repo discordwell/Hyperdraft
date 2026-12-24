@@ -57,7 +57,7 @@ const JAR_PART: OwnPart = {
 const RUN: RunState = newRun(game, { seed: seed(1), difficulty: "regular" }).run;
 const STOP = RUN.map!.stops[0]! as MapStop;
 /** A thing of a choice in words, as its button has them; what a run finds there of its own is told by what kind it is. */
-function said(x: Cost | Gain, cost: boolean): string {
+export function said(x: Cost | Gain, cost: boolean): string {
   if (!cost && "health" in x) return `Heal ${x.health}`;
   if ("draft" in x) return `Get ${x.draft === "uncommon" ? "an" : "a"} ${x.draft} card`;
   if ("find" in x) return "Get a relic you do not have";
@@ -120,7 +120,7 @@ const end = (): OwnPart => ({
     `**${content.cases[LOYS[1] as never]!.name}.** Loy is in your old shell from the start.`, ...shell(game, YOU),
     `**${content.cases[LOYS[2] as never]!.name}.** Loy begins with nothing on but an apron.`, ...shell(game, SQUIRE),
     `**${OFFERED.name}**, the card Loy puts into your hand: ${cardTextAt({ game, combat: null }, OFFERED, 0)}`,
-    "**On turn five** Loy puts it all on.", ...shell(game, DRESSED),
+    "**On turn five, or once a third of Loy’s health is gone,** Loy puts it all on.", ...shell(game, DRESSED),
   ],
 });
 

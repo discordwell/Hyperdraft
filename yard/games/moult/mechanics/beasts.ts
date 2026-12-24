@@ -18,7 +18,7 @@ import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, calledB
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS, ballIn } from "./beasts/wood.ts";
 import type { Fight } from "./moult.ts";
-import { LUNGE, arrives, cannotSmell, holdsNow, holdsRule, smellers } from "./moult.ts";
+import { LUNGE, arrives, attacks, cannotSmell, holdsNow, holdsRule, smellers } from "./moult.ts";
 import { MOULT } from "./kinds.ts";
 
 export { ASIDE, BALL, BANG, FALL, GRUB, GRUB_BITES, GUARDS, OVER, PAST, STAYS_DRAWN, smellsSays };
@@ -339,6 +339,9 @@ const young = (es: EncSim, e: EnemyState): boolean => dataOf(es, e.enemy).rules.
 function smellsNow(a: At): readonly FoeTrait[] {
   const def = enemyDef(a.es.game.content, a.e.enemy), smells = def.traits?.find((t) => t.id === SMELLS), lunge = def.pattern.actions.find((x) => (x.id as string) === "lunge");
   if (smells === undefined || lunge === undefined || cannotSmell(a.es, a.e) || holdsRule(a.es, "unsmelt")) return [];
+  const intent = a.e.intent, own = intent?.hesitate === true && attacks(def, intent.action) ? def.pattern.actions.find((x) => x.id === intent.action) : undefined;
+  // One that eats in the turn of a blow of its own is called off its meal to that blow, and to no other (hand players, 2026-12-24).
+  if (own !== undefined) return [{ id: SMELLS, name: smells.name, says: `If you moult this turn, it stops eating and makes its move after all: ${own.name}, ${a.hits(own.id).all} damage.` }];
   const { n, times } = a.hits("lunge");
   const now = smellers(a.es).includes(a.e.uid), says = smellsSays(lunge.name, `${n}`, times, opsIn(lunge.effect).some((o) => o.op === "attack" && o.flags?.includes(PAST) === true), now);
   return [{ id: SMELLS, name: smells.name, says, ...(now ? {} : { rests: true as const }) }];

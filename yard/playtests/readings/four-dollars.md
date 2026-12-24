@@ -1,10 +1,10 @@
-# Harrow, 1931: the build with the new Last Rally and the new Mr. Sloane (0e05b52e9, out since 00:23 UTC on 24 December 2026), read by 00:26 UTC
+# Harrow, 1931: the live build (f5145cfe1), read by 03:20 UTC on 24 December 2026
 
-- **A strong human should win about six runs in ten on Hard.** Our strongest test player won 12 of 20 (39 to 78 in 100) on the build of the early evening of the 23rd. Only single cases have changed since, and whole runs have not been played again.
-- **Benny is worth thinking about.** His case takes 9 health and ended one fight of 24. When he puts money on the table, telling him no is right half of the time and never plainly wrong. When he pours a drink, stopping him is right about as often as it is wrong. Seen on 16 turns, each played both ways.
-- **Pour Night is as dear as it was:** 10 health, and it ended two fights of 24. On the morning of the 23rd it took 4 from the same decks.
-- **The Undertaker has become too cheap.** He took 6 health and now takes 1; 17 of 22 fights cost nothing. His sons no longer put him back on his feet, and the box with your best card does not make up for it.
-- **The Other Mr. Sloane asks something of a worn deck only.** Whoever arrives with under 70 health can lose up to 26 to him; most others lose nothing. He is being changed once more.
-- **The Last Rally costs most decks nothing, and one it killed at a stroke.** 15 of 20 fights took no health. In one, six blows on turn 3 did 90 damage together and ended a run that had come in with 57 health. The men who step in on turn 3 will strike a turn later in the next version.
-- **What to change first:** The Undertaker, and that turn 3 of The Last Rally. Both are being made. Eight cards that can go round without end in one turn are mended in the next build too.
-- How: each case put before ten or twelve decks that real runs brought to that very case, on the day they met it, two deals each, on Hard, by the strongest test player. It sees only what a player sees. Health is what was lost less what keepsakes gave back.
+- **A strong human should win between four and five runs in ten on Hard.** Our strongest test player won 9 of 20 on the rules before this build. Act 2 ends six of the lost runs and Act 3 five.
+- **The deck decides the run.** The same player wins none of 20 with the starting deck alone, 2 with cards taken by chance, and 9 when it chooses.
+- **The Croupier is a hard case now.** His wheel has to be looked into again each time red has come up black. He takes 20 health on average where he took 13 from the same decks, and he ended 3 fights of 17.
+- **The Undertaker still asks little of a strong deck.** Read the register first: the sons go home, nobody counts as beaten, and he stays at his lowest blow. Eleven of 17 fights cost nothing.
+- **Five Chairs is the room to fear, and it is an ordinary one.** It takes 20 health on average. It ended two runs that walked in with 74 and with 64 health, on turn 4 and on turn 5. Four of its ten meetings cost nothing.
+- **The Last Rally costs nothing or a great deal.** The men who come in strike on turn 3: keep that turn free for Block. The Quiet House and The Women at the Gate cost a strong deck next to nothing.
+- **What to change first:** the last blows of Five Chairs on Hard, then the way round The Undertaker. After them The Other Mr. Sloane, who asks nothing of a healthy deck.
+- How: twenty whole runs each with the starting deck, with chance cards and with chosen ones, on Hard, by the strongest test player, on be386efbf. The five cases this build changed were then played on both builds from the same decks, 10 to 17 fights each. It sees only what a player sees. Health is what was lost less what keepsakes gave back.

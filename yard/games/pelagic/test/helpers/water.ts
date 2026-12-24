@@ -69,6 +69,8 @@ export type Given = {
   readonly stung?: number;
   /** Her first turn in place of the second. `dealt`: with what the fight opened on, and nothing set out here. */
   readonly first?: "set" | "dealt";
+  /** On Hard. */
+  readonly hard?: true;
 };
 
 type Printed = { readonly key: string; readonly tier: 0 | 1; readonly growth: number };
@@ -99,7 +101,7 @@ export class Water {
     const cards = [...(given.hand ?? []), ...(given.floor ?? []).filter((k) => TOKEN[read(k).key] === undefined), ...(given.deck ?? DECK), ...(given.spent ?? []), ...(given.sources ?? [])];
     const run = initialRun(g, {
       seed: seed(3),
-      difficulty: "regular",
+      difficulty: given.hard === true ? "hard" : "regular",
       forced: {},
       deck: [...cards, "source-glow", ...(given.home ?? [])].map((k) => ({ card: cardId(idOf(read(k).key)), upgraded: read(k).tier === 1, tier: read(k).tier })),
       hp: g.content.economy.maxHp,
@@ -153,6 +155,8 @@ export class Water {
     });
     s.nextId = 200;
     s.joins = 50;
+    // What a thief took on turn 1 lies where it was said to.
+    delete s.loot;
     s.sources = sources.map((card, i) => ({ card, colours: cardOf(this.game, idOf(read(given.sources![i]!).key))!.colours, laid: i, rested: false }));
     s.fall = given.food ?? 0;
     Object.assign(s.ledger.turn, given.turn);

@@ -218,6 +218,16 @@ describe("a drawer that takes the page", () => {
     expect(markup).not.toMatch(/class="ink"|<h2|drawer-close/);
   });
 
+  it("is a drawer like the others where the game says null, as on a desk for a map that takes a phone's page", () => {
+    const at = { x: 0, y: 0, w: PHONE.size.w, h: PHONE.size.h };
+    const store = opened(withCorner(undefined, { full: { map: (box) => (box.form === "phone" ? at : null) } }));
+    const [desk, phone] = [drawn(store, DESK), drawn(store, PHONE)];
+    expect(desk).toBe(drawn(opened(withCorner(undefined, { full: [] })), DESK));
+    expect(desk).not.toContain("data-spread");
+    expect(desk).toContain("MAP</h2>");
+    expect(tagsWith(phone, { "data-region": "drawer-map" })[0]).toMatch(/data-spread=""[^>]*left:0;top:0;width:844px/);
+  });
+
   it("has a way out of its own in a game without the corner", () => {
     const { corner: _, ...views } = withCorner().views;
     expect(drawn(opened({ ...withCorner(), views }), DESK)).toContain('data-control="drawer-close"');

@@ -37,7 +37,7 @@ import { turn } from "./pages/leaf.ts";
 import { withMore } from "./pages/more.ts";
 import { tileOf, views } from "./views.tsx";
 import { cardFace, terms, upgradesOf } from "./pack.tsx";
-import { SHELL_SAYS, faceOf } from "./table.tsx";
+import { SHELL_SAYS, faceOf, meantBy } from "./table.tsx";
 
 installLook();
 installArrows();
@@ -78,7 +78,7 @@ const client: GameClient<Shape> = {
   cover: { scene: Upright },
   upgradesOf,
   // `signs`: for the key of our own wiki (wiki/index.ts), which no other part of the shell asks for.
-  wiki: { cardFace, ...{ signs } },
+  wiki: { cardFace, meant: meantBy, ...{ signs } },
   sort: { face: (c) => faceOf(c as never) },
   skin: skins,
   art,

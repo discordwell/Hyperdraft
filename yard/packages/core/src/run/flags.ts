@@ -3,7 +3,8 @@
 import type { CaseId, FlagId } from "../ids.ts";
 import type { Condition } from "../ops.ts";
 import type { RunState } from "../state.ts";
-import type { Sim } from "../rules.ts";
+import type { Game, Sim } from "../rules.ts";
+import { casesOfBoss, dealtAct } from "./deal.ts";
 import { kitHolds } from "./kit.ts";
 
 export function hasFlag(run: RunState, flag: FlagId): boolean {
@@ -19,16 +20,16 @@ export function setFlag(sim: Sim, flag: FlagId): boolean {
   return true;
 }
 
-/** The boss dealt for the act the run is in, by its fallback case; undefined where the act lists one alone. */
-export const dealtBoss = (run: RunState): CaseId | undefined => run.deal?.places[run.act]?.boss;
+/** Whether this run was dealt that boss for his act (run/deal.ts): one whose act lists nobody else always was. */
+export const dealtBoss = (game: Game, run: Pick<RunState, "deal">, kase: CaseId): boolean => game.content.acts.some((a) => casesOfBoss(dealtAct(a, run).boss).includes(kase));
 
 /**
- * A condition read outside an encounter (a boss variant's `when`, rule 105; rules 107 and 193 for the kit; a scene's panel,
- * for the boss it comes before). Only flags, the kit and the deal exist between encounters, so any other condition is a content error.
+ * A condition read outside an encounter (a boss variant's `when`, rule 105; rules 107 and 193 for the kit). Only flags,
+ * the kit and who was dealt to the run exist between encounters, so any other condition is a content error.
  */
-export function runCondition(run: RunState, cond: Condition): boolean {
+export function runCondition(game: Game, run: RunState, cond: Condition): boolean {
+  if (cond.cond === "boss") return dealtBoss(game, run, cond.case) === cond.is;
   if (cond.cond === "flag") return hasFlag(run, cond.flag) === cond.set;
   if (cond.cond === "piece") return kitHolds(run.kit, cond.kind) === cond.held;
-  if (cond.cond === "boss") return (dealtBoss(run) === cond.case) === cond.is;
   throw new Error(`condition ${cond.cond} cannot be read outside an encounter`);
 }
