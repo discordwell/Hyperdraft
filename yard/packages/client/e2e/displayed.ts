@@ -62,6 +62,12 @@ export function stacks(o: Observation): ReadonlyMap<string, string> {
 /** Reads the page once React has drawn the settled state; `o`, the observation it is read beside: a button for equal cards then counts as the first one's. */
 export async function shown(page: Page, o?: Observation): Promise<Shown> {
   const read = passing(await readPage(page), o);
+  // Two things the tag says are not in the observation's number: where he changes places with one of them, what the swings take and then
+  // the health he gets; and nothing at all, where some move is hidden but ending the turn closes the case before anybody acts.
+  if (read.encounter !== undefined && o?.screen.view === "encounter") {
+    const { heart } = expected(o, false).encounter!;
+    if ((heart === 0 && read.encounter.heart === null) || (await page.locator("[data-heart-then]").count()) > 0) return { ...read, encounter: { ...read.encounter, heart } };
+  }
   const as = o === undefined ? null : stacks(o);
   return as === null || read.keys === undefined ? read : { ...read, keys: read.keys.map((k) => as.get(k) ?? k).sort() };
 }
@@ -100,7 +106,7 @@ function readPage(page: Page): Promise<Shown> {
         // Not the rows at the door: who comes in next turn, a foe the board does not hold yet (WayChips, `data-arrival-of`).
         intents: all("[data-intent-of]:not([data-arrival-of])").map((row) => ({ uid: num(row, "data-intent-of"), justIn: row.dataset["justIn"] === "true" && row.querySelector("[data-just-in-mark]") !== null, chips: all("[data-chip-sym]", row).map((c) => `${c.dataset["chipSym"]}:${c.dataset["chipN"] ?? ""}:${c.dataset["chipHits"] ?? ""}`) })),
         // The spend limit is the number of slots (ui-v2 D19): open or holding a staged card, and one a card would close.
-        spendLimit: all('[data-slot]:not([data-preview="true"]), [data-slot][data-cracked="true"]').length,
+        spendLimit: all(".enc-clip-place:not([data-opens])").length || all('[data-slot]:not([data-preview="true"]), [data-slot][data-cracked="true"]').length,
         steps: all("[data-step-key]:not([data-optional])").map((e) => ({ key: e.dataset["stepKey"]!, filled: e.dataset["filled"] === "true" })),
         // The scry panel shows every card at once (BRIEF 5.12), its new ones counted «+N» (ScryPanel's Count "new").
         remaining: document.querySelector("[data-scry-count=new]") === null ? null : Number((document.querySelector("[data-scry-count=new]")?.textContent ?? "").replace("+", "")),
@@ -157,7 +163,8 @@ export function expected(o: Observation, room9: boolean): Shown {
             const chips: readonly Chip[] = s.intentsHidden ? [HIDDEN_CHIP] : e.intent === null ? [] : [...intentChips(e.intent, ctx), ...second];
             return chips.length === 0 ? [] : [{ uid: e.uid, justIn: e.justIn, chips: chips.map((c) => `${c.sym}:${c.n ?? ""}:${c.hit?.hits ?? ""}`) }];
           }),
-          spendLimit: s.spendLimit,
+          // More of them than are counted lie in one place (SpendClip.tsx `Slips`), which is one slot open.
+          spendLimit: s.spendLimit > 6 ? 1 : s.spendLimit,
           steps: s.beats.flatMap((b) => b.steps).map((x) => ({ key: x.key, filled: x.filled })),
           remaining: s.pending?.choice === "scryPlace" && s.pending.revealed.length > 0 ? s.pending.revealed.length : null,
         },

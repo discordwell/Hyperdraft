@@ -173,10 +173,11 @@ export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => v
  * the next draw, so a search can value the end of a turn and the screen can
  * forecast it (`watch`, forecast.ts). `between` runs after rule 21 and before
  * the enemy turn, where the fight goes on (sim counts.ts reads there a count
- * the turn's end raised; StepOptions.betweenTurns). False where the payload left the turn going on
+ * the turn's end raised; StepOptions.betweenTurns). `goesOff` is told each card still held that does something now
+ * (held.ts). False where the payload left the turn going on
  * (mechanic.ts `goesOn`): what it did is done, and it is still her turn.
  */
-export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch, between?: (es: EncSim) => void): boolean {
+export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch, between?: (es: EncSim) => void, goesOff?: (card: CardUid) => void): boolean {
   const { enc, log } = es;
   log.open("endTurn", `End of turn ${enc.turn}`);
   if (runGoesOn(es, payload)) {
@@ -191,7 +192,7 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
   closeLines(es);
   // A case that only waits for a last blow is done with the hand: nothing in it goes off or is thrown away.
   if (closesAfterBlows(es)) enc.closing = true;
-  if (enc.outcome === null && enc.closing !== true) runHeld(es);
+  if (enc.outcome === null && enc.closing !== true) runHeld(es, goesOff);
   if (enc.outcome === null) {
     if (enc.closing !== true) discardHandAtEndOfTurn(es);
     decayStatuses(es, "player");

@@ -129,11 +129,11 @@ describe("the phone's encounter", () => {
           const f = phone(w, h);
           const l = encounterLayout(f, { heights: [1, 1, 1], tallest: 1, hand: 5, spendSlots: 2, augie: STAGE.detectiveX, inPlay: 4, ...(tune ? { tune } : {}) });
           const { left, bottom, w: wide, h: high } = PHONE_PILES.exhausted;
-          const gone = { x: l.leftColumn.x + left, y: l.leftColumn.y + l.leftColumn.h - bottom - high, w: wide, h: high };
+          // Their edges may meet.
+          const gone = { x: l.leftColumn.x + left, y: l.leftColumn.y + l.leftColumn.h - bottom - high + 4, w: wide, h: high - 4 };
           const at = `at ${f.size.w}x${f.size.h}${tune ? ", the band playing" : ""}`;
           expect(overlap(l.inPlay, l.health!), at).toBe(false);
-          // On a narrower one he stands where the count would go.
-          if (w >= 844) expect(overlap(l.inPlay, gone), at).toBe(false);
+          expect(overlap(l.inPlay, gone), at).toBe(false);
         }
   });
 

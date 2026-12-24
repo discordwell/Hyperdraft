@@ -77,9 +77,10 @@ export const COVERS = [
 /**
  * What he reads before anything else: the case's own rule across the picture's foot, through its first turn (2026-12-23: a
  * Hunch's note lay across its middle), and on a phone his health, right under the case's first step (2026-12-24, on film:
- * the first note's line struck out its number). A note never lies on either.
+ * the first note's line struck out its number), and the name of somebody he meets for the first time (seen at Royce's,
+ * 2026-12-24: the note about the slots lay on Dot's). A note never lies on any of them.
  */
-export const RULE = '.enc-says, [data-region="his-health"]';
+export const RULE = '.enc-says, [data-region="his-health"], [data-name-under]';
 
 /**
  * What a hand goes to next, its own thing first: a note never lies on one, and its line runs through none but its own

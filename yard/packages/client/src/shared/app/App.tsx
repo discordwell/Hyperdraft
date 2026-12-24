@@ -17,6 +17,7 @@ import { useReady } from "../assets/ready.ts";
 import { rewardPictures } from "./fetch-ahead.ts";
 import { knowsCase, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import { pageKey } from "./page-keys.ts";
+import { cancelDrags } from "../../../../shell/src/ui/taken-away.ts";
 import { paced, pageHeld, setPace } from "./pace.ts";
 import { speedFactor } from "../timeline/durations.ts";
 import { motionLevel } from "../../stage/level.ts";
@@ -153,7 +154,7 @@ export function App() {
   const wikiPart = useLater(WIKI, wikiAsked);
   const wikiOpen = wikiAsked && wikiPart !== null;
   useEffect(() => {
-    if (wikiOpen) FIGHT.got()?.dragOf(store).set(null);
+    if (wikiOpen) cancelDrags();
   }, [wikiOpen]);
   // Drawn again when the page learns of the pictures behind the opening's (parts.ts PICTURES).
   useSyncExternalStore(onLearnt, timesLearnt, timesLearnt);
