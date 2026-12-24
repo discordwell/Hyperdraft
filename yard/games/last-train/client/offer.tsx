@@ -50,7 +50,7 @@ export function fittingsOf(m: Model): readonly Found[] | null {
 }
 
 export function Offer(props: Props) {
-  const { model: m, box, send } = props;
+  const { model: m, box } = props;
   const o = pageObs(m)?.inner;
   const page = useRef<HTMLDivElement>(null);
   const { lever, leaves } = useWayOn(m, box);
