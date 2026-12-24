@@ -1287,3 +1287,11 @@ it("stands the lamp on Work clear of every foe's plate", () => {
     for (const f of l.figures) expect(f.plate.x + f.plate.w, `${at(s)} ${id} ${f.id}`).toBeLessThanOrEqual(l.work.x + l.work.w - lamp.in - lamp.w);
   }
 });
+
+// Regression (a phone's pages looked through, 2026-12-24): at 667 by 331 her plate lay on the first wager's rule.
+it("keeps her plate off the wagers a win on Hard lays out, where no room is left beside them", () => {
+  const { markup } = onPhone(frame("ending-won-deals"), { w: 667, h: 331 });
+  expect(markup).toContain('data-control="deal-');
+  expect(/data-ending="won" data-low=""/.test(markup)).toBe(true);
+  expect(markup).not.toContain('data-region="herself"');
+});

@@ -1137,9 +1137,12 @@ function Ending(props: Props) {
   // The credits are the title page's too: a phone's one row of ways under the wagers leaves them there.
   const credits = won && !(offer && phone);
   const ending = { "data-ending": won ? "won" : "lost" } as const;
+  // Three wagers side by side take a phone's whole width. Regression (a phone's pages looked through, 2026-12-24): at 667 by
+  // 331 her plate lay on the first one's rule.
+  const wide = phone && offer;
   if (dug === null || room === null || measure === null)
     return (
-      <Page {...props} region="ending" body={pastPlate} her={{ plateOnly: true }}>
+      <Page {...props} region="ending" {...(wide ? { her: null } : { body: pastPlate, her: { plateOnly: true } })}>
         <Backdrop artKey={HOUSE_ART} box={props.box} />
         <div {...ending} data-low="" style={slab}>
           {words}
