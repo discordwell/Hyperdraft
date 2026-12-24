@@ -6,8 +6,8 @@ import type { ActionId, EnemySlot } from "../../../packages/core/src/index.ts";
 
 type Moves = readonly [ActionId, ...ActionId[]];
 
-/** It sits the turn out, opens on another move of its order, or makes moves of its own first and then starts its order: on both settings, or on Hard alone. */
-export type FirstTurn = "waits" | { readonly opensOn: ActionId } | { readonly opensWith: Moves } | { readonly hardOpensWith: Moves };
+/** It sits the turn out, opens on another move of its order, or makes moves of its own first and then starts its order: on both settings, on Hard alone, or on each its own. */
+export type FirstTurn = "waits" | { readonly opensOn: ActionId } | { readonly opensWith: Moves; readonly hardOpensWith?: Moves } | { readonly hardOpensWith: Moves };
 
 export type TurnOne = Readonly<Record<number, FirstTurn>>;
 
