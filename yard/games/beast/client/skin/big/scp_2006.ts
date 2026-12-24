@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { Build, Kit, Piece } from '../kit.ts';
 import { coat, gloss, sides } from '../kit.ts';
 import { Clock } from '../fodder/nap.ts';
-import { type Bead, type Grows, type Root, Shag, type Skin, blend, coats, dice, lit } from './strands.ts';
+import { type Bead, type Grows, Shag, type Skin, blend, dice, lit } from './strands.ts';
+import { Bits, bar as horn, strewn } from './bits.ts';
 import { type Held as Lines, NO_WIND, bake, cape, linen, sheetOf } from './sheet_2006.ts';
 
 // SCP-2006 (2026-12-24, after its painting): nearly three metres of black fur, bull's horns and claws under a striped hospital
@@ -129,56 +130,10 @@ const fur = (long: Grows['long'], more: Partial<Grows> = {}): Grows => ({
   tint: (s, r) => blend(blend(BLACK, BROWN, wave(s * 17 + r * 23) * .7), GREY, .16 * wave(s * 41 - r * 60)), ...more,
 });
 
-/** A claw or a horn: a tapered bar along `path`, ridged where it is told so, its colours from its root to its point. */
-function horn(path: readonly Three[], thick: (t: number) => number, round: number, rings: number, tint: (t: number, turn: number) => readonly [number, number, number]): THREE.BufferGeometry {
-  const curve = new THREE.CatmullRomCurve3(path.map((q) => new THREE.Vector3(...q))), tube = new THREE.TubeGeometry(curve, rings, 1, round), at = tube.getAttribute('position'), colours = new Float32Array(at.count * 3), mid = new THREE.Vector3(), q = new THREE.Vector3();
-  for (let i = 0; i <= rings; i++) {
-    curve.getPointAt(i / rings, mid);
-    for (let k = 0; k <= round; k++) { const j = i * (round + 1) + k; q.fromBufferAttribute(at, j).sub(mid).multiplyScalar(thick(i / rings) * (1 + .03 * sin(k * 2.4 + i * .4))).add(mid); at.setXYZ(j, q.x, q.y, q.z); colours.set(tint(i / rings, k / round), j * 3); }
-  }
-  tube.computeVertexNormals();
-  const n = tube.getAttribute('normal'); // Where it meets itself both edges look the same way.
-  for (let i = 0; i <= rings; i++) { const a = i * (round + 1), b = a + round; q.fromBufferAttribute(n, a).add(mid.fromBufferAttribute(n, b)).normalize(); n.setXYZ(a, q.x, q.y, q.z); n.setXYZ(b, q.x, q.y, q.z); }
-  tube.setAttribute('color', new THREE.BufferAttribute(colours, 3));
-  return tube;
-}
 const whole = coat(0xffffff, -.02, .02);
 /** One claw, its root at 0, along +y, bent to -z. Long and dark, paler at its edge. */
 const clawOf = (long: number, thick: number): THREE.BufferGeometry => horn([[0, -.5, .1], [0, long * .28, .12], [0, long * .62, -long * .12], [0, long * .88, -long * .36], [0, long * .94, -long * .56]], (t) => thick * sqrt(max(.002, 1 - t ** 1.5)), 9, 12, (t, r) => blend(blend(lit(0x4b4038), lit(0xa79c8b), smooth(.05, .5, t)), lit(0xe0d8c6), .6 * smooth(.6, 1, t) + .2 * max(0, sin(r * 2 * PI * 3))));
 
-/** Many stiff things in one shape, each moved on its own: its claws. */
-class Bits {
-  private readonly from: Float32Array;
-  private readonly faces: Float32Array;
-  private readonly place: THREE.BufferAttribute;
-  private readonly normal: THREE.BufferAttribute;
-  private readonly each: number;
-  constructor(parent: THREE.Object3D, one: THREE.BufferGeometry, many: number, material: THREE.Material) {
-    const p = one.getAttribute('position'), n = one.getAttribute('normal'), c = one.getAttribute('color'), g = new THREE.BufferGeometry(), index: number[] = [];
-    this.each = p.count; this.from = p.array as Float32Array; this.faces = n.array as Float32Array;
-    for (let k = 0; k < many; k++) for (const i of one.index!.array) index.push(i + k * p.count);
-    const over = (from: ArrayLike<number>, size: number): Float32Array => { const to = new Float32Array(many * p.count * size); for (let k = 0; k < many; k++) to.set(from, k * p.count * size); return to; };
-    g.setIndex(index);
-    g.setAttribute('position', (this.place = new THREE.BufferAttribute(over(this.from, 3), 3)));
-    g.setAttribute('normal', (this.normal = new THREE.BufferAttribute(over(this.faces, 3), 3)));
-    g.setAttribute('color', new THREE.BufferAttribute(over(c.array, 3), 3));
-    g.setAttribute('coat', new THREE.BufferAttribute(coats(many * p.count, .1, .03, -.4), 3));
-    const mesh = new THREE.Mesh(g, material);
-    mesh.frustumCulled = false;
-    parent.add(mesh);
-  }
-  /** Puts the `k`th at a place, along `y`, its inside to `-z`. */
-  puts(k: number, at: THREE.Vector3, y: THREE.Vector3, z: THREE.Vector3, size = 1): void {
-    const x = X.crossVectors(y, z), p = this.place.array as Float32Array, n = this.normal.array as Float32Array;
-    for (let i = 0; i < this.each; i++) {
-      const o = i * 3, to = (k * this.each + i) * 3, a = this.from[o]! * size, b = this.from[o + 1]! * size, c = this.from[o + 2]! * size, u = this.faces[o]!, v = this.faces[o + 1]!, w = this.faces[o + 2]!;
-      p[to] = at.x + x.x * a + y.x * b + z.x * c; p[to + 1] = at.y + x.y * a + y.y * b + z.y * c; p[to + 2] = at.z + x.z * a + y.z * b + z.z * c;
-      n[to] = x.x * u + y.x * v + z.x * w; n[to + 1] = x.y * u + y.y * v + z.y * w; n[to + 2] = x.z * u + y.z * v + z.z * w;
-    }
-    this.place.needsUpdate = this.normal.needsUpdate = true;
-  }
-}
-const X = new THREE.Vector3();
 
 // ---- what is under it ---------------------------------------------------------------------------------------------------
 
@@ -410,23 +365,6 @@ const ghost: Build = (kit) => {
   });
 };
 
-/** Short hair all over a shape, `long` at a place of it, lying back from its front and down. */
-function hairs(shape: THREE.BufferGeometry, long: (x: number, y: number, z: number) => number, many = 9000): Root[] {
-  const p = shape.getAttribute('position'), n = shape.getAttribute('normal'), index = shape.index!, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), rnd = dice(5), sums = [0], out: Root[] = [];
-  for (let i = 0; i < index.count; i += 3) { a.fromBufferAttribute(p, index.getX(i)); b.fromBufferAttribute(p, index.getX(i + 1)).sub(a); c.fromBufferAttribute(p, index.getX(i + 2)).sub(a); sums.push(sums.at(-1)! + b.cross(c).length()); }
-  for (let k = 0, i = 0; k < many; k++) {
-    // From the first of its faces to the last, as many on each as it is large.
-    const at = (k + rnd()) / many * sums.at(-1)!;
-    while (i < sums.length - 2 && sums[i + 1]! < at) i++;
-    let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
-    const [q, w, e] = [0, 1, 2].map((d) => index.getX(i * 3 + d)) as [number, number, number], on = (of: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): THREE.Vector3 => a.fromBufferAttribute(of, q).multiplyScalar(1 - u - v).addScaledVector(b.fromBufferAttribute(of, w), u).addScaledVector(c.fromBufferAttribute(of, e), v);
-    const at3 = on(p), place = [at3.x, at3.y, at3.z] as const, l = long(...place);
-    if (l <= .05) continue;
-    const f = on(n).normalize(), faces = [f.x, f.y, f.z] as const, w0 = [place[0] * .16, place[1] > -.5 ? .75 : -.6, -1] as const, d = w0[0] * f.x + w0[1] * f.y + w0[2] * f.z, way = [w0[0] - f.x * d, w0[1] - f.y * d, w0[2] - f.z * d] as const;
-    out.push({ at: place, faces, way, long: l, tint: blend(blend(BLACK, BROWN, rnd() * .6), GREY, .2 * rnd() ** 3), wide: .1 });
-  }
-  return out;
-}
 /** Along a head from its back (0) to its nose (1): how far ahead, where its top and its underside are, and half its width. */
 type Section = readonly [ahead: number, top: number, under: number, wide: number];
 const HEAD_LINE: readonly Section[] = [[-7.4, .6, -2.4, 1.2], [-6.6, 3, -4.6, 4.4], [-4, 5.4, -6.4, 6.6], [-.6, 6.5, -7, 7.5], [2.4, 5.8, -6.8, 7.4], [4.2, 4.2, -6.2, 6.8], [5.6, 1.9, -5.7, 5.7], [7.4, .5, -5.4, 4.5], [9.6, -.3, -5.3, 3.8], [11.8, -.9, -5.2, 3.4], [13.4, -1.5, -5, 2.9], [14.3, -2.3, -4.6, 1.9], [14.6, -3.3, -3.7, .4]];
@@ -476,7 +414,7 @@ function face(kit: Kit, head: Piece, under: Piece) {
   const skull = joint(under), jaw = joint(under), eyes = joint(head), dull = coat(0xfffffd, -.35, .02, -.7), black = coat(0x0b0909, .25, 0, -.4), bone = coat(0xe6dcc4, -.05, .05, -.5);
   const paint = (x: number, y: number, z: number, deep: number): readonly [number, number, number] => blend(blend(blend(FACE, WORN, .6 * smooth(7, 12, z) * (.6 + .4 * sin(z * 5 + x * 3))), CREASE, clamp(-deep * 1.2)), RAW, .7 * smooth(-4.2, -5.2, y) * smooth(4, 7, z));
   const shape = skin(HEAD_LINE, 46, 36, .86, skullOf, paint);
-  const roots = hairs(shape, (x, y, z) => { const front = smooth(6.4, 3.4, z), lens = hypot((abs(x) - EYE[0]) / 1.2, y - EYE[1]); return z > 10.6 || (z > 3 && lens < 1.35) ? 0 : (.5 + 1.5 * front + 2.4 * smooth(2, -3, z) + 1.6 * smooth(-1.5, -5, y) * front) * smooth(1.35, 2.2, z > 3 ? lens : 9); });
+  const roots = strewn(shape, 9000, 5, (x, y, z) => { const front = smooth(6.4, 3.4, z), lens = hypot((abs(x) - EYE[0]) / 1.2, y - EYE[1]); return z > 10.6 || (z > 3 && lens < 1.35) ? 0 : (.5 + 1.5 * front + 2.4 * smooth(2, -3, z) + 1.6 * smooth(-1.5, -5, y) * front) * smooth(1.35, 2.2, z > 3 ? lens : 9); }, (x, y) => [x * .16, y > -.5 ? .75 : -.6, -1], (rnd) => blend(blend(BLACK, BROWN, rnd() * .6), GREY, .2 * rnd() ** 3), .1);
   skull.shape(dull, shape, 0, 0, 0);
   // A wet nose at the end of it.
   skull.shape(black, new THREE.SphereGeometry(1, 22, 14).scale(2.3, 1.35, 1.25), 0, -1.9, 13.6);

@@ -308,7 +308,7 @@ export const STANCES = {
   // A Fox Shield has one arm back across whoever is behind him (units1.ts).
   holds: ofItsBody,
   // The Little Bear squeezes the one it hugs, and sways with it.
-  hugs: (t: number): FoePose => ({ attack: 0.75 * ease(t, 0, 360) + 0.12 * sin(t / 300), tip: 0.14 * sin(t / 620) + 0.08 * ease(t, 0, 360), tall: 1 + 0.03 * sin(t / 300) }),
+  hugs: (t: number): FoePose => ({ attack: 0.75 * ease(t, 0, 360) + 0.12 * sin(t / 300), tip: 0.14 * sin(t / 620) + 0.08 * ease(t, 0, 360) }),
   // Law's Left Hand has his beam on the cards still in the hand, while there is one to shoot at (units2.ts).
   snaps: ofItsBody,
   // The Wrong Copy has him in its eye, up on its toes with its arms half out, and sways a beat behind him, while there is a card in his hand to copy.
@@ -550,7 +550,9 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   gold: "braced",
   twin: "braced",
   old_wing: "cocks",
-  bear: "cocks",
+  // What the bear is about to do is in the arm it has up: the needle over its head, or both of them open.
+  scp_1048: { "Wave Hello": "braced", "Big Hug": "braced_2" },
+  bear: "braced",
   scp_939: "springs",
   scp_079: { "Out.": "braced", "Override the Lock": "braced_2", "Slam Every Door": "braced_3" },
   scp_2006: { "Say Boo": "boos", "Drop the Sheet": "gathers" },
@@ -595,7 +597,7 @@ export function standing(ways: readonly Way[], blow: number, body: BodyKind = "s
   const out = { attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0 };
   for (const { so, on, into, ms } of ways) {
     const t = on ? ms : 1000, nth = (SHUT as readonly Stance[]).indexOf(so);
-    const pose: FoePose = nth < 0 ? (body === "trained" || body === "small" || body === "sheeted" ? HIS_OWN[so] ?? STANCES[so] : STANCES[so])(t) : BODIES[body].shut(t, nth * NEXT_DOWN), part = (on ? 1 : into) * (1 - blow);
+    const pose: FoePose = nth < 0 ? (body === "trained" || body === "small" || body === "sewn" || body === "stitched" || body === "sheeted" ? HIS_OWN[so] ?? STANCES[so] : STANCES[so])(t) : BODIES[body].shut(t, nth * NEXT_DOWN), part = (on ? 1 : into) * (1 - blow);
     for (const k of ["attack", "across", "up", "spin", "tip", "down"] as const) out[k] += (pose[k] ?? 0) * part;
     for (const k of ["tall", "wide", "eyes"] as const) out[k] *= 1 + ((pose[k] ?? 1) - 1) * part;
   }

@@ -36,7 +36,7 @@ export type Grows = {
   readonly wide: number;
 };
 export type Skin = (along: number, round: number) => Rgb;
-type Limb = { readonly from: number; readonly at: number; readonly rings: number; readonly round: number; readonly caps: number; readonly bare: boolean };
+type Limb = { readonly from: number; readonly at: number; readonly rings: number; readonly round: number; readonly caps: number; readonly bare: boolean; readonly lumps: Float32Array | null; readonly ends: readonly [number, number] };
 
 /** What the strands are made of besides their places: how much they hang, and how they shine. */
 export type Look = {
@@ -68,6 +68,8 @@ export class Shag {
   private points: number[] = [];
   private tints: number[] = [];
   private index: number[] = [];
+  private weft: number[] = [];
+  private sewn = false;
   private readonly grown: { readonly limb: number; readonly beads: readonly Bead[]; readonly grows: Grows }[] = [];
   /** Every strand: where it stands in the frames (the column and the place in the frame), the way its skin faces, the way it leaves, its tuft, its lot, its colour. */
   private frames = new Float32Array(0);
@@ -86,15 +88,23 @@ export class Shag {
 
   /**
    * A limb of `rings` rings with `round` points to each, as it lies along `beads` where it is built, `skin` its colour and `grows` its
-   * hair. Returns its number, for `lay`. `caps`: rings that close each end; `bare`: no skin of it is drawn.
+   * hair. Returns its number, for `lay`. `caps`: rings that close each end; `bare`: no skin of it is drawn; `lumps`: how far its skin stands out
+   * at a place along and round it, for folds and seams; `ends`: how far each of its ends is rounded out, 0 cut off flat; `cloth`: what it is made of (woven.ts), whose threads run round it and along it.
    */
-  limb(rings: number, round: number, beads: readonly Bead[], skin: Skin, grows?: Grows, { caps = 3, bare = false }: { caps?: number; bare?: boolean } = {}): number {
+  limb(rings: number, round: number, beads: readonly Bead[], skin: Skin, grows?: Grows, { caps = 3, bare = false, lumps, cloth, ends = [1, 1] }: { caps?: number; bare?: boolean; ends?: readonly [first: number, last: number]; lumps?: (along: number, round: number) => number; cloth?: number | ((along: number, round: number) => number) } = {}): number {
     const at = this.points.length / 3, all = rings + 2 * caps;
     if (!bare) {
-      for (let i = 0; i < all; i++) for (let k = 0; k < round; k++) { this.points.push(0, 0, 0); this.tints.push(...skin(min(1, max(0, (i - caps) / (rings - 1))), k / round)); }
+      let far = 0, [x, y, z] = beads[0]!;
+      for (let i = 0; i < all; i++) {
+        const s = min(1, max(0, (i - caps) / (rings - 1))), b = this.on(beads, s), r = b[3]! + b[4]!;
+        far += sqrt((b[0]! - x) ** 2 + (b[1]! - y) ** 2 + (b[2]! - z) ** 2) + (i < caps || i >= rings + caps ? r / 2 / caps : 0);
+        x = b[0]!; y = b[1]!; z = b[2]!;
+        for (let k = 0; k < round; k++) { this.points.push(0, 0, 0); this.tints.push(...skin(s, k / round)); this.weft.push((k < round / 2 ? k : round - k) / round * PI * r, far, cloth === undefined ? -1 : typeof cloth === 'number' ? cloth : cloth(s, k / round)); }
+        this.sewn ||= cloth !== undefined;
+      }
       for (let i = 0; i < all - 1; i++) for (let k = 0; k < round; k++) { const a = at + i * round + k, b = at + i * round + (k + 1) % round; this.index.push(a, b, a + round, b, b + round, a + round); }
     }
-    this.limbs.push({ from: this.columns, at, rings, round, caps, bare });
+    this.limbs.push({ from: this.columns, at, rings, round, caps, bare, lumps: lumps === undefined ? null : Float32Array.from({ length: rings * round }, (_, i) => lumps(floor(i / round) / (rings - 1), (i % round) / round)), ends });
     this.columns += rings;
     const n = this.limbs.length - 1;
     if (grows !== undefined) this.grown.push({ limb: n, beads, grows });
@@ -111,7 +121,7 @@ export class Shag {
   }
 
   /** Hangs it from a joint, once all its limbs are on it. `kind`: whose hair it is, which is strewn once for all of that kind. */
-  finish(parent: THREE.Object3D, look: Look, kind: string, dull = -.6): this {
+  finish(parent: THREE.Object3D, look: Look, kind: string, dull = -.6, coat: () => ReturnType<typeof gloss> = gloss): this {
     this.look = look;
     this.frames = new Float32Array(this.columns * ROWS * 4);
     this.speed = new Float32Array(this.columns * 16);
@@ -122,7 +132,8 @@ export class Shag {
       geometry.setAttribute('normal', (this.normal = new THREE.BufferAttribute(new Float32Array(many * 3), 3)));
       geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.tints, 3));
       geometry.setAttribute('coat', new THREE.BufferAttribute(coats(many, dull, .03, -.6), 3));
-      this.skinLit = gloss();
+      if (this.sewn) geometry.setAttribute('weft', new THREE.Float32BufferAttribute(this.weft, 3));
+      this.skinLit = coat();
       this.mesh = new THREE.Mesh(geometry, this.skinLit.material);
       this.mesh.frustumCulled = false;
       parent.add(this.mesh);
@@ -137,14 +148,14 @@ export class Shag {
       this.strands.userData['strands'] = { ...roots, ...look, frames: this.frames, columns: this.columns };
       parent.add(this.strands);
     }
-    this.points = []; this.tints = []; this.index = [];
+    this.points = []; this.tints = []; this.index = []; this.weft = [];
     return this;
   }
 
   /** Strews the strands over every limb, tuft by tuft, as many on each as it has skin. */
   private rooted(rnd: () => number): Roots {
     const STEPS = 40, plans = this.grown.map(({ limb, beads, grows }) => {
-      const { from, rings, caps } = this.limbs[limb]!, sum = new Float64Array(STEPS + 1);
+      const { from, rings, caps, ends } = this.limbs[limb]!, sum = new Float64Array(STEPS + 1);
       let long = 0, [x, y, z, r] = [0, 0, 0, 0];
       for (let i = 0; i <= STEPS; i++) {
         const b = this.on(beads, i / STEPS), l = i === 0 ? 0 : sqrt((x - b[0]!) ** 2 + (y - b[1]!) ** 2 + (z - b[2]!) ** 2);
@@ -152,9 +163,9 @@ export class Shag {
         if (i > 0) sum[i] = sum[i - 1]! + l * PI / 2 * (r + b[3]! + b[4]!);
         x = b[0]!; y = b[1]!; z = b[2]!; r = b[3]! + b[4]!;
       }
-      const end = (s: number): number => { if (caps === 0 || grows.long(s, .25) + grows.long(s, .75) <= .04) return 0; const b = this.on(beads, s); return 2 * PI * min(b[3]!, b[4]!) ** 2; };
+      const end = (s: 0 | 1): number => { if (caps === 0 || ends[s] < .5 || grows.long(s, .25) + grows.long(s, .75) <= .04) return 0; const b = this.on(beads, s); return 2 * PI * min(b[3]!, b[4]!) ** 2; };
       const root = end(0), cap = root + end(1), area = sum[STEPS]!, cell = grows.tuft * grows.tuft * .8, each = max(1, Math.round(cell * grows.dense));
-      return { grows, from, rings, sum, long, cap, root, area, beads, each, tufts: ceil((area + cap) / cell) };
+      return { grows, from, rings, ends, sum, long, cap, root, area, beads, each, tufts: ceil((area + cap) / cell) };
     });
     const most = plans.reduce((n, p) => n + p.tufts * p.each, 0) + this.set.reduce((n, s) => n + s.roots.length, 0);
     const root = new Float32Array(most * 4), pull = new Float32Array(most * 3), facing = new Int8Array(most * 4), way = new Int8Array(most * 4), seeds = new Uint8Array(most * 4), tint = new Uint8Array(most * 4);
@@ -172,7 +183,7 @@ export class Shag {
       n++;
     };
     const light = (c: number): number => 255 * sqrt(min(1, c));
-    for (const { grows, from, rings, sum, long, cap, root: first, area, beads, each, tufts } of plans) {
+    for (const { grows, from, rings, ends, sum, long, cap, root: first, area, beads, each, tufts } of plans) {
       const g = grows.tuft * .74, k2 = grows.gathers, side = 1 - .5 * abs(grows.comb);
       wide = max(wide, grows.wide);
       for (let t = 0, k = 0; t < tufts; t++) {
@@ -180,7 +191,7 @@ export class Shag {
         const q = (t + rnd()) / tufts * (area + cap), turn = (t * .618034 + .05 * rnd()) % 1;
         if (q > area) {
           // On one of its round ends.
-          const start = q < area + first, s = start ? 0 : 1, way1 = start ? -1 : 1, l = grows.long(s, turn), r = this.on(beads, s), c = grows.tint(s, turn), x = start ? from : from + rings - 1.001, high = min(r[3]!, r[4]!);
+          const start = q < area + first, s = start ? 0 : 1, way1 = start ? -1 : 1, l = grows.long(s, turn), r = this.on(beads, s), c = grows.tint(s, turn), x = start ? from : from + rings - 1.001, high = min(r[3]!, r[4]!) * ends[start ? 0 : 1];
           if (l > .02) for (let m = 0; m < each; m++) { const lift = Math.asin(rnd() * .98), a = rnd() * 2 * PI, h = cos(lift), u = cos(a) * h, v = sin(a) * h, w = way1 * sin(lift); put(x, w * high, u, v, w, u, v, grows.comb * .6 + w, u, v, l, 0, 0, 0, light(c[0]), light(c[1]), light(c[2]), 90); }
           continue;
         }
@@ -213,7 +224,7 @@ export class Shag {
 
   /** Lays limb `n` along `beads`. `toward`: the way its front looks at its root; it is carried along it without a twist. */
   lay(n: number, beads: readonly Bead[], toward: readonly [number, number, number] = [0, 0, 1]): void {
-    const { from, at, rings, round, caps, bare } = this.limbs[n]!, f = this.frames, w = this.columns * 4, step = .5 / (rings - 1);
+    const { from, at, rings, round, caps, bare, lumps, ends } = this.limbs[n]!, f = this.frames, w = this.columns * 4, step = .5 / (rings - 1);
     let [ax, ay, az] = toward;
     const p = this.position?.array as Float32Array, q = this.normal?.array as Float32Array;
     for (let i = 0; i < rings; i++) {
@@ -237,9 +248,9 @@ export class Shag {
       if (bare) continue;
       const first = i === 0 ? 0 : i + caps, end = i === rings - 1 ? i + 2 * caps : i + caps;
       for (let j = i === 0 ? 0 : first; j <= end; j++) {
-        const cap = j < caps ? -(caps - j) / caps : j >= rings + caps ? (j - rings - caps + 1) / caps : 0, turn = cap * PI / 2 * .985, shut = cos(turn), out = sin(turn) * min(ru, ra), lean = cap === 0 ? -swells : sin(turn);
+        const cap = j < caps ? -(caps - j) / caps : j >= rings + caps ? (j - rings - caps + 1) / caps : 0, turn = cap * PI / 2 * .985, shut = cos(turn), out = sin(turn) * min(ru, ra) * ends[cap < 0 ? 0 : 1], lean = cap === 0 ? -swells : sin(turn);
         for (let k = 0; k < round; k++) {
-          const g = k / round * 2 * PI, a = cos(g), b = sin(g), o = (at + j * round + k) * 3, u = a * ru * shut, v = b * ra * shut;
+          const g = k / round * 2 * PI, a = cos(g), b = sin(g), o = (at + j * round + k) * 3, more = lumps === null ? 0 : lumps[i * round + k]!, u = a * (ru + more) * shut, v = b * (ra + more) * shut;
           p[o] = cx + tx * out + ux * u + ax * v; p[o + 1] = cy + ty * out + uy * u + ay * v; p[o + 2] = cz + tz * out + uz * u + az * v;
           let n1 = a * ra, n2 = b * ru;
           const m = (cap === 0 ? 1 : shut) / (sqrt(n1 * n1 + n2 * n2) || 1);
@@ -249,6 +260,27 @@ export class Shag {
         }
       }
     }
+    if (lumps !== null) this.creases(n);
+  }
+
+  /** How a skin with folds faces, by where its points are now. */
+  private creases(n: number): void {
+    const { at, rings, round, caps } = this.limbs[n]!, p = this.position!.array as Float32Array, q = this.normal!.array as Float32Array;
+    for (let j = 1; j < rings + 2 * caps - 1; j++) for (let k = 0; k < round; k++) {
+      const o = (at + j * round + k) * 3, l = (at + j * round + (k + round - 1) % round) * 3, r = (at + j * round + (k + 1) % round) * 3, u = o - round * 3, d = o + round * 3;
+      const ax = p[r]! - p[l]!, ay = p[r + 1]! - p[l + 1]!, az = p[r + 2]! - p[l + 2]!, bx = p[d]! - p[u]!, by = p[d + 1]! - p[u + 1]!, bz = p[d + 2]! - p[u + 2]!;
+      const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, m = 1 / (sqrt(x * x + y * y + z * z) || 1);
+      q[o] = x * m; q[o + 1] = y * m; q[o + 2] = z * m;
+    }
+  }
+
+  /** A place on limb `n` as it lies now, `along` and `round` it (0 to 1), `out` off its skin: where, which way it faces, and which way it runs. */
+  spot(n: number, along: number, round: number, out: number, at: THREE.Vector3, faces: THREE.Vector3, runs: THREE.Vector3): void {
+    const { from, rings } = this.limbs[n]!, f = this.frames, w = this.columns * 4, x = min(1, max(0, along)) * (rings - 1), i = min(rings - 2, floor(x)), u = x - i, c = (from + i) * 4, a = cos(round * 2 * PI), b = sin(round * 2 * PI);
+    const v = (row: number, k: number): number => f[row * w + c + k]! * (1 - u) + f[row * w + c + 4 + k]! * u, ru = v(0, 3), ra = v(1, 3);
+    faces.set(v(1, 0) * a / ru + v(2, 0) * b / ra, v(1, 1) * a / ru + v(2, 1) * b / ra, v(1, 2) * a / ru + v(2, 2) * b / ra).normalize();
+    at.set(v(0, 0) + v(1, 0) * a * ru + v(2, 0) * b * ra, v(0, 1) + v(1, 1) * a * ru + v(2, 1) * b * ra, v(0, 2) + v(1, 2) * a * ru + v(2, 2) * b * ra).addScaledVector(faces, out);
+    runs.set(v(3, 0), v(3, 1), v(3, 2)).normalize();
   }
 
   /** Moves a stiff thing's hair to where that thing is, in the room the hair hangs in. */
