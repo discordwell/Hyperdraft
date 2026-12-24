@@ -101,6 +101,8 @@ export type SpotRow = {
   /** Everything it says is what those who stand here do, and each of them says it of himself: no sign hangs over them. */
   readonly foes?: true;
   readonly boss?: FoeKey;
+  /** Every ride makes its boss's blow another than a landing's is: the one over him is what he hits for if she rides, on every turn, and all that a landing costs her stands on LAND, his blow and the place's price. */
+  readonly wholeOnLand?: true;
   /** A hard fight's: the spot keeps its bonus by kind beside it. */
   readonly hard?: true;
   /** The last fight's: the same, and its boss is on nobody's board yet as it begins, so no row's `boss` can name it. */

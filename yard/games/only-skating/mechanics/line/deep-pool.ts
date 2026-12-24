@@ -7,7 +7,7 @@ import { enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
 import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { acts, costs, figure, isHard, kindOf, moved, placeCostsHer, waits, wakes } from "./spot-verbs.ts";
+import { acts, figure, isHard, kindOf, moved, placeCostsHer, waits, wakes } from "./spot-verbs.ts";
 
 /**
  * His numbers on Hard; Regular's shares of them are the act's (content/level.ts). `blow` is what a cart hits her for on the
@@ -45,13 +45,13 @@ export const DEEP_POOL: SpotRow = {
   more: (hard) => `Some of the sand gets past your Block: ${sandOf(hard)} health a step. Fell him from step ${DEEP.bottom} or deeper, or he gets back up.`,
   name: "Deeper",
   thing: "deep",
-  // The price on it is a landing's, as in every place's sign: one step's sand, and none on turn 1.
-  sign: (hard, at) => figure(at === null ? "×2 ×3 ×4" : timesOf(stepOf(at)), [{ does: "strikes" }, { does: "harder" }, ...(at?.es.enc.turn === 1 ? [] : [costs(sandOf(hard))])]),
+  sign: (_, at) => figure(at === null ? "×2 ×3 ×4" : timesOf(stepOf(at)), [{ does: "strikes" }, { does: "harder" }]),
   signAt: (far) => timesOf(Math.round(downFrom(far)) + 1),
   pays: [],
   allFight: true,
   again: true,
   boss: "lord_deep",
+  wholeOnLand: true,
   multiplies: (at) => ({ n: stepOf(at), words: `on step ${stepOf(at)}` }),
   does: (at, end) => (end.t === "ride" ? { n: at.now.n + 1, step: true, name: `×${stepOf(at) + 1}`, says: `Down to step ${stepOf(at) + 1}: your next landing counts ×${stepOf(at) + 1}.` } : null),
   did: (at) => {
