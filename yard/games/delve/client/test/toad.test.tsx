@@ -15,7 +15,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import type { DelveSound } from "../../audio/cues.ts";
 import { fightsIn } from "../../content/act2/fights.ts";
 import { BREATH } from "../../content/act2/foes.ts";
-import { blastOf } from "../../mechanics/course/foes/toad.ts";
+import { TIMES, blastOf } from "../../mechanics/course/foes/toad.ts";
 import type { Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
@@ -26,7 +26,7 @@ import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 
 const ROOM = fightsIn("boss").find((f) => f.foes.includes("toad"))!.id;
-/** What the blast strikes her for, by the blocks its gas lies over; the toad takes twice that. */
+/** What the blast strikes her for, by the blocks its gas lies over; the toad takes `TIMES` as much. */
 const HER = [0, 1, 2, 3, 4, 5].map((n) => blastOf(true, n)) as [number, number, number, number, number, number];
 const BOXES = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } } as const;
 
@@ -64,32 +64,32 @@ const boxesOf = (html: string): readonly Box[] => [...html.matchAll(/data-gas="l
 describe.each(["desk", "phone"] as const)("The Gas Toad's gas on a %s", (form) => {
   it("says what the blast would do to her and to it, and which block it takes next", () => {
     const p = page(fight(2, ["wall"]), form);
-    expect(p.flames).toEqual([["her", HER[2], false], ["toad", 2 * HER[2], false]]);
+    expect(p.flames).toEqual([["her", HER[2], false], ["toad", TIMES * HER[2], false]]);
     expect([p.of("lies"), p.of("next"), p.of("lit"), p.of("her-next")]).toEqual([2, 1, 0, 0]);
     expect(p.breath).toBe(BREATH[1] * 2);
   });
 
   it("is whole once a card of the row laid sets it off, that card is lit, and the breath over the toad's head is gone", () => {
     const p = page(fight(2, ["wall", null, null, "drive"]), form);
-    expect([p.flames, p.of("lit")]).toEqual([[["her", HER[2], true], ["toad", 2 * HER[2], true]], 1]);
+    expect([p.flames, p.of("lit")]).toEqual([[["her", HER[2], true], ["toad", TIMES * HER[2], true]], 1]);
     expect(p.breath).toBeNull();
   });
 
   it("says what is left of it once a light laid burns a block", () => {
-    expect(page(fight(3, [null, null, "lamp"]), form).flames).toEqual([["her", HER[2], false], ["toad", 2 * HER[2], false]]);
+    expect(page(fight(3, [null, null, "lamp"]), form).flames).toEqual([["her", HER[2], false], ["toad", TIMES * HER[2], false]]);
   });
 
   it("with one block left lies thin over Wren too, with what it will hit her for next turn, unless this Work sets it off", () => {
     const p = page(fight(4, ["wall"]), form);
-    expect([p.flames, p.of("her-next")]).toEqual([[["later", HER[5], false], ["her", HER[4], false], ["toad", 2 * HER[4], false]], 1]);
+    expect([p.flames, p.of("her-next")]).toEqual([[["later", HER[5], false], ["her", HER[4], false], ["toad", TIMES * HER[4], false]], 1]);
     const q = page(fight(4, [null, "drive"]), form);
-    expect([q.flames, q.of("her-next")]).toEqual([[["her", HER[4], true], ["toad", 2 * HER[4], true]], 0]);
+    expect([q.flames, q.of("her-next")]).toEqual([[["her", HER[4], true], ["toad", TIMES * HER[4], true]], 0]);
   });
 
   it("over every block lies over Wren and goes off this turn, whatever she lays", () => {
     for (const row of [["wall"], ["drive"]] as Row[]) {
       const p = page(fight(5, row), form);
-      expect([p.flames, p.of("her")]).toEqual([[["her", HER[5], true], ["toad", 2 * HER[5], true]], 1]);
+      expect([p.flames, p.of("her")]).toEqual([[["her", HER[5], true], ["toad", TIMES * HER[5], true]], 1]);
       // What its own gas takes from it is told by its flame: its plate said that her walls hit it back for it.
       expect(engine.observe(fight(5, row)).turn!.after.foes[0]!.back).toEqual([]);
     }

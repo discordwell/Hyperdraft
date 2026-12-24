@@ -47,6 +47,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-prose { max-width: 880px; }
 .wk-prose > p { margin: 0 0 12px; font-size: 19px; }
 .wk-prose > .wk-big { font-size: 24px; }
+.wk-pictured > .wk-pic { float: right; margin: 0 0 12px 28px; max-width: 46%; }
 .wk-smalls { margin: 0 0 26px; }
 .wk-prose .wk-smalls { margin-top: 26px; }
 .wk-smalls > p { margin: 0 0 8px; font-size: 19px; }
@@ -57,7 +58,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-rail { position: absolute; left: 0; top: 0; bottom: 0; width: ${D.rail}px; display: flex; flex-direction: column; padding: ${D.back.y}px 0 6px; background: var(--w-deep); }
 .wk-back { display: block; position: relative; width: ${D.back.w}px; margin: 0 auto 6px ${D.back.x}px; text-align: center; }
 .wk-hole { display: block; border-radius: 4px; box-shadow: 0 0 0 3px var(--w-paper); background: var(--w-raise); }
-.wk-aslist .wk-hole { display: grid; place-items: center; color: var(--w-ink); }
+/* A sheet with its own ink: a dress may set the shelf's ink anew, and not the plate it would stand on. (Regression, 2026-12-24.) */
+.wk-aslist .wk-hole { display: grid; place-items: center; background: var(--w-paper); color: var(--w-paper-ink); }
 .wk-lab { display: block; font-size: 17px; line-height: 1; padding: 9px 0 0; }
 .wk-tabs { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
 .wk-tab { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; padding-bottom: 3px; text-decoration: none; color: var(--w-ink-2); }
@@ -151,7 +153,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-leads { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 20px; }
 .wk-leads .wk-go { margin: 0; }
 /* What an answer leads to stays in sight at its foot, however long the answer is: SEE IT lay under the box's edge at 1728 by 934. */
-.wk-root[data-form="desk"] .wk-shown:not(.wk-alone) .wk-leads { position: sticky; bottom: -26px; margin-bottom: -26px; padding: 12px 0 26px; background: var(--w-paper); }
+[data-form="desk"] .wk-shown:not(.wk-alone) .wk-leads { position: sticky; bottom: -26px; margin-bottom: -26px; padding: 12px 0 26px; background: var(--w-paper); }
 .wk-shown .wk-sq { border-top: 2px solid var(--w-paper-2); padding-top: 10px; margin: 10px 0 0; }
 .wk-shown .wk-sq p { font-size: 17px; }
 .wk-shown.wk-alone { height: auto; min-height: 0; overflow: visible; padding: 0; border: 0; }
@@ -335,15 +337,14 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-tc { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; padding: 9px 6px 8px 10px; border-left: 1.5px solid var(--w-faint); }
 .wk-tc > i { flex-basis: 100%; padding-top: 2px; font-style: normal; font-size: 15px; line-height: 1.15; color: var(--w-ink-2); }
 .wk-tc .wk-sg { gap: 3px; padding: 0 6px; }
+.wk-any { grid-column: span var(--w-any); align-items: center; gap: 4px 20px; } .wk-any > p { flex-basis: 100%; margin: 0; font-size: 15px; line-height: 1.15; color: var(--w-ink-2); }
+.wk-any > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 16px; } .wk-any > span > b { font-size: 16px; color: var(--w-ink-2); }
 .wk-tc.wk-nowt { background: color-mix(in srgb, var(--w-hot) 20%, transparent); }
 .wk-tsum span { padding: 6px 8px; font-size: 16px; color: var(--w-ink-2); }
 .wk-tsum b { padding: 4px 10px; font-size: 24px; line-height: 1.1; }
 .wk-tsum b i { display: block; font: 500 15px/1.1 var(--w-body); color: var(--w-ink-2); }
 .wk-then { margin-top: 10px; }
-.wk-tl { grid-column: var(--w-from) / -1; } .wk-tl > i { padding: 0; }
-:is(.wk-then, .wk-tl) ul { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-.wk-tl ul { margin-top: 3px; }
-.wk-tl li { display: flex; align-items: center; gap: 7px; margin-right: 14px; }
+.wk-then ul { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .wk-then li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; background: var(--w-faint); }
 .wk-one-foe .wk-cols { margin-top: 22px; }
 .wk-fightline { margin: 10px 0 0; font-size: 18px; }
@@ -485,7 +486,7 @@ ${SMALL} .wk-switch button { min-height: 40px; padding: 8px 12px; font-size: 16p
 ${SMALL} .wk-act, ${SMALL} .wk-scene { margin-left: -${P.gut}px; margin-right: -${P.gut}px; } ${SMALL} .wk-act { padding: 12px ${P.gut}px 20px; } ${SMALL} .wk-foe b { font-size: 15px; min-height: 34px; } ${SMALL} .wk-figs { right: 5%; } ${SMALL} .wk-left { width: 47%; } ${SMALL} .wk-gang { padding: 6px 6px 12px; }
 ${SMALL} .wk-left { left: ${P.gut + 34}px; top: 12px; bottom: 8px; } ${SMALL}.wk-root .wk-left h1 { font-size: calc(36px * var(--w-k)); } ${SMALL} .wk-left p { font-size: 16px; margin: 6px 0; } ${SMALL} .wk-hp { font-size: calc(24px * var(--w-k)); } ${SMALL} .wk-left .wk-eyes p { font-size: 15px; margin-top: 4px; }
 ${SMALL} .wk-rule { gap: 18px; padding: 12px 0 8px; } ${SMALL} .wk-rule .wk-big { font-size: 18px; } ${SMALL} .wk-rule .wk-door { font-size: 16px; }
-${SMALL} .wk-tn, ${SMALL} .wk-trow, ${SMALL} .wk-tsum { grid-template-columns: 100px repeat(var(--w-turns, 8), minmax(0, 1fr)); } ${SMALL} .wk-tn::before { left: 112px; } ${SMALL} .wk-tw .wk-pic { display: none; } ${SMALL} .wk-tc { padding: 5px 3px 5px 5px; gap: 2px; } ${SMALL} .wk-tc .wk-sg { height: 25px; padding: 0 4px; font-size: 14px; } ${SMALL} .wk-tc .wk-sg b { font-size: 16px; } ${SMALL} .wk-tc:not(.wk-tl) > i { display: none; } ${SMALL} .wk-tw b { font-size: 14px; } ${SMALL} .wk-tsum span { font-size: 13px; }
+${SMALL} .wk-tn, ${SMALL} .wk-trow, ${SMALL} .wk-tsum { grid-template-columns: 100px repeat(var(--w-turns, 8), minmax(0, 1fr)); } ${SMALL} .wk-tn::before { left: 112px; } ${SMALL} .wk-tw .wk-pic { display: none; } ${SMALL} .wk-tc { padding: 5px 3px 5px 5px; gap: 2px; } ${SMALL} .wk-tc .wk-sg { height: 25px; padding: 0 4px; font-size: 14px; } ${SMALL} .wk-tc .wk-sg b { font-size: 16px; } ${SMALL} .wk-tc > i { display: none; } ${SMALL} .wk-tw b { font-size: 14px; } ${SMALL} .wk-tsum span { font-size: 13px; }
 ${SMALL} .wk-onetop { gap: 18px; } [data-form="phone"] .wk-below { display: block; } ${SMALL} .wk-below .wk-pair { flex-wrap: wrap; row-gap: 10px; } ${SMALL} .wk-below .wk-side { max-width: none; margin-top: 14px; } [data-form="phone"] .wk-below .wk-arrow { width: 36px; } ${SMALL} .wk-side h1 { margin-bottom: 8px; } ${SMALL} .wk-wd dt { width: 112px; } ${SMALL} .wk-wd dd { margin-left: 120px; } ${SMALL} .wk-cols { gap: 18px 24px; } ${SMALL} .wk-cols > * { flex-basis: 280px; }
 ${SMALL} .wk-side .wk-wd dt { float: none; width: auto; padding: 4px 0 0; } ${SMALL} .wk-side .wk-wd dd { margin-left: 0; padding: 2px 0 8px; }
 ${SMALL} .wk-steps, ${SMALL} .wk-firsts, ${SMALL} .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } ${SMALL} .wk-ph { height: 150px; } ${SMALL} .wk-ph > em { left: 6px; top: 6px; width: 30px; height: 30px; font-size: 19px; } ${SMALL} .wk-ph-row { gap: 12px; } ${SMALL} .wk-step2 p, ${SMALL} .wk-hards p { font-size: 16px; } ${SMALL} .wk-first .wk-gl { padding: 0; }
@@ -524,7 +525,7 @@ ${SMALL} .wk-nfs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
 [data-form="tall"] :is(.wk-tn, .wk-trow, .wk-tsum) { display: contents; } [data-form="tall"] .wk-tn::before { display: none; }
 [data-form="tall"] .wk-tn b { height: auto; margin: 0; border-radius: 0; isolation: isolate; } [data-form="tall"] .wk-tn b::before { content: ""; position: absolute; z-index: -1; left: 0; top: calc(50% - 15px); width: 30px; height: 30px; border-radius: 50%; background: var(--w-paper); } [data-form="tall"] .wk-tw { flex-direction: column; justify-content: flex-end; gap: 4px; padding: 4px 2px; text-align: center; } [data-form="tall"] .wk-tw .wk-pic { display: block; } [data-form="tall"] .wk-tw b { font-size: 15px; }
 [data-form="tall"] .wk-tc { min-height: 44px; align-content: center; padding: 6px 8px; border: 0; border-radius: 6px; background: var(--w-faint); gap: 4px; } [data-form="tall"] .wk-me .wk-tc { background: var(--w-raise); } [data-form="tall"] .wk-tc.wk-nowt { background: color-mix(in srgb, var(--w-hot) 20%, transparent); }
-[data-form="tall"] .wk-tc .wk-sg { height: 28px; padding: 0 6px; font-size: 15px; } [data-form="tall"] .wk-tc:not(.wk-tl) > i { display: block; } [data-form="tall"] .wk-tl { grid-area: var(--w-from) / auto / -1; align-content: start; }
+[data-form="tall"] .wk-tc .wk-sg { height: 28px; padding: 0 6px; font-size: 15px; } [data-form="tall"] .wk-tc > i { display: block; } [data-form="tall"] .wk-any { grid-area: span var(--w-any) / auto; align-content: start; }
 [data-form="tall"] .wk-tsum span { align-content: end; padding: 0 0 4px; font-size: 15px; line-height: 1.1; text-align: center; } [data-form="tall"] .wk-tsum b { padding: 0; text-align: center; font-size: 21px; }
 /* Where more stand there than have room, the row slides between its numbers and what it comes to. */
 [data-form="tall"] :is(.wk-tn, .wk-tsum) > * { position: sticky; left: 0; z-index: 1; align-self: stretch; background: var(--w-leaf); } [data-form="tall"] .wk-tsum > * { left: auto; right: 0; display: grid; align-content: center; }

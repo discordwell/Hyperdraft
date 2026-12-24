@@ -212,11 +212,11 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   rose: "course.broke",
   // 2026-12-22: the fourth card a Counting Stones counts is heard as a stone set upright; a Brace the Door as it fires.
   counted: "course.stood",
-  // The events that are dug: a swing is heard as a dig in a fight is, and who wakes as a stone that gets up.
-  swung: "course.dug",
-  stirred: "course.shied",
-  woke: "course.broke",
-  fell: "course.broke",
+  // The events that are dug: a swing, and what comes of it, is heard as it is seen (client/dig-times.ts `swingSounds`).
+  swung: null,
+  stirred: null,
+  woke: null,
+  fell: null,
   climbed: "course.nothing",
   barred: null,
   // By its kind: `SIGN_SOUND`.

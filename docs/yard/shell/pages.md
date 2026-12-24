@@ -91,7 +91,12 @@ drawer's place and is opened and shut as it is, Escape too. What there is to set
 
 Their words are in sentence case. Mark each control `data-setting="<row>-<option>"`, a slider `data-setting="<row>"`, a way
 `data-control="<way>"`, so that the harness and a player's keys find them as they do in the drawer. A row that comes later, as
-the size of the words will, is then on a page of the game's own with nothing written.
+the size of the words will, is then on a page of the game's own with nothing written. Lay the rows one after another, as many as
+come: a page that gives each a fixed place by its name shows none it does not know.
+
+FULL SCREEN is such a row, and it is there only where the browser can give a page the screen (an iPhone's cannot, and the game
+opened from a home screen has it already). It is not kept for the next visit: a browser opens every page in its window. The Escape that leaves it
+is heard by nothing on the page, so what is open stays open (`src/app/screen.ts`).
 
 The credits go the same way (`views.credits`; the lines are `words.credits`, and `<CreditPage>` of `src/ui/Credits.tsx` is the
 link to a page that says one). So do the rules ([wiki.md](wiki.md), "On a page of the game's own").
@@ -235,7 +240,9 @@ card's left edge and width in px of the row, and cards may be of many widths.
   a raised card you have put somewhere yourself. `stays(was, now, x, keeps)` is the row after cards came and went, the card under
   the pointer still under it.
 - `use-row.ts`: `useRow(uids, spots, keeps)` keeps a row so in React. Say `reads(uid, x)` when the mouse has really moved on a
-  card (`moved(e)`) and `left()` as it goes; draw from `row.spots`. Where a face still glides to its place, `whose(uid, x)` says
+  card (`moved(e)`) and `left()` as it goes; draw from `row.spots`. Say `left(true)` as it takes a card out of the row, or lets
+  one go that it aimed, and nothing while it holds one: else the row closes up half a second later, under the next press, and
+  another card is played than the one pressed. Where a face still glides to its place, `whose(uid, x)` says
   whose place the move came to. Ask it again at the press, which can come before the page is drawn anew, and where it names
   another card give `startDrag` that one with `pressFor(e)`. A line of cards may lie on a swell, and a hand may stand in two lines. What stands beside the
   hand and is less than half as high as a card is in no line of it. `gives: 1` is for cards that cannot be covered: as others

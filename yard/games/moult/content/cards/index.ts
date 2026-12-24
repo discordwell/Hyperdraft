@@ -15,12 +15,12 @@ export type Way = "long" | "quick" | "butter" | "short" | "suits";
 export const leans: Readonly<Record<string, readonly Way[]>> = {
   crusher: ["long"], eyes: ["quick"], cut: [], plate: [],
   bigger: ["long"], legs: ["butter"], paper: ["quick"], twogrew: ["quick", "short"], set: ["butter"], tomorrow: ["quick"], slab: [], over: ["butter"], miss: ["short", "suits"], mend: [], rivet: ["long"], shutin: ["suits"],
-  pickin: [], behind: ["long"], busy: ["quick", "butter"], front: ["butter"], room: ["butter", "quick"], scab: ["butter", "long"], pay: ["long"], letthem: ["long"], setting: ["long"], halfway: ["long"], already: ["quick"], skin: ["quick", "long"], skinoff: ["quick"], drop: ["butter"], tryon: ["suits"],
-  same: ["long"], stick: ["butter"], stool: ["quick"], rap: ["quick", "butter"], takedoor: ["long"], pad: ["long"], tight: ["long"], chin: ["butter"], count: ["butter"], better: ["short"], clout: ["suits"], drag: ["suits"],
-  joint: [], nut: [], backswing: ["butter"], show: [], grip: ["butter"], comeon: ["butter"], wait: [], notyet: ["long"], backout: ["long"], door: ["quick", "butter"],
-  brace: ["long"], cover: ["quick"], elbow: ["long"], buckram: ["butter"], pick: ["long", "butter"], shoulder: ["long", "suits"], back: ["long"], sit: ["long"], nail: ["long", "butter"], straps: ["long"], rivets: ["long"], isthat: ["long"], barely: ["butter"],
+  pickin: [], behind: ["long"], busy: ["quick", "butter"], front: ["butter"], room: ["butter", "quick"], scab: ["butter", "long"], pay: ["long"], letthem: ["long"], scraps: ["long", "suits"], second: ["long", "suits"], hole: [], attention: ["quick"], setting: ["long"], halfway: ["long"], skin: ["quick", "long"], skinoff: ["quick"], drop: ["butter"], tryon: ["suits"],
+  missedme: ["butter"], windback: ["quick", "long"], same: ["long"], stick: ["butter"], stool: ["quick"], rap: ["quick", "butter"], takedoor: ["long"], pad: ["long"], tight: ["long"], count: ["butter"], better: ["short"], clout: ["suits"], drag: ["suits"],
+  joint: [], nut: [], backswing: ["butter"], twomoves: ["butter"], show: [], grip: ["butter"], comeon: ["butter"], wait: [], notyet: ["long"], backout: ["long"], door: ["quick", "butter"],
+  brace: ["long"], cover: ["quick"], elbow: ["long"], shoulder: ["long", "suits"], back: ["long"], sit: ["long"], nail: ["long", "butter"], rivets: ["long"], isthat: ["long"], barely: ["butter"],
   stretch: ["quick", "long"], first: ["quick"], swing: ["quick"], split: ["quick"], half: ["long"], holdit: ["quick"], spall: ["quick"], lot: ["quick", "long"], cant: ["quick", "butter"],
   slip: ["butter"], left: ["butter"], under: ["butter"], stripped: ["butter"], teneral: ["butter"],
-  arm: ["short"], newone: ["short"], eatone: ["short"], four: ["short"], makedo: ["short"], chew: ["short"], one: ["short"], after: ["short"], holding: ["short"], milk: ["quick"],
+  arm: ["short"], newone: ["short"], plenty: ["short"], eatone: ["short"], four: ["short"], chew: ["short"], one: ["short"], after: ["short"], holding: ["short"], milk: ["quick"],
   claw: ["suits"], worry: ["suits"], eat: ["suits", "quick"], stand: ["suits"], topple: ["suits"], climb: ["suits", "long"], inside: ["suits"], rope: ["suits"],
 };

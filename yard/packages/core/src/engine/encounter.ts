@@ -21,7 +21,7 @@ import { noStatuses, statusTableOf } from "../statuses.ts";
 import { caseDef, defOf, enemyByUid, enemyDef, encSim, faceOf, momentOf, touchable } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
 import { closeCase } from "../run/rewards.ts";
-import { formDrawPile, removeFromHand, toDiscard, toDrawTop, toExhausted, toHandOrDiscard, usedUpAsPlayed, turnUp, noteExhausted } from "./zones.ts";
+import { formDrawPile, removeFromHand, toDiscard, toDrawTop, toExhausted, toHandFree, toHandOrDiscard, usedUpAsPlayed, turnUp, noteExhausted } from "./zones.ts";
 import { runEffect, drive, runPushed } from "./interpreter.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
 import { markMargin } from "./forks.ts";
@@ -295,7 +295,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const paid = cost !== face.cost;
   if (cost > enc.player.energy && mechShort(es, cost - enc.player.energy) === null) return paysGold(es.game) ? `it costs ${cost} gold and you have ${enc.player.energy}` : `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
   // A module that says how a card is played (mechanic.ts Plays) says what it aims at too, and that it aims at nothing now.
-  if ((favor || es.game.rules.mechanics.defining.plays === undefined) && needsTarget(face) && targetsOf(es, uid, face).length === 0) {
+  if ((favor || es.game.rules.mechanics.defining.plays === undefined) && needsTarget(face) && targetsOf(es, uid, face).length === 0 && (favor || !playsAlone(es, face))) {
     if (enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;
     if (favor) return "there is nobody here he can take";
     // The game's own reason first: "No foe has any Block." says more than that nobody can be aimed at (mothlight's Moth-Eaten, 2026-12-24).
@@ -323,6 +323,16 @@ const aimed = fact((effect: Effect): boolean => namesChosen(effect));
 
 /** Rule 71: whether a face's effect uses the `chosen` selector anywhere, `if` branches included. */
 export const needsTarget = (face: CardFace): boolean => aimed(face.effect);
+
+/** What a card gives you whoever is there. A drink, a price or what goes to all of them is no reason to play it to an empty room. */
+const GIVES: ReadonlySet<OpKind> = new Set(["block", "draw", "gainEnergy", "gainGrit", "scry", "fill", "heal"]);
+
+/**
+ * Whether an aimed card is played with nobody on the board, for what it gives you: the rest of it does nothing.
+ * Regression (2026-12-24, a first player in a room with nobody in it): a card that says 6 damage and 4 Block could not
+ * be played for the Block.
+ */
+export const playsAlone = (es: EncSim, face: CardFace): boolean => es.enc.enemies.length === 0 && face.effect.some((op) => GIVES.has(op.op) && !namesChosen(op));
 
 /** Whether an Attack card does all it says twice where it does not miss (content `DealRules` landsTwice). */
 export const landsTwice = (es: EncSim, uid: CardUid): boolean => dealRule(es.game, "landsTwice") === true && !isFavor(es.run, uid) && defOf(es.game, es.run, uid).type === "attack";
@@ -410,9 +420,9 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
     enc.turnState = rest;
   }
   if (face.keywords.includes("both") || marked) {
-    enc.turnState.bothPlayed.push(uid);
-    if (paired) enc.turnState.bothPaired.push(uid);
-    if (dead) enc.turnState.bothDead.push(uid);
+    const place = enc.turnState.bothPlayed.push(uid) - 1;
+    if (paired) enc.turnState.bothPaired.push(place);
+    if (dead) enc.turnState.bothDead.push(place);
   }
   const source = { src: "card", card: uid, attack: def.type === "attack" } as const;
   const aim = target === null ? null : aimedTo(es, uid, target);
@@ -468,8 +478,9 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
     const { comesBack: _comes, ...rest } = es.enc.turnState;
     es.enc.turnState = rest;
   }
-  const to = mechPlayedTo(es, uid) ?? (comes === undefined || usedUpAsPlayed(es, uid) ? null : comes === "hand" ? "hand" : "top");
-  if (to !== null) landAt(es, uid, to);
+  const to = mechPlayedTo(es, uid) ?? (comes === undefined || usedUpAsPlayed(es, uid) ? null : comes === "drawTop" ? "top" : "hand");
+  if (to === "hand" && comes === "free") toHandFree(es, uid);
+  else if (to !== null) landAt(es, uid, to);
   else {
     piles.resolving = null;
     if (def.type === "habit") {

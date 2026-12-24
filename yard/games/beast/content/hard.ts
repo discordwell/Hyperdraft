@@ -54,9 +54,10 @@ export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind:
  * first form has the room's in all three (`HARD_BLOW`). 2026-12-24: at the chains a strong deck blocked his first hit, his
  * door swung back, and he was shut in before his second. The others took two to five hits, and in nearly every fight the bars
  * held to the end. So it is his hits that grow, and not his nerve or SCP-2317's push: 6 each, where the room's is 3. At 8
- * he ended four more of the same twenty decks.
+ * he ended four more of the same twenty decks. At the fire (2026-12-24) it is the same: he hits once in two turns, small
+ * while only small cards have burned, and a strong deck shuts him in after one hit or two.
  */
-const RISEN_BLOW: Partial<Readonly<Record<GateWay, number>>> = { chains: 6 };
+const RISEN_BLOW: Partial<Readonly<Record<GateWay, number>>> = { chains: 6, fire: 6 };
 /** The same for the front gate's own data. */
 export const risenBlowOf = (way: GateWay): Pick<GateData, "blow"> => (RISEN_BLOW[way] === undefined ? {} : { blow: RISEN_BLOW[way]! });
 

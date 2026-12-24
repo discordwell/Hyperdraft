@@ -30,7 +30,7 @@ const dataOf = (o: DelveObs, uid: number) => ((card) => (card === undefined ? nu
 const BLOWS: ReadonlySet<Sign["kind"]> = new Set<Sign["kind"]>(["pick", "rolls", "treads", "bite", "spear", "stretch", "erupts", "heaves", "stomps", "kicks", "bursts"]);
 
 /** A place where the held card would come to more: its first block, how many it takes, and what it would come to ("9", "5×2"), or how many levels it would gain. `short`: what a block a finger wide says of it, where that is less. */
-export type Gain = { readonly at: number; readonly width: number; readonly says: string; readonly short?: string };
+export type Gain = { readonly at: number; readonly width: number; readonly says: string; readonly short?: string; /** What stands there comes to it, and not the card held: that says it nowhere itself. */ readonly thing?: true };
 /** A place between two of the same card, and where each of the two lies. */
 export type Between = { readonly at: number; readonly width: number; readonly twins: readonly { readonly at: number; readonly width: number }[] };
 /**
@@ -99,7 +99,7 @@ export function heldPlaces(m: Model, uid: number): HeldPlaces {
     return !tells || first === undefined || over.some((x) => x.idle === undefined) ? [] : [[b.at, idleWords(first, data)]];
   }));
   const gains = all.flatMap(({ at, then, worth: w }): readonly Gain[] => {
-    if (data?.on === "standing") return ((x) => (x === null || idle.has(at) ? [] : [{ at, width, ...x }]))(goesSay(then, at));
+    if (data?.on === "standing") return ((x) => (x === null || idle.has(at) ? [] : [{ at, width, ...x, thing: true }]))(goesSay(then, at));
     if (w !== null && w.sum > least.get(w.word)!) return [{ at, width, says: w.says }];
     const levels = then.turn!.lifts.filter((l) => l.to === uid).reduce((n, l) => n + l.n, 0);
     return levels === 0 ? [] : [{ at, width, says: `+${levels}` }];
@@ -187,7 +187,7 @@ export function Gains(props: { readonly gains: readonly Gain[]; readonly lies: {
     return (
       <Fragment key={g.at}>
         <span aria-hidden="true" style={{ ...place({ x: r.x, y, w: r.w, h: up }), background: INK.moss, zIndex: 1, pointerEvents: "none" }} />
-        {(lies === null || mid <= lies.at || mid >= lies.at + lies.width) && (
+        {(g.thing === true || lies === null || mid <= lies.at || mid >= lies.at + lies.width) && (
           <span style={{ ...place({ x: r.x + r.w / 2, y: phone ? r.y + r.h : y + 1, w: 0, h: 0 }), zIndex: 4, pointerEvents: "none" }}>
             <span style={{ position: "absolute", left: 0, bottom: 0, translate: "-50% 0" }}><MossTag says={phone ? (g.short ?? g.says) : g.says} phone={phone} attrs={{ "data-gains": g.at }} /></span>
           </span>

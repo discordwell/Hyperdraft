@@ -20,7 +20,7 @@ import { GOLD_CHIPS, GOLD_GILDS, GOLD_PATCHED } from "../gold-moves.ts";
 import { HOUSE_DRAWS, HOUSE_HELD, HOUSE_KICKS, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "../house-moves.ts";
 import { BOSS_FALLS, handSinksAfter, COMES_UP, TUNNELS, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
-import { HERO, KEY, foeFigure } from "../shape.tsx";
+import { HERO, KEY, ZONE, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
 import { GILT, giltAt } from "../skin/gilded.ts";
 import { STEP as BEAT, gutters, heardAt, stooped } from "../skin/hurt.ts";
@@ -240,6 +240,34 @@ describe("the one the noise wakes", () => {
     expect(bare).toBeGreaterThan(20);
     expect(plates[0]).toBe(false);
     expect(plates.at(-1)).toBe(true);
+  });
+});
+
+describe("the pace of a turn (2026-12-24)", () => {
+  type Seen = ReturnType<typeof played>["seen"];
+  const card = (c: Seen[number], to: string) => c.beats.some((b) => b.beat === "card" && b.to === to), last = (seen: Seen, who: (id: string) => boolean) => hits(seen, who).at(-1)!;
+  // The page stood still while the hand was let go, and again for the whole of the last blow before the deal: a turn's wait was 4.8 s, 0.9 s of it for that.
+  it("lets the hand go under the last of her Work, and deals the new one under the foes' last blow, once that has had its contact", () => {
+    const f = foeFight([{ key: "wolf", hp: 90, full: 90 }], ["brace", "pick", "pick"], { lit: true, len: 5 }), { seen } = played(lay(f), () => {});
+    const hers = last(seen, (who) => who !== HERO), theirs = last(seen, (who) => who === HERO), goes = seen.filter((c) => card(c, ZONE.discard)).map((c) => c.t), comes = seen.filter((c) => card(c, ZONE.hand)).map((c) => c.t);
+    expect(goes).toHaveLength(3);
+    expect(goes[0]! - hers).toBeGreaterThanOrEqual(50);
+    expect(goes[0]! - hers).toBeLessThanOrEqual(80);
+    expect(hits(seen, (who) => who === HERO)[0]!, "nobody strikes her before the hand is all but gone").toBeGreaterThan(goes.at(-1)!);
+    expect(comes[0]! - theirs).toBeGreaterThanOrEqual(140);
+    expect(comes[0]! - theirs).toBeLessThanOrEqual(170);
+  });
+
+  it("lets the rings of a dig run on under what follows it, and a wall's stone has its contact to itself: they are heard only after that", () => {
+    const f = foeFight([{ key: "stone", hp: 90, full: 90 }], ["turf", "fold", "mattock"], { meadow: true, sleeps: true }), { seen } = played(lay(f), () => {});
+    const knocks = seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && b.sound === "noise.heard" ? [{ from: c.t, t: c.t + (b.after ?? 0) }] : [])));
+    const dug = knocks.filter((k) => k.from === knocks.at(-1)!.from), stone = hits(seen, (who) => who !== HERO).find((t) => t > dug[0]!.from)!;
+    expect(dug.length).toBeGreaterThan(2);
+    expect(dug[0]!.t - stone).toBeGreaterThanOrEqual(70);
+    expect(dug[0]!.t - stone).toBeLessThanOrEqual(90);
+    // His eyes open once the last mark is lit.
+    const opens = seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && b.sound === "noise.mark" ? [c.t + (b.after ?? 0)] : [])));
+    for (const t of opens) expect(t).toBeGreaterThan(dug.at(-1)!.t);
   });
 });
 

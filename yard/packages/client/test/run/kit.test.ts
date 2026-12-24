@@ -179,7 +179,7 @@ describe("the receipt's find", () => {
 describe("the kit's note", () => {
   // new:run-bar:kit:note (the words table): once a profile, the first time a piece shows on the run bar.
   it("points at the run bar's first piece once the kit holds one, on any screen, and not before", async () => {
-    const { NOTES } = await import("../../src/run/hub/Margin.tsx");
+    const { NOTES } = await import("../../src/run/hub/notes.ts");
     const note = NOTES.find((n) => n.id === "kit")!;
     expect(note.line).toBe("These help in the last case, and you can carry four.");
     expect(note.at).toContain("[data-kit-piece]");

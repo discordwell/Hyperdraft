@@ -103,6 +103,19 @@ describe("a held explanation", () => {
     expect(tips.get()?.pinned).toBe(true);
   });
 
+  // Regression (a look at the title by keyboard, 2026-12-24): HARD's four lines stood beside the question HARD had turned into.
+  it("goes, unless it is held, once its anchor has nothing more to say", () => {
+    const { tips } = page();
+    const hard = held(tips, "Hard");
+    const asks = { title: "Hard", line: "", only: null };
+    tips.show(hard.id, { title: "Hard", line: "" }, hard.el, false, undefined, "keys");
+    tips.show(hard.id, asks, hard.el, false);
+    expect(titles(tips)).toEqual([]);
+    tips.hold(hard, "keys");
+    tips.show(hard.id, asks, hard.el, true);
+    expect(titles(tips)).toEqual(["Hard"]);
+  });
+
   it("opens a word's own beside it, which a sibling's replaces, kept while the pointer crosses to it", () => {
     const { tips } = page();
     tips.hold(held(tips, "Big Sal"), "mouse");
@@ -138,9 +151,9 @@ describe("a held explanation", () => {
 
   it("opens the wiki at a page and closes, and stays for a thing with none", () => {
     const { tips, opened } = page();
-    tips.hold(held(tips, "Undo"), "mouse");
-    tips.wiki(pageOf({ title: "Undo", line: "" }));
-    expect(titles(tips)).toEqual(["Undo"]);
+    tips.hold(held(tips, "Ida's paper"), "mouse");
+    tips.wiki(pageOf({ title: "Ida's paper", line: "" }));
+    expect(titles(tips)).toEqual(["Ida's paper"]);
     tips.wiki(pageOf({ title: "Exposed 2", line: "" }));
     expect(opened).toEqual(["t:exposed"]);
     expect(tips.chain()).toHaveLength(0);
@@ -299,6 +312,10 @@ describe("where an explanation stands", () => {
     expect(placeTip({ x: 400, y: 380, w: 150, h: 212 }, { w: 300, h: 200 }, room, { beside: true })).toEqual({ x: 558, y: 380 });
     expect(placeTip({ x: 840, y: 380, w: 150, h: 212 }, { w: 300, h: 200 }, room, { beside: true })).toEqual({ x: 532, y: 380 });
     expect(placeTip({ x: 0, y: 300, w: 40, h: 40 }, { w: 300, h: 100 }, room).x).toBe(8);
+    // Under a step a raised card lies in the place he points at: the words stand beside it. Clear of it they stand as ever.
+    const step = { x: 130, y: 20, w: 160, h: 70 };
+    expect(placeTip(step, { w: 300, h: 200 }, room, { lies: { x: 160, y: 120, w: 100, h: 110 } })).toEqual({ x: 298, y: 20 });
+    expect(placeTip(step, { w: 300, h: 200 }, room, { lies: { x: 700, y: 400, w: 100, h: 110 } })).toEqual(placeTip(step, { w: 300, h: 200 }, room));
   });
 
   it("stands a hand card's words beside the row at the nearer end, never on another card, and over the card in a full hand", () => {

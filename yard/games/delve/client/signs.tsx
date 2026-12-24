@@ -365,7 +365,7 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   staffed: (foe) => `${foe}'s staff has broken this block open. Nothing comes up through it this turn.`,
   shaded: (foe) => `A foot of ${foe}'s house is over this block. It won't come down this turn.`,
   "foot-next": (foe) => `${foe}'s house lies on the ground this turn. Once it is up, a foot of it comes down on this block.`,
-  gassed: (foe) => `${foe}'s gas lies here. The first card that hits or digs in it sets off all of it.`,
+  gassed: (foe) => `${foe}'s gas lies here. The first card that hits or digs in it sets off all of it, and no wall stops that.`,
   lies: () => "Any card can be laid here to break it. One that digs still activates. Any other does nothing.",
 };
 /** Of a light no page shows yet, so the log's name for it would name none she sees. */
