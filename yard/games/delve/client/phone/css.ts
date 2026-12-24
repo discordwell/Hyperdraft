@@ -31,5 +31,8 @@ export const PHONE_CSS = [
   `[data-form="phone"] [data-ending]:not(:has([data-region="deals"])) button { font-size: 14px !important; padding: 0 14px !important; }`,
   `[data-form="phone"] [data-region="ending"] p { font-size: 15px !important; }`,
   `[data-form="phone"] [data-stage-line] * { font-size: 13px !important; line-height: 1.3 !important; }`,
+  // The dark foot of an explanation's two stones lay on the tops of its first line. Regression (a phone's explanations held
+  // through, 2026-12-24).
+  `[data-form="phone"] [data-tip-head] { padding-bottom: 5px !important; }`,
   WORD_CSS,
 ].join("\n");

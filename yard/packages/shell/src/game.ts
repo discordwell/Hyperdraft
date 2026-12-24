@@ -1649,6 +1649,8 @@ export type CardSlots = {
    * card where a side has room, so the two are read together; the card is marked `data-held-card` meanwhile. Absent: the shell's sizes, and the place of any explanation.
    */
   readonly upgrade?: { readonly w: number; readonly h: number };
+  /** On a phone each upgrade of a held card says its pluses alone: they stand under the card's name in large, and in cards that small a long name was in letters no one reads. */
+  readonly upgradePlus?: true;
 };
 
 export type IntentChip = {
