@@ -33,5 +33,6 @@ describe("wiki shelf", () => {
   it("hands every other picture back to the shell", () => {
     expect(drawn("card/cowhand", 81, 62)).toContain('data-fallback="true"');
     expect(drawn("glyph:heat", 81, 62)).toContain('data-fallback="true"');
+    expect(drawn("section/decks", 81, 62)).toContain('data-fallback="true"');
   });
 });
