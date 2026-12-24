@@ -1,70 +1,36 @@
-// titleGap.js: the same ice, freighters and yellow lamps as gap.js, composed into the first page.
-// It is deliberately small. The map keeps the full field, while this page keeps one hard wall, one lane and one gap in view.
+// titleGap.js: what the first page shows behind both ships, before anybody has read a word: the last gap in the ice, and he is shutting it. The wall runs from edge to edge of the picture, out of the plates of the map (gap.js, field) set upright, and stands in the space the ships are in. He lies along it with one of its plates before his bow and pushes that into the gap; she is on her way there, and the small ones follow her. (The lead, 2026-12-24.)
 import * as T from 'three'
-import { U } from '../her/look.js'
-import { flat } from '../pieces/worlds.js'
-import { INK, vec } from '../pieces/palette.js'
-import { boxes, FREIGHTER } from './gap.js'
+import { lerp, rnd, smooth } from '../pieces/hulls.js'
+import { crumbled, field, haulers } from './gap.js'
 
-const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
-const M = new T.Object3D()
+const RIGHT = [-0.447, 0.894], AWAY = [0.894, 0.447] // to the right in the picture, and away from the eye (title.js, FROM and TO), as x and z of the world
+const at = (right, away) => [RIGHT[0] * right + AWAY[0] * away, RIGHT[1] * right + AWAY[1] * away]
+/** GAP: where the middle of the gap lies, to the right of her and beyond her; HALF: how far the wall stands from there on her side; SHUT: and on the other, where he has shut it already; TOP, LOW: how high the wall stands and how far down it goes; ENDS: how far it runs. */
+const GAP = [-172, 440], HALF = 134, SHUT = 70, TOP = 74, LOW = 150, ENDS = [-900, 1000]
+const ICE = { size: 96, thin: 1, apart: 0.56, thrown: 4, space: [4, 4], gone: [0, 0], large: 13, moves: 0.12, deep: 80 }
+/** The plate he pushes, seen from the front: two pieces that hold together. Each point: along the wall, down, and whether a crack or nothing runs from there to the next (gap.js, lies). */
+const PLATE = [[[-44, -76], [4, -92], [10, -22, 1], [-10, 40, 1], [-6, 118], [-40, 106], [-50, 20]], [[4, -92], [38, -78], [50, -10], [44, 66], [28, 122], [-6, 118, 1], [-10, 40, 1], [10, -22]]]
+const HIS = { along: -306, before: 96 } // where he lies: along the wall from the gap, and before it
+const EACH = 13, FIRST = 4, PUSH = 16 // seconds from one push to the next, and how long nothing moves before it, for the picture that stood here before the game did is of that; how far the plate goes home in one
+const BITS = 11, SMALL = 36, FILE = [[-147, -90], [-195, -76], [-239, -62]] // crumbs in the gap; how long a freighter is; where they are: ahead of her middle and to her side, in her wake, and on a phone beside the words and not under them
 
-function iceMaterial(name, color = INK.ice) {
-  const m = new T.MeshStandardMaterial({ color, roughness: 1, metalness: 0, flatShading: true }); m.name = name; return m
-}
-
-function freighterMaterial() {
-  return flat('title freighters', 'attribute float tone; attribute vec2 how; varying vec3 vN; varying float vTone, vPlain; void main(){ vec3 p = position; vTone = tone; vPlain = how.y; if(tone > 1.5) p.x = -0.45 + (p.x + 0.45)*how.x; vN = normalize(mat3(instanceMatrix)*normal); gl_Position = projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p, 1.0); }', `varying vec3 vN; varying float vTone, vPlain; uniform vec3 uSun; void main(){ float l = dot(normalize(vN), normalize(uSun)); vec3 c = vTone > 1.5 ? ${vec(INK.fire)} : ${vec(INK.star)}*vTone*(vN.y > 0.7 ? 1.0 : l > 0.25 ? 0.8 : 0.42); gl_FragColor = vec4(c*vPlain, 1.0); }`, { uniforms: { uSun: U.uSun } })
-}
-
-function lampMaterial() {
-  return flat('title lamps', 'varying float vPlain; attribute float plain; void main(){ vPlain = plain; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_PointSize = max(7.0, 28.0*projectionMatrix[1][1]/gl_Position.w); }', `varying float vPlain; void main(){ float d = length(gl_PointCoord*2.0-1.0), a = d < 0.44 ? 1.0 : 0.26*(1.0-d)/0.56; if(a <= 0.0) discard; gl_FragColor = vec4(${vec(INK.haul)}, a*vPlain); }`, { uniforms: {}, with: { transparent: true, depthTest: false, depthWrite: false } })
-}
-
-/** A title-sized slice of the map. Her stern is the near end of the lane. The Other One is at the wall. */
-export function titleGap({ space, cam, her, him, calm }) {
-  const g = new T.Group(); g.name = 'title ice'
-  const herTurn = her.at0.turn, himTurn = him.at0.turn, front = V(Math.cos(himTurn), 0, Math.sin(himTurn)), across = V(0.45, 0, -0.89).normalize()
-  const dir = new T.Vector3(), right = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 1)
-  cam.getWorldDirection(dir)
-  const center = V(), planet = new T.Mesh(new T.SphereGeometry(120, 32, 16), new T.MeshBasicMaterial({ color: INK.far, toneMapped: false })); planet.scale.set(0.95, 0.72, 0.95); planet.material.depthTest = false; planet.material.depthWrite = false; planet.renderOrder = -58; g.add(planet)
-
-  // Two broad slabs make one hard, dark-slate wall with a single opening around him.
-  const wall = new T.Group(), wallGeometry = new T.BoxGeometry(1, 1, 1), wallMaterial = new T.MeshBasicMaterial({ color: INK.dusk, toneMapped: false }); wallMaterial.name = 'title wall'; wallMaterial.depthTest = false; wallMaterial.depthWrite = false
-  const edgeMaterial = new T.MeshBasicMaterial({ color: INK.star, toneMapped: false }); edgeMaterial.name = 'title ice edge'; edgeMaterial.depthTest = false; edgeMaterial.depthWrite = false
-  const putWall = (side) => {
-    const slab = new T.Mesh(wallGeometry, wallMaterial), edge = new T.Group()
-    slab.renderOrder = -36; wall.add(slab)
-    const top = new T.Mesh(new T.BoxGeometry(1, 1, 1), edgeMaterial), seam = new T.Mesh(new T.BoxGeometry(1, 1, 1), edgeMaterial)
-    top.position.y = 0.5; top.scale.set(1, 0.025, 1.08); seam.position.x = side < 0 ? -0.5 : 0.5; seam.scale.set(0.012, 1, 1.08); top.renderOrder = seam.renderOrder = -35; edge.add(top, seam); slab.add(edge)
-    slab.userData.side = side
+/** her, him: both great ships; ship: poses them. */
+export function titleGap({ her, him, ship, calm }) {
+  const g = new T.Group(), uSeen = { value: 1 }, { x, z, turn } = her.at0, wall = new T.Group(), [gx, gz] = at(...GAP)
+  // the frame of the wall: x along it to the right, y toward the eye, z down
+  const X = new T.Vector3(RIGHT[0], 0, RIGHT[1]), Y = new T.Vector3(-AWAY[0], 0, -AWAY[1]), Z = new T.Vector3(0, -1, 0); wall.matrixAutoUpdate = false; wall.matrix.makeBasis(X, Y, Z).setPosition(x + gx, 0, z + gz)
+  const top = (a) => -TOP - 26 * Math.sin(a * 0.011 + 0.6) - 18 * Math.sin(a * 0.031), ice = field('title', { act: 0, stands: true, ice: ICE, box: [ENDS[0] - 200, ENDS[1] + 200, -330, LOW + 260], inside: (a, d, i) => a > ENDS[0] && a < ENDS[1] && (a > HALF + ICE.size * (0.36 + 0.16 * rnd(i, 7)) || a < -SHUT) && d > top(a) && d < LOW + 50 * rnd(i, 8) }, uSeen); ice.lane([])
+  const plate = field('', { act: 0, stands: true, light: 0.26, ice: { ...ICE, deep: 104 }, all: PLATE.map((q, i) => ({ x: 0, z: 0, i: 3, mx: i ? 22 : -24, mz: 10, at: q.map(([a, d, crack = 0]) => [a, d, crack]) })) }, uSeen); plate.lane([]); wall.add(ice.m, plate.m)
+  const { ships, lamps, puts } = haulers(FILE.length, SMALL, uSeen, false), c = Math.cos(turn), n = Math.sin(turn), bits = crumbled(BITS, uSeen), M = new T.Object3D(); wall.add(bits); g.add(wall, ships, lamps)
+  let t = 0
+  /** How far he has pushed at this second, 0 to 1: home against the ice, and then slowly back, for it gives. */
+  const push = (s) => smooth(FIRST, FIRST + 4, s) * (1 - smooth(FIRST + 5.5, EACH, s))
+  function stand() {
+    const s = calm ? 0 : t % EACH, k = push(s), go = PUSH * k, burn = calm ? 0.4 : 0.35 + 0.65 * smooth(FIRST - 0.3, FIRST + 0.6, s) * (1 - smooth(FIRST + 3.8, FIRST + 5.2, s)), a = HIS.along + go
+    ship.pose(him, { x: x + gx + X.x * a + Y.x * HIS.before, z: z + gz + X.z * a + Y.z * HIS.before, turn: Math.atan2(X.z, X.x), burn })
+    plate.m.position.set(a + 208 + 56, HIS.before - 14, 0)
+    for (let i = 0; i < BITS; i++) { const out = rnd(i, 21), sway = calm ? 0 : 5 * Math.sin(t * 0.13 + i * 1.7) - 5 * Math.sin(i * 1.7); M.position.set(a + 318 + 66 * out + 9 * k * out + sway * 0.5, HIS.before - 30 - 60 * rnd(i, 22), lerp(-70, 150, rnd(i, 23)) + sway); M.rotation.set(rnd(i, 24) * 6 + (calm ? 0 : t * 0.05), rnd(i, 25) * 6, 0); M.scale.setScalar(2.4 + 6 * rnd(i, 26) ** 2); M.updateMatrix(); bits.setMatrixAt(i, M.matrix) } bits.instanceMatrix.needsUpdate = true
+    puts(FILE.map(([on, side], i) => { const f = on + (calm ? 0 : 7 * Math.sin(t * 0.21 - i * 0.8) + 7 * Math.sin(i * 0.8)); return [x + f * c - side * n, -18, z + f * n + side * c, turn, 0.8, 1] }))
   }
-  for (const side of [-1, 1]) putWall(side)
-  wall.frustumCulled = false; g.add(wall)
-
-  // The plate is the only thing in the gap. It moves home by a hand's breadth on the same ten-second beat.
-  const plate = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: INK.ice, toneMapped: false })); plate.material.name = 'title plate'; plate.material.depthTest = false; plate.material.depthWrite = false; plate.renderOrder = -30; g.add(plate)
-  const bits = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), iceMaterial('title crumbs'), 28); bits.frustumCulled = false; bits.renderOrder = -34; g.add(bits)
-
-  const freighters = new T.InstancedMesh(boxes(FREIGHTER), freighterMaterial(), 3); const how = new T.InstancedBufferAttribute(new Float32Array(6), 2); freighters.geometry.setAttribute('how', how); freighters.frustumCulled = false; freighters.renderOrder = -14; g.add(freighters)
-  const lamps = new T.Points(new T.BufferGeometry(), lampMaterial()); lamps.renderOrder = -13; g.add(lamps)
-  const lampAt = new Float32Array(9), lampPlain = new Float32Array(3).fill(1); lamps.geometry.setAttribute('position', new T.BufferAttribute(lampAt, 3)); lamps.geometry.setAttribute('plain', new T.BufferAttribute(lampPlain, 1))
-  let screen = () => new T.Vector3(), fleet = [], plateWidth = 1, plateHeight = 1
-  const setFleet = (clock) => { for (let i = 0; i < fleet.length; i++) { const q = fleet[i], creep = calm ? 0 : Math.min(0.025, clock * 0.0015), p = screen(q.x - creep, q.y - creep * 0.55, q.z), size = q.size; M.position.copy(p); M.rotation.set(0, -herTurn, 0); M.scale.setScalar(size); M.updateMatrix(); freighters.setMatrixAt(i, M.matrix); how.setXY(i, 0.28 + 0.08 * Math.sin(clock * 0.7 + i), 1); lampAt[i * 3] = p.x + 8 * Math.cos(herTurn) * size / 100; lampAt[i * 3 + 1] = 18 * size / 100; lampAt[i * 3 + 2] = p.z + 8 * Math.sin(herTurn) * size / 100 } freighters.instanceMatrix.needsUpdate = true; how.needsUpdate = true; lamps.geometry.attributes.position.needsUpdate = true }
-  const layout = () => {
-    const size = () => [Math.max(1, innerWidth), Math.max(1, innerHeight)], [W, H] = size(), point = (x, y, z) => new T.Vector3(x * 2 - 1, 1 - y * 2, z).unproject(cam), span = (x, y, z, w, h) => { const a = point(x - w / 2, y, z), b = point(x + w / 2, y, z), c = point(x, y - h / 2, z), d = point(x, y + h / 2, z); return { at: point(x, y, z), w: a.distanceTo(b), h: c.distanceTo(d) }
-    }
-    screen = point
-    const hn = him.position.clone().project(cam), hx = (hn.x + 1) / 2, hy = (1 - hn.y) / 2, hz = hn.z + 0.015, slabW = 0.20, slabH = 0.12, cy = hy - 0.015, wallX = hx + 0.10
-    center.copy(point(wallX + 0.10, cy + 0.03, hz - 0.02)); const pieces = [span(hx - 0.22, cy, hz, slabW, slabH), span(hx + 0.42, cy, hz, slabW, slabH)]
-    for (const [i, slab] of wall.children.entries()) { const q = pieces[i]; slab.position.copy(q.at); slab.quaternion.copy(cam.quaternion); slab.scale.set(q.w, q.h, q.w * 0.06) }
-    const pn = point(wallX, cy, hz + 0.2); planet.position.copy(pn); planet.material.color.set(INK.farToo); planet.scale.setScalar(1.65)
-    const q = span(wallX + 0.03, cy, hz - 0.02, 0.08, 0.085); plateWidth = q.w; plateHeight = q.h; plate.position.copy(q.at); plate.quaternion.copy(cam.quaternion); plate.scale.set(q.w, q.h, q.w * 0.4)
-    const hn2 = her.position.clone().project(cam), sx = (hn2.x + 1) / 2, sy = (1 - hn2.y) / 2, sz = hn2.z + 0.01, fleetAt = [[sx - 0.08, sy + 0.28], [sx + 0.05, sy + 0.38], [sx + 0.18, sy + 0.48]]
-    fleet = fleetAt.map(([x, y]) => { const q = span(x, y, sz, 0.07, 0.04); return { x, y, z: sz, size: q.w / 1.15 } })
-  }
-  const setWall = (clock) => { const cycle = calm ? 0 : (clock % 10) / 10, push = plateWidth * 0.30 * (cycle < 0.55 ? cycle / 0.55 : 1 - (cycle - 0.55) / 0.45); plate.position.copy(center).addScaledVector(right, push); const q = plate.position; for (let i = 0; i < 28; i++) { const a = i * 2.399, r = plateWidth * (0.15 + (i % 7) * 0.025), t = calm ? 0 : Math.max(0, cycle - 0.55) * 0.7; M.position.copy(q).addScaledVector(right, Math.cos(a) * r).addScaledVector(up, (i % 5) * plateHeight * 0.12 + Math.sin(a + clock) * plateHeight * 0.18 * t); M.rotation.set(a, a * 0.7, a * 0.3); M.scale.setScalar(t ? plateWidth * (0.04 + (i % 4) * 0.01) : 0.001); M.updateMatrix(); bits.setMatrixAt(i, M.matrix) } bits.instanceMatrix.needsUpdate = true }
-  let laid = false
-  space.scene.add(g)
-  return { g, frame(dt, clock) { if (!laid) { layout(); setFleet(0); setWall(0); laid = true }; if (!calm) { setFleet(clock); setWall(clock) } }, leave() { g.removeFromParent(); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose() }) } }
+  return { g, frame(dt) { if (!calm) t += dt; stand() }, leave() { g.removeFromParent(); g.traverse((o) => { o.geometry?.dispose(); o.material?.dispose() }) } }
 }
