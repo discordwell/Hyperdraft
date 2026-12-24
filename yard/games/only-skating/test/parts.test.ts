@@ -372,7 +372,7 @@ describe("the parts at work", () => {
     expect(scoreRunActions(game, obs, junk).find((x) => x.legal.action.t === "skipCard")!.score).toBeCloseTo(0);
   });
 
-  it("The Sponsor's Sticker: coin for energy every turn; short of the coin it takes none and gives none", () => {
+  it("Pay to Play: coin for energy every turn; short of the coin it takes none and gives none", () => {
     const turns = (gold: number): readonly number[] => {
       const s = fightOf(game, fight(RAIL), DECK, { gold, parts: ["sponsors_sticker"] });
       const next = endTurn(game, s, "ride").state;
@@ -524,7 +524,7 @@ describe("the parts at work", () => {
     expect(medal - plain).toBe(Math.floor(best * times));
   });
 
-  it("Wire Pads: a turn ended with no Block is given some before they move, and a turn with any is not", () => {
+  it("Spare Pads: a turn ended with no Block is given some before they move, and a turn with any is not", () => {
     const after = (block: number): readonly (readonly [string, number])[] => {
       const s = edit(game, at(["wire_pads"], []), (es) => void (es.enc.player.block = block));
       return seen(endTurn(game, s, "ride").events);
@@ -572,7 +572,7 @@ describe("the parts at work", () => {
     expect([suits([], {}, twoKinds, "two_tone_deck"), suits([], { bar: { spin: 2, grind: 2, flip: 2, hands: 2 } }, twoKinds, "two_tone_deck")]).toEqual([true, false]);
   });
 
-  it("Pit Pass: every foe takes four times the hit they close in with, and none where nobody closes in", () => {
+  it("Mosh Pit Pass: every foe takes four times the hit they close in with, and none where nobody closes in", () => {
     const s = edit(game, at(["pit_pass"], ["ollie"]), (es) => es.enc.enemies.forEach((e) => ((e.hp = 100), (e.block = 0))));
     const next = lineView(s).closing.next;
     expect(next).toBeGreaterThan(0);
@@ -581,7 +581,7 @@ describe("the parts at work", () => {
     for (const e of read(game, r.state).enc.enemies) expect(e.hp).toBeLessThanOrEqual(100 - P.pitTimes * next);
   });
 
-  it("Pit Pass: a foe that hits her takes 4 for each hit, her Block or not", () => {
+  it("Mosh Pit Pass: a foe that hits her takes 4 for each hit, her Block or not", () => {
     const s = edit(game, at(["pit_pass"], ["ollie"]), (es) => (es.enc.enemies.forEach((e) => ((e.hp = 100), (e.block = 0))), void (es.enc.player.block = 900)));
     const p = play(game, s, one(s, "ollie")).state;
     const r = endTurn(game, p, `land:${firstFoe(p)}`);
@@ -733,7 +733,7 @@ describe("the parts at work", () => {
     expect(piles.hand).toHaveLength(read(game, fightOf(game, fight(RAIL), DECK)).enc.piles.hand.length);
   });
 
-  it("Crossed Ledger: what a foe hits her for, Block or none, goes on her next landing on it and on no other's, and is crossed out by it", () => {
+  it("Hit List: what a foe hits her for, Block or none, goes on her next landing on it and on no other's, and is crossed out by it", () => {
     let s = edit(game, at(["crossed_ledger"], ["five_o"], {}, RAIL, [...DECK, "five_o"]), (es) => {
       es.enc.player.block = 5;
       es.enc.enemies.forEach((e) => ((e.hp = e.maxHp = 500), (e.block = 0), (e.justIn = false)));
@@ -757,7 +757,7 @@ describe("the parts at work", () => {
     expect(owed(landed.state)).toBe(owed(rode.state) - n + hits(landed));
   });
 
-  it("Crossed Ledger is offered to anybody", () => {
+  it("Hit List is offered to anybody", () => {
     expect(lineOffersRelic(game, fightOf(game, fight(RAIL), DECK).run, part("crossed_ledger"))).toBe(true);
   });
 

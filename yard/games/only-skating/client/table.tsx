@@ -18,7 +18,7 @@
 
 import type { CardFaceView, EncounterView, EnemyView, FoeTrait, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { andList, cardLabel } from "../../../packages/core/src/index.ts";
-import type { CardFace, CardMark, DesignBox, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import type { CardFace, CardMark, DesignBox, Ground, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { FOES, looksLike } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
@@ -34,6 +34,7 @@ import { signsPinned } from "./signs.tsx";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
+import { POT } from "../mechanics/line/spots-bosses.ts";
 import { godName } from "./gods.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { clearOfNext, nextKept } from "./line.tsx";
@@ -696,6 +697,14 @@ export const overFallen = (l: FightLayout, fallen: Fallen | null): { readonly x:
 export const TRAVELS = { after: 120, under: 4 } as const;
 /** How far down the picture's lower edge is once the kerb has come down by `falls`, from the stage's top. */
 const footOf = (l: FightLayout, falls: number): number => l.kerb.y + falls + TRAVELS.under - l.stage.y;
+/** How far a perch reaches to either side of its middle, a share of the stage's height: what the sets build there. */
+const PERCH_HALF = 0.2;
+/** The ground of a place as the stage has it (`StageScene.ground`): its floor, what she rides, and the perches. */
+export function groundOf(l: FightLayout, place: FightPlace): Ground {
+  const { w, h } = l.stage, { floor, perches, hero } = SET[place];
+  const raised = (p: Share): Ground["raised"][number] => ({ from: p.x * w - PERCH_HALF * h, to: p.x * w + PERCH_HALF * h, top: p.y * h });
+  return { floor: floor * h, raised: [{ ...raised(hero), from: 0 }, ...perches.map(raised)] };
+}
 /** Where her board stood, and how tall she is, in the picture come down (`StageScene.travels`: it grows from its top left corner). */
 export function herPlaceAtTheEnd(l: FightLayout, falls: number): { readonly feet: Point; readonly height: number } {
   const nearer = Math.max(1, footOf(l, falls) / l.stage.h), { feet, height } = l.hero;
@@ -732,11 +741,13 @@ export const sceneOf: SceneOf = (m, box) => {
         const f = placeOf(l, e.uid as number);
         const figure = look.figureArt(e.enemy as string);
         const ready = readyWith(e, enc), shows = framedBy(m, f.uid), block = m.view?.encounter?.enemies.find((x) => x.uid === e.uid)?.block ?? e.block;
-        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(block > 0 ? { mood: { pane: 1 } } : {}), ...lifts(figure) };
+        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}) };
+        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...lifts(figure) };
       }),
     ],
     acting: null,
     bandTop: l.stage.y + l.stage.h,
+    ground: groundOf(l, placeIn(enc, o.run.act)),
     travels: { foot: footOf(l, kerbFalls(l.kerb, box.size.h, box.form ?? "desk")), after: TRAVELS.after },
   };
 };
@@ -926,6 +937,12 @@ export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?:
  */
 const VIEW_OF = new WeakMap<CardFace, CardFaceView>();
 export const viewOfFace = (face: CardFace): CardFaceView | undefined => VIEW_OF.get(face);
+/** `face` drawn otherwise, still the face of the card it was. */
+export function redrawn(face: CardFace, now: CardFace): CardFace {
+  const view = VIEW_OF.get(face);
+  if (view !== undefined) VIEW_OF.set(now, view);
+  return now;
+}
 
 // ---- statuses and plates ------------------------------------------------------------------------------------------------
 
@@ -1219,9 +1236,15 @@ function sparesOnce(chips: readonly IntentChip[]): IntentChip[] {
   return chips.filter((c) => c.glyph !== "spares" || c === kept);
 }
 
-/** What he will make his next move with (blows.ts `withOf`), as far as the badge over him shows that move for their next turn: he stands ready for it. */
+/** The Cook has no pot before him and none on its way: he knows it, and it is in his face (the shell's cinema/figure/features.ts). */
+const bare = (e: EnemyView, enc: Pick<EncounterView, "mech">, hard: boolean): boolean => {
+  const trick = (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick;
+  return e.enemy === "cook" && trick?.key === "a2-boss" && trick.n === 0 && trick.on[0]! >= POT.pots[+hard]!;
+};
+/** What he will make his next move with (blows.ts `withOf`), as far as the badge over him shows that move for their next turn: he stands ready for it. One whose hit is held back this turn stands as ever, and gets ready as soon as something she does brings it on. */
 function readyWith(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">): string | undefined {
   if (e.intent === null || e.intent.hesitate || e.justIn || banOf(e, enc) !== undefined || intentOf(e, enc)?.unread === true) return undefined;
+  if (e.intent.parts.some((p) => p.part === "hit" && p.hits === 0)) return undefined;
   const { action } = e.intent, act = game.content.enemies[e.enemy as keyof typeof game.content.enemies]?.pattern.actions.find((a) => a.id === action);
   return act && withOf(act);
 }
