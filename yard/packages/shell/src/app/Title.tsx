@@ -85,7 +85,7 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
       {props.more}
     </div>
   );
-  // Read before the first run begins, for a browser that has recorded none (as Ponderous has it).
+  // Read before the first run begins, for a browser that has recorded none (as one game had it first).
   const notice = startsHere(store) && <RecordNotice holds style={phone ? { textAlign: "left" } : undefined} />;
   const stale = save.kind === "stale" ? <SaveRefused save={save} /> : null;
   // On a phone, held landscape: the title, its hook and any word on the save at the left, the controls in a column at

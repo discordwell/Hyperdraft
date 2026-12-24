@@ -74,7 +74,8 @@ function Guided(props: { readonly page: PageKind; readonly covered: boolean }) {
   return (
     <>
       {step !== undefined && said !== null && <Bubble key={step.id} id={step.id} at={said.target} clear={step.clear} by={step.by} words={said.words} phone={phone} />}
-      <aside data-region="lesson" data-guided="" data-form={phone ? "phone" : "desk"}>
+      {/* How many steps the words above have: none where the game says them on its own page. */}
+      <aside data-region="lesson" data-guided={steps.length} data-form={phone ? "phone" : "desk"}>
         <b className="display">{START_WORD.tutorial}</b>
         <button type="button" data-control="lesson-skip" onClick={() => store.leaveTutorial()}>
           {GUIDE_WORDS.leave}
