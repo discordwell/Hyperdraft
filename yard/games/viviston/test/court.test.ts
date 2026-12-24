@@ -1,7 +1,7 @@
 // The ships of the Court (look/court.ts): what a row says has to fit together, for nothing on the page says so when it does not.
 import { expect, test } from "vitest";
 import type { Fight } from "../client/fight/seam.ts";
-import { shows } from "../client/fight/shows.ts";
+import { has, shows } from "../client/fight/shows.ts";
 import type { State } from "../fight/types.ts";
 import { COURT } from "../look/court.ts";
 import { lasts, onWay, placeOf, type Stone } from "../look/stone.ts";
@@ -43,4 +43,22 @@ test("the Champion: its bar is before its channel exactly when no other hand may
   expect([down(s), allowed(s, "grab:a1:f1")]).toEqual([0, true]);
   expect([down(met), allowed(met, "grab:a1:f1")]).toEqual([1, false]);
   expect([down(end(met)), allowed(end(met), "grab:a1:f1")]).toEqual([0, true]);
+});
+
+test("the Conclave: its halves lie on one another exactly when nothing hurts it, held or not", () => {
+  for (const held of [false, true]) {
+    let s = board({ hand: ["palm:4", "palm:4"], deck: Array.from({ length: 9 }, () => "palm:4"), foes: [{ kind: "oyster", hull: 900 }], blood: 900, ...(held ? { on: { a0: "f1" } } : {}) }); const was: unknown[] = [];
+    for (let turn = 1; turn <= 5; turn++) { const free = s.arms.find((a) => a.on === null)!, before = s.foes[0]!.hull, hurt = end(press(s, `grab:${free.id}:f1`)).foes[0]!.hull < before; expect([held, turn, down(s) === 0]).toEqual([held, turn, hurt]); was.push(hurt); s = end(s); }
+    expect(new Set(was).size, held ? "held it is seen open" : "it opens and shuts").toBeGreaterThan(held ? 0 : 1);
+  }
+});
+
+test("the Successor: its hollow is empty while it waits, and has the wreck of the ship whose work it does, but not while a hand of hers holds that", () => {
+  const at = (caught: boolean): State => board({ hand: ["palm:20", "palm:20"], deck: ["palm:20", "palm:20"], foes: [caught ? { kind: "relief", caught } : "relief", { kind: "picket", hull: 5 }, { hull: 900 }], on: { a0: "f2", ...(caught ? { a1: "f1" } : {}) }, turn: 2 }), of = (s: State): unknown => has(seen(s).foes.find((f) => f.kind === "relief")!, seen(s))?.of;
+  for (const caught of [false, true]) {
+    const s = at(caught), after = end(s), theirs = after.things.find((q) => q.kind === "wreck" && q.of === "picket"), held = theirs !== undefined && after.arms.some((a) => a.on === theirs.id);
+    expect([caught, of(s)]).toEqual([caught, undefined]); expect(after.foes.find((f) => f.kind === "relief")!.memo["job"]).toBe("picket");
+    expect([caught, held, of(after)]).toEqual([caught, caught, held ? undefined : "picket"]);
+    if (held) { const hand = after.arms.find((a) => a.on === theirs!.id)!; expect(of(press(after, `drop:${hand.id}`))).toBe("picket"); }
+  }
 });

@@ -11,7 +11,7 @@ export const monitor = foe({
   plan: (_f, turn, roll, n) => [...row(roll, n.bays, n.hit), turn % n.every === 0 ? { t: "light", n: n.lights, always: true } : { t: "load", in: n.every - (turn % n.every), always: true }],
 });
 
-const open = (f: SeenFoe): boolean => f.memo["held"] === 1 || f.acts.some((a) => a.t === "shot");
+export const open = (f: { readonly memo?: Readonly<Record<string, unknown>>; readonly acts: readonly { readonly t: string }[] }): boolean => f.memo?.["held"] === 1 || f.acts.some((a) => a.t === "shot");
 /** Do you wait for it, or leave a hand there? */
 export const oyster = foe({
   act: 3, blunt: true, hull: 64, pull: 20, wreck: 9, parts: CARRIES.oyster, n: { hit: 7.8, every: 2, blows: 3 },

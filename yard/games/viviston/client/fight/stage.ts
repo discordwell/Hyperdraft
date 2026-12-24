@@ -63,7 +63,7 @@ import type { Eye, Plate } from "./kinds.ts";
 import type { Mark } from "./marks.ts";
 import { aside, beside } from "./marks.ts";
 import { type Asks, Wrists } from "./wrists.ts";
-import { shows, torn as tornLoose } from "./shows.ts";
+import { has, shows, torn as tornLoose } from "./shows.ts";
 import { apart, bayOf, linked, pairOf, ROPES, winds } from "./chains.ts";
 import { behind, convoy, DRAWN, filed, grazes, hooked, inFile, moorings, moved, near, RANK, sign, tag } from "./kinds.ts";
 import type { Line } from "./teach.ts";
@@ -1449,7 +1449,7 @@ export class Stage {
     if (q.kind === "crate") box(g, this.paint(q.id), q.home !== null ? 50 * this.k : this.crate(q.id), q.home !== null ? undefined : this.deep(q.id)); else if (q.kind === "shell") this.shell(g, 96 * z, false, q); else if (q.kind === "plate") plate(g, 50 * z); else if (im !== null) g.drawImage(im, -66 * z, -54 * z, 132 * z, 108 * z); else wreck(g, q.of ?? "pike", 54 * z);
   }
   /** What a painted ship has of ours to be seen on it. */
-  private carries(f: Foe): NonNullable<Hull["load"]> | null { const q = f.has?.at(-1); return q === undefined || !this.painted(f.kind) ? null : { wreck: q.kind === "wreck" ? (q.of ?? null) : null, draw: (g) => { this.pictured(g, q); } }; }
+  private carries(f: Foe): NonNullable<Hull["load"]> | null { const q = has(f, this.view as Fight); return q === undefined || !this.painted(f.kind) ? null : { wreck: q.kind === "wreck" ? (q.of ?? null) : null, draw: (g) => { this.pictured(g, q); } }; }
   /** Of the playing turn: a ship takes that thing, or that hand, in `lead` seconds; `thrown`: it comes by itself. Whether that is seen. */
   takes(id: string, what: string, lead: number, thrown = false): boolean {
     const f = this.view === null ? undefined : foeOf(this.view, id), by = f === undefined ? null : this.taker(f, what); if (by === null) return false; if (thrown && by.painted) return true; const at = this.p(what), to = what[0] === "a" ? this.wrist(what) : at;

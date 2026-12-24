@@ -72,8 +72,8 @@ function sagging(g: G, im: HTMLImageElement, s: Pick<Ship, 'sags'> & { readonly 
 function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { open, runs, wound = 0, out, white = 0, grown, load, gone = 0, bends, noose, late = 0, into = null, spears, rubs = null, panes = null, sets = null, gleams = null, knives, sags: hung = 0, pieces = null, lit = 1 }: Stands): void {
   const part = (name: string, x = 0, y = 0): void => g.drawImage(art(name), x, y);
   const loaded = ([x, y]: P): void => { if (load == null) return; g.save(); g.translate(x, y); g.rotate(load.turn); g.scale(load.size, load.size); load.draw(g); g.restore(); };
-  // A net and a hold have it behind them; a hook goes over it.
-  const on = made.t === 'tool' && load?.at == null; if (!on) loaded(load?.at ?? hangs?.at ?? mid);
+  // A net and a hold have it behind them; a hook goes over it; and in a hollow of stone it lies before that (asked for so, 2026-12-24).
+  const on = made.t === 'tool' && load?.at == null; if (!on && made.t !== 'stone') loaded(load?.at ?? hangs?.at ?? mid);
   switch (made.t) {
     case 'whole': {
       const far = made.strikes === null ? 0 : tanks !== undefined ? open : clamp((open - 0.35) / 0.3), was = g.globalAlpha; if (far < 1 || tanks !== undefined) part(made.rest); if (made.strikes === null) return;
@@ -191,7 +191,7 @@ function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { o
       }
       g.globalAlpha = was; return;
     }
-    case 'stone': return paintStone(g, art, made, pieces, lit);
+    case 'stone': paintStone(g, art, made, pieces, lit); return loaded(load?.at ?? hangs?.at ?? mid);
     case 'shears': {
       if (Math.abs(open) < 0.01) { part(made.rest); return; } const im = art(made.rest), [x, y] = made.hinge; blade(g, im, made, open, -1); blade(g, im, made, open, 1);
       g.save(); g.beginPath(); g.rect(x, -im.height, 2 * im.width, 3 * im.height); g.moveTo(x + made.round, y); g.arc(x, y, made.round, 0, 7); g.clip(); part(made.rest); g.restore();

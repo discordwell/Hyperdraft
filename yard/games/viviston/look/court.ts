@@ -66,4 +66,13 @@ export const COURT: Readonly<Record<string, Ship>> = {
     over: 'champion-over', dark: 'champion-dark', at: [476.8, 138.9], body: [473.1, 1.9, 286.4, 556.8], door: [611.9, 505.3, 21.1, 33.5], by: 'state', always: true, lights: [[481.7, 143.8, 274.7, 105.4]],
     pieces: [{ cut: [0, 141, 414, 104], goes: [[409.7, 4]], puts: [0] }],
   }, 3.2, { bow: ['champion-left', 0.6, 0.6, 289, 342] }, { way: STAMPS }),
+  // The Conclave: a cube in two halves, and light only between them. Shut, the upper one lies on the lower one, and nothing hurts it; caught, it still opens and shuts, for in her hands it can be hurt or not as before.
+  oyster: court('conclave', [445, 586], {
+    over: 'conclave-over', dark: 'conclave-dark', at: [79.4, 320.5], body: [2.5, 318.1, 440.2, 266], door: null, by: 'state', always: true, lights: [[84.3, 325.5, 275.9, 63.9]],
+    pieces: [{ cut: [1, 0, 443, 243], goes: [[0, 190]], puts: [0], into: [[0, 407], [445, 407]] }],
+  }, 1.8, { bow: ['conclave-left', 0.6, 316.8, 277, 268] }, { way: STAMPS }),
+  // The Successor: a broad block with a hollow cut right through it, its floor all light, and nothing over it: empty, it waits. The wreck of the ship whose work it does lies in there, and the light under that is out.
+  relief: court('successor', [703, 411], {
+    over: null, dark: 'successor-dark', at: [199.6, 124.6], body: [1.9, 1.9, 699.4, 408], door: [340.4, 354, 22.3, 32.2], by: 'state', lights: [[204.6, 129.6, 294.5, 104.8]], pieces: [],
+  }, 3.1, { bow: ['successor-left', 0.6, 0.6, 326, 410] }, { ...STANDS, hangs: { at: [351, 160], size: 0.58, along: 1 } }),
 };

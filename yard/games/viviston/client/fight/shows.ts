@@ -1,8 +1,8 @@
 // What can be seen on a ship of how far on it is with what it does: read off the acts the board shows, never off anything it does not say. `how` is one number; `marks` are the places on its
 // picture (`marks` in `art/index.json`, in that order). A ship that is not here shows only what is common to all: its wounds, her hands on it, and that it is about to fire.
-import { metIt } from "../../content/foes/act3.ts";
+import { metIt, open } from "../../content/foes/act3.ts";
 import { panes } from "../../content/foes/glasshouse.ts";
-import type { Act, Fight, Foe } from "./seam.ts";
+import type { Act, Fight, Foe, Thing } from "./seam.ts";
 
 /** `down`: where the loose pieces of a ship of the Court are (look/stone.ts). */
 export type Shows = { readonly how?: number; readonly marks?: readonly number[]; readonly down?: readonly number[] };
@@ -45,7 +45,8 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
   // Its slab stands at the one end of its groove, and has set out in the turn in which it passes over her (asked for so, 2026-12-24).
   wipeYourFeet: (f) => ({ down: [first(f, "tidy") === undefined ? 0 : 0.2] }),
   // Open, or shut.
-  oyster: (f) => ({ how: shots(f).length > 0 ? 1 : 0 }),
+  // And its upper half lies on the lower one for as long as nothing hurts it (asked for so, 2026-12-24).
+  oyster: (f) => ({ how: shots(f).length > 0 ? 1 : 0, down: [open(f) ? 0 : 1] }),
   // The bar is before its channel once a hand has been near it this turn (asked for so, 2026-12-24).
   duellist: (f, v) => ({ down: [metIt(v.did ?? [], f.id) ? 1 : 0] }),
   ram: (f) => ({ how: clamp(1 - (shots(f)[0]?.in ?? 0) / 3) }),
@@ -58,3 +59,9 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
 /** Whether it has torn itself out of our hands and stands open since, until its great blow has fallen: this turn it only did that, `rams` it strikes now (asked for so, 2026-12-23). */
 export const torn = (f: Foe, v: Pick<Fight, "turn">): "tears" | "rams" | null => { const at = f.memo?.["torn"]; return at === v.turn ? "tears" : at === v.turn - 1 ? "rams" : null; };
 export const shows = (f: Foe, v: Fight): Shows => SHOWS[f.kind]?.(f, v) ?? {};
+/** What of ours lies in a ship. The Successor has the wreck of the ship whose work it does, also when that did not come to it: its hollow is empty only while it waits. As long as a hand of hers holds that wreck it is seen there, and not here as well (asked for so, 2026-12-24). */
+export function has(f: Foe, v: Pick<Fight, "things" | "arms">): Thing | undefined {
+  const last = f.has?.at(-1), of = f.memo?.["job"]; if (typeof of !== "string") return last;
+  const own = (q: Thing): boolean => q.kind === "wreck" && q.of === of, held = v.things.some((q) => own(q) && v.arms.some((a) => a.on === q.id));
+  return f.has?.find(own) ?? last ?? (held ? undefined : { id: `${f.id}.job`, kind: "wreck", of, n: 0, rib: null, home: null, left: null });
+}
