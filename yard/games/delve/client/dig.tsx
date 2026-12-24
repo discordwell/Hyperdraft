@@ -17,10 +17,8 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { look } from "./art.tsx";
-import { OreCount } from "./bar.tsx";
 import type { Find } from "../content/digs.ts";
 import type { CardView } from "../../../packages/core/src/index.ts";
-import type { Amount } from "../content/events.ts";
 import type { DigBlock, DigSleeper, DigView, EventPage, Gave } from "./event.ts";
 import { gaveWords } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
@@ -38,9 +36,11 @@ import { DigStage, pickArt } from "./skin/digstage.ts";
 import { bufferSize } from "./skin/theatre.tsx";
 import { faceOf, pageObs } from "./table.tsx";
 import { keepsakePage } from "./things.tsx";
-import { Gain, Leftover, ON_SLAB, leftOver, pageLegal } from "./views.tsx";
+import { CARD_BUTTON, Gain, Leftover, ON_SLAB, leftOver, pageLegal } from "./views.tsx";
 import { WaitFigure, nextWords } from "./waits.tsx";
 import { enamel } from "./enamel.ts";
+import { BlockSigns, WaySigns } from "./choice-signs.tsx";
+import { edgeOf } from "./answers.ts";
 
 // ---- where it stands -----------------------------------------------------------------------------------------------------
 
@@ -71,10 +71,16 @@ export function digLayout(size: Size, phone: boolean, site: { readonly w: number
 export const blockRect = (l: DigLayout, w: number, at: number): Rect => ({ x: l.face.x + (at % w) * l.block, y: l.face.y + Math.floor(at / w) * l.block, w: l.block, h: l.block });
 
 /** Its button: the block, and on a phone a finger's size where the block is smaller (a shaft has one block in reach). */
-function pressRect(l: DigLayout, w: number, at: number, phone: boolean): Rect {
+export function pressRect(l: DigLayout, w: number, at: number, phone: boolean): Rect {
   const r = blockRect(l, w, at);
   const more = phone ? Math.max(0, TAP - r.w) : 0;
   return { x: r.x - more / 2, y: r.y - more / 2, w: r.w + more, h: r.h + more };
+}
+
+/** The middle of a block's button, and how far its signs may go to either side, from the button's left: past the slab and short of her stones, and not over a block beside it that has signs too. */
+export function signsRoom(l: DigLayout, v: Pick<DigView, "w" | "blocks">, at: number, phone: boolean): { readonly mid: number; readonly from: number; readonly to: number } {
+  const r = pressRect(l, v.w, at, phone), signed = (to: number): boolean => Math.floor(to / v.w) === Math.floor(at / v.w) && (v.blocks[to]?.signs ?? null) !== null;
+  return { mid: r.w / 2, from: signed(at - 1) ? 0 : l.slab.x + l.slab.w + 2 - r.x, to: signed(at + 1) ? r.w : l.room.w - (phone ? STONE.phone.w : WALL.desk) - 2 - r.x };
 }
 
 // ---- its words -------------------------------------------------------------------------------------------------------------
@@ -154,29 +160,16 @@ const CSS = `
   @media (prefers-reduced-motion:reduce){[data-dig-heard]{animation:none}}
 `;
 
-const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 4px", lineHeight: 1, ...enamel("iron") };
-
-/** So much of a thing: its glyph, ore in its metal's ink, and the number. */
-function Much(props: { readonly of: Amount; readonly metal: number; readonly size: number }) {
-  const { of, size } = props;
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-      {of.k === "ore" ? <OreCount metal={props.metal} n={of.n} size={size} /> : <Glyph name={of.k === "hp" ? "health" : of.k === "raise" ? "forge" : of.k} size={size} />}
-      {of.k === "ore" ? null : of.k === "hp" && of.n > 0 ? `+${of.n}` : of.n}
-    </span>
-  );
-}
+const EYE: CSSProperties = { position: "absolute", left: 3, top: 3, display: "inline-flex", padding: "1px 4px", lineHeight: 1, ...enamel("iron") };
 
 /** The card a find is, drawn under its words; nothing for a find that is none. */
 const cardIn = (b: DigBlock, held: readonly string[]): Pick<TipWords, "extra"> => (b.is === "lamp" && b.words !== null ? namedIn(b.words, held) : {});
 
-/** A block she reaches: the button that breaks it, what it gives on its foot, and an eye where one hears it. */
-function Block(props: { readonly v: DigView; readonly b: DigBlock; readonly at: number; readonly k: ActionKey | null; readonly r: Rect; readonly phone: boolean; readonly held: readonly string[] }) {
+/** A block she reaches: the button that breaks it, what it takes and gives on its foot, and an eye where one hears it. `signs`: where its signs stand on it. */
+function Block(props: { readonly v: DigView; readonly b: DigBlock; readonly at: number; readonly k: ActionKey | null; readonly r: Rect; readonly signs: ReturnType<typeof signsRoom>; readonly phone: boolean; readonly held: readonly string[] }) {
   const { v, b, r, phone } = props;
   const s = b.swing!;
   const tip = useTip({ ...swingWords(v, b), ...cardIn(b, props.held) });
-  const size = phone ? 15 : 22;
-  const holds = b.holds;
   return (
     <ActionButton
       actionKey={props.k}
@@ -188,27 +181,11 @@ function Block(props: { readonly v: DigView; readonly b: DigBlock; readonly at: 
       <span className="dig-pick" style={{ position: "absolute", left: "50%", top: "44%", transform: "translate(-50%,-50%)", width: Math.round(r.w * 0.62), height: Math.round(r.w * 0.62), filter: "drop-shadow(0 0 2px var(--game-ink-coal)) drop-shadow(0 3px 0 var(--game-ink-coal))" }}>
         <Drawing drawn={pickArt} r={{ x: 0, y: 0, w: Math.round(r.w * 0.62), h: Math.round(r.w * 0.62) }} />
       </span>
-      {b.either !== null ? (
-        <span aria-hidden="true" className="display num" style={{ ...CHIP, position: "absolute", left: "50%", bottom: 3, transform: "translateX(-50%)", gap: 5, fontSize: size, whiteSpace: "nowrap" }}>
-          <Much of={b.either.gives} metal={v.metal} size={size} />
-          or
-          <Much of={{ k: "hp", n: -b.either.hp }} metal={v.metal} size={size} />
-        </span>
-      ) : (
-        holds !== null && "n" in holds && (
-          <span aria-hidden="true" className="display num" style={{ ...CHIP, position: "absolute", right: 3, bottom: 3, fontSize: size }}>
-            <Much of={holds} metal={v.metal} size={size} />
-          </span>
-        )
-      )}
-      {s.hp > 0 && (
-        <span aria-hidden="true" className="display num" style={{ ...CHIP, position: "absolute", left: 3, bottom: phone ? size + 8 : 3, fontSize: size, ...enamel("hot") }}>
-          <Much of={{ k: "hp", n: -s.hp }} metal={v.metal} size={size} />
-        </span>
-      )}
+      {/* An arrow's two ways hang under it, over none of it: only rock is there. */}
+      {b.signs !== null && <BlockSigns c={b.signs} at={props.signs} form={phone ? "phone" : "desk"} held={props.held} style={b.signs.bet ? { top: "100%" } : { bottom: 3 }} />}
       {(s.stirs > 0 || s.wakes > 0 || s.den) && (
-        <span aria-hidden="true" style={{ ...CHIP, position: "absolute", left: 3, top: 3, ...(s.wakes > 0 || s.den ? enamel("hot") : {}) }}>
-          <Glyph name="reveal" size={size + 2} />
+        <span aria-hidden="true" style={{ ...EYE, ...(s.wakes > 0 || s.den ? enamel("hot") : {}) }}>
+          <Glyph name="reveal" size={phone ? 17 : 24} />
         </span>
       )}
     </ActionButton>
@@ -357,7 +334,7 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   };
   const her = hersIn(props.box).plate, pad = phone ? 8 : 22, gap = phone ? 6 : 18;
   // A phone has room for one find, or for two with nobody gone on to the next fight, over her plate; a desk has them under it.
-  const over = phone ? (v.next === null ? 2 : 1) : 0, foot = phone ? l.room.h - LIP.phone - 6 : Math.max(l.face.y + l.face.h, her.y + her.h + 2 * gap + (ev.gave.length + 1) * 60);
+  const over = phone ? (v.next === null ? 2 : 1) : 0, foot = phone ? l.room.h - LIP.phone - 6 : Math.max(l.face.y + l.face.h, her.y + her.h + pad + gap + (ev.gave.length + 1) * (56 + gap));
   return (
     <div data-region="dig" data-dig={v.key} style={{ position: "absolute", left: 0, top: 0, width: l.room.w, height: l.room.h, overflow: "hidden" }}>
       <style>{CSS}</style>
@@ -371,7 +348,7 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
         return far === null ? null : <Shut key={at} words={{ ...far, ...cardIn(b, held) }} r={blockRect(l, v.w, at)} />;
       })}
       {!climbing && swings.map(({ b, at, k }) => (
-        <Block key={at} v={v} b={b} at={at} k={k} r={pressRect(l, v.w, at, phone)} phone={phone} held={held} />
+        <Block key={at} v={v} b={b} at={at} k={k} r={pressRect(l, v.w, at, phone)} signs={signsRoom(l, v, at, phone)} phone={phone} held={held} />
       ))}
       {/* Her plate has its own place on the slab: what is there stands over it, and what she takes and the way out under it. */}
       <div className="col" style={{ ...ON_SLAB, position: "absolute", left: l.slab.x, width: l.slab.w, bottom: l.room.h - foot, boxSizing: "border-box", alignItems: "stretch", justifyContent: "space-between", gap: 0, padding: `${pad}px ${pad}px 0`, ...(phone ? { top: 6 } : {}) }}>
@@ -386,23 +363,9 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
         <div className="col" style={{ flex: "none", height: foot - her.y + gap, boxSizing: "border-box", alignItems: "flex-start", gap, padding: `${her.h + 2 * gap}px 0 ${pad}px` }}>
         {o !== null && <FoundHere gave={ev.gave.slice(over)} o={o} size={phone ? 34 : 56} />}
         <span style={{ flex: "1 1 0" }} />
-        <span onClickCapture={climbs} style={{ display: "inline-flex" }}>
-          <ActionButton actionKey={out} tip={outTip} moveOn="leave" style={phone ? { minHeight: TAP, padding: "0 12px" } : {}}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              {outWords.title}
-              {v.out.noise > 0 && (
-                <span className="num" style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-                  <Glyph name="noise" size={phone ? 16 : 20} />
-                  {v.out.noise}
-                </span>
-              )}
-              {v.out.hp > 0 && (
-                <span className="num" style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-                  <Glyph name="health" size={phone ? 16 : 20} />
-                  {`-${v.out.hp}`}
-                </span>
-              )}
-            </span>
+        <span onClickCapture={climbs} style={{ ...edgeOf(place), display: "inline-flex" }}>
+          <ActionButton actionKey={out} tip={outTip} moveOn="leave" label={`${outWords.title}. ${outWords.line}`} attrs={{ "data-place-spot": "" }} style={{ ...CARD_BUTTON, display: "flex", alignItems: "center", minHeight: phone ? TAP : 0, opacity: 1 }}>
+            <WaySigns pays={v.out.pays} w={l.slab.w - 2 * pad} form={phone ? "phone" : "desk"} />
           </ActionButton>
         </span>
         <Leftover legal={leftOver(legal, [out, ...swings.map((s) => s.k)])} />

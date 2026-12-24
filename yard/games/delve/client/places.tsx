@@ -17,7 +17,7 @@ import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { frameCell, usePixels } from "./card.tsx";
-import { ChoiceSigns, signsRoom } from "./choice-signs.tsx";
+import { ChoiceSigns, ROAD, signsRoom } from "./choice-signs.tsx";
 import { edgeOf } from "./answers.ts";
 import { onPlank } from "./shelves.ts";
 import { Named, heldBy, namedIn } from "./named.tsx";
@@ -169,8 +169,6 @@ function givenAt(at: Spots, took: number, form: Form): CSSProperties {
 
 /** A spot's button is the whole of it, the thing and its signs. */
 const pressed = (at: Spots): CSSProperties => ({ ...CARD_BUTTON, width: at.w, height: at.h, minHeight: at.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", opacity: 1 });
-/** The road's sign, before a choice and after it. */
-const ROAD = { walk: true, bet: false, pays: [], ways: [] } as const;
 
 /** One choice: its thing, and before it the signs of what it takes and gives. */
 function SpotButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly at: Spots; readonly form: Form; readonly held: readonly string[] }) {

@@ -86,7 +86,7 @@ describe("the card a page shows is the one that lands in the pack", () => {
   it("at every event: how much a choice's signs and its sentence say it takes and gives", () => {
     const has = (s: DelveState) => {
       const o = engine.observe(s), { run } = o.inner;
-      return { hp: run.hp, gold: run.gold, raise: (s.inner.run.mech?.[COURSE] as { free?: number } | undefined)?.free ?? 0, ore: Object.values(o.ore).reduce((a, n) => a + n, 0), card: run.deck.length, keepsake: run.relics.length };
+      return { hp: run.hp, gold: run.gold, raise: (s.inner.run.mech?.[COURSE] as { free?: number } | undefined)?.free ?? 0, ore: Object.values(o.ore).reduce((a, n) => a + n, 0), noise: 0, card: run.deck.length, keepsake: run.relics.length };
     };
     type Has = ReturnType<typeof has>;
     const after = (b: Has, xs: readonly Sign[]): Has =>

@@ -28,16 +28,18 @@ import { PICKED_TOP, SMALL, pickedAt, smallName, smallTall } from "../phone/smal
 import { nameEms } from "../type.ts";
 import { NARROW, WIDE, WIDEST, boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
-import { cardHigh, laidIn, smallCard } from "../choice-signs.tsx";
+import { SIGNS, cardHigh, laidIn, onBlock, smallCard } from "../choice-signs.tsx";
 import { engine } from "../engine.tsx";
 import { besideHer, onMap } from "../frame/herself.tsx";
 import { spotsOn } from "../places.tsx";
 import { cardFaceAt } from "../wiki.tsx";
 import { eventAt } from "./event-at.ts";
 import { EVENTS } from "../../content/events.ts";
+import { atDigs, digPage, digStep } from "../../test/helpers/dig-site.ts";
+import { digLayout, pressRect, signsRoom } from "../dig.tsx";
 import { DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
-import { PAST, phoneRoom } from "../frame/room.ts";
+import { PAST, STONE, phoneRoom } from "../frame/room.ts";
 import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
 
 // ---- the boxes and the pool --------------------------------------------------------------------------------------
@@ -479,19 +481,45 @@ describe("an event's signs (choice-signs.tsx)", () => {
     for (const box of boxes) {
       const form = box.form ?? "desk", { w } = spotsOn(box.size, besideHer(box), form), pic = form === "phone" ? 22 : 40;
       for (const { id, act, choices } of events) for (const c of choices.filter((x) => !x.walk)) {
-        const where = `${id}, ${c.label}, act ${act} at ${at(box.size)}`, laid = laidIn(c, w, form), its = [...c.pays, ...c.ways.flatMap((x) => x.gets)];
+        const where = `${id}, ${c.label}, act ${act} at ${at(box.size)}`, laid = laidIn(c, w, SIGNS[form]), its = [...c.pays, ...c.ways.flatMap((x) => x.gets)];
         expect(laid.px, where).toBeGreaterThanOrEqual(16);
         expect(laid.left, where).toBeGreaterThanOrEqual(c.bet ? c.ways.reduce((n, x) => n + x.chances, 0) * (laid.cell + 3) - 3 : 0);
         // The card she gives may be any she took.
         const names = its.flatMap((x) => (x.k === "goes" ? CARDS.map((k) => cardFaceAt(k.id, 4)!) : x.k === "card" ? [cardFaceAt(x.card, x.tier)!] : [])).map(titleOf);
         for (const name of names) {
-          const small = smallCard(name, laid.left, cardHigh(form), form);
+          const small = smallCard(name, laid.left, cardHigh(form), SIGNS[form]);
           expect(small.whole, `${where}: ${name}`).toBe(true);
           expect(small.px, `${where}: ${name}`).toBeGreaterThanOrEqual(16);
           expect(small.pic, `${where}: ${name}`).toBeGreaterThanOrEqual(pic);
         }
       }
     }
+  });
+});
+
+describe("the signs on a block of a site that is dug (dig.tsx)", () => {
+  // As asked, 2026-12-24: at 667 by 331 "no number stands under 12 px".
+  it("stand clear of the slab, her stones and each other, 12 px or more on the screen, at every size and after each swing", () => {
+    const boxes = SIZES.flatMap((s) => { const b = boxFor(s, "phone"); return b.ok ? [b.box] : []; });
+    for (const [key, act] of [["seam", 1], ["well", 1], ["chalk", 2], ["table", 3], ["sky", 3]] as const)
+      for (let s = atDigs(key, act, 1)[0]!, i = 0; i < 6; i++) {
+        const v = digPage(s)!, near = v.blocks.flatMap((b, to) => (b.swing === null ? [] : [to]));
+        for (const box of boxes) {
+          const l = digLayout(box.size, true, v, true);
+          const signs = near.flatMap((to) => {
+            const { signs: c } = v.blocks[to]!, r = pressRect(l, v.w, to, true), stand = onBlock(c ?? { walk: false, bet: false, pays: [], ways: [] }, signsRoom(l, v, to, true), "phone", []);
+            return c === null ? [] : [{ row: Math.floor(to / v.w), px: stand.px, from: r.x + stand.x - stand.wide / 2, to: r.x + stand.x + stand.wide / 2 }];
+          });
+          for (const [k, x] of signs.entries()) {
+            const where = `${key} after ${i} at ${at(box.size)}`;
+            expect(x.px * box.scale, where).toBeGreaterThanOrEqual(12);
+            expect([x.from >= l.slab.x + l.slab.w, x.to <= box.size.w - STONE.phone.w], where).toEqual([true, true]);
+            for (const y of signs.slice(k + 1)) expect(x.row !== y.row || x.to <= y.from, where).toBe(true);
+          }
+        }
+        if (near.length === 0) break;
+        s = digStep(s, v.blocks[near.at(-1)!]!.swing!.payload).state;
+      }
   });
 });
 

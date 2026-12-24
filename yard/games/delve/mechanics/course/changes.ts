@@ -73,6 +73,8 @@ export function priceWord(game: Game, run: RunState, c: Change): string {
 
 /** What a change of `n` health comes to in a run: no more back than is missing, and an event never ends a run, so it leaves at least 1. */
 export const hpOf = (run: RunState, n: number): number => (n < 0 ? Math.min(0, Math.max(n, 1 - run.hp)) : Math.min(n, run.maxHp - run.hp));
+/** What is lost where `n` health is taken: above 0, or 0. */
+export const lossOf = (run: RunState, n: number): number => 0 - hpOf(run, -n);
 
 /**
  * One change as what a choice gives says it: "35 gold", "lose 6 health", "a Cairn", "a free raise at the forge". A
