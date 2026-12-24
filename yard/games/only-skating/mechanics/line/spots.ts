@@ -206,7 +206,7 @@ function finish(at: SpotAt & { readonly row: SpotRow }, end: SpotEnd | SpotMomen
 export function spotLands(at: ReturnType<typeof spotNow>, end: Extract<SpotEnd, { readonly landing: Landing }>): void {
   if (at === null) return;
   underWay.delete(at.now);
-  if (end.landing.trick?.later === true) return;
+  if (end.landing.trick?.later !== undefined) return;
   if (end.landing.trick !== undefined) finish(at, end, end.landing.trick);
   else if (at.now.state === "open" && at.es.enc.outcome === null) at.row.ended?.(at, end);
 }
@@ -217,7 +217,7 @@ export const spotNow = (es: EncSim, s: LineState): (SpotAt & { readonly row: Spo
 /** She has ridden on, her cards and parts have said their piece, and nobody has acted: the trick, where this ride does it (`did`, asked before the ride). */
 export function spotRides(es: EncSim, s: LineState, did: SpotDid | null): void {
   const at = openAt(es, s);
-  if (at === null || did?.later === true) return;
+  if (at === null || did?.later !== undefined) return;
   if (did !== null) {
     if (at.row.alone === true) callOff(es);
     finish(at, { t: "ride" }, did);

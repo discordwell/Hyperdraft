@@ -63,39 +63,53 @@ const lordOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "lord")
 /** One of his numbers at this difficulty. */
 const lords = <T>(n: { readonly hard: T; readonly regular: T }, hard: boolean): T => (hard ? n.hard : n.regular);
 const floorsOf = (hard: boolean): readonly number[] => LORD.floor.map((hp) => (hard ? hp : Math.round(hp * REGULAR.hp)));
-/** How many times he has had the floor filled in, and whether it is being done now: he is off it until her next turn. */
+/** How many times he has had the floor filled in. */
 const filled = ({ now }: SpotAt): number => now.on[0] ?? 0;
-const filling = ({ now }: SpotAt): boolean => now.on[1] === 1;
-/** What a mark costs her: by the floor it is on, so the marks he fell among are still the old floor's while it is filled in. */
-const offHer = (at: SpotAt): number => lords<readonly number[]>(LORD.her, isHard(at.es))[Math.min(filled(at) - (filling(at) ? 1 : 0), FILLS)]!;
+/** What a mark costs her on the floor he has now. */
+const offHer = (at: SpotAt): number => lords<readonly number[]>(LORD.her, isHard(at.es))[filled(at)]!;
 /** The marks it still wants before he comes out on it. */
 const wanting = ({ es, now }: SpotAt): number => Math.max(0, lords(LORD.wants, isHard(es)) - now.n);
 /** The marks that count as her turn ends: what is on the floor less what the Attendants still standing rub out first. */
 const marksLeft = ({ es, now }: SpotAt, felled: readonly number[] = []): number => Math.max(0, now.n - lords(LORD.rubs, isHard(es)) * kindOf(es, "deep_attendant").filter((uid) => !felled.includes(uid)).length);
-/** What the marks do as her turn ends: how many count, what they cost her and take off him, and where that leaves him. `off`: he is off the floor, felled this turn, while it is filled in. */
-type MarksDo = { readonly n: number; readonly her: number; readonly him: number; readonly he: "off" | "stands" | "falls" | "beaten" };
+/** What the marks do as her turn ends, or as he falls before that: how many count, what they cost her and take off him, and where that leaves him. `fallen`: her landing fells him, and they are paid for then. */
+type MarksDo = { readonly n: number; readonly her: number; readonly him: number; readonly he: "fallen" | "stands" | "falls" | "beaten" };
 /**
  * The one reckoning of it: the button's, of a landing not yet made (`end`), and the turn's end's own, once whatever she
- * did is done. Regression (2026-12-23, by hand): the ride said he would lose 720 when a landing had felled him already and
- * her turn had gone on, and he stood at his next floor's whole health after it.
+ * did is done.
  */
 function marksDo(at: SpotAt, end?: Extract<SpotEnd, { readonly landing: Landing }>): MarksDo {
   const [uid, l] = [lordOf(at), end?.landing];
   const lord = uid === null ? null : enemyByUid(at.es, uid as EnemyUid);
   const n = marksLeft(at, l?.fells);
   const her = n * offHer(at);
-  if (lord === null || filling(at) || l?.fells.includes(lord.uid) === true) return { n, her, him: 0, he: "off" };
+  if (lord === null || l?.fells.includes(lord.uid) === true) return { n, her, him: 0, he: "fallen" };
   const him = n * lords(LORD.him, isHard(at.es));
   if (him < lord.hp + lord.block - (l?.hurts[lord.uid] ?? 0)) return { n, her, him, he: "stands" };
   // The fight is over with him on his last floor, and a fight that is won costs her nothing.
   return filled(at) < FILLS ? { n, her, him, he: "falls" } : { n, her: 0, him, he: "beaten" };
 }
+const SAND_COMES = "The sand comes down over his floor.";
 /** The same in words, on the button and in the telling of the turn. */
 function marksSay({ n, her, him, he }: MarksDo): string {
   const [marks, sand] = [`${n} ${n === 1 ? "mark" : "marks"} on his floor`, "Then he has them filled in."];
-  if (n === 0) return "He has the floor filled in.";
+  if (n === 0) return SAND_COMES;
   if (he === "beaten") return `${marks}, and he goes down for good.`;
-  return `${marks}: you lose ${her} health${he === "off" ? `. ${sand}` : he === "stands" ? `, and he loses ${him}.` : `, and he goes down. ${sand}`}`;
+  return `${marks}: you lose ${her} health${he === "fallen" ? `. ${sand}` : he === "stands" ? `, and he loses ${him}.` : `, and he goes down. ${sand}`}`;
+}
+/**
+ * He has fallen, whatever felled him: the marks he fell among are paid for, the sand goes over all of them, and he is up
+ * beside the next floor in the same moment, clean. No time lies between two floors: what she does from here on is on the new one.
+ */
+function fillsIn(at: SpotAt): void {
+  const { es, now } = at;
+  const n = marksLeft(at), her = n * offHer(at);
+  if (n > 0) {
+    moved(es, n, covers(n), () => marksSay({ n, her, him: 0, he: "fallen" }), lordOf(at) ?? undefined);
+    placeCostsHer(at, her);
+  }
+  now.on = [filled(at) + 1];
+  now.n = 0;
+  moved(es, FILLS - filled(at), 1, () => SAND_COMES, undefined, `sand${filled(at)}`);
 }
 /** How many marks the floor has on the stage at the most (client/skin/spots/pool.ts). */
 const FLOOR_HOLDS = 24;
@@ -327,7 +341,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // on it clean, in case the first is his. The sand in his carts was to fill it in; there are two loads.
   "a3-boss": {
     says: (hard) => floorSays(hard, lords<readonly number[]>(LORD.her, hard)[0]!),
-    rule: (hard) => `Every trick you do leaves a mark. He won't set foot on a clean floor: you can't land on him until there are ${lords(LORD.wants, hard)}. As your turn ends each Attendant still standing rubs out ${lords(LORD.rubs, hard)}, and then every mark left costs him ${lords(LORD.him, hard)} and you ${lords<readonly number[]>(LORD.her, hard)[0]} health, which Block doesn't stop. They stay for the next turn. When he falls he has the floor filled in, marks and all, and he gets up beside a clean one at your next turn, with more health. He has sand for ${numberWord(FILLS)}; on the last floor a mark costs you ${lords<readonly number[]>(LORD.her, hard)[FILLS]}.`,
+    rule: (hard) => `Every trick you do leaves a mark. He won't set foot on a clean floor: you can't land on him until there are ${lords(LORD.wants, hard)}. As your turn ends each Attendant still standing rubs out ${lords(LORD.rubs, hard)}, and then every mark left costs him ${lords(LORD.him, hard)} and you ${lords<readonly number[]>(LORD.her, hard)[0]} health, which Block doesn't stop. They stay for the next turn. When he falls, his marks cost you health at once, he has them filled in, and he gets up beside a clean floor with more health. He has sand for ${numberWord(FILLS)}; on the last floor a mark costs you ${lords<readonly number[]>(LORD.her, hard)[FILLS]}.`,
     more: (hard) => `You can't land on him until it has ${numberWord(lords(LORD.wants, hard))}. As your turn ends each Attendant still up rubs out ${numberWord(lords(LORD.rubs, hard))}, and then the marks cost you both; Block doesn't stop that.`,
     name: "The floor",
     thing: "marks",
@@ -346,8 +360,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     does: (at, end) => {
       if (end.t === "ride" || end.landing.endsFight) return null;
       const marks = marksDo(at, end);
-      if (marks.n === 0 && marks.he !== "off") return null;
-      return { n: marks.n, later: true, says: marksSay(marks), ...(marks.him === 0 ? {} : { takes: { foe: lordOf(at)!, n: marks.him } }) };
+      if (marks.n === 0 && marks.he !== "fallen") return null;
+      return { n: marks.n, later: marks.he === "fallen" ? "falls" : true, says: marksSay(marks), ...(marks.him === 0 ? {} : { takes: { foe: lordOf(at)!, n: marks.him } }) };
     },
     hears: (_, heard) => {
       const marks = heard.find((h) => h.ev === LINE_EV.spotMoved && h.at === "end" && h.thing === undefined);
@@ -357,26 +371,22 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const { es, now } = at;
       const [marks, lord] = [marksDo(at), lordOf(at)];
       now.n = marks.n;
-      if (marks.n > 0) {
-        moved(es, marks.n, covers(marks.n), () => marksSay(marks), lord ?? undefined);
-        if (lord !== null && marks.him > 0) placeHits(es, lord, marks.him);
-        placeCostsHer(at, marks.her);
-      }
-      if (!filling(at) || es.enc.outcome !== null) return;
-      now.n = 0;
-      moved(es, FILLS - filled(at), 1, () => "The sand comes down over his floor.", undefined, `sand${filled(at)}`);
+      if (marks.n === 0) return;
+      moved(es, marks.n, covers(marks.n), () => marksSay(marks), lord ?? undefined);
+      placeCostsHer(at, marks.her);
+      // Those he falls to have been paid for.
+      if (marks.he === "falls") now.n = 0;
+      if (lord !== null) placeHits(es, lord, marks.him);
     },
-    turnStarts: ({ now }) => void (now.on = [now.on[0] ?? 0, 0]),
     gone: (at, uid) => {
-      if (uid === lordOf(at) && !filling(at)) at.now.on = [filled(at) + 1, 1];
+      if (uid === lordOf(at)) fillsIn(at);
     },
-    out: (at, uid) => uid === lordOf(at) && (filling(at) || wanting(at) > 0),
+    out: (at, uid) => uid === lordOf(at) && wanting(at) > 0,
     outSays: (at) => `He won't set foot on a clean floor: ${wanting(at)} more ${wanting(at) === 1 ? "mark" : "marks"} and you can land on him.`,
-    // One who falls again while they fill it in is only back where he was.
     rises: (at, enemy) => {
       if (enemy !== foe("lord")) return null;
       const floors = floorsOf(isHard(at.es));
-      return { yet: floors.slice(filled(at) + (filling(at) ? 0 : 1)), whole: floors.slice(1).reduce((n, hp) => n + hp, 0), up: filling(at) };
+      return { yet: floors.slice(filled(at) + 1), whole: floors.slice(1).reduce((n, hp) => n + hp, 0) };
     },
     now: (at) => ({ says: floorSays(isHard(at.es), offHer(at)) }),
     at: ({ now }) => covers(now.n),
@@ -392,7 +402,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       if (uid !== lordOf(at)) return kindOf(at.es, "deep_attendant").includes(uid) ? [{ id: "cloth", name: "His Cloth", says: `As your turn ends he rubs ${numberWord(lords(LORD.rubs, isHard(at.es)))} ${lords(LORD.rubs, isHard(at.es)) === 1 ? "mark" : "marks"} out, if he still stands.` }] : [];
       return [
         ...(wanting(at) > 0 ? [{ id: "clean_floor", name: "Not on a Clean Floor", says: `You can't land on him until there are ${lords(LORD.wants, isHard(at.es))} marks on his floor. The marks still cost him.`, n: wanting(at) }] : []),
-        { id: "fill_it_in", name: "Fill It In", says: left === 0 ? "He has no sand left. When he falls it is over." : `When he falls the floor is filled in, with every mark on it, and he gets up beside a clean one at your next turn. He has sand for ${left === 1 ? "one more" : numberWord(left)}.` },
+        { id: "fill_it_in", name: "Fill It In", says: left === 0 ? "He has no sand left. When he falls it is over." : `When he falls his marks cost you health at once, and he gets up beside a clean floor. He has sand for ${left === 1 ? "one more" : numberWord(left)}.` },
       ];
     },
   },
