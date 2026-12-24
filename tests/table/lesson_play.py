@@ -122,9 +122,10 @@ def _named(board: dict[str, Any], is_: Any) -> str:
     return board["cards"][is_]["name"] if is_ in board["cards"] else str(is_)
 
 
-def tried(want: dict[str, Any], did: Any, boards: list[dict[str, Any]], it: Optional[str] = None) -> bool:
-    """Whether a step that waits for what comes of a move was followed, though something else came of it."""
-    return "came" in want["do"] and any(meets({k: v for k, v in one["do"].items() if k != "came"}, did, boards, it=it) for one in (want, *want.get("else", [])))
+def heeded(want: dict[str, Any], did: Any, boards: list[dict[str, Any]], it: Optional[str] = None) -> bool:
+    """Whether a step was what the lesson said, though it did not finish anything: what comes first, or a move that something else came of."""
+    said = [*([want] if "came" in want["do"] else []), *want.get("else", [])]
+    return any(true(one, boards[0]) and meets({k: v for k, v in one["do"].items() if k != "came"}, did, boards, it=it) for one in said)
 
 
 def says(lesson: dict[str, Any], at: int, board: dict[str, Any], open_moves: list[Any], it: Optional[str] = None) -> tuple[str, list[Any]]:
@@ -158,7 +159,7 @@ def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None,
             if any(meets(act, step, [match.steps[seen - 1].board, step.board], step.by, it) for act in (want["do"], *want.get("or", []))):
                 at, it = at + 1, step.source or it
                 turns.clear()
-            elif step.by == "you" and match.steps[seen - 1].board.get("active") != "foe" and not tried(want, step, [match.steps[seen - 1].board, step.board], it):
+            elif step.by == "you" and match.steps[seen - 1].board.get("active") != "foe" and not heeded(want, step, [match.steps[seen - 1].board, step.board], it):
                 turns.add(match.steps[seen - 1].board["turn"])
             seen += 1
         if at == len(lesson["steps"]):
