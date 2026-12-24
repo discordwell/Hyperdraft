@@ -7,7 +7,7 @@ from typing import Any, Iterable, Optional
 from src.ai.core.port import Action
 from src.ai.core.seeds import bot_rng
 from src.ai.kindling import registry
-from src.ai.kindling.port import PORT, SIDE, KindlingGame, heard, move_id
+from src.ai.kindling.port import HAND, PORT, SIDE, KindlingGame, heard, move_id
 from src.ai.kindling.quick import play_on
 from src.cards.kindling import BOOK, DECKS, words
 from src.engine import kindling_core as C
@@ -308,7 +308,7 @@ def tell(board: dict[str, Any]) -> str:
 
 
 class Kindling(TableGame):
-    id, name, port = "kindling", "Kindling", PORT
+    id, name, port, hand = "kindling", "Kindling", PORT, HAND
     passing = {"State.events": None, "KindlingGame.last": []}
 
     def decks(self) -> list[Deck]:
