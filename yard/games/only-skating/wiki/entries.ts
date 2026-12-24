@@ -268,6 +268,14 @@ const signs: readonly SignEntry[] = [
   { sign: "god-flip", name: capital(godName("flip")), line: "A debt to the Kick, or his Bailiff.", to: "t:the-kick" },
 ];
 
+/** The thing whose picture says best what a word means. */
+const SHOWS: OwnEntries["shows"] = {
+  land: "c:big_spin", line: "c:ollie_180", grip: "c:white_knuckles", spin: "c:three_sixty", ride: "c:let_it_ride", "wipe-out": "c:drop_in", bar: "c:powerslide", "closing-in": "c:hangtime", blessing:
+  "c:say_your_prayers", debt: "c:pay_them_back", bailiff: "c:say_yes", health: "c:take_the_hit", trick: "c:slow_grind", style: "c:sparks", roped: "e:attendant", coin: "c:lunch_money", block:
+  "c:brace", energy: "c:energy_drink", grind: "c:five_o", hands: "c:nose_grab", flip: "c:kickflip", "seven-twenty": "c:blur", "up-late": "e:bedtime", exhaust: "c:duck", scry: "c:long_game", spot:
+  "c:when_in_rome", stale: "c:primo", "draw-pile": "c:sticky_feet", fight: "s:fight", "hard-fight": "s:hard", boss: "s:boss", rest: "s:rest", shop: "s:shop", stash: "s:stash",
+};
+
 export const entries: OwnEntries = {
   say: {
     relic: ["board part", "board parts"], upgraded: "Fixed", money: "coin",
@@ -283,6 +291,7 @@ export const entries: OwnEntries = {
   },
   how: HOW,
   plain: PLAIN,
+  shows: SHOWS,
   first: ["line", "land", "ride", "bar", "grip", "closing-in", "block"],
   wordGroups: [
     { id: "line", name: "Your line", words: ["line", "trick", "bar", "land", "ride", "decay", "stale", "style"] },
