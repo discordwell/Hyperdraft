@@ -5,10 +5,13 @@
 // lines quoted under the picture with the name in capitals and no face beside any of them.
 
 import { describe, expect, it } from "vitest";
-import { legalActions, step } from "@yard/core";
+import { NO_DEALS, legalActions, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { Store } from "../../src/shared/app/store.ts";
-import { endingState, saveSession } from "../../src/shared/hooks/fixtures.ts";
+import { endingState } from "../../src/shared/hooks/fixtures.ts";
+import type { ClientProfile } from "../../src/shared/session/profile.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { Session } from "../../src/shared/session/session.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { assets, frameAt, renderWithCutscene, tagsWith } from "../encounter/helpers.ts";
 
@@ -27,12 +30,12 @@ function said(markup: string): { readonly who: string; readonly face: string | n
 }
 
 /** A store on the last boss case one blow from won, the blow pressed as a player presses it: the step that wins the run. */
-function wonStore(): Store {
+function wonStore(profile: ClientProfile = NEW_CLIENT_PROFILE): Store {
   const clock = new ManualClock();
   const store = new Store({ game: noir, clock, storage: null, strict: true, randomSeed: () => 1 });
   store.setSettings({ speed: "instant" });
   const state = endingState(noir, 30);
-  store.load(saveSession(noir, state));
+  store.load(new Session(noir, state, { mode: "fixture", store: null, profile }));
   const blow = legalActions(noir, state).find((l) => {
     const r = step(noir, structuredClone(state), l.action);
     return r.ok && r.state.screen.screen === "over";
@@ -102,5 +105,30 @@ describe("the won run's ending", () => {
     store.showEnding(n - 1);
     store.advanceCutscene();
     expect(store.getSnapshot().cutscene).toBeNull();
+  });
+});
+
+// Regression (a player's first win, 2026-12-24): after a win on Regular, REGULAR again was the lit press, and eight dark shapes
+// stood beside HARD with nothing that said what they were but a tooltip.
+describe("the way on after a win on Regular", () => {
+  const rows = (store: Store): readonly { readonly of: string; readonly lit: boolean }[] =>
+    tagsWith(shown(store), { "data-move-on": "again" }).map((t) => ({ of: /data-control="(\w+)"/.exec(t)![1]!, lit: /data-first/.test(t) }));
+
+  it("lights HARD till he has won there, and says how many tell it another way; both are one press", async () => {
+    await assets();
+    const store = wonStore();
+    store.advanceCutscene(true);
+    expect(rows(store)).toEqual([{ of: "hard", lit: true }, { of: "regular", lit: false }]);
+    const outlines = tagsWith(shown(store), { "data-seen": "false" }).length;
+    expect(outlines).toBe(8);
+    expect(plain(shown(store))).toContain("Win, and these eight each tell it another way.");
+  });
+
+  it("keeps REGULAR lit for one who has won on Hard, with nothing said", async () => {
+    await assets();
+    const store = wonStore({ ...NEW_CLIENT_PROFILE, deals: { ...NO_DEALS, open: true } });
+    store.advanceCutscene(true);
+    expect(rows(store)).toEqual([{ of: "regular", lit: true }, { of: "hard", lit: false }]);
+    expect(plain(shown(store))).not.toContain("another way");
   });
 });

@@ -2,8 +2,9 @@
 // through the cutscene player (Seam.tsx; story v2 K7). Then he stands in the place he won, his flask up, Dot beside him and
 // whoever walked down the hill with them, over the pictures of the cards he did it with. The way on is the title's: REGULAR
 // begins the next at once, and HARD one on Hard, in whose row stand the dark outlines of those who tell it another way
-// after a win there. HARD is the lit one until he has won there, and says that much of them itself. Strand's line closes a won run only on a profile that has lost one, and so has sat across from him in
-// Room 9. A run won on Hard goes on into the next: Strand calls who tells it next (Bench.tsx).
+// after a win there. Until he has won there HARD is the lit one, and says that much of them itself. Strand's line closes a
+// won run only on a profile that has lost one, and so has sat across from him in Room 9. A run won on Hard goes on into the
+// next: Strand calls who tells it next (Bench.tsx).
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (no continue after a loss).
 
