@@ -40,6 +40,31 @@ def test_a_door_in_the_hand_says_what_closing_it_will_take(deck):
     assert (told["cost"] != told["printed"]) == bool(told["cost_by"]) and set(told["cost_by"]) <= {s.cards[s.table[GUARDS][0]].name}
 
 
+# "Close it -1" stood before a door Marshal Rane Cross then broke for nothing, and he stood hidden behind two others (2026-12-24).
+@pytest.mark.parametrize("crew", [["Marshal Rane Cross", "Chief Sato"], ["Chief Sato"], []])
+@pytest.mark.parametrize("kind", ["wall", "shot"])
+def test_the_guards_are_told_who_breaks_the_door_they_may_close_and_for_what(kind, crew):
+    s = site("blackfiles")
+    door = hold(s, GUARDS, is_door(kind))
+    s.money = [20, 20]
+    laid(s, hold(s, GUARDS, lambda card: card.kind != MONSTER and not card.door), 3, 0, door)
+    for name in crew:
+        in_play(s, THIEVES, name)
+    s.do(("run", 3))
+    assert s.to_move() == (GUARDS, "close")
+    told = seen(s)["run"]["closed"]
+    assert seen(s, "thieves")["run"]["closed"] is None
+    s.do(("close",))
+    assert seen(s)["run"]["closed"] is None  # it is their turn to choose
+    before, ways = s.money[THIEVES] + s.run.purse, []
+    for m in s.moves():
+        if m[0] == "break":
+            then = s.clone()
+            then.do(m)
+            ways.append((before - then.money[THIEVES] - (then.run.purse if then.run else 0), m[1]))
+    assert told == ({"by": f"k{min(ways)[1]}", "for": min(ways)[0]} if ways else {"by": None, "for": None})
+
+
 # A lie at no heat burned nothing at all, and nothing on the table said why (The Crowded Safehouse, 2026-12-23).
 def test_a_lie_says_what_it_takes_and_who_changed_that():
     for name, by in (("The Crowded Safehouse", {"cards": -1}), ("The Hostile Benefactor", {"pays": C.BAIL})):
