@@ -6,7 +6,7 @@
 // Cards and enemies are named by labels so an example reads like the bible's
 // playtest: "JabA", "R1". Labels resolve to uids when the state is built.
 
-import type { ActionId, CardId, CardUid, CaseId, FlagId, LeadId, RelicId } from "../ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, FlagId, LeadId, RelicId, StepKey } from "../ids.ts";
 import { spendPayload } from "../engine/turn.ts";
 import type { ActNo, Difficulty, FindDef, Rarity, RelicRarity, StopKind } from "../content.ts";
 import type { StatusId } from "../statuses.ts";
@@ -370,6 +370,8 @@ export type RunAction =
   | { readonly do: "finishStudy" }
   /** A card of your hand for a pending "put on top" or Exhaust choice. */
   | { readonly do: "choose"; readonly card: CardLabel }
+  /** A symbol taken off a step for a card that asks for them. */
+  | { readonly do: "takeOff"; readonly step: StepKey }
   | { readonly do: "doneChoosing" };
 
 /** What a run example can check, beyond the encounter checks. Each reads the state or what the player sees. */

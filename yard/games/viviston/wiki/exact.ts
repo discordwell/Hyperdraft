@@ -223,9 +223,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "A container, a plate or a missile. At 0 it breaks.",
   },
   inTow: {
-    as: "In Tow has to hold, but not that ship: on something else it takes its own place. The places are free at once, and new hands come at the next draw. As the turn ends your hands tire first. If the ship isn't caught after that it comes loose, and they all take their places again.",
+    as: "That may be the ship itself, another ship, a container, a wreck, a plate or a missile. A ship stands there only while it is caught, or while a hand on it lets it stand there. A hand that holds what stands there takes its place, unless it is on the ship in tow, too. The places are free at once, and new hands come at the next draw. When this hand slips or nothing stands there any more, the hands take their places again.",
     own: "Only the hand that throws it has had its act, so each hand on it can throw it once a turn. The ship loses its hull as by any throw. If it breaks, its wreck stays in the strongest of them.",
-    metal: "On a ship in front of either of the two bays.",
+    metal: "In front of either of the two bays.",
   },
   hatStand: {
     as: "For as long as this one holds it.",

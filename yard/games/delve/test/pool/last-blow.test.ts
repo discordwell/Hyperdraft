@@ -7,7 +7,7 @@ import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS } from "../../mechanics/course/kinds.ts";
 import { oreWonBy, oreWonOf } from "../../mechanics/course/ops/dig.ts";
 import { stepsAt } from "../../mechanics/course/tiers.ts";
-import type { CourseRun, CourseState } from "../../mechanics/types.ts";
+import type { CourseCardData, CourseRun, CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { fight } from "../helpers/pack-fight.ts";
 import type { Card, Fight, Foe, Setup } from "../helpers/pack-fight.ts";
@@ -36,6 +36,9 @@ describe("the killing blow of a fight pays the run what the same blow pays with 
     const killers = new Set<string>();
     for (const key of Object.keys(KINDS) as KindKey[])
       for (const t of TIERS) {
+        // Never alone in a row: one that is never laid, and one that goes on what stands.
+        const { unlaid, on: goesOn }: CourseCardData = KINDS[key].course;
+        if (unlaid === true || goesOn !== undefined) continue;
         const { last, on } = both([[key, t]], "0@0", [FRAIL]);
         if (!won(last)) continue;
         killers.add(key);

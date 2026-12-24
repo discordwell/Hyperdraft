@@ -1,10 +1,11 @@
 // The board on a page: its canvases over her, what is touched, its keys, and the small card. The game's page and the
 // bench both put it up through this.
 
+import { boardGoes } from "../move/leave.ts";
 import { CSS } from "./board.css.ts";
 import { touches } from "../move/answer.ts";
-import { bits } from "../steps/explain.ts";
-import type { Moment } from "../steps/explain.ts";
+import type { Moment } from "../steps/moment.ts";
+import { bits } from "../steps/said.tsx";
 import { lastBy } from "../steps/by.ts";
 import { during, means, wordsOn } from "../steps/open.ts";
 import { Shelf } from "../steps/put.ts";
@@ -154,6 +155,6 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     stage,
     show: (s) => stage.show(s),
     size(w, h, bar, isPhone) { phone = isPhone; note.dataset["form"] = card.dataset["form"] = phone ? "phone" : "desk"; stage.size(w, h, bar, phone); },
-    dispose() { removeEventListener("pointerdown", hurry, true); removeEventListener("keydown", hurry, true); removeEventListener("keydown", key, true); removeEventListener("pointermove", where, true); stage.dispose(); host.remove(); touch.remove(); card.remove(); note.remove(); },
+    dispose() { removeEventListener("pointerdown", hurry, true); removeEventListener("keydown", hurry, true); removeEventListener("keydown", key, true); removeEventListener("pointermove", where, true); boardGoes(host); stage.dispose(); host.remove(); touch.remove(); card.remove(); note.remove(); },
   };
 }

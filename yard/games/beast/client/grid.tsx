@@ -44,10 +44,11 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
-import { art, figureReach, look } from "./art.tsx";
+import { figureReach, look } from "./art.tsx";
 import { WALK_PAST, behindCount, behindHisDoors, behindTip, lastCaseOf, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
 import { gameAt, studyCount } from "./acts.ts";
 import { bossOf, bossSays, wayIn } from "./boss-says.ts";
@@ -59,6 +60,7 @@ import { Walked, useWalks, type Way } from "./plan-walk.tsx";
 import { LOUD_FS, SPARE, widthOf } from "./letters.ts";
 import { HOLDS, PALETTE, useRead } from "./skin.tsx";
 import { isHardRoom, whoWaits } from "../mechanics/cage/hard-rooms.ts";
+import { pictureOr } from "./skin/outline.ts";
 import { stills } from "./skin/site.tsx";
 import type { Listed } from "./phone/parts.tsx";
 import { listedWords } from "./phone/parts.tsx";
@@ -314,7 +316,7 @@ function onItsPage(figure: string, at: { readonly w: number; readonly picture: n
 
 /**
  * The boss's page as it hangs there: paper a little askew under a drawing pin, the boss's name for a title, and under it the
- * 3D figure the player will meet, the stand-in drawn in code where the page draws no 3D. Pointed at, it says who it is and
+ * 3D figure the player will meet, its outline until that is drawn (skin/outline.ts). Pointed at, it says who it is and
  * how he plays (boss-says.ts); the rest is on his wiki page, a press away. Regression (seen on the pages, 2026-12-22):
  * O-5's page and the Grey Man's showed a plain shape with two eyes, long after both were drawn as figures.
  */
@@ -328,14 +330,14 @@ export function BossSlip(props: { readonly map: MapFacts; readonly sheet: Sheet;
   if (page === null || last === undefined) return null;
   const at = bossPageOf(sheet, last, page.title, phone);
   const { still, figure } = page;
-  const picture = still === "waiting" ? null : still === "none" ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(art.standIn(figure)({ w: at.w - 8, h: at.picture }))}` : still.url;
+  const drawn = look.figureArt(figure.replace(/^enemy\//, ""));
   return (
     <div {...(props.whole === true ? {} : { ...tip, ...(thing === null ? {} : { "data-thing": thing }) })} data-boss-page={page.title} role="img" aria-label={says.title} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, boxSizing: "border-box", background: PALETTE.paper, color: PALETTE.ink, border: `1px solid ${PALETTE.steelDark}`, transform: "rotate(-4deg)", zIndex: 1 }}>
       <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: phone ? 1 : 2, width: phone ? 6 : 9, height: phone ? 6 : 9, marginLeft: phone ? -3 : -5, boxSizing: "border-box", borderRadius: "50%", background: PALETTE.tile, border: `1.5px solid ${PALETTE.ink}` }} />
       <span aria-hidden="true" className="display" style={{ position: "absolute", left: 0, right: 0, top: 9, textAlign: "center", fontSize: at.px, lineHeight: 1.05, letterSpacing: 0, whiteSpace: "nowrap" }}>
         {titleLines(page.title).map((l) => <span key={l} style={{ display: "block" }}>{l}</span>)}
       </span>
-      {picture !== null && at.picture > 0 && <img alt="" aria-hidden="true" draggable={false} data-boss-picture={still === "none" ? "drawn" : "figure"} src={picture} style={{ position: "absolute", ...onItsPage(still === "none" ? "" : look.figureArt(figure.replace(/^enemy\//, "")), at), objectFit: "contain" }} />}
+      {at.picture > 0 && <img alt="" aria-hidden="true" draggable={false} data-boss-picture={typeof still === "object" ? "figure" : "outline"} src={pictureOr(still, drawn)} style={{ position: "absolute", ...onItsPage(drawn, at), objectFit: "contain" }} />}
     </div>
   );
 }
@@ -674,11 +676,11 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // A harder room keeps its pay in its title, short, so it is said on the choice itself (B5.24-harder-shown; the gate's
   // screen.harder-way reads a way's own words and its tooltip's title).
   // The act's last stop names who waits there, as its page by the stair does (G2 r1 p1, the looker-screen: it said "Boss").
-  // Its wiki page where its kind is one of the game's terms (LN496: a Rest room, the Shop); `data-thing`, shell-things'.
-  // Any other room's is the map's, which says what each sign is and answers what the red ring means.
-  // The act's last stop: the page of who waits there (`page`, its boss's), where the wiki holds one. A finger's hold on
-  // the stop opens its words, whose WIKI opens that page (the stop's tap goes there; beast-wiki verify r2, 2026-12-20).
-  const thing = s.kind === "rest" ? "t:rest" : s.kind === "shop" ? "t:shop" : (props.page ?? "t:map");
+  // Its wiki page (`data-thing`, shell-things'): who the plan says waits there, else what such a room is (the shell's
+  // `useStopPage`). An Unknown's is the page of all that can stand at one. The act's last stop: the page of who waits there
+  // (`page`, its boss's), where the wiki holds one. A finger's hold on the stop opens its words, whose WIKI opens that page
+  // (the stop's tap goes there; beast-wiki verify r2, 2026-12-20).
+  const own = useStopPage(who === null ? s : { ...s, name: who }, word), thing = props.page ?? own;
   const about = [who ?? props.boss ?? "", paysTrophy(s) ? "pays a trophy" : ""].filter((x) => x !== "").join(", ");
   const tip = useSaid(props.says ?? { title: about === "" ? word : `${word}: ${about}`, line });
   const read = useRead();
@@ -702,7 +704,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
     border: `${edge}px solid ${props.state === "shut" ? INK.faded : INK.print}`,
     boxShadow: props.planned ? `0 0 0 ${Math.round(3 * u)}px ${INK.chalk}` : undefined,
   };
-  const attrs: Record<string, string> = { "data-thing": thing, "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (props.state === "open" ? "next" : props.state === "shut" ? "shut" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
+  const attrs: Record<string, string> = { ...(thing === null ? {} : { "data-thing": thing }), "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (props.state === "open" ? "next" : props.state === "shut" ? "shut" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
   const size = Math.max(14, Math.round(Math.min(b.w, b.h) * 0.72));
   const plate = who === null ? null : plateAt(plateSays(who), b, size, read(PLATE.px), props.foot - b.y - b.h);
   const sign = <Glyph name={props.glyph} size={size} title={word} />;
@@ -878,7 +880,7 @@ export function blockFit(n: number, h: number): { readonly perRow: number; reado
   return { perRow, shown: n <= room ? n : room - 1 };
 }
 
-/** A thing's name by its content id ("Hall Moth"), as the game the run is on names it. */
+/** A thing's name by its content id ("D-Class"), as the game the run is on names it. */
 const thingName = (id: string, g: Game): string => (g.content.enemies as Readonly<Record<string, { readonly name: string } | undefined>>)[id]?.name ?? id;
 
 /**

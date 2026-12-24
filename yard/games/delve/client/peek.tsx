@@ -19,7 +19,7 @@ import { createPortal } from "react-dom";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAKES_RIGHT_CLICK, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "./card.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
@@ -246,6 +246,7 @@ function RaisedFace(props: { readonly faced: Faced; readonly uid: number; readon
     <div
       ref={props.box}
       {...tip}
+      {...TAKES_RIGHT_CLICK}
       role="group"
       aria-label={props.faced.said.title}
       data-region="peek"

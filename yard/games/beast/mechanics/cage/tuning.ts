@@ -65,6 +65,15 @@ export const STORAGE = { loud: 2, push: 3 } as const;
 export const burstFright = (nerve: number, t: Pick<CageTuning, "burstBps">, before = 0): number =>
   nerve - Math.max(1, Math.floor((nerve - Math.floor((nerve * t.burstBps) / 10000)) / 2 ** before));
 
+/**
+ * How much harder each hit of `hit` lands for a thing that got out `times` times (2.6: `cornerBps` of the hit for each
+ * time). 2.6 says "half again as hard" and no rounding, so it rounds down as `sim.py` cuts the hit to a whole (`int`): a
+ * Cornered 9 hits 13. A thing that got out keeps one stack at the least, whatever its next hit (a hit of 1, a move with
+ * no hit, a prize): the status is on it until it is caged (promise 8). T5 r5 triage F9: a hit of 1 carried 0 stacks, so
+ * the screen said "Cornered ends" while the thing was still Cornered.
+ */
+export const corneredBy = (hit: number, times: number, t: Pick<CageTuning, "cornerBps">): number => (times <= 0 ? 0 : Math.max(1, Math.floor((Math.max(0, hit) * t.cornerBps * times) / 10000)));
+
 /** One More Crisp (deals.ts): Buffering is never one of the first so many cards of a turn. */
 export const CRISP = { safe: 5 } as const;
 

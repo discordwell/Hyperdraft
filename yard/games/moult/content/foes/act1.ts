@@ -140,7 +140,7 @@ export const beasts1: EnemyDef[] = [
 
 /**
  * The Watchman and the Trap-jaw are the first two stops of every run and teach, so they open one way; so do the Pismires, who make one move.
- * On Hard five rooms open a run, and four of them have company by the end of turn 2: alone they cost nobody anything (players, 2026-12-24).
+ * On Hard five rooms open a run: the first of them alone, and the second has company by the end of turn 2 (mechanics/beasts.ts `isFirst`).
  * Who comes was picked by 36 early decks, six deals of each, through 24 such rooms: the five cost them 2 to 5 health.
  */
 export const fights1: CaseDef[] = [

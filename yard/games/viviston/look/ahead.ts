@@ -2,7 +2,7 @@
 // seconds after their numbers), the shapes of her own hands and what a fight needs long for as it opens. Which pictures come, and in which order, is said in `needs.ts`.
 import { useEffect } from 'react';
 import { quiet } from '../../../packages/shell/src/art/coming.ts';
-import { idle } from '../client/her-layer.tsx';
+import { idle, settled } from '../client/settled.ts';
 import type { Observation } from '../rules/observe.ts';
 import { drawingsOpen, outlines } from '../ship-painted/ahead.ts';
 import { holds } from './holds.ts';
@@ -30,8 +30,8 @@ export function useAhead(obs: Observation | null, newest: Observation | null, ke
   useDocks(obs);
   const chart = newest !== null && 'at' in newest.page && newest.page.at === 'chart', foes = foesIn(newest ?? kept), goesOn = newest === null && foes !== '';
   // Once what is seen first has come: this has the line behind it.
-  useEffect(() => { if (foes !== '') void quiet().then(() => outlines(foes.split(','))); }, [foes]);
-  // While the chart is read, and while the title waits for a fight's pictures: as that opened the page stood still for it (measured 2026-12-24: three seconds of the seven that it lay in the dark).
-  useEffect(() => { if (goesOn) void opens(() => new Promise((done) => idle(done))); }, [goesOn]);
+  useEffect(() => { if (foes !== '') void settled().then(() => outlines(foes.split(','))); }, [foes]);
+  // While the chart is read, and while the title stands before a fight: as that opened the page stood still for it (measured 2026-12-24: three seconds of the seven that it lay in the dark).
+  useEffect(() => { if (goesOn) void opens(settled); }, [goesOn]);
   useEffect(() => { if (!chart) return; const soon = setTimeout(() => idle(() => void opens(quiet)), 900); return () => clearTimeout(soon); }, [chart]);
 }

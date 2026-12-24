@@ -6,7 +6,7 @@
 // every game wiki."
 
 import type { CSSProperties, RefObject } from "react";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Observation } from "@yard/core";
 import type { Entries } from "../../../../wiki/src/entries.ts";
 import { signOf } from "../../../../wiki/src/meant.ts";
@@ -96,11 +96,11 @@ function cardOn(el: Element): { readonly face: { readonly upgraded: boolean; rea
 }
 
 /** Where it opens: at the page asked for, else on the page he is on with its things lit, else, where nothing on it has an entry (the title), at how the game is played. */
-function opensAt(page: string | null, inRun: boolean): string | null {
+function opensAt(page: string | null, inRun: boolean, form: "desk" | "phone"): string | null {
   lit = [];
   if (page !== null) return page === PLAN_PAGE ? "/plan" : page;
   const root = inRun ? document.querySelector<HTMLElement>('[data-region="app"]') : null;
-  lit = root === null ? [] : litOn(root, { page: pageOfThing, card: cardOn });
+  lit = root === null ? [] : litOn(root, { page: pageOfThing, card: cardOn }, form);
   return lit.length === 0 ? "/how" : null;
 }
 
@@ -118,8 +118,13 @@ export function WikiLayer(props: { readonly under: RefObject<HTMLDivElement | nu
   const state = useSyncExternalStore(wiki.subscribe, wiki.get, wiki.get);
   const f = useFrameNow()!, form = f.form ?? "desk";
   useStepBack(props.under, awayOf(state?.stack ?? null), { size: f.size, form }, usePace() > 0, store.clock);
+  // What is large enough for a figure is less on a phone.
+  const formNow = useRef(form);
+  useLayoutEffect(() => {
+    formNow.current = form;
+  }, [form]);
   const [asks] = useState(() => {
-    const at = (page: string | null): string | null => opensAt(page, !["title", "tellers"].includes(store.getSnapshot().screen));
+    const at = (page: string | null): string | null => opensAt(page, !["title", "tellers"].includes(store.getSnapshot().screen), formNow.current);
     // This part came after the press: the page still stands as it stood then, and is read now.
     if (state?.stack.at(0) === null) at(null);
     return at;

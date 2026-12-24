@@ -30,11 +30,14 @@ export function offeredNow(root: ParentNode = document): readonly CardFace[] {
 const NONE: readonly CardFace[] = [];
 const said = (faces: readonly CardFace[]): string => faces.map((f) => [f.uid, f.title, f.upgraded, f.cost, f.text].join("|")).join("\n");
 
-/** Whether what `over` finds lies over one of them: over more of it than its edge. */
-function covers(over: string): boolean {
+/**
+ * Whether what `over` finds lies over one of them: over more of it than its edge. Of one a page draws itself, what stands on
+ * the page is the thing it names (`CardOf` has no size of its own).
+ */
+export function covers(over: string): boolean {
   const by = document.querySelector(over)?.getBoundingClientRect();
   return by !== undefined && [...document.querySelectorAll(OFFERS)].some((el) => {
-    const r = el.getBoundingClientRect(), w = Math.min(r.right, by.right) - Math.max(r.left, by.left), h = Math.min(r.bottom, by.bottom) - Math.max(r.top, by.top);
+    const r = (el.hasAttribute("data-card-small") ? el.parentElement! : el).getBoundingClientRect(), w = Math.min(r.right, by.right) - Math.max(r.left, by.left), h = Math.min(r.bottom, by.bottom) - Math.max(r.top, by.top);
     return w > 0.1 * r.width && h > 0.1 * r.height;
   });
 }

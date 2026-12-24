@@ -18,7 +18,7 @@ function el(): HTMLElement {
   let kids: unknown[] | null = null;
   const own: Record<string | symbol, unknown> = {
     dataset: {}, offsetWidth: 100, offsetHeight: 100, clientWidth: 100, width: 100, height: 100, naturalWidth: 100, naturalHeight: 100, textContent: "", innerHTML: "", isConnected: false,
-    style: new Proxy({} as Record<string | symbol, unknown>, { get: (t, k) => t[k] ?? (k === "transform" ? "" : () => undefined), set: (t, k, v) => { t[k] = v; return true; } }),
+    style: new Proxy({} as Record<string | symbol, unknown>, { get: (t, k) => t[k] ?? (k === "transform" || k === "translate" ? "" : () => undefined), set: (t, k, v) => { t[k] = v; return true; } }),
     animate: (_: unknown, o: number | { readonly duration?: number }) => { if ((typeof o === "number" ? o : (o.duration ?? 0)) > 0) played.add("something of it moves"); return { finished: new Promise(() => undefined), finish: () => undefined, cancel: () => undefined, play: () => undefined }; },
     getContext: () => nothing, getAnimations: () => [], closest: () => null, querySelector: () => el(), querySelectorAll: () => [el()], decode: async () => undefined, cloneNode: el, getAttribute: () => "it", complete: true, toBlob: (done: (it: null) => void) => done(null),
     getBoundingClientRect: () => ({ left: 0, top: 0, x: 0, y: 0, width: 100, height: 100, right: 100, bottom: 100 }),
@@ -51,7 +51,7 @@ vi.mock("../../look/late.ts", async (own) => ({ ...(await own<object>()), theArm
 const presses: ((e: object) => void)[] = []; vi.stubGlobal("window", globalThis); vi.stubGlobal("addEventListener", (_: string, f: (e: object) => void) => presses.push(f));
 const { cameBy } = await import("../move/pace.ts"); vi.unstubAllGlobals();
 const { find, quick } = await import("../../test/quick.ts"), { run } = await import("../../content/index.ts"), { StoreContext } = await import("../../../../packages/shell/src/app/context.tsx"), { DEFAULT_SETTINGS } = await import("../../../../packages/shell/src/game.ts");
-const { fresh } = await import("../local.ts"), { numbers } = await import("../move/numbers.ts"), { Bears } = await import("../bears.ts"), game = (await import("../index.tsx")).default; await (await import("../behind.ts")).restComes();
+const { fresh } = await import("../local.ts"), { numbers } = await import("../move/numbers.ts"), { Bears } = await import("../bears.ts"), game = (await import("../index.tsx")).default; const { fightsCome, restComes } = await import("../behind.ts"); await fightsCome(); await restComes();
 vi.spyOn(console, "warn").mockImplementation(() => undefined);
 vi.spyOn(Bears.prototype, "say").mockImplementation(({ open, swings }) => { if (swings === true) played.add("her doors swing"); if (open === true && fights) played.add("her doors stand open in a fight"); });
 let fights = false;

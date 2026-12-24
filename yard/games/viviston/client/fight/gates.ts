@@ -4,6 +4,7 @@
 // the bay that is struck from there. A hand on it presses them shut. The one that is brought round comes along the course from beyond the page.
 // It breaks as it is painted broken (stone.ts): one piece after another, and last the one with the last light in it. The stage says when, and where her back is.
 
+import type { Painting } from "../../look/softly.ts";
 import { type herBack, picture } from "../../look/art.ts";
 import type { Spot } from "./arms-types.ts";
 import type { Page } from "./niches.ts";
@@ -110,7 +111,7 @@ const WINDOWS: readonly { readonly x: number; readonly y: number; readonly h: nu
   return all;
 })();
 export class Gates {
-  private readonly art = new Map<string, HTMLImageElement>(); private readonly at = new Map<string, Gate>(); /** Where a shutter was broken out of it, by its slot, and when. */ private readonly gaps = new Map<number, number>(); private readonly kept = new Map<string, HTMLCanvasElement>(); private readonly sheet = document.createElement("canvas"); private size = "";
+  private readonly art = new Map<string, Painting>(); private readonly at = new Map<string, Gate>(); /** Where a shutter was broken out of it, by its slot, and when. */ private readonly gaps = new Map<number, number>(); private readonly kept = new Map<string, HTMLCanvasElement>(); private readonly sheet = document.createElement("canvas"); private size = "";
   /** So many quarters of its hull are left, or begun: so many of its windows are lit. */ private lit = 4;
   /** When it was half gone, and when it broke, with the shutters as they stood then. */ private half: number | null = null; private ended: { readonly t: number; readonly gates: readonly Gate[]; readonly last: Gate } | null = null;
   constructor() { for (const name of ["absolute-wall", "absolute-gate", "absolute-gate-half", "absolute-gate-open", "absolute-gate-comes", "absolute-gate-gone", "absolute-wall-broken", "absolute-speck"]) void picture(name).then((im) => { this.art.set(name, im); this.kept.clear(); }).catch(() => undefined); }
@@ -136,7 +137,7 @@ export class Gates {
   /** A shutter, its middle at x, 0. */
   private block(s: CanvasRenderingContext2D, { x, open, lit, seen, out, proud }: Gate): void {
     if (out) return this.hole(s, x);
-    const im = this.art.get("absolute-gate"); if (im === undefined) return; const fine = im.naturalWidth / BLOCK.w, { w, h } = BLOCK.open, one = w / BLOCK.slabs, dark = this.shade(x); s.save(); s.globalAlpha *= seen; s.translate(x, BLOCK.y);
+    const im = this.art.get("absolute-gate"); if (im === undefined) return; const fine = im.width / BLOCK.w, { w, h } = BLOCK.open, one = w / BLOCK.slabs, dark = this.shade(x); s.save(); s.globalAlpha *= seen; s.translate(x, BLOCK.y);
     const comes = this.art.get("absolute-gate-comes"); if (proud > 0) { s.fillStyle = `rgba(10,6,16,${0.42 * proud})`; s.fillRect(-BLOCK.w / 2 + 9 * proud, -BLOCK.h / 2 + 10 * proud, BLOCK.w, BLOCK.h + UNDER); }
     s.drawImage(im, -BLOCK.w / 2, -BLOCK.h / 2, BLOCK.w, BLOCK.h); if (proud > 0 && comes !== undefined) { s.save(); s.globalAlpha *= proud; s.drawImage(comes, -BLOCK.w / 2, -BLOCK.h / 2, BLOCK.w, BLOCK.h + UNDER); s.restore(); } s.fillStyle = `rgba(14,10,22,${dark})`; s.fillRect(-BLOCK.w / 2, -BLOCK.h / 2, BLOCK.w, BLOCK.h + (proud > 0 ? UNDER : 0));
     if (open > 0.005) {
@@ -201,7 +202,7 @@ export class Gates {
   /** There was a shutter, and it is broken out: its slabs fall, and it is dark in there. */
   private gap(s: CanvasRenderingContext2D, x: number, t: number): void {
     this.hole(s, x);
-    const im = this.art.get("absolute-gate"), one = BLOCK.open.w / BLOCK.slabs; if (im === undefined || t > 1.6) return; const fine = im.naturalWidth / BLOCK.w;
+    const im = this.art.get("absolute-gate"), one = BLOCK.open.w / BLOCK.slabs; if (im === undefined || t > 1.6) return; const fine = im.width / BLOCK.w;
     for (let i = 0; i < BLOCK.slabs; i++) { const side = i - (BLOCK.slabs - 1) / 2; s.save(); s.globalAlpha = 1 - ease((t - 0.7) / 0.9); s.translate(x + side * (one + 26 * t), BLOCK.y - 40 * t + 190 * t * t); s.rotate(side * 0.55 * t); s.drawImage(im, (BLOCK.w / 2 - BLOCK.open.w / 2 + i * one) * fine, (BLOCK.h / 2 - BLOCK.open.h / 2) * fine, one * fine, BLOCK.open.h * fine, -one / 2, -BLOCK.open.h / 2, one, BLOCK.open.h); s.restore(); }
   }
   /** Light on the stone round an open one. */
@@ -247,7 +248,7 @@ export class Gates {
   /** Two warships before it, on their way along it: so large it is. */
   private specks(s: CanvasRenderingContext2D, now: number, calm: boolean): void {
     const im = this.art.get("absolute-speck"); if (im === undefined) return;
-    for (const [from, y, long, fast] of [[-560, 353, 34, 1.1], [430, 357, 20, 0.7]] as const) { const x = from + (calm ? 0 : (now * fast) % 90), high = (long * im.naturalHeight) / im.naturalWidth; s.save(); s.globalAlpha = 0.35; s.fillStyle = "#1a1722"; s.fillRect(x + 5, y + 8, 0.86 * long, 0.5 * high); s.globalAlpha = 1; s.drawImage(im, x, y, long, high); s.restore(); }
+    for (const [from, y, long, fast] of [[-560, 353, 34, 1.1], [430, 357, 20, 0.7]] as const) { const x = from + (calm ? 0 : (now * fast) % 90), high = (long * im.height) / im.width; s.save(); s.globalAlpha = 0.35; s.fillStyle = "#1a1722"; s.fillRect(x + 5, y + 8, 0.86 * long, 0.5 * high); s.globalAlpha = 1; s.drawImage(im, x, y, long, high); s.restore(); }
   }
   /** A shutter is broken out of it; or it breaks itself, with its shutters as they stand. */
   breaks(f: Foe, now: number): void {

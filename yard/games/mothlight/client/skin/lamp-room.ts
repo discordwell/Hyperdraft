@@ -14,7 +14,7 @@ export function panesSvg(wide: number, high: number, pane: number): string {
 }
 
 export const lampRoomStyle = `
-.lamp-room{position:absolute;inset:0;z-index:var(--z-dialog);overflow:hidden;color:${PALE};background:${night(0.86)};outline:none;animation:lamp-room-in .3s ease-out}
+.lamp-room{position:absolute;inset:0;z-index:var(--z-dialog);overflow:hidden;color:${PALE};background:linear-gradient(${night(0.98)} 12%,${night(0.86)} 26%);outline:none;animation:lamp-room-in .3s ease-out}
 @keyframes lamp-room-in{from{opacity:0}}
 .lamp-room *{box-sizing:border-box}
 .lamp-room .room-panes{position:absolute;inset:0;opacity:.5}

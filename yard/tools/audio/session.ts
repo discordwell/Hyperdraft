@@ -120,18 +120,30 @@ function decoded(path: string): Mixed {
   return [both.filter((_, i) => i % 2 === 0), both.filter((_, i) => i % 2 === 1)];
 }
 
+/** After so many of its time constants a curve has arrived, for the offline context as for an ear. */
+const ARRIVED = 12;
+
 /**
  * A gain that keeps its level until a curve to another (`setTargetAtTime`) begins, as a browser's does. The offline context
- * works such a curve out backwards too, from its beginning to now, where none has run for the 16 time constants before: so
- * the beds were up to 14 dB louder for the 25 ms before a blow they sink under (2026-12-23).
+ * works such a curve out backwards too, from its beginning to where the one before it had arrived, or to now where none
+ * runs: so the beds were up to 14 dB louder for the 25 ms before a blow they sink under (2026-12-23), and 15 dB louder all
+ * through a long silence, SCP-1471's blow (2026-12-24). So the level is held over that stretch.
  */
-function steady(gain: GainNode, now: () => number): GainNode {
-  const level = gain.gain, to = level.setTargetAtTime.bind(level);
-  let settled = 0;
+export function steady(gain: GainNode, now: () => number): GainNode {
+  const level = gain.gain, to = level.setTargetAtTime.bind(level), cancel = level.cancelScheduledValues.bind(level);
+  let curves: readonly { readonly value: number; readonly at: number; readonly arrives: number }[] = [];
   level.setTargetAtTime = (value, at, constant) => {
-    if (at > now() && now() >= settled) level.setValueAtTime(level.value, now()).linearRampToValueAtTime(level.value, at);
-    settled = Math.max(settled, at + 12 * constant);
+    const last = curves.at(-1), from = Math.max(now(), last?.arrives ?? 0);
+    if (at > from) {
+      const held = last !== undefined && last.arrives > now() ? last.value : level.value;
+      level.setValueAtTime(held, from).linearRampToValueAtTime(held, at);
+    }
+    curves = [...curves.filter((c) => c.arrives > now()), { value, at, arrives: at + ARRIVED * constant }];
     return to(value, at, constant);
+  };
+  level.cancelScheduledValues = (from) => {
+    curves = curves.filter((c) => c.at < from);
+    return cancel(from);
   };
   return gain;
 }
@@ -185,6 +197,7 @@ export async function mix<G extends GameShape>(audio: GameAudio<G>, session: Ses
       await sound.draw(c, variant);
       return c.startRendering();
     },
+    empty: (_sound, _variant, length, rate) => ctx.createBuffer(1, length, rate),
     loop: (bed, rate) => drawn((async () => {
       const c = offline(2, bed.seconds + (bed.tail ?? 0), rate);
       await bed.draw(c);

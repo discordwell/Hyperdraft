@@ -16,7 +16,7 @@ const ROW_LONG = 4.7, ROW_WIDE = 1213, RIM = 394.4;
 const ranked = (name: string, w: number, x: readonly P[]): Ship => court(name, [w, 505], {
   over: `${name}-over`, dark: `${name}-dark`, at: [0, 380], body: [0, 356, w, 149], door: [w / 2 - 8, 468, 16, 19], by: 'blow', lights: x.map(([a, wide]): Rect => [a - 3, 380, wide + 6, 19]),
   pieces: x.map(([a, wide], i): Piece => ({ cut: [a - 2, 0, wide + 4, 365.6], goes: [[0, 138]], puts: [i], into: [[a - 6, RIM], [a + wide + 1, RIM]] })),
-}, (ROW_LONG * w) / ROW_WIDE, { bow: ['rank-slab', x[0]![0] - 1.6, 1.6, 129, 362], x: w / 2 }, { way: SEALS });
+}, (ROW_LONG * w) / ROW_WIDE, { bow: ['rank-slab', x[0]![0] - 1.6, 1.6, 129, 362], /* in the hand it is as long as it was in its row, and was a quarter shorter (asked for so, 2026-12-24) */ kept: 1.36, x: w / 2 }, { way: SEALS });
 
 /** The ten hollows of the Auditor: from where to where its far edge goes, and its near one. The cubes over them hang the higher the later they fall, and of each a stud is still seen when it is down. */
 const FAR_EDGE = 416.2, NEAR_EDGE = 443.5, STUD = 50, HOLLOWS = [[61.9, 131, 47.5, 119.5], [153.4, 221, 141.8, 213.1], [243.4, 312.5, 234.7, 306.7], [334.1, 402.5, 327.6, 399.6], [424.1, 492.5, 421.2, 492.5], [514.1, 583.2, 514.1, 586.1], [604.1, 673.2, 607, 679], [694.8, 763.2, 699.8, 771.8], [785.5, 853.9, 792.7, 864.7], [876.2, 944.6, 886.3, 958.3]] as const;
@@ -55,7 +55,7 @@ export const COURT: Readonly<Record<string, Ship>> = {
   weDontDoThatHere: court('edict', [791, 642], {
     over: 'edict-over', dark: 'edict-dark', at: [62, 339.9], body: [1.3, 254.8, 788.7, 384.8], door: [385.4, 594.7, 20.5, 25.7], by: 'state', always: true, lights: [[67.3, 345.2, 152.5, 188.8], [317.5, 345.8, 163.7, 188.1], [581.5, 377.5, 137.9, 156.4]],
     pieces: [{ cut: [306.9, 2, 178.2, 219.1], goes: [[-252.5, 328], [3.3, 328], [254.4, 328]], puts: [0, 1, 2] }],
-  }, 3.6, { bow: ['edict-left', 0.7, 254.1, 265, 380] }, { way: STAMPS }),
+  }, 3.3, { bow: ['edict-left', 0.7, 254.1, 265, 380] }, { way: STAMPS }),
   // Clearance: a long bed with one groove of light, and a slab upright over its left end. In the turn in which it passes over her it has set out along the groove, and with that it goes to the other end and wipes it dark, caught or not.
   wipeYourFeet: court('clearance', [993, 706], {
     over: 'clearance-over', dark: 'clearance-dark', at: [46.1, 488.9], body: [2.2, 475.2, 988.6, 229], door: [484.6, 645.1, 23.8, 33.8], by: 'state', always: true, lights: [[51.8, 494.6, 891.4, 21.6]],

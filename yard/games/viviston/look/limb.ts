@@ -1,4 +1,5 @@
 // An arm along a line of straights and round bends: every dot of the screen looks up where on the painted arm it lies, so neither its outline nor its shade breaks where it bends. It was drawn in slices, and every slice was seen (asked for so, 2026-12-23).
+import { type Painting, whenSharp } from './softly.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { type Colour, type Tones, towards, usualOf } from './hide.ts';
 
@@ -11,7 +12,7 @@ type Piece = { readonly a: Spot; readonly long: number } & ({ readonly x: number
 export type Way = { readonly pieces: readonly Piece[]; /** how far along it each piece begins */ readonly begins: readonly number[]; readonly long: number };
 /** It stands on her or hangs from her: nothing of it is seen behind `at` the way it came, before it is `until` along. Her hide there, and her skin where it is no longer dark: the painted arm keeps its shade and takes their colour (asked for so, 2026-12-23). */
 export type Rooted = { readonly at: Spot; readonly out: Spot; readonly until: number; readonly tones: Tones | null };
-export type Limbs = { /** Half as broad as the painted arm is there, in dots. */ half(u: number): number; draw(g: CanvasRenderingContext2D, way: Way, here: (far: number) => Here, up: number, hand: HTMLImageElement | HTMLCanvasElement, shade: Shade, skin: readonly [number, number, number], d: number, back?: Back, /** How light it is and how much colour it has, 1 as it is painted; her skin at its root stays as it is. */ light?: readonly [number, number], rooted?: Rooted | null): void };
+export type Limbs = { /** Half as broad as the painted arm is there, in dots. */ half(u: number): number; draw(g: CanvasRenderingContext2D, way: Way, here: (far: number) => Here, up: number, hand: Painting, shade: Shade, skin: readonly [number, number, number], d: number, back?: Back, /** How light it is and how much colour it has, 1 as it is painted; her skin at its root stays as it is. */ light?: readonly [number, number], rooted?: Rooted | null): void };
 /** Where her back is at this `x`, or null where she is not. With it an arm grows out of her: over the black it is whole down to her outline and joins it in a small hollow, `soft` wide, and it is lost only under her skin (asked for so, 2026-12-23). */
 export type Back = { readonly at: (x: number) => number | null; readonly soft: number };
 
@@ -61,19 +62,19 @@ void main() {
 }`;
 
 /** One for each painted arm, for as long as the game is open: a page that made its own waited for the graphics card each time, and a browser lets go of the first when there are sixteen (asked for so, 2026-12-23). */
-const all = new WeakMap<HTMLImageElement, Limbs>();
-export function limbsOn(arm: HTMLImageElement, ends: Ends): Limbs { let it = all.get(arm); if (it === undefined) all.set(arm, (it = made(arm, ends))); return it; }
+const all = new WeakMap<Painting, Limbs>();
+export function limbsOn(arm: Painting, ends: Ends): Limbs { let it = all.get(arm); if (it === undefined) all.set(arm, (it = made(arm, ends))); return it; }
 /** The middle and half of the painted arm where the hand begins, in dots. */
 type Ends = { readonly mid: number; readonly half: number };
-function made(arm: HTMLImageElement, ends: Ends): Limbs {
+function made(arm: Painting, ends: Ends): Limbs {
   const c = document.createElement('canvas'), found = c.getContext('webgl2', { premultipliedAlpha: true, antialias: false }); if (found === null) throw new Error('No arm can be drawn here: this browser has no WebGL 2.'); const gl = found;
   // How broad the painted arm is, column by column: what fills the hollow at her back goes on in its outline.
   const read = document.createElement('canvas'), pen = read.getContext('2d', { willReadFrequently: true })!; read.width = arm.width; read.height = arm.height; pen.drawImage(arm, 0, 0); const dots = pen.getImageData(0, 0, arm.width, arm.height).data;
   const usual = usualOf(dots);
   const edges = (u: number): readonly [number, number] => { const x = Math.max(0, Math.min(arm.width - 1, Math.round(u * arm.width))), on = (y: number): boolean => dots[(y * arm.width + x) * 4 + 3]! > 128; let a = 0, b = arm.height - 1; while (a < b && !on(a)) a++; while (b > a && !on(b)) b--; return [(a + b + 1) / 2, (b + 1 - a) / 2]; };
-  let pictures = new Map<HTMLImageElement | HTMLCanvasElement, WebGLTexture>(), at: (name: string) => WebGLUniformLocation | null = () => null;
-  const picture = (im: HTMLImageElement | HTMLCanvasElement): WebGLTexture => {
-    const had = pictures.get(im); if (had !== undefined) return had; const t = gl.createTexture()!; pictures.set(im, t); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+  let pictures = new Map<Painting, WebGLTexture>(), at: (name: string) => WebGLUniformLocation | null = () => null;
+  const picture = (im: Painting): WebGLTexture => {
+    const had = pictures.get(im); if (had !== undefined) return had; const t = gl.createTexture()!; pictures.set(im, t); whenSharp(im, () => { gl.deleteTexture(t); if (pictures.get(im) === t) pictures.delete(im); }); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v); return t;
   };
   function begin(): void {

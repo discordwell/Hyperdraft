@@ -50,10 +50,10 @@ describe("LAND's strip", () => {
     for (const { l, phone, box, at } of pages([1, 3, 5])) {
       const top = phone ? landTop(l) : Math.round(LINES.land * l.u);
       // `parts`: how many things stand beside the price, as the blow that comes back or the place's coin (land.tsx). With them it may go out over his column, and over nobody's strip and no joint.
-      for (const parts of [0, 1, 2, 3]) for (const [i, f] of l.foes.entries()) {
-        const look = landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts, nearest(l.foes) / l.u, landRoom(l, box.size.w - (phone ? 0 : tailW(box)))), wide = landWide(look) * l.u, x = f.plate.x + f.plate.w / 2;
+      for (const parts of [0, 1, 2]) for (const energy of [false, true]) for (const [i, f] of l.foes.entries()) {
+        const look = landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts, nearest(l.foes) / l.u, landRoom(l, box.size.w - (phone ? 0 : tailW(box))), energy), wide = landWide(look) * l.u, x = f.plate.x + f.plate.w / 2;
         expect(top, `${at}: his number and his bar`).toBeGreaterThanOrEqual(f.plate.y + f.plate.h);
-        expect(landWide({ ...look, parts: 0 }) * l.u, `${at}: a price of three figures in ${JSON.stringify(look)}`).toBeLessThanOrEqual(f.plate.w);
+        expect(landWide({ size: look.size, parts: 0 }) * l.u, `${at}: a price of three figures in ${JSON.stringify(look)}`).toBeLessThanOrEqual(f.plate.w);
         if (wide > f.plate.w) {
           expect(x + wide / 2, `${at}: past the way on`).toBeLessThanOrEqual(box.size.w - (phone ? 0 : tailW(box)));
           for (const j of l.kerb.joints) expect(Math.abs(j - x), `${at}: foe ${i} over a joint`).toBeGreaterThanOrEqual(wide / 2);
@@ -63,8 +63,8 @@ describe("LAND's strip", () => {
   });
   // Regression (2026-12-24, four on a phone): each of the first three prices lay under the next man's strip, and -39 read as -3.
   it("ends with its price before the next one's begins, up to four of them", () => {
-    for (const { l, phone, box, at } of pages([2, 3, 4])) for (const parts of [0, 1, 2, 3]) {
-      const near = nearest(l.foes) / l.u, look = landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts, near, landRoom(l, box.size.w - (phone ? 0 : tailW(box))));
+    for (const { l, phone, box, at } of pages([2, 3, 4])) for (const parts of [0, 1, 2]) for (const energy of [false, true]) {
+      const near = nearest(l.foes) / l.u, look = landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts, near, landRoom(l, box.size.w - (phone ? 0 : tailW(box))), energy);
       expect(landWide(look) + landOut(look), `${at}: ${JSON.stringify(look)}`).toBeLessThanOrEqual(near);
     }
   });
@@ -79,7 +79,7 @@ describe("the word LAND", () => {
       for (const place of Object.keys(SET) as FightPlace[])
         for (const n of [1, 2, 3, 4]) {
           const l = (phone ? phoneLayoutOf : layoutOf)(fits.box, Array.from({ length: n }, (_, i) => ({ uid: i + 1, enemy: "trooper" })), place);
-          for (const parts of [0, 1, 2, 3]) expect(landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts, nearest(l.foes) / l.u).size, `${n} at ${place}, ${w} wide: ${l.foes.map((x) => x.plate.w).join(" ")}`).not.toMatch(/crowd/);
+          for (const parts of [0, 1, 2]) for (const energy of [false, true]) expect(landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts, nearest(l.foes) / l.u, undefined, energy).size, `${n} at ${place}, ${w} wide: ${l.foes.map((x) => x.plate.w).join(" ")}`).not.toMatch(/crowd/);
         }
     }
   });

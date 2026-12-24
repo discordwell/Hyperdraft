@@ -1,6 +1,7 @@
 // What a drawing of the enemy ships and their wrecks is told, sixty times a second. Places are in CSS pixels of the
 // canvas, which lies over the shots and under her arms. Numbers, rings and lines are the board's.
 
+import type { Painting } from "../../look/softly.ts";
 import type { Blow, Shield, Whose } from "../../ship-painted/shield.ts";
 import type { Spot } from "./arms-types.ts";
 import type { Way } from "./blows.ts";
@@ -90,7 +91,7 @@ export type Hulls = {
   shields?(): readonly Shield[];
   /** Of one of the Court: its body, which lies level, from the middle of the ship: from where to where it goes, how high its middle is, half as thick as it is, and its hollows for hands. Null: it has none, or has not been drawn (asked for so, 2026-12-24). */
   block?(id: string): { readonly left: number; readonly right: number; readonly y: number; readonly thick: number; readonly hollows: readonly Spot[] } | null;
-  /** Of one of the Court, in radii from its middle: how far it goes up with what hangs over it; how far to the left beside its number and its blow, which are not to stand on stone; and `over`, beside its number alone, where what this turn leaves of it stands as well. Null: it is no such ship (asked for so, 2026-12-24). */
+  /** Of one of the Court, in radii from its middle: how far it goes up with what hangs over it; how far to the left beside its number and its blow, which are not to stand on stone; and `over`, beside its number alone, where what this turn leaves of it stands as well; `brow`: how far up its stone goes over its middle, where its pull is written. Null: it is no such ship (asked for so, 2026-12-24). */
   frame?(kind: string): { readonly top: number; readonly left: number; readonly over: number; readonly brow: number } | null;
   /** Of one of the Court: how heavy a loose piece of a ship of this kind is, 0 to 1; undefined: it has none (look/stone.ts; asked for so, 2026-12-24). */
   heft?(kind: string, piece?: number): number | undefined;
@@ -109,7 +110,7 @@ export type Hulls = {
   /** Where it lies in the last picture, from bow to stern, if no sign of its own is to lie on it. */
   along?(id: string): readonly Spot[];
   /** The painted ship of this kind, for its shadow; null: there is none. */
-  outline?(kind: string): HTMLImageElement | null;
+  outline?(kind: string): Painting | null;
   /** Draws what this ship strikes a hand aside with, over that hand; false: the board does. */
   shoots?(id: string, over: CanvasRenderingContext2D): boolean;
   /** What of a ship that strikes lies before the hand it has between its blades, drawn over that hand. */

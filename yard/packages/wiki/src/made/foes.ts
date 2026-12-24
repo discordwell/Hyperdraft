@@ -55,7 +55,7 @@ export function fightsOf(from: FoesFrom, m: Marker): FightEntry[] {
     const lines = own.fightLines?.(f.id) ?? (fightParts?.(f.id, game) ?? []).flatMap((p) => p.lines);
     const hidden = f.enemies.map((e) => foeWaits(from, c.enemies[e.enemy]!)).find((w) => w?.unsaid === true);
     return {
-      id: f.id, name: f.name, act: f.act, kind: opens.has(f.id) ? "first" : KIND[f.tier], ...(where === undefined ? {} : { where }), ...(event === undefined ? {} : { event }), rows: withHealth(f, [...rows, ...(event === undefined ? called(f, [...rows, ...(or ?? []).flat()]) : [])]), ...(or === undefined ? {} : { or: or.map((x) => withHealth(f, x)) }), ...(lines.length === 0 ? {} : { lines: lines.map((x) => m.mark(x, undefined, f.act)) }), ...(hidden !== undefined ? { waits: hidden } : f.act > 1 ? { waits: { act: f.act } } : {}),
+      id: f.id, name: f.name, act: f.act, kind: opens.has(f.id) ? "first" : KIND[f.tier], ...(where === undefined ? {} : { where }), ...(event === undefined ? {} : { event }), rows: withHealth(f, [...rows, ...(event === undefined ? called(f, [...rows, ...(or ?? []).flat()]) : [])]), ...(or === undefined ? {} : { or: or.map((x) => withHealth(f, x)) }), ...(lines.length === 0 ? {} : { lines: lines.map((x) => m.mark(x, undefined, f.act, rows.map((r): Address => `e:${r.foe}`))) }), ...(hidden !== undefined ? { waits: hidden } : f.act > 1 ? { waits: { act: f.act } } : {}),
     };
   });
 }

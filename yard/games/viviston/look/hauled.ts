@@ -12,6 +12,10 @@ export const HAULS = 0.6, LANDS = TEARS.held + HAULS, /** So long before that th
 /** So many seconds a block of stone comes away in one piece in the hands that haul it off, before it gives between them; and how far down that is, in parts of its breadth: it gives a little at the first pull, and all of it comes with the second (asked for so, 2026-12-24). */
 export const HAULED = 0.9;
 export const hauledTo = (since: number): number => { const soft = (u: number): number => { const w = clamp(u); return w * w * (3 - 2 * w); }, u = since / HAULED; return 0.04 * soft(u / 0.3) + 0.12 * soft((u - 0.42) / 0.58); };
+/** And for a block out of a wall: that is heavier, and the way from there to her is long. */
+export const QUARRIED = 1;
+/** How steep it stands in her cubicle, in radians: its bow down, its torn end up to the right. */
+export const STANDS = 1.08;
 /** How far bow and stern hang down by then, in radians: over a hand, and where nothing holds it. */
 const FOLDS = { held: 0.5, loose: 0.2 } as const;
 

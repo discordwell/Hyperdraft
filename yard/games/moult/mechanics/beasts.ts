@@ -39,7 +39,7 @@ export type RoomData = {
   readonly or?: readonly Begins[];
   /**
    * What the room is on Hard from this stop of the act on: `opens`, by its place, where a foe begins whichever way the room opens,
-   * and who comes in later (`CaseDef.hardWaves`). Met before that stop, it has neither, but for the first `soon` of those who come in.
+   * and who comes in later (`CaseDef.hardWaves`). Met before that stop, it has neither, but for the first `soon` of those who come in; and nobody comes in on the first stop of a run.
    */
   readonly late?: { readonly from: number; readonly soon?: number; readonly strikes?: true; readonly opens?: Readonly<Record<number, Begins>> };
 };
@@ -170,6 +170,14 @@ function beginsOn(es: EncSim, e: EnemyState, begins: Begins): Own {
 
 // ---- a room deep in the act, on Hard ---------------------------------------------------------------------------------
 
+/**
+ * The first stop of a run. Somebody on their first run, who does not climb out yet, lost 15 health there with company and 5 without, one who knows
+ * the game 2 and 1 (64 and 24 runs by the players of players/run.ts, 2026-12-24).
+ */
+function isFirst(es: EncSim): boolean {
+  const { map, act } = es.run;
+  return act === 1 && map !== undefined && stopAt(map)?.row === 0;
+}
 /** She has got as far as the stop from which the room is another (`RoomData.late`). */
 function isLate(es: EncSim): boolean {
   const { map, difficulty } = es.run, from = roomOf(es).late?.from;
@@ -419,7 +427,8 @@ const rulesAt = (a: At, are: (rule: RuleOf<Rule>, r: Rule) => boolean): readonly
 /** What it carries of its own rule now, beside the rule itself, and its rules that rest. */
 function marks(a: At): FoeTrait[] {
   const out: FoeTrait[] = [...smellsNow(a), ...rulesAt(a, (rule, r) => rule.rests?.(a, r) === true && rule.over?.(a, r) !== true).flatMap((r) => traitsOf([r]).map((t): Resting => ({ ...t, rests: true })))];
-  ask(a, (rule, r) => void out.push(...(rule.marks?.(a, r) ?? [])));
+  // Two rules may hold it at the same quarter, as they do the Dowager's last size: that is told once.
+  ask(a, (rule, r) => void out.push(...(rule.marks?.(a, r) ?? []).filter((t) => t.id !== "keeps" || !out.some((was) => was.id === "keeps"))));
   // A move that draws its blow back says which it is and what each hit of it is: one blow is told once, whatever else would tell it.
   const def = enemyDef(a.es.game.content, a.e.enemy), move = def.pattern.actions.find((x) => (x.id as string) === shows(a.e));
   if (a.s.unwound?.includes(a.e.uid) === true) return out.filter((t) => t.id !== "next");
@@ -499,7 +508,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
     init(es, run) {
       const { late } = roomOf(es);
       if (late !== undefined && !isLate(es)) {
-        if (late.soon === undefined) es.enc.waves = [];
+        if (late.soon === undefined || isFirst(es)) es.enc.waves = [];
         // The slots a wave brings, fixed before its sign shows.
         else for (const w of es.enc.waves) w.brings = Array.from({ length: late.soon }, (_, i) => i);
       }

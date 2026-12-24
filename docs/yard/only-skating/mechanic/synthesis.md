@@ -235,7 +235,7 @@ god's coin.
 
 | The Bailiff of | His hit | What it takes back |
 |---|---|---|
-| the Carver | lands half again as hard | the cut she was given |
+| the Carver | lands half again as hard | the cracks she was given |
 | the Scab | first rots half the Block she holds | the crust she was given |
 | the Kick | if it gets through, her flips save nothing at this turn's decay | the thrill she was given |
 | the Catch | if it gets through, takes 1 Grip | the hold she was given |

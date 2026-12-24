@@ -6,7 +6,8 @@ import { useEffect } from "react";
 import type { Arms, Reach, Spot } from "./fight/arms-types.ts";
 import type { Clear, Room, Root, Said } from "./greets.ts";
 import { Hands } from "./greets.ts";
-import { afterHer, bear, calm as still, her, idle, placeOf, under } from "./her-layer.tsx";
+import { afterHer, bear, calm as still, her, placeOf, under } from "./her-layer.tsx";
+import { idle } from "./settled.ts";
 import { pace as turning } from "./move/pace.ts";
 import { body } from "./ship.ts";
 import { sound } from "./sound/mouth.ts";
@@ -22,7 +23,7 @@ const heard: Readonly<Record<Said, () => void>> = {
   reach: () => sound.arm({ gain: -14, rate: 1.25 }),
   shut: () => sound.closes(),
   open: () => sound.letGo({ gain: -9 }),
-  turn: () => { sound.leaves({ gain: -9 }); sound.rack({ gain: -9, after: 1450 }); },
+  turn: () => { sound.leaves({ gain: -9 }); sound.rack({ gain: -12, after: 1450 }); },
   beat: () => { void her()?.tell({ beats: true }); sound.groan({ gain: -10, after: 250 }); },
 };
 

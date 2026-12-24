@@ -8,12 +8,12 @@ import plain from "./first/plain.woff2?inline";
 import { wanted } from "../look/wanted.ts";
 import { firstSeen } from "./first/seen.ts";
 import small from "./first/small.woff2?inline";
-import sans400 from "./fonts/sans.woff2";
-import sans700 from "./fonts/sans-bold.woff2";
-import serif400 from "./fonts/serif.woff2";
-import serif400i from "./fonts/serif-italic.woff2";
-import serif700 from "./fonts/serif-bold.woff2";
 import order600 from "./fonts/hard.woff2";
+import sans700 from "./fonts/sans-bold.woff2";
+import sans400 from "./fonts/sans.woff2";
+import serif700 from "./fonts/serif-bold.woff2";
+import serif400i from "./fonts/serif-italic.woff2";
+import serif400 from "./fonts/serif.woff2";
 
 const INK = {
   // The water she lies in, from the deepest.
@@ -66,12 +66,16 @@ const INK = {
 /** The paint of the containers, faded by weather. */
 export const PAINTS = ["#a5503f", "#3d6c80", "#c0a24e", "#5b7a5c", "#8d9296", "#7b5570", "#b98a78", "#4d5f78", "#9aa86a"] as const;
 
-/** Each is cut to the signs the game writes (`fonts/cut.py`): whole they were 211 KB, and a visitor on a slow line had them before anything else (asked for so, 2026-12-24). */
-const FACES = [
-  ["Averia Serif", "400", "normal", serif400], ["Averia Serif", "400", "italic", serif400i], ["Averia Serif", "700", "normal", serif700],
-  ["Averia Sans", "400", "normal", sans400], ["Averia Sans", "700", "normal", sans700],
-  ["Bodoni", "600", "normal", order600],
-] as const;
+/** Each is cut to the signs the game writes (`fonts/cut.py`). The title is written in the first three, and they alone are waited for before it: a visitor on a slow line had 211 KB of letters before anything else (asked for so, 2026-12-24). */
+const TITLE = [["Averia Serif", "400", "normal", serif400], ["Averia Serif", "700", "normal", serif700], ["Averia Sans", "400", "normal", sans400]] as const;
+const LATER = [["Averia Serif", "400", "italic", serif400i], ["Averia Sans", "700", "normal", sans700], ["Bodoni", "600", "normal", order600]] as const;
+type Face = (typeof TITLE | typeof LATER)[number];
+const comes = (fonts: FontFaceSet, faces: readonly Face[]): Promise<void> => loadFaces(fonts, faces.map(([family, weight, style]) => `${style} ${weight} 16px "${family}"`));
+/** Settles when all are here that a page after the title is written in; such a page waits for them (`needs.ts`), for a line that is measured in another letter lies wrong. */
+let later: Promise<void> | null = null, here = typeof document === "undefined" || document.fonts === undefined;
+export const lettersCome = (): Promise<void> => (later ??= here ? Promise.resolve() : comes(document.fonts, LATER).finally(() => { here = true; }));
+/** The same, while they are not here. */
+export const lettersWanted = (): readonly Promise<void>[] => (here ? [] : [lettersCome()]);
 
 const FIRST = [["First Serif", "700", bold], ["First Serif", "400", plain], ["First Sans", "400", small]] as const;
 /** For the title that the build writes into the page (the shell's `node/early.ts`): its words are never seen in another letter first (asked for so, 2026-12-23). */
@@ -97,8 +101,8 @@ const skin: Skin = {
     load(fonts) {
       // What the build writes into the page (the shell's `node/early.ts`, first/first.tsx): the title's own few letters, there at once.
       if (import.meta.env.SSR) for (const [family, weight, url] of FIRST) fonts.add(new FontFace(family, `url("${url}")`, { weight, ...ITS_OWN }));
-      for (const [family, weight, style, url] of FACES) fonts.add(new FontFace(family, `url("${url}")`, { weight, style, ...ITS_OWN }));
-      const faces = loadFaces(fonts, FACES.map(([family, weight, style]) => `${style} ${weight} 16px "${family}"`));
+      for (const [family, weight, style, url] of import.meta.env.SSR ? TITLE : [...TITLE, ...LATER]) fonts.add(new FontFace(family, `url("${url}")`, { weight, style, ...ITS_OWN }));
+      const faces = comes(fonts, TITLE);
       // The shell draws nothing before its faces are here; nor is anything to be drawn before the page's own first picture has been seen.
       return import.meta.env.SSR ? faces : Promise.all([faces, firstSeen()]).then(([all]) => all);
     },

@@ -1,8 +1,8 @@
 // What the player meets next is fetched before it is needed (ADDENDUM of 2026-12-22: his line brings 60 to 90 KB a
 // second, so a fight's pictures asked for as it opens take many seconds). Once the page's own pictures are in, the game's
-// others come behind it, nearest first (game.ts `GameClient.nextPictures`), one at a time at the lowest priority. A
-// picture the page itself asks for stops them: the one on its way is let go, unless it is the one the page now wants, and
-// is asked for again when the page waits for nothing. The browser keeps each, so the page that draws it draws it at once.
+// others come behind it, nearest first (game.ts `GameClient.nextPictures`), a few at a time (`LANES`). A picture the page
+// itself asks for stops them: those on their way are let go, but the one the page now wants, and are asked for again when
+// the page waits for nothing. The browser keeps each, so the page that draws it draws it at once.
 
 import type { GameClient, GameShape } from "../game.ts";
 import { AGAIN_MS } from "./again.ts";
@@ -47,17 +47,29 @@ const TRIES = 3;
 /** An address as an `<img>` says it: whole, where a game's may start from the page's folder. */
 const whole = (url: string): string => (typeof document === "undefined" ? url : new URL(url, document.baseURI).href);
 
+/**
+ * How many are on their way at once. One alone left the line idle for the whole way there and back before each: half of what
+ * the owner's brings, 130 KB a second and 350 ms away (measured, 2026-12-24). More would only share it with those that come later.
+ */
+export const LANES = 3;
+
 export class Ahead {
   private list: () => readonly (string | null)[] = () => [];
-  private flying: { readonly url: string; readonly got: Fetching } | null = null;
+  /** What nothing else is begun before (`first`). */
+  private only: (() => readonly string[]) | null = null;
+  private readonly flying = new Map<string, Fetching>();
   /** How often each picture did not come. One that has not `TRIES` times is missing and is asked for here no more: the page that draws it asks for itself. */
   private readonly failed = new Map<string, number>();
-  /** How many in a row did not come: the line may be down, so each such wait is longer than the last. */
+  /** How many rests in a row brought nothing: the line may be down, so each is longer than the last, and until when this one lasts. */
   private dry = 0;
+  private rests = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private calm = 0;
-  /** Who waits for the picture on its way to be over (`between`). */
+  /** Who waits for those on their way to be over (`between`). */
   private waiting: (() => void)[] = [];
+  /** Whether a list ever stood, and who waits for the end of it (`done`). */
+  private begun = false;
+  private ends: (() => void)[] = [];
   private readonly deps: AheadDeps;
 
   constructor(deps: AheadDeps = BROWSER) {
@@ -67,72 +79,119 @@ export class Ahead {
   /** What the player meets next, nearest first, from now on: read again before each picture, so it may follow the run. */
   next(list: () => readonly (string | null)[]): void {
     this.list = list;
+    this.begun = true;
     this.calm = 0;
     if (this.timer === null) this.later();
   }
 
-  /** Resolves once no picture is on its way: what nobody waits for yet is asked for between two, or the one on its way would be let go for it and fetched twice. */
+  /** Resolves once no picture is on its way, and none is begun until then: what nobody waits for yet is asked for between two, or those on their way would be let go for it and fetched twice. */
   between(): Promise<void> {
-    return this.flying === null ? Promise.resolve() : new Promise((go) => this.waiting.push(go));
+    return this.flying.size === 0 ? Promise.resolve() : new Promise((go) => this.waiting.push(go));
   }
 
-  /** The picture on its way is over, here or let go: whether anyone waited for that. */
+  /**
+   * Resolves once nothing of what the player meets next is on its way or still to come: what may wait for all of it, the
+   * music of a page further on, has the line then. Not before there was a list: the line is at its fullest until then.
+   */
+  done(): Promise<void> {
+    const over = this.begun && this.timer === null && this.flying.size === 0 && this.only === null;
+    return over ? Promise.resolve() : new Promise((go) => this.ends.push(go));
+  }
+
+  /** Resolves once none of these is still to come of what the player meets next. Until then nothing else of it is begun: whoever waits for that wants the line after them. */
+  async first(urls: () => readonly string[]): Promise<void> {
+    this.only = urls;
+    const comes = (url: string): boolean => (this.flying.has(url) || this.wants(url)) && this.list().includes(url);
+    while (urls().some(comes)) await new Promise((on) => setTimeout(on, LOOK_MS));
+    if (this.only !== urls) return;
+    this.only = null;
+    if (this.timer === null) this.later();
+  }
+
+  /** Lets go of the pictures on their way and asks for no more. */
+  stop(): void {
+    this.list = () => [];
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+    for (const got of this.flying.values()) got.cancel();
+    this.flying.clear();
+    this.over();
+    this.begun = true;
+    this.ended();
+  }
+
+  /** Nothing of the list is left: whoever waited for that has the line. */
+  private ended(): void {
+    for (const go of this.ends.splice(0)) go();
+  }
+
+  /** Whether anyone waited for the last of those on their way to be over, here or let go. */
   private over(): boolean {
-    this.flying = null;
+    if (this.flying.size > 0) return false;
     const go = this.waiting.splice(0);
     for (const f of go) f();
     return go.length > 0;
   }
 
-  /** Lets go of the picture on its way and asks for no more. */
-  stop(): void {
-    this.list = () => [];
-    if (this.timer !== null) clearTimeout(this.timer);
-    this.timer = null;
-    this.flying?.got.cancel();
-    this.over();
-  }
-
-  private later(ms = LOOK_MS): void {
+  private later(): void {
+    const rest = this.flying.size > 0 ? 0 : this.rests - performance.now();
     this.timer = setTimeout(() => {
       this.timer = null;
       this.look();
-    }, ms);
+    }, Math.max(LOOK_MS, rest));
   }
 
   private look(): void {
-    const waits = this.deps.awaited();
-    if (this.flying !== null) {
-      const mine = whole(this.flying.url);
-      if (waits.length === 0 || waits.every((u) => whole(u) === mine)) return this.later();
-      this.flying.got.cancel();
-      this.over();
+    const waits = this.deps.awaited().map(whole);
+    // What the page waits for has the line: the others are let go, and asked for again.
+    for (const [url, got] of waits.length === 0 ? [] : this.flying) {
+      if (waits.includes(whole(url))) continue;
+      got.cancel();
+      this.flying.delete(url);
     }
+    this.over();
     this.calm = waits.length === 0 ? this.calm + 1 : 0;
     if (this.calm < QUIET_LOOKS) return this.later();
-    this.fetchNext();
+    this.fill();
   }
 
-  private fetchNext(): void {
-    const url = this.list().find((u): u is string => u !== null && !this.deps.has(u) && (this.failed.get(u) ?? 0) < TRIES);
-    // All of them are here: nothing more to look for until the run moves on (`next`).
-    if (url === undefined) return;
-    const got = this.deps.get(url);
-    this.flying = { url, got };
-    void got.done.then((came) => {
-      if (this.flying?.got !== got) return;
-      const asked = this.over();
-      if (!came) {
-        this.failed.set(url, (this.failed.get(url) ?? 0) + 1);
-        if (this.timer !== null) clearTimeout(this.timer);
-        return this.later(AGAIN_MS[Math.min(this.dry++, AGAIN_MS.length - 1)]);
-      }
-      hasLanded(url);
-      this.dry = 0;
-      if (!asked && this.deps.awaited().length === 0) this.fetchNext();
+  private wants(url: string): boolean {
+    return !this.deps.has(url) && !this.flying.has(url) && (this.failed.get(url) ?? 0) < TRIES;
+  }
+
+  /** Has as many on their way as there are lanes. With none left to come it looks no more until the run moves on (`next`). */
+  private fill(): void {
+    const rests = this.rests > performance.now(), nearest = this.only?.() ?? null;
+    let left = false;
+    for (const url of this.list()) {
+      if (url === null || (nearest !== null && !nearest.includes(url)) || !this.wants(url)) continue;
+      left = true;
+      if (rests || this.waiting.length > 0 || this.flying.size >= LANES) break;
+      this.fetch(url);
+    }
+    if (left || this.flying.size > 0) {
       if (this.timer === null) this.later();
+    } else if (this.only === null) this.ended();
+  }
+
+  private fetch(url: string): void {
+    const got = this.deps.get(url);
+    this.flying.set(url, got);
+    void got.done.then((came) => {
+      if (this.flying.get(url) !== got) return;
+      this.flying.delete(url);
+      if (came) {
+        hasLanded(url);
+        this.dry = 0;
+      } else {
+        this.failed.set(url, (this.failed.get(url) ?? 0) + 1);
+        const now = performance.now();
+        // Those that were lost with it are the same rest's.
+        if (this.rests <= now) this.rests = now + AGAIN_MS[Math.min(this.dry++, AGAIN_MS.length - 1)]!;
+      }
+      if (!this.over() && this.deps.awaited().length === 0) this.fill();
+      else if (this.timer === null) this.later();
     });
-    if (this.timer === null) this.later();
   }
 }
 
@@ -179,10 +238,10 @@ export function plainOrder<G extends GameShape>(game: GameClient<G>, obs: G["obs
 
 /**
  * The pictures fetched behind the page now, nearest first. Before a run those of the title and the new-run page come
- * first (`near`: what the title that stood before the script left small copies of, app/early.ts `leftStills`), then the
- * game's own order, else the plain one. Regression (a first visit on the owner's line, 2026-12-22): a new-run page asked
+ * first (`near`: what the title that stood before the script left small copies of, app/early.ts `leftStills`), then those of
+ * the introduction he is about to see (`story`), then the game's own order, else the plain one. Regression (a first visit on the owner's line, 2026-12-22): a new-run page asked
  * for its own pictures as it opened, and one game's hero came into it after 1.3 seconds.
  */
-export function comesNext<G extends GameShape>(game: GameClient<G>, obs: G["obs"] | null, pages: Iterable<string>, near: readonly string[]): readonly (string | null)[] {
-  return [...(obs === null ? near : []), ...(game.nextPictures?.(obs) ?? plainOrder(game, obs, pages))];
+export function comesNext<G extends GameShape>(game: GameClient<G>, obs: G["obs"] | null, pages: Iterable<string>, near: readonly string[], story: readonly string[] = []): readonly (string | null)[] {
+  return [...(obs === null ? near : []), ...story, ...(game.nextPictures?.(obs) ?? plainOrder(game, obs, pages))];
 }

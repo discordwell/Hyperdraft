@@ -2,6 +2,7 @@
 // which fruit is what, and when it is ripe). What is in a bulb is seen in it. The riper it is the larger it is, and the lower it
 // hangs; the ripe one has a light in it, and that is the one the ship takes as the turn ends.
 
+import type { Painting } from "../../look/softly.ts";
 import { picture } from "../../look/art.ts";
 import type { Spot } from "./arms-types.ts";
 import type { Thing } from "./seam.ts";
@@ -35,8 +36,8 @@ const UNFOLDS = 0.38;
 const HOLDS = 0.5;
 
 export class Fruits {
-  private readonly art = new Map<string, HTMLImageElement>();
-  private readonly dim = new Map<string, HTMLImageElement>();
+  private readonly art = new Map<string, Painting>();
+  private readonly dim = new Map<string, Painting>();
   private readonly all = new Map<string, Bulb>();
   private readonly loose = new Map<string, Loose>();
   private goes: Goes[] = [];
@@ -92,7 +93,7 @@ export class Fruits {
     g.save(); const had = g.globalAlpha; this.bulb(g, dim, at, r); if (ripe > 0.01) { g.globalAlpha = had * ripe; this.bulb(g, im, at, r); } g.restore();
   }
   /** The round of its glass about its middle, and the neck over that. */
-  private bulb(g: CanvasRenderingContext2D, im: HTMLImageElement, at: Spot, r: number): void { const high = (2 * r * im.height) / im.width; g.drawImage(im, at.x - r, at.y + r - high, 2 * r, high); }
+  private bulb(g: CanvasRenderingContext2D, im: Painting, at: Spot, r: number): void { const high = (2 * r * im.height) / im.width; g.drawImage(im, at.x - r, at.y + r - high, 2 * r, high); }
   /** It leaves the bough thick, bends to the bulb and goes into its neck. */
   private stalk(g: CanvasRenderingContext2D, from: Spot, at: Spot, r: number, z: number): void {
     const top = { x: at.x + (from.x - at.x) * 0.1, y: at.y - (NECK - 0.05) * r }, bend = { x: from.x, y: (from.y + top.y) / 2 };

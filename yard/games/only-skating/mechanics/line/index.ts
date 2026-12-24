@@ -18,7 +18,7 @@ import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
 import { lineOfferWeight } from "./first-offer.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
 import { getUp } from "./habits.ts";
-import { spotActed, spotArrivals, spotAttack, spotCame, spotGone, spotKeepsBlock, spotShows, spotTraits } from "./spots.ts";
+import { spotActed, spotArrivals, spotAttack, spotCame, spotGone, spotIntentText, spotKeepsBlock, spotShows, spotTraits } from "./spots.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
 import { weigh } from "./park.ts";
 import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
@@ -99,6 +99,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   keepsBlock: lineKeepsBlock,
   foesKeepBlock: spotKeepsBlock,
   intentHidden: lineIntentHidden,
+  intentText: spotIntentText,
   progress: lineProgress,
   value: lineValue,
   // The line ends with the fight and carries nothing out of it, so a won leaf holds none of an open line's worth

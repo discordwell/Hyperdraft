@@ -8,6 +8,7 @@
 // other is light: in each a ship that hurt her in this run, and the blood it took; then the first of them comes out. Sentence is
 // a line first: it is drawn in the dark from the middle to both ends, then the joints of twelve blocks over it, and then the stone is there. A press cuts all of it. It is given the board's clock and keeps none of its own.
 
+import type { Painting } from "../../look/softly.ts";
 import { RIPE } from "./fruit.ts";
 import type { Spot } from "./arms-types.ts";
 import { picture, ship } from "./foes.ts";
@@ -77,8 +78,8 @@ export class Entry {
   private began: number | null = null;
   private readonly told = new Set<number>();
   /** Its own painted outline, if it has one. */
-  private readonly own: () => HTMLImageElement | null;
-  constructor(id: string, kind: string, quick: number, own: () => HTMLImageElement | null = () => null) { this.id = id; this.kind = kind; this.quick = quick; this.own = own; this.way = WAYS[kind] ?? SHADOW; }
+  private readonly own: () => Painting | null;
+  constructor(id: string, kind: string, quick: number, own: () => Painting | null = () => null) { this.id = id; this.kind = kind; this.quick = quick; this.own = own; this.way = WAYS[kind] ?? SHADOW; }
 
   private t(now: number): number { return (now - (this.began ??= now)) / this.quick; }
   over(now: number): boolean { return this.t(now) >= this.way.over; }
@@ -150,7 +151,7 @@ export class Entry {
   /** Its own outline, black and without an edge: drawn small, and small again. */
   private shape(): HTMLCanvasElement {
     if (this.cast !== null) return this.cast;
-    const im = this.own() ?? picture(`foe/${this.kind}`), k = im === null ? 1 : im.naturalHeight / im.naturalWidth, /* a painted one keeps its points */ n = this.own() === null ? 1 : 8, a = paper(56 * n, (56 * k + 8) * n), b = paper(224 * Math.min(4, n), (224 * k + 32) * Math.min(4, n));
+    const im = this.own() ?? picture(`foe/${this.kind}`), k = im === null ? 1 : im.height / im.width, /* a painted one keeps its points */ n = this.own() === null ? 1 : 8, a = paper(56 * n, (56 * k + 8) * n), b = paper(224 * Math.min(4, n), (224 * k + 32) * Math.min(4, n));
     if (im !== null) a.drawImage(im, 4 * n, 4 * n, 48 * n, 48 * n * k); else { a.translate(28, 32); ship(a, this.kind, 22); }
     a.globalCompositeOperation = "source-in"; a.fillStyle = "#04080c"; a.setTransform(1, 0, 0, 1, 0, 0); a.fillRect(0, 0, a.canvas.width, a.canvas.height);
     b.imageSmoothingQuality = "high"; b.drawImage(a.canvas, 0, 0, b.canvas.width, b.canvas.height);

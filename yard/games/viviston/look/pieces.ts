@@ -1,8 +1,9 @@
 // What a part leaves of itself on her strip, its foot in her hide like a tooth in a gum, and what a bay becomes when three of them stand beside it (asked for so, 2026-12-23). In dots of her picture.
 import { BAYS, cubiclesOf, IN_BAY, isMachine } from '../rules/cubicles.ts';
-import { has, hash, url } from './art.ts';
+import { has, hash, type Painting, url } from './art.ts';
 import type { Room } from './bays.ts';
 import { looseOf } from './parts.ts';
+import { whenSharp } from './softly.ts';
 import type { Hide } from './stow.ts';
 
 /** Whose make a part is. Hers is all that is not named here. */
@@ -37,10 +38,10 @@ export type Twin = { readonly nth: number; readonly seat: number };
 const LIES = [{ way: 1, turn: 0, size: 1 }, { way: -1, turn: 0, size: 1 }, { way: 1, turn: 0.3, size: 0.92 }, { way: -1, turn: 0.3, size: 0.92 }] as const;
 /** What the years have done to it: soot, rust, or bleached by the sun. */
 const YEARS = ['rgba(18,8,22,.58)', 'rgba(150,62,30,.5)', 'rgba(236,222,206,.42)'] as const;
-const worn = new Map<string, HTMLCanvasElement>();
-function wornOf(im: HTMLImageElement, seat: number, nth: number): HTMLCanvasElement {
-  const key = `${im.src} ${seat} ${nth}`, had = worn.get(key); if (had !== undefined) return had;
-  const c = document.createElement('canvas'), w = (c.width = im.naturalWidth), h = (c.height = im.naturalHeight), g = c.getContext('2d')!, any = (n: number, a: number, b: number): number => a + (b - a) * hash(`worn ${seat} ${n}`);
+const worn = new WeakMap<Painting, Map<string, HTMLCanvasElement>>();
+function wornOf(im: Painting, seat: number, nth: number): HTMLCanvasElement {
+  let its = worn.get(im); if (its === undefined) { worn.set(im, (its = new Map())); whenSharp(im, () => worn.delete(im)); } const key = `${seat} ${nth}`, had = its.get(key); if (had !== undefined) return had;
+  const c = document.createElement('canvas'), w = (c.width = im.width), h = (c.height = im.height), g = c.getContext('2d', { willReadFrequently: true })!, any = (n: number, a: number, b: number): number => a + (b - a) * hash(`worn ${seat} ${n}`);
   g.drawImage(im, 0, 0); const dots = g.getImageData(0, 0, w, h).data, there = (x: number, y: number): boolean => dots[(Math.round(y) * w + Math.round(x)) * 4 + 3]! > 128;
   // The years come from one side and are gone before the other. Two that are equal never have the same.
   g.globalCompositeOperation = 'source-atop'; const from = any(1, 0, 1) < 0.5 ? 0 : h * 0.8, gone = g.createLinearGradient(any(2, 0, w), from, any(3, 0, w), from === 0 ? 0.72 * h : 0.1 * h), css = YEARS[(nth + 2) % YEARS.length]!; gone.addColorStop(0, css); gone.addColorStop(0.55, css); gone.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gone; g.fillRect(0, 0, w, h);
@@ -48,14 +49,14 @@ function wornOf(im: HTMLImageElement, seat: number, nth: number): HTMLCanvasElem
   g.lineCap = 'round'; const a = any(5, -1.1, 1.1), sx = any(6, 0.3, 0.7) * w, sy = any(7, 0.25, 0.65) * h; for (const [at, long, thick] of [[0, 0.42, 0.028], [0.09, 0.22, 0.02]] as const) { const cx = sx - Math.sin(a) * at * h, cy = sy + Math.cos(a) * at * h, dx = Math.cos(a) * long * 0.5 * h, dy = Math.sin(a) * long * 0.5 * h; for (const [ink, off] of [['rgba(14,4,16,.7)', 0.02], ['rgba(255,240,226,.95)', 0]] as const) { g.strokeStyle = ink; g.lineWidth = thick * h; g.beginPath(); g.moveTo(cx - dx, cy - dy + off * h); g.lineTo(cx + dx, cy + dy + off * h); g.stroke(); } }
   // And a piece is broken out of its edge.
   const y = any(8, 0.12, 0.5) * h, left = any(9, 0, 1) < 0.5, row = Array.from({ length: w }, (_, x) => (left ? x : w - 1 - x)), edge = row.find((x) => there(x, y)); if (edge !== undefined) { const way = left ? 1 : -1, r = 0.085 * h; g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(edge - way * 4, y - r); g.lineTo(edge + way * 0.7 * r, y - 0.35 * r); g.lineTo(edge + way * r, y + 0.2 * r); g.lineTo(edge + way * 0.3 * r, y + 0.5 * r); g.lineTo(edge - way * 4, y + r); g.closePath(); g.fill(); }
-  worn.set(key, c); return c;
+  its.set(key, c); return c;
 }
 
 /** A piece in its seat. `hide`: her strip there; `lit`: how brightly it is lit; `faint`: it is only thought of; `in`: how far it has come to its seat, and `shut`: how far its foot has sunk in and her hide has closed over it, 0 to 1 each. */
-export type Piece = { readonly at: Room; readonly picture: HTMLImageElement; readonly hide: Hide; readonly lit: number; readonly faint: boolean; readonly in: number; readonly shut: number; readonly twin: Twin };
+export type Piece = { readonly at: Room; readonly picture: Painting; readonly hide: Hide; readonly lit: number; readonly faint: boolean; readonly in: number; readonly shut: number; readonly twin: Twin };
 /** This one of its kind: its picture, and how it lies, turned about the middle of its foot. */
-export type Lying = { readonly picture: HTMLImageElement | HTMLCanvasElement; readonly lies: (typeof LIES)[number] };
-export const lying = (im: HTMLImageElement, { nth, seat }: Twin): Lying => ({ picture: nth > 0 ? wornOf(im, seat, nth) : im, lies: LIES[nth % LIES.length]! });
+export type Lying = { readonly picture: Painting; readonly lies: (typeof LIES)[number] };
+export const lying = (im: Painting, { nth, seat }: Twin): Lying => ({ picture: nth > 0 ? wornOf(im, seat, nth) : im, lies: LIES[nth % LIES.length]! });
 /** The piece that a part leaves on her strip, as a picture. One that has none yet stands there as it lies without a hand, or is a knot. */
 export const pieceOf = (find: string): string => pieceFile(find) ?? knot();
 /** The file of it, for whoever sends for it; null: it is a knot. */
@@ -63,7 +64,7 @@ export const pieceFile = (find: string): string | null => (has(`seat-${find}`) ?
 /** The lowest part of a piece is its foot: it goes into her hide. */
 export const FOOT = 0.2;
 export function piece(g: CanvasRenderingContext2D, { at: { x, y, wide, high }, picture: im, hide, lit, faint, in: set, shut, twin }: Piece): void {
-  const open = 1 - shut, foot = y + high / 2, gum = foot - FOOT * high, a = wide * (0.4 + 0.09 * open), b = high * (0.05 + 0.05 * open), s = high / im.naturalHeight, w = im.naturalWidth * s, near = 1 + 0.5 * (1 - set);
+  const open = 1 - shut, foot = y + high / 2, gum = foot - FOOT * high, a = wide * (0.4 + 0.09 * open), b = high * (0.05 + 0.05 * open), s = high / im.height, w = im.width * s, near = 1 + 0.5 * (1 - set);
   g.save(); if (faint) g.globalAlpha = 0.5;
   // While it sinks in there is a hollow round it. What is under the line of her hide is not seen: no plate, no collar.
   if (open > 0.02) { g.fillStyle = `rgba(12,3,14,${0.75 * Math.min(1, 3 * open)})`; g.beginPath(); g.ellipse(x, gum, a, b, 0, 0, 7); g.fill(); }
@@ -94,6 +95,6 @@ export function machinesOn(racks: number, finds: readonly string[]): readonly Wo
 /** It goes on so many dots behind her walls, and is no more than so much higher for its width than it is painted. */
 const ROUND = 3, TALL = 1.12;
 /** In one half of a bay: over her strip it stands on the floor, and under that it is fast to the ceiling. */
-export function painted(g: CanvasRenderingContext2D, { x, y, wide, high }: Room, im: HTMLImageElement, { low, mirrored }: { readonly low: boolean; readonly mirrored: boolean }): void {
-  const w = wide + 2 * ROUND, h = Math.min(high + 2 * ROUND, ((TALL * im.naturalHeight) / im.naturalWidth) * w); g.save(); g.translate(x, low ? y - high / 2 - ROUND : y + high / 2 + ROUND - h); if (mirrored) g.scale(-1, 1); g.drawImage(im, -w / 2, 0, w, h); g.restore();
+export function painted(g: CanvasRenderingContext2D, { x, y, wide, high }: Room, im: Painting, { low, mirrored }: { readonly low: boolean; readonly mirrored: boolean }): void {
+  const w = wide + 2 * ROUND, h = Math.min(high + 2 * ROUND, ((TALL * im.height) / im.width) * w); g.save(); g.translate(x, low ? y - high / 2 - ROUND : y + high / 2 + ROUND - h); if (mirrored) g.scale(-1, 1); g.drawImage(im, -w / 2, 0, w, h); g.restore();
 }

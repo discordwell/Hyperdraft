@@ -1,11 +1,12 @@
 // The game as the shell takes it: its rules, its look, its pages, and which page the run is on.
 
 import "./keys.ts";
-import type { Rest } from "./behind.ts";
+import type { Fights, Rest } from "./behind.ts";
 import { useSyncExternalStore } from "react";
-import { BEHIND, rest, restComes, useRest } from "./behind.ts";
+import { FIGHTS, bookComes, fights, fightsCome, rest, restComes, useFights, useRest } from "./behind.ts";
 import type { DesignBox, GlyphSet, Rect, View } from "../../../packages/shell/src/game.ts";
-import { awaited } from "../../../packages/shell/src/art/coming.ts";
+import { awaited, quiet } from "../../../packages/shell/src/art/coming.ts";
+import { type Small, keepSmall } from "../../../packages/shell/src/art/small.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { fetchAhead } from "./art.ts";
 import { ChartPage } from "./chart.tsx";
@@ -45,6 +46,7 @@ import { FOUND_CSS } from "./found-css.ts";
 import { NARROWEST, isPhone, laidIn } from "./parts.tsx";
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
+import SHEETS from "./small.ts?sheets";
 import { SOUND, begin } from "./sound/index.ts";
 import { dims, sound } from "./sound/mouth.ts";
 import { BAR_CSS } from "./spine.ts";
@@ -53,6 +55,7 @@ import { Title } from "./title.tsx";
 import { hear, lies as learns } from "./lesson/when.ts";
 import { goesOnWith, needs } from "./needs.ts";
 import { routeOf } from "./route.ts";
+import { settled } from "./settled.ts";
 import { stoodOf } from "./way-words.ts";
 import { STOP_GLYPHS, WAY_CSS, WAY_SIZE } from "./way.ts";
 import { BAR, TITLE, TITLE_WORDS } from "./words.ts";
@@ -75,14 +78,15 @@ function dress(): void {
   document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS + LIT_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_LIST_CSS + LOOK_SIGNAL_CSS + LOOK_FIELD_CSS + LOOK_CITY_CSS + LOOK_SEAM_CSS + LOOK_ARM_CSS + LOOK_ENDING_CSS + LOOK_TITLE_CSS + LOOK_DRAWER_CSS + LOOK_PICKED_CSS + WAY_CSS }));
   softly();
   answers(sound);
-  // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23).
-  void begin(["chart.1.opens"]);
+  // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23). The title's own come right after them, for whoever presses anywhere else first (reported 2026-12-24).
+  void begin(["chart.1.opens", "title"]);
   // Her hands come first of what waits for her.
-  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void restComes().then(({ readAhead }) => spare(readAhead())); void begin(["title"]); }, 1500));
+  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void fightsCome().then(() => quiet()).then(restComes).then(settled).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
 }
-/** A page out of what comes behind the title. It is not gone to before that is here (`needs.ts`). */
+/** A page out of what comes behind the title. It is not gone to before that is here: what stands for it says so to the shell (`app/whole.ts`), and is never seen. */
 const useLesson = (): boolean => useSyncExternalStore(hear, learns, learns);
-const late = (page: (from: Rest) => View<Shape>): View<Shape> => (props) => { const from = useRest(), Of = from === null ? null : page(from); return Of === null ? null : <Of {...props} />; };
+const behind = <T,>(use: () => T | null) => (page: (from: T) => View<Shape>): View<Shape> => (props) => { const from = use(), Of = from === null ? null : page(from); return Of === null ? <i data-loading-page="bare" /> : <Of {...props} />; };
+const inFight = behind<Fights>(useFights), late = behind<Rest>(useRest);
 const styled = (page: View<Shape>): View<Shape> => {
   const Of = fitted(page);
   return (props) => {
@@ -96,7 +100,7 @@ const styled = (page: View<Shape>): View<Shape> => {
     return <>{lies ? <Lesson {...props} /> : !((props.model.local?.meeting === true || (!wanted && opened !== null)) && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} />{from !== null && <from.Soon {...props} />}</>;
   };
 };
-const Lesson = fitted(late((from) => from.LessonPage)), Overlay = fitted(late((from) => from.Over));
+const Lesson = fitted(inFight((from) => from.LessonPage)), Overlay = fitted(late((from) => from.Over));
 /** All of her, and the chart, as they lie open over a page. */
 const HerOpen = fitted(late((from) => from.HerOpen)), ChartOpen = fitted(late((from) => from.ChartOpen));
 const Corner: View<Shape> = (props) => (useLesson() ? null : <span style={{ display: "block", zoom: isPhone(props.box) ? 1 : Math.min(1, props.box.size.w / NARROWEST) }}><FourSigns phone={isPhone(props.box)} /></span>);
@@ -105,6 +109,9 @@ const whole = ({ size }: DesignBox): Rect => ({ x: 0, y: 0, w: size.w, h: size.h
 const asked = new URLSearchParams(globalThis.location?.search ?? ""), TRIAL = asked.has("trial");
 const glyphs: GlyphSet = STOP_GLYPHS;
 const NOTHING = "<svg xmlns='http://www.w3.org/2000/svg'/>";
+/** The first sheet of small copies is asked for with this script, and not once the title has its pictures: whoever has pressed already comes to a page that stands in them (asked for so, 2026-12-24). */
+const SMALL: Small | null = Array.isArray(SHEETS) ? { sheets: SHEETS, address: (name) => url(name) } : null;
+if (SMALL !== null) keepSmall(SMALL);
 
 export default defineGame<Shape>({
   id: "viviston",
@@ -123,9 +130,9 @@ export default defineGame<Shape>({
   // The page opens on its title, for everybody; the trial stands behind its word in the address (asked for so, 2026-12-23).
   ...(TRIAL ? { opensOn: "look" } : {}),
   words: { title: TITLE, hook: TITLE_WORDS.hook, drawers: { her: BAR.her.title, map: BAR.map.title }, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
-  art: { picture: () => null, figure: () => null, standIn: () => () => NOTHING },
-  // The fight is a page of ours and no scene stands on the shell's canvas: with a renderer that draws nothing that canvas is never fetched, and no fight waits for it (asked for so, 2026-12-24).
-  stage: { renderer: () => null, drawsFlat: true, poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },
+  art: { picture: () => null, figure: () => null, standIn: () => () => NOTHING, ...(SMALL === null ? {} : { small: SMALL }) },
+  // The fight is a page of ours, and no scene stands on the shell's canvas.
+  stage: { pages: [], poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },
   slice: {
     init: () => fresh,
     model: (i): Model => ({ obs: i.shown ?? i.obs, newest: i.obs, purse: i.view ?? { blood: 0, bloodMax: 1, containers: 0, lights: 0, day: 1 }, legal: new Set(i.legal.map((l) => l.key)), local: i.local, shell: i.shell, profile: i.profile }),
@@ -146,7 +153,7 @@ export default defineGame<Shape>({
       // She sails while the days go by, and one press ends that (asked for so, 2026-12-24).
       if (cue.event.e === "sailed") return [{ beat: "hold", press: "over", ms: sails(cue.event.days) + staysFor(at.before ?? null, at.obs, cue.event.days) }, ...heard(cue.event, at.before ?? null, at.obs)];
       if (cue.event.e !== "fought") { const all = heard(cue.event, at.before ?? null, at.obs); for (const b of all) if (b.beat === "sound" && b.sound === "day") dims(b.after); return all; }
-      const was = at.before?.page, ms = rest()?.board.ms(cue.event, was !== undefined && "at" in was && was.at === "fight" ? was.fight : null) ?? 0;
+      const was = at.before?.page, ms = fights()?.board.ms(cue.event, was !== undefined && "at" in was && was.at === "fight" ? was.fight : null) ?? 0;
       return ms > 0 ? [{ beat: "hold", ms }] : [];
     },
   },
@@ -160,11 +167,11 @@ export default defineGame<Shape>({
   // What the run may come to next, nearest first: on the title the run that goes on with Continue, for a stranger the first chart (asked for so, 2026-12-24).
   nextPictures: (obs) => (wanted ? (rest()?.comesNext(obs ?? goesOnWith()) ?? FIRST_CHART) : []),
   views: {
-    part: BEHIND,
+    part: FIGHTS,
     title: styled(Title),
     newRun: styled(Title),
     run: styled(ChartPage),
-    fight: styled(late((from) => from.FightPage)),
+    fight: styled(inFight((from) => from.FightPage)),
     reward: styled(late((from) => from.Reward)),
     rest: null,
     services: Object.fromEntries((["aboard", "further", "home", "room", "port", "quiet", "graveyard", "signal", "seam"] as const).map((name) => [name, styled(late((from) => from.SERVICES[name]))])),
@@ -177,7 +184,7 @@ export default defineGame<Shape>({
     layer: () => ({ passed: [], open: [] }),
     over: (model) => (model.local.meeting ? { name: "scene", view: Overlay } : model.local.pair === null ? null : { name: "pair", view: Overlay }),
     stage: () => null,
-    waits: () => rest()?.stageNow()?.awaits === true,
+    waits: () => fights()?.stageNow()?.awaits === true,
     keys(e, model, send) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;
       const key = e.key.toLowerCase();

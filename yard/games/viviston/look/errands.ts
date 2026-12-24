@@ -68,7 +68,7 @@ export class Crew {
   }
   /** So many arms has she, and there she lies. */
   lies(arms: number, box: DesignBox, stand: Stand): void { this.many = Math.min(SEEN, Math.max(1, arms)); this.long = stand.w * box.scale; this.mid = stand.x * box.scale + box.offset.x; this.arms?.size(innerWidth, innerHeight, devicePixelRatio); }
-  dispose(): void { cancelAnimationFrame(this.frame); for (const g of this.going) this.end(g); this.arms?.dispose(); this.cranes?.dispose(); this.things.remove(); }
+  dispose(): void { cancelAnimationFrame(this.frame); for (const g of this.going) this.end(g); /* her cranes go with the page they stood on, as the rest of it does (asked for so, 2026-12-24) */ if (!this.things.isConnected || this.things.closest('#hf-leaving') !== null) return; this.arms?.dispose(); this.cranes?.dispose(); this.things.remove(); }
 
   /** Where hand `i` is at rest, and where its arm grows out of her. A crane has the edge of a thing at its `palm`. */
   private rest(i: number): Rest | null {

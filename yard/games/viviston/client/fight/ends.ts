@@ -31,5 +31,7 @@ export const noted = (n: number, t: number): number => 1 - smooth(-0.16, -0.02, 
 export const golden = (n: number, all: number): number => n * Math.min(0.075, 0.5 / Math.max(1, all - 1));
 /** Seconds the light needs to go over one of them, and a wreck from her hand to her ribs. */
 export const GOLD = 0.24, STOWS = 0.55;
+/** The same where the last piece of a ship lands in her after `lands` seconds: they follow it, and are done with the time there is (`room`), so that nothing ends later by it. */
+export const after = (n: number, all: number, lands: number, room: number): number => { const first = lands + 0.04; return first + (n / Math.max(1, all - 1)) * Math.max(0, Math.min(0.32, room + 0.1 - GOLD - first)); };
 /** Milliseconds until all that she takes along is hers, so many containers on her back: then the page turns. */
 export const homes = (all: number): number => 1000 * Math.max(STOWS, golden(all - 1, all) + GOLD) + 120;

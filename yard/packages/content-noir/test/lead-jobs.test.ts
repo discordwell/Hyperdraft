@@ -5,7 +5,7 @@ import type { ActNo, GameState, JobId } from "@yard/core";
 import { SCHEMA, cardUid, caseId, contentHash, createLog, enemyDef, encSim, endTurnPlan, initialRun, leadId, legalActions, newRun, nobodyCalls, observe, progressSteps, publicSample, seed, spendAction, spendPayload, startEncounter, step, touchable } from "@yard/core";
 import { CASH_UP_FRONT, ERRAND, EVIDENCE, LESSON, NEIGHBOR, OLD_FILE, QUIET_JOB, RUSH_JOB, noir } from "../src/index.ts";
 import { packs } from "../src/acts.ts";
-import { act, edit, enc, end, setHand } from "./verify/helpers.ts";
+import { act, edit, enc, end, play, scryKeepAll, setHand } from "./verify/helpers.ts";
 
 /** Day `day`'s board with one lead on it, come as `id` so many days ago; two cards of the deck close the fight between them. */
 function board(id: JobId, more: { waited?: number; inKind?: number; day?: number; act?: 1 | 2 | 3; lead?: string } = {}): GameState {
@@ -231,6 +231,10 @@ describe("the man more a kind of lead brings stands in the place's own order", (
     });
     const front = act(noir, two, { t: "play", card: 1 as never, target: enc(two).enemies[0]!.uid }).state;
     expect([hitters(front), reached(front)]).toEqual([[goon], [goon]]);
+    // Regression (2026-12-24): with the man before him bleeding out as he comes to swing, the goon's move is rolled only then,
+    // and the page said one of them with its numbers.
+    const bleeds = edit(two, (c) => { enc(c).enemies[0]!.statuses = { ...enc(c).enemies[0]!.statuses, bleeding: 3 }; });
+    expect([see(bleeds).incoming.total, see(bleeds).incoming.unknown]).toEqual([0, [{ why: "foundOut" }]]);
   });
 
   it("nobody hits you whom no card can reach, whatever the lead came as; only in the light's own dark do they", () => {
@@ -285,7 +289,9 @@ describe("the man more a kind of lead brings stands in the place's own order", (
     const him = see(s).enemies.find((e) => e.enemy === "masked_guest")!;
     expect(him.traits?.map((t) => t.id)).toContain("steps_off");
     const far = (x: GameState): number | undefined => see(x).enemies.find((e) => e.uid === him.uid)?.traits?.find((t) => t.id === "steps_off")?.n;
-    const scried = edit(s, (c) => { enc(c).scried += 1; });
+    const seer = enc(s).piles.hand[0]!.uid as number;
+    const ready = edit(s, (c) => { c.run.deck[seer as never] = { ...c.run.deck[seer as never]!, card: "peephole" as never }; });
+    const scried = scryKeepAll(noir, play(noir, ready, seer));
     expect([far(s)! - far(end(noir, s, []))!, far(s)! - far(end(noir, scried, []))!]).toEqual([1, 0]);
   });
 });

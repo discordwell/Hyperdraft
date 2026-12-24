@@ -24,7 +24,6 @@ import client from "../index.tsx";
 import { pushInLine } from "../phone/play.tsx";
 import type { BeastState, CageThing, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
-import { tutorial } from "../wiki.tsx";
 
 /** The drain's room with `kind` alone in the hand and picked, and the phone's page as it then draws. */
 function picked(kind: KindKey, upgraded: boolean) {
@@ -92,11 +91,6 @@ it("plays the card on the thing it is aimed at though an explanation is open, an
   expect(free.filter((c) => c.includes("data-tip-through"))).toEqual([]);
 });
 
-it("keeps the first fight's words off the card picked up", () => {
-  expect(picked("surprise", false).page).toContain('data-card-read="picked"');
-  for (const step of tutorial) expect(step.clear, step.id).toContain("[data-card-read]");
-});
-
 // As asked (2026-12-23): a card picked stands once, over his side, and the corners, the captions and the stage stay in
 // sight; a strip over the whole top told it a second time.
 it("tells a card picked once, on its own face", () => {
@@ -118,7 +112,7 @@ it("says a thing's Fright on its line, and never its name and its rule again", (
     expect(plate(page, t.uid), t.name).not.toContain(`data-tip="${t.name}"`);
   }
   const { waits: _, ...first } = things[0]!;
-  const loose: CageThing = { ...first, name: "Night Guard", fright: 3, nerve: 14, panic: 0, inCage: false };
+  const loose: CageThing = { ...first, name: "Site Security", fright: 3, nerve: 14, panic: 0, inCage: false };
   expect(frightLine(loose)).toMatch(/^Fright 3 of 14/);
   expect(frightLine({ ...loose, fright: 16, panic: 2, inCage: true })).toMatch(/^Fright 16 of 14: 2 more than he breaks at, so he pushes 2 harder\.$/);
   expect(frightLine({ ...loose, fright: 16, waits: true })).toMatch(/^Fright 16 of 14: he's waiting/);

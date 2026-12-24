@@ -1,5 +1,6 @@
 // What the two ships that burn her have on her for as long as they are there, caught or not: the Oxpecker a line from its drill that drinks, the Eider a few of its loose blades, that rub.
 // It is seen on her side, and that it ends with the ship (asked for so, 2026-12-23). Places are in CSS pixels of the canvas, `z` how large a point is.
+import type { Painting } from './softly.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { clamp, herBack } from './art.ts';
 
@@ -28,7 +29,7 @@ export function drinks(g: G, from: Spot, way: number, out: number, z: number, no
 /** How many of its blades lie on her, how far one is from the next, and how long each is. */
 const BLADES = 5, APART = 92, LONG = 96;
 /** `from`: the ship they came off; `on`: how far they have come, 0 to 1; the light between it and her is where they touch. */
-export function rubs(g: G, blade: HTMLImageElement, from: Spot, on: number, z: number, now: number, calm: boolean): void {
+export function rubs(g: G, blade: Painting, from: Spot, on: number, z: number, now: number, calm: boolean): void {
   if (on < 0.02) return; const was = g.globalAlpha, k = (LONG * z) / blade.width, mid = under(from.x, (0.5 * BLADES * APART + 40) * z); if (mid === null) return;
   for (let i = 0; i < BLADES; i++) {
     const t = calm ? i : now * 0.9 + i * 1.9, x = mid.x + (i - (BLADES - 1) / 2) * APART * z + 15 * z * Math.sin(t), y = herBack.at(x), a = herBack.at(x - 20 * z), b = herBack.at(x + 20 * z); if (y === null || a === null || b === null) continue;

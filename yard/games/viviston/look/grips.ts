@@ -1,6 +1,7 @@
 // Her hands with the parts they keep, in the fight: the picture one was handed at a dock (`parts.ts`), turned so that its arm comes from the left. A part that is painted anew is in the fight by itself.
+import { type Painting, seen, sharpened } from './softly.ts';
 import type { Painted } from '../client/hold-hand.ts';
-import { has, picture } from './art.ts';
+import { has, picture, url } from './art.ts';
 import { type Forearm, forearmIn, ownIn as itsOwn } from './jib.ts';
 import { handOf, type Handed, inFight, partIn, partOf } from './parts.ts';
 
@@ -56,20 +57,22 @@ export function grownOf(part: string): Held | null { const name = partOf(part) ?
 /** The name of the picture of the hand that keeps this part; null: it has none, and the hand is empty. */
 export const gripOf = (part: string | undefined): string | null => (part === undefined || held(part) === null ? null : inFight(part));
 /** A painted hand turned so that its forearm comes from the left, and that cut close behind its wrist, where it fades: between the columns of `wrist` and `whole`, whose middles and halves are read from the picture. What is beside the forearm or behind it is whole. */
-export function laidFlat<T extends Pick<Held, 'wrist' | 'whole' | 'heel' | 'set'>>(im: HTMLImageElement, it: T): { readonly picture: HTMLCanvasElement; readonly held: T; readonly arm: Forearm } {
-  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!; c.width = im.naturalHeight; c.height = im.naturalWidth; g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(im, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
+export function laidFlat<T extends Pick<Held, 'wrist' | 'whole' | 'heel' | 'set'>>(im: Painting, it: T): { readonly picture: HTMLCanvasElement; readonly held: T; readonly arm: Forearm } {
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!; c.width = im.height; c.height = im.width; g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(im, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
   const arm = forearmIn(g.getImageData(0, 0, c.width, c.height), it.wrist), set = it.set === true, high = c.height;
   /** The middle of the forearm in this column, and half of it. */ const across = (x: number): readonly [number, number] => { const { data } = g.getImageData(Math.round(x), 0, 1, c.height); const [y0, y1] = arm[Math.round(x)] ?? [0, high]; let from = y0, best = [0, 0] as readonly [number, number]; for (let y = y0; y <= y1; y++) if (y === y1 || data[4 * y + 3]! < 128) { if (y - from > best[1] - best[0]) best = [from, y]; from = y + 1; } return [(best[0] + best[1]) / 2, (best[1] - best[0]) / 2]; };
   const [a, mid, half] = it.wrist, [b] = it.whole, wrist = [a, ...(set ? [mid, half] as const : across(a))] as const, whole = [b, ...(set ? [mid, half] as const : across(b))] as const, heel = [it.heel[0], across(it.heel[0])[0]] as const;
-  const rest = document.createElement('canvas'), q = rest.getContext('2d')!; rest.width = Math.ceil(Math.max(1, b)); rest.height = high; q.drawImage(c, 0, 0); arm.slice(0, rest.width).forEach((run, x) => { if (run === null) return; const [from, to] = itsOwn(run, mid, half, set); q.clearRect(x, from, 1, to - from); });
+  const rest = document.createElement('canvas'), q = rest.getContext('2d', { willReadFrequently: true })!; /* it goes over into one whose dots are read: out of a graphics card each hand took as long as all the rest of it (measured 2026-12-24) */ rest.width = Math.ceil(Math.max(1, b)); rest.height = high; q.drawImage(c, 0, 0); arm.slice(0, rest.width).forEach((run, x) => { if (run === null) return; const [from, to] = itsOwn(run, mid, half, set); q.clearRect(x, from, 1, to - from); });
   g.globalCompositeOperation = 'destination-in'; const fades = g.createLinearGradient(a, 0, b, 0); fades.addColorStop(0, 'rgba(0,0,0,0)'); fades.addColorStop(1, '#000'); g.fillStyle = fades; g.fillRect(0, 0, c.width, high); g.globalCompositeOperation = 'source-over'; g.drawImage(rest, 0, 0);
   return { picture: c, held: { ...it, wrist, whole, heel }, arm };
 }
-type Gripped = { readonly picture: HTMLImageElement | HTMLCanvasElement; readonly held: Held };
+type Gripped = { readonly picture: Painting; readonly held: Held };
+/** Settles when the hand of this part is to be cut anew, for its picture stood there softly (`softly.ts`); null: never. */
+export const sharper = (part: string): Promise<unknown> | null => sharpened([gripPicture(part), ...ownPictures(part)].flatMap((name) => (name === null ? [] : (seen(url(name)) ?? []))));
 /** Each part is cut once, for all fights: what is made of a picture is kept by that picture (`made` in high-arms.ts), so one that is cut anew for a fight is never let go. One that did not come is asked for again. */
 function cutOnce<T>(cut: (part: string) => Promise<T>): (part: string) => Promise<T> {
   const all = new Map<string, Promise<T>>();
-  return (part) => { let it = all.get(part); if (it === undefined) { all.set(part, (it = cut(part))); it.catch(() => all.delete(part)); } return it; };
+  return (part) => { let it = all.get(part); if (it === undefined) { all.set(part, (it = cut(part))); it.then(() => { if (sharper(part) !== null) all.delete(part); }, () => all.delete(part)); } return it; };
 }
 /** The name of the picture that such a hand is cut from; null: she has none for this part, and it hangs in a plain one. */
 export function gripPicture(part: string): string | null { const tool = held(part); if (tool === null && grownOf(part) === null) return null; const name = (tool === null ? partOf(part) : inFight(part))!; return OWN[name] !== undefined ? `grip-${name}` : name.startsWith('arm-') ? name : `part-${name}`; }
@@ -87,7 +90,7 @@ export type Own = Pick<Held, 'wrist' | 'whole' | 'heel' | 'set'> & { readonly kn
 /** What such a hand keeps of its own goes out over the picture it is shown by at a dock, and this one is so much higher (2026-12-24: Suture and Sling were taken for each other in two fights). */
 const HIGHER: Readonly<Record<string, number>> = { 'arm-suture': 24 };
 /** What hangs from such a hand, a picture of its own (`hang-`): `from` this dot of the hand it hangs by this one of its own, `at`; left of the line `before`, from its top down, it is on this side of the hand. */
-export type Hung = { readonly picture: HTMLImageElement; readonly from: At; readonly at: At; readonly before: readonly [At, At] };
+export type Hung = { readonly picture: Painting; readonly from: At; readonly at: At; readonly before: readonly [At, At] };
 /** `from` is in dots of its picture as it stands at a dock. */
 const HANGS: Readonly<Record<string, Omit<Hung, 'picture'>>> = { 'arm-sling': { from: [425, 95], at: [145.3, 23.1], before: [[203.3, 2], [121.6, 38.8]] } };
 const hungOf = (name: string): string => `hang-${name.slice('arm-'.length)}`;

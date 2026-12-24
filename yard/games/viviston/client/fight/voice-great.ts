@@ -2,7 +2,7 @@
 // of the fight asks here first (voice.ts); what is said here is not said there again.
 
 import { PANE, paneLeft, panes } from "../../content/foes/glasshouse.ts";
-import { biteOf } from "../sound/bites.ts";
+import { biteOf } from "../sound/which.ts";
 import type { Case, Fruit } from "../sound/mouth.ts";
 import { sound } from "../sound/mouth.ts";
 import { peopleOf } from "../peoples.ts";

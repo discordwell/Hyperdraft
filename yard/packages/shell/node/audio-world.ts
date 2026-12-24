@@ -226,6 +226,10 @@ export class RecordingWorld implements AudioWorld {
     return Promise.resolve(b as unknown as AudioBuffer);
   }
 
+  empty(sound: AudioSound, variant: number, length: number, rate: number): AudioBuffer {
+    return new Buffer(1, length, rate, { sound, variant }) as unknown as AudioBuffer;
+  }
+
   loop(bed: DrawnBed, rate: number): Promise<AudioBuffer> {
     return Promise.resolve(new Buffer(2, Math.max(1, Math.round(rate * bed.seconds)), rate, { bed }) as unknown as AudioBuffer);
   }

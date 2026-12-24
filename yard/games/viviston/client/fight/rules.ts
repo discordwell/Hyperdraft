@@ -8,7 +8,7 @@ import { book, tongue } from "../../content/game.ts";
 import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door, Seating } from "../../fight/door.ts";
-import { Fight as Engine, RULES, bruise, can, copy, forecast, guess, keys as legal, racksIn, cubiclesIn, step } from "../../fight/engine.ts";
+import { Fight as Engine, RULES, bruise, can, copy, forecast, guess, heldBy, keys as legal, racksIn, cubiclesIn, step } from "../../fight/engine.ts";
 import { type Arm, type Card, type Did, GUARDED, NEVER, repays, type State, type Thing as EngineThing } from "../../fight/types.ts";
 import { doerOf } from "../../fight/without.ts";
 import { getsIn, inWords, softBy } from "../../fight/words.ts";
@@ -203,7 +203,7 @@ function decks(s: State): State[] {
 const nexts = new WeakMap<Fight, Next | null>();
 function begins(f: Fight): Next | null {
   if (f.over !== null || rules.ends(f).state.over !== null) return null;
-  const all = decks(state(f)).map((s) => { const it = step(door.known, s, "end"), at = it.state as unknown as Fight, came = new Set((it.events as readonly Ev[]).flatMap((e) => (e.t === "draw" ? [e.arm] : []))); return { at, ask: door.ask(it.state), came: came.size, stay: at.arms.reduce((n, a) => n + (came.has(a.id) ? 0 : rules.places(a)), 0) }; });
+  const all = decks(state(f)).map((s) => { const it = step(door.known, s, "end"), at = it.state as unknown as Fight, now = /* what is on a card is not what it takes: a hand in tow takes none */ new Engine(door.known, it.state), came = new Set((it.events as readonly Ev[]).flatMap((e) => (e.t === "draw" ? [e.arm] : []))); return { at, ask: door.ask(it.state), came: came.size, stay: it.state.arms.reduce((n, a) => n + (came.has(a.id) ? 0 : now.placesOf(a)), 0) }; });
   /** What every one of them says; null: they do not agree. */
   const sure = <T>(of: (q: (typeof all)[number]) => T): T | null => { const [one, ...more] = all.map(of); return one !== undefined && more.every((x) => x === one) ? one : null; };
   if (sure(({ at }) => at.over) !== null) return null;
@@ -270,6 +270,10 @@ export const rules: Rules = {
     }
     return [...all.values()];
   },
+  ties: (f) => state(f).arms.flatMap((a) => {
+    const ship = state(f).foes.find((g) => heldBy(a).includes(g.id))?.id, to = ship === undefined || ![a, ...a.learned].some((l) => l.card === "inTow") ? undefined : ask(f).bays(a.id).map((rib) => ask(f).front(rib)).find((id) => id !== null);
+    return ship === undefined || to == null ? [] : [{ hand: a.id, ship, to }];
+  }),
   guarded: (f, x) => ask(f).pull(x.id) >= GUARDED,
   caught: (f, x) => ask(f).caught(x.id),
   reach(f, foe) {
