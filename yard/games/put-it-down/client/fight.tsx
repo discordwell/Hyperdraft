@@ -279,9 +279,9 @@ export function FightPage(props: Props) {
   const seats = holds === undefined || !now ? null : seatsOf(f, holds, held !== null ? (then?.fight ?? null) : ways.length === 1 ? tried(f, ways[0]!.key.slice(FIGHT.length)).fight : null);
   /** The mark of a place while the key in the hand can go there, `is` its act. */
   const markOf = (place: string, on: boolean): ReactNode => {
-    const asks = place === TABLE ? (seats ?? []) : [];
+    const asks = place === TABLE && seats !== null && seats.length > 0;
     const is = plays.find((x) => uidOf(x.uid) === inHand && x.at === place)?.key.slice(FIGHT.length);
-    return is === undefined ? null : goldAt({ who: f.who, lift: f.lift, h: then?.fight.h ?? f.h }, board, place, place.startsWith("end-") ? putsAt(is) : [], asks).map((gold, i) => <Lit key={i} gold={gold} k={k} on={on} wide={place === TABLE && asks.length === 0} home={place !== TABLE && !on && sendsHome(f, is)} />);
+    return is === undefined ? null : goldAt({ who: f.who, lift: f.lift, h: then?.fight.h ?? f.h }, board, place, place.startsWith("end-") ? putsAt(is) : [], seats).map((gold, i) => <Lit key={i} gold={gold} k={k} on={on} wide={place === TABLE && !asks} home={place !== TABLE && !on && sendsHome(f, is)} />);
   };
   /** And what it would take off whoever stands beside it there. */
   const hits = either.flatMap((x) => Object.keys(x.how).filter((uid) => x.how[uid]!.hit > 0).map((uid) => ({ left: { [uid]: x.left[uid]! }, how: { [uid]: x.how[uid]! } })));

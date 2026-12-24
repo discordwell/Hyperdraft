@@ -47,8 +47,8 @@ export const cratesOver = (l: Lay, f: Pick<Fight, "lift"> & { readonly h: Two },
 const airs = (p: Pose, up: boolean): Pose => (up ? { ...p, y: p.y - 30 } : p);
 /** Who stands in the cabin: whoever hangs from the end is seen there. */
 const caged = (f: Fight): Body[] => inLift(f).filter((w) => w.hung !== true);
-/** The people, as the hand knows them: from the feet to the top of the head, as they are painted. A box as high as their hips took a key at the legs and not at the face (a stranger, 12-23). */
-export const placesOf = (f: Fight, r: Rect): readonly Place[] => [...f.who.filter((w) => !isThing(w) && w.inside === undefined), ...f.who.filter((w) => w.inside !== undefined)].map((w) => ((s, up) => ({ name: named(w), rect: { x: s.x - BODY / 2, y: s.y - BODY - up, w: BODY, h: BODY + up }, says: kindOf(w).name }))(saidAt(poseOf(layIn(r), f, w)), w.inside === undefined ? Math.max(0, over(w, null)) : over(w, null)));
+/** The people, as the hand knows them: from the feet to the top of the head, as they are painted. Whoever sits in the piano comes first, for the last of two who lie over each other takes the key. A box as high as their hips took a key at the legs and not at the face (a stranger, 12-23). */
+export const placesOf = (f: Fight, r: Rect): readonly Place[] => [...f.who.filter((w) => w.inside !== undefined), ...f.who.filter((w) => !isThing(w) && w.inside === undefined)].map((w) => ((s, up) => ({ name: named(w), rect: { x: s.x - BODY / 2, y: s.y - BODY - up, w: BODY, h: BODY + up }, says: kindOf(w).name }))(saidAt(poseOf(layIn(r), f, w)), w.inside === undefined ? Math.max(0, over(w, null)) : over(w, null)));
 /**
  * The two ends, for a key that asks which: each half of the landing is one, all the height of it. A box round each mover's hands, and then round his half of the lid, let a key go
  * home that lay over the end while the finger that held it was over the box (BRIEF 5.148). `table`: where a key can be let go, on the page.
@@ -63,14 +63,16 @@ export const endsOf = (r: Rect, k: number, table: Rect, /** Of a key that is up 
 export type Gold = { readonly x: number; readonly y: number; readonly w: number; readonly turn: number };
 /**
  * Where a key can go, seen the moment it is taken up (BRIEF 5.148): under his feet, under the crate that would stand
- * there (`would`), under the seats it asks for (`seats`), or along the whole lid. The open table was a dashed line at the edge of the page, and nobody saw it.
+ * there (`would`), under the seats it asks for (`seats`; null while none are marked on the lid), or along the whole lid. The open table was a dashed line at the edge of the page, and nobody saw it.
  */
-export function goldAt(f: Pick<Fight, "who" | "lift"> & { readonly h: Two }, r: Rect, place: string, would: readonly Body[], seats: readonly number[] = []): readonly Gold[] {
+export function goldAt(f: Pick<Fight, "who" | "lift"> & { readonly h: Two }, r: Rect, place: string, would: readonly Body[], seats: readonly number[] | null = null): readonly Gold[] {
   const l = layIn(r), under = ({ x, y, turn }: Spot, w = BODY): Gold => ({ x, y, w, turn });
-  if (place === TABLE && seats.length > 0) return seats.map((p) => under(onLid(l, f.h, p), ((l.x[1] - l.x[0]) / PLACES) * 0.9));
+  const seat = (l.x[1] - l.x[0]) / PLACES;
+  if (place === TABLE && seats !== null && seats.length > 0) return seats.map((p) => under(onLid(l, f.h, p), seat * 0.9));
   if (place === TABLE) return [under(onLid(l, f.h, (PLACES - 1) / 2), Math.hypot(l.x[1] - l.x[0], yOf(l, f.h[1]) - yOf(l, f.h[0])))];
   if (place.startsWith("end-")) return would.length > 0 ? would.map((w) => under(spotOf(l, f, w))) : [under(onLid(l, f.h, place === "end-0" ? 0.25 : PLACES - 1.25))];
-  return f.who.filter((w) => named(w) === place).map((w) => under(poseOf(l, f, w)));
+  // As wide as the seat he has, where all of them are marked: it lay over the ones beside it, and of those one is where he will stop.
+  return f.who.filter((w) => named(w) === place).map((w) => under(poseOf(l, f, w), seats === null ? BODY : seat * 0.7));
 }
 /** What is done sends somebody home who would stay: where that is so the mark is another one. */
 export const sendsHome = (f: Fight, act: string): boolean => Object.values(tried(f, act).left).includes(0);
@@ -234,7 +236,7 @@ const Plate = (props: { readonly hot?: boolean; readonly mark: object; readonly 
 function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["weigh"]; readonly f: Fight; /** The run ends here: it comes to the floor. */ readonly down: boolean; /** How much less strength there will be next turn, or more, under 0. */ readonly owes: number; readonly fit: Fit }) {
   const { l, e, weigh, f, down, owes, fit } = props;
   const heavy = weigh?.heavy[e] ?? 0, up = weigh?.up[e] ?? 0;
-  const held = weigh?.held[e] ?? f.arms[e];
+  const held = weigh?.held[e] ?? (e === 0 && f.just.back > 0 ? 0 : f.arms[e]);
   const full = f.rules[e === 0 ? "his" : "hers"]!;
   const who = e === 0 ? "he" : "she", breaks = heavy - held;
   const tip = useTip({ title: e === 0 ? "His end" : "Her end", line: `When the turn ends ${heavy - up} will weigh on it${up > 0 ? `, and ${up} more to take it up again, 1 for each rung it hangs low` : ""}. ${who === "he" ? "He" : "She"} can carry ${held}.${breaks > 0 ? (down ? ` That is ${breaks} too much, and no rung is left: it is put down, and the run is lost.` : ` That is ${breaks} too much, and ${((n) => (n === 0 ? "this turn no rung breaks" : n === 1 ? "a rung breaks" : `${n} rungs break`))(breaksOf(f, breaks))}.`) : ""}${owes === 0 ? "" : ` Next turn ${who} can carry ${Math.max(0, full - owes)}.`}` });
