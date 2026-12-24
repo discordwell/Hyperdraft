@@ -343,18 +343,18 @@ between the two on Hard, and a little over the second on Regular; it was not cou
 - Block is worth nothing here but for riding on: the decks that pay the Wagon least pay the Clock most.
 
 ## The Giant at the Gate (`a1-giant`, the third boss of Act 1): built
-> **One hammer if you land, one if you ride on. The one that hits gets heavier.**
+> **The left hammer hits if you land, the right one if you ride on. The one that hits gains 8, the other loses 8.**
 - **On the stage, before a card:** the only way out of the city, and a man of the gate's own stones sat in it, the
   portcullis on his back and battlements on his shoulders. He holds a hammer up on either side with a number on each: the
   left one on the side of LAND, the right one on the side of RIDE ON. Between his feet is the light at the far end of the way
   out (`skin/giant.ts`; the square is the Town Clock's own, `skin/spots/gate-clock.ts`, with the gate nearer to her).
 - **The rule** (`HAMMERS`): both hammers begin at 8 (4 on Regular), and that is the least either ever is. As her turn ends he
   hits her once: with the left one if it ended on a landing, with the right one if she rode on, with an empty line too. The
-  one that hit is 8 heavier from then on and the other 8 lighter (4 and 4 on Regular). Block stops it. He doesn't close in: what
-  riding costs here is the hammer. A landing her turn goes on after is no end of it. A turn he loses changes neither.
+  one that hit is 8 heavier from then on and the other 8 lighter (4 and 4 on Regular). Block stops it. He doesn't close in before turn 10,
+  when everybody does: what riding costs here is the hammer. A landing her turn goes on after is no end of it. A turn he loses changes neither.
 - **It asks, each turn, for a price:** the ride she wants for a longer line is 8, 16, 24, 32, and while she takes it the other
   hammer waits at 8 for the landing. Landing every turn is as dear. So one end or the other is cheap now, and what she
-  takes now is dear the next time; whoever takes them in turn is never hit for more than 16.
+  takes now is dear the next time; whoever takes them in turn, a ride and a landing, is hit for 8 every time.
 - **What she sees as she plays:** the hammer of the end she points at goes up over him and its number lights, and the other
   sinks; neither goes up for a landing that fells him. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
   is, the larger is its head.

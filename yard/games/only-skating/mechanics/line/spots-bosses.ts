@@ -11,6 +11,7 @@ import { KINDS, LINE_EV } from "../types.ts";
 import { DEEP_POOL } from "./deep-pool.ts";
 import { landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
+import { LINE_TUNING } from "./tuning.ts";
 import type { Falls, SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
 import { acts, costs, figure, goes, heHitsHer, isHard, kindOf, moved, placeCostsHer, placeHits, placeHitsPastBlock, showing, stepsIn, strikes, wordsOnly } from "./spot-verbs.ts";
 
@@ -368,13 +369,14 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   },
   // The only way out of the city goes between his feet. He has a hammer for whoever stops and one for whoever doesn't.
   "a1-giant": {
-    says: "One hammer if you land, one if you ride on. The one that hits gets heavier.",
-    rule: (hard) => `As your turn ends he hits you once: with the left hammer if you landed, with the right one if you rode on. Each starts at ${HAMMERS.least[+hard]}. The one that hit is ${HAMMERS.by[+hard]} heavier from then on and the other ${HAMMERS.by[+hard]} lighter, but never less than ${HAMMERS.least[+hard]}. Block stops it. He doesn't close in.`,
-    more: (hard) => `The one that hits gets ${HAMMERS.by[+hard]} heavier and the other ${HAMMERS.by[+hard]} lighter, but never less than ${HAMMERS.least[+hard]}. Block stops it, and he doesn't close in.`,
+    // Which hammer is for which end, and both halves of what a hit does: somebody new found either only by pointing (2026-12-24).
+    says: (hard) => `Left hits if you land, right if you ride. It gains ${HAMMERS.by[+hard]}, the other loses ${HAMMERS.by[+hard]}.`,
+    rule: (hard) => `As your turn ends he hits you once: with the left hammer if you landed, with the right one if you rode on. Each starts at ${HAMMERS.least[+hard]}. The one that hit is ${HAMMERS.by[+hard]} heavier from then on and the other ${HAMMERS.by[+hard]} lighter, but never less than ${HAMMERS.least[+hard]}. Only how your turn ends counts, not a landing in the middle of it. Block stops the hammer. He doesn't close in before turn ${LINE_TUNING.closing.enough}; from then on he does every turn, landed or not, and Block doesn't stop that.`,
+    more: (hard) => `Neither goes below ${HAMMERS.least[+hard]}, and Block stops them. He doesn't close in before turn ${LINE_TUNING.closing.enough}; from then on he does every turn, and Block doesn't stop that.`,
     name: "Two Hammers",
     thing: "hammers",
     // What each takes now stands on the hammer itself, and on the button it is for: here is only how it goes on.
-    sign: (h) => figure(null, [{ does: "heavier", n: `+${HAMMERS.by[+h]}` }]),
+    sign: (h) => figure(null, [{ does: "heavier", n: `+${HAMMERS.by[+h]}` }, { does: "lighter", n: `\u2212${HAMMERS.by[+h]}` }]),
     pays: [],
     place: true,
     allFight: true,

@@ -653,7 +653,7 @@ export const GLYPHS = [
   // a hit that takes coin too, and one for every trick she played
   "hit_coin", "penance",
   // what a place's rule does, on its sign (spot-sign.tsx): he doesn't hit her, it hits them, the fight is over, nobody else comes, no trick goes here
-  "spares", "strikes", "over", "nobody", "no-trick", "heavier",
+  "spares", "strikes", "over", "nobody", "no-trick", "heavier", "lighter",
   // the line that cannot land yet
   "no-land", "no-ride",
   // the map: each kind of stop, and each spot's shape
