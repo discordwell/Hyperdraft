@@ -99,3 +99,14 @@ def test_a_face_down_monster_says_what_it_strikes_for_once_it_is_up():
     assert "turned_up" not in before["their Luster Dragon"]
     s.do("flip", lady)
     assert before[lady]["turned_up"] == GAME.board(DuelGame(s.d), SEATS[0])["cards"][lady]["atk"] > CARDS[lady].atk
+
+
+def test_what_still_lies_face_down_is_seen_when_the_match_is_over():
+    s = Scene(mine=["Blue-Eyes White Dragon"], theirs=["Sangan", "Spirit Reaper/set"], their_backs=["Mirror Force"], their_hand=["Kuriboh"], life=(8000, 100))
+    lie = ["their Spirit Reaper", "their Mirror Force"]
+    game = DuelGame(s.d)
+    names = lambda board: [board["cards"][c]["name"] for c in lie]
+    assert names(GAME.board(game, SEATS[0])) == ["Face-down monster", "Face-down card"]
+    end = GAME.at_end(game, SEATS[0])
+    assert names(end) == ["Spirit Reaper", "Mirror Force"] and all(end["cards"][c]["down"] for c in lie)
+    assert end["foe"]["hand"] == [] and names(GAME.board(game, SEATS[0])) == ["Face-down monster", "Face-down card"]

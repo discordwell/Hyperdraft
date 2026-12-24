@@ -180,24 +180,25 @@ function bared(body: HTMLElement, s: number, ms: number, unknown: boolean) {
 }
 
 /** It is turned: a face-down stone over its edge, one that stands to the other stance half round; and it comes down as it is. A spell or trap is
- *  `set` until it is `up`; undefined: it is not seen here. */
+ *  `set` until it is `up`; undefined: it is not seen here. When the match is over, what of theirs still lies face-down turns over too. */
 function useTurned(id: string, own: RefObject<HTMLElement>, card: Card | undefined, stands: 'atk' | 'def' | 'set' | 'up' | undefined) {
   const { s } = useCourt(), { table } = usePlay<DuelBoard>(), was = useRef(stands), hid = useRef(!!card?.hidden), beat = table.beat as { what?: string; on?: string[] } | null;
   useLayoutEffect(() => {
     const from = was.current, unknown = hid.current, body = own.current;
     was.current = stands;
-    if (!from || !stands || from === stands || !body || still() || typeof body.animate !== 'function') return;
+    const shows = from === 'set' && stands === 'set' && unknown && !card?.hidden && !!table.over;
+    if (!from || !stands || (from === stands && !shows) || !body || still() || typeof body.animate !== 'function') return;
     if (beat?.what === 'bare' && beat.on?.includes(id)) return bared(body, s, table.beatMs, unknown);
     const over = from === 'set' || stands === 'set', air = `0 ${(-24 * s).toFixed(1)}px`, weight = heavy(card);
     body.animate(over ? [
       { scale: '1 1', translate: '0 0', easing: 'cubic-bezier(.3, .4, .6, 1)' }, { scale: '.05 1.04', translate: air, offset: 0.45, easing: 'cubic-bezier(.4, 0, .9, .6)' }, { scale: '1 1', translate: '0 0' },
     ] : [{ rotate: '-32deg', translate: '0 0', scale: '.94', easing: 'cubic-bezier(.2, .7, .4, 1)' }, { rotate: '-8deg', translate: air, scale: '1.02', offset: 0.55, easing: 'cubic-bezier(.4, 0, .9, .6)' }, { rotate: '0deg', translate: '0 0', scale: '1' }], { duration: TURNS });
-    if (over && stands !== 'set') backOf(body, TURNS, 0.44);
+    if (over && (stands !== 'set' || shows)) backOf(body, TURNS, 0.44);
     setTimeout(() => {
       dust(footOf(body.parentElement), weight * 0.8);
       jolt([0, 1], weight * 5);
     }, TURNS - 8);
-  }, [stands]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [stands, card?.hidden]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { hid.current = !!card?.hidden; });
 }
 
@@ -276,7 +277,7 @@ function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefi
 }
 
 function Monster({ id, side, slot, row, ghost, fight, lift }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean; fight: Fight | null; lift?: Lifted }) {
-  const court = useCourt(), { board, lands } = usePlay<DuelBoard>(), card = useCard(id, ghost), stopped = useStopped().includes(id), costs = useEnds(ghost ? card?.stands ?? null : null);
+  const court = useCourt(), { board, lands, table } = usePlay<DuelBoard>(), card = useCard(id, ghost), stopped = useStopped().includes(id), costs = useEnds(ghost ? card?.stands ?? null : null);
   const high = useArrival(typeof card?.atk === 'number' ? card.atk : 0, null, lands === null || ghost ? null : lift?.late ?? 0).now; // as high as it is strong, and it grows as the light gets there
   const block = court.monster(side, slot, row, card?.stands ?? 'atk', high), s = useSolid(block);
   const { own, held, goes } = useCarry(id, block, side, ghost ? null : fight, ghost), ownWay = useLanding(id, own, card, ghost, block);
@@ -293,7 +294,7 @@ function Monster({ id, side, slot, row, ghost, fight, lift }: { id: string; side
       data-done={done ? '' : undefined} data-own-way={ownWay ? '' : undefined} data-works={!ghost && worksThere(board, id) ? '' : undefined}
     >
       <div ref={own} className="yg-body" data-held={held ? '' : undefined} data-goes={goes ? '' : undefined}>
-        <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={down} />{!ghost && <Breaks id={id} />}</Stone>
+        <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={down && !(side === 'foe' && table.over)} />{!ghost && <Breaks id={id} />}</Stone>
         <span className="yg-edge">
           <Strength id={id} card={card} late={lift?.late} reached={typeof card.atk === 'number' ? high : undefined} />
           {costs || stopped ? <Chip className="yg-ends" say={costs ?? 'After that it cannot attack any more this turn.'}><Sign name="ended" /></Chip> : waits && <Chip className="yg-sleeps"><Sign name="waits" /></Chip>}
@@ -319,7 +320,7 @@ export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side
     >
       <i className="yg-glim" />
       <div ref={own} className="yg-body">
-        <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={!up} />{!ghost && <Breaks id={id} />}</Stone>
+        <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={!up && !(side === 'foe' && table.over)} />{!ghost && <Breaks id={id} />}</Stone>
         <span className="yg-edge">
           {costs && <Chip className="yg-ends" say={costs}><Sign name="ended" /></Chip>}
           {!up && !live && <Chip className="yg-sleeps"><Sign name="waits" /></Chip>}

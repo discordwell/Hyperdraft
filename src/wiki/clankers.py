@@ -151,7 +151,7 @@ MANUAL = (
         ("How do I draw more cards?", "When your turn begins your hand fills up to {HAND}. So the more you play, the more you draw.",
          "how do i draw more", "how do i draw cards", "get more cards", "my hand is empty"),
         ("What does the second player get for it?", "One more compute in each of the first two turns.",
-         "does the second player get anything", "is it bad to go second"),
+         "does the second player get anything"),
     ), "test_a_turn_as_the_wiki_tells_it"),
     ("drones", "Drones", (
         "A drone is a part that can also be built alone, for {ALONE} more. Alone it is a small robot, and may attack at once.",
