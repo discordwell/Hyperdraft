@@ -25,7 +25,7 @@ import { PRESS } from "../fight/times.ts";
 import { Grand } from "./building.tsx";
 import type { Flies, Flown, Shape } from "./engine.ts";
 import { engine } from "./engine.ts";
-import { Front, type Item, cutOf } from "./front.tsx";
+import { Front, type Item, type On, cutOf } from "./front.tsx";
 import { Key } from "./key.tsx";
 import { PHONE_BAR } from "./phone.ts";
 import { HUE, INK } from "./skin.tsx";
@@ -44,6 +44,8 @@ export function faceOf(id: string, level: number, uid = 0): CardFace {
   const kind = c.cost === null ? "burden" : c.aims === "foe" ? "strike" : c.aims === "place" ? "move" : "trick";
   return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0 };
 }
+/** A card's name where it is said without the card: a tuned one has its + there too (key.tsx has the owner's words). */
+export const nameOf = (id: string, level: number): string => `${words.name(id)}${"+".repeat(level)}`;
 export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: words.name(id), text: words.artifactWords(id) });
 
 /** The floor the two stand on. */
@@ -260,11 +262,19 @@ export const Price = (props: { readonly n: number; readonly sale?: boolean; read
   <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--pid-price, 20px)", lineHeight: 1, color: INK.lacquer, whiteSpace: "nowrap" }}><Glyph name="gold" size={useForm() === "phone" ? 14 : 20} />{props.sale === true && <s style={{ opacity: 0.6, fontWeight: 400 }}>{Math.round(props.n / HALF)}</s>}{props.n}{props.late === true ? `, ${LIP.late}` : ""}</span>
 );
 
+/** What a key that has a card on it does. */
+const GETS = { reward: "Take", shop: "Buy" } as const;
+type Offered = { readonly at: string; readonly id: string; readonly level: number; readonly uid: number; readonly zone: keyof typeof GETS; readonly says?: ReactNode; readonly shut?: string | undefined; readonly gone?: boolean };
+/** Pointed at, it says the card's name as it stands on it, a tuned one's with its +. */
+function Gets({ p, on, held }: { readonly p: Offered; readonly on: On; readonly held: ReactNode }) {
+  const says = `${GETS[p.zone]} ${nameOf(p.id, p.level)}`, tip = useTip({ title: says, line: "" });
+  return <ActionButton actionKey={p.at} reason={p.shut} {...(p.shut === undefined ? { tip, label: says } : {})} attrs={{ "data-at": p.at }} {...on}>{held}</ActionButton>;
+}
 /** A card among the keys: as wide as two of them and risen over them. */
-export const cardKey = (p: { readonly at: string; readonly id: string; readonly level: number; readonly uid: number; readonly zone: string; readonly says?: ReactNode; readonly shut?: string | undefined; readonly gone?: boolean }): Item => ({
+export const cardKey = (p: Offered): Item => ({
   id: p.at, span: 2, gone: p.gone === true, down: p.shut !== undefined,
   card: ({ w, h }, front) => <Key face={faceOf(p.id, p.level, p.uid)} w={w} h={h} zone={p.zone} playable={p.shut === undefined} front={{ h: front, says: p.says }} tips />,
-  button: (on, held) => <ActionButton key={p.at} actionKey={p.at} reason={p.shut} attrs={{ "data-at": p.at }} {...on}>{held}</ActionButton>,
+  button: (on, held) => <Gets key={p.at} p={p} on={on} held={held} />,
 });
 
 /** Whose end a thing weighs on, by what it says of itself. */
@@ -312,11 +322,11 @@ export function Pile(props: { readonly cards: readonly { readonly id: string; re
   // As many beside each other as the drawer (the shell's `drawerWidth`) holds.
   const room = Math.max(360, (useDesignBox()?.size.w ?? 0) * 0.64) - 32, row = Math.floor((room + 8) / 130), wide = phone ? Math.floor((room + 8) / row) - 8 : 172;
   for (const c of props.cards) many.set(`${c.id}:${c.level}`, (many.get(`${c.id}:${c.level}`) ?? 0) + 1);
-  const each = [...many].map(([k, n]) => ({ face: faceOf(k.split(":")[0]!, Number(k.split(":")[1])), n })).sort((a, b) => a.face.title.localeCompare(b.face.title));
+  const each = [...many].map(([k, n]) => ({ face: faceOf(k.split(":")[0]!, Number(k.split(":")[1])), n })).sort((a, b) => a.face.title.localeCompare(b.face.title) || a.face.tier! - b.face.tier!);
   return (
     <div className="row" data-zone={props.zone} style={{ gap: 8, marginTop: 8 }}>
       {each.map(({ face, n }) => (
-        <Copies key={face.title} n={n}><Key face={face} w={wide} h={phone ? 212 : 330} zone={props.zone} tips /></Copies>
+        <Copies key={`${face.id}:${face.tier}`} n={n}><Key face={face} w={wide} h={phone ? 212 : 330} zone={props.zone} tips /></Copies>
       ))}
     </div>
   );
