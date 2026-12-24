@@ -32,7 +32,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Ask the wiki why a minion cannot attack now', at: '2026-12-24T16:51:38Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'The biggest creatures land alone, then their power spreads', at: '2026-12-24T16:52:00Z' } },
+    news: { said: 'The strongest creatures stand in front', at: '2026-12-24T17:26:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'The biggest creatures land hard enough to rattle the glasses', at: '2026-12-24T16:52:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',

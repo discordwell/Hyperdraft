@@ -184,10 +184,10 @@
 .ty-face .mx-cost { position: absolute; left: -3cqw; top: -4.4cqw; gap: .6cqw; font-size: 16.5cqw; } .ty-face .mx-pip { box-shadow: 0 0 0 1.2cqw #21172a, 0 1.5cqw 2cqw #0d061399; font-family: Grenze, serif; }
 /* What else it can be cast for: under its cost, and with a moon where it then leaves at end of turn. */
 .ty-also { position: absolute; left: -3cqw; top: 18.5cqw; display: flex; align-items: center; gap: .6cqw; font-size: 13cqw; } .ty-also[data-paid] { top: -4.4cqw; font-size: 16.5cqw; }
-.ty-face .ty-also .mx-cost { position: static; font-size: inherit; } .ty-also > .mx-pip { background: #21172a; color: #ffdf8d; } .ty-also em { padding: 0 2.5cqw; border-radius: 99px; background: #21172a; color: #f3e8cc; font: 700 10cqw/1.35 Grenze, serif; }
+.ty-face .ty-also .mx-cost { position: static; font-size: inherit; } .ty-also > .mx-pip { background: #21172a; color: #ffdf8d; } .ty-also em { padding: 0 2.5cqw; border-radius: 99px; background: #21172a; color: #f3e8cc; font: 700 max(12px, 10cqw)/1.35 Grenze, serif; }
 .ty-face .ty-changed .mx-pip { box-shadow: 0 0 0 1.2cqw #21172a, 0 0 0 2.8cqw #ffdf8d; }
 .ty-name { position: absolute; left: 2.5cqw; right: 2.5cqw; bottom: 2cqw; height: 25cqw; display: grid; place-items: center; text-align: center; text-wrap: balance; font-weight: 700; font-size: 13cqw; line-height: .95; }
-.ty-name[data-long='1'] { font-size: 11.8cqw; } .ty-name[data-long='2'] { font-size: 10.4cqw; }
+.ty-name[data-long='1'] { font-size: 11.8cqw; } .ty-name[data-long='2'] { font-size: 10.4cqw; } .t-choice-one .ty-name { font-size: max(12px, 13cqw); } .t-choice-one .ty-name[data-long='1'] { font-size: max(12px, 11.8cqw); } .t-choice-one .ty-name[data-long='2'] { font-size: max(12px, 10.4cqw); }
 .ty-face .ty-pt { position: absolute; left: -3cqw; bottom: 26cqw; min-width: 41cqw; height: 23cqw; padding: 0 5cqw; font-size: 20cqw; box-shadow: 0 0 0 1.2cqw #21172a, inset 0 0 0 1.2cqw #f3e8cc, inset 0 0 0 2cqw #b99a63; background: #f3e8cc; color: #21172a; }
 /* What it can do, as the signs say it on the table: over its numbers, at the edge that the next card in a hand leaves in view. */
 .ty-keys { position: absolute; left: -3cqw; bottom: 52cqw; display: flex; flex-direction: column-reverse; gap: 2.4cqw; } .ty-keys i { display: grid; place-items: center; width: 17cqw; height: 17cqw; border-radius: 50%; background: #21172a; color: #f3e8cc; box-shadow: 0 0 0 1.2cqw #dcb25c; } .ty-keys svg { width: 70%; height: 70%; }
