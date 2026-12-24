@@ -17,7 +17,7 @@ import { wiki } from "./store.ts";
 export const WIKI_KEY = "W";
 const isKey = (key: string): boolean => key.toUpperCase() === WIKI_KEY || key === "?";
 
-/** From here on, ms, the key is held: letting it go shuts the wiki again. */
+/** Held this long, ms, with the wiki in sight: letting the key go shuts it again. */
 export const GLANCE_MS = 380;
 
 let looking = false;
@@ -42,10 +42,12 @@ export function wikiTakes<G extends GameShape>(store: Store<G>, e: KeyPress & { 
   if (store.game.wiki?.frame === undefined || !isKey(e.key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented === true || typing(e.target)) return false;
   if (drags.get() !== null && drags.get()!.carried !== true) return false;
   e.preventDefault();
-  const since = performance.now();
   looking = true;
   wiki.open(pointedAt());
   const opened = wiki.get();
+  // Not in sight before the page is drawn again.
+  let seen = Infinity;
+  requestAnimationFrame(() => (seen = performance.now()));
   const over = (): void => {
     looking = false;
     removeEventListener("keyup", up);
@@ -54,9 +56,9 @@ export function wikiTakes<G extends GameShape>(store: Store<G>, e: KeyPress & { 
   const up = (u: KeyboardEvent): void => {
     if (e.code !== undefined && u.code !== "" ? u.code !== e.code : !isKey(u.key)) return;
     over();
-    // How long the finger was down, and no longer than the wiki has been open. Regression (2026-12-24): only the second was
-    // asked, so on a page that took 380 ms to open the wiki a tap shut it again before it was seen.
-    const held = Math.min(performance.now() - since, u.timeStamp - (e.timeStamp ?? since));
+    // Regression (2026-12-24): the key was held from the moment it was read, so on a page that took 380 ms to draw the
+    // wiki a tap shut it again before it was seen.
+    const held = Math.min(u.timeStamp - (e.timeStamp ?? 0), performance.now() - seen);
     // Whoever has gone on to another page meanwhile is reading.
     if (held >= GLANCE_MS && wiki.get() === opened) wiki.close();
     else wiki.types();
