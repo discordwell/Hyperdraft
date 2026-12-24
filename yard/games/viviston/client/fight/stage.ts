@@ -2412,10 +2412,10 @@ export class Stage {
     const p = this.frontOf(rib), z = this.z; [...new Set(all.map((q) => q.says))].forEach((text, i) => this.add({ k: "say", x: p.x, y: p.y - (66 + 24 * i) * z, text, color: GAINS.words, from: this.now, life: 1.6 }));
     this.voice({ t: "gains", id });
   }
-  /** A hand squeezes a ship with what stands on both sides of it: that comes at it as jaws do, and goes back (asked for so, 2026-12-24). */
-  jaws(hand: string, n: number): void {
-    const v = this.view as Fight, a = handOf(v, hand), f = foeOf(v, a?.on ?? null); if (this.o.calm || a === undefined || f === undefined || a.card !== "cargoVise" || /* a squeeze besides, without them */ n <= (a.grip ?? 0)) return;
-    const to = this.p(f.id); for (const q of [...v.things, ...v.foes]) { const it = this.pos.get(q.id); if (q.rib === null || f.rib === null || Math.abs(q.rib - f.rib) !== 1 || it === undefined) continue; it.vx += 9 * (to.x - it.x); this.add({ k: "bits", x: (to.x + it.x) / 2, y: to.y, n: 8, color: PLATE, from: this.now, life: 0.7, seed: this.now * 5 + it.x }); }
+  /** What a hand squeezes with besides its own grip: what stands on both sides of the ship comes at it as jaws do, the ship buckles, and they go back (asked for so, 2026-12-24). */
+  jaws(hand: string): void {
+    const v = this.view as Fight, a = handOf(v, hand), f = foeOf(v, a?.on ?? null); if (this.o.calm || a === undefined || f === undefined || a.card !== "cargoVise") return;
+    const to = this.p(f.id); for (const q of [...v.things, ...v.foes]) { const it = this.pos.get(q.id); if (q.rib === null || f.rib === null || Math.abs(q.rib - f.rib) !== 1 || it === undefined) continue; it.vx += 13 * (to.x - it.x); this.shake(f.id, 1); this.add({ k: "bits", x: (to.x + it.x) / 2, y: to.y, n: 8, color: PLATE, from: this.now, life: 0.7, seed: this.now * 5 + it.x }); }
   }
   /** It has taken its part of the hull, which stands at that hand, and in `secs` it is at the ship, one with the others'. No hand's: it comes out of the ship itself. */
   takesPart(id: string, hand: string | null, n: number, secs: number): void {
