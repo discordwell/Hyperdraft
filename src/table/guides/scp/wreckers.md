@@ -4,7 +4,7 @@ Every door you break first in a turn is gone for good. Make them close doors, br
 
 ## First cards
 
-Good: the Broken Auction, the Quiet Motorcade, the Anomalous Embassy. The Defector in Blue is dear and weak for a first turn, the Leaked Photograph has little to show yet.
+Good: the Broken Auction, the Quiet Motorcade, the Anomalous Embassy. The Leaked Photograph has little to show yet.
 
 ## Lines
 
