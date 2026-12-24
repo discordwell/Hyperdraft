@@ -41,7 +41,6 @@ import { movesOf, watchHand } from "./ui/hand/moves.ts";
 import { sendHome, turnBackMs, undoneMs } from "./ui/hand/undone.ts";
 import { countsOf } from "./ui/count.ts";
 import { watchNumbers } from "./ui/numbers.ts";
-import { tapEach } from "./ui/each-finger.ts";
 import { keepClicks } from "./ui/kept-click.ts";
 import { keepPresses } from "./ui/kept-press.ts";
 import { watchPressed } from "./ui/pressed.ts";
@@ -267,8 +266,6 @@ watchHand(root, {
 watchNumbers(root, {
   counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt, tooSlow: tooSlowFor })),
 });
-// First of all that hears a press on the window: a tap whose click is late is given it before.
-tapEach();
 keepClicks();
 keepPresses(store);
 watchPressed(() => store.atWork());

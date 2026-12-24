@@ -53,9 +53,6 @@ the wiki" (LN537).
   quick player's second press (`src/ui/kept-press.ts`). Not where the page turned by itself, where it is the second of
   two quick ones, or where it came down on another control of the page that goes. `settleMs` holds for it as for any press.
   UNDO takes one there whatever turned the page and whatever the next one begins with, if it can take that back.
-- **Two fingers' taps** are a click each, as each lifts, though both lay on the glass together, and a tap comes before the next
-  finger's press however late a busy page hears its click (`src/ui/each-finger.ts`): a game does nothing for it. A finger
-  that moves, or is held as long as words take to open, taps nothing.
 - **What a page's words are**: read, never selected, but in a field and, by mouse, in the rules. No finger calls up the
   browser's menu but in a field, and a finger scrolls only a list that has more than it shows (`src/theme/touch.ts`).
 - **A list that a press opens, where one press takes something**: `useOpenedByPress()` in it (`src/ui/click.ts`), or the second
