@@ -129,6 +129,8 @@ describe("the one sign of a foe's rule", () => {
       const on = (s: DelveState) => { const plate = plateOf(page(s, size), uid); return [...plate.matchAll(/data-(?:rule|sign)="([^"]*)"/g)].map((m) => [m[1], />(\d\/\d)</.exec(plate.slice(m.index))?.[1]]); };
       expect(on(bare), `${size.w}`).toEqual([["noise", "1/3"]]);
       expect(on(lay(bare, fold!, 1)), `${size.w}`).toEqual([["stirs", "2/3"]]);
+      // Its glyph is rose, and so is the ground of a sign.
+      expect(plateOf(page(lay(bare, fold!, 1), size), uid), `${size.w}`).toMatch(/data-sign="stirs"[^>]*--noise-ink:currentColor/);
       expect(on(lay(bare, pick!, 3)), `${size.w}`).toEqual([["stirs", "3/3"]]);
       // A hit wakes him whatever he has heard, and what he heard is said no more: he stood up through his whole blow with "1/3" on him.
       expect(on(lay(bare, pick!, 1)), `${size.w}`).toEqual([["wakes", undefined]]);
