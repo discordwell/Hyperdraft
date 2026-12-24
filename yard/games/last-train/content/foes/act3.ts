@@ -108,7 +108,7 @@ export const ACT3_FOES = {
   // grown: 185; 18, 15, 25
   trestle_foreman: {
     name: "The Foreman", role: "elite", hp: 260, data: { at: "ahead" },
-    cycle: [move("Charge the Sawhorse", "club", [hit(19)], 3), move("Measure Twice", "club", [drag(1), hit(14)], 3), move("Cut Once", "knife", [hit(25)], 3)],
+    cycle: [move("Rough Cut", "club", [hit(19)], 3), move("Measure Twice", "club", [drag(1), hit(14)], 3), move("Cut Once", "knife", [hit(25)], 3)],
   },
   // The two move together, so a Highball every other turn is enough to keep the back carriage. grown: 80; 9
   sawyer: {
