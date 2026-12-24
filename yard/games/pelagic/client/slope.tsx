@@ -275,7 +275,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
         )}
         <div data-wipe="" style={{ position: "absolute", inset: 0 }}>
           <div style={{ position: "absolute", inset: 0 }}>
-            <SeaMap map={map} act={act} chart={chart} open={open} next={next} alive={alive} her={her} pointed={pointed} pressed={pressed} lit={lit} dark={ended !== undefined} />
+            <SeaMap map={map} act={act} foot={props.foot} chart={chart} open={open} next={next} alive={alive} her={her} pointed={pointed} pressed={pressed} lit={lit} dark={ended !== undefined} />
           </div>
         </div>
         {ended === undefined && <SeaKey map={map} act={act} across={scrolls ? 6 : 2} style={scrolls ? { left: 0, right: 0, top: h, height: KEY_H - 8, justifyContent: "center" } : { right: 24, top: cornerRoom(false).foot + 12 }} />}

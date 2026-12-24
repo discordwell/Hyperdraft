@@ -11,10 +11,13 @@ import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/gam
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { HUNTER_SPECS } from "../content/foes.ts";
 import { game } from "../content/index.ts";
-import { FIGHTS, LAST_ACT } from "../content/keys.ts";
+import { fightId } from "../content/fights.ts";
+import { FIGHTS, LAST_ACT, STOP, hunterOf } from "../content/keys.ts";
+import { idOf } from "../mechanics/fall/data.ts";
+import { UNKNOWNS } from "../wiki/unknowns.ts";
 import { mapWithBehind } from "./behind.ts";
-import type { GlyphName, Model, Shape, Stop, StopKind } from "./shape.tsx";
-import { STOP_KINDS, pageObs } from "./shape.tsx";
+import type { GlyphName, Model, PgObs, Shape, Stop, StopKind } from "./shape.tsx";
+import { STOP_KINDS, THING, pageObs } from "./shape.tsx";
 
 const KINDS: ReadonlySet<string> = new Set(STOP_KINDS);
 const isStopKind = (k: string): k is StopKind => KINDS.has(k);
@@ -47,7 +50,7 @@ export function layerOf(m: Pick<Model, "obs" | "shown" | "legal">): RunLayer<Sto
       const place = stopOf(s);
       return key === undefined || place === null ? [] : [{ key, place }];
     }),
-    map: mapWithBehind(game, withCarmine(map, o.foot), o),
+    map: mapWithBehind(game, withUnknowns(withCarmine(map, o.foot), o.unknownsMet), o),
   };
 }
 
@@ -57,6 +60,24 @@ function withCarmine(map: MapView, foot: string): MapView {
   const spec = hunt?.act === LAST_ACT ? HUNTER_SPECS[hunt.key] : undefined;
   return spec?.own === undefined ? map : { ...map, stops: map.stops.map((s) => (s.kind === LAST_STOP ? { ...s, name: spec.name, says: spec.own!.says.replace(/\.$/, "") } : s)) };
 }
+
+/** An Unknown she has come to has its name from then on; one ahead is hidden. */
+const withUnknowns = (map: MapView, met: PgObs["unknownsMet"]): MapView => ({
+  ...map,
+  stops: map.stops.map((s) => {
+    const unknown = UNKNOWNS.find((u) => u.id === met[s.id]);
+    return unknown === undefined ? s : { ...s, name: unknown.name };
+  }),
+});
+
+/** Who each stop with a name is, by its stop, and the page in RULES that name leads to. */
+export const whoAt = (map: MapFacts, act: number, foot: string): Readonly<Record<string, { readonly name: string; readonly page: string }>> =>
+  Object.fromEntries(map.stops.flatMap(({ id, kind, name }) => {
+    const hunt = kind === LAST_STOP ? foot : FIGHTS.find((f) => f.act === act && game.content.cases[fightId(f.key)]?.name === name)?.key;
+    const unknown = UNKNOWNS.find((u) => u.name === name)?.id;
+    const page = kind === STOP.unknown ? unknown && THING.rule(unknown) : hunt && THING.foe(idOf(hunterOf(hunt)));
+    return name === undefined || !page ? [] : [[id, { name, page }]];
+  }));
 
 /** The mark each kind of stop draws (shape.tsx GLYPHS: `stop-<kind>`), one mark a kind wherever it shows (LN2088). */
 export const stopGlyph = (kind: StopKind): GlyphName => `stop-${kind}`;
