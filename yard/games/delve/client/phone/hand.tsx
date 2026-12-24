@@ -14,6 +14,7 @@ import type { TipExtra, TipWords } from "../../../../packages/shell/src/ui/Tip.t
 import { TIP_PRESS_MS, TIP_SLOP, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
+import { useFlying } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
 import { CardOf } from "../../../../packages/shell/src/ui/card/page.tsx";
 import { arrivedStyle, useArrived } from "../../../../packages/shell/src/ui/presence.ts";
@@ -69,7 +70,7 @@ function Tab(props: { readonly onPress: (e: PointerEvent<HTMLDivElement>) => voi
   const unheld = useRef(() => {});
   useEffect(() => () => unheld.current(), []);
   const { item, r } = props;
-  const moves = useMoves();
+  const moves = useMoves(), flying = useFlying(item.uid);
   // One that works from the hand is lit, though no block takes it.
   const pale = !item.can && item.order === null;
   // What it does first, under its name.
@@ -93,6 +94,8 @@ function Tab(props: { readonly onPress: (e: PointerEvent<HTMLDivElement>) => voi
     pointerEvents: "auto",
     ...cardFrame(item.tier),
     ...(item.more === true && moves ? { animation: MORE_COMES } : {}),
+    // Its place is empty till it has flown there.
+    ...(flying ? { visibility: "hidden" } : {}),
   };
   return (
     <div
@@ -105,6 +108,7 @@ function Tab(props: { readonly onPress: (e: PointerEvent<HTMLDivElement>) => voi
       data-card-uid={item.uid}
       data-card-zone={ZONE.hand}
       data-tab=""
+      data-flying={flying ? "" : undefined}
       data-pale={pale ? "" : undefined}
       data-tier={item.faced.face.tier}
       // With words open, a press on it closes them and is its own press too. Regression (a fight by finger, 2026-12-23): once
