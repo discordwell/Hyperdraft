@@ -90,15 +90,26 @@ const THINGS: Readonly<Record<string, (m: Model, b: Add) => void>> = {
   },
 };
 
+/** Where a thing is drawn under `SMALL` px, a group shows its front one alone (as asked, 2026-12-24): the slate the pick, the shelf the bell. */
+export const SMALL = 40;
+const SMALLER: Readonly<Record<string, (b: Add) => void>> = {
+  words: (b) => {
+    b(I.wood, -2, -2, 0, 28, 26, 4, "grain"); b(I.slateDeep, 0, 0, -1, 24, 22, 2, "bed");
+    b(I.oak, 3, -8, 2, 4, 7, 4, "grain"); b(I.oak, 17, -8, 2, 4, 7, 4, "grain");
+    drawn(b, I.hit, 3, 2, -2, 2, PICK, 1);
+  },
+};
+
 /** What stands on the shelf of the keepsakes, and where: its left end and its foot. */
 const SHELVED = [["ropebell", 3, 15], ["glowglass", 27, 11], ["coin", 46, 6]] as const;
 
-/** The thing of a section, or null for one that has none. */
-export const sectionThing = cached(16, (section: string): Raster | null => {
-  const build = THINGS[section];
+const made = cached(16, (key: string): Raster | null => {
+  const [section, small] = key.split(" ") as [string, string?], build = THINGS[section];
   if (build === undefined) return null;
-  const m = new Model();
-  build(m, m.add.bind(m));
+  if (small !== undefined && section === "relics") return keepsake(SHELVED[0][0]);
+  const m = new Model(), front = small === undefined ? undefined : SMALLER[section];
+  if (front === undefined) build(m, m.add.bind(m));
+  else front(m.add.bind(m));
   const r = m.project();
   if (section !== "relics") return r;
   const all = new Raster(r.w, r.h + 26);
@@ -107,5 +118,8 @@ export const sectionThing = cached(16, (section: string): Raster | null => {
   for (const [id, x, y] of SHELVED) { const pic = keepsake(id); if (pic !== null) stamp(pic, x, y); }
   return all;
 });
+
+/** The thing of a section, or the front one of a group (`small`); null for a section that has none. */
+export const sectionThing = (section: string, small = false): Raster | null => made(small ? `${section} small` : section);
 
 export const SECTION_THINGS = Object.keys(THINGS);
