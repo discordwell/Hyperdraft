@@ -323,6 +323,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   bleeds?(c: C, a: W, n: N, b: number, rib: number): number;
   /** What comes off a wound. For a part: a wound it holds. `by`: "hands" for the squeeze, "part" for anybody's words. */
   closes?(c: C, a: W, n: N, x: number, rib: number, by: "hands" | "part"): number;
+  /** A blunt blow of `x` has got through to her: so much of a wound opens there in its place, and it takes no blood. The first hand that answers more than 0 does it, so two of them do it once. Asked for the page as well: it changes nothing (`bruised` acts). */
+  bruises?(c: C, a: Hand, n: N, x: number, rib: number, by: string): number;
   /** What a hit that reaches her opens. */
   wounds?(c: C, a: W, n: N, x: number, rib: number, by: string): number;
   /** Grip it loses at the end of the turn: 1, or 0 while a hand holds it. Less than 0: it gains. */
@@ -421,6 +423,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   /** Any wound closed. `held`: a hand was on it. */
   anyClosed?(c: C, a: W, n: N, rib: number, was: number, held: boolean): void;
   wounded?(c: C, a: W, n: N, rib: number, x: number, by: string): void;
+  /** It has made a wound of `x` of a blunt blow (`bruises`), and that wound is open. */
+  bruised?(c: C, a: Hand, n: N, x: number, rib: number, by: string): void;
   /** Her wounds got smaller by `x` this turn, by hands and by parts: once, after the squeeze and before they bleed. */
   mended?(c: C, a: W, n: N, x: number): void;
   /** She lost blood. */

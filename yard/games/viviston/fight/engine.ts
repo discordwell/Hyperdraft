@@ -953,8 +953,23 @@ export class Fight implements C {
     }
     if (through <= 0) return;
     if (!blunt) return this.wound(rib, through, by);
+    const soft = this.bruises(rib, through, by);
+    if (soft !== null) {
+      this.ev.push({ t: "bruise", arm: soft.hand.id, by, rib, n: soft.n, of: through });
+      this.wound(rib, soft.n, by);
+      for (const d of this.defs(soft.hand)) this.call(d, "bruised", soft.hand, null, soft.n, rib, by);
+      return;
+    }
     this.ev.push({ t: "batter", by, rib, n: through });
     this.lose(through);
+  }
+  /** The hand that makes a wound of a blunt blow of `x` there, and how large a one. Null: the blow takes the blood. */
+  bruises(rib: number, x: number, by: string): { readonly hand: Arm; readonly n: number } | null {
+    for (const hand of this.s.arms) for (const d of this.defs(hand)) {
+      const n = Math.floor(d.on.bruises?.(this, hand, d.n, x, rib, by) ?? 0);
+      if (n > 0) return { hand, n };
+    }
+    return null;
   }
 
   // -------------------------------------------------------------------------
