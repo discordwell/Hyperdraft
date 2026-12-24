@@ -7,11 +7,7 @@ import { Lamp, Pane } from '../car';
 import type { PackCard } from './api';
 import { some } from './signs';
 import { usePhone } from './touch';
-
-export const WORDS: Record<Colour, string> = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
-
-/** "WU": "white and blue". */
-export const coloursOf = (signs: string): string => [...signs].map((c) => WORDS[c as Colour]).join(', ').replace(/, (\w+)$/, ' and $1');
+import { WORDS } from './words';
 
 export const countOf = (names: readonly string[], cards: Record<string, PackCard>): Record<Colour, number> =>
   Object.fromEntries(COLOURS.map((c) => [c, names.filter((n) => cards[n]?.colors?.includes(c)).length])) as Record<Colour, number>;
