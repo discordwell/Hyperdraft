@@ -26,7 +26,7 @@ import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, standing, unhurt } from "../../test/helpers/spots.ts";
 import { liftsOf, volley } from "../blows.ts";
 import { BODIES, standsIn } from "../bodies.ts";
-import { AS, HANG_POSE, HOLD, PAID, WIPE_OUT_POSE, cues, endingIn } from "../beats.tsx";
+import { AS, HANG_POSE, HOLD, PAID, STRUCK, WIPE_OUT_POSE, cues, endingIn } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, ZONE, mechOf } from "../shape.tsx";
 import { LET_OFF_MS } from "../let-off.tsx";
@@ -489,6 +489,15 @@ describe("a ride and their turn", () => {
     }
   });
 
+  // Regression (seen on film, 2026-12-24): on The Rubble a step was gone for each of them, and not one of them had moved.
+  it("has the Crawlers she left up eat of the steps, each with a move of its own, and waits until they have", () => {
+    const { laid } = take(edit(game, fightOf(game, fight("a2-rubble"), STARTER, { seed: SEED }), () => {}), "endTurn:ride");
+    const eats = only(laid.filter((c) => isMech(c, LINE, LINE_EV.spotMoved)), "steps eaten"), meals = eats.beats.flatMap((b) => (b.beat === "pose" ? [b] : []));
+    expect(meals.map((b) => b.pose)).toEqual(["eats", "eats"]);
+    expect(new Set(meals.map((b) => b.who)).size).toBe(2);
+    expect(eats.dur).toBeGreaterThanOrEqual(meals[0]!.ms!);
+  });
+
   // Regression (seen on film, 2026-12-23): First Night's Critic stood still as he cut three cards of her next hand, and all three left as one.
   it("has one who steps in to take cards of her next hand do it with a move of his own, and waits until each of them has got to him", () => {
     const s = lineFor(unhurt(spotFight("a3-review")), 1000);
@@ -590,6 +599,38 @@ describe("a ride and their turn", () => {
     const ends = laid.filter((c) => endingIn(c.beats) !== null);
     expect(ends.map((c) => endingIn(c.beats)!.how)).toEqual(["lost"]);
     expect(beatsOf(ends, "hit").map((b) => b.who)).toEqual([FIG.hero]);
+  });
+
+  // Regression (seen on film, 2026-12-24): her bar ran down as the hammer went up, before the bell, and no number was hers.
+  describe("the Town Clock's strike", () => {
+    /** Turn 2 at five, a trick in hand, this much health and Block. */
+    const clock = (hp: number, block: number): GameState => {
+      const s = plantHand(spotFight("a1-clock"), ["ollie", "brace", "brace", "brace", "boneless"], 9);
+      return edit(game, plays(s, ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]).state, (es) => {
+        es.enc.turn = 2;
+        es.run.hp = hp;
+        es.enc.player.block = block;
+      });
+    };
+    const blowsOnHer = (laid: readonly Laid<Shape>[]) => laid.filter((c) => c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero && !b.blocked));
+
+    it("is a blow to her with its number, once the bell has rung and it has come over to her", () => {
+      const s = clock(40, 50), n = mechOf(skate(observe(game, s)))!.line.spot.trick!.n;
+      for (const key of ["endTurn:ride", `endTurn:land:${foeUid(s, "town_clock")}`]) {
+        const { laid, state } = take(s, key), bell = only(laid.filter((c) => isMech(c, LINE, LINE_EV.spotMoved)), "bells"), blow = only(blowsOnHer(laid), "blows on her");
+        expect(state.run.hp).toBe(40 - n);
+        expect(eventOf(blow)).toMatchObject({ e: "hp", delta: -n });
+        expect(blow.at - bell.at).toBe(STRUCK.there);
+      }
+    });
+    it("knocks her down for good where it takes her last health, and no blow her Block stopped before it does", () => {
+      const { laid, state } = take(clock(1, 50), "endTurn:ride");
+      expect(state.run.hp).toBe(0);
+      const ends = laid.filter((c) => endingIn(c.beats) !== null);
+      expect(ends.map((c) => endingIn(c.beats)!.how)).toEqual(["lost"]);
+      expect(eventOf(ends[0]!)).toMatchObject({ e: "hp" });
+      expect(laid.filter((c) => posesOf(c).some((b) => b.pose === "falls"))).toHaveLength(1);
+    });
   });
 
   it("stamps a Grip spent covering their turn", () => {

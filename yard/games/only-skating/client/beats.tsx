@@ -113,6 +113,9 @@ export const HOLD = {
   receiver: 1400,
 } as const;
 
+/** The Town Clock's strike, in ms from its cue at Normal: when the hammer is on the bell, and when what it costs is with her. */
+export const STRUCK = { on: 209, there: 640 } as const;
+
 /** Velvet's pose at 1 (the pose plan's `hang`, style/poses.json); a stage with no move for it shows her hit. */
 export const HANG_POSE = "hang";
 
@@ -343,6 +346,8 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
     "": { sounds: [{ sound: "foe.breech", rate: 0.7, after: 215 }, { sound: "foe.block", rate: 0.62, after: 480 }], ms: 780 },
     plate: { sounds: [{ sound: "foe.block", rate: 0.84 }], ms: 150 },
   },
+  // The iron man has the bell, and it comes over the square to her (skin/clock.ts `ON`; spot-board.tsx `Struck`).
+  "a1-clock": { bell: { sounds: [{ sound: "clock.strikes", after: STRUCK.on }], ms: STRUCK.there } },
   // The next pot is pushed in along the road and set down on the fire.
   "a2-boss": { "": { sounds: [{ sound: "foe.breech", rate: 0.55, gain: -4 }, { sound: "case.floor", rate: 0.55, after: 500 }], ms: 640 } },
   // His floor: the marks count as the turn ends, and a cart of sand goes over all of them.
@@ -363,6 +368,10 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
     cart: (n) => ({ sounds: [{ sound: "foe.breech", rate: Math.max(0.42, 0.76 - 0.08 * n), gain: Math.min(0, n - 5) }, { sound: "mark.sanded", rate: Math.max(0.4, 0.9 - 0.1 * n), gain: Math.min(3, n - 2), after: 240 }, ...(n > 2 ? [{ sound: "case.floor", rate: 0.5, gain: Math.min(2, n - 4), after: 420 } as const] : [])], ms: 420 }),
   },
 };
+/** The fight whose place this is, by its key. */
+const keyAt = (at: At): string | undefined => mechOf(at.before ?? null)?.line.spot.trick?.key;
+/** A Crawler's meal (the shell's cinema/figure/crawl.ts), ms at Normal: how long, when its teeth close on it, and how far one's is behind the next one's. */
+const EATS = "eats", MEAL = { ms: 720, taken: 230, apart: 70 } as const;
 /** The place does something by itself: a boss's own move, else the floor under what came down; and Old No's hammer on his floor, for a sign to come up. */
 function movedBeats(e: Mech, at: At): readonly Beat[] {
   const thing = (e.about?.own as SpotMoved | undefined)?.thing;
@@ -371,7 +380,12 @@ function movedBeats(e: Mech, at: At): readonly Beat[] {
     const who = FIG.foe(e.about.foe as number);
     return [{ beat: "turn", who }, { beat: "pose", who, pose: STRIKES, as: "attack", ms: HAMMER }, { beat: "sound", sound: "case.floor", rate: 0.62, after: HAMMER * STRIKES_AT, dip: 6 }, hold(HAMMER * STRIKES_AT, at.level)];
   }
-  const own = BOSS_MOVES[mechOf(at.before ?? null)?.line.spot.trick?.key ?? ""]?.[thing ?? ""];
+  // The Crawlers she left up eat of the steps, all at once: that is what they do in place of a bite at her.
+  if (thing === undefined && keyAt(at) === "a2-rubble") {
+    const up = (at.view.encounter?.enemies ?? []).filter((x) => x.hp > 0).map((x) => x.uid as number), eat = foesIn(at.before ?? at.obs).filter((x) => x.enemy === "crawler" && up.includes(x.uid as number));
+    if (eat.length > 0) return [...eat.map((x, i): Beat => ({ beat: "pose", who: FIG.foe(x.uid as number), pose: EATS, as: "idle", after: i * MEAL.apart, ms: MEAL.ms })), { beat: "sound", sound: "foe.bite", after: MEAL.taken }, { beat: "sound", ...PLACE, after: MEAL.taken }, hold(MEAL.ms, at.level)];
+  }
+  const own = BOSS_MOVES[keyAt(at) ?? ""]?.[thing ?? ""];
   if (own !== undefined) {
     const { sounds, ms } = typeof own === "function" ? own(e.n) : own;
     return [...sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(ms, at.level)];
@@ -473,6 +487,17 @@ function goesDown(e: Of<"hp">, cue: EventCue, at: At): readonly Beat[] {
   return [{ beat: "defeat", who: FIG.foe(e.unit.uid), how: "down", weight: weightOf(FIG.foe(e.unit.uid), at) }, { beat: "sound", ...THUD, after: fallsFor(foeAt(at, FIG.foe(e.unit.uid)) ?? "") - 20 }];
 }
 
+/** Whether health of hers that goes is a blow's own: one that got through her Block, with no loss of hers since. */
+function ofHerHit(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue);
+  const was = list.slice(0, i).findLast((x) => !isBlock(x) && ((x.e === "hit" && x.target.unit === "player" && x.amount > x.absorbed) || (x.e === "hp" && x.unit.unit === "player")));
+  return was !== undefined && !isBlock(was) && was.e === "hit";
+}
+/** Whether what came just before this event is the bell of a clock that strikes at her. */
+function struckBefore(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue), last = list[i - 1];
+  return last !== undefined && !isBlock(last) && isMech(last, LINE, LINE_EV.spotMoved) && (last.about?.own as SpotMoved | undefined)?.thing === "bell";
+}
 /** Whether foe `uid` was defeated earlier among the events beside this one. */
 function fellBefore(uid: number, cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
@@ -938,7 +963,8 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       // The card is there: from here the page's line and what a landing would do are with it.
       const play = cue.within.findLast((b) => b.block === "play");
       const card = e.about?.card;
-      return play !== undefined && card !== undefined && goesOnLine(play, card) ? [{ beat: "cut", same: true }] : [];
+      const tick: readonly Beat[] = keyAt(at) === "a1-clock" ? [{ beat: "sound", sound: "foe.breech", rate: 1.5, gain: -7 }] : [];
+      return play !== undefined && card !== undefined && goesOnLine(play, card) ? [{ beat: "cut", same: true }, ...tick] : tick;
     }
     case LINE_EV.hand:
       return handBeats(e, at);
@@ -1103,7 +1129,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         return [blow, ...again(times), ...felled(e.target.uid, cue, at, blowPause({ ...blow, by: blow.by ?? HERO_WEIGHT }))];
       }
       // The blow that ends her knocks her off her board for good, and the page stands until she has been seen to lie there.
-      if (endsHer(cue, at)) return [{ ...(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), force: ENDS_HER.force }, ...goesDownForGood(at)];
+      if (e.amount > e.absorbed && endsHer(cue, at)) return [{ ...(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), force: ENDS_HER.force }, ...goesDownForGood(at)];
       return [{ ...hitBeat(e), ...(bootOnly(cue, at) ? { next: COMES.goesOn } : swingIn(placeOf(cue).list).hits.includes(e) ? { next: COMES.after } : {}) } as Beat, ...(isHeroHit(e) ? lootOf(cue, at) : [])];
     case "gold": {
       const { list, i } = placeOf(cue), last = list[i - 1];
@@ -1132,8 +1158,13 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       }
       // What her own cards took together goes off her plate once the last has struck; with no beat it would go as they set out.
       if (thrownBefore(cue)) return [{ beat: "hold", ms: 0 }];
-      // Her last health spent, with no blow to it.
-      if (e.unit.unit === "player" && e.after <= 0 && at.obs?.run.hp === 0 && !placeOf(cue).list.some((x) => !isBlock(x) && x.e === "hit" && x.target.unit === "player")) return goesDownForGood(at);
+      if (e.unit.unit === "player" && e.delta < 0) {
+        const last = e.after <= 0 && at.obs?.run.hp === 0;
+        // The clock's strike is a blow to her: the number at her body and her bar on the frame it is with her, not as the hammer goes up.
+        if (struckBefore(cue)) return [{ ...hurts(-e.delta), ...(last ? { force: ENDS_HER.force } : {}), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null }, ...(last ? goesDownForGood(at) : [])];
+        // Her last health spent, with no blow to it.
+        if (last && !ofHerHit(cue)) return goesDownForGood(at);
+      }
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
       return comesIn(e, cue, at);

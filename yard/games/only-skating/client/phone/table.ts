@@ -22,7 +22,7 @@ import { look } from "../art.tsx";
 import { game } from "../../content/index.ts";
 import { FOES } from "../../content/keys.ts";
 import { STICKER_W } from "../line.tsx";
-import { cornerSizes, underCorner } from "../margins.ts";
+import { cornerSizes } from "../margins.ts";
 import type { FightLayout, FightPlace, LaidFoe, LayoutOf, Share } from "../shape.tsx";
 import { DRAWN_SHARE, FEET_DROP, SET } from "../shape.tsx";
 import { SLOT, apart as spread, clearOfSigns, crestOf, roomOf, scaleOf } from "../table.tsx";
@@ -69,12 +69,18 @@ const PLATE_HOLDS = 62;
  * pressed as a tap's square centred on it (the shell pads it to PHONE.tap), so its press area stands `below` under the
  * row's foot and `above` over it.
  */
-const INTENT_CHIP = { half: 44, drawn: 21, below: Math.ceil((PHONE.tap - 21) / 2), above: 21 + Math.ceil((PHONE.tap - 21) / 2) } as const;
+export const INTENT_CHIP = { half: 44, drawn: 21, below: Math.ceil((PHONE.tap - 21) / 2), above: 21 + Math.ceil((PHONE.tap - 21) / 2) } as const;
 /** Room over a foe's head for its intent's chips, their press area's top on the page's (the row's foot on the head, `INTENT_GAP`). */
 export const INTENT_ROOM = INTENT_CHIP.above;
 /** How far over its figure's head a foe's intent stands on a phone: on it, the room a tap-high row of chips takes being dear. */
 const INTENT_GAP = 0;
-/** How much more room there is over a Bailiff who asks a debt back: that stands over his chips (phone/fight.tsx `ASKS_OVER`), and not across the horns under them. */
+/** How far a foe's head reaches to a side, as a share of his height: an intent beside it ends there. */
+const HEAD_SIDE = 0.2;
+/** Beside so many heads there is the room for it. Of more, it lies on the face of whoever stands there. */
+const BESIDE_MOST = 4;
+/** What share of their size the fighters keep where all stand low enough for it over his head, or it is not laid there: beside it, and on a crowd's faces. */
+const KEEPS = { beside: 0.9, faces: 0.75 } as const;
+/** How much more room there is over a Bailiff who asks a debt back: that stands over his chips (phone/fight.tsx `asksAt`), and not across the horns under them. */
 const OVER_HORNS = 9;
 /** Where the foes' part of the width starts, as a share of it. */
 const FOES_FROM = 0.46;
@@ -252,7 +258,8 @@ function standAt(
  */
 export const phoneLayoutOf: LayoutOf = (box, foes, place = "holy-ground") => {
   const perch = phonePerchOf(box, foes, place), { x, foot } = cornerSizes(box.size.w, true);
-  return clearOfSigns(foes, (low) => laidOut(box, foes, place, perch, low), (f) => f.intent.x + INTENT_CHIP.half > x && f.intent.y - INTENT_CHIP.drawn < foot);
+  const [over, under] = [true, false].map((over) => clearOfSigns(foes, (low) => laidOut(box, foes, place, perch, { low, over }), (f) => f.intent.x + INTENT_CHIP.half > x && f.intent.y - INTENT_CHIP.drawn < foot)) as [FightLayout, FightLayout];
+  return over.hero.height >= under.hero.height * KEEPS[foes.length > BESIDE_MOST ? "faces" : "beside"] ? over : under;
 };
 
 /**
@@ -276,7 +283,7 @@ export function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: numb
 /** The least Scuff is drawn on a phone, as a share of the box's height: a fourteenth, beside a boss twice her height. */
 export const LEAST_HERO = 1 / 14;
 
-function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, perch: { readonly uid: number; readonly perch: Share } | null, /** Whoever stands under the signs at the page's corner: his head is under them, and his intent on it. */ low: ReadonlySet<number> = new Set()): FightLayout {
+function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, perch: { readonly uid: number; readonly perch: Share } | null, /** Whoever stands under the signs at the page's corner, and whether his intent has its room between them and his head (`over`), or his head is right under them. */ corner: { readonly low: ReadonlySet<number>; readonly over: boolean } = { low: new Set(), over: true }): FightLayout {
   const { w: W, h: H } = box.size;
   const set = SET[place];
   const card = phoneCard(box);
@@ -294,13 +301,13 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const span: ReadonlyMap<number, { readonly left: number; readonly right: number }> = new Map(foes.map((f) => [f.uid, roomOf(f)]));
   const crest: ReadonlyMap<number, number> = new Map(foes.map((f) => [f.uid, crestOf(f.enemy)]));
   const wide = (uid: number): number => span.get(uid)!.left + span.get(uid)!.right;
-  const part = foesPart(box.size.w), foot = underCorner(W, true);
+  const part = foesPart(box.size.w), signs = cornerSizes(W, true), { foot } = signs, { low } = corner;
   const contactOf = (uid: number): number => (uid === perchedUid && perched !== null ? perched.y : floorY);
 
   // Scuff's drawn height: under what hangs from the top; every foe under the stage's top, its intent's room counted; the foes' rooms
   // side by side in their part, down to the least size.
   let u = Math.max(1, hero.y - TOP.foot);
-  for (const f of foes) u = Math.min(u, (contactOf(f.uid) - (low.has(f.uid) ? foot : INTENT_ROOM) - (f.asks === true ? OVER_HORNS : 0) - stage.y) / (scale.get(f.uid)! * crest.get(f.uid)!));
+  for (const f of foes) u = Math.min(u, (contactOf(f.uid) - (low.has(f.uid) ? foot + (corner.over ? INTENT_CHIP.drawn : 0) : INTENT_ROOM + (f.asks === true ? OVER_HORNS : 0)) - stage.y) / (scale.get(f.uid)! * crest.get(f.uid)!));
   const rooms = foes.reduce((a, f) => a + scale.get(f.uid)! * wide(f.uid), 0);
   if (rooms > 0) {
     const least = (LEAST_TALLEST * H) / Math.max(...foes.map((f) => scale.get(f.uid)!));
@@ -309,6 +316,12 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   }
   const placed = standAt(u, floor, perched, part, floorY, scale, span);
   const byUid = new Map(placed.map((p) => [p.uid, p]));
+
+  /** Over his head; beside it where that is right under the corner's signs; and one that only reaches under them ends before them. */
+  const intentAt = (p: (typeof placed)[number], y: number, atHead: boolean): FightLayout["foes"][number]["intent"] => {
+    const ends = atHead ? p.x - HEAD_SIDE * p.drawn : y - INTENT_CHIP.drawn < foot && p.x < signs.x ? signs.x - PHONE.gap : Infinity;
+    return ends < p.x + INTENT_CHIP.half ? { x: Math.round(ends - INTENT_CHIP.half), y, ends: true } : { x: Math.round(p.x), y };
+  };
 
   // From a contact and a drawn height to the stage's feet and height (shape.tsx FEET_DROP, DRAWN_SHARE).
   const feetOf = (x: number, contact: number, drawn: number) => ({ x: Math.round(x), y: Math.round(contact + FEET_DROP * drawn) });
@@ -319,7 +332,10 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const apart = foes.length >= CROWDED ? 3 : PHONE.gap;
   // Each one's intent stands on his head, over what stands at his feet; every second one of a crowd's a row under the lower
   // of its neighbours'.
-  const onHead = order.map((p) => Math.round(Math.max(stage.y + (low.has(p.uid) ? foot + INTENT_CHIP.drawn + 1 : INTENT_ROOM), Math.min(p.contact - p.drawn * crest.get(p.uid)! - INTENT_GAP, kerb.y - AT_FEET - INTENT_CHIP.below))));
+  const heads = new Map(foes.map((f) => [f.uid, f.head]));
+  const headOf = (p: (typeof placed)[number]): number => p.contact - p.drawn * crest.get(p.uid)! * (heads.get(p.uid) ?? 1);
+  const onHead = order.map((p) => Math.round(Math.max(stage.y + (low.has(p.uid) ? foot + INTENT_CHIP.drawn + 1 : INTENT_ROOM), Math.min(headOf(p) - INTENT_GAP, kerb.y - AT_FEET - INTENT_CHIP.below))));
+  const beside = new Set(order.filter((p) => !corner.over && foes.length <= BESIDE_MOST && low.has(p.uid) && headOf(p) < foot + INTENT_CHIP.drawn).map((p) => p.uid));
   const intentY = new Map(order.map((p, i) => [p.uid, foes.length >= CROWDED && i % 2 === 1 ? Math.max(onHead[i]!, onHead[i - 1]!, onHead[i + 1] ?? 0) + INTENT_ROW : onHead[i]!]));
   // Where a crowd's feet stand closer than their health's figures need, the plates stand apart as little as holds them.
   const each = Math.min(PLATE_HOLDS + apart, (part.to - part.from) / Math.max(1, order.length));
@@ -344,7 +360,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
         feet: feetOf(p.x, p.contact, p.drawn),
         height: heightOf(p.drawn),
         plate: { x: plateX, y: stoneY, w: plateW, h: PLATE_H },
-        intent: { x: Math.round(p.x), y: intentY.get(f.uid)! },
+        intent: intentAt(p, intentY.get(f.uid)!, beside.has(f.uid)),
         land: { x: Math.round(landX), y: Math.round(Math.min(p.contact, kerb.y) - LAND_HALF) },
       };
     }),

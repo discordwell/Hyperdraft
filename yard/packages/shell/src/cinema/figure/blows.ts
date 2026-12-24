@@ -293,3 +293,6 @@ export const BLOWS = {
   },
 } as const satisfies Readonly<Record<string, Blow>>;
 export type BlowBy = keyof typeof BLOWS;
+
+/** The stage bends him less by a small blow already (director.ts `bentAt`), so what it says is raised by this power: the smallest blow is still seen on one who stands as still as an Attendant. */
+export const SEEN = 0.6;

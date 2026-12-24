@@ -2063,6 +2063,24 @@ export class Director {
     return true;
   }
 
+  /**
+   * Whether `r` is between two movements of its own at `t`: it stands in its place, or lies, whatever is done to it
+   * meanwhile. `starts`: it begins the next one now, so the last is over.
+   */
+  between(r: Rig, t: number, starts = false): boolean {
+    if (r.leaveAt !== null || !r.slot.still(t) || (r.walk !== null && t < r.walk.t1)) return false;
+    if (r.fellAt !== null) return t >= r.fellAt + this.fallsIn(r);
+    if (t < r.lowUntil && r.lowUntil !== Number.POSITIVE_INFINITY) return false;
+    return starts || (this.moveAt(r, t) === undefined && this.awayAt(r, t) === 0 && r.lunge.still(t) && r.lunge.at(t) === 0 && !r.pose.at(t).startsWith("attack"));
+  }
+
+  /** From `t` on another figure stands in `r`'s place, one that was on its way: where that falls by itself it lies by itself too. */
+  renewed(r: Rig, t: number): void {
+    if (r.lowUntil !== Number.POSITIVE_INFINITY || (this.env.falls?.(r.who) ?? null) === null) return;
+    r.fellAt ??= t;
+    for (const c of [r.spin, r.tilt, r.squash]) c.reset();
+  }
+
   /** What a figure that answers with its own body is told at `t`, or null. */
   toldOf(r: Rig, t: number): Told | null {
     const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), mood = r.mood !== null && this.answers(r) ? r.mood : null;

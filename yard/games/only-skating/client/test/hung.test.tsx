@@ -15,12 +15,15 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { fight } from "../../content/keys.ts";
+import { CARD_KEYS, fight } from "../../content/keys.ts";
 import { COLLECTION, pieceHits } from "../../mechanics/line/spots-bosses.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
+import { stampOf } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
+import { mechOf } from "../shape.tsx";
+import { encounterOf } from "../table.tsx";
 import { ahead, playLooked } from "../would.ts";
 
 const HAND = ["kickflip", "smith", "five_o", "ollie", "brace"] as const;
@@ -68,5 +71,27 @@ describe.each([[[1728, 934]], [[844, 390]]] as const)("Lord Alabaster's collecti
     const played = does(s, `play:${kick}`), on = await page(played, size);
     expect(pieces(on)).toMatchObject({ flip: `loose ${n}`, spin: `up ${n}` });
     expect(pieces(await page(does(played, "endTurn:ride"), size))).toMatchObject({ flip: `down ×${COLLECTION.counts}`, spin: `up ${n}` });
+  });
+});
+
+describe("the stamp on a card in hand", () => {
+  /** What stands over his head. */
+  const hits = (s: GameState): number => {
+    const { screen } = client.engine.observe(s);
+    return (screen.view === "encounter" ? screen.enemies[0]!.intent?.parts ?? [] : []).reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
+  };
+  it.each([[], ["locals_only"]])("is what playing it adds to his hit, for every card of the game (parts: %s)", (...parts) => {
+    const wrong: string[] = [];
+    for (const card of CARD_KEYS) for (const upgraded of [false, true]) {
+      const s = plantHand(game, fightOf(game, fight("a3-collection"), [card, ...Array.from({ length: 12 }, () => "brace")], { hp: 200, difficulty: "hard", parts, fixed: upgraded ? [0] : [] }), [card]);
+      const play = legalActions(game, s).find((l) => l.key.startsWith("play:"));
+      if (play === undefined) continue;
+      const o = client.engine.observe(s), inHand = encounterOf(o)!.hand.find((h) => h.card === card)!;
+      const said = stampOf(inHand as never, mechOf(o), parts.length > 0), r = step(game, s, play.action);
+      if (!r.ok || r.state.screen.screen !== "encounter" || r.state.screen.enc.pending !== null) continue;
+      const adds = hits(r.state) - hits(s), says = said?.glyph === "hit" ? Number(said.says) : 0;
+      if (adds !== says) wrong.push(`${card}${upgraded ? "+" : ""}: says ${says}, adds ${adds}`);
+    }
+    expect(wrong).toEqual([]);
   });
 });

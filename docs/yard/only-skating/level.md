@@ -43,19 +43,21 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 | hard | 1.68, 1.43 | 5, 1.9 | 4.8, 1.75 |
 | last | 1.68, 1.65 | 5, 1.6 | 9.5, 2.4 |
 
-The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), his health and his cart's blow in
-the Deep Pool are `DEEP`, Suet's pots are `POT` (a landing
+The Prizefighter's health is Suet's kind of number (480 before the level, 2,400 on Hard) and his blow is `PUNCH` (8, and 1 more for
+each 50 he has lost). The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), his health and his cart's blow in
+the Deep Pool are `DEEP`, his health, his own blow and what a piece hits for in The Collection `COLLECTION`, Suet's pots are `POT` (a landing
 of 150 for the first, 70 more for each next one, 25 more for each turn over the fire), the Last Park's are `PARK_LEVEL`, the
 hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
 in Velvet and until its first turn out, then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counted.
-Act 1's numbers have not moved.
+Act 1's numbers have not moved. Its second last fight, the Town Clock, has 357 before the level, 600 on Hard, and strikes by `CLOCK`
+(the hour from turn 2, through Block; half of it on Regular).
 
 *A debt's Bailiff* (`mechanics/debt/tuning.ts`) hits from her second turn on, for 2, 12, 13 and 14 in the four acts and a
 quarter more for each blessing she held when she took his debt. It doubles each turn he stands, to 40, 40, 60 and 60 at the
 most, the Carver's to half as much again. In Acts 3 and 4 he used to open near his most, so there was nothing to put off. Now
 she has a turn to fell him or pay him. Four debts at the lord cost no more than none, and at the Last Park about 8 health.
 
-*Regular* has 65 in 100 of the health and 50 of the hits. Of 200 first runs a simulated newcomer, who plays any card she
+*Regular* has 65 in 100 of the health and 50 of the hits; the Town Clock has 72 in 100 of that (`GENTLER`). Of 200 first runs a simulated newcomer, who plays any card she
 can, reaches Act 2 in 95 and a steadier one in 171. At 60 of the hits it was 73 and 159, since Act 1's places had begun to
 ask something of their own. A third of those who still fall do so in the undercity, which is meant to be the hardest road.
 
@@ -80,7 +82,8 @@ the fights won:
 | Act 2 | 6.7, 3.4 | 6.8, 3.0 | Suet 12.6, 7.2 |
 | Act 3 | 4.5, 4.3 | 4.9, 5.3 | Lord Alabaster 20.9, 5.2 |
 
-With a person's habits Suet takes 22.9 and Lord Alabaster 20.4. The Last Park takes 39 from the strongest and from habits
+The Town Clock, fought on 24 December from twelve doors of the same player, takes 11.4 in 3.3 turns where the Pay Wagon takes
+3.9 in 2.8. With a person's habits Suet takes 22.9 and Lord Alabaster 20.4. The Last Park takes 39 from the strongest and from habits
 alike, in 6.8 turns for the strongest: 28 of it for the cards she has out as the Receiver stands up again, and 9 for its
 blows, which are shown a turn ahead.
 

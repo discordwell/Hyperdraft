@@ -10,7 +10,6 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DeckButton, MapButton } from "../../../packages/shell/src/ui/Corner.tsx";
 import { SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -18,7 +17,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { pagesNow } from "../../../packages/shell/src/wiki/pages.ts";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { termPage } from "../../../packages/shell/src/wiki/terms.ts";
-import { look } from "./art.tsx";
+import { CardPicture, smallCard } from "./card-plus.tsx";
 import { ROW, room } from "./kerb-bar.tsx";
 import { KerbSign, STENCIL } from "./kerb.tsx";
 import type { CornerSizes } from "./margins.ts";
@@ -51,13 +50,14 @@ const bare = (phone: boolean, gap = 0): CSSProperties => ({ ...ROW, gap, padding
 /** Her board as the deck's sign: up to three of the cards in it on its belly, no two alike while it has others, and a crack for each debt in its god's sign. */
 function DeckSign(props: { readonly deck: SkateObs["run"]["deck"]; readonly owed: readonly Kind[]; readonly w: number }) {
   const { w } = props, h = w * 0.42, card = { w: w * 0.215, h: w * 0.3 };
-  const arts = [...new Set([...props.deck].reverse().map((c) => look.cardArt(c.card as string)))].filter((x): x is string => x !== null).slice(0, 3);
+  // The newest of each picture.
+  const cards = [...props.deck].reverse().flatMap((c) => smallCard(c) ?? []).filter((c, i, all) => all.findIndex((x) => x.art === c.art) === i).slice(0, 3);
   return (
     <span aria-hidden="true" data-board={props.owed.join(" ")} style={{ position: "relative", display: "block", flex: "none", width: w, height: h }}>
       <KerbSign of="deck" w={w} h={h} />
-      {arts.map((art, i) => (
-        <span key={art} style={{ position: "absolute", left: w * 0.5 + (i - (arts.length - 1) / 2) * card.w * 0.82 - card.w / 2, top: (h - card.h) / 2, width: card.w, height: card.h, boxSizing: "border-box", border: "2px solid var(--game-bone)", borderRadius: 4, overflow: "hidden", transform: `rotate(${[-9, 3, 11][i]}deg)`, boxShadow: "0 2px 3px var(--game-night)" }}>
-          <Art artKey={art} w={card.w} h={card.h} fit="cover" />
+      {cards.map((c, i) => (
+        <span key={c.art} style={{ position: "absolute", left: w * 0.5 + (i - (cards.length - 1) / 2) * card.w * 0.82 - card.w / 2, top: (h - card.h) / 2, width: card.w, height: card.h, boxSizing: "border-box", border: "2px solid var(--game-bone)", borderRadius: 4, overflow: "hidden", transform: `rotate(${[-9, 3, 11][i]}deg)`, boxShadow: "0 2px 3px var(--game-night)" }}>
+          <CardPicture of={c} w={card.w} h={card.h} {...(i < cards.length - 1 ? { plus: { right: card.w * 0.14 } } : {})} />
         </span>
       ))}
       {props.owed.length > 0 && <svg width={w} height={h} viewBox="-28 -11.76 56 23.52" style={{ position: "absolute", inset: 0, overflow: "visible" }} dangerouslySetInnerHTML={{ __html: debtCracks(props.owed, false) }} />}

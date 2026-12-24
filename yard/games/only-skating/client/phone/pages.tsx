@@ -11,7 +11,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { CardFaceView } from "../../../../packages/core/src/index.ts";
-import { relicsOffered } from "../../../../packages/core/src/index.ts";
+import { cardLabel, relicsOffered } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Size, ViewProps } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
@@ -165,7 +165,7 @@ function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly exce
 /** A card offered or chosen: the button that takes it, its face inside, its upgrades in its explanation held by a finger (LN528). */
 function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey | null; readonly uid: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string; readonly price?: number | undefined; readonly full?: number | undefined; readonly sold?: boolean | undefined; /** The name it is looked at closer by, where taking it costs something (closer.tsx). */ readonly at?: string | undefined; readonly onLook?: ((name: string) => void) | undefined }) {
   const line = props.k === null && props.price !== undefined ? `You need ${props.price} coin.` : props.take;
-  const tip = useTip({ title: props.face.name, line });
+  const tip = useTip({ title: cardLabel(props.face), line });
   const shown = faceOf(props.face, props.uid);
   const face = props.size === LISTED.phone ? <ListFace face={shown} zone={props.zone} at={LISTED.phone} /> : props.size.w < CARD.w ? <CardBarred face={shown} w={props.size.w} small><SmallCard face={shown} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} /></CardBarred> : <PageCard face={shown} size={props.size} zone={props.zone} />;
   // A card bought leaves its place empty (T7 r5 p1, first-timer 5), as on the desk.
@@ -179,7 +179,7 @@ function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey
   return (
     <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
       {props.at !== undefined && props.onLook !== undefined ? (
-        <LookAt at={props.at} label={props.face.name} tip={{ title: props.face.name, line }} onLook={props.onLook} style={BARE}>
+        <LookAt at={props.at} label={cardLabel(props.face)} tip={{ title: cardLabel(props.face), line }} onLook={props.onLook} style={BARE}>
           {face}
         </LookAt>
       ) : (
@@ -282,7 +282,7 @@ function ZineBox(props: { readonly looked?: boolean; readonly map: MapFacts; rea
     setRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
   });
   return (
-    <div style={{ position: "relative", width: room.w, height: room.h, flex: "none", display: "flex", flexDirection: "column" }}>
+    <div style={{ position: "relative", width: room.w, height: room.h, flex: "none", display: "flex", flexDirection: "column", /* Called up, it hides the page under its foot too. */ ...(props.looked === true ? { background: "var(--back)" } : {}) }}>
       <div ref={ref} data-region="map-scroll" onScroll={(e) => setRight(e.currentTarget.scrollLeft + e.currentTarget.clientWidth < e.currentTarget.scrollWidth - 2)} style={{ width: room.w, flex: "1 1 0", minHeight: 0, overflow: "auto", overscrollBehavior: "contain" }}>
         <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} bound={props.bound ?? null} looked={props.looked === true} />
       </div>

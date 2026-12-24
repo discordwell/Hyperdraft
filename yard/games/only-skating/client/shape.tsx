@@ -777,8 +777,8 @@ export type FightLayout = {
   readonly kerb: { readonly y: number; readonly iron: number; readonly stone: number };
   /** Scuff: her feet, idle height, and her half of the kerb's stone. */
   readonly hero: { readonly feet: Point; readonly height: number; readonly plate: Rect };
-  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `asks`: what his debt asks stands over his intent (a Bailiff). */
-  readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point; readonly land: Point; readonly asks?: true }[];
+  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `ends`: his intent ends at its room's right, before a phone's signs at the page's corner or before his head; `asks`: what his debt asks stands over his intent (a Bailiff). */
+  readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point & { readonly ends?: true }; readonly land: Point; readonly asks?: true }[];
   /** The line on the iron: its trick chips, its points, the bar of four kinds, Grip, the closing-in hit. Whole inside the box at every size. */
   readonly line: Rect;
   /** The hand's band, the piles and Energy at its left, UNDO and the sticker at its right. */
@@ -792,7 +792,7 @@ export type FightLayout = {
  */
 export type LayoutOf = (box: DesignBox, foes: readonly LaidFoe[], place?: FightPlace, /** How much of a desk's top, before the signs at the corner, no foe's intent stands in: who is next in has it. */ kept?: number) => FightLayout;
 /** A foe as a layout stands it; `chips`: how many stand on its plate, which a phone's is made wide enough for; `apart`: he stands well clear of the one before him (table.tsx `roomOf`); `asks`: he asks a debt back, which stands over his signs. */
-export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number; readonly apart?: true; readonly asks?: true };
+export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number; readonly apart?: true; readonly asks?: true; /** How high he holds his head, of his drawing's height, where he doesn't stand upright (stands.ts). */ readonly head?: number };
 
 /** The gods' offer on a page (offer.tsx): the acts legal now, each its own control in its own place, Walk on apart. */
 export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>>; readonly rect: Rect };

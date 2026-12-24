@@ -41,7 +41,7 @@ import { glyphs } from "../glyphs.tsx";
 import { blankCanvas } from "./canvas.ts";
 import { home, stash } from "../skin/home.ts";
 import { mapPage } from "../skin/map.ts";
-import { type Stage, stage } from "../skin/stage.ts";
+import { portraitDensity, portraitWindow, type Stage, stage } from "../skin/stage.ts";
 import * as ui from "../skin/ui.ts";
 import { actGods, type FightState, fight, fights, fightOverlay, godNames, icons, kicktail, lastPark, lineReadout, narration, type Offer, offers, overlayHeight, runs, type TrickMark, trickNames, violet } from "../skin/ui.ts";
 import { makeWorld, places } from "../skin/world.ts";
@@ -50,7 +50,7 @@ const ROOT = join(import.meta.dirname, "../../../../..");
 const STYLE = "vigil";
 const ENEMIES = Object.keys(game.content.enemies);
 /** The parties the style stage built a figure for, by the cast's own names. */
-const BUILT = ["scuff", "velvet", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "bailiff", "pay_wagon", "receiver", ...BELOW_IDS];
+const BUILT = ["scuff", "velvet", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "bailiff", "pay_wagon", "receiver", "prizefighter", ...BELOW_IDS];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
 const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "crawler", "bought", "privateer", "huntsman", "swarm_mother", "mummer", "critic", "seer"];
 
@@ -101,6 +101,11 @@ describe("the kept look, vigil", () => {
       rig.root.traverse((o) => void ((o as { isMesh?: boolean }).isMesh === true && meshes++));
       expect(meshes, id).toBeGreaterThan(0);
     }
+  });
+
+  // 2026-12-24: the Prizefighter's cut-out for the map was his legs. The window was measured before his size was in it.
+  it("takes the whole of a foe drawn in code into his portrait, as large as he is", () => {
+    for (const id of ["prizefighter", "cook", "town_clock"]) expect(portraitWindow(id, ["idle", "attack", "hit"]).baseline, id).toBeGreaterThan(0.75 * heights[id]! * portraitDensity);
   });
 
   it("has two settings, the asked step and one step beyond (L138), each a plug for the shell's stage", () => {

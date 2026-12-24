@@ -13,7 +13,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, Observation, StudyView } from "../../../packages/core/src/index.ts";
-import { relicsOffered } from "../../../packages/core/src/index.ts";
+import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -172,7 +172,7 @@ function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; 
   if (c.at !== undefined && props.onLook !== undefined)
     return (
       <span className="col" onPointerEnter={(e) => e.pointerType === "mouse" && point()} onFocus={point} style={{ alignItems: "center", gap: 4 }}>
-        <LookAt at={c.at} label={c.face.name} tip={c.tip ?? { title: c.face.name, line: c.key === null ? `You need ${c.price ?? 0} coin.` : "Take a closer look. Looking is free." }} hovers={!props.beside} onLook={props.onLook} style={BARE}>
+        <LookAt at={c.at} label={cardLabel(c.face)} tip={c.tip ?? { title: cardLabel(c.face), line: c.key === null ? `You need ${c.price ?? 0} coin.` : "Take a closer look. Looking is free." }} hovers={!props.beside} onLook={props.onLook} style={BARE}>
           <PageCard face={faceOf(c.face, c.uid)} size={props.size} zone={props.zone} {...(props.onPoint === undefined ? {} : { words: LISTED.desk.words })} />
         </LookAt>
         {c.price !== undefined && <Price n={c.price} on={c.key} full={c.full} />}
@@ -437,15 +437,16 @@ const SHELF = { gap: 14, between: 40, parts: 162, label: 24, price: 26 } as cons
 const SHOP_CARD = { reads: 140, beside: [230, 300], least: 120, tall: 1.5 } as const;
 /**
  * The Shop's cards as large as two shelves of them, their words and prices, and the parts' shelf fit in the page's room;
- * and how wide the place beside the shelves is where the one pointed at stands large, 0 in a room too narrow for it.
+ * how wide the place beside the shelves is where the one pointed at stands large, 0 in a room too narrow for it; and how high
+ * the parts' shelf is, which gives where the cards are at their least, so that the first shelf begins under the page's signs.
  */
-export function shopCard(r: Size): Size & { readonly beside: number } {
+export function shopCard(r: Size): Size & { readonly beside: number; readonly parts: number } {
   const h = Math.floor(Math.min(cardMost(r.h), (r.h - SHELF.parts - 2 * SHELF.gap) / 2 - SHELF.label - SHELF.price));
   const across = (room: number) => Math.min(Math.floor((h * CARD.w) / CARD.h), Math.floor((room - SHELF.between - 6 * CARD_GAP) / 7));
   const beside = Math.round(Math.max(SHOP_CARD.beside[0], Math.min(SHOP_CARD.beside[1], r.w * 0.18))), w = across(r.w - beside - SHELF.between);
-  if (w >= SHOP_CARD.reads) return { w, h: Math.min(h, Math.round(w * SHOP_CARD.tall)), beside };
-  const alone = Math.max(SHOP_CARD.least, across(r.w));
-  return { w: alone, h: Math.round((alone * CARD.h) / CARD.w), beside: 0 };
+  if (w >= SHOP_CARD.reads) return { w, h: Math.min(h, Math.round(w * SHOP_CARD.tall)), beside, parts: SHELF.parts };
+  const alone = Math.max(SHOP_CARD.least, across(r.w)), high = Math.round((alone * CARD.h) / CARD.w);
+  return { w: alone, h: high, beside: 0, parts: Math.min(SHELF.parts, Math.floor(r.h) - 2 * (SHELF.gap + SHELF.label + high + SHELF.price)) };
 }
 
 /**
@@ -489,7 +490,7 @@ function Shop(props: Props) {
               </div>
             )}
             <Body region="fence" rect={shelves} style={{ gap: SHELF.gap }}>
-              <PartsForSale parts={shop.parts} h={SHELF.parts} onLook={look} />
+              <PartsForSale parts={shop.parts} h={size.parts} onLook={look} />
               {shop.offered.length + shop.only.length > 0 && (
                 <Shelf>
                   {cards(shop.offered, look, "offered")}
@@ -651,12 +652,12 @@ export function fixCloser(m: Model, name: string): CloseUp | null {
  * (first-timer 12): the Fix page drew the upgraded faces alone, and its tip said only "UPGRADE KICK TURN", so Long Rail+
  * read as Long Rail but for its cost, with nothing to say what changed.
  */
-export function fixWords(was: Pick<CardFaceView, "name" | "cost" | "text"> | null, now: Pick<CardFaceView, "name" | "cost" | "text">): { readonly title: string; readonly line: string } {
-  const title = `Fix ${was?.name ?? now.name}`;
-  if (was === null) return { title, line: `It becomes ${now.name}: ${now.text}` };
+export function fixWords(was: Pick<CardFaceView, "name" | "tierMark" | "cost" | "text"> | null, now: Pick<CardFaceView, "name" | "tierMark" | "cost" | "text">): { readonly title: string; readonly line: string } {
+  const title = `Fix ${cardLabel(was ?? now)}`;
+  if (was === null) return { title, line: `It becomes ${cardLabel(now)}: ${now.text}` };
   const cost = was.cost !== now.cost && was.cost !== null && now.cost !== null ? `It costs ${now.cost} energy, not ${was.cost}.` : "";
   const words = was.text !== now.text ? `Now: ${now.text} Before: ${was.text}` : "";
-  return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${now.name}.` };
+  return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${cardLabel(now)}.` };
 }
 
 // ---- the end of the run -----------------------------------------------------------------------------------------------------

@@ -10,6 +10,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 import { BUDGET, costsOf, overBudget, withSmallPictures } from "../../../../packages/shell/node/figures.ts";
+import { firstCopy } from "../../../../packages/shell/node/first-copy.ts";
 import type { Figure, Strikes } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { figureOf, stand } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { cornerOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
@@ -29,7 +30,7 @@ import type { Told } from "../../../../packages/shell/src/stage/director.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { DRAWN_SHARE, FEET_DROP } from "../shape.tsx";
 import type { LayoutOf } from "../shape.tsx";
-import { phoneLayoutOf } from "../phone/table.ts";
+import { INTENT_CHIP, phoneLayoutOf } from "../phone/table.ts";
 import { layoutOf, placeIn } from "../table.tsx";
 
 const fileOf = (id: string): string => join(import.meta.dirname, `../skin/figures/${id}.glb`);
@@ -56,13 +57,27 @@ describe("the bodies out of files", () => {
     }
   });
 
-  it("goes to a hand's screen with smaller pictures and the same shapes", async () => {
+  it("goes to a hand's screen with no picture wider than 1024, and the same shapes", async () => {
     for (const id of IDS) {
       const whole = readFileSync(fileOf(id)), small = await withSmallPictures(whole), [a, b] = [costsOf(whole), costsOf(small)];
-      expect(b.pictures, id).toEqual(a.pictures.map((wide) => Math.max(512, Math.min(1024, wide / 2))));
+      expect(b.pictures, id).toEqual(a.pictures.map((wide) => Math.min(1024, wide)));
       expect({ ...b, pictures: 0, bytes: 0 }, id).toEqual({ ...a, pictures: 0, bytes: 0 });
-      expect(b.bytes, id).toBeLessThan(a.bytes);
+      expect(b.bytes, id).toBeLessThanOrEqual(a.bytes);
     }
+  });
+
+  it("comes over a slow line in a first copy that is fit to stand in his place", { timeout: 60_000 }, async () => {
+    // Regression: the bodies of a new player's first fight, 1.7 MB, came over a line of 75 KB a second a quarter of a minute after she stood in it.
+    let first = 0;
+    for (const id of IDS) {
+      const whole = readFileSync(fileOf(id)), copy = await firstCopy(whole), [a, b] = [costsOf(whole), costsOf(copy)];
+      expect(b, id).toMatchObject({ materials: a.materials, bones: a.bones, clips: a.clips });
+      expect(namesIn(copy), id).toEqual(namesIn(whole));
+      expect(b.triangles / a.triangles, id).toBeGreaterThan(0.45);
+      expect(b.bytes, id).toBeLessThan(600_000);
+      if (bodiesOf(["player", "trooper"]).includes(id)) first += b.bytes;
+    }
+    expect(first).toBeLessThan(800_000);
   });
 
   it("names only foes, parts and sounds there are", () => {
@@ -110,7 +125,8 @@ describe("the bodies out of files", () => {
   });
 
   // Regression (2026-12-23): the badge stood where the figure drawn in code ended, and lay across the head of every body out of a file, the tip of the Mummer's tuft and half of the troopers' helmets.
-  it("stands what hangs over a foe's head over all of his body, on a desk and on a phone, as he stands, breathes and guards himself", async () => {
+  // Regression (2026-12-24): under the signs at a phone's corner it lay on his face.
+  it("stands what hangs over a foe's head over all of his body, or beside his head under a phone's corner, as he stands, breathes and guards himself", async () => {
     const figures = new Map<BodyId, Figure>(), cases = game.content.cases as unknown as Readonly<Record<string, { readonly act: number; readonly enemies: readonly { readonly enemy: string }[] }>>;
     const boxes = [["desk", { size: { w: 1728, h: 934 }, form: "desk" }, layoutOf], ["phone", { size: { w: 844, h: 390 }, form: "phone" }, phoneLayoutOf]] as unknown as readonly (readonly [string, DesignBox, LayoutOf])[];
     /** How wide the badge is to either side of him, and how much one of a kind may stand under it by, in his heights. */
@@ -121,13 +137,18 @@ describe("the bodies out of files", () => {
       const figure = figures.get(as.body) ?? (await read(as.body)), ground = FEET_DROP - 0.53 / DRAWN_SHARE, strikes: Strikes = { ...STRIKES, ...body.strikes, ...as.strikes };
       figures.set(as.body, figure);
       // The top of him near the middle, over his soles, as a share of the height he is drawn at: three of a kind, each through his breath and his guard.
+      const left = new Map<number, number>(); // How far he reaches to the left of his middle there, by hundredths of that height.
       const tops = [0, 1, 2].map(() => {
         const cast = stand(figure, { height: as.tall / DRAWN_SHARE, ground, turn: -33, falls: body.falls, goes: body.goes, looks: body.looks, without: as.without, strikes });
         const near = meshesOf(cast.root).map((m) => [m, Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / 5) }, (_, i) => i * 5)] as const), at = new Vector3();
         let top = 0;
         const look = (): void => {
           settle(cast.root);
-          for (const [mesh, corners] of near) for (const i of corners) if (Math.abs(cornerOf(mesh, i, at).x) < BADGE) top = Math.max(top, at.y - ground);
+          for (const [mesh, corners] of near) for (const i of corners) if (Math.abs(cornerOf(mesh, i, at).x) < BADGE) {
+            top = Math.max(top, at.y - ground);
+            const high = Math.floor((at.y - ground) * 100);
+            left.set(high, Math.max(left.get(high) ?? 0, -at.x));
+          }
         };
         for (let t = 0; t < 4; t += 0.8) (cast.animate(1 + t, 0, 0, null, { struck: null, walked: null }), look());
         const stood = top;
@@ -140,7 +161,11 @@ describe("the bodies out of files", () => {
         const laid = of(box, foes.map((e, uid) => ({ uid, enemy: e.enemy })), fight === undefined ? undefined : placeIn({ case: { id: fight[0] } } as unknown as Parameters<typeof placeIn>[0]));
         for (const [i, f] of laid.foes.entries()) if (foes[i]!.enemy === foe) {
           const drawn = f.height * DRAWN_SHARE, soles = f.feet.y - FEET_DROP * drawn;
-          expect(f.intent.y, `${foe} on a ${name}`).toBeLessThanOrEqual(soles - Math.max(...tops) * drawn + 2);
+          if (f.intent.ends !== true || f.intent.y <= soles - Math.max(...tops) * drawn + 2) expect(f.intent.y, `${foe} on a ${name}`).toBeLessThanOrEqual(soles - Math.max(...tops) * drawn + 2);
+          else {
+            const head = Math.max(...[...left].filter(([high]) => (high / 100) * drawn > soles - f.intent.y).map(([, x]) => x));
+            expect(f.intent.x + INTENT_CHIP.half, `${foe}'s head on a ${name}`).toBeLessThanOrEqual(f.feet.x - head * drawn + 2);
+          }
         }
       }
     }
@@ -219,6 +244,11 @@ describe("the bodies out of files", () => {
     expect([goesIn[0]!.z, goesIn[0]!.size]).toEqual([0, 1].map((x) => expect.closeTo(x, 5)));
     expect(goesIn[2]!.z).toBeLessThan(-0.5);
     expect(goesIn[2]!.y).toBeLessThan(goesIn[0]!.y - 0.2);
+    // It eats with its mouth wide and its head up, and a small blow, by which the stage bends it little, is seen on it.
+    expect(cast.plays!("eats")).toBe(true);
+    const crownAt = (hit: number, act: { name: string; at: number } | null): number => (cast.animate(8, 0, hit, act as never, { ...told, struck: hit === 0 ? null : { ms: 10, big: 0.3, hard: 0.3, toward: 1 } } as never), settle(cast.root), at(cast, "crown").y);
+    expect(crownAt(0, { name: "eats", at: 0.2 })).toBeGreaterThan(crownAt(0, null) + 0.1);
+    expect(crownAt(0.35, null)).toBeGreaterThan(crownAt(0, null) + 0.04);
     // Swollen it is no higher, but its head is a smaller part of it, and there is more way between its rings.
     const [thin, full] = [stood(), stood(WHOSE["swarm_mother"]!.swells)].map((one) => {
       one!.animate(0, 0, 0, null, told);
