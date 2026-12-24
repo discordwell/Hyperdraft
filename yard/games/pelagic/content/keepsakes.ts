@@ -83,7 +83,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   kettle: keepsake("Kettle", "common", "As your turn ends, Vent the food that fell this turn.", "ends: vent(fell)"),
   "cracked-jar": keepsake("Cracked Jar", "common", "As your turn ends, drop 1 food for each mana you leave unspent.", "ends: drop(unspent)"),
   pumice: keepsake("Pumice", "uncommon", "When a kin sinks, Vent 1. When you Vent, each kin takes 1 for every two food, at least 1.", "sinks kin: vent(1)", "vents: hit(kins,max(1,n//2))"),
-  "ash-tray": keepsake("Ash Tray", "uncommon", "If there is no food as your turn starts, drop 2.", "starts if food==0: drop(2)"),
+  "ash-tray": keepsake("Dish of Crumbs", "uncommon", "If there is no food as your turn starts, drop 2.", "starts if food==0: drop(2)"),
   "warm-stone": fromActTwo(keepsake("Warm Stone", "rare", "When you lay a source, drop 2 food. Each food you Vent deals 1 more for each food Vented before it this turn.", "lays: drop(2)", "static smoker: 1")),
 
   // ---- the dead --------------------------------------------------------------------------------------------------
@@ -99,7 +99,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   // ---- spines ----------------------------------------------------------------------------------------------------
 
   "spiny-shell": keepsake("Spiny Shell", "common", "The first time a follower is hit each round, the hunter takes 2.", "struck yours once: hit(hunter,2)"),
-  "iron-filings": keepsake("Iron Filings", "uncommon", "When none of your guards sinks in a round, each of them grows 1.", "survives: growguards(1)"),
+  "iron-filings": keepsake("Iron Coat", "uncommon", "When none of your guards sinks in a round, each of them grows 1.", "survives: growguards(1)"),
   "loose-spine": keepsake("Loose Spine", "uncommon", "The first foe to strike one of your guards each round is Stung 1.", "struck yours if not raked once: sting(it,1)"),
   "jar-of-stings": waits(4, keepsake("Jar of Stings", "rare", "The first foe a follower hurts each turn is Stung 1. Every time a foe is Stung, it is 1 more.", "hurts yours once: sting(it,1)", "static sting_more: 1")),
 
