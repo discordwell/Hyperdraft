@@ -10,6 +10,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 import { BUDGET, costsOf, overBudget, withSmallPictures } from "../../../../packages/shell/node/figures.ts";
+import { firstCopy } from "../../../../packages/shell/node/first-copy.ts";
 import type { Figure, Strikes } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { figureOf, stand } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { cornerOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
@@ -63,6 +64,20 @@ describe("the bodies out of files", () => {
       expect({ ...b, pictures: 0, bytes: 0 }, id).toEqual({ ...a, pictures: 0, bytes: 0 });
       expect(b.bytes, id).toBeLessThanOrEqual(a.bytes);
     }
+  });
+
+  it("comes over a slow line in a first copy that is fit to stand in his place", { timeout: 60_000 }, async () => {
+    // Regression: the bodies of a new player's first fight, 1.7 MB, came over a line of 75 KB a second a quarter of a minute after she stood in it.
+    let first = 0;
+    for (const id of IDS) {
+      const whole = readFileSync(fileOf(id)), copy = await firstCopy(whole), [a, b] = [costsOf(whole), costsOf(copy)];
+      expect(b, id).toMatchObject({ materials: a.materials, bones: a.bones, clips: a.clips });
+      expect(namesIn(copy), id).toEqual(namesIn(whole));
+      expect(b.triangles / a.triangles, id).toBeGreaterThan(0.45);
+      expect(b.bytes, id).toBeLessThan(600_000);
+      if (bodiesOf(["player", "trooper"]).includes(id)) first += b.bytes;
+    }
+    expect(first).toBeLessThan(800_000);
   });
 
   it("names only foes, parts and sounds there are", () => {
