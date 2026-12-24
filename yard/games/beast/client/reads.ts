@@ -43,7 +43,8 @@ const WORDS = CARDS.flatMap((c) => Array.from({ length: topTier(game) + 1 }, (_,
 const SPACE = widthOf(" ", 1);
 /** What a face `w` wide has beside its words and its picture (the shell's ui/card/Card.tsx): its padding, its name's line, the gaps between its three parts. */
 const edgesOf = (w: number) => (w < 136 ? { side: 12, over: 44 } : { side: 16, over: 52 });
-const LEAD = 1.15;
+/** A line of a card's words, of their size (the shell's ui/card/Card.tsx `LINE`). */
+export const LEAD = 1.15;
 /** The most lines any card's words take on a face `w` wide at `px`. */
 function linesAt(w: number, px: number): number {
   // A hundredth of the line is left for what a browser rounds.

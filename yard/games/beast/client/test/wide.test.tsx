@@ -13,7 +13,7 @@ import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { corners } from "../corners.ts";
 import { wrap } from "../phone/rect.tsx";
-import { wordsSize } from "../reads.ts";
+import { LEAD, wordsSize } from "../reads.ts";
 import { READ, readsAt } from "../skin.tsx";
 import { trophyFace } from "../trays.tsx";
 import { cardFace } from "../wiki.tsx";
@@ -94,12 +94,14 @@ describe("a trophy in the Shop's machine", () => {
   const sold = Object.values(game.content.relics).filter((r) => r.rarity !== "boss").map((r) => ({ name: r.name, text: relicText({ game, combat: null }, r) }));
   /** The face's lines as it draws them. */
   const tall = (t: (typeof sold)[number], w: number, s: ReturnType<typeof trophyFace>): number =>
-    s.name.px * 1.15 + s.pic + (s.text === null ? 0 : wrap(t.text, s.text, w - 20).lines * s.text * 1.3);
+    s.name.px * LEAD + s.pic + (s.text === null ? 0 : wrap(t.text, s.text, w - 20).lines * s.text * LEAD);
 
-  it("says every word of every trophy it sells at a size that is read, under a picture, at 1728 by 934", () => {
+  it("says every word of every trophy it sells as large as the card beside it says its own, under a picture, at 1728 by 934", () => {
     for (const t of sold) {
       const s = trophyFace(t, 177, 254, READ);
-      expect(Math.min(s.name.px, s.text ?? 0), t.name).toBeGreaterThanOrEqual(READ);
+      expect(s.name.px, t.name).toBeGreaterThanOrEqual(READ);
+      expect(s.text, t.name).toBe(wordsSize(177, 254));
+      expect(s.pic, t.name).toBeGreaterThanOrEqual(50);
     }
   });
 
