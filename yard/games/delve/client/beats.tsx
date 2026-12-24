@@ -922,8 +922,8 @@ function bossOf(foe: number, at: At): string | null {
   const was = at.before?.inner.screen, it = was?.view === "encounter" ? was.enemies.find((x) => (x.uid as unknown as number) === foe) : undefined;
   return it !== undefined && BOSS_MOVES[it.enemy] !== undefined ? it.enemy : null;
 }
-/** The bosses who lie still two seconds after the blow or sooner (each one's `FALL`, skin/). */
-const FALLS_SHORT: ReadonlySet<string> = new Set([DIGGER, ADDER, TOAD, GEODE_ID]);
+/** The bosses who lie still by the time what the fight pays is in, 2.4 s after the blow (each one's `FALL`, skin/). */
+const FALLS_SHORT: ReadonlySet<string> = new Set([DIGGER, ADDER, TOAD, GEODE_ID, TOR]);
 
 /** Whether the sign at `i` is a part of `foe` breaking out in the Work (`erupts`), before he strikes; `last`: and nothing more of it follows. */
 function brokeOut(list: Log<DelveEvent>, i: number, foe: number, last = false): boolean {
