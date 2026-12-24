@@ -114,7 +114,7 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.05, down: 0.12, faces: 44 }, trunk: { bent: 19, turned: 30 }, head: { faces: 30, down: 0 }, front: foot(0.2), back: foot(0, 20), hand: hand(4, 1.05), holds: -4, other: hand(-128, 0.92, 0.06), grips: { hand: 0, other: 1 } },
     hangs: { hips: { ahead: 0.01 }, trunk: { bent: 4 }, hand: { at: -5 }, holds: -8 },
     slides: -0.42, tips: 0.8,
-    waits: { pose: { hips: { ahead: -0.02, down: 0.03, faces: 57 }, trunk: { bent: -5, turned: -9 }, head: { faces: 50, down: 0 }, front: foot(0.08), back: foot(-0.12), hand: hand(14, 1, -0.13), holds: 63, other: hand(-98, 0.92) }, open: 0 },
+    waits: { pose: { hips: { ahead: -0.02, down: 0.03, faces: 57 }, trunk: { bent: -5, turned: -9 }, head: { faces: 50, down: 0 }, front: foot(0.08), back: foot(-0.12), hand: hand(20, 1.05, 0.06), holds: 72, other: hand(-98, 0.92) }, open: 0 },
   },
   /** The same one draws himself together behind his own planks, his hammer set down close before him and his free arm across them, and then all of that front comes on at whoever it is. */
   walls: {
