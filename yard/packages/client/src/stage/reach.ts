@@ -6,6 +6,9 @@
 
 export type Chest = { readonly x: number; readonly y: number; readonly w: number; /** How tall he is. */ readonly h: number; readonly side: 1 | -1 };
 
+/** The wall behind somebody at some height: from his back on, `room` px of it, the way `away` from him. */
+export type Wall = { readonly from: number; readonly room: number; readonly away: 1 | -1 };
+
 /** Where a foe is on his way: px from where his place is, whether he is still on his way in, and how much of his light is left once he is beaten (1 to 0). `runs`: he runs out of the fight. */
 export type Foot = { readonly off: number; readonly comes: boolean; readonly light: number; readonly runs?: true };
 
@@ -16,6 +19,10 @@ export type StageReach = {
   readonly hand: () => { readonly x: number; readonly y: number } | null;
   /** The chest of Augie or of a foe where he stands now, how wide he is, and the way he looks, in the screen's px; null for one who is not there. */
   readonly chest: (who: "augie" | number) => Chest | null;
+  /** The wall behind somebody between two heights, in the screen's px (director.ts `wall`), or null while he is not drawn. */
+  readonly wall: (who: "augie" | number, top: number, foot: number) => Wall | null;
+  /** The small of Augie's back as he is drawn now, in the screen's px: where the hand is that does not strike. */
+  readonly hip: () => { readonly x: number; readonly y: number } | null;
   /** Augie's face in the pose he rests in, in the screen's px, or null while he is not drawn: not where a blow of his takes him, so what keeps off it does not hop with him. */
   readonly face: () => { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
   /** Where the blow that has just fallen on somebody landed, in the screen's px, or null while none is drawn. */

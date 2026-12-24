@@ -426,6 +426,7 @@ export function Card(props: CardProps) {
       data-rarity={rarity}
       data-upgraded={f.upgraded ? "true" : undefined}
       data-paired={props.paired === true ? "true" : undefined}
+      data-says-more={props.more === undefined ? undefined : "true"}
       style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...props.style }}
     >
       <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">

@@ -248,6 +248,11 @@ export function HisInFight(props: { readonly purse: boolean; readonly u: number;
   const teller = witnessOf(run.tuning?.name);
   const size = Math.round(props.kept?.side ?? 30);
   const two = props.kept?.rows === 2;
+  // On a phone the list behind his relics' sign says who tells it. Until he has one there is no sign, and the photograph has its place:
+  // before that, nothing in a run's first fights said there that whoever is beaten gets up again as Dot Pruitt tells it.
+  const bare = phone && run.relics.length === 0;
+  const photo = teller !== null && (!phone || bare);
+  const kept: CSSProperties = photo && bare ? { position: "absolute", right: 0, zIndex: -1, pointerEvents: "none" } : { flexWrap: "nowrap", gap: KEPT.gap };
   return (
     <div data-region="run-bar" className="his" style={{ zIndex: "var(--z-live)", ...props.style }}>
       <div className="fight-kept" data-rows={two ? 2 : undefined}>
@@ -255,9 +260,9 @@ export function HisInFight(props: { readonly purse: boolean; readonly u: number;
           <Purse gold={t.gold} coming={t.coming} />
         </span>
         {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? PHONE_ENC.kitSlot : two ? size : Math.round(30 * u)} />}
-        {teller !== null && !phone && <TellerPhoto teller={teller} rule={run.tuning?.deal ?? ""} act={run.act} />}
+        {photo && <TellerPhoto teller={teller} rule={run.tuning?.deal ?? ""} act={run.act} />}
         <VariantMark fight />
-        <Kept run={run} size={size} sign={phone} style={two ? { display: "grid", gridTemplateRows: "auto auto", gridAutoFlow: "column", gap: `4px ${KEPT.gap}px` } : { flexWrap: "nowrap", gap: KEPT.gap }} />
+        <Kept run={run} size={size} sign={phone} style={two ? { display: "grid", gridTemplateRows: "auto auto", gridAutoFlow: "column", gap: `4px ${KEPT.gap}px` } : kept} />
       </div>
       {snap.saveError !== null && <span className="his-unsaved small">Not saving: this browser blocked storage.</span>}
     </div>

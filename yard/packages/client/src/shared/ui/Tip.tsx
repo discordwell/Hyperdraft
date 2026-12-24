@@ -775,7 +775,7 @@ export class Tips {
     this.disarm();
     const show = () => {
       // The page took the element away while its tooltip waited: it opens none. Nor over a held one or a carried card.
-      if (this.quiet(h.el)) this.waiting = h.id;
+      if (this.quiet(h.el, h.words())) this.waiting = h.id;
       else if (h.el.isConnected && this.open?.pinned !== true && !this.carrying && !this.dropped.has(h.id)) this.show(h.id, h.words(), h.anchor(), false, h.el);
     };
     this.arming = h.id;
@@ -789,12 +789,15 @@ export class Tips {
   /** While `anchors` (a selector) is set, nothing in them opens by hovering, and what one of them has open closes: a deed is played there, and he looks at it. */
   hush(anchors: string | null): void {
     this.hushed = anchors;
-    if (this.open !== null && !this.open.pinned && this.quiet(this.open.from ?? this.open.el)) this.clear();
+    if (this.open !== null && !this.open.pinned && this.quiet(this.open.from ?? this.open.el, this.open.words)) this.clear();
   }
-  private quiet(el: HTMLElement): boolean {
+  private quiet(el: HTMLElement, words: TipWords): boolean {
     // A list's cards are read at once, and the one pointed at stands large beside it where there is room (run/CardRoom.tsx):
     // its explanation would lie over its neighbours. A word on it still says what it means, and a hold or a right press the whole.
-    return (this.hushed !== null && el.closest?.(this.hushed) != null) || (el.matches?.(".enc-card, .pick, .study-card, .ware") === true && el.closest("[data-card-list]") !== null);
+    // One of which more is so than stands on it (Card.tsx `more`) says it to the pointer too, in the room beside the list; and
+    // a word that is new to him is said there (`only`): of five cards offered two said "Paired:", and nothing what it is.
+    const news = (words.only ?? []).length > 0;
+    return (this.hushed !== null && el.closest?.(this.hushed) != null) || (!news && el.matches?.(".enc-card:not([data-says-more]), .pick, .study-card, .ware") === true && el.closest("[data-card-list]") !== null);
   }
   private disarm(): void {
     if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);
