@@ -13,7 +13,7 @@ import { placeOn, small } from "./saddle.ts";
 import { eyeAt, sizeOf } from "./size.ts";
 import type { G } from "./skin-paint.ts";
 import { ghost } from "./skin-cloud.ts";
-import { WATER, bubble, crossed, dots, shut } from "./skin-paint.ts";
+import { WATER, crossed, dots, fizzing, ready } from "./skin-paint.ts";
 import { atTheTop, bites, fishSize, ghostsAt, guardSpot, ruleFoot } from "./stand.ts";
 
 /** An animal that is not there yet: its own drawing, the water showing through it. */
@@ -211,19 +211,16 @@ function paintOne(g: G, s: Scene, act: Act, w: Pale, k: number): void {
   const bob = s.calm ? 0 : 3 * Math.sin(clock * 1.9 + (x.late ? x.id : 0));
   g.save();
   g.globalAlpha *= k;
-  if (!x.goes && !x.sleeps) nest(g, w.p, clock);
+  if (!x.goes) nest(g, w.p, clock);
   const size = fishSize(x);
   if (x.goes) {
     doomed(g, x.art, { x: p.x, y: p.y + bob }, { w: size.w * 0.92, h: size.h * 0.92 }, act, clock);
     return g.restore();
   }
   pale(g, { art: x.art, at: { x: p.x, y: p.y + bob }, h: size.h * 0.92, f: from !== undefined && t < 0.9 && from.x > w.p.x + 40 ? -1 : 1 }, act, x.late ? 0.5 : from !== undefined ? 0.8 : 0.66);
-  if (x.sleeps) {
-    // Regression (the lead, 2026-12-22): it hung there with an open eye, was let go in front of a strike, slept, and the strike came through.
-    bubble(g, p.x, p.y + bob, Math.min(Math.max(size.w, size.h) * 0.52, Math.max(m.col * 0.5, p.x - m.left - m.col)), clock, 1);
-    const e = eyeAt(x.art);
-    if (e !== null) shut(g, p.x + e.x * size.w * 0.92, p.y + bob + e.y * size.h * 0.92, Math.max(e.r * size.h * 0.92, 4), 0, 1);
-  }
+  // It can stand guard the turn it comes: its shield says so as it will once it is there.
+  if (x.fresh) fizzing(g, p.x, p.y + bob, size.w * 0.92, size.h * 0.92, s.calm ? 0.3 : clock, 1);
+  if (!x.late && s.board.open.size > 0) ready(g, p.x + size.w * 0.43, p.y + bob + size.h * 0.18, 13.5, s.calm ? 0.5 : clock, 1);
   g.restore();
 }
 
