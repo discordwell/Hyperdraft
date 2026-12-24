@@ -8,7 +8,7 @@ import type { Act, Aimed, Gait, Knock, Told } from "../stage/director.ts";
 import { graphicsOf } from "../stage/graphics.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
-import { type Easel, easel } from "./easel.ts";
+import { type Easel, type Size, easel } from "./easel.ts";
 import { drawFaint } from "./faint.ts";
 import { lay, learn, reachOf } from "./ground.ts";
 import type { Footing, Lighting } from "./keyed.ts";
@@ -491,27 +491,25 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   const cast = new Map<string,ReturnType<typeof actor>>();
   // The stage is a user of whatever its figures share, so the next of a kind finds it on the graphics card.
   const shared = new Set<{ dispose(): void }>();
-  let width = 0, height = 0;
+  let width = 0, height = 0, own: Size = [1,1];
   // The buffer at the stage's resolution for the window and the design box's scale (stage/resolution.ts), as the 2D stage
   // draws it, under the 3D stage's own caps. Regression (the join of block world's two lines, 2026-12-13): read at the
   // window's pixel ratio alone, a stage in a box scaled to 1.2 drew 1440 buffer pixels across where 1728 show
   // (gfx/input/resize.spec.ts "stretch" at 1920 by 1080).
   // The 3D caps are the function's (1.6 on desk, 1.5 on a phone, the buffer 2048 px across at most).
   // `whole`: the stage's own share of the canvas from its top, where the place goes on under its foot (game.ts `below`).
-  // `high`: how much of the canvas's height the stage has, in its own px, from the top. A fight's canvas is as tall as the
-  // page however low its stage is (stage.tsx), and what is left under the stage is drawn on by nobody and seen by nobody.
   let wholeNow = 1;
-  function size(scale = 1, form: Form = "desk", whole = 1, high = canvas.clientHeight) {
+  function size(scale = 1, form: Form = "desk", whole = 1) {
     const ratio = stageResolution(devicePixelRatio || 1,scale,form,"three",canvas.clientWidth,lit?.widest);
     const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
-    const nextHeight = Math.max(1,Math.round(high * ratio)), tall = Math.max(nextHeight,Math.round(canvas.clientHeight * ratio));
-    if (width === nextWidth && height === nextHeight && wholeNow === whole && canvas.height === tall) return;
+    const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
+    if (width === nextWidth && height === nextHeight && wholeNow === whole) return;
+    own = [nextWidth,Math.max(1,Math.round(Math.round(canvas.clientHeight * whole) * ratio))];
     wholeNow = whole;
     width = nextWidth;
     height = nextHeight;
     // On a canvas that has this size already it would be taken for another, and the page would wait for the graphics card.
-    if (canvas.width !== width || canvas.height !== tall) renderer.setSize(width,tall,false);
-    renderer.setViewport(0,tall-height,width,height);
+    if (canvas.width !== width || canvas.height !== height) renderer.setSize(width,height,false);
     seaCamera.aspect = width / (height * wholeNow);
     seaCamera.updateProjectionMatrix();
     camera.top = 2.5;
@@ -663,7 +661,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     renderer.setClearAlpha(0);
     renderer.clear();
     drawFaint(renderer,actors,camera,out.filter(([,figure]) => figure.alpha < 1).map(([,{group,root,alpha}]) => ({group,body:root,alpha})));
-    paint.drawImage(canvas,0,0,width,height,0,0,wide,high);
+    paint.drawImage(canvas,0,0,wide,high);
     renderer.setClearAlpha(1);
     keyed?.figures(false);
     for (const one of hidden) one.visible = true;
@@ -752,7 +750,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,gait,falls,lain,rises,strikes,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,chestOf,
+  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,gait,falls,lain,rises,strikes,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

@@ -88,9 +88,6 @@ export function makeStage(style:Cinema) {
       scene = world(on,style,backdrop);
     } catch (error) { console.warn("Using illustrated stage",error); fail(true); stageGaveUp(); return; }
     const told = new Told(clock,ids => latest.current.onPresent(ids));
-    const page = frame.closest<HTMLElement>('[data-region="app"]');
-    // How tall the canvas is laid out, in the page's px.
-    let stands = 0;
     let active = true, renders = 0, previous = -100;
     // How far each is out of the row, -1 all of the way behind it to 1 all of the way before it, and when that was so.
     const lanes = new Map<string,{part:number;at:number}>();
@@ -159,10 +156,8 @@ export function makeStage(style:Cinema) {
       else if (cut === null || !same(cut.shot,shot)) cut = {shot,t0:stamp};
       director.level = reduced ? "light" : level;
       director.prune(stamp);
-      const high = height+(current.scene.below ?? 0), tall = Math.max(high,page?.offsetHeight ?? 0);
-      // Never of another height from page to page (easel.ts): `whole` cuts off what is under the stage's foot.
-      if (tall !== stands) on.canvas.style.height = `${stands = tall}px`;
-      scene.size(current.scale,current.form ?? "desk",height/high,high);
+      const below = current.scene.below ?? 0;
+      scene.size(current.scale,current.form ?? "desk",height/(height+below));
       scene.look(cut === null ? null : nearer(cut.shot.part,reduced ? 0 : Math.min(1,(stamp-cut.t0)/NEARS.over)),width,height);
       // A blow built up to lights the whole stage and pushes it in for a moment.
       let jolt = 0;
@@ -300,7 +295,7 @@ export function makeStage(style:Cinema) {
       told.carry(new Map(),latest.current.onAway);
       update.current = () => {};
       scene.destroy();
-      easels.back(on,latest.current.form === "phone");
+      easels.back(on,latest.current.form === "phone",scene.own());
     };
   },[failed,backdrop]);
   useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form,props.under,props.clears,props.jump]);

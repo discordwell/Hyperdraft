@@ -13,7 +13,7 @@ import { mounted } from "../mounted.ts";
 import { scene } from "../stage/fixture.ts";
 import { run } from "../stage/stage-app.ts";
 
-vi.mock("three", async (real) => ({ ...(await real<object>()), WebGLRenderer: class { debug = {}; info = { programs: [] }; properties = { get: () => ({}) }; compile() {} setScissor() {} setScissorTest() {} setSize() {} setViewport() {} setPixelRatio() {} setClearColor() {} setClearAlpha() {} clear() {} clearDepth() {} dispose() {} render() {} getClearColor(c: unknown) { return c; } } }));
+vi.mock("three", async (real) => ({ ...(await real<object>()), WebGLRenderer: class { debug = {}; info = { programs: [] }; properties = { get: () => ({}) }; compile() {} setScissor() {} setScissorTest() {} setSize() {} setPixelRatio() {} setClearColor() {} setClearAlpha() {} clear() {} clearDepth() {} dispose() {} render() {} getClearColor(c: unknown) { return c; } } }));
 vi.mock("../../src/cinema/painted-texture.ts", () => ({ paintedTexture: () => new Texture() }));
 vi.mock("../../src/cinema/available.ts", async (real) => ({ ...(await real<object>()), unavailable: () => false }));
 

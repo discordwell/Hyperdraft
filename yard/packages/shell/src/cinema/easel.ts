@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { sparing } from "../ui/spare.ts";
 import type { Cinema } from "./scene.tsx";
 
 /** A canvas and what draws on it. */
@@ -14,19 +15,21 @@ export function easel(canvas: HTMLCanvasElement, style: Pick<Cinema, "over" | "f
   return { canvas, renderer };
 }
 
+/** A picture's size, in its own pixels. */
+export type Size = readonly [wide: number, high: number];
+
+/** When the picture is made ready for the next fight, in ms after the last: the page has turned by then. */
+const TURNED = 1000;
+
 /**
  * One easel for every fight of a page, whose shaders stay linked. Regression (measured 2026-12-23): each fight had a new
  * one, and the page stood still while it was made and all its shaders were linked again. Between two fights it stands on no
- * page and holds its shaders and its picture's room, on a phone (`small`) none.
- *
- * Its picture is as tall as the page, whatever the stage has of it (stage.tsx), and so is never given another size there. A
- * picture given one waits for all the graphics card has to do, the browser's own drawing of the page that goes too.
- * Regression (measured 2026-12-24, on a machine whose card is a program): the stage of a fight's end is taller, so the page
- * stood still for 1 to 2 s as it came, from its fight and by the way back from the map, and as long again on the map, where
- * the picture was cut to the next fight's size. One whose graphics the browser has taken meanwhile is left for a new one.
+ * page and holds its shaders and one empty picture, on a phone (`small`) none: a picture given another size waits for
+ * all the graphics card has to do, so the page of a fight's end, where the stage is taller, leaves it in the `next` fight's
+ * size, and it is given that while the page is idle. One whose graphics the browser has taken meanwhile is left for a new one.
  */
-export function keptEasel(style: Pick<Cinema, "over" | "front">): { take(): Easel; back(one: Easel, small: boolean): void } {
-  let kept: Easel | null = null, lent = false;
+export function keptEasel(style: Pick<Cinema, "over" | "front">): { take(): Easel; back(one: Easel, small: boolean, next: Size): void } {
+  let kept: Easel | null = null, lent = false, spare: (() => Promise<void>) | undefined;
   const fresh = (): Easel => {
     const canvas = document.createElement("canvas");
     canvas.style.cssText = "display:block;width:100%;height:100%";
@@ -44,11 +47,16 @@ export function keptEasel(style: Pick<Cinema, "over" | "front">): { take(): Ease
       lent = true;
       return kept;
     },
-    back(one, small) {
+    back(one, small, next) {
       one.canvas.remove();
       if (one !== kept) return one.renderer.dispose();
       lent = false;
-      if (small) one.renderer.setSize(1, 1, false);
+      if (small) return one.renderer.setSize(1, 1, false);
+      const ready = async (): Promise<void> => {
+        await (spare ??= sparing(window))();
+        if (one === kept && !lent && (one.canvas.width !== next[0] || one.canvas.height !== next[1])) one.renderer.setSize(...next, false);
+      };
+      setTimeout(() => void ready(), TURNED);
     },
   };
 }
