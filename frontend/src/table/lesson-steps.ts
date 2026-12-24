@@ -60,6 +60,10 @@ export interface Lesson {
 
 /** In so many of your turns you may do other things than the step says: after that you are playing your own match, and nobody goes on talking. */
 const LETS = 2;
+/** Over a question that the lesson has no line for. */
+export const ASKED = 'Answer this as you like.';
+/** While they play: a line of your turn over theirs is not true (Clankers, Finance: "end your turn" stood over their attack, 2026-12-24). */
+export const THEIRS = 'Now it is their turn.';
 
 const listed = (one: string | readonly string[]): readonly string[] => (typeof one === 'string' ? [one] : one);
 
@@ -126,7 +130,7 @@ export function follow(lesson: Lesson, steps: readonly Step[], moves: readonly M
     }).find((t) => t.moves.length) : undefined;
   const last = open.length && !told ? endMove([...moves]) : undefined;
   const end = last && ENDS_TURN.test(last.kind) ? last : undefined; // not the "Done" of a question that the lesson knows nothing of
-  return { done, over: turns.size > LETS, say: told?.say ?? (end ? lesson.later : step.say), moves: told?.moves ?? (end ? [end] : []) };
+  return { done, over: turns.size > LETS, say: told?.say ?? (end ? lesson.later : ASKED), moves: told?.moves ?? (end ? [end] : []) };
 }
 
 const WAIT_S = 10; // for the other side's part of an opening

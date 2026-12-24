@@ -42,7 +42,7 @@ class Over:
 
 
 Says = dict[str, Callable[[Over], bool]]
-ANYTHING = {"Do anything else you like, then end your turn.": lambda o: True}
+ANYTHING: Says = {"Do anything else you like, then end your turn.": lambda o: any(m.kind in ("end", "end_turn") for m in o.open)}
 
 
 def _hearth_done(o: Over) -> bool:

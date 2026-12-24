@@ -26,7 +26,7 @@ it('nobody has a turn yet while the hands are drawn and paid for: the strip asks
   expect(said(at(0, 'mulligan', 'mulligan'))).toEqual(['The first hand', 'Keep this hand?', null]);
   expect(said(at(0, 'mulligan', 'choose'))).toEqual(['The first hand', 'What goes to the bottom?', null]);
   expect(said(at(1, 'mulligan', 'choose'))).toEqual(['The first hand', 'What goes to the bottom?', null]); // the drafted game counts from one
-  expect(said(at(1, 'main1', 'main'))).toEqual(['Turn 1', 'Your turn', 'Your turn']);
+  expect(said(at(1, 'main1', 'main'))).toEqual(['Turn 1', undefined, 'Your turn']);
 });
 
 // The critic, 2026-12-24: what an answer hung on stood nowhere.
