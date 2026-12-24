@@ -233,8 +233,12 @@ describe("a finger's size on the run bar, the videos and the ending", () => {
     expect(plan.length).toBe(1);
     expect(attr(plan[0]!, "data-tip")).toBeTruthy();
     // What the plan draws (each room, its marks, his chalk) takes no pointer: the plan takes the tap.
-    expect(markup.slice(markup.indexOf(plan[0]!) + plan[0]!.length)).toMatch(/^<div style="pointer-events:none">/);
+    const drawing = markup.slice(markup.indexOf(plan[0]!) + plan[0]!.length);
+    expect(drawing).toMatch(/^<div style="pointer-events:none">/);
     const caught = tagsWith(markup, { "data-past-caught-read": null });
+    // Nor has any of it words of its own. Regression (2026-12-24): the drawer's list, which gives up its foot rather than cut
+    // a thing with words of its own, took each room for one and the plan stood wholly below its fold.
+    expect(drawing.slice(0, drawing.indexOf(caught[0]!))).not.toMatch(/data-tip=|data-thing=/);
     expect(caught.length).toBe(1);
     expect(px(caught[0]!, "min-height")).toBeGreaterThanOrEqual(TAP);
   });
