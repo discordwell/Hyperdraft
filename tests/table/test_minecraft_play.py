@@ -350,3 +350,56 @@ def test_a_card_of_theirs_speaks_to_whoever_reads_it():
     assert said["you"]["Bed"] == "" and said["foe"]["Bed"].startswith("When they would fall, they wake here")
     worn = board["cards"][board["foe"]["gear"]["weapon"]]
     assert worn["across"].startswith(f"Their strike deals {board['foe']['strike']}.") and "across" not in board["cards"][board["you"]["hand"][0]]
+
+
+def played_through(seeds, most: int = 160):
+    """Positions of matches played at random, each at a decision to be made."""
+    for seed in seeds:
+        rng = random.Random(seed)
+        game = port.MinecraftGame(C.new_world(tuple(DECKS[d] for d in rng.sample(list(DECKS), 2)), seed))
+        for _ in range(most):
+            if game.world.over is not None:
+                break
+            moves = PORT.legal(game, PORT.decision(game))
+            yield game, moves
+            able = [a for a in moves if not a.disabled_reason]
+            PORT.apply(game, rng.choice([a for a in able if a.kind != "end_turn"] or able) if rng.random() < .9 else able[-1])
+
+
+def test_whatever_stands_against_you_is_struck_or_says_truly_why_not():
+    """The first ten minutes of a new player, 2026-12-24: red corners lay under a player out of reach, and a click there moved the mob."""
+    said = set()
+    for game, moves in played_through(range(24)):
+        w = game.world
+        if w.ask:
+            continue
+        me, foe, named = w.me, 1 - w.me, lambda x: w.pieces[x].card.name if x in w.pieces else ""  # noqa: E731
+        meets = GAME.board(game, SEATS[me])["you"]["meets"]
+        sources = [m for m in C.mobs(w, me) if C.targets_of(w, m)] + ([None] if not w.seats[me].acted else [])
+        for m in sources:
+            own = [a for a in moves if a.kind in ("strike", "hit") and a.source == (m.id if m else SEATS[me])]
+            at = {}
+            for a in own:
+                at.setdefault(a.placement or a.targets[0], set()).add(a.disabled_reason)
+            theirs = {f"base{n}" for n in range(3)} | {f"torch{n}" for n in range(3) if w.torch[n]} | {SEATS[foe]} | {p.id for p in C.mobs(w, foe)}
+            if m and m.lane is None:
+                theirs |= {p for p in w.grid[foe] if p and w.pieces[p].owner == foe}
+            assert theirs <= set(at) and all(len(whys) == 1 for whys in at.values()), "each of them is one or the other"
+            for a in own:
+                after = w.copy()
+                after.log = []
+                if not a.disabled_reason and a.placement and a.placement.startswith("base"):
+                    C.apply(after, next(x for x in C.legal(w, every=True) if port.act_id(x) == a.id))
+                    hit = next((e for e in after.log if e["is"] in ("hurt", "die", "player")), {})  # none of them: their armor took it
+                    climbs = m is not None and "climbs" in m.card.keys
+                    assert meets["climbs" if climbs else "walks"][int(a.placement[-1])] == hit.get("id", SEATS[foe])
+                elif why := a.disabled_reason:
+                    said.add(re.sub(r"^.* (?=guards?|stands in)|(forest|hills|cave)", "", why))
+                    if name := re.match(r"(.+) guards", why):
+                        assert any(not b.disabled_reason and b.targets and named(b.targets[0]) == name[1] for b in own), why
+                    if name := re.match(r"Their (.+) stands in the way", why):
+                        assert name[1] in {named(meets[how][int(b.placement[-1])]) for how in meets for b in own if not b.disabled_reason and b.placement}, why
+                    if lane := re.match(r"Strike their open base down the (\w+)", why):
+                        n = C.LANES.index(lane[1])
+                        assert at[f"base{n}"] == {None} and SEATS[foe] in (meets["walks"][n], meets["climbs"][n]), why
+    assert len(said) >= 7, said

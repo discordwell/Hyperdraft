@@ -75,6 +75,8 @@ export interface Side {
   bed: string | null;
   /** The monster in their base that keeps the Bed from waking them. */
   kept_awake_by?: string | null;
+  /** What its strike at the other base meets first, by lane: a piece, or the other player. `climbs`: of a mob that passes over blocks. */
+  meets: Record<'walks' | 'climbs', string[]>;
   base: { piece: string | null; lit: boolean }[];
   crafts?: Record<string, Mats>;
   [key: string]: unknown;

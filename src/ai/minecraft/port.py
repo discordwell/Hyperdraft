@@ -19,6 +19,7 @@ A move's id is the core's act with colons: ``strike:a07:base``. How a hand makes
 | ``end``     |                                |                                                                 |
 
 ``sq`` and ``foe`` are as the mover sees them. A monster refused for the light of torches names them as its ``targets``.
+What a mob or you cannot strike now is there as a refused ``strike`` or ``hit``, aimed as a real one would be, with the reason.
 """
 from __future__ import annotations
 
@@ -255,13 +256,31 @@ class MinecraftPort:
             if m.id not in able:
                 why = "It came this turn" if m.fresh else "It is tired" if m.tired else "It has stepped this turn" if m.moved else "Nothing to do here"
                 out.append(Action(f"no:{m.id}", f"{title(w, m.id)} acts", "strike", source=m.id, disabled_reason=why))
+            else:
+                out += self._cannot_strike(w, seat, m)
         if s.acted:
             out.append(Action(f"no:{SEATS[seat]}", "You act", "hit", source=SEATS[seat], disabled_reason="You have acted this turn"))
+        else:
+            out += self._cannot_strike(w, seat, None)
+            out += [Action(f"no:mine:{n}", f"Mine the {name}", "mine", source=SEATS[seat], placement=f"ground{n}", disabled_reason="It was mined this turn")
+                    for n, name in enumerate(C.LANES) if s.mined[n]]
         for name in C.RECIPES:
             if name not in able:
                 need = C.recipe_cost(w, seat, name)
                 why = f"It costs {materials(need)}" if not C.affords(s, need) else "Your weapon is as good" if name == "sword" else "There is no place for it"
                 out.append(Action(f"no:{name}", f"Craft {C.MADE[name]}", "craft", source=name, disabled_reason=why))
+        return out
+
+    def _cannot_strike(self, w: C.World, seat: int, m: Optional[C.Piece]) -> list[Action]:
+        """What this mob, or without one you yourself, cannot strike now, made as a hand would make it, each with the reason."""
+        out = []
+        for what, why in out_of_reach(w, seat, m):
+            lane = int(what[-1]) if what[:-1] in ("base", "torch") else None
+            act = (("hit", lane) if m is None else ("strike", m.id)) + (what if lane is None else what[:-1],)
+            aimed = _hand_ground(act, w, SEATS[seat]) | ({} if lane is None else {"placement": what})
+            whom = "the other player" if what == "you" else what if lane is not None else title(w, what)
+            out.append(Action(f"no:{act_id(act)}:{what}", f"{'You strike' if m is None else f'{title(w, m.id)} strikes'} {whom}", act[0],
+                              **aimed, disabled_reason=why))
         return out
 
     def apply(self, game: MinecraftGame, a: Action) -> Result:
@@ -311,6 +330,52 @@ class MinecraftPort:
             "pieces": [[p.id, p.card.name, p.owner, p.lane, p.sq, p.atk, p.hp, p.top, p.tired, p.moved, p.fresh, p.pump, p.frozen]
                        for p in w.pieces.values()],
         }
+
+
+def out_of_reach(w: C.World, seat: int, m: Optional[C.Piece]) -> list[tuple[str, str]]:
+    """What of the other side stands there and cannot be struck now by ``m``, or without it by the player's own hand, and why.
+    Called as a strike calls it: ``base0..2``, ``torch0..2``, a piece, ``you``; every one of them is this or a legal move."""
+    foe, them = 1 - seat, w.seats[1 - seat]
+    bases, torches = [f"base{n}" for n in range(3)], [f"torch{n}" for n in range(3) if w.torch[n]]
+    theirs = [p for p in w.pieces.values() if p.owner == foe and (p.lane is not None or p.sq is not None and w.grid[seat][p.sq] == p.id)]
+    if m is not None and (C.power(w, m) <= 0 or m.lane is None):
+        own = C.targets_of(w, m)
+        why = "It has 0 attack and cannot strike" if C.power(w, m) <= 0 else "Inside their base it strikes only what stands beside it, or the player"
+        near = [p for p in w.grid[foe] if p and w.pieces[p].owner == foe] if m.lane is None else []
+        return [(x, why) for x in (*bases, *torches, *(p.id for p in theirs), *near, "you") if x not in own]
+    keys = m.card.keys if m else frozenset()
+    free = m is not None and "stalks" in keys and not C.lane_lit(w, m.lane)
+    lanes = [m.lane] if m else [0, 1, 2]
+    may = {n: C.lane_targets(w, seat, n, keys, free) for n in lanes}
+    inside = C.intruders(w, seat, m.lane if m else None)
+
+    def guarded(n: int) -> str:
+        guards = [w.pieces[t] for t in may[n] if t in w.pieces and C.can_guard(w.pieces[t], keys)]
+        if guards[1:]:
+            return f"Their mobs guard the {C.LANES[n]}. Strike them first."
+        return f"{guards[0].card.name} guards {'every lane' if guards[0].lane != n else f'the {C.LANES[n]}'}. Strike it first."
+
+    def bars(n: Optional[int]) -> str:
+        return guarded(n) if n in may else f"It strikes only down its own lane, the {C.LANES[m.lane]}"
+
+    out = [(f"base{n}", bars(n)) for n in range(3) if "base" not in may.get(n, ())]
+    out += [(f"torch{n}", bars(n)) for n in range(3) if w.torch[n] and "torch" not in may.get(n, ())]
+    for p in theirs:
+        if p.id not in inside and not any(p.id in t for t in may.values()):
+            out.append((p.id, "Nothing can strike it while it stands in the dark" if C.hidden(w, p) else bars(p.lane)))
+    if not any("you" in t for t in may.values()):
+        first = {n: C.column(w, foe, n, "climbs" in keys)[:1] for n in lanes if "base" in may[n]}  # what a strike at the base meets there
+        bare = next((n for n in (1, 0, 2) if first.get(n) == []), None)
+        if bare is not None:
+            why = f"Strike their open base down the {C.LANES[bare]}: that hits them wherever they stand"
+        elif them.out is not None:
+            why = bars(them.out)
+        elif first:
+            why = f"Their {first.get(1, next(iter(first.values())))[0].card.name} stands in the way. Strike that first."
+        else:
+            why = guarded(1 if 1 in may else m.lane)
+        out.append(("you", why))
+    return out
 
 
 def why_not(w: C.World, seat: int, spec: C.Card) -> tuple[str, tuple[str, ...]]:

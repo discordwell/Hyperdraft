@@ -534,7 +534,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (!top || !mount?.contains(top)) return null;
     const own = onself(x, y);
     for (let at: HTMLElement | null = top as HTMLElement; at && at !== mount; at = at.parentElement) {
-      const { thing: t, place: p, row } = at.dataset ?? {};
+      const { thing: t, place: p, row, meant } = at.dataset ?? {};
       if (t !== undefined && q.spots.has(thing(t))) return thing(t); // another thing right beside it is meant
       if (own) continue;
       if (p !== undefined && q.spots.has(`place:${p}`)) return `place:${p}`;
@@ -542,13 +542,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
         const gap = gapAt(at, x);
         if (q.spots.has(`place:${row}${gap}`)) return `place:${row}${gap}`;
       }
+      if (meant !== undefined) return null; // marked so, what will not have it is no way to what lies under or beside it
     }
     // A place is meant through what stands on it, and where the hand's box lies over it: but not by a card that goes back there.
     if (held && !own && !ofHand) {
       const under = [...q.spots.keys()].find((s) => s.startsWith('place:') && within(el(s), x, y));
       if (under) return under;
     }
-    if (athome(x, y) || top.closest('[data-meant]')) return null; // marked so, a place that will not have it is no way to the one beside it
+    if (athome(x, y)) return null;
     if (near || (held && hasThings(q))) {
       let best: [number, Spot] | null = null;
       for (const spot of q.spots.keys()) {
