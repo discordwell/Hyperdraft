@@ -20,6 +20,7 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotFigure, SpotMark, SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import { Or } from "./asks.tsx";
+import { fellBetween } from "../../../packages/shell/src/ui/kept-press.ts";
 import { CardPicture, type SmallCard } from "./card-plus.tsx";
 import { Plaster, Price, Strip } from "./cost.tsx";
 import type { Seen } from "./costs.ts";
@@ -278,7 +279,7 @@ function useFirstPress(fresh: boolean): boolean {
     if (!stands) return;
     const lies = (): boolean => store.getSnapshot().shell.drawer !== null || wiki.isOpen() || document.querySelector(OVER_THE_FIGHT) !== null;
     const pressed = (e: PointerEvent): void => {
-      if (!besideIt(e.target as Element | null)) setStands(false);
+      if (!fellBetween(e.target) && !besideIt(e.target as Element | null)) setStands(false);
     };
     const key = (e: KeyboardEvent): void => {
       if (!NO_PLAY.has(e.key) && !opens(e.key) && !lies() && !(e.key === " " && besideIt(e.target as Element | null))) setStands(false);
