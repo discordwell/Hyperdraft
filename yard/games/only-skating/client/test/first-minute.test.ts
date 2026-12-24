@@ -17,7 +17,7 @@ beforeEach(() => {
   vi.doMock("../skin/city.ts", () => {
     ask("the city");
     const file = (kind: string) => async (id: string) => (ask(`${kind}${id}`), {});
-    return { drawn: () => true, fetchSet: file("set "), fetchBody: file("all of "), fetchFirstCopy: file(""), Theatre: () => null };
+    return { drawn: () => true, fetchSet: file("set "), fetchBody: file("all of "), fetchFirstCopy: file(""), cameOver: (_: string, read: Promise<unknown>) => read, Theatre: () => null };
   });
 });
 afterEach(() => void vi.unstubAllGlobals());
