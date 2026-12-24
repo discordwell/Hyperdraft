@@ -1,21 +1,15 @@
 /** The match begins: whoever leads your deck stands as he stood on the wall of the door, as large as the window, falls over on to your side and goes into
  *  the stones; theirs comes down on the other. What stays is the relief in the floor (Relief.tsx). All within the toss of the coin (coin.ts). */
 import { say } from '../../audio';
-import { pic } from '../../kit/face';
 import { still } from '../../kit/motion';
-import DOOR from './door.json';
 import { chips, dust, jolt } from './grit';
 import { flat, laid, type Court, type Point } from './layout';
+import { FIGURES, SIZE, address, fiveOf } from './leaders';
 import { panOf } from './Slab';
 import { STONE } from './stone';
-import burn from './reliefs/figure-burn.webp';
-import dragon from './reliefs/figure-dragon.webp';
-import goat from './reliefs/figure-goat.webp';
-import monarch from './reliefs/figure-monarch.webp';
-import warrior from './reliefs/figure-warrior.webp';
 import { SIDES, type Side } from './types';
 
-const FIGURES: Record<string, string> = { warrior, goat, monarch, burn, dragon }, SIZE = 512, STEPS = 16;
+const STEPS = 16;
 /** He stands, falls, and is stone: ms from the first picture. Theirs a little later. */
 const STANDS = 130, FALLS = 460, FADES = 430, LATER = { you: 0, foe: 150 }, PRESSES = ['pointerdown', 'keydown'] as const;
 
@@ -33,8 +27,8 @@ export function leaders(decks: Record<Side, { id: string }> | undefined): { fall
   if (!into || !decks || still() || typeof into.animate !== 'function' || SIDES.some((s) => !FIGURES[decks[s].id])) return null;
   const top = into.getBoundingClientRect().top, wall = onTheWall(top), timers: ReturnType<typeof setTimeout>[] = [], goes: Animation[] = [];
   const made = SIDES.map((side) => {
-    const img = document.createElement('img'), [[, art]] = (DOOR as unknown as Record<string, [string, number][]>)[decks[side].id];
-    Object.assign(img, { className: 'yg-leader', src: pic(`ygo/${art}.jpg`, 640), alt: '', decoding: 'sync', width: SIZE, height: SIZE });
+    const img = document.createElement('img'), [[, art]] = fiveOf(decks[side].id);
+    Object.assign(img, { className: 'yg-leader', src: address(art), alt: '', decoding: 'sync', width: SIZE, height: SIZE });
     img.style.mask = `url(${FIGURES[decks[side].id]}) 0 0 / 100% 100%`;
     img.style.transform = laid(SIZE, SIZE, wall);
     if (side === 'foe') img.style.opacity = '0';

@@ -78,7 +78,8 @@ function Stands({ game, entries, out }: { game: GameModule; entries: Entries; ou
   return (
     <div className="t-table t-wiki" data-ground="" data-game={game.id} data-page="wiki" style={{ ...(game.theme as CSSProperties), '--hole': `${hole(room)}px` } as CSSProperties}>
       <Book game={game} entries={entries} trail={trail} walk={on} lit={NOTHING_LIT} room={room} tutorial={tutorial} />
-      <div className="t-wiki-door t-door" aria-hidden style={{ width: room.w, height: room.h, transform: `translate(${x}px, ${y}px) scale(${k})` }}>
+      {/* `inert`: what can be pressed in the door itself (Cats' cats) would take the press from the way back under it. */}
+      <div className="t-wiki-door t-door" aria-hidden {...{ inert: '' }} style={{ width: room.w, height: room.h, transform: `translate(${x}px, ${y}px) scale(${k})` }}>
         {door && Picture && <Shut onFail={() => setDoor(null)}><div className="t-door-picture"><Picture {...door} /></div></Shut>}
       </div>
     </div>
