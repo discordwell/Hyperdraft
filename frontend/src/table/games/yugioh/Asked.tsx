@@ -4,7 +4,7 @@ import { Controls, MoveButton, Thing, usePlay } from '../../kit';
 import { yesOf } from '../../kit/acting';
 import type { Move } from '../../types';
 import { hasStruck } from './cast';
-import { isHeld } from './held';
+import { isHeld, pointsOut } from './held';
 import { Face } from './Face';
 import { NOBODY } from './Field';
 import { clearOf, flat, spanOf, type Point } from './layout';
@@ -167,8 +167,8 @@ export function Tray() {
 
 /** The cards being played that are held up (`isHeld`), the last in front: it works first. */
 export function Chain() {
-  const { board, table } = usePlay<DuelBoard>();
-  const own = board.chain.filter((l) => l.card !== table.shows?.id && isHeld(board.cards[l.card], l.by, board)); // that one the frame holds up, with its words
+  const play = usePlay<DuelBoard>(), { board, table } = play;
+  const own = pointsOut(play) ? [] : board.chain.filter((l) => l.card !== table.shows?.id && isHeld(board.cards[l.card], l.by, board)); // that one the frame holds up, with its words
   if (!own.length) return null;
   return (
     <div className="yg-chain" key={table.shows ? 'under' : 'over'} data-under={table.shows ? '' : undefined} data-struck={own.some((l) => hasStruck(table.beats, l.card)) ? '' : undefined} aria-label="Being played">

@@ -33,10 +33,13 @@ export function liftsOf(was: DuelBoard, now: DuelBoard): Lift[] {
   });
 }
 
-/** From the card to the first of the row, and from each to the next, in ms: the whole row in well under a second. What does it again is quicker. */
-const LEAVES = { first: 170, again: 150 }, EVERY = { first: 120, again: 65 };
+/** From the card to the first of the row, from each to the next, and from the first to the last at most, in ms. What does it again is quicker. */
+const LEAVES = { first: 140, again: 150 }, EVERY = { first: 120, again: 65 }, ROW = 300;
 /** When each of `n` is reached. */
-export const reachedAt = ({ first }: Pick<Lift, 'first'>, n: number): number[] => Array.from({ length: n }, (_, i) => (first ? LEAVES.first + i * EVERY.first : LEAVES.again + i * EVERY.again));
+export const reachedAt = ({ first }: Pick<Lift, 'first'>, n: number): number[] => {
+  const [leaves, every] = first ? [LEAVES.first, EVERY.first] : [LEAVES.again, EVERY.again];
+  return Array.from({ length: n }, (_, i) => leaves + i * Math.min(every, ROW / (n - 1)));
+};
 
 /** Theirs is seen before they go on: a part of the pace. */
 export function lifting({ by, board }: Pick<Step<DuelBoard>, 'by' | 'board'>, before: DuelBoard): number {

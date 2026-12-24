@@ -30,11 +30,11 @@ export interface Act {
   came?: string;
 }
 export interface Told {
-  /** One sentence, at most twelve words. "{card}" in it is the name of the card it is said of: then only that one is meant. A path of the
+  /** One sentence, at most sixteen words. "{card}" in it is the name of the card it is said of: then only that one is meant. A path of the
    *  board in braces ("{you.tonight.where}") is what stands there: a word, or a card's name. */
   say: string;
   do: Act;
-  /** Said only while it is true: paths of the board, each with what has to stand there (of a number: that many or more). */
+  /** Said only while it is true: paths of the board, each with what has to stand there (of a number: that many or more; 0: none). */
   if?: Readonly<Partial<Record<string, string | number | boolean | null>>>;
   /** Said only while this can be done too, though it is not what the line asks for: a spell that is worth keeping. */
   beside?: Act;
@@ -72,19 +72,22 @@ const at = (board: Board, path: string) => path.split('.').reduce<unknown>((here
 
 const isTrue = (told: Told, board: Board) => Object.entries(told.if ?? {}).every(([path, want]) => {
   const is = at(board, path);
-  return typeof want === 'number' ? typeof is === 'number' && is >= want : is === want;
+  return typeof want === 'number' ? typeof is === 'number' && (want ? is >= want : is === 0) : is === want;
 });
+
+/** The card a move is made with: an attack or an ability of it has an id of its own ("b26:ability"). */
+const cardOf = (source: string) => source.split(':')[0];
 
 /** A line with the words that its braces stand for. */
 const filled = (say: string, board: Board, card?: string | null) => say.replace(/\{([^}]+)\}/g, (_, path: string) => {
-  const is = String(path === 'card' ? card : at(board, path));
+  const is = path === 'card' ? cardOf(String(card)) : String(at(board, path));
   return board.cards[is]?.name ?? is;
 });
 
 function isIt(what: string, id: string | null, boards: readonly Board[]): boolean {
   if (id === null) return false;
   return boards.some((board) => {
-    if (!/^(you|foe)\./.test(what)) return board.cards[id]?.name === what;
+    if (!/^(you|foe)\./.test(what)) return (board.cards[id] ?? board.cards[cardOf(id)])?.name === what;
     const here = at(board, what);
     return Array.isArray(here) ? here.includes(id) : here === id;
   });
@@ -98,7 +101,7 @@ export function meets(act: Act, did: Pick<Move, 'kind' | 'source' | 'targets' | 
   if (act.at === undefined) return true;
   const spot = did.placement;
   return listed(act.at).some((at) => did.targets.some((t) => isIt(at, t, boards))
-    || (spot !== null && (spot === at || (at.endsWith('*') && spot.startsWith(at.slice(0, -1))) || isIt(at, spot.replace(/^[^_/:]*[_/:]/, ''), boards))));
+    || (spot !== null && (spot === at || (at.endsWith('*') && spot.startsWith(at.slice(0, -1))) || [spot, spot.replace(/^[^_/:]*[_/:]/, '')].some((there) => isIt(at, there, boards)))));
 }
 
 export interface Now {

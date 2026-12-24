@@ -23,7 +23,7 @@ it('goes from the card that raises a row to each of the row in turn, in under a 
   for (const first of [true, false]) {
     const at = reachedAt({ first }, 5);
     expect(at.every((ms, i) => ms > (at[i - 1] ?? 0))).toBe(true);
-    expect(at[4]).toBeLessThan(750);  // and 200 ms more until the number stands
+    expect(at[4]).toBeLessThan(500); // and 200 ms more until the number stands
   }
 });
 

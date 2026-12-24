@@ -5,29 +5,28 @@
   "later": "Do anything else you like, then end your turn.",
   "steps": [
     { "say": "Drag a land onto the table, because lands pay for your cards.", "do": { "kind": "land" } },
-    { "say": "Drag Hired Claw onto the table, and your land pays for it.", "do": { "kind": "cast", "card": "Hired Claw" }, "or": [{ "kind": "cast", "card": ["Burnout Bashtronaut", "Hexing Squelcher", "Sunspine Lynx"] }] },
-    { "say": "It can attack from your next turn on, so end your turn.", "do": { "kind": "end" }, "if": { "you.land_drop": false, "you.creatures.length": 1 } },
-    { "say": "Press Attack, and they choose whether one of theirs blocks it.", "do": { "kind": "attack" }, "if": { "combat.lanes.length": 1, "combat.could.length": 1 },
+    { "say": "Drag {card} onto the table, and your land pays for it.", "do": { "kind": "cast", "card": "Hired Claw" }, "or": [{ "kind": "cast", "card": ["Burnout Bashtronaut", "Hexing Squelcher", "Sunspine Lynx"] }] },
+    { "say": "New creatures attack from your next turn on, so end your turn.", "do": { "kind": "end" }, "if": { "you.land_drop": false, "you.creatures.length": 1 } },
+    { "say": "Press Attack, because you win when their life is 0.", "do": { "kind": "attack" }, "if": { "combat.lanes.length": 1 },
       "else": [
-        { "say": "Press Attack, and it hits their life, because nobody can block.", "do": { "kind": "attack" }, "if": { "combat.lanes.0.through": 1 } },
         { "say": "Play a land first, because you may play one each turn.", "do": { "kind": "land" } },
-        { "say": "Drag your creature to the middle, and it is ready to attack.", "do": { "kind": "send" } }
+        { "say": "Drag {card} to the middle, and it is ready to attack.", "do": { "kind": "send" } }
       ] },
-    { "say": "They attack, so drag your creature onto theirs to block it.", "do": { "kind": "guard" },
-      "else": [{ "say": "Cast Burnout Bashtronaut too, because it can block in their turn.", "do": { "kind": "cast", "card": "Burnout Bashtronaut" }, "if": { "step": "main2" } }] },
+    { "say": "They attack, so drag {card} onto theirs to block it, or press No blocks.", "do": { "kind": "guard" },
+      "else": [{ "say": "Cast {card} too, because it can block in their turn.", "do": { "kind": "cast", "card": "Burnout Bashtronaut" }, "if": { "step": "main2" } }] },
     { "say": "Shock works in their turn too, so drag it onto their creature.", "do": { "kind": "cast", "card": "Shock", "at": ["Llanowar Elves", "Badgermole Cub"] }, "or": [{ "kind": "cast", "card": ["Shock", "Burst Lightning", "Lightning Strike", "Sear"], "at": "foe.creatures" }], "if": { "active": "foe" } }
   ],
   "else": [
     { "say": "Choose what you are asked for.", "do": { "kind": ["choose", "pick", "done", "first"] } },
     { "say": "Play a land first, because you may play one each turn.", "do": { "kind": "land" } },
-    { "say": "Cast a creature, and it can block in their next turn.", "do": { "kind": "cast", "card": ["Burnout Bashtronaut", "Hired Claw", "Hexing Squelcher", "Sunspine Lynx"] } },
+    { "say": "Drag {card} onto the table, and it can block in their next turn.", "do": { "kind": "cast", "card": ["Burnout Bashtronaut", "Hired Claw", "Hexing Squelcher", "Sunspine Lynx"] } },
     { "say": "Press Attack, or take your creatures back.", "do": { "kind": "attack" }, "if": { "combat.lanes.length": 1 } },
     { "say": "Attack again, or end your turn and keep them home to block.", "do": { "kind": ["send", "end"] }, "if": { "step": "main1" }, "beside": { "kind": "send" } },
-    { "say": "Drag your creature to the middle, and it is ready to attack.", "do": { "kind": "send" } },
+    { "say": "Drag {card} to the middle, and it is ready to attack.", "do": { "kind": "send" } },
     { "say": "Do anything else you like, then end your turn.", "do": { "kind": "end" }, "beside": { "kind": "cast", "card": ["Nova Hellkite", "Tersa Lightshatter"] } },
     { "say": "Save Shock for their turn, and end yours.", "do": { "kind": "end" }, "beside": { "kind": "cast", "card": "Shock" } },
     { "say": "Press Block, and they fight.", "do": { "kind": "block" }, "beside": { "kind": "unguard" } },
-    { "say": "Drag your creature onto theirs to block it, or press No blocks.", "do": { "kind": "guard" } },
+    { "say": "They attack, so drag {card} onto theirs to block it, or press No blocks.", "do": { "kind": "guard" } },
     { "say": "Answer their card with one of yours, or let it happen.", "do": { "kind": "pass" }, "if": { "stack.length": 1 } },
     { "say": "You could still play something now, or press Go on.", "do": { "kind": "pass" } }
   ]
