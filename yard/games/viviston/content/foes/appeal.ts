@@ -18,7 +18,7 @@ const out = (c: C): readonly SeenFoe[] => c.s.foes.filter(again);
 /** What hurt you before, and can you hold one ship while you break another? */
 export const appeal = foe({
   act: 3, hull: 3, tally: true, pull: 16, wreck: 20, parts: [], n: { ships: 3, harder: 8, weighs: 20 }, meek: true,
-  text: "The {ships:word} ships that hurt us most in this run come back, a new one each turn, and hit {harder} harder. Each one we break gives back half the blood it took. Unless Appeal is caught, none of them can be.",
+  text: "The {ships:word} ships that hurt you most in this run come back, a new one each turn, and hit {harder} harder. Each one you break gives back half the blood it took. Unless Appeal is caught, none of them can be.",
   plan: (_f, _turn, _roll, _n, c): readonly Act[] => ((c.s.comes ?? []).length > 0 ? [{ t: "sends" }] : []),
   does: { sends: { text: "Lets the next one out.", run: (c) => { for (const x of c.s.comes ?? []) c.comesIn(x.slot, x.in - 1); } } },
   on: {

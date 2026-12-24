@@ -123,7 +123,7 @@ export const thickSkin = part({
   id: "thickSkin", name: "Bone Plate", family: "grown", rarity: "common", looks: "plate", grip: 3, places: 1, n: { wide: 0 },
   // As large as what comes, and nothing where nothing comes (asked for so, 2026-12-24).
   text: "Can grab an unguarded bay: a plate grows there, as large as all blows aimed at that bay.",
-  job: "makes a plate, or a throw, out of what is aimed at her",
+  job: "makes a plate, or a throw, out of what is aimed at you",
   on: {
     canGrab: (c, _a, n, id) => (id[0] === "r" ? c.front(ribOf(id)) === undefined && grown(c, ribOf(id), n.wide) > 0 : undefined),
     grab: (c, a, n, id) => { if (id[0] === "r") c.guard(ribOf(id), grown(c, ribOf(id), n.wide), { in: a }); },
@@ -167,7 +167,7 @@ export const everybodyPull = part({
   },
   metal: {
     // As strong as her bays are full (asked for so, 2026-12-23).
-    name: "Full Harness", text: "Instead: +{stock} grip for every {crates:word} containers in her bays, and +{wreck} for each wreck there. It still slips when its own grip runs out.",
+    name: "Full Harness", text: "Instead: +{stock} grip for every {crates:word} containers in your bays, and +{wreck} for each wreck there. It still slips when its own grip runs out.",
     now: { text: "+{sum} now.", n: (c, _a, n) => ({ sum: laden(c, n) }) },
     on: { power: (c, _a, n, g) => g + laden(c, n) },
   },
@@ -176,7 +176,7 @@ export const everybodyPull = part({
 export const raw = part({
   id: "raw", name: "Pain Reflex", family: "grown", rarity: "common", looks: "spine", grip: 1, places: 1, n: { each: 5 },
   text: "+{each} grip for each wound no hand is on.",
-  job: "stronger the worse she looks",
+  job: "stronger the worse you look",
   now: { text: "+{sum} now.", n: (c, _, n) => ({ sum: n.each * c.openWounds().length }) },
   on: { power: (c, _, n, g) => g + n.each * c.openWounds().length },
   own: {
@@ -198,7 +198,7 @@ export const itchyPalm = part({
   on: { letGo: (c, a, n) => c.plus(a, n.more) },
   own: {
     // What a hand gives by opening costs her nothing; stowing is what it learns from now (asked for so, 2026-12-23).
-    name: "Loading Fibre", text: "Each time a hand of hers stows, +{stows} grip for this fight.",
+    name: "Loading Fibre", text: "Each time a hand of yours stows, +{stows} grip for this fight.",
     on: { stowed: (c, a, n) => c.plus(a, n.stows), otherStowed: (c, a, n) => c.plus(a, n.stows) },
   },
   metal: {

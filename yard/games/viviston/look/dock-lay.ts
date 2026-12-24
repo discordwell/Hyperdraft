@@ -2,10 +2,11 @@
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Stand } from '../client/her-layer.tsx';
 import { STEP } from './beside.ts';
+import { HER, JIBS, rests, stance } from './cranes.ts';
 import { FLANK, SITS } from './flank.ts';
 import type { Handed } from './parts.ts';
 import { outlineOf, partIn } from './parts.ts';
-import { craneAt, lies } from './stand.ts';
+import { lies } from './stand.ts';
 
 /** How high a hand stands with what it holds, at the most, as a rule at the least, and where there is no room at all. */
 const HIGH = { most: 268, least: 188, low: 150 } as const;
@@ -13,8 +14,8 @@ const HIGH = { most: 268, least: 188, low: 150 } as const;
 const BAR = 54, UNDER = 58;
 /** How far she and what is hers go from the middle of the room a page gives her, for her length: up over her back with arms that rest there, and down to her belly. */
 export const OVER_HER = FLANK.bays === undefined ? 0.075 : 0.096, UNDER_HER = 0.234;
-/** Her arms at a dock, as they stand on their posts: from where to where along her, in dots of her picture, and how high over the line of her back, for her length. */
-export const CRANES: readonly { readonly from: number; readonly to: number; readonly top: number }[] = (FLANK.bays?.roots.above ?? []).map(({ x, y }, i, { length }) => { const { x: far, top } = craneAt(i, length); return { from: x - 0.02 * FLANK.w, to: x + (far + 0.045) * FLANK.w, top: y - top * FLANK.w }; });
+/** Her cranes at a dock, as they stand on their posts with nothing to do: from where to where along her and how high their upper edge is, in dots of her picture. */
+export const CRANES: readonly { readonly from: number; readonly to: number; readonly top: number }[] = FLANK.bays === undefined ? [] : JIBS.map(({ post }, i) => { const { wrist, top } = stance(i, rests(i)); return { from: HER.x + (post.x - 14) * HER.k, to: HER.x + (wrist.x + 32) * HER.k, top: HER.y + top * HER.k }; });
 /** The words of a place at a dock: from where to where on the page, and how high they are. */
 export type Words = { readonly from: number; readonly to: number; readonly deep: number };
 /** The highest of her under these words, her arms with her, as far under the middle of her place, for her length. */
