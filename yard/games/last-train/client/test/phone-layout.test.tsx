@@ -27,7 +27,7 @@ import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
-import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signRoom, stageHigh, wordsBy } from "../phone/fight.tsx";
+import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, phoneIdleRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signRoom, stageHigh, wordsBy } from "../phone/fight.tsx";
 import { givesOf } from "../gives.ts";
 import { tabGhost } from "../phone/band.tsx";
 import { firstWide, standsIn } from "../ticket.tsx";
@@ -413,6 +413,19 @@ describe("the line said as a fight opens, on a phone", () => {
         if (fittings === 0 && r.y < l.bar.h) expect(r.x + r.w, at).toBeLessThanOrEqual(size.w - 245);
       }
     expect(BAR_PARTS.right).toBeGreaterThanOrEqual(245);
+  });
+
+  it("leaves the bar room for why the card in the air would do nothing, whatever fittings are held", () => {
+    const longest = "What it would set alight is alight already, so played now it does nothing.";
+    const train: LayoutInput = { flatcars: 4, cars: {}, foes: [{ uid: 1, kind: "heeler", place: { at: "alongside" } }] };
+    for (const size of PHONE_SIZES)
+      for (const fittings of [0, 2, 5, 8]) {
+        const l = phoneTrainLayout(box(size), train, aspectOf);
+        const r = phoneIdleRoom(l, longest, fittings);
+        const at = `${size.w}x${size.h}, ${fittings} fittings`;
+        expect(r.y + captionNeed(r.lines, r.w, r.px), at).toBeLessThanOrEqual(l.bar.h + EPS);
+        expect(r.x + r.w, at).toBeLessThanOrEqual(size.w - BAR_PARTS.right - (r.alone ? 0 : fittings * BAR_PARTS.fitting) + EPS);
+      }
   });
 
   // Regression (a player's run, 2026-12-22): a Rustler's plate, under the carriage he stood on, lay over the dog's head.

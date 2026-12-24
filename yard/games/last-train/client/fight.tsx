@@ -13,6 +13,7 @@
 
 import type { CSSProperties, PointerEvent as Press, ReactNode } from "react";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { ActionKey, CardFace, Rect, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -91,7 +92,7 @@ import { Bodies } from "./numbers.tsx";
 import { AboutMark, PlaceMark } from "./place-mark.tsx";
 import { usePlacesWorth } from "./worth.ts";
 import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneNotch, PhoneSheet, tabGhost, tabSpots } from "./phone/band.tsx";
-import { BAR_PARTS, INTENT as PHONE_INTENT, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, PLATE_ROW, TAB_SIGN, phoneHandTabs, wordsBy } from "./phone/fight.tsx";
+import { BAR_PARTS, INTENT as PHONE_INTENT, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, phoneIdleRoom, PLATE_ROW, TAB_SIGN, phoneHandTabs, wordsBy } from "./phone/fight.tsx";
 import { CHOOSE_LINE, TAKE_BACK, freeFlatcarLine, heldTabLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
 import { NameBoard } from "./board.tsx";
@@ -801,7 +802,7 @@ export function Fight(props: Props) {
   const pointer = useRef<Point | null>(null);
   usePointerMoves((p) => void (pointer.current = p));
   const [reads, setReads] = useState<Notch | null>(null);
-  /** Where the arrow of an aimed card is drawn: over whoever stands there, under every plate, number and sign, and behind the hand. */
+  /** Where the arrow of an aimed card is drawn, and the mark round a phone's ground: over whoever stands there, under every plate, number and sign, and behind the hand. */
   const [arrowIn, setArrowIn] = useState<HTMLElement | null>(null);
   const sayingAt = useRef<{ readonly text: string; readonly at: Rect & { readonly px?: number; readonly lines?: readonly Said[] } } | null>(null);
   const present = useContext(PresenceContext);
@@ -915,12 +916,18 @@ export function Fight(props: Props) {
   const asks = heldKey === null || heldCard === undefined ? null : heldLay === undefined ? heldCard.cost : Number(layPrice(heldCard.text) ?? heldCard.cost);
   /** The foe a card is held over. */
   const over = heldUid === null || heldPlay === null ? null : (playsOf(m.legal, heldUid).find((x) => x.key === heldPlay)?.target ?? null);
-  /** What the card held is about where it is: coupled on the carriage it is over, a carriage moved there, or anywhere else played. */
+  /**
+   * What the card held is about where it is: coupled on the carriage it is over, a carriage moved there, or played. In the
+   * air it has marks only where letting go does something: one that is up by a press has those of its Play line until a place
+   * is chosen. Regression (a stranger's look, 2026-12-24): over a full carriage, and on a phone over the ground under the
+   * strip, the rings of the play stood on, and let go there the card came home.
+   */
   const about: Marks = !newest || choice !== null ? NO_MARKS
     : movedTo !== null ? (moveKey === null ? NO_MARKS : marksWith(ahead, { card: laidHeld!.card, on: moveTo, foe: null }))
     : laidHeld !== null ? (laidHeld.to.to === "carriage" ? marksWith(ahead, { card: laidHeld.card, on: laidHeld.to.flatcar, foe: null }) : NO_MARKS)
     : heldUid === null || heldUid === PAN_LUMP ? NO_MARKS
     : heldAt !== null ? marksWith(ahead, { card: heldUid, on: heldAt, foe: null })
+    : dragged !== null && heldPlay === null ? NO_MARKS
     : playsOf(m.legal, heldUid).length > 0 ? marksWith(ahead, { card: heldUid, on: null, foe: over }) : NO_MARKS;
   /** The Play lines carriages do before the next turn, or would if a foe destroys them, with what is held let go where it is. */
   const playLines = !newest || choice !== null || m.shell.busy ? [] : linesWith(ahead, heldOver);
@@ -1067,7 +1074,11 @@ export function Fight(props: Props) {
   // line jumped across the screen as he left it, his place no longer being kept clear.
   if (m.saying === undefined) sayingAt.current = null;
   else if (room !== null && sayingAt.current?.text !== m.saying.text) sayingAt.current = { text: m.saying.text, at: room };
-  const captionAt = m.saying === undefined ? room : (sayingAt.current?.at ?? room);
+  // On a phone the hand and the finger hide what stands low: why a card in the air would do nothing is said on the bar, where
+  // the sheet of one that is up says it, in the place of any other line. Regression (a stranger's look by finger,
+  // 2026-12-24): there it was said of a card pressed and not of one dragged.
+  const idleSaid = phone === null || dragged === null || heldIdle === null ? null : phoneIdleRoom(phone, heldIdle, o.inner.run.relics.length);
+  const captionAt = idleSaid ?? (m.saying === undefined ? room : (sayingAt.current?.at ?? room));
   const onBar = captionAt !== null && captionAt.y < l.bar.h;
   const undos = useSnap().shell.undoDepth;
   // Lines from the carriage rested on to what it hits, or from every carriage that hits the foe rested on.
@@ -1080,7 +1091,10 @@ export function Fight(props: Props) {
   /** `over`: the card is over one of its places, this one where it is `lit`. */
   const markFor = (place: string, lit: boolean, over: boolean): ReactNode => {
     const rect = markOf(l, { name: place });
-    return rect === null ? null : <PlaceMark rect={rect} lit={lit ? "lit" : over ? "quiet" : "rests"} ground={place === TABLE} more={worth.has(place)} form={form} />;
+    if (rect === null) return null;
+    const mark = <PlaceMark rect={rect} lit={lit ? "lit" : over ? "quiet" : "rests"} ground={place === TABLE} more={worth.has(place)} form={form} />;
+    // A phone's ground ends in the row of the plates: its frame goes behind them.
+    return phone !== null && place === TABLE && arrowIn !== null ? createPortal(mark, arrowIn) : mark;
   };
   /** The carriages the card of the train in the air can go to. */
   const takesHeld = (f: FlatcarCards): boolean => (movedTo !== null ? movedTo.has(f.flatcar) : laidHeld !== null && f.coupled === null && f.marked === null);
@@ -1153,7 +1167,7 @@ export function Fight(props: Props) {
             {/* A line said on the bar takes the room of both, for as long as there is nothing to undo. */}
             {phone !== null && turn !== null && !onBar && <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ minHeight: PHONE.tap, padding: "0 8px", fontSize: 13, flex: "none" }} />}
             {phone !== null && !(onBar && undos === 0) && <UndoButton style={{ minWidth: PHONE.tap, minHeight: PHONE.tap }} />}
-            <Held o={o.inner} />
+            {idleSaid?.alone !== true && <Held o={o.inner} />}
           </>
         }
         variant={run.tuning?.name ?? null}
