@@ -1,6 +1,6 @@
 // The Ash: rose smoke, paper and embers.
 
-import { billow, oval, type Picture, ribbon } from "./kit.ts";
+import { billow, oval, type Picture, puffs, ribbon } from "./kit.ts";
 import { moth, rope } from "./things.ts";
 
 export const ash: Readonly<Record<string, Picture>> = {
@@ -131,5 +131,33 @@ export const ash: Readonly<Record<string, Picture>> = {
     return p.sky(60, [0, c.ink], [0.7, c.top], [1, c.sky]) + p.stars(26, 48) + p.sea(58, [0, c.own], [1, c.body]) + p.fill("M0 65C60 62 140 62 200 66V100H0Z", p.lin(0, 62, 0, 100, [0, c.sea], [1, c.deep])) + p.glow(x0, 44, 92, c.glow, 0.9) + p.fill(oval(x0, 78, 84, 22), p.rad(x0, 76, 84, [0, c.hot], [0.35, c.glow], [0.8, c.warm, 0.5], [1, c.warm, 0])) + p.fill(shades, c.deep, 0.75) +
       p.fill("M50 76C54 48 66 34 70 6C80 22 84 26 88 14C96 38 104 54 108 76Z", c.warm) + p.fill("M58 76C62 54 70 44 74 22C82 36 86 40 88 34C94 50 98 62 100 76Z", c.glow) + p.fill("M66 76C70 60 76 54 79 38C85 50 90 62 92 76Z", c.hot) + p.line("M48 78L86 24M108 78L72 22M62 79L82 26M96 79L78 24M80 78L79 30", c.ink, 3.6) + p.line("M54 66L100 62", c.ink, 2.6) + folk +
       p.specks([[84, 4, 1.7], [94, 12, 1.4], [72, 2, 1.3], [104, 4, 1.5], [116, 12, 1.2], [110, 24, 1.4], [62, 14, 1.2], [124, 2, 1.1], [134, 8, 1]], c.glow);
+  },
+  rocksalt: (p) => {
+    const { c } = p;
+    // Broken lumps, no two alike: a top, a near side and a far side round one corner, and one corner struck off.
+    const kinds = [[[-10, -4], [-2, -12], [9, -9], [11, -3], [8, 8], [-1, 11], [-9, 6], [1, -3]], [[-13, 1], [-8, -8], [5, -10], [12, -5], [12, 5], [2, 9], [-9, 9], [-2, 0]], [[-7, -7], [1, -14], [8, -9], [9, 1], [5, 11], [-3, 12], [-9, 4], [0, -5]]] as const;
+    const lump = (x: number, y: number, s: number, turn: number, kind: number, near: string, far: string) => {
+      const a = (turn * Math.PI) / 180, q = kinds[kind]!.map(([u, v]) => `${Math.round(x + (u * Math.cos(a) - v * Math.sin(a)) * s)} ${Math.round(y + (u * Math.sin(a) + v * Math.cos(a)) * s)}`), side = (...i: number[]) => `M${i.map((n) => q[n]).join("L")}Z`;
+      return p.fill(side(0, 1, 2, 3, 4, 5, 6), c.hot) + p.fill(side(0, 7, 5, 6), near) + p.fill(side(7, 3, 4, 5), far);
+    };
+    const coals = (...at: readonly (readonly [number, number, number])[]) => at.map(([x, y, r], i) => `M${x - r} ${y + 3}l${Math.round(r * 0.3)} ${-Math.round(r * (0.5 + (i % 3) * 0.12))}l${Math.round(r * 0.8)}-${2 + (i % 4)}l${Math.round(r * 0.7)} ${3 + (i % 2) * 3}l${Math.round(r * 0.3)} ${Math.round(r * 0.6)}L${x + r - 6} ${y + r}H${x - r + 5}Z`).join("");
+    const back = coals([6, 72, 20], [38, 70, 15], [170, 70, 20], [199, 74, 14], [66, 74, 15], [138, 73, 16]), front = coals([22, 89, 22], [64, 92, 18], [106, 90, 21], [148, 91, 19], [186, 90, 20]);
+    return p.sky(100, [0, c.ink], [1, c.top]) + p.glow(100, 74, 108, c.warm, 1) + p.fill("M-4 68H204V104H-4Z", p.lin(0, 66, 0, 100, [0, c.warm], [0.4, c.glow], [1, c.warm])) + p.line(back, c.warm, 2.4) + p.fill(back, c.ink) +
+      p.fill("M166 12L138 40L176 28ZM24 30L64 44L36 18ZM116 5L111 30L126 9ZM181 48L150 56L181 57ZM20 50L48 56L20 58Z", p.rad(100, 52, 90, [0.3, c.warm, 0], [0.8, c.glow, 0.9])) +
+      lump(124, 41, 1.2, 24, 1, c.rim, c.own) + lump(73, 45, 1.1, -14, 2, c.rim, c.own) + lump(97, 34, 1.9, 6, 0, c.rim, c.own) + lump(59, 63, 1.1, 24, 1, c.haze, c.glow) + lump(141, 62, 1.2, -18, 2, c.haze, c.glow) + lump(86, 62, 1.4, -10, 1, c.haze, c.glow) + lump(114, 63, 1.3, 16, 0, c.haze, c.glow) +
+      p.line("M84 51L88 58L84 64L90 73M88 58L95 55M138 48L142 57L137 64", c.warm, 2) + lump(172, 19, 0.85, 40, 1, c.rim, c.glow) + lump(28, 23, 0.7, 24, 0, c.rim, c.glow) + lump(121, 7, 0.5, -30, 2, c.rim, c.glow) + lump(182, 52, 0.45, -20, 0, c.rim, c.glow) + lump(22, 54, 0.4, 0, 1, c.rim, c.glow) +
+      p.line(front, c.glow, 2.4) + p.fill(front, c.ink) + p.specks([[52, 16, 1.6], [150, 12, 1.4], [44, 48, 1.5], [160, 42, 1.4], [76, 10, 1.3]], c.hot);
+  },
+  elmo: (p) => {
+    const { c } = p;
+    // A cold brush of light on every point, all of it blown one way, and nothing under it burns.
+    const brush = (list: readonly (readonly [number, number])[], wide: number) => list.map(([u, h], i) => `M-${wide} 1Q${(u * 0.1 - wide).toFixed(1)} ${(-h * 0.6).toFixed(1)} ${u + 3} ${-h}Q${(u * 0.4 + wide + 0.5).toFixed(1)} ${(-h * (0.45 + (i % 2) * 0.1)).toFixed(1)} ${wide} 1Z`).join("");
+    const long = brush([[-19, 12], [-15, 23], [-10, 28], [-3, 36], [5, 30], [12, 38], [19, 27], [25, 26], [25, 12]], 2), short = brush([[-10, 11], [-5, 20], [2, 24], [8, 21], [15, 15]], 2.4);
+    const tuft = (x: number, y: number, s: number, lean: number) => p.glow(x + 2, y - 14 * s, 40 * s, c.rim, 0.62) + p.at(x, y, p.fill(long, c.rim, 0.78) + p.fill(short, c.rim), lean, s);
+    // The sail is furled along the yard: it bags between its ties.
+    const sail = "M64 60Q68 73 79 70Q86 77 99 66Q110 72 118 60Q130 66 136 54Q146 56 148 43Z";
+    return p.sky(100, [0, c.top], [0.5, c.sky], [1, c.low]) + p.fill(billow("-10-10 88-10 92 8 82 20 86 34 74 46 56 50 40 62 18 58 -10 64") + billow("116-10 210-10 210 50 188 54 172 46 152 54 134 46 126 32 130 18 118 8"), c.deep) + p.fill(billow("-10 104 -6 82 14 74 36 84 56 78 74 92 82 104"), c.body) + p.fill(billow("130 104 140 88 160 80 178 84 194 70 212 72 212 104"), c.body) +
+      p.line("M100 30L22 104M102 30L52 104M107 30L182 104M105 30L150 104M78 51L86 53M65 63L78 66M52 76L69 80M39 88L60 93M127 50L118 53M141 64L126 67M155 78L136 81M169 91L144 95", c.ink, 1.8) + p.solid("M99 26H106L119 104H87Z", c.ink, { rim: c.low, from: [2, 0] }) + p.solid(sail, c.own, { rim: c.low, from: [0, -1.8] }) + p.line("M79 58V70M99 54V66M118 50V60M136 46V54", c.ink, 2.2) + p.solid("M50 61L158 37L159 42L108 58L52 67Z", c.ink, { rim: c.rim, from: [0, 1.6] }) +
+      tuft(102, 29, 0.84, 0) + tuft(53, 63, 0.84, -4) + tuft(155, 40, 0.84, 4);
   },
 };
