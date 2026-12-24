@@ -93,7 +93,7 @@ export const HEAT: Cards = {
   }),
 
   "kitefin-shark": follower({
-    name: "Kitefin Shark", animal: "kitefin shark", rarity: "common", step: 2, builds: ["bones", "rise"],
+    name: "Kitefin Shark", animal: "kitefin shark", rarity: "common", step: 1, builds: ["bones", "rise"],
     cost: cost(2, "heat"), body: [3, 2],
     plain: {
       text: "When it joins, the hunter takes 1 for each follower that sank this fight.",

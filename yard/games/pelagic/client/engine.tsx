@@ -30,7 +30,7 @@ import { advised, byHand, deckView } from "../mechanics/fall/home.ts";
 import { theHunter } from "../mechanics/fall/floor.ts";
 import { withPlus } from "../mechanics/fall/say.ts";
 import { fallOf, fallRunOf } from "../mechanics/state.ts";
-import { isRefused, parseAct, parseHow } from "../mechanics/how.ts";
+import { inkOnce, isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import { actDid, inWords, lightDid, orderDid } from "./did.ts";
@@ -298,7 +298,7 @@ function playSaid(o: Observation, key: string): string | null {
   const a = parseAct(key.slice(MECH.length));
   if (isRefused(a)) return null;
   if (a.act === "stones") return `Stones: ${andList(a.colours.map((c) => COLOUR_WORD[c]))}`;
-  if (a.act === "ink") return `Ink with ${andList(a.cards.map((c) => `${cardName(o, c.card)}${c.colour === undefined ? "" : ` as ${COLOUR_WORD[c.colour]}`}`))}${(a.places ?? []).length === 0 ? "" : ` in the place of ${andList(a.places!.map((id) => followerName(o, id)))}`}`;
+  if (a.act === "ink") return `Ink with ${andList(inkOnce(a.cards).map(({ card, colours }) => `${cardName(o, card)}${colours.length === 0 ? "" : ` as ${andList(colours.map((c) => COLOUR_WORD[c]))}`}`))}${(a.places ?? []).length === 0 ? "" : ` in the place of ${andList(a.places!.map((id) => followerName(o, id)))}`}`;
   if (a.act === "rise") return `${followerName(o, a.follower)} rises`;
   return `${followerName(o, a.follower)} acts${thingsSaid(o, a.target, a.things)}`;
 }

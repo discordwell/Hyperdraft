@@ -191,13 +191,16 @@ export const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, wid
 /**
  * The act's own water behind a page between fights (the lead, 2026-12-22: at 1728 by 934 these pages were a small island
  * on a flat ground): the place she has just fought in, dim, with no one in it. The picture is the stage's own flat one.
+ * It has the page's ground under it, for the wiki's paper lies there while the wiki is open.
  */
 export function Water(props: { readonly m: Model; readonly o: Observation | null; readonly box: DesignBox; readonly behind: Behind | undefined }) {
   if (props.o === null) return null;
   const { w, h } = props.box.size;
   return (
-    <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: props.behind?.lit === true ? 1 : 0.28 }}>
-      <Place art={props.behind?.art ?? placeOf(props.o)} w={w} h={h} level={levelOf(props.m.shell.settings.motion)} lit={props.behind?.lit === true} lost={lostNow(props.m)} />
+    <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", pointerEvents: "none", background: "var(--ground)" }}>
+      <div style={{ opacity: props.behind?.lit === true ? 1 : 0.28 }}>
+        <Place art={props.behind?.art ?? placeOf(props.o)} w={w} h={h} level={levelOf(props.m.shell.settings.motion)} lit={props.behind?.lit === true} lost={lostNow(props.m)} />
+      </div>
     </div>
   );
 }
@@ -666,7 +669,7 @@ export function Unknown(props: Props) {
     return (
       <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={<div style={{ textShadow: ON_WATER }}>{title}</div>} met={met}>
         <style>{STONES}</style>
-        <div className="col" style={{ width: "100%", gap: phone ? 4 : 8 }}>
+        <div className="col" data-thing={THING.rule(piece)} style={{ width: "100%", gap: phone ? 4 : 8 }}>
           {now.ways.map((w, i) => (
             <WayButton key={w.key} w={w} act={o.run.act} wide={met.words.w - 2 * l.pad} i={i} tap={l.tap} phone={phone} taken={o !== m.obs && store.lastStep()?.key === w.key} />
           ))}

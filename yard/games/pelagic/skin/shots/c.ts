@@ -1,4 +1,5 @@
 import { animal, arm, at, band, beams, blob, burst, coat, eye, fireLight, food, freckles, glow, inked, line, oval, p, path, ring, scene, shape, stroke, type At, type Scenes } from '../scenes/kit.ts'
+import { COATS, CUTTLE } from '../cuttle.ts'
 import { both, lidded, trunk } from './kit.ts'
 
 /** What the squids' arms are painted with: their back, the light along it, the shade, the cups. */
@@ -12,6 +13,13 @@ const kin = (stare: string) => [-34,-12,12,34].map((v,i) => arm([[96,v*.6],[140,
   shape('M-210 0L-146 -66L-96 -40Q0 -62 84 -40L84 40Q0 62 -96 40L-146 66Z',coat('#ede4e9','#c7b5cf'),12) + stroke('M-60 -6h0M-34 -6h0M-8 -6h0','#996b89',16) + stare
 /** The eye of somebody who sees nothing but rings. */
 const dazed = oval(60,0,54,54,line()) + oval(60,0,43,43,p.foam) + stroke('M60 0q12 -14 18 4t-34 8t6 -36t38 24t-32 30',p.pupil,8)
+
+/** The cuttlefish of her arms (../cuttle.ts), upright, 200 high about 0,0, in one of its coats. */
+const cuttle = (skin: string, stripe: string) => {
+  const arms = CUTTLE.arms.join('')
+  return stroke(arms,line(),21) + stroke(arms,skin,12) + shape(CUTTLE.fin,p.foam,7) + shape(CUTTLE.body,skin,6) + CUTTLE.stripes.map((d) => stroke(d,stripe,13)).join('') +
+    shape(CUTTLE.head,skin,7) + CUTTLE.eyes.map((x) => oval(x,45,17,17,line()) + oval(x,45,13,13,p.foam) + at(x,45,stroke(CUTTLE.pupil,p.pupil,6))).join('')
+}
 
 /** Shapes grown together: one outline round them all and none between them. */
 const whole = (...parts: readonly (readonly [d: string, fill: string])[]) => path(parts.map(([d]) => d).join(''),line(),line(),26) + parts.map(([d,fill]) => path(d,fill)).join('')
@@ -86,6 +94,13 @@ export const shots: Scenes = {
     stroke('M1370 60Q1440 380 1350 700M1460 160Q1500 400 1440 620',p.foam,20,.85),p.foam),
 
   // Its call goes out in rings, and the rings meet nobody.
+  // Four arms up for four cards, and one animal in all of them.
+  cuttlefish: () => scene(['#7a5bb0','#4a3480','#1c1440'],glow(800,330,1000,560,'#d9c4ff',.55) + beams(700,1100,5) +
+    ([[250,COATS.glow,-9,[[640,900],[470,760],[330,690],[250,620],[190,560]]],[620,COATS.drift,-3,[[740,900],[690,780],[650,700],[620,640],[570,580]]],
+      [985,COATS.heat,4,[[860,900],[910,780],[950,700],[985,640],[1035,580]]],[1355,COATS.plain,10,[[960,900],[1130,760],[1270,690],[1355,620],[1415,560]]]] as const).map(([x,coat,turn,way]) =>
+      at(x,370,path('M-136 -262h272q18 0 18 18v488q0 18 -18 18h-272q-18 0 -18 -18v-488q0 -18 18 -18Z',p.foam,line(),14) + path('M-124 -248h248q6 0 6 6v484q0 6 -6 6h-248q-6 0 -6 -6v-484q0 -6 6 -6Z','#2b1a4a') + `<g transform="scale(2.2)">${cuttle(coat[0],coat[1])}</g>`,turn) +
+      arm(way,58,26,x < 800 ? 1 : -1)).join(''),'#d9c4ff'),
+
   loneliest_whale: () => {
     const hide = coat('#5f86b4','#dfeaf2'), rings = [150,270,410,570,750].map((r,i) => path(ring(930,392,Math.round(r*1.34),r),'none','#bfe6ff',22-i*3).replace('/>',` opacity="${[.95,.72,.5,.32,.18][i]}"/>`)).join('')
     return scene(['#2f66ae','#173f7c','#0a1c48'],glow(930,392,620,420,'#8fd0ff',.7) + beams(760,300,2) + rings +

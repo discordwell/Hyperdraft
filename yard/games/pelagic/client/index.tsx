@@ -42,6 +42,7 @@ import { INTRO } from "./intro.ts";
 import { cues, meantBy } from "./later.tsx";
 import { lesson } from "./lesson/waters.ts";
 import { lore } from "./lore.tsx";
+import { pageNamed } from "./named.ts";
 import { goesOn, runSaid } from "./run-said.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
@@ -94,7 +95,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   turn,
   runSaid,
   goesOn,
-  wiki: { cardFace: (card) => printedFaceOf(card, 0), meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS), ...lore },
+  wiki: { cardFace: (card) => printedFaceOf(card, 0), meant: meantBy, thingPage: pageNamed, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS), ...lore },
   upgradesOf,
   lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   // A look at her deck is drawn in the water by the game's own page (looking.tsx).

@@ -78,6 +78,20 @@ export const NONE: Cards = {
     fact: "Fills its gills with water, swells up, and holds it for minutes.",
   }),
 
+  cuttlefish: follower({
+    name: "Cuttlefish", animal: "cuttlefish", rarity: "common", step: 6, builds: ["ink"],
+    cost: cost(2), body: [2, 3],
+    plain: {
+      text: "In the ink, it counts as every card still missing.",
+      rule: ["static ink_rest: 1"],
+    },
+    practised: {
+      text: "In the ink, it counts as every card still missing, each in the colour you pick.",
+      rule: ["static ink_rest: 2"],
+    },
+    fact: "It changes its colours in less than a second, and very likely sees none of them.",
+  }),
+
   megamouth: follower({
     name: "Megamouth", animal: "megamouth", rarity: "common", step: 4, builds: ["shoal", "rise", "gulp"],
     cost: cost(5), body: [4, 5], keywords: ["Young 3"],
