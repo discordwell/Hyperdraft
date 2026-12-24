@@ -228,8 +228,8 @@ export type LtView = {
   readonly pan: number;
   /** The carriages alight, the cows aboard each and those in the cab (rail/parts.ts). */
   readonly riding: Riding;
-  /** What the Company Town has thrown (`TrainView.thrown`); `foe` null while it is only about to go. */
-  readonly thrown: { readonly foe: number | null; readonly up: boolean } | null;
+  /** What the Company Town has thrown (`TrainView.thrown`); `foe` null while it is only about to go, `met` as her train runs into it. */
+  readonly thrown: { readonly foe: number | null; readonly up: boolean; readonly met?: true } | null;
 };
 
 // ---- the views' own state ------------------------------------------------------------------------------------------

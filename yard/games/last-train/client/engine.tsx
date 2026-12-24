@@ -610,13 +610,24 @@ function foldRiding(v: LtView, e: GameEvent): Riding {
   return trainEvent(e) ? ridingAfter(v.riding, e.ev, e.about?.card as number | undefined, e.n) : v.riding;
 }
 
-/** The house the Company Town throws: about to go, on its way, and down on the line. */
+/** The house the Company Town throws: about to go, on its way, down on the line, and as the train runs into it, until what she takes of that is told. */
 function foldThrown(v: LtView, e: GameEvent): LtView["thrown"] {
   if (e.e === "encounterStarted" || e.e === "encounterEnded") return null;
+  if (trainEvent(e) && e.ev === "crash") return v.thrown === null ? null : { ...v.thrown, met: true };
+  if (v.thrown?.met === true && (runInto(v, e) !== null || e.e === "defeated")) return { foe: v.thrown.foe, up: false };
   if (e.e === "arrived" && isHouse(String(e.def))) return { foe: e.enemy as number, up: true };
   if (!trainEvent(e) || (e.ev !== "throw" && e.ev !== "lands")) return v.thrown;
   return e.ev === "throw" ? { foe: null, up: true } : { foe: v.thrown?.foe ?? null, up: false };
 }
+
+/** The house, where `e` is what Daisy takes of running into it. */
+const runInto = (v: LtView, e: GameEvent): number | null => (v.thrown?.met === true && e.e === "hit" && e.target.unit === "player" ? v.thrown.foe : null);
+/**
+ * A foe in pieces has no health left on its plate, which goes as any beaten foe's does. Regression (a player's look,
+ * 2026-12-24): no event takes the house's, and its plate said 44/44 for a quarter of a second after it had burst.
+ */
+const inPieces = (view: View, foe: number | null): View =>
+  foe === null || view.encounter === null ? view : { ...view, encounter: { ...view.encounter, enemies: view.encounter.enemies.map((x) => ((x.uid as number) === foe ? { ...x, hp: 0 } : x)) } };
 
 // ---- names ---------------------------------------------------------------------------------------------------------
 
@@ -796,7 +807,7 @@ export const engine: Engine<Shape> = {
       return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: there }], STATUSES), cars: { ...v.cars, ...e.cars } };
     }
     const g = e as GameEvent;
-    return { inner: foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), ...foldTrain(v, g), pan: foldPan(v.pan, g), riding: foldRiding(v, g), thrown: foldThrown(v, g) };
+    return { inner: inPieces(foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), runInto(v, g)), ...foldTrain(v, g), pan: foldPan(v.pan, g), riding: foldRiding(v, g), thrown: foldThrown(v, g) };
   },
   differ: (a, b) => {
     const keys: string[] = (Object.keys(a.inner) as (keyof View)[]).filter((k) => JSON.stringify(a.inner[k]) !== JSON.stringify(b.inner[k]));
