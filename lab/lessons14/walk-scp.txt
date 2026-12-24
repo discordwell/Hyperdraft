@@ -1,0 +1,32 @@
+== scp desk
+      SCP: Subvert Round 1 of 30 The Black Files lays a card in cell 1 The Graves Job  | Now it is their turn.
+Step 1 of 4 | Each turn you have three matches, so play Agent No-Name, who can break a door. | lit 1, 1 not there: [data-move="play:49"]:not([data-ghost], [data-raised
+Step 2 of 4 | Carry a match to a cell to break in, though its card may be a lie. | lit 1
+Step 2 of 4 | The door is closed, so let Agent No-Name break it, for money. | lit 2
+Step 2 of 4 | The door is closed, so let Agent No-Name break it, for money. | lit 2
+Step 2 of 4 | Open the cell, for a monster to steal or a lie. | lit 1
+Step 3 of 4 | Do anything else you like, then end your turn. | lit 1
+      SCP: Subvert Round 2 of 30 The Black Files draws a card The Graves Job v The Bla | Now it is their turn.
+Step 3 of 4 | Break in again, because 9 points win the match. | lit 1
+Step 3 of 4 | The door is closed, so let Agent No-Name break it, for money. | lit 2
+Step 3 of 4 | The door is closed, so let Agent No-Name break it, for money. | lit 2
+Step 3 of 4 | Open the cell, for a monster to steal or a lie. | lit 1
+Step 4 of 4 | That was a lie, which burned your cards, so draw one, because without cards you lose. | lit 1
+the slip is gone
+
+== cats phone
+Step 1 of 5 | Answer their cat with Maximum Carnage, because the bigger number takes both cats home. | lit 1, 1 not there: [data-move="answer:p2c01"]:not([data-ghost], [data-r
+Step 2 of 5 | Now you play first, so play The Brigadier for the couch, which makes your other cats better. | lit 1, 1 not there: [data-move="lead:p2c07:couch"]:not([data-ghost], [da
+CROWDED 52..85 in 36..92, dots to 61, 14px
+Step 3 of 5 | They played first, so answer with Empress Pomf, who takes both cats home. | lit 1, 1 not there: [data-move="answer:p2c05"]:not([data-ghost], [data-r
+CROWDED 4..41 in -10..46, dots to 61, 15.5px
+Step 3 of 5 | Play The Landlord for the sunbeam, where each cat gives 2 points. | lit 1, 1 not there: [data-move="lead:p2c02:sunbeam"]:not([data-ghost], [
+Step 4 of 5 | Their cat is hidden, so answer with a cat you do not mind losing. | lit 2, 2 not there: [data-move="answer:p2c09"]:not([data-ghost], [data-r,[data-move="answer:p2c12"]:not([data-ghost], [data-r
+DARK You answer with Loud Kevin | Their cat is hidden, so answer with a cat you do not mind losing. | [] Next
+      You answer with Loud Kevin | Their cat is hidden, so answer with a cat you do not mind losing.
+Step 4 of 5 | Play any cat you like, for any place you like. | lit 6, 18 not there: [data-move="lead:p2c12:couch"]:not([data-ghost], [da,[data-move="lead:p2c12:sunbeam"]:not([data-ghost], [,[data-move="lead:p2c12:bowl"]:not([data-ghost], [dat,[data-move="lead:
+DARK Couch Empire leads Someone under a blanket, for the couch | Play any cat you like, for any place you like. | [] Next
+Step 5 of 5 | After ten rounds the house with more points wins, so play on as you like. | lit 5, 5 not there: [data-move="answer:p2c10"]:not([data-ghost], [data-r,[data-move="answer:p2c03"]:not([data-ghost], [data-r,[data-move="answer:p2c00"]:not([data-ghost],
+DARK Cats Round 8 of 10 Your turn | After ten rounds the house with more points wins, so play on as you like. | [] 
+the slip is gone
+

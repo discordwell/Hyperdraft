@@ -1,0 +1,754 @@
+{
+ "board": {
+  "turn": 4,
+  "whose": "you",
+  "deciding": "main",
+  "no_attack_yet": false,
+  "you": {
+   "candles": 6,
+   "front": "b13",
+   "bench": [
+    "b23",
+    "b20",
+    "b3"
+   ],
+   "ghosts": [],
+   "hand_size": 5,
+   "deck": 26,
+   "used": [
+    "b31",
+    "b35",
+    "b17",
+    "b2",
+    "b36"
+   ],
+   "cards_to_feed": 0,
+   "can_step_back": false,
+   "lights_to_step_back": 0,
+   "hand": [
+    "b24",
+    "b37",
+    "b25",
+    "b22",
+    "b4"
+   ],
+   "can_lay": true
+  },
+  "foe": {
+   "candles": 4,
+   "front": null,
+   "bench": [],
+   "ghosts": [
+    "a34"
+   ],
+   "hand_size": 10,
+   "deck": 25,
+   "used": [
+    "a40",
+    "a17",
+    "a13",
+    "a26"
+   ]
+  },
+  "turn_of": "you",
+  "attack_may_come": true,
+  "cards": {
+   "a34": {
+    "name": "Ghost of Sizzle",
+    "form": "sizzle",
+    "kind": "ghost",
+    "size": "small",
+    "art": "card/beyond/ravnica/nivlet.png",
+    "gives": [
+     "ember"
+    ],
+    "haunt": {
+     "name": "Claw",
+     "text": "Its attacks do 1 more damage."
+    },
+    "text": "Fed to a creature, it gives 1 ember. Claw: whoever it is fed to does 1 more damage with its attacks."
+   },
+   "a40": {
+    "name": "Sparkwright",
+    "form": "sparkwright",
+    "kind": "creature",
+    "art": "card/beyond/ravnica/goblin_electromancer.png",
+    "text": "Each time you play a charm: 1 damage to the enemy in front if this one is in front. Zap (free): 1 damage.",
+    "across": "Each time they play a charm: 1 damage to your creature in front if this one is in front.\nZap (free): 1 damage.",
+    "gives": [
+     "ember"
+    ],
+    "size": "small",
+    "health": 5,
+    "attacks": [
+     {
+      "name": "Zap",
+      "cost": 0,
+      "damage": 1,
+      "times": 1,
+      "text": ""
+     }
+    ],
+    "powers": [
+     "Each time you play a charm: 1 damage to the enemy in front if this one is in front."
+    ],
+    "haunt": {
+     "name": "Glow",
+     "text": "Each time it grows: they draw a card."
+    },
+    "family": "Loners",
+    "grows_into": []
+   },
+   "a17": {
+    "name": "Prism",
+    "form": "prism",
+    "kind": "charm",
+    "art": "card/beyond/ravnica/azorius_cluestone.png",
+    "text": "The newest light of one of your creatures becomes another light you choose, and draw a card.",
+    "across": "The newest light of one of their creatures becomes another light they choose, and they draw a card.",
+    "gives": [
+     "rain"
+    ]
+   },
+   "a13": {
+    "name": "Sizzle",
+    "form": "sizzle",
+    "kind": "creature",
+    "art": "card/beyond/ravnica/nivlet.png",
+    "text": "Each time it is fed: 1 damage to the enemy in front. Spit (free): 2 damage.",
+    "across": "Each time it is fed: 1 damage to your creature in front.\nSpit (free): 2 damage.",
+    "gives": [
+     "ember"
+    ],
+    "size": "small",
+    "health": 3,
+    "attacks": [
+     {
+      "name": "Spit",
+      "cost": 0,
+      "damage": 2,
+      "times": 1,
+      "text": ""
+     }
+    ],
+    "powers": [
+     "Each time it is fed: 1 damage to the enemy in front."
+    ],
+    "haunt": {
+     "name": "Claw",
+     "text": "Its attacks do 1 more damage."
+    },
+    "family": "Dragonets",
+    "grows_into": [
+     "skyfork",
+     "stormchaser"
+    ]
+   },
+   "a26": {
+    "name": "Undertow",
+    "form": "undertow",
+    "kind": "charm",
+    "art": "card/beyond/ravnica/trygon_predator.png",
+    "text": "An enemy on the bench comes to the front.",
+    "across": "A creature on your bench comes to the front.",
+    "gives": [
+     "rain"
+    ]
+   },
+   "b13": {
+    "name": "Gryphon Rider",
+    "form": "gryphon",
+    "kind": "creature",
+    "size": "small",
+    "art": "card/beyond/ravnica/skyknight_vanguard.png",
+    "family": "Loners",
+    "health": 3,
+    "full_health": 4,
+    "lights": [],
+    "attacks": [
+     {
+      "name": "Dive",
+      "cost": 0,
+      "lights_short": 0,
+      "damage": 1,
+      "times": 1,
+      "fells": false,
+      "text": "",
+      "says": "Its attack, Dive, does 1. It asks for no light. Nobody stands across from it: that puts out one candle instead."
+     }
+    ],
+    "powers": [
+     "When it comes to the front: 2 damage to the enemy in front."
+    ],
+    "haunts": [],
+    "candles_if_it_falls": 1,
+    "ghost": {
+     "gives": [
+      "sun"
+     ],
+     "haunt": "Glow"
+    },
+    "text": "When it comes to the front: 2 damage to the enemy in front. Dive (free): 1 damage."
+   },
+   "b23": {
+    "name": "Musketeer",
+    "form": "musketeer",
+    "kind": "creature",
+    "size": "small",
+    "art": "card/beyond/ravnica/fencing_ace.png",
+    "family": "Loners",
+    "health": 1,
+    "full_health": 4,
+    "lights": [
+     "ember",
+     "sun"
+    ],
+    "attacks": [
+     {
+      "name": "Riposte",
+      "cost": 0,
+      "lights_short": 0,
+      "damage": 2,
+      "times": 1,
+      "fells": false,
+      "text": "",
+      "says": "Its attack, Riposte, does 2. It asks for no light. Nobody stands across from it: that puts out one candle instead."
+     }
+    ],
+    "powers": [
+     "Whoever attacks it takes 2 damage."
+    ],
+    "haunts": [],
+    "candles_if_it_falls": 1,
+    "ghost": {
+     "gives": [
+      "ember"
+     ],
+     "haunt": "Glow"
+    },
+    "text": "Whoever attacks it takes 2 damage. Riposte (free): 2 damage."
+   },
+   "b20": {
+    "name": "Three Halberds",
+    "form": "halberds",
+    "kind": "creature",
+    "size": "small",
+    "art": "card/beyond/ravnica/wojek_halberdiers.png",
+    "family": "Loners",
+    "health": 5,
+    "full_health": 5,
+    "lights": [
+     "sun"
+    ],
+    "attacks": [
+     {
+      "name": "Together",
+      "cost": 0,
+      "lights_short": 0,
+      "damage": 3,
+      "times": 1,
+      "fells": false,
+      "text": "1 damage for each other small creature of yours.",
+      "says": "Its attack does 3: Together 3 for 3 other small creatures of yours. It asks for no light. Nobody stands across from it: that puts out one candle instead."
+     }
+    ],
+    "powers": [],
+    "haunts": [],
+    "candles_if_it_falls": 1,
+    "ghost": {
+     "gives": [
+      "sun"
+     ],
+     "haunt": "Glow"
+    },
+    "text": "Together (free): 1 damage for each other small creature of yours."
+   },
+   "b3": {
+    "name": "Gryphon Rider",
+    "form": "gryphon",
+    "kind": "creature",
+    "size": "small",
+    "art": "card/beyond/ravnica/skyknight_vanguard.png",
+    "family": "Loners",
+    "health": 4,
+    "full_health": 4,
+    "lights": [
+     "sun"
+    ],
+    "attacks": [
+     {
+      "name": "Dive",
+      "cost": 0,
+      "lights_short": 0,
+      "damage": 1,
+      "times": 1,
+      "fells": false,
+      "text": "",
+      "says": "Its attack, Dive, does 1. It asks for no light. Nobody stands across from it: that puts out one candle instead."
+     }
+    ],
+    "powers": [
+     "When it comes to the front: 2 damage to the enemy in front."
+    ],
+    "haunts": [],
+    "candles_if_it_falls": 1,
+    "ghost": {
+     "gives": [
+      "sun"
+     ],
+     "haunt": "Glow"
+    },
+    "text": "When it comes to the front: 2 damage to the enemy in front. Dive (free): 1 damage."
+   },
+   "b31": {
+    "name": "Changing of the Guard",
+    "form": "reliefguard",
+    "kind": "charm",
+    "art": "card/beyond/ravnica/captain_sisay.png",
+    "text": "Your creature in front heals 2, and a creature on your bench comes to the front.",
+    "gives": [
+     "sun"
+    ]
+   },
+   "b35": {
+    "name": "Changing of the Guard",
+    "form": "reliefguard",
+    "kind": "charm",
+    "art": "card/beyond/ravnica/captain_sisay.png",
+    "text": "Your creature in front heals 2, and a creature on your bench comes to the front.",
+    "gives": [
+     "sun"
+    ]
+   },
+   "b17": {
+    "name": "Dawn Glass",
+    "form": "dawnglass",
+    "kind": "charm",
+    "art": "card/beyond/ravnica/boros_blend_energy.png",
+    "text": "Fed to a creature, it gives both lights.",
+    "gives": [
+     "ember",
+     "sun"
+    ]
+   },
+   "b2": {
+    "name": "The Archive",
+    "form": "archive",
+    "kind": "charm",
+    "art": "card/beyond/ravnica/tomlet.png",
+    "text": "Look at the top 4 cards of your deck and take one; the rest go under it.",
+    "gives": [
+     "sun"
+    ]
+   },
+   "b36": {
+    "name": "Hold Fast",
+    "form": "holdfast",
+    "kind": "charm",
+    "art": "card/beyond/ravnica/treasury_thrull.png",
+    "text": "Until your next turn, attacks do 5 less damage to your creature in front, and it sleeps: this turn it cannot attack or step back.",
+    "gives": [
+     "sun"
+    ]
+   },
+   "b24": {
+    "name": "Downy",
+    "form": "downy",
+    "kind": "creature",
+    "art": "card/beyond/ravnica/aurelet.png",
+    "text": "When it comes to the front: each of your creatures heals 1. Peck (free): 2 damage.",
+    "gives": [
+     "sun"
+    ],
+    "size": "small",
+    "health": 4,
+    "attacks": [
+     {
+      "name": "Peck",
+      "cost": 0,
+      "damage": 2,
+      "times": 1,
+      "text": ""
+     }
+    ],
+    "powers": [
+     "When it comes to the front: each of your creatures heals 1."
+    ],
+    "haunt": {
+     "name": "Swoop",
+     "text": "Its attacks do 2 more damage in the turn it comes to the front."
+    },
+    "family": "Chicks",
+    "grows_into": [
+     "helmbeak",
+     "sunplume"
+    ]
+   },
+   "b37": {
+    "name": "Mending",
+    "form": "mending",
+    "kind": "charm",
+    "art": "card/beyond/ravnica/loxodon_hierarch.png",
+    "text": "One of your creatures heals all its damage, and it sleeps: this turn it cannot attack or step back.",
+    "gives": [
+     "sun"
+    ]
+   },
+   "b25": {
+    "name": "Hold Fast",
+    "form": "holdfast",
+    "kind": "charm",
+    "art": "card/beyond/ravnica/treasury_thrull.png",
+    "text": "Until your next turn, attacks do 5 less damage to your creature in front, and it sleeps: this turn it cannot attack or step back.",
+    "gives": [
+     "sun"
+    ],
+    "acts_on": [
+     "b13"
+    ]
+   },
+   "b22": {
+    "name": "Three Halberds",
+    "form": "halberds",
+    "kind": "creature",
+    "art": "card/beyond/ravnica/wojek_halberdiers.png",
+    "text": "Together (free): 1 damage for each other small creature of yours.",
+    "gives": [
+     "sun"
+    ],
+    "size": "small",
+    "health": 5,
+    "attacks": [
+     {
+      "name": "Together",
+      "cost": 0,
+      "damage": 4,
+      "times": 1,
+      "text": "1 damage for each other small creature of yours."
+     }
+    ],
+    "powers": [],
+    "haunt": {
+     "name": "Glow",
+     "text": "Each time it grows: draw a card."
+    },
+    "family": "Loners",
+    "grows_into": []
+   },
+   "b4": {
+    "name": "Emberchick",
+    "form": "emberchick",
+    "kind": "creature",
+    "art": "card/beyond/ravnica/feathlet.png",
+    "text": "When it falls, its card comes back to your hand and it leaves no ghost. Flare (free): 2 damage.",
+    "gives": [
+     "ember"
+    ],
+    "size": "small",
+    "health": 3,
+    "attacks": [
+     {
+      "name": "Flare",
+      "cost": 0,
+      "damage": 2,
+      "times": 1,
+      "text": ""
+     }
+    ],
+    "powers": [
+     "When it falls, its card comes back to your hand and it leaves no ghost."
+    ],
+    "haunt": {
+     "name": "Swoop",
+     "text": "Its attacks do 2 more damage in the turn it comes to the front."
+    },
+    "family": "Chicks",
+    "grows_into": [
+     "helmbeak",
+     "sunplume"
+    ]
+   },
+   "helmbeak": {
+    "name": "Helmbeak",
+    "form": "helmbeak",
+    "kind": "creature",
+    "art": "card/beyond/ravnica/aurelin.png",
+    "text": "Charge (2 lights): 3 damage. 2 more if it came to the front this turn.",
+    "size": "grown",
+    "health": 7,
+    "attacks": [
+     {
+      "name": "Charge",
+      "cost": 2,
+      "damage": 3,
+      "times": 1,
+      "text": "2 more if it came to the front this turn."
+     }
+    ],
+    "powers": [],
+    "haunt": {
+     "name": "Swoop",
+     "text": "Its attacks do 2 more damage in the turn it comes to the front."
+    },
+    "family": "Chicks",
+    "grows_into": [
+     "twinblade",
+     "highsun"
+    ],
+    "needs": [
+     "ember",
+     "sun"
+    ]
+   },
+   "sunplume": {
+    "name": "Sunplume",
+    "form": "sunplume",
+    "kind": "creature",
+    "art": "card/beyond/kamigawa/birds_of_paradise.png",
+    "text": "Your creatures step back for free, and nothing holds them. Fan the Fire (2 lights): 4 damage.",
+    "size": "grown",
+    "health": 7,
+    "attacks": [
+     {
+      "name": "Fan the Fire",
+      "cost": 2,
+      "damage": 4,
+      "times": 1,
+      "text": ""
+     }
+    ],
+    "powers": [
+     "Your creatures step back for free, and nothing holds them."
+    ],
+    "haunt": {
+     "name": "Swoop",
+     "text": "Its attacks do 2 more damage in the turn it comes to the front."
+    },
+    "family": "Chicks",
+    "grows_into": [
+     "twinblade",
+     "highsun"
+    ],
+    "needs": [
+     "ember",
+     "ember"
+    ]
+   },
+   "twinblade": {
+    "name": "Twinblade",
+    "form": "twinblade",
+    "kind": "creature",
+    "art": "card/beyond/ravnica/aurelia_the_warleader_ex.png",
+    "text": "When it comes to the front: 3 damage to the enemy in front. Both Blades (4 lights): 3 damage, 2 times.",
+    "size": "vast",
+    "health": 11,
+    "attacks": [
+     {
+      "name": "Both Blades",
+      "cost": 4,
+      "damage": 3,
+      "times": 2,
+      "text": "2 times."
+     }
+    ],
+    "powers": [
+     "When it comes to the front: 3 damage to the enemy in front."
+    ],
+    "haunt": {
+     "name": "Swoop",
+     "text": "Its attacks do 2 more damage in the turn it comes to the front."
+    },
+    "family": "Chicks",
+    "grows_into": [],
+    "needs": [
+     "ember",
+     "ember",
+     "sun",
+     "sun"
+    ]
+   },
+   "highsun": {
+    "name": "Highsun",
+    "form": "highsun",
+    "kind": "creature",
+    "art": "card/beyond/ravnica/razia_boros_archangel.png",
+    "text": "When it becomes this: one of your candles burns again. High Noon (4 lights): 7 damage.",
+    "size": "vast",
+    "health": 12,
+    "attacks": [
+     {
+      "name": "High Noon",
+      "cost": 4,
+      "damage": 7,
+      "times": 1,
+      "text": ""
+     }
+    ],
+    "powers": [
+     "When it becomes this: one of your candles burns again."
+    ],
+    "haunt": {
+     "name": "Swoop",
+     "text": "Its attacks do 2 more damage in the turn it comes to the front."
+    },
+    "family": "Chicks",
+    "grows_into": [],
+    "needs": [
+     "sun",
+     "sun",
+     "sun",
+     "any"
+    ]
+   }
+  }
+ },
+ "moves": [
+  {
+   "id": "lay:b24",
+   "label": "Lay Downy",
+   "kind": "lay",
+   "source": "b24",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "play:b37:b13",
+   "label": "Play Mending on Gryphon Rider in front",
+   "kind": "play",
+   "source": "b37",
+   "targets": [
+    "b13"
+   ],
+   "disabled_reason": null
+  },
+  {
+   "id": "play:b37:b23",
+   "label": "Play Mending on Musketeer",
+   "kind": "play",
+   "source": "b37",
+   "targets": [
+    "b23"
+   ],
+   "disabled_reason": null
+  },
+  {
+   "id": "play:b25",
+   "label": "Play Hold Fast",
+   "kind": "play",
+   "source": "b25",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "lay:b22",
+   "label": "Lay Three Halberds",
+   "kind": "lay",
+   "source": "b22",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "lay:b4",
+   "label": "Lay Emberchick",
+   "kind": "lay",
+   "source": "b4",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "attack:b13:0",
+   "label": "Gryphon Rider in front: Dive. Their front is empty: a candle goes out",
+   "kind": "attack",
+   "source": "b13",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "end",
+   "label": "End the turn",
+   "kind": "end_turn",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "feed:b24",
+   "label": "Feed Downy",
+   "kind": "feed",
+   "source": "b24",
+   "targets": [],
+   "disabled_reason": "You have fed this turn"
+  },
+  {
+   "id": "feed:b37",
+   "label": "Feed Mending",
+   "kind": "feed",
+   "source": "b37",
+   "targets": [],
+   "disabled_reason": "You have fed this turn"
+  },
+  {
+   "id": "feed:b25",
+   "label": "Feed Hold Fast",
+   "kind": "feed",
+   "source": "b25",
+   "targets": [],
+   "disabled_reason": "You have fed this turn"
+  },
+  {
+   "id": "feed:b22",
+   "label": "Feed Three Halberds",
+   "kind": "feed",
+   "source": "b22",
+   "targets": [],
+   "disabled_reason": "You have fed this turn"
+  },
+  {
+   "id": "feed:b4",
+   "label": "Feed Emberchick",
+   "kind": "feed",
+   "source": "b4",
+   "targets": [],
+   "disabled_reason": "You have fed this turn"
+  },
+  {
+   "id": "feed:a34",
+   "label": "Feed their ghost of Sizzle",
+   "kind": "feed",
+   "source": "a34",
+   "targets": [],
+   "disabled_reason": "You have fed this turn"
+  },
+  {
+   "id": "step:b13:b23",
+   "label": "Musketeer comes forward",
+   "kind": "step",
+   "source": "b23",
+   "targets": [
+    "b13"
+   ],
+   "disabled_reason": "One has stepped back this turn"
+  },
+  {
+   "id": "step:b13:b20",
+   "label": "Three Halberds comes forward",
+   "kind": "step",
+   "source": "b20",
+   "targets": [
+    "b13"
+   ],
+   "disabled_reason": "One has stepped back this turn"
+  },
+  {
+   "id": "step:b13:b3",
+   "label": "Gryphon Rider on the bench (3) comes forward",
+   "kind": "step",
+   "source": "b3",
+   "targets": [
+    "b13"
+   ],
+   "disabled_reason": "One has stepped back this turn"
+  }
+ ],
+ "over": false
+}

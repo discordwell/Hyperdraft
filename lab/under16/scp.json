@@ -1,0 +1,396 @@
+{
+ "board": {
+  "turn": 2,
+  "last_turn": 30,
+  "active": "you",
+  "you": {
+   "side": "thieves",
+   "score": 0,
+   "target": 9,
+   "money": 2,
+   "actions": 0,
+   "actions_each": 3,
+   "boss": "k61",
+   "hand": [],
+   "hand_size": 0,
+   "hand_limit": 6,
+   "library": 23,
+   "graveyard": [
+    "k39",
+    "k53",
+    "k51",
+    "k47",
+    "k31"
+   ],
+   "won": [],
+   "table": [
+    "k49",
+    "k42"
+   ],
+   "own": true
+  },
+  "foe": {
+   "side": "guards",
+   "score": 0,
+   "target": 6,
+   "money": 9,
+   "actions": 0,
+   "actions_each": 4,
+   "boss": "k60",
+   "hand": [],
+   "hand_size": 1,
+   "hand_limit": 6,
+   "library": 23,
+   "graveyard": [
+    "k0",
+    "k16"
+   ],
+   "won": [],
+   "table": [],
+   "own": false
+  },
+  "office": {
+   "place": "cell/0",
+   "corridor": "door/0",
+   "heat": 0,
+   "doors": [
+    "k62"
+   ],
+   "card": null,
+   "open_to_run": true
+  },
+  "cells": [
+   {
+    "place": "cell/1",
+    "corridor": "door/1",
+    "heat": 1,
+    "doors": [],
+    "card": "in/1",
+    "changed": false,
+    "lies": [
+     {
+      "name": "The Answer Box",
+      "art": "scp/szb/szb-answer-box-anomaly.png",
+      "text": "A lie. It burns 2 cards more.",
+      "left": 1,
+      "burns": 4,
+      "money": 0
+     },
+     {
+      "name": "The Blank Folder",
+      "art": "scp/mnr/mnr-the-blank-folder.png",
+      "text": "A lie. It also arrests one of the crew.",
+      "left": 1,
+      "burns": 2,
+      "money": 0
+     },
+     {
+      "name": "The Carbon-Copy Ghost",
+      "art": "scp/szb/szb-carbon-copy-ghost-anomaly.png",
+      "text": "A lie. It comes back to your hand.",
+      "across": "A lie. It comes back to the guards' hand.",
+      "left": 1,
+      "burns": 2,
+      "money": 0
+     },
+     {
+      "left": 16,
+      "burns": 2,
+      "money": 0
+     }
+    ],
+    "lie_burns": 4,
+    "lies_by": []
+   },
+   {
+    "place": "cell/2",
+    "corridor": "door/2",
+    "heat": 0,
+    "doors": [],
+    "card": "in/2",
+    "changed": false,
+    "lies": [
+     {
+      "name": "The Answer Box",
+      "art": "scp/szb/szb-answer-box-anomaly.png",
+      "text": "A lie. It burns 2 cards more.",
+      "left": 1,
+      "burns": 3,
+      "money": 0
+     },
+     {
+      "name": "The Blank Folder",
+      "art": "scp/mnr/mnr-the-blank-folder.png",
+      "text": "A lie. It also arrests one of the crew.",
+      "left": 1,
+      "burns": 1,
+      "money": 0
+     },
+     {
+      "name": "The Carbon-Copy Ghost",
+      "art": "scp/szb/szb-carbon-copy-ghost-anomaly.png",
+      "text": "A lie. It comes back to your hand.",
+      "across": "A lie. It comes back to the guards' hand.",
+      "left": 1,
+      "burns": 1,
+      "money": 0
+     },
+     {
+      "left": 16,
+      "burns": 1,
+      "money": 0
+     }
+    ],
+    "lie_burns": 3,
+    "lies_by": []
+   },
+   {
+    "place": "cell/3",
+    "corridor": "door/3",
+    "heat": 0,
+    "doors": [
+     "door/3/0"
+    ],
+    "card": "in/3",
+    "changed": false,
+    "lies": [
+     {
+      "name": "The Answer Box",
+      "art": "scp/szb/szb-answer-box-anomaly.png",
+      "text": "A lie. It burns 2 cards more.",
+      "left": 1,
+      "burns": 3,
+      "money": 0
+     },
+     {
+      "name": "The Blank Folder",
+      "art": "scp/mnr/mnr-the-blank-folder.png",
+      "text": "A lie. It also arrests one of the crew.",
+      "left": 1,
+      "burns": 1,
+      "money": 0
+     },
+     {
+      "name": "The Carbon-Copy Ghost",
+      "art": "scp/szb/szb-carbon-copy-ghost-anomaly.png",
+      "text": "A lie. It comes back to your hand.",
+      "across": "A lie. It comes back to the guards' hand.",
+      "left": 1,
+      "burns": 1,
+      "money": 0
+     },
+     {
+      "left": 16,
+      "burns": 1,
+      "money": 0
+     }
+    ],
+    "lie_burns": 3,
+    "lies_by": []
+   },
+   {
+    "place": "cell/4",
+    "corridor": "door/4",
+    "heat": 0,
+    "doors": [],
+    "card": null
+   }
+  ],
+  "unseen": {
+   "cards": 27,
+   "monsters": [
+    {
+     "name": "Rain Inside the Elevator",
+     "art": "scp/core/rain-inside-the-elevator.png",
+     "text": "Carrying it out costs the thieves all their money.",
+     "need": 3,
+     "worth": 2,
+     "left": 1
+    },
+    {
+     "name": "Red Room Static",
+     "art": "scp/core/red-room-static.png",
+     "text": "Whoever gets it: 2 heat on every card still laid.",
+     "need": 3,
+     "worth": 2,
+     "left": 1
+    },
+    {
+     "name": "The Concrete Saint",
+     "art": "scp/core/the-concrete-saint.png",
+     "text": "The thieves lose 2 cards before they can carry it out.",
+     "need": 3,
+     "worth": 2,
+     "left": 2
+    },
+    {
+     "name": "The Mirror That Interviews You",
+     "art": "scp/core/the-mirror-that-interviews-you.png",
+     "text": "The first time it is found in a cell, it goes back to your hand.",
+     "across": "The first time it is found in a cell, it goes back to the guards' hand.",
+     "need": 3,
+     "worth": 2,
+     "left": 2
+    },
+    {
+     "name": "The Helpful Knife",
+     "art": "scp/core/the-helpful-knife.png",
+     "text": "Whoever gets it, the thieves lose 2 cards.",
+     "need": 2,
+     "worth": 1,
+     "left": 2
+    }
+   ]
+  },
+  "run": null,
+  "question": null,
+  "cards": {
+   "k61": {
+    "name": "Felicity Graves",
+    "kind": "boss",
+    "side": "thieves",
+    "art": "scp/goi/goi-hero-agent-felicity-graves.png",
+    "cost": 0,
+    "text": "When you steal a monster, gain 3 money.",
+    "used": false
+   },
+   "k39": {
+    "name": "The Broken Curfew",
+    "kind": "job",
+    "side": "thieves",
+    "art": "scp/szb/szb-broken-curfew-anomaly.png",
+    "cost": 2,
+    "text": "Break in. The guards can close no more doors this time."
+   },
+   "k53": {
+    "name": "The Cold Trail",
+    "kind": "job",
+    "side": "thieves",
+    "art": "scp/mnr/mnr-cold-trail-reopened.png",
+    "cost": 1,
+    "text": "Take all the heat off a laid card. Gain 1 money for each."
+   },
+   "k51": {
+    "name": "The Crowded Safehouse",
+    "kind": "gear",
+    "side": "thieves",
+    "art": "scp/goi/goi-crowded-safehouse-anomaly.png",
+    "cost": 2,
+    "text": "Lies burn 1 card less. You may keep 2 cards more."
+   },
+   "k47": {
+    "name": "Agent No-Name",
+    "kind": "crew",
+    "side": "thieves",
+    "art": "scp/acw/acw-hero-agent-no-name.png",
+    "cost": 1,
+    "text": "",
+    "breaks": [
+     "alarm"
+    ],
+    "power": 3
+   },
+   "k31": {
+    "name": "Archive Sprint",
+    "kind": "job",
+    "side": "thieves",
+    "art": "scp/core/archive-sprint.png",
+    "cost": 0,
+    "text": "Look at the top 5 cards of your deck and take 2."
+   },
+   "k49": {
+    "name": "The Broken Auction",
+    "kind": "gear",
+    "side": "thieves",
+    "art": "scp/goi/goi-broken-auction-anomaly.png",
+    "cost": 2,
+    "text": "Once a turn: throw away a card and gain 3 money.",
+    "used": false
+   },
+   "k42": {
+    "name": "Marshal Rane Cross",
+    "kind": "crew",
+    "side": "thieves",
+    "art": "scp/goi/goi-hero-marshal-rane-cross.png",
+    "cost": 2,
+    "text": "",
+    "breaks": [
+     "shot"
+    ],
+    "power": 4,
+    "used": false
+   },
+   "k60": {
+    "name": "Director Ana Vale",
+    "kind": "boss",
+    "side": "guards",
+    "art": "scp/acw/acw-hero-director-ana-vale.png",
+    "cost": 0,
+    "text": "When the thieves open a lie, gain 2 money. When they only look at one, draw a card.",
+    "across": "When the thieves open a lie, the guards gain 2 money. When they only look at one, the guards draw a card.",
+    "used": false
+   },
+   "k0": {
+    "name": "The Amnestic Broadcast",
+    "kind": "order",
+    "side": "guards",
+    "art": "scp/core/class-a-amnestic-broadcast.png",
+    "cost": 2,
+    "text": "Burn 1 of the thieves' cards, and 1 more for each break-in last turn, up to 3.",
+    "across": "The guards burn 1 of the thieves' cards, and 1 more for each break-in last turn, up to 3."
+   },
+   "k16": {
+    "name": "The Answer Box",
+    "kind": "trap",
+    "side": "guards",
+    "art": "scp/szb/szb-answer-box-anomaly.png",
+    "cost": 0,
+    "text": "A lie. It burns 2 cards more."
+   },
+   "k62": {
+    "name": "The Front Desk",
+    "kind": "door",
+    "side": "guards",
+    "art": "scp/core/site-19-intake-wing.png",
+    "cost": 0,
+    "text": "It cannot be wrecked.",
+    "door": "wall",
+    "strength": 4,
+    "bite": 0,
+    "printed": 0,
+    "cost_by": [],
+    "shut": true,
+    "holds": true,
+    "break_for": null
+   },
+   "in/1": {
+    "hidden": true,
+    "side": "guards",
+    "laid": true,
+    "nights": 0,
+    "known": false
+   },
+   "in/2": {
+    "hidden": true,
+    "side": "guards",
+    "laid": true,
+    "nights": 1,
+    "known": false
+   },
+   "door/3/0": {
+    "hidden": true,
+    "side": "guards",
+    "shut": false
+   },
+   "in/3": {
+    "hidden": true,
+    "side": "guards",
+    "laid": true,
+    "nights": 1,
+    "known": false
+   }
+  }
+ },
+ "moves": [],
+ "over": true
+}

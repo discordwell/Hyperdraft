@@ -1,0 +1,23 @@
+Fifteen things wait at each machine, a build's tests stood in line for ten minutes, and what holds the places is counts of 400 matches that my own brief asked for. **That line of the brief is changed:** for a small mend to how the computer plays (one situation and its kind) no count of whole matches is needed. Enough is: (1) the situation as a test, (2) over matches already played, how often the choice is another one now, and (3) at those moments only, both choices played on some twenty times each. nine-15 did it so in minutes and it said more. A count that is running may finish its piece, then it stops; the rest of it is not started unless the answer decides what you build next.
+One more: `count….sh`, `round.sh`, `duel.py` and whatever lies in a folder `even/` take places 1 and 2 only now, on all three machines. A round of pictures that takes more than five minutes is cut into pieces.
+on-cards-main
+goes into main without a join by hand
+kindling {'id': 'c5c8b58097f141be', 'made': 4, 'slowest_s': 0.3, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 
+1290
+put up 15:28
+waits for: See when an umbrella will save their Trader
+live 15:50
+cats {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+hearthstone {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+mtg {'last': (12, 12), 'same moves': True, 'goes on': True, 'over': False}
+yugioh {'last': (9, 9), 'same moves': True, 'goes on': True, 'over': False}
+draft {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+depths {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+scp {'last': (14, 14), 'same moves': True, 'goes on': True, 'over': False}
+clankers {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+pokemon {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+finance {'last': (6, 6), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'last': (7, 7), 'same moves': True, 'goes on': True, 'over': False}
+kindling {'last': (20, 20), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'id': '38a057434bd94ce6', 'made': 4, 'slowest_s': 0.2, 'last': 7, 'turn': 'you', 'over': None, 'http': None, 'said': None} 17
+kindling {'id': 'd164fbb5340e47b3', 'made': 4, 'slowest_s': 0.3, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 'said': None} 21

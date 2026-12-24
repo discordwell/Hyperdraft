@@ -1,0 +1,754 @@
+{
+ "board": {
+  "turn": 6,
+  "active": "you",
+  "clock": {
+   "now": "day",
+   "next": "night",
+   "turns_until_next": 1,
+   "coming": [
+    "day",
+    "night",
+    "night",
+    "night",
+    "night",
+    "day",
+    "day",
+    "day"
+   ],
+   "fog": false,
+   "fog_lifts_in": 0,
+   "blood_moon": false
+  },
+  "lanes": [
+   {
+    "name": "forest",
+    "lit": true,
+    "torch": false,
+    "room": 4,
+    "you": {
+     "depth": 2,
+     "gives": {
+      "wood": 3
+     },
+     "gives_deeper": {
+      "wood": 4
+     },
+     "mined": false,
+     "mobs": []
+    },
+    "foe": {
+     "depth": 1,
+     "gives": {
+      "wood": 2
+     },
+     "gives_deeper": {
+      "wood": 3
+     },
+     "mined": false,
+     "mobs": []
+    }
+   },
+   {
+    "name": "hills",
+    "lit": true,
+    "torch": false,
+    "room": 4,
+    "you": {
+     "depth": 1,
+     "gives": {
+      "stone": 2
+     },
+     "gives_deeper": {
+      "stone": 2,
+      "iron": 1
+     },
+     "mined": false,
+     "mobs": []
+    },
+    "foe": {
+     "depth": 1,
+     "gives": {
+      "stone": 2
+     },
+     "gives_deeper": {
+      "stone": 2,
+      "iron": 1
+     },
+     "mined": false,
+     "mobs": []
+    }
+   },
+   {
+    "name": "cave",
+    "lit": true,
+    "torch": true,
+    "room": 4,
+    "you": {
+     "depth": 2,
+     "gives": {
+      "iron": 1,
+      "redstone": 2
+     },
+     "gives_deeper": {
+      "iron": 1,
+      "redstone": 2,
+      "diamond": 1
+     },
+     "mined": false,
+     "mobs": []
+    },
+    "foe": {
+     "depth": 2,
+     "gives": {
+      "iron": 1,
+      "redstone": 2
+     },
+     "gives_deeper": {
+      "iron": 1,
+      "redstone": 2,
+      "diamond": 1
+     },
+     "mined": false,
+     "mobs": []
+    }
+   }
+  ],
+  "you": {
+   "id": "p2",
+   "health": 19,
+   "max_health": 20,
+   "oil": 0,
+   "oil_limit": 8,
+   "materials": {
+    "wood": 0,
+    "stone": 0,
+    "iron": 1,
+    "redstone": 1,
+    "diamond": 0
+   },
+   "hand": [
+    "b02",
+    "b09",
+    "b23",
+    "b03",
+    "b05",
+    "b06",
+    "b24",
+    "b14",
+    "b19",
+    "b15"
+   ],
+   "hand_size": 10,
+   "library": 20,
+   "graveyard": [],
+   "gear": {
+    "weapon": null,
+    "armor": null,
+    "tool": null
+   },
+   "strike": 1,
+   "armor": 0,
+   "acted": false,
+   "stands": "home",
+   "bed": "t2",
+   "kept_awake_by": null,
+   "open": false,
+   "meets": {
+    "walks": [
+     null,
+     7,
+     null
+    ],
+    "climbs": [
+     null,
+     7,
+     null
+    ]
+   },
+   "base": [
+    {
+     "piece": null,
+     "lit": true
+    },
+    {
+     "piece": "t3",
+     "lit": true
+    },
+    {
+     "piece": "t4",
+     "lit": true
+    },
+    {
+     "piece": null,
+     "lit": true
+    },
+    {
+     "piece": null,
+     "lit": true
+    },
+    {
+     "piece": null,
+     "lit": true
+    },
+    {
+     "piece": null,
+     "lit": true
+    },
+    {
+     "piece": "t2",
+     "lit": true
+    },
+    {
+     "piece": "t5",
+     "lit": true
+    }
+   ],
+   "tonight": {
+    "card": "b14",
+    "paid": false,
+    "dig": "ground2",
+    "where": "in the cave"
+   },
+   "crafts": {
+    "torch": {
+     "wood": 1
+    },
+    "wall": {
+     "stone": 2
+    },
+    "sword": {
+     "wood": 1,
+     "iron": 2
+    }
+   }
+  },
+  "foe": {
+   "id": "p1",
+   "health": 18,
+   "max_health": 20,
+   "oil": 0,
+   "oil_limit": 8,
+   "materials": {
+    "wood": 0,
+    "stone": 1,
+    "iron": 1,
+    "redstone": 1,
+    "diamond": 0
+   },
+   "hand": [],
+   "hand_size": 10,
+   "library": 20,
+   "graveyard": [],
+   "gear": {
+    "weapon": null,
+    "armor": null,
+    "tool": null
+   },
+   "strike": 1,
+   "armor": 0,
+   "acted": true,
+   "stands": "forest",
+   "bed": "t1",
+   "kept_awake_by": null,
+   "open": true,
+   "meets": {
+    "walks": [
+     null,
+     1,
+     2
+    ],
+    "climbs": [
+     null,
+     7,
+     null
+    ]
+   },
+   "base": [
+    {
+     "piece": null,
+     "lit": true
+    },
+    {
+     "piece": null,
+     "lit": true
+    },
+    {
+     "piece": null,
+     "lit": true
+    },
+    {
+     "piece": null,
+     "lit": true
+    },
+    {
+     "piece": null,
+     "lit": true
+    },
+    {
+     "piece": null,
+     "lit": true
+    },
+    {
+     "piece": null,
+     "lit": true
+    },
+    {
+     "piece": "t1",
+     "lit": true
+    },
+    {
+     "piece": null,
+     "lit": true
+    }
+   ]
+  },
+  "asked": null,
+  "cards": {
+   "b02": {
+    "name": "Zombie",
+    "kind": "monster",
+    "cost": {
+     "wood": 1
+    },
+    "attack": 2,
+    "health": 3,
+    "keywords": [
+     "Burns"
+    ],
+    "says": "When its strike destroys a mob and it survives, a Zombie Child 2/1 rises beside it.",
+    "text": "Burns: Destroyed at daybreak if it stands in the light. When its strike destroys a mob and it survives, a Zombie Child 2/1 rises beside it.",
+    "comes": "dark"
+   },
+   "b09": {
+    "name": "Spider",
+    "kind": "monster",
+    "cost": {
+     "wood": 1,
+     "stone": 1
+    },
+    "attack": 2,
+    "health": 3,
+    "keywords": [
+     "Climbs"
+    ],
+    "says": "May strike after a step.",
+    "text": "Climbs: Its hit passes over blocks. May strike after a step.",
+    "comes": "dark"
+   },
+   "b23": {
+    "name": "Creeper Ambush",
+    "kind": "event",
+    "cost": {
+     "stone": 1,
+     "redstone": 1
+    },
+    "keywords": [],
+    "says": "A Hidden Creeper 6/1 comes onto any empty square of the other base, lit or not.",
+    "text": "A Hidden Creeper 6/1 comes onto any empty square of the other base, lit or not."
+   },
+   "b03": {
+    "name": "Zombie",
+    "kind": "monster",
+    "cost": {
+     "wood": 1
+    },
+    "attack": 2,
+    "health": 3,
+    "keywords": [
+     "Burns"
+    ],
+    "says": "When its strike destroys a mob and it survives, a Zombie Child 2/1 rises beside it.",
+    "text": "Burns: Destroyed at daybreak if it stands in the light. When its strike destroys a mob and it survives, a Zombie Child 2/1 rises beside it.",
+    "comes": "dark"
+   },
+   "b05": {
+    "name": "Skeleton Archer",
+    "kind": "monster",
+    "cost": {
+     "wood": 1,
+     "stone": 1
+    },
+    "attack": 3,
+    "health": 2,
+    "keywords": [
+     "Ranged",
+     "Reach"
+    ],
+    "says": "May strike any mob in its lane, guard or no guard.",
+    "text": "Ranged: Takes no hit back when it strikes. Reach: Can guard against flying mobs. May strike any mob in its lane, guard or no guard.",
+    "comes": "dark"
+   },
+   "b06": {
+    "name": "Creeper",
+    "kind": "monster",
+    "cost": {
+     "stone": 2
+    },
+    "attack": 6,
+    "health": 1,
+    "keywords": [
+     "Digs"
+    ],
+    "says": "Blows itself up as it strikes: every other enemy mob in its lane takes 2.",
+    "text": "Digs: Destroys every block its hit meets, and goes on. Blows itself up as it strikes: every other enemy mob in its lane takes 2.",
+    "comes": "dark"
+   },
+   "b24": {
+    "name": "TNT Blast",
+    "kind": "event",
+    "cost": {
+     "stone": 1,
+     "redstone": 1
+    },
+    "keywords": [],
+    "says": "4 damage to an enemy mob or building, or destroy an enemy block.",
+    "text": "4 damage to an enemy mob or building, or destroy an enemy block."
+   },
+   "b14": {
+    "name": "Ravager",
+    "kind": "monster",
+    "cost": {
+     "iron": 2,
+     "redstone": 1
+    },
+    "attack": 4,
+    "health": 4,
+    "keywords": [
+     "Digs"
+    ],
+    "says": "+1/+1 for good each time something of the other player's is destroyed.",
+    "text": "Digs: Destroys every block its hit meets, and goes on. +1/+1 for good each time something of the other player's is destroyed.",
+    "comes": "dark"
+   },
+   "b19": {
+    "name": "Blaze",
+    "kind": "monster",
+    "cost": {
+     "iron": 1,
+     "redstone": 2
+    },
+    "attack": 3,
+    "health": 3,
+    "keywords": [
+     "Ranged"
+    ],
+    "says": "When your turn ends, it burns the first thing in the other base behind its lane for 2, or the player if nothing stands there.",
+    "text": "Ranged: Takes no hit back when it strikes. When your turn ends, it burns the first thing in the other base behind its lane for 2, or the player if nothing stands there.",
+    "comes": "dark"
+   },
+   "b15": {
+    "name": "Ravager",
+    "kind": "monster",
+    "cost": {
+     "iron": 2,
+     "redstone": 1
+    },
+    "attack": 4,
+    "health": 4,
+    "keywords": [
+     "Digs"
+    ],
+    "says": "+1/+1 for good each time something of the other player's is destroyed.",
+    "text": "Digs: Destroys every block its hit meets, and goes on. +1/+1 for good each time something of the other player's is destroyed.",
+    "comes": "dark"
+   },
+   "t3": {
+    "name": "Torch",
+    "kind": "block",
+    "side": "you",
+    "health": 1,
+    "max_health": 1,
+    "lit": true,
+    "keywords": [
+     "Glows"
+    ],
+    "says": "One hit puts it out.",
+    "text": "Glows: Lights its square and the squares beside it at night. One hit puts it out.",
+    "square": 1,
+    "row": "front",
+    "column": "hills"
+   },
+   "t4": {
+    "name": "Wall",
+    "kind": "block",
+    "side": "you",
+    "health": 3,
+    "max_health": 4,
+    "lit": true,
+    "keywords": [],
+    "says": "",
+    "text": "",
+    "square": 2,
+    "row": "front",
+    "column": "cave"
+   },
+   "t2": {
+    "name": "Bed",
+    "kind": "building",
+    "side": "you",
+    "health": 6,
+    "max_health": 6,
+    "lit": true,
+    "keywords": [
+     "Bed"
+    ],
+    "says": "",
+    "text": "",
+    "square": 7,
+    "row": "back",
+    "column": "hills"
+   },
+   "t5": {
+    "name": "Torch",
+    "kind": "block",
+    "side": "you",
+    "health": 1,
+    "max_health": 1,
+    "lit": true,
+    "keywords": [
+     "Glows"
+    ],
+    "says": "One hit puts it out.",
+    "text": "Glows: Lights its square and the squares beside it at night. One hit puts it out.",
+    "square": 8,
+    "row": "back",
+    "column": "cave"
+   },
+   "torch": {
+    "name": "Torch",
+    "kind": "block",
+    "cost": {
+     "wood": 1
+    },
+    "health": 1,
+    "keywords": [
+     "Glows"
+    ],
+    "says": "One hit puts it out.",
+    "text": "Glows: Lights its square and the squares beside it at night. One hit puts it out."
+   },
+   "wall": {
+    "name": "Wall",
+    "kind": "block",
+    "cost": {
+     "stone": 2
+    },
+    "health": 4,
+    "keywords": [],
+    "says": "",
+    "text": ""
+   },
+   "sword": {
+    "name": "Iron Sword",
+    "kind": "gear",
+    "cost": {
+     "wood": 1,
+     "iron": 2
+    },
+    "slot": "weapon",
+    "keywords": [],
+    "says": "Your strike deals 3.",
+    "text": "Your strike deals 3."
+   },
+   "t1": {
+    "name": "Bed",
+    "kind": "building",
+    "side": "foe",
+    "health": 6,
+    "max_health": 6,
+    "lit": true,
+    "keywords": [
+     "Bed"
+    ],
+    "says": "",
+    "text": "",
+    "across": "When they would fall, they wake here at 20 health instead. They lose their gear, and the Bed is used up.",
+    "square": 7,
+    "row": "back",
+    "column": "hills"
+   }
+  }
+ },
+ "moves": [
+  {
+   "id": "mine:0",
+   "label": "Mine the forest yourself: 3 wood",
+   "kind": "mine",
+   "source": "p2",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "mine:1",
+   "label": "Mine the hills yourself: 2 stone",
+   "kind": "mine",
+   "source": "p2",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "mine:2",
+   "label": "Mine the cave yourself: 1 iron, 2 redstone",
+   "kind": "mine",
+   "source": "p2",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "hit:0:base",
+   "label": "You strike their base down the forest (their health 18 \u2192 17)",
+   "kind": "hit",
+   "source": "p2",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "hit:0:you",
+   "label": "You strike the other player in the forest (their health 18 \u2192 17)",
+   "kind": "hit",
+   "source": "p2",
+   "targets": [
+    "p1"
+   ],
+   "disabled_reason": null
+  },
+  {
+   "id": "hit:1:base",
+   "label": "You strike their base down the hills (Bed 6 \u2192 5)",
+   "kind": "hit",
+   "source": "p2",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "hit:2:base",
+   "label": "You strike their base down the cave (their health 18 \u2192 17)",
+   "kind": "hit",
+   "source": "p2",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "hit:2:torch",
+   "label": "You strike out the torch in the cave",
+   "kind": "hit",
+   "source": "p2",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "end",
+   "label": "End turn",
+   "kind": "end_turn",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "no:b02",
+   "label": "Play Zombie",
+   "kind": "play",
+   "source": "b02",
+   "targets": [],
+   "disabled_reason": "You need 1 wood more"
+  },
+  {
+   "id": "no:b09",
+   "label": "Play Spider",
+   "kind": "play",
+   "source": "b09",
+   "targets": [],
+   "disabled_reason": "You need 1 wood, 1 stone more"
+  },
+  {
+   "id": "no:b23",
+   "label": "Play Creeper Ambush",
+   "kind": "play",
+   "source": "b23",
+   "targets": [],
+   "disabled_reason": "You need 1 stone more"
+  },
+  {
+   "id": "no:b03",
+   "label": "Play Zombie",
+   "kind": "play",
+   "source": "b03",
+   "targets": [],
+   "disabled_reason": "You need 1 wood more"
+  },
+  {
+   "id": "no:b05",
+   "label": "Play Skeleton Archer",
+   "kind": "play",
+   "source": "b05",
+   "targets": [],
+   "disabled_reason": "You need 1 wood, 1 stone more"
+  },
+  {
+   "id": "no:b06",
+   "label": "Play Creeper",
+   "kind": "play",
+   "source": "b06",
+   "targets": [],
+   "disabled_reason": "You need 2 stone more"
+  },
+  {
+   "id": "no:b24",
+   "label": "Play TNT Blast",
+   "kind": "play",
+   "source": "b24",
+   "targets": [],
+   "disabled_reason": "You need 1 stone more"
+  },
+  {
+   "id": "no:b14",
+   "label": "Play Ravager",
+   "kind": "play",
+   "source": "b14",
+   "targets": [],
+   "disabled_reason": "You need 1 iron more"
+  },
+  {
+   "id": "no:b19",
+   "label": "Play Blaze",
+   "kind": "play",
+   "source": "b19",
+   "targets": [],
+   "disabled_reason": "You need 1 redstone more"
+  },
+  {
+   "id": "no:b15",
+   "label": "Play Ravager",
+   "kind": "play",
+   "source": "b15",
+   "targets": [],
+   "disabled_reason": "You need 1 iron more"
+  },
+  {
+   "id": "no:torch",
+   "label": "Craft Torch",
+   "kind": "craft",
+   "source": "torch",
+   "targets": [],
+   "disabled_reason": "It costs 1 wood"
+  },
+  {
+   "id": "no:wall",
+   "label": "Craft Wall",
+   "kind": "craft",
+   "source": "wall",
+   "targets": [],
+   "disabled_reason": "It costs 2 stone"
+  },
+  {
+   "id": "no:sword",
+   "label": "Craft Iron Sword",
+   "kind": "craft",
+   "source": "sword",
+   "targets": [],
+   "disabled_reason": "It costs 1 wood, 2 iron"
+  }
+ ],
+ "over": false
+}

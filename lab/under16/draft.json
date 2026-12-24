@@ -1,0 +1,615 @@
+{
+ "board": {
+  "turn": 14,
+  "active": "you",
+  "step": "main1",
+  "you": {
+   "id": "p2",
+   "life": 23,
+   "hand": [
+    "c68",
+    "c46",
+    "c53",
+    "c41",
+    "c65",
+    "c51"
+   ],
+   "hand_size": 6,
+   "library": 28,
+   "top": [],
+   "creatures": [
+    "c71",
+    "c64",
+    "t87",
+    "c50"
+   ],
+   "lands": [
+    "c54",
+    "c74",
+    "c48"
+   ],
+   "others": [],
+   "graveyard": [],
+   "exile": [],
+   "pool": {},
+   "mana": {
+    "total": 0
+   },
+   "land_drop": true,
+   "bodies": [
+    "c46",
+    "c65"
+   ],
+   "first_lands": [
+    "c51"
+   ]
+  },
+  "foe": {
+   "id": "p1",
+   "life": 20,
+   "hand": [
+    "c24"
+   ],
+   "hand_size": 7,
+   "library": 29,
+   "top": [],
+   "creatures": [
+    "c12"
+   ],
+   "lands": [
+    "c28",
+    "c39"
+   ],
+   "others": [],
+   "graveyard": [
+    "c32"
+   ],
+   "exile": [],
+   "pool": {},
+   "mana": {
+    "total": 2,
+    "W": 2
+   },
+   "land_drop": false,
+   "bodies": [],
+   "first_lands": [
+    "c24"
+   ]
+  },
+  "stack": [],
+  "combat": {
+   "by": "you",
+   "stage": "placing",
+   "lanes": [
+    {
+     "attacker": "c64",
+     "at": "p1",
+     "blockers": [],
+     "dies": false,
+     "kills": [],
+     "through": 1,
+     "open": true
+    },
+    {
+     "attacker": "t87",
+     "at": "p1",
+     "blockers": [],
+     "dies": false,
+     "kills": [],
+     "through": 3,
+     "open": true
+    }
+   ],
+   "result": {
+    "you": 23,
+    "foe": 16,
+    "dies": [],
+    "between": {
+     "foe": [
+      16,
+      19
+     ]
+    }
+   },
+   "strikes": [
+    {
+     "step": 1,
+     "from": "t87",
+     "to": "p1",
+     "amount": 3
+    },
+    {
+     "step": 2,
+     "from": "c64",
+     "to": "p1",
+     "amount": 1
+    }
+   ],
+   "could": [
+    {
+     "blocker": "c12",
+     "attacker": "c71",
+     "blocker_dies": false,
+     "attacker_dies": true
+    },
+    {
+     "blocker": "c12",
+     "attacker": "c64",
+     "blocker_dies": false,
+     "attacker_dies": true
+    },
+    {
+     "blocker": "c12",
+     "attacker": "t87",
+     "blocker_dies": true,
+     "attacker_dies": false
+    }
+   ]
+  },
+  "ask": {
+   "kind": "main",
+   "prompt": "",
+   "source": null,
+   "options": [],
+   "picked": [],
+   "least": 1,
+   "most": 1
+  },
+  "stops": {
+   "hold": false,
+   "you": [],
+   "foe": []
+  },
+  "cards": {
+   "c68": {
+    "name": "Armadillo Cloak",
+    "types": [
+     "Enchantment"
+    ],
+    "line": "Enchantment \u2014 Aura",
+    "text": "Enchant creature\nEnchanted creature gets +2/+2 and has trample.\nWhenever enchanted creature deals damage, you gain that much life.",
+    "cost": "{1}{G}{W}",
+    "value": 3,
+    "colors": [
+     "W",
+     "G"
+    ],
+    "rarity": "common",
+    "art": "/api/pic/cube/art/9d816f98-6cb6-432c-b0a4-a0eed21658ac",
+    "face": "/api/pic/cube/face/9d816f98-6cb6-432c-b0a4-a0eed21658ac",
+    "artist": "Paolo Parente"
+   },
+   "c46": {
+    "name": "Tireless Tracker",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Human Scout",
+    "text": "Landfall \u2014 Whenever a land you control enters, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\nWhenever you sacrifice a Clue, put a +1/+1 counter on this creature.",
+    "cost": "{2}{G}",
+    "value": 3,
+    "colors": [
+     "G"
+    ],
+    "rarity": "rare",
+    "art": "/api/pic/cube/art/ee8e9928-d9b2-4570-adb8-44b34115decd",
+    "face": "/api/pic/cube/face/ee8e9928-d9b2-4570-adb8-44b34115decd",
+    "artist": "Eric Deschamps",
+    "power": 3,
+    "toughness": 2,
+    "base": [
+     3,
+     2
+    ]
+   },
+   "c53": {
+    "name": "Travel Preparations",
+    "types": [
+     "Sorcery"
+    ],
+    "line": "Sorcery",
+    "text": "Put a +1/+1 counter on each of up to two target creatures.\nFlashback {1}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+    "cost": "{1}{G}",
+    "value": 2,
+    "colors": [
+     "G"
+    ],
+    "rarity": "common",
+    "art": "/api/pic/cube/art/e9654ae7-af2c-4956-be3a-68befa33f523",
+    "face": "/api/pic/cube/face/e9654ae7-af2c-4956-be3a-68befa33f523",
+    "artist": "Vincent Proce"
+   },
+   "c41": {
+    "name": "Unbreakable Formation",
+    "types": [
+     "Instant"
+    ],
+    "line": "Instant",
+    "text": "Creatures you control gain indestructible until end of turn.\nAddendum \u2014 If you cast this spell during your main phase, put a +1/+1 counter on each of those creatures and they gain vigilance until end of turn.",
+    "cost": "{2}{W}",
+    "value": 3,
+    "colors": [
+     "W"
+    ],
+    "rarity": "rare",
+    "art": "/api/pic/cube/art/46cc8574-7b8c-492c-8a36-75cb0192f853",
+    "face": "/api/pic/cube/face/46cc8574-7b8c-492c-8a36-75cb0192f853",
+    "artist": "Matt Stewart"
+   },
+   "c65": {
+    "name": "Llanowar Elves",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Elf Druid",
+    "text": "{T}: Add {G}.",
+    "cost": "{G}",
+    "value": 1,
+    "colors": [
+     "G"
+    ],
+    "rarity": "common",
+    "art": "/api/pic/cube/art/d4f1cc9e-4f99-4c26-ac1b-8ef069fa8ceb",
+    "face": "/api/pic/cube/face/d4f1cc9e-4f99-4c26-ac1b-8ef069fa8ceb",
+    "artist": "Anson Maddocks",
+    "power": 1,
+    "toughness": 1,
+    "base": [
+     1,
+     1
+    ]
+   },
+   "c51": {
+    "name": "Forest",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Forest",
+    "text": "({T}: Add {G}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/f20c89d9-71c9-45f5-a9cb-6e253b0a7cca",
+    "face": "/api/pic/cube/face/f20c89d9-71c9-45f5-a9cb-6e253b0a7cca",
+    "artist": "Christopher Rush"
+   },
+   "c71": {
+    "name": "Charming Prince",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Human Noble",
+    "text": "When this creature enters, choose one \u2014\n\u2022 Scry 2.\n\u2022 You gain 3 life.\n\u2022 Exile another target creature you own. Return it to the battlefield under your control at the beginning of the next end step.",
+    "cost": "{1}{W}",
+    "value": 2,
+    "colors": [
+     "W"
+    ],
+    "rarity": "rare",
+    "art": "/api/pic/cube/art/dcb94950-3f3e-4876-84f8-d5e4d9cfecee",
+    "face": "/api/pic/cube/face/dcb94950-3f3e-4876-84f8-d5e4d9cfecee",
+    "artist": "Randy Vargas",
+    "power": 2,
+    "toughness": 2,
+    "base": [
+     2,
+     2
+    ],
+    "damage": 0
+   },
+   "c64": {
+    "name": "Blade Splicer",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Phyrexian Human Artificer",
+    "text": "When this creature enters, create a 3/3 colorless Phyrexian Golem artifact creature token.\nGolems you control have first strike.",
+    "cost": "{2}{W}",
+    "value": 3,
+    "colors": [
+     "W"
+    ],
+    "rarity": "rare",
+    "art": "/api/pic/cube/art/b8e56a28-713b-4a13-a601-1128cf117539",
+    "face": "/api/pic/cube/face/b8e56a28-713b-4a13-a601-1128cf117539",
+    "artist": "Greg Staples",
+    "power": 1,
+    "toughness": 1,
+    "base": [
+     1,
+     1
+    ],
+    "damage": 0
+   },
+   "t87": {
+    "name": "Phyrexian Golem",
+    "types": [
+     "Artifact",
+     "Creature"
+    ],
+    "line": "Token Artifact Creature \u2014 Phyrexian Golem",
+    "text": "",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/63ace2fa-8cfb-4641-a05c-d12830378e03",
+    "face": "/api/pic/cube/face/63ace2fa-8cfb-4641-a05c-d12830378e03",
+    "artist": "Samuel Araya",
+    "token": true,
+    "power": 3,
+    "toughness": 3,
+    "base": [
+     3,
+     3
+    ],
+    "keywords": [
+     "first strike"
+    ],
+    "damage": 0
+   },
+   "c50": {
+    "name": "Abzan Falconer",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Human Soldier",
+    "text": "Outlast {W} ({W}, {T}: Put a +1/+1 counter on this creature. Outlast only as a sorcery.)\nEach creature you control with a +1/+1 counter on it has flying.",
+    "cost": "{2}{W}",
+    "value": 3,
+    "colors": [
+     "W"
+    ],
+    "rarity": "uncommon",
+    "art": "/api/pic/cube/art/21ee4f3c-dc94-4156-b0ed-60fe6310451a",
+    "face": "/api/pic/cube/face/21ee4f3c-dc94-4156-b0ed-60fe6310451a",
+    "artist": "Steven Belledin",
+    "power": 2,
+    "toughness": 3,
+    "base": [
+     2,
+     3
+    ],
+    "sick": true,
+    "damage": 0,
+    "uses": [
+     {
+      "label": "Outlast",
+      "cost": "{W}",
+      "tap": true
+     }
+    ]
+   },
+   "c54": {
+    "name": "Plains",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Plains",
+    "text": "({T}: Add {W}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "face": "/api/pic/cube/face/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "artist": "Jesper Myrfors",
+    "damage": 0,
+    "tapped": true
+   },
+   "c74": {
+    "name": "Plains",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Plains",
+    "text": "({T}: Add {W}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "face": "/api/pic/cube/face/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "artist": "Jesper Myrfors",
+    "damage": 0,
+    "tapped": true
+   },
+   "c48": {
+    "name": "Plains",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Plains",
+    "text": "({T}: Add {W}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "face": "/api/pic/cube/face/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "artist": "Jesper Myrfors",
+    "damage": 0,
+    "tapped": true
+   },
+   "c24": {
+    "name": "Island",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Island",
+    "text": "({T}: Add {U}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/90a57c0e-fa61-45ef-955d-d296403967d5",
+    "face": "/api/pic/cube/face/90a57c0e-fa61-45ef-955d-d296403967d5",
+    "artist": "Mark Poole"
+   },
+   "c12": {
+    "name": "Kor Skyfisher",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Kor Soldier",
+    "text": "Flying\nWhen this creature enters, return a permanent you control to its owner's hand.",
+    "cost": "{1}{W}",
+    "value": 2,
+    "colors": [
+     "W"
+    ],
+    "rarity": "common",
+    "art": "/api/pic/cube/art/d7501662-1216-4e08-bd2b-e0a459057942",
+    "face": "/api/pic/cube/face/d7501662-1216-4e08-bd2b-e0a459057942",
+    "artist": "Dan Murayama Scott",
+    "power": 2,
+    "toughness": 3,
+    "base": [
+     2,
+     3
+    ],
+    "keywords": [
+     "flying"
+    ],
+    "damage": 0
+   },
+   "c28": {
+    "name": "Plains",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Plains",
+    "text": "({T}: Add {W}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "face": "/api/pic/cube/face/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "artist": "Jesper Myrfors",
+    "damage": 0
+   },
+   "c39": {
+    "name": "Plains",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Plains",
+    "text": "({T}: Add {W}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "face": "/api/pic/cube/face/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "artist": "Jesper Myrfors",
+    "damage": 0
+   },
+   "c32": {
+    "name": "Island",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Island",
+    "text": "({T}: Add {U}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/90a57c0e-fa61-45ef-955d-d296403967d5",
+    "face": "/api/pic/cube/face/90a57c0e-fa61-45ef-955d-d296403967d5",
+    "artist": "Mark Poole"
+   }
+  }
+ },
+ "moves": [
+  {
+   "id": "[\"land\",\"c51\"]",
+   "label": "Play Forest",
+   "kind": "land",
+   "source": "c51",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "send:c71",
+   "label": "Charming Prince attacks",
+   "kind": "send",
+   "source": "c71",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "home:c64",
+   "label": "Keep Blade Splicer home",
+   "kind": "home",
+   "source": "c64",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "home:t87",
+   "label": "Keep Phyrexian Golem home",
+   "kind": "home",
+   "source": "t87",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "go:attack",
+   "label": "Attack: Blade Splicer and Phyrexian Golem",
+   "kind": "attack",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "go:combat",
+   "label": "Go to combat without attacking yet",
+   "kind": "combat",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "go:end",
+   "label": "End turn",
+   "kind": "end",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "[\"cast\",\"c68\"]",
+   "label": "Cast Armadillo Cloak",
+   "kind": "cast",
+   "source": "c68",
+   "targets": [],
+   "disabled_reason": "Needs 3 more mana"
+  },
+  {
+   "id": "[\"cast\",\"c46\"]",
+   "label": "Cast Tireless Tracker",
+   "kind": "cast",
+   "source": "c46",
+   "targets": [],
+   "disabled_reason": "Needs 3 more mana"
+  },
+  {
+   "id": "[\"cast\",\"c53\"]",
+   "label": "Cast Travel Preparations",
+   "kind": "cast",
+   "source": "c53",
+   "targets": [],
+   "disabled_reason": "Needs 2 more mana"
+  },
+  {
+   "id": "[\"cast\",\"c41\"]",
+   "label": "Cast Unbreakable Formation",
+   "kind": "cast",
+   "source": "c41",
+   "targets": [],
+   "disabled_reason": "Needs 3 more mana"
+  },
+  {
+   "id": "[\"cast\",\"c65\"]",
+   "label": "Cast Llanowar Elves",
+   "kind": "cast",
+   "source": "c65",
+   "targets": [],
+   "disabled_reason": "Needs 1 more green"
+  },
+  {
+   "id": "hold",
+   "label": "Ask you every time you could answer",
+   "kind": "hold",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  }
+ ],
+ "over": false
+}

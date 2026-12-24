@@ -1,0 +1,19 @@
+
+ RUN  v2.1.9 ~/wt/check-chair/frontend
+
+ ✓ src/wiki/anchors.test.ts (17 tests) 13ms
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+stderr | src/wiki/wiki.test.tsx > the page of its own > opens the card that an address of the wiki before named
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/wiki/wiki.test.tsx (6 tests) 857ms
+
+ Test Files  2 passed (2)
+      Tests  23 passed (23)
+   Start at  15:37:11
+   Duration  6.69s (transform 3.54s, setup 560ms, collect 4.55s, tests 869ms, environment 835ms, prepare 302ms)
+
+done

@@ -1,0 +1,589 @@
+{
+ "board": {
+  "turn": 2,
+  "active": "you",
+  "phase": "main",
+  "goes_first": "foe",
+  "tape": [
+   {
+    "day": 2,
+    "rate": 1,
+    "your_rate": 0,
+    "their_rate": null,
+    "your_bill": 0,
+    "their_bill": null,
+    "you_out": false,
+    "they_out": false
+   },
+   {
+    "day": 3,
+    "rate": 0,
+    "your_rate": 0,
+    "their_rate": 0,
+    "your_bill": 0,
+    "their_bill": 0,
+    "you_out": false,
+    "they_out": false
+   },
+   {
+    "day": 4,
+    "rate": 0,
+    "your_rate": 0,
+    "their_rate": 0,
+    "your_bill": 0,
+    "their_bill": 0,
+    "you_out": false,
+    "they_out": false
+   },
+   {
+    "day": 5,
+    "rate": 1,
+    "your_rate": 0,
+    "their_rate": 1,
+    "your_bill": 0,
+    "their_bill": 1,
+    "you_out": false,
+    "they_out": false
+   }
+  ],
+  "you": {
+   "id": "p1",
+   "cash": 1,
+   "cash_each_turn": 3,
+   "cash_next_turn": 4,
+   "capital": 40,
+   "debt": 2,
+   "rate": 0,
+   "bill": 0,
+   "bill_day": 2,
+   "capital_after_bill": 40,
+   "bill_takes": [],
+   "due_if_all_die": 2,
+   "rate_paid_so_far": 0,
+   "attack_in_all": 5,
+   "orders_this_turn": 0,
+   "hand": [
+    "s1c28",
+    "s1c27",
+    "s1c26",
+    "s1c19",
+    "s1c18"
+   ],
+   "hand_size": 5,
+   "library": 21,
+   "empty_draw_costs": 1,
+   "floor": [
+    "s1c21"
+   ],
+   "fixtures": [],
+   "face_down": [],
+   "discard": [
+    "s1c22",
+    "s1c23"
+   ]
+  },
+  "foe": {
+   "id": "p0",
+   "cash": 0,
+   "cash_each_turn": 3,
+   "cash_next_turn": 4,
+   "capital": 38,
+   "debt": 1,
+   "rate": 0,
+   "bill": 0,
+   "bill_day": 3,
+   "capital_after_bill": 38,
+   "bill_takes": [],
+   "due_if_all_die": 1,
+   "rate_paid_so_far": 1,
+   "attack_in_all": 4,
+   "orders_this_turn": 2,
+   "hand": [],
+   "hand_size": 3,
+   "library": 22,
+   "empty_draw_costs": 1,
+   "floor": [
+    "s0c28",
+    "t001"
+   ],
+   "fixtures": [],
+   "face_down": [],
+   "discard": [
+    "s0c26",
+    "s0c29",
+    "s0c21",
+    "s0c23"
+   ]
+  },
+  "attack": {
+   "done": false,
+   "line": [
+    "s1c21"
+   ],
+   "blocks": {},
+   "may_block": {
+    "s1c21": [
+     "s0c28",
+     "t001"
+    ]
+   },
+   "as_it_stands": {
+    "you": {
+     "capital": 40,
+     "debt": 2,
+     "rate": 0,
+     "bill": 0,
+     "bill_day": 2,
+     "capital_after_bill": 40,
+     "bill_takes": [],
+     "fight_takes": []
+    },
+    "foe": {
+     "capital": 33,
+     "debt": 1,
+     "rate": 0,
+     "bill": 0,
+     "bill_day": 3,
+     "capital_after_bill": 33,
+     "bill_takes": [],
+     "fight_takes": [
+      {
+       "why": "attack",
+       "n": 5
+      }
+     ]
+    },
+    "tape": [
+     {
+      "day": 2,
+      "rate": 1,
+      "your_rate": 0,
+      "their_rate": null,
+      "your_bill": 0,
+      "their_bill": null,
+      "you_out": false,
+      "they_out": false
+     },
+     {
+      "day": 3,
+      "rate": 0,
+      "your_rate": 0,
+      "their_rate": 0,
+      "your_bill": 0,
+      "their_bill": 0,
+      "you_out": false,
+      "they_out": false
+     },
+     {
+      "day": 4,
+      "rate": 0,
+      "your_rate": 0,
+      "their_rate": 0,
+      "your_bill": 0,
+      "their_bill": 0,
+      "you_out": false,
+      "they_out": false
+     },
+     {
+      "day": 5,
+      "rate": 1,
+      "your_rate": 0,
+      "their_rate": 1,
+      "your_bill": 0,
+      "their_bill": 1,
+      "you_out": false,
+      "they_out": false
+     }
+    ],
+    "die": []
+   }
+  },
+  "swapping": [],
+  "ask": null,
+  "cards": {
+   "s1c28": {
+    "name": "Unicorn",
+    "kind": "trader",
+    "house": "bull",
+    "cost": 5,
+    "text": "",
+    "keywords": [],
+    "draw": "unicorn",
+    "art": null,
+    "attack": 2,
+    "health": 6,
+    "credit": 8,
+    "called": "Unicorn",
+    "printed_cost": 5
+   },
+   "s1c27": {
+    "name": "Rocket Boots",
+    "kind": "gear",
+    "house": "bull",
+    "cost": 2,
+    "text": "",
+    "keywords": [
+     "fast"
+    ],
+    "draw": "rocket-boots",
+    "art": null,
+    "attack": 0,
+    "health": 0,
+    "credit": 3,
+    "called": "Rocket Boots",
+    "printed_cost": 2
+   },
+   "s1c26": {
+    "name": "Buyout",
+    "kind": "order",
+    "house": "bull",
+    "cost": 4,
+    "text": "Take one of their Traders. It gets Debt equal to its cost.",
+    "keywords": [],
+    "draw": "buyout",
+    "art": null,
+    "called": "Buyout",
+    "printed_cost": 4
+   },
+   "s1c19": {
+    "name": "Stag",
+    "kind": "trader",
+    "house": "bull",
+    "cost": 3,
+    "text": "The first time you borrow each turn, draw a card.",
+    "keywords": [],
+    "draw": "stag",
+    "art": null,
+    "attack": 3,
+    "health": 3,
+    "credit": 2,
+    "called": "Stag",
+    "printed_cost": 3
+   },
+   "s1c18": {
+    "name": "Bull Calf",
+    "kind": "trader",
+    "house": "bull",
+    "cost": 2,
+    "text": "Each Debt on it is +1 Health too.",
+    "keywords": [
+     "tramples"
+    ],
+    "draw": "bull-calf",
+    "art": null,
+    "attack": 1,
+    "health": 3,
+    "credit": 2,
+    "called": "Bull Calf",
+    "printed_cost": 2
+   },
+   "s1c20": {
+    "name": "Rocket Boots",
+    "kind": "gear",
+    "house": "bull",
+    "cost": 2,
+    "text": "",
+    "keywords": [
+     "fast"
+    ],
+    "draw": "rocket-boots",
+    "art": null,
+    "attack": 0,
+    "health": 0,
+    "credit": 3,
+    "called": "Rocket Boots",
+    "side": "you",
+    "on": "s1c21"
+   },
+   "s1c21": {
+    "name": "Dove",
+    "kind": "trader",
+    "house": "bull",
+    "cost": 2,
+    "text": "Your Rate is 1 lower.",
+    "keywords": [
+     "fast"
+    ],
+    "draw": "dove",
+    "art": null,
+    "attack": 5,
+    "health": 5,
+    "credit": 5,
+    "called": "Dove",
+    "side": "you",
+    "damage": 0,
+    "printed_attack": 2,
+    "printed_health": 3,
+    "debt": 2,
+    "can_borrow": 3,
+    "can_repay": 2,
+    "debt_taken_this_turn": 0,
+    "token": false,
+    "due_if_it_dies": 2,
+    "spent": false,
+    "just_came": false,
+    "can_attack": true,
+    "cannot_block_this_turn": false,
+    "dies_at_end_of_turn": false,
+    "gear": [
+     {
+      "name": "Rocket Boots",
+      "kind": "gear",
+      "house": "bull",
+      "cost": 2,
+      "text": "",
+      "keywords": [
+       "fast"
+      ],
+      "draw": "rocket-boots",
+      "art": null,
+      "attack": 0,
+      "health": 0,
+      "credit": 3
+     }
+    ],
+    "bet_against": null
+   },
+   "s1c22": {
+    "name": "Merger",
+    "kind": "order",
+    "house": "bull",
+    "cost": 1,
+    "text": "Two Traders of yours become one: the first, with the numbers and Debt of both.",
+    "keywords": [],
+    "draw": "merger",
+    "art": null,
+    "called": "Merger"
+   },
+   "s1c23": {
+    "name": "Day Trader",
+    "kind": "trader",
+    "house": null,
+    "cost": 1,
+    "text": "",
+    "keywords": [],
+    "draw": "day-trader",
+    "art": null,
+    "attack": 1,
+    "health": 2,
+    "credit": 1,
+    "called": "Day Trader"
+   },
+   "s0c28": {
+    "name": "Magpie",
+    "kind": "trader",
+    "house": "vulture",
+    "cost": 2,
+    "text": "Once a turn: another Trader of yours dies and you draw a card.",
+    "keywords": [],
+    "draw": "magpie",
+    "art": null,
+    "attack": 3,
+    "health": 2,
+    "credit": 1,
+    "across": "Once a turn: another Trader of theirs dies and they draw a card.",
+    "called": "their Magpie",
+    "side": "foe",
+    "damage": 0,
+    "printed_attack": 2,
+    "printed_health": 2,
+    "debt": 1,
+    "can_borrow": 0,
+    "can_repay": 0,
+    "debt_taken_this_turn": 0,
+    "token": false,
+    "due_if_it_dies": 1,
+    "spent": false,
+    "just_came": true,
+    "can_attack": false,
+    "cannot_block_this_turn": false,
+    "dies_at_end_of_turn": false,
+    "gear": [],
+    "bet_against": null,
+    "used_this_turn": false,
+    "holds_cash": null
+   },
+   "t001": {
+    "name": "Baby Roach",
+    "kind": "trader",
+    "house": "vulture",
+    "cost": 0,
+    "text": "",
+    "keywords": [],
+    "draw": "baby-roach",
+    "art": null,
+    "attack": 1,
+    "health": 1,
+    "credit": 0,
+    "called": "their Baby Roach",
+    "side": "foe",
+    "damage": 0,
+    "printed_attack": 1,
+    "printed_health": 1,
+    "debt": 0,
+    "can_borrow": 0,
+    "can_repay": 0,
+    "debt_taken_this_turn": 0,
+    "token": true,
+    "due_if_it_dies": 0,
+    "spent": false,
+    "just_came": true,
+    "can_attack": false,
+    "cannot_block_this_turn": false,
+    "dies_at_end_of_turn": false,
+    "gear": [],
+    "bet_against": null
+   },
+   "s0c26": {
+    "name": "Short Sale",
+    "kind": "order",
+    "house": null,
+    "cost": 1,
+    "text": "2 damage to a Trader; 4 if it has Debt.",
+    "keywords": [],
+    "draw": "short-sale",
+    "art": null,
+    "called": "Short Sale"
+   },
+   "s0c29": {
+    "name": "Cockroach",
+    "kind": "trader",
+    "house": "vulture",
+    "cost": 1,
+    "text": "When it dies, a Baby Roach 1/1 takes its place.",
+    "keywords": [],
+    "draw": "cockroach",
+    "art": null,
+    "attack": 1,
+    "health": 1,
+    "credit": 0,
+    "called": "Cockroach"
+   },
+   "s0c21": {
+    "name": "Chapter Eleven",
+    "kind": "order",
+    "house": "vulture",
+    "cost": 2,
+    "text": "A Trader of yours starts over, as if it just came. Its Debt is gone. Draw a card.",
+    "keywords": [],
+    "draw": "chapter-eleven",
+    "art": null,
+    "across": "A Trader of theirs starts over, as if it just came. Its Debt is gone. They draw a card.",
+    "called": "Chapter Eleven"
+   },
+   "s0c23": {
+    "name": "Day Trader",
+    "kind": "trader",
+    "house": null,
+    "cost": 1,
+    "text": "",
+    "keywords": [],
+    "draw": "day-trader",
+    "art": null,
+    "attack": 1,
+    "health": 2,
+    "credit": 1,
+    "called": "Day Trader"
+   }
+  }
+ },
+ "moves": [
+  {
+   "id": "[\"play\",\"s1c28\",[]]",
+   "label": "Play Unicorn",
+   "kind": "play",
+   "source": "s1c28",
+   "targets": [],
+   "disabled_reason": "4 Cash short"
+  },
+  {
+   "id": "[\"play\",\"s1c27\",[]]",
+   "label": "Put Rocket Boots on a Trader",
+   "kind": "play",
+   "source": "s1c27",
+   "targets": [],
+   "disabled_reason": "1 Cash short"
+  },
+  {
+   "id": "[\"play\",\"s1c26\",[]]",
+   "label": "Play Buyout",
+   "kind": "play",
+   "source": "s1c26",
+   "targets": [],
+   "disabled_reason": "3 Cash short"
+  },
+  {
+   "id": "[\"play\",\"s1c19\",[]]",
+   "label": "Play Stag",
+   "kind": "play",
+   "source": "s1c19",
+   "targets": [],
+   "disabled_reason": "2 Cash short"
+  },
+  {
+   "id": "[\"play\",\"s1c18\",[]]",
+   "label": "Play Bull Calf",
+   "kind": "play",
+   "source": "s1c18",
+   "targets": [],
+   "disabled_reason": "1 Cash short"
+  },
+  {
+   "id": "[\"borrow\",\"s1c21\",1]",
+   "label": "Borrow 1 on Dove",
+   "kind": "borrow",
+   "source": "s1c21",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "[\"borrow\",\"s1c21\",2]",
+   "label": "Borrow 2 on Dove",
+   "kind": "borrow",
+   "source": "s1c21",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "[\"borrow\",\"s1c21\",3]",
+   "label": "Borrow 3 on Dove",
+   "kind": "borrow",
+   "source": "s1c21",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "[\"repay\",\"s1c21\",1]",
+   "label": "Repay 1 on Dove",
+   "kind": "repay",
+   "source": "s1c21",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "[\"back\",\"s1c21\"]",
+   "label": "Call Dove back",
+   "kind": "back",
+   "source": "s1c21",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "[\"fight\"]",
+   "label": "Attack with Dove",
+   "kind": "fight",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "[\"end\"]",
+   "label": "End the turn",
+   "kind": "end",
+   "source": null,
+   "targets": [],
+   "disabled_reason": "Your Traders are lined up: attack, or call them back"
+  }
+ ],
+ "over": false
+}

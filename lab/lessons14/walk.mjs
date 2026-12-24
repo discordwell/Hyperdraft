@@ -53,7 +53,7 @@ for (let i = 0; i < 90; i++) {
   const where = await page.evaluate((s) => { const e = document.querySelector(s); return { theirs: !!e?.closest('[data-thing]') && !e.closest('.t-hand, .t-hand-card'), place: !!e?.matches('[data-place]') } }, first.s)
   if (game === 'scp' && where.place) { // a match is carried there
     const m = await page.evaluate(() => { const r = [...document.querySelectorAll('.scp-token:not([data-spent])')].at(-1)?.getBoundingClientRect(); return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
-    if (m) { await point('down', m.x, m.y); await wait(60); for (let k = 1; k <= 14; k++) { await point('move', m.x + (first.x - m.x) * k / 14, m.y + (first.y - m.y) * k / 14); await wait(25) } await wait(350); await shot(`held_${now.say}`); await point('up', first.x, first.y); await wait(1800); continue }
+    if (m) { if (!phone) { await page.mouse.move(m.x, m.y, { steps: 4 }); await wait(200) } await point('down', m.x, m.y); await wait(60); for (let k = 1; k <= 14; k++) { await point('move', m.x + (first.x - m.x) * k / 14, m.y + (first.y - m.y) * k / 14); await wait(25) } await wait(350); await shot(`held_${now.say}`); await point('up', first.x, first.y); await wait(1800); continue }
   }
   if (same > 0 || /^(A shadow|You see none|Touch )/.test(now.say)) { // not to be pulled: touched, and then what opens there
     await press(p); await wait(900); await shot(`touched_${now.say}`)

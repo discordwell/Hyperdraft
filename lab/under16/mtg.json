@@ -1,0 +1,415 @@
+{
+ "board": {
+  "turn": 2,
+  "active": "you",
+  "step": "main1",
+  "you": {
+   "id": "c000001e",
+   "life": 20,
+   "speed": 0,
+   "hand": [
+    "c00000b5",
+    "c00000a3",
+    "c00000d9",
+    "c00000a5",
+    "c00000d5"
+   ],
+   "hand_size": 5,
+   "library": 54,
+   "top": [],
+   "creatures": [],
+   "lands": [
+    "c00000ca"
+   ],
+   "others": [],
+   "graveyard": [],
+   "exile": [],
+   "exile_face_down": 0,
+   "pool": {},
+   "mana": {
+    "total": 1,
+    "R": 1
+   },
+   "land_drop": false
+  },
+  "foe": {
+   "id": "c000001d",
+   "life": 18,
+   "speed": 0,
+   "hand": [],
+   "hand_size": 4,
+   "library": 55,
+   "top": [],
+   "creatures": [],
+   "lands": [
+    "c000004e"
+   ],
+   "others": [],
+   "graveyard": [],
+   "exile": [],
+   "exile_face_down": 0,
+   "pool": {},
+   "mana": {
+    "total": 1,
+    "U": 1,
+    "R": 1
+   },
+   "land_drop": false
+  },
+  "stack": [],
+  "combat": null,
+  "ask": {
+   "kind": "main",
+   "prompt": "",
+   "source": null,
+   "options": [],
+   "picked": [],
+   "least": 1,
+   "most": 1
+  },
+  "stops": {
+   "hold": true,
+   "you": [
+    "attackers",
+    "blockers",
+    "damage"
+   ],
+   "foe": [
+    "upkeep",
+    "draw",
+    "attackers",
+    "blockers",
+    "end"
+   ]
+  },
+  "cards": {
+   "c00000b5": {
+    "name": "Hired Claw",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Lizard Mercenary",
+    "text": "Whenever you attack with one or more Lizards, this creature deals 1 damage to target opponent.\n{1}{R}: Put a +1/+1 counter on this creature. Activate only if an opponent lost life this turn and only once each turn.",
+    "cost": "{R}",
+    "value": 1,
+    "colors": [
+     "R"
+    ],
+    "art": "/api/pic/mtg/art/Hired%20Claw",
+    "face": "/api/pic/mtg/face/Hired%20Claw",
+    "power": 1,
+    "toughness": 2,
+    "base": [
+     1,
+     2
+    ]
+   },
+   "c00000a3": {
+    "name": "Burst Lightning",
+    "types": [
+     "Instant"
+    ],
+    "line": "Instant",
+    "text": "Kicker {4} (You may pay an additional {4} as you cast this spell.)\nBurst Lightning deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead.",
+    "cost": "{R}",
+    "value": 1,
+    "colors": [
+     "R"
+    ],
+    "art": "/api/pic/mtg/art/Burst%20Lightning",
+    "face": "/api/pic/mtg/face/Burst%20Lightning"
+   },
+   "c00000d9": {
+    "name": "Sear",
+    "types": [
+     "Instant"
+    ],
+    "line": "Instant",
+    "text": "Sear deals 4 damage to target creature or planeswalker.",
+    "cost": "{1}{R}",
+    "value": 2,
+    "colors": [
+     "R"
+    ],
+    "art": "/api/pic/mtg/art/Sear",
+    "face": "/api/pic/mtg/face/Sear"
+   },
+   "c00000a5": {
+    "name": "Hexing Squelcher",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Goblin Sorcerer",
+    "text": "This spell can't be countered.\nWard\u2014Pay 2 life.\nSpells you control can't be countered.\nOther creatures you control have \"Ward\u2014Pay 2 life.\"",
+    "cost": "{1}{R}",
+    "value": 2,
+    "colors": [
+     "R"
+    ],
+    "art": "/api/pic/mtg/art/Hexing%20Squelcher",
+    "face": "/api/pic/mtg/face/Hexing%20Squelcher",
+    "power": 2,
+    "toughness": 2,
+    "base": [
+     2,
+     2
+    ],
+    "ward": "2 life"
+   },
+   "c00000d5": {
+    "name": "Nova Hellkite",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Dragon",
+    "text": "Flying, haste\nWhen this creature enters, it deals 1 damage to target creature an opponent controls.\nWarp {2}{R} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)",
+    "cost": "{3}{R}{R}",
+    "value": 5,
+    "colors": [
+     "R"
+    ],
+    "art": "/api/pic/mtg/art/Nova%20Hellkite",
+    "face": "/api/pic/mtg/face/Nova%20Hellkite",
+    "also": [
+     {
+      "how": "warp",
+      "cost": "{2}{R}"
+     }
+    ],
+    "power": 4,
+    "toughness": 5,
+    "base": [
+     4,
+     5
+    ],
+    "keywords": [
+     "flying",
+     "haste"
+    ]
+   },
+   "c00000ca": {
+    "name": "Mountain",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Mountain",
+    "text": "({T}: Add {R}.)",
+    "value": 0,
+    "art": "/api/pic/mtg/art/Mountain",
+    "face": "/api/pic/mtg/face/Mountain",
+    "damage": 0
+   },
+   "c000004e": {
+    "name": "Steam Vents",
+    "types": [
+     "Land"
+    ],
+    "line": "Land \u2014 Island Mountain",
+    "text": "({T}: Add {U} or {R}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+    "value": 0,
+    "art": "/api/pic/mtg/art/Steam%20Vents",
+    "face": "/api/pic/mtg/face/Steam%20Vents",
+    "damage": 0
+   }
+  }
+ },
+ "moves": [
+  {
+   "id": "cast:c00000b5",
+   "label": "Cast Hired Claw",
+   "kind": "cast",
+   "source": "c00000b5",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "cast:c00000a3|t:c000001d",
+   "label": "Cast Burst Lightning on them",
+   "kind": "cast",
+   "source": "c00000a3",
+   "targets": [
+    "c000001d"
+   ],
+   "disabled_reason": null
+  },
+  {
+   "id": "cast:c00000a3|t:c000001e",
+   "label": "Cast Burst Lightning on you",
+   "kind": "cast",
+   "source": "c00000a3",
+   "targets": [
+    "c000001e"
+   ],
+   "disabled_reason": null
+  },
+  {
+   "id": "go:end",
+   "label": "End turn",
+   "kind": "end",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "act:c00000ca|ab:mana:0",
+   "label": "Tap Mountain for R",
+   "kind": "mana",
+   "source": "c00000ca",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "cast:c00000d9",
+   "label": "Cast Sear",
+   "kind": "cast",
+   "source": "c00000d9",
+   "targets": [],
+   "disabled_reason": "Needs 1 more land"
+  },
+  {
+   "id": "cast:c00000a5",
+   "label": "Cast Hexing Squelcher",
+   "kind": "cast",
+   "source": "c00000a5",
+   "targets": [],
+   "disabled_reason": "Needs 1 more land"
+  },
+  {
+   "id": "cast:c00000d5",
+   "label": "Cast Nova Hellkite",
+   "kind": "cast",
+   "source": "c00000d5",
+   "targets": [],
+   "disabled_reason": "Needs 2 more lands"
+  },
+  {
+   "id": "hold",
+   "label": "Let your own spells happen at once",
+   "kind": "hold",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "stop:you:upkeep",
+   "label": "Stop at your upkeep",
+   "kind": "stop",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "stop:you:begin",
+   "label": "Stop at your beginning of combat",
+   "kind": "stop",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "stop:you:attackers",
+   "label": "Do not stop at your attack",
+   "kind": "stop",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "stop:you:blockers",
+   "label": "Do not stop at your blocks",
+   "kind": "stop",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "stop:you:damage",
+   "label": "Do not stop at your combat damage",
+   "kind": "stop",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "stop:you:end",
+   "label": "Stop at your end step",
+   "kind": "stop",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "stop:foe:upkeep",
+   "label": "Do not stop at their upkeep",
+   "kind": "stop",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "stop:foe:draw",
+   "label": "Do not stop at their draw step",
+   "kind": "stop",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "stop:foe:main1",
+   "label": "Stop at their main phase",
+   "kind": "stop",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "stop:foe:begin",
+   "label": "Stop at their beginning of combat",
+   "kind": "stop",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "stop:foe:attackers",
+   "label": "Do not stop at their attack",
+   "kind": "stop",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "stop:foe:blockers",
+   "label": "Do not stop at their blocks",
+   "kind": "stop",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "stop:foe:damage",
+   "label": "Stop at their combat damage",
+   "kind": "stop",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "stop:foe:main2",
+   "label": "Stop at their second main phase",
+   "kind": "stop",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "stop:foe:end",
+   "label": "Do not stop at their end step",
+   "kind": "stop",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  }
+ ],
+ "over": false
+}

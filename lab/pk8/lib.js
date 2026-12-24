@@ -1,7 +1,0 @@
-const pid = () => page.url().split('/').pop();
-const S = () => page.evaluate(async (id) => (await (await fetch(`/api/table/${id}?since=999999`)).json()), pid());
-const put = async (re) => { for (let i = 0; i < 40; i++) { const s = await S(); if (s.over) return 'over'; if (s.turn !== 'you') { await wait(400); continue } const m = s.moves.find((m) => m.why_not === null && re.test(`${m.kind}|${m.label}`)); if (!m) return 'none: ' + s.moves.map((m) => `${m.kind}|${m.label}${m.why_not ? '!' : ''}`).join('; '); await page.evaluate(async ({ id, move, at }) => fetch(`/api/table/${id}/move`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ move, at }) }), { id: pid(), move: m.id, at: s.last }); return m.label } return 'late' };
-const again = async () => { await page.reload(); await page.waitForSelector('.pk-field', { timeout: 20000 }); await wait(1500) };
-const box = (sel) => page.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map((n) => Math.round(n * 10) / 10) }, sel);
-const mid = async (sel) => { const [x, y, w, h] = await box(sel); return [x + w / 2, y + h / 2] };
-const boxes = async () => JSON.stringify(Object.fromEntries(await Promise.all([['ability', '.pk-front[data-who=you] .pk-power'], ['attack', '.pk-front[data-who=you] .pk-strike'], ['undo', '.t-undo'], ['end', '.t-controls .t-button:last-child'], ['sign4', '.pk-once > span:nth-child(4)']].map(async ([n, s]) => [n, await box(s)]))));
