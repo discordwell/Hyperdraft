@@ -66,7 +66,7 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
   stones: {
     desk: { words: COLUMN, parts: [{ ground: "round", r: 40, y: 150, w: 560, h: 560 }, { piece: "stones", r: 62, y: 4, h: 890 }] },
     phone: { words: PHONE, parts: [{ ground: "round", r: 20, y: 60, w: 150, h: 150 }, { piece: "stones", r: 24, y: 6, h: 250 }] },
-    small: { words: under(small(16, 492, 120, 166)), parts: [{ ground: "round", r: 7, f: 72, w: 106, h: 106 }, { piece: "stones", r: 2, f: 30, h: 198 }] },
+    small: { words: small(16, 492, 120, 166), parts: [{ ground: "round", r: 7, f: 102, w: 106, h: 106 }, { piece: "stones", r: 2, f: 60, h: 198 }] },
   },
   /** The rope is strung along the head of the leaf, and he works under it. */
   trestle: {
