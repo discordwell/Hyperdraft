@@ -47,7 +47,7 @@ const NO_HAND: HandRates = { dmg: 0, block: 0, cost: 1, draw: 5, plays: 3, spend
 /** The starter's hand: Headbutt 6 and Brace 5, half each, three plays of five. */
 const STARTER_HAND: HandRates = { ...NO_HAND, dmg: 3, block: 2.5 };
 
-const leafWith = (o: Partial<Leaf> = {}): Leaf => ({ hand: NO_HAND, energy: 3, drawable: 20, foeBlock: {}, flagged: {}, takesMore: 15000, hits: 0, typicalHits: 0, blows: {}, cinders: 0, pan: 0, hp: 80, ...o });
+const leafWith = (o: Partial<Leaf> = {}): Leaf => ({ hand: NO_HAND, kept: 0, energy: 3, drawable: 20, foeBlock: {}, flagged: {}, takesMore: 15000, hits: 0, typicalHits: 0, blows: {}, cinders: 0, pan: 0, hp: 80, ...o });
 
 /** A train on a fake fight: the cards on flatcars from 1, a foe of `hp` at `at`. */
 function trainOn(cars: readonly CardKey[], o: { readonly hp?: number; readonly at?: Trouble; readonly heat?: number; readonly drag?: number; readonly flatcars?: number; readonly tuning?: Partial<TrainTuning> } = {}): { readonly f: FakeFight; readonly ctx: TrainCtx } {

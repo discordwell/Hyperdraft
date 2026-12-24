@@ -16,7 +16,7 @@ import { FITTINGS } from "../../content/fittings.ts";
 import type { CardKey, FittingKey } from "../../content/keys.ts";
 import { CARD_KEYS, HIRED } from "../../content/keys.ts";
 
-export type FakeFoe = { uid: number; key: string; hp: number; maxHp: number; at: Trouble; role: FoeRole | null; inWay: boolean; names: number[]; strength: number; flagged: number; rattled: number; blow?: number; move?: string };
+export type FakeFoe = { uid: number; key: string; hp: number; maxHp: number; at: Trouble; role: FoeRole | null; inWay: boolean; names: number[]; shown?: number; strength: number; flagged: number; rattled: number; blow?: number; move?: string };
 
 /** What the fake port did, in order. */
 export type FakeEntry =
@@ -146,6 +146,7 @@ export function fakePort(f: FakeFight): TrainPort {
   return {
     foes: () => f.foes.filter((x) => x.hp > 0).map(view),
     names: (foe) => f.foes.find((x) => x.uid === foe && x.hp > 0)?.names ?? [],
+    shown: (foe) => f.foes.find((x) => x.uid === foe && x.hp > 0)?.shown ?? null,
     hand: () =>
       f.hand.map((uid): HandCard => {
         const c = f.cards.get(uid)!;

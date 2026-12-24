@@ -3,6 +3,8 @@ import * as T from 'three'
 import { p } from '../palette.ts'
 import type { Rig } from '../poses.ts'
 import { eye, type Joint, type Knot, type V, type XY } from '../sculpt.ts'
+import { gapes, shutting } from '../jaws.ts'
+import { blunt, straight, strikesWith } from '../reach.ts'
 import type { Made } from './make.ts'
 
 const { sin, cos, PI, max, min, hypot, floor, abs } = Math
@@ -192,8 +194,8 @@ function dragonfish({ body, moves }: Rig) {
     lie.turn(x, y, way)
     head.position.set(x, y, 1)
     head.rotation.z = way(0) * .4 - .08 + .1 * strike + .3 * recoil
-    skull.rotation.z = .12 + .02 * breath + .52 * strike + .1 * coil
-    jaw.rotation.z = -.24 - .03 * breath - .86 * strike - .1 * coil - .5 * recoil - .2 * sink
+    skull.rotation.z = gapes(strike, .12 + .02 * breath, .64) + .1 * coil
+    jaw.rotation.z = -gapes(strike, .24 + .03 * breath, 1.1) - .1 * coil - .5 * recoil - .2 * sink
     const root = head.rotation.z + jaw.rotation.z, cx = x - 3 * cos(head.rotation.z) + 3 * sin(head.rotation.z) + 24 * cos(root) + 9 * sin(root), cy = y - 3 * cos(head.rotation.z) - 3 * sin(head.rotation.z) + 24 * sin(root) - 9 * cos(root)
     // It fishes: a slow swing, and now and then a twitch.
     const twitch = max(0, sin(t * 1.1)) ** 12 * sin(t * 19)
@@ -254,9 +256,9 @@ function loosejaw({ body, moves }: Rig) {
     lie.turn(x, y, way, { yaw: u => .34 * sin(t * 2.4 - u * 2.6) * live * u * (1 - strike) + .3 * recoil * u })
     head.position.set(x + 6 * strike, y + 5, 0)
     head.rotation.z = .3 + .03 * breath + .34 * strike + .22 * coil - .12 * recoil
-    // It hangs like a gate off the latch. Thrown, it goes out farther than the fish is long, and scoops.
-    strut.rotation.z = -1.52 + .1 * sin(t * 1.2) * live + .36 * strike - .34 * coil - .3 * recoil - .2 * sink
-    hoop.rotation.z = 1.02 + .13 * sin(t * 1.2 - .9) * live - .46 * strike - .5 * coil - .6 * recoil - .5 * sink
+    // It hangs like a gate off the latch. Thrown, it goes out farther than the fish is long, and scoops; then it is hauled up shut.
+    strut.rotation.z = -1.52 + .1 * sin(t * 1.2) * live + .36 * strike - .8 * shutting(strike) - .34 * coil - .3 * recoil - .2 * sink
+    hoop.rotation.z = 1.02 + .13 * sin(t * 1.2 - .9) * live - .46 * strike + 1.1 * shutting(strike) - .5 * coil - .6 * recoil - .5 * sink
     hoop.scale.x = 1 + .26 * strike
     hoop.rotation.x = .16 * recoil
     const a = head.rotation.z, b = a + strut.rotation.z, c = b + hoop.rotation.z
@@ -311,7 +313,7 @@ function daggertooth({ body, moves }: Rig) {
     lie.turn(x, y, way, { yaw: u => .3 * sin(t * 2.8 - u * 3) * live * u * u * (1 - strike) })
     head.position.set(x, y, .5)
     head.rotation.z = way(0) + .25 * recoil
-    const gape = .2 + .03 * sin(t * 1.3) * live + .3 * coil + .46 * strike - .12 * recoil + .1 * sink + .42 * wide * (1 - strike)
+    const gape = gapes(strike, .2 + .03 * sin(t * 1.3) * live + .42 * wide, .72) + .3 * coil - .12 * recoil + .1 * sink
     upper.rotation.z = gape * .8
     lower.rotation.z = -gape
     body.rotation.set(.06 + .3 * strike, -.2 + .1 * strike, -.4 + .03 * breath + .12 * coil + .16 * strike + .5 * recoil)
@@ -514,7 +516,7 @@ function unfed({ body, moves }: Rig) {
     lie.turn(x, y, way, { taut: 1 + .2 * strike - .16 * coil - .3 * recoil })
     head.position.set(x + 2, y - 4, 0)
     head.rotation.z = -.06 + .03 * pant + .2 * strike + .12 * coil - .3 * recoil
-    const gape = .84 + .1 * sin(t * 1.35) * live + .36 * strike - .2 * coil - .34 * recoil
+    const gape = .7 + gapes(strike, .14 + .1 * sin(t * 1.35) * live, .54) - .2 * coil - .34 * recoil
     maw.scale.set(1 + .4 * strike, gape, .9 + .12 * strike)
     maw.rotation.z = -.1 + .14 * strike
     round.through(u => [13.4, 27.4 * cos(2 * PI * u), 24.6 * sin(2 * PI * u)])
@@ -571,8 +573,8 @@ function littleLight({ body, moves }: Rig) {
     const live = 1 - sink
     lie.turn(0, 0, u => -.1 * u + .5 * recoil * u, { yaw: u => .55 * sin(t * 4.2 - u * 1.4) * live * u + .4 * strike * u })
     paddle.rotation.z = .4 * sin(t * 6) * live - .6 * strike + .5 * recoil
-    upper.rotation.z = .3 + .04 * breath + .42 * strike - .12 * coil - .26 * recoil
-    lower.rotation.z = -.34 - .05 * breath - .5 * strike + .1 * coil + .26 * recoil - .2 * sink
+    upper.rotation.z = gapes(strike, .5 + .04 * breath, .94) - .2 - .12 * coil - .26 * recoil
+    lower.rotation.z = .24 - gapes(strike, .58 + .05 * breath, 1.12) + .1 * coil + .26 * recoil - .2 * sink
     // The lamp bobs on its own time, before the mouth. At the bite it is snatched up out of the way.
     const bob = .16 * sin(t * 2.2) * live
     arch.turn(1, 15, u => PI + 1.5 - 1.9 * u * (1 - .3 * strike) + bob * (.3 + u) + .62 * strike - .3 * coil + 1.5 * recoil * u - .5 * sink * u)
@@ -727,7 +729,14 @@ function packLeader({ body: j, moves }: Rig) {
   const arms = Array.from({ length: 8 }, (_, i) => {
     const call = i < 2, s = i % 2 ? -1 : 1, arm = j.joint(), l = call ? 62 : 44 + (i * 5 % 9)
     arm.tube(call ? bar : i % 2 ? coat : p.opal, Array.from({ length: 13 }, (_, k): Knot => { const u = k / 12; return [-u * l, 0, 0, (call ? 5.4 : 4.6) * (1 - u) ** .7 + .1] }), call ? 2 : 0, call ? undefined : p.pink, 1)
-    return { lie: limber(arm, l, 14), call, s, i }
+    const lie = limber(arm, l, 14)
+    // One of the two that call is the one that strikes.
+    if (i === 0) strikesWith(j, {
+      rest: arm, long: l, root: 14, end: 10, broad: 1.35,
+      line: () => Array.from({ length: 10 }, (_, k) => lie.at(l * k / 9)),
+      draw: skin => { skin.tube(bar, straight(l, u => 5.2 * (1 - .66 * u) * blunt(u, .1)), 2, undefined, 1) },
+    })
+    return { lie, call, s, i }
   })
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
     const live = 1 - sink

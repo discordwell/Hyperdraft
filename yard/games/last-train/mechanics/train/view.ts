@@ -6,6 +6,7 @@ import { at, countOf } from "../types.ts";
 import { dataOf } from "./data.ts";
 import { standsWith } from "./family/load.ts";
 import { playsDone } from "./family/play.ts";
+import { besideNow, reachesFoes } from "./foe-words/beside.ts";
 import { isCopied } from "./foe-words/copies.ts";
 import type { Bet } from "./foe-words/bets.ts";
 import { betsOn } from "./foe-words/bets.ts";
@@ -44,6 +45,8 @@ export type FlatcarView = {
   readonly copied?: number;
   /** The cards whose Play lines it does each turn, the older first, for one that does those of cards played; none yet, where none was. Absent for any other. */
   readonly plays?: readonly { readonly uid: number; readonly name: string; readonly key: string; readonly tier: number }[];
+  /** It is not beside the foe's train, and can't touch it (foe-words/beside.ts); absent for one that can. */
+  readonly far?: true;
   /** The damage this carriage dealt in the last whole pass (count `hardest`: the Devil's Reach takes the most). */
   readonly last: number;
 };
@@ -80,6 +83,8 @@ export type TrainView = {
   readonly again: Readonly<Record<string, number>>;
   /** The foes that joined the train (language.ts `hire`), by the card each became, wherever it is now. */
   readonly hired: Readonly<Record<string, Hired>>;
+  /** How many of your places are beside a foe's train, from the front; null where none runs beside yours. */
+  readonly beside: number | null;
 };
 
 /** The carriages that sit out the next pass for Drag: the rearmost loaded ones, as many as the Drag. */
@@ -164,8 +169,9 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const does = c === undefined ? null : doesNow(game, ctx, uid, c, place);
     const plays = playsOf(uid, f);
     const taken = ctx === null ? 0 : wear(ctx, f).worn;
-    const chip = `${sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0, place.goesOut)}` : (does ?? `A dead carriage.${aflame(alight, 0, place.goesOut)}`)}${plays === null || sits !== null ? "" : doesAgain(plays)}${taken > 0 ? ` It has taken ${taken} damage.` : ""}`;
-    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0, ...(plays === null ? {} : { plays }), ...(isCopied(s, uid) ? { copied: s.turn.copied?.[String(uid)] ?? 0 } : {}) });
+    const far = ctx !== null && !reachesFoes(ctx, f);
+    const chip = `${far ? "It isn't beside him, so it can't hit him.\n" : ""}${sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0, place.goesOut)}` : (does ?? `A dead carriage.${aflame(alight, 0, place.goesOut)}`)}${plays === null || sits !== null ? "" : doesAgain(plays)}${taken > 0 ? ` It has taken ${taken} damage.` : ""}`;
+    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0, ...(plays === null ? {} : { plays }), ...(isCopied(s, uid) ? { copied: s.turn.copied?.[String(uid)] ?? 0 } : {}), ...(far ? { far: true as const } : {}) });
   }
   const view: TrainView = {
     heat: s.heat,
@@ -186,6 +192,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     starts: ctx === null ? { hand: true, passes: 1 } : nextTurn(ctx),
     again: { ...s.again },
     hired: { ...s.hired },
+    beside: ctx === null ? null : besideNow(ctx),
   };
   return view as unknown as Json;
 }
@@ -211,6 +218,7 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   if (v.thrown?.up === true) lines.push(`  ${COMING_DOWN.replace("It is", "The house is")}`);
   if (!v.starts.hand) lines.push("  You draw no hand next turn.");
   if (v.starts.passes !== 1) lines.push(`  Your train makes ${v.starts.passes === 0 ? "no pass" : `${numberWord(v.starts.passes)} passes`} as your next turn starts.`);
+  if (v.beside !== null) lines.push(`  ${v.beside === 1 ? "Your front carriage is" : `Your front ${v.beside} carriages are`} beside him.`);
   if (v.built > 0) lines.push(`  Models the Company Town has built: ${v.built}.`);
   return lines;
 }

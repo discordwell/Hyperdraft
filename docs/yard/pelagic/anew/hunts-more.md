@@ -578,6 +578,35 @@ Each asks a deck something no other fight asks. The rules in full are in `rules.
 - **The great turn.** What he drops costs nothing. So the giant he took on turn 2 swims for nothing on turn 6, and it is worth holding back strikers for one blow that takes him past half in the middle of her turn.
 - **What it does besides.** Strikes in twos and threes, and from the drop on three light ones or a heavy with two light. No kin.
 
+### Man o' War (`boss-1d`, Act 1)
+
+*"When one of the four falls, the others strike 2 harder."*
+
+- **What it asks.** In what order? There are four healths in place of one, and each that falls makes the rest worse. So the first to go is the one she can least live with, and the last the one she can stop best. The brood does nothing to her today and is why every later turn is worse. The mouth is the hardest strike and the most health, and any guard stops it. The sting is thin, and stings who bites it.
+- **What she can do every turn.** Let each striker go over the one it is to hurt. What is over is lost, so one great striker wastes half its blow on the brood, and five small ones come out even.
+- **The great turn.** Two of them in one turn: the others get harder once in the hunt's turn and not twice.
+- **What it does besides.** The sail strikes light and often, twice and from turn 6 three times. No turn that turns it, no more kin.
+
+### The Flasher (`boss-2c`, Act 2)
+
+*"The colour you spend most on gives you no mana next turn."*
+
+- **What it asks.** What to spend on. A deck of one colour has every other turn dark. A deck of two spends as much on one as on the other and loses nothing, or all on one this turn and all on the other the next. Cards of no colour are free of it, and so is a card of two colours when nothing else is played.
+- **What she can do every turn.** The order of her cards does not matter, the sum does: one more card of the second colour, or one left in the hand, and another colour goes dark or none. That is said before END TURN on the sources themselves.
+- **How it turns.** At half her health the second lamp opens and she takes two colours at a time, even ones too. So the way that was safe is shut, and the rest of the hunt is won with what is on the floor, with mana of any colour, and with a third colour.
+- **What it does besides.** Strikes three times every turn from turn 2 on. No kin.
+- **Why it is not what was paid.** Whose mana pays the part of a cost without a colour is the game's own choice, so by the mana spent the game would have chosen for her what goes dark. By the colour on the card it is hers.
+
+### The Fire Body (`boss-2d`, Act 2)
+
+*"At half its health it breaks in two. Each half has all that is left."*
+
+- **What it asks.** When to strike with everything. All that the turn of the break takes off it is taken off both halves, so 30 more in that turn are 60 less to do after. A deck with one great turn holds it until the hunter is a little over half. A deck that takes a few off it each turn gets nearly the whole hunter twice.
+- **What she can do every turn.** Stop short of half, or go far past it. With two of her strikers at home the hunter stays at 63 and she guards well; with all of them out it is at 31, and so are both halves.
+- **How it turns.** The break is the turn. From the next turn on both bodies strike, and it frenzies; in the turn that breaks it, it strikes as it showed and no more. To be rid of one half first is to be rid of its strikes.
+- **What it does besides.** Strikes three times every turn from turn 2 on. No kin but its own half.
+- **Why the turn and not the one blow.** By the one blow a Nip at the wrong moment broke it at 59, and nobody would have meant that. With the turn it is the same choice, and all of a deck can share in it.
+
 ## What the numbers rest on
 
 All nineteen were tried in a rough copy that is thrown away: a small search player played each on Hard, eight fights with the starter in Act 1, twelve with six decks of runs in Acts 2 and 3. It knows none of the new rules and only looks a turn ahead, so where a rule asks for a plan (feed the shark, wait for the seal, keep most of them home) it pays more than one who has read the sentence. Its costs are for comparing, not for reading as health. By the same player, today's hunts (Act 1's as they were before their frenzies moved a turn later) cost on average, plain and hard: Act 1 7.0 and 9.6, Act 2 4.0 and 11.5, Act 3 4.0 and 8.9; these cost 6.9 and 10.4, 4.5 and 12.2, 10.0 and 18.6. Act 1 is no dearer than it was, and Act 3 is meant to be. Measure each again once it is built.

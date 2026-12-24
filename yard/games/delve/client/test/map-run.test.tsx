@@ -13,6 +13,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
+import { EVENTS } from "../../content/events.ts";
 import { game } from "../../content/index.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { atBunk, nightsAt } from "../bunk.tsx";
@@ -166,8 +167,9 @@ describe("the stops of the map that are no fight", () => {
     const page = pageOf(storeOf(s));
     expect(page).not.toContain("data-won");
     expect(page).toContain(`data-event-art="${ev.id}"`);
-    // The bench, the cottage and the tinker are places that fill the page; the others are a picture on it.
-    expect(page).toContain(stopOf(ev.id) === null ? `data-art="event/${ev.id}"` : 'data-cinema="event"');
+    expect(page).toContain('data-cinema="event"');
+    // One that is no dig has a place that fills its page.
+    expect(EVENTS.filter((e) => e.dig === undefined && stopOf(e.id) === null).map((e) => e.id)).toEqual([]);
     for (const l of o.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
     // Every choice is a control, Walk on among them; one the run cannot pay stands with why.
     expect(ev.choices.filter((c) => c.walk)).toHaveLength(1);

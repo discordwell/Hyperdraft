@@ -1,10 +1,11 @@
-# Last Train: the Copy Works (5d8791d39), read by 11:40 UTC on 24 December 2026
+# Last Train: Milk It, Moove Over and Go Down Swinging (live since 12:49, 52aa14755), read by 13:29 UTC on 24 December 2026
 
-- **On Hard a strong human should win about seven runs in ten.** On the build before the new boss our strongest test player won 14 of 20 and one with a person's habits 12.
-- **The Copy Works asks what Act 2's other bosses do not: how hard do you let your own train work?** Half of the decks lose hardly anything to it. Three strong trains lost about 50 health, and were hit hardest on turn 2, by their own copies. A slow train is worn down by the boss's own hit.
-- **It costs about what the other two cost.** Before the same decks it takes 17 health, The Company Town 20 and Old Bessemer 13.
-- **One sees that the copies are one's own train, and counts them twice.** The boss's sword has the copies' damage in it already, and each copy shows its own sword beside it. Two of three readers who had never met the boss added them up once more.
-- **A cheap fitting in every shop made Act 1's shops worth a stop.** Our strongest player found nothing it could pay for in 7 of 25, where it was 20 of 26, and bought in twice as many.
-- **What to change first:** the boss's sword should show only its own hit, so that adding it to the copies' gives the right sum.
-- **Then the first two fights,** which still take about 20 health together.
-- How: 40 runs on Hard from the same twenty starts on f489b6751, by two test players that see only what a player sees. The three bosses of Act 2 were then played before 18 decks of those runs on 5d8791d39, and three readers looked at pictures of the Copy Works' first two turns on the live page. Whole runs with the new boss in them were not played.
+- **On Hard a strong human should win about two runs in three.** A test player with a person's habits won 13 of 20, and 13 of the same 20 again when it took every one of the three new cards it was offered.
+- **The three new cards are taken about every second time and used on one side only.** They are played and hardly ever coupled. Gone on with from the same turn, a fight ends with 8 health less when Milk It or Go Down Swinging is coupled instead of played; with Cowhand it is 2 less.
+- **Of Moove Over coupled this reading says nothing:** our test players cannot move a carriage yet, so that side does nothing for them.
+- **No turn with one of them runs away.** The biggest was seven cards.
+- **The first two fights take 19 health together,** as before. Nobody dies there and nobody gets by for nothing. The Brand Crew costs twice what the Heelers do as a first fight. The new cards cannot change that: hardly anybody has one by the second fight.
+- **At half her health the Queen bets on your Block, and a person sees it.** Why she changes is a guess, and her second game is short: only two turns of it are on Block. Both are being changed.
+- **Nobody ends in Act 1.** Of the seven lost runs two end in Act 2 and five in Act 3, three of those at The Devil Himself and two at the Vultures.
+- **What to change first:** the coupled side of Milk It. That is being made, and Moove Over's with it. Then the first two fights, which nobody gets by for nothing.
+- How: 40 whole runs on Hard by the player with habits, from 20 starts, and the first two fights of 40 starts by it and by our strongest test player. For the two sides of a card, 109 fights of its first 20 runs were gone on with both ways from the same turn, by the same player. The Queen was read on 99f4f62a10. Nobody has played these cards by hand.

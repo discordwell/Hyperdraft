@@ -11,6 +11,7 @@ import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, redrawPiles, startC
 import type { TrainCtx, TrainState } from "../types.ts";
 import { at, flatActs } from "../types.ts";
 import { doesPlayLine, playCard } from "./acts.ts";
+import { besideAtEnd } from "./foe-words/beside.ts";
 import { actAhead } from "./forecast.ts";
 import { playsDone } from "./family/play.ts";
 import { doesBothLines } from "./lays.ts";
@@ -103,6 +104,7 @@ function linesEachTurn(game: Game, state: GameState, s: TrainState): readonly Li
   if ((s.plays ?? []).length === 0) return [];
   return Object.entries(s.cars).flatMap(([f, by]) => {
     const ctx = copyOf(game, state)!;
+    besideAtEnd(ctx, "end");
     coupledUp(ctx);
     return linesIn(ctx, "turn", () => {
       for (const line of playsDone(ctx, by, Number(f)) ?? []) doesPlayLine(ctx, line, line.times, newChain("hand"));
@@ -110,13 +112,18 @@ function linesEachTurn(game: Game, state: GameState, s: TrainState): readonly Li
   });
 }
 
-/** Every Play line a carriage does, or would, before the player's next turn: of the cards laid, of each carriage a foe is going for or a fire burns up, and of those that do again what was played. */
+/**
+ * Every Play line a carriage does, or would, before the player's next turn: of the cards laid, of each carriage a foe is
+ * going for or a fire burns up, and of those that do again what was played. As the turn stands if she only ends it: the
+ * place a foe's train beside hers then drops back is one no line reaches it from.
+ */
 function linesStanding(game: Game, state: GameState): readonly LineNow[] {
   const es = state.screen.screen === "encounter" ? encSim({ game, state, log: createLog(false) }) : null;
   const s = es === null ? null : trainIn(es);
   if (es === null || s === null) return [];
   const laid = s.laid.filter((l) => l.lines !== undefined).flatMap((l) => {
     const ctx = copyOf(game, state)!;
+    besideAtEnd(ctx, "end");
     return linesIn(ctx, "laid", () => doesBothLines(ctx, l)).filter((x) => x.card === l.card);
   });
   const then = { ...s, cars: { ...s.cars, ...Object.fromEntries(s.laid.map((l) => [at(l.flatcar), l.card])) } };
@@ -125,6 +132,7 @@ function linesStanding(game: Game, state: GameState): readonly LineNow[] {
   const burning = Object.entries(then.cars).flatMap(([f, card]) => ((s.alight[String(card)] ?? 2) <= 1 ? [Number(f)] : []));
   const lost = [...new Set([...carsAimed(es, then), ...burning])].sort((a, b) => a - b).flatMap((flatcar) => {
     const ctx = copyOf(game, state)!;
+    besideAtEnd(ctx, "end");
     coupledUp(ctx);
     ctx.s.turn.lineup = Object.keys(ctx.s.cars).map((f) => ctx.s.cars[f as never]!);
     ctx.s.turn.ending = "hand";
