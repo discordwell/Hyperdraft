@@ -2331,7 +2331,7 @@ export class Stage {
     // What the ships carry is theirs, and is there with them.
     if (this.missing) { weapons(); this.arms.draw([], this.now, this.o.calm); this.o.note(null); this.o.tell(null); g.restore(); t.restore(); return; }
     this.drifting.length = 0; this.load = null;
-    this.fruits.leaves(g, this.z, this.now); this.golds = {}; for (const q of v.things) this.thing(g, t, q, end?.state ?? null, about !== null && !about.has(q.id) ? 0.5 : 1);
+    this.fruits.leaves(g, this.z, this.now); this.golds = {}; for (const q of v.things) this.thing(/* nearer to us than the ship it comes from (asked for so, 2026-12-24) */ this.isPlanter(q) && handsOn(v, q.id).length === 0 ? t : g, t, q, end?.state ?? null, about !== null && !about.has(q.id) ? 0.5 : 1);
     this.gilds();
     this.grave = end !== null && end.state.over === null && rules.ends(end.state).state.over === "lost";
     for (let r = 0; r < RIBS; r++) this.wound(t, v, r, end, about !== null && !about.has(`w${r}`) ? 0.4 : 1);
@@ -2667,8 +2667,10 @@ export class Stage {
   }
   /** A missile points where it goes: into her, while nobody has it; in a hand of hers, at them. */
   private points(q: Thing): number { const p = this.p(q.id), to = typeof q.land === "number" && this.view !== null && handsOn(this.view, q.id).length === 0 ? this.rib(q.land) : { x: p.x + 40, y: p.y - 100 }; return Math.atan2(to.y - p.y, to.x - p.x); }
+  /** A piece of the floor of the Glasshouse, in the air or in a hand (asked for so, 2026-12-24). */
+  private isPlanter(q?: Thing): boolean { return this.trial && q?.kind === "shell" && (q.memo?.["from"] ?? foeOf(this.view as Fight, q.by)?.kind) === "glasshouse"; }
   /** A missile, its middle here and its nose down: in the new look one of those the Lurker has in its tube (asked for so, 2026-12-23). */
-  private shell(g: CanvasRenderingContext2D, long: number, burns: boolean, q?: Thing): void { if (this.trial && (q?.memo?.["from"] ?? foeOf(this.view as Fight, q?.by)?.kind) === "glasshouse" && planter(g, 1.15 * long)) return; if (!this.trial || !flying(g, 1.08 * long, burns ? 0.8 : 0, this.o.calm ? 0 : this.now)) missile(g, long, burns, this.o.calm ? 0 : this.now, this.iron()); }
+  private shell(g: CanvasRenderingContext2D, long: number, burns: boolean, q?: Thing): void { if (this.isPlanter(q) && planter(g, 1.15 * long)) return; if (!this.trial || !flying(g, 1.08 * long, burns ? 0.8 : 0, this.o.calm ? 0 : this.now)) missile(g, long, burns, this.o.calm ? 0 : this.now, this.iron()); }
   /** Those that have just left the tube of their ship: from where and which way, since when, and how each lies now. */
   private readonly volleys = new Map<string, { readonly from: Spot; readonly way: Spot; readonly t: number; lies: number }>();
   /** One missile leaves its tube: out along it first, then it turns and hangs before the bay it is meant for; and the ship kicks back a little (asked for so, 2026-12-23). False: that is not to be seen here. */
