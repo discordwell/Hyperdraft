@@ -45,7 +45,7 @@ import {
   intentNow,
   loseBlock,
   loseHp,
-  movesToCome,
+  moveAfter,
   realHp,
   showsNext,
   shuffleIn,
@@ -256,10 +256,7 @@ export function portOf(es: EncSim): TrainPort {
       return s === null ? [] : namesBy(es, s, foe);
     },
     shown: (foe) => placeOf(foe, enemyByUid(es, foe as EnemyUid)?.intent?.action),
-    next: (foe) => {
-      const comes = movesToCome(es, foe as EnemyUid, 0, trainIn(es)?.again?.[String(foe)] ?? 0);
-      return comes === null ? null : placeOf(foe, [...comes.once, ...comes.round][0]?.action);
-    },
+    next: (foe) => placeOf(foe, moveAfter(es, foe as EnemyUid, { again: trainIn(es)?.again?.[String(foe)] ?? 0 }) ?? undefined),
     hits: (w) => hitsFirst(es, w),
     hand: (): readonly HandCard[] =>
       es.enc.piles.hand.map((h) => {

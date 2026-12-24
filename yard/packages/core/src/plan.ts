@@ -259,6 +259,13 @@ function orderOf(es: EncSim, e: EnemyState, { skip = 0, again = 0 }: MakesThem):
   return { now, once: [...held, ...pattern.opener.slice(taken)], round, turn: 1 + skip };
 }
 
+/** The move a foe makes after the one it shows, by its order alone and at no cost; null where no row of moves tells it. */
+export function moveAfter(es: EncSim, uid: EnemyUid, makes: MakesThem = {}): ActionId | null {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  const order = e === undefined ? null : orderOf(es, e, makes);
+  return order === null ? null : ([...order.once, ...order.round][0] ?? null);
+}
+
 /**
  * Each enemy's moves to come in their order, every one with its numbers as they will stand when its turn comes, as far as
  * the foes' own moves say: turn after turn, each foe as it acts, what a move gives the foes in statuses (its Strength) is
