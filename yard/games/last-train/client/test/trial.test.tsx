@@ -1,4 +1,4 @@
-// Every boss opened by the page's address (client/trial.tsx): each of the three trains a boss of its act is met with is
+// Every boss, and every start of new cards, opened by the page's address (client/trial.tsx): each of the three trains a boss of its act is met with is
 // made of cards and fittings the game has, and the way in leads to that boss.
 
 import { describe, expect, it } from "vitest";
@@ -6,7 +6,8 @@ import { cardDef, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS, fight } from "../../content/keys.ts";
 import { engine } from "../engine.tsx";
-import { COMES, NAMES, doorOf, wayIn } from "../trial.tsx";
+import { STARTS } from "../../content/starts.ts";
+import { CARD_STARTS, COMES, NAMES, TRIAL_STARTS, doorOf, wayIn } from "../trial.tsx";
 
 describe("a boss opened directly", () => {
   it("is there for every boss of the game, each by a name of its own", () => {
@@ -29,5 +30,16 @@ describe("a boss opened directly", () => {
     expect([String(screen.enc.caseId), run.difficulty, run.act]).toEqual([String(fight(boss.key)), "hard", boss.act]);
     // The fight goes on from there.
     expect(step(game, at.state.inner, { t: "endTurn", payload: "" }).ok).toBe(true);
+  });
+});
+
+describe("new cards opened directly", () => {
+  it.each(Object.entries(CARD_STARTS))("opens %s on its fight's first turn, by a name no boss has, with the card it is called by in the hand", (id, key) => {
+    expect(NAMES.map(([n]) => n)).not.toContain(id);
+    const s = TRIAL_STARTS[id]!(3);
+    const { screen } = engine.observe(s).inner;
+    expect(screen.view).toBe("encounter");
+    expect(engine.legal(engine.observe(s)).length).toBeGreaterThan(1);
+    expect(STARTS[id as keyof typeof STARTS].hand).toContain(key);
   });
 });

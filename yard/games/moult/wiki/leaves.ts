@@ -13,7 +13,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "Your first blow is what sets them off. Several people have lost an arm by undressing before they struck.",
   ],
   corpse_carrier: [
-    "Commonly mistaken for a heap of dead ants, which is what it is wearing. The bug underneath drinks an ant dry and glues the husk to its back, and spiders that would eat it walk past.",
+    "Commonly mistaken for a heap of dead ants, which is what it is wearing. The bug underneath drinks an ant dry and glues the husk to its back, and spiders that would eat it walk past. A spider that does take hold is left with an armful of dead ants, and the bug is gone.",
     "A great blow knocks off one body and so does a slight one. Use slight ones until you see the animal, which is small, and then hit it hard.",
   ],
   bombardier: [

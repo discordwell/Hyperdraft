@@ -33,4 +33,11 @@ export const fill: OpModule<"fill"> = {
     const each = `${per} for each ${eachPhrase(tc, of)}`;
     return base === 0 ? `fill ${each}${where}` : `fill ${base}${where}, plus ${each}`;
   },
+  // Regression (a player on Hard, 2026-12-24): "Fill 2" on a card that counts the cards played, after ten of them.
+  less(op, tc) {
+    const [es, n] = [tc.combat?.es ?? null, shownAmount(tc, op.n)];
+    if (es === null || n === null || tc.inHand !== true || (op.on ?? "case") !== "case") return null;
+    const [fills, now] = [twiceOver(es, n), fillsNow(es, twiceOver(es, n))];
+    return now >= fills ? null : now === 0 ? "The case has no room for more now." : `The case has room for only ${now} now.`;
+  },
 };

@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import type { ActionKey, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
+import { dropUnder, heldAt, middleOf } from "../../../../packages/shell/src/ui/drag.ts";
 import { TABLE, spotUnder } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
 import { stageDrop } from "../held.ts";
@@ -19,16 +19,18 @@ import { fight } from "../../content/keys.ts";
 import { Pot } from "../rail/pot.ts";
 import { openingOf } from "../said.ts";
 import { game } from "../../content/index.ts";
-import { chipsAt } from "../ahead.tsx";
+import { COMES_PHONE, chipsAt, comesPlace } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { sightOver } from "./sight.ts";
-import { CAR, COUPLING, goesUnder, leverPress, leverRows } from "../layout.tsx";
+import { attr, boxOf, drawnAt, redraw, scripted, tagsWith } from "./page-at.tsx";
+import { CAR, COUPLING, goesUnder, leverPress, leverRows, runsBeside } from "../layout.tsx";
 import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
-import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signRoom, stageHigh, wordsBy } from "../phone/fight.tsx";
+import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, phoneIdleRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTaken, phoneTrainLayout, TAB_REACH, sheetHolds, sheetRoom, signRoom, stageHigh, wordsBy } from "../phone/fight.tsx";
 import { givesOf } from "../gives.ts";
+import { tabGhost } from "../phone/band.tsx";
 import { firstWide, standsIn } from "../ticket.tsx";
 import { phoneHookRect } from "../fight.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
@@ -126,20 +128,23 @@ describe("the fight on a phone", () => {
   // Regression (looked at, 2026-12-23): at 844 by 390 what a foe meant to do stood on its legs or wheels, half of it
   // beside them, and in a fight with foes ahead the energy and the piles stood at the other end of the page.
   // One who goes under her train stands clear of its first copy under her engine, where her own plate is over its head: what
-  // it means to do stands beside that plate, at its shoulder (a stranger's look, 2026-12-24).
+  // it means to do stands beside that plate, at its shoulder (a stranger's look, 2026-12-24); and so it does for one whose
+  // train runs beside hers, while he is that far forward.
   it("has what each foe on the ground means to do over its own head, and the energy and the piles in one place in every fight", () => {
     const faults: string[] = [];
     for (const size of PHONE_SIZES) {
       const places = new Set<string>();
       for (const { name, input } of fights()) {
         const l = phoneTrainLayout(box(size), input, aspectOf);
-        places.add(JSON.stringify([l.phone.gauge, l.phone.piles]));
+        // Under the moon the train runs lower, and where the energy and the piles stand in other fights is its engine.
+        if (l.moon === undefined) places.add(JSON.stringify([l.phone.gauge, l.phone.piles]));
         for (const f of l.foes) {
-          if (f.place.at === "aboard") continue;
+          if (f.place.at === "aboard" || l.moon !== undefined) continue;
           const middle = f.box.x + f.box.w / 2;
           const past = intentPress(f.intent).x - l.hero.plate.x - l.hero.plate.w;
-          const under = goesUnder(input.foes.find((x) => x.uid === f.uid)!.kind);
-          if (f.intent.y > f.box.y + EPS || (under ? Math.abs(past) > TAP / 2 : Math.abs(f.intent.x - middle) > f.box.w / 2 + EPS)) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s is off its head`);
+          const { kind } = input.foes.find((x) => x.uid === f.uid)!;
+          const [atShoulder, overHead] = [Math.abs(past) <= TAP / 2, Math.abs(f.intent.x - middle) <= f.box.w / 2 + EPS];
+          if (f.intent.y > f.box.y + EPS || !(goesUnder(kind) ? atShoulder : overHead || (runsBeside(kind) && atShoulder))) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s is off its head`);
         }
       }
       expect(places.size, `${size.w}x${size.h}`).toBe(1);
@@ -190,6 +195,25 @@ describe("the fight on a phone", () => {
     expect(faults.slice(0, 20)).toEqual([]);
   });
 
+  // Regression (a player's look at 844 by 390, 2026-12-24): with the sign of his fork at the carriage over him, "Next turn" and
+  // the move after it stood right under the signs of the Devil at his table, and hid his whole head.
+  it("stands the words by the Devil's signs clear of his head as he sits at his table", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_SIZES)
+      for (const flatcars of [4, 6, 8])
+        for (const beside of [1, 2, 3, 4].slice(0, flatcars)) {
+          const l = phoneTrainLayout(box(size), { flatcars, cars: {}, beside, foes: [{ uid: 1, kind: "devil_table", place: { at: "alongside" } }] }, aspectOf);
+          const f = l.foes[0]!;
+          // The fork's sign reaches a hair into the row over his own.
+          const fork: Rect = { x: f.intent.x + 42, y: f.intent.y - INTENT.h - 24, w: 44, h: 23 };
+          const r: Rect = { ...wordsBy(l, 1, chipsAt(f.intent, 2, TAP).w, 86, 18, [fork]), w: 86, h: 18 };
+          const middle = f.box.x + 0.76 * f.box.w;
+          const head: Rect = { x: middle - 0.12 * f.box.w, y: f.box.y + 0.02 * f.box.h, w: 0.24 * f.box.w, h: 0.3 * f.box.h };
+          if (meets(r, head)) faults.push(`${size.w}x${size.h}, ${beside} of ${flatcars} beside him: ${JSON.stringify([r, head])}`);
+        }
+    expect(faults).toEqual([]);
+  });
+
   // Regression (Burning Ties at 750 by 340, 2026-12-22): on a plate of 96 px a foe's two marks stood one over the other,
   // and the lower one under the gauge.
   it("gives one or two foes ahead on the rail plates that hold two marks side by side", () => {
@@ -236,17 +260,22 @@ describe("the fight on a phone", () => {
     expect(faults.slice(0, 40)).toEqual([]);
   });
 
-  // Regression (a player's look by finger, 2026-12-24): the ground reached down over the counters to the tabs, so a card
-  // pulled up a little and let go beside them was played.
-  it("plays no card let go beside the counters, and leaves it the ground over them", () => {
-    for (const size of PHONE_GRID) {
-      const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [] }, aspectOf);
-      const ground = stageDrop(l), spots = [{ id: TABLE, name: TABLE, rect: ground, says: "", exact: false, does: { t: "play", key: "play" as ActionKey } }] as const;
-      const over = (y: number): string | null => spotUnder(spots, l.hand, ground, l.counters.x + l.counters.w + 30, y);
-      expect([size, over(l.counters.y + l.phone.piles[2].h / 2)]).toEqual([size, null]);
-      expect([size, over(l.counters.y - 10)]).toEqual([size, TABLE]);
-      expect(ground.h).toBeGreaterThan(100);
-    }
+  // Regression (a player's look by finger, 2026-12-24): the ground ended at the top of the counts, a column as high as the
+  // field beside it, so a card that needs no foe went home from the grass and from the foes under the train.
+  it("plays a card that needs no foe with the finger anywhere on the field, from the train down to the hand", () => {
+    const home: string[] = [];
+    for (const size of PHONE_GRID)
+      for (const { name, input } of fights()) {
+        const l = phoneTrainLayout(box(size), input, aspectOf);
+        const ground = stageDrop(l), spots = [{ id: TABLE, name: TABLE, rect: ground, says: "", exact: false, does: { t: "play", key: "play" as ActionKey } }] as const;
+        for (const x of [0.02, 0.2, 0.5, 0.75].map((k) => k * size.w))
+          for (let y = l.rail; y < l.hand.y; y += 7) {
+            // The card hangs over the finger, and its middle says where it is (drag.ts `startDrag`).
+            const card = heldAt({ x, y, grab: { x: 0, y: y - tabGhost({ x, y }).y }, w: 88, h: 128 });
+            if (spotUnder(spots, l.hand, ground, x, middleOf(card).y, y) !== TABLE) home.push(`${size.w}x${size.h} ${name}: the finger at ${Math.round(x)},${Math.round(y)}`);
+          }
+      }
+    expect(home.slice(0, 20)).toEqual([]);
   });
 
   it("keeps the lever in the bottom right corner and the hand along the bottom, under the thumbs", () => {
@@ -409,6 +438,19 @@ describe("the line said as a fight opens, on a phone", () => {
     expect(BAR_PARTS.right).toBeGreaterThanOrEqual(245);
   });
 
+  it("leaves the bar room for why the card in the air would do nothing, whatever fittings are held", () => {
+    const longest = "What it would set alight is alight already, so played now it does nothing.";
+    const train: LayoutInput = { flatcars: 4, cars: {}, foes: [{ uid: 1, kind: "heeler", place: { at: "alongside" } }] };
+    for (const size of PHONE_SIZES)
+      for (const fittings of [0, 2, 5, 8]) {
+        const l = phoneTrainLayout(box(size), train, aspectOf);
+        const r = phoneIdleRoom(l, longest, fittings);
+        const at = `${size.w}x${size.h}, ${fittings} fittings`;
+        expect(r.y + captionNeed(r.lines, r.w, r.px), at).toBeLessThanOrEqual(l.bar.h + EPS);
+        expect(r.x + r.w, at).toBeLessThanOrEqual(size.w - BAR_PARTS.right - (r.alone ? 0 : fittings * BAR_PARTS.fitting) + EPS);
+      }
+  });
+
   // Regression (a player's run, 2026-12-22): a Rustler's plate, under the carriage he stood on, lay over the dog's head.
   it("stands a lone foe alongside with its head clear of the plate and the card of one aboard, and all of it where the ground has the room", () => {
     // His own: five carriages, the Rustler on the third.
@@ -558,6 +600,70 @@ describe("a held card's sheet and the bar", () => {
   it("leaves the money and the day whole beside a line said on the bar", () => {
     const item = (text: string): number => Math.max(TAP, 18 + 5 + textW(text.length, 16, "digits"));
     for (const [money, day] of [["20", "2/12"], ["112", "2/12"], ["112", "10/12"]] as const) expect(BAR_PARTS.left, `${money}, ${day}`).toBeGreaterThanOrEqual(12 + item(money) + 14 + item(day));
+  });
+});
+
+// Regression (by finger at 844 by 390, 2026-12-24): the details, once on, lay over the whole bar and the upper half of every
+// carriage's card for the rest of the fight and into the next: no UNDO, no deck, no map, no wiki, no settings.
+describe("what comes at Daisy, while the details are on", () => {
+  it("stands under the bar, clear of every carriage's card, plate, intent and count, at any length of the train", () => {
+    const hits = (n: number) => Array.from({ length: n }, (_, i) => ({ from: i % 2 === 0 ? "Heeler (middle)" : "Buckshot Heeler", glyph: "hit", amount: 14, blocked: i % 2 === 0 ? 5 : 0, cars: i % 2 === 0 ? [{ flatcar: 1, n: 6 }] : [], reached: 8 }));
+    // On the smallest phone the last fight's moon leaves neither ground nor sky: there it lies over one of them.
+    const full = (name: string, h: number): boolean => name.startsWith("a3_devil_moon") && h <= 340;
+    const covered: string[] = [];
+    for (const size of PHONE_SIZES)
+      for (const { name, input } of fights())
+        for (const n of [1, 3, 5]) {
+          const l = phoneTrainLayout(box(size), input, aspectOf);
+          const { rect: r } = comesPlace(l, hits(n), COMES_PHONE, phoneTaken(l))!;
+          const id = `${name}, ${n} hits, at ${size.w} by ${size.h}`;
+          expect(inside(r, size), id).toBe(true);
+          expect(r.y, id).toBeGreaterThanOrEqual(BAR_H);
+          const over = [...l.cars.map((c) => c.chip), l.hero.plate, ...l.foes.flatMap((f) => [f.plate, intentPress(f.intent)]), l.phone.gauge, ...l.phone.piles, ...leverRows(l.phone.lever)].filter((x) => meets(r, x));
+          if (over.length > (full(name, size.h) ? 1 : 0)) covered.push(`${id}: ${over.length}`);
+        }
+    expect(covered).toEqual([]);
+  });
+
+  it("is drawn there, with the bar's controls left to a finger", () => {
+    const on = (store: Parameters<typeof redraw>[0]): void => void store.send({ kind: "local", msg: { t: "details", on: true } } as never);
+    let shown = 0;
+    for (const id of scripted.filter((f) => f.id.startsWith("fight") && f.save !== null).map((f) => f.id)) {
+      const { markup } = drawnAt(id, PHONE_SIZES[0]!, "phone", "touch", on);
+      for (const table of tagsWith(markup, { "data-region": "comes" })) {
+        shown++;
+        expect(boxOf(table).y, id).toBeGreaterThanOrEqual(BAR_H);
+      }
+    }
+    expect(shown).toBeGreaterThan(0);
+  });
+});
+
+// Regressions (by finger at 844 by 390, 2026-12-24): a drag begun 7 px over a name took nothing and said nothing; and the first
+// card picked up stood 16 px out of the row, under the gauge, which lay on the upper half of its name.
+describe("a tab under a finger", () => {
+  it("takes one that comes down a little over it, and picked up it stands clear of the counts over the row", () => {
+    let up = 0;
+    for (const id of scripted.filter((f) => f.id.startsWith("fight") && f.save !== null).map((f) => f.id)) {
+      const { markup, model, box: b } = drawnAt(id, PHONE_SIZES[0]!, "phone", "touch");
+      const l = layoutOfModel(model, b, aspectOf);
+      if (l === null || !isPhoneLayout(l)) continue;
+      const row = tagsWith(markup, { "data-zone": "hand" }).map(boxOf)[0]!;
+      const cards = tagsWith(markup, { "data-hand-card": null });
+      expect(tagsWith(markup, { "data-place-of": null }).length, id).toBe(cards.length);
+      for (const tag of cards) {
+        const at = boxOf(tag), uid = attr(tag, "data-hand-card")!;
+        const takes = boxOf(tagsWith(markup, { "data-place-of": uid })[0]!);
+        expect(at.y - takes.y, `${id}, card ${uid}`).toBe(TAB_REACH);
+        if (!/ data-up[=> ]/.test(tag)) continue;
+        up++;
+        const tab = tagsWith(markup, { "data-tab": null, "data-card-uid": uid })[0]!;
+        const out = Number(/translateY\(-([\d.]+)px\)/.exec(tab)?.[1]);
+        expect(out, id).toBeGreaterThan(0);
+        expect(row.y + at.y - out, id).toBeGreaterThanOrEqual(l.phone.gauge.y + l.phone.gauge.h);
+      }
+    }
+    expect(up).toBeGreaterThan(0);
   });
 });
 
