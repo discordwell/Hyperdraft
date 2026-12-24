@@ -126,15 +126,34 @@ function InkCardGoes(props: { readonly it: Wrung; readonly face: CardFace; reado
   );
 }
 
-/** The ink's cloud and its count, "1/2", in the crook of her arms under the places its cards go to. */
-function InkCount(props: { readonly has: number; readonly takes: number; readonly asleep: boolean; readonly u: Measure; readonly stage: Rect }) {
-  const { has, takes, u, stage } = props;
+/** An ink and its price in cards: "0/3" of the one she takes now, "4" of the one after it, which is smaller, faint and dotted as whatever is not yet there. */
+function Price(props: { readonly says: string; readonly size: number; readonly later: boolean; readonly begun: boolean }) {
+  const { size, later } = props;
+  const px = (k: number): number => Math.round(size * k);
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: px(0.26), height: px(1.42), padding: `0 ${px(0.46)}px`, boxSizing: "border-box", borderRadius: size, border: `2px ${later ? "dashed" : "solid"} ${props.begun ? "var(--game-hers)" : "var(--foam, #fcfff5)"}`, background: "var(--ink)", fontSize: size, opacity: later ? 0.86 : 1 }}>
+      <Glyph name="ink" size={px(1.05)} />
+      <span style={{ display: "inline-flex", alignItems: "center", gap: px(0.2) }}>
+        {/* Whole and leaning: upright and empty it was read as a 0 before the number. */}
+        <span style={{ width: px(0.56), height: px(0.78), borderRadius: px(0.1), background: "var(--foam, #fcfff5)", rotate: "9deg" }} />
+        {props.says}
+      </span>
+    </span>
+  );
+}
+/**
+ * What this ink takes and what the next one will, in the crook of her arms under the places its cards go to. The lead,
+ * 2026-12-24, of a newcomer who took one card, then two, then three for growing power: "It is a price", "something to be
+ * FILLED, not something she has", "at a glance on turn 3 one must know what turn 4 will ask". Once she has inked, only the next one's stands there.
+ */
+function InkPrice(props: { readonly has: number; readonly takes: number; readonly next: number; readonly done: boolean; readonly asleep: boolean; readonly u: Measure; readonly stage: Rect }) {
+  const { has, takes, next, done, u, stage } = props;
   const box = slotsBox(takes, u);
   const size = Math.round(letter(u, 24, 15));
   return (
-    <span data-ink-count={`${has}/${takes}`} aria-hidden="true" className="display" style={{ position: "absolute", left: stage.x + ((box.l + box.r) / 2) * u.k, top: stage.y + (box.b - 4) * u.k, translate: "-50% 0", display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.24), height: Math.round(size * 1.42), padding: `0 ${Math.round(size * 0.46)}px`, boxSizing: "border-box", borderRadius: size, border: `2px solid ${has > 0 ? "var(--game-hers)" : "var(--foam, #fcfff5)"}`, background: "var(--ink)", color: "var(--foam, #fcfff5)", fontSize: size, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", opacity: props.asleep ? 0.55 : 1, zIndex: 5, pointerEvents: "none" }}>
-      <Glyph name="ink" size={Math.round(size * 1.05)} />
-      {has}/{takes}
+    <span {...(done ? {} : { "data-ink-count": `${has}/${takes}` })} data-ink-next={next} aria-hidden="true" className="display" style={{ position: "absolute", left: stage.x + ((box.l + box.r) / 2) * u.k, top: stage.y + (box.b - 4) * u.k, translate: "-50% 0", display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.18), color: "var(--foam, #fcfff5)", fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", opacity: props.asleep ? 0.55 : 1, zIndex: 5, pointerEvents: "none" }}>
+      {!done && <Price says={has > 0 && takes > 1 ? `${has}/${takes}` : `${takes}`} size={size} later={false} begun={has > 0} />}
+      <Price says={`${next}`} size={u.phone ? size : Math.round(size * 0.84)} later begun={false} />
     </span>
   );
 }
@@ -249,7 +268,7 @@ export function InkBeads(props: { readonly cards: readonly { readonly uid: numbe
 export function Ink(props: Props) {
   const { fall, stage, u, phone, arms, held } = props;
   const out = armsOut(fall, arms.length);
-  const { takes, done } = fall.ink;
+  const { takes, next, done } = fall.ink;
   const cards = `${numberWord(takes)} ${takes === 1 ? "card" : "cards"}`;
   const few = !done && out === 0 && arms.length === 0;
   /** An ink begun that wants more: it makes nothing yet, and says so (the lead, 2026-12-23: "the ink says its number"). */
@@ -260,7 +279,7 @@ export function Ink(props: Props) {
     sayTouch("lift", { kind: "control", id: "ink:waits" });
     callCards(fall.hand.flatMap((h) => (arms.some((c) => c.card === h.card) ? [] : [h.card])), props.pace, props.still);
   };
-  const tip = useTip({ title: "Ink", line: done ? "She has inked this turn. Her arms are up again on your next." : few ? `This ink takes ${cards}, more than you hold.` : waits ? `This ink takes ${cards}. It waits for ${numberWord(takes - arms.length)} more.` : `${termShort(TERM.ink)} This one takes ${cards}.${takes > 1 ? " Two of one colour do it twice." : ""}` }, { page: THING.term(TERM.ink), ...(waits ? { acts: true } : {}) });
+  const tip = useTip({ title: "Ink", line: done ? `She has inked this turn. Her next ink takes ${cards}.` : few ? `This ink takes ${cards}, more than you hold.` : waits ? `This ink takes ${cards} and waits for ${numberWord(takes - arms.length)} more. Two of one colour do it twice.` : `${termShort(TERM.ink)} This one takes ${cards}, the next ${numberWord(next)}.` }, { page: THING.term(TERM.ink), ...(waits ? { acts: true } : {}) });
   const given = arms.map((c): Given => {
     const own = fall.hand.find((h) => h.card === c.card)?.clouds ?? [];
     return { card: c.card, wild: own.length === 0, picked: c.colour ?? null, as: own.length > 0 ? own : c.colour === undefined ? COLOURS : [c.colour] };
@@ -385,8 +404,7 @@ export function Ink(props: Props) {
         {/* All of her: her arms and what they hold up, and her body, where a card is let go too. Regression (a stranger, 2026-12-23): pointed at herself she said nothing of ink. */}
         {[armsRect(u, takes), bodyRect(u)].map((r, i) => <span key={i} style={at(scaled(u, stage, r))} />)}
       </div>}
-      {/* How many cards it has of how many it takes, once that is more than one: before anything is given too. */}
-      {props.planning && !done && takes > 1 && <InkCount has={has} takes={takes} asleep={few} u={u} stage={stage} />}
+      {props.planning && <InkPrice has={has} takes={takes} next={done ? takes : next} done={done} asleep={few} u={u} stage={stage} />}
       {/* A card in her arm costs nothing and joins nobody: its price and its numbers lay there under what it does in the ink, "2" and "3/4" side by side. */}
       {arms.length > 0 && <style>{`[data-in-arm] :is([data-cost], [data-body], [data-pearls]) { display: none !important; }`}</style>}
       {props.planning && arms.map((c, i) => {
