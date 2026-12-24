@@ -718,7 +718,7 @@ export const HOW_SYMBOL: { readonly [H in HowDone]: SymbolName } = { fist: "fist
 const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", bought: "coin", slow: "spend", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover", habit: "deck", boxed: "deck" };
 
 /** The number beside it where that is no gain (`+n`): what you may spend next turn, what somebody else is hit for, one card burned, a thing carried out, a card of yours taken. */
-export const mechNumber = (ev: string, n: number): string | null => (ev === "slow" ? "1" : ev === "hatchet" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : ev === "carry" || mechHarms(ev) ? `\u2212${n}` : `+${n}`);
+export const mechNumber = (ev: string, n: number): string | null => (ev === "slow" ? "1" : ev === "hatchet" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : ev === "carry" || mechHarms(ev) ? (n === 0 ? "0" : `\u2212${n}`) : `+${n}`);
 
 /** What of it takes a card of yours, so its sign is red. */
 export const mechHarms = (ev: string): boolean => ev === "habit" || ev === "boxed";

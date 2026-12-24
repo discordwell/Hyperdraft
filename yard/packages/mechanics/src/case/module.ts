@@ -262,6 +262,7 @@ export const caseModule: Mechanic = {
   enemyOp: {
     apply: hear,
     text: (ev, n) => heardBy(ev)?.text(n) ?? ev,
+    now: (es, s, ev, n) => ruleOf(es)?.hears?.[ev]?.now?.(es, s, n) ?? n,
   },
   // What is owed grows with nothing of the module's own; an amount owed per a count of core's is read from the card.
   scales: () => [],
