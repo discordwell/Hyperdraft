@@ -578,10 +578,10 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     else mouth.copy(figure.group.position).add({x:-.5*figure.group.scale.x,y:.1*figure.group.scale.y,z:0});
     return [mouth.x,mouth.y];
   }
-  /** The end of what the figure standing as `id` strikes with, while it swings that, else its gun's mouth. */
+  /** The end of what the figure standing as `id` strikes with, while it swings that, else its gun's mouth; with neither it comes out of its chest. */
   function handOf(id:string): readonly [x:number,y:number]|null {
-    const end = cast.get(id)?.tip?.(new THREE.Vector3()) ?? null;
-    return end === null ? mouthOf(id) : [end.x,end.y];
+    const figure = cast.get(id), end = figure?.tip?.(new THREE.Vector3()) ?? null;
+    return end !== null ? [end.x,end.y] : figure?.muzzle ? mouthOf(id) : chestOf(id);
   }
   function chestOf(id:string): readonly [x:number,y:number]|null {
     const figure = cast.get(id);

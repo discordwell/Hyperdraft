@@ -1,5 +1,5 @@
 // The kerb of a fight (docs/yard/only-skating/frame.md, section 1), under the street she skates: the line runs on its iron
-// (line.tsx, laid over it by the fight), with the act before it and her parts after; on the stone her half reads as on
+// (line.tsx, laid over it by the fight), with her parts after; on the stone her half reads as on
 // every other page (kerb-bar.tsx), and theirs holds each foe's health under his feet (`StonePlate`). What stands on her
 // alone comes here and nowhere else: her Block and the marks on her, under her plasters.
 //
@@ -14,7 +14,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { BLOCK_TIP, Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { BlockShield, Shield, StatusRow, valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { ActPlace, blessingsByGod, placeNow, useBarStands } from "./bar.tsx";
+import { blessingsByGod, useBarStands } from "./bar.tsx";
 import { BehindItem } from "./grid.tsx";
 import { KerbRow, Owed, Owns, PartsRow, ROW, kerbSizes, owedW, room, type Sizes } from "./kerb-bar.tsx";
 import { KerbStone, Plasters, STENCIL } from "./kerb.tsx";
@@ -98,7 +98,6 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
   const { o, l, plate } = props, W = props.box.size.w, m = props.model, { iron, y } = l.kerb;
   const phone = useForm() === "phone", stone = phone ? PHONE.tap : Math.round((STONE * l.u) / unitOf({ form: "desk", size: { w: W, h: FULL } })), of = hersIn(l.hero.plate.w - (phone ? 0 : 14), stone, o.gods, phone, marginOf(W, phone)), { s, form } = of;
   const after = l.line.x + l.line.w + (phone ? 4 : 14), wide = W - after - s.edge - props.said;
-  const named = l.line.x > 100;
   // Her parts lie closer over each other where what she owes stands on the iron before them.
   const owes = form === "row" ? 0 : owedW(o.gods, wide) + (phone ? 0 : 10);
   const from = s.edge + 0.84 * s.hp + s.gap, row = phone ? { left: from + s.wide + SHIELD + 2 * s.gap, top: 0, height: stone } : { left: from + s.wide, top: 0.03 * stone, height: 0.62 * stone };
@@ -106,7 +105,6 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
     <div data-region="kerb" style={{ position: "absolute", left: 0, top: y, width: W, height: iron + l.kerb.stone }}>
       <KerbStone iron={iron} stone={l.kerb.stone} fight={{ joints: l.kerb.joints, u: l.u }} />
       <div data-goes="all-out" style={{ display: "contents" }}>
-      {named && <ActPlace act={o.run.act} place={placeNow(o)} style={{ position: "absolute", left: s.edge, top: 0, height: iron, justifyContent: "center" }} />}
       <div style={{ position: "absolute", left: after, width: W - after - s.edge, top: 0, height: iron, display: "flex", alignItems: "center", gap: phone ? 0 : 10 }}>
         {props.signs}
         <span style={{ flex: 1 }} />

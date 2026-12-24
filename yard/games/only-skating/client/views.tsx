@@ -548,7 +548,7 @@ export function WheelsAtTheCart(props: { readonly shop: ShopRead | null; readonl
     const was = had.current;
     had.current = { bought, dear };
     if (bought > was.bought) says("glad");
-    else if (dear !== was.dear) says("worried", dear);
+    else if (dear !== was.dear) says("worried", dear ? null : undefined);
   }, [bought, dear, says]);
   return props.tall < 80 ? null : <WheelsStands page="shop" tall={props.tall} mood={mood} {...(props.style === undefined ? {} : { style: props.style })} />;
 }
