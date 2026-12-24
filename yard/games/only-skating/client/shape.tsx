@@ -33,7 +33,7 @@ import type { Action, CardFaceView, EndTurnPlan, GameEvent, GameState, HubView, 
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
 import type { Lit } from "./stopped.tsx";
 import type { PartPop } from "./pops.tsx";
-import type { ActMarks, BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, HitCards, Kind, LandPrice, Landing, LineView, RunTally, SpotMark, SpotPay, SpotShape, SpotSign } from "../mechanics/types.ts";
+import type { ActMarks, BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, HitCards, Kind, LandPrice, Landing, LineView, RunTally, SpotArrival, SpotMark, SpotPay, SpotShape, SpotSign } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { Bill } from "./bill.ts";
@@ -135,6 +135,8 @@ export type End = {
   readonly collects?: { readonly n: number; readonly blow: Blow | null };
   /** A landing the Receiver answers with her cards: how many of those she lands hit her, and how many still in her hand (`LandPrice.cards`). */
   readonly cards?: HitCards;
+  /** A landing that lets in who stands next, where they do something as they come (`LandPrice.arrives`). */
+  readonly arrives?: SpotArrival;
   /** A landing: it is on Velvet at 1, and what is in her comes out (`LandPrice.brings`). */
   readonly brings: boolean;
   /** The step ends the fight with nobody of theirs left. */

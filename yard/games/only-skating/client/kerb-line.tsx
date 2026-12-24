@@ -28,7 +28,7 @@ import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { staleLine } from "../mechanics/line/stale.ts";
 import { numberWord } from "../mechanics/line/words.ts";
-import type { Bar, SpotMark, Symbols } from "../mechanics/types.ts";
+import type { Bar, Symbols } from "../mechanics/types.ts";
 import { PicturePlus } from "./card-plus.tsx";
 import { useThing } from "./cost.tsx";
 import { lineInTheAir } from "./hand-moves.tsx";
@@ -38,8 +38,7 @@ import { Taking, UNSURE, WORSE_ON_PAPER } from "./num.tsx";
 import { GOES_UP, ON_HEAD, hopped, onItsHead } from "./on-head.ts";
 import { PACE, pageRate } from "./pace.ts";
 import { cardMiddle } from "./middles.ts";
-import { markGlyph } from "./place-marks.ts";
-import type { FightLayout, Kind, LineTurn, LineView } from "./shape.tsx";
+import type { FightLayout, GlyphName, Kind, LineTurn, LineView } from "./shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph } from "./shape.tsx";
 import { FRAMED_EDGE } from "./skin.tsx";
 import { ClosingHit, figure, partsSaid, whole, wholeFigure } from "./sum.tsx";
@@ -95,8 +94,8 @@ export type LineChip = {
   readonly had?: number;
   /** It adds the next closing-in hit to the multiplier: that hit, and how many times over. */
   readonly closes?: { readonly n: number; readonly by: number };
-  /** What the line as it stands costs her of it for good, were it landed. */
-  readonly loses?: { readonly mark: SpotMark; readonly says: string };
+  /** What the line as it stands costs her of it, were it landed. */
+  readonly loses?: { readonly glyph: GlyphName; readonly n?: string | undefined; readonly says: string };
 };
 
 /** The card that would go on the line next: `open` while it is in her hand or on its way, so its place stands empty at the line's end. */
@@ -234,9 +233,9 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number }
       {t.had !== undefined && t.loses === undefined && <span data-had={t.had} style={{ position: "absolute", top: 1, left: 1, padding: "0 3px", borderRadius: 2, background: "var(--ink)", color: "var(--game-bone)", fontSize: 15, textDecoration: "line-through", textDecorationColor: "var(--hot)", textDecorationThickness: 2 }}>+{figure(t.had)}</span>}
       {t.closes !== undefined && t.loses === undefined && <span style={{ position: "absolute", top: 1, right: CARD.w - room + 1 }}><ClosingHit n={t.closes.n} by={t.closes.by} h={17} /></span>}
       {t.loses !== undefined && (
-        <span data-loses={t.loses.mark.does} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: asText(13) }}>
-          <Glyph name={markGlyph(t.loses.mark)} size={13} />
-          {t.loses.mark.n}
+        <span data-loses={t.loses.glyph} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: asText(13) }}>
+          <Glyph name={t.loses.glyph} size={13} />
+          {t.loses.n}
         </span>
       )}
     </span>
