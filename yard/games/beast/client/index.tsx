@@ -144,6 +144,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // Its first fight comes in as every later one does (2026-12-24: that was the lesson's end, which no longer lies before it).
   comesIn: true,
   engine,
+  // "Why did I lose?" (packages/lookback): the workers it is worked out in, made when a player presses it.
+  lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   skin: skins,
   art,
   glyphs,

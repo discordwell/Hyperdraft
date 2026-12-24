@@ -728,7 +728,9 @@ export const engine: Engine<Shape> = {
     if (KELDS_BENCH.has(previous)) benchBehind(inner);
     stoodCarried(inner);
     const moved = { ...inner, contentHash: current };
-    return playsOn(g, moved) ? { inner: moved, row: state.row } : null;
+    // Who felled her goes with a lost run's ending. Regression (2026-12-24): left behind, the ending after an update named her
+    // fight in the foe's place, and "Why did I lose?" was gone from it, for the fight kept no longer led to that state.
+    return playsOn(g, moved) ? { inner: moved, row: state.row, ...(state.took === undefined ? {} : { took: state.took }) } : null;
   },
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), row: [] }),
   variantOf: (s) => s.inner.run.tuning ?? null,
