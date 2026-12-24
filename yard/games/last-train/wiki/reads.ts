@@ -309,6 +309,7 @@ const FOE_TERMS: Readonly<Record<FoeWord, Says>> = {
   ash: makes(T.cinder),
   cast: reads(T.train),
   copies: reads(T.train),
+  serve: { reads: [T.train, T.highball] },
   bet: reads(T.highball),
 };
 

@@ -11,13 +11,22 @@ import { FORCE_PAUSE, hitPause } from "../../../../packages/shell/src/stage/weig
 import { STRENGTH } from "../../content/foes.ts";
 import { aspectOf, stage } from "../art.tsx";
 import { wheelsOf } from "../reach.ts";
+import type { Track } from "./falls.ts";
+import { valueAt } from "./falls.ts";
 import type { Marks } from "./marks.ts";
 import { out, over, thud } from "./marks.ts";
-import { gaitOf } from "./ride.ts";
+import { gaitOf, onBack } from "./ride.ts";
 
 const DEG = Math.PI / 180;
 /** The spring up: so long before its drawing changes and so long after, so high, and so far over. */
 const UP = { before: 90, after: 150, high: 0.16, turn: 15 * DEG } as const;
+/** One painted on its back rolls over as it goes up, out of that picture upside down, and comes down on its feet: ms from when its drawing changes, how high that is, and how high up it goes, by its height. */
+const ROLLS: { readonly tall: Track; readonly high: Track; readonly before: number; readonly after: number } = {
+  before: 115,
+  after: 230,
+  tall: [[-115, 1], [0, -0.6], [0, 0.82], [100, 1.04, "out"], [140, 0.9, "in"], [230, 1, "out"]],
+  high: [[-115, 0], [0, 0.2, "out"], [115, 0, "in"]],
+};
 /** A machine's fall back on its rail: so far tipped, down in so long, and up again twice, each so long and so much of it. */
 const ROCKS = { turn: 4 * DEG, drops: 90, back: [{ ms: 130, share: 0.4 }, { ms: 90, share: 0.15 }] } as const;
 /** The rearing: up, and down again as the stamp of the status lands (stage/timing.ts `STAMP`), so high and so far back; not before he is this near his place, a share of his height. */
@@ -124,6 +133,8 @@ export class Bearing {
     let { dy, turn } = base;
     const back = f.faces === "left" ? 1 : -1;
     const rolls = gaitOf(f.art) === "wheels";
+    const lies = onBack(f.art);
+    let tall = 1;
     /** Tipped back on its hind wheels, `by` radians: they stay on the rail. */
     const tips = (by: number): void => {
       turn += back * by;
@@ -135,6 +146,11 @@ export class Bearing {
       const tipped = t < up ? (painted(f.art) ? 0 : 1) : rocks(t - up);
       if (tipped === null) this.ups.delete(f.id);
       else tips(ROCKS.turn * tipped);
+    } else if (up !== undefined && lies !== null) {
+      tall = valueAt(ROLLS.tall, t - up);
+      // Over about the middle of its body, and then on its feet.
+      dy -= f.height * (valueAt(ROLLS.high, t - up) + (t < up ? lies * (1 - tall) : 0));
+      if (t > up + ROLLS.after) this.ups.delete(f.id);
     } else if (up !== undefined) {
       const u = t < up ? over(t, up - UP.before, UP.before) : 1 - over(t, up, UP.after);
       // Up off its back to the height of its spring as the drawing changes, and down onto its feet out of it.
@@ -160,7 +176,7 @@ export class Bearing {
     const goes = railed ? 0 : this.goesRound(f, foes);
     this.round.set(f.id, goes);
     dy += goes;
-    return { ...base, dy, turn };
+    return { ...base, dy, turn, ...(tall === 1 ? {} : { tall }) };
   }
 
   /** Px down (up: less than 0) it goes round another whose place it is passing. */

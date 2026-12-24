@@ -185,7 +185,8 @@ describe("a bet settled, played", () => {
     }
   });
 
-  it("her last: she says what she says to its end, by a bet she can't pay or by a carriage, and then she falls", () => {
+  // Regression (a stranger's film, 2026-12-24): she hung there for 2 s, her hat and her cards in the air, until her line had been read.
+  it("her last: she says what she says and goes down under it, within a second of the blow, by a bet she can't pay or by a carriage", () => {
     // `left`: the health she has once `dealt` was dealt her.
     const at1 = (cars: number, dealt: number, left: number): LtState => ({ inner: edit(river(cars).inner, (es, t) => {
       es.enc.enemies[0]!.hp = left;
@@ -196,9 +197,9 @@ describe("a bet settled, played", () => {
       // 2026-12-24: her last line, as given.
       expect(told).toEqual(["I'm broke.", "defeated"]);
       const falls = beats.find(({ b }) => b.beat === "defeat")!;
-      const says = beats.filter(({ at: when, b }) => when < falls.at && b.beat === "hold").at(-1)!;
-      expect(falls.at - says.at).toBeGreaterThanOrEqual((says.b as { readonly ms: number }).ms);
-      expect((says.b as { readonly ms: number }).ms).toBeGreaterThan(1200);
+      const blow = beats.filter(({ at: when, b }) => when < falls.at && b.beat === "hit" && b.who === HER).at(-1)!;
+      expect(falls.at - blow.at).toBeGreaterThan(400);
+      expect(falls.at - blow.at).toBeLessThan(1000);
     }
     expect(HP).toBeGreaterThan(BET);
   });

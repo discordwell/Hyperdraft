@@ -148,8 +148,7 @@ export function PickPage(props: Props) {
         words={PICKS[page.why]}
         price={page.price > 0 ? <Gold n={page.price} /> : null}
         onBack={() => props.send(legal.has("back") ? { kind: "act", key: key("back") } : { kind: "undo" })}
-        cards={obs.deck.map((c) => ({ uid: uidOf(c.uid), copy: `${c.id}+${c.level}`, face: faceOf(c.id, c.level, uidOf(c.uid)), key: page.cards.includes(c.uid) ? key(`pick:${c.uid}`) : null, why: page.why === "upgrade" ? "It gets no better." : null }))}
-        draw={({ face }, at) => <Card face={at.large && page.why === "upgrade" ? { ...faceOf(face.id!, face.tier! + 1, face.uid), was: face } : face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} tips pick kindWord={false} />}
+        cards={obs.deck.map((c) => ({ uid: uidOf(c.uid), face: faceOf(c.id, c.level, uidOf(c.uid)), ...(page.cards.includes(c.uid) ? { key: key(`pick:${c.uid}`), ...(page.why === "upgrade" ? { becomes: faceOf(c.id, c.level + 1, uidOf(c.uid)) } : {}) } : { key: null, why: page.why === "upgrade" ? "It gets no better." : null }) }))}
       />
     </>
   );

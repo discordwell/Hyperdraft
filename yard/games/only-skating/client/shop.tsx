@@ -24,7 +24,7 @@ import { ROUND } from "./slip.tsx";
 import { BARE, LETTER, LookAt, PartPicture, WithCloser } from "./closer.tsx";
 import { Deed, DeedSign } from "./cost.tsx";
 import { CardList } from "./card-list.tsx";
-import { Nuts } from "./kerb.tsx";
+import { Coins } from "./kerb.tsx";
 import { OnTail, Tail } from "./way-on.tsx";
 import { ThingPicture } from "./placed.tsx";
 import { FitStrip, fitsOf } from "./fit.tsx";
@@ -103,12 +103,12 @@ export function Sold(props: { readonly style: CSSProperties }) {
 /** What a card thrown away costs where no shop asks it (Dumpster Key). */
 export const Costs = (props: { readonly n: number }) => (
   <span role="img" aria-label={`${props.n} coin`}>
-    <Nuts n={props.n} f={useForm() === "phone" ? 22 : 26} />
+    <Coins n={props.n} f={useForm() === "phone" ? 22 : 26} />
   </span>
 );
 
 /** The same on the tail that pays it. */
-export const OnTailCosts = (props: { readonly n: number; readonly full?: number | undefined }) => <Nuts n={props.n} full={props.full} f={useForm() === "phone" ? 24 : 46} />;
+export const OnTailCosts = (props: { readonly n: number; readonly full?: number | undefined }) => <Coins n={props.n} full={props.full} f={useForm() === "phone" ? 24 : 46} />;
 
 /** What a thing costs; where it can be bought now, the claim the engine's step holds it to. */
 export function Price(props: { readonly n: number; readonly on: ActionKey | null; readonly full?: number | undefined; readonly f?: number }) {
@@ -117,7 +117,7 @@ export function Price(props: { readonly n: number; readonly on: ActionKey | null
   const tip = useTip({ title: `${props.n} coin`, line: `${priceLine(props.on !== null)}${half}` }, { focusable: false, page: `t:${TERM.coin}` });
   return (
     <span {...tip} {...claim} role="img" aria-disabled={props.on === null} aria-label={`${props.n} coin`} style={{ display: "inline-flex", textShadow: `0 ${u(2)} ${u(4)} var(--game-ink)` }}>
-      <Nuts n={props.n} full={props.full} f={props.f ?? (phone ? 20 : 30)} />
+      <Coins n={props.n} full={props.full} f={props.f ?? (phone ? 20 : 30)} />
     </span>
   );
 }
@@ -176,7 +176,7 @@ export function TakeOutTile(props: { readonly takeOut: ShopRead["takeOut"]; read
     <UiButton control={TAKE_OUT.open} tip={tip} disabled={!can} attrs={{ ...whyNot(can ? null : t.short), ...(can ? {} : { "data-dear": "" }) }} onClick={props.onOpen} style={{ ...BARE, position: "relative", width: u(z.w), minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", opacity: 1 }}>
       <span aria-hidden="true" style={{ height: u(z.px), display: "flex", alignItems: "flex-end" }}><ThingPicture art="thing/hide_remove" px={Math.round(z.px * k)} /></span>
       <Deed h={z.sign} style={{ marginTop: u(-z.sign * 0.9) }}><DeedSign name="deck" />−1</Deed>
-      <span {...claim} role="img" aria-label={`${t.price} coin`} style={{ marginTop: u(3), display: "inline-flex", textShadow: `0 ${u(2)} ${u(4)} var(--game-ink)` }}><Nuts n={t.price} f={z.w < 100 ? 20 : 30} /></span>
+      <span {...claim} role="img" aria-label={`${t.price} coin`} style={{ marginTop: u(3), display: "inline-flex", textShadow: `0 ${u(2)} ${u(4)} var(--game-ink)` }}><Coins n={t.price} f={z.w < 100 ? 20 : 30} /></span>
     </UiButton>
   );
 }

@@ -1,28 +1,28 @@
 // The parts of the wiki's frame that decide something: where a name and an answer stand, what a foe's next turns are, what is
 // lit on a page and as what, and where the page itself stands meanwhile.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardEntry, Entries, FightRow, FoeEntry, TurnSign } from "../../wiki/src/entries.ts";
 import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
+import { ON_PAPER } from "../../wiki/src/plan/look.ts";
 import { few, listWide, unsaid } from "../src/wiki/frame/bits.tsx";
 import { resultsOf } from "../src/wiki/frame/Found.tsx";
 import { apartIn, madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
 import { besides, fewTurns, nowSaid, sheetAt } from "../src/wiki/frame/Peek.tsx";
-import { costOf } from "../src/wiki/frame/pages/cards.tsx";
+import { costOf, pageWide } from "../src/wiki/frame/pages/cards.tsx";
 import { unstopped } from "../src/wiki/frame/pages/foes.tsx";
 import { namedAs, namesAt, readingOrder, tagOf } from "../src/wiki/frame/Table.tsx";
 import { ENTRIES } from "../src/wiki/entries.ts";
 import type { LitThing } from "../src/wiki/lit.ts";
 import { cardsIn, moreLit, standsAt, standsIn, together } from "../src/wiki/lit.ts";
 import { readOn } from "../src/wiki/lit-read.ts";
+import { reading } from "../src/wiki/frame/state.ts";
 import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
 import { ROOM, holeOf, stoodBack, wikiForm } from "../src/wiki/room.ts";
 import type { WikiState } from "../src/wiki/store.ts";
 import { planSheet } from "../src/wiki/Planned.tsx";
-import { WikiFrameView } from "../src/wiki/frame/Frame.tsx";
+import { WikiFrameView, stepAmong } from "../src/wiki/frame/Frame.tsx";
 import { BoxContext } from "../src/app/box.ts";
 import type { CardFace, WikiFrame } from "../src/game.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -30,6 +30,16 @@ import { boxAt, render, tagsWith, testStore } from "./helpers.ts";
 
 const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 const meets = (a: { x: number; y: number; w: number; h: number }, b: typeof a): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+describe("a card on the page", () => {
+  // Regression (2026-12-24): Delve! deals its cards at tier 1, and the wiki showed the hand as if each card were raised once.
+  it("is read with the face it has there, in a game that counts its tiers from 1 too", () => {
+    const from = (first: number) => [0, 1, 2, 3].map((n) => ({ tier: first + n }));
+    expect([1, 2, 4].map((tier) => stepAmong(from(1), { upgraded: false, tier }))).toEqual([0, 1, 3]);
+    expect([0, 1].map((tier) => stepAmong(from(0), { upgraded: tier > 0, tier }))).toEqual([0, 1]);
+    expect([false, true].map((upgraded) => stepAmong([{}, {}], { upgraded }))).toEqual([0, 1]);
+  });
+});
 
 describe("the names on the lit page", () => {
   const room = { w: 1400, h: 800 };
@@ -123,6 +133,17 @@ describe("an answer beside a thing", () => {
     expect(besides(box(400, 700, 60, 24), size, room)).toEqual({ x: 280, y: 448 });
   });
 
+  // Regression (Only Skating on a phone, 2026-12-24): a foe's answer lay under the deck, the map and the wiki's own sign, and "12 health" could not be read.
+  it("keeps clear of the signs in the corner, and stands beside a small thing it has no room over or under", () => {
+    const phone = { w: 844, h: 390 }, corner = { w: 196, h: 40 }, tall = { w: 340, h: 370 };
+    for (const near of [box(487, 95, 90, 36), box(673, 95, 90, 36), box(647, 232, 145, 38), box(600, 80, 130, 150), box(700, 300, 40, 40)]) {
+      const at = { ...besides(near, tall, phone, corner), ...tall };
+      expect([at.x + at.w <= phone.w - corner.w || at.y >= corner.h, meets(at, near), at.x >= 0]).toEqual([true, false, true]);
+    }
+    expect(besides(box(660, 60, 60, 24), { w: 200, h: 90 }, phone, corner)).toEqual({ x: 590, y: 96 });
+    expect(besides(box(700, 6, 60, 60), { w: 200, h: 300 }, phone, corner)).toEqual({ x: 630, y: 78 });
+  });
+
   it("says what the page says of a thing now, where the wiki's own words do not, and never how it is pressed", () => {
     const thing = (says: string) => ({ to: "t:x", kind: "thing" as const, parts: [], title: "", wears: "", says });
     expect(nowSaid(thing("It burns off next turn.\nDrag it onto a carriage."), "Fire burns.")).toBe("It burns off next turn.");
@@ -183,6 +204,14 @@ describe("the next turns of a foe", () => {
     expect(numbers(fewTurns(w, foe, false, null, null))).toEqual([5, 6, 7, 8]);
     const hard = fewTurns(w, foe, true, null, null);
     expect([hard.now, numbers(hard)]).toEqual([false, [10, 12, 14, 16]]);
+  });
+  // Harrow's Goon: its page told one turn, and what he does from the second on was left out.
+  it("end with the moves it makes one of, as the luck falls, once no turn is sure any more", () => {
+    const some = [{ name: "Punch", signs: [sign("hit", 9)] }, { name: "Grab", signs: [sign("hit", 4)] }];
+    const luck = madeOf({ ...w.e, fights: [{ ...w.e.fights[0]!, rows: [{ foe: "a", regular: { turns: [{ signs: [sign("wait", 0)] }], then: { line: "", moves: some } } }] }] } as unknown as Entries);
+    expect(fewTurns(luck, foe, false, null, null).any).toEqual(some);
+    expect(fewTurns(luck, foe, false, { id: "one", turn: 3 }, [sign("hit", 9)])).toMatchObject({ now: true, any: some });
+    expect(fewTurns(w, foe, false, { id: "one", turn: 2 }, [sign("guard", 4)]).any).toEqual([]);
   });
 });
 
@@ -279,12 +308,9 @@ describe("the page under the wiki", () => {
 describe("the page a run is planned on, inside the wiki", () => {
   // Regression (2026-12-24, one game's lead): it took the wiki's ground alone, and pale letters stood on pale paper.
   it("takes every colour of its letters and grounds from the wiki", () => {
-    const look = readFileSync(join(import.meta.dirname, "../../wiki/src/plan/look.ts"), "utf8");
-    const colours = [...new Set([.../:root \{([^}]*)\}/.exec(look)![1]!.matchAll(/--pl-(\w+): #/g)].map((m) => m[1]!))];
-    expect(colours).toContain("paper");
     const given = [...planSheet((name) => `<${name}>`).matchAll(/--pl-(\w+): <([\w-]+)>;/g)].map((m) => [m[1]!, m[2]!] as const);
     // The mark under a word has dark letters of its own on every ground.
-    expect(given.map(([of]) => of).sort()).toEqual(colours.filter((c) => c !== "mark").sort());
+    expect(given.map(([of]) => of).sort()).toEqual(Object.keys(ON_PAPER).filter((c) => c !== "mark").sort());
     expect(Object.fromEntries(given)).toMatchObject({ paper: "leaf", ink: "ink" });
   });
 });
@@ -322,6 +348,17 @@ describe("a list of the wiki's", () => {
     }
     expect(listWide(316, 168, false)).toBeGreaterThan(168);
     expect(listWide(2000, 168, false)).toBeLessThanOrEqual(168 * 1.25);
+  });
+});
+
+describe("a card's own page on a phone", () => {
+  // Regression (Delve!'s, 2026-12-24): beside a card's four faces its words had a column of 40 px.
+  it("has its faces side by side where they can be read, and is never wider than the page", () => {
+    for (const leaf of [517, 694]) {
+      const wide = pageWide(leaf, "phone", 4), inRow = Math.floor((leaf + 36) / (wide + 36));
+      expect([leaf, wide >= 140, inRow >= 3, inRow * wide + (inRow - 1) * 36 <= leaf]).toEqual([leaf, true, true, true]);
+    }
+    expect(pageWide(694, "phone", 4)).toBe(146);
   });
 });
 
@@ -400,6 +437,41 @@ describe("what a game draws in the wiki itself", () => {
     expect(tagsWith(m, { "data-own-card": "Brace" }).length).toBeGreaterThan(0);
     expect(tagsWith(m, { "data-own-pic": "r:cup" }).length).toBeGreaterThan(0);
     expect(m).not.toContain('data-art="relic/cup"');
+  });
+
+  // Regression (the Starving Wolf's page, 2026-12-24): the row of a foe that picks its moves was empty, and "If you stop none
+  // of it" counted the other foe alone.
+  it("shows what a foe picks its moves from once, in its row where that has room and else under the table, and counts it", () => {
+    const hits = (n: number) => ({ name: "Bite", signs: [{ sign: "hit", n: String(n), say: `Hits you for ${n}.` }], takes: n });
+    const foe = (id: string, name: string) => ({ id, name, act: 1, role: "plain", health: { regular: "20" }, rule: "It hits.", fights: ["den"] });
+    const then = { line: "One of these, as the luck falls.", moves: [{ ...hits(10), chance: 0.5 }, { ...hits(12), chance: 0.5 }] };
+    const table = (bear: readonly unknown[]) => {
+      const wolf = { foe: "wolf", regular: { turns: [], then } };
+      const fights = [{ id: "den", name: "The Den", act: 1, kind: "plain", rows: [{ foe: "bear", regular: { turns: bear } }, wolf] }];
+      const m = drawn({}, { ...entries, foes: [foe("bear", "Bear"), foe("wolf", "Wolf")], fights } as unknown as Entries, "e:wolf");
+      return { told: m.split("as the luck falls").length - 1, under: m.includes('class="wk-then"'), sum: /class="wk-tsum">(.*?)<\/div>/.exec(m)?.[1]!.match(/\d+ to \d+/g) ?? [] };
+    };
+    expect(table([hits(7), hits(6), hits(5)])).toEqual({ told: 1, under: false, sum: ["17 to 19", "16 to 18", "15 to 17"] });
+    expect(table([hits(7), hits(6)])).toEqual({ told: 1, under: true, sum: ["17 to 19", "16 to 18"] });
+  });
+
+  // Regression (Fieldstone's page, 2026-12-24): the sum of turn 1 counted a foe that comes in once nobody else is standing.
+  it("adds up only who is there: nobody that something else brings, and on Regular nobody that only Hard has", () => {
+    const bite = (n: number) => ({ name: "Bite", signs: [{ sign: "hit", n: String(n), say: `Hits you for ${n}.` }], takes: n });
+    const foe = (id: string, name: string) => ({ id, name, act: 1, role: "plain", health: { regular: "20" }, rule: "It hits.", fights: ["den"] });
+    const rows = [
+      { foe: "bear", regular: { turns: [bite(7), bite(6)] } },
+      { foe: "wolf", when: "Once nobody else is standing", regular: { turns: [bite(20), bite(20)] } },
+      { foe: "crow", when: "Only on Hard", from: 2, regular: { turns: [bite(3)] } },
+    ];
+    const den = { ...entries, foes: [foe("bear", "Bear"), foe("wolf", "Wolf"), foe("crow", "Crow")], fights: [{ id: "den", name: "The Den", act: 1, kind: "plain", rows }] } as unknown as Entries;
+    const sum = (hard: boolean) => {
+      reading.set({ hard });
+      return /class="wk-tsum">(.*?)<\/div>/.exec(drawn({}, den, "e:bear"))?.[1]!.match(/\d+/g);
+    };
+    expect(sum(false)).toEqual(["7", "6"]);
+    expect(sum(true)).toEqual(["7", "9"]);
+    reading.set({ hard: null });
   });
 
   it("is what stands for a section on the shelf, by the section's name: a picture as it is, where a card is the first of a pile", () => {

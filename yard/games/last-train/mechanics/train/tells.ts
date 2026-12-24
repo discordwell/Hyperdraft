@@ -44,6 +44,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  *   `bursts`: a foe bursts in place of its move (`n` the health, which the chassis's line says).
  * - `casts`: a foe casts copies of so many carriages (`n`), and then `cast` for each of them, which is the screen's mark.
  *   `gives`: what a copy adds to the hit that comes next (`n`). `melts`: one is gone with its carriage.
+ * - `beside`: so many of her front places are beside the foe's train from now on (`n`).
  * - `betMet`, `betMissed`: a foe's bet (`n`) is settled; what it costs either side is the chassis's next line. `newGame`: at
  *   half her health she bets on Block instead (`n` what she bets).
  * - `standsUp`: her health would have reached 0 and is `n`. `answered`: Mabel answers for Daisy, and the Devil's pull takes
@@ -138,6 +139,7 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   cast: () => "",
   gives: (ev, _w, card) => `The copy of ${named(ev, card) ? card : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} adds ${ev.n} damage to its next hit.`,
   melts: (ev, _w, card) => `The copy of ${named(ev, card) ? card : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} goes with it.`,
+  beside: (ev) => `Your front ${ev.n === 1 ? "carriage is" : `${ev.n} carriages are`} beside him now.`,
   betMet: (ev) => `You met her bet of ${ev.n}.`,
   betMissed: (ev) => `You didn't meet her bet of ${ev.n}.`,
   newGame: (ev) => `She calls her bet off, and bets ${ev.n} on your Block instead.`,

@@ -277,14 +277,12 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   relic: { svg: miniature(bundle()), title: "Keepsake" },
   // The act's boss at the foot of its map (A1 r2, 2026-12-12, LN162): a crown cut square, in rose, on a block of stone.
   boss: { svg: block(3, 15.6, 18, 6.6, INK.stone) + inked("M3.6 14.4V4.8L8.4 9.6L12 2.4L15.6 9.6L20.4 4.8V14.4Z", INK.rose) + flat(10.8, 9.6, 2.4, 2.4, INK.gold), title: "Boss" },
-  // ---- G2 (the look unit, 2026-12-12): the depth, the statistics, a hint, the house, the kit, a peek ----
+  // ---- G2 (the look unit, 2026-12-12): the depth, the statistics, the house, the kit, a peek ----
   // The depth: the run's layer cut open, turf over violet soil over blue stone (`RUN.open`), with Wren's mustard pennant
   // at the band she has dug to.
   depth: { svg: block(9, 1.8, 12.6, 5.4, INK.turf) + block(9, 7.2, 12.6, 6.6, RUN.open[0]) + block(9, 13.8, 12.6, 8.4, RUN.open[1]) + inked("M1.2 14.4H5.4L8.4 17.4L5.4 20.4H1.2Z", INK.work), title: "Depth" },
   // The run's counts: a slate with a gate of tally marks cut in it.
   stats: { svg: block(1.8, 3.6, 20.4, 16.8, INK.slate) + line("M5.4 7.2V16.8M8.4 7.2V16.8M11.4 7.2V16.8M14.4 7.2V16.8M3.6 15L16.2 9", 1.8, INK.paper) + line("M18.6 7.2V16.8", 1.8, INK.paper), title: "This run" },
-  // A hint: a slip of paper cut square with its tail, three words' worth of cubes on it.
-  hint: { svg: inked("M1.8 2.4H22.2V15.6H12.6L7.2 21V15.6H1.8Z", INK.paper) + flat(5.4, 7.8, 3, 3, INK.text) + flat(10.5, 7.8, 3, 3, INK.text) + flat(15.6, 7.8, 3, 3, INK.text), title: "Hint" },
   // The house (packet section 4, `bg.home.day`): a front of cut blue-grey stone under its flat roof, the green hill
   // behind it, its door shut and its two windows lit.
   house: { svg: block(6, 1.2, 12, 5.4, INK.turf) + block(3.6, 9.6, 16.8, 12.6, INK.stone) + block(1.8, 6.6, 20.4, 3.6, INK.slateDeep) + flat(10.2, 14.4, 3.6, 7.8, INK.dress) + flat(5.4, 12.6, 3, 3, INK.lamp) + flat(15.6, 12.6, 3, 3, INK.lamp), title: "House" },

@@ -17,7 +17,7 @@ import type { Loop, Stride } from "./strides.ts";
 export const saltOf = (who: FigureId): number => hash01(who, 11);
 
 /** A figure of the scene where it stands this frame, its ride counted: the middle of its foot, and its size. */
-export type Standing = { readonly id: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly turn: number; /** With no pale rim (`StageFigure.bare`). */ readonly bare?: boolean };
+export type Standing = { readonly id: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly turn: number; /** With no pale rim (`StageFigure.bare`). */ readonly bare?: boolean; /** The row of the ground he stands on, whatever lifts him off it; none for one on the train or on his way up to it. */ readonly row?: number };
 
 /**
  * What rides a carriage beside its card, by the card (its uid), so a fire and a herd go where their card goes: `who` is the
@@ -112,6 +112,8 @@ export type Going = {
   readonly out: boolean;
   /** One of them falls by a way of his own (rail/falls.ts): the track he ran on lies there still. */
   readonly falls: boolean;
+  /** How much of the page that track has yet to be laid over, from the right end on, 1 to 0: the car under one thrown brings it with it. */
+  readonly unlaid: number;
   /** The row the far bank of a river lies at (rail/river.ts); 0 for none. */
   readonly shore: number;
   /** How far the dark has come over the land as an act's last boss lies in it (rail/falls.ts), 0 to 1. */
@@ -176,7 +178,7 @@ export type Gear = {
   strideOf(art: string): Stride | null;
   /** What carries a man on the rails: it lies behind the figures, on the line. */
   readonly back: Container;
-  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going, turned?: boolean, man?: { readonly x: number; readonly y: number; readonly feet: number }, loop?: Loop | null): boolean;
+  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going, turned?: boolean, man?: { readonly x: number; readonly y: number; readonly feet: number; readonly behind?: number }, loop?: Loop | null): boolean;
   /** Each frame, before the figures are dressed. */
   draw(g: Going): void;
   destroy(): void;

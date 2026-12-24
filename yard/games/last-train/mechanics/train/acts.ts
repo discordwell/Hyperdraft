@@ -14,12 +14,14 @@ import { hear, tallied } from "./hear.ts";
 import { cowsAboard, holding, holdsNow } from "./holds.ts";
 import type { Chain } from "./run.ts";
 import { newChain } from "./run.ts";
+import { outOfReach, reachesFoes } from "./foe-words/beside.ts";
 import { settleFoes } from "./foes.ts";
 import { playedActs, startsPlay } from "./family/play.ts";
 import { laysCounted, readsLays } from "./lays.ts";
 import { dataOfCard } from "./side.ts";
 import { actRow, tallyRow } from "./table.ts";
 import type { From } from "./who.ts";
+import { flatcarOf } from "./who.ts";
 
 /**
  * Where an act is done: a Play side (its card and target, none for what it left to hear later); a Couple side (its card,
@@ -49,10 +51,10 @@ export type Doing = { readonly at: ActAt; readonly chain: Chain; readonly about:
 /** A card whose Play line a carriage does: the card, the flatcar it is laid on or stood on, and the tier it does it at. */
 export type Lines = { readonly card: number; readonly flatcar: number; readonly tier: 0 | 1 };
 
-/** Does a side's acts in order. Returns the health its own hits took (a fire's, for what hears damage dealt). */
+/** Does a side's acts in order; those of a carriage that is not beside a foe's train, as `outOfReach` leaves them. Returns the health its own hits took (a fire's, for what hears damage dealt). */
 export function doActs(ctx: TrainCtx, acts: readonly Act[], at: ActAt, chain: Chain = newChain("hand"), about: About | null = null): number {
   const d: Doing = { at, chain, about, dealt: 0, took: 0 };
-  doAll(ctx, acts, d);
+  doAll(ctx, at.face === "coupled" && !reachesFoes(ctx, flatcarOf(ctx, at.card) ?? at.flatcar) ? outOfReach(acts) : acts, d);
   return d.dealt;
 }
 
@@ -81,7 +83,8 @@ export function playCard(ctx: TrainCtx, card: number, target: number | null): vo
  * A carriage's card does its Play line, `times` times over (language.ts `playLine`, `bothLines`): its Play side, with no
  * target, and answering to the carriage (`about`), so that it is no card from the hand. Nothing is played and nothing hears
  * a play. Each time over it may activate each carriage once, as a card played may; what is deaf in the chain stays so.
- * One nobody knows, in a reading of the turn ahead (types.ts `blind`), does nothing.
+ * One nobody knows, in a reading of the turn ahead (types.ts `blind`), does nothing. A foe whose train runs beside hers it
+ * reaches from the place it is laid or stood on, as any work of a carriage does.
  */
 export function doesPlayLine(ctx: TrainCtx, { card, flatcar, tier }: Lines, times: number, chain: Chain): void {
   const c = dataOfCard(ctx, card);
@@ -90,7 +93,8 @@ export function doesPlayLine(ctx: TrainCtx, { card, flatcar, tier }: Lines, time
   for (let i = 0; i < times && !ctx.port.over(); i++) {
     ctx.sees?.line?.(card, flatcar);
     ctx.port.emit("line", 0, { card, flatcar });
-    const dealt = doActs(ctx, c.data.played[tier], { face: "played", card, target: null }, { ...chain, pairs: new Set() }, { card, flatcar });
+    const acts = c.data.played[tier];
+    const dealt = doActs(ctx, reachesFoes(ctx, flatcar) ? acts : outOfReach(acts), { face: "played", card, target: null }, { ...chain, pairs: new Set() }, { card, flatcar });
     ctx.port.emit("lined", dealt, { card, flatcar });
   }
 }

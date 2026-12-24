@@ -393,6 +393,24 @@ describe("the beds a page plays", () => {
     expect(p.world.bedLevel(BEDS.music)).toBeGreaterThan(0);
   });
 
+  // Regression (the Beast, 2026-12-24): under the picture that closed an act the next act's bed played already.
+  it("are chosen by what the page shows of the run, where that is not yet where the run stands", async () => {
+    // The run is in its second act; the page still shows the first while a card is picked up.
+    const p = page(table({ at: (_, m) => ({ act: m === undefined || m.picked === null ? 2 : 1, boss: false }), bed: (_, { act }) => (act === null ? null : act === 1 ? "sea" : "calm") }));
+    const shows = async (msg: { readonly t: "pick"; readonly uid: number } | { readonly t: "drop" }) => {
+      p.store.send({ kind: "local", msg: msg as never });
+      p.world.now += 10;
+      await flush();
+      return [beds(p.world, BEDS.sea).length, beds(p.world, BEDS.calm).length];
+    };
+    p.press();
+    p.store.newRun("regular");
+    await flush();
+    expect([beds(p.world, BEDS.sea).length, beds(p.world, BEDS.calm).length]).toEqual([0, 1]);
+    expect(await shows({ t: "pick", uid: 1 })).toEqual([1, 1]);
+    expect(await shows({ t: "drop" })).toEqual([1, 2]);
+  });
+
   it("begin elsewhere in themselves each time they are wanted, where they say so, with a layer of theirs in step", async () => {
     let on: readonly string[] = ["sea"];
     const own: DrawnBed = { ...loop(6), layerOf: "sea", enters: 0.5, begins: [0, 4, 2] };

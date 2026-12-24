@@ -64,8 +64,8 @@ export const GOES = {
   /** An offered card comes up, each so long behind the one before it. */
   rises: 230,
   apart: 55,
-  /** How long the land lies open after the blow that wins a fight, her train running free on it, before what it paid is offered. A press ends it (`useComes`). */
-  after: 640,
+  /** How long the land lies open after the blow that wins a fight, her train running free on it, before what it paid is offered: 1.2 s from the blow to its cards. A press ends it (`useComes`). */
+  after: 800,
   /** The same for the next offer on that land: what lay there of the last one goes first. */
   clears: 230,
   /** The board beside her on the chart comes out. */
