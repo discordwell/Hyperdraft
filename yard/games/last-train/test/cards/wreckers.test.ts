@@ -35,7 +35,7 @@ describe("the Wreckers' cards", () => {
     },
     scrap_heap: { says: "Play: Deal # damage, plus # for each carriage destroyed this fight. Couple: Deal # damage for each carriage destroyed this fight.", grows: [SCALE_COUNTS.lost] },
     wrecking_crane: { says: "Play: Deal # damage. Destroy your back carriage to deal # more. Couple: Destroy the carriage ahead. If you do, deal # damage." },
-    kindling: { says: "Play: Deal # damage. Each carriage destroyed since last turn generates # Heat. Couple: Deal # damage. Each other one destroyed generates # Heat.", grows: [SCALE_COUNTS.lost] },
+    kindling: { says: "Play: Deal # damage. Each carriage destroyed since last turn generates # Heat. Couple: Deal # damage. Each carriage destroyed generates # Heat.", grows: [SCALE_COUNTS.lost] },
     spare_parts: {
       says: "Play: Couple the last # cards in your discard pile on empty carriages. Couple: Once a turn, when another carriage is destroyed, it couples again next turn.",
       plus: "Play: Couple the last # cards in your discard pile on empty carriages. Couple: Whenever another carriage is destroyed, it couples again next turn.",
@@ -45,7 +45,7 @@ describe("the Wreckers' cards", () => {
       says: "Play: Your last # destroyed carriages couple again. Couple: Deal # damage. Each time it's destroyed, it couples again next turn and deals # more.",
       grows: [SCALE_COUNTS.lost],
     },
-    rolling_blaze: { says: "Play: Set your train alight. Every carriage activates. Couple: Alight carriages activate three times each pass, not twice.", plus: "Play: Set your train alight. Every carriage activates. Couple for #: Alight carriages activate three times each pass, not twice." },
+    rolling_blaze: { says: "Play: Set your train alight. Every carriage activates. Couple: Alight carriages activate three times, not twice.", plus: "Play: Set your train alight. Every carriage activates. Couple for #: Alight carriages activate three times, not twice." },
     udder_destruction: { says: "Play: Destroy every carriage. Each deals # damage to every foe. Couple: When it's destroyed, destroy the others. Each deals # damage to every foe." },
   });
 });
@@ -194,15 +194,14 @@ describe("Wreckers, played and coupled", () => {
     });
   });
 
-  it("Kindling: damage, and Heat for what they wrecked since the last turn and what she did in this one; coupled, Heat for each other carriage as it goes", () => {
+  it("Kindling: damage, and Heat for what they wrecked since the last turn and what she did in this one; coupled, Heat for each carriage as it goes, itself too", () => {
     bothTiers("kindling", (k, n) => {
       const s = scene({ hand: ["cut_loose"], draw: [k], cars: ["brace", "brace", "brace"], foes: [bites(9), idle()] }).end();
       const lit = s.play(k);
       expect([s.foes[0]! - lit.foes[0]!, lit.heat]).toEqual([n("played", "hit"), n("played", "heat")]);
       const next = scene({ cars: ["brace", "brace", k, "brace"], foes: [bites(9), bites(9, "front")] }).end();
       expect([next.heat, next.foes]).toEqual([2 * n("coupled", "heat"), [200 - n("coupled", "hit"), 200]]);
-      // Its own end feeds nothing.
-      expect(scene({ cars: [k], foes: [bites(9)] }).end().heat).toBe(0);
+      expect(scene({ cars: [k], foes: [bites(9)] }).end().heat).toBe(n("coupled", "heat"));
     });
   });
 

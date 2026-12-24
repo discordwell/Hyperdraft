@@ -12,7 +12,7 @@ import type { LitThing } from "../lit-thing.ts";
 import { ROOM } from "../room.ts";
 import { CARD_W, Door, Face, Gl, Pic, Plain, To, TurnSigns, Txt, cls, unsaid, useShut } from "./bits.tsx";
 import type { Wiki } from "./made.ts";
-import { cap, courseOf, entry, everywhere, openings, picOf, wordsOfCard } from "./made.ts";
+import { cap, courseOf, entry, everywhere, healthWord, openings, picOf, wordsOfCard } from "./made.ts";
 import type { LitPage } from "./state.ts";
 import { useFrame } from "./state.ts";
 
@@ -180,7 +180,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
         <>
           <h4>
             {x.it.name}
-            <small>{(hard ? x.it.health.hard : undefined) ?? x.it.health.regular} health</small>
+            <small>{(hard ? x.it.health.hard : undefined) ?? x.it.health.regular} {healthWord(w)}</small>
           </h4>
           {turns.length > 0 && (
             <ol className="wk-few">
