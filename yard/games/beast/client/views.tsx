@@ -201,7 +201,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
   const { o } = props;
   const waits = usePurseWaits(props.model);
   const gold = useMoney(props.model) ?? o.run.gold;
-  const deck = useDeckSays(useDeckNow(props.model, o));
+  const deck = useDeckSays(useDeckNow(props.model, o), stopNow(props.model) !== null);
   const hp = props.model.view?.hp ?? o.run.hp;
   const block = o.block ?? [];
   return (
