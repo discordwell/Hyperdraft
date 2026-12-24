@@ -66,6 +66,11 @@ const numbers = (page: string) =>
   [...page.matchAll(/<span data-piece="(\d+)" data-piece-n="(\d+)"(?: data-piece-after="(\d+)")?[^>]*style="([^"]*)"[^>]*>(.*?)<\/span><\/span>|$/g)].flatMap((m) =>
     m[1] === undefined ? [] : [{ at: Number(m[1]), n: Number(m[2]), after: Number(m[3]), gone: m[5]!.includes("line-through"), x: Number(/left:([\d.]+)px/.exec(m[4]!)![1]), top: Number(/top:([\d.]+)px/.exec(m[4]!)![1]), h: Number(/height:([\d.]+)px/.exec(m[4]!)![1]) }],
   );
+/** The bites over its head: each mark, its number and how often. */
+const bites = (page: string) => {
+  const at = page.indexOf("data-head-of="), head = page.slice(at, page.indexOf("data-plate-of=", at));
+  return [...head.matchAll(/data-chip-glyph="(hit|reach)" data-chip-n="(\d+)"(?: data-chip-times="(\d+)")?/g)].map((m) => [m[1], Number(m[2]), Number(m[3] ?? 1)]);
+};
 const drawn = (page: string) => [...page.matchAll(/data-adder="piece-(\d+)"/g)].map((m) => Number(m[1]));
 
 // Regression (2026-12-24, preview-is-the-fight.test.tsx): the page added up what every piece took, as one foe's hits. Cave-In read "Hit 119 every foe".
@@ -82,8 +87,11 @@ describe.each(["desk", "phone"] as const)("The Adder on a %s", (form) => {
   it("has on each piece its health and what the turn leaves, one that falls struck through, and a bite less over its head for it", () => {
     const page = pageOf(fight([5, 20, 20, 20], ["pick", "pick", null, null]), form);
     expect(numbers(page).map(({ at, n, after, gone }) => [at, n, after, gone])).toEqual([[0, 5, 0, true], [1, 20, 15, false], [2, 20, 20, false], [3, 20, 20, false]]);
-    const head = page.slice(page.indexOf("data-head-of="), page.indexOf("data-plate-of=", page.indexOf("data-head-of=")));
-    expect(/data-chip-glyph="hit" data-chip-n="(\d+)" data-chip-times="(\d+)"/.exec(head)?.slice(1)).toEqual([String(BITE), "3"]);
+    expect(bites(page)).toEqual([["reach", BITE, 1], ["hit", BITE, 2]]);
+  });
+
+  it("has over its head no bite past her walls while the row fells its neck", () => {
+    expect(bites(pageOf(fight([20, 20, 20, 5], [null, null, null, "pick"]), form))).toEqual([["hit", BITE, 3]]);
   });
 
   it("leaves a fallen piece's block bare", () => {
