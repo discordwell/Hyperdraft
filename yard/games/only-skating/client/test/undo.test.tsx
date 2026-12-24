@@ -5,8 +5,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { gameForRun, legalActions } from "../../../../packages/core/src/index.ts";
-import { createLog } from "../../../../packages/core/src/engine/log.ts";
-import { finishEndedEncounters } from "../../../../packages/core/src/engine/step.ts";
 import { readRunLog, refusalText } from "../../../../packages/protocol/src/index.ts";
 import { replayShellRun } from "../../../../packages/shell/node/replay.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
@@ -16,6 +14,7 @@ import { memoryStore, readSlot, writeSlot } from "../../../../packages/shell/src
 import { Session, expectOf } from "../../../../packages/shell/src/session/session.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
+import { won } from "../../test/helpers/stops.ts";
 import client from "../index.tsx";
 import { takenBack } from "../take-back.tsx";
 import { rolled } from "../undo.ts";
@@ -24,17 +23,6 @@ const { engine } = client;
 const DIFFICULTIES = ["regular", "hard"] as const;
 const profile = { ...engine.profiles.fresh, runsPlayed: 3 };
 const begun = (seed: number, difficulty: (typeof DIFFICULTIES)[number]): GameState => engine.newRun({ seed, difficulty, variant: null }, profile);
-
-/** The fight she stands in, won as it stands, with coin for the next shop: a run's stops without its fights. */
-function won(s: GameState): GameState {
-  const state = structuredClone(s);
-  if (state.screen.screen !== "encounter") return s;
-  Object.assign(state.screen.enc, { outcome: "victory", pending: null });
-  const sim = { game: gameForRun(game, state.run), state, log: createLog(true) };
-  finishEndedEncounters(sim as never);
-  sim.state.run.gold += 100;
-  return sim.state;
-}
 
 const at = (state: GameState) => Session.fixture(client, state, profile);
 const stateOf = (s: object): GameState => (s as { readonly state: GameState }).state;
