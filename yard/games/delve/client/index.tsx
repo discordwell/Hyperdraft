@@ -21,6 +21,7 @@ import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { numbers } from "./numbers.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./grid.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
 import { voxel } from "./skin.tsx";
@@ -34,6 +35,7 @@ import { goesOn, runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
 import { GUIDE_CSS, cardFace, cardPicture, tutorial, upgradesOf, why } from "./wiki.tsx";
 import { boards } from "./lesson.ts";
+import { meantBy } from "./meant.ts";
 import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -130,7 +132,7 @@ export default defineGame<Shape>({
   // The game's terms (the YARD kit's design 2.1; wiki/terms.ts, the lane's registry): every sentence drawn marks them.
   words: { ...words, terms, hard: hardLine(game) },
   // The in-game wiki's parts, each card's upgrades and the first fight's guide (client/wiki.tsx).
-  wiki: { cardFace, cardPicture, why },
+  wiki: { cardFace, cardPicture, meant: meantBy, why },
   upgradesOf: (face, m) => upgradesOf(face, m),
   tutorial,
   boards,
@@ -141,6 +143,7 @@ export default defineGame<Shape>({
   // every pose, at the title and again after every press (2026-12-23: a quarter of a second of the title standing still).
   nextPictures: () => [],
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   views,
   slice,
   cues,

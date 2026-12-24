@@ -15,6 +15,7 @@ import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import { CREDITS } from "../client/credits.ts";
 import { game } from "../content/index.ts";
+import { cardOf } from "../mechanics/fall/data.ts";
 import { FALL } from "../mechanics/types.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallCardHead, fallCardText, frenzyIsThrough, numberWord } from "../mechanics/fall/words.ts";
@@ -35,6 +36,8 @@ const rules = (...ids: string[]): number[] =>
 
 const t = fallTuning(game);
 const eco = game.content.economy;
+
+const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 
 const HOW_TO_PLAY: NonNullable<PackWikiData["differ"]> = {
   lede: "You are Maren, an octopus, and you are following a dead whale down to the bottom of the sea. The fish you cast stay and fight beside you, and each turn you choose who strikes, who guards and who eats.",
@@ -160,5 +163,5 @@ export const wikiData: PackWikiData = {
   look: LOOK,
   // The hunters and kin of Acts 2 and 3 stay folded; in the game each act's open once a run has come there.
   foldsFrom: 2,
-  own: { manual, foe, enemyParts, pays: (id) => pays(game, id), caseParts: (id) => caseParts(game, id), runParts: runParts(game) },
+  own: { cardType: (id) => cap(cardOf(game, id)?.kind ?? "junk"), manual, foe, enemyParts, pays: (id) => pays(game, id), caseParts: (id) => caseParts(game, id), runParts: runParts(game) },
 };

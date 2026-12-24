@@ -60,8 +60,8 @@ const won = (s: GameState): boolean => {
   return s.screen.screen !== "over" || s.screen.result === "won";
 };
 
-/** The keys taken in order from a state, up to the turn's end or the first thing hidden that comes to light. A key that cannot be taken any more is passed over; `left` counts them. */
-export function taken<G extends GameShape>(r: Rules<G>, from: StateOf<G>, keys: readonly ActionKey[]): { readonly state: StateOf<G>; readonly came: "ended" | "shown" | "goes on"; readonly left: number } {
+/** The keys taken in order from a state, up to the turn's end or the first thing hidden that comes to light, or on past that (`past`). A key that cannot be taken any more is passed over; `left` counts them. */
+export function taken<G extends GameShape>(r: Rules<G>, from: StateOf<G>, keys: readonly ActionKey[], past = false): { readonly state: StateOf<G>; readonly came: "ended" | "shown" | "goes on"; readonly left: number } {
   let state = from, left = 0;
   for (const key of keys) {
     const before = markOf(r, state);
@@ -73,7 +73,7 @@ export function taken<G extends GameShape>(r: Rules<G>, from: StateOf<G>, keys: 
     }
     state = s.state;
     const came = cameOf(r, before, state);
-    if (came !== "goes on") return { state, came, left };
+    if (came === "ended" || (came === "shown" && !past)) return { state, came, left };
   }
   return { state, came: "goes on", left };
 }

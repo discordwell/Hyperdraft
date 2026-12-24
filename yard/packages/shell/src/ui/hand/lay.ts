@@ -43,6 +43,18 @@ export const NARROW_LEAST = 72;
 /** The least in sight of a covered card, its cost and its name, for which the cards themselves are drawn narrower. */
 const SIGHT = 60;
 
+/** What a row takes of the page with its cards in it: the row, and what of a card stands out of it, the corners of one that leans among it. */
+export function reachOf(row: Rect, spots: readonly HandSpot[]): Rect {
+  let [left, top, right, foot] = [row.x, row.y, row.x + row.w, row.y + row.h];
+  for (const s of spots) {
+    const turn = (Math.abs(s.lean ?? 0) * Math.PI) / 180;
+    const [w, h] = [s.w * Math.cos(turn) + s.h * Math.sin(turn), s.w * Math.sin(turn) + s.h * Math.cos(turn)];
+    const [x, y] = [row.x + s.x + s.w / 2, row.y + s.y + s.h / 2];
+    [left, top, right, foot] = [Math.min(left, x - w / 2), Math.min(top, y - h / 2), Math.max(right, x + w / 2), Math.max(foot, y + h / 2)];
+  }
+  return { x: left, y: top, w: right - left, h: foot - top };
+}
+
 /** The places of `n` cards in a row `room` wide, centred. */
 export function layHand(n: number, room: number, lay: HandLay): readonly HandSpot[] {
   if (n <= 0) return [];

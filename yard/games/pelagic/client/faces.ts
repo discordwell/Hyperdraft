@@ -10,21 +10,11 @@ import heavy from "./fonts/pelagic-heavy.woff2";
 import paper from "./fonts/pelagic-paper.woff2";
 import plate from "./fonts/pelagic-plate.woff2";
 
-/**
- * `fontDisplay` is no word of the script's own FontFace: the page that stands before the script writes it into its rule
- * (packages/shell/node/early.ts), which would have a word shown in the device's face first and change under the player's eyes.
- */
-type Cut = { readonly weight: string; readonly display: "block"; readonly fontDisplay: "block" };
-const cut = (weight: string): Cut => ({ weight, display: "block", fontDisplay: "block" });
+type Cut = { readonly weight: string; readonly display: "block" };
+const cut = (weight: string): Cut => ({ weight, display: "block" });
 const [WORDS, STRONG] = [cut("100 640"), cut("650 900")];
-/**
- * The page that stands before the script is written as the game is built (SSR there): it carries the title's words in itself,
- * 13 KB. Asked for as a file they came behind the script's parts, three seconds after the buttons they stand on (80 KB/s,
- * 2026-12-23).
- */
-const first = import.meta.env.SSR ? (await import("./fonts/pelagic-plate.woff2?inline")).default : plate;
 const FACES: readonly (readonly [family: string, url: string, how: Cut])[] = [
-  ["Pelagic", first, WORDS],
+  ["Pelagic", plate, WORDS],
   ["Pelagic", heavy, STRONG],
   ["Pelagic Paper", paper, WORDS],
   ["Pelagic Paper", heavy, STRONG],

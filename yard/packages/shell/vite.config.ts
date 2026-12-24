@@ -15,7 +15,7 @@ import { homeScreen } from "./node/home-screen.ts";
 import type { IconInks } from "./node/icons.ts";
 import { yardChecks } from "./node/checks.ts";
 import { cutOf, plainName } from "./node/cut.ts";
-import { earlyTitle, scriptOf, withEarlyTitle, withStart } from "./node/early.ts";
+import { earlyTitle, scriptOf, withEarlyTitle, withFaces, withStart } from "./node/early.ts";
 import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
 import { runWith, yardMade } from "./node/made.ts";
@@ -24,6 +24,7 @@ import { yardSmall } from "./node/small.ts";
 import { yardTerms } from "./node/terms.ts";
 import { workerFiles } from "./node/worker-files.ts";
 import { weighsFirstPage } from "./node/weigh.ts";
+import type { WaitingInks } from "./src/app/waiting.ts";
 import type { SentTable } from "./src/art/sent.ts";
 import type { SkinSet } from "./src/game.ts";
 
@@ -37,11 +38,11 @@ function yardGame(module: string): Plugin {
   return { name: "yard-game", enforce: "pre", resolveId: (id) => (id === "virtual:yard-game" ? module : null) };
 }
 
-/** The colours the home screen's icons are drawn in: the game's first skin's. */
-async function iconInks(m: Manifest): Promise<IconInks> {
+/** What the home screen's icons and the waiting page are drawn in: the game's first skin's colours, and its letters. */
+async function iconInks(m: Manifest): Promise<IconInks & WaitingInks> {
   const { loadShellClient } = await import("./node/load.ts");
-  const t = ((await loadShellClient(m)) as unknown as { readonly skin: SkinSet }).skin.skins[0].tokens;
-  return { ground: t.ground, paper: t.paper, onPaper: t.onPaper, hot: t.hot.fill };
+  const { tokens: t, fonts } = ((await loadShellClient(m)) as unknown as { readonly skin: SkinSet }).skin.skins[0];
+  return { ground: t.ground, paper: t.paper, onPaper: t.onPaper, hot: t.hot.fill, letters: fonts.faces.display };
 }
 
 /**
@@ -66,7 +67,7 @@ function titleFirst(m: Manifest, copies: Copies): Plugin {
         const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf });
         if ("none" in title) {
           process.once("exit", () => console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`));
-          return withStart(html, await scriptOf(null));
+          return withStart(withFaces(html, title.faces, urlOf), await scriptOf(null));
         }
         return withEarlyTitle(html, title, urlOf);
       },

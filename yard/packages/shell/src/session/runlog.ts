@@ -247,6 +247,11 @@ export class RunLogBox {
     else writeJson(this.storage, this.keys.outbox, kept);
   }
 
+  /** Whether this build sends anywhere at all, whatever the switch says. */
+  get sends(): boolean {
+    return this.url !== null;
+  }
+
   /** Whether a session may take lines out of its record now: recording is on and this build sends somewhere. */
   get sending(): boolean {
     return this.on && this.url !== null;

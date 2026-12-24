@@ -370,7 +370,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.unlay:
       return `${cardName(es, n)} is no longer laid`;
     case FALL_EV.look:
-      return `you look at ${n === 1 ? "the top card" : `the top ${n} cards`} of your deck`;
+      return n === 0 ? "your deck is empty: there is nothing to look at" : `you look at ${n === 1 ? "the top card" : `the top ${n} cards`} of your deck`;
     case FALL_EV.act:
       return `${who} acts`;
     case FALL_EV.ink:
