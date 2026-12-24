@@ -64,8 +64,8 @@ function springs(s) { const { from, near, temper } = s.captain.then; if (s.turn 
 function comes(s) {
   const { last } = s.captain, n = s.turn - RULES.lasts; s.captain = { ...s.captain, temper: { ...last, pull: last.pull + n / 2, care: Math.max(last.bite / 2, last.care - n / 2) } }
 }
-/** What closes, opens or comes aboard in the middle of a match and is told from the start (captains.mjs, `later`): from that turn on he has these parts as well. (The Other One; letter 36 of the lead, 23 December 2026: "what grows, grows from turn five on".) */
-function grows(s) { const { parts } = s.captain.later; s.captain = { ...s.captain, later: null }; them(s, () => { for (const id of parts) { s.parts = [...s.parts, id]; say({ t: 'order', is: 'done', what: 'part', id, in: 0 }) } }) }
+/** What closes, opens or comes aboard in the middle of a match and is told from the start (captains.mjs, `later`): from that turn on he has these parts as well. takes: so many of his orders it takes in that turn. (The Other One; letter 36 of the lead, 23 December 2026: "what grows, grows from turn five on".) */
+function grows(s) { const { parts, takes = 0 } = s.captain.later; s.captain = { ...s.captain, later: null }; them(s, () => { s.orders -= takes; for (const id of parts) { s.parts = [...s.parts, id]; say({ t: 'order', is: 'done', what: 'part', id, in: 0 }) } }) }
 /** He makes the speed he hunts at. */
 function chases(s) { const to = hunts(s, s.him.speed, s.speed, s.turn), by = to - s.him.speed; if (by) them(s, () => { s.speed = to; say({ t: 'order', is: 'begins', what: 'speed', by, in: 1, now: true }) }) }
 /** The speed of a captain in that turn, his own and hers given: what is told of the turn after this one reckons with it (cone, also). */
