@@ -76,6 +76,8 @@ lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { t
   won run's could be already.
 - A run that came from a build that did not keep its fight, or whose fight this build plays otherwise, cannot be gone through. It says so
   in one line.
+- How deep it looks depends on how fast the device is: a slow one looks 600 steps ahead where a fast one looks 1500, so the same lost fight can
+  get another answer on another machine. Seen with the last boss.
 - With four plays a turn is a sample, not a proof. That is why a change is judged on fresh shuffles and must win by
   a wide gap: it stays silent sooner than it blames a card wrongly.
 - Workers have no disk. `node/worker-files.ts` puts the two tables the strong player reads into the script as it is built: the prior,
