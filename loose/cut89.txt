@@ -1,0 +1,5 @@
+build 89 = fdffffb8834289649818343e1eb84dc683c1677d
+changed on the server: src/ai/depths/bot.py src/ai/depths/think.py src/engine/clankers_core.py src/table/games/clankers.py src/wiki/clankers.py src/wiki/looks/clankers.json src/wiki/signs.json 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: yugioh phone depths desk clankers phone

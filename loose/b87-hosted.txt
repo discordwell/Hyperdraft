@@ -25,3 +25,4 @@ scp plays: 1, on Hard for a while
 mtg plays: 1, on Hard for a while
 12 of 12 games written
 12 of 12 games are the same match in both forms
+1364 passed, 71 skipped in 216.78s (0:03:36)
