@@ -103,7 +103,7 @@ export function paintShields(g: G, s: Scene): void {
     const held = s.shield?.id === id;
     const by = !held && at.get(id)?.ref === null;
     if (by) {
-      ready(g, x.x, x.y, r0 * 0.8, s.calm ? 0.5 : s.clock, Math.min(1, x.lit));
+      ready(g, x.x, x.y, r0 * 0.8, C.foam, s.calm ? 0.5 : s.clock, Math.min(1, x.lit));
       continue;
     }
     if (a !== undefined) dots(g, a, x, 40, s.clock, TAKES, x.lit);
