@@ -23,12 +23,13 @@ import { ringAround } from "../fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAST_DRAWN } from "../skin/cast-drawn.ts";
 import type { Stance } from "../skin/foe-acts.ts";
-import { DOORMAN_READY, LEAPS, READY, stanced } from "../skin/foe-acts.ts";
+import { DOORMAN_READY, LEAPS, POUNCES, READY, stanced } from "../skin/foe-acts.ts";
 import { SIDE_DOOR } from "../skin/names.ts";
 import { CAST_RIGHT } from "../skin/reach.ts";
 import { inFight } from "../skin/theatre.tsx";
 import { fightLayout, sceneWith, standing } from "../table.tsx";
 import { MIDDLE, UNIT, drawnOf } from "./drawn.ts";
+import { caughtPart, press } from "./last-room.ts";
 
 const SIZES = [[1728, 934, "desk"], [1440, 900, "desk"], [844, 390, "phone"], [667, 331, "phone"]] as const;
 const BOXES = SIZES.map(([w, h, form]) => {
@@ -142,6 +143,43 @@ describe("the way SCP-939 comes for him", () => {
       expect(nearest, `${size}: at him`).toBeLessThan(him.feet.x + 0.3 * him.height);
     }
   });
+});
+
+// 2026-12-24, as asked: "they should all attack at once". Each of the five jumps at him from its own place.
+describe("the way SCP-3125's spiders come for him", () => {
+  it("goes over the top of the cage from every place in both ranks, onto him and home again, and never out of the picture", () => {
+    let state = caughtPart();
+    for (let turn = 2; turn <= 7; turn++) state = press(state, "endTurn:press");
+    const m = modelOf(state), spiders = standing(m).filter((e) => (e.enemy as string).endsWith("spider")).map((e) => thingFigure(e.uid as unknown as number));
+    expect(spiders).toHaveLength(5);
+    const wrong = BOXES.flatMap(({ size, box }) => {
+      const l = fightLayout(DRESS, m, box)!, scene = sceneWith(DRESS)(m, box)!, him = l.stands.get(HERO)!, cage = l.cage;
+      return spiders.flatMap((who, place) => {
+        const s = l.stands.get(who)!, unit = s.height * UNIT, floor = s.feet.y - MIDDLE * s.height;
+        const { root, animate } = inFight(scene.figures.find((x) => x.id === who)!.art), built = root.clone(false);
+        let [nearest, lowest, highest] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY];
+        for (let k = 0; k <= 60; k++) {
+          root.position.copy(built.position);
+          root.quaternion.copy(built.quaternion);
+          root.scale.copy(built.scale);
+          animate(3 + k / 60, 0, 0, { name: POUNCES, began: 3, at: k / 60, to: { across: (him.feet.x - s.feet.x) / unit, up: 0, tall: him.height / s.height }, blows: { landed: k < 30 ? 0 : 1, of: 1, next: 0 } });
+          root.updateMatrixWorld(true);
+          const { min, max } = new THREE.Box3().setFromObject(root, true), left = s.feet.x + min.x * unit, right = s.feet.x + max.x * unit;
+          nearest = Math.min(nearest, left);
+          highest = Math.min(highest, floor - max.y * unit - l.stage.y);
+          // The first of them stands with its legs at the cage's very corner.
+          if (Math.min(right, cage.x + cage.w) - Math.max(left, cage.x) > 0.05 * cage.w) lowest = Math.max(lowest, floor - min.y * unit - cage.y);
+        }
+        const said = (what: string, px: number) => `${size}, place ${place + 1}: ${what} by ${Math.round(px)}`;
+        return [
+          ...(lowest > 4 ? [said("under the cage's top", lowest)] : []),
+          ...(nearest > him.feet.x + 0.1 * him.height ? [said("short of him", nearest - him.feet.x)] : []),
+          ...(highest < 0 ? [said("out of the picture", -highest)] : []),
+        ];
+      });
+    });
+    expect(wrong).toEqual([]);
+  }, 120_000);
 });
 
 /** How a thing stands in the row by its own rule (table.tsx `stanceOf`), beside how it stands before a blow (`READY`). */

@@ -1538,8 +1538,10 @@ describe("the one more foe of a fight on Hard", () => {
     expect([more, him!.from, him!.second?.turn]).toEqual([[], "wave", 2]);
     const own = page.slice(page.indexOf('data-waiting="wave0"')).replace(/<svg[\s\S]*?<\/svg>/g, "");
     expect(own.slice(own.indexOf(">") + 1).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().startsWith(`${him!.name} turn 2 ${him!.hp}`), own.slice(0, 400)).toBe(true);
-    const first = movesOfKind(o.inner, him!.enemy)!;
-    const says = `${him!.hp} health. It opens with ${[...first.opener, ...(first.then.kind === "cycle" ? first.then.order : [])][0]}.`;
+    // The eel of The Thing in the Lake coils first, where his kind opens on another move (2026-12-24).
+    const { cases, enemies } = playedGame(o.inner).content, slot = cases[encounterOf(o.inner)!.case.id]!.hardWaves![0].enemies[0];
+    expect(slot.opensWith?.[0]).toBe("eel_2");
+    const says = `${him!.hp} health. It opens with ${enemies[slot.enemy]!.pattern.actions.find((a) => a.id === "eel_2")!.name}.`;
     const tips = tagsWith(page, { "data-figure-tip": "wave0" });
     expect(tips).toHaveLength(1);
     for (const x of [`data-tip="${him!.name}"`, `data-tip-line="${says}"`]) expect(tips[0]).toContain(x);
