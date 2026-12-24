@@ -24,7 +24,7 @@ Left alone: the cards that already had a job, and a few plain ones for Act 1 (Br
 
 ## What changed
 
-In your hand a number that is counted keeps its rule beside it: "Deal 5 damage (once for each turn of this encounter)."
+In your hand a number that is counted stands alone, with Grit and the rest in it: "Deal 5 damage twice." Pointing at the card says the rule: "Deal 5 damage once for each turn of this case."
 
 The number in brackets is the cost, where it moved. The upgrade raises what the card counts by, adds a line, or lowers the cost.
 
