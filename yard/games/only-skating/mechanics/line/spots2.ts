@@ -491,7 +491,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     allFight: true,
     pays: [{ pays: "tip" }],
     target: POTS,
-    does: (_, end) => (end.t === "thing" ? { n: end.landing.deals, says: `Over go the pots: you lose ${onHer(end.landing.deals)} health, and he's in the open.` } : null),
+    does: (_, end) => (end.t === "thing" ? { n: end.landing.deals, says: `Over go the pots: ${onHer(end.landing.deals) === 0 ? "" : `you lose ${onHer(end.landing.deals)} health, and `}he's in the open.` } : null),
     // Before they come down on the rest: a landing that ends it there is under them too.
     before: ({ es, s }, did) => placeCostsHer({ es, s }, onHer(did.n)),
     shows: ({ es }, uid, picked) => (kindOf(es, "brute").includes(uid) ? BIB_UP : picked),

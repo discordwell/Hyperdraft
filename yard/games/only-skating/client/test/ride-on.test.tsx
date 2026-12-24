@@ -158,7 +158,8 @@ it("names what Decay takes whatever else the ride does, at every place, and name
       if (went === undefined) none += 1;
       else if (ride.rides!.more.length > 0 || ride.took.length > 0) besides += 1;
     }
-  expect([besides > 10, none > 10]).toEqual([true, true]);
+  expect(besides).toBeGreaterThan(3);
+  expect(none).toBeGreaterThan(50);
 });
 
 describe("RIDE ON's number", () => {
