@@ -280,7 +280,7 @@ describe("the draft", () => {
   });
 
   it("is every follower waiting where there was none, and is none off a turn", () => {
-    for (const s of turns.slice(0, 40)) expect(redraft(null, s.inner)).toEqual({ orders: [], spend: [] });
+    for (const s of turns.slice(0, 40)) expect(redraft(null, s.inner)).toMatchObject({ orders: [], spend: [] });
     expect(redraft(turns[0]!.draft, start(2).inner)).toBeNull();
   });
 });

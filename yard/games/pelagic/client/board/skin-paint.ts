@@ -5,6 +5,7 @@
 
 import type { Act } from "../../skin/palette.ts";
 import { p as C, hers } from "../../skin/palette.ts";
+import { THROUGH } from "../../skin/marks.ts";
 import { FACE } from "../../skin/type.ts";
 import { LIFE_BAR } from "../frame.ts";
 import type { Pt, Way } from "./measure.ts";
@@ -747,11 +748,11 @@ export function shieldOf(r: number, wider = 1): Path2D {
 }
 
 /**
- * The faint picture of what a place is for: a claw and the way it goes; a shut eye; a mouth and food; a shield, or one
- * struck through where nothing can be guarded. Cased in ink, so it is seen on water of any colour (Pelagic's screen,
+ * The faint picture of what a place is for: a claw and the way it goes; a shut eye; a mouth and food; a shield, one
+ * with an arrow through it where what the guard does not stop goes on to her, or one struck through where nothing can be guarded. Cased in ink, so it is seen on water of any colour (Pelagic's screen,
  * 2026-12-22: the claw was white on the whale's white ribs).
  */
-export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard" | "noguard", x: number, y: number, r: number, alpha: number, clock: number): void {
+export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard" | "through" | "noguard", x: number, y: number, r: number, alpha: number, clock: number): void {
   if (alpha < 0.02) return;
   g.save();
   g.shadowColor = "rgba(27,65,53,.9)";
@@ -795,6 +796,12 @@ export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard" | "noguard"
       g.arc(q, 0, w, 0, TAU);
       g.fill();
     }
+  } else if (kind === "through") {
+    // Regression (two strangers, 2026-12-24): by the number alone the sign was understood in the ninth fight, when a guard was about to die for 2 less.
+    // It goes the way the strike does, to her.
+    g.scale(-1 / 11, 1 / 11);
+    g.translate(-8.4, -12);
+    for (const d of THROUGH) g.fill(new Path2D(d));
   } else {
     g.beginPath();
     const shield = shieldOf(1);

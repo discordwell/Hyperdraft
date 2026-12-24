@@ -96,7 +96,7 @@ Whatever happens is finished before the next thing it set off begins. Those that
 ## 7. Two marks
 
 - **Stung N.** It takes N, then N falls by 1: yours as your turn starts, the foes' as the hunt's turn starts. A second Sting adds to the first. No shell and no guard stops it. *All its Sting still had to do*: 5 is 5, 4, 3, 2 and 1, so 15.
-- **Dazzled.** A kin does nothing and blocks nothing this round. On the hunter it halves one of its strikes, rounded down. You say which: until you do, or if the strike you chose misses, it lies where it saves you the most health as your guards stand. Dazzle the hunter twice, and two are halved, never one twice.
+- **Dazzled.** A kin does nothing and blocks nothing this round. On the hunter it halves one of its strikes, rounded down. It comes down where that saves you the most health as your guards stand, and stays there until you move it, or until that strike misses. Dazzle the hunter twice, and two are halved, never one twice.
 
 ## 8. Ink
 

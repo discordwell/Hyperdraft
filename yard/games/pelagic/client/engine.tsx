@@ -34,7 +34,7 @@ import { inkOnce, isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import { actDid, inWords, lightDid, orderDid } from "./did.ts";
-import { asEarlier, endAsEarlier } from "./earlier.ts";
+import { asEarlier, endAsEarlier, endsWithLight } from "./earlier.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape, TurnView } from "./shape.tsx";
 import { KEY, draftOf, mechOf, moveKey, readKey } from "./shape.tsx";
 import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
@@ -218,8 +218,8 @@ function stepOf(s: PgState, key: ActionKey): Stepped<Shape> | { readonly ok: fal
       if (t.end.why !== null) return { ok: false, reason: t.end.why };
       return k !== null ? { ok: true, state: clientStep(s, t.draft, k), action: clientAction(k), log: draftLog(key) } : packStep(s, { t: "endTurn", payload: key.slice(END.length) }, key);
     }
-    const earlier = key === KEY.endTurn(t.draft) && t.end.why === null && endNow(s, t) !== KEY.spendOpen ? endAsEarlier(key.slice(END.length), t.lights.lit.length) : null;
-    if (earlier !== null) return packStep(s, { t: "endTurn", payload: earlier }, key);
+    const ends = key.slice(END.length);
+    if (key.startsWith(END) && t.end.why === null && endNow(s, t) !== KEY.spendOpen && endsWithLight(ends, t.draft, t.lights)) return packStep(s, { t: "endTurn", payload: endAsEarlier(ends, t.lights.lit.length) ?? ends }, key);
     if (k !== null) {
       const hand = s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as number) : [];
       return turnKeys(t, hand).includes(key) ? { ok: true, state: clientStep(s, t.draft, k), action: clientAction(k), log: draftLog(key) } : { ok: false, reason: REFUSED };
