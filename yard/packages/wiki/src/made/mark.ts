@@ -29,13 +29,17 @@ export type Marker = {
 /** In a line written by hand: a link that stands already, or `[Name]`, which links by the name on a thing's face. */
 const WRITTEN = /\[\[[a-z]:[^|\]]+\|[^\]]+\]\]|\[([^[\]|]+)\]/g;
 
-export function markerOf(goals: readonly Goal[], byName: ReadonlyMap<string, { readonly to: Address; readonly act: number }>): Marker {
+/** The start of a sentence, where every word has a capital. */
+const OPENS = /(^|[.!?:]["”’)]?\s+)$/;
+
+/** `everyday`: what is called by a word of every day, "More": no name where it opens a sentence. */
+export function markerOf(goals: readonly Goal[], byName: ReadonlyMap<string, { readonly to: Address; readonly act: number }>, everyday: ReadonlySet<Address> = new Set()): Marker {
   const plain = (text: string, self: Address | undefined, act: number): Marked => {
     let out = "";
     let at = 0;
     for (const { start, end, term } of findHits(goals, text)) {
       const said = text.slice(start, end);
-      out += text.slice(at, start) + (term.to === null || term.to === self || term.act > act ? said : `[[${term.to}|${said}]]`);
+      out += text.slice(at, start) + (term.to === null || term.to === self || term.act > act || (everyday.has(term.to) && OPENS.test(text.slice(0, start))) ? said : `[[${term.to}|${said}]]`);
       at = end;
     }
     return out + text.slice(at);
