@@ -150,7 +150,11 @@ function botPolicy(difficulty: Difficulty): (s: LtState, o: LtObs) => readonly A
   const marked = new Set<string>();
   return (s, o) => {
     const inner = s.inner;
-    if (!onTurn(inner) || inner.screen.screen !== "encounter") return player.next(s);
+    if (!onTurn(inner) || inner.screen.screen !== "encounter") {
+      const keys = player.next(s);
+      // The player asks core, which lets a Berth's card be named over an offer; the page asks for it past the offer, so the offer goes first.
+      return o.legal.some((l) => l.key === keys[0]) ? keys : [o.legal[0]!.key];
+    }
     const id = `${difficulty}/${inner.screen.enc.key}/${inner.screen.enc.turn}`;
     const lay = o.legal.find((l) => l.action.t === "lay");
     if (marked.has(id) || lay === undefined) return player.next(s);
