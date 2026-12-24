@@ -50,13 +50,15 @@ export function reasonsOf(whys: OnPage['whys'], entries: Entries): { entries: En
 
 const textsIn = (el: HTMLElement): ChildNode[] => [el, ...el.querySelectorAll('*')].flatMap((e) => [...e.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE));
 
-/** The words one reads on a thing, and its number behind them where it says by itself what it is: the only one there, or attack and health, which are
- *  the kit's own two (`.t-now`), as "3 / 2". Of others beside each other, and of how many lie in a pile, the list would not say what they count. */
+/** The words one reads on a thing, and its number behind them where it says by itself what it is: a pair that is written as one ("2 / 2"), attack and
+ *  health, which are the kit's own two (`.t-now`), or the only one there. Of others beside each other, and of how many lie in a pile, the list would
+ *  not say what they count. */
 export function wornOn(el: HTMLElement): string {
-  const texts = textsIn(el).map((t) => t.nodeValue!.trim());
+  const texts = textsIn(el).map((t) => t.nodeValue!.trim()), words = texts.filter((t) => /\p{L}/u.test(t));
+  if (el.closest('[data-pile]')) return words.join(' ');
   const stats = [...el.querySelectorAll('.t-now')].map((n) => n.textContent!), numbers = stats.length ? stats : texts.filter((t) => /^[^\p{L}]*\d[^\p{L}]*$/u.test(t));
-  const said = !el.closest('[data-pile]') && numbers.length <= (stats.length ? 2 : 1);
-  return [...texts.filter((t) => /\p{L}/u.test(t)), ...(said ? [numbers.join(' / ')] : [])].join(' ');
+  const says = /\d+ \/ \d+/.exec(texts.join(' '))?.[0] ?? (numbers.length <= (stats.length ? 2 : 1) ? numbers.join(' / ') : '');
+  return [...words, says].join(' ').trim();
 }
 
 /** Where the numbers stand on a thing, in shares of it: no name is written over one (2026-12-24: they lay on the hulls in Depths).

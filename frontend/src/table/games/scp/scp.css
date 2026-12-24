@@ -404,6 +404,7 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 @keyframes scp-comes-on { 0% { opacity: 1; } 18% { opacity: .15; } 34%, 52% { opacity: .85; } 66% { opacity: .1; } 78% { opacity: .35; } 100% { opacity: 0; } }
 .scp-dims { overflow: clip; pointer-events: none; }
 .scp-dims i { position: absolute; left: -6%; top: 22%; width: 48%; height: 46%; background: radial-gradient(closest-side, rgb(7 7 5 / .92), rgb(7 7 5 / .75) 45%, transparent); animation: scp-flickers .82s both; }
+.scp[data-phone] .scp-dims i { top: -14%; width: 36%; height: 96%; }
 @keyframes scp-flickers { 0%, 100% { opacity: 0; } 7%, 13% { opacity: .85; } 20%, 41% { opacity: .1; } 47% { opacity: 1; } 55% { opacity: .35; } 62%, 70% { opacity: .95; } 84% { opacity: .2; } }
 .scp-black { background: linear-gradient(#050306, #0d070b); box-shadow: inset 0 calc(-3 * var(--u)) calc(9 * var(--u)) rgb(255 40 66 / .3); animation: scp-goes-out .2s backwards; }
 .scp-black[data-shown] { background: rgb(9 4 8 / .7); }

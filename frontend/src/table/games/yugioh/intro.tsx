@@ -1,4 +1,4 @@
-/** Pictures outside a match, made of the court's own stones: the two of the introduction, the door, and a deck's face. */
+/** Pictures outside a match, made of the court's own stones: the two of the introduction, and a deck's face. */
 import type { CSSProperties, ReactNode } from 'react';
 import { Painting } from '../../kit';
 import type { Deck } from '../../types';
@@ -77,9 +77,4 @@ export const PAGES = [
   { title: 'Attack a weaker monster', text: 'Drag your monster onto theirs. The one with the lower number is destroyed, and its owner loses the difference in life points. You may summon one monster a turn.', Shows: StrengthScreen },
 ] as const;
 
-/** The door: the court at noon, empty but for two who wait. */
-export function Court() {
-  return <span className="yg-door"><img src={floor} alt="" /></span>;
-}
-
-export const DeckStone = ({ deck }: { deck: Deck }) => <span className="yg-deck-stone" data-tone="you">{deck.art ? <span className="yg-paint"><Painting art={deck.art} width={480} /></span> : deck.name}</span>;
+export const DeckStone = ({ deck }: { deck: Deck }) => <span key={deck.id} className="yg-deck-stone" data-tone="you" data-deck={deck.id}>{deck.art ? <span className="yg-paint"><Painting art={deck.art} width={480} /></span> : deck.name}</span>;
