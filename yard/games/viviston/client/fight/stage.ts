@@ -61,7 +61,7 @@ import type { Mark } from "./marks.ts";
 import { aside, beside } from "./marks.ts";
 import { shows, torn as tornLoose } from "./shows.ts";
 import { apart, bayOf, linked, pairOf, ROPES, winds } from "./chains.ts";
-import { behind, convoy, DRAWN, filed, grazes, hooked, moorings, moved, near, RANK, sign, tag } from "./kinds.ts";
+import { behind, convoy, DRAWN, filed, grazes, hooked, inFile, moorings, moved, near, RANK, sign, tag } from "./kinds.ts";
 import type { Line } from "./teach.ts";
 import { asNow, carries, END, known, leads, learnt, line, saw, stays } from "./teach.ts";
 import { takes } from "./taken.ts";
@@ -805,8 +805,8 @@ export class Stage {
   private inRow(f: Foe): boolean { return !DRAWN.has(f.kind) && f.kind !== HANGS && (!f.kind.startsWith("turret") || this.trial) && !moved(f); }
   /** Half as wide as one is that stands in the file. */
   private halfOf(f: Foe): number { return 0.5 * (this.hulls?.long?.(f.kind) ?? PLAIN) * this.radius(f.id); }
-  /** And how far to the left of its middle its number stands: clear of its stone and of its ring; null: it stands in no file. */
-  private besideFile(f: Foe): number | null { return this.trial && this.view !== null && filed(this.view) && !moved(f) && !this.drags(f.id) ? Math.max(this.halfOf(f) + 30 * this.z, 0.97 * this.radius(f.id)) : null; }
+  /** And how far to the left of its middle its number stands, also where it hangs without the others: clear of its stone and of its ring; null: it is none of those. */
+  private besideFile(f: Foe): number | null { return this.trial && inFile(f) && !moved(f) && !this.drags(f.id) ? Math.max(this.halfOf(f) + 30 * this.z, 0.97 * this.radius(f.id)) : null; }
   /** How far to the left of this ship what is said of it begins, or null. Where nothing is said on its ring it is nearer: it was as near to the ship beside it. */
   private leftOf(f: Foe): number | null {
     const file = this.besideFile(f); if (file !== null) return file / this.z;
@@ -815,7 +815,7 @@ export class Stage {
   }
   /** How far to the right of this ship its fires may be seen: to the numbers of the next one in the row. */
   private free(f: Foe, foes: readonly Foe[]): number {
-    if (this.besideFile(f) !== null) return Infinity;
+    if (this.besideFile(f) !== null && filed(this.view as Fight)) return Infinity;
     const x = this.p(f.id).x, next = this.inRow(f) ? foes.filter((q) => q !== f && this.inRow(q) && this.p(q.id).x > x).map((q) => this.mark(q).x - 42 * this.z) : []; return Math.min(...next) - x;
   }
   /** How large the numbers of a ship are: smaller where they lie on it for want of room. */
