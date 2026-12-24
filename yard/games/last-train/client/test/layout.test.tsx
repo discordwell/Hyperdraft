@@ -16,8 +16,8 @@ import type { MotionLevel } from "../../../../packages/shell/src/stage/rig.ts";
 import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { art, aspectOf, paintedId, stage } from "../art.tsx";
-import { BARE, ALONG_FROM, ALONG_SEEN, BAND, DROP_UNDER, EDGE, FEET_OVER_BAND, FLATCARS_MOST, HERO_HOLD, INTENT, RACK, HOUND, RIDER, captionRoom, chipBox, crateRect, feetAlongside, groundOf, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
+import { art, aspectOf, paintedAtWork, paintedId, risesAtWork, stage } from "../art.tsx";
+import { BARE, ALONG_FROM, ALONG_SEEN, BAND, DROP_UNDER, EDGE, FEET_OVER_BAND, FLATCARS_MOST, HERO_HOLD, INTENT, RACK, HOUND, RIDER, captionRoom, chipBox, chipClears, crateRect, feetAlongside, groundOf, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
 import { figuresOf } from "../scene.tsx";
 import type { Aspect, FoePlace, LayoutInput, TrainLayout } from "../shape.tsx";
 import { ART, DROP, FIG, troubleOf } from "../shape.tsx";
@@ -51,6 +51,9 @@ const stretched = (k: number): Aspect => (art) => {
   if (art.startsWith("enemy/")) return k > 1 ? 3.1 : 0.35;
   return a;
 };
+
+/** Every card whose carriage is painted at work too. */
+const KINDS_AT_WORK = Object.keys(game.content.cards).filter(paintedAtWork);
 
 type Case = { readonly name: string; readonly box: DesignBox; readonly input: LayoutInput; readonly aspect: Aspect };
 
@@ -494,6 +497,24 @@ describe("a card's crate on a bare carriage", () => {
           expect(clear, `${name}, ${flatcars} carriages: ${c.id}'s chip ends at ${chip.y + chip.h}, its crate starts at ${crate.y}`).toBe(true);
         }
       }
+  });
+});
+
+// A look at films, 2026-12-24: the bowl of Handful of Coal tipped at work, and its fire was behind its own card.
+describe("the card over a carriage at work", () => {
+  it("goes up clear of a picture taller than the one at rest, at every size and length of train, and stays where it is over one no taller", () => {
+    const rises = Object.fromEntries(KINDS_AT_WORK.map((k) => [k, risesAtWork(k)]));
+    expect(rises["handful_of_coal"]).toBeGreaterThan(0.3);
+    expect(rises["rivet_gun"]).toBe(0);
+    for (const { name, box } of boxes)
+      for (const flatcars of [3, 6, FLATCARS_MOST])
+        for (const [kind, rise] of Object.entries(rises)) {
+          const l = trainLayout(box, { flatcars, cars: { "1": ART.car(kind) }, foes: [] }, aspectOf), c = l.cars[0]!;
+          const up = chipClears(c.chip, c.box, rise, l.bar.h);
+          const foot = c.chip.y - up + c.chip.h;
+          expect(foot <= c.box.y - rise * c.box.h || c.chip.y - up <= l.bar.h + 2 + EPS, `${name}, ${flatcars} carriages, ${kind}: ${foot}`).toBe(true);
+          expect(up === 0, `${name}, ${flatcars} carriages, ${kind}`).toBe(rise === 0 || c.chip.y <= l.bar.h + 2 + EPS);
+        }
   });
 });
 
