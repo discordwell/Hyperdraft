@@ -1,4 +1,5 @@
 // back.js: a match that is over, turn by turn, with his orders open. The board shows each turn as it stood when End turn was pressed; Play shows what came of it, by the rules, from the same orders.
+import { named } from './named.js'
 const nobody = { only: () => false }
 
 /** What an order was, in words. state: from the chair of whoever gave it; him: how the other great ship is called from there. */
@@ -37,7 +38,7 @@ export function answered(rules, turns) {
 export function lookBack(t, turns, answer, leave) {
   const { root } = t, esc = t.esc, e = document.createElement('div'); e.className = 'tb-guide back'; root.append(e); root.classList.add('goes-back')
   let i = 0, run = 0, before = false // before: the board shows it without her orders
-  const list = (who, cls, all) => `<section class="${cls}"><h3>${who}</h3>${all.length ? `<ul>${all.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p>No orders</p>'}</section>`
+  const list = (who, cls, all) => `<section class="${cls}"><h3>${who}</h3>${all.length ? `<ul>${all.map((l) => `<li>${named(l)}</li>`).join('')}</ul>` : '<p>No orders</p>'}</section>`
   function draw(plays = false) {
     const q = turns[i], most = Math.max(...turns.map((n) => n.cost[0]))
     e.innerHTML = `<nav><div class="turns">${turns.map(({ cost: [a, b] }, n) => `<button data-turn="${n}" class="${n === i ? 'on' : ''}${a && a === most ? ' most' : ''}${n === answer?.n && answer.ways.length ? ' could' : ''}"><b>${n + 1}</b><i>${a > 0 ? `−${a}` : ''}</i><u>${b > 0 ? `−${b}` : ''}</u></button>`).join('')}</div><div class="row"><button data-go="play" class="on">${plays ? 'Playing' : `Play turn ${i + 1}`}</button><button data-go="out">Done</button></div></nav>${list('Your orders', 'mine', q.mine)}${list('His orders', 'his', q.his)}`
