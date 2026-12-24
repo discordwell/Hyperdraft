@@ -216,7 +216,7 @@ const HELPED: Readonly<Record<string, Proof>> = {
     const all = (w: Water): number => sum(fallView(w.es, w.s).strikes.map((x) => x.n ?? 0));
     // The mouth and the tentacle, which strike the same every turn for themselves.
     const kin = (w: Water): number => sum(shown(w, "kin"));
-    // With the brood left alive they strike harder every turn. Without it they strike 3 harder each, once.
+    // With the brood left alive they strike harder every turn. Without it they strike harder by what the plate says, once.
     const lives = on(at);
     const sunk = on(at).end([["sperm-whale", `s@${BROOD}`]]);
     const early = kin(sunk);
@@ -225,7 +225,7 @@ const HELPED: Readonly<Record<string, Proof>> = {
     // The last ones in one turn: nobody is left to strike.
     const last = on(at).end([["sperm-whale", `s@${BROOD}`]]);
     const sail = shown(last);
-    expect(bled(last, [["sperm-whale", `s@${MOUTH}`], ["wreckfish", `s@${TENTACLE}`]])).toBe(sum(sail) + 2 * 3 * sail.length);
+    expect(bled(last, [["sperm-whale", `s@${MOUTH}`], ["wreckfish", `s@${TENTACLE}`]])).toBe(sum(sail) + 2 * 2 * sail.length);
     // The tentacle stings, the mouth does not.
     const stung = on({ ...at, floor: ["sperm-whale", "wreckfish"] }).end([["sperm-whale", `s@${MOUTH}`], ["wreckfish", `s@${TENTACLE}`]]);
     expect([stung.follower("sperm-whale").stung + stung.follower("sperm-whale").damage, stung.follower("wreckfish").damage > 0]).toEqual([0, true]);

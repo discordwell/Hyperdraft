@@ -917,16 +917,19 @@ describe("the Man o' War", () => {
   }
   const harder = (n: number, of: readonly number[] | undefined): readonly number[] => (of ?? []).map((x) => x + n);
   const own4 = 55;
-  const sail = own4 - (16 + 14 + 14);
+  const FULL = [14, 12, 12];
+  const sail = own4 - (14 + 12 + 12);
+  const rule = HUNTER_SPECS["boss-1d"].own!;
+  const EACH = rule.word === "parts" ? rule.each : 0;
   const open = (floor: readonly string[], more: Partial<Given> = {}): Water => new Water({ hunt: "boss-1d", floor, health: own4, ...more });
 
   it("is four with a health each, and what one of them loses is off the health of all", () => {
     const w = open(["grouper", "moray", "krill"]);
-    expect([left(w), w.kin.length]).toEqual([[sail, 16, 14, 14], 3]);
+    expect([left(w), w.kin.length]).toEqual([[sail, ...FULL], 3]);
     const power = Number(w.floor.find((f) => f.startsWith("grouper"))!.split(" ")[1]!.split("/")[0]);
     w.end([["grouper", `s@${MOUTH}`]]);
     // Its wounds do not close, and nobody stepped in front.
-    expect([left(w), w.dealt]).toEqual([[sail, 16 - power, 14, 14], power]);
+    expect([left(w), w.dealt]).toEqual([[sail, 14 - power, 12, 12], power]);
   });
 
   it("a strike with no aim goes at the sail and does not go on into the others; once the sail is down it goes at the one with least health", () => {
@@ -938,17 +941,17 @@ describe("the Man o' War", () => {
     expect(left(w)[3]).toBeLessThan(5);
   });
 
-  it("as one falls every strike of the others is 3 harder in the same turn, said before the turn ends", () => {
+  it("as one falls every strike of the others is harder in the same turn, said before the turn ends", () => {
     const w = has(open(["sperm-whale", "krill"]), [sail, 16, 6, 14]);
     const was = strikes(w);
     expect(Object.keys(was).sort()).toEqual(["hunter_boss_1d", "kin_mouth_1", "kin_tentacle_1"]);
     const at = Number(w.foe(TENTACLE));
     const orders: readonly Order[] = [{ follower: w.follower("sperm-whale").id, kind: "s", at }];
     const then = strikes(w, orders);
-    expect(then).toEqual({ hunter_boss_1d: harder(3, was["hunter_boss_1d"]), kin_mouth_1: harder(3, was["kin_mouth_1"]) });
+    expect(then).toEqual({ hunter_boss_1d: harder(EACH, was["hunter_boss_1d"]), kin_mouth_1: harder(EACH, was["kin_mouth_1"]) });
     const sum = (x: Readonly<Record<string, readonly number[]>>): number => Object.values(x).flat().reduce((a, b) => a + b, 0);
     const heard = saidAs(w, () => w.end([["sperm-whale", `s@${TENTACLE}`]]));
-    expect([w.hurt, heard.filter((x) => /Tentacle \d+ is down, and every strike of the others is 3 harder by now/.test(x)).length]).toEqual([sum(then), 1]);
+    expect([w.hurt, heard.filter((x) => new RegExp(`Tentacle \\d+ is down, and every strike of the others is ${EACH} harder by now`).test(x)).length]).toEqual([sum(then), 1]);
   });
 
   it("the brood makes the others harder every turn, and by more for each that is down; without it nothing does", () => {
@@ -958,11 +961,11 @@ describe("the Man o' War", () => {
     w.end();
     expect(strikes(w)["kin_mouth_1"]).toEqual([was + 1]);
     w.end([["sperm-whale", `s@${TENTACLE}`]]);
-    // 1 by the last turn, 3 by the one that fell, and 2 by this turn's brood.
-    expect(strikes(w)["kin_mouth_1"]).toEqual([was + 1 + 3 + 2]);
+    // 1 by the last turn, EACH by the one that fell, and 2 by this turn's brood.
+    expect(strikes(w)["kin_mouth_1"]).toEqual([was + 1 + EACH + 2]);
     w.end([["sperm-whale", `s@${BROOD}`]]);
     const now = strikes(w)["kin_mouth_1"]![0]!;
-    expect(now).toBe(was + 3 + 6);
+    expect(now).toBe(was + 3 + 2 * EACH);
     w.end();
     expect(strikes(w)["kin_mouth_1"]).toEqual([now]);
   });
