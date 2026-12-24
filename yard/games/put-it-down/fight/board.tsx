@@ -274,6 +274,8 @@ function looks(w: Body, ev: Ev | null, old?: Body, gone = false, ropes: -1 | 0 |
   }
   return out;
 }
+/** How wide a held key is on a phone, on the page. */
+export const HELD = 62;
 /** A cut-out stands with its feet in the middle of the box's foot, as large as it is. `flip`: it is turned round. */
 const Cut = ({ p, flip = false, now, after }: { readonly p: Painted; readonly flip?: boolean; readonly now?: string | undefined; readonly after?: string }) => <img src={p.url} className={now} alt="" draggable={false} style={{ animationDelay: after, position: "absolute", left: BODY / 2 - (p.mid === undefined ? p.w / 2 : flip ? p.w - p.mid : p.mid), bottom: -3 - (p.low ?? 0), width: p.w, height: p.h, maxWidth: "none", transform: flip ? "scaleX(-1)" : undefined }} />;
 /** How far his head is over the box he stands in, when the moment is over. */
@@ -541,6 +543,8 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
   const two = new Set(phone === undefined ? [] : wide.filter((a) => told(f.who.find((w) => w.uid === a.uid)!) && wide.some((b) => b !== a && Math.abs(a.x - b.x) < (a.w + b.w) / 2 + APART)).map((a) => a.uid));
   /** What stands there besides, and nobody's words may lie on or under: the numbers of those who wear theirs before them, a crate over whoever hangs, and the sign over the cage. */
   const read: readonly Box[] = [
+    // On a phone the held key hangs over the finger, and the finger is over the lid: whoever is in the piano says beside it what that key takes, at his left, for the hammer is at his right.
+    ...(phone === undefined ? [] : f.who.filter((w) => w.inside !== undefined).map((w): Box => ((at, half) => [at.x - half, 0, at.x + half + BODY / 2, at.y])(poseOf(l, drawnNow, w), HELD / 2 / fit.k))),
     ...sat.flatMap((w): Box[] => { const by = before?.get(w.uid); if (by === undefined) return []; const at = saidAt(poseOf(l, drawnNow, w)), half = wornWide(w, told(w) ? leaves(w) : null, then === null || told(w) ? null : meansOf(now, w.uid), then === null || told(w) ? null : slidesAt(f, w), laterOf(w)) / 2; return [[at.x + by - half, at.y - 26 - WORN_AT - 76, at.x + by + half, at.y - 26 - WORN_AT]]; }),
     ...cratesOver(l, drawnNow, f.who),
     ...(f.cage === undefined ? [] : [((c, top): Box => [c.x, top, c.x + c.w, top + CABIN.sign])(cabinIn(l), l.floor - CABIN.h - CABIN.sign)]),

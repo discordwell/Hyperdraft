@@ -15,7 +15,7 @@ import { type HandCard, TABLE } from "../../../packages/shell/src/ui/hand/plays.
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { Board, type Gold, endsOf, goldAt, placesOf, playOf, sendsHome, tried } from "../fight/board.tsx";
+import { Board, type Gold, HELD, endsOf, goldAt, placesOf, playOf, sendsHome, tried } from "../fight/board.tsx";
 import type { Observation } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { ENDS, lit, over, people, signOf } from "../fight/beam.ts";
@@ -277,8 +277,12 @@ export function FightPage(props: Props) {
   /** The seats of the lid the key in the hand speaks of: where whom it moves will sit as it is held, or, of one that can go only one way, as it is taken up. */
   const holds = inHand === null ? undefined : f.hand.find((uid) => uidOf(uid) === inHand), ways = plays.filter((x) => x.uid === holds);
   const seats = holds === undefined || !now ? null : seatsOf(f, holds, held !== null ? (then?.fight ?? null) : ways.length === 1 ? tried(f, ways[0]!.key.slice(FIGHT.length)).fight : null);
-  /** The mark of a place while the key in the hand can go there, `is` its act. */
-  const markOf = (place: string, on: boolean): ReactNode => {
+  /**
+   * The mark of a place while the key in the hand can go there, `is` its act. Where the seats are marked and he is over one of the people (`over`), the others lose theirs:
+   * gold on the lid is then the one held at and the seat where he will stop.
+   */
+  const markOf = (place: string, on: boolean, over: boolean): ReactNode => {
+    if (seats !== null && over && !on) return null;
     const asks = place === TABLE && seats !== null && seats.length > 0;
     const is = plays.find((x) => uidOf(x.uid) === inHand && x.at === place)?.key.slice(FIGHT.length);
     return is === undefined ? null : goldAt({ who: f.who, lift: f.lift, h: then?.fight.h ?? f.h }, board, place, place.startsWith("end-") ? putsAt(is) : [], seats).map((gold, i) => <Lit key={i} gold={gold} k={k} on={on} wide={place === TABLE && !asks} home={place !== TABLE && !on && sendsHome(f, is)} />);
@@ -330,7 +334,7 @@ export function FightPage(props: Props) {
         // Held over the piano it is small, on a phone smaller still, and what comes of it is seen beside it.
         heldOver={() => (on === null ? { w: 96, h: 128 } : { w: 46, h: 62 })}
         // In the air it is small, and where it was taken there the mouse has it; it hangs over a finger, which hides none of it so.
-        ghost={(_card, press, seen) => (on === null ? { x: press.x - 96 * share(press.x - seen.x, seen.w), y: press.y - 128 * share(press.y - seen.y, seen.h), w: 96, h: 128 } : { x: press.x - 31, y: press.y - 84 - 14, w: 62, h: 84 })}
+        ghost={(_card, press, seen) => (on === null ? { x: press.x - 96 * share(press.x - seen.x, seen.w), y: press.y - 128 * share(press.y - seen.y, seen.h), w: 96, h: 128 } : { x: press.x - HELD / 2, y: press.y - 84 - 14, w: HELD, h: 84 })}
       />
     </div>
   );
