@@ -184,7 +184,8 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   }
   const all = landing.up.length === 0 && es.enc.enemies.every((e) => landing.fells.includes(e.uid) || go.has(e.uid));
   const cleared = all || landing.endsFight;
-  if (landing.endsFight && !all) words.push("Whoever is left goes home.");
+  // A place that ends the fight has said so in its own words.
+  if (landing.endsFight && !all && landing.trick?.ends !== true) words.push("Whoever is left goes home.");
   const anyway = goesOn || cleared ? 0 : closesAnyway(es, s);
   const costs = landCosts(es, s, landing);
   if (costs !== null) words.push(costs.says);
@@ -472,10 +473,11 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const hanging = landed > 0 ? `The ${landed} hanging lands on you.` : null;
   if (hanging !== null) words.push(hanging);
   const signs = spotSigns(es, s, c.heard);
+  const collectors = c.heard.flatMap((h) => (h.ev === FOE_EV.collected && h.foe !== undefined ? [{ foe: h.foe, n: h.n }] : []));
   const off = barWords(decay);
   if (off !== "") words.push(`Decay takes ${off}.`);
-  const besides = words.slice(price).filter((w) => w !== hanging).join(" ");
-  return { payload, words: words.join(" "), ...(besides === "" ? {} : { more: besides }), ...(less > 0 ? { less } : {}), takes, grip: tricks + taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(did === null ? {} : { trick: did }), ...(signs.length === 0 ? {} : { signs }) };
+  const besides = words.slice(price).filter((w) => w !== hanging);
+  return { payload, words: words.join(" "), ...(besides.length === 0 ? {} : { more: besides }), ...(less > 0 ? { less } : {}), takes, grip: tricks + taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, collected: c.collected, ...(collectors.length === 0 ? {} : { collectors }), ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(did === null ? {} : { trick: did }), ...(signs.length === 0 ? {} : { signs }) };
 }
 
 // ---- the view -------------------------------------------------------------------------------------------------------------
@@ -607,7 +609,7 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
     case LINE_EV.rode:
       return ev.n > 0 ? `They close in for ${ev.n}.` : "They close in.";
     case LINE_EV.lapped:
-      return ev.n > 1 ? "Two laps: everything that says Ride happens twice." : "A lap: everything that says Ride happens.";
+      return ev.n > 1 ? "Round again: everything that says Ride happens once more." : "A lap: everything that says Ride happens.";
     case LINE_EV.closedIn:
       return ev.n > 0 ? `They close in anyway, for ${ev.n}.` : "They close in anyway.";
     case LINE_EV.enough:

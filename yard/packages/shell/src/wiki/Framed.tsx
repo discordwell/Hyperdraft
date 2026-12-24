@@ -5,7 +5,7 @@
 // The owner, 2026-12-24: "Every game should have a wiki button and help so figure out a good consistent interface for that:
 // every game wiki."
 
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useForm } from "../app/box.ts";
 import { useStore } from "../app/context.tsx";
 import type { Later } from "../app/later.ts";
@@ -16,7 +16,7 @@ import type { Form } from "../layout/screens.ts";
 import { closes } from "../ui/click.ts";
 import { ENTRIES } from "./entries.ts";
 import type { LitThing } from "./lit.ts";
-import { cardsIn, readLit } from "./lit.ts";
+import { cardsIn, moreLit, readLit } from "./lit.ts";
 import { hasPage } from "./pages.ts";
 import { Z } from "./StepBack.tsx";
 import type { WikiState } from "./store.ts";
@@ -30,32 +30,74 @@ export const wikiParts = (game: GameClient<GameShape>): readonly Later<unknown>[
 
 const COMING = { says: "Opening the wiki", lost: "The wiki did not load.", again: "Try again" } as const;
 
+/** The page of a run that stands under the wiki: what it observes says which card a number on it is. */
+type Under = { readonly obs: unknown; readonly form: Form };
+
 let lit: readonly LitThing[] = [];
-/** What was on the page and has an entry, as the wiki opened over it. */
+const told = new Set<() => void>();
+/** What is on the page under the wiki and has an entry: as it stood when the wiki opened over it, and what has come to it since. */
 export const litNow = (): readonly LitThing[] => lit;
+/** Told when more has come to it. */
+export function onLit(l: () => void): () => void {
+  told.add(l);
+  return () => void told.delete(l);
+}
+
+function readPage(run: Under): readonly LitThing[] {
+  const root = document.querySelector<HTMLElement>('[data-region="app"]');
+  return root === null ? [] : readLit(root, run.form, cardsIn(run.obs)).filter((t) => ENTRIES.now().it === null || hasPage(t.to));
+}
+
+/** So long after something on the page has changed it is read again, ms: what comes, comes in several pieces. */
+const AGAIN_MS = 150;
+/** What says that a thing came to the page, or that a thing on it leads somewhere now. */
+const COMES: MutationObserverInit = { childList: true, subtree: true, attributes: true, attributeFilter: ["data-tip", "data-thing", "data-card-uid", "data-term", "hidden"] };
+/**
+ * The page may change while the wiki stands over it: a part of it that was still being fetched is here, or its turn is over.
+ * What has come to it is lit too. `run`: null where no page of a run stands under it. Gives back what ends the watching.
+ * Regression (2026-12-24, one game's lead): the page was read once, as the wiki opened, and what came after stayed dark.
+ */
+export function watchPage(run: () => Under | null): () => void {
+  const page = typeof MutationObserver === "undefined" ? null : document.querySelector('[data-region="under"]');
+  if (page === null) return () => {};
+  let waits: ReturnType<typeof setTimeout> | null = null;
+  const look = (): void => {
+    waits = null;
+    const at = run(), all = at === null ? lit : moreLit(lit, readPage(at));
+    if (all === lit) return;
+    lit = all;
+    for (const l of [...told]) l();
+  };
+  const seen = new MutationObserver(() => (waits ??= setTimeout(look, AGAIN_MS)));
+  seen.observe(page, COMES);
+  return () => {
+    seen.disconnect();
+    if (waits !== null) clearTimeout(waits);
+  };
+}
 
 /**
  * Where the wiki opens: at the page asked for, else on the page itself with its things lit, else, where nothing on it has an
- * entry (the title), at how the game is played. `run`: the page of a run under it, null where none is; what it observes says
- * which card a number on it is.
+ * entry (the title), at how the game is played. `run`: the page of a run under it, null where none is.
  */
-export function opensAt(page: string | null, run: { readonly obs: unknown; readonly form: Form } | null): string | null {
+export function opensAt(page: string | null, run: Under | null): string | null {
   lit = [];
   if (page !== null) return page === PLAN_PAGE ? "/plan" : page;
-  const root = run === null ? null : document.querySelector<HTMLElement>('[data-region="app"]');
-  lit = root === null || run === null ? [] : readLit(root, run.form, cardsIn(run.obs)).filter((t) => ENTRIES.now().it === null || hasPage(t.to));
+  lit = run === null ? [] : readPage(run);
   return lit.length === 0 ? "/how" : null;
 }
 
 export function FramedLayer(props: { readonly state: WikiState | null; readonly dress: Later<WikiFrame> }) {
-  const store = useStore(), form = useForm();
-  useEffect(() => {
-    wiki.asksFirst((page) => {
-      const { shell, shown, obs } = store.getSnapshot();
-      return opensAt(page, shell.screen === "game" ? { obs: shown ?? obs, form } : null);
-    });
-    return () => wiki.asksFirst(null);
+  const store = useStore(), form = useForm(), open = props.state !== null;
+  const run = useCallback((): Under | null => {
+    const { shell, shown, obs } = store.getSnapshot();
+    return shell.screen === "game" ? { obs: shown ?? obs, form } : null;
   }, [store, form]);
+  useEffect(() => {
+    wiki.asksFirst((page) => opensAt(page, run()));
+    return () => wiki.asksFirst(null);
+  }, [run]);
+  useEffect(() => (open ? watchPage(run) : undefined), [open, run]);
   return props.state === null ? null : <Open state={props.state} dress={props.dress} />;
 }
 

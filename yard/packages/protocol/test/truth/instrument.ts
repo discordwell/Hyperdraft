@@ -72,7 +72,7 @@ export function instrument(base: Game): Instrumented {
     take: () => [],
   };
   return {
-    game: { content: base.content, rules: { ...base.rules, ops } },
+    game: { ...base, rules: { ...base.rules, ops } },
     log,
     take() {
       const out = tagged;

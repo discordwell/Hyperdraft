@@ -21,8 +21,10 @@ import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS, STOP } from "../../content/keys.ts";
+import { fallRunOf } from "../../mechanics/state.ts";
+import { FALL } from "../../mechanics/types.ts";
 import { figureOf } from "../../skin/roster.ts";
-import { lainIn, lying } from "../board/left.ts";
+import { lainAfter, lainIn, lying } from "../board/left.ts";
 import { measureOf } from "../board/measure.ts";
 import client from "../index.tsx";
 import { rowAt } from "../reward.tsx";
@@ -207,6 +209,14 @@ describe("the page after a hunt", () => {
       const { figure } = lying(lainIn(key, measureOf({ w: 1384, h: 636 }, false)), Infinity);
       expect([key, figure.art, Number.isFinite(figure.x + figure.y)]).toEqual([key, figureOf("foe", `hunter_${key.replaceAll("-", "_")}`), true]);
     }
+  });
+
+  it("is empty water where its hunter went away alive (the tiger shark fed full lay dead there, 2026-12-24)", () => {
+    const s = wonAt("a1-tiger"), u = measureOf({ w: 1384, h: 636 }, false);
+    expect(lainAfter(obsOf(s), u)?.art).toBe("foe_tiger_shark");
+    s.run.mech = { ...s.run.mech, [FALL]: { ...fallRunOf(s.run), away: true } };
+    expect(lainAfter(obsOf(s), u)).toBeNull();
+    expect(draw(storeAt(s), [1440, 900])).toContain('data-region="lain"');
   });
 
   it("puts three cards side by side in the page, clear of PASS and of what else its foot holds, at every size", () => {

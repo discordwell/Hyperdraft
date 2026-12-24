@@ -44,6 +44,9 @@ const t = lineTuning(game);
 const d = debtTuning(game);
 const eco = game.content.economy;
 const draw = game.content.tuning.draw;
+/** What the nth spin on the bar adds to the multiplier, and what the nth kind adds beside its symbol. */
+const spinAdds = (n: number): number => spinTimes(t, n, false) - spinTimes(t, n - 1, false) + t.adds.perTrick;
+const kindAdds = (n: 2 | 3 | 4): number => t.adds.kinds[n] - (n === 2 ? 0 : t.adds.kinds[(n - 1) as 2 | 3]);
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const times = (x: number): string => `×${Number(x.toFixed(2))}`;
 
@@ -212,6 +215,21 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Can I tell what he does the turn after this one?", "When does his big hit come again?", "Do foes have a pattern?", "Do their moves repeat?", "How do I know what he does next?"],
     },
     {
+      id: "red-splash",
+      q: "What does the red splash over a foe mean?",
+      a: "It's how hard he hits you if you land now, before your Block. Struck through, he doesn't hit you this turn. A number with an arrow is how hard he hits next time.",
+      also: [
+        "What is the red splash?", "What does the red number mean?", "What is the red number over his head?", "What is the number over a foe's head?", "What does the red star mean?", "What do the signs over his head mean?", "What are the numbers over their heads?", "What are the numbers above the enemies?", "What do the signs over the foes mean?", "What are the icons over the foes?", "What does the arrow over a foe mean?",
+        "What does the crossed out splash mean?", "Why is the splash crossed out?", "How much will he hit me for?", "How hard will he hit me?", "How much damage will I take?", "What will he do next?", "What is he going to do?", "How do I see what a foe will do?",
+      ],
+    },
+    {
+      id: "hidden-move",
+      q: "Why can't I see what he does next?",
+      a: "Some of them hide it for as long as you ride on with a line. Land, and your next turn shows it.",
+      also: ["Why can't I see his next move?", "Why is his move hidden?", "Why is his next move hidden?", "Why is there a question mark over him?", "What does the question mark over a foe mean?", "How do I see what he does next?", "Can a foe hide what it does?"],
+    },
+    {
       id: "close-the-game",
       q: "Can I close the game in the middle of a fight?",
       a: "Yes. The game saves after everything you do, and you come back to the same turn with the same hand.",
@@ -232,7 +250,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "in-one-turn",
       q: "Can I win a fight on the first turn?",
-      a: "Yes, if your line is big enough. Most bosses fall to that too, but a few can't be beaten before a later turn.",
+      a: "In Act 1 nearly always, if your line is big enough. Later more of them walk in, so one landing is rarely enough. Some bosses can't be beaten on turn 1 at all.",
       also: ["Can I beat a boss in one turn?", "Can I win in one turn?", "Is a first-turn win allowed?", "Can I one shot a boss?"],
     },
     {
@@ -459,7 +477,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "past-my-block",
       q: "Why did I lose health I had blocked?",
-      a: `You wiped out. One hit got past your Block while you rode with no Grip. That takes ${t.wipeOut.hp} more health, and Block does nothing against it.`,
+      a: `The closing-in hit comes first and uses up some of your Block, so less is left for theirs. If a hit got through and you rode with no Grip, you wiped out too: that takes ${t.wipeOut.hp} more health, and no Block stops it.`,
       also: [
         "Why did I lose health through Block?", "Why did I lose health when I had Block?", "Why did I lose more health than the hit?", "Why did I lose more health?", "Why did I lose extra health?", "Why did I take more damage than it said?", "Why did I take extra damage?", "Why did I take damage through Block?",
         "Why did my Block not work?", "Why didn't my Block work?", "Why did I still take damage?", "Why did I lose 4 health?", "I had enough Block but still got hurt?", "I blocked it but still lost health?", "I had Block but lost health?", "I blocked everything and still lost health, why?", "Why does Block not stop everything?",
@@ -567,7 +585,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "block-at-the-end",
       q: "Why does the closing-in hit go through my Block now?",
       a: `From turn ${t.closing.enough} of a fight they've had enough of you. They close in every turn then, landed or not, and no Block stops it.`,
-      also: ["What does they've had enough of you mean?", "I had plenty of Block and still got hit at the end", "Does a long fight turn bad?", "Why does Block not stop them closing in?", "What happens in a long fight?"],
+      also: ["What does they've had enough of you mean?", "I had plenty of Block and still got hit at the end", "Does a long fight turn bad?", "Why does Block not stop them closing in?", "What happens in a long fight?", "Is there a time limit in a fight?", "Is there a time limit?", "Is there a turn limit?", "How many turns do I have?"],
     },
     {
       id: "closing-in-is-no-foe",
@@ -623,7 +641,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "bigger-multiplier",
       q: "How do I get a bigger multiplier?",
-      a: `Put more on the bar. Every symbol adds ${t.adds.perTrick}, spins multiply on top of that, and having two, three or four kinds adds ${t.adds.kinds[2]}, ${t.adds.kinds[3]} or ${t.adds.kinds[4]}. There's no top to it.`,
+      a: `Put more symbols on the bar. A spin adds ${spinAdds(1)} and any other symbol ${t.adds.perTrick}. The big steps are your fourth spin, which adds ${spinAdds(4)} at once, and each new kind: ${kindAdds(2)} more for the second, ${kindAdds(3)} for the third, ${kindAdds(4)} for the fourth. There's no top to it.`,
       also: [
         "How do I raise the multiplier?", "How do I raise my multiplier?", "How do I get a higher multiplier?", "How do I get a big multiplier?", "How does the multiplier work?", "How is the multiplier worked out?", "How do I do more damage?", "How do I do big damage?", "How do I deal more damage?", "How do I hit harder?", "How do I get bigger landings?",
         "What's the biggest multiplier I can get?", "What's the biggest multiplier?", "What's the highest multiplier?", "What's the best multiplier?", "What raises the multiplier?", "What makes the multiplier go up?", "What does the multiplier count?", "Is there a limit to the multiplier?", "How big can the multiplier get?", "How high can the multiplier go?",
@@ -706,7 +724,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "do-a-god-trick",
       q: "How do I do a god trick?",
-      a: `Get ${numberWord(t.seven20)} of one kind on the bar, and more of it than of any other. Then ride on. With spins you land instead, and that's a ${GOD_TRICK_NAME.seven20}.`,
+      a: `Get ${numberWord(t.seven20)} of one kind on the bar, more than of any other, and ride on. Grinds keep your Block, hand tricks hold off the closing-in hit, flips keep your bar. With spins you land instead, and that's a ${GOD_TRICK_NAME.seven20}.`,
       also: ["How do I get a god trick?", "How do I do god tricks?", "How do I do a 720?", "How do I get a 720?", "How do I do Last Rail?", "How do I do Dead Hang?", "How do I do Four Under?", "How do I do an Ultimate?", "How do I get an Ultimate?", "When do I get a god trick?"],
     },
   ],
@@ -1085,7 +1103,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "land-what-stayed",
       q: "Can I land a card that stayed in the line without playing another?",
       a: "No. With only what stayed in the line, riding on is the one way to end your turn. Put another card in the line, and it all lands together.",
-      also: ["Why does it say Put a card in the line first?", "Hung Up is still in my line, why can't I land?", "Can I land every turn with only Broken Record?", "Can I land what Run It Back kept?"],
+      also: ["Why does it say Put another card in the line first?", "Hung Up is still in my line, why can't I land?", "Can I land every turn with only Broken Record?", "Can I land what Run It Back kept?"],
     },
   ],
   "c:kick_out": [
@@ -1188,7 +1206,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "a-good-deck",
       q: "What deck should I build?",
-      a: "One whose cards go together. Four that win: big spins, many free tricks, throw your Block, and one of each kind. Start from the best card or part you're offered early, and leave what doesn't go with it. Hints has the cards for each.",
+      a: "One whose cards go together. Pick one way: many spins, many tricks that cost 0, a lot of Block and cards that hit with it, or one of each kind of trick. Start from the best card or part you're offered early, and leave what doesn't fit. Hints has the cards for each.",
       also: ["What is the best deck?", "Best deck", "Best build", "What is a good deck?", "Which deck wins?", "What cards should I take?", "Which cards should I take?", "Which cards are good?", "What are the best cards?", "How do I build a deck?", "What should I build?", "What should my deck look like?", "Good decks"],
     },
     {
@@ -1378,7 +1396,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "sign-not-done",
       q: "Do I lose anything if I don't do what the sign says?",
-      a: "In Act 1, no: you only miss what the trick pays. Later there are places where every landing costs you health until you've done it, and the sign says so.",
+      a: "Mostly no: you only miss what the trick pays. But a few places take health or a card from you every turn, and later there are some where every landing costs you health until you've done the trick. The sign says so.",
       also: ["Do I have to do the trick of the place?", "Can I ignore the sign and just fight?", "Do I have to do what the sign says?", "Is the sign an order?", "What happens if I ignore the spot's trick?"],
     },
     {
@@ -1616,7 +1634,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "pay-a-debt",
       q: "How do I pay a debt?",
-      a: "Land the feat the gods ask in this act, with that god's kind in it. In Act 1 that's four of one kind, or one each of three.",
+      a: `In Act 1, land ${numberWord(t.seven20)} of that god's kind in one line, or one of his and one each of two others. ${capital(gods.spin.name)} wants spins, ${gods.grind.name} grinds, ${gods.hands.name} hand tricks and ${gods.flip.name} flips. Later acts ask for more.`,
       also: ["How do I pay my debt?", "How do I pay off a debt?", "How do I pay the debt?", "How do I clear a debt?", "How do I clear my debt?", "How do I get rid of a debt?", "How do I get rid of debt?", "How do I get out of debt?", "How do I get rid of a Bailiff?", "How do I get rid of the Bailiff?", "How do I get rid of Bailiffs?", "How do I stop the Bailiff?", "How do I stop the Bailiffs?", "How do I pay a Bailiff?", "How do I pay the Bailiff?", "How do I beat the Bailiff?", "Can I pay with coin?", "Can I pay a debt with coin?"],
     },
     {

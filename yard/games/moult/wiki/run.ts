@@ -78,7 +78,7 @@ function laterIn(act: number): readonly string[] {
   if (rooms.length === 0) return [];
   const from = (rooms[0]!.mech?.[MOULT] as unknown as RoomData).late!.from;
   const who = (c: (typeof rooms)[number]): string => { const all = c.hardWaves!.flatMap((w) => w.enemies.map((e) => content.enemies[e.enemy]!.name)); return list([...new Set(all)].map((name) => several(all.filter((x) => x === name).length, name))); };
-  return [2, 3].flatMap((turn) => {
+  return [2, 3, 4].flatMap((turn) => {
     const those = rooms.filter((c) => c.hardWaves!.some((w) => w.turn === turn));
     return those.length === 0 ? [] : [`On Hard, from stop ${from} on, more come into these fights when turn ${turn - 1} ends, even if everything else is dead by then: ${those.map((c) => `${c.name} (${who(c)})`).join(", ")}.`];
   });

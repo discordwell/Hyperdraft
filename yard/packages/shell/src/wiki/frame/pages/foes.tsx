@@ -8,7 +8,7 @@ import type { CSSProperties } from "react";
 import { useState } from "react";
 import type { Course, FightEntry, FightRow, FoeEntry, Turn } from "../../../../../wiki/src/entries.ts";
 import { Copy, Door, Exact, Ground, HardSwitch, Head, Pic, Plain, SmallAsks, To, TurnSigns, Txt, WordList, cls, useShut } from "../bits.tsx";
-import { actName, actsOf, apartIn, courseOf, entry, gangsOf, groundOf, headOf, neighbours, openings, pct } from "../made.ts";
+import { actName, actsOf, apartIn, courseOf, entry, gangsOf, groundOf, headOf, healthWord, neighbours, openings, pct } from "../made.ts";
 import type { LitPage } from "../state.ts";
 import { reading, useFrame, useReading } from "../state.ts";
 import { Sign as FrameSign } from "../../signs.tsx";
@@ -294,7 +294,8 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
             <h1>{f.name}</h1>
             <p>
               <span>
-                <b className="wk-hp">{(hard ? health.hard : undefined) ?? health.regular}</b>health
+                <b className="wk-hp">{(hard ? health.hard : undefined) ?? health.regular}</b>
+                {healthWord(w)}
               </span>
               <span>
                 Act {f.act}

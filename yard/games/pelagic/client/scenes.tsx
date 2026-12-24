@@ -1,7 +1,7 @@
 // A picture of the story over the whole window (skin/story/), and across its foot a strip with its words and what goes on
 // from it: a screen of the run's introduction (intro.ts) and the ending. The picture an act begins on (views.tsx `Begun`)
-// says nothing, so its button stands alone in the corner. On a desk the strip is a plate over the picture's foot, as an Unknown's words stand on one; on a phone it is a
-// band from side to side, so no button stands on the picture. A picture keeps what matters in it clear of both
+// says nothing, so its button stands alone in the corner. The strip is a bank of sand at the picture's foot, from side to
+// side, with the words written in it and a stone for each thing to press. A picture keeps what matters in it clear of it
 // (skin/story/frame.ts).
 
 import type { CSSProperties, ReactNode } from "react";
@@ -12,24 +12,41 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
+import { DARK_WATER } from "./ends.ts";
 import { FIRST, STORY } from "./later.tsx";
 import { picturesIn, read } from "./ready.ts";
 import { frame } from "../skin/story/frame.ts";
+import { SAND, STONE, STONE_LIT, crestOver } from "./stone.ts";
 
 /** How long one picture takes to sink into the next, by motion level; a cut at off. */
 const SINK_MS: Readonly<Record<MotionLevel, number>> = { off: 0, light: 520, lively: 640 };
 
-/** The strip at its widest, and how far it stands from the window's edges, on a desk. */
+/** How wide what is in the strip gets on a desk, how far a button alone stands from the window's edges, and how high the sand swells over what is in it. */
 const STRIP_W = 1240;
 const STRIP_EDGE = 24;
+const SWELL = { desk: 64, phone: 24 } as const;
 
-/** One picture goes up past her as the next comes up from below; each a little nearer than at rest while it moves, so that no edge of it is seen (turns.ts has the same between pages). */
+/** One picture goes up past her into dark water, and the next comes up out of it; each a little nearer than at rest while it moves, so that no edge of it is seen (turns.ts has the same between pages). */
 const DRESS = `
-@keyframes pelagic-sinks-in { from { opacity: 0; transform: translateY(9%) scale(1.2); } 45% { opacity: 1; } }
-@keyframes pelagic-sinks-out { to { opacity: 0; transform: translateY(-9%) scale(1.2); } }
+@keyframes pelagic-sinks-in { from { transform: translateY(9%) scale(1.2); } 0%, 38% { opacity: 0; } }
+@keyframes pelagic-sinks-out { 48%, to { opacity: 0; } to { transform: translateY(-9%) scale(1.2); } }
 @keyframes pelagic-said { from { opacity: 0; transform: translateY(10px); } }
 [data-scene-lines=""] > div > * { animation: pelagic-said 260ms ease-out both; animation-delay: var(--said); }
-[data-strip] :is([data-move-on="intro"], [data-move-on="scene"], [data-move-on="title"]) { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
+[data-strip="sand"] { ${SAND} color: var(--ink); }
+[data-strip="sand"]::before { ${crestOver(SWELL.desk)} }
+[data-form="phone"] [data-strip="sand"]::before { height: ${SWELL.phone}px; }
+[data-strip] button { ${STONE} min-height: 50px; padding: 5px 24px 8px; transition: translate 90ms ease-out; }
+[data-form="phone"] [data-strip] button { min-height: 44px; padding: 3px 14px 6px; }
+[data-strip] button:hover { ${STONE_LIT} }
+[data-strip] button:active { translate: 0 3px; }
+[data-strip] button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+[data-strip] button:is([data-move-on="intro"], [data-move-on="scene"], [data-move-on="title"]):is(*, :hover) { background: var(--hot); color: var(--on-hot); }
+[data-strip] button:is([data-move-on="intro"], [data-move-on="scene"], [data-move-on="title"]):hover { filter: brightness(1.08); }
+[data-strip="sand"] [data-intro-dots] { filter: brightness(0) opacity(.72); }
+[data-strip] [data-control="rules"] { font-size: 0 !important; padding: 5px 24px 8px !important; }
+[data-strip] [data-control="rules"]::after { content: "WIKI"; font-family: var(--font-display); font-size: 18px; }
+[data-form="phone"] [data-strip] [data-control="rules"] { padding: 3px 12px 6px !important; }
+[data-form="phone"] [data-strip] [data-control="rules"]::after { font-size: 14px; }
 body:has([data-strip] [data-control="rules"]) [data-region="page-rules"] { display: none; }
 `;
 
@@ -73,17 +90,15 @@ export const Picture = memo(function Picture(props: { readonly picture: string; 
 function Strip(props: { readonly box: DesignBox; readonly left?: ReactNode; readonly right: ReactNode; readonly children?: ReactNode }) {
   const phone = props.box.form === "phone";
   const { w } = props.box.size;
-  const wide = Math.min(STRIP_W, w - 2 * STRIP_EDGE);
+  const side = Math.max(STRIP_EDGE, (w - STRIP_W) / 2);
   const bare = props.children === undefined;
   const strip = bare
     ? { right: phone ? PHONE.edge : STRIP_EDGE, bottom: phone ? PHONE.gap : STRIP_EDGE }
-    : phone
-    ? { left: 0, right: 0, bottom: 0, gap: PHONE.gap, padding: `${PHONE.gap}px ${PHONE.edge}px`, borderWidth: "var(--stroke) 0 0", borderRadius: 0 }
-    : { left: (w - wide) / 2, width: wide, bottom: STRIP_EDGE, gap: 24, padding: "16px 20px" };
+    : { left: 0, right: 0, bottom: 0, ...(phone ? { gap: PHONE.gap, padding: `2px ${PHONE.edge}px ${PHONE.gap}px` } : { gap: 24, minHeight: 76, padding: `0 ${side}px 26px` }) };
   return (
     <>
       <style>{DRESS}</style>
-      <div data-strip="" className={bare ? undefined : "plate"} style={{ position: "absolute", display: "grid", gridTemplateColumns: bare ? "auto" : "1fr minmax(0, auto) 1fr", alignItems: "end", ...strip }}>
+      <div data-strip={bare ? "" : "sand"} style={{ position: "absolute", display: "grid", gridTemplateColumns: bare ? "auto" : "1fr minmax(0, auto) 1fr", alignItems: "end", ...strip }}>
         {!bare && (
           <div className="row" style={{ flexWrap: "nowrap" }}>
             {props.left}
@@ -113,7 +128,7 @@ export function ScenePage(props: { readonly picture: string; readonly next?: str
   if (turn.now !== props.picture) setTurn({ now: props.picture, was: ms > 0 ? turn.now : null });
   return (
     <>
-      <div data-region={props.region} style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--ground)" }}>
+      <div data-region={props.region} style={{ position: "absolute", inset: 0, overflow: "hidden", background: DARK_WATER }}>
         {[turn.was, turn.now].map((picture) =>
           picture === null ? null : (
             <div

@@ -11,7 +11,7 @@ import { KINDS, LINE_EV } from "../types.ts";
 import { DEEP_POOL } from "./deep-pool.ts";
 import { landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
-import type { SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
+import type { Falls, SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
 import { costs, figure, goes, heHitsHer, isHard, kindOf, moved, placeCostsHer, placeHits, showing, stepsIn, strikes } from "./spot-verbs.ts";
 
 /** What a man she stops tears off the Pay Wagon. A new player has little Block, so on Regular a man is worth more. */
@@ -170,6 +170,34 @@ const punch = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => PUNCH
 /** The number over his head: his blow with whatever halves it. */
 const blow = (at: SpotAt, he: EnemyInFight): number => blowsOf(at.es, he)[0] ?? punch(at, he);
 
+// ---- the Two Brothers ----------------------------------------------------------------------------------------------------
+
+/**
+ * Two of one size on the two ends of a plank over a barrel, and one blow a turn between them, on Regular and on Hard: who
+ * has more health left stands on the ground, and he is the one who hits; for `level` while they are level, and 1 more for
+ * each so many health he has more than the other. A landing stops at the one it is on, so the great one that fells the first of
+ * them leaves the other whole, and he hits for 42 on Hard. `each` is the one to turn for a harder or a kinder fight.
+ */
+export const PLANK = { level: [6, 12], each: [50, 40] } as const;
+type Swing = { readonly uid: number; readonly n: number };
+/** What each of them has left, left to right, as things stand or once `landing` is over; one who is down has none and is not among them. */
+const brothersLeft = ({ es }: Pick<SpotAt, "es">, landing?: Landing): readonly { readonly uid: number; readonly hp: number }[] =>
+  kindOf(es, "brother").map((uid) => enemyByUid(es, uid as EnemyUid)!).map((e) => ({ uid: e.uid, hp: e.hp - (landing === undefined ? 0 : takes(e, landing)) })).filter((b) => b.hp > 0);
+/** Who of them hits her and for how much; the left one while they are level. Once her turn is over it is settled who (`now.n`, 0 while it is hers), and what they lose in their own turn doesn't have the other hit her too. */
+const swing = (at: SpotAt, landing?: Landing): Swing | null => {
+  const up = brothersLeft(at, landing), settled = at.now.n;
+  const he = settled === 0 ? up.reduce<(typeof up)[number] | undefined>((most, b) => (most === undefined || b.hp > most.hp ? b : most), undefined) : up.find((b) => b.uid === settled);
+  if (he === undefined) return null;
+  const h = +isHard(at.es), other = up.find((b) => b.uid !== he.uid)?.hp ?? 0;
+  return { uid: he.uid, n: PLANK.level[h]! + Math.floor(Math.max(0, he.hp - other) / PLANK.each[h]!) };
+};
+/** How the plank lies with so much health on its left end and on its right: 0 with the left end on the ground, a half level, 1 with the right one. A small lead shows already; all the way down is only where the other end is empty. */
+export const tilts = (left: number, right: number, whole: number): number => (left <= 0 ? 1 : right <= 0 ? 0 : 0.5 + (Math.sign(right - left) * Math.sqrt(Math.min(1, Math.abs(right - left) / whole))) / 2);
+const plankLies = ({ es, now }: SpotAt): number => {
+  const [left, right] = [0, 1].map((i) => enemyByUid(es, (now.on[i] ?? 0) as EnemyUid));
+  return tilts(left?.hp ?? 0, right?.hp ?? 0, (left ?? right)?.maxHp ?? 1);
+};
+
 /**
  * Lord Alabaster's other way (`a3-collection`): four pieces of the park he took hang over the pool, one for each kind of
  * trick. `piece` is what one hits her for as it comes down, once in the fight, and `counts` how many times over its kind
@@ -283,11 +311,12 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
   },
   // Nobody eats before it's hot, and he cooks for everybody: a pot over the road, him behind it, and the next one on its
-  // way as soon as she has had that one over. No number gets past a pot: each is a landing of its own.
+  // way as soon as she has had that one over. A landing goes on from pot to pot as long as it has the heat for the next, and
+  // what is over after the last is lost: he always stands alone for a turn.
   "a2-boss": {
     says: (hard) => cooks(hard),
-    rule: (hard) => `Land on the pot for its heat or more, and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. You can't land on Suet while a pot hangs. A Greedygut brings the next one as your turn ends, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes; after ${numberWord(potsOf(hard))} there are no more. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter. Every third turn Suet dips you in it, for ${POT.dip[+hard]!} for each 100 of heat. When it goes over you're out of anybody's hands.`,
-    more: (hard) => `It lands its heat on each of them, and 1 on you for each 100 of it, past your Block. Each turn it hangs it is ${POT.grows[+hard]!} hotter, and every third turn he dips you in it.`,
+    rule: (hard) => `Land on the pot for its heat or more and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. A landing with the heat for the next pot too goes on into that one, and so on; what is over after that is lost. You can't land on him while a pot hangs. As your turn ends a Greedygut brings the next one, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter, and every third turn he dips you in it, for ${POT.dip[+hard]!} for each 100 of heat. When one goes over you're out of anybody's hands. After ${numberWord(potsOf(hard))} pots there are no more, and he swings his cleaver twice every turn, harder each time.`,
+    more: "What is over after the last pot it tips is lost. Each 100 of heat splashes you for 1, past your Block.",
     now: ({ es, now }) => ({ says: now.on[0]! >= potsOf(isHard(es)) ? "Nothing stands before him now. Land on him." : cooks(isHard(es)) }),
     name: "Over it goes",
     thing: "pot",
@@ -299,26 +328,28 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     allFight: true,
     again: true,
     boss: "cook",
-    target: { name: "the pot", held: true, all: ({ now }) => now.n },
+    target: { name: "the pot", held: true, all: ({ now }) => now.n, falls: (at, comes) => tipped(at, comes) },
     opens: ({ es, now }) => {
       now.n = heatOf(0, isHard(es));
-      now.on = [0, HANGS];
+      now.on = [0, HANGS, 0];
     },
     turnStarts: ({ es, now }) => {
       if (es.enc.turn === 1) return;
       if (now.on[1] === HANGS && now.n > 0) now.n += POT.grows[+isHard(es)]!;
-      now.on = [now.on[0]!, HANGS];
+      now.on[1] = HANGS;
     },
-    does: ({ es, now }, end) => {
+    does: (at, end) => {
       if (end.t !== "thing") return null;
-      const left = potsOf(isHard(es)) - now.on[0]! - 1;
-      return { n: now.n, says: left === 0 ? "That was the last one: nothing stands before Suet." : `Over it goes. ${left === 1 ? "One more" : `${left} more`} to come.` };
+      const pots = tips(at, end.landing.deals).length, left = potsOf(isHard(at.es)) - at.now.on[0]! - pots;
+      const over = pots === 1 ? "Over it goes" : `${numberWord(pots).replace(/^./, (c) => c.toUpperCase())} go over`;
+      return { n: end.landing.deals, ...(pots === 1 ? {} : { thing: `pot${pots}` }), says: `${over}.${end.landing.endsFight ? "" : left === 0 ? " Now he swings his cleaver twice every turn, harder each time." : ` ${numberWord(left).replace(/^./, (c) => c.toUpperCase())} more to come.`}` };
     },
     // Nobody stands that near a pot as big as a lane and stays dry: what no line is too good for.
-    landCosts: ({ now }, landing) => (landing.items.some((i) => i.what === "thing") && splash(now.n) > 0 ? { n: splash(now.n), says: `It splashes: you lose ${splash(now.n)} health.` } : null),
-    did: ({ s, now }) => {
+    landCosts: (_, landing) => (landing.items.some((i) => i.what === "thing") && splash(landing.deals) > 0 ? { n: splash(landing.deals), says: `It splashes: you lose ${splash(landing.deals)} health.` } : null),
+    did: (at, _, did) => {
+      const { s, now } = at;
+      now.on = [now.on[0]! + tips(at, did.n).length, TIPPED, now.on[2]!];
       now.n = 0;
-      now.on = [now.on[0]! + 1, TIPPED];
       s.grabbedBy = null;
     },
     out: (at, uid) => uid === cookOf(at) && at.now.n > 0,
@@ -328,17 +359,29 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       if (now.on[1] !== TIPPED || cook === null || now.on[0]! >= potsOf(hard)) return;
       const by = stepsIn(es, "brute", placeOf(es, cook));
       now.n = heatOf(now.on[0]!, hard);
-      now.on = [now.on[0]!, BROUGHT];
+      now.on[1] = BROUGHT;
       moved(es, now.n, 0, () => `A Greedygut brings the next pot: ${now.n}.`, by);
       heHitsHer(es, by, POT.swing[+hard]!);
     },
-    attack: (at, uid, as) => (uid === cookOf(at) && showing(at.es, uid) === DIP ? { ...as, amount: Math.round((at.now.n / 100) * POT.dip[+isHard(at.es)]!) } : null),
+    attack: (at, uid, as) => {
+      const does = uid === cookOf(at) ? showing(at.es, uid) : null;
+      return does === DIP ? { ...as, amount: Math.round((at.now.n / 100) * POT.dip[+isHard(at.es)]!) } : does === CLEAVER && noPots(at) ? { ...as, times: 2 } : null;
+    },
+    acted: ({ es, now }, uid) => {
+      if (showing(es, uid) === CLEAVER) now.on[2] = (now.on[2] ?? 0) + 1;
+    },
+    // With nothing left to cook he comes for her: each swing the next one up, as he had gone on.
+    shows: (at, uid, picked) => {
+      if (uid !== cookOf(at) || !noPots(at)) return picked;
+      const swings = enemyDef(at.es.game.content, foe("cook")).pattern.actions.filter((a) => a.name === CLEAVER);
+      return swings[Math.min(swings.length - 1, at.now.on[2] ?? 0)]?.id ?? picked;
+    },
     at: ({ now }) => (now.n > 0 ? 0 : 1),
     things: ({ now }) => ({ heat: Math.min(1, now.n / 800) }),
     chalked: ({ now }) => [now.n > 0 ? now.n : null],
     note: (at) => {
-      const left = potsLeft(at);
-      return at.now.n === 0 ? (left > 0 ? null : "The last one is over") : left === 0 ? "The last one" : `${left} more to come`;
+      const heats = toCome(at);
+      return at.now.n === 0 ? (heats.length > 0 ? null : "The last one is over") : heats.length === 0 ? "The last one" : `then ${heats.join(", ")}`;
     },
     brings: (at) => potsLeft(at) * enemyMaxHp(at.es.game, at.es.run, enemyDef(at.es.game.content, foe("brute"))),
   },
@@ -385,6 +428,56 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       if (he === null || he.uid !== uid) return [];
       const hard = +isHard(at.es), n = counted(at, he);
       return [{ id: HITS_BACK, name: "He hits back", says: `${PUNCH.whole[hard]}, and 1 more for each ${PUNCH.each[hard]} you have landed on him or have waiting to land${n === 0 ? "" : `, ${n} so far`}.` }];
+    },
+  },
+  // One of them is always up in the air and can't get down, and whoever is on the ground sees to her. The road to the dome
+  // goes under their plank. Their two places are the fight's own first two, so it is known which end is empty.
+  "a2-plank": {
+    says: (hard) => `Whoever has more health left hits you: ${PLANK.level[+hard]}, plus 1 for each ${PLANK.each[+hard]} he has more.`,
+    rule: (hard) => `As your turn ends one of the two hits you: whoever has more health left, for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has more than his brother. The other does nothing. While they are level it is the left one, for ${PLANK.level[+hard]}. A landing hits the one it is on and goes no further, whatever is left of it. With one of them down, the other has all he has left more. Block stops it. It is over when both are down.`,
+    more: "The other does nothing, and a landing hits only the one you land on. Block stops the blow, and with one of them down all the other has left is more.",
+    name: "Level them",
+    thing: "plank",
+    sign: (h, at) => {
+      const s = at === null ? null : swing(at), he = s === null ? null : enemyByUid(at!.es, s.uid as EnemyUid);
+      return figure(he === null || he === undefined ? PLANK.level[+h]! : (blowsOf(at!.es, he)[0] ?? s!.n));
+    },
+    pays: [],
+    place: true,
+    stopsAtOne: true,
+    allFight: true,
+    again: true,
+    boss: "brother",
+    // The two of them, left to right, for as long as the fight goes on: whose end is empty is known when one is down.
+    opens: ({ es, now }) => void (now.on = kindOf(es, "brother")),
+    attack: (at, uid, as) => {
+      if (!kindOf(at.es, "brother").includes(uid)) return null;
+      const s = swing(at);
+      return s?.uid === uid ? { ...as, amount: s.n, times: 1 } : { ...as, amount: 0, times: 0 };
+    },
+    turnEnds: (at) => void (at.now.n = swing(at)?.uid ?? 0),
+    turnStarts: ({ now }) => void (now.n = 0),
+    // The blow that comes back after it, on LAND on each of them: that is what she chooses by.
+    asksAfter: true,
+    does: (at, end) => {
+      const s = end.t === "ride" ? null : swing(at, end.landing);
+      if (s === null || end.t === "ride") return null;
+      const n = end.t === "land" && end.comes !== undefined ? end.comes.get(s.uid) : s.n;
+      const he = end.t === "land" && end.foe === s.uid ? "he" : end.t === "land" && kindOf(at.es, "brother").includes(end.foe) ? "his brother" : s.uid === at.now.on[0] ? "the left brother" : "the right brother";
+      return n === undefined ? null : { n, later: true, says: `Then ${he} hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } };
+    },
+    stands: (at, uid) => {
+      const s = swing(at);
+      return s === null || s.uid === uid || !kindOf(at.es, "brother").includes(uid) ? [] : [{ id: "up_in_the_air", name: "Up in the Air", says: uid === at.now.on[0] ? "He does nothing while his brother has more health left." : "He does nothing unless he has more health left than his brother." }];
+    },
+    at: plankLies,
+    // The plank is at both of them, and is drawn from the feet of the one to the feet of the other.
+    who: ({ now }) => now.on,
+    things: (at) => ({ plank2: plankLies(at) }),
+    // What the one has more than the other, on the barrel.
+    chalked: (at) => {
+      const [a, b] = brothersLeft(at);
+      return [a === undefined || b === undefined || a.hp === b.hp ? null : Math.abs(a.hp - b.hp)];
     },
   },
   // He took the place out of the world so that nobody would leave a mark on it, and he can't look at one. He won't set foot
@@ -530,14 +623,33 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
 export const POT = { pots: [3, 4], heat: [90, 150], more: [90, 70], grows: [30, 25], dip: [3, 3], swing: [5, 5] } as const;
 const potsOf = (hard: boolean): number => POT.pots[+hard]!;
 const heatOf = (gone: number, hard: boolean): number => POT.heat[+hard]! + gone * POT.more[+hard]!;
-const cooks = (hard: boolean): string => `He's behind ${numberWord(potsOf(hard))} pots. Land on one for its heat to tip it on them all.`;
+const cooks = (hard: boolean): string => `He's behind ${numberWord(potsOf(hard))} pots. Land a pot's heat to tip it, or enough for several.`;
 const splash = (heat: number): number => Math.floor(heat / 100);
-/** The move he dips her with (content/act2.ts). */
+/** The moves he dips her and hits her with (content/act2.ts). */
 export const DIP = "Into the Pot";
+export const CLEAVER = "Cleaver";
 /** The pot (`on`: how many are over, and this): it hangs; it went over this turn; the next was brought before her turn began. */
 const [HANGS, TIPPED, BROUGHT] = [0, 1, 2];
 /** The pots still to be brought, each by a Greedygut. */
 const potsLeft = ({ es, now }: SpotAt): number => potsOf(isHard(es)) - now.on[0]! - (now.n > 0 ? 1 : 0);
+/** How hot each of those will be, the next one first. */
+const toCome = (at: SpotAt): readonly number[] => Array.from({ length: potsLeft(at) }, (_, i) => heatOf(potsOf(isHard(at.es)) - potsLeft(at) + i, isHard(at.es)));
+const noPots = (at: SpotAt): boolean => at.now.n === 0 && potsLeft(at) === 0;
+/** The heat of each pot a landing that comes to so much tips, one after another: the one that hangs, and each next it has the heat for too. */
+function tips(at: SpotAt, comes: number): readonly number[] {
+  const over = [at.now.n];
+  let sum = at.now.n;
+  for (const heat of toCome(at)) {
+    sum += heat;
+    if (comes < sum) break;
+    over.push(heat);
+  }
+  return over;
+}
+function tipped(at: SpotAt, comes: number): Falls {
+  const pours = tips(at, comes), each = pours.reduce((n, x) => n + x, 0);
+  return { pours, words: pours.length === 1 ? `the pot's ${each} on each` : `${numberWord(pours.length)} pots' ${each} on each` };
+}
 const cookOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "cook")[0] ?? null;
 const placeOf = (es: EncSim, uid: number): number => es.enc.enemies.findIndex((e) => (e.uid as number) === uid);
 

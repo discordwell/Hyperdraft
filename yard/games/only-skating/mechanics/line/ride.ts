@@ -197,10 +197,12 @@ export function closeInAnyway(es: EncSim, s: LineState): void {
 /**
  * A lap (Lap of Honour): everything in her line that says Ride happens, as on a ride, and what it gives her next turn comes
  * next turn. It is no ride of hers: no Style, part or place hears it, no god trick is held, no Grip goes and nothing comes
- * off the bar. What the rides of a line count, it counts (`bar.ts` `ridesOf`).
+ * off the bar. What the rides of a line count, it counts (`bar.ts` `ridesOf`). `nth`: which time round, where it goes twice.
  */
-export function lapRides(es: EncSim, s: LineState): void {
-  if (es.enc.outcome === null) fireLine(es, s, "ride");
+export function lapRides(es: EncSim, s: LineState, nth: number): void {
+  if (es.enc.outcome !== null) return;
+  emitMech(es, LINE, LINE_EV.lapped, nth);
+  fireLine(es, s, "ride");
 }
 
 /** The lap is done, and they close in, once: with what they would have closed in with had she ridden on, and the next hit is twice that. */

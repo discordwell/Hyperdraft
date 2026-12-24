@@ -636,6 +636,8 @@ export type Landing = {
   readonly hurts: Readonly<Record<number, number>>;
   /** What Dead Hang holds that this landing pays: 0 when it ends the fight (promise 14). */
   readonly heldLands: number;
+  /** On a thing that holds so much of its own (a pot): what is in each one this tips, one after another. `deals` is all of it. */
+  readonly pours?: readonly number[];
   /** It puts the Receiver down, or brings it out of her, and this many cards of the line are its for a turn. */
   readonly keeps?: number;
   /** The spot's trick, where this landing does it. */
@@ -682,7 +684,7 @@ export const LINE_EV = {
   enough: "enough",
   /** They closed in after a landing; n: the hit. */
   closedIn: "closedIn",
-  /** Her line did a lap (Lap of Honour); n: how many times over what it says of a ride happens. They close in after it (`rode`). */
+  /** She goes round once (Lap of Honour), and what her line says of a ride happens; n: which time round. They close in after the last (`rode`). */
   lapped: "lapped",
   /** Dead Hang held the closing-in hit; n: held now. */
   held: "held",
@@ -800,8 +802,8 @@ export type Blow = { readonly n: number; readonly times: number };
 export type EndPrice = {
   readonly payload: string;
   readonly words: string;
-  /** What of `words` is no part of what the ride takes off her, which the page says from the step itself, a line for each thing. */
-  readonly more?: string;
+  /** What of `words` is no part of what the ride takes off her, which the page says from the step itself: a sentence for each thing, the first of them first. */
+  readonly more?: readonly string[];
   /** The energy her next turn is short of for falling off, where that costs her any. */
   readonly less?: number;
   /** Health their turn would take, the closing-in hit and the wipe-out included. */
@@ -814,6 +816,8 @@ export type EndPrice = {
   readonly godTrick: GodTrick | null;
   /** The Block she would have left that the Receiver, or its arm, takes. */
   readonly collected: number;
+  /** Who takes it and how much each: of two who would, the first leaves the second none. */
+  readonly collectors?: readonly { readonly foe: number; readonly n: number }[];
   /** Its next move's hits after that, as it will show them. */
   readonly nextBlow?: Blow;
   /** The spot's trick, where this ride does it. */
