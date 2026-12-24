@@ -448,6 +448,9 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 /* While the wares are laid out, or his cards dealt, they come over the list's edges (goods.ts). */
 :is(.fence-list, .study-grid)[data-laying] { overflow: visible; }
 [data-laying] button:not(:focus-visible) { outline-color: transparent !important; }
+/* That there is more below is said once something lies above it. */
+[data-scroll-more] { transition: opacity calc(120ms * var(--pace)); }
+[data-laying] ~ [data-scroll-more] { opacity: 0; transition: none; }
 .fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 10px; }
 .fence-cards { --face-k: 1.15; }
 .fence-cards .ware { padding: 0; }

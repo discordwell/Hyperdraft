@@ -28,8 +28,10 @@ export const HUB_CSS = `
 .hot[data-dayoff][data-closed="true"] { background: radial-gradient(ellipse 60% 60% at 50% 50%, color-mix(in srgb, var(--ink) 48%, transparent) 0%, color-mix(in srgb, var(--ink) 30%, transparent) 55%, transparent 100%); }
 .padlock { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; padding: 6px; border-radius: 50%; color: var(--paper); background: color-mix(in srgb, var(--ink) 82%, transparent); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--paper) 55%, transparent); pointer-events: none; }
 .hot[data-lit="true"], .hot.hot-lit { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent), inset 0 0 40px color-mix(in srgb, var(--spot) 35%, transparent); }
-/* Today's number in ink on the wall calendar's blank pad, over a strip of the act's twelve days: today's in red pencil,
-   those gone inked, the boss's last square dark (first-run.new.md 18). */
+/* What the office marks, it marks once he is there, not while he is still on his way over it. */
+.hub .padlock { transition: opacity calc(160ms * var(--pace)); }
+.hub[data-on-the-way="true"] .hot { border-color: transparent; box-shadow: none; }
+.hub[data-on-the-way="true"] :is(.padlock, .hot-label) { opacity: 0 !important; }
 .cal-pad { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cal-pad text { font-family: var(--font-display); fill: color-mix(in srgb, var(--ink) 88%, transparent); }
 .cal-pad rect { fill: none; stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: 0.8; }
@@ -76,7 +78,7 @@ export const HUB_CSS = `
 /* Yesterday's leaf off the wall calendar: its foot lifts, it tears along the top and falls behind the desk. */
 .cal-fall { position: absolute; overflow: hidden; pointer-events: none; }
 /* The wall or the desk with nothing of his on it, over the painted thing. */
-.room-bare { position: absolute; overflow: hidden; pointer-events: none; mask: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(transparent, #000 6%, #000 94%, transparent); mask-composite: intersect; }
+.room-bare { position: absolute; overflow: hidden; pointer-events: none; mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent), linear-gradient(transparent, #000 11%, #000 89%, transparent); mask-composite: intersect; }
 .cal-leaf { position: absolute; box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 40%, transparent); transform-origin: 100% 0; animation: cal-leaf calc(320ms * var(--pace)) linear calc(var(--at) * var(--pace)) both; }
 @keyframes cal-leaf { 0% { transform: none; animation-timing-function: ease-out; } 25% { transform: rotate(5deg) scaleY(0.9); animation-timing-function: linear; } 60% { transform: translate(-75%, 80%) rotate(-16deg); animation-timing-function: linear; } 100% { transform: translate(-125%, 330%) rotate(-42deg); } }
 /* The door's lettering, gilt on the frosted pane and read from inside, reversed. */

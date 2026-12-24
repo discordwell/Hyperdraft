@@ -232,7 +232,7 @@ export function AtHome(props: { readonly thing: "calendar" | "deck"; readonly fr
 /** The wall and the desk where they lie bare while his pad and his deck are not at home: each a piece of the painting beside it. */
 const BARE = [
   { thing: "calendar", from: { x: 0.42, y: 0.53, w: 0.2, h: 0.11 }, more: 0.3 },
-  { thing: "deck", from: { x: 0.342, y: 0.768, w: 0.05, h: 0.06 }, more: 0.14 },
+  { thing: "deck", from: { x: 0.342, y: 0.768, w: 0.05, h: 0.06 }, more: 0.3 },
 ] as const;
 
 function Bare(props: { readonly pic: Rect; readonly act: ActNo }) {
@@ -727,7 +727,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   const things: readonly CityThing[] = ["wall_map", "door", "calendar", "deck", "notebook", ...(board.leads.length > 0 ? (["case_file"] as const) : []), ...(city.rest === "cot" && presses("rest") ? (["cot"] as const) : []), ...(city.study === "desk" && presses("study") ? (["lamp_books"] as const) : [])];
   const turned = card === null ? null : (board.leads.find((l) => l.lead === card.lead) ?? null);
   return (
-    <div data-region="office" data-hub="office" data-act={act} data-way-on-day={way?.to} className="hub">
+    <div data-region="office" data-hub="office" data-act={act} data-way-on-day={way?.to} data-on-the-way={props.bare === true ? "true" : undefined} className="hub">
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.office.picture} act={act} />}
       <HisThings home={!props.file} />
       <Picture
