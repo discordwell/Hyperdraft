@@ -93,7 +93,7 @@ const stripOf = (im: HTMLImageElement): Strip => { const [, g] = sheet(im.width,
 export async function cranes(): Promise<Cranes> {
   const [jibs, hands] = await Promise.all([Promise.all(JIBS.map((_, i) => picture(`jib-${i + 1}`))), Promise.all(HANDS.map((_, i) => picture(`jib-hand-${i + 1}`)))]), strips = jibs.map(stripOf);
   /* each as it stood last: it is laid anew only when it stands otherwise */ const blank = () => { const [on, g] = sheet(1, 1); return { is: '', on, g, x: 0, y: 0, w: 0, h: 0, fine: 1 }; }, last = JIBS.map(blank), others = new Map<string, ReturnType<typeof blank>>();
-  const lays = (it: ReturnType<typeof blank>, is: string, { x, y, w, h, dots }: Laid, fine: number): void => { if (it.on.width < w || it.on.height < h) { it.on.width = Math.max(it.on.width, w); it.on.height = Math.max(it.on.height, h); } it.g.putImageData(new ImageData(dots, w, h), 0, 0); Object.assign(it, { is, x, y, w, h, fine }); };
+  const lays = (it: ReturnType<typeof blank>, is: string, { x, y, w, h, dots }: Laid, fine: number): void => { if (it.on.width < w || it.on.height < h) { it.on.width = Math.max(it.on.width, w); it.on.height = Math.max(it.on.height, h); } /* what is left of a larger one shows as a thin line beside it when it is drawn smaller */ it.g.clearRect(0, 0, it.on.width, it.on.height); it.g.putImageData(new ImageData(dots, w, h), 0, 0); Object.assign(it, { is, x, y, w, h, fine }); };
   const standing = ({ i, line, turned, wrist, bend, top }: Stance, fine: number): ReturnType<typeof blank> => { const it = last[i]!, is = [bend.x, bend.y, wrist.y, top, fine].map((v) => v.toFixed(1)).join(' ') + turned; if (it.is !== is) lays(it, is, laid(strips[i]!, line, fine, turned), fine); return it; };
   return {
     draw(g, all, between) {
