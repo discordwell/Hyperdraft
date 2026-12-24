@@ -142,7 +142,8 @@ const wordsOf = (f: Fight, a: Arm, ...hooks: readonly (keyof Hooks)[]): boolean 
  * What the next turn can begin with, thanks to a hand's words: what is held is thrown by a hand whose words make more of a throw, a hand is
  * let go of where some hand has words for that, and an act of a hand's own. `value` sees grip and hull, and none of these: a container that
  * a Growth Gland or a Slow Fuse had held for turns was worth to it what any other is (asked for so, 2026-12-24). One after the other, each for
- * as much as it betters what is left by then. Nothing for a deck without such words, whose fights are played as before.
+ * as much as it betters what is left by then. A fight that would be won by it is not won yet: for a win it once let the blow come that killed
+ * her first. Nothing for a deck without such words, whose fights are played as before.
  */
 function promised(k: Known, s: State): number {
   if (s.over !== null) return 0;
@@ -157,7 +158,7 @@ function promised(k: Known, s: State): number {
   let [at, now, sum] = [s, tries.length > 0 ? value(k, s) : 0, 0];
   for (const keys of tries) {
     let top: { readonly s: State; readonly v: number } | null = null;
-    for (const key of keys) if (at.over === null && can(k, at, key)) { const { state } = step(k, at, key, true), v = value(k, state); if (v > (top?.v ?? now)) top = { s: state, v }; }
+    for (const key of keys) if (at.over === null && can(k, at, key)) { const { state } = step(k, at, key, true), v = value(k, state) - (state.over === "won" ? WORTH.won : 0); if (v > (top?.v ?? now)) top = { s: state, v }; }
     if (top !== null) { sum += top.v - now; [at, now] = [top.s, top.v]; }
   }
   return sum;
