@@ -64,7 +64,7 @@ export const DROPS_BACK_MS = { points: 320, drops: 1250 } as const;
  * He in the moon puts it out at half his health (rail/lamp.ts), in ms at Normal: his fist goes up and comes down with the cord,
  * from there on the dark goes out from him over the moon and then the land, and it stands so a moment.
  */
-export const LAMP_OUT_MS = { pulls: 300, goes: 460, stands: 420 } as const;
+export const LAMP_OUT_MS = { pulls: 300, goes: 460, stands: 320 } as const;
 /** How long any other foe's way to the train and his wind-up take, and how long one who throws a rope stands as he threw it, in ms at Normal. */
 export const WINDS_MS = 240;
 export const ROPES_MS = 250;
