@@ -51,9 +51,10 @@ export const REGULAR: ActLevel = { hp: 0.65, hit: 0.5 };
 
 /**
  * The share of that health a foe has again on Regular, where his fight asks more of a small deck than the others' do: the
- * Town Clock strikes for every turn it stands, past her Block, and three decks of twelve fell to it with the whole of it.
+ * Town Clock strikes for every turn it stands, past her Block, and three decks of twelve fell to it with the whole of it. The
+ * Prizefighter with the whole of it would be larger than the Receiver is there (LN601).
  */
-const GENTLER: Readonly<Record<string, number>> = { town_clock: 0.72 };
+const GENTLER: Readonly<Record<string, number>> = { town_clock: 0.72, prizefighter: 0.9 };
 
 const times = (n: number, k: number): number => (n <= 0 ? n : Math.max(1, Math.round(n * k)));
 

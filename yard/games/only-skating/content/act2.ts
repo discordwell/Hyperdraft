@@ -211,7 +211,7 @@ export const FOES2: readonly Foe[] = [
   },
   // The Prizefighter: one blow a turn, and what she has taken off him is in it (mechanics/line/spots-bosses.ts `PUNCH`). He
   // never mends, or a landing would be taken back out of it.
-  { key: "prizefighter", name: castName("fighter"), hp: 900, data: { party: "conscripts", role: "boss" }, cycle: [move("Punch", "fist", [hit(5)])] },
+  { key: "prizefighter", name: castName("fighter"), hp: 680, data: { party: "conscripts", role: "boss" }, cycle: [move("Punch", "fist", [hit(5)])] },
 ];
 
 /** A foe's moves by their names. */

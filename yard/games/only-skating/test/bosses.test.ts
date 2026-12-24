@@ -11,6 +11,7 @@ import { LEVEL } from "../content/level.ts";
 import { CLOCK, COLLECTION, LORD, POT, PUNCH } from "../mechanics/line/spots-bosses.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { hitsOn } from "./helpers/proof.ts";
 import { viewOf } from "./helpers/spots.ts";
 
 const start = (key: string, difficulty: Difficulty = "hard"): GameState => fightOf(game, fight(key), ["kickflip", "kickflip", ...Array.from({ length: 10 }, () => "brace")], { hp: 90, difficulty });
@@ -374,7 +375,7 @@ describe("the Prizefighter", () => {
   const land = (s: GameState) => viewOf(s).lands[0]!;
   const landed = (s: GameState): GameState => endTurn(game, s, `land:${he(s).uid}`).state;
 
-  it("hits her once as her turn ends, for more by what she has taken off him, this landing too; LAND says how hard, and that is what comes", () => {
+  it("hits her once as her turn ends, for more by what she has taken off him and what waits in her line: over his head, on LAND and as it comes it is one number", () => {
     for (const [d, difficulty] of [[0, "regular"], [1, "hard"]] as const) {
       let s = start("a2-ring", difficulty), off = 0;
       expect(shown(s)).toBe(PUNCH.whole[d]);
@@ -382,17 +383,20 @@ describe("the Prizefighter", () => {
         off += points;
         const before = edit(game, having(s, 0, points), (es) => void (es.enc.player.block = 0));
         const comes = PUNCH.whole[d] + Math.floor(off / PUNCH.each[d]);
-        expect(land(before).landing.trick?.mark, `${difficulty}, ${points}`).toEqual({ does: "harder", n: `${comes}`, most: true });
+        expect([shown(before), land(before).landing.trick?.mark], `${difficulty}, ${points}`).toEqual([comes, { does: "harder", n: `${comes}`, most: true }]);
         const after = landed(before);
         expect([he(after).maxHp - he(after).hp, before.run.hp - after.run.hp, shown(after)], `${difficulty}, ${points}`).toEqual([off, comes, comes]);
         s = edit(game, after, (es) => void (es.run.hp = 90));
       }
     }
   });
-  it("hits her for what he has now when she rides, and no harder for the turn gone by", () => {
+  // Half the strong decks gathered behind their Block and had him down with one landing: his blow had never grown (2026-12-24).
+  it("hits her for what waits as well when she rides on with it, and for all of him where it would fell him", () => {
     const hurt = edit(game, start("a2-ring"), (es) => void (es.enc.enemies[0]!.hp -= 10 * PUNCH.each[1]));
-    const rode = ride(having(hurt, 0));
-    expect([90 - rode.run.hp, shown(rode)]).toEqual([PUNCH.whole[1] + 10, PUNCH.whole[1] + 10]);
+    for (const [waiting, comes] of [[0, PUNCH.whole[1] + 10], [5 * PUNCH.each[1], PUNCH.whole[1] + 15], [9000, PUNCH.whole[1] + Math.floor(he(hurt).maxHp / PUNCH.each[1])]] as const) {
+      const s = having(hurt, 0, waiting);
+      expect([shown(s), hitsOn(s).at(-1)], `${waiting} waiting`).toEqual([comes, comes]);
+    }
   });
   it("gives nothing back for the landing that brings him down, and says so", () => {
     const s = edit(game, having(start("a2-ring"), 0, 5000), (es) => void (es.enc.player.block = 0));

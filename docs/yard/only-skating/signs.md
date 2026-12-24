@@ -176,7 +176,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | The Flyover | `gap` | 90–120: what a landing must be | the line lands between the two | **nobody else**; **health** −6 | 30 coin |
 | The Teeming, Grown | `eyes` | 3: tricks until the next one wakes | in the colour of a loss when it is one | **one more comes**; **health** −8 |  |
 | Suet the Cook | `pot` | 150+: the heat of the pot: what a landing on it must be | a landing that big | **hits them** 150 |  |
-| The Prizefighter | `fists` | 8: what he hits for now | a line that leaves him standing | **hits you harder** 23, on the landing and large: the blow that comes back after it |  |
+| The Prizefighter | `fists` | 8: what he hits for now, with what waits in her line | a line that leaves him standing | **hits you harder** 23, on the landing: the blow that comes back after it |  |
 
 ### Act 3
 

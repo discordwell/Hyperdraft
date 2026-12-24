@@ -9,6 +9,7 @@ import { REGULAR } from "../../content/level.ts";
 import type { Kind, Landing } from "../types.ts";
 import { KINDS, LINE_EV } from "../types.ts";
 import { DEEP_POOL } from "./deep-pool.ts";
+import { landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
 import { costs, figure, goes, heHitsHer, isHard, kindOf, moved, placeCostsHer, placeHits, showing, stepsIn, strikes } from "./spot-verbs.ts";
@@ -116,19 +117,23 @@ const strikeOf = ({ es, now }: SpotAt): number => (es.enc.turn < CLOCK.from ? 0 
 // ---- the Prizefighter ----------------------------------------------------------------------------------------------------
 
 /**
- * His one blow a turn, on Regular and on Hard: what it is while he is whole, and how much health taken off him is 1 more
- * in it. Hers to set: no turn that goes by makes it more, only what she has landed (docs/yard/only-skating/bosses.md).
+ * His one blow a turn, on Regular and on Hard: what it is while he is whole, and how much health is 1 more in it: what she
+ * has taken off him and what her line would take if she landed it on him now. So gathering hides nothing from him: before
+ * that half the strong decks rode on until one landing had him down, and his blow had never grown (docs/yard/only-skating/bosses.md).
  */
-export const PUNCH = { whole: [4, 8], each: [115, 90] } as const;
+export const PUNCH = { whole: [4, 8], each: [80, 70] } as const;
 const fighterOf = ({ es }: Pick<SpotAt, "es">): EnemyInFight | null => {
   const uid = kindOf(es, "prizefighter")[0];
   return uid === undefined ? null : enemyByUid(es, uid as EnemyUid);
 };
 type EnemyInFight = NonNullable<ReturnType<typeof enemyByUid>>;
-/** What it has cost him so far, once `landing` too has hit him. */
-const lost = (he: EnemyInFight, landing?: Landing): number => Math.max(0, he.maxHp - he.hp + Math.max(0, (landing?.hurts[he.uid] ?? 0) - (landing === undefined ? 0 : he.block)));
-/** What his next blow is with that in it. */
-const punch = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => PUNCH.whole[+isHard(at.es)]! + Math.floor(lost(he, landing) / PUNCH.each[+isHard(at.es)]!);
+const lost = (he: EnemyInFight): number => he.maxHp - he.hp;
+/** What a landing takes off him: all of him where he falls to it. */
+const takes = (he: EnemyInFight, landing: Landing): number => (landing.fells.includes(he.uid) ? he.hp : Math.max(0, (landing.hurts[he.uid] ?? 0) - he.block));
+/** What waits for him in her line. */
+const waits = ({ es, s }: SpotAt, he: EnemyInFight): number => (s.cards.length === 0 ? 0 : takes(he, landingOf(es, s, he.uid)));
+/** His blow as things stand, or once `landing` is over and nothing waits. */
+const punch = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => PUNCH.whole[+isHard(at.es)]! + Math.floor((lost(he) + (landing === undefined ? waits(at, he) : takes(he, landing))) / PUNCH.each[+isHard(at.es)]!);
 
 /**
  * Lord Alabaster's other way (`a3-collection`): four pieces of the park he took hang over the pool, one for each kind of
@@ -293,9 +298,9 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // He has never gone down, and he wakes up as he is hit. The Levy's front line puts up the purse, and the hole they fight
   // in was a street until somebody bought it: it hangs by four chains, and the chains are his ropes.
   "a2-ring": {
-    says: (hard) => `The more you have hurt him, the harder he hits: 1 more for each ${PUNCH.each[+hard]} health.`,
-    rule: (hard) => `As your turn ends he hits you once: for ${PUNCH.whole[+hard]}, and 1 more for each ${PUNCH.each[+hard]} health he has lost. Your landing counts before he hits. Block stops it.`,
-    more: "He hits you once a turn, after your landing, so that counts too. Block stops it.",
+    says: "The more you've landed on him, or have waiting to land, the harder he hits.",
+    rule: (hard) => `As your turn ends he hits you once: for ${PUNCH.whole[+hard]}, and 1 more for each ${PUNCH.each[+hard]} health he has lost or would lose if you landed now. Block stops it.`,
+    more: (hard) => `${PUNCH.whole[+hard]}, and 1 more for each ${PUNCH.each[+hard]} health he has lost or would lose if you landed now. Block stops it.`,
     name: "He hits back",
     thing: "fists",
     sign: (h, at) => {
