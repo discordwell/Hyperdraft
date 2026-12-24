@@ -10,7 +10,7 @@ import { drawnOf, heftOf, holdOf } from "./skin/heft.ts";
 import { AFTER_MS, BEACON, LOST_MS, moodOf, say } from "./skin/light.ts";
 import { HUSHED } from "./skin/quake.ts";
 import { COMES } from "./skin/rise.ts";
-import { beakOf } from "./outcome.tsx";
+import { beakOf, throughOf } from "./outcome.tsx";
 import { BURIED_MS, TAKEN_MS } from "./pace.ts";
 import { helpedIn } from "./rises.tsx";
 import { HERO, enemyId, halvesBy, marksOf, weightOf } from "./table.tsx";
@@ -73,7 +73,6 @@ type Event<K extends GameEvent["e"]> = Extract<GameEvent, { e: K }>;
 type Hit = Event<"hit">;
 /** How soon the next of one's blows lands after another, in ms: five are told in a second. */
 const NEXT_MS = 195;
-const throughOf = (e: Hit): number => Math.max(0, e.amount - (e.taken ?? 0) - e.absorbed);
 
 /** The heaviest blow of `block` on one of `whom`, known as it is drawn back for. */
 function heaviest(block: Block<GameEvent>, whom: readonly FigureId[], at: At): number {
@@ -88,6 +87,10 @@ function heaviest(block: Block<GameEvent>, whom: readonly FigureId[], at: At): n
   return worst;
 }
 
+/** A hit of a foe's that goes past Pip (Blow Out the Lamp): no hit is told, only this. */
+const isMiss = (x: Entry): boolean => !("children" in x) && x.e === "mech" && x.by === "wick" && x.ev === "missed";
+/** Whom a foe's move strikes at, or past, hit by hit. */
+const struckAt = (block: Block<GameEvent>): FigureId[] => [...flat(block).filter(isMiss).map(() => HERO), ...struck(block).filter((w) => w === HERO)];
 const struck = (block: Block<GameEvent>): FigureId[] => flat(block).flatMap((e) => (e.e === "hit" && e.attack ? [whoOf(e.target)] : []));
 
 const attackOf = (who: FigureId, hits: readonly FigureId[], swing: Swing, at: At, foes: readonly FigureId[] = hits): Beat | null =>
@@ -174,7 +177,7 @@ export function rowOf(e: Hit, cue: Cue<GameEvent>, at: At): readonly Hit[] {
     const card = block.block === "play" ? playedIn(block, at) : null;
     return card === null || !blowOf(card).all ? [e] : withIt(e, log.filter(isBlow));
   }
-  const goes = (x: Entry): boolean => !("children" in x) && x.e === "triggered", i = log.indexOf(e), from = log.slice(0, i).findLastIndex(goes), to = log.findIndex((x, k) => k > i && goes(x));
+  const goes = (x: Entry): boolean => !("children" in x) && (x.e === "triggered" || (x.e === "mech" && x.by === "wick" && x.ev === "wave")), i = log.indexOf(e), from = log.slice(0, i).findLastIndex(goes), to = log.findIndex((x, k) => k > i && goes(x));
   const row = from < 0 ? [e] : withIt(e, log.slice(from + 1, to < 0 ? undefined : to).filter((x): x is Hit => !("children" in x) && x.e === "hit" && !x.attack && x.target.unit === "enemy"));
   const there = (at.view.encounter?.enemies ?? []).map((x) => enemyId(x.uid));
   return row.length > 1 && there.every((who) => row.some((x) => whoOf(x.target) === who)) ? row : [e];
@@ -321,6 +324,12 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
     }
     case "mech":
+      if (isMiss(e)) {
+        const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [], goesOn = log.slice(log.indexOf(e) + 1).some((x) => isMiss(x) || isBlow(x));
+        return [{ beat: "own", move: say.misses, who: HERO, ms: 0 }, { beat: "hit", who: HERO, amount: 0, blocked: false, by: null, ...(goesOn ? { next: NEXT_MS } : {}) }];
+      }
+      // What the last fight's blow left over breaks over all of them.
+      if (e.by === "wick" && e.ev === "wave") return some({ beat: "pose", who: HERO, pose: say.again("moth_ripples", at.view.encounter?.enemies.length ?? 1, true), as: "idle", quick: true }, wait(SENT_MS, at));
       if (e.by === "foes" && e.ev === "ebbs" && e.about?.foe !== undefined) return [{ beat: "own", move: say.ebbs(e.n), who: enemyId(e.about.foe), ms: 0 }];
       if (e.by !== "foes" || e.about?.foe === undefined || (e.ev !== "steals" && e.ev !== "buries")) return [];
       // It is under the earth before he takes his spade to you.
@@ -377,7 +386,7 @@ export const cues: CueTable<Shape> = {
       if (who === null) return [];
       const foe = at.before?.screen.view === "encounter" ? at.before.screen.enemies.find((e) => enemyId(e.uid) === who) : undefined;
       const action = foe?.intent?.action ?? null, how = action === null ? null : foeBlow(action);
-      const near = how === null || how.swing === "blow", heft = heaviest(b, [HERO], at), blow = attackOf(who, struck(b).filter((w) => w === HERO), "shot", at);
+      const near = how === null || how.swing === "blow", heft = heaviest(b, [HERO], at), blow = attackOf(who, struckAt(b), "shot", at);
       // Before a blow that takes a third of all Pip's health the sea holds its breath.
       const worst = Math.max(0, ...flat(b).map((e) => (e.e === "hit" && e.attack && e.target.unit === "player" ? e.amount - (e.taken ?? 0) - e.absorbed : 0)));
       const hush: Beat | null = blow !== null && at.level !== "off" && shareOf(worst, HERO, at) >= HUSHED ? { beat: "own", move: say.hush, who, ms: 0 } : null;

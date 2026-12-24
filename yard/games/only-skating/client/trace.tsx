@@ -76,13 +76,13 @@ export function traceIn(g: Game, state: GameState, obs: Observation): Trace | nu
 }
 
 /** Them, on the foot of a box `w` by `h`, at its left or its right, `foot` over it where something stands there; or in the row they are put in (`row`). A picture, never a control. */
-export function TurnedUp(props: { readonly o: Observation | null; readonly w: number; readonly h: number; readonly side: "left" | "right" | "row"; readonly foot?: number }): ReactNode {
+export function TurnedUp(props: { readonly o: Observation | null; readonly w: number; readonly h: number; readonly side: "left" | "right" | "row"; readonly foot?: number; /** How far across, where not at that side. */ readonly x?: number }): ReactNode {
   const trace = (props.o as SkateObs | null)?.trace;
   if (trace === undefined) return null;
   const { figure, tall: share } = BACK[trace.who];
   const tall = props.h * share;
   return (
-    <div data-region="turned-up" data-who={trace.who} aria-hidden="true" style={{ ...(props.side === "row" ? { alignSelf: "center" } : { position: "absolute", [props.side]: props.w * 0.03, bottom: (props.foot ?? 0) + props.h * 0.03 }), pointerEvents: "none" }}>
+    <div data-region="turned-up" data-who={trace.who} aria-hidden="true" style={{ ...(props.side === "row" ? { alignSelf: "center" } : { position: "absolute", [props.side]: props.x ?? props.w * 0.03, bottom: (props.foot ?? 0) + props.h * 0.03 }), pointerEvents: "none" }}>
       <span style={{ position: "relative" }}>
         <Standing figure={figure} tall={tall} />
         {trace.card !== undefined && (

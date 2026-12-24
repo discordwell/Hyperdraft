@@ -5,21 +5,19 @@
 // The owner, 2026-12-24: "general rule instead of the hard/easy start where you have to click new game and then difficulty
 // every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on".
 
-import type { ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect } from "react";
 import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
-import { GoesOn } from "../../../../packages/shell/src/app/GoesOn.tsx";
+import type { Way } from "../../../../packages/shell/src/app/Starts.tsx";
+import { StartLine, useStarts } from "../../../../packages/shell/src/app/Starts.tsx";
 import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
-import { HARD_LINE, difficultyLine } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
-import type { Difficulty, ViewProps } from "../../../../packages/shell/src/game.ts";
-import { DIFFICULTY_NAME } from "../../../../packages/shell/src/session/past.ts";
+import type { ViewProps } from "../../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { useComing } from "../../../../packages/shell/src/art/use-coming.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { DealOffer } from "../../../../packages/shell/src/ui/Deals.tsx";
-import { RULES_TIP, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { SETTINGS_TIP, WIKI_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
@@ -89,69 +87,23 @@ function First() {
   );
 }
 
-/** The story asked for on the title: it is told over the page behind it, which gives the title back when it is over. */
-const story = { asked: false };
-
-/** One of the three boards. `asks`: what a run begun now gives up, said on the board itself until it is pressed once more. */
-function Board(props: { readonly start: Start; readonly name: string; readonly line: string; readonly control: string; readonly lit: boolean; readonly asks?: string | null; readonly on: () => void }) {
-  const asks = props.asks ?? null;
+/**
+ * One of the three boards to begin on, a ship's window at its head; what a press does and asks is the shell's (app/Starts.tsx).
+ * Over a saved run the question takes the place of what stood under the word, and nothing moves for it (skin/harbour.ts).
+ */
+function Board({ way, start }: { readonly way: Way; readonly start: Start }) {
   return (
-    <TipButton words={{ title: props.name, line: asks ?? props.line }} data-control={props.control} data-move-on={props.start === "tutorial" ? undefined : "new-run"} data-asks={asks === null ? undefined : ""} aria-label={asks === null ? undefined : `Start on ${props.name}? ${asks}`} onClick={props.on} className={props.lit ? "first" : undefined}>
-      <img src={startPicture[props.start]} alt="" draggable={false} />
-      {asks === null ? props.name : <>Start on {props.name}?<small>{asks}</small></>}
-    </TipButton>
+    <button {...way.button} data-sets-out={start !== "tutorial" && (way.asks === null || way.asking) ? "" : undefined}>
+      <img src={startPicture[start]} alt="" draggable={false} />
+      <span className="start-word">{way.word}</span>
+      {way.line !== null && <small role={way.asking ? "status" : undefined}>{way.line}</small>}
+    </button>
   );
 }
-
-/** What a run begun now gives up, or null for nothing. */
-export function givesOf(store: ReturnType<typeof useStore>): string | null {
-  const left = store.givesUp();
-  return left === null ? null : `Your run${left.where === null ? "" : ` ${left.where}`} ends${left.ends > 1 ? `, and your ${left.ends} wins in a row on ${DIFFICULTY_NAME[left.difficulty]}` : ""}.`;
-}
-
-/** So long after a board has asked, a press on it is still the press that made it ask: a double click never gives a run up. */
-const NO_ANSWER_MS = 500;
-
-/** Regular, Hard and Tutorial. With a run saved, Regular and Hard say first what a new one gives up, and begin at a second press; a press anywhere else, or Escape, leaves it. */
-function Starts({ send, lit }: { readonly send: Props["send"]; readonly lit: readonly Start[] }) {
-  const store = useStore(), [asks, setAsks] = useState<Difficulty | null>(null), boards = useRef<HTMLDivElement>(null), asked = useRef(0);
-  useEffect(() => {
-    if (asks === null) return;
-    const away = (e: PointerEvent): void => { if (!(e.target instanceof Element && boards.current?.contains(e.target) === true && e.target.closest("[data-asks]") !== null)) setAsks(null); };
-    const escape = (e: KeyboardEvent): void => { if (e.key === "Escape") (e.stopPropagation(), e.preventDefault(), setAsks(null)); };
-    window.addEventListener("pointerdown", away, true);
-    window.addEventListener("keydown", escape, true);
-    return () => (window.removeEventListener("pointerdown", away, true), window.removeEventListener("keydown", escape, true));
-  }, [asks]);
-  const gives = givesOf(store);
-  const start = (difficulty: Difficulty) => () => {
-    if (gives !== null && asks !== difficulty) return (asked.current = performance.now(), setAsks(difficulty));
-    if (gives !== null && performance.now() - asked.current < NO_ANSWER_MS) return;
-    // Somebody offered deals takes one, or none, on the first page of the run.
-    if (difficulty === "hard" && offered(store)) return send({ kind: "newRunPage" });
-    send({ kind: "newRun", difficulty, variant: null });
-  };
-  const board = (difficulty: Difficulty, line: string) => <Board start={difficulty} name={DIFFICULTY_NAME[difficulty]} line={line} control={`new-${difficulty}`} lit={asks === null ? lit.includes(difficulty) : asks === difficulty} asks={asks === difficulty ? gives : null} on={start(difficulty)} />;
-  return (
-    <div ref={boards} className="starts" data-asking={asks ?? undefined}>
-      {board("regular", difficultyLine(store.game.words, "regular"))}
-      {board("hard", store.game.words.hard ?? HARD_LINE)}
-      <Board start="tutorial" name="Tutorial" line="Three short fights that show how to play." control="lesson" lit={asks === null && lit.includes("tutorial")} on={() => store.openTutorial()} />
-    </div>
-  );
-}
-
-const offered = (store: ReturnType<typeof useStore>): boolean => (store.dealsNow()?.offered.length ?? 0) > 0;
 
 export function Title({ box, model, send }: Props) {
   const store = useStore(), save = model.shell.save, isNew = store.past.last.length === 0 && save.kind === "none";
-  const going = goingOn(save), sea = useSea(), page = useTurning(sea ? "open" : "covered", paceOf(model));
-  const onward = going !== null && (
-    <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className={going.first ? "first" : undefined}>
-      {going.words.title}
-      <GoesOn going={going} />
-    </TipButton>
-  );
+  const { onward, regular, hard, tutorial, ending } = useStarts(), sea = useSea(), page = useTurning(sea ? "open" : "covered", paceOf(model));
   return (
     <div ref={page} className="harbour" data-region="title" data-still={paceOf(model) === 0 ? "" : undefined} style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
       <div aria-hidden="true" style={{ ...overWindow(box), pointerEvents: "none" }}>
@@ -163,19 +115,22 @@ export function Title({ box, model, send }: Props) {
         {isNew && <First />}
         <Name />
         <nav data-tip-clear="">
-          {going?.first === true && onward}
-          {/* Lit is what somebody would press first: the saved run, or the tutorial for one who has never played, or either of the two. */}
-          <Starts send={send} lit={going?.first === true ? [] : isNew ? ["tutorial"] : ["regular", "hard"]} />
-          {going?.first === false && onward}
+          {onward !== null && <button {...onward.button} className="onward">{onward.word}<StartLine way={onward} /></button>}
+          <div className="starts">
+            <Board way={regular} start="regular" />
+            <Board way={hard} start="hard" />
+            {tutorial !== null && <Board way={tutorial} start="tutorial" />}
+          </div>
+          {ending !== null && <button {...ending.button}>{goingOn(save)?.words.title}<StartLine way={ending} /></button>}
           <div className="asides">
             <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
               Settings
             </TipButton>
-            <TipButton words={RULES_TIP} data-control="rules" onClick={() => openWiki()}>
-              Rules
+            <TipButton words={WIKI_TIP} data-control="rules" onClick={() => openWiki()}>
+              Wiki
             </TipButton>
             {store.story && (
-              <TipButton words={{ title: "Story", line: "See again how the night began." }} data-control="story" onClick={() => { story.asked = true; send({ kind: "newRunPage" }); store.openIntro(); }}>
+              <TipButton words={{ title: "Story", line: "See again how the night began." }} data-control="story" onClick={() => store.openIntro()}>
                 Story
               </TipButton>
             )}
@@ -192,15 +147,9 @@ export function Title({ box, model, send }: Props) {
   );
 }
 
-/** Behind the title: the deals a run on Hard may begin with, for somebody who is offered some, and the title itself for everybody else. A press on a deal begins the run with it. */
-export function NewRun(props: Props) {
-  const store = useStore(), sea = useSea(), { intro } = props.model.shell, { send } = props;
-  useEffect(() => {
-    if (!story.asked || intro) return;
-    story.asked = false;
-    send({ kind: "title" });
-  }, [intro, send]);
-  if (!offered(store) || story.asked) return <Title {...props} />;
+/** The first page of a run on Hard for somebody who is offered deals: a press on one begins the run with it. */
+export function DealsPage(props: Props) {
+  const store = useStore(), sea = useSea(), { send } = props;
   return (
     <Shore
       {...props}
@@ -216,7 +165,7 @@ export function NewRun(props: Props) {
           <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" className="quiet" onClick={() => send({ kind: "title" })}>
             Back
           </TipButton>
-          <TipButton words={{ title: "No deal", line: "Begin the run on Hard, with no deal." }} data-control="start" data-move-on="start" className="go" onClick={() => send({ kind: "newRun", difficulty: "hard", variant: null, again: true })}>
+          <TipButton words={{ title: "No deal", line: "Begin the run on Hard, with no deal." }} data-control="start" data-move-on="start" className="go" onClick={() => send({ kind: "newRun", difficulty: "hard", variant: store.withoutDeal(), again: true })}>
             No deal
           </TipButton>
         </>

@@ -314,7 +314,7 @@ describe("a game's own words", () => {
   it("say what more Starstruck does, and what reads it (W1 r2, looker-rules F15)", () => {
     // The page lists every card that counts it, so the list grows with the pool (Selfie's better face counts it since 2026-12-22).
     const counters = /More Starstruck makes its hits no softer, but (.+?) counts? how much it holds\./.exec(shown(html("glossary.html")))?.[1];
-    expect(counters).toContain("Short Circuit");
+    expect(counters).toContain("Meet and Greet");
   });
 
   it("name one rule as Rule and many as Rules (W1 r2, looker-first-timer 7)", () => {
@@ -329,7 +329,7 @@ describe("a game's own words", () => {
     const front = shown(html("differ.html"));
     for (const line of [
       "Things show their intents before they act, but one that hides shows its intent only once a card is aimed at it.",
-      "Fights, Hard fights, Unknown stops, most of them rooms one hand long, Rests, Shops and Stores, which offer a choice of",
+      "Fights, Hard fights, Unknown stops, most of them rooms one hand long, Rests, Shops and Lockers, which offer a choice of",
       "There is no energy: playing a card costs nothing, and no card is played twice in a turn, unless something gives it back to you.",
       "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear.",
       "for each other dare open when you played this one.",
@@ -345,12 +345,12 @@ describe("a map's stops", () => {
     const front = html("differ.html");
     const glossary = html("glossary.html");
     const tips = result.files.get("assets/tips.js")!;
-    for (const [id, word] of [["fight", "Fights"], ["hard-fight", "Hard fights"], ["unknown", "Unknown stops"], ["rest", "Rests"], ["shop", "Shops"], ["stores", "Stores"]] as const) {
+    for (const [id, word] of [["fight", "Fights"], ["hard-fight", "Hard fights"], ["unknown", "Unknown stops"], ["rest", "Rests"], ["shop", "Shops"], ["lockers", "Lockers"]] as const) {
       expect(front, word).toContain(`<a href="glossary.html#stop-${id}" class="ent" data-tip="s:${id}">${word}</a>`);
       expect(glossary, id).toContain(`<div class="gl-entry" id="stop-${id}">`);
       expect(tips, id).toContain(`"s:${id}":{"n":`);
     }
-    expect(shown(glossary)).toContain("Stores Map stop It holds no fight: it offers a choice of 2 trophies, and you take one or leave both.");
+    expect(shown(glossary)).toContain("Lockers Map stop It holds no fight: it offers a choice of 2 trophies, and you take one or leave both.");
     // What it holds is the game's to say, and it has said it in three ways so far.
     expect(shown(glossary)).toContain("Unknown Map stop It shows as Unknown until you reach it");
   });
@@ -380,7 +380,7 @@ describe("a game's intents", () => {
 
   it("key each glyph a thing shows, with what it means, and no glyph none shows (W1 r2, looker-rules F3, looker-screen 3)", () => {
     const keyed = [...glossary.matchAll(/<div class="gl-entry" id="i-([a-z]+)"><dt>[\s\S]*?<\/dt><dd><p>([\s\S]*?)<\/p>/g)];
-    expect(keyed.map((m) => m[1]).sort()).toEqual(["call", "cut", "heal", "hesitate", "hit"]);
+    expect(keyed.map((m) => m[1]).sort()).toEqual(["call", "cut", "grows", "heal", "hesitate", "hit"]);
     for (const [, g, line] of keyed) expect(shown(line!).trim(), g).not.toBe("");
     expect(shown(glossary)).toContain("It cuts N bars off the cage.");
   });
@@ -642,5 +642,14 @@ describe("the site's script", () => {
     expect(hidden.count).toMatch(/^0 of \d+$/);
     expect(hidden.none?.hidden).toBe(false);
     expect(hidden.none?.textContent).toBe("Nothing shown: what matches is hidden with its act. Tick the box to show it.");
+  });
+});
+
+describe("what had another name until 2026-12-24", () => {
+  it("is found by it in the search, and no page has it", () => {
+    expect(result.checks.find((c) => c.id === "was")).toMatchObject({ ok: true, details: [] });
+    const index = result.files.get("assets/search-index.js")!;
+    for (const now of ["Megaphone: now Star Power", "Gaffer Tape: now Duct Tape", "Spooked: now Jumpy"]) expect(index).toContain(now);
+    expect(pages.filter(([, h]) => /Megaphone|Gaffer|Spooked/.test(shown(h))).map(([path]) => path)).toEqual([]);
   });
 });

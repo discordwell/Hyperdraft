@@ -30,12 +30,12 @@ export const DREAD_KINDS = {
   boo: { name: "Boo!", group: "dread", route: "dread", role: "reader", aimed: true, rarity: "uncommon", base: face(2, c("scare", 4), c("scareByCreep", 200)), upgraded: face(2, c("scare", 4), c("scareByCreep", 300)) },
   // Fright now into Fright every turn: the bridge from any deck that frightens (F2: a reader with its floor first).
   ghost_story: { name: "Ghost Story", group: "dread", route: "dread", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("creepLoose", 1), c("creepByFright", 50)), upgraded: face(0, c("creepLoose", 2), c("creepByFright", 75)) },
-  // The bridge to the Volume: Creeped Out with Spooked.
+  // The bridge to the Volume: Creeped Out with Jumpy.
   monster_vents: { name: "Monster in the Vents", group: "dread", route: "dread", role: "maker", aimed: true, rarity: "uncommon", base: face(1, c("creep", 3), c("spook")), upgraded: face(1, c("creep", 5), c("spook")) },
   // Block from the room's stacks, which stay and keep landing (LN141: it pays twice, read first by the tuning).
   under_covers: { name: "Under the Covers", group: "dread", route: "dread", role: "reader", aimed: false, rarity: "uncommon", base: face(0, block(4), c("blockByCreep", 50)), upgraded: face(0, block(6), c("blockByCreep", 75)) },
   // One thing's stack, copied in part onto the rest of the room.
-  across_hall: { name: "Across the Hall", group: "dread", route: "dread", role: "reader", aimed: true, rarity: "uncommon", base: face(1, c("creep", 2), c("copyCreep", 50)), upgraded: face(1, c("creep", 3), c("copyCreep", 75)) },
+  across_hall: { name: "Pass It On", group: "dread", route: "dread", role: "reader", aimed: true, rarity: "uncommon", base: face(1, c("creep", 2), c("copyCreep", 50)), upgraded: face(1, c("creep", 3), c("copyCreep", 75)) },
   // Powers (used up, down for the fight; F4: each copy adds its act again).
   contagious: { name: "Contagious", group: "dread", route: "dread", role: "reader", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(1, c("contagion", 100), c("creepLoose", 1)), upgraded: face(1, c("contagion", 150), c("creepLoose", 1)) },
   // What stands grows more afraid of him each turn. 2026-12-22: it gave every loose thing Creeped Out 2 as a door shut, which

@@ -8,6 +8,7 @@ import type { CardFace } from "../src/game.ts";
 import type { DropTarget } from "../src/ui/drag.ts";
 import { DragStore, SLOP, dropUnder, refit } from "../src/ui/drag.ts";
 import { DragLayer, ghostTop } from "../src/ui/DragLayer.tsx";
+import { flat } from "../src/ui/card/flat.ts";
 import { sendHome, undoneMs } from "../src/ui/hand/undone.ts";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -153,6 +154,24 @@ describe("a drop", () => {
     expect(ghostAt(250, 170)).toEqual([[250, 170]]);
     expect(ghostAt(120, 170)).toEqual([[120, 170]]);
   });
+
+  // Regression (the live build of block world, 2026-12-24): the card in the air is drawn a little turned, and a turned line
+  // reaches past its box, so a face with a long line fitted at no size: a white sheet, no picture, its words at 9 px.
+  it("is measured as it lies flat, and stands as it stood after", () => {
+    const d = new DragStore();
+    d.set({ uid: 5, from: "hand", x: 500, y: 400, grab: { x: 10, y: 10 }, w: 112, h: 146, over: null });
+    const face: CardFace = { uid: 5, title: "Brace", text: "", kind: "skill", rarity: "common", art: null, glyph: null, cost: null, upgraded: false };
+    const [ghost] = tagsWith(render(testStore().store, createElement(DragLayer, { faceOf: () => face, store: d })), { "data-drag-ghost": "5" });
+    expect(ghost).toContain("rotate(-3deg)");
+    expect(ghost).toContain("data-turned");
+    const turned = { style: { transform: "rotate(-3deg)" } };
+    const words = (inAir: boolean) => ({ closest: (what: string) => (inAir && what === "[data-turned]" ? turned : null) }) as unknown as HTMLElement;
+    expect(flat(words(true), () => turned.style.transform)).toBe("none");
+    expect(turned.style.transform).toBe("rotate(-3deg)");
+    expect(() => flat(words(true), () => { throw new Error("no page"); })).toThrow("no page");
+    expect(turned.style.transform).toBe("rotate(-3deg)");
+    expect(flat(words(false), () => turned.style.transform)).toBe("rotate(-3deg)");
+  });
 });
 
 // Regression (ask T7-drag-resize, the second game's slice, 2026-12-09): a card held while the window was resized kept
@@ -176,18 +195,15 @@ it("keeps the lowest corner of a card over what it stands clear of, and hangs it
 });
 
 describe("a drag through a resize", () => {
-  it("draws the ghost at the card's new size, held at the same share of it, under the pointer's new place", () => {
-    const s = { uid: 4, from: "hand", x: 500, y: 400, grab: { x: 36, y: 68 }, w: 120, h: 170, over: "slot:1" };
-    const r = refit(s, { w: 96, h: 136 }, { x: 610, y: 455 });
-    expect(r).toMatchObject({ uid: 4, from: "hand", x: 610, y: 455, w: 96, h: 136, over: "slot:1" });
-    expect(r.grab.x / r.w).toBeCloseTo(s.grab.x / s.w, 9);
-    expect(r.grab.y / r.h).toBeCloseTo(s.grab.y / s.h, 9);
-    // The pointer stands where it held the card: the ghost's corner moves with it.
-    expect(r.x - r.grab.x).toBeCloseTo(610 - 0.3 * 96, 9);
+  it("holds the card at its new size, by the same share of it", () => {
+    const was = { w: 120, h: 170, taken: { x: 36, y: 68 } }, r = refit(was, { w: 96, h: 136 });
+    expect(r).toMatchObject({ w: 96, h: 136 });
+    expect(r.taken.x / r.w).toBeCloseTo(was.taken.x / was.w, 9);
+    expect(r.taken.y / r.h).toBeCloseTo(was.taken.y / was.h, 9);
   });
 
   it("keeps the size it had where the card in its place cannot be read", () => {
-    const s = { uid: 4, from: "hand", x: 500, y: 400, grab: { x: 36, y: 68 }, w: 120, h: 170, over: null };
-    expect(refit(s, { w: 0, h: 0 }, { x: 1, y: 2 })).toMatchObject({ x: 1, y: 2, w: 120, h: 170, grab: { x: 36, y: 68 } });
+    const was = { w: 120, h: 170, taken: { x: 36, y: 68 } };
+    expect(refit(was, { w: 0, h: 0 })).toEqual(was);
   });
 });

@@ -37,6 +37,7 @@ import { parseArgs } from "node:util";
 import { reasonOf } from "../harness/run/reason.ts";
 import { launch } from "../packages/client/gfx/browser.ts";
 import { readManifest } from "../packages/core/node/manifest.ts";
+import { holding } from "../packages/shell/gfx/holding.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import type { Point, Said, TouchPage } from "../packages/shell/gfx/touch-page.ts";
 import { graphicsOf } from "./client.ts";
@@ -318,7 +319,8 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
       await page.mouse.move(from.x, from.y);
       await page.mouse.down();
       await page.mouse.move(from.x, from.y * 0.7, { steps: 6 });
-      await page.mouse.move(to.x, to.y, { steps: 10 });
+      const end = d.place === "hand" ? to : await holding(page, to);
+      await page.mouse.move(end.x, end.y, { steps: 10 });
       await page.waitForTimeout(120);
       await page.mouse.up();
       did = `dragged "${d.card}" from ${spot(from)} and let it go at ${spot(to)}`;

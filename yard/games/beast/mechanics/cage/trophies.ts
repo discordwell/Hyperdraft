@@ -13,12 +13,12 @@
 //   an aimed card's Loud more, and Running Commentary's, each turn's first alone, which draws as it is done.
 // - A card aimed: Prop Box's Fright for each status and mark on the thing, The Seeker's Lamp's Fright (and its price,
 //   the push of a thing aimed at this fight).
-// - A run-in: Foam Finger's Hype, Night-Vision Camera's bars. A turn's end: Hard Hat's Block for the bars
-//   up. A door: Folding Chairs' bars for each head, and Turnstile's cards for a door in the middle of a turn. A burst:
-//   Catch and Release's Hype for each thing let out. A calm: Laugh Track's Hype. A held door: Late Checkout's price and
+// - A run-in: Foam Finger's Hype, Icicles' bars. A turn's end: Hard Hat's Block for the bars
+//   up. A door: Folding Fence's bars for each head, and Turnstile's cards for a door in the middle of a turn. A burst:
+//   Catch and Release's Hype for each thing let out. A calm: Library Card's Hype. A held door: Shoulder Pads' price and
 //   its Block.
 // - Hype as he gains it: Double or Nothing's twice, once he has enough. Hype as a card reads it: Second Camera's twice.
-//   The heads in the cage as a card counts them: Clicker's more.
+//   The heads in the cage as a card counts them: Tally Counter's more.
 //
 // Snack Bag, Clipboard, Sticky Note and Reading Glasses act through core's passives (content/relics.ts
 // `TROPHY_PASSIVES`): this family words them from those passives and states no worth for them, for the run policy weighs
@@ -130,7 +130,7 @@ const FIGHT = {
   panic: 2,
   /** Doors shut in the middle of a turn a fight (Slam the Door, A Hundred Days). */
   midDoors: 0.3,
-  /** Cards of Loud 3 or more a fight, in a deck that drafts them; the best noise reader's Fright a point on each loose thing (Air Horn). */
+  /** Cards of Loud 3 or more a fight, in a deck that drafts them; the best noise reader's Fright a point on each loose thing (Echo). */
   big: 1,
   perNoise: 3,
   /** A Volume turn's Loud; the Hype a Show deck holds as a turn starts. */
@@ -238,7 +238,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     text: () => `Each fight starts with ${N.tally_wall.base} Block, and ${N.tally_wall.block} more for every ${N.tally_wall.every} things shut in this run.`,
     worth: () => (N.tally_wall.base + N.tally_wall.block * Math.floor(FIGHT.caught / N.tally_wall.every)) * BLOCK,
   },
-  // Prop Box counts the marks Never Seen This Before counts, from the one list the cage keeps of them (rules.ts
+  // Prop Box counts the marks One More Thing counts, from the one list the cage keeps of them (rules.ts
   // `statusesOn`, TT-0.4), and says them as it does (2026-12-22).
   prop_box: {
     text: () => `Cards you aim frighten ${N.prop_box.base} more, and ${N.prop_box.fright} more for each kind of mark on the thing.`,

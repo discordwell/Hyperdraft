@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Box } from "../../src/run/hub/note-place.ts";
-import { coveredShare, faceOf, placeNote } from "../../src/run/hub/note-place.ts";
+import { coveredShare, faceOf, placeNote, tiltOf } from "../../src/run/hub/note-place.ts";
 
 const cross = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const note = { w: 200, h: 30 };
@@ -65,6 +65,18 @@ describe("a coach's note", () => {
       for (const k of things) expect(cross(at.note, k), `${bounds.w}: ${i}`).toBe(false);
       expect(at.to.x > thing.x && at.to.x < thing.x + thing.w && at.to.y > thing.y && at.to.y < thing.y + thing.h, `${bounds.w}: ${i}`).toBe(true);
       for (const k of others) for (let t = 0; t <= 1; t += 0.02) expect(cross({ x: at.from.x + (at.to.x - at.from.x) * t, y: at.from.y + (at.to.y - at.from.y) * t, w: 0.01, h: 0.01 }, k), `${bounds.w}: ${i}`).toBe(false);
+    }
+  });
+
+  // Regression (2026-12-24): in the car the line to the odd step was weighed from the strip's straight box and drawn from
+  // its turned paper, and so ran along the foot of the fists' tile beside it, over the rule's slip.
+  it("weighs its line as it is drawn, from the edge of the turned paper", () => {
+    const odd = { x: 178, y: 17, w: 194, h: 80 };
+    const others = [{ x: 17, y: 17, w: 143, h: 70 }, { x: 396, y: 17, w: 58, h: 72 }, { x: 17, y: 103, w: 432, h: 112 }];
+    for (const w of [300, 421, 585]) {
+      const at = placeNote(odd, { w, h: 46 + tiltOf(w), tilt: tiltOf(w) }, [], { x: 12, y: 12, w: 1704, h: 910 }, others)!;
+      expect(at.from.y, `${w}`).toBeGreaterThan(at.note.y + tiltOf(w) / 2);
+      for (const k of others) for (let t = 0; t <= 1; t += 0.01) expect(cross({ x: at.from.x + (at.to.x - at.from.x) * t, y: at.from.y + (at.to.y - at.from.y) * t, w: 0.01, h: 0.01 }, k), `${w}`).toBe(false);
     }
   });
 

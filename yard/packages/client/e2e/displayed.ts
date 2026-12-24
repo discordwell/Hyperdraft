@@ -36,6 +36,8 @@ export type Shown = {
   readonly offers?: readonly string[];
   readonly relicOffers?: readonly string[];
   readonly sold?: readonly string[];
+  /** A page of a witness's draft: what lies on it, how many it asks for and how many pages come after it. */
+  readonly draft?: { readonly lies: readonly string[]; readonly picks: number; readonly after: number };
   /** Run screens: the enabled controls' action keys, sorted. */
   readonly keys?: readonly string[];
 };
@@ -111,6 +113,8 @@ function readPage(page: Page): Promise<Shown> {
       out["offers"] = all("[data-offer]").map((e) => e.dataset["offer"]!);
       out["relicOffers"] = all(".relic-offer[data-relic-id]").map((e) => e.dataset["relicId"]!);
     }
+    const draft = document.querySelector("[data-region=draft]");
+    if (draft !== null) out["draft"] = { lies: all("[data-drafts]", draft).map((e) => e.dataset["drafts"]!), picks: num(draft.querySelector("[data-picks]"), "data-picks"), after: Number(draft.querySelector("[data-after]")?.getAttribute("data-after") ?? 0) };
     if (screen === "fence") out["sold"] = all("[data-offer][data-sold=true]").map((e) => e.dataset["offer"]!);
     return out as Shown;
   });
@@ -152,6 +156,8 @@ export function expected(o: Observation, room9: boolean): Shown {
       // the office he is answered first (run/hub/Caller.tsx), and the leads show after.
       return { screen, ...run, keys: keys.filter((k) => !k.startsWith("offDuty:") && !k.startsWith("mech:case:door:")), leads: s.caller === undefined ? s.leads.map((l) => l.lead) : [], today: o.run.day };
     case "reward":
+      // A page of a draft is one press for all that is picked on it, so none of its things carries a key of its own.
+      if (s.choice.choice !== "thing" && s.choice.draft !== undefined) return { screen, ...run, keys: [], offers: [], relicOffers: [], draft: { lies: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : s.choice.options.map((r) => r.relic), picks: s.choice.picks ?? 1, after: s.choice.draft.after } };
       return { screen, ...run, keys, offers: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : [], relicOffers: s.choice.choice === "bossRelic" || s.choice.choice === "eliteRelic" ? s.choice.options.map((r) => r.relic) : [] };
     case "fence":
       return {
