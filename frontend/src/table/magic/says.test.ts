@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Card, Combat, Lane, MagicBoard } from './shape';
-import { awayIn, countersSay, heldSays, keepsSays, lifeSays, speedSays, throughSays } from './says';
+import { answerSays, awayIn, countersSay, heldSays, keepsSays, lifeSays, speedSays, throughSays } from './says';
 
 const lane = (more: Partial<Lane> = {}): Lane => ({ attacker: 'rat', at: 'p1', blockers: [], dies: false, kills: [], through: 2, ...more });
 const board = (ask: string | null = null) => ({ you: { id: 'p1', life: 16 }, foe: { id: 'p2', life: 9 }, ask: ask && { kind: ask }, cards: { rat: { name: 'Rat' }, vivien: { name: 'Vivien Reid' } } }) as unknown as MagicBoard;
@@ -52,4 +52,20 @@ it('who holds a card in exile says which, and one that only counts them there do
   expect(keepsSays({ name: 'Deep-Cavern Bat', held: ['a'] } as Card, board)).toBe('It holds Shock. It comes back when Deep-Cavern Bat leaves the table.');
   expect(keepsSays({ name: 'Keen-Eyed Curator', held: ['b', 'c'] } as Card, board)).toBe('Exiled with it: Forest and Opt.');
   expect(keepsSays({ name: 'Shock' } as Card, board)).toBeUndefined();
+});
+
+// critic-12b, 2026-12-24: 'the button "Scry 2" says nothing under the pointer'.
+it.each([
+  ['Charming Prince: Scry 2', 'Look at the top two cards of your library. Leave each there or put it on the bottom.'],
+  ['Charming Prince: Gain 3 life', 'Your life goes from 16 to 19.'],
+  ['Charming Prince: 3 Myr tapped', 'Three Myr are tapped. Charming Prince gets +3/+0 this turn and deals 3 damage to them at once.'],
+  ['Charming Prince: 1 Myr tapped', 'One Myr is tapped. Charming Prince gets +1/+0 this turn and deals 1 damage to them at once.'],
+  ['Charming Prince: Two +1/+1 counters', 'Charming Prince gets two +1/+1 counters. They stay on it.'],
+  ['Charming Prince: no more', 'You choose nothing, and nothing happens.'],
+  ['Charming Prince: pay 3', 'Pay 3.'],
+])('an answer without a card says what it does: %s', (label, says) => {
+  const asks = board('choice');
+  asks.ask!.source = 'prince';
+  asks.cards.prince = { name: 'Charming Prince' } as Card;
+  expect(answerSays({ label }, asks)).toBe(says);
 });

@@ -11,7 +11,7 @@ from itertools import combinations
 from typing import Callable, Iterator, Optional
 
 from src.engine import finance_core as C
-from src.engine.finance_core import FAST, HIDDEN, ORDER, SLIPS, TRADER, TRAMPLES, Card, Floor, Move, Piece
+from src.engine.finance_core import FAST, HIDDEN, ONE_DAY, ORDER, SLIPS, TRADER, TRAMPLES, Card, Floor, Move, Piece
 
 Step = tuple[Move, ...]                 # an attack is one step: who goes, and off they go
 Sight = list[Floor]
@@ -136,7 +136,7 @@ class Search:
         if self.now:
             return False
         for f in sight:
-            if f.ask is not None or f.seats[1 - me].library and not any([C.ONE_DAY in p.words for p in f.seats[me].floor]):
+            if f.ask is not None or f.seats[1 - me].library and not any([ONE_DAY in p.words for p in f.seats[me].floor]):
                 return False
             self.nodes -= 1
             if ended(f).winner != me:
@@ -324,22 +324,22 @@ class Shelter(Search):
 
 # ---------------------------------------------------------------- the floor, read
 
-def look(f: Floor) -> tuple:
+def look(f: Floor, me: Optional[int] = None) -> tuple:
     """What a player sees of a floor: two that differ only in which of two equal cards is which, or in what lies face
-    down, look alike."""
-    a, b = f.seats
+    down, look alike. ``me``: where the turn of that seat has come to, for which two that differ only in the other
+    hand, or in when a Debt was taken, are the same place."""
     ask = None if f.ask is None else tuple(sorted([card.name for _, card in f.ask.options]))
-    return (_side(a), _side(b), f.active, f.fought, ask, tuple(f.extra), f.tape[f.day + 1] if f.day + 1 < len(f.tape) else 0)
+    return (_side(f.seats[0], me is None, me != 1), _side(f.seats[1], me is None, me != 0), f.active, f.fought, ask, tuple(f.extra), f.tape[f.day + 1] if f.day + 1 < len(f.tape) else 0)
 
 
-def _side(s: C.Seat) -> tuple:
-    return (s.capital, s.cash, tuple(sorted([card.name for _, card in s.hand])), len(s.library), s.dry, s.orders, len(s.hidden),
-            tuple(sorted([_piece(p) for p in s.floor])), tuple(sorted([_piece(p) for p in s.fixtures])),
+def _side(s: C.Seat, fresh: bool, hand: bool) -> tuple:
+    return (s.capital, s.cash, tuple(sorted([card.name for _, card in s.hand])) if hand else len(s.hand), len(s.library), s.dry, s.orders, len(s.hidden),
+            tuple(sorted([_piece(p, fresh) for p in s.floor])), tuple(sorted([_piece(p) for p in s.fixtures])),
             tuple(sorted([card.name for _, card in s.discard])))
 
 
-def _piece(p: Piece) -> tuple:
-    return (p.card.name, p.debt, p.fresh, p.attack, p.health, p.now_attack, p.now_health, p.damage, p.credit, p.spent, p.new, p.used, p.mark,
+def _piece(p: Piece, fresh: bool = True) -> tuple:
+    return (p.card.name, p.debt, p.fresh if fresh else 0, p.attack, p.health, p.now_attack, p.now_health, p.damage, p.credit, p.spent, p.new, p.used, p.mark,
             p.owner, p.link or "", tuple(sorted(p.words)), tuple(sorted(p.now_words)), tuple([g[1].name for g in p.gear]))
 
 
@@ -520,11 +520,12 @@ def reach(f: Floor, me: int) -> float:
             total += n
     if ready or burns:
         total += more
+    fall = sum([ONE_DAY in p.words for p in s.floor])     # who is here for one day dies with it, attack or none
     for p in s.floor:
-        name = p.card.name
-        if name == "Hyena" and (burns or not f.fought):
+        name, goes = p.card.name, ONE_DAY in p.words
+        if name == "Hyena" and (burns or not f.fought or fall > goes):
             total += 2 * (len(s.floor) - 1)
-        elif name == "Zombie Company" and (burns or not f.fought):
+        elif name == "Zombie Company" and (burns or not f.fought or goes):
             total += p.debt + f.room(p)
         elif name == "Grizzly":
             total += 3 * len(foe.floor)

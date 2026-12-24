@@ -259,6 +259,11 @@ export interface GameModule<B extends Board = Board> {
    * first: a press on a thing lays one more there, `play.lay(id, true)` takes one back, Undo the last, and the big button
    * makes them all, one after another. Only that is final. `laid`: how many lie on each thing. */
   lays?: (board: B, laid: ReadonlyMap<string, number>) => Laying | null;
+  /** Answers that stand ready with a move and are given with it in one press: how many damage counters an Ability takes along. What the move
+   * comes to is foreseen with them. `fewer`: how many fewer than the most of a thing are wanted (`play.takeFewer`). Default: none, each is asked. */
+  brings?: (move: Move, board: B, fewer: ReadonlyMap<string, number>) => readonly string[];
+  /** Whether the question that is open stands between two answers of such a press: Undo takes back all of it. */
+  between?: (board: B) => boolean;
   /** The card whose question stands open. When it was let go `on` one of the answers, that is the answer; null when it only lay down there. */
   asking?: (board: B, on: string) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
@@ -272,6 +277,9 @@ export interface GameModule<B extends Board = Board> {
   /** The spot that answers for another one, to a card that is held and cannot go to that itself: the cell for a door before it.
    * `spots`: those it can go to ("place:cell/2", "thing:k7"), each with its moves. What answers is lit and takes the card as the spot itself does. */
   leads?: (spot: string, spots: ReadonlyMap<string, readonly Move[]>, board: B, held: string) => string | null;
+  /** Your moves as a hand is to find them: another `placement` for one, or one once more from a card of the hand that something on the table
+   * takes (`source`). They keep their `id`: what is made is the server's own move. Default: as they came. */
+  moves?: (all: Move[], board: B) => Move[];
   /** What is said when a card out of the hand is let go on the board where nothing takes it and nothing there says why: where it goes. Default: nothing. */
   elsewhere?: (spots: ReadonlyMap<string, readonly Move[]>, board: B) => string | null;
   /** What stands over the answers to a question that nothing on the board leads to ("Choose two"). `was`: the board before the last step. Default: "Choose one". */

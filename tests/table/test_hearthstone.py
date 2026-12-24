@@ -110,6 +110,16 @@ def test_nothing_of_the_enemys_hidden_cards_reaches_the_player():
     assert str(other) not in GAME.board(game, seat)["cards"]
 
 
+def test_a_trap_that_never_sprang_shows_what_it_was_when_the_match_is_over():
+    game, foe, me = table("Hunter", "Mage")
+    seat, jaws = ("p1", "p2")[me], hold(game, foe, "jaws")[0]
+    make(game, f"burn:{jaws}")
+    assert str(jaws) not in GAME.board(game, seat)["cards"]
+    end = GAME.at_end(game, seat)
+    assert end["cards"][str(jaws)]["name"] == "Jaws" and str(jaws) in end["foe"]["face_down"]
+    assert str(jaws) not in GAME.board(game, seat)["cards"]
+
+
 def test_dealing_the_unseen_again_keeps_all_that_is_known():
     game, foe, me = table("Hunter", "Mage")
     seat = ("p1", "p2")[me]
@@ -607,6 +617,19 @@ def test_the_sword_counts_the_blows_first_where_there_is_much_else_to_do():
     lay(game, foe, "last_rites", "banner_bearer", "mercy_turned", "candle_priestess", "coal_thrower", "coal_thrower")
     lay(game, me, "field_marshal", "drill_captain", "coal_thrower", "candle_priestess", "muster", "banner_bearer")
     assert GAME.board(game, "p1")["you"]["threat"] >= 1 + 7 + 3
+
+
+def test_the_sword_counts_whom_the_power_calls_once_one_has_fallen_to_make_room():
+    """Six stood there, so nobody could be called; one fell on a wall, and a Retainer who attacks at once came for him: 9, and 6 was
+    said (a played match, 2026-12-24)."""
+    game, me, foe = table("Shaman", "Paladin")
+    for key in ("fox_spirit", "fox_spirit", "stone_spirit"):
+        stand(game, me, key)
+    for key in ("retainer", "fox_guard", "retainer", "retainer", "retainer", "frog"):
+        stand(game, foe, key)
+    lay(game, foe, "field_marshal", "banner_bearer", "banner_bearer", "wandering_healer")
+    you = GAME.board(game, "p1")["you"]
+    assert (you["threat"], you["threat_by_power"]) == (9, 3)
 
 
 @pytest.mark.parametrize("mine, theirs", [("Priest", "Hunter"), ("Shaman", "Paladin"), ("Rogue", "Warrior")])

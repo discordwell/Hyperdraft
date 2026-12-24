@@ -374,6 +374,53 @@ def test_what_is_better_laid_down_before_the_turn_ends(mine, theirs, up, lies):
     assert bot.lies_down(s.d, 0) == (("turn", mine, ()) if lies else None)
 
 
+def serpent_before_two_warriors() -> Scene:
+    """Turn 23 of a match by hand against Hard (2026-12-24), from its own side: Tribe-Infecting Virus has just been laid down."""
+    def left(deck: str, out: list) -> list:
+        cards = list(DECKS[deck].main)
+        for name in out:
+            cards.remove(name)
+        return cards
+
+    warriors, held, down = ["Marauding Captain", "D.D. Warrior Lady"], ["Don Zaloog", "Warrior Lady of the Wasteland"], ["Bottomless Trap Hole"]
+    spent = ["Premature Burial", "Metamorphosis", "Chaos Sorcerer", "Nobleman of Crossout", "Book of Moon", "Nobleman of Crossout", "Sakuretsu Armor", "Man-Eater Bug",
+             "Metamorphosis", "Call of the Haunted", "Scapegoat", "Bottomless Trap Hole"]
+    lost = [*["Reinforcement of the Army"] * 3, *["Elemental HERO Stratos"] * 2, *["Elemental HERO Wildheart"] * 2, "Mystical Space Typhoon", "Smashing Ground", "Premature Burial",
+            "Exiled Force", "Command Knight", "Mirror Force"]
+    s = Scene(mine=["Sinister Serpent/set"], hand=["Tribe-Infecting Virus"], theirs=warriors, their_hand=held, their_backs=down, grave=spent, their_grave=lost,
+              deck=left("goat", [*spent, "Sinister Serpent", "Tribe-Infecting Virus", "Magician of Faith", "Sangan", "Blade Knight"]),
+              their_deck=left("warrior", [*lost, *warriors, *held, *down, "Breaker the Magical Warrior", "D.D. Warrior Lady", "Amazoness Swords Woman"]),
+              life=(2200, 3700), turn=23, plain=False)
+    return s.do("set", "Tribe-Infecting Virus")
+
+
+def test_hard_turns_nothing_up_only_to_be_struck():
+    """It turned the Serpent (300) up before 1200 and 1500, ended the turn, and 1200 of its last 2200 life could be taken through it."""
+    s = serpent_before_two_warriors()
+    assert s.can("flip", "Sinister Serpent")
+    for n in range(4):
+        assert bot.think(s.d.copy(), 0, random.Random(n), bot.HARD) == bot.END
+
+
+@pytest.mark.parametrize("scene, move, open_", [
+    (dict(hand=["Sangan"], theirs=["Luster Dragon"]), "summon", True),
+    (dict(hand=["Sangan"], theirs=["Luster Dragon"]), "set", False),
+    (dict(hand=["Sangan"], theirs=["Luster Dragon"], their_backs=["Mirror Force"]), "summon", True),
+    (dict(hand=["Sangan"], theirs=["Luster Dragon", "Spirit Reaper"]), "summon", False),  # it can strike the Reaper
+    (dict(hand=["Sangan"], theirs=["Luster Dragon", "Stealth Bird/set"]), "summon", False),
+    (dict(hand=["Sangan"], theirs=["Masked Dragon"]), "summon", False),  # 400 life
+    (dict(hand=["Mystic Tomato"], theirs=["Blue-Eyes White Dragon"]), "summon", False),  # it is there to be struck down
+    (dict(hand=["Breaker the Magical Warrior"], theirs=["Blue-Eyes White Dragon"]), "summon", False),  # it breaks a card
+    (dict(hand=["Command Knight"], theirs=["Blue-Eyes White Dragon"]), "summon", False),  # it makes the others stronger
+    (dict(mine=["Magician of Faith/set"], theirs=["Luster Dragon"]), "flip", False),  # it brings a spell back
+    (dict(mine=["Magician of Faith/def"], theirs=["Luster Dragon"]), "turn", True),
+])
+def test_what_would_stand_there_only_to_be_struck(scene, move, open_):
+    s = Scene(**scene)
+    card = (scene.get("hand") or [scene["mine"][0].split("/")[0]])[0]
+    assert bot.stands_open(s.d, 0, (move, card, ())) is open_
+
+
 def test_a_monster_that_struck_on_its_own_turn_may_strike_for_whoever_takes_it():
     """Taken by Snatch Steal after it had attacked, it was refused: "It has attacked"."""
     s = Scene(theirs=["Luster Dragon"], hand=["Snatch Steal"], first=1).do("attack", "their Luster Dragon").do("end")

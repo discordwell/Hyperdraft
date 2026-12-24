@@ -115,9 +115,10 @@ def _through(s: Scene, attacker: str, target: str) -> Scene:
 
 
 def scenes() -> dict[str, Scene]:
-    """Each on your own turn."""
+    """Each on your own turn, but for the one that is answered."""
     fought = dict(mine=["Elemental HERO Stratos", "Breaker the Magical Warrior"], theirs=["Sangan", "Spirit Reaper"], their_backs=["Mirror Force"],
                   hand=["Exiled Force", "Mirror Force", "Pot of Greed"])
+    burial = Scene(first=1, backs=["Mystical Space Typhoon", "Mirror Force"], their_backs=["Premature Burial", "Sakuretsu Armor"], their_grave=["Luster Dragon"])
     return {  # name: what a monster may still do
         "fought": _through(Scene(**fought), "Breaker the Magical Warrior", "their Sangan"),  # Stratos may still strike
         "over": _through(Scene(**fought), "Breaker the Magical Warrior", "their Sangan").do("summon", "Exiled Force"),  # and now he may not
@@ -126,6 +127,7 @@ def scenes() -> dict[str, Scene]:
         "sheep": Scene(hand=["Scapegoat", "Luster Dragon"], theirs=["Command Knight"]).do("play", "Scapegoat"),
         "king": Scene(mine=["Sangan"], hand=["Mobius the Frost Monarch"], theirs=["Command Knight"]),  # only one to give up for him
         "kings": Scene(mine=["Sangan", "Stealth Bird"], hand=["Mobius the Frost Monarch"], theirs=["Command Knight"]),
+        "burial": burial.do("play", "their Premature Burial", "their Luster Dragon"),  # and your Typhoon may answer it
     }
 
 
