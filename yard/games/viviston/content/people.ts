@@ -32,7 +32,7 @@ const slipped = (c: C, a: Hand): boolean => String(a.memo["luis"] ?? "").startsW
 /** The grip of Ulla's lines on a ship. */
 const lines = (f: SeenFoe): number => Number(f.memo["lines"] ?? 0);
 /**
- * A hand that somebody gives back at once. A Hauling Hook slips by its own words: given back the next turn, it had one ship
+ * A hand that somebody gives back at once. A Ship Hook slips by its own words: given back the next turn, it had one ship
  * caught for a whole fight. It comes a turn later (asked for so, 2026-12-23).
  */
 const back = (c: C, a: Hand): void => {
@@ -187,10 +187,10 @@ export const PEOPLE = {
     }),
   },
   luis: {
-    // Not in the first act, where a Hauling Hook may come: two that go so well together are found further apart (asked for so, 2026-12-23).
+    // Not in the first act, where a Ship Hook may come: two that go so well together are found further apart (asked for so, 2026-12-23).
     tier: "ship", looks: "plate",
     fight: rule({
-      n: { x: 2 }, text: "A hand that slips is back next turn, a Hauling Hook a turn later. Each slip adds {x} to its full grip for this fight.",
+      n: { x: 2 }, text: "A hand that slips is back next turn, a Ship Hook a turn later. Each slip adds {x} to its full grip for this fight.",
       on: {
         // A hand that held several things slips once.
         letGo: (c, a, n, l) => {
@@ -390,7 +390,7 @@ export const PEOPLE = {
     fight: rule({
       // Nothing is asked for it: a hand that comes back in the place of a new one is no gift, so it comes beside them (asked for so, 2026-12-23).
       // Only one that slips: for any that let go it saved 4.8 blood a fight (asked for so, 2026-12-24).
-      n: {}, text: "The first hand to slip each turn is back next turn beside the new ones, with its full grip, a Hauling Hook a turn later.",
+      n: {}, text: "The first hand to slip each turn is back next turn beside the new ones, with its full grip, a Ship Hook a turn later.",
       on: {
         letGo: (c, a, _n, l) => { if (l.why === "slip") isFirst(c, "usher", c.s.turn, a.id); },
         stays: (c, a) => served(c, "usher", c.s.turn).includes(a.id),
@@ -424,7 +424,7 @@ export const PEOPLE = {
     fight: rule({ n: { share: 2 }, text: "As a turn ends, each empty hand hits the ship with the least hull for half its grip.", on: { empty: (c, a, n) => { const f = c.weakest(), x = Math.ceil(c.power(a) / n.share); if (f && x > 0) c.hurt(f, x, a); } } }),
   },
   ifeoma: {
-    // Not in the first act: asked for so by the lead, 2026-12-23. Hauling Hook grown to Second Cast stands there too, and would rest every other turn.
+    // Not in the first act: asked for so by the lead, 2026-12-23. Ship Hook grown to Second Cast stands there too, and would rest every other turn.
     tier: "plain", looks: "eye", acts: [2, 3],
     // Her words: asked for so by the lead, 2026-12-23. As often as every other turn, every other turn was one.
     fight: rule({

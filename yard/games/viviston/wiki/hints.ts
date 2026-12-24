@@ -35,7 +35,7 @@ const HELPS: Readonly<Record<string, string>> = {
   boom: "Hurt both in the same turn, or what you took off the one comes back at once. Hold both, and throw at whichever your hands can't reach.",
   bosun: "Leave it for last, for it strikes nobody. Break the others first: with fewer of them left, there is less to strike {times:times}.",
   cutter: "Have it caught as the turn ends, and don't leave it for last. If you can't, hold on with weak hands only, for it cuts the strongest.",
-  kettle: "Your first hands hardly catch it: that takes a grip that grows, a hand that needs no place or a Hauling Hook. Without one, break it fast.",
+  kettle: "Your first hands hardly catch it: that takes a grip that grows, a hand that needs no place or a Ship Hook. Without one, break it fast.",
   loft: "Break the others first. It strikes nobody itself, and as it breaks {rest:word} small ships come out at once: have hands ready for them.",
   pigeon: "One or two hands catch it, and a caught one can stand in front of a bay.",
   bouncer: "A container alone is too small for it. Let one grow and throw that, or catch another ship and throw it.",
@@ -88,7 +88,7 @@ export const hints: Hints = {
   ways: [
     {
       name: "Throw at everybody", cards: ["bigLoudOne", "sling", "longNose"],
-      lines: ["A Stoop throws in the turn it grabs, and lands harder for every other throw of that turn. Made better as Breaks Up, it hits every ship.", "So throw all you can in one turn. A Sling throws as it grabs, too, and a Long Lance hits every ship to the right of the first."],
+      lines: ["Late Throw throws in the turn it grabs, and lands harder for every other throw of that turn. Made better as Breaks Up, it hits every ship.", "So throw all you can in one turn. A Sling throws as it grabs, too, and a Long Lance hits every ship to the right of the first."],
     },
     {
       name: "Squeeze again and again", cards: ["politeCough", "oneWithButtons"],
@@ -96,7 +96,7 @@ export const hints: Hints = {
     },
     {
       name: "Let go and strike", cards: ["sorryGun", "itchyPalm", "whip", "coldHands"],
-      lines: ["While a Trip Hammer holds, each other hand that lets go or throws strikes a ship for its grip. Running Hot adds more for each after the first in a turn.", "So let hands go while they are fresh. A Training Fibre grows each time it lets go, a Chain Stopper each time another does. A Lash hurts more for each."],
+      lines: ["While Parting Blow holds, each other hand that lets go or throws strikes a ship for its grip. Running Hot adds more for each after the first in a turn.", "So let hands go while they are fresh. A Training Fibre grows each time it lets go, a Chain Stopper each time another does. A Sweeping Lash hurts more for each."],
     },
   ],
   mistakes: [

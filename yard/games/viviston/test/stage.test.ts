@@ -2594,7 +2594,7 @@ test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in 
       ...[0, 1, 2, 3, 4, 5].map((stuck) => ({ foes: ["bumboat", "tagalong", "picket", "limpet"], hands: 6, stuck, on: {} })),
       // Six hands on one ship, two others beside it; and the great one with two.
       { foes: ["monitor", "picket", "cutter"], hands: 6, stuck: null, on: { a0: "f1", a1: "f1", a2: "f1", a3: "f1", a4: "f1", a5: "f1" } }, { foes: ["usualChannels", "cutter", "cutter"], hands: 7, stuck: null, on: {} }, { foes: ["usualChannels", "cutter"], hands: 7, stuck: null, on: { a0: "f1", a1: "f1", a2: "f1" } },
-      // Resting hands that step aside for three that reach, each by another way: "Ram Head" and "Hauling Hook" ran into one another.
+      // Resting hands that step aside for three that reach, each by another way: "Ram Head" and "Ship Hook" ran into one another.
       ...["f1", "f2", "f3"].map((id) => ({ foes: ["picket", "picket", "picket"], hands: 7, stuck: null, cards: ["pinkie", "seam", "palm", "coatHooks", "bootScraper", "coldHands", "coatHooks"], on: { a0: "w3", a1: id, a2: id, a5: id } })),
       // Lights Out At Nine is always alone, too: its line lay on the blow of a ship that never comes with it.
       { foes: ["lightsOutAtNine"], hands: 7, stuck: null, on: {} }, { foes: ["lightsOutAtNine"], hands: 7, stuck: null, on: { a0: "f1", a1: "f1" } },
