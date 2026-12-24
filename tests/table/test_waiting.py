@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import random
 import threading
 import time
 
@@ -10,6 +11,8 @@ from fastapi.testclient import TestClient
 
 from src.server.routes import table
 from src.table import store
+from tests.table.mtg_table import do
+from tests.table.mtg_table import table as laid
 from tests.table.test_match import begin
 
 
@@ -67,6 +70,37 @@ async def test_a_bots_turn_that_breaks_goes_on_or_the_person_is_told(breaks, mon
     finally:
         del table._seated[match.id]
     assert page["over"]["broke"] if breaks > 1 else page["turn"] == "you" and page["moves"]
+
+
+async def test_a_move_that_loses_the_match_is_not_made_until_it_is_sent_again(monkeypatch):
+    """One press on "Pay 3 life" at 3 life was the end of a match, and nothing takes the end back (Magic, 2026-12-24)."""
+    monkeypatch.setattr(store, "save", lambda match, *_: match.now)
+    match = laid({"life": 3, "board": ["Swamp"] * 2, "hand": ["Bitter Triumph", "Shock"]}, {"board": ["Bear Cub"]})
+    do(match, "Cast Bitter Triumph")
+    spares, dies = [a.id for a in match.legal()]
+    assert not match.loses([spares])
+    table._seated[match.id] = table.Seated(match)
+    try:
+        at = len(match.steps) - 1
+        told = await table.move(match.id, table.Move(move=dies, at=at, line=[dies]))
+        assert told["loses"] and not told["steps"] and told["over"] is None and match.ended is None
+        made = await table.move(match.id, table.Move(move=dies, at=at))
+        assert not made["loses"] and made["over"]["won"] is False
+    finally:
+        del table._seated[match.id]
+
+
+def test_the_last_move_of_a_match_that_is_lost_whatever_one_does_is_no_slip():
+    match = begin("cats", 0)
+    rng = random.Random(0)
+    while not match.ended:
+        while match.foe_step():
+            pass
+        moves = [a.id for a in match.legal() if not a.disabled_reason]
+        if moves:
+            slips = [match.loses([a]) for a in moves]
+            assert not all(slips)
+            match.act(rng.choice(moves))
 
 
 @pytest.mark.parametrize("a_play_out, weighed", [(0.05, True), (30.0, False)])

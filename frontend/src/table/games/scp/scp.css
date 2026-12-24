@@ -673,7 +673,8 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-suspects i[data-hot] .t-painting { filter: brightness(1.5); box-shadow: 0 0 0 calc(2.5 * var(--u)) #ff5a74, 0 0 calc(14 * var(--u)) rgb(255 60 90 / .8); }
 .scp-suspects b { position: absolute; left: 0; top: calc(var(--w) * 1.18 * var(--u)); translate: 0 -100%; display: inline-flex; align-items: center; gap: .1em; padding: .12em .25em .06em; background: #26241c; color: #f7e26a; font: 700 calc(21 * var(--u)) / 1 var(--t-display); }
 .scp-suspects .scp-first b { font-size: calc(38 * var(--u)); }
-.scp-suspects i[data-lie] b { color: #ffb09a; }
+.scp-suspects i[data-lie] b, .scp-suspects .scp-bites { color: #ffb09a; }
+.scp-suspects .scp-bites { translate: 0 -200%; } /* over what it is worth: a stolen monster burns too */
 .scp-suspects i > span { display: inline-flex; align-items: center; margin-top: calc(5 * var(--u)); font: 700 calc(19 * var(--u)) / 1 var(--t-display); }
 .scp-suspects i[data-hot] > span { color: #ff9aa8; }
 .scp-suspects em { position: absolute; right: calc(3 * var(--u)); top: calc(3 * var(--u)); padding: .1em .25em 0; border-radius: 2px; background: rgb(20 18 16 / .8); font: 700 calc(15 * var(--u)) / 1.1 var(--t-display); }
