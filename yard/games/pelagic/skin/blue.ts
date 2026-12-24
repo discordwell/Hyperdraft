@@ -159,7 +159,7 @@ export function stinger({ body, moves }: Rig, kind: 'jelly' | 'thread' | 'siphon
       draw(skin, beads) {
         skin.tube(coat,straight(long,v => r*(1-.7*v)*(1+.5*(1-v)**6)*(thick ? 1+.1*sin(v*44)*min(1,4*v) : 1)*blunt(v,.08),46),0,p.opal,1)
         // What stings on a thread shines a little.
-        for (const s of lamps) beads.oval(p.core,-s,0,r*.3,r*1.05,r,r*.85,0,1)
+        for (const s of lamps) beads.oval(p.core,-s,0,r*.3,r*1.15,r*1.05,r*.85,0,1)
       },
     })
   }
