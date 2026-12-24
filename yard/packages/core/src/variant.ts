@@ -9,6 +9,9 @@
 import type { Game } from "./rules.ts";
 import type { NamedTuning, TuningName, TuningValue } from "./tunings.ts";
 import { setContentPath, withNamedTuning } from "./tunings.ts";
+import { isTuningValue, isVariantName } from "./variant-reads.ts";
+
+export { isTuningValue, isVariantName };
 
 // ---------------------------------------------------------------------------
 // The variant file
@@ -26,17 +29,6 @@ export type VariantFile = {
   readonly measure?: true;
   readonly sets: Readonly<Record<string, TuningValue>>;
 };
-
-/** Lower-case words of letters and digits joined by single hyphens ("extra-loose"). */
-export function isVariantName(name: string): boolean {
-  return name.split("-").every((w) => w.length > 0 && [...w].every((c) => (c >= "a" && c <= "z") || (c >= "0" && c <= "9")));
-}
-
-export function isTuningValue(v: unknown): v is TuningValue {
-  if (typeof v === "number") return Number.isFinite(v);
-  if (typeof v === "string" || typeof v === "boolean") return true;
-  return Array.isArray(v) && v.every((x) => (typeof x === "number" && Number.isFinite(x)) || typeof x === "string");
-}
 
 /** Why `data` is not a variant file named `name`, one line each; empty when it is one. */
 export function variantFileFaults(name: string, data: unknown): string[] {
