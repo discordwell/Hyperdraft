@@ -201,7 +201,7 @@ export const hints: Hints = {
     dutchs_torpedo: "Don't hurt him a little. Beat him with one card while he is unhurt, and the two gangs go for each other.",
     narrows_man: "Don't hit him, or all four come for you. Shaken and Exposed, 3 in all on one mourner, set the gangs on each other.",
     cousin_otto: "Beat him early. Nobody minds that, and if he blames you three times they all come.",
-    lamplighter: "Block all of Chalk Your Palm. Only if it gets through does a Chalked Palm go into your deck.",
+    lamplighter: "Block all of Chalk Your Palm: only if it gets through does a Chalked Palm go into your deck. In The Reading Room, keep one poor card for him to burn.",
     masked_guest: "He never hits you, he only rings for a Lamplighter. Leave one Lamplighter standing, and nobody comes.",
     usher: "His blows grow by 1 Grit nearly every turn. Beat him when you can close the case in the next two turns, before he gets up again.",
     chorister: "Beat them early: Hold the Note gives everybody Grit. “Stop the singing” ends that, but from then on they only swing.",
