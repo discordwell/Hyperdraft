@@ -504,7 +504,7 @@ export const terms: GameTerms = {
       name: "discard pile",
       kind: "term",
       forms: ["discard pile"],
-      short: "Where cards go once they are played, and what is left of your hand as your turn ends. They come back when your draw pile runs out.",
+      short: "Where cards go once they are played, and the rest of your hand as your turn ends. They come back when your draw pile runs out.",
       page: ["A carriage that is destroyed sends its card there too: you draw it again later in the fight."],
       rules: ["train.leaves"],
     }),
