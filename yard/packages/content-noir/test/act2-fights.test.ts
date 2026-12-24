@@ -969,8 +969,8 @@ describe("Down Number Nine", () => {
   });
 });
 
-// Regression (2026-12-23): on Hard the Rally's last men come a turn sooner than elsewhere, and with the Torpedo of turn 2
-// swinging at once the fight took most of what it takes before anybody had an answer in hand.
+// Regression (2026-12-23): on Hard the Torpedo of turn 2 swung at once, before anybody had an answer in hand; and with the
+// last men a turn sooner than elsewhere, a hall with nobody down yet swung for 90 on turn 3 and ended a run.
 describe("The Last Rally", () => {
   const deck = Array<string>(20).fill("jab");
   const turns = (difficulty: "hard" | "regular"): string[][] => {
@@ -984,8 +984,8 @@ describe("The Last Rally", () => {
     return out;
   };
 
-  it("brings its last men a turn sooner on Hard, blow in hand, and there the Torpedo before them puts his drum in first", () => {
-    expect(turns("hard").slice(1, 3)).toEqual([["torpedo reload"], ["torpedo spray", "precinct_dick rabbit_punch"]]);
+  it("brings its last men no sooner on Hard, and there the Torpedo before them puts his drum in first", () => {
+    expect(turns("hard").slice(1, 4)).toEqual([["torpedo reload"], [], ["torpedo spray", "precinct_dick rabbit_punch"]]);
     expect(turns("regular").slice(1, 4)).toEqual([["torpedo spray"], [], ["torpedo spray", "precinct_dick rabbit_punch"]]);
   });
 });

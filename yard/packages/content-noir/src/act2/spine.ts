@@ -136,10 +136,11 @@ export const unionHallTheLastRally: CaseDef = {
   // Torpedo comes on turn 2.
   enemies: [slot(PICKET_CAPTAIN), slot(SANDHOG), later(SPECIAL_POLICE, PICKET_CAPTAIN)],
   waves: [
-    // On Hard the last men come a turn sooner, right behind him, so he puts the drum in first: turn 2 is the hall's own, and his bullets fly beside theirs.
+    // On Hard he puts the drum in first, so turn 2 is the hall's own and turn 3 is his.
     wave([{ ...later(STRIKE_BROKEN, TORPEDO), hardAtIt: RELOAD.id }], 2),
+    // No sooner on Hard: a hall with nobody down yet would swing for 90 on turn 3. Whoever clears it brings them in at once all the same.
     // Lint 8 (a wave on its own): a Precinct Dick, not section 5's Goon, beside the Torpedo; a Goon's Grab under a Spray shows 34.
-    wave([slot(TORPEDO), slot(PRECINCT_DICK), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal, undefined, { via: BACK_DOORS }),
+    wave([slot(TORPEDO), slot(PRECINCT_DICK), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal, undefined, { via: BACK_DOORS, noSoonerOnHard: true }),
   ],
   scene: { name: "The Union Hall", pattern: null },
   beats: [

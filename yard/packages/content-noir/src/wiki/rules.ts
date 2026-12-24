@@ -221,7 +221,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   131: "On Hard, every lead is open 1 day less than on Regular, but never less than 1 day.",
   132: "On Hard, each act offers 3 elite leads. The third arrives on a rolled day from 3 to 10 other than day 4 and the other elites' days. The first never goes cold and must be followed by day 9, or day 8 in an act with a late case, so the day before the midpoint's last is always yours.",
   133: "On Hard, you heal 3 HP after a case and 90% of your missing HP between acts, rounded down.",
-  134: "On Hard, every wave's turn comes 1 turn earlier, never before turn 2.",
+  134: "On Hard, nearly every wave comes 1 turn earlier, never before turn 2.",
   135: "On Hard, your starting deck holds Hangover, a Junk card that can never be removed.",
   136: "On Hard, in Acts 2 and 3 most steps ask for more symbols, hard cases and long steps the most. A step that asks for 1 symbol asks for 1 on Hard too.",
   137: "On Hard, elites and bosses have 10% more HP in Act 1, rounded up. In Acts 2 and 3 they and most others have more and hit harder. There, an ordinary case, all steps filled, waits for whoever showed a blow as your turn began: he lands it as it ends, after what the fill does. Act 3's later arrivals do something as they come.",
