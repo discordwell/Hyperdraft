@@ -6,6 +6,7 @@ import type { GameAudio } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { weightOf } from "../table.tsx";
+import { hearsRising } from "./comes.ts";
 import { takeHand } from "./hand.ts";
 import { fails, failsNow, wingsHeard } from "./hurt.ts";
 import { soundsByItself } from "./itself.ts";
@@ -56,6 +57,7 @@ export const audio: GameAudio<Shape> = {
   blow: { sound: "blow.first" },
   early: true,
   bedHand: takeHand,
+  byItself: hearsRising,
   at: (obs) => {
     const part = keeperPart(obs), who = part === null ? whereOf(obs) : null;
     return { act: obs.run.act, boss: part !== null, ...(who === null ? {} : { who }), ...(part === null ? {} : { part }) };

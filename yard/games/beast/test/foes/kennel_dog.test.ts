@@ -1,4 +1,4 @@
-// The Kennel Dog (mechanics/cage/foes/kennel_dog.ts): every noise of his lands harder on what hears it while it is not
+// The Foxhound (mechanics/cage/foes/kennel_dog.ts): every noise of his lands harder on what hears it while it is not
 // shut in, and is no louder for what counts loud cards; the last of a pack runs in a day late.
 
 import { describe, expect, it } from "vitest";
@@ -12,7 +12,7 @@ const fright = (f: FoeFight): number[] => f.things.map((_, i) => frightOf(f.s, t
 const landed = (f: FoeFight): number => cageIn(f.s, f.game).sound?.landed ?? 0;
 const hand = (f: FoeFight): number => read(f.s, f.game).enc.piles.hand.length;
 
-describe("the Kennel Dog", () => {
+describe("the Foxhound", () => {
   it.each([[false, 1], [true, 2]] as const)("a noise lands 1 harder on everything that hears it, 2 on Hard, and the card is as loud as it says (hard %s)", (hard, n) => {
     const f = foeFight(["kennel_dog", "monitor"], ["encore", "put_up_bars"], { hard });
     const g = playIn(f, 0);
@@ -62,7 +62,7 @@ describe("the Kennel Dog", () => {
     expect(fright(playIn(f, 0))).toEqual([3 * 2 + 2, 3 * 2 * 2 + 2]);
   });
 
-  it("the sign names who hears it, and leaves out Left Shoes in the air", () => {
+  it("the sign names who hears it, and leaves out SCP-966 in the air", () => {
     const f = foeFight(["kennel_dog", "shoes", "shoes"], ["encore"], { hard: true });
     const g = playIn(f, 0);
     // The second heap hops on his odd cards.
@@ -80,7 +80,7 @@ describe("the Kennel Dog", () => {
     expect([lineOf(g, 0).panic, lineOf(g, 1).panic, fright(g)[2]]).toEqual([0, 0, 9]);
   });
 
-  it("it barks along with what a Typewriter types, once each time", () => {
+  it("it barks along with what a Sound Man types, once each time", () => {
     const turn = asShown(playIn(foeFight(["typewriter", "kennel_dog", "monitor"], ["encore"], { hard: true }), 0));
     expect(turn.signs).toEqual([expect.objectContaining({ kind: "types", n: 3 })]);
     expect(fright(turn.after)[2]).toBe(10);

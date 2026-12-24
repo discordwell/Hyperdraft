@@ -57,8 +57,9 @@ export const audio: GameAudio<Shape> = {
   over: (from, to, obs) => {
     const picture = /^intro:([0-3])$/.exec(to ?? "")?.[1], told = to?.startsWith("scene:") === true ? acts(obs, Number(to.slice(6))) : null;
     if (told !== null) return told;
-    // What an event answered lies there as a leaf of its own (pages/leaf.ts).
-    if (from === "came" || to === "came") return { sound: "page" };
+    // What an event answered comes about on the event's own leaf, and that is turned as she goes on (pages/leaf.ts).
+    if (to === "came") return null;
+    if (from === "came") return { sound: "page" };
     if (from?.startsWith("scene:") && to?.startsWith("scene:")) return { sound: "page" };
     if (picture === undefined && !/^(scene|intro):/.test(from ?? "")) return from === null && to === null ? null : { sound: "corner" };
     // The act's own music comes with its map.

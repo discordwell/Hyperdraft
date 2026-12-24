@@ -413,7 +413,7 @@ export type AddJunkOp = { readonly op: "addJunk"; readonly card: CardId; readonl
 /** Rules 44-45, 142. */
 /** `to`: the step put in its place (rule 44), or what a growth makes of it (StepGrowth). */
 export type RewriteStepOp = { readonly op: "rewriteStep"; readonly step: StepRef; readonly to: StepDef | StepGrowth };
-/** The open step that asks the most symbols takes any symbol from here on. */
+/** The step you marked to go first, else the open step that asks the most symbols, takes any symbol from here on. */
 export type AnySymbolOp = { readonly op: "anySymbol" };
 /** Rule 60: fills the rival meter when the acting actor is one the case names. */
 export type AdvanceOp = { readonly op: "advance"; readonly n: number };
