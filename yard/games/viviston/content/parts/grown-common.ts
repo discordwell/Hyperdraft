@@ -53,11 +53,11 @@ export const seam = part({
   job: "shuts wounds, badly at anything else",
   on: { power: (_c, _a, n, g, on) => (isWound(on) ? g * n.x : g) },
   own: {
-    name: "Long Stitch", grip: 3, text: "It closes every other wound by its plain grip as well.",
+    name: "Long Suture", grip: 3, text: "It closes every other wound by its plain grip as well.",
     on: { work: (c, a, _, id) => { if (isWound(id)) for (const rib of wounded(c)) if (`w${rib}` !== id) c.close(rib, a.grip); } },
   },
   metal: {
-    name: "Drawing Thread", text: "The ship with the least hull loses as much as this closes of a wound.",
+    name: "Drawn Across", text: "The ship with the least hull loses as much as this closes of a wound.",
     on: {
       work: (c, a, _, id, g) => {
         const f = c.weakest();

@@ -199,7 +199,7 @@ describe("Hull Iron", () => {
   });
 });
 
-describe("Quick Spur", () => {
+describe("Triple Edge", () => {
   it("squeezes its ship once for each hand that holds a ship, and catches it once", () => {
     const o = { hand: ["politeCough:2", "palm", "palm", "palm"], foes: [{ pull: 3 }, {}], crates: 1 }, alone = press(board(o), "grab:a0:f1");
     expect([caught(alone, "f1"), hull(alone, "f1"), hull(press(alone, "end"), "f1")]).toEqual([false, 100, 98]);
