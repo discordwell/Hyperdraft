@@ -746,6 +746,8 @@ export const GLYPHS = [
   "mend",
   // a thing that holds some of his cards
   "net",
+  // 2026-12-24: an antimemetic field, as the next card costs one of his hand and as it costs none
+  "takes", "takesNone",
   // 2026-12-22, A Cell for Two: a thing in the cage with someone, and one left over
   "paired", "leftOver",
   // 2026-12-22: a thing that winds up, with what its next move hits for

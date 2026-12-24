@@ -1091,6 +1091,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const cage = (turn?.cage ?? cageOf(o))!;
       const row = cage.things;
       switch (keyOf(enemy)) {
+        // The next card costs one of the hand, and his field takes it into his palm (palm.tsx).
+        case "grey":
+          return turn?.field?.by === uid && turn.field.next ? "asks" : null;
         // The script's last turn, from its close on: they are hardly there any more, and make no move.
         case "spider":
           return ((cage.gate?.stage === "script" && cage.gate.turn === LAST_TURN) || scriptNow(m)?.turn === LAST_TURN) && !inTheCage(m, uid) ? "thins" : null;
@@ -1917,18 +1920,19 @@ export function signAfter(e: EnemyView, move: ThingAfter["move"], lost: LostBy):
 }
 
 /**
- * The sign over a thing with an antimemetic field while the next card he plays also costs him one from his hand, beside
- * its move: a card and 1. With a card held or pointed at, it says what that card costs, so none over a card that costs
- * nothing. Regression (the fresh player, 2026-12-22): under the Grey Man every second card took one from the hand, and
- * nothing on him or on the hand said the next card was that one. The Block a taken card is worth to him stands beside it
- * (SCP-3125's part, 2026-12-22).
+ * The sign over a thing with an antimemetic field, beside its move: a palm with a card's empty place while the next card costs nothing, and a
+ * card in it, and how many, while it costs him one from his hand. With a card held or pointed at, it says so of that card.
+ * Asked for so (2026-12-24), in both states and with "The next card you play costs you a card from your hand.": until then
+ * it stood there only for the card that cost, and a player had to count. The Block a taken card is worth to him stands
+ * beside it (SCP-3125's part, 2026-12-22).
  */
 export function withTaken(i: Intent | null, turn: Pick<CageTurn, "field"> | null, uid: number, pv: Pick<PlayPreview, "takes"> | null): Intent | null {
   const field = turn?.field?.by === uid ? turn.field : null;
-  const n = field === null ? 0 : pv === null ? Number(field.next) : pv.takes;
-  if (n === 0) return i;
-  const chip = { glyph: "discard", n, times: 1, tip: pv === null ? "The next card you play also puts a random card from your hand in your discard pile." : "This card also puts a random card from your hand in your discard pile." };
-  const block = (field?.block ?? 0) * n;
+  if (field === null) return i;
+  const n = pv === null ? Number(field.next) : pv.takes;
+  const costs = `${pv === null ? "The next card you play" : "This card"} costs you ${n === 0 ? "no other card" : `${n === 1 ? "a card" : `${n} cards`} from your hand`}.`;
+  const chip = n === 0 ? { glyph: "takesNone", n: null, times: 1, tip: costs } : { glyph: "takes", n, times: 1, tip: costs };
+  const block = field.block * n;
   const pays = block === 0 ? [] : [{ glyph: "block", n: block, times: 1, tip: `The card it takes gives you ${block} Block.` }];
   return { chips: [...(i?.chips ?? []), chip, ...pays], unread: i?.unread ?? false };
 }
