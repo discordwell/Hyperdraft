@@ -460,6 +460,8 @@ describe("Suet the Cook", () => {
     const his = (observe(game, s).screen as unknown as { enemies: { enemy: string; intent: { name: string; parts: { part: string; hits?: number; perHit?: number }[] } }[] }).enemies.filter((e) => e.enemy === foe("cook"));
     return his.map(({ intent }) => ({ name: intent.name, ...(intent.parts.find((p) => p.part === "hit") as { hits: number; perHit: number }) }));
   };
+  /** Her landing's blows on them, as they came. */
+  const blowsOn = (log: unknown): { uid: number; n: number }[] => (Array.isArray(log) ? log : []).flatMap((x: { children?: unknown; e?: string; target?: { unit: string; uid?: number }; amount?: number }) => (x.children !== undefined ? blowsOn(x.children) : x.e === "hit" && x.target!.unit === "enemy" ? [{ uid: x.target!.uid!, n: x.amount! }] : []));
   /** As many of his pots tipped, one a turn, each by a landing of just its heat. */
   const tipped = (s0: GameState, times: number): GameState => {
     let s = s0;
@@ -496,13 +498,58 @@ describe("Suet the Cook", () => {
     expect(words).toContain("Suet the Cook");
     expect(endTurn(game, s, "thing").state.run.lastEncounter?.result).toBe("victory");
   });
-  it("goes on into each next pot a landing has the heat for, and he has that much and no more: the button says all of it, and it is what happens", () => {
+  it("goes on into each next pot a landing has the heat for, and what isn't enough for the next is lost: the button says all of it, and it is what happens", () => {
     const [one_, two, three, four] = [150, 370, 660, 1020];
-    for (const [points, pots, falls] of [[two - 1, 1, one_], [two, 2, two], [four - 1, 3, three], [four, 4, four], [1500, 4, four]] as const) {
+    for (const [points, pots, falls] of [[two - 1, 1, one_], [two, 2, two], [400, 2, two], [four - 1, 3, three], [four, 4, four]] as const) {
       const s = having(start("a2-boss"), 200, points), thing = viewOf(s).thing!, after = endTurn(game, s, "thing").state;
       expect([thing.each, thing.landing.hurts[cook(s).uid]], `${points}`).toEqual([falls, falls]);
       expect([cook(s).hp - cook(after).hp, 90 - after.run.hp, heat(after)], `${points}`).toEqual([falls, Math.floor(falls / 100), pots === 4 ? null : POT.heat[1] + pots * POT.more[1]]);
     }
+  });
+  it("goes on into him with what is over after the last, and into nobody else: a row of pots and 1,690 is the end of him, for nothing", () => {
+    const with1300 = having(start("a2-boss"), 200, 1300), { landing, words } = viewOf(with1300).thing!, after = endTurn(game, with1300, "thing");
+    expect([landing.deals, landing.hurts[cook(with1300).uid], words.includes("Four go over, and 280 goes on into him. Now he swings his cleaver twice")]).toEqual([1020, 1300, true]);
+    expect([cook(after.state).hp, 90 - after.state.run.hp, heat(after.state)]).toEqual([cook(with1300).maxHp - 1300, 10, null]);
+    expect(cook(with1300).maxHp - 1300).toBe(390);
+    // Of the two before him each has at the most what the pots held, and the last blow of all is his.
+    const on = blowsOn(after.events), last_ = on.at(-1)!;
+    expect([last_.uid, last_.n, Math.max(...foes(with1300, "brute").map((e) => on.filter((x) => x.uid === (e.uid as number)).reduce((n, x) => n + x.n, 0))) <= 1020]).toEqual([cook(with1300).uid, 280, true]);
+    const last = tipped(start("a2-boss"), 3), over = having(last, 200, heat(last)! + 240);
+    expect(viewOf(over).thing!.words).toContain("Over it goes, and 240 goes on into him.");
+    const all = having(start("a2-boss"), 0, 1690), end = viewOf(all).thing!;
+    expect([end.landing.endsFight, end.landing.fells.length, end.costs]).toEqual([true, 3, undefined]);
+    const won = endTurn(game, all, "thing").state;
+    expect([won.run.lastEncounter?.result, viewOf(having(start("a2-boss"), 0, 1689)).thing!.landing.endsFight]).toEqual(["victory", false]);
+  });
+  it("dips whoever rides on under it, past her Block: RIDE ON says what that is, and it is what she loses", () => {
+    const trick = (s: GameState) => viewOf(s).ride.trick, tooLittle = (s: GameState): GameState => having(s, 400);
+    const under = (hot: number, s = start("a2-boss")): GameState => edit(game, tooLittle(s), (es) => void ((es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).spot.trick!.n = hot));
+    for (const [hot, dip] of [[150, 7], [220, 11], [290, 14], [360, 18], [385, 19]] as const) {
+      const s = under(hot), after = ride(s);
+      expect([trick(s)?.says, viewOf(s).ride.takes, 90 - after.run.hp], `${hot}`).toEqual([`He dips you in the pot: you lose ${dip} health.`, dip, dip]);
+      expect(heat(after)).toBe(hot + POT.grows[1]);
+    }
+    const regular = under(150, start("a2-boss", "regular"));
+    expect(90 - ride(regular).run.hp).toBe(3);
+    // One who has lost his turn dips nobody, nor does he once a pot has gone over that turn, or the last of them.
+    const still = edit(game, under(150), (es) => void (es.enc.enemies.find((e) => e.enemy === foe("cook"))!.intent!.hesitate = true));
+    expect([trick(still), ride(still).run.hp]).toEqual([undefined, 90]);
+    const gone = edit(game, tooLittle(start("a2-boss")), (es) => {
+      const { trick: now } = (es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).spot;
+      Object.assign(now!, { n: 0, on: [1, 1, 0] });
+    });
+    expect(viewOf(gone).ride.words).not.toContain("dips");
+    const open = having(tipped(start("a2-boss"), 4), 400);
+    expect([trick(open), ride(open).run.hp]).toEqual([undefined, open.run.hp]);
+  });
+  it("has no turn of his own for it: he swings and he grabs, and what stands on him says what the pot is for", () => {
+    let s = start("a2-boss");
+    const his: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      his.push(blowsShown(s)[0]!.name);
+      s = edit(game, ride(having(s, 400)), (es) => void (es.run.hp = 90));
+    }
+    expect(his).toEqual(["Cleaver", "Grab for the Pot", "Cleaver", "Grab for the Pot", "Cleaver", "Grab for the Pot"]);
   });
   it("leaves him nothing to cook: from then on he swings his cleaver every turn, twice, and harder each time, as his sign has it", () => {
     let s = endTurn(game, having(start("a2-boss"), 200, 1020), "thing").state, says = 0;

@@ -32,7 +32,7 @@ import type { ActionDef, ActionId, Amount, EnemyDef, HowDone, NonEmpty, Op, Trai
 import { actionId } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import type { DebtFoeEv, FoeLine, HitFlag, LineFoeEv } from "../mechanics/types.ts";
-import { CLEAVER, DIP, POT } from "../mechanics/line/spots-bosses.ts";
+import { CLEAVER, DIP, dipSays } from "../mechanics/line/spots-bosses.ts";
 import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
 import type { Later, Orders } from "./act1.ts";
@@ -201,13 +201,12 @@ export const FOES2: readonly Foe[] = [
     traits: [{ id: "gorging", name: "Gorging", says: "Each bite of its Gnaw is 1 more each time it gnaws." }],
     cycle: [move("Gnaw", "bite", [hit(3, { times: 3 })], 1), move("Brood", "bite", [hit(4), summon("crawler", 4, { inAll: CRAWLERS }), onLine("eat")])],
   },
-  // The Cook: the cleaver and more each swing; he takes hold of her; and he dips her in the pot, for as much as it is
-  // hot (mechanics/line/spots-bosses.ts). What is spat back at a landing (`fat`) takes the rest.
+  // The Cook: the cleaver and more each swing, and he takes hold of her; whoever rides on under his pot he dips in it, which
+  // is the place's doing and no move of his order (mechanics/line/spots-bosses.ts). What is spat back at a landing (`fat`) takes the rest.
   {
     key: "cook", name: castName("boss-2"), hp: 338, data: { party: "brutes", role: "boss", habit: { does: "fat", n: 40 } },
-    traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 3 more each time he swings it." }, { id: "dip", name: DIP, says: `He dips you in the pot that hangs there, for ${POT.dip[0]} for each 100 of its heat.` }, { id: "own_hands", name: "Nothing Left to Cook", says: "After the last pot he swings his cleaver twice every turn, harder each time." }],
-    // What the last is worth is the pot's (`POT.dip`): written here is the first pot's, for whoever reads of him before a fight.
-    cycle: [move(CLEAVER, "knife", [hit(4)], 3), move("Grab for the Pot", "fist", [hit(4), onLine("grab")]), move(DIP, "flame", [hit(3)])],
+    traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 3 more each time he swings it." }, { id: "dip", name: DIP, says: dipSays(false), hardSays: dipSays(true) }, { id: "own_hands", name: "Nothing Left to Cook", says: "After the last pot he swings his cleaver twice every turn, harder each time." }],
+    cycle: [move(CLEAVER, "knife", [hit(4)], 3), move("Grab for the Pot", "fist", [hit(4), onLine("grab")])],
   },
   // The Prizefighter: one blow a turn, and what she has taken off him is in it (mechanics/line/spots-bosses.ts `PUNCH`). He
   // never mends, or a landing would be taken back out of it.

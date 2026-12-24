@@ -262,6 +262,9 @@ export const PIECE: Readonly<Record<Kind, string>> = { spin: "bowl", grind: "rai
 /** One of them and what it does: "The rail comes loose", "The stairs come loose". */
 const itsPiece = (k: Kind, one: string, many: string): string => `The ${PIECE[k]} ${PIECE[k].endsWith("s") ? many : one}`;
 
+/** What the Cook does with her, as long as a pot hangs. */
+const COOKS = "Land a pot's heat to tip it. Ride on under one, and he dips you in it.";
+
 export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // She carries their back pay, says the Colonel at the gate. A man who can't get it out of her takes it out of the box it
   // was promised from, and whoever has been paid goes home, because pay is all he stayed for.
@@ -405,12 +408,12 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   },
   // Nobody eats before it's hot, and he cooks for everybody: a pot over the road, him behind it, and the next one on its
   // way as soon as she has had that one over. A landing goes on from pot to pot as long as it has the heat for the next, and
-  // what is over after the last is lost: he always stands alone for a turn.
+  // what is over after the last goes on into him. Whoever rides on instead has stood under a pot too long: he dips her in it.
   "a2-boss": {
-    says: (hard) => cooks(hard),
-    rule: (hard) => `Land on the pot for its heat or more and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. A landing with the heat for the next pot too goes on into that one, and so on; what is over after that is lost. You can't land on him while a pot hangs. As your turn ends a Greedygut brings the next one, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter, and every third turn he dips you in it, for ${POT.dip[+hard]!} for each 100 of heat. When one goes over you're out of anybody's hands. After ${numberWord(potsOf(hard))} pots there are no more, and he swings his cleaver twice every turn, harder each time.`,
-    more: "What is over after the last pot it tips is lost. Each 100 of heat splashes you for 1, past your Block.",
-    now: ({ es, now }) => ({ says: now.on[0]! >= potsOf(isHard(es)) ? "Nothing stands before him now. Land on him." : cooks(isHard(es)) }),
+    says: COOKS,
+    rule: (hard) => `Land on the pot for its heat or more and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. A landing with the heat for the next pot too goes on into that one, and so on. What isn't enough for the next is lost, and what is over after the last one goes into Suet. You can't land on him while a pot hangs. As your turn ends a Greedygut brings the next one, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter. Ride on under one and he dips you in it: you lose ${POT.dip[+hard]!} health for each 100 of its heat, and Block doesn't stop that either. When one goes over you're out of anybody's hands. After ${numberWord(potsOf(hard))} pots there are no more, and he swings his cleaver twice every turn, harder each time.`,
+    more: (hard) => `What is over goes on into the next pot, and after the last one into him. A dip costs ${POT.dip[+hard]!} health for each 100 of heat and a splash 1, and Block stops neither.`,
+    now: ({ es, now }) => ({ says: now.on[0]! >= potsOf(isHard(es)) ? "Nothing stands before him now. Land on him." : COOKS }),
     name: "Over it goes",
     thing: "pot",
     sign: (h, at) => {
@@ -434,8 +437,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     does: (at, end) => {
       if (end.t !== "thing") return null;
       const pots = tips(at, end.landing.deals).length, left = potsOf(isHard(at.es)) - at.now.on[0]! - pots;
-      const over = pots === 1 ? "Over it goes" : `${numberWord(pots).replace(/^./, (c) => c.toUpperCase())} go over`;
-      return { n: end.landing.deals, ...(pots === 1 ? {} : { thing: `pot${pots}` }), says: `${over}.${end.landing.endsFight ? "" : left === 0 ? " Now he swings his cleaver twice every turn, harder each time." : ` ${numberWord(left).replace(/^./, (c) => c.toUpperCase())} more to come.`}` };
+      const over = pots === 1 ? "Over it goes" : `${numberWord(pots).replace(/^./, (c) => c.toUpperCase())} go over`, { rest } = end.landing;
+      return { n: end.landing.deals, ...(pots === 1 ? {} : { thing: `pot${pots}` }), says: `${over}${rest === undefined ? "" : `, and ${rest.n} goes on into him`}.${end.landing.endsFight ? "" : left === 0 ? " Now he swings his cleaver twice every turn, harder each time." : ` ${numberWord(left).replace(/^./, (c) => c.toUpperCase())} more to come.`}` };
     },
     // Nobody stands that near a pot as big as a lane and stays dry: what no line is too good for.
     landCosts: (_, landing) => (landing.items.some((i) => i.what === "thing") && splash(landing.deals) > 0 ? { n: splash(landing.deals), says: `It splashes: you lose ${splash(landing.deals)} health.` } : null),
@@ -448,7 +451,11 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     out: (at, uid) => uid === cookOf(at) && at.now.n > 0,
     turnEnds: (at) => {
       const { es, now } = at;
-      const [cook, hard] = [cookOf(at), isHard(es)];
+      const [cook, hard] = [cookOf(at), isHard(es)], dip = dips(at);
+      if (dip > 0) {
+        moved(es, dip, 1, () => `He dips you in the pot: you lose ${dip} health.`, cook!, DIPPED);
+        placeCostsHer(at, dip);
+      }
       if (now.on[1] !== TIPPED || cook === null || now.on[0]! >= potsOf(hard)) return;
       const by = stepsIn(es, "brute", placeOf(es, cook));
       now.n = heatOf(now.on[0]!, hard);
@@ -456,10 +463,12 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       moved(es, now.n, 0, () => `A Greedygut brings the next pot: ${now.n}.`, by);
       heHitsHer(es, by, POT.swing[+hard]!);
     },
-    attack: (at, uid, as) => {
-      const does = uid === cookOf(at) ? showing(at.es, uid) : null;
-      return does === DIP ? { ...as, amount: Math.round((at.now.n / 100) * POT.dip[+isHard(at.es)]!) } : does === CLEAVER && noPots(at) ? { ...as, times: 2 } : null;
+    // What riding on under the pot costs her is heard from the dip itself, on the copy that prices the ride.
+    hears: (_, heard) => {
+      const dip = heard.find((h) => h.ev === LINE_EV.spotMoved && h.thing === DIPPED && h.at === "end");
+      return dip === undefined ? null : { n: dip.n, later: true, says: dip.told, mark: costs(dip.n) };
     },
+    attack: (at, uid, as) => (uid === cookOf(at) && noPots(at) && showing(at.es, uid) === CLEAVER ? { ...as, times: 2 } : null),
     acted: ({ es, now }, uid) => {
       if (showing(es, uid) === CLEAVER) now.on[2] = (now.on[2] ?? 0) + 1;
     },
@@ -714,14 +723,16 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a3-deep": DEEP_POOL,
 };
 
-/** The Cook's pots, on Regular and on Hard: how many there are, how hot the first is as it is hung and how much hotter each next one, what one more turn over the fire adds, what he dips her for by each 100, and what whoever brings one hits her for as he comes. */
-export const POT = { pots: [3, 4], heat: [90, 150], more: [90, 70], grows: [30, 25], dip: [3, 3], swing: [5, 5] } as const;
+/** The Cook's pots, on Regular and on Hard: how many there are, how hot the first is as it is hung and how much hotter each next one, what one more turn over the fire adds, the health a dip costs whoever rides on under one for each 100 of it, and what whoever brings one hits her for as he comes. */
+export const POT = { pots: [3, 4], heat: [90, 150], more: [90, 70], grows: [30, 25], dip: [2, 5], swing: [5, 5] } as const;
 const potsOf = (hard: boolean): number => POT.pots[+hard]!;
 const heatOf = (gone: number, hard: boolean): number => POT.heat[+hard]! + gone * POT.more[+hard]!;
-const cooks = (hard: boolean): string => `He's behind ${numberWord(potsOf(hard))} pots. Land a pot's heat to tip it, or enough for several.`;
 const splash = (heat: number): number => Math.floor(heat / 100);
-/** The moves he dips her and hits her with (content/act2.ts). */
+/** What he does to whoever rides on under a pot: its name and what stands on him for it (content/act2.ts), and the name it goes by on the stage. */
 export const DIP = "Into the Pot";
+export const dipSays = (hard: boolean): string => `Ride on while a pot hangs, and he dips you in it: ${POT.dip[+hard]!} health for each 100 of its heat, past your Block.`;
+export const DIPPED = "dips";
+/** The move he hits her with. */
 export const CLEAVER = "Cleaver";
 /** The pot (`on`: how many are over, and this): it hangs; it went over this turn; the next was brought before her turn began. */
 const [HANGS, TIPPED, BROUGHT] = [0, 1, 2];
@@ -741,9 +752,14 @@ function tips(at: SpotAt, comes: number): readonly number[] {
   }
   return over;
 }
+/** What the end of her turn costs her under the pot: nothing on a landing, nor where one has gone over, nor of him who has lost his turn. */
+function dips(at: SpotAt): number {
+  const { es, s, now } = at, cook = cookOf(at);
+  return s.rode && now.on[1] !== TIPPED && cook !== null && acts(es, cook) ? Math.floor((now.n * POT.dip[+isHard(es)]!) / 100) : 0;
+}
 function tipped(at: SpotAt, comes: number): Falls {
-  const pours = tips(at, comes), each = pours.reduce((n, x) => n + x, 0);
-  return { pours, words: pours.length === 1 ? `the pot's ${each} on each` : `${numberWord(pours.length)} pots' ${each} on each` };
+  const pours = tips(at, comes), each = pours.reduce((n, x) => n + x, 0), him = cookOf(at), all = pours.length > toCome(at).length;
+  return { pours, ...(all && him !== null && comes > each ? { rest: { foe: him, n: comes - each } } : {}), words: pours.length === 1 ? `the pot's ${each} on each` : `${numberWord(pours.length)} pots' ${each} on each` };
 }
 const cookOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "cook")[0] ?? null;
 const placeOf = (es: EncSim, uid: number): number => es.enc.enemies.findIndex((e) => (e.uid as number) === uid);
