@@ -123,8 +123,8 @@ export const THINGS = {
   bag: F("M3.200 9.500h17.600l1.400 12H1.800ZM10.300 12.700v3h3.400v-3Z") + P("M8 9.500V7.200a4 4 0 0 1 8 0v2.300", 2.300),
   /** The wall of names, a number after each. */
   wall: F("M2 3h20v18.500H2ZM4.600 6v1.800h8.400V6ZM15.600 6v1.800h3.800V6ZM4.600 10v1.800h6.400V10ZM15.600 10v1.800h3.800V10ZM4.600 14v1.800h9.400V14ZM15.600 14v1.800h3.800V14ZM4.600 18v1.300h7.400V18Z"),
-  /** A great stone hand, shut. */
-  hand: F("M4.200 5.400a2 2 0 0 1 4 0v4.800h-4ZM8.700 4.400a2 2 0 0 1 4 0v5.800h-4ZM13.200 4.400a2 2 0 0 1 4 0v5.800h-4ZM17.700 5.600a1.800 1.800 0 0 1 3.600 0v4.600h-3.600Z") + F("M4.200 11.200h17.100v2.600c0 2.700-1.400 4.400-3.800 5.100v3.600H8v-3.600c-2.400-.9-3.800-2.700-3.800-5.100ZM6.600 13v1.700h8V13Z"),
+  /** A great stone fist, on its way down: Grip is the one that points up, and has its number in the same fight. */
+  hand: `<g transform="translate(11.4 12.8) rotate(215) scale(.78) translate(-12.7 -10.5)">${F("M4.2 5.4a2 2 0 0 1 4 0v4.8h-4ZM8.7 4.4a2 2 0 0 1 4 0v5.8h-4ZM13.2 4.4a2 2 0 0 1 4 0v5.8h-4ZM17.7 5.6a1.8 1.8 0 0 1 3.6 0v4.6h-3.6Z") + F("M4.2 11.2h17.1v2.6c0 2.7-1.4 4.4-3.8 5.1v7.6H8v-7.6c-2.4-.9-3.8-2.7-3.8-5.1ZM6.6 13v1.7h8V13Z")}</g>` + F("M.5 11.5l3.2 1.2-.8 2.2L0 13.8ZM11.8 20.5l1.2 3-2.3.5-.8-3.2ZM2.6 18.2l2.2 1.9-3 3.4-1.7-1.6Z"),
   /** A glass as high as a door, its cloth half off. */
   cloth: P("M5.500 3.500h13v16.500h-13Z", 2) + P("M3.500 22h4M16.500 22h4", 2.200) + F("M3.600 1h16.800v8.500q-2.100 3.200-4.200.3t-4.200 1-4.200-.8-4.200-.5Z") + P("M9.500 17.600l3.600-3.600", 1.500),
   /** Her wheels' marks on his floor. */
