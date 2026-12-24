@@ -67,10 +67,10 @@ ${WORDS_CSS}
 .fact-n { font-variant-numeric: tabular-nums; }
 .fact[data-tone="hot"] { color: var(--mark); }
 .fact[data-tone="spot"] { color: var(--spot-on-ink); --cut: var(--ink); }
-/* On paper (a lead card, a map pin's tag, a station's tag) the spot is a chip, its glyph in the colour drawn on the spot,
+/* On paper (a lead card, a map pin's tag, a station's tag) and at a pin's corner, over the painted city, the spot is a chip, its glyph in the colour drawn on the spot,
    ringed in ink. Regression (Her Mark 4a's look, finding 4): the spot meant for ink drew the hot tip and the soured mark
    cream on cream paper in Act 2 (and yellow and lime on it in Acts 1 and 3); only the glyph's dark offset showed. */
-.lead-facts .fact[data-tone="spot"], .pin-tag .fact[data-tone="spot"], .station .tag .fact[data-tone="spot"] { background: var(--spot); color: var(--on-spot); --cut: var(--spot); padding: 2px; border: var(--stroke-hair) solid var(--ink); }
+.lead-facts .fact[data-tone="spot"], .pin .sours .fact[data-tone="spot"], .pin-tag .fact[data-tone="spot"], .station .tag .fact[data-tone="spot"] { background: var(--spot); color: var(--on-spot); --cut: var(--spot); padding: 2px; border: var(--stroke-hair) solid var(--ink); }
 .fact[data-tone="paper"] { color: var(--paper); --cut: var(--ground); }
 .fact[data-tone="dim"] { opacity: 0.5; }
 .fact:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
