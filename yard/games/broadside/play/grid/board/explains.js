@@ -2,7 +2,7 @@
 import { box } from './icons.js'
 import CSS from './icons.css?inline'
 
-const read = (e) => { const { icon: id, n = null, says = '', more = '', name = '', turns = null } = e.dataset; return { id, n, says, more, name, turns: turns === null ? null : Number(turns), his: e.classList.contains('his'), harm: e.classList.contains('harm') } }
+const read = (e) => { const { icon: id, n = null, says = '', more = '', name = '', cap = '', turns = null } = e.dataset; return { id, n, says, more, name, cap, turns: turns === null ? null : Number(turns), his: e.classList.contains('his'), harm: e.classList.contains('harm') } }
 
 /** Opens the box of whatever sign the pointer is on, the keyboard has come to or a finger is held on, for everything that ever stands under `root`. A finger that was held presses nothing when it is let go, and the box stays until the next touch. */
 const HOLD = 330 /* milliseconds a finger rests */, ROOM = 24 /* so near it has hit a sign */
@@ -13,7 +13,7 @@ export function explains(root) {
   /** A card in the row is raised when it is pointed at, and grows to both sides: its signs move from under the pointer, and the one that was pointed at is still meant. */
   const raised = (t, x, y) => { const id = !t?.closest?.('.tb-hand .card') ? null : [...t.closest('.card').querySelectorAll('[data-icon]')].find((q) => far(q, x, y) === 0)?.dataset.icon; return id ? [...root.querySelectorAll(`.tb-lift [data-icon="${id}"]`)].at(-1) ?? null : null }
   /** The sign there. What stands on the board lets the pointer through, for a ship can lie under it: those are found by where they are. */
-  const sign = (t, x, y, room = 0) => { const own = t?.closest?.('[data-icon]'); if (own && root.contains(own)) return own; const near = [...root.querySelectorAll(room ? '[data-icon]' : ':is(.tb-tags,.tb-lift) [data-icon]')].map((q) => [far(q, x, y), q]).filter(([d, q]) => d <= room && seen(q)).sort((a, b) => a[0] - b[0])[0]; return near?.[1] ?? raised(t, x, y) }
+  const sign = (t, x, y, room = 0) => { const own = t?.closest?.('[data-icon]'); if (own && root.contains(own)) return own; const lies = t?.closest?.('.road,.tb-panel') /* a page lies over the board: what is under it is not pointed at */; if (lies && !room) return null; const near = [...(lies ?? root).querySelectorAll(room ? '[data-icon]' : ':is(.tb-tags,.tb-lift) [data-icon]')].map((q) => [far(q, x, y), q]).filter(([d, q]) => d <= room && seen(q)).sort((a, b) => a[0] - b[0])[0]; return near?.[1] ?? raised(t, x, y) }
   function shuts() { if (!at) return; at = null; kept = false; e.hidden = true }
   function opens(q, all = [q], above = false) {
     if (q === at && !above) return; if (q.closest('.tb-lift')?.getAnimations().length) return shuts() /* the card is still rising, and its signs with it */; at = q; e.dataset.of = all[0].dataset.icon; e.innerHTML = box(all.map(read)); e.hidden = false; const own = q.getBoundingClientRect(), whole = (q.closest('.tb-right, button, .tb-lift .card') ?? q).getBoundingClientRect() /* what it stands on is not covered */, r = { left: own.left, right: own.right, width: own.width, top: whole.top, bottom: whole.bottom }, w = e.offsetWidth, h = e.offsetHeight, gap = above ? 26 : 9, up = r.top - gap - h, down = r.bottom + gap, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))
