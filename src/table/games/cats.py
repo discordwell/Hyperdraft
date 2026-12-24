@@ -8,7 +8,7 @@ from typing import Any, Iterator, Optional
 
 from src.ai.cat_house import bets, bot as bots
 from src.ai.cat_house.judge import Judge
-from src.ai.cat_house.port import PORT, SEATS, action, cat_id, covered, heard
+from src.ai.cat_house.port import PORT, SEATS, action, cat_id, covered, heard, move_of
 from src.ai.cats import registry
 from src.ai.core.fork import as_world
 from src.ai.core.port import Action
@@ -20,6 +20,7 @@ from src.table.games._ladder import deal_from
 
 WHO = ("you", "foe")
 COUNTED = 3  # points a house gains at once from which the page counts them out on the cats they come from
+GOES = ("lies", "moves", "leaves", "visits", "returns")  # what is told of a cat that goes somewhere
 GUEST_LOOKS = 60_000  # at most, for one look at a turn: some three seconds
 
 
@@ -31,7 +32,7 @@ class Cats(TableGame):
         return [Deck(d.name, d.name, d.line, art=f"cat:{d.head.key}") for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
-        return "Couch Empire", "Greg's Diary"
+        return "Couch Empire", "Snack Rush"  # Greg lets whoever loses begin again: not what one meets first (25 of 40 first matches won, 23 against him; 2026-12-24)
 
     def printed(self) -> dict[str, Any]:
         return {**E._CATS, **{f"head of the house: {key}": head for key, head in E._HEADS.items()}}
@@ -92,8 +93,11 @@ class Cats(TableGame):
         they are a beat of their own, ``counts``, which follows the one that brought them and has the numbers in its ``set``.
         A bowl that gets too full is told in three: ``fills``, the cat that did it, wherever it lies; ``sick``; and ``falls``,
         what each cat there costs the house now. Until then nobody at it is sick, and it is worth what it was.
-        ``works``: the cats whose doing in the other house has just begun, or grown."""
+        ``works``: the cats whose doing in the other house has just begun, or grown.
+        ``without``, in the first beat: what the move would have come to otherwise (``_without``), for the last page.
+        A house's score never turns back while cats still go: where it would, it waits until the last of them is down (``_at_once``)."""
         me, out, was, stood = SEATS.index(seat), [], self._drawn(before, seat), before
+        ends: list[tuple[str, E.House]] = []  # for each of ``out`` what it tells of, and the match after it
         events = after.events or ()
         full: dict[int, tuple[E.House, int]] = {}  # by the side whose bowl is too full, which is not told yet: how all stood before, and who made it so
         for i, event in enumerate(events):
@@ -128,6 +132,7 @@ class Cats(TableGame):
                 now = self._drawn(event["then"], seat)
                 out += [beat, {"kind": "falls", "side": beat["side"], "gains": {beat["side"]: falls}, "set": _changed(was, now)}]
                 was = now
+                ends += [("sick", stood)] * (len(out) - len(ends))
                 continue
             if beat["kind"] == "fight":
                 out.append(beat | {"kind": "meets"})
@@ -142,6 +147,10 @@ class Cats(TableGame):
                           "gains": gains, "set": {k: v for k, v in beat["set"].items() if k in numbers}}
                 beat["set"] = {k: v for k, v in beat["set"].items() if k not in numbers}
                 out += [counts] if beat["kind"] == "points" else [beat, counts]
+            ends += [(event["kind"], stood)] * (len(out) - len(ends))
+        out = _at_once(out, ends, before, me)
+        if out and before.phase in (E.ANSWER, E.PLACE, E.CHOOSE) and action is not None:
+            out[0]["without"] = _without(before, after, move_of(before, action), me)
         return out
 
     def board(self, game: E.House, seat: str) -> dict[str, Any]:
@@ -181,7 +190,7 @@ class Cats(TableGame):
             cards[f"{who}_points"]["number"] = E.score(h, side)
             return {"head": {"key": head.key, "name": head.name, "text": E.plain(says)},
                     "hand": [show(c, side) for c in hand], "hand_size": len(h.hand[side]), "library": len(h.library[side]),
-                    "comes": _comes(h, side), **{E.PLACES[p]: [show(c, side) for c in h.lie[side][p]] for p in range(3)},
+                    "comes": _comes(h, side), "stays": _stays(h, side) if side == me else [], **{E.PLACES[p]: [show(c, side) for c in h.lie[side][p]] for p in range(3)},
                     "counts": {E.PLACES[p]: t[p] for p in range(3)},
                     "better": E.better(h, side), "couch_better": E.couch(h, side), "sun_each": E.sun_each(h, side),
                     "bowl_each": E.SICK_POINTS if E.sick(h, side) else E.BOWL_POINTS, "holds": E.holds(h, side),
@@ -306,6 +315,94 @@ def _falls(was: E.House, now: E.House, side: int) -> list[tuple[str, dict[str, i
     return [(cat_id(cat), {"bowl": n}) for cat, n in less.items() if n] if sum(less.values()) < 0 else []
 
 
+def _at_once(told: list[dict[str, Any]], ends: list[tuple[str, E.House]], before: E.House, me: int) -> list[dict[str, Any]]:
+    """The beats of a move, with the score of a house going one way for as long as cats go home or are sent somewhere: where it
+    would turn back (a sick bowl is well for as long as the next one needs to leave it too), it waits until the last of them is
+    down. The points at the places count along. What came of it all is counted out then on the cats that bring it, as
+    ``score``: their places have it already. ``ends``: what each beat tells of, and the match after it."""
+    out = [[beat] for beat in told]
+    score, i = [E.score(before, side) for side in (0, 1)], 0
+    while i < len(told):
+        first, traded = i, ends[i][0] == "moves"  # what is traded has gone before the two of the trick lie down
+        while i < len(told) and (ends[i][0] == "moves" if traded else ends[i][0] in GOES):
+            i += 1
+        if i == first:
+            i += 1
+        for side in (0, 1):
+            who, was, turns = WHO[side != me], score[side], []
+            for k in range(first, i):
+                now = told[k]["set"].get(f"{who}.score", score[side])
+                if now != score[side]:
+                    turns.append((k, now > score[side]))
+                score[side] = now
+            if len({up for _, up in turns}) == 2:
+                start = ends[first - 1][1] if first else before
+                _waits(told, out, range(first, turns[-1][0] + 1), who, score[side] - was, _more(start, ends[turns[-1][0]][1], side))
+    return [beat for beats in out for beat in beats]
+
+
+def _waits(told: list[dict[str, Any]], out: list[list[dict[str, Any]]], beats: range, who: str, by: int, brings: dict[int, int]) -> None:
+    """The score of a house changes with the last of these beats, by so much, and not before."""
+    end: dict[str, Any] = {}
+    for k in beats:
+        beat = told[k]
+        end |= {key: beat["set"].pop(key) for key in (f"{who}.score", f"cards.{who}_points") if key in beat["set"]}
+        if beat.get("gains", {}).pop(who, None) and not beat["gains"]:
+            del beat["gains"]
+            if beat["kind"] == "counts":  # the places have it with the cat that did it
+                told[k - 1]["set"] |= beat["set"]
+                out[k] = []
+    if by >= COUNTED and min(brings.values(), default=0) > 0 and sum(brings.values()) == by:
+        out[k].append({"kind": "counts", "side": who, "gains": {who: [(cat_id(cat), {"score": n}) for cat, n in brings.items()]}, "set": end})
+    else:
+        told[k if out[k] else k - 1]["set"] |= end
+
+
+def _without(before: E.House, after: E.House, move: int, me: int) -> dict[str, Any]:
+    """By how many points the move would have gone ``me``'s way, played again without one thing at a time: ``cats``, without the
+    power of that cat, wherever it changes anything; ``sick``, had the bowl of that house had enough for everybody; ``won``, had
+    the other cat won the trick (for the whole round, and nothing more chosen in it)."""
+    ahead = lambda h: E.score(h, me) - E.score(h, 1 - me)
+    came, t, out = ahead(after) - ahead(before), before.trick, {}
+    winner = next((e["winner"] for e in after.events if e["kind"] == "fight"), None)
+
+    def again(h: E.House, move: int = move) -> int:
+        return ahead(E.once_more(h, move, winner)) - ahead(h)
+
+    cats = {}
+    for cat in {c for c in (t.lead, t.answer, move >> 2 if before.phase == E.ANSWER else None) if c is not None} | {c for h in (before, after) for side in (0, 1) for c, _ in E.cats_at(h, side)}:
+        idle = E.powerless(before, cat)
+        if cat == t.best:  # the choice was its power
+            n = again(idle, t.place) if before.phase == E.PLACE else 0
+        else:
+            n = again(idle)
+        if n != came:
+            cats[cat_id(cat)] = n
+    out["cats"], out["sick"] = cats, {}
+    for side in (0, 1):
+        fed = before.copy()
+        fed.totals[side][E.ROOM] += 99
+        if (n := again(fed)) != came:
+            out["sick"][WHO[side != me]] = n
+    if winner is not None:
+        fed = before.copy()
+        fed.library = [[], []]  # whom the other one would have brought along is nobody's to know
+        other = E.once_more(fed, move, 1 - winner)
+        while other.round == before.round and other.phase != E.OVER:
+            E.play(other, other.trick.place if other.phase == E.PLACE else E.PASS)
+        out["won"] = ahead(other) - ahead(before)
+    return out
+
+
+def _more(was: E.House, now: E.House, side: int) -> dict[int, int]:
+    """What each cat brings the side now over what it brought before, all places together."""
+    more: Counter = Counter()
+    for shares, sign in ((_shares(now, side), 1), (_shares(was, side), -1)):
+        for (cat, _), n in shares.items():
+            more[cat] += sign * n
+    return {cat: n for cat, n in more.items() if n}
+
+
 def _as_worth(now: dict[str, Any], was: dict[str, Any], who: str) -> None:
     """Draw a house as if its bowl were still worth what it was."""
     points, bowl = now[who]["points"], was[who]["points"]["bowl"]
@@ -400,6 +497,11 @@ def _says(h: E.House, side: int, me: int) -> list[tuple[str, str]]:
 def _comes(h: E.House, side: int) -> int:
     """How many cats of the side's basket still come to its hand."""
     return min(E.MORE, len(h.library[side])) if h.round <= E.HALF else 0
+
+
+def _stays(h: E.House, side: int) -> list[tuple[str, int]]:
+    """Who stays in the side's basket to the end, with its number, by the alphabet and not in the order they lie in it; nobody as long as cats still come out of it."""
+    return [] if _comes(h, side) else sorted((h.cats[c].key, h.cats[c].number) for c in h.library[side])
 
 
 def _basket(h: E.House, me: int) -> tuple[str, str]:

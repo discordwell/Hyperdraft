@@ -47,7 +47,11 @@ def unseen_orders(f: Floor, seat: int) -> list[Card]:
 def winning(f: Floor, seat: int, nodes: int, clock: Optional[Callable[[], bool]] = None) -> Optional[list[Step]]:
     """The steps with which ``seat``, whose turn it is, surely wins in this turn, up to the first that the other side
     answers; ``nodes`` positions are looked at. None: there is no such line, or it was not found."""
-    return Search(seat, nodes, unseen_orders(f, seat), clock).line([blind(f, seat)])
+    sight, orders = [blind(f, seat)], unseen_orders(f, seat)
+    line = Search(seat, nodes, orders, clock).line(sight)
+    if line is not None and line[-1] == (("end",),):  # what wins now goes before an empty library that wins at the turn's end
+        line = Search(seat, nodes, orders, clock, now=True).line(sight) or line
+    return line
 
 
 def ended(f: Floor) -> Floor:
@@ -60,8 +64,9 @@ def ended(f: Floor) -> Floor:
 class Search:
     """The way of ``me``, whose turn it is, to a sure win. ``nodes`` positions are looked at; ``clock`` says when it is time to stop."""
 
-    def __init__(self, me: int, nodes: int, orders: list[Card], clock: Optional[Callable[[], bool]] = None):
+    def __init__(self, me: int, nodes: int, orders: list[Card], clock: Optional[Callable[[], bool]] = None, now: bool = False):
         self.me, self.nodes, self.orders, self.clock = me, nodes, orders, clock
+        self.now = now                  # by what it does in the turn, and not by the turn's end
         self.looked = 0                 # positions looked at
         self.lost = False               # whether the last step looked at can lose the match at once
 
@@ -128,6 +133,8 @@ class Search:
     def _by_the_end(self, sight: Sight) -> bool:
         """Whether ending the turn wins: they draw from an empty library, or who is here for one day dies and somebody pays."""
         me = self.me
+        if self.now:
+            return False
         for f in sight:
             if f.ask is not None or f.seats[1 - me].library and not any([C.ONE_DAY in p.words for p in f.seats[me].floor]):
                 return False
