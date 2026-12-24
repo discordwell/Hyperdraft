@@ -444,8 +444,8 @@ export function Notes() {
     if (!box || !notes) return;
     const p = pointer.current;
     const about = notes.at && notes.at !== POINTER ? el(notes.at) : null;
-    // A card of the hand that a finger has let go is still up over the table: it is said where it goes back to.
-    const there = !about ? undefined : p.touch ? atRest(about, () => about.getBoundingClientRect()) : about.getBoundingClientRect();
+    // A card of the hand that was read or pulled is still up over the table: it is said where it goes back to.
+    const there = about ? atRest(about, () => about.getBoundingClientRect()) : undefined;
     // Half the table is no spot to say it at: then it is said at the pointer too.
     const at = notes.at === POINTER || (there && there.width * there.height > window.innerWidth * window.innerHeight * VAST) ? new DOMRect(p.x, p.y - 12, 0, 0) : there;
     place(box, at);

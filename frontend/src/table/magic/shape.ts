@@ -1,5 +1,5 @@
 /** A Magic board as the server gives it: the shape is written down at the top of `src/table/games/mtg.py`. */
-import type { Board, Who } from '../types';
+import { isUnsure, type Board, type Who } from '../types';
 
 export type Colour = 'W' | 'U' | 'B' | 'R' | 'G';
 export const COLOURS: readonly Colour[] = ['W', 'U', 'B', 'R', 'G'];
@@ -37,7 +37,7 @@ export interface Card {
   room?: string;
   /** What it is attached to. */
   on?: string;
-  /** Cards it keeps in exile. */
+  /** Cards it keeps in exile, or counts there. */
   held?: string[];
   /** In exile: who holds it there for as long as they stand, by name; or the step it waits for to come back ("end"). */
   held_by?: string;
@@ -64,6 +64,8 @@ export interface Side {
   others: string[];
   graveyard: string[];
   exile: string[];
+  /** Exiled face down: nobody may look at them. */
+  exile_face_down?: number;
   mana: { total: number } & Partial<Record<Colour, number>>;
   /** Made and not spent yet. */
   pool?: Partial<Record<Colour | 'C', number>>;
@@ -155,13 +157,17 @@ export function athome<T extends { id: string; ghost: boolean }>(row: T[], now: 
   return row.filter((c) => !(will.has(c.id) && (out.has(c.id) || c.ghost))).map((c) => ({ ...c, ghost: c.ghost || out.has(c.id) }));
 }
 
-/** A card as it stands now, and one that a move would bring as it will stand then: what its numbers count is counted for that. */
+/** What is known of a value: whatever something hidden decides is left out of it. */
+export const sure = <T,>(value: T): T => (Array.isArray(value) ? value.filter((v) => !isUnsure(v)).map(sure) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).filter(([, v]) => !isUnsure(v)).map(([k, v]) => [k, sure(v)])) : value) as T;
+
+/** A card as it stands now, and one that a move would bring as it will stand then: what its numbers count is counted for that.
+ * What a hidden card decides is missing from it (Jadelight Ranger, who explores, has no strength yet). */
 export const cardAt = ({ card, preview }: { card: (id: string) => Card | undefined; preview: { board: Board } | null }, id: string, comes: boolean): Card | undefined => {
   const then = comes ? (preview?.board as MagicBoard | undefined)?.cards[id] : undefined;
-  return typeof then?.name === 'string' ? then : card(id);
+  return typeof then?.name === 'string' ? sure(then) : card(id);
 };
 
 /** What lies in exile. */
-export const OUT = 'Out of the match, unless a card brings it back.';
+export const outOfIt = (down = 0): string => `Out of the match, unless a card brings it back.${down ? ` ${down === 1 ? 'One lies' : `${down} lie`} face down: nobody knows which.` : ''}`;
 /** What a graveyard is. */
 export const buriedIn = (who: 'you' | 'foe'): string => (who === 'you' ? 'Your spells lie here once they are used, and your creatures once they die.' : 'Their spells lie here once they are used, and their creatures once they die.');

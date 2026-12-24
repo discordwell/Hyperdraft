@@ -6,7 +6,7 @@ import { fromNow, still } from '../../kit/motion';
 import { picture, sprite } from './art';
 import { fly, spray } from './bits';
 import { letsLoose } from './Breath';
-import { blowOf, FLIES_MS, SWELLS, gives, landsIn, letGo, path, wayOf, type Way } from './blow';
+import { BREATH, blowOf, FLIES_MS, SWELLS, gives, landsIn, letGo, path, wayOf, type Way } from './blow';
 import { Slip, Star } from './signs';
 import type { Burst, Stood } from './Sky';
 import { list, type FinanceBoard } from './types';
@@ -284,11 +284,12 @@ export function Losses() {
     const banner = el(`thing:${who}`), box = own.current, street = box?.closest<HTMLElement>('.fi');
     if (still() || !banner || !box || !street || typeof banner.animate !== 'function') return;
     const u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1, side = who === 'you' ? 1 : -1, r = banner.getBoundingClientRect(), base = street.getBoundingClientRect();
-    swings(banner, side, lost, 0, 50);
-    spray(box, 'coin', { x: r.left + r.width / 2 - base.left, y: r.top + r.height * 0.6 - base.top, dx: side * 0.5, dy: -0.7, spread: 1, n: Math.min(12, lost), size: 21 * u, speed: 380 * u, wait: 50, ms: 900 });
+    const gives = ends ? BREATH : 0; // what ends the match is held for a breath, like a last blow
+    swings(banner, side, lost, 0, gives || 50);
+    spray(box, 'coin', { x: r.left + r.width / 2 - base.left, y: r.top + r.height * 0.6 - base.top, dx: side * 0.5, dy: -0.7, spread: 1, n: Math.min(12, lost), size: 21 * u, speed: 380 * u, wait: gives + 50, ms: 900 });
     const hard = ends ? 3 : lost >= 7 ? 2 : lost >= 4 ? 1 : 0;
-    if (SHAKES[hard]) shakes(street, 0, 1, SHAKES[hard] * u, 0);
-    if (hard >= 2) cheer(street, 40, hard);
+    if (SHAKES[hard]) shakes(street, 0, 1, SHAKES[hard] * u, gives);
+    if (hard >= 2) cheer(street, gives + 40, hard);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat && `${coming?.n}.${beats.length}`]);
   return <div ref={own} className="fi-bits" aria-hidden />;
@@ -315,7 +316,7 @@ export function Blows() {
     const sounds = () => {
       if (!still()) say('swish', { after: wound / 1000 * 0.75, gain: weight * 2 - 4, pan: -pan / 2 });
       say(side ? (['graze', 'hit', 'slam', 'slam'] as const)[weight] : (['bump', 'thump', 'thump', 'thump'] as const)[weight], { after, pan, gain: weight === 3 ? 2 : side ? 0 : weight - 1 });
-      if (side) say('coins', { after: after + 0.09, gain: Math.min(6, dealt) - 6, pan });
+      if (side) say('coins', { after: weight === 3 && !still() ? holds / 1000 : after + 0.09, gain: Math.min(6, dealt) - 6, pan });
     };
     const box = own.current, street = box?.closest<HTMLElement>('.fi');
     if (still() || !by || !at || !box || !street || typeof by.animate !== 'function') return sounds();

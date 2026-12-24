@@ -64,6 +64,21 @@ it('takes from a life at the very moment a monster runs into it', () => {
   expect(told(1600)).toEqual({ late: 0, life: 0, whole: 800 });
 });
 
+/** 2026-12-24: after the blow that ended the match its monster walked home, and the court broke 0.85 s after the contact: two events, and the cause of the second forgotten. */
+it('keeps whoever took the last of a life there until the match is over, and that is a breath later', () => {
+  const side = (id: string | null, life = 8000) => ({ monsters: [id], backs: [], hand: [], grave: [], banished: [], extra: [], life });
+  const before = { active: 'you', you: side('a'), foe: side(null, 1600), cards: { a: { name: 'Blade', stands: 'atk' } }, chain: [], clashes: {}, moment: null } as unknown as DuelBoard;
+  const after = (n: number) => {
+    const beats = [{ what: 'attack', who: 'you', card: 'a', target: null }, { what: 'clash', card: 'a', target: null, attack: n, to_target: n }, { what: 'hurt', who: 'foe', n, card: 'a' }];
+    const step = { n: 1, by: 'you', kind: 'attack', source: 'a', targets: [], beats, board: { ...before, foe: side(null, 1600 - n) }, undoes: null } as unknown as Step<DuelBoard>;
+    const { beat: falls, board } = played(step, before, beat)[2];
+    return { life: board.foe.life, stays: !!board.moment, lasts: falls.lasts ?? 1 };
+  };
+  expect(after(1500)).toEqual({ life: 100, stays: false, lasts: 1 });
+  const last = after(1600), ms = last.lasts * 0.42 * 1300; // as pace.ts reads it
+  expect([last.life, last.stays, ms > 300 && ms < 450]).toEqual([0, true, true]);
+});
+
 /** 2026-12-23: a monster of theirs came down on the court while it was still held up beside it: one card, seen twice. */
 it('lays down the card that was held up, and leaves up a spell that brings another', () => {
   const none = { monsters: [null], backs: [null], hand: [], grave: [], banished: [], extra: [], life: 8000 };

@@ -6,12 +6,12 @@ import type { BoardProps } from '../../module';
 import type { Move } from '../../types';
 import { Struck } from './Carried';
 import { Climbs, useCrew } from './Climb';
-import { Back, Closes, focusOf, personOf } from './Face';
-import { robbedOf, useDark } from './Fallen';
+import { Back, Closes, focusOf, looksLeft, personOf } from './Face';
+import { robbedOf, useDark, useStolen } from './Fallen';
 import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
 import { Sign } from './marks';
-import { box, lootOf, slotOf, spot, unit, type Rect, type Site } from './plan';
+import { box, lifted, lootOf, slotOf, spot, unit, type Rect, type Site } from './plan';
 import { RAISES_MS, lateFor, useConfers, type Flight } from './Sent';
 import { Takes } from './Suspects';
 import { useLeaving } from './useLeaving';
@@ -44,13 +44,14 @@ export function Light({ make, lit, s, on, awaited, ready }: { make: (canvas: HTM
 export const wonBy = ({ over, lookingBack }: Pick<BoardProps<Scp>['table'], 'over' | 'lookingBack'>, board: Scp): SideName | null => (over && over.won !== null && !lookingBack ? board[over.won ? 'you' : 'foe'].side : null);
 
 /** `seen`: the house without what is still on its way to it (`useSent`). */
-export function HouseLight({ s, seen, flame, on, looked }: { s: Site; seen: Scp; flame: { x: number; y: number } | null; on: boolean; looked: number | null }) {
+export function HouseLight({ s, seen, flame, on, looked, told }: { s: Site; seen: Scp; flame: { x: number; y: number } | null; on: boolean; looked: number | null; told: boolean }) {
   const { board, preview, table } = usePlay<Scp>(), won = wonBy(table, board);
   const heat = (p: number) => {
     const to = p > 0 ? preview?.change(`cells.${p - 1}.heat`)?.to : undefined;
     return typeof to === 'number' ? to : null;
   };
-  const dark = useDark(won === 'guards'), robbed = won === 'thieves' && board.you.side === 'guards' ? robbedOf(table.steps) : null, lit = houseLights(seen, { heat, flame, won, dark, robbed, aside: looked }); // `Glow` draws only what has changed
+  const dark = useDark(won === 'guards', told), { shut, off } = useStolen(won === 'thieves', told), robbed = shut && !off ? robbedOf(table.steps) : null;
+  const lit = houseLights(seen, { heat, flame, won: won === 'thieves' && !shut ? null : won, dark, robbed, aside: looked }); // `Glow` draws only what has changed
   return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={lit} s={s} on={on} awaited />;
 }
 
@@ -176,9 +177,13 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
   );
 }
 
+/** The monster that has slipped out of its cell by the last thing that was done, and is with the guards again: nothing stood on the page then, and the
+ *  break-in looked as if it had come to nothing (2026-12-24). */
+const cameBack = ({ coming, step }: Pick<BoardProps<Scp>['table'], 'coming' | 'step'>): unknown => (coming ? null : (step?.beats as unknown as { what: string; card: string }[] | undefined)?.find((b) => b.what === 'slips')?.card);
+
 /** The guards' hand, as those outside know it: so many cards on the table, and any they have seen. */
 function Office({ who, seen }: { who: 'you' | 'foe'; seen: Scp }) {
-  const { board, table: { coming, standsMs, thinking } } = usePlay<Scp>(), side = seen[who], open = board.office.open_to_run, fan = useRef<HTMLSpanElement>(null);
+  const { board, table } = usePlay<Scp>(), { coming, standsMs, thinking } = table, back = cameBack(table), side = seen[who], open = board.office.open_to_run, fan = useRef<HTMLSpanElement>(null);
   const takes = coming?.by === 'foe' && (coming.kind === 'lay' || coming.kind === 'door') && coming.source === null; // a hidden one: which of them it is, those they have shown do not tell
   const up = takes ? [] : side.hand;
   useConfers(fan, who === 'foe' && thinking && board.active === 'foe' && board.run === null);
@@ -187,7 +192,7 @@ function Office({ who, seen }: { who: 'you' | 'foe'; seen: Scp }) {
       <Painting art="scp/core/red-team-the-veil.png" width={270} focus="50% 50%" />
       {who === 'foe' && (
         <span ref={fan} className="scp-office-cards" data-their-hand="" data-takes={takes && standsMs > RAISES_MS ? '' : undefined}>
-          {up.map((id, i) => <Thing key={id} id={id} className="scp-office-card" data-own-way="" style={{ '--i': i } as CSSProperties}><Painting art={board.cards[id]?.art} width={80} /></Thing>)}
+          {up.map((id, i) => <Thing key={id} id={id} className="scp-office-card" data-own-way="" data-back={id === back ? '' : undefined} style={{ '--i': i } as CSSProperties}><Painting art={board.cards[id]?.art} width={80} />{id === back && <span className="scp-came-back" data-say={SAYS.cameBack}><Sign is="hand" /></span>}</Thing>)}
           {Array.from({ length: Math.max(0, side.hand_size - up.length) }, (_, i) => <span key={i} className="scp-office-card"><Back side="guards" /></span>)}
         </span>
       )}
@@ -249,30 +254,33 @@ function Drain({ s, lit, over }: { s: Site; lit: boolean; over: boolean }) {
   const wide = (a: (typeof all)[number]) => (a.person ? 0.62 : 0.5) * tall;
   const line = [...people, ...gear], end = line.length ? wide(line[line.length - 1]) : 0; // the last one stands whole, before the edge
   const before = line.reduce((n, a) => n + wide(a), 0) - end, k = before > 0 ? Math.min(1, (x1 - x0 - end) / before) : 1;
-  let x = x0;
-  const comes = line.findIndex((a) => a.id === (table.coming ?? table.step)?.source), under = comes < 0 ? (x0 + x1) / 2 - tall * 0.5 : x0 + k * line.slice(0, comes).reduce((n, a) => n + wide(a), 0) + wide(line[comes]) / 2;
+  const stands = line.map((a, i): Rect => {
+    const at = x0 + k * line.slice(0, i).reduce((n, b) => n + wide(b), 0), h = a.person ? tall * (a.id === side.boss ? 1 : 0.94) : tall * 0.5;
+    return [at, foot - h, at + wide(a), foot];
+  });
+  const comes = line.findIndex((a) => a.id === (table.coming ?? table.step)?.source), under = comes < 0 ? (x0 + x1) / 2 - tall * 0.5 : (stands[comes][0] + stands[comes][2]) / 2;
   useStirs(own, theirs && table.thinking && board.active === 'foe' && board.run === null);
   const loot = side.won.flatMap((id) => Array.from({ length: Math.max(1, board.cards[id]?.worth ?? 1) }, () => id));
-  const [bx, by, b, gap] = lootOf(s);
+  const [bx, by, b, gap] = lootOf(s), load = lifted(s, stands.slice(0, Math.min(2, people.length)));
   return (
     <div ref={own} className="scp-crew">
       {/* the first stands before the second, and is painted last: the leader, whom nobody may hide (2026-12-23) */}
       {line.map((a, i) => {
-        const w = wide(a), at = x, h = a.person ? tall * (a.id === side.boss ? 1 : 0.94) : tall * 0.5;
-        x += w * k;
+        const [, head] = stands[i];
         return (
-          <Thing key={a.id} id={a.id} className={a.person ? 'scp-person' : 'scp-gear'} style={{ ...box([at, foot - h, at + w, foot]), '--i': i, '--tag': i ? `${100 - 50 * k}%` : undefined, '--roof': unit(s.phone ? roof : roof - foot + h) } as CSSProperties} data-in={a.person && crew.out ? '' : undefined} data-up={k < 0.75 && i % 2 ? '' : undefined} data-used={a.card?.used ? '' : undefined} data-theirs={theirs ? '' : undefined}>
+          <Thing key={a.id} id={a.id} className={a.person ? 'scp-person' : 'scp-gear'} style={{ ...box(stands[i]), '--i': i, '--tag': i ? `${100 - 50 * k}%` : undefined, '--roof': unit(s.phone ? roof : roof - head), '--apart': i === 1 ? unit(load.apart) : undefined } as CSSProperties} data-in={a.person && crew.out ? '' : undefined} data-up={k < 0.75 && i % 2 ? '' : undefined} data-used={a.card?.used ? '' : undefined} data-theirs={theirs ? '' : undefined}>
             {a.person ? (
-              <Climbs id={a.id} home={[at, foot - h, at + w, foot]} s={s} crew={crew} nth={i}>
-                <img src={a.person} alt="" draggable={false} />
+              <Climbs id={a.id} home={stands[i]} s={s} crew={crew} nth={i}>
+                <img src={a.person} alt="" draggable={false} data-left={looksLeft(a.card.art) ? '' : undefined} />
                 {a.card?.kind === 'crew' && <span className="scp-tag">{(a.card.breaks ?? []).map((d) => <Sign key={d} is={d} />)}<Stat of={`${a.id}.power`} floats={false} /></span>}
               </Climbs>
             ) : <Painting art={a.card?.art} width={100} />}
           </Thing>
         );
       }).reverse()}
-      <div ref={bind(LOOT)} className="scp-loot" style={{ ...spot(bx, by), '--b': unit(b), '--gap': unit(gap) } as CSSProperties} role="group" aria-label={`Stolen: ${side.score} of ${side.target}`} data-say={SAYS.stolen(side.score, side.target)}>
+      <div ref={bind(LOOT)} className="scp-loot" style={{ ...spot(bx, by), '--b': unit(b), '--gap': unit(gap), '--over': `${unit(load.x)}, ${unit(load.y)}` } as CSSProperties} role="group" aria-label={`Stolen: ${side.score} of ${side.target}`} data-say={SAYS.stolen(side.score, side.target)}>
         {Array.from({ length: side.target }, (_, i) => <span key={i} data-look={i < side.score ? loot[i] : undefined}>{i < side.score && <Painting art={loot[i] ? board.cards[loot[i]]?.art : null} width={40} />}</span>)}
+        {wonBy(table, board) === 'thieves' && <b className="scp-lid" aria-hidden>{side.score >= side.target && <span><Sign is="open" />{side.score}<i>/{side.target}</i></span>}</b>}
       </div>
       <span className="scp-chalk scp-score" data-say={SAYS.stolen(side.score, side.target)} style={spot(bx, by + 3 * b + 2 * gap + (s.phone ? 3 : 10), { width: unit(3 * b + 2 * gap) })}><Sign is="open" /><Stat of={`${who}.score`} /><i>/{side.target}</i></span>
       {theirs && <Pool s={s} x={under} />}

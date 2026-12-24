@@ -21,6 +21,7 @@ import { isAside } from './aside';
 import { against, ahead, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
 import { signOn, toldAt } from './kit/signs';
+import { foreseen, isShown } from './trips';
 import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, refusedSpots, replying, spotsOf, standingOf, stopOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 /** All that is still being shown is what the person's own last move did: nobody has to see that out to make the next. */
@@ -411,8 +412,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
           if (seen.reason !== 'late') note(seen.reason, aim);
           return;
         }
+        const key = `${table.page?.id} ${table.step?.n} ${aimed.id}`;
+        if (!isShown(key)) return;
         const fates = fatesOf(board, seen.board, game.dies ?? diesByDefault);
         settle();
+        foreseen(key);
         setPreview({
           move: aimed, from: board, board: seen.board, sure: seen.sure,
           change: (path) => (fates.get(path.split('.')[0])?.kind === 'dies' ? null : changeAt(board, seen.board, path)), // its skull says it all
@@ -445,6 +449,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const amount = !!preview && !!meant && meant.x !== null && preview.move.x !== null && preview.move.kind === meant.kind
     && preview.move.source === meant.source && preview.move.targets.join() === meant.targets.join() && preview.move.placement === meant.placement;
   const looked = preview && preview.from === board && (preview.move === meant || amount) ? preview : null;
+  useEffect(() => { if (!looked) foreseen(null); }, [looked]);
   // And once the answer is there, until the step that brings it has been seen: nothing foreseen goes away and comes again.
   const holds = promised !== null && ahead(promised, table), later = holds && table.step!.n > promised.at;
   const kept = useMemo(() => (holds ? against(promised.seen, board, game.dies ?? diesByDefault, later) : null), [holds, later, promised, board, game]);

@@ -11,6 +11,8 @@ export type Card = {
   kind: 'monster' | 'door' | 'post' | 'order' | 'trap' | 'crew' | 'gear' | 'job' | 'boss';
   side: SideName;
   text: string;
+  /** The same on a card of the other side, for whoever reads it from here: who is meant is named. */
+  across?: string;
   art: string;
   /** Of a door: what closing it takes now, whatever is printed on it. */
   cost: number;
@@ -80,6 +82,7 @@ export interface Lie {
   name?: string;
   art?: string;
   text?: string;
+  across?: string;
   left: number;
   burns: number;
   money: number;
@@ -109,6 +112,7 @@ export interface Suspect {
   name: string;
   art: string;
   text?: string;
+  across?: string;
   need: number;
   worth: number;
   left: number;

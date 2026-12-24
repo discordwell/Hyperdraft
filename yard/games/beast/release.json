@@ -1,14 +1,14 @@
 {
- "commit": "20f697e466fdffba98d9421bae4ed019d8d9b755",
+ "commit": "0341bf52efb16f89b7e1f762215a329ad929e7f2",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-24T07:19:10Z",
+ "moved": "2026-12-24T10:15:22Z",
  "news": {
-  "said": "SCP-2006 tries to scare him",
-  "at": "2026-12-24T07:19:10Z"
+  "said": "Every card shows where it can go",
+  "at": "2026-12-24T10:15:22Z"
  }
 }

@@ -16,7 +16,7 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
              speed: 0 (none) to 4}
     Card    {name, cost: "{1}{R}" (to cast it now), printed (when that differs), value, line, types: [str], colors: [str], text,
              power, toughness, base: [p, t], damage, counters: {name: n}, keywords: [str], tapped, sick, loyalty,
-             token, ward ("2 life", "{4}": what the other side pays more to aim at it), level (of a Class, or how many doors of a room are open: 2 or more), room (the card's own name, where it goes by its open doors'), on (what it is attached to), modes: [text],
+             token, ward ("2 life", "{4}": what the other side pays more to aim at it), level (of a Class, or how many doors of a room are open: 2 or more), room (the card's own name, where it goes by its open doors'), on (what it is attached to), held: [id] (what it keeps in exile, or counts there), modes: [text],
              also: [{how: "warp|adventure|door|spree", cost, name}] (what else a card in your hand can be cast for),
              warped: "{2}{R}" (what it was cast for: it leaves at end of turn, and may be cast from exile later), art, face}     absent means none or no
     Item    {id (a spell's is its card's), card, name, by: "you" | "foe", kind: "spell|ability|trigger", text, targets: [id], x}

@@ -130,3 +130,15 @@ describe('what a curtain takes and gives', () => {
     expect(lasts(was, money('you', -10), lie(0))).toBeGreaterThan(2.6); // so much money takes longer to fall
   });
 });
+
+// The Mirror That Interviews You had gone back to the office, and told the thieves "It has gone back to your hand once" (2026-12-24).
+it('speaks to whoever reads it, on a card, at the curtain and of a lie', () => {
+  const words = { text: 'It goes back to your hand.', across: "It goes back to the guards' hand." }, mirror = { name: 'The Mirror', kind: 'monster', side: 'guards', need: 3, worth: 2, ...words };
+  const lie = { name: 'The Ghost', kind: 'trap', side: 'guards', text: 'A lie. It comes back to your hand.', across: "A lie. It comes back to the guards' hand." };
+  const laid = { office: { place: 'cell/0', card: null }, cells: [{ place: 'cell/1', card: 'k1', lie_burns: 1 }] } as unknown as Scp;
+  expect(aboutCard(mirror as unknown as Card).text).toContain("the guards' hand");
+  expect(aboutCard({ ...mirror, across: undefined } as unknown as Card).text).toContain('your hand');
+  expect(aboutCard(lie as unknown as Card, 'k1', laid).text).toMatch(/It comes back to the guards' hand\.$/);
+  expect(SAYS.suspect({ name: 'The Mirror', art: '', need: 3, worth: 2, left: 1, ...words }, false)).toContain("the guards' hand");
+  expect(SAYS.lies({ left: 1, burns: 1, money: 0, name: lie.name, text: lie.text, across: lie.across })).toBe("The Ghost. A lie. It comes back to the guards' hand.");
+});

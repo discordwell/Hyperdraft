@@ -68,3 +68,17 @@ def test_hard_with_no_time_plays_its_turn_to_the_end(seed, mine, theirs):
         assert C.apply(f, move) is None
         made += 1
     assert made > 2
+
+
+def test_hard_remembers_what_a_face_down_order_did_not_wake_to():
+    """They let an attack come and nothing sprang, so what lies there waits for no attack: Hard went on fearing Riptide from it."""
+    f = table(["Charging Bull", "Hare"], ["Dove"], cash=0, hidden=["Tripwire"], their_library=["Riptide", "Poison Pill", "Piranhas"] * 3)
+    mind, move = Mind(0, HARD, random.Random(3)), None
+    while move != ("fight",):
+        move = mind.move(f)
+        assert C.apply(f, move) is None
+    if C.to_move(f) == 1:
+        answer_block(f)
+    mind.move(f)
+    waits = {mind._world(f).seats[1].hidden[0].card.springs for _ in range(40)}
+    assert waits == {"comes", "borrow"}
