@@ -11,7 +11,7 @@ import type { GateDeck } from "../content/gate-decks.ts";
 import type { LastFight } from "./gate.ts";
 import { LAST_FIGHTS, gateStart } from "./gate.ts";
 import { TAP } from "./phone/rect.tsx";
-import { Card, useCardPicture } from "./pictured.tsx";
+import { Card, SignUntil, useCardPicture } from "./pictured.tsx";
 import type { Shape } from "./shape.tsx";
 import { HOLDS } from "./skin.tsx";
 import { liesIn } from "./skin/pictures.ts";
@@ -49,9 +49,9 @@ const lies = (i: number, held: boolean): CSSProperties => ({
   zIndex: i === 1 ? 1 : 0,
 });
 
-function SmallPicture(props: { readonly card: string | null }) {
-  const art = useCardPicture(props.card);
-  return <span style={{ flex: "none", width: 64, height: 64 }}>{art !== null && <Art artKey={art} w={64} h={64} fit="cover" style={{ borderRadius: 4, objectPosition: liesIn(art, 64, 64) }} />}</span>;
+function SmallPicture(props: { readonly face: CardFace }) {
+  const { id = null, glyph } = props.face, art = useCardPicture(id);
+  return <span style={{ position: "relative", flex: "none", width: 64, height: 64 }}>{art !== null && <Art artKey={art} w={64} h={64} fit="cover" style={{ borderRadius: 4, objectPosition: liesIn(art, 64, 64) }} />}<SignUntil card={id} glyph={glyph} w={64} h={64} /></span>;
 }
 
 function DeckTile(props: { readonly deck: GateDeck; readonly at: LastFight; readonly phone: boolean; readonly send: Send<Shape> }) {
@@ -74,7 +74,7 @@ function DeckTile(props: { readonly deck: GateDeck; readonly at: LastFight; read
       {phone ? (
         <span aria-hidden="true" style={{ display: "flex", gap: 3 }}>
           {faces.map((f) => (
-            <SmallPicture key={f.title} card={f.id ?? null} />
+            <SmallPicture key={f.title} face={f} />
           ))}
         </span>
       ) : (

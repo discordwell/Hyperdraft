@@ -95,10 +95,11 @@ describe("what a story page names stays in its picture", () => {
   });
 
   it("keeps SCP-3125's mark on his lens off his raised hand and off everybody at the end of Act 2", () => {
-    for (const size of STORY) {
-      const [x, y, k] = /data-smudge="smudge-lens" transform="translate\((\S+) (\S+)\) scale\((\S+)\)"/.exec(art.standIn("scene/a2-close")(size))!.slice(1).map(Number) as [number, number, number];
-      const over = Object.entries(PAGE_KEPT["scene/a2-close"]!).filter(([, [x0, y0, x1, y1]]) => x < x1 && x + 200 * k > x0 && y < y1 && y + 200 * k > y0);
-      expect(over, `${size.w} by ${size.h}`).toEqual([]);
+    // Whoever stands in the cage: the close with SCP-1471 there had the mark on his hand (2026-12-24).
+    for (const key of ["scene/a2-close", "scene/a2-close-1471", "scene/a2-close-1471-lens", "scene/a2-close-3199"]) for (const size of STORY) {
+      const [x, y, k] = /data-smudge="smudge-lens" transform="translate\((\S+) (\S+)\) scale\((\S+)\)"/.exec(art.standIn(key)(size))!.slice(1).map(Number) as [number, number, number];
+      const over = Object.entries(PAGE_KEPT[key]!).filter(([, [x0, y0, x1, y1]]) => x < x1 && x + 200 * k > x0 && y < y1 && y + 200 * k > y0);
+      expect(over, `${key} at ${size.w} by ${size.h}`).toEqual([]);
     }
     // Regression (2026-12-23): moved off his hand there, it lay on Ruth's hair in the scene's next picture.
     for (const size of STORY) {

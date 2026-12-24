@@ -4,25 +4,29 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncSim } from "../../../packages/core/src/index.ts";
+import { observe } from "../../../packages/core/src/index.ts";
 import { HOUSE, stepOf } from "../content/act3/index.ts";
+import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { KIT } from "../content/kit.ts";
 import { CRACKS, RISE } from "../content/statuses.ts";
 import { saysNow } from "../mechanics/course/foes/index.ts";
 import { feetAt } from "../mechanics/course/foes/kinghouse.ts";
+import type { CourseView } from "../mechanics/course/words.ts";
 import type { CourseState } from "../mechanics/types.ts";
+import { COURSE } from "../mechanics/types.ts";
 import { courseIn, read } from "./helpers/course-fixture.ts";
 import type { FoeFight, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, nextTurn, stateOfFoe } from "./helpers/foe-fight.ts";
 
 type State = Parameters<typeof read>[0];
 const HARD = 1;
-/** What a foot strikes for at its turn of steps number `k`, from 0. */
+/** What a foot strikes for `k` turns after its first step. */
 const weighs = (k: number): number => stepOf(true, k);
 /** A wall's health that holds a foot of its first turn of steps. */
 const HOLDS = 2 * weighs(0);
 const PIECE = weighs(0) + HOUSE.piece[HARD];
-/** The house as it steps for the time number `k`, over blocks 1 and 3 where nothing else is said. */
+/** The house `k` turns after its first step, none of which it lay, over blocks 1 and 3 where nothing else is said. */
 const fight = (row: Row, { k = 0, before }: { readonly k?: number; readonly before?: (es: EncSim, c: CourseState) => void } = {}): FoeFight =>
   foeFight([{ key: "kinghouse", move: "Step" }], row, {
     len: 5, hard: true, lit: true,
@@ -37,6 +41,15 @@ const me = (f: FoeFight, s: State = f.s) => stateOfFoe(s, f.foes[0]!);
 const stands = (s: State) => courseIn(s, game).built.map((b) => [b.at, b.health]);
 const kinds = (t: ReturnType<typeof asShown>) => t.signs.map((s) => [s.kind, "block" in s.on ? s.on.block + 1 : null, s.n ?? null]);
 
+/** What the page is told of it. */
+const seen = (f: FoeFight): CourseView["foes"][number] => {
+  const o = observe(f.game, f.s).screen;
+  if (o.view !== "encounter") throw new Error("the fight goes on");
+  return (o.mech![COURSE] as unknown as CourseView).foes[0]!;
+};
+/** What its rule says each foot strikes for. */
+const says = (f: FoeFight, s: State = f.s): number => Number(/for (\d+) with each foot/.exec(saysNow(read(s, game), courseIn(s, game), house(s)).says!)![1]);
+
 describe("the King in his walking house", () => {
   it("strikes nobody on turn one, and from then on two blocks lie in its shadow, one block between them, a block further each turn and back again", () => {
     const f = foeFight([{ key: "kinghouse", move: "Come Nearer" }], [], { len: 5, hard: true, lit: true });
@@ -49,10 +62,32 @@ describe("the King in his walking house", () => {
 
   // Regression (2026-12-24): with a Rise of 1 the rule said 45 where the blocks said 46, and the first 45 while it lay before a step of 90.
   it("says in its rule what the next step strikes for as it lands, on every turn", () => {
-    const says = (f: FoeFight, s: State = f.s) => Number(/for (\d+) with each foot/.exec(saysNow(read(s, game), courseIn(s, game), house(s)).says!)![1]);
     const first = foeFight([{ key: "kinghouse", move: "Come Nearer" }], [], { len: 5, hard: true, lit: true, before: (es) => void Object.assign(es.enc.enemies[0]!.statuses, { [RISE]: 1 }) });
     const lies = fight([{ stands: { kind: "wall", health: HOLDS } }]);
-    expect([says(first), says(fight([])), says(lies, asShown(lies).next)]).toEqual([weighs(0) + 1, weighs(0), weighs(1)]);
+    expect([says(first), says(fight([])), says(lies, asShown(lies).next)]).toEqual([weighs(0) + 1, weighs(0), weighs(2)]);
+  });
+
+  // Regression (2026-12-24): only a turn of steps made them harder, so whoever tripped it every time met 45 and, two turns later, 90.
+  it("steps twice as hard every turn, also through the ones it lies in, and its rule, its blocks and its blow say the same number on each of turns 2 to 6", () => {
+    const told = (row: Row): unknown[] => {
+      let f = foeFight([{ key: "kinghouse", move: "Come Nearer" }], row, { room: fightId(308), len: 5, hard: true, lit: true, before: (es) => void (es.run.hp = es.run.maxHp = 5000) });
+      const turns: unknown[] = [];
+      for (let turn = 2; turn <= 6; turn++) {
+        f = nextTurn(f, asShown(f).next, []);
+        const lies = me(f)?.down === true, view = seen(f), struck = asShown(f).signs.filter((s) => s.kind === "stomps").map((s) => s.n);
+        turns.push([turn, says(f), view.n, lies ? view.feet?.length : struck, lies ? null : headOf(f)?.text]);
+      }
+      return turns;
+    };
+    const up = (turn: number): unknown[] => [turn, weighs(turn - 2), weighs(turn - 2), [weighs(turn - 2), weighs(turn - 2)], `Step ${weighs(turn - 2)}x2`];
+    const lies = (turn: number): unknown[] => [turn, weighs(turn - 1), weighs(turn - 1), 2, null];
+    expect(told([])).toEqual([2, 3, 4, 5, 6].map(up));
+    expect(told(Array.from({ length: 5 }, () => ({ stands: { kind: "wall", health: 5000 } })))).toEqual([up(2), lies(3), up(4), lies(5), up(6)]);
+  });
+
+  it("a fight saved before its first step was kept goes on from the steps it has made", () => {
+    const f = fight([], { k: 1 }), turn = asShown(f);
+    expect([me(f)?.n, me(f, turn.next)?.n]).toEqual([weighs(1), weighs(2)]);
   });
 
   it("with nothing there both feet strike her, and the next turn's are heavier", () => {
@@ -66,12 +101,13 @@ describe("the King in his walking house", () => {
     const f = fight([{ stands: { kind: "wall", health: HOLDS } }]), turn = asShown(f);
     const left = stands(turn.next)[0]![1]!;
     expect([kinds(turn), turn.lost, left > 0]).toEqual([[["stomps", 1, weighs(0)], ["trips", 1, null], ["stomps", 3, weighs(0)], ["falls", null, null]], weighs(0), true]);
-    expect([me(f, turn.next)?.down, me(f, turn.next)?.at]).toEqual([true, undefined]);
+    expect(me(f, turn.next)).toMatchObject({ down: true, feet: [1, 3], n: weighs(2) });
+    expect(me(f, turn.next)?.at).toBeUndefined();
     const lying = asShown(nextTurn(f, turn.next, []));
     expect([lying.signs, lying.lost]).toEqual([[], 0]);
-    // It goes on from where it was, and is as heavy as if that turn had struck.
-    expect(me(f, lying.next)).toMatchObject({ at: 1, next: 3, n: weighs(1) });
-    expect(me(f, lying.next)?.down).toBeUndefined();
+    // It goes on from where it was, and is as heavy as if that turn had struck too.
+    expect(me(f, lying.next)).toMatchObject({ at: 1, next: 3, n: weighs(2) });
+    expect([me(f, lying.next)?.down, me(f, lying.next)?.feet]).toEqual([undefined, undefined]);
   });
 
   it("a wall under the right foot holds that one, and the left one has struck her: a wall meets only the foot that comes down on it", () => {

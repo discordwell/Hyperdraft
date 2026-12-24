@@ -12,7 +12,7 @@ import { fillScreen, useFilled } from "../app/screen.ts";
 import { TUTORIAL_TIP } from "../app/starts.ts";
 import { openWiki } from "../wiki/store.ts";
 import { CREDITS_DRAWER, CREDITS_TIP } from "./Credits.tsx";
-import { rulesTip, storyTip } from "./RunBar.tsx";
+import { storyTip, useRulesTip } from "./RunBar.tsx";
 
 /** One choice of a row: its value, its name, and what it does in a sentence. */
 export type SettingOption = { readonly v: string; readonly label: string; readonly line: string };
@@ -81,7 +81,7 @@ const VOLUMES = [
 export function useSettings(): { readonly rows: readonly SettingRow[]; readonly ways: readonly SettingWay[] } {
   const store = useStore();
   const { shell, obs } = useSnap();
-  const { game } = store, s = shell.settings, full = useFilled();
+  const { game } = store, s = shell.settings, says = useRulesTip(game), full = useFilled();
   const set = (patch: Partial<Settings>) => store.send({ kind: "settings", patch });
   const volume = (id: "music" | "effects", title: string): SettingRow => ({
     id,
@@ -115,7 +115,7 @@ export function useSettings(): { readonly rows: readonly SettingRow[]; readonly 
   ];
   const run = shell.mode === "run";
   const ways: SettingWay[] = [
-    ...(game.words.terms === undefined ? [] : [{ id: "rules" as const, ...rulesTip(game), go: () => openWiki() }]),
+    ...(game.words.terms === undefined ? [] : [{ id: "rules" as const, ...says, go: () => openWiki() }]),
     ...(store.tutorial === null || store.inTutorial() !== null ? [] : [{ id: "lesson" as const, ...TUTORIAL_TIP, go: () => void store.openTutorial() }]),
     ...(shell.screen === "title" && store.story ? [{ id: "story" as const, ...storyTip(store), go: () => store.readStory() }] : []),
     ...((game.words.credits ?? []).length === 0 ? [] : [{ id: "credits" as const, ...CREDITS_TIP, go: () => store.openDrawer(CREDITS_DRAWER) }]),

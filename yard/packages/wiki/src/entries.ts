@@ -177,7 +177,7 @@ export type FightRow = {
   readonly foe: string;
   /** The turn it comes in, where it does not stand there from the first. */
   readonly from?: number;
-  /** What brings it in, for one that no turn of a fight brings by itself: "Once nobody else is standing", "Only on Hard". Its turns are then told from its first. */
+  /** What brings it in, for one that no turn of a fight brings by itself: "Once nobody else is standing". Its turns are then told from its first. With `from` beside it, a turn does bring it, but only as this says: "Only on Hard". */
   readonly when?: string;
   /** Its health in this fight, where that goes by the fight (its page then says the least and the most). */
   readonly health?: { readonly regular: string; readonly hard?: string };

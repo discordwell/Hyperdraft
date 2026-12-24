@@ -8,10 +8,9 @@ import { TAP } from "./rect.tsx";
  * A marked word on a page is a finger high to a finger, as one in an explanation is (the shell's ui/Words.tsx `.kw-in`):
  * its line is 16 px, so a tap a little off it said nothing (the first act by finger, 2026-12-23). Opening
  * lines that scroll keep a word's reach inside its line's foot, which would be room to scroll into; the first morning's
- * three lines are cut at a finger's height, and a word there reaches to their foot. A choice of two lines (views.tsx
- * `PhoneChoice`) keeps its name and its middle for the choice: a word there reaches from under the middle to the foot.
+ * three lines are cut at a finger's height, and a word there reaches to their foot.
  */
-const WORD_CSS = `[data-form="phone"] .kw:not(.kw-in, .kw-link) { position: relative; } [data-form="phone"] .kw:not(.kw-in, .kw-link)::after { content: ""; position: absolute; inset: -14px -6px; } [data-form="phone"] [data-opening-lines=""] .kw::after { bottom: 0; } [data-form="phone"] [data-opening-lines="morning"] .kw::after { bottom: -28px; } [data-form="phone"] [data-under-name] .kw { pointer-events: none; } [data-form="phone"] [data-under-name] .kw::after { inset: 4px -2px -12px; pointer-events: auto; } [data-pair-says="finger"] .kw { pointer-events: auto; }`;
+const WORD_CSS = `[data-form="phone"] .kw:not(.kw-in, .kw-link) { position: relative; } [data-form="phone"] .kw:not(.kw-in, .kw-link)::after { content: ""; position: absolute; inset: -14px -6px; } [data-form="phone"] [data-opening-lines=""] .kw::after { bottom: 0; } [data-form="phone"] [data-opening-lines="morning"] .kw::after { bottom: -28px; } [data-pair-says="finger"] .kw { pointer-events: auto; }`;
 
 export const PHONE_CSS = [
   `[data-form="phone"] :is([data-kit-taken], [data-slept], [data-healed], [data-won-gold], [data-won-ore], [data-gave-much], [data-count], [data-stat]) { min-height: ${TAP}px; min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }`,
@@ -31,5 +30,8 @@ export const PHONE_CSS = [
   `[data-form="phone"] [data-ending]:not(:has([data-region="deals"])) button { font-size: 14px !important; padding: 0 14px !important; }`,
   `[data-form="phone"] [data-region="ending"] p { font-size: 15px !important; }`,
   `[data-form="phone"] [data-stage-line] * { font-size: 13px !important; line-height: 1.3 !important; }`,
+  // The dark foot of an explanation's two stones lay on the tops of its first line. Regression (a phone's explanations held
+  // through, 2026-12-24).
+  `[data-form="phone"] [data-tip-head] { padding-bottom: 5px !important; }`,
   WORD_CSS,
 ].join("\n");

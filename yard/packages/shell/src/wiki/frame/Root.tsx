@@ -8,7 +8,7 @@
 //
 // It knows no game and none of the shell's stores (draw.ts): the clients that are not the shell's draw it too.
 
-import type { ComponentType, MouseEvent, PointerEvent, ReactNode } from "react";
+import type { CSSProperties, ComponentType, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Reached, SectionId } from "../../../../wiki/src/entries.ts";
 import type { Form, Size } from "../../layout/screens.ts";
@@ -186,9 +186,11 @@ export function WikiRoot(props: WikiRootProps) {
     point(i);
   };
   const tutorial = props.tutorial;
+  // Where the frame shuts itself, and on a phone held upright, no column of the game's signs stands over it.
+  const right = props.shuts === true || form === "tall" ? 0 : (draw.right?.[form] ?? 0), wide = box.w - ROOM[form].rail - 2 * ROOM[form].gut - right;
   const frame = useMemo(
-    (): Frame => ({ w, draw, place, page, go, close: nav.close, form, box, hard, reached, home, ...(lost === undefined ? {} : { lost }), ...(tutorial === undefined ? {} : { tutorial }) }),
-    [w, draw, place, page, nav, form, box.w, box.h, hard, reached, home, lost, tutorial],
+    (): Frame => ({ w, draw, place, page, go, close: nav.close, form, box, leaf: wide, hard, reached, home, ...(lost === undefined ? {} : { lost }), ...(tutorial === undefined ? {} : { tutorial }) }),
+    [w, draw, place, page, nav, form, box.w, box.h, wide, hard, reached, home, lost, tutorial],
   );
   useEffect(() => () => (clear(), pick(null)), []);
   useEffect(() => {
@@ -440,6 +442,7 @@ export function WikiRoot(props: WikiRootProps) {
         data-region="wiki"
         data-form={form}
         data-at-once=""
+        style={right === 0 ? undefined : ({ "--w-right": `${right}px` } as CSSProperties)}
         role="dialog"
         aria-modal="true"
         aria-label="Wiki"
