@@ -21,9 +21,9 @@ export function upOf(e: Man, foes: readonly Man[]): number | null {
   return left === undefined || right === undefined ? 0 : upOn(tilts(left.hp, right.hp, left.maxHp), e.uid === right.uid);
 }
 /** How the plank lies while a turn is shown: by the health the page has for each of the two, left and right (`ends`), as it stands at that moment. */
-export function liesNow(ends: readonly number[], shown: readonly Pick<Man, "uid" | "hp" | "maxHp">[]): number {
-  const [left, right] = ends.map((uid) => shown.find((e) => (e.uid as number) === uid));
-  return tilts(left?.hp ?? 0, right?.hp ?? 0, (left ?? right)?.maxHp ?? 1);
+export function liesNow(ends: readonly number[], foes: readonly Pick<Man, "uid" | "maxHp">[], shown: readonly Pick<Man, "uid" | "hp">[]): number {
+  const [left, right] = ends.map((uid) => shown.find((e) => (e.uid as number) === uid)?.hp ?? 0);
+  return tilts(left ?? 0, right ?? 0, foes.find((e) => ends.includes(e.uid as number))?.maxHp ?? 1);
 }
 
 /** How high his head is with his end all the way up, in his own heights; and how high it is now, as a share of that. */

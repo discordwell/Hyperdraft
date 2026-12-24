@@ -132,9 +132,9 @@ export function guardOf(key: string, foes: readonly { readonly uid: unknown; rea
 }
 
 /** The things of a place that go by a foe's health, by what the page shows of it while a turn plays: the Two Brothers' plank goes over as her landing hits, and not when all of the turn has been shown. */
-export const liveThings = (trick: Pick<SpotTrickView, "key" | "who">, shown: Parameters<typeof liesNow>[1] | undefined): SpotTrickView["things"] => {
+export const liveThings = (trick: Pick<SpotTrickView, "key" | "who">, foes: Parameters<typeof liesNow>[1], shown: Parameters<typeof liesNow>[2] | undefined): SpotTrickView["things"] => {
   if (trick.key !== "a2-plank" || shown === undefined) return {};
-  const lies = liesNow(trick.who, shown);
+  const lies = liesNow(trick.who, foes, shown);
   return { plank: lies, plank2: lies };
 };
 

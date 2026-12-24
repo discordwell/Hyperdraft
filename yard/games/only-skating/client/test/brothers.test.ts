@@ -38,8 +38,8 @@ describe("the Two Brothers' plank", () => {
     const enc = encOf(at(900, 900)), trick = (enc.mech as unknown as { line: { spot: { trick: SpotTrickView } } }).line.spot.trick;
     const [left, right] = enc.enemies as [EnemyView, EnemyView];
     expect(trick.things["plank"]).toBe(0.5);
-    expect(liveThings(trick, [{ ...left, hp: 300 }, right])["plank"]).toBeGreaterThan(0.5);
-    expect(liveThings(trick, [left, { ...right, hp: 0 }])["plank"]).toBe(0);
+    expect(liveThings(trick, enc.enemies, [{ ...left, hp: 300 }, right])["plank"]).toBeGreaterThan(0.5);
+    expect(liveThings(trick, enc.enemies, [left, { ...right, hp: 0 }])["plank"]).toBe(0);
   });
 
   it("keeps what stands over a head by the head: lower over whoever is lower", () => {
