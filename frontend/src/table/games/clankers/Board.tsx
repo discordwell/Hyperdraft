@@ -224,7 +224,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
         style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s, backgroundImage: `url(${hallOf(hall.phone, shops[who], who)})` }} />
       <div className="clk-side" ref={bind(`zone:${who}.robots`)}>
         <Programs who={who} board={board} hall={hall} taken={load?.runs ? load.id : undefined} />
-        {board[who].machines.map((id, i) => <MachineAt key={id} id={id} i={i} who={who} board={board} hall={hall} />)}
+        {board[who].machines.map((id, i) => <MachineAt key={id} id={id} i={i} who={who} board={board} hall={hall} next={seen.water.get(id)} />)}
         <Core who={who} board={now} struck={struck} hall={hall} next={seen.shop[who]} open={seen.if[who]} at={cores[who]} />
       </div>
       {(who === 'you' ? you : foe).map(({ id, ghost }) => {

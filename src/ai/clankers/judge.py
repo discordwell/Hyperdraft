@@ -157,9 +157,11 @@ class Judge:
     def machine_worth(self, s: C.State, i: int, m: C.Piece) -> float:
         """What a machine of seat ``i`` is worth against what stands across from it; one that runs dry, by what is left in it."""
         n = self.on[m.card.name] + self.on_against[m.card.name, s.seats[1 - i].core.ai]
-        if "guards" in m.card.on:  # a hit on whoever attacks is worth something against robots that lose a layer by it
+        if "wets" in m.card.on:
+            n += self.guards * sum(1 for r in s.seats[1 - i].floor if (r.parts[-1] if r.parts else r).body <= m.card.on["wets"])
+        elif "guards" in m.card.on:  # a hit on whoever attacks is worth something against robots that lose a layer by it
             n += self.guards * sum(1 for r in s.seats[1 - i].floor if (r.parts[-1] if r.parts else r).body <= m.card.on["guards"])
-            if "water" in m.card.on:
+            if "water" in m.card.on and "refills" not in m.card.on:
                 n *= C.water(m) / m.card.on["water"]
         elif "cap" in m.card.on:  # and a cap on every hit, against a tall one
             n += self.cap * max([0, *(p - m.card.on["cap"] for p in C.powers(s, 1 - i))])

@@ -733,6 +733,13 @@ def resolve_fight(s: State) -> None:
         for c in cards:
             if "through" in c.on:
                 c.on["through"](s, a, r, None, n=left)
+    for m in s.seats[d].machines:
+        if "wets" in m.card.on:
+            for r, _, _ in went:
+                if r.body > 0:
+                    strike(s, a, r, m.card.on["wets"])
+                    if s.log:
+                        s.log[-1]["machine"] = m.id
     s.sent, s.blocks, s.fought, s.phase = [], {}, True, "main"
     settle(s)
     for r, b, *_ in pairs:
@@ -755,10 +762,12 @@ def _guard(s: State, m: Piece) -> None:
         if r.body > 0 and water(m) > 0:
             m.dmg += 1
             strike(s, a, r, m.card.on["guards"])
-    if water(m) <= 0:
-        s.seats[d].machines.remove(m)
-        note(s, "dry", machine=m.id)
+            if s.log:
+                s.log[-1]["machine"] = m.id
     settle(s)
+    if water(m) <= 0 and "refills" not in m.card.on:
+        s.seats[d].machines.remove(m)
+        note(s, "dry", machine=m.id, seat=SEATS[d])
 
 
 def _set_out(s: State) -> None:
@@ -920,6 +929,8 @@ def start_turn(s: State) -> None:
             p.used = False
     for m in seat.machines:
         m.used = False
+        if "refills" in m.card.on:
+            m.dmg = 0
     seat.compute = compute_on(s.turn) + seat.bonus
     seat.bonus = seat.programs = seat.built = seat.welded = 0
     note(s, "turn", seat=SEATS[i], turn=s.turn)

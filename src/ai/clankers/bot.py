@@ -77,7 +77,7 @@ class Lanes:
         self.blockers = [b.id for b in s.seats[d].floor if C.can_block(s, d, b, b)]
         self.life = s.seats[d].life
         self.like = {r.id: _like(r) for _, r in C.robots(s)}
-        self.guards = [] if out else [m for m in s.seats[d].machines if "guards" in m.card.on]
+        self.guards = [] if out else [m for m in s.seats[d].machines if "guards" in m.card.on and C.water(m) > 0]
         #: so many attackers are hit on their way, the first ones sent; ``dry``: how the others fare
         self.wet = max([C.water(m) for m in self.guards], default=0)
         self.table = self._table(s, out)
@@ -86,7 +86,7 @@ class Lanes:
             bare = C.clone(s)
             bare.seats[d].machines = [m for m in bare.seats[d].machines if "guards" not in m.card.on]
             self.dry = self._table(bare, out)
-        self.spent = float(sum([judge.machine_worth(s, d, m) / C.water(m) for m in self.guards if "water" in m.card.on]))
+        self.spent = float(sum([judge.machine_worth(s, d, m) / C.water(m) for m in self.guards if "water" in m.card.on and "refills" not in m.card.on]))
 
     def _table(self, s: C.State, out: bool) -> dict[str, dict[Optional[str], tuple[float, int]]]:
         d, base = self.d, self._robots(s)

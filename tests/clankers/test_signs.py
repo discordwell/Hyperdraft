@@ -24,8 +24,8 @@ def drawn(where: str) -> set[str]:
     return set(re.findall(r"^  (\w+): [<(]", table, re.M))
 
 
-def test_every_part_and_chassis_that_does_something_has_one_sign():
-    does = {name for name, c in C.catalog().items() if c.kind in (C.CHASSIS, *C.PARTS) and C.says(c)}
+def test_every_part_and_chassis_that_does_something_and_every_machine_that_runs_dry_has_one_sign():
+    does = {name for name, c in C.catalog().items() if c.kind in (C.CHASSIS, *C.PARTS) and C.says(c) or "water" in c.on}
     assert set(SIGNS) == does and len(SIGNS) == sum(map(len, DOES.values()))
 
 

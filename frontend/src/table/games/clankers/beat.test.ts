@@ -47,10 +47,11 @@ it('a hit that takes a part off is one moment, thrown by the AI whose program it
   expect(beat({ what: 'workshop', side: 'foe', amount: 2, cause: 'overtime' }, was, step)!.thrown).toBeUndefined();
 });
 
-it('what hits those who set out comes from the sprinkler of who is attacked', () => {
-  const was = { cards: { r: { name: 'Walker', power: 5, body: 9, parts: [] }, w: { name: 'Workshop Sprinkler', art: 'card/workshop_sprinkler.png' } }, you: { core: 'a', robots: ['r'], machines: [], workshop: 9 }, foe: { core: 'b', robots: [], machines: ['w'], workshop: 9 }, yard: [] } as unknown as Clankers;
-  const beats = [{ what: 'attack', robots: ['r'] }, { what: 'hit', robot: 'r', amount: 1 }], step = { board: was, beats, source: null, by: 'you' } as unknown as Step<Clankers>;
-  expect(beat(beats[1], was, step)).toMatchObject({ hit: 1, thrown: 'w' });
+it('what hits those who set out comes from the sprinkler of who is attacked, which goes once it is empty', () => {
+  const was = { cards: { r: { name: 'Walker', power: 5, body: 9, parts: [] }, w: { name: 'Workshop Sprinkler', art: 'card/workshop_sprinkler.png', water: 1 } }, you: { core: 'a', robots: ['r'], machines: [], workshop: 9 }, foe: { core: 'b', robots: [], machines: ['w'], workshop: 9 }, yard: [] } as unknown as Clankers;
+  const beats = [{ what: 'attack', robots: ['r'] }, { what: 'hit', robot: 'r', amount: 1, machine: 'w' }, { what: 'dry', side: 'foe', machine: 'w' }], step = { board: was, beats, source: null, by: 'you' } as unknown as Step<Clankers>;
+  expect(beat(beats[1], was, step)).toMatchObject({ hit: 1, thrown: 'w', set: { 'w.water': 0 } });
+  expect(beat(beats[2], was, step)).toMatchObject({ dry: 'w', set: { 'foe.machines': [] }, says: 'Workshop Sprinkler is empty' });
 });
 
 // Ten that got through struck ten times alike, half a second apart, and went on when the workshop was down (the critic, 2026-12-23).
@@ -121,7 +122,7 @@ const parade = (workshop: number, more: Record<string, unknown>[] = []) => {
   const ids = Array.from({ length: 9 }, (_, i) => `r${i}`), cards = Object.fromEntries([...ids.map((id) => [id, { name: 'Tinkerling', art: '/x/tinkerling.png', power: 1, body: 1, parts: [] }]), ['j', { name: 'Joyful Walker', power: 3, body: 4, parts: [] }], ['w', { name: 'Workshop Sprinkler', art: 'card/workshop_sprinkler.png' }], ['x', { name: 'Buzzer', power: 2, body: 2, parts: [] }]]);
   const was = { cards, you: { core: 'a', robots: [...ids, 'j', 'x'], machines: [], workshop: 9 }, foe: { core: 'b', robots: [], machines: ['w'], workshop }, yard: [] } as unknown as Clankers;
   const then = { ...was, you: { ...was.you, robots: ['j', 'x'] }, foe: { ...was.foe, workshop: Math.max(0, workshop - 9) } } as unknown as Clankers;
-  const beats = [{ what: 'attack', robots: ids }, ...ids.map((robot) => ({ what: 'hit', robot, amount: 1 })), ...more, ...ids.map((robot) => ({ what: 'breaks', robot })), ...ids.map((id) => ({ what: 'workshop', side: 'foe', amount: 1, cause: 'Joyful Walker', answers: id }))];
+  const beats = [{ what: 'attack', robots: ids }, ...ids.map((robot) => ({ what: 'hit', robot, amount: 1, machine: 'w' })), ...more, ...ids.map((robot) => ({ what: 'breaks', robot })), ...ids.map((id) => ({ what: 'workshop', side: 'foe', amount: 1, cause: 'Joyful Walker', answers: id }))];
   const steps = [{ n: 0, by: null, kind: 'start', source: null, targets: [], beats: [], placement: null, undoes: null, board: was }, { n: 1, by: 'you', kind: 'fight', source: null, targets: [], beats, placement: null, undoes: null, board: then }] as unknown as Step<Clankers>[];
   const told = tellingOf(steps, 1, { beat }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
   return { told, blows: told.inside.map(({ beat: b }) => b as Beat & Blow), left: told.inside.map(({ board: b }) => b.foe.workshop), ms: told.beats.map((b) => b * 1300) };
