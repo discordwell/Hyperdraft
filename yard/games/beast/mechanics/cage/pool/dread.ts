@@ -29,7 +29,7 @@ export const DREAD_KINDS = {
   // 2026-12-24: the harder it is about to hit, the more it is frightened, so the worst thing of the room is the one to aim
   // it at, on the turn it hits. It read the Chills on its thing, as Something Under the Bed does. Quiet, so on a thing that
   // only winds up it does nothing, and its number says so.
-  boo: { name: "Boo!", group: "dread", route: "dread", role: "reader", aimed: true, rarity: "uncommon", base: face(0, c("scareByBlow", 1)), upgraded: face(0, c("scareByBlow", 2)) },
+  boo: { name: "Boo!", group: "dread", route: "dread", role: "reader", aimed: true, rarity: "common", base: face(0, c("scareByBlow", 1)), upgraded: face(0, c("scareByBlow", 2)) },
   // Fright now into Fright every turn: the bridge from any deck that frightens (F2: a reader with its floor first).
   ghost_story: { name: "Ghost Story", group: "dread", route: "dread", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("creepLoose", 1), c("creepByFright", 50)), upgraded: face(0, c("creepLoose", 2), c("creepByFright", 75)) },
   // 2026-12-24: it gave a thing Creeped Out 3 [5] and made it Jumpy. The other side of Cardboard Box: a hand kept to one thing

@@ -45,7 +45,7 @@ export const VOLUME_KINDS = {
   stage_dive: { name: "Stage Dive", group: "volume", route: "volume", role: "maker", aimed: true, rarity: "common", base: face(0, c("scare", 18), c("stopAtNerve"), c("catcher", 5)), upgraded: face(0, c("scare", 26), c("stopAtNerve"), c("catcher", 5)) },
   // The bridge into the Dread (draft-2 342): a share of the turn's Loud, more at its better face, as Creeped Out on what is
   // loose (TT: the rule computes exactly the share it says), with a floor in its own coin (the fixer's F2).
-  ringing_ears: { name: "Ringing Ears", group: "volume", route: "volume", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("creepLoose", 1), c("creepLooseByNoise", 33)), upgraded: face(0, c("creepLoose", 2), c("creepLooseByNoise", 50)) },
+  ringing_ears: { name: "Ringing Ears", group: "volume", route: "volume", role: "reader", aimed: false, rarity: "common", base: face(0, c("creepLoose", 1), c("creepLooseByNoise", 33)), upgraded: face(0, c("creepLoose", 2), c("creepLooseByNoise", 50)) },
   // The route's bars (draft-1 147; it takes draft-2's Speaker Tower): every big card puts up bars of its Loud for the rest
   // of the fight, a reader with a floor of bars (the fixer's F2); copies add their share (the fixer's F4). Its rule leads
   // its face, as every power's does (words.ts): led by its floor it opened "Put up 4 bars." as Put Up Bars and Steel Bars

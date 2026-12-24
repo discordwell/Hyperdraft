@@ -24,7 +24,7 @@ export const BUILD_KINDS = {
   rattle: { name: "Rattle the Bars", ...route, role: "converter", aimed: false, rarity: "uncommon", base: face(0, c("rattle", 50)), upgraded: face(0, c("rattle", up(50))) },
   // 2026-12-22: it took down half the bars for as much Block, so what guarded him let the cage burst: never taken in 92
   // offers. The bars stay up, and every bar is Block too.
-  behind: { name: "Behind the Bars", ...route, role: "reader", aimed: false, rarity: "uncommon", base: face(0, block(4), c("blockByBars", 2)), upgraded: face(0, block(4), c("blockByBars", 1)) },
+  behind: { name: "Behind the Bars", ...route, role: "reader", aimed: false, rarity: "common", base: face(0, block(4), c("blockByBars", 2)), upgraded: face(0, block(4), c("blockByBars", 1)) },
   // 2026-12-22 (the cards round): two small doors beat one big one. It read the bars, which every door takes, so it drew
   // one card and no more. Its bars are for its own cards, so nothing doubles them. The
   // coordinator, 2026-12-22, of its better face, in these words: "Put up 5 bars for each card you have drawn this turn

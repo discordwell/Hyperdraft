@@ -23,7 +23,7 @@ export const GIVEAWAY_KINDS = {
   gift_card: { name: "Gift Card", group: "giveaway", route: "giveaway", role: "maker", aimed: false, usedUp: true, rarity: "common", base: face(0, c("draw", 1), block(6)), upgraded: face(0, c("draw", 1), block(6), c("blockByUsed", 2)) },
   // 2026-12-24: the deck is his to thin in the fight, and the name he has most of is the one he may miss most. It was two more cards given away.
   clear_shelves: { name: "Clear the Shelves", group: "giveaway", route: "giveaway", role: "maker", aimed: false, rarity: "uncommon", base: face(0, c("clearName", 4)), upgraded: face(0, c("clearName", 6)) },
-  bars_house: { name: "Bars on the House", group: "giveaway", route: "giveaway", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByUsed", 3)), upgraded: face(0, c("bars", 6), c("barsByUsed", 5)) },
+  bars_house: { name: "Bars on the House", group: "giveaway", route: "giveaway", role: "reader", aimed: false, rarity: "common", base: face(0, c("bars", 6), c("barsByUsed", 3)), upgraded: face(0, c("bars", 6), c("barsByUsed", 5)) },
   // Used up once a fight (the fixer's F1): a returning copy would give the deck away by its third cycle.
   warehouse: { name: "Empty the Warehouse", group: "giveaway", route: "giveaway", role: "converter", aimed: false, usedUp: true, rarity: "rare", base: face(3, c("giveAll"), c("scareLooseByUsed", 5)), upgraded: face(3, c("giveAll"), c("scareLooseByUsed", 6)) },
   // A power (used up, down for the fight; copies add, F4), with its floor (F2). A3 r1 (P-giveaway): its rule leads its
