@@ -82,7 +82,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("fling", flies, "Caught, it can be thrown at another ship.");
   // And what can be done about it, in the same line (asked for so by the lead, 2026-12-22): it waits for a turn on which that is so.
   const change = f.arms.filter((a) => a.on !== null && !a.acted).sort((a, b) => b.grip - a.grip).find((a) => rules.changes(f, a));
-  say("full", f.turn > 1 && f.arms.length > 0 && f.arms.every((a) => a.on !== null && !a.acted) && (change !== undefined || known("holds")) ? END : undefined, `Every hand is holding. They work again as the turn ends, and each is 1 weaker after.${known("holds") ? "" : " To hold something else, pull a hand to it."}`);
+  say("full", f.turn > 1 && f.arms.length > 0 && f.arms.every((a) => a.on !== null && !a.acted) && (change !== undefined || known("holds")) ? END : undefined, `Every hand is holding. They work again as the turn ends, and each is 1 weaker after.${known("holds") ? "" : " To hold something else, pull a hand there by its arm."}`);
   // Only while the long ship is there at the end of the turn too: without it no window fires.
   say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x) && !rules.caught(f, x)) : undefined, "It strikes from the open shutter.");
   // What a container on her back is good for was said only once a hand had taken one. It is said where a shot comes.

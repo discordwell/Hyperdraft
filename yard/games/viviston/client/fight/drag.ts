@@ -9,13 +9,20 @@ import { foeOf, goesIn, handOf, handsOn, holds, isWound, stowedIn, thingOf } fro
 
 /** `id`: what moves with the pointer. `hand`: the hand that comes along, or is pulled itself. `load`: what that hand holds, if it can be moved at all. */
 export type Taken = { readonly id: string; readonly hand: string | null; readonly load: string | null; readonly moves: readonly Move[] };
-/** What is taken up by a press on this, and all that can be done with it. */
-export function taken(f: Fight, all: readonly Move[], id: string): Taken {
+/** What only a hand does. A ship or a thing that is pulled itself never sends the hand on it to another ship: whoever pulls at a ship means to throw it (reported 2026-12-24: caught in the same turn and brought to a ship on its tether, it sent its hand to the tether). */
+const HANDS: ReadonlySet<string> = new Set(["grab", "move", "strike", "sit"]);
+export function itsOwn(f: Fight, id: string, m: Move): boolean {
+  if (handOf(f, id) !== undefined || isWound(id) || !(HANDS.has(m.verb) || (m.verb === "pass" && handOf(f, m.who) !== undefined))) return true;
+  // Her hand still goes from a ship to what is no ship.
+  return m.verb !== "strike" && thingOf(f, id) === undefined && foeOf(f, m.to) === undefined;
+}
+/** What is taken up by a press on this, and all that can be done with it. `keyed`: by the key of a hand. No key takes up a ship, so there the hand can throw it as well. */
+export function taken(f: Fight, all: readonly Move[], id: string, keyed = false): Taken {
   const pressed = handOf(f, id), by = pressed ?? (handsOn(f, id).length === 1 ? handsOn(f, id)[0] : undefined);
   const load = pressed === undefined ? [id] : [pressed.on, ...(pressed.also ?? [])].flatMap((x) => (x == null ? [] : [x]));
   // Of a hand that is held only itself is handed on: what it does, it does when it is pulled at itself.
-  // The ship it holds stays too: what is pulled is what comes, the hand alone or, pulled at itself, the ship (asked for so, 2026-12-24). Brought to another ship it throws there what it has caught, for it cannot go over with that in its grip.
-  const theirs = load.flatMap((x) => all.filter((m) => m.who === x && (m.verb === "pass" ? by === undefined || m.key.endsWith(`:${by.id}`) : pressed === undefined || thingOf(f, x) !== undefined || m.verb === "throw")));
+  // The ship it holds stays too: what is pulled is what comes, the hand alone or, pulled at itself, the ship (asked for so, 2026-12-24). So the hand takes hold of another ship, and only the ship is thrown at it (reported 2026-12-24: pulled to another ship, the hand threw).
+  const theirs = load.flatMap((x) => all.filter((m) => m.who === x && (m.verb === "pass" ? by === undefined || m.key.endsWith(`:${by.id}`) : pressed === undefined || thingOf(f, x) !== undefined || (m.verb === "throw" && (keyed || foeOf(f, x) === undefined)))));
   // What can go nowhere itself, a wound or a ship that is not caught, is pulled for the hand on it. A ship brought to a ship is meant to be thrown, and is told why not.
   const itself = pressed === undefined && theirs.some((m) => m.verb === "put" || m.verb === "throw");
   const own = by === undefined ? [] : all.filter((m) => m.who === by.id && (pressed !== undefined || m.verb === "drop" || m.verb === "use" || (m.verb === "move" && !itself && thingOf(f, id) === undefined && (isWound(id) || foeOf(f, m.to) === undefined))));

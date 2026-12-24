@@ -1788,9 +1788,9 @@ export class Fight implements C {
     f.release(f.hand(a.id) as Arm, heldBy(a), "drop");
     return f;
   }
-  /** Whether a hand can let go of all it holds and take hold of this, as its one act. What it can throw there it throws, and what it can hold beside the rest it takes as well. */
+  /** Whether a hand can let go of all it holds and take hold of this, as its one act. A thing that it can throw there it throws, and what it can hold beside the rest it takes as well. A ship it can throw it can also leave: the page tells the two apart by what is pulled, the hand or the ship (reported 2026-12-24: a hand on a caught ship could go to no other, for it threw). */
   private canMove(a: Arm, id: string, then?: Fight): boolean {
-    if (!this.ready(a) || !this.canDrop(a) || holds(a, id) || this.canHold(a, id) || heldBy(a).some((x) => this.can(`throw:${x}:${id}`))) return false;
+    if (!this.ready(a) || !this.canDrop(a) || holds(a, id) || this.canHold(a, id) || heldBy(a).some((x) => this.foe(x) === undefined && this.can(`throw:${x}:${id}`))) return false;
     const f = then ?? this.opened(a);
     const b = f.hand(a.id);
     return b !== undefined && f.s.over === null && f.canHold(b, id);

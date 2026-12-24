@@ -188,7 +188,7 @@ test("a turn that begins with a caught ship or with full hands says what they ar
   const alone = tamed({ hand: ["palm:5"], foes: [{ kind: "picket", caught: true }], on: { a0: "f1" }, turn: 2 }) as unknown as Fight;
   expect(line(alone, rules, null)?.what).not.toBe("fling");
   learnt("fling");
-  expect(line(f, rules, null)).toEqual({ what: "full", at: "end", text: "Every hand is holding. They work again as the turn ends, and each is 1 weaker after. To hold something else, pull a hand to it." });
+  expect(line(f, rules, null)).toEqual({ what: "full", at: "end", text: "Every hand is holding. They work again as the turn ends, and each is 1 weaker after. To hold something else, pull a hand there by its arm." });
   // And one can.
   expect(keys(K, s)).toContain("move:a1:f1");
   // They do what it says: both ships lose hull, and each hand that still holds has 1 less.
@@ -363,7 +363,7 @@ test("a hand pulled off a ship comes alone, and it is the hand that is spoken of
   expect(taken(f, moves(s), "f1").id).toBe("f1");
   const caught = tamed({ hand: ["palm:9", "palm:3"], foes: [{ kind: "picket", caught: true }, { kind: "picket" }], on: { a0: "f1" }, turn: 2 });
   const verbs = (id: string): ReadonlySet<string> => new Set(taken(caught as unknown as Fight, moves(caught), id).moves.map((m) => m.verb));
-  expect(taken(caught as unknown as Fight, moves(caught), "a0")).toMatchObject({ id: "a0", hand: "a0", load: "f1" }); expect([...verbs("a0")].sort()).toEqual(["drop", "pass", "throw"]);
+  expect(taken(caught as unknown as Fight, moves(caught), "a0")).toMatchObject({ id: "a0", hand: "a0", load: "f1" }); expect([...verbs("a0")].sort()).toEqual(["drop", "move", "pass"]);
   expect(taken(caught as unknown as Fight, moves(caught), "f1").id).toBe("f1"); for (const verb of ["throw", "put"]) expect(verbs("f1")).toContain(verb);
 });
 
