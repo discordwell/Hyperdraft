@@ -100,7 +100,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
         {/* The piece its case would give today (rule 190; Her Mark 4c, K4): gone the day the kit would not take it. */}
         {l.find !== undefined && <PieceMark piece={l.find} size={16} act={props.act} focusable={false} data={{ "pin-find": l.find.kind }} />}
         {l.goesCold.cold === "sours" && <Fact sym="sour" tone="spot" size={14} focusable={false} tip={{ title: "Goes sour", line: daysOf(l, props.day).after }} />}
-        {l.goesCold.cold === "consequence" && <Fact sym="consequence" tone="hot" size={14} focusable={false} tip={{ title: "If it goes cold", line: l.goesCold.says }} />}
+        {l.goesCold.cold === "consequence" && <Fact sym="consequence" size={14} focusable={false} tip={{ title: "If it goes cold", line: l.goesCold.says }} />}
       </span>
       {job !== null && <PinJob job={job} />}
     </span>

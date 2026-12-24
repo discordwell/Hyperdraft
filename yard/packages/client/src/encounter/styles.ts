@@ -375,6 +375,8 @@ button.pennant:disabled .pennant-label { text-shadow: none; }
 button.pennant .pennant-label[data-long="true"] {
   white-space: normal; text-wrap: balance; text-align: center; line-height: 0.95;
 }
+/* A phone's cloth is as wide as END TURN: CLOSE THE CASE on it hung over both its ends (2026-12-24, a first player). */
+[data-form="phone"] button.pennant .pennant-label[data-long="mid"] { font-size: 0.8em; letter-spacing: 0; }
 [data-form="phone"] button.pennant .pennant-label[data-long="true"] { font-size: 0.68em; margin: 0 -12px; }
 button.pennant .pennant-ring { fill: none; stroke: none; stroke-width: 3; stroke-linejoin: round; }
 button.pennant:hover:not(:disabled) .pennant-ring { stroke: var(--spot); }

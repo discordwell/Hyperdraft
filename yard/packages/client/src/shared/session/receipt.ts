@@ -131,7 +131,6 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   const flags = new Set<FlagId>();
   for (const x of walk(events)) if (!("block" in x) && x.e === "flag") flags.add(x.flag);
   if (opt !== null && opt.filled) for (const p of opt.rewardParts) if (p.part === "flag") flags.add(p.flag);
-  const was = before.run.deck.find((c) => c.uid === better);
-  const now = after.run.deck.find((c) => c.uid === better);
+  const [was, now] = better === null ? [] : [before, after].map((o) => o.run.deck.find((c) => c.uid === better));
   return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }), ...(after.run.byFists === undefined || after.run.byFists === before.run.byFists ? {} : { grudges: after.run.byFists }), ...(was === undefined || now === undefined ? {} : { bettered: { was, now } }) };
 }

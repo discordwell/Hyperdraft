@@ -284,9 +284,10 @@ export const ENEMY_AHEAD = 0.3;
  * An enemy's head as shares of its drawn height, with room to spare: how far it reaches ahead of its feet (every enemy
  * faces left, toward the detective), how far behind, and how deep it stands from the top. Measured 2026-12-03 on style
  * B's finals, the idle's top 15%: Big Sal 0.078 ahead and 0.105 behind, the Peacoat 0.059 and 0.126, the Butler 0.033
- * and 0.09, a Goon 0.062 and 0.127.
+ * and 0.09, a Goon 0.062 and 0.127; and 2026-12-24 the strongman at the bell, chin up, 0.12 ahead (a first player on a
+ * phone: his fist lay on his face).
  */
-export const HEAD = { ahead: 0.09, behind: 0.14, deep: 0.15 } as const;
+export const HEAD = { ahead: 0.13, behind: 0.14, deep: 0.15 } as const;
 
 /** In a fight with a big enemy every figure is drawn at most this much of the ruling's height (an eighth shorter). */
 export const BIG_SHRINK = 0.875;
