@@ -197,15 +197,16 @@ const fightLines: OwnEntries["fightLines"] = (id) => {
 
 const WRECK_PAYS = wreck.answers.flatMap((a) => a.does).find((d) => d.do === "gold")!.n;
 const [least, dear] = [eco.gold.normal, eco.gold.elite].map(range);
-const stop = (id: string, word: string, name: string, line: string, glyph: string): StopEntry => ({ id, word, name, line, pic: `glyph:${glyph}` });
+/** What a stop pays, heals and asks, under what events.ts says of it. */
+const stop = (id: string, name: string, ...text: readonly string[]): StopEntry => ({ id, name, line: "", text });
 const stops: readonly StopEntry[] = [
-  stop("fight", "fight", "Fight", `It pays ${least} ${MONEY} and one of ${eco.offerSize} cards.`, "fights"),
-  stop("hard", "hard-fight", "Hard fight", `A stronger foe. It pays ${dear} ${MONEY}, a better choice of cards, and one of ${eco.eliteRelicOffer} relics.`, "elite"),
-  stop("dark", "dark-water", "Dark water", "A choice, or foes that lie in wait and pay more. A lit lantern shows which before you sail there.", "unknown"),
-  stop("cove", "cove", "Cove", `Rest and heal ${percent(eco.restHeal)} of your health, or upgrade a card. A warm bed heals you as well, for ${BED.asks} ${MONEY} for each ${BED.for} health. There is one before every beacon.`, "rest"),
-  stop("shop", "shop", "Shop", `It sells ${eco.fence.cards} cards and ${eco.fence.relics} relics, and takes a card out of your deck for ${buttons(eco.removal.base)} the first time. It buys the lights in your lantern, too, for ${SALE.each} each.`, "gold"),
-  stop("wreck", "wreck", "Wreck", `No fight. Take one of two relics, or ${WRECK_PAYS} ${MONEY}.`, "relic"),
-  stop("beacon", "beacon", "Beacon", `The end of the act, and its boss. It pays ${range(eco.gold.boss)} ${MONEY}, a rare card, and one of three relics that only bosses leave.`, "last"),
+  stop("fight", "Fight", `It pays ${least} ${MONEY} and one of ${eco.offerSize} cards.`),
+  stop("hard", "Hard fight", `It pays ${dear} ${MONEY}, a better choice of cards, and one of ${eco.eliteRelicOffer} relics.`),
+  stop("dark", "Dark water", "It is a choice, or foes that lie in wait and pay more than a fight does."),
+  stop("cove", "Cove", `Resting heals ${percent(eco.restHeal)} of your health. A warm bed heals you as well, for ${BED.asks} ${MONEY} for each ${BED.for} health.`, "There is a cove before every beacon."),
+  stop("shop", "Shop", `It sells ${eco.fence.cards} cards and ${eco.fence.relics} relics, and takes a card out of your deck for ${buttons(eco.removal.base)} the first time. It buys the lights in your lantern, too, for ${SALE.each} each.`),
+  stop("wreck", "Wreck", `You choose one of two relics, or ${WRECK_PAYS} ${MONEY}.`),
+  stop("beacon", "Beacon", `Its boss pays ${range(eco.gold.boss)} ${MONEY}, a rare card, and one of three relics that only bosses leave.`),
 ];
 
 // ---- the signs ------------------------------------------------------------------------------------------------------

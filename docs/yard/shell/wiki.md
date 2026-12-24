@@ -23,6 +23,8 @@ device's mark, SKIP and Settings' row. They are kept apart, for the kit to make 
 
 - `lesson` (`src/lesson/`): the kit's. Positions of the fight with only the step's orders open, and a heading, a sentence
   and Next in the run bar's place. `harness/ground/client/lesson.ts` is one of three steps.
+  An order that ends the fight ends the step: the page keeps the last board, one that won it went well, and one that lost the
+  run says `wrong` and offers Again. A game that says more of its end has `at` give a position for the page after the fight.
 - `coached` (`src/wiki/Coached.tsx`): steps on one fight that goes on from step to step, each done by doing it, with an end
   of its own. The Beast's: `games/beast/client/lesson.ts`.
 - `boards`: small boards, one for each step.
