@@ -2307,8 +2307,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const key = t.stand === "loose" ? (aimKeys.find((k) => k.target === t.uid)?.key ?? null) : null;
         // Its moves in order follow where it stands (G2: every enemy's hover shows its pattern), and its traits, as far as
         // ten lines hold (table.tsx `hoverSays`).
-        const also = key === null ? (lifted === null ? "" : staysOutOn(m, lifted, DROP.thing(t.uid)) ?? "") : aimSays(shownTurn, nowTurn?.previews[key] ?? null, t.uid, (c) => cardNamed(o, c)).line;
-        const line = hoverSays({ enemy: e.enemy as string, also, stands: figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), asks: asksOf(x) !== "", next: e, caught: t.stand === "cage" }, played);
+        // One the held card can't go to says why and nothing more: with its moves the words found no room beside a held card, and waited.
+        const why = key === null && lifted !== null ? staysOutOn(m, lifted, DROP.thing(t.uid)) : null;
+        const also = key === null ? "" : aimSays(shownTurn, nowTurn?.previews[key] ?? null, t.uid, (c) => cardNamed(o, c)).line;
+        const line = why ?? hoverSays({ enemy: e.enemy as string, also, stands: figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), asks: asksOf(x) !== "", next: e, caught: t.stand === "cage" }, played);
         return <FigureTip key={`tip-${t.uid}`} box={body.get(t.figure) ?? figureBox(s, enemyOf(t.uid), played)} held={lifted !== null} id={t.figure} {...pageOf(e.enemy as string)} actionKey={key} onOver={over(t.uid)} wrong={aims} caged={t.stand === "cage" && lifted === null} title={e.name} line={line} />;
       })}
       {comers.map((c) => {
