@@ -56,11 +56,12 @@ function Does(props: { readonly chip: IntentChip; readonly h: number }) {
 }
 
 /** A sign beside his blow that is about the blow: what it does besides, and what riding makes of it. */
-type Beside = { readonly glyph: string; readonly says: string; readonly tip: string; /** Nothing of it is lost by this end, or it isn't so yet. */ readonly pale?: boolean; readonly would?: boolean };
+type Beside = { readonly glyph: string; /** It takes of hers: a minus before it, as before what a card takes. */ readonly less?: boolean; readonly says: string; readonly tip: string; /** Nothing of it is lost by this end, or it isn't so yet. */ readonly pale?: boolean; readonly would?: boolean };
 function With(props: Beside & { readonly h: number }) {
   const title = useGlyphTitle(props.glyph), tip = useOwn({ title, line: props.tip });
   return (
     <Deed h={props.h} attrs={{ ...tip, "data-blow-does": props.glyph, "data-blow-does-n": props.says, role: "img", "aria-label": `${title}. ${props.tip}` }} style={{ opacity: props.pale === true ? PALE : undefined }}>
+      {props.less === true && "\u2212"}
       <DeedSign name={props.glyph} />
       {props.says !== "" && <span style={props.would === true ? WOULD_LINE : undefined}>{props.says}</span>}
     </Deed>
@@ -101,7 +102,7 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
   // Whose turn is the next doesn't hit her yet: what he will hit her for stands beside that, so that she knows it before she rides.
   const next: Beside[] = i.unread || blow !== undefined || spares === undefined || turnsOff(spares) > 1 || hit?.later !== true ? [] : [{ glyph: "grows", says: String(hits.reduce((n, c) => n + (c.n ?? 0) * c.times, 0)), tip: hit.tip }];
   const about: Beside[] = blow === undefined || i.unread ? next : [
-    ...(hit?.glyph === "hit_coin" ? [{ glyph: "coin_less", says: "", tip: hit.tip }] : []),
+    ...(hit?.glyph === "hit_coin" ? [{ glyph: "gold", less: true, says: "", tip: hit.tip }] : []),
     ...(penance === undefined ? [] : [{ glyph: "trick", says: "", tip: penance.tip }]),
     // Nothing in her line, and the Mummer has nothing to double yet.
     ...(hit?.glyph === "cue" && hit.later === true && ride === undefined ? [{ glyph: "ride", says: "×2", tip: hit.tip, pale: true }] : []),
@@ -124,7 +125,7 @@ const between = (h: number): number => (h > 50 ? 8 : 5);
 export function overWide(i: Intent | null, over: Over | undefined, stops: boolean, h: number, deed: number): number {
   if (i === null) return 0;
   const { spares, blow, about, does } = drawnOf(i, over, stops), n = blow?.n === 0 ? 1 : figureOf(blow?.n ?? null).length;
-  const signs = [...about.map((b) => deedWide(deed, 1, b.says.length)), ...does.map((c) => deedWide(deed, IF_SHE_RIDES.has(c.glyph) ? 2 : 1, said(c).length))];
+  const signs = [...about.map((b) => deedWide(deed, 1, b.says.length + (b.less === true ? 1 : 0))), ...does.map((c) => deedWide(deed, IF_SHE_RIDES.has(c.glyph) ? 2 : 1, said(c).length))];
   const off = turnsOff(spares) > 1 ? TURNS_OFF.gap + deedWide(h * TURNS_OFF.of, 0, String(turnsOff(spares)).length) : 0;
   return (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + off + signs.reduce((w, x) => w + between(h) + x, 0);
 }

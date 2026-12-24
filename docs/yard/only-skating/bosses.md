@@ -149,7 +149,7 @@ of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack
   the Wagon, and it loses 40. She can't name the Wagon while a man stands before it, but a landing on the men goes on
   through them and into it, as every landing does.
 - **What she sees as she plays:** the men take her Block from left to right, and each one's sign turns from the 2 to a
-  small Wagon, a minus and 40 as soon as her Block covers him. The Wagon's bar shows what they are about to take off it.
+  small Wagon and −40 as soon as her Block covers him. The Wagon's bar shows what they are about to take off it.
 - **It grows:** as turn 1 ends the doors slam and plates come down over them: 270 Block, which stays. With each of its
   moves it calls the next men up, and one more than last time: 3, 4, 5, and then 5. The next men come up in front of it,
   never behind.
@@ -216,7 +216,7 @@ Counted before the guns, the same doors: careful on Hard 3, 20, 60 in 2.9 turns 
 57, 3.0 turns, 4.0; careful on Regular 8, 67, 25, 2.2 turns, 0.8; a newcomer 4.2 turns, 10.2, and it ended 6 of 60 where the
 old one ended 46 of 220. It is the shortest of the bosses, and three turns is what a first act's last fight has here.
 
-Where the page led away from the plan: what a man will do is on him as a sign (the Wagon, a minus and the 40), and Ride On says how many
+Where the page led away from the plan: what a man will do is on him as a sign (the Wagon and −40), and Ride On says how many
 plates that makes before she takes it, so the Wagon's own bar doesn't show it as well. One number, in one place, is enough.
 Every LAND says the same of the men it leaves standing, because that is the choice each turn: three felled, or three plates.
 When the plates are what brings it down, both say **Down it goes**.
