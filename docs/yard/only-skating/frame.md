@@ -132,7 +132,7 @@ side, the switches in one row, the keys along its foot.
 
 **What it is.** A trick is a sticker, cut out round its picture: bone edge, picture, name on black, the rule on cream.
 
-- **The cut says the kind**: a dome is a spin, a slanted rail a grind, a halfpipe a flip, knuckles a hand trick, a plain
+- **The cut says the kind**: a dome is a spin, a slanted rail a grind, a round bite out of a corner a flip, knuckles a hand trick, a plain
   square has no kind. Mixing kinds is what a line lives from; now one sees it without reading.
 - **The dearer the trick, the taller its sticker**: 193, 204, 221, 238 px for a cost of 0, 1, 2, 3. So it is no row of equal boxes, and a 900
   stands out.
