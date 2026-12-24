@@ -22,6 +22,8 @@ export type FoePose = {
   readonly hit?: number;
   /** How far it is in flight into the cage, 0 to 1, for what it lets go of or holds on to (kit.ts `Mood`); below 0 for one of the men on his way out of one that burst. */
   readonly flees?: number;
+  /** How many steps of its own it has gone, for legs that walk: whole as they stand together (kit.ts `Mood`). */
+  readonly steps?: number;
   /** Which way it looks for somebody it cannot find, -1 to 1, from one side of the room to the other, for its head (kit.ts `Mood`). */
   readonly seeks?: number;
   /** How long it has been on its way in, in ms at Normal, for one that comes to its own place in the picture (Ruth to her desk; kit.ts `Mood`). */

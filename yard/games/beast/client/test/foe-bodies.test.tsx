@@ -29,8 +29,8 @@ describe("the kinds of body", () => {
   });
 });
 
-/** All of a pose but the arms of a body of many. */
-type Stood = Required<Omit<FoePose, "grasps">>;
+/** All of a pose but the arms of a body of many, and the steps of one who walks. */
+type Stood = Required<Omit<FoePose, "grasps" | "steps">>;
 
 describe("taking a blow", () => {
   const at = (k: BodyKind, ms: number, hard = 0.4): Stood => ({ attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0, hit: 0, flees: 0, seeks: 0, comes: 0, lays: 0, hatches: 0, throws: 0, ...flinchOf(k, ms, hard) });

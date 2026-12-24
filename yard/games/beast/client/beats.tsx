@@ -52,7 +52,7 @@ import { BOSS_FIRST, BOSS_SLAM, BREAKS_IN, CARD_HORN, CARD_SOUND, COMES_SOUND, E
 import { bodyKind, slamOf, type BodyKind, GOES_DOWN } from "./skin/foe-bodies.ts";
 import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
-import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, GRASPS, LEAPS, LEAPT_HOME, POUNCE, POUNCES, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, UNLOCKS, foeActOf, halvedWeight } from "./skin/foe-acts.ts";
+import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, GRASPS, LEAPS, LEAPT_HOME, POUNCE, POUNCES, POURS, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, SLAMS, UNLOCKS, foeActOf, halvedWeight } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS, WALKS_OFF } from "./room-door.ts";
 import { LAST_DOOR, offAir, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
@@ -1215,6 +1215,11 @@ function bares(uid: number, at: At): boolean {
   return at.level !== "off" && s?.def?.id === "beast_scp_2006" && s.def.pattern.actions.find((a) => a.id === s.move)?.name === "Drop the Sheet";
 }
 
+/** Who strikes him in a move of its own whatever its move is, there and home (2026-12-24; skin/foe-acts.ts). */
+const OWN_BLOWS: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.scp3125]: GRASPS, [BOSSES_LATER.enemies.doorman]: SLAMS, [RISEN.chains]: SLAMS, [BOSSES_LATER.enemies.unlocked]: POURS };
+/** The move a thing strikes him in, or null for a blow the stage walks it over with. */
+const ownBlow = (uid: number, at: At): string | null => (at.level === "off" ? null : hunts(uid, at) ? LEAPS : bares(uid, at) ? BARES : (OWN_BLOWS[(standing(uid, at)?.def?.id ?? "") as string] ?? null));
+
 /** SCP-939 back on its feet after the last of its leaps, heard as it is seen to land (2026-12-24); not once that blow has ended the run. */
 function leaptHome(cue: EventCue, at: At): readonly Beat[] {
   const uid = actsIn(cue, at), { list, i } = placeOf(cue);
@@ -1278,9 +1283,9 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
   }
   if (hits > 0) {
     // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
-    const swing = swingOf(uid, at), off = bares(uid, at), arms = at.level !== "off" && standing(uid, at)?.def?.id === BOSSES_LATER.enemies.scp3125;
+    const swing = swingOf(uid, at), off = bares(uid, at), own = ownBlow(uid, at);
     const most = Math.max(...evs.map((e) => (e.e === "hit" && e.attack && e.target.unit === "player" ? e.amount : 0)));
-    return [turn, ...(hunts(uid, at) || off || arms ? [{ beat: "pose", who, pose: arms ? GRASPS : off ? BARES : LEAPS, at: [HERO], as: "attack" } as const] : []), { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at), ...(off ? { raises: BARES_FOR } : {}) }, ...comesFor(uid, blowForce(most), at), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
+    return [turn, ...(own === null ? [] : [{ beat: "pose", who, pose: own, at: [HERO], as: "attack" } as const]), { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at), ...(off ? { raises: BARES_FOR } : {}) }, ...comesFor(uid, blowForce(most), at), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
   }
   if (hunts(uid, at)) return [turn, { beat: "pose", who, pose: SEARCHES, ms: SEARCHES_MS }, { beat: "sound", sound: "hunts.listens", instead: true }, hold(SEARCHES_MS * 0.7, at)];
   return evs.some((e) => isCage(e, "cut")) ? [turn, { beat: "pose", who, pose: "attack" }] : [turn];

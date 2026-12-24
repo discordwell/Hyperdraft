@@ -160,6 +160,8 @@ export type Mood = {
   readonly flees: number;
   /** How far an act of its own has it from its place, right and up, in its own heights: its legs go by it (drill.ts). */
   readonly across: number;
+  /** How many steps of its own it has gone, whole as its legs stand together, for the legs of one who walks (`strides`). */
+  readonly steps: number;
   /** Which way it looks for somebody it cannot find, -1 to 1, from one side of the room to the other. */
   readonly seeks: number;
   /** How far a blow has it as white as paper, 0 to 1, for a figure with a coat of its own (`gloss`). */
