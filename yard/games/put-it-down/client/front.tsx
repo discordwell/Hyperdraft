@@ -26,10 +26,10 @@ export type Item = Worded | Risen;
 
 /** What a key that sets something is called on the page, for the group it is one of. */
 export const idOf = (setting: string): string => `pid-set-${setting}`;
-/** A key that sends nothing to the run. `picked`: it lies down, chosen; absent for one that chooses nothing. */
-export const press = (p: Pick<Worded, "says" | "span" | "first"> & { readonly control: string; readonly tip: TipWords; readonly go: (e: MouseEvent) => void; readonly moveOn?: string; readonly picked?: boolean; readonly setting?: string }): Item => ({
-  id: p.control, says: <>{p.picked !== undefined && <span aria-hidden="true" className="pid-lamp" />}{p.says}</>, ...(p.span === undefined ? {} : { span: p.span }), ...(p.first === undefined ? {} : { first: p.first }),
-  button: (on, held) => <TipButton key={p.control} words={p.tip} data-control={p.control} data-move-on={p.moveOn} data-setting={p.setting} id={p.setting === undefined ? undefined : idOf(p.setting)} {...(p.picked === undefined ? {} : { role: "radio", "aria-checked": p.picked, "data-selected": p.picked ? "true" : undefined })} onClick={p.go} {...on}>{held}</TipButton>,
+/** A key that sends nothing to the run. `picked`: it lies down, chosen; absent for one that chooses nothing. `down`: it was pressed, and what it asked for is on its way. */
+export const press = (p: Pick<Worded, "says" | "span" | "first"> & { readonly control: string; readonly tip: TipWords; readonly go: (e: MouseEvent) => void; readonly moveOn?: string; readonly picked?: boolean; readonly down?: boolean; readonly setting?: string }): Item => ({
+  id: p.control, says: <>{(p.picked !== undefined || p.down === true) && <span aria-hidden="true" className="pid-lamp" />}{p.says}</>, ...(p.span === undefined ? {} : { span: p.span }), ...(p.first === undefined ? {} : { first: p.first }),
+  button: (on, held) => <TipButton key={p.control} words={p.tip} data-control={p.control} data-move-on={p.moveOn} data-setting={p.setting} data-goes={p.down === true ? "" : undefined} id={p.setting === undefined ? undefined : idOf(p.setting)} {...(p.picked === undefined ? {} : { role: "radio", "aria-checked": p.picked, "data-selected": p.picked ? "true" : undefined })} onClick={p.go} {...on}>{held}</TipButton>,
 });
 type Acts = { readonly at: string; /** What it does, for whoever points at it: its name and a sentence or two. */ readonly tells: TipWords; readonly why?: string | undefined; readonly control?: string; readonly moveOn?: string };
 function Act({ p, on, held }: { readonly p: Acts; readonly on: On; readonly held: ReactNode }) {
@@ -42,26 +42,27 @@ export const act = (p: Omit<Worded, "id" | "button"> & Acts): Item => ({ ...p, i
 const FACE = `linear-gradient(180deg, ${INK.bone} 0, ${INK.ivory} 14%, ${INK.ivory} 90%, ${INK.bone} 91%, #b9ac93 100%)`;
 const CSS = `
 .pid-white { position: absolute; bottom: 0; top: 0; border: none !important; border-radius: 0 0 9px 9px !important; margin: 0; padding: 0 4px !important; min-width: 0 !important; display: block; background: ${FACE} !important; box-shadow: inset -2px 0 0 #b9ac93, inset 2px 0 0 #fff6; color: ${INK.lacquer} !important; opacity: 1 !important; transition: transform 70ms ease-out, filter 90ms; }
-.pid-says { position: absolute; left: 4px; right: 4px; bottom: calc(var(--pid-lip) + 10px); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; text-wrap: balance; }
+.pid-says { position: absolute; left: 4px; right: 4px; bottom: calc(var(--pid-lip) + 10px); }
+.pid-fits { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; text-wrap: balance; }
 .pid-plain { display: flex !important; align-items: flex-end; justify-content: center; padding-bottom: calc(var(--pid-lip) + 12px) !important; }
 .pid-lip { position: absolute; left: 0; right: 0; bottom: 0; height: var(--pid-lip); display: flex; align-items: center; justify-content: center; }
 .pid-cost { position: absolute; top: 0; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; min-width: 54%; max-width: 78%; padding: 14px 16px 12px; border-radius: 0 0 7px 7px; background: linear-gradient(180deg, ${INK.lacquer} 0 80%, #3b3942 88%, ${INK.lacquer} 100%); box-shadow: 3px 5px 7px rgb(0 0 0 / 0.45), inset 3px 0 0 #4a4852; color: ${INK.ivory}; text-align: center; }
 button.pid-white:not(:disabled, [aria-checked="true"]):hover { filter: brightness(1.06); transform: translateY(5px); }
 /* A key with nothing on it is a key all the same: it goes down, and sounds. */
 span.pid-white:active { transform: translateY(13px); filter: brightness(0.94); }
-button.pid-white:not(:disabled):is(:active, [data-down]) { transform: translateY(13px); filter: brightness(0.94); }
-.pid-sharp { position: absolute; top: 0; height: 50%; border-radius: 0 0 6px 6px; background: linear-gradient(180deg, ${INK.lacquer} 0 80%, #3b3942 86%, ${INK.lacquer} 100%); box-shadow: 3px 5px 7px rgb(0 0 0 / 0.45), inset 3px 0 0 #4a4852; pointer-events: none; }
+button.pid-white:not(:disabled):is(:active, [data-down], [data-goes]) { transform: translateY(13px); filter: brightness(0.94); }
+.pid-sharp { position: absolute; top: 0; border-radius: 0 0 6px 6px; background: linear-gradient(180deg, ${INK.lacquer} 0 80%, #3b3942 86%, ${INK.lacquer} 100%); box-shadow: 3px 5px 7px rgb(0 0 0 / 0.45), inset 3px 0 0 #4a4852; pointer-events: none; }
 .pid-first { background: linear-gradient(180deg, ${INK.bone} 0, ${INK.lamp} 14%, ${INK.lamp} 90%, ${INK.ochre} 91%, ${INK.brass} 100%) !important; }
 .pid-white:disabled { top: 12px; border-style: none !important; }
 .pid-white[aria-checked="true"] { transform: translateY(12px); }
 .pid-white[aria-checked="true"]:not(:focus-visible) { outline: none; }
 .pid-white[aria-checked="true"], .pid-white:disabled { background: linear-gradient(180deg, ${INK.shade} 0, ${INK.bone} 12%, ${INK.bone} 100%) !important; box-shadow: inset 0 10px 14px -6px ${INK.lacquer}, inset -2px 0 0 #b9ac93; }
 .pid-phone .pid-cost { padding: 6px 12px 7px; min-width: 44%; max-width: 92%; }
-.pid-phone .pid-sharp { height: 42%; }
-.pid-phone .pid-says { bottom: calc(var(--pid-lip) + 5px); gap: 3px; }
+.pid-phone .pid-says { bottom: calc(var(--pid-lip) + 5px); }
+.pid-phone .pid-fits { gap: 3px; }
 .pid-phone .pid-plain { padding-bottom: calc(var(--pid-lip) + 6px) !important; }
 .pid-lamp { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid ${INK.lacquer}; }
-[aria-checked="true"] > * > .pid-lamp { background: ${INK.rust}; }
+:is([aria-checked="true"], [data-goes]) .pid-lamp { background: ${INK.rust}; }
 .pid-risen { position: absolute; bottom: 0; z-index: 1; border: none !important; padding: 0 !important; margin: 0; min-width: 0 !important; background: none !important; text-transform: none !important; opacity: 1 !important; transition: transform 90ms ease-out; }
 button.pid-risen:not(:disabled):hover { transform: translateY(9px); }
 button.pid-risen:not(:disabled):active { transform: translateY(18px); }
@@ -76,16 +77,18 @@ button.pid-stands:disabled { filter: brightness(0.74) saturate(0.7); }
 `;
 
 /** How deep the keys are, in shares of the page: as they lie on the first page, where a thing is found, at the end of a run (its picture is seen as it was painted, three times as wide as high), with trades on them, with cards among them, with the keys a won fight leaves (the landing is seen over them), with all there is to set on them. */
-const DEEP = { plain: 0.27, found: 0.27, end: 0.2, trades: 0.35, cards: 0.43, won: 0.43, settings: 0.36 } as const;
+const DEEP = { plain: 0.27, found: 0.27, end: 0.2, trades: 0.35, cards: 0.43, won: 0.43, settings: 0.36, rules: 0.27 } as const;
 /** How high the board is, on a desk. */
-const BOARDS = { plain: 0.19, found: 0.19, end: 0.185, trades: 0.17, cards: 0.19, won: 0.125, settings: 0.36 } as const satisfies Record<keyof typeof DEEP, number>;
+const BOARDS = { plain: 0.19, found: 0.19, end: 0.185, trades: 0.17, cards: 0.19, won: 0.125, settings: 0.36, rules: 0.19 } as const satisfies Record<keyof typeof DEEP, number>;
 /** How far a card stands up over the other keys, and how high its front is, in shares of the keys. */
 const RISES = 0.1, FRONT = 0.12;
 
 /** The board over the keys of a won fight on a phone: as high as UNDO on it. */
 const WON_BOARD = 50;
+/** On a phone with all there is to set: how high the keys are, in shares of the page, and the strip of the board over them that names them, in px. */
+const SETS = { keys: 0.385, strip: 66 } as const;
 /** How the page is cut: how high the keys are, and the board over them. */
-export const cutOf = (h: number, phone: boolean, keys: keyof typeof DEEP = "plain"): { readonly keys: number; readonly board: number } => phone ? (keys === "won" ? { ...phoneCut(h, "cards"), board: WON_BOARD } : phoneCut(h, keys === "settings" ? "plain" : keys)) : ({ keys: Math.round(h * DEEP[keys]), board: Math.round(h * BOARDS[keys]) });
+export const cutOf = (h: number, phone: boolean, keys: keyof typeof DEEP = "plain"): { readonly keys: number; readonly board: number } => phone ? (keys === "settings" ? { keys: Math.round(h * SETS.keys), board: SETS.strip } : keys === "won" ? { ...phoneCut(h, "cards"), board: WON_BOARD } : phoneCut(h, keys === "rules" ? "plain" : keys)) : ({ keys: Math.round(h * DEEP[keys]), board: Math.round(h * BOARDS[keys]) });
 /** How large the picture over the board is; it goes a little under the board's edge. */
 export const pictureOf = ({ w, h }: Size, phone: boolean, bar: number, keys?: keyof typeof DEEP): Size => ((cut) => ({ w, h: h - bar - cut.keys - cut.board + 8 }))(cutOf(h, phone, keys));
 /** Where on the page a place of a picture is seen that fills `box` as a cover does: `x` in px of the picture, which is `of` large. */
@@ -93,10 +96,28 @@ export const seenAt = (x: number, of: Size, box: Size): number => ((k) => (box.w
 /** How many white keys there are, at the least, on a desk. */
 const KEYS = 13;
 /** The least that is written on keys so narrow. A window as low as a laptop's draws the page a tenth smaller, so 17 is 15 there; where a key has not the room for 17, 15. */
-export const smallOf = (each: number): number => (each < NARROW ? 15 : 17);
+export const smallOf = (each: number): number => (each < 46 ? 12 : each < 52 ? 13 : each < NARROW ? 15 : 17);
 export const NARROW = 76;
 /** How wide a white key is where so many are laid beside each other on a desk. */
 export const eachOf = (w: number, n: number): number => w / Math.max(KEYS, n);
+
+/** How far down a black key reaches, in shares of the white ones: on a desk, on a phone, and there among all there is to set, whose keys have a lamp over their words. */
+const REACH = { desk: 0.5, phone: 0.42, sets: 0.36 } as const;
+/** The least that is left of the size of a key's words where they have not the room. */
+const LEAST = 0.7;
+/** The words of a key stand under the black keys, whatever they are: too tall or too wide, they are drawn smaller. `under`: what they stay under, in shares of the key; absent, the black key with the price at its own back. */
+function Says(props: { readonly under?: number; readonly style?: CSSProperties | undefined; readonly children: ReactNode }) {
+  const ref = useRef<HTMLSpanElement>(null), { under } = props;
+  useLayoutEffect(() => {
+    const el = ref.current, box = el?.parentElement, white = box?.parentElement;
+    if (el == null || box == null || white == null) return;
+    const price = white.querySelector(".pid-cost"), at = white.getBoundingClientRect(), top = under === undefined ? (price?.getBoundingClientRect().bottom ?? at.top) : at.top + at.height * under;
+    const stands = (): boolean => ((r) => r.top >= top + 2 && el.scrollWidth <= el.clientWidth + 1)(el.getBoundingClientRect());
+    el.style.zoom = "1";
+    for (let zoom = 0.95; !stands() && zoom >= LEAST; zoom -= 0.05) el.style.zoom = String(zoom);
+  });
+  return <span className="pid-says" style={props.style}><span ref={ref} className="pid-fits">{props.children}</span></span>;
+}
 
 /** On a phone the first page's board stands at the picture's left, as the piano's own cheek does beside its keys: over them it cut both movers at the hips, and nobody was seen carrying anything. */
 const CHEEK = 0.31;
@@ -117,9 +138,9 @@ export function Front(props: {
   readonly corner?: ReactNode;
   /** What stands on the board's upper edge, at its right: whoever is in the picture is at its left. */
   readonly stands?: ReactNode;
-  /** What is on the board under its name, laid out by itself: the name stands at the board's top then. */ readonly plates?: ReactNode;
+  /** What is on the board under its name, laid out by itself: the name stands at the board's top then. With `beside` on a phone it is on a strip of the board of its own, between the picture and the keys. */ readonly plates?: ReactNode;
   /** So much of the picture's foot goes under the board, and so much more is seen of its top: on a phone, where whoever stands on the piano had no head. */ readonly sinks?: number;
-  /** The first page. On a phone its board stands at the picture's left (`CHEEK`), and the picture is seen from the page's top to the keys. On a desk what it says takes a line each: in two they did not fit, and all of it shrank as the page's script came (a marker, 12-24). */ readonly beside?: true;
+  /** The first page, and what lies behind its keys. On a phone its board stands at the picture's left (`CHEEK`), and the picture is seen from the page's top to the keys. On a desk what it says takes a line each: in two they did not fit, and all of it shrank as the page's script came (a marker, 12-24). */ readonly beside?: true;
   /** What stands in the picture. */ readonly children?: ReactNode;
 }) {
   const { w, h } = props.size;
@@ -134,7 +155,7 @@ export function Front(props: {
     for (let zoom = 0.95; el.offsetHeight * Number(el.style.zoom) > has && zoom > 0.6; zoom -= 0.05) el.style.zoom = String(zoom);
   });
   const phone = useForm() === "phone";
-  const { keys: deep, board } = cutOf(h, phone, props.keys), cheek = phone && props.beside === true ? Math.max(262, Math.round(w * CHEEK)) : 0;
+  const { keys: deep, board } = cutOf(h, phone, props.keys), cheek = phone && props.beside === true ? Math.max(262, Math.round(w * CHEEK)) : 0, strip = cheek > 0 && props.plates !== undefined ? board : 0;
   const spans = items.map((x) => x?.span ?? 1);
   const wide = spans.reduce((a, b) => a + b, 0);
   const cards = props.keys === "cards" || props.keys === "won";
@@ -142,26 +163,28 @@ export function Front(props: {
   const each = w / keys;
   const rises = cards ? Math.round(deep * (phone ? 0.06 : RISES)) : 0;
   const front = Math.round(deep * FRONT) + 6;
-  const type = props.keys === "settings" ? smallOf(each) : Math.min(phone ? 17 : 21, Math.max(phone ? 13 : 15, Math.round(each * 0.17)));
+  const type = props.keys === "settings" || props.keys === "rules" ? smallOf(each) : Math.min(phone ? 17 : 21, Math.max(phone ? 13 : 15, Math.round(each * 0.17)));
+  const reach = !phone ? REACH.desk : props.keys === "settings" ? REACH.sets : REACH.phone;
   let at = Math.floor((keys - wide) / 2);
   const laid = items.map((item, i) => ((from) => ({ item, from, span: spans[i]! }))((at += spans[i]!) - spans[i]!));
   /** Where two white keys meet: a black one lies there if the scale has one, and never on a key that is one of several. */
   const inside = new Set(laid.flatMap(({ from, span }) => Array.from({ length: span - 1 }, (_, i) => from + i + 1)));
   const blank = (i: number) => !laid.some(({ item, from, span }) => item !== null && i >= from && i < from + span);
-  const name = cheek > 0 ? Math.round(cheek / 7.4) : phone ? (cards ? 24 : props.keys === "trades" || props.keys === "found" ? 28 : 34) : Math.min(78, Math.round(h * (props.keys === "won" ? 0.066 : 0.086)));
-  const cut = cheek > 0 ? { w: w - cheek, h: h - bar - deep } : pictureOf(props.size, phone, bar, props.keys), seen = { ...cut, h: cut.h + (props.sinks ?? 0) }, found = phone && props.keys === "found";
+  const name = cheek > 0 ? Math.round(cheek / (strip > 0 ? 10 : 7.4)) : phone ? (cards ? 24 : props.keys === "trades" || props.keys === "found" ? 28 : 34) : Math.min(78, Math.round(h * (props.keys === "won" ? 0.066 : 0.086)));
+  const cut = cheek > 0 ? { w: w - cheek, h: h - bar - deep - strip } : pictureOf(props.size, phone, bar, props.keys), seen = { ...cut, h: cut.h + (props.sinks ?? 0) }, found = phone && props.keys === "found";
   return (
     <>
       <style>{CSS}</style>
       {props.scene ?? <div aria-hidden="true" style={{ position: "absolute", left: cheek, top: bar, width: seen.w, height: seen.h, overflow: "hidden" }}><Art artKey={props.picture} w={seen.w} h={seen.h} /><Alive picture={props.picture} w={seen.w} h={seen.h} /></div>}
       {props.children !== undefined && <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: deep + board, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>{props.children}</div>}
-      <div className={props.scene === undefined ? undefined : "pid-bed-rises"} style={{ position: "absolute", left: 0, right: 0, bottom: deep, height: board, boxSizing: "border-box", paddingBottom: rises, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 9%, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: `3px solid #4a4852`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 10, textAlign: "center", ...(props.plates === undefined ? {} : { justifyContent: "flex-start", paddingTop: 16 }), ...(phone && cards ? { alignItems: "flex-start", paddingLeft: 14, gap: 1, ...(props.stands === undefined ? { alignItems: "center", paddingLeft: 0 } : {}) } : {}), ...(cheek > 0 ? { right: undefined, width: cheek, height: h - bar - deep, padding: "10px 14px", gap: 9, borderTop: "none", borderRight: "3px solid #4a4852", background: `linear-gradient(90deg, ${INK.lacquer} 0, #221f29 55%, ${INK.lacquer} 93%, #34323c 100%)` } : {}) }}>
+      <div className={props.scene === undefined ? undefined : "pid-bed-rises"} style={{ position: "absolute", left: 0, right: 0, bottom: deep + strip, height: board, boxSizing: "border-box", paddingBottom: rises, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 9%, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: `3px solid #4a4852`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 10, textAlign: "center", ...(props.plates === undefined || strip > 0 ? {} : { justifyContent: "flex-start", paddingTop: 16 }), ...(phone && cards ? { alignItems: "flex-start", paddingLeft: 14, gap: 1, ...(props.stands === undefined ? { alignItems: "center", paddingLeft: 0 } : {}) } : {}), ...(cheek > 0 ? { right: undefined, width: cheek, height: h - bar - deep - strip, padding: strip > 0 ? "6px 14px" : "10px 14px", gap: strip > 0 ? 3 : 9, borderTop: "none", borderRight: "3px solid #4a4852", background: `linear-gradient(90deg, ${INK.lacquer} 0, #221f29 55%, ${INK.lacquer} 93%, #34323c 100%)` } : {}) }}>
         <div ref={said} style={{ display: "flex", flexDirection: "column", alignItems: "inherit", gap: "inherit", flex: "none" }}>
         <h1 className="display" style={{ margin: 0, fontFamily: MAKER, fontWeight: 900, fontSize: name, lineHeight: 1, letterSpacing: "0.03em", textTransform: "none", color: INK.lamp }}>{props.title}</h1>
         {props.says !== undefined && props.says !== null && <div data-words="story" style={{ maxWidth: phone ? 560 : props.beside === true ? 1140 : 900, fontSize: cheek > 0 ? 15 : phone ? 14 : 20, lineHeight: 1.25, color: INK.bone, textWrap: "balance" }}>{props.says}</div>}
         </div>
-        {props.plates}
+        {strip === 0 && props.plates}
       </div>
+      {strip > 0 && <div style={{ position: "absolute", left: 0, right: 0, bottom: deep, height: strip, boxSizing: "border-box", background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 9%, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: "3px solid #4a4852" }}>{props.plates}</div>}
       {props.stands !== undefined && <div className={found ? "pid-found" : props.scene === undefined ? undefined : "pid-bed-rises"} style={{ position: "absolute", left: 0, right: 0, bottom: deep + board - 3, display: "flex", alignItems: "flex-end", justifyContent: phone ? "center" : "flex-end", gap: phone ? 14 : 36, ...(phone ? {} : { paddingRight: STANDS }), ...(found ? { justifyContent: "flex-end", paddingRight: STANDS_PHONE } : {}), ...(phone && cards ? { left: undefined, right: 76, bottom: deep + rises } : {}) }}>{props.stands}</div>}
       {props.corner !== undefined && <div className={props.scene === undefined ? undefined : "pid-bed-rises"} style={{ position: "absolute", right: phone ? 10 : 24, bottom: deep + rises, height: board - rises, display: "flex", alignItems: "center" }}>{props.corner}</div>}
       <div data-region={props.region} className={[phone ? "pid-phone" : "", props.scene === undefined ? "" : "pid-bed-rises"].join(" ")} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: deep, borderTop: `5px solid ${INK.rust}`, background: INK.lacquer, ["--pid-lip" as string]: `${Math.round(deep * 0.1)}px`, ...(phone ? { ["--pid-price" as string]: "14px" } : {}) }}>
@@ -178,12 +201,12 @@ export function Front(props: {
           return item.button({ className: `pid-white${item.first === true ? " pid-first" : ""}`, style: { ...place, fontSize: type, lineHeight: 1.15 } }, (
             <>
               {item.cost !== undefined && <span className="pid-cost">{item.cost}</span>}
-              <span className="pid-says" style={span > 1 ? { left: each * (phone ? 0.12 : 0.32), right: each * (phone ? 0.12 : 0.32) } : undefined}>{item.says}</span>
+              <Says {...(span > 1 ? { style: { left: each * (phone ? 0.12 : 0.32), right: each * (phone ? 0.12 : 0.32) } } : { under: reach })}>{item.says}</Says>
               {item.lip !== undefined && <span className="pid-lip">{item.lip}</span>}
             </>
           ));
         })}
-        {Array.from({ length: keys - 1 }, (_, i) => SHARP[i % 7] && !inside.has(i + 1) && <span key={i} aria-hidden="true" className="pid-sharp" style={{ left: (i + 1) * each - each * 0.3, width: each * 0.6 }} />)}
+        {Array.from({ length: keys - 1 }, (_, i) => SHARP[i % 7] && !inside.has(i + 1) && <span key={i} aria-hidden="true" className="pid-sharp" style={{ left: (i + 1) * each - each * 0.3, width: each * 0.6, height: `${100 * reach}%` }} />)}
       </div>
     </>
   );

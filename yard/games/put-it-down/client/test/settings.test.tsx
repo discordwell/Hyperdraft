@@ -12,8 +12,8 @@ const names = (html: string): readonly string[] => [...html.matchAll(/data-(?:se
 /** A key that sets something has its setting's name twice: as a setting and as a control. */
 const once = (all: readonly string[]): readonly string[] => [...new Set(all)];
 
-it.each([[1440, 800], [1920, 1080], [1280, 692], [1024, 768]] as const)("at %i by %i it has every control of the shell's drawer, and one choice of each row is on", (w, h) => {
-  const own = drawn({ w, h }, "desk", (p) => createElement(Own, p)), shells = drawn({ w, h }, "desk", () => createElement(Settings));
+it.each([[1440, 800], [1920, 1080], [1280, 692], [1024, 768], [844, 390], [740, 340]] as const)("at %i by %i it has every control of the shell's drawer, and one choice of each row is on", (w, h) => {
+  const form = w < 1000 ? "phone" : "desk", own = drawn({ w, h }, form, (p) => createElement(Own, p)), shells = drawn({ w, h }, form, () => createElement(Settings));
   expect(names(shells).length).toBeGreaterThan(15);
   expect(once(names(own))).toEqual(once(names(shells)));
   expect(own.match(/ aria-checked="true"/g)).toHaveLength(own.match(/role="radiogroup"/g)!.length);
@@ -26,7 +26,8 @@ it("each row says which keys are its own", () => {
   for (const id of owned) expect(html).toContain(`id="${id}"`);
 });
 
-it("on a phone it is the shell's drawer", () => {
-  const size = { w: 844, h: 390 };
-  expect(drawn(size, "phone", (p) => createElement(Own, p))).toBe(drawn(size, "phone", () => createElement(Settings)));
+it("on a phone it is the piano too, with the volumes from 0 to 100 on its board", () => {
+  const html = drawn({ w: 844, h: 390 }, "phone", (p) => createElement(Own, p));
+  expect(html.match(/pid-white/g)!.length).toBeGreaterThan(15);
+  expect([...html.matchAll(/<input[^>]*type="range"[^>]*>/g)].map(([tag]) => [/data-setting="(\w+)"/.exec(tag)![1], /min="0"/.test(tag), /max="100"/.test(tag)])).toEqual([["music", true, true], ["effects", true, true]]);
 });
