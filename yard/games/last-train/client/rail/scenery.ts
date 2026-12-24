@@ -23,6 +23,7 @@ import { KINDS } from "../../mechanics/train/cards.ts";
 import { PAINT, DRAW } from "../skin.tsx";
 import type { Comer } from "../arrival.ts";
 import { Arrival } from "./arrival.ts";
+import { feeds, goesOff } from "./blast.ts";
 import { Bearing } from "./bearing.ts";
 import { Cows } from "./cows.ts";
 import { Drives } from "./drives.ts";
@@ -214,6 +215,15 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   };
   const scaleNow = (): number => running.engine / FULL_ENGINE;
   const railNow = (): number => (moving ? trip.value(engineAt).rail : running.rail);
+  /** A place on a figure: shares of its width from its middle, and of its height from its foot. */
+  const share = (id: FigureId, x: number, y: number): Point => {
+    const s = figure(id) ?? inPlace(id);
+    return s === null ? { x: 0, y: 0 } : { x: s.x + x * s.w, y: s.y - y * s.h };
+  };
+  /** Where the ash pan hangs under the engine; the mouth of a furnace's pot, and the middle of it (Old Bessemer's picture, client/rail/falls.ts). */
+  const ashPan = (): Point => share(FIG.engine, 0, 0.12);
+  const mouth = (id: FigureId): Point => share(id, -0.18, 0.93);
+  const belly = (id: FigureId): Point => share(id, -0.16, 0.69);
   /** Where a shot leaves the train, and where a blow from there meets a foe: on his body, where the shell's star bursts. */
   const muzzle = (id: FigureId): Point => {
     const s = figure(id);
@@ -324,6 +334,15 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         lost.couples(at, () => inPlace(who), high, t, k);
         return true;
       }
+      // A furnace: the pan's Cinders cross to its mouth, and then it goes off.
+      case "fills":
+        if (at !== null) feeds(marks, { n: b.n ?? 1, from: ashPan, to: () => mouth(who), t, lands: t + dur, k });
+        return true;
+      case "bursts":
+        if (at === null) return true;
+        goesOff(marks, () => belly(who), 0.3 * at.h, t, k);
+        ride.jolt(9);
+        return true;
       case "hollow":
         ride.kick(who, place(who) ?? 0, 9);
         thud(marks, t, () => inPlace(who), 2, k);

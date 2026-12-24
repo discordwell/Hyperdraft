@@ -537,6 +537,19 @@ const torn = (flatcar: number): Beat => ({ beat: "scenery", cue: "torn", who: FI
 /** How long a blow on a carriage is watched. */
 const SOAK_MS = 260;
 
+/**
+ * A furnace that bursts (rail/blast.ts), at Normal: the Cinders on their way to it, the moment it stands still, how long it is
+ * seen after it has gone off, and the same where that fells it.
+ */
+const BURST_MS = { fills: 560, still: 250, seen: 900, fells: 260 } as const;
+/** Its burst, told with the health it costs it: its own picture of it, the number, and the iron thrown out of it. Null for any other loss of health. */
+function burstOf(e: LtEvent & Extract<GameEvent, { e: "hp" }>, parent: Block<LtEvent> | undefined): readonly Beat[] | null {
+  const said = beside(e, parent).before[0];
+  if (said === undefined || !isTrain(said) || said.ev !== "bursts" || e.unit.unit !== "enemy") return null;
+  const [who, falls] = [whoOf(e.unit), e.after <= 0];
+  return [{ beat: "hit", who, amount: -e.delta, blocked: false, by: null, ...weightOf(-e.delta, falls) }, { beat: "pose", who, pose: "burst" }, { beat: "scenery", cue: "bursts", who, ms: falls ? BURST_MS.fells : BURST_MS.seen }, heard("fire.burst", { rate: 0.8, gain: 3, dip: 14 })];
+}
+
 /** A train event's own beats (contract.md section 5). `hook`: the foe whose act it is told in, or null. `soaked`: the blow that knocks it loose has just landed on it, and has told its leaving. `inTurn`: told inside the player's turn, where a card laid over a loaded carriage couples from the hand. */
 function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean, soaked: boolean, hook: number | null, at: At): readonly Beat[] {
   const n = flatcarOf(e);
@@ -582,6 +595,12 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     case "build":
     case "boiler":
       return [{ beat: "hold", ms: 150 }];
+    // A furnace has had its fill: the pan's Cinders cross to it one behind another, and it stands a moment, still. What it does then is told with the health it costs it (`burstOf`).
+    case "bursts": {
+      const who = hook === null ? {} : { who: FIG.foe(hook) };
+      const n = beside(e, parent).after.find((x) => x.e === "mech" && (x as Mech).ev === "gone") as Mech | undefined;
+      return [{ beat: "scenery", cue: "fills", ...who, n: n?.n ?? 1, ms: BURST_MS.fills }, heard("fire.catch", { gain: 2 }), heard("fire.catch", { rate: 1.2, after: 180 }), heard("fire.catch", { rate: 1.4, after: 340, dip: 12 }), { beat: "hold", ms: BURST_MS.fills + BURST_MS.still }];
+    }
     default:
       return [];
   }
@@ -671,7 +690,7 @@ const ofBoss = (at: At): boolean => at.before?.inner.screen.view === "encounter"
  * comes; and the Devil is thrown as his horse rears.
  */
 const LIES_MS = 1200;
-const GOES_BY: Readonly<Record<string, number>> = { hangman: LIES_MS, company_town: LIES_MS, devil: 250, devil_aboard: 1500 } satisfies Partial<Record<FoeKey, number>>;
+const GOES_BY: Readonly<Record<string, number>> = { hangman: LIES_MS, company_town: LIES_MS, bessemer: 1300, devil: 250, devil_aboard: 1500 } satisfies Partial<Record<FoeKey, number>>;
 const RUN_INTO_MS = 650;
 function goesBy(e: Extract<GameEvent, { e: "defeated" }>, parent: Block<LtEvent> | undefined, at: At): OwnMove | null {
   if (!ofBoss(at)) return null;
@@ -765,6 +784,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "status":
       return [{ beat: "status", who: whoOf(g.unit), glyph: g.status, delta: g.delta, ms: GAINS_MS }];
     case "hp":
+      if (burstOf(g, within.at(-1)) !== null) return burstOf(g, within.at(-1))!;
       // What a won fight heals is seen and heard with the rest of its pay.
       if (g.cause !== "heal" || g.delta <= 0 || winsIt(null, at)) return [];
       // Between fights the press that heals her has a sound of its own (touch.ts), and her health is heard after it, as the bar counts it.
