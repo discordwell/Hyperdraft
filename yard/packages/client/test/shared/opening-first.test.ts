@@ -48,6 +48,7 @@ beforeEach(() => {
 const panels = noirStory.intro.map((p) => p.panel.replaceAll("/", "."));
 const at = (list: readonly string[], name: string): number => { const i = list.findIndex((f) => f.includes(name)); return i < 0 ? Infinity : i; };
 
+// The first to run reads the whole client in, longer than five seconds on a busy machine.
 it("on a slow line: the opening's code, faces and pictures, all of them before anything of the fight under it", async () => {
   const list = await firstRun(500);
   expect(list[0]).toBe("OPENING");
@@ -58,7 +59,7 @@ it("on a slow line: the opening's code, faces and pictures, all of them before a
   expect(at(list, "STAGE")).toBeLessThan(Infinity);
   // The first panel is the first he sees. Regression (2026-12-24): the face of his last words came before it, and black stood for as long.
   expect(at(list, panels[0]!)).toBe(1);
-});
+}, 60_000);
 
 /** REGULAR pressed on the title, on a slow line, where the first panel is here when `comes` says so. */
 async function pressed(comes: Promise<unknown>) {

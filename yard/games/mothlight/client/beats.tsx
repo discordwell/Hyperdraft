@@ -172,7 +172,7 @@ function withIt(e: Hit, hits: readonly Hit[]): readonly Hit[] {
 /** The card played goes to every foe by the light of Round She Goes. */
 const goesRound = (play: Block<GameEvent>): boolean => play.children.some((x) => !("children" in x) && x.e === "mech" && x.by === "wick" && x.ev === "beam");
 /** Something of yours goes off by itself: a Power, a relic, a wave. */
-const goes = (x: Entry): boolean => !("children" in x) && (x.e === "triggered" || (x.e === "mech" && x.by === "wick" && x.ev === "wave"));
+const goes = (x: Entry): boolean => !("children" in x) && (x.e === "triggered" || rolls(x));
 /**
  * How much sooner a thing comes that stands at `i` of `log`, for all that has gone off by itself and struck before it: in a
  * chain each step follows the last more closely (a judge of the films, 2026-12-24: every one of them took 570 ms).
@@ -192,10 +192,11 @@ export function rowOf(e: Hit, cue: Cue<GameEvent>, at: At): readonly Hit[] {
   return row.length > 1 && there.every((who) => row.some((x) => whoOf(x.target) === who)) ? row : [e];
 }
 
-/** Whether a foe fell to a hit that others have yet to feel in the same frame: nothing waits for it. */
+const rolls = (x: Entry): boolean => !("children" in x) && x.e === "mech" && x.by === "wick" && x.ev === "wave";
+/** Whether a foe fell to a hit that others have yet to feel in the same frame, or whose wave rolls on to them: nothing waits for it. */
 function fellInRow(e: Event<"defeated">, cue: Cue<GameEvent>, at: At): boolean {
   const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [], hit = log.slice(0, log.indexOf(e)).findLast((x): x is Hit => !("children" in x) && x.e === "hit");
-  return at.level !== "off" && hit !== undefined && whoOf(hit.target) === enemyId(e.enemy) && rowOf(hit, cue, at).at(-1) !== hit;
+  return at.level !== "off" && hit !== undefined && whoOf(hit.target) === enemyId(e.enemy) && (rowOf(hit, cue, at).at(-1) !== hit || log.slice(log.indexOf(e)).some(rolls));
 }
 
 /** How long Bleeding has for each it takes from, in ms: one is seen after another. */
@@ -241,6 +242,8 @@ function droppedBy(e: GameEvent, cue: Cue<GameEvent>): string | undefined {
 
 /** How long what a Power sends is on its way from Pip, in ms (from film, 2026-12-24: Moth Dance struck every foe and nobody had thrown it). */
 const SENT_MS = 170;
+/** The same for a wave that goes on from one foe to the others. */
+const ROLLS_MS = 280;
 
 function goesOff(e: Extract<GameEvent, { e: "triggered" }>, cue: Cue<GameEvent>, at: At): readonly Beat[] {
   const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [], foes = struckBy(log, log.indexOf(e));
@@ -337,8 +340,8 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
         const goesOn = log.slice(log.indexOf(e) + 1).some((x) => isMiss(x) || isBlow(x));
         return [{ beat: "own", move: say.misses, who: HERO, ms: 0 }, { beat: "hit", who: HERO, amount: 0, blocked: false, by: null, ...(goesOn ? { next: NEXT_MS } : {}) }];
       }
-      // What the last fight's blow left over breaks over all of them.
-      if (e.by === "wick" && e.ev === "wave") return some({ beat: "pose", who: HERO, pose: say.again("moth_ripples", at.view.encounter?.enemies.length ?? 1, true), as: "idle", quick: true }, wait(SENT_MS * sooner(log, log.indexOf(e)), at));
+      // What a Bow Wave has left over rolls on to all who stand there.
+      if (rolls(e)) return some({ beat: "pose", who: HERO, pose: say.again("moth_bow", at.view.encounter?.enemies.length ?? 1, true), as: "idle", quick: true }, wait(ROLLS_MS, at));
       if (e.by === "foes" && e.ev === "ebbs" && e.about?.foe !== undefined) return [{ beat: "own", move: say.ebbs(e.n), who: enemyId(e.about.foe), ms: 0 }];
       if (e.by !== "foes" || e.about?.foe === undefined || (e.ev !== "steals" && e.ev !== "buries")) return [];
       // It is under the earth before he takes his spade to you.

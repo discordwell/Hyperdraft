@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { VEILS } from '../../../../packages/shell/src/cinema/faint.ts';
 import type { Pt } from './materials.ts';
 import { sculpt, type Body, type Shape } from './sculpt.ts';
 import { FIVE_AT, FIVE_PARTS, held, past, type Five } from './tricks.ts';
@@ -325,7 +326,7 @@ export function goldenHand(): GoldenHand {
   }
   // What stands behind them goes dark, and they come before it: the hero and the hand are drawn nearer than the plane.
   const dim = new T.Mesh(ONE, new T.MeshBasicMaterial({ color: 0x0a0610, transparent: true, opacity: 0, depthWrite: false }));
-  dim.scale.setScalar(1600); dim.position.z = -90; dim.renderOrder = -2;
+  dim.scale.setScalar(1600); dim.position.z = -90; dim.renderOrder = -2; dim.userData[VEILS] = true;
   const sky = new T.Mesh(ONE, blaze()); 
   const ring = new T.Mesh(ONE, clap()); ring.position.z = 90;
   const coins = new T.InstancedMesh(b.coin, purse, COINS); coins.frustumCulled = false;

@@ -46,7 +46,7 @@ export function shortOf(trick: SpotTrickView | null): Short | null {
 }
 
 /** The words over the foe that falls: `at` their middle, `size` their letters, kept inside a page `wide`; and `short` beside them, where he gets up. */
-export function FallenWords(props: { readonly fallen: Fallen | null; readonly short: Short | null; readonly at: { readonly x: number; readonly y: number } | null; readonly size: number; readonly wide: number }) {
+export function FallenWords(props: { readonly fallen: Fallen | null; readonly short: Short | null; /** Their middle, or with `ends` where they end. */ readonly at: { readonly x: number; readonly y: number; readonly ends?: true } | null; readonly size: number; readonly wide: number }) {
   const { fallen, at, size, wide } = props;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   const t = useSince(fallen);
@@ -56,7 +56,7 @@ export function FallenWords(props: { readonly fallen: Fallen | null; readonly sh
   if (t < 0 || t >= stands + GOES_MS) return null;
   const words = rises ? UP_SAYS.up : UP_SAYS.down, short = rises ? props.short : null;
   // Over him, or as near as their own width lets them stand.
-  const across = `clamp(${EDGE - at.x}px, -50%, calc(${wide - EDGE - at.x}px - 100%))`;
+  const across = `clamp(${EDGE - at.x}px, ${at.ends === true ? -100 : -50}%, calc(${wide - EDGE - at.x}px - 100%))`;
   return (
     <div data-fallen={rises ? "up" : "down"} aria-hidden="true" className="display" style={{ position: "absolute", left: at.x, top: at.y, fontSize: size, lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: INK_EDGE, zIndex: "var(--z-live)", pointerEvents: "none", opacity: 1 - clamp01((t - stands) / GOES_MS), transform: `translate(${across}, -50%) scale(${still ? 1 : slam(t, 1.7)})` }}>
       {short === null ? words : (

@@ -119,7 +119,7 @@ export function Shed(props: Props) {
   const { lever, leaves } = useWayOn(m, props.box);
   const came = comeTo(m) && m.before!.inner.screen.view !== "study";
   useArrives(page, m, "shed", came);
-  if (lt === null || lt.inner.screen.view !== "study") return <TrainBar model={m} send={props.send} />;
+  if (lt === null || lt.inner.screen.view !== "study") return <TrainBar model={m} />;
   if (takesOut(m)) return <TakenOut {...props} />;
   const o = lt.inner;
   const key = (uid: number): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "upgrade" && (l.action.action.card as unknown as number) === uid)?.key ?? null;
@@ -148,7 +148,7 @@ export function Shed(props: Props) {
         />
       </div>
       {lever}
-      <TrainBar model={m} send={props.send} />
+      <TrainBar model={m} />
     </>
   );
 }

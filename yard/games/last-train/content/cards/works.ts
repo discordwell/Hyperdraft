@@ -29,8 +29,20 @@ export const WORKS_CARDS = {
       [{ do: "on", hears: "repeat", then: [{ do: "hit", n: 7 }] }],
     ],
   },
+  moove_over: {
+    name: "Moove Over", rarity: "common", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "block", n: 7 }, { do: "while", what: "moves", till: "turnEnd" }],
+      [{ do: "block", n: 7 }, { do: "while", what: "moves", activate: 1, till: "turnEnd" }],
+    ],
+    coupled: [
+      [{ do: "while", what: "moves", activate: 1 }],
+      [{ do: "while", what: "moves", activate: 2 }],
+    ],
+  },
+  // Moove Over has its place in the offers since 24 December 2026.
   switchback: {
-    name: "Switchback", rarity: "common", cost: [1, 1], paint: "bone",
+    name: "Switchback", rarity: "special", cost: [1, 1], paint: "bone",
     played: [
       [{ do: "block", n: 7 }, { do: "swap", which: "ends" }],
       [{ do: "block", n: 10 }, { do: "swap", which: "ends" }],
@@ -98,6 +110,24 @@ export const WORKS_CARDS = {
       [{ do: "activate", who: "allAhead" }],
       [{ do: "activate", who: "allAhead" }],
     ],
+  },
+  // A train that no longer needs her: the passes come, and the cards don't.
+  look_no_hooves: {
+    name: "Look, No Hooves", rarity: "rare", cost: [2, 2], paint: "bone",
+    played: [
+      [{ do: "next", what: "noHand" }, { do: "next", what: "passes", n: 4 }],
+      [{ do: "next", what: "noHand" }, { do: "next", what: "passes", n: 6 }],
+    ],
+    coupled: [
+      [{ do: "while", what: "noHand" }, { do: "while", what: "startPasses", n: 3 }],
+      [{ do: "while", what: "noHand" }, { do: "while", what: "startPasses", n: 4 }],
+    ],
+    // 24 December 2026: the order for the card, its "passes" in the word every other card has for a train at work.
+    own: {
+      played: "Next turn draw no hand, and your train activates {next#2|word} times.",
+      // 24 December 2026, the lead: a Highball brings the hand back, so that each turn asks whether to pay for one.
+      coupled: "You draw a hand only after a Highball. Each turn your train activates {startPasses|word} times.",
+    },
   },
   perpetual_mootion: {
     name: "Perpetual Mootion", rarity: "rare", cost: [1, 0], paint: "jade",

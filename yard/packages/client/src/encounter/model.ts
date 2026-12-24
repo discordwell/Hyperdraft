@@ -83,8 +83,6 @@ export type EncounterModel = {
   readonly playsOf: (uid: number) => readonly PlayOption[];
   /** The card the case makes better for good if the next press closes it (`betteredNext`). Absent for none. */
   readonly betters?: CardUid;
-  /** The card that comes along to the next case if the next press closes this one (core `EndTurnPlan.along`), and still while that press is told. Absent for none. */
-  readonly along?: CardUid;
   /** Whose move comes to nothing as the turn stands, a staged spend counted (`idleOf`): there is nothing of theirs to stop. Absent while a replay runs. */
   readonly idle?: ReadonlySet<number>;
   /** The cards of yours somebody plays at you if the turn ends as it stands, a staged spend counted, in a case that lays just those out (core content CaseDef.faceUp "his"); while a replay runs, those of them still there. Absent in any other. */
@@ -110,7 +108,7 @@ export type EncounterModel = {
    * Augie's step as presented (the fold's `augie`: the step he last put symbols on, or the first of a beat that opened
    * since), and its spot and pose from the observation's steps (encounter v2 2.6; ui-v2 D14).
    */
-  readonly augie: { readonly step: StepKey; readonly at: Mark; readonly pose: AugiePose; readonly faces: Facing };
+  readonly augie: { readonly step: StepKey; readonly at: Mark; readonly pose: AugiePose; readonly faces: Facing; /** His head where the stage draws it at rest (LineBubble.tsx), once it does: the middle of it and its top. */ readonly head?: { readonly x: number; readonly top: number } };
   /** The bystanders and the waiting figures as presented, where the stage stands them. */
   readonly extras: readonly Extra[];
 };

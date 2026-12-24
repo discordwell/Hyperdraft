@@ -142,6 +142,8 @@ export const SHEET = "data-early-sheet";
 export const LATER = "data-early-script";
 /** On each of those links: what its file weighs on the line, KB. */
 export const WEIGHS = "data-kb";
+/** On those among them that are no part of the page's own script: what a run's first page needs besides (game.ts `firstFiles`). */
+export const BESIDES = "data-besides";
 
 const [OPEN_NUMBER, OPEN_DRAWING, CLOSE] = ["\ue000", "\ue001", "\ue002"] as const;
 export const numberMark = (n: number): string => `${OPEN_NUMBER}${n}${CLOSE}`;
@@ -635,6 +637,24 @@ export function takes(kb: number, page = performance.getEntriesByType("navigatio
   return way + kb * (size > 0 && page.transferSize > page.encodedBodySize / 2 ? ((page.responseEnd || now) - page.responseStart) / size : way / 64);
 }
 
+/** A file the page asks for by a link: what is told of it, and once it is here. One that is lost is waited for no longer either. */
+type Linked = { readonly it: HTMLLinkElement; readonly part: Part; readonly here: Promise<unknown> };
+const weightOf = (files: readonly Linked[]): number => files.reduce((sum, { part }) => sum + part.kb, 0);
+
+/** Files asked for together now: how much of them is here, 0 to 1. `knows`: the browser says of each when it is. */
+function onTheWay(files: readonly Linked[], knows: boolean): { readonly kb: number; readonly here: () => number } {
+  const from = performance.now(), kb = weightOf(files), ms = takes(kb), parts = knows ? files.map(({ part }) => part) : [{ kb, at: null }];
+  return { kb, here: () => shareHere(parts, from, performance.now(), ms) };
+}
+
+/** Once no more than one of them is still on its way. */
+const lastComes = (files: readonly Linked[]): Promise<void> =>
+  new Promise((on) => {
+    let left = files.length;
+    if (left < 2) on();
+    for (const { here } of files) void here.then(() => --left < 2 && on());
+  });
+
 /**
  * Starts the page's script, once the title is on the screen where one stands: begun before that, its reading held the
  * picture back that was already there, a quarter of a second at the middle and over a second on a busy machine (ADDENDUM-289).
@@ -657,27 +677,39 @@ export function startScript(root: HTMLElement): void {
   const files = document.querySelector<HTMLTemplateElement>(`template[${LATER}]`)?.content;
   const link = files?.querySelector<HTMLLinkElement>(`link[${LATER}]`);
   if (files === undefined || link == null) return;
-  const parts = [...files.querySelectorAll<HTMLLinkElement>("link")].map((it) => {
+  const all = [...files.querySelectorAll<HTMLLinkElement>("link")].map((it) => {
     const part: Part = { kb: Number(it.getAttribute(WEIGHS) ?? 0), at: null };
     // One that is lost is waited for no longer either.
-    return { part, here: new Promise<unknown>((on) => (it.onload = it.onerror = on)).then(() => (part.at = performance.now())) };
+    return { it, part, here: new Promise<unknown>((on) => (it.onload = it.onerror = on)).then(() => (part.at = performance.now())) };
   });
+  const [parts, besides] = [false, true].map((is) => all.filter(({ it }) => it.hasAttribute(BESIDES) === is)) as [typeof all, typeof all];
   const knows = link.relList.supports("modulepreload");
-  let begun = false;
+  let [asks, begun] = [false, false];
   // The import map goes in by itself, first. Put in together with them, a script the browser has kept is read before the map
   // counts, and asks for its parts by names no file has: whoever came a second time had a title that answered nothing (2026-12-24).
   const ask = () => {
+    if (asks) return;
+    asks = true;
     const map = files.querySelector('script[type="importmap"]');
     if (map !== null) document.head.append(map);
-    const from = performance.now(), kb = parts.reduce((sum, { part }) => sum + part.kb, 0), ms = takes(kb);
-    // A browser that does not know the links says of none of them when it is here.
-    const all = knows ? parts.map(({ part }) => part) : [{ kb, at: null }];
-    soFar.files(() => shareHere(all, from, performance.now(), ms));
+    const own = onTheWay(parts, knows);
+    let rest = { kb: weightOf(besides), here: () => 0 };
+    soFar.files((stands) => {
+      const here = stands ? 1 : own.here();
+      return rest.kb === 0 ? here : (here * own.kb + rest.here() * rest.kb) / (own.kb + rest.kb);
+    });
+    for (const { it } of besides) it.remove();
     document.head.append(files);
+    // They come behind the script, which they would hold up, and are asked for while its last file is still on its way: after
+    // that the line would have nothing to bring for as long as an answer takes.
+    if (besides.length > 0)
+      void (knows ? lastComes(parts) : Promise.resolve()).then(() => {
+        rest = onTheWay(besides, true);
+        document.head.append(...besides.map(({ it }) => it));
+      });
     // The letters of the pages after the title. Regression (measured on the owner's line, 2026-12-24): the script asked for the
     // last face of a game as it stood there, 16 KB, and waited 1.1 s for it before its first page.
     document.fonts.forEach((face) => face.status === "unloaded" && void face.load().catch(() => {}));
-    if ((globalThis as Leaves).yardBuild !== undefined) return;
     const build = ((globalThis as Leaves).yardBuild = fetch(new URL(BUILD_FILE, document.baseURI), { cache: "no-store" }));
     // Without it the page does not know its build, and says so where it reads it.
     build.catch(() => {});

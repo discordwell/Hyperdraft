@@ -485,12 +485,13 @@ const CARDS: Readonly<Record<string, Rows>> = {
         },
       ],
     ],
-    // When it sinks a kin, the kin comes to your hand, free this fight and yours for the run.
+    // When it sinks a kin, the kin comes to your hand, free this fight. Draw a card.
     practised: [
       [
-        { floor: ["handsaw-fish+"], kin: ["kin-squid-1"], deck: ["nip", "scraps"] },
+        { floor: ["handsaw-fish+"], kin: ["kin-squid-1"], deck: ["nip", "scraps", "krill", "moray", "nip"] },
         (w) => w.end([["handsaw-fish+", "g>kin-squid-1"]]),
-        { kin: [], also: (w) => expect(Object.values(w.state.run.deck).filter((c) => c.lifetime !== "encounter" && c.card.includes("squid")).length).toBe(1) },
+        // One card more than the plain one's three. The kin is hers in this fight alone.
+        { kin: [], also: (w) => expect([w.hand.length, Object.values(w.state.run.deck).filter((c) => c.lifetime !== "encounter" && c.card.includes("squid"))]).toEqual([4, []]) },
       ],
     ],
   },
@@ -537,7 +538,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
     // This fight: as your turn starts, drop 2 food for each health Maren lost last turn.
     practised: [
       [{ hand: ["chum+"] }, (w) => w.cast("chum+").end(), { hurt: 4, food: 8 }],
-      // Beside Kettle, who burns what fell this turn as it ends: 3 damage for each.
+      // Beside the Ship's Stove, which burns what fell this turn as it ends: 3 damage for each.
       [{ hand: ["chum+"], keepsakes: ["kettle"] }, (w) => w.cast("chum+").end().end(), { hurt: 12, dealt: 3 * 8, food: 16 }],
     ],
   },
@@ -1049,6 +1050,8 @@ const CARDS: Readonly<Record<string, Rows>> = {
     // Take any of your sources back to your hand. You can lay that many more this turn.
     practised: [
       [{ hand: ["carry-stones+"], sources: ["source-heat", "source-glow", "source-drift"] }, (w) => { w.cast("carry-stones+", { name: ["source-heat", "source-glow", "source-drift"] }); expect(w.sources).toBe(0); for (const k of w.hand) w.cast(k); }, { sources: 3, hand: [] }],
+      // Regression (a stranger, 2026-12-24): let go on the water with none named it took none, and it and its mana were gone.
+      [{ hand: ["carry-stones+"], sources: ["source-heat"] }, (w) => expect(() => w.cast("carry-stones+")).toThrow("refused"), { hand: ["carry-stones+"], sources: 1 }],
       [{ hand: ["carry-stones+", "source-glow", "source-drift"], sources: ["source-heat"] }, (w) => { w.cast("carry-stones+", { name: ["source-heat"] }).cast("source-heat").cast("source-glow"); expect(() => w.cast("source-drift")).toThrow(); }, { sources: 2 }],
     ],
   },
@@ -1434,10 +1437,12 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["ghost", "mirrorbelly"] }, (w) => w.end([["ghost", "g>h"]]).end([["mirrorbelly", "g>h"]]), { dealt: 8, floor: [] }],
       [{ floor: ["mirrorbelly"], kin: ["kin-thread-1"] }, (w) => w.end().end([["mirrorbelly", "g>kin-thread-1"]]), { dealt: 0, also: stung({ hunter: 0, "kin-thread-1": 2 }) }],
     ],
-    // A foe that hits a follower takes the whole hit too, and any Sting it gives. (An isopod that blocks hits back for 1, and has a shell of 1 against the krill.)
+    // A foe that hits it takes the whole hit too, and any Sting it gives. While it guards, so does one that hits any of hers.
+    // (With it on the second strike of 4, the first, on the Wreckfish, comes back as well.)
     practised: [
-      [{ floor: ["mirrorbelly+", "wreckfish"] }, (w) => w.end([["wreckfish", "g>h"]]), { dealt: 4 }],
-      [{ floor: ["mirrorbelly+", "krill"] }, (w) => w.end([["krill", "g>h"]]), { dealt: 4 }],
+      [{ floor: ["mirrorbelly+", "wreckfish"] }, (w) => w.end([["wreckfish", "g>h"]]), { dealt: 0 }],
+      [{ floor: ["mirrorbelly+", "ghost"] }, (w) => w.end([["mirrorbelly", "g>h"]]), { dealt: 4 }],
+      [{ hunt: "twice", floor: ["mirrorbelly+", "wreckfish"] }, (w) => w.end().end([["wreckfish", "g>h"], ["mirrorbelly", "g>h2"]]), { hurt: 4, dealt: 4 + 4 }],
     ],
   },
   leatherback: {
@@ -1667,18 +1672,15 @@ const CARDS: Readonly<Record<string, Rows>> = {
     }, { floor: [], dealt: 6 + 9 + 12 }]],
   },
   "greenland-shark": {
-    // Win a fight with it on your floor, and it grows 2 for the run.
+    // Each fight you win grows it 2 for the run. (The owner, 2026-12-24: nothing kept past a fight gets better by staying in one that is won.)
     plain: [
       [{ floor: ["greenland-shark"], health: 3 }, (w) => { const card = w.follower("greenland-shark").card!; w.end([["greenland-shark", "s"]]); expect(fallRunOf(w.state.run).grown).toEqual({ [card]: 2 }); }, {}],
-      [{ floor: ["rockfish"], hand: ["greenland-shark"], health: 2 }, (w) => { w.end([["rockfish", "s"]]); expect(fallRunOf(w.state.run).grown ?? {}).toEqual({}); }, {}],
+      [{ floor: ["rockfish"], hand: ["greenland-shark"], health: 2 }, (w) => { w.end([["rockfish", "s"]]); expect(Object.values(fallRunOf(w.state.run).grown!)).toEqual([2]); }, {}],
+      // One that sank in it too.
+      [{ floor: ["greenland-shark", "rockfish"], hand: ["let-go"], health: 5 }, (w) => { w.cast("let-go", { name: ["greenland-shark"] }).end([["rockfish", "s"]]); expect(Object.values(fallRunOf(w.state.run).grown!)).toEqual([2]); }, {}],
     ],
-    // Win a fight with it on your floor, and it grows 2 for the run, or 4 if it struck the last blow.
-    practised: [
-      [{ floor: ["greenland-shark+"], health: 3 }, (w) => { const card = w.follower("greenland-shark").card!; w.end([["greenland-shark", "s"]]); expect(fallRunOf(w.state.run).grown).toEqual({ [card]: 4 }); }, {}],
-      [{ floor: ["greenland-shark+", "rockfish"], health: 2 }, (w) => { const card = w.follower("greenland-shark").card!; w.end([["rockfish", "s"]]); expect(fallRunOf(w.state.run).grown).toEqual({ [card]: 2 }); }, {}],
-      // A strike made in the middle of her turn is a blow like any other.
-      [{ floor: ["greenland-shark+"], hand: ["moray"], health: 3 }, (w) => { const card = w.follower("greenland-shark").card!; w.cast("moray"); expect(fallRunOf(w.state.run).grown).toEqual({ [card]: 4 }); }, {}],
-    ],
+    // Each fight you win grows it 2 for the run, a hard fight or a boss 4.
+    practised: (["a1-first-fangs", "a1-shark", "boss-1"] as const).map((hunt, i) => [{ hunt, floor: ["rockfish"], hand: ["greenland-shark+"], health: 2 }, (w) => { w.end([["rockfish", "s"]]); expect([hunt, Object.values(fallRunOf(w.state.run).grown!)]).toEqual([hunt, [i === 0 ? 2 : 4]]); }, {}]),
   },
   "whale-fall": {
     // Every follower that sank this fight joins again, from your hand and your deck too.
@@ -1923,8 +1925,8 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ hand: ["open-arms"], kin: ["kin-squid-1", "kin-isopod-1", "kin-squid-1"] }, (w) => w.cast("open-arms", { at: "kin-squid-1" }), { floor: ["kin-squid-1 2/2", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"], food: 0, paid: 4 }],
       [{ hand: ["open-arms"], kin: ["kin-squid-1", "kin-isopod-1", "kin-squid-1"] }, (w) => w.cast("open-arms", { at: "kin-isopod-1" }), { floor: ["kin-isopod-1 1/4"], kin: ["kin-squid-1 2/2", "kin-squid-1 2/2"] }],
     ],
-    // A kin joins you, with every other of its kind. They are yours for the run.
-    practised: [[{ hand: ["open-arms+"], kin: ["kin-squid-1", "kin-squid-1"] }, (w) => w.cast("open-arms+", { at: "kin-squid-1" }), { floor: ["kin-squid-1 2/2", "kin-squid-1 2/2"], kin: [], also: (w) => expect(Object.values(w.state.run.deck).filter((c) => c.card === "kin_squid_1").map((c) => c.lifetime)).toEqual(["run", "run"]) }]],
+    // A kin joins you, and every other of its kind with it. They are Quick.
+    practised: [[{ hand: ["open-arms+"], kin: ["kin-squid-1", "kin-squid-1"] }, (w) => w.cast("open-arms+", { at: "kin-squid-1" }).end([["kin-squid-1", "s"], ["kin-squid-1", "s"]]), { dealt: 4 }]],
   },
   "sperm-whale": {
     // Young 6. When it joins, it strikes now, and nothing blocks it.

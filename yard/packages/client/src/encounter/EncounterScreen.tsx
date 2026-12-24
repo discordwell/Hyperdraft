@@ -6,7 +6,7 @@
 // first frame for a moment as the hand is dealt (BUILD-WORDS W3: no case card).
 
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { CardUid } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -32,7 +32,6 @@ import type { Held } from "./places.ts";
 import { SLOT, placesOf, stopsHim, thenOf } from "./places.ts";
 import { AimLayer } from "./AimLayer.tsx";
 import { Along } from "./Along.tsx";
-import { GoesAlong } from "./ComesAlong.tsx";
 import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
 import { RoomTake } from "./RoomTake.tsx";
@@ -78,6 +77,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const placing = useSyncExternalStore(fx.subscribe, fx.getPlacing, fx.getPlacing);
   const ending = useSyncExternalStore(fx.subscribe, fx.getEnding, fx.getEnding);
   const boss = useSyncExternalStore(fx.subscribe, fx.getBoss, fx.getBoss);
+  const table = useSyncExternalStore(fx.subscribe, fx.getTable, fx.getTable);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   const pointed = useSyncExternalStore(drag.subscribe, drag.getOver, drag.getOver);
   // A card springing back (DragLayer) hides its hand slot until it lands.
@@ -122,11 +122,8 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const swing = provoked(settled ? session : null, shownOptions);
   const said = swing.size === 0 || plan === null || previewUid === null ? null : thenOf(store, now!, { uid: previewUid as CardUid, zone: "play", target: null });
   const swung = said === null ? shown : asLetGo(plan!, said);
-  // Which card comes along is what the last page at rest said, while the press that closes the case is told.
-  const along = useRef<CardUid | undefined>(undefined);
-  if (settled) along.current = shown?.plan.along;
   const better = settled ? betteredNext(session, shownOptions, shown?.plan ?? null) : null;
-  const m = now === null ? null : { ...now, ...laid, ...(better === null ? {} : { betters: better }), ...(along.current === undefined ? {} : { along: along.current }), ...(shown === null ? {} : { enc: fireAsEnds(hookAsEnds(now.enc, shown.plan), shown.plan) }) };
+  const m = now === null ? null : { ...now, ...laid, ...(better === null ? {} : { betters: better }), ...(shown === null ? {} : { enc: fireAsEnds(hookAsEnds(now.enc, shown.plan), shown.plan) }) };
   if (m !== null) {
     fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
     rememberModel(store, m);
@@ -178,15 +175,15 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const after = settled ? playAfter(session, playKey) : null;
   const roomIntent = m === null ? null : roomIntentOf(snap, m.enc);
   const scene: StageScene | null = useMemo(
-    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, known: snap.knownEnemies, pose: m.augie.pose, faces: m.augie.faces, step: m.augie.step, stage: snap.stage, roomIntent, intents: snap.intents, comesNow })),
-    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, snap.knownEnemies, m?.augie.pose, m?.augie.step, snap.stage, reducedMotion, roomIntent, snap.intents, comesNow],
+    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, known: snap.knownEnemies, pose: m.augie.pose, faces: m.augie.faces, step: m.augie.step, stage: snap.stage, roomIntent, intents: snap.intents, comesNow, outside: table === "away" })),
+    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, snap.knownEnemies, m?.augie.pose, m?.augie.step, snap.stage, reducedMotion, roomIntent, snap.intents, comesNow, table === "away"],
   );
   if (m === null || scene === null) return null;
   const falls = fallsNow(m, snap, shown, clears, all);
   // Over the box that stops him his own move is struck out as it is, not gone (IntentChips.tsx).
   const moves = plan !== null && shown !== null && held !== null && stopsHim(held.zone) && held.target !== null ? overHisBox(plan, shown, held.target) : swung;
   return (
-    <div data-region="encounter" data-ends={ending ?? undefined} data-comes={reducedMotion ? undefined : (boss ?? undefined)} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
+    <div data-region="encounter" data-ends={ending ?? undefined} data-comes={reducedMotion ? undefined : (boss ?? table ?? undefined)} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
       <StageCanvas key={snap.session} rect={m.layout.backdrop} scale={props.frame.scale} form={props.frame.form} scene={scene} />
       {/* The band the figures act in: no drawing of its own, the region a dropped card plays in. */}
@@ -228,7 +225,6 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <Leaves by="right">
         <SpendClip m={m} plan={shown?.plan ?? null} spend={then?.spend ?? snap.staging.spend} after={after} reduced={reducedMotion} />
       </Leaves>
-      <GoesAlong m={m} />
       <ScryPanel m={m} />
       <ChoiceBanner m={m} />
       <OverHim m={m} />

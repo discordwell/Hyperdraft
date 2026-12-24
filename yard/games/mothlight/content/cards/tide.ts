@@ -13,10 +13,11 @@ export const tideCards: CardDef[] = [
   card("dusk", "Dusk Oil", "common", 1, (up) => [block(7), next(oil(2), ...(up ? [draw(2)] : []))],
     ["Gain $0. @1, gain $1.0.",
     "Gain $0. @1, gain $1.0 and draw $1.1."], { burns: true }),
-  // Two blows for one: it is kept for the last of a fight, and what it does too much opens the next (2026-12-24).
-  card("bow", "Bow Wave", "common", 1, () => [hit(14)],
-    ["Deal $0. If that wins the fight, what is left over hits every foe as your next fight starts.",
-    "Deal $0. If that wins the fight, twice what is left over hits every foe as your next fight starts."], { over: (up) => 1 + up }),
+  // What it does too much is not lost. It opened the next fight, and so the last foe was kept alive for a bigger blow and the
+  // deck gone through for this card (2026-12-24): it is for whoever is here.
+  card("bow", "Bow Wave", "common", 1, (up) => [hit(14), does("rolls", 1 + up)],
+    ["Deal $0. If that fells the foe, what is left over hits every other foe, or whoever comes next.",
+    "Deal $0. If that fells the foe, twice what is left over hits every other foe, or whoever comes next."]),
   card("owe", "Owe the Ferryman", "common", 0, (up) => [oil(up ? just(energy) : 2), next(does("debt"))],
     ["Gain $0. Your next turn starts with only 1 energy.",
     "Double your energy. Your next turn starts with only 1 energy."], { burns: true, needs: (up) => ({ is: atLeast(energy, up), why: "It needs energy to double." }) }),

@@ -6,7 +6,7 @@ import type { EncSim } from "../../../packages/core/src/index.ts";
 import { caseId, cloneState, createLog, encSim, startEncounter } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { idOf } from "../mechanics/fall/data.ts";
-import { CROWD_AT_WIN, KIT_FIXED, castOnce, deedDone, fallCarried, fallRunClose, fedOnce, kitName, stonesIn } from "../mechanics/fall/run.ts";
+import { KIT_FIXED, LOST, castOnce, deedDone, fallCarried, fallRunClose, fedOnce, kitName, stonesIn } from "../mechanics/fall/run.ts";
 import { floorNow } from "../mechanics/fall/own.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallOf, fallRunOf } from "../mechanics/state.ts";
@@ -38,13 +38,15 @@ function won(es: EncSim, ...followers: readonly Follower[]): { readonly run: Fal
 describe("a won fight's deeds", () => {
   const pays = fallTuning(game).deedPays;
 
-  it("each pay when done: Bosun and Whisk both standing, three followers standing, no hit on Maren", () => {
-    // The Blue Shark's fight asks for all three.
-    expect(won(fight("a1-shark")).paid).toBe(0);
-    expect(won(fight("a1-shark"), body("grouper"), body("goatfish")).paid).toBe(pays);
-    expect(won(fight("a1-shark"), ...Array.from({ length: CROWD_AT_WIN }, () => body("krill"))).paid).toBe(pays);
-    expect(won(fight("a1-shark"), body("grouper", [body("goatfish")]), body("krill")).paid).toBe(2 * pays);
-    expect(deedDone({ ...standing(fight("a1-shark")), touched: false }, "untouched")).toBe(true);
+  // Regression (the owner, 2026-12-24, on Harrow: "this leads to optimal play being unfun"): Bosun and Whisk had to stand
+  // on the floor at the win, so a won fight was drawn out until both were drawn.
+  it("each pay when done: neither Bosun nor Whisk sunk, no hit on Maren; and what is on the floor at the win is nothing to them", () => {
+    const es = fight("a1-shark");
+    expect(won(es).paid).toBe(pays);
+    expect(won(fight("a1-shark"), body("grouper"), body("goatfish"), body("krill")).paid).toBe(pays);
+    const lost = fight("a1-shark");
+    expect(deedDone(lost, { ...standing(lost), flags: { [`${LOST}grouper`]: 1 } }, "together")).toBe(false);
+    expect([true, false].map((touched) => deedDone(es, { ...standing(es), touched }, "untouched"))).toEqual([false, true]);
   });
 
   it("pay nothing for a lost fight", () => {
@@ -73,7 +75,7 @@ describe("who comes to the whale", () => {
   it("is said by name beside her catch, but in the fight they stand in", () => {
     const r = (...kit: string[]): FallRun => ({ ...fallRunOf(fresh(game).run), kit });
     expect(fallCarried(game, r())).toBeNull();
-    expect(fallCarried(game, r("kit-freed", "kit-sparks", KIT_FIXED))).toBe("Beside you at the whale: The Fish from the Net, The Firefly Squid and The First Ones There");
+    expect(fallCarried(game, r("kit-freed", "kit-sparks", KIT_FIXED))).toBe("Beside you in the last fight, against Carmine: The Fish from the Net, The Firefly Squid and The First Ones There");
     expect(kitName(game, "kit-pigs")).toBe("The Sea Pigs");
     expect(fallCarried(game, r("kit-freed"), { es: fight("boss-3", 3, ["kit-freed"]), s: null })).toBeNull();
     expect(fallCarried(game, r("kit-freed"), { es: fight("a3-spider", 3), s: null })).not.toBeNull();
@@ -132,22 +134,15 @@ describe("what a card has grown", () => {
     return fallRunClose(w.es, fallOf(w.es)!, r);
   };
 
-  it("lasts the run on Greenland Shark, two more for each fight it wins", () => {
-    const w = new Water({ floor: ["greenland-shark"] }, packWith());
-    const card = w.follower("greenland-shark").card!;
-    const once = close(w);
-    expect(once.grown).toEqual({ [card]: 2 });
-    expect(close(w, once).grown).toEqual({ [card]: 4 });
-  });
-
-  it("is kept by Whale Tooth for the next fight the card joins, and is gone after that one", () => {
-    const w = new Water({ floor: ["moray^4"], keepsakes: ["whale-tooth"] }, packWith());
-    const card = w.follower("moray").card!;
-    const kept = close(w);
-    expect(kept.next).toEqual({ [card]: 2 });
-    const later = new Water({}, packWith());
-    fallOf(later.es)!.ledger.timesjoined[card] = 1;
-    expect(close(later, kept).next).toBeUndefined();
+  it("lasts the run on Greenland Shark, two more for each fight she wins, wherever it lies as she does", () => {
+    for (const at of ["floor", "hand", "deck", "spent"] as const) {
+      const w = new Water({ [at]: ["greenland-shark"] }, packWith());
+      const card = Number(Object.entries(w.es.run.deck).find(([, c]) => c.card === "greenland_shark")![0]);
+      const once = close(w);
+      expect([at, once.grown]).toEqual([at, { [card]: 2 }]);
+      expect(close(w, once).grown).toEqual({ [card]: 4 });
+    }
+    expect(close(new Water({ home: ["greenland-shark"] }, packWith())).grown, "it stayed at home").toBeUndefined();
   });
 });
 

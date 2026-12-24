@@ -84,7 +84,7 @@ type Loaded = { readonly ok: true; readonly buf: AudioBuffer } | { readonly ok: 
 type Playing = { readonly voice: Voice; readonly src: AudioBufferSourceNode; readonly gain: GainNode };
 
 /** A sound somebody asks for: `inMs` from now on the player's own clock, `into` it already (a swing with no time to be swung from its start). */
-export type Ask = Omit<Heard, "sound"> & { readonly id: SoundId; readonly into?: number; readonly duck?: Sound["duck"]; readonly stopMusic?: true };
+export type Ask = Omit<Heard, "sound"> & { readonly id: SoundId; readonly into?: number; readonly stopMusic?: true };
 
 /** What leaves the page never goes over the ceiling: straight until near it, and round from there. */
 function ceilingCurve(): Float32Array<ArrayBuffer> {

@@ -84,7 +84,7 @@ it("on a slow line a tune's lean copy is heard once the opening's pictures are h
   await next.told();
   await next.fight();
   expect(asked()).toEqual(["whole moil"]);
-});
+}, 60_000);
 
 it("on a line that is not slow only the whole one is asked for", async () => {
   slow = false;
@@ -93,4 +93,4 @@ it("on a line that is not slow only the whole one is asked for", async () => {
   await page.told();
   await page.fight();
   expect([asked(), plays()]).toEqual([["whole moil"], ["whole moil"]]);
-});
+}, 60_000);

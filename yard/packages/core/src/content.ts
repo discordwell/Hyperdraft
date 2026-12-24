@@ -1481,6 +1481,13 @@ export type MapSpacing = {
    * more than one stop there leads to something else as well, so the last fork is a choice. Default: none is asked for.
    */
   readonly lastFork?: StopKind;
+  /**
+   * A kind every way can turn to on a row before the last, as `lastFork` on the last: each stop of the row before leads to
+   * one, and to something else as well where it leads to more than one stop. It stands on that row whatever its `from`
+   * (Mothlight, 2026-12-24: of 200 beginners the second room of Act 2 ended 45 of the 85 who came to it, all with no way
+   * to health before it). `acts` absent: every act. Default: none.
+   */
+  readonly forks?: readonly { readonly row: number; readonly kind: StopKind; readonly acts?: readonly ActNo[] }[];
   /** Kinds never met twice in a row along a path. Default: every kind but the plain fights. */
   readonly notTwice: readonly StopKind[];
   /** The first row a kind may stand on, by kind. Default: harder fights and rests from row 2, shops and studies from row 1. */
@@ -1876,12 +1883,6 @@ export type Content = {
    * (engine/down.ts). `CaseDef.goesOn` leaves a case out. Absent: every step has to fill.
    */
   readonly fallEndsCase?: true;
-  /**
-   * The last card of the deck you play before a case closes comes along: it is in your hand as the next case begins,
-   * beside the cards you draw, and costs nothing until you use it (engine/encounter.ts `bringAlong`, RunState `along`).
-   * Absent: a case begins with the draw alone.
-   */
-  readonly lastComesAlong?: true;
   /**
    * The run is travelled on a map of branching paths in place of the lead board (run/map.ts): each act's map, made
    * from the run's seed as the act starts. Absent: the lead board (rules 106-122).

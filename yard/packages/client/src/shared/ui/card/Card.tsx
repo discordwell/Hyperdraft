@@ -82,8 +82,6 @@ export type CardProps = {
   readonly was?: CardFaceView | undefined;
   /** False leaves the card's explanation to its holder (the hand's card, whose press also drags) or to nothing (a face inside one). */
   readonly tip?: boolean | undefined;
-  /** Said under the pointer after its own words: what is so of this card of the list and of no equal one. */
-  readonly more?: string | undefined;
 };
 
 /** The upgraded text with the old words struck and the new marked (Study, screen R4). */
@@ -125,8 +123,8 @@ export type CardMarks = {
 };
 
 /** A stamp on a card's picture (ui-v2 D18): a round mark with its glyph, its words in a tooltip. */
-function Stamp(props: { readonly sym: SymbolName; readonly kind: "harm" | "hurt" | "help"; readonly tip: TipWords; readonly size: number; readonly attrs: Readonly<Record<`data-${string}`, string>>; readonly children?: ReactNode }) {
-  const tip = useTip({ page: SYMBOL_PAGE[props.sym], ...props.tip });
+function Stamp(props: { readonly sym: SymbolName; readonly kind: "harm" | "hurt" | "help"; readonly tip: TipWords; readonly size: number; readonly attrs: Readonly<Record<`data-${string}`, string>>; /** On a phone's small card: square in its corner, and a press on it is the card's. */ readonly flat?: boolean | undefined; readonly children?: ReactNode }) {
+  const tip = useTip({ page: SYMBOL_PAGE[props.sym], ...props.tip }, props.flat === true ? { acts: true, focusable: false } : {});
   const s = props.size;
   return (
     <span
@@ -134,13 +132,22 @@ function Stamp(props: { readonly sym: SymbolName; readonly kind: "harm" | "hurt"
       {...props.attrs}
       role="img"
       aria-label={`${props.tip.title}. ${props.tip.line}`}
-      className="enc-card-stamp"
-      style={{ ...chipColours(props.kind), width: s, height: s }}
+      className={props.flat === true ? "enc-wanted" : "enc-card-stamp"}
+      style={{ ...chipColours(props.kind), ...(props.flat === true ? { boxShadow: "none" } : { width: s, height: s }) }}
     >
       <Sym name={props.sym} size={Math.max(12, s * 0.62)} style={{ color: "var(--glyph)" }} />
       {props.children}
     </span>
   );
+}
+
+/** What the drink does to an attack this turn: it misses, it hits everyone, or it would have missed and is paid to hit. */
+export function MissStamp(props: { readonly marks: CardMarks; readonly size: number; readonly flat?: boolean }) {
+  const { marks, size, flat } = props;
+  if (marks.miss === "misses") return <Stamp sym="miss" kind="harm" tip={words("miss")} size={size} flat={flat} attrs={{ "data-misses-stamp": "true" }} />;
+  if (marks.miss === "sweeps") return <Stamp sym="sweep" kind="help" tip={words("sweep")} size={size} flat={flat} attrs={{ "data-sweeps-stamp": "true" }} />;
+  if (marks.miss === "paid") return <Stamp sym="miss" kind="help" tip={{ title: "Paid to hit", line: `It would have missed this turn. Iron Liver makes it cost ${marks.missPaid ?? 1} more, and it hits.` }} size={size} flat={flat} attrs={{ "data-miss-paid": "true" }} />;
+  return null;
 }
 
 /** The PAIRED tab as the chain link (ui-v2's element table: "Paired is a chain link"), its words in a tooltip. */
@@ -327,8 +334,7 @@ export function Card(props: CardProps) {
   const store = useStore();
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
   // A face drawn as its upgrade (Study's) explains the card it is now. Its holder, where it has one, is Tab's stop.
-  const said = cardWords(props.was ?? f, { miss: doesMiss(props.marks?.miss ?? null), dead: (props.marks?.dead.length ?? 0) > 0, refused: props.marks?.refused === true, paired: props.paired === true });
-  const { tabIndex: _, ...tip } = useTip(props.more === undefined ? said : { ...said, line: `${said.line} ${props.more}`.trim() });
+  const { tabIndex: _, ...tip } = useTip(cardWords(props.was ?? f, { miss: doesMiss(props.marks?.miss ?? null), dead: (props.marks?.dead.length ?? 0) > 0, refused: props.marks?.refused === true, paired: props.paired === true }));
   const way = props.tips === true ? "tip" : "mark";
   const { w, h } = props;
   const narrow = narrowAt(w);
@@ -495,13 +501,7 @@ export function Card(props: CardProps) {
                 <Art assetKey={`card/${f.card}`} act={props.act} within={props.trueSize === true ? { w, h: wordless ? h : artH } : undefined} />
               </div>
             </div>
-            {marks?.miss === "misses" ? (
-              <Stamp sym="miss" kind="harm" tip={words("miss")} size={stamp} attrs={{ "data-misses-stamp": "true" }} />
-            ) : marks?.miss === "sweeps" ? (
-              <Stamp sym="sweep" kind="help" tip={words("sweep")} size={stamp} attrs={{ "data-sweeps-stamp": "true" }} />
-            ) : marks?.miss === "paid" ? (
-              <Stamp sym="miss" kind="help" tip={{ title: "Paid to hit", line: `It would have missed this turn. Iron Liver makes it cost ${marks.missPaid ?? 1} more, and it hits.` }} size={stamp} attrs={{ "data-miss-paid": "true" }} />
-            ) : null}
+            {marks !== undefined && <MissStamp marks={marks} size={stamp} />}
             {marks?.refused === true && <Stamp sym="refused" kind="hurt" tip={words("refused")} size={stamp} attrs={{ "data-refused-stamp": "true" }} />}
             {bar && (typeWord || props.temporary === true) && (
               // B3's type tag (compose.py card): level, centred on the window's foot, in the type's colour.
@@ -535,7 +535,7 @@ export function Card(props: CardProps) {
  * Rule 168's dead symbols on the band (ui-v2 D18): the symbols this turn's draw struck, faded, a red stroke through
  * each and the struck socket after them; under Rosa's Tab the wild it is spent as. Its words in a tooltip.
  */
-function DeadSymbols(props: { readonly marks: CardMarks; readonly size: number }) {
+export function DeadSymbols(props: { readonly marks: CardMarks; readonly size: number }) {
   const m = props.marks;
   const w = words("dead");
   const tip = useTip(m.deadSpendsWild ? { ...w, line: "It has no symbols this turn, but with Open Tab, spending it gives 1 wild. You can still play it." } : w);
@@ -560,7 +560,7 @@ function DeadSymbols(props: { readonly marks: CardMarks; readonly size: number }
  * hand's size scaled by the container's `--face-k`, so the card offered is the
  * card the player will hold, keyword tips included.
  */
-export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean; readonly tip?: boolean; readonly textFloor?: number | undefined; readonly more?: string | undefined }) {
+export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean; readonly tip?: boolean; readonly textFloor?: number | undefined }) {
   const { w, h } = skin.card.wide;
   const el = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -571,7 +571,7 @@ export function ScaledCard(props: { readonly face: CardFaceView; readonly act: n
   return (
     <div ref={el} style={{ position: "relative", width: `calc(${w}px * var(--face-k, 1))`, height: `calc(${h}px * var(--face-k, 1))` }}>
       <div style={{ position: "absolute", left: 0, top: 0, transform: "scale(var(--face-k, 1))", transformOrigin: "0 0" }}>
-        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} tip={props.tip} was={props.was} textFloor={props.textFloor} scale={scale} more={props.more} />
+        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} tip={props.tip} was={props.was} textFloor={props.textFloor} scale={scale} />
       </div>
     </div>
   );

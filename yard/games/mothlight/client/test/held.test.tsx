@@ -22,16 +22,14 @@ function told(state: GameState, key: string) {
   return layoutReplay<Shape>(playerView(state), { shown: r.events, panels: [] }, { engine: client.engine, cues: client.cues, obs: obsOf(r.state), before: obsOf(state), timing: { level: "light", reach: () => 0 } }, "normal").cues.flatMap(({ beats }) => beats);
 }
 
-it("says beside the foe a Bow Wave would win by what is left over for the next fight, and that is what it does there", () => {
+it("says beside every other foe what a Bow Wave that fells one leaves for them, and that is what they lose", () => {
   for (const card of ["bow", "bow+"]) {
-    const alone = fight([card, ...FILL], { room: "1_shore", foes: [5] }), wave = outcomeOf(obsOf(alone), "play:1:e1")!.foes[1]!.wave!;
-    expect(wave).toBeGreaterThan(0);
-    const next = begin({ ...structuredClone(play(alone, "play:1:e1")), screen: { screen: "board" } } as never, "2_pool");
-    expect(lost(next)).toEqual([wave, wave, wave]);
+    const s = fight([card, ...FILL], { room: "1_nets", foes: [5, 90, 90] }), said = outcomeOf(obsOf(s), "play:1:e1")!.foes;
+    expect([said[1]!.falls, said[2]!.lost, said[3]!.lost]).toEqual([true, ...lost(play(s, "play:1:e1"))]);
+    expect(said[2]!.lost).toBeGreaterThan(0);
   }
-  // One that others stand beside wins nothing, and one that lives leaves nothing over.
-  expect(outcomeOf(obsOf(fight(["bow", ...FILL], { room: "1_nets", foes: [5, 90, 90] })), "play:1:e1")!.foes[1]).not.toHaveProperty("wave");
-  expect(outcomeOf(obsOf(fight(["bow", ...FILL], { room: "1_shore" })), "play:1:e1")!.foes[1]).not.toHaveProperty("wave");
+  // One that lives leaves nothing over.
+  expect(Object.keys(outcomeOf(obsOf(fight(["bow", ...FILL], { room: "1_nets", foes: [90, 90, 90] })), "play:1:e1")!.foes)).toEqual(["1"]);
 });
 
 it("says on both sides whose Block changes hands, and what a drink takes from Pip", () => {
