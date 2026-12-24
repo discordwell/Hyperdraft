@@ -1273,9 +1273,9 @@ function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
   const scare = scareOf(play, at);
   // With motion off he goes nowhere: the pose he always had.
   const act = face === null || at.level === "off" ? null : actNamed(artSlug(face.card));
-  const goes = act === null || !goesTo(act) || scare !== null ? null : aimOf(play, at);
   // Switcheroo with nobody in the cage: he stays where he is, and the cage that comes over him is what is heard (door.tsx `overHim`; 2026-12-24).
   const hides = flat(play).some((e) => isCage(e, "crowd:hides"));
+  const goes = act === null || !goesTo(act) || scare !== null || hides ? null : aimOf(play, at);
   const waits = act !== null && goesTo(act) && (hides || flat(play).some((e) => isCage(e, "ran")));
   const own = face === null || hides ? undefined : CARD_SOUND[face.card];
   return [
