@@ -166,6 +166,16 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
       lunge: rush({ wind: 220, wait: 60, go: 170, stop: 170, step: 1, draw: { rear: 0.22 }, hit: { rear: -0.14, reach: 0.1 }, poses: ["rear", "rest"], mark: "press", at: 0.8, force: 0.9 }),
     },
   },
+  // Hind legs to the ground and its forehead to the ball: it leans, and what it leans on goes. It is never quick.
+  dor: {
+    ...PLAIN, breath: [4300, 0.014], heavy: 0.3, hurt: { x: -0.03, rear: 0.04, shake: 0.006 }, falls: { ...over, ms: 1500, lands: 0.6, force: 1, how: "sinks" },
+    moves: {
+      rolls: quiet({ wind: 460, stay: 240, poses: ["rest", "rest"], draw: { x: 0.05, rear: 0.1, sy: 0.97 }, hit: { x: -0.1, lean: 0.12, rear: -0.08 } }),
+      butts: rush({ wind: 340, wait: 90, go: 210, stop: 140, stay: 90, back: 520, step: 1.05, draw: { x: -0.08, sy: 0.93, rear: 0.08 }, hit: { lean: 0.12, rear: -0.1 }, poses: ["rest", "rest"], mark: "butt", at: 0.45, force: 0.8 }),
+      over: rush({ wind: 480, wait: 120, go: 300, stop: 200, stay: 160, back: 620, step: 1, draw: { x: 0.06, rear: 0.14, sy: 0.95 }, hit: { lean: 0.16, rear: -0.12 }, poses: ["rest", "rest"], mark: "press", at: 0.6, force: 1 }),
+      butts_over: rush({ wind: 380, wait: 100, go: 240, stop: 160, stay: 120, back: 620, step: 1.05, draw: { x: -0.08, sy: 0.93, rear: 0.1 }, hit: { lean: 0.15, rear: -0.12 }, poses: ["rest", "rest"], mark: "press", at: 0.55, force: 1 }),
+    },
+  },
   // Swings in sideways, works at a joint with its head, and backs off carrying something; hit, it drops a yard and climbs again.
   hornet: {
     ...PLAIN, breath: [1100, 0.004], hangs: 0.16, wings: { hung: [0.43, 0.155], low: [0.62, 0.183, 0.83, 0.305] }, heavy: 0.6, hurt: { y: -0.12, rot: -0.12 }, falls: { ms: 1900, reels: { y: 0.24, rot: 0.3, shake: 0.03 }, to: { y: 0, rot: -2.95, about: 1 }, meets: { rot: 0.1, sy: 0.72, sx: 1.05 }, pose: "dead", lands: 0.6, force: 0.8, how: "drops", stays: true }, holds: { sting: "sting" },
