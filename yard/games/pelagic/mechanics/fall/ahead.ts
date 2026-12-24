@@ -105,7 +105,7 @@ function startsAfter(game: Game, after: GameState, unseen: readonly CardUid[], b
 }
 
 /**
- * How hard each turn of the hunt from the next one to the first of its frenzy is: all its strikes come to, played on from here
+ * How hard each turn of the hunt from the next one to the first of its frenzy is, and in that the next one: all its strikes come to, played on from here
  * on a copy with nobody told anything and Maren past hurting. So what it grows, eats and is joined by until then is in it, and a turn after
  * the hunt has ended is 0. Empty where it has no frenzy to come, or strikes in the dark.
  */
@@ -123,7 +123,7 @@ export function hardAhead(game: Game, state: GameState): readonly number[] {
   const last = frenziesFrom(s, foeOf(game, hunter.enemy)!);
   const from = enc.turn;
   if (!Number.isFinite(last)) return [];
-  return Array.from({ length: Math.max(0, last - from) }, () => {
+  return Array.from({ length: Math.max(1, last - from) }, () => {
     if (enc.outcome !== null) return 0;
     // No card of hers has a part in it, and a hand too full would be asked about.
     enc.pending = null;
