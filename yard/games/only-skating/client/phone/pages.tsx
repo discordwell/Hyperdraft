@@ -36,7 +36,8 @@ import { ART, PLATE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.t
 import { faceOf } from "../table.tsx";
 import { overPictures } from "../over.tsx";
 import { FightWon, PlaceBehind, Wall, WallBoard, WalkTail, WheelsAtTheCart, WorkAsked, atPump, fixCloser, fixList, isWork, lossLine, lossWhere } from "../views.tsx";
-import { CardList, DrawerList, LISTED, ListFace } from "../card-list.tsx";
+import { DeckDrawer, DiscardDrawer, DrawDrawer } from "../card-drawers.tsx";
+import { CardList, LISTED, ListFace } from "../card-list.tsx";
 import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { fitsOf } from "../fit.tsx";
@@ -544,12 +545,6 @@ function PhoneEnding(props: Props) {
   );
 }
 
-/** The deck in the drawer's sheet: a tap on a card shows it large beside the sheet, a hold its upgrades (the shell's; LN528). */
-function PhoneDeck(props: Props) {
-  const { w, h } = props.box.size;
-  return <DrawerList zone={ZONE.deck} cards={(props.model.obs?.run.deck ?? []).map((c) => ({ uid: c.uid, face: faceOf(c) }))} room={{ w: w * 0.3, h: h * 0.8 }} style={{ marginTop: PHONE.gap }} />;
-}
-
 /** The phone's pages, by the views' names (laid.tsx draws each on a phone box). */
 export const PHONE_PAGES: PagesBetween = {
   run: PhoneRun,
@@ -558,6 +553,8 @@ export const PHONE_PAGES: PagesBetween = {
   fence: PhoneShop,
   study: PhoneFix,
   ending: PhoneEnding,
-  deck: PhoneDeck,
+  deck: DeckDrawer,
+  draw: DrawDrawer,
+  discard: DiscardDrawer,
   map: PhoneMapDrawer,
 };
