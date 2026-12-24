@@ -33,7 +33,8 @@
 //   turn has not coupled: it does, hears and holds nothing yet, though its carriage counts as loaded and it has left the
 //   hand.
 // - **An alight carriage** activates once more in its own turn of each pass, a repeat with the fire as its root. As its
-//   time ends it is destroyed like any other (`lost` is heard, its cows climb), and then every foe takes the burn-up.
+//   time ends it is destroyed like any other (`lost` is heard, its cows climb), and then every foe takes the burn-up. Its
+//   card is in the discard pile until your next turn starts, and then in your hand.
 // - **Destroyed** is any way off the train. The card goes to the discard pile unless a word says where. "This fight" counts
 //   it once whichever way it went.
 // - **The turn's end.** From the moment END TURN is pressed the turn is ending: cards drawn and energy gained are promised
@@ -75,6 +76,8 @@
  * - `lostFight`: carriages destroyed, whichever way each went. `lostSelf`: the times this card's own was.
  *   `lostLately`: those destroyed since your last turn began to end, this turn's among them.
  * - `burnedFight`: Cinders burned. `foeHits`: the times a foe has hit, Daisy or a carriage, your Block stopping it or not.
+ * - `worked`: the times this card's carriage has activated, the activation under way among them. It goes by the card, so
+ *   one that was destroyed counts on when it is laid again.
  *
  * Now:
  * - `cinders`: Cinders in your hand and in the ash pan. `hand`: cards in your hand (a card being played has left it).
@@ -82,7 +85,9 @@
  *   a card laid this turn too, else 0. `atBack`: 1 if this is the back carriage, else 0. `wallCars`: coupled carriages
  *   whose Couple side makes Block. `colours`: the different paints among the coupled carriages.
  * - `cows`: the cows aboard the train. `cowCars`: carriages with one aboard. `cowsThere`: the cows aboard the very carriage
- *   the act is putting cows on.
+ *   the act is putting cows on. `ownCows`: what the cows come to on this carriage: each of them counts as often as it adds
+ *   to this carriage's numbers.
+ * - `blockLeft`: the Block you still had as this turn started, before it went, whatever became of it.
  * - `named`: carriages a foe is going for. `flagged`: 1 if the act's foe is Flagged, else 0. `goesForTrain`: 1 if what the
  *   act's foe is about to do names a carriage, else 0.
  * - `heat`, `block`, `energy`, `health`, `scrip`: what you have of it.
@@ -98,9 +103,9 @@
 export type Tally =
   | "heatRun" | "heatCars" | "otherHeatCars" | "aheadHeat" | "hitCars" | "blockCars"
   | "repeatsTurn" | "repeatsSince" | "cardsPlayed" | "laid" | "drawn" | "drawnPast" | "heatTurn" | "spentTurn"
-  | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "foeHits"
+  | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "foeHits" | "worked"
   | "cinders" | "hand" | "cars" | "full" | "atBack" | "wallCars" | "colours"
-  | "cows" | "cowCars" | "cowsThere" | "named" | "flagged" | "goesForTrain"
+  | "cows" | "cowCars" | "cowsThere" | "ownCows" | "blockLeft" | "named" | "flagged" | "goesForTrain"
   | "heat" | "block" | "energy" | "health" | "scrip"
   | "ownRepeats" | "frontRepeats" | "itsFires"
   | "took" | "heard";
@@ -219,7 +224,8 @@ export type Which = {
  * `oweHealth`: you can play a card you can't pay for, at n health for each energy short [least]. `playCinders`: you can
  * play a Cinder: it costs 0, deals n and is gone [most]. `cheaper`: a card you play costs n less [add]. `comesBack`: a card
  * you play that costs energy comes back to your hand, and costs n less there this turn [add].
- * Laying: `freeLays`: a card you lay costs nothing [any]. `laidTimes`: it activates n times as it couples [most].
+ * Laying: `freeLays`: a card you lay costs nothing [any]. `freeBack`: nor does one that came back to your hand, the turn it
+ * is back; it takes no use of a `freeLays` [any]. `laidTimes`: it activates n times as it couples [most].
  *
  * The train: `twice`: the carriages named activate twice in their own turn of a pass [any]; `{ first: n }` is the first n
  * to activate in it, and `rear` nobody where the back carriage is the front one too. `alightTimes`: an alight one
@@ -251,7 +257,7 @@ export type Standing =
   | { readonly what: "takesAll"; readonly to?: "hand" }
   | { readonly what: "saves"; readonly rest?: true }
   | { readonly what: "safe" | "tuned" | "twice" | "fireproof"; readonly who: Who }
-  | { readonly what: "keepHand" | "sharedHerd" | "swingLay" | "noWideOpen" | "seeTwo" | "noSmoke" | "freeLays" }
+  | { readonly what: "keepHand" | "sharedHerd" | "swingLay" | "noWideOpen" | "seeTwo" | "noSmoke" | "freeLays" | "freeBack" }
   | { readonly what: "handBack" | "oweHealth" | "playCinders" | "cheaper" | "comesBack" | "laidTimes" | "alightTimes" | "burnLate" | "spareFires" | "morePasses" | "mirror" | "hitsMore" | "cowsCount" | "dragSlips" | "moreCars" | "boxcars" | "highballCost" | "fewerCinders" | "softCinders"; readonly n: number }
   | { readonly what: "moreDraw" | "moreEnergy"; readonly n: number; readonly from?: number }
   | { readonly what: "lastStand" | "restUpgrades" | "pickMore"; readonly n: number }

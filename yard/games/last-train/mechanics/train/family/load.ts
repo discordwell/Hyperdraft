@@ -9,7 +9,7 @@
 import type { ActOf, TrainCtx, Who } from "../../types.ts";
 import { SCALE_COUNTS, at, countOf } from "../../types.ts";
 import type { Doing } from "../acts.ts";
-import { aboutOf, amount, capped, cowsFor, doAll, fromOf } from "../acts.ts";
+import { aboutOf, amount, capped, cowsFor, cowsOf, doAll, fromOf } from "../acts.ts";
 import { counted, inner, without } from "../face.ts";
 import { happens } from "../hear.ts";
 import { cowsAboard, goOut, holding, reaches } from "../holds.ts";
@@ -314,7 +314,7 @@ export function standsWith(ctx: TrainCtx): Readonly<Record<string, { readonly co
 
 export const LOAD: Family<
   "heat" | "multiply" | "boiler" | "spend" | "burn" | "throw" | "destroy" | "cows" | "light" | "gather" | "putOut",
-  "heat" | "heatRun" | "heatCars" | "aheadHeat" | "cinders" | "otherHeatCars" | "heatTurn" | "spentTurn" | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "cows" | "cowCars" | "cowsThere",
+  "heat" | "heatRun" | "heatCars" | "aheadHeat" | "cinders" | "otherHeatCars" | "heatTurn" | "spentTurn" | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "cows" | "cowCars" | "cowsThere" | "ownCows",
   "lost" | "burned" | "spent" | "cowAboard",
   "firstHeat" | "cinderHeat" | "boilerEvery" | "fewerCinders" | "softCinders" | "moreHeat" | "burnLate" | "fireproof" | "spareFires" | "sharedHerd" | "cowsCount"
 > = {
@@ -507,6 +507,15 @@ export const LOAD: Family<
       many: "cows aboard it",
       asks: (least) => `if ${least === 1 ? "a cow is" : `${numberWord(least)} cows are`} aboard it`,
       mean: 1,
+      grows: SCALE_COUNTS.cows,
+    },
+    // What they add to this carriage's numbers, so a herd that counts everywhere, or twice, counts so here too.
+    ownCows: {
+      reads: cowsOf,
+      each: "cow aboard this carriage",
+      many: "cows aboard this carriage",
+      asks: (least) => `if ${least === 1 ? "a cow is" : `${numberWord(least)} cows are`} aboard this carriage`,
+      mean: 0.7,
       grows: SCALE_COUNTS.cows,
     },
   },

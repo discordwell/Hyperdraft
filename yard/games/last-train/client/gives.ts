@@ -112,6 +112,15 @@ function halfGives(words: string): Gives {
 export const layPrice = (words: string): string | undefined => cardSides(words)?.flatMap((p) => p.name.match(/couple for (\d+)$/i)?.[1] ?? [])[0];
 
 const NOTHING: Gives = { signs: [], more: false };
+/**
+ * One that is never played gives nothing: what it costs her stands for it, as a stop says it, and in dashes, for it may yet
+ * be laid (the Cinder). Regression (a stranger's look at a phone, 2026-12-24): among nine tabs with a sign and its number it
+ * was a name alone.
+ */
+function costGives(words: string): Gives {
+  const burn = words.match(/burns you for (\d+)/);
+  return told(burn === null ? [] : [{ glyph: "health", text: `−${burn[1]}`, waits: true }], says(words));
+}
 const READ = new Map<string, readonly [Gives, Gives]>();
 /** What a card gives played, and what its carriage gives coupled; one of a single part gives it played. */
 export function givesOf(words: string): readonly [Gives, Gives] {
@@ -121,8 +130,7 @@ export function givesOf(words: string): readonly [Gives, Gives] {
   const [play, couple] = parts ?? [];
   const price = layPrice(words);
   const both = [
-    // One that is never played (the Cinder) gives nothing, and says so in words.
-    play === undefined ? { signs: [], more: says(words) } : halfGives(play.text),
+    play === undefined ? costGives(words) : halfGives(play.text),
     couple === undefined ? NOTHING : { ...halfGives(couple.text), ...(price === undefined ? {} : { price }) },
   ] as const;
   READ.set(words, both);

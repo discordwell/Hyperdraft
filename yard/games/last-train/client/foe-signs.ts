@@ -22,7 +22,7 @@ export const SIGN_SAYS = {
   board: { title: "Climbs aboard", line: "It climbs aboard one of your carriages, which then sits out." },
   hook: { title: "Hooks a carriage", line: "It takes one of your carriages off the train and holds it." },
   pull: { title: "Destroys your hardest hitter", line: "It destroys the carriage that hit hardest in your last pass." },
-  light: { title: "Sets a carriage alight", line: "It sets one of your carriages alight. That carriage activates twice in your next pass, and burns up as that turn ends." },
+  light: { title: "Sets a carriage alight", line: "It sets one of your carriages alight. That carriage activates twice in your next pass and burns up as that turn ends, and its card comes back to your hand." },
   build: { title: "Builds a model", line: "It builds a model out of its own health, and hits you and your back carriage for the number beside it." },
   freeze: { title: "Makes a carriage sit out", line: "One of your carriages sits out your next pass." },
   turn: { title: "Turns your train round", line: "Your back carriage becomes your front one, and the rest follow." },

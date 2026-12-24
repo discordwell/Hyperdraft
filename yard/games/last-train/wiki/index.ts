@@ -127,11 +127,11 @@ export const wikiData: PackWikiData = {
       {
         title: "Highball",
         text: `For ${t.highball} energy as you end your turn, the train makes one more pass, past the Drag. It drops a Cinder into your ash pan for every carriage that activated, and they come back when you shuffle. A Cinder can't be played, and one still in your hand as your turn ends burns you for ${ash.burn}.`,
-        rules: rules("train.highball", "ash.throw", "ash.pan", "ash.burn"),
+        rules: rules("train.highball", "ash.throw", "ash.shuffle", "ash.burn"),
       },
       {
         title: "Wide open",
-        text: `For ${t.wideOpen} energy more, your whole train is set alight before that pass. An alight carriage activates twice in every pass. As your next turn ends it burns up: it is destroyed, and deals ${t.burnUp} damage to every foe.`,
+        text: `For ${t.wideOpen} energy more, your whole train is set alight before that pass. An alight carriage activates twice in every pass. As your next turn ends it burns up: it is destroyed and deals ${t.burnUp} damage to every foe, and its card comes back to your hand.`,
         rules: rules("train.wide", "train.alight"),
       },
       {

@@ -476,7 +476,7 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
     id: "heat-stays",
     title: `A played Coal Shovel's ${SHOVEL_PLAYED} Heat stays through two turns and costs nothing to hold; then a played Steam Hammer spends ${STEAMED} of it, for ${STEAM.plus + STEAMED * STEAM.per} damage`,
     teaches: [],
-    setup: fightOf("a3_drovers", DROVE, [c("Shovel", "coal_shovel"), ...many("Brace", "brace", 4), ...many("Next", "brace", 5), c("Hammer", "steam_hammer"), ...many("Last", "brace", 4)]),
+    setup: fightOf("a3_drovers", DROVE, [c("Shovel", "coal_shovel"), ...many("Brace", "brace", 4), ...many("Next", "brace", 6), c("Hammer", "steam_hammer"), ...many("Last", "brace", 4)]),
     script: [
       play("Shovel"),
       { expect: [seen("heat", SHOVEL_PLAYED)] },

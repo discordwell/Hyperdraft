@@ -9,6 +9,7 @@
 // carriage, an extra card is a card and a Flagged foe takes more from everything, so what brings those wants nobody: it has
 // a sign only where a card of the deck waits for it, and never a dark one.
 
+import { cardLabel } from "../../../../packages/core/src/index.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import type { CardKey, FittingKey } from "../../content/keys.ts";
 import { CARDS } from "../../content/keys.ts";
@@ -40,7 +41,7 @@ const ROWS: Readonly<Record<Need, Row>> = {
     hears: [],
     uses: (a) => a.do === "spend" && a.what === undefined,
   },
-  cows: { makes: (a) => a.do === "cows", tallies: ["cows", "cowCars", "cowsThere"], hears: ["cowAboard"], uses: (a) => a.do === "gather" || (a.do === "activate" && a.who === "cowed") || holds(a, "sharedHerd", "cowsCount") },
+  cows: { makes: (a) => a.do === "cows", tallies: ["cows", "cowCars", "ownCows", "cowsThere"], hears: ["cowAboard"], uses: (a) => a.do === "gather" || (a.do === "activate" && a.who === "cowed") || holds(a, "sharedHerd", "cowsCount") },
   draws: { makes: (a) => a.do === "draw" || a.do === "drawTo", tallies: ["drawnPast"], hears: ["drawnPast"], uses: () => false },
   flags: { makes: (a) => a.do === "flag", tallies: ["flagged"], hears: [], uses: () => false },
 };
@@ -114,10 +115,12 @@ export const holdsOf = (deck: readonly CardAt[], relics: readonly string[], ride
   riders: riders.filter(isRider),
 });
 
+/** A card's name as every page says it, its plus with it where it has an upgrade. */
+const label = (key: CardKey, tier: number): string => cardLabel({ name: CARDS[key].name, tierMark: { word: null, plus: tier } });
 /** The names of what gives a side of a thing, each once: the cards as they lie in the deck, then the fittings, then the riders. */
 function givers(need: Need, side: Side, has: Holds): readonly string[] {
   return [...new Set([
-    ...has.cards.flatMap((c) => (part(need, c.key, c.tier).gives.has(side) ? [CARDS[c.key].name] : [])),
+    ...has.cards.flatMap((c) => (part(need, c.key, c.tier).gives.has(side) ? [label(c.key, c.tier)] : [])),
     ...has.fittings.flatMap((k) => (givesOf(need, FITTINGS[k].rules).has(side) ? [FITTINGS[k].name] : [])),
     ...has.riders.flatMap((k) => (givesOf(need, RIDERS[k].rules).has(side) ? [RIDERS[k].name] : [])),
   ])];
@@ -139,7 +142,8 @@ export function signsOf(offered: CardAt, has: Holds): readonly NeedSign[] {
     const lacks = waits.find((sides) => sides.every((s) => by(s).length === 0));
     if (lacks !== undefined) return [{ need, lit: false, lacks: lacks[0]! }];
     // What brings a thing that is good by itself pairs with what waits for it, and says nothing where nothing does.
-    const sides = new Set(waits.length > 0 ? waits.flat() : gives.has("makes") ? (["uses"] as const) : []);
+    // One that makes what it uses waits for nothing, and works with either side.
+    const sides = new Set<Side>(waits.length > 0 ? waits.flat() : gives.has("makes") ? (gives.has("uses") ? ["makes", "uses"] : ["uses"]) : []);
     const [makes, uses] = [sides.has("makes") ? by("makes") : [], sides.has("spends") ? by("spends") : sides.has("uses") ? by("uses") : []];
     return makes.length + uses.length === 0 ? [] : [{ need, lit: true, makes, uses }];
   });

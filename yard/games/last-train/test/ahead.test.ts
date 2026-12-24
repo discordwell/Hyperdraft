@@ -200,6 +200,8 @@ describe("what the page promises, played", () => {
     expect(said.fire!.gone.map((g) => [g.at, g.card])).toEqual(carsOf(s).map((c) => ["this", c]));
     expect(said.fire!.gone.filter((g) => g.fells.includes(first)).map((g) => keyOf(s, g.card))).toEqual(["powder_car"]);
     expect(said.fire!.foes).toBeNull();
+    // Every one of their cards is in the next hand, and the page is told of them all.
+    expect([said.next.back, said.fire!.gone.map((g) => g.back)]).toEqual([4, [true, true, true, true]]);
     // Each deals every foe its own burn, and the Powder Car its blast besides.
     expect(said.cars.filter((w) => w.when === "burnUp").map((w) => w.deals.filter((d) => d.foe === second).length)).toEqual([1, 1, 2, 1]);
     expect(said.foes[String(first)]).toEqual({ n: 0, sure: true, falls: "before" });
@@ -207,6 +209,7 @@ describe("what the page promises, played", () => {
     // Four Cinders in the hand burn after them, one for each carriage of the Wide open.
     expect(said.burned).toBe(4);
     const after = keeps(game, said, s, "");
+    expect(handOf(after).slice(0, 4)).toEqual(carsOf(s));
     expect(healthOf(after, second)).toBe(said.foes[String(second)]!.n);
     expect(after.run.hp).toBe(s.run.hp - said.daisy.hits - said.daisy.cinders);
     expect(said.daisy.cinders).toBeGreaterThan(0);
@@ -328,7 +331,7 @@ describe("what the page promises, played", () => {
     const mail = Object.values(s.run.deck).find((c) => (c.card as string) === "mail_car")!.uid as number;
     if (!handOf(s).includes(mail)) encOf(s)!.piles.hand[0] = { ...encOf(s)!.piles.hand[0]!, uid: mail as never };
     const said = turnAhead(game, s, `${mail}@1`)!;
-    expect(said.next).toEqual({ draw: 1, energy: 0, block: 0 });
+    expect(said.next).toEqual({ draw: 1, energy: 0, block: 0, back: 0 });
     expect(said.cars[0]).toMatchObject({ when: "laid", card: mail, draws: 1 });
     const next = keeps(game, said, s, `${mail}@1`);
     const inPass = said.cars.filter((w) => w.when === "pass").reduce((n, w) => n + w.draws, 0);

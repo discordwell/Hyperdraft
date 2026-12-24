@@ -56,7 +56,9 @@ function checkTurn(s: LtState, o: LtObs): void {
   const inner = s.inner;
   if (!onTurn(inner) || inner.screen.screen !== "encounter") {
     expect(o.legal.every((l) => l.action.t === "inner")).toBe(true);
-    expect(o.legal.map((l) => l.key as string)).toEqual(observe(played(inner), inner).legal.map((l) => l.key as string));
+    // Over an offer a Berth's card is not asked for: the page waits with it until the way on.
+    const keys = observe(played(inner), inner).legal.map((l) => l.key as string);
+    expect(o.legal.map((l) => l.key as string)).toEqual(o.inner.screen.view === "reward" ? keys.filter((k) => !k.startsWith("mech:train:berth:")) : keys);
     return;
   }
   const ends = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "endTurn").map((l) => l.key as string);
@@ -148,7 +150,11 @@ function botPolicy(difficulty: Difficulty): (s: LtState, o: LtObs) => readonly A
   const marked = new Set<string>();
   return (s, o) => {
     const inner = s.inner;
-    if (!onTurn(inner) || inner.screen.screen !== "encounter") return player.next(s);
+    if (!onTurn(inner) || inner.screen.screen !== "encounter") {
+      const keys = player.next(s);
+      // The player asks core, which lets a Berth's card be named over an offer; the page asks for it past the offer, so the offer goes first.
+      return o.legal.some((l) => l.key === keys[0]) ? keys : [o.legal[0]!.key];
+    }
     const id = `${difficulty}/${inner.screen.enc.key}/${inner.screen.enc.turn}`;
     const lay = o.legal.find((l) => l.action.t === "lay");
     if (marked.has(id) || lay === undefined) return player.next(s);
