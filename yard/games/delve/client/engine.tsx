@@ -599,6 +599,13 @@ export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
   return made;
 }
 
+/** Whether `whatIf` has the answer already, so that asking it takes no time. */
+export const isReckoned = (o: DelveObs, key: ActionKey): boolean => ((at) => at === undefined || at.ifs.has(key))(seen.get(o));
+
+/** Every place on the course a card of this turn can be put, by the key that puts it there: what a hand may ask `whatIf` as it picks a card up. */
+export const placesNext = (o: DelveObs): readonly ActionKey[] =>
+  o.turn === null ? [] : [...Object.values(o.turn.spots), ...Object.values(o.turn.moves)].flatMap((all) => all.flatMap((s) => (s !== null && "key" in s ? [s.key] : [])));
+
 /**
  * What the ways on from the page she stands at come to, as they were looked behind: the press that takes one has its step
  * and its page made, which took it 20 to 100 ms (2026-12-23). Of one page alone, the last looked from.
