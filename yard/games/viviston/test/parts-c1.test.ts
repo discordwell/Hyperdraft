@@ -58,12 +58,12 @@ describe("taken commons", () => {
     expect(inHand(s, "a0")?.n).toBe(5);
   });
 
-  it("Keel Line: the ship it holds stands in front of a rib uncaught, and acts; its own blows pass it, the others' hurt it twice as much", () => {
+  it("Hostage Line: the ship it holds stands in front of a rib uncaught, and acts; its own blows pass it, the others' hurt it twice as much", () => {
     const s = press(board({ hand: ["dogLead"], foes: [{ shots: [shot(2, 10), shot(0, 1)] }, { shots: [shot(2, 5)] }] }), "grab:a0:f1", "put:f1:2", "end");
     expect(hulls(s)).toEqual([100 - TAKEN.dogLead.grip - 2 * 5, 100]);
     expect(s.wounds.map((w) => w.n)).toEqual([1, 0, 10, 0, 0]);
   });
-  it("Keel Line: the last ship is hurt once, not twice, by a shutter of its own; another ship there is hurt twice", () => {
+  it("Hostage Line: the last ship is hurt once, not twice, by a shutter of its own; another ship there is hurt twice", () => {
     const lost = (kind: string): number => {
       const b = board({ hand: ["dogLead"], foes: [{ kind }, { kind: "station" }] });
       // The shutter is open, and strikes the third rib.
@@ -80,13 +80,13 @@ describe("taken commons", () => {
     expect(s.wounds.map((w) => w.n)).toEqual([0, 0, 14, 0, 0]);
     expect(arm(s, "a2").grip).toBe(2);
   });
-  it("Keel Line, Wide Line: it stands before the ribs on both sides, where nothing else does", () => {
+  it("Hostage Line, Wide Line: it stands before the ribs on both sides, where nothing else does", () => {
     const s = press(board({ hand: ["dogLead+own:3", "palm"], crates: 1, foes: [{}, { shots: [shot(0, 2), shot(1, 4), shot(2, 5), shot(3, 6)] }] }), "grab:a0:f1", "put:f1:1", "grab:a1:c0", "end");
     expect(hulls(s)[0]).toBe(100 - 3 - 2 * 4 - 2 * 5);
     expect(inHand(s, "a1")?.n).toBe(5);
     expect(s.wounds.map((w) => w.n)).toEqual([0, 0, 0, 6, 0]);
   });
-  it("Keel Line, Tightening Line: each hit on that ship is 2 grip; what is squeezed out of it is not a hit", () => {
+  it("Hostage Line, Tightening Line: each hit on that ship is 2 grip; what is squeezed out of it is not a hit", () => {
     let s = press(board({ hand: ["dogLead+metal:4", "sling", "palm"], crates: 1, foes: [{}, { shots: [shot(2, 5)] }] }), "grab:a0:f1", "grab:a2:f1", "grab:a1:c0", "throw:c0:f1");
     expect(arm(s, "a0").grip).toBe(4 + 2);
     s = press(s, "put:f1:2", "end");
@@ -249,7 +249,7 @@ describe("taken commons", () => {
 
   const more = Number(TAKEN.looseOne.n["more"]);
   // It struck for the same small number whichever hand let go (asked for so, 2026-12-24).
-  it("Trip Hammer: while it holds, a hand that lets go or throws strikes the ship with the least hull for the grip it had left", () => {
+  it("Parting Blow: while it holds, a hand that lets go or throws strikes the ship with the least hull for the grip it had left", () => {
     const s = press(board({ hand: ["sorryGun", "palm:3", "greatArm:7"], crates: 3, foes: [{}, { hull: 50 }] }), "grab:a1:c0", "grab:a2:c1");
     expect(hulls(press(s, "drop:a1"))).toEqual([100, 50]);
     const t = press(s, "grab:a0:c2", "drop:a1");
@@ -259,48 +259,48 @@ describe("taken commons", () => {
     const thrown = press(board({ hand: ["sorryGun", "sling:2"], crates: 2, foes: [{}, { hull: 50 }] }), "grab:a0:c0", "grab:a1:c1", "throw:c1:f1");
     expect(hulls(thrown)).toEqual([100 - 7, 50 - 2]);
   });
-  it("Trip Hammer: a hand that has tired strikes for less, and one that slips has no grip left and strikes nobody", () => {
+  it("Parting Blow: a hand that has tired strikes for less, and one that slips has no grip left and strikes nobody", () => {
     const s = board({ hand: ["sorryGun:4", "palm:2"], crates: 2, on: { a0: "c0", a1: "c1" }, foes: [{ shots: [] }] }), tired = press(s, "end");
     expect(hulls(press(tired, "drop:a1"))).toEqual([100 - 1]);
     expect(hulls(press(tired, "end"))).toEqual([100]);
   });
-  it("Trip Hammer: what lends that hand grip goes into the blow", () => {
+  it("Parting Blow: what lends that hand grip goes into the blow", () => {
     const s = board({ hand: ["sorryGun", "goodRiddance:1", "palm:3", "palm:3"], crates: 4, on: { a0: "c0", a1: "c1", a2: "c2", a3: "c3" } });
     expect(hulls(press(s, "drop:a2", "drop:a3"))).toEqual([100 - 3 - 3]);
     expect(hulls(press(s, "drop:a2", "drop:a3", "drop:a1"))).toEqual([100 - 3 - 3 - (1 + 6)]);
   });
-  it("Trip Hammer, Running Hot: 2 harder each further time in the turn, and from the start next turn", () => {
+  it("Parting Blow, Running Hot: 2 harder each further time in the turn, and from the start next turn", () => {
     const s = press(board({ hand: ["sorryGun+own", "palm:3", "palm:3", "palm:3"], crates: 4 }), "grab:a0:c0", "grab:a1:c1", "grab:a2:c2", "grab:a3:c3", "drop:a1", "drop:a2");
     expect(hulls(s)).toEqual([100 - 3 - 5]);
     expect(hulls(press(s, "end", "drop:a3"))).toEqual([92 - 2]);
   });
-  it("Trip Hammer, Left Loaded: from among the spent as well", () => {
+  it("Parting Blow, Left Loaded: from among the spent as well", () => {
     const s = board({ hand: ["palm:3", "greatArm:7"], gone: ["sorryGun+metal"], crates: 2 });
     expect(hulls(press(s, "grab:a0:c0", "drop:a0", "grab:a1:c1", "drop:a1"))).toEqual([100 - 3 - 7]);
   });
 
   // It hit for the same small number however many were there (asked for so, 2026-12-24).
-  it("Guide Lance: each time another hand grabs a ship it hits that ship, for more by each hand that was on it already", () => {
+  it("Follow-Up Lance: each time another hand grabs a ship it hits that ship, for more by each hand that was on it already", () => {
     const s = board({ hand: ["looseOne", "palm", "palm", "palm"], crates: 1, foes: [{}, {}] });
     expect(hulls(press(s, "grab:a1:f1"))).toEqual([100 - 2, 100]);
     expect(hulls(press(s, "grab:a1:f1", "grab:a2:f1", "grab:a3:f1"))).toEqual([100 - 2 - (2 + more) - (2 + 2 * more), 100]);
     expect(hulls(press(s, "grab:a1:f1", "grab:a2:f2"))).toEqual([98, 98]);
     expect(hulls(press(s, "grab:a1:c0"))).toEqual([100, 100]);
   });
-  it("Guide Lance: it is a hand on that ship itself, and a grab of its own is none of another's", () => {
+  it("Follow-Up Lance: it is a hand on that ship itself, and a grab of its own is none of another's", () => {
     const s = board({ hand: ["looseOne", "palm"], foes: [{}] });
     expect(hulls(press(s, "grab:a0:f1"))).toEqual([100]);
     expect(hulls(press(s, "grab:a0:f1", "grab:a1:f1"))).toEqual([100 - (2 + more)]);
   });
-  it("Guide Lance: once it has let go it does nothing more that turn", () => {
+  it("Follow-Up Lance: once it has let go it does nothing more that turn", () => {
     expect(hulls(press(board({ hand: ["looseOne", "palm"], on: { a0: "f1" } }), "drop:a0", "grab:a1:f1"))).toEqual([100]);
   });
-  it("Guide Lance, Half Release: harder by half of what it holds, and keeps it", () => {
+  it("Follow-Up Lance, Half Release: harder by half of what it holds, and keeps it", () => {
     const s = press(board({ hand: ["looseOne+own", "palm"], crates: 1 }), "grab:a0:c0", "grab:a1:f1");
     expect(hulls(s)).toEqual([100 - 2 - 3]);
     expect(inHand(s, "a0")?.n).toBe(7);
   });
-  it("Guide Lance, Answers Blows: each ship that strikes is hit first; broken by it, it does not strike", () => {
+  it("Follow-Up Lance, Answers Blows: each ship that strikes is hit first; broken by it, it does not strike", () => {
     const s = press(board({ hand: ["looseOne+metal"], crates: 1, foes: [{ hull: 2, shots: [shot(3, 9)] }, { shots: [shot(4, 2), shot(4, 1)] }] }), "grab:a0:c0", "end");
     expect(hulls(s)).toEqual([100 - 2 * 2]);
     expect(s.wounds.map((w) => w.n)).toEqual([0, 0, 0, 0, 3]);
@@ -409,7 +409,7 @@ describe("taken commons", () => {
 
 describe("taken uncommons", () => {
   const up = (hand: string, foes: readonly Post[]): State => press(board({ hand: [hand, "palm"], crates: 1, foes }), "grab:a0:c0", "end", "throw:c0:f1");
-  it("Stoop: thrown in the turn of the grab, it lands as that turn ends, larger by every other throw of the turn, and the rest drifts", () => {
+  it("Late Throw: thrown in the turn of the grab, it lands as that turn ends, larger by every other throw of the turn, and the rest drifts", () => {
     // Every other throw here is one container.
     const more = 7;
     const s = press(board({ hand: ["bigLoudOne"], crates: 1, foes: [{ hull: 7, shots: [shot(2, 9)] }, {}] }), "grab:a0:c0", "throw:c0:f1");
@@ -426,29 +426,29 @@ describe("taken uncommons", () => {
     const rest = end(all);
     expect([hulls(rest), drifts(rest).filter((x) => x.kind === "crate").map((x) => x.n)]).toEqual([[86], [7 + 2 * more - 20]]);
   });
-  it("Stoop: of two, each is larger by the throw of the other, and not by the throws of the turn before", () => {
+  it("Late Throw: of two, each is larger by the throw of the other, and not by the throws of the turn before", () => {
     const more = 7, s = press(board({ hand: ["bigLoudOne", "bigLoudOne", "bigLoudOne"], crates: 3 }), "grab:a0:c0", "throw:c0:f1", "grab:a1:c1", "throw:c1:f1", "end");
     expect(hulls(s)).toEqual([100 - 2 * (7 + more)]);
     expect(hulls(press(s, "grab:a2:c2", "throw:c2:f1", "end"))).toEqual([100 - 2 * (7 + more) - 7]);
   });
-  it("Stoop: that ship gone, it lands on the one with the least hull; a hand can take it out of the air first", () => {
+  it("Late Throw: that ship gone, it lands on the one with the least hull; a hand can take it out of the air first", () => {
     const s = board({ hand: ["bigLoudOne", "bootScraper:7", "palm"], crates: 1, foes: [{ hull: 7 }, {}, { hull: 60 }] });
     expect(hulls(press(s, "grab:a0:c0", "throw:c0:f1", "strike:a1:f1", "end"))).toEqual([100, 53]);
     const t = press(s, "grab:a0:c0", "throw:c0:f2", "grab:a2:c0", "end");
     expect(hulls(t)).toEqual([7, 100, 60]);
     expect(inHand(t, "a2")?.n).toBe(7);
   });
-  it("Stoop: a ship it threw flies as from any hand, and not in the turn of the grab", () => {
+  it("Late Throw: a ship it threw flies as from any hand, and not in the turn of the grab", () => {
     const s = press(board({ hand: ["bigLoudOne"], foes: [{ pull: 2, hull: 30 }, {}] }), "grab:a0:f1");
     expect(allowed(s, "throw:f1:f2")).toBe(false);
     expect(hulls(press(s, "end", "throw:f1:f2"))).toEqual([100 - 27]);
   });
-  it("Stoop, Breaks Up: on every ship, whole", () => {
+  it("Late Throw, Breaks Up: on every ship, whole", () => {
     const more = 7, s = press(board({ hand: ["bigLoudOne+own", "sling"], crates: 2, foes: [{}, { hull: 5 }, {}] }), "grab:a0:c0", "throw:c0:f1", "grab:a1:c1", "throw:c1:f1", "end");
     expect(hulls(s)).toEqual([100 - 7 - 7 - more, 100 - 7 - more]);
     expect(s.things.filter((x) => x.kind === "crate")).toEqual([]);
   });
-  it("Stoop, Pins Down: the ship it lands on does nothing that turn", () => {
+  it("Late Throw, Pins Down: the ship it lands on does nothing that turn", () => {
     const s = press(board({ hand: ["bigLoudOne+metal"], crates: 1, foes: [{ shots: [shot(2, 3)] }] }), "grab:a0:c0", "throw:c0:f1", "end");
     expect([hulls(s), wound(s, 2)]).toEqual([[93], 0]);
     expect(wound(end(s), 2)).toBe(3);
@@ -520,7 +520,7 @@ describe("taken uncommons", () => {
 
   // It had two acts a turn; now it squeezes in time with the others (asked for so, 2026-12-24).
   const more = Number(TAKEN.goodBoots.n["more"]);
-  it("Overdrive: the hand it is on squeezes at once for each other hand that lets go, throws or is taken over, and not for one that slips", () => {
+  it("Squeeze Engine: the hand it is on squeezes at once for each other hand that lets go, throws or is taken over, and not for one that slips", () => {
     const o = { hand: ["goodBoots", "palm:4", "palm", "palm:1"], crates: 1, foes: [{}, {}], on: { a1: "f1", a0: "a1", a2: "c0", a3: "f2" }, turn: 2 };
     const s = board(o);
     expect(hulls(press(s, "drop:a2"))).toEqual([100 - 4, 100]);
@@ -529,17 +529,17 @@ describe("taken uncommons", () => {
     // At the end of the turn all squeeze once, and the hand with 1 grip slips.
     const t = end(s);
     expect([hulls(t), arm(t, "a3").on, arm(t, "a1").grip]).toEqual([[100 - 4, 100 - 1], null, 4]);
-    // Its own hand lets go, or the Overdrive itself.
+    // Its own hand lets go, or the Squeeze Engine itself.
     expect(hulls(press(s, "drop:a1"))).toEqual([100, 100]);
     expect(hulls(press(s, "drop:a0"))).toEqual([100, 100]);
   });
-  it("Overdrive: on a hand on a wound, each that lets go closes the wound further; on a hand with a container nothing comes of it", () => {
+  it("Squeeze Engine: on a hand on a wound, each that lets go closes the wound further; on a hand with a container nothing comes of it", () => {
     const s = press(board({ hand: ["goodBoots", "palm", "palm"], crates: 1, wounds: { 3: 9 }, on: { a1: "w3", a0: "a1", a2: "c0" }, turn: 2 }), "drop:a2");
     expect(wound(s, 3)).toBe(9 - 3);
     expect(hulls(press(board({ hand: ["goodBoots", "palm", "palm"], crates: 2, on: { a1: "c1", a0: "a1", a2: "c0" }, turn: 2 }), "drop:a2"))).toEqual([100]);
   });
   // It was the same each time, and a Palm in its place gained as much (asked for so, 2026-12-24).
-  it("Overdrive: each time harder than the last, for as long as it hangs on that hand, and from the start on another", () => {
+  it("Squeeze Engine: each time harder than the last, for as long as it hangs on that hand, and from the start on another", () => {
     const s = board({ hand: ["goodBoots:4", "palm", "palm", "palm", "palm"], crates: 3, foes: [{ shots: [] }], on: { a1: "f1", a0: "a1", a2: "c0", a3: "c1", a4: "c2" }, turn: 2 });
     const two = press(s, "drop:a2", "drop:a3");
     expect(hulls(two)).toEqual([100 - 3 - (3 + more)]);
@@ -552,11 +552,11 @@ describe("taken uncommons", () => {
     expect(anew.arms.find((a) => a.id === "a0")?.memo["beats"] ?? 0).toBe(0);
   });
   // Its squeeze breaks a ship, by that hands let go, and by that it squeezes: this must come to an end.
-  it("Overdrive with a Startle Reflex: every hand opens once, whoever drives whom, and that is the end of it", () => {
+  it("Squeeze Engine with a Change of Hands: every hand opens once, whoever drives whom, and that is the end of it", () => {
     const at = { a1: "f1", a0: "a1", a3: "f1", a2: "a3", a4: "c0", a5: "f2" }, hand = ["goodBoots", "palm", "goodBoots", "palm", "ticklishBit", "palm"], deck = Array.from({ length: 12 }, () => "palm");
     const s = press(board({ hand, deck, crates: 1, foes: [{}, {}], on: at, turn: 2 }), "drop:a4");
     for (const id of Object.keys(at)) expect(inPlay(s, id) && arm(s, id).on !== null, id).toBe(false);
-    // The first Overdrive opens, then its hand: the second still holds, and its hand squeezes for each of the two.
+    // The first Squeeze Engine opens, then its hand: the second still holds, and its hand squeezes for each of the two.
     expect(hulls(s)).toEqual([100 - 3 - (3 + more), 100]);
     const breaks = press(board({ hand, deck, crates: 1, foes: [{ hull: 4 }, {}], on: at, turn: 2 }), "drop:a4");
     expect(breaks.foes.map((f) => f.hull)).toEqual([100]);
@@ -571,7 +571,7 @@ describe("taken uncommons", () => {
     expect([won.over, inHand(won, "a1")?.kind]).toEqual(["won", "wreck"]);
     expect(inPlay(s, "a1") || inPlay(s, "a0")).toBe(false);
   });
-  it("Overdrive, Double Stroke: twice each time, and once if the ship breaks by the first", () => {
+  it("Squeeze Engine, Double Stroke: twice each time, and once if the ship breaks by the first", () => {
     const o = { hand: ["goodBoots+metal", "palm", "palm"], crates: 1, on: { a1: "f1", a0: "a1", a2: "c0" }, turn: 2 };
     expect(hulls(press(board(o), "drop:a2"))).toEqual([100 - 3 - 3]);
     const both = press(board({ ...o, hand: ["goodBoots+metal", "palm", "palm", "palm"], crates: 2, on: { ...o.on, a3: "c1" } }), "drop:a2", "drop:a3");

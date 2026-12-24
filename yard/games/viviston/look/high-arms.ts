@@ -69,7 +69,7 @@ export async function shapes(): Promise<void> {
   await inSlices((function* () { for (const [im, grip] of all) { shaped(im, grip); yield; } })());
 }
 const withPart = (g: Held): Grip => ({ wrist: g.wrist, whole: g.whole, palm: g.heel, wide: 2 / g.s, hand: Math.max(g.whole[0] + 30, g.heel[0]), keeps: g });
-/** How far over its wrist the place is by which a hand she grew hangs, the same for all, so that every row of them begins on one line; and so far it reaches at most down from its wrist, and across, before it is drawn smaller: Lash and Handover lay on their neighbours (asked for so, 2026-12-24). In breadths of a hand over its knuckles. */
+/** How far over its wrist the place is by which a hand she grew hangs, the same for all, so that every row of them begins on one line; and so far it reaches at most down from its wrist, and across, before it is drawn smaller: Sweeping Lash and Handover lay on their neighbours (asked for so, 2026-12-24). In breadths of a hand over its knuckles. */
 const FROM_WRIST = 1.1, /** and that by which one lies on a ship */ OF_PALM = 0.75, /** and on her back: nearer the wrist, or its forearm stuck out over its own elbow */ OF_BACK = 0.3, LONGEST = 3.4, BROADEST = 3.2, SMALLEST = 0.5;
 /** Those that hold a ship change places among themselves, so that the highest number is drawn last and lies in front; every other one stays where it is in the row (asked for so, 2026-12-24). */
 export function byNumber<T extends { readonly r: Pick<Reach, 'weighs'> }>(all: readonly T[]): readonly T[] { const held = all.filter((q) => q.r.weighs !== undefined).sort((a, b) => a.r.weighs! - b.r.weighs!); let i = 0; return all.map((q) => (q.r.weighs === undefined ? q : held[i++]!)); }
