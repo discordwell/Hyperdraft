@@ -52,8 +52,8 @@ describe("what sank", () => {
     w.cast("sinking", { name: ["immortal-jelly"] }).cast("sinking", { name: ["wreckfish"] });
     expect(w.floor.find((f) => f.startsWith("wreckfish"))).toBe("wreckfish 4/4");
   });
-  it("is in the spent pile for what it does as it joins, where it is the one that made room", () => {
-    const w = at({ floor: Array(6).fill("pup^3") as string[], hand: ["bloody-belly", "old-bones"] }).cast("bloody-belly");
+  it("is in the spent pile for what it does as it leaves, where it is the one that made room", () => {
+    const w = at({ floor: Array(6).fill("pup^3") as string[], hand: ["bloody-belly", "old-bones", "krill"] }).cast("bloody-belly", { on: "pup" }).cast("krill", { on: "bloody-belly" });
     expect(w.hand).toEqual(["bloody-belly"]);
   });
   it("is what the Bit of Amber raises: the biggest that sank last turn, and no follower that never stood", () => {

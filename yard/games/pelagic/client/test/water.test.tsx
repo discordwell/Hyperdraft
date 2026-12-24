@@ -868,7 +868,7 @@ describe("a card held that has one of hers strike at once", () => {
   const held = (floor: readonly string[], hunt = "a1-gannets"): { readonly b: Board; readonly u: Measure } => {
     const w = new Water({ hunt, floor, hand: ["moray"] });
     const m = modelOf({ inner: w.state, draft: NO_DRAFT, spending: false });
-    const key = m.legal.find((l) => l.action.t === "pack" && l.action.action.t === "play" && !/=f\d/.test(l.key))!.key;
+    const key = m.legal.find((l) => l.action.t === "pack" && l.action.action.t === "play" && (floor.length < 6 ? !/=f\d/.test(l.key) : l.key.endsWith("in=f100")))!.key;
     return { b: boardOf(m, { t: "key", key })!, u: at(m).u };
   };
 
@@ -892,6 +892,7 @@ describe("a card held that has one of hers strike at once", () => {
       const rest = restOf(b, u, spots);
       const dead = rest.figures.get(b.fish.find((f) => f.dies === "now")!.fig)!;
       const comes = [...ghostsAt(b, spots, u).values()];
+      // On a full floor the one that dies as it joins leaves it a place, and the one whose place it was given stays.
       expect(comes.length).toBe(floor.length < 6 ? 1 : 0);
       for (const p of comes) expect(Math.hypot(p.x - dead.x, p.y - dead.y)).toBeGreaterThan(80);
     }

@@ -84,7 +84,7 @@ export function actWords(es: EncSim, s: FallState, payload: string): string {
   const a = parseAct(payload);
   if (isRefused(a)) return payload;
   if (a.act === "stones") return `stones: ${andList(a.colours.map((c) => COLOUR_WORD[c]))}`;
-  if (a.act === "ink") return `ink with ${andList(a.cards.map((c) => `${cardSaid(es, c.card)}${c.colour === undefined ? "" : ` (${COLOUR_WORD[c.colour]})`}`))}`;
+  if (a.act === "ink") return `ink with ${andList(a.cards.map((c) => `${cardSaid(es, c.card)}${c.colour === undefined ? "" : ` (${COLOUR_WORD[c.colour]})`}`))}${(a.places ?? []).length === 0 ? "" : ` replacing ${andList(a.places!.map((id) => followerSaid(es, s, id)))}`}`;
   if (a.act === "rise") return `${followerSaid(es, s, a.follower)} rises`;
   const at = [...(a.target === null ? [] : [`on ${foeSaid(es, a.target)}`]), thingsSaid(es, s, a.things)].filter((x) => x !== "");
   return `${followerSaid(es, s, a.follower)} acts${at.length === 0 ? "" : ` ${at.join(" ")}`}`;
@@ -216,13 +216,16 @@ export function readAct(typed: string, at: TypedAt): string | Refused | null {
     const named = scan(ink[1]!, at);
     if (isRefused(named)) return named;
     const cards: { readonly card: number; readonly colour?: Colour }[] = [];
-    for (const x of named) {
+    const after = named.findIndex((x) => x.t === "word" && x.word === "replacing");
+    const places = (after < 0 ? [] : named.slice(after + 1)).map((x) => (x.t === "thing" && x.thing.t === "f" ? x.thing.id : null));
+    if (places.includes(null) || (after >= 0 && places.length === 0)) return { refused: "a ghost takes the place of one of your followers: name it after \"replacing\"" };
+    for (const x of after < 0 ? named : named.slice(0, after)) {
       const last = cards.at(-1);
       if (x.t === "colour" && last !== undefined) cards[cards.length - 1] = { card: last.card, colour: x.colour };
       else if (x.t === "thing" && x.thing.t === "c") cards.push({ card: x.thing.id });
       else return { refused: "an ink takes cards from your hand" };
     }
-    return actText({ act: "ink", cards });
+    return actText({ act: "ink", cards, places: places as number[] });
   }
 
   const up = /^(.+) rises?$/i.exec(said);

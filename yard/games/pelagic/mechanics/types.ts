@@ -85,7 +85,7 @@ export type Keepsake = { readonly rule: readonly string[]; readonly text: string
 //
 //   play.how        [WAY;]THING.THING…     WAY: `young` (cast for 1, to be grown), `on=f3` (a guest, aboard follower 3)
 //   act             act:f4[>e2][:THING.THING…]  follower 4's own Act, at foe 2
-//   ink             ink:c12.c15h…          cards of the hand; one of no colour is followed by the colour she picks, g d h
+//   ink             ink:c12.c15h…[;in=f3.f4]  cards of the hand; one of no colour is followed by the colour she picks, g d h; `in`: whose places the ghosts take that find none free
 //   stones          stones:glow.heat       turn 1 of a fight, before anything else: her mana stones' colours
 //   THING           f<follower id>, c<card uid> (hand or spent pile), s<a laid source's card uid>
 //
@@ -93,12 +93,12 @@ export type Keepsake = { readonly rule: readonly string[]; readonly text: string
 
 export type Way = { readonly way: "whole" } | { readonly way: "young" } | { readonly way: "guest"; readonly host: number };
 export type Thing = { readonly t: "f" | "c" | "s"; readonly id: number };
-/** `place`: the follower whose place it takes on a full floor; without one a ghost, a fry or the smallest goes. */
+/** `place`: the follower whose place it takes on a full floor, where it must name one. */
 export type How = { readonly way: Way; readonly things: readonly Thing[]; readonly place?: number };
 export type FallAct =
   | { readonly act: "act"; readonly follower: number; readonly target: number | null; readonly things: readonly Thing[] }
   | { readonly act: "rise"; readonly follower: number }
-  | { readonly act: "ink"; readonly cards: readonly { readonly card: number; readonly colour?: Colour }[] }
+  | { readonly act: "ink"; readonly cards: readonly { readonly card: number; readonly colour?: Colour }[]; readonly places?: readonly number[] }
   | { readonly act: "stones"; readonly colours: readonly Colour[] };
 
 // ---- events, their causes and the ledger -------------------------------------------------------------------------------
