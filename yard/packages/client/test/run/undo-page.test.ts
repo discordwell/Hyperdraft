@@ -7,9 +7,12 @@ import type { ActNo, CaseId, Difficulty, GameState } from "@yard/core";
 import { contentHash, createLog, finishEndedEncounters, initialRun, SCHEMA, seed, startEncounter } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
-import type { Snapshot, Store } from "../../src/shared/app/store.ts";
+import type { Snapshot } from "../../src/shared/app/store.ts";
+import { Store } from "../../src/shared/app/store.ts";
+import { memoryStore } from "../../src/shared/session/save.ts";
 import { undoThere } from "../../src/shared/ui/Undo.tsx";
-import type { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { rand } from "@yard/sim";
 import { testStore } from "../shared/store-runs.ts";
 
 const run = (act: ActNo, day: number, difficulty: Difficulty = "regular") => ({ ...initialRun(noir, { seed: seed(1), difficulty, forced: {}, hp: 50, gold: 400, relics: [], flags: [] }), act, day });
@@ -165,5 +168,58 @@ describe("UNDO between two cases", () => {
     store.askDayOff("rest");
     store.openWay(false);
     expect(store.getSnapshot().wayOpen).toBe(false);
+  });
+
+  it("stands as it stood wherever he goes back to on Regular, in the middle of what is being told too", { timeout: 60_000 }, () => {
+    const clock = new ManualClock();
+    const store = new Store({ game: noir, clock, storage: memoryStore(), strict: true, randomSeed: () => 7 });
+    store.newRun("regular");
+    while (store.getSnapshot().prologue !== null) store.advancePrologue(true);
+    const on = (ms: number) => {
+      for (let t = 0; t < ms; t += 250) clock.advance(250);
+    };
+    const quiet = () => {
+      on(1000);
+      for (let i = 0; i < 80 && store.getSnapshot().busy; i++) on(1000);
+      for (let i = 0; i < 40 && store.getSnapshot().seam !== null; i++) store.getSnapshot().cutscene !== null ? store.advanceCutscene() : store.advanceSeam();
+      on(1000);
+    };
+    const stands = () => {
+      const { screen, shown, obs, view, room, receipt, journal } = store.getSnapshot();
+      return { screen, shown, obs, view, room, receipt, journal: [...journal] };
+    };
+    const r = rand(5);
+    let way: { readonly key: string; readonly page: ReturnType<typeof stands> }[] = [];
+    quiet();
+    for (let i = 0; i < 160 && store.getSnapshot().screen !== "room9"; i++) {
+      const { legal } = store.getSnapshot().obs!;
+      const key = legal[Math.floor(r.next() * legal.length)]!.key;
+      way.push({ key, page: stands() });
+      expect(store.press(key)).toBeNull();
+      if (r.chance(0.15)) {
+        // Before it is told to its end, or after.
+        if (r.chance(0.5)) quiet();
+        else on(300);
+        const to = Math.floor(r.next() * way.length);
+        if (r.chance(0.5)) {
+          for (; way.length > to; way = way.slice(0, -1)) {
+            expect(store.undo()).toBe(true);
+            expect(stands()).toEqual(way.at(-1)!.page);
+          }
+        } else {
+          const was = way[to]!;
+          store.goTo(to);
+          expect(stands()).toEqual(was.page);
+          if (r.chance(0.5)) {
+            store.goTo(way.length - 1);
+            expect(stands()).toEqual(way.at(-1)!.page);
+            way = way.slice(0, -1);
+          } else way = way.slice(0, to);
+        }
+      }
+      quiet();
+    }
+    expect(store.errors).toEqual([]);
+    expect(store.timeline.errors).toEqual([]);
   });
 });
