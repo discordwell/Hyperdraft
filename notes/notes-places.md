@@ -16,3 +16,4 @@ Plan (10:06):
 - floor = min(ring, 6 less signs as counted when they were hung), so signs and the Humpback's ring never lie on one place.
 - "home": things are c<uid>; `homeOf` = FallRun.home less a mark "fromhome <uid>" (Whale Rib's too). The page of the cards at home asks `ahead` for each card's price: preview = fight.
 - Paid in Fish: payProblem/pay take what a food is worth; mana first, food last; change = flag turn.change.
+10:41 HEAVY_FIRST taken out of /tmp/places/build.sh (it is the lead's). All three play; left: Paid in Fish by finger, No Vacancy by finger again, client tests again, then land.

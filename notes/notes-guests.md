@@ -6,3 +6,7 @@ Plan: (1) STEPS_IN commit alone. (2) play.ts: aboard drops, full host. (3) board
 15:24 landed step 4 with the guests' screen on pelagic/screen 37399aff2. Left: look at 1024 Sting, a guest put on by drag landing film, finger on a phone, 3D look.
 
 16:04 Closed. Phone: MATH in the run bar, berths higher, a tapped guest's face at the right, wide plates kept inside the water. Landed: pelagic/screen a4530e9e2 (step 5 of steps in it). guests.browser.ts: 56 plays and 0 faults each at 1728x934 (mouse), 1024x768 (mouse), 844x390 (finger). Rules tests on a4530e9e2: 1290 of 1290. Client: guests, fight, water, aim, hand, turn, look, frames, facts green on that merge. sweep-sample did not finish in 590 s on the full machine: result unknown (hand saw the same at 13:12). All hosts of step 5 looked at with one and two guests. Server on 5324 stopped.
+
+# guests, second time: Manta and Says Who? (24 December, UTC)
+10:43 started. Worktree ~/wt/guests on pelagic/guests, fast-forwarded to c827c5308b (pelagic/screen). Ports 5451 to 5453.
+10:48 Manta: the rule (floor.ts shares/servedBy/lentTo, queue host, join wardOf, verb growhosts), 13 rows green; figure in skin/pool/fish.ts. Tools: ~/play/guests2 (up.sh d.sh load.sh mk.ts, page 5451, browser 5452), figure: bash /tmp/fig-guests2/go.sh <key>. Next: FollowerView.lent, Fish.lent, ring + sign on plates, scene picture, wiki, questions, play.

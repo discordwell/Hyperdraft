@@ -7,3 +7,9 @@ Worktree ~/wt/dress, branch pelagic/dress from d6c16cdd9d. Begun 09:20.
 - The lead's extra ask (31 questions on c:/r:/e: pages): the frame lists them already; checked on all 28 pages.
 - first-script.test.ts fails 2 (ways.made.ts > skin/ways.ts > ... three): from 31bb078054, not mine.
 - Still: phone search, lit pages after slab, open/shut over a fight, foes of Act 1/2, one build with the plan.
+
+## 10:56 second landing 409c1f4fc9
+- Lit over stops: way-sign.tsx, stops.tsx (data-thing), client/named.ts (`thingPage`), Water has its own ground (stops.tsx).
+- Dark shop: reproduced only by loadSave with the wiki already open; `readLit` reads once, in `opensAt` (packages/shell/src/wiki/Framed.tsx line 46).
+- Plan page: `css` in wiki/plan.ts, test in test/plan.test.ts. Seen in build 4772cb72 (desk, phone); the phone's signs (409c1f4fc9) seen by laying the rule in that build.
+- Closed: my browser 5407, live page 5427, file server 5444 on w2.
