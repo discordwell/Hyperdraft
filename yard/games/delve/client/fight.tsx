@@ -697,11 +697,21 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
         // 2026-12-23, as asked: the one on its way has "the count of turns", since the one asleep in the rock may have the same health. One whose
         // sign says its turn needs none, and the count lay over the sign of who waits beside him.
         <div {...(props.held ? { "data-held-back": t.id } : {})} style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", marginBottom: 2, display: "flex", gap: 2, whiteSpace: "nowrap" }}>
-          {t.from !== "cleared" && t.second === undefined && <span data-turns={Math.max(1, t.turns)} aria-hidden="true" className="display" style={{ padding: "1px 5px", borderRadius: 4, fontSize: phone ? 13 : READ, lineHeight: 1.15, background: "var(--game-ink-coal)", color: "var(--paper)" }}>{t.turns <= 1 ? "1 turn" : `${t.turns} turns`}</span>}
+          {t.from !== "cleared" && t.second === undefined && <TurnsTag turns={Math.max(1, t.turns)} words={toldWords(t, props.line)} />}
           {props.held && <Chip glyph="waits" lead={<span aria-hidden="true">+</span>} n={1} tip={toldWords(t, props.line)} u={0.7} {...(names ? { style: NAMED_ON_STAGE } : {})} />}
         </div>
       )}
     </div>
+  );
+}
+
+/** The turns until one on his way comes in, over his chip, and pointed at it says what the chip says (as asked, 2026-12-23). */
+function TurnsTag(props: { readonly turns: number; readonly words: TipWords }) {
+  const tip = useTip(props.words), phone = useForm() === "phone";
+  return (
+    <span {...tip} data-turns={props.turns} role="img" aria-label={`${props.words.title}. ${props.words.line}`} className="display" style={{ padding: "1px 5px", borderRadius: 4, fontSize: phone ? 13 : READ, lineHeight: 1.15, background: "var(--game-ink-coal)", color: "var(--paper)" }}>
+      {props.turns === 1 ? "1 turn" : `${props.turns} turns`}
+    </span>
   );
 }
 
