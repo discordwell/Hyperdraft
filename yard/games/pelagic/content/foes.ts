@@ -278,7 +278,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "a2-seal": { name: "Hooded Seal", health: 54,
     own: { word: "sleeps", from: 3, until: 5, turns: 4, fat: 15, harder: 2, says: "Each turn it sleeps, it gains 15 health and strikes 2 harder." },
     turns: [rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep")],
-    awake: [[heavy(13), light(7), light(4)], [light(9), light(6), light(5)], [heavy(14), light(8), light(5)], [light(10), light(7), light(6)]],
+    awake: [[heavy(13), light(6), light(5)], [light(9), light(6), light(5)], [heavy(14), light(8), light(5)], [light(10), light(7), light(6)]],
     frenzy: [[light(10), heavy(13), light(5)]], easier: { health: 75, strike: 4 } },
   // Many hits, of any size: eleven of 4 end it.
   "a2-oarfish": { name: "Oarfish", health: 44,
