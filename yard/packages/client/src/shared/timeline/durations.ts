@@ -47,6 +47,9 @@ export const LOST_MS = 1700;
 export const CARD_TO_HAND = 150;
 export const CARD_OFF = 160;
 
+/** Block that goes to somebody else, or comes back from him: the shield on its way, which counts as it lands. */
+export const SHIELD_FLIGHT = 320;
+
 /** The coins a closed case pays: how many are seen to carry `gold`, how far apart they leave, and how long each flies. */
 export const COIN = { apart: 60, fly: 240 } as const;
 export const coinsOf = (gold: number): number => Math.max(3, Math.min(8, Math.round(gold / 6)));
@@ -157,8 +160,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
     if (e.cause === "bleeding") return fixed(250);
     return fixed(300);
   },
-  // With the blow it takes, or as a turn begins, with all the rest that is set back.
-  block: (_e, c) => (c.afterHit || c.within.includes("turnStart") ? { dur: 180, gap: 0, attach: true } : fixed(180)),
+  // With the blow it takes, or as a turn begins, with all the rest that is set back. What goes over to somebody else is one shield on its way.
+  block: (e, c) => (e.to !== undefined ? { dur: 0, gap: 0 } : e.from !== undefined ? fixed(SHIELD_FLIGHT) : c.afterHit || c.within.includes("turnStart") ? { dur: 180, gap: 0, attach: true } : fixed(180)),
   status: (e, c) => (turnOver(c) && e.delta < 0 ? { dur: 180, gap: 0, runsOn: true } : fixed(180)),
   // What a card costs goes as it is played, what is left over as the turn ends, and a new turn's comes as it begins: none of them holds anything up.
   energy: (e, c) => (turnOver(c) ? { dur: 150, gap: 0, runsOn: true } : c.within.includes("turnStart") || (e.delta < 0 && c.prev?.e === "cardMoved" && c.prev.to === "resolving") ? { dur: 150, gap: 0, attach: true } : fixed(150)),

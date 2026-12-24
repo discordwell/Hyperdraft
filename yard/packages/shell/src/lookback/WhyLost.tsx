@@ -15,21 +15,23 @@ import { useLostFight } from "./asking.ts";
 import { showMe } from "./show.ts";
 
 const ASK = { title: "Why did I lose?", line: "The game plays your last fight again many times and tells you which turn lost it. That takes a minute or two." } as const;
-const ASKS = "WHY DID I LOSE?";
+/** What the two buttons say where a game gives no words of its own for them. */
+const LABELS = { ask: "WHY DID I LOSE?", show: "SHOW ME" } as const;
 const SHOW = { title: "Show me", line: "See that turn as you played it, then the other way." } as const;
 const FAILED = "That did not work this time. You can ask again.";
 
-/** `style`: where the page has the button stand; `box`: where its lines do, once it is pressed, where that is another place. `onShow`: what a place that lies over the page does first, as the wiki shuts. */
-export function WhyLost(props: { readonly style?: CSSProperties | undefined; readonly box?: CSSProperties | undefined; readonly onShow?: (() => void) | undefined }) {
+/** `style`: where the page has the button stand; `box`: where its lines do, once it is pressed, where that is another place. `onShow`: what a place that lies over the page does first, as the wiki shuts. `labels`: the two buttons' words as the page's other buttons are written, shown as they are given. */
+export function WhyLost(props: { readonly labels?: { readonly ask: string; readonly show: string } | undefined; readonly style?: CSSProperties | undefined; readonly box?: CSSProperties | undefined; readonly onShow?: (() => void) | undefined }) {
   const store = useStore() as unknown as Store<GameShape>;
   const phone = useForm() === "phone";
   const lost = useLostFight();
   if (lost === null) return null;
+  const labels = props.labels ?? LABELS;
   const { thinking, told, failed } = lost.answer, tap: CSSProperties = { fontSize: "var(--fs-md)", ...(phone ? { minHeight: PHONE.tap } : {}) };
   if (thinking === null && told === null && !failed)
     return (
       <TipButton words={ASK} data-control="why-lost" style={{ ...QUIET, ...(phone ? tap : {}), ...props.style }} onClick={lost.ask}>
-        {ASKS}
+        {labels.ask}
       </TipButton>
     );
   const show = told?.end === "found" ? told.show : undefined;
@@ -48,7 +50,7 @@ export function WhyLost(props: { readonly style?: CSSProperties | undefined; rea
       )}
       {failed && (
         <TipButton words={ASK} data-control="why-lost" style={tap} onClick={lost.ask}>
-          {ASKS}
+          {labels.ask}
         </TipButton>
       )}
       {show !== undefined && (
@@ -61,7 +63,7 @@ export function WhyLost(props: { readonly style?: CSSProperties | undefined; rea
             showMe(store, show);
           }}
         >
-          SHOW ME
+          {labels.show}
         </TipButton>
       )}
     </section>

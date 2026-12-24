@@ -95,7 +95,7 @@ export const CARDS: Readonly<Record<string, readonly number[]>> = {
   chorus: [7.6, 12.3, 5.6, 5.9],
   keelhaul: [5, 10.6, 6.3, 10.6],
   rocksalt: [3.1, 3.1, 5.2, 5.8],
-  elmo: [3.9, 3.9, 3.7, 3.8],
+  elmo: [6.4, 12.4, 6.1, 9.5],
   sandbar: [5.5, 7.1, 8.9, 10.8],
   current: [7.8, 9.6, 5.3, 6.3],
   sandflies: [3.1, 4.7, 9.2, 11],

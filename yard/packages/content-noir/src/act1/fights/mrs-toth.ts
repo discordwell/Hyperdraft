@@ -33,7 +33,7 @@ const with_ = (n: number): PayWay => {
   const gold = kept.reduce((sum, t) => sum + (t.gold ?? 0), 0);
   const gives = kept.flatMap((t) => (t.gives === undefined ? [] : [t.gives]));
   const atLeast: Condition = { cond: "compare", of: inside, atLeast: n };
-  return { when: n === 0 ? [] : [atLeast], says: n === 0 ? "An empty flat" : n === 1 ? "1 thing inside" : `${n} things inside`, gold: { min: FEE.min + gold, max: FEE.max + gold }, card: kept.some((t) => t.card === true), ...(gives.length === 0 ? {} : { gives }) };
+  return { when: n === 0 ? [] : [atLeast], says: n === 0 ? "An empty flat" : n === 1 ? "1 thing inside" : `${n} things inside`, mark: { pic: "mover", just: n }, gold: { min: FEE.min + gold, max: FEE.max + gold }, card: kept.some((t) => t.card === true), ...(gives.length === 0 ? {} : { gives }) };
 };
 
 const swings = action("puts_it_down_and_swings", "Puts It Down", [attack(HITS)], "fist");

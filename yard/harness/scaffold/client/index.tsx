@@ -58,7 +58,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     kinds: { attack: "Played to hit a foe.", skill: "Played for what it does, then discarded.", habit: "Stays in play once played, for the rest of the fight.", junk: "Takes a place in your hand and cannot be played." },
     // What the game takes from elsewhere (credits.ts): the shell's credits page, reached from the title and the settings.
     credits: CREDITS,
-    // What Hard does, from the pack's economy (hard.ts), on the new-run page.
+    // What Hard does, from the pack's economy (hard.ts), said by the title's button.
     hard: hardLine(game.content.economy),
   },
   engine,
@@ -66,6 +66,12 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   fillsWindow: true,
   upgradesOf,
   wiki: { cardFace },
+  // The Tutorial of the title: the shell lays one fight, the same for everybody, and these words beside it. They hold for
+  // any game of cards; a game teaches its own rule in their place, or by a lesson (docs/yard/shell/starts.md).
+  tutorial: [
+    { id: "play", says: () => "Drag a card onto a foe, or up onto the stage.", at: '[data-zone="hand"]', done: (s) => s.step?.action.t === "play" },
+    { id: "end", says: () => "Out of cards to play? Press END TURN.", at: '[data-control="end-turn"]', done: (s) => s.step?.action.t === "endTurn" },
+  ],
   sort: { face: (c) => faceOf(c as never) },
   skin: skins,
   art,

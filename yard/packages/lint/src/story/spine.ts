@@ -19,6 +19,9 @@ const nameOf = (story: Story, p: PersonId) => story.cast.find((c) => c.id === p)
 /** Where a fact is stated at all, for the fix. */
 const statedIn = (story: Story, f: FactId) => story.scenes.filter(states(f)).map((s) => s.key);
 
+/** A boss with no reasons is simply there, one of several his act deals: the story owes no run a word of him before or after his fight. */
+export const hasStory = (b: Story["spine"]["bosses"][number]): boolean => b.why.length > 0;
+
 /** The facts every run must see: the outline's list and each boss's reasons. */
 export const mustOf = (story: Story): readonly FactId[] => [...new Set([...story.spine.must, ...story.spine.bosses.flatMap((b) => b.why)])];
 
@@ -40,7 +43,7 @@ export const spineMust: StoryRule = {
           found.push({ code: "story.must-off-spine", path: `spine.must/${f}`, message: `"${fact.says}" is not stated by a scene every run sees${where.length === 0 ? "; no scene states it" : `; only ${where.join(", ")} states it`}: shown in its picture or said as it would come out in talk, never a line written to carry it` });
         }
       }
-      for (const b of story.spine.bosses)
+      for (const b of story.spine.bosses.filter(hasStory))
         if (!everyRun(story, brings(b.boss), (s) => when(s) <= when(story.scenes.find((x) => x.key === b.scene) ?? s)))
           found.push({ code: "story.boss-off-spine", path: `spine.bosses/${b.boss}`, message: `${nameOf(story, b.boss)}, act ${b.act}'s boss, is not put in front of every run by the time of the fight` });
       const acts = [...new Set(story.scenes.map((s) => s.act))].sort((a, b) => a - b);
@@ -90,7 +93,7 @@ export const bossReasonFelt: StoryRule = {
     return guarded(this, story, () => {
       const found: Finding[] = [];
       const printed: string[] = [];
-      for (const b of story.spine.bosses) {
+      for (const b of story.spine.bosses.filter(hasStory)) {
         const fight = story.scenes.find((s) => s.key === b.scene);
         if (fight === undefined) { found.push({ code: "story.no-boss-scene", path: `spine.bosses/${b.boss}`, message: `${b.boss}'s fight ${b.scene} is no scene of the story` }); continue; }
         const harms = b.why.map((f) => factOf(story, f)).filter((f) => f?.harm?.by === b.boss && cared(story, f.harm.to));
@@ -119,7 +122,7 @@ export const villainGraph: StoryRule = {
       const heard = story.facts.filter((f) => f.tie !== undefined && everyRun(story, states(f.id)));
       for (const f of heard) up.set(f.tie!.from, [...(up.get(f.tie!.from) ?? []), f.tie!.to]);
       const found: Finding[] = [];
-      for (const b of story.spine.bosses.filter((x) => x.boss !== v)) {
+      for (const b of story.spine.bosses.filter((x) => x.boss !== v && hasStory(x))) {
         const seen = new Set<PersonId>([b.boss]);
         const queue = [b.boss];
         while (queue.length > 0) for (const n of up.get(queue.shift()!) ?? []) if (!seen.has(n)) { seen.add(n); queue.push(n); }

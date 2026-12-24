@@ -4,11 +4,11 @@
 // the next touch anywhere dropped it where that finger lifted.
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { dragOf, startPress } from "../../src/encounter/drag.ts";
+import { dragOf, pressCard, startPress } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { tips } from "../../src/shared/ui/Tip.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
-import { enc, frameAt, s1, uidOf } from "./helpers.ts";
+import { assets, enc, frameAt, render, s1, tagsWith, uidOf } from "./helpers.ts";
 
 type Doc = EventTarget & { visibilityState: string; querySelector: () => null; querySelectorAll: () => readonly [] };
 const g = globalThis as unknown as { window: EventTarget | undefined; document: Doc | undefined; requestAnimationFrame: ((f: () => void) => number) | undefined; cancelAnimationFrame: ((n: number) => void) | undefined };
@@ -167,5 +167,59 @@ describe("a press on a card of the hand that moves a little", () => {
 
   it("still plays a card thrown quickly onto the stage", () => {
     expect(pressed("mouse", { x: 0, y: -200 }, 120)).toEqual({ lifted: false, sprang: false, spent: true });
+  });
+});
+
+// Regression (the hand played with a mouse, 2026-12-24): one press on the symbols at a card's foot spent the card.
+describe("a press on a card's symbols", () => {
+  /** An element of the page that is, or is not, in a card's band of symbols. */
+  const part = (band: boolean) => {
+    class El extends EventTarget {
+      closest = (q: string) => (q === ".enc-band" && band ? this : null);
+    }
+    (globalThis as { Element?: unknown }).Element = El;
+    return new El() as unknown as Element;
+  };
+  const was = (globalThis as { Element?: unknown }).Element;
+  afterEach(() => void ((globalThis as { Element?: unknown }).Element = was));
+
+  it("lifts it as a press anywhere on it does, and lights the next slot, which spends it", async () => {
+    await assets();
+    const { store } = s1();
+    const model = () => encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content);
+    const lit = () => tagsWith(render(store), { "data-lit": "true" }).map((tag) => /data-slot="(\d)"/.exec(tag)?.[1]);
+    const press = (name: string, band: boolean) => {
+      const uid = uidOf(store, name);
+      const card = model()!.layout.handCards[enc(store).hand.findIndex((h) => h.uid === uid)]!;
+      const at = (type: string, x: number, when: number) => Object.defineProperty(pointer(type, { x, y: card.y + card.h - 10 }), "timeStamp", { value: when }) as PointerEvent;
+      const on = part(band);
+      expect(pressCard(store, uid, on, false, on)).toBe(true);
+      startPress(store, model, uid, "hand", at("pointerdown", card.x + 20, 0), card);
+      win.dispatchEvent(at("pointermove", card.x + 30, 30));
+      win.dispatchEvent(at("pointerup", card.x + 30, 60));
+      expect(store.getSnapshot().selected, `${name} is lifted`).toBe(uid);
+      expect(store.getSnapshot().staging.spend).not.toContain(uid);
+      return uid;
+    };
+    expect(lit()).toEqual([]);
+    const duck = press("Duck", true);
+    expect(lit()).toEqual(["0"]);
+    store.stage(duck);
+    expect(lit()).toEqual([]);
+    press("Case File", true);
+    expect(lit()).toEqual(["1"]);
+    // On its picture or its words it is lifted to be read or played.
+    press("Shot of Rye", false);
+    expect(lit()).toEqual([]);
+  });
+
+  it("finds no control there: nothing on a card that lies in the hand is a button", async () => {
+    await assets();
+    const { store } = s1();
+    const markup = render(store);
+    const cards = markup.split("data-hand-uid=").slice(1);
+    expect(cards.length).toBe(enc(store).hand.length);
+    for (const card of cards.slice(0, -1)) expect(card).not.toContain("<button");
+    expect(markup).not.toContain("data-spend=");
   });
 });

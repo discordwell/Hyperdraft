@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { IDS } from "../../content/act1/index.ts";
 import { room } from "../skin/land.ts";
-import { GROUND, INK } from "../skin.tsx";
+import { GROUND, INK, ramp } from "../skin.tsx";
 import { hourAt } from "../table.tsx";
 
 /** A stage on a desk, and on a phone. */
@@ -25,8 +25,8 @@ describe("the rooms under the meadow", () => {
 });
 
 /** How a fight at stop `row` + 1 of Act 1 looks: what of the night is seen, from its lowest cell up, and whether her windows are. */
-const stop = (row: number, [w, h]: readonly [number, number]) => {
-  const { pixels, living } = room("fell", w, h, false, { burning: 3 }, undefined, hourAt("fell", { stops: [{ id: "here", row }], rows: 6, at: "here" } as never, IDS.wolves));
+const stop = (row: number, [w, h]: readonly [number, number], fight: (typeof IDS)[keyof typeof IDS] = IDS.wolves) => {
+  const { pixels, living } = room("fell", w, h, false, { burning: 3 }, undefined, hourAt("fell", { stops: [{ id: "here", row }], rows: 6, at: "here" } as never, fight));
   const night = pixels.flatMap((ink, at) => (ink === GROUND.fell.sky ? [h - 1 - Math.floor(at / w)] : []));
   return { pixels, living, night: night.length, foot: Math.min(...night) };
 };
@@ -43,6 +43,13 @@ describe("the caves of Act 1", () => {
     }
     expect(night.slice(4)).toEqual([0, 0]);
     expect(stops[4]!.pixels).not.toEqual(stops[5]!.pixels);
+  });
+
+  it.each(SIZES)("show a red seam under the last mouth to a fight whose name tells of digging, and to no other, on a stage of %i by %i", (w, h) => {
+    const seam = new Set([INK.dress, INK.scarf].flatMap(ramp)), red = (row: number, fight: (typeof IDS)[keyof typeof IDS]) => stop(row, [w, h], fight).pixels.filter((ink) => seam.has(ink)).length;
+    expect(red(4, IDS.mule)).toBeGreaterThan(w * h * 0.04);
+    expect(red(4, IDS.wolves)).toBeLessThan(red(4, IDS.mule) / 10);
+    expect(red(3, IDS.mule)).toBe(red(3, IDS.wolves));
   });
 
   it.each(SIZES)("let her chimney's smoke be seen through the mouth alone, on a stage of %i by %i", (w, h) => {

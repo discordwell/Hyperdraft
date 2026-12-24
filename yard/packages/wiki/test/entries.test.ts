@@ -4,6 +4,8 @@
 import { describe, expect, it } from "vitest";
 import type { Entries } from "../src/entries.ts";
 import { allEntries, bare, entryFaults, isOpen, linksOf, noEntries, pathOf, placeOf, readEntries, runs } from "../src/entries.ts";
+import { markerOf } from "../src/made/mark.ts";
+import { stillSaid, straysOf } from "../src/made/strays.ts";
 
 const tiny: Entries = {
   ...noEntries({ id: "tiny", title: "Tiny" }),
@@ -29,6 +31,16 @@ describe("words with links in them", () => {
     expect(runs("Nothing here.")).toEqual([{ text: "Nothing here." }]);
     expect(bare(t)).toBe("Gain 5 Block, then Low Wall");
     expect(linksOf(`${t} and [[t:block|Block]]`)).toEqual(["t:block", "c:low_wall"]);
+  });
+});
+
+describe("a line written by hand", () => {
+  it("links by a name on a face or by an id, which says the name as it is now; an id that is nobody's stays for the check to find", () => {
+    const wall = { to: "c:low_wall" as const, name: "Low Wall", act: 1 }, crab = { to: "e:crab" as const, name: "Crab", act: 2 };
+    const m = markerOf([], new Map([wall, crab].flatMap((x) => [[x.name, x], [x.to, x]] as const)));
+    expect(m.mark("[Low Wall], [c:low_wall] and [c:no_wall].", undefined, 1)).toBe("[[c:low_wall|Low Wall]], [[c:low_wall|Low Wall]] and [[c:no_wall|c:no_wall]].");
+    expect(m.mark("The [e:crab] comes later, and a [door] is no entry.", undefined, 1)).toBe("The Crab comes later, and a door is no entry.");
+    expect(m.mark("[c:low_wall] on its own page.", "c:low_wall")).toBe("Low Wall on its own page.");
   });
 });
 
@@ -81,5 +93,18 @@ describe("what is wrong with a file", () => {
       "v:well: no kind of event has the id sea",
       "v:well: says neither what it does nor what one can choose",
     ]);
+  });
+
+  it("is said of a fight told as an event that is not there, and of a fight that is not there told as one", () => {
+    const told = { ...tiny, fights: tiny.fights.map((f) => ({ ...f, event: "no_such" })) };
+    expect(entryFaults(told)).toEqual(["fight beach: nothing stands at v:no_such"]);
+    expect(straysOf({ own: { toldIn: { beach: "well", no_such: "well" } } }, tiny)).toEqual(["toldIn speaks of the fight no_such, which is not there"]);
+  });
+
+  it("is said of a renamed card's old name written out by hand, and never where a link or the search has it", () => {
+    const now: Entries = { ...tiny, cards: tiny.cards.map((c) => ({ ...c, looks: "Fence" })), relics: [{ id: "lamp", name: "Lamp", text: "Keep a Fence up. [[c:low_wall|Low Walls]] beat Fences." }] };
+    expect(stillSaid({ once: { "c:low_wall": "Fence", "e:crab": "Lamp" } }, now)).toEqual(["relics lamp.text still says Fence, which is now called Low Wall"]);
+    expect(stillSaid({}, now)).toEqual([]);
+    expect(straysOf({ own: { once: { "c:high_wall": "Hedge" } } }, tiny)).toEqual(["once speaks of c:high_wall, which is not there"]);
   });
 });

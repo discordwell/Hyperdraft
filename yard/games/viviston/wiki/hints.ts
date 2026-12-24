@@ -35,11 +35,11 @@ const HELPS: Readonly<Record<string, string>> = {
   boom: "Hurt both in the same turn, or what you took off the one comes back at once. Hold both, and throw at whichever your hands can't reach.",
   bosun: "Leave it for last, for it strikes nobody. Break the others first: with fewer of them left, there is less to strike {times:times}.",
   cutter: "Have it caught as the turn ends, and don't leave it for last. If you can't, hold on with weak hands only, for it cuts the strongest.",
-  kettle: "Your first hands hardly catch it: that takes a grip that grows, a hand that needs no place or a Ship Hook. Without one, break it fast.",
+  kettle: "Break it early, with all you can squeeze, throw and hit: its blow is {times:times} as large every turn. A Ship Hook or a grip that grows can catch it.",
   loft: "Break the others first. It strikes nobody itself, and as it breaks {rest:word} small ships come out at once: have hands ready for them.",
   pigeon: "One or two hands catch it, and a caught one can stand in front of a bay.",
-  bouncer: "A container alone is too small for it. Let one grow and throw that, or catch another ship and throw it.",
-  tick: "Break the others first, though it burns you all the while. Keep a hand on every wound, or it mends by what they bleed.",
+  bouncer: "Don't leave it for last. One strong hand gets through, if it squeezes or hits for {least} or more. So does a caught ship you throw, but no container alone.",
+  tick: "It burns you all the while, so don't leave it for last, but don't put all your hands on it either. Keep one on every wound, or it mends by what they bleed.",
   pressBoat: "Go at it early and have it caught as the turn ends, for then it takes no hand. If it has one, catch or break it, and you get it back.",
   knowYourStation: "Nothing hurts it while a smaller one stands. Break them from the smallest up, and catch or cover against the large ones meanwhile.",
   turretA: "Break this one first. While it stands, nothing hurts the others.",
@@ -66,7 +66,7 @@ const HELPS: Readonly<Record<string, string>> = {
   weDontDoThatHere: "Put many hands on it in the first turn, for in the second you can't. Throw in the second and the third. Then it begins again.",
   everythingInItsPlace: "Put your hands on shutters that are shut, not on the ship itself. Throw at the ship, and let the lights burn it down.",
   station: "Put a hand on one while it's shut, and it stays shut. You needn't break any.",
-  appeal: "Hold it: only while it is caught can the ones it sends be caught. Break them one at a time, each gives you blood back.",
+  appeal: "Put your hands on the ones it sends and break them, for each gives you blood back. You needn't hold it, but only while it's caught can they be caught.",
   sentence: "Take hull off it from the first turn, for each time it falls with a share of what it has left. Throw the blocks that come loose back at it.",
 };
 
@@ -81,8 +81,8 @@ export const hints: Hints = {
     "A hand that holds on gets 1 weaker each turn. Letting go costs nothing: a fresh hand comes next turn.",
     "Hold or stow the wrecks until the fight ends. Each one then gives you a part, blood or a container.",
     "What makes it hard: more blows come than you have hands for. Each turn you choose what to catch, what to stop and what to let through.",
-    "Between fights you choose the way from stop to stop. Each day puts out one of Viviston's {lights} lights, and the darker it gets, the harder every blow is.",
-    "There are three acts, each with a great ship at its end. In the last fight each light burns the ships for 1 a turn, and each container aboard lights {relights} more.",
+    "Between fights you choose the way from stop to stop. Each day puts out one of Viviston's {lights} lights, and the darker it gets, the harder the ships strike.",
+    "There are three acts, each with a great ship at its end. In the last fight each light burns a ship for 1 a turn, and each container aboard lights {relights} more.",
   ].map(say),
   // Those that saved most in counted fights of acts 2 and 3.
   ways: [
@@ -108,7 +108,7 @@ export const hints: Hints = {
     "You only hold a caught ship. Next turn throw it at another, and both lose hull. Until then it can take a blow in front of a bay.",
     "You end the turn as soon as the last ship breaks. A free hand can still grab its wreck, and what drifts is lost.",
     "You graft every part you see. Each takes a cubicle, and your best hands come less often. If none fits, eat the wreck or strip it.",
-    "You put off making parts better. A better part helps far more than one more plain part, so do it in the drift or at a dock.",
+    "You put off making parts better. That helps more than one more plain part and takes no cubicle, so do it in the drift or at a dock.",
     "You go round every prison ship. The fight is harder, but it frees somebody who can come aboard and help for the rest of the run.",
   ].map(say),
   helps: Object.fromEntries(Object.entries(HELPS).map(([id, text]) => [id, fill(text, KINDS[id]?.n ?? {})])),

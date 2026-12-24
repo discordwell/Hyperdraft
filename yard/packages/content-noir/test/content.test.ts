@@ -403,10 +403,10 @@ describe("noir content integrity", () => {
     expect(bad).toEqual([]);
   });
 
-  it("rule 139: a swap on a filled step names a step of every case the actor appears in", () => {
+  it("rule 139: a swap on a filled step names a step of every case the actor appears in, the one on the side included", () => {
     const bad: string[] = [];
     for (const c of cases) {
-      const keys = new Set(caseSteps(c).map((s) => s.key));
+      const keys = new Set([...caseSteps(c).map((s) => s.key), ...(c.optional === null ? [] : [c.optional.key])]);
       const patterns = [["scene", c.scene.pattern] as const, ...c.enemies.map((s) => [s.enemy, enemyOf(s.enemy).pattern] as const)];
       for (const [who, p] of patterns) for (const s of p?.swaps ?? []) if (s.when.swap === "stepFilled" && !keys.has(s.when.step)) bad.push(`${c.id} ${who}: ${s.when.step}`);
     }

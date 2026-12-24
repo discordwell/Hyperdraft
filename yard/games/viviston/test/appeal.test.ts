@@ -7,6 +7,7 @@ import type { Fight as Seen } from "../client/fight/seam.ts";
 import { book } from "../content/index.ts";
 import { Fight, start } from "../fight/engine.ts";
 import { fullHull, type State } from "../fight/types.ts";
+import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
 import { broughtUp } from "../rules/older.ts";
 import { comesBack, meetingOf } from "../rules/reckon.ts";
@@ -49,6 +50,22 @@ it("held by a Chain Stopper, the ship that was out broken, the next one comes al
   let s = meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }); const picket = named(s, "picket").id;
   s = holds(s, "f1", picket); s = end({ ...s, arms: s.arms.map((a) => (a.on === "f1" ? { ...a, card: "coldHands" } : a)) });
   expect([kinds(s), new Fight(K, s).caught(named(s, "appeal"))]).toEqual([["appeal", "cutter"], true]);
+});
+
+// Under a Flaying Edge it broke with the first of the three, nobody let the others out, and the fight had no end (found in played runs, 2026-12-24).
+it("whichever hand is on it, it breaks with the last of the three and not before", () => {
+  const wrong: string[] = [];
+  for (const id of Object.keys(PARTS)) {
+    let s = meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 });
+    for (let turn = 0; turn < 9 && s.over === null; turn++) {
+      const it = s.foes.find((f) => f.kind === "appeal"), ship = s.foes.find((f) => f.kind !== "appeal"), left = s.foes.filter((f) => f.memo["blood"] !== undefined).length + (s.comes ?? []).length;
+      if (!it || it.hull !== left) { wrong.push(`${id}: ${it?.hull ?? "broken"}, ${left} left`); break; }
+      s = holds({ ...s, blood: 20 }, it.id, ship?.id ?? it.id);
+      s = end({ ...s, arms: s.arms.map((x, i) => (i === 0 ? { ...x, card: id, way: "own" } : x)) });
+    }
+    if (s.over !== "won" && !wrong.at(-1)?.startsWith(id)) wrong.push(`${id}: ${String(s.over)}`);
+  }
+  expect(wrong).toEqual([]);
 });
 
 it("a run saved before it was remembered what a ship cost finds three of those she has beaten there", () => {

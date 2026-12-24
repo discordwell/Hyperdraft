@@ -181,14 +181,14 @@ describe("the probe pack", () => {
     const says = (k: (typeof BUILT_TROPHY_KEYS)[number]): string => moduleRelicText(game, game.content.relics[trophyId(k)]!)!;
     expect([says("biscuit"), says("bullhorn"), says("chalk"), says("ring_light"), says("pleaser"), says("spare_key"), says("padlock"), says("popper"), says("mixed_bag")]).toEqual([
       expect.stringContaining(`${CAGE_TUNING.tin} Hype`),
-      expect.stringContaining(`Loud +${CAGE_TUNING.bullhorn}`),
-      expect.stringContaining(`${CAGE_TUNING.chalk} for each head`),
+      `Every Loud is ${CAGE_TUNING.bullhorn} more. Price: in the cage too.`,
+      expect.stringContaining(`every loose thing ${CAGE_TUNING.chalk}.`),
       expect.stringContaining(`${CAGE_TUNING.ringLight} Hype`),
-      expect.stringContaining(`Hype +${CAGE_TUNING.pleaser}`),
+      expect.stringContaining(`${CAGE_TUNING.pleaser} Hype`),
       expect.stringContaining(`${CAGE_TUNING.spareKey} health`),
       "Each door leaves standing half the bars it did not need.",
-      "Each fight's first card with Loud draws a card, and so does every card of Loud 3 or more.",
-      "Each fight starts with 4 Block, 4 bars and 4 Hype. Cells pay again for each class past the first.",
+      "Each fight's first Loud card draws a card. So does every card of Loud 3 or more.",
+      "Each fight starts with 4 Block, 4 bars and 4 Hype.",
     ]);
   });
 

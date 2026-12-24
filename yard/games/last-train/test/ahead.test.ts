@@ -127,7 +127,7 @@ describe("what the page says an end of the turn will do", () => {
           expect(JSON.stringify(s)).toBe(kept);
           const d = done(game, s, payload);
           if (hold(where, a, d)) sure++;
-          burned += holdFire(game, where, a, s, d);
+          burned += holdFire(game, where, a, d);
           turns++;
           if (payload.endsWith(":hb")) highballs++;
           if (payload.endsWith(":wo")) wide++;
@@ -225,6 +225,20 @@ describe("what the page promises, played", () => {
     const next = keeps(game, said, s, "");
     expect(Object.keys(trainOf(next)!.alight).length).toBe(3);
     expect(carsOf(done(game, next, "").state).map((c) => keyOf(s, c))).toEqual(["kerosene"]);
+  });
+
+  // Regression (a player's look at the two ladles, 2026-12-24): with one carriage alight and one not, the fires' number
+  // stopped before the pass the plate's own number counts, said 2, and the foe was marked to fall a turn later.
+  it("beside a carriage that does not burn: the number the foe's plate shows a turn later", () => {
+    const own = gameWith({});
+    const { s, cars } = fightWith(own, { hand: [], cars: ["brace", "headbutt"] });
+    const lit = edit(s, (_es, t) => void (t.alight = { [String(cars[0])]: 2 }), own);
+    const foe = String(uids(lit)[0]);
+    const { said, state } = endsAsSaid(own, lit);
+    const plate = turnAhead(own, state, "")!.foes[foe]!;
+    expect(plate.sure).toBe(true);
+    expect(plate.n).toBeLessThan(said.foes[foe]!.n);
+    expect(said.fire!.foes![foe]).toEqual({ n: plate.n, sure: true, falls: plate.falls !== null });
   });
 
   it("cows: aboard which carriage, and into the cab with none left, for the next one laid", () => {

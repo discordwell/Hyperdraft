@@ -1,6 +1,6 @@
 // Turns an action into presses on the real controls (SPEC §6.14): drag a
 // card to the stage or its enemy; stage each card of a
-// spend with its SPEND band, then END TURN; open the removal dialog and pick
+// spend by its symbols and the slot that lights, then END TURN; open the removal dialog and pick
 // the card; every other action is one button. Before each final press it
 // checks that exactly one enabled element carries the action's key (§14.1).
 
@@ -62,6 +62,15 @@ async function oneWayOn(page: Page): Promise<boolean> {
   });
 }
 
+/** A card spent by two presses: one on its symbols lifts it, and lights the slot that takes the other. */
+export async function spendCard(page: Page, uid: number): Promise<void> {
+  // A person points at the left of its symbols, clear of the chain that lies over the edge of two paired cards (Hand.tsx `TIE`).
+  const band = page.locator(`[data-select="${uid}"] .enc-band, [data-spend="${uid}"]`).first();
+  const box = await band.boundingBox();
+  await band.click(box === null ? {} : { position: { x: Math.min(24, box.width / 2), y: box.height / 2 } });
+  await page.locator('.enc-clip-slot[data-lit="true"]').click();
+}
+
 export async function perform(page: Page, key: string, action: Action): Promise<void> {
   await waitIdle(page);
   if (await visible(page, "body[data-seam]")) await followSeam(page);
@@ -75,11 +84,7 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       const sp = parseSpendPayload(action.payload)!;
       for (const uid of sp.spend) {
         if ((await page.locator(`[data-staged="true"][data-card-uid="${uid}"]`).count()) > 0) continue;
-        // In an overlapping hand only a card's left strip shows: a person points at its band there, clear of the chain that
-        // lies over the edge of two paired cards (Hand.tsx `TIE`).
-        const band = page.locator(`[data-spend="${uid}"]`).first();
-        const box = await band.boundingBox();
-        await band.click(box === null ? {} : { position: { x: 24, y: box.height / 2 } });
+        await spendCard(page, uid);
       }
       if (sp.optionalFirst) await page.locator("[data-control=optional-first]").click();
       // A guarded END TURN (SPEC §6.8) carries the key on its arm button: the first press arms, the second sends.

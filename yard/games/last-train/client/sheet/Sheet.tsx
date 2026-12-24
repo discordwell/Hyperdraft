@@ -61,6 +61,8 @@ export type SheetProps = {
   /** Who waits at the end of the line: the picture's key and the name. `hauls`: her back carriage is behind his engine, and Buck in it. */
   readonly boss: { readonly art: string; readonly name: string; readonly hauls: boolean };
   readonly foesOf: (id: string) => Trouble | null;
+  /** What the days in the sheet's margin say: the bar's own words of the day. */
+  readonly day: TipWords;
   /** `marked`: it is on the way she plans. `leaves`: how many stops of that way going there would close. `taught`: she has marked a stop before. `look`: the chart is only looked at. */
   readonly said: (id: string, state: StopState, plan: { readonly marked: boolean; readonly leaves: number; readonly taught: boolean; readonly look?: boolean }) => StopSaid;
   /** The stop she runs to while the step that takes her there plays; null at rest. */
@@ -247,6 +249,7 @@ export function Sheet(props: SheetProps) {
         </text>
         {!phone && <Margin laid={laid} taken={taken} />}
       </svg>
+      {!phone && <Days laid={laid} says={props.day} />}
       {/* The stops she can go to come first to the Tab key, and lie over all else: on a short phone the board may stand on the edge of one, and a press on it is always its own. */}
       {map.stops.filter((s) => stood.of[s.id] === "open").map(press)}
       {map.stops.filter((s) => stood.of[s.id] !== "open").map(press)}
@@ -329,10 +332,13 @@ function Pennant(props: { readonly u: number; readonly stop: string; readonly le
   );
 }
 
+/** Where the days in the margin begin and end, from the right: a part for each row. */
+const cutOf = ({ w, rim, rows }: Laid): readonly number[] => [w - rim, ...rows.slice(1).map((x, i) => (x + rows[i]!) / 2), rim];
+
 /** The sheet's paper margin, and in its foot the railway's scale: a part for each row, inked in as she passes. */
 const Margin = memo(function Margin(props: { readonly laid: Laid; readonly taken: number }) {
-  const { w: W, h: H, rim, rows } = props.laid;
-  const cut = [W - rim, ...rows.slice(1).map((x, i) => (x + rows[i]!) / 2), rim];
+  const { w: W, h: H, rim } = props.laid;
+  const cut = cutOf(props.laid);
   const y = H - rim * 0.81;
   return (
     <>
@@ -344,6 +350,17 @@ const Margin = memo(function Margin(props: { readonly laid: Laid; readonly taken
     </>
   );
 });
+
+/**
+ * The words of the days in the margin, under the pointer on any of them. Each part is an anchor of its own, so they stand
+ * by the one pointed at. Regression (a player's look, 2026-12-24): the lit part at the map's foot said nothing.
+ */
+function Days(props: { readonly laid: Laid; readonly says: TipWords }) {
+  const { h, rim } = props.laid;
+  const cut = cutOf(props.laid);
+  const tip = useTip(props.says, { focusable: false });
+  return cut.slice(1).map((x, i) => <span key={x} {...tip} data-day={i + 1} aria-hidden="true" style={placed({ x, y: h - rim - 6, w: cut[i]! - x, h: rim + 6 })} />);
+}
 
 // ---- who waits at the end of the line ----------------------------------------------------------------------------
 
