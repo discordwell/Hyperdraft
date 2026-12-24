@@ -5,7 +5,7 @@
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, MotionLevel } from "../../../packages/shell/src/game.ts";
 import type { DelveSound } from "../audio/cues.ts";
-import { paysAt } from "./place-times.ts";
+import type { EventPage } from "./event.ts";
 import type { DelveObs } from "./shape.tsx";
 
 /** A card given for a ware: to the honesty box's slot, and down through it. */
@@ -21,6 +21,11 @@ export const CRUSHED = { goes: 200, turns: 2, turn: 150 } as const;
 /** Gold: so many coins at most, one after another from her purse to the slot. */
 export const COINS = { goes: 230, sinks: 50, apart: 40, each: 25, least: 2, most: 5 } as const;
 
+/** Whether the step from one page to the next paid for what it took, at a place where one pays: into the stonecutter's box, the tinker's bowl, or the forge's fire and its pot. */
+export const paysAt = (before: EventPage | undefined, after: EventPage | undefined): boolean => (before?.id === "bench" || before?.id === "tinker" || before?.id === "melt" || before?.id === "cups") && before.chose === null && after != null && after.chose !== null;
+/** How much gold such a step paid, whatever it won. */
+export const goldPaid = (before: EventPage | undefined, after: EventPage | undefined): number => (after?.chose == null ? 0 : (before?.choices[after.chose]?.pays ?? []).reduce((n, x) => (x.k === "gold" ? n + Math.abs(x.n) : n), 0));
+
 /** How many coins `gold` is seen as. */
 export const coinsFor = (gold: number): number => (gold <= 0 ? 0 : Math.min(COINS.most, Math.max(COINS.least, Math.ceil(gold / COINS.each))));
 /** How long after the step the last of them is in: as long as her purse's gold runs down. */
@@ -30,6 +35,9 @@ const PITCH = [1, 1.12, 0.94, 1.19, 1.06] as const;
 
 /** What she pays is heard to leave her as she lets go of it, under what then takes it: the stall answered a press with nothing for a quarter of a second (played by mouse, 2026-12-24). */
 const LEAVES = { card: { beat: "sound", sound: "card.take", gain: -4, rate: 1.1 }, gold: { beat: "sound", sound: "gold.lands", gain: -6, rate: 0.9 } } as const satisfies Readonly<Record<string, Beat>>;
+
+/** So much gold leaves her purse, and each coin rings as it lands. */
+export const coinsHeard = (gold: number): readonly Beat[] => [LEAVES.gold, ...Array.from({ length: coinsFor(gold) }, (_, i): Beat => ({ beat: "sound", sound: "stall.coin", rate: PITCH[i]!, after: COINS.goes + i * COINS.apart }))];
 
 type Handed = Extract<GameEvent, { readonly e: "cardGained" | "cardRemoved" | "relic" | "gold" }>;
 
@@ -47,8 +55,9 @@ export function handedBeats(e: Handed, at: { readonly obs: DelveObs | null; read
       return heard("keepsake.take", waits(WARE.waits + WARE.goes));
     case "gold": {
       if (stall === null || e.delta >= 0) return heard("ore.pay", 0);
-      const n = at.level === "off" ? 1 : coinsFor(-e.delta);
-      return [...(at.level === "off" ? [] : [LEAVES.gold]), ...Array.from({ length: n }, (_, i): Beat => ({ beat: "sound", sound: "stall.coin", rate: PITCH[i]!, ...(at.level === "off" ? {} : { after: COINS.goes + i * COINS.apart }) }))];
+      if (at.level === "off") return heard("stall.coin", 0);
+      // At the tinker's rug they are in his bowl before the cups go round (place-times.ts).
+      return at.before?.event?.id === "cups" ? [] : coinsHeard(-e.delta);
     }
     case "cardRemoved":
       if (stall === null) return heard("card.remove", 0);

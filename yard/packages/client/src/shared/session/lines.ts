@@ -3,6 +3,7 @@
 // go forward by again. Pure; ui/WayBack.tsx draws it.
 
 import type { JournalEntry } from "./journal.ts";
+import type { Stands } from "./session.ts";
 
 /** A line: the step of the way it stands before, what it says, the day where another begins, and where it lies from him. */
 export type Line = { readonly at: number; readonly says: string; readonly day: number | null; readonly where: "ahead" | "here" | "behind" };
@@ -14,6 +15,14 @@ const ENDS = {
   boss: "The last boss stays beaten: this is as far back as you can go.",
   save: "This is as far back as you can go.",
 } as const;
+
+/** Why his last step stands, as the pale UNDO says it. */
+export const STANDS: Readonly<Record<Stands, string>> = {
+  boss: ENDS.boss,
+  save: ENDS.save,
+  stop: "On Hard you can go back only until you move on, and not where chance decided what you got.",
+  seen: "On Hard you can't go back over what showed you something new, such as a card you drew.",
+};
 
 type Entry = Pick<JournalEntry, "act" | "day" | "caseName" | "turn" | "t">;
 

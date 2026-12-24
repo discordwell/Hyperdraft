@@ -17,7 +17,8 @@ export const grudgeRule: RoomRule = {
   foes: {
     gone: (es, _s, _foe, { was, behind }) => {
       const cast = brotherOf(es);
-      if (was.hp > 0 || was.cast === cast) return;
+      // Each has one brother, however often he gets up himself.
+      if (was.hp > 0 || was.cast === cast || was.falls !== undefined) return;
       const at = es.enc.enemies.findIndex((e) => behind.includes(e.uid));
       addEnemy(es, was.enemy, { origin: arrivalOrigin(es, was.enemy), cast, ownStep: null, from: null, hp: Math.ceil(was.maxHp * dataOf(es).share), ...(at === -1 ? {} : { at }) });
     },

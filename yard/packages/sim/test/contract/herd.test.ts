@@ -158,10 +158,10 @@ describe("T3-card-mech, T3-card-aim: a card speaks to a module, with the foe it 
     for (let i = 0; i < 3; i++) s = act(s, `play:${handOf(s, LASSO)}`).state;
     expect(herdState(s).heard.map((h) => h.n)).toEqual([1, 2, 3]);
     expect(herdState(s).ropes).toBe(6);
-    // In the hand it reads the count as it stands and what makes it up; on its page, the count by its words.
+    // In the hand it reads the count as it stands, and beside it what makes it up; on its page, the count by its words.
     const two = act(act(s0, `play:${handOf(s0, LASSO)}`).state, `play:${handOf(act(s0, `play:${handOf(s0, LASSO)}`).state, LASSO)}`).state;
     const obs = observe(herdGame, two);
-    expect(obs.screen.view === "encounter" ? obs.screen.hand.map((h) => h.text) : []).toEqual(["Throw 3 ropes (1, plus 1 for each card you played this turn)."]);
+    expect(obs.screen.view === "encounter" ? obs.screen.hand.map((h) => [h.text, h.rule]) : []).toEqual([["Throw 3 ropes.", "Throw 1 rope, plus 1 for each card you played this turn."]]);
     const page = cardText({ game: herdGame, combat: null }, herdGame.content.cards[LASSO as never]!, false);
     expect(page).toBe("Throw 1 rope, plus 1 for each card you played this turn.");
   });

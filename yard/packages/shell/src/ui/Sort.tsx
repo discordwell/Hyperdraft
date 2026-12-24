@@ -346,6 +346,9 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
     setLaid(null);
   };
   const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
+    // The move that has just taken the card away (the mouse's other button) comes to the card too, before it is drawn at home:
+    // it picks nothing up again. Regression (seen on the page, 2026-12-24): the card stayed in the air.
+    if (away.current === null) return;
     if (drag === null || drag.pointerId !== e.pointerId) return;
     const dx = (e.clientX - drag.x0) / scale;
     const dy = (e.clientY - drag.y0) / scale;

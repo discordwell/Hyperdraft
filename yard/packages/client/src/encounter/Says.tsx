@@ -21,6 +21,7 @@ import { PaysList } from "./PaysList.tsx";
 import { RuleSign, signWords } from "./RuleSign.tsx";
 import { rowsAt, waysAt } from "./ways.ts";
 import { lastBlows } from "./plan.ts";
+import { useLaid } from "./laid.ts";
 
 const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
 
@@ -94,12 +95,27 @@ const BACK = 107;
 
 const NO_PRESS: ReadonlySet<string> = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
 
+/** Said once more as the last other step fills: from here on any symbol goes on the man himself (laid.ts). */
+const onHimNow = (worth: number): string => `Now any symbol goes on him too, each worth ${worth} of his health.`;
+
+/** That line from the moment his step opens before the player's eyes, until `fold`. */
+function useOpens(m: EncounterModel): { readonly line: string | null; readonly fold: () => void } {
+  const laid = useLaid(m, null);
+  const open = laid?.open === true;
+  const id = m.enc.case.id;
+  const [seen, setSeen] = useState({ id, open, line: null as string | null });
+  if (seen.id !== id || seen.open !== open) setSeen({ id, open, line: seen.id === id && open ? onHimNow(laid!.worth) : null });
+  return { line: seen.line, fold: () => setSeen((x) => ({ ...x, line: null })) };
+}
+
 /**
  * Whether the slip lies out from under the file: from the first card he is dealt until his first press of anything once the
- * fight waits for him, or for one who comes back to a turn already begun, not at all. No clock takes it away.
+ * fight waits for him, or for one who comes back to a turn already begun, not at all. No clock takes it away. It comes out
+ * once more with a line of its own as any symbol begins to go on the man himself (`useOpens`).
  */
 function useSlip(m: EncounterModel): { readonly line: string; readonly out: boolean; readonly there: boolean; readonly waits: boolean } | null {
-  const line = saysOf(m)?.line ?? null;
+  const opens = useOpens(m);
+  const said = opens.line ?? saysOf(m)?.line ?? null;
   const snap = useSnap();
   const first = m.enc.turn <= 1;
   const [dealt, setDealt] = useState(() => m.hand.length > 0);
@@ -107,13 +123,19 @@ function useSlip(m: EncounterModel): { readonly line: string; readonly out: bool
   // The case his press folded it in, until its first turn is over.
   const [folded, setFolded] = useState<string | null>(null);
   if (!first && folded !== null) setFolded(null);
-  const out = first && dealt && folded !== m.enc.case.id && !snap.turnBegun && snap.staging.spend.length === 0;
+  const out = opens.line !== null || (first && dealt && folded !== m.enc.case.id && !snap.turnBegun && snap.staging.spend.length === 0);
+  // What it says as it goes back is what it said out there.
+  const spoke = useRef(said);
+  if (out) spoke.current = said;
+  const line = out ? said : (spoke.current ?? said);
   useEffect(() => {
     if (!out || !m.live) return;
     const press = (e: PointerEvent | KeyboardEvent) => {
       // A look at his deck or the map is no press on the fight: the slip lies as it lay when he comes back.
       if (ofTheCorner(e) || overThePage(e.target)) return;
-      if ("key" in e ? !NO_PRESS.has(e.key) : e.button === 0) setFolded(m.enc.case.id);
+      if ("key" in e ? NO_PRESS.has(e.key) : e.button !== 0) return;
+      opens.fold();
+      if (first) setFolded(m.enc.case.id);
     };
     window.addEventListener("pointerdown", press, { capture: true });
     window.addEventListener("keydown", press, { capture: true });

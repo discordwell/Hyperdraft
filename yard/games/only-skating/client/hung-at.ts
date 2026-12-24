@@ -22,5 +22,5 @@ export const FLOOR = 0.746;
 export const FALL = { ms: 1500, strikes: 790 } as const;
 /** What stands in the pool hauled back up as he gets up, ms at Normal. */
 export const HAULS_MS = 1100;
-/** The cart of sand that hangs over her at the Deep Pool (skin/spots/deep.ts), ms at Normal: from its tipping until it hangs level again, and when in it the sand is on her, as the health it costs goes. */
+/** The cart of sand that hangs over her at the Deep End (skin/spots/deep.ts), ms at Normal: from its tipping until it hangs level again, and when in it the sand is on her, as the health it costs goes. */
 export const SAND_CART = { ms: 1900, strikes: 665 } as const;

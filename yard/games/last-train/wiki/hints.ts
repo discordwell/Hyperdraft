@@ -217,7 +217,7 @@ export const hints = {
     devil: "He makes two moves a turn. On odd turns he hits you and adds Drag, on even turns he destroys your hardest hitter and hits you again. Highball on the even turns to clear the Drag, and fill every carriage.",
     devil_table: "What hits belongs at the front of your train: only your front carriages reach him. Block and Heat can stand at the back. Highball to bring up one more, but think twice when his dinner is served, for it hits for each place beside him. At half his health he drops back along your whole train, so load every carriage by then.",
     devil_aboard: `He climbs on at the back and kicks off one carriage after another on his way to the cab. Every carriage between you and him is time, so couple spares and don't go Wide open early. A ${c("cowlossus")} belongs at the very back: there it takes two kicks. Stand it further forward and he comes aboard there, past every carriage behind it.`,
-    devil_moon: "On turns 1 and 4 nothing can hurt him. Couple your carriages then and save your energy, for you keep what you don't use. Spend it on turns 3 and 6, when everything you hit him with counts double. He hits hardest on those turns too, so leave some of it for Block.",
+    devil_moon: "On turns 1 and 4 nothing can hurt him. Couple your carriages then and save your energy, for you keep what you don't use. Spend it on turns 3 and 6, when everything you hit him with counts double. He hits harder for each card you keep, so hold only the ones you need then, one for Block among them.",
   },
   pairs: {
     buckshot: { cards: ["cattle_car"], line: `Couple ${c("cattle_car")} behind ${c("buckshot")}: a cow climbs onto it every pass, and each cow counts for all ${SHOTS} of its shots.` },

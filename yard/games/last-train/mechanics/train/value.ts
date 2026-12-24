@@ -61,7 +61,7 @@
 // 1 to 1.5 with eight.
 
 import type { CardUid, EncSim, Op, StatusStacks } from "../../../../packages/core/src/index.ts";
-import { computeHit, defOf, faceOf, hitFactors, mechEnemyOpHit, mulBps, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { computeHit, defOf, faceOf, hitFactors, mechEnemyOpHit, mechFoeAttack, mulBps, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { Act, ActOf, CardData, Count, FoeView, HandCard, Lay, TrainCtx, TrainPort, TrainState, TrainTuning } from "../types.ts";
 import { HIRED } from "../../content/keys.ts";
 import { at } from "../types.ts";
@@ -686,7 +686,11 @@ function hitsOf(es: EncSim, e: EncSim["enc"]["enemies"][number]): { readonly sho
   const table = statusTableOf(es.game);
   const landed = (n: number): number => computeHit(n, e.statuses as unknown as StatusStacks, es.enc.player.statuses as unknown as StatusStacks, true, factors, table);
   const hit = (op: Op): number => {
-    if (op.op === "attack" && typeof op.amount === "number") return landed(op.amount) * (typeof op.times === "number" ? op.times : 1);
+    if (op.op === "attack" && typeof op.amount === "number") {
+      const said = { amount: op.amount, times: typeof op.times === "number" ? op.times : 1, flags: op.flags ?? [] };
+      const { amount, times } = mechFoeAttack(es, e.uid, said) ?? said;
+      return landed(amount) * times;
+    }
     // A word to the train that is a hit on her as things stand.
     const word = op.op === "mech" && typeof op.n === "number" ? mechEnemyOpHit(es, op, op.n, e.uid) : null;
     return word !== null && word.now && word.n > 0 ? landed(word.n) : 0;

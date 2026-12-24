@@ -8,8 +8,8 @@
 // the order got, and a Style's from in play, in the order played: the line first, then the parts, then the Styles. A
 // clause that did something says so (`LINE_EV.fired`), which a Style in play and a part flash on and the measures count.
 
-import type { CardUid, EffectSource, EncSim, EnemyUid, Op } from "../../../../packages/core/src/index.ts";
-import { addBlock, andList, beginModuleChoice, capitalize, cardId, cloneState, createCard, createLog, dealHit, defOf, emitMech, encSim, enemyByUid, faceOf, fact, forecastTurn, gainGold, gainPlace, hesitate, loseBlock, loseHp, opsIn, pushEffect, toDiscard, toDrawTop } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EffectSource, EncSim, EnemyUid, EventLog, Op } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, addBlock, andList, beginModuleChoice, capitalize, cardId, cloneState, createCard, dealHit, defOf, emitMech, encSim, endTurnThroughEnemyTurn, enemyByUid, faceOf, fact, gainGold, gainPlace, hesitate, intentHidden, loseBlock, loseHp, opsIn, payloadsOf, pushEffect, redrawPiles, toDiscard, toDrawTop } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import { card, part } from "../../content/keys.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo, lineOf } from "../state.ts";
@@ -27,7 +27,7 @@ import { spinsLost } from "./habits.ts";
 import { isVelvet } from "./landing.ts";
 import { PART_ROWS, partDid, partKey } from "./parts.ts";
 import { landMidTurn } from "./payload.ts";
-import { closingHit, wipeOut } from "./ride.ts";
+import { closingHit, lendHealth, wipeOut } from "./ride.ts";
 import { KIND_WORD, figure, numberWord, shareWord } from "./say.ts";
 import { counts, holdsOn, shareNext, shareNow, shareOf as countsFor, worn, wornAct } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
@@ -120,26 +120,49 @@ let asking = false;
 /** Whether what happens now happens on the copy `comingAt` reads. */
 export const onlyAsked = (): boolean => asking;
 
+/** Health enough that nothing that hits her on a copy is her last. */
+const SPARE = 1_000_000_000;
+
+/** Whether what is coming at her is not hers to know: one of them hides the move he makes this turn. RIDE ON's number is "?" then, and so is that of a card that counts it. */
+export const comesHidden = (es: EncSim): boolean => es.enc.enemies.some((e) => !e.justIn && intentHidden(es, e.uid));
+
 /**
- * What would hit her now if she rode on, before Block: the foes' own hits and the hit they close in with, as RIDE ON
- * says them (core's own forecast), so that this much Block is enough by itself. A closing-in hit no Block stops is not in
- * it (`ride.ts` `hadEnough`), and a hidden move counts nothing. The card that asks (`by`) is not yet in the line.
- * `line` is the line it's asked in: a card in hand asks with its own symbols on the bar already, since a place may read
- * the bar as her turn ends (Two Licences), and it adds what it finds with them there.
+ * What would hit her now if she rode on, before Block: the foes' own hits, the hit they close in with and what hangs over
+ * her where that comes down, so that this much Block is enough by itself. A closing-in hit no Block stops is not in it
+ * (`ride.ts` `hadEnough`). A move he hides is in it, for it comes: she learns of it by playing the card, and the page
+ * says no number before that (`cardop.ts` `readerNow`). The card that asks (`by`) is not yet in the line. `line` is the line it's asked
+ * in: a card in hand asks with its own symbols on the bar already, since a place may read the bar as her turn ends (Two
+ * Licences), and it adds what it finds with them there.
  */
 export function comingAt(es: EncSim, line: LineState, by: By): number {
   if (asking) return 0;
   asking = true;
   try {
-    const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
+    let hits = 0;
+    const log: EventLog = {
+      enabled: true,
+      emit(e) {
+        if (e.e === "hit" && e.target.unit === "player") hits += e.amount - (e.taken ?? 0);
+      },
+      open() {},
+      close() {},
+      take: () => [],
+    };
+    const state = cloneState(es.state);
+    redrawPiles(state, SCREEN_SEED);
+    const at = encSim({ game: es.game, state, log });
+    lendHealth(at, SPARE);
+    at.enc.pending = null;
     const s = lineOf(at);
     if (s !== null) {
       s.cards = s.cards.filter((c) => c.uid !== (by as number));
       s.bar = { ...line.bar };
       s.tricksThisTurn = line.tricksThisTurn;
     }
-    const { hits, early } = forecastTurn(at);
-    return hits + early.hits;
+    const ends = (): boolean => endTurnThroughEnemyTurn(at, payloadsOf(at.game).none(at));
+    // Where that end lets her go on, their turn comes with the next one.
+    if (!ends() && at.enc.outcome === null) ends();
+    return hits;
   } finally {
     asking = false;
   }
@@ -228,10 +251,13 @@ function handBut(es: EncSim, by: By): readonly CardUid[] {
 
 const purseOf = (c: Clause): PurseRow => PURSES[c.purse ?? "grip"];
 
-/** What a clause would take of its purse now: 0 for one with no price, null where she holds too little of it. All of it is never less than what one of its steps takes. */
-export function priceNow(es: EncSim, s: LineState, by: By, c: Clause): number | null {
+/**
+ * What a clause would take of its purse now: 0 for one with no price, null where she holds too little of it. All of it is never less than
+ * what one of its steps takes. `first`: what the card brings or costs her before it asks, of a card still in her hand.
+ */
+export function priceNow(es: EncSim, s: LineState, by: By, c: Clause, first: Partial<Record<Purse, number>> = {}): number | null {
   if (c.spend === undefined) return 0;
-  const held = purseOf(c).held(es, s, by);
+  const held = purseOf(c).held(es, s, by) + (first[c.purse ?? "grip"] ?? 0);
   const need = c.spend === "all" ? Math.max(1, held, ...c.do.map((d) => d.every ?? 1)) : c.spend;
   return held < need ? null : need;
 }
@@ -962,6 +988,9 @@ export function fire(es: EncSim, s: LineState, on: Exclude<Moment, "play">, brin
   for (const uid of [...es.enc.piles.habits]) run(es, s, uid, null, on, brings);
 }
 
+/** Whether a card in the line or a Style in play listens for a moment. */
+export const listens = (es: EncSim, s: LineState, on: Moment): boolean => [...s.cards.map((c) => c.uid as CardUid), ...es.enc.piles.habits].some((uid) => clausesOf(es, uid).some((c) => c.on === on));
+
 /** Whether a card goes back to her hand as its play finishes, by its own words ("This is back in your hand."). */
 export const playedBack = (es: EncSim, by: CardUid): boolean => clausesOf(es, by).some((c) => c.on === "play" && c.do.some((d) => d.act === "hand"));
 
@@ -1232,10 +1261,10 @@ export function clauseWords(c: Clause, style: boolean): string {
 // ---- the preview, the price and the wiki ---------------------------------------------------------------------------------------
 
 /**
- * What a card in hand would count to if it were played now ("(12 now)"), its own `print` on the bar and its own `block`
- * gained: its first counted play clause, or null for a card with none. Reads; writes nothing.
+ * What a card in hand would count to if it were played now ("(12 now)"), its own `print` on the bar, its own `block`
+ * gained and its `cost` paid: its first counted play clause, or null for a card with none. Reads; writes nothing.
  */
-export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, block: number): { readonly n: number; readonly d: Do; readonly c: Clause } | null {
+export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, block: number, cost: number): { readonly n: number; readonly d: Do; readonly c: Clause } | null {
   for (const c of clausesOf(es, by)) {
     // What is so while it lies in the line, and grows with their next hit: the number it would stand at.
     const near = c.on === "while" ? c.do.find((x) => x.act === "closingTimes") : undefined;
@@ -1246,7 +1275,7 @@ export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, blo
     for (const k of KINDS) bar[k] += print[k];
     const grip = s.grip + print.hands;
     const after: LineState = { ...s, bar, grip, flipsThisTurn: (s.flipsThisTurn ?? 0) + print.flip, tricksThisTurn: s.tricksThisTurn + (kindsOn(print).length > 0 ? 1 : 0) };
-    const spent = priceNow(es, after, by, c);
+    const spent = priceNow(es, after, by, c, { block, energy: -cost });
     const n = spent === null ? 0 : amountOf(d, atNow(es, after, by, { was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block + block, spent }));
     return { n: wornAct(d.act, n, shareNext(es, s, by)), d, c };
   }

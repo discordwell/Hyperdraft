@@ -1,7 +1,7 @@
 // Step text (rule 32's wording). Unit: case track (U3).
 
 import type { Game, Goal, StepDef } from "@yard/core";
-import { SYMBOLS, enemyDef, midSentence, orList } from "@yard/core";
+import { SYMBOLS, enemyDef, midSentence, onHimself, orList } from "@yard/core";
 
 /** "2 of lens or book", "Defeat Big Sal". Symbols in rule 1's order. */
 export function describeGoal(game: Game, goal: Goal): string {
@@ -15,7 +15,12 @@ export function describeGoal(game: Game, goal: Goal): string {
   }
 }
 
-/** Goals joined with ", or " as the bible writes "Defeat the Ragpicker, or 3 of lips or book". */
-export function describeStep(game: Game, def: StepDef): string {
+/**
+ * Goals joined with ", or " as the bible writes "Defeat the Ragpicker, or 3 of lips or book". A man's own step while any
+ * symbol goes on him (lays.ts) says what each is worth, and with `placed` how many lie there and how many are missing.
+ */
+export function describeStep(game: Game, def: StepDef, placed?: number): string {
+  const on = onHimself(def);
+  if (on !== null) return `${describeGoal(game, def.goals[0])}, or any symbol, each worth ${on.worth} of his health${placed === undefined ? "" : `: ${placed} here, ${Math.max(0, on.count - placed)} to go`}`;
   return def.goals.map((g) => describeGoal(game, g)).join(", or ");
 }

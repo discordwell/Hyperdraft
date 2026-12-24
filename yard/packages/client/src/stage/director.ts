@@ -283,6 +283,8 @@ const BEAM_MS = 420;
 const LIGHT_OFF = 300;
 const LIES_ON = 20000;
 const CLOSED_VALUE = 0.3;
+/** Whoever gives up at what was laid before him bows his head this long before he goes down; a boss has the time of his reeling for it. */
+const GIVES_UP_MS = 420;
 /** A boss with a painting of it goes down into it over this long. */
 const BOSS_FALL = 240;
 /** How long Augie's fist stays out once a boss lies. */
@@ -427,6 +429,8 @@ export type Rig = {
   leaveAt: number | null;
   /** When he turned to run out of the fight, or null. */
   flees: number | null;
+  /** What was laid before him has beaten him, and not a blow. */
+  gaveUp: boolean;
   /** The way he came in by, where it is a place in the room he can run back to. */
   way: Mark | null;
   /** Hits thrown in this act, so a boss alternates its two attack frames. */
@@ -620,6 +624,7 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     walk: null,
     leaveAt: null,
     flees: null,
+    gaveUp: false,
     way: null,
     hits: 0,
     blows: 0,
@@ -955,6 +960,7 @@ export class Director {
       // Back before its exit ended (a beat put them back): stay.
       r.leaveAt = null;
       r.flees = null;
+      r.gaveUp = false;
       r.alpha.to(t, beat.enter, 1, ease.out);
     }
     if (r === undefined) {
@@ -2414,9 +2420,15 @@ export class Director {
   }
 
   /** An `hp` event: a fall to 0 makes its hit a kill's and holds the hurt pose; Bleeding winces; a heal straightens. */
-  hp(who: Who, cause: "damage" | "bleeding" | "heal", after: number, t: number): void {
+  hp(who: Who, cause: "damage" | "bleeding" | "heal", after: number, t: number, laid = false): void {
     const r = this.rigs.get(who);
     if (r === undefined) return;
+    // What was laid before him has done it, and nobody touched him (mechanics case/lays.ts): his head goes down and his arms sink, and `defeat` has him go from there.
+    if (after <= 0 && laid && this.env.jointed?.(who as number, "beaten") === true) {
+      r.gaveUp = true;
+      r.pose.cut(t, "beaten");
+      return;
+    }
     if (after <= 0 && cause !== "heal") {
       const took = r.took;
       if (cause === "damage" && took !== null && took.t === t && !this.reduced) {
@@ -2651,8 +2663,9 @@ export class Director {
       r.leaveAt = t + RUN.from + RUN.ms;
     } else if (lies) {
       const ms = jointed || sinks ? FALL_LANDS_MS : boss ? BOSS_FALL : FALL_MS;
-      const goes = boss ? t + BOSS_LANDS_MS - ms : t;
-      if (boss && this.env.jointed?.(uid, "reels") === true) this.reel(r, t, goes - t);
+      const goes = boss ? t + BOSS_LANDS_MS - ms : r.gaveUp ? t + GIVES_UP_MS : t;
+      if (r.gaveUp) r.knock.set(t, r.knock.at(t));
+      else if (boss && this.env.jointed?.(uid, "reels") === true) this.reel(r, t, goes - t);
       else if (boss) {
         r.knock.set(t, r.knock.at(t));
         r.pose.cut(t, "hit");
