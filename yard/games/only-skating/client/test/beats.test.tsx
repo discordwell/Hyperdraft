@@ -595,12 +595,11 @@ describe("a ride and their turn", () => {
       local = slice.onCue!({ ...d, replay: 1 } as never, local);
       return { at: d.at, up: at(riding, local) };
     });
-    const first = seen.find((x) => x.up.some((u) => u !== undefined))!, blow = laid.find((c) => beatsOf([c], "hit").some((b) => b.who === FIG.hero))!;
+    // The rail hits her first, for riding on, and then he does.
+    const first = seen.find((x) => x.up.some((u) => u !== undefined))!, blow = laid.filter((c) => beatsOf([c], "hit").some((b) => b.who === FIG.hero))[1]!;
     expect(up).toMatch(/webp/);
     expect(at(riding, slice.init())).toEqual([undefined, undefined]);
-    expect(first.up).toEqual(his === 0 ? [up, undefined] : [undefined, up]);
-    expect(first.at - blow.at).toBeGreaterThanOrEqual(0);
-    expect(first.at - blow.at).toBeLessThan(400);
+    expect(first).toEqual({ at: blow.at, up: his === 0 ? [up, undefined] : [undefined, up] });
     // The page that comes of it says so by itself.
     expect(at(state, slice.init())).toEqual(first.up);
     const uid = taken.framed as number, landed = take(state, `endTurn:land:${uid}`).laid;

@@ -39,7 +39,6 @@ portraits('player', ['idle', ...skaterPoses]);
 add(`char.player.${TITLE_STILL.pose}`, 'figure', Math.round(640*TITLE_STILL.wide), Math.round(640*TITLE_STILL.high));
 // Velvet is the last fight's foe (story 7.4): she hangs at 1 health, where she cannot fall.
 portraits('villain', ['idle','sit','attack','hit','hang']);
-portraits('mentor', ['idle']);
 for (const id of ['trooper','sergeant','front_trooper','deep_trooper','knight','knight_captain','oathless',
   'attendant','crater_attendant','deep_attendant','framer','lord','brute','cook','prizefighter','bailiff','pay_wagon','town_clock','receiver']) {
   portraits(id, ['idle','attack','hit']);

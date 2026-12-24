@@ -200,7 +200,7 @@ describe("Two Bidders", () => {
   const [a, b] = uids(S) as [number, number];
   it("has the one she didn't land on pay what he bids and go, by her first landing alone", () => {
     const card = endTurn(game, lineFor(S, 50), `land:${a}`);
-    expect([uids(card.state), paid(card.events), grants(card.state)]).toEqual([[a], 0, [{ grant: "upgraded", n: 1 }]]);
+    expect([uids(card.state), paid(card.events), grants(card.state)]).toEqual([[a], 0, [{ grant: "card", tier: "normal" }]]);
     const coin = endTurn(game, lineFor(S, 50), `land:${b}`);
     expect([uids(coin.state), paid(coin.events), grants(coin.state)]).toEqual([[b], 35, []]);
     const both = lineFor(S, 546);

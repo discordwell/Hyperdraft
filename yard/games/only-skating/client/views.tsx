@@ -40,16 +40,15 @@ import { ZineMap, lastDoor, layerOf, mapGlyphs, readsOf, stopsOpen } from "./gri
 import { Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
 import type { Beaten, Kind, Model, PagesBetween, PlacePaid, Shape, SkateObs } from "./shape.tsx";
 import { ART, PLATE, TERM, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
-import type { ShelfCard, Size } from "./shop.tsx";
+import type { ShelfCard, ShopRead, Size } from "./shop.tsx";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
 import { Costs, PartsForSale, Price, ShopWithDeck, Sold, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
 import { scenePictureKey } from "./slice.tsx";
 import { fitsOf } from "./fit.tsx";
-import type { Figure } from "./quits.tsx";
-import { QuitsHead, Standing } from "./quits.tsx";
+import { QuitsHead } from "./quits.tsx";
 import { RestPlace, restThings } from "./rest.tsx";
-import { HOME_PEOPLE, PERSON_CANVAS, FirstParts, PrizeTray } from "./sellers.tsx";
+import { PERSON_CANVAS, FirstParts, PrizeTray } from "./sellers.tsx";
 import { fixedFrom } from "./signs.tsx";
 import { PlacePays } from "./spot-board.tsx";
 import { StashPlace, WORK } from "./stash.tsx";
@@ -57,6 +56,7 @@ import { TurnedUp } from "./trace.tsx";
 import { faceOf } from "./table.tsx";
 import { PAD, overPictures, under } from "./over.tsx";
 import { offTo } from "./ways.ts";
+import { WheelsStands, useWheelsMood } from "./wheels-stands.tsx";
 import { marginOf } from "./margins.ts";
 
 type Props = ViewProps<Shape>;
@@ -481,6 +481,7 @@ function Shop(props: Props) {
   const r = under(props);
   const size = shopCard(r), shelves = size.beside === 0 ? r : { ...r, w: r.w - size.beside - SHELF.between };
   const [on, setOn] = useState<number | null>(null);
+  const [dear, setDear] = useState(false);
   const seen = shop === null ? undefined : [...shop.offered, ...shop.only, ...shop.fixed].find((c) => c.uid === on && !c.sold);
   // She stands as high as the lowest shelf and the room round it: over that her head was before a price at 1366 by 768.
   const wheels = Math.min(props.box.size.h * 0.36, SHELF.label + size.h + SHELF.price + 2 * SHELF.gap, (props.box.size.w - 3 * size.w - SHELF.between - size.w) / 2 / 1.3);
@@ -494,13 +495,14 @@ function Shop(props: Props) {
   return (
     <>
       <PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h - KERB_H} region="fence" />
-      <WheelsAtTheCart tall={wheels} style={{ position: "absolute", right: 14, bottom: KERB_H }} />
+      <WheelsAtTheCart shop={shop} tall={wheels} dear={dear} style={{ position: "absolute", right: 14, bottom: KERB_H }} />
       <KerbBar {...props} />
       {shop !== null && (
         <ShopWithDeck
           shop={shop}
           room={props.box.size}
           foot={KERB_H}
+          onDear={setDear}
           page={(open, look) => (
             <>
             {/* Over her, beside the shelves and on none of them. */}
@@ -537,18 +539,18 @@ function Shop(props: Props) {
   );
 }
 
-/** Wheels's picture with her cart behind her (char.mentor.idle): what of its canvas they fill. */
-const WHEELS: Figure = { art: "char/mentor/idle", tall: 0.591, wide: 976 / 1200, broad: 0.869, mid: 0.5, foot: 0.059 };
-/** Wheels, whose cart the Shop is, by it and turned to what she sells; nowhere on a page with no room for her. */
-export function WheelsAtTheCart(props: { readonly tall: number; readonly style?: CSSProperties }) {
-  const person = HOME_PEOPLE.wheels;
-  const tip = useTip({ title: story.cast.find((c) => c.id === person.id)?.name ?? person.id, line: person.who }, { focusable: false });
-  if (props.tall < 80) return null;
-  return (
-    <div {...tip} data-person={person.id} style={{ transform: "scaleX(-1)", ...props.style }}>
-      <Standing figure={WHEELS} tall={props.tall} />
-    </div>
-  );
+/** Wheels, whose cart the Shop is, by it and turned to what she sells: glad as something is bought, worried while a thing too dear is looked at (`dear`) and as it is put down. Nowhere on a page with no room for her. */
+export function WheelsAtTheCart(props: { readonly shop: ShopRead | null; readonly tall: number; readonly dear: boolean; readonly style?: CSSProperties }) {
+  const { shop, dear } = props, [mood, says] = useWheelsMood();
+  const bought = shop === null ? 0 : [...shop.offered, ...shop.only, ...shop.fixed, ...shop.parts].filter((x) => x.sold).length + (shop.takesOut && shop.takeOut === null ? 1 : 0);
+  const had = useRef({ bought, dear });
+  useEffect(() => {
+    const was = had.current;
+    had.current = { bought, dear };
+    if (bought > was.bought) says("glad");
+    else if (dear !== was.dear) says("worried", dear);
+  }, [bought, dear, says]);
+  return props.tall < 80 ? null : <WheelsStands page="shop" tall={props.tall} mood={mood} {...(props.style === undefined ? {} : { style: props.style })} />;
 }
 
 /** A shelf of the cart: its groups side by side, each under its word. */
