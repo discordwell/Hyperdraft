@@ -99,6 +99,18 @@ const leadOf = (el: Element): string | null => {
   return at === null ? null : (at.dataset["wkTo"] ?? `t:${at.dataset["term"]}`);
 };
 
+/**
+ * Where the place over the shelf leads: out to the page the player was on, and from its list and back to it as it stands.
+ * Regression (somebody new, 2026-12-24): BACK from the page of a thing pressed on the lit page shut the wiki, and for the
+ * next thing one had to open it again; a client may ask for the lit page first (`backToLit`).
+ */
+export function overShelf(at: { readonly stack: WikiRootProps["stack"]; readonly on: Place["on"]; readonly lit: boolean; readonly backToLit: boolean; readonly go: (page: string | null) => void; readonly nav: Pick<Nav, "back" | "close"> }): Over {
+  const { stack, go, nav } = at, byLit = at.backToLit && at.lit && stack.includes(null);
+  if (at.on === "table") return byLit && stack.length > 1 ? { out: nav.close } : { list: at.lit ? () => go(NOW) : null };
+  if (at.on !== "now") return { back: byLit ? () => go(null) : nav.close };
+  return { back: stack.at(-2) === null ? nav.back : () => go(null) };
+}
+
 /** What an address says of the list of cards is chosen before the list is drawn. */
 function chooseBy(w: Wiki, page: string | null): void {
   const at = placeFrom(w, page);
@@ -429,9 +441,7 @@ export function WikiRoot(props: WikiRootProps) {
     if (says !== null && !pressed.current.finger) setSaid({ text: says.dataset["wkSay"]!, near: nearOf(says) });
   };
 
-  // The place over the shelf leads out to the page the player was on, and from its list and back to it as it stands.
-  const byLit = props.backToLit === true && lit.things.length > 0 && stack.includes(null);
-  const over: Over = table ? (byLit && stack.length > 1 ? { out: nav.close } : { list: lit.things.length === 0 ? null : () => go(NOW) }) : { back: place.on !== "now" ? (byLit ? () => go(null) : nav.close) : stack.at(-2) === null ? nav.back : () => go(null) };
+  const over = overShelf({ stack, on: place.on, lit: lit.things.length > 0, backToLit: props.backToLit === true, go, nav });
   const tray = held.length > 0 && !table && place.on !== "side";
   const asks = props.answers ? (q: string) => <AskWhole q={q} /> : undefined;
   // What is pointed at changes at every move of the pointer, and nothing of the page with it.

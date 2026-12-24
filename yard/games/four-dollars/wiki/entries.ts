@@ -503,9 +503,11 @@ const nobody = (f: CaseFacts): boolean => enemiesOfCase(content, f.def).size ===
 /** A room whose steps are open for a turn each, filled or not (mechanics rooms/act2/lines.ts), and what is remembered of one left alone. */
 type Lines = { readonly rule?: { readonly id?: string; readonly warns?: Readonly<Record<string, string>> } };
 
-/** What comes once a step is full: the next ones by their names, or the end of the case. */
-function thenComes(b: CaseDef["beats"][number], next: CaseDef["beats"][number] | undefined): string {
-  const full = b.steps.length === 1 ? "" : b.any === true ? "With one of these full, " : `When ${b.steps.length === 2 ? "both" : "all"} of these are full, `;
+/** What comes once a step is full: the next ones by their names, or the end of the case. `ends`: the step beside it that closes the case by itself. */
+function thenComes(b: CaseDef["beats"][number], next: CaseDef["beats"][number] | undefined, ends: { readonly key: string; readonly name: string } | undefined, key: string): string {
+  if (ends !== undefined) return ends.key === key ? "" : `“${ends.name}” closes the case.`;
+  const beside = b.any === true ? [] : b.steps.filter((s) => s.key !== key).map((s) => `“${s.name}”`);
+  const full = beside.length === 0 ? "" : `Once ${listed(beside)} ${beside.length === 1 ? "is" : "are"} full too, `;
   return cap(`${full}${next === undefined ? "the case closes" : `${listed(next.steps.map((s) => `“${s.name}”`))} ${next.steps.length === 1 ? "opens" : "open"}`}.`);
 }
 
@@ -530,11 +532,13 @@ function caseEntry(f: CaseFacts): EventEntry {
     const left = rule?.warns?.[key] === undefined ? "" : `Nothing. ${rule.warns[key]!}.`;
     return { id: key, ...(when === null ? {} : { when }), name: s.name, ...(s.text === s.name ? {} : { asks: asked(s.text) }), gives: comes([does, hard === "" ? "" : `On Hard, ${hard}`, left, then].filter((x) => x !== "").join(" ")) || "Nothing, but it doesn't ring any more." };
   };
+  /** Whoever goes down and has the case close with him needs nobody's help for it. */
+  const endsIt = (b: CaseDef["beats"][number]) => b.steps.map(({ key }) => at.get(key)!).find((s) => /\bthe case closes\b/i.test(s.onFill ?? ""));
   const ways = def.beats.flatMap((b, i) => {
     const next = def.beats[i + 1], hard = next === undefined && more[0] !== undefined ? ` On Hard, ${listed(more[0].steps.map((s) => `“${s.name}”`))} ${more[0].steps.length === 1 ? "opens" : "open"} first.` : "";
-    return b.steps.map(({ key }) => wayOf(b, key, turnly ? `Turn ${i + 1}` : null, turnly ? "" : `${thenComes(b, next)}${hard}`));
+    return b.steps.map(({ key }) => wayOf(b, key, turnly ? `Turn ${i + 1}` : null, turnly ? "" : `${thenComes(b, next, endsIt(b), key)}${hard}`));
   });
-  const onHard = more.flatMap((b, i) => b.steps.map(({ key }) => wayOf(b, key, "On Hard", thenComes(b, more[i + 1]))));
+  const onHard = more.flatMap((b, i) => b.steps.map(({ key }) => wayOf(b, key, "On Hard", thenComes(b, more[i + 1], endsIt(b), key))));
   const leave = optional === null ? [] : [{ id: def.optional!.key, when: "You can leave this one", name: optional.name, asks: asked(optional.text), gives: cap(filled(optional.reward.replace(/^Gain /, "you get ").replace(/([^.!?])$/, "$1."))) }];
   return { id: def.id, name: def.name, kind: empty ? "room" : "case", act: def.act, ...(def.act > 1 ? { waits: { act: def.act } } : {}), ...(empty ? { pic: `bg/case/${def.id}` } : {}), ...(text === "" ? {} : { text }), ways: [...ways, ...onHard, ...leave] };
 }

@@ -20,6 +20,9 @@ import { onLook } from "../../src/shared/app/looks.ts";
 import { catalogRow } from "../../src/shared/assets/resolve.ts";
 import { SYMBOLS } from "../../src/shared/theme/symbols.ts";
 import { hasPage, pageOfCall, pageOfCase, pageOfStep, printedCard } from "../../src/shared/wiki/pages.ts";
+import { cornerRoom } from "../../src/shared/wiki/Frame.tsx";
+import { cardsWith } from "../../../wiki/src/find.ts";
+import type { CardId } from "@yard/core";
 import { WikiStore } from "../../src/shared/wiki/store.ts";
 import { GAME_TERMS } from "../../src/shared/wiki/terms.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -73,6 +76,30 @@ describe("a way into the wiki", () => {
       return (at === 0 || (at > 0 && /^(Defeat|Beat) /.test(name) && order[0]!.to.startsWith("e:"))) && steps.some((s) => s.on === on && s.name === name && s.key === order[at]!.way);
     };
     expect(steps.filter((s) => !typed(s)).map((s) => `${s.on}: ${s.name}`)).toEqual([]);
+  });
+});
+
+// Regressions (somebody new with the wiki, 2026-12-24).
+describe("what is asked of the wiki in a fight", () => {
+  const order = (line: string) => resultsOf(madeOf(e), line, ALL_SEEN, new Set())?.order ?? [];
+
+  it("is answered with the cards that have a symbol, by its name and by what people call it", () => {
+    for (const [id, called] of Object.entries({ boot: ["boot", "shoe"], lens: ["lens", "magnifying glass"], lips: ["lips", "mouth"], key: ["key"], book: ["book"] })) {
+      const cards = cardsWith(e, id).map((c) => c.id);
+      expect(cards.length, id).toBeGreaterThan(5);
+      expect(cards.filter((c) => { const def = noir.content.cards[c as CardId]!; return !("symbols" in def) || !(def.symbols as readonly string[]).includes(id); }), id).toEqual([]);
+      for (const word of called) for (const line of [`which cards have a ${word}`, `cards with ${word}`]) expect(order(line)[0]?.cards, line).toBe(id);
+    }
+  });
+
+  it("knows the money under a step", () => {
+    expect(order("money under a step")[0]?.to).toBe("t:on-fill");
+  });
+
+  // On a phone the corner's signs lay over the right end of a foe's small page: "43 to 68 health" was cut off.
+  it("keeps what is read on a phone clear of the corner's signs in height as in width", () => {
+    expect(cornerRoom(3)).toEqual({ "--corner-w": "var(--his-signs)", "--corner-h": "var(--his-head)" });
+    expect(cornerRoom(0)).toEqual({ "--corner-w": "0px", "--corner-h": "0px" });
   });
 });
 
