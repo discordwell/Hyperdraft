@@ -375,7 +375,7 @@
 .t-table[data-game=mtg] .t-thud { display: none; }
 
 /* ---- each sign in the middle of a sentence: the wiki (`manual.tsx`) */
-.ty-told { --u: .74px; --ink: #21172a; --cream: #f3e8cc; --gold: #dcb25c; --up: #2c6b3f; --down: #b0232f; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 2px; margin: 3px 6px 3px 2px; vertical-align: middle; color: var(--ink); font: 800 21px/1 Grenze, serif; font-feature-settings: 'lnum'; white-space: nowrap; }
+.ty-told { --u: .74px; --ink: #21172a; --cream: #f3e8cc; --gold: #dcb25c; --up: #2c6b3f; --down: #b0232f; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 2px; margin: 3px 6px 3px 2px; vertical-align: middle; color: var(--ink); font: 800 21px/1 Grenze, serif; font-feature-settings: 'lnum'; white-space: nowrap; }
 @media (max-width: 699px) { .ty-told { --u: 1.05px; } }
 .wiki-signs .ty-told { margin: 0; } .ty-told :is(.ty-speed, .ty-loyalty, .ty-marks, .ty-more, .ty-land) { position: static; } .ty-told .ty-pt { font-size: calc(var(--u) * 32); }
 .ty-told-flag { --u: .3px; width: 66px; height: 50px; margin-right: 0; overflow: clip; justify-content: flex-start; } .ty-told-flag .ty-life { position: absolute; left: 0; top: 4px; width: 66px; height: 99px; } .ty-told-flag .ty-num { top: 13px; height: 25px; font-size: 26px; }
