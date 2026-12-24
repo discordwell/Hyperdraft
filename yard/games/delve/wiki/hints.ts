@@ -61,7 +61,7 @@ export const hints: Hints = {
       // course.fold-strike. 49 of 109 decks with it won; of 50 won ones 45 held Rampart, 20 Swinging Gate, 17 Mason's Ladder.
       name: "Walls, with Ring Wall",
       lines: ["Keep other walls standing beside Ring Wall. Each wall more adds more than the one before it.", "Lay your cards between two walls: the wall on the right gains health, and the wall on the left hits the front foe."],
-      cards: own("fold", "rampart", "turf", "hurdle", "raisecourse"),
+      cards: own("fold", "rampart", "turf", "hurdle", "gatepost"),
       relics: own("masonplumb", "crook"),
     },
     {
@@ -89,7 +89,7 @@ export const hints: Hints = {
       // wiki/questions.ts on Burst the Vein, noise.heard. 10 of 30 won, the fewest of the five.
       name: "Ore, with Burst the Vein",
       lines: ["Dig a lot in one Work and lay Burst the Vein in the same row: it hits every foe for all of that ore, and half of the ore goes up in the blast.", "Follow the Vein and Strip the Seam dig from any block. All this is loud, so be ready for the foe that wakes."],
-      cards: own("burst", "auger", "follow", "gad", "shake", "tailings"),
+      cards: own("burst", "auger", "follow", "gad", "motherlode", "tailings"),
       relics: own("strap", "bottomless"),
     },
   ],

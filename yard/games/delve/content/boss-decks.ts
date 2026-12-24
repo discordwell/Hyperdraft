@@ -31,7 +31,7 @@ export const KING_DECKS: readonly BossDeck[] = [
     kind: "mason",
     // prettier-ignore
     cards: [
-      "behindstones", "behindwall+", "brace++", "brace++", "crust+++", "faultline", "fold+++", "foot+++", "guide++", "hail++", "penin", "prop",
+      "behindstones", "behindwall+", "brace++", "brace++", "crust+++", "faultline", "fold+++", "foot+++", "counting++", "sledge++", "hurdle", "prop",
       "rampart", "rubble", "scoring++", "shim++", "shim+++", "staggered", "turf", "wall+++",
     ],
     keepsakes: ["saddle", "hobnails", "sunstone", "dovetail", "crook", "frostwedge"],
@@ -63,7 +63,7 @@ export const KING_DECKS: readonly BossDeck[] = [
     // prettier-ignore
     cards: [
       "brace++", "brace+++", "chisel+++", "featherplug++", "featherplug++", "freezethaw+++", "grain++", "holdsplit", "hurdle", "hush", "mattock+++",
-      "moonstone+", "muffle+++", "penin++", "rampart", "rubble", "rubble", "rubble", "rubble", "rubble", "rubble", "rubble", "rubble", "rubble",
+      "moonstone+", "muffle+++", "hurdle++", "rampart", "rubble", "rubble", "rubble", "rubble", "rubble", "rubble", "rubble", "rubble", "rubble",
       "sap+++", "shim+", "split", "split+", "wall+++",
     ],
     keepsakes: ["ropebell", "heavypack", "splitting", "saddle", "doublehook", "toll", "loudhammer"],
@@ -127,7 +127,7 @@ export const ACT_TWO_DECKS: readonly BossDeck[] = [
     kind: "mason",
     // prettier-ignore
     cards: [
-      "brace", "brace", "brace+", "cavein", "chisel++", "crust", "gap", "lamp", "lightroom", "peg+", "pick++", "pick++", "raisecourse+",
+      "brace", "brace", "brace+", "cavein", "chisel++", "crust", "gap", "lamp", "lightroom", "peg+", "pick++", "pick++", "gatepost+",
       "rampart+", "rebuild+", "rubble", "spit", "throughstone++", "wall++", "walling++",
     ],
     keepsakes: ["colours", "sunstone"],
@@ -143,7 +143,7 @@ export const ACT_TWO_DECKS: readonly BossDeck[] = [
     // prettier-ignore
     cards: [
       "brace", "brace+", "brace++", "chisel++", "dazzle++", "doubleshift", "doubleshift+", "glowworm+", "grain++", "lamp", "lamp", "lightroom",
-      "mattock++", "pick++", "pick++", "prospector", "rubble", "shim", "wall++", "wind",
+      "mattock++", "pick++", "pick++", "prospector", "rubble", "shim", "wall++", "aside",
     ],
     keepsakes: ["saltpouch", "doublehook", "vest", "tooth", "coldchisel"],
     kit: [],

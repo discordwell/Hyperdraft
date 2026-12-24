@@ -28,11 +28,6 @@
    "worth": 8
   },
   {
-   "card": "delve_pail",
-   "use": "play",
-   "worth": 7.31
-  },
-  {
    "card": "delve_fold",
    "use": "play",
    "worth": 6.53
@@ -51,16 +46,6 @@
    "card": "delve_cavein",
    "use": "play",
    "worth": 4.92
-  },
-  {
-   "card": "delve_raisecourse",
-   "use": "play",
-   "worth": 3.71
-  },
-  {
-   "card": "delve_penin",
-   "use": "play",
-   "worth": 3.66
   },
   {
    "card": "delve_mallet",
@@ -103,11 +88,6 @@
    "worth": 1.96
   },
   {
-   "card": "delve_hail",
-   "use": "play",
-   "worth": 1.7
-  },
-  {
    "card": "delve_shim",
    "use": "play",
    "worth": 1.66
@@ -148,11 +128,6 @@
    "worth": 0.81
   },
   {
-   "card": "delve_drillline",
-   "use": "play",
-   "worth": 0.72
-  },
-  {
    "card": "delve_scoring",
    "use": "play",
    "worth": 0.53
@@ -178,19 +153,9 @@
    "worth": 0.29
   },
   {
-   "card": "delve_freezethaw",
-   "use": "play",
-   "worth": 0.28
-  },
-  {
    "card": "delve_rebuild",
    "use": "play",
    "worth": 0.19
-  },
-  {
-   "card": "delve_spalling",
-   "use": "play",
-   "worth": 0.18
   },
   {
    "card": "delve_lode",
@@ -223,13 +188,6 @@
    "seeds": 2
   },
   {
-   "card": "delve_pail",
-   "shell": 7.31,
-   "best": null,
-   "worth": 7.31,
-   "seeds": 2
-  },
-  {
    "card": "delve_fold",
    "shell": 6.53,
    "best": null,
@@ -255,20 +213,6 @@
    "shell": 4.92,
    "best": null,
    "worth": 4.92,
-   "seeds": 2
-  },
-  {
-   "card": "delve_raisecourse",
-   "shell": 3.71,
-   "best": null,
-   "worth": 3.71,
-   "seeds": 2
-  },
-  {
-   "card": "delve_penin",
-   "shell": 3.66,
-   "best": null,
-   "worth": 3.66,
    "seeds": 2
   },
   {
@@ -328,13 +272,6 @@
    "seeds": 2
   },
   {
-   "card": "delve_hail",
-   "shell": 1.7,
-   "best": null,
-   "worth": 1.7,
-   "seeds": 2
-  },
-  {
    "card": "delve_shim",
    "shell": 1.66,
    "best": null,
@@ -391,13 +328,6 @@
    "seeds": 2
   },
   {
-   "card": "delve_drillline",
-   "shell": 0.72,
-   "best": null,
-   "worth": 0.72,
-   "seeds": 2
-  },
-  {
    "card": "delve_scoring",
    "shell": 0.53,
    "best": null,
@@ -433,24 +363,10 @@
    "seeds": 2
   },
   {
-   "card": "delve_freezethaw",
-   "shell": 0.28,
-   "best": null,
-   "worth": 0.28,
-   "seeds": 2
-  },
-  {
    "card": "delve_rebuild",
    "shell": 0.19,
    "best": null,
    "worth": 0.19,
-   "seeds": 2
-  },
-  {
-   "card": "delve_spalling",
-   "shell": 0.18,
-   "best": null,
-   "worth": 0.18,
    "seeds": 2
   },
   {
@@ -535,13 +451,6 @@
    "shell": -0.41,
    "best": null,
    "worth": -0.41,
-   "seeds": 2
-  },
-  {
-   "card": "delve_guide",
-   "shell": -0.51,
-   "best": null,
-   "worth": -0.51,
    "seeds": 2
   },
   {
@@ -679,13 +588,6 @@
   },
   {
    "card": "delve_wedge",
-   "shell": -1.08,
-   "best": null,
-   "worth": -1.08,
-   "seeds": 2
-  },
-  {
-   "card": "delve_flaws",
    "shell": -1.08,
    "best": null,
    "worth": -1.08,
@@ -846,24 +748,10 @@
    "seeds": 2
   },
   {
-   "card": "delve_mark",
-   "shell": -1.46,
-   "best": null,
-   "worth": -1.46,
-   "seeds": 2
-  },
-  {
    "card": "delve_barrow",
    "shell": -1.53,
    "best": null,
    "worth": -1.53,
-   "seeds": 2
-  },
-  {
-   "card": "delve_wind",
-   "shell": -1.54,
-   "best": null,
-   "worth": -1.54,
    "seeds": 2
   },
   {
@@ -951,20 +839,6 @@
    "seeds": 2
   },
   {
-   "card": "delve_eyes",
-   "shell": -3.17,
-   "best": null,
-   "worth": -3.17,
-   "seeds": 2
-  },
-  {
-   "card": "delve_cart",
-   "shell": -3.48,
-   "best": null,
-   "worth": -3.48,
-   "seeds": 2
-  },
-  {
    "card": "delve_waymark",
    "shell": -3.67,
    "best": null,
@@ -991,37 +865,9 @@
    "best": null,
    "worth": -5.98,
    "seeds": 2
-  },
-  {
-   "card": "delve_shake",
-   "shell": -7.17,
-   "best": null,
-   "worth": -7.17,
-   "seeds": 2
   }
  ],
  "pairs": [
-  {
-   "a": "delve_crust",
-   "b": "delve_drillline",
-   "beyond": 3.67,
-   "overBetter": 7.23,
-   "seeds": 1
-  },
-  {
-   "a": "delve_drillline",
-   "b": "delve_grain",
-   "beyond": 3.27,
-   "overBetter": 5.92,
-   "seeds": 1
-  },
-  {
-   "a": "delve_drillline",
-   "b": "delve_shim",
-   "beyond": 2.75,
-   "overBetter": 6.17,
-   "seeds": 1
-  },
   {
    "a": "delve_crust",
    "b": "delve_grain",
@@ -1103,14 +949,6 @@
   {
    "kind": "card-high",
    "subject": [
-    "delve_pail"
-   ],
-   "claim": "worth far more than its peers (2 copies in the shell)",
-   "rule": "take delve_pail when it is offered"
-  },
-  {
-   "kind": "card-high",
-   "subject": [
     "delve_hurdle"
    ],
    "claim": "worth far more than its peers (2 copies in the shell)",
@@ -1147,14 +985,6 @@
    ],
    "claim": "the pilot loses by playing it: never play it",
    "rule": "hold delve_commission and do not play it"
-  },
-  {
-   "kind": "never-play",
-   "subject": [
-    "delve_shake"
-   ],
-   "claim": "the pilot loses by playing it: never play it",
-   "rule": "hold delve_shake and do not play it"
   },
   {
    "kind": "never-play",
@@ -1319,14 +1149,6 @@
   {
    "kind": "upgrade-null",
    "subject": [
-    "delve_pail"
-   ],
-   "claim": "its upgrade changes nothing",
-   "rule": "spend no upgrade on delve_pail"
-  },
-  {
-   "kind": "upgrade-null",
-   "subject": [
     "delve_muffle"
    ],
    "claim": "its upgrade changes nothing",
@@ -1403,14 +1225,6 @@
    ],
    "claim": "its upgrade changes nothing",
    "rule": "spend no upgrade on delve_heaped"
-  },
-  {
-   "kind": "upgrade-null",
-   "subject": [
-    "delve_guide"
-   ],
-   "claim": "its upgrade changes nothing",
-   "rule": "spend no upgrade on delve_guide"
   },
   {
    "kind": "upgrade-null",
@@ -1503,14 +1317,6 @@
   {
    "kind": "upgrade-null",
    "subject": [
-    "delve_raisecourse"
-   ],
-   "claim": "its upgrade changes nothing",
-   "rule": "spend no upgrade on delve_raisecourse"
-  },
-  {
-   "kind": "upgrade-null",
-   "subject": [
     "delve_behindwall"
    ],
    "claim": "its upgrade changes nothing",
@@ -1527,26 +1333,10 @@
   {
    "kind": "upgrade-null",
    "subject": [
-    "delve_penin"
-   ],
-   "claim": "its upgrade changes nothing",
-   "rule": "spend no upgrade on delve_penin"
-  },
-  {
-   "kind": "upgrade-null",
-   "subject": [
     "delve_anvil"
    ],
    "claim": "its upgrade changes nothing",
    "rule": "spend no upgrade on delve_anvil"
-  },
-  {
-   "kind": "upgrade-null",
-   "subject": [
-    "delve_mark"
-   ],
-   "claim": "its upgrade changes nothing",
-   "rule": "spend no upgrade on delve_mark"
   },
   {
    "kind": "upgrade-null",
@@ -1663,14 +1453,6 @@
   {
    "kind": "upgrade-null",
    "subject": [
-    "delve_eyes"
-   ],
-   "claim": "its upgrade changes nothing",
-   "rule": "spend no upgrade on delve_eyes"
-  },
-  {
-   "kind": "upgrade-null",
-   "subject": [
     "delve_auger"
    ],
    "claim": "its upgrade changes nothing",
@@ -1699,14 +1481,6 @@
    ],
    "claim": "its upgrade changes nothing",
    "rule": "spend no upgrade on delve_dowsing"
-  },
-  {
-   "kind": "upgrade-null",
-   "subject": [
-    "delve_cart"
-   ],
-   "claim": "its upgrade changes nothing",
-   "rule": "spend no upgrade on delve_cart"
   },
   {
    "kind": "upgrade-null",
@@ -1755,14 +1529,6 @@
    ],
    "claim": "its upgrade changes nothing",
    "rule": "spend no upgrade on delve_paydirt"
-  },
-  {
-   "kind": "upgrade-null",
-   "subject": [
-    "delve_shake"
-   ],
-   "claim": "its upgrade changes nothing",
-   "rule": "spend no upgrade on delve_shake"
   },
   {
    "kind": "upgrade-null",
@@ -1855,30 +1621,6 @@
   {
    "kind": "upgrade-null",
    "subject": [
-    "delve_drillline"
-   ],
-   "claim": "its upgrade changes nothing",
-   "rule": "spend no upgrade on delve_drillline"
-  },
-  {
-   "kind": "upgrade-null",
-   "subject": [
-    "delve_freezethaw"
-   ],
-   "claim": "its upgrade changes nothing",
-   "rule": "spend no upgrade on delve_freezethaw"
-  },
-  {
-   "kind": "upgrade-null",
-   "subject": [
-    "delve_spalling"
-   ],
-   "claim": "its upgrade changes nothing",
-   "rule": "spend no upgrade on delve_spalling"
-  },
-  {
-   "kind": "upgrade-null",
-   "subject": [
     "delve_shim"
    ],
    "claim": "its upgrade changes nothing",
@@ -1935,26 +1677,10 @@
   {
    "kind": "upgrade-null",
    "subject": [
-    "delve_wind"
-   ],
-   "claim": "its upgrade changes nothing",
-   "rule": "spend no upgrade on delve_wind"
-  },
-  {
-   "kind": "upgrade-null",
-   "subject": [
     "delve_spit"
    ],
    "claim": "its upgrade changes nothing",
    "rule": "spend no upgrade on delve_spit"
-  },
-  {
-   "kind": "upgrade-null",
-   "subject": [
-    "delve_hail"
-   ],
-   "claim": "its upgrade changes nothing",
-   "rule": "spend no upgrade on delve_hail"
   },
   {
    "kind": "upgrade-null",
@@ -2131,14 +1857,6 @@
    ],
    "claim": "its upgrade changes nothing",
    "rule": "spend no upgrade on delve_prospector"
-  },
-  {
-   "kind": "upgrade-null",
-   "subject": [
-    "delve_flaws"
-   ],
-   "claim": "its upgrade changes nothing",
-   "rule": "spend no upgrade on delve_flaws"
   },
   {
    "kind": "upgrade-null",

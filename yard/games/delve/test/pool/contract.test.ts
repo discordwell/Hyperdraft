@@ -62,10 +62,12 @@ describe("the skeleton itself: the decided pool, whole and consistent", () => {
   // A4 r3 (2026-12-19, LN465): Cracking Hammer, a common, 105. (LN467) Wedge Cairn, an uncommon bridge, 106.
   // 2026-12-22: three uncommons made common (Heaped Cairn, Hammer, Wedge Cairn) and six rares uncommon, now that a raise adds to every card.
   // Raise a Course, an uncommon made common, which the mason had one fewer of than any other road.
-  it("holds the plan's counts: 106 reward cards (48 common, 42 uncommon, 16 rare), the starter's six kinds, 54 keepsakes, 5 statuses, 6 archetypes", () => {
+  // 2026-12-24: ten are offered no more (content/index.ts `LEFT`), and each road keeps four commons at least.
+  it("holds the plan's counts: 96 reward cards (44 common, 37 uncommon, 15 rare), the starter's six kinds, 54 keepsakes, 5 statuses, 6 archetypes", () => {
     const by = (r: string) => REWARDS.filter(([, c]) => c.rarity === r).length;
-    expect([REWARDS.length, by("common"), by("uncommon"), by("rare")]).toEqual([plan.counts["cards"], 48, 42, 16]);
+    expect([REWARDS.length, by("common"), by("uncommon"), by("rare")]).toEqual([plan.counts["cards"], 44, 37, 15]);
     expect(CARDS.length - REWARDS.length - TRADER.length - game.content.notOffered!.length).toBe(6);
+    for (const road of DELVE_ARCHETYPES) expect(REWARDS.filter(([, c]) => c.arch === road && c.rarity === "common").length, road).toBeGreaterThanOrEqual(4);
     expect(TRADER.length).toBe(plan.counts["traderCards"]);
     expect(Object.keys(KEEPSAKE_POOL)).toHaveLength(plan.counts["relics"]!);
     expect(Object.keys(STATUS_POOL)).toHaveLength(plan.counts["statuses"]!);

@@ -97,10 +97,10 @@ describe("the lesson's boards", () => {
     for (const c of loud) expect(c.foes, c.row).toBe(2);
   });
 
-  it("two: both fall in one Work only with Once More right before the Hail", () => {
+  it("two: both fall in one Work only with Once More right before the Sledgehammer", () => {
     const all = solving("two");
     expect(all.length).toBeGreaterThan(0);
-    for (const row of all) expect(row).toMatch(/swing@(\d) hail@/);
+    for (const row of all) expect(row).toMatch(/swing@(\d) sledge@/);
     for (const c of played("two").filter((x) => x.foes === 0)) expect(c.fell, c.row).toBe(2);
   });
 

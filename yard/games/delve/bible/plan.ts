@@ -124,8 +124,8 @@ export const plan: Plan = {
     // 100 dealt and Hook, 101 (the A3 r2 referee's F18). A4 r2 (2026-12-18, the owner's LN452): three starters of Cracks,
     // Starter Crack, Drill the Line and Freeze and Thaw, 104. A4 r3 (2026-12-19, the owner's LN465): Cracking Hammer, a
     // common that hits and cracks, 105. A4 r3 (2026-12-19, LN467, LN479): Wedge Cairn, an uncommon bridge of the Cairns and
-    // the Cracks, 106.
-    cards: 106,
+    // the Cracks, 106. 2026-12-24: ten that were another card with another number are offered no more, 96.
+    cards: 96,
     // ADDENDUM-12 part 2 (2026-12-19; LN538, LN546): Tansy's own cards, sold on the trader's second shelf alone and never
     // a reward (content/pool/trader.ts); each joins two roads no card of the pool joined.
     traderCards: 8,

@@ -47,7 +47,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   fold: [
     { card: "turf", says: "Lay a Pick just right of this wall, and it hits twice." },
     { card: "hurdle", says: "Lay a card between the two: one hits, the other is healed." },
-    { card: "raisecourse", says: "Every wall gains health, and Ring Wall counts all that stand." },
+    { card: "gatepost", says: "Lay it left of Ring Wall, which gains more and takes every hit." },
   ],
   // 2026-12-23: the Hatchet stood here, and three Rocks fell to it in the first Work, before they had moved. Over 12 starts on Hard
   // it ended 6 of the runs' first fights in one Work, and each other pair none; with the Drill as many runs get past the act.
@@ -67,7 +67,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   burst: [
     { card: "auger", says: "The more the Deep Drill digs, the harder the vein bursts." },
     { card: "follow", says: "Dig from any block, and all of that ore feeds the burst." },
-    { card: "shake", says: "The ore it shakes loose counts in every burst after it." },
+    { card: "motherlode", says: "Each ore you dig counts as two, in every burst after it." },
   ],
   featherplug: [
     { card: "wedge", says: "Drive the Wedge in first, then double every Crack." },
@@ -81,7 +81,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "sledge", says: "A Sledgehammer is two tools, so two of your hand strike after it." },
   ],
   doubleshift: [
-    { card: "hail", says: "Twice at every foe, and then twice more." },
+    { card: "hammer", says: "It hits twice, and then twice more." },
     { card: "hatchet", says: "Two swings, and another for each foe it fells." },
     { card: "adze", says: "The first time Undermines, and the second hits harder." },
   ],
@@ -109,7 +109,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   // Stop Hitting Yourself's: a blow goes back once for being stopped, and once more a wall.
   rampart: [
     { card: "turf", says: "With two walls standing, each blow goes back three times." },
-    { card: "raisecourse", says: "Every wall gains health, and the Rampart Guard for its own." },
+    { card: "gatepost", says: "Lay it left of the Rampart, which gains more and takes every hit." },
     { card: "staggered", says: "Your second wall gains all the first one has, and 5 more." },
   ],
   spit: [

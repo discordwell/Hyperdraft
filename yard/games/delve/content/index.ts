@@ -182,10 +182,10 @@ const tuning: DelveTuning = {
 };
 
 /**
- * Cards no run is offered any more (2026-12-24), since a card with a job of its own came in the place of each: One Last Job,
- * Elbow Grease and Both Hands. Whoever holds one keeps it, and it plays as ever.
+ * Cards no run is offered any more (2026-12-24). Whoever holds one keeps it, and it plays as ever. The first three left for
+ * One Last Job, Elbow Grease and Both Hands; the others were another card with another number.
  */
-const LEFT = (["findgrain", "luckyfind", "breakguard"] as const).map(kindId);
+const LEFT = (["findgrain", "luckyfind", "breakguard", "shake", "eyes", "cart", "spalling", "penin", "guide", "hail", "pail", "wind", "raisecourse"] as const).map(kindId);
 
 const content: Content = {
   name: "delve-probe",

@@ -373,16 +373,16 @@ export type RoadSkeleton = { readonly scaler: PoolKey; readonly count: Exclude<C
 
 export const ROAD_POOL = {
   // A4 r3 (LN467): Wedge Cairn, a Cairn that cracks, is a partner of Drive Home and of Crack It Open.
-  cairn: { scaler: "drive", count: "cairn", partners: ["cairn", "waymark", "standing", "wedgecairn", "heaped", "guide", "foot"] },
+  cairn: { scaler: "drive", count: "cairn", partners: ["cairn", "waymark", "standing", "wedgecairn", "heaped", "foot"] },
   mason: { scaler: "fold", count: "wall", partners: ["wall", "turf", "hurdle", "rampart"] },
   // A3 r2 fixer (the referee's F11): the Anvil, a maker that stands (bold R2), is a partner of Temper's.
   edge: { scaler: "temper", count: "turns", partners: ["hone", "mark", "drawedge", "edgeonedge", "heirloom", "anvil"] },
   lamplight: { scaler: "lightroom", count: "light", partners: ["lamp", "glowworm", "moonstone", "niche", "waymark"] },
   // LN167 R5: the ore dug beyond the seam's own; 2026-12-22: and each ore dug in its Work, so a Deep Drill on the face feeds
   // it. A3 r2 fixer (F11): Ore Cart's ore is no count's (ops/dig.ts `extra`), so it is no partner of Burst the Vein's.
-  lode: { scaler: "burst", count: "oreBeyond", partners: ["follow", "gad", "auger", "shake", "lode", "motherlode"] },
-  // A4 r2 (LN452): the new starters of Cracks are Crack It Open's partners too, and A4 r3's Cracking Hammer (LN465).
-  quarry: { scaler: "featherplug", count: "cracksFront", partners: ["wedge", "drill", "scoring", "drillline", "freezethaw", "spalling", "wedgecairn", "brittle"] },
+  lode: { scaler: "burst", count: "oreBeyond", partners: ["follow", "gad", "auger", "lode", "motherlode"] },
+  // A4 r2 (LN452): the new starters of Cracks are Crack It Open's partners too.
+  quarry: { scaler: "featherplug", count: "cracksFront", partners: ["wedge", "drill", "scoring", "drillline", "freezethaw", "wedgecairn", "brittle"] },
 } as const satisfies Readonly<Record<DelveArchetype, RoadSkeleton>>;
 
 /**
@@ -395,10 +395,10 @@ export const RUN_POOL = {
   // 2026-12-22 (BRIEF 5.95): the cards that feed each scaler, one of which the run lays out with it.
   partners: {
     drive: ["foot", "wedgecairn", "cairn"],
-    fold: ["turf", "hurdle", "raisecourse"],
+    fold: ["turf", "hurdle", "gatepost"],
     temper: ["drill", "drawedge", "adze"],
     lightroom: ["glowworm", "moonstone", "niche"],
-    burst: ["auger", "follow", "shake"],
+    burst: ["auger", "follow", "motherlode"],
     featherplug: ["wedge", "drill", "scoring"],
   },
   bench: ["cairn", "wall", "lamp"],

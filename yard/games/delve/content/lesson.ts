@@ -29,7 +29,7 @@ export const LESSON_ROWS: Readonly<Record<LessonStep, readonly (readonly [card: 
   wall: [["wall", 0]],
   dig: [["pick", 3]],
   noise: [["pick", 3]],
-  two: [["swing", 0], ["hail", 1]],
+  two: [["swing", 0], ["sledge", 1]],
 };
 
 type Board = {
@@ -49,7 +49,7 @@ const BOARDS: Readonly<Record<LessonStep, Board>> = {
   wall: { foes: [[23, "Strike"]], hand: ["pick", "wall"], blocks: 3, ore: 0 },
   dig: { foes: [[23, "Stand Firm"]], hand: ["pick"], blocks: 4, ore: 4 },
   noise: { foes: [[23, "Stand Firm"]], hand: ["pick", "mattock"], blocks: 4, ore: 6, sleeps: true },
-  two: { foes: [[20, "Strike"], [20, "Strike"]], hand: ["pick", "hail", "swing"], blocks: 4, ore: 4 },
+  two: { foes: [[20, "Strike"], [20, "Strike"]], hand: ["pick", "sledge", "swing"], blocks: 4, ore: 4 },
 };
 
 /** Every card the boards deal, in the order he meets them. */

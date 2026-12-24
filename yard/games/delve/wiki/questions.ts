@@ -217,8 +217,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "drive-is-no-tool",
       q: "Is Drive Home a tool?",
-      a: `No. ${card("drive")}, ${card("hail")} and ${card("topple")} hit, but they are no tools. ${card("temper")}, the ${card("anvil")} and ${card("bar")} give them nothing.`,
-      also: ["Does Temper lift Drive Home?", "Does Rock Breaker work with Drive Home?", "Is every card that hits a tool?", "Does the Anvil work on Hail of Stones?"],
+      a: `No. ${card("drive")}, ${card("landslide")} and ${card("topple")} hit, but they are no tools. ${card("temper")}, the ${card("anvil")} and ${card("bar")} give them nothing.`,
+      also: ["Does Temper lift Drive Home?", "Does Rock Breaker work with Drive Home?", "Is every card that hits a tool?", "Does the Anvil work on Landslide?"],
     },
     {
       id: "two-tempers",
@@ -300,7 +300,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "choose-foe",
       q: "Can I choose which foe I hit?",
-      a: "No. A card hits the front foe unless it says otherwise. A Chisel hits the last foe, and Hail of Stones hits every foe.",
+      a: "No. A card hits the front foe unless it says otherwise. A Chisel hits the last foe, and a Sledgehammer hits every foe.",
       also: ["Can I aim my Pick?", "Can I target the foe at the back with any card?", "How do I target the one at the back?", "Which foe do my cards hit?"],
     },
     {
@@ -394,7 +394,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "snap-once-a-hit",
       q: "Does a wolf snap back at every hit of one card?",
       a: "Yes. It snaps once for each hit it lives through, so when Drive Home hits it 4 times, it snaps at you 4 times. With a wall standing it doesn't snap at all.",
-      also: ["If my card hits twice, do I get bitten twice?", "Does Drive Home get me bitten four times?", "Does Hail of Stones make a wolf snap twice?", "If my card hits many times, does the wolf snap each time?", "How often does it snap back, once a card or once a hit?", "Do I get hurt for every hit of my card?"],
+      also: ["If my card hits twice, do I get bitten twice?", "Does Drive Home get me bitten four times?", "Does a Hammer make a wolf snap twice?", "If my card hits many times, does the wolf snap each time?", "How often does it snap back, once a card or once a hit?", "Do I get hurt for every hit of my card?"],
     },
     {
       id: "cracks-snap",
@@ -678,9 +678,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "muffled-loose-ore",
       q: "Does a Muffle quiet ore I shake loose?",
-      a: "No. It quiets the digs to its right, and ore shaken loose is no dig. Shake Loose and Struck Lode are heard after a Muffle as they are without one.",
+      a: "No. It quiets the digs to its right, and ore shaken loose is no dig. Burst the Vein and Struck Lode are heard after a Muffle as they are without one.",
       also: [
-        "Does Muffle work on Shake Loose?",
+        "Does Muffle work on Burst the Vein?",
         "Does Muffle quiet Struck Lode?",
         "Is loose ore quiet after a Muffle?",
         "Can I shake ore loose without noise?",
@@ -1013,7 +1013,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "lode-and-loose-ore",
       q: "Does Struck Lode hit for ore I shake loose?",
       a: "No. Only ore that a card digs makes it hit. Ore shaken loose is no dig, not even what it shakes loose itself each turn.",
-      also: ["Does Shake Loose set off Struck Lode?", "Does loose ore count as ore dug for Struck Lode?", "Does Struck Lode hit for its own loose ore?"],
+      also: ["Does Burst the Vein set off Struck Lode?", "Does loose ore count as ore dug for Struck Lode?", "Does Struck Lode hit for its own loose ore?"],
     },
   ],
 
@@ -1089,7 +1089,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "stone-and-every-foe",
       q: "If a card that hits every foe sticks in the stone, do the others still get hit?",
       a: "Yes. It sticks in the Risen Stone, which takes nothing from it, and hits every other foe as it always does.",
-      also: ["Does Hail of Stones stick in the Risen Stone?", "Can a card that hits everyone get stuck?", "Does Hail of Stones still hit the wolves beside the Risen Stone?"],
+      also: ["Does a Sledgehammer stick in the Risen Stone?", "Can a card that hits everyone get stuck?", "Does a Sledgehammer still hit the wolves beside the Risen Stone?"],
     },
   ],
   "e:delve_noonman": [
