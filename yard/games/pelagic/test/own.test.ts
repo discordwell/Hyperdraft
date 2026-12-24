@@ -1370,7 +1370,7 @@ describe("Carmine", () => {
     (w.state.run as { hp: number }).hp = 400;
     // Two of the three are blocked, and the third fells him.
     const strike = w.s.followers.slice(0, 3).map((f) => `${f.id}:s`).join(",");
-    expect(endAhead(w.es, strike)).toMatchObject({ own: { turned: 3, now: "He has risen: he eats four a turn, and strikes 1 harder each turn. He takes 45 damage a turn at most, then jets away. Next turn his strikes are light." }, meals: [] });
+    expect(endAhead(w.es, strike)).toMatchObject({ own: { turned: 3, now: "He has risen: he eats four a turn, and strikes 1 harder each turn. He takes 45 damage a turn at most, then jets away. Next turn his strikes have Through." }, meals: [] });
     w.take({ t: "endTurn", payload: strike });
     const view = fallView(w.es, w.s);
     expect([w.es.enc.enemies.map((e) => e.hp), view.arrivals, view.hunter!.second, view.hunter!.stages.length]).toEqual([[118], [], null, 2]);
@@ -1379,10 +1379,10 @@ describe("Carmine", () => {
     expect([length, endAhead(w.es, "")!.meals.length, comes(w).length]).toEqual([4, 4, 3]);
     // Light strikes one turn, which go Through a small guard, and heavy ones the next, which any guard stops: told the turn before.
     const heavy = (): boolean => fallView(w.es, w.s).strikes.every((x) => x.flags.includes("heavy"));
-    const next = (): string => /Next turn his strikes are (\w+)\.$/.exec(own(w).now!)![1]!;
-    expect([heavy(), next()]).toEqual([false, "heavy"]);
+    const next = (): string => /Next turn (.*)\.$/.exec(own(w).now!)![1]!;
+    expect([heavy(), next()]).toEqual([false, "any guard stops a strike of his"]);
     w.end();
-    expect([w.floor, heavy(), next()]).toEqual([[], true, "light"]);
+    expect([w.floor, heavy(), next()]).toEqual([[], true, "his strikes have Through"]);
   });
 });
 
