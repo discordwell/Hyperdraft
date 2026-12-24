@@ -42,7 +42,7 @@ const LEFT = Math.max(1, USUAL.turns - usually({ count: "turn" }) + 1);
 
 export type Ways = { give: number; save: number; back: number; deny: number; size: number; pays: number; notes: string[] };
 const none = (): Ways => ({ give: 0, save: 0, back: 0, deny: 0, size: 0, pays: 0, notes: [] });
-const to = (op: { readonly target?: { readonly sel: string } }): number => (op.target?.sel === "allEnemies" ? FOES : 1);
+const to = (op: { readonly target?: { readonly sel: string } }): number => (op.target?.sel === "allEnemies" ? FOES : op.target?.sel === "cameIn" ? 1.5 : 1);
 const add = (a: Ways, b: Ways, by = 1): void => { a.give += b.give * by; a.save += b.save * by; a.back += b.back * by; a.deny += b.deny * by; a.size += b.size * by; a.pays += b.pays * by; for (const n of b.notes) if (!a.notes.includes(n)) a.notes.push(n); };
 
 /** Said of a card that is played once and goes on giving, as a Habit does. */
@@ -75,6 +75,7 @@ function one(op: Op, w: Ways): void {
     case "topdeck": w.notes.push("puts cards back"); break;
     case "exhaustFromHand": w.notes.push("thins"); break;
     case "changeIntent": w.deny += to(op); break;
+    case "call": w.pays += 0.5; w.notes.push("the next wave now"); break;
     case "goad": w.deny += usually({ count: "goaded" }) * 0.5; w.notes.push("they swing at you"); break;
     case "turnAround": w.deny += 1; w.size += (FOES - 1) * usually({ count: "blow", target: { sel: "chosen" } }) / 6; break;
     case "flee": case "takeAway": w.deny += LEFT; break;

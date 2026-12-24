@@ -95,7 +95,7 @@ export type GameEvent =
    * `was`: its uid when a module caged it this fight, of one the module lets out again: it is among the caged no more.
    * `name`: its kind's, since no screen shows one that falls in the step it came in (absent in a log from before 2026-12-23).
    */
-  | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly name?: string; readonly hp: number; readonly cast: string | null; readonly from: Mark | null; readonly at?: number; readonly was?: EnemyUid }
+  | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly name?: string; readonly hp: number; readonly cast: string | null; readonly from: Mark | null; readonly at?: number; readonly was?: EnemyUid; /** A card of yours called him in, and the page said who would come before it was played (ops/call.ts). */ readonly told?: true }
   /**
    * Rule 58: an enemy leaves the fight. `how` is what the chassis draws: "killed", down where it stood; "fled", gone off
    * the edge. `caged` (ask T3-caged): a module took it alive and holds it (`defeatEnemies(es, uids, "caged")`); it is

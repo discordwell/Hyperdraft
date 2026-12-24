@@ -166,10 +166,12 @@ function countKey(c: Count): string {
   }
 }
 
+/** How many a card that calls the next wave in brings, on average. */
+const CALLED = 1.5;
 /** What a count comes to where no census has read it: two cards spent a turn, half way through an encounter; the turn a card that waits is played on; a wave of two or so on one turn in three. */
 const UNREAD: Readonly<Record<string, number>> = {
   spentThisEncounter: 5, turn: 4, comingIn: 0.6, stepsLeft: 2.5, symbolsOnCase: 5, drinksThisEncounter: 2.5, onEnemies: 3, quiet: 0.8, blows: 2, blow: 9,
-  timesPlayed: 0.8, tookFromYou: 4, met: 3.5, inHand: 3, dealt: 7, torn: 0.8, goaded: 0.7, "dealt.over": 6, "exhausted.turn": 1.5,
+  timesPlayed: 0.8, tookFromYou: 4, met: 3.5, inHand: 3, dealt: 7, torn: 0.8, goaded: 0.7, cameIn: 1.5, "dealt.over": 6, "exhausted.turn": 1.5,
 };
 
 /** A count's mean where a card is played (rates.counts), or a guess (1, but for UNREAD's) when the census never saw it. */
@@ -282,7 +284,7 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         const hits = typeof op.times === "number" ? op.times : amountOf(op.times, r, given.block);
         const n = (amountOf(op.amount, r, given.block) + (held === undefined ? 0 : held + given.grit)) * hits * mult;
         if (op.target.sel === "player") add(x, "selfDmg", n);
-        else add(x, "dmg", op.target.sel === "allEnemies" ? n * enemies : n);
+        else add(x, "dmg", op.target.sel === "allEnemies" ? n * enemies : op.target.sel === "cameIn" ? n * CALLED : n);
         break;
       }
       case "block": {
@@ -374,6 +376,10 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
       case "spread":
         // Each other enemy gets about what one card puts on a man.
         add(x, "debuff", 3 * Math.max(0, enemies - 1) * mult);
+        break;
+      case "call":
+        // Whoever was due later swings about a turn sooner.
+        add(x, "block", -4 * CALLED * mult);
         break;
       case "goad":
         // One in three in the room was about to do something else: that is lost to him, and a blow comes for it.

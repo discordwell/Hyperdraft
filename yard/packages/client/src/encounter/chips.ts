@@ -14,6 +14,7 @@ import { EVERYTHING, HESITATE, STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
+import type { CalledIn } from "./targeting.ts";
 import { STATUS_SYMBOL, SYMBOL_PAGE, grantMark, mechHarms, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 
 export type { TipWords };
@@ -459,6 +460,21 @@ export function aimChip(c: IfClearedView): Chip {
   const count = c.comes.reduce((n, a) => n + a.count, 0);
   const line = c.then === "again" ? "They come back each time the room is cleared." : "The room is clear, so the next wave comes in at once.";
   return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: howMany(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line, page: "t:wave" }, hit: null };
+}
+
+/** The door as a card calls them in through it, how many and that it is now, then what its blow takes off them: each kind by its face where it takes one more than another. */
+export function calledChips(c: CalledIn): Chip[] {
+  const tip: TipWords = { title: `${c.comes.text.slice(0, 1).toUpperCase()}${c.comes.text.slice(1)} now`, line: "This card calls them in. They do nothing as this turn ends, and act the turn after.", page: "t:wave" };
+  const door: Chip = { ...aimChip(c.comes), n: c.men.length > 1 ? `${c.men.length} NOW` : "NOW", now: true, tip };
+  const hits = new Map<string, Chip>();
+  const alike = new Set(c.men.map((x) => `${x.hp - x.left} ${x.left === 0}`)).size === 1;
+  for (const { enemy, hp, left } of c.men) {
+    const key = alike ? "all" : `${enemy} ${left}`;
+    if (hp === left || hits.has(key)) continue;
+    const each = alike && c.men.length > 1 ? " each" : "";
+    hits.set(key, { family: "none", sym: left === 0 ? "rout" : "fist", times: null, n: `−${hp - left}`, byThen: null, nothing: false, riders: [], faces: alike ? [] : [enemy], tip: { title: left === 0 ? `It falls in the doorway` : `It takes ${hp - left}${each}`, line: `${hp} HP, ${left} after it.`, page: "t:attack" }, hit: null });
+  }
+  return [door, ...hits.values()];
 }
 
 /** At the door, once one blow can clear the room: whom to beat (none: a card that fells everybody), and who comes in as he falls. */
