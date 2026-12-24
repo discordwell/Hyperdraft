@@ -66,7 +66,7 @@ test("a save of the old extra loose continues on the one tuning", async ({ page 
   await page.locator("[data-control=continue]").click();
   await hooks(page, (y) => y.settle());
   const obs = await hooks(page, (y) => y.observation());
-  expect(obs.run.tuning).toBeNull();
+  expect(obs.run.tuning).toMatchObject({ name: "as-told", isDefault: true });
   expect([obs.run.act, obs.run.day]).toEqual([1, 2]);
   expect(errors).toEqual([]);
 });
