@@ -387,6 +387,22 @@ describe("A Cell for Two", () => {
     expect([1, 2, 3].map((n) => cage(after(n)).push)).toEqual([0, own * 2, 0]);
   });
 
+  it("Traffic Jam counts one of the pushes as they pair off, and Tug of War pulls with what a loose thing pushes on its own", () => {
+    const more = runOf(deal, ["traffic_jam", "tug_of_war"]);
+    const holds = (k: KindKey, inside: number): GameState =>
+      edit(fightIn(more.dealt, more.state, "moths"), (es, c) => {
+        for (const e of es.enc.enemies.slice(0, inside)) putIn(es, c, e.uid, 3);
+        toHand(es, deckOf(more.state, k)[0]!);
+      }, more.dealt);
+    const seen = (s: GameState): CageView => more.dealt.rules.mechanics.defining.observe!(read(s, more.dealt), cageIn(s, more.dealt) as never) as unknown as CageView;
+    // Two paired moths push their 3 panic each, and the one left over twice its all.
+    expect(seen(holds("traffic_jam", 3)).push).toBe(6 + (own + 3) * 2);
+    expect(seen(playOne(more.dealt, holds("traffic_jam", 3), "traffic_jam").state).push).toBe((own + 3) * 2);
+    // The second in the cage would make a pair, and still pulls with its own push.
+    const pulled = playOne(more.dealt, holds("tug_of_war", 1), "tug_of_war");
+    expect(cageEvents(pulled.events)).toContain(`build:tug:${own * 2}`);
+  });
+
   it("a pair with no panic is shut in with no bars up, and one alone bursts", () => {
     const shut = endTurn(caged("moths", 2, 0), "press", dealt);
     expect(cageIn(shut.state, dealt).inCage).toEqual([]);
