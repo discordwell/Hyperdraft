@@ -148,8 +148,8 @@ describe("a Book with every part", () => {
 
 test("offers show a build the deck has least of, and where the Book leans, the one it has most of from so many on", () => {
   // Two blades in the deck: with one card on offer it is always of the build asked for.
-  const shown = (leans: number | undefined): readonly string[] => {
-    const book: Book = { ...least.book, starter: [...least.book.starter, "sword", "sword"], numbers: { ...least.book.numbers, rules: { ...least.book.numbers.rules, offer: 1 } }, offers: { ...least.book.offers!, ...(leans === undefined ? {} : { leans }) } };
+  const shown = (leans: number | undefined, first?: readonly string[]): readonly string[] => {
+    const book: Book = { ...least.book, starter: [...least.book.starter, "sword", "sword"], numbers: { ...least.book.numbers, rules: { ...least.book.numbers.rules, offer: 1 } }, offers: { ...least.book.offers!, ...(leans === undefined ? {} : { leans }), ...(first === undefined ? {} : { first }) } };
     const seen = new Set<string>();
     for (let seed = 1; seed <= 12; seed++) {
       let first: string | undefined;
@@ -159,6 +159,8 @@ test("offers show a build the deck has least of, and where the Book leans, the o
     return [...seen];
   };
   expect([shown(undefined), shown(3), shown(2)]).toEqual([["stone"], ["stone"], ["blade"]]);
+  // The first offer of a run comes from its own cards, whatever the deck holds.
+  expect(shown(undefined, ["spear"])).toEqual(["blade"]);
 });
 
 test("a map lays what its weights ask for where no promise speaks, from the row it may, and `mostly` holds it to one kind", () => {
