@@ -78,6 +78,15 @@ describe("marks", () => {
     for (const { id } of either) expect(names(render(slots.band!(printedFaceOf(id, 0)!))), id).toHaveLength(1);
   });
 
+  it("has every price in one row on a card of a hand of seven on a desk", () => {
+    // Regression (a third measuring, 2026-12-24): in two rows Giant Oarfish's pushed its name down, and its picture was a slit.
+    for (const { id } of cards) for (const tier of [0, 1]) {
+      const face = printedFaceOf(id, tier)!;
+      if (headOfFace(face)!.kind === "source") continue;
+      expect(render(slots.cost!(face, { form: "desk", w: 171 })), id).toContain('data-rows="1"');
+    }
+  });
+
   it("places the amount beside the bead and reads the cost in words", () => {
     const face = printedFaceOf("grouper", 0)!;
     const cost = render(slots.cost!(face));

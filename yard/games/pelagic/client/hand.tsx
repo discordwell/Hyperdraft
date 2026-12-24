@@ -249,22 +249,8 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
   return <style>{`[data-drag-ghost] { will-change: transform; } ${through} ${small}`}</style>;
 }
 
-/** The narrowest card in whose top a follower's numbers have room beside its two prices, one under the other. */
-const FOOT = 100;
-/**
- * The faces of a hand too full for whole cards, the yard's narrow ones: the two prices of a Young one stand one under the
- * other, as on a phone, and the numbers over the picture. Regressions: side by side the prices ran into the numbers, whose
- * picture lay over them, and "Wreckfish" ran under its 4/4 (the lead's film of 2026-12-23, test/faces.browser.ts).
- */
-export function Names(props: { readonly w: number }) {
-  const face = "[data-hand-card] [data-card-spine]", small = "padding: 3px 3px !important; font-size: 14px !important;";
-  // From twelve cards on at 1728 by 934 a price of two colours has no room beside the numbers: those stand over the name, or
-  // at the foot of a card that has none (2026-12-23: in a hand of 25 they hid the price, and with a plus in it they lay on it in one of 12).
-  const corner = props.w >= FOOT ? "" : `${face} > [data-body] { right: 3px !important; top: auto !important; bottom: 68px !important; ${small} }
-${face}:not(:has([data-card-name])) > [data-body] { bottom: 20px !important; }`;
-  return <style>{`:is([data-hand-card], [data-drag-ghost]) [data-cost][data-rows="2"], :is([data-hand-card], [data-drag-ghost]) [data-cost][data-rows="3"] { flex-direction: column; align-items: center !important; gap: 1px !important; }
-${face} > :is([data-body], [data-pearls]) { z-index: 1; } ${corner}`}</style>;
-}
+/** The narrow faces of a full hand have the two prices of a Young one one under the other, as on a phone: side by side they ran into its numbers (2026-12-23, test/faces.browser.ts). */
+export const NARROW_PRICES = ':is([data-hand-card], [data-drag-ghost]) [data-cost]:is([data-rows="2"], [data-rows="3"]) { flex-direction: column; align-items: center !important; gap: 1px !important; }';
 
 /** The narrowest card of a phone's hand whose name stands on one line, the narrowest with room for a price of three rows, for a second price beside its numbers, and for two colours and their plus beside them (seven cards), the narrowest that has it with smaller marks (eight), and the narrowest whose longest names need no more than the shell's last step drawn closer (nine). */
 const [ONE_LINE, THREE_ROWS, TWO_PRICES, TWO_COLOURS, TWO_SMALL, LONG_NAMES] = [100, 80, 70, 66, 58, 53];
