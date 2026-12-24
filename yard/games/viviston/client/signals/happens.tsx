@@ -36,16 +36,16 @@ const paper = (host: HTMLElement): { readonly canvas: HTMLCanvasElement; readonl
 };
 
 /** Whether it has been told already. */
-export const wasTold = (when: string): boolean => done === when;
+export const wasTold = (when: string): boolean => done === when || opening() === 0;
 /** Says what is heard of it, from now on. Nothing where it was told before. */
 export function says(all: readonly Cue[], when: string): ReturnType<typeof setTimeout>[] {
-  const waits = done === when ? [] : all.map(({ at, say }) => setTimeout(say, at * quick()));
+  const waits = wasTold(when) ? [] : all.map(({ at, say }) => setTimeout(say, at * quick()));
   done = when;
   return waits;
 }
 /** A signal with a painting: there somebody is only heard on the radio, or nobody. */
 export function Calls({ calls, when }: { readonly calls: boolean; readonly when: string }): ReactNode {
-  useEffect(() => { const waits = says(opening() === 0 ? [] : voice(calls), when); return () => waits.forEach(clearTimeout); }, [calls, when]);
+  useEffect(() => { const waits = says(voice(calls), when); return () => waits.forEach(clearTimeout); }, [calls, when]);
   return null;
 }
 /** `when`: the day and place of the run, so that the same signal is told once. `box`: which container it is about. */
@@ -57,7 +57,7 @@ export function Happens({ what, told, when, arms: kinds, box, room, container }:
     Object.assign(host.current.style, { transition: "opacity .14s", opacity: close ? "0" : "1" });
   }, [close]);
   useEffect(() => {
-    const layer = document.createElement("div"), still = moves() === 0, stands = opening() === 0, before = stands || done === when, k = quick();
+    const layer = document.createElement("div"), still = moves() === 0, stands = opening() === 0, before = wasTold(when), k = quick();
     layer.className = "hf-happens";
     under().her.parentElement!.append(layer);
     host.current = layer;
@@ -78,7 +78,7 @@ export function Happens({ what, told, when, arms: kinds, box, room, container }:
       if (!early && from < 0) {
         from = t;
         bear({ hang: false });
-        waits = says(stands ? [] : cues(told), when);
+        waits = says(cues(told), when);
       }
       const [w, h] = [innerWidth, innerHeight], as = `${w}x${h}x${dots}`;
       if (size !== as) {

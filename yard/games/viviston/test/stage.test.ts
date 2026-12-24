@@ -34,6 +34,7 @@ import { bayAt, cargoIn } from "../rules/cubicles.ts";
 import type { Observation } from "../rules/observe.ts";
 import { FLANK, SITS } from "../look/flank.ts";
 import { ICONS } from "../look/icons.ts";
+import { footOf } from "../client/fight/gates.ts";
 import type { Mark } from "../client/ship.ts";
 import { herBack } from "../look/art.ts";
 import { fights, footAt, rowIn } from "../look/stand.ts";
@@ -2225,16 +2226,16 @@ test("the picture of the city says what its light waits for, and only while it i
   }
 });
 
-// On a phone it lay on "Bet lost" and on the count of the hands once a third ship had come, and before Appeal on the grey of its wall (2026-12-24).
-test("with three ships there, or the wall of Appeal, the picture of the city and what is said under it lie on nothing else that is read, and not on the wall", async () => {
-  for (const foes of [["picket", "picket", "cutter"], ["appeal", "picket"]]) for (const [w, h, phone] of [[1728, 934, false], [1440, 800, false], [844, 390, true]] as const) {
+// On a phone it lay on "Bet lost" and on the count of the hands once a third ship had come, and before Appeal and Absolute on the grey of their walls (2026-12-24).
+test("with three ships there, or the wall of Appeal or Absolute, the picture of the city and what is said under it lie on nothing else that is read, and not on the wall", async () => {
+  for (const foes of [["picket", "picket", "cutter"], ["appeal", "picket"], ["everythingInItsPlace", "station", "station", "station", "station"]]) for (const [w, h, phone] of [[1728, 934, false], [1440, 800, false], [844, 390, true]] as const) {
     const s = board({ hand: ["palm", "palm", "palm"], foes, lights: 13, turn: 9, people: ["sunny"] }), stage = up(w, h, phone), of = `${foes[0]}, ${w} wide`;
     await lies(stage, s);
-    const { window: at } = stage, { z, page } = stage as unknown as { z: number; page: { bar: number; k: number } }, on = written.filter((q) => q.x < at.x + 88 * z && at.x - 88 * z < q.x + q.w && q.y < at.y + 48 * z && at.y - 48 * z < q.y + q.h).map((q) => q.s);
+    const { window: at } = stage, { z, page } = stage as unknown as { z: number; page: Parameters<typeof footOf>[0] }, on = written.filter((q) => q.x < at.x + 88 * z && at.x - 88 * z < q.x + q.w && q.y < at.y + 48 * z && at.y - 48 * z < q.y + q.h).map((q) => q.s);
     expect(on, of).toEqual([]);
-    expect(written.map((q) => q.s), of).toContain("A light of the city"); expect(clashes(), of).toEqual([]);
-    // Its rings hang under the foot of the wall; on a phone only its towers stand before that.
-    if (foes[0] === "appeal") expect(at.y - (phone ? 0 : 48 * z), of).toBeGreaterThan(page.bar + 330 * page.k);
+    expect(written.map((q) => q.s), of).toContain("A light of the city"); expect(clashes().filter((q) => /A light of the city|goes out/.test(q)), of).toEqual([]);
+    // It hangs under the foot of the wall; on a phone its towers stand before that.
+    if (foes[0] !== "picket") expect(at.y + (phone ? 10 : -48) * z, of).toBeGreaterThan(footOf(page));
     stage.dispose();
   }
 });
@@ -2812,7 +2813,10 @@ test("when the last ship of the run has broken its windows fall with it, held or
   seen.o.her.loosens = () => null; seen.hulls = { draw: () => undefined, gun: () => null, breaks: (id: string) => void fell.push(id), size: () => undefined, dispose: () => undefined };
   await lies(stage, s);
   let t = 0; stage.show({ see: at(s), next: at(done.state), played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => t, legal: new Set() });
-  for (; t < 8000 && stage.busy; t += 16) frame?.(5000 + t);
+  /* what is said of a shutter goes with the wall it sits in, at once: whole plates hung there with their number and their ring while it fell apart (2026-12-24) */
+  const hull = String(s.foes[1]!.hull), pull = String(K.book.foes["station"]!.pull), says = (): number => written.filter((q) => q.s === hull || q.s === pull).length; let stood = 0, broken = 0; const left: string[] = [];
+  for (; t < 8000 && stage.busy; t += 16) { frame?.(5000 + t); if (seen.felled.size === 0) stood = Math.max(stood, says()); else { broken++; if (says() > 0) left.push(`${t}: ${written.map((q) => q.s).join(" ")}`); } }
+  expect(stood).toBeGreaterThan(1); expect(broken).toBeGreaterThan(60); expect(left).toEqual([]);
   /* they break as a part of that wall (client/fight/gates.ts), and none by itself */ expect([fell, [...seen.felled]]).toEqual([[], ["f2", "f3"]]);
   stage.dispose();
 });

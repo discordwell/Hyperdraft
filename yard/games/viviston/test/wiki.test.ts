@@ -242,9 +242,8 @@ describe("the wiki", () => {
     const last = [{ hull: 2 * LAW.crate }], more = [...last, { hull: 100 }], all = [LAW.crate, LAW.crate, LAW.crate], stays = [{ hull: 100 }];
     expect([onBack("", last), onBack("", more), onBack("", stays), onBack("+own", stays)]).toEqual([all, all, [], all]);
     const lost = (on: Record<string, string>, foes: object[]): number => 60 - (press(board({ hand: ["bootScraper+metal:8", "palm:9"], foes: [...foes, { hull: 60, pull: 5 }], on }), "strike:a0:f1").foes.at(-1)?.hull ?? 0);
-    // Ram Head: the one it hits is none of the others, caught or not; and it is asked of the first ship only.
-    const harder = Number(PARTS["bootScraper"]?.n["more"]);
-    expect([lost({}, []), lost({ a1: "f1" }, []), lost({ a1: "f2" }, [{ hull: 1 }])]).toEqual([8, 8, 8 + harder - 1]);
+    // Ram Head: how hard it hits is asked once, before the first ship.
+    expect([lost({}, []), lost({ a1: "f1" }, []), lost({ a1: "f1" }, [{ hull: 1 }]), lost({ a1: "f2" }, [{ hull: 1 }])]).toEqual([8, 17, 16, 16]);
   });
 
   it("counts what she has in a run by the way it has grown", () => {

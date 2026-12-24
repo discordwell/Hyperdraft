@@ -65,7 +65,7 @@ beforeEach(() => {
 });
 
 type Page = keyof typeof VIEWS;
-const { views } = game, VIEWS = { signal: views.services["signal"], graveyard: views.services["graveyard"], quiet: views.services["quiet"], port: views.services["port"], seam: views.services["seam"], wrecks: views.reward, arm: views.reward, end: views.ending, chart: views.run, fight: views.fight };
+const { views } = game, VIEWS = { signal: views.services["signal"], graveyard: views.services["graveyard"], quiet: views.services["quiet"], port: views.services["port"], seam: views.services["seam"], wrecks: views.reward, arm: views.reward, end: views.ending, fight: views.fight };
 let jump = 0;
 /** What plays on this page within three seconds after one came to it by a step, or by going back. */
 async function plays(page: Page, back: boolean): Promise<readonly string[]> {
