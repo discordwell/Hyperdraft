@@ -237,7 +237,7 @@ export const whip = part({
 const further = (let_: number): number => Math.max(0, let_ - 1);
 const riddance = (c: C, a: Hand, n: { readonly each: number }): number => n.each * (further(letGos(c)) - (a.memo["turn"] === c.s.turn ? further(Number(a.memo["took"])) : 0));
 export const goodRiddance = part({
-  id: "goodRiddance", name: "Bulging Forearm", family: "grown", rarity: "common", looks: "fan", grip: 1, places: 1, n: { each: 6 },
+  id: "goodRiddance", name: "Good Riddance", family: "grown", rarity: "common", looks: "fan", grip: 1, places: 1, n: { each: 6 },
   // Not for the first: one hand lets go on any ship in any turn (asked for so, 2026-12-24).
   text: "+{each} grip this turn for each hand that lets go, throws or slips after the first.",
   job: "emptying hands is how to fill one",

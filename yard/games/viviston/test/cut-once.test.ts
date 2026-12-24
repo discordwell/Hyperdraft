@@ -35,8 +35,8 @@ it("a hand on a high wall has all of its arm before that, and on any other hull 
   const wrist = before(false), arm = before(true); expect(arm.to).toBeCloseTo(wrist.to); expect(wrist.from - wrist.to).toBeLessThan(60); expect(arm.from, "from the line of her back").toBeGreaterThan(470);
 });
 
-/** Without a picture of their own in a fight still: they look like a Palm there. */
-const PLAIN = ["palm", "churchOrgan", "dinnerGong", "halfABridge", "somebodysAnchor"];
+/** The plain hand. */
+const PLAIN = ["palm"];
 // Two hands that looked the same were taken for each other in two fights (2026-12-24): each has a picture of its own, and it is there.
 it("no two hands have one picture in a fight", async () => {
   const { gripOf, ownOf } = await import("../look/grips.ts"), { CARDS } = await import("../content/cards.ts"), { existsSync } = await import("node:fs"), { join } = await import("node:path");
