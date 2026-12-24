@@ -1,136 +1,202 @@
 // A card that needs a foe is aimed, not carried. The owner, 2026-12-24: it stays in the hand, raised, where it was taken
-// up; it does not follow the pointer and does not jump. From its upper edge one drawn arrow runs in a bow to the pointer,
-// in the hand of the game, moving with the pointer without delay. On a foe it takes hold: the arrow's head is on it. Let go
-// over a foe it is the blow; let go anywhere else the arrow is gone and the card lies as before. Nothing else moves: no
-// easing that lags, and nothing snaps but the arrow's head.
+// up; it does not follow the pointer and does not jump, and one arrow goes from it to the pointer. Let go over a foe it is
+// the blow; let go anywhere else the arrow is gone and the card lies as before.
 //
-// The hand says which cards aim (`HandCard.aims`, ui/hand/Hand.tsx) and a game how the arrow is drawn (`HandProps.arrow`),
-// as a pure function; with none it is a plain one in the skin's colours. It is drawn on the page itself as the pointer
-// moves and never through a render, so it stands at the pointer in the frame that shows the pointer there.
+// How it looks is one for every game. The owner, 2026-12-24, of a rope with a hook at its end: "the leash look is a bit too
+// annoying". So it is a plain arrow: one slim, smooth curve from the upper edge of the card, nothing at the card's end (it
+// comes out of nothing over its first third), a little broader toward the tip, and a solid head whose point is where the
+// pointer is. Nothing on it swings, stretches, lags or takes hold: it is where the hand is, in every frame. It has the
+// game's colour, and its other one while it is over somebody the card can go to (`AimInks`); a game gives those two and no more.
+//
+// The hand says which cards aim (`HandCard.aims`, ui/hand/Hand.tsx). It is drawn on the page itself as the pointer moves and
+// never through a render, so it stands at the pointer in the frame that shows the pointer there; what a page says of the
+// blow goes with it and stands beside its point (`useBesideArrow`).
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
-import type { Point, Rect } from "../game.ts";
+import type { Point, Size } from "../game.ts";
 import type { DragStore } from "./drag.ts";
-import { designRect, drags } from "./drag.ts";
+import { designPoint, designRect, drags } from "./drag.ts";
 
-/**
- * An arrow as it stands: its line, a path from the upper edge of its card that ends `ROOT` px behind the foremost point of
- * its head, inside it; about how `long` that line is; where the head's foremost point stands; and which way it points, in radians.
- */
-export type Bow = { readonly d: string; readonly long: number; readonly head: Point; readonly turn: number };
+/** Its colour, and the one it has over somebody the card can go to: any of CSS's. Absent: the skin's paper and its focus. */
+export type AimInks = { readonly ink?: string; readonly on?: string };
 
-/** An arrow to draw. `holds`: the name of the place it has hold of, null over nothing that takes the card. `scale`: 1 at a desk, less on a phone, and going to nothing over the hand, where letting go does nothing. */
-export type Aim = Bow & { readonly holds: string | null; readonly scale: number };
+/** The head and the line at a desk, in px: how long and how broad the head is, how broad the line is at the card and at the head, and the dark edge round it all. */
+const HEAD = { long: 27, broad: 22 } as const, LINE = { card: 3, head: 6.5 } as const, EDGE = 1.6;
+/** How much smaller it is on a phone. */
+const PHONE = 0.7;
+/** How far over its card's edge it is all there, in px at a desk: over the hand itself, where letting go does nothing, there is none. */
+const WHOLE = 36;
+/** How far over the arrow's point what is said of the blow stands. */
+export const BESIDE = 14;
+/** How steep its head comes in: this share of the way up, and that many px at a desk. */
+const COMES_IN = { of: 0.3, least: 14 } as const;
+/** The points a curve is drawn through. */
+const STEPS = 40;
 
-/** One line or shape of it, the first given undermost. Colours are CSS's, the skin's own among them; `move` is an SVG transform. */
-export type AimStroke = { readonly d: string; readonly move?: string; readonly fill?: string; readonly stroke?: string; readonly width?: number; readonly dash?: string; readonly cap?: "butt"; readonly opacity?: number };
+/** The arrow as it stands. `shape`: all of it but its edge; `edge`: the line round it, which lies on no part of the shape; `whole`: where it has come out of nothing; `turn`: which way its head points, in radians. */
+export type Arrow = { readonly shape: string; readonly edge: string; readonly whole: Point; readonly turn: number };
 
-export type AimDraw = (aim: Aim) => readonly AimStroke[];
-
-/** How far the line ends behind the head's foremost point, in px at a desk. */
-export const ROOT = 30;
-/** How much smaller an arrow is on a phone. */
-const PHONE = 0.6;
-/** How high it is thrown up out of its card, and how far before its mark it comes in straight: of the way there, and at most, in px at a desk. */
-const THROWN = { share: 0.45, most: 230 } as const, COMES_IN = { share: 0.4, most: 300 } as const;
-/** How far it stands off what it has hold of, how round its head is taken to be there, however slant it comes, and how far over its card's edge it has its whole size, in px at a desk. */
-const OFF = 5, HEAD_R = 14, WHOLE = 44;
-
-/** The way an arrow comes in at a point: from over its card, where it is thrown up to. It turns as the point goes, and never flips. */
-function comesIn(from: Point, to: Point, k: number): Point {
-  const lift = Math.min(THROWN.share * Math.hypot(to.x - from.x, to.y - from.y), THROWN.most * k);
-  const [x, y] = [to.x - from.x, to.y - from.y + lift], long = Math.hypot(x, y) || 1;
-  return { x: x / long, y: y / long };
-}
-
-/**
- * An arrow thrown up out of a card and over to a point, or to a thing it takes hold of: there it stops at the thing's edge,
- * on the side it comes from, and lies over no part of it. Every part of it goes smoothly as the point does. Pure.
- */
-export function bowOf(from: Point, to: Point | Rect, small = false): Bow {
-  const k = small ? PHONE : 1;
-  let head: Point = to, way: Point;
-  if ("w" in to) {
-    const mid = { x: to.x + to.w / 2, y: to.y + to.h / 2 }, r = HEAD_R * k;
-    way = comesIn(from, mid, k);
-    const reach = (long: number, along: number): number => (along === 0 ? Number.POSITIVE_INFINITY : (long / 2 + r + OFF * k) / Math.abs(along));
-    const out = to.w === 0 && to.h === 0 ? 0 : Math.min(reach(to.w, way.x), reach(to.h, way.y)) - r;
-    head = { x: mid.x - way.x * out, y: mid.y - way.y * out };
-  } else way = comesIn(from, to, k);
-  const far = Math.hypot(head.x - from.x, head.y - from.y);
-  const [root, up, pull] = [Math.min(ROOT * k, far / 2), Math.min(THROWN.share * far, THROWN.most * k), Math.min(COMES_IN.share * far, COMES_IN.most * k)];
-  const end = { x: head.x - way.x * root, y: head.y - way.y * root }, by = { x: end.x - way.x * pull, y: end.y - way.y * pull };
-  // Between the straight way and the way round by the points that bend it, as such a curve's length nearly is.
-  const long = (Math.hypot(end.x - from.x, end.y - from.y) + up + Math.hypot(by.x - from.x, by.y - from.y + up) + pull) / 2;
-  return { d: `M${n(from.x)} ${n(from.y)}C${n(from.x)} ${n(from.y - up)} ${n(by.x)} ${n(by.y)} ${n(end.x)} ${n(end.y)}`, long, head, turn: Math.atan2(way.y, way.x) };
-}
 const n = (x: number): string => String(Math.round(x * 100) / 100);
+const HALF = Math.atan(HEAD.broad / 2 / HEAD.long);
 
-/** Lays a shape drawn with its foremost point at 0 0, going right, at the arrow's head. */
-export const atHead = ({ head, turn, scale }: Aim): string => `translate(${n(head.x)} ${n(head.y)}) rotate(${n((turn * 180) / Math.PI)}) scale(${n(scale)})`;
+/**
+ * The arrow from a card to a point over it: it goes straight up out of the card first and then over, so it lies across no
+ * other card of the hand, and turns smoothly as the point goes. Pure.
+ */
+export function arrowOf(from: Point, to: Point, small = false): Arrow {
+  const k = small ? PHONE : 1;
+  const [dx, dy] = [to.x - from.x, Math.min(to.y - from.y, -1)], far = Math.hypot(dx, dy);
+  // It comes in flatter than the straight way there, and is thrown up no higher than the line it comes in by: so it bends one way only.
+  const rises = COMES_IN.of * -dy + COMES_IN.least * k, slant = Math.hypot(dx, rises), way = { x: dx / slant, y: -rises / slant };
+  // A head as long as the way there would be all of it.
+  const s = k * Math.min(1, far / (2 * HEAD.long * k));
+  const base = { x: to.x - way.x * HEAD.long * s, y: to.y - way.y * HEAD.long * s };
+  const up = { x: from.x, y: Math.min(from.y - 1, to.y + rises + 0.04 * -dy) };
+  const half = 0.5 * Math.max(0, slant - HEAD.long * s), by = { x: base.x - way.x * half, y: base.y - way.y * half };
+  const on = (t: number): { readonly at: Point; readonly off: Point } => {
+    const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+    const x = u * u * (up.x - from.x) + 2 * u * t * (by.x - up.x) + t * t * (base.x - by.x), y = u * u * (up.y - from.y) + 2 * u * t * (by.y - up.y) + t * t * (base.y - by.y);
+    const long = Math.hypot(x, y) || 1;
+    return { at: { x: a * from.x + b * up.x + c * by.x + d * base.x, y: a * from.y + b * up.y + c * by.y + d * base.y }, off: { x: -y / long, y: x / long } };
+  };
+  const steps = Array.from({ length: STEPS }, (_, i) => on(i / STEPS));
+  /** Its outline, `more` px outside the shape's own: the point of its edge is the pointer's. */
+  const outline = (more: number): string => {
+    const side = (which: 1 | -1): readonly Point[] => {
+      const line = steps.map(({ at, off }, i) => {
+        const half = (which * (LINE.card + ((LINE.head - LINE.card) * i) / STEPS) * k) / 2 + which * more;
+        return { x: at.x + off.x * half, y: at.y + off.y * half };
+      });
+      const foot = { x: base.x - way.x * more, y: base.y - way.y * more };
+      const long = HEAD.long * s - (EDGE * k - more) / Math.sin(HALF) + more;
+      return [...line, ...[(LINE.head * k * Math.min(1, s / k)) / 2 + more, Math.max(0, long) * Math.tan(HALF)].map((half) => ({ x: foot.x - way.y * which * half, y: foot.y + way.x * which * half }))];
+    };
+    const back = (EDGE * k - more) / Math.sin(HALF), tip = { x: to.x - way.x * back, y: to.y - way.y * back };
+    return `M${[...side(1), tip, ...[...side(-1)].reverse()].map((p) => `${n(p.x)} ${n(p.y)}`).join("L")}Z`;
+  };
+  // The edge goes half a px under the shape, so no page is seen between the two.
+  return { shape: outline(0), edge: outline(EDGE * k) + outline(-0.5 * k), whole: on(1 / 3).at, turn: Math.atan2(way.y, way.x) };
+}
 
-/** The plain arrow, in the skin's colours. */
-export const plainArrow: AimDraw = (aim) => {
-  const { d, holds, scale } = aim, ink = holds === null ? "var(--paper)" : "var(--focus)";
-  const head = { d: "M0 0L-38 -19L-29 0L-38 19Z", move: atHead(aim) };
-  return [
-    { ...head, fill: "none", stroke: "var(--ink)", width: 9 },
-    { d, stroke: "var(--ink)", width: 16 * scale },
-    { d, stroke: ink, width: 8 * scale },
-    { ...head, fill: ink },
-  ];
-};
-
-const SVG = "http://www.w3.org/2000/svg";
-
-/** Draws the strokes as paths of `svg`, on the page itself. */
-function put(svg: Element, strokes: readonly AimStroke[]): void {
-  while (svg.childNodes.length > strokes.length) svg.removeChild(svg.lastChild!);
-  while (svg.childNodes.length < strokes.length) svg.appendChild(document.createElementNS(SVG, "path"));
-  strokes.forEach((s, i) => {
-    const path = svg.childNodes[i] as Element;
-    const says = { d: s.d, transform: s.move, fill: s.fill ?? "none", stroke: s.stroke, "stroke-width": s.width, "stroke-dasharray": s.dash, "stroke-linecap": s.cap, opacity: s.opacity };
-    for (const [name, value] of Object.entries(says)) {
-      if (value === undefined) path.removeAttribute(name);
-      else if (path.getAttribute(name) !== String(value)) path.setAttribute(name, String(value));
-    }
-  });
+/**
+ * Where the middle of what is said of a blow stands, `size` large on a page `wide` px wide, for an arrow whose point is at
+ * `tip`: right over the point. The line comes to it from under it or from its side, so neither lies on the other. Pure.
+ */
+export function besideArrow(tip: Point, size: Size, wide: number): Point {
+  const room = size.w / 2 + 2;
+  return { x: Math.max(room, Math.min(wide - room, tip.x)), y: Math.max(size.h / 2 + 2, tip.y - BESIDE - size.h / 2) };
 }
 
 /** It lies over the whole page, in the place it is put, and takes no pointer. */
 const LIES: CSSProperties = { position: "absolute", left: 0, top: 0, width: 1, height: 1, overflow: "visible", pointerEvents: "none" };
 
+/** Where on the page the arrow's point stands while the pointer has it; null while there is no arrow, or a key chose where it points. */
+class TipStore {
+  private tip: Point | null = null;
+  private readonly listeners = new Set<() => void>();
+  subscribe = (fn: () => void): (() => void) => {
+    this.listeners.add(fn);
+    return () => void this.listeners.delete(fn);
+  };
+  get = (): Point | null => this.tip;
+  set(tip: Point | null): void {
+    this.tip = tip;
+    for (const fn of [...this.listeners]) fn();
+  }
+}
+const aimTip = new TipStore();
+
 /**
  * The arrow of the card that is aimed, for the hand (ui/hand/Hand.tsx) or for a hand of a game's own: it stands alone, and is
- * told where it starts. `uid`: the card held (`startDrag` with `aims`). `from`: the middle of its upper edge. `at`: what it
- * takes hold of on what the pointer is over, and stops beside; null where nothing there takes the card. `rests`: the place
- * it stands still at, for a card that is up and a place chosen with no drag. All in px of the page it lies over.
+ * told where it starts. `uid`: the card held (`startDrag` with `aims`). `from`: the middle of its upper edge. `on`: where its
+ * point stands on a place a key chose, null where nothing there takes the card. `rests`: the place chosen with no drag, for a
+ * card that is up, and `mouse`: where a mouse came onto it, which the point goes on with. In px of the page it lies over.
  */
-export function AimLayer(props: { readonly uid: number; readonly from: Point; readonly at: (over: string) => Rect | null; readonly rests?: string | null; readonly small: boolean; readonly draw?: AimDraw; readonly store?: DragStore }) {
+export function AimLayer(props: { readonly uid: number; readonly from: Point; readonly on: (over: string) => Point | null; readonly rests?: string | null; readonly mouse?: Point | null; readonly small: boolean; readonly inks?: AimInks; readonly store?: DragStore }) {
   const store = props.store ?? drags;
   const ref = useRef<SVGSVGElement>(null);
+  const [edgeRef, shapeRef, fades] = [useRef<SVGPathElement>(null), useRef<SVGPathElement>(null), useRef<(SVGLinearGradientElement | null)[]>([])];
   const latest = useRef(props);
   /** Where on the page it lies: measured as it is drawn anew, never as the pointer moves. */
   const lies = useRef<Point>({ x: 0, y: 0 });
+  const mouse = useRef<Point | null>(null);
   const paint = (): void => {
     const svg = ref.current;
-    const { uid, from, at, rests, small, draw = plainArrow } = latest.current;
+    const { uid, from, on, rests, small, inks } = latest.current;
     const held = store.get();
+    if (svg === null || (held !== null && held.uid !== uid)) return;
     const over = held === null ? (rests ?? null) : held.over;
-    const hold = over === null ? null : at(over);
-    const to = hold ?? (held === null ? null : { x: held.x - lies.current.x, y: held.y - lies.current.y });
-    if (svg === null || to === null || (held !== null && held.uid !== uid)) return;
-    const k = small ? PHONE : 1, scale = k * (hold === null ? Math.max(0, Math.min(1, (from.y - to.y) / (WHOLE * k))) : 1);
-    svg.toggleAttribute("data-holds", hold !== null);
-    put(svg, scale < 0.05 ? [] : draw({ ...bowOf(from, to, small), holds: hold === null ? null : over, scale }));
+    const stands = over === null ? null : on(over);
+    const has = held ?? (stands === null ? null : mouse.current);
+    const to = has === null ? stands : { x: has.x - lies.current.x, y: has.y - lies.current.y };
+    aimTip.set(has === null ? null : { x: has.x, y: has.y });
+    const seen = to === null ? 0 : Math.max(0, Math.min(1, (from.y - to.y) / (WHOLE * (small ? PHONE : 1))));
+    svg.toggleAttribute("data-holds", stands !== null);
+    svg.style.opacity = String(seen);
+    svg.style.color = stands === null ? (inks?.ink ?? "var(--paper)") : (inks?.on ?? "var(--focus)");
+    if (to === null || seen === 0) return;
+    const { shape, edge, whole } = arrowOf(from, to, small);
+    edgeRef.current?.setAttribute("d", edge);
+    shapeRef.current?.setAttribute("d", shape);
+    for (const fade of fades.current) for (const [name, value] of [["x1", from.x], ["y1", from.y], ["x2", whole.x], ["y2", whole.y]] as const) fade?.setAttribute(name, n(value));
   };
+  useLayoutEffect(() => void (mouse.current = props.mouse ?? null), [props.mouse, props.rests]);
   useLayoutEffect(() => {
     latest.current = props;
     const { x, y } = designRect(ref.current?.parentElement ?? null);
     lies.current = { x, y };
     paint();
   });
-  useLayoutEffect(() => store.subscribe(paint), [store]);
-  return <svg ref={ref} data-arrow={props.uid} aria-hidden="true" strokeLinecap="round" strokeLinejoin="round" style={LIES} />;
+  useLayoutEffect(() => {
+    const moves = (e: PointerEvent): void => {
+      if (mouse.current === null || e.pointerType !== "mouse" || store.get() !== null) return;
+      mouse.current = designPoint(e.clientX, e.clientY);
+      paint();
+    };
+    const off = store.subscribe(paint);
+    window.addEventListener("pointermove", moves);
+    return () => {
+      off();
+      window.removeEventListener("pointermove", moves);
+      aimTip.set(null);
+    };
+  }, [store]);
+  const [edge, ink] = [`aim-edge-${props.uid}`, `aim-ink-${props.uid}`];
+  return (
+    <svg ref={ref} data-arrow={props.uid} aria-hidden="true" style={LIES}>
+      <defs>
+        {[[edge, "var(--ink)"], [ink, "currentColor"]].map(([id, colour], i) => (
+          <linearGradient key={id} ref={(el) => void (fades.current[i] = el)} id={id} gradientUnits="userSpaceOnUse">
+            <stop offset={0} stopColor={colour} stopOpacity={0} />
+            <stop offset={1} stopColor={colour} />
+          </linearGradient>
+        ))}
+      </defs>
+      <path ref={edgeRef} data-edge="" fillRule="evenodd" fill={`url(#${edge})`} />
+      <path ref={shapeRef} fill={`url(#${ink})`} />
+    </svg>
+  );
+}
+
+/**
+ * Keeps what a page says of the blow beside the arrow's point while a card is aimed at it (`besideArrow`), in the frame that
+ * shows the arrow there. `ref`: the thing said, which stands by its middle at a place of its own when no arrow goes
+ * there. `on`: whether it is said of what the arrow is over.
+ */
+export function useBesideArrow(ref: RefObject<HTMLElement | null>, on: boolean, how: { readonly size: Size; readonly wide: number }): void {
+  const latest = useRef(how);
+  const put = (): void => {
+    const [el, tip] = [ref.current, aimTip.get()];
+    if (el === null) return;
+    if (!on || tip === null) return void el.style.removeProperty("translate");
+    const lies = designRect(el.offsetParent);
+    const at = besideArrow({ x: tip.x - lies.x, y: tip.y - lies.y }, latest.current.size, latest.current.wide);
+    el.style.setProperty("translate", `${n(at.x - Number.parseFloat(el.style.left))}px ${n(at.y - Number.parseFloat(el.style.top))}px`);
+  };
+  useLayoutEffect(() => {
+    latest.current = how;
+    put();
+  });
+  useLayoutEffect(() => (on ? aimTip.subscribe(put) : undefined), [on]);
 }

@@ -15,6 +15,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, IntentChip, PlateModel, Point, Rect, Settings } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { useBesideArrow } from "../../../packages/shell/src/ui/AimLayer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -531,7 +532,7 @@ export function PlainFire(props: { readonly car: Rect }) {
 
 // ---- small marks on the board -----------------------------------------------------------------------------------------
 
-/** Where the number a held card would do stands on a foe (`NowHit`), as wide as it is written: what an aimed card's rope stops beside. Pure. */
+/** Where the number a held card would do stands on a foe (`NowHit`) with no arrow's point on him, as wide as it is written. Pure. */
 export function nowHitRect(over: Rect, now: { readonly took: number; readonly sure: boolean } | undefined, falls: boolean): Rect {
   const written = now === undefined ? 2 : now.sure ? String(now.took).length : now.took === 0 ? 1 : String(now.took).length + 1;
   const w = 51 + 14 * written + (falls ? 31 : 0), h = 36;
@@ -542,11 +543,15 @@ const NOW_AT = 0.42;
 
 /**
  * What a card held over a foe takes off each foe it hits, over the foe: the number a release there does, and the skull
- * where the foe falls this turn then. Regression (played, 2026-12-22): it stood over the skull stamped on the foe.
+ * where the foe falls this turn then. On the foe the arrow is over it goes with the arrow's point and stands beside it, never under
+ * it (the owner, 2026-12-24). Regression (played, 2026-12-22): it stood over the skull stamped on the foe.
  */
-export function NowHit(props: { readonly n: number; readonly sure: boolean; readonly falls: boolean; readonly over: Rect }) {
+export function NowHit(props: { readonly n: number; readonly sure: boolean; readonly falls: boolean; readonly over: Rect; readonly aimed: boolean; readonly wide: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const { w, h } = nowHitRect(props.over, { took: props.n, sure: props.sure }, props.falls);
+  useBesideArrow(ref, props.aimed, { size: { w, h }, wide: props.wide });
   return (
-    <span data-now-hit={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.over.x + props.over.w / 2, top: props.over.y + props.over.h * NOW_AT, transform: "translate(-50%, -50%)", display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 8, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--game-ring)", fontSize: 26, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>
+    <span ref={ref} data-now-hit={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.over.x + props.over.w / 2, top: props.over.y + props.over.h * NOW_AT, transform: "translate(-50%, -50%)", display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 8, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--game-ring)", fontSize: 26, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>
       <Glyph name="hit" size={22} />
       <span>{props.sure ? props.n : props.n === 0 ? "?" : `≥${props.n}`}</span>
       {props.falls && <Glyph name={FALLS} size={26} style={{ color: "var(--game-ring)" }} />}
