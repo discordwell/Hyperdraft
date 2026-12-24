@@ -181,8 +181,10 @@ button.enc-block { --tick: 1.05; }
 .enc-held { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.15em 0.4em 0.15em 0.2em; border-radius: 4px; border-top: 4px solid; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-hard); line-height: 1; max-width: 100%; box-sizing: border-box; }
 .enc-held-name { min-width: 0; overflow-wrap: anywhere; }
 .enc-held-cost { flex: none; width: 1.35em; height: 1.35em; border-radius: 50%; display: grid; place-items: center; background: var(--cost); color: var(--on-cost); border: 1.5px solid var(--cost-ring); }
-.enc-wanted { display: inline-flex; --cut: var(--ink); position: absolute; left: 50%; top: 0; transform: translate(-50%, -74%); z-index: 3; padding: 0.18em 0.5em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
+.enc-wanted { display: inline-flex; --cut: var(--ink); position: absolute; left: 50%; top: 0; transform: translate(-50%, -88%); z-index: 3; padding: 0.18em 0.5em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
 .enc-phone-tab .enc-wanted { left: auto; right: 0; top: auto; bottom: 0; transform: none; padding: 1px 3px; border-radius: 3px 0 0 0; box-shadow: none; }
+/* Over the tab's picture where it has one, clear of the name. */
+.enc-phone-tab:has([data-tab-picture]) .enc-wanted { top: 0; bottom: auto; border-radius: 0 0 0 3px; }
 /* On a tab, whose line is measured for its symbols alone, a lit one is no wider than the rest. */
 .enc-phone-tab .sym-lit { padding: 0; border-radius: 1px; box-shadow: 0 0 0 1px var(--sym-lit); }
 /* Cuffed (Hand.tsx): the card you are about to play has the one after it by the wrist, and that one shows it goes to the case. */
@@ -193,6 +195,18 @@ button.enc-block { --tick: 1.05; }
 /* The chain two cards of a pair hang on (Hand.tsx): over the gap, outlined so that it reads on a card's foot and on the table. */
 .enc-pair-tie { display: grid; place-items: center; color: var(--paper); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink)) drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink)); }
 .enc-hand-card[data-pulls="now"] + .enc-hand-card, .enc-hand-card[data-pulls][data-up="true"] + .enc-hand-card { outline: 4px solid var(--spot); outline-offset: 2px; border-radius: var(--radius-card); }
+/* The card beside the one he holds out that it would have him spend (Hand.tsx \`Reach\`): it stands up lit, and lit it stays while it may go on the case. */
+.enc-hand-card[data-asked] { outline: 4px solid var(--spot); outline-offset: 2px; border-radius: var(--radius-card); translate: 0 -14px; }
+.enc-phone-tab[data-asked] { outline-offset: 0; border-radius: 6px; translate: 0 -5px; }
+.enc-reach { background: var(--spot); color: var(--on-spot); --cut: var(--spot); box-shadow: 0 0 0 2px var(--ink); pointer-events: none; }
+.enc-in-fist { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px; font-size: 26px; line-height: 1; }
+.enc-torn { display: inline-grid; place-items: center; min-width: 38px; height: 38px; box-sizing: border-box; border-radius: 19px; font-size: 19px; line-height: 1; background: var(--pip-on); color: var(--pip-ring); border: 3px solid var(--pip-ring); }
+.enc-over-him { position: absolute; z-index: var(--z-inspect); transform: translate(-50%, -50%); pointer-events: none; line-height: 1; color: var(--paper); -webkit-text-stroke: 0.13em var(--ink); paint-order: stroke fill; }
+.enc-over-him-n { display: inline-block; animation: enc-blow-grows calc(180ms * var(--pace)) cubic-bezier(0.2, 1.6, 0.4, 1); }
+.enc-over-him-more { position: absolute; left: 100%; top: 0; font-size: 0.5em; color: var(--spot); animation: enc-blow-more calc(700ms * var(--pace)) ease-out forwards; }
+@keyframes enc-blow-grows { from { transform: scale(1.7) rotate(-6deg); } }
+@keyframes enc-blow-more { 60% { opacity: 1; } to { opacity: 0; translate: 0 -0.9em; } }
+.enc-reduced .enc-tile[data-tears] [data-pip="on"], .enc-reduced .enc-over-him-n { animation: none; }
 .enc-ghost {
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 6px;
@@ -238,6 +252,10 @@ button.enc-block { --tick: 1.05; }
 /* A step that takes the card he has in hand: the spend's yellow round it, dashed as an empty slot is; twice round where the
    card would fill it or close the case; whole while the card lies there. */
 .enc-tile[data-lit="true"], .enc-optional[data-lit="true"] { outline: 3px dashed var(--ink); outline-offset: 1px; box-shadow: 0 0 0 5px var(--spot), 0 0 0 6.5px var(--ink); z-index: 1; }
+/* Symbols come off this step, one a press: they stand out of it, each ready to be pulled. */
+.enc-tile[data-tears] { outline: 3px solid var(--ink); outline-offset: 1px; box-shadow: 0 0 0 6px var(--spot), 0 0 0 8px var(--ink); z-index: 1; }
+.enc-tile[data-tears] [data-pip="on"] { animation: enc-loose calc(420ms * var(--pace)) ease-in-out infinite alternate; }
+@keyframes enc-loose { from { transform: rotate(-9deg) scale(1.12); } to { transform: rotate(9deg) scale(1.3); } }
 .enc-tile[data-strong="true"], .enc-optional[data-strong="true"] { box-shadow: 0 0 0 5px var(--spot), 0 0 0 7px var(--ink), 0 0 0 11px var(--spot), 0 0 0 12.5px var(--ink); }
 .enc-tile[data-hot="true"] { translate: 0 -4px; }
 .enc-tile[data-takes="true"], .enc-tile[data-hot="true"] { outline: none; box-shadow: 0 0 0 5px var(--spot), 0 6px 0 5px var(--ink); }
@@ -328,6 +346,7 @@ button.enc-block { --tick: 1.05; }
 .enc-box[data-box="next"] { border-style: dashed; }
 /* The spend slots (ui-v2 D19): a dashed outline with the spend glyph; a staged card is a small card in it. */
 button.enc-clip-slot { background: none; color: color-mix(in srgb, var(--slip-ink) 75%, transparent); border: var(--stroke) dashed color-mix(in srgb, var(--slip-ink) 62%, transparent); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
+.enc-clip-place { display: grid; place-items: center; box-sizing: border-box; pointer-events: none; color: color-mix(in srgb, var(--slip-ink) 62%, transparent); border: 1.5px dashed color-mix(in srgb, var(--slip-ink) 55%, transparent); border-radius: 3px; }
 button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background: var(--card); color: var(--on-card); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; transform: rotate(-2deg); }
 /* The slot a card lifted by its symbols goes into: a button to press. */
 /* The slot the card he has in hand would lie in, as the steps are marked. */

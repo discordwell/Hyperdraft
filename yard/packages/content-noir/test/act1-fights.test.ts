@@ -199,6 +199,16 @@ describe("Cuffed to the Witness", () => {
     expect(steps(alone)).toEqual([1, 0]);
   });
 
+  it("hold the spend limit where it is against a Switcheroo, which only loses you your energy, and keep nothing back for when they are off", () => {
+    const s = edit(at(CASE, ["switcheroo", "duck", "duck", "snoop", "duck"]), (c) => { progressSteps(enc(c).progress)[1]!.placed = 2; });
+    const hand = enc(s).piles.hand.map((h) => h.uid);
+    const lost = play(noir, s, hand[0]!);
+    expect([see(lost).energy, see(lost).spendLimit]).toEqual([0, 0]);
+    // The key's step filled, the cuffs come off: two spends, as ever.
+    const free = play(noir, edit(lost, (c) => { enc(c).player.energy = 3; }), hand[2]!);
+    expect(see(free).spendLimit).toBe(2);
+  });
+
   it("the cuffs come off with the key, and you pitch as you always do", () => {
     const s = edit(at(CASE, ["duck", "snoop", "duck", "duck", "duck"]), (c) => { progressSteps(enc(c).progress)[1]!.placed = 2; });
     const [duck, , next] = enc(s).piles.hand.map((h) => h.uid);

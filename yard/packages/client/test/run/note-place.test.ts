@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Box } from "../../src/run/hub/note-place.ts";
-import { coveredShare, faceOf, placeNote, tiltOf } from "../../src/run/hub/note-place.ts";
+import { NoteSizes, coveredShare, faceOf, placeNote, tiltOf } from "../../src/run/hub/note-place.ts";
 
 const cross = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const note = { w: 200, h: 30 };
@@ -117,5 +117,21 @@ describe("a coach's note", () => {
     const [top, foot] = [Math.min(at.from.y, at.to.y), Math.max(at.from.y, at.to.y)];
     const beside = top < shop.y + shop.h && foot > shop.y;
     if (beside) for (const x of [at.from.x, at.to.x]) expect(x < shop.x - 5 || x > shop.x + shop.w + 5, JSON.stringify(at)).toBe(true);
+  });
+
+  // Regression (2026-12-24, an act played by a finger): a long note with no room gave way to a short one, was then taken to be as small
+  // as that one, had room again, was drawn and had none, without end, and React took the whole page down.
+  it("keeps the size it was drawn at when another note stands there, so a note without room stays away", () => {
+    const bounds = { x: 0, y: 0, w: 300, h: 100 }, thing = { x: 0, y: 70, w: 300, h: 30 };
+    const sizes = new NoteSizes();
+    const drawnAs: Readonly<Record<string, { w: number; h: number }>> = { "the long one": { w: 232, h: 80 }, "short": { w: 60, h: 30 } };
+    /** What stands on the page after each pass, the long note asked for first. */
+    let stands: string | null = null;
+    const pass = () => {
+      if (stands !== null) sizes.drawn(stands, 844, drawnAs[stands]!);
+      stands = Object.keys(drawnAs).find((line) => placeNote(thing, sizes.of(line, 844) ?? { w: 100, h: 30 }, [], bounds) !== null) ?? null;
+      return stands;
+    };
+    expect([pass(), pass(), pass(), pass(), pass()]).toEqual(["the long one", "short", "short", "short", "short"]);
   });
 });

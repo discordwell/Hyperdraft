@@ -146,8 +146,8 @@ it("a held man's panel on a phone has room for his name beside its two buttons, 
 // the arrow of the next turn before it lay on the slip's words, "Drop >", at Dutch Albrecht's Funeral; on a phone, where
 // a head cost it as much as a chip, a row lay on it in many cases. The chips are drawn over it, so it goes over a head first.
 it("the odd rule's slip lies under no row of chips, a man's own, the room's or who comes in's, in any case that has a place for it", () => {
-  // Big Sal's row and his Goon's fill the strip, and the Mayor's four a phone's.
-  const nowhere = new Set(["desk big_sals_back_office", "phone the_mayors_special"]);
+  // Big Sal's row and his Goon's fill the strip.
+  const nowhere = new Set(["desk big_sals_back_office"]);
   const on = new Set<string>();
   for (const id of Object.keys(noir.content.cases)) {
     const { store, clock } = testStore();
@@ -163,8 +163,10 @@ it("the odd rule's slip lies under no row of chips, a man's own, the room's or w
       const [size, top] = form === "phone" ? [SLIP.phone, PAYS.tabs * u] : [SLIP.size * u, 1.6 * PAYS.bare * u];
       const ways = waysAt(m, noir.content, { plan, staged: false }, [{ x: band.x, y: band.y, w, h }]);
       const at = slipAt(m, ways, letters, size, { w, h }, top);
-      const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, size, at.beside ? SLIP.foot * size : top) };
-      if ([...rowsAt(m), ...ways].some((r) => overlaps(slip, r))) on.add(`${form} ${id}`);
+      const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, size, at.top) };
+      // Where the Mayor's four fill a phone's strip, the room's sign stands on the slip's blank head, its words under it.
+      const words = at.top > top ? { ...slip, y: slip.y + at.top, h: slip.h - at.top } : slip;
+      if (rowsAt(m).some((r) => overlaps(slip, r)) || ways.some((r) => overlaps(words, r))) on.add(`${form} ${id}`);
     }
   }
   expect([...on].filter((x) => !nowhere.has(x))).toEqual([]);

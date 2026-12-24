@@ -5,6 +5,7 @@
 import type { CaseFacts } from "../../../packages/wiki/src/cases.ts";
 import { caseFacts } from "../../../packages/wiki/src/cases.ts";
 import { bridgeCards, bruiserCards, fixerCards, grifterCards, legworkCards, neutralCards, noir, scholarCards } from "../../../packages/content-noir/src/index.ts";
+import type { CaseDef } from "../../../packages/core/src/index.ts";
 import { cardTextAt } from "../../../packages/core/src/index.ts";
 import type { SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
@@ -417,12 +418,19 @@ const asked = (s: string): string => s.replace(ON_HARD, "$1 of $3, $2 on Hard").
 const TOLD_THERE = ["Lot thirty-one", "Close the gate", "Stop the truck"];
 const DEALT = / of the symbol it is dealt as the fight opens/;
 
+/** What follows as the open steps fill: the next ones open, which for most of them is all they do. */
+function opensNext(b: CaseDef["beats"][number], next: CaseDef["beats"][number] | undefined): string {
+  if (next === undefined) return "";
+  const then = next.steps.length === 1 ? "the next step opens" : "the next steps open";
+  return b.steps.length === 1 ? ` Then ${then}.` : b.any === true ? ` With one of them full, ${then}.` : ` When ${b.steps.length === 2 ? "both" : "all"} are full, ${then}.`;
+}
+
 /** The steps of a case, a line for those that are open together, and what one of them does as it fills. */
 function stepLines({ def, steps }: CaseFacts): readonly string[] {
   const at = new Map(steps.map((s) => [s.key as string, s]));
+  const asking = (b: CaseDef["beats"][number]): string[] => b.steps.map((x) => at.get(x.key)!).map((s) => (s.text === s.name ? `“${s.name}”` : `“${s.name}” (${asked(s.text)})`));
   const lines = def.beats.flatMap((b, i) => {
-    const its = b.steps.map((s) => at.get(s.key)!);
-    const asks = its.map((s) => (s.text === s.name ? `“${s.name}”` : `“${s.name}” (${asked(s.text)})`));
+    const its = b.steps.map((s) => at.get(s.key)!), asks = asking(b);
     const head = def.beats.length === 1 ? "What there is to do" : i === 0 ? "First" : i === def.beats.length - 1 ? "Last" : "Then";
     const does = its.flatMap((s) => {
       const said = (fills: string | null): string => (fills === null || TOLD_THERE.includes(s.name) || /the next wave comes in\.$|nothing else happens\.$/.test(fills) ? "" : filled(fills));
@@ -430,9 +438,10 @@ function stepLines({ def, steps }: CaseFacts): readonly string[] {
       const when = /^Defeat /.test(s.name) ? `hen you beat ${s.name.slice("Defeat ".length)}` : `hen “${s.name}” is full`;
       return [...(does === "" ? [] : [`W${when}, ${does}`]), ...(onHard === "" || onHard === does ? [] : [`On Hard, w${when}, ${onHard}`])];
     });
-    return [`${head}: ${b.any === true ? `any one of ${listed(asks)}` : listed(asks)}.`, ...does];
+    return [`${head}: ${b.any === true ? `any one of ${listed(asks)}` : listed(asks)}.${opensNext(b, def.beats[i + 1])}`, ...does];
   });
-  return [...lines, ...(steps.some((s) => DEALT.test(s.text)) ? ["Which symbol each of them asks for is dealt as the fight begins."] : [])];
+  const more = (def.hardBeats ?? []).flatMap(asking), waits = [...def.beats, ...(def.hardBeats ?? [])].some((b) => b.nextTurn !== undefined);
+  return [...lines, ...(more.length === 0 ? [] : [`On Hard there is more to do after that: ${listed(more)}.`]), ...(waits ? ["On Hard a step opens only the turn after the one before it is full."] : []), ...(steps.some((s) => DEALT.test(s.text)) ? ["Which symbol each of them asks for is dealt as the fight begins."] : [])];
 }
 
 /** What the room itself does: each sentence with what it does, and no word of the turns it does nothing. */
@@ -505,14 +514,14 @@ const signs: readonly SignEntry[] = [
 ];
 
 /** The cards a run can offer: a special one is only ever given. */
-const TO_FIND = Object.values(content.cards).filter((c) => (c.rarity as string) !== "special").length;
+const TO_FIND = Object.values(content.cards).filter((c) => (c.rarity as string) !== "special" && content.notOffered?.includes(c.id) !== true).length;
 
 /** The thing whose picture says best what a word means. */
 const SHOWS: OwnEntries["shows"] = {
   wild: "c:see_through_him", drunk: "c:rotgut", miss: "c:ricochet", spend: "c:jimmy", rival: "c:beat_him_to_it", bleeding: "c:cheap_shot", block: "c:duck", both: "c:inside_job", paired:
   "c:pick_the_lock", step: "c:by_the_book", flee: "c:talk_him_down", "off-duty": "r:late_hours", grit: "c:knuckle_up", exposed: "c:rough_up", drink: "c:shot_of_rye", exhaust: "c:burn_the_letter",
   pocket: "c:ace_in_the_hole", draw: "c:snoop", energy: "c:coffee_royale", hesitate: "c:everybody_freeze", "dead-symbols": "r:hair_of_the_dog", shaken: "c:sweet_talk", scry: "c:canvass", hunch:
-  "c:deduce", "spend-limit": "c:fast_talk", "once-a-turn": "c:peephole", window: "c:stakeout", fill: "c:method", spent: "c:shoe_leather", lens: "r:monocle", boot: "r:steel_toes", key:
+  "c:deduce", "spend-limit": "c:fast_talk", "once-a-turn": "c:peephole", window: "c:follow_the_trail", fill: "c:method", spent: "c:shoe_leather", lens: "r:monocle", boot: "r:steel_toes", key:
   "r:dots_way_with_a_lock", book: "r:little_black_book", lips: "r:party_line", wave: "e:nightbird", junk: "e:ragpicker", advance: "e:runner", upgrade: "s:study", case: "s:case", elite: "s:hard",
   fence: "s:shop", rest: "s:rest", study: "s:study", boss: "s:boss",
 };
