@@ -55,6 +55,7 @@ import { flightOf, hurts, joltOf, liftsOf, volley, withOf } from "./blows.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, guards, inLine, slam, trickFor } from "./skin/plays.ts";
+import { LET_OFF_MS } from "./let-off.tsx";
 import { PACE } from "./pace.ts";
 import { comesBy, fallsFor, fleesBy, risesFor } from "./bodies.ts";
 import { TRAVELS, weightOf as sceneWeight } from "./table.tsx";
@@ -378,6 +379,20 @@ function outBy(e: Of<"defeated">, cue: EventCue, at: At): { readonly by?: OwnMov
   const own = at.level === "off" ? null : fleesBy(foeAt(at, FIG.foe(e.enemy)) ?? "");
   return own === null ? {} : { by: { ...own, dark: true } };
 }
+
+/** Whether the next thing her debts do after this event is to send another Bailiff in. */
+function nextOwedComes(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue), next = list.slice(i + 1).find((x) => !isBlock(x) && x.e === "mech" && x.by === DEBT);
+  return next !== undefined && !isBlock(next) && isMech(next, DEBT, DEBT_EV.bailiff);
+}
+
+/**
+ * A paid Bailiff walks off, and the next debt's waits until the gods' line has been read. Regression (2026-12-24, a
+ * stranger who owed two): he came in 0.8 s after the line began, his own words took its place as its last letter was
+ * sprayed, and her two debts were one with nothing seen to say it was paid.
+ */
+const paidIsRead = (uid: number, cue: EventCue): readonly Beat[] =>
+  paidOff(uid, placeOf(cue).list) && nextOwedComes(cue) ? [{ beat: "hold", ms: LET_OFF_MS, press: "ends" }] : [];
 
 /** What comes in as the room's next wave: a Handful is what crawls together out of Brother Many, so it gets up from the floor there, on the cue after its own. One that fell in this step and is back gets up where it lies. */
 function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
@@ -1006,8 +1021,9 @@ function debtBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case DEBT_EV.letGo: {
       // The gods' line stands until she acts (slice.tsx `toRead`), so the turn goes on under it once it has come; where
       // the page goes with the fight it is read here, his walk off (his `defeated`, next) being part of that.
-      const { list, i } = placeOf(cue), walks = at.level !== "off" && list.slice(i + 1).some((x) => !isBlock(x) && x.e === "defeated" && x.enemy === e.about?.foe);
-      return [!isWon(at) ? hold(PAID.after, at.level) : { beat: "hold", ms: HOLD.letGo - (walks ? PAID.ms : 0), press: "ends" }];
+      const { list, i } = placeOf(cue), walks = list.slice(i + 1).some((x) => !isBlock(x) && x.e === "defeated" && x.enemy === e.about?.foe);
+      if (isWon(at)) return [{ beat: "hold", ms: HOLD.letGo - (walks && at.level !== "off" ? PAID.ms : 0), press: "ends" }];
+      return [nextOwedComes(cue) && !walks ? { beat: "hold", ms: LET_OFF_MS, press: "ends" } : hold(PAID.after, at.level)];
     }
     default:
       // A Bailiff's coming in is his `arrived`; nothing else of the debt's is watched.
@@ -1098,7 +1114,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       // cue with no beat at all is placed with the one before it, and took his plate and him away as he began to fall.
       if (goesOver(e.enemy, cue)) return [{ beat: "hold", ms: 0 }];
       // Velvet taken by the Receiver goes down into her shadow, not off the stage as a foe that flees (LN620).
-      return [...(fellLast(e.enemy, cue, at) ? LIES_THERE : []), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at), ...outBy(e, cue, at) }, ...(e.how === "fled" ? trickStands(cue, at) : [])];
+      return [...(fellLast(e.enemy, cue, at) ? LIES_THERE : []), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at), ...outBy(e, cue, at) }, ...(e.how === "fled" ? [...trickStands(cue, at), ...paidIsRead(e.enemy as number, cue)] : [])];
     case "cardMoved":
       return cardBeats(e, cue, at);
     case "turnStarted":
