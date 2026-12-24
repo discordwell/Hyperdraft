@@ -350,6 +350,8 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, { readonly sou
     sand2: { sounds: [{ sound: "mark.sanded", rate: 0.72 }, { sound: "case.floor", rate: 0.55, after: 520 }], ms: 900 },
   },
 };
+/** A Crawler's meal (the shell's cinema/figure/crawl.ts), ms at Normal: how long, when its teeth close on it, and how far one's is behind the next one's. */
+const EATS = "eats", MEAL = { ms: 720, taken: 230, apart: 70 } as const;
 /** The place does something by itself: a boss's own move, else the floor under what came down; and Old No's hammer on his floor, for a sign to come up. */
 function movedBeats(e: Mech, at: At): readonly Beat[] {
   const thing = (e.about?.own as SpotMoved | undefined)?.thing;
@@ -357,6 +359,11 @@ function movedBeats(e: Mech, at: At): readonly Beat[] {
     // It strikes nobody, so it is a move of his own: an `attack` with no hit to land is only a step.
     const who = FIG.foe(e.about.foe as number);
     return [{ beat: "turn", who }, { beat: "pose", who, pose: STRIKES, as: "attack", ms: HAMMER }, { beat: "sound", sound: "case.floor", rate: 0.62, after: HAMMER * STRIKES_AT, dip: 6 }, hold(HAMMER * STRIKES_AT, at.level)];
+  }
+  // The Crawlers she left up eat of the steps, all at once: that is what they do in place of a bite at her.
+  if (thing === undefined && mechOf(at.before ?? null)?.line.spot.trick?.key === "a2-rubble") {
+    const up = (at.view.encounter?.enemies ?? []).filter((x) => x.hp > 0).map((x) => x.uid as number), eat = foesIn(at.before ?? at.obs).filter((x) => x.enemy === "crawler" && up.includes(x.uid as number));
+    if (eat.length > 0) return [...eat.map((x, i): Beat => ({ beat: "pose", who: FIG.foe(x.uid as number), pose: EATS, as: "idle", after: i * MEAL.apart, ms: MEAL.ms })), { beat: "sound", sound: "foe.bite", after: MEAL.taken }, { beat: "sound", ...PLACE, after: MEAL.taken }, hold(MEAL.ms, at.level)];
   }
   const own = BOSS_MOVES[mechOf(at.before ?? null)?.line.spot.trick?.key ?? ""]?.[thing ?? ""];
   if (own !== undefined) return [...own.sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(own.ms, at.level)];
