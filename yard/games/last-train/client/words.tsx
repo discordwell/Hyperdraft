@@ -7,7 +7,6 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { terms } from "../wiki/terms.ts";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import type { Miss, Step } from "./lesson.ts";
-import type { PaidByEnergy } from "./shape.tsx";
 
 /** What each kind of card means, by the kind's word as a face shows it: its kind tag's tooltip. */
 export const KINDS: Readonly<Record<string, string>> = {
@@ -78,15 +77,9 @@ export const burnsLine = (n: number): string => (n === 0 ? "" : `\nYour boiler b
 const GIVEN: Readonly<Record<string, (n: string) => string>> = { hit: (n) => `${n} damage`, guard: (n) => `${n} Block`, draw: (n) => (n === "1" ? "1 card next turn" : `${n} cards next turn`), energy: (n) => `${n} energy next turn`, heat: (n) => `${n} Heat` };
 const listed = (xs: readonly string[]): string => xs.join(" and ");
 
-/**
- * The signs a pull's notch has for what it adds, in words, and where it takes some away for the energy it spends, what that
- * energy was for (`paid`). Regression (a player's look, 2026-12-24): "Adds \u22122 damage" by a Coal Scuttle read as a mistake.
- */
-export function givesLine(gives: readonly { readonly glyph: string; readonly n: number; readonly sure: boolean }[], paid: readonly PaidByEnergy[] = []): string {
-  const names = [...new Set(paid.filter((p) => gives.some((g) => g.glyph === p.glyph && g.sure && g.n < 0)).map((p) => p.name))];
-  const why = names.length === 0 ? "" : `: ${listed(names)} ${names.length === 1 ? "does" : "do"} less with less energy left`;
-  return `Adds ${listed(gives.map((g) => GIVEN[g.glyph]!(g.n === 0 && g.sure ? "no" : `${g.sure ? "" : "at least "}${g.n < 0 ? `\u2212${-g.n}` : g.n}`)))}${why}.`;
-}
+/** The signs a pull's notch has for what it gives, in words. */
+export const givesLine = (gives: readonly { readonly glyph: string; readonly n: number; readonly sure: boolean }[]): string =>
+  `${listed(gives.map((g, i) => GIVEN[g.glyph]!(g.n === 0 && g.sure ? (i === 0 ? "No" : "no") : `${g.sure ? "" : i === 0 ? "At least " : "at least "}${g.n}`)))} in all.`;
 
 /** The signs on a notch for who falls by it, in words. */
 export const fellsLine = (fells: readonly string[]): string =>
