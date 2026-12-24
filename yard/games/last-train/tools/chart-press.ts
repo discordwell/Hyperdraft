@@ -61,9 +61,12 @@ for (const { hand, w, h } of HANDS.filter((x) => o.hands.split(",").includes(x.h
   const context = await browser.newContext({ viewport: { width: w, height: h }, ...(hand === "finger" ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
   const page = await context.newPage();
   page.on("pageerror", (e) => wrong.push(`${hand}: the page raised ${e.message}`));
-  await page.goto(`${o.url}?hooks=1`);
-  await page.waitForFunction(() => (window as unknown as { __yard?: ShellHooks }).__yard !== undefined);
-  await page.evaluate(() => (window as unknown as { __yard: ShellHooks }).__yard.ready());
+  const opened = async (): Promise<void> => {
+    await page.goto(`${o.url}?hooks=1`);
+    await page.waitForFunction(() => (window as unknown as { __yard?: ShellHooks }).__yard !== undefined);
+    await page.evaluate(() => (window as unknown as { __yard: ShellHooks }).__yard.ready());
+  };
+  await opened();
   /** Presses a stop as this hand does, twice in a row. */
   const twice = async (stop: string): Promise<void> => {
     if (hand === "keys") {
@@ -148,6 +151,8 @@ for (const { hand, w, h } of HANDS.filter((x) => o.hands.split(",").includes(x.h
   if (!words.some((x) => /foes|water|shop|unknown|wreck|pick-up/i.test(x))) wrong.push(`${hand}, ${w} by ${h}: a stop rested on said ${JSON.stringify(words)}`);
   // Regression (a player's look at a phone, 2026-12-24): a tap on the top of a fight opened the page of the Unknown beside
   // it, whose name was given a finger's room right over the fight.
+  // On a page opened again: the words of the stop held above lie over the chart until the next press.
+  await opened();
   if (hand !== "keys")
     for (const act of [1, 2, 3] as const)
       for (const seed of list(o.seeds))
