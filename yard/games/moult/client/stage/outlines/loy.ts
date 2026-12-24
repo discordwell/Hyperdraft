@@ -176,6 +176,24 @@ const fortyLegs = (pairs: number): Draw => (p) => {
   p.over(() => { p.limb(-10, 68, 6.4, -28, 60, 5, -42, 66, 4); gauntlet(p, -44, 67, -104); }, 1);
 };
 
+/** The Upholsterer's: her wings and her short banded hind body behind him, her fur for a collar, her shears over his brow, and the leaf on his arm for a shield. */
+const upholsterer: Draw = (p) => {
+  p.mass(8, 82, 28, 108, 66, 116, 86, 104, 72, 90, 40, 78, 14, 74);
+  p.gap(() => { p.whip(14, 82, 0.9, 42, 97, 1, 76, 105, 0.7); p.whip(34, 90, 0.8, 48, 85, 0.8, 70, 91, 0.7); });
+  p.over(() => p.mass(10, 60, 24, 70, 46, 64, 60, 46, 60, 26, 48, 14, 36, 16, 24, 28, 12, 44), 1);
+  p.gap(() => { p.whip(24, 67, 1.6, 28, 48, 1.8, 22, 34, 1.6); p.whip(37, 67, 1.6, 42, 44, 1.8, 32, 21, 1.6); p.whip(49, 60, 1.6, 53, 38, 1.8, 44, 15, 1.6); });
+  legs(p, 0, 42, 1.1);
+  p.mass(-13, 72, -16, 60, -12, 48, -9, 38, 9, 38, 13, 52, 13, 66, 6, 77, -5, 79);
+  p.over(() => { for (const [x, y, u, v] of [[-17, 72, -24, 64], [-12, 68, -16, 58], [-5, 66, -6, 56], [3, 66, 5, 56], [10, 69, 16, 60]] as const) p.plate(x - 5, y + 6, u, v, x + 5, y + 4); p.mass(-20, 75, -14, 81, 0, 83, 14, 79, 17, 71, 4, 66, -12, 67); }, 1);
+  p.over(() => { p.limb(-3, 77, 6, -8, 84, 6); face(p, -11, 89, 7.4, 6); }, 1);
+  p.over(() => { p.mass(-22, 96, -23, 104, -14, 111, 2, 109, 8, 100, 4, 93, -8, 98); p.plate(-20, 100, -34, 98, -42, 89, -31, 92, -20, 94); p.whip(-17, 107, 2.2, -28, 120, 1.9, -46, 114, 1.4); p.whip(-7, 110, 2.2, -14, 124, 1.9, -31, 124, 1.4); }, 1);
+  p.over(() => p.put(-34, 46, 1, () => {
+    p.round(0, 0, 16, 26);
+    p.gap(() => { p.whip(0, -23, 1, 1, 0, 1.5, 0, 23, 1); for (const y of [-14, -4, 6, 15]) { p.whip(0, y, 1.1, 7, y + 4, 0.9, 12, y + 9, 0.6); p.whip(0, y, 1.1, -7, y + 4, 0.9, -12, y + 9, 0.6); } });
+  }, 10));
+  p.over(() => { p.limb(-10, 70, 6.4, -20, 60, 5.4, -30, 62, 4.4); gauntlet(p, -31, 63, -96); }, 1);
+};
+
 /** Hers, as it was eleven years ago: the same plates, the crusher, a whole left claw; and a thin neck out of the collar. */
 const her = (p: Pen, open: boolean): void => {
   for (const [x, u] of [[9, 26], [-7, -20]] as const) {
@@ -230,5 +248,5 @@ const sitting: Draw = (p) => {
 
 export const LOY: Readonly<Record<string, Draw>> = {
   "loy-king": king, "loy-king/lifts": (p) => inKing(p, true), "loy-number-nine": numberNine, "loy-number-nine/shut": doorShut, "loy-robber": robber, "loy-victualler": (p) => p.put(0, 0, 0.92, () => victualler(p)), "loy-stag": (p) => p.put(0, 0, 0.96, () => stag(p)),
-  "loy-wallfish": wallfish, "loy-hornet": (p) => p.put(0, 0, 0.94, () => hornet(p)), "loy-dor": (p) => p.put(0, 0, 0.96, () => dor(p)), "loy-forty-legs": fortyLegs(15), ...Object.fromEntries(Array.from({ length: 15 }, (_, n) => [`loy-forty-legs/${n}`, fortyLegs(n)])), "loy-her": inHers, "loy-cast": inCast, "loy-open": running, loy: (p) => p.put(0, 0, 0.57, () => sitting(p)),
+  "loy-wallfish": wallfish, "loy-hornet": (p) => p.put(0, 0, 0.94, () => hornet(p)), "loy-dor": (p) => p.put(0, 0, 0.96, () => dor(p)), "loy-forty-legs": fortyLegs(15), "loy-upholsterer": upholsterer, ...Object.fromEntries(Array.from({ length: 15 }, (_, n) => [`loy-forty-legs/${n}`, fortyLegs(n)])), "loy-her": inHers, "loy-cast": inCast, "loy-open": running, loy: (p) => p.put(0, 0, 0.57, () => sitting(p)),
 };

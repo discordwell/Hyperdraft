@@ -228,6 +228,12 @@ export const beasts3: EnemyDef[] = [
     lunge: move("lunge", "Runs at you", "hook", strikes(5)),
     rules: [{ is: "wears", stops: true }, { is: "pairs", n: 15, none: "sheds" }, { is: "strikesFirst" }], grows: { runs: 1 },
   }),
+  beast("loy_upholsterer", "Loy in the Upholsterer", {
+    acts, hp: 285, role: "boss",
+    moves: [move("cuts", "Cuts a piece", "knife", strikes(16, 3), does("names", 18)), move("folds", "Folds it round you", "hook", strikes(13, 4), does("names", 5))],
+    lunge: move("lunge", "Pins you", "bite", strikes(10, 5), does("names", 12)),
+    rules: [{ is: "wears" }, { is: "measures", who: "Loy" }, { is: "strikesFirst" }], grows: { cuts: 3, folds: 2 },
+  }),
   beast("loy_her", "Loy in your old shell", {
     acts, hp: 370, role: "boss",
     moves: [

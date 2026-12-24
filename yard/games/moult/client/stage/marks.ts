@@ -30,6 +30,8 @@ const RULES: GlyphSet = {
   bodies: { svg: cut("M12 2.4C15.2 2.4 17 4.4 17 6.8S15.2 11.2 12 11.2S7 9.2 7 6.8S8.8 2.4 12 2.4ZM6.4 12.8C9.4 12.8 11.2 14.8 11.2 17.2S9.4 21.6 6.4 21.6S1.6 19.6 1.6 17.2S3.4 12.8 6.4 12.8ZM17.6 12.8C20.6 12.8 22.4 14.8 22.4 17.2S20.6 21.6 17.6 21.6S12.8 19.6 12.8 17.2S14.6 12.8 17.6 12.8Z"), title: "Carries its dead" },
   // A belly on the boil.
   heats: { svg: cut("M3 13H21C21 18.4 17.4 22 12 22S3 18.4 3 13Z") + line("M7 11C5.2 8.6 8.8 6.6 7 3M12 11C10.2 8.6 13.8 5.6 12 2M17 11C15.2 8.6 18.8 6.6 17 3"), title: "Boils" },
+  // A piece of leaf, cut to its size.
+  measures: { svg: cut("M12 1.4C17.6 3 21 7.4 21 12.4S17.6 21.6 12 22.8C6.4 21.6 3 17.4 3 12.4S6.4 3 12 1.4Z") + `<path d="M12 4.6V20M12 10.4L16.6 7M12 10.4L7.4 7M12 15.6L17.2 12M12 15.6L6.8 12" fill="none" stroke="#fff" stroke-width="1.6"/>`, title: "Shell she wants" },
   // Four rings of a long body, and the legs of each.
   pairs: { svg: cut([4, 9.4, 14.8, 20.2].map((x) => round(x, 12, 3.2)).join("")) + line([4, 9.4, 14.8, 20.2].map((x) => `M${x} 9.6L${x - 2} 6L${x - 0.4} 1.4M${x} 14.4L${x - 2} 18L${x - 0.4} 22.6`).join(""), 1.8), title: "Its legs" },
   // A great ball with straw in it.
@@ -225,7 +227,7 @@ const WAITS: GlyphSet = {
 
 /** The same thing done or standing, by another name: the state is its rule's own number. */
 const SAME: Readonly<Record<string, string>> = {
-  bodiesLeft: "bodies", ballTo: "ball", pairsLeft: "pairs", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst", primed: "lit", atFirst: "hair", worst: "heads",
+  bodiesLeft: "bodies", ballTo: "ball", pairsLeft: "pairs", named: "measures", grave: "buries", ways: "either", on: "stays", headless: "walks", eggs: "broods", count: "knocks", took: "robs", red: "cooks", loaded: "loads", next: "wNext", again: "wTwice", keeps: "strikesFirst", primed: "lit", atFirst: "hair", worst: "heads",
 };
 const ALL: GlyphSet = { ...RULES, ...STATES, ...WAITS };
 /** Each mark there is, once (tools/outlines.mjs --marks). */

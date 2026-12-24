@@ -83,6 +83,7 @@ const MOVES: GlyphSet = {
   buries: TRAIT_MARKS["buries"]!,
   rolls: { svg: TRAIT_MARKS["ball"]!.svg, title: "Rolls the ball back" },
   regrows: { svg: TRAIT_MARKS["pairs"]!.svg, title: "Legs grow back" },
+  names: { svg: TRAIT_MARKS["measures"]!.svg, title: "Names an amount of Shell" },
   feelers: { svg: `${line("M9.6 15C8.8 8.6 6.4 4.4 1.4 2.4M14.4 15C15.2 8.6 17.6 4.4 22.6 2.4", 2.2)}${cut("M12 11.6C16 11.6 18.4 14.2 18.4 17.6V22.4H5.6V17.6C5.6 14.2 8 11.6 12 11.6Z")}`, title: "Cleans its feelers" },
   watches: { svg: `${cut("M6.6 2.2A4.6 4.6 0 1 1 6.59 2.2ZM17.4 2.2A4.6 4.6 0 1 1 17.39 2.2ZM6.6 5.2A1.6 1.6 0 1 0 6.61 5.2ZM17.4 5.2A1.6 1.6 0 1 0 17.41 5.2Z")}${line("M6.6 11V15.4L10 21.8M17.4 11V15.4L14 21.8", 2.4)}`, title: "Watches" },
   back: { svg: `${line("M4 9.4C4.6 5.6 7.8 3 12 3S19.4 5.6 20 9.4", 1.8)}${cut("M2.9 11.8C9 10.2 15 10.2 21.1 11.8L20.5 15.4C15 13.8 9 13.8 3.5 15.4ZM4 17.2C9 15.6 15 15.6 20 17.2C18.6 20 15.6 21.8 12 22.8C8.4 21.8 5.4 20 4 17.2Z")}`, title: "The back half" },
