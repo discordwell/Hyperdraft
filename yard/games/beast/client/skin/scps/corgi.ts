@@ -144,12 +144,12 @@ const BOWS = legged(trunk([31, 42, 0], [13, 35, 0], [-10, 21, 0], [-22, 27, 0]),
 /** One paw forward; one paw lifted. */
 const STANDS_ON = legged(trunk(REST.hip, REST.loin, [-15, 37.6, 0], [-28.6, 48, 0]), { aN: [-22, 0, 13], aF: [-37, 0, -12], hN: [32, 0, 13], hF: [22, 0, -13] });
 const STANDS_UP = legged(trunk([33, 33.6, 0], [12, 35.4, 0], [-13, 39, 0], [-25, 50, 0]), { aN: [-34, 8, 13, -.2], aF: [-24, 0, -11], hN: [29, 0, 14], hF: [27, 0, -13] });
-/** What each of the three makes of it: how it stands and crouches, how far round it is, and what its head does meanwhile. */
-type Way = { readonly stands: Stand<P>; readonly crouches: Stand<P>; readonly yaw: number; readonly crouched: Head; readonly bowed: Head; readonly looks: Head };
+/** What each of the three makes of it: how it stands and crouches, how far round it is, what its head does meanwhile, and how far over it has rolled asleep: on its back, or on its side with its legs to the lens. */
+type Way = { readonly rolls: number; readonly stands: Stand<P>; readonly crouches: Stand<P>; readonly yaw: number; readonly crouched: Head; readonly bowed: Head; readonly looks: Head };
 const WAYS: readonly Way[] = [
-  { stands: STANDS, crouches: CROUCHES_LOW, yaw: .1, crouched: { nods: .02, turns: .34 }, bowed: { nods: .22, turns: -.1 }, looks: { nods: .02, turns: -1.02 } },
-  { stands: STANDS_ON, crouches: CROUCHES, yaw: -.2, crouched: { nods: .16, turns: .5, tilts: .34 }, bowed: { nods: .34, turns: .3, tilts: -.2 }, looks: { nods: .08, turns: -1.2, tilts: .2 } },
-  { stands: STANDS_UP, crouches: CROUCHES_PAW, yaw: .24, crouched: { nods: .34, turns: -.12, ears: .3 }, bowed: { nods: .42, turns: -.24, tilts: .24 }, looks: { nods: .22, turns: -1.3, tilts: -.16 } },
+  { rolls: .94, stands: STANDS, crouches: CROUCHES_LOW, yaw: .1, crouched: { nods: .02, turns: .34 }, bowed: { nods: .22, turns: -.1 }, looks: { nods: .02, turns: -1.02 } },
+  { rolls: -.6, stands: STANDS_ON, crouches: CROUCHES, yaw: -.2, crouched: { nods: .16, turns: .5, tilts: .34 }, bowed: { nods: .34, turns: .3, tilts: -.2 }, looks: { nods: .08, turns: -1.2, tilts: .2 } },
+  { rolls: 1.12, stands: STANDS_UP, crouches: CROUCHES_PAW, yaw: .24, crouched: { nods: .34, turns: -.12, ears: .3 }, bowed: { nods: .42, turns: -.24, tilts: .24 }, looks: { nods: .22, turns: -1.3, tilts: -.16 } },
 ];
 /** Sat, straight up, very proud. */
 const SITS = legged(trunk([22, 17, 0], [10, 29, 0], [-6, 46, 0], [-12, 60, 0]), { aN: [-20, 0, 12], aF: [-18, 0, -12], hN: [4, 0, 19], hF: [6, 0, -19] });
@@ -244,7 +244,7 @@ export const corgi: Build = kit => {
   skull.add(snout);
   const looks = kit.joint(skull, EYE[0] + .3, EYE[1], 0), asleep = kit.joint(skull, EYE[0] + .3, EYE[1], 0);
   const lids = sides.map(s => {
-    const eye = kit.joint(looks, 0, 0, s * 5.5), closed = kit.joint(asleep, 0, 0, s * 5.5), hue = coat([0x9c5426, 0x5d3a1f, 0x17130f][who]!, -.6, .03);
+    const eye = kit.joint(looks, 0, 0, s * 5.5), closed = kit.joint(asleep, 0, 0, s * 5.5), hue = coat([0x9c5426, 0x5d3a1f, 0x1d1712][who]!, -.8, .02, -1);
     eye.scale.setScalar(.9); closed.scale.setScalar(.9);
     closed.rotation.y = s > 0 ? -1.02 : 1.02 - PI; closed.ball(hue, 0, 0, 0, 2.5, 2.2, 2.3); kit.line(closed, rim, [0, -.5, 2.3], 3.6, .22);
     eye.rotation.y = s > 0 ? -1.02 : 1.02 - PI;
@@ -301,7 +301,7 @@ export const corgi: Build = kit => {
     to(moved(SITS, { nape: [0, .4 * breath, 0] }), { nods: -.02, turns: .8, tilts: .42, jaw: 0, ears: 0 }, -.2, down);
     const run = gallops(phase);
     to(run, { nods: .08 - .06 * cos(phase), turns: 0, jaw: gape(.34), ears: .55 }, .5, runs);
-    to(TURNED(t), { nods: -.12, turns: .3, tilts: 0, jaw: .24, ears: 1.15 }, .1, sleeps);
+    to(TURNED(t * (1 + .2 * who)), way.rolls < 0 ? { nods: -.3, turns: -.1, tilts: 0, jaw: .1, ears: .5 } : { nods: -.12 + .2 * (who - 1) * .5, turns: who === 2 ? -.3 : .3, tilts: 0, jaw: .24, ears: 1.15 }, .1 + .5 * who, sleeps);
     // Struck, it sneezes.
     to(moved(CROUCHES, { withers: [2, -9, 0], nape: [-3, -15, 0], shN: [0, -6, 0], shF: [0, -6, 0] }), { nods: -.5, turns: .1, tilts: .2 * sin(time * 30), jaw: gape(.26), ears: .9 }, .2, hit * (1 - sleeps));
     if (lens > 0) to(STANDS, { nods: .02, turns: .75, tilts: .34 * sin(t * .9), jaw: jawsAt, ears: 0 }, 1, lens * (1 - ready) * (1 - blow) * (1 - penned) * (1 - shoves));
@@ -314,8 +314,8 @@ export const corgi: Build = kit => {
     const yaw = (TURN + way.yaw * (1 - blow) * (1 - max(runs, rounds, shoves)) + 2.1 * second * (1 - blow) + (blowN === 2 ? (2.1 + .5 * sin(blow * PI * 2.4)) * blow : 0) - .2 * (blowN === 3 ? blow : 0)) * (1 - lens * .4) + rounds * 6 * PI * penned + max(out, fetches * backs) * (PI - 1.1);
     bones.steady(yaw * (1 - sleeps) + .3 * sleeps, .1);
     // On its back.
-    if (sleeps > 0) stage.quaternion.multiply(ROLL.setFromAxisAngle(ALONG, PI * .94 * sleeps));
-    stage.position.set(0, 54 * sleeps + leapt + runs * 3 * abs(sin(phase)), 0);
+    if (sleeps > 0) stage.quaternion.multiply(ROLL.setFromAxisAngle(ALONG, PI * way.rolls * sleeps));
+    stage.position.set(0, (way.rolls < 0 ? 30 : 54) * sleeps + leapt + runs * 3 * abs(sin(phase)), 0);
     const panting = quiet * (1 - sleeps) * (1 - shoves) * (1 - down);
     lick.scale.set(1 + .14 * pants * panting, 1, 1); lick.visible = tree === null || !tree.visible; drip.visible = sleeps < .5; drip.rotation.z = -.3 - .16 * pants * panting + .5 * runs; drip.scale.y = mix(.18, 1, max(panting * smooth(quiet, .5, 1), runs, ready, blow, sleeps)) * (penned > .5 ? .5 : 1);
     const blink = max(0, sin(t * 1.24 + who)) ** 90, shuts = min(1, max(blink, 1.3 * hit, sleeps, .55 * penned * (1 - wonders), shoves * .7) - .5 * max(0, mood.eyes - 1));
