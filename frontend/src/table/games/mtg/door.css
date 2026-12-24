@@ -41,3 +41,4 @@
   .t-table[data-game=mtg] .t-seat-face { width: 118px; margin-right: -4px; } .t-table[data-game=mtg] .t-seat-now { gap: 6px; } .t-table[data-game=mtg] .t-seat-words { flex: 1; padding: 12px 10px 15px; }
   .t-table[data-game=mtg] .t-seat-words small { font-size: 14px; line-height: 1; } .t-table[data-game=mtg] .t-seat-words strong { font-size: 23px; } .t-table[data-game=mtg] .t-seat-words p { margin-top: 2px; font-size: 16px; line-height: 1.08; }
 }
+@media (min-width: 701px) and (min-height: 881px) { .t-table[data-game=mtg] .t-door { padding-bottom: 22px; } } /* nothing to scroll at 1728 by 934 */
