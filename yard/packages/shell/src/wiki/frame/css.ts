@@ -429,7 +429,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-wrong { display: flex; align-items: center; gap: 18px; }
 .wk-wrong .wk-pic { border-radius: 6px; }
 .wk-wrong b { font-size: 23px; line-height: 1.05; }
-.wk-wrong.wk-asked-for b, .wk-root .wk-aboutc.wk-asked-for h3 { color: var(--w-hot); }
+:is(.wk-wrong, .wk-aboutc).wk-asked-for { border-radius: 4px; box-shadow: 0 0 0 9px var(--w-leaf), 0 0 0 12px var(--w-hot); }
 .wk-wrong p { margin: 4px 0 0; font-size: 17px; line-height: 1.35; }
 .wk-planned { position: absolute; inset: 0 0 0 ${D.gut - 6}px; }
 .wk-planned iframe { display: block; width: 100%; height: 100%; border: 0; }
