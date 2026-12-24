@@ -299,6 +299,11 @@ const voices: Record<string, Voice> = {
     for (const [at, f, amp] of [[0, 220, 0.7], [0.13, 330, 1]]) struck(s, { at, f, ring: 0.55, peak: amp, modes: [1, 2, 3.01, 4.1], dull: 1.4 });
     thud(s, 0.13, 125, 0.16, 0.7);
   }, 1),
+  full: v(1300, -3, (s) => s.hall(0.6, 1300, -10, () => { // and with it the box is full: the same, lower and larger
+    for (const [at, f, amp] of [[0, 110, 1], [0, 165, 0.7], [0.09, 440, 0.6]]) struck(s, { at, f, ring: 1.1, peak: amp, modes: [1, 2, 3.01, 4.1], dull: 1.2 });
+    thud(s, 0, 92, 0.3, 1.1);
+    knock(s, 0, 1700, 0.8, 0.014);
+  }), 1),
   lid: v(1000, 0, (s) => s.hall(0.9, 1300, -11, () => { // the lid of the box meets it, and its two hasps
     thud(s, 0, 84, 0.34, 1.2);
     slap(s, 0, 150, 1.1);
