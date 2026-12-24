@@ -1728,6 +1728,10 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   onCameraLoose: { glyph: "onCamera" },
   guest: { glyph: "guest", bare: true },
   scareByGuests: { glyph: "scare", per: "guest" },
+  // Tug of War and Switcheroo (2026-12-24): what the loose push with stands as bars, and one runs in for another.
+  tug: { glyph: "bars", per: "push", as: "share" },
+  swap: { glyph: "runs", bare: true },
+  swapNear: { glyph: "runs", bare: true },
   // Turn It Up: each card he plays after it is so much louder. Counted by the card, so it is not read as its own Loud beside it.
   loudUp: { glyph: "loud", per: "played" },
 };
