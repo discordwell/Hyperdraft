@@ -38,9 +38,10 @@ const SAY = {
 const Cross = (props: { readonly size: number }) => <span aria-hidden="true" data-cross="" className="display" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: props.size, lineHeight: 1 }}>✕</span>;
 
 export function RunCorner({ box, model, send }: ViewProps<Shape>) {
-  const { shell } = useSnap();
+  const store = useStore(), { shell } = useSnap();
   const o = pageObs(model);
-  if (o === null) return null;
+  // The lesson's hunts are of no run: they have no signs, and M and D open nothing.
+  if (o === null || store.lesson() !== null) return null;
   const frozen = typeof document !== "undefined" && document.documentElement.dataset["frozen"] !== undefined;
   const map = o.run.map !== undefined, here = route(model).view === "run";
   const at = cornerAt(box.form, map), { each, wide, foot } = cornerRoom(box.form === "phone"), k = each / 52;
