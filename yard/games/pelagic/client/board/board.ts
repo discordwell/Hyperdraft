@@ -7,7 +7,7 @@
 import type { EnemyView, IntentView } from "../../../../packages/core/src/index.ts";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
-import type { ActView, BlindView, EatView, GuestView, HunterView, PlateNumbers, RiseView } from "../../mechanics/fall/observe.ts";
+import type { ActView, BlindView, EatView, GuestView, HunterView, LentView, PlateNumbers, RiseView } from "../../mechanics/fall/observe.ts";
 import { foeOf } from "../../mechanics/fall/data.ts";
 import { plateOf } from "../../mechanics/fall/observe.ts";
 import type { BlockWhy, Told, Who } from "../../mechanics/types.ts";
@@ -34,6 +34,9 @@ import { leavesBy, ownOf, rests, tailOf } from "./own.ts";
  * it sinks in its host's place, or it swims off one that sinks or leaves.
  */
 export type Rider = { readonly id: number; readonly fig: FigureId; readonly name: string; readonly art: string; readonly view: GuestView; readonly pale: boolean; readonly goes: "sinks" | "off" | null };
+
+/** A guest on another's back that serves this one too (Manta). `comes`: with the card in the hand let go. */
+export type Lent = LentView & { readonly comes: boolean };
 
 /** The Sting on a creature: what it loses to it when it next takes it, by the plan and with the key in the hand; `sinks`: that is its end. */
 export type Stings = { readonly n: number; readonly sinks: boolean };
@@ -96,6 +99,7 @@ export type Fish = {
   readonly pulled: StrikeRef | null;
   /** Its guests, in the order they came aboard. */
   readonly riders: readonly Rider[];
+  readonly lent: readonly Lent[];
   readonly stings: Stings | null;
   /** It sinks as her next turn starts: the hunter's ring leaves no place for it. */
   readonly crowded: boolean;
@@ -311,6 +315,12 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     const here = new Set(fall.followers.flatMap((x) => [x.id, ...x.guests.map((g) => g.id)]));
     return [...f.guests.map((g) => rider(g, false)), ...then.filter((g) => !here.has(g.id)).map((g) => rider(g, true))];
   };
+  /** Who serves it from another's back, and who would with the key in the hand let go: one that rides already and serves all of hers from then on (the Manta's own card held) comes to it as well. */
+  const lentTo = (f: FollowerView): readonly Lent[] => {
+    const now = new Set(f.lent.map((x) => x.id));
+    const then = key?.fall.followers.find((x) => x.id === f.id)?.lent ?? [];
+    return [...f.lent.map((x) => ({ ...x, comes: false })), ...then.filter((x) => !now.has(x.id)).map((x) => ({ ...x, comes: true }))];
+  };
   /** What a foe's Sting takes from it: as the hunt's turn starts, by the engine's run of it, or, where it does not come to that, what stands on it. */
   const stingOf = (uid: number, now: number, sinks: boolean): Stings | null => {
     if (stand !== null && now !== (mech.fall.kin.find((k) => k.uid === uid)?.stung ?? mech.fall.hunter?.stung)) return now > 0 ? { n: now, sinks: false } : null;
@@ -389,6 +399,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       doubt: a?.doubt === true && !over,
       pulled: pulled.get(f.id) ?? null,
       riders: ridersOf(f),
+      lent: lentTo(f),
       stings: stings(f, a?.dies ?? null),
       crowded: out?.ring?.sinks.includes(f.id) === true,
     };

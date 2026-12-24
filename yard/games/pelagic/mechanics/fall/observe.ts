@@ -17,7 +17,7 @@ import type { ShownStrike } from "./block.ts";
 import { FIRST, LANDED, kinBlocks, shownStrikes, strikesOn, turnText } from "./block.ts";
 import { bodyOf } from "./parts.ts";
 import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost, wordsOf } from "./data.ts";
-import { canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, powerOf, ready, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
+import { canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, ownStatic, powerOf, ready, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { OwnView } from "./own.ts";
 import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds, ownParts, ownShown, swordOf, underInk } from "./own.ts";
@@ -94,14 +94,22 @@ type Creature = {
 /** A guest aboard: its own body, which is in its host's numbers. */
 export type GuestView = Creature & { readonly body: Body };
 
-/** A guest on another's back that does for this one what it does for its host (Manta): its number, its card, and that card's words. */
-export type LentView = { readonly id: number; readonly kind: string; readonly tier: number; readonly name: string; readonly text: string };
+/** What a guest does for the one it serves, of one kind each: `wake`: it can strike and still guard. */
+export type Gift = { readonly does: "wake" | "gulp" | "draws" | "stings" | "saves" | "fry"; readonly n: number };
+/** A guest on another's back that does for this one what it does for its host (Manta): its number, its card, that card's words, and what of them this one has the use of. */
+export type LentView = { readonly id: number; readonly kind: string; readonly tier: number; readonly name: string; readonly text: string; readonly gives: readonly Gift[] };
+const GIFTS: readonly (readonly [RegExp, Gift["does"]])[] = [[/^static host_wake:/, "wake"], [/^static host_gulp:/, "gulp"], [/^hurts host\b/, "draws"], [/^struck host\b/, "stings"], [/^static ward:/, "saves"], [/^strikes host: fry/, "fry"]];
 /** The guests that serve this one from another's back, but for those whose work is done as they join, or that it has no use for: what never eats gulps nothing, and nobody sinks for a body with no card. */
 function lentOf(es: EncSim, s: FallState, f: Follower): readonly LentView[] {
-  const does = (line: string): boolean => (/^static ward:/.test(line) ? f.card !== null : /^static host_gulp:/.test(line) ? !eatsNothing(es, s, f) : /^(?:static host_|\w+ host\b)/.test(line));
+  const used = (does: Gift["does"]): boolean => (does === "saves" ? f.card !== null : does === "gulp" ? !eatsNothing(es, s, f) : true);
   return lentTo(es, s, f).flatMap((g) => {
     const face = wordsNow(es, g).face;
-    return face === null || !face.rule.some(does) ? [] : [{ id: g.id, kind: g.key, tier: g.tier, name: creatureName(es.game, g.key, g.tier), text: face.text }];
+    const gives = (face?.rule ?? []).flatMap((line): Gift[] => {
+      const does = GIFTS.find(([at]) => at.test(line))?.[1];
+      if (does === undefined || !used(does)) return [];
+      return [{ does, n: does === "gulp" ? ownStatic(es, s, g, "host_gulp") : Number(/\((?:it,)?(?:max\()?(\d+)/.exec(line)?.[1] ?? 1) }];
+    });
+    return gives.length === 0 ? [] : [{ id: g.id, kind: g.key, tier: g.tier, name: creatureName(es.game, g.key, g.tier), text: face!.text, gives }];
   });
 }
 
