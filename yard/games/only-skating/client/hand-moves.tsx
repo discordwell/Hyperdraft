@@ -50,12 +50,18 @@ export function stands(props: { readonly lies: Pick<HandLies, "row" | "at" | "wa
   };
 }
 
-/** The hand's card in the air: under the pointer, or on its way home, let go where nothing took it. */
-export function inTheAir(): number | null {
+/** What was taken up from here and is in the air: under the pointer, or on its way home, let go where nothing took it. */
+function airFrom(zone: string): number | null {
   const d = drags.get();
-  if (d !== null) return d.from === ZONE.hand ? d.uid : null;
+  if (d !== null) return d.from === zone ? d.uid : null;
   const back = drags.getBack();
-  return back !== null && back.from === ZONE.hand && back.home !== null ? back.uid : null;
+  return back !== null && back.from === zone && back.home !== null ? back.uid : null;
+}
+/** Her line is. */
+export const lineInTheAir = (): boolean => airFrom(ZONE.line) !== null;
+/** The hand's card that is. */
+export function inTheAir(): number | null {
+  return airFrom(ZONE.hand);
 }
 
 /** A card as it is carried (ui/DragLayer.tsx `draw`): drawn as it stands in the hand and scaled, and leaning into its speed, upright soon after it stops. */
@@ -94,10 +100,10 @@ const LEANS = 7;
 const SETTLES_MS = 40;
 const LAYER_TILT = 3;
 
-/** Her own light, a third stronger while a card is held that is for nobody of theirs: it is she who takes it. */
+/** Her own light, a third stronger while a card is held that is for nobody of theirs: it is she who takes it. It is there in the frame the card is lifted in, and gone in the one it is let go in (takes.tsx). */
 export function HerLight(props: { readonly on: boolean; readonly hero: { readonly feet: Point; readonly height: number } }) {
   const { feet, height: h } = props.hero;
-  return <div aria-hidden="true" data-her-light={props.on} style={{ position: "absolute", left: feet.x - h * 0.8, top: feet.y - h * 1.2, width: h * 1.6, height: h * 1.5, borderRadius: "50%", background: "radial-gradient(closest-side, rgb(190 235 255 / .34), rgb(150 215 255 / .16) 55%, transparent)", mixBlendMode: "screen", opacity: props.on ? 1 : 0, transition: "opacity var(--short) ease-out", pointerEvents: "none" }} />;
+  return <div aria-hidden="true" data-her-light={props.on} style={{ position: "absolute", left: feet.x - h * 0.8, top: feet.y - h * 1.2, width: h * 1.6, height: h * 1.5, borderRadius: "50%", background: "radial-gradient(closest-side, rgb(190 235 255 / .34), rgb(150 215 255 / .16) 55%, transparent)", mixBlendMode: "screen", opacity: props.on ? 1 : 0, pointerEvents: "none" }} />;
 }
 
 /** Whether her cards still say how one is played: in a run's first fight, till she has played one. */

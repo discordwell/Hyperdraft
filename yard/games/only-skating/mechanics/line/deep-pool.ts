@@ -44,8 +44,8 @@ export const DEEP_POOL: SpotRow = {
   more: (hard) => `Some of the sand gets past your Block: ${sandOf(hard)} health a step. Fell him from step ${DEEP.bottom} or deeper, or he gets back up.`,
   name: "Deeper",
   thing: "deep",
-  // The price on it is the ride's, as the number over his head is.
-  sign: (hard, at) => figure(at === null ? "×2 ×3 ×4" : `×${stepOf(at)}`, [{ does: "strikes" }, { does: "harder" }, at === null ? { does: "costs" } : costs(sandOf(hard) * (stepOf(at) + 1))]),
+  // The price on it is a landing's, as in every place's sign: one step's sand, and none on turn 1.
+  sign: (hard, at) => figure(at === null ? "×2 ×3 ×4" : `×${stepOf(at)}`, [{ does: "strikes" }, { does: "harder" }, ...(at?.es.enc.turn === 1 ? [] : [costs(sandOf(hard))])]),
   pays: [],
   allFight: true,
   again: true,

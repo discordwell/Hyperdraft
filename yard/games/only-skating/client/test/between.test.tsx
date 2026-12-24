@@ -15,6 +15,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import client from "../index.tsx";
 import { route } from "../laid.tsx";
+import { SceneOver } from "../over.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
 import type { Shape } from "../shape.tsx";
 import { DESK_PAGES } from "../views.tsx";
@@ -28,14 +29,14 @@ const boxOf = (form: Form, w: number, h: number) => {
 const BOX = { desk: boxOf("desk", 1728, 934), phone: boxOf("phone", 844, 390) } as const;
 const frame = (id: string): GameState => client.frames.scripted().find((f) => f.id === id)!.save as GameState;
 
-/** The page a saved state stands on, as an element, and the store behind it. */
-function stands(id: string, form: Form) {
+/** The page a saved state stands on, as an element, and the store behind it; `over`, what stands over that page. */
+function stands(id: string, form: Form, over?: ComponentType<ViewProps<Shape>>) {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(frame(id) as Shape["state"]);
   store.settleNow();
   const model = store.getSnapshot().model, to = route(model), view = (to.view === "service" ? to.service : to.view) as keyof typeof DESK_PAGES, box = BOX[form];
-  const Page = (form === "phone" ? PHONE_PAGES : DESK_PAGES)[view] as ComponentType<ViewProps<Shape>>;
+  const Page = over ?? ((form === "phone" ? PHONE_PAGES : DESK_PAGES)[view] as ComponentType<ViewProps<Shape>>);
   const at = createElement(Page, { box, model, send: (msg) => store.send(msg) });
   return { store, node: createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, at)) };
 }
@@ -57,35 +58,55 @@ describe("what she has, on the kerb", () => {
     });
 });
 
-describe("a card a fight pays", () => {
+describe("what is given for nothing", () => {
+  const GIVEN = [["a card a fight pays", "reward", "takeCard"], ["the first part", "stash", "takeRelic"], ["a boss's part", "reward-part", "takeRelic"]] as const;
   for (const form of ["desk", "phone"] as const)
-    it(`is chosen by the first press, and taken by the tail (${form})`, async () => {
-      const heard = new Map<string, (e: object) => void>();
-      vi.stubGlobal("addEventListener", (kind: string, on: (e: object) => void) => void heard.set(kind, on));
-      vi.stubGlobal("removeEventListener", () => undefined);
-      const { store, node } = stands("reward", form), on = await mounted(node);
-      const deck = () => store.getSnapshot().model.obs!.run.deck.map((c) => c.card as string), had = deck();
-      const keys = store.getSnapshot().model.legal.filter((l) => l.action.t === "takeCard").map((l) => l.key as string);
-      const up = () => on.of("span").filter((x) => x["data-raised"] !== undefined).map((x) => x["data-raises"]);
-      const press = async (key: string) => {
-        await on.point("data-control", on.of("button").find((x) => x["data-control"]?.includes(key))!["data-control"]!);
+    for (const [what, id, act] of GIVEN)
+      it(`${what} is chosen by the first press, and taken by the tail (${form})`, async () => {
+        const heard = new Map<string, (e: object) => void>();
+        vi.stubGlobal("addEventListener", (kind: string, on: (e: object) => void) => void heard.set(kind, on));
+        vi.stubGlobal("removeEventListener", () => undefined);
+        const { store, node } = stands(id, form), on = await mounted(node);
+        const run = () => store.getSnapshot().model.obs!.run, hers = (): string[] => (act === "takeCard" ? run().deck.map((c) => c.card as string) : run().relics.map((r) => (typeof r === "string" ? r : (r as { readonly relic: string }).relic))), had = hers();
+        const keys = store.getSnapshot().model.legal.filter((l) => l.action.t === act).map((l) => l.key as string);
+        const up = () => on.of("span").filter((x) => x["data-raised"] !== undefined).map((x) => x["data-raises"]);
+        const press = async (key: string) => {
+          await on.point("data-control", on.of("button").find((x) => x["data-control"]?.includes(key))!["data-control"]!);
+          await on.click();
+        };
+        expect(on.says()).not.toContain("Take it");
+        await press(keys[0]!);
+        expect([up(), hers().length]).toEqual([[keys[0]], had.length]);
+        expect(on.says()).toContain("Take it");
+        // Another one is another choice, and Escape is none.
+        if (keys[1] !== undefined) {
+          await press(keys[1]);
+          expect([up(), hers().length]).toEqual([[keys[1]], had.length]);
+        }
+        await on.after(() => heard.get("keydown")!({ key: "Escape", defaultPrevented: false, preventDefault() {} }));
+        expect([up(), hers().length]).toEqual([[], had.length]);
+        expect(on.says()).not.toContain("Take it");
+        const last = keys.at(-1)!;
+        await press(last);
+        await on.point("data-control", "take-it");
         await on.click();
-      };
-      expect(on.says()).toContain("Skip");
-      await press(keys[0]!);
-      expect([up(), deck().length]).toEqual([[keys[0]], had.length]);
-      expect(on.says()).toContain("Take it");
-      expect(on.says()).not.toContain("Skip");
-      // Another one is another choice, and Escape is none.
-      await press(keys[1]!);
-      expect([up(), deck().length]).toEqual([[keys[1]], had.length]);
-      await on.after(() => heard.get("keydown")!({ key: "Escape", defaultPrevented: false, preventDefault() {} }));
-      expect([up(), deck().length]).toEqual([[], had.length]);
-      expect(on.says()).toContain("Skip");
-      await press(keys[2]!);
-      await on.point("data-control", "take-it");
+        expect(hers().length).toBe(had.length + 1);
+        expect(last).toContain(hers().find((c) => !had.includes(c)) ?? "a new one");
+      });
+});
+
+describe("a picture of the story", () => {
+  // The owner's look, 2026-12-24: under CONTINUE the page behind it showed a second way on, faded.
+  for (const form of ["desk", "phone"] as const)
+    it(`has what is said in it whole, and one way on, the page's tail (${form})`, async () => {
+      const { store, node } = stands("scene-a1-home", form, SceneOver), said = store.getSnapshot().model.obs!.run.map!.scenes![0]!.panels[0]!.lines.map((l) => l.says);
+      const html = renderToStaticMarkup(node);
+      expect(html.slice(html.indexOf('data-region="tail"'))).toContain('data-control="scene-continue"');
+      const on = await mounted(node), at = store.getSnapshot().model.scene;
+      for (const line of said) expect(on.says()).toContain(line);
+      expect(on.of("button")).toHaveLength(1);
+      await on.point("data-control", "scene-continue");
       await on.click();
-      expect(deck().length).toBe(had.length + 1);
-      expect(keys[2]).toContain(deck().find((c) => !had.includes(c)) ?? "a new card");
+      expect(store.getSnapshot().model.scene).toBe(at + 1);
     });
 });
