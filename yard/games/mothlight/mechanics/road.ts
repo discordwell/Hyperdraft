@@ -19,7 +19,7 @@ import { AMBUSH_FLAME, BED, SALE, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
 import { AMBUSH } from "./kinds.ts";
 import type { Room } from "./foes.ts";
-import { firstBlows } from "./foes.ts";
+import { firstBlows, healthToCome } from "./foes.ts";
 import type { Lantern } from "./wick.ts";
 import { flameOf, heldRule, litByRest } from "./wick.ts";
 
@@ -327,15 +327,16 @@ function ambushWords(run: RunState, r: Json | null, stop: MapStop): string {
 const nextTo = (run: RunState, stop: MapStop): boolean => (stopAt(run.map!)?.to ?? rowOf(run.map!, 0).map((s) => s.id)).includes(stop.id);
 /**
  * What the fight at a stop strikes with on its first turn, read from the fight itself, begun on a copy of the run: a guest
- * at 6 health chose a window that opens with 26, and could not have known (2026-12-22).
+ * at 6 health chose a window that opens with 26, and could not have known (2026-12-22). And the health that waits there,
+ * with those who come after: the hard fights of Act 2 ended 51 of the 62 beginners who sailed to one (2026-12-24).
  */
 function opensWith(game: Game, run: RunState, stop: MapStop): string {
   const id = stop.kind === LAST_STOP ? bossCase(game, run) : caseAt(run.map!, stop)!;
   const state = cloneState({ schema: SCHEMA, contentHash: "", run: { ...run, map: { ...run.map!, at: stop.id } }, screen: { screen: "board" } });
   const at = { game, state, log: createLog(false) };
   startEncounter(at, { caseId: id, soured: false, street: null });
-  const { least, most } = firstBlows(encSim(at));
-  return most === 0 ? "no damage on turn 1" : `${least === most ? most : `${least} to ${most}`} damage on turn 1`;
+  const es = encSim(at), { least, most } = firstBlows(es);
+  return `${es.enc.enemies.reduce((n, e) => n + e.hp, 0) + healthToCome(es)} health; ` + (most === 0 ? "no damage on turn 1" : `${least === most ? most : `${least} to ${most}`} damage on turn 1`);
 }
 
 /** What a stop asks, for the chart's page: its name, and its answers one to a line; at a fight, who waits there. */
