@@ -173,9 +173,10 @@ describe("a card in a desk's hand", () => {
       const hand = handOf(n);
       expect(hand).toHaveLength(n);
       for (const { card, seen, heard, signs } of hand) {
-        // What coupling costs, where that is another number, stands before the carriage's signs.
-        const [play = "", couple = ""] = signs;
-        expect(seen, `${card.name} of ${n}`).toBe(`${card.cost ?? ""}${esc(card.name)}${play}${layPrice(card.text) ?? ""}${couple}`);
+        // What coupling costs, where that is another number, stands before the carriage's signs. A card that is only ever
+        // coupled for nothing (the Ear Tag, a Cinder) has no such half: the gauge says its price as it is held.
+        const [play = "", couple = ""] = signs, asks = cardSides(card.text) === null ? "" : (layPrice(card.text) ?? "");
+        expect(seen, `${card.name} of ${n}`).toBe(`${card.cost ?? ""}${esc(card.name)}${play}${asks}${couple}`);
         expect(heard, `${card.name} of ${n}`).toContain(esc(card.text));
       }
       expect(hand[0]!.signs, `Headbutt of ${n}`).toEqual(["6", "2"]);

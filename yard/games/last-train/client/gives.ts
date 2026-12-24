@@ -108,8 +108,8 @@ function halfGives(words: string): Gives {
   return told(two.map((x) => (same ? { ...x.sign, waits: true } : x.sign)), more);
 }
 
-/** What laying a card costs by its words, where that is not the card's own cost: "Couple for 1", or a Cinder's "Lay it for 1". */
-export const layPrice = (words: string): string | undefined => (cardSides(words) === null ? words.match(/\blay it for (\d+)\b/i)?.[1] : cardSides(words)!.flatMap((p) => p.name.match(/couple for (\d+)$/i)?.[1] ?? [])[0]);
+/** What laying a card costs by its words, where that is not the card's own cost: "Couple for 1", or a Cinder's "Coupled for 1". */
+export const layPrice = (words: string): string | undefined => (cardSides(words) === null ? words.match(/\bcoupled for (\d+)\b/i)?.[1] : cardSides(words)!.flatMap((p) => p.name.match(/couple for (\d+)$/i)?.[1] ?? [])[0]);
 
 const NOTHING: Gives = { signs: [], more: false };
 /**
