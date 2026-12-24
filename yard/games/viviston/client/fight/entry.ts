@@ -69,7 +69,7 @@ export class Entry {
   written(now: number): boolean { return this.t(now) >= this.way.over - 0.1; }
   /** What is heard now, each once: its shadow, for so many ms as it passes; her heart; and the ship with its music, which is owed to whoever cuts it short. */
   tells(now: number, cut = false): readonly Ev[] {
-    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * HARROW.sets * this.quick }], [this.way.light === "niches" ? CASES.heart : HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }], ...(this.kind === "capstan" ? [[CASTS.bites, { t: "hooked", id }] as const] : []), ...(this.way.light === "shadow" ? [[HARROW.shuts, { t: "snaps", id }] as const] : []), ...(this.way.light === "ranks" ? [[MUSTER.parts, { t: "parts", id }] as const] : [])] as const)
+    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * HARROW.sets * this.quick }], [this.way.light === "niches" ? CASES.heart : HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }], ...(this.kind === "capstan" ? [[CASTS.bites, { t: "hooked", id }] as const] : []), ...(this.way.light === "shadow" ? [[HARROW.shuts, { t: "snaps", id }] as const] : []), ...(this.way.light === "ranks" ? [[MUSTER.parts, { t: "parts", id }] as const] : []), /* each niche is heard as it is light, and the first of the three as it is let out */ ...(this.way.light === "niches" ? [...CASES.at.map((at, i) => [at, { t: "niche", id, at: i }] as const), [CASES.sets, { t: "lets", id }] as const] : [])] as const)
       .filter(([at, e]) => !this.told.has(at) && (e.t !== "shadows" || this.way.light === "shadow") && (cut ? e.t === "pushes" : t >= at));
     for (const [at] of all) this.told.add(at); return all.map(([, e]) => e);
   }
