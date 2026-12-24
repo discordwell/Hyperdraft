@@ -13,7 +13,7 @@ import { usePlay } from '../../kit';
 import { beside, flies } from '../../kit/flies';
 import { copyOf, fromNow, still } from '../../kit/motion';
 import { bake, baked, type Job } from './bake';
-import { BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, armedAt, burnsIn, cardIn, inTime, lookOf, meltedOf, setsIn, type Doing } from './doing';
+import { BLOW, BORN, GROWS, HEAVY, Now, SET, SMOKES, SWALLOWED, THEIRS_BORN, armedAt, burnsIn, cardIn, inTime, lookOf, meltedOf, type Doing } from './doing';
 import { readJob, upJob } from './Face';
 import { shining } from './Hearth';
 import { beds, type Layout } from './layout';
@@ -106,13 +106,13 @@ export function Blows({ l }: { l: Layout }) {
   const heldUp = useRef<HeldUp | null>(null);
   // Read while the next picture is made, before the frame takes the card away: from here it goes on, wherever it was on its way.
   const up = document.querySelector<HTMLElement>('.t-announce-card'), pane = up?.querySelector('.hs-up-glass')?.getBoundingClientRect();
-  if (pane?.width) heldUp.current = { id: up!.dataset.card!, rect: pane, words: up!.querySelector<HTMLElement>('.hs-up-words') };
+  if (pane?.width) heldUp.current = { id: up!.dataset.card!, rect: pane };
 
-  // One that dies into its hearth is the same thing in another place then: a likeness of it stays, to be struck and to burn.
+  // One that dies into its hearth, or is sent home, is the same thing in another place then: a likeness of it stays, to be struck and to burn, or to be lost in the smoke.
   const turned = useRef<{ of: Doing | null; panes: Map<string, HTMLElement> }>({ of: null, panes: new Map() });
   if (doing && turned.current.of !== doing) {
     turned.current = { of: doing, panes: new Map() };
-    for (const id of doing.ashes.keys()) {
+    for (const id of [...doing.ashes.keys(), ...doing.home.keys()]) {
       const e = el(`thing:${id}`), r = e?.getBoundingClientRect();
       if (!e?.classList.contains('hs-minion') || !r?.width) continue;
       const like = copyOf(e);
@@ -166,9 +166,9 @@ export function Blows({ l }: { l: Layout }) {
   useLayoutEffect(() => {
     const root = canvas.current?.closest<HTMLElement>('.hs'), sheet = own.current;
     if (!root || !sheet || !doing || still()) return;
-    const stood = spots.current, stands = measured(), let_go = landed.current;
+    const stood = spots.current, stands = measured(), let_go = landed.current, held = heldUp.current; // now: what comes up with this very change is on the page before the microtask
     // The frame has seen the same change by then: what it set moving is on its things, and a copy of what is gone lies over the board.
-    queueMicrotask(() => root.isConnected && show(doing, { l, k, root, sheet, el, stood, stands, beatMs, letGo: let_go?.rect ?? null, heldUp: heldUp.current, turned: turned.current.panes }));
+    queueMicrotask(() => root.isConnected && show(doing, { l, k, root, sheet, el, stood, stands, beatMs, letGo: let_go?.rect ?? null, heldUp: held, turned: turned.current.panes }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doing]);
 
@@ -193,12 +193,12 @@ interface Stage {
   /** Where the card was let go, and where theirs was held up. */
   letGo: DOMRect | null;
   heldUp: HeldUp | null;
-  /** Likenesses of those that die into a hearth. */
+  /** Likenesses of those that die into a hearth, or are sent home. */
   turned: ReadonlyMap<string, HTMLElement>;
 }
 
-/** The card of theirs that was held up last: which it was, where its pane was when it left, and the words under it. */
-interface HeldUp { id: string; rect: DOMRect; words: HTMLElement | null }
+/** The card of theirs that was held up last: which it was, where its pane was when it left, and whether that has been seen to go. */
+interface HeldUp { id: string; rect: DOMRect; gone?: boolean }
 
 const centre = (r: { left: number; top: number; width: number; height: number }): Spot => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
@@ -219,9 +219,9 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   const tint = (id: string) => { const c = cardIn(d, id), mine = before.you.minions.includes(id); return c ? tintsOf(c.art, baked(jobOf(c.art, isHero(id) ? 'hero' : 'pane', mine || id === board.you.hero ? 'warm' : 'cool', k, isHero(id) ? [l.hero.you.w, l.hero.you.h] : l.pane))?.small) : []; };
 
   const melted = new Set((['you', 'foe'] as const).flatMap((who) => meltedOf(d, who)));
-  const gathers = (source?.kind === 'spell' ? CAST : 40) * slow, rose = new Set(d.rises.values());
+  const rose = new Map([...d.rises].map(([id, stone]) => [stone, d.lands.get(id)!]));
   /** After how many ms a stone is gone from its bed. */
-  const leaves = (id: string) => (melted.has(id) ? d.melts : rose.has(id) ? gathers : 0);
+  const leaves = (id: string) => (melted.has(id) ? d.melts : rose.get(id)?.starts ?? 0);
   // ---- what is gone: a likeness of it stands in its place until it breaks
   const gone = new Map<string, HTMLElement>();
   const stays = (id: string, like: HTMLElement) => {
@@ -236,7 +236,11 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     copy.dataset.seen = '';
     if (copy.classList.contains('hs-stone') && throws) copy.remove(); // it is in the air
     else if (copy.classList.contains('hs-stone') && leaves(copy.dataset.own ?? '')) for (const a of copy.getAnimations?.({ subtree: true }) ?? []) a.effect?.updateTiming({ delay: leaves(copy.dataset.own ?? '') });
-    else if (copy.classList.contains('hs-minion') && copy.dataset.gone === 'dies' && copy.dataset.own && copy.querySelector<HTMLCanvasElement>('.hs-on')?.width) {
+    else if (copy.classList.contains('hs-minion') && d.home.has(copy.dataset.own ?? '')) { // its likeness stands; this one goes to their hand, once the smoke has it
+      const waits = d.home.get(copy.dataset.own!)!.at + SMOKES;
+      for (const a of copy.getAnimations?.() ?? []) a.effect?.updateTiming({ delay: waits });
+      go(copy, [{ opacity: 0 }, { opacity: 0 }], { duration: waits });
+    } else if (copy.classList.contains('hs-minion') && copy.dataset.gone === 'dies' && copy.dataset.own && copy.querySelector<HTMLCanvasElement>('.hs-on')?.width) {
       const rect = copy.getBoundingClientRect(), like = copyOf(copy);
       copy.style.visibility = 'hidden';
       delete like.dataset.gone;
@@ -252,7 +256,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   for (const who of ['you', 'foe'] as const) {
     const fallen = before[who].minions.filter((id) => gone.has(id));
     if (!fallen.length) continue;
-    const closes = Math.max(...fallen.map((id) => d.hits.get(id)?.at ?? HIT_MS)) + 300 * slow;
+    const closes = Math.max(...fallen.map((id) => { const home = d.home.get(id); return home ? home.at + SMOKES - 300 * slow : d.hits.get(id)?.at ?? HIT_MS; })) + 300 * slow;
     for (const id of board[who].minions) {
       const e = el(`thing:${id}`), to = ends.get(id), from = before[who].minions.includes(id) ? came(e) : null;
       if (!e || !to || !from) continue;
@@ -349,33 +353,27 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     const blow: Blow = { look, from, to, u: u * (0.78 + Math.min(Math.abs(much), 10) * 0.055) * (isHero(id) ? 1.15 : 1), thrown, seed: Math.floor(Math.random() * 99) };
     sheet.add({ t0: t0 + late - HIT_MS, ms: LONG, draw: (x, t) => drawBlow(x, blow, t) });
   };
-  // ---- what they held up goes from there; its words stay behind and are gone
+  // ---- what they held up goes from there
   const eye = heldUp !== null && heldUp.id === d.source ? heldUp : null;
-  const sprung = heldUp?.words && !d.born && d.kind !== 'trap' ? cardIn(d, heldUp.id) : undefined, read = eye ?? (typeof sprung?.trap === 'string' ? heldUp : null);
-  if (read && typeof sprung?.trap === 'string') { // a trap has been read: its glass goes out there, and it strikes from its bed
-    const glass = baked((before.you.hearth.includes(read.id) ? readJob : upJob)(sprung))?.on, { width: w, height: h } = read.rect, at = centre(read.rect);
+  const sprung = heldUp && !heldUp.gone && !d.born && d.kind !== 'trap' ? cardIn(d, heldUp.id) : undefined;
+  if (heldUp && typeof sprung?.trap === 'string') { // a trap has been read: its glass goes out there, and it strikes from its bed
+    const glass = baked((before.you.hearth.includes(heldUp.id) ? readJob : upJob)(sprung))?.on, { width: w, height: h } = heldUp.rect, at = centre(heldUp.rect);
     if (glass) sheet.add({ t0, ms: 240, draw(x, t) {
       x.globalAlpha = (1 - t) ** 1.4;
       x.translate(at.x, at.y);
       x.scale(1 - 0.12 * t, 1 - 0.12 * t);
       x.drawImage(glass, -w / 2, -h / 2, w, h);
     } });
+    heldUp.gone = true;
   }
-  if (read?.words) {
-    const r = read.words.getBoundingClientRect(), words = read.words.cloneNode(true) as HTMLElement, stood = r.width ? r : null;
-    if (stood) {
-      Object.assign(words.style, { position: 'fixed', left: `${stood.left}px`, top: `${stood.top}px`, width: `${stood.width}px`, margin: '0', zIndex: '41' });
-      root.append(words);
-      const goes = go(words, [{ opacity: 1 }, { opacity: 0, transform: `translateY(${14 * u}px)` }], { duration: 190, easing: 'ease-in', fill: 'forwards' });
-      if (goes) goes.onfinish = () => words.remove(); else words.remove();
-    }
-    read.words = null;
-  }
+  if (eye) eye.gone = true;
   /** Where a card's doing comes from: itself where it stands, the fire that burns it, where it was let go, or the hero who casts it. */
   const origin = (id: string): Spot | undefined => {
     if (d.born === id) return by === 'you' ? mouth : heldUp?.id === id ? centre(heldUp.rect) : bedOf('foe', board.foe.hearth.length - 1);
     if (d.kind === 'power' && eye?.id === id) return centre(eye.rect);
     const lay = (['you', 'foe'] as const).find((w) => before[w].hearth.includes(id));
+    const self = [...d.rises].find(([, stone]) => stone === id)?.[0];
+    if (self) return spot(self); // it has stepped out of the fire, and does what it does from where it stands
     if (lay && d.kind === 'hit') return bedOf(lay, before[lay].hearth.indexOf(id)); // a trap strikes out of its bed, whoever has read it
     if (d.set !== id && source?.kind === 'spell') { if (card) return centre(card); if (letGo) return centre(letGo); if (heldUp?.id === id) return centre(heldUp.rect); }
     return lay ? bedOf(lay, before[lay].hearth.indexOf(id)) : spot(id) ?? middle(el(`thing:${id}`)) ?? spot(board[by].hero);
@@ -449,7 +447,8 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     const from = bedOf(who, i), cold = who === 'foe', hand = board[who].hand.includes(id) ? middle(el(`thing:${id}`)) : undefined, small = l.phone ? 0.6 : 1;
     const goes = t0 + leaves(id);
     if (melted.has(id) && who !== by && source && d.melts) drawn(lookOf(source), origin(d.source!) ?? from, from, id, 1, true, d.melts);
-    sheet.add(acts.glow(from, 74 * u * small, cold ? '#9fc8ff' : '#ffb04a', goes, 420), acts.embers(from, 12, u * small, goes, { up: 260, wide: 1.2, ms: 640, cool: cold }));
+    const bears = Math.max(0, (rose.get(id)?.weight ?? 0) - HEAVY); // the fire that a giant steps out of leaps higher
+    sheet.add(acts.glow(from, (74 + bears * 9) * u * small, cold ? '#9fc8ff' : '#ffb04a', goes, 420 + bears * 20), acts.embers(from, 12 + Math.round(bears * 3), u * small, goes, { up: 260 + bears * 30, wide: 1.2, ms: 640 + bears * 25, cool: cold }));
     if (hand) {
       const carried = who === 'you' && letGo; // it is in the hand already
       if (!carried) sheet.add(acts.motes([from, from, from], hand, u, t0, cold, 260));
@@ -467,47 +466,96 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     }
   }
 
+  /** What lies on a thing goes with it: it may be on its way to another place in its row, or grow, while that is seen. */
+  const rides = (e: HTMLElement, at: Spot, w: number) => (act: Act): Act => ({ ...act, draw(x, t, s) {
+    const r = e.getBoundingClientRect(), now = centre(r), size = r.width / w;
+    x.translate(now.x, now.y);
+    x.scale(size, size);
+    x.translate(-at.x, -at.y);
+    act.draw(x, t, s);
+  } });
+  /** It comes down in its frame, out of a hand or out of the fire: that gives under it, light runs out along the leads, splinters and dust jump, and what is near rattles. */
+  const comesDown = (id: string, e: HTMLElement, to: Spot, weight: number, lies: number, who: 'you' | 'foe', on = (act: Act) => act) => {
+    const wide = e.offsetWidth, foot = { x: to.x, y: to.y + e.offsetHeight * 0.46 };
+    go(e, [{ transform: `translateY(${weight * 0.35 * pane}px) scale(${1.02 + weight * 0.003}, ${0.975 - weight * 0.004})` }, { transform: `translateY(${-weight * 0.12 * pane}px) scale(.995,1.008)`, offset: 0.45 }, { transform: 'none' }], { duration: 150 + weight * 9, delay: lies, composite: 'add' });
+    go(e.querySelector('.hs-glass'), [{ filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }], { duration: 300, delay: lies });
+    sheet.add(on(acts.ripple(to, box(l.half[who]), leads, who === 'foe' ? '#cfe8ff' : '#fff0b0', t0 + lies, (150 + weight * 46) * pane, 420 + weight * 22, 0.45 + weight * 0.045)));
+    for (const side of [-1, 1]) sheet.add(on(acts.splinters({ x: foot.x + side * wide * 0.46, y: foot.y }, { n: 3 + Math.round(weight * 0.8), colours: ['#fff6d6', '#ffd98a', '#d8c9b0'], u: pane, way: side > 0 ? -0.5 : Math.PI + 0.5, spread: 1.3, speed: 230 + weight * 26, size: 2.4 + weight * 0.12 }, t0 + lies, 420)));
+    if (weight >= 5) sheet.add(acts.dust(to.x - wide, to.x + wide, glass.y, Math.round(weight * 2), u, t0 + lies + 70));
+    rattle(to, weight * 0.55, lies, [id]);
+    if (weight < 5.5) return;
+    // The table feels it: the stones hop in their beds.
+    for (const w of ['you', 'foe'] as const) for (const [i, stone] of board[w].hearth.entries()) {
+      const bed = bedOf(w, i), hop = ((weight - 3) * 1.1 * u) / (1 + Math.hypot(bed.x - to.x, bed.y - to.y) / (900 * u));
+      if (d.born !== stone && !d.ashes.has(stone)) go(el(`thing:${stone}`), [{ transform: 'none', easing: 'ease-out' }, { transform: `translateY(${-hop}px) rotate(${i % 2 ? 3 : -3}deg)`, offset: 0.4, easing: 'ease-in' }, { transform: 'none', offset: 0.8 }, { transform: `translateY(${-hop * 0.2}px)`, offset: 0.9 }, { transform: 'none' }], { duration: 170 + weight * 8, delay: lies + 20 + i * 6, composite: 'add' });
+    }
+  };
+  /** How high over its place one hangs before it comes down, and how large it is there. */
+  const hangs = (weight: number) => ({ up: (18 + weight * 2.5) * pane, size: 1.13 + weight * 0.008 });
+
   // ---- a minion is set into the window
   if (d.set) {
-    const id = d.set, e = el(`thing:${id}`), out = letGo ?? eye?.rect ?? null, to = stands.get(id), c = cardIn(d, id);
+    const id = d.set, e = el(`thing:${id}`), out = letGo ?? eye?.rect ?? null, to = stands.get(id);
     if (e && to) {
-      const weight = Math.min(12, ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35), lies = setsIn(by) * slow, far = out ? { x: centre(out).x - to.x, y: centre(out).y - to.y, grown: Math.min(eye ? 4 : 1.6, out.width / e.offsetWidth) } : { x: 0, y: -50 * pane, grown: 1.15 };
-      const wide = e.offsetWidth, high = e.offsetHeight, up = (18 + weight * 2.5) * pane;
+      const { at: lies, weight } = d.lands.get(id)!, { up, size } = hangs(weight), far = out ? { x: centre(out).x - to.x, y: centre(out).y - to.y, grown: Math.min(eye ? 4 : 1.6, out.width / e.offsetWidth) } : { x: 0, y: -50 * pane, grown: 1.15 };
       go(e, [
         { transform: `translate(${far.x}px, ${far.y}px) scale(${Math.max(0.6, far.grown)})`, zIndex: 40, easing: 'cubic-bezier(.3,.6,.5,1)' },
-        { transform: `translate(${far.x * 0.12}px, ${far.y * 0.12 - up}px) scale(${1.13 + weight * 0.008})`, zIndex: 40, offset: 0.56, easing: 'cubic-bezier(.7,0,1,.6)' },
+        { transform: `translate(${far.x * 0.12}px, ${far.y * 0.12 - up}px) scale(${size})`, zIndex: 40, offset: 0.56, easing: 'cubic-bezier(.7,0,1,.6)' },
         { transform: 'none', zIndex: 40 },
       ], { duration: lies });
-      go(e, [{ transform: `translateY(${weight * 0.35 * pane}px) scale(${1.02 + weight * 0.003}, ${0.975 - weight * 0.004})` }, { transform: `translateY(${-weight * 0.12 * pane}px) scale(.995,1.008)`, offset: 0.45 }, { transform: 'none' }], { duration: 150 + weight * 9, delay: lies, composite: 'add' });
-      go(e.querySelector('.hs-glass'), [{ filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }], { duration: 300, delay: lies });
       if (eye) shines(e, lies);
-      const foot = { x: to.x, y: to.y + high * 0.46 };
-      sheet.add(acts.ripple(to, box(l.half[by]), leads, cool ? '#cfe8ff' : '#fff0b0', t0 + lies, (150 + weight * 46) * pane, 420 + weight * 22, 0.45 + weight * 0.045));
-      for (const side of [-1, 1]) sheet.add(acts.splinters({ x: foot.x + side * wide * 0.46, y: foot.y }, { n: 3 + Math.round(weight * 0.8), colours: ['#fff6d6', '#ffd98a', '#d8c9b0'], u: pane, way: side > 0 ? -0.5 : Math.PI + 0.5, spread: 1.3, speed: 230 + weight * 26, size: 2.4 + weight * 0.12 }, t0 + lies, 420));
-      if (weight >= 5) sheet.add(acts.dust(to.x - wide, to.x + wide, glass.y, Math.round(weight * 2), u, t0 + lies + 70));
-      rattle(to, weight * 0.55, lies, [id]);
+      comesDown(id, e, to, weight, lies, by);
       paid(to);
     }
   }
 
-  // ---- those that are called: their glass flies there and is put together
-  d.called.forEach((id, i) => {
+  // ---- those that are called: their glass flies there and is put together; one with weight over its place, and it falls into it
+  d.called.forEach((id) => {
     const e = el(`thing:${id}`), to = stands.get(id), c = cardIn(d, id), who = board.you.minions.includes(id) ? 'you' as const : 'foe' as const;
     if (!e || !to || !c) return;
+    const { starts, at: stood, weight } = d.lands.get(id)!, heavy = weight >= HEAVY, { up, size } = heavy ? hangs(weight) : { up: 0, size: 1 }, ms = stood - starts, joined = ms * (heavy ? 0.6 : 1);
     const stone = d.rises.get(id), lay = stone && (['you', 'foe'] as const).find((w) => before[w].hearth.includes(stone)), from = (lay ? bedOf(lay, before[lay].hearth.indexOf(stone)) : d.source ? origin(d.source) : undefined) ?? spot(board[who].hero) ?? to;
-    const job = jobOf(c.art, 'pane', who === 'you' ? 'warm' : 'cool', k, l.pane), ms = 460 * slow, wait = gathers + i * 90, w = e.offsetWidth, h = e.offsetHeight;
-    const hides = go(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 2000 });
+    const job = jobOf(c.art, 'pane', who === 'you' ? 'warm' : 'cool', k, l.pane), w = e.offsetWidth, h = e.offsetHeight, on = rides(e, to, w), nth = [...d.lands.keys()].indexOf(id);
+    const hides = go(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 3000, fill: 'backwards' });
     const put = (picture: ImageBitmap | undefined, late: number) => {
-      const starts = Math.max(performance.now(), t0 + wait), lies = starts - performance.now() + (picture ? ms : 0);
-      if (picture) sheet.add(acts.comes({ x: to.x - w / 2, y: to.y - h / 2, w, h }, picture, from, i + late, starts, ms));
-      sheet.add(acts.ripple(to, box(l.half[who]), leads, who === 'foe' ? '#cfe8ff' : '#fff0b0', t0 + wait + (picture ? ms : 0), 240 * pane, 440, 0.6), acts.glow(to, 130 * pane, '#fff4cc', starts + (picture ? ms * 0.92 : 0), 300));
-      setTimeout(() => hides?.cancel(), lies);
+      const gone = performance.now() - t0, begins = Math.max(gone, starts), shows = begins - gone + (picture ? joined : 0), lies = shows + ms - joined;
+      if (picture) {
+        const comes = on(acts.comes({ x: to.x - (w * size) / 2, y: to.y - (h * size) / 2 - up, w: w * size, h: h * size }, picture, from, nth + late, t0 + begins, joined));
+        sheet.add({ ...comes, ms: joined + 100, draw(x, _, sec) { // it is there until the thing itself is, however late the browser shows that
+          const t = Math.min(1, (sec * 1000) / joined);
+          if (t < 1 || getComputedStyle(e).opacity === '0') comes.draw(x, t, sec);
+        } });
+      }
+      hides?.cancel();
+      go(e, [{ opacity: 0 }, { opacity: 0 }], { duration: shows, fill: 'backwards' });
+      if (heavy) {
+        go(e, [{ transform: `translateY(${-up}px) scale(${size})`, zIndex: 40, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: 'none', zIndex: 40 }], { duration: ms - joined, delay: shows });
+        sheet.add(on(acts.glow({ x: to.x, y: to.y - up }, 150 * pane, '#fff4cc', t0 + gone + shows - 20, 300)));
+        comesDown(id, e, to, weight, gone + lies, who, on);
+        return;
+      }
+      sheet.add(on(acts.ripple(to, box(l.half[who]), leads, who === 'foe' ? '#cfe8ff' : '#fff0b0', t0 + gone + lies, 240 * pane, 440, 0.6)), on(acts.glow(to, 130 * pane, '#fff4cc', t0 + gone + lies - 40, 300)));
       go(e, [{ transform: 'scale(1.06)' }, { transform: 'scale(.985)', offset: 0.5 }, { transform: 'none' }], { duration: 220, delay: lies, composite: 'add' });
     };
     const there = baked(job);
     if (there) put(there.on, 0);
     else void Promise.race([bake(job), new Promise<null>((late) => setTimeout(late, 340, null))]).then((made) => put(made?.on, 1)); // its glass is not cut yet
   });
+
+  // ---- those that are sent home: smoke takes them where they stand, and out of it they are on their way
+  for (const [id, { at, weight }] of d.home) {
+    const like = gone.get(id), e = el(`thing:${id}`), b = body(id);
+    if (!like || !b) continue;
+    sheet.add(acts.smoke({ x: b.at.x - b.w / 2, y: b.at.y - b.h / 2, w: b.w, h: b.h }, Math.round(14 + weight * 1.5), pane, t0 + at - 30, SMOKES + 460 + weight * 18));
+    rattle(b.at, (weight - 3) * 0.4, at + SMOKES, [id]);
+    go(like, [{ transform: 'none' }, { transform: `translateY(${-4 * pane}px) scale(1.02)`, offset: 0.4 }, { transform: `translateY(${-10 * pane}px) scale(.9)` }], { duration: SMOKES, delay: at, easing: 'ease-in' });
+    go(like, [{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], { duration: SMOKES, delay: at, fill: 'forwards' });
+    setTimeout(() => like.remove(), at + SMOKES + 20);
+    const slid = came(e), there = slid && { translate: `${slid.x}px ${slid.y}px`, scale: String(slid.grown), zIndex: 40 }, ms = 320;
+    if (!e || !there) continue;
+    const waits = at + SMOKES - 30, whole = waits + ms;
+    go(e, [{ ...there, opacity: 0 }, { ...there, opacity: 0, offset: waits / whole, easing: 'cubic-bezier(.4,0,.25,1)' }, { opacity: 1, offset: (waits + 60) / whole }, { translate: '0 0', scale: '1', opacity: 1, zIndex: 40 }], { duration: whole });
+  }
 
   // ---- a spell: its round is held up to the sun
   if (source?.kind === 'spell' && !d.rest && !d.born && d.kind !== 'hit' && d.kind !== 'trap' && d.source && !before[by].hearth.includes(d.source) && !board[by].hand.includes(d.source)) {
@@ -576,14 +624,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     const b = body(id), e = b && !b.gone ? b.e : null, starts = Math.max(0, at - GROWS * slow), hard = Math.min(10, grew), small = l.phone ? 0.7 : 1;
     if (!b || !e) continue;
     const foot = { x: b.at.x, y: b.at.y + b.h * 0.48 };
-    // It swells, and may be closing a gap meanwhile: what lies on it goes with it.
-    const on = (act: Act): Act => ({ ...act, draw(x, t, s) {
-      const r = e.getBoundingClientRect(), at = centre(r), size = r.width / b.w;
-      x.translate(at.x, at.y);
-      x.scale(size, size);
-      x.translate(-b.at.x, -b.at.y);
-      act.draw(x, t, s);
-    } });
+    const on = rides(e, b.at, b.w); // it swells, and may be closing a gap meanwhile
     sheet.add(
       on(acts.gilds({ x: b.at.x - b.w / 2, y: b.at.y - b.h / 2, w: b.w, h: b.h }, pane, t0 + starts, at - starts, hard / 5)),
       acts.embers(foot, 5 + hard * 2, pane * small, t0 + starts, { up: 300 + hard * 24, wide: 0.7, from: b.w * 0.42 / (pane * small), ms: 760 }),
@@ -639,5 +680,5 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
       struck.add(id);
     }
   }
-  for (const [id] of gone) if (!struck.has(id)) falls(id, body(id)!, { x: 0, y: 0.4 }, 0, HIT_MS); // taken, not struck
+  for (const [id] of gone) if (!struck.has(id) && !d.home.has(id)) falls(id, body(id)!, { x: 0, y: 0.4 }, 0, HIT_MS); // taken, not struck
 }

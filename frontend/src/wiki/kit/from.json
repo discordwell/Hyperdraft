@@ -1,0 +1,31 @@
+{
+  "commit": "3ea6b4375e0eade5f9bb7acf11528b58468ae893",
+  "files": {
+    "shell/src/layout/screens.ts": "f0db799e7ce19f4e040e432f91eabe71a06a6893",
+    "shell/src/page.ts": "9d243768bf1ee5e30ec0ed27b1488f9443db8d83",
+    "shell/src/wiki/ask-site.ts": "5aad203834ace1222c9bb6dab1f2e589f753feef",
+    "shell/src/wiki/frame/Found.tsx": "1f04a6b534526076e0babf26080de19921452f1a",
+    "shell/src/wiki/frame/Peek.tsx": "6dd8164fd765b5d9f811c3d95ff31a2ba20d6a75",
+    "shell/src/wiki/frame/Root.tsx": "9d206fbd7cd2d469eb79fb4c5fb8b620788cffbd",
+    "shell/src/wiki/frame/Table.tsx": "8d8c84464defb7ec5566ea498da4276769a8e1a0",
+    "shell/src/wiki/frame/bits.tsx": "918276188f5206a0d5dad2160a50b10606e9ddbd",
+    "shell/src/wiki/frame/css.ts": "f17e06720132137b1f6a18848d095a807f1dd64b",
+    "shell/src/wiki/frame/draw.ts": "2452c7552fcb36da5988e699323c59bb7d9d9cb1",
+    "shell/src/wiki/frame/made.ts": "72942e5f1919fb523087e19077fca4b64348f800",
+    "shell/src/wiki/frame/pages/answer.tsx": "d1047327ddc6910ffcf4feb4ea410ae82e68ee4d",
+    "shell/src/wiki/frame/pages/cards.tsx": "fc5208058c9f65572cd8eb3dfb2fa573fbc7946c",
+    "shell/src/wiki/frame/pages/events.tsx": "3281118779acb247fa4369194bc717ba10b83177",
+    "shell/src/wiki/frame/pages/foes.tsx": "5b4eae43f3097c9565291a78422b70d2f05a601a",
+    "shell/src/wiki/frame/pages/hints.tsx": "44bb4650dacbd029073664636a6ec021f3ca48f1",
+    "shell/src/wiki/frame/pages/how.tsx": "b83545beb622a9c7b77e4eb36e45a412af43a4ef",
+    "shell/src/wiki/frame/pages/relics.tsx": "1b704cc38ee70a1cfdd400723cd5b0fe71358208",
+    "shell/src/wiki/frame/pages/words.tsx": "14321378fad7a50b1c011c6293a6b12bfb1c1b34",
+    "shell/src/wiki/frame/state.ts": "4ce195dbeee2c11d313bb18bd7c5f04643ddcb6d",
+    "shell/src/wiki/lit-thing.ts": "a8e1a8062151dcae9c0c41f87f5281f012dc036a",
+    "shell/src/wiki/places.ts": "3a02357d67eb21de72d86966c4175e3ef3e324d4",
+    "shell/src/wiki/room.ts": "69d06b2ce6781c7cffa28e50a3a998c8a22c9d4e",
+    "shell/src/wiki/signs.tsx": "5bb31f96f14a2dd1bcc8fc357a061c2d2d85c6e6",
+    "wiki/src/entries.ts": "1636e9adb4b6eabc90900cf1ae45b46c486c101d",
+    "wiki/src/find.ts": "4a1c4608705cd7467243486a4e09f7516c0dc9af"
+  }
+}

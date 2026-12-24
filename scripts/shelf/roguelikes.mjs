@@ -24,13 +24,14 @@ async function still(page, clip) {
   return png;
 }
 
-/** Without the run's strip along the top or down the left, between 16:10 and 16:9. */
-async function photograph(page, trim, old) {
+/** Without the run's strip along the top or down the left, between 16:10 and 16:9; `whole`: with it, for a game whose strip lies in the picture. */
+async function photograph(page, trim, old, whole = false) {
   await still(page); // a fight that is still loading has no strip yet
-  const { app, bar } = await page.evaluate(() => {
+  let { app, bar } = await page.evaluate(() => {
     const at = window.__yard.layout();
     return { app: at.app, bar: at['run-bar'] };
   });
+  if (whole) bar = undefined;
   const down = bar !== undefined && bar.h > bar.w; // Pelagic's strip stands down the left edge
   const top = bar && !down ? bar.y + bar.h : app.y;
   const left = down ? bar.x + bar.w : app.x;
@@ -42,10 +43,13 @@ async function photograph(page, trim, old) {
 
 const figures = (page, old) => (old ? 0 : page.evaluate(() => window.__yard.stage?.()?.figures?.length ?? 0));
 
-/** A game that brings no moments of its own is played: `start` is the button that begins, `play` the moves, each the
+/** A game that brings no moments of its own is played: `start` is the button that begins, or the buttons one after another, `play` the moves, each the
  * first that may be made whose name matches. */
 async function played(page, id, { start, play, trim = 0 }) {
-  await page.getByRole('button', { name: start, exact: true }).click();
+  // A title begins a run in one press since 2026-12-24; one that has not come round to it yet has its page behind NEW RUN.
+  const once = page.getByRole('button', { name: /^regular$/i }).first();
+  if (await once.isVisible().catch(() => false)) await once.click();
+  else for (const name of [start].flat()) await page.getByRole('button', { name, exact: true }).click();
   for (const wanted of play) {
     await page.waitForFunction(() => window.__yard.legal().length, null, { timeout: 60000 });
     const move = (await page.evaluate(() => window.__yard.legal())).find((m) => wanted.test(m.name));
@@ -91,7 +95,7 @@ export async function roguelike(page, { id, recipe, site, all }) {
   const taken = [];
   for (const name of names) {
     await lay(name);
-    taken.push({ name, ...(await photograph(page, recipe.trim ?? 0, old)) });
+    taken.push({ name, ...(await photograph(page, recipe.trim ?? 0, old, recipe.whole)) });
   }
   if (!taken.length) throw new Error('no fight among its moments');
   return taken;

@@ -91,6 +91,11 @@ export function tellOf(el: Element): { name: string; text: string } {
   return rest.length ? { name: '', text: `${numberFirst(name, rest.join(''), (plate ?? el).textContent ?? '')}${rest.join('').trim()}` } : { name: counted(name), text: '' };
 }
 
+/** A game says so when another view stands there from now on, as SCP's corridor does for its house. What was read of the last one goes, and nothing
+ *  opens again before the mouse has moved on purpose: a hand that has just pressed a cell was pointing at the door behind it, and its sign lay over
+ *  what was to be decided there (2026-12-24). A game that never says it notices nothing. */
+export const newView = (board: Element | null): void => void board?.dispatchEvent(new CustomEvent('t-view', { bubbles: true }));
+
 export interface Card { id: string; at: HTMLElement }
 /** What is told at a point: a sign, or the card whose plate, number or picture is drawn there (`on`: that). */
 export type Asked = { sign: HTMLElement } | (Card & { on: Element });

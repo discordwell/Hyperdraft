@@ -104,7 +104,7 @@ const VIEW = '-1.2 -1.2 2.4 2.4';
 const tall = (n: Number_, one: number, more: number) => (String(n).length > 1 ? more : one);
 
 /** One sign, plain. A blade turns under its number; a nut that is `gone` is cracked in two. */
-function Plain({ kind, n, off = false, gone = false }: { kind: SignKind; n: Number_; off?: boolean; gone?: boolean }) {
+function Plain({ kind, n, off = false, gone = false, ink = off ? '#77736a' : '#20292c' }: { kind: SignKind; n: Number_; off?: boolean; gone?: boolean; /** Of a dial's number. */ ink?: string }) {
   if (kind === 'blade') {
     return (
       <>
@@ -145,7 +145,7 @@ function Plain({ kind, n, off = false, gone = false }: { kind: SignKind; n: Numb
       <circle r="1.08" fill="url(#clk-brass)" stroke="#3e2a0a" strokeWidth=".04" />
       <circle r=".88" fill={`url(#clk-glass${off ? '-off' : ''})`} />
       <path d={TICKS} stroke="rgba(50,44,34,.55)" strokeWidth=".06" />
-      <Digits n={n} high={tall(n, 1.04, 0.9)} ink={off ? '#77736a' : '#20292c'} />
+      <Digits n={n} high={tall(n, 1.04, 0.9)} ink={ink} />
     </svg>
   );
 }
@@ -176,6 +176,7 @@ export interface SignProps {
   children?: ReactNode;
 }
 
+const CHALK = <path d="M1.253 0.530A1.36 1.36 0 1 1 1.261 -0.508M-0.859 1.180A1.46 1.46 0 1 1 0.999 1.064M-0.617 -1.411A1.54 1.54 0 1 1 -0.224 1.524" />;
 const written = (v: unknown): Number_ => (isUnsure(v) ? '?' : typeof v === 'number' || typeof v === 'string' ? v : '?');
 
 export function Sign({ kind, n, next, gone = false, went = false, later = false, off, turns, side = 1, size, className = '', style, label, children }: SignProps) {
@@ -191,11 +192,22 @@ export function Sign({ kind, n, next, gone = false, went = false, later = false,
           <Plain kind={kind} n={written(next)} gone={gone} off={later} />
           <svg className="clk-ring" viewBox="-1.8 -1.8 3.6 3.6">
             {later ? <circle r="1.46" pathLength="22" strokeDasharray="1.1 .9" />
-              : <path d="M1.253 0.530A1.36 1.36 0 1 1 1.261 -0.508M-0.859 1.180A1.46 1.46 0 1 1 0.999 1.064M-0.617 -1.411A1.54 1.54 0 1 1 -0.224 1.524" />}
+              : CHALK}
           </svg>
         </span>
       )}
       {children}
+    </span>
+  );
+}
+
+/** What a card costs. What it will cost once the move at hand is made (`then`) stands in its place, in chalk: beside it there is another card. */
+export function Price({ n, then, off }: { n: number; then?: unknown; off?: boolean }) {
+  const other = typeof then === 'number' && then !== n ? then : null;
+  return (
+    <span className="clk-sign clk-price" data-kind="dial" data-then={other ?? undefined}>
+      <span className="clk-front"><Plain kind="dial" n={other ?? n} off={other === null && off} ink={other === null ? undefined : other < n ? '#1f6b48' : '#b3300f'} /></span>
+      {other !== null && <svg className="clk-ring" viewBox="-1.8 -1.8 3.6 3.6">{CHALK}</svg>}
     </span>
   );
 }

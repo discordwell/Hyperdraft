@@ -92,6 +92,26 @@
 .hs-effect { display: inline-flex; align-items: center; gap: .16em; }
 .hs-effect b { font-weight: 800; font-variant-numeric: lining-nums; }
 
+/* ---- "Choose one": each way held up as it will stand there, and nothing round them */
+.hs-way { --day: 1; position: relative; display: block; width: calc(150 * var(--u)); aspect-ratio: 160 / 208; container-type: inline-size; transition: transform .14s ease-out; }
+.hs-way:not([data-kind=minion]) { aspect-ratio: 1; }
+.hs-way > .hs-glass::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 45% 45% 4% 4% / 12% 12% 4% 4%; box-shadow: 0 calc(10 * var(--u)) calc(26 * var(--u)) calc(4 * var(--u)) rgb(20 10 14 / .6); }
+.hs-way:not([data-kind=minion]) > .hs-glass::after { border-radius: 50%; }
+.hs-way .hs-gem { --g: 31cqw; }
+.hs-way .hs-attack { left: -5cqw; bottom: -5cqw; }
+.hs-way .hs-health { right: -5cqw; bottom: -5cqw; }
+.hs-way > .hs-plate { padding-inline: 5cqw; }
+.t-table[data-game=hearthstone] .t-choice:has(.hs-way) { padding: 0; border: 0; background: none; box-shadow: none; max-width: calc(100vw - 16px); }
+.t-table[data-game=hearthstone] .t-choice-row:has(.hs-way) { gap: calc(26 * var(--u)); padding: calc(16 * var(--u)); overflow: visible; }
+.t-table[data-game=hearthstone] .t-stuff .t-choice-one.t-choice-one:has(.hs-way) { padding: 0; min-height: 0; border: 0; background: none; box-shadow: none; }
+.t-choice-one:is(:hover, [data-aimed], :focus-visible) > .t-choice-word > .hs-way { transform: translateY(calc(-6 * var(--u))) scale(1.05); }
+.t-choice:has(.hs-way) > .t-choice-close { display: none; } /* the button by the hand says it */
+@media (hover: none) { .t-choice-one:has(.hs-way) { outline: none !important; } .t-choice-one:not([data-aimed]) > .t-choice-word > .hs-way { transform: none; } } /* what is asked first is not chosen yet */
+@media (max-width: 700px) { .t-table[data-game=hearthstone] .t-choice:has(.hs-way) { bottom: 74px; } .t-choice-row:has(> :nth-child(3)) .hs-way { width: 20vw; } .t-table[data-game=hearthstone] .t-choice-row:has(> :nth-child(3) .hs-way) { gap: 3vw; padding-inline: 0; flex-wrap: nowrap; } }
+/* They lie over the hand, and the card itself has become them. */
+.t-table[data-game=hearthstone] .t-hand { transition: opacity .16s; }
+.t-table[data-game=hearthstone]:has(.hs-way) .t-hand { opacity: .3; }
+.t-table[data-game=hearthstone]:has(.hs-way) .t-hand-card:is([data-raised], [data-held]) { opacity: 0; }
 /* ---- a card in the hand or a pile: glass that has not been set yet */
 .hs-card { position: relative; display: block; width: 100%; aspect-ratio: 146 / 190; container-type: inline-size; }
 .hs-held { display: block; width: 100%; height: 100%; position: relative; }
@@ -330,8 +350,6 @@
 .t-table[data-game=hearthstone] .t-hand-card { aspect-ratio: 146 / 190; border-radius: 6px; }
 .t-table[data-game=hearthstone] .t-hand-card::after { box-shadow: none !important; }
 .t-table[data-game=hearthstone] .t-hand-card[data-held][data-raised] { transform: translate(var(--up-x, var(--x)), 4%) scale(1.14); } /* one that points at a stone does not lie over the stones */
-/* The card that is open is let go once the pointer goes up out of the place where it lay: it stood over the stones one was on the way to. */
-.t-table[data-game=hearthstone] .hs-hand .t-hand-card[data-read]:not([data-held])::before { top: -6px; }
 .hs-hand[data-can=spot] { box-shadow: 0 0 calc(40 * var(--u)) calc(12 * var(--u)) rgb(255 222 140 / .55); }
 .hs-controls { pointer-events: none; } /* it lies over your deck and graveyard */
 .hs-controls .t-controls { position: absolute; inset: 0; display: block; }

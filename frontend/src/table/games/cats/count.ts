@@ -1,10 +1,10 @@
 /**
  * Many points at once are counted out on the cats they come from: one after another sits up with what it brings, each heard a
  * tone higher than the last, and the numbers of the house go up with them. Plain numbers, so that the time a beat takes, the
- * room, its sound and the last page go by the same ones. A gain of one or two is said by its place, as ever.
+ * room, its sound and the last page go by the same ones. A gain of one or two is said by its place, as ever. What a bowl
+ * costs whose cats are sick is counted off them in the same way (`falls`): each of them brings less than nothing.
  */
 import { PACE_MS } from '../../pace';
-import type { Beat } from '../../types';
 import type { House, PlaceName, Who } from './types';
 
 /** What a cat brings, by where it stands (`points` of a house). */
@@ -42,20 +42,5 @@ export function uncounted(house: House, left: readonly Share[]): House {
   return { ...house, points, score };
 }
 
-/** How large the plate of a house has grown with so many points at once. */
-export const grownBy = (points: number): number => (points > 0 ? 1.06 + Math.min(0.46, 0.034 * points) : 1);
-
-/** The gain of a step that was counted out on the most cats, and who came to make it so: what one saw of the round. */
-export interface Counted { who: Who; cats: string[]; points: number; came: string | null; side?: Who; place?: PlaceName }
-export function countedIn(beats: readonly Beat[]): Counted | null {
-  let most: Counted | null = null;
-  beats.forEach((beat, i) => {
-    if (beat.kind !== 'counts') return;
-    const before = beats[i - 1] as (Beat & { cat?: string; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName }) | undefined, comes = before && /^(lies|visits|moves)$/.test(before.kind);
-    for (const who of SIDES) {
-      const shares = sharesOf(beat.gains as Gains).filter((s) => s.who === who), points = shares.reduce((sum, s) => sum + s.by, 0);
-      if (shares.length > 1 && points > (most?.points ?? 0)) most = { who, cats: shares.map((s) => s.cat), points, came: (comes && before.cat) || null, side: before?.to_side ?? before?.side, place: before?.to_place ?? before?.place };
-    }
-  });
-  return most;
-}
+/** How large the plate of a house has grown with so many points at once, or shrunk. */
+export const grownBy = (points: number): number => (points > 0 ? 1.06 + Math.min(0.46, 0.034 * points) : 1 - Math.min(0.24, -0.02 * points));

@@ -198,3 +198,19 @@ def test_the_sword_says_what_it_will_strike_for():
     after = w.copy()
     C.apply(after, ("craft", "sword", None))
     assert label(w, ("craft", "sword", None), after).endswith("for 1 wood, 1 iron: your strike deals 5")
+
+
+def test_a_card_that_takes_a_mob_says_which_it_takes():
+    """Glistening Oil said "a mob" and would not take the one inside the player's own base (2026-12-24)."""
+    w = world(NIGHT)
+    mine = [put(w, 0, "Phantom", f"lane{n}").id for n in range(3)] + [put(w, 0, "Phantom", "foe0").id]
+    lanes = [put(w, 1, "Phantom", f"lane{n}").id for n in range(3)]
+    inside = put(w, 1, "Phantom", "foe0").id
+    takes = {}
+    for name, spec in C.CARDS.items():
+        if spec.kind == C.EVENT and spec.aim and (found := set(spec.aim(w, 0))) & {*mine, *lanes, inside}:
+            takes[name] = (bool(found & set(mine)), set(lanes) <= found, inside in found)
+            said = spec.text.lower()
+            assert ("enemy mob" in said) != takes[name][0], name
+            assert ("in a lane" in said) != takes[name][2], name
+    assert {"Glistening Oil", "Putrefy", "TNT Blast", "Disfigure", "Drag to the Dark"} <= set(takes)

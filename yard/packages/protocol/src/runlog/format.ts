@@ -79,6 +79,11 @@ export type RunLogHeader = {
   readonly variant?: unknown;
   /** How a person played, as the run started: what a reader needs to compare one player's times with another's; absent for a bot. */
   readonly client?: ClientInfo;
+  /**
+   * The player could take back anything since the last act's boss, draws and the foes' turns too, and go on from a lost fight
+   * (the owner, 2026-12-24): what such a run shows of luck and skill is not what one played straight through shows.
+   */
+  readonly free?: true;
 };
 
 /**
@@ -124,6 +129,11 @@ export type RunLogAction = {
   readonly look?: readonly Look[];
   /** The state hash after this action, on every HASH_EVERY-th. */
   readonly hash?: string;
+  /**
+   * The run was gone back into after its end was written: this action follows the one of this number (0: the run's start), and
+   * those between are taken back. A log as read holds none (`assembleLines`).
+   */
+  readonly back?: number;
 };
 
 /** One case as the run met it: the footer's line per case. */
@@ -185,12 +195,17 @@ export type RunLogFooter = {
   readonly look?: readonly Look[];
   /** Milliseconds from the last action to the end (an abandoned run's last look); absent when not measured. */
   readonly ms?: number;
+  /** The run was gone back to as it stood after the action of this number, and ended there (RunLogAction.back). */
+  readonly back?: number;
 };
 
 export type RunLogLine = RunLogHeader | RunLogAction | RunLogFooter;
 
-/** A log as read: its header, its actions in order, and its footer when the run ended. */
-export type RunLog = { readonly header: RunLogHeader; readonly actions: readonly RunLogAction[]; readonly footer: RunLogFooter | null };
+/**
+ * A log as read: its header, its actions in order, and its footer when the run ended. `ends`: how often the run had ended
+ * before, and was gone back into; its actions are those that stand, and its footer is its last end's. Absent: never.
+ */
+export type RunLog = { readonly header: RunLogHeader; readonly actions: readonly RunLogAction[]; readonly footer: RunLogFooter | null; readonly ends?: number };
 
 /** What a recorder sends: some lines of one run, numbered from 0 per run. A server appends each line it does not hold yet. */
 export type RunLogChunk = { readonly runId: string; readonly chunk: number; readonly lines: readonly RunLogLine[] };
@@ -198,15 +213,31 @@ export type RunLogChunk = { readonly runId: string; readonly chunk: number; read
 /** A run id or player id as a server accepts it in a file name: letters, digits and dashes. */
 export const ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 
-/** The identity of a line within its run: a server and a reader keep the first line of each. */
+/** The identity of a line within its run: a server and a reader keep the first line of each. A run gone back into after its end has an end more. */
 export function lineId(l: RunLogLine): string {
-  return l.t === "act" ? `act:${l.n}` : l.t;
+  return l.t === "act" ? `act:${l.n}` : l.t === "end" ? `end:${l.n}${l.back === undefined ? "" : `<${l.back}`}` : l.t;
+}
+
+/** The actions that stand, of all of a run's in the order of their numbers: one that says `back` follows the one it names. `to`: the run was gone back to after that one, and no action followed. */
+export function standing(actions: readonly RunLogAction[], to?: number): RunLogAction[] {
+  const out: RunLogAction[] = [];
+  const back = (n: number): void => {
+    while (out.length > 0 && out[out.length - 1]!.n > n) out.pop();
+  };
+  for (const a of actions) {
+    if (a.back !== undefined) back(a.back);
+    out.push(a);
+  }
+  if (to !== undefined) back(to);
+  return out;
 }
 
 export class RunLogError extends Error {}
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isStrings = (v: unknown): boolean => Array.isArray(v) && v.every((x) => typeof x === "string");
+
+const countBelow = (v: unknown, n: number): boolean => typeof v === "number" && Number.isInteger(v) && v >= 0 && v < n;
 
 /** One parsed JSON value as a line, or the reason it is not one. */
 export function parseLine(v: unknown): RunLogLine | string {
@@ -225,9 +256,11 @@ export function parseLine(v: unknown): RunLogLine | string {
       if (typeof v["n"] !== "number" || !Number.isInteger(v["n"]) || v["n"] < 1 || typeof v["key"] !== "string") return "an action without its number or key";
       if (v["undo"] !== undefined && !isStrings(v["undo"])) return "an action's undo is not a list of keys";
       if (v["look"] !== undefined && !isStrings(v["look"])) return "an action's look is not a list";
+      if (v["back"] !== undefined && !countBelow(v["back"], v["n"])) return "an action's back is not the number of an action before it";
       return v as RunLogAction;
     case "end":
       if (typeof v["n"] !== "number" || typeof v["hash"] !== "string" || !isObject(v["summary"])) return "a footer without its count, hash or summary";
+      if (v["back"] !== undefined && !countBelow(v["back"], v["n"] + 1)) return "a footer's back is not the number of an action of its run";
       return v as RunLogFooter;
     default:
       return `no line type ${String(v["t"])}`;
@@ -243,31 +276,46 @@ export type ReadLog = { readonly log: RunLog; readonly problems: readonly string
 /**
  * A log from its lines in any order, as a server's appends or a folder of chunks leave them: the first of each line
  * kept (lineId), actions sorted by number. A missing action (a lost chunk) cuts the log before it, and the footer goes
- * with it, since a replay can rebuild nothing past the gap; each cut is named in `problems`. Throws a RunLogError only
- * when there is no header: without its start, nothing can be replayed.
+ * with it, since a replay can rebuild nothing past the gap; each cut is named in `problems`. A run gone back into after its
+ * end is one run: the actions that stand, numbered as if no others had been, and its last end; one with none after that is
+ * unfinished. Throws a RunLogError only when there is no header: without its start, nothing can be replayed.
  */
 export function assembleLines(lines: readonly RunLogLine[]): ReadLog {
   let header: RunLogHeader | null = null;
-  let footer: RunLogFooter | null = null;
+  const ends = new Map<string, RunLogFooter>();
   const acts = new Map<number, RunLogAction>();
   for (const l of lines) {
     if (l.t === "head") header ??= l;
-    else if (l.t === "end") footer ??= l;
+    else if (l.t === "end") ends.set(lineId(l), ends.get(lineId(l)) ?? l);
     else if (!acts.has(l.n)) acts.set(l.n, l);
   }
+  // The last end: the one after the most actions, and of two with none between them the one gone back to.
+  const inOrder = [...ends.values()].sort((a, b) => a.n - b.n || Number(a.back !== undefined) - Number(b.back !== undefined));
+  let footer = inOrder.at(-1) ?? null;
   if (header === null) throw new RunLogError(acts.size > 0 || footer !== null ? `no header line, though it holds ${acts.size} actions: its first chunk never arrived` : "no header line");
   const problems: string[] = [];
   const sorted = [...acts.values()].sort((a, b) => a.n - b.n);
   const gap = sorted.findIndex((a, i) => a.n !== i + 1);
-  const actions = gap < 0 ? sorted : sorted.slice(0, gap);
+  const held = gap < 0 ? sorted : sorted.slice(0, gap);
   if (gap >= 0) problems.push(`action ${gap + 1} is missing (the next held is ${sorted[gap]!.n}): a chunk was lost, so the run is read to action ${gap}`);
-  if (footer !== null && footer.n !== actions.length) {
+  let before = inOrder.length - 1;
+  if (footer !== null && footer.n < held.length && held[footer.n]!.back !== undefined) {
+    // Gone back into, and played since: its end is still to come, or never came.
+    before++;
+    footer = null;
+  } else if (footer !== null && footer.n !== held.length) {
     // Fewer than the footer counts: a chunk never arrived. More: lines were written after the run's end.
-    if (gap < 0) problems.push(`the footer counts ${footer.n} actions and the log holds ${actions.length}: ${actions.length < footer.n ? "a chunk was lost" : "it holds actions past its end"}`);
+    if (gap < 0) problems.push(`the footer counts ${footer.n} actions and the log holds ${held.length}: ${held.length < footer.n ? "a chunk was lost" : "it holds actions past its end"}`);
     problems.push(`its footer (${footer.summary.result}) is not read`);
     footer = null;
   }
-  return { log: { header, actions, footer }, problems };
+  if (before < 1) return { log: { header, actions: held, footer }, problems };
+  const actions = standing(held, footer?.back).map(({ back: _, ...a }, i): RunLogAction => ({ ...a, n: i + 1 }));
+  if (footer !== null) {
+    const { back: _, ...end } = footer;
+    footer = { ...end, n: actions.length };
+  }
+  return { log: { header, actions, footer, ends: before }, problems };
 }
 
 /** assembleLines for a log that must be whole: any problem throws a RunLogError naming it. */

@@ -8,6 +8,8 @@ confirms, from the first main phase or in the window where an instant may still 
     keep, mulligan | land, cast, act, mana | send, home, send_all, attack, combat, end | guard, unguard, block
     pass | choose, first | hold
 
+A card of the hand that is no move is listed too, refused, with the reason (``why.py``).
+
 A person is asked where an answer now is better than one later, and what needs none happens (``go_on``, ``stops.py``).
 In a copy that was dealt again for somebody's eyes (``redeal``) the other side does not answer, so a preview shows what
 the move does if it is let happen."""
@@ -19,7 +21,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
-from src.ai.draft import stops
+from src.ai.draft import stops, why
 from src.ai.draft.words import Words, listed
 from src.engine import draft_core as D
 
@@ -42,11 +44,12 @@ class DraftGame:
     told: dict[str, list] = field(default_factory=dict)     # what happened inside the last move, by reader (the table's)
     _core_world_seat: Optional[str] = None      # ``core/fork.py``: the seat this copy was dealt again for
     waved: tuple = ()       # the attack a person last let through (``stops.scene``)
+    struck: Any = None      # in a look ahead: the blows that fell in it (the table's, ``_draft_board.Struck``)
 
     def copied(self) -> "DraftGame":
         """A whole copy, as ``src.ai.core.fork`` takes it."""
         return DraftGame(D.clone(self.g), self.people, self.placed[:], [dict(c) for c in self.casts],
-                         {reader: list(told) for reader, told in self.told.items()}, self._core_world_seat, self.waved)
+                         {reader: list(told) for reader, told in self.told.items()}, self._core_world_seat, self.waved, self.struck)
 
 
 def still_placed(game: DraftGame) -> list[tuple[str, str]]:
@@ -243,6 +246,20 @@ def _never_meant(g: D.Game, m: tuple) -> bool:
     return m[1] in m[3][:1] and not act.specs[0].good or act.label == "Crew" and g.obj[m[1]].tapped
 
 
+def _turning_up(game: DraftGame, moves: list[Action]) -> list[Action]:
+    """What is asked for on the table is chosen by one click where Undo can take it back: so each says beforehand whether
+    it shows the chooser a card they have not seen."""
+    g, me = game.g, game.g.ask.seat
+
+    def shows(a: Action) -> bool:
+        if not a.targets or a.placement or a.targets[0] not in (*g.bf, *SEATS):
+            return False
+        then = game.copied()
+        go_on(then, read(a.id))
+        return then.g.peeks[me] != g.peeks[me]
+    return [replace(a, chance=shows(a)) for a in moves]
+
+
 class HandPort(DraftPort):
     """The person's port: one decision at a time (module docstring)."""
 
@@ -264,7 +281,7 @@ class HandPort(DraftPort):
             return []
         words, kind = Words(g, g.ask.seat), g.ask.kind
         if kind in ("choice", "target", "mulligan"):
-            return apart(self.actions(game, D.moves(g)))
+            return _turning_up(game, apart(self.actions(game, D.moves(g))))
         moves: list[Action] = []
         if kind in ("main", "respond"):
             moves += self.actions(game, [m for m in D.moves(g) if m[0] != "pass" and not _never_meant(g, m)])
@@ -285,7 +302,7 @@ class HandPort(DraftPort):
             moves += self._guards(game, words)
         else:
             moves.append(self.actions(game, [D.PASS])[0])
-        moves = apart(_side_by_side(moves))
+        moves = apart(_side_by_side(moves) + why.refused(g, g.ask.seat, moves))
         wary = g.wary >> g.ask.seat & 1
         moves.append(Action("hold", "Ask you only where it matters" if wary else "Ask you every time you could answer", "hold"))
         return moves

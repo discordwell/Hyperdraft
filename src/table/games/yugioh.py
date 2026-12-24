@@ -64,6 +64,15 @@ def picture(card: Card) -> str:
     return f"ygo/{card.art}.jpg"
 
 
+def _printed(d: Duel, cid: str, me: int) -> dict[str, Any]:
+    """A card as it lies open before ``me``, wherever it is."""
+    c = CARDS[d.name[cid]]
+    out = {"name": c.name, "kind": c.kind, "sub": c.sub, "text": c.text, "art": picture(c), "answers": sorted(c.answers), "yours": d.owner[cid] == me}
+    if c.kind == Y.MONSTER:
+        out |= {"level": c.level, "attribute": c.attribute, "race": c.race, "atk": c.atk, "def": c.df, "tributes": Y.tributes(c), "flips": c.sub == "flip"}
+    return out
+
+
 class Yugioh(TableGame):
     id, name, port, hand = "yugioh", "Yu-Gi-Oh!", PORT, HAND
     lets = frozenset({"pass"})
@@ -220,12 +229,7 @@ class Yugioh(TableGame):
             return side == me and busy is not None and cid not in busy
 
         def face(cid: str, **now: Any) -> str:
-            c = CARDS[d.name[cid]]
-            cards[cid] = {"name": c.name, "kind": c.kind, "sub": c.sub, "text": c.text, "art": picture(c),
-                          "answers": sorted(c.answers), "yours": d.owner[cid] == me}
-            if c.kind == Y.MONSTER:
-                cards[cid] |= {"level": c.level, "attribute": c.attribute, "race": c.race, "atk": c.atk, "def": c.df,
-                               "tributes": Y.tributes(c), "flips": c.sub == "flip"}
+            cards[cid] = _printed(d, cid, me)
             if ("risen", cid) in d.flags:
                 cards[cid]["used_up"] = True  # what it does once a match
             cards[cid] |= now
@@ -258,7 +262,7 @@ class Yugioh(TableGame):
             if b.up and (b.card.kind == Y.MONSTER or b.card.sub in Y.STAYS):  # it waits for nothing any more
                 now |= {"answers": [], "tributes": 0, "charge" if b.card.use is not None else "count": b.mark}  # to be given up, or turns that are left
                 if b.on:
-                    now["text"] = (SWALLOWED if b.card.kind == Y.MONSTER else b.card.held or b.card.text).replace("{it}", d.card(b.on).name)
+                    now["says"] = (SWALLOWED if b.card.kind == Y.MONSTER else b.card.held or b.card.text).replace("{it}", d.card(b.on).name)
             if not b.up:
                 now |= {"down": True, "live": b.born < d.turn, "idle": idle(b.id, side), "let_pass": [[kind, size] for kind, size in b.seen if kind != Y.NOT],
                         "ruled_out": [what for kind, what in b.seen if kind == Y.NOT]}
@@ -397,8 +401,11 @@ class Yugioh(TableGame):
     # ---- what happened inside a move
 
     def beats(self, before: Any, after: Any, action: Action, seat: str) -> list[dict[str, Any]]:
+        """``bare`` comes before cards that leave the field together: those of them that lay face-down, which both sides see now."""
         me = SEATS.index(seat)
         out: list[dict[str, Any]] = []
+        was = before.duel
+        down = {m.id for s in (0, 1) for m in was.mons(s) if m.pos == SET} | {b.id for s in (0, 1) for b in was.backs(s) if not b.up}
         for kind, *what in after.duel.log or ():
             beat = _BEATS[kind](*what) if kind in _BEATS else {}
             if "seat" in beat:
@@ -408,6 +415,20 @@ class Yugioh(TableGame):
             if kind == "land" and beat["how"] == "special" and beat["stands"] != SET:
                 out.append({"what": "comes", "who": beat["who"], "card": beat["card"], "from": self._came_from(before.duel, beat["card"])})
             out.append({"what": kind, **beat})
+            cid = beat.get("card")
+            if kind in ("lay", "down") or beat.get("stands") == SET:
+                down.add(cid)
+            elif kind in ("up", "play", "answer") or beat.get("right"):
+                down.discard(cid)
+            elif cid in down and (kind in ("destroy", "banish") or beat.get("to") == "deck"):
+                down.discard(cid)
+                first = len(out) - 1
+                while first and out[first - 1]["what"] == kind:
+                    first -= 1
+                if not first or out[first - 1]["what"] != "bare":
+                    out.insert(first, {"what": "bare", "cards": {}})
+                    first += 1
+                out[first - 1]["cards"][cid] = _printed(after.duel, cid, me)
         return out
 
     @staticmethod

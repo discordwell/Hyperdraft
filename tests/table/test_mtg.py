@@ -12,9 +12,12 @@ from src.ai.core.fork import fork, fork_for_seat
 from src.ai.core.port import Action
 from src.ai.mtg import advice
 from src.ai.mtg.port import PORT
+from src.cards.mtg import CARDS
+from src.engine.priority import parse_optional_cost
 from src.engine.steady import steady
 from src.engine.types import EventType, Interceptor, InterceptorPriority, ZoneType
 from src.table.game import Setup, table_game
+from src.table.games._as_cast import as_cast
 from src.table.games._mtg_board import SAID
 from src.table.games.mtg import _by_hand
 from src.table.guest import Guest, Seat
@@ -255,6 +258,34 @@ def test_whatever_is_offered_beside_the_blocks_can_be_done():
         assert result.ok, f"{move.label}: {result.reason}"
     do(match, "Cast Shock on their Badgermole Cub")
     assert names(match, "foe", "graveyard") == ["Badgermole Cub"] and match.ask() == "block"
+
+
+def _sent(match) -> list[str]:
+    board = match.board()
+    return sorted(board["cards"][lane["attacker"]]["name"] for lane in (board["combat"] or {"lanes": []})["lanes"])
+
+
+def test_who_can_no_longer_attack_is_no_longer_sent():
+    """A creature sent and then killed by one's own Shock stood in the attack: the button still said Attack, and pressing it
+    gave the turn's fight away for nothing (tutorial-mtg, 2026-12-24)."""
+    match = table({"board": ["Hired Claw", "Llanowar Elves", "Mountain"], "hand": ["Shock", "Llanowar Elves"]}, {})
+    without = {a.kind for a in match.legal()}
+    do(match, "Attack them with Hired Claw")
+    do(match, "Attack them with Llanowar Elves")
+    do(match, "Cast Shock on your Hired Claw")
+    assert _sent(match) == ["Llanowar Elves"] and "Declare the attack: Llanowar Elves" in labels(match)
+    do(match, "Tap Llanowar Elves")
+    assert _sent(match) == [] and {a.kind for a in match.legal()} <= without
+    assert not any(a.kind in ("attack", "home") for a in match.legal())
+
+
+def test_nobody_is_sent_at_a_planeswalker_that_is_gone():
+    match = table({"board": ["Hired Claw", "Llanowar Elves", "Mountain"], "hand": ["Shock"]},
+                  {"board": [("Ral, Crackling Wit", {"counters": {"loyalty": 2}})]})
+    do(match, "Attack their Ral, Crackling Wit with Hired Claw")
+    do(match, "Attack them with Llanowar Elves")
+    do(match, "Cast Shock on their Ral")
+    assert _sent(match) == ["Llanowar Elves"] and "Declare the attack: Llanowar Elves" in labels(match)
 
 
 def test_a_creature_killed_beside_the_blocks_is_out_of_the_fight():
@@ -713,6 +744,41 @@ def test_what_an_entering_card_aims_at_is_seen_before_it_happens():
     assert names(match, "you", "creatures") == ["Demon Wall"]
 
 
+def _waits(cast: str, land: str = "Mountain", foe=("Bear Cub",), **mine) -> tuple[dict, dict, dict]:
+    """(what waits on the stack, its card, the board after it) of a spell cast with six lands of one kind and more."""
+    match = table({"board": [land] * 6 + ["Forest"], **mine}, {"board": list(foe)})
+    since = len(match.steps)
+    do(match, cast)
+    board = next(s.board for s in match.steps[since:] if s.kind == "cast")
+    return board["stack"][0], board["cards"][board["stack"][0]["card"]], match.board()
+
+
+def test_a_spell_on_the_stack_says_all_that_was_chosen_as_it_was_cast():
+    """Reported 2026-12-24: the X of a Nature's Rhythm that waited for an answer stood nowhere; nor did a kicker."""
+    item, card, _ = _waits("Cast Nature's Rhythm with X = 2", "Forest", hand=["Nature's Rhythm"], library=["Bear Cub", "Forest"])
+    assert (item["x"], card["cost"], card["printed"]) == (2, "{2}{G}{G}", "{X}{G}{G}")
+    assert "mana value 2 or less" in card["text"] and "mana value 2 or less" in item["text"]
+    for name in ("Burst Lightning", "Firebending Lesson"):
+        for how, cost in (("", "{R}"), (" (kicker {4})", "{4}{R}")):
+            item, card, after = _waits(f"Cast {name}{how} on their Rune-Scarred Demon", hand=[name], foe=["Rune-Scarred Demon"])
+            hurt = next(c for c in after["cards"].values() if c["name"] == "Rune-Scarred Demon")["damage"]
+            assert (card["cost"], re.search(r"deals (\d+) damage", item["text"])[1]) == (cost, str(hurt)), name + how
+            assert item["text"] == card["text"] and "kick" not in card["text"].lower()
+    item, card, _ = _waits("Cast Three Steps Ahead: Draw two", "Island", hand=["Three Steps Ahead"])
+    assert (card["cost"], card["text"]) == ("{2}{U}", "Draw two cards, then discard a card.")
+
+
+def test_no_card_on_the_stack_leaves_open_what_was_chosen_as_it_was_cast():
+    offers = [c for c in CARDS.values() if parse_optional_cost(c.text) is not None]
+    assert {"Burst Lightning", "Requiting Hex", "Analyze the Pollen", "Deadly Cover-Up"} <= {c.name for c in offers}
+    for card in offers:
+        paid, not_paid = (as_cast(card.text, None, was) for was in (True, False))
+        assert paid != not_paid and not re.search(r"[Kk]ick|\bif (evidence|this spell)|you may pay|instead", paid + not_paid, re.I), card.name
+    for card in CARDS.values():
+        if "{X}" in (card.mana_cost or ""):
+            assert not re.search(r"(?<!\{)\bX\b", as_cast(card.text, 3)), card.name
+
+
 def test_one_attack_with_two_lizards_goes_off_once_for_each_claw():
     match = table({"board": ["Hired Claw", "Hired Claw"]}, {})
     do(match, "Attack with everything")
@@ -1148,3 +1214,17 @@ def test_a_cost_that_only_creatures_can_pay_does_not_hold_up_the_board(caplog):
     do(match, "Attack them with Grizzly Bears")
     do(match, "Aang's Iceberg: Waterbend")
     assert match.now.game.state.pending_choice is not None and "iteration cap" not in caplog.text
+
+
+def test_who_keeps_a_card_in_exile_shows_it_and_what_lies_there_face_down_is_counted():
+    match = table({"board": ["Plains"], "hand": ["Seam Rip"]}, {"board": ["Llanowar Elves"]})
+    do(match, "Cast Seam Rip")
+    if match.board()["ask"]["kind"] != "main":
+        do(match, next(m.label for m in match.legal() if "Llanowar Elves" in m.label))
+    board = match.board()
+    rip = next(c for c in board["cards"].values() if c["name"] == "Seam Rip")
+    assert rip["held"] == board["foe"]["exile"] and board["cards"][rip["held"][0]]["held_by"] == "Seam Rip"
+    match = table({"board": ["Swamp"] * 6, "hand": ["Doomsday Excruciator"], "library": ["Island"] * 9}, {"library": ["Island"] * 8})
+    do(match, "Cast Doomsday Excruciator")
+    assert [match.board()[side]["exile_face_down"] for side in ("you", "foe")] == [3, 2]
+    assert not match.board()["you"]["exile"] and not match.board()["foe"]["exile"], "nobody is told which"

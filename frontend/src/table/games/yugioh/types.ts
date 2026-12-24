@@ -11,6 +11,8 @@ export interface Card {
   kind: Kind | 'back';
   sub: string;
   text: string;
+  /** What it says instead of its printed words, on the field and with a monster that hangs on it. */
+  says?: string;
   art: string;
   /** The moments it answers. */
   answers: string[];

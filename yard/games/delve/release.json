@@ -1,14 +1,14 @@
 {
- "commit": "7e60c5692c89cda7802ec9b3d4b8f69a4572df9f",
+ "commit": "0341bf52efb16f89b7e1f762215a329ad929e7f2",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-24T00:29:46Z",
+ "moved": "2026-12-24T09:55:08Z",
  "news": {
-  "said": "New places in act two",
-  "at": "2026-12-24T00:29:46Z"
+  "said": "Every card shows where it can go",
+  "at": "2026-12-24T09:55:08Z"
  }
 }

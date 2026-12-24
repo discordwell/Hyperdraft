@@ -121,7 +121,7 @@ MANUAL = (
         "[price +{N1}] or more, [card] you draw a card, [again] a program runs again, [again x{N2}] or twice, [builds +{N2}] so many robots more.",
     ), (
         ("Why has a chassis no sign once it stands there?", "What it does it did as it was built. In your hand it has its sign."),
-        ("What are the photographs on the wall?", "The programs that side has run."),
+        ("What are the photographs on the wall?", "The programs that side has run. When one of them can be run again, it says what that costs, and what it does now."),
     ), "tests/clankers/test_signs.py::test_the_signs_as_the_wiki_tells_it"),
     ("end", "Winning, and overtime", (
         "Each workshop starts at {WORKSHOP}. When yours is at nothing, you have lost.",

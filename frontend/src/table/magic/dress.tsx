@@ -27,7 +27,8 @@ export interface Dress {
   /** Where a side's lands will lie, while there are fewer than this many. */
   Empty?: ComponentType<{ lands: number }>;
   /** `now`: the number; `after`: what the fight on the table leaves of it. */
-  Life: ComponentType<{ who: Who; now: ReactNode; after: ReactNode }>;
+  /** `broken`: there is none left, and what took it has been felt. */
+  Life: ComponentType<{ who: Who; now: ReactNode; after: ReactNode; broken: boolean }>;
   /** What a newcomer is told on the cloth. `asked`: whether to keep the first hand, just now. */
   Tells?: ComponentType<{ asked: boolean }>;
   /** Who sits across the table, or beside you. */

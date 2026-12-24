@@ -10,7 +10,7 @@ from typing import Callable, Optional
 from src.engine.hearthstone_core import (CARDS, HERO, KEYWORDS, MINION, POWER, SPELL, WEAPON, Def, Game, Minion, Option,
                                          register)
 
-__all__ = ["CARDS", "Game", "Minion", "Option", "hero", "minion", "power", "spell", "token", "trap", "weapon", "foes",
+__all__ = ["CARDS", "Game", "Minion", "Option", "form", "hero", "minion", "power", "spell", "token", "trap", "weapon", "foes",
            "foe_hero", "own_hero", "stones", "chained", "to_ashes"]
 
 
@@ -58,6 +58,12 @@ def power(cls: str, name: str, cost: int, text: str, art: str, play: Optional[Ca
 def hero(cls: str, name: str, art: str, line: str, **more) -> Def:
     """Who plays the class, and its plan in a sentence."""
     return register(Def(f"hero_{cls}", name, cls, HERO, text=line, art=art, **more))
+
+
+def form(text: str, atk: int = 0, hp: int = 0, kw: str = "") -> Option:
+    """One of the forms a minion is played in: what it has more than is printed."""
+    more = (atk, hp, _kw(kw))
+    return Option(text, lambda g, me, m, t: g.buff(m, *more), gives=more)
 
 
 def foes(g: Game, me: int) -> list[int]:

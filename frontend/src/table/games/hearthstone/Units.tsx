@@ -22,7 +22,7 @@ function Over({ what, seed, much, size: [w, h] }: { what: 'frost' | 'cracks'; se
 }
 
 /** Taunt: it stands behind wrought iron. */
-const Iron = () => (
+export const Iron = () => (
   <svg className="hs-iron" viewBox="0 0 176 226" preserveAspectRatio="none" aria-hidden>
     <path d="M0 226V0H22V9Q88 -7 154 9V0H176V226ZM10 220H166V30Q88 -2 10 30Z" />
     {[[8, 7], [168, 7], [5, 76], [171, 76], [5, 152], [171, 152]].map(([x, y]) => <circle key={`${x} ${y}`} cx={x} cy={y} r="3.4" />)}
@@ -69,10 +69,10 @@ export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; w
 /** What stands against a hero, at the life it will be taken from: how much, in the turn to come (or still, in its own), beside it
  * what a card lying open in the enemy's fire takes besides, and a skull when that is enough. */
 function Threat({ who, side }: { who: Who; side: Side }) {
-  const { preview, board, card, hold, standing, bind } = usePlay<Hearthstone>();
+  const { preview, board, card, hold, standing, bind, table } = usePlay<Hearthstone>();
   const fire = (s: Side) => s.threat_from_their_hearth ?? 0, all = (s: Side) => s.threat + fire(s);
   const will = preview?.board[who] as Side | undefined, then = will && typeof all(will) === 'number' ? will : side;
-  if (board.phase !== 'main' || (!all(side) && !all(then))) return null;
+  if (board.phase !== 'main' || (table.over && !table.lookingBack) || (!all(side) && !all(then))) return null; // a match given up stays in its turn, and no turn comes
   const kills = all(then) >= Number(then.life) + Number(then.armor);
   const own = !hold && standing(side.hero) !== 'spot'; // else what is touched here is the hero
   const { name, text } = dealing(then, who, board.active === who, kills, (id) => card(id)?.name ?? 'a card', board[who === 'you' ? 'foe' : 'you'].power);

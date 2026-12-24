@@ -11,7 +11,7 @@ from typing import Any, Callable, Collection, Optional
 from src.ai.core.port import Action, Decision, GamePort
 from src.ai.core.seeds import bot_rng
 from src.ai.kindling.port import SIDE, KindlingGame, move_id, redeal
-from src.ai.kindling.quick import pick, play_on
+from src.ai.kindling.quick import feeding, pick, play_on
 from src.ai.kindling.win import winning
 from src.engine import kindling_core as C
 from src.engine.kindling_core import Move, State
@@ -19,6 +19,7 @@ from src.engine.kindling_core import Move, State
 LONGEST = 30  # moves of one turn
 KEEP = (0.0, 0.15, 0.4)  # how much of the hand a made-up turn holds back
 BEST = 3  # the lines that are looked at again
+FEEDS = 4  # feedings that are thought of for a turn without one
 EAGER = 0.02  # what a blow counts beyond what it leads to: where little speaks against it, it is struck
 Line = tuple[Move, ...]
 
@@ -87,7 +88,8 @@ class Bot:
 
     def tidied(self, st: State, line: Line) -> Line:
         """The line without a move it is no worse without, or with the creatures it left in the hand laid before its last
-        move, whichever ends best: a made-up turn may hold a move that does nothing, and lack one that costs nothing."""
+        move, whichever ends best: a made-up turn may hold a move that does nothing, and lack one that costs nothing. And with a feeding, if it has
+        one to spare: each made-up turn that wins its few deals without one gave a light away (3 turns of 10, 2026-12-24)."""
         lines = [line] + [line[:i] + line[i + 1:] for i, m in enumerate(line[:-1]) if m.kind in ("play", "power", "step", "feed")]
         there_and_back = combinations([i for i, m in enumerate(line[:-1]) if m.kind in ("power", "step")], 2)
         lines += [line[:i] + line[i + 1:j] + line[j + 1:] for i, j in there_and_back]
@@ -95,10 +97,27 @@ class Bot:
         if line[-1].kind in ("attack", "end"):
             kept = [Move("lay", id) for id, card in st.sides[who].hand if card.kind == C.KIN and not any([m.source == id for m in line])]
             lines += [(*line[:-1], *kept[:n], line[-1]) for n in range(len(kept), 0, -1)]
+        best = self._best(st, who, lines)
+        return self._best(st, who, [best, *self._fed(st, who, best)])
+
+    def _best(self, st: State, who: int, lines: list[Line]) -> Line:
+        """The one that ends best in the same few deals, a later one before an earlier that is no better."""
+        if len(lines) == 1:
+            return lines[0]
         seeds = [self.rng.getrandbits(32) for _ in range(self.effort.tidy)]
         fared = [sum(self._fares(st, who, x, seed) for seed in seeds) for x in lines]
-        best = max(range(len(lines)), key=lambda i: (fared[i], i))
-        return lines[best]
+        return lines[max(range(len(lines)), key=lambda i: (fared[i], i))]
+
+    def _fed(self, st: State, who: int, line: Line) -> list[Line]:
+        """The line with a feeding before its last move, each of a few, where its turn would end with one to spare: a light given away."""
+        if not self.effort.again or line[-1].kind not in ("attack", "end"):
+            return []
+        world = st.copy()
+        redeal(world, who, self.rng)
+        for move in line[:-1]:
+            C.do(world, move)
+        feeds = dict.fromkeys(feeding(world, self.rng) for _ in range(FEEDS))
+        return [(*line[:-1], feed, line[-1]) for feed in feeds if feed is not None]
 
     def lines(self, st: State) -> list[Line]:
         """Ways to go on from here, each up to the first card it turns up."""

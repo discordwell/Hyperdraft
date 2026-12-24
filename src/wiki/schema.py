@@ -91,10 +91,12 @@ class WikiDeck(_Model):
 
 
 class Question(_Model):
-    """A small question about a rule, as a player asks it, and its answer."""
+    """A small question, as a player asks it, and its answer."""
 
     ask: str = Field(min_length=1)
     answer: str = Field(min_length=1)
+    also: list[str] = []
+    """The same in other words, those of somebody who does not know the game's own yet. Nothing shows them, the search finds by them."""
 
 
 class ManualSection(_Model):
@@ -130,6 +132,8 @@ class Hints(_Model):
     """The first sentence of each says what beginners do, the rest what to do instead."""
     helps: dict[str, str]
     """What helps against a deck, by the deck's id."""
+    asks: list[Question] = []
+    """What a player asks a friend: advice, and no rule."""
 
 
 class WikiPayload(_Model):

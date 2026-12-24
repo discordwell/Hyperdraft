@@ -31,14 +31,28 @@ export function LessonSlip({ lesson, onOver }: { lesson: Lesson; onOver: () => v
     const timer = setTimeout(() => leave.current(), whole ? LAST_MS : 0);
     return () => clearTimeout(timer);
   }, [over, whole]);
+  return <Slip done={now ? now.done : null} of={all} say={say} ticked={ticked} onOver={onOver}>{now && <Breath moves={now.moves} />}</Slip>;
+}
+
+/** The slip itself: how far it has come, the sentence, and the way out of it. */
+export function Slip({ done, of, say, ticked, word = 'Skip', main, onOver, children }: {
+  /** Of the steps, those that are done. Null: nobody knows. `of` 0: it is one sentence by itself. */
+  done: number | null; of: number; say: string;
+  /** What it says has been done. */
+  ticked: boolean; word?: string;
+  /** The button is the answer to the sentence, and not the way out of it. */
+  main?: boolean; onOver: () => void; children?: ReactNode;
+}) {
   return (
-    <aside className="t-lesson" aria-label="First lesson" data-ticked={ticked ? '' : undefined}>
-      <span className="t-lesson-steps" role="img" aria-label={`Step ${Math.min((now?.done ?? 0) + 1, all)} of ${all}`}>
-        {lesson.steps.map((_, i) => <i key={i} data-is={i < (now?.done ?? 0) ? 'done' : i === now?.done ? 'now' : undefined} />)}
-      </span>
+    <aside className="t-lesson" aria-label="Tutorial" data-ticked={ticked ? '' : undefined}>
+      {of > 0 && (
+        <span className="t-lesson-steps" role="img" aria-label={`Step ${Math.min((done ?? 0) + 1, of)} of ${of}`}>
+          {Array.from({ length: of }, (_, i) => <i key={i} data-is={i < (done ?? 0) ? 'done' : i === done ? 'now' : undefined} />)}
+        </span>
+      )}
       <p key={say} aria-live="polite">{say}</p>
-      <button type="button" className="t-button" onClick={onOver}>Skip</button>
-      {now && <Breath moves={now.moves} />}
+      <button type="button" className={`t-button${main ? ' t-main' : ''}`} onClick={onOver}>{word}</button>
+      {children}
     </aside>
   );
 }

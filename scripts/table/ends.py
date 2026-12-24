@@ -22,11 +22,16 @@ from src.table.match import Match  # noqa: E402
 LONGEST = 900  # moves; a match that goes on after them is left out
 
 
+def pair(game: str, seed: int) -> tuple[str, str]:
+    """Two decks that the server would seat against each other: in SCP one side guards and the other steals."""
+    rules, pick = table_game(game), random.Random(seed)
+    mine, theirs = ([d.id for d in rules.decks() if rules.seat_for(d.id) in (None, seat)] for seat in (0, 1))
+    return pick.choice(mine), pick.choice(theirs)
+
+
 def played(game: str, seed: int) -> dict | None:
     """One match on Regular, both sides by the bot. None: it did not end."""
-    decks = [d.id for d in table_game(game).decks()]
-    pick = random.Random(seed)
-    setup = Setup(game=game, decks=(pick.choice(decks), pick.choice(decks)), you=0, level="regular", seed=seed)
+    setup = Setup(game=game, decks=pair(game, seed), you=0, level="regular", seed=seed)
     match, watched = Match(f"{game}-{seed}", setup), Match("twin", dataclasses.replace(setup, you=None))
     match.bots[match.seats[0]] = watched.bots[watched.seats[0]]
     for _ in range(LONGEST):

@@ -6,7 +6,7 @@ import type { PackCard } from './api';
 import { SLICE } from './feel';
 import type { Does } from './reading';
 import { costSays } from './signs';
-import { asCard, useRoom } from './touch';
+import { asCard, asMeant, useRoom } from './touch';
 
 export const COSTS = ['0–1', '2', '3', '4', '5', '6+'] as const;
 const COINS = ['1', '2', '3', '4', '5', '6'];
@@ -68,11 +68,11 @@ export function Curve({ names, cards }: { names: readonly string[]; cards: Recor
 }
 
 /** Cards as lines, where a finger is to find one among forty: its name, what it costs, a strip of its painting. Under the strip lies the card itself (see `intoLine`). */
-export function Lines({ names, cards, columns, fresh = [], ghost, marks }: { names: readonly string[]; cards: Record<string, PackCard>; columns: number; fresh?: readonly string[]; ghost?: string | null; marks?: Record<string, Does> }) {
+export function Lines({ names, cards, columns, fresh = [], ghost, marks, lit = [] }: { names: readonly string[]; cards: Record<string, PackCard>; columns: number; fresh?: readonly string[]; ghost?: string | null; marks?: Record<string, Does>; lit?: readonly string[] }) {
   return (
     <div className="dr-lines" style={{ '--columns': columns, '--rows': Math.max(1, Math.ceil(names.length / columns)) } as CSSProperties}>
       {names.map((n) => (
-        <div key={n} {...asCard(n)} className="dr-line" data-does={marks?.[n] ?? undefined} data-glide={n === ghost ? undefined : n} data-fresh={fresh.includes(n) ? '' : undefined} data-ghost={n === ghost ? '' : undefined} data-frame={frameOf(cards[n])}>
+        <div key={n} {...asCard(n)} {...asMeant(lit, n)} className="dr-line" data-does={marks?.[n] ?? undefined} data-glide={n === ghost ? undefined : n} data-fresh={fresh.includes(n) ? '' : undefined} data-ghost={n === ghost ? '' : undefined} data-frame={frameOf(cards[n])}>
           <Painting art={drawn(cards[n].art)} width={SLICE} /><b>{n}</b><Cost of={cards[n].cost} />
           <div className="dr-whole" aria-hidden><MagicFace id={n} card={cards[n]} size="large" /></div>
         </div>

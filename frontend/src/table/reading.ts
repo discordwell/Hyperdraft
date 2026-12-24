@@ -11,6 +11,7 @@ const REST_MS = 24; // a mouse that has not gone further than `REST` px in this 
 const SIGN_MS = 260; // a sign is asked, and not only passed over
 const REST = 4;
 const SLIPS = 10; // px a finger that holds a sign may wander
+const MEANT = 12; // px: a hand that has just pressed trembles, one that goes further points at something
 export const PRESS_MS = 430;
 
 /** The card an element is about: a thing of the board, or one drawn in a panel (`data-look`). */
@@ -48,7 +49,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       const card = readable(el);
       return card && isCard(card.id) ? card : null;
     };
-    const asked = (x: number, y: number, touch: boolean) => page && toldAt(page, x, y, touch, isCard);
+    const asked = (x: number, y: number, touch: boolean) => (page && Number.isFinite(x) ? toldAt(page, x, y, touch, isCard) : null); // a card can be focused before any mouse has moved
     /** What the mouse points at while that is told of: a sign, or what a card wears outside of itself (a mob's plate). Nothing: a card is read that is itself under the mouse. */
     let on: Element | null = null;
     const show = (it: Asked) => {
@@ -59,8 +60,8 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
     const tell = () => {
       const { hold, by, aim, looking } = live.current;
       if (looking?.pinned || looking?.at?.matches('.t-hand-card')) return;
-      if (hold && (by === 'drag' || (aim && aim !== TABLE))) return; // what is being aimed at has its own answer there
-      const it = asked(at.x, at.y, false);
+      const it = asked(at.x, at.y, false), way = !!it && 'sign' in it && it.sign.matches('.t-choice [data-say]'); // which of the ways, once it has been let go
+      if (hold && !way && (by === 'drag' || (aim && aim !== TABLE))) return; // what is being aimed at has its own answer there
       if (hold && it && !('sign' in it)) return; // some signs stand only while a card is taken up (Depths' shields): a mouse at rest can ask them too
       if (it && ('sign' in it ? it.sign !== looking?.at : it.id !== looking?.id || signOn(it) !== (looking.on ?? null))) show(it);
     };
@@ -116,8 +117,15 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
     };
     // A board that changes under a mouse lying still is not a mouse that points at something.
     const at = { x: NaN, y: NaN };
+    /** Where the mouse lay when another view came under it (`newView`), until it has moved on. */
+    let quiet: { x: number; y: number } | null = null;
     const move = (e: PointerEvent) => {
       Object.assign(at, { x: e.clientX, y: e.clientY });
+      if (quiet && e.pointerType === 'mouse') {
+        if (Math.hypot(at.x - quiet.x, at.y - quiet.y) <= MEANT) return;
+        quiet = null;
+        if (e.target instanceof Element && !e.buttons && !e.target.closest('[data-own-touch]')) soon(cardAt(e.target));
+      }
       if (rests?.pointer === e.pointerId && Math.hypot(e.clientX - rests.x, e.clientY - rests.y) > SLIPS) up();
       if (e.pointerType === 'mouse') signs(e);
       // Put back, it is under the mouse still: it is read again as soon as that moves.
@@ -126,6 +134,14 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
         const card = cardAt(e.target);
         if (card?.at.matches('.t-hand-card')) soon(card);
       }
+    };
+    const changed = () => {
+      clearTimeout(asks);
+      stop();
+      on = null;
+      setRaised(null);
+      if (Number.isFinite(at.x)) quiet = { ...at };
+      if (live.current.looking && !live.current.looking.pinned) setLooking(null);
     };
     /** A sign is told of when the mouse has come to rest on it, and until it leaves it. */
     const signs = (e: PointerEvent) => {
@@ -146,7 +162,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       if (target && !e.buttons) asks = setTimeout(tell, SIGN_MS);
     };
     const over = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
+      if (e.pointerType !== 'mouse' || quiet) return;
       const target = e.target as Element;
       const still = e.clientX === at.x && e.clientY === at.y;
       if (dataset(target, 'hand') === null) setRaised(null);
@@ -232,6 +248,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       part.addEventListener('pointerleave', out);
       part.addEventListener('focusin', focus);
     }
+    page?.addEventListener('t-view', changed);
     page?.addEventListener('pointerdown', down);
     page?.addEventListener('contextmenu', menu);
     page?.addEventListener('click', click, true);
@@ -246,6 +263,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       clearTimeout(asks);
       up();
       hush(null);
+      page?.removeEventListener('t-view', changed);
       page?.removeEventListener('pointerdown', down);
       page?.removeEventListener('contextmenu', menu);
       page?.removeEventListener('click', click, true);

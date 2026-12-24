@@ -774,7 +774,8 @@ def spend(d: Duel, seat: int, cid: str) -> None:
 
 
 def bounce(d: Duel, cid: str, *, on_deck: bool = False) -> None:
-    """A card on the field goes back to its owner's hand, or on top of the deck."""
+    """A card on the field goes back to its owner's hand, or on top of the deck: there both sides see it, whichever way it lay."""
+    seat = d.side(cid)
     what = leave(d, cid)
     if what is None:
         return
@@ -789,7 +790,9 @@ def bounce(d: Duel, cid: str, *, on_deck: bool = False) -> None:
         d.deck[owner].append(cid)
     else:
         d.hand[owner].append(cid)
-    if not down:
+    if down and on_deck:
+        reveal(d, seat, cid)
+    if not down or on_deck:
         d.known |= {cid}
     d.say("bounce", owner, cid, "deck" if on_deck else "hand")
 
@@ -927,11 +930,18 @@ def moment(d: Duel, kind: str, actor: int, cids: tuple[str, ...], target: str) -
         return
     seat = 1 - actor
     found = answers(d, seat)
+    if kind == "end" and _own_only(d, seat, found):
+        found = []  # nobody is stopped for that; on a turn of its own it can still do it
     if found or _asked_for_show(d, seat, _size(d, kind, cids)):
         later(d, "moment", kind, actor, cids, target)
         d.ask = Ask(seat, "respond", found + [PASS], d.moment)
     else:
         d.moment = None
+
+
+def _own_only(d: Duel, seat: int, found: list[Move]) -> bool:
+    """Whether all that ``seat`` could do is to hit cards of its own."""
+    return all(picks and all(d.side(p) == seat for p in picks) for _, _, picks in found)
 
 
 def _size(d: Duel, kind: str, cids: tuple[str, ...]) -> tuple[str, int]:

@@ -7,7 +7,7 @@ import { standing } from '../../Log';
 import { isUnsure, type Move } from '../../types';
 import { sprite } from './art';
 import { spray } from './bits';
-import { comesMs, fillsMs } from './blow';
+import { comesMs, fillsMs, holdsBack } from './blow';
 import { cheer, outOfCard, shakes } from './Blows';
 import type { Layout, Spot } from './layout';
 import { plate } from './layout';
@@ -146,7 +146,8 @@ function useSwing(air: MutableRefObject<HTMLSpanElement | null>, blocks: boolean
   }, [blocks]);
 }
 
-export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number; stood: MutableRefObject<Map<string, Stood>> }) {
+/** `along`: the stroke that holds another one has taken it, and it goes with him. */
+export function Trader({ id, ghost, spot, lay, z, stood, along = false }: { id: string; ghost: boolean; spot: Spot; lay: Layout; z: number; stood: MutableRefObject<Map<string, Stood>>; along?: boolean }) {
   const { board, table, preview, card: find } = usePlay<FinanceBoard>();
   const card = drawn(find(id));
   const own = useComing(id, ghost || !card, card?.cost ?? 1, lay.u, stood), air = useRef<HTMLSpanElement>(null);
@@ -157,7 +158,7 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
   const then = preview?.board as FinanceBoard | undefined;
   const debt = num(then?.cards[id]?.debt) ?? card.debt ?? 0;
   const attack = then?.attack === undefined || isUnsure(then.attack) ? board.attack : then.attack;
-  const lined = !!attack && list(attack.line).includes(id);
+  const lined = along || (!!attack && list(attack.line).includes(id));
   const active = board.active === who;
   const rest = !lined && !table.over && (card.spent || (card.just_came && active && !card.can_attack)) && !ghost;
   const doomed = !!attack?.as_it_stands && list(attack.as_it_stands.die).includes(id);
@@ -172,12 +173,13 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
   const go = table.yours ? table.moves.find((m) => (m.kind === 'send' || m.kind === 'back') && m.source === id && m.why_not === null) : undefined;
   const wide = Math.max(w * 0.86, Math.min(spot.room * 0.92, (phone ? 70 : 150) * u));
   const { scale: fits } = plate(lay, spot.room, placesOf(card, debt), debt);
-  const pin = <><Fitted name="pin" /><Stat of={`${id}.attack`} label="Attack" /></>;
+  const pin = <><Fitted name="pin" /><Stat of={`${id}.attack`} held={holdsBack(table)} label="Attack" /></>;
   const signs = [...(card.keywords ?? []), ...(card.cannot_block_this_turn ? ['no_block'] : []), ...(card.dies_at_end_of_turn ? ['one_day'] : [])];
   return (
     <Thing
       id={id} ghost={ghost} className="fi-trader" data-who={who} data-lined={lined ? '' : undefined} data-fights={comes === null ? undefined : comes === who ? 'attacks' : 'blocks'} data-turned={turned ? '' : undefined} data-rest={!rest ? undefined : card.just_came && !card.spent ? 'new' : ''}
       data-goes={table.beat?.kind === 'hurt' && list(table.beat.goes).includes(id) ? '' : undefined}
+      data-does={list(table.beat?.doers).includes(id) ? '' : undefined}
       data-leap={table.beat?.taken === id ? Math.round(170 * u) : undefined}
       label={`${card.called ?? card.name}, ${card.attack} Attack, ${card.health} Health, ${debt} Debt`}
       style={{ left: phone ? Math.max(3 * u, Math.min(lay.W - wide - 3 * u, spot.x - wide / 2)) : spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}
@@ -195,7 +197,7 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
       <span className="fi-row" style={{ scale: fits < 1 ? String(fits) : undefined }}>
         {go ? <MoveButton move={go} className="fi-pin">{pin}</MoveButton> : <span className="fi-pin">{pin}</span>}
         <Credit id={id} card={card} debt={debt} lay={lay} room={spot.room} />
-        <span className="fi-patch"><Stat of={`${id}.health`} label="Health" /></span>
+        <span className="fi-patch"><Stat of={`${id}.health`} held={holdsBack(table)} label="Health" /></span>
       </span>
       {doomed && <Star className="fi-doomed" says="It dies in this fight, as it stands now." />}
       <span className="fi-name">{card.name}</span>

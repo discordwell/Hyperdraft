@@ -56,8 +56,8 @@
 .clk-mark[data-mark=ring] { margin: .75em 2.6em .45em 0; }
 .clk-mark .clk-lock { width: 1.3em; }
 .clk-mark :is(.clk-papers, .clk-crate) { font-size: .95em; }
-.wiki .clk-does { display: inline-block; vertical-align: middle; margin: 0 .35em 0 0; font-size: 11px; filter: none; }
-.wiki-rule:has(.clk-inline) p { line-height: 2; }
+.t-wiki .clk-does { display: inline-block; vertical-align: middle; margin: 0 .35em 0 0; font-size: 11px; filter: none; }
+.t-wiki p:has(.clk-inline) { line-height: 2; }
 
 /* ---- robots. The figure stands in the row of its feet; every number lies over every figure. */
 .clk .t-thing { border-radius: 0; }
@@ -217,6 +217,8 @@
 .clk-run > span { position: absolute; width: 62em; height: 56em; margin: -28em 0 0 -31em; cursor: help; }
 .clk-line { position: absolute; left: 0; right: 0; z-index: 2060; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding: calc(var(--s) * 110px) 8px 0; }
 .clk-pinned { --print: calc(var(--s) * 12px); cursor: pointer; }
+.clk-pinned > .clk-price { position: absolute; left: 0; top: 0; translate: -34% -34%; }
+.clk-pinned > .clk-does { position: absolute; right: 3px; top: -.7em; font-size: .86em; }
 .clk-pinned:hover, .clk-pinned[data-aimed] { transform: translateY(-4px) rotate(-1deg); }
 
 /* ---- chalk */

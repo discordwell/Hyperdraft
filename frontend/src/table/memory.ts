@@ -90,9 +90,11 @@ export const markIntro = (game: string): void => write(INTRO, [...new Set([...re
 const LESSON = 'hyperdraft:table:lesson';
 const lessons = (): Record<string, string | null> => read<Record<string, string | null>>(LESSON, {});
 export const lessonAt = (game: string): string | null | undefined => lessons()[game];
+/** `at`: the match it is given in, or the draft. */
+export const lessonIn = (game: string, at: string): void => write(LESSON, { ...lessons(), [game]: at });
 /** What it teaches, the pages before a first match need not say again. */
 export function beginLesson(game: string, match: string): void {
-  write(LESSON, { ...lessons(), [game]: match });
+  lessonIn(game, match);
   markIntro(game);
 }
 export const endLesson = (game: string): void => write(LESSON, { ...lessons(), [game]: null });

@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-const move = (id: string, kind: string, more: object = {}) => ({ id, kind, label: id, source: null, targets: [], placement: null, x: null, why_not: null, ...more });
+const move = (id: string, kind: string, more: object = {}) => ({ id, kind, label: id, source: null, targets: [], modes: [], placement: null, x: null, why_not: null, ...more });
 async function sit(moves: object[]) {
   const first = recorded[0].board!, board = { ...first, turn: 3, active: 'you', phase: 'main', you: { ...first.you, mana: 3, hand: [], minions: [] } };
   const step = { n: 0, by: null, kind: 'deal', label: 'The cards are dealt', source: null, targets: [], placement: null, board, beats: [], undoes: null };

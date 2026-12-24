@@ -124,6 +124,8 @@ def scenes() -> dict[str, Scene]:
         "alone": _through(Scene(mine=fought["mine"], theirs=["Sangan"], hand=["Exiled Force"]), "Breaker the Magical Warrior", "their Sangan").do("summon", "Exiled Force"),
         "turns": Scene(mine=["Sangan/set", "Stealth Bird"], theirs=["Command Knight"]),  # each does one thing, and that to itself
         "sheep": Scene(hand=["Scapegoat", "Luster Dragon"], theirs=["Command Knight"]).do("play", "Scapegoat"),
+        "king": Scene(mine=["Sangan"], hand=["Mobius the Frost Monarch"], theirs=["Command Knight"]),  # only one to give up for him
+        "kings": Scene(mine=["Sangan", "Stealth Bird"], hand=["Mobius the Frost Monarch"], theirs=["Command Knight"]),
     }
 
 

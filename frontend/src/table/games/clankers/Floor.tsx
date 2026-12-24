@@ -5,15 +5,15 @@ import { still } from '../../kit/motion';
 import { say } from '../../audio';
 import type { Who } from '../../types';
 import { cutOf, hangOf } from './art';
-import { clockOf, styleOf, type SetsOut } from './beat';
-import { Does, Hangs, doingOf, type Ahead } from './does';
+import { clockOf, lossOf, strikesAs, styleOf, type SetsOut } from './beat';
+import { Does, DoesAgain, Hangs, doingOf, type Ahead } from './does';
 import { fades } from './fades';
 import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
 import { across, grownFor, inPack, sizeOf, type Hall, type Lying, type Meets, type Spot, type Way } from './layout';
 import { Cutout, Duo, Machine, Pips, Tags, Worn, partsOf, useHandled, usePart, useStands } from './Machine';
-import { Crate, Digits, Live, Lock, Papers, Sign, says } from './signs';
-import { inFront, isShot, moves, recoil, revs, settles, strike, thrown, walks } from './strike';
+import { Crate, Digits, Live, Lock, Papers, Price, Sign, says } from './signs';
+import { flings, inFront, isShot, moves, recoil, revs, settles, strike, thrown, walks } from './strike';
 import SAID from './said.json';
 import { bulkOf, isDead, isPart, shopOf, type Card, type Clankers, type Robot } from './types';
 
@@ -36,7 +36,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
   const { table, hold, aim, asked } = play;
   const robot = (board.cards[id] ?? play.preview?.board.cards[id]) as Robot | undefined;
   const beat = struck?.blow ? struck.beat : null;
-  const acts = beat?.source === id, isHit = !!beat?.targets?.includes(id), style = acts ? styleOf(board, id) : undefined;
+  const acts = beat?.source === id, isHit = !!beat?.targets?.includes(id), style = acts ? strikesAs(beat!, board) : undefined;
   const fig = useRef<HTMLSpanElement>(null), u = (hall.phone ? 0.5 : 1) * hall.s, over = beat?.kind === 'blow' ? OVER_ALL : OVER_FIGURES, under = useRef<{ all: (Animation | undefined)[]; lead: number } | null>(null);
   // It goes at the other one in the manner of its weapon, or gives way under the blow.
   useLayoutEffect(() => {
@@ -71,6 +71,12 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
     // Once for each beat.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
+  const flung = struck?.beat.answers?.some((a) => a.by.includes(id)) && !meets ? struck : null;
+  useLayoutEffect(() => {
+    if (flung) moves(fig.current, flings(flung.clock, who === 'you' ? -1 : 1, u), { duration: flung.clock.ends });
+    // Once for each beat.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flung]);
   // Sent, called back or put in the way, it walks there.
   const at = useRef(spot), gone_ = useRef(!!robot?.sent);
   useLayoutEffect(() => {
@@ -171,27 +177,27 @@ const wornOf = (left: number): number => (left <= 0 ? 4 : [0.6, 0.35, 0.15].filt
 /** The AI whose workshop this is, on its box, and how much of the workshop is left. */
 export function Core({ who, board, struck, hall, next, open, at }: { who: Who; board: Clankers; struck: Struck | null; hall: Hall; next: unknown; open?: Ahead; at: { x: number; y: number } }) {
   const side = board[who], card = board.cards[side.core], cut = cutOf(card);
-  const blow = struck?.beat, hurt = blow?.side === who && !!blow.through;
+  const blow = struck?.beat, loss = blow && lossOf(blow, who, struck!.clock);
   // The hit comes by way of a robot in between, or straight; only then is anything seen of it.
-  const times = hurt ? struck!.clock : null, there = times ? (blow!.kind === 'clash' ? times.arrives : times.hits) : 0, late = times ? there + times.gives - times.hits : 0;
+  const times = loss ? struck!.clock : null, there = loss?.at ?? 0, late = times ? there + times.gives - times.hits : 0;
   const hit = useArrival(side.workshop, null, late), left = hit.came ? side.workshop : hit.now, lost = useLoss(left), ai = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const u = (hall.phone ? 0.24 : 0.36) * hall.s, plain = (frames: Keyframe[]) => frames.map(({ translate, rotate, scale, ...f }) => ({ ...f, transform: `translate(${String(translate).replace(' ', ', ')}) rotate(${rotate}) scale(${String(scale).replace(' ', ', ')})` }));
     if (blow?.thrown === side.core) moves(ai.current, plain(strike('gun', struck!.clock, { way: who === 'you' ? -1 : 1, go: 0, goY: 0, u: u * 1.3 })), { duration: struck!.clock.ends });
     if (!times) return;
-    const frames = recoil(times, { way: who === 'you' ? 1 : -1, u, force: blow!.through ?? 0, from: there, gives: late });
+    const frames = recoil(times, { way: who === 'you' ? 1 : -1, u, force: loss!.amount, from: there, gives: late });
     if (blow!.press) { // under the press it is squeezed, and stands up again
       const at = there / times.ends;
       return void moves(ai.current, [{ transform: 'none' }, { transform: 'none', offset: at }, { transform: 'scale(1.09, .78)', offset: at + 0.02 }, { transform: 'scale(1.06, .82)', offset: Math.min(0.9, late / times.ends + 0.2) }, { transform: 'none' }], { duration: times.ends + 420 });
     }
-    moves(ai.current, plain(frames), { duration: times.ends + (blow!.kind === 'clash' ? 160 : 0), composite: 'add' });
+    moves(ai.current, plain(frames), { duration: times.ends + (there > times.hits ? 160 : 0), composite: 'add' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [struck]);
   const { s, phone } = hall, h = phone ? 88 : 262, wide = phone ? 96 : 238;
   const w = cut ? Math.min(wide, (h * cut.w) / cut.h) : wide, high = cut ? (w * cut.h) / cut.w : h;
   const mid = across(hall, who, phone ? 146 : 742 * hall.k), foot = phone ? hall.wall + 12 : 348;
   const box = phone ? 100 : 236, deep = phone ? 17 : 52;
-  const worn = wornOf(left), row = hurt ? blow!.volley : undefined;
+  const worn = wornOf(left), row = loss ? blow!.volley ?? blow!.answers?.find((a) => a.side === who) : undefined;
   return (
     <Thing id={side.core} className="clk-core" data-shop={shopOf(card.name)} data-side={who} data-worn={worn || undefined} label={`${card.name}, workshop ${side.workshop}`}
       style={{ left: (mid - box / 2) * s, top: (foot - high) * s, width: box * s, height: (high + deep) * s, '--row': 300 } as CSSProperties}>
@@ -319,7 +325,11 @@ export function Programs({ who, board, hall, taken }: { who: Who; board: Clanker
     return (
       <div className="clk-line" style={{ top: hall.girder * s }}>
         {chosen.map((id) => (
-          <Thing key={id} id={id} className="clk-pinned" style={{ width: (phone ? 74 : 132) * s, height: (phone ? 82 : 142) * s }}><Photo card={board.cards[id]} /></Thing>
+          <Thing key={id} id={id} className="clk-pinned" style={{ width: (phone ? 74 : 132) * s, height: (phone ? 82 : 142) * s, fontSize: (phone ? 13 : 21) * s }}>
+            <Photo card={board.cards[id]} />
+            {board.cards[id].cost_again !== undefined && <Price n={board.cards[id].cost_again!} />}
+            <DoesAgain card={board.cards[id]} />
+          </Thing>
         ))}
       </div>
     );

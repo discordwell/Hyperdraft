@@ -6,7 +6,7 @@ import random
 
 import pytest
 
-from src.ai.clankers.bot import HARD, Bot
+from src.ai.clankers.bot import HARD, JUDGE, QUICKEST, Bot
 from src.ai.clankers.win import Danger, in_sight
 from src.engine import clankers_core as C
 from tests.clankers.test_rules import begun, give, stand
@@ -87,3 +87,77 @@ def test_a_turn_that_won_on_one_floor_may_end_the_match_on_another():
     assert danger.wins(after_mirths_turn())
     assert danger.lines[0][0][0] == "act"
     assert not danger.wins(after_mirths_turn("Joyful Walker"))
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_hard_does_not_spend_its_last_robot_on_a_block_with_a_hand_it_cannot_build(seed):
+    """Fourteen power came at the one Foreman, he stood in the way, and Hard passed its next two turns with six dear cards and
+    nothing to weld them on. The quick player it tries its blocks with left Ethos's lance in the yard, where Forge melted it for a
+    Tungsten Walker (2026-12-24)."""
+    s = floor(6, "forge", "ethos")
+    s.seats[0].life, s.seats[1].compute = 29, 1
+    stand(s, 0, "Ironclad Foreman")
+    core = stand(s, 1, "Subroutine Core", "Decoder Spike", "Heuristic Lance")
+    core.turn = 14 - C.powers(s, 1)[0]
+    for name in ("Anvil Drone", "Tungsten Walker", "Hammer-On", "Forge Stoke", "Forge-Cannon"):
+        give(s, 0, name)
+    for name in ("Loop Engine", "Loop Engine", "Logic Buffer", "Recursive Sentinel", "Recursive Sentinel"):
+        give(s, 1, name)
+    C.do(s, ("send", core.id)), C.do(s, ("fight",))
+    assert Bot("p1", HARD, random.Random(seed)).move(s) == ("hold",)
+
+
+def test_a_part_that_came_off_is_taken_back_by_its_owner():
+    """What lies in the yard at the end of a turn the other side picks from first: a quick player counted it as its own and let
+    it lie."""
+    s = floor(6, "forge", "ethos")
+    s.seats[1].compute, s.fought = 1, True
+    core = stand(s, 1, "Subroutine Core", "Decoder Spike", "Heuristic Lance")
+    core.ready = False
+    C.to_yard(s, core.parts.pop())
+    assert Bot("p2", QUICKEST, random.Random(1), sees=True).move(s)[0] == "yard"
+
+
+def test_a_hand_that_builds_nothing_has_its_price():
+    def worth(*more: str) -> float:
+        s = floor(8, "forge", "ethos")
+        stand(s, 1, "Subroutine Core")
+        for name in ("Anvil Drone", "Forge-Cannon", "Forge-Cannon", "Hammer-On", *more):
+            give(s, 0, name)
+        return JUDGE.worth(s, 0)
+
+    cheap, seven, none = (worth("Big Swing", x) for x in ("Smelter Frame", "Tungsten Walker", "Big Swing"))
+    assert cheap > seven + 20 > none + 40
+    assert worth() > none + 20  # what is not in the hand is drawn
+
+
+def test_the_only_cheap_robot_stays_in_an_opening_hand():
+    """Hard put a Heuristic Sentry back for the card or two it might draw instead, and began with nothing to build
+    (2026-12-24)."""
+    s = C.new_game(1, "ethos", "forge")
+    hand = ("Garbage Collector", "Scrap Salvo", "Heuristic Lance", "Heuristic Sentry", "Diagnostic Sweep", "Recursive Sentinel")
+    for x, name in zip(s.seats[0].hand, hand):
+        s.names[x] = C.card(name)
+    bot = Bot("p1", HARD, random.Random(1))
+    while C.to_move(s) == (0, "mulligan"):
+        C.do(s, bot.move(s))
+    assert "Heuristic Sentry" in [c.name for _, c in C.in_hand(s, 0)]
+
+
+@pytest.mark.parametrize("seed", range(2))
+def test_hard_lays_its_sprinkler_while_small_robots_stand_across(seed):
+    """It held Workshop Sprinkler from its first hand and laid it on turn 10, against a deck whose robots have 1 body: played on
+    from here 98 of 100 are won with it and 90 without (2026-12-24)."""
+    s = floor(6, "mirth", "bulwark")
+    s.seats[1].compute, s.seats[1].life, s.seats[0].life = 4, 34, 39
+    for robot in (stand(s, 0, "Skitterswarm", "Tickle-Saw"), stand(s, 0, "Tinkerling"), stand(s, 0, "Tinkerling")):
+        robot.ready = False
+    stand(s, 0, "Magenta Buzzer")
+    stand(s, 1, "Containment Sergeant").dmg = 2
+    stand(s, 1, "Mortar Lieutenant")
+    for name in ("Bastion Frame", "Mortar Lieutenant", "Containment Recall", "Workshop Sprinkler", "Containment Lining", "Riot Mortar"):
+        give(s, 1, name)
+    bot = Bot("p2", HARD, random.Random(seed))
+    while C.to_move(s) == (1, "main"):
+        C.do(s, bot.move(s))
+    assert [m.card.name for m in s.seats[1].machines] == ["Workshop Sprinkler"]

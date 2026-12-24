@@ -220,6 +220,14 @@ describe('the match as the client holds it', () => {
     expect([result.current.step?.n, result.current.yours]).toEqual([6, true]);
   });
 
+  it('plays a new match from the deal when all that was done in it had no choice', async () => {
+    answers = [page([step(0, null), step(1, 'you', { kind: 'alone' }), step(2, 'foe')], 'you')];
+    const { result } = renderHook(() => useTable('x', 1000));
+    await later(0);
+    await later(210);
+    expect([result.current.step?.n, result.current.coming?.n, result.current.yours]).toEqual([0, 1, false]);
+  });
+
   it('does not put an old answer over a newer board', async () => {
     answers = [page([step(0, null), step(1, 'you')], 'you')];
     const { result } = renderHook(() => useTable('x'));
