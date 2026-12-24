@@ -999,9 +999,9 @@ function sizesOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, 
     ...placesOf(m).map((x) => {
       const line = lineNow(m, x.uid), halved = line?.foe?.halved ?? 0;
       const whole = sizeOf(x.enemy, g), size = halved === 0 ? whole : { ...whole, scale: whole.scale * HALVED[halved]!, keep: false, ...(halved === HALVED.length - 1 ? { heaps: 3 } : { heaps: 2, marks: 2 }) };
-      const k = grown(line, x.enemy, g);
-      // As wide in the row as it was, so no other moves over for it.
-      return [x.uid, k === 1 ? size : { ...size, scale: size.scale * k, reach: size.reach / k }] as const;
+      const grows = GROWS[keyOf(x.enemy)], k = grown(line, x.enemy, g);
+      // As wide in the row as it was, and the room at its right for the largest it gets, so no other moves over for it.
+      return [x.uid, grows === undefined ? size : { ...size, scale: size.scale * k, reach: size.reach / k, right: ((size.right ?? size.reach) * grows.most) / k }] as const;
     }),
   ]);
 }
