@@ -97,12 +97,14 @@ test("a caught ship is said to come free next turn if and only if it does, and s
     for (let act = 0; act < 26 && s.over === null; act++) {
       const all = keys(K, s), grabs = all.filter((k) => /^grab:a\d+:f/.test(k)), key = roll(6) === 0 ? "end" : grabs.length > 0 && roll(3) > 0 ? grabs[roll(grabs.length)]! : all[roll(all.length)]!;
       const f = s as unknown as Fight, next = rules.next(f), it = step(K, s, "end"), now = D.ask(s), then = D.ask(it.state), where = `game ${game}, act ${act}`;
-      expect(next === null, where).toBe(it.state.over !== null);
-      if (next !== null) {
+      // A blow of which nobody knows where it falls may end her, and nothing says so before.
+      const blind = s.foes.some((q) => q.acts.some((a) => a.t === "shot" && a.rib === null)), over = it.state.over !== null;
+      if (!blind || next === null) expect(next === null, where).toBe(over);
+      if (next !== null && !over) {
         for (const x of s.foes) if (now.caught(x.id) && it.state.foes.some((q) => q.id === x.id)) {
           const free = !then.caught(x.id), says = next.free.get(x.id);
           // One that stands before a rib may be broken by a shot of which nobody knows where it comes.
-          if (x.rib !== null && s.foes.some((q) => q.acts.some((a) => a.t === "shot" && a.rib === null))) { if (says !== undefined) expect(free, `${where}: ${x.kind}`).toBe(true); continue; }
+          if (x.rib !== null && blind) { if (says !== undefined) expect(free, `${where}: ${x.kind}`).toBe(true); continue; }
           // With the first hands always; among all there are, one that comes may lend its grip: then nothing is sure, and nothing is said.
           if (plain || says !== undefined) expect(says !== undefined, `${where}: ${x.kind}`).toBe(free); else if (free) unsaid++;
           if (says?.grip != null) expect(says.grip, where).toBe(then.gripOn(x.id));

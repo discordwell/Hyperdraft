@@ -41,7 +41,7 @@ export type Reach = {
   readonly tone?: number;
   readonly palm: Spot;
   /** What it holds: its middle, how large it is, and what: a ship, a wound of hers, or another thing. The fingers close round it. Null: it holds nothing. */
-  readonly on: (Spot & { readonly r: number; readonly is?: "ship" | "wound" | "thing"; /** A place on a hull that is this hand's own, and `r` is half as thick as the hull is there: the fingers lie over it, or the whole hand is behind it; "box": it hangs from the hand, that lies on its upper edge; "edge": it hangs from her hand, the fingers before it from above and the thumb behind it; "up": it is held up from below, the fingers before it and the thumb behind it. */ readonly hull?: "over" | "under" | "box" | "edge" | "up" }) | null;
+  readonly on: (Spot & { readonly r: number; readonly is?: "ship" | "wound" | "thing"; /** A place on a hull that is this hand's own, and `r` is half as thick as the hull is there: the fingers lie over it, or the whole hand is behind it; "box": it hangs from the hand, that lies on its upper edge; "edge": it hangs from her hand, the fingers before it from above and the thumb behind it; "up": it is held up from below, the fingers before it and the thumb behind it; "pinned": it lies on her hand, and that is behind it whatever it is. */ readonly hull?: "over" | "under" | "box" | "edge" | "up" | "pinned" }) | null;
   /** What it holds is as thin as a spar there: the fingers close round it. */
   readonly round?: boolean;
   /** Half the width of the palm. */
@@ -58,7 +58,7 @@ export type Reach = {
   readonly limp: number;
   /** Pointed at, or picked up, 0 to 1. */
   readonly lit: number;
-  /** How plainly it is seen, 0 to 1: it steps back while something is read where it is. */
+  /** How plainly it is seen, 0 to 1: it steps back while something is read where it is. 0: not at all. */
   readonly seen?: number;
   /** In a fight an arm is seen over her back and under her belly and never between them, for her bays stand open: what goes past her goes behind her. True: that holds for the arm of this hand, that is on its way or goes with the pointer. False: it stays there or holds something, and its arm comes over her back to it (asked for so, 2026-12-23). */
   readonly passes?: boolean;

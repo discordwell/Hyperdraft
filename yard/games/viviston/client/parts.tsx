@@ -172,7 +172,7 @@ function nearest(uids: readonly string[], el: HTMLElement): string | null {
 }
 
 /** Whether this is what is pointed at. */
-const usePointed = (el: RefObject<HTMLElement | null>): boolean => useSyncExternalStore(point.subscribe, () => { const at = point.get().el; return at !== null && at === el.current; });
+const usePointed = (el: RefObject<HTMLElement | null>): boolean => { const here = (): boolean => { const at = point.get().el; return at !== null && at === el.current; }; return useSyncExternalStore(point.subscribe, here, here); };
 
 /**
  * One thing to choose, which says all of itself on its face and so has no tooltip: pointing at it shows it on her and
