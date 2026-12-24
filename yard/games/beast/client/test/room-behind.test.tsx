@@ -188,6 +188,26 @@ describe("the page of what a won fight pays", () => {
       expect(pageOf(none)).not.toContain("data-won-heal");
     });
 
+  // Regression (seen on film, 2026-12-24): at the press that took the card the room behind the offer went black and the
+  // cards sprang from beside him to the page's middle, while the one taken had not left yet.
+  it("keeps the room behind the last of what it pays till the page goes, and gives it to no page after", () => {
+    const { store, clock } = storeOf(nearlyWon("encounter-beast_moths"), "normal");
+    win(store);
+    send(store, (k) => k.startsWith("skipCard"));
+    const stood = stageScene(modelOf(store), DESK, "reward")!;
+    expect(store.send({ kind: "act", key: store.obs()!.legal.find((x) => x.key.startsWith("leaveRelic") || x.key.startsWith("takeRelic"))!.key as never })).toBeNull();
+    const seen: string[] = [];
+    for (let t = 0; t < 400 && modelOf(store).shown !== null; t++) {
+      const m = modelOf(store), page = m.shown!.screen.view;
+      if (seen[seen.length - 1] !== page) seen.push(page);
+      expect(stageScene(m, DESK, page === "reward" ? "reward" : "service"), page).toEqual(page === "reward" ? stood : null);
+      clock.advance(10);
+    }
+    expect(seen[0]).toBe("reward");
+    store.settleNow();
+    expect([modelOf(store).won, wonModel(modelOf(store))]).toEqual([null, null]);
+  });
+
   it("leaves the room as the run goes on, and stands in the corridor where the page was opened from a save", () => {
     const { store } = storeOf(nearlyWon("encounter-beast_moths"));
     win(store);
