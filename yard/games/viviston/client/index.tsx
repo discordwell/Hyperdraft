@@ -75,10 +75,10 @@ function dress(): void {
   document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS + LIT_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_LIST_CSS + LOOK_SIGNAL_CSS + LOOK_FIELD_CSS + LOOK_CITY_CSS + LOOK_SEAM_CSS + LOOK_ARM_CSS + LOOK_ENDING_CSS + LOOK_TITLE_CSS + LOOK_DRAWER_CSS + LOOK_PICKED_CSS + WAY_CSS }));
   softly();
   answers(sound);
-  // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23).
-  void begin(["chart.1.opens"]);
+  // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23). The title's own come right after them, for whoever presses anywhere else first (reported 2026-12-24).
+  void begin(["chart.1.opens", "title"]);
   // Her hands come first of what waits for her.
-  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void restComes().then(({ readAhead }) => spare(readAhead())); void begin(["title"]); }, 1500));
+  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void restComes().then(({ readAhead }) => spare(readAhead())); }, 1500));
 }
 /** A page out of what comes behind the title. It is not gone to before that is here (`needs.ts`). */
 const useLesson = (): boolean => useSyncExternalStore(hear, learns, learns);
