@@ -491,6 +491,15 @@ def test_chapter_eleven():
     assert (p.debt, p.damage, p.new) == (0, 0, True) and capital(f)[0] == 30 and hand(f) == ["Hare"]
 
 
+def test_a_trader_that_chapter_eleven_sends_away_is_no_longer_lined_up():
+    """It had only just come back and still attacked, because it had been lined up before (2026-12-24)."""
+    f = table(["Fox", "Hare"], hand=["Chapter Eleven"])
+    do(f, "send", "Fox")
+    do(f, "send", "Hare")
+    do(f, "play", "Chapter Eleven", "Fox")
+    assert f.sent == [at(f, "Hare").id]
+
+
 # ---------------------------------------------------------------- Quick Money
 
 def test_hare():

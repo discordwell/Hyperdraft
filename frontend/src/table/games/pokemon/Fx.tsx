@@ -43,7 +43,7 @@ export function Fx() {
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       setOn((was) => was.filter((x) => x.key !== key));
-    }, wins(seen) ? ms + ENDS_MS + 900 : Math.max(seen.kind === 'look' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
+    }, decides(seen) ? ms + ENDS_MS + 900 : Math.max(seen.kind === 'look' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
     timers.current.add(timer);
   }, [coming, beat, beats.length]);
   const last = useRef(step);
@@ -70,7 +70,8 @@ export function Fx() {
   return <div className="pk-fx" aria-hidden>{on.map((x) => <Happening key={x.key} beat={x.beat} ms={x.ms} />)}</div>;
 }
 
-const wins = (b: PkBeat) => !!b.last && b.seat === 'you';
+/** The match goes with this Prize card. With less motion theirs is one like any other. */
+const decides = (b: PkBeat) => !!b.last && (b.seat === 'you' || !still());
 
 function Happening({ beat, ms }: { beat: PkBeat; ms: number }): ReactNode {
   switch (beat.kind) {
@@ -83,7 +84,7 @@ function Happening({ beat, ms }: { beat: PkBeat; ms: number }): ReactNode {
     case 'status': return <Said on={beat.on} words={named(beat.status)} way="status" status={named(beat.status)} />;
     case 'shrug': case 'well': return <Said on={beat.on} words={`Not ${named(beat.status).toLowerCase()}`} way="heal" />;
     case 'ko': return <Fall beat={beat} />;
-    case 'prize': return wins(beat) ? <Last beat={beat} ms={ms} /> : <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
+    case 'prize': return decides(beat) ? <Last beat={beat} ms={ms} /> : <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
     case 'draw': case 'find': case 'recover': case 'discard': return <Passes beat={beat} ms={ms} />;
     case 'look': case 'mulligan': return <Shown beat={beat} />;
     case 'nothing': return <Nothing beat={beat} />;
@@ -389,7 +390,10 @@ export const Cheer = ({ after = 0 }: { after?: number }) => (
   </div>
 );
 
-/** Your last Prize card wins the match: it comes up large over the court, turns over there, and stands in the light until the page of the end has come. */
+/**
+ * The last Prize card decides the match: it comes up large over the court and stands there until the page of the end has come. Yours turns over, and the
+ * light is on it; theirs keeps its back to you, and the light goes with it.
+ */
 function Last({ beat, ms }: { beat: PkBeat; ms: number }) {
   const { el } = usePlay();
   const card = useRef<HTMLDivElement>(null);
@@ -398,9 +402,9 @@ function Last({ beat, ms }: { beat: PkBeat; ms: number }) {
     const timer = setTimeout(() => setGoes(true), ms + ENDS_MS + 40);
     return () => clearTimeout(timer);
   }, [ms]);
-  const arts = beat.arts ?? [], art = arts[arts.length - 1], others = Math.max(0, (beat.n ?? 1) - 1);
+  const who = beat.seat!, mine = who === 'you', arts = beat.arts ?? [], art = arts[arts.length - 1], others = Math.max(0, (beat.n ?? 1) - 1);
   useLayoutEffect(() => {
-    const lay = el('pk:prizes:you')?.firstElementChild?.getBoundingClientRect(), box = card.current, r = box?.parentElement?.getBoundingClientRect();
+    const lay = el(`pk:prizes:${who}`)?.firstElementChild?.getBoundingClientRect(), box = card.current, r = box?.parentElement?.getBoundingClientRect();
     if (!lay?.width || !box || !r) return;
     const a = mid(lay);
     box.style.setProperty('--dx', `${a.x - r.left}px`);
@@ -410,10 +414,10 @@ function Last({ beat, ms }: { beat: PkBeat; ms: number }) {
   }, []);
   return (
     <>
-      {others > 0 && <Fly from="pk:prizes:you" to="pk:hand:you" beat={{ ...beat, n: others, arts: arts.slice(0, others) }} />}
-      <div className="pk-last" data-goes={goes ? '' : undefined}>
-        {!still() && <><i className="pk-last-dim" /><i className="pk-last-rays" /><Cheer after={TURNED_MS} /></>}
-        <div className="pk-last-at"><div ref={card} className="pk-last-card"><Back />{art ? <Seen art={art} /> : <Back />}<u /></div></div>
+      {others > 0 && <Fly from={`pk:prizes:${who}`} to={`pk:hand:${who}`} beat={{ ...beat, n: others, arts: arts.slice(0, others) }} />}
+      <div className="pk-last" data-who={who} data-goes={goes ? '' : undefined}>
+        {!still() && <><i className="pk-last-dim" />{mine ? <><i className="pk-last-rays" /><Cheer after={TURNED_MS} /></> : <i className="pk-last-night" />}</>}
+        <div className="pk-last-at"><div ref={card} className="pk-last-card"><Back />{art ? <Seen art={art} /> : <Back />}{mine && <u />}</div></div>
       </div>
     </>
   );

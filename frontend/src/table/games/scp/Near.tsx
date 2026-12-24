@@ -97,7 +97,8 @@ function Late() {
   return table.yours && rounds < 5 ? <span className="scp-late" data-say={SAYS.rounds(rounds, board.you.side === 'guards')}><Sign is="glass" />{rounds}</span> : null;
 }
 
-export function Near({ s, onFlame, away }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void; away: boolean }) {
+/** `away`: they are in the corridor, and what can be pressed is there. `over`: the match is, and nothing can. */
+export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void; away: boolean; over: boolean }) {
   const { board } = usePlay<Scp>(), guards = board.you.side === 'guards';
   const flame = useCallback(onFlame, [onFlame]), row = rowOf(s, !guards), [x, y, width] = row.hand, own = { '--u': `${row.u}px` };
   return (
@@ -109,7 +110,7 @@ export function Near({ s, onFlame, away }: { s: Site; onFlame: (at: { x: number;
         {(!guards || s.phone) && <Deck at={row.deck} />}
         {row.gone && <Gone at={row.gone} />}
         {!away && (
-          <div className="scp-controls" data-waits={board.run ? '' : undefined} style={box(row.controls)}>
+          <div className="scp-controls" data-waits={board.run || over ? '' : undefined} style={box(row.controls)}>
             <Controls />
             <Late />
           </div>

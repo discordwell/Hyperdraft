@@ -48,7 +48,7 @@ describe('where a lesson stands', () => {
   it('says a line only while the board is as it says, and what helps at any step after what helps at this one', () => {
     const told: Lesson = {
       ...LESSON, else: [{ say: 'Ring it.', do: { kind: 'play' } }],
-      steps: [{ say: 'It is late.', do: { kind: 'burn' }, if: { turn: 3 }, else: [{ say: 'The imp is there.', do: { kind: 'burn' }, if: { 'foe.front': 'imp', turn: 2 } }] }],
+      steps: [{ say: 'It is late.', do: { kind: 'burn' }, if: { turn: 3 }, else: [{ say: 'The imp is there.', do: { kind: 'burn' }, if: { 'foe.front': 'imp', 'you.hand.0': 'log', turn: 2 } }] }],
     };
     const said = (turn: number) => follow(told, [{ ...deal, board: board(turn) }], [BURN, RING, END]).say;
     expect([1, 2, 3, 4].map(said)).toEqual(['Ring it.', 'The imp is there.', 'It is late.', 'It is late.']);
