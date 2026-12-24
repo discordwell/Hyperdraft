@@ -143,7 +143,7 @@
     {
       "id": "cage.their-turn",
       "by": "cage",
-      "text": "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move, and so does a thing Cliffhanger stops.",
+      "text": "On the things' turn everything not shut in acts, but what waits in the cage behind a door you kept open. A thing holding a prize loses that move, and so does a thing Cliffhanger stops.",
       "kind": "behaviour",
       "examples": [
         "their-turn",
@@ -174,7 +174,7 @@
     {
       "id": "cage.winds",
       "by": "cage",
-      "text": "A thing that winds up hits nobody that turn. Its sign says what it will hit for, and its words say when: next turn or the turn after next.",
+      "text": "A thing that winds up holds that hit back for a turn. Its sign says what it will hit for, and its words say when: next turn or the turn after next.",
       "kind": "exact",
       "examples": [
         "winds-up"
@@ -444,7 +444,7 @@
     },
     {
       "n": 9,
-      "text": "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize or Cliffhanger takes a thing's move; a card that takes one is used up, and a boss that counts still counts the move he loses.",
+      "text": "On the things' turn everything not shut in acts, but what waits in the cage behind a door he kept open. Only a prize or Cliffhanger takes a thing's move; a card that takes one is used up, and a boss that counts still counts the move he loses.",
       "rules": [
         "cage.their-turn",
         "cage.count"
@@ -539,7 +539,7 @@
     },
     {
       "n": 18,
-      "text": "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
+      "text": "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. A card whose thing the cage picks is aimed at none.",
       "rules": [
         "cage.picks"
       ],

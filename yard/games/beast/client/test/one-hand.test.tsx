@@ -1,5 +1,5 @@
 // A one-hand room's signs on the floor (client/one-hand.tsx `Mores`, client/table.tsx `FightLayout.signs`). Regression (a
-// fresh player, 2026-12-23): in the Post Room the Lab Rat lay almost whole behind the sign of what it sleeps on.
+// fresh player, 2026-12-23): in the Post Room the Forget-Me-Not lay almost whole behind the sign of what it sleeps on.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -82,7 +82,7 @@ describe("a room one hand long", () => {
             const [left, foot] = ["left", "top"].map((k) => Number(new RegExp(`[;"]${k}:([\\d.]+)px`).exec(/style="([^"]*)"/.exec(sign)![0])![1])) as [number, number];
             signs++;
             // The widest sign's half, by what the page draws at most (one-hand.tsx `addWide`), stays inside the picture.
-            if (!sign.includes("data-twice=")) expect(left + (form === "phone" ? 30 : 75), at).toBeLessThanOrEqual(w);
+            if (!sign.includes("data-twice=")) expect(left + (sign.includes("data-sleeps-on=") ? (form === "phone" ? 30 : 75) : form === "phone" ? 18 : 38), at).toBeLessThanOrEqual(w);
             if (/^<div[^>]*>(?:\s*<span(?![^>]*data-twice)[^>]*>)*\s*<span data-twice=/.test(sign)) {
               // The card a copy would be of stands whole past its thing, inside the picture.
               whole++;

@@ -269,7 +269,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     if (i.stands.get(uid) === "cage") return;
     const waits = i.sideDoor?.has(uid) === true ? atSideDoor(s, W) : null;
     if (waits !== null) {
-      doors.push(sideDoor(waits));
+      doors.push(sideDoor(waits, waits.feet.y));
       homes.push(boxOf(waits, Math.max(size(uid).reach, SIDE_DOOR_HALF)));
     }
     const stood = waits !== null && i.sideDoor?.get(uid) === "waits" ? waits : s;
@@ -571,6 +571,16 @@ export function endRow(w: number, of: { readonly broken: number; readonly price:
   };
   for (const bars of of.broken > 0 ? [true, false] : [false]) for (const px of [CAPTION_PX - 1, TEXT_LEAST]) if (wide(px, bars) <= w) return { px, bars };
   return { px: TEXT_LEAST, bars: false };
+}
+
+/** The most the price of an end that takes half or more of his health is written at, and what its colour has at each side. */
+const HALF = { px: 18, side: 5 } as const;
+/** The same row for such an end (cage.tsx `takesHalf`): the price as large as there is room for in `w`, and the rare marks; the bars lost are in the button's words. */
+export function halfRow(w: number, of: { readonly price: string; readonly rare: number }): { readonly px: number; readonly side: number } {
+  const room = w - 2 * HALF.side - of.rare * (END_ROW.glyph + textW("2", TEXT_LEAST, "display") + END_ROW.gap);
+  let px: number = HALF.px;
+  while (px > TEXT_LEAST && textW(of.price, px, "display") > room) px--;
+  return { px, side: HALF.side };
 }
 
 /** The px the caption band sets a beat at (its lines run on, each speaker named before their line), or null past 11 px. */

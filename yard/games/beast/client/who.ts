@@ -1,4 +1,4 @@
-// Who a thing is in the page's own lines (a first-time player, 2026-12-22): the Night Guard's hover said "he cuts 3 of
+// Who a thing is in the page's own lines (a first-time player, 2026-12-22): the Site Security's hover said "he cuts 3 of
 // your bars", then "at 14 it runs into the cage" and "Its moves". The page's lines are written of an "it"; here they are
 // said of him where the thing's own words call it "he", and of her for O-5, who has no words of her own.
 
@@ -15,7 +15,7 @@ const FORMS = {
 } as const;
 
 /** Those with no rule and no trait, as the story speaks of them (bible/story.ts): "her guards", "he says", "everything he touches". */
-const TOLD: Readonly<Record<string, Who>> = { beast_a2_director: "she", beast_a2_scp_049: "he", beast_a2_scp_106: "he" };
+const TOLD: Readonly<Record<string, Who>> = { beast_a2_director: "she", beast_a2_scp_049: "he", beast_a2_scp_106: "he", beast_a3_pole: "he" };
 
 /** Who a kind of thing is, as its rule and its traits speak of it. */
 export function whoOf(d: Pick<EnemyDef, "id" | "traits">): Who {
@@ -32,12 +32,12 @@ const BY_NAME = new Map(
 
 const kindOf = (name: string) => BY_NAME.get(name.replace(/ \d+$/, ""));
 
-/** Who a thing on the board is, by the name it stands under: "Night Guard", or "Night Guard 2" beside another. */
+/** Who a thing on the board is, by the name it stands under: "Site Security", or "Site Security 2" beside another. */
 export const whoIs = (name: string): Who => kindOf(name)?.who ?? "it";
 
 /**
  * What "it" is where it is no thing: its Fright, its panic, or a mark on it. Regression (played by finger, 2026-12-23): the
- * Night Guard's words said "Your scares and your noise raise he" and "When he reaches what the thing breaks at".
+ * Site Security's words said "Your scares and your noise raise he" and "When he reaches what the thing breaks at".
  */
 const OTHER = /\b(?:adds to|cashes|fill|for|half of|none of|puts?|raises?|takes?) it\b|\bwhen it reaches what\b/gi;
 /** The words "it" is told after when something is done to it. */

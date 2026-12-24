@@ -41,13 +41,13 @@ const put = (f: FoeFight, out: number, inside: boolean): FoeFight => ({
 describe("a thing that winds up as it gets out of the cage", () => {
   // Regression (the Mac's word probes, 2026-12-24): their signs said 11 while he chose between the burst and holding the door, and they hit for 15.
   it("says what it will hit for harder already, in Three Moths", () => {
-    const circling = { key: "moth", move: "Circle the Light", in: true } as const;
+    const circling = { key: "moth", move: "Look for the Exit", in: true } as const;
     const f = foeFight([circling, circling], ["duck"], { room: "moths" });
     const said = [0, 1].map((i) => winds(signOf(f, i)));
     const { does, after } = asShown(f);
     expect([does, said]).toEqual(["burst", [0, 1].map((i) => hits(signOf(after, i)))]);
     // Lose Count takes it off, on the sign too.
-    const g = playIn(put(foeFight([{ key: "moth", move: "Circle the Light" }], ["lose_count"], { room: "moths" }), 1, false), 0, 0);
+    const g = playIn(put(foeFight([{ key: "moth", move: "Look for the Exit" }], ["lose_count"], { room: "moths" }), 1, false), 0, 0);
     expect(winds(signOf(g))).toBe(hits(signOf(press(g).after)));
   });
 
