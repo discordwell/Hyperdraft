@@ -53,6 +53,8 @@ span.pid-white:active { transform: translateY(13px); filter: brightness(0.94); }
 button.pid-white:not(:disabled):is(:active, [data-down]) { transform: translateY(13px); filter: brightness(0.94); }
 /* What of a pressed key is still to come is pale (press-fill.ts): over the lacquer it was nearly black, and nobody could read which key it is. */
 div:has(> [data-press-fills]) { background: ${INK.dust} !important; }
+/* And all the other keys step back with those that say something, so that it is the lit one. */
+:has(> [data-press-fills]) > .pid-white:not([data-press-fills]) { filter: brightness(0.76) saturate(0.6); }
 .pid-sharp { position: absolute; top: 0; border-radius: 0 0 6px 6px; background: linear-gradient(180deg, ${INK.lacquer} 0 80%, #3b3942 86%, ${INK.lacquer} 100%); box-shadow: 3px 5px 7px rgb(0 0 0 / 0.45), inset 3px 0 0 #4a4852; pointer-events: none; }
 .pid-first { background: linear-gradient(180deg, ${INK.bone} 0, ${INK.lamp} 14%, ${INK.lamp} 90%, ${INK.ochre} 91%, ${INK.brass} 100%) !important; }
 .pid-white:disabled { top: 12px; border-style: none !important; }
