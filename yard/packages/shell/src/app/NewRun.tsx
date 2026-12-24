@@ -29,7 +29,12 @@ export const HARD_LINE = "Harder fights and less healing.";
 export const REGULAR_LINE = "Easier fights. Good for a first run.";
 
 /** What a difficulty does, in the game's words where it has them. */
-export const difficultyLine = (words: GameWords, d: Difficulty): string => (d === "hard" ? (words.hard ?? HARD_LINE) : (words.regular ?? REGULAR_LINE));
+export function difficultyLine(words: Pick<GameWords, "regular" | "hard">, d: Difficulty): string {
+  if (d === "hard") return words.hard ?? HARD_LINE;
+  // The clause is the owner's, 2026-12-24, word for word: "undo as far back as the last boss". It stands in every game where
+  // Regular is chosen, and nowhere else.
+  return `${words.regular ?? REGULAR_LINE} Undo as far back as the last boss.`;
+}
 
 const DIFFICULTY = [
   { v: "regular", label: "REGULAR", title: "Regular" },

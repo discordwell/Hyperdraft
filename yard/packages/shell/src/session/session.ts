@@ -348,6 +348,17 @@ export class Session<G extends GameShape> {
     return now === null ? null : this.stepName(now.named);
   }
 
+  /** The observation of the moment one press of UNDO goes back to, or null. */
+  undoTo(): ObsOf<G> | null {
+    const now = this.undoNow();
+    return now === null ? null : this.way.moments[now.to]!.obs;
+  }
+
+  /** Whether the way back begins later than the run did: an act's boss was beaten there (session/way.ts). */
+  beyondStart(): boolean {
+    return this.undoDepth() === 0 && (this.recorder?.actions() ?? 0) > 0;
+  }
+
   undo(): boolean {
     const now = this.undoNow();
     if (now === null) return false;

@@ -8,7 +8,7 @@ import { undoLine } from "../src/ui/UndoButton.tsx";
 import { testStore } from "./helpers.ts";
 
 /** The tooltip's line now. */
-const line = (store: ReturnType<typeof testStore>["store"]) => undoLine(store.getSnapshot().shell.undoDepth, store.nothingToUndo());
+const line = (store: ReturnType<typeof testStore>["store"]) => undoLine(store.undoLeads(), store.nothingToUndo());
 
 describe("the Undo button's words", () => {
   it("says there is nothing to undo yet before any step on the page, and why after one that cannot be taken back", () => {
@@ -19,7 +19,7 @@ describe("the Undo button's words", () => {
     const play = () => store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key;
     expect(store.press(play())).toBeNull();
     store.settleNow();
-    expect(line(store)).toBe("Takes back your last play.");
+    expect(line(store)).toMatch(/^Back to .*before .+\.$/);
     // Each play undone: nothing of this page stands, so nothing yet.
     while (store.undo());
     expect(line(store)).toBe("Nothing to undo yet.");

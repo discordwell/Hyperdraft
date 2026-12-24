@@ -313,10 +313,10 @@ describe("the store", () => {
 
   // Ask T7-title-pages (the second game's slice, 2026-12-09): after a lost run, the title offered CONTINUE, which opened
   // the loss page again, whose only control went back to the title. A run that has ended is not offered; its profile is.
-  it("offers no CONTINUE for a run that has ended, and keeps its profile for the next", () => {
+  it("offers no CONTINUE for a run lost on Hard, and keeps its profile for the next", () => {
     const storage = memoryStore();
     const { store, clock } = testStore({ storage });
-    store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    store.send({ kind: "newRun", difficulty: "hard", variant: null });
     for (let i = 0; i < 100 && store.getSnapshot().obs?.page !== "over"; i++) {
       expect(store.press("end")).toBeNull();
       clock.advance(INERT_MS + 1);
@@ -326,8 +326,24 @@ describe("the store", () => {
     expect(store.getSnapshot().shell.save).toEqual({ kind: "none" });
     expect(store.send({ kind: "continue" })).toBe("no save to continue");
     // The lost run counts in the next run's profile, as a fresh one's would not ({ runs: 1 }).
-    store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    store.send({ kind: "newRun", difficulty: "hard", variant: null });
     expect(store.currentSession()?.profile).toEqual({ runs: 2, wins: 0 });
+  });
+
+  it("goes on with a run lost on Regular on the page of its loss, which UNDO leads back out of", () => {
+    const storage = memoryStore();
+    const { store, clock } = testStore({ storage });
+    store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    for (let i = 0; i < 100 && store.getSnapshot().obs?.page !== "over"; i++) {
+      expect(store.press("end")).toBeNull();
+      clock.advance(INERT_MS + 1);
+    }
+    store.send({ kind: "title" });
+    expect(store.getSnapshot().shell.save).toMatchObject({ kind: "ok", lost: true });
+    expect(store.send({ kind: "continue" })).toBeNull();
+    expect(store.getSnapshot().obs?.result).toBe("lost");
+    expect(store.send({ kind: "undo" })).toBeNull();
+    expect(store.getSnapshot().obs?.page).not.toBe("over");
   });
 
   it("says on the new-run page that a new run gives up the saved one, and words each difficulty in a tooltip", () => {

@@ -28,6 +28,7 @@ import type { RunKept, RunSaid } from "./session/past.ts";
 import { loadsFinal } from "./art/names.ts";
 import { filesOf } from "./art/resolve.ts";
 import type { FightKept, FightsKept } from "./lookback/kept.ts";
+import type { Stood } from "./session/stood.ts";
 import { fightsKeptOf } from "./lookback/kept.ts";
 import { runKeptOf } from "./session/past.ts";
 
@@ -292,6 +293,8 @@ export type ShellState = {
   readonly announce: readonly string[];
   /** How many steps UNDO can take back. */
   readonly undoDepth: number;
+  /** UNDO goes back freely, to the last act's boss (session/way.ts): the run is on Regular. */
+  readonly free?: boolean;
   /** How many steps one went back over, and can go over again. */
   readonly aheadDepth?: number;
   /**
@@ -2305,6 +2308,12 @@ export type GameClient<G extends GameShape> = {
    * `"own"`: the game's page draws its looks itself, and the shell draws no panel over them.
    */
   readonly sort?: SortParts<G> | "own";
+  /**
+   * Where a moment stood, in the player's words, for UNDO to say where it leads ("Back to The Bum Steer: before Trust
+   * him."): a turn of a fight, or a stop by its name, which goes into that sentence as it is. Absent: as the chassis's
+   * observation has it (session/stood.ts), a stop by its name on the map.
+   */
+  readonly stood?: (obs: ObsOf<G>) => Stood | null;
 };
 
 /** Where a look sends a card she does not keep: the word on its switch, the word once it is marked, and the place in a sentence. */

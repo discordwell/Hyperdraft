@@ -14,6 +14,8 @@ import { withRun, withoutRun } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSettings, readSlot, storedPast, writeLast, writePast, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
+import type { Leads } from "../session/stood.ts";
+import { stoodAt } from "../session/stood.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { readTold, writeTold } from "../session/told.ts";
 import type { FightKept } from "../lookback/kept.ts";
@@ -577,6 +579,7 @@ export class Store<G extends GameShape> {
       announce: this.announce,
       undoDepth: s?.undoDepth() ?? 0,
       aheadDepth: s?.aheadDepth() ?? 0,
+      free: s?.difficulty === "regular",
       back: this.back,
       jump: this.jumps,
       settings: this.settings,
@@ -948,9 +951,11 @@ export class Store<G extends GameShape> {
   /**
    * Why there is nothing to undo, for the Undo button's words (ask T7-undo-start, the second game's slice, 2026-12-09:
    * at a fight's start it said "the last step showed something new" where nothing had been played): "kept" when the last
-   * step taken on this page cannot be taken back, "yet" when no step on this page stands (none taken, or each undone).
+   * step taken on this page cannot be taken back, "yet" when no step on this page stands (none taken, or each undone), and
+   * "boss" on Regular, where the way back begins at the last act's.
    */
-  nothingToUndo(): "yet" | "kept" {
+  nothingToUndo(): "yet" | "kept" | "boss" {
+    if (this.session?.difficulty === "regular") return this.session.beyondStart() ? "boss" : "yet";
     return this.keptOn !== null && this.keptOn === this.pageNow() ? "kept" : "yet";
   }
 
@@ -960,6 +965,12 @@ export class Store<G extends GameShape> {
    */
   undoName(): string | null {
     return this.session?.undoName() ?? null;
+  }
+
+  /** Where one press of UNDO leads, and the step it stands before, for the button's words; null with nothing to take back. */
+  undoLeads(): Leads | null {
+    const obs = this.session?.undoTo() ?? null, before = this.undoName();
+    return obs === null || before === null ? null : { to: stoodAt(this.game, obs), before };
   }
 
   undo(): boolean {

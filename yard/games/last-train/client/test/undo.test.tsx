@@ -186,9 +186,9 @@ describe("the page UNDO goes back to", () => {
     expect(cameBy(modelOf(store))).not.toBe(undefined);
   });
 
-  it("has UNDO on its bar while there is something to take back, on both forms, and says what", () => {
+  it("has UNDO on its bar, on Hard while there is something to take back, on both forms, and says what", () => {
     for (const [size, form] of [[DESK, "desk"], [PHONE, "phone"]] as const) {
-      const store = storeOf(shop("regular"));
+      const store = storeOf(shop("hard"));
       const undos = (): readonly string[] => tagsWith(redrawOver(store, size, form), { "data-control": "undo" });
       expect(undos(), form).toEqual([]);
       press(store, keyOf(store, "buyCard"));
@@ -200,5 +200,14 @@ describe("the page UNDO goes back to", () => {
       back(store);
       expect(undos(), form).toEqual([]);
     }
+  });
+
+  it("has UNDO on its bar always on Regular, grey with nothing to take back", () => {
+    const store = storeOf(shop("regular"));
+    const undo = (): string => tagsWith(redrawOver(store, DESK, "desk"), { "data-control": "undo" }).join("");
+    expect(undo()).toContain("disabled");
+    press(store, keyOf(store, "buyCard"));
+    expect(undo()).not.toBe("");
+    expect(undo()).not.toContain("disabled");
   });
 });

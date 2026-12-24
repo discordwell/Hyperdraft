@@ -163,7 +163,8 @@ export class RunRecord<G extends GameShape> {
   }
 
   /** The number of the last action recorded, tentative ones included: no number is given twice. */
-  private actions(): number {
+  /** How many steps the run has taken that stand. */
+  actions(): number {
     return this.settled().length + this.s.tentative.length;
   }
 

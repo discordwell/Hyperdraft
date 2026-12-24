@@ -25,7 +25,7 @@ import { GoesOn } from "../../../packages/shell/src/app/GoesOn.tsx";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
-import { HARD_LINE, REGULAR_LINE } from "../../../packages/shell/src/app/NewRun.tsx";
+import { difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -155,7 +155,7 @@ export function Title(props: Props) {
 
 /** What each difficulty says (the shell's new-run page's words; Hard's, the game's own). */
 export const difficulties = (hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
-  { v: "regular", label: "REGULAR", title: "Regular", line: REGULAR_LINE },
+  { v: "regular", label: "REGULAR", title: "Regular", line: difficultyLine({}, "regular") },
   { v: "hard", label: "HARD", title: "Hard", line: hard },
 ];
 
