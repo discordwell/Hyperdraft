@@ -12,6 +12,7 @@
 // running gear read of the scene is `StageScene.scenery` (rail/scenery.ts): the act, the rail's row, how large the train
 // is drawn, the Heat.
 
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { DesignBox, FigureId, PageKind, Rect, StageFigure, StageScene, Weight } from "../../../packages/shell/src/game.ts";
 import { aspectOf, figureId, hasOwnCar } from "./art.tsx";
 import type { Aspect, FoeSpot, LayoutInput, LtObs, LtView, Model, Spot, TrainLayout } from "./shape.tsx";
@@ -151,7 +152,7 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
 function bearing(view: LtView, o: LtObs): Pick<Running, "block" | "hooked" | "laid"> {
   const block = view.inner.encounter?.block ?? 0;
   const foes = o.inner.screen.view === "encounter" ? o.inner.screen.enemies : [];
-  const kindOf = (name: string): string | undefined => o.inner.run.deck.find((c) => c.name === name)?.card as string | undefined;
+  const kindOf = (name: string): string | undefined => o.inner.run.deck.find((c) => cardLabel(c) === name)?.card as string | undefined;
   const hooked = Object.fromEntries(
     foes.flatMap((e) => {
       const kinds = holdsFor(String(e.enemy)) === null ? [] : hookedBy(o.fight!.train, e.uid as number, String(e.enemy)).flatMap((n) => kindOf(n) ?? []);
