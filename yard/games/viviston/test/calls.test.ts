@@ -31,18 +31,32 @@ function placesOf(id: string, box: DesignBox): readonly Rect[] {
   });
 }
 
-/** The head of whoever stands there cut free, or the whole of a painting that fills the page's left side: no word lies on that. */
+/** The head of whoever stands there cut free, all of them where they are seen whole, or the whole of a painting: no word lies on that. */
 function whoOf(id: string, box: DesignBox): readonly Rect[] {
-  const lay = CALLS[id]![box.form === "phone" ? "phone" : "desk"], { who } = lay, { box: on } = fitted(box, lay); if (who === undefined) return [];
-  const [x, y, w, h] = "to" in who ? [0, 0, who.to, on.size.h] : (([left, top] = onThem(who, who.turned === undefined ? [120, 0] : [420, 0]), k = who.at[2] / 1000) => [left, top, 300 * k, 300 * k])();
-  return [{ what: `${id}: who has come`, x: on.offset.x + x * on.scale, y: on.offset.y + y * on.scale, right: on.offset.x + (x + w) * on.scale, foot: on.offset.y + (y + h) * on.scale }];
+  const lay = CALLS[id]![box.form === "phone" ? "phone" : "desk"], { who, too } = lay, { box: on } = fitted(box, lay);
+  return [who, too].flatMap((one) => {
+    if (one === undefined) return [];
+    const placed = (): readonly [number, number, number, number] => {
+      if (!("cut" in one)) return "to" in one ? [0, 0, one.to, on.size.h] : [one.from, on.size.h - (on.size.w - one.from), on.size.w - one.from, on.size.w - one.from];
+      const k = one.at[2] / 1000; if (one.whole !== undefined) return [one.at[0], one.at[1], one.whole * k, 1000 * k];
+      const [left, top] = onThem(one, one.turned === undefined ? [120, 0] : [420, 0]); return [left, top, 300 * k, 300 * k];
+    };
+    const [x, y, w, h] = placed(); return [{ what: `${id}: who has come`, x: on.offset.x + x * on.scale, y: on.offset.y + y * on.scale, right: on.offset.x + (x + w) * on.scale, foot: on.offset.y + (y + h) * on.scale }];
+  });
+}
+
+/** Its name and what is said of it, from the upper left corner of the page or from the edge of a painting. A third line of it lay under the first answer on a phone (2026-12-24). */
+function headOf(id: string, box: DesignBox): readonly Rect[] {
+  const phone = box.form === "phone", lay = CALLS[id]![phone ? "phone" : "desk"], { k } = fitted(box, lay), wide = lay.words ?? (phone ? 330 : 540), [name, says, line, gap] = phone ? [22, 12.5, 1.24, 3] : [46, 21, 1.34, 12], left = lay.who !== undefined && "to" in lay.who ? k * lay.who.to + (phone ? 14 : 40) : phone ? 14 : 54, top = phone ? 44 : 80;
+  const high = name * 1.04 + gap + signalWords(id).says.reduce((n, text) => n + rowsOf(text, wide, says), 0) * says * line;
+  return [{ what: `${id}: what is said`, x: box.offset.x + left * box.scale, y: box.offset.y + top * box.scale, right: box.offset.x + (left + k * wide) * box.scale, foot: box.offset.y + (top + k * high) * box.scale }];
 }
 
 describe("a signal played by hand", () => {
   // Three answers and what has come share the room over her back.
   for (const [w, h] of WINDOWS) test(`says nothing over other words or over who has come, ${w} by ${h}`, () => {
     const got = boxOf({ w, h }, ["desk", "phone"], undefined, true); if (!got.ok) throw new Error(got.reason);
-    const out = Object.keys(CALLS).flatMap((id) => { const words = placesOf(id, got.box).filter((r) => r.what.endsWith("its words")), all = [...words, ...whoOf(id, got.box)]; return words.flatMap((a, i) => all.slice(i + 1).filter((b) => a.x < b.right - 1 && b.x < a.right - 1 && a.y < b.foot - 1 && b.y < a.foot - 1).map((b) => `${a.what} / ${b.what}`)); });
+    const out = Object.keys(CALLS).flatMap((id) => { const words = placesOf(id, got.box).filter((r) => r.what.endsWith("its words")), all = [...words, ...whoOf(id, got.box), ...headOf(id, got.box)]; return words.flatMap((a, i) => all.slice(i + 1).filter((b) => a.x < b.right - 1 && b.x < a.right - 1 && a.y < b.foot - 1 && b.y < a.foot - 1).map((b) => `${a.what} / ${b.what}`)); });
     expect(out).toEqual([]);
   });
   for (const [w, h] of WINDOWS) test(`lies whole in a window of ${w} by ${h}`, () => {

@@ -7,6 +7,7 @@ import { sound } from '../client/sound/mouth.ts';
 import { clamp, picture } from './art.ts';
 import { bowed, type Call, type Deed, type Lay, type Moment, type Moved, type Room, type Web } from './calls/call.ts';
 import { atRest, PALM, type Rest, restsAt, type Row, SEEN } from './rests.ts';
+import { footAt } from './stand.ts';
 
 /** How long a hand takes to the thing, at the pointer's press and by itself; how long it then goes by itself, lays down what the pointer has brought, or brings it back; how long a hand folds; how closely what it has goes after the pointer; how long all of it takes to go with its page: ms. */
 const MS = { there: 110, reaches: 250, goes: 380, lays: 170, back: 240, folds: 260, after: 38, leaves: 170, sinks: 200, /** what has come to her waits so long for its pictures, and one that is later than that comes in by itself, over so long */ waits: 500, comes: 220 } as const;
@@ -47,21 +48,21 @@ export class Calling {
   private readonly near = new Map<string, number>();
   /** Which arm does what the call tells of. */ private works: number[] = [];
   private frame = 0; private last = 0; private from = -1; private many = 5; private mid = 0; private long = 0; private dots = 1;
-  private room: Pick<Room, 'mid' | 'side' | 'unit' | 'box'> | null = null;
+  private room: Pick<Room, 'mid' | 'side' | 'unit' | 'box' | 'piece'> | null = null;
   private pointed: string | null = null; private carried: Carried | null = null; /** Where each palm was last, and since when an arm has been doing what it does, and from where it came to that. */ private readonly palms = new Map<number, Spot>(); private readonly turns = new Map<number, { readonly does: 'works' | 'has' | 'lies'; readonly since: number; readonly from: Spot }>();
   private moment: Moment | null = null;
   private readonly host: HTMLElement; private readonly call: Call; private readonly how: How;
-  constructor(host: HTMLElement, make: (host: HTMLElement) => Arms, call: Call, box: string, how: How) {
+  constructor(host: HTMLElement, make: (host: HTMLElement) => Arms, call: Call, { box, piece }: Pick<Room, 'box' | 'piece'>, how: How) {
     this.host = host; this.call = call; this.how = how; host.append(this.canvas); under().hold.append(this.back); this.arms = make(host);
-    for (const name of new Set([...call.pictures(box), ...[0, 1, 2, 3, 4, 5].map((n) => `box-${n}`)])) void picture(name).then((im) => { this.art.set(name, im); this.came.set(name, performance.now()); }, (e: unknown) => console.warn('a picture of this event did not come', e));
+    for (const name of new Set([...call.pictures(box.picture, piece), ...[0, 1, 2, 3, 4, 5].map((n) => `box-${n}`)])) void picture(name).then((im) => { this.art.set(name, im); this.came.set(name, performance.now()); }, (e: unknown) => console.warn('a picture of this event did not come', e));
     if (call.wound !== undefined) bear({ wounds: { [call.wound[0]]: call.wound[1] } });
     this.draw = this.draw.bind(this); this.frame = requestAnimationFrame(this.draw);
   }
   /** `box`: the page the scene is laid for, as it lies in the window, and where she lies on that. */
-  lies(arms: number, { scale: k, offset }: DesignBox, stand: Stand, { mid, side = mid, unit }: Lay, about: Room['box']): void {
+  lies(arms: number, { scale: k, offset }: DesignBox, stand: Stand, { mid, side = mid, unit }: Lay, about: Pick<Room, 'box' | 'piece'>): void {
     const on = ([x, y]: readonly [number, number]): Spot => ({ x: x * k + offset.x, y: y * k + offset.y });
     this.many = Math.min(SEEN, Math.max(1, arms)); this.long = stand.w * k; this.mid = stand.x * k + offset.x; this.works = [];
-    this.room = { mid: on(mid), side: on(side), unit: unit * k, box: about };
+    this.room = { mid: on(mid), side: on(side), unit: unit * k, ...about };
     this.dots = Math.min(2, devicePixelRatio); for (const c of [this.canvas, this.back]) { c.width = Math.round(innerWidth * this.dots); c.height = Math.round(innerHeight * this.dots); } this.arms.size(innerWidth, innerHeight, devicePixelRatio);
   }
   dispose(): void {
@@ -121,10 +122,10 @@ export class Calling {
   private end(deed: Deed): Spot { return deed.takes === 'box' ? this.set(deed) : deed.to; }
   private rest(i: number): Rest | null { return restsAt(i, this.row); }
   /** They stand on her posts, however much room is under her: hung there they were cut off by the edge of the page and lay behind its last answer (2026-12-23). A phone has her other body, and the words over her stand close. */
-  private get row(): Row { return { many: this.many, mid: this.mid, long: this.long, high: 0.6, ...(innerHeight < 500 ? {} : { cranes: true as const }) }; }
+  private get row(): Row { return { many: this.many, mid: this.mid, long: this.long, high: 0.6, ...(innerHeight < 500 ? { over: true as const } : { cranes: true as const }) }; }
   /** The free arm nearest to all of these places that does not grow out of her right under the first: it would have to bend back on itself. */
   private free(over: readonly number[], least = 0.16): number {
-    const bad = (i: number): number => { const rest = this.rest(i), x = rest?.root.x ?? 0; return over.reduce((n, q) => n + Math.abs(x - q), 0) + 3 * Math.max(0, least * this.long - Math.abs(x - over[0]!)) + (this.works.includes(i) ? 1e6 : 0); };
+    const bad = (i: number): number => { /* by where she comes to lie: as a page opens she is still on her way there, and an arm from her other end waved across its words (2026-12-24) */ const x = this.mid + (footAt(i, this.many) - 0.5) * this.long; return over.reduce((n, q) => n + Math.abs(x - q), 0) + 3 * Math.max(0, least * this.long - Math.abs(x - over[0]!)) + (this.works.includes(i) ? 1e6 : 0); };
     return Array.from({ length: this.many }, (_, i) => i).reduce((a, b) => (bad(b) < bad(a) ? b : a));
   }
   /** The arm whose empty hand goes there: one from further along where that is below her back, for right over it there is no room for it. */
@@ -137,7 +138,7 @@ export class Calling {
     const ship = her(), { room, call, how, g, dots } = this; if (ship === null || room === null || this.long === 0) return;
     // She and her hands stand there as soon as she does, and nothing else is waited for: who has come begins when all its pictures are here, or after a while with those that are, and each of the others comes in when it is (asked for so, 2026-12-24).
     if (ship.coming()) return; if (this.stood < 0) this.stood = t;
-    if (this.from < 0 && (t - this.stood > MS.waits || call.pictures(room.box.picture).every((n) => this.art.has(n)))) { this.from = t; if (call.wound !== undefined) bear({ wounds: { [call.wound[0]]: call.wound[1] } }); how.begins(); }
+    if (this.from < 0 && (t - this.stood > MS.waits || call.pictures(room.box.picture, room.piece).every((n) => this.art.has(n)))) { this.from = t; if (call.wound !== undefined) bear({ wounds: { [call.wound[0]]: call.wound[1] } }); how.begins(); }
     const k = Math.max(0.01, how.pace()), now = performance.now(), dt = Math.min(100, t - this.last); this.last = t;
     const had = this.carried, moved = had === null ? null : this.carries(had, now, dt, k), carried = this.carried, time = how.calm || how.told ? 1e9 : this.from < 0 ? 0 : (t - this.from) / k;
     const moment = (this.moment = call.at({ ...room, now: how.calm ? 0 : t / 1000, of: placeOf }, time, moved)), busy = carried !== null;
@@ -158,7 +159,7 @@ export class Calling {
     this.arms.draw(reaches, t / 1000, how.calm);
     g.setTransform(dots, 0, 0, dots, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.imageSmoothingQuality = 'high';
     const near = (id: string): number => this.near.get(id) ?? 0, art = (name: string): HTMLImageElement | HTMLCanvasElement => this.seen(name, now), { behind } = this;
-    if (moment.behind !== undefined) { behind.setTransform(dots, 0, 0, dots, 0, 0); behind.clearRect(0, 0, innerWidth, innerHeight); behind.imageSmoothingQuality = 'high'; behind.save(); /* what ends behind her is not seen under her */ behind.beginPath(); behind.rect(0, 0, innerWidth, (ship.under(this.mid)?.y ?? innerHeight) + 0.1 * this.long); behind.clip(); moment.behind(behind, art, near); behind.restore(); }
+    if (moment.behind !== undefined) { behind.setTransform(dots, 0, 0, dots, 0, 0); behind.clearRect(0, 0, innerWidth, innerHeight); behind.imageSmoothingQuality = 'high'; behind.save(); /* what ends behind her is not seen under her */ if (moment.beside !== true) { behind.beginPath(); behind.rect(0, 0, innerWidth, (ship.under(this.mid)?.y ?? innerHeight) + 0.1 * this.long); behind.clip(); } moment.behind(behind, art, near); behind.restore(); }
     moment.draw?.(g, art, (i) => this.arms.web?.(`call${this.works[i]}`) ?? null, near, (i) => this.wrist(this.works[i]));
     for (const [id, deed] of Object.entries(moment.deeds)) if (deed.takes === 'box' && deed.bare !== true && carried?.done == null) this.waits(deed, Math.max(near(id), carried?.box != null ? 0.7 : 0), clamp(time / 1500 - 0.6));
     if (carried !== null && carried.box !== null) this.hangs(carried, now, k);
