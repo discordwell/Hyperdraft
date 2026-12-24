@@ -32,8 +32,11 @@ export type AimDraw = (aim: Aim) => readonly AimStroke[];
 export const ROOT = 30;
 /** How much smaller an arrow is on a phone. */
 const PHONE = 0.6;
-/** How high it is thrown up out of its card, and how far before its mark it comes in straight: of the way there, and at most, in px at a desk. */
-const THROWN = { share: 0.45, most: 230 } as const, COMES_IN = { share: 0.4, most: 300 } as const;
+/**
+ * How high it is thrown up out of its card, and how far before its mark it comes in straight: of the way there, and at
+ * most, in px at a desk. Higher, an arrow across the page went over the faces of the foes between.
+ */
+const THROWN = { share: 0.45, most: 140 } as const, COMES_IN = { share: 0.4, most: 300 } as const;
 /** How far it stands off what it has hold of, how round its head is taken to be there, however slant it comes, and how far over its card's edge it has its whole size, in px at a desk. */
 const OFF = 5, HEAD_R = 14, WHOLE = 44;
 
