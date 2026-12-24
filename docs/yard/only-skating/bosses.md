@@ -72,9 +72,10 @@ No boss has changed since these were fought, but the gods' Bailiffs have: lighte
 ## Who waits, on the map
 
 Whoever this run was dealt stands at the end of the act's road with the sign of what he does, and Lord Alabaster stands before
-his dome with the sign of the way he fights this time: from the first step, on the maps of Acts 1 and 2, until he is the last stop
-himself. Pointed at or tapped, each says his name and his place's sentence. A player's second run and every later one opens on
-this page, with her before the first stop; the very first opens in its fight.
+his dome from the first step, on the maps of Acts 1 and 2, until he is the last stop himself. Pointed at or tapped, each says his
+name and his place's sentence, so the way he fights this time is told from the first step; its sign is on his own stop, in Act 3,
+since before that it is a sign nobody can read yet. A player's second run and every later one opens on this page, with her before
+the first stop; the very first opens in its fight.
 
 ![A second run's first page](signs/map-first.jpg)
 ![Act 2, before the camp](signs/map-act2.jpg)
@@ -270,7 +271,9 @@ For one great landing it is the same sum as before; what is new is that the men 
   her turn: the clock in Slay the Spire that does is what this is not.
 - **What she sees as she plays:** the hand goes on and past a little, as a big hand does, the hour changes in its middle, and
   the iron man's hammer goes up. What the hour costs stands in three places: over the clock, in LAND and on RIDE ON,
-  because it comes with both; LAND has the hour after it beside that, the dial's sign with a 1. In the sum by the line the
+  because it comes with both; LAND has the hour after it beside that, the dial's sign with a 1. RIDE ON has the
+  hour that stays by its dial, where that is another number than the cost: on Regular. With two Bailiffs beside the clock
+  LAND has no room for the 1, and the pointer says it. In the sum by the line the
   hour is the dial's sign and what it adds.
 - **As she lands:** the tricks are counted up as ever, then the hour comes off the dial over the square into the sum, with
   the bell. After the strike the hand lets go, runs back over its teeth and drops on one, the tower shakes, and the hammer
@@ -316,7 +319,7 @@ between the two on Hard, and a little over the second on Regular; it was not cou
   sinks. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
   is, the larger is its head.
 - **His end:** he comes apart into the stones he was built of, to the left and to the right, and the way between is open.
-  On the page after he lies so beside his name.
+  On the page after a picture of that hangs beside his name (`felled.giant.webp`: his two heaps before the gate as it is painted).
 - **There:** 850 health on Hard, 343 on Regular.
 - **To make it harder or easier:** his health, and then `HAMMERS.by`. If the hammers only grew a small deck would always be
   dead: it can't outlast them.

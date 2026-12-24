@@ -70,7 +70,7 @@ describe("a card's numbers before it is played", () => {
     for (const { id, state } of kept) {
       const was = JSON.stringify(state);
       for (const p of plays(state)) {
-        const then = played(state, p.key);
+        const { leaps: _, ...then } = played(state, p.key) ?? { leaps: [] };
         const comes = numbersOf(engine.observe(after(state, p.key)));
         if (comes === null) {
           expect(then?.foes ?? {}, `${id}: ${p.key} ends the fight`).toEqual({});

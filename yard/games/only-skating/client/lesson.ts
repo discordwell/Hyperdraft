@@ -80,6 +80,8 @@ export function position(p: Position): GameState {
   s.screen = { screen: "encounter", enc: fightAt(s, p.at ?? NEWCOMER) };
   const foes = p.foes?.map((f) => ({ f, is: foeIn(s, f.foe) }));
   const start = fightIn(s);
+  // Two men stand in a newcomer's first fight; where a step has three, they stand as the three of the lesson's other fight do.
+  if ((foes?.length ?? 0) > start.enemies.length) Object.assign(start, (({ enemies, arrived }) => ({ enemies, arrived }))(fightAt(s, TRICK.at)));
   if (foes !== undefined) start.enemies = foes.map(({ f, is }, i) => ({ ...is, uid: start.enemies[i]!.uid, origin: start.arrived[i]!, hp: f.hp ?? f.all ?? is.hp, maxHp: f.all ?? is.maxHp, intent: { action: actionId(`${f.foe}_${f.shows}`), hesitate: false }, cursor: { ...is.cursor, taken: f.shows + 1 } }));
   for (const e of start.enemies) e.justIn = false;
   start.turn = 2;
@@ -137,8 +139,12 @@ const by = game.words?.hero ?? "Scuff";
 const FIRST: Position = { foes: [{ foe: "trooper", shows: 0, all: 10 }, { foe: "trooper", shows: 0, all: 10 }], line: [], hand: ["ollie_flip"], energy: 1 };
 /** Two attendants with their brooms up, a flip on the line, and one energy for another or a spin. */
 const TWO: Position = { foes: [{ foe: "attendant", shows: 2 }, { foe: "attendant", shows: 2 }], line: ["ollie_flip"], hand: ["ollie_flip", "ollie_180"], energy: 1 };
-/** A captain of the Unbending with his hammer up, and more health than one line of two takes. */
-const CAPTAIN: Position = { foes: [{ foe: "knight_captain", shows: 1, hp: 45 }, { foe: "sergeant", shows: 1 }], line: ["ollie_flip", "ollie_180"], next: ["ollie_flip", "ollie_180"], energy: 0 };
+/**
+ * A captain of the Unbending with his hammer up, and more health than one line of two takes, or two; behind him one who
+ * falls to what the line of four leaves over from him, to the last of it, so that one number is seen to run through both;
+ * and one who still stands then.
+ */
+const CAPTAIN: Position = { foes: [{ foe: "knight_captain", shows: 1, hp: 42 }, { foe: "trooper", shows: 0, hp: 7 }, { foe: "trooper", shows: 0 }], line: ["ollie_flip", "ollie_180"], next: ["ollie_flip", "ollie_180"], energy: 0 };
 /** One of this much health who falls to the right card, and a knight behind him who hits hard. */
 const front = (hp: number): Position => ({ foes: [{ foe: "sergeant", shows: 1, hp }, { foe: "knight", shows: 2 }], line: ["ollie_flip", "ollie_180"], hand: ["ollie", "boneless", "brace"], energy: 1 });
 /** The fight whose own foes stand there and whose place has a trick. */
@@ -194,8 +200,8 @@ export function steps(): readonly Step<At>[] {
       also: LANDS,
       asks: "Same two again.",
       then: [(now) => `Now it hits for ${lands(now)}. ${LAND} it on him.`],
-      good: (now, was) => enc(now).enemies.every((e) => e.uid !== enc(was).enemies[0]!.uid),
-      answer: `He's down. Landed twice, it's only ${2 * once}.`,
+      good: (now, was) => enc(now).enemies.every((e) => e.uid !== enc(was).enemies[0]!.uid) && down(now, was) > 1,
+      answer: `Both down. Landed twice, it's only ${2 * once}.`,
       wrong: `He's still up. Both tricks first, then ${LAND} it on him.`,
     },
     {
