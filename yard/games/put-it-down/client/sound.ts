@@ -244,7 +244,7 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
     case "tip": {
       if (ev.sink === true) return [{ sound: "slips.away" }, { sound: "all.strings", after: at }];
       const moved = ENDS.filter((e) => ev.to[e] !== ev.from[e]);
-      return [...moved.map((e): SoundAsk => ((by) => ({ sound: by > 0 ? "end.up" : "end.down", rate: (e === 1 ? HER : 1) * semis(by > 0 ? by * 0.6 : by * 0.5), gain: Math.min(0, Math.abs(by) - 4) }))(ev.to[e] - ev.from[e])), ...(moved.length === 0 ? [] : [{ sound: "end.sets", after: at, rate: moved[0] === 1 ? HER : 1 }])];
+      return [...moved.map((e): SoundAsk => ((by) => ({ sound: by > 0 ? "end.up" : "end.down", rate: (e === 1 ? HER : 1) * semis(by > 0 ? by * 0.6 : by * 0.5), gain: Math.min(0, Math.abs(by) - 4) }))(ev.to[e] - ev.from[e])), ...(moved.length === 0 ? [] : [{ sound: "end.sets", after: at, rate: moved[0] === 1 ? HER : 1 }]), ...(ev.hops === undefined ? [] : [{ sound: "over", after: 20, rate: 1.4, gain: -4 }, { sound: "lands", after: at + 30 }])];
     }
     case "weigh": {
       const most = Math.min(PRESS.most, Math.max(...ev.short));
@@ -257,7 +257,6 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
         case "on": return [{ sound: "gets.on", after: at }];
         case "hang": return [{ sound: "pulls", after: at, rate: 0.8 }];
         case "tug": return [...(ev.far > 0 ? steps(6, 40, 70, -2) : []), { sound: "pulls", after: at }, { sound: "pulls", after: at + 170, rate: 0.88 }];
-        case "tie": return [{ sound: "pulls", after: wind, rate: 1.25, gain: -5 }, { sound: "pulls", after: at, rate: 0.9 }, ...steps(6, at + 120, 88, -2)];
         case "put": return [{ sound: "crate.on", after: at }, ...steps(6, at + 90, 82, -4)];
         case "settle": return [{ sound: "sits", after: at }];
         case "walk": return ev.far === 0 ? steps(1, 60, 0, -3) : steps(ev.far * 2, wind + 60, 75, -1);

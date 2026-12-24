@@ -7,7 +7,7 @@ import { NAMES, STOPS, WAY, words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
 import type { Way } from "../fight/foes.ts";
 import { KINDS, RISES, TRIPS } from "../fight/foes.ts";
-import { PLAYS } from "../fight/beam.ts";
+import { CLINGS, PLAYS } from "../fight/beam.ts";
 import { terms } from "./terms.ts";
 
 const page = (kind: AskKind, id: string, title: string, lines: readonly string[]): AskPage => {
@@ -19,9 +19,9 @@ const page = (kind: AskKind, id: string, title: string, lines: readonly string[]
 const DOES: Readonly<Record<Way, string>> = {
   settle: "Sits, and weighs 1 more each turn, twice. Fallen off, he is as light as he came.", put: "Puts a crate on at the other end each time a turn ends, also when she fell off and gets on again.",
   play: `Plays each time a turn ends that finds her on it: everybody else on the floor wants it ${PLAYS} more. Throw her off and she does not.`,
-  jump: "Runs to the other end, and jumps there: 2 more weight that turn. Fallen off, he runs round and gets on at the other end.", tug: "Hangs from the end he is nearer to when the turn ends, and pulls: 1 more than he weighs. Pull the other end down and he is pulled up onto the lid, or throw somebody off where he hangs: he is hit. Alone he gets on like everybody.",
-  tie: "Ties the end he is nearer to when a turn is over. A tied end moves neither up nor down for a turn, and nobody has to carry it. Then he goes to the other end. Thrown off, he ties nothing.",
-  sleep: "Gets on, goes 3 places towards the middle each turn, and sleeps there. Whoever runs into him stops there and takes as much off him as off himself, and he does not wake. In the middle he weighs on neither end.",
+  jump: "Jumps as the piano tips: the first throw of a turn passes under him, as long as somebody who is no boy sits on it too. Whoever runs into him takes him along. When a turn ends he runs to the other end, and in the next he jumps there: 2 more weight that turn. Fallen off, he runs round and gets on at the other end.", tug: "Hangs from the end he is nearer to when the turn ends, and pulls: 1 more than he weighs. Pull the other end down and he is pulled up onto the lid, or throw somebody off where he hangs: he is hit. Alone he gets on like everybody.",
+  rope: `Has a rope round him. Where it slopes more than ${CLINGS} he holds on by it, and only somebody or a crate that runs into him takes him along. When the turn ends he does nothing.`,
+  sleep: "Is asleep: a slide takes nothing off him, only what runs into him does. Goes 3 places towards the middle each turn, and lies there: whoever runs into him stops, and he does not wake. In the middle he weighs on neither end. With nobody else left he wakes, and a slide takes it off him like anybody.",
   lift: `Stands at her end. Everything on the floor there stands in it, and each weight lights a square of its sign. When all are lit it goes down with them, and they are home. It makes ${TRIPS.length} trips and takes ${TRIPS.map((t) => t.takes).join(", then ")}. When it has gone down it is back at the end of the turn with the next people, who get on at once. Every ${RISES.hard} turns one more gets out of it, on Regular every ${RISES.regular}. If somebody goes home by himself, another gets out.`, none: "Wants nothing.",
 };
 const costs = (id: string, cost: number | null): string => (cost === null ? "" : `Costs ${cost === 0 ? "nothing" : `${cost}, ${{ his: "his", hers: "hers", both: "half his and half hers" }[CARDS[id]!.by]}`}. `);
@@ -37,7 +37,7 @@ const pages: readonly AskPage[] = [
     return page("card", `c:${id}`, now.name, [`${costs(id, now.cost)}${now.text}`, ...(up === null ? [] : [`Tuned: ${costs(id, up.cost)}${up.text}`])]);
   }),
   ...Object.keys(ARTIFACTS).map((id) => page("trophy", `r:${id}`, NAMES[id] ?? id, [words.artifactWords(id)])),
-  ...Object.entries(KINDS).map(([id, k]) => page("foe", `e:${id}`, k.name, [...(k.way === "lift" ? [] : [`${k.thing ? "" : `Wants it ${k.want}. `}Weighs ${k.weight}.${k.grip < 9 ? ` Slides from a slope of ${k.grip} on.` : ""}`]), DOES[k.way]])),
+  ...Object.entries(KINDS).map(([id, k]) => page("foe", `e:${id}`, k.name, [...(k.way === "lift" ? [] : [`${k.thing ? "" : `Wants it ${k.want}. `}Weighs ${k.weight}.${k.grip < 9 ? ` Slides ${k.way === "rope" ? `where it slopes ${k.grip} to ${CLINGS}` : `from a slope of ${k.grip} on`}.` : ""}`]), DOES[k.way]])),
 ];
 
 export const ask: AskFile = { v: 1, game: terms.game, title: "Put It Down", relic: ["thing on the lid", "things on the lid"], build: "1", pages };

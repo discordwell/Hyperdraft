@@ -34,9 +34,9 @@ describe("whoever can't hold on", () => {
     expect(wants(act({ ...landing([7, 7], [["sitter", 2, 60]]), hold: [9, 0] }, "lift:1=5"))).toEqual({ sitter: 60 - 7 * 2 });
   });
   test("costs whom he runs into and whom he falls on as much", () => {
-    const f = act(landing([7, 7], [["boy", 4, 60], ["night", 6, 60], ["keeper", -1, 60, 1]]), "lift:1=5");
-    // He comes one place at a slope of 2 and runs into the sleeper, who lets go, goes 3 and falls on the caretaker; then the boy goes the other 4 and does too.
-    expect(wants(f)).toEqual({ boy: 60 - 2 - 8, night: 60 - 2 - 6 - 8, keeper: 60 - 6 });
+    const f = act(landing([7, 7], [["aunt", 4, 60], ["night", 6, 60], ["keeper", -1, 60, 1]]), "lift:1=5");
+    // She comes one place at a slope of 2 and runs into the sleeper, who lets go, goes 3 for nothing and falls on the caretaker; then she goes the other 4 and falls on him.
+    expect(wants(f)).toEqual({ aunt: 60 - 2 - 8, night: 60 - 2 - 8, keeper: 60 - 6 });
     expect(wants(act(landing([7, 7], [["boy", 4, 60], ["keeper", -1, 60, 1]]), "lift:1=5"))).toEqual({ boy: 50, keeper: 50 });
   });
   test("goes home at 0, and the last one ends the floor", () => expect(door.over(act(landing([7, 7], [["sitter", 4, 10]]), "lift:1=5"))).toBe("won"));
@@ -44,8 +44,8 @@ describe("whoever can't hold on", () => {
 
 describe("the end of a turn", () => {
   test("whoever fell gets on where he fell, the boy at the other end, the aunt with a crate for the other end, and the caretaker hangs", () => {
-    const f = act(act(landing([7, 7], [["sitter", 6], ["boy", 7]]), "lift:1=5"), "end");
-    expect([place(f, "sitter"), place(f, "boy")]).toEqual([8, 0]);
+    const f = (["sitter", "boy"] as const).map((id) => place(act(act(landing([7, 7], [[id, 6]]), "lift:1=5"), "end"), id));
+    expect(f).toEqual([8, 0]);
     const g = act(act(landing([7, 7], [["aunt", 6]]), "lift:1=5"), "end");
     expect([place(g, "aunt"), place(g, "crate")]).toEqual([8, 0]);
     const h = act(act(landing([7, 7], [["keeper", 4], ["sitter", 5]], ["wax"]), "lift:1=3"), "end");

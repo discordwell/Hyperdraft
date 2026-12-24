@@ -46,7 +46,7 @@ export const glyphs: GlyphSet = {
   settles: { svg: line("M3 20h18M12 3v9M8 8.5l4 4 4-4M7 16.5h10"), title: "Settles down" },
   jumps: { svg: line("M3 21h18M6 13c1-9 11-9 12-1M14.5 9l3.5 3.6 3.2-3.8M7 17l-2 1.5M17 17l2 1.5"), title: "Jumps" },
   tugs: { svg: line("M2 3h20M12 3v8") + fill("M6 11h12v5.5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5ZM8.6 13v4h1.2v-4ZM11.4 13v4h1.2v-4ZM14.2 13v4h1.2v-4Z").replace("<path", '<path fill-rule="evenodd"'), title: "Pulls at it" },
-  ties: { svg: line("M2 7h4M18 7h4M2 13h4M18 13h4M8.5 3.5v13M12 3.5v13M15.5 3.5v13q0 4 4.5 4.5M8.5 16.5h7"), title: "Ties it" },
+  hops: { svg: line("M2 21L22 16M5 13c1-10 12-10 13-3M14.4 7.4l3.6 3 2.6-3.9"), title: "Jumps as it tips: the first throw of a turn passes under him" },
   plays: { svg: line("M7 18V5l8-2v11M7 18a2.4 2.4 0 1 1-.1-.1M15 14a2.4 2.4 0 1 1-.1-.1M19.5 15.5v6M16.5 18.5h6"), title: "Plays, and they want it more" },
   slope: { svg: line("M3 20h18L21 6Z"), title: "Slope" },
   even: { svg: line("M2 7.5h20v9H2zM8.5 7.5v9M15.5 7.5v9") + fill("M12 10a2 2 0 1 0 .01 0Z"), title: "Level" },

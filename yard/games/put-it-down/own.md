@@ -54,13 +54,15 @@ The two share sixteen rungs, which are their health for the whole run. With the 
 |---|---|---|---|
 | The man with his lunch | 2 | grows heavier | Now, or when he hits harder? |
 | The aunt with the crates | 2 | puts a crate on at the other end | Whom does it roll through? |
-| The boy | 1 | runs and jumps; thrown off, he gets on at the other end | What stands where he will be? |
+| The boy | 1, but he jumps as it tips, and the first throw of a turn passes under him while anybody but boys is there | runs and jumps; thrown off, he gets on at the other end | Who runs into him, or do you throw twice? |
 | The widow who played | 3 | plays, if she is on it, and everybody else wants it more | Is she off by then? |
 | The caretaker | 3 | hangs from the end he is nearer to | Which end pulls him up again? |
-| The sailor | 3 | ties the end he is nearer to: for a turn it can't be pulled, and nobody has to carry it | Is that end help or harm? |
-| The man off the night shift | 4 | goes to the middle and sleeps there | Who runs into him? |
+| The sailor | 3 and 4; where it is steeper he holds on by his rope | nothing | Is a deep pull worth it without him? |
+| The man off the night shift | 4, and it takes nothing off him while he sleeps; the last one left he wakes | goes to the middle and lies down there | Who runs into him? |
 
-The sailor and the caretaker are never met together: he would hang from one end while the other is tied, and no hand could have him up.
+What is odd about somebody works while the end goes down, and is seen then. As long as it came only when the turn was over, one plan won every floor: the deepest pull, everybody on again, the other end
+as far as it goes (a stranger, 12-24, five floors of five). That plan now costs three to seven rungs more on every floor but the first than thinking does (`node games/put-it-down/players/fights.ts`), and
+each floor has one such habit, two at most.
 
 **The lift** stands open at her end, and whatever falls off there stands in it. Each weight lights a square of its sign, and when all are lit it goes down with them, whole and at
 once, and they are home. It is back when that turn ends, with others. Two trips, of eight squares and of ten, and nobody who comes with it is heavy enough to fill it: one

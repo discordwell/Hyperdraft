@@ -35,10 +35,11 @@ test("keys are paid with the black keys, 2 of his and 2 of hers a turn, and what
 });
 
 describe("the first ten", () => {
-  test("Shove: 3 places away from the nearer end, 4 off him for each and off whoever he runs into, and not where there is no room", () => {
+  test("Shove: 3 places away from the nearer end, 4 off him for each and off whoever he runs into, handed on by whoever has somebody right before him, and not where a crate is in the way", () => {
+    expect(((f) => [place(f, "sitter"), place(f, "aunt"), wants(f)])(with1("shove", [["sitter", 1, 60], ["aunt", 2, 60]], "@w1"))).toEqual([1, 5, { sitter: 60, aunt: 48 }]);
     expect(((f) => [place(f, "sitter"), wants(f)])(with1("shove", [["sitter", 1, 60], ["widow", 8, 60]], "@w1"))).toEqual([4, { sitter: 48, widow: 60 }]);
     expect(((f) => [place(f, "sitter"), wants(f)])(with1("shove", [["sitter", 1, 60], ["widow", 3, 60]], "@w1"))).toEqual([2, { sitter: 56, widow: 56 }]);
-    expect(whyNot(landing([7, 7], [["sitter", 1, 60], ["crate", 2]], ["shove"]), "c1")).toBe("There is no room beside any of them.");
+    expect(whyNot(landing([7, 7], [["sitter", 1, 60], ["crate", 2]], ["shove"]), "c1")).toBe("A crate is in the way of every one of them.");
   });
   test("Toolbox: a crate rolls through everybody, 20 and its way off each", () => {
     const f = act(with1("toolbox", [["night", 4, 90], ["widow", 6, 90]], "@e0"), "lift:1=5");
@@ -56,18 +57,18 @@ describe("the first ten", () => {
 
 describe("there and back", () => {
   test("Over to You: everybody and everything changes ends", () => expect(((f) => [place(f, "sitter"), place(f, "crate")])(with1("overto", [["sitter", 1], ["crate", 6]]))).toEqual([7, 2]));
-  test("And Again: a second slide of the same one counts 7 places more", () => {
+  test("And Again: a second slide of the same one counts 12 places more", () => {
     const once = act({ ...with1("again", [["sitter", 4, 90]]), shut: [true, true], tips: 2, hold: [9, 9] }, "lift:1=5");
     expect(wants(once)).toEqual({ sitter: 90 - 4 * 2 });
-    expect(wants(act(once, "lift:0=5"))).toEqual({ sitter: 82 - (8 + 7) * 2 });
+    expect(wants(act(once, "lift:0=5"))).toEqual({ sitter: 82 - (8 + 12) * 2 });
   });
-  test("To and Fro: a pull the other way counts 5 places more, the first one and one the same way none", () => {
+  test("To and Fro: a pull the other way counts 9 places more, the first one and one the same way none", () => {
     const f = with1("rock", [["sitter", 4, 90]]);
     const to = act({ ...f, shut: [false, true] }, "lift:1=5");
     expect(wants(to)).toEqual({ sitter: 82 });
     const next = act(quietly(to), "end");
     next.who[0]!.place = 4;
-    expect(wants(act({ ...next, hold: [9, 9] }, "lift:0=5"))).toEqual({ sitter: 82 - 10 * 2 });
+    expect(wants(act({ ...next, hold: [9, 9] }, "lift:0=5"))).toEqual({ sitter: 82 - 14 * 2 });
     expect(wants(act(next, "lift:1=5"))).toEqual({ sitter: 82 - 5 * 2 });
   });
   test("As We Were: whoever was on it when the turn began stands there again, and what he lost stays lost", () => {

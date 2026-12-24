@@ -1,4 +1,4 @@
-// What is done at an end of the piano is seen at that end: he who hangs from it, he who ties it, and the end that comes down when a run is lost.
+// What is done at an end of the piano is seen at that end: he who hangs from it, and the end that comes down when a run is lost.
 
 import { expect, test } from "vitest";
 import type { FightAct } from "../../../packages/run/src/index.ts";
@@ -40,18 +40,6 @@ test("the other end pulled down, he is seen to get on before anybody slides", ()
   const { was, m } = all[on]!, at = poses(was, m, who.uid), now = m.fight.who.find((w) => w.uid === who.uid)!;
   expect(Math.abs(at(m.ms).y - onLid(l, m.fight.h, now.place).y)).toBeLessThan(8);
   expect(at(0).y).toBeGreaterThan(at(m.ms).y);
-});
-
-test("the sailor turns to the end he ties, and stays on the lid", () => {
-  for (const [place, end] of [[1, 0], [6, 1]] as const) {
-    const f = landing([7, 7], [["sailor", place, 90], ["night", 4, 100]]), who = f.who[0]!;
-    const { was, m } = moments(f, "end").find(({ m }) => m.ev?.t === "act" && m.ev.does === "tie")!;
-    const old = was.who.find((w) => w.uid === who.uid)!, now = m.fight.who.find((w) => w.uid === who.uid)!, at = poses(was, m, who.uid), { wind } = when(m.ev);
-    expect([m.fight.tied, scenes(now, m.ev, old).find((s) => s.ways[0] === "ties")?.to]).toEqual([end, end === 1 ? 1 : -1]);
-    expect(Math.sign(at(wind).x - at(0).x)).toBe(end === 1 ? 1 : -1);
-    for (const t of [0, wind, m.ms]) expect(at(t).x > l.x[0] && at(t).x < l.x[1]).toBe(true);
-    expect(at(m.ms).x).toBeCloseTo(at(0).x, 0);
-  }
 });
 
 test("a run that is lost ends with that end on the floor", () => {

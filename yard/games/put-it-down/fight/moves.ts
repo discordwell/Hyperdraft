@@ -107,7 +107,7 @@ export function goesHome(l: Lay, was: Fight, w: Body, i: number, last: boolean):
 }
 
 /** What a picture of somebody holds on with, from the middle of his feet: how far to the right, and how high. By a way he was painted (board.tsx `scenes`); null while he is not. */
-export type Grip = (w: Body, way: "climbs" | "hangs" | "puts" | "ties", side: End) => Two | null;
+export type Grip = (w: Body, way: "climbs" | "hangs" | "puts", side: End) => Two | null;
 /** How far in from the end one hangs: beside whoever holds it up, and before the keys. */
 const IN = 76;
 /** How one hangs from the end at his side: his hands where they are painted, at the lid's edge, and where it is too low for all of him he hangs aslant, his heels on the floor. `swing`: how far he swings, -1 to 1. */
@@ -124,8 +124,6 @@ export function hangsAt(l: Lay, f: Pick<Fight, "who"> & { readonly h: Two }, b: 
 }
 /** Which way he turns for what he does when a turn ends, 1 to the right: on the lid to the end it is done at, from the landing to the piano. */
 export const turnsTo = (b: Body): -1 | 1 => ((b.place >= 0 && b.plan !== null && "end" in b.plan ? b.plan.end : other(b.side)) === 1 ? 1 : -1);
-/** So far he goes to an end he ties, and no further than the lid does. */
-const TIES = 46;
 /** She lets go of her crate so long after she has it up. */
 export const LETS = 70;
 /** `drawn`: how high the ends were drawn just before, which is higher or lower than `was` says where the player was trying an end. */
@@ -156,7 +154,6 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
     if (ev.does === "settle") dipAt(one.place, at, heavy * 1.5, 360);
     if (ev.does === "jump") dipAt(one.place, at, 0.75, 400);
     if (ev.does === "run" || ev.does === "walk") dipAt(one.place, at, 0.1, 200);
-    if (ev.does === "tie" && now.tied !== null) dips.push({ e: now.tied, at, by: 0.24, ms: 240 });
     if (ev.does === "hang") dips.push({ e: one.side, at, by: 0.5, ms: 300 });
   }
   for (const x of now.who) if (x.place >= 0 && old(x.uid) === undefined) dipAt(x.place, at, 0.34);
@@ -271,12 +268,6 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
         if (t < wind) return stand(s0, squash(0.26 * smooth(part(t, 0, wind))));
         return t < at ? ((u) => stand({ x: mix(s0.x, hung.x, u), y: mix(s0.y, hung.y, u), turn: hung.turn * u * u }, { up: arc(u) * (grip(b, "hangs", b.side) === null ? 40 : 64) }))(part(t, wind, at)) : hung;
       }
-      case "tie": {
-        // A step to the end with his rope, a pull to make it tight, and back to where he stood.
-        const u = smooth(part(t, at + 60, w8.ms)), k = steps(u, TIES), room = Math.max(0, (to > 0 ? l.x[1] - s0.x : s0.x - l.x[0]) - 30);
-        const near = s0.x + to * Math.min(TIES, room) * smooth(part(t, 0, wind)), pull = arc(part(t, at - 90, at + 90));
-        return stand({ x: mix(near, s1.x, u), y: mix(s0.y, s1.y, u), turn: t < at + 60 ? to * (9 * part(t, 40, wind) - 24 * pull) : k.rock }, { up: k.up, ...squash(0.1 * pull) });
-      }
       case "put": {
         const u = smooth(part(t, at + 40, w8.ms)), k = steps(u, 58);
         // One who was painted at it goes up to the end with it first.
@@ -318,6 +309,8 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
         if (Math.abs(s.x - s0.x) > 6) return stand({ ...stood, turn: k.rock }, { up: k.up });
       }
       if (ev === null) return stand(s);
+      // The boy: he is in the air while it tips under him.
+      if (ev.t === "tip" && ev.hops?.includes(b.uid) === true) return stand(s, { up: 78 * arc(part(t, 20, at + 30)), sx: 0.95, sy: 1.06, ...(t > at + 30 ? squash(0.3 * ring(t, at + 30, 200)) : {}) });
       if (ev.t === "slide" && ev.hit === b.uid) return stand({ ...s, x: s.x + ev.dir * 30 * force * Math.max(0, give(t, at, 230, 1)) * 2, turn: s.turn + ev.dir * 21 * force * ring(t, at, 230) }, { sx: 1 - 0.36 * force * ring(t, at, 230), sy: 1 + 0.2 * force * ring(t, at, 230) });
       if (ev.t === "tell" && ev.lost[b.uid] !== undefined) return ev.music === true ? stand({ ...s, turn: s.turn + 7 * give(t, at, 420, 4) }, { up: 30 * arc(part(t, at - 40, at + 130)) + 14 * arc(part(t, at + 130, at + 260)) }) : stand({ ...s, turn: s.turn + 11 * give(t, at, 320, 4) }, squash(0.17 * ring(t, at, 260)));
       // What stands on it is thrown up by whatever shakes it, the nearer the higher.

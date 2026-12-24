@@ -27,7 +27,7 @@ test("what falls off her end lights a square for each weight, and he keeps what 
 });
 
 test("full, it goes down with all of them, who are home, and is back with others on the lid when the turn is over", () => {
-  const f = lifted([["sitter", 7, 100], ["boy", 5, 100], ["night", 4, 100]]);
+  const f = lifted([["sitter", 7, 100], ["aunt", 5, 100], ["night", 4, 100]]);
   f.who[0]!.weight = 6;
   const g = act(f, "lift:1=5");
   expect([ids(g), g.lift, door.over(g)]).toEqual([["night"], { gone: 1, here: false, since: g.turn }, null]);

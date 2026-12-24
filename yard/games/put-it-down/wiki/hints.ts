@@ -1,9 +1,10 @@
 // What a player may be told beside the rules: how to play, ways to win, a beginner's mistakes, a line against each foe. Every line is true of the
 // rules as they are; numbers are read from them where a line has one (test/hints.test.ts).
 
-import { BOX, PLAYS } from "../fight/beam.ts";
+import type { Hints } from "../../../packages/wiki/src/hints.ts";
+import { BOX, CLINGS, PLAYS } from "../fight/beam.ts";
 
-export const hints = {
+export const hints: Hints = {
   play: [
     "On every floor people stand on the piano and want it put down. The number over a head says how much. At 0 he goes home, and when all of them have, you go on up.",
     "In a turn you play keys to put people and crates where you want them. Then you pull one end down, and they slide. Each place takes off as much as the piano slopes.",
@@ -34,11 +35,11 @@ export const hints = {
   helps: {
     sitter: "Throw him off early. He grows heavier each turn he sits, and is as light as he came once he has fallen.",
     aunt: "She brings a crate each time a turn ends. Roll it through her and the others before the next one comes.",
-    boy: "Any slope takes him. Fallen off, he gets on at the other end, so look what stands there.",
+    boy: "The first throw of a turn passes under him. Throw twice, shove him, or have somebody or a crate run into him. Left with nobody but boys he slides at any slope.",
     widow: `Have her off the lid when the turn ends, or everybody else wants it ${PLAYS} more. A slope of 3 takes her.`,
     keeper: "While he hangs from an end, pull the other one down: that pulls him onto the lid, and he slides with the rest.",
-    sailor: "Throw him off, and he ties nothing. An end that he has tied can't be pulled, and nobody has to carry it.",
-    night: "He holds on up to a slope of 3, and lies in the middle. Let others run into him: he loses as much as they do.",
+    sailor: `Pull 3 or ${CLINGS} rungs and no more: where it is steeper he holds on by his rope. Or let somebody run into him.`,
+    night: "A slide takes nothing off him while he sleeps. Send others and crates into him: he loses as much as they do. The last one here he wakes, and slides like anybody from a slope of 4 on.",
     lift: "Pull her end down. Whoever falls off there lights as many squares as he weighs, so send the heavy ones.",
   },
-} as const;
+};

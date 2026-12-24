@@ -1,5 +1,5 @@
 // The landing put in motion: each moment of the fight as the page's own animations, read frame by frame from ../fight/moves.ts, and what
-// flies through the air in it for a moment: a number that falls, a rung that breaks, a weight that presses, dust, a rope. And the small
+// flies through the air in it for a moment: a number that falls, a rung that breaks, a weight that presses, dust. And the small
 // movement of everybody who is left alone. With the motion setting off only the numbers come and go.
 
 import { type Body, ENDS, type End, type Fight, type Shown, TOP, inLift, isThing } from "../fight/beam.ts";
@@ -303,19 +303,6 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
       running.push(a);
     });
     if (ev.off !== undefined) ((b) => b !== undefined && ((p) => dust(p.x, p.y, w.land, 34 + 7 * ev.far))(moves.body(b, ms)))(now.who.find((x) => x.uid === ev.uid) ?? was.who.find((x) => x.uid === ev.uid));
-  }
-  if (ev.t === "act" && ev.does === "tie" && now.tied !== null) {
-    // His rope flies over the end and is pulled tight, and the knot stands there. The other end is loose again: its rope falls.
-    const e = now.tied, s = e === 0 ? -1 : 1, b = now.who.find((x) => x.uid === ev.uid)!, holds = gripOf(b, "ties", 0);
-    film(find(`data-tied="${e}"`), ms, (t) => ({ opacity: t < w.wind ? 0 : 1, scale: t < w.at ? "1.12" : String(1 + 0.1 * Math.max(0, 1 - (t - w.at) / 160)), easing: "step-end" }));
-    fly({ width: "100px", height: "9px", borderRadius: "5px", background: INK.bone, border: `1px solid ${INK.lacquer}`, transformOrigin: "0 50%" }, w.at + 40, (t) => {
-      const p = moves.body(b, t), x = p.x + s * (holds?.[0] ?? 26), y = p.y - (holds?.[1] ?? 66), u = Math.min(1, t / w.wind), to = [l.x[e] + s * 34, yOf(l, moves.h(t)[e]) - THICK / 2 - 90 * 4 * u * (1 - u)] as const;
-      return { transform: `translate(${x}px, ${y}px) rotate(${(Math.atan2(to[1] - y, to[0] - x) * 180) / Math.PI}deg) scaleX(${(u * Math.hypot(to[0] - x, to[1] - y)) / 100})`, opacity: t < 30 ? 0 : 1 };
-    });
-    if (was.tied !== null && was.tied !== e) ((o) => {
-      const x = l.x[o] + (o === 0 ? -44 : -50), y = yOf(l, was.h[o]) - THICK + 24, deep = l.floor - y - 12;
-      fly({ width: "94px", height: "12px", borderRadius: "6px", background: INK.bone, border: `1px solid ${INK.lacquer}` }, 760, (t) => ((u) => ({ transform: `translate(${x}px, ${y + deep * u * u}px) rotate(${(o === 0 ? -1 : 1) * 14 * u}deg)`, opacity: 1 - Math.max(0, t - 520) / 240 }))(Math.min(1, t / 420)));
-    })(was.tied);
   }
   if (ev.t === "cake") {
     const long = l.x[1] - l.x[0], one = standing(was.lid, long).find((x) => x.id === "cake"), s = ev.off === 0 ? -1 : 1;

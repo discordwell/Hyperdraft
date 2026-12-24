@@ -55,8 +55,6 @@ export function when(ev: Ev | null): When {
         case "on": return plain(110, 370, 520);
         case "hang": return plain(100, 260, 440);
         case "put": return plain(120, 380, 980);
-        // The rope is round it at `wind`, and tight at `at`.
-        case "tie": return plain(200, 520, 1120);
         case "settle": return plain(110, 210, 460);
         case "walk": return ev.far === 0 ? plain(60, 120, 260) : plain(50, 50 + 150 * ev.far, 130 + 150 * ev.far);
         case "run": return ev.far === 0 ? plain(60, 120, 260) : plain(90, 90 + 68 * ev.far, 210 + 68 * ev.far);

@@ -4,7 +4,7 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, back, clone, crack, go, health, heldBy, isThing, leave, levels, loadOf, lowest, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, tell, turnOver } from "./beam.ts";
+import { type Body, ENDS, LOWEST, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, back, clone, crack, go, health, heldBy, isThing, leave, levels, loadOf, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, tell, turnOver } from "./beam.ts";
 import { CARDS, type Piano, type Which } from "./cards.ts";
 import { KINDS, TRIPS } from "./foes.ts";
 
@@ -50,6 +50,7 @@ function fresh(f: Fight): void {
   f.shut = [false, false];
   f.just = { ...NO_JUST };
   f.tips = 1;
+  f.thrown = false;
   f.breath = [Math.max(0, BREATH[0] - f.winded), Math.max(0, BREATH[1] - f.winded)];
   f.winded = 0;
 }
@@ -65,10 +66,25 @@ function begin(f: Fight): void {
 
 /** What a card asks to be pointed at: one of them, an end, or nothing. */
 const aimsAt = (f: Fight, uid: string): "foe" | "place" | null => words.aims(faceOf(f, uid).does);
-/** Whom a card can be played at: whoever is on it, and for a push whoever has room to go. */
+/** Away from the end he is nearer to: the way a push sends him. */
+const inward = (w: Body): -1 | 1 => (w.place > MID ? -1 : 1);
+/**
+ * Whom a push at him sends: him, or where somebody sits right before him that one, for he hands it on. Null where a crate is in the way of it.
+ * It was refused before, and somebody who let the key go on the man at the end saw the aunt before him picked twice, and no word why (a stranger, 12-24).
+ */
+const pushed = (f: Fight, w: Body): Body | null => {
+  const dir = inward(w);
+  for (let one = w; ; ) {
+    const next = f.who.find((x) => x.place === one.place + dir);
+    if (next === undefined) return one;
+    if (isThing(next)) return null;
+    one = next;
+  }
+};
+/** Whom a card can be played at: whoever is on it, and for a push whoever it would send somewhere. */
 const targets = (f: Fight, uid: string): Body[] => {
-  const push = faceOf(f, uid).does.some((u) => u.v === "push"), room = (w: Body): boolean => f.who.every((x) => x.place !== w.place + (w.place > MID ? -1 : 1));
-  return people(f).filter((w) => w.place >= 0 && (!push || room(w)));
+  const push = faceOf(f, uid).does.some((u) => u.v === "push");
+  return people(f).filter((w) => w.place >= 0 && (!push || pushed(f, w) !== null));
 };
 
 /** Whether a key in the hand does this. */
@@ -81,7 +97,7 @@ export function idle(f: Fight, uid: string): string | null {
   if (does.some((u) => ["more", "crate", "draw"].includes(u.v))) return null;
   for (const u of does) {
     const whys: Readonly<Record<string, () => string | null>> = {
-      push: () => nobody() ?? (targets(f, uid).length > 0 ? null : "There is no room beside any of them."),
+      push: () => nobody() ?? (targets(f, uid).length > 0 ? null : "A crate is in the way of every one of them."),
       boo: nobody, shake: nobody, sing: () => (does.length > 1 ? null : nobody()), back: nobody, chorus: nobody,
       mirror: () => (onIt(f).length > 0 ? null : "Nobody is on it."),
       crack: () => (health(f) > 1 ? null : "It is the last rung."),
@@ -123,7 +139,7 @@ function play(f: Fight, uid: string, aim: string | null, log: Log): void {
     },
     prop: (w, n) => prop(f, at(w), n, log),
     push(n, by) {
-      if (one !== undefined) go(f, one, one.place > MID ? -1 : 1, n, new Set(), log, by);
+      if (one !== undefined) go(f, pushed(f, one) ?? one, inward(one), n, new Set(), log, by);
       leave(f, log);
     },
     boo: (n) => void (one !== undefined && Object.assign(one, { loose: true, slick: one.slick + n })),
@@ -183,7 +199,7 @@ export const door: FightDoor<Fight> = {
     const reach: [number, number] = [Math.min(TOP, Math.ceil(left / 2)), Math.min(TOP, Math.floor(left / 2))];
     const f: Fight = {
       dice, rules, cards: deck, healthMax, turn: 0, tips: 1, breath: [0, 0], h: [START, START], reach, arms: [0, 0], hold: [0, 0], shut: [false, false],
-      lean: 0, turned: 0, stay: { ...NO_STAY, far: rules["far"]!, straps: rules["straps"]! }, just: { ...NO_JUST }, played: 0, stood: {}, owe: [0, 0], winded: 0, prop: [0, 0], times: {}, who: [], lift: foes.includes("lift") ? { gone: 0, here: true, since: 0 } : null, lid: artifacts.map((a) => a.id), skate: rules["skate"]! > 0 ? 1 : null, next: 1, tied: null, down: null,
+      lean: 0, turned: 0, stay: { ...NO_STAY, far: rules["far"]!, straps: rules["straps"]! }, just: { ...NO_JUST }, played: 0, stood: {}, owe: [0, 0], winded: 0, prop: [0, 0], times: {}, who: [], lift: foes.includes("lift") ? { gone: 0, here: true, since: 0 } : null, lid: artifacts.map((a) => a.id), skate: rules["skate"]! > 0 ? 1 : null, next: 1, down: null,
       draw: some(die(dice, "draw"), deck.map((c) => c.uid), Infinity), hand: [], gone: [],
     };
     const first = die(dice, "sides")() < 0.5 ? 1 : 0, mine = own as { readonly late?: boolean; readonly floor?: number } | undefined, more = rules.foeHits * wants(mine?.floor ?? 0);
@@ -200,7 +216,7 @@ export const door: FightDoor<Fight> = {
   },
   legal(f) {
     // Either end is pulled down as far as one likes, and back up while nobody has moved. The number is how high it hangs then.
-    const lifts = f.tips < 1 ? [] : ENDS.filter((e) => f.tied !== e).flatMap((e) => Array.from({ length: START - lowest(f, e) + 1 }, (_, i) => START - i).filter((h) => h !== f.h[e]).map((h): FightAct => ({ key: `lift:${e}=${h}`, kind: "lift", moves: true, text: `${e === 0 ? "His" : "Her"} end to ${h}` })));
+    const lifts = f.tips < 1 ? [] : ENDS.flatMap((e) => Array.from({ length: START - LOWEST + 1 }, (_, i) => START - i).filter((h) => h !== f.h[e]).map((h): FightAct => ({ key: `lift:${e}=${h}`, kind: "lift", moves: true, text: `${e === 0 ? "His" : "Her"} end to ${h}` })));
     const plays = f.hand.flatMap((uid): FightAct[] => {
       if (whyNot(f, uid) !== null) return [];
       const a = (key: string): FightAct => ({ key, kind: "play", moves: true, text: words.name(cardOf(f, uid).id) });
