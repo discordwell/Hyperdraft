@@ -44,7 +44,7 @@ export function boxOf(el: Element, deep = 3): Box | null {
 /** With what hangs out of it, as the number does under a pile. */
 export const wholeOf = (el: Element): Box | null => around([boxOf(el), ...[...el.children].map((c) => (vast(c) || !shows(c) ? null : boxOf(c, 1)))].filter((b) => b !== null));
 export const within = (b: Box, x: number, y: number, edge = EDGE.mouse): boolean => x >= b.left - edge && x <= b.left + b.width + edge && y >= b.top - edge && y <= b.top + b.height + edge;
-const shows = (el: Element): boolean => el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true;
+export const shows = (el: Element): boolean => el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true;
 
 /** Its words and nothing between them: " their capital 22 ". */
 const bare = (s: string): string => ` ${(s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ')} `;

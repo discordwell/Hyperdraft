@@ -97,7 +97,7 @@ def _():
 
 @card("Fathom Mage")
 def _():
-    s = Scene(hand=["Travel Preparations"], mine=["Fathom Mage"], colours="G").cast("Travel Preparations", "Fathom Mage", None).pick(True)
+    s = Scene(hand=["Travel Preparations"], mine=["Fathom Mage"], colours="G").cast("Travel Preparations", "Fathom Mage", None)
     assert s.size("Fathom Mage") == (2, 2) and s.names("hand") == ["Plains"]
 
 

@@ -472,6 +472,16 @@ def test_no_more_lies():
         assert names(match, "you", "creatures") == ["Tersa Lightshatter"] * comes and names(match, "you", "exile") == ["Tersa Lightshatter"] * (not comes)
 
 
+@plays("mtg", "When should I cast Stock Up?")
+def test_stock_up_is_for_a_quiet_turn():
+    match = table({"board": ["Island"] * 3, "hand": ["Stock Up", "Negate"], "library": ["Forest"] * 9}, {})
+    do(match, "Cast Stock Up")
+    choose(match)
+    assert len(names(match, "you", "hand")) == 3 and not may(match, "Cast Negate"), "two cards more, and no mana for a counterspell"
+    assert not may(table({"board": ["Island"] * 2, "hand": ["Stock Up"]}, {}), "Cast Stock Up")
+    assert "Sorcery" in str(ALL_CARDS["Stock Up"].characteristics.types).title()
+
+
 @plays("mtg", "Does Stock Up count as drawing cards?", "When do I draw two cards for The Unagi of Kyoshi Island?", "Quantum Riddler with warp, or wait for 5 mana?")
 def test_what_counts_as_drawing():
     unagi = "The Unagi of Kyoshi Island"

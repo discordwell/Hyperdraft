@@ -235,6 +235,8 @@ def about() -> list[Row]:
          "get lost on a land", "get lost now or keep it", "why did they get two maps"),
         ("Seam Rip", "What can Seam Rip take?", "Anything of theirs that costs 2 or less, but no land. A token costs nothing, so it can take one. What counts is the cost printed on the card: Quantum Riddler counts 5, also when they cast it for 2 with warp. When Seam Rip is destroyed, the card comes back.",
          "he warped the riddler for 2 can seam rip take it", "seam rip on a warped creature", "seam rip on a token", "how do i get my card back from seam rip", "does warp change the mana value"),
+        ("Stock Up", "When should I cast Stock Up?", "In a turn when nothing of theirs needs an answer. It costs 3 mana and can be cast only in your own turn, so you may lack that mana for a counterspell in theirs. A hand of nothing but lands is mended by it.",
+         "stock up now or a creature", "stock up on turn three"),
         ("Stock Up", "Does Stock Up count as drawing cards?", "No. You look at the top five, take two into your hand and put the rest under your library. So The Unagi of Kyoshi Island gives them nothing for it, and Quantum Riddler gives you no third one. With a nearly empty library leave it: it takes two cards more.",
          "stock up", "stock up which cards"),
         ("No More Lies", "How do I play around No More Lies?", "Keep 3 mana more than your spell costs. When No More Lies takes effect you are asked for 3, and if you pay, your spell happens. If you do not, it is exiled. Hexing Squelcher makes all your spells safe from it.",

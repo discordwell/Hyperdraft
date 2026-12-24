@@ -305,7 +305,7 @@ def about() -> list[Row]:
         ("Pour Over", "What is Pour Over good for?", "All the lights of one creature go to another, which can then grow at once. The first one keeps its form, but has no lights left to attack with.",
          "pour over lights", "move all lights to another creature"),
         ("Sudden Spring", "Why would I play Sudden Spring on their creature?", "A larger one costs them more candles when it falls: three for a vast one, two for a grown one. It keeps its damage, so do it only when you then fell it in the same turn. Otherwise use it on one of yours.",
-         "sudden spring on their creature", "grow the creature of the enemy", "sudden spring on theirs"),
+         "sudden spring on their creature", "why would i want sudden spring on their creature", "grow the creature of the enemy", "sudden spring on theirs"),
         ("Sudden Spring", "When should I play Sudden Spring on my own creature?", "When it should grow now: it needs no lights for it, and may have come this turn or have grown already. But most larger forms lack the lights to attack then, so feed it as well.",
          "sudden spring now or keep it", "grow twice in a turn", "grow in the turn it came"),
         ("Second Helping", "Does Second Helping count as my feeding?", "No, you can still feed a card. The next 2 cards of your deck go into one creature, whatever they are, and you do not see them before. A crystal gives both its lights.",
