@@ -43,15 +43,17 @@ export function inPack(run: Picking, { sealed, taken }: { sealed: boolean; taken
     return go ? { done: 2, say: `Pass the rest to ${run.around[0].name}, and you get what ${run.around[2].name} passes on.`, lit: [], go }
       : { done: 1, say: 'Take two cards you like, because your deck is built from them.', lit: left.filter((n) => GOOD.includes(n)), go };
   }
-  const own = 'WUBRG'.split('').filter((c) => run.pool.some((n) => coloursIn(cards[n]).includes(c))).join('');
-  const lit = inThese(left, cards, own), early = (names: readonly string[]) => inThese(names, cards, own).filter((n) => EARLY.includes(cards[n].value));
+  const many = (c: string) => run.pool.filter((n) => coloursIn(cards[n]).includes(c)).length;
+  const own = 'WUBRG'.split('').filter(many), second = [...own].sort((a, b) => many(b) - many(a))[1];
+  const most = own.filter((c) => many(c) >= many(second ?? c)).join(''); // the two they have most of: one blue card among ten does not make blue theirs
+  const lit = go ? [] : inThese(left, cards, most), early = (names: readonly string[]) => inThese(names, cards, most).filter((n) => EARLY.includes(cards[n].value));
   if (made === 1 || (made === 2 && !early(run.pack).length)) {
-    const again = own.length === 0 ? 'Take cards of one colour' : own.length > 2 ? 'Stay with two colours' : `Take ${coloursOf(own, 'or')} again`;
+    const again = own.length === 0 ? 'Take cards of one colour' : own.length > 2 ? 'Stay with two colours' : `Take ${coloursOf(own.join(''), 'or')} again`;
     return { done: 3, say: `${again}, because every colour needs its own lands.`, lit, go, met: go };
   }
   if (made === 2) {
     const met = early(taken).length > 0;
-    return { done: 4, say: 'Take one that costs 1 or 2, which you can play early.', lit: met ? lit : early(left), go, met, cost: !met };
+    return { done: 4, say: 'Take one that costs 1 or 2, which you can play early.', lit: met || go ? lit : early(left), go, met, cost: !met };
   }
   if (made === 3) return { done: 5, say: 'Take two more, and your first pack comes back to you next.', lit, go, met: go };
   if (made === 4) return { done: 5, say: 'Your first pack is back, so take what they have left you.', lit, go, met: go };

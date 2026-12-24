@@ -8,6 +8,7 @@ import json
 import random
 import shutil
 import subprocess
+from collections import Counter
 from functools import cache
 from typing import Any, Callable, Iterator, Optional
 
@@ -93,7 +94,8 @@ def by_chance(n: int, of_lit: float) -> Chooses:
 def holds(drafting: Drafting, page: dict[str, Any], at: dict[str, Any], told: dict[str, Any], first: list[str]) -> Optional[str]:
     """What is not so in what is said, or nothing."""
     say, pack, cards, pod = told["say"], page["pack"], page["cards"], drafting.pod
-    own = {c for n in page["pool"] for c in cards[n]["colors"]}
+    counted = Counter(c for n in page["pool"] for c in cards[n]["colors"])
+    own, most = set(counted), {c for c in counted if counted[c] >= sorted(counted.values())[-2:][0]}      # `most`: the two they have most of
     words = {"white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"}
     if len(say.split()) > 12 or say.count(".") != 1 or not say.endswith("."):
         return "it is one sentence of at most twelve words"
@@ -101,16 +103,18 @@ def holds(drafting: Drafting, page: dict[str, Any], at: dict[str, Any], told: di
         return "what it lights lies there"
     if told["go"] != (at["sealed"] or len(at["taken"]) == page["take"] or len(pack) <= page["take"]):
         return "it means the button when the button can be pressed"
-    if page["picks"]["made"] and any(not cards[n]["colors"] or not set(cards[n]["colors"]) <= own for n in told["lit"]):
-        return "it lights cards of the colours one has"
+    if told["go"] and told["lit"]:
+        return "it means the button or cards, not both"
+    if page["picks"]["made"] and any(not cards[n]["colors"] or not set(cards[n]["colors"]) <= most for n in told["lit"]):
+        return "it lights cards of the two colours one has most of"
     checks: dict[str, Callable[[], bool]] = {
         "look for two cards": lambda: at["sealed"] and page["round"] == 1 and page["take"] == 2,
         "Take two cards you like": lambda: page["picks"]["made"] == 0 and not page["pool"],
         "you get what Cleo passes on": lambda: "Pass the rest to Ada" in say and page["passing"] == "left" and [NAMES[0], NAMES[2]] == [page["around"][0]["name"], page["around"][2]["name"]],
         "every colour needs its own lands": lambda: ({words[w] for w in say.split(",")[0].split() if w in words} == own) if say.startswith("Take ") and len(own) in (1, 2) else
         say.startswith("Stay with two colours") if len(own) > 2 else say.startswith("Take cards of one colour") and not own,
-        "costs 1 or 2": lambda: told["met"] if any(cards[n]["value"] in (1, 2) and cards[n]["colors"] and set(cards[n]["colors"]) <= own for n in at["taken"]) else
-        bool(told["lit"]) and told["cost"] and all(cards[n]["value"] in (1, 2) for n in told["lit"]),
+        "costs 1 or 2": lambda: told["met"] == any(cards[n]["value"] in (1, 2) and cards[n]["colors"] and set(cards[n]["colors"]) <= most for n in at["taken"])
+        and (told["met"] or told["go"] or bool(told["lit"]) and told["cost"] and all(cards[n]["value"] in (1, 2) for n in told["lit"])),
         "your first pack comes back to you next": lambda: set(pod.front[3]) <= set(first),
         "Your first pack is back": lambda: set(pack) < set(first) and len(page["gone"]) == 6,
         "Go on until the pack is empty": lambda: page["round"] == 1 and len(pack) <= 4,

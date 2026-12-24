@@ -295,7 +295,7 @@ function Pack({ run, taken, phone, told }: { run: Picking; taken: string[]; phon
     leaf.current?.scrollTo({ left: opensAt.current * (size.width + 10) });
     setAt(opensAt.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run.picks.made]);
+  }, [run.picks.made, size.width > 0]); // a pack that is just opened has no width yet
   const see = () => {
     const el = leaf.current!;
     setAt(Math.round(el.scrollLeft / (size.width + 10)));

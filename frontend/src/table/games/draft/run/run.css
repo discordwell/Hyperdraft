@@ -147,7 +147,6 @@
 .dr-over-heads button[aria-selected='true'] { background: #fff9ec; box-shadow: 0 4px 12px rgb(40 30 80 / .3); }
 .dr-over-heads .dr-bust { grid-area: bust; width: 84px; height: 108px; } .dr-over-heads b { grid-area: name; align-self: end; font-weight: 600; } .dr-over-heads button > span:not(.dr-bust) { grid-area: colours; align-self: start; display: flex; gap: 3px; font-size: 17px; } .dr-over-heads strong { grid-area: record; font: 700 27px/1 var(--t-font); }
 
-/* A phone, upright or on its side (`usePhone`). */
 /* ---- what the tutorial means: a light round the card, which comes and goes, and one round what it costs; the packet and the button breathe */
 .dr-pack-card[data-meant]::before { content: ''; position: absolute; inset: -1px; border-radius: 5%; box-shadow: 0 0 0 5px #17c17b, 0 0 20px 9px rgb(40 220 150 / .75); animation: dr-meant 1.7s ease-in-out infinite; } @keyframes dr-meant { 50% { opacity: .4; } }
 .dr-pack-card[data-meant=cost]::after { inset: 3.4% 3.6% auto auto; width: 27%; height: 8.8%; border-radius: 99px; background: none; box-shadow: 0 0 0 4px #17c17b, 0 0 12px 5px rgb(40 220 150 / .8); opacity: 1; }
@@ -155,6 +154,7 @@
 .dr-rest [data-meant] .dr-title { box-shadow: inset 0 0 0 2px #17c17b, 0 0 8px 2px rgb(40 220 150 / .8); } .dr-line[data-meant] { box-shadow: inset 0 0 0 1.5px #17130f, 0 0 0 2.5px #17c17b; }
 .dr-go[data-meant] { animation: t-lesson 1.7s ease-in-out infinite; } .dr-packet-place .dr-wrap[data-meant]:not(:active) { animation: dr-laid .42s cubic-bezier(.3, .7, .4, 1) backwards, t-lesson 1.7s .6s ease-in-out infinite; }
 
+/* A phone, upright or on its side (`usePhone`). */
 @media (max-width: 700px), (max-height: 500px) and (orientation: landscape) {
   .t-strip[data-said] .dr-wiki { display: none; }
   .dr h1 { font-size: 21px; }
