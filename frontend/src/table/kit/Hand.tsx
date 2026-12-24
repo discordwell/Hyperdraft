@@ -62,6 +62,7 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, children }: 
         return (
           <Thing
             key={c.id} id={c.id} ghost={c.ghost} className="t-hand-card"
+            data-lies={Math.round(off * step)}
             data-raised={i === up && (hold === null || (play.points && play.by !== 'tap')) && !play.ways ? '' : undefined}
             style={{
               '--x': `${Math.max(-side, Math.min(side, x))}px`, '--up-x': `${Math.max(-reach, Math.min(reach, off * step))}px`, '--turn': `${turn}deg`,
