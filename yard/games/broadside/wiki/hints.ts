@@ -113,6 +113,6 @@ export const hints: Hints = {
     "match.other": other,
     "match.otherLost": other,
     "match.fall": "Have torpedoes strike him every turn, for he cannot get out of their way and his Bulkheads let only so much through at once. Break his Frigates, and call no flight back from him, for on the way back it gets half as far.", // rules: ends/fall.mjs, `climbs`. forty real decks: torpedoes 16.7 of his 24, his Frigates 1.9 of 6.2. Finished decks of one plan: torpedoes 8.5, escorts 8.8, guns 9.5, flights 10.0, the ram 10.5
-    "match.shuts": "Send flights, for they fly over his ice, and keep your torpedoes until her bow has opened a way to him. Do not lie before his bow from turn five on, for then he has his Ram.", // rules: a flight goes over rubble, a torpedo ends in it; ends/shuts.mjs, WORN. plans, over three of his forms: flights 3.1, torpedoes 7.0 (The Other One 5.2 and 4.5). forty real decks: her bow on him 6.4, from far off 7.4 (7.6 and 7.1)
+    "match.shuts": "Send flights, for they fly over his ice, and keep your torpedoes until her bow has opened a way to him. Do not lie before his bow from turn five on, for then he has his Ram.", // rules: a flight goes over rubble, a torpedo ends in it; captains.mjs, `later`. finished decks of one plan, 36 matches each: flights 5.4, torpedoes 6.6, guns 7.8, the ram 8.7, strong ships 9.3
   },
 };
