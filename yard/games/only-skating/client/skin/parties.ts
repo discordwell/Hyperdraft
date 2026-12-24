@@ -82,6 +82,10 @@ const does:Readonly<Record<Does['what'],Stance>>={
 };
 // The kick of his pistol: his arm up and back, in the same three.
 const KICKS:Pt=[12,13,-.66];
+// How much lower and further on he has what he takes hold of her wheels with than what he strikes her with, in the same three.
+const LOW:Pt=[-7,-6,.3];
+// How he stands over whom his blow has ended: his head down to them, and an officer his pistol.
+const OVER={head:.42,pistol:[-38,52,.62] as Pt} as const;
 
 function person(base:T.Group,id:Person,rank:number) {
   const nun=id==='sister', priest=id==='wright', skater=id==='bought',
@@ -107,7 +111,8 @@ function person(base:T.Group,id:Person,rank:number) {
   const deck=skater ? board(base) : null;
   const joints:T.Object3D[]=[body,coat,head,weapon,other];
   const jaws=priest ? weapon.children.filter(part=>part.name==='jaw') : [];
-  joints.push(...jaws);
+  const blades=jaws.flatMap(jaw=>jaw.children.filter(part=>part.name==='blade'));
+  joints.push(...jaws,...blades);
   weapon.name='weapon';
   // The grip of it runs up through his hand, and its mouth ends it where he strikes with it too.
   if(pistol) {
@@ -190,7 +195,17 @@ function person(base:T.Group,id:Person,rank:number) {
       [-32,priest?15:12,pistol?.16:Math.PI/2],
       [hunter?-8:9,nun?30:priest?19:12,nun?0:priest?-Math.PI/2:Math.PI/2]
     ] : act ? resting().map((rest,i)=>blend(rest,does[act.what][i]!,act.by)) as Stance : a<0 && drawn[id] ? resting().map((rest,i)=>blend(rest,drawn[id]![i]!,-a)) as Stance : stance(id,k,h,breath,fit);
-    if(aims) near.forEach((n,i)=>{ near[i]=n+KICKS[i]!*aims*kicks; });
+    if(aims) {
+      near[2]+=((act?.dips??0)-does.aims[0][2])*aims;
+      near.forEach((n,i)=>{ near[i]=n+KICKS[i]!*aims*kicks; });
+    }
+    const over=steps?.over??0;
+    if(over>0) {
+      head.rotation.x+=OVER.head*over;
+      if(pistol) blend([near[0],near[1],near[2]],OVER.pistol,over).forEach((n,i)=>{ near[i]=n; });
+    }
+    // At her wheels he goes in lower and further than for a blow.
+    if(steps?.opens!==undefined && k>0) near.forEach((n,i)=>{ near[i]=n+LOW[i]!*k; });
     // The far hand to his mouth, wherever that is by now.
     if(whistles) {
       head.updateMatrix();
@@ -198,8 +213,10 @@ function person(base:T.Group,id:Person,rank:number) {
       far[0]+=mouth.x*whistles; far[1]+=mouth.y*whistles;
     }
     if(pistol) other.visible=whistles>.4;
-    // Its jaws open about their pin.
-    for(const jaw of jaws) { const open=-jaw.scale.x*.42*(steps?.opens??0); jaw.rotation.z=open; jaw.position.set(28*Math.sin(open),28-28*Math.cos(open),0); }
+    // Its jaws open about their pin, and its blades go to until their points meet.
+    const opens=steps?.opens??0;
+    for(const blade of blades) blade.rotation.z=.155*Math.max(0,-opens);
+    for(const jaw of jaws) { const open=-jaw.scale.x*.42*Math.max(0,opens); jaw.rotation.z=open; jaw.position.set(28*Math.sin(open),28-28*Math.cos(open),0); }
     for(const {s,leg,shin,sleeve,fore,fist,shoe} of sides) {
       const hip=point(s*5.7,0,0);
       const width=thin?8:skater?13:11;
@@ -219,7 +236,8 @@ function person(base:T.Group,id:Person,rank:number) {
       const target:Pt=[x,y+.69*breath+hover,hunter?17:s<0?10:16];
       const gear=s<0?weapon:other;
       gear.position.set(...target);
-      gear.rotation.z=angle+(down||hunter?0:.11*fit+.018*breath);
+      // What he aims lies as he aims it, whichever of his kind he is.
+      gear.rotation.z=angle+(down||hunter?0:(.11*fit+.018*breath)*(s<0?1-aims:1));
       if(hunter && s<0) gear.translateY(-17);
       const elbow=blend(shoulder,target,.5);
       elbow[0]+=s*4+(hunter?6:1);
