@@ -12,6 +12,7 @@ import { robbedOf, useDark, useStolen } from './Fallen';
 import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
 import { Sign } from './marks';
+import { useStirring } from './Rests';
 import { box, lifted, lootOf, slotOf, spot, unit, type Rect, type Site } from './plan';
 import { RAISES_MS, lateFor, useConfers, type Flight } from './Sent';
 import { Takes } from './Suspects';
@@ -52,8 +53,8 @@ export function HouseLight({ s, seen, flame, on, looked, told }: { s: Site; seen
     return typeof to === 'number' ? to : null;
   };
   const dark = useDark(won === 'guards', told), { shut, off } = useStolen(won === 'thieves', told), robbed = shut && !off ? robbedOf(table.steps) : null;
-  const lit = houseLights(seen, { heat, flame, won: won === 'thieves' && !shut ? null : won, dark, robbed, aside: looked }); // `Glow` draws only what has changed
-  return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={lit} s={s} on={on} awaited />;
+  const lit = houseLights(seen, { heat, flame, won: won === 'thieves' && !shut ? null : won, dark, robbed, aside: looked }), draught = useStirring(8300); // `Glow` draws only what has changed
+  return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={{ ...lit, draught }} s={s} on={on} awaited />;
 }
 
 /** The boxes with what was stolen. */

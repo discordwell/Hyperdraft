@@ -119,8 +119,6 @@ export interface Laying {
   as?: ReadonlyMap<string, string>;
   /** All that the big button makes, where those are not the answers as they were pressed (the next of several alike is asked for once the first is made). */
   ids?: readonly string[];
-  /** Laid with a mouse, the last that is due makes them all: Undo takes them back. */
-  atOnce?: boolean;
 }
 
 export interface GameModule<B extends Board = Board> {
@@ -149,8 +147,8 @@ export interface GameModule<B extends Board = Board> {
    * then the page does without them. What they are, in a few words. */
   seasoned?: { kinds: readonly string[]; are: string };
 
-  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
-  Picture?: ComponentType<{ you: string; foe: string }>;
+  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. `going`: a match has been asked for and is on its way. */
+  Picture?: ComponentType<{ you: string; foe: string; going?: boolean }>;
   /** Paints that picture ahead, where the game draws it itself: the shelf stands until it is done, and the box that was pressed opens into the
    * picture and not into the ground. Whoever pressed waits for it: end it yourself when it takes long. */
   paints?: () => Promise<unknown>;
