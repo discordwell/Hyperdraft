@@ -58,7 +58,7 @@ function thingsRead(): Thing[] {
     const n = nth.get(name) ?? 0;
     nth.set(name, n + 1);
     const own = el.hasAttribute("data-region") ? "" : (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 90);
-    const is = [el.matches(":disabled, [aria-disabled=true]") ? "disabled" : "", el.matches('[data-selected="true"], [aria-pressed="true"], [data-raised]') ? "picked" : ""].filter((s) => s !== "").join(" ");
+    const is = [el.matches(":disabled, [aria-disabled=true]") ? "disabled" : "", el.matches('[data-selected="true"], [aria-pressed="true"], [data-raises][data-raised]') ? "picked" : ""].filter((s) => s !== "").join(" ");
     return [{ id: n === 0 ? name : `${name} (${n + 1})`, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), says: own, is }];
   });
 }
@@ -97,7 +97,8 @@ const openNow = async (page: Page): Promise<Open> => {
     wiki: document.querySelector('[data-region="wiki"]') !== null,
     way: document.querySelector('[data-region="way-back"]') !== null,
     closer: document.querySelector('[data-region="closer"], [data-region="take-out-deck"]') !== null,
-    raised: ((el) => (el === null ? null : (el.getAttribute("data-raises") ?? el.getAttribute("data-raised"))))(document.querySelector("[data-raised]")),
+    // A number on a card that the fight has raised is said to be so too.
+    raised: document.querySelector("[data-raises][data-raised]")?.getAttribute("data-raises") ?? null,
     tip: document.querySelector("[data-tip-open]") !== null,
     held: document.querySelector("[data-drag-ghost], [data-arrow]") !== null,
   }));
