@@ -191,10 +191,10 @@ export const cageBow = (tight: boolean, burst: boolean): number => (burst ? STAN
 /** How far under the rail's top a lock has its middle, how wide its body is, and how wide the picture's is. */
 const LOCK_AT = 22, LOCK_W = 26, LOCK_DRAWN = 44;
 /**
- * A lock whose chain is off hangs loose from the rail: lower by its open shackle, and turned a little, no two beside each
- * other the same way (asked for so with its paler body, 2026-12-24): those still shut are counted at one look.
+ * A lock whose chain is off hangs loose from the rail: lower by its open shackle, and turned a little the way that is open,
+ * so none lies on the next (asked for so with its paler body, 2026-12-24): those still shut are counted at one look.
  */
-const LOOSE = { lower: 8.9, turned: [13, -11, 10, 14, -10, 11, -13] } as const;
+const LOOSE = { lower: 8.9, turned: [10, 14, 8, 12, 9, 15, 11] } as const;
 /** Where its fingers are on the posts: how far from the middle, and under the rail. */
 const GRIPS = { x: 107.5, y: 97 } as const;
 
