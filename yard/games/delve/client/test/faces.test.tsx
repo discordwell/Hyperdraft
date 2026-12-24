@@ -94,7 +94,8 @@ describe("a laid card that opens on no number", () => {
     const lifts = o.turn!.fires.find((f) => f.uid === uids[1])!.tier - 1;
     expect(lifts).toBeGreaterThan(1);
     expect(rowFace(o, uids[0]!)!.face.first).toBe(`+${lifts} levels`);
-    const none = set([["lightroom", 0]]);
-    expect(rowFace(none.o, none.uids[0]!)!.face.first).toBe("");
+    // Light the Room opens on the level it gives the next card, whatever is lit (2026-12-24).
+    const alone = set([["lightroom", 0]]);
+    expect(rowFace(alone.o, alone.uids[0]!)!.face.first).toBe("+1 level");
   });
 });

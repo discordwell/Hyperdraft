@@ -46,11 +46,21 @@ const SLIP = { letters: 21, wide: 230, least: 170, line: 420, tall: 32, pad: 12,
 /** In ms from where the stamp begins to fall: the slip before is gone as the band has taken the blow, then the new one starts out, and is whole before the stamp's time is over (durations.ts `stepFilled`). */
 const GONE = STAMP + 60, OUT = GONE + 30, WHOLE = OUT + 240;
 
+/** The left edge of what lies at the top right in a fight, what he keeps and the buttons (His.tsx, Corner.tsx), where it stands as high as the band's strip. Regression (a reader, 2026-12-24): beside the long file of the Night Exchange the slip lay on the casebook's button. */
+export const keptFrom = (strip: Rect, kept: readonly Pick<DOMRect, "left" | "top" | "bottom" | "width">[]): number =>
+  Math.min(strip.x + strip.w, ...kept.filter((r) => r.width > 0 && r.top < strip.y + strip.h && r.bottom > strip.y).map((r) => r.left - 8));
+
+/** Whether the slips have the room they need beside the band, up to `right`, or hang under it, and how wide each is there. */
+export function besideBand(from: number, right: number, n: number, u: number): { readonly down: boolean; readonly w: number } {
+  const w = Math.min(SLIP.wide * u, (right - from) / n);
+  return { down: w < SLIP.least * u, w };
+}
+
 export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; /** fx.ts `sinceStamp`. */ readonly since: (step: StepKey) => number | null; readonly panel: RefObject<HTMLDivElement | null>; /** The band's corner, and how far right the strip is empty. */ readonly room: Rect; readonly fit: number; readonly u: number; readonly phone: boolean; readonly reduced: boolean }) {
   const { told, since, panel, room, fit, u } = props;
   // The right edge and height of what it comes out from under: the band, or what stands beside it, the sign of the fight's
   // rule and the list of what the case pays (Says.tsx). Measured again after the paint, for the list finds its place after its first drawing.
-  const [edge, setEdge] = useState<{ readonly x: number; readonly h: number; readonly full: number; readonly ruled: boolean } | null>(null);
+  const [edge, setEdge] = useState<{ readonly x: number; readonly h: number; readonly full: number; readonly ruled: boolean; readonly right: number; readonly hangs: number } | null>(null);
   const measure = () => {
     const el = panel.current;
     if (el === null) return;
@@ -62,7 +72,11 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
     const rule = el.querySelector<HTMLElement>("[data-region=says][data-out]");
     const ruled = rule?.dataset["beside"] === "true";
     const full = el.offsetHeight * fit + (rule === null || ruled ? 0 : rule.offsetHeight);
-    if (edge === null || Math.abs(edge.x - x) > 0.5 || Math.abs(edge.h - h) > 0.5 || Math.abs(edge.full - full) > 0.5 || edge.ruled !== ruled) setEdge({ x, h, full, ruled });
+    // On a phone the rule's sign hangs under the file by itself: the slip starts right of it there.
+    const sign = el.querySelector<HTMLElement>("[data-region=rule-sign][data-apart]");
+    const hangs = sign === null ? 0 : sign.getBoundingClientRect().right;
+    const right = keptFrom(room, [...document.querySelectorAll(".fight-kept, [data-region=corner]")].map((e) => e.getBoundingClientRect()));
+    if (edge === null || Math.abs(edge.x - x) > 0.5 || Math.abs(edge.h - h) > 0.5 || Math.abs(edge.full - full) > 0.5 || edge.ruled !== ruled || Math.abs(edge.right - right) > 0.5 || Math.abs(edge.hangs - hangs) > 0.5) setEdge({ x, h, full, ruled, right, hangs });
   };
   useLayoutEffect(measure);
   useEffect(measure);
@@ -83,15 +97,15 @@ export function FoundSlip(props: { readonly told: readonly (readonly Told[])[]; 
   const leaving = stamping !== null && stamping < GONE && before !== undefined;
   const slips = leaving ? before : last;
   const from = edge.x - SLIP.under * u;
-  const beside = Math.min(SLIP.wide * u, (room.x + room.w - from) / slips.length);
-  const down = edge.ruled || beside < SLIP.least * u;
+  const { down: tight, w: beside } = besideBand(from, edge.right, slips.length, u);
+  const down = edge.ruled || tight;
   const paper = down ? { top: 0, height: "100%", padding: `0 ${SLIP.pad * u}px`, whiteSpace: "nowrap" as const } : { top: "8%", height: "84%", padding: `0 ${SLIP.pad * u}px 0 ${(SLIP.under + SLIP.pad) * u}px` };
   return (
     <>
       {slips.map((slip, i) => {
         const shown = leaving ? Math.min(out(slip.key), 1 - (stamping / GONE) ** 2) : out(slip.key);
         const box = down
-          ? { left: room.x + SLIP.pad * u, top: room.y + edge.full - 2 + i * SLIP.tall * u, width: SLIP.line * u, height: SLIP.tall * u }
+          ? { left: Math.max(room.x, edge.hangs) + SLIP.pad * u, top: room.y + edge.full - 2 + i * SLIP.tall * u, width: SLIP.line * u, height: SLIP.tall * u }
           : { left: from + i * beside, top: room.y, width: beside, height: edge.h };
         return (
           // The pay list may come up beside the band while he reads: the slip is pushed along by it, and does not jump.

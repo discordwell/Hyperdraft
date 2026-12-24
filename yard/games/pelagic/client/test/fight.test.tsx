@@ -39,7 +39,7 @@ import { Fight } from "../fight.tsx";
 import { phonePeek, playsIn } from "../hand.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
-import type { Model, PgObs, Shape } from "../shape.tsx";
+import type { InkCard, Model, PgObs, Shape } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, readKey } from "../shape.tsx";
 import { foeIntent, foesInOrder, isHunter, layoutFor } from "../table.tsx";
 import { NO_DRAFT } from "../turn.tsx";
@@ -602,19 +602,38 @@ describe("what the page says of a card it will not play, and of the page's own w
     expect(ink({ ...start, inner: done as unknown as State["inner"] })).toContain("she has inked this turn");
   });
 
-  it("says how many an ink has that takes more than one, before a card is given and while it waits", () => {
+  it("says how many cards an ink takes and the next one will, before a card is given and while it waits", () => {
     // Regression (a stranger's play, 2026-12-23): one card given and Heat pressed, "nothing happened": it wanted two, and nothing said that it still waited.
     const count = (html: string): string | null => /data-ink-count="([^"]*)"/.exec(html)?.[1] ?? null;
     const region = (html: string): string => /<div[^>]*data-region="ink"[^>]*>/.exec(html)?.[0] ?? "";
+    // Regression (a newcomer, 2026-12-24: "one card, then two, then three: I took it for growing power"): what the next ink takes was seen only once this one was made.
+    const next = (html: string): string | null => /data-ink-next="([^"]*)"/.exec(html)?.[1] ?? null;
     for (const box of [boxOf(1728, 934, "desk"), boxOf(844, 390, "phone")]) {
-      expect(count(drawn(afterInks(start, 0), box).html), "one card is enough").toBe(null);
+      const first = drawn(afterInks(start, 0), box).html;
+      expect([count(first), next(first)]).toEqual(["0/1", "2"]);
       const s = afterInks(start, 1);
-      expect(count(drawn(s, box).html)).toBe("0/2");
+      const second = drawn(s, box).html;
+      expect([count(second), next(second)]).toEqual(["0/2", "3"]);
       const store = storeOf(s);
       store.send({ kind: "local", msg: { t: "arms", arms: [{ card: mechOf(engine.observe(s))!.fall.hand[0]!.card }] } });
       const html = drawnWith(store, box);
       expect(count(html)).toBe("1/2");
       expect(region(html)).toMatch(/data-ink="waits"[^>]*role="button"[^>]*Ink: 1 of 2 cards/);
     }
+  });
+
+  it("shows on each card in her arms what that one gives, and asks only one that has no colour", () => {
+    const s: State = { ...start, inner: new Water({ hunt: "a1-shark", hand: ["krill", "nip", "moray"], fight: { inks: 1 } }).state };
+    const hand = mechOf(engine.observe(s))!.fall.hand;
+    const [krill, nip] = ["Krill", "Nip"].map((name) => hand.find((c) => c.name === name)!.card);
+    const shown = (arms: readonly InkCard[]): readonly (readonly string[])[] => {
+      const store = storeOf(s);
+      store.send({ kind: "local", msg: { t: "arms", arms } });
+      const html = drawnWith(store, boxOf(1728, 934, "desk"));
+      return [/data-gives="([^"]*)"/g, /data-control="(pearl:[^"]*)"/g].map((what) => [...html.matchAll(what)].map((m) => m[1]!));
+    };
+    expect(shown([{ card: krill! }])).toEqual([[`${krill}:glow`], []]);
+    expect(shown([{ card: nip! }])).toEqual([[], ["glow", "drift", "heat"].map((c) => `pearl:${c}:${nip}`)]);
+    expect(shown([{ card: nip!, colour: "heat" }])).toEqual([[`${nip}:heat`], []]);
   });
 });

@@ -16,6 +16,7 @@ import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { BlessingId } from "../mechanics/types.ts";
+import { Deed, DeedSign } from "./cost.tsx";
 import { usePaceVars } from "./pace.ts";
 import { debtBoard } from "./skin/flat.ts";
 import { GODS_SAY_INK, DEBT_MEANS, godName, owedWords } from "./gods.ts";
@@ -107,46 +108,46 @@ export function blessingsByGod(g: GodsView): readonly { readonly god: Kind; read
   });
 }
 
-/** How many debts she owes, beside the board they have cracked (kerb-bar.tsx); nothing with none. */
-export function DebtCount(props: { readonly gods: GodsView; readonly px: number }) {
+/** How many debts she owes, in the gods' ink with their rim (cost.tsx `Deed`), `h` px of its page's unit high; nothing with none. */
+export function DebtCount(props: { readonly gods: GodsView; readonly h: number }) {
   const n = props.gods.owed.length;
   const tip = useTermTip(TERM.debt, { title: `You owe ${n} ${n === 1 ? "debt" : "debts"}`, line: `${owedWords(props.gods)} ${DEBT_MEANS}` });
   if (n === 0) return null;
   return (
-    <span {...tip} data-region="debts" role="img" aria-label={`Debts ${n}`} style={{ display: "inline-flex", alignItems: "center", gap: 3, flex: "none", cursor: "help", color: GODS_SAY_INK, fontSize: props.px }}>
-      <Glyph name="debt" size={Math.round(props.px)} />
-      <span data-value-of={VALUE.debts}>{n}</span>
+    <span {...tip} data-region="debts" role="img" aria-label={`Debts ${n}`} style={{ display: "inline-flex", flex: "none", cursor: "help" }}>
+      <Deed h={props.h} gods>
+        <DeedSign name="debt" />
+        <span data-value-of={VALUE.debts}>{n}</span>
+      </Deed>
     </span>
   );
 }
 
 /** Her blessings, one mark a god; nothing with none. */
-export function Blessings(props: { readonly gods: GodsView; readonly size: number }) {
+export function Blessings(props: { readonly gods: GodsView; readonly h: number }) {
   const g = props.gods, by = blessingsByGod(g);
   const room = g.places.filter((p) => p.blessing === null && !p.dark).length;
   if (by.length === 0) return null;
   return (
     <span data-region="blessings" data-n={by.reduce((n, x) => n + x.held.length, 0)} data-room={room} className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap", flex: "none" }}>
       {by.map((x) => (
-        <GodMark key={x.god} god={x.god} held={x.held} gods={g} room={room} size={props.size} />
+        <GodMark key={x.god} god={x.god} held={x.held} gods={g} room={room} h={props.h} />
       ))}
     </span>
   );
 }
 
 /** One god's mark on the bar, with how many of its blessings she holds when more than one; each named in its tooltip. */
-function GodMark(props: { readonly god: Kind; readonly held: readonly Held[]; readonly gods: GodsView; readonly room: number; readonly size?: number }) {
+function GodMark(props: { readonly god: Kind; readonly held: readonly Held[]; readonly gods: GodsView; readonly room: number; readonly h: number }) {
   const held = props.held;
   const each = held.map((b) => `${b.name}: ${blessingState(props.gods, b.id)}`);
   const tip = useTermTip(TERM.god[props.god], { title: `${held.length === 1 ? "A blessing" : `${held.length} blessings`} of ${godName(props.god)}`, line: `${each.join(" ")}${props.room === 0 ? "" : ` You can take ${props.room} more.`}` });
   return (
-    <span {...tip} role="img" aria-label={`${godName(props.god)}: ${held.length}`} data-god={props.god} data-held={held.length} style={{ display: "inline-flex", alignItems: "center", gap: 1, cursor: "help" }}>
-      <Glyph name={godGlyph(props.god)} size={props.size ?? 20} />
-      {held.length > 1 && (
-        <span data-value-of={VALUE.blessingsOf(props.god)} style={{ color: GODS_SAY_INK, fontSize: "var(--fs-sm)" }}>
-          {held.length}
-        </span>
-      )}
+    <span {...tip} role="img" aria-label={`${godName(props.god)}: ${held.length}`} data-god={props.god} data-held={held.length} style={{ display: "inline-flex", cursor: "help" }}>
+      <Deed h={props.h} gods>
+        <DeedSign name={godGlyph(props.god)} />
+        {held.length > 1 && <span data-value-of={VALUE.blessingsOf(props.god)}>{held.length}</span>}
+      </Deed>
       {held.map((b) => (
         <span key={b.id} hidden data-blessing={b.id} />
       ))}

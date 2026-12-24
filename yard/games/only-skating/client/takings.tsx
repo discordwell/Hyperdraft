@@ -11,7 +11,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { CURVE, PACE, paceOf } from "./pace.ts";
-import { RAISES, TAB } from "./raise.tsx";
+import { RAISES } from "./raise.tsx";
 import type { Model, SkateObs } from "./shape.tsx";
 import { CONTROL, pageObs } from "./shape.tsx";
 import { DEALS_MS, HOLDS } from "./turns.ts";
@@ -32,22 +32,13 @@ export function copyOf(el: HTMLElement): HTMLElement {
   return copy;
 }
 
-/** The same of what is taken, at the size it stands there: one raised to be read (raise.tsx) is larger than it is laid out. */
-function pictureOf(thing: HTMLElement): HTMLElement {
-  const copy = copyOf(thing), grown = thing.offsetWidth === 0 ? 1 : designRect(thing).w / thing.offsetWidth;
-  copy.querySelector(`[${TAB}]`)?.remove();
-  if (thing.closest(`[${RAISES}]`) === null) return copy;
-  Object.assign(copy.style, { width: `${thing.offsetWidth}px`, height: `${thing.offsetHeight}px`, transform: `scale(${grown})`, transformOrigin: "0 0" });
-  const at = document.createElement("div");
-  at.append(copy);
-  return at;
-}
-
 /** The picture of what a press takes: the card or the part pressed itself, or the one a closer look shows. */
 function lift(pressed: Element): Lifted | null {
-  const control = pressed.closest<HTMLElement>(`[${ATTR.actionKey}]`);
-  if (control === null) return null;
-  const key = control.getAttribute(ATTR.actionKey)!, verb = key.split(":")[0]!;
+  const button = pressed.closest<HTMLElement>(`[${ATTR.actionKey}]`);
+  if (button === null) return null;
+  const key = button.getAttribute(ATTR.actionKey)!, verb = key.split(":")[0]!;
+  // What the tail takes is the one chosen (raise.tsx), and flies from where that stands.
+  const control = document.querySelector<HTMLElement>(`[${RAISES}="${CSS.escape(key)}"] > button`) ?? button;
   const closer = control.closest('[data-region="closer"]');
   const shown = closer === null ? control : (closer.querySelector<HTMLElement>('[data-region="closer-cards"] > :last-child') ?? closer.querySelector<HTMLElement>('[data-region="closer-thing"] [data-art]')?.parentElement ?? null);
   if (shown === null) return null;
@@ -56,7 +47,7 @@ function lift(pressed: Element): Lifted | null {
   const from = closer === null ? control : (document.querySelector<HTMLElement>(`[${ATTR.control}="closer:${CSS.escape(key)}"]`) ?? thing);
   // Of the things one may be taken of, the others are left lying.
   const rest = closer !== null || !verb.startsWith("take") ? [] : [...document.querySelectorAll<HTMLElement>(`[${ATTR.actionKey}^="${verb}:"], [${RAISES}^="${verb}:"]`)].filter((x) => !x.contains(control));
-  return { copy: pictureOf(thing), at: designRect(thing), from, rest };
+  return { copy: copyOf(thing), at: designRect(thing), from, rest };
 }
 
 /** Where the page a stop opens comes out of: that stop's middle in the window (turns.ts), or, off any other page, the pointer's own place. */
@@ -119,12 +110,10 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     pressed.current = null;
     const bar = over.closest('[data-region="run-bar"]') ?? over.parentElement!;
     const sticks = gives === "card" ? document.querySelector("[data-next-sticker]") : null;
-    const goal = sticks ?? (gives === "card" ? document.querySelector(DECK) : bar);
+    const goal = sticks ?? (gives === "card" ? document.querySelector(DECK) : (bar.querySelector("[data-next-part]") ?? bar));
     if (goal === null) return;
     const to = designRect(goal), at = thing.at, small = (sticks !== null ? to.w * 0.8 : gives === "card" ? 24 : PART) / at.w;
-    // Her parts end where the bar's own room does, the newest last.
-    const last = gives === "card" ? 0 : to.x + to.w - Number.parseFloat(getComputedStyle(bar).paddingRight || "0") - PART / 2;
-    const end = { x: sticks !== null ? to.x + to.w / 2 : gives === "card" ? to.x + 14 : last, y: to.y + to.h / 2 };
+    const end = { x: sticks !== null ? to.x + to.w / 2 : to.x + (gives === "card" ? 14 : 0), y: to.y + to.h / 2 };
     const home = designRect(over);
     Object.assign(thing.copy.style, { position: "absolute", margin: "0", left: `${at.x - home.x}px`, top: `${at.y - home.y}px`, width: `${at.w}px`, height: `${at.h}px`, transformOrigin: "50% 50%", visibility: "visible" });
     over.append(thing.copy);

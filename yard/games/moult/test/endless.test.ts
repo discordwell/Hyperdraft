@@ -1,5 +1,5 @@
 // No turn goes on for ever at no price. A player found one with two pieces (2026-12-23): Already Split, to moult for
-// nothing as often as she likes, and Stomach Stone, 8 Shell after every moult. So the turn is played with every pair of a
+// nothing as often as she likes, and Spare Shell, 8 Shell after every moult. So the turn is played with every pair of a
 // card, a relic and a jar, and none may come back to where it was, or better, with nothing spent on the way: from there it
 // could be done again and again. Damage to foes is not asked about: it is what such a turn would be for.
 //
@@ -143,7 +143,7 @@ describe("a turn has an end or a price", () => {
   });
   // Each hit gave Shell, each Shell hit everybody, and nothing held the Shell down: one Cut did 367 to Number Nine (a run
   // by hand, 2026-12-23).
-  it.each([["Rivets Going", false], ["Rivets Going+", true]] as const)("Shell for a hit, and a hit for Shell, go round once: %s", (_name, up) => {
+  it.each([["Flying Rivets", false], ["Flying Rivets+", true]] as const)("Shell for a hit, and a hit for Shell, go round once: %s", (_name, up) => {
     const start = begin([{ is: "card", id: "rivets", up }, { is: "card", id: "bigger", up }, { is: "relic", id: "rasp" }], 4)!;
     const cut = legalActions(game, start).find(({ action: a }) => a.t === "play" && start.run.deck[a.card]!.card === "cut")!;
     const done = step(game, start, cut.action);

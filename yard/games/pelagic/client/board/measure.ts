@@ -5,7 +5,7 @@
 
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import type { PlateNumbers } from "../../mechanics/fall/observe.ts";
-import { lineW } from "../frame.ts";
+import { lineW, cornerRoom } from "../frame.ts";
 
 export type Pt = { readonly x: number; readonly y: number };
 export const TAU = Math.PI * 2;
@@ -31,6 +31,8 @@ export type Measure = {
   readonly marenBar: Pt;
   readonly hunter: Pt;
   readonly hunterBar: Pt;
+  /** By how much he and his life lie lower than the water alone would have them, for the run's signs over him. */
+  readonly low: number;
   readonly zone: { readonly l: number; readonly t: number; readonly r: number; readonly b: number; readonly cx: number; readonly cy: number };
   readonly food: Pt;
   readonly bed: { readonly t: number; readonly l: number; readonly r: number };
@@ -49,7 +51,16 @@ export type Measure = {
   readonly y: (v: number) => number;
 };
 
-export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure {
+/**
+ * How far under the run's four signs (client/corner.tsx) the middle of a hunter is at the least, and of a boss, in units: half
+ * of what the highest is. On a phone the water has no room for that, and the back or the fin of the highest goes under them,
+ * but not the head of a boss who holds it up: no sign lies over a face.
+ */
+const HALF = { desk: { hunter: 106, boss: 150, upright: 150 }, phone: { hunter: 88, boss: 100, upright: 146 } } as const;
+export type Tall = keyof (typeof HALF)["desk"];
+
+/** `tall`: how high whoever hunts here stands (size.ts `tallOf`): he and his life lie lower for it. */
+export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean, tall: Tall = "hunter"): Measure {
   const k = Math.max(0.05, Math.min(stage.w / LEAST.w, stage.h / LEAST.h));
   const W = stage.w / k;
   const H = stage.h / k;
@@ -60,7 +71,7 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
   const left = lineW(phone) / k;
   const wide = left + 2 * col;
   const front = W - 498;
-  const hunter = { x: W - 236, y: y(158) };
+  const hunter = { x: W - 236, y: Math.max(y(158), cornerRoom(phone).foot / k + HALF[phone ? "phone" : "desk"][tall]) };
   const l = wide + 10;
   const zone = { l, t: y(24), r: Math.min(l + (phone ? 744 : 614), front - 200), b: y(262) };
   const life = Math.max(320 * k, letterOf(k, 27, 15) * 9.4) / 2 / k;
@@ -70,7 +81,8 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
     maren: { x: wide + 134, y: y(396) },
     marenBar: { x: wide + 8 + life, y: y(534) },
     hunter,
-    hunterBar: { x: W - 200, y: y(292) },
+    hunterBar: { x: W - 200, y: y(292) + hunter.y - y(158) },
+    low: hunter.y - y(158),
     zone: { ...zone, cx: (zone.l + zone.r) / 2, cy: (zone.t + zone.b) / 2 },
     food: { x: Math.max(614, wide + (phone ? 390 : 408)), y: y(650) - (phone ? 14 : 0) },
     bed: { t: y(582), l: wide, r: Math.max(940, W * 0.55) },
@@ -117,7 +129,7 @@ export function stagesAt(m: Measure, top = false): { readonly l: number; readonl
   const high = size * 1.6 + 3;
   const y = m.hunterBar.y * m.k;
   if (!m.phone) return { l: m.hunterBar.x * m.k - wide / 2, r: m.hunterBar.x * m.k + wide / 2, t: y + letter(m, 27, 15) * 0.95, b: y + letter(m, 27, 15) * 0.95 + high };
-  const b = top ? 3 + high : y - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2 - 1;
+  const b = top ? cornerRoom(true).foot + 2 + high : y - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2 - 1;
   return { l: m.W * m.k - 4 - wide, r: m.W * m.k - 4, t: b - high, b };
 }
 

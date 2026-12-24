@@ -2,7 +2,7 @@
 // in: the cards (cards/, one file for each build), the fittings (fittings.ts), the foes (foes/) and the fights (fights/),
 // one file for each act. A new one is a row in its file and nothing here.
 //
-// Keys keep no word of the title (the story's rule, test/story.test.ts): no key says "train", "last", "out" or "hell".
+// Keys keep no word of the title (the story's rule, test/story.test.ts): no key says "train" or "last".
 
 import type { CardId, CaseId, EnemyId, RelicId } from "../../../packages/core/src/index.ts";
 import { cardId, caseId, enemyId, relicId } from "../../../packages/core/src/index.ts";
@@ -10,12 +10,12 @@ import type { CardKey } from "./cards/index.ts";
 import { ACT1_FIGHTS } from "./fights/act1.ts";
 import { ACT2_FIGHTS } from "./fights/act2.ts";
 import { ACT3_FIGHTS } from "./fights/act3.ts";
-import type { FightRow } from "./fights/rows.ts";
+import type { FightKind, FightRow } from "./fights/rows.ts";
 import { FITTINGS } from "./fittings.ts";
 import { ACT1_FOES } from "./foes/act1.ts";
 import { ACT2_FOES } from "./foes/act2.ts";
 import { ACT3_FOES } from "./foes/act3.ts";
-import type { FoeRow } from "./foes/rows.ts";
+import type { FoeRow, Stands } from "./foes/rows.ts";
 
 // ---- cards (section 4) ---------------------------------------------------------------------------------------------
 
@@ -65,6 +65,8 @@ export const FOE_ROWS = byAct<FoeRow>([ACT1_FOES, ACT2_FOES, ACT3_FOES]) as Read
 export const FOE_KEYS = Object.keys(FOE_ROWS) as readonly FoeKey[];
 /** The foe whose pictures a foe is drawn with: its own, or its twin's (rows.ts `drawnAs`). */
 export const drawnAs = (foe: string): string => FOE_ROWS[foe as FoeKey]?.drawnAs ?? foe;
+/** How large a boss stands and what it goes on, where its row says (rows.ts `stands`). */
+export const standsOf = (foe: string): Stands | undefined => FOE_ROWS[foe as FoeKey]?.stands;
 export const foe = (key: FoeKey): EnemyId => enemyId(key);
 
 export type FightKey = keyof typeof ACT1_FIGHTS | keyof typeof ACT2_FIGHTS | keyof typeof ACT3_FIGHTS;
@@ -79,6 +81,8 @@ export const FIGHT_KEYS = Object.keys(FIGHTS) as readonly FightKey[];
 
 /** The fights a run meets on the chart. */
 export const DEALT_FIGHTS: readonly FightKey[] = FIGHT_KEYS.filter((k) => FIGHTS[k].kind !== "alone");
+/** An act's dealt fights of a kind, in their order: the first of its bosses is the act's own. */
+export const fightsOf = (act: ActNo, kind: FightKind): readonly FightKey[] => FIGHT_KEYS.filter((k) => FIGHTS[k].act === act && FIGHTS[k].kind === kind);
 
-/** Section 9's example fight: The Rail Gang, 116 health on Regular, against Daisy at 80 with four flatcars and the starter and the owner's three. */
-export const EXAMPLE = { fight: "a2_gang" as FightKey, foeHp: 116, hp: 80, flatcars: 4, deck: [...STARTER, "coal_shovel", "steam_hammer", "salvage_crew"] as readonly CardKey[] };
+/** Section 9's example fight: The Rail Gang, 104 health on Regular, against Daisy at 80 with four flatcars and the starter and the owner's three. */
+export const EXAMPLE = { fight: "a2_gang" as FightKey, foeHp: 104, hp: 80, flatcars: 4, deck: [...STARTER, "coal_shovel", "steam_hammer", "salvage_crew"] as readonly CardKey[] };

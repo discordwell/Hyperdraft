@@ -26,7 +26,7 @@ import { engine } from "../engine.tsx";
 import { atAct, packRun, gameOf } from "../acts.ts";
 import type { BeastEvent, BeastObs, BeastState, CageView, EndOffer } from "../shape.tsx";
 import { lostBy } from "../shape.tsx";
-import { slice } from "../slice.tsx";
+import { slice, wonAfter } from "../slice.tsx";
 
 // ---- helpers -------------------------------------------------------------------------------------------------------------
 
@@ -187,7 +187,10 @@ describe("each end's offer is what its press does", () => {
     const ends = expectEndsKept(s);
     expect(ends.find((e) => e.payload === "hold")).toMatchObject({ key: "endTurn:hold", does: "shut", takes: 4, caught: [moth], out: [], clears: true, hits: { total: 0, afterBlock: 0 } });
     // The moth shut with none out keeps the room's bonus, which pays as the fight is won.
-    expect(mechOf(act(s, "endTurn:hold" as ActionKey).log, CAGE, "step").length).toBe(1);
+    const won = act(s, "endTurn:hold" as ActionKey);
+    expect(mechOf(won.log, CAGE, "step").length).toBe(1);
+    // The page of the won fight knows it, to say so as he has won.
+    expect(wonAfter({ before: engine.observe(s), after: engine.observe(won.state), shown: won.log }, undefined)?.bonus).toBe(true);
   });
 
   it("on a short cage burst: the moth gets out, and its hit comes after", () => {
@@ -227,7 +230,9 @@ describe("each end's offer is what its press does", () => {
     };
     const plain = shut([]);
     expect(plain).toMatchObject({ said: 0, stood: 0 });
-    expect(plain.line).toContain("The cell takes every bar");
+    // What a door does to the bars is said where it leaves some; and those it shut in are not the ones that move next.
+    expect(plain.line).toMatch(/^The door shuts on two\. Then the rest /);
+    expect(plain.line).not.toContain("bar");
     const lock = shut(["padlock"]);
     expect(lock.half).toBeGreaterThan(1);
     expect(lock).toMatchObject({ said: lock.half, stood: lock.half });
@@ -372,12 +377,12 @@ describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)
     const looks = act(f.s as BeastState, `play:${f.hand[0]}:e${f.things[0]}` as ActionKey);
     const away = act(looks.state, `play:${f.hand[1]}` as ActionKey);
     expect([looks, away].map((a) => events(a.log).flatMap((e) => (e.e === "intent" ? [e.hesitate] : [])))).toEqual([[true], [false]]);
-    for (const a of [looks, away]) expect(engine.undoable({ t: "play" } as never, a.log)).toBe(true);
+    for (const a of [looks, away]) expect(engine.undoable({ t: "play" } as never, a.log, f.s as BeastState)).toBe(true);
     const shown = [{ block: "play", label: "", children: [{ e: "intent", actor: 1, action: "x", hesitate: false }] }] as unknown as Log<BeastEvent>;
-    expect(engine.undoable({ t: "play" } as never, shown), "a new move shown").toBe(false);
+    expect(engine.undoable({ t: "play" } as never, shown, f.s as BeastState), "a new move shown").toBe(false);
     // What SCP-096 does at a look was in the card's preview.
     const crying = foeFight(["scp_096"], ["surprise"]);
-    expect(engine.undoable({ t: "play" } as never, act(crying.s as BeastState, `play:${crying.hand[0]}:e${crying.things[0]}` as ActionKey).log)).toBe(true);
+    expect(engine.undoable({ t: "play" } as never, act(crying.s as BeastState, `play:${crying.hand[0]}:e${crying.things[0]}` as ActionKey).log, crying.s as BeastState)).toBe(true);
   });
 
   // The number was a thing's place among all that came in, so the two moths were Hall Moth 2 and Hall Moth 3.

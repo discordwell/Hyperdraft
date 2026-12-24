@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { hung } from "../line.tsx";
-import { closeHung } from "../phone-line.tsx";
+import { closeHung, leadAt } from "../phone-line.tsx";
 import { depthNow } from "../run-said.ts";
 
 const map = (at: string | null) => ({ at, stops: Array.from({ length: 12 }, (_, row) => ({ id: `s${row}`, row })) }) as unknown as NonNullable<Parameters<typeof depthNow>[0]["map"]>;
@@ -21,17 +21,15 @@ describe("the sounding line", () => {
           }
   });
 
-  it("has a finger's room for each thing on a phone, over what stands at its foot, and always a way to the keepsakes", () => {
-    for (const [hunt, foot] of [[true, 280], [true, 330], [true, 370], [false, 340], [false, 390], [false, 430]] as const)
+  it("has a finger's room for each thing on a phone, over the lead, and always a way to the keepsakes", () => {
+    for (const h of [340, 390, 430])
       for (const keepsakes of [0, 1, 3, 12])
-        for (const others of [0, 1])
-          for (const share of [0, 1]) {
-            const at = closeHung(foot, { hunt, keepsakes, others, share });
-            const hang = at.keepsakes + (at.bunch ? 1 : 0) + at.others;
-            expect(at.first + 44 * hang, `${keepsakes} on ${foot}`).toBeLessThanOrEqual(at.lead);
-            expect(at.lead + 44 + 48, `${keepsakes} on ${foot}`).toBeLessThanOrEqual(foot);
-            expect(at.bunch || at.keepsakes === keepsakes, `${keepsakes} on ${foot}`).toBe(true);
-          }
+        for (const others of [0, 1]) {
+          const foot = leadAt(h);
+          const at = closeHung(foot, { keepsakes, others });
+          expect(44 + 44 * (at.keepsakes + (at.bunch ? 1 : 0) + at.others), `${keepsakes} on ${h}`).toBeLessThanOrEqual(foot);
+          expect(at.bunch || at.keepsakes === keepsakes, `${keepsakes} on ${h}`).toBe(true);
+        }
   });
 
   it("goes deeper with each stop and each act, from 0 metres to 4000", () => {

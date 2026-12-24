@@ -506,7 +506,7 @@ describe("Fixer, the doubled pool", () => {
     expect([hp(none, 1), hp(none, 2)]).toEqual([200, 200]);
   });
 
-  it.each([[false, 0], [true, 6]])("Cut Me In (upgraded %s): %i to every enemy as it lands; each Paired card spent deals 6 to every enemy", (up, first) => {
+  it.each([[false, 0], [true, 6]])("Everybody Gets Theirs (upgraded %s): %i to every enemy as it lands; each Paired card spent deals 6 to every enemy", (up, first) => {
     let s = play(g, withCard("cut_me_in", up), 1);
     expect([where(s, 1), hp(s, 1), hp(s, 2)]).toEqual(["habits", 200 - first, 200 - first]);
     s = setHand(s, [2, 3, 4, 5], [2, 4]);

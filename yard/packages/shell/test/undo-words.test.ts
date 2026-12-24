@@ -8,18 +8,18 @@ import { undoLine } from "../src/ui/UndoButton.tsx";
 import { testStore } from "./helpers.ts";
 
 /** The tooltip's line now. */
-const line = (store: ReturnType<typeof testStore>["store"]) => undoLine(store.getSnapshot().shell.undoDepth, store.nothingToUndo());
+const line = (store: ReturnType<typeof testStore>["store"]) => undoLine(store.undoLeads(), store.nothingToUndo());
 
 describe("the Undo button's words", () => {
   it("says there is nothing to undo yet before any step on the page, and why after one that cannot be taken back", () => {
     const { store } = testStore();
-    store.newRun("regular", { seed: 1, mode: "fixture" });
+    store.newRun("hard", { seed: 1, mode: "fixture" });
     expect(line(store)).toBe("Nothing to undo yet.");
     // A play can be taken back.
     const play = () => store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key;
     expect(store.press(play())).toBeNull();
     store.settleNow();
-    expect(line(store)).toBe("Takes back your last play.");
+    expect(line(store)).toMatch(/^Back to .*before .+\.$/);
     // Each play undone: nothing of this page stands, so nothing yet.
     while (store.undo());
     expect(line(store)).toBe("Nothing to undo yet.");
@@ -36,7 +36,7 @@ describe("the Undo button's words", () => {
 
   it("starts each fight with nothing to undo yet, after the steps of the page before it", () => {
     const { store } = testStore();
-    store.newRun("regular", { seed: 1, mode: "fixture" });
+    store.newRun("hard", { seed: 1, mode: "fixture" });
     // Win the first fight by its plays alone, take a card on the reward page, and stand in the second fight.
     for (let i = 0; i < 60 && store.getSnapshot().legal.some((l) => l.key.startsWith("play:") || l.key === "end"); i++) {
       const legal = store.getSnapshot().legal;
@@ -47,7 +47,7 @@ describe("the Undo button's words", () => {
     expect(store.getSnapshot().legal.some((l) => l.key.startsWith("take:"))).toBe(true);
     expect(store.press("take:hit")).toBeNull();
     store.settleNow();
-    expect(store.getSnapshot().legal.some((l) => l.key.startsWith("play:"))).toBe(true);
+    expect(store.getSnapshot().legal.some((l) => l.key === "end")).toBe(true);
     expect(store.getSnapshot().shell.undoDepth).toBe(0);
     expect(line(store)).toBe("Nothing to undo yet.");
   });

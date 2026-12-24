@@ -577,6 +577,26 @@ describe("a ride and their turn", () => {
     expect(blow.beats.slice(1)).toEqual([{ beat: "status", who: FIG.foe(1), glyph: "gold", delta: expect.any(Number), by: FIG.hero, pieces: expect.any(Number) }]);
   });
 
+  // Seen on film, 2026-12-24: he weighed a landing that had met them 3 s before, and nodded or turned away as her next turn began.
+  it("has the Critic make up his mind about her first landing as it meets them", () => {
+    for (const [points, before, then] of [[90, undefined, "enough"], [400, "weighs", undefined], [9000, "weighs", "praises"]] as const) {
+      const s = lineFor(edit(game, unhurt(spotFight("a3-review")), (es) => void es.enc.enemies.forEach((e) => { e.hp = e.maxHp = 90000; })), points), met = standing(s).find((e) => (e.enemy as string) !== "critic")!.uid as number;
+      const { state, laid } = take(s, `endTurn:land:${met}`), his = fightIn(s).enemies.findIndex((e) => (e.enemy as string) === "critic");
+      let local = slice.init(), view = playerView(s);
+      const minds = laid.map((d) => {
+        local = slice.onCue!({ ...d, replay: 1 } as never, local);
+        if (d.cue.t === "event") view = fold(view, d.cue.event);
+        const scene = sceneOf({ obs: skate(observe(game, state)), shown: skate(observe(game, s)), view, landed: local.landed } as Parameters<typeof sceneOf>[0], { size: { w: 1728, h: 934 }, form: "desk" } as Parameters<typeof sceneOf>[1])!;
+        const mood = scene.figures[1 + his]!.mood ?? {};
+        return { at: d.at, thinks: ["weighs", "enough", "praises"].find((k) => mood[k] === 1) };
+      });
+      const lands = laid.find((c) => beatsOf([c], "hit").some((b) => b.who === FIG.foe(met)))!.at;
+      expect([...new Set(minds.filter((m) => m.at < lands).map((m) => m.thinks))]).toEqual([before]);
+      expect(minds.find((m) => m.thinks !== before)!.at, `${points}`).toBe(lands);
+      expect([...new Set(minds.filter((m) => m.at > lands).map((m) => m.thinks))], `${points}`).toEqual([then]);
+    }
+  });
+
   // Seen on film, 2026-12-23: he wiped at her line, and the trick he took lay on it until his whole turn was over.
   it("takes the trick an Attendant polishes off her line off the page as his blow lands, and no other", () => {
     const riding = position({ foes: [{ foe: "attendant", shows: 0 }], line: ["ollie_flip", "ollie_180"], energy: 0 });
@@ -609,7 +629,7 @@ describe("a ride and their turn", () => {
       return scene.figures.slice(1).map((f) => f.shows);
     };
     const { state, laid } = take(riding, "endTurn:ride");
-    const taken = lineIn(game, state).cards.find((c) => c.framed !== undefined)!, his = fightIn(riding).enemies.findIndex((e) => (e.uid as number) === taken.framed), up = art.picture(look.cardArt(state.run.deck[taken.uid]!.card as string)!)!;
+    const taken = lineIn(game, state).cards.find((c) => c.framed !== undefined)!, his = fightIn(riding).enemies.findIndex((e) => (e.uid as number) === taken.framed), up = art.picture(look.cardArt(state.run.deck[taken.uid as never]!.card as string)!)!;
     let local = slice.init();
     const seen = laid.map((d) => {
       local = slice.onCue!({ ...d, replay: 1 } as never, local);
