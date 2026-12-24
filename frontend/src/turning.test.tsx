@@ -80,6 +80,26 @@ describe('from page to page', () => {
     expect(screen.getByText('match: seen')).toBeInTheDocument();
   });
 
+  // Nine Fires' door opened as a dark wall with three buttons, and its windows came up to a second later (2026-12-24).
+  it('does not open onto what a worker still paints for it, and leaves the pressed box marked until then', async () => {
+    let ready: Promise<void> | null = null, opened = false;
+    doc.startViewTransition = (update: () => Promise<void>) => {
+      expect(box).toHaveAttribute('data-going'); // so it is in the picture of the old page
+      ready = update().then(() => { opened = true; });
+      return { ready, finished: ready, skipTransition: () => {} };
+    };
+    document.documentElement.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} })) as never;
+    const box = document.createElement('a'), door = document.createElement('div');
+    door.setAttribute('data-arriving', 'unseen');
+    void turnTo('/quick', () => document.body.append(door), box);
+    await later(300);
+    expect([door.isConnected, opened]).toEqual([true, false]);
+    door.removeAttribute('data-arriving');
+    await later(100);
+    expect(opened).toBe(true);
+    expect(box).not.toHaveAttribute('data-going');
+  });
+
   // A `lazy` picture is fetched when the page is next drawn, and the covered page is not: every way to a wiki stood still for the 0.7 s a picture may take (2026-12-24).
   it('fetches the pictures in sight at once, also those that would wait to be drawn', async () => {
     const how: string[] = [];

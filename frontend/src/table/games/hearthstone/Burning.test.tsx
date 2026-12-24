@@ -28,15 +28,19 @@ it('says that it is arriving from the first moment until its wall, its name and 
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 100, bottom: 150, width: 100, height: 150, x: 0, y: 0, toJSON: () => '' });
   const page = await door(true), arrives = () => page.querySelector('[data-arriving]') !== null;
   expect(asPutUp).toBe(true);
+  let stood = false; // nor does the shelf open onto it before
+  void (await import('../../../turning')).stands(true).then(() => { stood = true; });
   const painted: string[] = [];
   while (arrives()) {
     await act(async () => { await Promise.resolve(); });
+    expect(stood).toBe(false);
     const next = asked.shift();
     if (!next) break;
     painted.push(next.job.what);
     await act(async () => next.paint());
   }
   expect(arrives()).toBe(false);
+  await vi.waitFor(() => expect(stood).toBe(true));
   expect(painted).toEqual(expect.arrayContaining(['room', 'words', 'pane', 'figure']));
   expect(painted.filter((what) => what === 'pane')).toHaveLength(2); // the great ones go before the little ones
   vi.restoreAllMocks();
