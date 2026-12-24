@@ -177,9 +177,9 @@ export function Shield(props: { readonly h: number; readonly says: string; /** B
   );
 }
 
-/** What each cause is shown by, where that is a sign: they close in, she falls off, a Grip is spent, what hung over her comes down, something hits back at once. */
-const SIGN: { readonly [K in BillPart["why"]]?: string } = { hits: "hit", closes: "closing", falls: "wipeout", grip: "grip", hangs: "held", strikes: "hit", asks: "relic", line: "line", energy: "energy" };
-export const PART_TITLE: { readonly [K in BillPart["why"]]: string } = { hits: "Hit", closes: "They close in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", place: "This place", strikes: "Hits back", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone", line: "Off your line", learns: "Better for good", energy: "Energy next turn" };
+/** What each cause is shown by, where that is a sign: they close in, she falls off, a Grip is spent, what hung over her comes down, something hits back at once, somebody steps in. */
+const SIGN: { readonly [K in BillPart["why"]]?: string } = { hits: "hit", closes: "closing", falls: "wipeout", grip: "grip", hangs: "held", strikes: "hit", enters: "arrive", asks: "relic", line: "line", energy: "energy" };
+export const PART_TITLE: { readonly [K in BillPart["why"]]: string } = { hits: "Hit", closes: "They close in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", place: "This place", strikes: "Hits back", enters: "Who steps in", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone", line: "Off your line", learns: "Better for good", energy: "Energy next turn" };
 /** A part of a bill in words, for whoever hears the page. */
 const partSaid = (p: SeenPart): string => `${p.part.name ?? PART_TITLE[p.part.why]}${bare(p) ? "" : ` ${figureOf(p.n)}`}`;
 /** A fall that takes no health. */
