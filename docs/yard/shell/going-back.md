@@ -46,6 +46,12 @@ stands behind it. Without it a line has the glyph named as the kind is, or none.
 "The Tinker: Walk on" is "you walked on", and a name that begins with no verb is quoted ("you chose "A warm bed""). A game that names its steps otherwise gives `Engine.did(obs, key)`,
 the step in three forms, and null for every other: Last Train's lever, Pelagic's followers, a stop on Delve!'s map. "Why did I lose?" has its words from the same place.
 
+`GameClient.wayBack: { Line, tall, wide }` draws the list in the game's own hand: `Line` gets the `line` (its few words alone are `line.name`,
+the whole of them stays what a screen reader hears), the page it leads to (`obs`) and the step taken from there (`step`), and stands in each
+row in place of the sign and the words; `tall` and `wide` are a line's height and the list's width on each form. The list's ground is your
+sheet's: `[data-region="way-back"]`, `[data-way]`, `[data-way-where="here"]`. Your sheet may also move the small arrow on UNDO
+(`[data-way-arrow]`): a press on it, wherever it stands, opens the list. Only Skating's is `client/way-back.tsx`.
+
 ## What the save holds
 
 The oldest state, every key since, the state 24 steps back at most, and on Regular the state in which each fight and each stop began, told by what changed since
