@@ -148,6 +148,16 @@ describe("the fight's layout on a phone", () => {
         }
   });
 
+  // Regression (2026-12-24): the right one stood before the left one on a phone, and their plank was a splinter between them.
+  it("stands the Two Brothers left and right with their plank between them, at every size", () => {
+    for (const [w, h] of SIZES)
+      for (const owed of [[], ["bailiff_grind"], ["bailiff_grind", "bailiff_spin"]]) {
+        const foes = ["brother", "brother", ...owed].map((enemy, i) => ({ uid: i + 1, enemy })), l = phoneLayoutOf(phoneBox(w, h), foes, "camp-plank").foes, x = l.map((f) => f.feet.x);
+        expect([...x].sort((a, b) => a - b), `${owed.length} owed, ${w}x${h}`).toEqual(x);
+        expect(x[1]! - x[0]!, `${owed.length} owed, ${w}x${h}`).toBeGreaterThan(l[0]!.height * 0.5);
+      }
+  });
+
   it("keeps the Town Clock's face the largest thing there, and what it costs off it", () => {
     for (const [w, h] of SIZES)
       for (const beside of [[], [{ uid: 2, enemy: "bailiff_hands" }]]) {

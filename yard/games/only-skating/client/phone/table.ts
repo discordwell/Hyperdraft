@@ -263,6 +263,8 @@ export function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: numb
   // Seven at the Last Park (Velvet, her two and four Bailiffs owed) with one on the perch: the others' plates and intents
   // lay over each other either side of it (2026-12-23).
   if (perch === null || foes.length >= CROWDED) return null;
+  // A perch as low as the floor lifts nobody: the two ends of the Two Brothers' plank are only where they stand on a desk.
+  if (perch.perch.y >= SET[place].floor) return null;
   const l = clearLaid(box, foes, place, perch);
   // Whoever is before him in the row is before him on the stage. Regression (2026-12-23): two of the Pay Wagon's men stood
   // behind it, where the rule lets her land on nobody but those before it.
