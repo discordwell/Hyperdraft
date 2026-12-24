@@ -17,13 +17,17 @@ const dataOf = (es: EncSim): Data => roomOf(es).rule as unknown as Data;
 /** You are on your way up. */
 type Up = { readonly up: true };
 const unseen = (es: EncSim): number => progressSteps(es.enc.progress).filter((x) => !x.filled || x.over === true).length;
+/** What is not seen yet, as it counts to a test player: a deck below the trunk is worth its gold alone. */
+const worthBelow = (es: EncSim): number => { const left = progressSteps(es.enc.progress).filter((x) => !x.filled || x.over === true); const deep = left.filter((x) => ["the_strongroom", "the_captains_cabin", "under_the_keel"].includes(x.key)).length; return LEFT_BELOW * (left.length - deep) + 5 * deep; };
 
 /** What turn `turn` takes out of the tank as it starts. */
-const takes = (es: EncSim, turn: number): number => Math.max(0, turn - dataOf(es).thins + 1);
+const takes = (es: EncSim, turn: number): number => Math.max(below(es) ? BELOW : 0, turn - dataOf(es).thins + 1);
+/** Trial "air": below what the divers came for every turn takes so much of the tank. */
+const BELOW = 3;
+const below = (es: EncSim): boolean => trial("air") && progressSteps(es.enc.progress).some((x) => x.key === "what_the_divers_came_for" && x.filled);
 /** Whether there is not that much left. Where cards are paid for in gold the tank is no purse of his: it lasts as long as a full one would. */
 function runsOut(es: EncSim, turn: number): boolean {
   const n = takes(es, turn);
-  if (trial("air") && turn > 1 && es.enc.player.energy <= 0) return true;
   return n > 0 && (paysGold(es.game) ? (n * (n + 1)) / 2 > dataOf(es).energy : n > es.enc.player.energy);
 }
 
@@ -46,8 +50,6 @@ export const tankRule: RoomRule<Up | null> = {
   holds: () => true,
   hears: { goes_up: { apply: (es) => keep(es, { up: true }), text: () => "you go up with what you have" } },
   hooks: {
-    // Trial "air": a card laid down takes a breath too. With nothing left in the tank he is hauled up with what he has.
-    turnEnd: (es) => { if (trial("air")) changeEnergy(es, -Math.min(es.enc.player.energy, (es as { laid?: number }).laid ?? 0)); },
     turnStart: (es, s) => {
       const { turn } = es.enc;
       if (s !== null) return closeNow(es);
@@ -69,7 +71,7 @@ export const tankRule: RoomRule<Up | null> = {
     if (unseen(es) === 0) keep(es, { up: true });
   },
   carries: true,
-  value: (es, s) => (s !== null ? -LEFT_BELOW * unseen(es) : A_BREATH * es.enc.player.energy),
+  value: (es, s) => (s !== null ? -worthBelow(es) : A_BREATH * es.enc.player.energy),
   // The breaths left, for the picture (his bubbles, and the glass that fogs).
   observe: (es, s) => ({ short: s !== null ? "Going up" : leftNow(es), sign: { n: es.enc.player.energy }, air: { n: es.enc.player.energy, of: dataOf(es).energy } }),
 };
