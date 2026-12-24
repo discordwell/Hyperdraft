@@ -1276,8 +1276,10 @@ export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, blo
     const grip = s.grip + print.hands;
     const after: LineState = { ...s, bar, grip, flipsThisTurn: (s.flipsThisTurn ?? 0) + print.flip, tricksThisTurn: s.tricksThisTurn + (kindsOn(print).length > 0 ? 1 : 0) };
     const spent = priceNow(es, after, by, c, { block, energy: -cost });
-    const n = spent === null ? 0 : amountOf(d, atNow(es, after, by, { was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block + block, spent }));
-    return { n: wornAct(d.act, n, shareNext(es, s, by)), d, c };
+    // Symbols and then something more "for each": that many of them there are, however few symbols a second Full Send puts up.
+    const each = d.act === "put" && c.do.some((x) => x !== d && x.per === d.per);
+    const n = spent === null ? 0 : amountOf(each ? { ...d, n: 1 } : d, atNow(es, after, by, { was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block + block, spent }));
+    return { n: each ? n : wornAct(d.act, n, shareNext(es, s, by)), d, c };
   }
   return null;
 }

@@ -153,6 +153,10 @@ function onceLanded(es: EncSim, s: LineState, foe: number, landing: Landing, goe
   return trick === null ? as : { ...as, trick };
 }
 
+/** What hangs over her lands only on a fight that goes on: what the landing leaves standing the place may fell right after it (a bell that comes down). */
+const hangsYet = (landing: Landing, run: () => EndCopy): Landing =>
+  landing.heldLands === 0 || run().heard.some((h) => h.ev === LINE_EV.heldLanded) ? landing : { ...landing, heldLands: 0 };
+
 /** Said of a landing that the Block before it leaves nobody for (Gravel Rash): nothing is landed, no debt goes and no golden hand comes. */
 const WON_FIRST = "The Block you get first fells the last of them: the fight is won before you land.";
 function neverLands(es: EncSim, landing: Landing): Landing {
@@ -168,7 +172,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   const { es, s, foe: on, won } = asItEnds(now, line, aim as EnemyUid);
   if (won) return { payload, foe: aim, words: WON_FIRST, landing: neverLands(now, landingOf(now, line, aim)), letsGo: 0, brings: false, goesOn: false };
   const foe = on as number, goesOn = landsFree(es, s);
-  const landing = onceLanded(es, s, foe, asOf(landingOf(es, s, foe), goesOn), goesOn, run);
+  const landing = hangsYet(onceLanded(es, s, foe, asOf(landingOf(es, s, foe), goesOn), goesOn, run), run);
   const { settled } = settlementNow(es, s);
   const words: string[] = [`${sumWords(landing)}.`];
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
@@ -227,7 +231,7 @@ export function thingPrice(now: EncSim, line: LineState): ThingPrice | null {
   if (on === null) return null;
   if (won) return { payload: payloadText({ t: "thing" }), name: on.name, words: WON_FIRST, landing: neverLands(now, landingOf(now, line, null, on)), each: 0, letsGo: 0, goesOn: false };
   const goesOn = landsFree(es, s);
-  const landing = asOf(landingOf(es, s, null, on), goesOn);
+  const landing = hangsYet(asOf(landingOf(es, s, null, on), goesOn), () => endCopy(now, payloadText({ t: "thing" })));
   const { settled } = settlementNow(es, s);
   const words: string[] = [`${sumWords(landing)}.`];
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);

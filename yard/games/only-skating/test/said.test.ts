@@ -274,6 +274,22 @@ it("coin the landing itself pays is said out of the purse it finds, before the g
   expect(state.run.gold).toBe(20);
 });
 
+it("what hangs over her is not said to land where the place fells the last of them after the landing", () => {
+  // Three tricks bring the third bell down on the one the landing leaves.
+  const s = edit(game, tricksFor(unhurt(spotFight("a1-bells")), [[1, "spin"], [1, "grind"], [2, "hands"]]), (es) => {
+    lineIn(game, es.state).held = 2;
+    es.enc.waves = [];
+    const [a, b, last] = es.enc.enemies;
+    for (const e of [a!, b!]) e.hp = 1;
+    last!.hp = 12;
+  });
+  const first = read(game, s).enc.enemies[0]!.uid as number, { state, events } = endTurn(game, s, `land:${first}`);
+  expect(state.screen.screen).not.toBe("encounter");
+  expect(mechEvents(events).some((e) => e.ev === LINE_EV.heldLanded)).toBe(false);
+  expect(landsOn(s, first)).toContain("The third bell comes down");
+  expect(landsOn(s, first)).not.toContain("hanging lands on you");
+});
+
 it("one who gets up again though what had him do it fell just before is said to have what he then has", () => {
   // Under Encore Old No gets up without his sign too, with less.
   const encore = gameForRun(game, { tuning: "deal-encore" }), at = unhurt(spotFight("a1-under-last"));
@@ -440,6 +456,14 @@ describe("a card that spends all she has of a thing counts what she has as it as
     }), "dead_weight");
     expect(says).toBeLessThan(6 + 4);
     expect(says).toBe(to.trickPoints + to.plainPoints - from.trickPoints - from.plainPoints);
+  });
+
+  it("and all the energy, where the second Full Send in a line puts up half a spin for each", () => {
+    const has = plantHand(game, unhurt(spotFight("a1-first-boots", {}, deckOf("full_send"))), ["full_send"]);
+    const { says, energy, from, to } = asks(play(game, has, inHand(game, has, "full_send")[0]!).state, "full_send");
+    expect(energy).toBeGreaterThan(1);
+    expect(says).toBe(energy);
+    expect(to.trickPoints - from.trickPoints).toBe(energy * (6 / 2));
   });
 
   it("and nothing for a trick that scores nothing (Darkslide after a grind, on a turn he has seen it before)", () => {
