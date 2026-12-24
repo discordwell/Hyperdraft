@@ -1,6 +1,6 @@
-// Only Skating in the wiki every game has (packages/shell/src/wiki/frame/): the page is the night over the road, what is
-// read or pressed is a strip of paper, what hurts her is red, and her four signs stand as they do in a fight. It comes
-// with the wiki and not before it (index.tsx).
+// Only Skating in the wiki every game has (packages/shell/src/wiki/frame/): the page is the place's own wall with the light
+// down, its shelf the kerb's stone behind an iron edge; what is read or pressed is a strip of paper, what hurts her is red,
+// and her four signs stand as they do in a fight. It comes with the wiki and not before it (index.tsx).
 //
 // By the owner's sheet for the interface (2026-12-24; frame.md): no rounded box, no thin outline, no glow; an explanation
 // is a name on a band of ink with its sentence on paper under it; mint is hers and marks nothing as pressed or chosen.
@@ -16,6 +16,8 @@ const laid = (piece: string, how: string, ground: string): string => ((url) => (
 const PAPER = `background: ${laid("paper", "0 0 / 720px auto", COSTS.sheet)}; background-blend-mode: multiply`;
 /** A strip's four edges, none quite straight: a short one, and one as wide as a page. */
 const STRIP = "polygon(0 7%, 97.5% 0, 100% 94%, 2% 100%)", WIDE = "polygon(0 3%, .7% 0, 99.5% 1.5%, 100% 97%, 99.2% 100%, .4% 98%)";
+/** A picture under a sheet of the page's dark, `dark` hundredths of it. */
+const under = (dark: number, piece: string, how: string): string => ((veil) => `linear-gradient(${veil}, ${veil}), ${laid(piece, how, BOOK.leaf)}`)(`color-mix(in srgb, ${BOOK.leaf} ${dark}%, transparent)`);
 const SHADOW = "0 4px 9px rgba(9, 11, 16, .55)";
 
 const CSS = `
@@ -26,6 +28,11 @@ const CSS = `
   --w-common: ${PALETTE.pearl}; --w-starter: ${PALETTE.pearl}; --w-uncommon: ${PALETTE.brassDeep}; --w-rare: ${PALETTE.brass}; --w-boss: ${COSTS.rim}; --w-special: ${COSTS.gods};
   --w-head-space: .02em; --w-r: 0px; --w-faint: rgba(150, 178, 210, .09);
 }
+.wk[data-wiki-ground] { background: ${under(84, "wall", "50% 50% / cover no-repeat")} !important; }
+/* The shelf: the kerb's stone, and its iron along the edge. */
+.wk .wk-rail { --w-ink-2: ${COSTS.bone}; background: ${under(34, "kerb_stone", "0 0 / 864px 104px")}; box-shadow: inset -1px 0 0 ${PALETTE.night}, inset -7px 0 0 ${PALETTE.iron}, inset -8px 0 0 ${PALETTE.ironEdge}, 6px 0 16px rgba(9, 11, 16, .6); }
+.wk .wk-tab b { text-shadow: 0 1px 2px ${PALETTE.night}, 0 0 5px ${PALETTE.night}; }
+.wk .wk-tab.wk-on b { text-shadow: none; }
 /* Paper: the line that is asked, what is found, an explanation, whatever is pressed and lit. */
 .wk .wk-ask, .wk .wk-say, .wk .wk-tag { ${PAPER}; border-radius: 0; clip-path: ${WIDE}; }
 .wk .wk-ask:focus-within { box-shadow: none; }
@@ -49,9 +56,14 @@ const CSS = `
 .wk .wk-ph > em { font-size: 29px; }
 .wk .wk-tc.wk-nowt { background: none; }
 .wk .wk-tray { background: ${laid("kerb_stone", "0 0 / 1200px 100%", BOOK.raise)}; }
+/* No page of this game writes a card's kind on it (test/looked.test.tsx). */
+.wk .card-kind { display: none; }
 [data-form="phone"].wk-root .wk-peek { padding: 0 14px 10px; }
 [data-form="phone"].wk-root .wk-peek h4 { margin: 0 -14px 8px; padding: 8px 14px 6px; }
 [data-form="phone"].wk-root .wk-tc .wk-sg { padding: 0 5px; }
 `;
 
-export const DRESS: WikiFrame = { css: CSS };
+/** What says its own name on the page: her health and her piles, the way on, the line and what lands it. */
+const BARE = ["t:health", "t:draw-pile", "t:discard-pile", "t:land", "t:ride", "t:line", "t:bar"];
+
+export const DRESS: WikiFrame = { css: CSS, bare: BARE };

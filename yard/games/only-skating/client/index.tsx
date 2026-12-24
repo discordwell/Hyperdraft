@@ -43,9 +43,9 @@ import { FORMS_LAID } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { meantBy } from "./table.tsx";
-import { upgradeFaces } from "./turn.tsx";
+import { printedFace, upgradeFaces } from "./turn.tsx";
 import { turn } from "./turns.ts";
-import { cardFace, foePicture } from "./wiki.ts";
+import { foePicture } from "./wiki.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads this game's id for the id and the title. */
@@ -193,7 +193,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   sent,
   hooks: null,
   // `frame`: the wiki every game has, in this game's dress, which comes with it.
-  wiki: { cardFace, meant: meantBy, foes: { key: foePicture }, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
+  wiki: { cardFace: printedFace, meant: meantBy, foes: { key: foePicture }, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
 };
 
 export default defineGame<Shape>(clientWith(DRESS));
