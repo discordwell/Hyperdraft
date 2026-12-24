@@ -32,6 +32,7 @@
  "scene.a1-close-any": "8e88b1d2fb9f2173",
  "scene.a1-home": "b232218bffbb0c1e",
  "scene.a1-late": "b9948335983e9554",
+ "scene.a2-close": "8b4a3856e0af0d85",
  "scene.a2-close-any": "d603ed3887967ece",
  "scene.a2-home": "6165082635acdaf7",
  "scene.a2-late": "68341373ab4613c7",
@@ -42,5 +43,11 @@
  "scene.a3-home": "571ef6637d05e378",
  "scene.a3-late": "fa8fd67656542420",
  "scene.a3-mid": "9e1b70d8a3a0318b",
- "scene.a3-open": "8ec425c4fed5ae61"
+ "scene.a3-open": "8ec425c4fed5ae61",
+ "scene.a4-down": "e49f6542e5eee6ac",
+ "scene.a4-down-2": "5865c221ed9fe389",
+ "scene.a4-free-4": "71c94bb2f94cbadb",
+ "scene.a4-open": "5f0ae9be6d51638e",
+ "scene.a4-page": "d3e58001784546bc",
+ "scene.a4-rest": "a86f3e172025b070"
 }
