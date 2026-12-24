@@ -85,6 +85,8 @@ export type Answers = {
   pick(x: number, y: number): string | null;
   /** The colour a container on her is painted. */
   paint(box: string): string | null;
+  /** Settles when everything that is seen of her has come, or will not: before that her picture stands in her place (`first/stands.ts`). A body that has none leaves it out. */
+  whole?(): Promise<void>;
   /** What she is drawn on: her shield is held round what is seen there. */
   canvas(): HTMLCanvasElement | null;
 };
