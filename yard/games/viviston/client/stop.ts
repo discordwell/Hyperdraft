@@ -1,7 +1,7 @@
 // What the chart says of a stop, and at its head.
 
 import { KINDS } from "../content/foes.ts";
-import { fullHull } from "../fight/types.ts";
+import { type FoeKind, fullHull } from "../fight/types.ts";
 import { fill } from "../rules/fill.ts";
 import type { SeenStop } from "../rules/observe.ts";
 import { ROPES } from "./fight/chains.ts";
@@ -23,7 +23,7 @@ export function whoOf(foes: SeenStop["foes"]): readonly { readonly id: string; r
 /** The hull a kind of ship has before anybody has touched it, where every hull is multiplied by `share`; null where its number is none of plates. */
 export const hullOf = (id: string, share: number): number | null => { const k = KINDS[id]; return k === undefined || k.tally === true ? null : fullHull(k, share); };
 /** What a kind of ship asks for that the first hands do not have, and its own line; null: nothing. */
-export function asksOf(id: string): { readonly icon: "catch"; readonly n: number; readonly says: string } | null {
+export function asksOf(id: string): (NonNullable<FoeKind["asks"]> & { readonly says: string }) | null {
   const k = KINDS[id];
   return k?.asks === undefined ? null : { ...k.asks, says: fill(k.text, k.n as Record<string, number>) };
 }
