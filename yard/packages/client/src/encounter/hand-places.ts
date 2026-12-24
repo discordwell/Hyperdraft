@@ -22,6 +22,8 @@ const STRIP = 16;
 const WITHIN = 8;
 /** What stands between two cards where a row has less room than its cards were laid for. */
 const APART = 4;
+/** The narrowest a card is drawn beside the one the pointer rests on. */
+const LEAST = 12;
 
 const clamp = (v: number, least: number, most: number): number => Math.max(least, Math.min(most, v));
 
@@ -68,6 +70,9 @@ export class HandPlaces {
   /** In a hand that grew under the pointer, the card its places were laid around; null where they were not. */
   private around: number | null = null;
   private slid = 0;
+  /** The turn the row was last asked for in, and whether the pointer has rested since before it: it then holds no card. */
+  private turn: number | null = null;
+  private rests = false;
   private readonly listeners = new Set<() => void>();
 
   subscribe = (fn: () => void): (() => void) => {
@@ -85,6 +90,7 @@ export class HandPlaces {
   move(over: boolean, at: Point | null, on: CardUid | null = null): void {
     const was = [this.over, this.pointed()];
     this.over = over;
+    if (at?.x !== this.pointer?.x || at?.y !== this.pointer?.y) this.rests = false;
     this.pointer = at;
     this.on = on;
     this.keyed = false;
@@ -109,11 +115,20 @@ export class HandPlaces {
     const top = Math.min(...row.spots.map((s) => s.y - STRIP), ...(this.up === null ? [] : [this.top]));
     const foot = Math.max(...row.spots.map((s) => s.y + s.h)) + STRIP;
     const on = p === null || i === null || p.y < top || p.y > foot ? null : (row.uids[i]! as CardUid);
-    this.up = p === null ? null : (this.on ?? on);
+    this.up = p === null || this.rests ? null : (this.on ?? on);
   }
 
-  /** Each card's place. */
+  /**
+   * Each card's place. A new turn's hand is laid as its layout has it: it is not held round a card that stayed, only
+   * because the pointer was left there. Regression (played, 2026-12-24): nine new cards came in as slivers beside one that
+   * was kept, with half the row empty.
+   */
   of(m: EncounterModel): ReadonlyMap<CardUid, Rect> {
+    if (this.turn !== null && this.turn !== m.enc.turn) {
+      this.rests = true;
+      this.up = null;
+    }
+    this.turn = m.enc.turn;
     const spots = m.hand.flatMap((_, i) => m.layout.handCards[i] ?? []);
     const now: Row<Rect> = { uids: m.hand.map((h) => h.uid as number), spots };
     this.wide = m.layout.raisedW;
@@ -146,9 +161,12 @@ export class HandPlaces {
     const { laid } = this;
     const i = uid === null ? -1 : laid.uids.indexOf(uid);
     const own = laid.spots[i];
-    const home = own === undefined || (x >= own.x + WITHIN && x <= own.x + own.w - WITHIN);
+    const inPlace = own === undefined || (x >= own.x + WITHIN && x <= own.x + own.w - WITHIN);
+    const spots = inPlace ? laid.spots : laidAround(laid.spots, i, x, this.wide);
+    // A pointer past the end of a row that got shorter leaves the cards between no room: then the layout's own.
+    const home = inPlace || spots.some((s) => s.w < LEAST);
     this.around = home ? null : uid;
-    this.row = home ? laid : { uids: laid.uids, spots: laidAround(laid.spots, i, x, this.wide) };
+    this.row = home ? laid : { uids: laid.uids, spots };
   }
 
   /**
