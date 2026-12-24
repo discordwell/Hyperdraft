@@ -114,7 +114,10 @@ const sureOf = (acts: readonly Act[]): number =>
         return n;
     }
   }, 0);
-/** Whether a card is good where the deck has nothing of the thing: one of its halves waits for none, or played it gives more than her starting cards do for as much energy. */
+/**
+ * Whether a card is good where the deck has nothing of the thing: one of its halves waits for none, or played it gives more
+ * than her starting cards do for as much energy. A small number on a Couple side that waits is none: it takes a carriage's place.
+ */
 const goodAlone = (need: Need, key: CardKey, tier: 0 | 1): boolean => {
   const { played, coupled, cost } = KINDS[key];
   return [played[tier], coupled[tier]].some((face) => faceWants(need, face).length === 0) || sureOf(played[tier]) > cost[tier];
