@@ -1207,7 +1207,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return turn?.field?.by === uid && turn.field.next ? "asks" : null;
         // The script's last turn, from its close on: they are hardly there any more, and make no move.
         case "spider":
-          return ((cage.gate?.stage === "script" && cage.gate.turn === LAST_TURN) || scriptNow(m)?.turn === LAST_TURN) && !inTheCage(m, uid) ? "thins" : null;
+          return ((cage.gate?.stage === "script" && cage.gate.turn === LAST_TURN) || scriptNow(m)?.turn === LAST_TURN) && !inTheCage(m, uid) ? "thins" : !x.inCage ? null : bursting ? "shoves" : "penned";
         case "patient":
           return inTheCage(m, uid) ? "lies" : null;
         case "scp_3199":
