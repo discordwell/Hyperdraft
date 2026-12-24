@@ -54,8 +54,8 @@ export function linesOf(stood: readonly (Stood | null)[], at: number): readonly 
   for (const p of parts) {
     const { stood: s, from, to } = p, sign = s.sign ?? null;
     if (!("turn" in s)) {
-      if (s.chart !== true || p === parts[0]) marks.push({ at: from, says: `${first(s.stop)}: before ${s.before ?? "you chose"}`, name: first(s.stop), sign });
-    } else if (at < from || at > to) marks.push({ at: from, says: `${first(s.fight)}: from its start`, name: first(s.fight), sign });
+      if (s.chart !== true || p === parts[0]) marks.push({ at: from, says: s.line ?? `${first(s.stop)}: before ${s.before ?? "you chose"}`, name: first(s.stop), sign });
+    } else if (at < from || at > to) marks.push({ at: from, says: s.line ?? `${first(s.fight)}: from its start`, name: first(s.fight), sign });
     else
       for (let i = from, turn = -1; i <= to; i++) {
         const now = stood[i];

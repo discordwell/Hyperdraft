@@ -1,10 +1,9 @@
 // The widest each kind of picture is drawn, in the screen's own pixels: what scripts/pictures.ts holds a picture's size to
 // (scripts/picture-sizes.ts). Walks the frames given (loops/frames.ts writes them) on a desk of 1728 by 934 at ratio 2 and
-// on the largest phone held sideways at ratio 3, holds a card up in each fight, and walks the wiki's pages beside the build.
+// on the largest phone held sideways at ratio 3, and holds a card up in each fight.
 //
 //   node packages/client/gfx/drawn.ts <frames.jsonl>... [--dir <build>] [--port 9782]
 
-import { existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -13,7 +12,7 @@ import { chromium } from "@playwright/test";
 import { readFrames } from "./frames.ts";
 import { serve } from "./serve.ts";
 
-const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { dir: { type: "string" }, port: { type: "string", default: "9782" }, wiki: { type: "boolean", default: false } } });
+const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { dir: { type: "string" }, port: { type: "string", default: "9782" } } });
 const dir = resolve(opt.dir ?? fileURLToPath(new URL("../dist", import.meta.url)));
 const site = await serve(Number(opt.port), dir);
 
@@ -107,19 +106,6 @@ await Promise.all(
         keep(await shown(page), `${form.name} ${tags.join(" ")}`);
       }
     await page.close();
-    if (opt.wiki && existsSync(join(dir, "wiki/index.html"))) {
-      const w = await ctx.newPage();
-      const pages = ["", "cards", "relics", "enemies", "cases", "characters", "people"].flatMap((d) => (existsSync(join(dir, "wiki", d)) ? readdirSync(join(dir, "wiki", d)).filter((f) => f.endsWith(".html")).map((f) => join(d, f)) : []));
-      const some = new Map<string, string[]>();
-      for (const p of pages) (some.get(p.split("/").slice(0, -1).join("/")) ?? some.set(p.split("/").slice(0, -1).join("/"), []).get(p.split("/").slice(0, -1).join("/"))!).push(p);
-      for (const list of some.values())
-        for (const p of list.slice(0, 14)) {
-          await w.goto(`${site.url}wiki/${p}`);
-          await w.evaluate(() => { for (const i of document.images) i.loading = "eager"; for (const d of document.querySelectorAll("details")) d.open = true; });
-          await w.waitForLoadState("networkidle").catch(() => {});
-          keep(await shown(w), `${form.name} wiki/${p}`);
-        }
-    }
     await ctx.close();
   }),
 );

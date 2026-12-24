@@ -23,17 +23,21 @@ export function answerTakes(m: EncounterModel, uid: number, card: CardUid, ahead
 }
 
 /**
- * Whether this card, brought to the man himself, is his answer: he waits for a symbol it shows, and it is not aimed at
- * anybody when it is played: a blow let go on him hits him, and answers him on his slot alone. One he takes in place of
- * gold, or where any card will do, goes in his slot and nowhere else.
+ * Whether this card, brought to the man himself, is his answer: his box takes it, for the symbol it shows or because any
+ * card will do, and it is not played on him there: a blow let go on him hits him, and answers him in his box alone. One
+ * he takes in place of gold goes in the box and nowhere else, for he keeps it for good. Regression (2026-12-24, Five
+ * Chairs played by hand): a rye let go on a man under a towel was drunk, and only the small box over him took it.
  */
 export function answersHim(m: EncounterModel, uid: number, card: CardUid, ahead = false): boolean {
   const a = answerFor(m, uid, ahead);
-  return a !== null && a.symbol !== null && a.symbol !== "wild" && answerTakes(m, uid, card, ahead) && !aimed(m, card);
+  return a !== null && a.symbol !== null && answerTakes(m, uid, card, ahead) && !m.playsOf(card).some((o) => o.target === uid);
 }
 
-/** Whether this card is played on somebody. */
-export const aimed = (m: EncounterModel, card: CardUid): boolean => m.playsOf(card).some((o) => o.target !== null);
+/** Whether what he is given keeps him from the move he means to make: a room's own deed may leave him to it (core `AnswerDoes.acts`). */
+export function keepsHim(m: EncounterModel, uid: number, ahead = false): boolean {
+  const a = answerFor(m, uid, ahead);
+  return a === null || a.symbol === null || a.does?.acts !== true;
+}
 
 /** Somebody a card stops by its own symbol, from what he does now or (`ahead`) from the move he shows for the next turn; `word`: what giving it to him is called where the room has a name for it, else STOP. */
 export type Stops = { readonly uid: number; readonly ahead: boolean; readonly word: string };

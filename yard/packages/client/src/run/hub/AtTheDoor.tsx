@@ -16,6 +16,7 @@ import { Sym } from "../../shared/ui/Sym.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
 import { Face } from "./parts.tsx";
 import { Plus } from "../../shared/ui/card/Name.tsx";
+import { pageOfCall } from "../../shared/wiki/pages.ts";
 
 const isSymbol = (name: string): name is SymbolName => name in SYMBOLS;
 
@@ -47,14 +48,14 @@ const TAG = { x: 0.1, y: 0.69, w: 0.8, h: 0.13 } as const;
 function useOffer(door: DoorView, gold: number) {
   const { name, gets, price } = door;
   const short = price - gold;
-  return useTip({ title: `${name}, at the door`, line: `$${price}: ${gets}. Today only.${short > 0 ? ` You need $${short} more.` : ""}`, page: "t:gold" });
+  return useTip({ title: `${name}, at the door`, line: `$${price}: ${gets}. Today only.${short > 0 ? ` You need $${short} more.` : ""}`, page: pageOfCall(name) });
 }
 
-/** Himself behind the glass, and the `whole` door with him where nothing else is behind it: a press on him is a press on his tag. */
-export function DoorFace(props: { readonly door: DoorView; readonly whole: boolean; readonly at: Rect; readonly gold: number; readonly onOpen: () => void }) {
+/** Himself behind the glass, or the whole door with him where nothing else is behind it: a press on him is a press on his tag. */
+export function DoorFace(props: { readonly door: DoorView; readonly at: Rect; readonly gold: number; readonly onOpen: () => void }) {
   const tip = useOffer(props.door, props.gold);
   const { x, y, w, h } = props.at;
-  return <button type="button" {...tip} className="hot" data-control="door-face" data-thing={props.whole ? "door" : undefined} aria-label={`${props.door.name}, at the door`} style={{ left: x, top: y, width: w, height: h }} onClick={props.onOpen} />;
+  return <button type="button" {...tip} className="hot" data-control="door-face" aria-label={`${props.door.name}, at the door`} style={{ left: x, top: y, width: w, height: h }} onClick={props.onOpen} />;
 }
 
 export function DoorTag(props: { readonly door: DoorView; readonly at: Rect; readonly gold: number; readonly act: number; readonly onOpen: () => void }) {

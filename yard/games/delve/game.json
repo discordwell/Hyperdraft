@@ -1,6 +1,7 @@
 {
   "id": "delve",
   "title": "Delve!",
+  "icon": { "picture": "yard/games/delve/cover.webp", "crop": [150, 80, 200] },
   "cover": "yard/games/delve/cover.webp",
   "hook": "Night one: You built a house but *somebody* keeps sending monsters to blow it up. Dig deep in this mining and card positioning roguelike.",
   "wiki": "yard/games/delve/wiki/index.ts",

@@ -25,7 +25,7 @@ import client from "../index.tsx";
 import { route } from "../laid.tsx";
 import { cornerSizes } from "../margins.ts";
 import { overPictures } from "../over.tsx";
-import type { Shape } from "../shape.tsx";
+import type { Model, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, offerOf, pageObs } from "../shape.tsx";
 
 const SIZES = [[1728, 934], [1024, 768], [844, 390], [712, 300]] as const;
@@ -204,7 +204,7 @@ describe.each([SIZES[0], SIZES[2]])("the gods' offer on the map's page, at %i by
     const store = opened(save), send = sendOf(store);
     function Whole() {
       const { shell, model } = useSnap(), Up = shell.drawer === null ? undefined : client.views.drawers[shell.drawer];
-      return createElement(Fragment, null, createElement(Page, { box }), Up === undefined ? null : createElement("div", { "data-region": `drawer-${shell.drawer}` }, createElement(Up, { box, model, send })), createElement(CornerLayer, { box, panel: null, inert: false, fight: false }));
+      return createElement(Fragment, null, createElement(Page, { box }), Up === undefined ? null : createElement("div", { "data-region": `drawer-${shell.drawer}` }, createElement(Up, { box, model: model as Model, send })), createElement(CornerLayer, { box, panel: null, inert: false, fight: false }));
     }
     const on = await mounted(within(store, box, createElement(Whole)));
     Object.assign(document.body, { matches: () => false });
