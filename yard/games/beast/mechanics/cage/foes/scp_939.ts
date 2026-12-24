@@ -16,6 +16,7 @@ const heard = (me: FoeState): number => me.own?.["heard"] ?? 0;
 export const scp939: Foe = {
   says: () => "It has no eyes and hunts by sound: it bites you once for each Loud card you play this turn.",
   more: [
+    "Over its head stand what one bite takes and how many Loud cards it has heard this turn.",
     "After a turn without a Loud card it can't find you, so it only searches.",
     "A Loud card is one bite however loud it is, and even where it frightens nobody. One whose noise something took away is none.",
     "It hears you from inside the cage too, so if the cage bursts it bites for every one of them.",

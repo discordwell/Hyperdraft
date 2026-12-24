@@ -71,7 +71,8 @@ export type PartView =
   /** Hits on you (rules 64 to 67), each `perHit` before your Block. `how` is drawn as the glyph; an action with no `how` is content the lint refuses. */
   /** `flags`: the attack's hit words (ops.ts AttackOp), for a screen to mark the hit ("reach", "batter", "rime:2"); absent with none. */
   /** `text`: a hit that a word to a game's module deals (Mechanic.enemyOp `hit`), as the module words it; absent for an attack. */
-  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string }
+  /** `counting`: its hits are counted up as the player plays (mechanic.ts SizedAttack), so with none yet `perHit` is what each would be. */
+  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string; readonly counting?: true }
   /** Block an enemy gains, itself or the enemy on its left (rule 72). */
   | { readonly part: "block"; readonly amount: number; readonly to: "self" | "all" | "left" }
   /** Block every enemy of a type gains (rule 72), as the screen names it (`name`): the Divers' Mayor Hale. */
@@ -220,7 +221,7 @@ function landing(at: PartsAt, amount: number, hits: number, actor: StatusStacks 
   const { es, how } = at;
   if (hits === 0 && !counting) return { part: "hit", how, hits, perHit: 0, byThen: [] };
   const perHit = computeHit(amount, actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
-  return { part: "hit", how, hits, perHit, byThen: byThen(at, actor, attack) };
+  return { part: "hit", how, hits, perHit, byThen: byThen(at, actor, attack), ...(counting ? { counting: true } : {}) };
 }
 
 function partOf(at: PartsAt, said: Op): PartView | null {

@@ -35,8 +35,8 @@ describe("SCP-939", () => {
   });
 
   it("does not hear a card whose noise Indoor Voice takes away", () => {
-    const g = foeFight(["scp_939"], ["duck", "surprise"], { trophies: ["indoor"] });
-    expect(bites(playIn(g, 1, 0))[0]).toBe(1);
+    const g = playIn(foeFight(["scp_939"], ["surprise", "jump_scare"], { trophies: ["indoor"] }), LOUD, 0);
+    expect([bites(g)[0], bites(playIn(g, 1, 0))[0]]).toEqual([0, 1]);
   });
 
   it("bites as often on Hard, and as hard", () => {
@@ -45,9 +45,9 @@ describe("SCP-939", () => {
   });
 
   it("hears him from inside the cage, and bites for it if the cage bursts", () => {
-    const g = foeFight([{ key: "scp_939", in: true }], ["surprise"]);
+    const g = foeFight([{ key: "scp_939", in: true }], ["hello"], { bars: 4 });
     const heard = playIn(g, 0);
-    expect(asShown(heard)).toMatchObject({ does: "burst" });
-    expect([asShown(g).lost < asShown(heard).lost]).toEqual([true]);
+    expect([bites(g)[0], bites(heard)[0]]).toEqual([0, 1]);
+    expect(asShown(heard).lost).toBeGreaterThan(asShown(g).lost);
   });
 });

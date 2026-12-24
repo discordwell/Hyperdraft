@@ -14,7 +14,7 @@ import { leastChoice, strandedStops, unmetRules } from "../../../packages/lint/s
 import { story } from "../bible/story.ts";
 import type { ThingKey } from "../content/keys.ts";
 import { FIGHT_KEYS, FIGHT_TIERS, fightId, thingId } from "../content/keys.ts";
-import { ACT_ONE } from "../content/act1/index.ts";
+import { ACT_ONE, SHUT_IN } from "../content/act1/index.ts";
 import { RUTH_HELD } from "../content/act2/index.ts";
 import { CASES, FLAGS, FOLLOWS, HARD, HOST, LOOSE, ONE_HAND, OWN_ROWS, PIECES, hidersOf, pieceCaseId } from "../content/fights.ts";
 import { game as pack } from "../content/index.ts";
@@ -310,13 +310,13 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
     expect(PLAN.passed).toBe(LOOSE);
     expect(Object.keys(LOOSE).sort()).toEqual([...HARD].sort());
     // Every act's Hard rooms' flags, and Ruth held (Act 2's middle room, set as it closes). A4 r3: and the front gate's
-    // two, set by its fight and read by the ending (LN697, LN715: the script won, a spider entity in a cell).
+    // two, the same whichever way he fights there, set by its fight and read by the ending (LN697, LN715: the script won, a spider entity in a cell).
     const gate = Object.values(pack.content.cases).flatMap((c) => {
       const g = caseDataOf(pack, c.id).gate;
       return g === undefined ? [] : [g.won, g.kept];
     });
-    expect(gate.length).toBe(2);
-    expect(FLAGS.map((f) => f.id).sort()).toEqual([...Object.values(LOOSE), RUTH_HELD, ...gate].sort());
+    expect(new Set(gate).size).toBe(2);
+    expect(FLAGS.map((f) => f.id).sort()).toEqual([...Object.values(LOOSE), RUTH_HELD, ...Object.values(SHUT_IN).map((x) => x!.flag), ...new Set(gate)].sort());
   });
 });
 
@@ -345,17 +345,20 @@ describe("the acts' cases", () => {
   });
 
   // 2026-12-23, the coordinator, on the owner's "There are a lot of words and they just mean nothing": "NO LINE BEFORE OR
-  // AFTER A FIGHT." A boss says his one line as he comes in, and a room one hand long its rule. The Doorman says his as he
-  // lets himself out and nothing before it (2026-12-23, as asked).
+  // AFTER A FIGHT." A boss says his one line as he comes in (Act 1's others say none), and a room one hand long its rule. The
+  // Doorman says his as he lets himself out and nothing before it (2026-12-23, as asked).
   it("take each name from the bible, and say nothing but a boss's one line and a one-hand room's rule", () => {
     const oneHand = new Set(ONE_HAND.flat());
     const said: string[] = [];
     for (const p of PIECES) {
       const c = caseOf(pieceCaseId(p));
-      expect(c.name).toBe(story.scenes.find((x) => x.key === p.scene)!.title);
+      const { title } = story.scenes.find((x) => x.key === p.scene)!;
+      // The front gate is three cases, one for each way the Doorman fights there: the later two add theirs to the name.
+      const comes = caseDataOf(pack, c.id).gate?.comes;
+      expect(comes === undefined || comes === "queue" ? c.name : c.name.split(":")[0], p.key).toBe(title);
       expect(c.told, p.key).toBeUndefined();
       if (oneHand.has(c.id)) expect(c.opening, p.key).toEqual({ who: HOST, says: ONE_HAND_SAYS });
-      else if (p.kind === "boss" && p.key !== "a3_gate") {
+      else if (p.kind === "boss" && comes === undefined && SHUT_IN[p.key] === undefined) {
         expect(c.opening?.who, p.key).toEqual({ by: "enemy", enemy: c.enemies[0]!.enemy });
         said.push(c.opening!.says);
       } else expect(c.opening, p.key).toBeNull();

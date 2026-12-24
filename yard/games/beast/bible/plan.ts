@@ -208,11 +208,13 @@ export const plan: Plan = {
     marks: 7,
     // A4 r3, the act-three author: Act 2's sixteen as the act-two author left its content (SCP-049's patient beside
     // its fifteen), counted here so the plan and the pack agree.
-    enemies: 8 + 10 + 16 + 19,
+    // 2026-12-24: and SCP-939, the other boss of Act 1.
+    enemies: 8 + 10 + 16 + 19 + 1,
     // 2026-12-22: Act 1's 30, a run's first fight being one small thing at a time (two rooms more).
     // 2026-12-22: and the rooms one hand long (content/one-hand.ts): two with a case an act, Room for One More in two acts, the lift in two and the
     // Copy Room in one.
-    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1,
+    // 2026-12-24: and the bosses an act has besides its first: SCP-939 in Act 1, the front gate's two other ways in Act 3.
+    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 1 + 2,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.

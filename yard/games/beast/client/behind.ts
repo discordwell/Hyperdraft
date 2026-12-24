@@ -24,7 +24,7 @@
 // stands there only by it does.
 
 import type { CaseDef, EnemySlot, Game, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, caseSlots } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, bossesOf, caseSlots } from "../../../packages/core/src/index.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { caseDataOf, queueOf } from "../mechanics/cage/data.ts";
 import { WORN } from "../mechanics/cage/words.ts";
@@ -67,15 +67,22 @@ export function byFlags(g: Game, c: CaseDef, flags: ReadonlySet<string>): string
 
 const NONE: Behind = { left: [], why: {}, where: {}, earlier: 0, waits: null };
 
-/** The case of the act's last fight as the core picks it between fights: the first variant whose flags the run holds, else the fallback. */
-export function lastCaseOf(g: Game, o: Pick<Observation, "run">): CaseDef | undefined {
+/** What is read of a page to know its run's last fights: one with no `bosses` (a test's) is dealt the first of each act. */
+type Dealt = { readonly run: { readonly act: number; readonly flags: readonly string[] }; readonly bosses?: readonly string[] };
+
+/** The run's last act, at whose end the Doorman stands. */
+export const lastActOf = (g: Game): number => Math.max(...g.content.acts.map((a) => a.act));
+
+/** The case of an act's last fight, his own by default, as the core picks it between fights: of the boss this run was dealt, the first variant whose flags it holds, else the fallback. */
+export function lastCaseOf(g: Game, o: Dealt, act: number = o.run.act): CaseDef | undefined {
   const held = new Set<string>(o.run.flags);
-  const boss = g.content.acts.find((a) => a.act === o.run.act)?.boss;
+  const at = g.content.acts.findIndex((a) => a.act === act), def = g.content.acts[at];
+  const boss = def === undefined ? undefined : (bossesOf(def).find((b) => b.fallback === o.bosses?.[at]) ?? def.boss);
   const kase = boss === undefined ? undefined : (boss.variants.find((v) => v.when.every((c) => c.cond === "flag" && held.has(c.flag) === c.set))?.case ?? boss.fallback);
   return kase === undefined ? undefined : g.content.cases[kase];
 }
 
-export function behindOf(g: Game, o: Observation | null): Behind {
+export function behindOf(g: Game, o: (Observation & Dealt) | null): Behind {
   const map = o?.run.map;
   const passed = g.content.map?.passed ?? {};
   if (o === null || map === undefined || Object.keys(passed).length === 0) return NONE;
@@ -85,7 +92,7 @@ export function behindOf(g: Game, o: Observation | null): Behind {
   const readers = (flag: string) => cases.filter((c) => reads(g, c, flag));
   const last = lastCaseOf(g, o);
   // The run's last fight is said by its name (the front gate), as a later act's is; an act's boss before it, as the boss.
-  const runsLast = o.run.act === Math.max(...g.content.acts.map((a) => a.act));
+  const runsLast = o.run.act === lastActOf(g);
   const why: Record<string, "read" | "named"> = {};
   const where: Record<string, string> = {};
   const left = map.stops.flatMap((s) => {
@@ -131,8 +138,8 @@ export const CLIMBS = "waits for you with the Doorman";
 export const WALK_PAST = `Walk past it, and it ${CLIMBS}.`;
 
 /** What waits behind the Doorman's doors: every Hard room's thing the run walked past, in any act, in line (`queueOf`). */
-export function behindHisDoors(g: Game, o: Pick<Observation, "run"> | null): readonly string[] {
-  const gate = (Object.values(g.content.cases) as CaseDef[]).find((c) => caseDataOf(g, c.id).queue === true);
+export function behindHisDoors(g: Game, o: Dealt | null): readonly string[] {
+  const gate = o === null ? undefined : lastCaseOf(g, o, lastActOf(g));
   return o === null || gate === undefined ? [] : byFlags(g, gate, new Set<string>(o.run.flags));
 }
 
@@ -169,8 +176,7 @@ export function behindCount(g: Game, o: Observation | null): number | null {
  */
 export function moreAhead(g: Game, o: Pick<Observation, "screen" | "run"> | null): boolean {
   if (o === null || o.screen.view === "over") return false;
-  const lastAct = Math.max(...g.content.acts.map((a) => a.act));
-  if (o.run.act < lastAct) return true;
+    if (o.run.act < lastActOf(g)) return true;
   const map = o.run.map;
   return map === undefined || map.stops.some((s) => s.kind === LAST_STOP && s.been !== "taken");
 }
