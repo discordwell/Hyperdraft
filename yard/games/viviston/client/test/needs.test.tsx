@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PARTS } from "../../content/cards.ts";
 import { KINDS } from "../../content/foes.ts";
+import { GROUPS } from "../../content/groups.ts";
 import { nameOf, NAMES } from "../../look/art.ts";
 import { handNames } from "../../look/plain-hands.ts";
 import { isPainted, wholeOf } from "../../look/ships.ts";
@@ -26,7 +27,7 @@ vi.mock("../fights.tsx", async () => { await script.here; return {}; });
 const LITTLE = /^seat-/;
 const comes = (src: string): void => { line.here.add(src); for (const done of line.wait.get(src) ?? []) done(); };
 
-const { awaits, needsOf, needs } = await import("../needs.ts"), { needsFirst } = await import("../../look/needs.ts"), { needsAt } = await import("../../look/needs-behind.ts"), { seen } = await import("../../look/softly.ts");
+const { awaits, needsOf, needs } = await import("../needs.ts"), { needsFirst, ofKind } = await import("../../look/needs.ts"), { comesNext, needsAt } = await import("../../look/needs-behind.ts"), { seen } = await import("../../look/softly.ts");
 const begun = (seed: number): Observation => engine.observe(engine.newRun({ seed, difficulty: seed % 2 === 0 ? "hard" : "regular", variant: null } as never, engine.profiles.fresh));
 /** The same run in a fight with these, and with these hands. */
 const fights = (kinds: readonly string[], arms: readonly string[] = begun(1).deck.slice(0, 5).map((c) => c.id)): Observation => ({ ...begun(1), page: { at: "fight", fight: { foes: kinds.map((kind) => ({ kind })), arms: arms.map((card) => ({ card })) } } }) as unknown as Observation;
@@ -65,6 +66,18 @@ describe("the list of a page", () => {
     const elsewhere = new Set<string>();
     for (let seed = 1; seed <= 200; seed++) for (const name of names(needsFirst(begun(seed)))) if (!LITTLE.test(name) && copy(name)?.[0] !== 0) elsewhere.add(name);
     expect([...elsewhere]).toEqual([]);
+  });
+});
+
+describe("what is fetched while a chart is read", () => {
+  // Regression (2026-12-24): of five of the nine that end an act a picture came behind all others there are, 25 MB later: a stone wall of the last ones, and a ship of other people than the first on that chart.
+  it("is who ends the act with the first stops of that act, whole and with the wall it has, before whatever only another act shows", () => {
+    const bosses = Object.keys(GROUPS).filter((g) => GROUPS[g]!.rank === "boss"); expect(bosses.length).toBeGreaterThan(8);
+    for (const group of bosses) {
+      const obs = begun(4), foes = GROUPS[group]!.foes.map((id) => ({ id, parts: [] })), stops = obs.chart.stops.map((s) => (s.kind === "boss" ? { ...s, foes } : s)); expect(stops.some((s) => s.kind === "boss" && !s.open)).toBe(true);
+      const all = names(comesNext({ ...obs, chart: { ...obs.chart, stops } } as Observation)), here = new Set([...stops.flatMap((s) => s.foes.flatMap((f) => ofKind(f.id))), ...names(needsAt(obs)), ...handNames()]), first = all.findIndex((name) => /^(part|arm|grip|fight|seat)-/.test(name) && !here.has(name));
+      for (const name of foes.flatMap((f) => ofKind(f.id))) { expect(all, `${name} of ${group}`).toContain(name); expect(all.indexOf(name), `${name} of ${group}`).toBeLessThan(first); }
+    }
   });
 });
 
