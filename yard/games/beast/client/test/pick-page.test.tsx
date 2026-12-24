@@ -24,6 +24,7 @@ import { cues } from "../beats.tsx";
 import { listAsked } from "../card-now.ts";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
+import { RunCorner } from "../run-corner.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
 
@@ -42,10 +43,12 @@ function storeOf(s: S): Store<Shape> {
 }
 const modelOf = (s: S): Model => storeOf(s).getSnapshot().model;
 
-function drawn(s: S, form: (typeof FORMS)[number]): string {
+/** The page of a state, or the signs at its top right, which the shell lays over it (`corner`). */
+function drawn(s: S, form: (typeof FORMS)[number], corner = false): string {
   const b = form === "desk" ? boxFor({ w: 1440, h: 900 }) : boxFor({ w: 844, h: 390 }, "phone");
   if (!b.ok) throw new Error(`no box for a ${form}`);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(s) as unknown as Store<GameShape> }, createElement(Page, { box: b.box }))).replaceAll("&#x27;", "'").replace(/<!-- -->/g, "");
+  const store = storeOf(s), of = corner ? createElement(RunCorner, { box: b.box, model: store.getSnapshot().model, send: () => {} }) : createElement(Page, { box: b.box });
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, of)).replaceAll("&#x27;", "'").replace(/<!-- -->/g, "");
 }
 const words = (html: string): string => html.replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 /** What the page shows: its cards in their order, each to pick or only to read; the Hype beside what it asks; what TAKE IT costs; and the second key. */
@@ -101,6 +104,12 @@ describe.each(FORMS)("the page to pick from, on a %s", (form) => {
     expect(under).toMatch(/<div inert="" style="display:contents">/);
     expect(under).not.toContain('data-region="choice"');
     expect(drawn(f.s, form)).not.toMatch(/<div inert="" style="display:contents">/);
+  });
+
+  // UNDO takes back a card he took: with the fight's own out of reach the page has the one the pages between fights have.
+  it("one UNDO, beside the corner's signs, which stay live", () => {
+    const f = holds("big_reveal", 0, { hype: 7 }), has = (html: string): number => html.split('data-control="undo"').length - 1;
+    expect([f.s, opens(f), takes(opens(f), "Duck")].map((s) => [has(drawn(s, form)), has(drawn(s, form, true))])).toEqual([[1, 0], [0, 1], [0, 1]]);
   });
 });
 
