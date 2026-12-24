@@ -120,7 +120,6 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   stepsIn: { ms: 1150, aim: "on", at: (t, to) => ({ across: (to === null ? -0.6 : to.across - 0.35) * trip(t, 0, L - 40, 760, 1150), up: leap(t, 0, L - 40, 0.12) + leap(t, 760, 1100, 0.08), attack: 0.4 * trip(t, 120, L, 700, 1000) }) },
   // The Hammer Down strides up to the cage, stands wide before it with his baton out, and goes back.
   noBars: { ms: 900, aim: "none", at: (t) => ({ across: -0.5 * trip(t, 0, L - 40, 600, 900), up: leap(t, 0, L - 40, 0.1), wide: 1 + 0.22 * trip(t, 120, L, 560, 760), attack: 0.6 * trip(t, 120, L, 560, 800) }) },
-  // SCP-079 has one card too many: it jumps on its trolley, shakes from side to side with its cables out, and settles.
   // SCP-106 sinks out of sight and comes up again as he goes from card to card; caught, he is jerked up out of his stain and shakes.
   comesUp: { ms: 460, aim: "none", at: (t) => ({ tall: 1 - 0.3 * trip(t, 0, 150, 200, 440), wide: 1 + 0.12 * trip(t, 0, 150, 200, 440) }) },
   caught: { ms: 820, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.2) + leap(t, L + 40, 620, 0.06), tip: 0.15 * sin(t / 18) * trip(t, 40, L, 560, 820), tall: 1 + 0.14 * trip(t, 0, 180, 420, 820) }) },
@@ -134,7 +133,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   ticks: { ms: 460, aim: "none", at: (t) => ({ attack: 0.4 * trip(t, 0, L - 40, L + 40, 460), tip: 0.09 * trip(t, 0, L - 40, L + 40, 460) }) },
   blots: { ms: 640, aim: "none", at: (t) => ({ tall: 1 + 0.06 * trip(t, 0, 160, 420, 640), spin: 0.22 * sin((t / 640) * 6 * PI) * swell(t, 0, 240, 640) }) },
   fills: { ms: 760, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.08), tall: 1 - 0.08 * trip(t, L - 40, L + 80, 560, 760), tip: 0.1 * trip(t, L - 40, L + 80, 560, 760) }) },
-  overflows: { ms: 820, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.16) + leap(t, L + 40, 620, 0.07), tip: 0.13 * sin(t / 19) * trip(t, 60, L, 560, 820), wide: 1 + 0.12 * swell(t, L - 60, L + 40, 620), attack: 0.9 * trip(t, 120, L, 520, 820) }) },
+  // SCP-079 has one card too many (big/scp_079.ts): every cable of it stands on end at once, the arm goes up, its picture runs over, and it comes down hard on its feet.
+  overflows: { ms: 1100, aim: "none", at: (t) => ({ up: leap(t, 0, L + 40, 0.12), tip: 0.075 * sin(t / 21) * trip(t, 60, L, 620, 860), own: trip(t, 0, L - 80, 640, 1080) }) },
   // The Foxhound barks twice, all of it off the floor.
   barks: { ms: 600, aim: "none", at: (t) => ({ attack: swell(t, 20, 130, 240) + swell(t, 250, 360, 540), up: leap(t, 20, 230, 0.16) + leap(t, 250, 470, 0.2), across: -0.1 * (swell(t, 20, 130, 240) + swell(t, 250, 360, 540)) }) },
   // A Field Medic reaches into the cage and drags one out.
@@ -436,7 +436,7 @@ export const STANCES = {
   key_1: ofItsBody, key_2: ofItsBody, key_3: ofItsBody, key_4: ofItsBody, key_5: ofItsBody, key_6: ofItsBody, key_7: ofItsBody,
   lit_1: ofItsBody, lit_2: ofItsBody, lit_3: ofItsBody, lit_4: ofItsBody, lit_5: ofItsBody, lit_6: ofItsBody, lit_7: ofItsBody,
 
-  // ---- each card in SCP-079's memory (2026-12-22; mechanics/cage/foes/scp_079.ts): elites3.ts draws them on its screen, and with the third the whole picture turns.
+  // ---- each card in SCP-079's memory (2026-12-22; mechanics/cage/foes/scp_079.ts): big/scp_079.ts shows them on its screen, and with the third the whole picture turns.
   mem_1: ofItsBody, mem_2: ofItsBody, mem_3: ofItsBody,
 
   // ---- the eyes of SCP-058 that are shut (2026-12-23; mechanics/cage/foes/vents.ts): lab_four.ts draws them.
@@ -560,6 +560,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   old_wing: "cocks",
   bear: "cocks",
   scp_939: "springs",
+  scp_079: { "Out.": "braced", "Override the Lock": "braced_2", "Slam Every Door": "braced_3" },
   scp_2006: { "Say Boo": "boos", "Drop the Sheet": "gathers" },
   scp_1471: "lays",
   scp_3199: "cranes",
