@@ -114,6 +114,74 @@ def test_when_an_ability_works():
 
 
 # ---------------------------------------------------------------- what is written
+@plays("pokemon", "Does an Ability or a Trainer card end my turn?", "How many Items can I play in a turn?", "Can a Pokémon attack in the turn it evolves?")
+def test_only_an_attack_ends_the_turn():
+    g = position([("Charmeleon", "RR", 20), "Pidgeot ex"], ["Raikou", "Pidgey"], hand=("Charizard ex", "Ultra Ball", "Nest Ball", "Night Stretcher", "Boss's Orders", "Iono"), discard=("Pidgey",), deck=("Pidgey",) * 9)
+    C.make(g, next(m for m in can(g, "evolve") or can(g, "play") if m[1] == hand_card(g, "Charizard ex")))
+    while g.asked:
+        pick(g)
+    for item in ("Nest Ball", "Night Stretcher"):
+        play(g, item)
+        while g.asked:
+            pick(g)
+    use(g, "Pidgeot ex", "")
+    C.make(g, next(m for m in can(g, "play") if m[1] == hand_card(g, "Boss's Orders")))
+    while g.asked:
+        pick(g)
+    assert why(g, "Iono") and g.mover == 0 and g.seats[0].active.damage == 20
+    attack(g, "Burning Darkness")
+    assert g.mover == 1
+
+
+@plays("pokemon", "Can I attack a Pokémon on their Bench?", "What are Tools good for?", "How do I get Energy out of the discard pile?")
+def test_what_reaches_the_bench_what_a_tool_does_and_what_brings_energy_back():
+    said = SAID["#damage", "Can I attack a Pokémon on their Bench?"]
+    reach = {c.name for c in MONS for a in c.attacks if a.anywhere or a.spread}
+    assert reach == set(re.findall(r"of \[([^\]]+)\]", said))
+    tools = {c.name for c in SERVED if c.kind == C.TOOL and not c.attacks}
+    assert tools == set(re.findall(r"\[([^\]]+)\]", SAID["#trainers", "What are Tools good for?"]))
+    back = {c.name for c in SERVED for text in (c.text, *(a.text for a in c.attacks), c.ability.text if c.ability else "") if re.search(r"Energy cards?.* from your discard pile", text)}
+    assert back == set(re.findall(r"\[([^\]]+)\]", SAID["#energy", "How do I get Energy out of the discard pile?"]))
+
+
+@plays("pokemon", "How many cards does Iono give?", "Do I get the cards of Super Rod into my hand?", "Must I switch my own Pokémon with Prime Catcher?")
+def test_what_three_trainers_leave_behind():
+    g = position(["Raikou"], ["Raikou"], hand=("Iono", "Pidgey"), foe_hand=("Pidgey",) * 5, prizes=(6, 2))
+    play(g, "Iono")
+    assert [len(s.hand) for s in g.seats] == [6, 2]
+    g = position(["Raikou"], ["Raikou"], hand=("Super Rod", "Iono"), discard=("Pidgey", "Pidgey", "Fire Energy"))
+    before = len(g.seats[0].deck)
+    play(g, "Super Rod")
+    while g.asked:
+        pick(g)
+    assert len(g.seats[0].deck) == before + 3 and [name(g, c) for c in g.seats[0].hand] == ["Iono"]
+    g = position(["Raikou", "Pidgey"], ["Raikou", "Ralts"], hand=("Prime Catcher",))
+    C.make(g, next(m for m in can(g, "play") if m[1] == hand_card(g, "Prime Catcher")))
+    while g.asked:
+        pick(g)
+    assert [g.face(s.active).name for s in g.seats] == ["Pidgey", "Ralts"]
+
+
+@plays("pokemon", "From whom can Chien-Pao ex discard Energy for Hail Blade?", "Can Electric Generator charge the Pokémon in front?", "Does Munkidori need Darkness Energy?", "How much damage does Do the Wave do with a full Bench?")
+def test_where_the_energy_must_lie():
+    g = position([("Chien-Pao ex", "WW"), ("Frigibax", "WW")], ["Charizard ex", "Raikou"])
+    attack(g, "Hail Blade")
+    assert any(e in g.asked.options for e in named(g, "Frigibax").energy)
+    g = position(["Raikou", "Raikou"], ["Raikou"], hand=("Electric Generator",), deck=("Lightning Energy",) * 9)
+    play(g, "Electric Generator")
+    while g.asked:
+        C.make(g, C.moves(g)[0])
+    assert not g.seats[0].active.energy and len(g.seats[0].bench[0].energy) == 2
+    for energy, works in (("P", False), ("D", True)):
+        g = position([("Raikou", "", 30), ("Munkidori", energy)], ["Raikou"])
+        assert bool(can(g, "ability")) == works
+    g = position([("Dipplin", "G"), *["Pidgey"] * 5], ["Iron Thorns ex"], stadium="Festival Grounds")
+    attack(g, "Do the Wave")
+    assert g.seats[1].active.damage == 100 and g.mover == 0
+    attack(g, "Do the Wave")
+    assert g.seats[1].active.damage == 200 and g.mover == 1
+
+
 def test_every_rule_that_is_written_is_played():
     written = {ask for _, ask, *_ in RULES}
     assert written == PLAYED["pokemon"], (written - PLAYED["pokemon"], PLAYED["pokemon"] - written)
