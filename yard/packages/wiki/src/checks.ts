@@ -518,7 +518,11 @@ function decodedOr(s: string): string {
   }
 }
 
-/** Every href and src in the site resolves to a file it holds, and every #anchor to an id on that page. */
+/**
+ * Every href and src in the site resolves to a file it holds, and every #anchor to an id on that page. A link a page's script
+ * writes later is none yet. Regression (2026-12-24): the plan's script draws its strip itself, and every build of a game with a
+ * plan failed on `#pl-m-${...}`.
+ */
 export function checkLinks(files: ReadonlyMap<string, string>, carried: ReadonlySet<string> = new Set()): CheckResult {
   const details: string[] = [];
   let n = 0;
@@ -533,7 +537,7 @@ export function checkLinks(files: ReadonlyMap<string, string>, carried: Readonly
   };
   for (const [path, html] of files) {
     if (!path.endsWith(".html")) continue;
-    for (const m of html.matchAll(/\s(?:href|src)="([^"]*)"/g)) {
+    for (const m of html.replace(/(<script\b[^>]*>)[\s\S]*?(?=<\/script>)/g, "$1").matchAll(/\s(?:href|src)="([^"]*)"/g)) {
       const raw = m[1]!.replace(/&amp;/g, "&");
       if (/^(https?:|mailto:|data:)/.test(raw)) continue;
       n++;
