@@ -32,7 +32,7 @@ import { installCardCss } from "./style.ts";
 import type { TermWay } from "../Words.tsx";
 import { Words } from "../Words.tsx";
 import { NameLines, Plus, bareName } from "./Name.tsx";
-import { cardName, cardWords } from "./words.ts";
+import { cardName, cardWords, doesMiss } from "./words.ts";
 import { RarityCorner, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 
 installCardCss();
@@ -109,12 +109,12 @@ function DiffText(props: { readonly was: string; readonly text: string; readonly
 
 /**
  * What drinking put on a hand card (rules 166-170, 81; BRIEF 5.3, 2026-12-04): `miss` "misses" when this turn's draw
- * marked this Attack to deal no damage, "paid" when Iron Liver's `missPaid` extra energy (in its cost) makes it hit;
+ * marked this Attack to deal no damage, "sweeps" when it hits everybody instead (Drunk and Disorderly), "paid" when Iron Liver's `missPaid` extra energy (in its cost) makes it hit;
  * `dead` the symbols this turn's draw struck (it cannot be spent, or is spent as 1 wild under Rosa's Tab); `refused` a
  * Drink card at the cap of 10.
  */
 export type CardMarks = {
-  readonly miss: "misses" | "paid" | null;
+  readonly miss: "misses" | "sweeps" | "paid" | null;
   readonly missPaid: number | null;
   readonly dead: readonly CardSymbol[];
   readonly deadSpendsWild: boolean;
@@ -320,7 +320,7 @@ export function Card(props: CardProps) {
   const store = useStore();
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
   // A face drawn as its upgrade (Study's) explains the card it is now. Its holder, where it has one, is Tab's stop.
-  const { tabIndex: _, ...tip } = useTip(cardWords(props.was ?? f, { miss: props.marks?.miss != null, dead: (props.marks?.dead.length ?? 0) > 0, refused: props.marks?.refused === true, paired: props.paired === true }));
+  const { tabIndex: _, ...tip } = useTip(cardWords(props.was ?? f, { miss: doesMiss(props.marks?.miss ?? null), dead: (props.marks?.dead.length ?? 0) > 0, refused: props.marks?.refused === true, paired: props.paired === true }));
   const way = props.tips === true ? "tip" : "mark";
   const { w, h } = props;
   const narrow = narrowAt(w);
@@ -371,9 +371,10 @@ export function Card(props: CardProps) {
   const junk = f.type === "junk";
   const stroke = 3;
   // The spend band sits inside the paper card, 5 px in, so on the ink table both halves read as one card.
-  const symbolSize = turned ? Math.max(6, Math.min(18, w - 2 * pad - 2)) : narrow ? 18 : 20;
   /** How many of its symbols, those struck and the mark of dead ones too, stand side by side: on a turned card what fits, the rest under them. */
   const marksOnBand = props.marks !== undefined && props.marks.dead.length > 0 ? props.marks.dead.length + 1 : f.symbols.length + (f.struck?.length ?? 0);
+  // A row of them is as small as it takes to stand whole: a favor's three on a phone's scry, 70 wide.
+  const symbolSize = turned ? Math.max(6, Math.min(18, w - 2 * pad - 2)) : Math.min(narrow ? 18 : 20, Math.max(10, Math.floor((w - 20) / Math.max(1, marksOnBand)) - 2));
   const abreast = Math.max(1, Math.floor((w - 2 * pad + 2) / (symbolSize + 6)));
   const band = junk ? 0 : turned ? 8 + (symbolSize + 4) * Math.max(1, Math.ceil(marksOnBand / abreast)) : bandH(w);
   const disc = turned ? Math.max(8, Math.min(22, w - 2 * pad - 2)) : slim ? 20 : narrow ? 22 : 26;
@@ -483,6 +484,8 @@ export function Card(props: CardProps) {
             </div>
             {marks?.miss === "misses" ? (
               <Stamp sym="miss" kind="harm" tip={words("miss")} size={stamp} attrs={{ "data-misses-stamp": "true" }} />
+            ) : marks?.miss === "sweeps" ? (
+              <Stamp sym="sweep" kind="help" tip={words("sweep")} size={stamp} attrs={{ "data-sweeps-stamp": "true" }} />
             ) : marks?.miss === "paid" ? (
               <Stamp sym="miss" kind="help" tip={{ title: "Paid to hit", line: `It would have missed this turn. Iron Liver makes it cost ${marks.missPaid ?? 1} more, and it hits.` }} size={stamp} attrs={{ "data-miss-paid": "true" }} />
             ) : null}

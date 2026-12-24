@@ -120,7 +120,8 @@ const at: Points = {
     v.calm = 0;
   },
   // Turn It Up's lift names itself where it changes a card's Loud (T5 r7, looker-screen S3), before the noise lands.
-  beforeLoud: ({ s, port }) => {
+  // Regression (2026-12-24): it did so for a card Quiet on Set! kept quiet.
+  lifted: ({ s, port }) => {
     const up = peek(s)?.loudUp ?? 0;
     if (up > 0) port.emit("volume:lifted", up);
   },

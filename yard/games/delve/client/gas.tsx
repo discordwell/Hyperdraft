@@ -9,7 +9,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
-import { TWICE } from "../mechanics/course/foes/toad.ts";
+import { TIMES } from "../mechanics/course/foes/toad.ts";
 import { enamel } from "./enamel.ts";
 import { gasNow } from "./foe-looks.ts";
 import type { Listed } from "./phone/hand.tsx";
@@ -73,10 +73,10 @@ const TITLE = { card: "This Work sets off the gas", itself: "The gas goes off by
 export const blastListed = (gas: GasOn, who: "her" | "toad", toad: string): Listed => ({
   glyph: "blast",
   title: TITLE[gas.sure ?? "none"],
-  line: who === "her" ? `It hits you for ${gas.n}. Your Guard meets it, then your walls.` : `It hits ${toad} for ${TWICE * gas.n}, twice as hard as it hits you.`,
-  n: who === "her" ? gas.n : TWICE * gas.n,
+  line: who === "her" ? `It hits you for ${gas.n}. Your Guard meets it, your walls do not.` : `It hits ${toad} for ${TIMES * gas.n}, three times as hard as it hits you.`,
+  n: who === "her" ? gas.n : TIMES * gas.n,
 });
-const laterListed = (gas: GasOn, toad: string): Listed => ({ glyph: "blast", title: "The gas goes off by itself next turn", line: `It hits you for ${gas.later} and ${toad} for ${TWICE * gas.later}, unless a card sets it off first.`, n: gas.later });
+const laterListed = (gas: GasOn, toad: string): Listed => ({ glyph: "blast", title: "The gas goes off by itself next turn", line: `It hits you for ${gas.later} and ${toad} for ${TIMES * gas.later}, unless a card sets it off first.`, n: gas.later });
 
 // ---- the cloud ----
 
@@ -164,7 +164,7 @@ export function Blast(props: { readonly gas: GasOn; readonly toad: string; reado
       {gas.over !== null && <Cloud r={cloud} cell={phone ? 3.5 : 8} from={0} ends={{ left: true, right: true }} round={9} thin={gas.over === "next"} name={gas.over === "next" ? "her-next" : "her"} style={{ zIndex: 1, ...(gas.over === "now" ? { opacity: .66 } : {}) }} />}
       {gas.over === "next" && gas.later > 0 && <Flame n={gas.later} ink="rose" sure={false} of="later" says={laterListed(gas, props.toad)} phone={phone} style={{ left: wren.x + wren.w / 2, top: wren.y + wren.h * 0.4, transform: "translate(-50%, -50%)", opacity: 0.86 }} />}
       {gas.n > 0 && <Flame n={gas.n} ink="rose" sure={gas.sure !== null} of="her" says={blastListed(gas, "her", props.toad)} phone={phone} style={{ left: plates.her.x + plates.her.w + off, top: mid(plates.her), transform: "translateY(-50%)" }} />}
-      {gas.n > 0 && <Flame n={TWICE * gas.n} ink="moss" sure={gas.sure !== null} of="toad" says={blastListed(gas, "toad", props.toad)} phone={phone} style={{ left: plates.toad.x - off, top: mid(plates.toad), transform: "translate(-100%, -50%)" }} />}
+      {gas.n > 0 && <Flame n={TIMES * gas.n} ink="moss" sure={gas.sure !== null} of="toad" says={blastListed(gas, "toad", props.toad)} phone={phone} style={{ left: plates.toad.x - off, top: mid(plates.toad), transform: "translate(-100%, -50%)" }} />}
     </>
   );
 }

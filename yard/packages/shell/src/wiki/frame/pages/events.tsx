@@ -6,50 +6,11 @@
 
 import type { EventEntry, EventKind } from "../../../../../wiki/src/entries.ts";
 import { bare } from "../../../../../wiki/src/entries.ts";
-import { Copy, Exact, Head, Pic, Plain, SmallAsks, Things, To, Txt, Wide, cls, useShut } from "../bits.tsx";
-import { actName, cap, entry, headOf, once, picOf, untold } from "../made.ts";
+import { Copy, Exact, Head, Pic, Plain, SmallAsks, To, Wide, cls, useShut } from "../bits.tsx";
+import { actName, entry, headOf, once, picOf, untold } from "../made.ts";
 import { reading, useFrame, useReading } from "../state.ts";
+import { WaysOf } from "../ways.tsx";
 import { Speaking } from "./words.tsx";
-
-/** Every way through an event, what it asks and what it gives. */
-export function WaysOf(props: { readonly of: EventEntry }) {
-  const { w, reached } = useFrame();
-  const v = props.of;
-  return (
-    <>
-      {v.text !== undefined && (
-        <p className="wk-big">
-          <Txt text={v.text} />
-        </p>
-      )}
-      {(v.ways ?? []).length > 0 && (
-        <div className="wk-waysof">
-          {v.ways!.map((way, i) => {
-            const leads = (way.leads ?? []).filter((to) => !untold(w.at.get(to), reached));
-            return (
-              <div key={i} className="wk-way">
-                <header>
-                  <b>
-                    <Plain text={way.name} />
-                  </b>
-                  {way.asks !== undefined && (
-                    <i className="wk-asks">
-                      <Txt text={cap(way.asks)} />
-                    </i>
-                  )}
-                </header>
-                <p>
-                  <Txt text={cap(way.gives)} />
-                </p>
-                {leads.length > 0 && <Things of={leads.filter((to) => !to.startsWith("c:"))} />}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </>
-  );
-}
 
 function Tile(props: { readonly of: EventEntry }) {
   const { w } = useFrame();
@@ -61,7 +22,7 @@ function Tile(props: { readonly of: EventEntry }) {
     <To to={`v:${v.id}`} className={cls("wk-evt", v.pic === undefined && "wk-evt-bare")} opens={hidden}>
       {v.pic !== undefined && !hidden && <Wide pic={v.pic} alt="" />}
       <b>{hidden ? "?" : <Plain text={v.name} />}</b>
-      {!hidden && (v.text !== undefined || v.pic === undefined) && (
+      {!hidden && (v.text !== undefined || ways !== "") && (
         <p>
           <Plain text={v.text === undefined ? ways : bare(v.text)} />
         </p>

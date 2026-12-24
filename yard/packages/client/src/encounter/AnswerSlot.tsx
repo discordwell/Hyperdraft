@@ -14,7 +14,7 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import { Sym, chipColours } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { answerFor, answerKey, answerTakes } from "./answer.ts";
-import { aimedIn, boxAt, useInHand } from "./places.ts";
+import { aimedIn, boxAt, nowKey, useInHand } from "./places.ts";
 import type { EncounterModel } from "./model.ts";
 
 /** Round a box that takes the card he has in hand: the spend's yellow, twice as heavy where the move it stops is a blow. */
@@ -86,11 +86,13 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
   if (a === null) return null;
   const spot = hand?.places.get(boxAt(uid, later));
   const takes = spot !== undefined;
-  const hot = hand?.held?.zone === (later ? "ahead" : "answer") && hand.held.target === uid;
+  /** An open choice has him give the card he is asked for. */
+  const now = spot?.goes.zone === "now";
+  const hot = hand?.held?.zone === (now ? "now" : later ? "ahead" : "answer") && hand.held.target === uid;
   // A blow is let go beside it as well as on it, so it comes to meet one.
   const meets = takes && aimedIn(hand!.places);
   /** What a press sends now: the raised card that answers him, or his price. */
-  const sends = snap.selected !== null && answerTakes(m, uid, snap.selected, later) ? answerKey(uid, snap.selected, later) : afford ? answerKey(uid, null) : null;
+  const sends = now ? nowKey(hand!.uid, null, uid) : snap.selected !== null && answerTakes(m, uid, snap.selected, later) ? answerKey(uid, snap.selected, later) : afford ? answerKey(uid, null) : null;
   const press = () => {
     if (sends !== null) store.press(sends);
     else if (a.symbol === null) store.refuse(`${who} wants ${what}. You have not got it.`);
