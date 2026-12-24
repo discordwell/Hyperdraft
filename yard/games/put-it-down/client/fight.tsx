@@ -195,7 +195,7 @@ export function FightPage(props: Props) {
       <Bar {...props} clear={on !== null} />
       <Board shown={shown} then={then} rect={board} picture={picture} glides={levelOf(m.shell.settings.motion) !== "off"} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
       <Bed top={top - 2 + (f.lesson && on === null ? 100 : 0)} phone={on !== null} />
-      {!f.lesson && ENDS.map((e) => <Breath key={e} e={e} left={(then?.fight ?? f).breath[e]} at={on?.breath[e]} />)}
+      {!(f.lesson && on !== null) && ENDS.map((e) => <Breath key={e} e={e} left={(then?.fight ?? f).breath[e]} at={on?.breath[e]} />)}
       {on !== null && laid !== null && now && <Rungs f={f} e={laid} size={{ w, h }} legal={m.legal} close={() => setLaid(null)} />}
       <div className="col" style={on !== null ? { position: "absolute", left: 0, top: 0, visibility: f.lesson ? "hidden" : undefined } : { position: "absolute", left: 24, bottom: 24, gap: 10, alignItems: "flex-start" }}>
         {pile("draw", f.draw.length, "Draw pile", "Keys still to draw.", "draw", on?.piles[0])}

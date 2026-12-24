@@ -34,7 +34,7 @@ const steps = (): readonly Told[] => [
   {
     over: "What you are here for",
     state: landing([5, 5], [{ id: "sitter", place: 5, want: 16 }]),
-    points: '[data-end="1"]', pull: "down", hides: "[data-scale]",
+    points: '[data-end="1"]', pull: "down", hides: "[data-scale], [data-breath]",
     moves: /^lift:1=4$/,
     given: gone,
     asks: "He wants the piano put down, and his number says how much. Pull the blue end down, and he slides off.",
@@ -45,7 +45,7 @@ const steps = (): readonly Told[] => [
   {
     over: "The long way",
     state: landing([5, 5], [{ id: "aunt", place: 2, want: 14 }]),
-    points: "[data-end]", pull: "down", hides: "[data-scale], [data-pale]",
+    points: "[data-end]", pull: "down", hides: "[data-scale], [data-pale], [data-breath]",
     moves: /^lift:[01]=4$/,
     given: (now) => now.tips === 0,
     asks: "Each place somebody slides takes off as much as the piano slopes. You tip it once a turn, to one side or the other. Which way do you send her?",
@@ -57,7 +57,7 @@ const steps = (): readonly Told[] => [
   {
     over: "First a key, then the piano",
     state: landing([5, 5], [{ id: "aunt", place: 2, want: 28 }], ["shove"]),
-    points: "[data-card-uid], [data-end]", hides: "[data-scale], [data-pale]",
+    points: "[data-card-uid], [data-end]", hides: "[data-scale], [data-pale], [data-breath]",
     moves: /^(?:play:c1.*|lift:[01]=4)$/,
     given: (now) => now.tips === 0,
     asks: "She stands at the red end, so it hardly comes up. SHOVE her along first. Then pull the blue end down.",
@@ -69,10 +69,10 @@ const steps = (): readonly Told[] => [
   {
     over: "Carrying",
     state: landing([5, 5], [{ id: "sitter", place: 1, want: 60, weight: 4 }], ["brace"]),
-    points: '[data-scale="0"], [data-card-uid]',
+    points: '[data-scale="0"], [data-breath="0"], [data-card-uid]',
     moves: /^play:c1/,
     given: (now) => now.hold[0] > 0,
-    asks: "The squares are weight, the dots are what he can carry. When the turn ends, a square without a dot breaks a rung. Play BRACE.",
+    asks: "The squares are weight, the dots are what he can carry. When the turn ends, a square without a dot breaks a rung. Play BRACE: it costs one of the 2 black keys he has each turn.",
     then: ["Now every square has a dot. Press END TURN."],
     good: () => true,
     answer: "Nothing broke. Rungs are your health, and a broken one stays broken on the next floors. Whoever fell off gets on again when the turn ends, and weighs there. Throw them until they have all gone home.",
