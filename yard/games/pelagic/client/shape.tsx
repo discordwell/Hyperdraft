@@ -723,7 +723,7 @@ export const GLYPHS = [
   // mana and the bar
   "glow", "drift", "heat", "glow-drift", "glow-heat", "drift-heat", "any-colour", "generic", "source", "health", "catch", "keepsake", "depth", "gang", "map",
   // orders (3.1) and the round
-  "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies",
+  "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies", "round",
   // the hunt's intents and marks (3.2 step 3), and the hunter's three stages
   "call", "grow", "tail", "swallow", "air", "through", "beckon", "gape", "hidden", "dark", "circles", "hunts", "frenzies", "wakes", "sword", "lamp", "clasp",
   // what else a hunter's own rule is made of (board/signs.ts)

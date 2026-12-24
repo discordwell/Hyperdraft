@@ -111,7 +111,7 @@ const CALLED: OwnEntries["called"] = {
 };
 const WORD_SIGNS: OwnEntries["wordSigns"] = {
   "power-and-toughness": "biggest", follower: "crowd", hunter: "life", mana: "generic",
-  "the-fall": "fall", "mana-stones": "stones", "strike-intent": "strike", "eat-intent": "eat", "wait-intent": "wait", kit: "gang", floor: "crowd", sink: "dies", stages: "frenzies", practised: "practise",
+  "the-fall": "fall", "mana-stones": "stones", "strike-intent": "strike", "eat-intent": "eat", "wait-intent": "wait", kit: "gang", floor: "crowd", sink: "dies", stages: "frenzies", practised: "practise", round: "round",
   fight: "stop-fight", "hard-fight": "stop-hard", rest: "stop-rest", treasure: "stop-treasure", unknown: "stop-unknown", "the-cleaners": "stop-shop",
 };
 

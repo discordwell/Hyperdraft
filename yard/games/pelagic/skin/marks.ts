@@ -94,6 +94,8 @@ export const marks = {
   // It goes back to her hand: the card with the fish in it.
   rise: line('M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2Z', 2.4) + fill('M12 5Q16.4 9.5 13.4 14L16 18H8L10.6 14Q7.6 9.5 12 5Z'),
   // A card made better: the card, and the plus its face carries after.
+  /** The whorl on END TURN's shell (ui.ts `endTurnShell`): it ends a round. */
+  round: line('M12.3 12.8A2 2 0 0 1 16.3 12.8A4.3 4.3 0 0 1 7.7 12.8A6.6 6.6 0 0 1 20.9 12.8A8.9 8.9 0 0 1 3.1 12.8A10.5 10.5 0 0 1 13.6 2.3', 2.7),
   practise: line('M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2Z', 2.4) + fill('M10.6 7H13.4V10.6H17V13.4H13.4V17H10.6V13.4H7V10.6H10.6Z'),
   // A wait is a closed eye (synthesis 3.1), not the pause bars it was (the slice's p1 fixer, 2026-12-20).
   wait: line('M2 11Q12 20 22 11', 3.2) + line('M6 15L4 19M12 17V21M18 15L20 19', 2.4),
