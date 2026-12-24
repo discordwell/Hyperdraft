@@ -224,7 +224,7 @@ describe("a press on a page that has just followed another", () => {
   });
 
   it("nor shuts with it the sheet that the first one opened", () => {
-    const outside = new El({ "data-drawer-outside": "true" });
+    const outside = new El({ "data-beside": "" });
     aim = new Aim();
     aim.press(at(new El({ "data-control": "settings" })), 1000, HERE);
     aim.came(outside, 1040, 1010);

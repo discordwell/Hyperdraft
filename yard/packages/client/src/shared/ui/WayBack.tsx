@@ -5,7 +5,7 @@ import type { KeyboardEvent } from "react";
 import { useEffect, useRef } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { Frame } from "../layout/screens.ts";
-import { OVER_WINDOW } from "../layout/screens.ts";
+import { Beside } from "./Beside.tsx";
 import { undoPlace } from "./Undo.tsx";
 
 /** Its width on a desk and on a phone, and what it keeps from the button and from the page's edge. */
@@ -16,7 +16,6 @@ export function WayBack(props: { readonly frame: Frame }) {
   const store = useStore();
   useSnap();
   const list = useRef<HTMLDivElement>(null);
-  const beside = useRef(false);
   const way = store.way();
   const here = way?.lines.find((l) => l.where === "here")?.at;
   useEffect(() => {
@@ -36,14 +35,7 @@ export function WayBack(props: { readonly frame: Frame }) {
   };
   return (
     <div data-region="way-back" style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-dialog) + 1)", pointerEvents: "none" }}>
-      {/* The hold that opened it ends over this layer: only a press that began here shuts it. */}
-      <div
-        aria-hidden="true"
-        style={{ position: "absolute", inset: OVER_WINDOW, pointerEvents: "auto" }}
-        onPointerDown={() => void (beside.current = true)}
-        onClick={() => beside.current && store.openWay(false)}
-        onContextMenu={(e) => e.preventDefault()}
-      />
+      <Beside shut={() => store.openWay(false)} style={{ zIndex: "auto", pointerEvents: "auto" }} />
       <div
         ref={list}
         role="menu"
