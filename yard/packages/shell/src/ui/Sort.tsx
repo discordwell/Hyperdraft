@@ -45,6 +45,8 @@ const CLOSE = 6;
 const PAD = 16;
 /** The least width of a card's discard switch on a desk, where there is room for it. */
 const SWITCH_W = 96;
+/** How large a switch's word is by its width, at most: DISCARDED stays in it, where a look is so long that it is narrow. */
+const SWITCH_WORD = 0.23;
 /** Room in the panel besides the cards: the line, the discard switches, DONE and the gaps between. */
 const ROOM = { line: 28, switch: 40, done: 52, gaps: 3 * 10 } as const;
 /** The least panel's width: room for a short line on one row, and PEEK and DONE side by side under the cards. */
@@ -501,7 +503,7 @@ function SortSlot(props: {
   // The switch says the card's state once marked, lit, and a press keeps it again. Regression (the check of the look,
   // 2026-12-20): marked, it read KEEP, lit, which read as the card being kept.
   const label = out ? words.discarded : words.discard;
-  const switchStyle: CSSProperties = { fontSize: "var(--fs-sm)", minHeight: 44, padding: props.phone || props.switchW < SWITCH_W ? "4px 2px" : "4px 10px", width: props.switchW, minWidth: 0, ...(out ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
+  const switchStyle: CSSProperties = { fontSize: `min(var(--fs-sm), ${Math.floor(props.switchW * SWITCH_WORD)}px)`, minHeight: 44, padding: props.phone || props.switchW < SWITCH_W ? "4px 2px" : "4px 10px", width: props.switchW, minWidth: 0, ...(out ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
   return (
     <div className="col" style={{ gap: props.phone ? PHONE.gap : 8, alignItems: "center", transform: `translateX(${props.aside}px)`, transition: props.still ? "none" : "transform var(--t-fast)", ...(drag === null ? {} : { position: "relative", zIndex: 3 }) }}>
       <button

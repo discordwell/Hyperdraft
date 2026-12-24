@@ -1006,7 +1006,7 @@ export function Fight(props: Props) {
                 // What one card says lies over the others only where nothing else is left (shell `placeSparing`).
                 data-tip-spare="cards"
                 style={stands({ lies, i, h: SLOT_MOST.h, up: aim === h.uid && air === null, away: air === h.uid })}
-                onFocus={() => on.focused(h.uid)}
+                onFocus={(e) => on.focused(h.uid, e)}
                 onBlur={() => on.blurred(h.uid)}
               >
                 {control}
