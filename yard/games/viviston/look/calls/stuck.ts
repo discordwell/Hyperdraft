@@ -12,8 +12,8 @@ const CUBE = { picture: 'sentence-block', at: [-22, -128], size: [276, 255], lin
 const some = (a: number, b: number): number => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 export const stuck: Call = {
   pictures: () => ['ship-1', 'beak-1', 'jaw-1', 'fire', CUBE.picture],
-  desk: { mid: [1240, 206], unit: 1, her: lies, answers: { pull: { at: [96, 222, 400], thing: [600, 160, 480, 90, -3] }, push: { at: [96, 330, 400], thing: [1218, 78, 276, 255, 0] } } },
-  phone: { mid: [640, 100], unit: 0.44, answers: { pull: { at: [16, 102, 210], thing: [358, 80, 212, 40, -3] }, push: { at: [16, 164, 210], thing: [630, 44, 122, 112, 0] } } },
+  desk: { mid: [1240, 206], unit: 1, her: lies, answers: { pull: { at: [96, 240, 400], thing: [600, 160, 480, 90, -3] }, push: { at: [96, 344, 400], thing: [1218, 78, 276, 255, 0] } } },
+  phone: { mid: [640, 100], unit: 0.44, answers: { pull: { at: [16, 124, 210], thing: [358, 80, 212, 40, -3] }, push: { at: [16, 182, 210], thing: [630, 44, 122, 112, 0] } } },
   at({ mid, unit, now }, t, moved) {
     // They have met before she comes: she sees them turn on the spot, first one way and then the other.
     const q = comes(0, AT.there, t), pulls = moved?.id === 'pull' ? moved.go : 0, turn = 0.05 + 0.05 * Math.sin(now * 0.45) * (1 - pulls) - 0.1 * (1 - q), at: Spot = { x: mid.x + (260 * (1 - q) + 1.4 * Math.sin(now * 29)) * unit, y: mid.y + (1.4 * Math.sin(now * 25 + 1) + 4 * rings(AT.there, 700, t, 1.4) - 40 * (1 - q)) * unit };

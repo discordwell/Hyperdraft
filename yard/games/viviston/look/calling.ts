@@ -226,7 +226,7 @@ export class Calling {
   /** The containers in her hand, one under the other, or where they are set down. */
   private hangs(c: Carried, now: number, k: number): void {
     const { g } = this, web = this.arms.web?.(`call${c.arm}`) ?? null, deed = c.id === null ? null : this.deed(c.id), there = deed?.takes === 'box' ? deed : null; if (now - c.since < c.reach * k || (web === null && c.done === null)) return;
-    const small = this.boxWide(c.box!), q = c.goes?.there === true && there !== null ? ease((now - c.goes.since) / Math.max(1, c.goes.ms * k)) : 0, w = there !== null ? small + (there.wide - small) * q : small, at = c.done !== null || web === null ? c.at : web, turn = (web?.turn ?? 0) * (1 - q) + (there?.turn ?? 0) * q;
+    const small = this.boxWide(c.box!), q = c.goes?.there === true && there !== null ? ease((now - c.goes.since) / Math.max(1, c.goes.ms * k)) : 0, w = there !== null ? small + (there.wide - small) * q : small, at = c.done !== null && there !== null ? /* on what it was set down on, where that is now */ this.set(there) : web ?? c.at, turn = (web?.turn ?? 0) * (1 - q) + (there?.turn ?? 0) * q;
     g.save(); g.translate(at.x, at.y); g.rotate(turn); this.boxes(c).forEach((box, i) => { const im = this.art.get(this.how.paint(box)); if (im !== undefined) g.drawImage(im, -w / 2, i * HIGH * w, w, HIGH * w); }); g.restore();
   }
 }

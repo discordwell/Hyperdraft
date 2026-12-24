@@ -11,7 +11,7 @@ const STACK = { wide: 92, high: 40, across: 2, up: 3, next: 214, down: 158 } as 
 const colour = (stack: number, i: number): string => `box-${(stack * 5 + i * 2 + (i >> 1)) % 6}`;
 const xOf = (stack: number): number => (stack - (ALL - 1) / 2) * STACK.next;
 const drawn = (g: G, art: (name: string) => CanvasImageSource, stack: number): void => { for (let i = 0; i < STACK.across * STACK.up; i++) g.drawImage(art(colour(stack, i)), (i % STACK.across) * STACK.wide - WIDE / 2, Math.floor(i / STACK.across) * STACK.high - TALL / 2, STACK.wide - 1.5, STACK.high - 1); };
-const PICTURES = [0, 1, 2, 3, 4, 5].map((n) => `box-${n}`), ANSWERS = { desk: [[96, 252, 400], [96, 356, 400]], phone: [[16, 118, 200], [16, 176, 200]] } as const, MID = { desk: { mid: [1118, 176], unit: 1 }, phone: { mid: [574, 86], unit: 0.44 } } as const;
+const PICTURES = [0, 1, 2, 3, 4, 5].map((n) => `box-${n}`), ANSWERS = { desk: [[96, 252, 400], [96, 356, 400]], phone: [[16, 126, 200], [16, 183, 200]] } as const, MID = { desk: { mid: [1118, 176], unit: 1 }, phone: { mid: [574, 86], unit: 0.44 } } as const;
 
 /** The page on which so many stacks are out already. `pull` and `takes`: its answers, by their ids. */
 function row(out: number, pull: string | null, takes: string | null): Call {

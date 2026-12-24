@@ -6,15 +6,15 @@ import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
 import { type Call, hung, placed } from './call.ts';
 
-/** In dots of the pod: how large one is, its middle, its round window, half as thick as it is, its two engines, and its back. */
-const POD = { k: 0.62, mid: [312, 164], window: [277, 167, 63], thick: 150, fires: [[30, 122], [30, 210]], back: [290, 16] } as const;
+/** In dots of the pod: how large one is, its middle, its round window, half as thick as it is, its three engines, and the rail on its back. */
+const POD = { k: 0.52, mid: [450, 220], window: [443, 239, 109], thick: 200, fires: [[6, 157], [6, 234], [6, 311]], back: [373, 31] } as const;
 /** His photograph lies in the window: where his face is on the strip, and how wide a piece of it is seen. */
 const FACE = { at: [160, 172], wide: 330 } as const;
 export const wilfBack: Call = {
   pictures: () => ['pod-wilf', 'strip-wilf', 'fire'],
   hears: [{ at: 0, say: () => sound.comes({ whose: 'melk', gain: -14, rate: 1.7 }) }, { at: 940, say: () => sound.winds({ gain: -4 }) }],
-  desk: { mid: [312, 556], unit: 1, her: (box) => ({ ...lies(box), x: 1098, y: box.size.h * 0.7, w: 940 }), words: 640, answers: { place: { at: [640, 268, 350], thing: [116, 456, 392, 204, 0] }, coat: { at: [1080, 268, 390], thing: [236, 392, 140, 62, 0] } } },
-  phone: { mid: [128, 252], unit: 0.44, her: (box) => ({ ...lies(box), x: 560, y: box.size.h * 0.74, w: 380 }), words: 500, answers: { place: { at: [250, 108, 230], thing: [42, 206, 172, 92, 0] }, coat: { at: [520, 108, 250], thing: [96, 178, 62, 28, 0] } } },
+  desk: { mid: [312, 556], unit: 1, her: (box) => ({ ...lies(box), x: 1098, y: box.size.h * 0.7, w: 940 }), words: 640, answers: { place: { at: [640, 268, 350], thing: [78, 442, 468, 228, 0] }, coat: { at: [1080, 268, 390], thing: [202, 394, 140, 64, 0] } } },
+  phone: { mid: [128, 252], unit: 0.44, her: (box) => ({ ...lies(box), x: 560, y: box.size.h * 0.74, w: 380 }), words: 500, answers: { place: { at: [250, 108, 230], thing: [25, 202, 206, 100, 0] }, coat: { at: [520, 108, 250], thing: [79, 180, 62, 29, 0] } } },
   at({ mid, unit, now, of }, t, moved) {
     const takes = moved?.id === 'place' ? moved : null, sent = moved?.id === 'coat' ? moved.done : 0, q = comes(0, 1050, t), stern = of('rib:4') ?? mid;
     // It is there with a last jerk of its engine; sent ahead it is off again, over all of her.

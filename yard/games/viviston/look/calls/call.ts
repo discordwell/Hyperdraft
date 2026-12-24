@@ -64,10 +64,12 @@ export type Call = {
 };
 
 /** She lies as at a dock: a little lower than in a fight. */
-export const standing = (box: DesignBox): Stand => { const at = lies(box); return box.form === 'phone' ? { x: box.size.w * 0.5, y: box.size.h * 0.76, w: box.size.w * 0.56 } : { ...at, y: at.y + 42 }; };
+export const standing = (box: DesignBox): Stand => { const at = lies(box); return box.form === 'phone' ? { x: box.size.w * 0.469, y: box.size.h * 0.76, w: box.size.w * 0.56 } : { ...at, y: at.y + 42 }; };
 
 /** The page a scene is laid for. */
 export const LAID: Readonly<Record<'desk' | 'phone', DesignBox['size']>> = { desk: { w: 1664, h: 899 }, phone: { w: 844, h: 390 } };
+/** Where the words of a page begin, from its left, from under its bar, and from the edge of a painting. */
+export const HEAD = { desk: [54, 26, 40], phone: [14, 4, 14] } as const;
 /** Where the scene lies on the page there is, all of it as one picture and whole, whatever the shape of the window: `k` times as large as it is laid, its upper left corner at `x`, `y`; `box`: the page it is laid for, as it lies in the window; `stand`: where she lies on the page. (Laid in a page's own pixels, answers stood beyond the edge of every window but one shape, 2026-12-23.) */
 export type Fitted = { readonly k: number; readonly x: number; readonly y: number; readonly box: DesignBox; readonly inside: Stand; readonly stand: Stand };
 export function fitted(box: DesignBox, { her = standing, who }: Pick<Lay, 'her' | 'who'>): Fitted {

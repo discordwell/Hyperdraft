@@ -18,8 +18,8 @@ const lay = (form: 'desk' | 'phone', rest: Omit<Lay, 'mid' | 'who'>): Lay => ({ 
 export const maudBack: Call = {
   pictures: () => [],
   hears: [{ at: 90, say: () => sound.goes(3) }],
-  desk: lay('desk', { side: [742, 566], unit: 1, her: (box) => ({ ...lies(box), x: 402, y: box.size.h * 0.775, w: 720 }), words: 720, answers: { room: { at: [430, 252, 350], thing: [870, 505, 360, 230, 0] }, city: { at: [62, 252, 340], thing: [676, 510, 132, 60, 0] } } }),
-  phone: lay('phone', { side: [446, 256], unit: 0.42, her: (box) => ({ ...lies(box), x: 236, y: box.size.h * 0.77, w: 330 }), words: 450, answers: { room: { at: [250, 116, 228], thing: [510, 226, 150, 96, 0] }, city: { at: [14, 116, 220], thing: [418, 230, 58, 28, 0] } } }),
+  desk: lay('desk', { side: [742, 566], unit: 1, her: (box) => ({ ...lies(box), x: 402, y: box.size.h * 0.722, w: 720 }), words: 720, answers: { room: { at: [430, 252, 350], thing: [870, 505, 360, 230, 0] }, city: { at: [62, 252, 340], thing: [676, 510, 132, 60, 0] } } }),
+  phone: lay('phone', { side: [446, 256], unit: 0.42, her: (box) => ({ ...lies(box), x: 236, y: box.size.h * 0.676, w: 330 }), words: 450, answers: { room: { at: [250, 116, 228], thing: [510, 226, 150, 96, 0] }, city: { at: [14, 116, 220], thing: [418, 230, 58, 28, 0] } } }),
   at({ mid, side, unit, now }, t, moved) {
     const shakes = moved?.id === 'room' ? moved.done : 0, shaken = shakes === 0 ? 0 : 8 * Math.sin((shakes / 420) * 2 * Math.PI) * (1 - soft(420, 700, shakes)) * unit, open = 1 - (1 - Math.min(1, Math.max(0, t - 60) / 1100)) ** 3;
     return {
