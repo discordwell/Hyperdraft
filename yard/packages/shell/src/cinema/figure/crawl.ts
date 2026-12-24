@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import type { Told } from "../../stage/director.ts";
 import type { Cast } from "../scene.tsx";
+import { SEEN } from "./blows.ts";
 import type { Stands } from "./cast.ts";
 import { LYING_LIT, copyOf } from "./copy.ts";
 import { FALLS } from "./falls.ts";
@@ -64,8 +65,17 @@ const HOLE = { up: 0.3, back: 0.9, big: 0.5, runs: 1.3, down: 0.6 } as const;
  * It grows evenly and its rings stand closer than they grew (`PACKED`), so no plate stands far off the one before it: the hide under them is not painted.
  */
 const SWOLLEN = (s: number): number => smooth(s / 0.75) * (1 - 0.5 * smooth((s - 0.8) / 0.2)), PACKED = 0.82;
+/** It eats of the place it stands in (game.ts `OwnMove`): its front goes up over what it takes, comes down on it, and its jaw works so many times. */
+export const EATS = "eats";
+const MEAL = { up: 0.8, taken: 0.32, gape: 40, chews: 3, chew: 26 } as const;
 /** How long it goes on calling once it is home, s. */
 const CALLS_ON = 0.4;
+/**
+ * How much of the light behind it is on it as it stands. Its plates stand open like shutters to that side as it rears, throws itself
+ * at her or bunches up, and the lamps there throw no shadow: all in between them would be as bright rose as that lamp is, so then it is left
+ * the least of it, as one that lies is (`LYING_LIT`).
+ */
+const STANDING_LIT = 0.6;
 /** As long as it lies there, ms. */
 const LIES_MS = 1e4;
 
@@ -311,7 +321,7 @@ export function crawler(figure: Figure, as: Stands, { n, own, size: built, front
     reach: () => reach,
     // Those on the side that is seen; on its back it has a shadow wherever a plate of it lies.
     feet: () => feet.filter((_, i) => i % 2 === 0).map(({ rest, now }) => [now.at.x * tall * size * root.scale.x, lies !== 0 ? 0 : (now.at.y - rest.at.y) * tall * size + root.position.y, 0.16 * tall * size] as const),
-    plays: (name) => (name === SURFACES || name === SINKS ? "goes" : false),
+    plays: (name) => (name === SURFACES || name === SINKS ? "goes" : name === EATS),
     animate(time, _attack, hit, act, told) {
       const felled = told?.felled ?? null, steps = felled ? null : (told?.steps ?? null), swing = felled ? null : (told?.swing ?? null);
       footfalls(steps);
@@ -340,10 +350,12 @@ export function crawler(figure: Figure, as: Stands, { n, own, size: built, front
         if (steps) round.rotation.y = stands * (1 + goes.turns * smooth(Math.min(steps.at, steps.of - steps.at) * 1.6) * (steps.way === toward ? 1 : 0.4));
         // Out of its hole its head comes first, high over the lip, and its feet run until it is down.
         const climbs = comes || sinks ? sin(Math.PI * clamp(act.at / 0.92)) ** 1.5 : 0, runs = comes || sinks ? { gone: HOLE.runs * (comes ? out : 1 - out), all: HOLE.runs, dir: comes ? (1 as const) : (-1 as const) } : null;
-        does = { ...does, way: way ?? runs, throws, rears: Math.max(rears, 0.62 * climbs), calls, gapes: gapes + GAPES.call * calls + 24 * climbs, worries, rises: (swing?.rises ?? 0) / (tall * size), hurt: swing || steps ? 0 : smooth(clamp(hit)) * mix(0.55, 1.35, (told?.struck?.big ?? 0.5) ** 1.2) };
+        // Its meal: up with its mouth open, down on it, and then it chews, its head going from side to side.
+        const meal = act?.name === EATS ? act.at : 0, over = meal === 0 ? 0 : smooth(meal / (MEAL.taken * 0.6)) * (1 - smooth((meal - MEAL.taken * 0.6) / (MEAL.taken * 0.4))), chewing = clamp((meal - MEAL.taken) / (1 - MEAL.taken)), chews = meal === 0 ? 0 : sin(chewing * Math.PI * MEAL.chews) ** 2;
+        does = { ...does, way: way ?? runs, throws, rears: Math.max(rears, 0.62 * climbs, MEAL.up * over), calls, gapes: gapes + GAPES.call * calls + 24 * climbs + MEAL.gape * over + MEAL.chew * chews, worries: worries + (meal === 0 ? 0 : 0.9 * sin(chewing * TURN) * (1 - chewing)), rises: (swing?.rises ?? 0) / (tall * size), hurt: swing || steps ? 0 : clamp(hit) ** SEEN * mix(0.55, 1.35, (told?.struck?.big ?? 0.5) ** 1.2) };
       }
       pose(does);
-      behind.value = mix(1, LYING_LIT, clamp(does.rolls));
+      behind.value = mix(STANDING_LIT, LYING_LIT, smooth(3 * Math.max(does.rolls, does.throws, does.rears, does.calls, does.hurt)));
       lies = felled ? smooth(does.rolls * 1.4) * -toward * 0.45 : 0;
       draw(!does.down || does.rolls < 0.04 ? null : does.rolls < 0.6 ? points : plates);
       hangs?.(time, root.localToWorld(under.set(0, as.ground, 0)).y);

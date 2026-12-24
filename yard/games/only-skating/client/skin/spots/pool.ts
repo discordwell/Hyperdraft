@@ -99,7 +99,7 @@ const set: SpotSet = {
     // ---- the carts on their rails along the edge, and the one that is tipping ----
     const track = k.back(-.2); for (const h of [146, 158]) box(track, P.iron, 0, h, h === 146 ? 20 : -40, 2800, 7, 9); for (let i = -12; i<13; i++) { box(track, P.bark, i*108, 138, -8, 30, 11, 110); if (i%3 === 0) box(track, P.shadow, i*108, 60, -30, 20, 150, 20); }
     const tip = k.pin(.408, .262, 1.0); cart(tip, -.98, false); for (const s of [-1, 1]) box(tip, P.bark, s*76, -120, -20, 20, 124, 26); box(tip, P.bark, 0, -72, 0, 230, 12, 110); for (const s of [-1, 1]) rod(tip, P.bark, [s*76, -180, -20], [-s*70, -80, -20], 6);
-    for (const [u, v] of [[.63, .33], [.775, .33]] as const) { const p = k.pin(u, v, -.3); cart(p, 0, true); }
+    for (const [u, v] of [[.63, .33], [.775, .33]] as const) { const p = k.pin(u, v, -.3); p.name = 'pours'; cart(p, 0, true); }
     // What has come down so far, and the shovels left standing in it.
     const heap = k.pin(.43, floor-.004, 2.0); loft(heap, SAND, [[-12, 250, 110, 0], [16, 222, 100, 2], [70, 158, 78, 6], [126, 96, 54, 8], [170, 44, 28, 10], [190, 10, 8, 10]], 1, .045, 0, 10); loft(heap, WET, [[-12, 210, 90, -190], [20, 150, 70, -184], [52, 80, 40, -178], [70, 14, 10, -174]], 1, .05, 0, 9);
     for (const [a, b, t] of [[-112, 78, .3], [130, 62, -.22]] as const) { const g = new T.Group(); heap.add(g); g.position.set(a, b, 70); g.rotation.z = t; rod(g, P.wood, [0, 0, 0], [0, 124, 0], 4.4); box(g, P.wood, 0, 126, 0, 30, 7, 7); plate(g, P.steel, [[-17, 10], [17, 10], [15, -22], [0, -36], [-15, -22]], -3, 4, 0); }

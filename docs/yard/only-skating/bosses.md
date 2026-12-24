@@ -9,7 +9,7 @@ Three bosses and two hard fights got a new idea: the Pay Wagon, Suet the Cook, L
 Velvet and the Receiver keep theirs, because it is right. Numbers are for Hard as the page shows them, with the act's level
 already in; Regular's stand beside them.
 
-**In the game:** the Pay Wagon, Suet, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
+**In the game:** the Pay Wagon, Suet, the Prizefighter, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
 **Not yet:** the Huntsman, whose section is still a plan.
 
 Beside a number stands where it comes from. **Counted:** 28 whole runs of the careful player on Hard. **Tried:** the
@@ -96,18 +96,23 @@ one goes below it.
    kept as webp in `art-runs/yard-only-skating/final/vigil/`; then `client/skin/render/wiki.ts new` cuts out the one that
    stands on the map (`foe.town_clock`) and his place's page (`place.a1-clock`).
 
-**A way Lord Alabaster fights** (`a3-deep`, `lord_deep`) has his name, his figure, his place and his words already:
+**A way Lord Alabaster fights** (`a3-deep`, `lord_deep`) has his name, his figure, his place and his story already:
 
 1. `content/keys.ts`: `lord_deep: { ..., kind: "boss", looks: "lord" }` in `FOES`, and in `BOSSES`
-   `"a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss" }`.
+   `"a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name, opens } }`.
+   `name` is the way's own ("The Clean Floor"): it stands under his on the map, at the head of the fight and in the wiki.
+   `opens` is the first thing he says there, in place of the scene's last line. Without it he says the scene's own. All else of the scene is every way's.
 2. `content/act3.ts`: his moves and his health under `lord_deep` (`name: castName("boss-3")`), and his room in `ROOMS3`.
 3. `mechanics/line/spots-bosses.ts`: his row in `BOSS_SPOTS`, `boss: "lord_deep"`, with a `thing` no other way of his has: it is
-   how the map tells them apart.
-4. `node games/only-skating/client/skin/render/wiki.ts new` for the place's page.
-5. What a place's row can do is in `mechanics/line/spot-verbs.ts` (`SpotRow`): a blow it sizes (`attack`), a landing it counts
-   more than once (`multiplies`), a ride it prices (`does`), him not acting this turn (`waits`).
-6. If he needs them: kinds (`SPOT_KINDS`, act1.ts) and a hall (`client/spots.ts`) of his own; with no row for `a3-deep` both are
-   `a3-boss`'s. The chalk (`CHALKED`) and the sounds of his blows (`BOSS_MOVES`) are nobody's until there is a row.
+   how the map tells them apart. A blow the place adds to his is a part of his own (`attack` in the row), never one struck in
+   `turnEnds`: what stands over his head, on LAND and on RIDE ON is read off his next move before the turn is over.
+4. `wiki/hints.ts`: one line of what to do against him.
+5. `node games/only-skating/client/skin/render/wiki.ts new` for the place's page.
+6. What a place's row can do is in `mechanics/line/spot-verbs.ts` (`SpotRow`): a blow it sizes (`attack`), a landing it counts
+   more than once (`multiplies`), a trick it does (`counts`), a ride it prices (`does`), him not acting this turn (`waits`).
+7. If he needs them: kinds (`SPOT_KINDS`, act1.ts) and a hall (`client/spots.ts`) of his own; with no row for `a3-deep` both are
+   `a3-boss`'s. A hall that is another's with something in it calls that one's `build` and adds to it
+   (`client/skin/spots/hung.ts`). The chalk (`CHALKED`) and the sounds of his blows (`BOSS_MOVES`) are nobody's until there is a row.
 
 Whatever counts the bosses reads the list: the deal, the map, the door, the wiki, the counting players and the tests.
 
@@ -238,6 +243,28 @@ pots in four turns, hotter ones than now, and him in the fifth, 19 health.
 
 Only one newcomer in the kept runs came as far as him, so nothing is known of how he meets one.
 
+## 2b. The Prizefighter (`a2-ring`): built
+> **The more you have hurt him, the harder he hits: 1 more for each 50 health.**
+
+Act 2's second boss: a run meets him or Suet. Built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where his blow's
+numbers are (`PUNCH`); his health is in `content/act2.ts`.
+- **On the stage, before a card:** a huge man alone, bent over, his taped fists hanging at his knees, in a ring roped off
+  with chains beside the crater she rides the rim of. The Levy stand behind the chains with money on it.
+- **The rule:** as her turn ends he hits her once, after her landing: 8, and 1 more for each 50 health he has lost. That
+  landing counts. Block stops it, and no turn that goes by makes it more. He never gets health back.
+- **What she sees as she plays:** over his head the blow as it is now, and on LAND, large, the one that comes back if she
+  lands this, live with every card, or that he falls. RIDE ON has today's blow and the closing in, as in every fight.
+- **He stands up.** With every third of his health he stands up straighter and hits another way: a jab, a hook, both fists.
+  His size on the page is how much is off him.
+- **It is no reason not to land.** 100 off him is 2 more in his blow for the rest of the fight, less than one trick's Block.
+  Small landings behind Block win: slower, and each turn asks for a little more Block than the last. What costs her is a
+  middling landing with no Block left after it.
+- **It asks a small deck** to have Block and points in the same turn. **It asks a big deck** whether this is the landing that
+  fells him, or one ride more is worth 8 and the closing in.
+- **A turn-1 kill** is a line of 2,400 on turn 1.
+- **To make him harder or easier:** his health first; then `PUNCH.each`, which is all of the last third of the fight.
+- **On Regular:** 1,560 health, 4 and 1 more for each 60.
+
 ## 3. Lord Alabaster (`a3-boss`): built
 > **Each trick marks his floor. Each turn a mark costs him 80 and you 1 health.**
 
@@ -310,6 +337,31 @@ on the first step).
   `DEEP.hp` makes him longer, most of all for a deck that lands every turn from the top.
 - **Tried first:** the step she stood on as the turn began for his blow, and the one after it for her landing, so that the
   first ride cost no more than a landing did. Then riding once was right with every deck, and no sentence was true of both.
+
+## 3c. The Collection (`a3-collection`), a way he fights: built
+> **The first trick of a kind drops 20 on you. Then that kind counts double.**
+
+Another way he fights, built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where its numbers are (`COLLECTION`). The
+scene before it, the reward and the story are the ones of every way; his first line there is "Now you're standing under it."
+- **On the stage, before a card:** the same drained pool, and nobody but him. Four pieces of the park he took hang on chains
+  under the dome, each in its kind's paint: a bowl for spins, a rail for grinds, six stairs for hand tricks and a halfpipe
+  for flips. Each wears its kind's sign and what it hits for (`client/skin/spots/hung.ts`, `client/hung.tsx`).
+- **The rule:** the first trick of a kind brings its piece loose, and it swings in over her. As her turn ends, landed or
+  ridden, it falls on her for 20, less her Block, and goes on over the edge into the pool. From her next turn it stands
+  there with a ×2 on it, and every trick of that kind counts double. A card of two kinds brings two pieces down; one with no
+  symbol, none. If the landing fells him, nothing falls.
+- **What he does himself:** nothing on turn 1, and 16 a turn from turn 2 on. All that comes is one number over his head: his
+  own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn.
+- **What she sees as she plays:** a card of a kind that still hangs says +20 in her hand, and under the pointer the piece
+  turns red and his number says what it would be.
+- **Why:** he took the park apart because people wore it out. Whatever she skates, he drops on her, and then it is hers to
+  skate again.
+- **It asks a small deck** to bring them down one a turn, behind Block for one piece and for him, and to use each before
+  the next.
+- **It asks a big deck** whether to take 40 or 60 at once on the first turn, when he does nothing himself, for a second turn
+  that counts double throughout.
+- **A turn-1 kill** has to be 7,000 with no kind doubled.
+- **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow.
 
 ## 4. Velvet and the Receiver (`a4-park`): built
 > **Each time it gets up it hits you with every card you landed or still hold.**
@@ -439,6 +491,7 @@ every sign that stood and into him, and he never got up: 8 health.
 |---|---|---|---|---|---|
 | The Pay Wagon | the queue, and the gun | the cannon, 8, 13, 18: over its head from the turn before, as today | stand there behind Block | through them, or wait? | 1, then 2 |
 | Suet the Cook | each next pot | the dip, 3 for each 100 of heat: the heat from turn 1, his hand on her a turn before | now, or hotter? | four landings, not one | 0 or 1, then 5 |
+| The Prizefighter | his one blow, with what she has taken off him | the blow after her landing: on the button, live with every card | small ones behind Block, or save up? | is it enough to fell him? | built new: one a turn |
 | Lord Alabaster | the marks | none: 1 for each mark, every turn, on the floor as she plays | leave them polishing? | is one more trick worth it? | 0, then 2 |
 | The Receiver | its parts, and what it wears | its next hit, over its head: harder each turn, and half of the Block she keeps | how much Block to keep | which cards to put it down with | as today |
 | Old No | the signs | none: his No, 16 and 4 more each time, and the small one first | which one first? | pay for your favourite | 1, then 2 |

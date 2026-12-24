@@ -59,7 +59,7 @@ import type { Aside, N, Takes, Worse } from "./num.tsx";
 import { ARROW, Foretold, Num, ON_PAPER, UNSURE, WORSE_INK, WORSE_ON_PAPER, WOULD_GO, WOULD_INK, useLater, wayInk, wouldCome } from "./num.tsx";
 import { PACE, comesDown, pageRate } from "./pace.ts";
 import { markGlyph, payMark, thingGlyph } from "./place-marks.ts";
-import { marginOf } from "./margins.ts";
+import { cornerSizes, marginOf } from "./margins.ts";
 import type { EndNumbers, Numbers } from "./would.ts";
 import type { End, FightLayout, GlyphName, Kind, LineTurn, LineView, Took } from "./shape.tsx";
 import { ART, CONTROL, DROP, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph } from "./shape.tsx";
@@ -240,7 +240,7 @@ export function lotsIn(l: NextLine, room: number, phone: boolean): number {
 }
 
 /** Who is next in along a desk's top: how far down it reaches, the least and the most it takes on a narrow page and on a wide one; how high a foe's signs stand over their foot and what his debt asks over those, and how far they reach to a side where they are four; in px. */
-const NEXT_IN = { down: 53, room: [226, 283], row: 27, asks: 24, half: 104 } as const;
+const NEXT_IN = { off: 14, down: 53, room: [226, 283], row: 27, asks: 24, half: 104 } as const;
 /** How much lower a foe's row of signs may stand than 6 over his crown to clear who is next in (4 of it are his crown's), and the air it leaves under them where that is enough. */
 const LOWERS = 10, AIR = 4;
 /**
@@ -252,14 +252,20 @@ export function clearOfNext(y: number, asks: boolean): number {
   const clear = NEXT_IN.down + NEXT_IN.row + (asks ? NEXT_IN.asks : 0);
   return y < clear + AIR && y >= clear - LOWERS ? Math.max(clear, Math.min(clear + AIR, y + LOWERS)) : y;
 }
+const nextRoom = (wide: number): number => {
+  const [few, most] = NEXT_IN.room;
+  return Math.round(Math.max(few, Math.min(most, few + ((wide - 1024) * (most - few)) / 704)));
+};
+/** What it keeps of a desk's top, before the signs at the page's corner, with the air at both its ends. */
+export const nextKept = (wide: number): number => nextRoom(wide) + 2 * NEXT_IN.off;
 /**
- * Where who is next in stands along a desk's top: how far off the page's right edge, and what it may take from there. At
- * the page's right; left of a foe whose signs stand as high there (2026-12-23: it lay over a Bailiff's, and over what his
+ * Where who is next in stands along a desk's top: how far off the page's right edge, and what it may take from there.
+ * Before the signs at the page's corner; left of a foe whose signs stand as high there (2026-12-23: it lay over a Bailiff's, and over what his
  * debt asks). `from`: where the place's sentence ends while it stands.
  */
 export function nextAt(wide: number, foes: FightLayout["foes"], next: NextLine | null, from: number = marginOf(wide, false)): { readonly right: number; readonly room: number } {
-  const [few, most] = NEXT_IN.room, has = Math.round(Math.max(few, Math.min(most, few + ((wide - 1024) * (most - few)) / 704)));
-  let end = wide - marginOf(wide, false);
+  const has = nextRoom(wide);
+  let end = cornerSizes(wide, false).x - NEXT_IN.off;
   if (next === null || next.next.length === 0) return { right: wide - end, room: Math.min(has, end - from) };
   const least = nextWide(next, 0, false), high = foes.filter((f) => f.intent.y - NEXT_IN.row - (f.asks === true ? NEXT_IN.asks : 0) < NEXT_IN.down).map((f) => f.intent.x);
   for (const x of high.sort((a, b) => b - a)) {
@@ -1326,7 +1332,8 @@ const ON_EDGE = { display: "flex", flexWrap: "wrap", alignItems: "center", rowGa
  * thing, with what it does and pays where that has a number of its own; the run's longest line, with how many tricks
  * (`mechanics/line/hand.ts`: the golden hand comes for it); and an Ultimate it lands, by its star. They are explained by the
  * button's own tooltip. `beside`: they end this far in from the button's right, where something stands over it. `inRow`:
- * they hang in a row, under a landing's sign on the stone. `then`: with the card looked at, which may spoil one or bring it.
+ * they hang in a row, under a landing's sign on the stone. `then`: with the card looked at, which may spoil one, bring it or
+ * change its number. A mark the whole fight is about (`SpotMark.most`) stands there large, by the thing alone.
  * Regression (2026-12-23, by finger at 844 by 390): "Down the stairs" lay over half of UNDO, whose word read "NDO"; and an
  * Ultimate stood in a phone's button as a row of its own, which pushed what the landing costs her out under the foe's plate.
  */
@@ -1334,14 +1341,16 @@ export function EdgeMarks(props: { readonly end: Pick<End, "trick" | "longest"> 
   const { end: e, then = null } = props, p = props.phone === true, px = p ? 13 : 19;
   const best = bestLine(e, then), was = e.longest ?? 0, will = longestThen(e, then), stars = e.ultimates?.length ?? 0;
   if (e.trick === undefined && best === 0 && stars === 0) return null;
+  const most = e.trick?.mark?.most === true, tall = p ? (most ? 23 : EDGE_H) : most ? 40 : 25;
+  const mark = then?.mark ?? null, becomes = mark === null || mark === e.trick?.mark?.n ? undefined : mark;
   const chip = (more: CSSProperties, goes = false, comes = false): CSSProperties => ({ position: "relative", display: "inline-flex", alignItems: "center", gap: p ? 2 : 4, boxSizing: "border-box", height: p ? EDGE_H : 25, padding: p ? "0 3px" : "0 6px", borderRadius: 4, border: "2px solid var(--ink)", whiteSpace: "nowrap", ...more, ...(goes ? { opacity: 0.45 } : {}), ...(comes ? { animation: wouldCome().animation } : {}) });
   return (
-    <span className="display" data-edge="" style={{ ...ON_EDGE, justifyContent: props.beside === undefined ? "center" : "flex-end", height: p ? EDGE_H : 25, columnGap: p ? 2 : 4, fontSize: p ? PHONE.text : "var(--fs-sm)", lineHeight: 1, zIndex: 1, ...(props.inRow === true ? {} : { position: "absolute", bottom: `calc(100% + ${EDGE_OFF + (props.up ?? 0)}px)`, ...(props.beside === undefined ? { left: "50%", transform: "translateX(-50%)" } : { right: props.beside }) }) }}>
+    <span className="display" data-edge="" style={{ ...ON_EDGE, justifyContent: props.beside === undefined ? "center" : "flex-end", height: tall, columnGap: p ? 2 : 4, fontSize: p ? PHONE.text : "var(--fs-sm)", lineHeight: 1, zIndex: 1, ...(props.inRow === true ? {} : { position: "absolute", bottom: `calc(100% + ${EDGE_OFF + (props.up ?? 0)}px)`, ...(props.beside === undefined ? { left: "50%", transform: "translateX(-50%)" } : { right: props.beside }) }) }}>
       {e.trick !== undefined && (
-        <span data-does-trick={e.trick.thing} style={chip({ background: "var(--paper)", color: "var(--on-paper)", borderColor: "var(--hot)" }, then?.trick === false)}>
-          <Glyph name={thingGlyph(e.trick.thing)} size={px + 2} />
-          {e.trick.mark !== undefined && <Glyph name={markGlyph(e.trick.mark)} size={px} />}
-          {e.trick.mark?.n}
+        <span data-does-trick={e.trick.thing} style={chip({ background: "var(--paper)", color: "var(--on-paper)", borderColor: "var(--hot)", ...(most ? { height: tall, fontSize: p ? 16 : 28, gap: p ? 3 : 6, padding: p ? "0 5px" : "0 10px", borderRadius: 6 } : {}) }, then?.trick === false)}>
+          <Glyph name={thingGlyph(e.trick.thing)} size={most ? (p ? 17 : 31) : px + 2} />
+          {e.trick.mark !== undefined && !most && <Glyph name={markGlyph(e.trick.mark)} size={px} />}
+          {e.trick.mark?.n !== undefined && (becomes === undefined ? e.trick.mark.n : <span data-would={becomes} style={wouldCome(becomes === UNSURE ? ON_PAPER.would : wayInk(Number(e.trick.mark.n), Number(becomes), "more", ON_PAPER))}>{becomes === UNSURE ? <Glyph name="unknown" size={most ? (p ? 14 : 26) : px} /> : becomes}</span>)}
           {e.trick.pays?.map((x, i) => <Pay key={i} pay={x} size={px} />)}
         </span>
       )}

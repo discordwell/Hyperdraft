@@ -1,6 +1,6 @@
 // The figures a game stands on its stage out of files (.glb; src/cinema/figure/), at the build. Each is held to `BUDGET`,
 // for a fight stands four of them beside its place, and what is over is said. And one asked for as `?url&small`, which a
-// game does on a hand's screen, is sent with its pictures half as wide (`smallOf`): a figure there is two inches high, and the
+// game does on a hand's screen, is sent with no picture wider than `SMALL`: a figure there is two inches high, and the
 // pictures of three kinds at their full size are most of what such a device lets a page keep. Its shapes stay as they are.
 //
 // A machine with no ffmpeg sends the whole file for both, and says so. So does the dev server.
@@ -11,36 +11,41 @@ import { basename, dirname, join, resolve } from "node:path";
 import type { Plugin } from "vite";
 import { run, sizeIn } from "./pictures.ts";
 
-/** What one figure may cost at the most. */
-export const BUDGET = { triangles: 42_000, materials: 3, bones: 60, picture: 2048, bytes: 1_600_000 } as const;
+/** What one figure may cost at the most: what its maker's file weighs once it is made light (lighten.ts). */
+export const BUDGET = { triangles: 42_000, materials: 3, bones: 60, picture: 1536, bytes: 1_100_000 } as const;
 /** The clips it brings: how it breathes, strikes and takes a blow. One whose file names its joints (cinema/figure/joints.ts) does all three by those. */
 export const ITS_CLIPS = ["idle", "attack", "hit"] as const;
 /** Parts of which one of its kind wears one and goes without the rest: the dearest of them counts. */
 const ONE_OF = /^sign-/;
-/** How wide a picture so wide is on a hand's screen: half as wide, but no wider than the first of these, and none is made narrower than the last. */
-const SMALL = [1024, 512] as const;
-const smallOf = (wide: number): number => Math.max(Math.min(wide, SMALL[1]), Math.min(SMALL[0], wide / 2));
+/** How wide a picture is on a hand's screen, at the most. */
+const SMALL = 1024;
 const QUALITY = 80;
 /** A change here makes every copy again. */
-const MADE = "2";
+const MADE = "3";
 
 type Lies = { buffer?: number; byteOffset?: number; byteLength: number };
-type View = Lies & { extensions?: { EXT_meshopt_compression?: Lies } };
-type Gltf = {
-  buffers: { byteLength: number }[];
+type Packed = Lies & { readonly byteStride: number; readonly count: number; readonly mode: string; readonly filter?: string };
+export type View = Lies & { byteStride?: number; extensions?: { EXT_meshopt_compression?: Packed } };
+type UsesTexture = { readonly index: number };
+export type Texture = { source?: number; extensions?: { EXT_texture_webp?: { source: number }; EXT_texture_avif?: { source: number } } };
+export type Gltf = {
+  buffers: { byteLength: number; extensions?: { EXT_meshopt_compression: { fallback: true } } }[];
   bufferViews: View[];
   images?: { bufferView?: number; mimeType?: string }[];
-  accessors: { count: number }[];
-  meshes?: { name?: string; primitives: { indices?: number; material?: number; attributes: { POSITION: number } }[] }[];
+  textures?: Texture[];
+  accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number; min?: number[]; max?: number[] }[];
+  meshes?: { name?: string; primitives: { indices?: number; material?: number; attributes: { POSITION: number } & Record<string, number> }[] }[];
   nodes?: { extras?: { joint?: string } }[];
-  materials?: unknown[];
+  materials?: { pbrMetallicRoughness?: { baseColorTexture?: UsesTexture; metallicRoughnessTexture?: UsesTexture }; normalTexture?: UsesTexture; occlusionTexture?: UsesTexture; emissiveTexture?: UsesTexture }[];
   skins?: { joints: number[] }[];
   animations?: { name?: string }[];
+  extensionsUsed?: string[];
+  extensionsRequired?: string[];
 };
 
 const JSON_PART = 0x4e4f534a, BIN_PART = 0x004e4942;
 
-function open(glb: Buffer): { readonly gltf: Gltf; readonly bin: Buffer } {
+export function open(glb: Buffer): { readonly gltf: Gltf; readonly bin: Buffer } {
   if (glb.toString("latin1", 0, 4) !== "glTF") throw new Error("no .glb");
   let gltf: Gltf | null = null, bin = Buffer.alloc(0);
   for (let at = 12; at < glb.length; ) {
@@ -55,7 +60,7 @@ function open(glb: Buffer): { readonly gltf: Gltf; readonly bin: Buffer } {
 
 /** Where a view's bytes lie in the file: its packed ones, where it is packed. */
 const liesAt = (view: View): Lies => view.extensions?.EXT_meshopt_compression ?? view;
-const bytesOf = (view: View, bin: Buffer): Buffer => {
+export const bytesOf = (view: View, bin: Buffer): Buffer => {
   const { byteOffset = 0, byteLength } = liesAt(view);
   return bin.subarray(byteOffset, byteOffset + byteLength);
 };
@@ -91,32 +96,24 @@ export function overBudget(has: FigureCosts): readonly string[] {
   ];
 }
 
-/** The same figure, its pictures as small as `smallOf` has them. */
-export async function withSmallPictures(glb: Buffer): Promise<Buffer> {
-  const { gltf, bin } = open(glb);
-  const small = new Map<View, Buffer>();
-  for (const image of gltf.images ?? []) {
-    if (image.bufferView === undefined) continue;
-    const view = gltf.bufferViews[image.bufferView]!, whole = bytesOf(view, bin), size = sizeIn(whole);
-    if (size === null) continue;
-    const wide = Math.max(size.w, size.h), share = smallOf(wide) / wide;
-    if (share === 1) continue;
-    small.set(view, await run("ffmpeg", ["-v", "error", "-i", "-", "-vf", `scale=${Math.round(size.w * share)}:${Math.round(size.h * share)}:flags=lanczos`, "-frames:v", "1", "-c:v", "libwebp", "-quality", String(QUALITY), "-compression_level", "6", "-f", "image2pipe", "-"], whole));
-    image.mimeType = "image/webp";
-  }
-  // Every view again, one after the other: what lies behind a smaller picture moves up.
+/** The file again, with these views' bytes in place of what they had: every view one after the other, so what lies behind a smaller one moves up. */
+export function closed(gltf: Gltf, bin: Buffer, instead: ReadonlyMap<View, Buffer>): Buffer {
   const parts: Buffer[] = [];
-  let at = 0;
+  let at = 0, unpacked = 0;
   for (const view of gltf.bufferViews) {
-    const lies = liesAt(view);
-    if ((lies.buffer ?? 0) !== 0) continue;
-    const bytes = small.get(view) ?? bytesOf(view, bin), pad = (8 - (bytes.length % 8)) % 8;
+    const bytes = instead.get(view) ?? bytesOf(view, bin), pad = (8 - (bytes.length % 8)) % 8, lies = liesAt(view);
     parts.push(bytes, Buffer.alloc(pad));
+    lies.buffer = 0;
     lies.byteOffset = at;
     lies.byteLength = bytes.length;
     at += bytes.length + pad;
+    // Where a packed view would lie if it were not: a row of its own that no file has.
+    if (lies === view) continue;
+    view.buffer = 1;
+    view.byteOffset = unpacked;
+    unpacked += Math.ceil(view.byteLength / 8) * 8;
   }
-  gltf.buffers[0]!.byteLength = at;
+  gltf.buffers = [{ byteLength: at }, ...(unpacked === 0 ? [] : [{ byteLength: unpacked, extensions: { EXT_meshopt_compression: { fallback: true as const } } }])];
   const words = Buffer.from(JSON.stringify(gltf), "utf8"), json = Buffer.concat([words, Buffer.alloc((4 - (words.length % 4)) % 4, " ")]);
   const head = Buffer.alloc(20), next = Buffer.alloc(8);
   head.write("glTF", 0, "latin1");
@@ -129,8 +126,44 @@ export async function withSmallPictures(glb: Buffer): Promise<Buffer> {
   return Buffer.concat([head, json, next, ...parts]);
 }
 
+/** The picture a texture of the file shows, by its number. */
+export const sourceOf = (t: Texture): number | undefined => t.extensions?.EXT_texture_avif?.source ?? t.extensions?.EXT_texture_webp?.source ?? t.source;
+/** Says of picture `i` that it is of this kind now, where it stands and where it is shown. */
+export function nowOf(gltf: Gltf, i: number, kind: "avif" | "webp"): void {
+  gltf.images![i]!.mimeType = `image/${kind}`;
+  for (const t of gltf.textures ?? []) {
+    if (sourceOf(t) !== i) continue;
+    delete t.source;
+    t.extensions = { [`EXT_texture_${kind}`]: { source: i } };
+  }
+  const used = new Set((gltf.textures ?? []).flatMap((t) => Object.keys(t.extensions ?? {})));
+  for (const list of ["extensionsUsed", "extensionsRequired"] as const) gltf[list] = [...(gltf[list] ?? []).filter((e) => !e.startsWith("EXT_texture_")), ...used];
+}
+
+/** A picture no wider than `wide`, pressed as webp; the same one where it is none. */
+export async function pictureAt(picture: Buffer, wide: number, quality: number): Promise<Buffer> {
+  const size = sizeIn(picture);
+  if (size === null || Math.max(size.w, size.h) <= wide) return picture;
+  const share = wide / Math.max(size.w, size.h);
+  return run("ffmpeg", ["-v", "error", "-i", "-", "-vf", `scale=${Math.round(size.w * share)}:${Math.round(size.h * share)}:flags=lanczos`, "-frames:v", "1", "-c:v", "libwebp", "-quality", String(quality), "-compression_level", "6", "-f", "image2pipe", "-"], picture);
+}
+
+/** The same figure, no picture of it wider than `SMALL`. */
+export async function withSmallPictures(glb: Buffer): Promise<Buffer> {
+  const { gltf, bin } = open(glb);
+  const small = new Map<View, Buffer>();
+  for (const [i, image] of (gltf.images ?? []).entries()) {
+    if (image.bufferView === undefined) continue;
+    const view = gltf.bufferViews[image.bufferView]!, whole = bytesOf(view, bin), made = await pictureAt(whole, SMALL, QUALITY);
+    if (made === whole) continue;
+    small.set(view, made);
+    nowOf(gltf, i, "webp");
+  }
+  return closed(gltf, bin, small);
+}
+
 async function smallCopy(file: string, cache: string): Promise<string> {
-  const glb = readFileSync(file), dir = join(cache, createHash("sha256").update(glb).update(`${MADE}/${SMALL.join()}/${QUALITY}`).digest("hex").slice(0, 20)), copy = join(dir, basename(file));
+  const glb = readFileSync(file), dir = join(cache, createHash("sha256").update(glb).update(`${MADE}/${SMALL}/${QUALITY}`).digest("hex").slice(0, 20)), copy = join(dir, basename(file));
   if (existsSync(copy)) return copy;
   mkdirSync(dir, { recursive: true });
   const making = `${copy}.${process.pid}`;
@@ -155,7 +188,7 @@ export function yardFigures(cache: string): Plugin {
       if (!existsSync(file)) return null;
       const over = said.has(file) ? [] : overBudget(costsOf(readFileSync(file)));
       said.add(file);
-      if (over.length > 0) this.warn(`the figure ${basename(file)} is over what one may cost: ${over.join("; ")}`);
+      if (over.length > 0) this.warn(`the figure ${basename(file)} is over what one may cost: ${over.join("; ")} (packages/shell/bin/lighten.ts makes one light)`);
       if (query !== "url&small") return null;
       try {
         return `${await smallCopy(file, cache)}?url`;
