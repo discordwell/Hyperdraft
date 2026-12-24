@@ -112,6 +112,10 @@
 .ty-loose { position: absolute; left: 0; top: 0; font-size: calc(var(--u) * 25); color: var(--cream); } .ty-loose > * { position: absolute; translate: -50% -50%; } .ty-loose .mx-pip { font-family: Grenze, serif; }
 .ty-land[data-pays] > svg { transform: rotate(90deg) scale(.88); opacity: 1; } .ty-land[data-pays] { box-shadow: 0 0 calc(var(--u) * 6) calc(var(--u) * 1) #ffe9a9, 0 0 calc(var(--u) * 14) calc(var(--u) * 3) #ffdf8dcc; } .ty-land[data-pays] .ty-petals { transform: scale(.7); opacity: .3; }
 .ty-land[data-can=spot], .ty-land[data-aimed] { box-shadow: 0 0 calc(var(--u) * 5) calc(var(--u) * 1) #fff, 0 0 calc(var(--u) * 13) calc(var(--u) * 3) #ff9a7acc; }
+/* Pointed out, and yes not yet said to it: it alone is lit (the critic, 2026-12-24: of two flowers 34 px wide both glowed alike beside "This one"). */
+.ty:has([data-can=spot][data-aimed]) .ty-land[data-can=spot]:not([data-aimed]) { box-shadow: none; }
+.t-play:not([data-holding]) .ty:has([data-can=spot][data-aimed]) .ty-fig[data-can=spot]:not([data-aimed], [data-struck]) [data-for=spot] { visibility: hidden; }
+.ty-land[data-can=spot][data-aimed] { z-index: 6; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), 0 0 0 calc(var(--u) * 5) #fff, 0 0 calc(var(--u) * 16) calc(var(--u) * 7) #ff9a7a; } .ty-land[data-can=spot][data-aimed] > svg { scale: 1.16; }
 .ty-life { border-radius: 0; }
 .ty-pole { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; }
 /* None left: the pole snaps, leans over with what is nailed to it, and the rest of the banner falls (`Standard`). */
