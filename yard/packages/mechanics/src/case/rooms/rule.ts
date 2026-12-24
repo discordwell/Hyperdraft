@@ -42,7 +42,7 @@ export type CaseRules = { readonly says?: Says; readonly gold?: GoldForSymbols; 
  * contract's is one more line there. What it has to remember through the fight it keeps with `keep` and reads as `s`, null
  * until then. `observe` is what the screens need to show of it (the observation's `mech.case.now`; a `left: { n, of }`
  * in it is the number on the rule's sign, a `dead` list of symbols stands there struck out, a `short` stands in place of
- * the short rule, and what a `sign` in it says (RuleSign) in place of the sign's own; with `wild` a step that takes any symbol shows a wild, as every card does; with `near`, 0 to 1, their
+ * the short rule and a `line` in place of the whole one, and what a `sign` in it says (RuleSign) in place of the sign's own; with `wild` a step that takes any symbol shows a wild, as every card does; with `near`, 0 to 1, their
  * whole row stands that much closer to you), and `narrate` says that in the text game.
  */
 export type RoomRule<S extends Json = Json> = {

@@ -23,7 +23,7 @@ const of = (s: GameState, enemy: string) => enc(s).enemies.find((e) => e.enemy =
 describe("the man of a hard case of Act 3 on Hard", () => {
   const rows: readonly { kase: string; who: string; move: string; stop: "lips" | "boot"; done: (s: GameState) => number }[] = [
     { kase: "the_quiet_house", who: "matron_pruce", move: "locks_the_linen_room", stop: "boot", done: (s) => asks(s, "the_linen_room") - asks(open("the_quiet_house", "hard"), "the_linen_room") },
-    { kase: "the_croupier", who: "valentine_orr", move: "stands_you_a_drink", stop: "lips", done: (s) => enc(s).player.drunk },
+    { kase: "the_croupier", who: "valentine_orr", move: "raises_the_stake", stop: "lips", done: (s) => (of(s, "valentine_orr").intent?.action === "comes_up_red_higher" ? 1 : 0) },
     { kase: "every_death_in_harrow", who: "penhallow", move: "finds_your_page", stop: "lips", done: (s) => progressSteps(enc(s).progress)[0]!.placed },
   ];
   for (const r of rows) it(`${r.kase}: ${r.move} on turn 1, no blow in it, and a card with ${r.stop} stops it`, () => {
@@ -38,13 +38,32 @@ describe("the man of a hard case of Act 3 on Hard", () => {
     expect(r.done(end(game, act(game, s, { t: "answer", enemy: him.uid, card: enc(s).piles.hand[0]!.uid as CardUid }).state))).toBe(0);
   });
 
-  it("two of them have two sides: the drink and the open book give you something, and take something of your next turn", () => {
-    const energy = (kase: string) => enc(end(game, open(kase, "hard"))).player.energy;
-    const three = enc(end(game, open("the_undertaker", "hard"))).player.energy;
-    expect([energy("the_croupier"), energy("every_death_in_harrow")]).toEqual([three + 1, three - 1]);
-    // The sign says both.
-    const sign = (kase: string) => { const v = observe(game, open(kase, "hard")).screen; return v.view === "encounter" ? v.enemies[0]!.intent?.parts.map((p) => p.part) : null; };
-    expect([sign("the_croupier"), sign("every_death_in_harrow")]).toEqual([["drinks", "energy"], ["fill", "energy"]]);
+  it("two of them have two sides, and the sign says both: Orr gives you energy for a dearer red, the Recorder your page while the next of his callers comes in", () => {
+    const sees = (x: GameState) => { const v = observe(game, x).screen; if (v.view !== "encounter") throw new Error("the fight is over"); return v; };
+    const parts = (kase: string) => sees(open(kase, "hard")).enemies[0]!.intent?.parts.map((p) => p.part);
+    expect([parts("the_croupier"), parts("every_death_in_harrow")]).toEqual([["energy", "mech"], ["fill", "call"]]);
+
+    const table = open("the_croupier", "hard");
+    const [let_, stopped] = [end(game, table), end(game, act(game, table, { t: "answer", enemy: of(table, "valentine_orr").uid, card: enc(table).piles.hand[0]!.uid as CardUid }).state)];
+    const red = (x: GameState) => sees(x).enemies[0]!.intent!.parts.flatMap((p) => (p.part === "hit" ? [p.perHit] : []))[0]!;
+    expect([sees(let_).energy - sees(stopped).energy, red(let_) - red(stopped)]).toEqual([2, 14]);
+    // And the rule says what a red costs from then on.
+    const line = (x: GameState) => (sees(x).mech?.["case"] as { says: { line: string } }).says.line;
+    expect([line(let_), line(stopped)]).toEqual([expect.stringContaining("you pay 28, and 26 more"), expect.stringContaining("you pay 14, and 26 more")]);
+    // His own black is no dearer, and the red after it is.
+    const later = (x: GameState) => { const black = end(game, x); return [of(black, "valentine_orr").intent?.action, of(end(game, black), "valentine_orr").intent?.action]; };
+    expect([later(let_), later(stopped)]).toEqual([["comes_up_black", "comes_up_red_higher"], ["comes_up_black", "comes_up_red"]]);
+
+    const read = end(game, open("every_death_in_harrow", "hard"));
+    expect(enc(read).enemies.map((e) => e.enemy)).toEqual(["penhallow", "lamplighter", "lamplighter"]);
+    expect(progressSteps(enc(read).progress).map((x) => x.placed)).toEqual([3, 0, 0]);
+  });
+
+  it("the page never runs on into the step after it, and once you have found the books yourself there is nothing to read you", () => {
+    const near = edit(open("every_death_in_harrow", "hard"), (x) => { progressSteps(enc(x).progress)[0]!.placed = asks(x, "the_october_ledgers") - 1; });
+    expect(progressSteps(enc(end(game, near)).progress).map((x) => [x.filled, x.placed])).toEqual([[true, asks(near, "the_october_ledgers")], [false, 0], [false, 0]]);
+    const found = end(game, edit(near, (x) => { print(x, enc(x).piles.hand[0]!.uid, "one_book"); }), [enc(near).piles.hand[0]!.uid]);
+    expect(enc(found).enemies.map((e) => e.enemy)).toEqual(["penhallow", "lamplighter"]);
   });
 
   it("begins with his own order on Regular, on turn 2", () => {
@@ -53,7 +72,7 @@ describe("the man of a hard case of Act 3 on Hard", () => {
 });
 
 describe("whoever comes into a case of Act 3 later, on Hard", () => {
-  it("comes one after another in Every Death in Harrow, the usher with his hush and a turn later the lamplighter with his lamp", () => {
+  it("comes one after another in Every Death in Harrow, the lamplighter with his lamp and a turn later the usher with his hush", () => {
     const callers = (difficulty: "hard" | "regular"): GameState[] => {
       let s = edit(open("every_death_in_harrow", difficulty), (x) => { enc(x).enemies.find((e) => e.enemy === "penhallow")!.intent = null; });
       const out: GameState[] = [];
@@ -62,10 +81,10 @@ describe("whoever comes into a case of Act 3 later, on Hard", () => {
     };
     const [hard, regular] = [callers("hard"), callers("regular")];
     const came = (s: GameState) => { const e = enc(s).enemies.find((x) => x.uid === Math.max(...enc(s).enemies.map((y) => y.uid)))!; return [e.enemy, e.intent?.action]; };
-    expect(hard.map(came)).toEqual([["usher", "show_you_out"], ["lamplighter", "holds_the_lamp_on_you"]]);
+    expect(hard.map(came)).toEqual([["lamplighter", "holds_the_lamp_on_you"], ["usher", "show_you_out"]]);
     const turns = [hard, regular].map((two) => two.map((s) => enc(s).turn));
     expect(turns.every(([first, second]) => first! < second!)).toBe(true);
-    expect([enc(hard[0]!).player.statuses.shaken > 0, enc(regular[0]!).player.statuses.shaken]).toEqual([true, 0]);
+    expect([enc(hard[1]!).player.statuses.shaken > 0, enc(regular[1]!).player.statuses.shaken]).toEqual([true, 0]);
   });
 
   it("does something as he comes, and the sign of who comes says it the turn before", () => {
@@ -121,11 +140,11 @@ describe("a room with nobody left who would hit you, on Hard (core `WaveDef.ifQu
     expect([of(end(game, hard!), "lamplighter") !== undefined, of(end(game, regular!), "lamplighter") !== undefined]).toEqual([true, false]);
   });
 
-  it("brings one man and not all: in Every Death in Harrow the usher alone, and the lamplighter only once he is down too", () => {
+  it("brings one man and not all: in Every Death in Harrow the lamplighter alone, and the usher only once he is down too", () => {
     const s = felled("every_death_in_harrow", "hard", "penhallow", "lamplighter");
-    expect([enc(s).enemies.length, seesComing(s)]).toEqual([0, "1 Usher comes in; then gain 2 Shaken"]);
+    expect([enc(s).enemies.length, seesComing(s)]).toEqual([0, "1 Lamplighter comes in"]);
     const next = end(game, s);
-    expect([enc(next).enemies.map((e) => e.enemy), seesComing(next)]).toEqual([["usher"], null]);
+    expect([enc(next).enemies.map((e) => e.enemy), seesComing(next)]).toEqual([["lamplighter"], null]);
   });
 });
 
