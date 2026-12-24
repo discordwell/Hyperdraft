@@ -154,12 +154,16 @@ const beside = (c: C, a: Hand, n: { readonly each: number }): number => n.each *
 const joined = (c: C, a: Hand, n: { readonly same: number }, on: string | null): number => (on === null ? 0 : n.same * otherHolds(c, a).filter((b) => c.held(b).includes(on)).length);
 const laden = (c: C, n: { readonly stock: number; readonly crates: number; readonly wreck: number }): number =>
   n.stock * Math.floor(crates(c) / n.crates) + n.wreck * c.s.things.filter((x) => x.kind === "wreck" && x.home !== null).length;
+/** The parts whose hands hold without taking a place, or make another hand do so. */
+const PLACELESS = ["pinkie", "phantomLimb", "milkTeeth", "inTow", "hatStand"];
+const hasPlaceless = (c: C, a: Hand): boolean => c.hers().some((x) => x.id !== a.id && PLACELESS.includes(x.card));
 export const everybodyPull = part({
   id: "everybodyPull", name: "Shared Tendon", family: "grown", rarity: "common", looks: "rib", grip: 1, places: 1, n: { each: 4, same: 2, stock: 1, crates: 2, wreck: 4 },
   // By the hands that take no place: every other one made it good on any ship (asked for so, 2026-12-24).
-  text: "+{each} grip for each other hand that holds and takes no place. It still slips when its own grip runs out.",
-  job: "the hand that is worth what hangs beside the others",
-  now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: beside(c, a, n) }) },
+  // Which hands it means is said by one of them (asked for so, 2026-12-24).
+  text: "+{each} grip for each other hand that holds without taking a place, like a Slender Hand. It still slips when its own grip runs out.",
+  job: "the hand that is worth what hangs beside the others", about: PLACELESS,
+  now: { text: "+{sum} now.", n: (c, a, n) => (hasPlaceless(c, a) || beside(c, a, n) > 0 ? { sum: beside(c, a, n) } : null), or: "+0 with your hands." },
   on: { power: (c, a, n, g) => g + beside(c, a, n) },
   own: {
     name: "Paired Tendon", text: "+{same} grip for each other hand on what this one holds, too.",
