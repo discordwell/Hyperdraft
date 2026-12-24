@@ -44,6 +44,9 @@ export const ICONS = {
   rock: { name: 'Rubble', says: 'Blocks of rock and ice. No shot and no torpedo goes through it.' },
   ices: { name: 'Ice', says: 'Plates of ice he pushes in between the two great ships when this turn ends. None comes where a great ship has gone.' },
   arm: { name: 'Arm', says: 'Small ships of hers under an arm are crushed as he goes. So much on one side of him in one turn, or her bow in it, breaks the arm off there.' },
+  halves: { name: 'Breaks in two', says: 'At so much hull he breaks in two, and the blow that does it ends there. Both halves go on fighting.' },
+  half: { name: 'His back', says: 'So much hull has the half that broke off. The match is won when both halves are gone.' },
+  charge: { name: 'Runs', says: 'When these turns are over his back runs down the marked spaces and rams the first great ship there, his own front too. Her bow takes it best.' },
   falls: { name: 'Falls', says: 'When the turn ends, everything but him comes so many spaces nearer to him: she, her ships and every torpedo, his too.' },
   // between two fights
   captain: { name: 'Captain', says: 'A match against one ship as large as hers.' },
@@ -98,7 +101,7 @@ export const small = (id, his = false) => `<i class="ic-small" data-small="${his
 export const told = (id, { n = null, turns = null, says = '', more = '', name = '', cap = '' } = {}) => [['icon', id], ['cap', cap], ['n', n], ['turns', turns], ['says', says], ['more', more], ['name', name]].filter(([, v]) => v !== null && v !== '').map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')
 
 /** The first word in this text that has no sign, and so nothing one could point at. A box holds one or two plain sentences, and a word that is a sign is explained where that sign stands (the lead, 2026-12-23: "and not by a second and third paragraph in the same box"). */
-export const word = (text) => Object.keys(WORDS).map((id) => [text.search(WORDS[id].word), id]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null
+export const word = (text) => Object.keys(WORDS).filter((id) => WORDS[id].word /* Load has none: it was found in every text, and stood under every box */).map((id) => [text.search(WORDS[id].word), id]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null
 const under = (id) => id ? `<p class="also"><b>${esc(WORDS[id].name)}.</b> ${esc(WORDS[id].says)}</p>` : ''
 /** What the signs that stand on a thing say in the box of that thing: a line each. */
 export const saysOf = (all) => all.map(({ id, says }) => `<p class="does">${drawn(id)} ${named(says || ICONS[id].says)}</p>`).join('')

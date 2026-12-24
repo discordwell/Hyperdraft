@@ -11,9 +11,12 @@ import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Run } from "../play/run/road.mjs";
+import { HIS } from "../play/run/undo.mjs";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { plate } from "../play/grid/pieces/plate.js";
 import type { Shape } from "./engine.ts";
+import { TUTORIAL } from "./engine.ts";
+import { learned } from "./last.ts";
 import { savedRun } from "./saved.ts";
 import { Title } from "./title.tsx";
 import picture from "./title.webp?inline";
@@ -54,6 +57,9 @@ const whole = (box: Box) => ({ position: "absolute", left: -box.offset.x / box.s
 /** The same place for what only fills it, in the box's own measure: the page before the script is drawn without knowing the scale. */
 const filled = ({ bleed }: Box) => ({ position: "absolute", left: -(bleed?.left ?? 0), right: -(bleed?.right ?? 0), top: -(bleed?.top ?? 0), bottom: -(bleed?.bottom ?? 0) }) as const;
 
+/** Whether it is the tutorial that stands there by itself, from the title. */
+const learns = (store: Store<Shape>): boolean => store.getSnapshot().shell.mode === "fixture" && new URLSearchParams(location.search).get("start") === TUTORIAL;
+
 /** The title and all of a run: one view for every page of the shell, so that the window it holds stays when a run begins. */
 export function Game(props: ViewProps<Shape>) {
   const { box } = props;
@@ -71,7 +77,10 @@ export function Game(props: ViewProps<Shape>) {
     if (!front) {
       setVisit((n) => Math.max(1, n)); // opened by its address on one boss there was no title before it
       // The press is answered first: the name and the buttons go. What the page does then takes longer than a picture.
-      let goes = requestAnimationFrame(() => (goes = window.setTimeout(() => pageNow()?.goesOn?.())));
+      let goes = requestAnimationFrame(() => (goes = window.setTimeout(() => {
+        if (learns(store)) learned(); // by whatever way it is left
+        pageNow()?.goesOn?.();
+      })));
       return () => (cancelAnimationFrame(goes), clearTimeout(goes));
     }
     setStands(false);
@@ -97,6 +106,10 @@ export function Game(props: ViewProps<Shape>) {
         now();
         return back;
       },
+      takes() {
+        const name = store.getSnapshot().shell.undoDepth > 0 ? store.undoName() : null;
+        return name === HIS ? null : name;
+      },
       // After one that was opened by itself the same one again, and never a run: that would take the place of the saved one.
       again: () => void store.send(host.trial() ? { kind: "start", name: new URLSearchParams(location.search).get("start") ?? "" } : { kind: "newRun", difficulty: now().hard, variant: null, again: true }),
       menu: () => void store.send({ kind: "drawer", open: MENU }),
@@ -107,6 +120,8 @@ export function Game(props: ViewProps<Shape>) {
       saved: () => (store.getSnapshot().shell.save.kind === "ok" ? savedRun(store.game) : null),
       front: () => store.getSnapshot().shell.screen !== "game",
       trial: () => store.getSnapshot().shell.mode === "fixture",
+      tutorial: () => learns(store),
+      taught: () => void store.send({ kind: "title" }),
       stands: () => setStands(true),
     };
     let gone = false;
@@ -128,9 +143,12 @@ export function Game(props: ViewProps<Shape>) {
     };
   }, [store, visit]);
 
-  // Another run has begun, or something outside the page has moved this one.
+  // Another run has begun, or something outside the page has moved this one. `back`: it was taken back, and what stands now
+  // is shown without the way there. The shell says so from the build on that takes back more than a turn; until then never.
   useEffect(() => {
-    if (!front && seen.current !== null && store.obs() !== null && store.obs() !== seen.current) pageNow()?.road?.back();
+    if (front || seen.current === null || store.obs() === null || store.obs() === seen.current) return;
+    if ((snap.shell as { readonly back?: boolean }).back === true) pageNow()?.road?.shows();
+    else pageNow()?.road?.back();
   }, [store, front, snap.shell.revision, snap.shell.session, snap.obs]);
 
   const { settings } = snap.shell;

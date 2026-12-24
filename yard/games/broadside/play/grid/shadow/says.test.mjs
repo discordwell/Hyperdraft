@@ -9,7 +9,7 @@ import { shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
 import { bodies, future } from '../board/future.js'
 import { amount, boxOf, called, taken } from '../board/signs.js'
-import { box, ICONS } from '../board/icons.js'
+import { box, ICONS, word } from '../board/icons.js'
 import { answered, turnsOf } from '../board/back.js'
 const { refuses, see, start, step } = rules
 import { WORDS } from './words.mjs'
@@ -117,6 +117,8 @@ test('what hits her stern has its number at her stern, what hits her bow at her 
   assert.deepEqual(boxes(board([], { torps: [[12, 6, 2]] })).map(([place]) => place), ['bow'])
 })
 
+// "Load. A gun that has fired is loaded again" stood under nearly every box, whatever was said in it: that entry has no word to look for, and was found at the beginning of every text. (2026-12-24.)
+test('a box explains a word that stands in it, and nothing where none does', () => { assert.deepEqual([word('Nothing here.'), word('It comes to an open bay.')], [null, 'bay']) })
 // Under every sign stood "Load. A gun that has fired is loaded again": a sign without a word of its own was in the list of the words that are explained. (Seen in the box of a ram, 2026-12-24.)
 test('the box of a sign explains only a word that stands in it', () => {
   assert.doesNotMatch(box([{ id: 'hull', n: 3 }]), /class="also"/); assert.match(box([{ id: 'part' }]), /class="also"><b>Bay\./); assert.ok(ICONS.load, 'an empty gun has its line behind "?"')
