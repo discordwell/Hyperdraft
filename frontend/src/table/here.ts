@@ -90,7 +90,7 @@ export interface Play<B extends Board = Board> {
   notes: Note | null;
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
   /** Where it was last pressed down. */
-  pressedAt: MutableRefObject<{ x: number; y: number }>;
+  pressedAt: MutableRefObject<{ x: number; y: number; at?: number }>;
   /** Where the held card was when the board changed, for it to land from. `hidden`: nobody saw it there (it lay in a deck), and it comes with its back up. */
   landed: MutableRefObject<{ id: string; rect: DOMRect; hidden?: boolean } | null>;
 

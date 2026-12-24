@@ -31,3 +31,5 @@
 .t-table[data-game=mtg] .t-note { padding: 7px 14px 8px; border-radius: 0; background: repeating-linear-gradient(rgb(66 42 36 / .13) 0 1px, transparent 1px 3px), #e7d8b2; color: #96202b; font: 600 18.5px/1.15 var(--t-display); font-feature-settings: 'lnum'; box-shadow: inset 0 3px #a8323a, inset 0 -3px #a8323a, 0 5px 9px rgb(14 8 20 / .5); }
 .t-table[data-game=mtg] .t-read-terms { font-size: 16.5px; opacity: 1; color: #3a2c3f; }
 .t-table[data-game=mtg] .t-stuff .t-choice-one { font: 600 20px/1.12 var(--t-display); font-feature-settings: 'lnum'; }
+/* On a phone the ways of a card lie between the two rows, where nobody stands: at the foot they lay on your life, which one of them may cost (the critic, 2026-12-24: the two doors of the Annex). */
+@media (max-width: 700px) { .t-table[data-game=mtg] .t-choice[data-at] { top: 44dvh; bottom: auto; translate: 0 -50%; gap: 6px; } }

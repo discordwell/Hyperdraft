@@ -105,7 +105,7 @@ _add("Villager Mason", FOLK, "1w1s", 1, 3, "", "As he comes, he builds a Wall in
 
 def _panda(w: World, m: Piece, what: str, **f) -> None:
     if what == "mined" and f["seat"] == m.owner and f["lane"] == FOREST:
-        C.heal(w, m.owner, m.card.n)
+        C.heal(w, m.owner, m.card.n, by=m)
 
 
 # Makes the forest, the poorest lane, worth going to when you are hurt.
@@ -166,7 +166,7 @@ _add("Furnace", BUILDING, "2s", hp=4, keys="glows", text="Each time you or a wor
 
 
 def _harvest(w: World, m: Piece) -> None:
-    C.heal(w, m.owner, m.card.n)
+    C.heal(w, m.owner, m.card.n, by=m)
     for o in C.mobs(w, m.owner):
         C.mend(w, o, m.card.n)
 
@@ -370,7 +370,7 @@ def _burn_down(w: World, m: Piece) -> None:
 _add("Blaze", MONSTER, "1i2r", 3, 3, "ranged", "When your turn ends, it burns the first thing in the other base behind its lane for {n}, or the player if nothing stands there.",
      n=2, turn_ends=_burn_down)
 _add("Wither", MONSTER, "2i2r", 5, 5, "flies", "As it comes, the other player takes {n} for each other monster you have.", n=1,
-     come=lambda w, m: C.hurt(w, 1 - m.owner, m.card.n * (sum(o.card.kind == MONSTER for o in C.mobs(w, m.owner)) - 1), straight=True))
+     come=lambda w, m: C.hurt(w, 1 - m.owner, m.card.n * (sum(o.card.kind == MONSTER for o in C.mobs(w, m.owner)) - 1), by=m))
 _add("Hidden Creeper", MONSTER, "", 6, 1, "digs bursts", "Blows itself up as it strikes: every other enemy mob in the lane before it takes {n}.", n=2,
      token=True, struck=_burst)
 _add("Creeper Ambush", EVENT, "1s1r", text="A {Hidden Creeper} comes onto any empty square of the other base, lit or not.",
@@ -413,14 +413,14 @@ _add("Compleated Steve", MONSTER, "1w1s", 2, 3, "oil", "+1 attack for every {n} 
 # The guard nothing goes through.
 _add("Phyrexian Walker", MONSTER, "1s", 1, 4, "both stops", "Comes in light or dark. A strike at it goes no further.")
 _add("Carnophage", MONSTER, "1w", 3, 2, "", "When your turn begins, you lose {n} health.", n=1,
-     turn_begins=lambda w, m: C.hurt(w, m.owner, m.card.n, straight=True))
+     turn_begins=lambda w, m: C.hurt(w, m.owner, m.card.n, by=m))
 # Walks through a village, and only a blow in the open stops it.
 _add("Phyrexian Crusader", MONSTER, "1w1i", 2, 3, "oil scorns", "Folk cannot guard against it. The other player's events cannot be aimed at it.")
 
 
 def _sangro(w: World, m: Piece, what: str, **f) -> None:
     if what == "destroyed" and f["piece"].card.mob and f["piece"] is not m:
-        C.heal(w, m.owner, m.card.n)
+        C.heal(w, m.owner, m.card.n, by=m)
 
 
 _add("Sangromancer", MONSTER, "1i1r", 3, 3, "", "When another mob is destroyed, you heal {n}.", n=1, hears=_sangro)
@@ -440,7 +440,7 @@ _add("Putrefy", EVENT, "1i1r", text="Destroy an enemy mob or building. A Bed tak
 
 def _arena(w: World, m: Piece) -> None:
     C.gain(w, m.owner, tuple(int(not n) for n in w.seats[m.owner].mats))
-    C.hurt(w, m.owner, m.card.n, straight=True)
+    C.hurt(w, m.owner, m.card.n, by=m)
 
 
 # Blood for goods: it fills what you ran out of, so what you spend first is the question.
@@ -462,9 +462,9 @@ _add("Glistening Oil", EVENT, "1w1r", text="An enemy mob in a lane with {n} heal
 def _sheoldred(w: World, m: Piece, what: str, **f) -> None:
     if what == "drew":
         if f["seat"] == m.owner:
-            C.heal(w, m.owner, m.card.n)
+            C.heal(w, m.owner, m.card.n, by=m)
         else:
-            C.hurt(w, 1 - m.owner, m.card.n, straight=True)
+            C.hurt(w, 1 - m.owner, m.card.n, by=m)
 
 
 _add("Sheoldred, the Whispering One", MONSTER, "2i2r", 4, 5, "", "When you draw a card you heal {n}. When the other player draws one, they lose {n}.",
