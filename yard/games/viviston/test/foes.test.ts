@@ -13,7 +13,7 @@ type Seen = { readonly t: string; readonly id?: string; readonly by?: string; re
 /** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
 const SAID: Readonly<Record<string, RegExp>> = {
   graze: /burns us/i, shot: /strikes/i, mend: /mends/i, blast: /goes off/i, call: /comes/i, dark: /light goes out/i, leave: /they leave/i,
-  tidy: /passes over/i, shrug: /nothing hurts it/i, thick: /does nothing to it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i, spreads: /gets stronger/i, stiffens: /gets stronger/i, drinks: /gets stronger/i,
+  tidy: /passes over/i, shrug: /nothing hurts it/i, thick: /does nothing to it/i, tires: /tire by/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i, spreads: /gets stronger/i, stiffens: /gets stronger/i, drinks: /gets stronger/i,
 };
 const SHOTS: readonly string[] = ["wound", "block", "blank", "unknown"];
 /** What of this was the doing of the two ships of the test. */
@@ -51,6 +51,10 @@ describe("a caught ship does nothing that its own line does not say aloud", () =
     const s = two("relief");
     for (const f of s.foes) f.memo = { ...f.memo, job };
     expect(unsaid("relief", deeds(s, 5))).toEqual([]);
+  });
+  it.each(["kettle", "fireship", "ram"])("%s: a hand on it tires by more, and a Chain Stopper, that never tires, does not", (kind) => {
+    const s = end(board({ hand: ["palm:9", "coldHands:3"], foes: [kind], on: { a0: "f1", a1: "f1" }, blood: 200 }));
+    expect([s.arms.find((a) => a.id === "a0")?.grip, s.arms.find((a) => a.id === "a1")?.grip]).toEqual([9 - Number(KINDS[kind]?.n["tires"]), 3]);
   });
   it("bouncer: a hurt of less than its number does nothing, caught or not, and hands that squeeze together are one hurt", () => {
     const { hull, n } = KINDS["bouncer"]!, least = Number(n["least"]);

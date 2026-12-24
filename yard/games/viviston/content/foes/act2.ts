@@ -2,7 +2,7 @@
 
 import { type Act, type C, foe, type Hand, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { graze, GRAZES, row } from "./common.ts";
+import { graze, GRAZES, pullsHard, row } from "./common.ts";
 
 /** Can you be in two places? */
 export const boom = foe({
@@ -51,11 +51,13 @@ export const cutter = foe({
 
 /** What gets worse if you leave it? */
 export const kettle = foe({
-  act: 2, hull: 53, pull: 15, wreck: 8, parts: CARRIES.kettle, n: { first: 8.4, times: 2, tires: 2 },
-  text: "After every turn that ends with no hand on it, its blow is {times:times} as large. It pulls hard: hands on it tire by {tires} a turn.",
-  plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }],
+  act: 2, hull: 53, pull: 15, wreck: 8, parts: CARRIES.kettle, // By four: a Palm holds it for one turn, and what keeps a hand from tiring is what it asks for (asked for so, 2026-12-24).
+  n: { first: 8.4, times: 2, tires: 4 },
+  text: "After every turn that ends with no hand on it, its blow is {times:times} as large. Caught or not, hands on it tire by {tires} a turn.",
+  plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }, { t: "tires", n: n.tires, always: true }],
+  does: { tires: { text: "Hands on it tire by {n} a turn.", run: () => {} } },
   on: {
-    tire: (_c, _f, n) => n.tires,
+    tire: pullsHard,
     night: (c, f, n) => { if (c.holders(f.id).length === 0) c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times); } },
 });
 

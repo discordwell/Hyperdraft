@@ -32,3 +32,5 @@ export function takesOrFires(c: C, f: SeenFoe, prey: SeenThing | undefined): voi
  */
 export const graze = (n: number): Act => ({ t: "graze", n, always: true });
 export const GRAZES = { graze: { text: "Burns us for {n}.", run: (c: C, _f: SeenFoe, _n: never, act: Act): void => c.lose(act.n ?? 0) } } as const;
+/** Hands on it tire by more. One that never tires, by its own words or another's, does not tire here either: its card would say what is not so. */
+export const pullsHard = (_c: C, _f: SeenFoe, n: { readonly tires: number }, t: number): number => (t > 0 ? n.tires : 0);

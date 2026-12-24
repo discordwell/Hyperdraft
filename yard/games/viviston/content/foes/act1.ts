@@ -2,7 +2,7 @@
 
 import { type Act, type C, foe, type Hand, type SeenFoe, type SeenThing } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { dropsWhenCaught, row, strewn, takesOrFires } from "./common.ts";
+import { dropsWhenCaught, pullsHard, row, strewn, takesOrFires } from "./common.ts";
 
 /** Is a hand free on the turn it matters? */
 export const picket = foe({
@@ -114,7 +114,7 @@ export const fireship = foe({
   plan: (_f, _turn, roll, n) => [{ t: "blast", rib: roll(5), n: n.first, in: n.fuse - 1, always: true }],
   on: {
     weight: (_c, f, _n, w) => f.acts[0]?.n ?? w,
-    tire: (_c, _f, n) => n.tires,
+    tire: pullsHard,
     threw: (c, f, _n, t) => { if (t.id === f.id) c.hurt(f, f.hull, f.id); },
     night: (c, f, n) => { const a = f.acts[0]; if (a?.t === "blast") c.setActs(f, [{ ...a, n: (a.n ?? 0) + n.more }]); },
   },
