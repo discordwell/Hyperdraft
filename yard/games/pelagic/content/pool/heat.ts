@@ -436,4 +436,18 @@ export const HEAT: Cards = {
       ask: some("sources", 1, "any"),
     },
   }),
+
+  stargazer: follower({
+    name: "Stargazer", animal: "stargazer", rarity: "rare", step: 5, builds: ["sting", "shoal"],
+    cost: cost(3, "heat"), body: [3, 4],
+    plain: {
+      text: "When a strike nobody guards reaches Maren, all your followers that wait strike that foe.",
+      rule: ["reached if unguarded: waiters(it)"],
+    },
+    practised: {
+      text: "When a strike nobody guards reaches Maren, all your followers that wait grow 1, then strike that foe.",
+      rule: ["reached if unguarded: waiters(it,grow=1)"],
+    },
+    fact: "Buries itself until only its eyes and mouth are out. Some kinds give electric shocks.",
+  }),
 };
