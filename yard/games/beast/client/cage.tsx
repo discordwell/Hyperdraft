@@ -25,6 +25,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { foePage, signThing, thingPage } from "./wiki.tsx";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { TurnEnds } from "../../../packages/shell/src/ui/hand/TurnEnds.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import type { PlateModel, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -1570,6 +1571,15 @@ export function NextUp(props: { readonly next: NonNullable<CageView["next"]>; re
   );
 }
 
+/**
+ * Round an end's key: while the price or the door under it is as the card that is up would have it (`then`), a finger's press
+ * lays that card back, for the press would play none, and the next one ends the turn for what it says (ui/hand/TurnEnds.tsx).
+ * A mouse needs no such press: with it on the key nothing counts a card (fight.tsx `onEnd`).
+ */
+export const EndsAsSaid = ({ o, then, children }: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly children: ReactNode }) => (
+  <TurnEnds held={then !== undefined && (then.costs !== o.costs || then.does !== o.does)}>{() => children}</TurnEnds>
+);
+
 // The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
 function EndTurnDisc(props: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly free: Free | null; readonly lit: boolean; readonly waits: Awaited; readonly hp: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly disabled: boolean }) {
   const o = props.o;
@@ -1578,12 +1588,14 @@ function EndTurnDisc(props: { readonly o: EndOffer; readonly then: EndOffer | un
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <FreeCards free={props.free} />
-      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS }}>
-        <EndFace size={props.disc} lit={props.lit} />
-        <span className="display" style={LABEL}>
-          {END_TURN_WORDS}
-        </span>
-      </ActionButton>
+      <EndsAsSaid o={o} then={waits ? undefined : props.then}>
+        <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS }}>
+          <EndFace size={props.disc} lit={props.lit} />
+          <span className="display" style={LABEL}>
+            {END_TURN_WORDS}
+          </span>
+        </ActionButton>
+      </EndsAsSaid>
       <EndUnder o={o} waits={waits}>
         <DoorUnder o={o} then={props.then} held={props.held} />
         <DoorsUnder o={o} />
@@ -1601,12 +1613,14 @@ function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undef
   const icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="hold-door" control={CONTROL.holdDoor} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: "4px 2px 0", minHeight: 0, boxSizing: "border-box", ...HOLDS }}>
-        <Glyph name="hold" size={icon} />
-        <span className="display" style={{ height: LABEL_H, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", fontSize: "var(--fs-md)", flex: "none" }}>
-          {HOLD_WORDS}
-        </span>
-      </ActionButton>
+      <EndsAsSaid o={o} then={waits ? undefined : props.then}>
+        <ActionButton actionKey={props.disabled ? null : o.key} moveOn="hold-door" control={CONTROL.holdDoor} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: "4px 2px 0", minHeight: 0, boxSizing: "border-box", ...HOLDS }}>
+          <Glyph name="hold" size={icon} />
+          <span className="display" style={{ height: LABEL_H, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", fontSize: "var(--fs-md)", flex: "none" }}>
+            {HOLD_WORDS}
+          </span>
+        </ActionButton>
+      </EndsAsSaid>
       <EndUnder o={o} waits={waits}>
         <Claimed claims={endClaims(o)}>
           <CostUnder o={o} hp={props.hp} then={props.then} />

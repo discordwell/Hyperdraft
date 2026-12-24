@@ -46,7 +46,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAKES_CLICKS, TAKES_RIGHT_CLICK, TIP_HOVER_MS, TIP_OVER, TIP_SPARE, focusQuietly, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { inputKind, useInputKind } from "../../../packages/shell/src/app/input.ts";
 import type { HandKey } from "../../../packages/shell/src/ui/hand/now.ts";
-import { HAND_KEYS, takeHandKeys } from "../../../packages/shell/src/ui/hand/now.ts";
+import { HAND_KEYS, takeHandKeys, takeLayBack } from "../../../packages/shell/src/ui/hand/now.ts";
 import { keyDoes } from "../../../packages/shell/src/ui/hand/keys.ts";
 import { wornBy } from "./plate-signs.ts";
 import { CAGE_BODY } from "./shares.ts";
@@ -1929,6 +1929,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const handKeys = useRef<(e: HandKey) => boolean>(() => false);
   handKeys.current = () => false;
   useLayoutEffect(() => takeHandKeys((e) => handKeys.current(e)), []);
+  // A finger's press on an end whose words count the card that is up (cage.tsx `EndsAsSaid`).
+  useLayoutEffect(() => takeLayBack(() => (cancelDrags(), setPeek(null), send({ kind: "local", msg: { t: "drop" } }))), []);
   const inAir = useSyncExternalStore(drags.subscribe, drags.get, drags.get);
   const back = useSyncExternalStore(drags.subscribe, drags.getBack, drags.getBack);
   const drag = inAir?.carried === true ? null : inAir;
