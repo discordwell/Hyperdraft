@@ -11,6 +11,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardFace, Point, Rect } from "../../../packages/shell/src/game.ts";
+import type { DragState, HeldSize } from "../../../packages/shell/src/ui/drag.ts";
 import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
 import type { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -21,7 +22,7 @@ import type { End } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import { Shield } from "./cost.tsx";
 import { figure } from "./sum.tsx";
-import type { Numbers } from "./would.ts";
+import type { Numbers, Would } from "./would.ts";
 
 type InPlayProps = Parameters<typeof InPlay>[0];
 
@@ -55,10 +56,13 @@ export function TakesSlot(props: { readonly place: string; readonly takes: Takes
 
 /**
  * Whether a card matters more than another where it goes: it takes the last of her energy, the multiplier goes up by it, or
- * with it a landing does the place's trick, or puts somebody down, that did not before. Read off the engine's own numbers.
+ * with it a landing does the place's trick, or puts somebody down, that did not before; or it puts one down itself. Read off the engine's own numbers.
  */
-export function cardMatters(now: Numbers, then: Numbers): boolean {
+export function cardMatters(would: Would | null): boolean {
+  if (would === null) return false;
+  const { now, then } = would;
   if (then.energy === 0 && now.energy !== 0) return true;
+  if (Object.keys(now.foes).some((uid) => then.foes[uid] === undefined)) return true;
   if (typeof then.line.times === "number" && typeof now.line.times === "number" && then.line.times > now.line.times) return true;
   if (then.spot?.does === true && now.spot?.does !== true) return true;
   return Object.entries(then.ends).some(([key, end]) => {
@@ -70,16 +74,24 @@ export function cardMatters(now: Numbers, then: Numbers): boolean {
 /** Whether a landing matters more than another: it puts somebody down, or does the place's trick. */
 export const landingMatters = (end: End): boolean => end.wins || end.trick !== undefined || end.took.some(outOf);
 
-/** What a card carried comes to where it is let go, on the card itself: a sign and its number for each that changes. */
-export function CarriedSays(props: { readonly now: Numbers; readonly then: Numbers; readonly strong: boolean; readonly phone: boolean }): ReactNode {
-  const { now, then, phone } = props;
+/** How large a card for one of them is over him, of its own size: whole, it lay over all of him and over the mark at his feet. */
+const OVER_HIM = 0.56;
+export const sizeOver = (onEach: ReadonlyMap<string, Would>) => (held: DragState): HeldSize | null => (held.over !== null && held.from === ZONE.hand && onEach.has(held.over) ? { w: held.w * OVER_HIM, h: held.h * OVER_HIM } : null);
+
+/** What a card carried comes to where it is let go, on the card itself: a sign and its number for each that changes; of one that lands her line itself, what that takes of them. `large`: how much larger to write it, on a card drawn small. */
+export function CarriedSays(props: { readonly now: Numbers; readonly then: Numbers; readonly strong: boolean; readonly phone: boolean; readonly large?: number }): ReactNode {
+  const { now, then, phone, large = 1 } = props;
+  const takes = Object.entries(now.foes).reduce((sum, [uid, was]) => {
+    const is = then.foes[uid];
+    return sum + (was === UNSURE || was.hp === UNSURE || is === UNSURE || is?.hp === UNSURE ? 0 : Math.max(0, was.hp - (is?.hp ?? 0)));
+  }, 0);
   const says = [
-    ...(then.line.total === now.line.total ? [] : [{ sign: "line", n: then.line.total }] as const),
+    ...(takes > 0 ? [{ sign: "line", n: takes }] as const : then.line.total === now.line.total ? [] : [{ sign: "line", n: then.line.total }] as const),
     ...(then.block === now.block ? [] : [{ sign: "block", n: then.block }] as const),
   ];
   if (says.length === 0) return null;
   return (
-    <span className="display" data-carried-says="" style={{ position: "absolute", right: phone ? -4 : -10, top: phone ? -8 : -14, display: "flex", alignItems: "center", gap: phone ? 5 : 10, padding: phone ? "1px 5px" : "3px 10px", background: "var(--ink)", color: "var(--paper)", border: `2px solid ${props.strong ? "var(--game-spin)" : "var(--hot)"}`, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1, whiteSpace: "nowrap", zIndex: 3 }}>
+    <span className="display" data-carried-says="" style={{ position: "absolute", right: phone ? -4 : -10, top: phone ? -8 : -14, display: "flex", alignItems: "center", gap: phone ? 5 : 10, padding: phone ? "1px 5px" : "3px 10px", background: "var(--ink)", color: "var(--paper)", border: `2px solid ${props.strong ? "var(--game-spin)" : "var(--hot)"}`, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1, whiteSpace: "nowrap", zIndex: 3, ...(large === 1 ? {} : { transform: `scale(${large})`, transformOrigin: "100% 0" }) }}>
       {says.map(({ sign, n }) => {
         const text = n === UNSURE ? "?" : figure(n);
         return (
