@@ -2,6 +2,7 @@
 // on the quay between fights (shore.tsx), where the reward's page says what the fight just won did to it.
 
 import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import { KEEP_IT_LIT } from "../deals/keep-it-lit.ts";
@@ -111,13 +112,17 @@ export function LostCard({ rect, over, small = false }: { readonly rect: { reado
 /** Over the hand and between Pip's marks and the first foe's: in the middle of the hand it lay over a foe's marks. */
 export const handFullAt = ({ figures: [pip, foe], stage }: { readonly figures: readonly { readonly plate: { readonly x: number; readonly w: number } }[]; readonly stage: { readonly w: number } }): number => (pip!.plate.x + pip!.plate.w + (foe?.plate.x ?? stage.w / 2)) / 2;
 
-/** Said over a hand that can hold no more: a guest made four Fireflies, got three, and was not told (2026-12-22). */
-export function HandFull({ hand, x, y, small = false }: { readonly hand: number; readonly x: number; readonly y: number; readonly small?: boolean }) {
+/** Said over a hand that can hold no more: a guest made four Fireflies, got three, and was not told (2026-12-22). It starts up at each card there was no room for (`crowded`, of the step shown). */
+export function HandFull({ hand, crowded, x, y, pace, small = false }: { readonly hand: number; readonly crowded: number; readonly x: number; readonly y: number; readonly pace: number; readonly small?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (crowded > 0 && pace > 0) ref.current?.animate?.([{ scale: 1, boxShadow: "0 0 0 0 var(--focus)" }, { scale: 1.7, boxShadow: "0 0 0 3px var(--focus)", offset: 0.25, easing: "ease-out" }, { scale: 1.6, boxShadow: "0 0 0 3px var(--focus)", offset: 0.6 }, { scale: 1, boxShadow: "0 0 0 0 var(--focus)" }], { duration: 900 * pace, easing: "ease-out" });
+  }, [crowded]);
   const cap = game.content.economy.handCap;
   const tip = useTip({ title: "Your hand is full", line: `It holds ${cap} cards. No more are drawn or made.` });
   if (hand < cap) return null;
   return (
-    <div {...tip} data-region="hand-full" className="display" style={{ position: "absolute", left: x, top: y, transform: "translate(-50%, -100%)", padding: small ? "1px 9px" : "2px 14px", borderRadius: 999, background: "var(--ink)", color: "var(--focus)", fontSize: small ? 12 : 17, lineHeight: 1.3, whiteSpace: "nowrap" }}>
+    <div {...tip} ref={ref} data-region="hand-full" data-crowded={crowded > 0 ? crowded : undefined} className="display" style={{ position: "absolute", left: x, top: y, transform: "translate(-50%, -100%)", padding: small ? "1px 9px" : "2px 14px", borderRadius: 999, background: "var(--ink)", color: "var(--focus)", fontSize: small ? 12 : 17, lineHeight: 1.3, whiteSpace: "nowrap" }}>
       <Glyph name="deck" size={small ? 14 : 20} /> {cap}/{cap}
     </div>
   );
