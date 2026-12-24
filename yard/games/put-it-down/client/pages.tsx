@@ -347,9 +347,23 @@ export function PickPage(props: Props) {
         {...(phone ? {} : { list: { sizes: LISTED, tabLeast: 0, tab: () => null } })}
         draw={({ face }, at) => <Copies n={at.n ?? 1}><Key face={at.large && better.has(`${face.id}+${face.tier ?? 0}`) ? { ...faceOf(face.id!, face.tier! + 1, face.uid), was: face } : face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} tips sight={phone && !at.large ? at.w : undefined} /></Copies>}
       />
+      <Stays why={page.why} left={page.left} />
       <Flights {...props} />
     </>
   );
+}
+/** How far down the list of one's keys was, and when: whoever tunes a second key goes on there, and not from the top again (a stranger on a phone, twice, 12-24). */
+const list = { why: "", top: 0, at: 0 };
+function Stays({ why, left }: { readonly why: string; readonly left: number }) {
+  useLayoutEffect(() => {
+    const el = document.querySelector('[data-region="take-out-deck"]');
+    if (el === null) return;
+    if (list.why === why && Date.now() - list.at < 60_000) el.scrollTop = list.top;
+    const on = (): void => void Object.assign(list, { why, top: el.scrollTop, at: Date.now() });
+    el.addEventListener("scroll", on, { passive: true });
+    return () => el.removeEventListener("scroll", on);
+  }, [why, left]);
+  return null;
 }
 
 type Uses = At<"event">["choices"][number]["pays"];

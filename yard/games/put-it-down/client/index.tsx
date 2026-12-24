@@ -64,6 +64,7 @@ export default defineGame<Shape>({
     terms,
     kinds: KINDS,
     hard: "Everybody wants it more.",
+    starts: { hard: "Everybody wants it more.", tutorial: "Two minutes, with your own hands." },
   },
   engine,
   fillsWindow: true,

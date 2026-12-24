@@ -46,9 +46,9 @@ const RAISED = { w: 226, h: 304 } as const;
 /** The room at the ends of the hand's row: the piles at its left, UNDO with END TURN at its right. A full hand comes out of the middle and up to the piles. */
 const PILES = 120, SIDE = 284;
 /** With what fills the lift or the cage on it END TURN is wider, and UNDO beside it lay under the seventh key (a stranger, 12-24). */
-const LIFT_SIDE = 312;
-const rowAt = (n: number, w: number, side: number): { readonly x: number; readonly w: number } => {
-  const x = Math.max(PILES, Math.min(side, w - side - n * (HAND.w + HAND.gap)));
+const LIFT = { piles: 100, side: 304 } as const;
+const rowAt = (n: number, w: number, { piles, side }: { readonly piles: number; readonly side: number }): { readonly x: number; readonly w: number } => {
+  const x = Math.max(piles, Math.min(side, w - side - n * (HAND.w + HAND.gap)));
   return { x, w: w - side - x };
 };
 /** The widest a covered key is in a phone's hand. */
@@ -231,7 +231,7 @@ export function FightPage(props: Props) {
   // The lesson's words lie on the piano's front (skin.tsx), and its one key beside them.
   // While they are dealt they lie as all of them will.
   const many = Math.max(cards.length, m.view?.deals ?? 0);
-  const row = on === null ? rowAt(many, w, f.lift === null && f.cage === undefined ? SIDE : LIFT_SIDE) : f.lesson ? { x: on.end.x - 100, w: 92 } : { x: on.row.x, w: on.row.w };
+  const row = on === null ? rowAt(many, w, f.lift === null && f.cage === undefined ? { piles: PILES, side: SIDE } : LIFT) : f.lesson ? { x: on.end.x - 100, w: 92 } : { x: on.row.x, w: on.row.w };
   /** A push held over somebody who can't be pushed says why he can't. */
   const pushes = cards.find((c) => c.uid === asking && c.aims === true), blocked = (name: string): boolean => pushes !== undefined && !pushes.ways.some((x) => x.at === name);
   const places = [...placesOf(f, board).map((p) => (blocked(p.name) ? { ...p, shut: f.who.some((x) => p.name === `who-${x.uid}` && x.place < 0) ? "Not on the piano" : "A crate is in the way" } : p)), ...(plays.some((x) => x.at.startsWith("end-")) ? endsOf(f, board, on !== null) : [])].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
