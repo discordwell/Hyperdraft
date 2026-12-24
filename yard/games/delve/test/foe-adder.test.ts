@@ -2,7 +2,7 @@
 // each piece left. Each turn is played as it was shown (`asShown`).
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
+import type { EnemyId, GameState } from "../../../packages/core/src/index.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { BITE } from "../content/act1/foes.ts";
@@ -40,7 +40,7 @@ describe("The Adder", () => {
       expect([...pieces].sort((a, b) => a - b)).toEqual(pieces);
     }
     const f = foeFight([{ key: "adder" }], [null, null, null, null, null], { meadow: true });
-    expect(after(f, f.s).pieces).toEqual(cut(80, 5));
+    expect(after(f, f.s).pieces).toEqual(cut(game.content.enemies["delve_adder" as EnemyId]!.hp, 5));
   });
 
   it("is struck by each card in the piece over its own block, and bites once for each piece left, as shown before the press", () => {
