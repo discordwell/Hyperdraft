@@ -5,23 +5,26 @@
 // him there is done to that one already. Only hers lies to his hand: he is in it at once, and she meets it whole, for one
 // blow of his at least.
 // Card for card (`follows`): in hers from the start, and what she plays decides what Loy does.
+// Her squire (`offers`, `dressed`): Loy takes Shell off her for energy, by a card put into her hand, and has all of it on from turn five.
 
-import type { Content, EncSim, FallenFoe, FlagId, FoeTrait, StatusKey } from "../../../../packages/core/src/index.ts";
-import { changeStacks, defOf, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, setFlag } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, Content, EncSim, FallenFoe, FlagId, FoeTrait, StatusKey } from "../../../../packages/core/src/index.ts";
+import { changeEnergy, changeStacks, defOf, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, pushEffect, setFlag, toExhausted, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { LEFT, LOY as SAYS, brokeFlag } from "../../content/story.ts";
 import { TUNING, atCast } from "../moult.ts";
 import { hasStruck } from "./king.ts";
 import type { At, Beasts, Blow, Coming, DeedOf, Table } from "./own.ts";
-import { becomes, breaksBy, comesNext, isRest, might, notBelow, pick, plates, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
+import { PLAYER, SELF, becomes, breaksBy, comesNext, counted, isRest, later, might, notBelow, pick, plates, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
 
 /** The first of the shells and the last. Those between them are of the bosses she broke (`shellsOf`). */
 export const SHELLS = { king: "loy_king", hers: "loy_her" } as const;
 const bossesOf = (content: Content, act: 1 | 2): readonly string[] => Object.values(content.cases).filter((c) => c.act === act && c.tier === "boss").map((c) => c.enemies[0]!.enemy as string);
 /** The shells of an act's bosses that he has: a boss `x` whose shell he can wear is a beast `loy_x` too (content/foes/act3.ts). */
 export const shellsOf = (content: Content, act: 1 | 2): readonly string[] => bossesOf(content, act).map((id) => `loy_${id}`).filter((id) => id in content.enemies);
-export const OPEN = "loy_open", CAST = "loy_cast", MAN = "loy", YOU = "loy_you";
+export const OPEN = "loy_open", CAST = "loy_cast", MAN = "loy", YOU = "loy_you", SQUIRE = "loy_squire", DRESSED = "loy_dressed";
+/** The card by which she hands Loy her Shell. */
+export const OFFER = "offer";
 /** The ways the last fight goes, by their cases: a run draws one of them (content/index.ts). */
-export const LOYS = ["a3_loy", "a3_loy_you"] as const;
+export const LOYS = ["a3_loy", "a3_loy_you", "a3_loy_squire"] as const;
 /** Loy, in whatever, or with nothing on. */
 export const isLoy = (foe: string): boolean => foe === MAN || foe.startsWith("loy_");
 
@@ -33,8 +36,14 @@ export type LoyRule =
   | { readonly is: "mended" }
   /** A hit of his that misses is struck again, once (moult.ts `missesOf`). */
   | { readonly is: "again" }
-  /** Loy's move hits once more for each attack of hers this turn, and puts Shell on for each other card (`dons`). Loy's health goes by thirds, one a turn. */
+  /** Loy's move hits once more for each attack of hers this turn, and puts Shell on for each other card (`dons`). */
   | { readonly is: "follows" }
+  /** Loy puts a card into her hand each turn, by which she hands over Shell for energy, so many times a turn; on turn `on` Loy has it all on (`dressed`). */
+  | { readonly is: "offers"; readonly times: number; readonly on: number }
+  /** What she handed over comes on top of this move. */
+  | { readonly is: "dressed"; readonly all: string }
+  /** One long health, that goes by thirds, one a turn, and out of which there comes only the man. */
+  | { readonly is: "steps" }
   | { readonly is: "sits" };
 
 const maxOf = (a: At, id: string): number => enemyMaxHp(a.es.game, a.es.run, enemyDef(a.es.game.content, id as never));
@@ -50,6 +59,20 @@ function brokenIn(a: At, act: 1 | 2): readonly string[] {
 
 /** Where her hits of one turn stop, for one long health: at the next of its thirds, or nowhere in the last. */
 const stepBelow = (a: At): number => [2, 1].map((k) => Math.ceil((a.e.maxHp * k) / 3)).find((n) => n < a.e.hp) ?? 0;
+/** What a Shell handed over costs her in health on turn five, for the players that measure the game. */
+const HANDED = 0.5;
+const theOffer = (a: At): CardUid | undefined => (Object.values(a.es.run.deck).find((c) => (c.card as string) === OFFER))?.uid;
+/** Loy puts the card into her hand, wherever it has got to since. */
+function offered(a: At): void {
+  const { hand, exhausted } = a.es.enc.piles, uid = theOffer(a);
+  if (uid === undefined || exhausted.includes(uid)) pushEffect(a.es, [{ op: "addCard", card: OFFER as CardId, upgraded: false, temporary: true }], SELF, null);
+  else if (!hand.some((h) => h.uid === uid)) toHandOrDiscard(a.es, uid);
+}
+/** And takes it back for good. */
+function withdrawn(a: At): void {
+  const uid = theOffer(a);
+  if (uid !== undefined && !a.es.enc.piles.exhausted.includes(uid)) toExhausted(a.es, uid);
+}
 /** The last shell of any of the ways is broken: there is only the man, on the floor, and she spares him or does not (`sits`). */
 function undone(a: At, fallen: FallenFoe): void {
   a.s.broke = { foe: a.e.uid };
@@ -256,10 +279,47 @@ export const LOY: Table<LoyRule> = {
       if (defOf(a.es.game, a.es.run, card).type === "attack") a.mine.n += 1;
       else a.mine.more += 1;
     },
-    turn: (a) => void Object.assign(a.mine, { n: 0, more: 0, stop: stepBelow(a) }),
+    turn: (a) => void Object.assign(a.mine, { n: 0, more: 0 }),
+    moulted: (a) => void (a.e.block > 0 && climbsOut(a, climbGives(a))),
+  },
+  // n: the Shell she has handed over; more: how often this turn.
+  offers: {
+    words: {
+      name: "Your squire",
+      says: () => "Loy offers you energy for your Shell. Whatever you hand over Loy wears, and on turn five hits you with all of it.",
+      more: (r) => `The card comes back to your hand when you play it, ${counted(r.times, "time")} a turn at most. On turn five Loy puts on all you handed over, and takes no more of it.`,
+    },
+    turn(a, r) {
+      a.mine.more = 0;
+      if (a.es.enc.turn < r.on) return offered(a);
+      withdrawn(a);
+      becomes(a.es, a.e, DRESSED, a.e.hp, null, a.e.maxHp);
+      say(a, "pullsOn", a.mine.n, a.mine.n > 0 ? "Loy puts on all you handed over." : null);
+      plates(a.es, a.e, a.mine.n, "offers");
+    },
+    given(a, r, n) {
+      if (a.mine.more >= r.times || a.es.enc.player.block < n) return;
+      a.s.dropped += loseBlock(a.es, PLAYER, n);
+      a.mine.n += n;
+      a.mine.more += 1;
+      changeEnergy(a.es, 1);
+      if (a.mine.more < r.times) a.es.enc.turnState.comesBack = "hand";
+    },
+    marks(a, r) {
+      const { name, each } = a.opens(DRESSED, undefined, a.mine), turns = r.on - a.es.enc.turn;
+      return [
+        { id: "handed", name: "Handed over", n: a.mine.n, says: a.mine.n === 0 ? "Nothing yet." : `Loy has ${a.mine.n} of your Shell.` },
+        ...(turns <= 1 ? [comesNext(name, each)] : [later(name, turns, each[0]!.n)]),
+      ];
+    },
+    worth: (a) => -a.mine.n * HANDED,
+  },
+  dressed: { words: null, size: (a, r, move, n) => (move === r.all ? n + a.mine.n : n) },
+  steps: {
+    words: null,
+    turn: (a) => void (a.mine.stop = stepBelow(a)),
     floor: (a) => a.mine.stop || null,
     marks: (a) => (a.mine.stop ? [{ id: "keeps", name: "Not below", n: a.mine.stop, says: `No hit takes Loy below ${a.mine.stop} this turn.` }] : []),
-    moulted: (a) => void (a.e.block > 0 && climbsOut(a, climbGives(a))),
     gone: (a, _r, was) => void (was.was.hp <= 0 && undone(a, was)),
   },
   // n: the turn he sat down in; done: what happens now is not her doing, and does nothing to him.

@@ -144,6 +144,10 @@ const DEEP = 7;
 export const fights1: CaseDef[] = [
   fight(1, "a1_watchman", "Lousy Watchman", "normal", "watchman"),
   fight(1, "a1_trapjaw", "Trap-jaw", "normal", "trapjaw"),
+  // The second stop on Hard, as often as those two. What gets past her Shell; what is dug in where one falls; and one who waits for her to moult beside one who runs when she does.
+  fight(1, "a1_bitten", "Snail-hunter and Ked", "normal", "snail_hunter@squeaks", "ked"),
+  fight(1, "a1_diggers", "Sexton and Ked", "normal", "sexton", "ked"),
+  fight(1, "a1_seam", "Squire and Pismires", "normal", "pismire", "pismire", "squire@watches"),
   // The Corpse-carrier wears their dead on its back.
   late(or(fight(1, "a1_heap", "Bombardier and Corpse-carrier", "normal", "bombardier@refills", "corpse_carrier"), "bombardier", "corpse_carrier@sticks"), DEEP, { comes: ["pismire", "pismire", "pismire"] }),
   // One big moult does for the pair. These two come for her while she is Soft from it.
