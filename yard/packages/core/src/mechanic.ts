@@ -2071,7 +2071,7 @@ export function runFoeAgain(es: EncSim, foe: EnemyUid): boolean {
   let again = false;
   for (const m of foeRulers(es)) {
     const rule = m.foes?.again;
-    if (rule !== undefined) again = askFoe(es, m, "again", rule, foe) || again;
+    if (rule !== undefined && askFoe(es, m, "again", rule, foe)) again = true;
   }
   return again;
 }

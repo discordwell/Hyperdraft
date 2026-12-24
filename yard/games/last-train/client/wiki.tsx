@@ -29,8 +29,11 @@ import { HAPPENINGS } from "../wiki/road.ts";
 import { terms } from "../wiki/terms.ts";
 import type { SignName } from "./foe-signs.ts";
 import { SIGN_SAYS, moveSigns } from "./foe-signs.ts";
-import { pressed } from "./phone/rect.tsx";
-import type { FoePlace, Model, TrainLayout, Trouble } from "./shape.tsx";
+import { TAP, pressed } from "./phone/rect.tsx";
+import { riderPage } from "../wiki/pages.ts";
+import type { Riding } from "./road.tsx";
+import { aspectDrawn } from "./staged.tsx";
+import type { Aboard, FoePlace, Model, TrainLayout, Trouble } from "./shape.tsx";
 import { faceOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand, viewAt } from "./table.tsx";
@@ -249,20 +252,44 @@ function FigureSaid(props: { readonly figure: string; readonly rect: Rect; reado
   return <span {...tip} data-figure-said={props.figure} style={at(props.rect)} />;
 }
 
+/** What a rider aboard says of herself, wherever she is drawn: her name, and what she does for the train. */
+export const riderTip = ({ key, name, text }: Aboard): readonly [TipWords, { readonly page: string }] => [{ title: name, line: text }, { page: `u:${riderPage(key)}` }];
+
 /**
- * What stands on the stage, each saying what it is when pointed at: the locomotive, the caboose and each foe (as its
- * plate says it). Drawn under every plate, chip and count, and only while no card is picked up, whose places those are.
+ * The place of each rider on the page: her figure, and on a phone a finger's size up from her feet, so that what she
+ * stands on keeps its own, and no wider than the room between two of them.
+ */
+function riderRects(riding: readonly Riding[], phone: boolean): readonly Rect[] {
+  return riding.map((r) => {
+    const own = r.height * aspectDrawn(r.key);
+    const apart = Math.min(...riding.filter((x) => x !== r && x.on === r.on).map((x) => Math.abs(x.feet.x - r.feet.x)));
+    const w = phone ? Math.max(own, Math.min(TAP, apart)) : own;
+    const h = phone ? Math.max(TAP, r.height) : r.height;
+    return { x: r.feet.x - w / 2, y: r.feet.y - h, w, h };
+  });
+}
+
+/**
+ * What stands on the stage, each saying what it is when pointed at: the locomotive, the caboose, the riders on them and
+ * each foe (as its plate says it). Drawn under every plate, chip and count, and only while no card is picked up, whose places those are.
  * `aimed`: the foe the sight is on while a press on another moves it there. Regression (a player's run on Hard,
  * 2026-12-23): a press on it, to be sure of the sight, opened its wiki page over the lever, which took the next pull.
+ * Regression (a player's look, 2026-12-24): in a fight the riders on the caboose said nothing, and only the map's bar did.
  */
-export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly plateOf: (e: EnemyView, place: FoePlace) => PlateModel; readonly aimed: number | null; readonly short: boolean }) {
-  const { l } = props;
+export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly plateOf: (e: EnemyView, place: FoePlace) => PlateModel; readonly aimed: number | null; readonly short: boolean; readonly riding: readonly Riding[]; readonly aboard: readonly Aboard[] }) {
+  const { l, riding } = props;
   const phone = useForm() === "phone";
   const box = (r: Rect): Rect => (phone ? pressed(r) : r);
   return (
     <>
       <FigureSaid figure="engine" rect={box(l.engine.box)} words={saysOf("locomotive")} page="t:locomotive" />
       <FigureSaid figure="caboose" rect={box(l.caboose.box)} words={props.short ? cabooseShort() : saysOf("caboose")} page="t:caboose" />
+      {riderRects(riding, phone).map((rect, i) => {
+        const who = props.aboard.find((a) => a.key === riding[i]!.key);
+        if (who === undefined) return null;
+        const [words, { page }] = riderTip(who);
+        return <FigureSaid key={who.key} figure={`rider:${who.key}`} rect={rect} words={words} page={page} />;
+      })}
       {l.foes.map((f) => {
         const e = props.foe(f.uid);
         return e === undefined ? null : <FigureSaid key={f.uid} figure={f.id} rect={box(f.box)} words={{ title: e.name, line: props.plateOf(e, f.place).tip ?? "" }} page={foePage(String(e.enemy))} acts={props.aimed === f.uid} />;
