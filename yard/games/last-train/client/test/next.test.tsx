@@ -142,7 +142,7 @@ describe("the pictures that come next", () => {
     expect(toCome(), "the page is held back for these").toEqual(shown);
     expect(awaited().slice(0, 2)).toEqual(shown);
     expect(file(awaited(), "land/1-sheet")).toBeLessThan(file(awaited(), "stride-heeler"));
-    expect(awaited()).toHaveLength(2 + 9 + 1);
+    expect(file(awaited(), "stride-heeler"), "and no blow, no carriage").toBe(awaited().length - 1);
     // The land is asked for as soon as the line has room, and no more at once than the shell fetches ahead.
     expect(asked.map((i) => i.src)).toEqual(awaited().slice(0, 3));
     for (const img of asked) img.onload!();

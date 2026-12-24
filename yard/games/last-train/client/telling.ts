@@ -1,6 +1,7 @@
 // The opening's pictures until they are here: whether they are what the player meets next, so that they are fetched
-// first behind the title (next.ts), and before anything else while the opening stands (`fetchNow`, as a fight's are); and a small copy of
-// each, which is in the page's own script, for a page turned before its painting has come (opening.tsx).
+// first behind the title (next.ts), and before anything else while the opening stands (`fetchNow`, which a fight has its
+// first seconds by as well); and a small copy of each, which is in the page's own script, for a page turned before its
+// painting has come (opening.tsx).
 
 import { sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { askFor, hasCome, hasLanded } from "../../../packages/shell/src/art/coming.ts";
