@@ -1388,7 +1388,7 @@ test("the number of a hand on a ship stands at its wrist as it is drawn now, how
     const stage = up(w, h, phone, false), seam = stage as unknown as { pos: Map<string, { x: number; y: number }> }; await lies(stage, board({ hand: ["palm:17", "palm:23"], foes: [{ kind: "usualChannels", hull: 50, acts: [] }], on: { a0: "f1", a1: "f1" }, turn: 2 })); let now = 9000; frame?.(now);
     for (const down of [0.12, -0.12]) for (const [id, n] of [["a0", "17"], ["a1", "23"]] as const) {
       const from = reached.find((q) => q.id === id)!.palm.y; seam.pos.get(id)!.y += down * h; frame?.((now += 16)); const at = heel(id)!, q = written.find((x) => x.s === n)!;
-      expect(Math.abs(reached.find((x) => x.id === id)!.palm.y - from), "it has gone far").toBeGreaterThan(0.06 * h); expect(Math.hypot(q.x + q.w / 2 - at.x, q.y + q.h / 2 - at.y), `${w}: ${id}`).toBeLessThan(0.02 * h);
+      expect(Math.abs(reached.find((x) => x.id === id)!.palm.y - from), "it has gone far").toBeGreaterThan(0.06 * h); const /* at the wrist, or between it and the palm where another number is */ p = reached.find((x) => x.id === id)!.palm; expect(Math.min(...[0, 0.5, 1].map((far) => Math.hypot(q.x + q.w / 2 - at.x - far * (p.x - at.x), q.y + q.h / 2 - at.y - far * (p.y - at.y)))), `${w}: ${id}`).toBeLessThan(0.02 * h);
       for (let i = 0; i < 60; i++) frame?.((now += 16));
     }
     stage.dispose();
