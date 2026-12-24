@@ -121,7 +121,7 @@
     --u: min(100vw / 4.58, (100dvh - var(--t-strip)) / 9.3); --wide: calc(7.516 * var(--u)); --high: calc(11.274 * var(--u)); --top: calc(var(--t-strip) + (100dvh - var(--t-strip) - var(--high)) * .402); --down: calc(1.2 * var(--u));
     --land: calc(var(--top) + var(--down)); --one: calc(.98 * var(--u)); --side: 10px; --edge: max(8px, env(safe-area-inset-bottom)); --row: 60.4%; --step: 2.55%;
   }
-  .mc-door-land::after { content: ''; position: absolute; left: 0; right: 0; top: calc(100% - 2px); height: calc(2 * var(--u)); background: #000; } /* there the hand lies in the match */
+  .mc-door-land::after { content: ''; position: absolute; left: 0; right: 0; top: 70.5%; height: 100dvh; background: linear-gradient(transparent, #1d1838 56px); } /* there the hand lies in the match (`.mc-foot`) */
   .mc-door-name { top: 50px; }
   [data-game=minecraft] .t-door-nav { top: 6px; gap: 8px; }
   [data-game=minecraft] .t-door .t-door-nav a { min-height: 34px; padding-inline: 8px; font-size: 12.5px; }
