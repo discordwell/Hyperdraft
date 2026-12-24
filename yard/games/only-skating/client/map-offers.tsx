@@ -12,9 +12,12 @@ import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { CardBarred } from "./barred.tsx";
 import { LISTED, ListFace } from "./card-list.tsx";
 import { faceTitle } from "./card-plus.tsx";
+import { lineFor, oneLine } from "./stickers.ts";
 
 /** From the page's edge to the cards, and from them to the map, whose sheet has a margin of its own. */
 const PAD = 14, GAP = 10;
+/** What of a card shows under the strip with its name, where that is its foot: its edge. */
+const EDGE = 3;
 /** No zone a page offers cards in: they are the page's, seen here once more. */
 const ZONE = "beside-map";
 
@@ -35,7 +38,9 @@ function Offer(props: { readonly face: CardFace; readonly size: Size; readonly w
     <span {...tip} role="img" aria-label={name} style={{ display: "block", width: size.w }}>
       {whole !== null ? <ListFace face={face} zone={ZONE} at={whole} /> : (
         <CardBarred face={face} w={size.w} small>
-          <Card face={{ ...face, text: "" }} w={size.w} h={size.h} zone={ZONE} kindWord={false} tips={false} />
+          <span {...oneLine({ ...lineFor(size.w, 0), words: EDGE }, { display: "flow-root" })}>
+            <Card face={{ ...face, text: "" }} w={size.w} h={size.h} zone={ZONE} kindWord={false} tips={false} />
+          </span>
         </CardBarred>
       )}
     </span>
