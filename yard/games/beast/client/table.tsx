@@ -1863,7 +1863,9 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
     case "mech":
       // A4 r3 (LN715): a spider entity's Derealizing says so, with its own glyph.
       if (p.ev === "fade") return [{ glyph: "fade", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
-      if (p.ev === "winds" || p.ev === "windsLong") return [{ glyph: "winds", n: p.n, times: 1, later: true, tip: said(p.text.replace(/\.$/, "")) }];
+      // One that strikes a turn later still (`windsLong`) has no fist over it yet, and its hover says when (`strikesLater`):
+      // the dashed fist is a hit next turn, and both guards of a room wore it (as asked, 2026-12-24).
+      if (p.ev === "winds") return [{ glyph: "winds", n: p.n, times: 1, later: true, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "burn") return [{ glyph: "burst", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "swing") return [{ glyph: "swing", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "open") return waiting.length === 0 ? [] : [{ glyph: "call", n: null, times: 1, tip: said(`${waiting[0]!} comes in, unless ${numberWord(p.n)} things are out already`) }];
@@ -1986,6 +1988,12 @@ const HOVER = { w: 286, px: 14 } as const;
 /** Whether a thing's words stand in its hover's lines. */
 export const hoverHolds = (words: string): boolean => wrap(words, HOVER.px, HOVER.w).lines <= HOVER_LINES - 2;
 
+/** When a thing strikes that shows no fist yet, for its hover: one that winds up for two turns (as asked, 2026-12-24). Null for any other. */
+function strikesLater(name: string, next: IntentView | null): string | null {
+  const p = next === null || next.hesitate ? undefined : next.parts.find((x) => x.part === "mech" && x.ev === "windsLong");
+  return p?.part === "mech" ? asWho(name, `It hits you for ${p.n} the turn after next.`) : null;
+}
+
 /**
  * What a thing's hover says of it, in the lines it has (`HOVER_LINES`): what its kind does (`stands`, fight.tsx
  * `figureLine`, which opens with what it asks of him), then its moves in order, or where they don't fit the next three;
@@ -2007,7 +2015,8 @@ export function hoverSays(t: { readonly enemy: string; readonly stands: string; 
   const order = ahead !== null && now !== undefined && moves?.includes(now) !== true ? ahead : moves;
   const rule = first === undefined ? null : `${first.name}: ${/[.!?]["”]?$/.test(first.says) ? first.says : `${first.says}.`}`;
   const short = first === undefined ? null : `${first.name}: ${firstSentence(first.says)}`;
-  const ways = [[rule, order], [rule, ahead], [short, ahead], [short, null]].map(([r, m]) => whole([t.also ?? null, r ?? null, t.stands, m ?? null]));
+  const strikes = t.caught === true ? null : strikesLater(def.name, next);
+  const ways = [[rule, order], [rule, ahead], [short, ahead], [short, null]].map(([r, m]) => whole([t.also ?? null, strikes, r ?? null, t.stands, m ?? null]));
   return ways.find(hoverHolds) ?? ways.at(-1)!;
 }
 

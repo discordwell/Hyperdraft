@@ -313,7 +313,7 @@ describe("the signs the answers name, as the pages draw them", () => {
   });
 
   it("winds-up: the hollow fist has beside it what the thing then hits for on the next turn", () => {
-    const s = roomWith("guards", FIVE("put_up_bars"));
+    const s = roomWith("showers", FIVE("put_up_bars"));
     const r = step(game, s, legalActions(game, s).find((l) => l.key === ("endTurn:press" as CoreKey))!.action, { events: false });
     if (!r.ok) throw new Error("the turn did not end");
     const next = drawnOn(r.state);
