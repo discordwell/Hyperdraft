@@ -17,7 +17,7 @@ const seat = ({ mid: [x, y], unit }: Pick<Lay, 'mid' | 'unit'>): readonly [numbe
 const DESK = { mid: [1112, 206], unit: 1 } as const, PHONE = { mid: [584, 96], unit: 0.44 } as const;
 export const sunk: Call = {
   pictures: () => [LIST.picture, FRAME.picture, 'splinters', ...PAID.at.map(([, , n]) => `box-${n}`)],
-  desk: { ...DESK, her: lies, words: 500, answers: { claim: { at: [96, 230, 420], thing: seat(DESK) }, drift: { at: [96, 372, 420] } } },
+  desk: { ...DESK, her: lies, words: 500, answers: { claim: { at: [96, 230, 420], thing: seat(DESK) }, drift: { at: [96, 372, 350] } } },
   phone: { ...PHONE, words: 330, answers: { claim: { at: [16, 110, 214], thing: seat(PHONE) }, drift: { at: [16, 180, 214] } } },
   at({ mid, unit, now, of, rack }, t, moved) {
     const q = comes(0, AT.there, t), k = LIST.k * unit, on = placed({ x: mid.x, y: mid.y - 90 * (1 - q) * unit }, 0, k, [LIST.w / 2, LIST.h / 2]), [hx, hy, hw, hh] = LIST.hole, wide = FRAME.wide * k, high = (wide * FRAME.cut[3]) / FRAME.cut[2];

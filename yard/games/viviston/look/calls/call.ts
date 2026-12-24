@@ -97,3 +97,11 @@ export function hairline(g: G, line: readonly P[], colour: string, lit: number):
 let sheet: HTMLCanvasElement | null = null;
 /** An empty sheet to lay a picture down on first. */
 export function scrap(w: number, h: number): readonly [HTMLCanvasElement, G] { sheet ??= document.createElement('canvas'); if (sheet.width < w || sheet.height < h) { sheet.width = Math.max(w, sheet.width); sheet.height = Math.max(h, sheet.height); } const g = sheet.getContext('2d') as G; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, sheet.width, sheet.height); return [sheet, g]; }
+const dyes = new WeakMap<object, Map<string, HTMLCanvasElement>>();
+/** A picture in another light, made once and kept: filtered anew in every frame, one large picture took as long as all the rest of its page. One that is still coming in is as it is. */
+export function dyed(im: ReturnType<Art>, filter: string): ReturnType<Art> {
+  if (!('naturalWidth' in im)) return im; let all = dyes.get(im); if (all === undefined) dyes.set(im, (all = new Map())); const had = all.get(filter); if (had !== undefined) return had;
+  const c = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }), g = c.getContext('2d') as G; g.filter = filter; g.drawImage(im, 0, 0); all.set(filter, c); return c;
+}
+/** So bright is what is drawn next: only as long as that is another than its own. */
+export const shines = (g: G, much: number): void => { g.filter = Math.abs(much - 1) < 0.015 ? 'none' : `brightness(${much.toFixed(2)})`; };
