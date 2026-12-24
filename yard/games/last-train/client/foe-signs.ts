@@ -114,7 +114,7 @@ const MOONS: readonly { readonly glyph: MoonGlyph; readonly title: string }[] = 
 ];
 
 /** The badge of each thing a foe has of its own, on its plate for as long as it stands: its sign and its name. Its rule is the row's (foe-words/rows.ts `FoeTraitRow`). */
-export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "quick" | "mends" | "mad" | "cows" | "arrive" | "then" | "house" | "hook" | "bursts" | "flee" | "beside" | MoonGlyph; readonly title: string }>> = {
+export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "quick" | "parting" | "mends" | "mad" | "cows" | "arrive" | "then" | "house" | "hook" | "bursts" | "flee" | "beside" | MoonGlyph; readonly title: string }>> = {
   inWay: { glyph: "in-the-way", title: "In the way" },
   smoke: { glyph: "unread", title: "In the smoke" },
   air: { glyph: "air", title: "In the air" },
@@ -122,6 +122,7 @@ export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-wa
   flees: { glyph: "flee", title: "Won't fight alone" },
   twice: { glyph: "twice", title: "Two moves a turn" },
   quick: { glyph: "quick", title: "Moves before a Highball" },
+  parting: { glyph: "parting", title: "Moves before it falls" },
   mends: { glyph: "mends", title: "Mends its models" },
   mad: { glyph: "mad", title: "Goes mad" },
   herd: { glyph: "cows", title: "Don't hurt them" },

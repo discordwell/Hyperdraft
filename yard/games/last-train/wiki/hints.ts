@@ -205,7 +205,7 @@ export const hints = {
     hound: "Each bites harder for every hound still standing. Put everything into one, before their hard bite on turn 2 if you can, and all the others bite less.",
     night_rider: "Hit the two riders and leave the herd alone, so play no cards that hit every foe. The riders sing on turn 2 and both hit hard on turn 3: Highball that turn, and Block.",
     night_herd: `Leave the cows alone, and play no cards that hit every foe. If they fall you are trampled for ${HERD.stampede}, and if you spare them ${HERD.spared} join you for the rest of the run.`,
-    vulture: `The cards you play do them only half damage, so couple your hitters and let the train shoot. Each in turn carries off the carriage that gave you the most Block. Let it have a ${c("brace")}, and Block the turn after, when that bird hits hardest.`,
+    vulture: `The cards you play do them only half damage, so couple your hitters and let the train shoot. On Hard each moves before it falls, so fell the one whose move costs you least. Each in turn carries off the carriage that gave you the most Block. Let it have a ${c("brace")}, and Block the turn after, when that bird hits hardest.`,
     mail_engine: `On turns 2, 4 and 6 it hits very hard: Block then. Fell ${foe("gun_car")} before it.`,
     gun_car: `Fell it first. It hits many times, so it gains most from the Strength ${foe("mail_van")} gives all three.`,
     mail_van: `It stops your third carriage, so stand a ${c("brace")} there. It gives all three of them Strength, which does most for ${foe("gun_car")}: fell that one first.`,

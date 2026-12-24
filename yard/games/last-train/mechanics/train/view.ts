@@ -86,6 +86,8 @@ export type TrainView = {
   readonly seesTwo: boolean;
   /** The bets that stand (`FoeData.bets`): what each foe bets and on what, how much of it there is, and what she bets next either way. */
   readonly bets: readonly Bet[];
+  /** The foes that move first if they fall this turn (`FoeData.parting`). */
+  readonly parting: readonly number[];
   /** The shows on (`FoeData.bottles`): how many times each foe does its act this turn, and the bottles of its left to drink. */
   readonly shows: readonly Show[];
   /** What a foe has thrown in this fight (the Company Town's house), `up` until it is down on the line; null while nothing was. It is said after it is gone, too: it is thrown once. */
@@ -209,6 +211,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     named: goneFor,
     seesTwo,
     bets: ctx === null ? [] : betsOn(ctx),
+    parting: s.turn.parting ?? [],
     shows: ctx === null ? [] : showsOn(ctx),
     thrown: s.thrown === undefined ? null : { foe: s.thrown.foe, up: !s.thrown.down },
     starts: ctx === null ? AS_EVER : nextTurn(ctx),
