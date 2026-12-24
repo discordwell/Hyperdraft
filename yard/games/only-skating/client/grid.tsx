@@ -40,7 +40,7 @@ import { LINE } from "../mechanics/types.ts";
 import { COSTS, MAP, POCKET } from "./skin/palette.ts";
 import { StopBarred } from "./barred.tsx";
 import { Deed, unit as unitStyle } from "./cost.tsx";
-import { BASE, Base, PaperMap, Planned, WRITTEN, Worn, sheetOf } from "./paper-map.tsx";
+import { BASE, Base, PaperMap, Planned, WRITTEN, Worn, baseEnds, baseSize, handOf, sheetOf } from "./paper-map.tsx";
 import { cutOut } from "./art.tsx";
 import { HER, StopFigure, bossFoe, caseAt, endsOnTheCook, leadOf, standsAt } from "./stop-figure.tsx";
 import { NoWayBack, ROPED, Sweeps, sweptOf } from "./roped.tsx";
@@ -250,6 +250,8 @@ export type ZineGeometry = {
   readonly figure: { readonly tall: number; readonly broad: number };
   /** The sky's band along the top that no stop stands in. */
   readonly skyH: number;
+  /** How low a base on the paper may end. */
+  readonly floor: number;
   /** The pocket under the street the undercity's stops stand in, its name along its foot; null on a page with no such road. */
   readonly below: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
   /** The room in the pocket past Old No, for whoever waits there; null where nobody does, and down a drawer's column. */
@@ -303,22 +305,27 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
   const shortOf = (s: number): number => whole - pocketOf(s);
   // The worst neighbours, every stop open: the boss beside a plain stop along the act, two hard fights anywhere.
   const padLongOf = (s: number): number => (s * BOSS * OPEN) / 2 + GAP / 2;
+  /** Every base is whole on the paper, with some of it to be seen beside: before the first of the act's columns, past the last, whose base is the widest, and under the lowest row, where the undercity is not. */
+  const hand = handOf(w, h, phone);
+  const padsOf = (s: number): readonly [number, number] => (orient === "down" ? [padLongOf(s), padLongOf(s)] : [baseSize("her", s).w / 2 + hand.side, baseSize("her", s, BOSS_BASE).w / 2 + hand.side]);
+  const alongIn = (s: number): number => { const [before, after] = padsOf(s); return long - before - after; };
   const padShortOf = (s: number): number => (s * HARD * opens) / 2 + gap / 2;
+  const padFootOf = (s: number): number => (orient === "down" || lower.length > 0 ? padShortOf(s) : Math.max(padShortOf(s), baseEnds(s * HARD * opens, s) + hand.foot));
+  const acrossIn = (s: number): number => shortOf(s) - padShortOf(s) - padFootOf(s);
   const fits = (s: number): boolean => {
-    const along = (long - 2 * padLongOf(s)) / rows;
-    const across = widest <= 1 ? Infinity : (shortOf(s) - 2 * padShortOf(s)) / (widest - 1);
+    const along = alongIn(s) / rows;
+    const across = widest <= 1 ? Infinity : acrossIn(s) / (widest - 1);
     return along >= Math.max(((BOSS + 1) * OPEN * s) / 2, HARD * OPEN * s) + GAP && across >= HARD * opens * s + gap;
   };
   let stop: number = phone ? MOST.phone : MOST.page;
   while (stop > (phone ? ON_PHONE.least - 1 : LEAST[orient]) && !fits(stop)) stop--;
   const hard = hardKinds(g);
   const sizeOf = (s: Pick<MapStopFacts, "kind">, open: boolean): number => Math.round(stop * (s.kind === LAST_STOP ? BOSS : hard.has(s.kind) ? HARD : 1) * (open ? OPEN : 1));
-  const padLong = padLongOf(stop);
-  const padShort = padShortOf(stop);
+  const [before] = padsOf(stop), along = alongIn(stop);
   const short = shortOf(stop);
-  const step = widest <= 1 ? 0 : (short - 2 * padShort) / (widest - 1);
+  const step = widest <= 1 ? 0 : acrossIn(stop) / (widest - 1);
   /** From a plain stop to the next one beside it. */
-  const beside = orient === "across" ? (long - 2 * padLong) / rows : step;
+  const beside = orient === "across" ? along / rows : step;
   // Each stop's place in its row, from the left as the core counts it.
   const place = new Map<string, number>();
   for (let r = 0; r <= rows; r++)
@@ -326,7 +333,7 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
       .filter((s) => !isBelow(s) && at.get(s.id)?.row === r)
       .sort((a, b) => (at.get(a.id)?.x ?? 0) - (at.get(b.id)?.x ?? 0))
       .forEach((s, i) => place.set(s.id, i));
-  const alongOf = (y: number): number => padLong + y * (long - 2 * padLong);
+  const alongOf = (y: number): number => before + y * along;
   const low = new Set(lower.map((s) => s.id));
   const ends = lower.map((s) => alongOf(at.get(s.id)!.y));
   const half = (stop * HARD * OPEN) / 2 + 3 * GAP;
@@ -340,18 +347,19 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
     press: Math.floor(Math.min(beside, widest <= 1 ? Infinity : step)),
     figure: { tall: stop * STANDS.tall, broad: Math.min(stop * STANDS.broad, beside <= 0 ? Infinity : beside * 0.92) },
     skyH,
+    floor: h - hand.foot,
     sizeOf,
     below: lower.length === 0 ? null : orient === "across" ? { x: from, y: skyH + short, w: to - from, h: pocketOf(stop) } : { x: short, y: from, w: pocketOf(stop), h: Math.min(long, to + BELOW_NAME_H) - from },
     past: past <= 0 ? null : { x: last - 2 * GAP, y: skyH + short + gap, w: past, h: pocketOf(stop) - 2 * gap },
     at: (id) => {
       const p = at.get(id) ?? { x: 0.5, y: 0.5, row: 0 };
-      const along = alongOf(p.y);
+      const far = alongOf(p.y);
       if (low.has(id)) {
         const deep = short + gap + (stop * HARD * opens) / 2;
-        return orient === "across" ? { x: along, y: skyH + deep } : { x: deep, y: along };
+        return orient === "across" ? { x: far, y: skyH + deep } : { x: deep, y: far };
       }
-      const across = short / 2 + ((place.get(id) ?? 0) - (count(p.row) - 1) / 2) * step;
-      return orient === "across" ? { x: along, y: skyH + across } : { x: across, y: along };
+      const across = padShortOf(stop) + acrossIn(stop) / 2 + ((place.get(id) ?? 0) - (count(p.row) - 1) / 2) * step;
+      return orient === "across" ? { x: far, y: skyH + across } : { x: across, y: far };
     },
   };
 }
@@ -418,7 +426,7 @@ export function ZineMap(props: ZineMapProps) {
   // is the press. A mouse's and the keyboard's first press is the press.
   const phone = useForm() === "phone", box = useDesignBox();
   // The act is laid out on the sheet; a phone's, which has no room to give, on all of the page.
-  const sheet = sheetOf(props.w, props.h, phone), on = phone ? { x: 0, y: 0, w: props.w, h: props.h } : sheet, { w, h } = on;
+  const sheet = sheetOf(props.w, props.h, phone), on = phone ? { x: 0, y: 0, w: props.w, h: props.h } : sheet, { w, h } = on, paper = w - handOf(w, h, phone).side;
   // Where the four signs of the page's corner stand on the map (corner.tsx): called up, it goes to the page's right edge whatever
   // lies left of it; as a page it may end before them, beside an offer.
   const wide = box?.size.w ?? props.w, signs = cornerSizes(wide, phone);
@@ -440,7 +448,7 @@ export function ZineMap(props: ZineMapProps) {
   const next = new Set(map.next ?? Object.keys(props.open));
   const bound = props.bound ?? null;
   // From no stop of this page she comes from where she stands as it opens, or in at its left edge.
-  const start = map.at == null ? startOf([...next].map(geo.at), geo, h) : null;
+  const start = map.at == null ? startOf([...next].map(geo.at), geo) : null;
   const way = bound === null ? null : { from: map.at == null ? (start === null ? { x: -geo.stop, y: at(bound).y } : { x: start.x, y: start.y + feet }) : at(map.at), to: at(bound) };
   /** Open now; while she is on her way what was open stays as it stood, and what is only looked at shows the same. */
   const isOpen = (id: string): boolean => props.open[id] !== undefined || ((way !== null || props.looked === true) && next.has(id));
@@ -492,7 +500,7 @@ export function ZineMap(props: ZineMapProps) {
         })}
       </svg>
       {start !== null && way === null && <AtTheStart {...start} geo={geo} />}
-      {geo.orient === "across" && <AtTheDome map={map} geo={geo} act={props.act} w={w} hard={reads.hard} />}
+      {geo.orient === "across" && <AtTheDome map={map} geo={geo} act={props.act} paper={paper} hard={reads.hard} />}
       {geo.orient === "across" && down && <RoadSigns map={map} geo={geo} />}
       {geo.past !== null && held !== null && held.stop.been !== "taken" && <WantsOut relic={held.relic} {...geo.past} faded={held.stop.been === "passed"} says={down} />}
       {map.stops.map((s) => {
@@ -503,7 +511,7 @@ export function ZineMap(props: ZineMapProps) {
         if (s.lifted !== undefined) return <LiftedStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} x={p.x} y={p.y} size={size} />;
         return <ZineStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} plain={geo.stop} x={p.x} y={p.y} size={size} actionKey={open} lit={isOpen(s.id)} bound={way !== null && s.id === bound} here={map.at === s.id && way === null} planned={course.includes(s.id)} plot={toggle} near={next.has(s.id)} stands={roomFor(s, size)} reads={reads} beside={besideStop(p.x, size, w)} finger={!phone ? null : up === s.id ? "up" : "down"} press={geo.press} />;
       })}
-      <AtTheEnd map={map} geo={geo} w={w} hard={reads.hard} />
+      <AtTheEnd map={map} geo={geo} w={w} paper={paper} hard={reads.hard} />
       {swept !== undefined && <Sweeps act={props.act} x={geo.at(swept.id).x} foot={geo.at(swept.id).y + geo.sizeOf(swept, false) * FEET} most={roomFor(swept, geo.sizeOf(swept, false))} />}
       {/* The ring she struck stays lit on a place whose trick she has done, with what it paid; the places she chooses between show their thing and what it would pay. */}
       {map.stops.flatMap((s) => {
@@ -680,10 +688,10 @@ export type Waiting = { readonly x: number; readonly y: number; readonly tall: n
  * Regression (played by thumb at 844 by 390, 2026-12-24): a phone's Act 2 opened with nobody on its map, so it did not say
  * where she was.
  */
-export function startOf(first: readonly { readonly x: number; readonly y: number }[], geo: ZineGeometry, h: number): Waiting | null {
+export function startOf(first: readonly { readonly x: number; readonly y: number }[], geo: ZineGeometry): Waiting | null {
   if (geo.orient !== "across" || first.length === 0) return null;
   const low = first.reduce((a, b) => (b.y > a.y ? b : a));
-  const y = Math.min(low.y + geo.stop * BEFORE_FIRST, h - GAP - geo.stop * FEET);
+  const y = Math.min(low.y + geo.stop * BEFORE_FIRST, geo.floor - baseEnds(geo.stop, geo.stop));
   const tall = Math.min(geo.figure.tall, y + geo.stop * FEET - (low.y + geo.stop * SIGN_ENDS));
   return tall < geo.stop * LEAST_HER ? null : { x: low.x, y, tall };
 }
@@ -706,7 +714,7 @@ function AtTheStart(props: Waiting & { readonly geo: ZineGeometry }) {
 /** Where Lord Alabaster's dome stands on an act's page, in stops: how wide, and how far its foot is over the road's end. Inside it (Act 3) and past it, nowhere. */
 const DOME: Readonly<Record<number, { readonly wide: number; readonly up: number }>> = { 1: { wide: 3.7, up: 1.15 }, 2: { wide: 6.6, up: 0.4 } };
 /** How large a boss may stand at the road's end, and how far below its middle his feet are, in the last stop's rings: under the sign of what he does who stands before the dome (`AT_THE_DOME`). */
-const BOSS_IN_RINGS = { tall: 1.24, broad: 1.45, foot: 0.46 } as const, BOSS_BASE = 1.5;
+export const BOSS_IN_RINGS = { tall: 1.24, broad: 1.45, foot: 0.46 } as const, BOSS_BASE = 1.5;
 /**
  * Where he whose dome it is stands before it: so many stops tall and broad, and off the last stop so many stops to the left
  * and rings up, between the roads' last column and the head of whoever waits there (`beforeHisDome`).
@@ -745,12 +753,12 @@ function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; reado
 }
 
 /** Before his dome, from the run's first step: Lord Alabaster, with the sign of the way he fights this time; pointed at, it is said. */
-function AtTheDome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly act: number; readonly w: number; readonly hard: boolean }) {
+function AtTheDome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly act: number; readonly paper: number; readonly hard: boolean }) {
   const { map, geo } = props, him = map.bosses?.[0], last = map.stops.find((s) => s.kind === LAST_STOP);
   if (last === undefined || him === undefined || DOME[props.act] === undefined) return null;
-  return <BeforeIt kase={him.case} name={him.name} act={him.act} hard={props.hard} x={beforeHisDome(map, geo)} y={geo.at(last.id).y - geo.sizeOf(last, false) * AT_THE_DOME.up} tall={geo.stop * AT_THE_DOME.tall} w={props.w} />;
+  return <BeforeIt kase={him.case} name={him.name} act={him.act} hard={props.hard} x={beforeHisDome(map, geo)} y={geo.at(last.id).y - geo.sizeOf(last, false) * AT_THE_DOME.up} tall={geo.stop * AT_THE_DOME.tall} paper={props.paper} />;
 }
-function BeforeIt(props: { readonly kase: string; readonly name: string; readonly act: number; readonly hard: boolean; readonly x: number; readonly y: number; readonly tall: number; readonly w: number }) {
+function BeforeIt(props: { readonly kase: string; readonly name: string; readonly act: number; readonly hard: boolean; readonly x: number; readonly y: number; readonly tall: number; readonly paper: number }) {
   const { kase, tall } = props, who = bossFoe(kase), key = trickOf({ case: kase });
   const tip = useTip({ title: withWay(`${props.name}, Act\u00a0${props.act}`, kase), line: key === null ? "" : (spotSays(key, props.hard)?.ahead ?? "") }, { focusable: false });
   if (who === null) return null;
@@ -760,7 +768,7 @@ function BeforeIt(props: { readonly kase: string; readonly name: string; readonl
       <span style={{ position: "absolute", left: "50%", top: "100%" }}>
         <StopFigure who={{ art: cutOut(who) }} most={{ tall, broad }} />
         {/* At his side and no lower than his feet: the head of a tall one at the road's end comes up to them. */}
-        <DoesTag kase={kase} hard={props.hard} px={px} y={-(px + 4) / 2} left={-tall * 0.2} edge={props.w - 2 - props.x} says />
+        <DoesTag kase={kase} hard={props.hard} px={px} y={-(px + 4) / 2} left={-tall * 0.2} edge={props.paper - props.x} says />
       </span>
     </div>
   );
@@ -770,7 +778,7 @@ function BeforeIt(props: { readonly kase: string; readonly name: string; readonl
  * Whoever this run was dealt at the end of the act's road, standing at the last stop in the place of a sign, and on his foot
  * the sign of what he does. The ring under him is the stop. A picture, never a control.
  */
-function AtTheEnd(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly w: number; readonly hard: boolean }) {
+function AtTheEnd(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly w: number; /** Where the paper his sign stands on ends. */ readonly paper: number; readonly hard: boolean }) {
   const { map, geo } = props;
   const last = map.stops.find((s) => s.kind === LAST_STOP), who = last?.case === undefined ? null : bossFoe(last.case);
   if (last === undefined || who === null || last.id === map.at || last.been !== undefined) return null;
@@ -779,7 +787,7 @@ function AtTheEnd(props: { readonly map: MapFacts; readonly geo: ZineGeometry; r
   return (
     <div data-region="at-the-end" aria-hidden="true" style={{ position: "absolute", left: p.x, top: p.y + ring * BOSS_IN_RINGS.foot, pointerEvents: "none" }}>
       <StopFigure who={{ art: cutOut(who) }} most={most} edge={props.w - 2 - p.x} />
-      <DoesTag kase={last.case!} hard={props.hard} px={px} y={ring * 0.2} left={ring * 0.6} edge={props.w - 2 - p.x} />
+      <DoesTag kase={last.case!} hard={props.hard} px={px} y={ring * 0.2} left={ring * 0.6} edge={props.paper - p.x} />
     </div>
   );
 }
