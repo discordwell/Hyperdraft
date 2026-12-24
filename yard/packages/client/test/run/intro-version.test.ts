@@ -176,7 +176,7 @@ describe("every run's opening tells the hook", () => {
       const store = page(storage);
       store.newRun("regular", { seed: run });
       expect(store.getSnapshot().profile.introSeen, `run ${run}`).toBe(run === 1 ? 0 : INTRO_VERSION);
-      store.advancePrologue(true);
+      for (let i = 0; i <= PROLOGUE_PANELS && store.getSnapshot().prologue?.phase !== "black"; i++) store.advancePrologue();
       expect(store.getSnapshot().prologue).toEqual({ phase: "black" });
       const black = drawn(store);
       expect(said(black), `run ${run}`).toEqual([noirStory.opening.line]);

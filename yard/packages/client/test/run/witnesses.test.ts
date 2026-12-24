@@ -86,13 +86,14 @@ describe("who is called next", () => {
 });
 
 describe("a run as a witness tells it", () => {
-  it("begins on Hard at one press, straight in its first case, and leaves the page the game's own", () => {
+  it("begins on Hard at one press, with the opening over its first case, and leaves the page the game's own", () => {
     for (const d of deals) {
       const { store } = open();
       store.callWitness(d.tuning);
       const { obs, prologue, variant, screen } = store.getSnapshot();
       expect(obs!.run).toMatchObject({ difficulty: "hard", tuning: { name: d.tuning, deal: d.face } });
-      expect(prologue).toBeNull();
+      // June begins with no case, so no picture of one freezes.
+      expect(prologue).toEqual({ phase: d.id === "june" ? "black" : "freeze" });
       expect(variant).toBe("as-told");
       expect(screen).toBe(d.id === "june" ? "reward" : "encounter");
       expect(render(store)).toContain(`data-teller="${d.id}"`);

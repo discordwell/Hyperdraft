@@ -57,7 +57,7 @@ describe("the title", () => {
       ["a run to go on with", (s) => open(s).newRun("hard"), ["[continue]", "regular", "hard", "tutorial"]],
       ["a run that is over", (s) => {
         open(s).newRun("hard");
-        won(s, 0, 1, "hard");
+        won(s, 1, 0, "hard");
         saved(s, (env) => { env.state.screen = { screen: "over", result: "lost" }; });
       }, ["regular", "[hard]", "tutorial", "continue"]],
     ];

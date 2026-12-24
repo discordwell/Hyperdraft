@@ -25,6 +25,7 @@ export const CARD_CSS = `
 .enc-band[data-turned] > span { flex-wrap: wrap; justify-content: center; }
 /* A symbol the open step takes (encounter/serves.ts). */
 .sym-lit { display: inline-grid; place-items: center; padding: 2px 3px; background: var(--sym-lit); color: var(--sym-lit-ink); --cut: var(--sym-lit); border-radius: 3px; }
+.enc-band[data-tight] .sym-lit { padding-inline: 1px; }
 .enc-paired {
   position: absolute; right: 6px; padding: 1px 4px; display: inline-flex; background: var(--band); color: var(--on-band);
   border-radius: 3px 3px 0 0;
