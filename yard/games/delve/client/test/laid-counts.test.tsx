@@ -15,7 +15,7 @@ import type { CourseState, Place } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { besideWords, digWords, idleSaid, idleWords, laidWords, rowFace } from "../course.tsx";
 import type { DelveObs, Laid } from "../shape.tsx";
-import { besideOf, digFires, faceOf, marksOf } from "../table.tsx";
+import { besideOf, digFires, faceOf, laidWalls, marksOf } from "../table.tsx";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { turnOf } from "../turn.tsx";
 
@@ -95,6 +95,19 @@ describe("a laid card shows what it counts in the Work as laid", () => {
     expect(idle).toEqual([{ at: 0, uid: x.row[0]!.uid, why: "empty" }]);
     expect(idleWords(idle[0]!, KINDS.tailings.course).line).toBe("No ore is dug in this fight yet, so it has no health, and it breaks after this Work.");
     expect(laid([["tailings", 0], ["pick", 3]]).o.turn!.idle).toEqual([]);
+  });
+  it("Dirt Heap shows before the press the health it will stand with, and twice that beside a Mother Lode", () => {
+    const heaps = (row: Row) => {
+      const x = laid(row, (c) => void (c.seam = { ...c.seam, metal: 0, ore: 8, start: 8 }));
+      const i = row.findIndex(([k]) => k === "tailings"), uid = x.row[i]!.uid;
+      const ended = step(game, x.s, { t: "endTurn", payload: payloadOf(x.row) });
+      if (!ended.ok || ended.state.screen.screen !== "encounter") throw new Error("the fight went on nowhere");
+      const c = ended.state.screen.enc.mech![COURSE] as unknown as CourseState;
+      return [laidWalls(x.o).get(row[i]![1])!.health, c.built.find((b) => b.uid === uid)!.health + (c.wallsLost ?? 0)] as const;
+    };
+    const [alone, stood] = heaps([["tailings", 1], ["gad", 2]]), [beside, stoodBeside] = heaps([["motherlode", 0], ["tailings", 1], ["gad", 2]]);
+    expect([stood, stoodBeside]).toEqual([alone, beside]);
+    expect([alone > 0, beside]).toEqual([true, 2 * alone]);
   });
   it("Look for Flaws shows the Cracks each foe gains", () => {
     expect(laid([["moonstone", 0], ["flaws", 2]]).first(1)).toBe("10 Cracks");

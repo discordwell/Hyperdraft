@@ -57,6 +57,12 @@ export function staleKind(es: EncSim, s: LineState): Kind | null {
   return at === null ? null : kindHere(es, s, at.d, at.tier);
 }
 
+/** Whether a trick that joins the line now lies there for nothing: of a kind that is stale, or the one she is hushed at; and one of the kind he says No. to (`boards.ts`). */
+function forNothing(es: EncSim, s: LineState, d: CardLine, tier: number): { readonly stale: boolean; readonly no: boolean } {
+  const kind = kindHere(es, s, d, tier);
+  return { stale: (kind !== null && kind === staleKind(es, s)) || hushedNow(es, s), no: barSize(symbolsHere(es, s, d, tier)) > 0 && saysNo(s, kind) };
+}
+
 /** Every third trick of a turn is heard. */
 export const THIRD = 3;
 
@@ -77,8 +83,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
   const trick = barSize(add) > 0;
   const kind = kindHere(es, s, d, tier);
   const isTrick = barSize(symbolsHere(es, s, d, tier)) > 0;
-  const no = isTrick && saysNo(s, kind);
-  const stale = trick && ((kind !== null && kind === staleKind(es, s)) || hushedNow(es, s));
+  const none = forNothing(es, s, d, tier), { no } = none;
+  const stale = trick && none.stale;
   let points = Math.max(0, n);
   const nose = trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose") ? t.parts.shrineNose * (faceOf(es.game, es.run, uid)?.cost ?? 0) : 0;
   const cracked = trick && holds(es, "cracked_deck") ? t.parts.crackedDeck * blessingsCounted(es) : 0;
@@ -371,16 +377,19 @@ function playedFor(es: EncSim, card: CardUid): number {
 export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | null {
   // Regression (2026-12-24, the wiki's answers played again): Duck! and Come At Me said "4 now" of Long Masks who hid their move, and 74 came; and at Lord
   // Alabaster's Collection Come At Me said 12 and gave 22, since its own flip changes what the place does.
+  const at = dataOf(es, card), none = at === null || barSize(symbolsHere(es, s, at.d, at.tier)) === 0 ? null : forNothing(es, s, at.d, at.tier);
+  // Points on a trick that scores nothing are none (Darkslide said 42 to a room that had just seen a grind).
+  const counts = (what: string): boolean => what !== "points" || none === null || !(none.stale || none.no);
+  // Her Block the same: a foe who is against the trick (No Grinds) hits her as she plays it, and Dead Weight said 7 of the Block it then counted 5 of.
   for (const c of clausesOf(es, card)) {
-    const d = c.on === "play" ? c.do.find((x) => x.per === "coming") : undefined;
-    if (d !== undefined) return { n: comesHidden(es) ? null : playedFor(es, card), after: perSaid(d, c.purse) };
+    const d = c.on === "play" ? c.do.find((x) => x.per === "coming" || x.per === "block" || (c.purse === "block" && x.per !== undefined)) : undefined;
+    if (d !== undefined) return { n: d.per === "coming" && comesHidden(es) ? null : counts(d.act) ? playedFor(es, card) : 0, after: perSaid(d, c.purse) };
   }
-  const at = dataOf(es, card);
   const share = es.run.deck[card] === undefined ? 1 : shareNext(es, s, card);
-  if (at?.d.reader !== undefined) return { n: worn(readerPays(es, s, card, at.d.reader, at.tier), share), after: countSaid(at.d.reader.count) };
+  if (at?.d.reader !== undefined) return { n: counts(at.d.reader.pays) ? worn(readerPays(es, s, card, at.d.reader, at.tier), share) : 0, after: countSaid(at.d.reader.count) };
   const face = es.run.deck[card] === undefined ? null : faceOf(es.game, es.run, card);
   const block = (face?.effect ?? []).reduce((n, op) => n + (op.op === "block" && typeof op.amount === "number" ? worn(op.amount, share) : 0), 0);
   const print = at === null ? emptyBar() : wornBar(printOf(es, s, at.d, at.tier), share);
   const now = fxNow(es, s, card, print, block + symbolBlock(es, s, print), face === null || es.run.deck[card] === undefined ? 0 : playCost(es, card, face));
-  return now === null ? null : { n: now.n, after: perSaid(now.d, now.c.purse) };
+  return now === null ? null : { n: counts(now.d.act) ? now.n : 0, after: perSaid(now.d, now.c.purse) };
 }

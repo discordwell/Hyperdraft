@@ -7,7 +7,7 @@ import type { Game, GameState, RunState } from "../../../packages/core/src/index
 import type { Find, Hears } from "../content/digs.ts";
 import type { Amount, Change as Gets, EventChoice } from "../content/events.ts";
 import { betOf, givesOf, walksOn } from "../content/events.ts";
-import { actMetal, getWord, pickedOut } from "../mechanics/course/changes.ts";
+import { type Made, actMetal, getWord, hpOf, lossOf, madeTier, pickedOut } from "../mechanics/course/changes.ts";
 import type { Dig, Kind, Shown } from "../mechanics/course/digsite.ts";
 import { awake, eitherWay, eyes, nextRoom, openAt, outPayload, reach, shows, stirs, swingAt, swingPayload, wayOut } from "../mechanics/course/digsite.ts";
 import type { EventHere } from "../mechanics/course/events.ts";
@@ -35,6 +35,20 @@ export type Gave =
   | { readonly k: "ore"; readonly n: number; readonly metal: number }
   | { readonly k: "gold" | "raise" | "hp"; readonly n: number };
 
+/**
+ * One thing a choice takes or gives, as a sign can say it: so much of what is counted, below 0 where it is taken; a card by
+ * its id and its level; one of hers that goes, null while she has none to give; a keepsake.
+ */
+export type Sign =
+  | { readonly k: "hp" | "gold" | "raise" | "noise"; readonly n: number }
+  | { readonly k: "ore"; readonly n: number; readonly metal: number }
+  | { readonly k: "card"; readonly card: string; readonly tier: number }
+  | { readonly k: "goes"; readonly card: { readonly id: string; readonly tier: number } | null }
+  | { readonly k: "keepsake"; readonly rare: boolean };
+
+/** One way a choice falls: how many of its chances are this one, and what it gives or takes then. */
+export type Way = { readonly chances: number; readonly gets: readonly Sign[] };
+
 /** One choice of an event as its page draws it: its words, what it costs and gives, why it cannot be taken now. */
 export type EventChoiceView = {
   readonly label: string;
@@ -50,9 +64,15 @@ export type EventChoiceView = {
   readonly walk: boolean;
   /** A gamble: `gives` names its every way. */
   readonly bet: boolean;
+  /** Its price, and every way it falls: one where it is no gamble, none for Walk on. */
+  readonly pays: readonly Sign[];
+  readonly ways: readonly Way[];
   /** The cards it puts in the deck and takes out of it, where it deals in cards (found.tsx). */
   readonly deck?: Change;
 };
+
+/** What of a choice its signs say (choice-signs.tsx). */
+export type Signed = Pick<EventChoiceView, "walk" | "bet" | "pays" | "ways">;
 
 /** A block of an event that is dug, as its page draws it. */
 export type DigBlock = {
@@ -72,6 +92,8 @@ export type DigBlock = {
   readonly is: Find["is"] | null;
   /** At an arrow while nobody has told her who drew it, two things as likely: what lies under a true one, and the health a den takes. */
   readonly either: { readonly gives: Amount; readonly words: string; readonly hp: number } | null;
+  /** What the swing at it takes of her at once and what it gives, or such an arrow's two ways; null where no swing reaches it and where there is neither. */
+  readonly signs: Signed | null;
 };
 
 /** One asleep in the rock, or awake: his block, how many of the swings that wake him he has heard, how many wake him, and whether an eye of his is open. */
@@ -86,8 +108,6 @@ export type DigView = {
   readonly dug: readonly number[];
   readonly sleepers: readonly DigSleeper[];
   readonly hears: Hears;
-  /** The metal of the act's ore. */
-  readonly metal: number;
   /** Whether it has an arrow, and who drew it once she knows, with the block that told her. */
   readonly arrow: { readonly drew: Drew | null } | null;
   /** The keepsake its chest held, once it is open. */
@@ -99,8 +119,8 @@ export type DigView = {
   readonly noise: ActCount;
   /** Who waits in the next fight, or null. */
   readonly next: ArrivalView | null;
-  /** The way out: its act, what it costs now, and the act's count once she is out. */
-  readonly out: { readonly payload: string; readonly climb: boolean; readonly noise: number; readonly hp: number; readonly after: ActCount };
+  /** The way out: its act, what it costs now, the same as signs, and the act's count once she is out. */
+  readonly out: { readonly payload: string; readonly climb: boolean; readonly noise: number; readonly hp: number; readonly pays: readonly Sign[]; readonly after: ActCount };
   /** What one that wakes does: he goes ahead (`who`: he who waits in the next room once one more has woken), or bites for so much. */
   readonly woken: { readonly k: "waits"; readonly who: ArrivalView } | { readonly k: "bites"; readonly hp: number };
 };
@@ -130,7 +150,10 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
   const { woken } = d.def;
   const who = nextRoom(game, run, d);
   const n = (xs: readonly number[]) => xs.length;
-  const way = wayOut(run, d);
+  const lost = (hp: number): readonly Sign[] => (hp > 0 ? [{ k: "hp", n: -hp }] : []);
+  const gets = (x: Gets): readonly Sign[] => [signOf(game, run, x, { stop: d.stop, k: { n: 0 } })];
+  const signs = (pays: readonly Sign[], ...ways: readonly (readonly Sign[])[]): Signed => ({ walk: false, bet: ways.length > 1, pays, ways: ways.map((x) => ({ chances: 1, gets: x })) });
+  const { noise: climb, hp: bites } = wayOut(run, d), way = { noise: climb, hp: lossOf(run, bites) };
   const left = { ...run };
   hearInAct(game, left, way.noise);
   return {
@@ -141,25 +164,26 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
       const open = openAt(d, at, d.dug);
       const maybe = eitherWay(game, run, d, at);
       const s = !near.has(at) ? null : maybe === null ? swingAt(game, run, d, at) : { ...maybe.true, hp: 0 };
-      const holds = open ? null : shows(game, run, d, at);
+      const under = open ? null : shows(game, run, d, at), holds = under?.k === "hp" ? { ...under, n: hpOf(run, under.n) } : under;
+      const sure = under === null || under.k === "between" ? [] : gets(under);
       return {
         kind, open, holds, words: words(holds),
         is: kind === "past" && d.drew?.is !== "den" ? null : (d.site.finds.get(at)?.is ?? null),
         either: maybe === null ? null : { gives: d.def.arrow!.gives, words: getWord(game, run, d.def.arrow!.gives, { stop: d.stop, k: { n: 0 } }), hp: maybe.den.hp },
+        signs: s === null ? null : maybe !== null ? signs([], gets(d.def.arrow!.gives), lost(maybe.den.hp)) : s.hp + sure.length === 0 ? null : signs(lost(s.hp), sure),
         swing: s === null ? null : { payload: swingPayload(event, at), noise: s.noise, stirs: n(s.stirs), wakes: n(s.wakes), falls: s.falls, hp: s.hp, den: s.den },
       };
     }),
     dug: d.dug,
     got: got ?? null,
     hears: d.def.hears,
-    metal: actMetal(game, run),
     arrow: d.def.arrow === undefined ? null : { drew: d.drew ?? null },
     sleepers: d.site.sleepers.map((s, i) => ({ at: s.at, heard: eyes(s, d.dug), of: s.wakes, stirs: stirs(s, d.dug), awake: up.has(i) })),
     her: standsAt(d.site, (at, dug) => openAt(d, at, dug), firstBlock(d.site, reach(d, [])), d.dug),
     first,
     noise: actCount(game, run),
     next: waitsView(game, run, "next"),
-    out: { payload: outPayload(event), climb: d.def.climb && d.dug.length > 0, ...way, after: actCount(game, left) },
+    out: { payload: outPayload(event), climb: d.def.climb && d.dug.length > 0, ...way, pays: [...(way.noise > 0 ? [{ k: "noise", n: way.noise } as const] : []), ...lost(way.hp)], after: actCount(game, left) },
     woken: woken.k === "bites" || who === null ? { k: "bites", hp: woken.k === "bites" ? woken.hp[run.act - 1]! : 0 } : { k: "waits", who },
   };
 }
@@ -197,6 +221,37 @@ function deckOf(game: Game, run: RunState, c: EventChoice): { readonly deck?: Ch
     return mine === undefined ? [] : [mine.uid as unknown as number];
   });
   return adds.length + drops.length === 0 ? {} : { deck: { adds, drops } };
+}
+
+/** A change as its sign: health as much as the run would get or lose by it, since no more is healed than is missing. */
+function signOf(game: Game, run: RunState, x: Gets, made: Made): Sign {
+  switch (x.k) {
+    case "hp":
+      return { k: x.k, n: hpOf(run, x.n) };
+    case "gold":
+    case "raise":
+      return { k: x.k, n: x.n };
+    case "ore":
+      return { k: x.k, n: x.n, metal: actMetal(game, run) };
+    case "card":
+      return { k: x.k, card: kindId(x.kind), tier: madeTier(game, run, x, made) };
+    case "picked": {
+      const mine = pickedOut(game, run);
+      return { k: "goes", card: mine === undefined ? null : { id: mine.card, tier: mine.tier } };
+    }
+    case "keepsake":
+      return { k: x.k, rare: x.rare === true };
+  }
+}
+
+/** What a choice takes, and its every way of falling. */
+function signsOf(game: Game, run: RunState, c: EventChoice, stop: string): Pick<EventChoiceView, "pays" | "ways"> {
+  const all = (xs: readonly Gets[]): readonly Sign[] => {
+    const made = { stop, k: { n: 0 } };
+    return xs.map((x) => signOf(game, run, x, made));
+  };
+  const bet = betOf(c) ?? (walksOn(c) ? [] : [{ weight: 1, gets: givesOf(c) }]);
+  return { pays: all(c.pays), ways: bet.map((o) => ({ chances: o.weight, gets: all(o.gets) })) };
 }
 
 /** What an event gave (`gotAt`), or the swings at its site, as the run holds it: a keepsake and a card given are the last that came to it. */
@@ -238,7 +293,7 @@ export function eventPage(game: Game, inner: GameState): EventPage | null {
     opening: d.opening ?? null,
     choices: d.choices.map((c, i) => {
       const price = priceWords(game, run, c), short = shortfall(game, run, r, c);
-      return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c, here.stop), short: shortOf(run, short), lacks: lacksOf(run, short), walk: walksOn(c), bet: betOf(c) !== null, ...deckOf(game, run, c) };
+      return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c, here.stop), short: shortOf(run, short), lacks: lacksOf(run, short), walk: walksOn(c), bet: betOf(c) !== null, ...signsOf(game, run, c, here.stop), ...deckOf(game, run, c) };
     }),
     chose: here.met?.choice ?? null,
     said: saidAt(here),

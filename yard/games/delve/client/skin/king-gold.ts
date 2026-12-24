@@ -31,7 +31,7 @@ const UP = { gilds: 7, patched: 11, ms: 330 } as const;
 const BOUNCES = 150;
 
 /** His fall from its start (ms): what is left of the gold comes off him, he stands there in his shirt, sits down in it, and his crown comes off. */
-const FALL = { gold: [180, 1000], sits: 1500, crown: [1700, 2320], all: 2600 } as const;
+export const FALL = { gold: [180, 1000], sits: 1500, crown: [1700, 2320], all: 2600 } as const;
 const SITS: Motion<Blow> = { keys: [
   [0, { ...STILL, tilt: 12, nod: 16 }], [.07, { tilt: 20, nod: 26, arm: 60, bend: -60 }, out], [.16, { tilt: -7, nod: -6 }], [.25, { tilt: 7, nod: 8 }], [.34, { tilt: -5 }], [.41, { tilt: 0, nod: -16, arm: 0, bend: 0 }],
   [.48, { nod: -22 }], [.52, { tilt: 8, nod: 12, low: 1, arm: 40, bend: -40 }, out], [.58, { low: 9, tilt: 3, nod: -14, arm: 0, bend: 0 }, fall], [.62, { low: 7, tilt: 0 }], [.7, { nod: -20 }], [1, { nod: -24, low: 7 }],

@@ -239,8 +239,8 @@ describe("UNDO at a stop", () => {
         store.openDrawer(null);
         store.send({ kind: "undo" });
         store.settleNow();
-        // On Regular a press on it still opens the way, which leads forward from here.
-        expect(stands(), at).toEqual({ stones: idle, live: difficulty === "regular", hidden: false });
+        // A press on it still opens the way, which leads forward from here.
+        expect(stands(), at).toEqual({ stones: 5, live: true, hidden: false });
       }
   });
 

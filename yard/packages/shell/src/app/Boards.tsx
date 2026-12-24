@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { GameShape, BoardsNow, LessonBoard } from "../game.ts";
 import { LESSON_TRIES } from "../game.ts";
 import { levelOf } from "../stage/level.ts";
+import { asText } from "../theme/text.ts";
 import { drawn, meets } from "../wiki/Tutorial.tsx";
 import type { Box } from "../wiki/Tutorial.tsx";
 import { useForm } from "./box.ts";
@@ -60,9 +61,10 @@ function Step({ now, step }: { readonly now: BoardsNow; readonly step: LessonBoa
   const moves = levelOf(snap.shell.settings.motion) !== "off";
   const seen = { model: snap.model, obs: snap.obs, input, shown: now.wrong >= LESSON_TRIES };
   // Nothing is asked for while a try plays, and the sentence it was made on stands.
-  const at = snap.shell.busy ? [] : step.at(seen);
+  const still = snap.shell.busy || now.done === true, full = now.done === true ? now.at + 1 : now.at;
+  const at = still ? [] : step.at(seen);
   const asked = useRef<{ readonly step: LessonBoard<GameShape>; readonly says: string } | null>(null);
-  if (!snap.shell.busy || asked.current?.step !== step) asked.current = { step, says: step.says(input, seen) };
+  if (!still || asked.current?.step !== step) asked.current = { step, says: step.says(input, seen) };
   const ref = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ readonly of: string; readonly x: number; readonly y: number; readonly rings: readonly Box[] } | null>(null);
   const measure = () => {
@@ -101,10 +103,10 @@ function Step({ now, step }: { readonly now: BoardsNow; readonly step: LessonBoa
         <div style={{ display: "flex", flexDirection: phone ? "column" : "row", alignItems: phone ? "flex-start" : "center", gap: phone ? 4 : 16 }}>
           <span role="img" aria-label={`Step ${now.at + 1} of ${now.of}`} style={{ display: "flex", gap: phone ? 4 : 6 }}>
             {Array.from({ length: now.of }, (_, i) => (
-              <i key={i} data-pip={i < now.at ? "done" : i === now.at ? "now" : ""} style={{ width: phone ? 7 : 10, height: phone ? 7 : 10, borderRadius: "50%", border: "1.5px solid currentColor", background: i < now.at ? "currentColor" : i === now.at ? "var(--focus)" : "transparent" }} />
+              <i key={i} data-pip={i < full ? "done" : i === now.at ? "now" : ""} style={{ width: phone ? 7 : 10, height: phone ? 7 : 10, borderRadius: "50%", border: "1.5px solid currentColor", background: i < full ? "currentColor" : i === now.at ? "var(--focus)" : "transparent" }} />
             ))}
           </span>
-          <span role="status" data-lesson-says="" style={phone ? { fontSize: 15, lineHeight: 1.15, maxWidth: PHONE_WORDS_W, textWrap: "balance" } : { fontSize: "var(--fs-xl)", lineHeight: 1.2, whiteSpace: "nowrap" }}>
+          <span role="status" data-lesson-says="" style={phone ? { fontSize: asText(15), lineHeight: 1.15, maxWidth: PHONE_WORDS_W, textWrap: "balance" } : { fontSize: "var(--fs-xl)", lineHeight: 1.2, whiteSpace: "nowrap" }}>
             {now.wrong > 0 && <b>{BOARDS_SAY.again} </b>}
             {asked.current?.says}
           </span>

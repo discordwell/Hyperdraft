@@ -133,6 +133,8 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   'stiff-frost': { sky: [.94, 1.5, 1.46], far: 1.05, rim: [1, .8, .7], haze: { her: [.33, .42, .54], them: [.31, .39, .52] }, falls: 'ash' },
   // The same gate as the light goes, so that what stands in it is black.
   'clock-dusk': { sky: [.98, .5, .52], far: .5, rim: [1, .7, .42], haze: { her: [.28, .32, .5], them: [.44, .26, .34] }, falls: 'ash' },
+  // The same square, later: the torch by the gate has him, and the way out is behind him.
+  'gate-dusk': { sky: [.98, .5, .52], far: .5, rim: [1, .56, .26], haze: { her: [.28, .32, .5], them: [.4, .24, .3] }, falls: 'ash' },
   // The last gate, at night, by its own torches.
   'torches': { sky: [.44, .28, .4], far: .4, rim: [1, .5, .2], haze: { her: [.26, .27, .41], them: [.23, .2, .32] }, falls: 'embers' },
   // Under the street: the drain's own light; a night light; one green lamp; and the red of the last drop.

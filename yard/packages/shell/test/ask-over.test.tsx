@@ -139,11 +139,21 @@ describe("the window's asks", () => {
     const way = tagsWith(upright, { href: "/roguelike/" });
     expect(way).toHaveLength(1);
     expect(way[0]).toContain("min-height:44px");
-    // A build whose site names no shelf has no way to offer; a desk's window is asked as it always was.
+    // A build whose site names no shelf has no way to offer.
     vi.stubEnv("VITE_YARD_HOME", "");
     expect(appAt(game, 390, 844)).not.toContain('data-control="other-games"');
-    expect(appAt(game, 600, 1000, false)).not.toContain('data-region="upright"');
     vi.unstubAllEnvs();
+  });
+
+  // Regression (2026-12-24): a desk's window made too small showed one line on a bare ground, and did not say what to do.
+  it("shows a desk's window too small for the game its name and picture round what to do about it, and no phone that turns", () => {
+    const { store } = testStore({ game: { ...tiny, forms: ["desk", "phone"], cover: { ground: "bg/lot", figure: "hero" } } });
+    const small = appAt(store as unknown as Store<GameShape>, 568, 320, false);
+    expect(tagsWith(small, { "data-region": "landscape", "data-ask": "small" })).toHaveLength(1);
+    expect(small).toContain(`>${tiny.words.title}</h1>`);
+    expect(tagsWith(small, { "data-art": "bg/lot" })).toHaveLength(1);
+    expect(small).toContain("Make the window bigger.");
+    expect(appAt(store as unknown as Store<GameShape>, 600, 1000, false)).not.toContain("<svg aria-hidden");
   });
 
   it("asks a phone-form game too small either way, in the landscape region", () => {

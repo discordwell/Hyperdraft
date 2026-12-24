@@ -81,7 +81,8 @@ export function shownOfObservation(o: Observation): Shown {
             exhausted: s.exhausted.map((c) => c.uid),
             habits: s.habits.map((c) => c.uid),
             enemies: s.enemies.map((x) => ({ uid: x.uid, hp: x.hp, block: x.block, statuses: { ...x.statuses } })),
-            steps: s.beats.flatMap((b) => b.steps).map((st) => ({ key: st.key, placed: st.placed, size: st.size, filled: st.filled })),
+            // What a man's own step asks is his health, counted off what is shown of him (core view.ts `trackBeats`).
+            steps: s.beats.flatMap((b) => b.steps).map((st) => ({ key: st.key, placed: st.placed, size: s.enemies.some((x) => x.lays?.step === st.key) ? null : st.size, filled: st.filled })),
             meter: s.meter === null ? null : s.meter.filled,
           },
   };
