@@ -281,8 +281,10 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   unlock(): void {
     if (this.ctx !== null) {
       if (this.ctx.state !== "running") void this.ctx.resume();
-      // A file bed the browser refused to start outside a press (iOS: "NotAllowedError") starts on this one.
-      for (const bed of this.beds.values()) {
+      this.takes.again();
+      // A file bed the browser refused to start outside a press (iOS: "NotAllowedError") starts on this one, and a loop
+      // that could not be drawn is drawn again.
+      for (const bed of [...this.beds.values()]) {
         if (bed.error === null || bed.resume === null || this.hidden) continue;
         bed.error = null;
         bed.resume();
@@ -729,6 +731,10 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const loop = this.loopOf(id, bed);
     if (loop.buffer === null) {
       this.loops.delete(id);
+      now.resume = () => {
+        this.beds.delete(id);
+        this.layBeds();
+      };
       return fail(loop.error ?? "not drawn");
     }
     const src = ctx.createBufferSource();
@@ -1015,7 +1021,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   // What a test reads.
 
   noteError(e: string): void {
-    if (this.faults.length < 100) this.faults.push(e);
+    // Each once: what is asked for again at every press may fail at every press.
+    if (this.faults.length < 100 && !this.faults.includes(e)) this.faults.push(e);
   }
 
   private record(e: SoundLog): void {

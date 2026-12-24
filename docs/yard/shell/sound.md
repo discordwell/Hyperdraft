@@ -80,6 +80,7 @@ Nothing is asked for; each line may be turned another way in `GameAudio.mix`.
 - **A bed whose file does not come is asked for again**, after 1, 4, 15 and 40 s and then at each press, over the last page's
   music. Only after the fifth time is it named among the player's errors, by its address. Until 2026-12-24 one that did not
   come once was silent for the rest of the visit.
+  A sound or a loop the browser could not draw is drawn again at the next press, once a press, and named once.
 - **A track of a page that is gone stops coming.** Nobody hears it any more, and over a slow line it took half of what the
   page's own track needed. It is asked for anew when its page comes back; one that is there whole stays.
 - **The first press is heard at once.** Each of the interface's sounds is drawn before any loop is; with `early` that is
