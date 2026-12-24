@@ -1,4 +1,5 @@
 import { p } from '../palette.ts'
+import { path } from '../sea.ts'
 import { at, body, cord, flat, food, glint, ridge, ring, rope, spot, trim, type Treasures } from './kit.ts'
 
 const shipsBell = cord('M-7 -28Q-9 -42 0 -42Q9 -42 7 -28',p.iris,5) + rope('M0 26V43',p.cream,6) +
@@ -26,10 +27,11 @@ const pulley = cord('M0 -28Q-11 -31 -9 -39Q0 -47 9 -39',p.lilac,5) + rope('M-28 
   body(ring(0,0,25)) +
   [45,135,225,315].map(a => at(0,0,spot(14,0,5,p.ink),a)).join('') + trim('M-7 -31H7L6 3Q0 10 -6 3Z') + flat(ring(0,0,4),p.foam,2)
 
-const kettle = cord('M-23 -12C-24 -46 24 -46 23 -12',p.plum,6) + ridge('M-14 -32Q0 -41 14 -32',p.dusk) +
-  body('M22 8Q36 4 34 -14L46 -17Q48 14 25 26Z') + body('M-24 -9Q-42 12 -31 32Q0 41 31 32Q42 12 24 -9Z') +
-  body('M-21 -9Q0 -26 21 -9Q0 -2 -21 -9Z') + flat(ring(0,-21,5),p.iris) + ridge('M-25 24Q0 33 25 24',p.heat,5) +
-  ridge('M-24 4Q-29 11 -27 17',p.foam,5) + ridge('M38 -25Q34 -31 40 -36T40 -45',p.cream,4)
+// Out of a ship's galley: a rail round its top, so that nothing slides off, and in its fire lies the food it burns.
+const stove = cord('M20 -18V-31Q20 -39 28 -39H37',p.dusk,10) + cord('M37 -45V-33',p.dusk,4) + cord('M-34 -20V-30H4V-20M-15 -30V-20',p.lilac,3) +
+  body('M-31 27L-37 42H-25L-20 27Z') + body('M31 27L37 42H25L20 27Z') + body('M-34 -12H34V31H-34Z') + body('M-41 -21H41V-11H-41Z') +
+  flat('M-26 -4H16V22H-26Z',p.wine) + path('M-24 20Q-27 7 -18 1Q-17 7 -13 8Q-13 -1 -5 -3Q-4 5 2 6Q4 2 8 0Q16 8 14 20Z','#e0713f') + path('M-18 20Q-19 13 -14 11Q-11 14 -8 13Q-7 7 -3 6Q0 11 4 11Q9 13 8 20Z',p.heat) +
+  food(-5,15,6.5) + body('M16 -6L42 -1V31L16 24Z') + ridge('M22 3L36 6M22 11L36 14',p.dusk) + spot(36,20,3,p.foam) + ridge('M-36 -16H-12',p.foam,4)
 
 const spyglass = body('M-45 -8H-20V8H-45Z') + body('M-23 -11H6V11H-23Z') + trim('M3 -15H38V15H3Z') +
   body('M34 -18H42V18H34Z') + body('M-1 -17H7V17H-1Z') + body('M-27 -13H-20V13H-27Z') + flat(ring(43,0,6,17),p.glass) +
@@ -63,7 +65,7 @@ export const metal: Treasures = {
   divers_weight: { tint: p.lilac, trim: p.lilac, art: at(0,4,weights(),0,.88) },
   iron_filings: { tint: '#a9b4bd', shade: '#5d6772', trim: p.dusk, art: coat },
   brass_pulley: { tint: p.iris, shade: p.grouper, trim: p.lilac, art: pulley },
-  kettle: { tint: p.pink, shade: p.rose, art: kettle },
+  kettle: { tint: p.pink, shade: p.rose, art: at(0,1,stove) },
   spyglass: { tint: p.iris, shade: p.grouper, trim: p.cloak, angle: -38, art: spyglass },
   lunch_tin: { tint: p.lilac, angle: -10, art: at(0,2,tin(),0,.95) },
   music_box: { tint: p.grouper, art: musicBox },

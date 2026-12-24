@@ -168,6 +168,8 @@ const heaves = (heft: number): Gift => (c, ms) => {
   for (const side of [-1, 1]) scatter(c, "drop", [x + side * wide * 0.7, c.spots.ground + 0.3 * high], ms, { n: Math.round(26 * heft), far: 1.1 * high, size: 0.1, tint: C.foam, up: 2.6, fall: 5, life: 760, way: Math.PI / 2 - side * 0.35, spread: 1.1, salt: 40 + side });
 };
 
+/** What it has left over runs on from where the foe fell, and not from Pip again. */
+const ROLLS = "moth_bow";
 export function makeFray() {
   let live: Live[] = [], acts: Act[] = [];
   const stood = new Map<FigureId, Spot>();
@@ -200,8 +202,8 @@ export function makeFray() {
   }
 
   function again(id: string, hits: number, all: boolean, t: number, dur: number, foes: readonly FigureId[], still: boolean) {
-    const blow = blowOf(id), look = OWNS[id]?.again ?? strikeOf({ plan: blow.plan, form: "flurry" });
-    const a: Act = { who: HERO, look, blow: { ...blow, power: Math.max(0.6, blow.power) }, at: foes, row: all, act: 1, left: hits, k: 0, last: null, gave: false };
+    const blow = blowOf(id), look = OWNS[id]?.again ?? strikeOf({ plan: blow.plan, form: id === ROLLS ? "sweep" : "flurry" });
+    const a: Act = { who: HERO, look, blow: { ...blow, power: Math.max(0.6, blow.power) }, at: foes, row: all, act: 1, left: hits, k: 0, last: id === ROLLS ? acts.at(-1)?.last ?? null : null, gave: false };
     acts.push(a);
     if (hits > 0) for (const to of all ? foes : foes.slice(0, 1)) come(a, t, dur, to, still);
     else if (blow.form === "hex") foes.forEach((to, i) => show(still, { ...a, k: i }, t, look.lasts ?? LAND_MS, to, look.land));

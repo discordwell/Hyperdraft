@@ -199,6 +199,9 @@ export function paidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay" 
   return paid;
 }
 
+/** Whether the place's trick can't be done any more, by a cue: the sign strikes it out at that moment and not after the replay. */
+const struckAt = (d: Pick<Delivered<GameEvent>, "cue">, struck: boolean): boolean => struck || (d.cue.t === "event" && d.cue.event.e === "mech" && d.cue.event.by === LINE && d.cue.event.ev === LINE_EV.spotLost);
+
 /** The card a cue says did something (the line's `fired`), or does nothing more (`stopped`), counted on so the same card twice lights twice; any other cue leaves it. */
 export function firedAt(d: Pick<Delivered<GameEvent>, "cue">, fired: Lit | null): Lit | null {
   const c = d.cue;
@@ -314,7 +317,7 @@ const written = (i: { readonly obs: SkateObs | null; readonly shown: SkateObs | 
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, play: i.local.play ?? null, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, ends: i.local.ends ?? null, comes: i.local.comes ?? null, fallen: i.local.fallen ?? null, paid: i.local.paid ?? null, lifted: i.local.lifted ?? null, taken: i.local.taken ?? null, wiped: i.local.wiped ?? NONE_WIPED, crumpled: i.local.crumpled ?? NONE_CRUMPLED, framed: i.local.framed ?? NONE_FRAMED, draws: i.local.draws ?? null, flung: i.local.flung ?? null, seam: i.local.seam ?? null, ...written(i), fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, play: i.local.play ?? null, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, ends: i.local.ends ?? null, comes: i.local.comes ?? null, fallen: i.local.fallen ?? null, paid: i.local.paid ?? null, struck: i.local.struck ?? false, lifted: i.local.lifted ?? null, taken: i.local.taken ?? null, wiped: i.local.wiped ?? NONE_WIPED, crumpled: i.local.crumpled ?? NONE_CRUMPLED, framed: i.local.framed ?? NONE_FRAMED, draws: i.local.draws ?? null, flung: i.local.flung ?? null, seam: i.local.seam ?? null, ...written(i), fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, shell: i.shell }),
   update: (local, msg, obs) => {
     switch (msg.t) {
       case "aim":
@@ -361,6 +364,7 @@ export const slice: Slice<Shape> = {
     const landed = own !== null ? { foe: null, own: own.landing, ...(own.thing === true ? { thing: true as const } : {}), replay: d.replay, at: d.at } : d.cue.t === "block" && d.cue.edge === "start" && landedIn(d.cue.block) !== null ? { foe: landedOn(d.cue.block.children), replay: d.replay, at: d.at } : (local.landed ?? null);
     const fallen = fallenAt(d, local.fallen ?? null);
     const paid = paidAt(d, local.paid ?? null);
+    const struck = struckAt(d, local.struck ?? false);
     const lifted = liftedAt(d, local.lifted ?? null);
     const wiped = wipedAt(d, local.wiped ?? NONE_WIPED);
     const crumpled = crumpledAt(d, local.crumpled ?? NONE_CRUMPLED);
@@ -372,12 +376,12 @@ export const slice: Slice<Shape> = {
     const pops = poppedAt(d, local.pops ?? NO_POPS);
     const ends = endingIn(d) ?? local.ends ?? null;
     const named = bossIn(d.beats), comes = named !== null ? { replay: d.replay, at: d.at, there: named } : (local.comes ?? null);
-    return said === local.said && landed === (local.landed ?? null) && ends === (local.ends ?? null) && comes === (local.comes ?? null) && fallen === (local.fallen ?? null) && paid === (local.paid ?? null) && lifted === (local.lifted ?? null) && taken === (local.taken ?? null) && wiped === (local.wiped ?? NONE_WIPED) && crumpled === (local.crumpled ?? NONE_CRUMPLED) && framed === (local.framed ?? NONE_FRAMED) && draws === (local.draws ?? null) && flung === (local.flung ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) ? local : { ...local, said, landed, ends, comes, fallen, paid, lifted, taken, wiped, crumpled, framed, draws, flung, fired, pops, greeted: said === local.said && local.greeted === true };
+    return said === local.said && landed === (local.landed ?? null) && ends === (local.ends ?? null) && comes === (local.comes ?? null) && fallen === (local.fallen ?? null) && paid === (local.paid ?? null) && struck === (local.struck ?? false) && lifted === (local.lifted ?? null) && taken === (local.taken ?? null) && wiped === (local.wiped ?? NONE_WIPED) && crumpled === (local.crumpled ?? NONE_CRUMPLED) && framed === (local.framed ?? NONE_FRAMED) && draws === (local.draws ?? null) && flung === (local.flung ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) ? local : { ...local, said, landed, ends, comes, fallen, paid, struck, lifted, taken, wiped, crumpled, framed, draws, flung, fired, pops, greeted: said === local.said && local.greeted === true };
   },
   // Once the player can act, nothing is said over the stage any more, but the last fight's turns (`SAID_TO_READ`): a line said is a moment of the replay, never a word at rest.
   // A page gone back to plays nothing of the story again that she had gone on from.
   // A boss's name runs out over her first hand: it goes with her next step.
-  onSettle: (obs, local) => ({ ...local, ...(local.seam == null ? { scene: Math.max(local.scene, toldOf(scenesOf(obs))) } : {}), said: toRead(local.said) ? local.said : null, landed: null, ends: null, fallen: null, paid: null, lifted: null, taken: null, wiped: NONE_WIPED, crumpled: NONE_CRUMPLED, framed: NONE_FRAMED, draws: null, flung: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
+  onSettle: (obs, local) => ({ ...local, ...(local.seam == null ? { scene: Math.max(local.scene, toldOf(scenesOf(obs))) } : {}), said: toRead(local.said) ? local.said : null, landed: null, ends: null, fallen: null, paid: null, struck: false, lifted: null, taken: null, wiped: NONE_WIPED, crumpled: NONE_CRUMPLED, framed: NONE_FRAMED, draws: null, flung: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
   // A seam not yet gone through: core keeps it in the step's log alone, so a reload on it would lose it. And what she has
   // gone on from.

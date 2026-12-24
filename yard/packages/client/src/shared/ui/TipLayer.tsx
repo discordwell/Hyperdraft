@@ -388,8 +388,9 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
     </div>
   );
   // At the foot of what is shown, however far the words over it run: on a phone a card's five words ran it out of sight.
+  // `bottom: 0` is where it lies by itself: any more lifts it, and the paper round it, onto the words' plates over it.
   const wiki = page !== null && (
-    <button type="button" data-tip-wiki={page} onClick={() => tips.wiki(page)} style={{ display: "block", width: "100%", minHeight: tap, marginTop: 8, position: "sticky", bottom: 4, boxShadow: "0 0 0 5px var(--paper)" }}>
+    <button type="button" data-tip-wiki={page} onClick={() => tips.wiki(page)} style={{ display: "block", width: "100%", minHeight: tap, marginTop: 10, position: "sticky", bottom: 0, boxShadow: "0 0 0 5px var(--paper)" }}>
       WIKI
     </button>
   );
@@ -538,10 +539,12 @@ export function TipLayer(props: { readonly height: number }) {
           by(placeUnderBars(rel(root.el.getBoundingClientRect()), all(host, BARS), sized, room));
           continue;
         }
-        const offers = root.words.card !== undefined && root.pinned ? null : root.el.closest?.("[data-region=options]");
-        const one = offers == null ? undefined : [...offers.children].find((c) => c.contains(root.el));
-        if (offers != null && one !== undefined) {
-          by(placeByOffers(rel(one.getBoundingClientRect()), [...offers.children].filter((c) => c !== one).map((c) => rel(c.getBoundingClientRect())), sized, room));
+        // Cards to choose from, and those a scry lays out.
+        const offers = root.words.card !== undefined && root.pinned ? null : root.el.closest?.("[data-region=options], [data-region=scry-panel]");
+        const offered = offers == null ? [] : offers.matches("[data-region=options]") ? [...offers.children] : [...offers.querySelectorAll("[data-scry-card], [data-scry-by]")];
+        const one = offered.find((c) => c.contains(root.el));
+        if (one !== undefined) {
+          by(placeByOffers(rel(one.getBoundingClientRect()), offered.filter((c) => c !== one).map((c) => rel(c.getBoundingClientRect())), sized, room));
           continue;
         }
         if (held != null && inRow !== null) {

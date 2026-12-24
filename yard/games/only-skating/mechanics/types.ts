@@ -730,6 +730,8 @@ export const LINE_EV = {
   skated: "skated",
   /** The spot's trick is done; n: its number; about.own: what it pays and what moves (`SpotDone`); about.foe: whom it is done to. What it pays at once follows it. */
   spotDone: "spotDone",
+  /** The spot's trick can't be done any more, and wasn't; n: its number. */
+  spotLost: "spotLost",
   /** The place did something by itself, or its thing moved on; n: the row's count now; about.own: what moves (`SpotMoved`); about.foe: whom it is done to. */
   spotMoved: "spotMoved",
   /** She told the crowd what she came for; n: the kind's place in `KINDS`. */
@@ -926,6 +928,9 @@ export type ChipperView = { readonly fed: boolean; readonly n: number; readonly 
  */
 export type Brings = { readonly adds: number; readonly times: number; readonly from: string | null; readonly goes: number; readonly again: string | null; /** Done so often already that none of its symbols is left: it is no trick any more, and has nothing of what her parts give a trick. */ readonly bare?: true };
 
+/** A sentence of a card's words that would not happen, were it played now, what it would have done, and why; "" where nothing is to be said of that. */
+export type Idle = { readonly says: string; readonly acts: readonly string[]; readonly why: string };
+
 /** The line as a screen reads it (`observe`'s `mech.line`). */
 export type LineView = {
   /** `framed`: the foe who holds it in a frame, by uid; it scores only in a landing on that foe. */
@@ -956,6 +961,10 @@ export type LineView = {
   readonly wornBefore: readonly string[];
   /** What the fight makes of each card of her hand now, by uid, where that is anything (`line/brings.ts`). */
   readonly brings: Readonly<Record<string, Brings>>;
+  /** What of the words of each card of her hand would not happen, were it played now, by uid (`line/effects.ts` `idleIn`). */
+  readonly idle: Readonly<Record<string, readonly Idle[]>>;
+  /** The golden hand (`line/hand.ts`): the tricks the line has for it, and how many it asks for in this run. */
+  readonly hand: { readonly has: number; readonly asks: number };
   /** What the Management's foes standing now do to her (`line/habits.ts`). */
   readonly management: ManagementView;
   /** Who steps in once the room is cleared, by name with how many: a landing carries nothing on to them. Empty with nobody left to come. */

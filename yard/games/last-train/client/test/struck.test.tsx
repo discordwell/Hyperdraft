@@ -1,6 +1,6 @@
 // What a turn will do, read off the fight's drawn page at a glance: the blow on the carriage it lands on and the torn card
 // of one it destroys (client/struck.tsx), and the skull before or after a foe's own signs (client/ahead.tsx
-// `strikesFirst`). Each is held to what the engine then does when the turn is ended. From yard/:
+// `asItFalls`). Each is held to what the engine then does when the turn is ended. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/struck.test.tsx --maxWorkers 2
 
 import { createElement } from "react";
@@ -12,8 +12,8 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import type { CardKey, FightKey } from "../../content/keys.ts";
-import { card, fight } from "../../content/keys.ts";
+import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
+import { card, fight, fitting } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
@@ -40,8 +40,9 @@ const drawn = (store: Store<Shape>, box = boxes[0]!.box): string => renderToStat
 function page(s: LtState, box = boxes[0]!.box) {
   const html = drawn(storeOf(s), box);
   type Tag = Readonly<Record<string, string>>;
-  const tags = [...html.matchAll(/<[a-zA-Z][\w-]*([^>]*)>/g)].map((m): Tag => Object.fromEntries([...m[1]!.matchAll(/([\w:-]+)="([^"]*)"/g)].map((x) => [x[1]!, x[2]!])));
-  const sign = (t: Tag): string => `${t["data-chip-glyph"]}${t["data-chip-n"] === undefined ? "" : ` ${t["data-chip-times"] === "1" ? "" : `${t["data-chip-times"]}x`}${t["data-chip-n"]}`}`;
+  // The line through a chip has the mark of a carriage's signs, with no carriage.
+  const tags = [...html.replaceAll('data-struck=""', "").matchAll(/<[a-zA-Z][\w-]*([^>]*)>/g)].map((m): Tag => Object.fromEntries([...m[1]!.matchAll(/([\w:-]+)="([^"]*)"/g)].map((x) => [x[1]!, x[2]!])));
+  const sign = (t: Tag): string => `${t["data-chip-misses"] === undefined ? "" : "out: "}${t["data-chip-glyph"]}${t["data-chip-n"] === undefined ? "" : ` ${t["data-chip-times"] === "1" ? "" : `${t["data-chip-times"]}x`}${t["data-chip-n"]}`}`;
   /** The chips after the tag that has `mark`, up to the next that has it or a plate: each as its sign, or as `said`. */
   const chips = (mark: string, said: (t: Tag) => string = sign): Record<string, string[]> => {
     const out: Record<string, string[]> = {};
@@ -67,7 +68,7 @@ function page(s: LtState, box = boxes[0]!.box) {
 
 /** A card of the pack, or the Ear Tag, Hard's own, which no reward offers. */
 type Kind = CardKey | "ear_tag";
-const started = (key: FightKey, deck: readonly Kind[], flatcars = 5): GameState => fightStart(game, { caseId: fight(key), deck: deck.map((k) => ({ card: card(k as CardKey), tier: 0 })), relics: [], hp: 60, maxHp: 80, flatcars, seed: 11 });
+const started = (key: FightKey, deck: readonly Kind[], flatcars = 5, fittings: readonly FittingKey[] = []): GameState => fightStart(game, { caseId: fight(key), deck: deck.map((k) => ({ card: card(k as CardKey), tier: 0 })), relics: fittings.map(fitting), hp: 60, maxHp: 80, flatcars, seed: 11 });
 const at = (inner: GameState): LtState => ({ inner, seam: [] });
 const legal = (s: LtState): string[] => client.engine.legal(client.engine.observe(s)).map((l) => l.key as string);
 function press(s: LtState, key: string): LtState {
@@ -83,19 +84,17 @@ const meaning = (s: GameState, moves: readonly string[]): GameState =>
       if (a !== undefined) e.intent = { ...e.intent!, action: a.id };
     }
   }, game);
-/** These cards coupled from the front, out of wherever they are, and what each dealt in the last pass. */
-function coupled(s: GameState, cars: readonly Kind[], dealt: readonly number[] = []): GameState {
+/** These cards coupled from the front, out of wherever they are. */
+function coupled(s: GameState, cars: readonly Kind[]): GameState {
   return edit(s, (es, t) => {
     const { piles } = es.enc;
-    const uids = cars.map((k) => {
+    for (const k of cars) {
       const uid = Object.values(es.run.deck).find((c) => c.card === card(k as CardKey) && !Object.values(t.cars).includes(c.uid))!.uid;
       for (const p of ["hand", "unseen", "window", "discard"] as const) (piles[p] as unknown[]).splice(0, piles[p].length, ...(piles[p] as readonly unknown[]).filter((x) => (typeof x === "object" ? (x as { uid: number }).uid : x) !== uid));
       piles.exhausted.push(uid);
       t.cars[String(Object.keys(t.cars).length + 1) as never] = uid;
       t.order.push(uid);
-      return uid;
-    });
-    t.lastRun = Object.fromEntries(uids.map((uid, i) => [String(uid), dealt[i] ?? 0]));
+    }
   }, game);
 }
 const DECK: readonly Kind[] = ["brace", "train_robbery", "coal_shovel", "ear_tag", "headbutt", "headbutt", "brace", "brace"];
@@ -105,7 +104,7 @@ describe("the carriage that will be hit says so itself", () => {
   // Regression (a player's run, 2026-12-23): she laid an Ear Tag at the back as a buffer against the Bronc Rider, who goes
   // for the hardest hitter in the middle. Thin corners stood round that one, and nothing at it said a blow or its loss.
   it("a buffer at the back takes nothing from a foe that goes for the hardest hitter: the number stands on that one, its card torn", () => {
-    const s = at(meaning(coupled(started("a1_paint", DECK), ["brace", "train_robbery", "coal_shovel", "ear_tag"], [0, 6, 0, 0]), ["Break the Wild One"]));
+    const s = at(meaning(coupled(started("a1_paint", DECK), ["brace", "train_robbery", "coal_shovel", "ear_tag"]), ["Break the Wild One"]));
     const said = client.engine.observe(s).fight!.end!;
     const act = said.acts.find((a) => a.hits.some((h) => h.struck !== null))!;
     for (const { form, box } of boxes) {
@@ -118,6 +117,20 @@ describe("the carriage that will be hit says so itself", () => {
     const after = press(s, "endTurn:");
     expect(trainOf(after.inner)!.cars["2" as never]).toBeUndefined();
     expect(uidOn(after, 4)).toBe(uidOn(s, 4));
+  });
+
+  // Regression (a player's look at the Devil's table, 2026-12-24): with the Big Stack bolted on, the sign on the carriage said
+  // 42 and its explanation 43; with the Iron Couplings, that a carriage takes up to 10 of a hit where it took 20.
+  it("its explanation has the numbers of the sign and of the hit, with what is bolted on", () => {
+    const said = (fittings: readonly FittingKey[], cars: readonly Kind[] = ["brace", "headbutt"]) => {
+      const p = page(at(meaning(coupled(started("a3_devil_table", cars.length > 0 ? [...DECK, ...cars] : DECK, 5, fittings), cars), ["I'll Have That One"])));
+      const [[flatcar, [sign]]] = Object.entries(p.struck) as [[string, string[]]];
+      return { n: Number(sign!.split(" ")[1]), tip: p.tips[flatcar]!.join(" ") };
+    };
+    const [bare, stack, irons] = [said([]), said(["big_stack"]), said(["iron_couplings"])];
+    expect([bare.n - stack.n, irons.n - bare.n]).toEqual([1, 0]);
+    for (const x of [bare, stack, irons]) expect(x.tip).toContain(`: ${x.n} damage to the carriage`);
+    expect([bare, stack, irons].map((x) => /takes up to (\d+) of it/.exec(x.tip)?.[1])).toEqual(["10", "10", "20"]);
   });
 
   it("each of three foes at its own carriage, and one that Block stops whole leaves its card whole", () => {
@@ -233,23 +246,23 @@ describe("the skull and the blow", () => {
   /** A dog that bites the back carriage, with so much health left, and a card that hits coupled. */
   const dog = (hp: number): LtState => at(edit(meaning(coupled(started("a1_heelers", DECK), ["brace", "headbutt", "coal_shovel"]), ["Nip the Heels"]), (es) => { es.enc.enemies.splice(1); es.enc.enemies[0]!.hp = hp; }, game));
 
-  // Regression (a player's run, 2026-12-23): the skull lay on the foe's body whether the train felled it before it could act
-  // or after, and she took 3 from one she held for dead.
-  it("a foe the train fells only after it has struck keeps its blow, the skull last in its row and none on its body", () => {
+  // Regressions (three players' runs, 2026-12-23 and 24): with the skull alone on both she took 3 from one she held for dead, and
+  // told apart by a second skull behind an arrow they were taken for the same.
+  it("a foe the train fells only after it has struck wears the skull, and its blow stands as it is", () => {
     const s = dog(1);
     const foe = client.engine.observe(s).inner.screen as unknown as { readonly enemies: readonly { readonly uid: number }[] };
     const id = `e${foe.enemies[0]!.uid}`;
     const p = page(s);
-    expect(p.skulls).toEqual([]);
-    expect(p.means[id]![0]).toBe("car-hit");
-    expect(p.means[id]!.at(-1)).toBe("then-falls");
+    expect(p.skulls).toEqual([id]);
+    expect(p.means[id]).toEqual(["car-hit", "grit 1"]);
+    expect(p.struck["3"]).toEqual([expect.stringMatching(/^car-hit \d+$/)]);
     // And so it goes: the carriage is lost, and the foe falls in the pass after.
     const after = press(s, "endTurn:");
     expect(trainOf(after.inner) === null || trainOf(after.inner)!.cars["3" as never] === undefined).toBe(true);
     expect(after.inner.screen.screen === "encounter" && after.inner.screen.enc.outcome === null).toBe(false);
   });
 
-  it("one felled before it can act has the skull on its body and its blow gone, from over it and from the carriage", () => {
+  it("one felled before it can act wears the same skull and no other, its blow struck out with its number, and the carriage has none", () => {
     let s = dog(1);
     s = press(s, legal(s).find((k) => {
       const uid = /^lay:(\d+)@4$/.exec(k)?.[1];
@@ -258,7 +271,7 @@ describe("the skull and the blow", () => {
     const p = page(s);
     const [foe] = p.skulls;
     expect(p.skulls).toHaveLength(1);
-    expect(p.means[foe!]).toBeUndefined();
+    for (const { box } of boxes) expect(page(s, box).means[foe!]).toEqual([expect.stringMatching(/^out: car-hit \d+$/), "out: grit 1"]);
     expect([p.struck, p.torn]).toEqual([{}, []]);
   });
 

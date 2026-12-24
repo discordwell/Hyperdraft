@@ -112,7 +112,8 @@ import { CONTROL, DRAWN_SHARE, DROP, END, VALUE, ZONE, mechOf, pageObs, foeOfFig
 import type { PartKey } from "../content/keys.ts";
 import { foe, wayOf } from "../content/keys.ts";
 import type { DesignBox } from "../../../packages/shell/src/layout/screens.ts";
-import type { Bar, LineState } from "../mechanics/types.ts";
+import { toThird } from "../mechanics/line/cardop.ts";
+import type { Bar, Clause, LineState } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { hammersOf } from "./hammers.ts";
 import { Hung, dropsStamp, hangsHere, looseEnd } from "./hung.tsx";
@@ -538,6 +539,16 @@ export function againOf(h: Pick<HandCard, "uid">, mech: FightMech | null): strin
 /** A card's face as its stamp has it: one that would score nothing says so where its points are, and those of one that counts for less (`again`, `againOf`) are paler. */
 export const stamped = (face: CardFace, stamp: Stamp | null, again: string | null = null): CardFace => (scoresNothing(stamp) ? redrawn(face, scoringNothing(face)) : again !== null ? redrawn(face, countingLess(face, again)) : face);
 
+/** The mark a card's narrow face has for what it does (`cardMarks`), for what may come to nothing. */
+const MARK_OF: Readonly<Record<string, string>> = { block: "guard", draw: "draw", energy: "energy" };
+/** A card of her hand with what comes to nothing now faint on it: in its words, and in the marks of its narrow face. */
+export function withIdle(face: CardFace, mech: FightMech | null): CardFace {
+  const idle = mech?.line.idle[String(face.uid)] ?? [];
+  if (idle.length === 0) return face;
+  const faint = new Set(idle.flatMap((x) => x.acts.map((a) => MARK_OF[a])));
+  return redrawn(face, { ...face, idle: idle.map((x) => x.says), ...(face.marks === undefined ? {} : { marks: face.marks.map((row) => row.map((m) => (m.glyph !== undefined && faint.has(m.glyph) ? { ...m, faint: true as const } : m))) }) });
+}
+
 /**
  * What is said of a card of her hand under the pointer: what its stamp means, how often it happens, why it counts for less,
  * and what raises its points now. A card has one stamp: over a grind that brings the rail down at Lord Alabaster's nothing
@@ -547,7 +558,8 @@ export function handNote(h: Pick<HandCard, "uid">, mech: FightMech | null, stamp
   const now = mech?.line.brings[String(h.uid)];
   const again = againOf(h, mech);
   const more = [again, ...(scoresNothing(stamp) ? [] : [now?.again, now?.times === 0 ? null : now?.from])].filter((x) => x != null && x !== "" && stamp?.line.includes(x) !== true);
-  const says = [...(stamp === null || stamp.line === "" ? [] : [stamp.line]), ...more];
+  const idle = (mech?.line.idle[String(h.uid)] ?? []).flatMap((x) => (x.why === "" ? [] : [x.why]));
+  const says = [...(stamp === null || stamp.line === "" ? [] : [stamp.line]), ...more, ...new Set(idle)];
   return says.length === 0 ? undefined : says.join(" ");
 }
 
@@ -581,8 +593,17 @@ export function lineChips(v: LineView, o: SkateObs, wiped: Wiped = []): LineChip
       gone[k] -= n;
       return n === 0 ? [] : [[k, n]];
     }));
-    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, off, ...(c.into === undefined ? {} : { into: c.into }), put: c.put, ...lies(smallCard(held)), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(closes === 0 ? {} : { closes: { n: v.times.parts.find((p) => p.what === "closing")?.n ?? 0, by: closes } }), ...(fx.some((x) => x.on === "ride") ? { rides: true as const } : {}), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }), ...(goes?.uid === c.uid && !c.plain ? { loses: goes.loses } : {}), ...(wiped.includes(c.uid) && !v.cards.slice(i + 1).some((x) => x.uid === c.uid) ? { wiped: true as const } : {}) };
+    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, off, ...(c.into === undefined ? {} : { into: c.into }), put: c.put, ...lies(smallCard(held)), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(closes === 0 ? {} : { closes: { n: v.times.parts.find((p) => p.what === "closing")?.n ?? 0, by: closes } }), ...(fx.some((x) => x.on === "ride") ? { rides: true as const } : {}), ...asksOf(fx, v), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }), ...(goes?.uid === c.uid && !c.plain ? { loses: goes.loses } : {}), ...(wiped.includes(c.uid) && !v.cards.slice(i + 1).some((x) => x.uid === c.uid) ? { wiped: true as const } : {}) };
   });
+}
+
+/** What a card of the line waits for before it does what it says: the tricks the golden hand asks for, a turn's third trick, or the Grip it spends as she lands or rides on, while that is short. */
+function asksOf(fx: readonly Clause[], v: Pick<LineView, "hand" | "grip" | "tricksThisTurn">): Pick<LineChip, "asks"> {
+  if (fx.some((x) => x.if === "hand")) return { asks: { of: "tricks", ...v.hand } };
+  const third = toThird(fx, v.tricksThisTurn);
+  if (third !== null) return { asks: { of: "third", ...third } };
+  const spends = fx.find((x) => (x.on === "land" || x.on === "ride") && typeof x.spend === "number" && (x.purse ?? "grip") === "grip")?.spend;
+  return typeof spends === "number" && v.grip < spends ? { asks: { of: "grip", has: v.grip, asks: spends } } : {};
 }
 
 /** Whether a card of her hand makes what her line says of a ride happen (Lap of Honour). */
@@ -602,7 +623,7 @@ export function laidChips(v: LineView, o: SkateObs, wiped: Wiped, then: Numbers[
   const lights = (c: LineChip, was: LineChip): LineChip => ({ ...c, ...(lit(c, was) ? { lit: true as const } : {}), ...(c.points < was.points ? { had: was.points } : {}) });
   if (then === null || then.cards === UNSURE) return round || back.size > 0 ? now.map((c) => lights(c, c)) : now;
   const known = then.cards.flatMap((c) => (c === UNSURE ? [] : [c])), bar = KINDS.some((k) => then.bar[k] === UNSURE) ? v.bar : (then.bar as Bar);
-  const chips = lineChips({ ...v, cards: known, bar, times: { ...v.times, parts: then.parts === UNSURE ? v.times.parts : then.parts } }, o), laid: LineChip[] = [];
+  const chips = lineChips({ ...v, cards: known, bar, ...(then.hand === UNSURE || then.hand.has === UNSURE || then.hand.asks === UNSURE ? {} : { hand: { has: then.hand.has, asks: then.hand.asks } }), ...(then.grip === UNSURE ? {} : { grip: then.grip }), ...(then.tricks === UNSURE ? {} : { tricksThisTurn: then.tricks }), times: { ...v.times, parts: then.parts === UNSURE ? v.times.parts : then.parts } }, o), laid: LineChip[] = [];
   let next = 0;
   for (const c of now) laid.push(chips[next]?.uid === c.uid ? lights(chips[next++]!, c) : { ...c, goes: true });
   const unknown = then.cards.length - known.length;
@@ -933,7 +954,7 @@ export function Fight(props: Props) {
    */
   const shows = (h: HandCard) => {
     const stamp = stampOf(h, mech, holdsPart(o, "locals_only")), full = costWith(would, h.uid);
-    return { stamp, full, drawn: stamped(faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech)), stamp, againOf(h, mech)) };
+    return { stamp, full, drawn: withIdle(stamped(faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech)), stamp, againOf(h, mech)), mech) };
   };
   const styleHeld = styleOf(held.hand, onHer === null ? null : heldUid);
   const gets = getsNext(o, held.hand, heldUid, looked, m.shell.replayKind === "own");
@@ -1030,7 +1051,7 @@ export function Fight(props: Props) {
       <OverStage takes={takes} act={act} onAsk={setAsksStage}>
       {mech !== null && <Line line={mech.line} lies={l.line} k={l.u} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)), dealt && !theirs ? back : undefined)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} />}
       {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} px={ASKS_PX.beside} bare={(uid) => rows.has(uid) && !prices.has(uid)} at={{ left: besideHer.from, maxWidth: besideHer.to - besideHer.from, bottom: box.size.h - l.kerb.y + 6 * l.u, flexWrap: "wrap" }} />}
-      {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} box={box} l={l} fresh={fresh} plays={m.shell.replayKind !== null} card={(uid) => cardSeen(o, uid)} />}
+      {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} struck={m.struck === true || pointed?.loses === true} box={box} l={l} fresh={fresh} plays={m.shell.replayKind !== null} card={(uid) => cardSeen(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} live={liveThings(trick, enc.enemies, v?.encounter?.enemies, pointed)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then, total: would.then.line.total }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} block={enc.block} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} takes={mark(DROP.thing)} />}

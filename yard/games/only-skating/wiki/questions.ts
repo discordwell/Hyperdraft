@@ -1078,8 +1078,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:high_five": [
     {
       id: "when-the-hand-comes",
-      q: `When does the golden hand come for ${card("high_five")}?`,
-      a: `When you land more tricks in one line than ever before in the run, five at the least. The card says how many the next one takes. You get the Fix on a page after the fight, for the trick before it alone. If that trick is Fixed already, it gets 4 more points for good.`,
+      q: `When does ${card("high_five")} fix a trick?`,
+      a: `When you land more tricks in one line than ever before in the run, five at the least: a golden hand comes down for it. The card says how many the next one takes, and in the line it counts them. You get the Fix on a page after the fight, for the trick before it alone. If that trick is Fixed already, it gets 4 more points for good.`,
       also: ["Does the golden hand come more than once?", "Do tricks from earlier turns count for the golden hand?", "Is the card fixed at once?", "What if the trick before High Five is already fixed?"],
     },
   ],
@@ -1510,9 +1510,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "sign-went-dark",
-      q: "The sign went dark. Can I still do the trick?",
-      a: "No. Either you've done it, or it can't be done any more in this fight. Many only work until the first of them falls.",
-      also: ["I did what the sign said and got nothing", "How long do I have for the trick of the place?", "Why did the place's trick not count?", "Why is the sign grey?", "Why is the sign faded?", "Can I do the spot's trick twice?"],
+      q: "There's a line through the sign. Can I still do the trick?",
+      a: "No. The line says it can't be done any more in this fight: many only work while nobody has fallen yet. A tick says you've done it. Point at LAND or RIDE ON, and the line is there already if that would lose it.",
+      also: ["The sign went dark. Can I still do the trick?", "What does the tick on the sign mean?", "Why is what the place pays crossed out?", "I did what the sign said and got nothing", "How long do I have for the trick of the place?", "Why did the place's trick not count?", "Why is the sign grey?", "Why is the sign faded?", "Can I do the spot's trick twice?"],
     },
     {
       id: "when-a-spot-pays",

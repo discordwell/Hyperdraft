@@ -34,6 +34,7 @@ import type { PressAt } from "../ui/again.ts";
 import type { Settling } from "../ui/settle.ts";
 import { CORNER_DRAWERS } from "./corner.ts";
 import { pageHeld } from "./held.ts";
+import type { Later } from "./later.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
 import { standsAt } from "./stands.ts";
@@ -292,6 +293,8 @@ export class Store<G extends GameShape> {
   private resumed = false;
   /** Whether a stage draws the fights (the app's parts): with none, every figure stands. */
   hasStage = false;
+  /** What its fights are drawn with and the title is not (stage/Stage.tsx `stagePart`), as the app draws them; null where the page has it all. */
+  stagePart: Later<unknown> | null = null;
   /** When each control came into the open, of a game whose controls settle before they take a press (ui/settle.ts); else null. */
   settling: Settling | null = null;
 
@@ -332,7 +335,7 @@ export class Store<G extends GameShape> {
       level: () => levelOf(this.settings.motion),
       ...(deps.letGo === undefined ? {} : { letGo: deps.letGo }),
       stands: (who) => figureAt(this.scene, who),
-      ...(handMoves === false ? {} : { plays: () => handMoves?.plays ?? HAND_MOVES.plays, waits: handMoves?.waits ?? HAND_MOVES.waits }),
+      ...(handMoves === false ? {} : { plays: () => handMoves?.plays ?? HAND_MOVES.plays, waits: handMoves?.waits ?? HAND_MOVES.waits, strikes: handMoves?.strikes ?? HAND_MOVES.strikes }),
       ...(numbers === undefined ? {} : { numbers, page: () => this.pageNow() }),
       ...(stamps === undefined ? {} : { stamps }),
     });
@@ -1007,6 +1010,17 @@ export class Store<G extends GameShape> {
     this.emit();
   }
 
+  /**
+   * What the page that has just come begins with is at its end, for a press kept for that page (ui/kept-press.ts), which goes on to what it is on
+   * as one made there does. Not in a fight, whose first cards and foes nobody had seen as he pressed. Whether it is.
+   */
+  endsOpening(): boolean {
+    if (this.pageNow() === "fight") return false;
+    this.skipToEnd();
+    this.goOn();
+    return !this.interceptsInput();
+  }
+
   /** The still moment after a replay is over at once: the tap that ended the replay presses what it landed on. */
   goOn(): void {
     this.inertUntil = 0;
@@ -1444,8 +1458,14 @@ export class Store<G extends GameShape> {
 
   /** Whether the title and the new-run page are only gone through: the run he asked for before the script stood is about to begin (main.tsx). No stage is built for them, so its canvas does not come before what the run opens with. */
   passing = false;
-  /** No run began: the page he is on is the one he stays on. */
-  stay(): void {
+  /**
+   * The page he is on is the one he stays on, unless the run he asked for begins within a few pictures of it (`next`): a game
+   * may hold its button down itself before it does. Regression (2026-12-24): one did, so the title before the script went with
+   * its button half filled, and the story came seconds later by a turn of its own.
+   */
+  stay(next: (then: () => void) => void = (then) => then(), pictures = 3): void {
+    if (!this.passing || this.atWork()) return;
+    if (pictures > 0) return next(() => this.stay(next, pictures - 1));
     this.passing = false;
     this.emit();
   }
@@ -1482,7 +1502,7 @@ export class Store<G extends GameShape> {
     const { engine, ns } = this.game, seed = readSeed(this.deps.storage, ns) ?? this.seedNext ?? this.deps.randomSeed() >>> 0;
     this.seedNext = seed;
     writeSeed(this.deps.storage, ns, seed);
-    return engine.observe(engine.newRun({ seed, difficulty, variant: this.withoutDeal() }, this.profileNow()));
+    return seenIn(engine, engine.newRun({ seed, difficulty, variant: this.withoutDeal() }, this.profileNow()));
   }
 
   /** The seed for a run that begins now: the one drawn for it, which no later run has. */

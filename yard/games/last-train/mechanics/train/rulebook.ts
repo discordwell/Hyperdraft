@@ -12,7 +12,7 @@ import { TRAIN_TUNING } from "./tuning.ts";
 
 /** The train's rules at the given numbers, each with its text. No rule names a turn's number (promise 15). */
 export function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING): readonly MechRule[] {
-  const floor = t.layFloor <= 0 ? "" : `, but coupling never costs less than ${t.layFloor}`;
+  const floor = t.layFloor <= 0 ? "" : `, but coupling never costs less than ${t.layFloor} unless the card says so`;
   const hitCar =
     t.carHit === "loose"
       ? `A hit on a carriage meets your Block. If any of it gets past, the carriage takes up to ${t.hold} of it and is destroyed, and you take the rest.`
