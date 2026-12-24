@@ -20,6 +20,7 @@
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { game } from "../content/index.ts";
+import { looksLike } from "../content/keys.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Look } from "./shape.tsx";
 import { ART, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
@@ -41,13 +42,15 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
 );
 
-/** Everybody cut out close and small, by name (`foe/trooper`, `person/mentor`; skin/render/wiki.ts): the map's, one who has no final among them. */
+/** Everybody cut out close and small, by name (`foe/trooper`, `person/mentor`; skin/render/wiki.ts): the map's, one who has no final among them; and each foe's head, for a sign (`sign/trooper`). */
 const CUT_OUT: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/wiki/{foe,person}.*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "").replace(".", "/"), url]),
+  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/wiki/{foe,person,sign}.*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "").replace(".", "/"), url]),
 );
 export const CUT_OUTS: readonly string[] = Object.keys(CUT_OUT).sort();
 /** A foe cut out, by the figure he is. */
 export const cutOut = (foe: string): string => `foe/${finalIdOf(foe) ?? foe}`;
+/** His head alone, for where he stands small beside a number. */
+export const headOf = (foe: string): string => `sign/${finalIdOf(foe) ?? foe}`;
 
 /** The finals this client names, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
@@ -76,7 +79,7 @@ const SAME_FIGURE: Readonly<Record<string, string>> = {
 export function finalIdOf(key: string): string | null {
   if (heroGodsOf(key) !== null) return HERO_ART;
   const id = figureId(key);
-  return id === null ? null : (SAME_FIGURE[id] ?? id);
+  return id === null ? null : (SAME_FIGURE[id] ?? looksLike(id));
 }
 
 /** The poses the art run rendered a figure in, idle first (its `char.<id>.<pose>` finals). */
@@ -173,6 +176,8 @@ export const art: ArtTable = {
     const none = FINALS[key.replaceAll("/", ".")] === undefined ? null : NOTHING;
     return (size) => sized(standIn(figure, "idle") ?? none ?? standInOrMissing(figure, "idle"), size);
   },
+  // A desk's window is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
+  middle: (key) => (key.startsWith("scene/") ? [0.5, 0.1] : null),
 };
 
 /**
@@ -207,7 +212,7 @@ export const stage: StageTable = {
 /** Each foe, fight and card by its art key (shape.tsx `Look`). */
 export const look: Look = {
   // Every foe is drawn as itself (the art table draws the figure it is: `finalIdOf`).
-  figureArt: (enemy) => ART.foe(enemy),
+  figureArt: (enemy) => ART.foe(looksLike(enemy)),
   // A fight stands in its place (shape.tsx `placeOfFight`), drawn by the place's plate; the Theatre's world by its key.
   backdrop: (caseId, act) => ART.plate(act, caseId),
   cardArt: (card) => (FINALS[`card.${card}`] === undefined ? null : ART.card(card)),

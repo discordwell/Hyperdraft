@@ -1,0 +1,138 @@
+// What hangs on a figure and swings: a thing on a hook, the tails of a coat (joints.ts `Hangs`). Each is a weight at the end
+// of its joint, drawn towards where it hangs, so that it stays behind as he goes, swings on when he stops, and is still
+// after that. What it lies on when he does is the floor. One whose end stands well off the plumb in the file is no weight on a
+// string: a tuft on a hood, the strips at a back. It goes with what it is on, and only gives. And a door only turns on its pin.
+
+import * as THREE from "three";
+import type { Hangs } from "./joints.ts";
+
+/** How much of the way he goes a coat that lies on his legs is left behind by, of what a thing that hangs free is. */
+const LEFT = 0.3;
+/** How far off his legs such a coat is ever blown, rad: his boots stay by its hem however fast he goes. How far a thing that hangs free ever swings out; and one that hangs on his trunk and lies against him, as a coil on his shoulder does: it has weight, and never stands off his back like a wing. */
+const BLOWN = 0.12, SWUNG = 0.7, LAIN = 0.3;
+const TRUNK = /^(body|chest)$/;
+/** And one that goes with his thighs, out before him: going home backwards he would show nothing but the dark inside of it. Behind him it flies as it will. */
+const FLARES = 0.12;
+/** Reckoned in steps of so many seconds; and after a gap longer than this it is found hanging still. */
+const STEP = 1 / 120, GAP = 0.2;
+/** How much of its length a coat is drawn in by as he sits down in it. */
+const SITS = 0.46;
+/** How much further down than its end its lowest strips hang, of its length: as he sits they are not to go into the floor. */
+const HEM = 0.4;
+/** How far off the plumb, degrees. */
+const STANDS = 20;
+/** How fast a door on him creaks to and fro, radians a second. */
+const CREAKS = 1.1;
+
+type Hung = {
+  readonly bone: THREE.Object3D;
+  readonly by: Hangs;
+  /** It goes with what it is on. */
+  readonly stands: boolean;
+  /** How it is turned as it hangs still: on its joint, and in the figure; and that way, and where its end is, from it. */
+  readonly rest: THREE.Quaternion;
+  readonly upright: THREE.Quaternion;
+  readonly end: THREE.Vector3;
+  readonly thigh: { readonly bone: THREE.Object3D; readonly rest: THREE.Quaternion } | null;
+  /** A door: which way its pin stands, from it. */
+  readonly pin: THREE.Vector3 | null;
+  /** The leg a long coat lies on: its joints, and the way from one to the other as he stands, in the figure. */
+  readonly leg: { readonly hip: THREE.Object3D; readonly knee: THREE.Object3D; readonly ankle: THREE.Object3D; readonly rest: THREE.Vector3 } | null;
+  /** Where its end is from the joint now, how fast it goes, and where the joint was. */
+  readonly out: THREE.Vector3;
+  readonly goes: THREE.Vector3;
+  readonly was: THREE.Vector3;
+};
+
+const DOWN = new THREE.Vector3(0, -1, 0);
+
+/**
+ * `model`: the figure as its file has it, standing; `turned`: the node that turns it about its upright. Answers with what
+ * swings it, `spreads`: how far a coat that lies on his thighs has sat down on the floor with him, drawn in and no longer theirs, `lies`: how far he lies on what is a door; by a clock that runs, s: where that stands at 0 (motion off, a page held still) it hangs still.
+ */
+export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Readonly<Record<string, Hangs>>): ((time: number, floor: number, spreads?: number, lies?: number) => void) | null {
+  const things = Object.entries(all).flatMap(([name, by]): readonly Hung[] => {
+    const bone = model.getObjectByName(name), tip = (bone?.userData as { readonly tip?: readonly [number, number, number] } | undefined)?.tip;
+    if (bone === undefined || tip === undefined) return [];
+    const upright = model.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(bone.getWorldQuaternion(new THREE.Quaternion()));
+    const side = name.replace(/^[a-z]+/, ""), hip = model.getObjectByName(`leg${side}`) ?? null, knee = model.getObjectByName(`shin${side}`) ?? null, ankle = model.getObjectByName(`shoe${side}`) ?? null, thigh = by.thigh === undefined ? null : hip;
+    const leg = by.leg === undefined || hip === null || knee === null || ankle === null ? null : { hip, knee, ankle, rest: model.worldToLocal(ankle.getWorldPosition(new THREE.Vector3())).sub(model.worldToLocal(hip.getWorldPosition(new THREE.Vector3()))).normalize() };
+    const stands = thigh === null && leg === null && DOWN.angleTo(new THREE.Vector3(...tip)) > THREE.MathUtils.degToRad(STANDS);
+    return [{ bone, by, stands, rest: bone.quaternion.clone(), upright, end: new THREE.Vector3(...tip).applyQuaternion(upright.clone().invert()), thigh: thigh && { bone: thigh, rest: thigh.quaternion.clone().invert() }, pin: by.door === undefined ? null : new THREE.Vector3(0, 1, 0).applyQuaternion(upright.clone().invert()), leg, out: new THREE.Vector3(), goes: new THREE.Vector3(), was: new THREE.Vector3() }];
+  });
+  if (things.length === 0) return null;
+  let last = Number.NaN;
+  const at = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), way = new THREE.Vector3(), above = new THREE.Quaternion(), hangs = new THREE.Quaternion(), turn = new THREE.Quaternion(), figure = new THREE.Quaternion(), lies = new THREE.Quaternion(), rest = new THREE.Vector3(), size = new THREE.Vector3(), front = new THREE.Vector3();
+  return (time, floor, spreads = 0, lain = 0) => {
+    model.updateWorldMatrix(true, true);
+    const gone = time - last, still = time === 0 || !(gone >= 0 && gone <= GAP);
+    last = time;
+    for (const it of things) {
+      const { bone, by, out, goes, was } = it;
+      if (it.thigh !== null) {
+        bone.scale.y = 1 - SITS * spreads;
+        bone.updateMatrixWorld(true);
+      }
+      bone.getWorldPosition(at);
+      bone.parent!.getWorldQuaternion(above);
+      if (it.leg !== null) {
+        // It hangs with him as he is turned and leans, and lies on the leg under it: on the knee, where that stands out further to the front than the foot does either way.
+        figure.copy(model.getWorldQuaternion(hangs));
+        it.leg.hip.getWorldPosition(to);
+        it.leg.ankle.getWorldPosition(from).sub(to).normalize();
+        it.leg.knee.getWorldPosition(way).sub(to).normalize();
+        to.set(0, 0, 1).applyQuaternion(figure);
+        rest.copy(it.leg.rest).applyQuaternion(figure);
+        if (way.dot(to) - rest.dot(to) > Math.abs(from.dot(to) - rest.dot(to))) from.lerp(way, 0.75).normalize();
+        hangs.multiply(it.upright).premultiply(turn.identity().slerp(lies.setFromUnitVectors(rest, from), by.leg!));
+      } else if (it.stands) hangs.copy(above).multiply(it.rest);
+      else if (it.thigh === null) {
+        // Straight down, whatever it hangs on is turned to, its face where his is.
+        hangs.copy(turned.getWorldQuaternion(hangs)).multiply(it.upright);
+        way.copy(it.end).applyQuaternion(hangs).normalize();
+        hangs.premultiply(turn.setFromUnitVectors(way, DOWN));
+      } else hangs.copy(above).multiply(turn.identity().slerp(it.thigh.bone.quaternion.clone().multiply(it.thigh.rest), by.thigh! * (1 - spreads))).multiply(it.rest);
+      to.copy(it.end).multiplyScalar(bone.getWorldScale(size).y).applyQuaternion(hangs);
+      const long = to.length();
+      if (still || out.lengthSq() === 0) {
+        out.copy(to);
+        goes.set(0, 0, 0);
+      } else {
+        // Its end is where it was, and the joint has gone on from there.
+        const steps = Math.max(1, Math.ceil(gone / STEP)), h = gone / steps;
+        for (let k = 0; k < steps && gone > 0; k++) {
+          from.subVectors(at, was).multiplyScalar(it.leg === null ? 1 : LEFT).divideScalar(steps);
+          goes.addScaledVector(to, by.stiff * h).addScaledVector(out, -by.stiff * h).multiplyScalar(Math.exp(-by.slow * h));
+          out.addScaledVector(goes, h).sub(from);
+          // No further from the joint than it is long, and it goes no faster than that has it.
+          const far = out.length() || 1;
+          out.multiplyScalar(long / far);
+          goes.addScaledVector(out, -goes.dot(out) / (long * long));
+          const most = it.leg !== null ? BLOWN : it.thigh === null ? (it.pin === null && TRUNK.test(by.on) ? LAIN : SWUNG) : from.subVectors(out, to).dot(front.set(0, 0, 1).applyQuaternion(model.getWorldQuaternion(turn))) > 0 ? FLARES : Number.POSITIVE_INFINITY, off = out.angleTo(to);
+          if (off > most) {
+            out.lerpVectors(to, out, most / off).setLength(long);
+            goes.set(0, 0, 0);
+          }
+        }
+      }
+      was.copy(at);
+      if (it.pin !== null) {
+        // Of all that throws it about, only what turns it on its pin.
+        const pin = rest.copy(it.pin).applyQuaternion(hangs), high = to.dot(pin), goal = from.copy(to).addScaledVector(pin, -high), most = THREE.MathUtils.degToRad(by.door!);
+        way.copy(out).addScaledVector(pin, -out.dot(pin));
+        const swung = Math.atan2(size.crossVectors(goal, way).dot(pin), goal.dot(way)), creaks = Math.sin(time * CREAKS + it.end.x * 7) * (by.sway ?? 0) * (1 - lain) - (by.shut ?? 0) * lain;
+        out.copy(goal.applyAxisAngle(pin, THREE.MathUtils.clamp(swung, -most, most) * (1 - lain) + THREE.MathUtils.degToRad(creaks))).addScaledVector(pin, high);
+      }
+      // What reaches the floor lies out along it.
+      const under = (floor - at.y) / (1 + HEM * (it.thigh === null ? 0 : spreads));
+      if (out.y < under && it.pin === null) {
+        const level = Math.sqrt(Math.max(0, long * long - under * under)), flat = Math.hypot(out.x, out.z);
+        if (flat < 1e-6) out.set(level, under, 0);
+        else out.set((out.x / flat) * level, under, (out.z / flat) * level);
+      }
+      way.copy(out).normalize();
+      bone.quaternion.copy(above.invert().multiply(turn.setFromUnitVectors(to.normalize(), way).multiply(hangs)));
+      bone.updateMatrixWorld(true);
+    }
+  };
+}

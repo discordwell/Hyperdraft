@@ -6,6 +6,7 @@
 // A spot's set is `skin/spots/<its id>.ts`, found by that name (skin/sets.ts): a new spot is one line here and one file
 // there, or one line that names another's set (`set`) for the same place at another hour. A line whose file is not written yet stands in its country's near set, at the line's own levels.
 
+import { likeOf } from "../content/keys.ts";
 import type { SetLevels, Share } from "./shape.tsx";
 
 /** Whose sky, skyline and inks: the place a fight of the act stands in with no spot of its own. */
@@ -178,7 +179,7 @@ export const SPOTS = {
   // A stone hand as big as a bus that has let go of a sword.
   sword: { in: "deep-end", fights: ["a3-oath"], rides: "the sword, flat", hour: "cold-behind", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.74, y: 0.664 }], lit: [0.74], sign: { x: 0.424, y: 0.4 }, moves: ["hand", "fist"] },
   // A room with everything taken, pale shapes where it hung.
-  empty: { in: "deep-end", fights: ["a3-early"], rides: "the last radiator", hour: "bare-bulb", hero: { x: 0.165, y: 0.592 }, floor: 0.732, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.414, y: 0.32 }, moves: ["shapes"] },
+  empty: { in: "deep-end", fights: ["a3-early"], rides: "the last radiator", hour: "bare-bulb", hero: { x: 0.165, y: 0.592 }, floor: 0.732, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.371, y: 0.32 }, moves: ["shapes"] },
   // Twelve steps under glass, and a rail everybody has seen a picture of.
   "old-stairs": { in: "deep-end", fights: ["a3-famous"], rides: "the low wall down the side of them", hour: "flashbulb", hero: { x: 0.165, y: 0.588 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.3, y: 0.674, size: 0.8 }, near: { x: .368, y: .45, size: .47 }, moves: ["wall"] },
   // The Deep End itself, the sand carts tipping into it. No ring: on his white floor it is black, and reads as the first of her marks.
@@ -192,8 +193,8 @@ export const spotOf = (id: SpotId): Spot => SPOTS[id];
 
 const BY_FIGHT: ReadonlyMap<string, SpotId> = new Map(SPOT_IDS.flatMap((id) => spotOf(id).fights.map((f) => [f, id] as const)));
 
-/** The spot a fight has of its own, by the fight's key in the story ("a1-bells"), or null. */
-export const spotOfFight = (key: string): SpotId | null => BY_FIGHT.get(key) ?? null;
+/** The spot a fight has of its own, by the fight's key in the story ("a1-bells"), or null. A boss's other way to fight has the one he is `like`, where it has none. */
+export const spotOfFight = (key: string): SpotId | null => BY_FIGHT.get(key) ?? BY_FIGHT.get(likeOf(key)) ?? null;
 
 /** From how many times as wide as it is high a stage is a phone's. */
 export const PHONE_WIDE = 2.8;

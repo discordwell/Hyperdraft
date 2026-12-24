@@ -130,10 +130,16 @@ const clicks = (): string => ({ mouse: "Click", touch: "Tap", keys: "Pick" })[in
 // ---- the six -------------------------------------------------------------------------------------------------------------
 
 const by = game.words?.hero ?? "Scuff";
+/** Two men, a card and the energy for it. */
+const FIRST: Position = { foes: [{ foe: "trooper", shows: 0 }, { foe: "trooper", shows: 0 }], line: [], hand: ["ollie_flip"], energy: 1 };
 /** Two attendants with their brooms up, a flip on the line, and one energy for another or a spin. */
 const TWO: Position = { foes: [{ foe: "attendant", shows: 2 }, { foe: "attendant", shows: 2 }], line: ["ollie_flip"], hand: ["ollie_flip", "ollie_180"], energy: 1 };
 /** A captain of the Unbending with his hammer up, and more health than one line of two takes. */
 const CAPTAIN: Position = { foes: [{ foe: "knight_captain", shows: 1, hp: 45 }, { foe: "sergeant", shows: 1 }], line: ["ollie_flip", "ollie_180"], next: ["ollie_flip", "ollie_180"], energy: 0 };
+/** One of this much health who falls to the right card, and a knight behind him who hits hard. */
+const front = (hp: number): Position => ({ foes: [{ foe: "sergeant", shows: 1, hp }, { foe: "knight", shows: 2 }], line: ["ollie_flip", "ollie_180"], hand: ["ollie", "boneless", "brace"], energy: 1 });
+/** Everybody who stands in them, whoever is there first, first: first.ts has their bodies fetched. */
+export const LESSON_FOES: readonly string[] = [FIRST, TWO, CAPTAIN, front(1)].flatMap((p) => p.foes ?? []).map((f) => foe(f.foe));
 
 export function steps(): readonly Step<At>[] {
   const two = position(TWO);
@@ -143,7 +149,7 @@ export function steps(): readonly Step<At>[] {
   return [
     {
       over: by,
-      state: laid(position({ foes: [{ foe: "trooper", shows: 0 }, { foe: "trooper", shows: 0 }], line: [], hand: ["ollie_flip"], energy: 1 })),
+      state: laid(position(FIRST)),
       moves: CARD,
       given: (now) => onLine(now) > 0,
       asks: () => `${clicks()} Ollie Flip, then the stage.`,
@@ -189,7 +195,7 @@ export function steps(): readonly Step<At>[] {
     {
       over: by,
       // The line of the steps before, and a front man whom its hit leaves up by less than a plain card adds.
-      state: laid(position({ foes: [{ foe: "sergeant", shows: 1, hp: once + 3 }, { foe: "knight", shows: 2 }], line: ["ollie_flip", "ollie_180"], hand: ["ollie", "boneless", "brace"], energy: 1 })),
+      state: laid(position(front(once + 3))),
       moves: CARD_OR_LAND,
       given: (now) => enc(now).energy === 0,
       also: LANDS,
