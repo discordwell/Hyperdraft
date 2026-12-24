@@ -6,8 +6,8 @@
 //                                    [--phone] [--sharp 0.1] [--after <older build folder>] [--go-on]
 //
 // `--after`: the browser had the older build: it was opened there on a line without end, a run begun and everything
-// fetched that a page fetches ahead, and then the build stands at the same address. `--go-on`: the run that visit left
-// is gone on with (CONTINUE) in place of a new one.
+// fetched that a page fetches ahead, and then the build stands at the same address. `--go-on`: read once more, going on
+// with the run that visit left (CONTINUE) in place of a new one.
 //
 // `--again`: after each reading the same browser comes back, waits as long, starts a run again, and says what it still
 // asks the line for.
@@ -143,7 +143,8 @@ async function visited(url: string, older: string): Promise<string> {
   let open = 0;
   page.on("request", () => { open++; last = Date.now(); });
   for (const e of ["requestfinished", "requestfailed"] as const) page.on(e as "requestfinished", () => { open--; last = Date.now(); });
-  const still = async () => { while (Date.now() - last < 6000 && Date.now() - last < 60_000) await page.waitForTimeout(500); };
+  /** Until nothing was asked for in six seconds, a minute at most. */
+  const still = async () => { for (const from = Date.now(); Date.now() - last < 6000 && Date.now() - from < 60_000; ) await page.waitForTimeout(500); };
   await page.goto(`${url}?hooks=stage&sharp=${opt.sharp}`, { waitUntil: "commit" });
   await page.locator("[data-control=new-run]").waitFor({ timeout: 300_000 });
   await still();
@@ -157,7 +158,7 @@ async function visited(url: string, older: string): Promise<string> {
   return kept;
 }
 
-async function reading(url: string, wait: number, shots: string | null, had: string | null) {
+async function reading(url: string, wait: number, shots: string | null, had: string | null, goOn: boolean) {
   const kept = mkdtempSync(join(tmpdir(), "line-"));
   if (had !== null) cpSync(had, kept, { recursive: true });
   const ctx = await browserWith(kept, shots);
@@ -220,7 +221,7 @@ async function reading(url: string, wait: number, shots: string | null, had: str
       document.addEventListener("pointerdown", () => { if (w.__line.from === 0) w.__line.from = performance.now(); }, { capture: true });
       look();
     });
-    if (opt["go-on"]) await page.locator("[data-control=continue]").click({ force: true });
+    if (goOn) await page.locator("[data-control=continue]").click({ force: true });
     else {
       await page.locator("[data-control=new-run]").click({ force: true });
       await page.locator("[data-control=hard]").click({ force: true });
@@ -268,14 +269,17 @@ async function reading(url: string, wait: number, shots: string | null, had: str
 const port = Number(opt.port);
 const server = served === null ? await site(port) : null;
 const address = served ?? `https://127.0.0.1:${port}/game/`;
+if (served !== null && opt.after !== undefined) throw new Error("--after needs both builds as folders: the site holds one build at a time");
+if (opt["go-on"] && opt.after === undefined) throw new Error("--go-on goes on with the run that the visit to --after's build left");
 const had = opt.after === undefined ? null : await visited(address, resolve(opt.after));
 if (opt.shots !== undefined) mkdirSync(opt.shots, { recursive: true });
 console.log(`${root} on a line of ${opt.mbit} Mbit/s, ${opt.ms} ms${opt.phone ? ", a phone" : ""}${had === null ? "" : `, for a browser that had ${resolve(opt.after!)}`}`);
 for (const w of opt.wait.split(",").map(Number))
-  for (let i = 0; i < Number(opt.runs); i++) {
-    const r = await reading(address, w, opt.shots ?? null, had);
+  for (let i = 0; i < Number(opt.runs) * (opt["go-on"] ? 2 : 1); i++) {
+    const goOn = opt["go-on"] && i % 2 === 1;
+    const r = await reading(address, w, opt.shots ?? null, had, goOn);
     const kinds = Object.entries(r.by).sort((a, b) => b[1][1] - a[1][1]).map(([k, [n, b]]) => `${k} ${(b / 1e6).toFixed(2)} MB in ${n}`).join(", ");
-    console.log(`title looked at ${r.wait} s: title up after ${r.title.toFixed(1)} s (${r.titleKB.toFixed(0)} KB); after ${opt["go-on"] ? "CONTINUE" : "NEW RUN"} the place in ${r.place.toFixed(2)} s, everybody in ${r.people.toFixed(2)} s, the scene whole in ${r.whole.toFixed(2)} s (${(r.wholeKB / 1000).toFixed(2)} MB so far)${r.fight === null ? "" : `; the first fight ${r.fight.ended ? "over" : "NOT over"} ${r.fight.s.toFixed(0)} s later, ${(r.fight.bytes / 1e6).toFixed(2)} MB fetched`}`);
+    console.log(`title looked at ${r.wait} s: title up after ${r.title.toFixed(1)} s (${r.titleKB.toFixed(0)} KB); after ${goOn ? "CONTINUE" : "NEW RUN"} the place in ${r.place.toFixed(2)} s, everybody in ${r.people.toFixed(2)} s, the scene whole in ${r.whole.toFixed(2)} s (${(r.wholeKB / 1000).toFixed(2)} MB so far)${r.fight === null ? "" : `; the first fight ${r.fight.ended ? "over" : "NOT over"} ${r.fight.s.toFixed(0)} s later, ${(r.fight.bytes / 1e6).toFixed(2)} MB fetched`}`);
     console.log(`  ${kinds}${r.errors.length > 0 ? `\n  errors: ${r.errors.join(" | ")}` : ""}`);
     if (r.again !== null) console.log(`  a second visit: title up after ${r.again.title.toFixed(1)} s; ${r.again.kept} files from the browser's own copies, ${r.again.asked.length} asked for: ${r.again.asked.join(", ")}`);
   }

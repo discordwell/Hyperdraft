@@ -48,8 +48,17 @@ const FILES: readonly (readonly [name: string, part: Part | "lib", wish: RegExp]
   ["fight", "scene", /\/encounter\//],
   ["stage", "scene", /./],
 ];
-/** What an index hands on and only a later part takes: the wiki's own pages, the examples, and the ways to draw the drawing library keeps for other machines. The bundler puts it where it is used. */
-const LATER = /\/content-noir\/src\/wiki\/|\/core\/src\/examples\/|\/wiki\/src\/roles\.ts$|\/pixi\.js\/lib\/(?:events|accessibility|dom|environment-\w+|.*\/(?:gpu|canvas)|rendering\/mask\/(?:stencil|color))\/|\/ismobilejs\//;
+/**
+ * What an index hands on and only a later part takes: the wiki's own pages, the examples, and of the drawing library what
+ * hears and reads for a browser (its `browserAll`) and its two other ways to draw, on a canvas and by WebGPU, but for the
+ * few of their modules that the way the stage draws shares. The bundler puts them where they are used.
+ */
+const LATER = new RegExp([
+  /\/content-noir\/src\/(?:wiki|examples)\/|\/core\/src\/examples\/(?!run\.ts)|\/wiki\/src\/roles\.ts$/,
+  /\/pixi\.js\/lib\/(?:events|accessibility|dom|utils\/browser\/is(?:Mobile|WebKit))\b|\/ismobilejs\//,
+  /\/(?:renderers|batcher|graphics)\/canvas\/(?!.*(?:canUseNew|canvasUtils|GraphicsContextSystem|GraphicsPipe))|\/Canvas\w*MaskPipe\.mjs$/,
+  /\/(?:renderers|batcher|graphics|mesh)\/gpu\/(?!.*(?:shader\/(?:BindGroup|GpuProgram|utils\/(?:extract|remove|generate(?:Gpu)?Layout))|StencilModes|calculateProjection|colorToUniform|getTextureBatch))/,
+].map((r) => r.source).join("|"));
 const NAMES = FILES.map(([name]) => name);
 
 /** What the cut needs to know of a module: what it asks for at once. */
@@ -108,7 +117,7 @@ export function cuts(): Plugin & { readonly fileOf: (id: string) => string | nul
   return {
     name: "yard-cuts",
     apply: "build",
-    fileOf: (id) => files.get(id) ?? (id.startsWith("\0rolldown") ? NAMES[0]! : null),
+    fileOf: (id) => files.get(id) ?? null,
     buildEnd() {
       const asks = new Map<string, readonly string[]>();
       for (const id of this.getModuleIds()) asks.set(id, this.getModuleInfo(id)?.importedIds ?? []);
@@ -128,7 +137,7 @@ export function cuts(): Plugin & { readonly fileOf: (id: string) => string | nul
         // The map lies in the page's head.
         delete bundle["importmap.json"];
         const asks = new Map(Object.values(bundle).flatMap((f) => (f.type === "chunk" ? [[f.fileName, f.imports] as const] : [])));
-        for (const round of rounds(asks)) this.warn(`These files ask for each other, and one of them runs before what it needs: ${round.join(", ")}. A module of LATER may be in use up to the first scene.`);
+        for (const round of rounds(asks)) this.warn(`These files ask for each other, and one of them runs before what it needs: ${round.join(", ")}. A module of LATER may be in use in the first scene.`);
       },
     },
     augmentChunkHash(chunk) {

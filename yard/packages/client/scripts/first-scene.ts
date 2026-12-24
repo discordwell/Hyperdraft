@@ -50,7 +50,11 @@ export function weighsFirstScene(pub: string, opens: () => readonly string[]): P
       const scripts = firstScripts(bundle);
       const parts = new Map<string, number>(scripts.map((c) => [c.fileName, brotliCompressSync(c.code).length]));
       const title = firstScripts(bundle, "title");
-      const weights = (of: readonly Rollup.OutputChunk[]) => Object.fromEntries(of.map((c) => [c.name, Math.round(parts.get(c.fileName)! / 100) / 10]));
+      const weights = (of: readonly Rollup.OutputChunk[]): Record<string, number> => {
+        const by: Record<string, number> = {};
+        for (const c of of) by[c.name] = Math.round((by[c.name] ?? 0) * 10 + parts.get(c.fileName)! / 100) / 10;
+        return by;
+      };
       const [first, behind] = [weights(title), weights(scripts.filter((c) => !title.includes(c)))];
       console.log(scriptsSay(first, behind, existsSync(KEPT) ? (JSON.parse(readFileSync(KEPT, "utf8")) as Record<string, number>) : {}));
       if (process.env["YARD_KEEP_WEIGHTS"] === "1") writeFileSync(KEPT, `${JSON.stringify({ ...first, ...behind }, null, 1)}\n`);

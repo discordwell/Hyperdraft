@@ -193,7 +193,7 @@ export default defineConfig(async ({ command }) => ({
       // The rules, the content and the protocol are plain modules: one a script does not use goes with the part that does.
       treeshake: { moduleSideEffects: [{ test: /packages\/(core|content-noir|mechanics|protocol|wiki)\/src\/|games\/four-dollars\/wiki\//, sideEffects: false }] },
       // One name more that a file hands out letters none of the others anew.
-      output: { minifyInternalExports: false, codeSplitting: { groups: [{ name: files.fileOf, includeDependenciesRecursively: false }] } },
+      output: { minifyInternalExports: false, codeSplitting: { groups: [{ name: files.fileOf, debugName: "cuts", includeDependenciesRecursively: false }] } },
     },
     // A file's name is of its own bytes alone (scripts/cuts.ts).
     chunkImportMap: true,
