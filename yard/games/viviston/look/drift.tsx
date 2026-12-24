@@ -111,7 +111,7 @@ export const full = (containers: number): string => `No cubicle is free. One ${c
 /** These very words, for "Grow further" and "Grow" were not told apart (asked for so, 2026-12-23), and one word for one act everywhere (decided by the lead, 2026-12-24). */
 const SAYS = {
   title: { heal: QUIET.heal.title, further: 'Make a part better', grow: 'A new part' },
-  further: 'One of your parts, in one of two ways.', grow: (n: number): string => `One of ${n} to choose from.`,
+  further: 'One of your parts, in one of two ways.', grow: (n: number): string => `One of ${n}, better already.`,
 } as const;
 
 /** What a hand stands for. All that is said of it is one block, right over it, and does not move with it (asked for so, 2026-12-23): what it is, what comes of it, and the days it takes, light by light. */
