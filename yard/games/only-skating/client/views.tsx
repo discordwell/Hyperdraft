@@ -142,12 +142,12 @@ function ActionWay(props: { readonly l: Legal<Shape>; /** It lies on the tail; e
 }
 
 /** What each way on does, said on its tooltip. */
-const WAY_LINE: Readonly<Record<string, string>> = { skipCard: "Take none of these cards.", leaveRelic: "Take none of them.", leaveFence: "Leave the shop and go on.", finishStudy: "You're done here." };
+const WAY_LINE: Readonly<Record<string, string>> = { skipCard: "Take none of these cards.", leaveRelic: "Take none of them.", leaveFence: "Leave the shop and go on.", finishStudy: "Leave your deck as it is." };
 /** Said on a way on beside the gods' offer: it stays open (core: moving on turns it down). */
 export const OFFER_STAYS = "The dark gods' offer stays open until you move on.";
 
-/** A way on's plain word: Skip, Leave, Done; any other by the engine's name for it. */
-const WORD: Readonly<Record<string, string>> = { skipCard: "Skip", leaveRelic: "Leave", leaveFence: "Leave", finishStudy: "Done" };
+/** A way on's plain word: Skip, Leave; any other by the engine's name for it. Work on her deck is done with its last card, so whoever goes on from it before skips it: "Done" over one card to double said neither yes nor no (played by thumb, 2026-12-24). */
+export const WORD: Readonly<Record<string, string>> = { skipCard: "Skip", leaveRelic: "Leave", leaveFence: "Leave", finishStudy: "Skip" };
 
 type OfferedCard = { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number };
 
@@ -571,7 +571,6 @@ export function fixCloser(m: Model, name: string): CloseUp | null {
     key: fixKey(m, now.uid),
     show: { cards: was === undefined ? [it.face] : [was, it.face] },
     stays: was === undefined ? "stands" : "turns",
-    free: does !== "remove" && o.screen.costs === undefined,
     take: { word: WORK[does].take, ...(o.screen.costs === undefined ? {} : { costs: <OnTailCosts n={o.screen.costs} /> }) },
   };
 }

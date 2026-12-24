@@ -218,7 +218,7 @@ const OUT = { ask: "Which one goes?", gone: "It's gone for good.", take: "Take i
 /**
  * The deck to take a card out of, over the shop (the owner, 2026-12-19: "card removal (should only show your deck when you
  * click and should allow you to back out)"). A press on a card brings it up large with what taking it out costs, and only
- * the button there takes it (closer.tsx); Back, Escape or a press beside the cards shuts the deck with nothing paid.
+ * a second one, or the button there, takes it (closer.tsx); Back, Escape or a press beside the cards shuts the deck with nothing paid.
  */
 function TakeOutDeck(props: { readonly takeOut: NonNullable<ShopRead["takeOut"]>; readonly room: Size; readonly foot: number; readonly onBack: () => void }) {
   const { takeOut, room, foot, onBack } = props, phone = useForm() === "phone", pad = phone ? 8 : 24;

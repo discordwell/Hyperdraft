@@ -71,6 +71,7 @@ import { BossName, bossName } from "./boss-name.tsx";
 import { ParkDark, darkOf } from "./park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { OwesMark, PartPops, popsAt } from "./pops.tsx";
+import { pointed, pointsAt, tillUp } from "./pointed.ts";
 import { type SmallCard, smallCard } from "./card-plus.tsx";
 import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
@@ -190,7 +191,11 @@ export function OverStage(props: { readonly takes: ActionKey | null; readonly ac
     <div
       {...(takes === null ? {} : { [TAKES_CLICKS]: "" })}
       style={{ display: "contents" }}
-      onPointerOver={(e) => onAsk?.(takes !== null && !refused(e))}
+      onPointerOver={(e) => {
+        if (onAsk === undefined || !pointsAt(e)) return;
+        onAsk(takes !== null && !refused(e));
+        tillUp(e, () => onAsk(false));
+      }}
       onPointerLeave={() => onAsk?.(false)}
       onClick={(e) => {
         if (takes === null || e.detail === 0 || refused(e) || (e.target as Element).closest("button, [data-action-key]") !== null) return;
@@ -875,7 +880,7 @@ export function Fight(props: Props) {
         const presses = end !== undefined && legal.has(end.key) && !theirs && heldUid === null && !lineHeld ? end : null;
         const aimed = k === null ? plate : { ...plate, tip: `Click to play ${aimName} on ${name(uid)}. ${plate.tip ?? ""}`.trim() };
         return (
-          <div key={uid} onPointerEnter={() => setOverFoe(uid)} onPointerLeave={() => setOverFoe((x) => (x === uid ? null : x))} onFocus={() => setOverFoe(uid)} onBlur={() => setOverFoe((x) => (x === uid ? null : x))}>
+          <div key={uid} {...pointed(() => setOverFoe(uid), () => setOverFoe((x) => (x === uid ? null : x)))}>
             {/* Where a card or the line is dropped on this foe: its figure on the stage down to its plate. */}
             <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
             {k === null && presses === null && <FigureAnchor name={whoHeIs(e, cooks)} line={plate.tip ?? ""} page={plate.page} rect={figureRect(f.feet, f.height, l.kerb.y)} figure={plate.figure} />}
@@ -998,7 +1003,8 @@ export function Fight(props: Props) {
               </>
             );
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).
-            const fan = { "data-fan": "hand" };
+            // A press on one she may lift goes through any words that are open, as on a phone.
+            const fan: Readonly<Record<string, string>> = choice === null ? { "data-fan": "hand", "data-tip-through": "" } : { "data-fan": "hand" };
             const one = soleFoePlay(plays);
             const control =
               choice !== null ? (

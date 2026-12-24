@@ -48,6 +48,7 @@ import { ParkDark, darkOf } from "../park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
 import { cardSeen, goesRound, choiceWords, endsOn, nothingDone, overHead, FEED_LINE, OWN_LAYER, OnceOff, OverStage, StageTake, choiceSays, costSays, freePlay, laidChips, landedOn, noted, plannedCost, playAt, playsOf, cardGoes, cardMeets, lineGoes, styleOf, saidLines, boardLine, openingLines, getsNext, rideLeaves, wholeLine } from "../fight.tsx";
 import { OwesMark, PartPops, popsAt } from "../pops.tsx";
+import { pointed } from "../pointed.ts";
 import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
 import { LiftFlight } from "../lifted.tsx";
@@ -250,7 +251,8 @@ export const TAP_LINE = { play: "Tap it, then tap the stage. Or drag it up there
 /** One card of the phone's hand: the control its plays ask for, its face inside it. */
 function HandControl(props: { readonly card: HandCard; readonly note: string | undefined; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[]; readonly feeds: boolean; readonly chosen: ActionKey | null; readonly choosing: boolean; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly children: ReactNode }) {
   const h = props.card;
-  const fan = { "data-fan": "hand" };
+  // A tap on one goes through any words that are open, and lifts it: that can be taken back. One she chooses for good does not.
+  const fan: Readonly<Record<string, string>> = props.choosing ? { "data-fan": "hand" } : { "data-fan": "hand", "data-tip-through": "" };
   const free = props.plays.find((p) => p.target === null) ?? null;
   const never = h.type === "junk";
   const how = props.choosing ? TAP_LINE.pick : free !== null ? (props.aimed ? TAP_LINE.up : TAP_LINE.play) : props.plays.length > 0 ? (props.aimed ? TAP_LINE.aimed : TAP_LINE.aim) : props.feeds ? FEED_LINE : never ? TAP_LINE.never : TAP_LINE.not;
@@ -472,7 +474,7 @@ export function PhoneFight(props: Props) {
         const presses = end !== undefined && legal.has(end.key) && !theirs && heldUid === null && !lineHeld ? end : null;
         const aimed = k === null ? plate : { ...plate, tip: `Tap to play ${aimName} on ${name(uid)}. ${plate.tip ?? ""}`.trim() };
         return (
-          <div key={uid} onPointerEnter={() => setOverFoe(uid)} onPointerLeave={() => setOverFoe((x) => (x === uid ? null : x))} onFocus={() => setOverFoe(uid)} onBlur={() => setOverFoe((x) => (x === uid ? null : x))}>
+          <div key={uid} {...pointed(() => setOverFoe(uid), () => setOverFoe((x) => (x === uid ? null : x)))}>
             <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
             {k === null && presses === null && <FigureAnchor name={whoHeIs(e, cooks)} line={plate.tip ?? ""} page={plate.page} rect={figureRect(f.feet, f.height, l.kerb.y)} figure={plate.figure} />}
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} body={figureRect(f.feet, f.height, l.kerb.y)} />}

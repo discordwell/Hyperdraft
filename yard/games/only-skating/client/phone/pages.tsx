@@ -33,7 +33,7 @@ import { PageCard } from "../pick.tsx";
 import type { PagesBetween, Shape, SkateObs } from "../shape.tsx";
 import { ZONE, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { FightWon, PlaceBehind, WallBoard, WalkTail, WheelsAtTheCart, WorkAsked, atPump, fixCloser, fixList, isWork } from "../views.tsx";
+import { FightWon, PlaceBehind, WORD, WallBoard, WalkTail, WheelsAtTheCart, WorkAsked, atPump, fixCloser, fixList, isWork } from "../views.tsx";
 import { DeckDrawer, DiscardDrawer, DrawDrawer } from "../card-drawers.tsx";
 import { CardList, LISTED, ListFace } from "../card-list.tsx";
 import { FixedSign } from "../cart.tsx";
@@ -128,9 +128,6 @@ function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }
   );
   return <WithCloser room={props.box.size} zone="offer" find={(key) => blessingCloser(offer, key)} page={(look) => <>{column(look)}<WalkTail offer={offer.offer} /></>} />;
 }
-
-/** A way on's plain word: Skip, Leave, Done; any other by the engine's name for it (views.tsx's words). */
-const WORD: Readonly<Record<string, string>> = { skipCard: "Skip", leaveRelic: "Leave", leaveFence: "Leave", finishStudy: "Done" };
 
 /** The same, on the tail or on a strip of paper over it. */
 function ActionName(props: { readonly k: ActionKey; readonly t: string; readonly onTail: boolean }) {

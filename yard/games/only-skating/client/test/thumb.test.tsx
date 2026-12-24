@@ -4,10 +4,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ComponentType } from "react";
-import { expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { StoreContext, useSnap } from "../../../../packages/shell/src/app/context.tsx";
+import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { CardFace, GameShape, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -91,6 +92,17 @@ it("a press on LAND lands through any explanation that is open; one on what spen
   for (const x of controls.filter((x) => x["data-action-key"] === "end")) expect(x["data-tip-through"]).toBeUndefined();
 });
 
+// Regression (played by thumb, 2026-12-24): with an explanation open, a tap on a card only closed it, and the next tap, on
+// the stage, did nothing either.
+it.each([["phone", PhoneFight], ["desk", DeskFight]])("a press on a card of the hand lifts it through any explanation that is open (%s); one on RIDE ON does not go through", async (_, Page) => {
+  const { on } = await page(position({ line: ["ollie_flip"], hand: ["boneless", "feeble", "ollie_180"], energy: 3 }), Page as ComponentType<ViewProps<Shape>>);
+  const cards = on.of("button").filter((x) => x["data-fan"] === "hand");
+  expect(cards.length).toBe(3);
+  for (const x of cards) expect(x["data-tip-through"]).toBe("");
+  const ride = on.of("button").find((x) => x["data-action-key"] === "endTurn:ride")!;
+  expect(ride["data-tip-through"]).toBeUndefined();
+});
+
 // Regression (2026-12-24, played by mouse): her gifts and parts at the kerb's end said the name of the foe beside them, and on a
 // phone a tap on their count was a press on him. His part of the page is a press for LAND and reaches down to its strip.
 it("her gifts and parts on the kerb lie over a foe's part of the page, in both forms", () => {
@@ -159,4 +171,48 @@ it("Wheels stands in her shop beside the shelves that scroll, and not on one of 
   const shelves = html.slice(from, to), her = html.search(/data-wheels="shop"/);
   expect([from > 0, shelves.includes("data-zone="), her > 0]).toEqual([true, true, true]);
   expect(her > to || her < from).toBe(true);
+});
+
+// Regression (played by thumb, 2026-12-24): after RIDE ON was tapped and the foes' turn was over, the line said what one more
+// ride would leave, 67 where it was 20, and the foes' bars had lost their marks, until something else was touched.
+describe("a finger that has gone up points at nothing", () => {
+  afterEach(() => setInputKind("mouse"));
+  const TOUCH = { pointerType: "touch" }, state = position({ line: ["ollie_flip", "ollie_180"], hand: ["boneless", "feeble"], energy: 3 });
+  /** The page over again for the store as it stands. */
+  const fight = async (store: Store<Shape>) => mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(() => createElement(PhoneFight as ComponentType<ViewProps<Shape>>, { box, model: useSnap().model as never, send: (msg) => store.send(msg) })))));
+  type On = Awaited<ReturnType<typeof fight>>;
+  const marks = (on: On) => ({ says: on.says(), bars: on.of("span").filter((x) => x["data-scrape"] !== undefined).map((x) => [x["data-scrape"], x["data-falls"]]), ends: on.of("span").filter((x) => x["data-will-hit"] !== undefined).length });
+  /** All a browser tells of a tap, and of the mouse it makes up where the page then changes under it. */
+  const taps = async (on: On, attr: string, value: string) => {
+    setInputKind("touch");
+    await on.point(attr, value, TOUCH);
+    const held = marks(on);
+    await on.tells("pointerup", TOUCH);
+    await on.point("no-such-thing", "", TOUCH);
+    await on.focus(attr, value);
+    await on.point(attr, value, { pointerType: "mouse" });
+    return held;
+  };
+
+  it("RIDE ON tapped: once their turn is over the page says what a page that nobody has touched says", async () => {
+    const { store } = await page(state, PhoneFight as ComponentType<ViewProps<Shape>>);
+    const ride = store.getSnapshot().model.legal.find((l) => l.key === "endTurn:ride")!.key;
+    const on = await fight(store), rest = marks(on), held = await taps(on, "data-action-key", ride as string);
+    // Held it says what riding leaves, up again it says what stands.
+    expect(held).not.toEqual(rest);
+    expect(marks(on)).toEqual(rest);
+    await on.after(() => { store.send({ kind: "act", key: ride }); store.settleNow(); });
+    await on.point("no-such-thing", "", { pointerType: "mouse" });
+    await on.point("data-action-key", ride as string, { pointerType: "mouse" });
+    const after = marks(on);
+    expect(after).toEqual(marks(await fight(store)));
+    expect(after.bars.length).toBeGreaterThan(0);
+  });
+
+  it("a foe tapped leaves nobody pointed at", async () => {
+    const { store } = await page(state, PhoneFight as ComponentType<ViewProps<Shape>>), on = await fight(store), rest = marks(on);
+    const foe = on.of("button").find((x) => x["data-land"] !== undefined)!["data-land"]!;
+    expect(await taps(on, "data-land", foe)).not.toEqual(rest);
+    expect(marks(on)).toEqual(rest);
+  });
 });
