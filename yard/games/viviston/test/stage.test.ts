@@ -2625,6 +2625,36 @@ test("a ship that breaks before a rib and takes the next blow as a wreck is wort
   stage.dispose();
 });
 
+test("what is left of a ship is seen in the hand that has it from the moment it breaks: the strongest on it, wherever it stands among them", async () => {
+  // The page gave it to the first of them. That one let go of it at once, and it hung in the air until the play-out was over.
+  for (const hand of [["palm:2", "palm:5"], ["palm:5", "palm:2"]]) {
+    const stage = up(), see = (q: State): Fight => q as unknown as Fight, foes = [{ kind: "picket", hull: 6, caught: true }, { kind: "picket", hull: 30, acts: [] }] as const;
+    const before = board({ hand, on: { a0: "f1", a1: "f1" }, foes }), after = step(K, before, "end"), events = after.events as readonly Ev[], wreck = events.find((e) => e.t === "break")?.wreck as string;
+    const has = after.state.arms.find((a) => a.on === wreck)?.id;
+    expect(has).toBe(hand[0] === "palm:5" ? "a0" : "a1");
+    stage.show({ see: see(before), next: see(before), played: null, clock: () => null, legal: new Set(keys(K, before, true)) });
+    await opens(stage);
+    let now = 1000, t = 0; const holders = new Set<string>();
+    stage.show({ see: see(before), next: see(after.state), played: { n: 1, key: "end", events }, clock: () => t, legal: new Set() });
+    for (; t < 3000; t += 16) { frame?.((now += 16)); if (stage.view?.things.some((q) => q.id === wreck)) holders.add(stage.view.arms.filter((a) => a.on === wreck).map((a) => a.id).join(" ")); }
+    expect([...holders], hand.join(" ")).toEqual([has]);
+    stage.dispose();
+  }
+});
+
+test("that a wreck drifts off and wants a hand is said only while a hand is there that can take it", async () => {
+  vi.resetModules();
+  const { learnt, line } = await import("../client/fight/teach.ts");
+  // It stood there with both free hands limp (a stranger, 2026-12-24).
+  const says = (hand: readonly string[], spent = false): boolean => {
+    const s = board({ hand, on: { a0: "f1" }, foes: [{ kind: "picket", hull: 60, pull: 20 }], things: [{ kind: "wreck", n: 6 }], turn: 2 });
+    if (spent) for (const a of s.arms) if (a.on === null) Object.assign(a, { limp: true, acted: true });
+    for (let l = line(s as unknown as Fight, rules, null); l !== null; l = line(s as unknown as Fight, rules, null)) { if (l.text === "It drifts off. Hold it.") return true; learnt(l.what); }
+    return false;
+  };
+  expect([says(["palm", "palm"], true), says(["palm"]), says(["palm", "palm"])]).toEqual([false, false, true]);
+});
+
 test("a fight begins with its ships flying in: what is written on them waits until they are there, and her hands and her blood for nothing", async () => {
   const at = (turn: number): Fight => board({ hand: ["palm:8"], foes: [{ kind: "picket", hull: 17, acts: [{ t: "shot", n: 6, rib: 2 }] }], turn }) as unknown as Fight, has = (...all: string[]): boolean[] => all.map((what) => written.some((q) => q.s === what));
   for (const [turn, arrives] of [[1, true], [2, false]] as const) {
