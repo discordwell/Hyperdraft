@@ -2,16 +2,16 @@
 
 Whole runs on Hard, 24 December 2026, 17:25 UTC. Renewed whenever a game is counted again.
 
-**How many of a beginner's runs end in Act 1:** Harrow 15 of 40, Only Skating 7 of 40, Beast 5 of 38, Delve! 11 of 40, Hold Fast 51 of 96, PONDEROUS 14 of 40. A beginner wins 0 to 12 of 100 runs.
+**How many of a beginner's runs end in Act 1:** Harrow 15 of 40, Mothlight 35 of 40, Only Skating 7 of 40, Everybody Back In 5 of 38, Delve! 11 of 40, Hold Fast 51 of 96, PONDEROUS 14 of 40. A beginner wins 0 to 12 of 100 runs.
 
 | Game | Strongest | By habit | Beginner | Build and day |
 |---|---|---|---|---|
 | Last Train | 14 of 20 (0 / 1 / 5) | 10 of 20 (2 / 7 / 1) | not yet | `f489b6751` (strongest), 24 Dec; `1168b7b11` (by habit), 24 Dec |
 | Harrow | 10 of 20 (0 / 2 / 8) | 9 of 20 (1 / 3 / 7) | 1 of 40 (15 / 17 / 7) | `339ec23b7` (strongest, by habit), 24 Dec; `8920fcf48` (beginner), 24 Dec |
 | Pelagic | 9 of 20 (1 / 2 / 8) | 7 of 20 (2 / 7 / 4) | not yet | `aa7fa108f`, 24 Dec |
-| Mothlight | 4 of 20 (1 / 6 / 9) | not yet | not yet | `54451fff8`, 24 Dec |
+| Mothlight | 4 of 20 (1 / 6 / 9) | not yet | 0 of 40 (35 / 5 / 0) | `54451fff8` (strongest), 24 Dec; `4286d7673` (beginner), 24 Dec |
 | Only Skating | 16 of 20 (0 / 1 / 3) | not yet | 5 of 40 (7 / 14 / 8 / 6) | `ab75af653`, 24 Dec |
-| Beast | not yet | not yet | 0 of 38 (5 / 31 / 2) \* | `826ff2068`, 24 Dec |
+| Everybody Back In | not yet | not yet | 0 of 38 (5 / 31 / 2) \* | `826ff2068`, 24 Dec |
 | Delve! | 12 of 20 (0 / 6 / 2) | not yet | 0 of 40 (11 / 25 / 4) | `1be741fbc` (strongest), 24 Dec; `826ff2068` (beginner), 24 Dec |
 | Hold Fast | 92 of 96 (3 / 0 / 1) | 55 of 96 (3 / 12 / 26) | 0 of 96 (51 / 42 / 3) \* | `36ec94f6c`, 24 Dec |
 | PONDEROUS | 22 of 40 (2 / 7 / 9) | 9 of 40 (5 / 9 / 17) | 1 of 40 (14 / 14 / 11) | `d1f34ca14`, 24 Dec |
@@ -20,7 +20,7 @@ Whole runs on Hard, 24 December 2026, 17:25 UTC. Renewed whenever a game is coun
 "10 of 20 (0 / 2 / 8)": ten runs won, and of the lost ones none ended in Act 1, two in Act 2 and eight in Act 3. A fourth number is the last fight behind Act 3.
 
 \*
-- **Beast, beginner:** two more runs never ended: Quiet, Please, turn after turn.
+- **Everybody Back In, beginner:** two more runs never ended: Quiet, Please, turn after turn.
 - **Hold Fast, beginner:** makes the best move it sees half of the time and tries things out the other half. One who only tries a dozen things out each turn also wins none, and 86 of its 96 runs end in Act 1.
 
 ## Who plays
