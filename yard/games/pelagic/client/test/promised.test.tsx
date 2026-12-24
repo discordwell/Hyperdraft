@@ -85,7 +85,9 @@ describe("a key held over the water", () => {
             continue;
           }
           expect(said, where).toEqual(did.slice(0, said.length));
-          expect(promised(a), where).toEqual(standing(next.state));
+          // The kin a Black Swallower had in it swims out as it goes: it is seen once it is there.
+          const stands = standing(next.state);
+          expect(promised(a), where).toEqual({ ...stands, foes: stands.foes.filter((f) => now.foes[f.uid] !== undefined) });
           // The turn from there: her fish stay where they were put, and END TURN does what was shown while the key was held.
           expect(a.draft, where).toEqual(next.state.draft);
           const then = engine.observe(next.state).plan;
