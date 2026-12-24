@@ -83,7 +83,7 @@ export function laidIn(c: Read, w: number, form: Form): { readonly left: number;
   const row = [...c.pays.map((x) => taken(x, false)), ...gets.map((x) => taken(x, true))];
   const left = Math.floor(w - row.reduce((a, n) => a + n + s.gap, c.bet ? 0 : -s.gap));
   const chances = c.ways.reduce((n, x) => n + x.chances, 0), cell = Math.min(s.widest, Math.floor((left - 3 * (chances - 1)) / Math.max(1, chances)));
-  const fits = c.ways.flatMap((x) => (x.gets.length === 0 ? [] : [Math.floor((x.chances * cell + 3 * (x.chances - 1) - 9) / x.gets.reduce((n, g) => n + 1.1 + number(g, true), 0))]));
+  const fits = c.ways.flatMap((x) => (!c.bet || x.gets.length === 0 ? [] : [Math.floor((x.chances * cell + 3 * (x.chances - 1) - 9) / x.gets.reduce((n, g) => n + 1.1 + number(g, true), 0))]));
   return { left, cell, px: Math.min(s.px, ...fits) };
 }
 

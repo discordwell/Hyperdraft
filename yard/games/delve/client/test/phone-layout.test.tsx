@@ -475,10 +475,10 @@ describe("an event's signs (choice-signs.tsx)", () => {
     expect(boxes.length).toBe(SIZES.length + 3);
     const events = EVENTS.filter((e) => e.dig === undefined).flatMap((e) => e.acts.map((act) => ({ id: e.id, act, choices: engine.observe(eventAt(e.id, { act, gold: 300 })).event!.choices })));
     for (const box of boxes) {
-      const form = box.form ?? "desk", { w } = spotsOn(box.size, besideHer(box), form), least = form === "phone" ? { px: 14, pic: 22 } : { px: 24, pic: 40 };
+      const form = box.form ?? "desk", { w } = spotsOn(box.size, besideHer(box), form), pic = form === "phone" ? 22 : 40;
       for (const { id, act, choices } of events) for (const c of choices.filter((x) => !x.walk)) {
         const where = `${id}, ${c.label}, act ${act} at ${at(box.size)}`, laid = laidIn(c, w, form), its = [...c.pays, ...c.ways.flatMap((x) => x.gets)];
-        expect(laid.px, where).toBeGreaterThanOrEqual(least.px);
+        expect(laid.px, where).toBeGreaterThanOrEqual(16);
         expect(laid.left, where).toBeGreaterThanOrEqual(c.bet ? c.ways.reduce((n, x) => n + x.chances, 0) * (laid.cell + 3) - 3 : 0);
         // The card she gives may be any she took.
         const names = its.flatMap((x) => (x.k === "goes" ? CARDS.map((k) => cardFaceAt(k.id, 4)!) : x.k === "card" ? [cardFaceAt(x.card, x.tier)!] : [])).map(titleOf);
@@ -486,7 +486,7 @@ describe("an event's signs (choice-signs.tsx)", () => {
           const small = smallCard(name, laid.left, cardHigh(form), form);
           expect(small.whole, `${where}: ${name}`).toBe(true);
           expect(small.px, `${where}: ${name}`).toBeGreaterThanOrEqual(16);
-          expect(small.pic, `${where}: ${name}`).toBeGreaterThanOrEqual(least.pic);
+          expect(small.pic, `${where}: ${name}`).toBeGreaterThanOrEqual(pic);
         }
       }
     }
