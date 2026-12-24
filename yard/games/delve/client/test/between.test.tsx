@@ -12,7 +12,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { CardUid, RelicId } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, bossCase, cardsForSale } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, cardsForSale } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, Legal, View } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -952,7 +952,7 @@ describe("a keepsake offered", () => {
     expect(page).toContain(`data-kit-taken="${KIT.dew}"`);
     expect(page).toContain(`data-art="relic/${KIT.dew}"`);
     expect(page).toContain(html("You took the menders' bucket."));
-    expect(page).toContain(html(KIT_DOES.dew[engine.observe(at).king!.way]));
+    expect(page).toContain(html(KIT_DOES.dew));
     for (const flag of Object.values(KIT)) {
       const words = wordsAtRest(pageOf(storeOf({ ...s, inner: { ...inner, run: { ...inner.run, flags: [...s.inner.run.flags, flag] } } })));
       expect(words.length, `${flag}: ${words.join(" ")}`).toBeLessThanOrEqual(facts.budgets.reward!);
@@ -1116,7 +1116,7 @@ describe("the ending (screens.json: Death and victory; Winning)", () => {
     const s = frame("ending-lost");
     const map = s.inner.run.map!;
     const last = map.stops.find((x) => x.kind === LAST_STOP)!;
-    const boss = game.content.cases[bossCase(game, s.inner.run)]!;
+    const boss = Object.values(game.content.cases).find((c) => c.act === map.act && c.tier === "boss")!;
     // The fight alone, with no foe's hit recorded: the fight by its stop's glyph and its name.
     const { took: _, ...noFoe } = s;
     const { dug: _dug, ...course } = s.inner.run.mech!["course"] as CourseRun;

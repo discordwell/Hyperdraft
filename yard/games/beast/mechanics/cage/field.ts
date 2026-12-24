@@ -16,11 +16,10 @@
 // into the field is a choice and not only a price.
 
 import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
-import { addBlock, emitMech, rngKeys, rollFrom, toDiscard } from "../../../../packages/core/src/index.ts";
+import { addBlock, defOf, emitMech, rngKeys, rollFrom, toDiscard } from "../../../../packages/core/src/index.ts";
 import { CAGE } from "../types.ts";
 import { thingDataOf } from "./data.ts";
 import { fieldLine } from "./field-words.ts";
-import { cardSaid } from "./named.ts";
 
 /** A field on the board: the thing that has it, the cards played in a turn to each card it discards, and the Block each is worth to him. */
 type Field = { readonly every: number; readonly uid: number; readonly block: number };
@@ -66,7 +65,7 @@ export function fieldAfterCard(es: EncSim): CardUid | null {
   if (place % on.every !== 0) return null;
   const pick = fieldPick(es, place);
   if (pick === null) return null;
-  const name = cardSaid(es, pick);
+  const name = defOf(es.game, es.run, pick).name;
   toDiscard(es, pick);
   emitMech(es, CAGE, "field", 1, () => fieldLine(name), { card: pick });
   if (on.block > 0) addBlock(es, { unit: "player" }, on.block);
