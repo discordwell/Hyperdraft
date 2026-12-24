@@ -147,7 +147,7 @@ export const HOUSE_MOVES = { nears: "Come Nearer", step: "Step", rises: "Get Up"
  * The King in gold (mechanics/course/foes/kinggold.ts): his number as he comes in, what he hangs on after each of his
  * moves, and what his menders hang on him at each notch of his health bar, which is cut in `parts`. Regular and Hard.
  */
-export const GOLD: { readonly [k in "hp" | "starts" | "each" | "patch"]: readonly [number, number] } & { readonly parts: number } = { hp: [700, 2000], starts: [16, 20], each: [4, 6], patch: [10, 10], parts: 4 };
+export const GOLD: { readonly [k in "hp" | "starts" | "each" | "patch"]: readonly [number, number] } & { readonly parts: number } = { hp: [2000, 4000], starts: [16, 20], each: [4, 6], patch: [10, 10], parts: 4 };
 
 const CALL_THE_ROWS = "Call the Rows";
 /** His one move of two unlike hits: the first of them reaches past her walls. */

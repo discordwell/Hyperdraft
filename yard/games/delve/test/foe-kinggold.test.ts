@@ -1,13 +1,13 @@
 // The King in gold (mechanics/course/foes/kinggold.ts; 2026-12-24): "He wears gold from head to foot, and it has one
 // number. A hit for less does nothing to him, but it knocks a piece off, and the number goes down by one. His own blow is
-// as hard as that number. Each turn he hangs more gold on." Each turn is played as it was shown (`asShown`).
+// as hard as that number. Each turn he hangs more plates on." Each turn is played as it was shown (`asShown`).
 
 import { describe, expect, it } from "vitest";
 import type { EncSim } from "../../../packages/core/src/index.ts";
 import { GOLD } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { KIT } from "../content/kit.ts";
-import { CRACKS, UNDERMINED } from "../content/statuses.ts";
+import { CRACKS, RISE, UNDERMINED } from "../content/statuses.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import { read } from "./helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
@@ -41,7 +41,7 @@ describe("the King in gold", () => {
     const f = fight(["pick", "hail"]), turn = asShown(f);
     const chip = (i: number, n: number) => ({ foe: f.foes[0], kind: "chips", on: { card: f.uids[i] }, n });
     expect(turn.signs).toEqual([chip(0, 19), chip(1, 18), chip(1, 17), { foe: f.foes[0], kind: "gilds", on: { foe: f.foes[0] }, n: 17 + GOLD.each[HARD] }]);
-    expect(turn.said).toEqual(["Pick knocks a piece of gold off The King: 19 now.", "Hail of Stones knocks a piece of gold off The King: 18 now.", "Hail of Stones knocks a piece of gold off The King: 17 now.", `The King hangs more gold on: ${17 + GOLD.each[HARD]} now.`]);
+    expect(turn.said).toEqual(["Pick knocks a plate off The King: 19 now.", "Hail of Stones knocks a plate off The King: 18 now.", "Hail of Stones knocks a plate off The King: 17 now.", `The King hangs more plates on: ${17 + GOLD.each[HARD]} now.`]);
   });
 
   it("a hit counts with everything that makes it bigger: 24 is no less than 30 once he is Undermined", () => {
@@ -52,8 +52,8 @@ describe("the King in gold", () => {
 
   // Whoever laid them: the lots of three cards are no three small hits.
   it.each([[19, 0, 19], [20, 20, 20]])("%i Cracks against 20 are one hit as his turn starts: %i health, and a blow of %i", (cracks, took, blow) => {
-    const turn = asShown(fight([], { before: (es) => void (es.enc.enemies[0]!.statuses[CRACKS] = cracks) }));
-    expect([HP - he(turn.next).hp, turn.lost]).toEqual([took, blow]);
+    const f = fight([], { before: (es) => void (es.enc.enemies[0]!.statuses[CRACKS] = cracks) }), turn = asShown(f);
+    expect([HP - he(turn.next).hp, turn.lost, headOf(f)?.text]).toEqual([took, blow, `Blow ${blow}`]);
   });
   it("Cracks laid by several cards are still one hit", () => {
     const f = fight(["wedge", "wedge", "wedge"], { n: 15 });
@@ -90,6 +90,13 @@ describe("the King in gold", () => {
       const f = atNotch(false), next = nextTurn(f, asShown(f).next, []);
       expect(asShown(next).signs.map((s) => s.kind)).toEqual(["gilds"]);
     });
+  });
+
+  it("what would give him Rise puts as much on his number, so that his blow is never another", () => {
+    const was = fight([], { before: (es) => void (es.enc.enemies[0]!.statuses[RISE] = 3) }), f = nextTurn(was, asShown(was).next, []);
+    const number = 20 + GOLD.each[HARD] + 3;
+    expect([numberOf(f, f.s), he(f.s).statuses[RISE] ?? 0]).toEqual([number, 0]);
+    expect(headOf(f)?.text).toContain(`: ${number} damage`);
   });
 
   it("strikes nobody on his first turn, and the shield she carries takes his first blow", () => {

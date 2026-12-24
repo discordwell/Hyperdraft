@@ -220,9 +220,9 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   // On the King, a number for each Miner this Work fells.
   topples: { as: "tag", glyph: "topples", title: "Falls onto him", rank: 43, good: true, blow: true },
   // The King in gold (2026-12-24): how many pieces the card knocks off him. The number he has then is on his breastplate (gilded.tsx), and what is hung on him is seen there.
-  chips: { as: "tag", glyph: "gold-off", title: "Knocks gold off", rank: 70, good: true, blow: true },
-  patched: { as: "ground", glyph: "gold-on", title: "Gold hung on him", rank: 12 },
-  gilds: { as: "ground", glyph: "gold-on", title: "Hangs gold on", rank: 11 },
+  chips: { as: "tag", glyph: "gold-off", title: "Knocks a plate off", rank: 70, good: true, blow: true },
+  patched: { as: "ground", glyph: "gold-on", title: "Plates hung on him", rank: 12 },
+  gilds: { as: "ground", glyph: "gold-on", title: "Hangs plates on", rank: 11 },
 };
 
 /** A card that breaks a stone and does nothing else. */
@@ -319,7 +319,7 @@ const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {
 /** Of what is said once with how many there are of it (`counted`), where the log has a line for each. */
 const COUNT_WORDS: { readonly [K in SignKind]?: (foe: string, n: number) => string | undefined } = {
   calls: (foe, n) => (n > 1 ? `${foe} calls ${n} more in.` : undefined),
-  chips: (foe, n) => (n > 1 ? `Knocks ${n} pieces of gold off ${foe}.` : `Knocks a piece of gold off ${foe}.`),
+  chips: (foe, n) => (n > 1 ? `Knocks ${n} plates off ${foe}.` : `Knocks a plate off ${foe}.`),
 };
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
 /** What she can do about it, after the log's line. */

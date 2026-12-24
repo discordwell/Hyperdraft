@@ -75,7 +75,7 @@ const HERS_FIRST = [
   new RegExp(`^The \\d+ ore (${KIND}) carried (?:is|are) yours\\.$`),
   new RegExp(`^The block (${KIND}) carried is yours again next turn\\.$`),
   new RegExp(`^.+ on block \\d+ hits (${KIND})\\.$`),
-  new RegExp(`^(?:.+ knocks a|A) piece of gold (?:comes )?off (${KIND}): \\d+ now\\.$`),
+  new RegExp(`^.+ knocks a plate off (${KIND}): \\d+ now\\.$`),
 ];
 const LEADS = new RegExp(`^(${KIND})`);
 /** The foe a line about one names, null for a line that names none and may; any other line that does not name it fails. */
