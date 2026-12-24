@@ -31,8 +31,8 @@ export function Bead(props: { readonly size: number }) {
   const wide = Math.round(props.size * 1.62);
   return <span data-bead="" style={{ ...BEAD, width: wide, height: wide, margin: `0 1px 0 ${-Math.round(props.size * 0.86)}px`, boxShadow: "0 0 0 2px var(--ink), 0 0 10px 3px var(--game-lit)" }}><Glyph name="dazzled" size={Math.round(wide * 0.74)} /></span>;
 }
-/** While she holds it over no strike it is in her hand, and what it left is a shade. */
-const LEFT = `[data-light-held="nowhere"] [data-bead] { opacity: .3; }`;
+/** While she holds it over no strike it is in her hand, and on the strike it left is a shade of it. */
+const LEFT = `[data-light-left] [data-bead] { opacity: .3; }`;
 /** How far from a strike a Dazzle may be let go and still lie on it, in units. */
 const REACH = 70;
 /**
@@ -56,6 +56,7 @@ export function useLights(sea: Sea): { readonly at: (ref: StrikeRef) => LightAt 
     const touch = e.pointerType !== "mouse";
     const it: Touched = { kind: "control", id: CONTROL.light(from) };
     const start = { x: e.clientX, y: e.clientY };
+    const left = e.currentTarget;
     let moved = false;
     let over: ActionKey | null = null;
     const carry = (ev: PointerEvent): void => {
@@ -69,7 +70,7 @@ export function useLights(sea: Sea): { readonly at: (ref: StrikeRef) => LightAt 
         .sort((a, b) => a.d - b.d)[0];
       over = near === undefined ? null : lightKey({ lights }, near.ref, from);
       live.hold(over === null ? null : { t: "key", key: over });
-      if (water.current !== null) water.current.dataset["lightHeld"] = over === null ? "nowhere" : "over";
+      left.toggleAttribute("data-light-left", over === null);
     };
     const move = (ev: PointerEvent): void => {
       if (ev.pointerId !== e.pointerId || (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < MOVED)) return;
@@ -89,7 +90,7 @@ export function useLights(sea: Sea): { readonly at: (ref: StrikeRef) => LightAt 
       window.removeEventListener("keydown", escape, true);
       if (moved) live.hold(null);
       if (orb.current !== null) orb.current.style.opacity = "0";
-      delete latest.current.water.current?.dataset["lightHeld"];
+      left.removeAttribute("data-light-left");
     };
     const up = (ev: PointerEvent): void => {
       if (ev.pointerId !== e.pointerId) return;
