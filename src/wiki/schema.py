@@ -103,7 +103,7 @@ class About(Question):
     """What people ask about one card, or about two together, that its words leave open (`src/wiki/about`)."""
 
     card: str = Field(min_length=1)
-    """The name on its face, where the question stands."""
+    """The name on its face, where the question stands; or `#` and the id of a chapter of the manual."""
 
 
 class ManualSection(_Model):
@@ -165,7 +165,7 @@ class WikiPayload(_Model):
             faults.append(f"deck card {key.name} ({key.module}) has no card entry")
         for key in sorted({c.key for c in self.cards if not c.apart} - deck_keys, key=str):
             faults.append(f"card {key.name} ({key.module}) is in no served deck")
-        for name in sorted({a.card for a in self.about} - {k.name for k in card_keys}):
+        for name in sorted({a.card for a in self.about} - {k.name for k in card_keys} - {f"#{s.id}" for s in self.manual}):
             faults.append(f"what is asked about {name} has no card")
         slugs = [glossary_slug(g.term) for g in self.glossary]
         for entry, slug in zip(self.glossary, slugs):
