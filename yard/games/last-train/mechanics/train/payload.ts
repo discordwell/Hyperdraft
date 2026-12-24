@@ -109,7 +109,7 @@ export function whistleProblem(ctx: TrainCtx, payload: string, name: Namer): str
     const place = placeProblem(ctx, l, name);
     if (place !== null) return place;
   }
-  const laying = laysCost(ctx, lays.map((l) => l.card));
+  const laying = laysCost(ctx, lays);
   if (w.lever === "wide" && lays.length + ctx.s.laid.length === 0 && coupledCards(ctx).length === 0) return "Wide open sets your carriages alight: none holds a card";
   if (w.lever === "wide" && holdsNow(ctx, "noWideOpen")) return "the lever has no Wide open on this train";
   const lever = leverCost(ctx, w.lever);
@@ -244,7 +244,7 @@ function highballCars(ctx: TrainCtx, lays: readonly Lay[]): number {
 
 /** What `w` costs on this fight (`WhistlePrice`). */
 export function whistlePrice(ctx: TrainCtx, w: Whistle): WhistlePrice {
-  const laying = laysCost(ctx, w.lays.map((l) => l.card));
+  const laying = laysCost(ctx, w.lays);
   if (w.lever === "end") return { energy: laying, cinders: null };
   return { energy: laying + leverCost(ctx, w.lever), cinders: cindersThrown(highballCars(ctx, w.lays), holding(ctx, "fewerCinders", 0)) };
 }
