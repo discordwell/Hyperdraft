@@ -2,12 +2,14 @@ import type { BuiltLook, Place } from "../shape.tsx";
 import { GROUND, INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
 import { tool, type Tool } from "./tools.ts";
+import { housePiece, type HousePiece } from "./walker.ts";
 
 // Each of these sits on a course block or on the ground beside it. Keep
 // recognisable profiles above the foot where the shell prints a count.
 export function build(m: Model, kind: BuiltLook, place: Place) {
   const b = m.add.bind(m);
   const local = GROUND[place].course;
+  if (kind.startsWith("house:")) return housePiece(m, kind.slice("house:".length) as HousePiece);
   switch (kind) {
     case "wall":
     case "wall-flat": {
@@ -104,9 +106,8 @@ export function build(m: Model, kind: BuiltLook, place: Place) {
 }
 
 const built = cached(24, key => {
-  const [kind, place] = key.split(":");
-  const m = new Model();
-  build(m, kind as BuiltLook, place as Place);
+  const cut = key.lastIndexOf(":"), m = new Model();
+  build(m, key.slice(0, cut) as BuiltLook, key.slice(cut+1) as Place);
   return m.project();
 });
 

@@ -19,7 +19,7 @@
 // import it without a cycle through the registry.
 
 import type { CardId, CardUid, EncSim, EnemyState, Game, RelicId, RunState, StatusKey } from "../../../../packages/core/src/index.ts";
-import { applyStatus, createCard, emitMech, gainPlace, loseHp, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
+import { applyStatus, createCard, emitMech, gainPlace, loseHp, mechFoeBleeds, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { KeepsakeKey } from "../../content/pool/skeleton.ts";
 import type { Built, CourseCardData, CourseState, LaidCard, NoiseState, Size, WorkPort, WorkRules } from "../types.ts";
 import { acts } from "../acts.ts";
@@ -606,7 +606,7 @@ function splitCracks(es: EncSim): number {
   const by = { src: "relic" as const, relic: keepsakeId("splitting") as RelicId };
   if (es.enc.enemies.some((e) => cracksOf(e) * KEEP.splitting.ticks > 0)) acts(es, by.relic, "turnStart");
   for (const e of [...es.enc.enemies]) {
-    const k = cracksOf(e) * KEEP.splitting.ticks;
+    const k = mechFoeBleeds(es, e.uid, cracksOf(e) * KEEP.splitting.ticks);
     if (k <= 0) continue;
     loseHp(es, { unit: "enemy", uid: e.uid }, k, by);
     lost += k;

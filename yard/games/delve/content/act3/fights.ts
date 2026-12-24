@@ -134,9 +134,10 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   { n: 19, slot: "pool", kind: "elite", name: "The Shield-bearer", scene: "a3.bearer", foes: ["bearer", "tender2"], gives: "warmth" },
   // The boss: his rank of Hall Miners in front of him.
   { n: 20, slot: "boss", kind: "boss", name: "The King", scene: "a3.boss", foes: [...Array.from({ length: KING.rankAtStart }, () => "hallminer" as const), "stowe"] },
-  // The two other ways he comes (ways.ts; 2026-12-24). Until each has its own rule it is fought as the first is.
-  { n: 308, slot: "boss", kind: "boss", name: "The King in His House", scene: "a3.boss", foes: [...Array.from({ length: KING.rankAtStart }, () => "hallminer" as const), "stowe"] },
-  { n: 309, slot: "boss", kind: "boss", name: "The King in Gold", scene: "a3.boss", foes: [...Array.from({ length: KING.rankAtStart }, () => "hallminer" as const), "stowe"] },
+  // The two other ways he comes (ways.ts; 2026-12-24). In his walking house he stands alone (mechanics/course/foes/kinghouse.ts).
+  { n: 308, slot: "boss", kind: "boss", name: "The King in His House", scene: "a3.boss", foes: ["kinghouse"] },
+  // In gold he stands alone (mechanics/course/foes/kinggold.ts).
+  { n: 309, slot: "boss", kind: "boss", name: "The King in Gold", scene: "a3.boss", foes: ["kinggold"] },
 ];
 
 /** A fight's content id, as fights.ts `fightId` makes one: `delve_fight_<n>`. */
@@ -160,14 +161,15 @@ function caseOf(f: Act3Fight): CaseDef {
   const id = act3FightId(f.n);
   // The sack's stolen light shows every foe in the King's fight (kit.ts `KIT_FLAGS`; the course's `litWhen`).
   const course: CourseCaseData = { place: "hall", ...(f.kind === "boss" ? { litWhen: KIT.colour } : {}), ...(f.seam === undefined ? {} : { seam: f.seam }) };
-  const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain) };
+  // Where he calls nobody himself, the horn keeps back who the noise would wake (kit.ts `KIT_DOES`: "no more miners join his fight").
+  const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain), ...(f.kind === "boss" && !f.foes.includes("stowe") ? { unless: KIT.song } : {}) };
   // Who else comes on Hard (content/second.ts).
   const joins = f.hard ?? (f.kind === "elite" ? [HALL_SENDS.plain] : f.kind === "normal" && f.by === undefined ? [f.foes[0]!] : []);
   const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null }];
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-    opening: f.kind === "boss" ? BOSS_SAYS.king : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves, ...(joins.length === 0 ? {} : { hardWaves: [second(act3Slots(joins)), ...(f.hardLater === undefined ? [] : [second(act3Slots(f.hardLater.foes, f.hardLater.turnOne), f.hardLater.turn)])] }),
+    opening: f.kind === "boss" ? { ...BOSS_SAYS.king, who: { by: "enemy", enemy: act3FoeId(f.foes.at(-1)!) } } : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves, ...(joins.length === 0 ? {} : { hardWaves: [second(act3Slots(joins)), ...(f.hardLater === undefined ? [] : [second(act3Slots(f.hardLater.foes, f.hardLater.turnOne), f.hardLater.turn)])] }),
     scene: { name: ACT3_PLACE_NAME, pattern: null },
     beats: [],
     optional: null, rival: null,
