@@ -62,3 +62,5 @@ export function sendings(G, s, p, see, T = {}) {
   if ((!K.works && !K.guards) || empty || p.hull < K.hull || K.lays) for (const o of [-3, 3]) for (const t of K.lays ? [3, -2] : [-1]) by(...G.cell(s, t, o), 'beside her', 1)
   return out
 }
+/** After Hit and Run: where each ship that has done its work could go once more, every key a list of its own like lays() of game.mjs. */
+export function seconds(G, s, T) { const l = s.ships.filter((p) => p.done && !p.sent); if (!l.length) return []; const see = look(G, s); return l.flatMap((p) => sendings(G, s, p, see, T).filter((q) => q.key).map((q) => [q.key])) }

@@ -51,7 +51,7 @@ export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], 
 // ---------------------------------------------------------------- the end of a turn, for both
 /** Who is lost. When both are, she is not: she holds together with 1 hull. (The keeper and the lead, 2026-12-23: a run had ended on a turn in which both fell.) */
 const captainOf = (s) => (s.chair ? s : s.him)
-function judge(s) {
+export function judge(s) {
   if (s.over) return true
   if (captainOf(s).lights <= 0) rule(s).falls?.(s) // he may be more than this one hull
   const all = [['him', s.him], ['me', s]]; if (all.every(([, q]) => q.lights <= 0)) { const [id, she] = all[s.chair ? 0 : 1]; she.lights = 1; say({ t: 'holds', id }) }

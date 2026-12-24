@@ -91,7 +91,7 @@ export const halves = {
   falls(s) {
     const h = s.him, b = backOf(s); if (!b?.f || s.over) return
     const { f } = b; say({ t: 'gone', id: 'him', at: [h.x, h.y], why: 'half', then: fid(f) /* who is he from here on */ }); for (const p of s.ships.slice()) if (p.card === 'claw') lose(s, p, 'spent')
-    Object.assign(h, { x: b.x, y: b.y, face: b.face, lights: f.hull, lightsMax: f.whole, parts: ['bulkheads'], helm: null, grip: 0, still: 0, crew: 0, orders: 0, bays: Array(6).fill(null), guns: Array(6).fill(null), tube: null, shut: Array(6).fill('taken'), shuts: Array(6).fill('taken'), hand: [], deck: [], pile: [], bound: { half: 'back', go: 0, by: [], way: h.bound.way } })
+    Object.assign(h, { x: b.x, y: b.y, face: b.face, lights: f.hull, lightsMax: f.whole, took: { hull: f.took } /* what the front has lost of its armor this turn is not lost here */, parts: ['bulkheads'], helm: null, grip: 0, still: 0, crew: 0, orders: 0, bays: Array(6).fill(null), guns: Array(6).fill(null), tube: null, shut: Array(6).fill('taken'), shuts: Array(6).fill('taken'), hand: [], deck: [], pile: [], bound: { half: 'back', go: 0, by: [], way: h.bound.way } })
     s.foes = s.foes.filter((q) => q !== f); for (const p of s.ships) { if (p.on === 'him') p.on = null; if (p.on === f.id) { p.on = 'him'; p.at = partOf(h, p.x, p.y) } restand(s, p) } them(s, () => { for (const p of s.ships) if (p.on === null) p.keep = rel(s, p.x, p.y) })
   },
   /** breaks: the hull at which he does, while he is whole. back: whose picture it is now ('him' or the id of a foe), in: ends of turns until it runs, 0: it looks for a way. sweeps: the spaces it runs over then, from where it lies down before it. */

@@ -38,6 +38,7 @@ export const CARDS = {
   seal: { cost: 1, order: 'me', armor: 3 }, // armor: so much more on every side of her this turn, and nothing leaves her bays
   roll: { cost: 0, order: 'me' }, // her port and her starboard bays change places, with all that lies in them (core.mjs, rolls)
   jettison: { cost: 1, order: 'lanes', hits: 2, within: 3 }, // every other card of the hand flies out of one side of her before the torpedoes run, each brings so much to the first foe within so many spaces (ships.mjs, scraps), and is gone for the fight. (As first made it went out of her stern alone, and the cards to the pile: nobody worth a hand of cards lies there)
+  hitrun: { cost: 0, order: 'me' }, // her ships work at once and not when the turn ends, and then each can go its whole way once more (ships.mjs, raid)
   seam: { cost: 1, order: 'me', open: 1 }, // open: what is hit this turn is not whole again in the next, and armor that was used up there stays used up (core.mjs, keeps)
   loose: { cost: 0, order: 'gun' }, // a loaded gun leaves its bay at once and is a small ship, `cannon` below: it goes off out there when she fires, and an order loads it again (ships.mjs, unbolts and shotFrom)
   hold: { cost: 1, order: 'me', reach: 8, adds: 1 }, // no Fire this turn, but each loaded gun stops one torpedo or small ship at its side (core.mjs, parried); next turn every gun reaches so far and brings so much more. (Until 23 December what fired then stayed loaded: ordered in 2 of 100 turns in which it lay open, for he is seldom where her guns reach)
@@ -79,6 +80,7 @@ up('side', { pushes: 1 }) // the other great ship in her way is taken along, and
 up('seal', { opens: 1 }) // what lies in her bays leaves all the same
 up('roll', { reloads: 1 }) // and every empty gun comes round loaded, for no order
 up('jettison', { back: 1 }) // what was thrown goes to the pile
+up('hitrun', { gives: 1 }) // an order for every foe they break
 up('seam', { open: 2 }) // and so on, for as long as something hits there again in every turn
 up('loose', { side: 1 }) // every loaded gun of one side
 up('hold', { stays: 1 }) // and what fires then stays loaded
@@ -106,4 +108,4 @@ export const PARTS = {
   rail: { hits: 1 }, // hits: whatever small foe lies right beside her, every turn. No Boarder and no Boarding Pod holds a bay of hers
 }
 /** from: the act a thing can first be met in, 1 where nothing is said. Of a pair that breaks the game the first half lies in act 1 and the second later, so that it is found and not dealt: every flight here, what makes them work twice or come home at once there. */
-for (const [id, from] of Object.entries({ again: 2, aboard: 2, rerun: 2, destroyer: 2, long: 2, over: 2, loose: 2, side: 2 })) { CARDS[id].from = from; CARDS[`${id}2`].from = from }
+for (const [id, from] of Object.entries({ again: 2, aboard: 2, rerun: 2, destroyer: 2, long: 2, over: 2, loose: 2, side: 2, hitrun: 2 })) { CARDS[id].from = from; CARDS[`${id}2`].from = from }

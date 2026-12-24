@@ -25,7 +25,7 @@ export const hints: Hints = {
   ],
   // plans, and what they are built on: play/grid/players/plans.mjs. Hard and easy: hull each costs that way beside the four others, in brackets.
   ways: [
-    { name: "Many flights", cards: ["fighters", "drones", "bombers", "lead", "again"], relics: ["deck2", "patrol"], // rules: lead, again. pairs
+    { name: "Many flights", cards: ["fighters", "drones", "bombers", "lead", "hitrun", "again"], relics: ["deck2", "patrol"], // rules: lead, again. pairs
       lines: [
         "Keep as many flights out as you can and send all of them to him, for Lead Flight hits harder with every other ship on him.",
         "Again lets everything that is out work twice, so keep it for a turn in which most of them are with him.",

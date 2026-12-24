@@ -239,6 +239,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:jettison": [
     { id: "jettison-back", q: "Do the cards I throw out with Jettison come back?", a: `No, they are lost for this fight. In the next one all of them are in your deck again. With ${card("jettison2")} they go to the used pile, like a card you have laid.`, also: ["does Jettison lose my cards for good", "where do the cards go that I throw overboard", "is my hand empty after Jettison"] },
   ],
+  "c:hitrun": [
+    { id: "hitrun-once", q: "Do my ships strike twice with Hit and Run?", a: `No, each works once a turn: now, and not when the turn ends. What you win is that they strike first and go twice. With ${card("again")} they work now and once more when the turn ends.`, also: ["does Hit and Run make my ships hit again", "do my ships work again at the end of the turn", "Hit and Run with Again", "why does my ship do nothing after Hit and Run"] },
+    { id: "hitrun-idle", q: "What happens to a ship that had nobody to strike when I laid Hit and Run?", a: `It goes where you send it and works when the turn ends, as always. Only the ships that struck have done their work.`, also: ["can a ship strike after Hit and Run", "one of my ships was too far away for Hit and Run", "which ships work with Hit and Run"] },
+  ],
   "c:seam": [
     { id: "seam-one-turn-off", q: "With No Time to Weld+, does it stay open if I miss a turn?", a: `No. ${card("seam2")} keeps open only what you hit again in every turn. After one turn without a hit a small ship is whole, and so is his armor on that side.`, also: ["how long does No Time to Weld+ last", "when does his armor come back after No Time to Weld", "do I have to hit the same ship every turn"] },
   ],

@@ -4,7 +4,7 @@
 //   2. cards    on the best of those, a beam lays card after card, every way it can be played
 //   3. ahead    each of those plans, with each order to the wheel, is played on for one turn by a quick hand, the better ones for two
 //   4. again    the best few are taken up once more: every ship is tried elsewhere, now judged by what comes two turns later, so what the first beam cut too early comes back
-import { look, sendings } from './sends.mjs'
+import { look, seconds, sendings } from './sends.mjs'
 
 /** How wide each step is. `wide` multiplies all of them: when twice as wide wins no more, it is wide enough (../shadow/COUNTS.md). */
 export const WIDTH = { ships: 40, sets: 10, cards: 16, first: 180, second: 48, third: 12, again: 4 }
@@ -93,7 +93,7 @@ export function turn(G, from, { care = 12, far = 2, wide = 1, width = WIDTH, sid
     for (const set of new Set([...front.slice(0, n('sets')), ...sets])) {
       let lay = [set]
       for (let i = 0; i < 6; i++) {
-        const next = []; for (const p of lay) { const kinds = new Set(); for (const c of hand(p.mid.hand)) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of G.lays(p.mid, c)) { const q = try1(p, keys); if (q) next.push(q) } } for (const keys of [...G.loads(p.mid), ...G.twices(p.mid)]) { const q = try1(p, keys); if (q) next.push(q) } }
+        const next = []; for (const p of lay) { const kinds = new Set(); for (const c of hand(p.mid.hand)) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of G.lays(p.mid, c)) { const q = try1(p, keys); if (q) next.push(q) } } for (const keys of [...G.loads(p.mid), ...G.twices(p.mid), ...seconds(G, p.mid)]) { const q = try1(p, keys); if (q) next.push(q) } }
         if (!next.length) break; lay = next.sort((a, b) => b.b - a.b).slice(0, n('cards')); all.push(...lay)
       }
     }

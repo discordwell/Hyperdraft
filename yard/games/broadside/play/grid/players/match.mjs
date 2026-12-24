@@ -5,7 +5,7 @@
 //   3. deeper    the best few once more, one turn further, with the swings of the next turn as well
 //   4. one way   out of the best plan's rows and columns the odds with which he should swing, and what only he can know, his hand, draws from them: he cannot be read, and the same state gives the same keys
 // Steps are counted, never time: `how` is so many of each.
-import { sendings, look } from './sends.mjs'
+import { look, seconds, sendings } from './sends.mjs'
 import { SHIP } from './looks.mjs'
 import { wished } from './wishes.mjs'
 
@@ -124,7 +124,7 @@ export function* thinking(M, s, T, how = HARD, first = true) {
   for (const set of new Set([...front.slice(0, how.sets), start])) {
     let lay = [set, ...(fire ? [add(set, ['fire'])] : [])].filter(Boolean)
     for (let i = 0; i < 6; i++) {
-      const next = []; for (const p of lay) { const kinds = new Set(); for (const c of p.mid.hand) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of M.lays(p.mid, c)) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } } for (const keys of [...M.loads(p.mid), ...(T.once ? [] : M.twices(p.mid)), ...(M.canFire(p.mid) ? [['fire']] : [])]) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } }
+      const next = []; for (const p of lay) { const kinds = new Set(); for (const c of p.mid.hand) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of M.lays(p.mid, c)) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } } for (const keys of [...M.loads(p.mid), ...(T.once ? [] : M.twices(p.mid)), ...seconds(M, p.mid, T), ...(M.canFire(p.mid) ? [['fire']] : [])]) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } }
       if (!next.length) break; lay = next.sort((a, b) => b.b - a.b).slice(0, how.cards)
     }
   }
