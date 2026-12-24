@@ -56,12 +56,12 @@ describe("the bodies out of files", () => {
     }
   });
 
-  it("goes to a hand's screen with smaller pictures and the same shapes", async () => {
+  it("goes to a hand's screen with no picture wider than 1024, and the same shapes", async () => {
     for (const id of IDS) {
       const whole = readFileSync(fileOf(id)), small = await withSmallPictures(whole), [a, b] = [costsOf(whole), costsOf(small)];
-      expect(b.pictures, id).toEqual(a.pictures.map((wide) => Math.max(512, Math.min(1024, wide / 2))));
+      expect(b.pictures, id).toEqual(a.pictures.map((wide) => Math.min(1024, wide)));
       expect({ ...b, pictures: 0, bytes: 0 }, id).toEqual({ ...a, pictures: 0, bytes: 0 });
-      expect(b.bytes, id).toBeLessThan(a.bytes);
+      expect(b.bytes, id).toBeLessThanOrEqual(a.bytes);
     }
   });
 
@@ -219,6 +219,11 @@ describe("the bodies out of files", () => {
     expect([goesIn[0]!.z, goesIn[0]!.size]).toEqual([0, 1].map((x) => expect.closeTo(x, 5)));
     expect(goesIn[2]!.z).toBeLessThan(-0.5);
     expect(goesIn[2]!.y).toBeLessThan(goesIn[0]!.y - 0.2);
+    // It eats with its mouth wide and its head up, and a small blow, by which the stage bends it little, is seen on it.
+    expect(cast.plays!("eats")).toBe(true);
+    const crownAt = (hit: number, act: { name: string; at: number } | null): number => (cast.animate(8, 0, hit, act as never, { ...told, struck: hit === 0 ? null : { ms: 10, big: 0.3, hard: 0.3, toward: 1 } } as never), settle(cast.root), at(cast, "crown").y);
+    expect(crownAt(0, { name: "eats", at: 0.2 })).toBeGreaterThan(crownAt(0, null) + 0.1);
+    expect(crownAt(0.35, null)).toBeGreaterThan(crownAt(0, null) + 0.04);
     // Swollen it is no higher, but its head is a smaller part of it, and there is more way between its rings.
     const [thin, full] = [stood(), stood(WHOSE["swarm_mother"]!.swells)].map((one) => {
       one!.animate(0, 0, 0, null, told);
@@ -401,7 +406,12 @@ describe("the bodies out of files", () => {
       most[part] = Math.max(most[part], ...now.map((p, i) => p.distanceTo(was[i]!)));
       was = now;
     };
-    for (let ms = 0; ms <= 1200; ms += 16) goesOn("falls", { ms, left: 1 });
+    // His sword too, while it falls out of his hand: its point went an eighth of his height into the floor.
+    for (let ms = 0; ms <= 1200; ms += 16) {
+      goesOn("falls", { ms, left: 1 });
+      if (ms % 48 === 0) lows.push(low());
+    }
+    expect(Math.min(...lows), "he falls").toBeGreaterThan(-0.045);
     expect(low(), "he lies").toBeGreaterThan(-0.045);
     for (let ms = 0; ms < long; ms += 16) {
       goesOn("rises", { ms: 1200 + ms, left: 1 - ms / long, up: ms / long });
@@ -451,6 +461,11 @@ describe("the bodies out of files", () => {
     // A debt's Bailiff may step into any of them; from Act 1 on, those of Act 2 come last.
     expect(bodiesAhead([], {}, 1)).toEqual(["scuff", "bailiff", "trooper", "attendant", "brute", "crawler"]);
     expect(bodiesIn("a3_early")).toEqual(["scuff", "bailiff"]);
+  });
+
+  it("has the Bailiff's body here where somebody in the fight can have her sign for one", () => {
+    // A run gone on with has seen no map, and what the fight waits for is all that is fetched before its stage is built.
+    expect(bodiesIn("a3_oath")).toEqual(["scuff", "oathless", "bailiff"]);
   });
 
   it("knows the bodies of everybody the lesson stands before her, though no first fight has them", () => {

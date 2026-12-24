@@ -217,7 +217,7 @@ describe("Lord Alabaster, The Collection", () => {
   });
   it("drops each piece as her turn ends, landed or ridden, for what the buttons say, less her Block; and once only", () => {
     const s = having(played(dealt("kickflip", "smith"), "kickflip", "smith"), 30);
-    const says = `Three pieces fall on you: ${3 * PIECE}.`;
+    const says = "Three pieces fall on you.";
     const land = viewOf(s).lands[0]!;
     expect([viewOf(s).ride.trick!.says, land.landing.trick!.says, land.words.includes(says)]).toEqual([says, says, true]);
     const landed = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
@@ -227,6 +227,15 @@ describe("Lord Alabaster, The Collection", () => {
     expect([s.run.hp - ridden.run.hp, pieces(ridden)]).toEqual([0, [2, 2, 0, 2]]);
     const again = plantHand(game, landed, ["kickflip"]);
     expect(shows(played(again, "kickflip"))).toEqual([1, COLLECTION.own]);
+  });
+  it("has them over her still where he loses his turn, says nothing of them on the ride that does it, and drops them the turn after", () => {
+    const s = edit(game, played(dealt("kickflip", "chicken"), "kickflip", "chicken"), (es) => void ((es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).grip = 9));
+    expect([viewOf(s).ride.trick, viewOf(s).lands[0]!.landing.trick!.says]).toEqual([undefined, "Two pieces fall on you."]);
+    const on = ride(s);
+    expect([on.run.hp > s.run.hp - PIECE, pieces(on), shows(on)]).toEqual([true, [0, 0, 1, 1], [1, 2 * PIECE + COLLECTION.own]]);
+    // The same card on the line would have him lose the next one too, so she lands.
+    const land = viewOf(on).lands[0]!, after = endTurn(game, on, land.payload.replace("endTurn:", "")).state;
+    expect([land.landing.trick!.says, pieces(after)]).toEqual(["Two pieces fall on you.", [0, 0, 2, 2]]);
   });
   it("counts a kind double from the turn after its piece fell, on a line she rode with too, and no other kind", () => {
     const lands = (s: GameState): number => viewOf(s).lands[0]!.landing.trickPoints;

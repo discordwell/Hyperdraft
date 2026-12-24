@@ -34,11 +34,11 @@ const GOES_MS = 160;
 const EDGE = 8;
 
 /** The words over the foe that falls: `at` their middle, `size` their letters, kept inside a page `wide`. */
-export function FallenWords(props: { readonly fallen: Fallen | null; readonly at: { readonly x: number; readonly y: number }; readonly size: number; readonly wide: number }) {
+export function FallenWords(props: { readonly fallen: Fallen | null; readonly at: { readonly x: number; readonly y: number } | null; readonly size: number; readonly wide: number }) {
   const { fallen, at, size, wide } = props;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   const t = useSince(fallen);
-  if (fallen === null || t === null) return null;
+  if (fallen === null || at === null || t === null) return null;
   const rises = fallen.up !== null;
   const stands = rises ? Math.max(fallen.ms ?? 0, GETS_UP_MS + HOLD.up) : HOLD.forGood;
   if (t < 0 || t >= stands + GOES_MS) return null;

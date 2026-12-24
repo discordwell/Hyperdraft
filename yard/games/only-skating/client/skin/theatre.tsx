@@ -13,7 +13,7 @@ import { BOSS_GOES, FIVE_OVER, RIDES_ON, plays, trickFor } from './plays.ts';
 import { pushesOffAt, withStreet } from './street.ts';
 import { mix } from './poses.ts';
 import { smallAt } from '../life.ts';
-import { ROLL, TALL, betweenStances, isFive, jarred, reels, stanceOf, type Five, type Stance } from './tricks.ts';
+import { ROLL, TALL, betweenStances, comesIn, isFive, jarred, past, reels, stanceOf, under, worn, type Five, type Stance } from './tricks.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 import { DECK } from './spot.ts';
@@ -126,6 +126,8 @@ const tapped = (at: number) => at < .45 ? Math.sin(at/.45*Math.PI/2) : at < .62 
 
 /** How much of a trick goes by, and how long she takes after one cut short, before nothing is left of the pose she was in. */
 const INTO = .11, INTO_NEXT = .3, CUT_SHORT = .22;
+/** How long she takes to go down into how she rides with hardly anything left, and up out of it, s. */
+const SINKS = .5;
 
 /**
  * Scuff on the stage: rolling, or in the middle of the trick a beat named. A trick begins from however she was drawn
@@ -134,38 +136,46 @@ const INTO = .11, INTO_NEXT = .3, CUT_SHORT = .22;
 function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five: Five | null, at: number, time: number) => void): Pick<Cast, 'animate' | 'answers'> {
   const marks = marksOf(rig.root), size = scale/TALL;
   let hurt: { readonly from: Stance; readonly ms: number } | null = null;
+  let sunk = 0, then = 0;
   let last: { stance: Stance; time: number } | null = null, from: Stance = ROLL, began = Number.NaN, met: { readonly five: Five; at: number; readonly left?: number } | null = null;
   return {
     answers: true,
     animate(time, attack, hit, act, told) {
       let stance: Stance | null = null;
-      const struck = told?.struck ?? null, down = struck && !struck.held && !act ? reels(struck.ms, struck.hard) : null;
+      // How she rides between all of it: ever lower as little is left of her, at once where the picture stands still.
+      const low = told?.mood?.['low'] ?? 0, sinks = time > then ? (time-then)/SINKS : 1;
+      then = time; sunk += Math.max(-sinks, Math.min(sinks, low-sunk));
+      const rides = sunk > 0 ? worn(time, sunk) : ROLL;
+      const struck = told?.struck ?? null, down = struck && !struck.held && !act ? reels(struck.ms, struck.hard, struck.on, struck.pulled) : null;
       if (struck) hit = 0;
       if (!down || !struck) hurt = null;
       // A blow finds her however she was drawn last, and a second one before she is up finds her still down.
       if (down && struck) {
-        hurt = { from: hurt && struck.ms >= hurt.ms ? hurt.from : last?.stance ?? ROLL, ms: struck.ms };
-        stance = betweenStances(hurt.from, down, clamp(.7+struck.ms/80));
+        hurt = { from: hurt && struck.ms >= hurt.ms ? hurt.from : last?.stance ?? rides, ms: struck.ms };
+        stance = betweenStances(hurt.from, sunk > 0 ? betweenStances(down, rides, sunk*past(struck.ms, 180, 380)) : down, clamp((struck.on === undefined ? .7 : .5)+struck.ms/80));
         last = { stance, time };
       } else if (act) {
-        if (act.began !== began) { began = act.began; from = last?.stance ?? ROLL; if (act.name === RIDES_ON) pushesOffAt(began); }
-        const trick = trickFor(act.name), rest = act.name === FIVE_OVER ? met : null;
+        if (act.began !== began) { began = act.began; from = last?.stance ?? rides; if (act.name === RIDES_ON) pushesOffAt(began); }
+        const trick = under(trickFor(act.name), told?.mood?.['room'] ?? Infinity), rest = act.name === FIVE_OVER ? met : null;
         // The golden hand's moment run off: from where it stood to its end, however soon it was cut.
         if (rest) met = { five: rest.five, left: rest.left ?? rest.at, at: mix(rest.left ?? rest.at, 1, act.at) };
         else met = isFive(act.name) ? { five: act.name, at: act.at } : null;
         const own = met ? stanceOf(trickFor(met.five), met.at) : stanceOf(trick, act.at), into = trick.inLine ? INTO_NEXT : INTO;
-        stance = act.at < into && !rest ? betweenStances(from, own, act.at/into) : own;
+        stance = act.at < into && !rest ? betweenStances(from, own, act.at/into) : sunk > 0 && !rest && trick.act !== 'falls' ? betweenStances(own, rides, sunk*past(act.at, .82, 1)) : own;
+        last = { stance, time };
+      } else if (told?.walked && (stance = comesIn(told.walked.ms, told.walked.of))) {
+        if (sunk > 0) stance = betweenStances(stance, rides, sunk*.7);
         last = { stance, time };
       } else if (last) {
         const since = (time-last.time)/CUT_SHORT;
-        if (hit === 0 && since >= 0 && since < 1 && time > 0) stance = betweenStances(last.stance, ROLL, since*since*(3-2*since));
+        if (hit === 0 && since >= 0 && since < 1 && time > 0) stance = betweenStances(last.stance, rides, since*since*(3-2*since));
         else last = null;
       }
-      if (struck?.held) stance = jarred(stance ?? ROLL, struck.ms, struck.hard);
+      if (struck?.held) stance = jarred(stance ?? rides, struck.ms, struck.hard);
       if (!act) met = null;
       golden(met?.five ?? null, met?.at ?? 0, time);
-      rig.pose('roll', time, attack, hit, stance);
-      const tap = !stance && !act && attack === 0 && hit === 0 && time > 0 ? smallAt() : null;
+      rig.pose('roll', time, attack, hit, stance ?? (sunk > 0 ? rides : null));
+      const tap = !stance && sunk === 0 && !act && attack === 0 && hit === 0 && time > 0 ? smallAt() : null;
       const tilt = tap?.what === 'tail' ? TAP.tilt*tapped(tap.at) : 0;
       // Over her back truck: the nose comes up as far as the tail goes down.
       rig.root.rotation.z = tilt;

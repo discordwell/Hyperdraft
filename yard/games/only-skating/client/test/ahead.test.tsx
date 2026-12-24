@@ -304,6 +304,17 @@ describe("the run page's view of the act ahead", () => {
     }
   });
 
+  it("opens a second run on its map: she stands at its start, one stop is open, and a press on it goes into the first fight", () => {
+    const { fresh, started } = client.engine.profiles;
+    const s = client.engine.newRun({ seed: seed(3), difficulty: "hard", variant: null }, started(fresh, client.engine.newRun({ seed: seed(2), difficulty: "hard", variant: null }, fresh)));
+    const html = renderState(client, s, [1728, 934]), open = client.engine.observe(s).legal.filter((l) => l.action.t === "travel");
+    expect(tagsWith(html, { "data-region": "at-the-start" })).toHaveLength(1);
+    expect(tagsWith(html, { "data-region": "at-the-dome" })).toHaveLength(1);
+    expect(open).toHaveLength(1);
+    const gone = client.engine.step(s, open[0]!.key);
+    expect(gone.ok && gone.state.screen.screen).toBe("encounter");
+  });
+
   it("says of the last stop his name and what he does, in at most two short sentences", () => {
     for (const key of Object.keys(BOSSES)) {
       const map = mapOf(DOORS[key]!(1)), { title, line } = stopWords(map.stops.find((s) => s.kind === LAST_STOP)! as Parameters<typeof stopWords>[0], "Boss", { hard: true, kinds: false });

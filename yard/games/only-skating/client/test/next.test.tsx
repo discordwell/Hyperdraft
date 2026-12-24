@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { FINAL_NAMES, art } from "../art.tsx";
+import { CUT_OUTS, FINAL_NAMES, art } from "../art.tsx";
 import client from "../index.tsx";
 import { INTRO } from "../intro.ts";
 import { KERB_PIECES } from "../kerb.tsx";
@@ -28,7 +28,7 @@ describe("the pictures that come next", () => {
     const intro = INTRO.screens!.map((s) => art.picture(s.picture)).filter((u) => u !== null);
     expect(list.filter((u) => u !== null).slice(0, intro.length)).toEqual(intro);
     const starter = game.content.starterDeck.map((c) => at(list, ART.card(String(c))));
-    const story = ["scene.a1-home", "scene.a1-mid", "scene.a1-late", "scene.a1-close", "scene.a2-open", "scene.a2-home", "scene.a3-open"].map((k) => at(list, k));
+    const story = ["scene.a1-home", "scene.a1-late", "scene.a1-close", "scene.a2-open", "scene.a2-home", "scene.a3-open"].map((k) => at(list, k));
     expect(Math.max(...starter)).toBeLessThan(story[0]!);
     expect(story).toEqual([...story].sort((a, b) => a - b));
   });
@@ -62,6 +62,14 @@ describe("the pictures that come next", () => {
     expect(at(list, ART.card("ollie"))).toBe(KERB_PIECES.length);
     expect(at(list, "scene.a2-close")).toBeLessThan(at(list, "scene.a3-open"));
     expect(at(list, "scene.a3-close")).toBeLessThan(at(list, "scene.a1-home"));
+  });
+
+  // Regression (2026-12-24): the 38 heads of the signs, 1 KB each, were letters in the first page's script, 42 KB of it.
+  it("has a head for every sign, each a file of its own, before who stands on the map", () => {
+    const list = nextPictures(null), heads = CUT_OUTS.filter((n) => n.startsWith("sign/"));
+    expect(heads.length).toBeGreaterThan(30);
+    for (const head of heads) expect(art.picture(head), head).toMatch(/\.webp$/);
+    expect(Math.max(...heads.map((h) => at(list, h)))).toBeLessThan(at(list, "scene.a1-home"));
   });
 
   it("fetches no scene of a boss who was dealt to another run among her own act's", () => {

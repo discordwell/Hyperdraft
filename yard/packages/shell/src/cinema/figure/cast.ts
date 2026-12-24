@@ -5,13 +5,13 @@
 
 import * as THREE from "three";
 import type { Swing } from "../../game.ts";
-import type { Told } from "../../stage/director.ts";
+import type { Aimed, Told } from "../../stage/director.ts";
 import type { Footing } from "../keyed.ts";
 import { footingOf } from "../keyed.ts";
 import type { Cast } from "../scene.tsx";
 import { join } from "../shared.ts";
 import type { Blow, BlowBy } from "./blows.ts";
-import { BLOWS } from "./blows.ts";
+import { BLOWS, SEEN } from "./blows.ts";
 import type { Behind, Dust } from "./copy.ts";
 import { copyOf, LYING_LIT } from "./copy.ts";
 import { crawler } from "./crawl.ts";
@@ -29,6 +29,7 @@ import type { IdlesBy, Turns } from "./idles.ts";
 import { TURNS, idler } from "./idles.ts";
 import type { Clips, Figure } from "./read.ts";
 import { CLIPS, cornerOf, isWeapon, meshesOf, settle } from "./read.ts";
+import type { End } from "./strike.ts";
 import { strikerOf } from "./strike.ts";
 import { risenAt } from "./rises.ts";
 import type { GoesBy } from "./steps.ts";
@@ -187,12 +188,12 @@ function mouthOf(model: THREE.Object3D, toward: 1 | -1): THREE.Object3D | null {
 const LYING_MS = 1e4;
 /** How far a light blow takes him out of how he stands, and the heaviest one, of what a blow does to a body (strike.ts `HURT`); it is well up the numbers before it is much. */
 const LIGHT = 0.45, HEAVY = 1.6, MUCH = 1.4;
-/** The stage bends him less by a small blow already (director.ts `bentAt`), so what it says is raised by this power: the smallest blow is still seen on one who stands as still as an Attendant. */
-const SEEN = 0.6;
 /** A piece's way from where it broke off: how fast it leaves, heights a second, and how fast it comes down; and how much more light it is in than he who lies there. */
 const FLIES = { out: 1.1, up: 1.5, down: 9, lit: 2 } as const;
 /** How long he takes to stand ready for what he will do next, s. */
 const READIES_S = 0.32;
+/** How near to where it is to land a blow is brought, in his heights, and in how many goes at the most. */
+const NEAR = 0.015, AIMS = 3;
 /** How one whose file has no clip of it breathes: how long a breath is, s, and how far his chest goes with it, his head against it and his arms, radians. */
 const BREATH = { long: 3.4, chest: 0.022, crown: 0.03, arms: 0.02 } as const;
 const spread = (i: number, salt: number): number => {
@@ -270,7 +271,9 @@ export function stand(figure: Figure, as: Stands): Cast {
   const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0, crouch: figure.crouch, jaws }, bones.hold, () => lowest() - rests);
   // Without knees to sit down on, one who settles in a heap goes over whole.
   const kneed = LEGS.every((leg) => model.getObjectByName(leg.replace("leg", "shin")) !== undefined), asked: Fall = FALLS[as.falls], falls: Fall = asked.ends !== undefined && (body === null || !kneed) ? FALLS.fold : asked;
-  kind.footing ??= footingOf(root, root);
+  // What he lifts off the floor to stand ready with leaves no shadow lying where it was.
+  const lifts = Object.keys(strikes ?? {}).some((how) => blowOf(null, how)?.waits !== undefined);
+  kind.footing ??= footingOf(root, root, lifts ? isWeapon : undefined);
   const breaks = as.breaks === undefined ? undefined : model.getObjectByName(as.breaks);
   if (breaks instanceof THREE.SkinnedMesh) {
     settle(root);
@@ -406,7 +409,8 @@ export function stand(figure: Figure, as: Stands): Cast {
     settle(root);
     out.copy(root.matrixWorld).invert();
     const under = held.reduce((low, p) => Math.min(low, cornerOf(p.mesh, p.at, at).applyMatrix4(out).y), Number.POSITIVE_INFINITY);
-    move(bone, standsOf(bone, root).at.add(new THREE.Vector3(0, (as.ground - under) * far, 0)), root);
+    // Down with it as he lets go; and up at once where it would be in the floor: its point stands on that, and it slips through his hand.
+    move(bone, standsOf(bone, root).at.add(new THREE.Vector3(0, (as.ground - under) * (under < as.ground ? 1 : far), 0)), root);
   }
 
   /** `calm`: how much of him is his own to breathe with. */
@@ -447,17 +451,50 @@ export function stand(figure: Figure, as: Stands): Cast {
     bones.keep();
     stands();
   }
-  const ends = new Map<Blow, number | null>();
+  /** What of him each blow ends in as it lands, how far ahead of its middle, and how high it was to be there, in his heights. */
+  const ends = new Map<Blow, { readonly want: number | null; readonly end: End | null }>();
+  /** The same for one who stands so: brought as near to where it is to land on that one as he can. */
+  function endOf(blow: Blow, to: Aimed | null): End | null {
+    const want = to === null ? null : Math.round(body!.wants(blow, to) * 100) / 100, known = ends.get(blow);
+    if (known !== undefined && (want === null || known.want === want)) return known.end;
+    const tried = (by: number): End | null => {
+      rest();
+      body!.lifts(blow, by);
+      body!.strikes(blow, { at: 1, left: 1 }, 1);
+      return body!.ends(blow);
+    };
+    let end = tried(0);
+    if (want !== null && end !== null && Math.abs(want - end.up) > NEAR) {
+      // By as much as is wanting first, then by what that brought; no further than it goes on coming nearer.
+      let best = { by: 0, off: want - end.up }, by = best.off;
+      for (let i = 0; i < AIMS && Math.abs(best.off) > NEAR; i++) {
+        const off: number = want - (tried(by)?.up ?? want);
+        const brought = (best.off - off) / (by - best.by || 1), next = by + THREE.MathUtils.clamp(off / Math.max(0.2, brought), -0.3, 0.3);
+        if (Math.abs(off) < Math.abs(best.off)) best = { by, off };
+        else {
+          by = (by + best.by) / 2;
+          continue;
+        }
+        by = next;
+      }
+      end = tried(best.by);
+    }
+    ends.set(blow, { want, end });
+    return end;
+  }
   /** How far ahead of its middle a blow of it ends as it lands. */
-  function reach(using: string | null, by?: Swing | null): number {
-    const blow = blowOf(by, using), known = blow === null ? undefined : ends.get(blow);
+  function reach(using: string | null, by?: Swing | null, to: Aimed | null = null): number {
+    const blow = blowOf(by, using);
     if (by == null || blow === null || body === null) return as.paces ?? 0.3 * as.height;
-    if (known !== undefined) return known ?? as.paces ?? 0;
-    rest();
-    body.strikes(blow, { at: 1, left: 1 }, 1);
-    const far = body.ends(blow);
-    ends.set(blow, far);
-    return far ?? as.paces ?? 0;
+    // All of his face would hide who he bites: he stops that much before her.
+    return (endOf(blow, to)?.ahead ?? as.paces ?? 0) + ((blow.ends === "head" ? 0.05 : 0) - (blow.hooks ?? 0)) * as.height;
+  }
+  /** The blow it was drawn in last, once that is on its way. */
+  let now: Blow | null = null;
+  /** Where what it strikes with ends now, in the world, or null in no blow that ends anywhere. */
+  function tip(at: THREE.Vector3): THREE.Vector3 | null {
+    const end = now === null ? null : endOf(now, null);
+    return end === null ? null : cornerOf(end.mesh, end.corner, at);
   }
 
   return {
@@ -468,7 +505,7 @@ export function stand(figure: Figure, as: Stands): Cast {
     falls,
     ...(falls.rises === undefined || body === null || !kneed ? {} : { rises: falls.rises.ms }),
     lies: () => lies,
-    ...(body === null ? {} : { strikes: true as const, answers: true as const, reach }),
+    ...(body === null ? {} : { strikes: true as const, answers: true as const, reach, tip }),
     ...(copies === null ? {} : { watches: true as const }),
     animate(time, attack, hit, _act, told?: Told | null) {
       const felled = told?.felled ?? null, steps = felled ? null : (told?.steps ?? null), swing = felled ? null : (told?.swing ?? null);
@@ -479,6 +516,8 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (felled) laid ??= layLegs();
       // As he stands among the others of his kind; in his blow he is the clip's alone.
       const blow = swing && body ? blowOf(swing.by, swing.with) : null, calm = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
+      now = swing && swing.at > 0.5 ? blow : null;
+      if (now !== null && swing?.tall !== undefined) endOf(now, { rises: swing.rises ?? 0, tall: swing.tall });
       const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", copied = copies?.(time, told?.saw, does) ?? idles?.(time, waits.far > 0 ? "strikes" : does) ?? null;
       readies(told?.ready, time, does);
       bones.back();

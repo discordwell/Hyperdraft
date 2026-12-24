@@ -18,6 +18,7 @@ import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "./closer-names.ts";
+import { useEscape } from "./escape.ts";
 import { TAIL, Tail, useKerbH } from "./kerb.tsx";
 import { marginOf } from "./margins.ts";
 import { PAGE_CARD } from "./page-card.ts";
@@ -107,16 +108,7 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   useComesUp(box, props.name, leaves, paceOf(useSnap().shell.settings));
   // What stays up once it is taken does so until the page turns.
   const back = useCallback(() => (taken || leaves !== null ? undefined : onLeave("back")), [leaves, onLeave, taken]);
-  useEffect(() => {
-    if (leaves !== null) return;
-    const shut = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      e.preventDefault();
-      back();
-    };
-    addEventListener("keydown", shut);
-    return () => removeEventListener("keydown", shut);
-  }, [back, leaves]);
+  useEscape(leaves === null, back);
   // Brought up by the keys, the next press is on the button that takes it.
   useEffect(() => {
     if (document.activeElement?.matches(":focus-visible") === true || document.activeElement === document.body) box.current?.querySelector<HTMLElement>(`[data-control="${CLOSER.take}"]`)?.focus({ preventScroll: true });
@@ -135,12 +127,12 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
     <>
       <Tail at={{ bottom: (phone ? 2 : 6) - foot }}>
         {/* All it does is said beside it: the engine's name for it is the whole of a god's price over again. */}
-        <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={take} {...(up.rest?.attrs === undefined ? {} : { attrs: up.rest.attrs })} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap" }}>
+        <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={take} {...(up.rest?.attrs === undefined ? {} : { attrs: up.rest.attrs })} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap" }}>
           {up.take}
         </ActionButton>
       </Tail>
       <div className="row" style={{ position: "absolute", right: marginOf(props.room.w, phone), bottom: phone ? 0 : 10, width: TAIL[phone ? "phone" : "desk"].w, justifyContent: "center" }}>
-        <UiButton control={WAY_BACK} tip={tip} onClick={back} style={{ textTransform: "none" }}>
+        <UiButton control={WAY_BACK} tip={tip} onClick={back}>
           Back
         </UiButton>
       </div>

@@ -6,7 +6,9 @@ import { DEBT } from "../mechanics/types.ts";
 
 /** The most the picture jolts for a landing, px at 1440 wide; one of the smallest jolts nothing. */
 const LANDED = 14;
-export const joltOf = (force: number): number => LANDED * force;
+/** What each time more that a place counts it whole adds of that, and how many of them the picture takes. */
+const AGAIN = { each: 0.4, most: 5 } as const;
+export const joltOf = (force: number, times = 1): number => LANDED * force * (1 + AGAIN.each * Math.min(AGAIN.most, times - 1));
 
 /** From this much health on a blow into her jolts the picture, by `from` px, up to `most` for one of `all` or more; one of `light` or less barely bends her. */
 const HURT = { light: 4, jolts: 10, all: 24, from: 4, most: 10 } as const;
@@ -15,8 +17,10 @@ export function hurts(lost: number): { readonly force: number; readonly jolt: nu
   return { force: part(HURT.light), jolt: lost < HURT.jolts ? 0 : HURT.from + (HURT.most - HURT.from) * part(HURT.jolts) };
 }
 
-/** Two moves of one foe that are done with the same thing and are not the same blow, by their names (content/act3.ts). */
-const NAMED: Readonly<Record<string, string>> = { "Great Swing": "great", Backswing: "back" };
+/** Moves whose name says more of how they are done than their `how` does: two of one foe with the same thing that are not the same blow (content/act3.ts), and those who take hold of her. */
+const NAMED: Readonly<Record<string, string>> = { "Great Swing": "great", Backswing: "back", Shakedown: "grab", "Grab at the Wheels": "grab", "Warm Embrace": "grab" };
+/** What has hold of her as it lands, and pulls her to whoever has it (the shell's game.ts Beat "attack" `pulls`): a hand, a wrench, a hook. */
+export const pullsHer = (using: string | undefined): boolean => using === "grab" || using === "hook";
 /**
  * What a foe's act is made with, in the words a body's blows go by (bodies.ts `STRIKES`): what else it does to her, or the
  * way its hits are done; and one that hits nobody by what it does in place of that.
