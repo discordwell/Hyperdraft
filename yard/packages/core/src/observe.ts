@@ -16,7 +16,7 @@ import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import { later } from "./ops/delay.ts";
 import { standingOr } from "./engine/later.ts";
-import type { CardOffer, Choice, DealtJob, RewardChoice, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, FoundPiece, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
+import type { CardOffer, Choice, DealtJob, RewardChoice, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, FoundPiece, GameState, KitPiece, ListChoice, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./content.ts";
 import { dealRule } from "./content.ts";
@@ -24,7 +24,7 @@ import { faceUpNow, handAtEndOfTurn } from "./engine/zones.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
 import type { TierMark } from "./engine/label.ts";
 import { cardLabel, tierMark } from "./engine/label.ts";
-import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, leadDef, relicDef, touchable } from "./engine/lookup.ts";
+import { cardDef, caseDef, deckOnScreen, defOf, encSim, enemyDef, leadDef, relicDef, touchable } from "./engine/lookup.ts";
 import { inFrontOf } from "./engine/damage.ts";
 import { cannotPlay, defeatEnemies, faceNow, landsTwice } from "./engine/encounter.ts";
 import { paysGold, priceOf } from "./engine/energy.ts";
@@ -38,8 +38,8 @@ import { leadLifespan } from "./run/difficulty.ts";
 import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
-import type { HandChoiceWords, HubHeal, Json } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceFoes, mechChoiceSteps, mechStepSum, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechFoeTraitsOver, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
+import type { HandChoiceWords, HubHeal, Json, PickWords } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceFoes, mechChoiceSteps, mechStepSum, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechFoeTraitsOver, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, modulesOf, observeMech, payloadsOf, settingOffers, mechPickWords } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -84,6 +84,7 @@ import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { arrivalOf, goalsOf, partsOf } from "./parts.ts";
 import { choosable, choosableSteps } from "./engine/choose.ts";
+import { listed } from "./engine/pick.ts";
 import { beatLine, peopleIn, placeAt, stepLine, stepStaging, waitingSlots, waveMark } from "./stage.ts";
 import { defaultTuning, namedTuningOf } from "./tunings.ts";
 
@@ -595,10 +596,11 @@ export type EncounterView = {
    * defect 3, 2026-12-06). `take`: the scry's answer is the one card it takes into the hand (state.ts Choice).
    * A choice a module's word asked for (mechanic.ts `handChoice`) carries the word and how the
    * module says it (`own`), for what becomes of the card is the module's; absent, the chassis's Exhaust.
+   * With `list` its cards lie elsewhere than in the hand.
    */
   readonly pending:
     | { readonly choice: "scryPlace"; readonly window: readonly CardView[]; readonly revealed: readonly CardView[]; readonly shuffledAt: number | null; readonly by: CardView | null; readonly take?: 1 }
-    | { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; /** All of them, never fewer. */ readonly must?: true; readonly own?: HandChoiceWords & { readonly ev: string }; readonly cards?: readonly ChosenCard[]; readonly tears?: Tears }
+    | HandChoiceView
     | null;
   /** V34f (Smoked Glasses): enemy intents are not shown (each enemy's `intent` is null) and are left out of `incoming`; the Scene's still shows. */
   readonly intentsHidden: boolean;
@@ -1737,7 +1739,9 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         ? null
         : pending.choice.choice === "scryPlace"
           ? { choice: "scryPlace", window: enc.piles.window.map(cview), revealed: pending.choice.revealed.map(cview), shuffledAt: pending.choice.shuffledAt, by: scrySource(pending, cview), ...(pending.choice.take === undefined ? {} : { take: pending.choice.take }) }
-          : { choice: pending.choice.choice, remaining: pending.choice.remaining, ...ownChoice(es, pending, pending.choice) },
+          : pending.choice.choice === "fromList"
+            ? listChoice(es, pending, pending.choice, cview)
+            : { choice: pending.choice.choice, remaining: pending.choice.remaining, ...ownChoice(es, pending, pending.choice) },
     intentsHidden: hidden,
     ...payingView(es),
     ...(enc.job !== undefined && jobDef(game, enc.job.id).closer === true ? { job: jobViewOf(game, es.run, enc.job.id, enc.job) } : {}),
@@ -1764,6 +1768,29 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   };
 }
 
+/**
+ * The cards of a choice that lie elsewhere than in the hand (engine/pick.ts), in the module's own order, each with why it
+ * cannot be taken now, and how many were taken. `by`: the card that asks. `unplayed`: that card is still in the hand, and
+ * leaving the list leaves it there with nothing paid.
+ */
+export type ListView = Pick<PickWords, "title" | "cost"> & { readonly n: number; readonly cards: readonly { readonly card: CardView; readonly why: string | null }[]; readonly taken: number; readonly by: CardView | null; readonly unplayed?: true };
+
+/** An open list is a choice like the hand's, so every reader of one knows how it is answered and left; `list` says where its cards are. */
+function listChoice(es: EncSim, pending: Pending, open: ListChoice, cview: (uid: CardUid) => CardView): HandChoiceView {
+  const cards = listed(es).map((x) => ({ card: cview(x.card), why: x.why }));
+  const { pick, done, back, title, cost } = mechPickWords(es.game, open);
+  const unplayed = open.play !== undefined;
+  return {
+    choice: "exhaustFromHand",
+    remaining: cards.filter((x) => x.why === null).length,
+    own: { ev: open.by.ev, pick, done: unplayed ? back : done },
+    list: { title, ...(cost === undefined ? {} : { cost }), n: open.n, cards, taken: open.taken, by: open.play === undefined ? scrySource(pending, cview) : cview(open.play.card), ...(unplayed ? { unplayed } : {}) },
+  };
+}
+
+/** An open choice among the cards of the hand, the case's symbols (`tears`) or the cards of a `list`. */
+export type HandChoiceView = { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; /** All of them, never fewer. */ readonly must?: true; readonly own?: HandChoiceWords & { readonly ev: string }; readonly cards?: readonly ChosenCard[]; readonly tears?: Tears; readonly list?: ListView };
+
 /** A card the open choice may take, where it may not take them all, the steps it can be put on by hand and the enemies it can be given to. */
 export type ChosenCard = { readonly card: CardUid; readonly on: readonly StepKey[]; readonly to?: readonly EnemyUid[] };
 
@@ -1772,7 +1799,7 @@ export type Tears = { readonly from: readonly TornStep[]; readonly held: readonl
 export type TornStep = { readonly step: StepKey; readonly n: number };
 
 /** A module's choice of cards from the hand, or of symbols off the case: its word, how the module says it, and what it may take. */
-function ownChoice(es: EncSim, pending: Pending, choice: Exclude<Choice, { readonly choice: "scryPlace" }>): Partial<Exclude<EncounterView["pending"], { readonly choice: "scryPlace" } | null>> {
+function ownChoice(es: EncSim, pending: Pending, choice: Exclude<Choice, { readonly choice: "scryPlace" | "fromList" }>): Partial<HandChoiceView> {
   if (choice.choice !== "exhaustFromHand" || choice.by === undefined) return {};
   return {
     ...(choice.must === undefined ? {} : { must: choice.must }),
@@ -1980,7 +2007,7 @@ export function observe(game: Game, state: GameState): Observation {
       maxHp: run.maxHp,
       gold: run.gold,
       relics: run.relics.map((r) => ({ ...relicView(game, r, run), ...(state.screen.screen === "encounter" && state.screen.enc.tagged?.includes(r) === true ? { off: true as const } : {}) })),
-      deck: deckCards(run).map((c) => deckCardView(game, run, c.uid, wilds, under)),
+      deck: deckOnScreen(state).map((c) => deckCardView(game, run, c.uid, wilds, under)),
       flags: [...run.flags],
       ...(run.byFists === undefined ? {} : { byFists: run.byFists }),
       ...((): { readonly promises?: readonly PromiseView[] } => {

@@ -64,12 +64,6 @@ describe("P-giveaway: each word on the fake room", () => {
     expect(r.fright(1)).toBe(12);
   });
 
-  it("hypeByUsed gives n Hype for each card used up", () => {
-    const r = fakeRoom([BIG], { used: 3 });
-    applyCardEv(r.s, r.port, "hypeByUsed", 2, null, r.ctx);
-    expect(r.s.hype).toBe(6);
-  });
-
   it("scareLooseByUsed frightens every loose thing n for each card used up", () => {
     const r = fakeRoom([BIG, BIG], { used: 2 });
     applyCardEv(r.s, r.port, "scareLooseByUsed", 5, null, r.ctx);
@@ -215,18 +209,17 @@ describe("P-giveaway in a fixture fight", () => {
     expect([usedPile(s), frightOf(s, him)]).toEqual([7, 4 + 4 * 7 + 1]);
   });
 
-  // As asked (2026-12-24): Bury the Tape said "0 now" with a card beside it to use up, and Bargain Bin no more than its floor.
-  it("Bargain Bin and Bury the Tape say what they give with the card they may use up, and without it once there is none", () => {
-    const said = (k: "bargain_bin" | "bury_tape", beside: readonly "surprise"[], trophies: readonly "must_go"[] = []): string => {
-      const s = dealt("counting", [k, ...surprises(12)], [k, ...beside], { trophies });
-      return enc(s).find((c) => c.uid === inHand(s, k)[0])!.text;
+  // As asked (2026-12-24): Bargain Bin said no more than its floor with a card beside it to use up.
+  it("Bargain Bin says what it gives with the card it may use up, and without it once there is none", () => {
+    const said = (beside: readonly "surprise"[], trophies: readonly "must_go"[] = []): string => {
+      const s = dealt("counting", ["bargain_bin", ...surprises(12)], ["bargain_bin", ...beside], { trophies });
+      return enc(s).find((c) => c.uid === inHand(s, "bargain_bin")[0])!.text;
     };
     const enc = (s: GameState) => ((v) => (v.view === "encounter" ? v.hand : []))(observe(fixture, s).screen);
-    expect([said("bargain_bin", ["surprise"]), said("bargain_bin", [])]).toEqual([expect.stringContaining("+4 for each card used up (9 now)"), expect.not.stringContaining("now)")]);
-    expect([said("bury_tape", ["surprise"]), said("bury_tape", [])]).toEqual([expect.stringContaining("(3 now)"), expect.stringContaining("(0 now)")]);
-    // One card and no more, however many are there, each counted as the trophy has it.
-    expect(said("bury_tape", ["surprise", "surprise", "surprise"])).toContain("(3 now)");
-    expect(said("bury_tape", ["surprise"], ["must_go"])).toContain("(6 now)");
+    expect([said(["surprise"]), said([])]).toEqual([expect.stringContaining("+4 for each card used up (9 now)"), expect.not.stringContaining("now)")]);
+    // One card and no more, however many are there, counted as the trophy has it.
+    expect(said(["surprise", "surprise", "surprise"])).toContain("(9 now)");
+    expect(said(["surprise"], ["must_go"])).toContain("(13 now)");
   });
 
   it("Gift Bag hears a card given away by core's give-away and a used-up card played (synthesis 6.1)", () => {
@@ -371,7 +364,7 @@ describe("P-giveaway: words and worth", () => {
   const text = (k: string, tier: number): string => cardTextAt({ game, combat: null }, def(k), tier);
 
   it("every reader says its count in the plan's words at both faces, and no other card of the family does", () => {
-    for (const k of ["bargain_bin", "bars_house", "warehouse", "bury_tape"]) for (const t of [0, 1]) expect([k, t, text(k, t).includes(EACH)]).toEqual([k, t, true]);
+    for (const k of ["bargain_bin", "bars_house", "warehouse"]) for (const t of [0, 1]) expect([k, t, text(k, t).includes(EACH)]).toEqual([k, t, true]);
     // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time, so it says so, not the readers' "for each".
     for (const t of [0, 1]) expect([t, text("giveaway", t).includes("with each card used up")]).toEqual([t, true]);
     // 2026-12-22: Gift Card's better face reads the count it makes.
