@@ -111,9 +111,10 @@ const aimTip = new TipStore();
  * The arrow of the card that is aimed, for the hand (ui/hand/Hand.tsx) or for a hand of a game's own: it stands alone, and is
  * told where it starts. `uid`: the card held (`startDrag` with `aims`). `from`: the middle of its upper edge. `on`: where its
  * point stands on a place a key chose, null where nothing there takes the card. `rests`: the place chosen with no drag, for a
- * card that is up, and `mouse`: where a mouse came onto it, which the point goes on with. In px of the page it lies over.
+ * card that is up, and `mouse`: where a mouse came onto it, which the point goes on with. `sent`: where
+ * the point stands and not at the pointer, over a place that sends the card on to another. In px of the page it lies over.
  */
-export function AimLayer(props: { readonly uid: number; readonly from: Point; readonly on: (over: string) => Point | null; readonly rests?: string | null; readonly mouse?: Point | null; readonly small: boolean; readonly inks?: AimInks; readonly store?: DragStore }) {
+export function AimLayer(props: { readonly uid: number; readonly from: Point; readonly on: (over: string) => Point | null; readonly sent?: (over: string, pointer: Point) => Point | null; readonly rests?: string | null; readonly mouse?: Point | null; readonly small: boolean; readonly inks?: AimInks; readonly store?: DragStore }) {
   const store = props.store ?? drags;
   const ref = useRef<SVGSVGElement>(null);
   const [edgeRef, shapeRef, fades] = [useRef<SVGPathElement>(null), useRef<SVGPathElement>(null), useRef<(SVGLinearGradientElement | null)[]>([])];
@@ -123,14 +124,15 @@ export function AimLayer(props: { readonly uid: number; readonly from: Point; re
   const mouse = useRef<Point | null>(null);
   const paint = (): void => {
     const svg = ref.current;
-    const { uid, from, on, rests, small, inks } = latest.current;
+    const { uid, from, on, sent, rests, small, inks } = latest.current;
     const held = store.get();
     if (svg === null || (held !== null && held.uid !== uid)) return;
     const over = held === null ? (rests ?? null) : held.over;
     const stands = over === null ? null : on(over);
     const has = held ?? (stands === null ? null : mouse.current);
-    const to = has === null ? stands : { x: has.x - lies.current.x, y: has.y - lies.current.y };
-    aimTip.set(has === null ? null : { x: has.x, y: has.y });
+    const pointer = has === null ? null : { x: has.x - lies.current.x, y: has.y - lies.current.y };
+    const to = pointer === null ? stands : ((over === null ? null : sent?.(over, pointer)) ?? pointer);
+    aimTip.set(pointer === null || to === null ? null : { x: to.x + lies.current.x, y: to.y + lies.current.y });
     const seen = to === null ? 0 : Math.max(0, Math.min(1, (from.y - to.y) / (WHOLE * (small ? PHONE : 1))));
     svg.toggleAttribute("data-holds", stands !== null);
     svg.style.opacity = String(seen);

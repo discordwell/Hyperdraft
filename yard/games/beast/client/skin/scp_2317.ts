@@ -280,10 +280,9 @@ export function makeGiant(key: string, now: (() => Chains2317 | null) | null): G
   const ring = new THREE.Vector3();
   const moves = motionOf();
 
-  function animate(time: number): void {
-    // Gone back, it is nowhere: the stage keeps who leaves it a moment longer.
+  function animate(time: number): void | readonly [number, number] {
     const it = now === null ? RESTS : now();
-    if (it === null) { all.visible = false; return; }
+    if (it === null) { all.visible = false; return GONE; }
     const m = moves(time, it);
     all.scale.setScalar(1 / (HIGH * WAY));
     all.position.set(0, -FOOT / WAY + it.deep / (HIGH * WAY), 0);
@@ -360,6 +359,9 @@ export function makeGiant(key: string, now: (() => Chains2317 | null) | null): G
       p.position.set(px + body.position.x + cos(a) * far, m.rise + py + 8 + sin(a) * far, 40);
       p.scale.setScalar((.5 + lumps(k * 1.7, 9)) * (1 - t));
     });
+    // The light behind it goes down with it.
+    if (!all.visible) return GONE;
+    if (m.rise < 0) return [0, m.rise / HIGH];
   }
   animate(0);
   return { root, animate };
@@ -467,6 +469,9 @@ const NAIL = coat(0xf3dfd0, 0, .14), STEEL = coat(0xb7d4df, .3, .1);
 
 /** How far behind a figure the light behind it is, and a little less (the shell's cinema/scene.tsx `halo`). */
 const LIGHT = .5;
+
+/** Where one that is gone has its light and its shadow, out of the picture: the stage keeps who leaves it a moment longer. */
+export const GONE = [-9, 0] as const;
 
 /** How far under a figure's middle the stage has its feet, in its height (the shell's cinema/stage.tsx `MIDDLE`). */
 const FOOT = .53;
