@@ -79,7 +79,7 @@ describe("the shop's card removal (LN539)", () => {
 
   // Regression (a player's look, 2026-12-22): it went once the scrip ran short, and the page under it jumped up.
   it("keeps its place, dim and no control, while the scrip does not reach it", () => {
-    const place = (markup: string): string => /<button[^>]*style="(position:absolute;left:[^;]*;top:[^;]*;width:[^;]*;height:[^;]*)[^"]*"[^>]*><span>REMOVE A CARD/.exec(markup)![1]!;
+    const place = (markup: string): string => /<button[^>]*style="(position:absolute;left:[^;]*;top:[^;]*;width:[^;]*;height:[^;]*)[^"]*"[^>]*>(?:<span aria-hidden="true"[^>]*><\/span>)*<span>REMOVE A CARD/.exec(markup)![1]!;
     for (const [form, size] of BOXES) {
       const where = `${form} ${size.w}x${size.h}`;
       const rich = drawnAt("shop", size, form);

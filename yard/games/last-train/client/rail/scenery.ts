@@ -19,6 +19,7 @@ import { deckAt } from "../going.ts";
 import type { Size } from "../blow.ts";
 import { DRIVES_MS, HOOKED_MS, LAYS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
 import { signOf } from "../gains.tsx";
+import { isCoal } from "../thrown.tsx";
 import { KINDS } from "../../mechanics/train/cards.ts";
 import { PAINT, DRAW } from "../skin.tsx";
 import type { Comer } from "../arrival.ts";
@@ -42,7 +43,7 @@ import type { Going, Standing } from "./parts.ts";
 import { CRUISE, FULL_ENGINE, NOBODY, aboardIn, saltOf } from "./parts.ts";
 import { Pass } from "./pass.ts";
 import { Plates } from "./plates.ts";
-import { Ride } from "./ride.ts";
+import { Ride, onRails } from "./ride.ts";
 import { Ropes } from "./ropes.ts";
 import { rings, shoot } from "./shots.ts";
 import { Signs } from "./signs.ts";
@@ -238,6 +239,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     return s === null ? met(FIG.hero) : { x: s.x, y: s.y - 0.5 * s.h };
   };
   const ground = (): number => running.rail + GROUND * (view.height - running.rail);
+  /** How far a foe may run the way `dir` before it meets the next one on its rail. */
+  const clearAhead = (at: Standing, dir: 1 | -1): number =>
+    Math.min(...foes().flatMap((o) => {
+      const s = o.id === at.id || !onRails(o.art) ? null : figure(o.id);
+      return s === null || dir * (s.x - at.x) <= 0 || Math.abs(s.y - at.y) > 0.2 * at.h ? [] : [dir * (s.x - at.x) - (s.w + at.w) / 2];
+    }));
 
   /** What the train's own drawing does with a blow, a guard, a card and a carriage, told in the shell's own beats (game.ts `Beat`) at `t`. */
   function felt(b: Beat, t: number, dur: number): void {
@@ -270,8 +277,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     } else if (b.beat === "arrive" && b.by !== undefined) thrown.set(b.who, t);
     else if (b.beat === "guard" || b.beat === "heal") pass.shown(t);
     else if (b.beat === "status") {
-      // Coal is thrown over the whole page (coal.tsx).
-      if (b.glyph === "cinder") return;
+      // Coal is thrown over the whole page (thrown.tsx).
+      if (isCoal(b.glyph)) return;
       pass.shown(t);
       if (place(b.who) !== null) return;
       if (b.who !== FIG.hero) bearing.gains(b.who, b.glyph, b.delta, () => inPlace(b.who), marks, k);
@@ -308,7 +315,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const f = scene?.figures.find((x) => x.id === who);
       if (f === undefined) return true;
       const n = b.n ?? 0, first = blow[1] === "drives", at = figure(who);
-      drives.strikes(f, { lands: t + dur, pace: Math.min(1, dur / (first ? DRIVES_MS : AGAIN_MS)), first, size: Number(blow[2]) as Size, at: () => figure(who), hangs: () => lost.hangs(who), to: () => loadOf(n === 0 ? FIG.hero : FIG.car(n)), room: at === null ? 0 : f.faces === "right" ? at.x - at.w / 2 - view.left : view.right - at.x - at.w / 2, k });
+      drives.strikes(f, { lands: t + dur, pace: Math.min(1, dur / (first ? DRIVES_MS : AGAIN_MS)), first, size: Number(blow[2]) as Size, at: () => figure(who), hangs: () => lost.hangs(who), to: () => loadOf(n === 0 ? FIG.hero : FIG.car(n)), room: at === null ? 0 : f.faces === "right" ? at.x - at.w / 2 - view.left : view.right - at.x - at.w / 2, ahead: at === null ? 0 : clearAhead(at, f.faces === "right" ? 1 : -1), k });
       return true;
     }
     const at = figure(who);

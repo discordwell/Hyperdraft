@@ -18,6 +18,7 @@ import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { audio } from "../audio.ts";
 import { LAYS_MS } from "../blow.ts";
+import { PAID_HEARD } from "../going.ts";
 import { sounds } from "../heard-now.ts";
 import { client } from "../index.tsx";
 import type { Shape } from "../shape.tsx";
@@ -225,6 +226,11 @@ describe("the player's hand", () => {
       const heard = await page.hears(() => (page.press(control(key)), page.store.press(key)));
       expect(heard.filter((s) => s !== "chart.open"), does).toEqual([sound]);
     }
+  });
+
+  it("hears what a fight paid as the page says it is in the bar", async () => {
+    const page = await pageOn("reward");
+    expect(await page.hears(() => page.touch("back", control(PAID_HEARD)))).toEqual(["scrip.in"]);
   });
 
   it("hears a volume by the blow it is tried on alone", async () => {

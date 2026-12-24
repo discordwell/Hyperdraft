@@ -7,11 +7,13 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Views } from "../../../packages/shell/src/game.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { game } from "../content/index.ts";
 import { inARow, seenFrom } from "./come.ts";
 import { GOES, kindOf, paceOf } from "./going.ts";
 import type { WayOn } from "./lever.tsx";
 import { Lever, leverStands } from "./lever.tsx";
+import { STILL_CSS } from "./near-css.ts";
 import { leverAt } from "./near.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
@@ -126,7 +128,7 @@ function Rising(props: { readonly m: Model; readonly way: WayOn; readonly box: D
   };
   return (
     <>
-      <style>{RISES}</style>
+      <style>{levelOf(m.shell.settings.motion) === "off" ? STILL_CSS : RISES}</style>
       <Lever at={at} phone={box.form === "phone"} notches={props.way} pulled={null} lit={leaves ? "on" : null} onRest={(_, on) => props.onLeaves(on)} style={style} />
     </>
   );

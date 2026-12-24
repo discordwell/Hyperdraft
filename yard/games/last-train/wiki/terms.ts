@@ -305,7 +305,7 @@ export const terms: GameTerms = {
       name: "Highball",
       kind: "keyword",
       forms: ["[Hh]ighball(?:s|ed|ing)?", "HIGHBALL"],
-      short: `One more pass as you end your turn, for ${t.highball} energy. Drag holds no carriage back in it, and is gone after it. It drops a Cinder into your ash pan for every carriage that activated. A card that calls one has it at once, for the card's own cost.`,
+      short: `One more pass as you end your turn, for ${t.highball} energy. It clears Drag, and each carriage that activates drops a Cinder into your ash pan.`,
       page: [
         `It costs ${LEVER.highball}.`,
         "It runs after the cards you laid have coupled, and before the foes act.",

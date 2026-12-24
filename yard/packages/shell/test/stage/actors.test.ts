@@ -16,7 +16,7 @@ import { scene, tableEnv } from "./fixture.ts";
 
 const DEG = Math.PI / 180;
 const TOKENS: StageTokens = { keyline: null, flash: "#f0f0e0", pool: "#f0f0e0", dark: "#202028", rim: "#e0e8f0", shade: "#101014" };
-const ART: PoseArt = { texture: Texture.WHITE, top: 0, bottom: 340, left: 0, right: 180, feetX: 90, headLeft: 60, headRight: 120, ends: { left: 170, right: 170 }, width: 180, height: 340, status: "picture" };
+const ART: PoseArt = { texture: Texture.WHITE, top: 0, bottom: 340, left: 0, right: 180, feetX: 90, headLeft: 60, headRight: 120, ends: { left: 170, right: 170 }, bands: [], width: 180, height: 340, status: "picture" };
 
 /** A view with its drawings set by hand, as if loaded. */
 function viewWith(arts: Readonly<Record<string, PoseArt>>): ActorView {

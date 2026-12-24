@@ -1,11 +1,10 @@
 // The card her money is on, as she rides with it: the whole card, its balance on it where one is given (the shop's car,
-// the station's reader, any board that takes it), and the same card small, as the sign before her money in every bar. What
-// a price is written with stays the game's gold.
+// the station's reader, any board that takes it), and the same card small, as the sign before her money in every bar. The
+// same small card is the sign of money everywhere else (glyphs.tsx `gold`).
 
 import type { CSSProperties } from "react";
 import { useId, useMemo } from "react";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { VALUE } from "./shape.tsx";
 import type { Cut } from "./station-cuts.ts";
 import { CLOPPER, CLOPPER_SIGN } from "./station-cuts.ts";
@@ -61,9 +60,12 @@ export function Purse(props: { readonly money: number; readonly shows?: number; 
       sign={
         <span style={{ position: "relative", display: "block", flex: "none", width: PURSE_SIGN.w, height: PURSE_SIGN.h }}>
           <Drawn cut={CLOPPER_SIGN} />
-          {/* What goes to it and from it is money, and not the card (going.ts `token`). */}
+          {/* What goes to it and from it is money and no sign, a banknote (going.ts `token`). */}
           <span data-token="" style={{ position: "absolute", inset: 0, visibility: "hidden" }}>
-            <Glyph name="gold" />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
+              <path d="M3 7h18v10H3zM7 7v10" />
+              <circle cx="14.5" cy="12" r="2.2" fill="currentColor" stroke="none" />
+            </svg>
           </span>
         </span>
       }

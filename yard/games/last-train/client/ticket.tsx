@@ -233,7 +233,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const slots = useStore().skin.card;
   const phone = useForm() === "phone";
   const fonts = useFontsIn();
-  // Held over a place among many numbers on a phone (held.ts `HELD`), it is a head and one row.
+  // Low, as a tab of a crowded hand on a phone, it is a head and one row.
   const low = narrow && phone && h < LOW.row;
   const cut = low ? LOW_CUT : cutOf(w, phone);
   // What the next ticket leaves in sight of a covered one: its outline reaches over its own edge.
@@ -245,7 +245,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const foot = inHand ? FOOT : 0;
   const drawn = useDesignBox()?.scale ?? 1;
   const sizes = wordSizes(w, h, phone, drawn);
-  // Held over a foe on a phone it is as low as it can be: its cost beside its name, as on a whole one.
+  // As low as that its cost stands beside its name, as on a whole one.
   const column = narrow && !(phone && h < LOW.name);
   const most = narrow && !phone ? Math.min(23, cut.name + 4) : nameMost(cut, w, h, phone);
   const inPlace = face.was?.inPlace === true;
