@@ -2,7 +2,7 @@
 // In js a color is `INK.name`, in css `var(--name)` once `tokens()` stands in the page. What holds whatever the manner: space is nearly black; she and all that is hers is pale and cold, he and all that is his is plum iron, and red is only what costs her hull (24 December 2026: while he was red, red could not say what is about to hit her); what is open is lit warm, and nothing else is.
 export const INK = {
   space: '#0a1422', star: '#6c7d93', night: '#0d131f', dusk: '#1b2230', day: '#cdb99f', // empty space; its stars; the planet on the map and the grounds of a page: its night side, a band on that, and the edge the sun is on
-  far: '#0a0f1a', farToo: '#0f1623', farDay: '#121a28', // the planet behind a board: its night side and two steps toward the sun. Never brighter: on a board a bright line is a course
+  far: '#0d1a2b', farToo: '#0f1e31', farDay: '#112237', // the planet behind a board: its night side and two steps toward the sun. Never brighter: on a board a bright line is a course
   her: '#d5c9b8', herToo: '#66738a', herSide: '#4d5870', herDark: '#10141c', herEdge: '#fff8ea', // the great ship: her pale planes, her blue ones, her walls, what lies in a seam, an edge the sun is on
   hers: '#ece4d6', hersToo: '#a9b4c4', hersSide: '#7d8a9e', hersMark: '#6fb4e6', // what she sends out: paler than she is, so that it is seen before her
   him: '#7b6675', himToo: '#584653', himDark: '#140f19', himEdge: '#c6adbb', // he, the same
@@ -13,7 +13,7 @@ export const INK = {
   hersShot: '#cfeaff', foeShot: '#ff6b80', foeDrive: '#e6d0d9', // what they fire, never toward orange; and his small engines: a flame is no blow, and nothing of his is red that does her nothing
   coal: '#332e30', coalToo: '#1f1c20', track: '#1c2029', // the dark mass of act 3: its two lit steps, and the dust it has caught
   haul: '#ffdf3d', // the one lamp of a freighter, and of a foundry, which builds them: a yellow that nothing else has, and nothing of the fleet ever, so that one knows them for the same people wherever they are (the lead, 2026-12-24)
-  ice: '#64808f', rock: '#746754', // rubble, and what drifts far off. Two steps darker than it was: it outshone the foes in it (the list of 2026-12-23, 16)
+  ice: '#4b6070', rock: '#554d46', // rubble: darker than any ship, for it is where one can hide and not who hides there (24 December 2026)
 }
 /** how much of its color a face keeps: in a shadow, where it does not look up, where it looks at the sun, and where it slopes away from it; and where the sun stands, for the eye: right, up, near */
 export const LIGHT = { shadow: 0.46, side: 0.50, sun: 1.12, away: 0.84, from: [-0.46, 0.74, -0.49] }

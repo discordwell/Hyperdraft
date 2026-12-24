@@ -17,7 +17,7 @@ export function openField(S, [along, abeam], hex = true) {
     vertexShader: 'uniform vec2 eye; uniform float far; varying vec2 p; void main(){ vec3 w = position*far*2.0 + vec3(eye.x, 0.0, eye.y); p = w.xz; gl_Position = projectionMatrix*viewMatrix*vec4(w, 1.0); }',
     fragmentShader: `varying vec2 p; uniform float S, far, seen; uniform vec2 eye;
       void main(){ vec2 g = p/S; ${NET[hex ? 'hex' : 'square']}
-        float w = fwidth(g.x), line = 1.0 - smoothstep(w*0.3, w*1.0, e), cross = line*corner, a = (line*0.12 + cross*0.28)*(1.0 - 0.6*smoothstep(0.18, 0.55, length(p - eye)/far))*(1.0 - smoothstep(0.55, 1.0, length(p - eye)/far)); // clear about her, where one counts, and fainter further out: it is the ice one looks at there
+        float w = fwidth(g.x), line = 1.0 - smoothstep(w*0.3, w*1.0, e), cross = line*corner, a = (line*0.07 + cross*0.26)*(1.0 - 0.6*smoothstep(0.18, 0.55, length(p - eye)/far))*(1.0 - smoothstep(0.55, 1.0, length(p - eye)/far)); // clear about her, where one counts, and fainter further out: it is the ice one looks at there
         a *= seen; if(a < 0.003) discard; gl_FragColor = vec4(vec3(0.74, 0.77, 0.80), a); }` }))
   net.renderOrder = -10; net.frustumCulled = false
   // Dust in a box that is always round the eye: what leaves it behind comes in again ahead.
