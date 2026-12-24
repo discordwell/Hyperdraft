@@ -92,18 +92,11 @@ function ahead(t, f) {
   const next = f.turns[0], me = f.seen.me, after = next.after.me
   const way = f.seen.drift, back = (c) => (way ? [c[0] - way[0], c[1] - way[1]] : c) // left of it where it lies now: what comes through this turn
   was = { rubble: [f.seen.rubble, next.after.rubble.map(back), way], me, then: after, bays: f.seen.me.bays, falls: (f.seen.falls ?? []).filter((c) => c.in === 1) }
-  ice(t, was.rubble, me); if (way) drifting(t, next.after.rubble, was.rubble[0]); if (f.seen.him?.end?.id === 'shuts') plates(t, next)
+  ice(t, was.rubble, me)
   const swung = f.turns[1]?.after.me; if (swung && swung.face !== after.face && !next.over) { hull(t, swung, EDGE, 1); turns(t, after, swung.face, EDGE) }
 }
-/** Rubble that moves: its blocks once more, pale, where they lie after this turn. */
-function drifting(t, cells, now) { const { low, poly } = t.scene, lies = new Set(now.map(String)); for (const c of cells) if (!lies.has(String(c))) low.poly(poly(c, 0.92), INK.ice, 0.42, 0.5); rims(t, cells.filter((c) => !lies.has(String(c))), '#8fa6bd', 1.6, 0.7) }
-/** The ice he pushes in this turn, where it comes to lie as things stand: what her orders keep open has no outline. */
-function plates(t, { events }) { const at = events.filter((e) => e.t === 'plates').flatMap((e) => e.at); for (const c of at) t.scene.low.poly(t.scene.poly(c), INK.ice, 0.5, 0.6); rims(t, at, '#cfdeee', 2, 0.9) }
-/** The rim of all these cells together. */
-function rims(t, cells, color, w, k) {
-  const { low, flat, S, unit } = t.scene, all = new Set(cells.map(String))
-  for (const c of cells) { const [x, z] = flat(c); for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (!all.has(String([c[0] + a, c[1] + b]))) low.line(a ? [[x + a * S / 2, z - S / 2], [x + a * S / 2, z + S / 2]] : [[x - S / 2, z + b * S / 2], [x + S / 2, z + b * S / 2]], w * unit, color, k, { y: 1 }) }
-}
+/** Rubble that moves, and the ice he pushes in: where it comes to lie with this turn and does not lie now. It is a pale body there like everybody (scene.pale); what her orders keep open has none. */
+const stones = ({ seen, turns: [next] }) => { const lies = new Set(seen.rubble.map(String)); return [...(seen.drift ? next.after.rubble : []), ...(seen.him?.end?.id === 'shuts' ? next.events.filter((e) => e.t === 'plates').flatMap((e) => e.at) : [])].filter((c) => !lies.has(String(c))) }
 /** Where a great ship lies when a swing is done, as the outline of its hull and hollow, for that is the turn after: a player reads a ship sooner than an area. Under all bodies. */
 const FORM = [[-3.45, -0.95], [-3.2, -1.3], [1.7, -1.3], [3.5, -0.16], [3.5, 0.16], [1.7, 1.3], [-3.2, 1.3], [-3.45, 0.95]]
 function hull(t, g, tone, k, w = 3.6) { const { low, flat, unit } = t.scene, form = FORM.map(([a, o]) => flat(from(g, a, o))), all = [...form, form[0], form[1]]; low.line(all, (w + 3) * unit, DARK, 0.4 * k, { y: 0.9 }); low.line(all, w * unit, tone, k, { y: 1 }) }
@@ -152,7 +145,7 @@ function marks(t, future) {
   const now = future.seen, turn = future.turns[0], stage = t.stage ?? 'rest', { q, was: before, old } = sees(t, future), dim = dims(q, t.held ? null : t.focus), glass = [], plates = [], lay = (d) => { glass.push(d.glass); plates.push(...d.plates) }
   const strikes = [...volley(turn, 'him')], hers = volley(turn, 'me'), over = stage !== 'rested'
   if (over) ahead(t, future); else ice(t, was.rubble, now.me); if (now.him?.end?.id === 'onecable') cable(t, now, turn)
-  sc.pale(over ? [...q.pale.map((p) => ({ ...p, can: q.heat.get(p.id) === 'later' && !p.dead, guns: p.id === 'him' ? later(strikes, now.him, 'him') : null })), ...comers(future, q)] : []); const round = new Set(q.blows.filter((b) => b.how === 'gun' && b.turned).map((b) => b.by)) /* they fire from the pale body, and on the one that lies there now they are at rest */; sc.heat(over ? new Map([...q.heat].filter(([k]) => !round.has(k))) : new Map([...q.heat].filter(([, w]) => w === 'later')))
+  sc.pale(over ? [...q.pale.map((p) => ({ ...p, can: q.heat.get(p.id) === 'later' && !p.dead, guns: p.id === 'him' ? later(strikes, now.him, 'him') : null })), ...comers(future, q)] : [], over ? stones(future) : []); const round = new Set(q.blows.filter((b) => b.how === 'gun' && b.turned).map((b) => b.by)) /* they fire from the pale body, and on the one that lies there now they are at rest */; sc.heat(over ? new Map([...q.heat].filter(([k]) => !round.has(k))) : new Map([...q.heat].filter(([, w]) => w === 'later')))
   if (over) { goings(t, q, { seen: now, dim }); fall(t, future) }
   if (struck) lay(struck)
   plates.push(...(stage === 'plays' ? [] : steps(t, q, { after: turn.after, dim, played: stage === 'rested' }))); lay(signs(t, q, { dim, seen: now, after: turn.after, was: before, stage, old }))

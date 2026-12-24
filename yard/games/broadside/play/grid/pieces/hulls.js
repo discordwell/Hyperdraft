@@ -19,8 +19,12 @@ const SHAPES = shapes(hue), HIS = shapes(hue, PAINT.theirs) // he has the same s
 export const BOATS = fleet({ OURS, THEIRS })
 /** the same for whoever is called so on that side */
 export const boatOf = (name, side = 'you') => (side === 'them' && BOATS[name].ours ? { ...BOATS[name], light: THEIRS, ours: false, his: true } : BOATS[name])
-/** How large a unit of a hull is on the board. They are drawn larger than they are, up to a whole cell, for they are what one plays with */
+/** How large a unit of a hull is on the board. They are drawn larger than they are, for they are what one plays with: as long as a cell and a quarter, on a phone, where a cell is less than half as wide, half a cell more; a torpedo a little longer than a cell; and what is tiny, a mine, more than twice as large as that would make it. (24 December 2026: until then nobody was longer than a cell, and five times somebody did not see who lay there) */
 export const SIZE = 1.8, CELL = 47
+const TINY = 12, GROWS = { desk: { of: 1.3, torpedo: 1.1, tiny: 2.1 }, phone: { of: 1.5 * 1.25, torpedo: 1.35, tiny: 2.4 * 1.25 } }; let grows = GROWS.desk
+/** phone: how they are drawn from now on. scaleOf(it): the size of one of them */
+export const grown = (phone) => (grows = phone ? GROWS.phone : GROWS.desk)
+export const scaleOf = (it) => { const l = Math.max(it.long, it.wide); return it.big ? 1 : it.burns ? grows.torpedo * Math.max(56 / 27, 42 / l) : l < TINY ? SIZE * grows.tiny : Math.min(SIZE * grows.of, CELL * Math.min(1.5, grows.of) / l) }
 
 export const SUN = { value: new T.Vector3(0, 1, 0) }
 export const sunAt = (v) => SUN.value.copy(v)
