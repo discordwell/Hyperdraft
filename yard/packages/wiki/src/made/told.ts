@@ -10,8 +10,11 @@ const addresses = (p: Pick<Pair, "cards" | "relics">): Address[] => [...(p.cards
 /** Said over things that go well together, where the hint gives no reason of its own. */
 const WELL = "Goes well with it";
 
+/** Whether a line says the name of a thing. */
+type Names = (line: string, to: Address) => boolean;
+
 /** Each pair as rows by address, on the page of the thing it is told of and on the page of each it names. */
-function pairRows(pairs: NonNullable<Hints["pairs"]>, isRelic: (id: string) => boolean): ReadonlyMap<Address, readonly Row[]> {
+function pairRows(pairs: NonNullable<Hints["pairs"]>, isRelic: (id: string) => boolean, names: Names): ReadonlyMap<Address, readonly Row[]> {
   const out = new Map<Address, Row[]>();
   const put = (to: Address, head: string, with_: readonly Address[]): void => {
     const rows = out.get(to) ?? [];
@@ -24,7 +27,8 @@ function pairRows(pairs: NonNullable<Hints["pairs"]>, isRelic: (id: string) => b
     const to: Address = isRelic(id) ? `r:${id}` : `c:${id}`;
     const others = addresses(p);
     put(to, p.line ?? WELL, others);
-    for (const x of others) put(x, p.line ?? WELL, [to]);
+    // A line that names the other of the two is written for one page alone.
+    for (const x of others) put(x, p.line === undefined || names(p.line, x) ? WELL : p.line, [to]);
   }
   return out;
 }
@@ -38,7 +42,7 @@ function groupMost(cards: readonly string[], groupOf: OwnEntries["groupOf"]): st
 
 export type Told = { readonly plans: readonly Plan[]; readonly mistakes: readonly Mistake[]; readonly play: readonly Step[]; readonly helps: Readonly<Record<string, string>>; readonly pairs: ReadonlyMap<Address, readonly Row[]>; readonly asks: Readonly<Record<string, readonly string[]>> };
 
-export function toldBy(h: Hints, isRelic: (id: string) => boolean, groupOf?: OwnEntries["groupOf"]): Told {
+export function toldBy(h: Hints, isRelic: (id: string) => boolean, names: Names, groupOf?: OwnEntries["groupOf"]): Told {
   return {
     plans: h.ways.map((w): Plan => {
       const group = groupMost(w.cards ?? [], groupOf);
@@ -47,7 +51,7 @@ export function toldBy(h: Hints, isRelic: (id: string) => boolean, groupOf?: Own
     mistakes: h.mistakes.map((line): Mistake => (({ wrong, instead }) => ({ head: wrong, text: instead }))(mistakeOf(line))),
     play: h.play.map((line): Step => (({ wrong, instead }) => ({ head: wrong, text: instead }))(mistakeOf(line))),
     helps: h.helps,
-    pairs: pairRows(h.pairs ?? {}, isRelic),
+    pairs: pairRows(h.pairs ?? {}, isRelic, names),
     asks: h.asks ?? {},
   };
 }
