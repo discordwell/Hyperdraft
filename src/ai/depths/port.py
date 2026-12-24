@@ -333,7 +333,8 @@ class DepthsPort:
             placement, targets = f"depth_{targets[0]}", ()
         return Action(move_id(move), words(sea, move, C.to_move(sea)), move.kind,
                       source=move.source or None, targets=targets, placement=placement,
-                      modes=(int(move.dark),) if move.kind == "fire" else (), chance=bool(turned_up(sea, move)))
+                      modes=(int(move.dark),) if move.kind == "fire" and sea.silent(sea.boats[move.source]) else (),  # only where one is asked which
+                      chance=bool(turned_up(sea, move)))
 
     def legal(self, game: DepthsGame, d: Decision) -> list[Action]:
         if self.decision(game) != d:

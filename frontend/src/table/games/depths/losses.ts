@@ -1,7 +1,15 @@
 /** What a blow takes stands over the tower of the boat it struck, where there is only water, goes along with it and is gone in half a second.
  * Blows that fall together count up: three torpedoes of a volley at one each are -1, -2, -3, each as it strikes. One that falls by itself
  * writes its own number: the one before it goes. */
+import type { Blow } from './scene/stage';
 import type { XY } from './scene/maths';
+
+/** What each torpedo of a volley takes, and which of them is heard: together they are one large blow, on the last. Black Sea Doctrine took 5 of a
+ * Flagship's 19 and sounded as five grazes, the smallest there is (2026-12-24). */
+export function sharesOf({ n, sinks }: Blow, torpedoes: number): Blow[] {
+  const by = (i: number) => Math.floor((n * i) / torpedoes);
+  return Array.from({ length: torpedoes }, (_, i) => ({ n: by(i + 1) - by(i), sinks: sinks && i === torpedoes - 1, whole: i === torpedoes - 1 ? n : 0 }));
+}
 
 interface Water {
   above(id: string): XY | null;
