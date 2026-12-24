@@ -197,8 +197,13 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     if (left !== null) draws(left.q, left.q.far * (1 - smooth((now - left.since) / BACK)));
     if (p.past) return; const far = since === null ? 1 : 1 - (1 - clamp((now - since) / GROWS)) ** 3, q = { it: armOf(p), back: p.back, far }; draws(q, far); its.q = q;
   }
+  /** An arm before a wall is before all but her own back: it is cut at that line, followed both ways from where it leaves her. Where the line jumps up to her flukes it goes on level, and the arm passes before them. */
+  function offBack(g: CanvasRenderingContext2D, from: Spot, draws: () => void): void {
+    const STEP = 4, JUMPS = 8, side = (way: 1 | -1): Spot[] => { const out: Spot[] = []; let y = edge(from.x, from.y, false), jumped = false; for (let x = from.x; x > -STEP && x < w + STEP; x += way * STEP) { const next = hers(x, false); jumped ||= next === null || Math.abs(next - y) > JUMPS; if (!jumped) y = next!; out.push({ x, y: y + 1 }); } return out; };
+    g.save(); g.setTransform(d, 0, 0, d, 0, 0); g.beginPath(); g.moveTo(-STEP, 0); for (const q of [...side(-1).toReversed(), ...side(1)]) g.lineTo(q.x, q.y); g.lineTo(w + STEP, 0); g.closePath(); g.clip(); draws(); g.restore();
+  }
   /** The arm close behind its hand, that lies on what the hand has; before a high wall all of it, or its wrist ended in a cut on the glass (asked for so, 2026-12-24). */
-  const wrist = (g: CanvasRenderingContext2D, p: Pose, all = false): void => { const it = armOf(p), n = p.line.length - 1, step = away(p.line[n - 1]!, p.line[n]!) || 1; jib(g, d, it, Math.max(/* not over her armour with its side */ p.from + Math.ceil((8 * p.unit) / step), all ? 0 : n - Math.ceil((1.1 * KNUCKLES * p.unit) / step)), n); };
+  const wrist = (g: CanvasRenderingContext2D, p: Pose, all = false): void => { const it = armOf(p), n = p.line.length - 1, step = away(p.line[n - 1]!, p.line[n]!) || 1; if (all && !p.under) return offBack(g, p.line[p.from]!, () => jib(g, d, it, 0, n)); jib(g, d, it, Math.max(/* not over her armour with its side */ p.from + Math.ceil((8 * p.unit) / step), all ? 0 : n - Math.ceil((1.1 * KNUCKLES * p.unit) / step)), n); };
   function hand(g: CanvasRenderingContext2D, r: Reach, p: Pose): void { if (r.bare === true) return; const at = keeps(p, r.on), thumb = p.hand === 'bare-grip' && !rounds(r.on) ? thumbs[p.hand] : undefined; if (thumb !== undefined) lay(g, p, thumb); if (at === null) { hung(g, p, false); lay(g, p, hands[p.hand]!); hung(g, p, true); } else { dent(g, p, at); lay(g, p, hands[p.hand]!, at.how); } }
   /** Where the number of a hand is written: beside its wrist, on the black, and never on the hand (asked for so, 2026-12-23). */
   function figure(r: Reach, p: Pose): Spot {
