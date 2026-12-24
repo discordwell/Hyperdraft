@@ -7,6 +7,10 @@ import { BED_MS, COMING_MS, LAST_MS, MOBS, blasts, comingOf, dies, known, other,
 type Log = {
   is: string; id?: string; side?: Who; lane?: number; was?: number; target?: string; n?: number; left?: number; now?: number;
   mats?: Mats; name?: string; place?: string; depth?: number;
+  /** What a card is played on. */
+  to?: string | null;
+  /** What reaches a player from somebody does them good. */
+  good?: boolean;
   /** Who takes it, tears it or carries it away. */
   by?: string;
 };
@@ -200,6 +204,8 @@ const TEARS = 1.35;
 const CARRIES = 1.35;
 /** What is shot or burnt when a turn ends, every turn. */
 const SHOT = 0.62;
+/** Something goes from an event to whom it is played on, and only then do they feel it: yours, and theirs. */
+const CAST = [0.66, 0.96] as const;
 /** The last blow of a match is seen to its end before the page of the end comes. */
 const LAST = ofBeat(LAST_MS.flies + LAST_MS.still + LAST_MS.falls);
 /** Who has a Bed to wake in is seen to fall first. */
@@ -223,6 +229,7 @@ const words = (mats: Mats) => Object.entries(mats).filter(([, n]) => n).map(([wh
 /** What was played is no longer held up over the board from the moment it does something there; an event is spent with it. */
 export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard>): Beat | null {
   const told = beatOf(raw, board, step);
+  if (told?.kind === 'cast') return told; // its card stays where it is until what comes out of it is there
   const { by, source } = step;
   const bed = told?.bed as BedAt | undefined, drives = bed && drivesOn(step, raw, board[bed.who].bed);
   if (told && drives) return { ...told, drives: drives.id ?? board[drives.side!].id };
@@ -276,6 +283,12 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
       const [back, health] = !also ? [] : also.is === 'player' ? [figure(also.side!), `${also.side}.health`] : [also.id!, `${also.id}.health`];
       return { kind: 'hurt', lasts: id === breaks ? ofBeat(BED_MS.met) / 0.82 : lasts, bed, targets: back ? [id, back] : [id], n: log.n, back: also?.n, ...round, tnt, set: { [`${id}.health`]: log.left, ...(health && { [health]: also!.left }), ...off } };
     }
+    case 'play': { // an event that does something to somebody who stands there
+      const card = step.board.cards[id], on = log.to ?? '';
+      const met = on in board.cards ? [on] : [...new Set((step.beats as unknown as Log[]).flatMap((l) => (l.is === 'hurt' && l.id! in board.cards ? [l.id!] : [])))];
+      return card?.kind === 'event' && met.length ? { kind: 'cast', source: id, spell: card.name, lasts: CAST[own ? 0 : 1], targets: met } : null;
+    }
+    case 'reaches': return there ? { kind: 'reaches', source: id, targets: [figure(side)], lasts: SHOT, ...(log.good ? { good: true } : onYou(other(side))) } : null;
     case 'player': return { kind: 'hurt', lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), ...round, ...(!log.left && (step.board[side].health <= 0 ? { last: true, lasts: LAST } : { falls: true, lasts: FALLS })), set: { [`${side}.health`]: log.left, ...off } };
     case 'die': {
       if (!there) return null;

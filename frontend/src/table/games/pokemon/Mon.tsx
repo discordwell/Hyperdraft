@@ -8,7 +8,7 @@ import { useChosen } from './chosen';
 import { Evolving, useEvolves } from './Evolve';
 import { Gives } from './gives';
 import { Ground } from './Ground';
-import { LaidOn, useLaid } from './lay';
+import { Chosen, LaidOn, useHarm, useLaid } from './lay';
 import { ahead, hasCome, layers, painted } from './pictures';
 import { MARKS, abilitySays, conditionSays, markSays, strikeSays, worthSays } from './says';
 import { Bead, COLOURS, CONDITIONS, ConditionSign, Counters, FlagSign, Glyph, MarkSign, PersonSign, WeakSign } from './signs';
@@ -87,19 +87,20 @@ function Hp({ id, card, left }: { id: string; card: Card; left: number }) {
  * a move would add or take shows as such. While an Energy card may still be attached this turn, its place lies waiting.
  */
 function Beads({ id, card }: { id: string; card: Card }) {
-  const { preview, asked, card: find, table: { moves }, hold, board } = usePlay<PokemonBoard>();
+  const { preview, asked, card: find, table: { moves }, hold, board, laying, laid: all } = usePlay<PokemonBoard>();
   const { n: laid, energy } = useLaid(id);
   const now = card.energy ?? [];
   const then = preview && (preview.board as PokemonBoard).cards[id]?.energy;
   const later = Array.isArray(then) ? then.filter((e) => typeof e?.id === 'string') : now;
   const coming = later.filter((e) => !now.some((n) => n.id === e.id));
   const wanted = (e: string) => asked.spots.has(`thing:${e}`);
-  const waits = card.side === 'you' && !coming.length && moves.some((m) => m.kind === 'energy' && m.why_not === null && m.targets[0] === id
-    && (hold ? hold.source === m.source : id === board.you.active));
+  const waits = card.side === 'you' && !coming.length && moves.some((m) => m.why_not === null && m.targets[0] === id
+    && (hold ? hold.source === m.source && find(m.source ?? '')?.kind === 'Energy' : m.kind === 'energy' && id === board.you.active));
   return (
-    <span className="pk-beads" data-many={now.length + coming.length > 5 ? '' : undefined}>
+    <span className="pk-beads" data-asked={laying?.as && now.some((e) => laying.as!.has(e.id)) ? '' : undefined} data-many={now.length + coming.length > 5 ? '' : undefined}>
       {now.map((e) => {
         const bead = <Bead type={e.type} className={later.some((l) => l.id === e.id) ? '' : 'pk-bead-goes'} />;
+        if (laying?.as?.has(e.id)) return <Thing key={e.id} id={e.id} data-energy={e.id} className="pk-bead-thing" data-laid={all.has(e.id) ? '' : undefined} label={find(e.id)?.name ?? e.type}>{bead}{all.has(e.id) && <Chosen />}</Thing>;
         if (wanted(e.id)) return <Thing key={e.id} id={e.id} data-energy={e.id} className="pk-bead-thing" label={find(e.id)?.name ?? e.type}>{bead}</Thing>;
         const like = now.find((o) => o.type === e.type && wanted(o.id));
         return like ? <span key={e.id} className="pk-bead-thing" data-energy={e.id} data-thing={like.id} data-can="spot">{bead}</span> : <span key={e.id} data-energy={e.id}>{bead}</span>;
@@ -181,15 +182,16 @@ function useTold(id: string): (name: string, says: string) => HTMLAttributes<HTM
   } as HTMLAttributes<HTMLElement>);
 }
 
-function StrikeFace({ a, was }: { a: Strike; was?: Strike }) {
+function StrikeFace({ a: printed, was, by }: { a: Strike; was?: Strike; by: string }) {
+  const a = useHarm(printed, by);
   const { n, upTo } = force(a);
   const empty = empties(a);
   const old = was ? force(was).n : n;
   return (
     <>
       <span className="pk-cost">{a.cost.map((t, i) => <Bead key={i} type={t} empty={empty[i]} />)}</span>
-      <span className="pk-strike-name" data-long={/\S{11}/.test(a.name) && n ? '' : undefined}>{a.name}</span>
-      <span className="pk-force" data-new={old !== n ? '' : undefined} data-twice={a.attacks_twice && n ? '' : undefined} data-long={String(n).length > 3 ? '' : undefined}>
+      <span className="pk-strike-name" data-long={n && (a.attacks_twice ? /\S{8}/ : /\S{11}/).test(a.name) ? '' : undefined}>{a.name}</span>
+      <span className="pk-force" data-new={old !== n ? '' : undefined} data-twice={a.attacks_twice && n ? '' : undefined} data-long={String(n).length > 3 ? '' : String(n).length > 2 && a.weakness === true ? 'signed' : undefined}>
         {upTo && <small>up to</small>}{n === 0 && !a.nothing ? '' : a.attacks_twice && n ? `${n}+${n}` : n}
         {a.weakness === true && !!n && <WeakSign />}
         {!!a.counters && <Counters n={a.counters} />}
@@ -263,7 +265,8 @@ function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike
           // A finger on an attack that cannot be made means the Pokémon: it is taken up, and shows where it can go.
           if (f.touch && play.table.moves.some((m) => m.source === by && m.why_not === null && m.kind !== 'attack')) onPokemon(el(`thing:${by}`), f, e, 'tap');
           refuse();
-        } else if (!mine) {
+        } else if (a.asks) make(move); // how much is asked next, and that is where it is weighed; Undo steps back
+        else if (!mine) {
           note(null);
           choose(move);
         } else if (performance.now() - since > AGAIN_MS) make(move);
@@ -279,7 +282,7 @@ function StrikePlate({ move, a, was, target, by, says }: { move: Move; a: Strike
         else make(move);
       }}
     >
-      <StrikeFace a={a} was={was} />
+      <StrikeFace a={a} was={was} by={by} />
       {mine && target && createPortal(<Arrow from={by} to={target} />, own.current!.closest('.pk')!)}
     </div>
   );
@@ -303,7 +306,7 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
           const lit = !!later && ready(a) && !ready(was);
           const says = strikeSays(a, shown, against, whose);
           return move && (!later || !hold || aimed === move) ? <StrikePlate key={a.name} move={move} a={a} was={was} target={board.foe.active} by={id} says={says} />
-            : <div key={a.name} className="pk-strike" data-off={ready(a) ? undefined : ''} data-lit={lit ? '' : undefined} {...told(a.name, says)}><StrikeFace a={a} was={was} /></div>;
+            : <div key={a.name} className="pk-strike" data-off={ready(a) ? undefined : ''} data-lit={lit ? '' : undefined} {...told(a.name, says)}><StrikeFace a={a} was={was} by={id} /></div>;
         })}
       </div></div>
     </>

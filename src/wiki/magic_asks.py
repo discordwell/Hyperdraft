@@ -31,6 +31,12 @@ START = (
     ("Why did I not draw a card in the first turn?", "Whoever begins the match does not draw in their first turn.",
      "why didnt i draw a card first turn", "no card at the start"),
 )
+def lands(more: str = "") -> tuple[tuple[str, ...], ...]:
+    """What is asked of lands. `more`: what a game says besides of how many one may lay."""
+    (ask, answer, *also), *rest = LANDS
+    return ((ask, answer.replace("turns. ", f"turns. {more}", 1), *also), *rest)
+
+
 LANDS = (
     ("How many lands can I play?", "One in each of your turns. Do it every turn while you have one: each gives one mana more, and you can pay for larger cards.",
      "cant put down another mountain", "it wont let me play a second land", "only lets me put down one land", "wont let me put another land down", "two lands in a turn", "cant play another land", "one land a turn"),
@@ -61,11 +67,11 @@ CASTING = (
 FIGHT = (
     ("How do I attack?", "Drag your creatures to the middle, or press All attack. Then press Attack. They go for the player.",
      "attack with everyone at once", "attack with all", "send my creatures", "how does attacking work"),
-    ("When can I attack?", "Once in each of your turns, with creatures that came in an earlier turn.",
+    ("When can I attack?", "Once in each of your turns, with creatures that came in an earlier turn or have haste.",
      "attack in the first turn", "attack twice", "how often can i attack"),
-    ("Why can’t my creature attack?", "It came this turn: it can attack in your next one, or at once if it has haste. Or it is tapped, or its card says that "
+    ("Why can’t my creature attack?", "It came this turn: it can attack in your next one, or at once if it has haste. In their turn before that it can already block. Or it is tapped, or its card says that "
      "it cannot.",
-     "why cant i attack", "why cant i attack with my new guy", "why cant my creature attack yet", "creature does not attack", "cannot attack", "the creature i just played wont attack", "it came this turn and wont attack"),
+     "why cant i attack", "why cant i attack with my new guy", "why cant my creature attack yet", "creature does not attack", "cannot attack", "the creature i just played wont attack", "it came this turn and wont attack", "my <creature> wont attack"),
     ("Why is my creature tapped?", "It attacked, or you used what it can do, or one of their cards tapped it. It stands up when your next turn begins, unless a card says otherwise.",
      "why is my creature sideways", "my creature lies on its side", "how do i untap my creature", "when does my creature untap"),
     ("Can I attack a creature?", "No. You attack the player, and they choose who blocks. To hit a creature you need a spell or an ability.",
@@ -81,7 +87,7 @@ FIGHT = (
     ("Why did my creature die?", "It took damage as high as its second number, in a fight or from a spell, or a card destroyed it. In a fight both hit at once, so both can die. The"
          " clock at the top of the table shows what it was.",
      "why did my creature die when i attacked", "my creature is gone", "we both attacked and both died", "both creatures died", "my creature was killed",
-         "both died in the fight is that normal", "it died right away"),
+         "both died in the fight is that normal", "it died right away", "why did my <creature> die"),
     ("Why did a small creature kill my large one?", "It has deathtouch: any damage it does to a creature kills it. Or they added something in the fight.",
      "tiny creature killed my huge one", "small one kills big one"),
     ("Why did they lose no life when I attacked?", "One of theirs blocked: then the two creatures fight each other, and nothing reaches the player unless yours has trample. Or a "

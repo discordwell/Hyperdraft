@@ -1,15 +1,19 @@
 import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { magic, type Card, type MagicBoard } from '../../magic';
+import { great, rising } from '../../magic/rises';
 import { PACE_MS } from '../../pace';
 import type { Move } from '../../types';
 import { Table } from './Board';
+import { standsIn } from './comings';
 import { Ending, sewAhead } from './Ending';
 import { Face } from './Face';
 import { PULL, SPELL } from './flights';
 import lesson from './lesson.json';
 import { uses, withSigns } from './manual';
-import { Door, FightScene, LandScene } from './Scenes';
+import { DeckStands, Door } from './Doorway';
+import { FightScene, LandScene } from './Scenes';
+import { UNDONE_MS } from './unrolls';
 import './cord.css';
 import './tapestry.css';
 import './read.css';
@@ -50,13 +54,16 @@ export default defineGame<MagicBoard>({
   lands: (of, has) => (of.kind === 'resolve' ? SPELL.lands : magic.lands!(of, has)),
   // A creature is woven, a land opens, and who is struck down comes undone, before your turn is called. Their own next deed waits for none of it but the fall,
   // except what the creature itself does as it comes: it is whole when it does it; and what an ability takes, a life or a card out of your hand, is seen to go.
-  leaves: ({ by, kind, source, board }, before, next) => {
+  leaves: (step, before, next) => {
+    const { by, kind, board } = step;
     if (next?.kind === 'part') return (kind === 'part' ? 350 : 450) / PACE_MS; // each part of a spell has its beat (the critic, 2026-12-24: five things in 0.9 s)
     // Your own turn, too, waits for what they pull out of your hand. Where a quiet step lies between, the frame rests 0.34 more by itself before a turn (`LEFT`).
     if (by === 'foe' && before.you.hand.some((id) => board.you.exile.includes(id))) return PULL.over / PACE_MS - (next?.kind === 'still' ? 0.34 : 0);
-    if (next?.by === 'foe') return next.kind === 'trigger' && next.source === source && board.foe.creatures.includes(source ?? '') ? 0.38 : kind === 'resolve' && (['you', 'foe'] as const).some((who) => board[who].life < before[who].life) ? 0.3 : 0;
-    const stand = (b: MagicBoard) => [...b.you.creatures, ...b.foe.creatures], now = stand(board);
-    return kind === 'land' ? 0.3 : kind !== 'resolve' && kind !== 'part' ? 0 : stand(before).some((id) => !now.includes(id)) ? 0.62 : 0.38;
+    // One that may end the match stands alone for a moment before anything else happens, and what lifts a whole row is through with it.
+    const stand = (b: MagicBoard) => [...b.you.creatures, ...b.foe.creatures], now = stand(board), stood = stand(before), came = now.filter((id) => !stood.includes(id));
+    const most = Math.max(rising(step, before, board), ...came.filter((id) => great(board.cards[id])).map((id) => standsIn(board.cards[id]))) / PACE_MS;
+    if (next?.by === 'foe') return Math.max(most, next.kind === 'trigger' && came.includes(next.source ?? '') ? 0.38 : kind === 'resolve' && (['you', 'foe'] as const).some((who) => board[who].life < before[who].life) ? 0.3 : 0);
+    return Math.max(most, kind === 'land' ? 0.3 : kind !== 'resolve' && kind !== 'part' && !came.length ? 0 : stood.some((id) => !now.includes(id)) ? 0.62 : 0.38);
   },
   drifts: 'blown', // cloth
   Board: Table,
@@ -67,6 +74,8 @@ export default defineGame<MagicBoard>({
     return magic.ends!(steps);
   },
   Picture: Door,
+  DeckStands,
+  opening: UNDONE_MS,
   intro: [
     { title: 'Play one land each turn', text: 'Each land gives you 1 mana every turn, and with mana you pay for creatures and spells. Drag a card onto the table and your lands pay for it by themselves.', picture: <LandScene /> },
     { title: 'Attack and block', text: 'Drag your creatures to the middle to attack, or onto an attacker to block it. You see which creatures would die before you agree. Bring them from 20 life to 0 to win.', picture: <FightScene /> },

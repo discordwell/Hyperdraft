@@ -7,7 +7,8 @@ import type { Hold } from '../../kit/acting';
 import type { Move } from '../../types';
 import type { PokemonBoard } from './types';
 
-export const between = (board: PokemonBoard): boolean => board.ask?.source === 'Adrena-Brain';
+/** Part of what one press gives is given: Undo takes back all of it. */
+export const between = ({ ask }: PokemonBoard): boolean => ask?.source === 'Adrena-Brain' || !!ask?.lay?.got;
 
 /** One of several that are hurt is chosen first, and its counters go with that. */
 export const brings = (move: Move, board: PokemonBoard, fewer: ReadonlyMap<string, number>): string[] => {

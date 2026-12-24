@@ -10,7 +10,7 @@ function backs(now: string[], then: unknown, ghosts: number) {
   const zone = () => [...now.map((id) => ({ id, ghost: false })), ...Array.from({ length: ghosts }, (_, i) => ({ id: `?${i}`, ghost: true }))];
   const play = {
     game: { Face: () => null }, board: board(now), table: { moves: [], beats: [], step: { n: 1, kind: 'play', beats: [] }, yours: true }, hold: { source: 'c2', picked: [] }, raised: null, looking: null, preview: { board: board(then), move: {}, sure: false, change: () => null, fate: () => null },
-    aim: null, asked: { spots: new Map(), whole: [] }, gathered: new Set(), pointer: { current: {} }, zone, card: (id: string) => cards[id], bind: () => () => {}, el: () => null, standing: () => null, open: () => false,
+    aim: null, asked: { spots: new Map(), whole: [] }, gathered: new Set(), laid: new Map(), pointer: { current: {} }, zone, card: (id: string) => cards[id], bind: () => () => {}, el: () => null, standing: () => null, open: () => false,
   } as unknown as Play;
   const { container } = render(<Here.Provider value={play}><PokemonHand /></Here.Provider>);
   return [...container.querySelectorAll('.t-hand-card')].slice(now.length).map((e) => e.textContent);

@@ -14,6 +14,7 @@ import type { Lesson } from '../../lesson-steps';
 import TERMS from './terms.json';
 import WORDS from './words.json';
 import './depths.css';
+import './door.css';
 import './read.css';
 import './lesson.css';
 
@@ -80,6 +81,7 @@ export default defineGame<DepthsBoard>({
   leaves,
   tell,
   turnName: (board) => `Round ${board.round}`,
+  atOnce: (move) => move.kind === 'fire' && move.modes.length > 0, // "Stay dark" and "Be seen" are the question already: the touch that says which fires (critic-13c, 2026-12-24)
   modeName: (move) => (
     <span className="dp-way">
       <Eye shut={!!move.modes[0]} />

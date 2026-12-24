@@ -393,6 +393,7 @@ class HandPort(DraftPort):
         out = [Action(f"send:{c}", f"{words.yours(c)} attacks", "send", source=c, placement="front") for c in can if c not in at]
         out += [Action(f"home:{c}", f"Keep {words.yours(c)} home", "home", source=c, placement="home",
                        disabled_reason=f"{words.name(c)} has to attack" if c in must else None) for c in at]
+        out += why.kept_home(g, g.active)
         if len(can) - len(at) > 1:
             out.append(Action("send_all", "Attack with everybody", "send_all"))
         if at:

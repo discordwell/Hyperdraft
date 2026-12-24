@@ -8,7 +8,7 @@ import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
 import { Story } from './Story';
 import { Curtained } from './Suspects';
 import { beat, goesOn, lands, leaves } from './sent-ways';
-import { TERMS, aboutCard, asksFor, cause, tell } from './words';
+import { TERMS, aboutCard, asksFor, cause, headOf, tell } from './words';
 import { Uses, usesOf } from './Uses';
 import { withSigns } from './manual';
 import { elsewhere, leads, moves } from './leads';
@@ -37,6 +37,7 @@ export default defineGame<Scp>({
   line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
   credit: <Credit />,
   wiki: true,
+  heads: headOf,
   theme: {
     '--t-ground': '#d9d5c8', '--t-ink': '#35342f', '--t-ink-2': '#6b685d', '--t-panel': '#f6f2e6', '--t-panel-ink': '#2b2a25', '--t-line': '#b9b4a3',
     '--t-accent': '#2f6d63', '--t-accent-ink': '#f6f2e6', '--t-can': '#f0d64a', '--t-aim': '#f0d64a', '--t-good': '#2f6d63', '--t-bad': '#c2183a', '--t-radius': '5px',

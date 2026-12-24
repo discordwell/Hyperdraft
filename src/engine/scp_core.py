@@ -28,6 +28,7 @@ BOSS = "boss"
 WALL, SHOT, ALARM = "wall", "shot", "alarm"  # what a closed door does to thieves who do not break it
 
 ACTIONS = [4, 3]
+LATE = ["fewer", "less"]  # the flag that says how many more or fewer the next turn of each side has
 GAIN = 2
 START_MONEY = 5
 START_HAND = 5
@@ -879,6 +880,10 @@ class Site:
                 self.seen.add(d)  # they saw it closed, and know which door it is
         self.start_turn(1 - self.seat)
 
+    def acts_due(self, side: int) -> int:
+        """How many actions the next turn of ``side`` begins with, as things stand."""
+        return max(1, ACTIONS[side] + sum(f(self, c) for c, f in self.hook(side, "acts")) + self.flags.get(LATE[side], 0))
+
     def start_turn(self, side: int) -> None:
         self.turn += 1
         self.seat = side
@@ -886,8 +891,8 @@ class Site:
             self.finish(THIEVES, "time")
             return
         self.once.clear()
-        late = "fewer" if side == GUARDS else "less"
-        self.acts = max(1, ACTIONS[side] + sum(f(self, c) for c, f in self.hook(side, "acts")) + self.flags.pop(late, 0))
+        self.acts = self.acts_due(side)
+        self.flags.pop(LATE[side], None)
         if side == THIEVES:
             self.flags.pop("backed", None)
         self.flags.pop("runs", None) if side == THIEVES else None

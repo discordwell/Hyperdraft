@@ -90,9 +90,14 @@ const HURTS = new RegExp([
   /\bexile target (?!card)(?!.*\breturns?\b)/, /\bdoesn.t untap\b/, /\b(put|return) target (?!card|creature card)[^.]*\bowner's (library|hand)/, /\bgain control of target/,
 ].map((r) => r.source).join('|'), 'i');
 
-export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSays' | 'pickWord' | 'atOnce' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'lays' | 'between' | 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSays' | 'pickWord' | 'atOnce' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy' | 'heads'> = {
   lays,
   between,
+  heads: (zone, { stack }) => {
+    const [at, of] = zone.split('.');
+    if (of === 'top') return at === 'you' ? 'Your library' : 'Their library';
+    return at !== 'stack' ? undefined : stack[Number(of)]?.by === 'you' ? 'Yours' : 'Theirs'; // a spell on its way is still whose it is
+  },
   terms: TERMS,
   signs: withSigns,
   says: (card, where) => (where === 'table' || card.token ? [] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
@@ -135,9 +140,9 @@ export const magic: Pick<GameModule<MagicBoard>, 'asksFirst' | 'lays' | 'between
   modeName: (move, board) => {
     const card = board.cards[move.source ?? ''], mode = move.modes.map((m) => card?.modes?.[m]).filter(Boolean).join(' ') || undefined;
     if (move.kind === 'mana' && move.placement) return `Tap for {${move.placement}}`;
-    return mode ?? (move.x !== null ? `X = ${move.x}` : card && move.label.startsWith(`${card.name}: `) ? move.label.slice(card.name.length + 2) : move.label);
+    return mode ?? (move.x !== null ? undefined /* its number */ : card && move.label.startsWith(`${card.name}: `) ? move.label.slice(card.name.length + 2) : move.label);
   },
-  modeGroup: (move) => (move.x !== null && move.label.includes('tapping a creature') ? 'Tapping a creature' : undefined),
+  modeGroup: (move) => (move.x === null || move.modes.length ? undefined : move.label.includes('tapping a creature') ? 'Tapping a creature, X =' : 'X ='),
   cause: ({ won, cause }, _last, _page, whose) => (won === null ? 'Both fell at once' : `${whose(won ? 'foe' : 'you')} ${LOST[cause] ?? cause}`),
   dies,
   saysGone: () => true, // `tell` says who dies, and of a blow `blowOf`

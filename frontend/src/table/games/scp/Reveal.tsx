@@ -154,7 +154,7 @@ export const Fire = () => <i className="scp-fire" aria-hidden>{EMBERS.map(([x, d
 export function Spread({ cards, burning }: { cards: string[]; burning: boolean }) {
   const { board, table } = usePlay<Scp>(), after = (table.coming?.board ?? board) as Scp, ms = useRef(table.beatMs).current;
   return (
-    <div className="scp-spread" data-burning={burning ? '' : undefined} style={{ '--long': `${ms}ms` } as CSSProperties}>
+    <div className="scp-spread" data-burning={burning ? '' : undefined} style={{ '--long': `${ms}ms`, '--row': cards.length > 6 ? 4 : 3 } as CSSProperties}>
       {cards.map((id, i) => <span key={id} style={{ '--i': i } as CSSProperties}><Face id={id} card={after.cards[id] ?? board.cards[id]} size="unit" />{burning && <Fire />}</span>)}
     </div>
   );

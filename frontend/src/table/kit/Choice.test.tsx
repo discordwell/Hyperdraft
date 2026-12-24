@@ -85,3 +85,31 @@ it('says under every card from the first look on what is done with it, and light
   shows([step('play', 'tip')]); // where the label does not name the card, nothing is made up
   expect(said()).toEqual([]);
 });
+
+// Magic, 2026-12-24 (the critic): Nature's Rhythm was let go of over the table, and its X = 0 to 5 stood 450 px over it on their creatures: measured on the card's way back.
+it('stands over the card it is of, where that will lie, while it is still on its way back into the hand', () => {
+  class Flight { currentTime = 0; }
+  vi.stubGlobal('Animation', Flight);
+  const flight = new Flight(), hand = document.createElement('div'), card = hand.appendChild(document.createElement('i')), own = { getAnimations: () => [flight], getBoundingClientRect: () => new DOMRect(400, flight.currentTime ? 700 : 300, 100, 100) };
+  hand.dataset.hand = '';
+  Object.assign(card, own);
+  const nowhere = { current: { x: 0, y: 0 } }, none = () => undefined;
+  const play = { game: {}, table: { steps: [], step: null }, board: { cards }, card: none, landed: { current: null }, el: () => card, hold: null, aimed: null, rest: none, make: none, bind: () => none, pointer: nowhere, pressedAt: nowhere } as unknown as Play;
+  render(<Here.Provider value={play}><Choice moves={moves} at="thing:tip" /></Here.Provider>);
+  expect(screen.getByRole('dialog').style.top).toBe('648px'); // 700, less what it rises by and the gap
+  expect(flight.currentTime).toBe(0);
+  vi.unstubAllGlobals();
+});
+
+// Magic, 2026-12-24 (the critic): thirteen buttons "X = 0" to "X = 12" took half of a phone and lay on their creatures' numbers.
+it('how much of one and the same is a strip of numbers under one word; what a game has a word of its own for keeps it', () => {
+  const xs = [0, 1, 2].map((x) => ({ id: `x${x}`, kind: 'cast', label: `Nature's Rhythm, X = ${x}`, source: 'tip', targets: [], modes: [], placement: null, x, why_not: null }) as unknown as Move);
+  const strip = () => [...document.querySelectorAll('.t-choice-numbers button')].map((b) => b.textContent), game = { Face: () => null, modeGroup: () => 'X =' };
+  shows([], [], { game: game as unknown as Play['game'] }, undefined, xs);
+  expect(strip()).toEqual(['0', '1', '2']);
+  expect(screen.getByRole('group', { name: 'X =' })).toBeTruthy();
+  cleanup();
+  shows([], [], { game: { ...game, modeName: (m: Move) => `Borrow ${m.x}` } as unknown as Play['game'] }, undefined, xs);
+  expect(strip()).toEqual([]);
+  expect(screen.getByText('Borrow 2')).toBeTruthy();
+});

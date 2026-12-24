@@ -12,13 +12,13 @@ import { LessonSlip, Taught } from './Lesson';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
 import { PACES, codeOf, endLesson, forget, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
-import { endsIn, turnOf, type GameModule } from './module';
-import type { Board, Step } from './types';
+import { endsIn, turnIn, turnOf, type GameModule } from './module';
+import type { Step } from './types';
 import { NOT_OPENED, useOpening } from './opening';
 import { countMatch } from './record';
 import { usePlay } from './here';
 import { PlayProvider } from './play';
-import { pointedAt } from './pointed';
+import { onTable } from './pointed';
 import { useTable, type Table } from './useTable';
 import { setSeasoned, useSeasoned } from './seasoned';
 import { isAside } from './aside';
@@ -35,7 +35,6 @@ import { Sounds } from './Sounds';
 
 const SHORT = 12; // letters that stand beside the game's name and the turn on a phone; more take their room
 const STRIP = 100; // letters the strip has room for on a phone
-const turnIn = (game: GameModule, board: Board): string => game.turnName?.(board) ?? `Turn ${board.turn}`;
 
 export default function MatchPage() {
   const { matchId = '' } = useParams();
@@ -118,7 +117,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const empty = !!page.guest && page.guest.name === null && !over; // the other seat waits for an AI
   const { wait } = table, wiki = useWikiHere();
   useWikiSoon();
-  wiki.points.current = () => pointedAt(game, table.board!);
+  wiki.page.current = () => onTable(game, table.board!, table);
   const turned = !useCovered(), covered = empty || panel === 'intro' || wiki.over || !turned; // nothing is told, dealt or heard behind the page before; a game that deals by itself looks for `.t-covered`
   const [dealing, setDealing] = useState(false); // the first hand is still leaving the deck: they do not begin before that, and you are not called
   useLayoutEffect(() => wait(covered || dealing), [wait, covered, dealing]);

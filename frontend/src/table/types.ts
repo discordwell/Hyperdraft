@@ -102,6 +102,8 @@ export interface Deck {
   line?: string;
   art?: string | null;
   side?: string | null;
+  /** The pictures of the five cards that make it, its face in the middle. */
+  makes?: string[];
 }
 
 export type Level = 'regular' | 'hard';

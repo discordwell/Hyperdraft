@@ -738,3 +738,11 @@ def test_what_is_alike_is_not_asked_for_and_a_second_land_of_a_name_can_be_found
     for i in islands:
         D.apply(h.g, ("pick", i))
     assert all(h.g.obj[i].zone == "bf" and h.g.obj[i].tapped for i in islands)
+
+
+def test_a_creature_nobody_cast_is_held_up_before_it_stands_there():
+    """Reported 2026-12-24 of Magic, whose steps the draft shares: what a spell brought in stood there unread."""
+    t = Table(Scene(hand=("Reanimate", "Phyrexian Rager"), grave=("Vorstclaw",), theirs=("Hypnotic Specter",), colours="B"))
+    assert not any(h.beats for h in t.do("Cast Phyrexian Rager")), "it was read as a spell"
+    told = t.do("Cast Reanimate → Vorstclaw in your graveyard")
+    assert [(h.kind, [b["kind"] for b in h.beats], h.beats[-1]["shows"]) for h in told if h.beats] == [("resolve", ["falls", "comes"], t.named("Vorstclaw"))]

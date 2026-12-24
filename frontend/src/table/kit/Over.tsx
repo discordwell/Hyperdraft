@@ -221,9 +221,9 @@ export function roomFor(box: HTMLElement, height: number): Box {
   return { left: 8, top: strip + 6, width: window.innerWidth - 16, height: Math.max(height, foot - strip - 14) };
 }
 
-/** Where something will stand, measured while it is still on its way there. */
-function atRest<T>(it: HTMLElement, measure: () => T): T {
-  const comes = (it.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime }));
+/** Where something will stand, measured while it is still on its way there. `flies`: only what the frame sends it on is over, not what its style does. */
+export function atRest<T>(it: HTMLElement, measure: () => T, flies = false): T {
+  const comes = (it.getAnimations?.() ?? []).filter((a) => !flies || a.constructor === Animation).map((a) => ({ a, at: a.currentTime }));
   for (const { a } of comes) a.currentTime = 1e5;
   const is = measure();
   for (const { a, at } of comes) a.currentTime = at;

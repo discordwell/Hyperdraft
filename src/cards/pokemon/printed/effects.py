@@ -626,7 +626,7 @@ for _name, _damage in (("Dusclops", 50), ("Dusknoir", 130)):  # one name, two si
 ability("Flip the Script", use=lambda g, me, mid, t: g.draw(me, 3), can=fell_last_turn, shared=True, chance=True)
 ability("Shivery Chill", use=shivery_chill, chance=True, can=lambda g, me, m: (
     needs_deck(g, me) if m is g.seats[me].active else "Only while it is Active"))
-ability("Super Cold", once=False, aims=lambda g, me, m: ids(g.seats[me].mons()),
+ability("Super Cold", once=False, takes=lambda g, me: _water_in_hand(g, me), aims=lambda g, me, m: ids(g.seats[me].mons()),
         can=lambda g, me, m: None if _water_in_hand(g, me) else "No Water Energy in your hand",
         use=lambda g, me, mid, target: g.attach(me, _water_in_hand(g, me), g.seats[me].hand, g.mon(target)))
 ability("Concealed Cards", use=concealed_cards, chance=True, can=lambda g, me, m: (

@@ -10,6 +10,26 @@ export const SKY = {
   night: { sunDir: no3([-.45, .70, .55]), sunCol: [.20, .34, .62], skyUp: [.050, .095, .235], skySide: [.045, .10, .20], ground: [.03, .04, .09], haze: [.05, .12, .24], hazeAmt: .7, dark: 1, gain: 1.35, rim: [.60, .78, 1], rimAmt: 1, bands: [0x0d1440, 0x14235a, 0x1c3a72, 0x2a5a87, 0x4b8494], ridge: [0x24507a, 0x1a3a66, 0x132a52], cloud: [0x3f6a96, 0x2c4f7e, 0x1e3765], disc: [0xf4f8ff, 0xb9d3ee], star: 1 },
 };
 const css = (h, a = 1) => `rgba(${h >> 16 & 255},${h >> 8 & 255},${h & 255},${a})`;
+const dotOn = (g) => (x, y, a, b, c, al = 1) => { g.fillStyle = css(c, al); g.fillRect(Math.round(x), Math.round(y), a, b); };
+/** A cloud, slabs with a lit top and a shaded belly: so many squares wide, its left upper corner at `X`, `Y`. */
+const SLAB = 3;
+function slabs(dot, X, Y, wide, seed, s) {
+  for (let r = 0; r < 5; r++) { const l = [.34, .72, 1, .86, .5][r], sh = (hash(seed, r) - .5) * .3; dot(X + wide * ((1 - l) / 2 + sh * (1 - l)), Y + r * SLAB, Math.round(wide * l), SLAB, s.cloud[r < 2 ? 0 : r < 4 ? 1 : 2], s.dark > .8 ? .55 : .95); }
+}
+/** One cloud by itself, for a sky in which they drift. */
+export function paintCloud(cv, w, seed, s, px) {
+  const W = Math.round(w / px), g = cv.getContext('2d'); cv.width = W + 2; cv.height = 5 * SLAB;
+  slabs(dotOn(g), 1, 0, W, seed, s);
+}
+/** Far country, ridge behind ridge, down to the foot of a picture `W` by `H` squares large. */
+function ridges(dot, W, H, hor, s, far = 1) {
+  s.ridge.forEach((c, i) => { const base = hor - (2 - i) * 7 * far + 4, amp = [26, 19, 11][i] * far; for (let x = 0; x < W; x += 2) { const q = x >> 1, t = Math.round((smooth(q / 19, i * 9, 60 + i) * .62 + smooth(q / 6, i * 5, 70 + i) * .28 + hash(q >> 1, i, 80) * .1) * amp / 2) * 2, y = base - t; dot(x, y, 2, H - y, c); if (hash(q, i, 90) > .35) dot(x, y, 2, 2, mixHex(c, s.disc[0], .22)); } });
+}
+/** The far country by itself: clouds drift behind it. */
+export function paintRidges(cv, w, h, s, o) {
+  const px = o.px, W = Math.ceil(w / px), H = Math.ceil(h / px); cv.width = W; cv.height = H;
+  ridges(dotOn(cv.getContext('2d')), W, H, o.horizon / px, s, o.far);
+}
 /** Paint the whole backdrop. `at` is where the sun or moon stands, `px` the size of a square. */
 export function paintSky(cv, w, h, s, o) {
   const px = o.px, W = Math.ceil(w / px), H = Math.ceil(h / px), g = cv.getContext('2d'); cv.width = W; cv.height = H;
@@ -19,16 +39,14 @@ export function paintSky(cv, w, h, s, o) {
     const c = mixHex(B[i], B[i + 1], Math.round(f * 5) / 5), k = (y * W + x) * 4; img.data[k] = c >> 16; img.data[k + 1] = c >> 8 & 255; img.data[k + 2] = c & 255; img.data[k + 3] = 255;
   }
   g.putImageData(img, 0, 0);
-  const dot = (x, y, a, b, c, al = 1) => { g.fillStyle = css(c, al); g.fillRect(Math.round(x), Math.round(y), a, b); };
+  const dot = dotOn(g);
   if (s.star) for (let k = 0; k < 170; k++) { const x = hash(k, 1) * W, y = hash(k, 2) * hor * .92, b = hash(k, 3); if (s.star > .5 || b > .8) dot(x, y, b > .93 ? 2 : 1, b > .93 ? 2 : 1, b > .7 ? 0xffffff : 0x9fc4e6, (.35 + .65 * b) * s.star); }
   // the ring of light, then the disc
   for (const [k, a] of [[3.1, .10], [2.3, .14], [1.6, .22]]) dot(sx - R * k, sy - R * k, Math.round(R * 2 * k), Math.round(R * 2 * k), s.disc[1], a * (s.dark > .8 ? .6 : 1));
   dot(sx - R, sy - R, Math.round(2 * R), Math.round(2 * R), s.disc[1]); dot(sx - R + 1, sy - R + 1, Math.round(2 * R) - 2, Math.round(2 * R) - 2, s.disc[0]);
   if (s.dark > .8) for (const [a, b, c, d] of [[.3, .35, .4, .3], [-.5, -.4, .5, .4], [-.1, .5, .25, .25], [.35, -.55, .25, .25]]) dot(sx + a * R, sy + b * R, Math.max(1, Math.round(c * R)), Math.max(1, Math.round(d * R)), mixHex(s.disc[0], s.disc[1], .55));
-  // clouds: slabs with a lit top and a shaded belly
-  for (const [cx, cy, cw, sd] of o.clouds) { const X = cx / px, Y = cy / px, w1 = cw / px; for (let r = 0; r < 5; r++) { const l = [.34, .72, 1, .86, .5][r], sh = (hash(sd, r) - .5) * .3, hh = 3; for (let q = 0; q < 1; q++) dot(X + w1 * ((1 - l) / 2 + sh * (1 - l)), Y + r * hh, Math.round(w1 * l), hh, s.cloud[r < 2 ? 0 : r < 4 ? 1 : 2], s.dark > .8 ? .55 : .95); } }
-  // far country, ridge behind ridge
-  s.ridge.forEach((c, i) => { const base = hor - (2 - i) * 7 * (o.far ?? 1) + 4, amp = [26, 19, 11][i] * (o.far ?? 1); for (let x = 0; x < W; x += 2) { const q = x >> 1, t = Math.round((smooth(q / 19, i * 9, 60 + i) * .62 + smooth(q / 6, i * 5, 70 + i) * .28 + hash(q >> 1, i, 80) * .1) * amp / 2) * 2, y = base - t; dot(x, y, 2, H - y, c); if (hash(q, i, 90) > .35) dot(x, y, 2, 2, mixHex(c, s.disc[0], .22)); } });
+  for (const [x, y, wide, seed] of o.clouds) slabs(dot, x / px, y / px, wide / px, seed, s);
+  ridges(dot, W, H, hor, s, o.far);
 }
 // the night a Blood Moon brings
 SKY.blood = { ...SKY.night, sunCol: [.86, .20, .20], skyUp: [.17, .045, .10], skySide: [.16, .04, .08], ground: [.07, .02, .04], haze: [.22, .04, .09], rim: [1, .52, .48],

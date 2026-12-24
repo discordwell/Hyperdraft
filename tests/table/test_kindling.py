@@ -369,8 +369,7 @@ def test_the_number_at_a_paw_is_what_the_attack_then_does():
             after = game.copied()
             PORT.apply(after, move)
             if attack.hit == 0:  # it takes nothing from the one in front, and that much from the one it picks
-                whom = move.targets[1] if len(move.targets) > 1 else ""
-                took = sum(e["n"] for e in after.last if e["kind"] == "hurt" and e["id"] == whom)
+                took = sum(e["n"] for e in after.last if e["kind"] == "hurt" and e["id"] == move.targets[0] and e.get("by") == move.source)
             else:
                 took = sum(e["n"] for e in after.last if e["kind"] == "hurt" and e["id"] == foe.id and e.get("by") == move.source)
                 if any(d.op == "hurt" and d.who in ("foe", "everyone else") for d in attack.does):
@@ -379,6 +378,33 @@ def test_the_number_at_a_paw_is_what_the_attack_then_does():
             assert f" {took}" in shown["says"]
             seen.add(attack.name)
     assert len(seen) > 30
+
+
+@pytest.mark.parametrize("facing", ("windup", "acornguard"))
+def test_whoever_a_blow_hurts_can_be_struck_at_and_nobody_else_can(facing):
+    """Alley Reaper hurts one that is hurt, and could only be sent at the one in front: that said 0 (2026-12-24). Every attack there is, and every charm
+    that hurts, at a bench of three; behind Acornguard nobody there can be hurt, and nobody is offered."""
+    rules, reaches, mine = table_game("kindling"), set(), ["ember", "rain", "leaf", "sun", "moon"] * 2
+    charms = [c for c in BOOK.cards.values() if c.kind == C.CHARM and any(d.op == "hurt" for d in c.does)]
+    for form in [c for c in BOOK.cards.values() if c.kind == C.KIN and c.attacks]:
+        st = scene(form.id, facing, hand=[c.id for c in charms], bench=["sip"], foe_bench=["sizzle", "munch", "bookdrop"], lights=mine)
+        front, *bench = [b.id for b in st.sides[1].beings()]
+        for b in st.sides[1].beings():
+            b.hurt = 1
+        game = KindlingGame(st)
+        shown = board(game, "p1")["cards"]["x0"]["attacks"]
+        for move in [a for a in PORT.legal(game, PORT.decision(game)) if not a.disabled_reason and (a.kind == "attack" or a.source in [h for h, c in st.sides[0].hand if c in charms] and a.kind == "play")]:
+            after = game.copied()
+            PORT.apply(after, move)
+            until = next((n for n, e in enumerate(after.last) if e["kind"] == "turn"), None)
+            hurt = {e["id"] for e in after.last[:until] if e["kind"] == "hurt" and e.get("by") == ("x0" if move.kind == "attack" else None)} & {front, *bench}
+            offered = {t for t in move.targets if t in (front, *bench)} | {*(shown[move.modes[0]].get("also", ()) if move.kind == "attack" else ())}
+            assert hurt - {front} == offered - {front}, (move, after.last)
+            assert front in offered or front not in hurt and (move.kind == "play" or form.attacks[move.modes[0]].hit == 0), move
+            if move.kind == "attack":
+                assert next(e["on"] for e in rules.beats(game, after, move, "p1") if e["kind"] == "attack") == move.targets[0]
+                reaches |= {form.attacks[move.modes[0]].name} if hurt - {front} else set()
+    assert reaches == ({"Collect the Hurt", "Forked Lightning", "Downpour"} if facing == "windup" else set())
 
 
 @pytest.mark.parametrize("guard", range(13))

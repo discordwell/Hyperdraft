@@ -1,9 +1,8 @@
-/** The two pictures of the introduction, the picture of the door, and the face of a deck: all made of the board's own pieces. */
-import { useEffect, type CSSProperties } from 'react';
+/** The two pictures of the introduction, and the small face of a deck: all made of the board's own pieces. */
+import type { CSSProperties } from 'react';
 import type { Deck } from '../../types';
 import { cutNamed, hallOf } from './art';
 import { Cutout, Machine, type MachineProps } from './Machine';
-import { fetchForDoor } from './pictures';
 import SAID from './said.json';
 import { Sign } from './signs';
 import type { Card, Shop } from './types';
@@ -66,13 +65,6 @@ const Star = ({ className, style }: { className: string; style: CSSProperties })
     ))}
   </svg>
 );
-
-/** The hall of the two that are picked, as the match will show it; and while one looks, all the paintings of the match are fetched. */
-export function DoorHall({ you, foe }: { you: string; foe: string }) {
-  const [mine, theirs] = [you, foe].map((id) => id as Shop);
-  useEffect(() => void fetchForDoor([mine, theirs], window.innerWidth <= 700), [mine, theirs]);
-  return <div className="clk-door"><i style={ground('foe', theirs)} /><i style={ground('you', mine)} /></div>;
-}
 
 export function DeckFace({ deck }: { deck: Deck }) {
   return <div className="clk-deck" data-shop={deck.id}>{deck.art && <Cutout card={{ name: deck.name, art: deck.art }} />}</div>;

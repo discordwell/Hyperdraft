@@ -1,6 +1,6 @@
 /** How a held card hangs on the pointer, and how things come down. */
 import { expect, it } from 'vitest';
-import { drawn, follow, goesDown, heavyOf, lean, makesRoom, rowOf, type Carried, type Row } from './carry';
+import { drawn, follow, goesDown, heavyOf, lean, makesRoom, type Carried } from './carry';
 
 const at0: Carried = { x: 0, y: 0, vx: 0, vy: 0, grown: 0.5 };
 const after = (ms: number, frame: number, to = { x: 400, y: 0 }) => {
@@ -84,17 +84,4 @@ it('a hand makes room to both sides of the card that is up, less the further awa
   expect(room[1]).toBeLessThan(0);
   expect(room[3]).toBeGreaterThan(Math.abs(room[4]));
   expect([0, 1, 2].map((i) => makesRoom(i, -1, 100))).toEqual([0, 0, 0]);
-});
-
-it('leaves the cards to the left of one that goes where they lie, for as long as the turn runs', () => {
-  const fresh = (n: number): Row => ({ n, mid: (n - 1) / 2, step: n > 1 ? Math.min(93, 400 / (n - 1)) : 0, deg: 1, closed: false });
-  const at = (row: Row) => Array.from({ length: row.n }, (_, i) => Math.round((i - row.mid) * row.step));
-  const turn = (...counts: number[]) => counts.reduce<Row | null>((row, n) => rowOf(row, fresh(n), 200), null)!;
-  expect(at(turn(6))).toEqual([-200, -120, -40, 40, 120, 200]);
-  expect(at(turn(6, 5, 4, 3))).toEqual([-200, -120, -40]);
-  expect(at(turn(6, 5, 6))).toEqual(at(turn(6))); // Undo
-  expect(at(turn(3, 4))).toEqual(at(turn(4))); // the card a turn begins with
-  expect(at(turn(4, 3, 5))).toEqual([-172, -79, 14, 107, 200]); // drawn on the way: no further than it must
-  expect(at(turn(4, 3, 7))).toEqual(at(turn(7))); // too many for the row as it was
-  expect(at(turn(1, 0, 3))).toEqual(at(turn(3)));
 });

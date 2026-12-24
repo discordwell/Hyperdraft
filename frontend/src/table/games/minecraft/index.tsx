@@ -1,15 +1,14 @@
-import { useEffect, useRef } from 'react';
 import { slug } from '../../kit/Inspect';
 import { toReader } from '../../kit/sides';
 import { defineGame } from '../../module';
-import { Bits, Picture, Sign, ahead, landOf, picture } from './art';
+import { Bits, Picture, Sign } from './art';
 import { beat, goesOn, tell } from './beats';
-import { MOBS, STUFFS, bare, dies, type Kind, type McBoard, type McCard } from './board';
+import { MOBS, bare, dies, type Kind, type McBoard, type McCard } from './board';
+import { DeckFace, Morning } from './Door';
 import { Ending } from './Ending';
 import { Face } from './Face';
-import { isPhone, isSmall } from './scene/places';
-import { SKY, paintSky } from './scene/sky.js';
-import { prepare } from './scene/stage';
+import { isSmall } from './scene/places';
+import { MEET_MS } from './scene/stage';
 import { usesOf, withSigns } from './signs';
 import { World } from './World';
 import words from './words.json';
@@ -26,43 +25,6 @@ const plateOf = (card: McCard): (string | null)[] => [
   card.frozen ? 'Frozen' : card.tired ? 'Tired' : null,
   bare(card) ? null : `${MOBS.has(card.kind) ? `Attack ${card.attack}, health` : 'Health'} ${card.health} of ${card.max_health}`,
 ];
-
-/** Who stands behind the figure on a deck's picture. */
-const COMPANY: Record<string, [string, string]> = {
-  builder: ['Village Watchtower', 'Iron Golem'],
-  miner: ['Ender Dragon', 'stuff diamond'],
-  raider: ['Ravager', 'Creeper'],
-  compleated: ['Vorinclex, Voice of Hunger', 'Phyrexian Walker'],
-  horrors: ['Lost Soul', 'Cave Dweller'],
-};
-
-/** What the first moment of a match shows, whatever is dealt: the land, what you own and can craft, and the two first pages. */
-const FIRST = (phone: boolean) => [
-  landOf(phone),
-  ...[...STUFFS.map((s) => `stuff ${s}`), 'Torch', 'Wall', 'Iron Sword', 'Bed', 'figure miner', 'figure raider foe', 'Zombie', 'Creeper'].map(picture),
-];
-
-/** Behind the door: a morning in this world. While a deck is being chosen, what its cards show is fetched. */
-function Morning({ you, foe }: { you: string; foe: string }) {
-  const own = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const paint = () => {
-      const { innerWidth: w, innerHeight: h } = window;
-      const small = isPhone(w);
-      if (own.current?.getContext('2d')) paintSky(own.current, w, h, SKY.morning, { px: small ? 3 : 4, horizon: h * 0.9, at: [w * 0.86, h * 0.13], r: small ? 20 : 34, clouds: [[w * 0.56, h * 0.07, 230, 2], [w * 0.7, h * 0.24, 280, 5], [w * 0.3, h * 0.03, 200, 1]] });
-    };
-    paint();
-    prepare(isPhone(window.innerWidth));
-    ahead(FIRST(isPhone(window.innerWidth)));
-    window.addEventListener('resize', paint);
-    return () => window.removeEventListener('resize', paint);
-  }, []);
-  useEffect(() => {
-    const timer = setTimeout(() => ahead([you, foe].flatMap((deck) => (words.decks as Record<string, string[]>)[deck] ?? []).map(picture)), 600); // the door itself comes first
-    return () => clearTimeout(timer);
-  }, [you, foe]);
-  return <canvas ref={own} className="mc-door" />;
-}
 
 /** By day you go and take what you want; the figure is in your hand. */
 function Day() {
@@ -109,7 +71,8 @@ export default defineGame<McBoard>({
   Face,
   Ending,
   Picture: Morning,
-  DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}>{COMPANY[deck.id]?.map((of) => <Picture key={of} of={of} className="mc-company" />)}<Picture of={`figure ${deck.id}`} /></span>,
+  DeckFace,
+  opening: MEET_MS,
   terms: { ...words.keywords, Tired: words.spoken.Tired, Frozen: words.spoken.Frozen },
   says: (_, where) => (where === 'hand' && !isSmall() ? ['name'] : []),
   spoken: words.spoken,

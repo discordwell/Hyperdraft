@@ -103,12 +103,14 @@ export function doingOf({ name, water }: { name: string; water?: number }): { si
 }
 
 const GLYPH = 2.3, HIGH = 1.28, plateWide = (n?: string) => GLYPH + (n ? wideOf(n) * (HIGH / 10) + 0.24 : 0);
+/** What a workshop comes to; of one that is lost, by how much. */
+const leftOf = (n: unknown): string => (typeof n !== 'number' || n > 0 ? `is down to ${n}` : n < 0 ? `comes down, to ${-n} below 0` : 'comes down');
 /** What the number beside a workshop hangs on, as its sign, and in words for who points at it. */
 export type Ahead = 'open' | 'back' | 'end';
-export const aheadOf = (sign: Ahead, n: unknown): string => `[${sign}] ${SAID.ahead[sign].replace('{left}', n === 0 ? 'comes down' : `is down to ${n}`)}`;
+export const aheadOf = (sign: Ahead, n: unknown): string => `[${sign}] ${SAID.ahead[sign].replace('{left}', leftOf(n))}`;
 /** The number in a ring while an attack stands, in words: of the workshop, or of one that fights. */
 export const standsOf = (what: 'workshop' | 'robot', left?: unknown, hits?: unknown): string => SAID.ahead.stands.replace('{what}', [`this ${what}`, [
-  hits !== undefined && `hits for ${hits}`, left !== undefined && (left !== 0 ? `is down to ${left}` : what === 'robot' ? 'breaks' : 'comes down'),
+  hits !== undefined && `hits for ${hits}`, left !== undefined && (what === 'robot' && left === 0 ? 'breaks' : leftOf(left)),
 ].filter(Boolean).join(' and ')].join(' '));
 export const Hangs = ({ on, n }: { on: Ahead; n: unknown }): ReactNode => <span className="clk-if" role="img" aria-label={aheadOf(on, n).replace(/^\S+ /, '')}><Plate sign={on} /></span>;
 

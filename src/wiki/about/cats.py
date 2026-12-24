@@ -31,12 +31,14 @@ def _beat(name: str) -> Row:
     if c.breed == "scrappy":
         says = f"When it leads, the smaller number wins: answer with {_a(n - 1)} or less. When it answers you, it is {_a(n)}: lead {_a(n)} or more, or another Scrappy cat with {_a(n)} or less."
     elif c.breed == "sleek":
-        says = f"It counts two more when it leads, so you need {_a(n + 3)} or more. " + ("No cat is that good alone, so answer with your worst one. " if n + 3 > 10 else "") + lead
+        says = f"It counts two more when it leads, so you need {_a(n + 3)} or more{', or [The Shadow Loaf]' if n in (6, 7) else ''}. " + ("No cat is that good alone, so answer with your worst one" + (". " if name == "The Brigadier" else ", or with [The Shadow Loaf], who beats it. ") if n + 3 > 10 else "") + lead
     elif c.breed == "fluffy":
         says = f"When it leads you need {_a(n + 1)} or more. {lead} It goes home even when it loses, so let it win rounds that are worth little."
     else:
         says = f"When it leads you see only a blanket, and {_a(n + 1)} or more beats what is under it. {lead}"
-    return (name, f"How do I beat {name}?", f"{says} {_MIND.get(name, 'Each cat on a couch makes its side one better.')}", f"what beats {name}", f"how do i kill {name}", f"what do i do against {name}", f"what do i answer {name} with", f"how strong is {name}")
+    if n >= 8 and "Shadow Loaf" not in says and name != "The Brigadier":
+        says += " [The Shadow Loaf] beats it too."
+    return (name, f"How do I beat {name}?", f"{says} {_MIND.get(name, 'Cats on a couch make their side better.')}", f"what beats {name}", f"how do i kill {name}", f"what do i do against {name}", f"what do i answer {name} with", f"how strong is {name}")
 
 
 def about() -> list[Row]:
@@ -101,7 +103,7 @@ def about() -> list[Row]:
         ("Eclipse", "Who should have Eclipse in the sunbeam?", "They should: she makes each cat in her sunbeam give 1 less, herself too. Lead her for the sunbeam, and the smaller number wins, so they mostly get her. In your own house she does no harm on the couch or at the bowl.",
          "eclipse in my sunbeam", "why does my sun give only 1", "sunbeam gives less", "eclipse and full sunbeam"),
         ("Loud Kevin", "Where do the cats run when Loud Kevin lies down?", "One place on: from the couch to the sunbeam, from the sunbeam to the bowl, from the bowl to the couch. Everyone else at that place runs, also the other cat of this round, in the house he lies down in. So lose him to them, and it is their cats that run.",
-         "where does kevin send the cats", "kevin moved my cats", "which way do they run", "kevin on the couch", "kevin at the bowl", "should i win with kevin", "KEVIN"),
+         "where does kevin send the cats", "kevin moved my cats", "which way do they run", "kevin on the couch", "kevin at the bowl", "should i win with kevin", "KEVIN", "why did all my couch cats run to the sunbeam", "my cats ran from the couch into the sun", "all my cats ran to another place", "why did my cats move to the bowl", "the cats at that place all ran on"),
         ("The Bedraggled Earl", "When should The Bedraggled Earl send the cats over?", "When their bowl becomes sick by it: three eat there already, and two more are one too many. With an emptier bowl you only give them points. A Fluffy cat that he beat is home already, so then only he goes.",
          "bedraggled earl send both cats", "earl their bowl or home", "should i send the cats to their bowl", "earl only sent one cat"),
         ("One-Tooth Eduardo", "Which cats does Eduardo beat?", "All that are 3 or less away from him, bigger or smaller, with the couch and all else counted. When he leads he beats the bigger ones too, because the smaller number wins then. So only a cat 4 or more below him beats him then.",
@@ -123,7 +125,11 @@ def about() -> list[Row]:
          "penumbra twin on the couch", "penumbra twin counts twice", "twin couch as well"),
         ("Knives", "What happens to the cat that beats Knives?", "It runs off and is gone for this match. They only get Knives. So answer their best cat with her, or lead her where they must win. The Brigadier is not chased off.",
          "knives chased my cat away", "my cat won and ran off", "i won and my cat is gone", "should i beat knives", "when to play knives", "who beat knives runs away"),
-        ("Two Dinners", "Why does Two Dinners eat at my bowl too?", "Wherever he lies, he counts at that place in both houses. At the bowl he gives both of you his 3 points and takes a place at both. If four eat at yours, he is the fifth and all are sick. So keep a place free while they may play him.",
+        ("Two Dinners", "When should I play Two Dinners?", "For the bowl, when theirs is full and yours still has room: you get 3 points, and all their cats there are sick. While theirs has room he gives them 3 points as well, whoever wins him.",
+         "when do i play two dinners", "is two dinners good", "how do i use two dinners", "make their bowl sick", "how do i make their cats sick"),
+        ("#round", "Does the computer waste a big cat on my small one?", "Seldom. If a smaller cat wins the round as well, it takes that one. On Regular it looks no further than this round, so for a good place it may spend a big one. On Hard it also thinks of the rounds after it.",
+         "does the computer keep its good cats", "will it use its best cat now", "does the computer save its big cats", "will they beat my small cat with a big one", "does the computer hold cats back", "bait out their best cat"),
+        ("Two Dinners", "Why does Two Dinners eat at my bowl too?", "Wherever he lies, he counts at that place in both houses. At the bowl he gives both of you his 3 points and takes a place at both. If four eat at yours, he is the fifth and all are sick. So keep a place free while they may play him, and play him yourself when only theirs is full.",
          "their cat ate at my bowl too and now all sick", "a cat of theirs counts at my bowl", "ghost cat at my bowl", "two dinners in the sun", "two dinners on the couch", "five at my bowl but i only have four"),
         ("Midnight Pancake", "Which cat should I wake with Midnight Pancake?", "One you want to play again, or one that harms your house, such as The Yowling Stranger. It gives its points up when it leaves, so in the last round take nobody: there is no round left to play it in. Press “Let them sleep”.",
          "take a cat back to hand in the last round", "midnight pancake wake", "should i take a cat back", "let them sleep", "wake a cat in the last round", "can pancake wake itself"),

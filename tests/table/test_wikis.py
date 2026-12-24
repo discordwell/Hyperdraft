@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from src.server.routes.wiki import WIKI_GAMES, get_entries, get_wiki, get_loader
+from src.server.routes.wiki import WIKI_GAMES, entries_text, get_entries, get_wiki, get_loader
 from src.wiki import entries, hints
 
 NO_WORDS = re.compile(r"<[a-z]+ [^<>]*(?:'| at 0x)[^<>]*>|\{[A-Z_]{3,}\}")  # an object's own name, or a number nobody filled in
@@ -31,6 +31,8 @@ def test_the_file_for_every_games_wiki_leads_where_it_says(game):
     made = json.loads(get_entries(game).body)
     assert entries.faults(made) == []
     assert made["cards"] and made["decks"] and made["words"] and made["signs"] and made["asks"]
+    signs = {s["sign"] for s in made["signs"]}  # "Put it on a [Pidgeotto]", which is in no deck and so in no wiki (2026-12-24)
+    assert game == "clankers" or not {(a["q"], m) for a in made["asks"] for m in re.findall(r"(?<!\[)\[[^\[\]|]+\](?!\])", a["q"] + a["a"]) if m not in signs}
     said = get_wiki(game, get_loader()).hints
     assert len(entries.STEPS[game]) == len(said.play)  # a line that is added needs its heading (src/wiki/steps.json)
     assert [s for part in made["how"].values() for s in part if not s["head"]] == []
@@ -65,8 +67,16 @@ def test_a_word_in_a_decks_name_or_in_a_sign_is_no_link():
     assert "[slot weapon]" in robot and "[[t:mounts|mounts]]" in robot
 
 
+def test_a_card_called_by_an_everyday_word_is_no_link_where_the_word_is_meant():
+    """"[Nobody] attacks in the first turn of the match" led to a creature of Kindling (2026-12-24)."""
+    linked = lambda game: set(re.findall(r"\[\[c:[^|]*\|([a-z][^\]]*)\]\]", entries_text(game)))
+    assert not linked("kindling") | linked("hearthstone")
+    assert linked("minecraft") == {"torch", "torches", "wall", "walls"}, "those are the things themselves"
+    assert "Nobody]] attacks" not in entries_text("kindling") and "[[t:grow|Grows]] into [[c:nobody|Nobody]]" in entries_text("kindling")
+
+
 def test_the_chapter_of_signs_is_a_list_of_signs():
-    signs = {s["sign"]: s for s in json.loads(get_entries("kindling").body)["signs"]}
+    signs = {s["sign"]: {k: v for k, v in s.items() if k != "looks"} for s in json.loads(get_entries("kindling").body)["signs"]}  # `looks`: words to find it by
     assert signs["{claw}"] == {"sign": "{claw}", "name": "Claw", "line": "Its attacks do 1 more damage.", "under": "Haunts", "to": "t:haunt-claw"}
     assert signs["{heart 7}"] == {"sign": "{heart 7}", "name": "Its health", "line": "On a creature: its health", "under": "On a creature"}
 

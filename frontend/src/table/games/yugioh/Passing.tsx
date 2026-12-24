@@ -31,11 +31,13 @@ function swallowed(was: DuelBoard, now: DuelBoard): { id: string; by: string } |
   return SIDES.flatMap((s) => now[s].backs).flatMap((id) => (id && !had.includes(id) && now.cards[id]?.kind === 'monster' && now.cards[id].holds ? [{ id, by: now.cards[id].holds! }] : []))[0];
 }
 
-/** Whoever stands on a side now and did not before: with the pile it comes out of, null where a card has made it; or from the other side. */
+/** Whoever stands on a side now and did not before: with the pile it comes out of, null where a card has made it; or from the other side. One
+ *  that is just summoned out of a hand is the frame's to move, unless it is a great one (towers.ts). */
 export function arrived(was: DuelBoard, now: DuelBoard, told: readonly Record<string, unknown>[]): { id: string; side: Side; from: string | null }[] {
   return SIDES.flatMap((side) => now[side].monsters.flatMap((id) => {
     if (id === null || was[side].monsters.includes(id)) return [];
-    const from = was[other(side)].monsters.includes(id) ? 'over' : told.find((b) => b.what === 'comes' && b.card === id)?.from as string | null | undefined;
+    const ofIt = (what: string) => told.find((b) => b.what === what && b.card === id), called = ofIt('comes');
+    const from = was[other(side)].monsters.includes(id) ? 'over' : called ? called.from as string | null : great(now.cards[id]) && ofIt('land') ? 'hand' : undefined;
     return from === undefined ? [] : [{ id, side, from }];
   }));
 }

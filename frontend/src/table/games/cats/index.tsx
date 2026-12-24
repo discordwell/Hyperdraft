@@ -71,6 +71,7 @@ export default defineGame<CatsBoard>({
   },
   signs: withSigns,
   wiki: true,
+  heads: (zone, { trick }) => (zone === 'gone' ? 'Ran off' : !trick || !/^trick\.(lead|answer)$/.test(zone) ? undefined : (trick.by === 'you') === (zone === 'trick.lead') ? 'Yours' : 'Theirs'),
   terms: rules.words,
   plain: Object.keys(rules.words), // they are in most sentences: one that is held open says them, one after another
   calmDeck: true,
