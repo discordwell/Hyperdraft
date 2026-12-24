@@ -246,7 +246,7 @@ The very same card in one line counts whole, half, a quarter, then for nothing (
 |---|---|---|
 | Two Drop Ins in a deck of nine | 30, 30, 0 | 12, 1, 4 |
 | Two Scouts in a deck of eight | 30, 30, 3 | 10, 3, 5 |
-| Two Scouts and a Press Play in a deck of nine | 30, 6, 30 | 13, 6, 4 |
+| Two Scouts and a Mixtape in a deck of nine | 30, 6, 30 | 13, 6, 4 |
 | Nine cards at no cost, five of them fixed | 30, 30, 30 | 18, 6, 5 |
 | Two Mixtapes in a deck of seven | 6, 6, 3 | 6, 6, 3 |
 | Two Fingerflips under Twin Tail | 7, 7, 7 | 7, 6, 6 |

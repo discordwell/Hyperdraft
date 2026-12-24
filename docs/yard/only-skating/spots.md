@@ -1061,7 +1061,7 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
 - **On the stage:** the cart again, its scenery up backwards and the props all over. She goes over, they gasp, somebody
   claps, and the `curtain` comes down on all of it with a man's shoe sticking out. The seat in the front row is empty.
 - **The rule:** once, while both stand: a wipe-out, by a hit that gets through with no Grip to cover it. The fight is
-  over there and then. A fall before the first turn (A Screw Loose) doesn't count.
+  over there and then. A fall before the first turn (Loose Trucks) doesn't count.
 - **It asks:** 3 health for a landing with any Grip left: they have come to see her fall off. It goes on once one of
   them is down and the way out is shut; the sign then says the price alone, and stays bright.
 - **As he steps in** a Critic cuts a card out of her next hand for each trick on her line that was of the same kind as the

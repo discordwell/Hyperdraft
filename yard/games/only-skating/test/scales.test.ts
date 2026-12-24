@@ -57,7 +57,7 @@ function disagreements(g: Game): string[] {
       for (const x of heard) everHeard.add(x);
       for (const x of heard) if (!states.includes(x)) out.push(`${c.name} at tier ${tier}: says ${x}, states ${states.join(", ") || "nothing"}`);
     }
-    // A fix may change what a card counts (Down the Banister), so a count stated is said at one tier at least.
+    // A fix may change what a card counts (Handrail), so a count stated is said at one tier at least.
     for (const x of states) if (!everHeard.has(x)) out.push(`${c.name}: states ${x}, says ${[...everHeard].join(", ") || "nothing"}`);
   }
   return out;

@@ -30,7 +30,7 @@ worth by itself, in health a fight against an average thing of its sort, from 5,
 | moves shown that cost her health | 16% | 9% | 4% | 4% |
 
 **Where hers come from.** Energy: Frenzy 24%, Wood Chipper 14%, Afterglow 13%, Pay to Play 11%, Stamp of Approval
-8%. Cards: More 28%, Thin Soles 18%, Fresh Hand 17%. Tricks again: Twin Tail 55%, Déjà Vu 29%. Back in her hand: 13 cards
+8%. Cards: More 28%, Thin Soles 18%, Switch Up 17%. Tricks again: Twin Tail 55%, Déjà Vu 29%. Back in her hand: 13 cards
 in 40 runs. Foes held: 58 turns in 40 runs, nearly half of them the Provost's Whistle in one run.
 
 ## What it shows
@@ -66,7 +66,7 @@ share played for nothing 54 and 38. Hard was also softer than it is meant to be,
 
 1. *Two more cards a turn* (Thin Soles, More): 2.0 acts a turn, all run; 46% of all cards drawn. Of the runs that began Act 3
    with either, 22 of 22 won, and of the others 10 of 14; in decks taken at random 5 of 9 and 8 of 10, so they are as good as
-   the deck they draw. Fresh Hand (2.6 a turn, one card in the deck) and Pay to Play (2 energy a turn for 25 coin a fight)
+   the deck they draw. Switch Up (2.6 a turn, one card in the deck) and Pay to Play (2 energy a turn for 25 coin a fight)
    keep up. Frenzy does not: it is an energy a turn, and energy is what is left over.
 2. *Twin Tail with cards that cost nothing*: 1.9 a turn. 33 of 168 cards cost nothing as dealt and 82 once fixed, so it doubles
    half of what she plays in a deck not built for it. The Stamp (1.4) and Finders Keepers (1.1, and growing) keep up, both from
@@ -85,9 +85,9 @@ share played for nothing 54 and 38. Hard was also softer than it is meant to be,
 
 Can of Worms (18 of 18) is the test player's own mistake: alone it is 6 worse than an average part, and 14 of its 18 runs won.
 
-**Never right**: never taken, and poor alone too. *Training Wheels* (0 of 28, −16), *Flat Rate* (0 of 8, −12: it takes an
-energy for each card that was free), *Sleep When You're Dead* (0 of 15, −10), *Easy Come* (0 of 12, −6), *Price Cutter* (0 of 21,
-−5), *Too Easy* (0 of 18, −5). Never taken and good alone, so there the test player is wrong: *Knee Pads* (+9), *Corkscrew*,
+**Never right**: never taken, and poor alone too. *Training Wheels* (0 of 28, −16), *Flat Bar* (0 of 8, −12: it takes an
+energy for each card that was free), *Sleep When You're Dead* (0 of 15, −10), *Easy Come* (0 of 12, −6), *Razor Tail* (0 of 21,
+−5), *Too Easy* (0 of 18, −5). Never taken and good alone, so there the test player is wrong: *Knee Pads* (+9), *Hurricane*,
 *Tough Crowd*, *Dominoes* (+8), *Full Send* (+6).
 
 **What hardly exists.** Of 168 cards 60 give, 35 save, 4 deny (Chicken, Hush Money, Disarm, Did You See That?), 3 return and 72 are
@@ -126,8 +126,8 @@ Weight is from 1 to 5. The first, the third and the sixth are in the game.
 6. **Someone takes a card from her** (3; done: the Licensed Privateer's *Impound* in Act 2 and the Critic's *Cut That* in Act 3, the
    word `lift`, `mechanics/line/foes.ts`). Her next hand is a card short, never of its last. A card and not an energy, since she
    ends a turn with two or three cards over and one energy, and cards seen are what the runs that win have more of.
-7. **The parts nobody takes** (3; `mechanics/line/parts.ts`, `tuning.ts`). Flat Rate: a card costs 1 *at most*, and a free one stays
-   free. Training Wheels: the multiplier stops at 8, not 4 (`timesMost`). Price Cutter: plain cards cost 0 and do not Snap.
+7. **The parts nobody takes** (3; `mechanics/line/parts.ts`, `tuning.ts`). Flat Bar: a card costs 1 *at most*, and a free one stays
+   free. Training Wheels: the multiplier stops at 8, not 4 (`timesMost`). Razor Tail: plain cards cost 0 and do not Snap.
 8. **A wish: three cards that deny and three that return** (3; `mechanics/line/cards.ts`). Deny: a trick that makes the foe in front
    lose its turn for as long as it rides in the line. Return: a trick that is back in her hand each time she lands, 1 energy dearer
    each time. Each is a deck that is not there today.
@@ -159,7 +159,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Nose Grab | size only | 0 a play |  | 1 energy | starter; the starter |
 | Scout | gives | +3 a play | Costs nothing. Draw 2. | 0 energy | common; Act 1, any reward |
 | Tuck and Roll | size only → gives | 0 a play → +1 a play | nothing → Costs nothing. | 1 energy → 0 energy | common; Act 1, any reward |
-| Press Play | gives | +3 a play → +4 a play | Costs nothing. Draw 1. Gain 1 energy. → Costs nothing. Draw 1. Gain 1 energy. 1 more energy next turn. | 0 energy | uncommon; Act 1, any reward |
+| Mixtape | gives | +3 a play → +4 a play | Costs nothing. Draw 1. Gain 1 energy. → Costs nothing. Draw 1. Gain 1 energy. 1 more energy next turn. | 0 energy | uncommon; Act 1, any reward |
 | Frontside 180 | gives | +1 a play → +2 a play | Costs nothing. → Costs nothing. Draw 1. | 0 energy | common; Act 1, any reward |
 | 360 | size only → gives | 0 a play → +1 a play | nothing → Costs nothing. | 1 energy → 0 energy | common; Act 1, any reward |
 | Revert | size only → gives | 0 a play → +1 a play | nothing → Costs nothing. | 1 energy → 0 energy | common; Act 1, any reward |
@@ -170,7 +170,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | 900 | size only | −2 a play → −1 a play |  | 3 energy → 2 energy | rare; Act 1, any reward |
 | Rail Ride | gives | +1 a play | Costs nothing. | 0 energy | common; Act 1, any reward |
 | Smith | size only | 0 a play |  | 1 energy | common; Act 1, any reward |
-| Flip and Grind | size only | 0 a play |  | 1 energy | common; Act 1, any reward |
+| Feeble | size only | 0 a play |  | 1 energy | common; Act 1, any reward |
 | Dig In | size only → gives | 0 a play → +1 a play | nothing → Costs nothing. | 1 energy → 0 energy | uncommon; Act 1, any reward |
 | Long Rail | size only | −1 a play → 0 a play |  | 2 energy → 1 energy | uncommon; Act 1, any reward |
 | Darkslide | size only → gives | 0 a play → +1 a play | nothing → Draw 1. | 1 energy | uncommon; Act 1, any reward |
@@ -197,7 +197,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Spin Cycle | size only → gives | −2 a fight → −1 a fight | nothing → Costs nothing. | 1 energy → 0 energy | uncommon; Act 1, any reward |
 | Eye of the Storm | size only → gives | 0 a play → +1 a play | nothing → Costs nothing. | 1 energy → 0 energy | rare; Act 1, any reward |
 | Kinetic | saves → gives, saves | −0.7 a fight → +0.3 a fight | Landing does not clear your spins. → Costs nothing. Landing does not clear your spins. | 1 energy → 0 energy | rare; Act 1, any reward |
-| Down the Banister | saves | 0 a play | Ride: gain 8 Block. → Ride: gain 5 Block for each grind on the bar. | 1 energy | common; Act 1, any reward |
+| Handrail | saves | 0 a play | Ride: gain 8 Block. → Ride: gain 5 Block for each grind on the bar. | 1 energy | common; Act 1, any reward |
 | Hot to the Touch | saves | −2 a fight | When a foe hits you, it takes 6, plus 6 for each grind on the bar. → When a foe hits you, it takes 9, plus 9 for each grind on the bar. | 1 energy | common; Act 1, any reward |
 | Not a Scratch | gives | +1.2 a play → +2.2 a play | If no hit got through last turn, draw 1 card and gain 1 energy. → Costs nothing. If no hit got through last turn, draw 1 card and gain 1 energy. | 1 energy → 0 energy | common; Act 1, any reward |
 | Body Armour | size only → gives | 0 a play → +1 a play | nothing → Costs nothing. | 1 energy → 0 energy | common; Act 1, any reward |
@@ -206,11 +206,11 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Wax | gives | +0.6 a fight → +1.6 a fight | The first grind trick you play each turn costs 0. → Costs nothing. The first grind trick you play each turn costs 0. | 1 energy → 0 energy | uncommon; Act 1, any reward |
 | Wallride | saves | −1 a play → 0 a play | Land: your Block lasts another turn. | 2 energy → 1 energy | uncommon; Act 1, any reward |
 | Rot | saves | −2 a fight | When you ride on, every foe loses 5 health, plus 5 for each grind on the bar. → When you ride on, every foe loses 8 health, plus 8 for each grind on the bar. | 1 energy | rare; Act 1, any reward |
-| The Best Defence | saves | −2 a fight | When you gain Block, the foe on least health takes as much. → When you gain Block, the foe on least health takes twice as much. | 1 energy | rare; Act 1, any reward |
-| Reach for It | gives | +3 a play | Costs nothing. Spend 2 Grip to draw 2 cards. → Costs nothing. Spend 1 Grip to draw 2 cards. | 0 energy, 2 Grip → 0 energy, 1 Grip | common; Act 1, any reward |
+| Gravel Rash | saves | −2 a fight | When you gain Block, the foe on least health takes as much. → When you gain Block, the foe on least health takes twice as much. | 1 energy | rare; Act 1, any reward |
+| White Knuckles | gives | +3 a play | Costs nothing. Spend 2 Grip to draw 2 cards. → Costs nothing. Spend 1 Grip to draw 2 cards. | 0 energy, 2 Grip → 0 energy, 1 Grip | common; Act 1, any reward |
 | Take the Hit | saves | 0 a play | In the line: +2 for each health you lose. → In the line: +3 for each health you lose. | 1 energy | common; Act 1, any reward |
 | Death Grip | saves → gives, saves | 0 a play → +1 a play | Ride: gain 2 Grip. → Costs nothing. Ride: gain 2 Grip. | 1 energy → 0 energy | common; Act 1, any reward |
-| Think Ahead | gives | +1 a play → +2 a play | Draw 1. → Costs nothing. Draw 1. | 1 energy → 0 energy | common; Act 1, any reward |
+| Long Game | gives | +1 a play → +2 a play | Draw 1. → Costs nothing. Draw 1. | 1 energy → 0 energy | common; Act 1, any reward |
 | Disarm | denies → gives, denies | 0 a play, −0.6 of theirs → +1 a play, −0.6 of theirs | Land: spend 1 Grip to halve their hits until your next turn. → Costs nothing. Land: spend 1 Grip to halve their hits until your next turn. | 1 energy, 1 Grip → 0 energy, 1 Grip | uncommon; Act 1, any reward |
 | Let Go | size only → gives | 0 a play → +1 a play | nothing → Costs nothing. | 1 energy, all her Grip → 0 energy, all her Grip | uncommon; Act 1, any reward |
 | Grudge | saves | −2 a fight | When you spend a Grip, +20 to the line. → When you spend a Grip, +8 to the line for each hand trick on the bar. | 1 energy | uncommon; Act 1, any reward |
@@ -218,7 +218,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Hangtime | saves → gives, saves | −2 a fight → −1 a fight | The closing-in hit goes into your line as points, five times over, and not into you. → Costs nothing. The closing-in hit goes into your line as points, five times over, and not into you. | 1 energy → 0 energy | rare; Act 1, any reward |
 | Both Hands | size only → gives | −2 a fight → −1 a fight | nothing → Costs nothing. | 1 energy → 0 energy | rare; Act 1, any reward |
 | Sticky Feet | gives, returns | +1.7 a play | Costs nothing. Land: put this on top of your draw pile. → Costs nothing. Land: this is back in hand next turn. | 0 energy | common; Act 1, any reward |
-| Fresh Hand | gives | +1 a play → +2 a play | Swap your hand for as many new cards. → Costs nothing. Swap your hand for as many new cards. | 1 energy → 0 energy | common; Act 1, any reward |
+| Switch Up | gives | +1 a play → +2 a play | Swap your hand for as many new cards. → Costs nothing. Swap your hand for as many new cards. | 1 energy → 0 energy | common; Act 1, any reward |
 | Quick Feet | gives | +2.8 a fight → +3.8 a fight | Every third trick in a turn, up to the ninth, draw 2 cards and gain 1 energy. → Costs nothing. Every third trick in a turn, up to the ninth, draw 2 cards and gain 1 energy. | 1 energy → 0 energy | common; Act 1, any reward |
 | Flip Out | gives | +1 a play | Costs nothing. | 0 energy | uncommon; Act 1, any reward |
 | Double Take | gives | +1 a play → +2 a play | Do the trick before it again. → Costs nothing. Do the trick before it again. | 1 energy → 0 energy | uncommon; Act 1, any reward |
@@ -245,7 +245,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Stomp | gives, saves | +1 a play → +3 a play | Costs nothing. Land the line now. Your turn goes on. → Costs nothing. Land the line now and draw 2 cards. Your turn goes on. Land the line now and draw 2 cards. Your turn goes on. | 0 energy | uncommon; Act 1, any reward |
 | Cannonball | saves | −1 a play → 0 a play | Land on every foe. Your turn goes on. | 2 energy → 1 energy | rare; Act 1, any reward |
 | Call It a Night | gives | +5 a play → +7 a play | Costs nothing. Discard your hand to draw that many more cards and gain 1 more energy next turn. → Costs nothing. Discard your hand to draw 1 more card and gain 1 more energy next turn for each card. | 0 energy, all her hand | common; Act 1, any reward |
-| Toss It All | size only → gives | 0 a play → +1 a play | nothing → Costs nothing. | 1 energy, all her hand → 0 energy, all her hand | uncommon; Act 1, any reward |
+| Blindside | size only → gives | 0 a play → +1 a play | nothing → Costs nothing. | 1 energy, all her hand → 0 energy, all her hand | uncommon; Act 1, any reward |
 | Hush Money | gives, denies → gives, saves, denies | +1 a play, −0.9 of theirs | Costs nothing. Pay 10 coin to halve their hits until your next turn. → Costs nothing. Stays in her hand. Pay 10 coin to halve their hits until your next turn. | 0 energy, 10 coin | uncommon; Act 1, any reward |
 | Barricade | size only → saves | 0 a play | nothing → Ride: gain 6 Block for each foe standing. | 1 energy | common; Act 1, any reward |
 | Second Wind | gives | +1.2 a fight → +4.4 a fight | On your first shuffle each turn, gain 2 energy. → On your first shuffle each turn, gain 2 energy and draw 2 cards. | 1 energy | uncommon; Act 1, any reward |
@@ -259,13 +259,13 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Lunch Money | size only → returns | 0 a play → +0.4 a play | nothing → When this fells a foe, gain 20 coin and this is back in hand next turn. | 1 energy | common; Act 1, any reward |
 | Photo Incentive | size only | 0 a play |  | 1 energy, Snap | common; Act 1, any reward |
 | Crowd Surf | saves | −2 a fight | Each turn, put a hand trick on the bar for each foe standing. → Each turn, put a hand trick on the bar and add 3 to the line for each foe standing. | 1 energy | rare; Act 1, any reward |
-| No Pain, No Gain | saves | 0 a play | Ride: lose 2 health and put two grinds on the bar. → Ride: lose 2 health and put two grinds and a hand trick on the bar. | 1 energy, 2 health | common; Act 1, any reward |
+| Rail Burn | saves | 0 a play | Ride: lose 2 health and put two grinds on the bar. → Ride: lose 2 health and put two grinds and a hand trick on the bar. | 1 energy, 2 health | common; Act 1, any reward |
 | Layback | saves | 0 a play | In the line: when you spend a Grip, gain 6 Block. | 1 energy | common; Act 1, any reward |
 | Look, No Hands | gives | +2 a play → +4 a play | Costs nothing. Spend 1 Grip to gain 1 energy. → Costs nothing. Spend all your Grip to gain 1 energy for each. | 0 energy, 1 Grip → 0 energy, all her Grip | common; Act 1, any reward |
 | Tre Flip | size only | 0 a play |  | 1 energy | common; Act 1, any reward |
 | Run It Back | saves | −0.2 a play → +0.8 a play | Land: everything but this stays in the line. | 2 energy → 1 energy | rare; Act 1, any reward |
 | Muscle Memory | size only → gives | −2 a fight → −1 a fight | nothing → Costs nothing. | 1 energy → 0 energy | rare; Act 1, any reward |
-| Corkscrew | saves | −1 a play | Ride: put a spin on the bar for each grind on it. | 2 energy | uncommon; Act 1, any reward |
+| Hurricane | saves | −1 a play | Ride: put a spin on the bar for each grind on it. | 2 energy | uncommon; Act 1, any reward |
 | Axle Stall | saves | 0 a play | Ride: gain 6 Block for each ride on this line. | 1 energy | common; Act 1, any reward |
 | Caveman | size only → gives | 0 a play → +1 a play | nothing → Costs nothing. | 1 energy, all her block → 0 energy, all her block | uncommon; Act 1, any reward |
 | Timber | size only | 0 a play |  | 1 energy, all her block | uncommon; Act 1, any reward |
@@ -326,7 +326,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Bell-Metal Bearings | size only |  |  | a place | boss; Act 1, a boss |
 | Folded Deck | saves | the bar at a ride, and 1 symbol at a landing | When you ride on, nothing comes off the bar, and what you have most of gets one more. When you land, one of it stays. | a place | uncommon; Act 1, any shop or hard fight |
 | Slate Tape | size only |  |  | a place | common; Act 1, any shop or hard fight |
-| Guard Rail | size only |  |  | a place | common; Act 1, one hard fight's own |
+| Organ Trucks | size only |  |  | a place | common; Act 1, one hard fight's own |
 | The Dark God's Wheels | size only |  |  | a place | boss; Act 1, a boss |
 | Cracked Deck | size only |  |  | a place | rare; Act 1, any shop or hard fight |
 | Spare Pads | size only |  |  | a place | common; Act 1, any shop or hard fight |
@@ -337,8 +337,8 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Marble Bearings | size only |  |  | a place | uncommon; Act 1, any shop or hard fight |
 | Patchwork Deck | size only |  |  | a place | rare; Act 1, any shop or hard fight |
 | Trench Wheels | size only |  |  | a place | boss; Act 1, a boss |
-| Flat Rate | gives | each card's cost over 1; takes 1 of one that is free | Whatever a card costs, you pay 1. | a place | boss; Act 1, a boss |
-| Price Cutter | gives | an energy for each plain card, once a fight | Your plain cards cost 0 and Snap. | a place | boss; Act 1, a boss |
+| Flat Bar | gives | each card's cost over 1; takes 1 of one that is free | Whatever a card costs, you pay 1. | a place | boss; Act 1, a boss |
+| Razor Tail | gives | an energy for each plain card, once a fight | Your plain cards cost 0 and Snap. | a place | boss; Act 1, a boss |
 | The Strongbox | size only |  |  | a place | boss; Act 1, its boss |
 | Wood Chipper | gives | 3 plays a fight, card and energy; a card of the deck | Once a fight you can feed it a card from your hand, but not one you started with. Three copies come out, each good for one free play. The card is gone from your deck for good. | a place | rare; Act 2, one hard fight's own |
 | The Provost's Whistle | denies | every foe's turn at a line's second ride | When a line rides on a second time, every foe loses its turn. | a place | common; Act 1, one hard fight's own |
@@ -349,7 +349,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Long Ride Home | saves | the bar of a fight won after turn 1 | Win after turn 1: your bar starts the next fight. | a place | rare; Act 1, the first stash |
 | Cargo Shorts | saves | the hand; 1 card a turn fewer | The cards left in your hand stay there. Draw 1 fewer each turn. | a place | boss; Act 1, a boss |
 | Blood Tape | gives | energy at 3 health each, no end | Out of energy, you can still play cards, for 3 health for each energy you are short. | a place | boss; Act 1, a boss |
-| Key to the Dump | size only |  |  | a place | uncommon; Act 1, the first stash |
+| Dumpster Key | size only |  |  | a place | uncommon; Act 1, the first stash |
 | Pay to Play | gives | 2 energy a turn | Each fight takes 25 coin from you and gives 2 more energy every turn. | a place | uncommon; Act 1, a shop |
 | Knee Pads | size only |  |  | a place | common; Act 1, any shop or hard fight |
 | Double Set | gives | a second landing a turn | Your first landing each turn does not end it. | a place | boss; Act 1, a boss |
@@ -362,12 +362,12 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Best Trick Medal | size only |  |  | a place | uncommon; Act 1, any shop or hard fight |
 | Mosh Pit Pass | size only |  |  | a place | uncommon; Act 1, any shop or hard fight |
 | Swellbow | size only |  |  | a place | common; Act 1, any shop or hard fight |
-| One Kind Only | size only |  |  | a place | common; Act 1, one hard fight's own |
+| No Skating Sign | size only |  |  | a place | common; Act 1, one hard fight's own |
 | Velvet Rope | denies | one foe's turn and the first closing in | The first time you ride on in a fight, nobody closes in, and the foe in front does nothing. | a place | uncommon; Act 2, a spot's trick |
 | Heavy Wheels | size only |  |  | a place | common; Act 1, the first stash |
-| Follow-Through | size only |  |  | a place | common; Act 1, any shop or hard fight |
+| Kicker | size only |  |  | a place | common; Act 1, any shop or hard fight |
 | Sawdust | size only |  |  | a place | common; Act 1, any shop or hard fight |
-| A Screw Loose | gives | 1 energy a turn, from turn 2 | 1 more energy every turn. Each fight starts with a wipe-out. | a place | boss; Act 1, a boss |
+| Loose Trucks | gives | 1 energy a turn, from turn 2 | 1 more energy every turn. Each fight starts with a wipe-out. | a place | boss; Act 1, a boss |
 | Twin Tail | gives | a trick for each one played at no energy | Your tricks that cost 0 happen twice. | a place | boss; Act 1, a boss |
 | Pro Model | gives | a card and an energy for each Style, once a fight | Each fight starts with all your Styles in play. | a place | rare; Act 1, any shop or hard fight |
 | Worn-In Deck | size only |  |  | a place | rare; Act 1, the first stash |

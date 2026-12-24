@@ -145,7 +145,7 @@ export function lineCardText(game: Game, card: CardDef, tier: number, held?: rea
   const own = cardFxOf(card);
   if (card.type === "habit") return own === null ? null : [`${STYLE}.`, ...own.fx[at(tier)].map((c) => clauseWords(c, true))].join(" ");
   const line = cardLineOf(game, card);
-  // Price Cutter's plain cards say that they Snap, as a card that Snaps by itself does.
+  // Razor Tail's plain cards say that they Snap, as a card that Snaps by itself does.
   const snaps = line !== null && isPlain(line, tier) && held?.includes("razor_tail") === true;
   // Again in the same line, a card of her hand says what is left of it (`stale.ts`).
   const s = now?.fight == null || now.inHand === undefined || now.card === undefined ? null : lineOf(now.fight);

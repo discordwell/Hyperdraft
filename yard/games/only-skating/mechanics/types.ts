@@ -1024,7 +1024,7 @@ export type LineTuning = {
     /** Trench Wheels: what any landing deals more, and what each ride on its line adds to that. */
     readonly trenchFlat: number;
     readonly trenchWheels: number;
-    /** Flat Rate: what every card costs. */
+    /** Flat Bar: what every card costs. */
     readonly flatCost: number;
     /** The Strongbox: what each landing deals more, for each so many coin. */
     readonly strongbox: number;
@@ -1063,16 +1063,16 @@ export type LineTuning = {
     readonly thinHealth: number;
     /** Mosh Pit Pass: how many times the closing-in hit every foe takes. */
     readonly pitTimes: number;
-    /** Locals Only: the points a trick of the spot's kind has more. Price Cutter: how much less her cards cost on a fight's first turn. */
+    /** Locals Only: the points a trick of the spot's kind has more. Razor Tail: how much less her cards cost on a fight's first turn. */
     readonly localsPoints: number;
     readonly razorOff: number;
     /** Heavy Wheels: the points any trick has more, and those one of a printed cost of `heavyCost` or more has in their place. */
     readonly heavyLight: number;
     readonly heavyPoints: number;
     readonly heavyCost: number;
-    /** Follow-Through: what the rest of a landing is multiplied by each time it carries on. */
+    /** Kicker: what the rest of a landing is multiplied by each time it carries on. */
     readonly kicker: number;
-    /** A Screw Loose: the energy more every turn. */
+    /** Loose Trucks: the energy more every turn. */
     readonly looseEnergy: number;
     /** Two-Tone Deck: what a bar of exactly two kinds adds to the multiplier past what two kinds add for anybody. */
     readonly twoTone: number;
@@ -1085,7 +1085,7 @@ export type LineTuning = {
     /** Hat on the Ground: the coin for the landing that wins a fight, and what each time it could have won the whole of it adds. */
     readonly hatWin: number;
     readonly hatPer: number;
-    /** Key to the Dump: the coin each card thrown away costs. */
+    /** Dumpster Key: the coin each card thrown away costs. */
     readonly keyCoin: number;
     /** Wood Chipper: the copies that come out for the card that goes in. */
     readonly chips: number;

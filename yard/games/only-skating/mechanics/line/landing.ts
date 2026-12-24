@@ -295,7 +295,7 @@ function onFoe(es: EncSim, s: LineState, uid: EnemyUid, reaches: number): { read
   if (shrugsOff(es, uid, left)) return { dealt: 0, fells: false, on: 0 };
   if (through < e.hp) return { dealt: left, fells: false, on: 0 };
   const used = leastFor(es, uid, left, e.hp + e.block);
-  // Follow-Through: what carries on is doubled, at each foe it carries on past.
+  // Kicker: what carries on is doubled, at each foe it carries on past.
   return { dealt: used, fells: true, on: (reaches - used * less) * (holds(es, "kicker") ? lineTuning(es.game).parts.kicker : 1) };
 }
 

@@ -63,7 +63,7 @@ describe("the Stash", () => {
   });
 
   // The study page drew cards for a fix alone, so cards to take out or double stood as bare buttons with no card on them
-  // (Key to the Dump's, and a Stash's).
+  // (Dumpster Key's, and a Stash's).
   it.each(["desk", "phone"] as const)("goes on to the deck, every card drawn, whichever the work is (%s)", (form) => {
     for (const [does, n, act] of [["remove", 2, "removeCard"], ["copy", 1, "copyCard"], ["upgrade", 2, "upgrade"]] as const) {
       const at = press(stashWith(does, n), "takeThing:0");

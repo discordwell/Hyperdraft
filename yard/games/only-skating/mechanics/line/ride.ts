@@ -259,7 +259,7 @@ export function wipeOut(es: EncSim, s: LineState, at: "turnStart" | "herTurn" | 
     else stood(es, s, "softFall");
   }
   fire(es, s, "wipeOut", { now: at === "herTurn" });
-  // One she was in before the fight had begun (A Screw Loose) is no fall of this one's.
+  // One she was in before the fight had begun (Loose Trucks) is no fall of this one's.
   if (es.enc.outcome === null && !(at === "turnStart" && es.enc.turn === 1)) spotFell(es, s);
 }
 
@@ -280,7 +280,7 @@ function tearLoose(es: EncSim, s: LineState): void {
   else wipeOut(es, s, "ridingOn");
 }
 
-/** What her parts do before the first turn of a fight: her Styles are out already, Slate Tape's Grip and the Unbending Plate's Block are hers; then she falls, by A Screw Loose. */
+/** What her parts do before the first turn of a fight: her Styles are out already, Slate Tape's Grip and the Unbending Plate's Block are hers; then she falls off Loose Trucks. */
 function fightOpens(es: EncSim, s: LineState): void {
   if (holds(es, "pro_model")) {
     const { window, unseen } = es.enc.piles;

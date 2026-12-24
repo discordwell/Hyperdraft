@@ -128,7 +128,7 @@ The same on Regular.
 | The sentence | | "Clear the room, and the next one throws your last trick out of your deck." |
 | Under it | | "That card is gone for the rest of the run. If it is Fixed, it stays in your deck and only loses its Fix." |
 | The sign | `rope` 2: those still to step in; at 0 it rests. Beside it the picture of the trick that lies last now (`card`), and one mark, what would happen to it: `thrown` −1 or `unfixed` −1, and `thrown` while nothing lies there. In the colour of a loss while this line would empty the room | "−1 card, for good" or "−1 Fix, for good" |
-| LAND, it empties the room | the same mark | "Toss It All is the last trick: it goes out of your deck for good." or "Fresh Hand is the last trick: it loses its Fix for good." |
+| LAND, it empties the room | the same mark | "Blindside is the last trick: it goes out of your deck for good." or "Switch Up is the last trick: it loses its Fix for good." |
 | The last trick on the line | the same mark, while this line would empty the room | the same words |
 | NEXT IN | his face and the same mark | "He throws out the last trick you landed, for good. A Fixed one only loses its Fix." |
 | RIDE ON, a man | nothing of the place | |
@@ -140,8 +140,8 @@ take. He does nothing else that turn. A landing that leaves somebody up costs no
 that wins the fight."
 
 **The question.** Which card pays, and so what lies last. It is asked twice, and there are always many answers. A strong
-deck had 33 lines that clear the first room, from 426 to 2,426. They end on six tricks: Toss It All, Broken Record and a
-plain Pop Shove-It would be thrown out, Fresh Hand, Showboat and a Fixed Pop Shove-It would lose their Fix. On turn 2
+deck had 33 lines that clear the first room, from 426 to 2,426. They end on six tricks: Blindside, Broken Record and a
+plain Pop Shove-It would be thrown out, Switch Up, Showboat and a Fixed Pop Shove-It would lose their Fix. On turn 2
 there were seven endings. A middling deck had 146 lines and nine endings on turn 1. A strong deck of eleven cards had
 three: the Fix of its best trick, or one of two others for good.
 

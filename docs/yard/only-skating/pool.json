@@ -170,7 +170,7 @@
  },
  {
   "key": "mixtape",
-  "name": "Press Play",
+  "name": "Mixtape",
   "kind": "trick",
   "rarity": "uncommon",
   "family": null,
@@ -397,7 +397,7 @@
  },
  {
   "key": "feeble",
-  "name": "Flip and Grind",
+  "name": "Feeble",
   "kind": "trick",
   "rarity": "common",
   "family": "grind",
@@ -1060,7 +1060,7 @@
  },
  {
   "key": "handrail",
-  "name": "Down the Banister",
+  "name": "Handrail",
   "kind": "trick",
   "rarity": "common",
   "family": "grind",
@@ -1234,7 +1234,7 @@
  },
  {
   "key": "gravel_rash",
-  "name": "The Best Defence",
+  "name": "Gravel Rash",
   "kind": "trick",
   "rarity": "rare",
   "family": "grind",
@@ -1361,7 +1361,7 @@
  },
  {
   "key": "white_knuckles",
-  "name": "Reach for It",
+  "name": "White Knuckles",
   "kind": "trick",
   "rarity": "common",
   "family": "hands",
@@ -1392,7 +1392,7 @@
  },
  {
   "key": "long_game",
-  "name": "Think Ahead",
+  "name": "Long Game",
   "kind": "trick",
   "rarity": "common",
   "family": "hands",
@@ -1637,7 +1637,7 @@
  },
  {
   "key": "switch_up",
-  "name": "Fresh Hand",
+  "name": "Switch Up",
   "kind": "trick",
   "rarity": "common",
   "family": "flip",
@@ -2373,7 +2373,7 @@
  },
  {
   "key": "blindside",
-  "name": "Toss It All",
+  "name": "Blindside",
   "kind": "trick",
   "rarity": "uncommon",
   "family": "spin",
@@ -2659,7 +2659,7 @@
  },
  {
   "key": "rail_burn",
-  "name": "No Pain, No Gain",
+  "name": "Rail Burn",
   "kind": "trick",
   "rarity": "common",
   "family": "grind",
@@ -2931,7 +2931,7 @@
  },
  {
   "key": "hurricane",
-  "name": "Corkscrew",
+  "name": "Hurricane",
   "kind": "trick",
   "rarity": "uncommon",
   "family": "grind",
@@ -4275,7 +4275,7 @@
  },
  {
   "key": "organ_trucks",
-  "name": "Guard Rail",
+  "name": "Organ Trucks",
   "kind": "keepsake",
   "rarity": "common",
   "text": "Gain 2 Block for each grind you put on the bar.",
@@ -4461,7 +4461,7 @@
  },
  {
   "key": "flat_bar",
-  "name": "Flat Rate",
+  "name": "Flat Bar",
   "kind": "keepsake",
   "rarity": "boss",
   "text": "Whatever a card costs, you pay 1.",
@@ -4482,7 +4482,7 @@
  },
  {
   "key": "razor_tail",
-  "name": "Price Cutter",
+  "name": "Razor Tail",
   "kind": "keepsake",
   "rarity": "boss",
   "text": "Your plain cards cost 0 and Snap.",
@@ -4754,7 +4754,7 @@
  },
  {
   "key": "dumpster_key",
-  "name": "Key to the Dump",
+  "name": "Dumpster Key",
   "kind": "keepsake",
   "rarity": "uncommon",
   "text": "When you skip a card, you can throw one of yours away for 30 coin.",
@@ -4984,7 +4984,7 @@
  },
  {
   "key": "no_skating_sign",
-  "name": "One Kind Only",
+  "name": "No Skating Sign",
   "kind": "keepsake",
   "rarity": "common",
   "text": "You are never offered the kind you hold fewest of.",
@@ -5019,7 +5019,7 @@
  },
  {
   "key": "loose_trucks",
-  "name": "A Screw Loose",
+  "name": "Loose Trucks",
   "kind": "keepsake",
   "rarity": "boss",
   "text": "1 more energy every turn. Each fight starts with a wipe-out.",
@@ -5170,7 +5170,7 @@
  },
  {
   "key": "kicker",
-  "name": "Follow-Through",
+  "name": "Kicker",
   "kind": "keepsake",
   "rarity": "common",
   "text": "What carries on past a foe you fell is doubled.",

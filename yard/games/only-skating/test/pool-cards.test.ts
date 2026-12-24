@@ -539,7 +539,7 @@ describe("the hand as a price", () => {
     expect(energy(ride(cast(at(["call_it_a_night", "ollie", "ollie"], "dummy", ["call_it_a_night"]), "call_it_a_night").state))).toBe(5);
     expect(canPlay(at(["call_it_a_night"]), "call_it_a_night")).toBe(false);
   });
-  it("Toss It All: a spin for each card thrown away, and its own", () => {
+  it("Blindside: a spin for each card thrown away, and its own", () => {
     const s = cast(at(["blindside", "ollie", "ollie", "brace"]), "blindside").state;
     expect([line(s).bar.spin, hand(s)]).toEqual([4, 0]);
     expect(line(played(["blindside"])).bar.spin).toBe(1);
@@ -638,7 +638,7 @@ describe("landing 3", () => {
     expect([line(s).bar.hands, line(s).trickPoints]).toEqual([2, 0]);
     expect(line(ride(played(["crowd_surf"], "seer_pair", ["crowd_surf"]))).trickPoints).toBe(6);
   });
-  it("No Pain, No Gain: 2 health and two grinds each ride", () => {
+  it("Rail Burn: 2 health and two grinds each ride", () => {
     const s = grip(played(["rail_burn"]), 9);
     const { events } = endTurn(game, s, "ride");
     expect(mechEvents(events).filter((e) => e.ev === LINE_EV.fired).length).toBe(1);
@@ -672,9 +672,9 @@ describe("landing 3", () => {
     const empty = edit(game, s, (es) => void es.enc.piles.discard.push(...es.enc.piles.unseen.splice(0)));
     expect(line(cast(empty, "scout").state).bar.flip).toBe(2);
   });
-  // Regression, 2026-12-22: in a deck of eight, one Press Play drew the other back at no cost, and each shuffle doubled the bar: a
+  // Regression, 2026-12-22: in a deck of eight, one Mixtape drew the other back at no cost, and each shuffle doubled the bar: a
   // bar of thousands, whose feats the park then looked for one by one until the stack gave out.
-  it("Muscle Memory with two Press Plays that draw each other back: it doubles the bar once a turn, and a bar of thousands is still read", () => {
+  it("Muscle Memory with two Mixtapes that draw each other back: it doubles the bar once a turn, and a bar of thousands is still read", () => {
     let s = playAll(at(["muscle_memory", "kickflip", "mixtape", "mixtape"]), ["muscle_memory", "kickflip"]);
     s = edit(game, s, (es) => void (es.enc.piles.unseen.splice(0), es.enc.piles.window.splice(0), es.enc.piles.discard.splice(0)));
     for (let i = 0; i < 5; i++) s = cast(s, "mixtape").state;
@@ -686,7 +686,7 @@ describe("landing 3", () => {
 const withBlock = (s: GameState, n: number): GameState => edit(game, s, (es) => void (es.enc.player.block = n));
 
 describe("landing 4: the long ride, the grinds and the hands", () => {
-  it("Corkscrew: a ride winds up a spin for each grind on the bar", () => {
+  it("Hurricane: a ride winds up a spin for each grind on the bar", () => {
     // Three grinds and a spin: three more spins, then a spin and a grind decay.
     expect(line(ride(played(["five_o", "hurricane"]))).bar).toMatchObject({ spin: 3, grind: 2 });
   });

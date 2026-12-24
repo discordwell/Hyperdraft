@@ -73,7 +73,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 ### Grind
 | Card | | Cost, print | Says | ↑ | Its one job |
 |---|---|---|---|---|---|
-| Down the Banister | common | 1, grind, 3, Block 4 | Ride: gain 8 Block. | 5 for each grind on the bar | Block that comes back every ride |
+| Handrail | common | 1, grind, 3, Block 4 | Ride: gain 8 Block. | 5 for each grind on the bar | Block that comes back every ride |
 | Hot to the Touch | common | Style 1 | When a foe hits you, it takes 6 for each grind on the bar. | 9 | their hits are your damage |
 | Not a Scratch | common | 1, grind, Block 7 | If nothing got through to you last turn, draw 1 card and gain 1 energy. | costs 0 | pays a turn blocked whole |
 | Body Armour | common | 1, grind and Hands, 3 | Gain 3 Block for each Grip you hold. | costs 0 | Grip into Block |
@@ -82,15 +82,15 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Wax | uncommon | Style 1 | The first grind trick you play each turn costs 0. | costs 0 | speed for the slow kind |
 | Wallride | uncommon | 2, grind, 6, Block 12 | Land: your Block does not fall at the start of your next turn. | costs 1 | lands without dropping the guard |
 | Rot | rare | Style 1 | When you ride on, every foe loses 5 health for each grind on the bar. | 8 | wins without landing |
-| The Best Defence | rare | Style 1 | When you gain Block, the foe with the least health takes as much. | twice as much | every Block card is an attack |
+| Gravel Rash | rare | Style 1 | When you gain Block, the foe with the least health takes as much. | twice as much | every Block card is an attack |
 
 ### Hands
 | Card | | Cost, print | Says | ↑ | Its one job |
 |---|---|---|---|---|---|
-| Reach for It | common | 0, Hands, 2 | Spend 2 Grip to draw 2 cards. | 1 Grip | Grip into cards |
+| White Knuckles | common | 0, Hands, 2 | Spend 2 Grip to draw 2 cards. | 1 Grip | Grip into cards |
 | Take the Hit | common | 1, Hands, 3 | In the line: +2 for each health you lose. | +3 | pain into points |
 | Death Grip | common | 1, Hands, 4 | Ride: gain 2 Grip. | costs 0 | Grip that grows |
-| Think Ahead | common | 1, Hands, 4 | Scry 1 for each Grip you hold. Draw 1 card. | costs 0 | Grip into the card you need |
+| Long Game | common | 1, Hands, 4 | Scry 1 for each Grip you hold. Draw 1 card. | costs 0 | Grip into the card you need |
 | Disarm | uncommon | 1, Hands, 5 | Land: spend 1 Grip to halve what every foe deals until your next turn. | costs 0 | Grip into safety |
 | Grudge | uncommon | Style 1 | When you spend a Grip, +20 to the line. | +8 for each Hands on the bar | makes every Grip spender an attack |
 | Let Go | uncommon | 1, Hands | Spend all your Grip, +7 to the line for each one. | costs 0 | the Grip finisher |
@@ -102,7 +102,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Card | | Cost, print | Says | ↑ | Its one job |
 |---|---|---|---|---|---|
 | Sticky Feet | common | 0, flip, 3 | Land: put this on top of your draw pile. | back in your hand | the same trick every turn |
-| Fresh Hand | common | 1, flip, 5 | Swap your hand for as many new cards. | costs 0 | a new hand when this one is wrong |
+| Switch Up | common | 1, flip, 5 | Swap your hand for as many new cards. | costs 0 | a new hand when this one is wrong |
 | Quick Feet | common | Style 1 | Every third trick you play in a turn, up to the ninth, draw 2 cards and gain 1 energy. | costs 0 | pays a long turn |
 | Flip Out | uncommon | 0, flip | +3 to the line for each trick you have played this turn. | for each trick in the line | the storm card |
 | Double Take | uncommon | 1, flip | Do the trick before it again. | costs 0 | copies anything |
@@ -129,7 +129,7 @@ pages use them.
   rides and lands twice. It never copies a copy card: two Double Takes in a row copy the same trick.
 - What a landing keeps on the bar (Kinetic, Windmill) decays like anything else on the next ride.
 - Points added to a card in the line are that card's: the playback shows them on it.
-- Hot to the Touch, Rot and The Best Defence are damage outside a landing: Block stops Hot to the Touch and The Best Defence, not Rot. A foe
+- Hot to the Touch, Rot and Gravel Rash are damage outside a landing: Block stops Hot to the Touch and Gravel Rash, not Rot. A foe
   they fell counts as felled, not as landed on.
 - Nothing is capped for safety. What must not exist is a loop that never ends: a card that comes back to the hand costs
   energy or needs a landing.
@@ -147,14 +147,14 @@ cards a turn and is done in three.
 
 - A grind deck loses the least in Act 1 (4 health a fight, the others 7). Flip and spin decks lose the least in Act 2 (44
   and 47, grind and hands 55), where a fight not ended soon ends her.
-- Cards good in any deck: Body Armour, Vertigo, Déjà Vu, Flip Out, Big Spin, Dead Weight, Reach for It, Take the Hit.
-- Hot to the Touch, Rot, The Best Defence, Crash Test, Spin Cycle, Grudge and Hangtime were a loss in a random deck, as they should be,
+- Cards good in any deck: Body Armour, Vertigo, Déjà Vu, Flip Out, Big Spin, Dead Weight, White Knuckles, Take the Hit.
+- Hot to the Touch, Rot, Gravel Rash, Crash Test, Spin Cycle, Grudge and Hangtime were a loss in a random deck, as they should be,
   and saved next to nothing in their own, as they should not. Their numbers went up by half or more, and Kitchen Sink went
-  to 1 energy. In their own decks Spin Cycle, The Best Defence and Kitchen Sink now save 4 health at Act 1's boss, Hangtime 3.
+  to 1 energy. In their own decks Spin Cycle, Gravel Rash and Kitchen Sink now save 4 health at Act 1's boss, Hangtime 3.
 - Still thin: Crash Test saves nothing the test player can find, though by hand it is what lets a hands deck ride with no
   Block. Hang On, Stalefish and Dig In are worth about nothing in any deck.
 
 The test player's drafter prices a card from the same rows (`mechanics/line/value.ts`, `PAYS`). On Hard, over the same 58
 seeds, she now beats Act 2 in 41 runs where the old prices beat it in 11. A price does not know the deck it joins, so she
-never drafts what only its own deck wants: Hot to the Touch, Rot, Wax, The Best Defence, Crash Test, Hangtime, Quick Feet, Who's Next?. When
+never drafts what only its own deck wants: Hot to the Touch, Rot, Wax, Gravel Rash, Crash Test, Hangtime, Quick Feet, Who's Next? When
 cards are added, run `worths.ts` again and refit it.
