@@ -51,6 +51,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   dinnerGong: [0.1, 1.8, 1.2],
   dogLead: [0.25, 1.5, 1.8],
   doorstop: [0.45, 2, 2],
+  droppedGuard: [0.8, 1.6, 1.2],
   everybodyPull: [0.3, 2, 1.5],
   fatLip: [1.8, 3.6, 2.7],
   fishSlice: [0.6, 0.8, 1.1],

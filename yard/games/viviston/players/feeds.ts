@@ -11,6 +11,7 @@ export const FEEDS: Readonly<Record<string, readonly [string, string, string, st
   goodRiddance: ["ticklishBit", "sling", "whip", "sorryGun"],
   goodSilver: ["politeCough", "looseOne", "oneWithButtons", "goodBoots"],
   greenThumb: ["stillTicking", "heaveHo", "pinkie", "milkTeeth"],
+  droppedGuard: ["frontDoor", "jackInTheBox", "seam", "sling"],
   gullet: ["bagOfBolts", "hug", "pouch", "everybodyPull"],
   halfABridge: ["bootScraper", "goodSilver", "politeCough", "goodBoots"],
   handMeDown: ["itchyPalm", "whip", "sorryGun", "goodRiddance"],
