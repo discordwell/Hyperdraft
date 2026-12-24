@@ -3,6 +3,7 @@
 
 import type { Spot } from "./arms-types.ts";
 import type { Leaves } from "./ends.ts";
+import { gape } from "./gape.ts";
 import { DEATH, STILL, homes } from "./ends.ts";
 import { letsAt } from "./flights.ts";
 import { gifts } from "./given.ts";
@@ -77,7 +78,7 @@ function shatters(events: readonly Ev[]): ReadonlyMap<Ev, { readonly with: reado
   return new Map(events.flatMap((e, i) => {
     if (e.t !== "block") return [];
     const next = events.findIndex((q, k) => k > i && HITS.has(q.t)), then = events.slice(i + 1, next < 0 ? undefined : next), gone = then.findIndex((q) => q.t === "gone" && q.id === e.id), on = events[next];
-    return gone < 0 ? [] : [[e, { with: then.slice(0, gone + 1).filter((q) => q.id === e.id || (q.t === "letgo" && q.why === "gone")), on: on !== undefined && goesIn(on) && on.by === e.by && on.rib === e.rib }] as const];
+    return gone < 0 ? [] : [[e, { with: then.slice(0, gone + 1).filter((q) => q.id === e.id || (q.t === "letgo" && q.why === "gone")), on: on !== undefined && goesIn(on) && on.by === e.by && on.rib === e.rib && on.order === e.order }] as const];
   }));
 }
 
@@ -108,7 +109,7 @@ export function gathered(told: readonly Ev[]): Gathered {
       down.forEach((unit, n) => { const all = unit.filter((e) => HITS.has(e.t)); for (const e of all) { quick.set(e, (n === down.length - 1 ? RAINED : RAINS) / all.length); if (n > 0) goesOn.add(e); } });
       const all = down.flat(), lost = all.filter(burns); events.push(...all.filter((e) => !burns(e)), ...lost.slice(-1).map((e) => ({ ...e, n: lost.reduce((sum, q) => sum + (q.n ?? 0), 0) }))); i = past; continue;
     }
-    const { by } = told[i]!, hits = (e: Ev): boolean => HITS.has(e.t) && e.by === by; let end = i;
+    /* those that another ship gave the order for come after its own, as a second blow (asked for so, 2026-12-24) */ const { by, order } = told[i]!, hits = (e: Ev): boolean => HITS.has(e.t) && e.by === by && e.order === order; let end = i;
     if (by != null && hits(told[i]!)) for (let k = i; k < told.length; k++) { const e = told[k]!; if (OVER.has(e.t) || (HITS.has(e.t) && !hits(e))) break; if (hits(e) || (k === end && (burns(e) || e.t === "gone" || e.t === "letgo"))) end = k + 1; }
     const units: Ev[][] = []; for (const e of told.slice(i, end)) if (units.length === 0 || (hits(e) && e.rib !== units.at(-1)![0]!.rib)) units.push([e]); else units.at(-1)!.push(e);
     if (units.length < 2) { events.push(told[i]!); i++; continue; }
@@ -264,8 +265,8 @@ function launch({ at, e, struck, rests }: Beat, t: number, s: Stage, own: Readon
   const now = Math.max(0, at - t), lead = Math.max(0.12, now / 1000), rib = typeof e.rib === "number" ? e.rib : null, by = e.by ?? "", place = (id: string): Spot => s.at()(id);
   if (own.has(e) && rib !== null && s.pos.has(by)) {
     // What was stopped in part is one blow: it is on its way already, and goes on.
-    const key = `${by}.${rib}`, on = goesIn(e) && under.get(s) === key, into = e.t === "batter" ? s.dents(rib) : s.rib(rib, true); under.set(s, e.t === "block" ? key : "");
-    if (on || goesOn.has(e)) { s.goesOn(by, goesIn(e) ? into : s.stops(rib), lead, rests, sweeps.has(e)); seen.add(e); } else if (s.blow(by, goesIn(e) ? into : s.stops(rib), lead, e.t === "blank" ? "stops" : "strikes", rests)) seen.add(e);
+    const key = `${by}.${rib}.${e.order ?? ""}`, on = goesIn(e) && under.get(s) === key, into = e.t === "batter" ? s.dents(rib) : s.rib(rib, true); under.set(s, e.t === "block" ? key : "");
+    if (on || goesOn.has(e)) { s.goesOn(by, goesIn(e) ? into : s.stops(rib), lead, rests, sweeps.has(e)); seen.add(e); } else if (s.blow(by, goesIn(e) ? into : s.stops(rib), lead, e.t === "blank" ? "stops" : "strikes", rests)) { seen.add(e); if (e.order !== undefined) s.orders(e.order, lead); }
   }
   if (e.t === "blast" && e.id !== undefined) s.blow(e.id, rib === null ? s.middle : blunt.has(e) ? s.dents(rib) : s.rib(rib, true), lead, "self");
   const hand = cut.get(e) ?? null; if (hand !== null && s.pos.has(by) && (e.act === "press" ? s.takes(by, hand, lead) : s.cuts(by, hand, lead))) seen.add(e);
@@ -326,8 +327,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
         if (thingOf(v, wreck) === undefined) v.things.push(aThing(wreck, "wreck", /* one that is left behind is not there in the end: it has what it broke into */ (thingOf(next, wreck)?.n ?? n) - later.reduce((m, { e: q }) => m + (q.id !== wreck ? 0 : q.t === "grow" ? (q.n ?? 0) : q.t === "block" ? -(q.n ?? 0) : 0), 0), { of: foe?.kind ?? null, rib: foe?.rib ?? null }));
         stands(p, wreck);
       }
-      let first = true;
-      for (const a of v.arms) if (a.on === id) { setHand(v, a.id, { on: first ? wreck : null }); first = false; }
+      for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: a.id === e.arm ? wreck : null });
       break;
     }
     case "make": {
@@ -419,5 +419,3 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     default: break;
   }
 }
-/** How wide a wound stands open on her. */
-export const gape = (n: number): number => (n <= 0 ? 0 : Math.min(1, 0.4 + n / 20));

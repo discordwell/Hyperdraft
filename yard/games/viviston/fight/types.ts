@@ -560,6 +560,8 @@ export type PartOf<N> = {
   readonly own?: PartWay<N>;
   readonly metal?: PartWay<N>;
   readonly now?: Showing<N>;
+  /** The only parts whose hands its rule is about. Where it is offered it says which of them are hers, and that it gives nothing with her hands if none is: "takes no place" was read as said of the part itself, and it was bought for nothing (asked for so, 2026-12-24). */
+  readonly about?: readonly string[];
   readonly seat?: Seat<N>;
   readonly on?: Hooks<N>;
 };

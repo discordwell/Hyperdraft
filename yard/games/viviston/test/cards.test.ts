@@ -11,6 +11,7 @@ import { textOf } from "../fight/words.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { entries, FIGHT_RULES, PART_IDS } from "../wiki/pages.ts";
 import { sheetOf } from "../wiki/source.ts";
+import { yours } from "../client/face.ts";
 import { rules } from "../client/fight/rules.ts";
 import type { Thing } from "../client/fight/seam.ts";
 import * as WORDS from "../client/words.ts";
@@ -60,8 +61,18 @@ test("a way that says something instead stands in the place of the part's own wo
   for (const id of PART_IDS) for (const way of ["own", "metal"] as const) expect(tongue.card(id, way).text, `${id} ${way}`).not.toMatch(/[.] Instead\b/);
 });
 test("each other hand on what the Shared Tendon holds is worth two, besides the four for each that takes no place", () => {
-  expect(textOf(PARTS["everybodyPull"]!, "own")).toBe("+4 grip for each other hand that holds and takes no place. It still slips when its own grip runs out. +2 grip for each other hand on what this one holds, too.");
+  expect(textOf(PARTS["everybodyPull"]!, "own")).toBe("+4 grip for each other hand that holds without taking a place, like a Slender Hand. It still slips when its own grip runs out. +2 grip for each other hand on what this one holds, too.");
   expect(textOf(PARTS["tinOpener"]!, "metal")).toContain("The next throw at that ship hurts it twice as much.");
+});
+
+// "Takes no place" was read as said of the part itself, and it was bought for hands that could never make it good (reported 2026-12-24).
+test("a part that is about some hands only says at an offer which of hers they are, or that it gives nothing with hers", () => {
+  const with_ = (...ids: string[]): string => yours("everybodyPull", null, ids.map((id) => ({ id })));
+  expect(with_("palm", "hug", "palm")).toBe(" +0 with your hands."); expect(with_("palm", "pinkie", "inTow", "pinkie")).toBe(" Yours: Slender Hand \u00d72, In Tow.");
+  expect(yours("everybodyPull", null, null)).toBe(""); expect(yours("everybodyPull", "metal", [])).toBe(""); expect(yours("palm", null, [])).toBe("");
+  // They are all whose own words say that a hand which holds takes no place, but the Finger, that no deck has.
+  const says = Object.values(PARTS).filter((p) => p.id !== "finger" && p.id !== "everybodyPull" && /\btakes? no place/i.test(textOf(p, null))).map((p) => p.id);
+  expect([...(PARTS["everybodyPull"]?.about ?? [])].sort()).toEqual(says.sort());
 });
 
 /** Every sentence somewhere in this, whatever it hangs on. */

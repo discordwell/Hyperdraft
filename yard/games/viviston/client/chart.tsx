@@ -27,7 +27,7 @@ import { pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { astray, mouseAt, moved } from "./mouse.ts";
 import { Face } from "./marks.tsx";
-import { CALLED, CALLS, badgeSize, berth, charted, cityAt, cityRects, covers, drawnIn, endLetters, endWide, faceWide, groundOf, herLong, isLight, layout, markOf, type Lying, nameAt, type Rect, type Signed, solidsOf } from "./berths.ts";
+import { CALLED, CALLS, badgeSize, berth, charted, cityAt, cityRects, covers, drawnIn, endLetters, endWide, faceWide, fromAfar, groundOf, herLong, isLight, layout, markOf, type Lying, nameAt, type Rect, type Signed, solidsOf } from "./berths.ts";
 import { Bare, Light, Node, STOP_PICTURES } from "./node.tsx";
 import type { At } from "./orbit.ts";
 import { ROOM, daysOn } from "./orbit.ts";
@@ -131,7 +131,7 @@ function Stop({ stop, act, at, ships, face, sign, phone, live, touch, goes, lit,
   const back = stop.returns !== null && !stop.been && face !== undefined && <span className="pl-face" style={{ left: `calc(50% + ${face.x - at.x}px)`, top: `calc(50% + ${face.y - at.y}px)` }}><BackFace id={stop.returns} size={faceWide(phone)} /></span>;
   const drawn = stop.been ? <Bare size={(stop.here ? 26 : 19) * (phone ? 0.64 : 1)} here={stop.here} /> : (
     <>
-      {ships !== undefined && <span className="pl-ships">{stop.foes.map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><span className="pl-floats" style={floats(`${act}/${stop.id}/${i}`, ships.wide, phone)}><Craft id={f.id} w={ships.wide} n={i} /></span></i>; })}</span>}
+      {ships !== undefined && <span className="pl-ships">{fromAfar(stop.foes).map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><span className="pl-floats" style={floats(`${act}/${stop.id}/${i}`, ships.wide, phone)}><Craft id={f.id} w={ships.wide} n={i} /></span></i>; })}</span>}
       {lead !== null ? <span className="pl-sign"><span className="pl-floats" style={{ ...floats(`${act}/${stop.id}`, endWide(phone), phone), display: "block" }}><Craft own afar id={lead} w={endWide(phone)} /></span></span> : isLight(kind, n) ? <Light className="pl-sign" size={mark[0]} /> : <Sign kind={kind} size={size} whose={boss || kind === "hard" ? peopleOf(stop.foes[0]?.id ?? "") : null} />}
       {sign !== undefined && <span className="pl-sought" style={{ left: `calc(50% + ${sign.x - at.x}px)`, top: `calc(50% + ${sign.y - at.y}px)`, fontSize: sign.px }}><Icon id={sign.icon} size={sign.px} />{sign.n}</span>}
       {back}

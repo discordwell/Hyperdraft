@@ -9,6 +9,8 @@ import { BOOK } from "../../wiki/words.ts";
 import { installSkin } from "../../../../packages/shell/src/theme/css.ts";
 import { CSS } from "../css.ts";
 import { CSS as STEPS_CSS } from "../steps/css.ts";
+import { bits } from "../steps/explain.ts";
+import { wordsAre } from "../steps/said.tsx";
 import { skins } from "../theme.ts";
 import { Book } from "./book.tsx";
 import { LOOK_BOOK_CSS } from "../../look/book-css.ts";
@@ -30,6 +32,7 @@ function Site() {
   return <Book former at={at} go={(page) => { location.hash = page ?? ""; }} />;
 }
 
+wordsAre(bits);
 const [skin] = skins.skins;
 installSkin(skin);
 const css = document.createElement("style");

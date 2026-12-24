@@ -52,6 +52,8 @@ export const ICONS = {
   lands: [['M1.6 21.8Q12 15.4 22.4 21.8', 2.8], ['M12 17L8.9 12.8V6.6L6 2L10.2 3.6H13.8L18 2L15.1 6.6V12.8Z'], ['M5.4 14.4L2.8 11.6M18.6 14.4L21.2 11.6', 2.2]],
   /** An open hand that comes up. */
   draws: [['M8.2 23.6L8 20.4L5.8 18.1L1.5 13.3A1.6 1.6 0 0 1 3.9 11.1L8.2 15.9L6.2 11.9L4 5.1A1.5 1.5 0 0 1 6.8 4.1L9 10.9L9.5 10.5L8.9 2.5A1.6 1.6 0 0 1 11.9 2.3L12.5 10.3L12.9 10.4L13.9 2.6A1.5 1.5 0 0 1 16.9 3L15.9 10.8L15.9 11.6L18.7 5.8A1.4 1.4 0 0 1 21.3 7L18.5 12.8L17.6 15.4L15.8 20.4L15.6 23.6Z']],
+  /** One that is shut on something and stays there: its place is taken as the next turn begins (asked for so, 2026-12-24). */
+  holds: [['M8.4 23.6V20.4L4.6 16.8V12.6H20.6V16.8L17 20.4V23.6Z'], ['M4 7.4A2 2 0 0 1 8 7.4V13.2H4Z'], ['M8.2 6.2A2.1 2.1 0 0 1 12.4 6.2V13.2H8.2Z'], ['M12.6 6.4A2.1 2.1 0 0 1 16.8 6.4V13.2H12.6Z'], ['M17 7.8A1.9 1.9 0 0 1 20.8 7.8V13.2H17Z'], ['M3.4 12.6H12.6A2.1 2.1 0 0 1 12.6 16.8H7Z']],
   /** One that hangs down from its wrist. */
   spent: [['M15.4 0.6L15.8 3.6L18.2 6.9L20.8 12.5A1.6 1.6 0 0 1 18 13.9L15.4 8.3L17.3 13.3L17.9 19.9A1.5 1.5 0 0 1 14.9 20.1L14.3 13.5L13.9 14L13.9 22.2A1.5 1.5 0 0 1 10.9 22.2L10.9 14L10.5 13.7L10.1 21.5A1.5 1.5 0 0 1 7.1 21.3L7.5 13.5L7.3 12.2L6.6 18.2A1.4 1.4 0 0 1 4 17.8L4.7 11.8L5.4 8.2L7.6 3.6L8 0.6Z']],
   /** An open hand, and the arrow out of the way it goes, as on `takes`: one of hers is away, and the number says for how many days. */
