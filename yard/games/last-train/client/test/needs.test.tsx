@@ -41,6 +41,12 @@ describe("an offered card's sign", () => {
       expect(signs(id, form, size, offering(id, ["stampede", "steam_hammer", "full_freight"], ["cowhand", "stock_pen"])), id).toEqual([`cows yes: Cows. ${bring} bring them.`, "heat no: Heat. Nothing in your deck generates any."]);
   });
 
+  it("leaves a finger's tap to the card and is read by a hold", () => {
+    const save = offering("reward", ["stampede", "steam_hammer", "full_freight"], ["cowhand"]);
+    const { markup } = drawnAt("reward", { w: 844, h: 390 }, "phone", "touch", (store: Store<Shape>) => (store.loadFixture(save), store.settleNow()));
+    expect(tagsWith(markup, { "data-need": null }).map((t) => attr(t, "data-tip-acts"))).toEqual(["true", "true"]);
+  });
+
   it("is on no card of her deck, and none in her hand", () => {
     for (const id of ["fight-deck", "fight-played"]) expect(tagsWith(drawnAt(id, { w: 1728, h: 934 }, "desk").markup, { "data-need": null }), id).toEqual([]);
   });

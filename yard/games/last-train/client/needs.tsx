@@ -90,7 +90,8 @@ function Mark(props: { readonly sign: NeedSign; readonly at: (typeof AT)[keyof t
   const { sign, at } = props;
   const { size, line } = at;
   const says = needWords(sign);
-  const tip = useTip(says, { focusable: false });
+  // It lies on a card: a tap is the card's, as on a word of it, and a hold reads the sign.
+  const tip = useTip(says, { focusable: false, acts: true });
   const r = size / 2;
   const dash = (2 * Math.PI * (r - line)) / DASHES.n;
   return (
