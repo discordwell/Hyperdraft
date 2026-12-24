@@ -407,6 +407,7 @@
 "robot": 0.8,
 "rooted": -0.55,
 "shut": -0.75,
+"stranded": -20,
 "stuck": -0.45,
 "yard": 0.45
 }

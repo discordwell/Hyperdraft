@@ -9,7 +9,7 @@ import { benchOf, hallOf } from './art';
 import { Bench } from './Bench';
 import { Clock, Crane, isLifted, liftsMs, Plate, useLoad } from './Crane';
 import { BeforeHand, Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, coreAt, type Torn } from './Floor';
-import { isBlow, setsOut, styleOf, timesOf, type Blow, type Clock as Times } from './beat';
+import { isBlow, setsOut, strikesAs, timesOf, type Blow, type Clock as Times } from './beat';
 import { WhoBlocks } from './does';
 import { foresee, NOTHING } from './foresee';
 import { grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Homes, type Meets, type Spot } from './layout';
@@ -175,7 +175,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   // Who strikes in this beat and who stands in the way, at the contact; and those of a crowd who are on their way meanwhile. As it stood when the beat began.
   const { met, sets: setting } = useMemo(() => {
     const out = new Map<string, Meets>(), b = struck?.blow ? struck.beat : null, at = b?.targets?.[0], sets_ = b && at ? setsOut(b, table.beatMs, Math.max(0.6, Math.min(1, (table.pace || 1300) / 1300))) : null;
-    if (b?.source && at) for (const id of [b.source, ...(sets_?.keys() ?? [])]) for (const [who, one] of meets(hall, board, places, cores, id, at, isShot(styleOf(board, id)))) out.set(who, one);
+    if (b?.source && at) for (const id of [b.source, ...(sets_?.keys() ?? [])]) for (const [who, one] of meets(hall, board, places, cores, id, at, isShot(strikesAs(b, board, id)))) out.set(who, one);
     return { met: out, sets: sets_ };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [struck, hall]);

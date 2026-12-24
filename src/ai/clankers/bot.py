@@ -510,7 +510,9 @@ class Bot:
         return out
 
     def _look(self, s: C.State) -> float:
-        return self.judge.worth(s, self.me)
+        """A position on the way through my turn. What still lies in the yard when it ends the other side picks from first."""
+        n = self.judge.worth(s, self.me)
+        return n - 2 * self.judge.first_pick(s) if s.phase != "over" and s.active == self.me else n
 
     def sure(self, s: C.State) -> list[str]:
         """A win of this turn that nothing hidden and no block can stop, up to its first attack; empty when it sees none."""

@@ -1,6 +1,6 @@
 /**
- * The last page: the crane lets a container down between the two shops, with the words stencilled on it, and whoever struck the last blow
- * jumps onto it. Won, it hangs straight, in your paint and under the lamps. Lost, the chains have torn: it lies as it fell, shot through.
+ * The last page: the crane lets a container down between the two shops, with the words stencilled on it, and whoever did most
+ * of the damage jumps onto it. Won, it hangs straight, in your paint and under the lamps. Lost, the chains have torn: it lies as it fell, shot through.
  */
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { say } from '../../audio';
@@ -24,19 +24,10 @@ const SIZES = {
 /** Ms until it is down, and until whoever goes onto it has jumped, and for how long. */
 const DOWN = 250, JUMPS = 330, IN_AIR = 430;
 
-type Did = { id: string; robot: Robot } | { id: string; card: Card } | null;
-/** The robot that brought the workshop down, or the program that did. */
-function strikerOf({ won, did, cause, told, board, table }: EndingProps<Clankers>): Did {
-  if (won === null) return null;
-  const { robots } = board[won ? 'you' : 'foe'], as = (id: string) => board.cards[id] as Robot;
-  const own = did && robots.find((id) => id === did.id || as(id).parts.includes(did.id));
-  if (own) return { id: own, robot: as(own) };
-  if (did) return did.card.kind === 'program' ? did : null;
-  // Theirs was the last word ("lets them through"): it is the one the cause names, and of several the one that went.
-  const named = robots.filter((id) => cause.startsWith(as(id).called) || cause.startsWith(as(id).name));
-  const went = [...table.steps].reverse().find((s) => s.board.attack)?.board.attack?.lanes.map((l) => l.attacker) ?? [];
-  const id = named.find((r) => typeof told === 'string' && told.includes(as(r).called)) ?? named.find((r) => went.includes(r)) ?? named[0];
-  return id ? { id, robot: as(id) } : null;
+/** Whoever did most of it, and not whoever came last: the last 2 of 40 stood up there while another had done 38 (the critic, 2026-12-24). */
+function heroOf({ board }: EndingProps<Clankers>): { id: string; card: Card; robot: Robot | null } | null {
+  const id = board.did_most?.shown, card = id ? board.cards[id] : undefined;
+  return id && card ? { id, card, robot: card.parts ? (card as Robot) : null } : null;
 }
 
 const crateOf = (hall: Hall, text: string, won: boolean | null, board: Clankers): Crate =>
@@ -67,13 +58,13 @@ function Stands({ hall, ...all }: EndingProps<Clankers> & { hall: Hall }) {
   const { won, words, cause, record, again, decks, back, seen, board } = all;
   const { el } = usePlay<Clankers>(), { s, phone } = hall, size = SIZES[phone ? 'phone' : 'desk'], fell = won === false;
   const fig = useRef<HTMLDivElement>(null), air = useRef<HTMLCanvasElement>(null);
-  const [striker] = useState(() => strikerOf(all)), side: Who = won ? 'you' : 'foe', robot = striker && 'robot' in striker ? striker.robot : null;
+  const [hero] = useState(() => heroOf(all)), side: Who = won ? 'you' : 'foe', robot = hero?.robot ?? null;
   const { w, h } = robot ? sizeOf(robot, { h: size.tall, wide: size.w * 0.62 }) : { w: phone ? 92 : 178, h: phone ? 78 : 150 };
   const foot = hall.bench - (phone ? -34 : 6), y = foot - size.h, mid = hall.mid;
 
   useLayoutEffect(() => {
     // It is one and the same: whoever stands up there is not on the floor as well.
-    const floor = striker && el(`thing:${striker.id}`), from = floor?.querySelector('.clk-whole')?.getBoundingClientRect();
+    const floor = hero && el(`thing:${hero.id}`), from = floor?.querySelector('.clk-whole')?.getBoundingClientRect();
     if (robot && floor) floor.style.visibility = 'hidden';
     const g = air.current?.getContext?.('2d'), pan = ((mid / hall.w) * 2 - 1) * 0.7;
     let frame = 0;
@@ -132,9 +123,9 @@ function Stands({ hall, ...all }: EndingProps<Clankers> & { hall: Hall }) {
             <div className="clk-end-ways"><span className="clk-end-switch">{again}</span><span>{decks}{back}</span></div>
           </div>
         </div>
-        {striker && (
+        {hero && (
           <div ref={fig} className="clk-end-did" style={box(mid - w / 2, y - size.top * 0.46 - h, w, h)}>
-            {robot ? <Machine robot={robot} parts={partsOf(board, robot)} w={w * s} h={h * s} way={side === 'you' ? -1 : 1} /> : <Photo card={(striker as { card: Card }).card} />}
+            {robot ? <Machine robot={robot} parts={partsOf(board, robot)} w={w * s} h={h * s} way={side === 'you' ? -1 : 1} /> : <Photo card={hero.card} />}
           </div>
         )}
       </div>
