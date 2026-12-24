@@ -17,10 +17,17 @@ export type Worths = {
   readonly cost: Readonly<Record<string, number>>;
   /** How far one fight strays from another of the same board, as a share of its cost. */
   readonly stray: Readonly<Record<string, number>>;
+  /** How far the cards of this game differ from each other, as a share of a fight's cost: near nothing, and it does not matter which one takes. */
+  readonly differ: number;
 };
 
-/** How far cards truly differ, as shares of a fight's cost: from each other, and one card from itself between acts and between kinds of fight. */
-const DIFFER = { all: 0.1, act: 0.06, tier: 0.08, plus: 0.06 } as const;
+/**
+ * How far cards may truly differ from each other, as shares of a fight's cost. Which of these it is in a game is found from
+ * its own fights (`differ`): believed too large, every table of a few thousand fights is full of strong cards that are none.
+ */
+const DIFFERS = [0.01, 0.02, 0.04, 0.07, 0.1, 0.15] as const;
+/** How far one card differs from itself between acts, between kinds of fight, and made better, against how far cards differ. */
+const WITHIN = { act: 0.6, tier: 0.8, plus: 0.6 } as const;
 /** A fight that costs next to nothing is counted as one that costs this much, or a scratch in it would weigh like a wound. */
 const LEAST = 10;
 
@@ -28,7 +35,7 @@ const LEAST = 10;
  * The worths. A late boss takes ten times what a first fight does, so all is told in shares of what a fight of that act
  * and kind costs, and every fight weighs alike. Each board has its own cost, so a hard fight is no card's fault. A card has a worth, and how far it strays
  * from it in each act and kind of fight; a card made better starts from the worth of the card. All are held near nothing
- * as firmly as their number of fights is small, which is what the `DIFFER`s are for.
+ * as firmly as the cards of this game differ little and their fights are few.
  */
 export function worths(trials: readonly Trial[], boards: readonly Pick<Board, "act" | "tier">[]): Worths {
   const stageOf = (b: number): string => `${boards[b]!.act}/${boards[b]!.tier}`;
@@ -86,10 +93,11 @@ export function worths(trials: readonly Trial[], boards: readonly Pick<Board, "a
     for (const [c, k] of ms) for (const [c2, k2] of ms) if (c2 <= c) A[c]![c2]! -= weighs * rs.length * k * k2;
   }
   for (const t of trials) for (const [n] of t.changed) fights[at.get(n)!]!++;
+  const far = differ(trials, names, by, share_, (b) => strays.get(stageOf(b))!);
   names.forEach((n, i) => {
-    A[i * wide]![i * wide]! += 1 / (n.endsWith("+") && at.has(n.slice(0, -1)) ? DIFFER.plus : DIFFER.all) ** 2;
-    acts.forEach((_, a) => (A[i * wide + 1 + a]![i * wide + 1 + a]! += 1 / DIFFER.act ** 2));
-    tiers.forEach((_, t) => (A[i * wide + 1 + acts.length + t]![i * wide + 1 + acts.length + t]! += 1 / DIFFER.tier ** 2));
+    A[i * wide]![i * wide]! += 1 / (far * (n.endsWith("+") && at.has(n.slice(0, -1)) ? WITHIN.plus : 1)) ** 2;
+    acts.forEach((_, a) => (A[i * wide + 1 + a]![i * wide + 1 + a]! += 1 / (far * WITHIN.act) ** 2));
+    tiers.forEach((_, t) => (A[i * wide + 1 + acts.length + t]![i * wide + 1 + acts.length + t]! += 1 / (far * WITHIN.tier) ** 2));
   });
   const L = cholesky(A);
   const w = back(L, forward(L, y));
@@ -113,6 +121,7 @@ export function worths(trials: readonly Trial[], boards: readonly Pick<Board, "a
   const over = (n: string, more: readonly (readonly [number, number])[]): Said => said(parts(n).flatMap((i) => [[i, 1] as const, ...more.map(([c, k]) => [i + c, k] as const)]));
   return {
     fights: trials.length,
+    differ: far,
     stray: Object.fromEntries([...strays].map(([k, x]) => [k, Math.sqrt(x.sq / Math.max(1, x.n))])),
     cost,
     by: Object.fromEntries(names.map((n, i) => [n, {
@@ -122,6 +131,46 @@ export function worths(trials: readonly Trial[], boards: readonly Pick<Board, "a
       tiers: Object.fromEntries(tiers.map((t) => [t, over(n, [...inTier(t, 1), ...acts.flatMap((a) => inAct(a, share((b) => b.act === a && b.tier === t) / Math.max(1e-9, share((b) => b.tier === t))))])])),
     }])),
   };
+}
+
+/** How far cards differ: the one of `DIFFERS` by which the fights of some boards are best told from those of the others. */
+function differ(trials: readonly Trial[], names: readonly string[], by: ReadonlyMap<number, readonly number[]>, share: readonly number[], strayOf: (board: number) => { readonly sq: number; readonly n: number }): number {
+  const at = new Map(names.map((n, i) => [n, i]));
+  const boards = [...by.keys()];
+  /** The rows of one board, each number against the board's own mean and in the size of its stray. */
+  const rows = new Map(boards.map((b) => {
+    const rs = by.get(b)!;
+    const { sq, n } = strayOf(b);
+    const size = Math.sqrt(Math.max(1e-6, sq / Math.max(1, n)));
+    const m = rs.reduce((a, r) => a - share[r]!, 0) / rs.length;
+    const mean = new Map<number, number>();
+    for (const r of rs) for (const [name, k] of trials[r]!.changed) mean.set(at.get(name)!, (mean.get(at.get(name)!) ?? 0) + k / rs.length);
+    return [b, rs.map((r) => {
+      const x = new Map([...mean].map(([c, k]) => [c, -k / size]));
+      for (const [name, k] of trials[r]!.changed) x.set(at.get(name)!, x.get(at.get(name)!)! + k / size);
+      return { x: [...x], y: (-share[r]! - m) / size };
+    })] as const;
+  }));
+  const off = DIFFERS.map(() => 0);
+  const PARTS = 3;
+  for (let part = 0; part < PARTS; part++) {
+    const A = names.map(() => new Float64Array(names.length));
+    const y = new Float64Array(names.length);
+    boards.forEach((b, i) => {
+      if (i % PARTS !== part) for (const r of rows.get(b)!) for (const [c, k] of r.x) {
+        y[c]! += k * r.y;
+        for (const [c2, k2] of r.x) if (c2 <= c) A[c]![c2]! += k * k2;
+      }
+    });
+    DIFFERS.forEach((far, d) => {
+      const L = cholesky(A.map((row, i) => row.map((v, j) => (i === j ? v + 1 / far ** 2 : v))));
+      const w = back(L, forward(L, y));
+      boards.forEach((b, i) => {
+        if (i % PARTS === part) for (const r of rows.get(b)!) off[d]! += (r.y - r.x.reduce((a, [c, k]) => a + w[c]! * k, 0)) ** 2;
+      });
+    });
+  }
+  return DIFFERS[off.indexOf(Math.min(...off))]!;
 }
 
 /** The lower half of a symmetric matrix split into a triangle times itself; `A` is written over. */

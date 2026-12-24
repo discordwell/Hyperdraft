@@ -2,7 +2,7 @@
 // notes. Numbers are Hard's.
 
 import type { CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { ball, beast, cracks, does, fall, fight, grows, late, move, or, past, plates, strikes, winds } from "./kit.ts";
+import { DEEP, ball, beast, cracks, does, fall, fight, grows, late, move, or, past, plates, strikes, winds } from "./kit.ts";
 
 export const beasts1: EnemyDef[] = [
   // ---- ordinary ----
@@ -136,9 +136,6 @@ export const beasts1: EnemyDef[] = [
     rules: [{ is: "pairs", n: 15, none: "sheds" }], grows: { runs: 1, lunge: 1 },
   }),
 ];
-
-/** From this stop on she has a deck, and on Hard somebody more comes into the wood's ordinary rooms, or they open otherwise (`late`). 2026-12-23: 24 of 25 rooms there cost a knowing hand nothing. */
-const DEEP = 7;
 
 /** The Watchman and the Trap-jaw are the first two stops of every run and teach, so they open one way; so do the Pismires, who make one move. */
 export const fights1: CaseDef[] = [

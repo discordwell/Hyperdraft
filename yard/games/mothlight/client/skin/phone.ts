@@ -158,6 +158,7 @@ const CSS = `
 .ph-aboard::-webkit-scrollbar { display: none; }
 .shore:has(> .ph-aboard) > .shore-page { pointer-events: none; }
 .shore:has(> .ph-aboard) .shore-foot > * { pointer-events: auto; }
+.shore[data-region="fence"][data-sea]::before { background: none; }
 /* Dark under the buttons; and under the strip, once a card has gone behind it. */
 .ph-aboard-veils { position: absolute; left: ${-PAST}px; right: ${-PAST}px; top: 0; bottom: 0; pointer-events: none; }
 .ph-aboard-veils::before, .ph-aboard-veils::after { content: ""; position: absolute; left: 0; right: 0; }
