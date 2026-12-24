@@ -350,7 +350,7 @@ describe("the scenes by row (story 7)", () => {
 
   // The owner, 2026-12-24: an act has several bosses, one drawn for each run. A run is shown its own, never another's.
   it("show a boss of Acts 1 and 2 to the runs that were dealt him alone, and to the others what stands there without him", () => {
-    const asked = (id: string) => [...new Set([...SCENES.filter((s) => s.id === id).flatMap((s) => s.panels), ...Object.values(SEAM_SCENES).flatMap((s) => [...(s.opening ?? []), ...(s.closing ?? [])])].flat().filter((p) => p.panel === `scene/${id}`).flatMap((p) => p.when.map((c) => (c.cond === "boss" ? `${c.dealt ? "" : "not "}${c.case}` : c.cond))))];
+    const asked = (id: string) => [...new Set([...SCENES.filter((s) => s.id === id).flatMap((s) => s.panels), ...Object.values(SEAM_SCENES).flatMap((s) => [...(s.opening ?? []), ...(s.closing ?? [])])].flat().filter((p) => p.panel === `scene/${id}`).flatMap((p) => p.when.map((c) => (c.cond === "boss" ? `${c.is ? "" : "not "}${c.case}` : c.cond))))];
     for (const [id, his] of [["a1-late", "a1_boss"], ["a1-close", "a1_boss"], ["a2-mid", "a2_boss"], ["a2-late", "a2_boss"], ["a2-close", "a2_boss"]] as const) {
       expect(asked(id), id).toEqual([his]);
       if (id !== "a1-late" && id !== "a2-late") expect(asked(`${id}-any`), id).toEqual([`not ${his}`]);

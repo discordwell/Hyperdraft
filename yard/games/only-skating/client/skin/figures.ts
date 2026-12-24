@@ -18,6 +18,8 @@ import type { Cast } from '../../../../packages/shell/src/cinema/scene.tsx';
 const FILES = import.meta.glob<string>('./figures/*.glb', { query: '?url', import: 'default', eager: true });
 /** The same with pictures half as wide, for a hand's screen (the shell's node/figures.ts). */
 const SMALL = import.meta.glob<string>('./figures/*.glb', { query: '?url&small', import: 'default', eager: true });
+/** What a slow line brings of them before the first fight (the shell's node/first-copy.ts). */
+const FIRST = import.meta.glob<string>('./figures/*.glb', { query: '?url&first', import: 'default', eager: true });
 const small = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 /** Every file stands with its front to the one who looks; on the stage they stand turned this far to the left, degrees. */
@@ -49,6 +51,8 @@ type Made = (as: Wears, key: string, drawn: () => Cast) => Cast;
 type Kit = typeof import('../../../../packages/shell/src/cinema/figure/index.ts');
 type Filed = { readonly figure: Figure; readonly kit: Kit };
 const here = new Map<BodyId, Filed>();
+/** Those that are here in their first copy and no better. */
+const rough = new Set<BodyId>();
 
 /** What one who copies her makes of a trick of hers, by its name: a grab, a spin, or anything else that leaves the ground. What she does for a landing, or on the spot, he leaves be. */
 function copyOf(name: string): Copy | null {
@@ -70,22 +74,23 @@ const standing = (id: BodyId, { figure, kit }: Filed): Made => (as, key, drawn) 
   return { ...leaving(kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, away: body.away, grown: body.grown, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: as.foot ?? body.foot, gain: home ? HOME : 0 }]) })), trails: false };
 };
 
-/** Since when a body's file has been asked for that is not here, each by its body, as `performance.now` has it. */
-const asked = new Map<BodyId, number>();
-/** How long the oldest of them has been on the line, ms; 0 while none is. */
-export const onTheLine = (): number => (asked.size === 0 ? 0 : performance.now()-Math.min(...asked.values()));
-
-/** Fetches a body's file and what reads it. */
-export async function fetchBody(id: BodyId): Promise<void> {
-  if (here.has(id)) return;
-  const url = (small() ? SMALL : FILES)[`./figures/${id}.glb`]!;
+async function bring(id: BodyId, url: string): Promise<Filed> {
   const kit = await import('../../../../packages/shell/src/cinema/figure/index.ts');
-  asked.set(id, performance.now());
-  try {
-    here.set(id, { figure: await kit.readFigure(url, () => asked.delete(id)), kit });
-  } finally {
-    asked.delete(id);
-  }
+  return { figure: await kit.readFigure(url), kit };
+}
+/** Fetches a body's file and what reads it. Whoever stands in the first copy by then stays in it to the end of his fight. */
+export async function fetchBody(id: BodyId): Promise<void> {
+  if (here.has(id) && !rough.has(id)) return;
+  here.set(id, await bring(id, (small() ? SMALL : FILES)[`./figures/${id}.glb`]!));
+  rough.delete(id);
+}
+/** The same with its first copy, where nothing of it is here. */
+export async function fetchFirstCopy(id: BodyId): Promise<void> {
+  if (here.has(id)) return;
+  const filed = await bring(id, FIRST[`./figures/${id}.glb`]!);
+  if (here.has(id)) return;
+  here.set(id, filed);
+  rough.add(id);
 }
 
 const standsAmong = (all: ReadonlyMap<BodyId, Filed>) => (key: string, drawn: () => Cast): Cast | null => {

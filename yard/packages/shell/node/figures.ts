@@ -2,8 +2,9 @@
 // for a fight stands four of them beside its place, and what is over is said. And one asked for as `?url&small`, which a
 // game does on a hand's screen, is sent with no picture wider than `SMALL`: a figure there is two inches high, and the
 // pictures of three kinds at their full size are most of what such a device lets a page keep. Its shapes stay as they are.
+// One asked for as `?url&first` is the copy a slow line brings before the whole one (first-copy.ts).
 //
-// A machine with no ffmpeg sends the whole file for both, and says so. So does the dev server.
+// A machine with no ffmpeg sends the whole file for all three, and says so. So does the dev server.
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -162,19 +163,25 @@ export async function withSmallPictures(glb: Buffer): Promise<Buffer> {
   return closed(gltf, bin, small);
 }
 
-async function smallCopy(file: string, cache: string): Promise<string> {
-  const glb = readFileSync(file), dir = join(cache, createHash("sha256").update(glb).update(`${MADE}/${SMALL}/${QUALITY}`).digest("hex").slice(0, 20)), copy = join(dir, basename(file));
+/** The copies a build makes of a figure's file, by what the import asks for beside its address, and what each goes by: a change there makes every copy again. */
+const COPIES = {
+  small: { by: `${MADE}/${SMALL}/${QUALITY}`, make: withSmallPictures },
+  first: { by: "first/1", make: async (glb: Buffer) => (await import("./first-copy.ts")).firstCopy(glb) },
+} as const;
+
+async function copyOf(file: string, kind: keyof typeof COPIES, cache: string): Promise<string> {
+  const { by, make } = COPIES[kind], glb = readFileSync(file), dir = join(cache, createHash("sha256").update(glb).update(by).digest("hex").slice(0, 20)), copy = join(dir, basename(file));
   if (existsSync(copy)) return copy;
   mkdirSync(dir, { recursive: true });
   const making = `${copy}.${process.pid}`;
-  writeFileSync(making, await withSmallPictures(glb));
+  writeFileSync(making, await make(glb));
   renameSync(making, copy);
   return copy;
 }
 
-const FIGURE = /\.glb\?url(&small)?$/;
+const FIGURE = /\.glb\?url(?:&(small|first))?$/;
 
-/** The build's part (`cache`: where the small copies are kept). */
+/** The build's part (`cache`: where the copies are kept). */
 export function yardFigures(cache: string): Plugin {
   const said = new Set<string>();
   return {
@@ -182,18 +189,19 @@ export function yardFigures(cache: string): Plugin {
     enforce: "pre",
     apply: "build",
     async resolveId(id, importer) {
-      if (importer === undefined || !FIGURE.test(id)) return null;
-      const [path, query] = id.split("?") as [string, string];
-      const file = path.startsWith(".") ? resolve(dirname(importer), path) : path;
+      const asks = importer === undefined ? null : FIGURE.exec(id);
+      if (asks === null) return null;
+      const [path] = id.split("?") as [string, string], kind = asks[1] as keyof typeof COPIES | undefined;
+      const file = path.startsWith(".") ? resolve(dirname(importer!), path) : path;
       if (!existsSync(file)) return null;
       const over = said.has(file) ? [] : overBudget(costsOf(readFileSync(file)));
       said.add(file);
       if (over.length > 0) this.warn(`the figure ${basename(file)} is over what one may cost: ${over.join("; ")} (packages/shell/bin/lighten.ts makes one light)`);
-      if (query !== "url&small") return null;
+      if (kind === undefined) return null;
       try {
-        return `${await smallCopy(file, cache)}?url`;
+        return `${await copyOf(file, kind, cache)}?url`;
       } catch (e) {
-        this.warn(`the figure ${basename(file)} goes to a phone whole: ${(e as Error).message.split("\n")[0]!}`);
+        this.warn(`the figure ${basename(file)} has no ${kind} copy and goes whole: ${(e as Error).message.split("\n")[0]!}`);
         return `${file}?url`;
       }
     },

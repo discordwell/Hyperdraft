@@ -77,15 +77,13 @@ export function holderOf(mesh: THREE.Mesh, at: number): string {
 /** How many corners of a body are asked where they are while it falls. */
 const ASKED = 260;
 
-/** Its file is a megabyte and more, asked for ahead of the fight that wants it: whatever the page draws now goes before it on the line. `came`: told once the file is here and only has to be read. */
-export async function readFigure(url: string, came?: () => void): Promise<Figure> {
+/** Its file is a megabyte and more, asked for ahead of the fight that wants it: whatever the page draws now goes before it on the line. */
+export async function readFigure(url: string): Promise<Figure> {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const file = await fetch(url, { priority: "low" });
   if (!file.ok) throw new Error(`${url}: ${file.status}`);
-  const bytes = await file.arrayBuffer();
-  came?.();
-  const { scene, animations } = await loader.parseAsync(bytes, "");
+  const { scene, animations } = await loader.parseAsync(await file.arrayBuffer(), "");
   return figureOf(scene, animations);
 }
 
