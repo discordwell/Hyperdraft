@@ -20,7 +20,8 @@ const STAKE = 14;
 /** What he offers on turn 1, on Hard: this much energy next turn, and a stake that is as much again on every red. */
 const TO_PLAY_HIGHER = 2;
 const inShort = (each: number, stake: number): string => `Red: ${stake}, +${each} an energy`;
-const rule = (each: number, stake = 0): CaseRules => ({ says: { line: `On red, ${stake > 0 ? `you pay ${stake}, and ${each} more for each energy your next card costs` : `what your next card costs hits you, ${each} an energy`}. On black, it's yours.`, short: stake > 0 ? inShort(each, stake) : `Red hits for ${each} an energy`, sign: { pic: "fist", n: stake > 0 ? `+${each}` : each } } });
+const inFull = (each: number, stake: number): string => `On red, ${stake > 0 ? `you pay ${stake}, and ${each} more for each energy your next card costs` : `what your next card costs hits you, ${each} an energy`}. On black, it's yours.`;
+const rule = (each: number, stake = 0): CaseRules => ({ says: { line: inFull(each, stake), short: stake > 0 ? inShort(each, stake) : `Red hits for ${each} an energy`, sign: { pic: "fist", n: stake > 0 ? `+${each}` : each } } });
 const topCost = (per: number, base = 0) => ({ base, per, of: { count: "topCost" } }) as const;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
@@ -44,7 +45,7 @@ const people: readonly EnemyDef[] = [
   },
 ];
 
-const SPINS_ON = { id: "spins_on", turned: turned.id, onHigher: { from: red.id, to: higher.id, short: inShort(AN_ENERGY_ON_HARD, 2 * STAKE) }, onBlack: { moves: [black.id, turned.id], short: "Black: what it costs is yours", sign: { pic: "energy", n: "+1" } } };
+const SPINS_ON = { id: "spins_on", turned: turned.id, onHigher: { from: red.id, to: higher.id, line: inFull(AN_ENERGY_ON_HARD, 2 * STAKE), short: inShort(AN_ENERGY_ON_HARD, 2 * STAKE) }, onBlack: { moves: [black.id, turned.id], short: "Black: what it costs is yours", sign: { pic: "energy", n: "+1" } } };
 
 export const croupier: Fight = {
   kase: {

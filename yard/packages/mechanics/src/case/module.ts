@@ -140,10 +140,10 @@ const shortNow = (now: Json | undefined): string | null => {
  * health is a symbol, and what the rule itself says of its sign (`now.sign`).
  */
 function saysNow(es: EncSim, says: Says, now: Json | undefined): Says {
-  const { left, sign } = (now ?? {}) as { readonly left?: Left; readonly sign?: Partial<RuleSign> };
+  const { left, sign, line } = (now ?? {}) as { readonly left?: Left; readonly sign?: Partial<RuleSign>; readonly line?: string };
   const news = shortNow(now);
   const pint = roomOf(es).health === undefined ? {} : forSale(es) === null ? { off: true as const } : { n: `\u2212${forSale(es)!.price}` };
-  return { ...says, short: news ?? says.short, ...(news === null ? {} : { news: true as const }), ...(left === undefined || sign?.off === true ? {} : { count: left.says }), sign: { ...says.sign, ...(left === undefined ? {} : { n: left.n }), ...pint, ...sign } };
+  return { ...says, line: line ?? says.line, short: news ?? says.short, ...(news === null ? {} : { news: true as const }), ...(left === undefined || sign?.off === true ? {} : { count: left.says }), sign: { ...says.sign, ...(left === undefined ? {} : { n: left.n }), ...pint, ...sign } };
 }
 
 function caseView(es: EncSim): CaseView | null {

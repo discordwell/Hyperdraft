@@ -321,7 +321,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
       {props.coming !== undefined && t.state !== "done" ? (
         // A Rewrite somebody makes as this turn ends, or in grey the turn after: the dashed pencil, how many more the step
         // will take, and the card to give him for it.
-        <span className="enc-tile-mark enc-tile-coming" data-rewrite-coming={props.coming.n === null ? "" : typeof props.coming.n === "number" ? signed(props.coming.n) : props.coming.n} data-later={props.coming.later ? "true" : undefined} data-stop={props.coming.stop ?? undefined} aria-hidden="true">
+        <span className="enc-tile-mark enc-tile-coming" data-rewrite-coming={props.coming.n === null ? "" : typeof props.coming.n === "number" ? signed(props.coming.n) : props.coming.n} data-against={props.coming.against ? "true" : undefined} data-later={props.coming.later ? "true" : undefined} data-stop={props.coming.stop ?? undefined} aria-hidden="true">
           <Sym name="rewrite" size={16 * u} />
           {props.coming.n !== null && <span className="num">{typeof props.coming.n === "number" ? signed(props.coming.n) : props.coming.n}</span>}
           {props.coming.stop !== null && (

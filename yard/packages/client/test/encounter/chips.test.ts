@@ -318,7 +318,7 @@ describe("a Rewrite a wave brings as it comes in", () => {
       { family: "harm", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] },
     ]);
     expect(chips[1]!.tip.line).toContain("It will need 6 symbols instead of 5.");
-    expect([...comingRewrites({ enc: e }, [{ intent: e.scene.intent, by: null, later: false }], tell)]).toEqual([["before_the_next_stop", { n: 1, later: false, stop: null, says: null }]]);
+    expect([...comingRewrites({ enc: e }, [{ intent: e.scene.intent, by: null, later: false }], tell)]).toEqual([["before_the_next_stop", { n: 1, later: false, stop: null, against: true, says: null }]]);
     const markup = render(store);
     expect(tagsWith(markup, { "data-rewrite-coming": "+1" })).toHaveLength(1);
     // The tell's row's first two chips: the door, then the pencil and its "+1".
@@ -337,10 +337,10 @@ describe("a man who goes for the case", () => {
     if (o.screen.view !== "encounter") throw new Error("not an encounter");
     const e = o.screen; const him = e.enemies.find((x) => x.intent?.action === action)!;
     const chip = intentChips(him.intent!, { actor: him.statuses, you: e.statuses, meter: e.meter, steps: e.beats.flatMap((b) => b.steps) }).find((c) => c.sym === "rewrite")!;
-    return { n: chip.n, takes: chip.takes, line: chip.tip.line, tile: [...comingRewrites({ enc: e }, [{ intent: him.intent, by: him.name, later: him.justIn }], null).values()].map((x) => [x.n, x.later, x.stop]) };
+    return { n: chip.n, takes: chip.takes, line: chip.tip.line, tile: [...comingRewrites({ enc: e }, [{ intent: him.intent, by: him.name, later: him.justIn }], null).values()].map((x) => [x.n, x.later, x.stop]), family: chip.family, against: [...comingRewrites({ enc: e }, [{ intent: him.intent, by: him.name, later: him.justIn }], null).values()].map((x) => x.against) };
   }
-  it("says how many more the step will ask, on him and on the step", async () => {
-    expect(await goes("coffee_in_the_jungle_act3", "answers_for_tuesday")).toMatchObject({ n: "+2", tile: [[2, false, "lips"]] });
+  it("says how many more the step will ask, on him and on the step, in red on both: yellow is what somebody does for you", async () => {
+    expect(await goes("coffee_in_the_jungle_act3", "answers_for_tuesday")).toMatchObject({ n: "+2", tile: [[2, false, "lips"]], family: "harm", against: [true] });
   });
   // A player had thrown away both cards that would have stopped him before he saw which they were (2026-12-23).
   it("says a turn ahead what will come off the step, and what stops him, on him and on the step", async () => {
