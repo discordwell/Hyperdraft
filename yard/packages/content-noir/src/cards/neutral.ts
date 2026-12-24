@@ -140,12 +140,12 @@ export const neutralCards: readonly CardDef[] = [
     upgraded: face(0, [draw(ANY_NUMBER), drink(2)]),
   },
   {
-    id: cardId("burned_bridges"), name: "Burned Bridges", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["book"],
+    id: cardId("burned_bridges"), name: "Smash the Evidence", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["book"],
     base: face(1, [damage(20), { op: "spendLimit", delta: -1, lasts: "turn" }]),
     upgraded: face(1, [damage(24), { op: "spendLimit", delta: -1, lasts: "turn" }, delay({ op: "spendLimit", delta: 1, lasts: "turn" })]),
   },
   {
-    id: cardId("clear_your_head"), name: "Clear Your Head", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],
+    id: cardId("clear_your_head"), name: "Second Wind", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],
     base: face(1, [{ op: "exhaustFromHand", n: 2 }, gainEnergy(per(exhausted))], ["exhaust"]),
     upgraded: face(0, [{ op: "exhaustFromHand", n: 2 }, gainEnergy(per(exhausted))], ["exhaust"]),
   },
@@ -261,7 +261,7 @@ export const neutralCards: readonly CardDef[] = [
     upgraded: face(1, [draw(3), exhaustFromHand(1)], ["exhaust"]),
   },
   {
-    id: cardId("clipping"), name: "Clipping", rarity: "common", archetype: "neutral", type: "skill", symbols: ["lens", "book"],
+    id: cardId("clipping"), name: "Save It for Later", rarity: "common", archetype: "neutral", type: "skill", symbols: ["lens", "book"],
     base: face(0, [{ op: "topdeck", n: 1 }, block(5)]),
     upgraded: spentFace(0, [{ op: "topdeck", n: 1 }, block(5)], [block(8)]),
   },
@@ -318,7 +318,7 @@ export const neutralCards: readonly CardDef[] = [
   {
     // The upgrade's "Apply 1 Shaken to all enemies." is not the plan's: with the Shaken on a miss alone, lint 13 found no
     // reachable state that tells the faces apart (no Attack card misses between the Habit landing and the turn's end).
-    id: cardId("ricochet"), name: "Ricochet", rarity: "uncommon", archetype: "neutral", type: "habit", symbols: ["boot"],
+    id: cardId("ricochet"), name: "Even a Miss Hurts", rarity: "uncommon", archetype: "neutral", type: "habit", symbols: ["boot"],
     base: habitWith(1, ricochet(apply("bleeding", 3, allEnemies)), [block(6)]),
     upgraded: habitWith(1, ricochet(apply("bleeding", 3, allEnemies), apply("shaken", 1, allEnemies)), [block(6), apply("shaken", 1, allEnemies)]),
   },
@@ -334,7 +334,7 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     // T3: one of the seven spends that last past the turn, rare and Exhaust on both faces.
-    id: cardId("big_score"), name: "Big Score", rarity: "rare", archetype: "neutral", type: "skill", symbols: ["key", "wild"],
+    id: cardId("big_score"), name: "The Sky's the Limit", rarity: "rare", archetype: "neutral", type: "skill", symbols: ["key", "wild"],
     base: face(2, [{ op: "spendLimit", delta: 1, lasts: "encounter" }], ["exhaust"]),
     upgraded: face(2, [{ op: "spendLimit", delta: 1, lasts: "encounter" }, draw(2)], ["exhaust"]),
   },

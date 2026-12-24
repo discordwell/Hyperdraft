@@ -37,7 +37,7 @@ const theLongCon: Trigger = { on: "turnStart", when: null, effect: [apply("bleed
 // Con Artist at Spire's Sadistic Nature's size (the statuses design): taken on 0 of 61 offers at 2 for 3.
 const conArtist: Trigger = { on: "statusApplied", to: "enemy", when: null, effect: [damage(5, { target: subject })] };
 
-// The doubled pool's Grifter triggers. Word Gets Around is the deck's second power, the one road from Exposed to
+// The doubled pool's Grifter triggers. Words Cut Deep is the deck's second power, the one road from Exposed to
 // Bleeding (T1's one edge; nothing leads back). Form F5 lets the upgrade's own Exposed set it off.
 const wordGetsAround: Trigger = { on: "statusApplied", to: "enemy", status: "exposed", when: null, effect: [apply("bleeding", 4, subject)] };
 const dirtOnHim: Trigger = { on: "hunch", when: null, effect: [apply("exposed", 2, allEnemies)] };
@@ -140,7 +140,7 @@ export const grifterCards: readonly CardDef[] = [
     upgraded: face(1, [apply("bleeding", 3), apply("shaken", 1), { op: "comeBack", to: "hand" }]),
   },
   {
-    id: cardId("word_gets_around"), name: "Word Gets Around", rarity: "uncommon", archetype: "grifter", type: "habit", symbols: ["lips"],
+    id: cardId("word_gets_around"), name: "Words Cut Deep", rarity: "uncommon", archetype: "grifter", type: "habit", symbols: ["lips"],
     base: habit(1, wordGetsAround),
     upgraded: habitWith(1, [apply("exposed", 2, allEnemies)], [wordGetsAround]),
   },
@@ -178,7 +178,7 @@ export const grifterCards: readonly CardDef[] = [
     upgraded: face(1, [apply("shaken", 1, allEnemies), apply("exposed", 1, allEnemies), raise]),
   },
   {
-    id: cardId("long_memory"), name: "Long Memory", rarity: "rare", archetype: "grifter", type: "habit", symbols: ["lens", "lips"],
+    id: cardId("long_memory"), name: "They Won't Forget It", rarity: "rare", archetype: "grifter", type: "habit", symbols: ["lens", "lips"],
     base: habitWith(1, [], [], [longMemory]),
     upgraded: habitWith(1, [apply("exposed", 2, allEnemies), apply("shaken", 2, allEnemies)], [], [longMemory]),
   },

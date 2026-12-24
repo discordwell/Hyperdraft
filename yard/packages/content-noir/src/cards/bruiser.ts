@@ -193,7 +193,7 @@ export const bruiserCards: readonly CardDef[] = [
     upgraded: face(0, [damage(7, { times: 2 }), gainGrit(1), drink()]),
   },
   {
-    id: cardId("last_man_standing"), name: "Last Man Standing", rarity: "rare", archetype: "bruiser", type: "habit", symbols: ["boot", "key"],
+    id: cardId("last_man_standing"), name: "Guard Up, They Fall", rarity: "rare", archetype: "bruiser", type: "habit", symbols: ["boot", "key"],
     base: habit(2, lastManStanding),
     upgraded: habitWith(2, [block(10)], [lastManStanding]),
   },

@@ -28,7 +28,7 @@ const over = (n: number) => [deed(n === 1 ? "a loaf over the wall" : `${n} loave
 
 const guard: EnemyDef = {
   id: GUARD, name: "Gate Guard", acts: [2], role: "bruiser", hp: 24, triggers: [],
-  traits: [{ id: "takes_a_loaf", name: "Takes a loaf", says: "Each time he swings he takes a loaf out of your hand. Beat him, and you have it back." }],
+  traits: [{ id: "takes_a_loaf", name: "Steals your bread", says: "Each time he swings he takes a loaf out of your hand. Beat him, and you have it back." }],
   pattern: cycle([], [stoppedBy({ symbol: "lips" }, action("hand_it_over", "Hand It Over", [attack(10)], "club"))]),
 };
 

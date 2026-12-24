@@ -113,7 +113,7 @@ function promises(sentence: string): Expect[] | "none" | null {
   if (s === "No optional step to fill.") return [{ kind: "fillOptional", n: 0 }];
   if ((m = /^Drink( (\d+))?\.$/.exec(s))) return [{ kind: "drunk", n: m[2] === undefined ? 1 : Number(m[2]) }];
   if ((m = /^Your Drunk becomes (\d+)\.$/.exec(s))) return [{ kind: "drunkTo", n: Number(m[1]) }];
-  // Big Score (the doubled pool, 2026-12-19): a raise for the encounter changes this turn's limit as one for the turn does.
+  // The Sky's the Limit (the doubled pool, 2026-12-19): a raise for the encounter changes this turn's limit as one for the turn does.
   if ((m = /^Your spend limit is (\d+) (higher|lower) this (turn|encounter)\.$/.exec(s))) return [{ kind: "spendLimit", n: (m[2] === "higher" ? 1 : -1) * Number(m[1]) }];
   if ((m = /^Take (\d+) box(es)? off (?:the rival's meter|it)\.$/.exec(s))) return [{ kind: "meter", n: Number(m[1]) }];
   if ((m = /^Apply (.+?)( to all enemies)?\.$/.exec(s)) && !/equal to|for each/.test(s)) {

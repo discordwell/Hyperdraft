@@ -426,13 +426,13 @@ describe("Bruiser, the doubled pool", () => {
     expect([me(s).statuses.grit, me(s).drunk]).toEqual([3, 1]);
   });
 
-  it.each([false, true])("Last Man Standing (upgraded %s) costs 2: the Block you hold as your turn ends is dealt to every enemy", (u) => {
+  it.each([false, true])("Guard Up, They Fall (upgraded %s) costs 2: the Block you hold as your turn ends is dealt to every enemy", (u) => {
     let s = play(G, begin("bg_arena", [at("last_man_standing", u), "duck"]), 1);
     expect([where(s, 1), me(s).energy, me(s).block]).toEqual(["habits", 1, u ? 10 : 0]);
     s = end(G, play(G, s, 2));
     expect([hp(s, 1), hp(s, 2)]).toEqual([200 - (u ? 15 : 5), 200 - (u ? 15 : 5)]);
   });
-  it("Last Man Standing: the Block it deals still stands for the enemy turn", () => {
+  it("Guard Up, They Fall: the Block it deals still stands for the enemy turn", () => {
     const s = end(G, play(G, play(G, begin("bg_biters", ["last_man_standing", "duck"]), 1), 2));
     // 5 Block takes both Biters' 3 and 3 but 1; the Scene's 1 is not an attack.
     expect([hp(s, 1), hp(s, 2), s.run.hp]).toEqual([45, 45, 70 - 1 - 1]);
@@ -474,20 +474,20 @@ describe("Grifter, the doubled pool", () => {
     expect([handUids(after).length, status(after, 1, "shaken")]).toEqual([4 + n, (kinds === 3 ? 1 : 0) + (u ? 1 : 0)]);
   });
 
-  it("Word Gets Around: each Exposed you apply to an enemy is 4 Bleeding on it; Shaken is not", () => {
+  it("Words Cut Deep: each Exposed you apply to an enemy is 4 Bleeding on it; Shaken is not", () => {
     let s = play(G, begin("bg_arena", ["word_gets_around", "bad_alibi", "sweet_talk"]), 1);
     s = play(G, s, 2, 1);
     expect([status(s, 1, "exposed"), status(s, 1, "bleeding"), status(s, 2, "bleeding")]).toEqual([2, 4, 0]);
     s = play(G, s, 3, 2);
     expect([status(s, 2, "shaken"), status(s, 2, "bleeding")]).toEqual([2, 0]);
   });
-  it("Word Gets Around upgraded: its own 2 Exposed on every enemy, the Habit already in play, gives each 4 Bleeding (rule 5)", () => {
+  it("Words Cut Deep upgraded: its own 2 Exposed on every enemy, the Habit already in play, gives each 4 Bleeding (rule 5)", () => {
     const base = play(G, begin("bg_arena", ["word_gets_around"]), 1);
     const up = play(G, begin("bg_arena", [at("word_gets_around", true)]), 1);
     expect([where(base, 1), me(base).energy, status(base, 1, "exposed"), status(base, 1, "bleeding")]).toEqual(["habits", 2, 0, 0]);
     expect([status(up, 1, "exposed"), status(up, 1, "bleeding"), status(up, 2, "exposed"), status(up, 2, "bleeding")]).toEqual([2, 4, 2, 4]);
   });
-  it("Word Gets Around with Con Artist: one Exposed is two applications, 5 damage each", () => {
+  it("Words Cut Deep with Con Artist: one Exposed is two applications, 5 damage each", () => {
     let s = play(G, play(G, begin("bg_arena", ["word_gets_around", "con_artist", "bad_alibi"]), 1), 2);
     s = play(G, s, 3, 1);
     expect([hp(s, 1), status(s, 1, "bleeding")]).toEqual([190, 4]);
@@ -550,7 +550,7 @@ describe("Grifter, the doubled pool", () => {
     expect(accepted(G, begin("bg_arena", ["boot_a", "key_a", "wild_a"]), spendAction([1, 2, 3].map(cardUid)))).toBe(false);
   });
 
-  it("Long Memory: Exposed and Shaken on enemies do not drop; Bleeding still does", () => {
+  it("They Won't Forget It: Exposed and Shaken on enemies do not drop; Bleeding still does", () => {
     const held = (memory: boolean) => {
       let s = begin("bg_arena", memory ? ["long_memory", at("rumor_mill", true)] : ["book_a", at("rumor_mill", true)]);
       s = play(G, play(G, s, 1, null), 2, 1);
@@ -559,7 +559,7 @@ describe("Grifter, the doubled pool", () => {
     expect([status(held(true), 1, "exposed"), status(held(true), 1, "shaken"), status(held(true), 1, "bleeding")]).toEqual([1, 1, 2]);
     expect([status(held(false), 1, "exposed"), status(held(false), 1, "shaken"), status(held(false), 1, "bleeding")]).toEqual([0, 0, 2]);
   });
-  it("Long Memory upgraded applies 2 Exposed and 2 Shaken to every enemy as it lands", () => {
+  it("They Won't Forget It upgraded applies 2 Exposed and 2 Shaken to every enemy as it lands", () => {
     const base = play(G, begin("bg_arena", ["long_memory"]), 1);
     const up = play(G, begin("bg_arena", [at("long_memory", true)]), 1);
     expect([where(base, 1), status(base, 1, "exposed"), status(base, 1, "shaken")]).toEqual(["habits", 0, 0]);

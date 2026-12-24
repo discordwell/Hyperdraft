@@ -405,18 +405,18 @@ describe('"carbon", in no string a player reads', () => {
 // chalk sign or the Hill's choosing, which are the story's own lines. Regression (Her Mark stage 1's look, finding 7):
 // the interface still used it for other things: "Uncommon (the marks)" on every card page of the wiki, "a red pencil
 // mark" on an elite's lead, "Its marks show before you act", "marked to miss" on a card's tooltip.
-describe("the interface's own words say \"mark\" only in two names and Ida's note", () => {
+describe("the interface's own words say \"mark\" only in one name and Ida's note", () => {
   const YARD = fileURLToPath(new URL("../../../", import.meta.url));
   // A word, not part of a class name or a token ("enc-tile-mark", "--mark", "data-rarity-mark").
   const MARK = /(?<![\w-])mark(s|ed|ing)?(?![\w-])/i;
-  // The maintainer's ruling (2026-12-09, Her Mark stage 4, wave a): the card Marked Bill and the relic Marked Deck keep
-  // their names, since a marked bill and a marked deck are idioms (a bill or a deck marked for a cheat), not the story's
-  // mark. This test reads no card or relic name yet; a later widening to names keeps these two.
+  // The maintainer's ruling (2026-12-09, Her Mark stage 4, wave a): the card Marked Bill keeps its name, since a
+  // marked bill is an idiom (a bill marked for a cheat), not the story's mark. This test reads no card or relic name yet; a
+  // later widening to names keeps this one.
   // The words table (2026-12-09, BUILD-WORDS W11): the 1921 note's foot, «Ida Pruitt, her mark» around her X, is the
   // mark the title names, set on its painting (intro panel 4), not the interface's word.
   // The owner, 2026-12-20: the title is "Harrow, 1931" (it was "Her Mark"), so the old title is kept no more: on screen
   // it would be a stale name.
-  const KEPT = /\b(Marked Bill|Marked Deck)\b|Ida Pruitt, her mark/g;
+  const KEPT = /\b(Marked Bill)\b|Ida Pruitt, her mark/g;
   const said = (text: string): boolean => MARK.test(text.replace(KEPT, ""));
   /** A template's text without its code: of each `${...}` only the strings in it are kept, those of a template inside it too. */
   const spoken = (text: string): string => {
@@ -456,7 +456,7 @@ describe("the interface's own words say \"mark\" only in two names and Ida's not
 
   it("finds the uses the look found and the old title, and passes a class name, the two idioms' names and Ida's note", () => {
     expect(["Uncommon (the marks)", "and a red pencil mark if its case holds an elite", "Its marks show before you act", "This turn's draw marked it to miss.", "Her Mark", "Her Mark is a roguelike deckbuilder"].filter(said)).toHaveLength(6);
-    expect(["Harrow, 1931", "enc-tile-mark enc-tile-coming", "data-rarity-mark", "Marked Bill", "Marked Deck", "Ida Pruitt, her mark"].filter(said)).toEqual([]);
+    expect(["Harrow, 1931", "enc-tile-mark enc-tile-coming", "data-rarity-mark", "Marked Bill", "Ida Pruitt, her mark"].filter(said)).toEqual([]);
     expect(["her mark", "Tuesday's mark on the door"].filter(said)).toHaveLength(2);
     expect(["a marked bill", "Marked Bill's mark"].filter(said)).toHaveLength(2);
   });

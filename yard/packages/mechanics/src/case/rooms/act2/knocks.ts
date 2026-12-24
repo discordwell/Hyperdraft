@@ -83,7 +83,7 @@ export const knocksRule: RoomRule = {
     },
     traits: (es, _s, foe) => {
       const { enemy } = dataOf(es);
-      return es.enc.enemies.some((e) => e.uid === foe && e.enemy === enemy) ? [{ id: "hard_head", name: "Hard head", says: "Put him down, and his head knocks for you: the knock that is open is done. The next man comes out to see who it is." }] : [];
+      return es.enc.enemies.some((e) => e.uid === foe && e.enemy === enemy) ? [{ id: "hard_head", name: "Knocks as he falls", says: "Put him down, and his head knocks for you: the knock that is open is done. The next man comes out to see who it is." }] : [];
     },
   },
 };

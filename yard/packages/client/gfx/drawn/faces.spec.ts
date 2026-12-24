@@ -7,7 +7,7 @@
 // sizes and the inspect panel's 1.6 times, and each name, text and "+" must sit
 // whole on its face, a Paired card's text clear of its PAIRED tab. Regression (the
 // doubled pool's review, 2026-12-20): the gallery drew no upgraded face, and at
-// 120 by 180 Hothead+ and Ricochet+ were cut, and Paired thirteen more. A hand is drawn as narrow as words still
+// 120 by 180 Hothead+ and Even a Miss Hurts+ were cut, and Paired thirteen more. A hand is drawn as narrow as words still
 // stand whole on its cards, and a fuller one without them (Card.tsx `wordsStand`).
 
 import { expect, test } from "@playwright/test";

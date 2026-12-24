@@ -125,12 +125,12 @@ describe("rare cards", () => {
   });
 
   // "Each turn, after you draw your hand, draw 1 card for each Paired card in it." (2026-12-06)
-  it("On the Payroll: a turn-2 hand with two Paired cards draws 2 more", () => {
+  it("Take a Few More: a turn-2 hand with two Paired cards draws 2 more", () => {
     const s = end(play(begin("v4_post", ["on_the_payroll", "f_none", "f_none", "f_none", "f_none"], { pad: ["f_key", "f_key", "f_boot", "f_lens", "f_lips", "f_none", "f_none", "f_none"] }), 1));
     expect(paired(s)).toEqual([6, 7]);
     expect(hand(s).length).toBe(7);
   });
-  it("On the Payroll: a hand with no pair draws nothing", () => {
+  it("Take a Few More: a hand with no pair draws nothing", () => {
     const s = end(play(begin("v4_post", ["on_the_payroll", "f_none", "f_none", "f_none", "f_none"], { pad: ["f_boot", "f_lens", "f_lips", "f_key", "f_book", "f_none", "f_none", "f_none"] }), 1));
     expect([paired(s), hand(s).length]).toEqual([[], 5]);
   });

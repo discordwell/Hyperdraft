@@ -39,7 +39,7 @@ export const bossRelics: readonly RelicDef[] = [
     passives: { triggers: [], statics: [{ mod: "energyPerTurn", delta: 1 }, { mod: "economy", field: "offDutyPerAct", delta: -1 }] },
   },
   {
-    id: relicId("violin_case"), name: "Violin Case", rarity: "boss",
+    id: relicId("violin_case"), name: "Shoot First, Ask Later", rarity: "boss",
     passives: { triggers: [], statics: [{ mod: "energyPerTurn", delta: 1 }, { mod: "spendLimitAlways", delta: -1 }] },
   },
   {
