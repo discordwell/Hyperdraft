@@ -128,8 +128,9 @@ export function TraysIn(props: { readonly trays: readonly Tray[]; readonly o: Ob
 }
 
 /**
- * A tray in its hatch, the whole of it the button that buys it: its two things side by side as they are, its tag over the
- * hatch's rim under them. The first press takes it up, its tag then its BUY; the next buys it. One he cannot pay for has lost its colours, its tag dashed; one bought is gone, and its hatch is dark.
+ * A tray in its hatch: its two things side by side as they are, its tag over the hatch's rim under them. A press takes it
+ * up, its tag then its BUY, and that alone buys it: no press on the things does (as asked, 2026-12-24). One he cannot pay
+ * for has lost its colours, its tag dashed; one bought is gone, and its hatch is dark.
  */
 function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonly w: number; readonly h: number; readonly onOver: (tray: string | null) => void; readonly taken: Taken }) {
   const { t, w, h } = props;
@@ -140,20 +141,19 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
   if (t.sold) return <SoldTray what={trayName(t)} size={size} />;
   const off = t.k === null;
   const button = (
-    <ActionButton actionKey={t.k} reason={notNow(t.sold, t.price, props.o.run.gold)} short={shortOf(t.price, props.o.run.gold)} tip={null} control={`tray-${t.id}`} style={{ position: "relative", ...size, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, display: "block", textAlign: "left", ...(over && !off ? { outline: "none" } : {}) }}>
+    <ActionButton goods actionKey={t.k} reason={notNow(t.sold, t.price, props.o.run.gold)} short={shortOf(t.price, props.o.run.gold)} tip={null} control={`tray-${t.id}`} label={`${trayName(t)}, for ${t.price}`} style={{ position: "relative", ...size, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, display: "block", textAlign: "left", ...(over && !off ? { outline: "none" } : {}) }}>
       <span style={{ position: "absolute", left: 0, top: 0, display: "flex", gap: GAP, borderRadius: "var(--radius-card)", ...(over && !off ? { outline: `3px solid ${PALETTE.pink}`, outlineOffset: 3 } : {}), ...(off ? SHORT : {}) }}>
         {t.things.map((x) => (
           <ThingOnTray key={thingName(x)} t={x} o={props.o} w={w} h={h} />
         ))}
       </span>
-      <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: TAG, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-        {up ? <Buy t={t} /> : <Tag t={t} gold={props.o.run.gold} />}
-      </span>
+      {!up && <span style={AT_FOOT}><Tag t={t} gold={props.o.run.gold} /></span>}
     </ActionButton>
   );
   return (
-    <span data-tray={t.id} data-no-sale="" {...(off ? { "data-short": "" } : props.taken.on(t.id))} onPointerEnter={() => (setOver(true), props.onOver(t.id))} onPointerLeave={() => (setOver(false), props.onOver(null))} style={{ display: "inline-flex", flex: "none" }}>
+    <span data-tray={t.id} data-no-sale="" {...(off ? { "data-short": "" } : props.taken.on(t.id))} onPointerEnter={() => (setOver(true), props.onOver(t.id))} onPointerLeave={() => (setOver(false), props.onOver(null))} style={{ position: "relative", display: "inline-flex", flex: "none" }}>
       {button}
+      {up && <span style={AT_FOOT}><Buy t={t} /></span>}
     </span>
   );
 }
@@ -161,12 +161,16 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
 /** A tray he cannot pay for: its colours gone and its light down, never seen through. */
 export const SHORT: CSSProperties = { filter: "grayscale(0.85) brightness(0.55)" };
 
-/** What the tag of a tray taken up becomes: the button that buys it. The whole tray is that button, so this is its look. */
+/** Where a tray's tag hangs, and its BUY stands. */
+const AT_FOOT: CSSProperties = { position: "absolute", left: 0, right: 0, bottom: 0, height: TAG, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 };
+
+/** What the tag of a tray taken up becomes: the button that buys it. As asked, 2026-12-24: it "says what it does ("BUY 90")". */
 function Buy(props: { readonly t: Tray }) {
+  const { t } = props;
   return (
-    <span data-buy="" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, height: TAG + 8, marginBottom: -4, padding: "0 16px", boxSizing: "border-box", ...MAIN_FACE, whiteSpace: "nowrap", fontSize: "var(--fs-md)", textTransform: "uppercase" }}>
-      BUY <Price n={props.t.price} full={props.t.full} />
-    </span>
+    <ActionButton pays actionKey={t.k} control={`buy-${t.id}`} tip={null} attrs={{ "data-buy": "" }} style={{ display: "inline-flex", alignItems: "center", gap: 8, height: TAG + 8, minHeight: 0, marginBottom: -4, padding: "0 16px", boxSizing: "border-box", ...MAIN_FACE, whiteSpace: "nowrap", fontSize: "var(--fs-md)", textTransform: "uppercase" }}>
+      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>BUY <Price n={t.price} full={t.full} /></span>
+    </ActionButton>
   );
 }
 
