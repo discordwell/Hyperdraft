@@ -418,8 +418,8 @@ function followsHand(play: (a: SoundAsk) => void): void {
     play(n === 0 ? { sound: "end.sets", gain: -5 } : { sound: "murmurs", rate: semis(-n), gain: Math.min(0, 1.5 * n - 7) });
   };
   document.addEventListener("pointerdown", (e) => {
-    const el = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-end]") : null;
-    if (el !== null) grip = el.dataset["end"]!, stood = topOf(grip) ?? 0;
+    const el = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-end], [data-front]") : null;
+    if (el !== null) grip = (el.dataset["end"] ?? el.dataset["front"])!, stood = topOf(grip) ?? 0;
   }, { capture: true });
   // The board is drawn anew with the rung the hand asks for, a frame later.
   document.addEventListener("pointermove", () => void (grip !== null && requestAnimationFrame(hears)), { capture: true, passive: true });
