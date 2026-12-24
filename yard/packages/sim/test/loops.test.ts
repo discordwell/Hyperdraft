@@ -48,6 +48,28 @@ describe("a turn without end", () => {
     expect(endless(free, "k13", "k13")).toBeNull();
     expect(endless(free, "k13", "k13", "k12")).toEqual(["k12", "k13", "k13"]);
   });
+
+  // Harrow's Jimmy, found by hand, 2026-12-23: the search had begun every turn with nothing spent before it.
+  it("is one that lives on two cards spent the turn before", () => {
+    const back = applyOverrides(probe1, { tuning: [], content: [{ path: ["cards", "k13", "base"], value: { cost: 0, keywords: [], effect: [{ op: "takeBack", free: true }] } }] });
+    expect(back.content.cards["k12" as CardId]).toMatchObject({ base: { cost: 1 } });
+    expect(endless(back, "k13", "b_look", "k12")).toEqual(["b_look", "k12", "k13"]);
+    expect(endless(back, "b_look", "k12")).toBeNull();
+  });
+
+  // Found by hand in Only Skating, 2026-12-23: the search had left out every round that costs health.
+  it("is told where each round costs health and the damage is enough for the first boss before the health is gone, and not where it is too little", () => {
+    const paid = (health: number): LoopFinder => new LoopFinder(applyOverrides(probe1, { tuning: [], content: [
+      ...["k13", "k12"].map((c) => ({ path: ["cards", c, "base", "cost"], value: 0 })),
+      { path: ["cards", "k12", "base", "effect"], value: [{ op: "damage", amount: 14, times: 1, target: { sel: "chosen" } }, { op: "damage", amount: health, times: 1, target: { sel: "player" } }] },
+    ] }));
+    const finder = paid(1);
+    expect([probe1.content.economy.maxHp, finder.bosses]).toEqual([60, [{ act: 1, hp: 98 }]]);
+    const got = finder.shrink(finder.endless(["k13", "k13", "k12"])!)!;
+    expect(finder.tell(got)).toMatchObject({ how: "bought", adds: ["1 health", `${59 * 14} damage`, "the boss of act 1 on Hard (98)"] });
+    // Two rounds and the third kills her: 42 of 98.
+    expect(paid(20).endless(["k13", "k13", "k12"])).toBeNull();
+  });
 });
 
 describe("the search", () => {

@@ -140,12 +140,13 @@ export function DealCard({ k, deed, now, beside, ...f }: FaceAt & Omit<Dealt, "u
   if (read !== null)
     return (
       <button type="button" className="deal-card" data-opens={k ?? undefined} aria-label={f.face.title} data-gone={k === null ? "" : undefined} style={{ display: "block", width: f.at.w * f.size, height: f.at.h * f.size }} onClick={() => read({ face: f.face, now, k, deed: k === null ? undefined : (deed ?? "Take it") })}>
-        <Face {...f} face={plainFace(f.face)} least={PHONE_LEAST} />
+        <Face {...f} face={plainFace(f.face, now === undefined)} least={PHONE_LEAST} />
       </button>
     );
   return (
     <ActionButton actionKey={k} className="deal-card" tip={(better || beside !== undefined) && !touch ? tip : undefined} style={{ display: "block", width: f.at.w * f.size, height: f.at.h * f.size }}>
       <Face {...f} />
+      {now !== undefined && beside?.uid === f.face.uid && <span className="deal-was" aria-hidden="true"><Face {...f} face={now} /></span>}
     </ActionButton>
   );
 }
@@ -228,7 +229,7 @@ function PaidRow(props: { readonly art: string; readonly n: number; readonly say
       <i data-pours={props.to} data-counted={props.counted === true ? "" : undefined} style={{ "--of": props.n } as CSSProperties}>
         {props.counted !== true ? <Art artKey={props.art} w={72} h={72} fit="contain" /> : Array.from({ length: props.n }, (_, i) => <b key={i} data-one=""><Art artKey={props.art} w={72} h={72} fit="contain" /></b>)}
       </i>
-      <span>+{props.says}</span>
+      <span>+{props.n}</span>
     </span>
   );
 }
@@ -287,7 +288,7 @@ function Things(props: PageProps & { readonly choice: Choice }) {
 
 export function Thing(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly k: ActionKey | null; readonly asks?: string | undefined; readonly picked?: boolean; readonly pick?: () => void; readonly under?: ReactNode; /** Its place in the row. */ readonly n?: number }) {
   const { relic, name, text } = props.relic;
-  const tip = useTip({ title: `Take ${name}`, line: "It works for the rest of the run." }, { page: `r:${relic}` });
+  const tip = useTip({ title: `Take ${name}`, line: props.asks ?? "It works for the rest of the run." }, { page: `r:${relic}` });
   const style = { "--n": props.n ?? 0 } as CSSProperties;
   const attrs = { "data-offer": `relic/${relic}`, ...(lanternFire[relic] === undefined ? {} : { "data-fire": lanternFire[relic] }) };
   const body = (
@@ -300,7 +301,6 @@ export function Thing(props: { readonly relic: { readonly relic: string; readonl
         <span className="rule" data-words="rules">
           <RulesText text={text} size={18} tips />
         </span>
-        {props.asks !== undefined && <span className="asks">{props.asks}</span>}
         {props.under}
       </span>
     </>

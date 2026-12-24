@@ -707,6 +707,11 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
     }
     grit(s, 0.3, 0.14, 9, 1200, 3800, [-20, -10]);
   }),
+  // The wind over the meadow, met by who comes up out of the ground: it is there with the grass, bends it, and goes by.
+  "climb.wind": fx(2100, -18, (s) => {
+    for (const [f, to, peak] of [[260, 420, 1], [720, 1050, 0.45]] as const) s.chain(s.noise(0, 2.1), s.filter("bandpass", f, 0.8, { to, at: 0, until: 0.7 }), s.swell(0, 0.62, 0.3, 1.1, peak));
+    s.chain(s.noise(0.3, 1.5), s.filter("bandpass", 3100, 0.7), s.swell(0.3, 0.45, 0.1, 0.9, 0.1));
+  }, 1),
   // ---- Going on
   // A boot on turf and stone: its heel, then its sole, and a little grit under it.
   "walk.step": fx(150, -7, (s) => {

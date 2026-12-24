@@ -247,11 +247,21 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
   );
 }
 
-/** The drawer open now: the settings and the credits, the shell's or a page of the game's own, or a game's by its name. */
-function DrawerLayer(props: { readonly box: DesignBox; readonly name: string }) {
+/**
+ * The drawer open now: the settings and the credits, the shell's or a page of the game's own, or a game's by its name. When the last one shuts, the focus goes back to
+ * what opened the first, and opens no tooltip there (ask G2-tip-escape). Regression (2026-12-23): SETTINGS opens CREDITS
+ * over a page still inert, which takes no focus between the two, and Escape out of CREDITS left the focus on nothing.
+ */
+export function DrawerLayer(props: { readonly box: DesignBox; readonly name: string }) {
   const store = useStore();
   const snap = useSnap();
   const send = useMemo(() => sendOf(store), [store]);
+  const opener = useRef<HTMLElement | null>(null);
+  // Before the drawer takes the focus (its own effect); given back once the page is live again.
+  useLayoutEffect(() => {
+    opener.current = document.activeElement as HTMLElement | null;
+  }, []);
+  useEffect(() => () => focusQuietly(opener.current), []);
   const { views } = store.game;
   const [Own, Shells] = props.name === SETTINGS_DRAWER ? [views.settings, Settings] : props.name === CREDITS_DRAWER ? [views.credits, Credits] : [];
   if (Own !== undefined) return <Own box={props.box} model={snap.model} send={send} />;
@@ -259,7 +269,7 @@ function DrawerLayer(props: { readonly box: DesignBox; readonly name: string }) 
   const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
   return (
-    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name}>
+    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name} wide={store.game.views.wide?.includes(props.name) === true}>
       <V box={props.box} model={snap.model} send={send} />
     </Drawer>
   );
@@ -392,6 +402,32 @@ const TWICE_MS = 500;
  */
 export const pressedTwice = (took: PressAt | null, next: PressAt): boolean => took !== null && next.at - took.at < TWICE_MS && Math.hypot(next.x - took.x, next.y - took.y) <= CAME;
 
+/**
+ * The presses a later one is told by: the last that may have taken a step (`took`), and the last since that did nothing but
+ * hurry its replay on (`hurried`). While a replay plays the second of two that took its step hurries nothing; once it is
+ * over the second of two that hurried it takes no step. Any other press counts, however soon it comes.
+ *
+ * Regression (the shell's own check of a card game, 2026-12-23): against that second press END TURN took none at all for
+ * 0.4 s after the foes' turn, and a first one, made as soon as the turn was the player's, was lost.
+ */
+export class Presses {
+  private took: PressAt | null = null;
+  private hurried: PressAt | null = null;
+  hurries(press: PressAt): void {
+    this.hurried = press;
+  }
+  /** Whether this press is the first since the step: nothing hurried its replay, and it is not the step's own made again. */
+  first(press: PressAt): boolean {
+    return this.hurried === null && !pressedTwice(this.took, press);
+  }
+  /** Whether this press is only the last one made again; `playing`: a replay the player did not start plays. */
+  again(press: PressAt, playing: boolean): boolean {
+    if (pressedTwice(playing ? this.took : this.hurried, press)) return true;
+    if (!playing) [this.took, this.hurried] = [press, null];
+    return false;
+  }
+}
+
 /** How far a press moves, in the window's pixels, before its click is a drag's. */
 const STEADY = 4;
 
@@ -411,13 +447,14 @@ export function mouseGoesOn(thing: string, step: string | null, came: boolean): 
 
 /**
  * A press just after a replay the player did not start: the still moment (`INERT_MS`) is for those that hurried it on, made
- * where he last pressed. One on a thing he `came` to goes on to it, as while the replay played.
+ * where he last pressed. One on a thing he `came` to goes on to it, as while the replay played, and so does the `first` since
+ * the step (`Presses`); to the control of the step that played too: the turn it ends has begun.
  *
  * Regression (a stranger's run, 2026-12-23): the map stood there after a win, and the first press on the next stop did
  * nothing, three times over.
  */
-export function pressInStill(store: Pick<Store<GameShape>, "isInert" | "goOn" | "lastStep">, thing: string | null, came: boolean): void {
-  if (thing !== null && store.isInert() && mouseGoesOn(thing, store.lastStep()?.key ?? null, came)) store.goOn();
+export function pressInStill(store: Pick<Store<GameShape>, "isInert" | "goOn">, thing: string | null, came: boolean, first: boolean): void {
+  if (thing !== null && store.isInert() && mouseGoesOn(thing, null, came || first)) store.goOn();
 }
 
 /** The thing `replayThing` names, where it stands on the page now; null when it is gone, or under a layer that takes the press. */
@@ -466,6 +503,7 @@ export function App() {
   const bleeds = store.game.stage.bleeds === true;
   const { w: windowW } = useViewport();
   const f = useMemo(() => (fits === null || !bleeds ? fits : withBleed(fits, windowW)), [fits, bleeds, windowW]);
+  store.box = f;
   // Keys go nowhere while the window asks: the page under the ask is out of sight.
   const asking = useRef(false);
   asking.current = ask !== null;
@@ -476,8 +514,7 @@ export function App() {
    * the control or card it landed on (`replayThing`), and `step` the step whose replay plays.
    */
   const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number; readonly thing: string | null; readonly step: string | null } | null>(null);
-  /** The last press made while no replay played: the one that took the step a replay plays. */
-  const took = useRef<PressAt | null>(null);
+  const [presses] = useState(() => new Presses());
   /** Where the last press was, in the window. */
   const lastPress = useRef<{ readonly x: number; readonly y: number } | null>(null);
   /** A mouse's press that ended a replay the player did not start and went on to `thing`, until it moves or its click comes. */
@@ -694,22 +731,24 @@ export function App() {
         }
         const step = store.lastStep()?.key ?? null, came = from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > CAME;
         const press: PressAt = { x: e.clientX, y: e.clientY, at: e.timeStamp };
+        /** Nothing hears it, nor the click it ends in. */
+        const ends = (): void => {
+          e.preventDefault();
+          e.stopPropagation();
+          swallowClick.current = true;
+        };
         if (!store.interceptsInput()) {
-          took.current = press;
-          if (e.button === 0) pressInStill(store, replayThing(e.target), came);
-          return;
+          if (e.button !== 0) return;
+          const first = presses.first(press);
+          if (presses.again(press, false)) return ends();
+          return pressInStill(store, replayThing(e.target), came, first);
         }
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
         // Nor are the game's wiki, the Rules control that opens it (one press away at any moment), the first fight's guide
         // and the lesson: reading them during the foe's turn skips nothing.
         if (e.target instanceof Element && e.target.closest("[data-region=wiki], [data-region=guide], [data-region=boards], [data-control=rules]") !== null) return;
-        if (e.button === 0 && pressedTwice(took.current, press)) {
-          e.preventDefault();
-          e.stopPropagation();
-          swallowClick.current = true;
-          return;
-        }
+        if (e.button === 0 && presses.again(press, true)) return ends();
         // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
         if (kindOfPointer(e.pointerType) !== "touch") {
           const thing = e.button === 0 ? replayThing(e.target) : null;
@@ -732,6 +771,7 @@ export function App() {
           // Regression (shell-things verify r1): the right click that held the trophy's explanation also skipped the turn.
           if (e.button !== 0) return;
           swallowClick.current = true;
+          presses.hurries(press);
           store.skip();
           return;
         }
@@ -769,6 +809,7 @@ export function App() {
         // Regression (three games' touch players, 2026-12-19 and 20): a tap on a control during a replay the player did
         // not start only skipped it, so LEAVE after a buy, the map's next stop and UNDO after a play each took a second
         // tap. A tap on a thing ends the replay and goes on to it; a tap on nothing skips as a mouse's press does.
+        if (p.thing === null || p.thing === `key:${p.step}`) presses.hurries({ x: p.x, y: p.y, at: e.timeStamp });
         if (p.thing === null) return store.skip();
         store.skipToEnd();
         replayTap.current = { thing: p.thing, step: p.step };

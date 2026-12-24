@@ -110,7 +110,7 @@ const MOVED: Readonly<Record<string, Ask>> = {
 /** The lever pulled by its key: heard as a press on a notch is. The page takes a thing said to be lifted for one held until the pointer lets go, and nothing is held here. */
 export const pullsByKey = (): void => sayTouch("back", { kind: "control", id: LEVER_HEARD.keyed });
 
-/** The lever takes nothing: a notch that can't be paid, or a pull before its arm is home. */
+/** The lever takes nothing: a notch that can't be paid, or a key in the still moment after the foes' turn. */
 export const takesNone = (): void => sayTouch("refused", { kind: "control", id: LEVER_HEARD.tooth });
 
 /**

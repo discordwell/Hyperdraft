@@ -16,6 +16,7 @@ import { MOULT } from "../mechanics/kinds.ts";
 import { TUNING } from "../mechanics/moult.ts";
 import { LOOK } from "./look.ts";
 import { draw, glyphs, manifest } from "./pictures.ts";
+import { moveSigns, signOfMove, symbols, withSigns } from "./signs.ts";
 import { PLACES } from "./leaves.ts";
 import { LAST, foeParts, leafPart, runParts } from "./run.ts";
 
@@ -38,8 +39,8 @@ const differ: PackWikiData["differ"] = {
   ],
 };
 
-/** A foe's own deeds are drawn by their names, as the fight draws them (client/glyphs.tsx `wordGlyph`). */
-const mechChips: MechChips = (op) => (op.id === MOULT ? [{ glyph: op.ev, n: typeof op.n === "number" && op.n > 0 ? String(op.n) : "", family: "board" }] : []);
+/** A foe's own deeds are drawn by their names, as the fight draws them (client/table.tsx `deedGlyph`). */
+const mechChips: MechChips = (op) => (op.id === MOULT ? [{ glyph: signOfMove(op.ev, MOULT), n: typeof op.n === "number" && op.n > 0 ? String(op.n) : "", family: "board" }] : []);
 
 export const wikiData: PackWikiData = {
   differ,
@@ -48,16 +49,9 @@ export const wikiData: PackWikiData = {
   terms: jarCards.map((c) => ({ id: `jar-${String(c.id).slice(4)}`, name: c.name, kind: "term", short: cardTextAt({ game, combat: null }, c, 0), rules: [] })),
   // Who waits in an act you have not come to is folded away.
   foldsFrom: 2,
-  partGlyphs: { hit: "hit", block: "guard", arrives: "arrive", flees: "flee", heal: "health", junk: "junk", hesitate: "still" },
+  partGlyphs: { hit: "hit", block: "guard", arrives: "arrive", flees: "flee", heal: "health", junk: "junk", hesitate: "still", grows: "hit" },
   mechChips,
-  glyphs: {
-    ...glyphs,
-    hit: { ...glyphs["hit"]!, title: "Hit", line: "It hits you for the number beside it. Your Shell stops it first." },
-    guard: { ...glyphs["guard"]!, title: "Shell", line: "It gains the number beside it in Shell." },
-    arrive: { ...glyphs["arrive"]!, title: "Arrives", line: "More of them come in." },
-    health: { ...glyphs["health"]!, title: "Mends", line: "It heals the number beside it." },
-    still: { ...glyphs["still"]!, title: "Does nothing", line: "Nothing this turn." },
-  },
+  glyphs,
   credits: CREDITS,
   look: LOOK,
   own: { enemyParts: leafPart },
@@ -78,7 +72,8 @@ const told: typeof game = {
     ...game.content,
     enemies: Object.fromEntries(Object.entries(game.content.enemies).filter(([id]) => !LAST.is(id))),
     // A fight that opens in two ways (content/foes/kit.ts `or`) opens here as its slots say, which is what the site reads; the other is told on each foe's page (run.ts `opensPart`).
-    cases: Object.fromEntries(Object.entries(game.content.cases).filter(([id]) => id !== LAST.fight).map(([id, { mech: _or, ...c }]) => [id, c])),
+    // Who comes in later is told with the place (run.ts `laterIn`): the site takes them to come as soon as a room is empty, and at any stop.
+    cases: Object.fromEntries(Object.entries(game.content.cases).filter(([id]) => id !== LAST.fight).map(([id, { mech: _or, hardWaves: _more, ...c }]) => [id, c])),
     people: Object.fromEntries(Object.entries(game.content.people).filter(([id]) => id !== "loy")),
     flags: {},
     // Her jars have their words in the glossary; nobody owes her anything, and there is no page of people.
@@ -89,13 +84,13 @@ const named = await loadTerms(manifest);
 /** The moult's own page has its leaf at its head. */
 const terms = named === null ? undefined : { ...named, terms: named.terms.map((t) => (t.id === "moult" ? { ...t, page: [...PLACES.moult, ...t.page] } : t)) };
 // Read only where the site is built: the marks are fought for.
-const site: PackWikiData = { ...wikiData, comesBack: {}, own: { get runParts() { return runParts(); }, enemyParts: foeParts } };
+const site: PackWikiData = { ...wikiData, get glyphs() { return moveSigns(); }, get terms() { return [...symbols(), ...wikiData.terms!]; }, comesBack: {}, own: { get runParts() { return runParts(); }, enemyParts: foeParts } };
 const whole = packWiki({ title: manifest.title, ...(manifest.hook === undefined ? {} : { hook: manifest.hook }), game: told }, site, terms);
 /** The whole of it, as its site is built (packages/wiki/bin/which-game.ts): with the pictures, a fight's that of the first who stands in it. */
 export const wikiGame: WikiGame = {
   ...whole,
   source: () => {
-    const s = whole.source();
+    const s = withSigns(whole.source());
     return { ...s, art: { ...s.art, place: (id) => `char/${String(caseSlots(game.content.cases[id as keyof typeof game.content.cases]!)[0]!.enemy)}/idle` } };
   },
   draw,

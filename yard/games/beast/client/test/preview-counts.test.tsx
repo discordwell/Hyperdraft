@@ -57,7 +57,7 @@ function countsOf(pv: PlayPreview): Readonly<Record<string, number | null>> {
   const out: Record<string, number | null> = { [VALUE.bars]: pv.bars, [VALUE.push]: pv.push, [VALUE.short]: pv.door.short, [VALUE.hype]: pv.hype, [VALUE.noise]: pv.noise, [VALUE.chalk]: pv.chalk, [valueField.block(HERO)]: pv.block };
   for (const [uid, x] of Object.entries(pv.things)) {
     const fig = thingFigure(Number(uid));
-    Object.assign(out, { [VALUE.fright(fig)]: x.fright, [VALUE.panic(fig)]: x.panic, [VALUE.thingPush(fig)]: x.push });
+    Object.assign(out, { [VALUE.fright(fig)]: x.fright, [VALUE.thingPush(fig)]: x.push });
   }
   return out;
 }

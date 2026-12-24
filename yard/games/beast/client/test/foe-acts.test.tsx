@@ -30,7 +30,7 @@ import { ROOM_OPENS, UNFOLDS } from "../room-door.ts";
 import { castKind, makeCast } from "../skin/cast.ts";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
-import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, READY, STANCES, foeActOf, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
+import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, READY, STANCES, foeActOf, heldAt, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import { sceneOf } from "../table.tsx";
 
@@ -127,6 +127,15 @@ describe("how a thing stands while its rule holds it so", () => {
     expect([v, playIn(v, 1), playIn(playIn(v, 1), 0, 1)].map((g) => stance(g)[0])).toEqual([null, null, "hides"]);
     expect(stance(foeFight(["hands", "monitor"], ["duck"]))).toEqual(["holds", null]);
     expect(stance(foeFight(["monitor", "hands"], ["duck"]))).toEqual([null, null]);
+    // The arm on the floor is as long as the next one is far off, and lets go while a card is held that sends the Hands in (2026-12-23).
+    const n = foeFight(["hands", "monitor", "monitor"], ["surprise", "duck"]);
+    const far = heldAt(drawn(n)[0]!.art)!, on = drawn(n), away = (on[1]!.feet.x - on[0]!.feet.x) / (on[0]!.height * 0.92);
+    expect(far).toBeGreaterThan(0.4);
+    expect(far).toBeLessThan(away);
+    expect(on.slice(1).map((x) => heldAt(x.art))).toEqual([null, null]);
+    const scared = foeFight([{ key: "hands", fright: 7 }, "monitor"], ["surprise", "duck"]);
+    const over = (k: number) => stance(scared, { ...modelOf(scared), play: `play:${scared.hand[0]}:e${scared.things[k]}` as NonNullable<Shape["model"]["play"]> })[0];
+    expect([over(0), over(1)]).toEqual([null, "holds"]);
     expect(stance(foeFight([{ key: "bear", in: true }, { key: "monitor", in: true }], ["duck"], { bars: 40 }))).toEqual(["hugs", null]);
     expect(stance(foeFight([{ key: "bear", in: true }, "monitor"], ["duck"]))).toEqual([null, null]);
     // The Clerk's stapler goes while there is a card left to cut for.
