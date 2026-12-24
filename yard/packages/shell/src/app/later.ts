@@ -92,12 +92,14 @@ export async function behind(parts: readonly Later<unknown>[], still: () => Prom
 }
 
 /**
- * All that comes behind the title: the stage once its turn has come (`clear`: the pages before it have what they are drawn
- * with, or he waits for it), and the other parts once the page he is on has all of its own. Resolves when a file of a later
- * minute may be asked for.
+ * All that comes behind the title, once its turn has come (`clear`: the pages before it have what they are drawn with, or he
+ * waits for it): the stage, and then the other parts, each once the page he is on has all of its own. Resolves when a file
+ * of a later minute may be asked for. Regression (measured on the owner's line, 2026-12-24): in a game with no stage the
+ * wiki did not wait for its turn, and its three files, 100 KB, came before the story's second picture.
  */
 export async function behindTitle(stage: Later<unknown> | null, others: readonly Later<unknown>[], clear: Promise<void>, still: () => Promise<void> = quiet): Promise<void> {
-  if (stage !== null) await behind([stage], () => clear);
+  await clear;
+  if (stage !== null) await stage.want();
   await behind(others, () => still().then(() => ahead.between()));
   await still();
 }

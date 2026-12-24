@@ -551,6 +551,9 @@ export function startScript(root: HTMLElement): void {
     const map = files.querySelector('script[type="importmap"]');
     if (map !== null) document.head.append(map);
     document.head.append(files);
+    // The letters of the pages after the title. Regression (measured on the owner's line, 2026-12-24): the script asked for the
+    // last face of a game as it stood there, 16 KB, and waited 1.1 s for it before its first page.
+    document.fonts.forEach((face) => face.status === "unloaded" && void face.load().catch(() => {}));
     if ((globalThis as Leaves).yardBuild !== undefined) return;
     const build = ((globalThis as Leaves).yardBuild = fetch(new URL(BUILD_FILE, document.baseURI), { cache: "no-store" }));
     // Without it the page does not know its build, and says so where it reads it.

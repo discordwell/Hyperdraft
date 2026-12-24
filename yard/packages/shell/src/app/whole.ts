@@ -5,11 +5,11 @@
 // seconds, an opening is left out, and a page comes with each picture's small copy in its place, never with an empty box."
 //
 // What a page needs is read off the page itself, so no game has to say it: the pictures one can see on it, the files asked
-// for beside its markup (art/coming.ts), the part of the script it says is loading, and on a slow line its stage until that
-// has drawn. A game names only what none of these shows (`GameClient.needs`).
+// for beside its markup (art/coming.ts), the part of the script it says is loading, and on a slow line what its sheets lay
+// in it and its stage until that has drawn. A game names only what none of these shows (`GameClient.needs`).
 
 import { LANES } from "../art/ahead.ts";
-import { hasCome, toCome } from "../art/coming.ts";
+import { hasCome, laidInPage, toCome } from "../art/coming.ts";
 import { preloadArt } from "../art/resolve.ts";
 import type { Needs } from "../game.ts";
 import { PICTURES_MS, takes } from "./early.ts";
@@ -24,6 +24,8 @@ const UNTOLD_KB = 200;
 const PICTURE_KB = 100;
 /** How many looks in a row find nothing missing: a picture that lands may have the page ask for one more. */
 const CALM = 2;
+/** How often what the page's sheets lay in it is read, ms: a part of the script that comes meanwhile brings more of it. */
+const READS_MS = 500;
 
 /** What a page that is drawn still lacks: the files it shows that are on their way, by name, and whether this machine is still making something for it. */
 export type Lacks = { readonly files: readonly string[]; readonly made: boolean };
@@ -56,6 +58,9 @@ export const LOOKS: Looks = {
 /** The name of a file has an ending; what a game says it is making has none ("the stage", "act/push"). */
 const isFile = (name: string): boolean => /\.\w{2,5}(?:[?#]|$)/.test(name);
 
+/** Asks for the pictures the page's sheets lay in it, each once for the page's life. From here on they are waited for as any picture the page asks for. */
+const askLaid = (): void => void preloadArt(laidInPage().filter((url) => !hasCome(url)));
+
 /** Reads what the page lacks. Its stage is asked once whether it has drawn what it stands there with. */
 export function lacking(store: Staged, slow: boolean): () => Lacks {
   const drawn = new Map<object, boolean>();
@@ -70,7 +75,12 @@ export function lacking(store: Staged, slow: boolean): () => Lacks {
     }
     return drawn.get(api) !== true;
   };
+  let read = -Infinity;
   return () => {
+    if (slow && performance.now() - read >= READS_MS) {
+      askLaid();
+      read = performance.now();
+    }
     const names = toCome(), files = names.filter(isFile);
     const loading = typeof document !== "undefined" && document.querySelector("[data-loading-page]") !== null;
     return { files: loading ? [...files, "the script"] : files, made: slow && (stage() || files.length < names.length) };

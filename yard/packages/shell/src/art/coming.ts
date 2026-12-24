@@ -200,12 +200,47 @@ export function awaited(): readonly string[] {
   return [...asked.keys(), ...images.map((i) => i.src)];
 }
 
-/** Whether an image lies on the page, has a size there and is under nothing he reads first. By the page and not by the window: as one page gives way to the next it may be moved out of the window whole (app/turn.ts). */
-function inSight(img: Element, page: DOMRect | undefined): boolean {
-  if (img.closest("[inert]") !== null) return false;
+/** The page's own box, or null before there is one. */
+const pageBox = (): Element | null => document.querySelector('[data-region="app"]');
+
+/** Whether something lies on the page, has a size there and is under nothing he reads first. By the page and not by the window: as one page gives way to the next it may be moved out of the window whole (app/turn.ts). */
+function inSight(e: Element, page: DOMRect | undefined): boolean {
+  if (e.closest("[inert]") !== null) return false;
   if (page === undefined || page.width === 0 || page.height === 0) return true;
-  const r = img.getBoundingClientRect();
+  const r = e.getBoundingClientRect();
   return r.width > 0 && r.height > 0 && r.right > page.left && r.left < page.right && r.bottom > page.top && r.top < page.bottom;
+}
+
+/**
+ * Whether a picture lies in something wholly clear that nothing brings in: a game draws it there for later, and it is not
+ * waited for. (What comes in with a move has one, held at its first instant. The image itself may be clear while it comes.)
+ */
+function forLater(img: Element): boolean {
+  for (let e = img.parentElement; e !== null; e = e.parentElement) if (getComputedStyle(e).opacity === "0" && (e.getAnimations?.() ?? []).length === 0) return true;
+  return false;
+}
+
+/** The addresses in a style's value. A drawing in its address has come with it, and `url(#id)` is a part of the page. */
+const addressesIn = (value: string | undefined): readonly string[] => (value?.includes("url(") === true ? [...value.matchAll(/url\("([^"]+)"\)/g)].flatMap(([, url]) => (/^(?:data:|blob:|#)/.test(url!) || url!.includes("#") ? [] : [url!])) : []);
+
+/**
+ * The pictures the page's sheets lay in it, a ground, a frame or a mask, which no image of its markup tells of. It reads
+ * every element of the page, some milliseconds: for a page that is waited for, now and then, and not at every look.
+ */
+export function laidInPage(): readonly string[] {
+  const page = typeof document === "undefined" ? null : pageBox();
+  if (page === null || page === undefined) return [];
+  const box = page.getBoundingClientRect(), found = new Set<string>();
+  const read = (e: Element, part?: string): void => {
+    const s = getComputedStyle(e, part);
+    if (part !== undefined && (s.content === "none" || s.content === "normal")) return;
+    const urls = [s.backgroundImage, s.maskImage, s.borderImageSource].flatMap(addressesIn);
+    if (urls.length > 0 && inSight(e, box)) for (const url of urls) found.add(url);
+  };
+  // Nothing under what he reads first, and of a drawing in the markup only its frame.
+  const all = document.createTreeWalker(page, NodeFilter.SHOW_ELEMENT, (n) => ((n as Element).hasAttribute("inert") || n.parentElement instanceof SVGElement ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+  for (let n: Node | null = page; n !== null; n = all.nextNode()) for (const part of [undefined, "::before", "::after"]) read(n as Element, part);
+  return [...found];
 }
 
 /**
@@ -215,8 +250,8 @@ function inSight(img: Element, page: DOMRect | undefined): boolean {
 export function toCome(): readonly string[] {
   const names = new Set([...asked].flatMap(([url, { shown }]) => (shown > 0 ? [url] : [])));
   if (typeof document === "undefined") return [...names];
-  const page = document.querySelector('[data-region="app"]')?.getBoundingClientRect();
-  for (const i of Array.from(document.images)) if (i.src !== "" && (!i.complete || i.dataset["artComing"] === "") && inSight(i, page)) names.add(i.src);
+  const page = pageBox()?.getBoundingClientRect();
+  for (const i of Array.from(document.images)) if (i.src !== "" && (!i.complete || i.dataset["artComing"] === "") && inSight(i, page) && !forLater(i)) names.add(i.src);
   return [...names];
 }
 
