@@ -1532,7 +1532,8 @@ export type CardSlots = {
   /**
    * A mark over the picture's lower right corner, for a game whose cards take no cost: the same place on every face,
    * whatever its title. `room`: how tall the picture stands inside its line, so a mark that would not stand whole in it
-   * is left out; null on a spine, where the mark stands in the cost's place, the strip a fan leaves in sight.
+   * is left out; null on a spine, where the mark stands in the cost's place, the strip a fan leaves in sight. A part of
+   * it marked `data-corner="left"` stands in the lower left corner.
    */
   readonly over?: (face: CardFace, room: number | null, at?: SlotAt) => ReactNode;
   readonly rarity?: (face: CardFace, at?: SlotAt) => ReactNode;
