@@ -10,6 +10,7 @@ import { DECK_KINDS } from "./deck-kinds.ts";
 import type { CardDef, Content, Economy, Game, JunkCardDef, Words } from "../../../packages/core/src/index.ts";
 import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { cage } from "../mechanics/cage/index.ts";
 import { HAND_CAP } from "../mechanics/cage/kind.ts";
@@ -46,6 +47,9 @@ const BUFFERING: JunkCardDef = {
   leaves: "never",
   says: "Does nothing but take a place in your hand.",
 };
+
+/** The cards that left the pool: nothing offers them, and a saved run that holds one keeps it and plays it. 2026-12-24: Got Your Nose! and Tug of War came in their places. */
+const GONE: readonly KindKey[] = ["got_you", "lean_in_hard"];
 
 const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
 
@@ -160,6 +164,7 @@ const content: Content = {
   economy,
   tuning,
   cards: indexById(CARDS),
+  notOffered: GONE.map(kindId),
   relics: indexById(RELICS),
   // The probe's eight (content/things.ts), which Act 1 and the measured fights keep, and each act's own kinds.
   enemies: indexById([...ENEMIES, ...ACT_ENEMIES]),
