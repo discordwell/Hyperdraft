@@ -27,7 +27,7 @@ import { Pluses, useStillsAhead } from "../card.tsx";
 import { useDragged } from "../course.tsx";
 import { useMoves } from "../refused.tsx";
 import { cardFrame } from "../skin.tsx";
-import { firstEms } from "../type.ts";
+import { HANGS, firstEms } from "../type.ts";
 import type { LeftChip } from "../left.tsx";
 import { LeftChips, LitRing, litDelay } from "../left.tsx";
 import type { Faced } from "../table.tsx";
@@ -44,8 +44,15 @@ export type HandItem = { readonly uid: number; readonly tier: number; readonly w
 const TAB_GHOST = { w: SMALL.held, h: 80 } as const;
 
 const FIRST_NUMBER = 1.3;
-/** How large the first thing a card does stands on a tab with `room` px across and `high` left under its name: its number is 1.3 times its letters. */
-const firstPx = (first: string, room: number, high: number): number => Math.min(high * 0.9, room / firstEms(first, FIRST_NUMBER));
+/**
+ * How large the first thing a card does stands on a tab with `room` px across and `high` left under its name, and how far
+ * over the tab's edge its line ends. Its number is 1.3 times its letters, and so is the room its line has under them: a word
+ * alone stands as much higher. Regression (2026-12-24): the foot of the g of a Lampstone's "Light" lay on the edge.
+ */
+export function firstStands(first: string, room: number, high: number): { readonly px: number; readonly foot: number } {
+  const px = Math.min(high * 0.9, room / firstEms(first, FIRST_NUMBER)), held = HANGS.held * (/\d/.test(first) ? FIRST_NUMBER : 1);
+  return { px, foot: TAB_PAD_Y - 1 + (HANGS.most - held) * px };
+}
 
 /**
  * A hand card's tab: a tap picks it up, a drag lays it, and a finger held on it opens its sheet, whole face and all, before
@@ -58,7 +65,7 @@ function Tab(props: { readonly onPress: (e: PointerEvent<HTMLDivElement>) => voi
   const { item, r } = props;
   const moves = useMoves();
   // What it does first, under its name.
-  const first = item.faced.face.first ?? "";
+  const first = item.faced.face.first ?? "", stands = firstStands(first, r.w - 2 * props.pad - 4, props.first);
   const style: CSSProperties = {
     ...at(r),
     boxSizing: "border-box",
@@ -120,7 +127,7 @@ function Tab(props: { readonly onPress: (e: PointerEvent<HTMLDivElement>) => voi
         <Pluses of={item.faced.face} />
       </span>
       {first !== "" && (
-        <span data-tab-first="" aria-hidden="true" style={{ position: "absolute", left: props.pad, bottom: TAB_PAD_Y - 1, fontFamily: "var(--font-display)", letterSpacing: "-0.01em", fontSize: firstPx(first, r.w - 2 * props.pad - 4, props.first), lineHeight: 1, whiteSpace: "nowrap" }}>
+        <span data-tab-first="" aria-hidden="true" style={{ position: "absolute", left: props.pad, bottom: stands.foot, fontFamily: "var(--font-display)", letterSpacing: "-0.01em", fontSize: stands.px, lineHeight: 1, whiteSpace: "nowrap" }}>
           {first.split(/([+×]?\d+)/).map((part, i) => (i % 2 === 0 ? part : <span key={i} style={{ fontSize: `${FIRST_NUMBER}em`, letterSpacing: "-0.03em" }}>{part}</span>))}
         </span>
       )}

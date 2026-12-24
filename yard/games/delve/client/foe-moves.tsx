@@ -7,7 +7,9 @@ import type { ReactNode } from "react";
 import type { Effect, EnemyId, IntentView, MovesView, Observation, PartView } from "../../../packages/core/src/index.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import type { CourseView } from "./shape.tsx";
+import type { Mark } from "./table.tsx";
 import { HOUSED, bothSides, encounterOf, metByWalls, movesLine, partsOf, playedGame, stepSign } from "./table.tsx";
 
 type MoveSign = { readonly glyph: string; readonly n: number | null; readonly times: number };
@@ -120,5 +122,24 @@ function MovesStrip(props: { readonly row: MovesRow }): ReactNode {
   );
 }
 
+/**
+ * A foe's words with the one sign of his rule beside its sentence, under what he does next, in the size of the words over it
+ * (2026-12-24, as asked: "One sign for one thing in the whole game, the explanation of each in one or two sentences").
+ */
+export function withRule(name: string, { next, rule }: { readonly next: string; readonly rule: string }, own: Mark | null): TipWords {
+  if (own === null) return { title: name, line: `${next} ${rule}`.trim() };
+  const node = (
+    <div data-rule-said={own.glyph} style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 6, alignItems: "start", fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+      <span style={{ display: "grid", placeItems: "center", height: "1.4em" }}><Glyph name={own.glyph} size={20} /></span>
+      <span><b>{own.tip.title}.</b> <Words text={rule} /></span>
+    </div>
+  );
+  return { title: name, line: next, extra: { key: `${own.glyph}:${own.tip.title}:${rule}`, node } };
+}
+
 /** A foe's words with its row of moves under them. */
-export const withMoves = (words: TipWords, row: MovesRow | null): TipWords => (row === null ? words : { ...words, extra: { key: JSON.stringify(row), node: <MovesStrip row={row} /> } });
+export function withMoves(words: TipWords, row: MovesRow | null): TipWords {
+  if (row === null) return words;
+  const over = words.extra, key = JSON.stringify(row), strip = <MovesStrip row={row} />;
+  return { ...words, extra: over === undefined ? { key, node: strip } : { ...over, key: `${over.key}|${key}`, node: <div style={{ display: "grid", gap: 8 }}>{over.node}{strip}</div> } };
+}

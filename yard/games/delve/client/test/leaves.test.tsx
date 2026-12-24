@@ -126,14 +126,12 @@ function turning(store: Store<Shape>): { change: (() => void) | null } {
 
 type Read = { readonly page: string; readonly moves: readonly string[]; readonly buttons: readonly string[]; readonly words: readonly string[] };
 const wordsIn = (markup: string): readonly string[] => markup.replace(/<style[^>]*>.*?<\/style>/gs, "").split(/<[^>]*>/).map((x) => x.trim()).filter((x) => x !== "");
-/** The count of the signs a foe's line leaves out, "+1" (fight.tsx `FoldedSigns`), read as what it counts: a reward's "+1" is ore. */
-const foldsSaid = (markup: string): string => markup.replace(/( data-folded="[^"]*"[^>]*><span[^>]*>\+\d+)</g, "$1 signs<");
 /** What stands on the glass: the moves that can be made there, every button, and its words. */
 function read(store: Store<Shape>, [w, h]: (typeof FORMS)[number]): Read {
   const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(w, h) })));
   const attr = (tag: string, name: string): string | undefined => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
   const buttons = [...markup.matchAll(/<button([^>]*)>(.*?)<\/button>/gs)].map((m) => ({ key: attr(m[1]!, "data-action-key"), name: attr(m[1]!, "data-control") ?? attr(m[1]!, "aria-label") ?? wordsIn(m[2]!).join(" "), off: m[1]!.includes(' disabled=""') }));
-  return { page: pageAt(store.page.getSnapshot()), moves: buttons.flatMap((b) => (b.key === undefined ? [] : [b.key])), buttons: buttons.map((b) => `${b.key ?? b.name}${b.off ? " (dead)" : ""}`), words: wordsIn(foldsSaid(markup)) };
+  return { page: pageAt(store.page.getSnapshot()), moves: buttons.flatMap((b) => (b.key === undefined ? [] : [b.key])), buttons: buttons.map((b) => `${b.key ?? b.name}${b.off ? " (dead)" : ""}`), words: wordsIn(markup) };
 }
 
 /** Leaves the page: what stood on it, what stands on it at each second while it is left and as its picture is taken, and the page after it. */
