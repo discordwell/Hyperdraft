@@ -127,9 +127,9 @@ describe("one who stays as a row closes up", () => {
   // more as he ran for the cage, which is lower than he is, and he was a third of his size from the first frame of his run.
   it("comes to it on the way there where it stands another way than before, as it did where nothing of it changed", () => {
     const d = new Director(tableEnv()), one = (x: number, height: number, art: string): StageScene => { const s = scene([{ id: "e1", x, height }]); return { ...s, figures: s.figures.map((f) => ({ ...f, art })) }; };
-    d.place(one(1120, 300, "enemy/guard+braced"), 0);
+    d.place(one(1120, 300, "figure/guard+braced"), 0);
     for (let t = 0; t <= 1000; t += 16) d.present(t);
-    d.place(one(560, 150, "enemy/guard"), 1000, true);
+    d.place(one(560, 150, "figure/guard"), 1000, true);
     expect(tall(d, "e1", 1001)).toBeGreaterThan(290);
     const half = Array.from({ length: 300 }, (_, i) => 1000 + 16 * i).find((t) => d.rigs.get("e1")!.slot.at(t) <= 840)!;
     expect(tall(d, "e1", half)).toBeLessThan(260);
