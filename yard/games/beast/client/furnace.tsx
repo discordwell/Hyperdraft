@@ -15,7 +15,7 @@ import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { Fire } from "../mechanics/types.ts";
 import type { CageView, FoeSign, Model } from "./shape.tsx";
-import { ZONE } from "./shape.tsx";
+import { ZONE, thingFigure } from "./shape.tsx";
 import type { SignsProps } from "./signs.tsx";
 import { ARCH, HAND, eaten } from "./skin/fire-now.ts";
 import { PALETTE } from "./skin/palette.ts";
@@ -127,6 +127,8 @@ type FurnaceProps = {
   readonly still: boolean;
   /** He is just out of his cell: its door swings open, and no card is held up yet. */
   readonly opens: boolean;
+  /** His blow is on its way. */
+  readonly strikes: boolean;
   /** The page has no 3D, so the furnace is drawn here. */
   readonly drawn: boolean;
 };
@@ -143,14 +145,14 @@ export function burnsTip(name: string, n: number, played: boolean): TipWords {
   return { title: `${name} burns as your turn ends`, line: `${played ? "It is the last card you played: play another and that one burns." : "You have played none, so he takes the one with the biggest number from your hand."} ${does}` };
 }
 
-function InHand(props: { readonly sign: FoeSign; readonly faint: boolean; readonly played: boolean; /** It has burned, and he has only the flame of it until the next is lit. */ readonly gone: boolean; readonly at: { readonly x: number; readonly y: number; readonly w: number }; readonly small: SignsProps["small"]; readonly u: number }): ReactNode {
+function InHand(props: { readonly sign: FoeSign; readonly faint: boolean; readonly played: boolean; /** It has burned, and he has only the flame of it until the next is lit. */ readonly gone: boolean; /** He hits, and that hand is out of the arch. Regression (seen on film, 2026-12-24): the card stood over his face. */ readonly away: boolean; readonly still: boolean; readonly at: { readonly x: number; readonly y: number; readonly w: number }; readonly small: SignsProps["small"]; readonly u: number }): ReactNode {
   const { sign, faint, at, u } = props, n = sign.n ?? 0;
   const uid = "card" in sign.on ? sign.on.card : null;
   const card = uid === null ? null : props.small(uid, { w: Math.round(at.w) });
   const tip = useTip(burnsTip(card?.name ?? "Your card", n, props.played));
   if (card === null || uid === null) return null;
   return (
-    <span {...tip} role="img" aria-label={`${burnsTip(card.name, n, props.played).title}. ${burnsTip(card.name, n, props.played).line}`} data-burns={String(uid)} data-burns-n={String(n)} {...(faint ? { "data-preview": "" } : {})} style={{ position: "absolute", left: at.x - card.w / 2, top: at.y - card.h, width: card.w, height: card.h, zIndex: "var(--z-live)", transform: `rotate(${TURNED}deg)`, transformOrigin: "50% 100%" }}>
+    <span {...tip} role="img" aria-label={`${burnsTip(card.name, n, props.played).title}. ${burnsTip(card.name, n, props.played).line}`} data-burns={String(uid)} data-burns-n={String(n)} {...(faint ? { "data-preview": "" } : {})} style={{ position: "absolute", left: at.x - card.w / 2, top: at.y - card.h, width: card.w, height: card.h, zIndex: "var(--z-live)", transform: `rotate(${TURNED}deg)`, transformOrigin: "50% 100%", opacity: props.away ? 0 : 1, ...(props.still ? {} : { transition: props.away ? "opacity 80ms" : "opacity 160ms 380ms" }) }}>
       <svg aria-hidden="true" width={card.w * 1.5} height={card.h * 1.42} viewBox="0 0 150 142" preserveAspectRatio="none" style={{ position: "absolute", left: -card.w * 0.25, top: -card.h * 0.37, overflow: "visible" }}>
         <path d="M14 142V92Q4 70 20 52Q20 66 30 64Q26 38 46 22Q44 40 56 42Q56 16 78 0Q74 24 92 36Q100 30 98 16Q118 34 116 58Q126 58 128 46Q144 66 136 92V142Z" fill={ORANGE} stroke={PALETTE.ink} strokeWidth={2.5} strokeLinejoin="round" />
         <path d="M24 142V98Q22 82 34 74Q38 82 46 76Q44 56 60 46Q62 60 74 56Q76 40 84 32Q90 52 104 62Q110 72 120 70Q130 84 126 98V142Z" fill={PALETTE.lemon} />
@@ -177,7 +179,7 @@ function Furnace(props: FurnaceProps) {
         {props.drawn && <FurnaceDrawn w={at.w} h={at.h} fed={fire?.fed ?? null} still={still} opens={props.opens} />}
       </span>
       <span data-zone={ZONE.furnace} aria-hidden="true" style={{ position: "absolute", left: hand.x - hand.w / 2, top: hand.y - hand.w * 1.4, width: hand.w, height: hand.w * 1.4, pointerEvents: "none" }} />
-      {!props.opens && fire !== null && sign !== null && uid !== null && <InHand sign={sign} faint={faint} played={faint || props.played.includes(uid)} gone={props.burned.includes(uid)} at={hand} small={props.small} u={u} />}
+      {!props.opens && fire !== null && sign !== null && uid !== null && <InHand sign={sign} faint={faint} played={faint || props.played.includes(uid)} gone={props.burned.includes(uid)} away={props.strikes} still={still} at={hand} small={props.small} u={u} />}
     </div>
   );
 }
@@ -189,7 +191,7 @@ export function TheFurnace(props: { readonly m: Model; readonly at: Rect | undef
   if (at === undefined || stands === null || m.told?.gate === "changes") return null;
   const burns = (signs: readonly FoeSign[]): FoeSign | null => signs.find((s) => s.kind === "feeds") ?? null;
   const fire = stands.of === null ? null : (lineOf(props.cage, stands.of)?.foe?.fire ?? NOT_YET);
-  return <Furnace at={at} fire={fire} now={burns(props.now)} then={burns(props.then)} played={props.played} burned={(m.view?.encounter?.exhausted ?? []) as readonly unknown[] as readonly number[]} small={props.small} u={props.u} still={levelOf(m.shell.settings.motion) === "off"} opens={m.told?.gate === "free"} drawn={!theatre} />;
+  return <Furnace at={at} fire={fire} now={burns(props.now)} then={burns(props.then)} played={props.played} burned={(m.view?.encounter?.exhausted ?? []) as readonly unknown[] as readonly number[]} small={props.small} u={props.u} still={levelOf(m.shell.settings.motion) === "off"} opens={m.told?.gate === "free"} strikes={stands.of !== null && m.told?.strikes === thingFigure(stands.of)} drawn={!theatre} />;
 }
 /** The fire before the fight has said what is in it. */
 const NOT_YET: Fire = { fed: 0, last: null, hand: [] };

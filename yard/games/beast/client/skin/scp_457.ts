@@ -396,8 +396,6 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
       const k = step(.6, 1, out), from: V3 = [it.head[0] + x + 2, it.head[1] + 20, 4];
       smoke.set({ at: Array.from({ length: 9 }, (_, i): V3 => [from[0] + 5 * sin(i * 1.25 - time * 1.6) * min(1, i / 3), from[1] + i * 9.5 * k, from[2]]), wide: [1, 1.5, 1.6, 1.3, .2], tint: [tint(0xd9dee6)], glow: .3 });
     }
-    // Out over the stage, and so drawn over the cage (front.ts).
-    if (leans > .02) return [-.62, 0];
   };
   animate(0);
   return { root, animate };
