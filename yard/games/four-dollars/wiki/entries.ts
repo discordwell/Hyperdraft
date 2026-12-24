@@ -9,7 +9,7 @@ import { cardTextAt } from "../../../packages/core/src/index.ts";
 import type { SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { noirOwn } from "../../../packages/wiki/src/noir/own.ts";
-import { DEAD_FROM, HARD_BETWEEN, MISS_FROM, REST, REST_HP, eco, pays, tune } from "./numbers.ts";
+import { DEAD_FROM, HARD_BETWEEN, MISS_FROM, REST, eco, pays, tune } from "./numbers.ts";
 
 const { content } = noir;
 const { hunch } = tune, floor = tune.floor!;
@@ -35,14 +35,64 @@ const HOW: OwnEntries["how"] = {
   ],
   run: [
     { head: "One lead a day", text: `Each act has ${eco.daysPerAct} days. You pick a lead on the map, and it takes you to a case. Its card says what the case asks for and what it pays.`, shows: ["map/harrow"] },
-    { head: "Or take the day off", text: `${eco.offDutyPerAct} times in an act you can rest for ${REST_HP} health, study and upgrade ${eco.studyUpgrades} cards, or go to the shop.`, shows: ["glyph:dayOff", "glyph:upgrade", "glyph:coin"] },
-    { head: "Win, and take a card", text: `A closed case pays money and one of ${eco.offerSize} cards, or none. You get back only ${eco.healAfterCase.regular} health for it.`, shows: ["glyph:coin", "glyph:deck"] },
+    { head: "Or take the day off", text: `${eco.offDutyPerAct} times in an act you can rest and get back ${REST} of your health, study and upgrade ${eco.studyUpgrades} cards, or go to the shop.`, shows: ["glyph:dayOff", "glyph:upgrade", "glyph:coin"] },
+    { head: "Win, and take a card", text: `A closed case pays money and one of ${eco.offerSize} cards, or none. You get back only ${eco.healAfterCase.regular} health for it, or ${eco.healAfterCase.hard} on Hard.`, shows: ["glyph:coin", "glyph:deck"] },
     { head: "Three bosses", text: `One waits on day ${eco.daysPerAct} of every act. After the first two you get all your health back, or ${HARD_BETWEEN} of what you lost on Hard. Close the third one's case, and you have won.`, shows: ["e:ragman"] },
   ],
 };
 
-/** A word said to somebody who knows none of the others. Those whose own line in terms.ts does that already stand there alone. */
+/** What everybody knows once a fight or two is over: each page opens on its sentence, and the box beside a card leaves it out. */
+const KNOWN: Readonly<Record<string, string>> = {
+  miss: "This Attack does no damage this turn. The rest of it still works, and you can still lay it on the case.",
+  "dead-symbols": "This card shows no symbols this turn, so you can only play it.",
+  "once-a-turn": "Once you have played it, you can't draw it again until your next turn.",
+  temporary: "You have this card for this fight only. It never goes into your deck.",
+  draw: "You take the next card of your pile into your hand.",
+  deck: "All the cards you have.",
+  "draw-pile": "The cards you have still to draw. When none are left, the ones you have used or thrown away are shuffled into a new pile.",
+  discard: "A card goes out of your hand, and nothing on it happens. It comes back once you have drawn all the others.",
+  "discard-pile": "The cards you have used or thrown away. They come back once you have drawn all the others.",
+  upgrade: "It makes a card better. Each card can be made better once.",
+  attack: "A blow, from an Attack card of yours or from one of them.",
+  skill: "A card that isn't an Attack. It does what it says, once, when you play it.",
+  turn: `You have ${eco.energy} energy and ${tune.draw} new cards. Do what you like with them, then press END TURN.`,
+  undo: "It takes back the last thing you did, one press at a time.",
+  "enemy-turn": "Each of them does what the sign over their head says, from left to right.",
+  energy: `It pays for the cards you play. You have ${eco.energy} each turn.`,
+  hand: `The cards you hold, ${eco.handCap} at the most.`,
+  hp: "Your health. At 0 the run is over.",
+  case: "Every fight is a case. You close it by putting symbols on what it asks for.",
+  victory: "The fight is won: what the case asked for is done or, in most cases, nobody is left standing.",
+  intent: "What somebody will do when you end your turn. The sign over their head says it.",
+  arrives: "Somebody joins the fight, at the right end of the row.",
+  bystander: "Somebody in the picture who isn't in the fight.",
+  trait: "Something about one of them that never changes, such as that water can't hurt him.",
+  amphibious: "The water in the room doesn't hurt him.",
+  "diving-dress": "The water in the room can't reach him.",
+  day: "On each day you take one case, or the day off.",
+  act: `One of the ${content.acts.length} parts of a run. It has ${eco.daysPerAct} days, and a boss waits on the last.`,
+  rest: `A day off that gives you back ${REST} of your full health.`,
+  study: `A day off on which you make ${eco.studyUpgrades} of your cards better.`,
+  fence: "A day off on which you can buy cards and relics, or have a card taken out of your deck.",
+  removal: `The shop takes a card out of your deck for good. It costs $${eco.removal.base} the first time, and more each time after.`,
+  relic: "A thing you keep until the run is over. What it says always works.",
+  "card-reward": "When you have won a fight you may take one new card for your deck.",
+  boss: "The fight on the last day of an act. Win it, and the act is over.",
+  "follow-up": "A lead you have only because you closed another case.",
+  "late-case": "The case on the day before the second boss. You can't pass it by.",
+  "split-lead": "A lead you can follow in two ways. Take one, and the other is gone.",
+  "street-case": "A small fight you walk into on a day with nothing to follow up and no day off to take.",
+  vanishes: "Once its last day is over the lead is gone, and nothing else happens.",
+  piece: "One of the things you gather for the last fight: the book, a bell, a candle, a chant or the chalk.",
+  gold: `Money for the shop, and for whoever comes to your door to sell. You start with $${eco.startGold}.`,
+  "rare-pity": "Each common card you are offered makes a rare one a little more likely the next time.",
+  profile: "What the game remembers from one run to the next.",
+};
+
+/** A word said to somebody who knows none of the others. */
 const PLAIN: OwnEntries["plain"] = {
+  ...KNOWN,
+  hard: "From Act 2 on all have more health and hit harder. Elites and bosses have more from the start, others come a turn sooner, leads go cold a day sooner, and you heal less. It pays the same.",
   grit: "Every hit does that much more damage, until the fight is over. They can have it, too.",
   exposed: "Every hit on whoever has it does half as much again. It wears off, a turn at a time.",
   shaken: "Whoever has it hits a third less hard. It wears off, a turn at a time.",
@@ -92,7 +142,7 @@ const PLAIN: OwnEntries["plain"] = {
   lead: "Something to follow up today. It takes you to a case, and its card says what that asks for and what it pays.",
   "off-duty": `A day without a case. You rest, study or go to the shop, and you have ${eco.offDutyPerAct} of them in each act.`,
   "goes-cold": "Its last day is over. The lead is gone, comes back harder, or changes something later.",
-  sours: "You let it wait too long. It is harder now, and pays money but no card.",
+  sours: "You let it wait too long. It is harder now, and gives you fewer cards to choose from.",
   consequence: "If you leave this lead alone, something happens later. The lead says what.",
   midpoint: "The big lead of the act. It comes on day 4 and stays until you follow it.",
   elite: "A harder case with a red ring round it on the map. It pays more money, and one of two relics.",
@@ -151,7 +201,7 @@ const PAIRS: OwnEntries["pairsBy"] = {
 const RULES: Readonly<Record<string, string>> = {
   sewer_rat: "Weak alone, but there are always more of them.",
   mugger: "Every swing gives him 2 Grit, so each one hurts more than the last.",
-  goon: "He grabs you first and leaves you Exposed, and then he punches.",
+  goon: "He punches, or he grabs you. A grab leaves you Exposed, and a punch always comes after it.",
   butler: "He never hits you. He rings for a Goon instead.",
   runner: "He never hits you. He is on his way to warn the Ragman.",
   big_sal: "Leave him alone and he takes cover, and gains a lot of Grit at once.",
@@ -341,7 +391,22 @@ const listed = (xs: readonly string[]): string => (xs.length < 2 ? xs.join("") :
 const plainly = (s: string): string => s.replace(/,? ?and set \*\w+\*|set \*\w+\*,? ?(and )?/gi, "").replace(/ \(rules? [^)]*\)/g, "").trim();
 
 /** What a step does as it fills, without the room's own change (`sceneLines` has it), and a move that is over said as that. */
-const filled = (s: string): string => plainly(s).replace(/^When it fills, /, "").replace(/(, | and |^)[A-Z]?[^,“]* does (nothing|“[^”]+”) instead of “[^”]+”/g, "").replace(/^ ?and /, "").replace(/ becomes Hesitate/g, " doesn't come any more").replace(/^\.$/, "");
+const filled = (s: string): string => SAID.reduce((x, [from, to]) => x.replace(from, to), plainly(s).replace(/^(When it fills|Once it fills), /, "").replace(/(, | and |^)[A-Z]?[^,“]* does (nothing|“[^”]+”) instead of “[^”]+”/g, "").replace(/^ ?and /, "")).replace(/^\.$/, "");
+/** What a rule orders, as one tells it: "apply 3 Exposed to Graves" is "Graves gets 3 Exposed", and a move stands in quotes. */
+const SAID: readonly (readonly [RegExp, string])[] = [
+  [/(^|, | and )((?:the )?[A-Z][^,“]*?)'s ([A-Z][^,“]*?) becomes Hesitate/g, "$1$2's “$3” doesn't come any more"],
+  [/(^|, | and )((?:the )?[A-Z][^,“]*?)'s ([A-Z][^,“]*?) becomes ([A-Z].*?)(?=\.(?:$| Once)|, | and )/g, "$1$2's “$3” becomes “$4”"],
+  [/\bmake (.+?) Hesitate(?=,| and |\.(?:$| Once))/g, "$1 hesitates"],
+  [/\bapply (\d+) (\w+) to (.+?)(?=,| and |\.(?:$| Once))/g, "$3 gets $1 $2"],
+  [/(^|, )([^,]+) hesitates(?:,| and) \2 gets/g, "$1$2 hesitates and gets"],
+  [/\bif there is still [^,]+, (.+?); otherwise, \./, "$1."],
+  [/\bif ([^,]+) is standing, (.+?)(?:; otherwise, )?\.$/, "$2, if $1 is still standing."],
+  [/\bgain one of the cards offered comes upgraded/, "one of the cards you are offered is upgraded"],
+  [/\bgain\b/g, "you get"],
+  [/ and you get A(?= )/g, " and a"],
+  [/^(?=make |take )/, "you "],
+  [/\. Once it fills, /, ". Then "],
+];
 /** "1 Goon arrives, up to 2 Goons", as one says it. */
 const comes = (s: string): string => s.replace(/(\d+) ([^,.]+?) arrive(s?), up to (\d+) [^,.(]+?(?= \(| or | and |\.|$)/g, (_, n: string, who: string, one: string, most: string) => `${n} ${who} ${one === "" ? "come" : "comes"} in, up to ${most} at once`);
 const SYMBOL = "(?:boot|lens|lips|key|book|any symbol)";
@@ -360,9 +425,10 @@ function stepLines({ def, steps }: CaseFacts): readonly string[] {
     const asks = its.map((s) => (s.text === s.name ? `“${s.name}”` : `“${s.name}” (${asked(s.text)})`));
     const head = def.beats.length === 1 ? "What there is to do" : i === 0 ? "First" : i === def.beats.length - 1 ? "Last" : "Then";
     const does = its.flatMap((s) => {
-      const does = s.onFill === null || TOLD_THERE.includes(s.name) || /the next wave comes in\.$/.test(s.onFill) ? "" : filled(s.onFill);
-      if (does === "") return [];
-      return [/^Defeat /.test(s.name) ? `When you beat ${s.name.slice("Defeat ".length)}, ${does}` : `When “${s.name}” is full, ${does}`];
+      const said = (fills: string | null): string => (fills === null || TOLD_THERE.includes(s.name) || /the next wave comes in\.$|nothing else happens\.$/.test(fills) ? "" : filled(fills));
+      const does = said(s.onFill), onHard = s.hardOnFill === undefined ? does : said(s.hardOnFill);
+      const when = /^Defeat /.test(s.name) ? `hen you beat ${s.name.slice("Defeat ".length)}` : `hen “${s.name}” is full`;
+      return [...(does === "" ? [] : [`W${when}, ${does}`]), ...(onHard === "" || onHard === does ? [] : [`On Hard, w${when}, ${onHard}`])];
     });
     return [`${head}: ${b.any === true ? `any one of ${listed(asks)}` : listed(asks)}.`, ...does];
   });
@@ -375,7 +441,7 @@ function sceneLines({ scene }: CaseFacts): readonly string[] {
   const all = scene.behaviour.sentences.map((s) => s.map((p) => (typeof p === "string" ? p.replace(/: $/, ", ") : p.intent.replace(`${p.name}: `, ""))).join("")).filter((s) => !/^On other turns|it does nothing\.$/.test(s));
   return all.map((s) => {
     const swap = /^Once the step (“[^”]+”) has filled, (.*) in place of /.exec(s);
-    if (swap !== null) return swap[2] === "it does nothing" ? `When ${swap[1]!} is full, that stops.` : `When ${swap[1]!} is full, ${swap[2]!} instead.`;
+    if (swap !== null) return swap[2] === "it does nothing" ? `When ${swap[1]!} is full, that stops.` : `When ${swap[1]!} is full, ${swap[2]!.replace(/^(\d+) damage to you$/, `the ${scene.name.replace(/^The /, "")} hits you for $1`)} instead.`;
     return `${scene.name}: ${s.replace(/^Turn /, "on turn ").replace(/^[A-Z]/, (c) => c.toLowerCase())}`;
   });
 }
@@ -407,7 +473,7 @@ const stop = (id: string, word: string, name: string, line: string, pic: string)
 const stops: readonly StopEntry[] = [
   stop("case", "case", "A case", `It pays ${pays("normal")} and one of ${eco.offerSize} cards.`, "glyph:folder"),
   stop("hard", "elite", "A hard case", `It has a red ring on the map. It pays ${pays("elite")}, a better choice of cards, and one of ${eco.eliteRelicOffer} relics.`, "glyph:relic"),
-  stop("rest", "rest", "Rest", `A day off. You get back ${REST} of your health, which is ${REST_HP}.`, "glyph:heal"),
+  stop("rest", "rest", "Rest", `A day off. You get back ${REST} of your full health.`, "glyph:heal"),
   stop("study", "study", "Study", `A day off. You upgrade ${eco.studyUpgrades} of your cards.`, "glyph:upgrade"),
   stop("shop", "fence", "The shop", `A day off. ${eco.fence.cards} cards for ${cardPrices}, ${eco.fence.relics} relics for ${relicPrices}, and one card taken out of your deck, for ${dollars(eco.removal.base)} the first time.`, "glyph:coin"),
   stop("boss", "boss", "The boss", `Day ${eco.daysPerAct}, and the end of the act. It pays ${pays("boss")}, a rare card and one of 3 relics that only bosses leave.`, "glyph:hat"),
@@ -466,14 +532,16 @@ export const entries: OwnEntries = {
   },
   how: HOW,
   plain: PLAIN,
+  known: Object.keys(KNOWN),
   shows: SHOWS,
+  wordSigns: { hunch: "wild" },
   first: ["spend", "step", "wild", "block", "hunch", "energy", "grit", "exposed", "drunk"],
   wordGroups: [
     { id: "symbols", name: "The five symbols", words: ["boot", "lens", "lips", "key", "book", "wild"] },
     { id: "case", name: "Working on the case", words: ["case", "step", "spend", "spend-limit", "hunch", "floor", "fill", "beat", "held", "on-fill", "optional-step", "defeat", "passed", "victory", "rewrite", "rival", "advance", "odd-rule"] },
     { id: "wears", name: "On you or on them", words: ["grit", "exposed", "shaken", "bleeding", "block", "hp", "incoming", "trait", "amphibious", "diving-dress"] },
     { id: "cards", name: "On a card", words: ["attack", "skill", "habit", "junk", "paired", "spent", "both", "pocket", "exhaust", "once-a-turn", "scry", "window", "drink", "drunk", "miss", "dead-symbols", "temporary", "upgrade"] },
-    { id: "turn", name: "In a turn", words: ["turn", "energy", "draw", "hand", "discard", "deck", "draw-pile", "discard-pile", "enemy-turn"] },
+    { id: "turn", name: "In a turn", words: ["turn", "undo", "energy", "draw", "hand", "discard", "deck", "draw-pile", "discard-pile", "enemy-turn"] },
     { id: "them", name: "What they do", words: ["intent", "stop-move", "hesitate", "wave", "tell", "arrives", "just-in", "flee", "scene", "bystander"] },
     { id: "days", name: "Between cases", words: ["lead", "day", "act", "off-duty", "rest", "study", "fence", "removal", "gold", "relic", "card-reward", "rare-pity", "elite", "boss", "cold-open", "follow-up", "hot-tip", "midpoint", "late-case", "split-lead", "street-case", "goes-cold", "vanishes", "sours", "consequence", "flag", "kit", "piece", "favor", "hard", "profile"] },
   ],

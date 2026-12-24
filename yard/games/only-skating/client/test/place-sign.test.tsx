@@ -5,13 +5,16 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext, useSnap } from "../../../../packages/shell/src/app/context.tsx";
+import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS } from "../../content/keys.ts";
 import { rowOf, spotKeys, spotSign } from "../../mechanics/line/spots.ts";
@@ -150,11 +153,11 @@ describe("a place's rule", () => {
   });
 
   // Velvet stands close to her: two lines of it ended over what she was about to do (2026-12-23).
-  it("ends before the signs of whoever stands first in the Last Park, on a desk", () => {
+  it("lies on none of the signs of whoever stands first in the Last Park, on a desk", () => {
     const o = client.engine.observe(spotFight("a4-park") as Shape["state"]), trick = mechOf(o)!.line.spot.trick!;
     for (const [w, h] of [[1728, 934], [1440, 900], [1280, 720]] as const) {
-      const box = boxOf(w, h), l = layoutFor(box, encounterOf(o)!), first = Math.min(...l.foes.map((f) => f.intent.x));
-      expect(saidOn(trick, box, l).end, `${w} wide`).toBeLessThan(first - 60);
+      const box = boxOf(w, h), l = layoutFor(box, encounterOf(o)!), said = saidOn(trick, box, l);
+      for (const { intent } of l.foes) expect(said.end < intent.x - 60 * l.u || said.foot < intent.y - 43 * l.u, `${w} wide`).toBe(true);
     }
   });
 
@@ -167,6 +170,55 @@ describe("a place's rule", () => {
         expect([opens.includes('data-sentence="stands"'), words(opens)]).toEqual([true, says]);
         expect([later.includes('data-sentence="stands"'), later.includes('data-sentence="folded"')]).toEqual([false, true]);
       }
+  });
+});
+
+// Regression (2026-12-24): the map, the deck, the menu or the wiki opened over a fight that had just begun folded its rule, unread.
+describe.each(PAGES)("a place's rule, on a page $box.size.w wide", ({ box, page }) => {
+  async function fight() {
+    vi.stubGlobal("CSS", { escape: (s: string) => s });
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(spotFight("a1-bells") as Shape["state"]);
+    store.settleNow();
+    function One() {
+      return createElement(page, { model: useSnap().model, send: sendOf(store), box } as never);
+    }
+    const on = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(One))));
+    return {
+      stands: () => on.of("span").some((x) => x["data-sentence"] === "stands"),
+      /** A press on what stands in `region`, and what it does. */
+      press: async (region: string, does: () => void = () => undefined) => (await on.tells("pointerdown", { type: "pointerdown", target: { closest: (what: string) => (what.split(", ").includes(region) ? {} : null) } }), await on.after(does)),
+      key: async (key: string, does: () => void = () => undefined) => (await on.tells("keydown", { type: "keydown", key, target: null }), await on.after(does)),
+      drawer: (open: string | null) => store.openDrawer(open),
+    };
+  }
+  const CORNER = '[data-region="corner"]';
+
+  it("stands on under the map, the deck, the menu and the wiki, and once they are shut again, by a sign or a key", async () => {
+    const f = await fight();
+    expect(f.stands()).toBe(true);
+    for (const [name, key] of [["map", "m"], ["deck", "d"], ["discard", "s"], ["settings", "Escape"]] as const) {
+      await f.press(CORNER, () => f.drawer(name));
+      await f.press('[data-drawer-beside]', () => f.drawer(null));
+      await f.key(key, () => f.drawer(name));
+      await f.key(key, () => f.drawer(null));
+      expect(f.stands(), name).toBe(true);
+    }
+    await f.press("[data-opens-over]", () => f.drawer("draw"));
+    await f.key("a", () => f.drawer(null));
+    await f.press(CORNER, () => openWiki());
+    await f.key("Escape", () => wiki.close());
+    expect(f.stands(), "a pile and the wiki").toBe(true);
+  });
+
+  it("is folded by the first press of play, by a finger or a key", async () => {
+    const f = await fight();
+    await f.press('[data-card-zone="hand"]');
+    expect(f.stands()).toBe(false);
+    const g = await fight();
+    await g.key("1");
+    expect(g.stands()).toBe(false);
   });
 });
 

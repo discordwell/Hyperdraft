@@ -47,7 +47,7 @@ export const policyWriter: CaseDef = {
   waves: [day9Torpedo],
   scene: { name: "Lantern Row", pattern: null },
   beats: inOrder(
-    step("spot_the_slips", "Find the betting slips", [symbols(4, "lens", "key")], { at: 0.34, pose: "look" }),
+    step("spot_the_slips", "Find the betting slips", [symbols(4, "lens", "key")], { at: 0.34, pose: "look", subject: { thing: "the barber's window", at: 0.4 } }),
     step("the_days_take", "The day's take", [symbols(4, "lips", "key")], { at: 0.3, pose: "lips" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
@@ -235,7 +235,7 @@ export const ryeOnTheTrolley: CaseDef = {
   ],
   scene: { name: "The Trolley", pattern: null },
   beats: inOrder(
-    step("which_suitcases", "Find the rye", [symbols(4, "lens", "lips")], { at: 0.24, pose: "look" }),
+    step("which_suitcases", "Find the rye", [symbols(4, "lens", "lips")], { at: 0.24, pose: "look", subject: { thing: "the trolley's windows", at: { x: 0.34, lift: 0.08 } } }),
     step("before_the_next_stop", "Before the next stop", [symbols(5, "key", "book")], { at: 0.3, pose: "key" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
