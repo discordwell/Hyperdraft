@@ -283,6 +283,7 @@ export async function earlyTitle(m: Manifest, built: Built): Promise<EarlyTitle 
   let faces: readonly Face[];
   try {
     const { client, other, sheets: all } = await clientForEarly(m);
+    if (client.opensOn !== undefined) return { none: `it opens on "${client.opensOn}" and not on its title` };
     titles = titlesOf(client, other, m.title, built, await stillsOf(client, other));
     css = other.lookOf(client).css;
     const { worn, bare } = dressFor(titles, css, all);
