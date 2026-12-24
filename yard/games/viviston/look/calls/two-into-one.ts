@@ -11,7 +11,7 @@ const HE = { k: 0.62, mid: [500, 320] as P, palms: [[60, 250], [940, 250]] as re
 export const twoIntoOne: Call = {
   pictures: () => ['army-surgeon'],
   desk: { mid: [1080, 206], unit: 1, her: lies, words: 470, answers: { fuse: { at: [96, 242, 400], thing: [860, 70, 440, 300, 0] }, give: { at: [96, 394, 400], thing: [1330, 90, 130, 190, 0] } } },
-  phone: { mid: [562, 100], unit: 0.44, words: 306, answers: { fuse: { at: [16, 126, 200], thing: [466, 40, 194, 132, 0] }, give: { at: [16, 206, 200], thing: [672, 48, 58, 84, 0] } } },
+  phone: { mid: [562, 100], unit: 0.44, words: 306, answers: { fuse: { at: [16, 126, 236], thing: [466, 40, 194, 132, 0] }, give: { at: [16, 196, 236], thing: [672, 48, 58, 84, 0] } } },
   at({ mid, unit, now }, t, moved) {
     const fuses = moved?.id === 'fuse' ? moved.done : 0, gives = moved?.id === 'give' ? moved.done : 0, q = comes(0, AT.there, t), meets = soft(120, 460, fuses), goes = soft(60, 620, gives);
     // He weighs the one against the other: what the left gives way the right comes on.

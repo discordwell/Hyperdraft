@@ -5,13 +5,14 @@ import { comes, mix, soft } from '../../client/signals/scene.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
 import { type Call, hung, placed } from './call.ts';
-import { mirror } from './mirror.ts';
+import { MIRROR, mirror } from './mirror.ts';
 
 /** In dots of the picture: how large one is, its middle, where the head of whoever takes the empty seat is and how large, the hatch beside that, and the head of one of the five. */
 const POD = { k: 0.52, mid: [480, 420], seat: [690, 520, 62], hatch: [900, 560], other: [300, 540] } as const;
-const MIRROR = { at: [226, -132], r: 21 } as const;
+/** The mirror they are off to, far away: where it hangs, and how wide it is. */
+const FAR = { at: [226, -132], wide: 112 } as const;
 export const wantsOff: Call = {
-  pictures: ({ first }) => ['pod', 'fire', ...(first === null ? [] : [first.picture])],
+  pictures: ({ first }) => ['pod', 'fire', ...MIRROR, ...(first === null ? [] : [first.picture])],
   desk: { mid: [1366, 240], unit: 1, who: { aboard: true, to: 500 }, her: (box) => ({ ...lies(box), x: 1110, y: box.size.h * 0.75, w: 960 }), words: 500, answers: { mirror: { at: [560, 232, 380], thing: [1420, 230, 200, 150, 0] }, swap: { at: [560, 366, 380], thing: [1180, 230, 190, 150, 0] } } },
   phone: { mid: [712, 122], unit: 0.44, who: { aboard: true, to: 210 }, her: (box) => ({ ...lies(box), x: 606, y: box.size.h * 0.755, w: 400 }), words: 330, answers: { mirror: { at: [230, 112, 200], thing: [736, 108, 88, 66, 0] }, swap: { at: [230, 178, 200], thing: [630, 108, 84, 66, 0] } } },
   at({ mid, unit, now, first }, t, moved) {
@@ -22,7 +23,7 @@ export const wantsOff: Call = {
       deeds: { mirror: { takes: 'hand', to: { x: hatch.x, y: hatch.y + 16 * unit }, ms: 680, rests: 1300 }, swap: { takes: 'hand', to: { x: other.x, y: other.y + 60 * unit }, ms: 680, rests: 620 } },
       draw(g, art, _web, near) {
         const dark = mix(0.16, 1, soft(0, AT.there, t)), opens = Math.max(0.5 * near('mirror'), soft(700, 1100, sent)), [sx, sy, sr] = POD.seat;
-        mirror(g, { x: mid.x + MIRROR.at[0] * unit, y: mid.y + MIRROR.at[1] * unit }, MIRROR.r * unit, (0.2 + 0.7 * opens) * dark, opens);
+        mirror(g, art, { x: mid.x + FAR.at[0] * unit, y: mid.y + FAR.at[1] * unit }, FAR.wide * unit, -0.12 + 0.03 * Math.sin(now * 0.4), opens, 0.9 * opens, dark);
         g.globalAlpha = 1 - soft(0.7, 1.2, off);
         hung(g, at, turn, k * size, POD.mid as P, () => {
           if (off > 0) { g.save(); g.translate(POD.mid[0], 2 * POD.mid[1] - 40); g.rotate(Math.PI / 2); g.drawImage(art('fire'), 0, -46, 300 * Math.min(1, 4 * off), 92); g.restore(); }
