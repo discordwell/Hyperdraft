@@ -61,7 +61,7 @@ describe("the first ten", () => {
 });
 
 describe("there and back", () => {
-  test("Change Ends: everybody and everything changes ends", () => expect(((f) => [place(f, "sitter"), place(f, "crate")])(with1("overto", [["sitter", 1], ["crate", 6]]))).toEqual([7, 2]));
+  test("Over to You: everybody and everything changes ends", () => expect(((f) => [place(f, "sitter"), place(f, "crate")])(with1("overto", [["sitter", 1], ["crate", 6]]))).toEqual([7, 2]));
   test("And Again: a second slide of the same one counts 12 places more", () => {
     const once = act({ ...with1("again", [["sitter", 4, 90]]), shut: [true, true], tips: 2, hold: [9, 9] }, "lift:1=5");
     expect(wants(once)).toEqual({ sitter: 90 - 4 * 2 });
@@ -125,7 +125,7 @@ describe("crates", () => {
     const f = with1("aside", [["sitter", 1], ["aunt", 4]], "@e0");
     expect([place(f, "sitter"), place(f, "aunt"), place(f, "crate")]).toEqual([7, 8, 0]);
   });
-  test("Crates Come Back: a crate that fell off is on the other end when the turn is over", () => {
+  test("Round Again: a crate that fell off is on the other end when the turn is over", () => {
     const f = act(act(with1("round", [["sitter", 4, 90]], "@e0"), "lift:1=5"), "end");
     expect(place(f, "crate")).toBe(0);
   });
@@ -158,17 +158,17 @@ describe("sitting together", () => {
 });
 
 describe("a steep fall", () => {
-  test("Up With His End and Up With Hers take an end up again for nothing, and Let It Hang its first 2 rungs", () => {
+  test("Heave and Hoist take an end up again for nothing, and Let It Hang its first 2 rungs", () => {
     const low = (key: string, e: End): number => lowBy(act(with1(key, [["sitter", 4]]), `lift:${e}=1`), e);
     expect([low("heave", 0), low("heave", 1), low("hoist", 1), low("drop", 0), low("drop", 1)]).toEqual([0, 6, 0, 4, 4]);
   });
-  test("Boo and Everything Slides: he slides where he would have held on", () => {
+  test("Boo and Near Enough: he slides where he would have held on", () => {
     expect(wants(act(landing([7, 7], [["night", 4, 90]]), "lift:1=5"))).toEqual({ night: 90 });
     expect(wants(act(with1("startle", [["night", 4, 90]], "@w1"), "lift:1=5"))).toEqual({ night: 90 - 11 * 2 });
     expect(wants(act(with1("near", [["night", 4, 90]]), "lift:1=5"))).toEqual({ night: 80 });
   });
   test("Give It a Shake: 17 off everybody, and nobody holds on", () => expect(wants(act(with1("shake", [["night", 4, 90]]), "lift:1=5"))).toEqual({ night: 90 - 17 - 10 }));
-  test("I'll Take Yours Too: what he can carry she can carry too", () => expect(heldBy(with1("gotit", [["sitter", 4]]), 1)).toBe(11));
+  test("I've Got It: what he can carry she can carry too", () => expect(heldBy(with1("gotit", [["sitter", 4]]), 1)).toBe(11));
 });
 
 describe("rungs spent", () => {
@@ -182,12 +182,12 @@ describe("rungs spent", () => {
     const f = with1("allgot", [["sitter", 4]]), next = act(f, "end");
     expect([f.reach, f.breath, next.breath, act(next, "end").breath]).toEqual([[7, 8], [5, 5], [1, 1], [2, 2]]);
   });
-  test("Up, Whatever Breaks: a rung for one more throw", () => expect(((f) => [f.reach, f.tips])(with1("second", [["sitter", 4]]))).toEqual([[7, 8], 2]));
+  test("Just for a Second: a rung for one more throw", () => expect(((f) => [f.reach, f.tips])(with1("second", [["sitter", 4]]))).toEqual([[7, 8], 2]));
   test("a rung a key broke is counted, one that broke under a weight is not", () => {
     const f = with1("myback", [["sitter", 8], ["widow", 7]]), next = act(f, "end");
     expect([f.made.rung, next.reach[0] + next.reach[1] < 15, next.made.rung]).toEqual([1, true, 1]);
   });
-  test("A Scratch Is Nothing: both carry 1 more, and 1 more for each key in the deck that breaks a rung", () => {
+  test("Already Scratched: both carry 1 more, and 1 more for each key in the deck that breaks a rung", () => {
     const held = (...keys: readonly string[]): readonly number[] => ((g) => [heldBy(g, 0), heldBy(g, 1)])(act(landing([7, 7], [["sitter", 4]], ["worn", ...keys]), "play:c1"));
     expect([held("brace"), held("myback", "second", "brace")]).toEqual([[7, 6], [9, 8]]);
   });

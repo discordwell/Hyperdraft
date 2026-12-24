@@ -38,17 +38,17 @@ export const VERBS = {
 };
 
 /**
- * The owner, 12-24, of another game's card: "I really don't understand how "sand the rails" reduces drag." A name and its picture point at what the
- * thing does, for somebody who knows nothing of moving pianos. Whoever renames one asks a reader who sees names and pictures alone.
+ * A name shows something, an object, a deed, a joke: what somebody would call out on a staircase. What the thing does stands below it. It is
+ * changed only where it points the wrong way (the owner, 12-24, of another game's card: "I really don't understand how "sand the rails" reduces drag").
  */
 export const NAMES: Readonly<Record<string, string>> = {
-  heave: "Up With His End", brace: "Brace", shove: "Shove", hoist: "Up With Hers", startle: "Boo", foot: "Foot Against It",
-  andup: "Everybody Up", overto: "Change Ends", seasick: "Seasick", geton: "Get On Then", toolbox: "Toolbox", upstairs: "That Goes Up Too", aside: "Stand Back",
+  heave: "Heave", brace: "Brace", shove: "Shove", hoist: "Hoist", startle: "Boo", foot: "Foot Against It",
+  andup: "And Up", overto: "Over to You", seasick: "Seasick", geton: "Get On Then", toolbox: "Toolbox", upstairs: "That Goes Up Too", aside: "Stand Back",
   middle: "In the Middle", play: "Play Something", hum: "Hum Along", encore: "Encore", guilt: "Look What You Did", quiet: "Lullaby", three: "On Three", drop: "Let It Hang", ease: "Ease It Down", lend: "Give Me a Hand",
   seesaw: "Seesaw", wax: "Floor Wax", again: "And Again", shake: "Give It a Shake", counter: "Counterweight", through: "Coming Through", prop: "Crate Under It", straps: "Double Straps",
-  gotit: "I'll Take Yours Too", tune: "Keep Playing", aswere: "As We Were", allgot: "All You've Got", myback: "Never Mind My Back",
-  longway: "Mind Your Heads", rock: "To and Fro", round: "Crates Come Back", near: "Everything Slides", second: "Up, Whatever Breaks", worn: "A Scratch Is Nothing",
-  grip: "Hold Tight", stuck: "Stuck Key",
+  gotit: "I've Got It", tune: "Keep Playing", aswere: "As We Were", allgot: "All You've Got", myback: "Never Mind My Back",
+  longway: "Mind Your Heads", rock: "To and Fro", round: "Round Again", near: "Near Enough", second: "Just for a Second", worn: "Already Scratched",
+  grip: "New Grip", stuck: "Stuck Key",
   oil: "Oil Tin", cage: "Birdcage", rice: "Sack of Rice", webbing: "Spare Webbing", gloves: "Rubber Gloves", watch: "A Lent Watch", skate: "Skateboard", bowl: "Goldfish Bowl", cake: "The Cake", thermos: "Thermos", ladder: "Stepladder", sewing: "Sewing Machine", truck: "Hand Truck",
   door: "The Narrow Door", tuner: "The Blind Tuner", soup: "Soup for Two", wedding: "The Wedding", exam: "The Examination", dentist: "The Dentist", cards: "The Last Trick", echo: "The Echo", basket: "The Basket",
 };

@@ -26,7 +26,7 @@ const HAND: readonly Step[] = [...PAGE, ...[15, 14, 13, 12].map((size) => ({ siz
 const PHONE: readonly Step[] = [...[17, 16, 15, 14].map((size) => ({ size, back: 0.42 })), ...[15, 14, 13].map((size) => ({ size, back: 0.32 })), { size: 13, back: 0.26 }, { size: 12, back: 0.26 }, { size: 12, back: 0.2 }];
 /** The least a name is written in. A long word that is wider even then is parted where it is made of two, or between two syllables. */
 const NAME_LEAST = 16, IN_SIGHT_LEAST = 13;
-const PARTED: Readonly<Record<string, string>> = { Counterweight: "Counter\u00adweight", Something: "Some\u00adthing", Everything: "Every\u00adthing", Everybody: "Every\u00adbody", Whatever: "What\u00adever", Scratched: "Scratch\u00aded", Shoulder: "Shoul\u00adder", Toolbox: "Tool\u00adbox", Upstairs: "Up\u00adstairs" };
+const PARTED: Readonly<Record<string, string>> = { Counterweight: "Counter\u00adweight", Something: "Some\u00adthing", Scratched: "Scratch\u00aded", Shoulder: "Shoul\u00adder", Toolbox: "Tool\u00adbox", Upstairs: "Up\u00adstairs" };
 const parted = (title: string): string => title.split(" ").map((word) => PARTED[word] ?? word).join(" ");
 /** The front of a key, seen while it is up. */
 const LIP = 12;
