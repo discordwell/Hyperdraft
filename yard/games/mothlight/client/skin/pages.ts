@@ -326,6 +326,7 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 /* The boards a run is set out from come up out of the water, one after another. */
 .setting-how .ways > *, .shore-new-run .shore-foot > * { animation: page-rises calc(380ms * var(--pace, 1)) cubic-bezier(0.2, 0.8, 0.3, 1) calc(200ms * var(--pace, 1)) both; }
 .setting-how .ways > * + * { animation-delay: calc(250ms * var(--pace, 1)); }
+.setting-how > :not(.ways), .setting-deals { animation: page-line calc(300ms * var(--pace, 1)) ease-out calc(280ms * var(--pace, 1)) backwards; }
 .shore-new-run .shore-foot { animation: none; }
 .shore-new-run .shore-foot > * { animation-delay: calc(300ms * var(--pace, 1)); }
 .paid-row { animation: page-paid calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((160ms + 120ms * var(--n, 0)) * var(--pace, 1)) both; }
