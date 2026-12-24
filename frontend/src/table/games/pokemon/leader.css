@@ -16,6 +16,7 @@
   [data-game=pokemon] .t-seat-decks { grid-area: 2 / 1; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; }
   [data-game=pokemon] .t-seat ~ .t-seat > .t-seat-decks, [data-game=pokemon] .t-seat ~ .t-seat .t-seat-words { grid-column: 2; }
 }
+@media (min-width: 701px) and (max-height: 500px) { [data-game=pokemon] .t-seat { row-gap: 4px; } [data-game=pokemon] .t-seat-words { margin-top: 0; } } /* a phone on its side: the decks stand whole over the foot */
 @media (max-width: 700px) {
   [data-game=pokemon] .t-door { --p: min(calc(100vw / 390), calc((100dvh - 44px) / 800)); --u: calc(.62 * var(--p)); --A: min(calc((100vw - 46px) / 2), calc(277 * var(--u))); }
   [data-game=pokemon] .t-door-seats { grid-template-columns: 1fr 1fr; gap: 14px; }

@@ -24,7 +24,7 @@
 .dp-end-ways > .t-end-again:active { translate: 0 2px; }
 .dp-end-ways > :is(.t-end-decks, .t-end-back) { font-size: calc(25px * var(--k)); border-bottom: 2px solid rgb(239 233 211 / .35); border-radius: 0; padding: 0 4px; }
 .dp-end-ways > :is(.t-end-decks, .t-end-back):hover { border-color: var(--paint); color: #fff; }
-.dp-end .t-record { font-size: calc(20px * var(--k)); opacity: .82; }
+.dp-end .t-record { font-size: calc(20px * var(--k)); }
 
 /* A winner that lies deep itself is left in the open: she rides above it. */
 .dp-end[data-deep='3'] .dp-end-boat, .dp-end[data-deep='4'] .dp-end-boat { top: 78px; }
