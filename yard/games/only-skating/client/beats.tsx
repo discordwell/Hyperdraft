@@ -52,7 +52,7 @@ import type { Ends, GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, handsOf, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, placeTimes, playbackOf } from "./playback.ts";
 import { FALL, HAULS_MS } from "./hung-at.ts";
-import { flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, volley, withOf } from "./blows.ts";
+import { flightOf, hurts, joltOf, liftsOf, pullsHer, JUMPS_OUT, sentBy, shakesHer, volley, withOf } from "./blows.ts";
 import { HAULS } from "../mechanics/line/spots-bosses.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
@@ -569,7 +569,7 @@ const hold = (ms: number, level: MotionLevel | undefined): Beat => ({ beat: "hol
 const stamp = (who: FigureId, glyph: GlyphName, delta = 1, by: number | null = null): Beat => ({ beat: "status", who, glyph, delta: Math.max(1, delta), ...(by === null ? {} : { by: FIG.foe(by) }) });
 
 /** Coin of hers a foe has taken, on its way over to him: three to six pieces for how much of it there was. */
-const toHim = (foe: number, coin: number): Beat => ({ beat: "status", who: FIG.foe(foe), glyph: "gold", delta: Math.max(1, coin), by: HERO, pieces: Math.min(6, Math.max(Math.min(3, coin), Math.ceil(coin / 5))) });
+const toHim = (foe: number, coin: number, after = 0): Beat => ({ ...(after === 0 ? {} : { after }), beat: "status", who: FIG.foe(foe), glyph: "gold", delta: Math.max(1, coin), by: HERO, pieces: Math.min(6, Math.max(Math.min(3, coin), Math.ceil(coin / 5))) });
 
 // ---- a card played -----------------------------------------------------------------------------------------------
 
@@ -788,7 +788,7 @@ function actBeats(act: Block<GameEvent>, within: readonly Block<GameEvent>[], at
   const turn: Beat = { beat: "turn", who };
   if (hits === 0 && !acts) return [turn];
   const swing = swingOf(uid, at), theirs = theirTurn(at), there = theirs.boots === uid && theirs.stays && act === theirs.first;
-  const guard = there && theirs.guards ? [] : guardsHer(evs, at), using = madeWith(uid, at), by = { swing, weight: weightOf(who, at), ...(using === undefined ? {} : { with: using }), ...(pullsHer(using) ? { pulls: true as const } : {}) };
+  const guard = there && theirs.guards ? [] : guardsHer(evs, at), using = madeWith(uid, at), by = { swing, weight: weightOf(who, at), ...(using === undefined ? {} : { with: using }), ...(pullsHer(using) ? { pulls: true as const } : {}), ...(shakesHer(using) ? { shakes: true as const } : {}) };
   if (hits === 0 || at.level === "off" || !(melee(swing) || swing === "sweep"))
     return [turn, ...guard, { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, ...by, ...(swing === "shot" ? { flies: flightOf(foesIn(at.before ?? at.obs).find((x) => x.uid === uid)?.enemy) } : {}) }];
   const shown = actOf(uid, at)?.shown, sends = shown === undefined || comesOver(at) ? undefined : sentBy(shown);
@@ -861,7 +861,7 @@ function lootOf(cue: EventCue, at: At): readonly Beat[] {
   for (let j = i - 1; j >= 0; j--) {
     const x = list[j]!;
     if (isBlock(x) || x.e === "hit") break;
-    if (x.e === "gold" && x.delta < 0) out.unshift(toHim(by, -x.delta));
+    if (x.e === "gold" && x.delta < 0) out.unshift(toHim(by, -x.delta, shakesHer(madeWith(by, at)) ? JUMPS_OUT : 0));
   }
   return out;
 }

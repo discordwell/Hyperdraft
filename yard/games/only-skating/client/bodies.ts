@@ -63,14 +63,14 @@ export type Body = (ByItself | Posed) & {
 export const STRIKES = {
   blow: "chop", bite: "bite", throw: "throw", shot: "shot", sweep: "sweep",
   club: "chop", hatchet: "chop", knife: "lunge", fist: "punch", hook: "haul", bottle: "throw", water: "throw", gun: "shot", flame: "shot", earth: "sweep", reach: "sweep",
-  [BOOT]: "kick", grab: "grab", whistle: "whistle", order: "order", guard: "guard",
+  [BOOT]: "kick", grab: "grab", shake: "grab", whistle: "whistle", order: "order", guard: "guard",
 } as const satisfies Readonly<Record<HowDone | Exclude<Swing, "raise">, BlowBy>> & Strikes;
 
 export const BODIES = {
   // All he has in his hands is the crate, and he takes hold of her with it.
   brute: { falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate", looks: 25, top: 1.02, strikes: { blow: "heave", fist: "heave", grab: "heave", [BOOT]: "stomp", guard: "hunch" } },
   // His hands stay on his rifle: the point of it, or the other end; upright before him, out of the way of his boot.
-  trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, top: 1.03, strikes: { blow: "lunge", club: "butt", fist: "butt", grab: "hitch", order: "rally", [BOOT]: "boot" } },
+  trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, top: 1.03, strikes: { blow: "lunge", club: "butt", fist: "butt", grab: "hitch", shake: "strap", order: "rally", [BOOT]: "boot" } },
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
   bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, top: 1.03, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
   // He stands on felt with his scraper before him, and all he does to her he does with that: his boots never come out from under his coat.
@@ -84,11 +84,11 @@ export const BODIES = {
   // A cleaver in one hand and the lid of his pot in the other: the one stands up beside his head as he stands and comes down on her; the other claps down over her, or comes off the pot.
   cook: { falls: "sits", goes: "stamps", foot: "foe.step.heavy", lies: "foe.lid", idles: "minds", away: 20, top: 1.17, raises: true, strikes: { blow: "cleave", knife: "cleave", grab: "clap", flame: "dips", shot: "dips", gong: "gongs", [BOOT]: "stomp", guard: "hunch" } },
   // A quill as large as he is, its nib on the boards before him. He stabs with it, strikes something out with it from where he stands, or is at the point of it with his thumb.
-  critic: { falls: "topples", goes: "runs", foot: "foe.step.man", lies: "foe.quill", away: 20, top: 1.07, strikes: { blow: "stars", knife: "stars", reach: "cut", guard: "sharpen", [BOOT]: "boot" } },
+  critic: { falls: "topples", goes: "runs", foot: "foe.step.man", lies: "foe.quill", away: 20, top: 1.07, strikes: { blow: "stars", knife: "stars", reach: "cut", guard: "sharpen", [BOOT]: "shoos" } },
   // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
   crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, flees: { pose: "sinks", ms: 350 }, top: 1.02 },
   // The one villain: white, stooped, a ruff round his neck and a train over one arm, and in his other hand a rod with a little carved hand to it, which he pushes people off his floor with. He keeps to where he stands, or as good as: the rod is as long as he is. Each of his moves is told by how he has it.
-  lord: { falls: "lets", goes: "shuffles", foot: "foe.step.man", lies: "foe.rod", idles: "sees", looks: 18, away: 20, top: 1.09, strikes: { blow: "prods", reach: "prods", order: "snaps", carts: "tips", pieces: "drops" } },
+  lord: { falls: "lets", goes: "shuffles", foot: "foe.step.man", lies: "foe.rod", idles: "sees", looks: 18, away: 20, top: 1.09, strikes: { blow: "prods", reach: "prods", order: "snaps", carts: "tips", pieces: "drops", [BOOT]: "prods" } },
   // She hangs in the air on her board, one hand in her pocket: it is out of there only where she no longer holds herself up (`hauled`: at 1, what has hold of her has her by the collar). She goes over the floor without a step.
   velvet: { falls: "dropped", goes: "glides", foot: null, top: 1.09, raises: true, strikes: { blow: "pushes", fist: "pushes", reach: "proffers", offer: "proffers", held: "hauled", sit: "seated", [BOOT]: "pushes" } },
   // Scuff, on a board of her own file's.

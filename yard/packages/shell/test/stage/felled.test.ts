@@ -91,13 +91,13 @@ describe("whoever ends the fight on one who stands on lower ground", () => {
 
 // Regression (a boss who sits down as he falls, filmed 2026-12-24): a big blow had him in the air for the whole of his fall, so he sat down
 // a head's height over the floor and slid along it sitting.
-it("has one who goes down on his own feet in the air, and on his way, only until they are on the ground", () => {
-  const FEET = 540, m = mount(CAST, { motion: "full", prune: false, env: { falls: (who) => (who === "hero" ? null : [{ at: FEET, hard: 0.5, feet: true }, { at: 930, hard: 1.9 }, { at: 1140, hard: 0.35 }]) } });
+it("has one who takes longer to go down than a blow throws him do the rest of it on the ground, where he came down", () => {
+  const DOWN = 600, m = mount(CAST, { motion: "full", prune: false, env: { falls: (who) => (who === "hero" ? null : [{ at: 540, hard: 0.5 }, { at: 930, hard: 1.9 }, { at: 1140, hard: 0.35 }]) } });
   m.play(blow({ e: "fell", who: "e1", amount: 12, force: 1 }));
   m.settle();
   const r = m.driver.director.rigs.get("e1")!, begins = r.fellAt!, up = (ms: number): number => -r.lift.at(begins + ms);
-  expect(up(FEET * 0.4)).toBeGreaterThan(0.1 * r.height);
-  for (const ms of [FEET, 700, 930, 1140]) expect([up(ms), r.knock.at(begins + ms)], `${ms}`).toEqual([expect.closeTo(0, 5), r.knock.final()]);
+  expect(up(DOWN * 0.4)).toBeGreaterThan(0.1 * r.height);
+  for (const ms of [DOWN, 700, 930, 1140]) expect([up(ms), r.knock.at(begins + ms)], `${ms}`).toEqual([expect.closeTo(0, 5), r.knock.final()]);
 });
 
 // Regression (filmed in one game, 2026-12-23): the felled hung over the floor's front edge, and she came to rest in the air
@@ -119,8 +119,17 @@ describe("the ground a fight ends on", () => {
     expect(d.liesOn(rig("e2"), hit)).toBeNull();
     const down = [100, 200, 300, 400, 500].map((ms) => d.liesOn(rig("e2"), hit + 90 + ms)?.down ?? 0);
     expect(down).toEqual([...down].sort((a, b) => a - b));
-    expect(d.liesOn(rig("e2"), over)).toEqual({ down: 1, y: 560, raised: true });
+    expect(d.liesOn(rig("e2"), over)).toEqual({ down: 1, y: 560, narrow: true });
     for (const who of ["e1", "hero"]) expect(d.liesOn(rig(who), over), who).toBeNull();
+  });
+
+  // Regression (filmed in one game, 2026-12-24): one who fell before a low bench lay as far up the ground as on an open floor, which
+  // is up the front of it: his boots hung in the air beside it, and his shadow stood on it.
+  it("has one who comes to lie before a thing raised on the floor lie close before it, and one with nothing behind him further up the floor", () => {
+    for (const [lies, narrow] of [[[-60, 60], false], [[-60, 400], true]] as const) {
+      const { d, rig, over } = ends([{ ...CAST[0]!, x: 800, y: 660 }], "e1", lies);
+      expect(d.liesOn(rig("e1"), over), `${lies}`).toEqual({ down: 1, y: 650, narrow });
+    }
   });
 
   it("has her come to rest on the floor, beside the one who lies there where there is room and before him where there is none", () => {

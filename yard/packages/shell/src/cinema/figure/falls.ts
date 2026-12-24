@@ -2,7 +2,6 @@
 // The stage says when he falls and what the ground does then (stage/director.ts `goDown`); whatever way he lies, he is laid
 // on the floor by his own shape (cast.ts).
 
-import type { Knock } from "../../stage/director.ts";
 import { GOES_DOWN } from "../../stage/timing.ts";
 import type { Pose } from "./blows.ts";
 import type { Rise } from "./rises.ts";
@@ -41,7 +40,7 @@ export type Fallen = {
 };
 export type Fall = {
   /** When it knocks on the ground, ms from the end of the blow's stop, and how hard, 1 for a man's whole weight. */
-  readonly knocks: readonly Knock[];
+  readonly knocks: readonly { readonly at: number; readonly hard: number }[];
   /** How much of what he rests on as he lies is his feet, 0 to 1: all but nothing where they give. */
   readonly feet?: number;
   /** He lies on the doors he wears as well: iron does not give. */
@@ -80,7 +79,7 @@ const TREE = 580;
 const WRECK = 700;
 /** One who hangs over his heels before he goes over: he lies; and what he let go of has stood on by itself till then, and lies over him, as his hat does behind him. */
 const TOPPLED = 860, CROSSED = 1120;
-/** One as heavy as three who sits down: his knees give and what he held is on the floor; he is; and what rolled away from him lies flat, last of all. All of it is over while his fight is still on the page, which goes 1500 ms after the blow, and he falls only once the blow has let go of him (Only Skating's `BOSS_GOES`): with that hold the first two are when the biggest of its falls are heard. */
+/** One as heavy as three who sits down: his knees give and what he held is on the floor; he is; and what rolled away from him lies flat, last of all. All of it is over while his fight is still on the page, which goes 1500 ms after the blow, and he falls only once the blow has let go of him, where a game holds its boss's last blow: with that hold the first two are when the biggest of its falls are heard. */
 const GIVES = 540, SITS = 930, ROLLED = 1140;
 /** One who settles in a heap: his head is down last, as what comes next has begun. */
 const HEAP = 480;
@@ -189,7 +188,7 @@ export const FALLS = {
   lets: {
     knocks: [{ at: FAILS, hard: 0.5 }, { at: BOWS, hard: 0.8 }, { at: SNAPS, hard: 0.3 }],
     apart: SNAPS / 0.84, keeps: /^weapon$/, minds: true, back: "hands",
-    ends: { hips: { ahead: 0.02, down: 0.2, faces: 58 }, trunk: { bent: 60, turned: 0 }, head: { faces: 44, down: 24 }, front: { ahead: -0.06, up: 0, heel: 70 }, back: { ahead: -0.2, up: 0, heel: 70 }, hand: { at: -72, out: 0.94, aside: 0, up: 0 }, holds: 3, other: { at: -84, out: 0.94, aside: 0, up: 0 } },
+    ends: { hips: { ahead: 0.02, down: 0.2, faces: 58 }, trunk: { bent: 60, turned: 0 }, head: { faces: 44, down: 24 }, front: { ahead: -0.06, up: 0, heel: 70 }, back: { ahead: -0.2, up: 0, heel: 70 }, hand: { at: -72, out: 0.94, aside: 0, up: 0 }, holds: 8, other: { at: -84, out: 0.94, aside: 0, up: 0 } },
     at(ms) {
       const gives = soft(part(ms, 170, FAILS)), sits = 0.25 * soft(part(ms, 40, 280)) + 0.75 * gives ** 1.6, sinks = part(ms, FAILS - 90, BOWS) ** 1.7, hands = soft(part(ms, FAILS - 80, BOWS - 10)), jars = jar(ms, BOWS, 200);
       return { ...UP, sinks: { legs: sits * (1 - 0.05 * jar(ms, FAILS, 150)), trunk: 0.2 * sits + 0.8 * sinks - 0.05 * jars, head: 0.75 * soft(part(ms, FAILS - 40, BOWS + 50)) + 0.25 * soft(part(ms, SNAPS, SNAPS + 220)) - 0.15 * jars, hands: 0.25 * gives + 0.75 * hands, holds: hands } };
@@ -216,7 +215,7 @@ export const FALLS = {
   },
   /** One too heavy to go over: what he had in his hands is out of them, his knees give, and he sits down on his behind with his legs out before him, and the ground knows it; the lid he held is off on its rim, and falls flat last of all. His head is down by then. */
   sits: {
-    knocks: [{ at: GIVES, hard: 0.5, feet: true }, { at: SITS, hard: 1.9 }, { at: ROLLED, hard: 0.35 }],
+    knocks: [{ at: GIVES, hard: 0.5 }, { at: SITS, hard: 1.9 }, { at: ROLLED, hard: 0.35 }],
     ends: { hips: { ahead: -0.03, down: 0.32, faces: 57 }, trunk: { bent: 16, turned: 0 }, head: { faces: 42, down: 22 }, front: { ahead: 0.2, up: 0.02, heel: 0, out: 0.33, sole: 57 }, back: { ahead: -0.22, up: 0.02, heel: 0, out: 0.33, sole: 57 }, hand: { at: -62, out: 0.86, aside: 0.05, up: 0 }, holds: 0, other: { at: -112, out: 0.86, aside: 0.05, up: 0 } },
     at(ms) {
       const gives = soft(part(ms, 40, GIVES)), down = part(ms, GIVES - 40, SITS), sits = 0.24 * gives + 0.76 * down * down, jars = jar(ms, SITS, 190);

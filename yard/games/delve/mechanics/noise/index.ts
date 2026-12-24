@@ -165,7 +165,7 @@ export const marksOf = (es: EncSim): number => fightOf(es)?.marks ?? 0;
  * The noise heard, priced at its share of what it wakes at the mark that wakes (`wakingMark`; the A3 r1 fixer, 2026-12-12;
  * fights.every-fight-ends). Priced only at the mark, a ring cost nothing until it passed one and then a whole arrival, so
  * with the noise one short of a mark the searching player laid no edge a Temper would ring for: at the Great Tor it laid
- * Find the Grain on its one free block for 60 Works, a bluesilver Pick in hand (the census's T2, dev seed 1003181). The
+ * Undermine on its one free block for 60 Works, a bluesilver Pick in hand (the census's T2, dev seed 1003181). The
  * share is nothing where no mark wakes anything: the fight's own foes are down, or who slept here is up.
  */
 export function towardWaking(es: EncSim, n: NoiseFight): number {

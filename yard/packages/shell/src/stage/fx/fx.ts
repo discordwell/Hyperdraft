@@ -639,7 +639,7 @@ export class Effects {
           const to = this.bodyOf(b.who);
           if (by === null || to === null) return;
           for (let i = 0; i < b.pieces; i++) {
-            const from = t0 + CROSSES.apart * i * factor;
+            const from = t0 + ((b.after ?? 0) + CROSSES.apart * i) * factor;
             this.items.push({ kind: "piece", id: this.id("piece"), glyph: b.glyph, at: by, to, from, until: from + CROSSES.piece * factor });
           }
           return;

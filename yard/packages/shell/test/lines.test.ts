@@ -38,7 +38,7 @@ describe("the way back's lines", () => {
   });
 
   it("are a step each on Hard, each to before it was taken", () => {
-    expect(stepLines(["Brace", "Headbutt"], 1).map((l) => `${l.at} ${l.where} ${l.says}`)).toEqual(["2 ahead Where you were", "1 here Before Headbutt", "0 behind Before Brace"]);
+    expect(stepLines(["you played Brace", "you played Headbutt"], 1).map((l) => `${l.at} ${l.where} ${l.says}`)).toEqual(["2 ahead Where you were", "1 here Before you played Headbutt", "0 behind Before you played Brace"]);
   });
 });
 

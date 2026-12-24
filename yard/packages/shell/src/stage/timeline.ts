@@ -98,14 +98,16 @@ const pauseOf = (b: Extract<Beat, { readonly beat: "hit" }>): number => blowPaus
 function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: LayoutDeps<G>): MutLaid<G> {
   // Each hit is the newest attack's with a hit owed to its victim (beats.ts `Strikes`): a hit the game left unweighted
   // takes its attack's weight, so a heavy blow holds its pause whoever wrote the cue table.
-  const struck: { readonly who: string; readonly stays: boolean; readonly overlaps: boolean; readonly home: number | null; readonly last: boolean; readonly on: Extract<Beat, { readonly beat: "hit" }> }[] = [];
+  // `into`: the blows of the attack it is one of, where that began before this cue: one that starts an attack as its last blow
+  // lands had that blow counted among the new one's.
+  const struck: { readonly who: string; readonly stays: boolean; readonly overlaps: boolean; readonly home: number | null; readonly last: boolean; readonly on: Extract<Beat, { readonly beat: "hit" }>; readonly into: BlowAhead[] | undefined }[] = [], starts = new Set<string>();
   const beats = d.cues.beats(cue, { view: s.view, obs: d.obs, before: d.before ?? null, level: d.timing.level, log: s.log }).map((b): Beat => {
-    if (b.beat === "attack") s.strikes.attack(b);
+    if (b.beat === "attack") s.strikes.attack(b), starts.add(b.who);
     if (b.beat !== "hit") return b;
     const by = s.strikes.hit(b.who);
     if (by === null) return b;
     const on = b.by === null || b.ends === true ? { ...b, by: b.by ?? by.weight, ...(b.ends === true ? { striker: by.who } : {}) } : b;
-    struck.push({ who: by.who, stays: by.stays, overlaps: by.overlaps, home: by.home, last: by.last, on });
+    struck.push({ who: by.who, stays: by.stays, overlaps: by.overlaps, home: by.home, last: by.last, on, into: starts.has(by.who) ? undefined : s.landing.get(by.who) });
     return on;
   });
   // One that lies there already is only taken off the board: he lies on and fades while the next cue runs.
@@ -211,7 +213,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   // The attack's cue lasts until its first blow lands; its last blow holds the next cue while its attacker goes home (one that `stays` is there, and under an `under` he goes home beside it).
   const under = beats.some((b) => b.beat === "under");
   for (const b of struck) {
-    s.landing.get(b.who)?.push({ who: b.on.over ?? b.on.who, at, dur: b.on.home ?? tm.dur, pause: blowPause(b.on) });
+    (b.into ?? s.landing.get(b.who))?.push({ who: b.on.over ?? b.on.who, at, dur: b.on.home ?? tm.dur, pause: blowPause(b.on) });
     const attack = s.awaiting.get(b.who);
     if (attack !== undefined) {
       attack.dur = at - attack.at;

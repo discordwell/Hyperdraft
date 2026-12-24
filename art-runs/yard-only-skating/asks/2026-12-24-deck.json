@@ -1,0 +1,3169 @@
+{
+ "for": "The whole deck of Only Skating painted, the most met first. `subjects` are the TRIAL, eleven cards in full rows: the deck one begins with and three commons that may stand in a run's first offer. `plan` has one line for every other card and is not to be painted yet: its rows are written when the trial is as good as the sixteen of 2026-12-24-say.json.",
+ "how": "Goes to the hand with every row's `what`. Paint it the way the first picture is painted. One thing, large, close and sharp, finished down to the threads, with real weight: worn cloth, cracked leather and scratched wood in muted teal, brown and bone. Warm light from the front and above, and a thin bright edge all round that lifts it off the ground. The place behind it is quite flat: two or three shapes as if cut out of paper, in tones of ONE colour, with a little grain. All detail is in the thing itself and none in the ground. The picture is twice as wide as it is high and fills its whole frame, with no border. What it is about stands close together in the middle, a little to the left, in a piece as wide as the picture is high, and fills that piece; to the left and right of the piece is only ground, or the ends of things that run on. Over every head is a strip of plain ground, a sixth of the picture high.",
+ "how_by_kind": {
+  "spin": "The two upper corners of the picture are only ground.",
+  "grind": "The upper right corner of the picture, down to its middle, is only ground, and no head stands in the upper fifth.",
+  "hands": "A head stands a little to the left or to the right of the picture's middle, not right in it.",
+  "flip": "In the middle the upper two fifths of the picture are only ground, or the ends of things that run on out of it: the thing itself and every face stand in the lower three fifths."
+ },
+ "who_sends": "For whoever sends the jobs, never for the hand. A job is `how`, then `how_by_kind` for the row's `kind` where there is one, then the row's `pictures_say`, then its `what`, all as they are, with the picture `hand` first and those of `also_send` after it in their order. All of them are files in art-runs/yard-only-skating/final/vigil, <key>.webp. `same_person_as` says who somebody is, never how they stand. Do not send a picture's own painting of today, its idea comes back with it; where a real trick needs it for the feet, the hands and the turn of the board, the row names it under `pose_only`, and it goes last. The ground's colour is the card's kind and stays: pink for no kind, gold for spins, rust red for grinds, green for hand tricks, blue for flips, violet for what is the gods'.",
+ "order_says": "The eleven can go in any order and at once, after the story's pictures (2026-12-24-story.json). One thing helps: no blue card is painted yet, so when card.ollie_flip is right, send it as `hand` with card.kickflip and every later blue one.",
+ "who_judges": "For whoever judges a picture, never for the hand. First make it `read_at` px large, cut as `where` says, and look: `shape_in_the_hand` must be told there; if it is not, the picture is wrong, however good it is large. Then show it to somebody who does not know the card and ask what happens: the answer must be `told`. `told_from` names the pictures one could take it for, `where` says where things stand, `keep_out` what must not be in it; `keep_out` is never sent, because a hand often paints what it is told to leave out. Whoever skates must find the right foot, the right hand, the right side of the board and the right turn: she rides with her left foot in front.",
+ "where_says": "For whoever judges, never for the hand. Shares are of the picture's width from the left and of its height from the top. What must be seen in every hand, on the desk and on a phone, is a nearly square piece a little left of the middle: from 24% to 66% across and from 14% to 82% down, without its lower left corner (up to 40% across, from 66% down), where the price lies. What tells the card lies whole inside it. The rest of the width is seen in a small hand and at a reward (300 px wide), and may be ground. A head stands at about 24% down and never near 10%: the low windows of the list, of a card pointed at and of a phone cut it there.",
+ "cut_by_kind": {
+  "none": "This kind's card has a straight upper edge.",
+  "spin": "This kind's card is a dome: in a hand of five its two upper corners are cut off, down to half the height at the very edge and to nothing at a quarter of the width.",
+  "grind": "This kind's card slants: its upper edge falls from the left to the right, in a hand of five down to a quarter of the height in the middle and to nearly half of it at the right end. A head stands at about 31% down, or left of the middle.",
+  "hands": "This kind's card has knuckles: its upper edge is four round bumps, and in a hand of five the notches between them, at a quarter, a half and three quarters of the width, reach down to 29% of the height. A head stands at about 38% or 62% across, never right in the middle.",
+  "flip": "This kind's card has a bite out of the middle of its upper edge, from 20% to 80% of the width: in a hand of five it reaches down to 43% of the height (48% on a card that costs 0, 37% on one that costs 2 or more), in a hand of ten to 24%. What tells the card, and every face, stands under that."
+ },
+ "lessons": [
+  "Heads at about 24% down: the first sixteen came back with them near 10%, and four had to be given more ground.",
+  "What tells the card lies whole inside the piece: a wall behind her shoulder was a brown corner in the hand, and Bluntslide a plain grind.",
+  "A wall or an object that tells the card is larger and paler than she is.",
+  "A lump is not a thing: the block of wax could be cheese. The outline alone must say what it is.",
+  "Not every picture needs all of her, or her at all.",
+  "No two pictures of one colour have the same eye on the same thing, and no eye has more than a fifth of a colour."
+ ],
+ "cut_out_says": "None is cut out: each picture fills its whole frame, with no border.",
+ "size_says": "`size` is what the game has today, and a new picture takes the old one's file: same key, same size, no change in code. `paint_at` is what to paint, in the same shape; if the hand gives another shape, leave ground at the sides or above, never cut the thing. Whoever puts it in makes it small, webp, about 25 kB, as a plain file.",
+ "never": "For whoever judges a picture, never for the hand. No text, letters or numbers, no money sign, unless the card is about it. Nothing from Warhammer or Games Workshop, no name, character, emblem or look. Nobody's emblem and nobody's known character. No skull, eagle, wing, cogwheel sign or wax seal on anybody; no round armoured shoulders, no powered or metal fists; no red cross. No blood. She is a grown woman in her twenties, small and slight, and no child. She is called Scuff.",
+ "left_as_they_are": {
+  "card.hung_up": "Her face, her hand on the rail and the board over it are large, told in the smallest hand, and no other card has them."
+ },
+ "painted_already": [
+  "card.bail_out",
+  "card.bank_it",
+  "card.drop_in",
+  "card.victory_lap",
+  "card.say_yes",
+  "card.owe_it",
+  "card.red_mist",
+  "card.centrifuge",
+  "card.wax",
+  "card.bluntslide",
+  "card.ledge_hog",
+  "card.yank",
+  "card.hangtime"
+ ],
+ "left_the_pool": {
+  "says": "These six leave the game (24 December) and are not painted. The nine cards that come in their place have an order of their own.",
+  "cards": [
+   "card.feeble",
+   "card.japan",
+   "card.long_way_round",
+   "card.one_foot",
+   "card.stalefish",
+   "card.wind_up"
+  ]
+ },
+ "subjects": [
+  {
+   "key": "card.ollie",
+   "no": 1,
+   "name": "Ollie",
+   "rarity": "the deck one begins with",
+   "kind": "none",
+   "ground": "magenta pink",
+   "cost": 1,
+   "does": "+6 damage.",
+   "told": "She jumps up over us on her board.",
+   "today": "She stands on her board in the air as on ten other cards; only the tilt of it says that she jumps.",
+   "what": "Seen from the street itself, as if we lay on the paving close before her feet and she jumped up over us: the eye is on the ground, looking steeply up at her. She goes from left to right. Nearest and largest is her skateboard, seen from below. It hangs in the air above us, right across the middle of the picture, its round tail at the left, its round nose at the right and a little higher: a belly of dark teal paint scratched down to the pale wood, two steel axles, four fat cream wheels turned to us. No hand holds it; it goes up with her feet. Over its near edge stick out the thick toes of two heavy brown boots, one on the tail, one close behind the front axle. Above it, smaller, is she: a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots. Her two knees are drawn up high, the hem of the coat flies up round them, her arms are spread to both sides, and between the knees one sees her face; she looks to the right, to the place where she will come down, the lips pressed together. The place behind is flat, as if cut out of paper, in two or three tones of one clear magenta pink: house fronts that lean in from the left and the right edge, and a wide sky with rays. Warm light from the upper left and in front lies on her face and along the edge of the board; the belly of the board is a little darker, with a thin bright edge all round it. Nothing is written on anything.",
+   "shape_in_the_hand": "the belly of a board with four wheels, two boot toes over it, a face above",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has a straight upper edge. The board from 20% to 70% across and from 50% to 78% down, all four wheels between 26% and 66%. Her knees at 38% and 54% across, her face at 46% across and 27% down, its hair not above 15%.",
+   "cut_out": false,
+   "hand": "card.victory_lap",
+   "also_send": [
+    "char.player.title"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.victory_lap (from the front, the coat as a sail, the board small at the foot)",
+    "card.loose_board as it is planned (a board that flies at us nose first, without her)",
+    "card.smith (rust red, a board from below on a rail)"
+   ],
+   "note": "Three of the ten cards she begins with are this one, so it is seen more than any other. Victory Lap is for the pink, for her and for the light; its coat and its street are not wanted. char.player.title is for who she is.",
+   "keep_out": "A rail, a ramp or stairs under her; a hand on the board; fire or a trail of light; a second board; the soles of her boots (they stand on the board); the board standing on its end; a picture on the board's belly."
+  },
+  {
+   "key": "card.brace",
+   "no": 2,
+   "name": "Board Up",
+   "rarity": "the deck one begins with",
+   "kind": "none",
+   "ground": "magenta pink",
+   "cost": 1,
+   "does": "Gain 5 Block.",
+   "told": "She holds her board up as a shield, and a bayonet sticks in it.",
+   "today": "She sits behind her upright board, seen from the side, and splinters fly: right, but small, and one more crouched figure among many.",
+   "what": "Seen through the eyes of a soldier who has just thrust at her with all his strength: close, as high as her chest. Nearest and largest is her skateboard, which she holds upright before her like a shield, its belly to us. It is so close that one sees only the upper half: from its round nose, just under her eyes, it goes straight down and out over the lower edge, nearly half as wide as the picture is high: dark teal paint scratched down to the pale wood, and near its top one steel axle with two fat cream wheels turned to us. In the wood, a little under the middle of the picture, sticks the point of a long steel bayonet. It has come up out of the lower right corner on the end of our own rifle, splinters stand up round the point, and it goes no farther. From behind the board eight bandaged fingers hold its two long edges, four at the left and four at the right, with a worn sheepskin cuff behind each hand. Over the round nose of the board look out only the upper half of a young woman's face, chin-length black hair and brass goggles pushed up on her forehead; her two eyes look straight at us over the wood, wide awake and quite calm. All the rest of her is behind the board; at both sides of it one sees no more than the shoulder of a patched teal coat. The place behind is flat, as if cut out of paper, in two or three tones of one clear magenta pink: a plain wall with a low arch in it, and a few broad rays from behind her head. Warm light from the upper left and in front lies on her fingers and on the scratched wood, with one glint on the blade. Nothing is written on anything.",
+   "shape_in_the_hand": "an upright board with fingers round both edges, a blade stuck in it, two eyes over it",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has a straight upper edge. The board from 35% to 57% across, its nose at 30% down, cut off by the lower edge. Her eyes at 46% across and 23% down, her hair not above 12%. The fingers at 34% and 58% across, between 44% and 62% down. The point of the blade at 50% across and 62% down.",
+   "cut_out": false,
+   "hand": "card.bank_it",
+   "also_send": [
+    "char.player.title",
+    "char.trooper.idle"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands. The third is only for the rifle and its long blade.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.bank_it (her whole face over coloured wheels)",
+    "card.duck (she is low under what flies over her)",
+    "card.white_knuckles (green, fingers and eyes over a wall)"
+   ],
+   "note": "All In has her face, her fingers and the pink at the size and in the light that are wanted here; its wheels are not. char.trooper.idle is only for the rifle and its long blade.",
+   "keep_out": "The soldier's face or body; his hands larger than the ends of his sleeves; a round or pointed shield; the blade coming out behind the board or touching her; blood; more than one blade; her mouth."
+  },
+  {
+   "key": "card.boneless",
+   "no": 3,
+   "name": "Boneless",
+   "rarity": "the deck one begins with",
+   "kind": "none",
+   "ground": "magenta pink",
+   "cost": 1,
+   "does": "+4 damage. Gain 4 Block.",
+   "told": "She stamps one foot on the ground and swings her board up with her hand.",
+   "today": "She hangs in the air with the board at her hip, and the foot on the ground is the rear one: whoever skates sees another trick. A rocket flies by for no reason.",
+   "what": "Seen from the side, the eye as high as her knee, close before her. A small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots. She has been rolling from left to right, has stepped off her board with her front foot in full ride, and is about to jump off that foot. Nearest and largest is that leg, her left one: it stands in the middle of the picture straight as a post, the boot flat on the paving, its toe to the right, in a star of pale dust and small stones. Her other knee, at the left, is drawn up as high as her belt, and that boot still stands on the tail of the board. The hand of the same side, her right one, holds the board by the middle of its edge and swings it up before her hip: it hangs slantwise in the air, its round nose up at the right, its scratched dark teal belly with four cream wheels turned to us, clear of the ground. Her other arm is thrown up and ahead, to the right. She looks up to where she wants to go, her mouth open. The place behind is flat, as if cut out of paper, in two or three tones of one clear magenta pink: a long low wall and a few roofs behind it, and a low sun at the left. Warm light from the upper left and in front lies on the straight leg and on her face, with a thin bright edge all round her. Nothing is written on anything.",
+   "shape_in_the_hand": "one straight leg on the ground in a star of dust, and a slanting board at the hip",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has a straight upper edge. She is whole, from her hair at 14% down to the boot at 86% down. Her face at 44% across and 24% down; the straight leg at 48% across, from 50% down; the drawn-up knee at 32% across; the board from 28% to 64% across and between 40% and 66% down.",
+   "cut_out": false,
+   "hand": "card.victory_lap",
+   "also_send": [
+    "char.player.title"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.push (a boot that kicks the ground away)",
+    "card.stomp (the board comes down flat with both boots on it)",
+    "card.drop_in (a star of dust, from above)"
+   ],
+   "note": "Do not send today's picture for the pose, it has the wrong foot on the ground. Front foot, down: left. Hand on the board: right. Foot on the board: right. char.player.title is for who she is.",
+   "keep_out": "Both feet on the ground or both on the board; the board under the foot that stands; a second hand on the board; a rocket or a ship in the sky; her lying or falling."
+  },
+  {
+   "key": "card.pebble",
+   "no": 4,
+   "name": "Pebble",
+   "rarity": "the deck one begins with, on Hard",
+   "kind": "none",
+   "ground": "magenta pink",
+   "cost": null,
+   "does": "Hard puts it in your deck, and nothing takes it out. It only takes a place in your hand.",
+   "told": "A little stone lies before the wheel, and the board has stopped.",
+   "today": "A stone as large as a melon, a board that flies up from it and stars: it says 'a blow', and the card does nothing but lie in the way.",
+   "what": "Seen from the paving itself, the eye no higher than a pebble. Nearest and largest is one single pebble: round, smooth, quite ordinary, pale grey with a few dark specks, the palest thing in the picture, and as high as two fifths of it. It lies on flat slabs, a little left of the middle, with its small soft shadow under it. Hard against it from the right stands a fat cream skateboard wheel, hardly larger than the stone; it has run up against it and has stopped dead. There is a small dark scrape on the stone where the two touch, and one thin puff of dust. Over the two lies the front of the board, seen from its edge: it comes in from the right, tipped down a little, its round nose out over the stone, and the thick toe of one brown boot has slid forward on it almost to the end. That is all: nothing flies, nothing is broken, nobody else is there. The place behind is flat, as if cut out of paper, in two or three tones of one clear magenta pink: the slabs, and far behind a low empty horizon. Warm light from the upper left and in front lies on the stone first, with a thin bright edge all round it. Nothing is written on anything.",
+   "shape_in_the_hand": "one pale stone, and a wheel stopped against it",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width. This card has no price on it. This kind's card has a straight upper edge. The stone from 27% to 47% across and from 44% to 82% down. The wheel from 47% to 66% across and from 40% to 82% down. The board over them from the right edge to 34% across, between 20% and 36% down, the toe of the boot at 52% across.",
+   "cut_out": false,
+   "hand": "card.bank_it",
+   "also_send": [
+    "card.hangtime"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the cream wheel and the boot.",
+   "pose_only": null,
+   "same_person_as": null,
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.duck as it is planned (a great stone ball in the air)",
+    "card.manual as it is planned (a wheel and a board that goes up)",
+    "card.stomp (slabs that break)"
+   ],
+   "note": "All In is for wheels and stone and for the pink; here is one wheel only, and it is cream, as in Hangtime. This card has no price, so nothing covers the lower left corner. Hard puts one in every deck, and it is meant to be a nuisance and not a danger.",
+   "keep_out": "Sparks, stars or splinters; more than one stone; a stone with a face; a big rock; her face; coloured wheels; the board in the air."
+  },
+  {
+   "key": "card.ollie_180",
+   "no": 5,
+   "name": "Ollie 180",
+   "rarity": "the deck one begins with",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "cost": 1,
+   "does": "+4 to the line. A spin.",
+   "told": "She turns half round in the air: under her lies half a ring.",
+   "today": "She crouches on her board as on ten other cards, and the half ring of light is half hidden behind her.",
+   "what": "Seen from the top of a high street lamp, looking straight down on the paving: there is no horizon and no sky. In the middle, in the air close under us, large and seen from the top, is a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots; on her back is a rucksack with a round steel helmet tied to it. Both arms are stretched out to the sides, her knees are bent, the hem of the coat swings out. She has jumped off going towards the upper edge of the picture and is turning in the air; just now the board under her lies right across the way she was going, and its round nose and round tail with the toes of her boots look out from under the coat at the left and at the right. She looks down over her shoulder to the place where she will come down, so that one sees her face from the side. On the paving under her lies exactly half a ring of bright gold light, nearly as high as the picture. It begins near the lower edge at two short black wheel marks, goes round her on the right side in one even bow and ends near the upper edge, straight over the place where it began. At the left there is no light at all, only bare paving. Her small soft shadow lies on the slabs under her, so one sees that she is in the air. The paving is flat, large slabs as if cut out of paper, in two or three tones of one clear warm gold yellow, to every edge. Warm light from the upper left lies on her hair and her shoulders, and the half ring lights her a little from below. Nothing is written on anything.",
+   "shape_in_the_hand": "somebody seen from the top with arms spread, in half a ring of light like the letter D",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card is a dome: in a hand of five its two upper corners are cut off, down to half the height at the very edge and to nothing at a quarter of the width. She from 30% to 60% across and from 26% to 74% down, her head at 45% across and 42% down. The half ring begins at 44% across and 86% down, goes out to 68% across at half the height and ends at 44% across and 14% down.",
+   "cut_out": false,
+   "hand": "card.centrifuge",
+   "also_send": [
+    "char.player.title"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.centrifuge (whole rings, she inside a drum)",
+    "card.three_sixty (from below, a whole ring)",
+    "card.drop_in (pink, she lies on the ground)"
+   ],
+   "note": "Spin Cycle is for the gold, for her and for how the light is painted; its drum and its rings are not wanted. char.player.title is for who she is and what is on her back. Do not send Learn the Hard Way for the eye from above: she lies on the ground there, and that comes along. If the ring comes back whole, the picture is wrong: half a ring is what the card is.",
+   "keep_out": "A whole ring or a spiral; more than one light; a horizon; her lying on the ground; letters or numbers on the paving."
+  },
+  {
+   "key": "card.ollie_flip",
+   "no": 6,
+   "name": "Ollie Flip",
+   "rarity": "the deck one begins with",
+   "kind": "flip",
+   "ground": "sky blue",
+   "cost": 1,
+   "does": "+5 to the line. A flip.",
+   "told": "She looks down: her board has turned upside down under her feet.",
+   "today": "A board and two boots from the side, all at one edge: at the hand's size one sees a board, and Kickflip and three others show the same.",
+   "what": "Seen through her own eyes as she looks straight down in the middle of a jump. Nearest and largest is her skateboard: it has turned over in the air under her feet and lies there on its back, right across the picture, its belly up to us: dark teal paint scratched down to the pale wood, two steel axles, and four fat cream wheels that stand up towards us, still spinning. It touches nothing. A short white streak at each end shows that it is still rolling over about its length. At the lower edge, nearer to us than the board but not over it, are the thick toes of her two heavy brown boots, side by side and a little apart, pointing up into the picture, with the ends of wide brown trouser legs: her feet wait for the board. Far below, small, lie the slabs of the street, with a kerb running through and the small shadow of the board on them. The street is flat, as if cut out of paper, in two or three tones of one clear sky blue, to every edge; there is no sky and no horizon. Warm light from the upper left lies on the wheels and on the leather of the toes, with a thin bright edge all round the board. Nothing is written on anything.",
+   "shape_in_the_hand": "a board on its back with four wheels up, two boot toes under it",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has a bite out of the middle of its upper edge, from 20% to 80% of the width: in a hand of five it reaches down to 43% of the height (48% on a card that costs 0, 37% on one that costs 2 or more), in a hand of ten to 24%. What tells the card, and every face, stands under that. The board from 24% to 68% across and from 44% to 68% down, a little aslant, all four wheels within that. The toes at 44% and 58% across, from 74% down to the lower edge. Above 42% down there is only street.",
+   "cut_out": false,
+   "hand": "card.hangtime",
+   "also_send": [
+    "char.player.title"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for her boots and the ends of her trousers.",
+   "pose_only": null,
+   "same_person_as": null,
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.kickflip (from the side, a toe that flicks)",
+    "card.darkslide (rust red, a board on its back on a rail)",
+    "card.vertigo as it is planned (gold, two toes over a street)"
+   ],
+   "note": "Hangtime is for wheels, wood and boots and for the light; its green and its blade are not wanted. There is no painted blue card yet: the blue is that of card.do_a_kickflip, a clear sky blue and neither navy nor grey. When this one is right, send it as `hand` with every other blue card. char.player.title is for the boots.",
+   "keep_out": "Her face or her hands; the board the right way up; the boots standing on it; more than one board; a picture on the board's belly; a rail."
+  },
+  {
+   "key": "card.five_o",
+   "no": 7,
+   "name": "Five-O",
+   "rarity": "the deck one begins with",
+   "kind": "grind",
+   "ground": "rust red",
+   "cost": 1,
+   "does": "+2 to the line. A grind. Gain 4 Block.",
+   "told": "She slides along a rail on her two rear wheels alone.",
+   "today": "She stands on the rail as on eight other cards; that only the rear axle touches it is lost at the hand's size.",
+   "what": "Seen from the rail itself, right behind her, the eye a hand's breadth over the iron, looking the way she goes. Nearest and largest is the rear end of her skateboard. Its steel axle lies square across the round iron rail and scrapes along on it, and at each side of the rail hangs one fat cream wheel, as high as a quarter of the picture, close to us and quite sharp. Where steel meets iron a short thick spray of orange sparks flies out towards us. Over the axle is the round tail of the board, and from there the board goes steeply up and away from us, its nose high in the air: only these two rear wheels touch anything, the two front ones are far up under the nose. One heavy brown boot presses on the tail, the other stands farther up; over them, already out of the light, the brown trousers and the flying hem of a teal coat go out over the upper edge of the picture. The rail comes from under us and runs straight away under her to a small point far ahead. The place behind is flat, as if cut out of paper, in two or three tones of one clear rust red: a wide empty square with a row of low roofs far away, and a low sun a little to the left. Warm light from the upper left and in front lies on the wheels and the boot, and the sparks light the axle from below. Nothing is written on anything.",
+   "shape_in_the_hand": "an axle with a wheel at each side, astride a rail, sparks",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card slants: its upper edge falls from the left to the right, in a hand of five down to a quarter of the height in the middle and to nearly half of it at the right end. A head stands at about 31% down, or left of the middle. The axle at 46% across and 58% down. The left wheel at 34% across, the right one at 58% across, both between 44% and 70% down. The boot on the tail at 46% across, between 20% and 42% down. The rail leaves the picture at the lower edge at 46% across.",
+   "cut_out": false,
+   "hand": "card.ledge_hog",
+   "also_send": [
+    "card.hangtime",
+    "card.five_o"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the board, its wheels and her boots. The third is only for the pose: the rear axle on the rail and the nose of the board up in the air. Its eye, its size and its light are not wanted.",
+   "pose_only": "card.five_o",
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.ledge_hog (seven rails from the front)",
+    "card.smith as it is planned (a board hanging nose down over a rail)",
+    "card.darkslide (wheels up on a rail)"
+   ],
+   "note": "Ledge Hog is for iron, sparks and the red. Hangtime is for wheels and boots. Today's picture goes along FOR THE POSE ONLY: it has the right axle on the rail and the nose up; there one sees it from the side, here from right behind.",
+   "keep_out": "The front wheels on the rail; the whole of her; her face; a second rail; stairs; the board level."
+  },
+  {
+   "key": "card.nose_grab",
+   "no": 8,
+   "name": "Nose Grab",
+   "rarity": "the deck one begins with",
+   "kind": "hands",
+   "ground": "leaf green",
+   "cost": 1,
+   "does": "+2 to the line. A hand trick. Gain 3 Block.",
+   "told": "She holds the nose of her board fast with one hand.",
+   "today": "Nearly right: but the hand is small and hangs at the edge of the board with its fingers open, and the face is the largest thing.",
+   "what": "Seen from straight ahead of her and a little below, as she comes flying towards us through the air, very close. Nearest and largest is her front hand, her left one: bandages wound round palm and wrist, a worn sheepskin cuff behind it. It is clamped round the round nose of her skateboard, which points right at us: the thumb lies on top, on the black grit, and four strong fingers are closed over the front edge and under it on the dark teal belly, so that one sees that nothing will get this board out of that hand. Hand and nose together are as large as a third of the picture. Close under the nose are the front axle and its two cream wheels. Behind the hand, half as sharp, comes the rest of her: a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots. She is crouched on the board, the front knee drawn up right beside the arm, the other arm stretched out behind her, and above the arm, smaller than the hand, her face looks at us along it, quite sure of it. Under the board is only air. The place behind is flat, as if cut out of paper, in two or three tones of one clear leaf green: a row of low roofs along the lower edge and a large pale sun at the left. Warm light from the upper left and in front lies on the knuckles first, then on her face, with a thin bright edge all round her. Nothing is written on anything.",
+   "shape_in_the_hand": "a bandaged hand clamped on the round nose of a board, a face behind it",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has knuckles: its upper edge is four round bumps, and in a hand of five the notches between them, at a quarter, a half and three quarters of the width, reach down to 29% of the height. A head stands at about 38% or 62% across, never right in the middle. The hand on the nose from 36% to 62% across and from 42% to 74% down. The two wheels under it, above 86% down. Her face at 40% across and 25% down, its hair not above 13%, not covered by the hand.",
+   "cut_out": false,
+   "hand": "card.hangtime",
+   "also_send": [
+    "char.player.title",
+    "card.red_mist",
+    "card.nose_grab"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands. The third is only for how large a hand may be before a face; here no finger points. The fourth is only for the pose: which hand holds the board, and where. Its eye, its size and its light are not wanted.",
+   "pose_only": "card.nose_grab",
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.yank (a fist round a rifle)",
+    "card.hangtime (she holds the board by its edge, whole, from the side)",
+    "card.death_grip as it is planned (four fingers from below, the wood splits)"
+   ],
+   "note": "Hangtime is for her in the air, for the green and for the light. Who's Next? has a hand this large before a face, and is sent for that alone: here no finger points. Today's picture goes along FOR THE POSE ONLY: left hand, on the nose.",
+   "keep_out": "An open hand or a pointing finger; a second hand on the board; the hand on the long side of the board; six fingers; a trail of light; anybody else."
+  },
+  {
+   "key": "card.kickflip",
+   "no": 9,
+   "name": "Kickflip",
+   "rarity": "common",
+   "kind": "flip",
+   "ground": "sky blue",
+   "cost": 1,
+   "does": "+9 to the line. A flip.",
+   "told": "A foot flicks the board, and it turns over.",
+   "today": "Good from a trick's point of view, but the boots stand in the part that the card's upper edge cuts away, and what is left is a board like three others.",
+   "what": "Seen from right beside her, on the side she faces, the eye as high as her ankles, in the middle of a jump. She goes from left to right; of her one sees only the two legs from the knees down. Nearest and largest is her skateboard, hanging in the air as long as the picture is high: it has just begun to roll over about its length and stands on its side, its belly turned to us: dark teal paint scratched down to the pale wood, two steel axles, four fat cream wheels, its round nose at the right and a little higher than the tail. Just behind its upper edge, close to the nose, is the front boot, heavy, brown and sharp: its toe has this moment flicked off the far edge of the board, the leg is kicked out ahead and a little away from us, the toe points down to the right. A short white streak goes from the toe round the board and shows which way it turns: its upper edge goes over, away from us. The other boot is drawn up over the tail, at the left, and touches nothing. Nothing touches the board any more. Far under it lies its small shadow on the street. The place behind is flat, as if cut out of paper, in two or three tones of one clear sky blue: the street with one white line on it, a low kerb and a few roofs far away. Warm light from the upper left and in front lies on the front boot and on the board's belly, with a thin bright edge all round both. Nothing is written on anything.",
+   "shape_in_the_hand": "a board on its side in the air, a boot toe just off its edge, a white streak",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has a bite out of the middle of its upper edge, from 20% to 80% of the width: in a hand of five it reaches down to 43% of the height (48% on a card that costs 0, 37% on one that costs 2 or more), in a hand of ten to 24%. What tells the card, and every face, stands under that. The board from 24% to 68% across, its middle at 66% down. The toe of the front boot at 58% across and 46% down, the other boot at 32% across, its sole at 46% down. The legs go out over the upper edge. The streak lies round the board between 50% and 60% across.",
+   "cut_out": false,
+   "hand": "card.hangtime",
+   "also_send": [
+    "char.player.title",
+    "card.kickflip"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for her boots and the ends of her trousers. The third is only for the pose: which boot flicks, over which edge, and which way the board turns. Its eye, its size and its light are not wanted.",
+   "pose_only": "card.kickflip",
+   "same_person_as": null,
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.ollie_flip (from above, wheels up, two toes under it)",
+    "card.pop_shove_it as it is planned (from below, the board flat)",
+    "card.impossible (a ring round one boot)"
+   ],
+   "note": "Hangtime is for wood, wheels and boots; as soon as Ollie Flip is right, send that instead, for the blue as well. Today's picture goes along FOR THE POSE ONLY: which foot, which edge, which way the board turns. Its eye is another, and its boots are too high. Do a Kickflip! puts this very card in the hand, so it is met more often than any other common one.",
+   "keep_out": "Her face; a hand; a boot standing on the board; the board flat or upright on its end; more than one board; two streaks; a picture on the board's belly."
+  },
+  {
+   "key": "card.three_sixty",
+   "no": 10,
+   "name": "360",
+   "rarity": "common",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "cost": 1,
+   "does": "+5 to the line. Two spins.",
+   "told": "She turns once all the way round, so fast that her coat stands out like an umbrella.",
+   "today": "Her back, crouched, with a thin ring behind it: one more crouched figure, and the ring is not closed.",
+   "what": "Seen from right underneath her, looking straight up, as she whirls round in the air over us. Nearest and largest is her long coat: the turn has thrown it out flat to all sides, so that it stands round her like an open umbrella seen from below: one great round disc, with its brown lining, its seams and its frayed teal hem to us, folds running out from the middle like spokes. Right across the middle of the disc, from side to side of it, lies her skateboard, its belly to us: dark teal paint scratched down to the pale wood, two steel axles, four fat cream wheels; and over one of its long edges stick out the thick toes of two heavy brown boots. Beyond the hem, at the left and at the right, two bandaged hands with worn sheepskin cuffs reach out. Close round the hem runs one ring of bright gold light, whole and closed, everywhere of the same width. The sky behind is flat, as if cut out of paper, in two or three tones of one clear warm gold yellow, with broad rays that go out from behind her to every edge. Warm light from the upper left lies on the folds, and the ring lights the hem all round. Nothing is written on anything.",
+   "shape_in_the_hand": "a round coat like an umbrella from below, a board across it, one whole ring round it",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card is a dome: in a hand of five its two upper corners are cut off, down to half the height at the very edge and to nothing at a quarter of the width. The disc from 27% to 66% across and from 12% to 88% down, its middle at 46% across and 50% down. The board across it from 30% to 62%. The ring just outside the hem, not beyond 23% and 70% across; at its top and at its foot it may touch the edges of the picture.",
+   "cut_out": false,
+   "hand": "card.centrifuge",
+   "also_send": [
+    "card.victory_lap"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for her coat and its brown lining.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.ollie_180 (from above, half a ring)",
+    "card.centrifuge (she inside a drum, three rings)",
+    "card.windmill as it is planned (four sails)"
+   ],
+   "note": "Spin Cycle is for the gold and for how the light is painted. Second Wind is only for the coat and its brown lining. The ring must be closed: a whole turn is what the card is, and Ollie 180 beside it has half a ring.",
+   "keep_out": "A real umbrella; her face; a spiral, two rings or a ring with a gap; a figure seen from the side; wings."
+  },
+  {
+   "key": "card.rail_ride",
+   "no": 11,
+   "name": "Rail Ride",
+   "rarity": "common",
+   "kind": "grind",
+   "ground": "rust red",
+   "cost": 0,
+   "does": "+2 to the line. A grind. Gain 3 Block.",
+   "told": "Her shadow glides along a rail on a wall.",
+   "today": "She crouches on the rail with a hand stretched at us, as on Fifty-Fifty and Muscle Memory.",
+   "what": "Seen from the side, from across a narrow street at night, the eye as high as her wheels. Largest is a shadow: on a tall smooth wall of pale plaster, paler than anything else in the picture, lies the sharp black shadow of a young woman on a skateboard, whole and larger than life. She stands easy on the board with her knees a little bent, short hair flying, goggles on her forehead, the hem of a long coat blown back, both arms spread wide for balance; and under her wheels runs the black shadow of a handrail, one straight line with two or three posts, a little downhill to the right. Nearest to us, along the foot of the picture and cut off by its lower edge, goes by what throws it: a real round iron rail, rusty, and on it a real skateboard with cream wheels and two heavy brown boots, seen no higher than the ankles, small sparks at the rear axle. Nobody else is there. The wall and the ground are flat, as if cut out of paper, in two or three tones of one clear rust red, the wall as light as a peach where the lamp falls on it and darker towards both ends. The light comes from one low lamp in front, near the ground, and that is why the shadow is so large. Nothing is written on anything.",
+   "shape_in_the_hand": "the black shadow of somebody riding a rail, on a pale wall",
+   "read_at": [
+    88,
+    80
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 60 px, all of the width and from 12% to 82% of the height; in a hand of ten 88 by 80 px are seen, from 14% to 71% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card slants: its upper edge falls from the left to the right, in a hand of five down to a quarter of the height in the middle and to nearly half of it at the right end. A head stands at about 31% down, or left of the middle. The shadow from 26% to 66% across and from 24% to 71% down, its head at 44% across and 31% down, the shadow of the rail at 71% down. The real board and boots from 34% to 64% across, under 78% down.",
+   "cut_out": false,
+   "hand": "card.bluntslide",
+   "also_send": [
+    "char.player.title",
+    "card.ledge_hog"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the outline that her shadow has: hair, goggles, coat, boots. The third is only for the iron of the rail.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.not_a_scratch as it is planned (her outline in bullet holes)",
+    "card.barricade of today (a black shape before the sun)",
+    "card.bluntslide (she before a wall of blocks)"
+   ],
+   "note": "Bluntslide is for stone, sparks and the red; here is no pile of blocks but one smooth wall. char.player.title is for the shape that the shadow has: hair, goggles, coat, boots. Ledge Hog is for the iron of the rail.",
+   "keep_out": "Her face or the upper part of the real her; a second shadow; horns, claws or anything strange in the shadow; a grey or blurred shadow; blocks and bricks; a sun behind her."
+  }
+ ],
+ "plan": [
+  {
+   "key": "card.boneless",
+   "name": "Boneless",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "the deck one begins with",
+   "cost": 1,
+   "does": "+4 damage. Gain 4 Block.",
+   "seen_from": "beside her",
+   "idea": "She has stepped off with her front foot: one long straight leg stands in a star of dust like a post, a third of the picture's width before all else; the other knee is up, that boot still on the board, and her hand swings the board up by its edge.",
+   "shape_in_the_hand": "one straight leg on the ground, a board swung up at the hip",
+   "told_from": [
+    "card.push",
+    "card.stomp"
+   ],
+   "written": true
+  },
+  {
+   "key": "card.brace",
+   "name": "Board Up",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "the deck one begins with",
+   "cost": 1,
+   "does": "Gain 5 Block.",
+   "seen_from": "the eyes of the one she comes at",
+   "idea": "Through the eyes of the soldier who has just thrust at her: his blade is stuck in the belly of her board, which she holds upright before her; the upper half of the board fills the piece from top to foot, eight fingers round its edges, two eyes over its nose.",
+   "shape_in_the_hand": "an upright board as wide as a door, a blade in it, two eyes over it",
+   "told_from": [
+    "card.loose_board",
+    "card.duck"
+   ],
+   "written": true
+  },
+  {
+   "key": "card.ollie",
+   "name": "Ollie",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "the deck one begins with",
+   "cost": 1,
+   "does": "+6 damage.",
+   "seen_from": "the ground, up at her",
+   "idea": "We lie in the street and she jumps up over us: nearest the belly of her board with its four wheels, right across the piece; over its edge the toes of both boots, her knees and her face, which looks ahead.",
+   "shape_in_the_hand": "the belly of a board with four wheels, and a face over it",
+   "told_from": [
+    "card.loose_board",
+    "card.brace"
+   ],
+   "written": true
+  },
+  {
+   "key": "card.pebble",
+   "name": "Pebble",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "the deck one begins with, on Hard",
+   "cost": null,
+   "does": "Hard puts it in your deck, and nothing takes it out. It only takes a place in your hand.",
+   "seen_from": "close on wheels and boots",
+   "idea": "The eye on the paving: one round grey stone, as large as a third of the piece and paler than all else, and hard against it a big cream wheel that has stopped dead; the front of the board has tipped down over it.",
+   "shape_in_the_hand": "a pale stone before a wheel",
+   "told_from": [
+    "card.manual",
+    "card.stomp"
+   ],
+   "written": true
+  },
+  {
+   "key": "card.ollie_180",
+   "name": "Ollie 180",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "the deck one begins with",
+   "cost": 1,
+   "does": "+4 to the line. A spin.",
+   "seen_from": "above",
+   "idea": "Straight down from the top of a street lamp: she hangs in the air over the paving, both arms out, the board under her turned right across the way; on the ground under her exactly half a ring of gold light, as high as the piece.",
+   "shape_in_the_hand": "a figure seen from the top in half a ring",
+   "told_from": [
+    "card.backspin",
+    "card.three_sixty"
+   ],
+   "written": true
+  },
+  {
+   "key": "card.five_o",
+   "name": "Five-O",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "the deck one begins with",
+   "cost": 1,
+   "does": "+2 to the line. A grind. Gain 4 Block.",
+   "seen_from": "close on wheels and boots",
+   "idea": "The eye on the rail right behind her: the steel axle under her tail rides on it, one great wheel hanging down at each side, sparks spraying at us; over it the tail, a boot, and the board going steeply up and away. Axle and wheels are as wide as the piece.",
+   "shape_in_the_hand": "an axle with two wheels astride a rail, sparks",
+   "told_from": [
+    "card.smith",
+    "card.darkslide"
+   ],
+   "written": true
+  },
+  {
+   "key": "card.nose_grab",
+   "name": "Nose Grab",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "the deck one begins with",
+   "cost": 1,
+   "does": "+2 to the line. A hand trick. Gain 3 Block.",
+   "seen_from": "close on a hand",
+   "idea": "She comes right at us: nearest and largest is her front hand, bandaged, clamped round the nose of the board, the thumb on top and four fingers under it, a third of the picture high; behind it one knee, and over that her face.",
+   "shape_in_the_hand": "a hand clamped on the round nose of a board, a face over it",
+   "told_from": [
+    "card.death_grip",
+    "card.show_off"
+   ],
+   "written": true
+  },
+  {
+   "key": "card.ollie_flip",
+   "name": "Ollie Flip",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "the deck one begins with",
+   "cost": 1,
+   "does": "+5 to the line. A flip.",
+   "seen_from": "her own eyes",
+   "idea": "What she sees as she looks down: her board has turned over in the air under her and lies on its back, four wheels up at us, right across the piece; from the lower edge the toes of her two boots; far below the paving.",
+   "shape_in_the_hand": "a board wheels up before two boot toes",
+   "told_from": [
+    "card.kickflip",
+    "card.primo"
+   ],
+   "written": true
+  },
+  {
+   "key": "card.three_sixty",
+   "name": "360",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "common",
+   "cost": 1,
+   "does": "+5 to the line. Two spins.",
+   "seen_from": "the ground, up at her",
+   "idea": "From right underneath: her coat, thrown out by the turn, stands round her like an open umbrella, its brown lining to us, as large as the piece; across it the belly of her board; round its hem one closed ring of light.",
+   "shape_in_the_hand": "a round spread coat with a board across it, in a whole ring",
+   "told_from": [
+    "card.ollie_180",
+    "card.windmill"
+   ],
+   "written": true
+  },
+  {
+   "key": "card.rail_ride",
+   "name": "Rail Ride",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "common",
+   "cost": 0,
+   "does": "+2 to the line. A grind. Gain 3 Block.",
+   "seen_from": "her shadow or her trace",
+   "idea": "Her shadow: a low lamp throws it on a pale wall, black and larger than she is, arms spread, gliding along the shadow of the rail; at the foot of the picture only the real rail and the real board with two boots go by.",
+   "shape_in_the_hand": "a black shadow of a skater on a pale wall",
+   "told_from": [
+    "card.not_a_scratch",
+    "card.caveman"
+   ],
+   "written": true
+  },
+  {
+   "key": "card.kickflip",
+   "name": "Kickflip",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "common",
+   "cost": 1,
+   "does": "+9 to the line. A flip.",
+   "seen_from": "close on wheels and boots",
+   "idea": "From beside it, the eye as high as her ankles: the toe of her front boot has just flicked off the edge of the board, and the board has rolled up on its side, belly to us, as long as the piece is wide, one white streak round its middle.",
+   "shape_in_the_hand": "a boot toe flicking a board over",
+   "told_from": [
+    "card.ollie_flip",
+    "card.impossible"
+   ],
+   "written": true
+  },
+  {
+   "key": "card.call_it_a_night",
+   "name": "Call It a Night",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "common",
+   "cost": 0,
+   "does": "Discard your hand to draw that many more cards and gain 1 more energy next turn.",
+   "seen_from": "close on her face",
+   "idea": "Very close: her face lies on its side, fast asleep, the cheek on the deck of her board as on a pillow, the coat drawn up to the ear, the goggles pulled down over both eyes to keep the light out. It fills the piece.",
+   "shape_in_the_hand": "a sleeping face lying on its side, two round dark glasses",
+   "told_from": [
+    "card.too_cool",
+    "card.sleep_when_youre_dead"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.duck",
+   "name": "Duck!",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "common",
+   "cost": 1,
+   "does": "Snap. Gain Block equal to what is coming at you this turn. Draw 1 card.",
+   "seen_from": "the eyes of the one she comes at",
+   "idea": "From right in front, low: a pale stone ball as big as a barrel flies from side to side over the board, and so close over her that it takes some of her hair along; under it she has made herself flat: only two eyes, goggles and ten fingers over the edge of the deck.",
+   "shape_in_the_hand": "a great pale ball, and under it two eyes",
+   "told_from": [
+    "card.brace",
+    "card.not_yet"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.energy_drink",
+   "name": "Energy Drink",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "common",
+   "cost": 0,
+   "does": "Pay 10 coin to gain 2 energy and draw 1 card.",
+   "seen_from": "the ground, up at her",
+   "idea": "From under her chin: she empties a fat pale tin, its bottom up, its side with one yellow bolt of lightning turned to us; the tin is half as large as the piece, her throat and her open mouth are under it.",
+   "shape_in_the_hand": "a tipped tin with a yellow bolt over an open mouth",
+   "told_from": [
+    "card.mixtape",
+    "card.sleep_when_youre_dead"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.getting_warmer",
+   "name": "Getting Warmer",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "common",
+   "cost": 1,
+   "does": "Style. When you land, your next line starts with 3 points for each landing this fight.",
+   "seen_from": "beside her",
+   "idea": "Her board lies on its back, close before us, its four wheels up, and they glow orange like coals; behind it she squats and holds both bandaged hands over them to warm them.",
+   "shape_in_the_hand": "two hands over four glowing wheels",
+   "told_from": [
+    "card.manual",
+    "card.money_talks"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.manual",
+   "name": "Manual",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "common",
+   "cost": 0,
+   "does": "Draw 1 card for each kind on the bar.",
+   "seen_from": "close on wheels and boots",
+   "idea": "The eye beside the rear wheels, on the ground: they alone roll, the near one as high as half the picture; from there the board goes up slantwise through the whole piece to the front wheels, high in the air; one boot presses the tail.",
+   "shape_in_the_hand": "a board that stands slantwise on one great wheel",
+   "told_from": [
+    "card.pebble",
+    "card.stomp"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.not_yet",
+   "name": "Not Yet",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "common",
+   "cost": 0,
+   "does": "Put a card from your hand on top of your draw pile to gain 2 energy.",
+   "seen_from": "close on a hand",
+   "idea": "Close: the finger and thumb of a bandaged hand pinch out the spark at the end of a fuse; under them, half as large as the piece, the round iron bomb it belongs to, kept for later.",
+   "shape_in_the_hand": "two fingers on a fuse over a round bomb",
+   "told_from": [
+    "card.duck",
+    "card.too_easy"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.photo_incentive",
+   "name": "Photo Incentive",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "common",
+   "cost": 1,
+   "does": "Snap. +6 damage. Gain 8 coin for each kind on the bar.",
+   "seen_from": "her own eyes",
+   "idea": "What she sees: her own open hand, large, with four gold coins just laid in it, and behind it an old box camera on three legs, whose flash bursts at this moment as one great white star.",
+   "shape_in_the_hand": "an open hand with coins under a white star",
+   "told_from": [
+    "card.hush_money",
+    "card.whiplash_claim"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.powerslide",
+   "name": "Powerslide",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "common",
+   "cost": 0,
+   "does": "Gain 5 Block for each symbol on the bar and empty the bar.",
+   "seen_from": "the ground, up at her",
+   "idea": "From the ground ahead of her: she has thrown her board across the way and slides sideways at us, and its four wheels push a wave of pale grit before them, wider than the piece and as high as her chest; she leans back behind it.",
+   "shape_in_the_hand": "a pale wave with a head and one arm over it",
+   "told_from": [
+    "card.stomp",
+    "card.bomb_the_hill"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.scout",
+   "name": "Scout",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "common",
+   "cost": 0,
+   "does": "Draw 2 cards.",
+   "seen_from": "one thing alone",
+   "idea": "From right in front, a hand's breadth away: the round brass end of a spyglass, as high as the piece, and in its glass her one eye, as large as an apple; behind the tube a bandaged hand and black hair.",
+   "shape_in_the_hand": "a brass ring with an eye in it",
+   "told_from": [
+    "card.too_easy",
+    "card.put_money_on_it"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.too_cool",
+   "name": "Too Cool",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "common",
+   "cost": 1,
+   "does": "Style. When you land, gain 3 Block for each card left in hand.",
+   "seen_from": "close on her face",
+   "idea": "She comes walking at us, seen down to the chest, round black glasses on her nose, both hands in her pockets; right behind her a house goes up in one white burst, and she does not turn round.",
+   "shape_in_the_hand": "a calm face with two black glasses before a white burst",
+   "told_from": [
+    "card.call_it_a_night",
+    "card.whiplash_claim"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.when_in_rome",
+   "name": "When in Rome",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "common",
+   "cost": 1,
+   "does": "+5 damage. Put one of each kind this spot favours on the bar.",
+   "seen_from": "beside her",
+   "idea": "Three plinths side by side: left and right a white marble statue with one arm raised, and between them, on the third and larger than they, she in the same pose, a bedsheet over her coat and a pigeon on the raised hand.",
+   "shape_in_the_hand": "a living statue in a sheet, a pigeon on her hand",
+   "told_from": [
+    "card.stunt_double"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.big_spin",
+   "name": "Big Spin",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "common",
+   "cost": 2,
+   "does": "+10 to the line. Two spins. Costs 1 less for each landing this fight.",
+   "seen_from": "close on wheels and boots",
+   "idea": "Close under two drawn-up boots: the board turns so fast that it has become a disc, like the propeller of an aeroplane, as wide as the piece, with the bright rings of its wheels in it.",
+   "shape_in_the_hand": "a whirling disc under two boots",
+   "told_from": [
+    "card.body_varial",
+    "card.broken_record"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.blur",
+   "name": "Blur",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "common",
+   "cost": 0,
+   "does": "+2 to the line. A spin. When you land a 720, this is back in hand next turn.",
+   "seen_from": "close on her face",
+   "idea": "Close: her head turns so fast that one sees it three times, from the left, from the front and from the right, run into each other in one smear as wide as the piece; the goggles make one bright band.",
+   "shape_in_the_hand": "one head with three faces",
+   "told_from": [
+    "card.blindside",
+    "card.seeing_stars"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.body_varial",
+   "name": "Body Varial",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "common",
+   "cost": 1,
+   "does": "+4 to the line. A spin and a flip. Draw 1 card.",
+   "seen_from": "the ground, up at her",
+   "idea": "The board rolls towards us, straight and empty, close over the ground; over it she is wrung in the air like a wet cloth: boots, hips, shoulders and face each turned a little farther than the last. She fills the height.",
+   "shape_in_the_hand": "a twisted body over a straight empty board",
+   "told_from": [
+    "card.big_spin",
+    "card.five_forty"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.disaster",
+   "name": "Disaster",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "common",
+   "cost": 1,
+   "does": "+8 to the line. Two spins. Ride: wipe out.",
+   "seen_from": "close on wheels and boots",
+   "idea": "From the side, close: the board has come down with its belly on the edge of an empty pool and see-saws there, half over the floor, half over the deep; two boots on it, and crumbs of the edge fall.",
+   "shape_in_the_hand": "a board that see-saws on an edge",
+   "told_from": [
+    "card.broken_record"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.frontside_180",
+   "name": "Frontside 180",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "common",
+   "cost": 0,
+   "does": "+4 to the line. A spin.",
+   "seen_from": "the eyes of the one she comes at",
+   "idea": "From straight ahead: a quarter of a turn done, her chest and both open arms are to us and her eyes on us; under her boots the board lies right across like a bar. She is as wide as the piece.",
+   "shape_in_the_hand": "an open body like a cross over a level board",
+   "told_from": [
+    "card.tough_crowd",
+    "card.overrotate"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.overrotate",
+   "name": "Overrotate",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "common",
+   "cost": 0,
+   "does": "Two spins. Lose 3 health.",
+   "seen_from": "the eyes of the one she comes at",
+   "idea": "From the ground where she will hit it: she has turned too far and comes down on us with both palms first, each as large as her face between them, the eyes wide; over her the board turns on without her.",
+   "shape_in_the_hand": "two palms coming at us and a shocked face between them",
+   "told_from": [
+    "card.frontside_180",
+    "card.red_mist"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.revert",
+   "name": "Revert",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "common",
+   "cost": 1,
+   "does": "+5 to the line. A spin. Turn every flip on the bar into a spin.",
+   "seen_from": "her shadow or her trace",
+   "idea": "The eye on pale concrete: two black curved stripes, burnt in by wheels, sweep from our feet through the whole piece in half a circle to the smoking wheels that have just drawn them and stand the other way round.",
+   "shape_in_the_hand": "two black stripes in a bend, wheels at their end",
+   "told_from": [
+    "card.carve",
+    "card.broken_record"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.tough_crowd",
+   "name": "Tough Crowd",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "common",
+   "cost": 1,
+   "does": "A spin. Put a spin on the bar and add 5 to the line for each foe standing.",
+   "seen_from": "her own eyes",
+   "idea": "What she sees: three soldiers shoulder to shoulder, seen to the belt, filling the piece, their arms crossed, their chins up, not amused; the middle one has raised one eyebrow.",
+   "shape_in_the_hand": "three men with crossed arms",
+   "told_from": [
+    "card.did_you_see_that"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.windmill",
+   "name": "Windmill",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "common",
+   "cost": 1,
+   "does": "+5 to the line. A spin. Land: your next line starts with a spin.",
+   "seen_from": "the ground, up at her",
+   "idea": "From the foot of a windmill: its four pale lattice sails cross over the whole piece and beyond, and on the tip of one of them she rides round, small, holding on with one hand.",
+   "shape_in_the_hand": "a great pale cross of sails, a small rider on one",
+   "told_from": [
+    "card.three_sixty",
+    "card.nine_hundred"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.axle_stall",
+   "name": "Axle Stall",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "common",
+   "cost": 1,
+   "does": "+3 to the line. A grind. Gain 5 Block. Ride: gain 6 Block for each ride on this line.",
+   "seen_from": "the ground, up at her",
+   "idea": "From the bottom of an empty pool: its pale wall goes up like a cliff, and on its edge, both axles hung over it, she stands still and upright, hands on her hips, and looks down on us; a sparrow sits on the nose of the board.",
+   "shape_in_the_hand": "a high pale wall with somebody standing quietly on its edge",
+   "told_from": [
+    "card.wallride"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.barricade",
+   "name": "Barricade",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "common",
+   "cost": 1,
+   "does": "+3 to the line. A grind. Gain 6 Block for each foe standing.",
+   "seen_from": "beside her",
+   "idea": "Kitchen chairs, doors and a bedstead piled right across a street, legs in the air, as high as the piece; she slides along on top of it, crouched; behind it only the points of bayonets show.",
+   "shape_in_the_hand": "a heap of chairs and doors with points behind it",
+   "told_from": [
+    "card.everything_is_a_ledge"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.body_armour",
+   "name": "Body Armour",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "common",
+   "cost": 1,
+   "does": "+3 to the line. A grind and a hand trick. Gain 3 Block for each Grip you hold.",
+   "seen_from": "close on a hand",
+   "idea": "Her chest, close: a skate deck is strapped upright over the coat with two leather belts like a breastplate, as high as the piece, and her own bandaged fist knocks on it.",
+   "shape_in_the_hand": "a board belted to a chest, a fist on it",
+   "told_from": [
+    "card.dead_weight"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.handrail",
+   "name": "Handrail",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "common",
+   "cost": 1,
+   "does": "+3 to the line. A grind. Gain 4 Block. Ride: gain 8 Block.",
+   "seen_from": "behind, over a shoulder",
+   "idea": "Over her shoulder, from the top of a long stair: the handrail drops away under her board like a slide, the pale steps beside it run down to a street as small as a toy's. The stair is the largest thing.",
+   "shape_in_the_hand": "pale steps running down beside a rail, a shoulder before them",
+   "told_from": [
+    "card.rail_burn",
+    "card.long_rail"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.layback",
+   "name": "Layback",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "common",
+   "cost": 1,
+   "does": "+3 to the line. A grind and a hand trick. Gain 4 Block. In the line: when you spend a Grip, gain 6 Block.",
+   "seen_from": "beside her",
+   "idea": "Stretched out as in an armchair: the board on the rim of a pool, one hand planted behind her on the stone, the whole of her lying flat in the air between the two, eyes shut against the sun. As long as the piece is wide.",
+   "shape_in_the_hand": "a body lying level between a hand and a board",
+   "told_from": [
+    "card.slow_grind"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.not_a_scratch",
+   "name": "Not a Scratch",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "common",
+   "cost": 1,
+   "does": "A grind. Gain 7 Block. If no hit got through last turn, draw 1 card and gain 1 energy.",
+   "seen_from": "her shadow or her trace",
+   "idea": "A pale plaster wall shot full of holes, and the holes leave out exactly one shape, hers, arms and hair and board, as large as the piece; in the middle of it she stands, one eye just opening.",
+   "shape_in_the_hand": "the outline of a person in bullet holes",
+   "told_from": [
+    "card.rail_ride",
+    "card.caveman"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.rail_burn",
+   "name": "Rail Burn",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "common",
+   "cost": 1,
+   "does": "+4 to the line. A grind. Gain 4 Block. Ride: lose 2 health and put two grinds on the bar.",
+   "seen_from": "behind, over a shoulder",
+   "idea": "From behind and above: she has come down the handrail on the seat of her trousers; it smokes, and two patches glow on it; she looks round at them over her shoulder and hisses. The rail she came down glows red up to us.",
+   "shape_in_the_hand": "a smoking seat and a glowing rail",
+   "told_from": [
+    "card.handrail",
+    "card.ledge_hog"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.smith",
+   "name": "Smith",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "common",
+   "cost": 1,
+   "does": "+5 to the line. A grind and a spin. Gain 3 Block.",
+   "seen_from": "close on wheels and boots",
+   "idea": "From beside the rail, the eye as high as it is: the rear axle rides on top, the front wheels have dipped under it on our side, so that the board hangs nose down across the rail and scrapes with its edge; the front leg is stretched to the toe.",
+   "shape_in_the_hand": "a board hanging nose down over a rail",
+   "told_from": [
+    "card.five_o",
+    "card.darkslide"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.sparks",
+   "name": "Hot to the Touch",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "common",
+   "cost": 1,
+   "does": "Style. When a foe hits you, it takes 6, plus 6 for each grind on the bar.",
+   "seen_from": "close on one of them",
+   "idea": "A soldier, seen to the chest, blows on the smoking fingertips of his glove, cheeks round, eyes full of tears; right before him the steel axle he has touched glows orange.",
+   "shape_in_the_hand": "a man blowing on smoking fingers",
+   "told_from": [
+    "card.rot"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.sweep_the_spot",
+   "name": "Sweep the Spot",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "common",
+   "cost": 1,
+   "does": "+3 to the line. A grind. Gain 5 Block. Snap a card from your hand.",
+   "seen_from": "one thing alone",
+   "idea": "From the ground before it: a broom as wide as the piece comes at us over a stone ledge and shoves a wave of rubble, tins and screws before it; over its stick, small, her face.",
+   "shape_in_the_hand": "the bristles of a broom behind a heap of rubble",
+   "told_from": [
+    "card.gravel_rash",
+    "card.dig_in"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.curl_up",
+   "name": "Curl Up",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "common",
+   "cost": 0,
+   "does": "A hand trick. Discard your hand to gain 6 Block for each card.",
+   "seen_from": "beside her",
+   "idea": "A tortoise on wheels: she has drawn arms, legs and head in under her coat and rucksack, and the steel helmet on top is the shell; only eight fingertips, the toes of two boots and two eyes look out over the edge of the board. As wide as the piece.",
+   "shape_in_the_hand": "a dome on a board with two eyes under it",
+   "told_from": [
+    "card.cannonball",
+    "card.hold_tight"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.death_grip",
+   "name": "Death Grip",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "common",
+   "cost": 1,
+   "does": "+4 to the line. A hand trick. Ride: gain 2 Grip.",
+   "seen_from": "close on a hand",
+   "idea": "From underneath, close: four bandaged fingers have closed so hard round the edge of the board that the wood splits between them; nothing else but its belly and one wheel.",
+   "shape_in_the_hand": "four fingers in splitting wood",
+   "told_from": [
+    "card.white_knuckles",
+    "card.nose_grab"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.eat_it",
+   "name": "Eat It",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "common",
+   "cost": 1,
+   "does": "+4 to the line. A hand trick. In the line: when you lose health, draw 2 more cards next turn.",
+   "seen_from": "close on her face",
+   "idea": "The eye on the paving: her face has got there first, one cheek flat on the stone, the lips pushed aside, one eye open and looking at us; behind it, small, her boots are still up in the air. The face fills the piece.",
+   "shape_in_the_hand": "a face squashed on the ground",
+   "told_from": [
+    "card.take_the_hit",
+    "card.grudge"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.hang_on",
+   "name": "Hang On",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "common",
+   "cost": 1,
+   "does": "+3 to the line. Two hand tricks.",
+   "seen_from": "above",
+   "idea": "Straight down on a board that lies across the gap between two roofs: two bandaged hands hang on to it, large; between them her face, turned up to us; under her boots the street, far down.",
+   "shape_in_the_hand": "two fists on a board over a deep street, a face between",
+   "told_from": [
+    "card.crowd_surf",
+    "card.let_go"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.let_it_ride",
+   "name": "Let It Ride",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "common",
+   "cost": 1,
+   "does": "+8 to the line. A hand trick. Ride: add 1 to the multiplier for each ride on this line.",
+   "seen_from": "beside her",
+   "idea": "She lies on her back on the board as on a sofa, hands under her head, goggles over her eyes, boots crossed on the nose, as long as the piece is wide, and it rolls and rolls; a long pale line lies behind it.",
+   "shape_in_the_hand": "somebody lying at ease on a rolling board",
+   "told_from": [
+    "card.hold_tight"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.long_game",
+   "name": "Long Game",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "common",
+   "cost": 1,
+   "does": "+4 to the line. A hand trick. Scry 1 for each Grip you hold. Draw 1 card.",
+   "seen_from": "her own eyes",
+   "idea": "What she sees: a chessboard, slantwise, as large as the piece; her bandaged fingers set down a cream skateboard wheel among the grey stone pieces; on the far side two old folded hands wait.",
+   "shape_in_the_hand": "a chequered board with a hand putting down a wheel",
+   "told_from": [
+    "card.chicken"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.nosebone",
+   "name": "Nosebone",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "common",
+   "cost": 1,
+   "does": "+4 to the line. A hand trick and a flip. Gain 3 Block.",
+   "seen_from": "the ground, up at her",
+   "idea": "From below ahead: her front leg, stretched as stiff as a pole, pushes the nose of the board away from her and out over us; the other knee is at her chin, one hand has the board's edge. The leg goes through the whole piece.",
+   "shape_in_the_hand": "one long stiff leg with a board at its end",
+   "told_from": [],
+   "written": false
+  },
+  {
+   "key": "card.roast_beef",
+   "name": "Roast Beef",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "common",
+   "cost": 1,
+   "does": "+5 to the line. A hand trick. Gain 1 Grip for each hand trick on the bar.",
+   "seen_from": "behind, over a shoulder",
+   "idea": "From right behind her, as high as her seat: two bent knees apart, and through between them from the front comes her own hand and grips the edge of the board nearest to us. Hand and edge are half as wide as the piece.",
+   "shape_in_the_hand": "a hand coming out between two legs",
+   "told_from": [],
+   "written": false
+  },
+  {
+   "key": "card.show_off",
+   "name": "Show Off",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "common",
+   "cost": 1,
+   "does": "+3 to the line, plus 4 for each card left in hand. A hand trick.",
+   "seen_from": "close on a hand",
+   "idea": "She holds the whole board up by the crook of one little finger, the other fingers daintily spread, right before us; behind it her face, one eyebrow up, not even looking at it.",
+   "shape_in_the_hand": "one little finger with a board hanging from it",
+   "told_from": [
+    "card.nose_grab",
+    "card.death_grip"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.take_the_hit",
+   "name": "Take the Hit",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "common",
+   "cost": 1,
+   "does": "+3 to the line. A hand trick. In the line: +2 for each health you lose.",
+   "seen_from": "close on her face",
+   "idea": "A fist as large as her head has come in from the left and pushes her whole cheek out of its place; she grins all the same, one eye shut, the other on us.",
+   "shape_in_the_hand": "a face pushed sideways by a fist, grinning",
+   "told_from": [
+    "card.grudge",
+    "card.eat_it"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.white_knuckles",
+   "name": "White Knuckles",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "common",
+   "cost": 0,
+   "does": "+2 to the line. A hand trick. Spend 2 Grip to draw 2 cards.",
+   "seen_from": "close on a hand",
+   "idea": "The top edge of a pale stone wall, right before us, across the whole piece: eight bandaged fingers, white at the joints, hold on to it; between the two hands a pair of goggles and two eyes come up.",
+   "shape_in_the_hand": "eight fingers on an edge, two eyes between them",
+   "told_from": [
+    "card.death_grip",
+    "card.hang_on"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.do_a_kickflip",
+   "name": "Do a Kickflip!",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "common",
+   "cost": 0,
+   "does": "Put a Kickflip in your hand for this fight.",
+   "seen_from": "close on one of them",
+   "idea": "A soldier leans over the edge of his trench and bawls at us through a tin funnel, its round mouth as wide as a third of the piece and low in it; over it two eyes and a helmet.",
+   "shape_in_the_hand": "a great round funnel mouth, a helmet behind it",
+   "told_from": [
+    "card.double_take"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.hospital_flip",
+   "name": "Hospital Flip",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "common",
+   "cost": 0,
+   "does": "+12 to the line. Two flips. Wipe out.",
+   "seen_from": "one thing alone",
+   "idea": "The belly of a board that whirls through the air, slantwise, as long as the piece; it is cracked across the middle, and over the crack lie two crossed strips of pale sticking plaster.",
+   "shape_in_the_hand": "a cross of plaster on a cracked board",
+   "told_from": [
+    "card.tre_flip",
+    "card.triple_flip"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.look_no_hands",
+   "name": "Look, No Hands",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "common",
+   "cost": 0,
+   "does": "+3 to the line. A flip. Spend 1 Grip to gain 1 energy.",
+   "seen_from": "close on her face",
+   "idea": "She comes up into the picture from its lower edge and grins at us; left and right of her ears both empty hands are open wide, fingers apart, each as large as her face; behind one of them, small, the board turns over by itself.",
+   "shape_in_the_hand": "a grin between two empty hands",
+   "told_from": [
+    "card.flip_out",
+    "card.showboat"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.lunch_money",
+   "name": "Lunch Money",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "common",
+   "cost": 1,
+   "does": "+6 to the line. A flip. When this fells a foe, gain 20 coin.",
+   "seen_from": "close on one of them",
+   "idea": "A soldier hangs head down in the air, his coat fallen over his shoulders, his face low in the piece; out of all his pockets coins rain past his ears.",
+   "shape_in_the_hand": "a man upside down in a rain of coins",
+   "told_from": [
+    "card.flip_out",
+    "card.dominoes"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.nightmare_flip",
+   "name": "Nightmare Flip",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "common",
+   "cost": 1,
+   "does": "+12 to the line. Two flips. Put a Pebble on top of your draw pile for this fight.",
+   "seen_from": "the ground, up at her",
+   "idea": "Out of black ground a dozen thin pale hands, like mist, reach up through the whole lower half for a board that turns over just above their fingertips.",
+   "shape_in_the_hand": "pale hands reaching up for a board",
+   "told_from": [
+    "card.look_no_hands",
+    "card.ghost_ride"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.pop_out",
+   "name": "Pop Out",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "common",
+   "cost": 1,
+   "does": "+4 to the line. A flip. Draw 1 card for every 5 Block you hold.",
+   "seen_from": "the eyes of the one she comes at",
+   "idea": "A stone box as wide as the piece, its lid thrown back, and out of it she shoots straight at us on a big steel spring, both arms up at the sides, like the man in a toy box.",
+   "shape_in_the_hand": "somebody on a spring out of a box",
+   "told_from": [
+    "card.look_no_hands",
+    "card.kitchen_sink"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.pop_shove_it",
+   "name": "Pop Shove-It",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "common",
+   "cost": 0,
+   "does": "+5 to the line. A flip.",
+   "seen_from": "the ground, up at her",
+   "idea": "From under it: the board has been knocked right round and lies flat and crosswise over us like a propeller, as wide as the piece, two white streaks at its ends; over it the soles of two boots wait, apart.",
+   "shape_in_the_hand": "a board turning flat like a propeller",
+   "told_from": [
+    "card.ollie_flip",
+    "card.triple_flip"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.quick_feet",
+   "name": "Quick Feet",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "common",
+   "cost": 1,
+   "does": "Style. Every third trick in a turn, up to the ninth, draw 2 cards and gain 1 energy.",
+   "seen_from": "close on wheels and boots",
+   "idea": "Close over a rolling board: two legs that run so fast that one sees them four times, eight brown boots in one wheel as large as the piece.",
+   "shape_in_the_hand": "a wheel of boots",
+   "told_from": [
+    "card.sticky_feet",
+    "card.no_comply"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.sticky_feet",
+   "name": "Sticky Feet",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "common",
+   "cost": 0,
+   "does": "+3 to the line. A flip. Land: put this on top of your draw pile.",
+   "seen_from": "close on wheels and boots",
+   "idea": "The eye as high as the deck: a boot tries to lift off the board, and from sole to wood stretch thick pink strings of chewing gum, as wide as half the piece.",
+   "shape_in_the_hand": "pink strings between a boot and a board",
+   "told_from": [
+    "card.quick_feet"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.switch_up",
+   "name": "Switch Up",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "common",
+   "cost": 1,
+   "does": "+5 to the line. A flip. Swap your hand for as many new cards.",
+   "seen_from": "her shadow or her trace",
+   "idea": "A puddle as wide as the piece: at its upper edge roll her real wheels, and in the water, large and the wrong way up, she rides with the other foot in front.",
+   "shape_in_the_hand": "a figure standing on its head in water",
+   "told_from": [
+    "card.gazelle_flip"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.tre_flip",
+   "name": "Tre Flip",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "common",
+   "cost": 1,
+   "does": "+5 to the line. A flip. In the line: every third trick in a turn puts two spins on the bar.",
+   "seen_from": "one thing alone",
+   "idea": "The board stands slantwise in the air, as high as the piece, and a ribbon half blue, half gold winds round it three times from tail to nose, as on a barber's pole.",
+   "shape_in_the_hand": "a board in a striped winding ribbon",
+   "told_from": [
+    "card.double_flip",
+    "card.hospital_flip"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.bomb_the_hill",
+   "name": "Bomb the Hill",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+5 damage. Ride: gain 1 energy next turn for each ride on this line.",
+   "seen_from": "behind, over a shoulder",
+   "idea": "From right behind her wheels at the top of a hill: the street falls away under her like a slide, down to houses as small as matchboxes; she is folded down small on her board, the coat flat out in the wind. The street is the largest thing.",
+   "shape_in_the_hand": "a street that falls away, and a folded back at its top",
+   "told_from": [
+    "card.push"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.hush_money",
+   "name": "Hush Money",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "uncommon",
+   "cost": 0,
+   "does": "Pay 10 coin to halve their hits until your next turn.",
+   "seen_from": "her own eyes",
+   "idea": "A soldier's face under his helmet, so close that it fills the piece, his eyes quite round; her finger and thumb press one fat gold coin on his lips like a button.",
+   "shape_in_the_hand": "a helmeted face with a gold coin for a mouth",
+   "told_from": [
+    "card.noise_complaint"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.loose_board",
+   "name": "Loose Board",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Style. When you wipe out, the foe on least health takes 8 for each trick in the line.",
+   "seen_from": "the eyes of the one she comes at",
+   "idea": "Through the eyes of the one it hits: her board has got away from her and flies at our face, the round nose first, and with its two front wheels fills the piece; far behind it she sits on the ground, one hand before her mouth.",
+   "shape_in_the_hand": "the round nose of a board coming at us, two wheels under it",
+   "told_from": [
+    "card.ollie",
+    "card.brace"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.mixtape",
+   "name": "Mixtape",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "uncommon",
+   "cost": 0,
+   "does": "Draw 1 card. Gain 1 energy.",
+   "seen_from": "close on a hand",
+   "idea": "From her own height, close: a music cassette held up in one bandaged hand, as large as two thirds of the piece; the other hand winds its loose brown tape back with a pencil stuck in one of its two reels. No label, nothing written.",
+   "shape_in_the_hand": "an oblong with two round holes and a pencil in one",
+   "told_from": [
+    "card.energy_drink"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.money_talks",
+   "name": "Big Spender",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Style. When you spend coin, +1 to the line for each.",
+   "seen_from": "close on wheels and boots",
+   "idea": "Close on her wheels: they are four gold coins as large as saucers, two of them before us, and as they roll they throw a spray of small coins out behind.",
+   "shape_in_the_hand": "two great gold discs under a board",
+   "told_from": [
+    "card.getting_warmer",
+    "card.put_money_on_it"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.noise_complaint",
+   "name": "Noise Complaint",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Style. When you ride on, every foe loses health equal to half the points in your line.",
+   "seen_from": "close on one of them",
+   "idea": "A soldier, seen to the chest, both hands pressed flat on his ears, his eyes screwed up, his helmet jumping on his head; before him, low and close, wheels rattle by over cobbles.",
+   "shape_in_the_hand": "a face between two hands",
+   "told_from": [
+    "card.hush_money"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.push",
+   "name": "Push",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "uncommon",
+   "cost": 0,
+   "does": "Gain 1 energy for each kind on the bar and empty the bar.",
+   "seen_from": "behind, over a shoulder",
+   "idea": "The eye on the paving right behind her: one great boot, its sole turned to us, has just kicked the ground away and throws grit at us; beyond it, small, she rolls off, bent low. The sole is half as large as the piece.",
+   "shape_in_the_hand": "a boot sole with grit flying from it",
+   "told_from": [
+    "card.boneless",
+    "card.bomb_the_hill"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.put_money_on_it",
+   "name": "Put Money on It",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "uncommon",
+   "cost": 0,
+   "does": "Pay all your coin to add 1 to the multiplier for every 10.",
+   "seen_from": "above",
+   "idea": "Straight down from the top of a tower of gold coins: the uppermost as large as a plate, the tower getting thinner and thinner down to a street far below; three bandaged fingertips lay one more on it.",
+   "shape_in_the_hand": "a gold disc with a tower falling away under it",
+   "told_from": [
+    "card.money_talks"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.slam_section",
+   "name": "Slam Section",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Style. When you wipe out, draw 2 cards and gain 1 energy.",
+   "seen_from": "beside her",
+   "idea": "Out of a heap of burst sandbags two boots stand straight up, a third of the piece wide, and beside them comes one bandaged arm, the thumb up.",
+   "shape_in_the_hand": "two boots in the air and a thumb up",
+   "told_from": [
+    "card.drop_in",
+    "card.bail_out"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.sleep_when_youre_dead",
+   "name": "Sleep When You're Dead",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Style. Each turn, lose 3 health and gain 2 energy.",
+   "seen_from": "close on her face",
+   "idea": "At night, right in front: her face, wide awake, dark rings under the eyes; across between her teeth she has a candle, as wide as the piece, that burns at both ends.",
+   "shape_in_the_hand": "a face with a candle across it, a flame at each end",
+   "told_from": [
+    "card.call_it_a_night",
+    "card.energy_drink"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.stomp",
+   "name": "Stomp",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "uncommon",
+   "cost": 0,
+   "does": "Land the line now. Your turn goes on.",
+   "seen_from": "close on wheels and boots",
+   "idea": "The eye on the ground a hand's breadth before it, the instant it comes down: the board level across the whole piece, both boots flat on it, all four wheels at once on the paving, and slabs break up and jump at both sides.",
+   "shape_in_the_hand": "a level board between two bursts of broken slabs",
+   "told_from": [
+    "card.pebble",
+    "card.powerslide"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.whiplash_claim",
+   "name": "Whiplash Claim",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Style. When you lose health, gain three times that much coin.",
+   "seen_from": "close on her face",
+   "idea": "She sits, seen to the waist, in a white neck collar as broad as her shoulders, one eye shut in a wink; before her chest her open hand, and a stream of gold coins falls into it.",
+   "shape_in_the_hand": "a head on a broad white collar, coins falling in a hand",
+   "told_from": [
+    "card.too_cool",
+    "card.photo_incentive"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.backspin",
+   "name": "Backspin",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "A spin. Add the points of the trick before it to the line.",
+   "seen_from": "above",
+   "idea": "From above: she whirls on her round back on the ground like a break-dancer, knees drawn up, both hands holding the board to her boots; dust flies off her in a spiral. She is as large as the piece.",
+   "shape_in_the_hand": "somebody rolled up on her back, dust in a spiral round her",
+   "told_from": [
+    "card.ollie_180",
+    "card.centrifuge"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.blindside",
+   "name": "Blindside",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+3 to the line. A spin. Discard your hand to put a spin on the bar for each card.",
+   "seen_from": "close on her face",
+   "idea": "Her face close, a bandage tied over both eyes, smiling, the hair thrown to one side by the turn; loose pages with nothing on them whirl round her head.",
+   "shape_in_the_hand": "a smiling face with its eyes bound",
+   "told_from": [
+    "card.seeing_stars",
+    "card.blur"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.carve",
+   "name": "Carve",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+3 to the line, plus 3 for each other spin on the bar. A spin.",
+   "seen_from": "beside her",
+   "idea": "The wall of a great pale concrete bowl stands up behind her like a wave and fills the piece; she leans into it till she almost lies on it, and her trailing hand draws one bright line along it towards us.",
+   "shape_in_the_hand": "a wave of concrete, she lying in it, one bright line",
+   "told_from": [
+    "card.revert",
+    "card.storm_eye"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.cover_shot",
+   "name": "Cover Shot",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+5 to the line. A spin. When you land a 720, gain 30 coin.",
+   "seen_from": "one thing alone",
+   "idea": "A thick pile of magazines tied with string on the paving, as large as the piece; on the uppermost a picture of her, head down in a ring of light; a gloved hand is just laying a gold coin on it. No title, no letters.",
+   "shape_in_the_hand": "a pile of magazines with her on top, a coin on it",
+   "told_from": [
+    "card.five_forty"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.did_you_see_that",
+   "name": "Did You See That?",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Style. When you land a 720, halve their hits until your next turn.",
+   "seen_from": "close on one of them",
+   "idea": "One soldier's face, close: his jaw has dropped, the cigarette falls out of his mouth, he pushes his helmet back with one hand; his eyes look up over us and gold light from there lies on him.",
+   "shape_in_the_hand": "one face with its mouth wide open",
+   "told_from": [
+    "card.tough_crowd"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.five_forty",
+   "name": "540",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "uncommon",
+   "cost": 2,
+   "does": "+6 to the line. Three spins.",
+   "seen_from": "beside her",
+   "idea": "At the rim of a ramp, our eye as high as its edge: she hangs over it head down, so near that her upside-down face is level with ours, one hand on the board above her; round her a ring and a half of light.",
+   "shape_in_the_hand": "a face the wrong way up in a ring and a half",
+   "told_from": [
+    "card.where_am_i",
+    "card.nine_hundred"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.full_send",
+   "name": "Full Send",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "uncommon",
+   "cost": 0,
+   "does": "A spin. Spend all your energy to put a spin on the bar and add 6 to the line for each.",
+   "seen_from": "behind, over a shoulder",
+   "idea": "From behind, at the top of a stair of fifty steps: she has just gone off the edge, coat and arms spread, as wide as the piece; far below between her wheels the landing, as small as a doormat.",
+   "shape_in_the_hand": "a spread back over a stair that falls away",
+   "told_from": [
+    "card.vertigo"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.on_a_roll",
+   "name": "On a Roll",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "uncommon",
+   "cost": 0,
+   "does": "A spin. Put a spin on the bar for each landing this fight.",
+   "seen_from": "the eyes of the one she comes at",
+   "idea": "A wooden cable drum as high as a house rolls downhill straight at us and fills the piece; on the top of it she, on her board, keeps her place with both arms out.",
+   "shape_in_the_hand": "a great wooden drum with a small rider on top",
+   "told_from": [
+    "card.broken_record",
+    "card.windmill"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.vertigo",
+   "name": "Vertigo",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "uncommon",
+   "cost": 0,
+   "does": "Style. Each turn, put two spins on the bar.",
+   "seen_from": "her own eyes",
+   "idea": "What she sees: the toes of her own two boots over the edge of a tower, large at the lower edge, and between them, straight down, the streets turn like water down a drain.",
+   "shape_in_the_hand": "two boot toes over a whirl of streets",
+   "told_from": [
+    "card.where_am_i",
+    "card.full_send"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.where_am_i",
+   "name": "Where Am I?",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+2 to the line. A spin. Draw 1 card for every 2 spins on the bar.",
+   "seen_from": "her own eyes",
+   "idea": "What she sees, head down: the whole city hangs from the upper edge of the picture, its towers pointing down at us; at the lower edge, against bright sky, her two boots on the board.",
+   "shape_in_the_hand": "towers that point down",
+   "told_from": [
+    "card.vertigo",
+    "card.five_forty"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.caveman",
+   "name": "Caveman",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+4 to the line. A grind. Gain 4 Block. Spend all your Block to add 1 to the multiplier for every 6.",
+   "seen_from": "her shadow or her trace",
+   "idea": "The wall of a cave by the light of a torch: painted on it in ochre and soot, between two bison, a stick man with a board in his hand jumps up on to a long line. The painting fills the piece.",
+   "shape_in_the_hand": "a cave painting of a man with a board",
+   "told_from": [
+    "card.rail_ride",
+    "card.not_a_scratch"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.darkslide",
+   "name": "Darkslide",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+2 to the line, plus 6 for each other grind on the bar. A grind. Gain 2 Block.",
+   "seen_from": "close on wheels and boots",
+   "idea": "Along the rail, close: her board lies on it upside down, four wheels up in the air like the legs of a dead beetle, and two boots stand on it, one at each end; sparks run out from under it.",
+   "shape_in_the_hand": "four wheels up in the air between two boots",
+   "told_from": [
+    "card.smith",
+    "card.five_o"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.dead_weight",
+   "name": "Dead Weight",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "A grind. Gain 4 Block. Add the Block you hold to the line.",
+   "seen_from": "beside her",
+   "idea": "She stands on her board in the middle of a rail and hugs an iron weight as large as herself, with a ring on its top, and under the two the rail sags like a washing line. The weight has no number on it.",
+   "shape_in_the_hand": "a great iron weight in two arms on a sagging rail",
+   "told_from": [
+    "card.body_armour"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.dig_in",
+   "name": "Dig In",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+3 to the line. A grind. Gain 3 Block, plus 3 for each other grind on the bar.",
+   "seen_from": "the ground, up at her",
+   "idea": "The eye lies in the furrow itself: two walls of broken pale stone left and right as high as the piece, and through the middle her axle comes ploughing at us in a spray of chips.",
+   "shape_in_the_hand": "a V cut in stone with wheels coming down it",
+   "told_from": [
+    "card.sweep_the_spot",
+    "card.gravel_rash"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.everything_is_a_ledge",
+   "name": "It's All a Ledge",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Style. When you gain Block, put a grind on the bar.",
+   "seen_from": "beside her",
+   "idea": "Five soldiers stand in line like kerbstones and squint up: she slides over their flat helmets, sparks flying from the steel. The helmets are the lower half of the piece.",
+   "shape_in_the_hand": "a board on a row of helmets, eyes under them",
+   "told_from": [
+    "card.barricade"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.hurricane",
+   "name": "Hurricane",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "uncommon",
+   "cost": 2,
+   "does": "Two grinds and a spin. Gain 10 Block. Ride: put a spin on the bar for each grind on it.",
+   "seen_from": "above",
+   "idea": "From as high as the clouds: one white storm, wound like the shell of a snail, fills the piece, and straight through its eye goes a thin bright rail with a spark on it, and that is she.",
+   "shape_in_the_hand": "a white spiral with a line through its middle",
+   "told_from": [],
+   "written": false
+  },
+  {
+   "key": "card.jersey_barrier",
+   "name": "Jersey Barrier",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+2 to the line. A grind. Gain 3 Block. Double your Block.",
+   "seen_from": "the eyes of the one she comes at",
+   "idea": "From straight in front of its end: a concrete barrier, broad at the foot, narrow at the top, striped yellow and black, as wide as the piece, and close behind it a second one just like it, a head higher; on that she slides at us.",
+   "shape_in_the_hand": "two striped barriers, one behind the other",
+   "told_from": [
+    "card.bluntslide"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.long_rail",
+   "name": "Long Rail",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "uncommon",
+   "cost": 2,
+   "does": "+6 to the line. Three grinds. Gain 6 Block.",
+   "seen_from": "her own eyes",
+   "idea": "What she sees over the nose of her board: the rail runs dead straight from under her front boot across an empty plain to the low sun, post after post after post.",
+   "shape_in_the_hand": "a straight line of posts to a low sun",
+   "told_from": [
+    "card.handrail"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.salad_grind",
+   "name": "Salad Grind",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Snap. +3 to the line. A grind. Gain 4 Block. Heal 4.",
+   "seen_from": "close on her face",
+   "idea": "She chews, seen to the chest: a leaf hangs out of her mouth, in the crook of her arm like a ball she has a head of lettuce, bright green and larger than her own; sparks run along below.",
+   "shape_in_the_hand": "a great green lettuce and a full mouth",
+   "told_from": [
+    "card.hung_up"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.shrapnel",
+   "name": "Shrapnel",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Style. When you lose a symbol from the bar, the foe on least health takes 8.",
+   "seen_from": "one thing alone",
+   "idea": "A skateboard wheel bursts like a shell: the steel bearing in the middle, and six pieces with glowing edges fly out from it to all sides of the piece, nearly at us; a soldier's helmet with a hole in it whirls away below.",
+   "shape_in_the_hand": "a wheel in pieces flying apart",
+   "told_from": [
+    "card.gravel_rash"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.slow_grind",
+   "name": "Slow Grind",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+4 to the line. A grind. Gain 3 Block. Ride: triple this trick's points.",
+   "seen_from": "beside her",
+   "idea": "A garden snail glides along the rail, its house as high as half the picture, and is just overtaking her: she lies on her board behind it, chin in her hand, and looks after it.",
+   "shape_in_the_hand": "a great snail on a rail, a bored face behind it",
+   "told_from": [
+    "card.layback"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.timber",
+   "name": "Timber",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+3 to the line. A grind. Gain 6 Block. Spend all your Block. Every foe loses that much health.",
+   "seen_from": "the eyes of the one she comes at",
+   "idea": "From the spot where it will fall: a pale post as thick as a tree comes down on us, its end as wide as half the piece; far off at its foot she stands and calls through both hands.",
+   "shape_in_the_hand": "the end of a great post coming down, a small caller behind it",
+   "told_from": [
+    "card.jersey_barrier"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.wallride",
+   "name": "Wallride",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "uncommon",
+   "cost": 2,
+   "does": "+6 to the line. A grind. Gain 12 Block. Land: your Block lasts another turn.",
+   "seen_from": "the ground, up at her",
+   "idea": "The eye at the foot of a brick wall, looking up along it: the pale wall fills the left half of the piece, and out of it, level over our heads, she stands sideways, all four wheels on the bricks.",
+   "shape_in_the_hand": "somebody standing out sideways from a wall",
+   "told_from": [
+    "card.axle_stall",
+    "card.bluntslide"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.break_a_leg",
+   "name": "Break a Leg",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "uncommon",
+   "cost": 0,
+   "does": "A hand trick. Lose 3 health. Add 1 to the multiplier for each hand trick on the bar.",
+   "seen_from": "close on wheels and boots",
+   "idea": "Close over the board: a leg in thick white plaster to the knee, as wide as a third of the piece, the bare toes sticking out at us; round it red roses fall that somebody has thrown. No writing on the plaster.",
+   "shape_in_the_hand": "a white plaster leg with toes, red roses",
+   "told_from": [],
+   "written": false
+  },
+  {
+   "key": "card.crash_test",
+   "name": "Crash Test",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Style. When you lose health, gain 3 Grip.",
+   "seen_from": "the eyes of the one she comes at",
+   "idea": "She comes through a brick wall at us, head first: a round helmet with one quartered disc on it, yellow and black, as large as half the piece, two eyes shut tight under its rim, bricks flying past us.",
+   "shape_in_the_hand": "a yellow and black disc on a helmet between flying bricks",
+   "told_from": [
+    "card.take_the_hit"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.grudge",
+   "name": "Grudge",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Style. When you spend a Grip, +20 to the line.",
+   "seen_from": "close on her face",
+   "idea": "Very near: her eyes under drawn-down brows, on us, and before her mouth her fist, round which she pulls a fresh bandage tight with her teeth.",
+   "shape_in_the_hand": "a fist, a bandage in the teeth, two eyes over it",
+   "told_from": [
+    "card.take_the_hit",
+    "card.yank"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.hold_my_drink",
+   "name": "Hold My Drink",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+3 to the line. A hand trick. In the line: each card left in hand adds 1 to the multiplier.",
+   "seen_from": "the eyes of the one she comes at",
+   "idea": "She pushes a tin mug into our hands, foam slopping over its edge, half as large as the piece; she has turned away already and has one boot on her board.",
+   "shape_in_the_hand": "a mug pushed at us",
+   "told_from": [
+    "card.yank"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.hold_tight",
+   "name": "Hold Tight",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+5 to the line, plus 7 for each other hand trick you have a Grip for. A hand trick.",
+   "seen_from": "beside her",
+   "idea": "A storm from the left: she hugs her board upright like a mast, with both arms and one leg, her cheek on it, hair and coat flat out in the wind. The board is as high as the piece.",
+   "shape_in_the_hand": "somebody clinging to an upright board, coat flat in the wind",
+   "told_from": [
+    "card.let_it_ride"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.kick_out",
+   "name": "Kick Out",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Two hand tricks. Ride: when a foe hits you, land on it.",
+   "seen_from": "behind, over a shoulder",
+   "idea": "Over the shoulder of the one it hits: a soldier flies backwards at us, arms out, his pack first, as large as the piece; beyond him the sole of her boot, still stretched out.",
+   "shape_in_the_hand": "a man's back flying at us, a boot beyond it",
+   "told_from": [
+    "card.chicken"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.late_grab",
+   "name": "Late Grab",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "A hand trick. Gain 5 Block, plus 4 for each other hand trick you have a Grip for.",
+   "seen_from": "close on wheels and boots",
+   "idea": "The eye on the paving, the last moment: between it and her wheels is one finger's breadth of light, and into the picture from above comes her hand and gets hold of the board's edge. The wheel is as high as half the piece.",
+   "shape_in_the_hand": "a wheel a finger over the ground and a hand on the edge",
+   "told_from": [
+    "card.hangtime"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.let_go",
+   "name": "Let Go",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "A hand trick. Spend all your Grip, +7 to the line for each.",
+   "seen_from": "the ground, up at her",
+   "idea": "From below: she has let go of a rope and drops towards us, arms and legs wide open, with the happiest face; over her its end swings empty. She is as wide as the piece.",
+   "shape_in_the_hand": "an open falling body under an empty rope",
+   "told_from": [
+    "card.hang_on",
+    "card.crowd_surf"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.method",
+   "name": "Method",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "A hand trick. Spend all your Grip to put a spin on the bar for each.",
+   "seen_from": "her shadow or her trace",
+   "idea": "Her black shape before a pale sun as high as the piece: the back bent like a bow, both knees folded, the front hand holding the board up behind her by its heel edge, the other arm thrown up.",
+   "shape_in_the_hand": "a black bow of a body in a sun",
+   "told_from": [],
+   "written": false
+  },
+  {
+   "key": "card.say_your_prayers",
+   "name": "Say Your Prayers",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "uncommon",
+   "cost": 3,
+   "does": "+10 to the line. One of each kind. Gain 4 Block. Costs 1 less for each blessing you hold.",
+   "seen_from": "close on a hand",
+   "idea": "Two bandaged hands laid together, fingertips up, as high as the piece, the strap of the goggles wound round them like beads, the goggles hanging down before the wrists. No church thing.",
+   "shape_in_the_hand": "two hands laid together, goggles hanging from them",
+   "told_from": [
+    "card.ambidextrous"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.clean_catch",
+   "name": "Clean Catch",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Style. Each flip on the bar adds 1 more to the multiplier.",
+   "seen_from": "close on a hand",
+   "idea": "One bandaged hand has come in from the side and has the board by its middle, dead still, upright, wheels to us, as high as the piece; two short white ticks show where it stopped.",
+   "shape_in_the_hand": "a hand that holds a board still",
+   "told_from": [
+    "card.fingerflip"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.come_at_me",
+   "name": "Come At Me",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "A flip. Add what is coming at you this turn to the line.",
+   "seen_from": "the eyes of the one she comes at",
+   "idea": "Through a soldier's eyes: her hand, palm up and nearest to us, four fingers curled towards herself: come on. Behind it her face, chin up; from both edges the points of bayonets lie towards her.",
+   "shape_in_the_hand": "a hand that beckons",
+   "told_from": [
+    "card.look_no_hands",
+    "card.clean_catch"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.dominoes",
+   "name": "Dominoes",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+5 to the line. A flip. When this fells a foe, the others lose the health it started with.",
+   "seen_from": "beside her",
+   "idea": "Five soldiers in a row, stiff as boards, fall one on to the next slantwise through the whole piece; at the near end her boot is still on the first one's chest.",
+   "shape_in_the_hand": "a row of men falling like dominoes",
+   "told_from": [
+    "card.lunch_money"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.double_flip",
+   "name": "Double Flip",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "uncommon",
+   "cost": 2,
+   "does": "+16 to the line. Two flips.",
+   "seen_from": "one thing alone",
+   "idea": "The board flies at us nose first, and round it, one behind the other, lie two bright rings of light like hoops round a barrel, the nearer one as high as the lower two thirds of the piece.",
+   "shape_in_the_hand": "a board's nose in two rings",
+   "told_from": [
+    "card.tre_flip",
+    "card.impossible"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.double_take",
+   "name": "Double Take",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "A flip. Do the trick before it again.",
+   "seen_from": "close on one of them",
+   "idea": "A soldier in round spectacles, close, his mouth a little open: in each of the two glasses, which are as large as they can be, one sees her, the same small shape in the same jump, twice.",
+   "shape_in_the_hand": "two round glasses with the same jump in each",
+   "told_from": [
+    "card.deja_vu",
+    "card.do_a_kickflip"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.easy_come",
+   "name": "Easy Come",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Style. When you lose a symbol from the bar, draw 1 more card next turn.",
+   "seen_from": "behind, over a shoulder",
+   "idea": "Her rucksack from behind has a hole in its corner: red, green, gold and blue wheels roll out and hop down the steps towards us, the nearest as large as a quarter of the piece; she rides on and has not noticed.",
+   "shape_in_the_hand": "coloured wheels hopping out of a bag",
+   "told_from": [
+    "card.kitchen_sink"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.fingerflip",
+   "name": "Fingerflip",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "uncommon",
+   "cost": 0,
+   "does": "A flip. Spend 2 Grip to do the trick before it again.",
+   "seen_from": "close on a hand",
+   "idea": "Close: two bandaged fingertips have just flicked the nose of the board as one flicks a coin; the nose is turning away from them, a white streak round it. Fingers and nose fill the piece.",
+   "shape_in_the_hand": "two fingers flicking a board's nose",
+   "told_from": [
+    "card.clean_catch",
+    "card.come_at_me"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.flip_out",
+   "name": "Flip Out",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "uncommon",
+   "cost": 0,
+   "does": "A flip. +3 to the line for each trick you have played this turn.",
+   "seen_from": "close on her face",
+   "idea": "Her face upside down, low and as large as the piece, the hair hanging to the ground, the goggles slipped, the mouth wide open in a shout.",
+   "shape_in_the_hand": "a shouting face the wrong way up",
+   "told_from": [
+    "card.lunch_money",
+    "card.look_no_hands"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.gazelle_flip",
+   "name": "Gazelle Flip",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "uncommon",
+   "cost": 4,
+   "does": "+14 to the line. Two flips and a spin. Costs 1 less for each kind on the bar.",
+   "seen_from": "her shadow or her trace",
+   "idea": "She leaps, small, at the upper left; on the pale ground under her lies her shadow, as large as the piece, and it has four thin legs and two long horns: a gazelle's.",
+   "shape_in_the_hand": "the shadow of a leaping gazelle",
+   "told_from": [
+    "card.switch_up"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.ghost_ride",
+   "name": "Ghost Ride",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+2 to the line. A flip. Ride: do the trick before it again.",
+   "seen_from": "beside her",
+   "idea": "Somebody rides her board under a white bedsheet with two holes for eyes, the goggles strapped on over it, two brown boots below. As high as the lower two thirds of the piece.",
+   "shape_in_the_hand": "a bedsheet with goggles on a board",
+   "told_from": [
+    "card.nightmare_flip"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.kitchen_sink",
+   "name": "Kitchen Sink",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+4 to the line. A flip. Put one of each missing kind on the bar.",
+   "seen_from": "one thing alone",
+   "idea": "A white kitchen sink with its tap rolls by on her board, as wide as the piece, and in it, heaped over the edge, four great wheels: gold, orange, green and blue.",
+   "shape_in_the_hand": "a white sink with coloured wheels in it",
+   "told_from": [
+    "card.easy_come",
+    "card.pop_out"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.no_comply",
+   "name": "No Comply",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "A flip. In the line: you can't wipe out and nothing leaves the bar.",
+   "seen_from": "beside her",
+   "idea": "She simply won't: arms crossed, chin up, eyes shut, her front foot planted flat on the street, as high as the lower two thirds of the piece; and beside her the board leaps up and turns in the air by itself.",
+   "shape_in_the_hand": "crossed arms and a lifted chin, a board leaping beside her",
+   "told_from": [
+    "card.hair_trigger",
+    "card.juggling_act"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.showboat",
+   "name": "Showboat",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "+3 to the line, plus 8 for each other flip on the bar. A flip.",
+   "seen_from": "close on her face",
+   "idea": "She leans in from the side, a red rose crosswise between her teeth, one eye shut in a wink; warm light from footlights below. Face and rose fill the lower two thirds of the piece.",
+   "shape_in_the_hand": "a face with a red rose in its teeth",
+   "told_from": [
+    "card.look_no_hands",
+    "card.steeze"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.steeze",
+   "name": "Steeze",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "uncommon",
+   "cost": 1,
+   "does": "Style. Each Style in play adds 1 to the multiplier.",
+   "seen_from": "her own eyes",
+   "idea": "What she sees: a round hand mirror, as wide as half the piece, in it her own face, quite pleased, and a comb going through the black hair; far below it her board rolls on by itself.",
+   "shape_in_the_hand": "a face in a round mirror, a comb",
+   "told_from": [
+    "card.double_take",
+    "card.showboat"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.everything_at_once",
+   "name": "All at Once",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "rare",
+   "cost": 1,
+   "does": "Snap. Double everything on the bar.",
+   "seen_from": "her shadow or her trace",
+   "idea": "Night: four rockets burst in the same instant, one gold, one orange, one green, one blue, so large that they run into each other and fill the piece; under them, black against the light, her small shape with both arms up.",
+   "shape_in_the_hand": "four coloured bursts in one, a small black shape under them",
+   "told_from": [
+    "card.too_cool"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.muscle_memory",
+   "name": "Muscle Memory",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "rare",
+   "cost": 1,
+   "does": "Style. On your first shuffle each turn, double everything on the bar.",
+   "seen_from": "the eyes of the one she comes at",
+   "idea": "She comes down a handrail right at us and reads as she rides: an open booklet hides her face and is the largest thing, one hand turns the page; under it two knees and the board go their way by themselves. The pages show only strokes.",
+   "shape_in_the_hand": "an open book on two legs on a board",
+   "told_from": [
+    "card.slam_section"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.stunt_double",
+   "name": "Stunt Double",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "rare",
+   "cost": 1,
+   "does": "Style. When a foe hits you, the last trick in your line happens again.",
+   "seen_from": "beside her",
+   "idea": "A straw man in her coat and goggles, a black mop for hair, hangs on three bayonets that have come in from the right; he is the largest; from behind him she looks round, unhurt, and grins.",
+   "shape_in_the_hand": "a straw man on three blades, her face behind him",
+   "told_from": [
+    "card.when_in_rome"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.too_easy",
+   "name": "Too Easy",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "rare",
+   "cost": 1,
+   "does": "Style. Each turn, if no hit got through last turn, put one of each missing kind on the bar.",
+   "seen_from": "the ground, up at her",
+   "idea": "From under the mouth of a big cannon that points out over us: a black ring as wide as the piece, and on the top of the barrel she sits cross-legged and yawns, one hand before her mouth.",
+   "shape_in_the_hand": "a black cannon mouth with somebody yawning on it",
+   "told_from": [
+    "card.scout",
+    "card.not_yet"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.broken_record",
+   "name": "Broken Record",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "rare",
+   "cost": 1,
+   "does": "+3 to the line. A spin. This stays in the line when you land. Land: double this trick's points.",
+   "seen_from": "close on wheels and boots",
+   "idea": "The eye on a huge black record, its grooves running through the whole piece; a crack goes right across it to the gold label, and her front wheels, in the groove, are just jumping over it in sparks.",
+   "shape_in_the_hand": "wheels on a black grooved disc, a crack across it",
+   "told_from": [
+    "card.on_a_roll",
+    "card.big_spin"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.kinetic",
+   "name": "Kinetic",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "rare",
+   "cost": 1,
+   "does": "Style. Landing does not clear your spins.",
+   "seen_from": "close on a hand",
+   "idea": "One bandaged finger, upright and as high as half the piece, and on its tip a skateboard wheel spins and spins, a bright ring with a still hub. Nothing else.",
+   "shape_in_the_hand": "a finger with a spinning wheel on it",
+   "told_from": [
+    "card.red_mist",
+    "card.broken_record"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.nine_hundred",
+   "name": "900",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "rare",
+   "cost": 3,
+   "does": "+8 to the line. Four spins.",
+   "seen_from": "the ground, up at her",
+   "idea": "From the foot of the ramp: its wall goes up like a cliff, and high over its lip she is rolled up as small as a ball in the top of a coil of light with two turns and a half, one over the other like a bed spring, as high as the piece.",
+   "shape_in_the_hand": "an upright coil of light with a ball in its top",
+   "told_from": [
+    "card.five_forty",
+    "card.windmill"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.seeing_stars",
+   "name": "Seeing Stars",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "rare",
+   "cost": 1,
+   "does": "Style. When you lose health, put two spins on the bar.",
+   "seen_from": "close on her face",
+   "idea": "Her face close, both eyes turned to the tip of her nose, a lump on the forehead and a foolish grin; seven yellow stars go round her head in a ring.",
+   "shape_in_the_hand": "a cross-eyed face in a ring of stars",
+   "told_from": [
+    "card.blindside",
+    "card.blur"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.storm_eye",
+   "name": "Eye of the Storm",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "met": "rare",
+   "cost": 1,
+   "does": "Two spins. In the line: everything on the bar counts as a spin.",
+   "seen_from": "beside her",
+   "idea": "A pale whirlwind as high as the sky, boards, bricks and helmets in it; where it stands on the ground there is a hollow in its foot, and in there she sits cross-legged on her board, eyes shut, not a hair moving.",
+   "shape_in_the_hand": "a whirlwind with somebody sitting still in its foot",
+   "told_from": [
+    "card.nine_hundred",
+    "card.carve"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.gravel_rash",
+   "name": "Gravel Rash",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "rare",
+   "cost": 1,
+   "does": "Style. When you gain Block, the foe on least health takes as much.",
+   "seen_from": "the eyes of the one she comes at",
+   "idea": "Through the eyes of the one it hits: she has kicked her board round in gravel, and a fan of stones flies in our face, the nearest as large as fists; between them, small, her wheels and one boot.",
+   "shape_in_the_hand": "a fan of stones coming at us",
+   "told_from": [
+    "card.shrapnel",
+    "card.sweep_the_spot"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.no_pads",
+   "name": "No Pads",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "rare",
+   "cost": 1,
+   "does": "Style. Block you would gain goes into the line as points instead, twice over.",
+   "seen_from": "close on wheels and boots",
+   "idea": "Close: two bare knees with plasters, scabs and one blue bruise, as wide as the piece, over rolled-up trouser legs; her pads lie thrown off beside the board.",
+   "shape_in_the_hand": "two bare plastered knees",
+   "told_from": [
+    "card.five_o"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.rot",
+   "name": "Rot",
+   "kind": "grind",
+   "ground": "rust red",
+   "met": "rare",
+   "cost": 1,
+   "does": "Style. When you ride on, every foe loses 5 health, plus 5 for each grind on the bar.",
+   "seen_from": "close on one of them",
+   "idea": "An old soldier who has stood there so long that he is grown over, seen to the chest: mushrooms on his helmet and his shoulders, moss in his coat; he squints at the small one on the tip of his nose. A living face, no skull.",
+   "shape_in_the_hand": "mushrooms on a helmet over a cross-eyed face",
+   "told_from": [
+    "card.sparks",
+    "card.everything_is_a_ledge"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.ambidextrous",
+   "name": "Both Hands",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "rare",
+   "cost": 1,
+   "does": "Style. Each Grip you hold adds 1 to the multiplier.",
+   "seen_from": "behind, over a shoulder",
+   "idea": "From behind, before a dark wall: both her arms are up, a piece of chalk in each hand, and she draws two great white curls at once, each the mirror of the other. The curls are larger than she is.",
+   "shape_in_the_hand": "two white curls like the wings of a butterfly, drawn with both hands",
+   "told_from": [
+    "card.run_it_back",
+    "card.say_your_prayers"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.cannonball",
+   "name": "Cannonball",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "rare",
+   "cost": 2,
+   "does": "Three hand tricks. Land on every foe. Your turn goes on.",
+   "seen_from": "above",
+   "idea": "Straight down on her: she drops rolled up like a ball, and under her stands a ring of soldiers who look up with open mouths; her round shadow already lies on all of them.",
+   "shape_in_the_hand": "a ball over a ring of faces",
+   "told_from": [
+    "card.crowd_surf",
+    "card.curl_up"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.chicken",
+   "name": "Chicken",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "rare",
+   "cost": 1,
+   "does": "+4 to the line. A hand trick. Ride: spend 2 Grip to make every foe lose its turn.",
+   "seen_from": "her own eyes",
+   "idea": "What she sees over the nose of her board as she goes for him: a soldier who has just jumped out of the way, already in the air, arms and legs apart, his rifle flying off. He is as high as the piece.",
+   "shape_in_the_hand": "a man leaping aside before the nose of a board",
+   "told_from": [
+    "card.kick_out"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.crowd_surf",
+   "name": "Crowd Surf",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "rare",
+   "cost": 1,
+   "does": "Style. Each turn, put a hand trick on the bar for each foe standing.",
+   "seen_from": "above",
+   "idea": "She lies on her back with her arms wide on forty raised hands in dark gloves that pass her along; helmets between them; she laughs up at us. She is as wide as the piece.",
+   "shape_in_the_hand": "somebody lying on a field of hands",
+   "told_from": [
+    "card.cannonball",
+    "card.hang_on"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.handplant",
+   "name": "Handplant",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "rare",
+   "cost": 2,
+   "does": "+6 to the line. Three hand tricks. Your first wipe-out this fight costs nothing.",
+   "seen_from": "the ground, up at her",
+   "idea": "The eye beside her hand on the edge of a ramp: the hand large, its arm straight up like a post, her upside-down face beside it, and over that boots and board against the sky.",
+   "shape_in_the_hand": "a straight arm on an edge, a face the wrong way up beside it",
+   "told_from": [
+    "card.hang_on"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.run_it_back",
+   "name": "Run It Back",
+   "kind": "hands",
+   "ground": "leaf green",
+   "met": "rare",
+   "cost": 2,
+   "does": "+4 to the line. A hand trick. Land: everything but this stays in the line.",
+   "seen_from": "behind, over a shoulder",
+   "idea": "She climbs the stair again, seen from behind, her board under her arm, as high as the piece; down the rail beside her run the bright scratches of all the times before.",
+   "shape_in_the_hand": "a back going up steps with a board under its arm",
+   "told_from": [
+    "card.ambidextrous"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.deja_vu",
+   "name": "Déjà Vu",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "rare",
+   "cost": 1,
+   "does": "Style. The first trick you play each turn happens twice.",
+   "seen_from": "beside her",
+   "idea": "Two windows side by side in one wall, exactly alike, and through each one sees the same: she, in the same jump, with the same black cat under her. Each is half the piece.",
+   "shape_in_the_hand": "the same picture twice, side by side",
+   "told_from": [
+    "card.double_take"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.encore",
+   "name": "Encore",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "rare",
+   "cost": 1,
+   "does": "+2 to the line. A flip. Do the trick before it again for each Style in play.",
+   "seen_from": "behind, over a shoulder",
+   "idea": "From the dark, over the heads and the clapping hands of the people in front, which fill the lower half: a small stage, the curtain opened once more, and she steps out into the light again with her board.",
+   "shape_in_the_hand": "clapping hands before a lit curtain",
+   "told_from": [
+    "card.nightmare_flip"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.hair_trigger",
+   "name": "Hair Trigger",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "rare",
+   "cost": 1,
+   "does": "Style. Every third trick in a turn adds 2 to the multiplier and lands the line. Your turn goes on.",
+   "seen_from": "one thing alone",
+   "idea": "A skateboard made into a mousetrap: a thick steel bar is drawn back over the deck and held by one thin pin; the toe of a boot is a hair's breadth over it. The bar is as wide as the piece.",
+   "shape_in_the_hand": "a steel bar drawn back over a board, a toe over it",
+   "told_from": [
+    "card.sticky_feet",
+    "card.impossible"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.impossible",
+   "name": "Impossible",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "rare",
+   "cost": 4,
+   "does": "+20 to the line. Two flips. Costs 1 less for each trick in the line.",
+   "seen_from": "close on wheels and boots",
+   "idea": "Close on her back foot: the board stands on end and wraps itself round the boot like a belt, belly to us, a blue ring of light closing round both. Boot and ring fill the lower three quarters of the piece.",
+   "shape_in_the_hand": "a boot in a ring with the board on end round it",
+   "told_from": [
+    "card.double_flip",
+    "card.kickflip"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.juggling_act",
+   "name": "Juggling Act",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "rare",
+   "cost": 1,
+   "does": "+6 to the line. A flip. Put a flip on the bar for each card left in hand.",
+   "seen_from": "beside her",
+   "idea": "She lies on her back like somebody in a circus, legs up, and spins a board on the soles of her boots; two more are in the air beside it. She fills the foot of the piece, the board its middle.",
+   "shape_in_the_hand": "a board spinning on two upturned soles",
+   "told_from": [
+    "card.flip_out",
+    "card.quick_feet"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.primo",
+   "name": "Primo",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "rare",
+   "cost": 0,
+   "does": "+2 to the line. A flip. Lose 1 health for each other flip this turn. This is back in hand. Never stale.",
+   "seen_from": "close on wheels and boots",
+   "idea": "The board stands on its long edge on the street like a fence, wheels to us, as wide as the piece, and both boots stand on its upper edge, toes over it.",
+   "shape_in_the_hand": "a board on its edge with two boots on it",
+   "told_from": [
+    "card.ollie_flip",
+    "card.pop_shove_it"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.triple_flip",
+   "name": "Triple Flip",
+   "kind": "flip",
+   "ground": "sky blue",
+   "met": "rare",
+   "cost": 3,
+   "does": "+24 to the line. Three flips. Draw 1 card.",
+   "seen_from": "one thing alone",
+   "idea": "Three times the same board under one another, each as wide as the piece: black top, edge, teal belly, a white streak from one to the next; over the first the soles of her boots, far below the roofs.",
+   "shape_in_the_hand": "three boards one under another",
+   "told_from": [
+    "card.hospital_flip",
+    "card.pop_shove_it"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.lean_on_it",
+   "name": "Lean On It",
+   "kind": "none",
+   "ground": "magenta pink",
+   "met": "sold in the shop only",
+   "cost": 1,
+   "does": "+4 damage. Add the Block of your grind tricks to the line. Gain 3 Block.",
+   "seen_from": "beside her",
+   "idea": "A pale slab of stone, twice as high as she is, stands slantwise through the piece and has begun to go over; she sits against its foot, her back to it, both boots dug in, and pushes.",
+   "shape_in_the_hand": "a leaning slab and one small back against it",
+   "told_from": [
+    "card.brace"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.pay_them_back",
+   "name": "Pay Them Back",
+   "kind": "none",
+   "ground": "violet",
+   "met": "sold in the shop only",
+   "cost": 1,
+   "does": "+5 damage. +6 to the line for each debt let go this run.",
+   "seen_from": "her own eyes",
+   "idea": "Violet. Two bandaged hands tear a long paper in two, right before us, and through the gap stares the horned face of the Bailiff who brought it. The gap is as wide as a third of the piece. Only strokes of ink on the paper, no letters.",
+   "shape_in_the_hand": "a paper torn in two, a horned face between the halves",
+   "told_from": [
+    "card.sign_here",
+    "card.say_yes"
+   ],
+   "written": false
+  },
+  {
+   "key": "card.sign_here",
+   "name": "Sign Here",
+   "kind": "none",
+   "ground": "violet",
+   "met": "dealt by one foe",
+   "cost": 0,
+   "does": "The Catch's Bailiff walks in for this fight. Draw 2 cards. Snap.",
+   "seen_from": "her own eyes",
+   "idea": "Violet. What she sees: a paper laid before her; a big old hand in a brown sleeve holds it down and taps with one long yellow nail on the empty line at its foot, the other holds a quill out to her. No letters, only strokes.",
+   "shape_in_the_hand": "a finger on an empty line, a quill beside it",
+   "told_from": [
+    "card.pay_them_back"
+   ],
+   "written": false
+  }
+ ],
+ "in_no_offer": {
+  "says": "These 21 are in the game's data, but no fight, shop or event gives them (yard/games/only-skating/mechanics/line/cards.ts, OUT). Nobody meets them, so they are not painted. Should one come back, this is its line.",
+  "cards": [
+   {
+    "key": "card.fakie_360",
+    "name": "Fakie 360",
+    "kind": "spin",
+    "seen_from": "behind, over a shoulder",
+    "idea": "She rolls away from us backwards, her face to us over the board's tail, a whole ring of light round her."
+   },
+   {
+    "key": "card.inverted_540",
+    "name": "Inverted 540",
+    "kind": "spin",
+    "seen_from": "the ground, up at her",
+    "idea": "Against the sky only the belly of the board and two soles, and a ring and a half round them; all the rest of her hangs down behind it."
+   },
+   {
+    "key": "card.kick_turn",
+    "name": "Kick Turn",
+    "kind": "spin",
+    "seen_from": "close on wheels and boots",
+    "idea": "The two front wheels swing past right before our eye like the hand of a clock; the rear ones stand."
+   },
+   {
+    "key": "card.pivot",
+    "name": "Pivot",
+    "kind": "spin",
+    "seen_from": "her shadow or her trace",
+    "idea": "A whole circle scratched in the paving with one wheel in its middle, like the work of a pair of compasses."
+   },
+   {
+    "key": "card.boardslide",
+    "name": "Boardslide",
+    "kind": "grind",
+    "seen_from": "the ground, up at her",
+    "idea": "From under the rail: it goes across the belly of the board, right between the axles, like a bolt across a door."
+   },
+   {
+    "key": "card.crooked_grind",
+    "name": "Crooked Grind",
+    "kind": "grind",
+    "seen_from": "the eyes of the one she comes at",
+    "idea": "From straight ahead on the rail: the front axle on it, the board hanging off to one side like a crooked picture."
+   },
+   {
+    "key": "card.fifty_fifty",
+    "name": "Fifty-Fifty",
+    "kind": "grind",
+    "seen_from": "the eyes of the one she comes at",
+    "idea": "From the end of the rail: she and the board stand on it as even as a pair of scales, one arm and one wheel at each side."
+   },
+   {
+    "key": "card.lockdown",
+    "name": "Lockdown",
+    "kind": "grind",
+    "seen_from": "one thing alone",
+    "idea": "An iron padlock hangs shut round the rail, and what is locked to it is her axle."
+   },
+   {
+    "key": "card.nosegrind",
+    "name": "Nosegrind",
+    "kind": "grind",
+    "seen_from": "beside her",
+    "idea": "The board stands on the rail by its front axle, the tail up behind her like a scorpion's."
+   },
+   {
+    "key": "card.scab_over",
+    "name": "Scab Over",
+    "kind": "grind",
+    "seen_from": "close on a hand",
+    "idea": "An elbow with a thick old scab, close, and a finger that taps on it: hard as wood."
+   },
+   {
+    "key": "card.indy",
+    "name": "Indy",
+    "kind": "hands",
+    "seen_from": "the ground, up at her",
+    "idea": "From below: the board against the sky, and four fingers of her rear hand come round its toe edge between the axles."
+   },
+   {
+    "key": "card.madonna",
+    "name": "Madonna",
+    "kind": "hands",
+    "seen_from": "beside her",
+    "idea": "The front leg is kicked straight out behind the board, the tail slaps the edge of the ramp, one hand on the nose."
+   },
+   {
+    "key": "card.melon",
+    "name": "Melon",
+    "kind": "hands",
+    "seen_from": "behind, over a shoulder",
+    "idea": "From behind her heels: the front hand holds the heel edge; under the other arm she has a melon."
+   },
+   {
+    "key": "card.tail_grab",
+    "name": "Tail Grab",
+    "kind": "hands",
+    "seen_from": "behind, over a shoulder",
+    "idea": "The tail of the board, round and nearest to us, and her rear hand clapped over it."
+   },
+   {
+    "key": "card.casper",
+    "name": "Casper",
+    "kind": "flip",
+    "seen_from": "close on wheels and boots",
+    "idea": "The board on its back, one boot under its nose and one on its tail, held still like that."
+   },
+   {
+    "key": "card.hardflip",
+    "name": "Hardflip",
+    "kind": "flip",
+    "seen_from": "the eyes of the one she comes at",
+    "idea": "The board comes up on end right between her knees at us."
+   },
+   {
+    "key": "card.heelflip",
+    "name": "Heelflip",
+    "kind": "flip",
+    "seen_from": "close on wheels and boots",
+    "idea": "The heel of the front boot has kicked out over the near edge at us, and the board rolls away from it."
+   },
+   {
+    "key": "card.laser_flip",
+    "name": "Laser Flip",
+    "kind": "flip",
+    "seen_from": "above",
+    "idea": "The board seen from above in five places of one bright circle, like the hours of a clock."
+   },
+   {
+    "key": "card.late_flip",
+    "name": "Late Flip",
+    "kind": "flip",
+    "seen_from": "the ground, up at her",
+    "idea": "A finger's breadth over the ground, and only now the toe touches the board and sets it off."
+   },
+   {
+    "key": "card.pressure_flip",
+    "name": "Pressure Flip",
+    "kind": "flip",
+    "seen_from": "close on wheels and boots",
+    "idea": "One boot alone presses on the corner of the tail; the board springs off the ground by itself like a flea."
+   },
+   {
+    "key": "card.varial",
+    "name": "Varial",
+    "kind": "flip",
+    "seen_from": "one thing alone",
+    "idea": "The board in two places, crossed like a pair of scissors, one belly, one top."
+   }
+  ]
+ }
+}
