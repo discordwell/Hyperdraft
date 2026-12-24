@@ -52,7 +52,7 @@ describe.each(Object.keys(CALLS))("%s", (id) => {
   });
   it("each picture that is there is seen, whatever the others do", async () => {
     here = () => true; await stands(); await goes(4000); const seen = call.pictures("box-0").filter((name) => drawn.includes(imageOf(name) as Drawn));
-    for (const one of seen) { frames = []; drawn.length = 0; images.clear(); here = (name) => name === one; await stands(); await goes(1500); expect(drawn.includes(imageOf(one) as Drawn), one).toBe(true); }
+    for (const one of seen) { frames = []; drawn.length = 0; images.clear(); here = (name) => name === one; await stands(); /* the last piece of a scene comes in after two seconds */ await goes(3000); expect(drawn.includes(imageOf(one) as Drawn), one).toBe(true); }
   });
 });
 
