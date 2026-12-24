@@ -47,7 +47,7 @@ import { BossName, bossName } from "../boss-name.tsx";
 import { ParkDark, darkOf } from "../park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
 import { AIMED_LOOK, cardSeen, goesRound, choiceWords, endsOn, nothingDone, overHead, FEED_LINE, OWN_LAYER, OnceOff, OverStage, StageTake, choiceSays, costSays, freePlay, laidChips, landedOn, noted, plannedCost, playAt, playsOf, cardGoes, lineGoes, styleOf, saidLines, boardLine, openingLines, getsNext, rideLeaves, wholeLine } from "../fight.tsx";
-import { OwesMark, PartPops } from "../pops.tsx";
+import { OwesMark, PartPops, popsAt } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
 import { LiftFlight } from "../lifted.tsx";
@@ -59,7 +59,7 @@ import { PlaceSign, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
 import { FallenWords, FoePlate, walksOff } from "../fallen.tsx";
 import { FightKerb } from "../kerb-fight.tsx";
 import { kerbFalls } from "../kerb.tsx";
-import { BlowMarks, FourLit, LandingCount, chestIn } from "../sum.tsx";
+import { BlowMarks, FourLit, LandingCount, WillHit, chestIn } from "../sum.tsx";
 import { asksFirst, landingAt, landings, offSign, skateEnd } from "../line.tsx";
 import { Foretold, WOULD_FRAMES, wouldPace } from "../num.tsx";
 import { costWith, endThen, landsWith, useOnEach, useWould } from "../would.ts";
@@ -133,14 +133,29 @@ export function overAt(f: Pick<FightLayout["foes"][number], "plate" | "intent">,
   return { of, wide: w, x: f.intent.ends === true ? f.intent.x + OVER_HEAD.half - w / 2 : f.intent.starts === true ? Math.min(f.intent.x - OVER_HEAD.half, to - w) + w / 2 : w > f.plate.w ? f.intent.x : Math.round(clamp(f.intent.x, f.plate.x + w / 2, f.plate.x + f.plate.w - w / 2)) };
 }
 
-/** What stands over each of them, how large and how wide it is drawn, and where the middle of it is: nobody's over another's. */
+/**
+ * What stands over each of them, how large and how wide it is drawn, and where its middle and its foot are: nobody's over
+ * another's. Where they are too wide to stand side by side each over his own man, every second one stands a row higher.
+ */
 export function overRows(l: FightLayout, foes: readonly { readonly uid: number; readonly intent: Intent | null; readonly over: Over | undefined; readonly stops: boolean }[], W: number) {
   const splash = foes.length >= CROWDED ? OVER_HEAD.crowd : OVER_HEAD.splash, sign = (OVER_HEAD.deed * splash) / OVER_HEAD.splash;
-  const does = new Map(foes.map(({ uid, intent, over, stops }) => {
+  const drawn = foes.map(({ uid, intent, over, stops }) => {
     const f = placeOf(l, uid), { of, ...at } = overAt(f, (of) => overWide(intent, over, stops, splash * of, sign * of), l.u, W - PHONE.gap);
-    return [uid, { intent, foot: f.intent.y, ...at, h: splash * of, deed: sign * of }] as const;
+    return { uid, intent, foot: f.intent.y, ...at, h: splash * of, deed: sign * of, high: splash * of * l.u };
+  });
+  const stand = (ds: typeof drawn) => {
+    const rows = rowsApart(ds.map((d) => ({ uid: d.uid, x: d.x, foot: d.foot, wide: d.wide, high: d.high, from: foesPart(W).from - PHONE.gap })), W - PHONE.gap, OVER_HEAD.gap);
+    return { does: new Map(ds.map((d) => [d.uid, d])), rows, /** How far the worst of them stands off its man, in halves of its width. */ off: Math.max(0, ...ds.map((d) => (2 * Math.abs(rows.get(d.uid)! - d.x)) / Math.max(1, d.wide))) };
+  };
+  const level = stand(drawn);
+  if (level.off <= 1) return level;
+  const signs = cornerSizes(W, true), beside = [...drawn].sort((a, b) => a.x - b.x);
+  const stepped = stand(drawn.map((d) => {
+    const same = beside.filter((x) => x.foot === d.foot);
+    return same.indexOf(d) % 2 === 0 ? d : { ...d, foot: d.foot - Math.max(...same.map((x) => x.high)) - OVER_HEAD.gap };
   }));
-  return { does, rows: rowsApart([...does].map(([uid, d]) => ({ uid, x: d.x, foot: d.foot, wide: d.wide, high: d.h * l.u, from: 0 })), W - PHONE.gap, OVER_HEAD.gap) };
+  const inPage = [...stepped.does.values()].every((d) => d.foot - d.high >= (stepped.rows.get(d.uid)! + d.wide / 2 > signs.x ? signs.foot : 0));
+  return inPage && stepped.off < level.off ? stepped : level;
 }
 
 /** The size of a landing's count and of a blow's number, against a desk's. */
@@ -344,10 +359,11 @@ export function PhoneFight(props: Props) {
   const held = presentedHand(m)!;
   const looks = held.hand.find((h) => (h.uid as number) === looksAt) ?? null;
   const { asked, costs, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, ...(over !== null && onEach.has(over) ? {} : { each: onEach }) });
+  const pointed = asked === null ? undefined : o.turn?.ends.find((e) => e.key === asked);
   const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, true, besides([...lands.values()], costs), nearest(l.foes) / l.u, landRoom(l, box.size.w));
   // What each will do, over his head: nobody's over another's.
   const { does, rows } = overRows(l, foes.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, { costs, lost }), over: costs.blows.get(e.uid as number), stops: stops.has(e.uid as number) })), box.size.w);
-  const asksOver = (uid: number): CSSProperties | null => asksAt({ x: rows.get(uid)!, y: l.foes.find((x) => x.uid === uid)!.intent.y }, box.size.w);
+  const asksOver = (uid: number): CSSProperties | null => asksAt({ x: rows.get(uid)!, y: does.get(uid)!.foot }, box.size.w);
   const picked = aim === null ? undefined : held.hand.find((x) => x.uid === aim), aimName = aim === null ? "" : picked === undefined ? "the card" : cardLabel(picked);
   const heldUid = dragged ?? aim;
   const heldFor = heldUid === null ? [] : playsOf(m.legal, heldUid);
@@ -451,7 +467,7 @@ export function PhoneFight(props: Props) {
             {presses !== null && <LandAt actionKey={presses.key} name={whoHeIs(e)} line={plate.tip ?? ""} rect={{ ...dropRect, h: strip.y - dropRect.y }} body={figureRect(f.feet, f.height, l.kerb.y)} />}
             {taking !== null && <TakesRing place={DROP.foe(uid)} at={f.feet} wide={AIM_RING} takes={taking} phone />}
             {/* What he meant to do is over on the frame that fells him, or pays him. */}
-            {plate.hp > 0 && !walksOff(m.said, uid) && <FoeIntent figure={plate.figure} uid={uid} intent={does.get(uid)!.intent} over={costs.blows.get(uid)} stops={stops.has(uid)} out={goesOut(m.draws, uid)} name={whoHeIs(e)} at={{ x: rows.get(uid)!, y: f.intent.y }} k={l.u} h={does.get(uid)!.h} deed={does.get(uid)!.deed} traits={e.traits} owes={mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} phone under={owed !== null && over?.top !== undefined} />} asks={owed !== null && over !== null && <Asks debt={owed} then={would?.then.debts[String(owed.id)] ?? null} px={14} style={over} />} />}
+            {plate.hp > 0 && !walksOff(m.said, uid) && <FoeIntent figure={plate.figure} uid={uid} intent={does.get(uid)!.intent} over={costs.blows.get(uid)} stops={stops.has(uid)} out={goesOut(m.draws, uid)} name={whoHeIs(e)} at={{ x: rows.get(uid)!, y: does.get(uid)!.foot }} k={l.u} h={does.get(uid)!.h} deed={does.get(uid)!.deed} traits={e.traits} owes={mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} phone under={owed !== null && over?.top !== undefined} />} asks={owed !== null && over !== null && <Asks debt={owed} then={would?.then.debts[String(owed.id)] ?? null} px={14} style={over} />} />}
             <div style={{ ["--iron" as string]: `${l.kerb.iron}px`, ...at(f.plate) }}>
               <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} left={lefts.get(uid) ?? null} plate={aimed} name={whoHeIs(e)} k={l.u} wide={f.plate.w} high={f.plate.h} aimed={k !== null} clear actionKey={k ?? presses?.key ?? null} style={{ ...OWN_LAYER, ...(taking !== null ? AIMED_LOOK : {}) }} />
             </div>
@@ -477,13 +493,14 @@ export function PhoneFight(props: Props) {
       {/* Under what her parts do and what is said, which stand over it. */}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} mark={mark(DROP.chipper)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} touch />}
       </div>
-      <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.0 }} />
+      <PartPops pops={m.pops ?? []} relics={o.run.relics} at={popsAt(l.hero, true)} phone />
       <BossName comes={m.comes ?? null} name={bossName(o)} wide={box.size.w} y={l.stage.y + l.stage.h * 0.34} size={48} />
       <FourLit {...counted} />
       <LandingCount {...counted} />
       <WayUp landed={counted.landed} obs={counted.obs} />
       <FightEnds ends={m.ends ?? null} layout={l} falls={falls} />
       <BlowMarks layout={l} wide={box.size.w} unit={PHONE_UNIT} />
+      {!lineHeld && pointed !== undefined && <WillHit layout={l} wide={box.size.w} unit={PHONE_UNIT} end={pointed} block={enc.enemies.find((e) => (e.uid as number) === pointed.foe)?.block ?? 0} />}
       <PayFlight paid={m.paid ?? null} phone />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} phone />
       <SignAnswers draws={m.draws ?? null} />

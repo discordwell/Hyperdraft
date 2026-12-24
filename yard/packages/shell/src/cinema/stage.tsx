@@ -115,8 +115,8 @@ export function makeStage(style:Cinema) {
     function landedAt({who,took}:Rig):Vector3|null {
       if (took === null || took.by === null) return null;
       let at = landed.get(took);
-      // What was sent over is on whom it was sent to, however near to that one its sender's own blow ends.
-      if (at === undefined) landed.set(took,at = director.fx.some(fx => fx.kind === "sent" && fx.who === took.by && fx.to === who) ? null : scene.metAt(took.by,who));
+      // What was sent over is on whom it was sent to, however near to that one its sender's own blow ends; and with motion off everybody strikes from where he stands.
+      if (at === undefined) landed.set(took,at = director.reduced || director.fx.some(fx => fx.kind === "sent" && fx.who === took.by && fx.to === who) ? null : scene.metAt(took.by,who));
       return at;
     }
     /** Whether better stands ready for one by now (scene.tsx `Cast.stale`) and he is between two movements of his own, or `starts` one now. */
