@@ -73,11 +73,11 @@ export const CAST_FEET: Readonly<Record<string, number>> = { "enemy/beast_guard"
  * and its ears over them; SCP-3199 stands with its hands on the rim and its neck out. `least`: how high the cage is all
  * fight while one is on the board, of the Beast's height: SCP-3199's belt is seen under the price that hangs in it.
  * `whole`: it is as tall in the cage as out of it, and looks out over the top. As asked for SCP-1471 (2026-12-24). `out`:
- * its head is out there, so a phone has the signs of its next move over that and not over the rim.
+ * its head is out there, so high at the most, in its own heights, and the signs of its next move stand over that.
  */
-export const CAST_LIES: Readonly<Record<string, { readonly reach: number; readonly low: number; readonly least: number; readonly whole?: true; readonly out?: true }>> = {
+export const CAST_LIES: Readonly<Record<string, { readonly reach: number; readonly low: number; readonly least: number; readonly whole?: true; readonly out?: number }>> = {
   "enemy/beast_a2_scp_1471": { reach: 0.2, low: 0.48, least: 0.32, whole: true },
-  "enemy/beast_a2_scp_3199": { reach: 0.25, low: 0.62, least: 0.41, out: true },
+  "enemy/beast_a2_scp_3199": { reach: 0.25, low: 0.62, least: 0.41, out: 1.14 },
   "enemy/beast_scp_939": { reach: 0.5, low: 0.42, least: 0.32 },
 };
 
