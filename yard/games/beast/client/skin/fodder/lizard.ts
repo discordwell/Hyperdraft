@@ -23,7 +23,7 @@ type Bead = Point;
 /** Its back in each way it lies, at 0, 7, 16, 28, 40, 54, 70 and 86 along it: x, up, and out toward us. */
 type Back = readonly [Bead, Bead, Bead, Bead, Bead, Bead, Bead, Bead];
 const LIES: Back = [[-15, 11.4, 4], [-9, 10.2, .4], [-.5, 9, -2.6], [11.4, 8.6, -3.8], [23, 7.2, -.8], [31, 4, 10], [23.6, 2.5, 23.4], [8.6, 1.2, 28]];
-const GATHERS: Back = [[-9, 9.4, 4.5], [-2.4, 9.6, 2], [6.2, 10.6, -.4], [17.8, 11.6, -2], [29, 9.6, -.4], [40.4, 7.8, 7.4], [40, 5.4, 23], [26, 5.4, 30]];
+const GATHERS: Back = [[-15, 9.6, 4.5], [-8.4, 9.8, 2], [.2, 10.8, -.4], [11.8, 11.8, -2], [22.6, 9.8, 0], [30.4, 7.8, 10], [23, 5.4, 23], [8, 5.4, 28]];
 const BITES: Back = [[-31, 10.4, 3], [-24, 10.2, 2], [-15, 10, .6], [-3, 9.6, -1], [9, 8.6, -1.4], [23, 8.4, 1.6], [38.6, 9.4, 4], [54, 11, 1]];
 const CURLS: Back = [[-12, 6.6, 9], [-8.6, 7.4, 2.6], [-1, 7.4, -3], [11, 7, -4.6], [22, 6, .6], [25.6, 3.2, 13.6], [14.6, 2.4, 25], [-1.4, 2.4, 27.4]];
 const GNAWS: Back = [[-19, 17.5, 5], [-14.4, 13, 2.6], [-6.6, 9, .4], [4.6, 7.8, -2], [16.4, 6.8, -1.6], [28, 4.2, 5.4], [32, 2, 20.6], [21, 1, 31.6]];
@@ -110,7 +110,7 @@ export const lizard: Build = kit => {
     const bites = inside ? 0 : max(0, attack), coughs = inside ? max(0, attack) : 0, eats = max(0, -attack), at = time * pace + late, breath = still ? 0 : sin(at * 1.5);
     if (attack > before + .002) rises = true; else if (attack < before - .002) rises = false; before = attack;
     if (hit > .05 && was <= .05 && !still) { since = time; spat++; } was = hit;
-    const fed = ([1, 2, 3] as const).reduce((n, k) => n + kit.wears(`fed_${k}`, time), 0); fat = still ? fed : fat + (fed - fat) * min(1, dt * 6);
+    const fed = ([1, 2, 3] as const).reduce((n, k) => n + kit.wears(`fed_${k}`, time), 0), full = fed * (1 - ease(down, .5, 1)); fat = still ? full : fat + (full - fat) * min(1, dt * 6);
     const gnaws = penned * (1 - down) * (1 - sleeps) * (1 - coughs), curls = max(sleeps, down * (1 - coughs)), calm = (1 - ready) * (1 - bites) * (1 - runs) * (1 - curls) * (1 - gnaws) * (1 - eats) * (1 - fright) * (1 - hit);
 
     // It counts: its nose goes from coin to coin, and now and then it looks up at him.
@@ -160,14 +160,15 @@ export const lizard: Build = kit => {
       const reach = (front ? -4 : 1 - 7 * curls) - 9 * swing - (front ? 6 * bites : -5 * bites) - 1.5 * ready * (front ? 1 : -1) + (abs(across) > .02 ? 3 * walk : 0);
       toe.set(P.x, 1.1 + 4.5 * lifts + (front && gnaws > 0 ? 9 * gnaws * (side < 0 ? .7 : 1) : 0) + 6 * hit, P.z).addScaledVector(way, reach).addScaledVector(knee, side * (w + 5.4 - 1.6 * runs));
       way.copy(toe).sub(hip); const far = way.length(), l = min(far, (one + two) * .99); way.divideScalar(far || 1); toe.copy(hip).addScaledVector(way, l);
-      const a = (one * one - two * two + l * l) / (2 * l), h = sqrt(max(0, one * one - a * a)); Q.set(0, 1, 0).addScaledVector(knee, side * .9).addScaledVector(T, front ? .5 : -.4); knee.copy(Q).addScaledVector(way, -Q.dot(way)).normalize().multiplyScalar(h).addScaledVector(way, a).add(hip);
+      const a = (one * one - two * two + l * l) / (2 * l), h = sqrt(max(0, one * one - a * a)); Q.set(0, 1 - .9 * curls, 0).addScaledVector(knee, side * .9).addScaledVector(T, front ? .5 : -.4); knee.copy(Q).addScaledVector(way, -Q.dot(way)).normalize().multiplyScalar(h).addScaledVector(way, a).add(hip);
+      for (const bone of [upper, lower, paw]) bone.scale.setScalar(k === 2 ? 1 - .5 * curls : 1);
       lies(upper, hip, knee); lies(lower, knee, toe); paw.position.copy(toe); frame(along); paw.rotation.set(0, Math.atan2(-T.z, T.x) - side * .35, -.5 * lifts + .5 * max(0, swing) - (front ? .9 * gnaws : 0));
     });
 
-    cheeks.forEach((b, k) => { const full = max(chew > 0 ? .75 + .25 * sin(time * 17 + k * PI) : 0, .4 * ease(eats, .6, 1), .5 * coughs * (rises ? 1 : .2), .16 * fat * (1 - runs)); b.scale.setScalar((.72 + .5 * full) * (1 - .45 * ease(eats, .6, 1)) * (1 - .4 * wide)); });
+    cheeks.forEach((b, k) => { const stuffed = max(chew > 0 ? .75 + .25 * sin(time * 17 + k * PI) : 0, .4 * ease(eats, .6, 1), .5 * coughs * (rises ? 1 : .2), .16 * fat * (1 - runs)); b.scale.setScalar((.72 + .5 * stuffed) * (1 - .45 * ease(eats, .6, 1)) * (1 - .4 * wide)); });
     brows.forEach((b, k) => { b.rotation.x = 0; b.rotation.z = .26 + .26 * ready + .26 * bites - .5 * max(fright, hit) - .2 * curls; b.position.y = 4.5 - .3 * ready + .2 * max(fright, hit); b.rotation.y = sides[k]! * -.16; });
-    // The heap lies there while it does; it runs without it, and what it coughs up behind the door is twice as much.
-    const has = (1 - ease(runs, .05, .4)) * (1 - ease(bites, .02, .25)) * (inside ? ease(down, .4, 1) * (fat > .1 || coughs > .2 ? 1.15 : .8) * ((rises && coughs > .02) ? ease(coughs, .7, 1) : 1) : 1);
+    // The heap lies there while it does. It runs without it; and what it ate it has out of it behind the door, more than it had.
+    const has = (1 - ease(runs, .05, .4)) * (1 - ease(bites, .02, .25)) * (inside ? ease(down, .4, 1) * (fed > 0 || coughs > .2 ? 1.15 : .8) * ((rises && coughs > .02) ? ease(coughs, .7, 1) : 1) : 1);
     heap.scale.setScalar(max(.0001, has)); heap.position.set(HEAP[0] + 9 * down + 12 * sleeps, HEAP[1] + (still ? 0 : 1.6 * hit * abs(sin(time * 34))), HEAP[2] - 1 * down); heap.rotation.y = .3 * ready * (still ? 0 : sin(at * 2.6 + .6));
     // One it spits as it is struck, small change it loses as it runs, and all of it as a door shuts.
     head.updateWorldMatrix(true, false); mouth.set(-15, -1, 0).applyMatrix4(head.matrixWorld); it.worldToLocal(mouth);

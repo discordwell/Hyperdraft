@@ -70,7 +70,7 @@ export const hut: Build = kit => {
     const { down, flees, eyes } = kit.mood, still = time === 0, dt = max(0, min(.05, time - last)); last = time;
     const kick = kit.stands('braced', time), slam = kit.stands('braced_2', time), both = kit.stands('braced_3', time), ready = min(1, kick + slam + both), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * heave(time * 1000), runs = min(1, abs(flees)), fright = min(1, max(0, eyes - 1) * 2.4);
     const penned = max(kit.wears('penned', time), kit.wears('shoves', time)), inside = max(down, penned) > .3, blow = inside ? 0 : max(0, attack), eats = inside ? max(0, attack) : 0;
-    if (ready > .3) { kicks = slam < .5; slams = kick < .5; }
+    if (ready > .1) { kicks = kick + both >= slam; slams = slam + both >= kick; }
     const calm = (1 - ready) * (1 - blow) * (1 - sleeps) * (1 - fright) * (1 - runs) * (still ? 0 : 1), at = time * pace + late, u = at % ROUND, n = floor(at / ROUND);
     if (hit > .05 && was <= .05 && !still) { since = time; lost++; }
     was = hit;
@@ -82,9 +82,9 @@ export const hut: Build = kit => {
 
     // The house: down before a blow, back on one leg in it, off the floor as it is struck, quite level as it runs, and flat on the floor asleep.
     const low = 9.5 * ready + 4 * fright * (1 - runs) + 2.5 * down + 3 * runs, jump = 13 * hit, rakes = ready * (still ? 0 : 1) * (time * pace * 1.05 + late) % 1.9;
-    house.position.set(4 * (foot ? -1 : 1) * lifts * .5 - 2.6 * ready * (strong ? 1 : -1) + quakes, (it.floor - low + jump + 2.2 * blow + .35 * breath * (1 - sleeps) - .8 * clap(0)) * (1 - sleeps) + sleeps * (7.4 + .25 * breath), 1 * lifts + (kicks ? -5 : 9) * blow + 2 * ready + 5 * shoves + 3 * eats);
+    house.position.set(4 * (foot ? -1 : 1) * lifts * .5 - 2.6 * ready * (strong ? 1 : -1) + quakes, (it.floor - low + jump + 2.2 * blow + .35 * breath * (1 - sleeps) - .8 * clap(0)) * (1 - sleeps) + sleeps * (10.4 + .25 * breath), 1 * lifts + (kicks ? -5 : 9) * blow + 2 * ready + 5 * shoves + 3 * eats);
     house.rotation.set((.13 + nod + .17 * ready + (kicks ? -.34 : .2) * blow + .1 * shoves + .05 * clap(.02)) * (1 - runs) * (1 - sleeps) + .02 * hit + .1 * eats, 0, (foot ? 1 : -1) * .05 * lifts + .03 * (strong ? 1 : -1) * ready + .1 * blow + .16 * hit * (strong ? 1 : -1) + .01 * quakes);
-    p.root.rotation.y = (still ? 0 : .04 * sin(time * 1.7)) + yaw + .22 * down * sin(floor(at / 1.7) * 2.1) * (1 - eats) - .6 * blow - .74 * max(0, flees) + 1.9 * max(0, -flees);
+    p.root.rotation.y = (still ? 0 : .04 * sin(time * 1.7)) + yaw + .22 * down * sin(floor(at / 1.7) * 2.1) * (1 - eats) - (kicks ? .6 : .28) * blow - .74 * max(0, flees) + 1.9 * max(0, -flees);
     house.updateMatrix();
 
     // Door, shutters and lamps. With a bar in it the front door chews.
