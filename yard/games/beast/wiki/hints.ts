@@ -126,7 +126,7 @@ export const hints: Hints = {
     beast_switcheroo: { cards: cards("surprise", "put_up_bars"), line: "It asks for no Fright at all, so keep it for the one that is hardest to break. Run a small one in first, then change them, and have bars for the large one." },
     beast_foot_in_the_door: { cards: cards("triple_dog", "head_count", "group_photo"), relics: trophies("night_light"), line: "A dare is judged by your next door, so with this one kept open you have two turns to fill the cage. What waits in there is counted by your cards before you frighten anything." },
     beast_traffic_jam: { cards: cards("lights_out", "mic_drop", "triple_dog"), line: "Fill the cage first. Every thing in there after the one that pushes hardest is free, and noise makes only that one harder to hold. With one thing inside it does nothing." },
-    beast_stampede: { cards: cards("lights_out", "hello"), relics: trophies("feedback_loop", "catch_release"), line: `Play it when your bars can't hold the cage, and be as loud as you can: the harder the cage pushes, the more it frightens. Next turn ${cardName("hello")} can be enough to bring them all in.` },
+    beast_stampede: { cards: cards("lights_out", "hello"), relics: trophies("feedback_loop", "catch_release"), line: `Play it when your bars can't hold the cage, and be as loud as you can: the harder the cage pushes, the more it frightens. It leaves everything at least 1 short of breaking, and next turn ${cardName("hello")} can bring them all in.` },
     beast_deluxe_cage: { cards: cards("wall_of_sound", "crowd_barrier"), line: "It adds half again to every card that puts up bars, so the largest gain most." },
   },
 };
