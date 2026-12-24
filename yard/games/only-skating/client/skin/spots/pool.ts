@@ -94,7 +94,7 @@ const set: SpotSet = {
       vertexShader: 'varying vec2 st; void main(){ st=uv; vec3 p=position; p.x=p.x*(.5+.62*(1.-uv.y))-34.*uv.y*uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }',
       fragmentShader: 'uniform sampler2D smog; uniform float time; varying vec2 st; void main(){ float a=texture2D(smog,vec2(st.x*.9,st.y*.16+time*.62)).r, b=texture2D(smog,vec2(st.x*2.3+.3,st.y*.3+time*.9)).g; float edge=smoothstep(0.,.26,st.x)*smoothstep(1.,.74,st.x); vec3 c=mix(vec3(.42,.33,.19),vec3(.86,.72,.45),smoothstep(.3,.74,a*.6+b*.4)); gl_FragColor=vec4(c,edge*smoothstep(.22,.5,a*.5+b*.35+edge*.22)*smoothstep(0.,.1,st.y)*.94); }',
     }));
-    const stream = k.pin(.452, .52, 1.7); fall.position.set(0, 60, 0); fall.renderOrder = 3; stream.add(fall);
+    const stream = k.pin(.452, .52, 1.7); fall.position.set(0, 60, 0); fall.renderOrder = 3; stream.add(fall); /* His other ways to fight have them out (hung.ts). */ tip.name = heap.name = stream.name = 'pours';
     const dust = shine(stream, 460, 260, [0, -70, 20], [.86, .7, .42], 's=.42*pow(max(0.,1.-length(q)),1.4)*(.5+1.4*(texture2D(smog,st*vec2(.6,.4)+vec2(time*.03,-time*.05)).g-.2));', clock);
 
     // ---- what the fight does to it: her wheels' black tracks for every trick she does, and the lord's two loads of sand ----

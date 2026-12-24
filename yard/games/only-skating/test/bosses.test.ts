@@ -3,12 +3,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../packages/core/src/index.ts";
-import { step } from "../../../packages/core/src/index.ts";
+import { observe, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { fight, foe } from "../content/keys.ts";
 import type { FoeKey } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
-import { LORD, POT } from "../mechanics/line/spots-bosses.ts";
+import { COLLECTION, LORD, POT } from "../mechanics/line/spots-bosses.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { viewOf } from "./helpers/spots.ts";
@@ -191,6 +191,59 @@ describe("Lord Alabaster", () => {
     const s = on(2);
     const after = ride(s);
     expect([after.run.lastEncounter?.result, after.run.hp]).toEqual(["victory", s.run.hp]);
+  });
+});
+
+describe("Lord Alabaster, The Collection", () => {
+  const PIECE = COLLECTION.piece.hard;
+  const lord = (s: GameState) => one(s, "lord_collection");
+  /** What stands over his head: hits, and what each is for. */
+  const shows = (s: GameState): readonly number[] => {
+    const { screen } = observe(game, s);
+    const intent = screen.view === "encounter" ? screen.enemies[0]!.intent : null;
+    return (intent?.parts ?? []).flatMap((p) => (p.part === "hit" ? [p.hits, p.perHit] : []));
+  };
+  const pieces = (s: GameState): readonly number[] => viewOf(s).spot.trick!.on;
+  const played = (s: GameState, ...keys: readonly string[]): GameState => keys.reduce((at, k) => play(game, at, inHand(game, at, k)[0]!).state, s);
+  const dealt = (...keys: readonly string[]): GameState => plantHand(game, fightOf(game, fight("a3-collection"), [...keys, ...Array.from({ length: 10 }, () => "brace")], { hp: 200, difficulty: "hard" }), [...keys]);
+
+  it("stands alone under four pieces, and does nothing on her first turn but what she brings down herself", () => {
+    const s = dealt("kickflip", "ollie", "smith");
+    expect([read(game, s).enc.enemies.map((e) => e.enemy), pieces(s), shows(s), viewOf(s).ride.trick]).toEqual([[foe("lord_collection")], [0, 0, 0, 0], [0, 0], undefined]);
+    // A card with no symbol brings nothing down; one with two kinds brings two.
+    expect([shows(played(s, "ollie")), shows(played(s, "kickflip")), shows(played(s, "kickflip", "smith"))]).toEqual([[0, 0], [1, PIECE], [1, 3 * PIECE]]);
+    const quiet = ride(having(s, 0));
+    expect([quiet.run.hp, shows(quiet)]).toEqual([s.run.hp, [1, COLLECTION.own]]);
+  });
+  it("drops each piece as her turn ends, landed or ridden, for what the buttons say, less her Block; and once only", () => {
+    const s = having(played(dealt("kickflip", "smith"), "kickflip", "smith"), 30);
+    const says = `Three pieces fall on you: ${3 * PIECE}.`;
+    const land = viewOf(s).lands[0]!;
+    expect([viewOf(s).ride.trick!.says, land.landing.trick!.says, land.words.includes(says)]).toEqual([says, says, true]);
+    const landed = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
+    const block = read(game, s).enc.player.block;
+    expect([s.run.hp - landed.run.hp, pieces(landed), shows(landed)]).toEqual([3 * PIECE - block, [2, 2, 0, 2], [1, COLLECTION.own]]);
+    const ridden = ride(having(s, 3 * PIECE));
+    expect([s.run.hp - ridden.run.hp, pieces(ridden)]).toEqual([0, [2, 2, 0, 2]]);
+    const again = plantHand(game, landed, ["kickflip"]);
+    expect(shows(played(again, "kickflip"))).toEqual([1, COLLECTION.own]);
+  });
+  it("counts a kind double from the turn after its piece fell, on a line she rode with too, and no other kind", () => {
+    const lands = (s: GameState): number => viewOf(s).lands[0]!.landing.trickPoints;
+    const [kick, heel, grind] = ["kickflip", "heelflip", "five_o"].map((k) => lands(played(dealt(k), k)));
+    const next = plantHand(game, ride(having(played(dealt("kickflip", "heelflip", "five_o"), "kickflip"), 200)), ["heelflip", "five_o"]);
+    expect([lands(next), lands(played(next, "heelflip")), lands(played(next, "five_o"))]).toEqual([2 * kick!, 2 * kick! + 2 * heel!, 2 * kick! + grind!]);
+  });
+  it("drops nothing on her once a landing has felled him", () => {
+    const s = edit(game, played(dealt("kickflip"), "kickflip"), (es) => void (es.enc.enemies[0]!.hp = 1));
+    const land = viewOf(s).lands[0]!;
+    expect([land.landing.endsFight, land.landing.trick]).toEqual([true, undefined]);
+    const after = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
+    expect([after.run.lastEncounter?.result, after.run.hp]).toEqual(["victory", s.run.hp]);
+  });
+  it("is half as heavy on Regular", () => {
+    const s = plantHand(game, fightOf(game, fight("a3-collection"), ["kickflip", ...Array.from({ length: 10 }, () => "brace")], { hp: 90, difficulty: "regular" }), ["kickflip"]);
+    expect([lord(s).hp, shows(played(s, "kickflip")), shows(ride(s))]).toEqual([COLLECTION.hp * 0.65, [1, COLLECTION.piece.regular], [1, COLLECTION.own / 2]]);
   });
 });
 
