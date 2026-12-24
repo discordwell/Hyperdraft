@@ -443,7 +443,7 @@ describe("at half his health he puts the light out", () => {
 
   it("the players of our counts know that a full moon takes no more of him than to half", () => {
     const worth = (foeHp: number): number => {
-      const es = encSim({ state: cloneState(under(2, ["headbutt", "headbutt", "headbutt"], { foeHp })), log: createLog(false), game });
+      const es = encSim({ state: cloneState(under(0, ["headbutt", "headbutt", "headbutt"], { foeHp })), log: createLog(false), game });
       return trainValue(es, trainOf(es)!, 1);
     };
     // One point over half, the half moon to come takes that and no more, and half moon it is again where the full one would be.
