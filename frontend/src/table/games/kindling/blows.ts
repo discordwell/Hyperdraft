@@ -31,6 +31,8 @@ export interface Thrown {
   colour?: string;
   arc?: number;
   spread?: number;
+  /** `close`: how near the middle of each half comes to the other's, in its own size; what is struck is seen between them, unless they shut. */
+  shut?: number;
 }
 
 const EMBER = '#ff6b2c';
@@ -113,5 +115,5 @@ export const BLOWS: Record<string, [Motion, ...Thrown[]]> = {
   'Bring It Down': ['pounce', t('close', 'jaw', 1, 180, '#7f9a7a')],
 };
 /** What closes over one of its own that somebody swallows, on the bench. */
-export const JAWS: Thrown = t('close', 'jaw', 1, 150, '#6f8a3a');
+export const JAWS: Thrown = t('close', 'jaw', 1, 150, '#6f8a3a', { shut: 0.17 });
 export const PLAIN: [Motion, ...Thrown[]] = ['charge', t('burst', 'star', 5, 34, PALE)];

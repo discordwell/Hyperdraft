@@ -60,7 +60,9 @@
 .kin-state b { position: absolute; right: -28%; bottom: -24%; min-width: 1.5em; padding: 0 .3em; border-radius: 1em; background: #fbf1d9; color: #2b2f4a; font: 400 calc(var(--s) * .5)/1.45 var(--t-display); text-align: center; }
 
 /* ---- the wall */
-.kin-wall { position: absolute; inset: 0; pointer-events: none; }
+.kin-wall { position: absolute; inset: 0; pointer-events: none; transition: opacity .3s; }
+/* What it may become next is not cast before who has just grown has left the wall. */
+.kin:has(.kin-rises[data-who=you]) .kin-wall[data-who=you], .kin:has(.kin-rises[data-who=foe]) .kin-wall[data-who=foe] { opacity: 0; transition: none; }
 .t-place.kin-form { position: absolute; transform: translate(-50%, -100%); animation: kin-comes .5s both; pointer-events: none; }
 .kin-form > :not(.kin-step-in), .kin-step-in > *, .t-play[data-holding] .kin-step-in { pointer-events: none; } /* what is held is let go on the shadow itself */
 .kin-form[data-can=spot], .kin-form[data-look] { pointer-events: auto; }
@@ -363,7 +365,7 @@
 @keyframes kin-sweep { 0% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--d)) rotate(-105deg); } 20% { opacity: 1; } 70% { opacity: 1; transform: translate(var(--x1), var(--y1)) scaleX(var(--d)) rotate(26deg); } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--d)) rotate(34deg); } }
 .kin-thrown[data-act=close] { animation: kin-close .42s both cubic-bezier(.5, 0, .3, 1); --o: -1; transform-origin: 50% 50%; }
 .kin-thrown[data-half='1'] { --o: 1; }
-@keyframes kin-close { 0% { opacity: 0; transform: translate(var(--x1), calc(var(--y1) + var(--o) * var(--s) * .75)) scaleY(calc(var(--o) * -1)); } 25% { opacity: 1; } 55%, 75% { opacity: 1; transform: translate(var(--x1), calc(var(--y1) + var(--o) * var(--s) * .26)) scaleY(calc(var(--o) * -1)); } 100% { opacity: 0; transform: translate(var(--x1), calc(var(--y1) + var(--o) * var(--s) * .4)) scaleY(calc(var(--o) * -1)); } }
+@keyframes kin-close { 0% { opacity: 0; transform: translate(var(--x1), calc(var(--y1) + var(--o) * var(--s) * .75)) scaleY(calc(var(--o) * -1)); } 25% { opacity: 1; } 55%, 75% { opacity: 1; transform: translate(var(--x1), calc(var(--y1) + var(--o) * var(--s) * var(--shut, .26))) scaleY(calc(var(--o) * -1)); } 100% { opacity: 0; transform: translate(var(--x1), calc(var(--y1) + var(--o) * var(--s) * .4)) scaleY(calc(var(--o) * -1)); } }
 .kin-thrown[data-act=wash] { animation-name: kin-wash; }
 @keyframes kin-wash { 0% { opacity: 0; transform: translate(var(--x0), var(--y0)) scaleX(var(--d)) scale(.6); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--d)) scale(1.1); } }
 .kin-bolt { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 0; animation: kin-bolt .36s both; }

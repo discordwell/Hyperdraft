@@ -66,10 +66,10 @@ export function Throw({ t, from, to, unit, d, lands }: { t: Thrown; from: Point;
           bend = 0;
         }
         if (t.act === 'wash') { start = { x: from.x + (to.x - from.x) * 0.3, y: to.y + b * 0.5 + (t.sprite === 'wave' ? 30 * unit : 0) }; end = { x: to.x + (to.x - from.x) * 0.4, y: to.y + b * 0.5 }; ms = lands * 1.3; bend = 0; r0 = r1 = 0; delay = lands * 0.35 + i * 22; }
-        if (t.act === 'at' || t.act === 'close' || t.act === 'sweep') { start = end = { x: to.x, y: to.y + (n > 1 ? jitter(i, 3) * 30 * unit : 0) }; delay = lands - 70 + (t.act === 'close' ? 0 : i * 110); ms = 260; }
+        if (t.act === 'at' || t.act === 'close' || t.act === 'sweep') { start = end = { x: to.x, y: to.y + (n > 1 ? jitter(i, 3) * 30 * unit : 0) }; delay = lands - 70 + (t.act === 'close' ? 0 : i * 110); ms = 260; if (t.shut && i) end = { ...end, x: end.x + s * 0.05 }; } // tooth beside tooth
         const style = {
           '--x0': px(start.x), '--y0': px(start.y), '--x1': px(end.x), '--y1': px(end.y), '--xm': px((start.x + end.x) / 2), '--ym': px((start.y + end.y) / 2 - bend),
-          '--r0': `${r0.toFixed(0)}deg`, '--r1': `${r1.toFixed(0)}deg`, '--s': px(s), '--d': d, '--flip': (t.act === 'at' && i % 2 ? -1 : 1) * d,
+          '--r0': `${r0.toFixed(0)}deg`, '--r1': `${r1.toFixed(0)}deg`, '--s': px(s), '--d': d, ...(t.shut && { '--shut': t.shut }), '--flip': (t.act === 'at' && i % 2 ? -1 : 1) * d,
           animationDelay: `${delay.toFixed(0)}ms`, animationDuration: `${ms}ms`,
         } as CSSProperties;
         return <span key={i} className="kin-thrown" data-act={t.act} data-half={t.act === 'close' ? i : undefined} style={style}><Shape of={t.sprite} colour={colour} /></span>;

@@ -222,10 +222,10 @@ function Ash({ of, at, form, mirror, burns, lies }: { of: HTMLElement; at: Stood
 /** Up on the wall, where its shadow was, somebody of the bench gets its colours and its face, stands there at its full height, and only then
  * goes down to its place: on a stand as large as a thumb nobody would see it come. `up`: where it stands on the wall, `grown` times as large
  * as its shadow was; `at`: its place. (kin-rises: lit after a tenth of `ms`, on its way down after two thirds.) */
-function Rises({ form, mirror, up, grown, at, light, ms }: { form: string; mirror: boolean; up: Point; grown: number; at: Point; light: string; ms: number }) {
+function Rises({ who, form, mirror, up, grown, at, light, ms }: { who: Who; form: string; mirror: boolean; up: Point; grown: number; at: Point; light: string; ms: number }) {
   const own = `url(${paper(form)})`;
   return (
-    <span className="kin-rises" style={{ left: px(up.x - up.w / 2), top: px(up.y - up.h / 2), width: px(up.w), height: px(up.h), '--from': (1 / grown).toFixed(3), '--dx': px(at.x - up.x), '--dy': px(at.y + at.h / 2 - (up.y + up.h / 2)), '--k': (at.h / up.h).toFixed(3), animationDuration: `${ms.toFixed(0)}ms` } as CSSProperties}>
+    <span className="kin-rises" data-who={who} style={{ left: px(up.x - up.w / 2), top: px(up.y - up.h / 2), width: px(up.w), height: px(up.h), '--from': (1 / grown).toFixed(3), '--dx': px(at.x - up.x), '--dy': px(at.y + at.h / 2 - (up.y + up.h / 2)), '--k': (at.h / up.h).toFixed(3), animationDuration: `${ms.toFixed(0)}ms` } as CSSProperties}>
       <span className="kin-paper" data-turned={mirror ? '' : undefined}><img src={paper(form)} alt="" decoding="sync" /><i style={{ '--lit': light, WebkitMaskImage: own, maskImage: own } as CSSProperties} /></span>
     </span>
   );
@@ -447,7 +447,7 @@ function show(beat: Beat, s: Stage) {
         const full = s.casts(b.form, sideOf(b.id)), { w, h } = full, grown = wall ? h / wall.h : 1, ms = risesFor(vast) * quick, lit = ms * 0.1;
         const up = { ...full, x: between(w / 2, (wall ?? full).x, Math.max(w / 2, s.wide - w / 2)) };
         s.all(`.kin-fades[data-of="${b.form}"]`).forEach((e) => e.remove());
-        s.add(<Rises form={b.form} mirror={turned(b.form, faces)} up={up} grown={grown} at={at} light={colours[colours.length - 1] ?? '#ffe2a0'} ms={ms} />, ms);
+        s.add(<Rises who={sideOf(b.id)} form={b.form} mirror={turned(b.form, faces)} up={up} grown={grown} at={at} light={colours[colours.length - 1] ?? '#ffe2a0'} ms={ms} />, ms);
         s.add(<>
           <span className="kin-bloom" style={{ left: px(up.x), top: px(up.y), '--s': px(h * 1.5), '--l': colours[0] ?? COLOURS.sun, animationDelay: `${lit}ms` } as CSSProperties} />
           <Sparks x={up.x} y={up.y + h * 0.3} w={w} h={h} n={vast ? 26 : 13} size={(vast ? 18 : 13) * unit} colours={[...colours, '#fff3b0']} delay={lit} over={240} />
@@ -591,7 +591,7 @@ function show(beat: Beat, s: Stage) {
       run(swallower?.closest('.kin-spot'), [{ zIndex: 6 }, { zIndex: 6 }], { duration: moved.ms });
       s.add(<Again of={gone.body} at={gone} className="kin-swallowed" style={{ animationDuration: `${bites}ms` } as CSSProperties} />, bites);
       s.add(<>
-        <Throw t={JAWS} from={by} to={gone} unit={unit} d={d} lands={bites} />
+        <Throw t={JAWS} from={by} to={gone} unit={unit} d={d} lands={bites - 70} />
         <Scraps x={gone.x} y={gone.y} floor={gone.y + gone.h / 2} d={-d * 0.5} n={11} reach={120 * unit} size={14 * unit} colours={[BLANK, '#fffaf0', COLOURS[cardOf(b.by)?.gives?.[0] ?? 'leaf']]} delay={bites} />
         <span className="kin-belly" style={{ left: px(by.x), top: px(by.y + by.h * 0.1), '--s': px(Math.min(by.w, by.h) * 0.9), '--l': '#ffe9a0', animationDelay: `${moved.ms - 60}ms` } as CSSProperties} />
       </>, bites + 1100);
