@@ -481,9 +481,8 @@ def test_what_is_chosen_on_the_table_says_beforehand_whether_it_turns_up_a_card(
 def test_a_spell_on_the_stack_says_all_that_was_chosen_as_it_was_cast():
     """Reported 2026-12-24 in Magic: the X an answer hangs on, a kicker and a mode stood nowhere."""
     def cast(name: str, *at: str, **how: Any) -> tuple[Table, dict[str, Any]]:
-        s = Scene(hand=[name, "Swords to Plowshares"], mine=["Attended Knight"], theirs=["Vorstclaw"], colours="WRUBG", lands=15)
-        s.g.wary = 1        # you are asked before your own spell happens
-        t = Table(s.cast(name, *at, **how))
+        s = Scene(hand=[name], their_hand=["Mana Leak"], their_lands=2, mine=["Attended Knight"], theirs=["Vorstclaw"], colours="WRUBG", lands=15)
+        t = Table(s.cast(name, *at, **how))        # and they are asked whether they counter it
         item = t.board["stack"][0]
         assert item["text"] == t.board["cards"][item["card"]]["text"]
         return t, t.board["cards"][item["card"]]
@@ -493,7 +492,6 @@ def test_a_spell_on_the_stack_says_all_that_was_chosen_as_it_was_cast():
     assert fire["text"] == "Banefire deals 6 damage to any target.\nThis spell can't be countered and the damage can't be prevented."
     assert cast("Banefire", "them", x=3)[1]["text"] == "Banefire deals 3 damage to any target."
     t, walker = cast("Hangarback Walker", x=2)
-    t.do('["pass"]')
     assert (walker["cost"], walker["power"], walker["toughness"]) == ("{4}", *t.scene.size("Hangarback Walker"))
     for kick, n in ((False, 2), (True, 5)):
         assert cast("Vicious Offering", "Vorstclaw", kick=kick)[1]["text"] == f"Target creature gets -{n}/-{n} until end of turn."

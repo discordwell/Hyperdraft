@@ -187,6 +187,17 @@ describe('Magic', () => {
   });
 });
 
+// The critic, 2026-12-24: a skull and a slash for Seam Rip, and then the creature that had died came back.
+it.each([['draft', '.mx-unit'], ['mtg', '.ty-fig']])('%s: who is exiled is neither struck nor torn: it goes in one piece to the card that holds it', async (game, css) => {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return { left: 300, top: 100, width: 120, height: 150, right: 420, bottom: 250, x: 300, y: 100, toJSON() {} } as DOMRect; });
+  const rip: Item = { ...shot, by: 'you', kind: 'trigger', name: 'Seam Rip', text: 'exile target nonland permanent an opponent controls' }, gun = card('Seam Rip', { types: ['Enchantment'], line: 'Enchantment', power: undefined, toughness: undefined, base: undefined });
+  const stood = { active: 'you' as const, ask: null, you: side('p1', { others: ['gun'] }) };
+  await sit(game, board({ ...stood, stack: [rip], foe: side('p2', { creatures: ['seer'] }), cards: { ...board().cards, gun } }), [], 'foe');
+  now = { ...now, last: 1, steps: [{ n: 1, by: 'you', kind: 'resolve', label: 'Seam Rip’s ability', source: 'gun', targets: ['seer'], placement: null, undoes: null, beats: [], board: board({ ...stood, stack: [], foe: side('p2', { exile: ['seer'] }), cards: { gun, seer: card('Faerie Seer', { held_by: 'Seam Rip' }) } }) }] } as Page;
+  await waitFor(() => expect(document.querySelector(`.t-moving > ${css}[data-gone=dies]`)).toHaveAttribute('data-flung'), { timeout: 5000 });
+  expect(document.querySelector('.ty-blow, .mx-half, [data-torn], [data-unravels=on]')).toBeNull();
+});
+
 // The critic, 2026-12-23: "3/-1" at the end of a fight.
 it('Magic: whom more than enough damage has hit has 0 left, and not less', async () => {
   await sit('mtg', board({ stack: [], cards: { ...board().cards, seer: card('Faerie Seer', { power: 3, toughness: 2, base: [3, 2], damage: 3 }) } }));

@@ -149,7 +149,7 @@ def item(g: D.Game, it: D.Item, me: int, show: Any, cards: dict[str, Any]) -> di
             cards[it.src] = {**cards[it.src], **so}
     return {"id": it.src if spell else it.id, "card": it.src if there else None, "name": it.card.name,
             "by": "you" if it.ctl == me else "foe", "kind": it.kind if it.kind in ("spell", "ability") else "trigger",
-            "text": text, "targets": [on_table(g, t[0]) for t in it.tg if t is not None], "x": it.x or None}
+            "text": text, "targets": [on_table(g, t[0]) for t in it.tg if t is not None], "x": it.x if spell and it.card.cost.x else it.x or None}
 
 
 def _cast_so(g: D.Game, it: D.Item) -> dict[str, Any]:

@@ -21,7 +21,7 @@ def as_cast(text: str, x: Optional[int] = None, paid: Optional[bool] = None) -> 
     if paid is not None:
         text = "\n".join(line for line in (_settled(line, paid) for line in _OFFER.sub("", text).split("\n")) if line)
     if x is not None:
-        text = "\n".join(_counted(line, x) for line in text.split("\n"))
+        text = "\n".join(line for line in (_counted(line, x) for line in text.split("\n")) if line)
     return text
 
 

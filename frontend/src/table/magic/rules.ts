@@ -95,7 +95,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'a
     if (kind === 'mulligan') return 'Keep this hand?';
     if (!begun(board)) return 'What goes to the bottom?'; // of a hand drawn anew
     if (kind === 'block') return 'They attack';
-    if (kind === 'respond' && next?.by === 'foe') return `Theirs: ${next.name}. Your answer?`;
+    if (kind === 'respond' && next?.by === 'foe') return `Theirs: ${next.name}${next.kind === 'spell' && next.x !== null ? `, X = ${next.x}` : ''}. Your answer?`;
     return (board.active === 'foe' && MOMENTS[board.step]) || 'Your turn';
   },
   banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || !begun(board) ? null : 'Your turn'),

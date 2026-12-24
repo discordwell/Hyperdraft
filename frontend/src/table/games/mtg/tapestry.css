@@ -41,8 +41,9 @@
 .ty-cloud { position: absolute; left: 4%; width: 92%; bottom: calc(var(--u) * -10); }
 .ty-fig[data-tapped] .ty-lift { transform: rotate(11deg); }
 .ty-fig[data-tapped][data-air] .ty-lift { transform: translateY(calc(var(--u) * -28)) rotate(11deg); }
-.ty-fig[data-doom] .ty-on { opacity: 0; }
-.ty-fig[data-doom] .ty-off { opacity: 1; }
+.ty-fig[data-doom=''] .ty-on { opacity: 0; }
+.ty-fig[data-doom=''] .ty-off { opacity: 1; }
+.ty-fig[data-doom=away]:not(.t-moving > *) .ty-lift { opacity: .5; filter: grayscale(.8); } /* exiled: it grows pale, and stays whole */
 .ty-fig[data-can=use]:not([data-aimed]) [data-for=use], .ty-fig:is([data-can=spot], [data-struck]):not([data-aimed]) [data-for=spot], .ty-fig[data-aimed] [data-for=aimed] { visibility: visible; transition: none; }
 .ty-fig[data-gift]:is([data-can=spot], [data-struck]):not([data-aimed]) [data-for=use] { visibility: visible; } .ty-fig[data-gift]:not([data-aimed]) [data-for=spot] { visibility: hidden !important; } /* given, not taken: gold */
 .ty-fig[data-strikes] { z-index: 900 !important; } .ty-fig[data-strikes] .ty-lights { display: none; }
@@ -279,7 +280,7 @@
 /* What is struck down comes apart as the blow is felt, not slowly. */
 .ty[data-striking] .ty-lift > canvas { transition-duration: .1s; }
 /* Whoever is gone comes off the cloth thread by thread (Blow.tsx): the frame's own grey end stays away. */
-.t-moving > .ty-fig[data-gone=dies] { filter: none !important; opacity: 1 !important; scale: 1 !important; }
+.t-moving > .ty-fig[data-gone=dies]:not([data-flung]) { filter: none !important; opacity: 1 !important; scale: 1 !important; }
 .t-moving > .ty-item :is(.ty-nth, .ty-bead) { display: none; }
 .t-moving > .ty-fig[data-unravels=on] .ty-on { visibility: hidden; }
 .t-moving > .ty-fig[data-unravels=on] .ty-off { opacity: 0 !important; transition: opacity .16s; }
