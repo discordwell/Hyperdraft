@@ -93,11 +93,14 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
 }
 
 /**
- * Undo (SPEC §6.9): a play or a hand choice is undoable when its events revealed nothing: no card out of the unseen
- * pile or into `revealed`, no shuffle, no new intent, no arrival, no new turn, no end of the fight or the run.
+ * Undo (SPEC §6.9): a play, a hand choice, and whatever she chooses at a stop can be taken back when its events revealed
+ * nothing: no card out of the unseen pile or into `revealed`, no shuffle, no new intent, no arrival, no new turn, no end
+ * of a fight, an act or the run. Setting out for the next stop (`travel`) shows what is there, and stands.
  */
-const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
-/** The moult: hers to take back and to press through, as a play is. */
+const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing", "buyCard", "buyRelic", "removeCard", "leaveFence", "offDuty", "upgrade", "finishStudy"]);
+/** The answers to an offer: they show nothing where the stop is over with them, and else the offer under it. */
+const ANSWERS_OFFER: ReadonlySet<Action["t"]> = new Set(["takeCard", "skipCard", "takeRelic", "leaveRelic"]);
+/** The moult, hers to take back and to press through as a play is; and an answer at an event, or a jar bought. */
 const isMoult = (a: Action): boolean => a.t === "mech" && a.id === MOULT;
 /** A foe that smells her changes what it shows; the page said so before the press (`Tried.climb`), so it reveals nothing. */
 function reveals(e: GameEvent, moulted = false): boolean {
@@ -111,11 +114,26 @@ function reveals(e: GameEvent, moulted = false): boolean {
     case "arrived":
     case "turnStarted":
     case "encounterEnded":
+    case "actEnded":
     case "runEnded":
       return true;
     default:
       return false;
   }
+}
+/** What a choice at a stop is called on its page, where the chassis has another word for it. */
+function nameAtStop(obs: Tried, a: Action, key: string): string | null {
+  switch (a.t) {
+    case "offDuty": return a.what === "rest" ? "Sleep" : a.what === "study" ? "Upgrade a card" : null;
+    case "skipCard": return "Take none";
+    case "leaveRelic": return "Leave it";
+    case "mech": return [...(obs.event?.choices ?? []), ...(obs.event == null ? [] : [obs.event.leave])].find((c) => c.key === key)?.label ?? null;
+    default: return null;
+  }
+}
+function canUndo(action: Action, log: readonly LogEntry[]): boolean {
+  const may = UNDOABLE.has(action.t) || isMoult(action) || (ANSWERS_OFFER.has(action.t) && walk(log, (e) => e.e === "day"));
+  return may && !walk(log, (e) => reveals(e, isMoult(action)));
 }
 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
@@ -398,14 +416,15 @@ export const engine: Engine<Shape> = {
   // A control's words are a player's, never the typed command's ids and arrows (protocol `spokenName`; WORDS.md rule 7).
   name: (obs, key) => {
     const said = spokenName(obs, key as string), a = obs.legal.find((l) => (l.key as string) === key)?.action;
-    if (a === undefined || obs.screen.view !== "encounter") return said;
+    if (a === undefined) return said;
+    if (obs.screen.view !== "encounter") return nameAtStop(obs as Tried, a, key) ?? said.replace(/^Remove (.+) for (\d+)$/, "Take out $1 for $2");
     if (a.t === "play" && obs.screen.rack?.some((r) => r.card.uid === a.card) === true) return said.replace(/^Play /, "Use ");
     return a.t === "doneChoosing" ? "Keep the rest" : a.t === "chooseCard" ? said.replace(/^Exhaust /, "Stuff in ") : said;
   },
   // The log a player reads says when a turn starts with a rule, not its number.
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }).map(inOurWords),
   own: (action) => OWN.has(action.t) || isMoult(action),
-  undoable: (action, log) => (UNDOABLE.has(action.t) || isMoult(action)) && !walk(asBlocks(log), (e) => reveals(e, isMoult(action))),
+  undoable: (action, log) => canUndo(action, asBlocks(log)),
   // The cards given to a card that asks for them go back into the hand with it, at one press.
   undoSpan: (keys) => {
     let from = keys.length - 1;

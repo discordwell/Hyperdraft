@@ -18,6 +18,7 @@ import { Painting } from "../book/Painting.tsx";
 import { GROUNDS, ON_FOOT } from "../book/pictures.ts";
 import { Miniature, fieldOf } from "../book/Leaf.tsx";
 import { PICTURES } from "../stage/pictures.ts";
+import { takenBack } from "./back.ts";
 import { Binding } from "./binding.tsx";
 import type { Stands } from "./figures.tsx";
 import { frameOf, wholeOf } from "./frame.ts";
@@ -122,7 +123,7 @@ export const FRIEZE = 178, HERS = 118;
 /** A page of the book, `box` its leaf. `ground`: the ground of the fight it follows, as a frieze along its head, and whoever `fell` on it. */
 export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly ground?: string | undefined; readonly fell?: readonly string[]; readonly className?: string; /** She sleeps, and it gets dark. */ readonly asleep?: boolean; /** What is painted on the leaf itself, and the room it leaves the words (where.tsx). */ readonly leafed?: Leafed; readonly children: ReactNode }) {
   const { leaf } = frameOf(wholeOf(props.box)), { leafed } = props, page = useRef<HTMLDivElement>(null), goes = useGoes(page, props.model), there = useTrade(page, props.model) || goes;
-  const { paid } = moreOf(pageObs(props.model));
+  const paid = takenBack(props.model.obs) ? null : moreOf(pageObs(props.model)).paid;
   usePearls(page, paid?.gold ?? 0);
   useJars(page, paid?.jars.length ?? 0);
   return (
