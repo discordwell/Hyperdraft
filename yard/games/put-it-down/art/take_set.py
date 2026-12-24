@@ -23,8 +23,8 @@ RARER = {
     "just-for-a-second": "second", "already-scratched": "worn", "stuck-key": "stuck",
 }
 LAST = {"seasick": "seasick", "hum-along": "hum", "encore": "encore", "look-what-you-did": "guilt"}
-MIDDLE = {"in-you-go": "inyougo", "best-seat-in-the-house": "bestseat", "put-your-back-into-it": "yourback",
-          "after-you": "afteryou", "make-yourself-useful": "useful", "other-side-please": "otherside"}
+MIDDLE = {"in-you-go": ("inyougo", (10, 60, 1180)), "best-seat-in-the-house": ("bestseat", (400, 110, 940)), "put-your-back-into-it": ("yourback", (0, 0, 1440)),
+          "after-you": ("afteryou", (480, 60, 980)), "make-yourself-useful": ("useful", (120, 40, 1040)), "other-side-please": ("otherside", (30, 190, 1060))}
 CRATE = {"one-more-crate": ("toolbox", (330, 80, 1342))}
 # A page shows the middle of its picture, wider than it was painted: with shares behind the name, only from here to there of its height, and from
 # there on of its width, so that the faces stand in that middle and what is on the board (at its right) stands before nobody.

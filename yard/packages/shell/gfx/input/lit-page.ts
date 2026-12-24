@@ -21,7 +21,7 @@ const foe = (id: string, figure: At, plate: At, says: string, sight = false): st
 /** Puts the page up. `named`: the plates say their foe's name beside its health. */
 export function putUp(named: boolean): void {
   const says = (n: number): string => (named ? `<b>Model</b><i>${n}/${n}</i>` : `<i>${n}/${n}</i>`);
-  document.body.innerHTML = `<style>body { margin: 0 } #app { position: relative; width: 750px; height: 340px } #app > * { position: absolute } b, i { display: inline-block } .undrawn { display: none }</style>
+  document.body.innerHTML = `<style>body { margin: 0 } #app { position: relative; width: 750px; height: 340px } #app > *, [data-region="under"] > * { position: absolute } b, i { display: inline-block } .undrawn { display: none }</style>
     <div id="app" data-region="app">
       ${foe("e3", [300, 150, 50, 50], [160, 204, 136, 22], says(39), true)}
       ${foe("e2", [400, 150, 50, 50], [300, 204, 136, 22], says(35))}
@@ -31,6 +31,26 @@ export function putUp(named: boolean): void {
   setCardFace(document.querySelector("[data-card]")!, { uid: 9, title: "Brace", text: "Gain 5 Block.", kind: "skill", rarity: "common", art: "", glyph: "", cost: 1, upgraded: false });
 }
 
+/**
+ * The same page with the wiki open over it: its box has stepped back and takes no press, and the wiki's own places lie over
+ * all of it. `k`: how large it is drawn there.
+ */
+export function stepBack(k: number): void {
+  const app = document.getElementById("app")!, under = document.createElement("div");
+  under.dataset["region"] = "under";
+  under.dataset["away"] = "table";
+  under.setAttribute("inert", "");
+  under.style.cssText = `inset: 0; width: 750px; height: 340px; transform-origin: 0 0; transform: translate(80px, 50px) scale(${k})`;
+  under.append(...app.childNodes);
+  const over = document.createElement("div");
+  over.dataset["region"] = "wiki";
+  over.style.cssText = "inset: 0; background: rgb(0 0 0 / .4)";
+  over.innerHTML = `<button data-tip="Else" data-thing="t:else" ${at([0, 0, 750, 340])}></button>`;
+  app.append(under, over);
+}
+/** Whether it still takes no press. */
+export const inert = (): boolean => document.querySelector('[data-region="under"]')!.hasAttribute("inert");
+
 export function read(): readonly Read[] {
   const cards = cardsIn({ hand: [{ uid: 9, card: "brace", name: "Brace" }, { uid: 10, card: "graze", name: "Graze" }] });
   return readLit(document.getElementById("app")!, "phone", cards).map((t) => ({ to: t.to, kind: t.kind, who: t.who ?? null, parts: t.parts.length, wears: t.wears }));
@@ -39,5 +59,5 @@ export function read(): readonly Read[] {
 /** A map in the same place: two stops of one kind close under each other, the lower one with the mark on its corner that says the same. */
 export function putUpMap(): void {
   const stop = (id: string, y: number, in_ = ""): string => `<button data-stop="${id}" data-tip="Fight" data-thing="s:fight" ${at([300, y, 48, 48])}>${in_}</button>`;
-  document.body.innerHTML = `<style>body { margin: 0 } #app { position: relative; width: 750px; height: 340px } #app > * { position: absolute }</style><div id="app" data-region="app">${stop("a", 40)}${stop("b", 100, '<i data-tip="Fight" data-thing="s:fight" style="display: block; width: 14px; height: 14px"></i>')}</div>`;
+  document.body.innerHTML = `<style>body { margin: 0 } #app { position: relative; width: 750px; height: 340px } #app > *, [data-region="under"] > * { position: absolute }</style><div id="app" data-region="app">${stop("a", 40)}${stop("b", 100, '<i data-tip="Fight" data-thing="s:fight" style="display: block; width: 14px; height: 14px"></i>')}</div>`;
 }

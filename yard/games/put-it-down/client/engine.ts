@@ -7,7 +7,7 @@ import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { Act, FightAct, Observation, RunEvent, RunState } from "../../../packages/run/src/index.ts";
 import { SCHEMA, carried, printOf, undoSpan } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
-import { TURN_MINUTES, book, game } from "../content/index.ts";
+import { MEETS, TURN_MINUTES, book, game } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { KEYS, RESTS, floorOf } from "../content/says.ts";
 import { GROUP_NAMES, STOPS, rungs, words } from "../content/words.ts";
@@ -213,7 +213,7 @@ export const engine: Engine<Shape> = {
   variants: [],
   starts,
   variantOf: () => null,
-  newRun: ({ seed, difficulty }) => run.newRun({ seed, difficulty }),
+  newRun: ({ seed, difficulty }, { runs }) => run.newRun({ seed, difficulty, ...(runs === 0 ? { meets: MEETS } : {}) }),
   // A hard floor gives a thing for the lid by the game's own rule (content/index.ts `won`), and the map says so as it does of what the run pays.
   observe: (s) => ((o) => ({ ...o, chart: { ...o.chart, stops: o.chart.stops.map((x) => (x.kind === "hard" && x.pays !== null ? { ...x, pays: { ...x.pays, artifact: true } } : x)) } }))(run.observe(s)),
   legal: (o) => o.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),

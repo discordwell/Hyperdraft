@@ -10,7 +10,7 @@ import { CARD_DEFS, POOL, cardDefOf, lineDataOf } from "../mechanics/line/cards.
 import { cardFxOf } from "../mechanics/line/data.ts";
 import { type CardLine, type Clause, type Kind, type Symbols, KINDS, LINE } from "../mechanics/types.ts";
 
-/** What a fix changes (promise 36): the cost, the symbols, the clause (an operation, a keyword or a clause added, gone or changed), what a clause grows by (each thing it counts, a symbol it puts, a multiplier), or a number alone. */
+/** What a fix changes (promise 36): the cost, the symbols, the clause (an operation, a keyword or a clause added, gone or changed), what a clause grows by (each thing it counts, a symbol it puts, a multiplier, how often it happens), or a number alone. */
 type Fix = "cost" | "symbols" | "clause" | "scale" | "number";
 
 const lineOf = (def: PlayableCardDef): CardLine | null => {
@@ -27,7 +27,7 @@ function shapeOf(op: Op): string {
 const faceShape = (f: CardFace): string => [[...f.keywords].sort().join("+"), ...f.effect.map(shapeOf)].join("|");
 /** A card's clauses at a tier without their numbers (a second card made is one more thing to play, no bigger number), and with only the numbers that scale. */
 const fxShape = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => [c.on, c.spend ?? null, c.do.map((d) => [d.act, d.per ?? null, d.kind ?? null, d.keeps ?? null, d.act === "add" ? d.n : null, d.to ?? null])]));
-const fxScale = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => c.do.map((d) => (d.per !== undefined || d.act === "put" || d.act === "times" || d.act === "fill" || d.act === "suits" || d.act === "later" || c.on === "while" ? [d.n, d.every ?? null] : null))));
+const fxScale = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => c.do.map((d) => (d.per !== undefined || d.act === "put" || d.act === "times" || d.act === "lap" || d.act === "fill" || d.act === "suits" || d.act === "later" || c.on === "while" ? [d.n, d.every ?? null] : null))));
 /** How many cards of her hand she may pick to Snap. */
 const picksOf = (f: CardFace): number => f.effect.reduce((n, op) => n + (op.op === "exhaustFromHand" ? op.n : 0), 0);
 const sameSymbols = (a: Symbols, b: Symbols): boolean => KINDS.every((k) => (a[k] ?? 0) === (b[k] ?? 0));

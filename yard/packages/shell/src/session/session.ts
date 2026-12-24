@@ -414,13 +414,13 @@ export class Session<G extends GameShape> {
   }
 
   /**
-   * The whole of the way UNDO reaches and the way ahead, the oldest moment first, and which of them the run stands at. All of
-   * it is stepped here first, where a reload left some of it for later.
+   * The whole of the way UNDO reaches and the way ahead, the oldest moment first, the steps between them, and which of them
+   * the run stands at. All of it is stepped here first, where a reload left some of it for later.
    */
-  whole(): { readonly moments: readonly ObsOf<G>[]; readonly at: number } {
+  whole(): { readonly moments: readonly ObsOf<G>[]; readonly keys: readonly ActionKey[]; readonly at: number } {
     this.recall();
     const floor = floorOf(this.way, this.difficulty);
-    return { moments: this.way.moments.slice(floor).map((m) => m.obs), at: this.way.at - floor };
+    return { moments: this.way.moments.slice(floor).map((m) => m.obs), keys: this.way.steps.slice(floor).map((s) => s.key), at: this.way.at - floor };
   }
 
   /** What the player did by each of the steps between those moments: "you played Brace". */

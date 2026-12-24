@@ -56,8 +56,9 @@ export function cardsAfter(book: Book, s: RunState, rank: "fight" | "hard" | "bo
   const { rare, uncommon, boss = "rare", leans = Infinity, first } = offersOf(book);
   const held = builds(book, s);
   if (first !== undefined && rank !== "boss" && SOLD.every((r) => s.tally.seen[r] === 0)) {
-    const ways = some(d, [...held.keys()].filter((b) => first.some((id) => book.cards[id]?.build === b)), n);
-    return show(book, s, d, ways.map((b) => pick(d, first.filter((id) => book.cards[id]?.build === b))));
+    const met = first.filter((id) => s.meets?.includes(id)).slice(0, n);
+    const ways = some(d, [...held.keys()].filter((b) => first.some((id) => book.cards[id]?.build === b) && !met.some((id) => book.cards[id]?.build === b)), n - met.length);
+    return show(book, s, d, [...met, ...ways.map((b) => pick(d, first.filter((id) => book.cards[id]?.build === b)))]);
   }
   const ids: string[] = [];
   const most = Math.max(...held.values());

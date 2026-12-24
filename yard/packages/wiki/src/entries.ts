@@ -273,6 +273,8 @@ export type WordEntry = Entry & {
   readonly sign?: string;
   /** What it means without another of the game's words in it, in one or two sentences. */
   readonly plain?: string;
+  /** Everybody knows it once a fight or two is over: its own page says it, and the box beside a card or a stop leaves it out. */
+  readonly known?: true;
   readonly short: Marked;
   /** The rules of it to the letter, a line each. */
   readonly exact?: readonly Marked[];
@@ -287,7 +289,8 @@ export type WordEntry = Entry & {
 };
 
 export type DeckEntry = Entry & { readonly line: string; readonly text?: readonly Marked[]; readonly cards: readonly { readonly id: string; readonly n: number }[]; readonly pic?: Pic };
-export type PageEntry = Entry & { readonly text: readonly Marked[] };
+/** `pic`: a picture of whom or what it is about. `under`: the head it is listed under at the end of how to play, "Who you meet". */
+export type PageEntry = Entry & { readonly text: readonly Marked[]; readonly pic?: Pic; readonly under?: string };
 
 /** A small question with its answer, on the page of what it is about. */
 export type Ask = { readonly id: string; readonly on: Address; readonly q: string; readonly a: Marked; /** Other ways to ask the same. Nothing shows them. */ readonly also?: readonly string[] };
@@ -344,6 +347,10 @@ export type Say = {
   readonly relicHow?: Readonly<Record<string, string>>;
   /** Who says the hints, and their picture. */
   readonly helper?: { readonly name: string; readonly pic?: Pic };
+  /** What wears off a foe as it is beaten, where that is not health: "Fright to break". A game that names it to its rules (words.ts `healthLost`, `health`) has it from there. */
+  readonly health?: string;
+  /** The head over the signs that stand over a foe: "Over a thing". */
+  readonly over?: string;
   /** What to type, shown in the empty search one after another: "a card's name", "how do I stop a cannon". */
   readonly examples?: readonly string[];
 };
@@ -374,6 +381,11 @@ export type Entries = {
   readonly pages: readonly PageEntry[];
   /** Addresses that lead to another entry, each with that entry's: a page of the game's own that an event or a stop tells. Whoever opens the first is shown the second. */
   readonly moved: Readonly<Partial<Record<Address, Address>>>;
+  /**
+   * What players of other games say for what this one calls otherwise, each word with the one it leads to as well: `{ mana: "energy" }`.
+   * Absent, the search has the roguelikes' (monster is foe, armor is block); with none in it, it takes every word for itself.
+   */
+  readonly same?: Readonly<Record<string, string>>;
   readonly asks: readonly Ask[];
   readonly plans: readonly Plan[];
   readonly mistakes: readonly Mistake[];
@@ -471,6 +483,7 @@ export function entryFaults(e: Entries): string[] {
     paths.set(path, x.to);
     if (x.it.name.trim() === "") out.push(`${x.to}: has no name`);
   }
+  for (const [w, to] of Object.entries(e.same ?? {})) if (![w, to].every((x) => /^[a-z]+$/.test(x))) out.push(`same: "${w}" to "${to}" is not one word for another, both in small letters`);
   const leads = (where: string, tos: readonly string[]): void => { for (const to of tos) if (!at.has(to)) out.push(`${where}: nothing stands at ${to}`); };
   const texts = (where: string, ...xs: readonly (Marked | undefined)[]): void => {
     for (const x of xs) {

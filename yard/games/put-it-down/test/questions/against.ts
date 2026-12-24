@@ -458,7 +458,8 @@ export const PROOFS: Proofs = {
         expect(game.rules.ended(end)).toBe("lost");
         p = engine.profiles.afterRun(p, end, "lost");
       }
-      expect(engine.newRun({ seed: 7, difficulty: "hard", variant: null }, p)).toEqual(first);
+      // Which keys the very first run is offered first is its own (content/index.ts `MEETS`).
+      expect(engine.newRun({ seed: 7, difficulty: "hard", variant: null }, p)).toEqual({ ...first, meets: undefined });
       expect([first.deck.length, first.deck.every((c) => c.level === 0), first.artifacts, first.health, first.gold! / 60]).toEqual([BOOK.keys, true, [], BOOK.rungs, BOOK.hours]);
       expect([p.stays.map((x) => x.floor), SEEN, MORNING / 60]).toEqual([[6, 5, 4], BOOK.lies, BOOK.hours]);
     },

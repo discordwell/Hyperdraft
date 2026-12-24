@@ -94,7 +94,7 @@ const DOES: Readonly<Partial<Record<Does, readonly RoleOf[]>>> = {
   burn: makes(T.burn), burnUpTo: makes(T.burn), burnHand: makes(T.burn), burnTop: makes(T.burn),
   firefly: makes(T.firefly), brighter: reads(T.firefly), shadow: makes(T.shadow),
   cover: makes(T.light), putOut: reads(T.light),
-  drop: reads(T.block), lose: reads(T.flame), raft: reads(T.block), wave: reads(T.block), decoy: reads(T.flame), calm: reads(T.block, T.stays),
+  drop: reads(T.block), lose: reads(T.flame), raft: reads(T.block), wave: reads(T.block), decoy: reads(T.flame), sip: reads(T.flame), debt: reads(T.energy), eat: [...makes(T.block), ...reads(T.block)], eatAll: [...makes(T.block), ...reads(T.block)], misses: reads(T.hit), dazzles: [{ term: T.flame, role: "makes", on: "you", way: "puts" }, ...reads(T.hit)], calm: reads(T.block, T.stays),
   bleed: reads(T.bleeding), bleedAll: reads(T.bleeding),
   // Drift Net gives what you had, so neither names a way of its own to come by one.
   giveAll: makes(T.mark, ...MARKS), spread: [...makes(T.mark), ...passes],
@@ -107,6 +107,7 @@ const COUNTS: Readonly<Partial<Record<CountOf, readonly RoleOf[]>>> = {
   lights: reads(T.light), keeper: reads(T.light, T.flame), out: reads(T.light),
   dropped: reads(T.block), stayed: reads(T.stays), doubled: reads(T.stays), lines: reads(T.later),
   hand: reads(T.hand), lacks: reads(T.hand), pile: reads(T.drawPile), pileEmpty: reads(T.drawPile), deck: reads(T.deck),
+  sips: reads(T.flame), sippable: reads(T.flame), blocked: reads(T.block),
   allBleeding: reads(T.bleeding), came: reads(T.flame), brighter: reads(T.firefly), free: reads(T.free), lastPlays: reads(T.played),
 };
 const ANSWERS: Readonly<Partial<Record<Happened, readonly RoleOf[]>>> = {
@@ -159,8 +160,9 @@ function ofCard(def: CardDef, tier: number): RoleOf[] {
   // What it does when it burns, and what brings its cost down.
   const own = side === undefined ? [] : [...coreRoles(side.whenBurns ?? [], game, "you", T.block), ...saysOf([side.whenBurns ?? [], side.less ?? []]), ...(side.whenBurns === undefined ? [] : reads(T.burn)), ...(side.less === undefined ? [] : makes(T.free))];
   // Held as the fight is won (kinds.ts `Held`).
+  const over: readonly RoleOf[] = side?.over === undefined ? [] : reads(T.fight);
   const held: RoleOf[] = side?.held === undefined ? [] : [{ term: T.flame, role: "makes", on: "you", way: "puts" }, ...reads(T.energy), ...(side.held.keeps ? makes(T.light) : [])];
-  return [...keywords, ...own, ...held, ...saysOf([face.effect, "passives" in face ? face.passives : []])];
+  return [...keywords, ...own, ...held, ...over, ...saysOf([face.effect, "passives" in face ? face.passives : []])];
 }
 
 /** What of the game makes and reads a term, beside core's own statuses (packages/wiki/src/roles.ts). */
@@ -430,6 +432,7 @@ export const terms: GameTerms = {
         "Each point stops 1 damage and is used up.",
         "It adds up. There is no most.",
         "What is left clears as your next turn starts, before you draw.",
+        `${card("eaten")} takes a foe's Block, and it is yours then.`,
         `${card("raft")} and ${card("still")} keep it for your next turn. Two of them in one turn still keep it for one.`,
         "A card that counts your Block counts what you have at that moment, with what the same card has just given you.",
         "It doesn't stop Bleeding.",
@@ -449,6 +452,7 @@ export const terms: GameTerms = {
         "First the attacker's Flame is added. Then Exposed and Shaken change it, and any part of a point is dropped. Then Block takes what it can.",
         "Damage to every foe is one hit on each of them.",
         "If the foe you aim at falls, the hits still to come at it are lost.",
+        `After ${card("blowout")} the next hits on you miss, one for each light you put out, however hard they are.`,
       ],
       rules: [],
       glyph: "hit",
@@ -634,7 +638,7 @@ export const terms: GameTerms = {
         "Played, it counts as a card you played this turn, and as a card burned this fight.",
         "Flame adds to its damage.",
         `With ${eco.handCap} cards in your hand no more are made.`,
-        `${card("round")}, played down to 1 energy, and an upgraded ${card("swarm")} make every Firefly do more for the rest of the fight.`,
+        `${card("round")} makes every Firefly do more for the rest of the fight, and most when it leaves you 1 energy.`,
         `These make them: ${makers(T.firefly)}.`,
         unarmedRule,
       ],
@@ -759,7 +763,7 @@ export const terms: GameTerms = {
       short: "It happens as your next turn starts, after you have drawn. Its damage takes the Flame you have then.",
       page: [
         "Until then it is a line in the Next turn list. A card adds one line, even if the line does two things, and each line is one thing set for next turn.",
-        "The lines happen in the order you set them.",
+        `The lines happen in the order you set them, but ${card("owe")} is paid before all of them: your energy goes down to 1, and what the others give comes on top.`,
         `Energy comes on top of the ${eco.energy} you get, and cards on top of the ${DRAW} you draw. Block comes after your old Block has cleared.`,
         `The number is fixed as you set it, and only ${card("comet")}'s grows with the cards you play after it. Your Flame and the marks on a foe are read as the blow lands.`,
         "A blow set for one foe goes to the foe with the most health if that one has fallen.",

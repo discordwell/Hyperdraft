@@ -287,6 +287,8 @@ export type RunState<G extends Game = {}> = Purse<G> & {
   /** The number of the next card to join the deck. */
   nextUid: number;
   tally: Tally<G>;
+  /** Cards that are among the first ones offered (`newRun`). */
+  readonly meets?: readonly string[];
 };
 
 // ---------------------------------------------------------------------------
