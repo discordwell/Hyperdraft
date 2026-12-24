@@ -51,14 +51,16 @@ describe("Cargo Vise", () => {
   /** The ship in front of the middle bay, and what else is there. */
   const jaws = (more: Partial<Board> = {}, card = "cargoVise:8", ...keys: string[]): State => press(on({ hand: [card, "palm", "palm"], foes: [{ pull: 4 }], on: { a0: "f1", a1: "c0", a2: "c1" }, ...more }), "put:f1:2", ...keys);
 
-  it("has a container, a wreck and a missile at every squeeze, also one in the middle of a turn", () => {
+  it("has a container, a wreck and a missile as the turn ends, and at no squeeze besides: with Full Burn a prison ship was gone in a turn", () => {
     const s = jaws({}, "cargoVise:8", "put:c0:1", "put:c1:3");
     expect(lost(s)).toBe(8 + 7 + 7);
     const wreck = jaws({ things: [{ kind: "wreck", n: 9, in: "a1" }, { kind: "shell", n: 5, in: "a2" }], on: { a0: "f1" } });
     const [k, m] = [wreck.things.find((x) => x.kind === "wreck")!.id, wreck.things.find((x) => x.kind === "shell")!.id];
     expect(lost(press(wreck, `put:${k}:1`, `put:${m}:3`))).toBe(8 + 9 + 5);
     const now = press(jaws({ hand: ["cargoVise:8", "palm", "oneWithButtons"], on: { a0: "f1", a1: "c0" } }, "cargoVise:8", "put:c0:1"), "grab:a2:f1");
-    expect(100 - now.foes[0]!.hull).toBeGreaterThanOrEqual(8 + 7);
+    expect(100 - now.foes[0]!.hull).toBe(8);
+    const burn = press(jaws({ hand: ["cargoVise", "palm", "palm", "goodBoots+own"], foes: [{ pull: 3 }] }, "cargoVise", "put:c0:1", "put:c1:3"), "grab:a3:a0");
+    expect(lost(burn)).toBe(3 + 7 + 7 + 2 + 1);
   });
   it("says so both ways round before one lets go", () => {
     const s = jaws({}, "cargoVise:8", "put:c0:1", "put:c1:3");

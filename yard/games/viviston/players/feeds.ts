@@ -26,7 +26,7 @@ export const FEEDS: Readonly<Record<string, readonly [string, string, string, st
   falseRib: ["readingLamp", "captainsChair", "dogLead", "sling"],
   pileUp: ["sling", "heaveHo", "captainsChair", "greatArm"],
   breastbone: ["greatArm", "dogLead", "readingLamp", "hug"],
-  cargoVise: ["doorstop", "bagOfBolts", "greenThumb", "oneWithButtons"],
+  cargoVise: ["doorstop", "bagOfBolts", "greenThumb", "dogLead"],
   inTow: ["everybodyPull", "politeCough", "greatArm", "mother"],
   // Many hands, and letting go.
   bootScraper: ["everybodyPull", "coldHands", "inTow", "greatArm"],

@@ -567,24 +567,25 @@ test("a hand that takes shots takes the shot, though its number lies on a contai
 });
 
 // The number of the blow hung over her back, where the container stood, and the rib under the hand was brighter than the one that is struck (2026-12-23).
-test("where her hands rest, a blow has its number on its rib, with a container before it or without, and of all ribs that one is the brightest", async () => {
+test("where her hands rest, a blow has its number on its rib, or in the frame of its bay once the container would be gone from there, and of all ribs that one is the brightest", async () => {
   rests = true;
   const stage = up(), s = step(K, board({ hand: ["palm"], foes: [{ kind: "picket", acts: [{ t: "shot", n: 6, rib: 4 }] }], crates: 6 }), "grab:a0:c5").state;
   await lies(stage, s);
-  const seen = stage as unknown as { incoming: ReadonlyMap<string, Spot>; p(id: string): Spot }, from = { ...seen.p("c5") }, front = (rib: number): Spot => ({ x: stage.rib(rib).x, y: from.y });
+  const seen = stage as unknown as { incoming: ReadonlyMap<string, Spot>; p(id: string): Spot; frontOf(rib: number): Spot }, from = { ...seen.p("c5") }, front = (rib: number): Spot => ({ x: stage.rib(rib).x, y: from.y });
   let clock = 500; const over = (at: Spot): void => { stage.move(at); for (let i = 0; i < 4; i++) frame?.((clock += 60)); };
   const onItsRib = (where: string): void => { const at = seen.incoming.get("xf1.0") as Spot, rib = stage.rib(4); expect([Math.abs(at.x - rib.x) < 40, at.y > from.y + 40, at.y < rib.y], `${where}: ${at.x},${at.y}`).toEqual([true, true, true]); };
+  const inItsFrame = (where: string): void => { const at = seen.incoming.get("xf1.0") as Spot, bay = seen.frontOf(4); expect([Math.abs(at.x - bay.x) < 60, Math.abs(at.y - bay.y) < 8], `${where}: ${at.x},${at.y}`).toEqual([true, true]); };
   expect(s.things.find((x) => x.id === "c5")?.rib).toBe(4);
   onItsRib("before it is taken up");
   stage.down(from);
   for (const rib of [3, 2, 0]) {
     over({ x: front(rib).x, y: from.y - 60 }); over(front(rib));
-    onItsRib(`over rib ${rib}`);
+    inItsFrame(`over rib ${rib}`);
     const { "rib:4": struck = 0, ...others } = glows;
     expect(Object.keys(others), `over rib ${rib}`).toContain(`rib:${rib}`);
     expect(struck, `over rib ${rib}`).toBeGreaterThan(Math.max(...Object.values(others)));
   }
-  over({ x: from.x, y: from.y - 230 }); onItsRib("in the air");
+  over({ x: from.x, y: from.y - 230 }); inItsFrame("in the air");
   over(from); onItsRib("brought back");
   stage.dispose(); rests = false;
 });

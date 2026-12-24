@@ -299,7 +299,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "strike": if (s.her.rests === true && e.arm != null) s.flings(e.arm, e.to ?? "", takes / 1000, harm()); /* on trial her fist is drawn back and swung as what she throws is */ else lunge(e.arm, at(e.to ?? ""), 14); break;
     case "squeeze": s.presses(id, takes / 1000, foe === undefined ? 0 : n / Math.max(1, foe.hull)); break;
     // One of the hands on it: it has begun to close; and then it has taken its part.
-    case "grips": if (e.arm !== undefined && e.why !== "more") { s.clenches(e.arm, takes / 1000); s.jaws(e.arm); } break;
+    case "grips": if (e.arm !== undefined && e.why !== "more") { s.clenches(e.arm, takes / 1000); s.jaws(e.arm, n); } break;
     case "gives": if (foe !== undefined) { foe.hull = Math.max(/* a ship may take less than they give (asked for so, 2026-12-24) */ later.find(({ e: q }) => q.t === "hurt" && q.id === id && q.by === "hands")?.e.left ?? 0, foe.hull - n); s.takesPart(id, e.arm ?? null, n, takes / 1000); } break;
     case "hurt": if (foe !== undefined) {
         foe.hull = hull ?? e.left ?? foe.hull - n; s.counts(id, -n);

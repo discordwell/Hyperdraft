@@ -117,7 +117,7 @@ const ticks = (x: SeenThing, n: { readonly x: number; readonly most: number }): 
 export const stillTicking = part({
   id: "stillTicking", name: "Slow Fuse", family: "taken", rarity: "rare", looks: "heart", grip: 2, places: 1, n: { x: 2, most: 8 },
   // It doubles, and lets go sooner: what keeps a hand from tiring makes it (asked for so, 2026-12-24).
-  text: "Throws a container, wreck or missile {x:times} as hard for each turn it was held before, up to {most:times}. What other hands add comes after.",
+  text: "Throws a container, wreck or missile {x:times} as hard for each turn held before, up to {most:times}. Other hands add after.",
   job: "waiting multiplies",
   // Its first word was asked for so by the lead, 2026-12-22: "0 now." was read as its squeeze.
   now: { text: "Thrown: {sum} now.", n: (c, a) => { const x = c.thing(a.on); return { sum: x ? c.weighs(x.id) : 0 }; } },

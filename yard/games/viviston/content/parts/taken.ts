@@ -781,7 +781,7 @@ const jaws = (c: C, id: string | null, n: { readonly far: number; readonly hulls
 };
 export const cargoVise = part({
   id: "cargoVise", name: "Cargo Vise", family: "taken", rarity: "uncommon", looks: "hook", grip: 3, places: 1, n: { far: 1, hulls: 0 },
-  text: "Squeezes a ship harder by the number of each container, wreck or missile in front of the bays beside it.",
+  text: "As the turn ends, it squeezes a ship harder by the number of each container, wreck or missile in front of the bays beside it.",
   job: "turns what guards the bays beside a caught ship into its squeeze",
   now: { text: "{sum} harder now.", n: (c, a, n) => { const sum = jaws(c, a.on, n); return sum > 0 ? { sum } : null; } },
   seat: {
@@ -792,7 +792,8 @@ export const cargoVise = part({
       return sum > 0 ? { sum } : null;
     },
   },
-  on: { work: (c, _a, n, id, g) => (c.foe(id) === undefined ? undefined : g + jaws(c, id, n)) },
+  // Only once a turn: at every squeeze it took 48 off a ship in one turn with Full Burn, and 66 with Long Jaws (counted 2026-12-24).
+  on: { work: (c, _a, n, id, g, ends) => (ends !== true || c.foe(id) === undefined ? undefined : g + jaws(c, id, n)) },
   own: { name: "Long Jaws", grip: 4, n: { far: 4 }, text: "Those in front of your other bays, too." },
   metal: { name: "Hull on Hull", grip: 4, n: { hulls: 1 }, text: "A caught ship beside it as well, by its pull." },
 });
