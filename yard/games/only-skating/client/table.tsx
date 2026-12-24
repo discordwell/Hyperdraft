@@ -1408,8 +1408,11 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
   };
 }
 
-/** Who he is under the pointer: a man of Lord Alabaster's by whose he is as well, which the map says of him too; anybody else by his name, his own where two of a kind have one each. */
-export const whoHeIs = (e: Pick<EnemyView, "enemy" | "name" | "cast">): string => (partyOf(e.enemy as string) === "keepers" && weightOf(e.enemy as string) !== "boss" ? `${castName("boss-3")}'s ${e.name}` : (e.cast ?? e.name));
+/** Who he is under the pointer: a man of Lord Alabaster's by whose he is as well, and so a giant of the Cook's where the act ends on him (`cooks`, stop-figure.tsx `endsOnTheCook`), which the map says of them too; anybody else by his name, his own where two of a kind have one each. */
+export function whoHeIs(e: Pick<EnemyView, "enemy" | "name" | "cast">, cooks: boolean): string {
+  const party = weightOf(e.enemy as string) === "boss" ? null : partyOf(e.enemy as string);
+  return party === "keepers" ? `${castName("boss-3")}'s ${e.name}` : party === "brutes" && cooks ? `The Cook's ${e.name}` : (e.cast ?? e.name);
+}
 
 /**
  * A foe's wiki page (the wiki's `e:<foe id>`): a click on its plate or its figure opens it (LN496; T7 r5 p1, looker-rules
