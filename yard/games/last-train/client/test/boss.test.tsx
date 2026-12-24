@@ -168,7 +168,7 @@ describe("the house the Company Town throws", () => {
   /** The foes the stage draws, where the house on its way will stand, and what its plate's badge says. */
   const seen = (m: ReturnType<ReturnType<typeof fought>["model"]>) => {
     const scene = client.views.stage(m, box.box)!;
-    const house = scene.scenery["house"] as string | undefined;
+    const house = scene.scenery?.["house"] as string | undefined;
     return {
       foes: Object.fromEntries(scene.figures.filter((f) => f.art.startsWith("enemy/")).map((f) => [f.art.slice("enemy/".length), Math.round(f.feet.x)])),
       up: house === undefined ? null : Math.round((JSON.parse(house) as { readonly x: number }).x),

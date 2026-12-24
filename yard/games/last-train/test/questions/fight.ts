@@ -1291,7 +1291,7 @@ export const PROOFS: Proofs = {
     shows: `One turn's cards take the Town from full health to nothing. Its house stands there with ${HOUSE}, no card can be aimed at it before it is down, and the fight goes on. The turn after, cards that fell it win the fight; with none played it hits you for all of that, and the fight is won too.`,
     plays: [
       { setup: fightOf("a2_town", THROWN, [...spare(5), ...KILLER, ...spare(1, 6), ...KILLER.map((d) => ({ ...d, label: `${d.label}2` }))]), script: [end(), ...kill("Town"), now(foesAre("House"), foeHp("House", HOUSE)), end(), ...["Steam2", "Coal2", "Boiler12", "Boiler22"].map((x) => play(x)), play("Firebox2", "House"), now(ended("victory"))] },
-      { setup: fightOf("a2_town", THROWN, [...spare(5), ...KILLER, ...spare(11, 6)]), script: [...guard(1), end(), ...kill("Town"), end(), now(hp(HP - (2 * SHELL - 3 * BRACE)), foeHp("House", HOUSE)), end(), now(hp(HP - (2 * SHELL - 3 * BRACE) - HOUSE), ended("victory"))] },
+      { setup: fightOf("a2_town", THROWN, [...spare(5), ...KILLER, ...spare(11, 6)]), script: [...guard(1), end(), ...kill("Town"), end(), now(hp(HP - (2 * SHELL - 3 * BRACE)), foeHp("House", HOUSE)), end(), now(ended("victory"), hp(HP - (2 * SHELL - 3 * BRACE) - HOUSE + eco.healAfterCase.regular))] },
     ],
   },
   "smoke-see": {
