@@ -12,7 +12,8 @@
 //   And `cinder:<foe>`, a Cinder of the ash pan thrown at a foe (`fling.ts`), the one of them a search weighs with the plays.
 // - What a card costs, what may be played, and where a card goes once it has been: `family/play.ts`.
 // - `fellToWin`: each boss whose fall ends the fight now, so the goal line names it and not a count of its helpers.
-//   `cleared`: a foe that becomes another as it falls holds the fight open, once.
+//   `cleared`: a foe that becomes another as it falls, or has yet to throw, holds the fight open, once. `afterFoeHit`:
+//   one at half its health throws what it has to throw, and `aimable`: no card is aimed at that before it is down.
 // - `progress` is not stated (a share of the foes' health falls when a model arrives). `secondWay` false: the train cannot
 //   end a fight by itself.
 //
@@ -30,7 +31,7 @@ import { BOXCAR } from "../../content/keys.ts";
 import { trainTuning } from "./tuning.ts";
 import { trainCheck } from "./data.ts";
 import { namerOf, parsePayload, trainPayloads } from "./payload.ts";
-import { aimMenu, aimPayload, aimProblem, aimedAt, setAim } from "./aim.ts";
+import { aimMenu, aimPayload, aimProblem, aimedAt, aloft, setAim } from "./aim.ts";
 import { FLING_TYPED, fling, flingMenu, flingPayload, flingProblem, flungAt } from "./fling.ts";
 import { lay, layCost, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, liftOf, liftProblem } from "./lays.ts";
 import { closeUp } from "./places.ts";
@@ -38,7 +39,7 @@ import { cinderCount } from "./family/load.ts";
 import { cinderHit, costsLess, goesTo, healthFor, playCost } from "./family/play.ts";
 import { burst } from "./foe-words/bursts.ts";
 import { foesCar } from "./foe-words/cars.ts";
-import { endsTheFight, enemyOpApply, enemyOpHit, enemyOpText, movesAgain, roomEmpties, settleFoes, smoked } from "./foes.ts";
+import { endsTheFight, enemyOpApply, enemyOpHit, enemyOpText, movesAgain, roomEmpties, settleFoes, smoked, throwsAtHalf } from "./foes.ts";
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
 import { hearWon } from "./hear.ts";
 import { holdsNow } from "./holds.ts";
@@ -212,6 +213,11 @@ const typed: Mechanic<TrainState, TrainRun> = {
   },
   beforeBlock: (es, s, hit) => carHit(ctxOf(es, s), { amount: hit.amount, flags: hit.flags, source: hit.source.src === "enemy" ? hit.source.enemy : null }, es.enc.player.block),
   afterHit: (es, s, hit) => hitLanded(ctxOf(es, s), hit.source.src === "enemy" ? hit.source.enemy : null),
+  afterFoeHit: (es, s, hit) => {
+    const e = enemyByUid(es, hit.foe);
+    if (e !== null) throwsAtHalf(ctxOf(es, s), { uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp });
+  },
+  aimable: (_es, s, enemy) => !aloft(s, enemy),
   keepsBlock: (es, s) => keptBlock(ctxOf(es, s)),
   keepsUp: (es) => standsUp(es),
   keepsHand: (es, s) => (holdsNow(ctxOf(es, s), "keepHand") ? es.enc.piles.hand.map((h) => h.uid) : []),

@@ -19,7 +19,7 @@ import { Plate } from "../src/ui/plate/Plate.tsx";
 import { METRICS } from "../src/theme/css.ts";
 import { faceOf, plates, tiny, tinySkin } from "./fixture/game.tsx";
 import { newRun, observe } from "./fixture/engine.ts";
-import { render, tagsWith, testStore } from "./helpers.ts";
+import { paged, render, tagsWith, testStore } from "./helpers.ts";
 
 const face = (over: Partial<CardFace> = {}): CardFace => ({ ...faceOf(7, "hit"), ...over });
 
@@ -138,6 +138,15 @@ describe("a card", () => {
     const kw = { Loud: "Heard by every foe.", Block: "Off a hit." };
     expect(textParts("Gain 4 Block.", kw).map((p) => (p.t === "glyph" ? p.name : p.text))).toEqual(["Gain 4\u00a0", "Block", "."]);
     expect(textParts("Loud 2. Then gain Block.", kw).map((p) => (p.t === "glyph" ? p.name : p.text))).toEqual(["Loud", "\u00a02. Then gain ", "Block", "."]);
+  });
+
+  // Seen on the shop's page, 2026-12-24: "Give a thing 4 Chills. Frighten it" and under it, alone, "2.".
+  it("joins a number a sentence stops on to the word before it, plain or marked as new", () => {
+    const text = (t: string) => textParts(t, { Chill: "Cold." }).map((p) => (p.t === "glyph" ? p.name : p.text)).join("").replaceAll("\u00a0", "_");
+    expect(text("Give a thing 4 Chills. Frighten it 2.")).toBe("Give a thing 4_Chills. Frighten it_2.");
+    expect(text("Hit it 3, +2 for each. Draw 2 cards.")).toBe("Hit it_3, +2 for each. Draw 2 cards.");
+    const m = render(testStore().store, createElement(Card, { face: face({ text: "Hit a thing 8.", was: { text: "Hit a thing 5.", cost: null } }), w: 152, h: 212 }));
+    expect(m).toContain('thing\u00a0<span style="white-space:nowrap"><mark class="card-new">8</mark>.</span>');
   });
 
   it("splits rules text into words, keywords (any case, plural) and glyphs", () => {
@@ -293,11 +302,11 @@ describe("a glyph", () => {
 });
 
 describe("the shell's own pages", () => {
-  it("draw the title with NEW RUN and SETTINGS, CONTINUE only with a save to load", () => {
+  it("draw the title with the ways to begin and SETTINGS, Continue only with a save to load", () => {
     const { store } = testStore();
     const m = render(store);
     expect(m).toContain(tiny.words.title);
-    expect(tagsWith(m, { "data-control": "new-run" })).toHaveLength(1);
+    for (const way of ["new-regular", "new-hard"]) expect(tagsWith(m, { "data-control": way }), way).toHaveLength(1);
     expect(tagsWith(m, { "data-control": "settings" })).toHaveLength(1);
     expect(tagsWith(m, { "data-control": "continue" })).toHaveLength(0);
   });
@@ -305,13 +314,13 @@ describe("the shell's own pages", () => {
   // One tuning on screen (the maintainer's ruling, 2026-12-08): Regular and Hard are the only choice, unless the game is
   // still in tuning.
   it("draw the new-run page with Regular or Hard alone, and the game's tunings only while it is in tuning", () => {
-    const one = testStore().store;
+    const one = testStore({ game: paged() }).store;
     one.send({ kind: "newRunPage" });
     const m = render(one);
     for (const s of ["difficulty-regular", "difficulty-hard"]) expect(tagsWith(m, { "data-setting": s }), s).toHaveLength(1);
     for (const s of ["variant-base", "variant-sharp"]) expect(tagsWith(m, { "data-setting": s }), s).toHaveLength(0);
     expect(tagsWith(m, { "data-control": "start" })).toHaveLength(1);
-    const tuning = testStore({ inTuning: true }).store;
+    const tuning = testStore({ inTuning: true, game: paged() }).store;
     tuning.send({ kind: "newRunPage" });
     const t = render(tuning);
     for (const s of ["difficulty-regular", "difficulty-hard", "variant-base", "variant-sharp"]) expect(tagsWith(t, { "data-setting": s }), s).toHaveLength(1);

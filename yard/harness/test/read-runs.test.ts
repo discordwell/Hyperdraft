@@ -188,6 +188,17 @@ describe("when a run is read", () => {
     expect(t.read).toEqual([]);
     expect(t.page("r-nobuild-01")).toContain("names no commit");
   });
+
+  it("reads a log that names no commit on the build the site served that game with that content on, the newest one", async () => {
+    const t = setUp();
+    const named = (game: string, commit: string, contentHash: string): string => `${JSON.stringify({ id: game, game, commit, contentHash })}\n`;
+    writeFileSync(join(t.from, "builds.jsonl"), named("stub", "deadbeef", "h") + named("stub", SERVED, "h") + named("stub", "deadbeef", "another") + named("other", "deadbeef", "h"));
+    log(t.from, "r-kept-00001", T0, { ended: true, commit: null });
+    log(t.from, "r-third-0001", T0, { ended: true, commit: null, game: "third" });
+    await new Watch(t.options).look();
+    expect(t.read).toEqual(["r-kept-00001"]);
+    expect(t.page("r-third-0001")).toContain("names no commit");
+  });
 });
 
 describe("turn by turn", () => {

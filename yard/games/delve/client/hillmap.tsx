@@ -4,7 +4,7 @@
 
 import type { CSSProperties } from "react";
 import { useMemo } from "react";
-import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
+import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { Form, Size } from "../../../packages/shell/src/layout/screens.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { mapLayout } from "../../../packages/shell/src/ui/RunMap.tsx";
@@ -20,10 +20,12 @@ import { HALL_MORE } from "./phone/pages.tsx";
 import { GROUND, INK, RUN } from "./skin.tsx";
 import { PLACE } from "./skin/cut.ts";
 import type { About, Hill, Room, RoomState } from "./skin/hillmap.ts";
-import { hillMap, wayInto, wrenIn } from "./skin/hillmap.ts";
+import { hillMap, lampIn, wayInto } from "./skin/hillmap.ts";
+import { PAST, doorway } from "./skin/door.ts";
 
 type Point = { readonly x: number; readonly y: number };
-type Open = Readonly<Record<string, ActionKey>>;
+/** The ways open from where she stands, by their stops. */
+type Open = Readonly<Record<string, unknown>>;
 
 // ---- where the rooms lie ---------------------------------------------------------------------------------------------
 
@@ -134,10 +136,10 @@ export function hillOf(map: MapFacts, open: Open, act: number, dug: readonly Dug
   const w = Math.ceil(room.w / cell), h = Math.ceil(room.h / cell), at = new Map(map.stops.map((s, i) => [s.id, i])), states = roomStates(map, open);
   const about = (r: Rect): About => ({ x: Math.round((r.x + r.w / 2) / cell), y: Math.round((room.h - r.y - r.h / 2) / cell), w: Math.round(r.w / cell), h: Math.round(r.h / cell) });
   const rooms = map.stops.map((s): Room => {
-    const been = s.been === "taken" ? dug.find((x) => x.row === s.row) : undefined, box = places.rooms.get(s.id)!, who = heads[s.id]?.foe, stands = standsAt(places, s);
+    const been = s.been === "taken" ? dug.find((x) => x.row === s.row) : undefined, box = places.rooms.get(s.id)!, who = heads[s.id], stands = standsAt(places, s);
     return {
       ...about(box), stop: stopOf(been ?? s), state: states.get(s.id)!, felled: (been?.felled ?? []).map(artOf), ...(been?.event === undefined ? {} : { event: been.event }),
-      ...(who === undefined || stands === undefined ? {} : { waits: { art: artOf(who), box: about(stands) } }),
+      ...(who === undefined || stands === undefined ? {} : { waits: { art: artOf(who.foe), box: about(stands), ...(who.comes === undefined ? {} : { way: who.comes.way }) } }),
     };
   });
   const ways = map.paths.map(([a, b]) => {
@@ -152,51 +154,54 @@ export function hillOf(map: MapFacts, open: Open, act: number, dug: readonly Dug
 /** The picture's rows of cells, about. */
 const CELLS = { desk: 440, phone: 320 } as const;
 
-/** Wren on her way to a stop: how long it takes her, in ms, and in how many steps. */
+/** Her way to a stop: how long it takes, in ms, and in how many steps. */
 export type Walk = { readonly to: string; readonly ms: number; readonly steps: number };
 
-/** Wren and her lamp in the room she stands in, or on her way down her tunnel to where it breaks into the one she goes to. */
-function Wren(props: { readonly hill: Hill; readonly cell: number; readonly walk: (Omit<Walk, "to"> & { readonly to: number }) | null }) {
+/** How far her lamp's light falls on the walls as it goes, in cells: about a tunnel's width on either side. */
+const SHINES = 34;
+/** Her lamp in the room she has reached; as she goes on it runs down the tunnel to where that breaks into the next, and lights it as it goes (as asked, 2026-12-23). */
+function HerLamp(props: { readonly hill: Hill; readonly cell: number; readonly walk: (Omit<Walk, "to"> & { readonly to: number }) | null }) {
   const { hill, cell, walk } = props, room = hill.rooms[hill.at ?? walk?.to ?? -1];
-  const she = useMemo(() => (room === undefined ? null : wrenIn(room)), [room?.x, room?.y, room?.w, room?.h]);
-  if (she === null) return null;
+  const lamp = useMemo(() => (room === undefined ? null : lampIn(room)), [room?.x, room?.y, room?.w, room?.h]);
+  if (lamp === null) return null;
   const at = (p: Point): CSSProperties => ({ position: "absolute", left: p.x * cell, bottom: p.y * cell });
-  if (walk === null) return <span data-wren="" style={at(she)}><Cells of={she.pic} cell={cell} /></span>;
-  // She goes at one pace round every corner of the way.
-  const way = wayInto(hill, walk.to), [start, end] = [way[0]!, way.at(-1)!], gone = [0];
+  if (walk === null) return <span data-lamp-here="" style={at(lamp)}><Cells of={lamp.pic} cell={cell} /></span>;
+  // It goes at one pace round every corner of the way.
+  const way = wayInto(hill, walk.to), start = way[0]!, gone = [0], shines = 2 * SHINES * cell;
   way.slice(1).forEach((p, i) => gone.push(gone[i]! + Math.hypot(p.x - way[i]!.x, p.y - way[i]!.y)));
   const frames = way.map((p, i) => `${((100 * gone[i]!) / gone.at(-1)!).toFixed(1)}% { transform: translate(${((p.x - start.x) * cell).toFixed(1)}px, ${((start.y - p.y) * cell).toFixed(1)}px); }`);
   return (
-    <span data-wren="walks" style={{ ...at({ x: start.x - she.pic.w / 2, y: start.y }), animation: `delve-hill-way ${walk.ms}ms linear both` }}>
+    <span data-lamp-here="goes" style={{ ...at({ x: start.x - lamp.pic.w / 2, y: start.y }), animation: `delve-hill-way ${walk.ms}ms linear both` }}>
       <style>{`@keyframes delve-hill-way { ${frames.join(" ")} } @keyframes delve-hill-step { 0%, 100% { transform: none; } 45% { transform: translateY(${-2 * cell}px); } }`}</style>
-      <span style={{ display: "block", animation: `delve-hill-step ${walk.ms / walk.steps}ms ease-in-out ${walk.steps}` }}>
-        <Cells of={she.pic} cell={cell} flip={end.x < start.x} />
+      <span aria-hidden="true" style={{ position: "absolute", left: `calc(50% - ${shines / 2}px)`, top: `calc(40% - ${shines / 2}px)`, width: shines, height: shines, background: `radial-gradient(circle, ${INK.lamp}cc, ${INK.lamp}55 38%, transparent 68%)`, mixBlendMode: "overlay" }} />
+      <span style={{ position: "relative", display: "block", animation: `delve-hill-step ${walk.ms / walk.steps}ms ease-in-out ${walk.steps}` }}>
+        <Cells of={lamp.pic} cell={cell} />
       </span>
     </span>
   );
 }
 
-/** What the act's rock is drawn from, over `room`, the whole of the page under its bar. */
-export type Rock = { readonly map: MapFacts; readonly open: Open; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form };
+/** What the act's rock is drawn from, over `room`, the whole of the page over her belt. */
+export type Rock<Way = unknown> = { /** It is drawn over another page (map-over.tsx), and keeps a picture of its own. */ readonly over?: true; readonly map: MapFacts; readonly open: Readonly<Record<string, Way>>; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form };
 /** The picture of it, on a screen of `px` of its own pixels to one of the page's. */
 function rockPicture(rock: Rock, px: number): Picture & { readonly hill: Hill; readonly cell: number } {
   const { map, open, act, dug, heads, places, room, form } = rock, cell = cellOf(room.h, px, CELLS[form]);
   const hill = hillOf(map, open, act, dug, heads ?? {}, places, room, cell);
-  return { region: "section", of: JSON.stringify(hill), parts: () => hillMap(hill), hill, cell };
+  return { region: rock.over === true ? "section-over" : "section", of: JSON.stringify(hill), parts: () => hillMap(hill), hill, cell };
 }
 /** Paints an act's rock before its page comes: while what she comes from still stands (offered.tsx). */
 export const paintRockAhead = (rock: Rock, px: number): void => paintAhead(rockPicture(rock, px));
 /** Whether an act's rock is there for its page to come with. */
 export const isRockWhole = (rock: Rock, px: number): boolean => isWhole(rockPicture(rock, px));
 
-/** The act's rock on its page, and Wren on it; `walk` where she goes to a stop now. */
+/** The act's rock on its page, and her lamp in it; `walk` where she goes to a stop now. */
 export function HillPicture(props: Rock & { readonly walk?: Walk | null }) {
   const { room, places, act, walk = null } = props, { hill, cell, ...picture } = rockPicture(props, usePixels());
   const { under } = GROUND[PLACE[act - 1] ?? "hall"], over = act === 1 ? GROUND.fell.sky : GROUND[PLACE[act - 2] ?? "salt"].under;
   return (
     <div data-section={PLACE[act - 1]} style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h }}>
       <Painted {...picture} w={hill.w} h={hill.h} cell={cell} bare={`linear-gradient(${over} ${places.top}px, ${under} ${places.top}px)`} comes="with its page">
-        <Wren hill={hill} cell={cell} walk={walk === null ? null : { ...walk, to: props.map.stops.findIndex((s) => s.id === walk.to) }} />
+        <HerLamp hill={hill} cell={cell} walk={walk === null ? null : { ...walk, to: props.map.stops.findIndex((s) => s.id === walk.to) }} />
       </Painted>
     </div>
   );
@@ -207,17 +212,22 @@ export function HillPicture(props: Rock & { readonly walk?: Walk | null }) {
 /** The dark of the rock round a sign, so that it reads on any bed. */
 const DARK = `drop-shadow(0 2px 0 ${INK.coal}) drop-shadow(0 0 3px ${INK.coal})`;
 
+/** One cell of the act's rock on a page's room `h` high, in the page's px. */
+export const useHillCell = (h: number, form: Form): number => cellOf(h, usePixels(), CELLS[form]);
+
 /**
- * A stop's sign on the rock. One she can take is a lit board; one ahead is its glyph alone in the dark of its room, one out
+ * A stop's sign on the rock, `size` px large, in cells of `cell` px. One she can take stands in a lit doorway of pit timber
+ * (as asked, 2026-12-23; skin/door.ts); one ahead is its glyph alone in the dark of its room, one out
  * of her way is faint; and of a room she has dug there is no sign, for it shows what it was: it is only pointed at.
  */
-export function signLook(state: RoomState, planned: boolean): CSSProperties {
-  const lit = { background: "var(--hot)", border: `3px solid ${INK.amber}`, boxShadow: `0 0 0 2px ${INK.coal}, 0 0 22px 6px ${INK.amber}66` };
+export function signLook(state: RoomState, planned: boolean, size: number, cell: number): CSSProperties {
+  const n = Math.round(size / cell), past = (Object.keys(PAST) as (keyof typeof PAST)[]).map((k) => [k, PAST[k] * cell + (n * cell - size) / 2] as const), out = Object.fromEntries(past) as Record<keyof typeof PAST, number>;
+  const lit = { background: "transparent", border: "3px solid transparent", borderImage: `${doorway(`${n}:${n}`)} 0 fill / 0 / ${out.top}px ${out.right}px ${out.bottom}px ${out.left}px stretch`, boxShadow: `0 0 26px 14px ${INK.amber}66` };
   const bare = { background: "transparent", border: "3px solid transparent", boxShadow: planned ? "inset 0 0 0 3px var(--hot)" : "none", filter: DARK };
   return { borderRadius: 0, ...(state === "next" ? lit : bare), opacity: state === "dug" ? 0 : state === "passed" ? 0.45 : 1 };
 }
 
-/** Wren, in the last room she has dug: the picture has her, and this says her name to whoever points at her. */
+/** Where she is, for whoever points at her lamp in the last room she has dug. */
 export function HereSpot(props: { readonly hero: string; readonly room: Rect }) {
   const { room: r } = props, tip = useTip({ title: props.hero, line: `${props.hero} is here.` }, { focusable: false });
   return <span {...tip} role="img" aria-label={`${props.hero} is here`} data-here-mark="" style={{ position: "absolute", left: r.x, top: r.y, width: r.w * 0.38, height: r.h, zIndex: 1 }} />;

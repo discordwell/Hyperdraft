@@ -5,7 +5,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { CardView, FenceView } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, ViewProps } from "../../../../packages/shell/src/game.ts";
-import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { WhyLost } from "../../../../packages/shell/src/lookback/WhyLost.tsx";
 import { AgainButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
@@ -13,6 +14,7 @@ import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { game } from "../../content/index.ts";
@@ -29,7 +31,7 @@ import { Money, Sums } from "../token.tsx";
 import type { Sum } from "../../mechanics/road.ts";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
-import { DeckPack, endedWords, lostTo } from "../road/ending.tsx";
+import { BARE, DeckPack, OWN_BOARD, endedWords, lostTo } from "../road/ending.tsx";
 import { Deeds } from "../road/deeds.tsx";
 import { standsOver } from "../road/figure.ts";
 import { FerryIn, footOf } from "../road/ferry.tsx";
@@ -287,7 +289,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
   const beaten = useStore().ended()?.by?.foe ?? null;
   const o = obsOf(props);
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
-  const comes = useArrival(), drawn = useSea(), { home, late, gone } = useHome();
+  const comes = useArrival(), drawn = useSea(), { home, late, gone } = useHome(), back = useSnap().shell.undoDepth > 0;
   if (o?.screen.view !== "over") return null;
   const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, { w, h } = windowIn(box);
   const stood = lostStood(props.model), sea = won ? home : drawn && stood !== null, stands = sea || standsOver(foe), at = stood !== null && sea ? lostBy(box, stood, foe) : null;
@@ -304,6 +306,8 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       ground={sea && !won ? undefined : <Ground box={box} {...(home && !late ? {} : { of: pictureOf(won ? "won" : lostTo(foe), run.act), over: won && <FerryIn wide={w} high={h} /> })} goes={late ? gone : null} shade={shade} />}
       foot={
         <>
+          <WhyLost style={OWN_BOARD} box={BARE} />
+          {back && <UndoButton />}
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
           {!offer && <OtherDeals send={send} className="quiet" />}
           {offer && <DealMarks send={send} phone />}

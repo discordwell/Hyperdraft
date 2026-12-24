@@ -125,7 +125,9 @@ describe("the Company Town's goal line", () => {
     let s = start("a2_town", [["brace", 0], ["brace", 0], ["brace", 0], ["brace", 0], ["brace", 0]]);
     for (let i = 0; i < 4 && read(s, game).enc.enemies.length < 3; i++) s = endTurn(s, "", game).state;
     expect(read(s, game).enc.enemies).toHaveLength(3);
-    const screen = renderObservation(observe(game, s));
+    // Its fall is no win before it has thrown its house: that comes in then.
+    expect(renderObservation(observe(game, s))).toContain("Clear the room and 1 Company House comes in.");
+    const screen = renderObservation(observe(game, edit(s, (_es, t) => void (t.thrown = { foe: 99, turn: 1, down: true }), game)));
     expect(screen).toContain("Beat the Company Town to win the fight.");
     expect(screen).not.toMatch(/Beat the \d+ standing/);
   });

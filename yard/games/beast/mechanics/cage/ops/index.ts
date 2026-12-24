@@ -118,7 +118,6 @@ export const at = {
   headsRead: fold("headsRead", "n"),
   barsLeft: fold("barsLeft", "left"),
   holdPrice: fold("holdPrice", "price"),
-  cut: fold("cut", "n"),
   hypeRead: fold("hypeRead", "hype"),
   barsPut: fold("barsPut", "n"),
   hypeGiven: fold("hypeGiven", "n"),

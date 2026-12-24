@@ -9,12 +9,14 @@
 // dress part carries `data-dress`, which `screen.dress` reads. A bar with no dress is drawn as it always was.
 
 import type { CSSProperties, ReactNode, RefObject } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { hasCorner } from "../app/corner.ts";
 import { SETTINGS_DRAWER } from "../app/store.ts";
-import { PLAN_PAGE, openWiki } from "../wiki/store.ts";
+import { WIKI_KEY } from "../wiki/glance.ts";
+import { Sign } from "../wiki/signs.tsx";
+import { PLAN_PAGE, openWiki, wiki } from "../wiki/store.ts";
 import { goingOn } from "../app/going-on.ts";
 import type { Store } from "../app/store.ts";
 import { START_CONTROL, START_WORD, TUTORIAL_TIP, litOf, startsHere } from "../app/starts.ts";
@@ -28,6 +30,15 @@ import { DealInBar } from "./Deals.tsx";
 import { Glyph } from "./Glyph.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
+
+/**
+ * On a button of the bar that only opens something (the deck, the map, how the run goes, the rules, the settings): with an
+ * explanation open, a finger's tap on it closes that and opens this, where a tap on any other control only closes it
+ * (Tip.tsx `tapWhilePinned`). What it opens is shut again at no cost, so nothing is pressed that cannot be taken back.
+ * 2026-12-23, as asked: the deck, this run, the rules and the settings; a fight's own acts and the end of a turn are not.
+ * Regression (a run played by finger, 2026-12-23): with a mark's words open, the first tap on the deck did nothing to be seen.
+ */
+export const OPENS_ONLY = { "data-tip-through": "" } as const;
 
 /**
  * A glyph and its number on the bar, its words a tooltip; a button when it opens something. `valueOf` names the
@@ -54,7 +65,7 @@ export function BarItem(props: { readonly glyph: string; readonly sign?: ReactNo
       </span>
     );
   return (
-    <button type="button" {...tip} data-control={props.control} aria-label={props.label} {...(props.here === true ? { "aria-pressed": true } : { onClick: props.onClick })} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(props.here === true ? { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)", cursor: "default" } : {}) }}>
+    <button type="button" {...tip} data-control={props.control} aria-label={props.label} {...(props.here === true ? { "aria-pressed": true } : { ...OPENS_ONLY, onClick: props.onClick })} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(props.here === true ? { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)", cursor: "default" } : {}) }}>
       {body}
     </button>
   );
@@ -72,7 +83,7 @@ export function SettingsButton(props: OwnButton) {
   const tip = useTip(SETTINGS_TIP);
   const phone = useForm() === "phone";
   return (
-    <button type="button" {...tip} data-control="settings" className={props.className} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...props.style }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} aria-label="Settings">
+    <button type="button" {...tip} {...OPENS_ONLY} data-control="settings" className={props.className} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...props.style }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} aria-label="Settings">
       {props.children ?? <span style={{ fontSize: "1.7em", lineHeight: 0, verticalAlign: "-0.12em" }}>≡</span>}
     </button>
   );
@@ -96,6 +107,12 @@ function BarEnd() {
 
 /** What the rules' button says when pointed at, on the run bar, the title and in the settings. */
 export const RULES_TIP = { title: "Rules", line: "What the game's words mean. Ask about a rule." } as const;
+/** What it says in a game with the wiki every game is to have (game.ts `WikiParts.frame`). */
+export const WIKI_TIP = { title: "Wiki", line: "Every card, foe and word of the game, with a search. Point at a thing and press W to look it up." } as const;
+type Wikied = { readonly wiki?: { readonly frame?: unknown } | undefined };
+/** What the button that opens the rules, or the wiki, says in this game, and the word on it. */
+export const rulesTip = (game: Wikied): typeof RULES_TIP | typeof WIKI_TIP => (game.wiki?.frame === undefined ? RULES_TIP : WIKI_TIP);
+export const rulesWord = (game: Wikied): string => rulesTip(game).title.toUpperCase();
 /** What the plan's button says when pointed at (the owner plans a run from its wiki before he plays it, 2026-12-22). */
 export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrades, what each stop gives, and your odds of finding any of them." } as const;
 
@@ -104,14 +121,18 @@ export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrad
  * for a player who never points at a word, and the keys' way to every term. The same control stands where a layer
  * covers the bar (the introduction, a drawer) and on the ending, which has none (`RulesControl`); `stop` keeps its
  * press from the layer under it (the introduction goes on at a press anywhere). On the bar it is the bar's height; in a
- * row of controls (`row`) the row's, as tall as the control beside it.
+ * row of controls (`row`) the row's, as tall as the control beside it, and its sign as large.
  */
 export function RulesButton(props: OwnButton & { readonly stop?: boolean; readonly row?: boolean }) {
-  const tip = useTip(RULES_TIP);
+  const { game } = useStore();
+  const words = rulesTip(game), framed = words === WIKI_TIP;
+  const tip = useTip(framed ? { ...words, key: WIKI_KEY } : words);
   const phone = useForm() === "phone";
+  // In the frame the corner stays over the wiki, and the press that opened it shuts it (ui/Corner.tsx).
+  const open = useSyncExternalStore(wiki.subscribe, wiki.isOpen, () => false) && framed;
   return (
-    <button type="button" {...tip} data-control="rules" className={props.className} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...props.style }} onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())} aria-label="Rules">
-      {props.children ?? "?"}
+    <button type="button" {...tip} {...OPENS_ONLY} data-control="rules" className={props.className} {...(framed ? { "aria-expanded": open } : {})} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: props.row === true ? "var(--fs-lg)" : "var(--fs-md)", border: "none", ...(framed && props.children === undefined ? { display: "inline-flex", alignItems: "center", justifyContent: "center" } : {}), ...props.style }} onClick={(e) => (props.stop === true && e.stopPropagation(), open ? wiki.close() : openWiki())} aria-label={words.title}>
+      {props.children ?? (framed ? <Sign name="book" size={20} /> : "?")}
     </button>
   );
 }
@@ -172,8 +193,8 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
         </TipButton>
       )}
       {rules && (
-        <TipButton words={RULES_TIP} data-control="rules" onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())}>
-          RULES
+        <TipButton words={rulesTip(store.game)} data-control="rules" onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())}>
+          {rulesWord(store.game)}
         </TipButton>
       )}
     </div>

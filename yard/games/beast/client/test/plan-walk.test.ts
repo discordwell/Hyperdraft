@@ -4,26 +4,27 @@
 import { expect, it } from "vitest";
 import { NEW_PROFILE, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { corridorsOf, faceAt, planOf, sheetOf } from "../grid.tsx";
+import { planOf } from "../grid.tsx";
+import { corridorsOf, deskPlanGeometry, sheetOf } from "../plan-lies.ts";
 import type { Way } from "../plan-walk.tsx";
 import { along } from "../plan-walk.tsx";
 import type { BeastObs } from "../shape.tsx";
 import { STOPS, stopBeats, stopOf } from "../stops.ts";
 
-const FACE = 26;
+/** Where his face is pinned on a room, from its corner. */
+const PINNED = 7;
 
-it("runs his face from where it is pinned to where it is pinned next, along the corridor, clear of the row numbers, the chalk right behind it", () => {
+it("runs his face from where it is pinned to where it is pinned next, along the way between, the chalk right behind it", () => {
   for (let n = 1; n <= 6; n++) {
     const map = planOf(observe(game, newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE })))!;
-    const sheet = sheetOf(map, 758, 662), lines = corridorsOf(map, sheet);
-    const pin = (id: string) => ((at) => ({ x: at.x + FACE / 2, y: at.y + FACE / 2 }))(faceAt(sheet.rooms.get(id)!.box, sheet.grid, FACE));
+    const sheet = sheetOf(map, deskPlanGeometry(12, { w: 1645, h: 824 }, { side: 56 })), lines = corridorsOf(map, sheet);
+    const pin = (id: string) => ({ x: sheet.rooms.get(id)!.box.x + PINNED, y: sheet.rooms.get(id)!.box.y + PINNED });
     for (const [a, b] of map.paths) {
-      const way: Way = { to: b, line: lines.get(`${a}>${b}`)!, from: pin(a), pinned: pin(b), least: sheet.grid.x + FACE / 2 };
+      const way: Way = { to: b, line: lines.get(`${a}>${b}`)!, from: pin(a), pinned: pin(b) };
       expect(along(way, 0)).toEqual({ at: pin(a), chalked: 0 });
       const there = along(way, 1);
       expect([there.at.x, there.at.y, there.chalked]).toEqual([expect.closeTo(pin(b).x, 3), expect.closeTo(pin(b).y, 3), 1]);
       const steps = Array.from({ length: 41 }, (_, i) => along(way, i / 40));
-      expect(Math.min(...steps.map((s) => s.at.x)) - FACE / 2, `${a}>${b}`).toBeGreaterThanOrEqual(sheet.grid.x);
       expect(steps.every((s, i) => i === 0 || s.chalked >= steps[i - 1]!.chalked)).toBe(true);
     }
   }

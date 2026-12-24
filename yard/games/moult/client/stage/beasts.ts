@@ -216,7 +216,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
     ...PLAIN, breath: [3300, 0.012], heavy: 0.9, falls: HUSK,
     moves: {
       ...COMES_DOWN,
-      cuts: bite({ wind: 170, wait: 40, go: 60, stop: 60, stay: 60, back: 320, draw: { x: -0.12, lean: -0.08 }, hit: { lean: 0.16, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.4 }),
+      cuts: bite({ wind: 170, wait: 40, go: 60, stop: 110, stay: 100, back: 320, draw: { x: -0.12, lean: -0.08 }, hit: { lean: 0.16, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.4 }),
       plates: bite({ wind: 220, wait: 60, go: 70, stop: 70, stay: 60, back: 320, draw: { x: -0.1, lean: -0.06, sy: 0.94 }, hit: { lean: 0.14, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.42 }),
       crusher: rush({ wind: 340, wait: 230, go: 80, stop: 170, stay: 160, back: 480, step: 1, draw: { x: -0.14, lean: -0.24, bend: -0.12, rear: 0.08 }, hit: { lean: 0.3, reach: 0.12, sy: 0.95 }, poses: ["rest", "rest"], mark: "crush", at: 0.55, force: 1 }),
       leaves: rush({ wind: 220, wait: 90, go: 90, stop: 110, stay: 80, back: 380, draw: { x: -0.12, lean: -0.16 }, hit: { lean: 0.22, reach: 0.12 }, poses: ["rest", "rest"], at: 0.6, force: 0.6 }),

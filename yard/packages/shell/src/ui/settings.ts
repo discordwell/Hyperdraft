@@ -11,7 +11,7 @@ import { playable } from "../game.ts";
 import { TUTORIAL_TIP } from "../app/starts.ts";
 import { openWiki } from "../wiki/store.ts";
 import { CREDITS_DRAWER, CREDITS_TIP } from "./Credits.tsx";
-import { RULES_TIP, storyTip } from "./RunBar.tsx";
+import { rulesTip, storyTip } from "./RunBar.tsx";
 
 /** One choice of a row: its value, its name, and what it does in a sentence. */
 export type SettingOption = { readonly v: string; readonly label: string; readonly line: string };
@@ -104,7 +104,7 @@ export function useSettings(): { readonly rows: readonly SettingRow[]; readonly 
   ];
   const run = shell.mode === "run";
   const ways: SettingWay[] = [
-    ...(game.words.terms === undefined ? [] : [{ id: "rules" as const, ...RULES_TIP, go: () => openWiki() }]),
+    ...(game.words.terms === undefined ? [] : [{ id: "rules" as const, ...rulesTip(game), go: () => openWiki() }]),
     ...(store.tutorial === null || store.inTutorial() !== null ? [] : [{ id: "lesson" as const, ...TUTORIAL_TIP, go: () => void store.openTutorial() }]),
     ...(shell.screen === "title" && store.story ? [{ id: "story" as const, ...storyTip(store), go: () => store.readStory() }] : []),
     ...((game.words.credits ?? []).length === 0 ? [] : [{ id: "credits" as const, ...CREDITS_TIP, go: () => store.openDrawer(CREDITS_DRAWER) }]),

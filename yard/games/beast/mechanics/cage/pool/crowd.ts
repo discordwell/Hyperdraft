@@ -17,8 +17,8 @@ const crowd = { group: "crowd", route: "crowd" } as const;
 
 export const CROWD_KINDS = {
   // The whole room, brought in clean: its Fright stops at each thing's nerve, so nothing it runs in needs a calm. 2026-12-22;
-  // before, it frightened past the nerve and calmed the cage after. Its better face puts up bars for the crowd it runs in.
-  bump: { name: "Bump in the Night", ...crowd, role: "maker", aimed: false, rarity: "common", base: face(0, c("scareLoose", 5), c("stopAtNerve")), upgraded: face(0, c("scareLoose", 5), c("stopAtNerve"), c("barsByRun", 4)) },
+  // before, it frightened past the nerve and calmed the cage after.
+  bump: { name: "Bump in the Night", ...crowd, role: "maker", aimed: false, rarity: "common", base: face(0, c("scareLoose", 5), c("stopAtNerve")), upgraded: face(0, c("scareLoose", 8), c("stopAtNerve")) },
   // Special Guest's maker: one more head and never two, for prize money is the square of the heads (2026-12-22). Better, it
   // reads the guests he has made.
   plus_one: { name: "Plus One", ...crowd, role: "maker", aimed: true, rarity: "common", base: face(1, c("scare", 5), c("guest", 1)), upgraded: face(1, c("guest", 1), c("scare", 5), c("scareByGuests", 4)) },
@@ -31,12 +31,12 @@ export const CROWD_KINDS = {
   squeeze_in: { name: "Squeeze In", ...crowd, role: "reader", aimed: false, usedUp: true, rarity: "uncommon", base: face(0, c("barsByPush", 100), c("bars", 3)), upgraded: again(face(0, c("barsByPush", 100), c("bars", 3), c("usedUpOn", 2))) },
   mixed_company: { name: "Mixed Company", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("bars", 3), c("barsByClasses", 6)), upgraded: face(0, c("bars", 3), c("barsByClasses", 9)) },
   // A3 r2 (judge-bold B21, judge-sameness 1.2): the heads in the cage onto one thing. On the room by the push in the
-  // cage it was Mosh Pit's act, and at a lone big thing (the Eyes, the boss) the Crowd had no reader of its own count to
+  // cage it was Shake It Off's act, and at a lone big thing (the Eyes, the boss) the Crowd had no reader of its own count to
   // land there: the round-1 fixer's cause of its clearing no act. Aimed, it lands every head on the thing it is aimed at.
   peer_pressure: { name: "Peer Pressure", ...crowd, role: "reader", aimed: true, rarity: "uncommon", base: face(0, c("scare", 2), c("scareByHeads", 3)), upgraded: face(0, c("scare", 2), c("scareByHeads", 5)) },
   // The bridge from heads into Hype, the Show's count.
   group_photo: { name: "Group Photo", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(1, c("hype", 1), c("hypeByHeads", 2)), upgraded: face(1, c("hype", 1), c("hypeByHeads", 3)) },
-  // A maker by class: a room of one class runs in together, against Mixed Bag's cell of many.
+  // A maker by class: a room of one class runs in together.
   bring_friend: { name: "Bring a Friend", ...crowd, role: "maker", aimed: true, rarity: "uncommon", base: face(1, c("scare", 5), c("scareClass", 5)), upgraded: face(1, c("scare", 5), c("scareClass", 9)) },
   // The chain on the board: its target's Fright lands on the loose thing to its right too; better, on both sides.
   domino: { name: "Domino Effect", ...crowd, role: "reader", aimed: true, rarity: "uncommon", base: face(1, c("scare", 5), c("passOn")), upgraded: face(1, c("scare", 5), c("passBoth")) },

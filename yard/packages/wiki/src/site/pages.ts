@@ -38,8 +38,8 @@ import type { Entity, PageSpec, RichOpts, Site } from "./html.ts";
 import { a, dressOf, entityMatchers, esc, glyph, hookHtml, page as frame, picture, rel, rich, rulePath, sectionPath, spoiler, table, withSprite } from "./html.ts";
 import { cap, cardFace, cardPath, chipGlyph, chipsHtml, enemyPath, enemyPicture, enemyTile, foeKind, hpSaid, intentIconPath, personTile, rarityCorner, rarityName, relicMedal, relicPath, ro, roPlay, symbolChips, upgradeShows } from "./faces.ts";
 
-/** t title, k kind, u path from the root, x the snippet shown, m more words to match. */
-export type SearchEntry = { readonly t: string; readonly k: string; readonly u: string; readonly x: string; readonly m?: string };
+/** t title, k kind, u path from the root, x the snippet shown, m more words to match, f the only words it is found by (an old name: what looks for the new one finds the thing itself). */
+export type SearchEntry = { readonly t: string; readonly k: string; readonly u: string; readonly x: string; readonly m?: string; readonly f?: string };
 
 export type Pages = { readonly files: Map<string, string>; readonly search: SearchEntry[] };
 
@@ -376,8 +376,8 @@ function cardsIndex(model: Model): string {
   const pool = hasEnergyPool(model.game);
   const rarities = RARITY_ORDER.filter((r) => sorted.some((c) => c.def.rarity === r));
   const kws = model.terms.filter((t) => model.cards.some((c) => c.terms.includes(t))).sort((x, y) => x.name.localeCompare(y.name));
-  const controls = `<form class="filters" data-gallery-for="cards" onsubmit="return false">
-<button type="button" class="fold" aria-expanded="true">Filter and sort</button>
+  const controls = `<form class="filters folded" data-gallery-for="cards" onsubmit="return false">
+<button type="button" class="fold" aria-expanded="false">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="name or text"></label>
 ${manyDecks(model) ? `${select("deck", "Deck", decks.map((d) => [d, deckName(model, d)]))}\n` : ""}${headed(model) ? "" : select("type", "Type", typesOf(sorted).map((t) => [t, t]))}
 ${pool ? select("cost", "Cost", costs.map((c) => [String(c), String(c)])) : ""}
@@ -483,7 +483,7 @@ export function cardPage(model: Model, c: CardFacts, plan?: RunPlan): string {
   const body = `<div class="hero">
 <div class="card-pair${upgradeShows(c) ? "" : " card-one"}">${cardFace(model, from, c, false, false)}${upgradeShows(c) ? cardFace(model, from, c, true, false) : ""}</div>
 <div class="hero-side"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${c.tiers === null || (ownUpgrade(model) && c.tiers.length < 3) || oneTier(c.tiers) ? "" : `
-<h2>Tiers</h2>${tiersList(model, from, c.tiers)}`}
+<h2>${esc(model.own.lines.tiers ?? "Tiers")}</h2>${tiersList(model, from, c.tiers)}`}
 ${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div>
 </div>${askedOf(model, from, pageOf({ kind: "card", id: d.id }), `c:${c.slug}`, "Questions")}
 ${comesFrom(model, plan, from, `c:${d.id}`) ?? (kin.length === 0 ? "" : `<h2>${d.type === "junk" ? "Other Junk" : one ? `More ${esc(d.rarity)} cards` : `More ${esc(deckName(model, d.archetype))} cards`}</h2><ul class="strip">${kin.map((k) => `<li>${a(from, cardPath(k), `${picture(k.art, "", "pic-thumb")}<span>${esc(k.def.name)}</span>`, "thumb", ` data-tip="c:${esc(k.slug)}"`)}</li>`).join("")}</ul>`)}
@@ -502,7 +502,7 @@ function tiersList(model: Model, from: string, tiers: NonNullable<CardFacts["tie
   const first = tiers[0];
   const last = tiers.at(-1);
   if (first !== undefined && last !== undefined && tiers.length > 1 && tiers.every((t) => t.text === first.text)) {
-    return `<p class="tiers-same">The same words at every tier, from ${esc(first.name)} to ${esc(last.name)}.</p>`;
+    return `<p class="tiers-same">The same words from ${esc(first.name)} to ${esc(last.name)}.</p>`;
   }
   return `<dl class="tiers">${tiers.map((t) => `<dt>${esc(t.name)}</dt><dd>${rich(t.text, roPlay(model, from))}</dd>`).join("")}</dl>`;
 }
@@ -521,8 +521,8 @@ function relicsIndex(model: Model): string {
   const sorted = [...model.relics].sort((x, y) => RARITY_ORDER.indexOf(x.def.rarity) - RARITY_ORDER.indexOf(y.def.rarity) || x.def.name.localeCompare(y.def.name));
   const rarities = RARITY_ORDER.filter((r) => sorted.some((x) => x.def.rarity === r));
   const kws = model.terms.filter((t) => model.relics.some((r) => r.terms.includes(t))).sort((x, y) => x.name.localeCompare(y.name));
-  const controls = `<form class="filters" data-gallery-for="relics" onsubmit="return false">
-<button type="button" class="fold" aria-expanded="true">Filter and sort</button>
+  const controls = `<form class="filters folded" data-gallery-for="relics" onsubmit="return false">
+<button type="button" class="fold" aria-expanded="false">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="name or text"></label>
 ${select("rarity", "Rarity", rarities.map((r) => [r, cap(relicRarity(r))]))}
 ${select("kw", "Keyword", kws.map((t) => [t.id, t.name]))}
@@ -648,8 +648,8 @@ function enemiesIndex(model: Model): string {
   // A box for each act folded away, so that opening one opens no later one.
   const away = [...new Set(list.filter((e) => e.spoiler).map((e) => firstMet(e.def)))].sort((x, y) => x - y);
   const acts = [...new Set(list.flatMap((e) => e.def.acts))].sort();
-  const controls = `<form class="filters" data-gallery-for="enemies" onsubmit="return false">
-<button type="button" class="fold" aria-expanded="true">Filter and sort</button>
+  const controls = `<form class="filters folded" data-gallery-for="enemies" onsubmit="return false">
+<button type="button" class="fold" aria-expanded="false">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="${model.own.foe === undefined ? "name or intent" : "name"}"></label>
 ${select("act", "Act", acts.map((n) => [String(n), `Act ${n}`]))}
 ${select("role", "Role", kinds)}
@@ -1212,7 +1212,9 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   BASED_ON = credited ? (extra.basedOn ?? {}) : {};
   FOLDS_FROM = model.foldsFrom;
   const files = new Map<string, string>();
-  const search: SearchEntry[] = [];
+  const search: SearchEntry[] = [], { was = {} } = model.own;
+  /** A thing of the search and, where it was called something else before, that name beside it (own.ts `Was`). */
+  const finds = (e: SearchEntry, old: string | undefined): void => void search.push(e, ...(old === undefined ? [] : [{ t: `${old}: now ${e.t}`, k: e.k, u: e.u, x: e.x, f: old }]));
   const add = (path: string, html: string) => {
     if (files.has(path)) throw new Error(`two pages at ${path}`);
     files.set(path, withSprite(html, model.art.glyphs, model.shades));
@@ -1243,12 +1245,12 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   }
   for (const c of model.cards) {
     add(cardPath(c), cardPage(model, c, extra.plan));
-    search.push({ t: c.def.name, k: cardKind(c), u: cardPath(c), x: c.text, m: `${c.upgraded ?? ""} ${c.symbols.join(" ")} ${c.def.rarity} ${c.def.type === "junk" ? "" : c.def.archetype}` });
+    finds({ t: c.def.name, k: cardKind(c), u: cardPath(c), x: c.text, m: `${c.upgraded ?? ""} ${c.symbols.join(" ")} ${c.def.rarity} ${c.def.type === "junk" ? "" : c.def.archetype}` }, was.cards?.[c.def.id]);
   }
   add("relics/index.html", relicsIndex(model));
   for (const r of model.relics) {
     add(relicPath(r), relicPage(model, r, extra.plan));
-    search.push({ t: r.def.name, k: `${cap(relicRarity(r.def.rarity))} ${relicOne(model)}`, u: relicPath(r), x: r.text });
+    finds({ t: r.def.name, k: `${cap(relicRarity(r.def.rarity))} ${relicOne(model)}`, u: relicPath(r), x: r.text }, was.relics?.[r.def.id]);
   }
   add("enemies/index.html", enemiesIndex(model));
   for (const e of model.enemies) {
@@ -1256,7 +1258,7 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
     if (!e.spoiler) search.push({ t: e.def.name, k: `Enemy · Act ${e.def.acts.join(", ")}`, u: enemyPath(e), x: model.own.foe?.(e.def.id)?.line ?? e.behaviour.sentences.map(plainSentence).join(" "), m: `${e.def.role} ${e.intents.map((i) => i.text).join(" ")}${(e.def.traits ?? []).map((t) => ` ${t.name}: ${t.says}`).join("")}` });
   }
   add("glossary.html", glossaryPage(model));
-  for (const t of model.terms) if (!heldTerm(model, t)) search.push({ t: t.name, k: t.kind === "status" ? "Status" : t.kind === "symbol" ? "Symbol" : "Keyword", u: termPath(t), x: t.short });
+  for (const t of model.terms) if (!heldTerm(model, t)) finds({ t: t.name, k: t.kind === "status" ? "Status" : t.kind === "symbol" ? "Symbol" : "Keyword", u: termPath(t), x: t.short }, was.terms?.[t.id]);
   add("rules/index.html", rulesIndex(model));
   for (const s of model.book.sections) {
     add(sectionPath(model.book, s.id), rulesSectionPage(model, s.id));

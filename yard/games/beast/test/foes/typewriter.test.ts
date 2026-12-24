@@ -61,7 +61,7 @@ describe("the Typewriter", () => {
     expect(asShown(f, "hold").does).toBe("shut");
   });
 
-  it("a Spooked thing hears it twice", () => {
+  it("a Jumpy thing hears it twice", () => {
     const f = playIn(foeFight(["typewriter", "security"], ["encore"], { before: (es, c) => void c.spooked.push(es.enc.enemies[1]!.uid) }), 0);
     const was = fright(f, 1);
     expect([was, fright(asShown(f).after, 1)]).toEqual([6, 12]);
@@ -75,12 +75,12 @@ describe("the Typewriter", () => {
     expect([turn.signs.map((x) => x.n), turn.does, turn.heads]).toEqual([[7], "shut", 2]);
   });
 
-  it("lands as loud as it landed: nothing raises it again, and it is no big noise and no sound of the turn", () => {
+  it("lands as loud as it landed: nothing raises it again, and it counts in no turn's Loud and is no sound of the turn", () => {
     const f = playIn(foeFight(["typewriter", "security"], ["lights_out"], { before: (_es, c) => void (c.louder = 1) }), 0);
     expect(fright(f, 1)).toBe(10);
     const now = cageOf(f);
     const then = atDoor(f);
-    expect([then.noise, then.bigPlayed, then.sound]).toEqual([now.noise, now.bigPlayed, now.sound]);
+    expect([then.noise, then.sound]).toEqual([now.noise, now.sound]);
     const turn = asShown(f);
     expect([turn.signs.map((x) => x.n), fright(turn.after, 1)]).toEqual([[10], 20]);
   });

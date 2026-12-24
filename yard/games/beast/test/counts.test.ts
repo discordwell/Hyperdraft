@@ -66,7 +66,7 @@ const MOVES: Readonly<Record<(typeof CAGE_COUNT_IDS)[number], () => { readonly s
   // The same moth 2 past its nerve: the cage bursts.
   panic: () => ({ s: edit(fightOf("moths", []), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid, 2), (c.bars = THING.moth.push))), action: "endTurn:press" }),
   push: () => ({ s: edit(fightOf("moths", []), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid, 2), (c.bars = THING.moth.push))), action: "endTurn:press" }),
-  // The Unboxing on the eyes at Hype 5.
+  // Worth the Hype on the eyes at Hype 5.
   hype: () => {
     const s = edit(handOf(fightOf("eyes", [...STARTER_DECK, "unboxing"]), ["unboxing"]), (_es, c) => void (c.hype = 5));
     return { s, action: `play:${inHand(s, "unboxing")[0]}:e${thingAt(s, 0)}` };
@@ -76,12 +76,12 @@ const MOVES: Readonly<Record<(typeof CAGE_COUNT_IDS)[number], () => { readonly s
     const s = edit(fightOf("moth", []), (es, c) => def("cornered").set(es, c as unknown as Json, 1, es.enc.enemies[0]!.uid));
     return { s, action: "endTurn:press" };
   },
-  // A3 r1 (B7): Lights Out on the eyes, Spooked twice: its Loud lands three times on it.
+  // A3 r1 (B7): Scream in the Dark on the eyes, Jumpy twice: its Loud lands three times on it.
   spooked: () => {
     const s = edit(handOf(fightOf("eyes", [...STARTER_DECK, "lights_out"]), ["lights_out"]), (es, c) => void c.spooked.push(es.enc.enemies[0]!.uid, es.enc.enemies[0]!.uid));
     return { s, action: `play:${inHand(s, "lights_out")[0]}` };
   },
-  // Air Horn after a big noise of 4.
+  // Echo after a Loud of 4.
   noise: () => {
     const s = edit(handOf(fightOf("eyes", [...STARTER_DECK, "air_horn"]), ["air_horn"]), (_es, c) => void (c.noise = 4));
     return { s, action: `play:${inHand(s, "air_horn")[0]}` };
@@ -170,7 +170,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     const e = es.enc.enemies[1]!;
     expect((e.statuses as unknown as StatusStacks)[CORNERED]).toBe(corneredStacks(viewOf(es, e), 2, { t: cageTuning(fixture), r: trophiesOf(es) }));
     expect(on(set("cornered", 0, 1), "cornered", 1)).toBe(0);
-    // The big noise is set as it stands, and read only while a card in his hand reads it (T5 r6).
+    // The turn's Loud is set as it stands, and read only while a card in his hand reads it (T5 r6).
     expect(count(set("noise", 4), "noise")).toBe(0);
     expect(cageIn(set("noise", 4)).noise).toBe(4);
     const loudDeck = edit(handOf(fightOf("moths", [...STARTER_DECK, "wall_of_sound"]), ["wall_of_sound"]), (es, c) => def("noise").set(es, c as unknown as Json, 4));
@@ -203,19 +203,19 @@ describe("the cage's counts: one for each count a fight shows", () => {
     expect(count(play(bars, inHand(bars, "rattle")[0]!).state, "bars")).toBeLessThan(10);
     const door = edit(bars, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid));
     expect(count(endTurn(door, "press").state, "bars")).toBe(0);
-    // Hype: Turn It Up raises it; The Big Reveal spends it.
+    // Hype: Trending raises it; The Big Reveal spends it.
     const hype = handOf(edit(fightOf("moths", [...STARTER_DECK, "turn_it_up", "big_reveal"]), (_es, c) => void (c.hype = 4)), ["turn_it_up", "big_reveal"]);
     expect(count(play(hype, inHand(hype, "turn_it_up")[0]!).state, "hype")).toBeGreaterThan(4);
     expect(count(play(hype, inHand(hype, "big_reveal")[0]!).state, "hype")).toBe(0);
     // Cornered: a burst at the turn's end raises it.
     const burst = edit(fightOf("moths", []), (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 2));
     expect(on(endTurn(burst, "press").state, "cornered", 0)).toBe(1);
-    // The big noise: a card of Loud 3 or more raises it while a card in his hand reads it; the next turn's start lowers it.
+    // The turn's Loud: a loud card raises it while a card in his hand reads it; the next turn's start lowers it.
     const noisy = handOf(fightOf("moths", [...STARTER_DECK, "air_horn", "lights_out"]), ["lights_out", "air_horn"]);
     const after = play(noisy, inHand(noisy, "lights_out")[0]!).state;
     expect(count(after, "noise")).toBeGreaterThan(0);
     expect(count(endTurn(after, "press").state, "noise")).toBe(0);
-    // In a deck with no card that reads it, the screen shows no big noise; nor with the reader in the draw pile (T5 r6).
+    // In a deck with no card that reads it, the screen shows none of it; nor with the reader in the draw pile (T5 r6).
     const quiet = handOf(fightOf("moths", [...STARTER_DECK, "lights_out"]), ["lights_out"]);
     expect(count(play(quiet, inHand(quiet, "lights_out")[0]!).state, "noise")).toBe(0);
     const drawn = handOf(fightOf("moths", [...STARTER_DECK, "air_horn", "lights_out"]), ["lights_out"]);
@@ -248,18 +248,18 @@ describe("the cage's counts: one for each count a fight shows", () => {
       step1(id, "turn", panicky, endTurn(panicky, "press").state, 0);
     }
     step1("push", "card", panicky, playOf(panicky, "duck"));
-    // A3 r1 (B7): Creepy Mask puts a Spooked on its thing.
+    // A3 r1 (B7): Creepy Mask puts a Jumpy on its thing.
     const masked = handOf(fightOf("moth", deck), ["creepy_mask"]);
     step1("spooked", "card", masked, playOf(masked, "creepy_mask", 0), 0);
     step1("push", "turn", panicky, endTurn(panicky, "press").state);
-    // A big card (T5 r9: Hello, Everybody! is Loud 2, under the big line): Lights Out's 5.
+    // A big card (T5 r9: Hello, Everybody! is Loud 2, under the big line): Scream in the Dark's 5.
     const inside = handOf(edit(fightOf("eyes", deck), (es, c) => putIn(es, c, es.enc.enemies[1]!.uid)), ["lights_out", "air_horn"]);
     for (const id of ["panic"] as const) step1(id, "card", inside, playOf(inside, "lights_out"), 1);
     step1("push", "card", inside, playOf(inside, "lights_out"));
     step1("noise", "card", inside, playOf(inside, "lights_out"));
     const loud = playOf(inside, "lights_out");
     step1("noise", "turn", loud, endTurn(loud, "press").state);
-    // A3 r1 fixer: Echo Chamber carries a share of the big noise into the next turn, as that turn starts.
+    // A3 r1 fixer: Echo Chamber carries a share of the turn's Loud into the next turn, as that turn starts.
     const echo = handOf(edit(fightOf("eyes", deck, { trophies: ["echo_chamber"] }), (es, c) => putIn(es, c, es.enc.enemies[1]!.uid)), ["lights_out", "air_horn"]);
     const echoed = playOf(echo, "lights_out");
     const next = endTurn(echoed, "press").state;

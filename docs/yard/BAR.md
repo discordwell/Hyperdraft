@@ -85,7 +85,7 @@ them in view, and what two have in common is taken from one of them. For whoever
 **0** Nothing, or another number lands.
 
 **aim** (5)  
-**3** Right, wrong and no target look different. Let go elsewhere, right click or Escape: the card glides home within 200 ms, unspent.  
+**3** Right, wrong and no target look different, and a wrong one says why, where the hand is. Let go elsewhere, right click or Escape: the card glides home within 200 ms, unspent.  
 **1** Every place looks alike; it jumps home.  
 **0** A stray click spends it.
 

@@ -6,15 +6,17 @@
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/acts.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { Action, EndingPanel, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
+import type { Action, CaseId, EndingPanel, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, cloneState, createLog, finishEndedEncounters, gameForRun, makeMap, mapFaults, relicText, travel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Log } from "../../../../packages/shell/src/game.ts";
 import { story } from "../../bible/story.ts";
+import { SHUT_IN, pieceCaseId } from "../../content/act1/index.ts";
+import { SHUT_IN as SHUT_IN_TWO } from "../../content/act2/index.ts";
 import { HARD, KINDS, LOOSE } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { CageState } from "../../mechanics/types.ts";
-import { BOSSES_LATER, RUTH_HELD, atAct, gameAt, gameOf, packRun, ruthHeld } from "../acts.ts";
+import { BOSSES_LATER, RUTH_HELD, atAct, endsOn, gameAt, gameOf, packRun, ruthHeld } from "../acts.ts";
 import { engine } from "../engine.tsx";
 import type { BeastEvent, BeastState } from "../shape.tsx";
 
@@ -164,7 +166,9 @@ describe("the plans", () => {
 // ---- a boss but the last ------------------------------------------------------------------------------------------------------
 
 describe("Act 1's boss beaten", () => {
-  const boss = atLast(packRun({ seed: 3, difficulty: "regular", variant: null }));
+  const first = packRun({ seed: 3, difficulty: "regular", variant: null });
+  endsOn(first.run, 1, game.content.acts[0].boss.fallback);
+  const boss = atLast(first);
 
   it("offers three of the pack's boss trophies, each taken by its own key, and a leave", () => {
     expect(encOf(boss).caseId).toBe(game.content.acts[0].boss.fallback);
@@ -178,6 +182,15 @@ describe("Act 1's boss beaten", () => {
     for (const id of relics) expect(relicText({ game: gameOf(state), combat: null }, gameOf(state).content.relics[id]!)).toMatch(/^[A-Z].*\.$/);
   });
 
+  it("closes the act with whom the run shut in in the cage", () => {
+    for (const [case_, picture] of [[game.content.acts[0].boss.fallback, "scene/a1-close"], ...Object.entries(SHUT_IN).map(([key, x]) => [pieceCaseId({ key }), x!.panel] as const)] as const) {
+      const s = packRun({ seed: 3, difficulty: "regular", variant: null });
+      endsOn(s.run, 1, case_);
+      const told = leaveRewards(won(atLast(s)).state).events.find((e) => e.e === "actEnded") as Extract<GameEvent, { e: "actEnded" }>;
+      expect(new Set(told.panels.map((p) => p.panel))).toEqual(new Set([picture]));
+    }
+  });
+
   it("is followed by a seam: Act 1's closing, then Act 2's card alone, and Act 2's plan", () => {
     const { state, events: told } = leaveRewards(won(boss).state);
     expect(saidIn(panelsOf(told, "actEnded"))).toEqual(linesOf("a1-close"));
@@ -187,6 +200,26 @@ describe("Act 1's boss beaten", () => {
     expect(state.run.act).toBe(2);
     expect(state.run.map!.act).toBe(2);
     expect(state.screen.screen).not.toBe("over");
+  });
+});
+
+// 2026-12-24: Act 2 ends on one of two bosses.
+describe("Act 2's boss beaten", () => {
+  const closes = (boss: CaseId) => {
+    const s = atAct(packRun({ seed: 3, difficulty: "regular", variant: null }), 2);
+    endsOn(s.run, 2, boss);
+    return panelsOf(leaveRewards(won(atLast(s)).state).events, "actEnded");
+  };
+  it("closes the act with whom the run shut in in the cage, and with no word of O-5 where that was another", () => {
+    const own = closes(BOSSES_LATER.cases.director);
+    expect(own.map((p) => p.panel)).toEqual(["scene/a2-close", "scene/a2-close-book"]);
+    expect(saidIn(own)).toEqual(linesOf("a2-close"));
+    for (const [key, x] of Object.entries(SHUT_IN_TWO)) {
+      const other = closes(pieceCaseId({ key }));
+      expect(new Set(other.map((p) => p.panel))).toEqual(new Set([`scene/${x!.close}`, `scene/${x!.second ?? x!.close}`]));
+      expect(saidIn(other)).toEqual(linesOf(x!.close));
+      expect(JSON.stringify(other)).not.toContain("O-5");
+    }
   });
 });
 
