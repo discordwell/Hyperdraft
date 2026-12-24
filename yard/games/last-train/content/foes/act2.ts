@@ -90,7 +90,7 @@ export const ACT2_FOES = {
   auditor: {
     name: "The Auditor", role: "elite", hp: 158, data: { at: "aboard" },
     first: move("Open the Books", "reach", [word("board:third"), hit(15)]),
-    cycle: [move("Carriage Charge", null, [word("bill", 3)], 1), move("Carry the One", "reach", [block(12), hit(15)], 2), move("Final Demand", null, [word("bill", 5)], 1)],
+    cycle: [move("Carriage Charge", null, [word("bill", 3)], 1), move("Carry the One", "reach", [block(8), hit(18)], 2), move("Final Demand", null, [word("bill", 5)], 1)],
   },
   // grown: 190; 17, 14, 12
   turntable: {

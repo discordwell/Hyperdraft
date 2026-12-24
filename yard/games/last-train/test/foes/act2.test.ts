@@ -36,7 +36,7 @@ describe("Act 2's foes", () => {
     drum: { at: "aboard", hard: ["40", "board:front", "again", "every foe +3, with no press, block 5", "hit 9"], regular: ["34", "board:front", "again", "every foe +3, with no press, block 5", "hit 8"] },
     cold_front: { at: "alongside", hard: ["112", "halve, freeze:newest, hit 12, +1", "hit 18, +2", "block 8, hit 12, +1"], regular: ["95", "halve, freeze:newest, hit 11, +1", "hit 16, +2", "block 8, hit 11, +1"] },
     model_two: { at: "alongside", hard: ["184", "block 10, hit 17, +2", "car:front+through 28, +1", "hit 20, +1"], regular: ["156", "block 10, hit 15, +2", "car:front+through 25, +1", "hit 18, +1"] },
-    auditor: { at: "aboard", hard: ["158", "board:third, hit 15", "again", "bill 3, +1", "block 12, hit 15, +2", "bill 5, +1"], regular: ["134", "board:third, hit 14", "again", "bill 3, +1", "block 12, hit 14, +2", "bill 5, +1"] },
+    auditor: { at: "aboard", hard: ["158", "board:third, hit 15", "again", "bill 3, +1", "block 8, hit 18, +2", "bill 5, +1"], regular: ["134", "board:third, hit 14", "again", "bill 3, +1", "block 8, hit 16, +2", "bill 5, +1"] },
     turntable: { at: "ahead", hard: ["180", "hit 21, +1", "turn, hit 18, +1", "drag 2, hit 15, block 10"], regular: ["153", "hit 19, +1", "turn, hit 16, +1", "drag 2, hit 14, block 10"] },
     company_town: { at: "alongside", hard: ["560", "town 13"], regular: ["490", "town 11"] },
     town_model: { at: "ahead", hard: ["40", "hit 11, +2", "car:rear 11, +2"], regular: ["35", "hit 9, +2", "car:rear 9, +2"] },
