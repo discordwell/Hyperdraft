@@ -6,7 +6,8 @@ import { coated, lumps, painted, room } from '../fodder/coats.ts';
 import { type Cut, type Hangs, type V3, along, clamp, dice, eases, frameOn, lay, mix, shaped, step, ticks } from './flesh.ts';
 import { FINGERS, fingerAt, hand } from './five.ts';
 import { type Eye, eyes, hill, hillAt, onHill } from './oil.ts';
-import { porter } from './porter.ts';
+import { hisHead } from './his-head.ts';
+import { collared, porter } from './porter.ts';
 
 // The Doorman Unlocked — “his second form becomes more shoggoth-like” and “Let it boil” (owner, 2026-12-21). Since 2026-12-24 as
 // his painting has him: a hill of black oil that runs down without an end, in the two halves of his torn coat; doors in it that
@@ -68,19 +69,19 @@ function coatAt(side: number, c: number, t: number, cape: boolean): V3 {
 /** How deep a crease of his `n`th sleeve is, so far down it and round it, 0 to 1. */
 function creases(down: number, a: number, n: number): number {
   let deep = 0;
-  for (let k = 0; k < 11; k++) { const at = k < 7 ? 13 + 13 * dice(k, n + 3) : 3 + 28 * dice(k, n + 3), round = (k % 2 ? 1 : -1) * (.6 + 1.2 * dice(k, n + 7)), c = cos(a - round); if (c > 0) deep = max(deep, exp(-(((down - at - 1.5 * sin(a - round) * (dice(k, n + 11) - .3)) / .62) ** 2)) * Math.sqrt(c) * (.5 + .5 * dice(k, n + 9))); }
+  for (let k = 0; k < 9; k++) { const at = k < 6 ? 13 + 13 * dice(k, n + 3) : 3 + 28 * dice(k, n + 3); if (abs(down - at) > 3) continue; const round = (k % 2 ? 1 : -1) * (.6 + 1.2 * dice(k, n + 7)), c = cos(a - round); if (c > 0) deep = max(deep, exp(-(((down - at - 1.5 * sin(a - round) * (dice(k, n + 11) - .3)) / .62) ** 2)) * Math.sqrt(c) * (.5 + .5 * dice(k, n + 9))); }
   return deep;
 }
 
-function cutAll(cut: Cut, b: { readonly head: number; readonly arms: readonly { readonly from: number; readonly hand: number; readonly fingers: readonly (readonly [number, number])[] }[]; readonly falls: number}): void {
+/** His head stands on his neck, a third as large again as he was painted with: it is what one knows him by. */
+const HEAD_AT: V3 = [0, 91.4, 2.4], HEAD_SIZE = 1.32, HEAD = new THREE.Matrix4().makeScale(HEAD_SIZE, HEAD_SIZE, HEAD_SIZE).setPosition(...HEAD_AT);
+function cutAll(cut: Cut, b: { readonly arms: readonly { readonly from: number; readonly hand: number; readonly fingers: readonly (readonly [number, number])[] }[]; readonly falls: number}): void {
   const plain = PLAIN;
   // What is left of his livery on his chest: black, with its gold buttons, till it runs into the oil.
   cut.sheet(12, 26, (u, v) => { const up = mix(89, 60, u), a = v * TAU, r = u < .12 ? mix(3.2, 4.6, u / .12) : mix(4.6, 14.2, ((u - .12) / .88) ** .8); return [sin(a) * r, up, cos(a) * r * .72 + 1.0]; }, [[0, 1]], { uv: [0, 0, 1, .6], coat: CLOTH, tint: () => [.022, .017, .024] });
   for (const [k, up] of [86.2, 82.4, 78.4].entries()) { const z = [5.4, 7.7, 9.9][k]!; cut.sheet(5, 12, (u, v) => { const a = v * TAU, r = u; return [cos(a) * r * 1.05, up + sin(a) * r * 1.05, z + .8 * Math.sqrt(max(0, 1 - r * r)) + .1]; }, [[0, 1]], { uv: plain, coat: METAL, tint: u => times(GOLD, 1.1 - .35 * u) }); }
   const from = cut.points;
-  porter(cut, [[b.head, 1]], [[0, 1]], plain);
-  // His head stands on his neck, a third as large again as he was painted with: it is what one knows him by.
-  const HEAD = new THREE.Matrix4().makeScale(1.32, 1.32, 1.32).setPosition(0, 91.4, 2.4);
+  collared(cut, plain);
   cut.moved(from, HEAD);
   // The two halves of his coat, each in two layers, on bones that let it swing.
   for (const side of [-1, 1]) for (const cape of [false, true]) {
@@ -102,7 +103,7 @@ function cutAll(cut: Cut, b: { readonly head: number; readonly arms: readonly { 
   for (const [n, arm] of ARMS.entries()) {
     const { from: first, hand: its, fingers } = b.arms[n]!;
     const LONG = 40, near = [[0, 3.5, 3.3], [4, 3.3, 3.1], [11, 2.75, 2.7], [18, 2.5, 2.45], [22, 2.45, 2.4], [30, 2.25, 2.2], [36, 2.15, 2.1], [40, 2.0, 2.0]] as const, here: number[] = [];
-    cut.sheet(72, 12, (u, v) => {
+    cut.sheet(58, 11, (u, v) => {
       const down = u * LONG, a = v * TAU; along(near, down, here);
       // The cloth lies in creases, most of them in the bend of the elbow, none of them all the way round.
       const rings = -.42 * creases(down, a, n) + .24 * (lumps(v * 4, down * .30 + n * 9, 4) - .5), end = u === 1 ? 0 : 1;
@@ -139,8 +140,8 @@ export const unlocked: Build = kit => {
   const { mood } = kit, whole = kit.joint(kit.body), tick = ticks();
   whole.matrixAutoUpdate = false;
   room(kit.joint(kit.body), [-54, 0, 0], [54, 106, 0]);
-  const stage = kit.joint(whole), oil = hill(kit, whole, DOORS.map(({ x, up, wide, high }) => ({ x, up, wide: wide + 3, high })));
-  const f = frameOn(kit, stage), root = f.bone(), head = f.bone([0, 91.4, 2.4]);
+  const stage = kit.joint(whole), oil = hill(kit, whole, DOORS.map(({ x, up, wide, high }) => ({ x, up, wide: wide + 3, high })), EYES);
+  const f = frameOn(kit, stage), root = f.bone(), head = f.bone(HEAD_AT);
   const arms = ARMS.map(arm => {
     const LONG = 40 / PIECES, pieces = Array.from({ length: PIECES }, (_, k) => f.bone([0, -k * LONG, 0])), its = f.bone([0, -40, 0]);
     const fingers = FINGERS.map((g, k) => { const { root: at, turn } = fingerAt(k, arm.side), a = f.bone([at[0] * GLOVE, at[1] * GLOVE, 0], its, [0, 0, turn]); return [a, f.bone([0, -g.long * .5 * GLOVE, 0], a)] as const; });
@@ -151,9 +152,14 @@ export const unlocked: Build = kit => {
   const homes = falls.map(b => b.position.clone());
   const number = (b: THREE.Bone): number => f.bones.indexOf(b), lit = gloss();
   lit.material.map = cloth();
-  f.wears(shaped('unlocked', cut => cutAll(cut, { head: number(head), falls: number(falls[0]!), arms: arms.map(a => ({ from: number(a.pieces[0]!), hand: number(a.its), fingers: a.fingers.map(([p, q]) => [number(p), number(q)] as const) })) })), lit.material);
+  f.wears(shaped('unlocked', cut => cutAll(cut, { falls: number(falls[0]!), arms: arms.map(a => ({ from: number(a.pieces[0]!), hand: number(a.its), fingers: a.fingers.map(([p, q]) => [number(p), number(q)] as const) })) })), lit.material);
   kit.move((_t, attack) => { lit.flinch.value = mood.pale; lit.charge.value = max(0, attack) * .3; });
+  const drawn = new THREE.Mesh(shaped('porter', cut => { porter(cut, PLAIN); cut.moved(0, new THREE.Matrix4().makeScale(HEAD_SIZE, HEAD_SIZE, HEAD_SIZE)); }), lit.material), his = hisHead(head, drawn);
+  head.add(drawn);
+  kit.move(() => { his.now(lit.material.color, mood.pale); });
   kit.face(head as unknown as Piece);
+  // His gloves land on whom he strikes, and his hill stays before him.
+  kit.reaches(-52);
 
   // His doors.
   const glow = (map: THREE.DataTexture): THREE.MeshBasicMaterial => { const m = map.clone(); m.wrapS = m.wrapT = THREE.RepeatWrapping; return new THREE.MeshBasicMaterial({ map: m, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }); };
@@ -199,7 +205,7 @@ export const unlocked: Build = kit => {
     clock = still ? 0 : clock + dt;
     const t = clock, blow = max(0, attack);
     since = still ? 9 : blow > .4 && struck < .3 ? 0 : since + dt;
-    struck = still ? step(.3, .8, blow) : eases(struck, step(.25, .7, blow), dt, 26, 7);
+    struck = still ? step(.3, .8, blow) : eases(struck, step(.25, .7, blow) * (1 - step(.75, 1.15, since)), dt, 26, 7);
     wound = still ? 0 : eases(wound, attack < -.05 || (blow > .02 && blow < .25) ? 1 : 0, dt, 16, 12);
     hurts = still ? 9 : hit > .5 && hurt < .3 ? 0 : hurts + dt;
     hurt = still ? hit : eases(hurt, hit, dt, 60, 11);

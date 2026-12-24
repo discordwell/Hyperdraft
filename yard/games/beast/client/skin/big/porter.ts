@@ -12,8 +12,9 @@ const times = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k];
 const DULL: V3 = [-.7, .05, -.5], FLESH: V3 = [-.1, .10, -.5], METAL: V3 = [.72, .14, 0];
 const near = (x: number, at: number, wide: number): number => exp(-(((x - at) / wide) ** 2));
 
-/** Puts his head on a skin, hung on `on`. `white` is a place of the skin's picture that has no pattern on it. */
-export function porter(cut: Cut, on: Hangs, collar: Hangs, white: readonly [number, number, number, number]): void {
+/** Cuts his head. `white` is a place of its picture that has no pattern on it. */
+export function porter(cut: Cut, white: readonly [number, number, number, number]): void {
+  const on: Hangs = [[0, 1]];
   // His face and skull: narrow, with a long jaw.
   const skull = [[-.05, .25, .3, 1.3], [.25, 1.15, 1.0, 1.35], [1, 1.85, 1.95, .95], [2, 2.35, 2.65, .5], [3.4, 2.75, 3.15, .15], [5, 3.0, 3.35, 0], [6.6, 3.1, 3.5, -.1], [8, 2.95, 3.4, -.25], [9.2, 2.2, 2.6, -.4], [10, .3, .4, -.5]] as const, here: number[] = [];
   cut.sheet(44, 40, (u, v) => {
@@ -56,6 +57,8 @@ export function porter(cut: Cut, on: Hangs, collar: Hangs, white: readonly [numb
   cut.sheet(4, 30, (u, v) => { const [up, r] = wall[4 - Math.round(u * 4)]!; return cap(up, r)(v); }, on, { uv: [0, 0, 1.2, .3], coat: DULL, tint: u => times(CLOTH, u === 0 ? 1.1 : 1) });
   for (const [low, high] of [[-.04, .62], [2.62, 3.12]] as const) cut.sheet(4, 30, (u, v) => cap(mix(high, low, u), 3.26 + .16 * sin(PI * u) + .08)(v), on, { uv: white, coat: METAL, tint: u => times(GOLD, .75 + .4 * sin(PI * u)) });
   for (const r of [.62, .28]) cut.cord(Array.from({ length: 13 }, (_, k) => { const a = k / 12 * TAU; return [.52 + sin(a) * r, 10.0 + cos(a) * r, 3.12 + .06, r === .62 ? .17 : .06] as const; }), 24, 6, on, { uv: white, coat: METAL, tint: () => GOLD });
-  // His collar: stiff, high, gold along its edge, open in front by a finger.
-  cut.sheet(8, 26, (u, v) => { const a = .16 + v * (TAU - .32), up = mix(.55, -3.3, u) - .55 * (1 + cos(a)) / 2, r = mix(2.35, 2.75, u) + .25 * step(.3, 0, u); return [sin(a) * r, up, cos(a) * r - .15]; }, collar, { uv: white, coat: DULL, both: true, tint: u => times(u < .18 || u > .9 ? GOLD : CLOTH, u < .18 || u > .9 ? .8 : 1.2) }, false);
+}
+/** His collar, which stays on his shoulders: stiff, high, gold along its edge, open in front by a finger. */
+export function collared(cut: Cut, white: readonly [number, number, number, number]): void {
+  cut.sheet(8, 26, (u, v) => { const a = .16 + v * (TAU - .32), up = mix(.55, -3.3, u) - .55 * (1 + cos(a)) / 2, r = mix(2.35, 2.75, u) + .25 * step(.3, 0, u); return [sin(a) * r, up, cos(a) * r - .15]; }, [[0, 1]], { uv: white, coat: DULL, both: true, tint: u => times(u < .18 || u > .9 ? GOLD : CLOTH, u < .18 || u > .9 ? .8 : 1.2) }, false);
 }

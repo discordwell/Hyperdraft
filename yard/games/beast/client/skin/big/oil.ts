@@ -38,10 +38,10 @@ let flows: { readonly high: THREE.DataTexture; readonly bent: THREE.DataTexture 
 /** The oil's two pictures: how high it stands, and which way it looks at each place. */
 function flow() {
   if (flows !== null) return flows;
-  const n = 256, rise = new Float32Array(n * n), high = new Uint8Array(n * n * 4), bent = new Uint8Array(n * n * 4);
+  const n = 192, rise = new Float32Array(n * n), high = new Uint8Array(n * n * 4), bent = new Uint8Array(n * n * 4);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) rise[y * n + x] = strands(x / n, y / n);
   for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i += 4) {
-    const h = rise[y * n + x]!, a = (rise[y * n + (x + 1) % n]! - rise[y * n + (x + n - 1) % n]!) * 7, b = (rise[((y + 1) % n) * n + x]! - rise[((y + n - 1) % n) * n + x]!) * 7, l = 1 / sqrt(a * a + b * b + 1);
+    const h = rise[y * n + x]!, a = (rise[y * n + (x + 1) % n]! - rise[y * n + (x + n - 1) % n]!) * 5.3, b = (rise[((y + 1) % n) * n + x]! - rise[((y + n - 1) % n) * n + x]!) * 5.3, l = 1 / sqrt(a * a + b * b + 1);
     high[i] = high[i + 1] = high[i + 2] = 255 * h; high[i + 3] = 255;
     bent[i] = 127.5 - 127.5 * a * l; bent[i + 1] = 127.5 - 127.5 * b * l; bent[i + 2] = 127.5 + 127.5 * l; bent[i + 3] = 255;
   }
@@ -77,7 +77,7 @@ function oily(kit: Kit, name: string, ropes: boolean): THREE.MeshStandardMateria
 export type Bay = { readonly x: number; readonly up: number; readonly wide: number; readonly high: number };
 
 /** The hill itself: every frame `runs` says how far its oil has run down, `swells` how high its strands stand. */
-export function hill(kit: Kit, on: THREE.Object3D, bays: readonly Bay[]): { readonly mesh: THREE.Mesh; readonly runs: (far: number, swells: number) => void } {
+export function hill(kit: Kit, on: THREE.Object3D, bays: readonly Bay[], sees: readonly Eye[]): { readonly mesh: THREE.Mesh; readonly runs: (far: number, swells: number) => void } {
   const cut = new Cut();
   cut.sheet(60, 88, (u, v) => onHill(v * TAU, 87 * (1 - u) ** 1.12), [[0, 1]], { tint: () => [.0085, .0085, .0125], coat: [0, .02, -1], uv: [0, 0, 3, 1.4] });
   const g = cut.geometry(), calm = new Float32Array(cut.points * 2);
@@ -88,6 +88,8 @@ export function hill(kit: Kit, on: THREE.Object3D, bays: readonly Bay[]): { read
       const across = abs(x - b.x) / (b.wide / 2), t = (y - b.up) / b.high, beside = step(1.45, 1.05, across), inside = beside * step(-.02, .08, t) * step(1.16, 1.02, t), sill = step(1.7, .9, across) * exp(-(((t + .06) / .07) ** 2));
       stir = min(stir, 1 - .9 * inside); out += -3.4 * inside + 2.6 * sill;
     }
+    // Round an eye no strand runs over it.
+    if (z > 0) for (const [ex, eup, w] of sees) { const near = step(1.75, .95, sqrt(((x - ex) / w) ** 2 + ((y - eup) / (w * .75)) ** 2)); stir = min(stir, 1 - .85 * near); out -= .5 * near * (1 - step(.4, 0, stir)); }
     calm.set([stir, out], i * 2);
   }
   g.setAttribute('calm', new THREE.BufferAttribute(calm, 2));
@@ -126,13 +128,13 @@ const almond = (a: number): readonly [number, number] => [cos(a), sin(a) * OPEN 
  */
 export function eyes(kit: Kit, on: THREE.Object3D, where: readonly Eye[]): { readonly at: (n: number, open: number, across: number, up: number, out: number) => void; readonly done: () => void } {
   const ball = new Cut(), lids = new Cut(), many = where.length;
-  ball.sheet(5, 18, (u, v) => { const a = v * TAU, r = u; return [cos(a) * r, sin(a) * r, .55 * (1 - r * r)]; }, [[0, 1]], { coat: [0, .62, -1] });
+  ball.sheet(5, 18, (u, v) => { const a = v * TAU, r = u; return [cos(a) * r, sin(a) * r * .64, .55 * (1 - r * r)]; }, [[0, 1]], { coat: [0, .62, -1] });
   const uv = ball.uvs; for (let i = 0; i < ball.points; i++) { uv[i * 2] = .5 + .5 * ball.at[i * 3]!; uv[i * 2 + 1] = .5 + .5 * ball.at[i * 3 + 1]!; }
   // The lids: from the edge of the opening up over a rim of oil and down into it again.
   lids.sheet(6, 22, (u, v) => { const [x, y] = almond(v * TAU), out = 1 + .55 * u, thick = .30 + .13 * sin(PI * min(1, u * 1.4)) - .80 * u ** 1.6; return [x * out, y * (1 + .95 * u), thick]; }, [[0, 1]], { tint: () => [.010, .010, .015], coat: [0, .02, -1] });
   const mesh = (cut: Cut, material: THREE.Material): THREE.InstancedMesh => { const g = cut.geometry(); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); const m = new THREE.InstancedMesh(g, material, many); m.frustumCulled = false; on.add(m); return m; };
   const balls = mesh(ball, coated(kit, 'wet', { map: eyeball() })), rims = mesh(lids, oily(kit, 'oil lids', false));
-  const stands = where.map(([x, up, wide]) => { const { at, turn } = hillAt(x, up, 1.1), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.22, turn * .72, x * .006, 'YXZ')); return { at: new THREE.Vector3(...at), q, wide, out: new THREE.Vector3(0, 0, 1).applyQuaternion(q) }; });
+  const stands = where.map(([x, up, wide]) => { const { at, turn } = hillAt(x, up, 1.25), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.22, turn * .72, x * .006, 'YXZ')); return { at: new THREE.Vector3(...at), q, wide, out: new THREE.Vector3(0, 0, 1).applyQuaternion(q) }; });
   const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), e = new THREE.Euler();
   return {
     at(n, open, across, up, out) {
