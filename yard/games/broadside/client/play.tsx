@@ -36,7 +36,7 @@ body[data-page-kind="ending"] [data-region="page-rules"]{display:none}
 ${plate(`:is(${OVER}) button:not(.wiki-row)`)}
 /* Pointed at, its edge catches light, from above. (The list of 23 December, 8: "Within 80 ms the edge catches light, with a soft tick.") */
 @media (hover:hover){:is(.sa-title,${OVER}) button:hover:not(:disabled){outline:none;--lit:#fff;--plate:#33405a}:is(.sa-title .sa-first,${OVER.split(",").map((o) => `${o} [data-selected="true"]`).join(",")}):hover:not(:disabled){--plate:#fff}}
-:is(${OVER}) button:active:not(:disabled),.sa-title button:active{translate:0 1px;filter:brightness(1.25)}
+:is(${OVER}) button:active:not(:disabled){translate:0 1px;filter:brightness(1.25)}
 :is(${OVER}) button[data-selected="true"]{--plate:var(--game-first);--lit:#fff;--seam:var(--game-pale);color:var(--game-dark);outline:none}
 :is(${OVER}) :is(h2,button:not(.wiki-row,.sa-menu *)){text-transform:lowercase}
 :is(${OVER}) :is(h2,button:not(.wiki-row,.sa-menu *))::first-letter{text-transform:uppercase}
