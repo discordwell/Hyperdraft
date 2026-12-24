@@ -16,6 +16,7 @@ import { observe, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { edit, putIn, read, toHand } from "../../test/helpers/cage-fixture.ts";
 import { game as pack } from "../../content/index.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import client from "../index.tsx";
@@ -210,4 +211,16 @@ describe("a dare this turn's end would lose", () => {
     const duck = Number(Object.entries(s.run.deck).find(([, c]) => c.card === kindId("duck"))![0]);
     expect(drawn(page(s, w, h, duck))).toBe(false);
   });
+});
+
+// Regression (played by mouse, 2026-12-24): Monster in the Vents held up drew the cage too weak for whoever it would run in,
+// and the end under it still said what it cost without them.
+it("a card that scares things as the turn ends has the end say in the air what it says once it lies there", () => {
+  const f = foeFight([{ key: "moth", fright: 5 }, "moth"], ["monster_vents", "duck"]), key = `play:${f.hand[0]}`;
+  const r = step(pack, f.s, observe(pack, f.s).legal.find((l) => l.key === key)!.action, { events: false });
+  if (!r.ok) throw new Error("refused");
+  const said = (ends: readonly EndOffer[]) => ends.map((o) => [o.payload, o.does, o.costs]);
+  const air = turnOf(pack, f.s)!.previews[key]!.ends!;
+  expect(said(air)).toEqual(said(turnOf(pack, r.state)!.ends));
+  expect(said(air)).not.toEqual(said(turnOf(pack, f.s)!.ends));
 });

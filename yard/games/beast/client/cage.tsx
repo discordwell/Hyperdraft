@@ -1236,6 +1236,18 @@ function HypeUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | und
   return props.then === undefined || pays + gets === 0 ? count : <span style={IN_THE_AIR}>{count}</span>;
 }
 
+/** An end's health and its Hype, on one line: there is room for two lines under an end, and the door has the other. */
+function PaysUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined }) {
+  const { pays, gets } = (props.then ?? props.o).hype;
+  if (pays + gets === 0) return <CostUnder {...props} />;
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, flex: "none" }}>
+      <CostUnder {...props} />
+      <HypeUnder {...props} />
+    </span>
+  );
+}
+
 /** What an end does to the Doorman by his own door, beside the hits that Block stops: the Fright, or the door shut on him; and the key where he comes back (2026-12-22). */
 function DoorsUnder(props: { readonly o: EndOffer }) {
   const d = props.o.doors;
@@ -1550,8 +1562,7 @@ function EndTurnDisc(props: { readonly o: EndOffer; readonly then: EndOffer | un
       <EndUnder o={o} waits={waits}>
         <DoorUnder o={o} then={props.then} held={props.held} />
         <DoorsUnder o={o} />
-        <CostUnder o={o} then={props.then} />
-        <HypeUnder o={o} then={props.then} />
+        <PaysUnder o={o} then={props.then} />
         {o.sinks !== undefined && <SinksUnder name={o.sinks.name} w={props.w} />}
       </EndUnder>
     </div>
@@ -1573,8 +1584,7 @@ function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undef
       </ActionButton>
       <EndUnder o={o} waits={waits}>
         <Claimed claims={endClaims(o)}>
-          <CostUnder o={o} then={props.then} />
-          <HypeUnder o={o} then={props.then} />
+          <PaysUnder o={o} then={props.then} />
         </Claimed>
       </EndUnder>
     </div>

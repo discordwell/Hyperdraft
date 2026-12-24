@@ -188,8 +188,8 @@ describe("Force It Shut", () => {
   const keys = ["monitor", "eyes", "moth"].sort((a, b) => push(b) - push(a));
   it("says who goes in and what becomes of the rest", () => {
     expect(words("final_round")).toEqual([
-      "Shut the door on as many as the bars hold, hardest pushers first. The rest get out, halfway to breaking. Loud 1.",
-      "Shut the door on as many as the bars hold, hardest pushers first. The rest get out, 3 short of breaking. Loud 1.",
+      "Shut in as many as the bars hold, hardest pushers first. The rest get out. Loud 1.",
+      "Shut in as many as the bars hold, hardest pushers first. The rest get out, 3 short of breaking. Loud 1.",
     ]);
   });
   it("takes the hardest pusher first, and then each that still fits", () => {

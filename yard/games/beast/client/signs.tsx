@@ -575,18 +575,21 @@ export function GetsOut(props: { readonly things: readonly Signed[]; readonly pr
   );
 }
 
-/** Over each in the cage that a card held lets out of it, that it does (Force It Shut, Not You); of two that change places the way between them says so. */
+/** Over those in the cage that a card held lets out of it, that they get out (Force It Shut, Not You); of two that change places the way between them says so. */
 export function LetsOut(props: { readonly things: readonly Signed[]; readonly preview: PlayPreview | null; readonly stage: Rect; readonly u: number }) {
   const { things, preview: pv, stage, u } = props;
-  return things.flatMap((t) => {
+  const out = things.flatMap((t) => {
     const then = pv?.things[String(t.x.uid)];
-    if (!t.x.inCage || then === undefined || then.inCage || pv?.swaps?.out === t.x.uid) return [];
-    return [
-      <Said key={t.x.uid} tip={{ title: "It gets out", line: `${t.x.name} gets out, ${Math.max(0, t.x.nerve - then.fright)} short of breaking.` }} attrs={{ "data-let-out": String(t.x.uid), "data-preview": "" }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
-        <Tag faint u={u}>GETS OUT</Tag>
-      </Said>,
-    ];
+    return !t.x.inCage || then === undefined || then.inCage || pv?.swaps?.out === t.x.uid ? [] : [{ t, at: tagAt(t, stage, u), said: `${t.x.name} gets out, ${Math.max(0, t.x.nerve - then.fright)} short of breaking.` }];
   });
+  if (out.length === 0) return null;
+  // One tag, in the middle over them all: they stand closer together than it is wide, and who stays has the ring.
+  const at = { ...out[0]!.at, x: out.reduce((n, o) => n + o.at.x, 0) / out.length };
+  return (
+    <Said tip={{ title: out.length === 1 ? "It gets out" : `${out.length} get out`, line: out.map((o) => o.said).join(" ") }} attrs={{ "data-let-out": out.map((o) => o.t.x.uid).join(" "), "data-preview": "" }} at={at} style={{ display: "flex", justifyContent: "center" }}>
+      <Tag faint u={u}>{out.length === 1 ? "GETS OUT" : `${out.length} GET OUT`}</Tag>
+    </Said>
+  );
 }
 
 /** The Site Security at the cage's door, and over each thing that walks straight out of it with the card held, that it does. */

@@ -430,7 +430,7 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     case "barsUp":
       return `this fight, cards put up ${liftWords(k)}`;
     case "shutFit":
-      return `shut the door on as many as the bars hold, hardest pushers first. The rest get out, ${k > 0 ? `${num} short of` : "halfway to"} breaking`;
+      return `shut in as many as the bars hold, hardest pushers first. The rest get out${k > 0 ? `, ${num} short of breaking` : ""}`;
     default:
       return ev;
   }

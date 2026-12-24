@@ -199,20 +199,21 @@ function faceIn(game: Game, state: GameState, card: number): CardFace | null {
   return def === undefined || def.type === "junk" ? null : held!.tier > 0 ? def.upgraded : def.base;
 }
 
-/** The words that have an end of the turn pay or give Hype (mechanics/cage/ops/show.ts). */
-const ENDS_HYPE: ReadonlySet<string> = new Set(["hypeByHits", "hypeHolds"]);
+/** The words that have an end of the turn pay or give Hype (mechanics/cage/ops/show.ts), and the one that scares things as it ends (ops/dread.ts `strikesAlone`). */
+const ENDS_HYPE: ReadonlySet<string> = new Set(["hypeByHits", "hypeHolds"]), ENDS_SCARE = "alone";
 
 /**
  * The ends as a card would leave them, once it lies there (`PlayPreview.ends`): those that lose the dare it takes, whose
  * cost stood under END TURN only when the card was down and could not be taken back (a first-time player lost 7 health so,
- * 2026-12-24); those that pay or give Hype by it; and every end of one that changes what the door does.
+ * 2026-12-24); those that pay or give Hype by it; and every end of one that changes what the door does, or who runs in as the turn ends.
  */
 function endsAfter(game: Game, state: GameState, card: number, r: { readonly state: GameState; readonly events: readonly (GameEvent | EventBlock)[] }): Pick<PlayPreview, "ends"> {
-  const face = faceIn(game, state, card), turnsDoor = face !== null && lightsOf(face).door !== null;
-  if (!turnsDoor && face?.effect.some((op) => op.op === "mech" && (op.id === DARE || ENDS_HYPE.has(op.ev))) !== true) return {};
+  const face = faceIn(game, state, card), said = face?.effect.flatMap((op) => (op.op === "mech" ? [op.id === DARE ? DARE : op.ev] : [])) ?? [];
+  const everyEnd = (face !== null && lightsOf(face).door !== null) || said.includes(ENDS_SCARE);
+  if (!everyEnd && !said.some((ev) => ev === DARE || ENDS_HYPE.has(ev))) return {};
   const after = chosen(game, r).state, o = observe(game, after);
   const cage = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as unknown as CageView | undefined) : undefined;
-  const ends = cage === undefined ? [] : endsOf(game, after, o, cage).filter((e) => turnsDoor || e.dare.lost.length > 0 || e.hype.pays + e.hype.gets > 0);
+  const ends = cage === undefined ? [] : endsOf(game, after, o, cage).filter((e) => everyEnd || e.dare.lost.length > 0 || e.hype.pays + e.hype.gets > 0);
   return ends.length === 0 ? {} : { ends };
 }
 
