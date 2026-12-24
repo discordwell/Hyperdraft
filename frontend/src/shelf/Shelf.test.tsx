@@ -56,15 +56,17 @@ describe('the shelf', () => {
 
   // owner 2026-12-24: the really good and most polished "at the top and then a bit of a long tail"; the newest "smaller
   // near the end". Which game stands where is order.ts's to say; that every game the site lists is there, is not.
-  it('has the best large and in their order, whatever the site lists first, and the rest small after them, a new one last', async () => {
+  it('has the best large, whatever the site lists first, and the rest small after them, a new one last', async () => {
     const listed = ['nobody-knows-it', 'broadside', 'four-dollars', 'pelagic', 'beast', 'last-train'];
     served[SHELF_URL] = { games: listed.map((id) => ({ ...NOIR, id, title: id })) };
     open();
     await screen.findByTestId('shelf-last-train');
     const stand = screen.getAllByRole('article').map((a) => a.dataset.testid!.slice('shelf-'.length)).slice(0, listed.length);
-    expect(stand).toEqual(['last-train', 'beast', 'four-dollars', 'pelagic', 'broadside', 'nobody-knows-it']);
     const small = (id: string) => screen.getByTestId(`shelf-${id}`).closest('.shelf-small') !== null;
+    expect([...stand].sort()).toEqual([...listed].sort());
     expect(stand.map(small)).toEqual([false, false, false, true, true, true]);
+    expect(stand.filter((id) => !small(id)).sort()).toEqual(['beast', 'four-dollars', 'last-train']);
+    expect(stand.at(-1)).toBe('nobody-knows-it');
   });
 
   it('stands with every card game that has a board when nothing on the server answers', async () => {
