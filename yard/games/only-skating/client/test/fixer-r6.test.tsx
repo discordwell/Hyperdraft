@@ -113,7 +113,7 @@ describe("who stands at the first parts (looker-rules 4)", () => {
     for (const p of people) expect(p).toMatch(/pointer-events:auto/);
     const px = (tag: string, of: string): number => Number(new RegExp(`[;"]${of}:(-?[\\d.]+)px`).exec(tag)?.[1]);
     const out = tagsWith(html, "data-region").find((t) => t.includes('data-region="tail"'))!;
-    const { w, h } = desk(1440, 900).size, over = h - px(out, "bottom") - px(out, "height"), before = w - px(out, "right") - px(out, "min-width");
+    const { w, h } = desk(1440, 900).size, over = h - px(out, "bottom") - px(out, "height"), before = w - px(out, "right") - px(out, "width");
     for (const p of people) expect(px(p, "top") + px(p, "height") <= over || px(p, "left") + px(p, "width") <= before, p).toBe(true);
   });
 });

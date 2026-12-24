@@ -1,5 +1,5 @@
-// The card under the pointer while it is dragged (drag.ts), drawn over the page at the pointer at the size of the card
-// it lifted, and the card that springs back when nothing took it. The game's view hands its faces in (`faceOf`), since
+// The card that is held while it is dragged (drag.ts `heldAt`), drawn over the page at the size of the card it lifted, and
+// the card that springs back when nothing took it. The game's view hands its faces in (`faceOf`), since
 // only its model knows them. (The X5 check, 2026-12-08: one size for every ghost drew a bench card two slots wide at a
 // hand card's size.)
 
@@ -10,7 +10,7 @@ import type { CardFace, Rect } from "../game.ts";
 import { levelOf } from "../stage/level.ts";
 import { Card } from "./card/Card.tsx";
 import type { DragBack, DragState, DragStore, HeldSize } from "./drag.ts";
-import { drags, drawnAt } from "./drag.ts";
+import { HELD_TOP, drags, drawnAt } from "./drag.ts";
 
 /**
  * Where the dragged card's top stands: at the pointer as it was lifted, and never over the page's top, where its name is.
@@ -20,9 +20,9 @@ import { drags, drawnAt } from "./drag.ts";
  * `foot`: what no corner of it comes down to, wherever the pointer is (as asked, 2026-12-23: a card held over the lower half
  * of a thing lay on the numbers it was about to change).
  */
-export const ghostTop = (s: Pick<DragState, "y" | "grab" | "w" | "h">, foot: number | null = null): number => Math.max(GHOST_TOP, Math.min(s.y - s.grab.y, foot === null ? Infinity : foot - s.h - (s.w / 2) * Math.sin((TILT * Math.PI) / 180) - CLEAR));
-/** How it hangs, in degrees; the room over it for the corner that lifts, and how far its lowest corner stands off a foot. */
-const TILT = 3, GHOST_TOP = 6, CLEAR = 4;
+export const ghostTop = (s: Pick<DragState, "y" | "grab" | "w" | "h">, foot: number | null = null): number => Math.max(HELD_TOP, Math.min(s.y - s.grab.y, foot === null ? Infinity : foot - s.h - (s.w / 2) * Math.sin((TILT * Math.PI) / 180) - CLEAR));
+/** How it hangs, in degrees, and how far its lowest corner stands off a foot. */
+const TILT = 3, CLEAR = 4;
 /** The spring from where it hung to where it hangs once what it keeps clear of is another. */
 const SPRING = { duration: 160, easing: "cubic-bezier(.2, .9, .3, 1.15)" } as const;
 
@@ -30,13 +30,13 @@ const SPRING = { duration: 160, easing: "cubic-bezier(.2, .9, .3, 1.15)" } as co
 const OWN_LAYER = { willChange: "transform" } as const;
 
 /** The way home of a card nothing took, from the middle of where it was let go to the middle of its place, at its place's size (theme/css.ts `yard-home`). */
-const homeward = (from: DragBack, to: Rect): CSSProperties =>
-  ({ "--home-x": `${to.x + to.w / 2 - from.x - from.w / 2}px`, "--home-y": `${to.y + to.h / 2 - from.y - from.h / 2}px`, "--home-size": to.w / from.w, "--home-begins": from.begins }) as CSSProperties;
+export const homeward = (from: Omit<DragBack, "id">, to: Rect): CSSProperties =>
+  ({ animation: `yard-home ${from.ms}ms cubic-bezier(.3, .1, .2, 1) both`, "--home-x": `${to.x + to.w / 2 - from.x - from.w / 2}px`, "--home-y": `${to.y + to.h / 2 - from.y - from.h / 2}px`, "--home-size": to.w / from.w, "--home-begins": from.begins }) as CSSProperties;
 
 /**
  * `sizeAt`: the size a held card takes over a place that is not its own size (a board's slot smaller than a hand card),
- * so it covers no more than its place; null where it keeps the size it was lifted at; with `above`, it hangs whole that
- * far over the pointer, clear of the numbers of what it is on. `draw`: the face as it stood in its place, where that is
+ * so it covers no more than its place, about its middle, which says what it is on; null where it keeps the size it was
+ * lifted at; with `above`, it hangs whole that far over its middle, clear of the numbers of what it is on. `draw`: the face as it stood in its place, where that is
  * not the shell's whole card. `brief`: the card in the hand is drawn with no words (Card `brief`), where it is lifted that
  * small. `clear`: over which drops it is seen through, so it never hides what it is about to land on; a number says how
  * much of it is left (0 where the page already draws what it is about to become). `foot`: how low its foot may come where
@@ -76,7 +76,7 @@ export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | 
         </div>
       )}
       {back !== null && back.home !== null && backFace !== null && (
-        <div key={back.id} data-drag-back={back.uid} aria-hidden="true" style={{ position: "absolute", left: back.x, top: back.y, zIndex: "var(--z-flight)", pointerEvents: "none", animation: `yard-home ${back.ms}ms cubic-bezier(.3, .1, .2, 1) both`, ...homeward(back, back.home) }}>
+        <div key={back.id} data-drag-back={back.uid} aria-hidden="true" style={{ position: "absolute", left: back.x, top: back.y, zIndex: "var(--z-flight)", pointerEvents: "none", ...homeward(back, back.home) }}>
           {draw(backFace, back.w, back.h)}
         </div>
       )}

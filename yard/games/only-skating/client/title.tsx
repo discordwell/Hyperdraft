@@ -23,6 +23,7 @@ import { PLAN_TIP, RULES_TIP, SETTINGS_TIP, storyTip } from "../../../packages/s
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { PaperOf } from "./cost.tsx";
 import type { Asked } from "./gives-up.ts";
 import { READS_MS, comesTo, givesUpWords, lapsed } from "./gives-up.ts";
 
@@ -113,6 +114,9 @@ function Begins(props: { readonly way: Difficulty; readonly lit: boolean; readon
   );
 }
 
+/** What pointing at the tutorial says where no run is saved: the shell's own line goes on to say that one waits. */
+const TUTORIAL_ALONE = { ...TUTORIAL_TIP, line: "How the game is played, by playing it." } as const;
+
 /**
  * The ways to begin, always in this order, one of them lit. The owner, 2026-12-24, for every game's title:
  * "general rule instead of the hard/easy start where you have to click new game and then difficulty every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on"
@@ -139,7 +143,7 @@ function Ways(props: { readonly ride: RidesOut }) {
       )}
       <Begins way="regular" lit={lit === "regular"} {...both} onBegin={begin("regular")} />
       <Begins way="hard" lit={lit === "hard"} {...both} onBegin={begin("hard")} />
-      <TipButton words={TUTORIAL_TIP} {...way("tutorial")} onClick={() => store.openTutorial()}>
+      <TipButton words={going === null ? TUTORIAL_ALONE : TUTORIAL_TIP} {...way("tutorial")} onClick={() => store.openTutorial()}>
         TUTORIAL
       </TipButton>
     </div>
@@ -199,6 +203,7 @@ export function TitleWords(props: { readonly ride: RidesOut }) {
           <LastRuns />
         </div>
       )}
+      <PaperOf />
     </div>
   );
 }
