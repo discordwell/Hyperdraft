@@ -16,7 +16,7 @@ vi.mock("../skin/still.ts", () => ({
 beforeEach(() => {
   vi.resetModules();
   for (const list of Object.values(page)) list.length = 0;
-  vi.stubGlobal("document", { createElement: () => ({ getContext: () => ({}), toDataURL: () => "data:picture" }) });
+  vi.stubGlobal("document", { createElement: () => ({ getContext: () => ({}), toDataURL: () => "data:picture" }), images: [], querySelector: () => null, documentElement: { hasAttribute: () => false } });
   vi.stubGlobal("requestIdleCallback", (work: () => void, o?: IdleRequestOptions) => (page.waits.push(o?.timeout ?? null), page.calls.push(work)));
   vi.stubGlobal("cancelIdleCallback", (id: number) => (page.calls[id - 1] = () => {}));
   vi.stubGlobal("Image", class { src = ""; decode = async () => {}; });
@@ -87,6 +87,22 @@ describe("a page with no worker to be had", () => {
     expect(page.drawn).toEqual(["whole"]);
     expect(stillComes("torn")).toBe(false);
   });
+});
+
+// Regression (a line of 130 KB a second, 2026-12-24): a phone's first page opened with three of its six cards in their signs.
+it("has the page before wait for the pictures that the one that comes shows, and for no other", async () => {
+  const { askStill } = await stills(), { toCome } = await import("../../../../packages/shell/src/art/coming.ts");
+  askStill(name("deck"), "later");
+  askStill(name("offer"), "next");
+  expect(toCome()).toEqual([]);
+  for (const card of ["shown", "offer", "torn"]) askStill(name(card), "now");
+  expect(toCome()).toHaveLength(3);
+  expect(idle).toThrow("no such act");
+  idle();
+  await vi.waitFor(() => expect(toCome()).toEqual([]));
+  // It wears the last one made of it until it has its own size.
+  askStill("card/shown/20x9");
+  expect(toCome()).toEqual([]);
 });
 
 describe("a worker that draws beside the page", () => {
