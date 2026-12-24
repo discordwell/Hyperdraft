@@ -120,13 +120,13 @@ const SCALES_SAID = {
   "cards used up this fight": /\bfor each card used up\b|\beach card used up\b/i,
   // 2026-12-22, the cards round's 2a (ops/turn.ts).
   "turns before this one": "for each turn before this one",
-  "cards played this turn": "played this turn",
+  "cards played this turn": /(?<!a card you )played this turn/i,
   "cards left in your hand": "each card kept",
   "quiet cards this turn": /\b(?:for each quiet card|for every \d+ quiet cards) played before it this turn\b/i,
   // 2026-12-22, the cards round: Hype Man, Free Samples and Hello, Everybody!; Bodyguards; Encore's better face; Part 2e's.
   "loose things": /\bfor each loose thing\b|\beach loose thing gives\b|\bevery loose thing gives\b/i,
   "Hype you gain": "when you gain Hype",
-  "the loudest card this turn": "your loudest card this turn",
+  "the loudest card this turn": "the highest Loud printed on a card you played this turn",
   "things that count as 2": "for each such thing",
   "cells shut this fight": /\bfor each cell this fight\b|\bfor each card this draws\b/i,
   "things shut in this run": "things shut in this run",

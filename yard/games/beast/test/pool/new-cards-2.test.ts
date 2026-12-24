@@ -44,7 +44,7 @@ describe("Hold It In", () => {
   it("says what it does, and what it has saved", () => {
     expect(TIERS.map((t) => cageCardText(game, game.content.cards[kindId("hold_it_in")]!, t))).toEqual([
       "While held, other cards are quiet and it saves up their Loud. Stays until played. Loud 0 so far.",
-      "While held, other cards are quiet and it saves up their Loud, +2 for each. Stays until played. Loud 0 so far.",
+      "While held, other cards are quiet and it saves up their Loud. The cage doesn't hear it. Stays until played. Loud 0 so far.",
     ]);
     const f = playIn(holding(["surprise", "hello"]), 1, 0);
     expect([says(f, 0), says(f, 2)]).toEqual([
@@ -53,22 +53,23 @@ describe("Hold It In", () => {
     ]);
   });
 
-  it.each(TIERS)("keeps every other card quiet and lands all their noise at once, in the cage too (tier %i)", (tier) => {
+  // As asked, 2026-12-24: the better face saves what the plain one saves, and the cage does not hear it when it comes out.
+  it.each(TIERS)("keeps every other card quiet and lands all their noise at once, at the plain face in the cage too (tier %i)", (tier) => {
     const f = holding(["surprise", "hello", "duck"], tier, {}, ["monitor", "eyes", caged("moth")]);
     // Each card says before it is played what it will do now, and its horn what it does not.
     expect([horn(f, 1), horn(f, 2), horn(f, 3)]).toEqual([{ n: 0, hushed: loudOf("surprise") }, { n: 0, hushed: loudOf("hello") }, { n: 0 }]);
     expect(landsNow(now(f), f.hand[1]!, f.things[0] as never, false).it).toBe(5);
     let g = playIn(f, 1, 0);
     expect(fright(g).slice(0, 2)).toEqual([5, 0]);
-    expect(horn(g, 0)).toEqual({ n: 1 + 2 * tier });
+    expect(horn(g, 0)).toEqual({ n: 1 });
     g = playIn(g, 2);
     expect(fright(g).slice(0, 2)).toEqual([7, 2]);
     g = playIn(g, 3);
-    const saved = 3 + (tier === 0 ? 0 : 6);
+    const saved = 3;
     expect([horn(g, 0), cage(g).noise, cage(g).panic]).toEqual([{ n: saved }, 0, {}]);
     const h = playIn(g, 0);
     expect(fright(h).slice(0, 2)).toEqual([7 + saved, 2 + saved]);
-    expect([cage(h).noise, cage(h).panic[f.things[2]!]]).toEqual([saved, saved]);
+    expect([cage(h).noise, cage(h).panic[f.things[2]!]]).toEqual([saved, tier === 0 ? saved : undefined]);
     // It is played, and the next card is loud again.
     expect(cage(h).fam?.volume?.saved).toEqual({});
   });
@@ -136,11 +137,11 @@ describe("Hold It In", () => {
   // Hold It In saved up the first one's, and Encore's better face said the same number again for it to save.
   it.each(TIERS)("saves nothing on the turn one was played, so what came out is never saved again (tier %i)", (tier) => {
     const f = playIn(foeFight(["monitor", "eyes"], [["hold_it_in", tier], ["hold_it_in", tier], "hello", ["encore", 1], "hype_man"], { pile: ["hello", "hello", "hello", "hello", "hello", "duck", "duck"] }), 2);
-    const saved = 2 + 2 * tier;
+    const saved = 2;
     const out = playIn(f, 0);
-    expect([cage(out).noise, ...[1, 3, 4].map((i) => hornNow(now(out), out.hand[i]!))]).toEqual([saved, { n: saved }, { n: Math.max(3, saved) }, { n: 3 }]);
+    expect([cage(out).noise, ...[1, 3, 4].map((i) => hornNow(now(out), out.hand[i]!))]).toEqual([saved, { n: saved }, { n: 3 }, { n: 3 }]);
     const g = playIn(playIn(out, 3), 4);
-    expect([cage(g).noise, horn(g, 1)]).toEqual([saved + Math.max(3, saved) + 3, { n: saved }]);
+    expect([cage(g).noise, horn(g, 1)]).toEqual([saved + 3 + 3, { n: saved }]);
     // From his next turn on it keeps the others quiet and saves again.
     const next = press(g).after;
     const at = now(next).enc.piles.hand.findIndex((h) => now(next).run.deck[h.uid]!.card === kindId("hello"));
@@ -149,13 +150,27 @@ describe("Hold It In", () => {
     expect(horn(playIn(more, 1), 0)).toEqual({ n: 2 * saved });
   });
 
-  it("is one loud card: Encore's better face is as loud, and Make Some Noise! lands it once more", () => {
-    const f = playIn(playIn(holding([["encore", 1], "hello", "surprise"]), 2), 3, 0);
-    const g = playIn(f, 0);
-    // 3 of Loud, as Encore is printed; so one more first.
-    expect(horn(g, 1)).toEqual({ n: 0 });
-    const more = playIn(playIn(playIn(holding([["encore", 1], "hello", "hello"]), 2), 3), 0);
-    expect(horn(more, 1)).toEqual({ n: 4 });
+  // As asked, 2026-12-24: Encore's better face counts what a card is loud by itself, and its horn shows that before the press.
+  it("lets out what Encore's better face does not say again, on its horn before it is played", () => {
+    const f = playIn(playIn(playIn(holding([["encore", 1], "hello", "hello", "lights_out"]), 2), 3), 0);
+    const loud = (x: FoeFight): number => hornNow(now(x), x.hand[1]!).n;
+    expect([cage(f).noise, loud(f), cage(playIn(f, 1)).noise]).toEqual([4, 3, 4 + 3]);
+    const g = playIn(f, 4);
+    expect([loud(g), cage(playIn(g, 1)).noise]).toEqual([loudOf("lights_out"), 4 + 2 * loudOf("lights_out")]);
+  });
+
+  it("at its better face goes past a cage that would make it dearer: the Quiet Thing in there eats none of it, and Feedback Loop asks nothing for it", () => {
+    const out = (tier: 0 | 1, row: readonly ThingPut[], trophies: FoeFightOpts["trophies"] = []) => playIn(playIn(holding(["hello"], tier, { trophies: trophies ?? [] }, row), 1), 0);
+    const eaten = (tier: 0 | 1): readonly string[] => out(tier, ["monitor", caged("quiet"), caged("moth")]).signs.map((x) => x.kind);
+    expect([eaten(0), eaten(1)]).toEqual([["eatsInside"], []]);
+    const price = (tier: 0 | 1): boolean => JSON.stringify(out(tier, ["monitor", caged("moth")], ["feedback_loop"]).events).includes("trophies:feedback_price");
+    expect([price(0), price(1)]).toEqual([true, false]);
+    // The card after it is heard in there again.
+    const f = playIn(playIn(holding(["hello", "hype_man"], 1, {}, ["monitor", caged("moth")]), 1), 0);
+    expect([cage(f).panic, cage(playIn(f, 2)).panic]).toEqual([{}, { [f.things[1]!]: 3 }]);
+  });
+
+  it("is one loud card: Make Some Noise! lands it once more", () => {
     const amp = playIn(holding(["make_noise", "surprise"]), 1);
     // The power went down quiet, and saved its own 3.
     const loud = playIn(playIn(amp, 2, 0), 0);

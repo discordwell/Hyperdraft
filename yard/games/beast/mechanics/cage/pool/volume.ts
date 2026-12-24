@@ -23,13 +23,14 @@ export const VOLUME_KINDS = {
   // A3 r1 (synthesis 9.6, draft-1 143): stays in hand, as Echo does.
   wall_of_sound: { name: "Wall of Sound", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByNoise", 2)), upgraded: face(0, c("bars", 6), c("barsByNoise", 3)) },
   // 2026-12-24: a card he holds and does not play, so the others are quiet, and one turn of his choosing gets all their noise.
-  // Its better face adds 2 for each card, quiet ones too. It has no number of its own to tune but that one.
-  hold_it_in: { name: "Hold It In", group: "volume", route: "volume", role: "maker", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("saves", 0)), upgraded: face(0, c("saves", 2)) },
+  // As asked, 2026-12-24: its better face saves what the plain one saves, and the cage does not hear it when it comes out. At 2 more
+  // for each card, a deck of twelve with Echo and Encore frightened one thing by 535 in a turn, and by 60 without it.
+  hold_it_in: { name: "Hold It In", group: "volume", route: "volume", role: "maker", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("saves", 0)), upgraded: face(0, c("saves", 1)) },
   // B3, TT-0.1 (synthesis 3, 10): copies stack. `louder` is P-rules' (rules.ts). 2026-12-22 (the cards round): copies of it
   // and of Make Some Noise! add and never multiply, and its better face counts twice more: two of them make a Loud 3 land
   // as 15, where multiplied it was 27.
   louder: { name: "Louder!", group: "volume", route: "volume", role: "multiplier", aimed: false, rarity: "uncommon", base: face(1, c("louder", 1)), upgraded: face(1, c("louder", 2)) },
-  // 2026-12-22 (the cards round): its better face is as loud as the loudest card before it, as printed, so it cannot chain.
+  // 2026-12-22 (the cards round): its better face is as loud as the highest Loud printed on a card before it, so it cannot chain.
   // Its count is read before its draw: a face says no number past a draw it cannot know (core text/hand.ts `playParts`).
   encore: { name: "Encore", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "common", base: face(3, c("draw", 1)), upgraded: face(3, c("loudAsTop", 1), c("draw", 1)) },
   // The route's converter (draft-1 144; it takes draft-2's Feedback and the codex draft's Two at a Time): the panic a

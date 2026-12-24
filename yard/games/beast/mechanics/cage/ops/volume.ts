@@ -16,7 +16,8 @@
 //   frighten runs in, and then the cage is calmed, so the cage the card leaves holds no panic.
 //
 // - `saves n` (Hold It In, 2026-12-24): while he holds its card every other card he plays is quiet, and it saves up the Loud
-//   each would have had, every lift in it, and n more for each. Its own Loud is what it has saved. A copy counts for itself.
+//   each would have had, every lift in it. Its own Loud is what it has saved. A copy counts for itself. n 1 (its better face): the cage
+//   does not hear it when it comes out.
 //   On a turn he plays one, no other keeps anything quiet or saves, so what comes out is never saved up again.
 //
 // The family keeps no count on a fight's screen: the turn's Loud and the panic its readers read are the cage's own counts
@@ -24,7 +25,7 @@
 
 import type { CountDef, EncSim } from "../../../../../packages/core/src/index.ts";
 import { faceOf } from "../../../../../packages/core/src/index.ts";
-import type { CageState, PoolCardEv, RuleCtx, Saver, ScalesCount } from "../../types.ts";
+import type { CageState, PoolCardEv, RuleCtx, ScalesCount } from "../../types.ts";
 import { CAGE, POOL_WORDS, key } from "../../types.ts";
 import { CAGE_TUNING } from "../tuning.ts";
 import { BAR, FOE_HP } from "../value.ts";
@@ -69,10 +70,10 @@ const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
  * another, nor any card on the turn one was played. As asked, 2026-12-24: what comes out makes no noise that is saved a
  * second time (two copies doubled it, and Encore's better face said it again for the other to save).
  */
-function hushers(s: CageState, ctx: RuleCtx, card: number): readonly Saver[] {
+function hushers(s: CageState, ctx: RuleCtx, card: number): readonly number[] {
   const saving = ctx.saving ?? [];
-  if (peek(s)?.out === true || saving.some((h) => h.card === card)) return [];
-  return saving.filter((h) => peek(s)?.came?.includes(h.card) !== true);
+  if (peek(s)?.out === true || saving.includes(card)) return [];
+  return saving.filter((uid) => peek(s)?.came?.includes(uid) !== true);
 }
 
 /** Whether a Hold It In in his hand would save up this card's Loud. */
@@ -86,7 +87,7 @@ const savedBy = (s: CageState, card: number): number => peek(s)?.saved?.[key(car
  * saved never lands twice by a card that brings it back.
  */
 export function cameToHand(s: CageState, ctx: RuleCtx, card: number, by: number | null): void {
-  if (ctx.saving?.some((h) => h.card === card) !== true) return;
+  if (ctx.saving?.includes(card) !== true) return;
   const v = vol(s);
   delete v.saved?.[key(card)];
   if (by !== null) v.came = [...(v.came ?? []), card];
@@ -142,6 +143,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       w.s.loudMore = (w.s.loudMore ?? 0) + savedBy(w.s, card.uid);
       delete peek(w.s)?.saved?.[key(card.uid)];
       vol(w.s).out = true;
+      if (w.n > 0) w.s.unheard = true;
       return;
     }
     default:
@@ -184,10 +186,9 @@ const at: Points = {
     kit.addBars(bars);
   },
   played: ({ s, port, ctx, kit, card, hushed }) => {
-    for (const h of card === null ? [] : hushers(s, ctx, card.uid)) {
-      if (hushed + h.more <= 0) continue;
-      (vol(s).saved ??= {})[key(h.card)] = savedBy(s, h.card) + hushed + h.more;
-      port.emit("volume:saved", hushed + h.more);
+    for (const uid of card === null || hushed <= 0 ? [] : hushers(s, ctx, card.uid)) {
+      (vol(s).saved ??= {})[key(uid)] = savedBy(s, uid) + hushed;
+      port.emit("volume:saved", hushed);
     }
     const v = peek(s);
     if (v === undefined) return;
@@ -222,10 +223,12 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return "after its noise, calm the cage";
     // The face's last sentence, its Loud's (words.ts `clausesOf`).
     case "loudAsTop":
-      return `Loud ${num}, or as loud as your loudest card this turn`;
+      // 2026-12-24: "as loud as your loudest card this turn" promised what Hold It In lets out, which is printed on no card.
+      return `Loud ${num}, or the highest Loud printed on a card you played this turn`;
     // What it has saved is its Loud, its last sentence (words.ts `clausesOf`).
     case "saves":
-      return `while held, other cards are quiet and it saves up their Loud${k > 0 ? `, +${num} for each` : ""}`;
+      // Exact wording asked for, 2026-12-24, both faces.
+      return `while held, other cards are quiet and it saves up their Loud${k > 0 ? ". The cage doesn't hear it" : ""}`;
     default:
       return ev;
   }
@@ -263,8 +266,7 @@ const LOUDER_BY = 1.5;
  * big line. A deck with none gets nothing from it (`value`), as Make Some Noise! is priced.
  */
 const BIG_LOUD_A_FIGHT = 2 * CAGE_TUNING.bigLoud;
-/** The cards a Hold It In is held for, and the Loud they save it: the starter's deck has 6 in all, one built for noise two or three times that. */
-const HELD_FOR = 5;
+/** The Loud a Hold It In saves up while it is held: the starter's deck has 6 in all, one built for noise two or three times that. */
 const SAVES = 6;
 
 function worth(ev: PoolCardEv, n: number, k: CardFight): number {
@@ -287,9 +289,9 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // one: about a point and a half of Loud over its own.
     case "loudAsTop":
       return n * LOUDER_BY * (FOE_HP * LOOSE - BAR * k.caged);
-    // Noise he had anyway, all of it at once on a turn he picks, and with the cage as he likes it.
+    // Noise he had anyway, all of it at once on a turn he picks, and with the cage as he likes it; the better face's puts no panic there.
     case "saves":
-      return (SAVES + n * HELD_FOR) * (FOE_HP * LOOSE - BAR * k.caged);
+      return SAVES * (FOE_HP * LOOSE - (n > 0 ? 0 : BAR * k.caged));
     default:
       return 0;
   }
@@ -310,7 +312,7 @@ function deckMakesBig(es: EncSim, bigLoud: number): boolean {
 function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
   const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid));
   if (loose.length === 0) return 0;
-  const saved = (ctx.saving ?? []).reduce((n, h) => n + savedBy(s, h.card), 0);
+  const saved = (ctx.saving ?? []).reduce((n, uid) => n + savedBy(s, uid), 0);
   const kept = loose.reduce((n, e) => n + FOE_HP * Math.min(saved, e.hp), 0) * WAITS;
   const stack = peek(s)?.stack ?? 0;
   return kept + (stack > 0 && deckMakesBig(es, ctx.t.bigLoud) ? (BAR * BIG_LOUD_A_FIGHT * stack) / 100 : 0);

@@ -1678,8 +1678,8 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   blockByLoose: { glyph: "block", per: "loose" },
   spookLoose: { glyph: "spooked", bare: true },
   hushNext: { glyph: "quiet", bare: true },
-  // Hold It In: the others are quiet; its better face is so much louder for each card he plays, as Turn It Up says it.
-  saves: { glyph: "quiet", bare: true, more: { glyph: "loud", per: "played" } },
+  // Hold It In: the others are quiet.
+  saves: { glyph: "quiet", bare: true },
   hypeByNoise: { glyph: "hype", per: "noise", as: "share" },
   premiere: { glyph: "scare", per: "hype" },
   mosh: { glyph: "scare", per: "push", as: "share" },
