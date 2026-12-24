@@ -272,11 +272,11 @@ const hammers = (c: C, by: Hand | string, grip: number): void => { const f = c.w
 /** How many times this Gun has shot this turn. */
 const shotsNow = (c: C, a: Hand): number => (a.memo["on"] === c.s.turn ? Number(a.memo["shots"] ?? 0) : 0);
 export const sorryGun = part({
-  id: "sorryGun", name: "Trip Hammer", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { more: 2 },
-  // For what that hand had left, where it was the same small blow whichever hand it was: a strong hand let go of early is a blow (asked for so, 2026-12-24).
-  text: "While it holds, each other hand that lets go or throws strikes the ship with the least hull for the grip it had left.",
+  id: "sorryGun", name: "Trip Hammer", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { x: 2, more: 2 },
+  // For what that hand had left, where it was the same small blow whichever hand it was: a strong hand let go of early is a blow. Twice that, for once it is what the hand would have squeezed (asked for so, 2026-12-24).
+  text: "While it holds, each other hand that lets go or throws strikes the ship with the least hull for {x:times} the grip it had left.",
   job: "a hand let go of early is a blow",
-  on: { otherLetGo: (c, a, _n, _b, l) => { if (a.on !== null) hammers(c, a, l.grip); } },
+  on: { otherLetGo: (c, a, n, _b, l) => { if (a.on !== null) hammers(c, a, n.x * l.grip); } },
   own: {
     name: "Running Hot", grip: 3, text: "Each further time in the same turn, it strikes {more} harder.",
     now: { text: "The next strikes {next} harder.", n: (c, a, n) => { const k = shotsNow(c, a); return k === 0 ? null : { next: n.more * k }; } },
@@ -286,26 +286,26 @@ export const sorryGun = part({
         const k = shotsNow(c, a);
         c.memo(a, "on", c.s.turn);
         c.memo(a, "shots", k + 1);
-        hammers(c, a, l.grip + n.more * k);
+        hammers(c, a, n.x * l.grip + n.more * k);
       },
     },
   },
   metal: {
     name: "Left Loaded", grip: 2, text: "It does so while it lies among the spent, too.",
-    on: { lying: (c, card, _n, m, where) => { if (m.t === "letGo" && where === "gone") hammers(c, card.id, m.l.grip); } },
+    on: { lying: (c, card, n, m, where) => { if (m.t === "letGo" && where === "gone") hammers(c, card.id, n.x * m.l.grip); } },
   },
 });
 
 /** What it hits with where so many hands are on the ship: more by half of a container, wreck or missile it holds, once it has grown that way. */
 const lance = (c: C, a: Hand, n: { readonly x: number; readonly more: number; readonly half: number }, on: number): number => n.x + n.more * on + (has(a, "looseOne", "own") ? Math.floor((c.thing(a.on)?.n ?? 0) / n.half) : 0);
 export const looseOne = part({
-  id: "looseOne", name: "Guide Lance", family: "taken", rarity: "common", looks: "gun", grip: 3, places: 1, n: { x: 2, more: 2, half: 2 },
+  id: "looseOne", name: "Guide Lance", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { x: 2, more: 3, half: 2 },
   // Harder for each hand on that ship, where every grab was the same small hit: hands belong on one ship (asked for so, 2026-12-24).
   text: "Each time another hand grabs a ship, this one hits that ship for {x}, and for {more} more for each hand that was on it already.",
   job: "moves when the others do, and hardest where they gather",
   on: { otherGrab: (c, a, n, b, id) => { const f = c.foe(id); if (f && !a.limp) c.hurt(f, lance(c, a, n, c.holders(id).filter((h) => h.id !== b.id).length), a); } },
-  own: { name: "Half Release", grip: 4, text: "It hits harder by half the number of a container, wreck or missile it holds." },
-  metal: { name: "Answers Blows", grip: 4, text: "So it does each time a ship strikes: that ship.", on: { foeFires: (c, a, n, f) => { if (!a.limp) c.hurt(f, lance(c, a, n, c.holders(f.id).length), a); } } },
+  own: { name: "Half Release", grip: 3, text: "It hits harder by half the number of a container, wreck or missile it holds." },
+  metal: { name: "Answers Blows", grip: 3, text: "So it does each time a ship strikes: that ship.", on: { foeFires: (c, a, n, f) => { if (!a.limp) c.hurt(f, lance(c, a, n, c.holders(f.id).length), a); } } },
 });
 
 /** The largest of what a foe fires this turn; of equals the first. */
