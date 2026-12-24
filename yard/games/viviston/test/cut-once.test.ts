@@ -48,7 +48,7 @@ it("an arm begins on her, however the hand at its end lies over her tail or besi
 // "I thought it was done", said of a hand that could act (a stranger, 2026-12-24); and one that a ship had cut and that could do nothing hung there as pink as the others.
 it("a hand that hangs under her and can do nothing now has less colour than one that can", async () => {
   vi.stubGlobal("document", { createElement: canvas }); const { armsOn } = await import("../look/high-arms.ts"), arms = await armsOn(canvas() as HTMLCanvasElement, canvas() as HTMLCanvasElement); arms.size(1440, 800, 1);
-  const colour = (limp: number): number => { arms.draw([], 0, true); tints.length = 0; arms.draw([{ id: "a0", looks: "plain", metal: false, root: { x: 400, y: 500 }, out: { x: 0, y: 1 }, palm: { x: 400, y: 600 }, on: null, size: 16, shut: 0, tremble: 0, tired: 0, limp, lit: 0, passes: false }], 1 + limp, true); return Math.min(1, ...tints.map((q) => Number(/saturate\(([\d.]+)\)/.exec(q)?.[1] ?? 1))); };
+  const colour = (limp: number): number => { arms.draw([], 0, true); tints.length = 0; arms.draw([{ id: "a0", looks: "plain", metal: false, root: { x: 400, y: 500 }, out: { x: 0, y: 1 }, palm: { x: 400, y: 600 }, on: null, size: 16, shut: 0, tremble: 0, tired: 0, limp, lit: 0, passes: 0 }], 1 + limp, true); return Math.min(1, ...tints.map((q) => Number(/saturate\(([\d.]+)\)/.exec(q)?.[1] ?? 1))); };
   expect(colour(0)).toBe(1); expect(colour(1)).toBeLessThan(0.5);
 });
 
