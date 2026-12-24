@@ -18,7 +18,7 @@
 // stage moves by beats alone (LN328, LN330): the train's figures are `engine`, `car:<n>` (one id
 // per flatcar, its art `car_<card>` or `car_empty`), `caboose`, Daisy is `hero` (art `player`), each foe `e<uid>`.
 
-import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, MovesToCome, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
@@ -81,8 +81,8 @@ export type LtState = {
 /** A stop she took, by what the chart draws of it (core `MapStopView`): its kind, and the marks of the case that stood there. */
 export type StopSeen = { readonly kind: string; readonly marks?: readonly string[] };
 
-/** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. */
-export type Coupled = { readonly kind: string | null; readonly billed: boolean };
+/** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. `stays`: it starts the next fight coupled (Carry On). */
+export type Coupled = { readonly kind: string | null; readonly billed: boolean; readonly stays?: true };
 /** The run's own train between fights (mechanics/road/train.ts): its carriages front to back and who rides on it, in the order they got on. `hauled`: the Hangman has her back carriage behind his own engine. */
 export type RunTrain = { readonly cars: readonly Coupled[]; readonly riders: readonly RiderKey[]; readonly hauled?: true };
 /** `collected`: the train as it was before the Devil took what his bills were on. `lost`: the Hangman took her back carriage. `healed`: what she healed as an act started. */
@@ -178,6 +178,10 @@ export type FightObs = {
   readonly foes: Readonly<Record<string, FoeData | null>>;
   /** Each foe's move after the one it shows (forecast.ts `movesAfter`), while something lets the player see two; absent otherwise. */
   readonly after?: Readonly<Record<string, IntentView>>;
+  /** Each foe's moves after the one it shows, in their order; a foe whose order only words can tell has none. */
+  readonly coming: Readonly<Record<string, MovesToCome>>;
+  /** The move of each foe that falls before it can act if the turn is only ended, as it would land: the pack's own view of it has no number left. Absent with none. */
+  readonly struck?: Readonly<Record<string, IntentView>>;
 };
 
 export type LtObs = {
@@ -208,6 +212,8 @@ export type LtObs = {
   readonly aboard?: readonly Aboard[];
   /** The cards of hers with one of the Devil's bills of sale on, by uid, in a fight too. Absent: none. */
   readonly billed?: readonly number[];
+  /** Between fights, the cards that start the next one coupled, front first; `stands` false: there is no carriage for it as the train is now, and it goes into the draw pile (carry.ts `ridesWith`). Absent: none, and in a fight, which has its own (`FightObs.stays`). */
+  readonly labelled?: readonly { readonly card: number; readonly stands: boolean }[];
   /** The stops she took in each act behind her (`LtState.went`). */
   readonly went?: readonly (readonly StopSeen[])[];
   /** Who waits at the end of each act this run, by the case of the fight, Act 1's first (core run/deal.ts). Absent: each act's own. */
@@ -244,6 +250,8 @@ export type LtView = {
   readonly bets: readonly Pick<Bet, "foe" | "nth" | "on" | "chips">[];
   /** How many of her places are beside a foe's own train (foe-words/beside.ts), once that has changed; null before, and in any other fight. */
   readonly beside: number | null;
+  /** He drops back along her whole train (`TrainEnemyEv` "comesBack") in the step being told now. */
+  readonly drops?: true;
   /** The foe with the moon behind it, and what a hit on it counts by the move it shows (moonlight.ts); null while it shows none. */
   readonly moon: { readonly foe: number; readonly kind: string; readonly light: number | null } | null;
 };
@@ -591,7 +599,7 @@ export const GLYPHS = [
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
   "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts", "beside", "moon-dark", "moon-half", "moon-full",
   // the turn as it is laid out (ahead.tsx)
-  "falls", "then-falls", "later", "aim", "light", "in-the-way", "play-line", "move", "change", "label", "hire", "passes", "no-hand",
+  "falls", "later", "aim", "light", "in-the-way", "play-line", "move", "change", "label", "hire", "passes", "no-hand",
   // Rattled, on a foe's plate by the status's id
   "shaken",
   // the chart

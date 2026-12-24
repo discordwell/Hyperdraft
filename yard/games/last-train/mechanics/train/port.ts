@@ -67,6 +67,7 @@ import { foeWordOf, foeWordRow } from "./foe-words/table.ts";
 import { carFlag } from "./hits.ts";
 import { trainTuning } from "./tuning.ts";
 import { trainTell } from "./tells.ts";
+import { hitsFirst } from "./works-now.ts";
 
 /** A card's kind as the train reads it: its train data's key, "cinder" for the Cinder, its id for any other junk. */
 export function kindOf(def: CardDef): { readonly key: string; readonly cinder: boolean } {
@@ -253,6 +254,7 @@ export function portOf(es: EncSim): TrainPort {
       const at = then.kind === "cycle" ? then.order.indexOf(e.intent.action) : -1;
       return at < 0 ? null : at;
     },
+    hits: (w) => hitsFirst(es, w),
     hand: (): readonly HandCard[] =>
       es.enc.piles.hand.map((h) => {
         const def = defOf(es.game, es.run, h.uid);
@@ -374,6 +376,10 @@ export function portOf(es: EncSim): TrainPort {
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });
     },
     mend: (foe) => healEnemy(es, foe as EnemyUid, enemyByUid(es, foe as EnemyUid)?.maxHp ?? 0),
+    goesOnFrom: (foe, place) => {
+      const e = enemyByUid(es, foe as EnemyUid);
+      if (e !== null) e.cursor.taken = enemyDef(es.game.content, e.enemy).pattern.opener.length + place;
+    },
     sendOff: (foes) => void defeatEnemies(es, foes as readonly EnemyUid[], "fled"),
     emit: (ev, n, about) => {
       const a = aboutOf(about);

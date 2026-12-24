@@ -169,7 +169,7 @@ const inAll = (all: readonly Marks[]): Marks => {
 
 /**
  * A coupled carriage held over another place is about whom the foes go for once it stands there, itself too. A foe goes for a
- * place, or for the carriage that has hit hardest, or was coupled last: his own word says which (foe-words/cars.ts).
+ * place, or for the carriage that hits hardest, or was coupled last: his own word says which (foe-words/cars.ts).
  */
 function marksMoved(es: EncSim, ctx: TrainCtx, card: number, flatcar: number): Marks {
   if (moveProblem(ctx, { card, flatcar }, () => "") !== null) return NO_MARKS;

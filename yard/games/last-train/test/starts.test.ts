@@ -38,11 +38,11 @@ describe("the Slag Run, opened by itself", () => {
     const train = fightTrain(s);
     const uid = (f: number): string => String(train.cars[at(f)]!);
     expect([train.cows[uid(1)], train.alight[uid(3)], train.alight[uid(1)]]).toEqual([1, 2, undefined]);
-    // Cowhand's 2 and Buckshot's three 1s, all on the weakest foe.
-    expect(enc(s).enemies.map((e) => e.maxHp - e.hp)).toEqual([5, 0]);
+    // Cowhand's 2 and Buckshot's three 1s, each with its cow, all on the weakest foe.
+    expect(enc(s).enemies.map((e) => e.maxHp - e.hp)).toEqual([8, 0]);
   });
 
-  it("shows two carriages aimed at, the one that hit hardest and the front one, and the foes set them alight for one more turn end", () => {
+  it("shows two carriages aimed at, the one that hits hardest and the front one, and the foes set them alight for one more turn end", () => {
     const s = start();
     const train = fightTrain(s);
     const front = train.cars[at(1)]!;
@@ -87,7 +87,7 @@ describe("Twice Cooked, All Change! and Carry On, opened by themselves", () => {
     expect([s.run.act, enc(s).caseId, enc(s).turn]).toEqual([2, fight("a2_slag"), 1]);
     expect(enc(s).piles.hand.map((h) => kindOf(s, h.uid))).toEqual(STARTS.cook.hand);
     expect(STARTS.cook.hand).toEqual(expect.arrayContaining(["twice_cooked", "all_change", "carry_on"]));
-    expect(STARTS.cook.coupled.slice(2, -1)).toEqual(["twice_cooked"]);
+    expect([STARTS.cook.coupled.indexOf("twice_cooked"), STARTS.cook.coupled.length]).toEqual([3, 5]);
   });
 
   it("has the carriages the Ladles set alight back in the hand of turn 3, upgraded", () => {

@@ -106,6 +106,21 @@ describe("the train's stage", () => {
     }
   });
 
+  it("rolls one to its new place when the scene says and for as long, its plate with it", () => {
+    const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "flash", defeat: "slides", enters: "slides" }), pictured: () => true });
+    const scene = (x: number, rolls?: StageFigure["rolls"]): StageScene => ({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [{ id: "diner", art: "blob", faces: "right", feet: { x, y: 700 }, height: 200, weight: "heavy", kind: "fighter", dark: false, ...(rolls === undefined ? {} : { rolls }) }] });
+    d.place(scene(300), 0);
+    expect(d.present(1000), "its plate shown before it goes").toEqual(["diner"]);
+    d.place(scene(1100, { after: 300, ms: 1200 }), 1000);
+    const x = (t: number): number => d.sampleOf(d.rigs.get("diner")!, t, { now: 0, reduced: false, scale: 1, idles: false, level: "light" }).x;
+    expect([x(1000), x(1300), x(1900), x(2500)]).toEqual([300, 300, 700, 1100]);
+    expect(d.away(1300).get("diner")).toEqual({ x: -800, y: 0, left: 1 });
+    expect(d.away(1900).get("diner")!.left).toBeCloseTo(0.5, 6);
+    // The next place is a shunt again.
+    d.place(scene(900), 3000);
+    expect(x(3000 + beat.shunt)).toBe(900);
+  });
+
   it("turns a rider with the figure it stands on, and rides each figure as the game's scenery has it", () => {
     const sway = (who: string) => (who === "car" ? { dx: 4, dy: -3, turn: 0.1, tall: -0.6, breathes: false, value: 0.5 } : null);
     const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands" }), pictured: () => true, sway });

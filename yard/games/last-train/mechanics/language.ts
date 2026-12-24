@@ -246,7 +246,7 @@ export type Which = {
  * `cowsCount`: each cow counts n times [times]. `dragSlips`: the first n Drag each fight don't stick [add]. `moreCars`: the
  * train has n more carriages, or fewer [add]. `boxcars`: n empty boxcars ride at the back [add]. `swingLay`: a card may be
  * laid on a loaded carriage, one a turn on each, and the old card is in the hand: it costs `less` to play this turn, or nothing (`all`) [any; the most `less` of them]. `moves`: you can move your carriages in your turn (lays.ts, the act `move:`), and
-   * with `activate` one that you move activates, once a turn whatever says so [any].
+   * with `activate` the first n of them that you move each turn activate, once each [any; the largest n counts].
  *
  * `carriesOn`: as the fight is won, this carriage and those named are coupled for the next one too (train/carry.ts), but for
  * one that is alight then [any].
@@ -272,7 +272,7 @@ export type Standing =
   | { readonly what: "safe" | "tuned" | "twice" | "fireproof"; readonly who: Who }
   | { readonly what: "carriesOn"; readonly who: "ahead" | "allAhead" }
   | { readonly what: "swingLay"; readonly less?: number | "all" }
-  | { readonly what: "moves"; readonly activate?: true }
+  | { readonly what: "moves"; readonly activate?: number }
   | { readonly what: "keepHand" | "sharedHerd" | "noWideOpen" | "seeTwo" | "noSmoke" | "freeLays" | "freeBack" | "noHand" }
   | { readonly what: "handBack" | "oweHealth" | "playCinders" | "cheaper" | "comesBack" | "laidTimes" | "bothLines" | "alightTimes" | "burnLate" | "spareFires" | "startPasses" | "morePasses" | "mirror" | "hitsMore" | "cowsCount" | "dragSlips" | "moreCars" | "boxcars" | "highballCost" | "fewerCinders" | "softCinders"; readonly n: number }
   | { readonly what: "moreDraw" | "moreEnergy"; readonly n: number; readonly from?: number }

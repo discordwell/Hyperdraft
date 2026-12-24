@@ -12,7 +12,7 @@ import { game } from "../../content/index.ts";
 import { standing } from "../../test/helpers/road-stops.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { ARM_LANDS, GOES, NAMES, arrives, countAt, dragsTakeNothing, drinks, gaveBy, opensAt, opensFor, shownNow } from "../going.ts";
+import { ARM_LANDS, GOES, NAMES, arrives, countAt, dragsTakeNothing, drinks, gaveBy, layerOf, opensAt, opensFor, shownNow } from "../going.ts";
 import { NEAR_CSS } from "../near-css.ts";
 import { route } from "../pages.tsx";
 import { stageScene } from "../scene.tsx";
@@ -276,6 +276,28 @@ describe("the page that goes", () => {
     const goes = named.filter((rule) => !rule.startsWith(stays));
     expect(goes).toHaveLength(6);
     for (const rule of goes) for (const on of rule.slice(0, rule.indexOf("{")).split(",")) expect(on).toMatch(/^ ?html\[data-goes-from\b/);
+  });
+});
+
+// Regression (a film of a first run, 2026-12-24): the car a fight's pay lies on, its cards and KEEP ROLLING were gone in one
+// picture, for the shell had put the land and the page in one box, and the page left was laid under both.
+describe("the page that rolls away", () => {
+  type Box = { readonly name: string; parentElement: Box | null; contains(x: Box | null): boolean };
+  const box = (name: string, ...children: Box[]): Box => {
+    const b: Box = { name, parentElement: null, contains: (x) => x === b || children.some((c) => c.contains(x)) };
+    for (const c of children) c.parentElement = b;
+    return b;
+  };
+  it("lies over the land and under the page that comes, in whatever boxes the shell has them", () => {
+    for (const framed of [true, false]) {
+      const [land, bar] = [box("land"), box("bar")];
+      const parts = [box("stage", land), box("page", box("inner", bar))];
+      const app = box("app", ...(framed ? [box("under", ...parts)] : parts), box("corner"));
+      expect(layerOf(bar, app, land)?.name, `framed: ${framed}`).toBe("page");
+    }
+    const [bar, page] = [box("bar"), "page"];
+    const app = box("app", box(page, bar));
+    expect(layerOf(bar, app, null)?.name).toBe(page);
   });
 });
 

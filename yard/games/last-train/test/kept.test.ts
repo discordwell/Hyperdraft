@@ -25,16 +25,18 @@ const nextTrain = (s: Scene, key: "second" | "last" = "second"): (string | null)
 };
 
 describe("Twice Cooked", () => {
-  it("played, upgrades the back carriage and sets it alight: it does the better thing until it burns up", () => {
+  it("played, upgrades the back carriage, sets it alight and activates it: it does the better thing at once and until it burns up", () => {
     const s = scene({ cars: ["brace", "headbutt"], hand: ["twice_cooked"] }).play("twice_cooked");
     expect(s.train).toEqual(["brace", "headbutt+"]);
+    expect(dealt(s)).toBe(3);
     const plain = scene({ cars: ["brace", "headbutt+"], alight: { 2: 2 } });
-    expect(dealt(s.end())).toBe(dealt(plain.end()));
+    expect(dealt(s.end())).toBe(3 + dealt(plain.end()));
     expect(s.end().end().train).toEqual(["brace"]);
   });
   it("better, does it to the two at the back", () => {
     const s = scene({ cars: ["brace", "brace", "headbutt"], hand: ["twice_cooked+"] }).play("twice_cooked+");
     expect(s.train).toEqual(["brace", "brace+", "headbutt+"]);
+    expect([dealt(s), read(s.s, s.game).enc.player.block]).toEqual([3, 3]);
     expect(Object.keys(trainIn(s.s, s.game).alight)).toHaveLength(2);
   });
   it("coupled, a carriage that burns up is in the next hand, upgraded, and costs nothing to couple", () => {

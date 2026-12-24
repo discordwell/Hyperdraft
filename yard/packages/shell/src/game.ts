@@ -1192,6 +1192,12 @@ export type StageFigure = {
    */
   readonly climbs?: { readonly over: readonly Point[]; readonly after: number; readonly leap: number };
   /**
+   * How one on wheels comes to the new place it has in this scene, where that is a move to be watched and no mere shunt: it
+   * sets out so long `after` the scene, and is on its way `ms` (ms at Normal). Its plate and its signs go with it as ever.
+   * Absent: at once, in the time a shunt takes.
+   */
+  readonly rolls?: { readonly after: number; readonly ms: number };
+  /**
    * The poses drawn off the ground (a skater's ollie; ask only-skating T6-pose-lift), each with how high its drawing
    * stands above the feet, as a share of the figure's idle height: the stage raises the pose by it and keeps the
    * shadow on the floor. The finals' manifest gives each in stage units (`CharacterEntry.lifts`); `liftsOf` reads it.
@@ -1712,7 +1718,7 @@ export type IntentChip = {
   readonly page?: string;
   /** Nothing comes of it as the turn stands: it is drawn faint, and its tip says so. */
   readonly idle?: true;
-  /** It will miss: a line goes through it. */
+  /** It will not come: it is gray, and a line goes through it. */
   readonly misses?: true;
 };
 

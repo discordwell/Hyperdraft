@@ -97,6 +97,7 @@ export function copyTrain(s: TrainState): TrainState {
       swung: [...turn.swung],
       hitFoes: [...turn.hitFoes],
       reached: { ...turn.reached },
+      hits: turn.hits == null ? null : { ...turn.hits },
       lineup: turn.lineup === null ? null : [...turn.lineup],
       landing: turn.landing === null ? null : { ...turn.landing, took: [...turn.landing.took], gone: [...turn.landing.gone] },
       ...(turn.returned === undefined ? {} : { returned: [...turn.returned] }),

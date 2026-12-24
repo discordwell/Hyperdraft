@@ -114,7 +114,30 @@ describe("the Riverboat Queen's signs", () => {
   it("say on every bet on damage where she changes her game and what she bets on from there, and how much more damage that takes where it comes before the bet is met", () => {
     const says = (from: number, dealt: number) => signsAt(river(0, dealt, "headbutt", { from }), "end").find((c) => c.glyph === "bet")!.tip!.split("\n").at(-1);
     expect(says(THERE + 7, 2)).toBe(`5 more damage brings her to two thirds of her health, and she bets ${BET + STEP} on your Block instead.`);
-    expect(new Set([says(HP, 0), says(HP, BET), says(THERE + BET, 0), says(THERE + 1, BET)])).toEqual(new Set(["Once she is down to two thirds of her health, she bets on your Block instead."]));
+    expect(new Set([says(HP, 0), says(HP, BET), says(THERE + BET, 0), says(THERE + BET + 1, BET)])).toEqual(new Set(["Once she is down to two thirds of her health, she bets on your Block instead."]));
+  });
+
+  // Regression (a stranger's look, 2026-12-24): what the train dealt after her move met her new bet and took her past the
+  // place at once. The bet still stood, and her box said what she would do "once she is down to" where she was already.
+  it("say of a bet met that has taken her there that it is her last on damage, and the next one is on Block", () => {
+    // Six carriages deal 12 as the next turn starts: all of the bet she has just made, and the last of it brings her there.
+    const before = river(6, 0, "headbutt", { from: THERE + 12 });
+    const s = step(before, endsOf(modelOf(before).legal).endTurn!).state;
+    expect(betOn(s)).toMatchObject({ on: "damage", n: BET + STEP, count: 12, turns: 0 });
+    const [bet, ...more] = signsAt(s, "end");
+    expect([bet!.glyph, more, bet!.tip!.split("\n").at(-1)]).toEqual(["bet", [], "At two thirds of her health she bets on your Block, so this is her last bet on your damage."]);
+    expect(bet!.tip).toContain(`bets ${BET + 2 * STEP} on your Block next`);
+    expect(betOn(step(s, endsOf(modelOf(s).legal).endTurn!).state)).toMatchObject({ on: "block", n: BET + 2 * STEP });
+  });
+
+  // Regression (a stranger's look, 2026-12-24): she has one move in her order, so her plate said "It does the same every
+  // turn: Double or Nothing.", under the mark on that same bar that says she changes.
+  it("are beside a plate that says what she bets on each turn, and where that changes for as long as it will", () => {
+    const plate = (s: LtState) => { const m = modelOf(s); return enemyPlate(encounter(m).enemies[0]!, null, false, [], m.obs!.fight!.end, null, m.obs!.fight!.train.bets).tip!.split("\n").at(-1); };
+    expect(plate(river(0))).toBe("Each turn she bets on your damage. Once she is down to two thirds of her health, she bets on your Block instead.");
+    const paid = river(0, BET, "headbutt", { from: THERE + BET });
+    expect(plate(paid)).toBe("Each turn she bets on your damage. At two thirds of her health she bets on your Block, so this is her last bet on your damage.");
+    expect(plate(step(paid, endsOf(modelOf(paid).legal).endTurn!).state)).toBe("Each turn she bets on your Block.");
   });
 
   it("stand on her bar at two thirds for as long as she bets on damage", () => {
