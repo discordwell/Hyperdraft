@@ -101,6 +101,17 @@ test('the space the game chooses beside a foe is not in the way of a torpedo of 
   const other = { ...s, ships: [...s.ships, { ...s.ships[0], id: 77, x: x - 4 * dx, y: y - 4 * dy }] }; assert.notDeepEqual(lies(press(other, `send:${hers}:${his}`), hers), near, 'the only one the other can get to'); assert.ok(rules.legal(press(other, `send:${hers}:${his}`)).some((k) => k.key === `send:s77:${his}`))
   const under = { ...s, him: { ...s.him, face: (s.face + 1) % 4, x: x - 2 * dx + 5 * dy, y: y - 2 * dy - 5 * dx } }; assert.ok(rules.see(under).him.shadow.map(String).includes(String(near))); assert.notDeepEqual(lies(press(under, `send:${hers}:${his}`), hers), near, 'he comes over it')
 })
+test('at a stern are three places: whoever is sent there first leaves the others theirs, whoever lies there makes room for the next, and for his ships it is the same', () => { // a newcomer, 23 December: "To his stern" picked one of three, and the next ship had none it could reach
+  const match = (his, ...ships) => {
+    const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { waits: 0, face: 0, rubble: [], hand: [], ships: [], torps: [] }); Object.assign(s.him, { face: 0, x: s.x, y: s.y - 14, hand: [], deck: [], pile: [], ships: [], bays: Array(6).fill(null) })
+    const ids = ships.map(([t, o, on]) => { shipIn(s, 'corvette', cell(s.him, t, o)); const p = s.ships.at(-1); Object.assign(p, { go: 3, fuel: null, sent: 0, back: null, ...(on ? { on: 'him', at: 'stern', keep: [t, o] } : { on: null, keep: rel(s, p.x, p.y) }) }); return `s${p.id}` })
+    if (his) { swap(s); s.waits = 1 } return { ids, send: (n) => { const keys = ids.slice(ids.length - n).map((id) => `send:${id}:him:stern`), q = his ? press(s, `his:${keys.join(';')}`) : press(s, ...keys), [me, other] = his ? [q.him, q] : [q, q.him]; return ids.map((id) => rel(other, ...['x', 'y'].map((k) => me.ships.find((p) => `s${p.id}` === id)[k])).join()) } }
+  }
+  for (const his of [false, true]) {
+    assert.deepEqual(match(his, [-5, 0], [-6, 1], [-5, 2]).send(3).sort(), ['-4,-1', '-4,0', '-4,1'], 'the nearest place is one of the two that the others can reach')
+    assert.deepEqual(match(his, [-4, 0, 1], [-7, 0]).send(1).map((at) => at.slice(0, 2)), ['-4', '-4'], 'the one that lies there goes over')
+  }
+})
 test('a Guard Flight stops the first hit of a turn on the ship it was sent to, goes where that one goes, and does the same for her', () => {
   const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { waits: 0, rubble: [], hand: [], ships: [], torps: [] }); Object.assign(s.him, { hand: [], deck: [], pile: [], ships: [], bays: Array(6).fill(null) })
   const ship = (own, card, x, y) => { const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][own.face], a = x - own.x, b = y - own.y, K = CARDS[card], p = { id: s.next++, kind: card, card, x, y, face: 0, hull: K.hull, of: K.hull, go: K.go, fuel: K.fuel ?? null, load: 0, guard: K.guards ?? 0, sent: 0, on: null, at: null, keep: [a * dx + b * dy, b * dx - a * dy], prey: null, boarded: 0, age: 0, struck: 0 }; own.ships.push(p); return `s${p.id}` }

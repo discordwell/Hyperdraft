@@ -6,7 +6,7 @@ import { rule } from './ends/index.mjs'
 import { fallsOf } from './foes.mjs'
 import { carried } from './left.mjs'
 import { most } from './later.mjs'
-import { PARTS_OF, besideFoe, fits, goesOf, guards, homes, hullOf, inTube, mark, mayOut, nearest, onward, out, partOf, reaches, recalled, send, shipOf, shutBy, sid, stopper, target, wards, ways, worksOn } from './ships.mjs'
+import { PARTS_OF, comes, fits, goesOf, guards, himAt, homes, hullOf, inTube, mark, mayOut, nearest, onward, out, partOf, reaches, recalled, send, shipOf, shutBy, sid, stopper, target, wards, ways, worksOn } from './ships.mjs'
 import { also, cone, open as unsealed, sealed, them, turned, veiled, whole } from './duel.mjs'
 import { captain } from '../players/captain.mjs' // ./captain.mjs is the dull one
 
@@ -115,10 +115,10 @@ export function refuses(s, id) {
     const because = (cells) => { const free = cells.flatMap(([x, y]) => B.dirs.map(([a, b]) => [x + a, y + b])).filter(([x, y]) => IN(x, y) && (!g[y * W + x] || g[y * W + x] === 2) || x === p.x && y === p.y); const near = cells.flatMap(([x, y]) => B.dirs.map(([a, b]) => [x + a, y + b])).filter(([x, y]) => IN(x, y) && Math.abs(x - p.x) + Math.abs(y - p.y) <= p.go), own = !near.some(([x, y]) => free.some((c) => c[0] === x && c[1] === y)) && near.map(([x, y]) => s.ships[g[y * W + x] - 40]).find((q) => q && q !== p) /* the one space from which it could be done is taken by one of hers (a fresh player, 2026-12-23: "too far", and it was not) */; return own ? `${lieth(own.card)} there` : !free.length ? 'no room' : Math.min(...free.map(([x, y]) => Math.abs(x - p.x) + Math.abs(y - p.y))) > p.go ? `Out of reach: goes ${p.go}` : 'way blocked' }
     const shut = (cells, why = because(cells)) => { for (const at of cells) list.push({ to: { cell: at }, why: stuck ?? why }) }
     for (let b = 0; b < 6; b++) if (!home.includes(b)) no(b, stuck ?? (CARDS[p.card].stays ? 'Drones never come back' : full(s, b) ?? SHUT[shutBy(s, b)] ?? because(outer(s, b))))
-    for (const f of s.foes) if (stuck || !besideFoe(p, f, to)) shut(cellsOf(f))
+    for (const f of s.foes) if (stuck || !comes(s, p, { f, good: reaches(p, f) }, to)) shut(cellsOf(f))
     if (s.him) {
-      for (const at of PARTS_OF) if (CARDS[p.card].boards && typeof at !== 'number') continue; else if (stuck || !nearest(p, (x, y) => partOf(s.him, x, y) === at, to)) shut(partCells(s.him, at))
-      for (const q of s.him.ships) if ((stuck || !nearest(p, reaches(p, q), to))) shut([[q.x, q.y]])
+      for (const at of PARTS_OF) if (CARDS[p.card].boards && typeof at !== 'number') continue; else if (stuck || !comes(s, p, himAt(s, at), to)) shut(partCells(s.him, at))
+      for (const q of s.him.ships) if (stuck || !comes(s, p, { f: q, good: reaches(p, q) }, to)) shut([[q.x, q.y]])
     }
   } else if (c) {
     const K = CARDS[c.id], poor = s.orders < costs(s, c) ? (s.orders ? `Costs ${costs(s, c)}, and ${s.orders} is left` : 'No orders left') : null
@@ -156,10 +156,10 @@ export function legal(s) {
   const g = grid(s), now = s
   for (const q of now.ships) {
     const s = recalled(now, q), p = s === now ? q : s.ships.find((r) => r.id === q.id), K = CARDS[p.card], id = sid(p), name = NAMES[p.card], to = ways(s, p, s === now ? g : undefined), add = (k, at, where) => keys.push({ key: `send:${id}:${k}`, kind: 'send', text: name, ship: id, to: at, undo: `${name}, ${where}`, ...(q.sent && { again: true }) })
-    for (const f of s.foes) if (besideFoe(p, f, to)) { add(fid(f), { id: fid(f) }, `to the ${nameOf(s, fid(f))}`); if (K.pulls) add(`${fid(f)}:pull`, { id: fid(f), pull: true }, `to pull the ${nameOf(s, fid(f))}`) }
+    for (const f of s.foes) if (comes(s, p, { f, good: reaches(p, f) }, to)) { add(fid(f), { id: fid(f) }, `to the ${nameOf(s, fid(f))}`); if (K.pulls) add(`${fid(f)}:pull`, { id: fid(f), pull: true }, `to pull the ${nameOf(s, fid(f))}`) }
     if (s.him) {
-      for (const at of PARTS_OF) if (nearest(p, (x, y) => partOf(s.him, x, y) === at, to)) add(`him:${at}`, { id: 'him', bay: at }, `to the ${nameOf(s, 'him')}, ${partName(at)}`)
-      for (const q of s.him.ships) if (nearest(p, reaches(p, q), to)) add(sid(q), { id: sid(q) }, `to the ${NAMES[q.card]}`)
+      for (const at of PARTS_OF) if (comes(s, p, himAt(s, at), to)) add(`him:${at}`, { id: 'him', bay: at }, `to the ${nameOf(s, 'him')}, ${partName(at)}`)
+      for (const q of s.him.ships) if (comes(s, p, { f: q, good: reaches(p, q) }, to)) add(sid(q), { id: sid(q) }, `to the ${NAMES[q.card]}`)
     }
     if (K.clears) for (const q of s.torps) if (!q.mine && q.kind === 'torpedo' && [...to.keys()].some((c) => Math.abs((c % W) - q.x) + Math.abs(Math.floor(c / W) - q.y) <= 1)) add(sid(q), { id: sid(q) }, 'to their torpedo')
     for (const q of wards(s, p)) if (nearest(p, reaches(p, q), to)) add(sid(q), { id: sid(q) }, `with the ${NAMES[q.card]}`)
@@ -254,8 +254,8 @@ function shipsOf(s, a, g, hers = true) {
     return {
       ...shipOf(p), mine: hers, id, kind: p.kind, card: p.card, name: NAMES[p.card], cell: [p.x, p.y], of: p.of, fuel: p.fuel, move: p.go, load: K.loads ? p.load : null, sent: !!p.sent, twice: !!p.twice, canTwice: hers && canTwice(s, p) && again(s, id, a) /* the key is `twice:<id>` */, rests: !!p.rests && !(hers ? s : s.him).again, on: onOf(s, p, hers), ...(p.on === 'him' && { with: p.at }), held: p.held ?? 0, ...(p.hook && { hook: true }), cover: inRubble(s, p.x, p.y), stays: p.stays ?? null, from: [p0.x, p0.y], ...(K.guards && { guards: { n: p.guard, who: (hers ? guards(s, null) : them(s, () => guards(s, null))) === p ? (hers ? 'me' : 'him') : p.ward && `s${p.ward}` || null } }),
       next: q ? [q.x + a.dx, q.y + a.dy] : null, does, work: mine.map(({ to, n, how }) => ({ to, n, how, ...(how === 'board' && { of: K.boards }) })), hit: a.events.reduce((m, e) => m + (e.t === 'hit' && e.to === id ? e.dmg : 0), 0), ends: !end ? null : end.why === 'destroyed' ? 'lost' : end.why, ...(end?.why === 'fuel' && { dry: NOTES[!hers ? 'dryHis' : homes(at0, p0, to).length ? 'dry' : 'dryLate'] }) /* what comes of it, in words (a stranger, 2026-12-23, was "a bit alarmed" whether Fighters without fuel are lost for good) */,
-      cells, foes: idle ? [] : [...s.foes.filter((f) => besideFoe(p0, f, to)).map(fid), ...(s.him ? at0.him.ships.filter((q) => nearest(p0, reaches(p0, q), to)).map(sid) : []), ...wards(at0, p0).filter((q) => nearest(p0, reaches(p0, q), to)).map(sid)], bays: idle ? [] : homes(at0, p0, to),
-      him: idle || !s.him ? [] : PARTS_OF.filter((at) => (!K.boards || typeof at === 'number') /* a Pod takes hold of a bay, not of a bow */ && nearest(p0, (x, y) => partOf(s.him, x, y) === at, to)),
+      cells, foes: idle ? [] : [...s.foes.filter((f) => comes(at0, p0, { f, good: reaches(p0, f) }, to)).map(fid), ...(s.him ? at0.him.ships.filter((q) => comes(at0, p0, { f: q, good: reaches(p0, q) }, to)).map(sid) : []), ...wards(at0, p0).filter((q) => nearest(p0, reaches(p0, q), to)).map(sid)], bays: idle ? [] : homes(at0, p0, to),
+      him: idle || !s.him ? [] : PARTS_OF.filter((at) => (!K.boards || typeof at === 'number') /* a Pod takes hold of a bay, not of a bow */ && comes(at0, p0, himAt(s, at), to)),
     }
   }).map((q) => { const K = CARDS[q.card]; return { ...q, idle: hers && !q.sent && !q.work.length && !q.rests && !!(K.hits || K.shoves || K.boards) && !(K.loads && !q.load) && q.foes.length + q.him.length > 0 } }) // idle: it is out, does nothing this turn as things stand, and there is somebody it could get to and work on. To send it costs no order
 }
@@ -422,7 +422,7 @@ export function brings(s) {
   const now = see(s).him.armor, sides = { port: [0, 1, 2], starboard: [3, 4, 5], bow: ['bow'], stern: ['stern'] }, g = grid(s), free = s.ships.filter((p) => !p.sent && !p.held).map((r) => { const from = recalled(s, r), p = from === s ? r : from.ships.find((q) => q.id === r.id), K = CARDS[p.card]; return { p, n: K.hits && !(K.loads && p.load <= 0) && (!p.rests || s.again) ? K.hits * (s.again || p.twice ? Math.min(2, K.loads ? p.load : 2) : 1) : 0, to: ways(from, p, from === s ? g : undefined) } }).filter((q) => q.n)
   const fired = !s.fire && canFire(s) ? see(step(s, 'fire').state).him.armor : null
   return Object.fromEntries(Object.entries(sides).map(([side, where]) => {
-    const can = free.filter(({ p, to }) => { const q = s.ships.find((r) => r.id === p.id); return !where.includes(partOf(s.him, q.x, q.y)) }).filter(({ p, to }) => where.some((w) => nearest(p, (x, y) => partOf(s.him, x, y) === w, to))).map(({ p, n }) => ({ id: sid(p), card: p.card, n })), n = fired ? fired[side].reached - now[side].reached : 0; if (n > 0) can.push({ id: 'fire', card: 'gun', n })
+    const can = free.filter(({ p, to }) => { const q = s.ships.find((r) => r.id === p.id); return !where.includes(partOf(s.him, q.x, q.y)) }).filter(({ p, to }) => where.some((w) => comes(s, p, himAt(s, w), to))).map(({ p, n }) => ({ id: sid(p), card: p.card, n })), n = fired ? fired[side].reached - now[side].reached : 0; if (n > 0) can.push({ id: 'fire', card: 'gun', n })
     const all = can.reduce((q, c) => q + c.n, now[side].reached); return [side, { armor: now[side].armor, now: now[side].reached, can, all, through: Math.max(0, all - now[side].armor) }]
   }))
 }
