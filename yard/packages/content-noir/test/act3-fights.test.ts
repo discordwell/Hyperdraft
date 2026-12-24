@@ -943,17 +943,40 @@ describe("the Reading Room", () => {
   const size = (x: GameState): number => Object.keys(x.run.deck).length;
   const books = (x: GameState): number => (seen(x).mech!["case"] as { now: { left: { n: number } } }).now.left.n;
 
+  /** The same turn with only the first `n` cards left in the hand. */
+  const holding = (x: GameState, n: number): GameState => {
+    const s = { ...x, screen: structuredClone(x.screen) } as GameState;
+    const { piles } = (s.screen as unknown as { enc: { piles: { hand: { uid: number }[]; discard: number[] } } }).enc;
+    piles.discard.push(...piles.hand.splice(n).map((h) => h.uid));
+    return s;
+  };
+
   it("burns the cheapest card you kept as your turn ends, for good, or a book when you kept none; with every Lamplighter down it is out", () => {
     const s = start("the_reading_room", PUNCH);
     const kept = act(s, "endTurn:");
     expect([books(kept), seen(kept).exhausted.length]).toEqual([3, 1]);
     // All of them played: nothing is left in the hand to burn.
-    const none = { ...s, screen: structuredClone(s.screen) } as GameState;
-    (none.screen as { enc: { piles: { hand: unknown[]; discard: number[] } } }).enc.piles.discard.push(...(none.screen as { enc: { piles: { hand: { uid: number }[] } } }).enc.piles.hand.splice(0).map((h) => h.uid));
-    expect(books(act(none, "endTurn:"))).toBe(2);
+    expect(books(act(holding(s, 0), "endTurn:"))).toBe(2);
     const lamp = seen(s).enemies.find((e) => e.enemy === "lamplighter")!.uid;
     const out = act(punch(s, lamp), "endTurn:");
     expect([books(out), seen(out).exhausted.length]).toEqual([3, 0]);
+  });
+
+  it("on Hard one card is for the fire, and it hits you for every other you keep, from turn 1, as the screen said before; with every Lamplighter down it does not", () => {
+    const s = start("the_reading_room", PUNCH, [], 900, [], "hard");
+    const lost = (x: GameState): number => x.run.hp - act(x, "endTurn:").run.hp;
+    const { hand } = seen(s);
+    const each = lost(holding(s, 2));
+    expect(each).toBeGreaterThan(0);
+    expect([0, 1, 3].map((n) => lost(holding(s, n)))).toEqual([0, 0, 2 * each]);
+    const all = (hand.length - 1) * each;
+    expect(endTurnPlan(game, s, "")).toMatchObject({ lost: all, early: { total: all, afterBlock: all } });
+    expect(lost(s)).toBe(all);
+    // A card you spend is not kept.
+    expect(s.run.hp - act(s, `endTurn:${hand[0]!.uid}`).run.hp).toBe(all - each);
+    expect(lost(punch(s, seen(s).enemies.find((e) => e.enemy === "lamplighter")!.uid))).toBe(0);
+    // On Regular it only burns the one.
+    expect(lost(start("the_reading_room", PUNCH))).toBe(0);
   });
 
   it("pays ten for every book left, and the burned card is out of the deck", () => {
@@ -967,8 +990,9 @@ describe("the Reading Room", () => {
   });
 
   it("whoever comes in later only comes in, on Hard too: every blow takes what is printed on him, and nothing in the room makes all of them heavier", () => {
-    // The Lamplighter who came as turn 1 ended left you 2 Exposed: late in the act the room hit for 166 on turn 2, and it hits for 111.
-    const days: readonly (readonly [readonly FlagId[], number])[] = [[[], 71], [[LEAGUE_KNOWS], 93], [[LEAGUE_KNOWS, TENANTS_OUT], 111]];
+    // The Lamplighter who comes in later left you 2 Exposed, and late in the act the room hit for 166 the turn after. On Hard he
+    // comes with turn 3, so turn 2 has only those who were there from the start.
+    const days: readonly (readonly [readonly FlagId[], number])[] = [[[], 49], [[LEAGUE_KNOWS], 71], [[LEAGUE_KNOWS, TENANTS_OUT], 71]];
     for (const [flags, onTurn2] of days) {
       let s = start("the_reading_room", NOTHING, flags, 900, [], "hard");
       const takes: number[] = [];

@@ -709,6 +709,8 @@ export type WaveDef = {
   readonly ifQuiet?: true;
   /** On Hard there is no such wave: they stand in the room as you walk in, after the case's own (run/difficulty.ts `onDifficulty`). */
   readonly hardFromTheStart?: true;
+  /** On Hard it has this turn in place of `turn`; like any wave's there it is then a turn earlier (run/difficulty.ts `onDifficulty`). */
+  readonly hardTurn?: number;
 };
 
 /**

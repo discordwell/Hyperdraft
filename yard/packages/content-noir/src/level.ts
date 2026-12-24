@@ -185,7 +185,7 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   // A step more on Hard (core `CaseDef.hardBeats`), so the two before it ask less.
   the_midnight_reading: { asks: 1.1 },
   // The last fight before each boss comes by itself, to whoever is left: less than its row, so that the boss is met with a hand to play.
-  // The Reading Room is full from turn 1: with the lamp of the one who comes in on you, everybody in it hit half harder on turn 2.
+  // The Reading Room is full from turn 1: with the lamp of the one who comes in on you, everybody in it hit half harder the turn after.
   union_hall_the_last_rally: { asks: 1.35, grows: from(11000, 15000) }, the_reading_room: { asks: 1.15, grows: from(7500, 7500), stepsIn: false, lastBlows: false },
 };
 
