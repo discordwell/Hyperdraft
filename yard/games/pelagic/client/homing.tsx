@@ -54,7 +54,7 @@ const SHEET = `
 [data-homing] { position: absolute; inset: 0; }
 [data-homing] > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 [data-homing] [data-own] * { animation-duration: 190ms !important; animation-delay: 0ms !important; }
-[data-away] { visibility: hidden !important; }
+[data-flown] { visibility: hidden !important; }
 button[data-taken]:disabled { opacity: 1; border-style: solid; background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
 [data-counts] { position: relative; color: transparent !important; }
 [data-counts]::after { content: attr(data-counts); position: absolute; left: 0; top: 0; color: var(--paper); white-space: nowrap; }
@@ -94,7 +94,7 @@ function boxOf(app: HTMLElement, el: Element): Box | null {
 }
 
 /** What a copy leaves behind: the page's marks of the thing, which a test, a sound or a press would take the copy for. */
-const MARKS = ["id", "data-card-uid", "data-card-zone", "data-action-key", "data-action-name", "data-control", "data-tip", "data-thing", "data-pick", "data-away", "data-lands", "data-held", "data-home", "data-pair", "tabindex", "role", "aria-label"];
+const MARKS = ["id", "data-card-uid", "data-card-zone", "data-action-key", "data-action-name", "data-control", "data-tip", "data-thing", "data-pick", "data-flown", "data-lands", "data-held", "data-home", "data-pair", "tabindex", "role", "aria-label"];
 
 /** A thing in the air: `to` puts its middle at a point, so large and so turned. `w` and `h`: what it measured where it lay. */
 type Carried = Box & { readonly el: HTMLElement; readonly to: (x: number, y: number, size?: number, turn?: number, seen?: number) => void };
@@ -129,8 +129,8 @@ function hung(g: Going, inner: Element | string, box: Box, most = 1): Carried {
 
 /** Takes the thing itself off the page while its copy is in the air; the page that goes is pictured without it. */
 function away(g: Going, el: Element): void {
-  el.setAttribute("data-away", "");
-  g.put.push(() => el.removeAttribute("data-away"));
+  el.setAttribute("data-flown", "");
+  g.put.push(() => el.removeAttribute("data-flown"));
 }
 
 /** Water left behind: `n` bubbles from about `p`, `wide` round it, rising. */
@@ -319,7 +319,7 @@ const uncounted = (app: HTMLElement): void => {
 
 /** A thing of the shop's picture that a page may take out of it (skin/alive.ts `Own`): where it is, and how large the page draws it. */
 function cleanerNear(g: Going, p: Point): { readonly el: HTMLElement; readonly x: number; readonly y: number; readonly k: number; readonly heading: number; readonly flip: number } | null {
-  const all = [...g.app.querySelectorAll<HTMLElement>('[data-own="wrasse"]:not([data-away])')].flatMap((el) => {
+  const all = [...g.app.querySelectorAll<HTMLElement>('[data-own="wrasse"]:not([data-flown])')].flatMap((el) => {
     const place = el.offsetParent as HTMLElement | null;
     const box = place === null ? null : boxOf(g.app, place);
     if (place === null || box === null) return [];
@@ -381,7 +381,7 @@ function paid(g: Going, n: number, thing: Box): { readonly at: number; readonly 
   if (who !== null) {
     away(g, who.el);
     const c = who.el.cloneNode(true) as HTMLElement;
-    c.removeAttribute("data-away");
+    c.removeAttribute("data-flown");
     g.layer.appendChild(c);
     const put = (x: number, y: number, heading: number, size: number, flip: number): void => void (c.style.transform = `translate(${x}px,${y}px) rotate(${heading}deg) scale(${who.k * size},${who.k * flip})`);
     put(who.x, who.y, who.heading, 1, who.flip);
@@ -397,7 +397,7 @@ function paid(g: Going, n: number, thing: Box): { readonly at: number; readonly 
       { at: first - 30, ms: stays + 80, draw: (k) => { const t = k * (stays + 80); const snap = Math.abs(Math.sin((t / every) * Math.PI)) * (t < stays ? 1 : 0); const shove = Math.sin(Math.PI * Math.max(0, Math.min(1, (t - stays + 40) / 120))); put(there.x + push.x * (0.35 * snap + 1.3 * shove), there.y + push.y * (0.35 * snap + 1.3 * shove), to, 1 + 0.07 * snap, flipTo); } },
       // Home again behind what it has let go.
       { at: done + 100, ms: 0, end: () => g.layer.prepend(c) },
-      { at: done + 100, ms: 460, draw: (k) => { const q = both(k); const back = (Math.atan2(who.y - there.y, who.x - there.x) * 180) / Math.PI; const flip = Math.abs(back) > 90 ? -1 : 1; const late = Math.max(0, (k - 0.72) / 0.28); put(lerp(there.x, who.x, q), lerp(there.y, who.y, q) + 14 * Math.sin(Math.PI * k), turned(turned(to, back, Math.min(1, k * 3)), who.heading, late), 1, late > 0 ? roll(late, flip, who.flip) : roll(k, flipTo, flip)); }, end: () => (c.remove(), who.el.removeAttribute("data-away")) },
+      { at: done + 100, ms: 460, draw: (k) => { const q = both(k); const back = (Math.atan2(who.y - there.y, who.x - there.x) * 180) / Math.PI; const flip = Math.abs(back) > 90 ? -1 : 1; const late = Math.max(0, (k - 0.72) / 0.28); put(lerp(there.x, who.x, q), lerp(there.y, who.y, q) + 14 * Math.sin(Math.PI * k), turned(turned(to, back, Math.min(1, k * 3)), who.heading, late), 1, late > 0 ? roll(late, flip, who.flip) : roll(k, flipTo, flip)); }, end: () => (c.remove(), who.el.removeAttribute("data-flown")) },
     );
   }
   return { at: done + 45, push };

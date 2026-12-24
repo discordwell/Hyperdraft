@@ -81,6 +81,8 @@ describe("the parts on the phone form", () => {
   it("holds the run bar to PHONE.bar and draws a drawer as a sheet", () => {
     const bar = drawn(PHONE_BOX, createElement(RunBar, { left: createElement(BarItem, { glyph: "hp", n: 3, label: "Health 3", tip: { title: "Health", line: "At 0 the run ends." }, valueOf: "hp" }), style: { height: 36 } }));
     expect(tagsWith(bar, { "data-region": "run-bar" })[0]).toContain(`min-height:${PHONE.bar}px`);
+    // Regression (a run's end at 712x300 with six things on the bar, 2026-12-24): a number stood under the sign after it.
+    expect(tagsWith(bar, { "aria-label": "Health 3" })[0]).toContain("flex:none");
     const desk = drawn(DESK_BOX, createElement(RunBar, { style: { height: 36 } }));
     expect(tagsWith(desk, { "data-region": "run-bar" })[0]).not.toContain("min-height");
     const sheet = drawn(PHONE_BOX, createElement(Drawer, { title: "Deck", kind: "deck", children: createElement("p", null, "cards") }));

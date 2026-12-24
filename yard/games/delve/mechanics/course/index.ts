@@ -423,6 +423,7 @@ function observe(es: EncSim, s: Json): Json {
     wallsLost: c.wallsLost ?? 0,
     // A3 r1 (LN167 R5): the ore beyond the seam's own, Burst the Vein's count.
     beyond: c.beyond ?? 0,
+    ...(c.again === undefined ? {} : { again: c.again }),
     // Only while there is a face a card may be laid on: a thing built on the last block covers it (rule
     // course.face-covered), and rime on it leaves no card a way there this turn (T5 r2 looker-screen S8). Each card by
     // name, at the block it is laid on to end on the face, and only where its blocks are free (T5 r4 looker-rules R5).
@@ -466,7 +467,7 @@ function observe(es: EncSim, s: Json): Json {
       snaps: atPoint("snap", { es, c, n: snapsOf(es.game, e.enemy) }),
       ...(snapsPast(questionOf(c, e)) ? { snapsPast: true } : {}),
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
-      ...askOf(c, e.uid),
+      ...askOf(es, c, e.uid),
       ...saysNow(es, c, e),
       ...((has) => (has === null ? {} : { has }))(hasOf(es, c, e.uid)),
       // How hard it hits is what the dark hides (rule light.order), so an unlit foe's are left out.

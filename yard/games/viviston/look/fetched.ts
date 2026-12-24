@@ -10,7 +10,8 @@ let kept: Promise<unknown> | null = null;
 const goes = new Map<string, () => void>();
 export function keepsClear(until: Promise<unknown>): void { kept = until; const over = (): void => { if (kept === until) kept = null; }; until.then(over, over); }
 async function comes(src: string, how: How): Promise<HTMLImageElement> {
-  const over = askFor(src), first = how !== undefined;
+  // No page is held up for it by the shell: what a page cannot be seen without is said by `needs.ts`, which has its small copy stand there in time.
+  const over = askFor(src, false), first = how !== undefined;
   try {
     if (how !== 'now' && kept !== null) await Promise.race([kept.catch(() => undefined), new Promise<void>((go) => goes.set(src, go))]);
     for (const wait of [...AGAIN, null]) {

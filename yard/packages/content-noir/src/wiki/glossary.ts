@@ -63,18 +63,18 @@ export const glossary: readonly WikiTerm[] = [
   { id: "step", name: "Step", kind: "term", glyph: "pip", short: "A part of the case: a number of the symbols it lists, or an enemy's defeat. Progress on it stays.", forms: ["steps?"], rules: [32, 34, 35, 37] },
   { id: "beat", name: "Beat", kind: "term", glyph: "chevron", short: "A group of steps open together. The next beat opens when all of them have filled.", forms: ["(?<!walk(?:ing)? the )beats?"], rules: [183, 31, 33] },
   { id: "defeat", name: "Defeat step", kind: "term", glyph: "ko", short: "A step, or one way of a step, that fills once the enemy it names is defeated, before or after it opens.", forms: ["Defeat"], rules: [35, 37, 28, 194] },
-  { id: "held", name: "Held symbols", kind: "term", short: "When only a Defeat is left in the open beat, symbols that fit no step wait for the next beat.", forms: ["held symbols", "(?<=(?:are|is|be) )held"], rules: [28, 33] },
+  { id: "held", name: "Held symbols", kind: "term", short: "When only a Defeat is left in the open beat, symbols that fit no step wait for the next beat, or, with five men, go on him (rule 197).", forms: ["held symbols", "(?<=(?:are|is|be) )held"], rules: [28, 33, 197] },
   // Story v3 10.3: rule 41's glossary says an optional step "pays something small when it fills" (R7, 2026-12-09).
   { id: "optional-step", name: "Optional step", kind: "term", glyph: "first", short: "A step beside the case that pays something small when it fills. It takes what the case has no use for. Press it, or drop a card on it, and it goes first.", forms: ["optional steps?"], rules: [41, 42, 43] },
   { id: "rewrite", name: "Rewrite", kind: "term", glyph: "rewrite", short: "Replaces an unfilled step with another, keeping its progress.", forms: ["Rewrite", "Rewrites", "Rewritten"], rules: [44, 45, 142] },
   { id: "on-fill", name: "On-fill", kind: "term", short: "What a step does the moment it fills: enemies flee or arrive, a wave comes in, a step is Rewritten, or a move changes.", forms: ["on-fill"], rules: [138, 139] },
-  { id: "passed", name: "Passing by fighting", kind: "term", glyph: "rout", short: "Clear an ordinary case's room with no wave left to come and it closes, with the same rewards. Elite and boss cases send their last wave again.", forms: ["passed", "Passing by fighting"], rules: [181, 182] },
-  { id: "victory", name: "Victory", kind: "term", short: "The case closes the moment its last step fills, everyone in it is beaten, or the elite or boss its last beat asks for is down. Nothing happens after.", rules: [39, 194, 40] },
+  { id: "passed", name: "Passing by fighting", kind: "term", glyph: "rout", short: "Clear an ordinary case's room with no wave left to come and it closes, with the same rewards. Hard and boss cases send their last wave again.", forms: ["passed", "Passing by fighting"], rules: [181, 182] },
+  { id: "victory", name: "Victory", kind: "term", short: "The case closes the moment its last step fills, everyone in it is beaten, or the man its last beat asks for is down. Nothing happens after.", rules: [39, 194, 40] },
 
   // Enemies and the room
   { id: "intent", name: "Intent", kind: "term", canonical: "intent", short: "What an enemy or the Scene will do on the next enemy turn, shown as a glyph and a number.", forms: ["intents?"], rules: [46, 47, 155] },
   { id: "scene", name: "Scene", kind: "term", short: "The room itself. It shows an intent each turn and acts after the enemies; cards cannot target it.", forms: ["Scenes?"], rules: [49, 51] },
-  { id: "just-in", name: "Just in", kind: "term", short: "An enemy that came in during your turn: it sits out the next enemy turn, and its intent is its move for the turn after.", forms: ["just in"], rules: [54] },
+  { id: "just-in", name: "Just in", kind: "term", glyph: "justIn", short: "An enemy that came in during your turn: it sits out the next enemy turn, and its intent is its move for the turn after.", forms: ["just in"], rules: [54] },
   { id: "wave", name: "Wave", kind: "term", glyph: "arrive", short: "A group of a case's enemies. Later waves come in on their turn, when a step calls them, or when the room is cleared.", forms: ["waves?"], rules: [176, 177, 178, 180] },
   { id: "tell", name: "Tell", kind: "term", short: "The turn before a wave comes in, the screen shows who comes, how many and from where.", forms: ["tell"], rules: [179] },
   { id: "bystander", name: "Bystander", kind: "term", short: "Someone in the picture who is not in the fight, or an enemy waiting for its wave. Nothing targets, hits or counts one.", forms: ["bystanders?"], rules: [184] },
@@ -95,13 +95,13 @@ export const glossary: readonly WikiTerm[] = [
   { id: "rest", name: "Rest", kind: "term", canonical: "rest", short: "Off duty: heal 30% of your max HP.", rules: [110] },
   { id: "study", name: "Study", kind: "term", glyph: "upgrade", canonical: "smith", short: "Off duty: upgrade 2 cards.", rules: [110] },
   { id: "fence", name: "Shop", kind: "term", canonical: "shop", short: "Off duty: cards, relics and a card removal, new stock every visit.", forms: ["shop"], rules: [110, 126, 127] },
-  { id: "relic", name: "Relic", kind: "term", glyph: "relic", canonical: "relic", short: "A lasting item. Elite cases pay a choice of 2, the Act 1 and Act 2 bosses 1 of 3; the shop sells them.", forms: ["relics?"], rules: [100, 101, 126] },
-  { id: "elite", name: "Elite", kind: "term", canonical: "elite", short: `A harder case ringed on its lead in red pencil. It pays ${dollars(economy.gold.elite)}, a choice of 2 relics and a choice of 5 cards. On Hard the first must be followed.`, forms: ["elites?"], rules: [100, 112, 121, 132] },
+  { id: "relic", name: "Relic", kind: "term", glyph: "relic", canonical: "relic", short: "A lasting item. Hard cases pay a choice of 2, the Act 1 and Act 2 bosses 1 of 3; the shop sells them.", forms: ["relics?"], rules: [100, 101, 126] },
+  { id: "elite", name: "Hard case", kind: "term", canonical: "elite", short: `A case ringed on its lead in red pencil. It pays ${dollars(economy.gold.elite)}, a choice of 2 relics and a choice of 5 cards. On Hard the first must be followed.`, forms: ["[Hh]ard cases?"], rules: [100, 112, 121, 132] },
   { id: "boss", name: "Boss", kind: "term", canonical: "boss", short: "Day 12's case, which ends the act.", forms: ["boss", "bosses", "boss's"], rules: [107, 101, 102] },
   { id: "cold-open", name: "Cold open", kind: "term", short: "Act 1's first case, on day 1.", forms: ["cold open", "cold-open"], rules: [107] },
   { id: "follow-up", name: "Follow-up lead", kind: "term", short: "A lead a closed case adds. It joins the board whatever its size and stays open its full lifespan.", forms: ["follow-ups?"], rules: [96, 117] },
   // The hot tip (story v2 BUILD R7; story v3 10.3's words, 2026-12-09).
-  { id: "hot-tip", name: "Hot tip", kind: "term", glyph: "tip", short: "An optional step's pay: an elite lead tomorrow, for one day. Follow it that day, or it is gone for the rest of the act. With no elite left, $15.", forms: ["hot tips?"], rules: [187] },
+  { id: "hot-tip", name: "Hot tip", kind: "term", glyph: "tip", short: "An optional step's pay: a hard case tomorrow, for one day. Follow it that day, or it is gone for the rest of the act. With none left, $15.", forms: ["hot tips?"], rules: [187] },
   { id: "midpoint", name: "Midpoint lead", kind: "term", short: "Day 4's new lead. It never goes cold and must be followed by day 11, or day 10 in an act with a late case.", forms: ["midpoint"], rules: [120] },
   // The late case (rule 107; story v2 BUILD R2, Her Mark stage 4, wave b).
   { id: "late-case", name: "Late case", kind: "term", short: "A fixed case on day 11 of an act that has one (Act 2). The act's leads must be followed a day earlier.", forms: ["late cases?"], rules: [107, 120, 132] },
@@ -109,7 +109,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "street-case", name: "Street case", kind: "term", short: "A random case you play when you walk the beat. Street cases may be played more than once.", forms: ["street cases?", "street leads?"], rules: [111, 122] },
   { id: "goes-cold", name: "Goes cold", kind: "term", short: "A lead past its last day leaves the board: it vanishes, sours, or has a consequence.", forms: ["goes cold", "go cold", "going cold"], rules: [118, 115, 158] },
   { id: "vanishes", name: "Vanishes", kind: "term", short: "A lead that goes cold and is simply gone.", forms: ["vanish", "vanishes"], rules: [118] },
-  { id: "sours", name: "Sours", kind: "term", glyph: "sour", short: "A lead that goes cold and comes back harder for 2 days. It pays the same, with 3 cards to choose from and not 5.", forms: ["sours?", "soured", "souring"], rules: [118, 148] },
+  { id: "sours", name: "Sours", kind: "term", glyph: "sour", short: "A lead that goes cold and comes back harder for 2 days, or 1 on Hard. It pays the same, with 3 cards to choose from, not 5.", forms: ["sours?", "soured", "souring"], rules: [118, 148] },
   { id: "consequence", name: "Consequence", kind: "term", glyph: "consequence", short: "A lead that goes cold sets a flag that changes a later case.", forms: ["consequences?"], rules: [118] },
   { id: "flag", name: "Flag", kind: "term", glyph: "clue", short: "A named fact about the run, set by what you do, that later cases read.", forms: ["flags?"], rules: [103, 104, 105] },
   // The kit (rules 189-193; story v2 BUILD R4, Her Mark stage 4, wave c). Lower case only, so the Shoeshine Kit is no use;
@@ -118,6 +118,6 @@ export const glossary: readonly WikiTerm[] = [
   { id: "piece", name: "Piece", kind: "term", short: "Part of the kit: the book, a bell (boot), a candle (lens), a chant (lips) or chalk (key).", forms: ["(?:pieces?)", "(?:the book)"], rules: [189, 190, 193] },
   { id: "gold", name: "Money", kind: "term", glyph: "coin", canonical: "gold", short: "What the shop takes. You start with $99.", forms: ["money"], rules: [100, 127, 128] },
   { id: "rare-pity", name: "Rare pity", kind: "term", short: "Each common card offered makes a rare more likely, until a rare is offered.", rules: [124] },
-  { id: "hard", name: "Hard", kind: "term", short: "The harder difficulty, chosen as a run starts: shorter leads, a third elite, less healing, earlier waves, Hangover in your deck, tougher elites and bosses.", rules: [130, 131, 132, 133, 134, 135, 136, 137] },
+  { id: "hard", name: "Hard", kind: "term", short: "The harder difficulty, chosen as a run starts: shorter leads, a third hard case, less healing, earlier waves, Hangover in your deck, tougher enemies.", rules: [130, 131, 132, 133, 134, 135, 136, 137] },
   { id: "profile", name: "Profile", kind: "term", short: "Your record of finished runs. It picks only which story scenes you see, never what a seed deals.", forms: ["profile"], rules: [150, 161] },
 ];

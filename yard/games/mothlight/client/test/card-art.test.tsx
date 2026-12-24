@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
+import { art } from "../art.tsx";
 import { cardArt, pictures } from "../card-art/index.ts";
 
 const drawings = new Map([...Object.values(game.content.cards).map((c) => [c.id as string, cardArt(c)] as const), ...[...pictures].map(([key, draw]) => [`moth_${key}`, draw()] as const)]);
@@ -29,5 +30,14 @@ describe("the cards' pictures", () => {
   it("gives no two pictures a name in common", () => {
     const owner = new Map<string, string>();
     for (const [id, svg] of drawings) for (const n of named(svg)) { expect(owner.get(n) ?? id, n).toBe(id); owner.set(n, id); }
+  });
+
+  it("has a painting only of a card there is, and shows it in place of the drawing", () => {
+    const painted = Object.keys(import.meta.glob("../pictures/card/*.webp", { query: "?url" })).map((path) => path.slice(path.lastIndexOf("/") + 1, -5));
+    expect(painted.length).toBeGreaterThan(0);
+    for (const key of painted) {
+      expect(game.content.cards, key).toHaveProperty(`moth_${key}`);
+      expect(art.picture(`card/moth_${key}`), key).toMatch(/\.webp/);
+    }
   });
 });

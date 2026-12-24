@@ -10,13 +10,17 @@ import { usePainting } from "../book/Painting.tsx";
 import { soon } from "../stage/ahead.ts";
 import { ACTS, lasts } from "./acts.ts";
 import { usePace } from "./goes.tsx";
+import { Lively } from "./lively.tsx";
+import { LIVES } from "./lives.ts";
 import { SHAPES } from "./pictures.ts";
 import { PASSES } from "./times.ts";
 
 /** The measure a picture is cut in: so wide, and as high as it is for that. */
 const W = 2000;
 const at = ([x, y]: At, h: number): string => `${((100 * x) / W).toFixed(3)}% ${((100 * y) / h).toFixed(3)}%`;
-const cutTo = (h: number, ...loops: readonly (readonly At[])[]): string => `polygon(evenodd, ${loops.flat().map((p) => at(p, h)).join(", ")})`;
+export const cutTo = (h: number, ...loops: readonly (readonly At[])[]): string => `polygon(evenodd, ${loops.flat().map((p) => at(p, h)).join(", ")})`;
+
+export const pinned = (pin: At, h: number): CSSProperties => ({ transformOrigin: at(pin, h) });
 
 /** The picture, how high it is in its own measure, that measure in px, how fast it goes, and whether it is there to go at all. */
 export const Playing = createContext<{ readonly url: string; readonly h: number; readonly u: number; readonly pace: number; readonly on: boolean }>({ url: "", h: W, u: 1, pace: 1, on: false });
@@ -46,10 +50,10 @@ export function Piece({ part, children }: { readonly part: Part; readonly childr
 
 const holes = (p: Part): readonly (readonly At[])[] => (p.hole !== undefined ? [p.hole] : p.cut !== undefined ? (p.from === undefined ? [p.cut] : []) : (p.parts ?? []).flatMap(holes));
 /** The picture without its pieces: a sheet of its size with their holes in it. */
-const left = (act: Act, h: number): string => cutTo(h, [[0, 0], [W, 0], [W, h], [0, h], [0, 0]], ...act.parts.flatMap(holes).map((hole) => [...hole, hole[0]!, [0, 0] as const]));
+export const left = (out: readonly (readonly At[])[], h: number): string => cutTo(h, [[0, 0], [W, 0], [W, h], [0, h], [0, 0]], ...out.map((hole) => [...hole, hole[0]!, [0, 0] as const]));
 
-/** One picture: in pieces for as long as it is at it, and whole from then on. */
-function Once(props: { readonly url: string; readonly act: Act; readonly w: number; readonly h: number }): ReactNode {
+/** One picture: in pieces for as long as it is at it, and whole from then on, or stirring (lives.ts). */
+function Once(props: { readonly of: string; readonly url: string; readonly act: Act; readonly w: number; readonly h: number }): ReactNode {
   const { url, act, w, h } = props, pace = usePace(), [on, setOn] = useState(false), here = usePainting(url, { fit: "fill" });
   // One whose small copy stood there first has been seen as it ends, and lies still.
   const [over, setOver] = useState(pace === 0 || (here.coming && stillOf(url, 0) !== null));
@@ -65,12 +69,15 @@ function Once(props: { readonly url: string; readonly act: Act; readonly w: numb
     const t = setTimeout(() => setOver(true), lasts(act) * pace + 60);
     return () => clearTimeout(t);
   }, [on, over]);
-  if (over) return <img ref={here.ref} src={here.src} alt="" draggable={false} onLoad={here.onLoad} onError={here.onError} style={here.style} />;
+  const lives = LIVES[props.of];
+  if (over && lives !== undefined) return <Lively of={props.of} url={url} w={w} limbs={lives.limbs} whole={lives.whole} style={{ transformOrigin: "50% 100%" }} />;
+  // Never half of it: on a slow line each opening picture came down its page from the top, in its pieces (filmed, 2026-12-24).
+  if (over || here.coming) return <img ref={here.ref} src={here.src} alt="" draggable={false} onLoad={here.onLoad} onError={here.onError} style={here.style} />;
   return (
     <Playing.Provider value={{ url, h, u: w / W, pace, on }}>
       <Piece part={act.all ?? {}}>
         {act.under.map((p, i) => <Piece key={`u${i}`} part={p} />)}
-        <div style={{ clipPath: left(act, h) }}><img src={url} alt="" draggable={false} /></div>
+        <div style={{ clipPath: left(act.parts.flatMap(holes), h) }}><img src={url} alt="" draggable={false} /></div>
         {act.parts.map((p, i) => <Piece key={i} part={p} />)}
       </Piece>
     </Playing.Provider>
@@ -99,7 +106,7 @@ export function Acted(props: { readonly of: string; readonly url: string; readon
   return (
     <div className="m-acted" data-of={of}>
       {/* The one that goes lies under who comes in at another place, and over who comes in at the same. */}
-      <div key={of} style={same ? {} : how("m-comes-on")}>{act === undefined ? <img src={url} alt="" draggable={false} /> : <Once url={url} act={act} w={w} h={W / SHAPES[of]!} />}</div>
+      <div key={of} style={same ? {} : how("m-comes-on")}>{act === undefined ? <img src={url} alt="" draggable={false} /> : <Once of={of} url={url} act={act} w={w} h={W / SHAPES[of]!} />}</div>
       {was !== null && <div key={`was ${was.of}`} style={how(same ? "m-gives-way" : "m-goes-off")}><img src={was.url} alt="" draggable={false} /></div>}
     </div>
   );

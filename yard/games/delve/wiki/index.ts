@@ -208,8 +208,8 @@ const ownPrice = (rarity: "uncommon" | "rare"): number => {
   return ECO.cardPrice[rarity] + Math.floor((ECO.cardPrice[rarity] * (p !== undefined && "markup" in p ? p.markup : 0)) / 10000);
 };
 
-/** A run state at an act, for the event words (mechanics/course/events.ts), which read only the act, for its ore's metal, and the deck: with no card in it, a card an event's keeper picks out is said by his rule. */
-const atAct = (act: number): RunState => ({ act, deck: {} }) as unknown as RunState;
+/** A run state at an act, for the event words (mechanics/course/events.ts), which read only the act, for its ore's metal, the deck: with no card in it, a card an event's keeper picks out is said by his rule; and her health, with room for all that is taken of it and given back. */
+const atAct = (act: number): RunState => ({ act, deck: {}, hp: 1000, maxHp: Infinity }) as unknown as RunState;
 
 /** A figure of each act, in a list: "10 in Act 1, 35 in Act 2 and 50 in Act 3". */
 const byAct = (of: readonly number[]): string => listed(game.content.acts.map(({ act }) => `${of[act - 1]} in Act ${act}`));

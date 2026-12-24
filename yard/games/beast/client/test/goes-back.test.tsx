@@ -23,7 +23,6 @@ import { stateHash } from "../../../../packages/protocol/src/runlog/hash.ts";
 import { gameOf } from "../acts.ts";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, Shape } from "../shape.tsx";
-import { DRAWER } from "../shape.tsx";
 
 const { engine } = client;
 const stateOf = (s: Session<Shape>): BeastState => s["now"].state;
@@ -182,7 +181,7 @@ describe("UNDO at a stop", () => {
         if (!sized.ok) throw new Error(sized.reason);
         const { box } = sized, store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer }), idle = difficulty === "regular";
         const undo = (): string | null => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(client.views.corner!, { model: store.getSnapshot().model, send: store.send, box })))).match(/<button[^>]*data-control="undo"[^>]*>/)?.[0] ?? null;
-        const stands = () => ({ undo: undo() !== null, live: undo()?.includes("disabled") === false, hidden: undo()?.includes("visibility:hidden") === true });
+        const stands = () => ({ undo: undo() !== null, live: undo()?.includes("disabled") === false });
         const act = (key: string): void => {
           store.send({ kind: "act", key: key as ActionKey });
           store.settleNow();
@@ -198,16 +197,14 @@ describe("UNDO at a stop", () => {
         store.loadFixture(won(state));
         store.settleNow();
         const take = store.getSnapshot().model.legal.find((l) => l.key.startsWith("takeCard"))!.key;
-        expect(stands(), at).toEqual({ undo: idle, live: false, hidden: false });
+        expect(stands(), at).toEqual({ undo: idle, live: false });
         act(take);
-        expect(stands(), at).toEqual({ undo: true, live: true, hidden: false });
-        store.openDrawer(DRAWER.deck);
-        expect(stands().hidden, `under an open drawer, ${at}`).toBe(true);
-        store.openDrawer(null);
+        // Under an open drawer the shell hides it (packages/shell/test/corner.test.tsx).
+        expect(stands(), at).toEqual({ undo: true, live: true });
         store.send({ kind: "undo" });
         store.settleNow();
-        // On Regular a press on it still opens the way, which leads forward from here.
-        expect(stands(), at).toEqual({ undo: idle, live: difficulty === "regular", hidden: false });
+        // A press on it still opens the way, which leads forward from here.
+        expect(stands(), at).toEqual({ undo: true, live: true });
       }
   });
 });

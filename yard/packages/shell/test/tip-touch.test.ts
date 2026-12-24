@@ -5,6 +5,8 @@
 // own words beside it. The browser's own order is gfx/input/tip.touch.spec.ts; the mouse's rules are tip.test.ts.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CardFace } from "../src/game.ts";
+import { setCardFace } from "../src/ui/card/faces.ts";
 import type { Press, TipWords, TouchAt } from "../src/ui/Tip.tsx";
 import type { TipProps } from "../src/ui/Tip.tsx";
 import type { ReactNode } from "react";
@@ -172,6 +174,24 @@ describe("a finger's pinned tooltip and the next tap", () => {
     expect(next.defaultPrevented).toBe(false);
   });
 
+  // Regression (2026-12-24, Only Skating by finger): LAND held to read it, its words closed by a tap beside them, and the page
+  // went on showing what that landing would do.
+  it("takes the focus off the control whose words a tap elsewhere closes, as any press beside it does, and off no other", () => {
+    for (const its of [true, false]) {
+      const { doc, tips } = page(), land = anchor(tips, "Land", true), blur = vi.fn(), focused = { blur };
+      Object.assign(land.el, { closest: () => ({ contains: (x: unknown) => its && x === focused }) });
+      Object.assign(doc, { activeElement: focused });
+      tips.touchDown(land.press, at());
+      vi.advanceTimersByTime(TIP_PRESS_MS + 1);
+      tips.touchUp(at());
+      expect(open(tips)).toBe("Land");
+      expect(blur).not.toHaveBeenCalled();
+      tap(doc, () => null);
+      expect(open(tips)).toBeNull();
+      expect(blur).toHaveBeenCalledTimes(its ? 1 : 0);
+    }
+  });
+
   it("keeps open for a tap on itself: its close mark and its way on are its own", () => {
     const { doc, tips } = page();
     const chip = anchor(tips, "Weak", false);
@@ -277,13 +297,14 @@ describe("a hold on a control whose words are its name alone", () => {
   afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
 
   /** A page where `line` stands under the name of the control that takes `key`, held by a finger and let go; `sends`: the browser's own click after it, at once or late. */
-  const held = (key: string, line = "", sends: "none" | "now" | "late" = "none") => {
+  const held = (key: string, line = "", sends: "none" | "now" | "late" = "none", card: CardFace | null = null) => {
     const { win, tips } = page();
     tips.setPutsDown((k) => k.startsWith("play:"));
     let clicks = 0;
     // A click on the control goes by the window first, as every one does.
     const click = (e = new Event("click", { cancelable: true })) => (win.dispatchEvent(e), !e.defaultPrevented && clicks++, true);
     const el = { isConnected: true, getAttribute: (n: string) => (n === "data-action-key" ? key : null), dispatchEvent: (e: Event) => click(new Event(e.type, { cancelable: true })) } as unknown as HTMLElement;
+    if (card !== null) setCardFace(Object.assign(el, { querySelectorAll: () => [] }), card);
     const took = { n: 0 };
     tips.touchDown({ id: tips.id(), el, from: el, words: () => ({ title: "Block 2", line }), acts: true, took: () => void took.n++ }, at());
     vi.advanceTimersByTime(TIP_PRESS_MS + 200);
@@ -302,6 +323,11 @@ describe("a hold on a control whose words are its name alone", () => {
   it("still reads what has something to say, and never presses what cannot be taken back", () => {
     expect(held("play:1", "Holds one card.")).toEqual({ read: "Block 2", clicks: 0, took: 1, after: "Block 2" });
     expect(held("end")).toEqual({ read: "Block 2", clicks: 0, took: 1, after: "Block 2" });
+  });
+
+  // Regression (2026-12-24): a card laid in a slot, in a control called "Take it back", was taken back by the hold that asked what it says.
+  it("reads the card that a control named by what it does stands round", () => {
+    expect(held("play:1", "", "none", { title: "Strike" } as CardFace)).toEqual({ read: "Block 2", clicks: 0, took: 1, after: "Block 2" });
   });
 
   it("knows what can be taken back from the game's own undo, and takes nothing as it asks", () => {

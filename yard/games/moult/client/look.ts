@@ -1,6 +1,7 @@
 // How the shell's parts stand on this game's pages: buttons, tips, drawers, the bar, and the card, whose frame and words the
 // shell draws and fits. What they are made of is the book's (book/sheet.ts), which is laid after this.
 
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { MANNER } from "./book/manner.ts";
 import { bookCss } from "./book/sheet.ts";
 import { PAGES_CSS } from "./pages/style.ts";
@@ -41,8 +42,8 @@ button[data-selected="true"] { background: var(--game-lobster); color: var(--gam
 [data-region="drawer-settings"] button, [data-region="drawer-settings"] legend, [data-region="page-rules"] button { text-transform: lowercase; display: inline-block; }
 [data-region="drawer-settings"] button::first-letter, [data-region="drawer-settings"] legend::first-letter, [data-region="page-rules"] button::first-letter { text-transform: uppercase; }
 .tip, .tip * { text-transform: none !important; }
-.tip { --fs-lg: 23px; --fs-sm: 17px; }
-[data-form="phone"] .tip { --fs-lg: 20px; --fs-sm: 15px; }
+.tip { --fs-lg: ${asText(23)}; --fs-sm: ${asText(17)}; }
+[data-form="phone"] .tip { --fs-lg: ${asText(20)}; --fs-sm: ${asText(15)}; }
 `;
 
 /** The whole of it, for a page's own `<style>` or the document's. */

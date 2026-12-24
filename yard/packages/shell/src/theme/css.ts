@@ -4,6 +4,7 @@
 
 import type { Rarity, Skin } from "../game.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
+import { TEXT_ATTR, TEXT_MORE, asText } from "./text.ts";
 import { TOUCH_CSS } from "./touch.ts";
 
 export const RARITIES: readonly Rarity[] = ["starter", "common", "uncommon", "rare", "special"];
@@ -115,13 +116,13 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--font-display": skin.fonts.faces.display,
     "--font-body": skin.fonts.faces.body,
     "--font-mono": skin.fonts.faces.mono,
-    "--fs-2xs": `${f["2xs"]}px`,
-    "--fs-xs": `${f.xs}px`,
-    "--fs-sm": `${f.sm}px`,
-    "--fs-md": `${f.md}px`,
-    "--fs-lg": `${f.lg}px`,
-    "--fs-xl": `${f.xl}px`,
-    "--fs-num": `${f.num}px`,
+    "--fs-2xs": asText(f["2xs"]),
+    "--fs-xs": asText(f.xs),
+    "--fs-sm": asText(f.sm),
+    "--fs-md": asText(f.md),
+    "--fs-lg": asText(f.lg),
+    "--fs-xl": asText(f.xl),
+    "--fs-num": asText(f.num),
     "--fs-title": `${f.title}px`,
     "--lh-body": String(m.lineHeight),
     "--track-display": m.trackDisplay,
@@ -148,7 +149,11 @@ export function skinCss(skin: Skin): string {
     .join("; ");
   return `
 :root { ${vars}; }
-[data-form="desk"] { ${Object.entries(METRICS.deskSize).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; }
+[data-form="desk"] { ${Object.entries(METRICS.deskSize).map(([k, px]) => `--fs-${k}: ${asText(px)}`).join("; ")}; }
+${Object.entries(TEXT_MORE).filter(([, more]) => more > 0).map(([k, more]) => `:root[${TEXT_ATTR}="${k}"] { --text-more: ${more}; }`).join("\n")}
+/* A card's words go by its own fitting, and its small ones with them. */
+:root[${TEXT_ATTR}] .card { --text-more: 0; ${Object.entries(METRICS.fontSize).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; }
+:root[${TEXT_ATTR}] [data-form="desk"] .card { ${Object.entries(METRICS.deskSize).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: clip; }
 html { background: var(--ground); }
@@ -219,6 +224,9 @@ body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-
 /* One page gives way to the next (app/turn.ts, which writes each turn's time): the picture of the page that goes takes no press from the page that comes. */
 :root { --turn-ms: 220ms; }
 ::view-transition { pointer-events: none; }
+/* While it stands for a page that is not whole yet (app/whole.ts), what is under it is nobody's to press. */
+:root[data-waits]::view-transition { pointer-events: auto; cursor: progress; }
+:root[data-waits] { cursor: progress; }
 ::view-transition-group(*), ::view-transition-image-pair(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--turn-ms); animation-timing-function: ease-out; }
 /* A picture that comes up over the one that stood in its place (cinema/later.tsx). */
 @keyframes yard-comes { from { opacity: 0; } }
@@ -255,14 +263,15 @@ body:has([data-region="lesson"]) :where([data-region="run-bar"], [data-region="c
 /* A lost turn that plays by itself (lookback/show.ts) has nothing to press but its box: what else there is belongs to the run that waits. It keeps its place, so nothing moves. */
 body:has([data-region="lesson"][data-shown]) :is([data-region="undo"], [data-region="page-rules"], [data-control="undo"], [data-control="deck"], [data-control="map"], [data-control="rules"], [data-control="settings"]) { visibility: hidden; }
 body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-turn"]:not(:disabled)) { outline: 3px solid var(--focus); outline-offset: 5px; }
-/* What the game says of a lost fight (lookback/WhyLost.tsx): a sheet of paper with a sentence a line, and at its foot how far it is, or its button. It keeps its height while the lines come, so nothing under it moves. A game's own rule stands over these. */
+/* What the game says of a lost fight (lookback/WhyLost.tsx): a sheet of paper with a sentence a line, and at its foot a sign that it is still looking, or its button. It keeps its height while the lines come, so nothing under it moves. A game's own rule stands over these. */
 :where([data-region="why-lost"]) { box-sizing: border-box; flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 580px; max-width: 100%; min-height: 212px; padding: 12px 16px; text-align: left; text-transform: none; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--line); border-radius: var(--radius); font-size: var(--fs-md); line-height: 1.35; }
 :where([data-region="why-lost"]) > :where(div) { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 :where([data-region="why-lost"]) :where(p) { margin: 0; text-wrap: pretty; }
 :where([data-region="why-lost"]) > :where(div) > :where(p + p) { margin-top: 6px; }
 :where([data-region="why-lost"]) > :where(button) { flex: none; }
-:where([data-why-lost="thinking"]) { flex: none; width: 100%; font-size: var(--fs-sm); }
-:where([data-why-lost="thinking"]) > :where(progress) { display: block; width: 100%; height: 4px; margin-top: 6px; accent-color: var(--on-paper); }
+:where([data-why-lost="thinking"]) { flex: none; display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); }
+:where([data-why-lost="thinking"]) > :where(i) { width: 8px; height: 8px; background: currentColor; animation: yard-looks .7s ease-in-out infinite alternate; }
+@keyframes yard-looks { to { opacity: .2; } }
 :where([data-region="why-lost"][data-form="phone"]) { min-height: 0; padding: 8px 12px; line-height: 1.3; }
 /* A key hint is a keycap, drawn only while the keyboard was the last input (app/input.ts). */
 .keycap {

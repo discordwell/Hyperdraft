@@ -141,8 +141,8 @@ function figureUrl(key: string, pose: string): string | null {
 
 /** Which of a story picture a page shows that cannot show all of it, in shares of what it leaves out: all from its upper edge down. On a phone the signs at the page's corner lie over what is highest, and the words over its foot. */
 const SCENE_MIDDLE = [0.5, 0] as const;
-/** The pictures with air above the heads and the point of it low down: a board on a rail, an old woman's wheels. The two states of one picture have one middle. */
-const LOWER: Record<string, readonly [number, number]> = { "panel/intro_city": [0.5, 0.3], "scene/a1-close": [0.5, 0.3], "scene/a1-close-any": [0.5, 0.3], "scene/a3-open": [0.5, 0.5] };
+/** The pictures with air above the heads and the point of it low down: a board on a rail, an old woman's wheels, a name under a drawing. The two states of one picture have one middle. */
+const LOWER: Record<string, readonly [number, number]> = { "panel/intro_city": [0.5, 0.3], "scene/a1-close": [0.5, 0.3], "scene/a1-close-any": [0.5, 0.3], "scene/a3-open": [0.5, 0.5], "scene/a4-page": [0.5, 0.2] };
 export const sceneMiddle = (key: string): readonly [number, number] => LOWER[key] ?? SCENE_MIDDLE;
 const NOTHING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>`;
 

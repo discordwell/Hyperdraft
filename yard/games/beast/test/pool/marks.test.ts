@@ -120,10 +120,11 @@ describe("Jittery (synthesis 7): each card aimed at it frightens it that much mo
 });
 
 describe("Starstruck's readers (synthesis 7, B6)", () => {
-  it("Free Samples gives every loose thing a Starstruck, and Meet and Greet frightens 6 for each and takes them off", () => {
+  it("Selfie makes its thing Starstruck, and Meet and Greet frightens 6 for each and takes them off", () => {
     const r = room([{ nerve: 60, push: 3 }, { nerve: 60, push: 3 }]);
-    playOn(r, "free_samples", null);
     playOn(r, "selfie", 1);
+    playOn(r, "selfie", 1);
+    playOn(r, "selfie", 2);
     expect([r.thing(1).stars, r.thing(2).stars]).toEqual([2, 1]);
     const f = r.fright(1);
     playOn(r, "short_circuit", 1);
@@ -170,23 +171,6 @@ describe("Starstruck's readers (synthesis 7, B6)", () => {
   });
 });
 
-describe("Free Samples, used up, is refused when it would do nothing (index.ts spentForNothing)", () => {
-  it("with everything in the cage it puts Starstruck on nothing and is refused; with a thing loose it plays", () => {
-    const deck = ["free_samples", ...Array.from({ length: 9 }, () => "take_cover" as const)] as KindKey[];
-    let s = fightOf("moths", deck);
-    const [samples] = deckOf(s, "free_samples") as [CardUid];
-    const [a, b] = [thingAt(s, 0), thingAt(s, 1)];
-    s = edit(s, (es) => toHand(es, samples));
-    const caged = edit(s, (es, c) => {
-      putIn(es, c, a);
-      putIn(es, c, b);
-    });
-    // Regression: a word that only read this family's state made it, so the dry run read the new state as an act.
-    expect(() => play(caged, samples)).toThrow(/not legal/);
-    expect(stacksOn(play(s, samples).state, a, STARSTRUCK)).toBe(1);
-  });
-});
-
 describe("Cornered and the count answered (synthesis 9.13; the fixer's F9)", () => {
   it("Lose Count takes its Cornered and its whole count off, and the next turn's start leaves it with neither", () => {
     const r = room([{ nerve: 60, push: 3, hit: 6, counts: 1 }], { s: { cornered: { [key(1)]: 2 } } });
@@ -212,6 +196,18 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
     turnStartRules(r.s, r.port, r.ctx, 2);
     playOn(r, "lights_out", null, { uid: 5 });
     expect(r.fright(1)).toBe(10);
+  });
+
+  // Regression (2026-12-24): "Turn It Up: this card is Loud 3 more" was said of a card that made no noise.
+  it("Quiet on Set!: nothing is said of what lifts the Loud of the card it keeps quiet, and it is said of the next", () => {
+    for (const [by, card, ev] of [["eleven", "put_up_bars", "volume:lifted"], ["superfan", "reaction_shot", "show:fan"]] as const) {
+      const r = room([{ nerve: 90, push: 3 }]);
+      playOn(r, by, null, { uid: 1 });
+      playOn(r, "quiet_set", null, { uid: 2 });
+      const before = events(r, ev);
+      const said = [3, 4].map((uid) => (playOn(r, card, null, { uid }), events(r, ev) - before));
+      expect([ev, ...said]).toEqual([ev, 0, 1]);
+    }
   });
 
   // The cards round, 2026-12-22: its better face hushes the next 2.
@@ -354,7 +350,6 @@ describe("words, worth and growth", () => {
     expect(textAt("quiet_set", 1)).toBe("Calm the cage. This turn's next 2 cards are quiet. Draw a card. Quiet.");
     expect(textAt("found_you", 0)).toBe("Frighten a thing 8, +4 for each turn before this one. Loud 2.");
     expect(textAt("lose_count", 0)).toBe("A thing's hits lose what bursts and counting added. Frighten it 4. Used up. Quiet.");
-    expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck. Used up. Quiet.");
     expect(textAt("musical_chairs", 0)).toBe("This fight, loose things take 3 more Fright when aimed at. Draw a card. Quiet.");
   });
 

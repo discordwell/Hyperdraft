@@ -246,11 +246,11 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   dowager_2: [
     "A lobster fresh from its shell swells itself out with water, so that the new plate will set with room in it. The Dowager is up a size in a day, and her stick with her.",
-    "When she draws herself up she is putting on plate, and will leave off to strike anybody who moults. She has one more size to come. Break this one when you have something ready for the next.",
+    "When she draws herself up she is putting on plate, and will leave off to strike anybody who moults. She has one more size to come, and that one will not fall before it has struck you. Break this one when you have something ready for it.",
   ],
   dowager_3: [
     "Of the old lobsters a good many die in moulting, because there is by then too much to get out. This is the Dowager’s last size. She does not fit in the room.",
-    "Nobody climbs out of this one, and there will be no quiet day. The stick now goes through ordinary plate. Whatever you have been keeping, use it.",
+    "Nobody climbs out of this one, and she will have hit you once before she falls, whatever you deal her. The stick now goes through ordinary plate. Whatever you have been keeping, keep it for that.",
   ],
   dowager_empty_1: [
     "An old shell is whole. It has the feelers, the skin of the eyes and the lining of the stomach, and it stands as she stood.",

@@ -9,7 +9,8 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { CardFace, GameShape } from "../../../../packages/shell/src/game.ts";
 import { Card as ShellCard } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { faceSizes } from "../../../../packages/shell/src/ui/Tip.tsx";
+import type { Faces } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { UpgradeFaces, faceSizes } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { Card, Still } from "../card.tsx";
@@ -58,11 +59,10 @@ it("keeps a picture by itself to its box, whose one row and column are the box's
 
 // Regression (a phone's pages looked through, 2026-12-24): what a finger held on a card says of its upgrades said its name
 // on each again, in letters of 7 px beside the pluses.
-it("says its pluses alone on the upgrades a finger held on a card opens, under its name in large", () => {
+it("says its pluses alone on the upgrades a finger held on a card opens, under its name in large, however large they have to be", () => {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  const face = cardFace(kindId("featherplug"))!, ups = upgradesOf(face, null)!, [size] = faceSizes(true, undefined);
-  const drawn = (of: CardFace, w: number, h: number) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ShellCard, { face: of, w, h })));
-  const name = (page: string): string => page.slice(page.indexOf("data-card-name"), page.indexOf("card-window")).replace(/^[^>]*>/, "").replace(/<[^>]*>/g, "").replace(/<.*$/, "");
-  expect(ups.map((u) => name(drawn(u, size.w, size.h)))).toEqual(["+", "++", "+++"]);
-  expect(name(drawn(ups[0]!, 151, 211))).toBe(`${face.title}+`);
+  const face = cardFace(kindId("featherplug"))!, ups = upgradesOf(face, null)!;
+  const names = (faces: Faces): string[] => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(UpgradeFaces, { ups, faces, letters: {} }))).split("data-card-name").slice(1).map((page) => page.slice(0, page.indexOf("card-window")).replace(/^[^>]*>/, "").replace(/<[^>]*>/g, "").replace(/<.*$/, ""));
+  for (const size of faceSizes(true, undefined)) expect(names({ at: 0, size, drawn: null, larger: undefined, plus: client.skin.skins[0].card?.upgradePlus === true }), `${size.w}`).toEqual(["+", "++", "+++"]);
+  expect(names({ at: 0, size: { w: 151, h: 211 }, drawn: 1, larger: undefined })[0]).toBe(`${face.title}+`);
 });

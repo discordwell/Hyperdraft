@@ -14,7 +14,7 @@ describe("a Scene's action that lands nothing yet", () => {
   it("the loft's countdown is the clock and its number, the last word of its text", () => {
     const [c] = intentChips(intent("interest_due_3", "Interest due", "Interest due in 3"), ctx);
     expect(c).toMatchObject({ sym: "clock", n: "3", family: "board", nothing: false });
-    expect(c!.tip.title).toBe("Interest due in 3");
+    expect([c!.tip.title, c!.tip.line]).toEqual(["Interest due in 3", "In 3 turns the Ragman starts to gain Grit: 2, and 1 more every turn."]);
   });
 
   it("any other is the clock with its name as the tooltip's title, no number, never struck or greyed", () => {
@@ -26,8 +26,9 @@ describe("a Scene's action that lands nothing yet", () => {
   });
 
   it("the interest itself is a Grit chip and its number", () => {
-    const chips = intentChips(intent("interest", "Interest", "Interest: the Ragman gains 1 Grit", [{ part: "status", status: "grit", stacks: 1, on: "enemies" } as unknown as IntentView["parts"][number]]), ctx);
-    expect(chips.map((c) => [c.sym, c.n])).toEqual([["grit", "+1"]]);
+    const chips = intentChips(intent("interest", "Interest", "Interest: the Ragman gains 3 Grit", [{ part: "status", status: "grit", stacks: 3, on: "enemies" } as unknown as IntentView["parts"][number]]), ctx);
+    expect(chips.map((c) => [c.sym, c.n])).toEqual([["grit", "+3"]]);
+    expect(chips[0]!.tip.line).toBe("The Ragman gains 3 Grit. Next turn it is 4.");
   });
 });
 

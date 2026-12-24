@@ -50,6 +50,8 @@ export function enamelCss(button: string): string {
 ${CHIP} { border-width: var(--rim) !important; border-radius: var(--rim) !important; corner-shape: notch; box-shadow: ${edge("var(--chip-light)")}; }
 /* A number's last digit stands as clear of the rim as its sign does. */
 ${CHIP}:not([data-marks-of] *)::after { content: ""; }
+/* What counts on her plate is quiet, a sign and its number (2026-12-24, as asked: "no filled tile"): in the Guard's blue the lights lit read as a Guard of 0. */
+[data-status-of="hero"] { --chip: var(--plate); --chip-light: transparent; --on-chip: var(--on-plate); }
 [data-stop-who] > [aria-hidden="true"] { background: var(--plate) !important; color: var(--on-plate) !important; border: var(--rim) solid ${INK.coal} !important; border-radius: var(--rim) !important; corner-shape: notch; box-shadow: ${edge(INK.slate)}; }
 /* What is not yet true has a rim that is broken. */
 ${CHIP}[style*="dashed"] { border-color: var(--chip-light) !important; box-shadow: none; }

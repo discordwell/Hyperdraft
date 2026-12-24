@@ -5,7 +5,7 @@ import { rock } from "../skin/rock.ts";
 import { entrance, titleHero } from "../skin/world.ts";
 import { Sheet, partitions } from "../skin/batch.ts";
 import { figure, onGrid } from "../skin/cast.ts";
-import { picture } from "../skin/paint.ts";
+import { picture, surface } from "../skin/paint.ts";
 import { Model, Raster } from "../skin/voxels.ts";
 
 describe("textured cubes (LN471)", () => {
@@ -197,6 +197,22 @@ describe("textured cubes (LN471)", () => {
       expect(Buffer.compare(Buffer.from(data), Buffer.from(ought)), `${r.w} by ${r.h} ${light} ${foot}`).toBe(0);
     }
     vi.unstubAllGlobals();
+  });
+
+  // Regression (2026-12-24, over a whole run): some 380 pictures are kept to be shown again, and each kept the depth of every
+  // cell and the inks its corners would have been shut in by, 18 MB that nobody read.
+  it("is kept as its cells alone once it is shown, and shown the same", () => {
+    vi.stubGlobal("document", undefined);
+    vi.stubGlobal("OffscreenCanvas", class { readonly getContext = () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(4*w*h) }), putImageData: () => {} }); });
+    try {
+      const r = room("fell", 200, 80), was = r.pixels.slice(), byCell = () => Object.values(r).filter((x) => x !== r.pixels && (ArrayBuffer.isView(x) || (Array.isArray(x) && x.length > r.w)));
+      expect(byCell()).toHaveLength(2);
+      surface(r);
+      expect(byCell()).toEqual([]);
+      expect(r.contact().pixels).toEqual(was);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("keeps the entrance lights beside Wren", () => {

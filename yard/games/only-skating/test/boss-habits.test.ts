@@ -279,7 +279,7 @@ describe("the test player in a fight with more in it than one landing", () => {
   it("owes whoever brings Suet's next pot from the first turn, so tipping one costs it nothing", () => {
     const worth = (s: GameState): number => lineValue(read(game, s), lineIn(game, s));
     const hung = fightOf(game, fight("a2-boss") as string, [...STARTER], { difficulty: "hard", act: 2 });
-    const over = lined(endTurn(game, lined(hung, 1000, 5000), "thing").state, 0);
+    const over = lined(endTurn(game, lined(hung, 300, 5000), "thing").state, 0);
     const came = foes(over).filter((e) => e.enemy === foe("brute"));
     expect(came).toHaveLength(1);
     expect(worth(over) - worth(lined(hung, 0))).toBeCloseTo(FOE_HP * came[0]!.hp, 6);

@@ -77,7 +77,9 @@ describe("the Shield-bearer covers half the course", () => {
   /** Three plain cards on the open left, and `put` alone in the middle of the covered half of ten blocks: no card digs on the face from there. */
   const beside = (put: Row, stilled?: true): FoeFight => foeFight([{ key: "bearer", ...(stilled === true ? { stilled } : {}) }, { key: "tender2" }], ["wall", { kind: "drive", tier: 2 }, "temper", null, null, ...put], { hard: true, len: 10, ...wounded });
 
-  it.each(kinds.filter((k) => !digs(k)))("%s laid under it does nothing, and says so", (kind) => {
+  /** A card of its own on an empty block: one never laid is in no row, and one on what stands lies with that (pool/last-job.test.ts). */
+  const lies = (k: KindKey) => ((d) => d.unlaid !== true && d.on === undefined)(dataFn(game)(kindId(k)));
+  it.each(kinds.filter((k) => !digs(k) && lies(k)))("%s laid under it does nothing, and says so", (kind) => {
     const f = beside([kind]);
     const turn = asShown(f);
     const uid = f.uids.at(-1)!;

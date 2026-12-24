@@ -17,8 +17,8 @@ export const MAIN_FACE: CSSProperties = { background: "var(--paper)", color: "va
 /** The shell's own controls that carry a page on: a story's pictures, the first pages, and what takes the card picked. */
 const SHELLS = ["intro-continue", "scene-continue", "start", "take-out"].map((c) => `button[data-control="${c}"]`);
 
-/** The shell's drawers, and its rules, which open as one. */
-const DRAWER = ':is(.ink[data-region^="drawer-"], [data-region="wiki"] > .ink)';
+/** The shell's drawers, its rules, which open as one, and the page's cards that stand small beside the open plan (its ui/Offered.tsx). */
+const DRAWER = ':is(.ink[data-region^="drawer-"], .ink[data-region="offered"], [data-region="wiki"] > .ink)';
 
 /**
  * A drawer is his camera's menu over the picture that stands still, as the settings are (camera-menu.tsx): its glass, its
@@ -29,6 +29,12 @@ ${DRAWER} { background: color-mix(in srgb, var(--btn) 90%, transparent); border-
 ${DRAWER} h2 { font-weight: 700; }
 [data-scroll-more] { background: none !important; }
 .ink[data-region="drawer-videos"] button[data-video]:is(:hover, :focus-visible) { background: var(--paper); color: var(--on-paper); }
+`;
+
+/** The way back (the shell's WayBack.tsx) in the look of his keys (2026-12-24, asked for so): white on dark glass in a white frame, the line one stands at marked in his pink. */
+export const WAY_BACK_CSS = `
+[data-region="way-back"] .tip { --line: var(--btn-frame); --shadow-hard: none; --radius: 0px; background: color-mix(in srgb, var(--btn) 90%, transparent); color: var(--on-btn); }
+[data-region="way-back"] [data-way-where="here"] { box-shadow: inset 3px 0 0 var(--focus) !important; }
 `;
 
 /** Over the shell's sheet: every button is a key, but for one with a look of its own in its style. */

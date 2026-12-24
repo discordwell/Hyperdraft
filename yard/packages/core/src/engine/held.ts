@@ -19,12 +19,14 @@ export function putAway(es: EncSim, uid: CardUid): void {
   else toExhausted(es, uid);
 }
 
-export function runHeld(es: EncSim): void {
+/** `goesOff`: told each one as its text happens. */
+export function runHeld(es: EncSim, goesOff?: (card: CardUid) => void): void {
   for (const h of [...es.enc.piles.hand]) {
     const held = heldOf(es, h.uid);
     if (held === undefined) continue;
     toExhausted(es, h.uid);
     if (held.length === 0) continue;
+    goesOff?.(h.uid);
     runEffect(es, held, { source: { src: "card", card: h.uid, attack: false }, target: null, subject: { subj: "card", uid: h.uid }, paired: h.paired }, null);
     drive(es);
     if (es.enc.outcome !== null) return;

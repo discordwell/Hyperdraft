@@ -72,8 +72,8 @@ export function beatenOf(step: { readonly before: { readonly screen: { readonly 
   if (step.before.screen.view !== "encounter") return paysFight(step.before.screen) && paysFight(step.after.screen) ? was.beaten : null;
   const fight = game.content.cases[step.before.screen.case?.id as keyof typeof game.content.cases];
   // Most of them come in last, behind their own people's rooms.
-  const enemy = fight?.tier === "boss" ? [fight, ...fight.waves].flatMap((room) => room.enemies).find((e) => game.content.enemies[e.enemy]?.role === "boss")?.enemy : undefined;
-  return enemy === undefined ? null : { enemy: String(enemy), name: game.content.enemies[enemy]!.name };
+  const bosses = fight?.tier === "boss" ? [fight, ...fight.waves].flatMap((room) => room.enemies).filter((e) => game.content.enemies[e.enemy]?.role === "boss") : [], enemy = bosses[0]?.enemy;
+  return enemy === undefined ? null : { enemy: String(enemy), name: game.content.enemies[enemy]!.name, ...(bosses[1]?.enemy === enemy ? { both: true as const } : {}) };
 }
 
 /** What each work on a card of the deck is as a pay. */

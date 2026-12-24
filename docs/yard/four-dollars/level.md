@@ -43,6 +43,8 @@ The strongest player should win 40 to 50 runs of 100 on Hard, one with a person'
 | The Midnight Incline | Ashworth hits harder, and 18 from behind his friends | 38 | 39 | 8 | 2, 2 |
 | The Ashworth House | 7 harder each turn, his blows heavier, and 16 behind the glass | 15 | 40 | 7 | 0, 2 |
 
+Soldier Dace has 210 health on Hard since 2026-12-24, 176 before: once he has been told, any symbol goes on him too, each worth 6 of it, and the 34 more are there so that he is no cheaper for it (`MEN` in `packages/content-noir/src/level.ts`).
+
 Ashworth's Mirrors, the Wire Chief, the Croupier, the Mayor's Special and Pruitt's court were raised too and moved by 4 health or less, up or down, on 4 to 8 boards each. The Special and the Croupier went up once more after that (his rake on black), and those two last steps have not been measured.
 
 **Whole runs since.** Both settings play on from the same first fight of Act 2, on Hard:

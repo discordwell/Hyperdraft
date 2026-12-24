@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { useStore } from "../app/context.tsx";
 import { TipButton } from "./Button.tsx";
 import { Drawer } from "./Drawer.tsx";
-import { rulesTip } from "./RunBar.tsx";
+import { rulesTitle } from "./RunBar.tsx";
 import type { SettingRow, SettingWay, Slides } from "./settings.ts";
 import { useSettings } from "./settings.ts";
 import { useTip } from "./Tip.tsx";
@@ -110,7 +110,7 @@ export function Settings() {
         {/* The game's rules, a way in for a player who never points at a word (the YARD kit's design 2.3), and its first
             lesson asked for again. First, so a phone's short sheet shows it with no scroll. */}
         {rules.length > 0 && (
-          <Group title={rulesTip(game).title}>
+          <Group title={rulesTitle(game)}>
             {rules.map((w) => (
               <Way key={w.id} way={w} />
             ))}

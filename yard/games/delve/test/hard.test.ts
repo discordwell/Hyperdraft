@@ -82,7 +82,7 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   },
   // His first hit is through her course or, with nothing marked there, over it (`COMES_UP`).
   stowe: {},
-  // Its first steps, which are what its move says: each turn of them strikes twice as hard as the last.
+  // Its first steps, which are what its move says: they get twice as hard with every turn from then on.
   kinghouse: { Step: (n, rise) => 2 * (n + rise) },
   // His number, whatever his move says: what he hangs on after each of his moves in it, and nothing she knocked off.
   kinggold: { "First Blow": (_n, _rise, on, turn) => worn(on, turn), "Two Blows": (_n, _rise, on, turn) => 2 * worn(on, turn), "The Great Blow": (_n, _rise, on, turn) => worn(on, turn) },
@@ -244,9 +244,9 @@ describe("the first turn of a fight on Hard", () => {
   const FULL = run("hard").maxHp;
   const PLENTY = 500;
   const GUARDS = new Set(["guard", "guardPer", "guardRise", "guardIfDigs", "doubleGuard", "halfGuard", "braceDoor", "strip", "stone"]);
-  /** Every card with no wall, no Guard and no stilling in it, once at stone and once at lake-iron: a worst row lifts high and fells nothing. */
+  /** Every card with no wall, no Guard and no stilling in it that a first row can hold (nothing stands yet, and one never laid is in none), once at stone and once at lake-iron: a worst row lifts high and fells nothing. */
   const CARDS = (Object.keys(KINDS) as KindKey[])
-    .filter((k) => !("wall" in KINDS[k].course) && !allOps(KINDS[k].course).some((o) => GUARDS.has(o.op)))
+    .filter((k) => !("wall" in KINDS[k].course) && !("on" in KINDS[k].course) && !("unlaid" in KINDS[k].course) && !allOps(KINDS[k].course).some((o) => GUARDS.has(o.op)))
     .flatMap((k) => [1, 3].map((tier) => ({ kind: k, tier, width: KINDS[k].width as number })));
 
   /** The fight as it opens, every card in her hand, at a health no first turn takes. */

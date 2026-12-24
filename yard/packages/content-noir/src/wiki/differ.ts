@@ -11,7 +11,7 @@ export const differ: WikiData["differ"] = {
     "Each turn you have 3 energy and draw 5 cards. Play cards for their text, then end your turn.",
     "Enemies show their intents before they act. Block absorbs damage until your next turn.",
     "After a case: money, a card from 3 or skip, and sometimes a relic. HP carries over. Three acts, each ending in a boss. Die and the run is over.",
-    "The shop sells cards and relics, and rest heals. Leads ringed in red are elites: harder cases that pay better.",
+    "The shop sells cards and relics, and rest heals. Leads ringed in red are hard cases, and pay better.",
   ],
   different: [
     {
@@ -21,7 +21,7 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "You win by closing the case",
-      text: "Every fight is a case, with a row of steps that each ask for certain symbols. Fill the last step and the case closes at once, even with enemies still standing. Most cases also close when every enemy is beaten and none are left to come. Once only the last steps of an elite's or a boss's case are open, putting its man down closes it.",
+      text: "Every fight is a case, with a row of steps that each ask for certain symbols. Fill the last step and the case closes at once, even with enemies still standing. Most cases also close when every enemy is beaten and none are left to come. Once only the last steps of a hard case or a boss's are open, putting its man down closes it.",
       rules: [30, 32, 39, 181, 194],
     },
     {
@@ -41,7 +41,7 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "Enemies come in waves",
-      text: "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who is coming and from where. If you clear the room, the next wave comes in at once. An enemy that comes in during your turn skips the next enemy turn. Elites and bosses never run out: each time you clear the room, their last wave comes back, stronger each time if you have filled no step since it last came.",
+      text: "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who is coming and from where. If you clear the room, the next wave comes in at once. An enemy that comes in during your turn skips the next enemy turn. A hard case or a boss's never runs out: its last wave comes back each time you clear the room, stronger if you have filled no step since.",
       rules: [176, 179, 180, 54, 182],
     },
     {
@@ -70,8 +70,8 @@ export const differ: WikiData["differ"] = {
       rules: [106, 108, 109, 110, 118],
     },
     {
-      title: "Elites are a choice",
-      text: "Each act offers 2 elite leads, ringed in red pencil. Take them for money and a choice of 2 relics, or let them go cold. On Hard there are 3, and the first must be followed.",
+      title: "Hard cases are a choice",
+      text: "Each act offers 2 hard cases, ringed in red pencil. Take them for money and a choice of 2 relics, or let them go cold. On Hard there are 3, and the first must be followed.",
       rules: [121, 112, 100, 132],
     },
     {

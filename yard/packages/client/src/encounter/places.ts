@@ -7,19 +7,25 @@
 // positions".
 
 import { useSyncExternalStore } from "react";
-import type { CardUid, EndTurnPlan, EnemyUid, SentTo, StepKey } from "@yard/core";
+import type { CardUid, EncounterView, EndTurnPlan, EnemyUid, Observation, SentTo, StepKey } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Store } from "../shared/app/store.ts";
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
 import { answerKey, answerTakes, answersHim } from "./answer.ts";
+import { askedFirst, askedOf } from "./asked.ts";
 import { stepsOf } from "./beats.ts";
 import { dragOf } from "./drag.ts";
+import { hunchWith } from "./hunch.ts";
+import type { HunchWith } from "./hunch.ts";
 import type { EncounterModel } from "./model.ts";
 import { optionalTakes, stepTakes } from "./optional.ts";
 
-/** What a card let go there does: it is played, pitched into a slot, there with the optional step first, or given to the man whose move it stops, the one he makes this turn or (`ahead`) the one he shows for the next. */
-export type Zone = "play" | "spend" | "optional" | "answer" | "ahead";
+/** What a card let go there does: it is put on the case, or given to a man, at once because an open choice asks for it (`now`), played, pitched into a slot, there with the optional step first, or given to the man whose move it stops, the one he makes this turn or (`ahead`) the one he shows for the next. */
+export type Zone = "play" | "spend" | "optional" | "answer" | "ahead" | "now";
+
+/** The answer that puts a card on the case at once, on this step or, with none, where the rules put it, or gives it to this man, whom it stops. */
+export const nowKey = (uid: number, step: string | null, man: number | null = null): string => `chooseCard:${uid}${man !== null ? `>@e${man}` : step === null ? "" : `>${step}`}`;
 
 /** Whether a card let go there stops somebody. */
 export const stopsHim = (zone: Zone | null | undefined): zone is "answer" | "ahead" => zone === "answer" || zone === "ahead";
@@ -62,12 +68,20 @@ const fills = (p: EndTurnPlan, step: string): boolean => p.landing.filled.some((
 const NONE: Places = new Map();
 const kept = new WeakMap<EncounterModel, { readonly staged: unknown; readonly uid: number; readonly places: Places }>();
 
+/** The places one after another, each found by a question or two to the rules. */
+function* found(store: Store, m: EncounterModel, uid: CardUid): Generator<readonly [string, Spot]> {
+  if (m.enc.pending !== null) return yield* now(store, m, uid);
+  yield* plays(store, m, uid);
+  yield* answers(store, m, uid);
+  yield* spends(store, m, uid);
+}
+
 /** Every place that takes the card `uid` as the turn stands. */
 export function placesOf(store: Store, m: EncounterModel, uid: CardUid): Places {
   const { staging } = store.getSnapshot();
   const was = kept.get(m);
   if (was !== undefined && was.uid === uid && was.staged === staging) return was.places;
-  const places = !m.live || m.enc.pending !== null ? NONE : new Map([...plays(store, m, uid), ...answers(store, m, uid), ...spends(store, m, uid)]);
+  const places = !m.live ? NONE : new Map(found(store, m, uid));
   kept.set(m, { staged: staging, uid, places });
   return places;
 }
@@ -79,8 +93,19 @@ export function useInHand(m: EncounterModel): { readonly uid: CardUid; readonly 
   const drag = dragOf(store);
   const carried = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   const over = useSyncExternalStore(drag.subscribe, drag.getOver, drag.getOver);
-  const uid = carried?.uid ?? (selected as CardUid | null);
+  const uid = carried?.uid ?? ((selected ?? askedFirst(m)) as CardUid | null);
   return uid === null ? null : { uid, held: carried ?? (over?.uid === uid ? over : null), places: placesOf(store, m, uid) };
+}
+
+/** Where a card an open choice asks for goes at once: a slot over the limit, each step that takes it, the optional one too, and each man it stops. */
+function* now(store: Store, m: EncounterModel, uid: CardUid): Generator<readonly [string, Spot]> {
+  const asked = askedOf(m).find((c) => c.card === uid);
+  if (asked === undefined) return;
+  const s = store.currentSession();
+  const fillsOn = (step: StepKey | null): boolean => [...eventsOf(s?.previewPlay(nowKey(uid, step))?.events ?? [])].some(({ e }) => e.e === "stepFilled" && (step === null || e.step === step));
+  yield [SLOT, { goes: { zone: "now", target: null }, strong: fillsOn(null) }];
+  for (const man of asked.to ?? []) for (const at of [boxAt(man, false), manAt(man)]) yield [at, { goes: { zone: "now", target: man }, strong: false }];
+  for (const step of asked.on) yield [step === m.enc.optional?.key ? OPTIONAL : stepAt(step), { goes: { zone: "now", target: null, step }, strong: fillsOn(step) }];
 }
 
 /** The men it is played on, or the room where it names nobody. */
@@ -155,10 +180,46 @@ export function thenOf(store: Store, m: EncounterModel, h: Held): Then | null {
   if (h.zone === null) return spent(rest);
   if (h.zone === "spend") return spent(having(s, staging.spend.includes(h.uid) ? staging : rest, h.uid, h.step ?? null, rest.optionalFirst));
   if (h.zone === "optional") return spent(having(s, rest, h.uid, null, true));
-  const key = h.zone === "play" ? m.playsOf(h.uid).find((o) => o.target === h.target)?.key : answerKey(h.target as EnemyUid, h.uid, h.zone === "ahead");
+  const key = h.zone === "now" ? nowKey(h.uid, h.step ?? null, h.target) : h.zone === "play" ? m.playsOf(h.uid).find((o) => o.target === h.target)?.key : answerKey(h.target as EnemyUid, h.uid, h.zone === "ahead");
   if (key === undefined) return spent(rest);
   const after = s.planAfter(key, rest.spend, rest.optionalFirst, rest.sent);
-  return { ...rest, plan: after === "over" ? null : after, over: after === "over" };
+  return { ...rest, plan: after === "over" || after === null ? null : h.zone === "now" ? landsNow(m, s.previewPlay(key)?.obs ?? null, after) : after, over: after === "over" };
+}
+
+/** All that taking the card `uid` up and carrying it over each of its places asks of the rules, a question or two at a time (foresee.ts). */
+export function* asks(store: Store, m: EncounterModel, uid: CardUid): Generator<void> {
+  if (!m.live) return;
+  const to: Goes[] = [];
+  for (const [, spot] of found(store, m, uid)) yield void to.push(spot.goes);
+  for (const h of [NOWHERE, ...to]) {
+    const then = thenOf(store, m, { uid, ...h });
+    yield;
+    if (then !== null) yield void saidOf(store, m, then.spend, then.plan);
+  }
+}
+
+/** What the slots say of a spend beside its plan: the card of the hand that would make a Hunch of it, and those of its cards that come to nothing. */
+export function saidOf(store: Store, m: EncounterModel, spent: readonly CardUid[], plan: EndTurnPlan | null): { readonly near: HunchWith | null; readonly wasted: readonly CardUid[] } {
+  const s = store.currentSession();
+  if (s === null || plan === null || spent.length === 0) return { near: null, wasted: [] };
+  const { optionalFirst, sent } = store.getSnapshot().staging;
+  return { near: hunchWith(m, s, spent, store.spendable()), wasted: s.wasted(spent, optionalFirst, sent) };
+}
+
+/** What a card put on the case at once does to the steps, said as what the end of the turn puts there is: in their boxes, beforehand. */
+function landsNow(m: EncounterModel, then: Observation | null, plan: EndTurnPlan): EndTurnPlan {
+  if (then?.screen.view !== "encounter") return plan;
+  const all = (e: EncounterView): readonly { readonly key: StepKey; readonly placed: number; readonly filled: boolean; readonly optional: boolean }[] => [...stepsOf(e.beats).map((x) => ({ ...x, optional: false })), ...(e.optional === null ? [] : [{ ...e.optional, optional: true }])];
+  const was = all(m.enc);
+  const steps = [...plan.landing.steps];
+  const filled = [...plan.landing.filled];
+  for (const x of all(then.screen)) {
+    const before = was.find((b) => b.key === x.key);
+    if (before === undefined || x.placed <= before.placed) continue;
+    if (!steps.some((l) => l.step === x.key)) steps.push({ step: x.key, optional: x.optional, adds: x.placed - before.placed, after: x.placed });
+    if (x.filled && !before.filled) filled.push({ step: x.key, optional: x.optional });
+  }
+  return { ...plan, landing: { ...plan.landing, steps, filled } };
 }
 
 /** Whether it is aimed at somebody when it is played: beside his box the same card is a blow. */

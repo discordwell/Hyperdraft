@@ -234,6 +234,25 @@ describe("a press on a page that has just followed another", () => {
     expect(aim.press(at(card), 1040 + SETTLE_MS, HERE)).toBe(true);
   });
 
+  // Regression (somebody who tried to break UNDO, 2026-12-24): six quick clicks on it took one step back, for each brings a page.
+  it("takes every press on UNDO after UNDO, however quick, and none on an UNDO that came up under a double click", () => {
+    const app = new El({ "data-region": "app" });
+    const undo = new El({ "data-control": "undo" }, app);
+    const quickly = (first: El): boolean[] => {
+      aim = new Aim();
+      return [first, undo, undo].map((el, i) => {
+        const goes = aim.press(at(el), 1000 + 100 * i, HERE);
+        if (goes) {
+          aim.turned(at(app) as unknown as Element);
+          aim.came(app, 1040 + 100 * i, 1010 + 100 * i);
+        }
+        return goes;
+      });
+    };
+    expect(quickly(undo)).toEqual([true, true, true]);
+    expect(quickly(new El({ "data-control": "settings" }, app))).toEqual([true, false, false]);
+  });
+
   it("nor shuts with it the sheet that the first one opened", () => {
     const outside = new El({ "data-beside": "" });
     aim = new Aim();

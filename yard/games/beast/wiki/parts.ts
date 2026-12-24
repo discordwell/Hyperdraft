@@ -10,27 +10,32 @@ import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { pageRules } from "../content/act3/things.ts";
 import { WAYS } from "../content/act3/ways.ts";
 import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
-import { asksNothingIn, ruleOf, saysOf, staysIn } from "../mechanics/cage/foes/index.ts";
+import { asksNothingIn, onHardOf, ruleOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
 import type { OneHand, Rung } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
+import { unitOf } from "../content/units.ts";
 import { bossHeals, hardMore, hardNerve, share } from "./pack.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-/** A name after "a", by its sound: "an Office Security", "a Night Guard" (W1 r2, looker-rules F13: "a Office Security"). */
-const aName = (name: string): string => `${/^[AEIOU]/i.test(name) ? "an" : "a"} ${name}`;
+/** Names that stand by themselves: a number, a person, and a unit or a team called by its own. The rest are kinds of people or things. */
+const BY_ITSELF = /^(The |SCP-|D-\d|Dr\. |O-5|●|(Site Security|Law's Left Hand|Hammer Down|Little Bear)$)/;
+/** A name after "a", by its sound: "an Angle Grinder", "a Red Right Hand" (W1 r2, looker-rules F13), but "SCP-610". */
+const aName = (name: string): string => (BY_ITSELF.test(name) ? name : `${/^[AEIOU]/i.test(name) ? "an" : "a"} ${name}`);
+/** A name as a sentence says it: "the Researcher", "SCP-650", "The Grey Man", "Law's Left Hand". */
+export const theName = (name: string): string => (BY_ITSELF.test(name) ? name : `the ${name}`);
 const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 const pct = (bps: number): string => `${bps / 100}%`;
 
 const enemyOf = (game: Game, id: string): EnemyDef | undefined => game.content.enemies[id as keyof typeof game.content.enemies];
 const caseOf = (game: Game, id: string): CaseDef | undefined => game.content.cases[id as keyof typeof game.content.cases];
-/** A thing as a sentence names it: "the Office Chair", but "The Counting Man" and a Hard fight's or boss's own name as named. */
+/** A thing as a sentence names it: "the Researcher", but "The Counting Man" and a Hard fight's or boss's own name as named. */
 const thingSaid = (game: Game, id: string): string => {
   const e = enemyOf(game, id);
   const name = e?.name ?? id;
-  return /^The /.test(name) || e?.role === "elite" || e?.role === "boss" ? name : `the ${name}`;
+  return e?.role === "elite" || e?.role === "boss" ? name : theName(name);
 };
 
 /** The ids of every thing a case's room holds: its first wave's, every later wave's, and what its calls bring in. */
@@ -160,7 +165,7 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
       ...(last.length === 0 ? [] : [`Behind them in the line ${last.length === 1 ? "stands" : "stand"} ${and(last)}, and nothing has frightened them yet.`]),
     );
   }
-  if (data.blow !== undefined) room.push(`On Hard, each move of ${data.gate === undefined ? "a thing's" : "the Doorman's"} that hits you here hits ${data.blow} harder from turn two on, shared out over its hits.`);
+  if (data.blow !== undefined) room.push(`On Hard, each move of ${data.gate === undefined ? "a thing's" : "the Doorman's"} that hits you here hits ${data.blow} harder from turn two on, shared out over its hits${data.gate?.blow === undefined ? "" : `, and ${data.gate.blow} harder once he has come back`}.`);
   if (room.length > 0) out.push({ title: "In the room", lines: room });
   return out;
 }
@@ -213,6 +218,8 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   const t = thingDataOf(game, enemyId);
   if (t === null) return [];
   const lines = [...ruleOf(enemyId), ...pageRules(enemyId), `${staysIn(enemyId) ? "" : `In the cage it pushes the bars with ${t.push}.${hardPushSaid(game, enemyId, t.push)} `}Its class is ${cap(t.cls)}.`];
+  const unit = unitOf(enemyId);
+  if (unit !== null) lines.push(`Mobile Task Force ${unit.number}, ${unit.name}.`);
   if (t.hides === true) lines.push("It hides: its intent shows once a card is aimed at it.");
   else {
     const rooms = hidesIn(game, enemyId);
@@ -271,7 +278,7 @@ const mostOneHand = (game: Game): boolean =>
 export const ONE_HAND_ROOMS = "Most are one hand long, and pay what their own signs say, with no other prize money or cards but what a dare wins. The rest are fights, and never two in a row.";
 
 /**
- * Each kind of thing whose own rule is another on Hard (mechanics/cage/foes `says`), by the act it is met in, with what it
+ * Each kind of thing whose own rule is another on Hard (mechanics/cage/foes `onHardOf`), by the act it is met in, with what it
  * does there; before them, whose nerve is more there by its own data (content/hard.ts `hardNerveOf`). 2026-12-22, a reader
  * who planned a Hard run: the run's page named the nerve and the card and none of these. 2026-12-23: it said that nothing
  * but the big ones breaks later.
@@ -279,10 +286,7 @@ export const ONE_HAND_ROOMS = "Most are one hand long, and pay what their own si
 function hardRules(game: Game): OwnPart[] {
   return game.content.acts.flatMap(({ act }): OwnPart[] => {
     const here = new Set(Object.values(game.content.cases).filter((c) => c.act === act).flatMap((c) => roomOf(game, c)));
-    const lines = Object.values(game.content.enemies).flatMap((e) => {
-      const hard = here.has(e.id) ? saysOf(e.id, true) : null;
-      return hard === null || hard === saysOf(e.id, false) ? [] : [`${e.name}: ${hard}`];
-    });
+    const lines = Object.values(game.content.enemies).flatMap((e) => (here.has(e.id) ? onHardOf(e.id).map((line) => `${e.name}: ${line}`) : []));
     const later = Object.values(game.content.enemies).flatMap((e) => (here.has(e.id) && e.hardBaseHp !== undefined ? [e.name] : []));
     const breaks = later.length === 0 ? [] : [`More Fright to break: ${and(later)}.`];
     return lines.length + later.length === 0 ? [] : [{ title: `On Hard in Act ${act}`, lines: ["These ask more of you than on Regular. Each one's own page has both.", ...breaks, ...lines], act }];

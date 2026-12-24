@@ -226,7 +226,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   // The symbols that leave their cards, fly and go home are the picture's to ask for (encounter/fx/fx.ts).
   spent: "silent",
   placed: "silent",
-  unplaced: "silent",
+  // What comes off a step is torn off it.
+  unplaced: (_, c) => (c.nth === 0 ? one("paper.tear") : none),
   // Gold has its own event and its coins.
   answered: (e) => (e.card === null ? none : one("card.clip")),
   hunch: () => one("case.hunch", { note: 0, duck: { db: -6, holdMs: 300 } }),

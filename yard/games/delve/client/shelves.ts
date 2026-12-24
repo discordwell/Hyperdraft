@@ -16,9 +16,9 @@ export const shelved = (cols: number, narrow: boolean): { readonly attrs: Readon
 /** Where a slab lay under a list: its room stays, so nothing that stood on it moves. */
 export const NO_SLAB: CSSProperties = { border: "var(--stroke) solid transparent" };
 
-/** The plank a list's sign is on, 38 px high in the room of a row of 30. */
-export const onPlank = (cell: number): CSSProperties => {
-  const n = Math.round(38 / cell), { of, end } = plank(String(n));
+/** The plank a list's sign is on, 38 px high in the room of a row of 30, or any name `high`. */
+export const onPlank = (cell: number, high = 38): CSSProperties => {
+  const n = Math.round(high / cell), { of, end } = plank(String(n));
   return { height: n * cell, margin: `${(30 - n * cell) / 2}px 0`, padding: "0 16px 0 12px", boxSizing: "border-box", color: "var(--paper)", background: `${end} right 0 / auto 100% no-repeat, ${of} 0 0 / auto 100% no-repeat` };
 };
 
