@@ -142,11 +142,11 @@ describe("the carriage that will be hit says so itself", () => {
       return [Number(flatcar), page(s).tips[flatcar]!.find((x) => x.startsWith("Doggy Bag"))];
     };
     const line = (which: string) => expect.stringContaining(`takes ${which} off the train.`);
-    expect(reads(birds([0, 6, 0]))).toEqual([2, line("carriage 2, which gained the most Block last pass,")]);
-    expect(reads(birds([4, 6, 9]))).toEqual([3, line("carriage 3, which gained the most Block last pass,")]);
+    expect(reads(birds([0, 6, 0]))).toEqual([2, line("carriage 2, which just gained the most Block,")]);
+    expect(reads(birds([4, 6, 9]))).toEqual([3, line("carriage 3, which just gained the most Block,")]);
     // None did: the back one, and the one laid behind it as soon as it is.
     const none = birds([]);
-    const said = line("your back carriage (none gained Block last pass)");
+    const said = line("your back carriage (none just gained Block)");
     expect(reads(none)).toEqual([3, said]);
     const laid = press(none, legal(none).find((k) => k.startsWith("lay:") && k.endsWith("@4"))!);
     expect(Object.entries(page(laid).struck).filter(([, chips]) => chips.some((c) => c.startsWith("hook"))).map(([f]) => f)).toEqual(["4"]);

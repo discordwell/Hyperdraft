@@ -32,7 +32,7 @@ const lines = (p: Page): readonly RecordLine[] => p.store.currentSession()!.reco
 describe("a turn taken back whole", () => {
   it("is as it began to the last card of the pile, and neither the save nor the record says it was played", () => {
     const p = page({ turn: "1" });
-    p.store.newRun("regular", { seed: 3 });
+    p.store.newRun("hard", { seed: 3 });
     const began = p.saved();
     // A draw shows a card and the end of the turn is the foe's: UNDO stops at both.
     act(p, "play", "draw", "play", "end");
@@ -46,14 +46,14 @@ describe("a turn taken back whole", () => {
     // Played on, it is the record of a run that never took it back.
     act(p, "play", "end");
     const other = page({ turn: null });
-    other.store.newRun("regular", { seed: 3 });
+    other.store.newRun("hard", { seed: 3 });
     act(other, "play", "end");
     expect(lines(p).slice(1)).toEqual(lines(other).slice(1));
   });
 
   it("comes back after the page was closed and opened, in the turn and past its end", () => {
     const p = page({ turn: "1" });
-    p.store.newRun("regular", { seed: 5 });
+    p.store.newRun("hard", { seed: 5 });
     const { state } = p.saved();
     act(p, "draw", "play");
     const second = page({ turn: "1" }, p.storage);
@@ -72,7 +72,7 @@ describe("a turn taken back whole", () => {
   it("stands once a step is taken under another name, and that turn is the one held from its own first step", () => {
     const of: { turn: string | null } = { turn: "1" };
     const p = page(of);
-    p.store.newRun("regular", { seed: 7 });
+    p.store.newRun("hard", { seed: 7 });
     act(p, "play", "end");
     const { state } = p.saved();
     of.turn = "2";

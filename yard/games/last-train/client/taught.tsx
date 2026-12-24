@@ -1,4 +1,4 @@
-// What is said or shown once on this device beside the first fight's lesson (lesson.ts), and kept across runs, as the wiki
+// What is said or shown once on this device in a run, beside the tutorial's lesson (lesson.ts), and kept across runs, as the wiki
 // keeps the furthest act; a fixture's page keeps nothing. In words, the sight: the first time there are two foes to set it
 // on, in a line beside one of them, told once it has stood for a turn.
 // That a press hurries a long turn on is shown without words, on the lever, and is kept once the player has done it; so

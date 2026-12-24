@@ -118,6 +118,12 @@ export type CardEntry = Entry & {
   readonly seen?: readonly number[];
   /** The rules of it to the letter, where its text leaves something open. */
   readonly exact?: readonly Marked[];
+  /** What else its face shows, each with what it is called: a creature's attack and health, a cat's number. */
+  readonly stats?: readonly { readonly label: string; readonly value: string | number }[];
+  /** Its own picture, for a game whose page draws no card. */
+  readonly art?: Pic;
+  /** The line on its face that says nothing of play. */
+  readonly flavor?: string;
 };
 
 /** Cards that are about one thing: a build, a colour, a file of the game's. */
@@ -141,7 +147,7 @@ export type TurnSign = {
 export type Turn = {
   readonly name?: string;
   readonly signs: readonly TurnSign[];
-  /** What the player loses if they stop none of it. */
+  /** What the player loses if they stop none of it; the most, where luck moves the number ("9 to 13"). */
   readonly takes?: number;
   /** What the other thing they guard loses (`Say.other`). */
   readonly takesOther?: number;
@@ -161,6 +167,10 @@ export type FightRow = {
   readonly foe: string;
   /** The turn it comes in, where it does not stand there from the first. */
   readonly from?: number;
+  /** What brings it in, for one that no turn of a fight brings by itself: "Once nobody else is standing", "Only on Hard". Its turns are then told from its first. */
+  readonly when?: string;
+  /** Its health in this fight, where that goes by the fight (its page then says the least and the most). */
+  readonly health?: { readonly regular: string; readonly hard?: string };
   readonly regular: Course;
   /** Left out where Hard changes nothing. */
   readonly hard?: Course;
@@ -175,7 +185,13 @@ export type FightEntry = {
   readonly kind: "first" | "plain" | "hard" | "boss";
   /** Where, if not on the road: "at the fence", "on the way to the depot". */
   readonly where?: string;
+  /** The event it is told as, by its id: its rows say who stands in it, and hold no turns. */
+  readonly event?: string;
   readonly rows: readonly FightRow[];
+  /** The other ways this fight can open, each whole like `rows`: luck picks one of them all as it begins, and what follows is sure. */
+  readonly or?: readonly (readonly FightRow[])[];
+  /** What else is true of this fight: who comes once these have fallen, how it grows late in the act. */
+  readonly lines?: readonly Marked[];
   readonly waits?: Waits;
 };
 
@@ -194,11 +210,19 @@ export type FoeEntry = Entry & {
   readonly exact?: readonly Marked[];
   /** What is said of it only behind a press of its own: a second life, a last form. */
   readonly later?: readonly Marked[];
+  /** What the game's own book tells of it, a paragraph each: a bestiary's leaf, a file's page. It is read for its own sake. */
+  readonly told?: readonly Marked[];
   /** The fights it stands in, the likeliest first. A foe that stands in none has `alone`. */
   readonly fights: readonly string[];
-  readonly alone?: Omit<FightRow, "foe">;
+  readonly alone?: Omit<FightRow, "foe" | "health">;
   readonly words?: readonly string[];
 };
+
+/** Every course the wiki tells: each foe's in each fight on both difficulties, and that of a foe no fight sends. */
+export const coursesIn = (e: Pick<Entries, "fights" | "foes">): readonly Course[] =>
+  [...e.fights.flatMap((f) => [f.rows, ...(f.or ?? [])].flat()), ...e.foes.flatMap((f) => f.alone ?? [])].flatMap((r) => [r.regular, ...(r.hard === undefined ? [] : [r.hard])]);
+/** Every sign in a course, over all its turns. */
+export const signsIn = (c: Course): readonly TurnSign[] => [...c.turns, ...(c.then?.moves ?? [])].flatMap((t) => t.signs);
 
 export type RelicEntry = Entry & {
   readonly text: Marked;
@@ -242,6 +266,8 @@ export type WordEntry = Entry & {
   readonly short: Marked;
   /** The rules of it to the letter, a line each. */
   readonly exact?: readonly Marked[];
+  /** Rules of it that give away how the game ends, behind a press of their own, as a foe's (`FoeEntry.later`). */
+  readonly later?: readonly Marked[];
   /** Among which it is listed, by the id of `Entries.wordGroups`. */
   readonly group?: string;
   /** One of those that are needed first: 1 is the first of them. */
@@ -437,16 +463,18 @@ export function entryFaults(e: Entries): string[] {
     words(where, c.words);
     rows(where, c.goes);
     if (c.group !== undefined && !groups.has(c.group)) out.push(`${where}: no group has the id ${c.group}`);
+    for (const s of c.stats ?? []) if (s.label.trim() === "" || `${s.value}`.trim() === "") out.push(`${where}: a number on its face has no name, or a name has none`);
   }
   for (const r of e.relics) { texts(`r:${r.id}`, r.text, ...(r.exact ?? [])); words(`r:${r.id}`, r.words); rows(`r:${r.id}`, r.goes); }
   const fights = new Map(e.fights.map((f) => [f.id, f]));
   for (const f of e.fights) {
-    if (f.rows.length === 0) out.push(`fight ${f.id}: nobody stands in it`);
-    leads(`fight ${f.id}`, f.rows.map((r) => `e:${r.foe}`));
+    if (f.rows.length === 0 && (f.lines ?? []).length === 0) out.push(`fight ${f.id}: nobody stands in it, and nothing says what happens there`);
+    leads(`fight ${f.id}`, [...[f.rows, ...(f.or ?? [])].flat().map((r) => `e:${r.foe}`), ...(f.event === undefined ? [] : [`v:${f.event}`])]);
+    texts(`fight ${f.id}`, ...(f.lines ?? []));
   }
   for (const f of e.foes) {
     const where = `e:${f.id}`;
-    texts(where, ...(f.exact ?? []), ...(f.later ?? []));
+    texts(where, ...(f.exact ?? []), ...(f.later ?? []), ...(f.told ?? []));
     words(where, f.words);
     if (f.rule.trim() === "") out.push(`${where}: no sentence says what makes it another foe than the rest`);
     if (f.fights.length === 0 && f.alone === undefined) out.push(`${where}: nothing says what it does turn by turn`);
@@ -464,7 +492,7 @@ export function entryFaults(e: Entries): string[] {
   for (const k of e.eventKinds) if (k.stop !== undefined) leads(`events ${k.id}`, [`s:${k.stop}`]);
   for (const s of e.stops) { texts(`s:${s.id}`, ...(s.text ?? [])); words(`s:${s.id}`, s.word === undefined ? [] : [s.word]); }
   for (const w of e.words) {
-    texts(`t:${w.id}`, w.short, ...(w.exact ?? []));
+    texts(`t:${w.id}`, w.short, ...(w.exact ?? []), ...(w.later ?? []));
     if (w.plain !== undefined && w.plain.length > PLAIN_MOST) out.push(`t:${w.id}: its plain words take ${w.plain.length} letters, more than two sentences`);
   }
   for (const d of e.decks) { texts(`d:${d.id}`, ...(d.text ?? [])); leads(`d:${d.id}`, d.cards.map((c) => `c:${c.id}`)); }

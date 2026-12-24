@@ -124,7 +124,7 @@ describe("Emergency Brake: the carriage behind sits out this pass", () => {
   });
 });
 
-describe("Buffalo Gun: deal 18 damage; it sits out the next pass", () => {
+describe("Buffalo Gun: deal 18 damage; it activates every other time", () => {
   const gun: Sides = { coupled: [hits(18), { do: "sitOut", who: "self" }] };
   const game = gameWith({ steam_hammer: gun });
 
@@ -132,9 +132,9 @@ describe("Buffalo Gun: deal 18 damage; it sits out the next pass", () => {
     const { s } = stood(game, { hand: [], cars: ["steam_hammer"] });
     const one = ends(game, s);
     expect(fired(one.events)).toEqual([1]);
-    expect([view(game, one.state).flatcars[0]!.sits, chip(game, one.state, 1)]).toEqual(["rest", "Sits out: the next pass only."]);
+    expect([view(game, one.state).flatcars[0]!.sits, chip(game, one.state, 1)]).toEqual(["rest", "Sits out: the next time only."]);
     const two = ends(game, one.state);
-    expect([fired(two.events), two.said.rests, chip(game, two.state, 1)]).toEqual([[], [1], "Deal 18 damage. It sits out the next pass."]);
+    expect([fired(two.events), two.said.rests, chip(game, two.state, 1)]).toEqual([[], [1], "Deal 18 damage. It activates every other time."]);
     expect(fired(ends(game, two.state).events)).toEqual([1]);
   });
 
@@ -150,7 +150,7 @@ describe("Buffalo Gun: deal 18 damage; it sits out the next pass", () => {
     const { s } = stood(game, { hand: [], cars: ["steam_hammer"], alight: [1] });
     const one = ends(game, s);
     expect([foeHp(game, s) - foeHp(game, one.state), trainIn(one.state, game).resting.length]).toEqual([36, 1]);
-    expect(chip(game, one.state, 1)).toBe("Sits out: the next pass only. Alight: it burns up as this turn ends.");
+    expect(chip(game, one.state, 1)).toBe("Sits out: the next time only. Alight: it burns up as this turn ends.");
   });
 
   it("set off before its own turn, it still has that turn, and misses the next pass's", () => {
@@ -280,7 +280,7 @@ describe("Copycow coupled: does what the carriage ahead of it does", () => {
 
 // ---- Drag ------------------------------------------------------------------------------------------------------------
 
-describe("Sand the Rails, and a Drag that doesn't stick", () => {
+describe("Release the Brakes, and a Drag that doesn't stick", () => {
   it("played, it clears every Drag, and says how much came off; with none it says nothing", () => {
     const game = gameWith({ coal_shovel: { cost: 0, played: [{ do: "drag", n: "none" }, guards(4)] } });
     const { s, hand } = stood(game, { hand: ["coal_shovel"], cars: ["headbutt", "headbutt"], drag: 2 });
@@ -299,7 +299,7 @@ describe("Sand the Rails, and a Drag that doesn't stick", () => {
     expect(fired(ends(game, state).events)).toEqual([1, 2, 3]);
   });
 
-  it("Sand Dome: the first 2 Drag each fight don't stick, whoever lays them", () => {
+  it("Butter Dish: the first 2 Drag each fight don't stick, whoever lays them", () => {
     const debt: Rule = { do: "on", hears: "fight", then: [{ do: "drag", n: 1 }] };
     const drags = gameOfFoes({ drags: { name: "Drags", role: "regular", hp: 300, data: { at: "ahead" }, cycle: [move("Lay", null, [word("drag", 2)])] } });
     const game = gameWith({}, bolts({ do: "while", what: "dragSlips", n: 2 }, debt), drags);
@@ -462,10 +462,10 @@ describe("a turn starts and ends", () => {
 // ---- the pass itself -------------------------------------------------------------------------------------------------------
 
 describe("what a fitting makes of the pass", () => {
-  it("alight carriages activate three times each pass, and the page says the number", () => {
+  it("alight carriages activate three times, and the page says the number", () => {
     const game = gameWith({}, bolts({ do: "while", what: "alightTimes", n: 3 }));
     const { s } = stood(game, { hand: [], cars: ["headbutt", "headbutt"], alight: [2], ...PAN });
-    expect(chip(game, s, 2)).toBe("Deal 2 damage. Alight: it activates three times each pass, and burns up as your next turn ends.");
+    expect(chip(game, s, 2)).toBe("Deal 2 damage. Alight: it activates three times, and burns up as your next turn ends.");
     expect(fired(ends(game, s).events)).toEqual([1, 2, 2, 2]);
   });
 
@@ -576,7 +576,7 @@ describe("Long Siding: two empty boxcars ride at the back in every fight", () =>
     const last = keys(game, s).length;
     const box = trainIn(s, game).cars[String(last)]!;
     const { state, events } = ends(game, s);
-    expect([cars(events, "loose"), keys(game, state)[0], keys(game, state)[last - 1], keys(game, state)[last - 2]]).toEqual([[last], "headbutt", null, "boxcar"]);
+    expect([cars(events, "loose"), keys(game, state)]).toEqual([[last], keys(game, s).slice(0, -1)]);
     const { hand, discard } = encOf(game, state).piles;
     expect([hand.map((h) => h.uid as number), discard as readonly number[], trainIn(state, game).hook].some((pile) => pile.includes(box))).toBe(false);
     // Said as the carriage it is, never as a card of hers.
@@ -586,6 +586,23 @@ describe("Long Siding: two empty boxcars ride at the back in every fight", () =>
     // Both gone, the next hit is for a carriage of hers.
     const two = ends(game, state).state;
     expect([keys(game, two).includes("boxcar"), cars(ends(game, two).events, "loose")]).toEqual([false, [1]]);
+  });
+
+  it("one that goes from ahead of the other takes its place with it: the one behind moves up", () => {
+    const game = gameWith({}, bolts(siding), foes(onCar(8, "car:front" satisfies Mark), hit(1)));
+    const { s } = begun(game);
+    const { state, events } = ends(game, s);
+    const own = keys(game, s).length - 2;
+    expect([cars(events, "loose"), cars(events, "closeUp"), keys(game, state)]).toEqual([[own + 1], [own + 1], [...Array.from({ length: own }, () => null), "boxcar"]]);
+  });
+
+  it("her own card can destroy one, and no card is laid or couples where it was, with Swing Coupling neither while it stands", () => {
+    const game = gameWith({ coal_shovel: { cost: 0, played: [{ do: "destroy", who: "rear" }, { do: "couple", from: "hand", n: "all" }] } }, bolts(siding, { do: "while", what: "swingLay" }));
+    const { s, hand } = begun(game, ["headbutt"], ["coal_shovel", "headbutt", "headbutt", "headbutt"]);
+    const own = keys(game, s).length - 2;
+    const places = (x: GameState, card: number): number[] => keys(game, x).flatMap((_, i) => (legalAction(game, x, `mech:train:lay:${card}@${i + 1}`) === null ? [] : [i + 1]));
+    expect(places(s, hand[1]!)).toEqual(Array.from({ length: own }, (_, i) => i + 1));
+    expect(keys(game, playsAsSaid(game, s, `play:${hand[0]!}`))).toEqual([...Array.from({ length: own }, () => "headbutt"), "boxcar"]);
   });
 
   it("a hook takes one and has no card for it", () => {
@@ -635,7 +652,7 @@ describe("a foe freezes a carriage", () => {
     const game = gameWith({}, {}, cold);
     const { s, hand } = stood(game, { hand: ["headbutt"], cars: ["headbutt"], energy: 1 });
     expect([view(game, s).named, view(game, lay(game, s, hand[0]!, 2)).named]).toEqual([[1], [2]]);
-    expect(seen(game, s).enemies[0]!.intent).toMatchObject({ text: expect.stringContaining("sit out the next pass") });
+    expect(seen(game, s).enemies[0]!.intent).toMatchObject({ text: expect.stringContaining("sit out once") });
   });
 
   it("an empty train has none to freeze", () => {

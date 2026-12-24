@@ -20,6 +20,7 @@ import { Corner, CornerLayer } from "../src/ui/Corner.tsx";
 import { fullDrawer } from "../src/ui/Drawer.tsx";
 import { drags } from "../src/ui/drag.ts";
 import { RunBar } from "../src/ui/RunBar.tsx";
+import { Tips } from "../src/ui/Tip.tsx";
 import type { TinyShape } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
@@ -47,7 +48,7 @@ function inRun(game: Tiny): Store<TinyShape> {
   return store;
 }
 const on = (store: Store<TinyShape>, box: DesignBox, node: ReactNode) => createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, node));
-const layer = (store: Store<TinyShape>, box = DESK, panel: "covers" | "bar" | null = null) => on(store, box, createElement(CornerLayer, { box, panel, inert: false }));
+const layer = (store: Store<TinyShape>, box = DESK, panel: "covers" | "bar" | null = null) => on(store, box, createElement(CornerLayer, { box, fight: true, panel, inert: false }));
 const signs = (markup: string): string[] => [...markup.matchAll(/data-control="([^"]+)"/g)].map((m) => m[1]!);
 const drawer = (store: Store<TinyShape>): string | null => store.getSnapshot().shell.drawer;
 
@@ -108,6 +109,28 @@ describe("the corner", () => {
     expect([drawer(store), open()]).toEqual(["gang", [["deck", "true"], ["map", "false"]]]);
     await page.click();
     expect([drawer(store), open()]).toEqual([null, [["deck", "false"], ["map", "false"]]]);
+  });
+
+  // Regression (a player's look at a phone, 2026-12-24): with a stop's words open on the map, the first press on the map's
+  // sign shut the words alone, and the sign seemed dead.
+  it("has a finger's press on the deck's and the map's sign do its own while an explanation is open, and shut that too", () => {
+    const store = inRun(withCorner());
+    store.openDrawer("map");
+    const drawn = render(store, layer(store, PHONE));
+    const pressed = (name: string) => {
+      const [win, doc] = [new EventTarget(), new EventTarget()];
+      const tips = new Tips({ win, doc });
+      tips.show(tips.id(), { title: "Fight", line: "" }, { isConnected: true } as HTMLElement, true);
+      const tag = tagsWith(drawn, { "data-control": name })[0]!;
+      const sign = { matches: () => true, getAttribute: () => null, hasAttribute: () => false, closest: (what: string): unknown => (/^\[[\w-]+\]$/.test(what) && tag.includes(` ${what.slice(1, -1)}="`) ? sign : null) };
+      const down = Object.assign(new Event("pointerdown", { cancelable: true }), { pointerType: "touch", button: 0 });
+      Object.defineProperty(down, "target", { value: sign });
+      doc.dispatchEvent(down);
+      const click = new Event("click", { cancelable: true });
+      win.dispatchEvent(click);
+      return { words: tips.get(), lost: down.defaultPrevented || click.defaultPrevented };
+    };
+    for (const name of ["deck", "map"]) expect(pressed(name), name).toEqual({ words: null, lost: false });
   });
 
   it("has its place kept free at the bar's end, where a bar without one has the wiki and the menu", () => {
@@ -216,6 +239,16 @@ describe("a drawer that takes the page", () => {
     const markup = drawn(opened(withCorner(undefined, { full: { map: () => at } })), DESK);
     expect(tagsWith(markup, { "data-region": "drawer-map" })[0]).toMatch(/left:40px;top:60px;width:900px;height:500px/);
     expect(markup).not.toMatch(/class="ink"|<h2|drawer-close/);
+  });
+
+  it("is a drawer like the others where the game says null, as on a desk for a map that takes a phone's page", () => {
+    const at = { x: 0, y: 0, w: PHONE.size.w, h: PHONE.size.h };
+    const store = opened(withCorner(undefined, { full: { map: (box) => (box.form === "phone" ? at : null) } }));
+    const [desk, phone] = [drawn(store, DESK), drawn(store, PHONE)];
+    expect(desk).toBe(drawn(opened(withCorner(undefined, { full: [] })), DESK));
+    expect(desk).not.toContain("data-spread");
+    expect(desk).toContain("MAP</h2>");
+    expect(tagsWith(phone, { "data-region": "drawer-map" })[0]).toMatch(/data-spread=""[^>]*left:0;top:0;width:844px/);
   });
 
   it("has a way out of its own in a game without the corner", () => {

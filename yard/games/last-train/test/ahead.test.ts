@@ -127,7 +127,7 @@ describe("what the page says an end of the turn will do", () => {
           expect(JSON.stringify(s)).toBe(kept);
           const d = done(game, s, payload);
           if (hold(where, a, d)) sure++;
-          burned += holdFire(game, where, a, s, d);
+          burned += holdFire(game, where, a, d);
           turns++;
           if (payload.endsWith(":hb")) highballs++;
           if (payload.endsWith(":wo")) wide++;
@@ -225,6 +225,20 @@ describe("what the page promises, played", () => {
     const next = keeps(game, said, s, "");
     expect(Object.keys(trainOf(next)!.alight).length).toBe(3);
     expect(carsOf(done(game, next, "").state).map((c) => keyOf(s, c))).toEqual(["kerosene"]);
+  });
+
+  // Regression (a player's look at the two ladles, 2026-12-24): with one carriage alight and one not, the fires' number
+  // stopped before the pass the plate's own number counts, said 2, and the foe was marked to fall a turn later.
+  it("beside a carriage that does not burn: the number the foe's plate shows a turn later", () => {
+    const own = gameWith({});
+    const { s, cars } = fightWith(own, { hand: [], cars: ["brace", "headbutt"] });
+    const lit = edit(s, (_es, t) => void (t.alight = { [String(cars[0])]: 2 }), own);
+    const foe = String(uids(lit)[0]);
+    const { said, state } = endsAsSaid(own, lit);
+    const plate = turnAhead(own, state, "")!.foes[foe]!;
+    expect(plate.sure).toBe(true);
+    expect(plate.n).toBeLessThan(said.foes[foe]!.n);
+    expect(said.fire!.foes![foe]).toEqual({ n: plate.n, sure: true, falls: plate.falls !== null });
   });
 
   it("cows: aboard which carriage, and into the cab with none left, for the next one laid", () => {
@@ -496,6 +510,24 @@ describe("what the page promises, played", () => {
       expect([said.won, said.fire?.gone.map((g) => [g.at, g.card, g.sure])], `seed ${n}`).toEqual([false, [["next", cars[1], false]]]);
     }
     expect(won.size, "some won it").toBe(2);
+  });
+
+  // Regression (random trains, 2026-12-24): a card shuffled the discard pile in, and every draw the page read brought a Cinder
+  // that burned the last of her health. The train never went on in any of them, so the foe's health was said as sure; then no
+  // Cinder came up, and the train hit it.
+  it("a card that may draw the Cinder that fells her says nothing of what comes after it as sure", () => {
+    const own = gameWith({ milk_run: { played: [{ do: "draw", n: 1 }] }, headbutt: { coupled: [{ do: "hit", n: 5 }] } }, {}, gameOfFoes({ rider: { name: "Rider", role: "regular", hp: 40, data: { at: "alongside" }, cycle: [move("Wait", null, [])] } }));
+    const falls = new Set<boolean>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const { s: dealt, hand } = fightWith(own, { foes: "second", hand: ["milk_run"], cars: ["headbutt"], draw: Array.from({ length: 30 }, () => "cinder" as const), seed });
+      const s = edit(dealt, (es) => {
+        es.run.hp = 2;
+        es.enc.piles.discard = es.enc.piles.window;
+        es.enc.piles.window = [];
+      }, own);
+      falls.add(done(own, playsAsSaid(own, s, `play:${hand[0]}`), "").falls);
+    }
+    expect([...falls].sort()).toEqual([false, true]);
   });
 
   // Regression (random trains, 2026-12-23): Cinders were looked for where they lay before the pass, and one thrown to a full

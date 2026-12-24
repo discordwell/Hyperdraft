@@ -11,8 +11,7 @@ import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { besideHer } from "./going.ts";
-import type { Lesson } from "./lesson.ts";
-import { lessonAfter, lessonAt, missNow, readLesson, stepNow, turnHeld, withLesson } from "./lesson.ts";
+import { inTutorial, lessonAfter, lessonAt, missNow, stepNow, taughtAll, turnHeld, withLesson } from "./lesson.ts";
 import type { BeforeLast, BerthSet, Fallen, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
 import { BLOCK, atStation, berthOfPayload, cardKind, isTakes, troubleOf } from "./shape.tsx";
@@ -230,14 +229,10 @@ function shownOf({ local, shown, obs }: Parameters<NonNullable<Slice<Shape>["tur
 /** The line said over the fight now: a foe's as it falls, else the crew's. */
 const said = (l: Local): Pick<Local, "saying"> => { const line = l.saying ?? l.crew; return line === undefined ? {} : { saying: line }; };
 
-/**
- * The lesson as the page shows it: a run's own, and past the first run finished on this device only when it was asked for
- * again. A second run says nothing.
- */
+/** The lesson as the page shows it. */
 function lessonShown(i: Parameters<Slice<Shape>["model"]>[0]): Pick<Shape["model"], "lesson"> {
   const l = i.local.lesson;
-  const off = l === undefined || i.shell.mode !== "run" || (i.profile.runsPlayed > 0 && l.again !== true);
-  if (off) return {};
+  if (l === undefined) return {};
   const { missed: _kept, ...rest } = l;
   // Not while the turn plays out: the ticket comes with the next one.
   const missed = i.local.ending === undefined ? missNow(l, i.turnAt ?? null) : null;
@@ -247,11 +242,9 @@ function lessonShown(i: Parameters<Slice<Shape>["model"]>[0]): Pick<Shape["model
 /** Whether no step has been taken in the turn on the page: the last one was in no fight, or ended the turn before. */
 const turnFresh = (l: Local, obs: Shape["obs"]): boolean => l.before !== undefined && encounterOf(l.before)?.turn !== encounterOf(obs)?.turn;
 
-const AGAIN: Lesson = { done: [], again: true };
-
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: shownOf(i), view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.asks === undefined ? {} : { asks: i.local.asks }), ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.back === true ? { back: true as const } : {}), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.land === undefined ? {} : { land: i.local.land }), ...(i.local.stands === undefined ? {} : { stands: i.local.stands }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.near === undefined ? {} : { near: i.local.near }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), ...lessonShown(i), shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: shownOf(i), view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.asks === undefined ? {} : { asks: i.local.asks }), ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.shell.back === true ? { back: true as const } : {}), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.land === undefined ? {} : { land: i.local.land }), ...(i.local.stands === undefined ? {} : { stands: i.local.stands }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.near === undefined ? {} : { near: i.local.near }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), ...(i.local.ready === undefined ? {} : { ready: i.local.ready }), ...lessonShown(i), shell: i.shell }),
   turned: (i) => shownOf(i) === null,
   update: (local, msg, obs) => {
     switch (msg.t) {
@@ -293,11 +286,8 @@ export const slice: Slice<Shape> = {
         const { stands: _over, ...rest } = local;
         return rest;
       }
-      case "lesson":
-        if (msg.to === "skip") return withLesson(local, { done: local.lesson?.done ?? [], over: true }, null);
-        // While a turn plays out its first step waits for the end of it (`onSettle`).
-        if (obs === null || local.ending !== undefined) return withLesson(local, AGAIN, null);
-        return withLesson(local, lessonAt(AGAIN, obs, turnFresh(local, obs)), stepNow(obs, AGAIN));
+      case "ready":
+        return { ...local, ready: msg.how };
     }
   },
   // A drink at a station opens its page with what it healed; the pictures the step plays are its own, so none of them has
@@ -351,19 +341,14 @@ export const slice: Slice<Shape> = {
     const step = stepNow(obs, lesson);
     const at = lesson === quiet.lesson && step === (quiet.step ?? null) ? quiet : withLesson(quiet, lesson, step);
     const stays = at.aim === PAN_LUMP ? playsOf(obs.legal, PAN_LUMP).length > 0 : at.aim !== null && obs.inner.screen.view === "encounter" && obs.inner.screen.hand.some((h) => (h.uid as number) === at.aim);
-    // A step starts from a slice with no `settled`: one that settles with it is a page UNDO went back to.
-    return { ...at, ...(stays ? {} : { aim: null }), settled: true, ...(local.settled === true ? { back: true as const } : {}) };
+    return stays ? at : { ...at, aim: null };
   },
   cancel,
   holds: (m) => (m.obs === null ? null : turnHeld(m.obs, m.lesson)),
-  // The working shown or not is the player's own habit, and the lesson is given once: both kept on this device, across runs.
+  // The working shown or not is the player's own habit, kept on this device across runs.
   device: {
-    write: (l) => ({ details: l.details === true, ...(l.lesson === undefined ? {} : { lesson: l.lesson }) }),
-    read: (raw, l) => {
-      const kept = raw as { readonly details?: unknown; readonly lesson?: unknown } | null;
-      const lesson = readLesson(kept?.lesson);
-      return { ...l, ...(kept?.details === true ? { details: true as const } : {}), ...(lesson === undefined ? {} : { lesson }) };
-    },
+    write: (l) => ({ details: l.details === true }),
+    read: (raw, l) => ((raw as { readonly details?: unknown } | null)?.details === true ? { ...l, details: true as const } : l),
   },
 };
 

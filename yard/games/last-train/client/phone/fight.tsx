@@ -283,7 +283,9 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const flatcars = Math.max(0, Math.min(FLATCARS_MOST, Math.floor(input.flatcars)));
   // A foe ahead on the rail stands under the bar with what it means to do over its head.
   const usual = !column && input.foes.some((f) => f.place.at === "ahead") ? Math.min(rows.foeH, rail - BAR_H - 2 - INTENT_OVER) : rows.foeH;
-  const foeH = (kind: string): number => usual * (!isRider(kind) ? stature(kind) : column ? 1 : Math.max(1, Math.min(RIDER, (rail - BAR_H - 2) / usual, (alongFeet - rail - DROP_UNDER - 1) / usual)));
+  // One taller than usual is so as far as what it means to do still has its place between its head and the train.
+  const underTrain = (alongFeet - rail - DROP_UNDER - (column ? INTENT_OVER : 1)) / usual;
+  const foeH = (kind: string): number => usual * (!isRider(kind) ? (column ? Math.max(1, Math.min(stature(kind), underTrain)) : stature(kind)) : column ? 1 : Math.max(1, Math.min(RIDER, (rail - BAR_H - 2) / usual, underTrain)));
   const wide = (art: string): number => {
     const a = aspect(art);
     return Number.isFinite(a) && a > 0 ? a : 1;

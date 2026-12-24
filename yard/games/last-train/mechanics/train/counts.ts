@@ -40,6 +40,7 @@ import type { CountDef, EncSim, EnemyUid } from "../../../../packages/core/src/i
 import type { FoeRole, TrainState } from "../types.ts";
 import { at, countOf } from "../types.ts";
 import { enemyOpApply } from "./foes.ts";
+import { emptyPlaces, takeAway } from "./places.ts";
 import { ctxOf, portOf } from "./port.ts";
 
 /** The core mechanics the train's counts belong to, by the names its counts give them (12.4). */
@@ -59,17 +60,7 @@ const coupled = (s: TrainState): number[] =>
     .sort((a, b) => a - b);
 
 /** The train's free flatcars: none coupled on it, and none laid on it this turn. */
-export const freeFlatcars = (s: TrainState): number => Math.max(0, s.flatcars - coupled(s).length - s.laid.length);
-
-/** A record keyed by flatcar, renumbered (a flatcar mapped to null leaves it). */
-function renumbered<T>(r: Record<string, T>, to: (f: number) => number | null): Record<string, T> {
-  const out: Record<string, T> = {};
-  for (const [k, v] of Object.entries(r)) {
-    const n = to(Number(k));
-    if (n !== null) out[at(n)] = v;
-  }
-  return out;
-}
+export const freeFlatcars = (s: TrainState): number => Math.max(0, emptyPlaces(s).length - s.laid.length);
 
 /**
  * Free flatcars set to n: more are added behind the last, as a Pick-up adds them; fewer takes the free ones from the back
@@ -84,14 +75,7 @@ export function setFree(s: TrainState, n: number): void {
     return;
   }
   const laid = new Set(s.laid.map((l) => l.flatcar));
-  const taken = new Set<number>();
-  for (let f = s.flatcars; f >= 1 && taken.size < free - want; f--) if (s.cars[at(f)] === undefined && !laid.has(f)) taken.add(f);
-  const to = (f: number): number | null => (taken.has(f) ? null : f - [...taken].filter((x) => x < f).length);
-  s.cars = renumbered(s.cars, to);
-  s.holds = renumbered(s.holds, to);
-  s.boarders = renumbered(s.boarders, to);
-  s.laid = s.laid.map((l) => ({ ...l, flatcar: to(l.flatcar)! }));
-  s.flatcars -= taken.size;
+  takeAway(s, emptyPlaces(s).filter((f) => !laid.has(f)).slice(want));
 }
 
 /** The foe on the board with this part (the hook car, the Town), standing. */

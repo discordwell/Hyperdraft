@@ -206,7 +206,7 @@ describe("what is promised for the next turn", () => {
     const game = gameWith({ salvage_crew: { cost: 0, played: [{ do: "block", n: 14 }, { do: "next", what: "noPass" }] }, headbutt: { coupled: [hits(5)] }, brace: { coupled: [] } });
     // The Drag the gang lays holds the back one.
     const { s, hand } = fightWith(game, { hand: ["salvage_crew"], cars: ["headbutt", "brace"] });
-    expect(inHand(game, s, hand[0]!).text).toMatch(/Your train makes no pass as your next turn starts\./);
+    expect(inHand(game, s, hand[0]!).text).toMatch(/Your train doesn't activate as your next turn starts\./);
     const foe = foeOf(game, s).hp;
     const braked = playsAsSaid(game, s, `play:${hand[0]}`);
     const still = endsAsSaid(game, braked).state;
@@ -336,7 +336,7 @@ describe("shuffles, and what hears them", () => {
     expect(foe - foeOf(game, playsAsSaid(game, drawnDown(s, 1), `play:${hand[0]}`)).hp).toBe(10);
   });
 
-  it("Shake the Grate draws a card for each Cinder drawn, past the hand; Clinker's Cap for the first each turn", () => {
+  it("Hot Potato draws a card for each Cinder drawn, past the hand; Clinker's Cap for the first each turn", () => {
     const grate: Act = { do: "on", hears: "cinderDrawn", then: [{ do: "draw", n: 1 }] };
     const ash = gameWith({ salvage_crew: { coupled: [grate] }, mail_car: { cost: 0, played: [{ do: "draw", n: 3 }] } }, { cab_lantern: [{ ...grate, first: 1 }] as never });
     const sooty = (s: GameState): GameState => edit(s, (es) => void (es.enc.piles.window = [createCard(es.run, CINDER, 0, "encounter", gainPlace(es.state)), createCard(es.run, CINDER, 0, "encounter", gainPlace(es.state)), ...es.enc.piles.window]), ash);

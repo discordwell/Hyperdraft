@@ -19,7 +19,7 @@ import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
-import { withLesson } from "./lesson/engine.ts";
+import { startOf, withLesson } from "./lesson/engine.ts";
 import { game } from "../content/index.ts";
 import { audio, heard } from "./audio.ts";
 import { GIVE } from "./stage/Give.tsx";
@@ -37,7 +37,7 @@ import { turn } from "./pages/leaf.ts";
 import { withMore } from "./pages/more.ts";
 import { tileOf, views } from "./views.tsx";
 import { cardFace, terms, upgradesOf } from "./pack.tsx";
-import { SHELL_SAYS, faceOf } from "./table.tsx";
+import { SHELL_SAYS, faceOf, meantBy } from "./table.tsx";
 
 installLook();
 installArrows();
@@ -46,6 +46,8 @@ installTabKeys();
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the template's own name. */
 const id = env["VITE_YARD_GAME"] ?? "scaffold";
+
+const taught = withLesson(withMore(engine));
 
 const client: GameClient<Shape> = {
   id,
@@ -66,7 +68,9 @@ const client: GameClient<Shape> = {
     // What Hard does, from the pack's economy (hard.ts), on the new-run page.
     hard: hardLine(game.content.economy),
   },
-  engine: withLesson(withMore(engine)),
+  engine: taught,
+  // The Tutorial: the lesson's six steps, whose words and buttons are on the game's own slip (lesson/Lesson.tsx).
+  guided: { own: true, begins: () => taught.starts![startOf(1)]!(0) },
   views,
   // The page is as wide as the window (drawn for 1728 by 934): no plain band at its sides.
   fillsWindow: true,
@@ -78,7 +82,7 @@ const client: GameClient<Shape> = {
   cover: { scene: Upright },
   upgradesOf,
   // `signs`: for the key of our own wiki (wiki/index.ts), which no other part of the shell asks for.
-  wiki: { cardFace, ...{ signs } },
+  wiki: { cardFace, meant: meantBy, ...{ signs } },
   sort: { face: (c) => faceOf(c as never) },
   skin: skins,
   art,

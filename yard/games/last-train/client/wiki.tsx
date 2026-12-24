@@ -24,13 +24,18 @@ import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import { findHits, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { game } from "../content/index.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
+import type { TrainCount } from "../mechanics/train/carriages.ts";
+import { withCount } from "./train-said.tsx";
 import { eventPage } from "../wiki/pages.ts";
 import { HAPPENINGS } from "../wiki/road.ts";
 import { terms } from "../wiki/terms.ts";
 import type { SignName } from "./foe-signs.ts";
 import { SIGN_SAYS, moveSigns } from "./foe-signs.ts";
-import { pressed } from "./phone/rect.tsx";
-import type { FoePlace, Model, TrainLayout, Trouble } from "./shape.tsx";
+import { TAP, pressed } from "./phone/rect.tsx";
+import { riderPage } from "../wiki/pages.ts";
+import type { Riding } from "./road.tsx";
+import { aspectDrawn } from "./staged.tsx";
+import type { Aboard, FoePlace, Model, TrainLayout, Trouble } from "./shape.tsx";
 import { faceOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand, viewAt } from "./table.tsx";
@@ -149,6 +154,7 @@ function signPages(): Readonly<Record<string, string>> {
     turn: "t:back-carriage",
     rob: "t:money",
     halve: "t:heat",
+    ash: "t:ash-pan",
     arrive: "t:intent",
   };
   return Object.fromEntries(Object.entries(pages).map(([sign, page]) => [SIGN_SAYS[sign as SignName].title, page]));
@@ -222,17 +228,6 @@ function saysOf(id: string): TipWords {
   return { title: `${t.name.charAt(0).toUpperCase()}${t.name.slice(1)}`, line: t.short };
 }
 
-/** Said wherever the train is a carriage short: the chart's note and the caboose in a fight. */
-export const CARRIAGE_SHORT = "Your train is a carriage short until you beat the Hangman Express.";
-/**
- * The caboose while he has her back carriage. Regression (a player's run on Hard, 2026-12-23): Mabel's stop gave a
- * carriage, the fight after it had as many as the one before, and nothing in the fight said why.
- */
-function cabooseShort(): TipWords {
-  const w = saysOf("caboose");
-  return { ...w, line: `${w.line} ${CARRIAGE_SHORT}` };
-}
-
 /** A mark of the chart's key with what it means when pointed at: the trouble's own term. Plain for a mark of other words. */
 export function MarkSaid(props: { readonly trouble: Trouble | null; readonly style: CSSProperties; readonly children: ReactNode }) {
   const tip = useTip(props.trouble === null ? { title: "", line: "" } : saysOf(props.trouble), { page: props.trouble === null ? null : `t:${props.trouble}` });
@@ -249,20 +244,46 @@ function FigureSaid(props: { readonly figure: string; readonly rect: Rect; reado
   return <span {...tip} data-figure-said={props.figure} style={at(props.rect)} />;
 }
 
+/** What a rider aboard says of herself, wherever she is drawn: her name, and what she does for the train. */
+export const riderTip = ({ key, name, text }: Aboard): readonly [TipWords, { readonly page: string }] => [{ title: name, line: text }, { page: `u:${riderPage(key)}` }];
+
 /**
- * What stands on the stage, each saying what it is when pointed at: the locomotive, the caboose and each foe (as its
- * plate says it). Drawn under every plate, chip and count, and only while no card is picked up, whose places those are.
+ * The place of each rider on the page: her figure, and on a phone a finger's size up from her feet, so that what she
+ * stands on keeps its own, and no wider than the room between two of them.
+ */
+function riderRects(riding: readonly Riding[], phone: boolean): readonly Rect[] {
+  return riding.map((r) => {
+    const own = r.height * aspectDrawn(r.key);
+    const apart = Math.min(...riding.filter((x) => x !== r && x.on === r.on).map((x) => Math.abs(x.feet.x - r.feet.x)));
+    const w = phone ? Math.max(own, Math.min(TAP, apart)) : own;
+    const h = phone ? Math.max(TAP, r.height) : r.height;
+    return { x: r.feet.x - w / 2, y: r.feet.y - h, w, h };
+  });
+}
+
+/**
+ * What stands on the stage, each saying what it is when pointed at: the locomotive, the caboose, the riders on them and
+ * each foe (as its plate says it). Drawn under every plate, chip and count, and only while no card is picked up, whose places those are.
  * `aimed`: the foe the sight is on while a press on another moves it there. Regression (a player's run on Hard,
  * 2026-12-23): a press on it, to be sure of the sight, opened its wiki page over the lever, which took the next pull.
+ * Regression (a player's look, 2026-12-24): in a fight the riders on the caboose said nothing, and only the map's bar did.
+ * `count`: the train's, which the caboose says. Regression (a player's run on Hard, 2026-12-23): Mabel's stop gave a
+ * carriage, the fight after it had as many as the one before, and nothing in the fight said why: the Hangman had one.
  */
-export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly plateOf: (e: EnemyView, place: FoePlace) => PlateModel; readonly aimed: number | null; readonly short: boolean }) {
-  const { l } = props;
+export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly plateOf: (e: EnemyView, place: FoePlace) => PlateModel; readonly aimed: number | null; readonly count: TrainCount | undefined; readonly riding: readonly Riding[]; readonly aboard: readonly Aboard[] }) {
+  const { l, riding } = props;
   const phone = useForm() === "phone";
   const box = (r: Rect): Rect => (phone ? pressed(r) : r);
   return (
     <>
       <FigureSaid figure="engine" rect={box(l.engine.box)} words={saysOf("locomotive")} page="t:locomotive" />
-      <FigureSaid figure="caboose" rect={box(l.caboose.box)} words={props.short ? cabooseShort() : saysOf("caboose")} page="t:caboose" />
+      <FigureSaid figure="caboose" rect={box(l.caboose.box)} words={withCount(saysOf("caboose"), props.count)} page="t:caboose" />
+      {riderRects(riding, phone).map((rect, i) => {
+        const who = props.aboard.find((a) => a.key === riding[i]!.key);
+        if (who === undefined) return null;
+        const [words, { page }] = riderTip(who);
+        return <FigureSaid key={who.key} figure={`rider:${who.key}`} rect={rect} words={words} page={page} />;
+      })}
       {l.foes.map((f) => {
         const e = props.foe(f.uid);
         return e === undefined ? null : <FigureSaid key={f.uid} figure={f.id} rect={box(f.box)} words={{ title: e.name, line: props.plateOf(e, f.place).tip ?? "" }} page={foePage(String(e.enemy))} acts={props.aimed === f.uid} />;
@@ -283,10 +304,10 @@ export function refusal(m: Pick<Model, "obs" | "shown" | "view" | "legal">, card
   const lay = Math.max(LAY_LEAST, card.cost ?? 0);
   const free = flatcarCards(m).some((f) => f.coupled === null && f.marked === null);
   const left = `you have ${energy === 0 ? "none" : energy} left`;
-  if (card.type === "junk") return `${name} can't be played. ${energy < lay ? `Laying it costs ${lay} energy, and ${left}.` : free ? "It can't be laid now." : "It can be laid, but you have no empty carriage."}`;
+  if (card.type === "junk") return `${name} can't be played. ${energy < lay ? `Coupling it costs ${lay} energy, and ${left}.` : free ? "It can't be coupled now." : "It can be coupled, but you have no empty carriage."}`;
   const cost = card.cost ?? 0;
   if (energy < cost) return `${name} costs ${cost} energy, and ${left}.`;
-  return `${name} can't be played or laid now.`;
+  return `${name} can't be played or coupled now.`;
 }
 
 /**
@@ -299,7 +320,7 @@ export function whyNot(m: Model, card: HandCard, words: TipWords): TipWords {
   return { ...words, line, more: { label: "Why?", go: () => openWhy(line, `Play ${cardLabel(card)}`) } };
 }
 
-const SITS: Readonly<Record<"boarder" | "rest" | "drag", string>> = { boarder: "sits out, a foe stands on it", rest: "sits out the next pass", drag: "sits out for Drag" };
+const SITS: Readonly<Record<"boarder" | "rest" | "drag", string>> = { boarder: "sits out, a foe stands on it", rest: "sits out the next time", drag: "sits out for Drag" };
 
 /**
  * The fight as a refused action's Why sends it, in the game's words and only what the page shows: the hand, each carriage
@@ -313,7 +334,7 @@ export function why(m: Model): WhyState | null {
   const hand = (presentedHand(m)?.hand ?? []).map((h) => (playsOf(m.legal, h.uid).length + laysOf(m.legal, h.uid).length > 0 ? cardLabel(h) : `${cardLabel(h)} (not now)`));
   const train = flatcarCards(m).map((f) => {
     const on = f.coupled === null ? null : `${f.coupled.name}${f.coupled.sits === null ? "" : `, ${SITS[f.coupled.sits]}`}`;
-    const laid = f.marked === null ? null : `${f.marked.name}, laid this turn`;
+    const laid = f.marked === null ? null : `${f.marked.name}, coupled this turn`;
     return `carriage ${f.flatcar}: ${[on, laid].filter((x) => x !== null).join("; ") || "empty"}`;
   });
   const foes = enc.enemies.map((e) => {

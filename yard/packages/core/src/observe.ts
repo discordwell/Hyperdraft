@@ -46,7 +46,8 @@ export type { NothingWhy };
 import type { PlanUnknown } from "./engine/forecast.ts";
 import { forecastTurn } from "./engine/forecast.ts";
 import { answerView, comeInText, onInText, planOf, tellView } from "./plan.ts";
-import { baseSymbols, struckSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
+import { hasStatic } from "./engine/in-force.ts";
+import { baseSymbols, struckSymbols, effectiveSymbols, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
 import { caseSlots, caseSteps, endsWith, faceSymbols, openBeatIndex, opsIn, progressSteps, slotComes, windowsLit } from "./query.ts";
@@ -1254,7 +1255,7 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   if ((kase.enemies.length === 0 && kase.waves.length === 0) || enc.outcome !== null) return null;
   // A room somebody stands in who is not yours to hit is never cleared.
   if (touchable(es).length < enc.enemies.length) return null;
-  const state = cloneState(es.state);
+  const state = cloneState(es.state, es.game);
   redrawPiles(state, SCREEN_SEED);
   const events: GameEvent[] = [];
   const log: EventLog = { enabled: true, emit: (e) => void events.push(e), open() {}, close() {}, take: () => [] };
@@ -1731,9 +1732,10 @@ function ownChoice(game: Game, choice: Exclude<Choice, { readonly choice: "scryP
   return { ...(choice.must === undefined ? {} : { must: choice.must }), own: { ev: choice.by.ev, ...mechChoiceWords(game, choice.by) } };
 }
 
+/** A relic as a run holds it, or as one is offered it. */
 export function relicView(game: Game, relic: RelicId, run?: RunState): { relic: RelicId; name: string; text: string } {
   const def = relicDef(game.content, relic);
-  return { relic, name: def.name, text: relicText({ game, combat: null }, def, run === undefined ? undefined : (fightsLeft(game, run, relic) ?? undefined)) };
+  return { relic, name: def.name, text: relicText({ game, combat: null }, def, (run?.relics.includes(relic) === true ? fightsLeft(game, run, relic) : null) ?? undefined, run) };
 }
 
 /** Rule 109 (ruling 22): the board's words for a day when no off-duty action may be taken though some are left. */
@@ -1766,7 +1768,7 @@ function readyView(game: Game, state: GameState, open: OpenLead, def: LeadDef): 
   if (def.target.kind !== "case" || game.rules.mechanics.defining.endTurn === undefined) return {};
   const kase = caseDef(game.content, def.target.case);
   if (kase.tier !== "elite") return {};
-  const copy = cloneState(state);
+  const copy = cloneState(state, game);
   startEncounter({ game, state: copy, log: quietLog }, { caseId: kase.id, soured: open.soured, street: null, job: open.job });
   const es = encSim({ game, state: copy, log: quietLog });
   const blow = () => encounterView(es, []).incoming.total;
@@ -1812,7 +1814,7 @@ function leadViewOf(game: Game, state: GameState, open: OpenLead): LeadView {
 /** A thing offered, by what it gives: a card's face, a relic's words, an exhibit and who owes you for it, a lead as the board would show it. */
 function thingView(game: Game, state: GameState, o: ThingOffer, wilds: Parameters<typeof pairView>[2]): ThingView {
   if (o.gives === "card") return { gives: "card", card: pairView(game, o.card, wilds, state.run) };
-  if (o.gives === "relic") return { gives: "relic", ...relicView(game, o.relic) };
+  if (o.gives === "relic") return { gives: "relic", ...relicView(game, o.relic, state.run) };
   if (o.gives === "lead") return { gives: "lead", lead: leadViewOf(game, state, { lead: o.lead, lastDay: state.run.day + leadLifespan(game, state.run, leadDef(game.content, o.lead)), soured: false }) };
   if (o.gives !== "exhibit") return o;
   const flag = game.content.flags[o.flag]!;
@@ -1860,7 +1862,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         return { view: "reward", ...giverView(game, run, screen), choice: { choice: "thing", options }, ...hubView(game, state) };
       }
       const opens = choice.choice === "prizeRelic" && choice.opening === true;
-      return { view: "reward", ...(opens ? { opening: true as const } : {}), ...giverView(game, run, screen), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)), ...("picks" in choice && choice.picks !== undefined ? { picks: choice.picks } : {}), ...draftView(choice, screen) }, ...hubView(game, state) };
+      return { view: "reward", ...(opens ? { opening: true as const } : {}), ...giverView(game, run, screen), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r, run)), ...("picks" in choice && choice.picks !== undefined ? { picks: choice.picks } : {}), ...draftView(choice, screen) }, ...hubView(game, state) };
     }
     case "fence": {
       const tag = (c: FenceCard | FenceRelic) => ({ price: c.price, ...(c.full === undefined ? {} : { full: c.full }), ...(c.with === undefined ? {} : { with: offerView(game, c.with, wilds, run) }), sold: c.sold });
@@ -1872,7 +1874,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         cards: (trade === undefined ? screen.stock.cards : screen.stock.cards.map((c) => asTraded(game, c))).map(forSale),
         ...(trade === undefined ? {} : { trade }),
         ...(second === undefined ? {} : { secondShelf: second.map(forSale) }),
-        relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic), ...tag(r) })),
+        relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic, run), ...tag(r) })),
         removalPrice: screen.stock.removalPrice,
         removalUsed: screen.stock.removalUsed,
         ...(game.content.economy.fence.removal === "none" ? { noRemoval: true as const } : {}),
@@ -2021,7 +2023,7 @@ function doorView(game: Game, state: GameState): Pick<BoardView, "door"> {
     door: {
       name: who.name, by: who.by, ...(who.says === undefined ? {} : { says: who.says }), price, gets: giftWords(game, run, gift), key: act === undefined ? null : actionKey(act),
       ...("card" in gift ? { card: offerView(game, { card: gift.card, tier: gift.up === true ? topTier(game) : 0 }, wilds, run) } : {}),
-      ...("relic" in gift ? { relic: relicView(game, gift.relic) } : {}),
+      ...("relic" in gift ? { relic: relicView(game, gift.relic, run) } : {}),
       ...(who.shows === undefined ? {} : { shows: who.shows }),
     },
   };

@@ -4,6 +4,7 @@
 // - pick-up (train.cars and train.pick-up, promise 22: the train slows for one of two riders, who brings one carriage, 3 to 4,
 //   carried, and rides with her from then on);
 // - pick-up-cap (train.pick-up-cap, promise 22: at eight carriages she brings none, and 15 money comes with her);
+// - fitting-cars (train.fitting-cars: with Flying Switch a full train fights with seven, and a rider still brings the money);
 // - back-car-taken (train.back-car, promise 23: the scene The Back Car takes the back carriage, carried as taken);
 // - back-car-home (train.back-car, promise 23: with it taken the Hangman Express's fight starts a carriage short, and
 //   beating it brings the carriage home);
@@ -13,7 +14,7 @@
 // - wreck-loose, wreck-under (train.wreck: the loose fitting for nothing, or one of two better ones for health);
 // - sell-back (train.sell-back: the shop buys one card a visit, for half its price).
 //
-// Each wins its fight on its first turn with one hand (`QUICK`): Blowdown pays for it, two Coal Shovels+ make 16 Heat,
+// Each wins its fight on its first turn with one hand (`QUICK`): Second Wind pays for it, two Coal Shovels+ make 16 Heat,
 // Runaway Boiler+ makes it 48, and Firebox Blast+ spends it all for 5 damage a Heat, which fells the Yard Bull, the Rail
 // Gang or the Hangman Express, whose Hook Car leaves with it. A plain fight pays 10 to 20 money and the Hangman Express 95
 // to 105 (content index.ts `economy.gold` and `goldSpread`); each example states its fight's gold roll at the range's
@@ -23,6 +24,7 @@
 // "taken".
 
 import type { DeckEntry, ExampleSetup, ModuleExample } from "../../../packages/core/src/index.ts";
+import { relicId } from "../../../packages/core/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { card, fight } from "../content/keys.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
@@ -116,6 +118,22 @@ const PICK_UP_CAP: ModuleExample = {
   ],
 };
 
+// train.fitting-cars: the same full train with Flying Switch, which takes a carriage. The fight has seven, and the rider
+// still pays: the place the switch takes is not one she fills.
+const FITTING_CARS: ModuleExample = {
+  id: "fitting-cars",
+  title: `With Flying Switch a train of ${CAP} carriages has ${CAP - 1} in every fight, and a rider brings it ${FARE} money, not a carriage`,
+  teaches: [],
+  setup: { ...GATE, relics: [relicId("flying_switch")], mech: trainRun(CAP, "home") },
+  script: [
+    { expect: [{ check: "observed", id: "train", at: "free", is: CAP - 1 }, { check: "carried", id: "train", at: "flatcars", is: CAP }] },
+    ...GATE_WON,
+    { act: { do: "stop", kind: "pickup" } },
+    { act: { do: "hub", id: "train", payload: TAKES } },
+    { expect: [{ check: "events", id: "train", are: ["pickUp:0"] }, { check: "carried", id: "train", at: "flatcars", is: CAP }, { check: "gold", is: 15 + FARE }] },
+  ],
+};
+
 // train.back-car (promise 23): Act 1's row scene The Back Car (a1-late) takes the back carriage. The run still counts
 // three, and carries the back one as taken: the next fight starts a carriage short (back-car-home).
 const BACK_CAR_TAKEN: ModuleExample = {
@@ -170,7 +188,7 @@ const BILL_NAILED: ModuleExample = {
     { act: { do: "hub", id: "train", payload: "road:fire" } },
     {
       expect: [
-        // No carriage has activated yet, so it is the first of the deck that she did not start with: Blowdown.
+        // No carriage has activated yet, so it is the first of the deck that she did not start with: Second Wind.
         { check: "events", id: "train", are: ["billed:1"] },
         { check: "carried", id: "train", at: "road.bills", is: [1] },
         { check: "carried", id: "train", at: "owed.devils_energy.run", is: true },
@@ -241,4 +259,4 @@ const SELL_BACK: ModuleExample = {
   ],
 };
 
-export const STOP_EXAMPLES: readonly ModuleExample[] = [PICK_UP, PICK_UP_CAP, BACK_CAR_TAKEN, BACK_CAR_HOME, BILL_NAILED, OFFER_LEFT, WRECK_LOOSE, WRECK_UNDER, SELL_BACK];
+export const STOP_EXAMPLES: readonly ModuleExample[] = [PICK_UP, PICK_UP_CAP, FITTING_CARS, BACK_CAR_TAKEN, BACK_CAR_HOME, BILL_NAILED, OFFER_LEFT, WRECK_LOOSE, WRECK_UNDER, SELL_BACK];

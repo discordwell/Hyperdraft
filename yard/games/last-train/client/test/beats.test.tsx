@@ -185,7 +185,7 @@ describe("the Cinders of the ash pan", () => {
     expect(hit.b).toMatchObject({ blocked: false });
     expect(engine.present(state).pan).toBe(1);
     const r = engine.step(s, key as ActionKey);
-    expect(r.ok && engine.undoable!({ t: "inner", action: { t: "mech", id: TRAIN, payload: `cinder:${foe}` } } as never, r.log)).toBe(true);
+    expect(r.ok && engine.undoable!({ t: "inner", action: { t: "mech", id: TRAIN, payload: `cinder:${foe}` } } as never, r.log, s)).toBe(true);
   });
 });
 

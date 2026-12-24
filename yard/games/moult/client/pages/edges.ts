@@ -1,12 +1,12 @@
 // What the binding looks like (binding.tsx): her margin with its ruled line, the edges of the leaves before the board of the
-// cover, and the four tabs. Sizes are in `--k`, a pixel of a window of 1728 by 934; on a phone it is one of its own.
+// cover, the four tabs, and under them the way back. Sizes are in `--k`, a pixel of a window of 1728 by 934; on a phone it is one of its own.
 
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
 import type { Tab } from "./leather.ts";
 import { SEWN, SKINS, markOf, stripOf } from "./leather.ts";
 
-const TABS = ["deck", "map", "rules", "settings"] as const;
+const LEAD = ["deck", "map", "rules", "settings"] as const, TABS = [...LEAD, "undo"] as const;
 const k = (n: number): string => `calc(${n} * var(--k))`;
 /** A tab wherever it stands: on the shell's bar, which gives two of them, and over a drawer. */
 const on = (tab: Tab, tail = ""): string => `[data-region="run-bar"] > [data-control="${tab}"]${tail}`;
@@ -52,14 +52,20 @@ ${all("::before")} { content: ""; flex: none; width: ${k(27)}; height: ${k(27)};
 ${all(":hover")} { filter: brightness(1.13); }
 ${all(":hover:not(:focus-visible)")} { outline: none; }
 ${all(":focus-visible")} { outline: 3px solid ${INK.iron}; outline-offset: 1px; }
-${TABS.map((t) => `${on(t)} { --mark: ${markOf(t)}; top: var(--f-top-${t}); width: calc(var(--f-w-${t}) + ${k(SEWN)}); height: var(--f-h-${t}) !important; color: ${SKINS[t].mark}; } ${[on(t), on(t, ":hover"), on(t, ":active")].join(", ")} { background: ${stripOf(t, { deck: 66, map: 60, rules: 57, settings: 69 }[t] + SEWN, { deck: 126, map: 112, rules: 78, settings: 72 }[t], 1)} 0 0 / 100% 100% no-repeat !important; }`).join("\n")}
-${TABS.map((t) => open(t)).join(", ")} { right: var(--at, 0px); padding-right: ${k(5 + IN / 2)}; }
-${TABS.map((t) => `${open(t)} { width: calc(var(--f-w-${t}) + ${k(SEWN + IN)}); }`).join(" ")}
+${LEAD.map((t) => `${on(t)} { --mark: ${markOf(t)}; }`).join(" ")}
+${TABS.map((t) => `${on(t)} { top: var(--f-top-${t}); width: calc(var(--f-w-${t}) + ${k(SEWN)}); height: var(--f-h-${t}) !important; color: ${SKINS[t].mark}; } ${[on(t), on(t, ":hover"), on(t, ":active")].join(", ")} { background: ${stripOf(t, { deck: 66, map: 60, rules: 57, settings: 69, undo: 66 }[t] + SEWN, { deck: 126, map: 112, rules: 78, settings: 72, undo: 92 }[t], 1)} 0 0 / 100% 100% no-repeat !important; }`).join("\n")}
+${LEAD.map((t) => open(t)).join(", ")} { right: var(--at, 0px); padding-right: ${k(5 + IN / 2)}; }
+${LEAD.map((t) => `${open(t)} { width: calc(var(--f-w-${t}) + ${k(SEWN + IN)}); }`).join(" ")}
 [data-region="run-bar"] > [data-control="map"][aria-pressed="true"] { cursor: default; filter: none; }
 [data-region="run-bar"] > .m-tab b { font-size: ${k(25)}; font-weight: 600; } [data-region="run-bar"] > .m-tab span { font-size: ${k(20)}; } .m-tab b { order: 0; } .m-tab span { order: 1; }
 /* The shell gives these two their sizes on themselves. */
 ${on("rules")}, ${on("settings")} { font-size: 0 !important; min-width: 0 !important; min-height: 0 !important; padding: 0 ${k(4)} 0 ${k(SEWN + 1)} !important; gap: ${k(5)}; }
 ${on("rules", "::after")}, ${on("settings", "::after")} { font-size: ${k(15.5)}; } ${on("rules", "::after")} { content: "Rules"; } ${on("settings", "::after")} { content: "Settings"; }
+/* The way back is the shell's button too: its sign is painted, and it is there only while there is something to take back. */
+${on("undo")}, ${on("undo", ":hover:not(:disabled)")} { border-image: none !important; padding: 0 ${k(5)} 0 ${k(SEWN + 2)} !important; gap: ${k(5)} !important; font-size: ${k(19)} !important; text-transform: lowercase; }
+${on("undo", "::before")} { content: none; } ${on("undo", " > svg")} { width: ${k(42)}; height: ${k(35)}; }
+/* While the deck lies over the shop, that button stands over it once more. */
+[inert] [data-region="run-bar"] > [data-control="undo"] { visibility: hidden; }
 .m-tabs-over { display: contents; --at: calc(-1 * var(--f-right)); } .m-tabs-over .m-tab[data-control="rules"] span, .m-tabs-over .m-tab[data-control="settings"] span { display: none; }
 
 /* In the lesson there is nothing to go to but the lesson: it is not the shell's, whose rule goes by another name. */
@@ -70,11 +76,12 @@ ${on("rules", "::after")}, ${on("settings", "::after")} { font-size: ${k(15.5)};
 [data-region="run-bar"] > span:not([class]):not([data-variant]) { display: none; }
 
 ${phone(all())} { right: calc(var(--at, 0px) + ${IN_PHONE}px); padding: 0 3px 0 ${SEWN_PHONE}px; gap: 2px; }
-${TABS.map((t) => `${phone(on(t))} { width: calc(var(--f-w-${t}) + ${SEWN_PHONE}px); } ${[phone(on(t)), phone(on(t, ":hover")), phone(on(t, ":active"))].join(", ")} { background: ${stripOf(t, { deck: 45, map: 43, rules: 41, settings: 43 }[t] + SEWN_PHONE, { deck: 78, map: 68, rules: 50, settings: 44 }[t], 0.72)} 0 0 / 100% 100% no-repeat !important; }`).join("\n")}
-${TABS.map((t) => `${phone(open(t))} { right: var(--at, 0px); width: calc(var(--f-w-${t}) + ${SEWN_PHONE + IN_PHONE}px); }`).join(" ")}
+${TABS.map((t) => `${phone(on(t))} { width: calc(var(--f-w-${t}) + ${SEWN_PHONE}px); } ${[phone(on(t)), phone(on(t, ":hover")), phone(on(t, ":active"))].join(", ")} { background: ${stripOf(t, { deck: 45, map: 43, rules: 41, settings: 43, undo: 45 }[t] + SEWN_PHONE, { deck: 78, map: 68, rules: 50, settings: 44, undo: 66 }[t], 0.72)} 0 0 / 100% 100% no-repeat !important; }`).join("\n")}
+${LEAD.map((t) => `${phone(open(t))} { right: var(--at, 0px); width: calc(var(--f-w-${t}) + ${SEWN_PHONE + IN_PHONE}px); }`).join(" ")}
 ${phone(all("::before"))} { width: 24px; height: 24px; } ${phone(on("deck", "::before"))}, ${phone(on("map", "::before"))} { width: 28px; height: 28px; }
 ${phone(on("rules", "::after"))}, ${phone(on("settings", "::after"))} { content: none; }
 ${phone(on("rules"))}, ${phone(on("settings"))} { padding: 0 3px 0 ${SEWN_PHONE}px !important; }
+${phone(on("undo"))}, ${phone(on("undo", ":hover:not(:disabled)"))} { padding: 0 3px 0 ${SEWN_PHONE}px !important; gap: 3px !important; font-size: 16px !important; } ${phone(on("undo", " > svg"))} { width: 30px; height: 25px; }
 ${P} [data-region="run-bar"] > .m-tab b { font-size: 20px; } ${P} [data-region="run-bar"] > .m-tab span { font-size: 16px; }
 
 ${P} .m-margin { width: calc(var(--f-left) - 3px); padding-top: 6px; gap: 5px; }

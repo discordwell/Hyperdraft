@@ -80,7 +80,7 @@ const desk = boxAt({ w: 1728, h: 934 }, "desk");
 
 describe("what a foe's signs say it will do", () => {
   // Regression (every fight played at random, each sign held to what then came, 2026-12-23): "Drag 1" stood over a foe whose
-  // Drag the Sand Dome stops, "8 money" over one that found none, and a hit on a carriage kept its sign with no carriage there.
+  // Drag the Butter Dish stops, "8 money" over one that found none, and a hit on a carriage kept its sign with no carriage there.
   it("is what it then does: its Drag, the money it takes and whom it hits, in every fight", () => {
     const wrong: string[] = [];
     let turns = 0;

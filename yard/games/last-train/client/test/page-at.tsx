@@ -64,7 +64,6 @@ export function drawnAt(id: string, size: Size, form: Form, kind: InputKind = "m
   if (f.save === null) store.toTitle();
   else store.loadFixture(f.save);
   store.settleNow();
-  if (tagValue(f.tags, "page") === "newRun") store.openNewRun();
   const drawer = tagValue(f.tags, "drawer");
   if (drawer !== undefined) store.openDrawer(drawer);
   if (f.tags.includes(INTRO_TAG)) store.openIntro(introScreenOf(f.tags));
@@ -113,7 +112,7 @@ export function redrawOver(store: Store<Shape>, size: Size, form: Form = "phone"
   const model = snap.model as unknown as Model;
   const over = client.views.over?.(model) ?? null;
   const send = sendOf(store as unknown as Store<GameShape>);
-  const layers = [createElement(Page, { key: "page", box }), over === null ? null : createElement(over.view, { key: "over", box, model, send }), hasCorner(client.views, snap) ? createElement(CornerLayer, { key: "corner", box, panel: over === null ? null : over.bar === true ? "bar" : "covers", inert: false }) : null];
+  const layers = [createElement(Page, { key: "page", box }), over === null ? null : createElement(over.view, { key: "over", box, model, send }), hasCorner(client.views, snap) ? createElement(CornerLayer, { key: "corner", box, fight: model.obs?.inner.screen.view === "encounter", panel: over === null ? null : over.bar === true ? "bar" : "covers", inert: false }) : null];
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, ...layers)));
 }
 

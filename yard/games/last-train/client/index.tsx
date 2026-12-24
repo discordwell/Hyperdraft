@@ -20,7 +20,7 @@ import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
 import { heardIn } from "./heard.ts";
 import { CREDITS } from "./credits.ts";
-import { engine } from "./engine.tsx";
+import { engine, tutorialBegins } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { stamps } from "./gains.tsx";
@@ -39,11 +39,12 @@ import { slice } from "./slice.tsx";
 import { BILL } from "./road.tsx";
 import { BillOn } from "./marks.tsx";
 import { cardSides } from "./sides.ts";
+import { meantBy } from "./table.tsx";
 import { TicketFace } from "./ticket.tsx";
 import { turn } from "./turn.tsx";
 import { views } from "./views.tsx";
 import { cardFace, foeSigns, pageDrawn, thingPage, upgradesFor, why } from "./wiki.tsx";
-import { BLOCK_WORDS, KINDS, LESSON_AGAIN } from "./words.tsx";
+import { BLOCK_WORDS, KINDS } from "./words.tsx";
 import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -69,6 +70,7 @@ export const client: GameClient<Shape> = {
     kinds: KINDS,
     credits: CREDITS,
     hard: hardLine(game.content.economy, game.content.cards[game.content.hardJunk]?.name ?? null),
+    regular: "Easier fights, good for a first run.",
   },
   engine,
   skin,
@@ -82,10 +84,13 @@ export const client: GameClient<Shape> = {
   numbers,
   stamps,
   gestures,
+  // 2026-12-24, the owner: "as well as a tutorial that you can click on": the first fight with its lesson (lesson.ts), and a way
+  // out of it on its page at every moment (fight.tsx).
+  guided: { begins: () => tutorialBegins(), own: true },
   frames,
   facts,
   audio,
-  wiki: { cardFace, foeSigns, why, thingPage, page: pageDrawn, lettered: (name, at) => createElement(Lettered, { name, at }), front: { ...LESSON_AGAIN, msg: { t: "lesson", to: "again" } } },
+  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, page: pageDrawn, lettered: (name, at) => createElement(Lettered, { name, at }) },
   upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   nextPictures,
@@ -101,6 +106,7 @@ export const client: GameClient<Shape> = {
   sort: { observation: (o) => o.inner },
   runSaid,
   goesOn,
+  lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   // The page of a phone held upright: the engine on the line at dusk.
   cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE, stands: RAIL_ROW },
 };

@@ -1,24 +1,27 @@
 // The binding round every page of a run (frame.ts): in her margin her health, her purse, her jars, what waits for her and
 // her relics, sewn on; at the page's head the act and the number of the leaf; at the fore-edge the tabs of the deck, the
-// map, the rules and the settings. The shell's own run bar gives the last two, and is itself no box here.
+// map, the rules and the settings, and at its foot the way back. The shell's own run bar gives the last two, and is itself no box here.
 
 import type { ReactNode } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { FavorView, Observation } from "../../../../packages/core/src/index.ts";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
-import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { RULES_TIP, RunBar, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { game } from "../../content/index.ts";
 import { pearls } from "../../mechanics/kinds.ts";
 import type { Shape } from "../engine.tsx";
+import { alone } from "../stage/castnow.ts";
 import { HERO } from "../table.tsx";
+import { takenBack } from "./back.ts";
 import type { Frame } from "./frame.ts";
 import { frameOf, roomFrom, wholeOf } from "./frame.ts";
 import { useCounted, usePace } from "./goes.tsx";
@@ -42,7 +45,7 @@ export function Binding(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> 
   const o = props.model.shown ?? props.model.obs, fight = props.fight === true, f = frameOf(wholeOf(props.box));
   // Pearls are paid at once, whatever is still on its way for them; what a won fight paid comes in as its page opens.
   const purse = (fight ? o : (props.model.obs ?? o))?.run.gold ?? 0, paid = fight ? 0 : (moreOf(o).paid?.gold ?? 0);
-  const trade = tradeOf(props.model), gold = useCounted(purse, purse - paid, PEARL.after + PEARL.goes, tradedAt(trade, "gold"));
+  const trade = tradeOf(props.model), counted = useCounted(purse, purse - paid, PEARL.after + PEARL.goes, tradedAt(trade, "gold")), gold = takenBack(props.model.obs) ? purse : counted;
   const has = props.model.view?.hp ?? o?.run.hp ?? 0, moves = props.asleep === true || trade !== null;
   const mends = useCounted(moves ? (props.model.obs?.run.hp ?? has) : has, has, 0, trade === null ? SLEEPS.heals : tradedAt(trade, "health"), trade === null ? SLEEPS.healing : TRADES.gets);
   if (o === null) return null;
@@ -72,6 +75,7 @@ export function Binding(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> 
           <>
             <Tabbed tab="deck" word="Deck" n={run.deck.length} onClick={opens("deck")} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "", key: TAB_KEYS.deck }} />
             {run.map !== undefined && <Tabbed tab="map" word="Map" open={props.map === true} {...(props.map === true ? {} : { onClick: opens("map") })} tip={{ title: "The map", line: "", key: TAB_KEYS.map }} />}
+            {!fight && <Undo />}
           </>
         }
         variant={run.tuning?.name ?? null}
@@ -140,8 +144,8 @@ function NoJar() {
 /** What waits for her and her relics: each by itself as long as there is room for all of them, else the relics are one badge with their number, and a press opens them. */
 function Hers(props: { readonly o: Observation; readonly f: Frame; readonly fight: boolean; readonly onAll: () => void }) {
   const { o, f, fight } = props, waits = fight ? 0 : marksOf(moreOf(o).owed).length;
-  // What somebody has taken off her hangs on him (stage/Worn.tsx).
-  const relics = fight ? o.run.relics.filter((r) => r.off !== true) : o.run.relics;
+  // What somebody has taken off her hangs on him (stage/Worn.tsx), until he falls.
+  const won = useSyncExternalStore(alone.subscribe, alone.get, alone.get), relics = fight && !won ? o.run.relics.filter((r) => r.off !== true) : o.run.relics;
   const cells = roomIn(f, fight), all = relics.length + (f.phone ? waits : 0) <= cells, last = relics[relics.length - 1];
   // Where they do not fit two by two on a desk they stand three by three.
   const small = !f.phone && relics.length + 2 * waits > cells;
@@ -187,6 +191,11 @@ function Tabbed(props: { readonly tab: Tab; readonly word: string; readonly n?: 
       <span>{word}</span>
     </button>
   );
+}
+
+/** The way back, on every page that is no fight: there only while there is something to take back. */
+export function Undo(): ReactNode {
+  return useSnap().shell.undoDepth === 0 ? null : <UndoButton />;
 }
 
 /** The tabs once more, over a drawer that lies on the leaf: the open one shuts it, another opens its own in its place. */

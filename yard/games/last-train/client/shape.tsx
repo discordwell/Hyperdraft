@@ -20,8 +20,9 @@
 
 import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, DesignBox, Difficulty, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, DesignBox, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
+import type { TrainCount } from "../mechanics/train/carriages.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { StopAhead, StopNow } from "../mechanics/road/stops.ts";
 import { layOf, layPayload, liftOf, liftPayload } from "../mechanics/train/lays.ts";
@@ -88,8 +89,8 @@ export type Aboard = { readonly key: RiderKey; readonly name: string; readonly t
 export type RoadObs = RoadDid & { readonly stop: StopNow | null; readonly train: RunTrain; readonly known?: Readonly<Record<string, StopAhead>> };
 
 export type LtAction =
-  /** Every action of the pack's, its key the pack's own. `back`: of one taken at a stop, whether UNDO takes it back (stop-back.ts). */
-  | { readonly t: "inner"; readonly action: Action; readonly back?: boolean }
+  /** Every action of the pack's, its key the pack's own. */
+  | { readonly t: "inner"; readonly action: Action }
   /** `over`: over a loaded carriage (Swing Coupling), where it couples at once, the old card back in the hand. */
   | { readonly t: "lay"; readonly card: number; readonly flatcar: number; readonly over?: true }
   | { readonly t: "lift"; readonly card: number }
@@ -187,6 +188,8 @@ export type LtObs = {
   readonly berths?: readonly Berthed[];
   /** The flatcars the next fight starts with (runstate.ts `fightFlatcars`): the train the map's strip draws. */
   readonly flatcars?: number;
+  /** How many carriages her train has and can have, and why (carriages.ts), in a fight too. Absent: a run with no train. */
+  readonly count?: TrainCount;
   /** The carriages of the run's train (the train module's run state), for the page the run ends on. Absent: not known. */
   readonly carriages?: number;
   /** The start this is. Absent: a run of his own. */
@@ -246,10 +249,6 @@ export type Local = {
   readonly seamAt: number;
   /** What the page showed as the last step was taken: its pictures are behind the player while the step plays out over it. */
   readonly before?: LtObs;
-  /** The page has stood here since its step played out: a step on starts anew, so a page that settles again is one UNDO went back to (`back`). */
-  readonly settled?: true;
-  /** UNDO went back to this page: it has come already, and nothing on it comes again (`cameBy`). */
-  readonly back?: true;
   /** A fight just won: what it paid, shown on the reward's page until the next step (absent elsewhere). */
   readonly won?: Won;
   /** What ends a run's fight in the step playing out: the fall of the foe of this uid, or hers (absent for any other step). */
@@ -296,12 +295,14 @@ export type Local = {
   readonly crew?: { readonly by: string; readonly text: string };
   /** The working of the turn is shown on the board (ahead.tsx); this device keeps it across runs. Absent: the summary alone. */
   readonly details?: true;
-  /** The first fight's lesson, kept by this device across runs (lesson.ts). Absent: no fight has begun it. */
+  /** The tutorial's lesson (lesson.ts). Absent: he is not in it. */
   readonly lesson?: Lesson;
   /** The step of it that stands on the page now (absent: none). */
   readonly step?: Step;
-  /** How hard the new-run page stands picked, which the stage shows (absent on every other page). */
-  readonly asks?: Difficulty;
+  /** The title's HARD is pointed at, and the stage shows what that is (absent: it is not). */
+  readonly asks?: "hard";
+  /** How he comes to the title from the tutorial: it says he is ready, or offers it once more (absent: by any other way). */
+  readonly ready?: Ready;
 };
 
 /** Which end of the turn is played out: where the lever was pulled to. */
@@ -384,10 +385,13 @@ export type Msg =
   | { readonly t: "covered" }
   /** The page left has stood still long enough, and goes off the chart. */
   | { readonly t: "goes" }
-  /** The lesson ended for good, or asked for again from its first step. */
-  | { readonly t: "lesson"; readonly to: "skip" | "again" }
-  /** The new-run page stands on a difficulty, or is gone. */
-  | { readonly t: "asks"; readonly how: Difficulty | null };
+  /** The title's HARD is pointed at, or let go. */
+  | { readonly t: "asks"; readonly how: "hard" | null }
+  /** The tutorial is over, and the title says so. */
+  | { readonly t: "ready"; readonly how: Ready };
+
+/** How the tutorial ended: its fight won, or all it has to teach taught; or its fight lost. */
+export type Ready = "won" | "lost";
 
 export type Model = {
   readonly obs: LtObs | null;
@@ -398,6 +402,7 @@ export type Model = {
   readonly rest: Rest | null;
   readonly seamAt: number;
   readonly before?: LtObs;
+  /** UNDO went back to this page (`ShellState.back`): it has come already, and nothing on it comes again (`cameBy`). */
   readonly back?: true;
   readonly won?: Won;
   readonly land?: Land;
@@ -414,9 +419,10 @@ export type Model = {
   readonly near?: true;
   readonly saying?: { readonly by: string; readonly text: string };
   readonly details?: true;
-  /** The lesson of this run: absent on a page that is no run of the player's, and once a run was finished on this device unless he asked for it again. */
+  /** The lesson, in the tutorial's fight alone. */
   readonly lesson?: Omit<Lesson, "missed"> & { readonly step: Step | null; /** What the turn just ended was ended without: AGAIN brings it back. Absent: nothing, or it cannot come back. */ readonly missed?: Miss };
-  readonly asks?: Difficulty;
+  readonly asks?: "hard";
+  readonly ready?: Ready;
   readonly shell: ShellState;
 };
 
@@ -450,12 +456,16 @@ export const FIG = {
   hero: "hero",
   engine: "engine",
   caboose: "caboose",
-  menu: "menu",
-  /** The Devil after her train, on the new-run page. */
+  /** The title's goods cars, by what each is lettered with (front.ts `BoardId`). */
+  board: (id: string): FigureId => `board:${id}`,
+  /** The Devil beside her train, while the title's HARD is pointed at. */
   devil: "devil",
   car: (flatcar: number): FigureId => `car:${flatcar}`,
   foe: (uid: number): FigureId => `e${uid}`,
 } as const;
+
+/** Whether a figure is one of the title's goods cars. */
+export const isBoard = (id: FigureId): boolean => id.startsWith("board:");
 
 /** The flatcar a figure id names, or null. */
 export const flatcarOfFigure = (id: FigureId): number | null => (/^car:([1-9][0-9]*)$/.exec(id) === null ? null : Number(id.slice(4)));
@@ -471,8 +481,10 @@ export const ART = {
   empty: "car_empty",
   /** A bare flatcar as the desk's train draws it: short and low, room for a card (layout.tsx `BARE`). */
   flat: "car_flat",
-  /** The car behind the engine on the title, which the menu is lettered on (front.ts). */
+  /** The goods car the title's words are lettered on (front.ts), and the same in HARD's paint and the tutorial's. */
   menu: "car_menu",
+  menuHard: "car_menu_hard",
+  menuSmall: "car_menu_small",
   car: (kind: string): string => `car_${kind}`,
   foe: (kind: string): string => `enemy/${drawnAs(kind)}`,
 } as const;
@@ -512,7 +524,7 @@ export const FALLS_HOME_MS = 300;
 export const COMES = { after: 420, ms: 320, goes: 460 } as const;
 
 /** Named controls (`data-control`); the shop's card removal has the shell's own (ui/TakeOut.tsx `TAKE_OUT`). */
-export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", map: "map", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", details: "details", pan: "ash-pan" } as const;
+export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", map: "map", toTitle: "to-title", continueRun: "continue", settings: "settings", credits: "credits", details: "details", pan: "ash-pan" } as const;
 
 /** The selectors the gesture table and the tests find a control by. */
 export const SEL = {
@@ -549,9 +561,9 @@ export const GLYPHS = [
   "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
-  "freeze", "turn", "rob", "halve", "tip", "cut", "kick",
+  "freeze", "turn", "rob", "halve", "ash", "tip", "cut", "kick",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
-  "air", "pricks", "twice", "mends", "mad", "then",
+  "air", "pricks", "twice", "mends", "mad", "then", "bursts",
   // the turn as it is laid out (ahead.tsx)
   "falls", "then-falls", "later", "aim", "light", "in-the-way",
   // Rattled, on a foe's plate by the status's id

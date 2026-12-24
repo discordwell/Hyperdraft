@@ -11,6 +11,7 @@ import type { Content, EnemyDef } from "../../../packages/core/src/index.ts";
 import type { HitGlyph, MechChips } from "../../../packages/wiki/src/intents.ts";
 import { actionChips } from "../../../packages/wiki/src/intents.ts";
 import type { FoeTrait, FoeWord } from "../mechanics/train/foe-words/rows.ts";
+import type { FoeData } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 
 /** What each sign of a foe's move is called, and what it means in a line. No two share a name: the wiki finds a sign's page by it. */
@@ -21,13 +22,14 @@ export const SIGN_SAYS = {
   drag: { title: "Drag", line: "It adds the number beside it to your Drag." },
   board: { title: "Climbs aboard", line: "It climbs aboard one of your carriages, which then sits out." },
   hook: { title: "Hooks a carriage", line: "It takes one of your carriages off the train and holds it." },
-  pull: { title: "Destroys your hardest hitter", line: "It destroys the carriage that hit hardest in your last pass." },
-  light: { title: "Sets a carriage alight", line: "It sets one of your carriages alight. That carriage activates twice in your next pass and burns up as that turn ends, and its card comes back to your hand." },
+  pull: { title: "Destroys your hardest hitter", line: "It destroys the carriage that just hit hardest." },
+  light: { title: "Sets a carriage alight", line: "It sets one of your carriages alight. That carriage activates twice next turn, then burns up, and its card comes back to your hand." },
   build: { title: "Builds a model", line: "It builds a model out of its own health, and hits you and your back carriage for the number beside it." },
-  freeze: { title: "Makes a carriage sit out", line: "One of your carriages sits out your next pass." },
+  freeze: { title: "Makes a carriage sit out", line: "One of your carriages sits out once, as your next turn starts." },
   turn: { title: "Turns your train round", line: "Your back carriage becomes your front one, and the rest follow." },
   rob: { title: "Takes money", line: "It takes the number beside it from your money, if any of its damage reaches you." },
   halve: { title: "Halves your Heat", line: "You lose half of your Heat." },
+  ash: { title: "Drops Cinders", line: "It drops the number beside it in Cinders into your ash pan." },
   tip: { title: "Destroys the carriage under it", line: "It destroys the carriage it stands on." },
   cut: { title: "Destroys your back carriage", line: "It destroys your back carriage, unless you Highball this turn." },
   kick: { title: "Destroys a carriage and moves up", line: "It destroys the carriage it stands on and climbs aboard the one ahead. From your front carriage it hits you instead." },
@@ -51,6 +53,7 @@ const SIGNS: Readonly<Record<FoeWord, FoeSign>> = {
   pack: { glyph: "hit", number: true },
   rob: { glyph: "rob", number: true },
   halve: { glyph: "halve", number: false },
+  ash: { glyph: "ash", number: true },
   tip: { glyph: "tip", number: false },
   cut: { glyph: "cut", number: false },
   kick: { glyph: "kick", number: false },
@@ -88,7 +91,7 @@ export const moveSigns = (content: Content, foe: EnemyDef, hard = false): readon
   }));
 
 /** The badge of each thing a foe has of its own, on its plate for as long as it stands: its sign and its name. Its rule is the row's (foe-words/rows.ts `FoeTraitRow`). */
-export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "hook"; readonly title: string }>> = {
+export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "hook" | "bursts"; readonly title: string }>> = {
   inWay: { glyph: "in-the-way", title: "In the way" },
   smoke: { glyph: "unread", title: "In the smoke" },
   air: { glyph: "air", title: "In the air" },
@@ -100,4 +103,8 @@ export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-wa
   calls: { glyph: "arrive", title: "Calls for help" },
   then: { glyph: "then", title: "Fights on" },
   keeps: { glyph: "hook", title: "Keeps carriages" },
+  bursts: { glyph: "bursts", title: "Bursts" },
 };
+
+/** The number beside the sign of a thing a foe has of its own, as it is now; null for one with none. */
+export const traitNumber = (t: FoeTrait, data: FoeData): number | null => (t === "bursts" ? data.bursts!.at : null);

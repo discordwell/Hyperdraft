@@ -5,7 +5,7 @@
 // him there is done to that one already. Only hers lies to his hand: he is in it at once, and she meets it whole, for one
 // blow of his at least.
 // Card for card (`follows`): in hers from the start, and what she plays decides what Loy does.
-// Her squire (`offers`, `dressed`): Loy takes Shell off her for energy, by a card put into her hand, and has all of it on from turn five.
+// Her squire (`offers`, `dressed`): Loy takes Shell off her for energy, by a card put into her hand, and has all of it on from turn five, or once a third of his health is gone.
 
 import type { CardId, CardUid, Content, EncSim, FallenFoe, FlagId, FoeTrait, StatusKey } from "../../../../packages/core/src/index.ts";
 import { changeEnergy, changeStacks, defOf, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, pushEffect, setFlag, toExhausted, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
@@ -40,7 +40,7 @@ export type LoyRule =
   | { readonly is: "follows" }
   /** Loy puts a card into her hand each turn, by which she hands over Shell for energy, so many times a turn; on turn `on` Loy has it all on (`dressed`). */
   | { readonly is: "offers"; readonly times: number; readonly on: number }
-  /** What she handed over comes on top of this move. */
+  /** Half of what she handed over comes on top of each of this move's two blows. */
   | { readonly is: "dressed"; readonly all: string }
   /** One long health, that goes by thirds, one a turn, and out of which there comes only the man. */
   | { readonly is: "steps" }
@@ -61,6 +61,11 @@ function brokenIn(a: At, act: 1 | 2): readonly string[] {
 const stepBelow = (a: At): number => [2, 1].map((k) => Math.ceil((a.e.maxHp * k) / 3)).find((n) => n < a.e.hp) ?? 0;
 /** What a Shell handed over costs her in health on turn five, for the players that measure the game. */
 const HANDED = 0.5;
+/**
+ * A third of all his health is gone, and he has it on at the next turn, sooner than turn five. Hand players, 2026-12-24: three good decks
+ * were through him in 3 and 5 turns, had the energy for nothing, and lost 3, 0 and 0 health.
+ */
+const thirdGone = (a: At): boolean => a.e.hp * 3 <= a.e.maxHp * 2;
 const theOffer = (a: At): CardUid | undefined => (Object.values(a.es.run.deck).find((c) => (c.card as string) === OFFER))?.uid;
 /** Loy puts the card into her hand, wherever it has got to since. */
 function offered(a: At): void {
@@ -112,7 +117,7 @@ function out(a: At, fallen: FallenFoe, inCast: boolean): void {
 }
 /**
  * The rest of the blow that broke his shell is lost, whatever he is in by then, but for a card that says where it goes; the next card's is not.
- * Nothing goes on into hers: one Crusher with the Two Collars broke the Wallfish and that one, and he never had a turn in it (2026-12-23, by hand).
+ * Nothing goes on into hers: one Crusher with the Chained Collars broke the Wallfish and that one, and he never had a turn in it (2026-12-23, by hand).
  */
 const lost = (a: At): boolean => isRest(a) && (a.s.broke?.on !== true || (a.e.enemy as string) === SHELLS.hers);
 
@@ -215,7 +220,7 @@ export const LOY: Table<LoyRule> = {
     toCome: (a) => ((a.e.enemy as string) === CAST ? [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: a.s.beasts.loy!.left }, ...rest(a)] : rest(a)),
   },
   runs: {
-    words: { name: "In the open", says: () => "Health Loy loses here is missing from the next shell. A cast of yours, standing or lying, comes first." },
+    words: { name: "In the open", says: () => "Health Loy loses here is missing from the next shell. An old shell of yours, standing or lying, comes first." },
     live: true,
     begins: comes,
     // A cast is the nearest, so near that the boathook comes the same turn: a small one left there each turn kept Loy from
@@ -238,18 +243,18 @@ export const LOY: Table<LoyRule> = {
       const { loy } = a.s.beasts, next = loy === null ? undefined : loy.shells[loy.at];
       if (next === undefined) return [];
       // Four of five who played him by hand ran into the quarter, and nothing on him said so (2026-12-23).
-      // He does not smell her: he sees a shell lying there, and comes past the Horn of the Stag and Squid Guts, which say that nobody smells it.
+      // He does not smell her: he sees a shell lying there, and comes past the Stag-Horn Shell Puller and Squid Ink, which say that nobody smells it.
       const always = [
         left(a),
         notBelow(a, `No hit takes it below ${quarterOf(a.e)}: no shell begins with less than a quarter of its health.`),
       ];
-      const wants = { id: "wantsCast", name: "Wants a shell", says: `Leave a cast while Loy is not attacking, and Loy comes for it: Boathook, ${a.hits("takes_cast").n}.` };
+      const wants = { id: "wantsCast", name: "Wants a shell", says: `Leave an old shell while Loy is not attacking, and Loy comes for it: Boathook, ${a.hits("takes_cast").n}.` };
       const when = `Loy gets into it as ${["this turn", "your next turn", "the turn after your next"][Number(waits(a)) + Number(comesDown(loy) === "tumbles_king")]!} ends`;
       // A sign and the Shell he will have, the same as over his head; the sentence is its note (the lead, 2026-12-23).
       const cast = goesFor(a), now = a.s.stand?.hp ?? 0;
       if (cast === null) return [...always, wants, ...nextTurn(a), { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says: `${when}.` }];
       const less = cast.stands && cast.n !== now ? ` Of the ${now} in it now, Loy's own blow takes ${now - cast.n} first.` : "";
-      return [...always, ...nextTurn(a), { id: "toCast", name: `Runs for ${cast.stands ? "the cast in front of you" : cast.n > a.s.cast ? "the biggest cast you left" : "your cast"}`, n: cast.n, says: `${when}, with ${cast.n} Shell in it.${less}` }];
+      return [...always, ...nextTurn(a), { id: "toCast", name: `Runs for ${cast.stands ? "the old shell in front of you" : cast.n > a.s.cast ? "the biggest old shell you left" : "your old shell"}`, n: cast.n, says: `${when}, with ${cast.n} Shell in it.${less}` }];
     },
   },
   // What she does, he does: the third of his turns is a moult and a Crusher.
@@ -286,12 +291,12 @@ export const LOY: Table<LoyRule> = {
   offers: {
     words: {
       name: "Your squire",
-      says: () => "Loy offers you energy for your Shell. Whatever you hand over Loy wears, and on turn five hits you with all of it.",
-      more: (r) => `The card comes back to your hand when you play it, ${counted(r.times, "time")} a turn at most. On turn five Loy puts on all you handed over, and takes no more of it.`,
+      says: () => "Loy gives you energy for your Shell. On turn five, or once a third of Loy's health is gone, all of it hits you.",
+      more: (r) => `The card comes back to your hand when you play it, ${counted(r.times, "time")} a turn at most. Once dressed, Loy takes no more of it.`,
     },
     turn(a, r) {
       a.mine.more = 0;
-      if (a.es.enc.turn < r.on) return offered(a);
+      if (a.es.enc.turn < r.on && !thirdGone(a)) return offered(a);
       withdrawn(a);
       becomes(a.es, a.e, DRESSED, a.e.hp, null, a.e.maxHp);
       say(a, "pullsOn", a.mine.n, a.mine.n > 0 ? "Loy puts on all you handed over." : null);
@@ -306,15 +311,15 @@ export const LOY: Table<LoyRule> = {
       if (a.mine.more < r.times) a.es.enc.turnState.comesBack = "hand";
     },
     marks(a, r) {
-      const { name, each } = a.opens(DRESSED, undefined, a.mine), turns = r.on - a.es.enc.turn;
+      const { name, each } = a.opens(DRESSED, undefined, a.mine), turns = thirdGone(a) ? 1 : r.on - a.es.enc.turn;
       return [
         { id: "handed", name: "Handed over", n: a.mine.n, says: a.mine.n === 0 ? "Nothing yet." : `Loy has ${a.mine.n} of your Shell.` },
-        ...(turns <= 1 ? [comesNext(name, each)] : [later(name, turns, each[0]!.n)]),
+        ...(turns <= 1 ? [comesNext(name, each)] : [later(name, turns, each[0]!)]),
       ];
     },
     worth: (a) => -a.mine.n * HANDED,
   },
-  dressed: { words: null, size: (a, r, move, n) => (move === r.all ? n + a.mine.n : n) },
+  dressed: { words: null, size: (a, r, move, n) => (move === r.all ? n + Math.ceil(a.mine.n / 2) : n) },
   steps: {
     words: null,
     turn: (a) => void (a.mine.stop = stepBelow(a)),
@@ -370,7 +375,7 @@ export const LOY_DEEDS = {
   /** Shell for each card of hers this turn that was no attack (`follows`). */
   dons: { says: (n) => `gains ${n} Shell`, now: (a, n) => n * a.mine.more, does: (a, now) => plates(a.es, a.e, now, "follows") },
   runs: { says: () => "pulls on the next shell" },
-  takes_cast: { says: (n) => (n > 0 ? "pulls on your cast" : "pulls on the next shell"), now: (a) => castFor(a)?.n ?? 0 },
+  takes_cast: { says: (n) => (n > 0 ? "pulls on your old shell" : "pulls on the next shell"), now: (a) => castFor(a)?.n ?? 0 },
   // 2026-12-23, the lead's words.
   sits: { says: () => "He has nothing left." },
   goes: { says: () => "Loy leaves as you end your turn." },

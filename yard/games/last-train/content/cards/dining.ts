@@ -51,8 +51,8 @@ export const DINING_CARDS = {
       [{ do: "hit", n: 3 }, { do: "on", hears: "pass", nth: [2], then: [{ do: "draw", n: 3 }] }],
     ],
     own: {
-      played: "Draw {draw|cards}. If your train makes a {on.nth|nth} pass this turn, draw {draw#2} more.",
-      coupled: "Deal {hit} damage. The {on.nth|nth} pass each turn draws you {draw|cards}.",
+      played: "Draw {draw|cards}. If your train activates {on.nth|times} this turn, draw {draw#2} more.",
+      coupled: "Deal {hit} damage. When your train activates {on.nth|times} in a turn, draw {draw|cards}.",
     },
   },
   hot_lunch: {
