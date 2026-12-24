@@ -41,7 +41,7 @@ const YEARS = ['rgba(18,8,22,.58)', 'rgba(150,62,30,.5)', 'rgba(236,222,206,.42)
 const worn = new WeakMap<Painting, Map<string, HTMLCanvasElement>>();
 function wornOf(im: Painting, seat: number, nth: number): HTMLCanvasElement {
   let its = worn.get(im); if (its === undefined) { worn.set(im, (its = new Map())); whenSharp(im, () => worn.delete(im)); } const key = `${seat} ${nth}`, had = its.get(key); if (had !== undefined) return had;
-  const c = document.createElement('canvas'), w = (c.width = im.width), h = (c.height = im.height), g = c.getContext('2d')!, any = (n: number, a: number, b: number): number => a + (b - a) * hash(`worn ${seat} ${n}`);
+  const c = document.createElement('canvas'), w = (c.width = im.width), h = (c.height = im.height), g = c.getContext('2d', { willReadFrequently: true })!, any = (n: number, a: number, b: number): number => a + (b - a) * hash(`worn ${seat} ${n}`);
   g.drawImage(im, 0, 0); const dots = g.getImageData(0, 0, w, h).data, there = (x: number, y: number): boolean => dots[(Math.round(y) * w + Math.round(x)) * 4 + 3]! > 128;
   // The years come from one side and are gone before the other. Two that are equal never have the same.
   g.globalCompositeOperation = 'source-atop'; const from = any(1, 0, 1) < 0.5 ? 0 : h * 0.8, gone = g.createLinearGradient(any(2, 0, w), from, any(3, 0, w), from === 0 ? 0.72 * h : 0.1 * h), css = YEARS[(nth + 2) % YEARS.length]!; gone.addColorStop(0, css); gone.addColorStop(0.55, css); gone.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gone; g.fillRect(0, 0, w, h);
