@@ -386,7 +386,7 @@ export const PROOFS: Proofs = {
       const over = engine.legal(engine.observe(coupled as never)).find((l) => /^lay:\d+@1$/.test(l.key as string));
       const r = engine.step(coupled as never, over!.key);
       if (!r.ok) throw new Error(`${over!.key as string}: ${r.reason}`);
-      expect([lifts(r.state), engine.undoable(r.action, r.log)]).toEqual([[], true]);
+      expect([lifts(r.state), engine.undoable(r.action, r.log, coupled as never)]).toEqual([[], true]);
     },
   },
   "lay-zero": {

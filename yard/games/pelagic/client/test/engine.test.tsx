@@ -287,7 +287,7 @@ describe("a change of the draft", () => {
     const after = engine.observe(o.state);
     expect(engine.shown(o.log, before, after)).toEqual([]);
     expect(engine.present(o.state)).toEqual(engine.present(s));
-    expect(engine.undoable(o.action, o.log)).toBe(true);
+    expect(engine.undoable(o.action, o.log, s)).toBe(true);
     expect(engine.ended(o.log)).toBeNull();
     const line = engine.narrate(o.log, before, after);
     expect(line).toEqual([`${engine.name(before, KEY.order(x.id, x.order))}.`]);
