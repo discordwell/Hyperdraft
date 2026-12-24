@@ -51,7 +51,7 @@ function shortRule(own: Own): string {
     case "sword": return own.turned ? "His sword is broken" : "A guard that lives gets his sword";
     case "mouth": return own.turned ? "Her light is out" : "Strikers stay in her mouth";
     case "smallest": return own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn";
-    case "inks": return "Each turn his ink takes your next two cards. 25 damage clears one";
+    case "inks": return "Each turn his ink takes your next two cards. Damage to him clears it";
     case "whale": return own.turned ? "Nothing is left of the whale" : "Each turn he eats of the whale, and strikes harder for good";
     case "blood": return own.turned ? "He cannot stop bleeding" : "His pack bites whoever bled";
     case "clasp": return own.turned ? "She squeezes, and no guard stops it" : "A strike that reaches you holds on";

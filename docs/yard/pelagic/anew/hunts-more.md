@@ -557,7 +557,7 @@ He is the last fight of every run, and fought in one way only: whoever came a th
 
 ### Carmine inks (`boss-3c`)
 
-**Each turn his ink covers the next two cards of your draw pile, and they are gone for this fight. Each 25 damage he takes that turn clears one.**
+**Each turn his ink covers the next two cards of your draw pile, and they are gone for this fight. Each 30 damage he takes that turn clears one.**
 
 - **What it asks.** To see two cards she would have drawn next, and say what each is worth. A draw or a look has one back now, whoever strikes him hard enough has the first or both, and one that is worth nothing may drown. Without that it would be a clock and no more.
 - **Who shines.** A thick deck, and a floor that already stands and strikes. Hard for a thin deck that waits for one card.

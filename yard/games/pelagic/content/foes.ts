@@ -391,11 +391,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turned: { turns: [[light(17), light(15), light(12)], [heavy(24), light(15), light(13)]], frenzy: true } },
   // A thin deck comes to the end of its draw pile two turns sooner than a thick one, and misses each card of it more. Who
   // hits him hard loses none: so every turn she weighs the two cards that lie open against a guard more.
-  "boss-3c": { name: "Carmine", health: 300, how: "reach",
-    own: { word: "inks", cards: 2, each: 25, says: "Each turn his ink covers the next two cards of your draw pile, and they are gone for this fight. Each 25 damage he takes that turn clears one." },
-    turns: [[rest("Darken")], [light(9), light(7)], [heavy(16), light(10), light(5)], [light(12), light(10), light(6)], [heavy(17), light(10), light(8)], [light(12), heavy(13), light(9)], [heavy(18), light(11), light(8)]],
-    frenzy: [[light(13), light(12), light(9)], [heavy(18), light(12), light(10)]],
-    turned: { turns: [[light(13), light(12), light(9)], [heavy(18), light(12), light(10)]], frenzy: true } },
+  "boss-3c": { name: "Carmine", health: 350, how: "reach",
+    own: { word: "inks", cards: 2, each: 30, says: "Each turn his ink covers the next two cards of your draw pile, and they are gone for this fight. Each 30 damage he takes that turn clears one." },
+    turns: [[rest("Darken")], [light(12), light(11), light(7)], [heavy(21), light(14), light(10)], [light(16), light(15), light(12)], [heavy(24), light(16), light(14)], [light(18), heavy(19), light(14)], [heavy(26), light(17), light(15)]],
+    frenzy: [[light(20), light(18), light(15)], [heavy(28), light(19), light(17)]],
+    turned: { turns: [[light(20), light(18), light(15)], [heavy(28), light(19), light(17)]], frenzy: true } },
 };
 
 // ---- as core holds them -----------------------------------------------------------------------------------------------
