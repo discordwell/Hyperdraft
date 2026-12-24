@@ -114,6 +114,15 @@ describe('the lesson in a match', () => {
     expect([lit('Fox'), lit('Bell')]).toEqual(['use', undefined]);
   });
 
+  it('leaves its light to all that can be used where the lesson says so, and what it means still breathes', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, lesson: { ...LESSON, allLit: true } });
+    at('/play/m1');
+    await waitFor(() => expect(lesson()).toHaveTextContent('Burn a card.'));
+    expect([lit('Log'), lit('Bell')]).toEqual(['use', 'use']);
+    expect(lesson()!.querySelector('style')!.textContent).toContain('data-thing="log"');
+    expect(lesson()!.querySelector('style')!.textContent).not.toContain('data-thing="bell"');
+  });
+
   it('is gone for good with one press of Skip', async () => {
     const seen = at('/play/m1');
     fireEvent.click(await screen.findByRole('button', { name: 'Skip' }));

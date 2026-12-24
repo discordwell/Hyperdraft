@@ -50,6 +50,8 @@ export interface Lesson {
   else?: readonly Told[];
   /** Said when nothing of it can be done this turn; the button that ends the turn is pointed out. */
   later: string;
+  /** What else can be used has the game's light as well, and what is meant only breathes. Left out: only what is meant has it. */
+  allLit?: boolean;
 }
 
 /** In so many of your turns you may do other things than the step says: after that you are playing your own match, and nobody goes on talking. */

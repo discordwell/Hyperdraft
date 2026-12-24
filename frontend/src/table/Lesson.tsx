@@ -63,13 +63,13 @@ function Breath({ moves }: { moves: readonly Move[] }) {
   return <style>{`@media (prefers-reduced-motion: no-preference) { ${all} { --t-lesson: running; animation: t-lesson 1.7s ease-in-out infinite; } }`}</style>;
 }
 
-/** The board under a lesson: of what can be used, only what the step means has the game's light. Everything else can still be used. */
+/** The board under a lesson: of what can be used, only what the step means has the game's light (or all of it, `allLit` in the lesson). Everything else can still be used. */
 export function Taught({ lesson, children }: { lesson: Lesson | null; children: ReactNode }) {
   const play = usePlay();
   const now = useLesson(lesson);
   const taught = useMemo<Play>(() => {
     const moves = now?.moves ?? [];
-    if (!moves.length || play.hold) return play;
+    if (!moves.length || play.hold || lesson?.allLit) return play;
     const meant = new Set(moves.flatMap((m) => m.source ?? m.targets));
     return {
       ...play,
@@ -78,6 +78,6 @@ export function Taught({ lesson, children }: { lesson: Lesson | null; children: 
         return (is === 'use' || is === 'spot') && !meant.has(id) ? null : is;
       },
     };
-  }, [play, now]);
+  }, [play, now, lesson]);
   return <Here.Provider value={taught}>{children}</Here.Provider>;
 }
