@@ -74,6 +74,11 @@ export const DRESS = `
 [data-way]:is(:hover, :focus-visible) > b { border-color: currentColor; }
 [data-way]:is([data-lit], [data-asks], [data-kept-press]) > span::before { content: ""; position: absolute; inset: -14%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--hot) 82%, transparent) 30%, color-mix(in srgb, var(--hot) 34%, transparent) 66%, transparent); }
 [data-way]:is([data-lit], [data-asks], [data-kept-press]) > b, [data-region="title"] [data-control="continue"] { background: var(--hot); color: var(--on-hot); border-color: var(--hot); text-shadow: none; }
+/* A press made before the script is the one that is lit, and breathes until its run comes. */
+[data-region="ways"]:has([data-kept-press]) [data-lit]:not([data-kept-press]) > b { background: none; color: inherit; border-color: transparent; ${SHADE} }
+[data-region="ways"]:has([data-kept-press]) [data-lit]:not([data-kept-press]) > span::before { content: none; }
+[data-front][data-moves] [data-kept-press] > span::before { animation: pg-way-waits 700ms ease-in-out infinite alternate; }
+@keyframes pg-way-waits { to { opacity: .35; scale: .9; } }
 [data-region="gives-up"] { flex: none; display: grid; place-items: center; max-width: 520px; height: 2.5em; line-height: 1.25; font-size: 18px; }
 [data-front="phone"] [data-region="gives-up"] { max-width: 100%; height: auto; min-height: 1.25em; font-size: 15px; }
 [data-region="beside"] { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
