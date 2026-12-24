@@ -83,8 +83,9 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
   const card = dragging?.uid ?? snap.selected;
   const takes = card !== null && answerTakes(m, uid, card, later);
   const hot = dragging !== null && dragging.zone === (later ? "ahead" : "answer") && dragging.target === uid;
-  // A blow is let go beside it as well as on it: it comes to meet one.
+  // A blow is let go beside it as well as on it: it comes to meet one, and is lit but for while the blow hangs over the man himself.
   const meets = dragging !== null && takes && aimed(m, dragging.uid);
+  const lit = takes && !(dragging?.zone === "play" && dragging.target === uid);
   /** What a press sends now: the raised card that answers him, or his price. */
   const sends = snap.selected !== null && answerTakes(m, uid, snap.selected, later) ? answerKey(uid, snap.selected, later) : afford ? answerKey(uid, null) : null;
   const press = () => {
@@ -110,7 +111,7 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
         ...({ "--cut": "var(--panel)" } as object),
         background: hot ? "var(--aim-ring)" : "var(--panel)",
         color: hot ? "var(--aim-halo)" : "var(--paper)",
-        border: `var(--stroke) ${takes ? "solid" : "dashed"} ${takes ? "var(--aim-ring)" : "var(--paper)"}`,
+        border: `var(--stroke) ${lit ? "solid" : "dashed"} ${lit ? "var(--aim-ring)" : "var(--paper)"}`,
         ...box(u),
         cursor: "pointer",
         // Closed: nothing in the hand answers him, or no spend is left.

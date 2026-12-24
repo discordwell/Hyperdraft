@@ -8,7 +8,7 @@
 // the Yard Bull's arrival stood over the road kid). A row that stands off what
 // it is about runs a dashed tail down to it.
 
-import type { Content, IntentView, Mark, PlanActor, TellView } from "@yard/core";
+import type { Content, IntentView, Mark, PlanActor, PlanArrival, TellView } from "@yard/core";
 import type { ChipSlot } from "../shared/layout/encounter.ts";
 import { CHIP_H, RAIL } from "../shared/layout/encounter.ts";
 import { enemyShare } from "../shared/layout/figures.ts";
@@ -119,9 +119,27 @@ export function tellSpec(m: EncounterModel, content: Content, tell: TellView): W
   return standSpec(m, waiting, tell.at, Math.max(...tell.arrivals.map((a) => enemyShare(content, a.enemy))), w);
 }
 
-/** The row of one the end of the turn brings in: over his figure where he waits in the picture, else at the way he comes by. */
-export function arrivalSpec(m: EncounterModel, content: Content, a: PlanActor & { readonly arrival: NonNullable<PlanActor["arrival"]> }, chips: number): WaySpec {
-  const figure = a.arrival.waiting === null ? undefined : m.extras.filter((e) => e.kind === "waiting")[a.arrival.waiting];
+type Arriving = PlanActor & { readonly arrival: PlanArrival };
+
+/** Whoever the end of the turn brings in. */
+export const arriving = (plan: ScreenPlan | null): Arriving[] => plan?.plan.actors.flatMap((a) => (a.arrival === null ? [] : [{ ...a, arrival: a.arrival }])) ?? [];
+
+/**
+ * The figure in the picture of each of them: the one that waits there for his wave, else his shadow under the sign at the
+ * door (stage/scene.ts `standersOf`), which steps aside for the fighters. Regression (a player, 2026-12-24, Glass Plates):
+ * two who came in as the turn ended had their moves over the men at the door while their shadows stood across the room.
+ */
+export function figuresFor(m: EncounterModel, comes: readonly Arriving[]): readonly (Extra | undefined)[] {
+  const waiting = m.extras.filter((e) => e.kind === "waiting"), taken = new Set<Extra>();
+  return comes.map(({ arrival: a }) => {
+    const figure = a.waiting !== null ? waiting[a.waiting] : waiting.find((e) => a.wave !== null && e.wave === a.wave && e.id === a.enemy && !taken.has(e));
+    if (figure !== undefined) taken.add(figure);
+    return figure;
+  });
+}
+
+/** The row of one the end of the turn brings in: over his figure (`figuresFor`), else at the way he comes by. */
+export function arrivalSpec(m: EncounterModel, content: Content, a: Arriving, figure: Extra | undefined, chips: number): WaySpec {
   return standSpec(m, figure === undefined ? [] : [figure], a.arrival.from, enemyShare(content, a.arrival.enemy), arrivalW(chips, a.justIn));
 }
 
@@ -148,8 +166,9 @@ export function rowsAt(m: EncounterModel): Rect[] {
  */
 export function waysAt(m: EncounterModel, content: Content, plan: ScreenPlan | null, file: readonly Rect[]): Rect[] {
   const { at, intent, tell } = m.enc.scene;
-  const comes = plan === null ? [] : plan.plan.actors.flatMap((a) => (a.arrival === null ? [] : [{ a: { ...a, arrival: a.arrival }, chips: arrivalChips(m, plan, a) }])).filter((x) => x.chips > 0);
-  const specs = [...(at === null || intent === null ? [] : [roomSpec(m, at)]), ...(tell === null ? [] : [tellSpec(m, content, tell)]), ...comes.map((x) => arrivalSpec(m, content, x.a, x.chips))];
+  const comes = arriving(plan), figures = figuresFor(m, comes);
+  const rows = comes.flatMap((a, i) => ((chips) => (chips === 0 ? [] : [arrivalSpec(m, content, a, figures[i], chips)]))(arrivalChips(m, plan!, a)));
+  const specs = [...(at === null || intent === null ? [] : [roomSpec(m, at)]), ...(tell === null || comes.some((a) => a.arrival.wave === tell.wave) ? [] : [tellSpec(m, content, tell)]), ...rows];
   const u = m.layout.u;
   return placeWays(m, specs, file).map((s) => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u }));
 }

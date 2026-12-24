@@ -241,7 +241,7 @@ export const hints: Hints = {
     the_bailiffs_mover: "Fill “Whose name is on it”, and the Movers leave.",
     dedrick_loom: "Exhaust as little as you can, or only what you want to play again. Every card that comes back makes him hit 3 harder.",
     night_sorter: "Don't chase him, for he gets up again. Block him and work on the steps.",
-    window_dummy: "Wait with your lens until one is about to reach you. A lens holds one of them still, a scry holds them all.",
+    window_dummy: "Wait with your lens until one is about to reach you. A lens on the case holds one of them still, a scry holds them all.",
     dummy_in_the_door: "Spend a lens on it on every turn it stands in the doorway. Otherwise the open step asks 2 more.",
     man_in_the_glass: "Don't hit him before turn 3 ends, when you change places: what you leave him is what you get. Hit him after that, and be done before turn 6 ends, when you change again.",
     orderly: "Don't stop to beat them, they get up again. Work on the steps, and give blood only for the last few symbols.",
