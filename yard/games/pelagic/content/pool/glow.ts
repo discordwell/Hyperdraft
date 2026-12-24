@@ -426,4 +426,19 @@ export const GLOW: Cards = {
       rule: ["cast: bloom=1; fry(6,quick=1)"],
     },
   }),
+
+  "trade-teeth": trick({
+    name: "Trade Teeth", rarity: "rare", step: 6, builds: ["shoal", "ink"],
+    cost: cost(1, "glow"),
+    plain: {
+      text: "This round a weaker follower trades power with the hunter's hardest strike.",
+      rule: ["cast: trade(aim)"],
+      ask: one("mine", "pw(it)<hardest"),
+    },
+    practised: {
+      text: "This round a weaker follower trades power with the hunter's hardest strike. Its other strikes are cut to match.",
+      rule: ["cast: trade(aim,all=1)"],
+      ask: one("mine", "pw(it)<hardest"),
+    },
+  }),
 };

@@ -425,6 +425,10 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${who} guards and takes ${n}`;
     case FALL_EV.bitten:
       return `${t.foe === undefined ? "a kin" : foeFrom(es, t, t.foe)} bites ${n} power and ${n} toughness off ${who}`;
+    case FALL_EV.trades:
+      return `${foeOfTold(es, t, who)}'s strike of ${t.strike?.n ?? 0} comes for ${n} this round`;
+    case FALL_EV.gives:
+      return `you give an arm, and ${n} health with it`;
     case FALL_EV.missed:
       return `${who}'s strike misses`;
     case FALL_EV.reaches:

@@ -10,9 +10,11 @@
 
 import type { Acts, CardFace, CardUid, EncSim, EnemyUid, Mechanic, PlayedTo, Plays, PlayWay } from "../../../../packages/core/src/index.ts";
 import { enemyByUid, toDiscard } from "../../../../packages/core/src/index.ts";
+import { ARM } from "../../content/keys.ts";
 import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
 import type { Ask, Cause, Colour, Face, FallAct, FallCard, FallState, Follower, How, Thing, Way } from "../types.ts";
 import { COLOURS, FALL_EV, PLAY } from "../types.ts";
+import { hardestStrike } from "./block.ts";
 import { cardByUid, cardOf, faceAt, wholeCost, wordsOf, youngOf } from "./data.ts";
 import { PULLEY, allMine, biggest, byId, cardsOwn, causeOf, floorStatic, floorSum, guestsMost, has, isFoe, isFollower, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
 import type { Body, CardLine, CardRef, Words } from "./lines.ts";
@@ -25,9 +27,8 @@ import { castOnce } from "./run.ts";
 import { seen } from "./stand.ts";
 import { actWords, playWords } from "./say.ts";
 import { LOOKED, askLooks, costOf, dearest, handOf, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
-import { PLAYED } from "./verbs/index.ts";
 import { lay } from "./verbs/ground.ts";
-import { FREE, INKED, NEXT_FREE, SAILS } from "./verbs/index.ts";
+import { FREE, INKED, NEXT_FREE, PLAYED, SAILS, armSpared } from "./verbs/index.ts";
 import { ROSE_NOW, cheaper, copy, join, leastFirst, rise } from "./verbs/join.ts";
 import { dazzle } from "./verbs/mark.ts";
 import { hit } from "./verbs/strike.ts";
@@ -234,6 +235,12 @@ const YOUNG: Way = { way: "young" };
 export const youngAsked = (es: EncSim, s: FallState, uid: number, card: FallCard, face: Face): boolean =>
   youngOf(face) > 0 && (wholeCost(costNow(es, s, uid, true)) < wholeCost(costNow(es, s, uid)) || wayProblem(es, s, uid, card, face, WHOLE) !== null);
 
+/** Why none of hers can trade with the hunter's hardest strike. */
+function weakerProblem(es: EncSim, s: FallState): string {
+  const hard = hardestStrike(es, s);
+  return hard === null ? "the hunter shows no strike this turn" : `none of yours has less power than its hardest strike, ${hard.amount}`;
+}
+
 /** Why this card cannot be played now in any way, or null. */
 export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face?: CardFace): string | null {
   if (waits(s)) return WAITS;
@@ -243,11 +250,14 @@ export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face?: Card
   const whole = wayProblem(es, s, uid, card.data, face, WHOLE);
   const young = youngOf(face) === 0 ? whole : wayProblem(es, s, uid, card.data, face, YOUNG);
   if (whole !== null && young !== null) return young === whole ? whole : `${young}, even young`;
+  if (!armSpared(es) && wordsOf(es.game, card.key, card.tier).on.cast?.some((l) => l.calls.has("arm")) === true) return `an arm costs Maren ${ARM.health} health, and she has ${es.run.hp}`;
   const { ask } = face;
   if (ask === undefined || leastOf(es, s, uid, card.data, ask) === 0) return null;
   const there = ask.most === 1 ? each(es, s, ask, { uid }).length : sets(es, s, ask, { uid }, ask.least).length;
+  if (there > 0) return null;
+  if (ask.that?.includes("hardest") === true) return weakerProblem(es, s);
   // "A card" would be a lie over a spent pile of tricks and sources.
-  return there > 0 ? null : `there is not ${ask.of === "spent" && ask.that?.includes("follower(") === true ? "a follower in your spent pile" : WANTS[ask.of]}`;
+  return `there is not ${ask.of === "spent" && ask.that?.includes("follower(") === true ? "a follower in your spent pile" : WANTS[ask.of]}`;
 }
 
 export const fallPlays: Plays<FallState> = {
@@ -418,6 +428,8 @@ function itself(es: EncSim, s: FallState, line: CardLine, me: CardRef | Follower
     return hunter === null ? null : enemyByUid(es, hunter);
   }
   const but = isFollower(me) ? me : null;
+  // The biggest of those that will do, where not every one does.
+  if (ask.that !== undefined && line.aimFor === "helps") return thingOf(es, s, each(es, s, ask, me)[0]?.things[0] ?? { t: "f", id: 0 });
   return line.aimFor === "sinks" ? smallest(es, s, but) : biggest(es, s, but);
 }
 

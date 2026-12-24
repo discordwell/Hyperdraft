@@ -62,7 +62,7 @@ import { called } from "./meant.ts";
 import { useMurmurs } from "./murmur.ts";
 import { AskLook, useAway } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
-import { Asked, RingsCome, useWaiter, waits, withWaiter } from "./naming.tsx";
+import { Asked, RingsCome, useWaiter, waits, withOffer, withWaiter } from "./naming.tsx";
 import { Sources, sourceName, sourcesAt } from "./pool.tsx";
 import { armsOut, colourAt, colourInk, giveInk, inkOf, placesAsked, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, InkCard, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
@@ -383,7 +383,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const drawn = told !== null && props.taught ? { ...told, next: [] } : told;
   const seen = quiet && drawn !== null ? unwritten(drawn) : drawn;
   const waiter = useWaiter(card, card === null ? null : (hands?.hand.find((x) => x.uid === card.now.uid)?.card ?? null), l?.stage ?? null, l === null ? 1 : measureOf(l.stage, box.form === "phone").k, m.shell.settings);
-  const board = seen === null ? null : withWaiter(seen, waiter);
+  const board = seen === null ? null : withWaiter(withOffer(seen, card, (m.obs as PgObs | null)?.turn ?? null), waiter);
   const riser = useRiser(m, board);
   const away = useAway();
   const [inkSeen, setInkSeen] = useState(false);

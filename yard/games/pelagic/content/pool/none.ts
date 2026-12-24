@@ -352,4 +352,18 @@ export const NONE: Cards = {
     },
     fact: "Dives a mile for squid, and sleeps standing on its tail.",
   }),
+
+  // The arm that joins is content/kit.ts's.
+  "it-grows-back": trick({
+    name: "It Grows Back", rarity: "rare", step: 6, builds: ["bones", "gulp"],
+    cost: cost(3),
+    plain: {
+      text: "Maren gives an arm, 10 health: a Quick 6/6, hit whenever she is. Win while it stands, and she has it back.",
+      rule: ["cast: arm()"],
+    },
+    practised: {
+      text: "Maren gives an arm, 10 health: a Quick 6/6. Win while it stands, and she has it back.",
+      rule: ["cast: arm(1)"],
+    },
+  }),
 };

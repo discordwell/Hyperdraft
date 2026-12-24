@@ -143,6 +143,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   // ---- the rares
   siphonophore: "Followers with different keywords. Beside a Krill, a Lanternfish and a Whiptail Gulper it is 8/9, with Shoal, Rise and Gulp of its own.",
   hatching: "Fry that have stood a turn, and something worth becoming. Three fry beside a Frilled Shark are three more of it, and the four strike twelve times.",
+  "trade-teeth": "Frilled Shark, which strikes three times: with a strike of 8 it deals 24. Punch has a fry use its new teeth at once.",
   "the-shoal-turns": "A floor full of Shoal. Five krill strike for 25 with it, and for 25 more as the turn ends.",
   "the-bloom": "False Bottom and Herring Ball. The first hits for each fry that joins, and the second grows for each one that finds no room. As your first trick with Message in a Bottle it costs nothing, twelve fry join, and six of them sink for 6 damage.",
   "black-swallower": "A hunt that has brought one big kin. It is gone for as long as the Swallower stands, so let something else guard.",
@@ -155,6 +156,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "pearl-octopus": "Ventworm and Bone Worm, whose work is then done twice a turn, and Marine Snow in one of Maren's arms.",
   "black-smoker": "Hot Plume and a full fall. Eight food are 52 damage with it, and 24 without.",
   "elephant-seal": "Enough for All, the turn you cast it. From 5 food it gives 5 mana, that turn and every turn after.",
+  stargazer: "Followers that have grown, for they strike without leaving the floor. A practised Trade Teeth on a fry makes each of the hunter's strikes cost you 1, and each still sets them all off.",
   quake: "The last turn of a fight. With six sources it is 18 damage, and you will not miss them.",
   "night-rise": "Followers with something to do as they join. Wreckfish joins, rises and joins again in one turn, drops its food twice, and still strikes.",
   upwelling: "Giants cast small. Ocean Sunfish and Giant Oarfish cost you 2 mana together, and it gives you 12 for them.",
@@ -167,6 +169,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "one-body": "Frilled Shark and the biggest you have. The two strike three times with the power of both.",
   "mimic-octopus": "Whatever has grown most. A second Sea Cucumber of 8/10 costs 4 mana.",
   "everything-she-knows": "Tricks that cost next to nothing. Change Colour and Little Fry come back with it, and Light Up counts every one.",
+  "it-grows-back": "Cloak Anemone aboard the arm, which sinks in its place. With Shape in the Ink a second arm strikes beside it.",
   "open-arms": "A hunt with several of one kind. They stop striking at you, and guard you instead.",
   "sperm-whale": "Enough for All. Cast small it costs 1 mana, and 6 food make it grow up and strike for 9 the same turn.",
   // ---- sources
