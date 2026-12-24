@@ -119,7 +119,6 @@ const hopOf = (m: Moment): number => { const u = (m.t - 0.15) / 0.18; return u >
 export type MotionName =
   | "pounce" | "shout" | "wave" | "pop" | "gift" | "bars" | "duck" | "selfie" | "tiptoe" | "weld"
   | "hug" | "slam" | "point" | "stomp" | "read" | "lights" | "dance" | "bang" | "hush" | "dare" | "chase" | "falls" | "thumb" | "rears"
-  | "nose" | "haul" | "whirl"
   | "leans" | "over_there" | "wipes" | "so_tall" | "counts" | "walksOff";
 
 export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
@@ -296,30 +295,6 @@ export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
     hit: st({ yaw: 0.4, crouch: -0.3, bow: -0.22, nod: -0.16, jaw: 0.7, eyes: 0.8, near: [34, 47, 14], far: [-32, -14, 14], curl: 0.8, wide: 0.55 }),
     hold: st({ yaw: 0.4, crouch: -0.12, bow: -0.16, nod: -0.08, jaw: 0.4, eyes: 0.7, near: [36, 42, 18], far: [-32, -14, 14], curl: 0.8, wide: 0.5 }),
     more: (s, m) => { if (m.o > 0.1 && m.o < 0.6) s.near[1] += 5 * sin(m.o * 34); },
-  },
-  // Down to it on his toes till his face is as low as its own, and a finger on the end of its nose, which it stays on.
-  nose: {
-    go: "creep", stand: "front", fly: "tap", grip: "near",
-    wind: st({ yaw: 0.85, crouch: 0.75, bow: 0.2, lean: 0.12, nod: -0.05, jaw: 0, eyes: 1.35, near: [18, 36, 34], far: [-32, 2, 26], curl: 0.8, stepNear: 0.2, stepFar: -0.3, held: [0, 0, -0.5] }),
-    hit: st({ yaw: 0.9, crouch: 0.75, bow: 0.3, lean: -0.24, nod: -0.02, jaw: 0.5, eyes: 1.4, near: [24, 48, 36], far: [-36, 16, 14], curl: 0.8, stepNear: 0.45, stepFar: -0.6, wide: 0.1, held: [0, 0, -2.25] }),
-    hold: st({ yaw: 0.8, crouch: 0.7, bow: 0.28, lean: -0.2, nod: 0, tilt: -0.2, jaw: 0.9, eyes: 0.6, near: [24, 47, 36], far: [-36, 16, 14], curl: 0.8, stepNear: 0.45, stepFar: -0.6, wide: 0.1, held: [0, 0, -2.2] }),
-    more: (s, m) => { if (m.o > 0 && m.o < 0.5) { const w = sin(m.o * PI * 8); s.held[2] += 0.12 * w; s.near[1] += 2 * w; s.tilt += 0.06 * w; } },
-  },
-  // Both hands on the rope, his heels in the floor, and back with all of him: one long pull and a short one after it.
-  haul: {
-    go: "run", stand: "door", fly: "dust", grip: "both",
-    wind: st({ yaw: 0.85, lean: -0.36, bow: 0.16, crouch: 0.15, jaw: 0.1, eyes: 1.1, near: [44, 8, 34], far: [22, 4, 42], stepNear: 0.6, stepFar: -0.3, wide: 0.2 }),
-    hit: st({ yaw: 0.85, lean: 0.6, bow: -0.1, crouch: 0.55, nod: -0.2, jaw: 0.6, eyes: 0.04, near: [26, 4, 38], far: [4, 0, 42], stepNear: 0.85, stepFar: 0.35, liftNear: 3, wide: 0.3, held: [0, 0, -0.5] }),
-    hold: st({ yaw: 0.8, lean: 0.48, bow: -0.06, crouch: 0.45, nod: -0.12, jaw: 0.75, eyes: 0.3, near: [30, 5, 37], far: [8, 1, 42], stepNear: 0.8, stepFar: 0.3, wide: 0.3, held: [0, 0, -0.4] }),
-    more: (s, m) => { if (m.o > 0.08 && m.o < 0.42) { const w = sin(((m.o - 0.08) / 0.34) * PI); s.lean += 0.16 * w; s.near[0] -= 6 * w; s.far[0] -= 6 * w; s.eyes -= 0.25 * w; } },
-  },
-  // Once round on one foot, an arm out at each side, and on the blow he faces where it goes.
-  whirl: {
-    go: "run", stand: "behind", fly: "dust", grip: "near",
-    wind: st({ yaw: 0.2, crouch: 0.5, twist: -0.5, jaw: 0.2, eyes: 1.2, near: [30, 2, 40], far: [-44, 4, -6], curl: 1, wide: 0.2 }),
-    hit: st({ yaw: 0.2, crouch: -0.15, up: 0.05, lean: -0.1, jaw: 0.9, eyes: 1.4, near: [54, 12, 8], far: [-54, 12, 8], curl: 1, liftFar: 12, stepFar: -0.4 }),
-    hold: st({ yaw: 0.2, crouch: 0.2, lean: 0.1, tilt: 0.2, jaw: 0.6, eyes: 1.3, near: [46, 8, 20], far: [-46, 8, 20], curl: 0.6, wide: 0.4 }),
-    more: (s, m) => { const u = 0.7 * Math.min(1, max(0, (m.t - 0.28) / 0.22)) + 0.3 * Math.min(1, m.o / 0.42); s.yaw -= 2 * PI * u * u * (3 - 2 * u); },
   },
   // Home behind what ran, arms up, roaring all the way.
   chase: {

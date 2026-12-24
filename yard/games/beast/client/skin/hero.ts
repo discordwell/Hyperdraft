@@ -513,8 +513,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   function hold(act: Act, t: number, o: number, s: Loose, place: Place, motion: Motion, row: CardAct, room: Room): void {
     const size = row.size ?? 1, lets = row.lets ?? motion.lets;
     const worn = row.hand !== undefined && HEAD_WORN.has(row.hand);
-    // The door he slammed is the cage's own from then on; what he keeps in his hands there goes with him.
-    const door = (row.stand ?? motion.stand) === 'door' && lets === 'leaves';
+    // The door he slammed is the cage's own from then on.
+    const door = (row.stand ?? motion.stand) === 'door';
     // His own thumb is there as he is, and stays with him (`thumb`).
     const shown = motion.lies === true ? out(.1, .18, t) : out(.02, .14, t) * (1 - over(worn ? .7 : door ? .06 : .62, worn ? .9 : door ? .2 : .82, o));
     if (!let_go) {

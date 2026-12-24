@@ -67,11 +67,6 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   quiet_set: { motion: "hush", hand: "quiet_sign" },
   night_shift: { motion: "dare", hand: "mug" },
 
-  // ---- the finds of 2026-12-24
-  got_your_nose: { motion: "nose", hand: "finger", size: 1.2 },
-  tug_of_war: { motion: "haul", hand: "rope" },
-  switcheroo: { motion: "whirl" },
-
   // ---- the cage and the marks
   last_one: { motion: "point", hand: "wands", stand: "cage", fly: "none" },
   prize: { motion: "gift", hand: "prize" },

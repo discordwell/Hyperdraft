@@ -3,7 +3,7 @@ import { unavailable } from "../../../../packages/shell/src/cinema/available.ts"
 import { callHelper, composed } from "./compose-away.ts";
 import { HIGH, WIDE } from "./paint.ts";
 import { pictureQueue, type Pictures } from "./queue.ts";
-import { castHim, castThing, lacks, makeSet, pose, type Set as OfPicture } from "./set.ts";
+import { castHim, castThing, makeSet, pose, type Set as OfPicture } from "./set.ts";
 import { shotOf, type Shot } from "./shots.ts";
 
 // Each card's picture: a still of what he does for it (shots.ts, set.ts), drawn by the game itself, before the card is shown where it can be (cards-next.ts).
@@ -57,7 +57,6 @@ async function open(idle: () => Promise<void>): Promise<Studio> {
  * once waits for all the card has to do, the fight's own frames too (seconds, where the card is a program).
  */
 async function draw({ renderer, plate, set }: Studio, card: string, shot: Shot, idle: () => Promise<void>): Promise<{ readonly url: string; readonly face: number; readonly image: HTMLImageElement }> {
-  for (const make of lacks(set, shot)) { await idle(); timed("cast", make); }
   await idle();
   const { face, eye } = timed("pose", () => pose(set, card, shot));
   const coming = timed("render", () => {
