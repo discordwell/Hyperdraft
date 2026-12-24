@@ -243,7 +243,7 @@ export const oil = (): Scene => ({
   fire: { at: world(FLAME), color: "#ffb266", power: 0.62 },
   lamp: { spill: [2.9, 0.4] },
   pip: { at: world(RAIL), tall: 1.0, as: COMES, look: [44, 4] },
-  marks: { gives: at([0.1, 0.03, 2.6]), from: at([STAND[OPENS]![0], 0.65, STAND[OPENS]![1]]), flame: world(FLAME), takes: { sell: world(FLAME) } },
+  marks: { gives: [0.95, 0.03, 1.75], from: at([STAND[OPENS]![0], 0.65, STAND[OPENS]![1]]), flame: world(FLAME), takes: { sell: world(FLAME) } },
   answers: {
     buy: [{ from: 40, ms: 320, to: { at: at([STAND[OPENS]![0] - 0.02, 0.66, STAND[OPENS]![1] - 0.42]), as: POURS, look: [30, -30], beats: 0.5 }, over: 0.2 }],
     sell: [{ from: 40, ms: 300, to: { at: at([STAND[6]![0] + 0.02, 0.62, STAND[6]![1]]), as: GIVES, look: [40, -4] }, over: 0.12 }],

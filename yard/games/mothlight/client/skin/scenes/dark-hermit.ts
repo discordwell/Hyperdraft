@@ -249,7 +249,7 @@ export const hermit = (): Scene => ({
   bounce: 0.3,
   lamp: { power: 0.95, spill: [2.4, 0.7] },
   pip: { at: HE, tall: 0.84, as: GREETS, look: [24, 6] },
-  marks: { gives: [-0.35, 0.02, 1.15], from: [SPARE[0], 0.9, 0.1] },
+  marks: { gives: [-0.42, TOP + 0.02, 0.5], from: [SPARE[0], 0.9, 0.1] },
   answers: {
     spare: [{ from: 60, ms: 260, to: { as: DUCKS, look: [6, -8], tall: 0.78 } }],
     give: [{ from: 60, ms: 340, to: { at: [-0.42, TOP + 0.01, 0.3], as: OFFERS, look: [44, 10] }, over: 0.06 }, { from: 700, ms: 420, to: { at: [-0.6, TOP + 0.01, 0.24], as: GREETS, look: [30, 8] } }],
