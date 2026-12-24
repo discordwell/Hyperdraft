@@ -1269,6 +1269,12 @@ export type StageTable = {
      */
     readonly goesAfter?: number;
     readonly enters?: EnterLook;
+    /**
+     * It is never seen on its way: where the scene has it in another place, or at another size, it stands there on that
+     * frame, its shadow under it, a move of its own over, and in its place it neither breathes nor sways (Beast's SCP-1471,
+     * 2026-12-24: "it stands there, and then it stands here"). Absent: it walks, or rolls, there.
+     */
+    readonly goes?: "at once";
     /** A blow its Block stops whole leaves it standing: no knock and no lean, and whoever struck it is thrown back. Absent: it braces. */
     readonly blocks?: "stands";
     /** No shadow and no light of the shell's under it: a vehicle on a rail, whose ground the game draws. */
