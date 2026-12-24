@@ -604,6 +604,16 @@ function reveals(e: GameEvent): boolean {
   }
 }
 
+/** Whether a step showed her anything new. The house the Company Town throws is none: its bar and the turn ahead say when it comes, with what health, and what it does. */
+function revealed(log: Log<LtEvent>): boolean {
+  const houses = new Set<number>();
+  return walk(blocksOf(log), (e) => {
+    if (e.e === "arrived" && isHouse(String(e.def))) houses.add(e.enemy as number);
+    const who = e.e === "arrived" ? e.enemy : e.e === "intent" ? e.actor : null;
+    return reveals(e) && !houses.has(who as number);
+  });
+}
+
 /**
  * The player's own steps: a press during their replay ends it and is taken; any other replay a press skips, and nothing is
  * taken for a moment after it (store.ts `INERT_MS`). Every step of a stop is such, not a turn's end nor the way to the next
@@ -744,7 +754,7 @@ export const engine: Engine<Shape> = {
   narrate: (log, before, after) => narrate(sceneless(blocksOf(log)), before.inner, after.inner, { turns: "rule" }),
   own: (a) => a.t === "lay" || a.t === "lift" || (a.t === "inner" && OWN.has(a.action.t)),
   // A lay is taken back like any step; one over a loaded carriage may draw as the old card leaves.
-  undoable: (a, log) => a.t === "inner" && a.back !== undefined ? a.back : a.t !== "open" && (a.t !== "inner" || UNDOABLE.has(a.action.t) || aimed(a.action) !== null || flung(a.action)) && !walk(blocksOf(log), reveals),
+  undoable: (a, log) => a.t === "inner" && a.back !== undefined ? a.back : a.t !== "open" && (a.t !== "inner" || UNDOABLE.has(a.action.t) || aimed(a.action) !== null || flung(a.action)) && !revealed(log),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(blocksOf(log), (e) => {

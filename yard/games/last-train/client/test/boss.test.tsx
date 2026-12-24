@@ -208,6 +208,19 @@ describe("the house the Company Town throws", () => {
     expect(f.model().view!.inner.hp).toBeLessThan(health - 40);
   });
 
+  // Regression (the page looked at, 2026-12-24): UNDO said the card had shown her something she hadn't seen.
+  it("goes back with the card that set it off: the page says beforehand that it comes, so nothing was shown her", async () => {
+    const f = fought("a2_town", { foeHp: 284 });
+    const before = seen(f.model());
+    f.press("play:");
+    await still(f);
+    expect(seen(f.model()).up).not.toBeNull();
+    expect(f.store.send({ kind: "undo" })).toBeNull();
+    await still(f);
+    expect(seen(f.model())).toEqual(before);
+    expect(f.model().view!.thrown).toBeNull();
+  });
+
   it("comes though the blow that set it off fells the Town, and the fight goes on until it is gone", async () => {
     const f = fought("a2_town", { foeHp: 3 });
     f.press("play:");
