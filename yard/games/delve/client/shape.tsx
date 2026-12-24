@@ -748,10 +748,8 @@ export const DROP = { block: (at: number) => `block:${at}`, near: (at: number) =
 /** Named controls (`data-control`) that take no action key of their own. Every other control carries its action's key. */
 export const CONTROL = {
   work: "work",
-  deck: "deck",
-  // The corner's two of the game's own (2026-12-24; frame/corner.tsx): the deck by its sign, and the act's map over any page.
-  deckSign: "deck-sign",
-  map: "map",
+  /** Her pack at the belt's end, which is her deck; the corner's sign for it is the shell's (`deck`). */
+  pack: "pack",
   toTitle: "to-title",
   draw: "draw-pile",
   discard: "discard-pile",
@@ -838,7 +836,7 @@ export const GLYPHS = [
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "digs", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
   // what a foe will do to a thing of Wren's, drawn on it (signs.tsx, 2026-12-22): each a flat shape in one ink
-  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "rolls", "ring", "ring-broken", "broken", "topples",
+  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "rolls", "ring", "ring-broken", "broken", "topples", "foot", "gold-off", "gold-on",
   // round 9 (2026-12-11): Light the Room, never the Lampstone's lamp (LN108: a player tells the light that grows from
   // the light that only lights); what the roads count (a Cairn standing, an edge laid; a wall is `wall`)
   "light-room", "cairn", "edge",
@@ -1022,9 +1020,11 @@ export type BlockLook = { readonly index?: number; readonly place: Place; readon
  * Light the Room (a light that grows, never drawn as the Lampstone nor as the crystal of Temper or Struck Lode: LN108),
  * Temper, Struck Lode, Fault Line, any other spike, any other built thing (the Cairn, a prop).
  */
-export type BuiltLook = "wall" | "wall-flat" | "turf" | "turf-flat" | "hurdle" | "lamp" | "light-room" | "temper" | "lode" | "fault" | "spike" | "stands" | FelledLook;
+export type BuiltLook = "wall" | "wall-flat" | "turf" | "turf-flat" | "hurdle" | "lamp" | "light-room" | "temper" | "lode" | "fault" | "spike" | "stands" | FelledLook | HouseLook;
 /** A foe she felled that stands as a wall (You Broke It, You Keep It), by its enemy id: the foe itself, lying down. */
 export type FelledLook = `body:${string}`;
+/** What fell off The King's walking house, by its name there (skin/walker.ts `PIECES`). */
+export type HouseLook = `house:${string}`;
 
 /** The look's parts the fight and the stage draw with: drawings made in code, and the art key of each figure and place. */
 export type Look = {
@@ -1085,7 +1085,7 @@ export type SceneOf = (m: Model, box: DesignBox) => StageScene | null;
 export type Keys = (e: KeyboardEvent, m: Model, send: Send<Shape>) => boolean;
 
 /** Her frame round every page of a run, over a page of `size`: her gold, her ore, her keepsakes, the deck, how deep she is, the rules and the settings. `depthTo`: how far down a finger presses that depth, where the page has a press of its own under it. */
-export type FrameProps = { readonly model: Model; readonly send: Send<Shape>; readonly size: Size; /** The page is the act's map itself. */ readonly here?: boolean; readonly depthTo?: number };
+export type FrameProps = { readonly model: Model; readonly send: Send<Shape>; readonly size: Size; readonly depthTo?: number };
 
 /** The forge's offers on a page between fights (`BoardView.hub`, `RewardView.hub`): each a control with its key. */
 export type Forge = readonly HubView[];

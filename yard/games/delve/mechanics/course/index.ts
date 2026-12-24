@@ -30,7 +30,7 @@ import { edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
-import { FOE_RULES, askOf, briefOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, movesNow, putsOf, questionOf, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
+import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { trodden } from "./foes/steps.ts";
 import { passesOn, takesAdrift } from "./passon.ts";
@@ -396,9 +396,11 @@ function observe(es: EncSim, s: Json): Json {
     const by = shutBy(c, i);
     return by === null ? null : foeNow(es, by);
   };
+  /** A wall that fell off the King's house (course/foes/kinghouse.ts). */
+  const PIECE = "Piece of the House";
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
-    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...edgesUpBy(r.data(b.card), b), ...countsTo(r.data(b.card)), ...standsAt(r.data(b.card), b) },
+    stands: b === null ? null : { uid: b.uid, name: c.pieces?.[b.uid] === undefined ? name(b.card) : PIECE, tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(c.pieces?.[b.uid] === undefined ? {} : { piece: c.pieces[b.uid]! }), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...edgesUpBy(r.data(b.card), b), ...countsTo(r.data(b.card)), ...standsAt(r.data(b.card), b) },
     free: free[i] ?? false,
     ...(b !== null || free[i] === true ? { rime: false } : holder(i) === null ? { rime: true } : { rime: false, shut: holder(i)! }),
     face: face === i,
@@ -466,8 +468,7 @@ function observe(es: EncSim, s: Json): Json {
       ...(snapsPast(questionOf(c, e)) ? { snapsPast: true } : {}),
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
       ...askOf(c, e.uid),
-      ...((says) => (says === null ? {} : { says }))(saysOf(questionOf(c, e), es.run.difficulty === "hard", c.foes?.[e.uid]?.n, c.foes?.[e.uid]?.at)),
-      ...((brief) => (brief === null ? {} : { brief }))(briefOf(questionOf(c, e), es.run.difficulty === "hard", c.foes?.[e.uid]?.n, c.foes?.[e.uid]?.at)),
+      ...saysNow(es, c, e),
       ...((has) => (has === null ? {} : { has }))(hasOf(es, c, e.uid)),
       // How hard it hits is what the dark hides (rule light.order), so an unlit foe's are left out.
       ...(es.game.content.movesShown !== true || darkHides(es, c, e.uid) ? {} : { moves: movesNow(es, e) }),

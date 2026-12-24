@@ -13,7 +13,8 @@ import type { CaseId, EnemyId, GameState } from "../../../packages/core/src/inde
 import { createLog, encSim, legalAction, makeMap, newRun, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
-import { ACT3_CASES, ACT3_ENEMIES, ACT3_FIGHTS, ACT3_PARTS, HALL_SENDS, KING, PIECE_MARKS, act3FightId, act3FoeId } from "../content/act3/index.ts";
+import { ACT3_CASES, ACT3_ENEMIES, ACT3_FIGHTS, ACT3_PARTS, HALL_SENDS, KING, KINGS, PIECE_MARKS, act3FightId, act3FoeId } from "../content/act3/index.ts";
+import { HOUSE_MOVES } from "../content/act3/foes.ts";
 import type { Piece } from "../content/kit.ts";
 import { KIT, PIECES } from "../content/kit.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
@@ -199,7 +200,8 @@ describe("act three's foes and fights", () => {
   it("every boss and elite move asks something of the player: a hit, or someone called in (B5.24-boss-acts)", () => {
     for (const e of ACT3_ENEMIES.filter((x) => x.role === "boss" || x.role === "elite"))
       // The King's opening Call the Rows has no blow (2026-12-22, as asked): his own rule asks on it, a card and its block, and a Hall Miner come.
-      for (const a of e.pattern.actions.filter((x) => !(e.id === THE_KING && x.id === e.pattern.opener[0]))) expect(hits(a.effect) || calls(a.effect) > 0, `${e.name}: ${a.name}`).toBe(true);
+      // His house strikes nobody either as it comes nearer, and gets up only after a turn in which a wall of hers held its foot.
+      for (const a of e.pattern.actions.filter((x) => !(KINGS.includes(e.id) && (x.id === e.pattern.opener[0] || x.name === HOUSE_MOVES.rises)))) expect(hits(a.effect) || calls(a.effect) > 0, `${e.name}: ${a.name}`).toBe(true);
   });
 
   // As asked on 2026-12-22, for these two and for Shell and Eel only: a strong row felled the first and met the second alone.

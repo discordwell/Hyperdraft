@@ -8,7 +8,8 @@
 // the forge over it where the desk draws one. Pure: no React, no DOM.
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
-import { BELT, CORNER, LIP, NARROW, PAST, PILES_ON_BELT, STONE, cornerFoot, phoneRoom } from "../frame/room.ts";
+import { CORNER, CORNER_CONTROL } from "../../../../packages/shell/src/app/corner.ts";
+import { BELT, LIP, NARROW, PAST, PILES, STONE, cornerFoot, phoneRoom } from "../frame/room.ts";
 import { FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import type { PairBox } from "../pair.tsx";
@@ -26,8 +27,8 @@ function frameParts({ w, h }: Size, depthTo = Infinity): readonly Part[] {
   const { w: sw, h: sh } = STONE.phone, belt = BELT.phone + LIP.phone, x = w - sw, deep = Math.min(h - belt, depthTo) - cornerFoot("phone");
   return [
     part("belt", "area", { x: 0, y: h - belt, w, h: belt }),
-    part("deck", "control", { x: w - PILES_ON_BELT.right, y: h - belt, w: PILES_ON_BELT.right, h: belt }, { in: "belt", px: 19 }),
-    ...CORNER.map((name, i) => part(name === "deck" ? "deck sign" : name, "control", { x, y: 1 + i * sh, w: sw, h: sh })),
+    part("pack", "control", { x: w - PILES.phone.right, y: h - belt, w: PILES.phone.right, h: belt }, { in: "belt", px: 19 }),
+    ...CORNER.map((name, i) => part(CORNER_CONTROL[name], "control", { x, y: 1 + i * sh, w: sw, h: sh })),
     ...(deep < sh ? [] : [part("depth", "control", { x, y: cornerFoot("phone"), w: sw, h: deep })]),
   ];
 }
@@ -82,7 +83,7 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
   parts.push(part("beside", "explain", l.beside));
   parts.push(part("undo", "control", l.undo));
   parts.push(part("work", "control", l.work, { px: 16 }));
-  parts.push(part("piles", "control", l.phone.piles, { in: "belt", px: 12 }));
+  parts.push(part("piles", "control", l.phone.piles, { in: "belt", px: 16 }));
   parts.push(part("hand", "area", l.hand));
   const tabs = phoneHandSlots(l, need.hand, need.takes);
   tabs.slots.forEach((r, i) => {
@@ -214,18 +215,17 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly ma
 /** A way on from the rest: its stop and its kind's word under it. */
 export const WAY = { w: 76, h: 76 } as const;
 
-/** The bunk's choices on a phone: their names' type and their lines', the line over them and its type, the height of the words under each room, of those three lines long in a room less than so `wide`, of those under a name in two lines in one less than so `narrow`, and the gap between two. */
-export const NIGHT_CHOICE = { title: 16, line: 13, head: { w: 196, px: 14 }, words: 66, says: 84, wide: 190, tall: 102, narrow: 130, gap: 8 } as const;
+/** The bunk's choices on a phone: their names' type and their signs', the height of the words under each room, of those under a name in two lines in a room less than so `narrow`, and the gap between two. */
+export const NIGHT_CHOICE = { title: 16, words: 66, tall: 84, narrow: 130, gap: 8 } as const;
 
 /** Where the night's three choices stand, side by side: the first one's place, a `gap` between two, and at each one's foot its `words`, its room of the bunk over them (bunk.tsx `NightsOpen`). */
 export type NightRooms = Rect & { readonly gap: number; readonly words: number };
 
-/** The choices in the page's middle on a phone, under the line that says there is one night. */
+/** The choices on a phone. */
 export function phoneNightRooms(size: Size): NightRooms {
   const c = content(size, true);
-  const y = c.y + lineH(NIGHT_CHOICE.head.px) + 6 + GAP;
   const w = Math.floor(c.w / (3 + EAVES.right)) - NIGHT_CHOICE.gap;
-  return { x: c.x, y, w, h: c.y + c.h - y, gap: NIGHT_CHOICE.gap, words: w < NIGHT_CHOICE.narrow ? NIGHT_CHOICE.tall : w < NIGHT_CHOICE.wide ? NIGHT_CHOICE.says : NIGHT_CHOICE.words };
+  return { x: c.x, y: c.y, w, h: c.h, gap: NIGHT_CHOICE.gap, words: w < NIGHT_CHOICE.narrow ? NIGHT_CHOICE.tall : NIGHT_CHOICE.words };
 }
 /** The same as the whole page has them (bunk.tsx `NightsOpen`). */
 export function phoneBunk(size: Size): NightRooms {
@@ -244,7 +244,7 @@ const NIGHT_DONE = { pad: 8 } as const;
 
 /**
  * The rest's page: the bunk behind, what the night did, the ways on from it, the forge in the column. While the night is
- * still to spend (`choosing`; 2026-12-22), its line and its three choices side by side stand in their place. A night spent
+ * still to spend (`choosing`; 2026-12-22), its three choices side by side stand in their place. A night spent
  * on a card (`spent`) draws the card itself over the ways on, what became of it beside it.
  */
 export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean; readonly spent?: boolean; readonly ways: number; readonly tiles: number; readonly leftover: number }): Page & { readonly forgeScrolls: boolean } {
@@ -255,9 +255,8 @@ export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean;
   const house = part("house", "picture", { x: 0, y: 0, ...size }, { layer: -1 });
   if (need.choosing === true) {
     const { gap, words, ...first } = phoneNightRooms(size);
-    const head: Rect = { x: c.x, y: c.y, w: NIGHT_CHOICE.head.w, h: first.y - GAP - c.y };
-    const choice = (name: string, i: number): Part => part(name, "control", { ...first, x: first.x + i * (first.w + gap) }, { px: NIGHT_CHOICE.line });
-    return { size, parts: [house, ...forge.parts, ...ways.parts, part("line", "words", head, { px: NIGHT_CHOICE.head.px }), ...["sleep", "sit", "burn"].map(choice)], forgeScrolls: forge.scrolls };
+    const choice = (name: string, i: number): Part => part(name, "control", { ...first, x: first.x + i * (first.w + gap) }, { px: NIGHT_CHOICE.title });
+    return { size, parts: [house, ...forge.parts, ...ways.parts, ...["sleep", "sit", "burn"].map(choice)], forgeScrolls: forge.scrolls };
   }
   const slab = { w: need.ways * WAY.w + (need.ways - 1) * 12 + 20, h: WAY.h + 16 };
   const on: Rect = { x: Math.round(c.x + (c.w - slab.w) / 2), y: c.y + c.h - slab.h, w: slab.w, h: slab.h };

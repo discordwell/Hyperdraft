@@ -38,11 +38,11 @@ const drawnIn = <P extends object>(store: Store<Shape>, b: DesignBox, view: Comp
   renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b }, createElement(view, props))));
 const pageOf = (store: Store<Shape>, b: DesignBox): string => drawnIn(store, b, Page, { box: b });
 
-/** Whether a press of M opens the map over the page. */
-function byKey(store: Store<Shape>): boolean {
-  client.views.keys!({ key: "m", ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent, store.getSnapshot().model, store.send);
-  return store.getSnapshot().shell.drawer === DRAWER.map;
-}
+/** The corner's stones over the page, and whether a press of the map's opens it: M is a press of that stone (the shell's app/keys.ts), and does nothing where none stands. */
+const stonesOf = (store: Store<Shape>, b: DesignBox) => {
+  const corner = drawnIn(store, b, client.views.corner!, { model: store.getSnapshot().model, send: store.send, box: b });
+  return { has: (name: string) => corner.includes(`data-control="${name}"`), opens: /<button[^>]* data-control="map"[^>]* aria-expanded=/.test(corner) };
+};
 
 /** What a map is, whatever has been done on it. */
 const roads = (m: MapView) => ({ stops: m.stops.map(({ id, kind, row, col }) => ({ id, kind, row, col })), paths: m.paths });
@@ -60,11 +60,11 @@ describe("the act's map over a page", () => {
       const { screen, run } = s.inner;
       if (screen.screen === "over") continue;
       for (const b of BOXES) {
-        const store = opened(s), at = `${id}, ${b.form}`, page = pageOf(store, b), map = mapOver(store.getSnapshot().model, b) !== null;
-        expect(page.includes('data-stone="map"'), at).toBe(map);
-        expect(["deck", "rules", "settings"].filter((name) => !page.includes(`data-stone="${name}"`)), at).toEqual([]);
+        const store = opened(s), at = `${id}, ${b.form}`, page = pageOf(store, b), stones = stonesOf(store, b), map = mapOver(store.getSnapshot().model, b) !== null;
+        expect(stones.has("map"), at).toBe(map);
+        expect(["deck", "rules", "settings"].filter((name) => !stones.has(name)), at).toEqual([]);
         // The map's own page shows it already.
-        if (!page.includes('data-region="section"')) expect(byKey(store), at).toBe(map);
+        if (!page.includes('data-region="section"')) expect(stones.opens, at).toBe(map);
         if (!map) without.push(id);
       }
       // A fight set up by itself (the lesson's, a scripted one's) is no page of a run.

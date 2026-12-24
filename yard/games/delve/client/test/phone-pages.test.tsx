@@ -57,7 +57,6 @@ import { firstFight as startFight } from "./first-fight.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine } from "../stall.tsx";
 import { STALL_WHYS } from "./stall-whys.ts";
 import { choiceLine, forgeOffers, forgeRaises, offerWords } from "../views.tsx";
-import { OWN_CAPTION } from "../phone/views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import { gameForRun, makeMap } from "../../../../packages/core/src/index.ts";
 import { minePhoneStyle, mineStyle } from "../skin/theatre.tsx";
@@ -205,7 +204,9 @@ describe("the fight on a phone", () => {
       for (const c of l.phone.columns) {
         const tag = columns.find((t) => t.includes(`data-column-of="${c.id}"`));
         expect(tag, `${at(s)} ${c.id}'s column`).toBeDefined();
-        near(boxOf(tag!), c.r, `${at(s)} ${c.id}'s column`);
+        // The rim's reaches further left where what stands over him who waits does.
+        const drawn = boxOf(tag!), more = c.id === "rim" ? Math.max(0, c.r.x - drawn.x) : 0;
+        near(drawn, { ...c.r, x: c.r.x - more, w: c.r.w + more }, `${at(s)} ${c.id}'s column`);
         expect(c.r.w).toBeGreaterThanOrEqual(TAP);
       }
       expect(columns.some((t) => t.includes(`data-column-of="${HERO}"`))).toBe(true);
@@ -922,7 +923,7 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
       // Each card stands on its shelf's zone, at the read face (its rules at 12 px), every ware where the layout puts it.
       expect(tagsWith(markup, { "data-zone": "shop" }).length, at(s)).toBe(4);
       expect(tagsWith(markup, { "data-zone": "own" }).length, at(s)).toBe(2);
-      expect(tagsWith(markup, { "data-own-caption": null }).length, at(s)).toBe(1);
+      expect(tagsWith(markup, { "data-caption": "own" }).length, at(s)).toBe(1);
       expect(fence.relics.length).toBe(3);
       const wares = tagsWith(markup, { "data-keepsake-ware": null });
       expect(wares.length, at(s)).toBe(3);
@@ -956,14 +957,6 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
         const w = wrap(`${r.name} ${r.says ?? ""}`, 12, l.keepsake.w - 12);
         expect(w.fits && 6 + KEEPSAKE_PIC + 4 + w.lines * lineH(12) + 6 <= l.keepsake.h, `${at(s)} ${r.name}`).toBe(true);
       }
-    }
-  });
-
-  it("captions her own shelf in one line over the first of its cards, whole while the second is out of sight", () => {
-    for (const s of PHONES) {
-      const l = phoneTraderLayout(phoneRoom(s), { first: 4, own: 2, keepsakes: 3, line: "", leftover: 0 });
-      expect(l.caption).not.toBeNull();
-      expect(wrap(OWN_CAPTION, 12, l.face.w - 16).lines, at(s)).toBe(1);
     }
   });
 

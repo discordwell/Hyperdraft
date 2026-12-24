@@ -361,7 +361,9 @@ const PROOFS: Readonly<Record<string, Proof>> = {
           const order = orderOf(d).slice(0, TURNS);
           // A move of its own that its order does not hold stands in the order's place.
           const own = d.pattern.actions.map((a) => a.name).filter((n) => !order.includes(n));
-          for (const run of runs) expect(run.slice(0, order.length).map((m, i) => (own.includes(m!) ? order[i] : m)), d.name).toEqual(order);
+          // One that does nothing shows nothing (packages/core/src/plan.ts `intentView`).
+          const does = order.map((n) => (d.pattern.actions.find((a) => a.name === n)!.effect.length === 0 ? null : n));
+          for (const run of runs) expect(run.slice(0, order.length).map((m, i) => (own.includes(m!) ? does[i] : m)), d.name).toEqual(does);
         } else {
           const listed = d.pattern.then.options.map((o) => named(d, o.action));
           for (const run of runs) for (const move of run) expect(listed, d.name).toContain(move);

@@ -476,8 +476,8 @@ export type CourseCaseData = {
   readonly asks?: Readonly<Record<string, string>>;
 };
 
-/** `mech.noise` on a case: the kind the place sends when the noise wakes something (6.2). */
-export type NoiseCaseData = { readonly sends: string };
+/** `mech.noise` on a case: the kind the place sends when the noise wakes something (6.2), and the run's flag that keeps it back (the King's horn). */
+export type NoiseCaseData = { readonly sends: string; readonly unless?: string };
 
 /**
  * `mech.course` on an enemy: whether it is a night thing, what the dark woke (2.11). The King's people are not. `snaps`:
@@ -607,6 +607,8 @@ export type CourseState = {
   back?: number;
   /** 2026-12-22: the blocks a foe left a stone on, each with that foe's uid; it outlasts the foe (course/foes/stones.ts). Absent: none. */
   stones?: { [block: string]: number };
+  /** The walls that are pieces of the King's house (course/foes/kinghouse.ts), by their uids: which piece each is, from 0. One that breaks or is thrown down is gone. Absent: none. */
+  pieces?: { readonly [uid: string]: number };
   /** A3 r1 S15: tiers a card keeps for the rest of the fight, by its uid (Hone, Set Aside). Absent: none. Written by families `edges` and `row`. */
   kept?: { [uid: string]: number };
   /** 2026-12-22: tiers a card gains each time it fires for the rest of the fight, by its uid (Hone). Absent: none. Written by family `edges`. */
@@ -681,14 +683,29 @@ export type FoeSign = {
     | "sets"
     /** As he falls he goes over onto the foe behind him. */
     | "topples"
+    /**
+     * The King's walking house: a foot comes down on a block (`n`: what it strikes for), what stands there holds it (`by`:
+     * the wall; none for the shield she carries), the house falls over, and a piece falls off it onto a block and stands
+     * there as a wall (`n`: its health).
+     */
+    | "stomps" | "trips" | "falls" | "sheds"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
-    | "opens" | "crumbles";
+    | "opens" | "crumbles"
+    /**
+     * The King in gold. This card of hers, or on him what is no hit (his Cracks), takes `off` from his number; his menders
+     * hang all of it back on him at a notch of his health; or he hangs more on after his move. `n`: the number he has
+     * then, `whole`: what it is with nothing off it. Or `n` of this card's hit is lost, since it brought him to a notch.
+     */
+    | "chips" | "patched" | "gilds" | "closes";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */
   readonly n?: number;
   /** The card or thing of hers that brought it about (`steps`, `holds`). */
   readonly by?: number;
+  /** What came off the King's number (`chips`), and what it is with nothing off it (`chips`, `patched`, `gilds`). */
+  readonly off?: number;
+  readonly whole?: number;
 };
 
 /**
@@ -714,6 +731,8 @@ export type FoeState = {
   hangs?: true;
   /** The number on it. */
   n?: number;
+  /** What that number is with nothing taken off it. */
+  whole?: number;
   /** What one card must take from it in a Work, now, for it to give something up. */
   asks?: number;
   /** The foes that lie fallen for it, by uid, the next to get up first. */
@@ -724,6 +743,8 @@ export type FoeState = {
   lamp?: true;
   /** Its weapon is still up this turn: nothing laid on its block `at` draws a blow. */
   up?: true;
+  /** It has fallen over, and gets up in its next turn. */
+  down?: true;
   /** What it alone reads, never shown. */
   own?: { readonly [key: string]: Json };
 };
