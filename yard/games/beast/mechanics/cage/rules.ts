@@ -1209,6 +1209,7 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
     foesWalk(pointCtx(s, port, ctx));
     foesLast(pointCtx(s, port, ctx));
   }
+  if (acts("overnight")) at.overnight(pointCtx(s, port, ctx));
   if (ctx.t.left !== "none") {
     for (const th of loose(s, port)) {
       if (frightOf(s, th) * 2 < th.nerve) continue;

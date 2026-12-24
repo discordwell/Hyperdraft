@@ -256,6 +256,8 @@ export type Points = {
   readonly held?: (p: PointCtx & { readonly paid: number }) => void;
   /** The turn ends, before the door (`payload` the end he chose): a hold this turn, Hard Hat. */
   readonly turnEnd?: (p: PointCtx & { readonly payload: DoorPayload }) => void;
+  /** And what he keeps for his next turn is put by, once every thing has done to his hand what it does as the turn ends: Wait For It's. */
+  readonly overnight?: (p: PointCtx) => void;
   /** The cage was calmed, `taken` panic off it: Library Card. */
   readonly calmed?: (p: PointCtx & { readonly taken: number }) => void;
   /** His Hype as a card reads it: Second Camera. Returns it. */

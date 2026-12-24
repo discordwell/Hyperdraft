@@ -105,6 +105,7 @@ export const at = {
   burst: run("burst"),
   held: run("held"),
   turnEnd: run("turnEnd"),
+  overnight: run("overnight"),
   calmed: run("calmed"),
   dared: run("dared"),
   prized: run("prized"),

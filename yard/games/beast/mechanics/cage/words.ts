@@ -1709,7 +1709,8 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const seen = hand.filter((uid) => things.some((th) => foeKnows(s, th.uid, es.run.deck[uid]!.card)));
   const made = madeSeen(es);
   const better = betterNow(es, s);
-  const next = nextHand(es, s);
+  // With the card SCP-106 takes as the turn ends gone from it.
+  const next = nextHand(es, s) === null ? null : nextHand(atTheDoor(es), s);
   const comes = comesNext(es);
   const coming = comingBlows(es);
   const end = endForecast(es);

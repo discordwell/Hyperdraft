@@ -248,13 +248,15 @@ const at: Points = {
     if (landed === 0) t.quiet += 1;
   },
   turnEnd: ({ s, port, kit }) => {
-    const { waits, guards, back } = peek(s);
+    const { waits, guards } = peek(s);
     if (waits > 0) {
       port.emit("turn:waited", port.handSize());
       kit.addHype(waits * port.handSize());
     }
     if (guards > 0) port.block(guards * port.handSize());
-    if (!back) return;
+  },
+  overnight: ({ s, port }) => {
+    if (!peek(s).back) return;
     const t = turnOf(s), before = t.box.length;
     port.handToBox(t.box);
     t.kept = t.box.length - before;
