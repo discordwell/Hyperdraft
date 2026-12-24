@@ -242,8 +242,8 @@ describe("a fish let go", () => {
         expect(press(String(i + 1), m)).toEqual({ kind: "local", msg: { t: "pick", follower: f.id } });
         const picked: Model = { ...m, local: { ...m.local, pick: f.id } };
         for (const [letter_, kind] of [["a", "s"], ["w", "w"], ["e", "e"], ["g", "g"]] as const) {
-          // One that may strike or eat and still guard keeps what it does as a guard is put to it; and doing both, the letter of the one again leaves the other.
-          const has = orderOf(t.draft, f.id), alone: OrderChoice | null = has.kind === "g" || has.guards === undefined ? null : kind === "g" ? { kind: has.kind } : has.kind === kind ? { kind: "g", guards: has.guards } : null;
+          // One that may strike or eat and still guard keeps what it does as a guard is put to it; and doing both, the letter of the one again leaves the other, as W leaves the guard.
+          const has = orderOf(t.draft, f.id), alone: OrderChoice | null = has.kind === "g" || has.guards === undefined ? null : kind === "g" ? { kind: has.kind } : has.kind === kind || kind === "w" ? { kind: "g", guards: has.guards } : null;
           const ways = t.choices[f.id]!.filter((c) => c.key !== null && (c.order.kind === kind || (kind === "g" && c.order.guards !== undefined) || (alone !== null && sameOrder(c.order, alone))));
           const got = press(letter_, picked);
           if (ways.length === 0) expect(got).toBeNull();
