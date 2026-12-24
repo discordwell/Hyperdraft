@@ -32,8 +32,9 @@ import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
 import { ANSWERS_CSS } from "./answers.ts";
 import { NO_CSS, watchNo } from "./no.ts";
+import { ENDING_CSS } from "./frame/corner.tsx";
 import { blockCss } from "./blocks.ts";
-import { goesOn, runSaid, views } from "./views.tsx";
+import { goesOn, runSaid, stood, views } from "./views.tsx";
 import { HARD_SAYS } from "../content/second.ts";
 import { hardLine } from "./hard.ts";
 import { GUIDE_CSS, cardFace, cardPicture, tutorial, upgradesOf, why } from "./wiki.tsx";
@@ -118,7 +119,7 @@ const NOTES_CSS = "@media (hover: hover) { .tip { --fs-sm: 17px; } }\n";
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS + ANSWERS_CSS + NOTES_CSS + NO_CSS + GUIDE_CSS;
+  dress.textContent = TURN_CSS + ANSWERS_CSS + NOTES_CSS + NO_CSS + GUIDE_CSS + ENDING_CSS;
   document.head.append(dress);
   // The built page's title is drawn in Node, where a document stands in for the sheets and nobody presses. Regression
   // (2026-12-23): this listened on a window there, and the built game opened on a bare waiting page.
@@ -161,6 +162,8 @@ export default defineGame<Shape>({
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
+  // The chassis's observation inside its own: the shell reads off it where each page of the way back stands.
+  sort: { observation: (o) => o.inner },
   // Its hand goes aside for a raised card by itself (hand.tsx).
   handMoves: { way: 0 },
   // A page that changes under his hand takes no press there at first (the shell's ui/settle.ts). Regression (a fresh
@@ -172,6 +175,7 @@ export default defineGame<Shape>({
   turn,
   runSaid,
   goesOn,
+  stood,
   // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
   cover: { scene: Descent, early: true },
 });

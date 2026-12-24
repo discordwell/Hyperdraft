@@ -157,10 +157,11 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "take-it-back",
       q: "Can I take a card back?",
-      a: "Yes. Undo takes back what you just played. It can't if the card showed you something new, such as a card you drew, or once you have ended your turn.",
+      a: "Yes. Undo takes back what you just played. Between fights it takes back whatever you bought, took or fixed, until you set out for the next stop. It can't if you were shown something new, such as a card you drew, or once you have ended your turn.",
       also: [
         "Can I undo?", "Can I undo a card?", "Can I undo a move?", "Can I undo my turn?", "Can I undo a play?", "Can I take back a card?", "Can I take back a move?", "How do I undo?", "How do I undo a card?", "How do I take back a card?", "Why can't I undo?", "Is there an undo?", "I played the wrong card, can I take it back?",
         "Misclicked, can I go back?", "I misclicked, can I go back?", "I misclicked, can I undo?", "I misclicked", "Can I go back?", "Can I go back a step?", "I played the wrong card, can I undo it?", "I played the wrong card", "I clicked the wrong card", "Can I undo a landing?",
+        "Can I undo a purchase?", "Can I undo in the shop?", "I bought the wrong card", "I took the wrong card", "Can I give back what I bought?", "Can I return a card to the shop?", "Can I undo a debt?", "Can I undo a rest?",
       ],
     },
   ],
@@ -518,7 +519,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "make-a-card-better",
       q: "How do I make a card better?",
-      a: "Fix it at a Rest, in place of the healing. A Stash may offer to fix two, and three of a shop's cards are fixed already.",
+      a: "Fix it at a Rest, in place of the healing. A Stash may offer to fix two, and three of a shop's cards are fixed already. So are half the cards you're offered after a fight in Act 2, and from Act 3 on all but the rare ones.",
       also: ["How do I upgrade a card?", "How do I upgrade cards?", "How do I fix a card?", "How do I improve a card?", "Where do I upgrade cards?", "Where do I upgrade a card?", "Where do I fix a card?", "Where can I upgrade cards?", "Can I upgrade cards?", "Can I upgrade a card?", "Can I fix a card twice?"],
     },
   ],

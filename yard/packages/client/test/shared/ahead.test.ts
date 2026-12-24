@@ -93,6 +93,19 @@ describe("what comes next", () => {
     expect(filesOf(next.far, 1).some((f) => f.includes("map.harrow"))).toBe(true);
   });
 
+  it("in a run's last fight: what its end stands on; from that end, the next run's first scene, and no opening, which it goes past", async () => {
+    await painted();
+    const after = { lost: ["panel/room9.last_page"], won: ["bodies/person.dot.bin"] };
+    const at = (screen: string, encounter: Here["encounter"]) => nextFrom(noir, { ...title, screen, encounter, act: 3, after });
+    const [last, other] = [noir.content.acts[2]!.boss.fallback, noir.content.acts[0].coldOpens[0]].map((id) => at("encounter", fight(id)).far);
+    expect(last).toEqual(expect.arrayContaining([...after.lost, ...after.won]));
+    expect(other).toContain(after.lost[0]);
+    expect(other).not.toContain(after.won[0]);
+    expect(at("over", null).near[0]).toBe(after.won[0]);
+    expect(at("room9", null).near[0]).toBe(nextFrom(noir, title).near[0]);
+    expect(at("room9", null).far).not.toContain("bg/act/1");
+  });
+
   it("on the board: each lead's picture, and the place behind it", async () => {
     await painted();
     const lead = Object.values(noir.content.leads).find((l) => l.act === 1 && l.target.kind === "case")!;

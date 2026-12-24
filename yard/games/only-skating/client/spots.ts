@@ -6,6 +6,7 @@
 // A spot's set is `skin/spots/<its id>.ts`, found by that name (skin/sets.ts): a new spot is one line here and one file
 // there, or one line that names another's set (`set`) for the same place at another hour. A line whose file is not written yet stands in its country's near set, at the line's own levels.
 
+import { likeOf } from "../content/keys.ts";
 import type { SetLevels, Share } from "./shape.tsx";
 
 /** Whose sky, skyline and inks: the place a fight of the act stands in with no spot of its own. */
@@ -28,6 +29,8 @@ export type Spot = SetLevels & {
   readonly lit?: readonly number[];
   /** Something of the place hangs over each man who came in here, so whoever is left keeps his place when another goes. */
   readonly keeps?: true;
+  /** What they stand on is a picture (skin/painted.ts), so nothing of its set is built at their floor. */
+  readonly painted?: true;
   /**
    * Where the spot's trick is chalked, on the thing it is done to: the stage lays it on whatever surface is there
    * (skin/chalk.ts). Null where that is somebody in the row, who has his own plate and button, or where every trick she does
@@ -75,19 +78,19 @@ export const SPOTS = {
   // A gallows with a skateboard hanged on it.
   square: { in: "holy-ground", fights: ["a1-example"], rides: "the top beam of a row of stocks", hour: "grey-noon", ...LEVELS["holy-ground"], sign: { x: 0.325, y: 0.48 }, near: { x: 0.335, y: 0.45, size: 0.8 }, moves: [] },
   // Every shutter closed, a nightcap on the street lamp.
-  "square-asleep": { in: "holy-ground", set: "square", fights: ["a1-curfew"], rides: "the top beam of a row of stocks", hour: "after-curfew", ...LEVELS["holy-ground"], sign: { x: .32, y: .42, size: .85 }, near: { x: .333, y: .45, size: .65 }, moves: ["windows"] },
+  "square-asleep": { in: "holy-ground", set: "square", fights: ["a1-curfew"], rides: "the top beam of a row of stocks", hour: "after-curfew", ...LEVELS["holy-ground"], sign: { x: .326, y: .39, size: .85 }, near: { x: .333, y: .45, size: .65 }, moves: ["windows"] },
   // A pair of grain scales as high as a house, a pile of boots in one pan.
   scales: { in: "holy-ground", fights: ["a1-shares"], rides: "the sack chute down from the loft", hour: "dusty-afternoon", ...LEVELS["holy-ground"], sign: { x: .3625, y: .328 }, near: { x: .366, y: .33, size: .65 }, moves: ["scales"] },
   // The press gang's tram, bars on its windows.
   tram: { in: "holy-ground", fights: ["a1-sacks"], rides: "the granite edge of the tram stop", hour: "wet-headlamp", ...LEVELS["holy-ground"], sign: { x: 0.425, y: 0.5 }, moves: ["doors"] },
   // The tram out in the dark with its one lamp, and then it runs through.
-  "tram-night": { in: "holy-ground", set: "tram", fights: ["a1-again"], rides: "the granite edge of the tram stop", hour: "dark-one-lamp", ...LEVELS["holy-ground"], sign: { x: .477, y: .47, size: .85 }, near: { x: .488, y: .47 }, moves: ["tram"] },
+  "tram-night": { in: "holy-ground", set: "tram", fights: ["a1-again"], rides: "the granite edge of the tram stop", hour: "dark-one-lamp", ...LEVELS["holy-ground"], sign: { x: .477, y: .485, size: .85 }, near: { x: .488, y: .47 }, moves: ["tram"] },
   // A censer as big as a boat, swinging on its chain.
   nave: { in: "holy-ground", fights: ["a1-marble"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window", ...LEVELS["holy-ground"], sign: { x: .405, y: .34, size: .85 }, near: { x: .397, y: .4, size: .62 }, moves: ["reflection"] },
   // Brass stoppers along the tomb, and a label on everything.
   "nave-labelled": { in: "holy-ground", set: "nave", fights: ["a1-label"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window-low", ...LEVELS["holy-ground"], sign: { x: 0.297, y: 0.53 }, near: { x: 0.297, y: 0.5 }, moves: ["stopper"] },
   // A rider with no head, and the head in the basin.
-  statue: { in: "holy-ground", fights: ["a1-statue"], rides: "the lip of the dry fountain", hour: "hard-moon", ...LEVELS["holy-ground"], sign: { x: .392, y: .32, size: .9 }, near: { x: .388, y: .36, size: .7 }, moves: ["statue"] },
+  statue: { in: "holy-ground", fights: ["a1-statue"], rides: "the lip of the dry fountain", hour: "hard-moon", ...LEVELS["holy-ground"], sign: { x: .398, y: .32, size: .9 }, near: { x: .388, y: .36, size: .7 }, moves: ["statue"] },
   // A drawbridge stuck half up, its chains straining.
   bridge: { in: "holy-ground", fights: ["a1-bridge"], rides: "the broken end of the parapet", hour: "fog-red-lamp", ...LEVELS["holy-ground"], sign: { x: .225, y: .665, size: .8 }, near: { x: .557, y: .52, size: .7 }, moves: ["parapet"] },
   // Organ pipes going up out of the picture.
@@ -96,6 +99,8 @@ export const SPOTS = {
   parade: { in: "holy-ground", fights: ["a1-orders"], rides: "the empty plinth", hour: "stiff-frost", ...LEVELS["holy-ground"], sign: { x: 0.318, y: 0.45 }, near: { x: 0.393, y: 0.42 }, moves: [] },
   // The only gate, its portcullis over the wagon.
   gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the gate's old oak bar", hour: "torches", ...LEVELS["holy-ground"], sign: null, moves: [] },
+  // The square before the same gate, with a clock tower standing in the way out.
+  "gate-clock": { in: "holy-ground", fights: ["a1-clock"], rides: "the beam that barred the gate", hour: "clock-dusk", ...LEVELS["holy-ground"], perches: [{ x: 0.7, y: 0.69 }], sign: null, moves: [] },
 
   // ---- The undercity.
 
@@ -111,7 +116,7 @@ export const SPOTS = {
   // ---- Act 2, No Man's Land.
 
   // A landing ship nose down in the mud.
-  lander: { in: "no-mans-land", fights: ["a2-first-scouts"], rides: "its dropped ramp", hour: "rain-first-light", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .323, y: .28, size: .78 }, near: { x: 0.262, y: 0.3, size: 0.55 }, moves: ["furrow"] },
+  lander: { in: "no-mans-land", fights: ["a2-first-scouts"], rides: "its dropped ramp", hour: "rain-first-light", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .323, y: .28, size: .78 }, near: { x: 0.262, y: 0.285, size: 0.55 }, moves: ["furrow"] },
   // A concrete stair with a bite out of it.
   bitten: { in: "no-mans-land", fights: ["a2-first-swarm"], rides: "what is left of its landing", hour: "sick-dusk", hero: { x: 0.165, y: 0.592 }, floor: 0.736, perches: [{ x: 0.85, y: 0.664 }], sign: { x: .38, y: .527 }, near: { x: .335, y: .54, size: .8 }, moves: ["holes"] },
   // Six steps left, a rope round them.
@@ -121,11 +126,13 @@ export const SPOTS = {
   // A toll booth on each side, the striped poles down.
   "trench-tolls": { in: "no-mans-land", set: "trench", fights: ["a2-fees"], rides: "its sandbag lip", hour: "flares-out", hero: { x: 0.165, y: 0.604 }, floor: 0.738, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.49, y: 0.645, size: 0.85 }, near: { x: 0.49, y: 0.645, size: 0.65 }, moves: ["poles"] },
   // A rubber stamp as tall as a house, on a gibbet.
-  toll: { in: "no-mans-land", fights: ["a2-seal"], rides: "the licence office's counter", hour: "sunless-noon", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .387, y: .348, size: .85 }, near: { x: 0.384, y: 0.348, size: 0.68 }, moves: ["stamp"] },
+  toll: { in: "no-mans-land", fights: ["a2-seal"], rides: "the licence office's counter", hour: "sunless-noon", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .387, y: .348, size: .85 }, near: { x: 0.39, y: 0.348, size: 0.68 }, moves: ["stamp"] },
   // A second storey of forms, and the stamp come down.
   "toll-more": { in: "no-mans-land", set: "toll", fights: ["a2-bigger"], rides: "the licence office's counter", hour: "sunless-evening", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.384, y: 0.352, pen: true }, near: { x: .374, y: .352, size: .62, pen: true }, moves: ["forms"] },
   // A whole crater lifted out of the ground on four chains.
   crater: { in: "no-mans-land", fights: ["a2-bowl"], rides: "its rim", hour: "searchlight-under", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .292, y: .465 }, near: { x: .292, y: .465, size: .8 }, moves: ["chains"] },
+  // The same crater, let down beside the ground the Levy fight for money on: chains for ropes, and a lamp over it.
+  "crater-ring": { in: "no-mans-land", set: "crater", fights: ["a2-ring"], rides: "its rim", hour: "ring-lamp", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [], lit: [0.745], painted: true, sign: null, moves: ["chains"] },
   // A tank gun pointing straight up, and a man floating over it.
   gun: { in: "no-mans-land", fights: ["a2-air"], rides: "the barrel fallen flat beside it", hour: "still-blue", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.398, y: 0.504, size: 0.9 }, near: { x: 0.396, y: 0.504, size: 0.62 }, moves: ["floater"] },
   // Burnt, and the man's harness empty.
@@ -143,7 +150,7 @@ export const SPOTS = {
   // A dead tree hung with skateboards, all with teeth marks.
   wood: { in: "no-mans-land", fights: ["a2-hunt"], rides: "the trunk felled next to it", hour: "ash-snow", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4035, y: 0.426 }, near: { x: .4028, y: .426, size: .66 }, moves: [] },
   // The pot that covers four lanes.
-  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .412, y: .54, size: .9 }, near: { x: .386, y: .555, size: .55 }, moves: ["pot", "heat"] },
+  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .412, y: .56, size: .9 }, near: { x: .386, y: .555, size: .55 }, moves: ["pot", "heat"] },
 
   // ---- Act 3, the Deep End.
 
@@ -168,7 +175,7 @@ export const SPOTS = {
   // A gold frame as big as a house, with nothing in it.
   frame: { in: "deep-end", fights: ["a3-hook"], rides: "the bottom of the frame", hour: "picture-lights", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.4215, y: 0.268 }, near: { x: 0.4215, y: 0.47, size: 0.8 }, moves: ["frame"] },
   // A lot number on it, half in its crate.
-  "frame-sold": { in: "deep-end", set: "frame", fights: ["a3-bids"], rides: "the bottom of the frame", hour: "sale-lights", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.4215, y: 0.268, size: 0.92 }, near: { x: 0.4215, y: 0.47, size: 0.8 }, moves: ["paddle"] },
+  "frame-sold": { in: "deep-end", set: "frame", fights: ["a3-bids"], rides: "the bottom of the frame", hour: "sale-lights", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.4175, y: 0.245, size: 0.92 }, near: { x: 0.4215, y: 0.47, size: 0.8 }, moves: ["paddle"] },
   // A wall of letters never delivered.
   post: { in: "deep-end", fights: ["a3-blind"], rides: "the sorting bench", hour: "grey-skylight", hero: { x: 0.165, y: 0.594 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], sign: { x: 0.399, y: 0.293, pen: true }, near: { x: .399, y: .373, size: .62, pen: true }, moves: ["letter"] },
   // A ticket machine and its number, seven figures long.
@@ -178,11 +185,15 @@ export const SPOTS = {
   // A stone hand as big as a bus that has let go of a sword.
   sword: { in: "deep-end", fights: ["a3-oath"], rides: "the sword, flat", hour: "cold-behind", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.74, y: 0.664 }], lit: [0.74], sign: { x: 0.424, y: 0.4 }, moves: ["hand", "fist"] },
   // A room with everything taken, pale shapes where it hung.
-  empty: { in: "deep-end", fights: ["a3-early"], rides: "the last radiator", hour: "bare-bulb", hero: { x: 0.165, y: 0.592 }, floor: 0.732, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.414, y: 0.32 }, moves: ["shapes"] },
+  empty: { in: "deep-end", fights: ["a3-early"], rides: "the last radiator", hour: "bare-bulb", hero: { x: 0.165, y: 0.592 }, floor: 0.732, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.371, y: 0.32 }, moves: ["shapes"] },
   // Twelve steps under glass, and a rail everybody has seen a picture of.
   "old-stairs": { in: "deep-end", fights: ["a3-famous"], rides: "the low wall down the side of them", hour: "flashbulb", hero: { x: 0.165, y: 0.588 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.3, y: 0.674, size: 0.8 }, near: { x: .368, y: .45, size: .47 }, moves: ["wall"] },
   // The Deep End itself, the sand carts tipping into it. No ring: on his white floor it is black, and reads as the first of her marks.
   pool: { in: "deep-end", fights: ["a3-boss"], rides: "the coping", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.66 }], sign: null, moves: ["marks", "sand1", "sand2"] },
+  // The same pool with four pieces of the park hung over it: each comes loose, comes down on her, and stands there from then on.
+  hung: { in: "deep-end", fights: ["a3-collection"], rides: "the coping, under his collection", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.695 }], sign: null, moves: ["loose-spin", "fall-spin", "loose-grind", "fall-grind", "loose-hands", "fall-hands", "loose-flip", "fall-flip", "hauls"] },
+  // The same pool, and there is more of it: its wall goes down in steps, and his cart hangs over her.
+  deep: { in: "deep-end", fights: ["a3-deep"], rides: "the coping of one step after another", hour: "sand-dust", lit: [0.86], hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.695 }], sign: null, moves: ["deep", "cart", "boom"] },
 } as const satisfies Readonly<Record<string, Spot>>;
 
 export type SpotId = keyof typeof SPOTS;
@@ -192,8 +203,8 @@ export const spotOf = (id: SpotId): Spot => SPOTS[id];
 
 const BY_FIGHT: ReadonlyMap<string, SpotId> = new Map(SPOT_IDS.flatMap((id) => spotOf(id).fights.map((f) => [f, id] as const)));
 
-/** The spot a fight has of its own, by the fight's key in the story ("a1-bells"), or null. */
-export const spotOfFight = (key: string): SpotId | null => BY_FIGHT.get(key) ?? null;
+/** The spot a fight has of its own, by the fight's key in the story ("a1-bells"), or null. A boss's other way to fight has the one he is `like`, where it has none. */
+export const spotOfFight = (key: string): SpotId | null => BY_FIGHT.get(key) ?? BY_FIGHT.get(likeOf(key)) ?? null;
 
 /** From how many times as wide as it is high a stage is a phone's. */
 export const PHONE_WIDE = 2.8;
