@@ -6,7 +6,7 @@
 import { expect } from "vitest";
 import type { Game, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { legalAction, step } from "../../../../packages/core/src/index.ts";
-import type { Gone, PlayNow, TurnAhead } from "../../mechanics/train/forecast.ts";
+import type { Falls, Gone, PlayNow, TurnAhead } from "../../mechanics/train/forecast.ts";
 import { playAhead, turnAhead } from "../../mechanics/train/forecast.ts";
 import type { AshState } from "../../mechanics/types.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
@@ -61,7 +61,7 @@ export function done(game: Game, before: GameState, payload: string) {
   /** The foes still to act: a block each, in board order, none for one just in or one that has fallen. */
   const row = encOf(before)!.enemies.filter((e) => !e.justIn).map((e) => e.uid as number);
   const acted = new Set<number>();
-  const felled = new Map<number, "before" | "after">();
+  const felled = new Map<number, Falls>();
   const came = new Map<number, number>();
   /** As the foes begin to act, or the fight is over: the health taken of them so far, and Daisy's Block; and how many carriages the lever set alight. */
   const by = { damage: 0, block: encOf(before)!.player.block };
@@ -73,7 +73,8 @@ export function done(game: Game, before: GameState, payload: string) {
       continue;
     }
     if (e !== "act" && !theirs) {
-      if (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0) by.damage -= e.delta;
+      // Not what the Town pays of its own health.
+      if (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0 && e.by?.src !== "enemy") by.damage -= e.delta;
       if (e.e === "block" && e.unit.unit === "player") by.block = e.after;
       if (e.e === "mech" && e.by === TRAIN && e.ev === "wide") lit = e.n;
     }
@@ -90,7 +91,7 @@ export function done(game: Game, before: GameState, payload: string) {
     if (e.e === "defeated" && came.has(e.enemy as number)) came.set(e.enemy as number, 0);
     if (e.e === "defeated" && hp.has(e.enemy as number)) {
       hp.set(e.enemy as number, 0);
-      felled.set(e.enemy as number, acted.has(e.enemy as number) ? "after" : "before");
+      felled.set(e.enemy as number, !acted.has(e.enemy as number) ? "before" : e.how === "fled" ? "leaves" : "after");
     }
   }
   const after = encOf(r.state);

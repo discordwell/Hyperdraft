@@ -588,6 +588,27 @@ describe("the Town's models on the line ahead", () => {
     expect(fallenBy(enc, enc, thrown as never, [])).toEqual([{ uid: 2, kind: "town_model", by: 4 }]);
   });
 
+  it("stay where they stand as the house comes down, which lies under the cowcatcher unless one of them is there", () => {
+    const town = { uid: 1, kind: "company_town", place: { at: "alongside" } as FoePlace };
+    const on = (uid: number, kind = "town_model", gone = false) => ({ uid, kind, place: { at: "ahead" } as FoePlace, ...(gone ? { gone: true as const } : {}) });
+    const house = on(9, "company_house");
+    for (const { name, box } of boxes) {
+      const at = (...foes: Parameters<typeof trainLayout>[1]["foes"]) => {
+        const l = trainLayout(box, { flatcars: 3, cars: {}, foes: [town, ...foes] }, aspectOf);
+        return { cab: l.engine.feet.x, x: (uid: number) => l.foes.find((f) => f.uid === uid)!.feet.x };
+      };
+      const alone = at(house);
+      expect(alone.x(9), `${name}: alone`).toBeLessThan(alone.cab);
+      const one = at(on(2), house);
+      expect(one.x(9), `${name}: before the first model`).toBeLessThan(one.x(2));
+      expect(Math.abs(one.x(2) - at(on(2)).x(2)), `${name}: the first model stays`).toBeLessThan(1);
+      // The first has fallen, and the second stands in the place at the left.
+      const second = at(house, on(3));
+      expect(second.x(9), `${name}: behind the second model`).toBeGreaterThan(second.x(3));
+      expect(Math.abs(second.x(3) - at(on(2, "town_model", true), on(3)).x(3)), `${name}: the second model stays`).toBeLessThan(1);
+    }
+  });
+
   it("stand the first built furthest in, the next to its left, each facing Daisy", async () => {
     const { facesOf } = await import("../scene.tsx");
     const town = { uid: 1, kind: "company_town", place: { at: "alongside" } as FoePlace };

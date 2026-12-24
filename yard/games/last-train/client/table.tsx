@@ -32,7 +32,7 @@ import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { isPhoneLayout, phoneFoeDrop, phoneTrainLayout } from "./phone/fight.tsx";
 import { daisyAfter, daisyAfterLine, foeAfter, foeAfterLine } from "./ahead.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Made, Model, Paint, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
-import { ART, DROP, FIG, cardKind, isTakes, liftKey, pageObs, troubleOf } from "./shape.tsx";
+import { ART, DROP, FIG, cardKind, isHouse, isTakes, liftKey, pageObs, troubleOf } from "./shape.tsx";
 
 export const HERO: FigureId = FIG.hero;
 export const enemyId = FIG.foe;
@@ -512,7 +512,7 @@ export function becomes(turn: TurnAhead | null, uid: number, kind: string): Turn
 export const fellsOf = (turn: TurnAhead | null, foes: readonly { readonly uid: number; readonly kind: string }[]): readonly string[] =>
   foes.flatMap(({ uid, kind }) => {
     const falls = turn?.foes[String(uid)]?.falls ?? null;
-    return falls === null ? [] : [becomes(turn, uid, kind) !== null ? "then" : falls === "before" ? "falls" : "then-falls"];
+    return falls === null || falls === "leaves" ? [] : [becomes(turn, uid, kind) !== null ? "then" : falls === "before" ? "falls" : "then-falls"];
   });
 
 /**
@@ -555,6 +555,9 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
   return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, tip: `Health ${hp} of ${o.run.maxHp}${daisyAfterLine(turn, (key) => o.run.relics.find((r) => r.relic === key)?.name)}`, ...(after === undefined ? {} : { after }) };
 }
 
+/** What the house the Company Town threw does, on its plate and where it is still to come. `next`: it isn't down on the line yet. */
+export const houseCalls = (next: boolean): string => `When ${next ? "your next" : "this"} turn ends you run into it, and it hits you for the health it has left.`;
+
 /** Whether a status adds to each of its holder's hits (Strength), by the game's table. */
 const addsToHits = (id: string): boolean => (game.statuses ?? []).find((d) => d.id === id)?.behaviour === "hitBonus";
 
@@ -569,12 +572,15 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const hooked = String(e.enemy) === holds?.kind && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "carriage" : `${hook.length} carriages`} hooked off your train.` : "";
   const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
   const uid = e.uid as unknown as number;
+  // The house on the line says what it hits her for: the health it will have left as her train runs into it.
+  const house = isHouse(String(e.enemy));
+  const left = (house && turn?.acts.find((a) => a.foe === uid)?.hits[0]?.amount) || null;
   // One that falls and fights on isn't left with nothing: "▸ 0" on the Devil's plate read as the end of the fight.
-  const after = becomes(turn, uid, String(e.enemy)) === null ? foeAfter(turn, uid, e.hp) : { hp: 0, glyph: "then" };
+  const after = left !== null ? (left === e.hp ? undefined : { hp: left }) : becomes(turn, uid, String(e.enemy)) === null ? foeAfter(turn, uid, e.hp) : { hp: 0, glyph: "then" };
   const def = game.content.enemies[e.enemy]!;
   const shown = intentOf(e.intent, hidden, dragLine(turn, uid), holds, townWork(turn, uid), takingOf(turn, uid), turn?.acts.find((a) => a.foe === uid) ?? null);
   const intent = shown !== null && e.justIn ? { ...shown, chips: shown.chips.map((c) => ({ ...c, tip: `Next turn. ${c.tip}` })) } : shown;
-  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent, tip: `Health ${hp} of ${e.maxHp}${foeAfterLine(turn, uid)}\n${foeOrder(game, def, undefined, false, hidden ? undefined : e.intent?.action)}`, ...(after === undefined ? {} : { after }) };
+  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent, tip: `Health ${hp} of ${e.maxHp}${left === null ? foeAfterLine(turn, uid) : left === e.hp ? "." : `, and ${left} as this turn ends.`}\n${house ? houseCalls(e.justIn) : foeOrder(game, def, undefined, false, hidden ? undefined : e.intent?.action)}`, ...(after === undefined ? {} : { after }) };
 }
 
 /** The carriage a foe's hook takes as the turn goes, and whether it gained Block in the last pass; undefined for a foe that takes none. */

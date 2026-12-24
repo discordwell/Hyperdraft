@@ -100,7 +100,7 @@ describe("what stands on a notch", () => {
             continue;
           }
           const d = notch === "end" ? ends : done(game, says.poor ? withEnergy(s.inner, pulls[notch].energy) : s.inner, payloadOf({ lays: [], lever: notch }));
-          const falls = enc.enemies.filter((e) => e.hp > 0 && would.foes[String(e.uid)]!.sure && d.felled.has(e.uid as unknown as number));
+          const falls = enc.enemies.filter((e) => e.hp > 0 && would.foes[String(e.uid)]!.sure && ["before", "after"].includes(d.felled.get(e.uid as unknown as number) ?? ""));
           expect(says.fells.length, `${where}: who falls`).toBe(falls.length);
           if (key !== "a3_devil") expect(says.fells, `${where}: when`).toEqual(falls.map((e) => (d.felled.get(e.uid as unknown as number) === "before" ? "falls" : "then-falls")));
           met.fells += falls.length;

@@ -122,6 +122,7 @@ export function foeAfterLine(a: TurnAhead | null, uid: number): string {
   if (f === undefined) return ".";
   if (f.falls === "before") return ", and it falls this turn before it can act.";
   if (f.falls === "after") return ", and your train fells it this turn, after it acts.";
+  if (f.falls === "leaves") return ".";
   return `, and ${f.n}${f.sure ? "" : " or less"} after this turn.`;
 }
 
@@ -134,6 +135,9 @@ export function daisyAfterLine(a: TurnAhead | null, fitting: (key: string) => st
   const up = a.daisy.stands;
   return `, and ${a.daisy.n} after this turn.${up === null ? "" : ` On the way it reaches 0, and ${fitting(up.by) ?? "Death"} makes it ${up.n}.`}`;
 }
+
+/** Whether her train fells a foe this turn; one that leaves (the house her train runs into) is not felled. */
+export const fells = (a: TurnAhead | null, uid: number): boolean => ["before", "after"].includes(a?.foes[String(uid)]?.falls ?? "");
 
 /** Whether a foe never acts this turn: it falls first. */
 export const neverActs = (a: TurnAhead | null, uid: number): boolean => a?.foes[String(uid)]?.falls === "before";

@@ -309,7 +309,7 @@ function filmed(kind: string, size: readonly [number, number], beats: readonly {
     front: (who, pose) => own(who, () => view.front(rig(), pose)),
     back: (who, pose) => own(who, () => view.back(rig(), pose)),
     head: (who, pose) => own(who, () => view.headIn(rig(), pose)),
-    sway: (who) => own(who, () => bearing.carry(f, ride.foe("e1", f.art, f.height, 0)!, now, [f])),
+    sway: (who) => own(who, () => { const c = ride.foe("e1", f.art, f.height, 0); return c === null ? null : bearing.carry(f, c, now, [f]); }),
   });
   d.place({ rect: { x: 0, y: 0, w: size[0], h: size[1] }, backdrop: "", figures, acting: null } as unknown as Parameters<typeof d.place>[0], 0);
   const seen: Seen[] = [];

@@ -110,12 +110,15 @@ export type Gone = { readonly at: "this" | "next"; readonly card: number; readon
  */
 export type FireAhead = { readonly gone: readonly Gone[]; readonly foes: Readonly<Record<string, Left & { readonly falls: boolean }>> | null };
 
+/** How a foe goes in a turn: felled before it acts or after, or gone once it has acted with nobody's blow, as the house her train runs into is. */
+export type Falls = "before" | "after" | "leaves";
+
 export type TurnAhead = {
   readonly byFoes: ByFoes;
   /** How many carriages the lever sets alight, pulled all the way. */
   readonly lit: number;
-  /** Each foe standing now: its health when the player next acts, and whether it falls, before it acts or after. */
-  readonly foes: Readonly<Record<string, Left & { readonly falls: "before" | "after" | null }>>;
+  /** Each foe standing now: its health when the player next acts, and whether it is gone by then (`Falls`). */
+  readonly foes: Readonly<Record<string, Left & { readonly falls: Falls | null }>>;
   /**
    * Daisy's health when the player next acts, and what took it: the foes' hits (of which `none` came to nothing, Block
    * took `blocked` and the carriages `byCars`), the Boiler's burn (`boiler`), the Cinders that burned in her hand
@@ -221,7 +224,7 @@ type Read = {
   readonly byFoes: Came & { readonly known: Came | null; readonly mixed: boolean };
   readonly lit: number;
   readonly hp: Healths;
-  readonly felled: ReadonlyMap<number, "before" | "after">;
+  readonly felled: ReadonlyMap<number, Falls>;
   readonly daisy: Omit<TurnAhead["daisy"], "sure" | "unseen">;
   readonly heat: number;
   readonly burned: number;
@@ -291,7 +294,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   s.blind ??= [];
 
   const hp = new Map(now.map((e) => [e.uid, e.hp]));
-  const felled = new Map<number, "before" | "after">();
+  const felled = new Map<number, Falls>();
   const daisy = { n: state.run.hp, falls: false, stands: null as TurnAhead["daisy"]["stands"], hits: 0, none: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0, own: 0 };
   const cars: Write<CarWork>[] = [];
   const acts: Write<FoeWork>[] = [];
@@ -538,7 +541,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         break;
       case "defeated":
         hp.set(e.enemy as number, 0);
-        if (known.has(e.enemy as number)) felled.set(e.enemy as number, acts.some((a) => a.foe === (e.enemy as number)) ? "after" : "before");
+        if (known.has(e.enemy as number)) felled.set(e.enemy as number, !acts.some((a) => a.foe === (e.enemy as number)) ? "before" : e.how === "fled" ? "leaves" : "after");
         break;
       case "turnStarted":
         // The hand is drawn after this, and the pass that follows is the one part of a turn's end a hidden card can change.

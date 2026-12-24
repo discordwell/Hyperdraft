@@ -37,7 +37,7 @@ class RunningClock extends ManualClock {
 /** A page on a fight of its own, every foe left with `foeHp`. */
 function fought(key: FightKey, o: { readonly foeHp?: number; readonly hp?: number } = {}) {
   const deck: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"];
-  const inner = structuredClone(fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: [], hp: o.hp ?? 80, maxHp: 80, flatcars: 5, seed: 3 })) as GameState;
+  const inner = structuredClone(fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: [], hp: o.hp ?? 80, maxHp: Math.max(80, o.hp ?? 80), flatcars: 5, seed: 3 })) as GameState;
   if (o.foeHp !== undefined && inner.screen.screen === "encounter") for (const e of inner.screen.enc.enemies) (e as { hp: number }).hp = o.foeHp;
   const clock = new RunningClock();
   const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: createReplayer });
@@ -180,7 +180,8 @@ describe("the house the Company Town throws", () => {
   const still = (f: ReturnType<typeof fought>) => f.until(() => !f.model().shell.busy && !f.model().shell.inert);
 
   it("is on its way until the next turn's pass has run, stands where its shadow lay, and is gone as the train has run into it", async () => {
-    const f = fought("a2_town", { foeHp: 284 });
+    // She has the health to go on after it: her deck gains no Block.
+    const f = fought("a2_town", { foeHp: 284, hp: 200 });
     const before = seen(f.model());
     expect(before.up).toBeNull();
     f.press("play:");
@@ -190,9 +191,7 @@ describe("the house the Company Town throws", () => {
     expect(seen(f.model())).toEqual(before);
     await still(f);
     const thrown = seen(f.model());
-    expect(Object.keys(thrown.foes)).toEqual([left]);
-    // The Town stands where it stood, but for the few px a line of a house and a model is shorter than one of two models.
-    expect(Math.abs(thrown.foes[left]! - before.foes["company_town"]!)).toBeLessThan(8);
+    expect(thrown.foes).toEqual({ [left]: before.foes["company_town"] });
     expect(thrown.up).toBeLessThan(thrown.engine);
     expect(thrown.engine).toBe(before.engine);
     f.press("endTurn:");
