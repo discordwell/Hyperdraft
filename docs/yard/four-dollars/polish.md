@@ -267,7 +267,7 @@ Files: `run/Fence.tsx`, with `Flights.tsx`.
 Shall be: out of the ink 300 of dark, then the bulb flickers on. Strand's line is typed, 35 letters a second; a press shows all of it. The statement comes down line by line, 60 apart. Won: the newspaper drops in 320.
 Sound: `bulb`, `key`, `paperDown`.
 Why: it is the last page of a run.
-Files: `run/Room9.tsx`, `Statement.tsx`, `Over.tsx`.
+Files: `run/Room9.tsx`, `Over.tsx`, `Bench.tsx`, `run/end/`.
 
 **13. The end of an act (2).**
 Shall be: the paintings dissolve into each other in 240 and come 2 % closer while they stand. ACT slides in in 160. The keepsakes are shown at 150 px and turn over 120 apart. The heal is drawn over the first painting, not on a black page.
