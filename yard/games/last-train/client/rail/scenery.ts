@@ -29,7 +29,9 @@ import { goesOff } from "./blast.ts";
 import { Bearing } from "./bearing.ts";
 import type { Copied } from "./copies.ts";
 import { Copies } from "./copies.ts";
+import { Diner } from "./diner.ts";
 import { Cows } from "./cows.ts";
+import type { Fling } from "./drives.ts";
 import { Drives } from "./drives.ts";
 import { Falls } from "./falls.ts";
 import { Field } from "./field.ts";
@@ -145,6 +147,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const ourEngine = (): Standing | null => figure(FIG.engine);
   const lost = new Lost(outlines, marks);
   const copies = new Copies(outlines);
+  const diner = new Diner(outlines, marks);
   const bearing = new Bearing();
   const arrival = new Arrival(atlas);
   const drives = new Drives(marks);
@@ -154,8 +157,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const lash = new Lashes();
   const river = new River();
   const pot = new Pot(outlines);
-  back.addChild(land.back, river.back, light.root, field.back, under.root, falls.back, copies.back, house.ground, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
-  front.addChild(field.front, copies.front, falls.front, river.front, house.front, pass.front, fires.front, cows.front, wide.front, lost.front, ropes.root, lash.root, marks.root, land.front, smoke.front, arrival.front, signs.root, unload.front);
+  back.addChild(land.back, river.back, light.root, field.back, under.root, falls.back, copies.back, diner.back, house.ground, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
+  front.addChild(field.front, copies.front, falls.front, river.front, diner.front, house.front, pass.front, fires.front, cows.front, wide.front, lost.front, ropes.root, lash.root, marks.root, land.front, smoke.front, arrival.front, signs.root, unload.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the plates on it, the flames on it, who rides it, what it holds, what lies on its rake. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly plates: Container; readonly flames: Container; readonly herd: Container; readonly load: Container; readonly pot: Container }>();
 
@@ -313,6 +316,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       // One she ran into is in pieces already.
       if (b.by !== undefined && !falls.has(b.who)) falls.start(b.who, arts.get(b.who) ?? "", "falls", t, railNow());
       if (copies.of === b.who) copies.falling(t);
+      if (diner.of === b.who) diner.leaves(t);
       if (afloat(arts.get(b.who) ?? "")) {
         river.grounds(t, travel.way);
         // Her last bet goes to nobody.
@@ -357,13 +361,13 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       shoot(marks, { kind: shotOf(kind), size: Number(b.cue.slice(5)) as Size, from: () => muzzle(from), to: () => met(who), lands: t + dur, k });
       return true;
     }
-    const blow = /^(drives|throws):(\d)$/.exec(b.cue);
+    const blow = /^(drives|throws):(\d)(?::(\w+))?$/.exec(b.cue);
     if (blow !== null) {
       const f = scene?.figures.find((x) => x.id === who);
       if (f === undefined) return true;
       const n = b.n ?? 0, first = blow[1] === "drives", at = figure(who);
       const { on } = pot.goes(who, t + dur - SHOT_MS, t + dur + EMPTY_MS);
-      drives.strikes(f, { chips: CHIP_INK[on], lands: t + dur, pace: Math.min(1, dur / (first ? DRIVES_MS : AGAIN_MS)), first, size: Number(blow[2]) as Size, at: () => figure(who), hangs: () => lost.hangs(who), to: () => loadOf(n === 0 ? FIG.hero : FIG.car(n)), room: at === null ? 0 : f.faces === "right" ? at.x - at.w / 2 - view.left : view.right - at.x - at.w / 2, ahead: at === null || copies.of === who ? 0 : clearAhead(at, f.faces === "right" ? 1 : -1), k });
+      drives.strikes(f, { chips: CHIP_INK[on], ...(blow[3] === undefined ? {} : { flings: blow[3] as Fling }), lands: t + dur, pace: Math.min(1, dur / (first ? DRIVES_MS : AGAIN_MS)), first, size: Number(blow[2]) as Size, at: () => figure(who), hangs: () => lost.hangs(who), to: () => loadOf(n === 0 ? FIG.hero : FIG.car(n)), room: at === null ? 0 : f.faces === "right" ? at.x - at.w / 2 - view.left : view.right - at.x - at.w / 2, ahead: at === null || copies.of === who ? 0 : clearAhead(at, f.faces === "right" ? 1 : -1), k });
       return true;
     }
     const at = figure(who);
@@ -423,6 +427,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
       case "recalls":
         copies.falling(t, b.ms === undefined ? 1 : Math.min(1, dur / b.ms));
+        return true;
+      case "serves":
+        diner.serves(b.n ?? 1, t, t + dur, () => loadOf(FIG.hero));
+        return true;
+      case "leaves":
+        if (diner.of === who) diner.leaves(t);
         return true;
       case "hollow":
         ride.kick(who, place(who) ?? 0, 9);
@@ -502,6 +512,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         arrival.clear();
         falls.clear();
         copies.clear();
+        diner.clear();
         house.clear();
         arts.clear();
         thrown.clear();
@@ -518,6 +529,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       if (running.stands === 1 && now) {
         falls.clear();
         copies.clear();
+        diner.clear();
         river.clear();
       }
       falls.place(running.page === "fight" ? s.figures.map((f) => f.art) : []);
@@ -525,14 +537,16 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const sails = moving && !still ? boat?.comes : undefined;
       river.place(boat === undefined ? null : { x: boat.feet.x, y: boat.feet.y, w: widthOf(boat), h: boat.height }, sails ?? null, stage);
       const chips = pot.place(running.pot === undefined ? {} : (JSON.parse(running.pot) as Pots), !moving || still, stage + (sails ?? 0));
+      const dines = running.dines === undefined ? undefined : s.figures.find((f) => f.id === running.dines);
       // What was gone on from is what came before the fight: he comes into it all the same.
-      arrival.place((running.comes ?? null) as Comer | null, s.figures, v, stage, moving && (!still || was.page !== "fight" || was.fight !== running.fight));
+      arrival.place((running.comes ?? null) as Comer | null, s.figures, v, stage, moving && (!still || was.page !== "fight" || was.fight !== running.fight), dines === undefined ? 0 : Diner.before(widthOf(dines)));
       plates.place(running.page === "fight" ? (running.block ?? 0) : 0, stage, now || was.page !== "fight" || was.fight !== running.fight, ourEngine);
       lost.holds(running.hooked === undefined ? {} : (JSON.parse(running.hooked) as Readonly<Record<string, readonly string[]>>), !now);
       const stands = now || was.page !== "fight" || was.fight !== running.fight;
       const said = running.copies === undefined ? null : (JSON.parse(running.copies) as Copied);
       const caster = said === null ? undefined : s.figures.find((f) => f.id === said.who);
       const cast = copies.place(said, new Map(s.figures.flatMap((f) => (flatcarOfFigure(f.id) === null ? [] : [[flatcarOfFigure(f.id)!, f.art] as const]))), caster === undefined ? null : { x: caster.feet.x, y: caster.feet.y, w: widthOf(caster), h: caster.height }, stage, stands || (running.turn ?? 0) < (was.turn ?? 0));
+      const served = diner.place(dines?.id ?? null, dines === undefined ? null : { id: dines.id, art: dines.art, x: dines.feet.x, y: dines.feet.y, w: widthOf(dines), h: dines.height, turn: 0 }, stands);
       fires.place(aboard.loads, travel.clock, stands);
       cows.place(aboard, travel.clock, stands);
       if (running.page === "run") {
@@ -556,7 +570,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const wanted = aboard.loads.length > 0 || aboard.cab > 0 ? [cows.ready, ...vehicles] : [];
       // The carriages of the cards laid: each is on the page the moment its card couples.
       for (const art of running.laid?.split(" ") ?? []) void lost.readies(art);
-      return [...chips, ...land.place(running.act as 1 | 2 | 3), ...heaven.place(running.night === undefined ? null : (JSON.parse(running.night) as Night), now), ...wanted, ...cast, ...pictures];
+      return [...chips, ...land.place(running.act as 1 | 2 | 3), ...heaven.place(running.night === undefined ? null : (JSON.parse(running.night) as Night), now), ...wanted, ...cast, ...served, ...pictures];
     },
     covers: () => (field.on ? field.ready : land.ready()),
     beat(b: Beat, t: number, dur: number) {
@@ -565,6 +579,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         falls.lies(b.who, arts.get(b.who) ?? "", running.rail);
         if (copies.of === b.who) copies.falling(Number.NEGATIVE_INFINITY);
         if (afloat(arts.get(b.who) ?? "")) river.grounds(Number.NEGATIVE_INFINITY, travel.way);
+        if (diner.of === b.who) diner.leaves(Number.NEGATIVE_INFINITY);
         return;
       }
       if (b.beat !== "scenery") return felt(b, t, dur);
@@ -627,6 +642,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       marks.clear();
       lost.stop();
       copies.snap();
+      diner.snap();
       bearing.clear();
       arrival.clear();
       falls.snap();
@@ -737,6 +753,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       arrival.draw(going, view.height, stage);
       falls.draw(going, stage);
       copies.draw(going, stage, copies.of === null ? null : figure(copies.of), copies.of !== null && moving && arrival.comes(copies.of, stage));
+      diner.draw(going, stage, diner.of === null ? null : figure(diner.of));
       house.draw(going, stage, all.find((s) => isHouse(s.art) && !falls.has(s.id)) ?? null);
       lost.draw(stage, moving);
       marks.draw(stage, moving);
@@ -832,6 +849,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       river.front.destroy();
       lost.destroy();
       copies.destroy();
+      diner.destroy();
       field.destroy();
       aloft.destroy();
       marks.root.destroy({ children: true });

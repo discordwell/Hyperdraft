@@ -252,8 +252,22 @@ const HOUSE = 0.74;
 export const stature = (kind: string): number => standsOf(kind)?.tall ?? (isRider(kind) ? RIDER : foeData(kind)?.role === "house" ? HOUSE : kind === "hound" ? HOUND : 1);
 /** Whether a foe stands under her engine, with a train of its own under hers (content/foes/rows.ts `stands`). */
 export const goesUnder = (kind: string): boolean => standsOf(kind)?.under === true;
-/** Where the middle of one stands that is `w` wide: under the engine, and before the first carriage, whose copy stands under that. */
-export const underEngine = (engine: Rect, w: number, lo: number): number => Math.max(lo + w / 2, Math.min(engine.x + engine.w / 2, engine.x + engine.w - w / 2));
+/** Whether a foe's own train runs beside hers, and it on the last carriage of that (types.ts `FoeData.beside`). */
+export const runsBeside = (kind: string): boolean => foeData(kind)?.beside !== undefined;
+/** How far behind the middle of his carriage he sits who runs beside her, as a share of its length: what he means to do stands over his head. */
+export const SITS_BACK = 0.26;
+/** Whether a foe alone on the ground has a place there by her train, wherever along it that is. */
+export const hasTrain = (kind: string): boolean => goesUnder(kind) || runsBeside(kind);
+/**
+ * Where the middle of one with a train of its own stands, its picture `w` wide: one who goes under hers under the engine, and
+ * before the first carriage, whose copy stands under that; one who runs beside her with its right end where her last place
+ * beside it ends (`beside`), so that all of hers from there on are past its train.
+ */
+export function byTrain(kind: string, w: number, lo: number, engine: Rect, places: readonly Rect[], beside: number): number {
+  const last = places[Math.min(beside, places.length) - 1];
+  const right = runsBeside(kind) && last !== undefined ? last.x + last.w : Math.min(engine.x + (engine.w + w) / 2, engine.x + engine.w);
+  return Math.max(lo + w / 2, right - w / 2);
+}
 /** The most models the Company Town has standing (the train's tuning). */
 const MODELS = trainTuning(game).townModels;
 
@@ -540,7 +554,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   // over the ground so each shows ALONG_SEEN of itself clear of the one before, the ground reaching left of ALONG_FROM
   // where it must, never past Daisy's plate; one foe stands over the middle of its plate's place.
   const heroRight = Math.max(heroPlate.x + heroPlate.w, heroMost.centre + heroMost.w / 2);
-  const under = ahead === null && alongside.length === 1 && goesUnder(alongside[0]!.kind);
+  const under = ahead === null && alongside.length === 1 && hasTrain(alongside[0]!.kind);
   const from = under ? LO : ahead !== null ? Math.min(ahead.to + NEAR.gap, to - alongWant) : alongside.length < 2 ? ALONG_FROM * W : Math.min(ALONG_FROM * W, Math.max(heroRight + PLATE_GAP, to - alongWant));
   const nAlong = Math.max(1, alongside.length);
   // The lever's rim stands up over the band at the ground's right end: a plate ends left of it, and a figure stands no
@@ -553,7 +567,11 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
    * Past foes ahead, always right of the last of them.
    */
   const alongCentres: number[] = (() => {
-    if (under) return [underEngine(engine.box, alongW[0]!, LO)];
+    if (under) {
+      const { kind, art } = alongside[0]!;
+      const middle = byTrain(kind, alongW[0]!, LO, engine.box, carSpots.map((c) => c.spot.box), input.beside ?? 1);
+      return [runsBeside(kind) ? middle + (reachOf(art, "left").left - 0.5) * alongW[0]! : middle];
+    }
     const clear = ahead === null ? LO : ahead.centres.at(-1)! + NEAR.step;
     if (alongside.length < 2) return [Math.max(clear, from + (to - from) / 2)];
     // Over its plate's middle, where it is the narrower.
@@ -614,7 +632,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     // gallop (played, 2026-12-21: his plate and his intent stood over three of its four hooves).
     const before = ground.length === 1 && isRider(f.kind) && plateY < feet.y ? feet.x - (0.5 - RIDER_CLEAR) * w - PLATE_GAP - plate.w : null;
     const plateRect: Rect = { x: before === null || before < LO ? plate.x : before, y: plateY, w: plate.w, h: PLATE.h };
-    let x = inside(feet.x, INTENT.w);
+    let x = inside(runsBeside(f.kind) ? feet.x + SITS_BACK * w : feet.x, INTENT.w);
     // Its intent over its head, and never over the train: clear of the rail by INTENT.rail; under the row of plates
     // where one there would stand over it. Regression (early slice, verifier r4 finding 4): at 1024 by 768 a Heeler's
     // intent stood over flatcar 2's car.

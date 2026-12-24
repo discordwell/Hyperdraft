@@ -709,12 +709,26 @@ const OVER_WORD = 14;
 const NEXT_SIGN = 21;
 /** What a number beside a sign adds. */
 const NUMBERED = 20;
+/** And what it comes to, after it. */
+const THEN = 24;
 /** How wide the badge of a foe with these signs of its own is; 0 for one with none, which has no badge. */
-export const badgeWide = (signs: Badge["signs"]): number => (signs.length === 0 ? 0 : SIGHT + NEXT_SIGN * (signs.length - 1) + NUMBERED * signs.filter((s) => s.n !== null).length);
+export const badgeWide = (signs: Badge["signs"]): number => (signs.length === 0 ? 0 : SIGHT + NEXT_SIGN * (signs.length - 1) + NUMBERED * signs.filter((s) => s.n !== null).length + THEN * signs.filter((s) => s.then !== undefined).length);
 /** What the sight may stand on of a badge, on each side: its frame. */
 const FRAME = 2;
 /** The badge of these signs on its plate's edge on a desk, within its frame; null for none. */
 export const badgeRect = (plate: Rect, signs: Badge["signs"]): Rect | null => (signs.length === 0 ? null : { x: plate.x + EDGE_IN - SIGHT / 2 + FRAME, y: plate.y - EDGE_UP - SIGHT / 2 + FRAME, w: badgeWide(signs) - 2 * FRAME, h: SIGHT - 2 * FRAME });
+/** What a sign's number comes to as the lever stands, after it. */
+function Then(props: { readonly text: string }) {
+  return (
+    <span data-sign-then={props.text} className="num" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 15, fontWeight: 700, lineHeight: 1 }}>
+      <svg width={6} height={9} viewBox="0 0 9 13" aria-hidden="true" style={{ opacity: 0.8 }}>
+        <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
+      </svg>
+      {props.text}
+    </span>
+  );
+}
+
 /**
  * What a foe has of its own (it stands in the way, it pricks): their signs, their rules behind a hover. On the left end of
  * its plate's edge; on a low phone (`over`: the point its intent stands over), where that edge has room for its intent and the
@@ -725,7 +739,7 @@ export const badgeRect = (plate: Rect, signs: Badge["signs"]): Rect | null => (s
 export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; readonly press: number; readonly page: string | null; readonly over?: Point; readonly tail?: "left" | "right"; readonly worded?: boolean }) {
   const { signs, rules } = props.badge;
   const { plate, press, over } = props;
-  const said = signs.map((s) => `${s.title}${s.n === null ? "" : ` at ${s.n} Cinders`}`).join(", ");
+  const said = signs.map((s) => `${s.title}${s.n === null ? "" : s.glyph === "beside" ? `: ${s.n}` : ` at ${s.n} Cinders`}`).join(", ");
   const tip = useTip({ title: said, line: rules.join("\n") }, { focusable: false, ...(props.page === null ? {} : { page: props.page }) });
   const w = badgeWide(signs);
   const room = Math.max(press, w);
@@ -737,6 +751,7 @@ export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; r
           <Fragment key={s.glyph}>
             <Glyph name={s.glyph} size={18} />
             {s.n !== null && <span className="num" style={{ fontSize: 15, fontWeight: 700, lineHeight: 1 }}>{s.n}</span>}
+            {s.then !== undefined && <Then text={String(s.then)} />}
           </Fragment>
         ))}
       </span>

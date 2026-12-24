@@ -3,6 +3,7 @@
 
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { standsOf } from "../content/keys.ts";
 import type { BedAt, PageKind } from "../../../packages/shell/src/game.ts";
 import type { BedName } from "../audio/beds.ts";
 import { TRACK } from "../audio/track.ts";
@@ -34,7 +35,7 @@ export function bedAt(o: LtObs): BedAt {
     (nearEnd(o) ? PART.low : 0) |
     // He draws up on the first turn, and by the second he has long been there.
     (screen.view === "encounter" && boss !== undefined && screen.turn === 1 ? PART.comes : 0) |
-    (boss?.enemy.startsWith("devil") === true ? PART.rides : 0);
+    (boss?.enemy.startsWith("devil") === true && standsOf(boss.enemy)?.on !== "rails" ? PART.rides : 0);
   return { act: run.act, boss: boss !== undefined, part };
 }
 

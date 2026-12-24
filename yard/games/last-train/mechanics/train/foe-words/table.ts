@@ -1,9 +1,10 @@
 // Every word a foe says to the train, and everything a foe has of its own, with its row, joined from the files of them; one
 // with no row, or two, fails to compile here. The join is made at the first look-up, as the acts' is (../table.ts).
 
-import type { FoeCar, FoeData } from "../../types.ts";
+import type { FoeCar, FoeData, TrainCtx } from "../../types.ts";
 import { BET_WORDS } from "./bets.ts";
 import { isFoeCar } from "./cars.ts";
+import { BESIDE_TRAITS, BESIDE_WORDS } from "./beside.ts";
 import { BURST_TRAITS, BURST_WORDS } from "./bursts.ts";
 import { COPY_WORDS } from "./copies.ts";
 import { FIRST_TRAITS, FIRST_WORDS } from "./first.ts";
@@ -22,11 +23,12 @@ const families = () => ({
   load: { foe: WRECK_WORDS, trait: WRECK_TRAITS },
   ash: { foe: BURST_WORDS, trait: BURST_TRAITS },
   copy: { foe: COPY_WORDS },
+  beside: { foe: BESIDE_WORDS, trait: BESIDE_TRAITS },
   bets: { foe: BET_WORDS },
 });
 
 let joined: { readonly words: Readonly<Record<FoeWord, FoeWordRow>>; readonly traits: Readonly<Record<FoeTrait, FoeTraitRow>> } | null = null;
-const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BURST_WORDS, ...COPY_WORDS, ...BET_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS, ...BURST_TRAITS } });
+const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BURST_WORDS, ...COPY_WORDS, ...BESIDE_WORDS, ...BET_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS, ...BURST_TRAITS, ...BESIDE_TRAITS } });
 
 export const foeWordRow = (word: FoeWord): FoeWordRow => table().words[word];
 
@@ -42,6 +44,12 @@ export function foeWordOf(ev: string): { readonly word: FoeWord; readonly car: F
 
 /** What a foe has of its own. */
 export const traitsOf = (data: FoeData): FoeTrait[] => (Object.keys(table().traits) as FoeTrait[]).filter((t) => data[t] !== undefined);
+
+/** What a foe has of its own, with the numbers that change in a fight as they are now. */
+export function asNow(ctx: TrainCtx, kind: string, foe: number): FoeData | null {
+  const own = ctx.foe(kind);
+  return own === null ? null : traitsOf(own).reduce((d, t) => table().traits[t].now?.(ctx, d, foe) ?? d, own);
+}
 
 /** The rules of a foe's own, a sentence or two each: its badges' words. */
 export const foeTraitsSay = (data: FoeData, nameOf: (foe: string) => string): string[] => traitsOf(data).map((t) => table().traits[t].says(data, nameOf));

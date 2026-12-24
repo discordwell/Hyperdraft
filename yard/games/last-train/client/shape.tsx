@@ -235,6 +235,8 @@ export type LtView = {
   readonly burst: { readonly foe: number; readonly cracked: boolean } | null;
   /** The bets that stand (`TrainView.bets`), as each is settled or called off: what lies on her rake (rail/pot.ts). */
   readonly bets: readonly Pick<Bet, "foe" | "nth" | "on" | "chips">[];
+  /** How many of her places are beside a foe's own train (foe-words/beside.ts), once that has changed; null before, and in any other fight. */
+  readonly beside: number | null;
 };
 
 // ---- the views' own state ------------------------------------------------------------------------------------------
@@ -574,7 +576,7 @@ export const GLYPHS = [
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
   "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick", "bet", "bet-block",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
-  "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts",
+  "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts", "beside",
   // the turn as it is laid out (ahead.tsx)
   "falls", "then-falls", "later", "aim", "light", "in-the-way",
   // Rattled, on a foe's plate by the status's id
@@ -682,6 +684,8 @@ export type LayoutInput = {
   readonly held?: readonly number[];
   /** How high the riders on the caboose stand over its roof, in engine heights: the Drag's count stands over their heads. */
   readonly roof?: number;
+  /** How many of her places are beside a foe whose own train runs beside hers (types.ts `FoeData.beside`); absent where none does. */
+  readonly beside?: number;
 };
 
 /** A figure's idle picture's width over its height (art.tsx `aspectOf`), the stand-in's where it has none. */

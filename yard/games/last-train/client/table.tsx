@@ -158,8 +158,9 @@ export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial
   // A carriage that burns up leaves its place as it was until the step has played: a train that drew in at each of eight
   // would have the rest, and the cards over them, on the move the whole time.
   const held = (m.shown?.fight?.train.flatcars ?? []).flatMap((f) => (f.alight !== null && cars[String(f.flatcar)] === ART.empty ? [f.flatcar] : []));
+  const runs = foes.flatMap((f) => (foeTable[f.kind]?.mech?.[TRAIN] as FoeData | undefined)?.beside ?? [])[0];
   const roof = Math.max(0, ...trainInFight(o, []).seated.flatMap(({ key, seat: at }) => (at === "back" ? [RIDER_TALL[key]] : [])));
-  return { flatcars: n, cars, foes, ...(roof === 0 ? {} : { roof }), ...(laden.length === 0 ? {} : { laden }), ...(held.length === 0 ? {} : { held }) };
+  return { flatcars: n, cars, foes, ...(roof === 0 ? {} : { roof }), ...(laden.length === 0 ? {} : { laden }), ...(held.length === 0 ? {} : { held }), ...(runs === undefined ? {} : { beside: Math.max(1, Math.min(n, m.view?.beside ?? runs.n)) }) };
 }
 
 /** The train's layout for the page's box, or null off a fight. */
@@ -268,7 +269,7 @@ function roleName(role: FoeRole, otherwise: string): string {
 }
 
 /** What a foe has of its own, as the badge on its plate says it: a sign for each, and their rules. */
-export type BadgeSign = (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS] & { readonly n: number | null };
+export type BadgeSign = (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS] & { readonly n: number | null; /** What that comes to as the lever stands, where it changes. */ readonly then?: number };
 export type Badge = { readonly signs: readonly BadgeSign[]; readonly rules: readonly string[] };
 const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /, "the ") : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
 /**
@@ -276,13 +277,18 @@ const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /
  * player's run on Hard, 2026-12-23): it was read off the foe's row, whose numbers are Regular's, so the Devil was said to
  * come back with 179 health and came with 210.
  */
-export function badgeOf(data: FoeData | null | undefined, up = false): Badge | null {
+export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside"> | null = null): Badge | null {
   if (data == null) return null;
   // What it throws at half its health is said on its bar (`halfOf`).
   const { throws: _onItsBar, ...own } = data;
   const traits = traitsOf(own);
-  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...TRAIT_SIGNS[t], n: traitNumber(t, own) })), rules: up ? [COMING_DOWN] : foeTraitsSay(own, (k) => one(foeTable[k]?.name ?? k)) };
+  const then = own.beside === undefined || turn?.beside == null || turn.beside === own.beside.n ? {} : { then: turn.beside };
+  const says = up ? [COMING_DOWN] : foeTraitsSay(own, (k) => one(foeTable[k]?.name ?? k));
+  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...TRAIT_SIGNS[t], n: traitNumber(t, own), ...(t === "beside" ? then : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
 }
+
+/** A foe's own things where the replay has got to: the places beside it change as the turn plays (shape.tsx `LtView.beside`). */
+export const foeNow = (data: FoeData | null | undefined, view: Pick<LtView, "beside"> | null): FoeData | null => (data == null ? null : data.beside === undefined || view?.beside == null ? data : { ...data, beside: { n: view.beside } });
 
 /** Whether a foe was thrown and is not down on the line yet: nobody stands there, and nothing can hit it. */
 export const isUp = (view: Pick<LtView, "thrown"> | null, uid: number): boolean => view?.thrown?.up === true && view.thrown.foe === uid;
@@ -609,7 +615,7 @@ function meantIn(i: IntentView, enemy: string, town: number | null | undefined, 
     const car = p.part === "mech" ? p.ev.split(":")[1] : p.part === "hit" ? p.flags?.find((f) => f.startsWith("car:"))?.slice("car:".length) : undefined;
     return chips.map(({ glyph, n, times, tip }): Meant => {
       if (word?.ev === "kick") return { glyph: foeSign(word.ev)!.glyph, n: null, times: 1, say: only(tip) };
-      if (word?.ev === "copies") return { glyph, n: typeof word.n === "number" ? word.n : null, times: 1, say: only(tip).replace(NOW, ""), tone: "hurts" };
+      if (word?.ev === "copies" || word?.ev === "serve") return { glyph, n: typeof word.n === "number" ? word.n : null, times: 1, say: only(tip).replace(NOW, ""), tone: "hurts" };
       if (word?.ev === "bill") return { glyph, n: typeof word.n === "number" ? word.n : null, times: 1, at: "each loaded carriage", say: only(tip).replace(NOW, ""), tone: "hurts" };
       const at = car !== undefined && isFoeCar(car) ? FOE_CAR[car] : glyph === "car-hit" ? FOE_CAR.rear : p.part === "status" && p.on === "enemies" ? "every foe" : undefined;
       const tone = glyph === "hit" || glyph === "car-hit" ? "hurts" : p.part === "status" || p.part === "block" ? "quiet" : undefined;

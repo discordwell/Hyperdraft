@@ -44,6 +44,7 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { RIDERS } from "../content/riders.ts";
 import { BERTH, BERTH_CARRIAGES, fitting } from "../content/keys.ts";
+import type { FoeKey } from "../content/keys.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
 import { fullWords } from "../mechanics/train/carriages.ts";
@@ -251,6 +252,9 @@ function whichOf(map: MapFacts, id: string): string {
  */
 const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them put Drag on your train", alongside: "they go for a carriage or for you", aboard: "a carriage with one on it does nothing" };
 
+/** What a boss does that a train is built for on the way to him, said from the act's first stop on. */
+const BOSS_DOES: Readonly<Record<string, string>> = { devil_table: "Only the carriages beside his table can hit him, and each Highball brings up one more." } satisfies Partial<Record<FoeKey, string>>;
+
 /** Who tells her what stands at the Unknown stops: the rider whose rule it is. */
 const TELLS = Object.values(RIDERS).find((r) => r.rules.some((x) => x.do === "while" && x.what === "knowsUnknown"))?.name;
 
@@ -285,7 +289,7 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   const trouble = foesOf(s);
   const stand = trouble === null || !ahead ? foes : foes.map((x) => `${x}: ${FOES_DO[trouble]}`);
   const told = ahead && KNOWN(s) && TELLS !== undefined ? `${TELLS} knows what it is.` : "";
-  const line = [boss !== null ? `The boss at the end of Act ${act}.` : (s.name ?? ""), s.pays === undefined && there === undefined ? cap(says) : "", told, ...stand, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
+  const line = [boss !== null ? `The boss at the end of Act ${act}. ${BOSS_DOES[boss.foe] ?? ""}`.trim() : (s.name ?? ""), s.pays === undefined && there === undefined ? cap(says) : "", told, ...stand, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
   const named = s.name === undefined || last ? word : `${word}, ${s.name}`;
   const where = foes.map((x) => `, ${x.toLowerCase()}`).join("");
   // To whoever cannot see it, the name says what is won there and what was left there too.

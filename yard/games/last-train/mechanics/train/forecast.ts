@@ -29,6 +29,7 @@ import type { Bet } from "./foe-words/bets.ts";
 import { betsOn } from "./foe-words/bets.ts";
 import { standsUpWith } from "./family/road.ts";
 import { cardData, foeDataOf } from "./data.ts";
+import { besideNow } from "./foe-words/beside.ts";
 import { holdsNow } from "./holds.ts";
 import { layPayload, liftPayload } from "./lays.ts";
 import { parsePayload } from "./payload.ts";
@@ -165,6 +166,8 @@ export type TurnAhead = {
   readonly drag: number;
   readonly sitsOut: readonly number[];
   readonly rests: readonly number[];
+  /** How many of your places are beside the foe's train then, and as the foe moves; null where none runs beside yours (foe-words/beside.ts). */
+  readonly beside: number | null;
   /** The fight is won by it. */
   readonly won: boolean;
   /** The working: what each car does, in order, each foe's act, and the cows that climb aboard. */
@@ -268,6 +271,7 @@ type Read = {
   readonly drag: number;
   readonly sitsOut: readonly number[];
   readonly rests: readonly number[];
+  readonly beside: number | null;
   readonly won: boolean;
   readonly cars: readonly CarWork[];
   readonly acts: readonly FoeWork[];
@@ -341,6 +345,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   let drops = 0;
   let pulled = false;
   let burned = 0;
+  let beside = besideNow(ctxOf(es, s));
   let when: When = "laid";
   /** The step of the turn's end the last event fell in. */
   let step: EndStep = "laid";
@@ -494,6 +499,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         return;
       case "turned":
         if (act !== null) act.turns = true;
+        return;
+      case "beside":
+        beside = e.n;
         return;
       case "cast":
         act?.casts.push(card!);
@@ -678,6 +686,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     drag: s.drag,
     sitsOut: es.enc.outcome === null ? heldNow() : heldThen,
     rests,
+    beside,
     won: es.enc.outcome === "victory",
     cars,
     acts,
@@ -861,6 +870,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     drag: r.drag,
     sitsOut: r.sitsOut,
     rests: r.rests,
+    beside: r.beside,
     won: r.won && r.blinded === null && same((x) => x.won),
     cars: r.cars,
     acts: r.acts,
@@ -1022,6 +1032,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     drag: s?.drag ?? 0,
     sitsOut: [],
     rests: [],
+    beside: null,
     won: !falls,
     cars: [],
     acts: [],

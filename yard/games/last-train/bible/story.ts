@@ -398,9 +398,16 @@ const act3: Scene[] = [
   // has (client/said.ts), and one as he falls: her name, for the first time, and what he has wanted all along. (A
   // player's look, 2026-12-21: "He said nothing that I saw... no defeat, no last word.")
   {
-    key: "a3-boss", act: 3, day: 12, slot: "boss", title: "The Devil Himself", fight: true,
+    key: "a3-boss", act: 3, day: 12, slot: "boss", group: "boss-3", title: "The Devil Himself", fight: true,
     opening: say("villain", "End of the line, nine hundred and four.", { when: "as he comes alongside, his hand out for the cab" }),
     lines: [say("villain", "Daisy. Stop the train.", { when: "as he goes off the front of the train, thrown from the carriage he stood on" })],
+    close: shown("the rim ahead"),
+  },
+  // The same man at his dinner, on the track beside hers. He says the same two things.
+  {
+    key: "a3-table", act: 3, day: 12, slot: "boss", group: "boss-3", title: "The Devil on the Midnight Special", fight: true,
+    opening: say("villain", "End of the line, nine hundred and four.", { when: "as his table stops beside her, over an empty plate" }),
+    lines: [say("villain", "Daisy. Stop the train.", { when: "as his own train leaves without him and he falls back past the caboose" })],
     close: shown("the rim ahead"),
   },
   // 8.4: five pictures, no fight. The owner's line is paid back clause by clause, and a phrase of his first message is the Devil's
@@ -457,6 +464,7 @@ export const story: Bible = {
       { act: 2, boss: "boss-2c", scene: "a2-copies", why: ["boss-2c.tie"] },
       // The last boss is the villain himself (LN220).
       { act: 3, boss: "villain", scene: "a3-boss", why: ["villain.bought", "villain.herd"] },
+      { act: 3, boss: "villain", scene: "a3-table", why: [] },
     ],
     must: ["hook.died", "hook.stole", "hook.road", "villain.bought", "world.guard", "world.rim", "turn.mask", "end.guard"],
     // 7.4: one turn, of tone. The courteous cattleman of two acts stops joking, and what rides beside her is the

@@ -90,6 +90,7 @@ const TURN_CLAIMS: Readonly<Partial<Record<FoeKey, readonly (readonly number[] |
   drover: [after(when("drover", word("drag")))],
   trestle_foreman: [when("sawyer", word("cut"))],
   sawyer: [when("sawyer", word("cut"))],
+  devil_table: [when("devil_table", word("serve"))],
 };
 
 /** What else a line says of a foe that its row can hold, on both difficulties. */

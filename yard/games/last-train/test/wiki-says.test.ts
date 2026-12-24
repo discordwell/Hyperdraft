@@ -136,6 +136,7 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
   sawyer: () => expect([on("sawyer", "cut", undefined, 0), on("sawyer", "cut", undefined, 1)]).toEqual([[1, 3, 5, 7], [1, 3, 5, 7]]),
   hangmans_widow: () => expect([on("her_hook", "hook", undefined, 0), on("her_hook", "hook", undefined, 1)]).toEqual([[1, 3, 5, 7], [2, 4, 6, 8]]),
   devil: () => expect([on("devil", "hit"), on("devil", "drag"), on("devil", "pull"), on("devil", "guard")]).toEqual([EIGHT, [1, 3, 5, 7], [2, 4, 6, 8], [2, 4, 6, 8]]),
+  devil_table: () => expect([on("devil_table", "hit"), on("devil_table", "car-hit")]).toEqual([[1, 3, 4, 6, 7], [2, 5, 8]]),
   devil_aboard: () => expect([on("devil_aboard", "kick"), on("devil_aboard", "hit")]).toEqual([EIGHT.slice(1), EIGHT]),
 };
 

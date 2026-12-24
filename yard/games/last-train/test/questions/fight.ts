@@ -161,6 +161,11 @@ const WORKS = { Works: 1 };
 const [CASTS, COPIES] = [blow("copy_works", 1), FOES.copy_works.cycle[1]!.does.flatMap((d) => ("train" in d ? [d.n ?? 0] : []))[0]!];
 /** Slag Shot as a carriage: the damage it deals each time it activates. */
 const SLAG = actOf("slag_shot", "coupled", "hit").n;
+const TABLE = { Devil: 1 };
+/** What the Devil's dinner hits for each place beside him, and the places there are as the fight starts. */
+const [DINNER, PLACES] = [FOES.devil_table.cycle[0]!.does.flatMap((d) => ("train" in d ? [d.n ?? 0] : []))[0]!, FOES.devil_table.data.beside!.n];
+/** Headbutt as a carriage: the damage it deals each time it activates. */
+const BUTTS = actOf("headbutt", "coupled", "hit").n;
 const INSPECTOR = { Inspector: 1 };
 const BULL = { Bull: 1 };
 const GANG = { Gang: 1 };
@@ -1360,6 +1365,41 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "A Headbutt coupled on turn 2 has no copy as turn 3 starts, and has one as turn 4 does.",
     plays: [{ setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(4), c("Head", "headbutt"), ...spare(24, 5)]), script: [end("{Slag}@1"), end("{Head}@2"), now(seen("flatcars.0.copied", SLAG), seen("flatcars.1.copied", null)), end(), now(seen("flatcars.1.copied", BUTT))] }],
+  },
+  "table-reach": {
+    says: "fact",
+    shows: "A Headbutt on carriage 1 hits him and one on carriage 3 does not. A Steam Hammer on carriage 3 keeps the Heat a Coal Shovel made. A Headbutt played reaches him, and so does a carriage 3 that burns up.",
+    plays: [
+      { setup: fightOf("a3_devil_table", TABLE, [c("Head", "headbutt"), ...spare(29)]), script: [end("{Head}@1"), now(seen("beside", PLACES - 1), foeHp("Devil", healthOf("devil_table") - 2 * BUTTS))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Head", "headbutt"), ...spare(29)]), script: [end("{Head}@3"), now(foeHp("Devil", healthOf("devil_table")))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Shovel", "coal_shovel"), c("Hammer", "steam_hammer"), ...spare(28)]), script: [end("{Shovel}@1,{Hammer}@3"), now(seen("heat", 2 * actOf("coal_shovel", "coupled", "heat").n), foeHp("Devil", healthOf("devil_table")))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Head", "headbutt"), ...spare(29)]), script: [play("Head", "Devil"), now(foeHp("Devil", healthOf("devil_table") - actOf("headbutt", "played", "hit").n))] },
+    ],
+  },
+  "table-more": {
+    says: "fact",
+    shows: "A Highball on turn 1 brings up a third place, and the Headbutt on it hits in that pass. Open Her Up does the same at once. Turns only ended leave one place.",
+    plays: [
+      { setup: fightOf("a3_devil_table", TABLE, [c("Head", "headbutt"), ...spare(29)]), script: [end("{Head}@3:hb"), now(seen("beside", PLACES + 1), foeHp("Devil", healthOf("devil_table") - 3 * BUTTS))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Open", "open_her_up"), ...spare(29)]), script: [play("Open"), now(seen("beside", PLACES + 1))] },
+      { setup: fightOf("a3_devil_table", TABLE, spare(30)), script: [end(), end(), now(seen("beside", 1))] },
+    ],
+  },
+  "table-dinner": {
+    says: "fact",
+    shows: "His dinner on an empty train costs his number once for each place: 1 where turn 1 is only ended, 3 where it Highballs.",
+    plays: [
+      { setup: fightOf("a3_devil_table", TABLE, spare(30)), script: [end(), now(hp(HP - DINNER * (PLACES - 1)))] },
+      { setup: fightOf("a3_devil_table", TABLE, spare(30)), script: [end(":hb"), now(hp(HP - DINNER * (PLACES + 1)))] },
+    ],
+  },
+  "table-fork": {
+    says: "fact",
+    shows: "With 3 places beside him as turn 2 starts, ending it loses her the Headbutt on carriage 2, and a Highball the one on carriage 3.",
+    plays: [
+      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)]), script: [end("{Two}@2,{Three}@3:hb"), end(), now(car(2, null), car(3, "headbutt"))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)]), script: [end("{Two}@2,{Three}@3:hb"), end(":hb"), now(car(2, "headbutt"), car(3, null))] },
+    ],
   },
   "vulture-bag": {
     says: "fact",

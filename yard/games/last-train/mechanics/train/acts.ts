@@ -14,11 +14,13 @@ import { hear, tallied } from "./hear.ts";
 import { cowsAboard, holding, holdsNow } from "./holds.ts";
 import type { Chain } from "./run.ts";
 import { newChain } from "./run.ts";
+import { outOfReach, reachesFoes } from "./foe-words/beside.ts";
 import { settleFoes } from "./foes.ts";
 import { playedActs, startsPlay } from "./family/play.ts";
 import { laysCounted, readsLays } from "./lays.ts";
 import { actRow, tallyRow } from "./table.ts";
 import type { From } from "./who.ts";
+import { flatcarOf } from "./who.ts";
 
 /**
  * Where an act is done: a Play side (its card and target, none for what it left to hear later); a Couple side (its card,
@@ -46,10 +48,10 @@ export type ActAt =
 export type Doing = { readonly at: ActAt; readonly chain: Chain; readonly about: About | null; dealt: number; took: number; readonly there?: number; readonly sees?: Sees };
 export type Sees = (act: Act, d: Doing) => void;
 
-/** Does a side's acts in order. Returns the health its own hits took (a fire's, for what hears damage dealt). */
+/** Does a side's acts in order; those of a carriage that is not beside a foe's train, as `outOfReach` leaves them. Returns the health its own hits took (a fire's, for what hears damage dealt). */
 export function doActs(ctx: TrainCtx, acts: readonly Act[], at: ActAt, chain: Chain = newChain("hand"), about: About | null = null, sees?: Sees): number {
   const d: Doing = { at, chain, about, dealt: 0, took: 0, ...(sees === undefined ? {} : { sees }) };
-  doAll(ctx, acts, d);
+  doAll(ctx, at.face === "coupled" && !reachesFoes(ctx, flatcarOf(ctx, at.card) ?? at.flatcar) ? outOfReach(acts) : acts, d);
   return d.dealt;
 }
 

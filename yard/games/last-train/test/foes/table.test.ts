@@ -1,0 +1,221 @@
+// The Devil at his table (content/foes/act3.ts `devil_table`, mechanics/train/foe-words/beside.ts): only the carriages on her
+// front places, as many as are beside him, can touch him; a Highball brings up one more and a turn without one loses one; and
+// his dinner hits for each of those places. Every end of a turn here is held to what the page said before it
+// (helpers/ahead.ts), at the notch it is made at.
+
+import { describe, expect, it } from "vitest";
+import type { Difficulty, GameState } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, bossCase, legalActions, newRun, observe, profileAfterRun, seed } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import { card, fight } from "../../content/keys.ts";
+import type { CardKey } from "../../content/keys.ts";
+import type { TrainView } from "../../mechanics/train/view.ts";
+import { TRAIN, at } from "../../mechanics/types.ts";
+import { fightStart } from "../../players/record.ts";
+import { encOf, endsAsSaid, playsAsSaid } from "../helpers/ahead.ts";
+import { edit, trainIn } from "../helpers/train-fixture.ts";
+
+const HIGHBALL = ":hb";
+const WIDE = ":wo";
+/** His numbers on Hard: his dinner for each place, the blow at his table, the gravy, and the Strength each of his first moves brings. */
+const [DINNER, FORK, GRAVY, GROWS] = [16, 40, 30, 3];
+/** What a Slag Shot and a Headbutt deal as carriages. */
+const [SLAG, BUTT] = [8, 2];
+
+type Set = { readonly hand?: readonly CardKey[]; readonly difficulty?: Difficulty; readonly flatcars?: number; readonly foeHp?: number };
+
+/** His fight as it opens, those carriages on their places from the front (null: an empty one), with a hand and Braces behind it. */
+function table(cars: readonly (CardKey | null)[], { hand = [], difficulty = "hard", flatcars = 6, foeHp }: Set = {}): GameState {
+  const kinds = cars.filter((c) => c !== null);
+  const deck = [...hand, ...kinds, ...Array.from({ length: 24 }, () => "brace" as const)];
+  const s = fightStart(game, { caseId: fight("a3_devil_table"), deck: deck.map((c) => ({ card: card(c), tier: 0 })), hp: 900, maxHp: 900, flatcars, seed: 1, difficulty });
+  return edit(s, (es, t) => {
+    const all = Object.values(es.run.deck).map((c) => c.uid);
+    const [held, on, rest] = [all.slice(0, hand.length), all.slice(hand.length, hand.length + kinds.length), all.slice(hand.length + kinds.length)];
+    Object.assign(es.enc.piles, { hand: held.map((uid) => ({ ...es.enc.piles.hand[0], uid })), exhausted: [...on], discard: [], unseen: [], window: rest });
+    const left = [...on];
+    t.cars = Object.fromEntries(cars.flatMap((c, i) => (c === null ? [] : [[at(i + 1), left.shift()!]])));
+    t.order = [...on];
+    if (foeHp !== undefined) es.enc.enemies[0]!.hp = foeHp;
+  }, game);
+}
+
+const end = (s: GameState, payload = "") => {
+  const { said, state } = endsAsSaid(game, s, payload);
+  return { act: said.acts[0], said, state };
+};
+/** The fight after so many turns only ended, or ended at the notches given. */
+const after = (s: GameState, ...ends: readonly string[]): GameState => ends.reduce((x, p) => end(x, p).state, s);
+const hits = (t: ReturnType<typeof end>): number[] => t.act?.hits.map((h) => h.amount) ?? [];
+const foeHp = (s: GameState): number => encOf(s)!.enemies[0]!.hp;
+const seen = (s: GameState): TrainView => (observe(game, s).screen as unknown as { mech: Record<string, TrainView> }).mech[TRAIN]!;
+/** How many of her places are beside him. */
+const beside = (s: GameState): number | null => seen(s).beside;
+/** What his plate says his hits land for, as the turn stands. */
+const plate = (s: GameState): number[] => {
+  const v = observe(game, s).screen;
+  return v.view !== "encounter" ? [] : (v.enemies[0]!.intent?.parts ?? []).flatMap((p) => (p.part === "hit" ? [p.perHit] : []));
+};
+const plays = (s: GameState, k: CardKey): string => legalActions(game, s).find((l) => l.key.startsWith("play:") && s.run.deck[Number(l.key.split(":")[1]) as never]!.card === k)!.key;
+const inHand = (s: GameState, k: CardKey): number => encOf(s)!.piles.hand.find((h) => s.run.deck[h.uid]!.card === k)!.uid as number;
+/** The same fight with that many places beside him, on the turn its opening pass has run. */
+const abreast = (s: GameState, n: number): GameState => edit(s, (_es, t) => void (t.fight.notes["beside"] = n), game);
+/** What the train takes of him in the pass a Highball makes. */
+const dealt = (s: GameState, payload = HIGHBALL): number => end(s, payload).said.cars.filter((c) => c.when === "highball").reduce((n, c) => n + c.deals.reduce((m, d) => m + d.n, 0), 0);
+
+describe("how many of her places are beside him", () => {
+  it("starts at 2, gains one with each Highball and loses one with a turn without, never under 1 nor past her last place", () => {
+    const s = table(["brace"], { flatcars: 4 });
+    expect(beside(s)).toBe(2);
+    const by = [HIGHBALL, HIGHBALL, HIGHBALL, "", "", "", "", WIDE].reduce<{ s: GameState; n: (number | null)[] }>((a, p) => ((x) => ({ s: x, n: [...a.n, beside(x)] }))(end(a.s, p).state), { s, n: [] });
+    expect(by.n).toEqual([3, 4, 4, 3, 2, 1, 1, 2]);
+  });
+
+  it("is said for each notch of the lever before it is pulled", () => {
+    const s = table(["headbutt", "headbutt", "headbutt"]);
+    expect(["", HIGHBALL, WIDE].map((p) => end(s, p).said.beside)).toEqual([1, 3, 3]);
+  });
+
+  it("counts a Highball made by a card at once, before its pass, and ending the turn then takes nothing", () => {
+    const s = table(["slag_shot", "slag_shot", "slag_shot"], { hand: ["open_her_up"] });
+    const played = playsAsSaid(game, s, plays(s, "open_her_up"));
+    expect([beside(played), foeHp(s) - foeHp(played)]).toEqual([3, 3 * SLAG]);
+    expect([beside(end(played).state), beside(end(played, HIGHBALL).state)]).toEqual([3, 4]);
+    // And his plate says at once what his dinner comes to.
+    expect([plate(s), plate(played), hits(end(played))]).toEqual([[DINNER], [3 * DINNER], [3 * DINNER]]);
+  });
+
+  it("the lever offers a Highball to a train with no carriage: it brings her up", () => {
+    const s = table([]);
+    expect(legalActions(game, s).map((l) => l.key)).toContain(`endTurn:${HIGHBALL}`);
+    expect([hits(end(s)), hits(end(s, HIGHBALL))]).toEqual([[DINNER], [3 * DINNER]]);
+  });
+});
+
+describe("only those can touch him", () => {
+  it("a carriage further back deals him nothing, and one that comes up does, in the same turn's end", () => {
+    const s = table(["slag_shot", "slag_shot", "slag_shot", "slag_shot"]);
+    expect(dealt(s)).toBe(3 * SLAG);
+    expect(dealt(end(s, HIGHBALL).state)).toBe(4 * SLAG);
+    expect(seen(s).flatcars.map((f) => f.far === true)).toEqual([false, false, true, true, false, false]);
+  });
+
+  it("counts places, not carriages: a lone one at the back never reaches him, and at the front always does", () => {
+    expect([dealt(table([null, null, null, "slag_shot"])), dealt(table(["slag_shot"]))]).toEqual([0, SLAG]);
+  });
+
+  it("a card laid behind him couples and can't hit; laid beside him it can", () => {
+    const s = table([], { hand: ["headbutt"] });
+    const fires = (place: number, lever = ""): number => foeHp(s) - foeHp(end(s, `${inHand(s, "headbutt")}@${place}${lever}`).state);
+    // End turn leaves him one place, and the next turn's pass runs there too.
+    expect([fires(1), fires(2), fires(2, HIGHBALL)]).toEqual([2 * BUTT, 0, 3 * BUTT]);
+  });
+
+  it("what a carriage out of reach would have paid for its hit, it keeps: Heat, Cinders, Block, the carriage it destroys, and the pass it sits out", () => {
+    const far = (...cars: readonly (CardKey | null)[]): GameState => abreast(table([null, null, null, ...cars]), 1);
+    const heated = (s: GameState): GameState => edit(s, (_es, t) => void (t.heat = 9), game);
+    for (const k of ["steam_hammer", "firebox_blast", "steam_whistle", "scalding_jet"] as const) expect([k, trainIn(end(heated(far(k)), HIGHBALL).state, game).heat]).toEqual([k, 9]);
+    // Beside him, the same ones pay.
+    expect(trainIn(end(heated(table(["steam_hammer"])), HIGHBALL).state, game).heat).toBeLessThan(9);
+    const crane = end(far("brace", "wrecking_crane"), HIGHBALL).state;
+    expect(Object.keys(trainIn(crane, game).cars)).toEqual(["4", "5"]);
+    expect(trainIn(end(far("buffalo_gun"), HIGHBALL).state, game).resting).toEqual([]);
+    // Its hopper burns none of the Cinders the Highball before it dropped.
+    const hopper = end(far("ash_hopper"), HIGHBALL);
+    expect(end(hopper.state, HIGHBALL).said.pan.n).toBe(2);
+  });
+
+  it("does all else it does there: Block, Heat, cows", () => {
+    const s = abreast(table([null, null, null, "coal_shovel", "brace"]), 1);
+    const t = end(s, HIGHBALL);
+    expect([t.said.cars.filter((c) => c.when === "highball").map((c) => [c.heat, c.block])]).toEqual([[[3, 0], [0, 2]]]);
+  });
+
+  it("a card from the hand reaches him whatever is beside him, and so does a carriage as it burns up", () => {
+    const s = table([null, null, null, "brace"], { hand: ["headbutt"] });
+    expect(foeHp(s) - foeHp(playsAsSaid(game, s, plays(s, "headbutt")))).toBe(6);
+    const lit = end(s, WIDE).state;
+    expect(foeHp(lit) - foeHp(end(lit).state)).toBeGreaterThan(0);
+  });
+});
+
+describe("his three moves", () => {
+  it("his dinner hits for each place beside him, an empty one too, with his Strength once", () => {
+    const s = table(["brace"]);
+    expect([hits(end(s)), hits(end(s, HIGHBALL)), hits(end(s, WIDE))]).toEqual([[DINNER], [3 * DINNER], [3 * DINNER]]);
+    // Turn 4: 3 from each of three moves, and 1 more for the third.
+    const fourth = abreast(after(s, "", "", ""), 3);
+    expect(hits(end(fourth))).toEqual([2 * DINNER + 3 * GROWS + 1]);
+    expect(hits(end(fourth, HIGHBALL))).toEqual([4 * DINNER + 3 * GROWS + 1]);
+  });
+
+  it("then he hits the carriage at his table, the last place beside him, which the lever moves", () => {
+    const s = abreast(after(table(["headbutt", "headbutt", "headbutt", "headbutt"]), ""), 3);
+    const takes = (payload: string) => end(s, payload).act!.hits.map((h) => [h.amount, ...h.cars.map((c) => c.flatcar)]);
+    expect([takes(""), takes(HIGHBALL)]).toEqual([[[FORK + GROWS, 2]], [[FORK + GROWS, 4]]]);
+    // What his plate brackets is what goes if she only ends the turn.
+    expect(seen(s).named).toEqual([2]);
+  });
+
+  it("hits Daisy where nobody stands at his table, and where the one there has just burned up", () => {
+    const s = after(table(["headbutt", null, "headbutt"]), HIGHBALL);
+    const struck = (t: ReturnType<typeof end>) => t.act!.hits.map((h) => [h.cars.length, h.reached]);
+    expect(struck(end(s))).toEqual([[0, FORK + GROWS]]);
+    const lit = after(table(["headbutt", "headbutt"]), WIDE);
+    expect(struck(end(lit))).toEqual([[0, FORK + GROWS]]);
+  });
+
+  it("takes a Cowlossus in place of the one at his table, as every foe does", () => {
+    const s = after(table(["headbutt", "headbutt", "headbutt", "cowlossus"]), HIGHBALL);
+    expect(end(s).act!.hits.flatMap((h) => h.cars.map((c) => c.flatcar))).toEqual([4]);
+  });
+
+  it("spills the gravy on her on turn 3, wherever she is, and begins again", () => {
+    let s = table([]);
+    const all: number[] = [];
+    for (let i = 0; i < 7; i++) {
+      const t = end(s);
+      all.push(hits(t)[0]!);
+      s = t.state;
+    }
+    // Each move brings him 3 Strength, and 1 more for each 6 he has.
+    expect(all).toEqual([DINNER, FORK + 3, GRAVY + 6, DINNER + 10, FORK + 14, GRAVY + 19, DINNER + 25]);
+  });
+
+  it("begins lower on Regular, his dinner's number too", () => {
+    const s = table([], { difficulty: "regular" });
+    expect([foeHp(s), hits(end(s)), hits(end(s, HIGHBALL))]).toEqual([750, [11], [33]]);
+  });
+});
+
+describe("a fight of any length has to do with it", () => {
+  // 2026-12-24: what is a boss's own is seen by turn 2, and a train that ends him in three turns has had to do with it once.
+  it("has fed at the end of turn 1, and her back carriages have missed him in the first pass there is", () => {
+    const s = table(["slag_shot", "slag_shot", "slag_shot", "slag_shot"], { foeHp: 60 });
+    const first = end(s, WIDE);
+    expect([first.act!.hits[0]!.amount, first.said.cars.filter((c) => c.when === "highball" && c.deals.length === 0).map((c) => c.flatcar)]).toEqual([3 * DINNER, [4, 4]]);
+  });
+
+  it("ends with the blow that fells him: he does not move after it, and nothing of him comes back", () => {
+    const s = table(["slag_shot"], { foeHp: SLAG });
+    const t = end(s, HIGHBALL);
+    expect([t.said.won, t.act, encOf(t.state)]).toEqual([true, undefined, null]);
+  });
+});
+
+describe("his place in the deal", () => {
+  it("waits so at the end of Act 3 for some, and comes on his horse for the rest, never the same twice running", () => {
+    const waited: string[] = [];
+    let profile = NEW_PROFILE;
+    for (let i = 0; i < 24; i++) {
+      const s = newRun(game, { seed: seed(i), difficulty: "regular", profile });
+      const run = { ...s.run, act: 3 as const };
+      waited.push(bossCase(game, run));
+      profile = profileAfterRun(profile, { ...s, run });
+    }
+    expect([...new Set(waited)].sort()).toEqual(["a3_devil", "a3_devil_table"]);
+    expect(waited.filter((k, i) => k === waited[i - 1])).toEqual([]);
+  });
+
+  it("is told on the map by its own name", () => expect(game.content.cases[fight("a3_devil_table")]!.name).toBe("The Devil on the Midnight Special"));
+});

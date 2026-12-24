@@ -372,6 +372,18 @@ const COPY_WORKS: Way = {
 };
 
 /**
+ * The Devil at his table: his train has gone on without him (diner.ts), so nothing pulls his carriage any more. It falls
+ * back past every carriage of hers, him standing in it, and grows small on the line behind.
+ */
+const TABLE: Way = {
+  art: "enemy/devil_table",
+  pose: "fall",
+  shape: 1.26,
+  lies: 2700,
+  parts: [{ name: "table", about: [0.5, 0.99], x: [[0, 0], [260, -0.05, "out"], [900, 0.1, "in"]], y: [[900, 0], [2700, -0.34, "in"]], size: [[900, 1], [2700, 0.42, "in"]], turn: [[0, 0], [120, 1.2, "out"], [260, -0.8], [420, 0.4], [560, 0]], left: [260, 1300] }],
+};
+
+/**
  * The Devil's horse, that rears where it stands. Its rider is on it until he is thrown (`THROWN`), and goes from it whole:
  * under him are its saddle, the cloth under that and its belly, in the painting's own colours.
  */
@@ -453,7 +465,7 @@ export function fallOf(art: string): Way | undefined {
 }
 
 /** The ways by what tells them (beats.tsx): whose they are, and by his fall, his coming, or the train's running into it. */
-export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [TOWN_TWO.art]: TOWN_TWO, [FOLDS.art]: FOLDS, [BESSEMER.art]: BESSEMER, [COPY_WORKS.art]: COPY_WORKS, [BESSEMER_TWO.art]: BESSEMER_TWO, [QUEEN.art]: QUEEN, [HORSE.art]: HORSE, [LAST.art]: LAST };
+export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [TOWN_TWO.art]: TOWN_TWO, [FOLDS.art]: FOLDS, [BESSEMER.art]: BESSEMER, [COPY_WORKS.art]: COPY_WORKS, [BESSEMER_TWO.art]: BESSEMER_TWO, [QUEEN.art]: QUEEN, [TABLE.art]: TABLE, [HORSE.art]: HORSE, [LAST.art]: LAST };
 export const COMES: Readonly<Record<string, Way>> = { [THROWN.art]: THROWN };
 export const RUNS: Readonly<Record<string, Way>> = { [RUN_INTO.art]: RUN_INTO };
 const wayOf = (art: string, how: "falls" | "comes" | "run"): Way | undefined => (how === "falls" ? fallOf(art) : how === "comes" ? COMES[art] : RUNS[art]);
@@ -509,6 +521,8 @@ export class Falls {
   private readonly shown: { readonly sprite: Sprite; left: number }[] = [];
   private wanted: readonly Way[] = [];
   private under: Under[] = [];
+  /** Those who are off the page already: the shell has their picture until the fight is over, and it is drawn no more. */
+  private readonly went = new Set<FigureId>();
   private readonly saw = new Map<FigureId, Base>();
   /** Where the man was thrown from. */
   private saddle: Point | null = null;
@@ -566,9 +580,9 @@ export class Falls {
     return this.dusk;
   }
 
-  /** Whether `who` goes by a way of his own and it is drawn here now. */
+  /** Whether `who` goes by a way of his own, drawn here now, or has gone by it. */
   has(who: FigureId): boolean {
-    return this.under.some((u) => u.who === who);
+    return this.went.has(who) || this.under.some((u) => u.who === who);
   }
 
   /** How far her train has pushed `who` before it at `t`, px: what lands on it lands there. Null for one she doesn't run into. */
@@ -661,6 +675,7 @@ export class Falls {
   clear(): void {
     for (const u of this.under) this.drop(u);
     this.under = [];
+    this.went.clear();
     this.saw.clear();
     this.saddle = null;
   }
@@ -722,6 +737,7 @@ export class Falls {
     this.under = this.under.filter((u) => {
       const done = g.moving && (u.way.stands === undefined ? this.onPage(u, g.view.right) < 0 : t - u.from >= u.way.stands);
       if (done) this.drop(u);
+      if (done && u.way.stands === undefined) this.went.add(u.who);
       return !done;
     });
     const thrown = this.under.some((u) => u.way === THROWN);
@@ -773,9 +789,11 @@ export class Falls {
     const first = u.way.parts.find((p) => p.cut === undefined) ?? u.way.parts[0]!;
     const { art: a } = this.cuts.get(Falls.key(u.way, first))!;
     const down = u.way.how === "run" ? 1 - over(now, RAMS_MS, 300) : u.drop > 0 ? over(now, u.way.drops![0], u.way.drops![1] - u.way.drops![0]) : 1;
-    const wide = 0.42 * (a.right - a.left) * u.base.k * (u.way === LAST ? 1 + 0.6 * down : 1);
+    // One that goes off into the distance has it under him, as small as he is.
+    const wide = 0.42 * (a.right - a.left) * u.base.k * (u.way === LAST ? 1 + 0.6 * down : u.way === TABLE ? valueAt(first.size, now, 1) : 1);
+    const away = u.way === TABLE ? valueAt(first.y, now) * this.unit(u) : 0;
     const x = u.base.x + u.ran + (u.far.get(first.name) ?? 0) + valueAt(first.x, now) * this.unit(u);
-    if (down > 0) this.back.ellipse(x, u.base.y + u.drop + dy, wide * down, Math.max(3, 0.12 * wide) * down).fill({ color: INK.plumDeep, alpha: 0.55 });
+    if (down > 0) this.back.ellipse(x, u.base.y + u.drop + dy + away, wide * down, Math.max(3, 0.12 * wide) * down).fill({ color: INK.plumDeep, alpha: 0.55 });
   }
 
   /** The earth heaped before what ploughs it, and the clods that fly from it. */

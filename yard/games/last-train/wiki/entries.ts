@@ -250,6 +250,10 @@ const FOES: OwnEntries["foes"] = {
     rule: "From his second turn on he destroys the carriage he stands on, climbs onto the next one ahead, and hits you. On your front carriage there is no next one, and he hits you once more instead.",
     looks: "devil satan coat whip boss final second",
   },
+  devil_table: {
+    rule: "Only the carriages beside his table can hit him, and each Highball brings up one more. On turns 1, 4 and 7 his dinner hits you for each of your places beside him.",
+    looks: "devil satan dinner table fork napkin dining train kitchen boss final act 3",
+  },
 };
 
 const PLAIN: Readonly<Record<TermId, string>> = {

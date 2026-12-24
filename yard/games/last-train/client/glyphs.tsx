@@ -135,6 +135,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   air: { svg: fill("M2 17C4 9 11 4.5 22 4c-1.4 2.2-3 3.6-5 4.6 1 .1 1.9.3 2.7.7-1.7 1.9-3.6 3-5.7 3.5.8.3 1.5.7 2 1.2C12.5 16.5 7 17.5 2 17Z"), title: "In the air" },
   // Pricks: a barb on its wire.
   pricks: { svg: line("M1.5 12h21M8 5.5l8 13M16 5.5l-8 13", 2.4), title: "Pricks" },
+  // Beside you: two wagons abreast, seen from above, one hers and one his.
+  beside: { svg: `${line("M4.5 4h15v6h-15ZM1 7h3.5M19.5 7H23", 2)}${fill("M3.5 13.5h17V21h-17Z")}${line("M.5 17.2h3M20.5 17.2h3", 2)}`, title: "Beside you" },
   // Bursts: a hoop round a pot, sprung open.
   bursts: { svg: `${line("M8.2 5.2a8 8 0 1 0 7.6 0", 3)}${line("M8.2 5.2L6.5 1.5M15.8 5.2L17.5 1.5", 2.4)}${line("M12 8.5l-2.6 4h5.2l-2.6 4", 2)}`, title: "Bursts" },
   // Mends its models: a hammer.

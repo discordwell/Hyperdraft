@@ -2,7 +2,8 @@
 // last two stopping once the fight is over:
 //
 // 1. The foes are settled. From here until the next turn starts the turn is ending: what the train draws and gains is
-//    kept for the next turn (types.ts `Promised`).
+//    kept for the next turn (types.ts `Promised`). With a foe's train beside hers, the lever moves the one along the other
+//    first of all (foe-words/beside.ts).
 // 2. The laid cards couple, front to back: those laid in the turn, and those the payload lays, which are paid for now.
 //    Then each fires once, front to back, in a pass of their own that Drag does not hold, with those laid over a loaded
 //    carriage in the turn, and is heard (`coupled`). The foes are settled.
@@ -28,6 +29,7 @@ import { at } from "../types.ts";
 import { foesThere } from "./aim.ts";
 import { settleIn, stand } from "./couple.ts";
 import { burnCinder } from "./family/load.ts";
+import { besideAtEnd } from "./foe-words/beside.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { holding, reaches, stays } from "./holds.ts";
@@ -42,6 +44,7 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
   const { s, port } = ctx;
   settleFoes(ctx);
   s.turn.ending = "laid";
+  if (!port.over()) besideAtEnd(ctx, w.lever);
   if (!port.over()) coupleLaid(ctx, w.lays);
   // The last lay of the turn is paid for: what comes back to the hand from here on is there for the next.
   delete s.turn.returned;

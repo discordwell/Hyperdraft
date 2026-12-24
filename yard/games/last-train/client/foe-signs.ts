@@ -61,6 +61,7 @@ const SIGNS: Readonly<Record<FoeWord, FoeSign>> = {
   ash: { glyph: "ash", number: true },
   cast: { glyph: "cast", number: true },
   copies: { glyph: "hit", number: true },
+  serve: { glyph: "hit", number: true },
   tip: { glyph: "tip", number: false },
   cut: { glyph: "cut", number: false },
   kick: { glyph: "kick", number: false },
@@ -81,7 +82,7 @@ export const signNumber = (ev: string, n: number): number | null => (n > 0 && (f
 export const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard" };
 
 /** What follows the number of a word that hits once for that much of each thing it counts. */
-const FOR_EACH: Readonly<Record<string, string>> = { bill: " a carriage", pack: " each", copies: " and the copies" };
+const FOR_EACH: Readonly<Record<string, string>> = { bill: " a carriage", pack: " each", copies: " and the copies", serve: " a place" };
 
 /** The chips the wiki draws for a foe's word to the train: the fight's sign and its number. */
 export const mechChips: MechChips = (op) => {
@@ -102,7 +103,7 @@ export const moveSigns = (content: Content, foe: EnemyDef, hard = false): readon
   }));
 
 /** The badge of each thing a foe has of its own, on its plate for as long as it stands: its sign and its name. Its rule is the row's (foe-words/rows.ts `FoeTraitRow`). */
-export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "house" | "hook" | "bursts"; readonly title: string }>> = {
+export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "house" | "hook" | "bursts" | "beside"; readonly title: string }>> = {
   inWay: { glyph: "in-the-way", title: "In the way" },
   smoke: { glyph: "unread", title: "In the smoke" },
   air: { glyph: "air", title: "In the air" },
@@ -117,7 +118,8 @@ export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-wa
   throws: { glyph: "house", title: "Throws a house" },
   keeps: { glyph: "hook", title: "Keeps carriages" },
   bursts: { glyph: "bursts", title: "Bursts" },
+  beside: { glyph: "beside", title: "Beside you" },
 };
 
 /** The number beside the sign of a thing a foe has of its own, as it is now; null for one with none. */
-export const traitNumber = (t: FoeTrait, data: FoeData): number | null => (t === "bursts" ? data.bursts!.at : null);
+export const traitNumber = (t: FoeTrait, data: FoeData): number | null => (t === "bursts" ? data.bursts!.at : t === "beside" ? data.beside!.n : null);
