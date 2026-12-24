@@ -57,7 +57,7 @@ export const GLASSHOUSE = {
   },
   /** What was only cracked is whole again: the line runs back to where it came from, and there is one note, as of a glass that is set down. */
   "pane.heals": {
-    bus: "effects", takes: 3, ms: 900, level: -10,
+    bus: "effects", takes: 3, ms: 900, level: -7,
     draw: (b, take, out) => {
       const g = near(b, 0.3, out), f = [1, 1.09, 0.93][take]!, at = 0.42 + take * 0.03;
       stretch(b, 0, at, [[0, 640 * f], [at, 1150 * f]], [[0, 14], [at, 190]], 0.4, g);

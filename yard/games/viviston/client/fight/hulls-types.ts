@@ -48,7 +48,7 @@ export type Hull = {
   /** Pointed at, 0 to 1. */
   readonly lit: number;
   /** The Tether only: the ship it holds (its id; null: it runs off the picture), where it is made fast to her, how many lengths are still out and how many there were. */
-  readonly rope?: { readonly from: string | null; readonly to: Spot; readonly left: number; readonly of: number };
+  readonly rope?: { readonly from: string | null; readonly to: Spot; readonly left: number; readonly of: number; /** Of the Capstan's chain: how long a length is on the page, whether her hands hold it, and whether another goes in as this turn ends. */ readonly one?: number; readonly held?: boolean; readonly goes?: boolean };
   /** How far on it is with what it does, 0 to 1, where that is seen on it. Which is which: shows.ts. */
   readonly how?: number;
   /** The places on its picture that show a state (`marks` in `art/index.json`), each from 0 dark or empty to 1. */
@@ -65,8 +65,8 @@ export type Hull = {
   readonly load?: { readonly wreck: string | null; draw(g: CanvasRenderingContext2D): void } | null;
   /** Only its outline: where it will stand as it strikes. */
   readonly ghost?: boolean;
-  /** It comes later (asked for so, 2026-12-23). `dark`: 1 it is an outline without a light but the point of its engine, 0 it is here; `as`: what its outline is called. */
-  readonly late?: { readonly dark: number; readonly as: string };
+  /** It comes later (asked for so, 2026-12-23). `dark`: 1 it is an outline without a light but the point of its engine, 0 it is here; `as`: what its outline is called. `plate`: it lies plate to plate with the others that have that, 1 without a gap to 0. */
+  readonly late?: { readonly dark: number; readonly as: string; readonly plate?: number };
   /** How plainly it is seen, 0 to 1: a thing that drifts off fades, and so does what is not being talked about. */
   readonly alpha: number;
 };
@@ -84,6 +84,8 @@ export type Hulls = {
   shields?(): readonly Shield[];
   /** Its bow, or where else its weapon is made fast, in the last picture; null: it has not been drawn. */
   gun(id: string): Spot | null;
+  /** Where its fruit hangs from, in the last picture, by its places; empty: it bears none, or has not been drawn. */
+  bears?(id: string): readonly Spot[];
   /** How far its plates go from a place on it, that way on the page, as it hangs when it does not lean; `from`: from the middle of the ship. Null: it has not been drawn, or is not known so well. */
   plates?(id: string, from: Spot, way: number): number | null;
   /** Where it lies in the last picture, from bow to stern, if no sign of its own is to lie on it. */
