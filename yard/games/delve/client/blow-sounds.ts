@@ -42,10 +42,10 @@ const BODY: Readonly<Record<string, Body>> = {
   delve_shell: "shell", delve_crawler: "shell", delve_climber: "shell",
   delve_noonman: "man", delve_delver: "man", delve_delver2: "man", delve_watch: "man", delve_hod: "man", delve_foreman: "man", delve_household: "man", delve_tender: "man", delve_tender2: "man",
   delve_toll: "man", delve_hornblower: "man", delve_bearer: "man", delve_hallminer: "man",
-  delve_tor: "boss", delve_maren: "boss", delve_stowe: "boss", delve_kinghouse: "boss", delve_kinggold: "boss", delve_badger: "boss",
+  delve_tor: "boss", delve_maren: "boss", delve_stowe: "boss", delve_kinghouse: "boss", delve_kinggold: "boss", delve_adder: "boss", delve_badger: "boss", delve_toad: "boss",
 };
 /** What each boss is struck on, who is no man. */
-const UNDER: Readonly<Record<string, Exclude<Body, "boss">>> = { delve_tor: "stone", delve_badger: "hide" };
+const UNDER: Readonly<Record<string, Exclude<Body, "boss">>> = { delve_tor: "stone", delve_adder: "hide", delve_badger: "hide", delve_toad: "hide" };
 export const bodyOf = (foe: string | undefined): Body | null => (foe === undefined ? null : (BODY[foe] ?? null));
 const madeOf = (foe: string | undefined): Exclude<Body, "boss"> | null => {
   const b = bodyOf(foe);
@@ -53,7 +53,9 @@ const madeOf = (foe: string | undefined): Exclude<Body, "boss"> | null => {
 };
 
 /** How long each wind-up runs until it is at its loudest, ms as drawn (audio/patches.ts): the blow lands there. */
-const PEAK = { "swing.pick": 165, "swing.light": 185, "wind.boss": 390 } as const;
+const PEAK = { "swing.pick": 165, "swing.light": 185, "wind.boss": 390, "wind.breath": 320 } as const;
+/** The Gas Toad's breath is lower than the cold of the Thaw's. */
+const BREATH_RATE = 0.8;
 
 /** From the front part of a blow to the part from behind her, ms: how long the shell gives the arm's `attack`. */
 const HOLE_LANDS = 470;
@@ -90,6 +92,8 @@ export type Heard = {
   readonly run: { readonly step: number; readonly last: boolean } | null;
   /** The wall's part of a blow was heard as the blow landed. */
   readonly walled: boolean;
+  /** Its blow is the Gas Toad's breath. */
+  readonly breathes?: boolean;
   /** With motion off nobody winds up. */
   readonly off: boolean;
 };
@@ -111,13 +115,18 @@ function contact(b: Extract<Beat, { readonly beat: "hit" }>, h: Heard): readonly
 
 /** Somebody winds up to strike. A blow struck from where one stands comes sooner than one he goes to her for. */
 function windUp(b: Extract<Beat, { readonly beat: "attack" }>, h: Heard, stays: number | null): readonly Ask[] {
+  const foe = h.foe(b.who);
+  // The Adder hisses, as it rears up and before it bites.
+  if (foe === "delve_adder") return [ask("wind.breath", { after: Math.max(0, (stays ?? 460) - 330), rate: 1.8 })];
   if (b.hits <= 0) return [];
   // What is in the hole behind her reaches out once the foe before her has struck, and is heard as its arm comes out (it was heard under that foe's blow).
   if (b.who === IN_HOLE) return [ask("wind.arm", { after: HOLE_LANDS - ARM_OUT })];
-  const foe = h.foe(b.who), body = bodyOf(foe), goes = b.swing === "sweep" || b.swing === "throw" || b.swing === "shot" ? 0 : 1;
+  const body = bodyOf(foe), goes = b.swing === "sweep" || b.swing === "throw" || b.swing === "shot" ? 0 : 1;
   // A snap back at the blow that woke it comes in a tenth of a second.
   const snaps = h.event?.e === "mech" && h.event.ev === "snapped";
   if (snaps) return [ask(body === "stone" || body === "boss" ? "wind.stone" : body === "shell" ? "wind.shell" : b.swing === "bite" ? "wind.snarl" : "wind.arm", { rate: 1.7 })];
+  // The Gas Toad draws its breath, and it is out as it reaches her (2026-12-24).
+  if (h.breathes === true) return [ask("wind.breath", { after: Math.max(0, Math.round((stays ?? 460) - PEAK["wind.breath"] / BREATH_RATE)), rate: BREATH_RATE, gain: 2 })];
   if (body === "boss") return [ask("wind.boss", { after: Math.max(0, (stays ?? 460) - PEAK["wind.boss"]) })];
   const heavy = b.weight === "heavy" ? { rate: 0.82 } : {};
   if (b.swing === "bite") return [ask(body === "shell" ? "wind.shell" : body === "stone" ? "wind.stone" : "wind.snarl", { after: goes * 60, ...heavy })];
@@ -220,6 +229,14 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [WREN_FALLS]: () => [ask("blow.deep", { rate: 0.8 }), ask("foe.fall", { after: Math.round(LIES.ms * LIES.down), gain: -2 })],
 };
 
+/** How long the Gas Toad's gas has caught before the blast of it strikes, ms (beats.tsx `HOLD.moves`). */
+const CAUGHT = 340;
+/** All of its gas goes off: it catches, and then the blast, the loudest thing of its fight (2026-12-24, as asked), at one block as at five. */
+const GOES_OFF: readonly Ask[] = [
+  ask("night.burn", { rate: 1.4, gain: -4 }), ask("night.burn", { after: CAUGHT, rate: 0.6, gain: 1 }),
+  ask("course.toppled", { after: CAUGHT, rate: 0.75 }), ask("blow.deep", { after: CAUGHT, rate: 0.7, gain: 1, dip: 10 }),
+];
+
 /** What a foe's own rule moves, takes or lays down on her course, by the sign's kind, where its act has no move of its own to be heard by. */
 const SIGNS: Readonly<Partial<Record<FoeSign["kind"], readonly Ask[]>>> = {
   stone: [ask("course.built")],
@@ -235,9 +252,17 @@ const SIGNS: Readonly<Partial<Record<FoeSign["kind"], readonly Ask[]>>> = {
   gnaws: [ask("course.toppled")],
   bursts: [ask("course.broke", { rate: 0.85 })],
   erupts: [ask("course.broke", { rate: 0.85 })],
+  // The Gas Toad's gas (2026-12-24): a puff of it over one more block, and a light that burns it off its own.
+  spreads: [ask("wind.breath", { rate: 1.3, gain: -4 })],
+  burns: [ask("night.burn", { rate: 1.3, gain: -5 })],
+  sparks: GOES_OFF,
+  blows: GOES_OFF,
   // A Hound of stone runs on along the course: four feet on it.
   nears: [0, 70, 160, 230].map((after) => ask("body.stone", { after, gain: -11, rate: 1.4 })),
 };
+
+/** A piece of the Adder slides off its block and lands before the row. */
+const PIECE_FALLS: readonly Ask[] = [ask("move.drag", { rate: 1.6, gain: -8 }), ask("foe.fall", { after: 260, rate: 1.25, gain: -5 })];
 
 /** One goes down: it is heard as it meets the floor, a stone one by breaking on it. The blow that fells it may have thrown it down before its fall is told, and then it was heard there (beats.tsx `goesDown`). */
 function fallsAs(b: Extract<Beat, { readonly beat: "defeat" | "own" }>, h: Heard): readonly Ask[] {
@@ -283,6 +308,7 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
     if (b.beat === "own") out.push(...(MOVES[b.move]?.(b.ms) ?? []));
   }
   const sign = h.event?.e === "mech" ? signIn(h.event) : null;
+  if (sign?.kind === "piece" && sign.n === 0) out.push(...PIECE_FALLS);
   if (sign !== null) out.push(...(SIGNS[sign.kind] ?? []).filter((a) => !out.some((o) => o.sound === a.sound)));
   // A stamp is heard as it slams on.
   const stamped = beats.some((b) => b.beat === "status") && !h.off ? STAMP.land : 0;

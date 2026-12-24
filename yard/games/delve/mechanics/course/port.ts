@@ -226,9 +226,13 @@ export const OF_THE_COURSE = 0;
 export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit): void {
   const amount = getsIn(es, c, foe, hit);
   const port = coursePort(es);
-  const most = amount <= 0 ? 0 : port.foesAsk!.most(foe, hit);
-  const dealt = most <= 0 ? null : port.hit(hit.card, foe, amount, most);
-  if (dealt !== null) port.foesAsk!.landed(foe, hit, dealt);
+  if (amount <= 0) return;
+  for (const piece of port.foesAsk!.pieces(foe, hit.block, hit.block < 0 ? hit.block : hit.block + hit.width - 1, false) ?? [undefined]) {
+    const one = piece === undefined ? hit : { ...hit, piece };
+    const most = port.foesAsk!.most(foe, one);
+    const dealt = most <= 0 ? null : port.hit(hit.card, foe, amount, most);
+    if (dealt !== null) port.foesAsk!.landed(foe, one, dealt);
+  }
 }
 
 /** Get Behind the Wall (2026-12-22): as Wren's next turn starts, the Guard the foes left her hits the front foe (ops/row.ts `behindHits`). The foes' turn shown before Work ends with the same hits (forecast.ts `foesTurn`). */

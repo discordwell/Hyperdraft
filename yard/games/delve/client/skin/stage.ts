@@ -12,7 +12,7 @@ import { numbers } from "../numbers.tsx";
 import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
 import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, lastOf, planOf, rowOf, lowOf, spotsOf, toldOf, treadOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure, type Place } from "../shape.tsx";
-import { INK as I, LIGHT, type Lighting } from "../skin.tsx";
+import { INK as I, LIGHT, UNLIT, type Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
 import { EAR, aliveIn, seedOf, twitch } from "./alive.ts";
 import { STEP } from "./lives.ts";
@@ -770,7 +770,7 @@ export class FightStage {
       const pose = this.risingPose(rig.who, now) ?? (rig.kind === "down" ? "defeat" : s.pose);
       const x = s.x + director.punchAt(now), y = s.y + director.punchDownAt(now) + Math.round((passing.steps.get(rig.who) ?? 0)*NEARER*rig.height/unit)*unit;
       // One that lies fallen is out of the light the others stand in.
-      const shade = Math.round(Math.min(0,s.value-1)*9 - s.rim*4) - (rig.kind === "down" && rig !== hero ? 2 : 0) - Math.round(((passing.passed.get(rig.who) ?? 0)+s.behind)*2);
+      const shade = Math.round(Math.min(0,s.value-1)*9 - s.rim*UNLIT) - (rig.kind === "down" && rig !== hero ? 2 : 0) - Math.round(((passing.passed.get(rig.who) ?? 0)+s.behind)*2);
       // With the hall's lamps out, and in the doors of its wall, a foe's eyes are what is seen first. She wears a lamp of her own.
       const dim = rig === hero ? 0 : Math.max(dims, Math.round(s.far*8));
       const open = reduced ? null : this.crackedNow(rig.who, now), edge = rig !== hero && rig.kind === "fighter" && pointed() === rig.who ? LIGHT[place] : null;

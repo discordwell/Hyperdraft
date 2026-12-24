@@ -55,6 +55,7 @@ import { usePace } from "./lively.ts";
 import { moving, shieldRoom } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
 import { MORE_CSS } from "./found.tsx";
+import { Blast, blastListed, gasOn } from "./gas.tsx";
 import { HandFeet, HandRow, feetOf, handBlocks } from "./hand.tsx";
 import { COMES, HEAVES_UP, handSinksAfter } from "./foe-looks.ts";
 import { STEP, heardAt, isLow } from "./skin/hurt.ts";
@@ -72,7 +73,7 @@ import { OverCourse } from "./house-over.tsx";
 import { Frame, Under } from "./frame/frame.tsx";
 import { PhonePiles, Piles } from "./frame/piles.tsx";
 import { DIGIT_EM } from "./type.ts";
-import { READ, aheadWords, withSnaps, darkHead, dozesHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksHere, metByWalls, noiseOf, pageObs, reachHeld, rosterOf, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, cutOf, asleepHead, sleepsOn } from "./table.tsx";
+import { READ, standsDark, aheadWords, withSnaps, darkHead, dozesHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksHere, metByWalls, noiseOf, pageObs, reachHeld, rosterOf, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, cutOf, asleepHead, sleepsOn } from "./table.tsx";
 import { movesRow, withMoves, withRule } from "./foe-moves.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -81,6 +82,7 @@ import { ON_GROUND, freePlaces, lineOn, openingOn } from "./phone/ground.ts";
 import { GAP, HEAD_U_LEAST, columnOf, headRows, headWidth, isPhone, phoneRefusal, phoneHandSlots } from "./phone/fight.tsx";
 import { SIDE } from "./phone/rect.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
+import { NeckOf, adderAreas, bareBlocks, liesOn, piecesOn } from "./adder.tsx";
 import { Coiled } from "./coils.tsx";
 import { ruleSign, ruleSoon } from "./rule-signs.ts";
 import { SignTag, namesOn, signGlyph, signsListed, signsOf, signsOn, tagOf, tagScale, tagWidth } from "./signs.tsx";
@@ -1559,6 +1561,9 @@ export function Fight(props: Props) {
   const rimHeld = waitingOf(m).length > 0;
   const rowsOver = (es: typeof foes, ps: typeof plates) => headRows(es.map((e, i) => ({ x: placed(foeFigure(e.uid as unknown as number)).intent.x, marks: headMarks(ps[i]!.over, names) })), rimHeld ? l.rim.x : box.size.w - SIDE, phone === null ? "desk" : "phone");
   const headRow = rowsOver(foes, plates);
+  // The Gas Toad's gas, and what the blast would do now (gas.tsx).
+  const gas = gasOn(m), toadHere = gas === null ? undefined : foes.find((e) => (e.uid as unknown as number) === gas.foe);
+  const toad = toadHere === undefined ? null : placed(foeFigure(gas!.foe)), toadName = toadHere === undefined ? "" : foeNameIn(m, toadHere);
   // Where Wren and the foes stand, and how far the marks over the foes' heads reach (phone/ground.ts).
   const bodyOf = (e: (typeof foes)[number]): Rect => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy)));
   const bodies = [figureBox(hero, figureAspect("hero")), ...foes.map(bodyOf)];
@@ -1588,7 +1593,7 @@ export function Fight(props: Props) {
   const wren = heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null);
   const heroNext = after !== null && (after.hero.next !== hp || after.hero.block !== v.block || after.hero.kept > 0 || dark > 0) ? after : null;
   const wrenU = phone !== null ? PHONE.u : 1;
-  const heroRows = chipsListed(null, wren.statuses, [], heroNext === null ? null : nextListed(heroNext.hero, dark, heroNext.won));
+  const heroRows = [...(gas === null || gas.n === 0 ? [] : [blastListed(gas, "her", toadName)]), ...chipsListed(null, wren.statuses, [], heroNext === null ? null : nextListed(heroNext.hero, dark, heroNext.won))];
   return (
     <SheetRoom.Provider value={phone?.phone.sheet ?? null}>
     <div data-region="fight" {...stoneOn(m)} data-was-bare={bare.current ? "" : undefined} data-won={won === null ? undefined : ""} style={won === null ? { ...FIGHT, ...inks } : { ...FIGHT, ...inks, ["--won-after" as never]: `${Math.round(won)}ms`, ["--won-ms" as never]: `${Math.round(HAND_SINKS * pace)}ms` }} {...(phone !== null && (picked !== undefined || read !== undefined) ? putsBack(back) : {})}>
@@ -1597,6 +1602,10 @@ export function Fight(props: Props) {
       <UnderSheet phone={phone !== null} open={read !== undefined}>
       <CutFace place={ground} hour={hour} l={l} />
       {frame}
+      {(course?.foes ?? []).filter(liesOn).map((own) => {
+        const e = foes.find((x) => (x.uid as unknown as number) === own.uid);
+        return <NeckOf key={own.uid} uid={own.uid} now={e === undefined ? null : { n: own.pieces.length, l, f: placed(foeFigure(own.uid)), art: look.figureArt(e.enemy), dark: standsDark(m, own.uid) }} />;
+      })}
       {phone !== null ? (
         <PhoneColumn figure={HERO} r={columnOf(phone, HERO, figureBox(hero, figureAspect("hero")))} words={heroSaid(hp, o.inner.run.maxHp)} rows={heroRows} />
       ) : (
@@ -1645,6 +1654,7 @@ export function Fight(props: Props) {
             ) : (
               <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={listedWords(said, rows)} rows={rows} page={foePage(e.enemy)} answers={m.aim == null ? foeTouched(e.enemy, fig) : undefined} />
             )}
+            {liesOn(own) && adderAreas(l, piecesOn(m, own), f, course === null || (dragged ?? m.aim) !== null ? new Set() : bareBlocks(course, row.laid, o.turn?.widths ?? {})).map((r, k) => (phone !== null ? <PhoneColumn key={k} figure={fig} r={r} words={said} rows={rows} page={foePage(e.enemy)} /> : <FigureTip key={k} figure={fig} r={r} words={listedWords(said, rows)} page={foePage(e.enemy)} answers={m.aim == null ? foeTouched(e.enemy, fig) : undefined} />))}
             {gold !== null && <Breastplate figure={fig} n={gold} at={f} least={phone === null ? READ : 19} />}
             <FoeHead figure={fig} intent={head} p={f.intent} place={place} row={headRow[i]} turns={own?.asleep === undefined || !sleepsOn(head) ? undefined : { n: own.asleep.turns, words: { title: "Asleep", line: own.has ?? "" } }} {...(phone === null ? {} : { says: { words: said, rows, page: foePage(e.enemy) } })} />
             {cut.part === undefined || own?.ask !== "serpent" ? drawn : <Coiled hp={plate.hp} max={plate.maxHp} coil={cut.part}>{drawn}</Coiled>}
@@ -1655,6 +1665,7 @@ export function Fight(props: Props) {
           </FoeParts>
         );
       })}
+      {gas !== null && toad !== null && <Blast gas={gas} toad={toadName} plates={{ her: hero.plate, toad: toad.plate }} wren={bodies[0]!} phone={phone !== null} />}
       <HeldCards at={foes.flatMap((e) => (HOLDS_CARDS.has(course?.foes.find((x) => x.uid === (e.uid as unknown as number))?.ask ?? "") ? [{ uid: e.uid as unknown as number, r: figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))) }] : []))} done={foesDid(m)} hand={new Set(v.hand.map((c) => c.uid as unknown as number))} />
       <Rim l={l} m={m} noise={noise} after={after} />
       {m.opening !== null && (king === undefined || kingComes) && <OpeningCard key={m.opening.n} opening={m.opening} l={l} line={shares} sky={sky} free={free === null ? [] : king === undefined ? [free.between, free.past] : [free.past, free.between]} names={(o.foes ?? []).flatMap((x) => (HEAVES_UP.has(x.enemy) ? [foeFigure(x.uid)] : []))[0]} his={king === undefined ? undefined : lineRoom(l, bodies)} onGone={((n) => () => setOpeningGone(n))(m.opening.n)} />}

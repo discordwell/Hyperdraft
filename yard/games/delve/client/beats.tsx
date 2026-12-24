@@ -28,6 +28,7 @@ import type { DelveSound } from "../audio/cues.ts";
 import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
+import { BREATHES } from "../mechanics/course/foes/toad.ts";
 import { signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -53,7 +54,7 @@ import { COSTS, choseAt, dugBeats, dugBy } from "./place-times.ts";
 import { raiseBeats } from "./raise.tsx";
 import { handedBeats } from "./stall-times.ts";
 import { oreBeats } from "./ore-flies.tsx";
-import { GILDED, HOUSED, VILLAIN, courseOf, isKing, reachHeld } from "./table.tsx";
+import { ADDER, GILDED, HOUSED, VILLAIN, courseOf, isKing, reachHeld } from "./table.tsx";
 import { gainBeats, leftBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
 import { goldLands } from "./won.tsx";
@@ -226,6 +227,8 @@ const weightOfDef = (d: EnemyDef | undefined): Weight => (d === undefined ? "med
  * move's `how`, and an act's own move is not in the log, so the foe's whole set of moves decides.
  */
 function swingOfDef(d: EnemyDef | undefined): Swing {
+  // It strikes from where it lies: its neck goes on to her row.
+  if (d?.id === ADDER) return "sweep";
   const hows = (d?.pattern.actions ?? []).flatMap((a) => (a.how === undefined ? [] : [a.how]));
   return hows.length > 0 && hows.every((h) => h === "bite") ? "bite" : "blow";
 }
@@ -335,6 +338,8 @@ function goesFirst(act: Block<DelveEvent>, at: At): readonly Beat[] | null {
   const signs = signsOf(act);
   for (const { kind, foe, on } of signs) {
     const who = foeFigure(foe);
+    // Its gas goes off before it moves, and its own blow sets out once that has struck her (`goesOn`).
+    if (kind === "blows") return [];
     // He comes up his steps before he heaves, each a blow of its own (`signBeats`).
     if (kind === "treads") return [];
     // So does each foot of his house.
@@ -404,9 +409,12 @@ function treadBeats(sign: FoeSign, act: Block<DelveEvent>, hits: number, at: At)
 }
 /** Whether a sign is the last of those a foe's act opens with. */
 const lastOpener = (act: Block<DelveEvent>, sign: FoeSign, at: At): boolean => openersOf(act, at).at(-1) === sign;
-/** The blow that comes over the course after the one up through it, where nothing else is told between the two. */
+/** The blow that comes over the course after the one up through it, where nothing else is told between the two; and the Gas Toad's own, once its gas has gone off by itself. */
 function goesOn(cue: EventCue, at: At): readonly Beat[] {
   const prev = before(cue)[0], sign = prev === undefined || prev.e !== "mech" ? null : signIn(prev), act = cue.within.at(-1);
+  // No attack of anybody's: the blast, which strikes the toad and then her.
+  const e = cue.event, gas = act?.block !== "enemyAct" || e.e !== "hit" || e.attack || e.target.unit !== "player" ? undefined : signsOf(act).find((s) => s.kind === "blows");
+  if (gas !== undefined) return strikesIn(act!, gas.foe, at);
   return sign !== null && cameUp(prev) !== null && act !== undefined && opens(act, at) && lastOpener(act, sign, at) ? strikesIn(act, sign.foe, at) : [];
 }
 
@@ -517,9 +525,11 @@ function asShown(uid: number, at: At) {
   return s?.view === "encounter" ? s.enemies.find((e) => (e.uid as unknown as number) === uid) : undefined;
 }
 /** The move of a boss the page kept from the turn before, or showed as Work was pressed; undefined where it knew none, or he has lost it. */
-function moveKept(d: EnemyDef, uid: number, at: At): string | undefined {
+const moveKept = (d: EnemyDef, uid: number, at: At): string | undefined => BOSS_MOVES[d.id]?.[ruledMove(d, uid, at) ?? ""];
+/** The same by its name in the rules. */
+function ruledMove(d: EnemyDef, uid: number, at: At): string | undefined {
   const shown = asShown(uid, at)?.intent, id = at.view.moves?.[uid] ?? (shown?.hesitate === true ? undefined : shown?.action);
-  return BOSS_MOVES[d.id]?.[d.pattern.actions.find((a) => a.id === id)?.name ?? ""];
+  return d.pattern.actions.find((a) => a.id === id)?.name;
 }
 /** The moves of The King's which may leave nothing in the log: his call, which on turn one brings nobody and raises nothing (content/act3/foes.ts `opener`); his house coming nearer, and getting up with nobody to patch it. */
 const LEAVES_NOTHING: Readonly<Record<string, readonly string[]>> = { [VILLAIN]: [KING_CALLS], [HOUSED]: [HOUSE_NEARS, HOUSE_RISES] };
@@ -749,7 +759,7 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
 }
 
 /** What a foe's own rule moves, takes or lays down on her course, which the page shows as it happens (foe-things.tsx). */
-const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns", "lowers", "digs", "loosens", "frost", "gnaws", "bursts"]);
+const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns", "lowers", "digs", "loosens", "frost", "gnaws", "bursts", "spreads", "burns", "sparks", "blows"]);
 
 /** What a foe's own rule does as a blow of its own: in the Work the Hound's bite, the Den Mother's snap, the Watch's spear and the pick in the row, and what one does as it falls. */
 const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || s.kind === "topples";
@@ -1101,6 +1111,7 @@ function soundsOf(beats: readonly Beat[], cue: Cue<DelveEvent>, at: At): readonl
     after: cue.t === "event" && beats.length === 0 ? workBefore(cue, at) : 0,
     walled: last?.e === "hit",
     cracks: cue.t === "block",
+    breathes: beats.some((b) => b.beat === "attack" && met.some((f) => foeFigure(f.uid) === b.who && ruledMove(defById(f.enemy)!, f.uid, at) === BREATHES)),
     run: cue.t === "event" ? runAt(cue) : null,
     off: "level" in at && at.level === "off",
   });

@@ -236,11 +236,11 @@ export function forecastWork(game: Game, state: GameState, payload: string): { r
 
 /**
  * What the foes' turn after the Work does to them and to the walls, and what it leaves Wren: each hit it deals a foe, in
- * order, by the walls they strike (Buttress) or, as Wren's next turn starts, by her Guard (Get Behind the Wall); each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
+ * order, by the walls they strike (Buttress), by its own gas as that goes off, or, as Wren's next turn starts, by her Guard (Get Behind the Wall); each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
  * tiers it comes back higher; and the Guard she starts her next turn with.
  */
 export type FoesTurn = {
-  readonly hits: readonly { readonly foe: number; readonly amount: number; readonly by: "wall" | "guard" }[];
+  readonly hits: readonly { readonly foe: number; readonly amount: number; readonly by: "wall" | "guard" | "gas" }[];
   readonly walls: readonly { readonly uid: number; readonly health: number; readonly back: number }[];
   readonly guard: number;
   /** The health each foe's Cracks take as its turn starts, with those a foe before it left it (Fault Line). */
@@ -255,7 +255,7 @@ export type FoesTurn = {
  * Work leaves it. A hidden move does nothing there, as in Incoming.
  */
 export function foesTurn(game: Game, state: GameState, payload: string, after: GameState): FoesTurn {
-  const hits: { foe: number; amount: number; by: "wall" | "guard" }[] = [];
+  const hits: { foe: number; amount: number; by: "wall" | "guard" | "gas" }[] = [];
   let by: "wall" | "guard" = "wall";
   const left = encSim({ game, state: after, log: createLog(false) });
   const signs: FoeSign[] = [], bites: { foe: number; n: number }[] = [];
@@ -263,13 +263,20 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
   const walls = new Map(courseOf(left).built.map((b) => [b.uid as number, { uid: b.uid as number, health: b.health, back: 0 }]));
   const struck = new Set<number>();
   let guard = left.enc.player.block;
+  // The foe whose own gas goes off now, until that has struck it.
+  let burst: number | null = null;
   forecastTurn(encSim({ game, state, log: createLog(false) }), {
     payload,
     listen: (e, enemyTurn) => {
       if (!enemyTurn) return;
       const sign = signIn(e);
       if (sign !== null) signs.push(sign);
-      if (e.e === "hit" && e.target.unit === "enemy") hits.push({ foe: e.target.uid as number, amount: e.amount, by });
+      if (sign?.kind === "blows") burst = sign.foe;
+      if (e.e === "hit" && e.target.unit === "enemy") {
+        const foe = e.target.uid as number;
+        hits.push({ foe, amount: e.amount, by: foe === burst ? "gas" : by });
+        if (foe === burst) burst = null;
+      }
       if (e.e === "hp" && e.unit.unit === "enemy" && e.cause === "bleeding") bites.push({ foe: e.unit.uid as number, n: -e.delta });
       if (e.e === "block" && e.unit.unit === "player") guard = e.after;
       const wall = e.e === "mech" && e.by === COURSE ? walls.get(e.about?.card ?? -1) : undefined;

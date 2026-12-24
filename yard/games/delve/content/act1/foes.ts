@@ -34,6 +34,8 @@
 // - Great Digger: a digger as big as a cart, blind like the small ones (no light means anything to it). It heaves and
 //   goes under the ground, and comes up through a block of the course (2026-12-22, course/foes/delver.ts). Under the
 //   orchard, at the burrow's end, and in Marl's tunnel as it caves in.
+// - The Adder (2026-12-24, course/foes/adder.ts): a boss of the act, as long as her row of blocks. A card strikes the piece
+//   over its own block, and it bites once for each piece left. In the hole in the mountain.
 // - The Badger (2026-12-24, course/foes/badger.ts): a boss of the act. At each notch of his health he strikes, digs in,
 //   sleeps and heals, and what wakes him makes him hit harder. In his sett.
 // - Root Gnawer: a small beast of the dark that chews roots and timber props. It brings down what has stood longest on the
@@ -83,6 +85,8 @@ const SETTLE = move("Settle", null, guard(4), rise(1));
 /** The Root Gnawer's own rule does it (course/foes/gnawer.ts). */
 const FELLS: Op = { op: "mech", id: COURSE, ev: "fells", n: 1 };
 
+/** What each bite of The Adder is without its Rise; it bites once for each piece it has left (course/foes/adder.ts), four on the meadow's blocks. */
+export const BITE = 5;
 /**
  * The Badger's rule in numbers (course/foes/badger.ts): the parts his health bar is cut in, a notch between each two; what
  * he heals each turn asleep, and for how many turns; and what each blow of his gains whenever her Work wakes him.
@@ -109,6 +113,10 @@ const FOES = {
   dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 4, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(7)), move("Tear", "bite", hit(3, 2))] },
   // A fight saved while it dug in, its third move until 2026-12-22, goes on with a Heave.
   delver: { name: "Great Digger", role: "regular", hp: 28, night: false, cycle: [move("Heave", "fist", hit(15)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(15))] },
+  // Its first turn sets up and its second lands. Each bite is 3 harder than the turn before, so it is no foe to wait with. Over
+  // the packs of 21 Hard runs (2026-12-24) more health by itself changed nothing, since about 2 of its pieces are left once it
+  // bites; as it is here all 21 fell it, in 3.8 turns for 5.2 health.
+  adder: { name: "The Adder", role: "boss", hp: 108, night: true, first: [move("Rear Up", null, rise(3))], cycle: [move("Bite", "bite", hit(BITE, 4), rise(3))] },
   // He has one blow, so the number on him asleep is the same from turn to turn. A fight saved while he dug in in place of
   // it, his second move until 2026-12-24, goes on with a Claw, which is a move of its own so that Sleep keeps its id.
   badger: { name: "The Badger", role: "boss", hp: 124, night: true, cycle: [CLAW()], asides: [CLAW(), move("Sleep", null, { op: "mend", amount: BADGER.heals, target: { sel: "self" } })] },

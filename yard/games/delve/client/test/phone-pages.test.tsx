@@ -1012,7 +1012,7 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
         const { markup } = onPhone(st, s, "touch");
         const tile = tagsWith(markup, { "data-removal": stock });
         expect(tile.length, at(s)).toBe(1);
-        const pack = tagsWith(markup, { "data-zone": ZONE.hand })[0]!;
+        const pack = tagsWith(markup, { "data-list": "pack" })[0]!;
         expect(boxOf(tile[0]!).x + boxOf(tile[0]!).w, at(s)).toBeLessThan(boxOf(pack).x);
         expect(Math.min(boxOf(tile[0]!).w, boxOf(tile[0]!).h), at(s)).toBeGreaterThanOrEqual(TAP);
         expect(markup).toContain(html(removalLine(stock, fenceOf(st).removalPrice, gold)));
