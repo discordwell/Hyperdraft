@@ -30,6 +30,7 @@ import { HERO } from "./shape.tsx";
 import { cageOf, hisLamps, inForGood, standOf, turnShown } from "./table.tsx";
 import { tapeNow } from "./rewind.tsx";
 import { justPaid, wonModel } from "./room-behind.tsx";
+import { chapterAct } from "./seam.ts";
 import { endOf, moveOf, rewardPart } from "./turns.ts";
 import { cameTo, overOf } from "./views.tsx";
 
@@ -65,15 +66,16 @@ const BEDS = bedsOf(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { ea
 export const BOSSES: ReadonlySet<string> = PACK_BOSSES;
 
 /**
- * Where the run stands for its bed: its act, whether the fight under way holds a boss, and what lies over it: SCP-3125's field, or his fear while he is low. The game is the one the
- * observation's run is stepped against (acts.ts `gameAt`).
+ * Where the run stands for its bed: its act (the one the bar names, so that under an act's closing that act's own bed
+ * plays on; 2026-12-24, as asked), whether the fight under way holds a boss, and what lies over it: SCP-3125's field, or
+ * his fear while he is low. The game is the one the observation's run is stepped against (acts.ts `gameAt`).
  */
-export function bedAt(o: BeastObs): BedAt {
+export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene">): BedAt {
   const enemies = gameAt(o).content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>;
   const boss = o.screen.view === "encounter" && o.screen.enemies.some((e) => enemies[e.enemy]?.role === "boss");
   const gate = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: string } } | undefined)?.gate : undefined;
   const low = o.screen.view === "encounter" && isAfraid(o.run.hp, o.run.maxHp);
-  return { act: o.run.act, boss, ...(gate?.stage === "part" ? { who: FIELD } : low ? { who: FEAR } : {}) };
+  return { act: (m === undefined ? undefined : chapterAct(m)) ?? o.run.act, boss, ...(gate?.stage === "part" ? { who: FIELD } : low ? { who: FEAR } : {}) };
 }
 
 /** Each of `Heard`'s, and how it sounds: a price counted, and a rod come down in its place, higher than the one before. */

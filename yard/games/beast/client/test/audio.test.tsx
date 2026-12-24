@@ -52,6 +52,13 @@ describe("the client's sound", () => {
     expect(new Set(director.map((x) => JSON.stringify(x)))).toEqual(new Set([JSON.stringify({ act: 2, boss: true, bed: "boss" })]));
     expect(new Set(gate.map((x) => JSON.stringify(x)))).toEqual(new Set([JSON.stringify({ act: 3, boss: true, bed: "gate" })]));
   });
+
+  // Regression (2026-12-24): the Yard's bed played already under the picture that closes the Offices.
+  it("keeps an act's bed under its closing, and has the next act's from that act's own first page", () => {
+    const o = fightsOf(BOSSES_LATER.cases.gate)[0]!, picture = { picture: "scene/a2-close", lines: [] };
+    const seam = { ended: 2, began: 3, name: "The Yard", closing: 2, pictures: [picture, picture, picture] };
+    expect([0, 1, 2, 3].map((scene) => audio.at!(o, { seam, scene } as never).act)).toEqual([2, 2, 3, 3]);
+  });
 });
 
 // LN673 (the Mac's browser check of the hosted build, 2026-12-20): the first press downloaded all seven beds, about
