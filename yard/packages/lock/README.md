@@ -6,8 +6,8 @@ sessions share the fast cores and never stack.
 
 ## The rules
 
-- **Slots.** The machine has `machineSlots()`: the fast cores less 4, at least 1. That is 8 on this machine
-  (`slots.sim-workers` in `harness/targets.ts`). `YARD_LOCK_SLOTS` sets another count; the tests use it to lower
+- **Slots.** The machine has `machineSlots()`: the fast cores less 4, at least 1. That is 8 on a machine
+  with 12. `YARD_LOCK_SLOTS` sets another count; the tests use it to lower
   the cap.
 - **The folder.** `~/.cache/yard/workers`, outside git. `YARD_LOCK_DIR` names another. Each holder has one file,
   named for its process id, with what it wants, the least it starts with, what it holds and when it asked.

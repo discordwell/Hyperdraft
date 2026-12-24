@@ -1,7 +1,9 @@
 
 import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.ts";
-import type { Beat, Block, Cue, CueTable, FigureId } from "../../../packages/shell/src/game.ts";
+import type { Beat, Block, Cue, CueTable, FigureId, Swing } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./engine.tsx";
+import { blowOf, foeBlow } from "./skin/blows.ts";
+import { AFTER_MS, BEACON, LOST_MS, moodOf, say } from "./skin/light.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -32,9 +34,56 @@ const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x 
 
 const struck = (block: Block<GameEvent>): FigureId[] => flat(block).flatMap((e) => (e.e === "hit" && e.attack ? [whoOf(e.target)] : []));
 
-function attackOf(who: FigureId, hits: readonly FigureId[], at: At): Beat | null {
-  if (hits.length === 0) return null;
-  return { beat: "attack", who, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: weightAt(who, at) };
+const attackOf = (who: FigureId, hits: readonly FigureId[], swing: Swing, at: At, foes: readonly FigureId[] = hits): Beat | null =>
+  foes.length === 0 ? null : { beat: "attack", who, at: [...new Set(foes)], hits: hits.length, swing, weight: weightAt(who, at) };
+
+/** A moment of the game's own before what follows; none with motion off. */
+const wait = (ms: number, at: At): Beat => ({ beat: "hold", ms: at.level === "off" ? 0 : ms });
+const some = (...beats: readonly (Beat | null)[]): Beat[] => beats.filter((b) => b !== null);
+
+const cardOf = (uid: number, at: At): string | null => [at.obs, at.before].flatMap((o) => o?.run.deck ?? []).find((c) => c.uid === uid)?.card ?? null;
+
+/** The card a play is of: the one that leaves the hand for it, or is set down at its end once a choice is made. */
+function playedIn(block: Block<GameEvent>, at: At): string | null {
+  const moved = flat(block).find((e) => e.e === "cardMoved" && (e.to === "resolving" || e.from === "resolving"));
+  return moved?.e === "cardMoved" ? cardOf(moved.card, at) : null;
+}
+
+/** The foes a play does something to without a blow: a status set, a move put off. */
+const touched = (block: Block<GameEvent>): FigureId[] => flat(block).flatMap((e) =>
+  e.e === "status" && e.unit.unit === "enemy" && e.delta > 0 ? [whoOf(e.unit)] : e.e === "intent" && e.actor !== null ? [enemyId(e.actor)] : []);
+
+/** What goes off by itself at `i` of `log`: the foes it strikes, before the next thing goes off or a blow is struck. */
+function struckBy(log: readonly (GameEvent | Block<GameEvent>)[], i: number): FigureId[] {
+  const foes: FigureId[] = [];
+  for (const e of log.slice(i + 1)) {
+    if ("children" in e || e.e === "triggered" || (e.e === "hit" && e.attack)) break;
+    if (e.e === "hit" && e.target.unit === "enemy") foes.push(whoOf(e.target));
+  }
+  return foes;
+}
+
+function goesOff(e: Extract<GameEvent, { e: "triggered" }>, cue: Cue<GameEvent>, at: At): readonly Beat[] {
+  const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [], foes = struckBy(log, log.indexOf(e));
+  const card = e.by.src === "habit" ? cardOf(e.by.card, at) : null;
+  // As a turn ends or starts there is time to see a wall come down; what goes off at every card must hold nothing up.
+  if ((e.on === "turnEnd" || e.on === "turnStart") && foes.length > 0 && card !== null) return some({ beat: "pose", who: HERO, pose: say.again(card, foes.length), as: "play" }, attackOf(HERO, foes, "shot", at), wait(blowOf(card).lead, at));
+  return [{ beat: "pose", who: HERO, pose: say.again(card, foes.length), as: "idle", quick: true }];
+}
+
+/**
+ * How a fight ends: the wick settles or goes out; a keeper's fall lights its beacon; a loss puts out everything. It is
+ * told as the fight's end opens, ahead of the event that turns the page: a cut turns it as its own cue begins.
+ */
+function endOf(e: Extract<GameEvent, { e: "encounterEnded" }>, at: At): readonly Beat[] {
+  // With motion off the lit beacon still stands long enough to be seen: it is what the act was for.
+  const tell = (pose: string, ms: number): Beat[] => [{ beat: "pose", who: HERO, pose, as: "idle" }, { beat: "hold", ms, press: "ends" }];
+  const off = at.level === "off";
+  if (e.result === "loss") return tell(say.lost, off ? 0 : LOST_MS);
+  const before = at.before ?? null;
+  const last = at.obs?.lantern.last;
+  if (before !== null && moodOf(before, null)?.tier === 2) return tell(last === "given" ? say.given : say.beacon, off ? 700 : BEACON.all);
+  return tell(last === "lit" || last === "kept" ? say.kept : say.spent, off ? 0 : AFTER_MS);
 }
 
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
@@ -60,8 +109,10 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
     }
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
-    case "encounterStarted":
+    case "triggered":
+      return goesOff(e, cue, at);
     case "encounterEnded":
+    case "encounterStarted":
     case "day":
     case "runEnded":
       return [{ beat: "cut" }];
@@ -76,14 +127,31 @@ export const cues: CueTable<Shape> = {
     if (cue.t !== "block" || cue.edge !== "start") return [];
     const b = cue.block;
     if (b.block === "play") {
-      const blow = attackOf(HERO, struck(b).filter((w) => w !== HERO), at);
-      return [{ beat: "pose", who: HERO, pose: "play" }, ...(blow === null ? [] : [blow])];
+      const card = playedIn(b, at);
+      if (card === null) return [];
+      const blow = blowOf(card), foes = struck(b).filter((w) => w !== HERO);
+      const marks = blow.form === "hex" ? touched(b) : [];
+      return some({ beat: "pose", who: HERO, pose: card, as: "play" }, attackOf(HERO, foes, blow.swing, at, foes.length > 0 ? foes : marks), foes.length > 0 || marks.length > 0 ? wait(blow.lead, at) : null);
     }
     if (b.block === "enemyAct") {
       const who = actorOf(cue.block, cue.within, at);
       if (who === null) return [];
-      const blow = attackOf(who, struck(b).filter((w) => w === HERO), at);
-      return [{ beat: "turn", who }, ...(blow === null ? [] : [blow])];
+      const foe = at.before?.screen.view === "encounter" ? at.before.screen.enemies.find((e) => enemyId(e.uid) === who) : undefined;
+      const action = foe?.intent?.action ?? null, how = action === null ? null : foeBlow(action);
+      const blow = attackOf(who, struck(b).filter((w) => w === HERO), how?.swing ?? "blow", at);
+      return some({ beat: "turn", who }, action === null ? null : { beat: "pose", who, pose: action, as: "idle" }, blow, blow === null || how === null ? null : wait(how.lead, at));
+    }
+    if (b.block === "encounterEnd") {
+      const e = flat(b).find((x) => x.e === "encounterEnded");
+      return e?.e === "encounterEnded" ? endOf(e, at) : [];
+    }
+    // What was set to come comes as the turn opens: its blows fall out of the sky.
+    if (b.block === "turnStart") {
+      const first = b.children.findIndex((e) => !("children" in e) && e.e === "triggered");
+      const foes = (first < 0 ? b.children : b.children.slice(0, first)).flatMap((e) => ("children" in e || e.e !== "hit" || !e.attack ? [] : [whoOf(e.target)]));
+      const waited = at.before?.screen.view === "encounter" && at.before.screen.nextTurn.length > 0;
+      if (foes.length > 0) return some({ beat: "pose", who: HERO, pose: say.later(foes.length), as: "play" }, attackOf(HERO, foes, "shot", at), wait(260, at));
+      if (waited) return [{ beat: "pose", who: HERO, pose: say.later(0), as: "idle", quick: true }];
     }
     return [];
   },

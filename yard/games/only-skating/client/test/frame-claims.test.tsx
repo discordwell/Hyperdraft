@@ -1,4 +1,4 @@
-// The generated sweep (harness/checks/page/sweep.tsx) reads the claims on the page of each of this client's scripted
+// The generated sweep (packages/shell/node/sweep.tsx) reads the claims on the page of each of this client's scripted
 // frames, each placed as the graphics loop places it, and holds each to its action's step. Regression (ask
 // T7-sweep-press, the third game's slice, 2026-12-11): a claim on a press the game's own staging sets (a door set to
 // shut) was never read, so a verifier dropped one and every claim still held. Here a claim drawn only once a frame is
@@ -9,12 +9,14 @@ import { describe, expect, it } from "vitest";
 import type { ViewProps } from "../../../../packages/shell/src/game.ts";
 import type { Shape } from "../engine.tsx";
 import { saysAttrs } from "../../../../packages/shell/src/page.ts";
-import { sweep } from "../../../../harness/checks/page/sweep.tsx";
+import { sweep } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 
 type C = typeof client;
 const PLANT = "plant:wrong-claim";
+/** The sweep's own pages, of a few cards: the frames are what is asked here, and every card three times over took six minutes. */
+const FEW = { kinds: ["kickflip", "rail_ride", "vertigo"] } as const;
 
 /** The client, its fight page drawing one more claim once a frame tagged PLANT is placed: the turn's end costs 9. */
 function planted(): C {
@@ -49,14 +51,14 @@ function planted(): C {
 
 describe("the claims on this client's scripted frames", () => {
   it("are read and held, beside the sweep's own pages", () => {
-    const all = sweep(client, game);
-    const none = sweep({ ...client, frames: { ...client.frames, scripted: () => [] } }, game);
+    const all = sweep(client, game, FEW);
+    const none = sweep({ ...client, frames: { ...client.frames, scripted: () => [] } }, game, FEW);
     expect(all.says).toEqual([]);
     expect(all.claims.read).toBeGreaterThan(none.claims.read);
   });
 
   it("find a wrong claim a frame's own placing draws, on that frame", () => {
-    const out = sweep(planted(), game);
+    const out = sweep(planted(), game, FEW);
     const wrong = out.says.filter((f) => f.how === "scripted");
     expect(wrong.length).toBe(1);
     expect(wrong[0]!.kind).toMatch(/\+planted$/);

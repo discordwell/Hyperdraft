@@ -5,7 +5,7 @@
 // Text, for example: take 1 box off the rival's meter; take 2 boxes off the rival's meter
 
 import type { OpModule } from "@yard/core";
-import { plural } from "@yard/core";
+import { plural, voiceOf } from "@yard/core";
 
 export const meter: OpModule<"meter"> = {
   execute(op, _ctx, es) {
@@ -15,9 +15,10 @@ export const meter: OpModule<"meter"> = {
     if (after === m.filled) return;
     const delta = after - m.filled;
     m.filled = after;
-    es.log.emit({ e: "meter", delta, after });
+    es.log.emit({ e: "meter", delta, after, ...(op.page === true ? { page: true as const } : {}) });
   },
-  text(op) {
+  text(op, tc) {
+    if (op.page === true) return voiceOf(tc) === "it" ? "starts a new page" : "start a new page";
     return `take ${plural(op.n, "box", "boxes")} off the rival's meter`;
   },
 };

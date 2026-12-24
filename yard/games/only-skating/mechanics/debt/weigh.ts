@@ -1,238 +1,308 @@
-// The weighing (unit debt-hub; 2.5; LN322, LN323, LN345): what a gift is worth against its debt, in health, from the
-// module's own terms and `DebtTuning.weigh`. The offer's menu lists first what it answers, and `value` prices the debts
-// and gifts held by the same terms (value.ts).
+// The weighing (LN345, LN322, LN323): what a blessing is worth against its debt, in health a fight, from the module's
+// own terms, and the rule that makes `DebtTuning.weigh.fightCost`. The run policy's `leave.worth` and the menu's order
+// read it (hub.ts); `value` prices the debts and blessings held by the same terms (value.ts); promise 24's test plays
+// the run policy and the lookahead. Unit `debt-hub`.
 //
-// - worth = the gift's share x (the health the fights before the boss are expected to take, plus, at the chance p,
-//   the boss's and the later acts').
-// - cost = (1 - p) x what one more Bailiff costs beside those owed already, plus breath's for each fight left
-//   (the boss's included), half of it at the chance p. Under fork letoff-when's `standing` a 720 lets a debt go only
-//   while its Bailiff stands, so he comes whatever the deck lands: all of his cost (T5 finding 5).
-// - p = the chance a 720 comes in the fights a let-off can come in, `perFight` a fight, for each debt ahead of it and
-//   itself, when the deck holds `halvesFor` half turns (its spin cards', one for each Wind Up, one for Bell-Metal
-//   Bearings; a half turn more for each let-off under fork gift-size's rising bar); `pBlind` otherwise. Under `owes`
-//   those are the act's fights left, the boss's included; under `standing`, the boss's alone, where its Bailiff stands
-//   (T5 finding 5: p was one number for the act, at its first stop and at its last Rest alike, and ignored the fork).
-// - A Bailiff's cost is what one more debt adds to all of them together at the boss, where every one she owes comes in:
-//   each Bailiff lands a hit for each turn he stands at the act's size (`DebtTuning.bailiff`), his health and his hit both
-//   `bailiff.perOwed` more for each other debt, so he stands longer as he hits harder; one more debt makes his own and grows
-//   every other's (T5 finding 14: a debt was priced at its own Bailiff's hits alone, and a fourth Ask Them cost far more
-//   at the boss than the leaf thought). A lone Bailiff stands the turns her deck needs to fell him, Winded, and never
-//   fewer than `bailiffHits` (T5 r2, looker-rules finding 6: priced at 1.2 of his hits, a debt of 7 to 25 health on the
-//   books cost the starter its runs, where it landed 7 to 9 a turn and each Bailiff stood three turns or more).
-// - A gift's share is `share`, Air's doubled in a deck of `airSpinCards` spin cards or more.
+// A blessing is weighed over the fights ahead of her, in order: the rest of this act read from its map, then each later
+// act's road as its map rules lay it (`roadAhead`). Each fight costs what the table says it costs (`fightCost`), and a
+// blessing that works in a fight saves its share of that cost (`shareOf`, from its own numbers: `UNIT_SHARE`).
 //
-// What each fight is expected to cost, `weigh.fightCost` by act and tier (LN345), follows one rule: the health a
-// fight of that act and tier takes from the searching player, a lost fight counted at all the health it had. The T3
-// simulation's decided runs read plain fights at 4.6 to 4.8, 7.3 to 7.5 and 10.7 to 11.5 in Acts 1 to 3, and Act 1's
-// boss at 26.6 to 27.8; the table sets each at or a little above its reading (6, 7, 10; 30). The hard fights (read 3.3
-// to 14.3) and the later bosses (Act 2's 29.6 to 31.7; Act 3's 11.3 to 13.6, on the 30 and 35 runs that reached it)
-// stand higher in the table, at the price of the runs lost before them. A later act counts its table's plain, hard and
-// boss fights and `laterPlain` plain fights more.
+// The blessing works at once, so its worth is its share of every fight ahead. Its Bailiff is in every fight from the next
+// until his debt goes (promise 44). In each fight she lands a line, which holds his feat (the god's own kind leads it: 2.6)
+// at the chance `featChance` reads from the deck's symbols by kind, a line holding `weigh.reach` times an average hand's.
+// Until it does each fight with him costs her `weigh.through` of his first hit, which goes by act and by the blessings she
+// held when she took his, the Carver's half again (promise 45): that is the cost. From the fight after the one that pays him he is on her side, and saves
+// `weigh.yours` of what each costs.
 //
-// The fights left are read from the run's map: each row ahead, from the stop the run stands on to the boss, counts its
-// stops that a path reaches, each fight of its tier as its share of those stops, so a row of two fights and a Rest
-// counts two thirds of a fight.
+// The answer is health a fight: worth less cost over the run, over the fights ahead. A blessing is taken when it is
+// above `weigh.margin`. Not weighed: the Scab's rot, the Kick's and the Catch's manners, and what one more blessing adds
+// to the Bailiffs of debts she takes later (their own weighing prices it).
+//
+// **The rule that makes `fightCost`** (LN345): the health a fight of that act and tier takes from the measuring player
+// (the ladder's search rung, on the run policy) over dev seeds of the built game, a lost fight counted at all the health
+// it had as it began. `fightCostTable` is that rule over a list of fights played. The tuning's numbers are the
+// architect's draft until the acts are levelled on the reference player (LN640), when T5 reads the table again.
 
-import type { ActNo, Game, MapRules, MapStop, RunState, StopKind } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, cardDef, deckCards, mapRulesOf, rowOf, stopAt } from "../../../../packages/core/src/index.ts";
-import { part } from "../../content/keys.ts";
-import { cardLineOf } from "../line/data.ts";
-import { debtRunOf } from "../state.ts";
-import type { DebtRun, Gift } from "../types.ts";
-import { bailiffSize } from "./fight.ts";
+import type { Game, MapRules, MapState, MapStop, RunState, StopKind } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, cardDef, deckCards, mapRulesOf, rowOf, spacingOf, stopAt } from "../../../../packages/core/src/index.ts";
+import { cardLineOf, symbolsAt } from "../line/data.ts";
+import type { Bar, BarRead, BlessingId, DebtRun, DebtTuning, Kind, Seen } from "../types.ts";
+import { KINDS, emptyBar } from "../types.ts";
+import { blessingDef, blessingNumbers } from "./blessings.ts";
 import { debtTuning } from "./tuning.ts";
 
-/** The act's row of the tables, as `weigh.fightCost` and `DebtTuning.bailiff` key it. */
-type ActKey = "1" | "2" | "3";
+// ---- the road ahead --------------------------------------------------------------------------------------------------
 
-function actKey(act: ActNo): ActKey {
-  const k = String(act);
-  if (k !== "1" && k !== "2" && k !== "3") throw new Error(`debt/weigh.ts: no fight costs for act ${k}`);
-  return k;
+export type Tier = "plain" | "hard" | "boss";
+type ActKey = "1" | "2" | "3" | "4";
+
+/** The act's row of `weigh.fightCost` and of the Bailiff's sizes; an act past the fourth reads the fourth. */
+export function actKey(act: number): ActKey {
+  return String(Math.min(4, Math.max(1, Math.floor(act)))) as ActKey;
 }
 
-/** Whether a stop of this kind is a fight, and of which tier: `plain`, `hard`, or null for a stop with no fight. */
+/** One stretch of fights ahead: its act and tier, and how many fights it is likely to be (a share of a row counts its share). */
+export type FightsAhead = { readonly act: number; readonly tier: Tier; readonly n: number };
+
+/** Whether a stop of this kind is a fight, and of which tier, or null. */
 function tierOf(rules: MapRules, kind: StopKind): "plain" | "hard" | null {
   const d = rules.kinds[kind]?.does;
   if (d?.does !== "fight") return null;
   return d.tier === "elite" ? "hard" : "plain";
 }
 
-/** The fights left before the act's boss, by tier, as the run's map reads from the stop it stands at. */
-export function fightsLeft(game: Game, run: RunState): { readonly plain: number; readonly hard: number } {
-  const map = run.map;
-  const rules = mapRulesOf(game);
-  if (map === undefined || rules === null || map.act !== run.act) return { plain: 0, hard: 0 };
+/** The rows ahead of the stop the run stands on in this act's map, each row's fights as their share of its stops a road reaches. */
+function mapAhead(rules: MapRules, map: MapState, act: number): FightsAhead[] {
   const here = stopAt(map);
-  if (here?.kind === LAST_STOP) return { plain: 0, hard: 0 };
+  if (here?.kind === LAST_STOP) return [];
   const byId = new Map(map.stops.map((s) => [s.id, s]));
-  let row: MapStop[] = here === null ? rowOf(map, 0) : here.to.map((id) => byId.get(id)!);
-  let plain = 0;
-  let hard = 0;
+  let row: MapStop[] = here === null ? rowOf(map, 0) : here.to.flatMap((id) => byId.get(id) ?? []);
+  const out: FightsAhead[] = [];
   while (row.length > 0 && row.every((s) => s.kind !== LAST_STOP)) {
     const tiers = row.map((s) => tierOf(rules, s.kind));
-    plain += tiers.filter((t) => t === "plain").length / row.length;
-    hard += tiers.filter((t) => t === "hard").length / row.length;
-    const next = [...new Set(row.flatMap((s) => s.to))];
-    row = next.map((id) => byId.get(id)!);
+    for (const tier of ["plain", "hard"] as const) {
+      const n = tiers.filter((t) => t === tier).length / row.length;
+      if (n > 0) out.push({ act, tier, n });
+    }
+    row = [...new Set(row.flatMap((s) => s.to))].flatMap((id) => byId.get(id) ?? []);
   }
-  return { plain, hard };
+  out.push({ act, tier: "boss", n: 1 });
+  return out;
 }
-
-/** What the deck holds for spin: the half turns it can wind into one line (its spin cards', one for each Wind Up, one for Bell-Metal Bearings) and its spin cards. */
-function spinOf(game: Game, run: RunState): { readonly halves: number; readonly cards: number } {
-  let halves = run.relics.includes(part("bell_metal_bearings")) ? 1 : 0;
-  let cards = 0;
-  for (const c of deckCards(run)) {
-    const line = cardLineOf(game, cardDef(game.content, c.card));
-    const half = line?.half ?? 0;
-    halves += half + (line?.acts?.includes("windUp") === true ? 1 : 0);
-    if (half > 0) cards += 1;
-  }
-  return { halves, cards };
-}
-
-/** Whether a deck of these half turns can turn a 720 (`weigh.halvesFor`; under the rising bar, a half turn more each let-off). */
-function turns720(game: Game, run: RunState, halves: number): boolean {
-  const t = debtTuning(game);
-  const rise = t.bar === "rise" ? (debtRunOf(run)?.letOff ?? 0) : 0;
-  return halves >= t.weigh.halvesFor + rise;
-}
-
-/** The cards a turn plays, the chassis's three energy at a card's usual one. */
-const PLAYS = 3;
-/** What Winded leaves of a turn's landing: one card of five fewer. */
-const WINDED_LANDS = 0.8;
 
 /**
- * What her deck lands a turn, in health, as a Bailiff meets it: the plays a turn times the deck's trick numbers over its
- * cards (a card that is no trick adds nothing), twice that for a deck that can turn a 720 (a landing at four times one
- * turn in two or three), Winded.
+ * A whole act's road as its map rules lay it, for an act she has not reached: each row's kinds by weight among those its
+ * spacing lets stand there (core `spacingOf`: a row `through` one kind holds it, the first row its `first` kinds, the
+ * row before the boss its `beforeLast`), each fight as its share. The fourth act has no page: a Rest and the Last Park
+ * (2.10).
  */
-export function landsATurn(game: Game, run: RunState): number {
+function rulesAhead(rules: MapRules | null, act: number): FightsAhead[] {
+  if (act >= 4 || rules === null) return [{ act, tier: "boss", n: 1 }];
+  const out: FightsAhead[] = [];
+  const s = spacingOf(rules);
+  const kinds = Object.keys(rules.kinds) as StopKind[];
+  for (let r = 0; r < rules.rows; r++) {
+    const through = s.through[r];
+    const here = through !== undefined ? [through] : r === 0 ? s.first : r === rules.rows - 1 && s.beforeLast.length > 0 ? s.beforeLast : kinds.filter((k) => (s.from[k] ?? 0) <= r && rules.kinds[k]!.weight > 0);
+    if (here.length === 0) continue;
+    const weights = here.map((k) => Math.max(0, rules.kinds[k]?.weight ?? 0));
+    const all = weights.reduce((a, w) => a + w, 0);
+    const share = (i: number) => (all > 0 ? weights[i]! / all : 1 / here.length);
+    for (const tier of ["plain", "hard"] as const) {
+      const n = here.reduce((a, k, i) => a + (tierOf(rules, k) === tier ? share(i) : 0), 0);
+      if (n > 0) out.push({ act, tier, n });
+    }
+  }
+  out.push({ act, tier: "boss", n: 1 });
+  return out;
+}
+
+/** Every fight ahead of her in the run, in order: the rest of this act from its map (its whole road before she sets out), then each later act's. */
+export function roadAhead(game: Game, run: RunState): readonly FightsAhead[] {
+  const rules = mapRulesOf(game);
+  const map = run.map;
+  const now = rules !== null && map !== undefined && map.act === run.act ? mapAhead(rules, map, run.act) : rulesAhead(rules, run.act);
+  const later = game.content.acts.filter((a) => a.act > run.act).flatMap((a) => rulesAhead(rules, a.act));
+  return [...now, ...later];
+}
+
+/** What a fight of that act and tier is expected to cost her, in health (`weigh.fightCost`). */
+export const fightCostOf = (t: DebtTuning, act: number, tier: Tier): number => t.weigh.fightCost[actKey(act)][tier];
+
+/** One fight as played, for `fightCostTable`: its act and tier, the health she began it with, what it took, and whether she lost it. */
+export type FightPlayed = { readonly act: number; readonly tier: Tier; readonly hpBefore: number; readonly hpLost: number; readonly lost: boolean };
+
+/** LN345's rule: each act's and tier's mean health taken, a lost fight counted at all the health it began with; null where none was played. */
+export function fightCostTable(fights: readonly FightPlayed[]): Readonly<Record<ActKey, Readonly<Record<Tier, number | null>>>> {
+  const out = {} as Record<ActKey, Record<Tier, number | null>>;
+  for (const a of ["1", "2", "3", "4"] as const) {
+    out[a] = { plain: null, hard: null, boss: null };
+    for (const tier of ["plain", "hard", "boss"] as const) {
+      const xs = fights.filter((f) => actKey(f.act) === a && f.tier === tier);
+      if (xs.length > 0) out[a][tier] = xs.reduce((s, f) => s + (f.lost ? f.hpBefore : f.hpLost), 0) / xs.length;
+    }
+  }
+  return out;
+}
+
+// ---- the feat ------------------------------------------------------------------------------------------------------------
+
+/** The symbols of each kind one card of her deck prints, on average, at its tier (a card with no line data prints none). */
+export function symbolsPerCard(game: Game, run: RunState): Bar {
   const cards = deckCards(run);
-  if (cards.length === 0) return 1;
-  let adds = 0;
+  const sum = emptyBar();
   for (const c of cards) {
     const line = cardLineOf(game, cardDef(game.content, c.card));
-    if (line?.trick === true) adds += line.adds[c.tier > 0 ? 1 : 0] ?? 0;
+    if (line === null) continue;
+    const bar = symbolsAt(line, c.tier);
+    for (const k of KINDS) sum[k] += bar[k];
   }
-  const spin = turns720(game, run, spinOf(game, run).halves) ? 2 : 1;
-  return Math.max(1, ((PLAYS * adds) / cards.length) * spin * WINDED_LANDS);
+  const n = Math.max(1, cards.length);
+  for (const k of KINDS) sum[k] /= n;
+  return sum;
 }
 
-/** Whether the deck can turn a 720. */
-export const canTurn720 = (game: Game, run: RunState): boolean => turns720(game, run, spinOf(game, run).halves);
+/** P(X >= n) for X Poisson with mean `mu`. */
+function atLeast(mu: number, n: number): number {
+  if (n <= 0) return 1;
+  if (mu <= 0) return 0;
+  let term = Math.exp(-mu);
+  let below = term;
+  for (let i = 1; i < n; i++) {
+    term *= mu / i;
+    below += term;
+  }
+  return Math.max(0, Math.min(1, 1 - below));
+}
+
+/** The chance that at least `m` of these chances come up, each on its own. */
+function atLeastOf(ps: readonly number[], m: number): number {
+  // Over the subsets: few enough (four kinds) to count whole.
+  let total = 0;
+  const n = ps.length;
+  for (let mask = 0; mask < 1 << n; mask++) {
+    let bits = 0;
+    let p = 1;
+    for (let i = 0; i < n; i++) {
+      if (mask & (1 << i)) {
+        bits++;
+        p *= ps[i]!;
+      } else p *= 1 - ps[i]!;
+    }
+    if (bits >= m) total += p;
+  }
+  return total;
+}
 
 /**
- * The health the fights ahead are expected to take, by the table (LN345): `before`, the act's fights left before its
- * boss; `boss`, its boss's (0 where the run stands on the boss); `later`, every later act's; `fights`, the fights left
- * in the act, its boss included, each of which may leave her Winded.
+ * The chance one line holds the feat that lets a debt of `god` go in `act` (2.6), each kind on the bar counted as a
+ * Poisson draw of `mu` symbols. The god's own kind leads it (an Ultimate of it or a Hat Trick with it in Act 1,
+ * a 4x4 led by it in Act 2, the Groove from Act 3). In Act 1 a feat the gods have seen lets
+ * nothing go (LN569, promise 21).
  */
-export function healthAhead(game: Game, run: RunState): { readonly before: number; readonly boss: number; readonly later: number; readonly fights: number } {
-  const w = debtTuning(game).weigh;
-  const cost = w.fightCost[actKey(run.act)];
-  const left = fightsLeft(game, run);
-  const atBoss = run.map !== undefined && run.map.act === run.act && stopAt(run.map)?.kind === LAST_STOP;
-  let later = 0;
-  for (const a of game.content.acts) {
-    if (a.act <= run.act) continue;
-    const c = w.fightCost[actKey(a.act)];
-    later += c.plain + c.hard + c.boss + w.laterPlain * c.plain;
-  }
-  return {
-    before: left.plain * cost.plain + left.hard * cost.hard,
-    boss: atBoss ? 0 : cost.boss,
-    later,
-    fights: left.plain + left.hard + (atBoss ? 0 : 1),
-  };
+export function featChance(act: number, god: Kind, mu: BarRead, seen: readonly Seen[], seenRule: boolean): number {
+  const p1 = (k: Kind) => atLeast(mu[k], 1);
+  const p4 = (k: Kind) => atLeast(mu[k], 4);
+  const others = KINDS.filter((x) => x !== god);
+  const fresh = (x: Seen) => !(seenRule && act === 1 && seen.includes(x));
+  if (act >= 3) return KINDS.reduce((p, k) => p * p4(k), 1);
+  if (act === 2) return p4(god) * others.reduce((p, x) => p * p1(x), 1);
+  const ultimate = fresh(`ultimate-${god}`) ? p4(god) : 0;
+  const hat = fresh("hatTrick") ? p1(god) * atLeastOf(others.map(p1), 2) : 0;
+  return 1 - (1 - ultimate) * (1 - hat);
 }
 
-/** The weighing's terms for a run as it stands, read once (a search's leaf reads them for every debt it holds). */
-export type WeighTerms = {
-  readonly ahead: ReturnType<typeof healthAhead>;
-  /** The chance a 720 lets the debt `k` places from the oldest go before its Bailiff costs her (0: the oldest). */
-  readonly p: (k: number) => number;
-  /** Whether a debt's Bailiff comes whatever 720s she lands (fork letoff-when's `standing`): all of his cost, not (1 - p) of it. */
-  readonly comes: boolean;
-  /** A gift's share of a fight's health it saves; Air's doubled in a deck of `airSpinCards` spin cards or more. */
-  readonly share: (gift: Gift) => number;
-  /** What one more debt costs at the boss, in health, with `others` owed before it: every Bailiff's cost with it less without it (`allBailiffs`). */
-  readonly bailiff: (others: number) => number;
-  /** What breath costs a fight, in health: `weigh.breath` while breath is Winded (fork breath's built arm), else none. */
-  readonly breath: number;
-  /**
-   * What a debt whose Bailiff stands adds to the `n` Bailiffs still to come, each half again bigger for it as he comes
-   * in (`growthOnOthers`): the leaf counts the standing one as any foe, and not what his debt does to the rest.
-   */
-  readonly grows: (n: number) => number;
+// ---- what a blessing saves ---------------------------------------------------------------------------------------------
+
+/**
+ * What one unit of each of a blessing's numbers saves of a fight's cost while it works, by blessing and number: a share
+ * of the fight, so a blessing is worth more where fights cost more. Read with its numbers (`blessingNumbers`), so a
+ * tuning that moves a number moves its worth. The units are the chassis's: an energy or a card a turn over a fight of
+ * about two turns, Block that meets a hit, a share of damage that ends a fight sooner; a cost a blessing carries (Blood
+ * In's health) is a negative share. Numbers no entry names are worth nothing here (Again's `times`: its worth is one
+ * more symbol a turn, `again.base`).
+ */
+const UNIT_SHARE: Readonly<Partial<Record<BlessingId, Readonly<Record<string, number>>>>> = {
+  // The Carver's.
+  frenzy: { energy: 0.25 },
+  edge: { spins: 0.15 },
+  bloodIn: { share: 0.6, hp: -0.1 },
+  // The Scab's.
+  callus: { block: 0.05 },
+  overgrowth: { block: 0.03 },
+  regrowth: { heal: 0.03 },
+  // The Kick's.
+  more: { cards: 0.15 },
+  again: { base: 0.1 },
+  afterglow: { saves: 0.05, energy: 0.05 },
+  // The Catch's.
+  foresight: { grip: 0.12 },
+  loophole: { late: 0.05 },
+  upTheSleeve: { less: 0.2 },
 };
 
-export function weighTerms(game: Game, run: RunState): WeighTerms {
+/** A blessing's share of each fight's cost it saves while it works, never under 0 nor over 1. */
+export function shareOf(id: BlessingId, t: DebtTuning): number {
+  const n: Readonly<Record<string, number>> = { base: 1, ...blessingNumbers(id, t) };
+  const unit = UNIT_SHARE[id] ?? {};
+  const s = Object.entries(unit).reduce((a, [k, per]) => a + per * (n[k] ?? 0), 0);
+  return Math.max(0, Math.min(1, s));
+}
+
+/** What a blessing gives once, as she takes it, in health: Regrowth's most health. */
+export const onceOf = (id: BlessingId, t: DebtTuning): number => (id === "regrowth" ? (blessingNumbers(id, t)["maxHp"] ?? 0) : 0);
+
+// ---- a debt's life -------------------------------------------------------------------------------------------------------
+
+/** A Bailiff's first hit in an act: by act, `perBlessing` more for each blessing she held when she took his debt, the Carver's `manners.cut` times. */
+export function bailiffHit(t: DebtTuning, act: number, heldBefore: number, god: Kind): number {
+  const base = t.bailiff.hit[Number(actKey(act)) - 1]!;
+  return base * (1 + t.bailiff.perBlessing * heldBefore) * (god === "spin" ? t.manners.cut : 1);
+}
+
+/** What a fight with a Bailiff costs her, from his first hit (`weigh.through`). */
+export const costsHer = (t: DebtTuning, act: number, first: number): number => first * t.weigh.through[Number(actKey(act)) - 1]!;
+
+/** One debt as the weighing reads it: its god, the blessings she held when she took it, and the debts of the same god ahead of it. */
+export type DebtAsk = { readonly god: Kind; readonly heldBefore: number; readonly ahead: number };
+
+/**
+ * A debt's life over the fights ahead: `cost`, the health its Bailiff's hits are likely to take; `after`, the cost of the
+ * fights he is likely to be on her side in (what his share is taken of); `fights`, the fights ahead.
+ */
+export type Life = { readonly cost: number; readonly after: number; readonly fights: number };
+
+export function debtLife(game: Game, run: RunState, r: Pick<DebtRun, "seen">, debt: DebtAsk, road: readonly FightsAhead[] = roadAhead(game, run), mu: BarRead = linePerTurn(game, run)): Life {
   const t = debtTuning(game);
-  const w = t.weigh;
-  const spin = spinOf(game, run);
-  const can = turns720(game, run, spin.halves);
-  const lone = bailiffSize(game, run, 0);
-  const hit = lone.hit;
-  const stand = Math.max(w.bailiffHits, lone.hp / landsATurn(game, run));
-  const ahead = healthAhead(game, run);
-  const comes = t.letoffWhen === "standing";
-  // The fights a let-off can come in: every fight left in the act under `owes`; under `standing` the boss alone.
-  const fights = comes ? Math.min(1, ahead.fights) : ahead.fights;
-  const once = 1 - (1 - w.perFight) ** fights;
-  return {
-    ahead,
-    p: (k) => (can ? once ** (k + 1) : w.pBlind),
-    comes,
-    share: (g) => w.share[g] * (g === "air" && spin.cards >= w.airSpinCards ? 2 : 1),
-    bailiff: (others) => allBailiffs(stand, t.bailiff.perOwed, hit, others + 1) - allBailiffs(stand, t.bailiff.perOwed, hit, others),
-    breath: t.breath === "winded" ? w.breath : 0,
-    grows: (n) => growthOnOthers(stand, t.bailiff.perOwed, hit, n),
-  };
+  let unpaid = 1;
+  let cost = 0;
+  let after = 0;
+  let fights = 0;
+  for (const f of road) {
+    const p = featChance(f.act, debt.god, mu, r.seen, t.seen === "act1") / (1 + debt.ahead);
+    const h = bailiffHit(t, f.act, debt.heldBefore, debt.god);
+    // One fight: the feat, or what he takes.
+    const stillUnpaid = 1 - p;
+    const hits = stillUnpaid * costsHer(t, f.act, h);
+    // A stretch of n fights, a share of a fight counted as that share of one.
+    for (let left = f.n; left > 1e-9; left -= 1) {
+      const w = Math.min(1, left);
+      after += w * (1 - unpaid) * fightCostOf(t, f.act, f.tier);
+      cost += w * unpaid * hits;
+      unpaid *= stillUnpaid ** w;
+    }
+    fights += f.n;
+  }
+  return { cost, after, fights };
 }
 
-/**
- * What one more debt adds to `n` other Bailiffs together, beyond his own (`allBailiffs` with it, less without it, less
- * his own share): each of the n stands and hits at his size for n others, not n - 1 (T5 r3, looker-rules finding 3: a
- * debt opened at a boss brings its Bailiff in at once, the leaf priced him at nothing, and played owing two, Ask Them
- * moved the leaf by 0.0 while it made the two Bailiffs still to come half again bigger).
- */
-export function growthOnOthers(stand: number, perOwed: number, hit: number, n: number): number {
-  if (n <= 0) return 0;
-  return n * stand * hit * ((1 + perOwed * n) ** 2 - (1 + perOwed * (n - 1)) ** 2);
-}
-
-/**
- * What `n` Bailiffs cost together at the boss, in health: each lands a hit for each turn he stands, `stand` alone, his
- * hit and his health (so the turns he stands) both `perOwed` more for each of the other n - 1 debts (fight.ts
- * `bailiffSize`).
- */
-export function allBailiffs(stand: number, perOwed: number, hit: number, n: number): number {
-  if (n <= 0) return 0;
-  const grow = 1 + perOwed * (n - 1);
-  return n * stand * hit * grow * grow;
-}
-
-/**
- * What taking `gift` now is worth, in health: over the margin, the weighing takes it. `extra`: the gifts the weighing
- * takes ahead of it at this offer and has not taken yet (those taken are owed already, in `r.owed`).
- */
-export function weighGift(game: Game, run: RunState, r: DebtRun, gift: Gift, extra: number, terms: WeighTerms = weighTerms(game, run)): number {
-  const owed = r.owed.length + extra;
-  const p = terms.p(owed);
-  const a = terms.ahead;
-  const worth = terms.share(gift) * (a.before + p * (a.boss + a.later));
-  const cost = (terms.comes ? 1 : 1 - p) * terms.bailiff(owed) + terms.breath * a.fights * (1 - p / 2);
-  return worth - cost;
-}
-
-/** The gifts the weighing takes of those listed, in the order it takes them (best first): each over the margin once those ahead of it are taken. */
-export function weighedTakes(game: Game, run: RunState, r: DebtRun, gifts: readonly Gift[]): Gift[] {
-  const margin = debtTuning(game).weigh.margin;
-  const terms = weighTerms(game, run);
-  const ranked = gifts.map((g, i) => ({ g, i, v: weighGift(game, run, r, g, 0, terms) })).sort((a, b) => b.v - a.v || a.i - b.i);
-  const out: Gift[] = [];
-  for (const { g } of ranked) if (weighGift(game, run, r, g, out.length, terms) > margin) out.push(g);
+/** The symbols of each kind one line holds: her draw's worth of cards (`tuning.draw`) at her deck's symbols a card, `weigh.reach` times over, for she picks and draws toward a feat. */
+export function linePerTurn(game: Game, run: RunState): Bar {
+  const per = symbolsPerCard(game, run);
+  const draw = (game.content.tuning as { readonly draw?: number }).draw ?? 5;
+  const reach = debtTuning(game).weigh.reach;
+  const out = emptyBar();
+  for (const k of KINDS) out[k] = per[k] * draw * reach;
   return out;
+}
+
+// ---- the weighing ----------------------------------------------------------------------------------------------------------
+
+/** The cost of the fights ahead. */
+const aheadCost = (t: DebtTuning, road: readonly FightsAhead[]): number => road.reduce((a, f) => a + f.n * fightCostOf(t, f.act, f.tier), 0);
+
+/** A blessing taken now, over the run: what it and its Bailiff's coming over are worth and what he costs until then, in health, and the fights ahead. */
+export type Weighed = { readonly worth: number; readonly cost: number; readonly fights: number };
+
+export function weighTaking(game: Game, run: RunState, r: DebtRun, id: BlessingId, god: Kind): Weighed {
+  const t = debtTuning(game);
+  const road = roadAhead(game, run);
+  const life = debtLife(game, run, r, { god, heldBefore: r.blessings.length, ahead: r.owed.filter((d) => d.god === god).length }, road);
+  return { worth: shareOf(id, t) * aheadCost(t, road) + onceOf(id, t) + t.weigh.yours * life.after, cost: life.cost, fights: life.fights };
+}
+
+/** A blessing's worth less its debt's cost to this run, in health a fight; taken when above `weigh.margin`. */
+export function weighBlessing(game: Game, run: RunState, r: DebtRun, id: BlessingId, god: Kind = blessingDef(id).god): number {
+  const w = weighTaking(game, run, r, id, god);
+  return (w.worth - w.cost) / Math.max(1, w.fights);
 }

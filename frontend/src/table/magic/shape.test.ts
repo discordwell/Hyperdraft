@@ -38,5 +38,6 @@ describe('a step in words', () => {
     expect(tell({ label: 'Cast Giant Growth → their Goblin', by: 'foe', kind: 'cast' })).toBe('casts Giant Growth on their own Goblin');
     expect(tell({ label: 'Cast Doom Blade → your Goblin', by: 'foe', kind: 'cast' })).toBe('casts Doom Blade on your Goblin');
     expect(tell({ label: 'Cast Doom Blade → their Goblin', by: 'you', kind: 'cast' })).toMatch(/Doom Blade on their Goblin$/);
+    expect(tell({ label: 'Goblin Bombardment: use its ability → your Faerie Seer', by: 'foe', kind: 'act' })).toBe('uses Goblin Bombardment on your Faerie Seer');
   });
 });

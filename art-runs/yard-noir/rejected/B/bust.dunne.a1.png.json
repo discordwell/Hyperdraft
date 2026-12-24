@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-noir/raw/B/bust.dunne.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, clothes and colours exactly, now as a head-and-shoulders portrait. This is a new image, not an edit of the reference.\nA head-and-shoulders portrait of one character, three-quarter view facing screen-right: the head, the neck and the shoulders down to mid-chest, where the figure ends in a straight horizontal cut; anything the character holds is raised to chest height to stay in the picture. The whole portrait sits inside the canvas, centred, filling about 70% of its height, with clear space above the top of the head or hat, at both sides and below the cut.\nHarlan Dunne, a big, florid union boss in his fifties, an adult.\nHe is the man of his figure: a big, florid union boss in his fifties with a red, fleshy face, a thick grey moustache and slicked grey hair, no hat; a three-piece suit of a strong bottle green with a gold watch chain across the waistcoat, a white shirt and a red tie, the trousers tucked into black rubber hip waders. No valve key.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-noir/raw/B/person.dunne.png",
+   "sha256": "79110cd45c87e1d3bb4fd0fea22f9f24f72afe06976d40f3f1efdd1d024d5c0d"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "ea7e8d589cd393bb6662aa7ba8414d51031625bdd1e34ccd096633737485d812",
+ "generation_id": "0cf9825d-af09-4969-8a1f-1da3495c7f40",
+ "session_rollout": "~/.codex/sessions/2026/12/21/rollout-2026-12-21T22-42-04-01a29c45-5f0d-7e92-8664-6415bafb68e3.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a29c45-5f0d-7e92-8664-6415bafb68e3/exec-804644f2-ab14-4359-96e6-fecdb0167b29.png",
+ "wall_seconds": 103.2,
+ "tool_seconds": 45.1
+}

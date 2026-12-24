@@ -32,6 +32,8 @@ export function watchErrors(page: Page): string[] {
 }
 
 export async function hooks<T>(page: Page, fn: (y: Hooks) => T | Promise<T>): Promise<T> {
+  // The page sets them once the game has loaded, which on a slow machine is after its load event.
+  await page.waitForFunction(() => "__yard" in window);
   return page.evaluate(`(${fn.toString()})(window.__yard)`) as Promise<T>;
 }
 

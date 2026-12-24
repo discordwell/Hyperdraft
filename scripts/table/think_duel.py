@@ -25,12 +25,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 
 def player(rules: Any, seat: str, deck: str, ask: argparse.Namespace, seed: int, tally: dict[str, float]):
-    from src.table.thinking import Weighed, best, weigh
+    from src.table.thinking import Weighed, best, look_twice, weigh
     queue: list[str] = []
 
     def move(game: Any, n: int) -> Any:
         port = rules.hand  # it sits where a person sits: that is what the lines are spelled for
-        able = [a for a in port.legal(game, port.decision(game)) if not a.disabled_reason]
+        able = [a for a in port.legal(game, port.decision(game)) if not a.disabled_reason and a.kind not in rules.asides]
         if len(able) == 1:
             queue.clear()  # or a planned "end" left over would end the next turn before it began
             return able[0]
@@ -43,8 +43,11 @@ def player(rules: Any, seat: str, deck: str, ask: argparse.Namespace, seed: int,
         if ask.time:  # just what ``think`` does with so many seconds
             fared = best(rules, game, seat, deck, ask.time, seed + n)
         else:
-            lines = rules.lines(game, seat, deck, ask.search, seed + n)
+            won = rules.sure(game, seat, ask.search, seed + n)
+            lines = [won] if won else rules.lines(game, seat, deck, ask.search, seed + n)
             fared = weigh(rules, game, seat, lines, seed + n, tries=ask.tries) if len(lines) > 1 and ask.tries else [Weighed(line) for line in lines]
+            if rules.at_risk(game, seat):
+                fared = look_twice(rules, game, seat, fared, seed + n, deals=8)
         if not fared:  # it has nothing to say: the bot's own way out is to end the turn
             return able[-1]
         line = fared[0].line
@@ -76,7 +79,7 @@ def work(job: tuple[int, argparse.Namespace]) -> tuple[dict[str, list[float]], d
         theirs = mine if ask.same else theirs
         seed = rng.getrandbits(30)
         for me in (0, 1) if rules.seat_for(mine) is None else (rules.seat_for(mine),):
-            dealt = rules.deal(Setup(ask.game, (mine, theirs) if me == 0 else (theirs, mine), None, ask.against, seed))
+            dealt = rules.deal(Setup(ask.game, (mine, theirs) if me == 0 else (theirs, mine), None, ask.against, seed, guest=me))
             seat, foe = dealt.seats[me], dealt.seats[1 - me]
             mover = player(rules, seat, mine, ask, seed, tally)
             bot, port = rules.bot(foe, theirs, ask.against, seed), rules.port

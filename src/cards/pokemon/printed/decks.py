@@ -104,12 +104,12 @@ DECKS: dict[str, dict[str, int]] = {
 
 # One sentence for the shelf, and the card on the box.
 LINES: dict[str, str] = {
-    "Charizard": "Brings its own fire, and hits harder with every Prize card the other side takes.",
-    "Chien-Pao": "Throws all the Water on the table into one blow.",
-    "Miraidon": "Fast and simple: big Basics, charged from the top of the deck.",
-    "Gardevoir": "Draws its strength from the discard pile, and pays in pain.",
-    "Dragapult": "Hits the front and scatters damage behind it.",
-    "Festival": "Small Pokémon that attack twice while the festival lasts.",
+    "Charizard": "Evolve Charmander into Charizard ex: it brings its own Fire Energy, and does more damage for each Prize card they have taken.",
+    "Chien-Pao": "With Baxcalibur in play, attach all the Water Energy in your hand. Then discard it for one huge attack.",
+    "Miraidon": "Strong Pokémon that need no evolving. Miraidon ex puts them onto your Bench, and you attack early.",
+    "Gardevoir": "Discard Energy, and Gardevoir ex attaches it again, as often as you like. Each one costs that Pokémon 20 HP.",
+    "Dragapult": "Evolve Dreepy into Dragapult ex. Its attack does 200 damage, and 60 more on their Bench where you want it.",
+    "Festival": "Keep the Stadium Festival Grounds in play. While it is there, Dipplin and Seaking attack twice each turn.",
 }
 FACES: dict[str, str] = {
     "Charizard": "Charizard ex", "Chien-Pao": "Chien-Pao ex", "Miraidon": "Miraidon ex", "Gardevoir": "Gardevoir ex",

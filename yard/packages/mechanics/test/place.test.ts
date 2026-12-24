@@ -130,6 +130,11 @@ describe("planPlacement (rule 27)", () => {
     expect(planPlacement(p, { symbols: ["key", "key"], wilds: 0 }, true, [])).toEqual({ optional: 1, steps: [{ key: k("desk"), n: 1 }], held: 0, lost: 0 });
     expect(planPlacement(p, { symbols: ["key", "key"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("desk"), n: 2 }], held: 0, lost: 0 });
   });
+
+  it("not chosen first, the optional step takes what the case would lose, and the case spends the symbols it does not take (rule 42)", () => {
+    const p = progress([{ key: "desk", goals: [sym(1, "key", "lens")] }], sym(1, "key"));
+    expect(planPlacement(p, { symbols: ["key", "lens", "boot"], wilds: 0 }, false, [])).toEqual({ optional: 1, steps: [{ key: k("desk"), n: 1 }], held: 0, lost: 1 });
+  });
 });
 
 const HUNCH = { threshold: 4, wilds: 1, allFive: 2 };

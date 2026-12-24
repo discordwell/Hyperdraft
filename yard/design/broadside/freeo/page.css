@@ -1,0 +1,85 @@
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;background:#143c4a;color:#fff6e4;font-family:"Barlow Condensed","Avenir Next Condensed","Roboto Condensed","Arial Narrow","Liberation Sans Narrow",Arial,sans-serif;touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#hud{position:fixed;left:26px;top:22px;width:210px;pointer-events:none}
+#hp{pointer-events:auto;position:relative}
+#hpnum{display:flex;align-items:baseline;gap:10px;font-weight:700;line-height:.95}
+#hpnum b{font-size:76px;letter-spacing:-1px;text-shadow:0 3px 0 #0b2a36}
+#hpnum i{font-style:normal;font-size:40px;color:#ff8d8d}
+#hpnum i.ok{color:#8ff0c8}
+#hpbar{height:12px;border-radius:6px;background:#0b2a36aa;overflow:hidden;position:relative;margin-top:6px}
+#hpbar s,#hpbar u{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+#hpbar s{background:#ff5d6c}#hpbar u{background:#f4ead2}
+#why{display:none;margin-top:8px;background:#0b2a36ee;border-radius:10px;padding:8px 12px;font-size:18px;line-height:1.35;width:max-content;min-width:190px}
+#why div{display:flex;justify-content:space-between;gap:18px}#why div b{color:#ff9a9a}#why div.good b{color:#8ff0c8}
+#hp:hover #why.has,#why.show{display:block}
+#res{display:flex;align-items:center;gap:16px;margin-top:16px;height:44px}
+#en{display:flex;gap:7px;pointer-events:auto}
+#en i{width:26px;height:32px;display:block;background:#0b2a3699;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+#en i.on{background:linear-gradient(#fff3a8,#ffce3d 60%,#f39a3a)}
+#sh{font-size:30px;font-weight:700;width:46px;height:44px;line-height:42px;text-align:center;color:#0d3440;background:#8fe9f2;clip-path:polygon(0 0,50% 8%,100% 0,100% 58%,50% 100%,0 58%);visibility:hidden;pointer-events:auto}
+#sh.on{visibility:visible}
+#pow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;pointer-events:auto}
+#pow .p{position:relative;width:62px;height:44px;border-radius:10px;background:#0b2a36cc;border:2px solid #7bd8d055;display:grid;place-items:center}
+#pow .p.art{border-color:#f0c96a99;border-radius:22px}
+#pow .p svg{width:66px;height:40px;margin:0 -4px}#pow .p b{position:absolute;right:-6px;top:-8px;background:#ffd257;color:#123;border-radius:9px;font-size:16px;min-width:20px;text-align:center;padding:0 4px}
+#hand{position:fixed;left:0;right:0;bottom:14px;height:208px;display:flex;justify-content:center;gap:10px;pointer-events:none}
+.card{pointer-events:auto;position:relative;width:158px;height:200px;border-radius:14px;background:linear-gradient(#fbf3df,#eadcc0);color:#1d2c3a;box-shadow:0 6px 0 #0b2a3680,0 14px 24px #0006;transition:transform .13s ease-out,opacity .15s,filter .15s;touch-action:none;cursor:grab;display:flex;flex-direction:column;overflow:visible;flex:none;text-align:left}
+.card .art{height:98px;margin:6px 6px 0;border-radius:9px;background:#1b5563;position:relative;overflow:hidden}
+.card .art svg{width:100%;height:100%;display:block}
+.card.slide .art{background:#1c6d73}.card.break .art{background:#7c3650}.card.stand .art{background:#4c4488}.card.bridge .art{background:#77682f}.card.starter .art{background:#2b5670}
+.card h3{font-size:22px;font-weight:700;padding:5px 10px 0;line-height:1;white-space:nowrap}
+.card p{font-size:17.5px;line-height:1.08;padding:4px 10px 0;color:#33424d;font-weight:500}
+.card p b{color:#0d7a74;font-weight:700}
+.card .cost{position:absolute;left:-8px;top:-9px;width:38px;height:42px;display:grid;place-items:center;font-size:25px;font-weight:700;color:#3b2500;background:linear-gradient(#fff3a8,#ffce3d 60%,#f39a3a);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);z-index:2}
+.card .cost.free{background:linear-gradient(#d7fff4,#79e0c8)}
+.card .key{position:absolute;left:12px;top:78px;font-size:16px;font-weight:600;color:#ffffff88}
+.card .dmg{position:absolute;right:7px;top:3px;font-size:30px;font-weight:700;color:#fff;text-shadow:0 2px 0 #0008;line-height:1}
+.card .dmg.up{color:#aef7a4}
+.card:hover{transform:translateY(-14px)}
+.card.armed{transform:translateY(-26px) scale(1.04);box-shadow:0 0 0 4px #ffd257,0 18px 30px #0008}
+.card.no{filter:saturate(.35) brightness(.72)}.card.no .cost{background:#c96b62}
+#piles button{position:fixed;bottom:26px;width:54px;height:70px;border-radius:9px;font-size:26px;font-weight:700;background:#f1e6cd22;border:2px solid #f1e6cd66;text-shadow:0 2px 0 #0008}
+#draw{left:34px}#gone{left:100px;opacity:.75}
+#btn{position:fixed;right:28px;bottom:26px;width:196px;display:flex;flex-direction:column;gap:12px}
+#undo{height:50px;border-radius:12px;background:#0b2a36cc;border:2px solid #cfe9e855;font-size:24px;font-weight:600}
+#undo:disabled{opacity:.35;cursor:default}
+#end{height:92px;border-radius:16px;background:linear-gradient(#ff7f8a,#d93a5a);box-shadow:0 6px 0 #7d1c36;font-size:30px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#end b{font-size:26px;margin-top:6px}
+#end.calm{background:linear-gradient(#5fe0c0,#1f9c8c);box-shadow:0 6px 0 #0f5b58}
+#end:active{transform:translateY(4px)}#end:disabled{filter:saturate(.3) brightness(.8);cursor:default}
+#menu{position:fixed;right:24px;top:20px;width:48px;height:48px;border-radius:12px;background:#0b2a36aa;display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center}
+#menu i{width:22px;height:3px;background:#fff6e4;border-radius:2px}
+#panel{position:fixed;right:24px;top:76px;width:330px;max-height:calc(100vh - 90px);overflow:auto;background:#0b2a36f4;border-radius:16px;padding:14px;z-index:20;font-size:20px;touch-action:pan-y}
+#panel h4{font-size:16px;font-weight:600;color:#8fd3d3;margin:8px 4px 6px}
+#panel .row{display:flex;flex-wrap:wrap;gap:8px}
+#panel button{min-height:46px;padding:4px 14px;border-radius:10px;background:#fff6e414;border:2px solid transparent;font-weight:600}
+#panel button.on{border-color:#ffd257;background:#ffd25722}
+#tip{position:fixed;z-index:30;background:#0b2a36f2;border-radius:12px;padding:10px 14px;font-size:20px;line-height:1.2;max-width:280px;pointer-events:none;box-shadow:0 8px 24px #0007}
+#tip h4{font-size:24px;line-height:1.1}#tip .pile{display:grid;grid-template-columns:auto auto;gap:2px 16px}
+#done{position:fixed;inset:0;display:grid;place-items:center;background:#0a202acc;z-index:15}
+#done[hidden],#panel[hidden],#tip[hidden]{display:none}
+#done .box{text-align:center}#done h1{font-size:96px;line-height:1;letter-spacing:-1px}#done p{font-size:28px;margin:12px 0 22px;color:#cfe9e8}
+#done button{font-size:30px;font-weight:700;padding:14px 34px;border-radius:14px;background:linear-gradient(#5fe0c0,#1f9c8c);box-shadow:0 5px 0 #0f5b58;margin:0 8px}
+/* the phone, held sideways */
+.phone #hud{left:10px;top:6px;width:138px}
+.phone #hpnum b{font-size:44px}.phone #hpnum i{font-size:25px}.phone #hpnum{gap:6px}
+.phone #hpbar{height:8px;margin-top:2px}.phone #why{font-size:14px;padding:5px 9px;min-width:130px}
+.phone #res{margin-top:6px;height:30px;gap:8px}.phone #en{gap:4px}.phone #en i{width:18px;height:22px}
+.phone #sh{width:32px;height:30px;line-height:28px;font-size:20px}
+.phone #pow{margin-top:5px;gap:5px}.phone #pow .p{width:42px;height:30px;border-radius:7px}.phone #pow .p svg{width:46px;height:28px;margin:0 -4px}.phone #pow .p b{font-size:12px;min-width:15px}
+.phone #hand{bottom:4px;height:100px;gap:5px;left:52px;right:4px}
+.phone .card{width:var(--cw,132px);height:98px;border-radius:9px;flex:0 1 var(--cw,132px);min-width:0;box-shadow:0 2px 8px #0008}
+.phone .card .art{height:43px;margin:3px 3px 0;border-radius:7px}
+.phone .card h3{font-size:14px;padding:2px 5px 0 6px;overflow:hidden}
+.phone .card p{font-size:12px;line-height:1.02;padding:1px 4px 0 6px}
+.phone .card .cost{width:23px;height:26px;font-size:16px;left:-3px;top:-5px}.phone .card .dmg{font-size:18px;right:4px;top:2px}.phone .card .key{display:none}
+.phone .card.armed{transform:translateY(-12px)}.phone .card:hover{transform:none}.phone .card.armed:hover{transform:translateY(-12px)}
+.phone .many .card .art{height:22px}.phone .many .card h3{font-size:12.5px}.phone .many .card p{font-size:11px}
+.phone #piles button{left:5px;width:42px;height:44px;font-size:17px;border-radius:7px}.phone #draw{bottom:54px}.phone #gone{bottom:5px}
+.phone #btn{right:8px;bottom:112px;width:118px;gap:8px}.phone #undo{height:44px;font-size:18px}.phone #end{height:66px;font-size:21px;border-radius:12px}.phone #end b{font-size:19px;margin-top:3px}
+.phone #menu{right:8px;top:6px;width:44px;height:44px}.phone #panel{top:6px;right:60px;width:420px;max-height:378px;font-size:17px;padding:10px}
+.phone #panel button{min-height:44px;padding:2px 11px}.phone #panel h4{margin:4px 2px 3px;font-size:14px}
+.phone #tip{font-size:15px;padding:7px 10px;max-width:220px}.phone #tip h4{font-size:18px}
+.phone #done h1{font-size:56px}.phone #done p{font-size:20px;margin:6px 0 12px}.phone #done button{font-size:22px;padding:10px 24px}

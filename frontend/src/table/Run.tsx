@@ -8,7 +8,7 @@ import { introSeen, markIntro } from './memory';
 export default function RunPage() {
   const { game: id = '', runId = '' } = useParams();
   const loaded = useGameModule(id);
-  const [intro, setIntro] = useState(() => !introSeen(id));
+  const [asked, setIntro] = useState<boolean | null>(null), intro = asked ?? !(introSeen(id) || (loaded.state === 'ready' && loaded.game.greets));
   if (loaded.state === 'loading') return <Waiting />;
   if (loaded.state === 'failed') return <Plain title="The game did not load."><button type="button" className="t-button t-main" onClick={() => location.reload()}>Try again</button></Plain>;
   if (loaded.state === 'none' || !loaded.game.Run) return <Plain title="There is nothing here." />;

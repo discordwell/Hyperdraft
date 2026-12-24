@@ -46,7 +46,8 @@ export default defineConfig({
     // A finger on the page (the YARD kit's touch rules, DESIGN 1.1): a touch screen at a tablet's landscape size, in
     // Chromium, whose touches the specs send through the DevTools protocol (`Input.dispatchTouchEvent`, the browser's own
     // gestures), and in WebKit, whose touches they send as touch pointer events and whose `touch-action` they read.
-    // WebKit takes no `channel` (LAUNCH's is Chromium's). No loop runs them yet (loops/client.ts runs `--project=input`).
+    // WebKit takes no `channel` (LAUNCH's is Chromium's). `pnpm gfx:input` runs `--project=input` alone; `pnpm gfx` and
+    // `pnpm full` run their `phone-*` specs for a game drawn in the phone form (loops/client.ts `phoneRun`).
     { name: "touch-chromium", testDir: "input", testMatch: "*.touch.spec.ts", use: { ...TOUCH } },
     { name: "touch-webkit", testDir: "input", testMatch: "*.touch.spec.ts", use: { ...TOUCH, browserName: "webkit", launchOptions: {} } },
   ],

@@ -1,171 +1,369 @@
-// Riding, the bail and Hold (unit line-ride; 2.2 to 2.4; promises 7 to 10): `ride` raises Ridden, sets the closing-in
-// status on every foe (2 stacks a turn ridden, `LineTuning.closing`; the intents show it) and emits `rides`;
-// `lineTurnStart` unwinds a line that came through by a half turn (none with Air working; fork unwind's other arm) and
-// resets this turn's tallies; `lineBeforeBlock` meets each hit while the line rides: bigger than her Block left, or
-// flagged `cue`, it spends a Hold, and the line holds through the rest of their turn (emits `held`; Grip passes `pass`
-// of that hit; T5 finding 12), or bails the line (emits `bailed`;
-// Marble Bearings saves the first each fight, Wire Pads keeps a third; a Provost's `example` costs more); the hit
-// passes on, unchanged unless Grip cut it, and a `loot` hit then takes what passes her Block (foes.ts `takeLoot`). A
-// bail happens only in their turn, only to a line she chose to ride (promise 9).
+// Riding on (synthesis 2.4, 2.5, 3; promises 6 to 10, 13 to 16, 48, 53): the closing-in hit, the god trick of a ride,
+// Grip and the wipe-out, decay, Block kept, and the Bailiffs' manners the line reads in its own `afterHit` (L62). Core
+// has no hook at the end of the foes' turn: the closing-in hit is dealt in `turnEnd` as their turn opens; Grip, the
+// wipe-out and decay settle at her next `turnStart`. Unit `line-ride`.
 //
-// Roped is not ended here. The Attendants rope her in their turn and the mark is for her next turn ("no grinds this
-// turn"), so a turn start that ended it would end every rope before a grind could meet it. It ends at her turn's end,
-// beside Whistled (payload.ts `lineTurnEnd`), as the T3 simulation ends it.
+// A ride's state across the turn: `turnEnd` sets `rode` and `riding` (the lead kind's god trick) and deals or holds the
+// closing-in hit; in their turn `afterHit` notes health taken while a line rides (`tookOnRide`) and reads a Bailiff's
+// flag (`noSaves`, Grip); at her next turn's start `keepsBlock` reads Last Rail before Block goes, then `turnStart`
+// spends a Grip or wipes her out and decays the bar, and clears the ride's god trick. `rode` stands until her next turn's
+// end, so the draw (Night Wheels) and `afterDraw` (the wipe-out's energy, Afterglow's) read it after `turnStart`.
+//
+// The line's own hits (the closing-in hit and what Dead Hang held) are hits on her through core's `dealHit` with the
+// line's source, so Block, the modules' steps and `afterHit` meet them as they meet a foe's.
 
-import type { EncSim, EnemyUid, HitAnswer, IncomingHit, RunState } from "../../../../packages/core/src/index.ts";
-import { changeStacks, emitMech, loseHp } from "../../../../packages/core/src/index.ts";
-import { type PartKey, STATUS, part } from "../../content/keys.ts";
-import { giftSizes, giftWorks } from "../state.ts";
-import type { LineDue, LineState, LineTrick, LineTuning } from "../types.ts";
-import { LINE, LINE_EV } from "../types.ts";
-import { settleFoes, takeLoot } from "./foes.ts";
-import { lineCount } from "./landing.ts";
-import { dropGripHold, freshLine } from "./state.ts";
+import type { CardUid, EncSim, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
+import { addBlock, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, gainGold, hesitate, toHabits } from "../../../../packages/core/src/index.ts";
+import { part } from "../../content/keys.ts";
+import { godOf } from "../debt/bailiff.ts";
+import { debtTuning } from "../debt/tuning.ts";
+import { blessingWorks } from "../state.ts";
+import type { LineState } from "../types.ts";
+import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
+import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
+import { rideGrows } from "./boards.ts";
+import { addPoints, fire, hurtable, loseHealth, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
+import { companyOpens, waitsNow } from "./company.ts";
+import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
+import { partNow } from "./fit.ts";
+import { habitsAtTurnStart } from "./habits.ts";
+import { LINE_SOURCE } from "./landing.ts";
+import { interestAtTurnStart } from "./park.ts";
+import { partBlock, partDid } from "./parts.ts";
+import { spotRides, spotTurnStarts, would } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
-/** The trick Wire Pads keeps of a bailed line: plain, a third of its count, held by no card (card uids count from 1). */
-export const KEPT_UID = 0;
-export const KEPT_KEY = "wire_pads";
+/** What is said over the stage as they have had enough, a caption at a time. */
+export const ENOUGH_SAYS = ["They've had enough of you.", "From now on they close in even when you land."] as const;
 
-/** A whole number of a product, floored, so 9 x (1/3) is 3 and not 2 from floating error. */
-const floorOf = (x: number): number => Math.floor(x + 1e-9);
+const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
 
-const holds = (run: RunState, k: PartKey): boolean => run.relics.includes(part(k));
+/** Whether a hit is the line's own (the closing-in hit, or what Dead Hang held). */
+const ownHit = (hit: IncomingHit): boolean => hit.source.src === "module" && hit.source.id === LINE;
 
-/** Whether the line is riding through their turn now: she rode at her turn's end and it still holds a trick. */
-export function riding(es: EncSim, s: LineState): boolean {
-  return es.enc.phase === "enemy" && s.ridden > 0 && s.tricks.length > 0;
+/**
+ * Her health as the line's step before Block met each hit, by fight, read once the hit has landed (`lineAfterHit`): a
+ * hit "gets through" when it took health. Set and read inside one `dealHit` (the line's step runs first, defining
+ * first), so it holds nothing between steps.
+ */
+const hpBefore = new WeakMap<object, number>();
+
+/** Whether nobody can close in: every foe standing has only just come in, and sits their next turn out (core rule 54). */
+export const allJustIn = (es: EncSim): boolean => es.enc.enemies.length > 0 && es.enc.enemies.every((e) => e.justIn);
+
+/** Whether the fight has gone on so long that they have had enough: from here they close in every turn, landed or not. Every standoff ends by it, whatever the foe mends, calls or blocks. */
+export const hadEnough = (es: EncSim): boolean => es.enc.turn >= lineTuning(es.game).closing.enough;
+
+/** The next closing-in hit (promise 7; none while `allJustIn`, nor on a turn she has landed in until they have had enough): first times growth to the count of turns since her last landing, or since they had enough, less a Grip a point at a Hands spot, later under Loophole. */
+export function closingHit(es: EncSim, s: LineState): number {
+  const enough = hadEnough(es);
+  // They close in on a turn that ends without a landing: one she landed in, and went on with, is none.
+  if (allJustIn(es) || (s.landedOn.length > 0 && !enough)) return 0;
+  const t = lineTuning(es.game);
+  // Loophole (the Catch's, session): they close in two turns late.
+  const late = blessingWorks(es, "loophole") ? (debtTuning(es.game).blessings.loophole?.["late"] ?? 0) : 0;
+  const k = Math.max(s.closing, enough ? es.enc.turn - t.closing.enough : 0) - late;
+  if (k < 0) return 0;
+  let hit = Math.floor(t.closing.first * t.closing.times ** k);
+  // A Hands spot (2.9, promise 29): each Grip she holds takes 1 off it, while the spot's bonus stands.
+  if (s.spot.bonus && s.spot.kinds.includes("hands")) hit -= s.grip * t.spot.handsOff;
+  return Math.max(0, hit);
 }
 
-/** The closing-in stacks a line ridden `ridden` turns puts on each foe. */
-export const closingFor = (t: LineTuning, ridden: number): number => t.closing * ridden;
+/** Deals what Dead Hang held onto her, at once (promise 14). */
+export function payHeld(es: EncSim, s: LineState): void {
+  const n = s.held;
+  if (n <= 0) return;
+  s.held = 0;
+  emitMech(es, LINE, LINE_EV.heldLanded, n);
+  dealHit(es, LINE_SOURCE, null, { unit: "player" }, n, false);
+}
 
-/** Sets every foe's closing-in stacks to `n` (core `changeStacks`: no triggers), a foe come in since the last ride included. */
-export function closeIn(es: EncSim, n: number): void {
-  for (const e of es.enc.enemies) {
-    const now = (e.statuses as Record<string, number>)[STATUS.closing] ?? 0;
-    if (now !== n) changeStacks(es, { unit: "enemy", uid: e.uid }, STATUS.closing, n - now);
+/**
+ * A ride, from `turnEnd`: what is held landing when Hands no longer lead, the ride's god trick set (one at most, the lead
+ * kind's: promise 16), the closing-in hit dealt (Block stops it) or held under Dead Hang (promise 14),
+ * the count up whatever the line holds (promise 7: an empty turn counts), `rode` set, and the foes' words to a riding line.
+ */
+export function rideOn(es: EncSim, s: LineState): void {
+  s.rode = true;
+  const did = would(es, s, { t: "ride" });
+  tearLoose(es, s);
+  if (es.enc.outcome !== null) return;
+  // What rides with her happens first: Block it gives meets the closing-in hit.
+  // A fight saved before rides were counted has no count.
+  s.rides = (s.rides ?? 0) + 1;
+  if (s.cards.length > 0) {
+    s.ridden = (s.ridden ?? 0) + 1;
+    rideGrows(es.game, s);
+  }
+  if (s.cards.length > 0 && s.ridden === 2) fire(es, s, "secondRide");
+  fire(es, s, "ride");
+  fire(es, s, "end");
+  // A trick done again as she rides leaves its other words waiting (cardop.ts `doAgain`). Left so, they would come after the
+  // next draw: its Block would meet no hit of this turn, and no forecast would have the health it costs (Ghost Ride).
+  drive(es);
+  if (es.enc.outcome !== null) return;
+  spotRides(es, s, did);
+  if (es.enc.outcome !== null) return;
+  const trick = s.cards.length > 0 ? rideTrickOf(s.bar) : null;
+  if (s.held > 0 && trick !== "deadHang") payHeld(es, s);
+  s.riding = trick;
+  const hit = closingHit(es, s);
+  if (!allJustIn(es) && s.landedOn.length === 0) s.closing += 1;
+  closeIn(es, s, trick, hit, LINE_EV.rode);
+  pitPays(es, hit);
+  if (es.enc.outcome === null) foesAtRide(es, s);
+}
+
+/** Pit Pass: they pay for closing in, wherever the hit went. */
+function pitPays(es: EncSim, hit: number): void {
+  if (hit > 0 && es.enc.outcome === null && holds(es, "pit_pass")) partHitsAll(es, "pit_pass", hit * lineTuning(es.game).parts.pitTimes);
+}
+
+/** The hit they close in with after a landing on this turn that leaves somebody standing: none until they have had enough. */
+export const closesAnyway = (es: EncSim, s: LineState): number => (hadEnough(es) ? closingHit(es, { ...s, closing: 0 }) : 0);
+
+/** Her turn has ended on a landing with the fight still on: nobody closes in, until they have had enough. */
+export function closeInAnyway(es: EncSim, s: LineState): void {
+  const hit = closesAnyway(es, s);
+  if (hit === 0) return;
+  closeIn(es, s, null, hit, LINE_EV.closedIn);
+  pitPays(es, hit);
+}
+
+/** They close in with `hit`, said as `ev`: on her line under Hangtime, held over her under Dead Hang, else on her. */
+function closeIn(es: EncSim, s: LineState, trick: LineState["riding"], hit: number, ev: typeof LINE_EV.rode | typeof LINE_EV.closedIn): void {
+  const hung = hit > 0 ? standing(es, s, "hang") : 0;
+  if (hung > 0) {
+    addPoints(s, null, hit * hung);
+    stood(es, s, "hang");
+    emitMech(es, LINE, ev, 0);
+    return;
+  }
+  if (trick === "deadHang") {
+    s.held += hit;
+    emitMech(es, LINE, ev, 0);
+    if (hit > 0) emitMech(es, LINE, LINE_EV.held, s.held);
+  } else {
+    emitMech(es, LINE, ev, hit);
+    if (hit > 0 && es.enc.outcome === null) dealHit(es, LINE_SOURCE, null, { unit: "player" }, hit, false);
   }
 }
 
-/** Half turns left after a riding line comes through their turn (fork unwind: `half` loses one, `turn` all of them). */
-export const unwound = (t: LineTuning, half: number): number => (t.unwind === "turn" ? 0 : Math.max(0, half - 1));
+/** What a ride just ridden takes as her next turn starts: a Grip where their turn took her health, or where Bald Grip Tape takes one every time; her footing where there was none to take; else nothing, or where a card holds her up. */
+export function rideTakes(es: EncSim, s: LineState): "grip" | "fall" | null {
+  if (!s.rode) return null;
+  const shaken = s.tookOnRide && canFall(es, s);
+  if (s.grip > 0) return shaken || holds(es, "bald_grip_tape") ? "grip" : null;
+  return shaken ? "fall" : null;
+}
+
+/** Whether she can wipe out as her cards have it: not while one says she can't, and then a ride needs no Grip. */
+const canFall = (es: EncSim, s: LineState): boolean => standing(es, s, "noFall") === 0;
+
+/** The health a wipe-out takes now: none while a card says it takes none. */
+export const fallTakes = (es: EncSim, s: LineState): number => (standing(es, s, "softFall") > 0 ? 0 : lineTuning(es.game).wipeOut.hp);
 
 /**
- * Unwinds a riding line as it comes through their turn: its spin as the screen shows it (landing.ts `landingHalf`, the
- * Wind Ups in it) loses a half turn under fork unwind's `half`, the spin tricks' own first and then a Wind Up's, and all
- * of it under `turn` (promise 7; T5 r2 looker-rules finding 2: the Wind Ups' half turns never unwound, so a rider banked
- * them toward a 720 at no cost).
+ * A wipe-out (promise 8): 4 more health and one energy less; the line is kept. From a ride it settles as her turn starts,
+ * and the energy is that turn's (`afterDraw` reads `wipedOut`); from a card in the middle of her turn it is her next one's,
+ * and so it is as she rides on. Death Grip's first costs nothing. What waits for a wipe-out hears it either way, and what
+ * it draws or gives comes at once only in the middle of her turn.
  */
-export function unwindLine(t: LineTuning, s: LineState): void {
-  const after = afterUnwind(t, s);
-  s.half = after.half;
-  s.windUps = after.windUps;
+export function wipeOut(es: EncSim, s: LineState, at: "turnStart" | "herTurn" | "ridingOn"): void {
+  if (!canFall(es, s)) return stood(es, s, "noFall");
+  if (holds(es, "training_wheels")) return partDid(es, "training_wheels", 1);
+  if (s.deathGrip.armed && !s.deathGrip.spent) {
+    s.deathGrip.spent = true;
+    emitMech(es, LINE, LINE_EV.wipedOut, 0);
+  } else {
+    const takes = fallTakes(es, s);
+    if (at !== "turnStart") s.next.energy -= lineTuning(es.game).wipeOut.energy;
+    else s.wipedOut = true;
+    emitMech(es, LINE, LINE_EV.wipedOut, takes);
+    if (takes > 0) loseHealth(es, s, takes);
+    else stood(es, s, "softFall");
+  }
+  fire(es, s, "wipeOut", { now: at === "herTurn" });
 }
 
-/** The line's half turns and Wind Ups once it has unwound (`unwindLine`), without a write. */
-export function afterUnwind(t: LineTuning, s: Pick<LineState, "half" | "windUps" | "tricks">): { readonly half: number; readonly windUps: number } {
-  if (t.unwind === "turn") return { half: 0, windUps: 0 };
-  if (s.half > 0) return { half: unwound(t, s.half), windUps: s.windUps };
-  if (s.windUps > 0 && s.tricks.some((x) => x.kind === "spin")) return { half: 0, windUps: s.windUps - 1 };
-  return { half: s.half, windUps: s.windUps };
+/** The foe who has her grabbed while he stands, or null. */
+export const grabber = (es: EncSim, s: LineState): EnemyUid | null => (s.grabbedBy !== null && (enemyByUid(es, s.grabbedBy as EnemyUid)?.hp ?? 0) > 0 ? (s.grabbedBy as EnemyUid) : null);
+
+/** Riding on out of a grab: she tears loose for so much Grip, or falls where she has less, and he has her no more. An empty line pulls on nobody. */
+function tearLoose(es: EncSim, s: LineState): void {
+  const by = grabber(es, s);
+  if (by === null || s.cards.length === 0) return;
+  const { grip } = lineTuning(es.game).tearLoose;
+  const pays = s.grip >= grip;
+  s.grabbedBy = null;
+  emitMech(es, LINE, FOE_EV.torn, pays ? grip : 0, () => `You tear loose of ${foeName(es, by)}${pays ? ` for ${grip} Grip` : ""}.`, { foe: by });
+  if (pays) spendGrip(es, s, grip, true);
+  else wipeOut(es, s, "ridingOn");
 }
 
-/** Rides on: Ridden +1, closing in raised on every foe, `rides` emitted. */
-export function ride(es: EncSim, s: LineState): void {
-  s.ridden += 1;
-  closeIn(es, closingFor(lineTuning(es.game), s.ridden));
-  emitMech(es, LINE, LINE_EV.rides, s.ridden);
+/** What her parts do before the first turn of a fight: her Styles are out already, Slate Tape's Grip is hers; then she falls off Loose Trucks. */
+function fightOpens(es: EncSim, s: LineState): void {
+  if (holds(es, "pro_model")) {
+    const { window, unseen } = es.enc.piles;
+    const styles = [...window, ...unseen].filter((uid) => defOf(es.game, es.run, uid).type === "habit");
+    for (const uid of styles) toHabits(es, uid);
+    partDid(es, "pro_model", styles.length);
+  }
+  if (holds(es, "slate_tape")) {
+    const grip = partNow(es, "slate_tape");
+    s.grip += grip;
+    partDid(es, "slate_tape", grip);
+  }
+  if (holds(es, "loose_trucks")) wipeOut(es, s, "turnStart");
 }
 
-/** The line's turn start: a line that came through unwinds (not with Air); `cameThrough` set; this turn's tallies reset. */
+/** Whether all her Block stays as her turn starts: under Last Rail or Scab Over (promise 13). */
+const keepsAll = (s: LineState): boolean => s.riding === "lastRail" || s.keepBlock;
+
+/** Her turn's start: after a ride, spend a Grip or wipe out (promise 8), then decay (promise 10); the turn's counts reset; Foresight's Grip; Toe Caps' Block; the foes' turn-start rules (`foes.ts` `foesAtTurnStart`). */
 export function lineTurnStart(es: EncSim, s: LineState): void {
-  // This turn's tallies. Last turn's landings have done their work: the grab was freed at the landing (landing.ts
-  // `land`), and the Owing's push read them in their turn.
-  s.tricksThisTurn = 0;
-  s.spinsThisTurn = 0;
-  s.scouted = false;
-  s.landedOn = [];
-  s.holding = false;
-  settleFoes(es, s);
-  dropGripHold(es, s);
-  // A line their turn left with no trick (a polish or a heave took the last) came through as no line.
-  if (s.ridden > 0 && s.tricks.length === 0) freshLine(es, s);
-  const came = s.ridden > 0 && s.tricks.length > 0;
-  s.cameThrough = came;
-  if (came) {
-    const t = lineTuning(es.game);
-    if (!giftWorks(es, "air")) unwindLine(t, s);
-    // A foe that came in since the ride (a Bailiff at this turn's start, a called trooper) closes in as the rest do.
-    closeIn(es, closingFor(t, s.ridden));
+  const t = lineTuning(es.game);
+  s.wipedOut = false;
+  s.keeps = false;
+  // Her Block is what the turn's start has left of it.
+  if (es.enc.turn > 1 && !keepsAll(s) && holds(es, "unbending_plate")) partDid(es, "unbending_plate", es.enc.player.block);
+  if (es.enc.turn === 1) {
+    companyOpens(es, s);
+    fightOpens(es, s);
   }
+  if (es.enc.outcome !== null) return;
+  if (s.rode) {
+    // Their turn took health while the line rode: 1 Grip covers the whole turn, or she wipes out.
+    const takes = rideTakes(es, s);
+    if (takes !== null) {
+      if (takes === "grip") {
+        spendGrip(es, s, 1);
+        emitMech(es, LINE, LINE_EV.grip, s.grip);
+      } else wipeOut(es, s, "turnStart");
+    }
+    if (es.enc.outcome !== null) return;
+    const size = barSize(s.bar);
+    const decay = decayOf(es, s);
+    applyDecay(s, decay);
+    if (size > 0 && standing(es, s, "holdBar") > 0) stood(es, s, "holdBar");
+    else if (size > 0 && holds(es, "folded_deck")) {
+      const longest = KINDS.reduce((a, k) => (s.bar[k] > s.bar[a] ? k : a));
+      s.bar[longest] += 1;
+      partDid(es, "folded_deck", 1);
+    }
+    const lost = Math.max(0, size - barSize(s.bar));
+    if (lost > 0) emitMech(es, LINE, LINE_EV.decayed, lost);
+    for (let i = 0; i < lost; i++) fire(es, s, "shed");
+    if (es.enc.outcome !== null) return;
+  }
+  s.bailed = false;
+  if (es.enc.turn === t.closing.enough) emitMech(es, LINE, LINE_EV.enough, t.closing.enough, () => ENOUGH_SAYS.join(" "));
+  habitsAtTurnStart(es, s);
+  interestAtTurnStart(es, s);
+  s.tookOnRide = false;
+  s.noSaves = false;
+  s.riding = null;
+  s.keepBlock = false;
+  s.printed = emptyBar();
+  s.tricksThisTurn = 0;
+  s.shuffled = false;
+  s.windUps = 0;
+  s.landedOn = [];
+  if (es.enc.turn === 1 && holds(es, "long_ride_home")) partDid(es, "long_ride_home", barSize(s.bar));
+  // The sponsor is paid as the fight opens, by whoever has it.
+  if (es.enc.turn === 1 && holds(es, "sponsors_sticker") && es.run.gold >= t.parts.stickerCoin) {
+    gainGold(es, -t.parts.stickerCoin);
+    s.sponsored = true;
+    partDid(es, "sponsors_sticker", t.parts.stickerCoin);
+  }
+  if (holds(es, "toe_caps")) partBlock(es, "toe_caps", partNow(es, "toe_caps"));
+  // Foresight (the Catch's, session): she starts every turn with 1 Grip more.
+  if (blessingWorks(es, "foresight")) s.grip += debtTuning(es.game).blessings.foresight?.["grip"] ?? 0;
+  foesAtTurnStart(es, s);
+  spotTurnStarts(es, s);
+  for (const e of es.enc.enemies) setStacks(es, e, FOE_STATUS.yanked, 0);
+  for (const uid of s.flinch ?? []) hesitate(es, uid as EnemyUid);
+  s.flinch = [];
+  fire(es, s, "turn");
 }
 
-/** What of a hit that spent a Hold passes: all of it, or with Grip working a third less (the cut rounded down). */
-function heldPass(es: EncSim, amount: number): number {
-  if (!giftWorks(es, "grip")) return amount;
-  return amount - floorOf(amount * (1 - giftSizes(es.game).grip.pass));
+/** The foe a Bailiff of hers hits in her place under the Crossed Ledger: of those standing who are no Bailiff of hers, the one with the most health; null where he hits her. */
+export function ledgerSends(es: EncSim, from: EnemyUid): EnemyUid | null {
+  if (!holds(es, "crossed_ledger")) return null;
+  const hers = (uid: EnemyUid): boolean => {
+    const e = enemyByUid(es, uid);
+    return e !== null && godOf(enemyDef(es.game.content, e.enemy)) !== null;
+  };
+  if (!hers(from)) return null;
+  const others = es.enc.enemies.filter((e) => e.hp > 0 && !hers(e.uid)).sort((a, b) => hurtable(es, b.uid) - hurtable(es, a.uid));
+  return others[0]?.uid ?? null;
 }
 
-/**
- * A hit on her, before Block: while the line rides, whether it spends a Hold, bails or is saved, and what of the hit
- * passes on; a `loot` hit's coin is what passes her Block. The step decides here, before Block, and does it once the hit
- * has landed (`lineAfterHit`), so the hit is said before the bail or the Hold it caused (T5 r2, looker-screen S2).
- */
+/** Block coming to her: under No Pads none of it is Block, it is points (`blockPoints`). */
+export function lineBlockComing(es: EncSim, s: LineState, n: number): number {
+  const each = standing(es, s, "blockPoints");
+  if (each === 0) return n;
+  addPoints(s, null, n * each);
+  stood(es, s, "blockPoints");
+  return 0;
+}
+
+/** Before Block: a Bailiff's hit under the Crossed Ledger is another foe's; a foe's `loot` hit takes coin (`foes.ts` `foesBeforeBlock`). Notes her health, so `afterHit` knows whether the hit got through. */
 export function lineBeforeBlock(es: EncSim, s: LineState, hit: IncomingHit): HitAnswer {
-  const { answer, step } = lineStep(es, s, hit);
-  const by = hit.source.src === "enemy" ? (hit.source.enemy as number) : null;
-  const loot = hit.flags.includes("loot") ? Math.max(0, answer.pass - es.enc.player.block) : 0;
-  s.due = { step, by, example: hit.flags.includes("example"), loot };
+  const sent = hit.source.src === "enemy" ? ledgerSends(es, hit.source.enemy) : null;
+  if (sent !== null) {
+    partDid(es, "crossed_ledger", hit.amount);
+    return { pass: Math.min(hit.amount, hurtable(es, sent) + (enemyByUid(es, sent)?.block ?? 0)), block: true, to: sent };
+  }
+  hpBefore.set(es.enc, es.run.hp);
+  const answer: HitAnswer = { pass: s.bailed ? 0 : hit.amount, block: true };
+  // The foes' hit words the line meets here (a `loot` hit's coin).
+  foesBeforeBlock(es, s, hit, answer);
   return answer;
 }
 
-/** After the hit has landed: the Hold spent, the bail or the save its step decided, and the coin a loot hit takes (foes.ts `takeLoot`). */
-export function lineAfterHit(es: EncSim, s: LineState, _hit: IncomingHit): void {
-  const due = s.due;
-  s.due = null;
-  if (due === null) return;
-  const about = due.by === null ? undefined : { foe: due.by as EnemyUid };
-  if (due.step === "held") emitMech(es, LINE, LINE_EV.held, s.hold, undefined, about);
-  else if (due.step === "saved") emitMech(es, LINE, LINE_EV.saved, lineCount(es, s), undefined, about);
-  else if (due.step === "bail") {
-    bail(es, s, due.by as EnemyUid | null);
-    if (due.example) loseHp(es, { unit: "player" }, lineTuning(es.game).exampleCost, { src: "module", id: LINE });
+/** After a hit: health taken while a line rides (`tookOnRide`); the Kick's Bailiff's flag stops this turn's saves, the Catch's takes 1 Grip, each when the hit got through (promise 26). */
+export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
+  const before = hpBefore.get(es.enc);
+  hpBefore.delete(es.enc);
+  const lost = before === undefined ? 0 : Math.max(0, before - es.run.hp);
+  // A foe's hit is heard whether her Block stopped it or not; the health it took, by what rides with her.
+  if (hit.source.src === "enemy") fire(es, s, "hit", { foe: hit.source.enemy });
+  if (lost <= 0) return;
+  s.scratched = true;
+  fire(es, s, "hurt", { lost });
+  if (s.rode && s.cards.length > 0) s.tookOnRide = true;
+  if (hit.flags.includes(dueFlag("flip"))) s.noSaves = true;
+  if (hit.flags.includes(dueFlag("hands")) && s.grip > 0) {
+    s.grip = Math.max(0, s.grip - debtTuning(es.game).manners.grip);
+    emitMech(es, LINE, LINE_EV.grip, s.grip);
   }
-  if (due.loot > 0) takeLoot(es, due.loot);
 }
 
-/** The line's step on a hit: a Hold spent or a bail while it rides (the Hold's count and the save written now, so the next hit reads them); what of the hit passes on. */
-function lineStep(es: EncSim, s: LineState, hit: IncomingHit): { readonly answer: HitAnswer; readonly step: LineDue["step"] } {
-  const through: HitAnswer = { pass: hit.amount, block: true };
-  if (!riding(es, s)) return { answer: through, step: null };
-  if (hit.amount <= es.enc.player.block && !hit.flags.includes("cue")) return { answer: through, step: null };
-  // A Hold spent this turn of theirs keeps the line through the rest of it (T5 finding 12).
-  if (s.holding) return { answer: through, step: null };
-  if (s.hold > 0) {
-    // The other Hold first: Grip's holds only while Grip works (state.ts `dropGripHold`).
-    if (s.hold <= s.gripHold) s.gripHold -= 1;
-    s.hold -= 1;
-    s.holding = true;
-    return { answer: { pass: heldPass(es, hit.amount), block: true }, step: "held" };
-  }
-  if (holds(es.run, "marble_bearings") && !s.marbleSpent) {
-    s.marbleSpent = true;
-    return { answer: through, step: "saved" };
-  }
-  return { answer: through, step: "bail" };
+/** At 0 health: Bail Money pays for her with all the coin she has, and she stays up at what it buys, never over her most health. What is left of the turn does not touch her. */
+export function lineKeepsUp(es: EncSim, s: LineState): boolean {
+  const health = holds(es, "bail_money") ? Math.min(es.run.maxHp, partNow(es, "bail_money")) : 0;
+  if (health <= 0) return false;
+  gainGold(es, -es.run.gold);
+  s.bailed = true;
+  es.run.hp = health;
+  es.log.emit({ e: "hp", unit: { unit: "player" }, delta: health, after: es.run.hp, cause: "heal" });
+  partDid(es, "bail_money", health);
+  return true;
 }
 
-/** Loses the line in a bail (Wire Pads keeps a third): `bails` +1, `bailed` emitted, the line emptied. */
-export function bail(es: EncSim, s: LineState, by: EnemyUid | null = null): void {
-  const count = lineCount(es, s);
-  const kept = holds(es.run, "wire_pads") ? floorOf(count * lineTuning(es.game).parts.wirePadsKeeps) : 0;
-  // The bail is said before what it ends (Ridden on each foe), as their cause (T5 r2, looker-screen S2).
-  emitMech(es, LINE, LINE_EV.bailed, count - kept, undefined, by === null ? undefined : { foe: by });
-  freshLine(es, s);
-  if (kept > 0) {
-    const trick: LineTrick = { uid: KEPT_UID, key: KEPT_KEY, tier: 0, kind: null, adds: kept };
-    s.tricks.push(trick);
-  }
-  s.bails += 1;
-}
+/** Blood Tape: health for the energy a card's cost is short of. */
+export const lineShortOf = {
+  health: (es: EncSim, _s: LineState, short: number): number | null => (holds(es, "blood_tape") ? short * lineTuning(es.game).parts.bloodPer : null),
+  pay: (es: EncSim, s: LineState, health: number): void => {
+    partDid(es, "blood_tape", health);
+    loseHealth(es, s, health);
+  },
+};
+
+/** What stays in her hand as her turn ends: all of it with Cargo Shorts, and the card Lost Property holds for her. */
+export const lineKeepsHand = (es: EncSim, s: LineState): readonly CardUid[] => (holds(es, "cargo_shorts") ? es.enc.piles.hand.map((h) => h.uid) : waitsNow(es, s) === null ? [] : [s.company.waits!.uid as CardUid]);
+
+/** Block kept through her next turn's start: all of it (`keepsAll`, or the Unbending Plate), or none. */
+export const lineKeepsBlock = (es: EncSim, s: LineState): number => (keepsAll(s) || holds(es, "unbending_plate") ? es.enc.player.block : 0);

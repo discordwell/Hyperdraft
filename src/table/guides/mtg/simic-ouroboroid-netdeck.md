@@ -12,6 +12,7 @@ A mana creature and two lands with green. Better still with Ouroboroid or Nature
 
 - Cast Ouroboroid before combat, always: its trigger comes at the start of combat, and also makes creatures that arrived this turn bigger.
 - Badgermole Cub adds one green each time you tap a creature for mana. The land it wakes is a creature too: with Llanowar Elves on turn one and the Cub on turn two, turn three has six mana.
+- Nature's Rhythm comes once more from the graveyard for {X}{G}{G}{G}{G}. Tap one creature for it and its power comes off the cost: with Ouroboroid grown to 4, four lands find a creature of mana value 4.
 - Quantum Riddler for its warp price of two draws a card now and returns for six later. With one card or none left in hand it draws two.
 - Formidable Speaker turns a spare card into any creature, and untaps a land or a mana creature each turn.
 - Spider Manifestation untaps when you cast something that costs four or more.
@@ -24,12 +25,12 @@ A mana creature and two lands with green. Better still with Ouroboroid or Nature
 
 ## Against Mono-Red Aggro
 
-They burn every mana creature. Play the lands, Spider Manifestation and Riddler as blockers, and Ouroboroid when it can grow the same turn.
+They burn every mana creature. Play the lands, Spider Manifestation and Riddler as blockers, and Ouroboroid when it can grow the same turn. At twelve life or less keep two more blockers beside it: burn takes it at once, and the attack behind that was the match.
 
 ## Against Golgari Midrange
 
 Both of you play Ouroboroid. The first to untap with it wins, so make them spend a kill spell on something else first.
 
-## What some three hundred matches showed
+## What the matches showed
 
-Ouroboroid is the deck: 40 of 63 won when it was cast, 5 of 28 when it was not. Keep the hand that has it or finds it over the one that only makes mana. Nature's Rhythm late, for the second or third creature, seldom turned a match (18 of 47). Golgari and Mono-Red are the hard opponents: both kill the mana creatures and race.
+It wins early: of 24 matches that were over by turn 10, counting both sides' turns, it won 18, of 22 that went to turn 20 only 8. Ouroboroid (51 of 82 when cast, 20 of 47 without) and Badgermole Cub (56 of 94, 15 of 35) are the deck. Keep the hand that has one or finds one over the one that only makes mana. Nature's Rhythm late, for the second or third creature, seldom turned a match (42 of 74). Mono-Red is the hard opponent (8 of 20): it kills the mana creatures and races.

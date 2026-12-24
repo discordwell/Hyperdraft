@@ -1,0 +1,18 @@
+{
+  "seed": 86,
+  "before": [{ "kind": "keep" }],
+  "later": "Do anything else you like, then end your turn.",
+  "steps": [
+    { "say": "Build a robot to weld things on.", "do": { "kind": "build", "card": ["Salvager-7", "Smelter Frame"] }, "or": [{ "kind": "build" }] },
+    { "say": "Weld the gun on it, and it works at once.",
+      "do": { "kind": "weld", "card": ["Buzzsaw Arm", "Modular Railgun", "Anvil Drone", "BUZZSAW MK-III"] } },
+    { "say": "Weld this over the gun, because what is outside is hit first.",
+      "do": { "kind": "weld", "card": ["Sacrificial Plating", "Lugnut Cradle"] } },
+    { "say": "They attack, so put your robot in the way of one.", "do": { "kind": "block" },
+      "else": [{ "say": "End your turn and keep it home to stand in their way.", "do": { "kind": "end" } }] },
+    { "say": "What was shot off lies in the yard, so weld one on.", "do": { "kind": "yard" },
+      "else": [{ "say": "Now let them fight.", "do": { "kind": "hold" } }] },
+    { "say": "Attack, and what is left of it goes into their workshop.", "do": { "kind": "fight" },
+      "else": [{ "say": "Send it out to attack.", "do": { "kind": ["send", "send_all"] } }] }
+  ]
+}

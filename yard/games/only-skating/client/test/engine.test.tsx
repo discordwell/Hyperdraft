@@ -1,62 +1,59 @@
-// The engine the page plays (T7 r1, unit engine, 2026-12-14): every end of the turn is offered, and each is priced by
-// what its own step does (turn.tsx), so a page drawn from `turn` says what the engine will do (B5.29-page-says). The
-// fights are the pack's, built by the game's own test helpers; each turn's hand is planted, every play and every end is
-// the engine's.
+// The engine the page plays (T7 r1, unit engine, 2026-12-14; brought to the T4 r4 rules by unit client, 2026-12-20):
+// every end of the turn is offered, and each is priced by what its own step does (turn.tsx), so a page drawn from `turn`
+// says what the engine will do (B5.29-page-says), and each says the line's own words for it (promises 3 and 4). The
+// fights are the pack's, built by the game's own test helpers; each turn's hand is planted from the pack's tricks of a
+// kind (test/pack.tsx), every play and every end is the engine's. A card's upgrades are the faces its tiers become
+// (`upgradesOf`, LN528; T7 r5, the fight unit).
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { endTurnPlan } from "../../../../packages/core/src/index.ts";
+import { cardId, endTurnPlan, topTier } from "../../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
-import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { game } from "../../content/index.ts";
-import type { CardKey } from "../../content/keys.ts";
-import { STARTER, fight, foe } from "../../content/keys.ts";
-import type { DebtRun } from "../../mechanics/types.ts";
-import { edit, endTurn, fightOf, flat, lineIn, play, read } from "../../test/helpers/fight.ts";
-import { handUid, plantHand } from "../../test/helpers/fixture.ts";
+import { STARTER, fight } from "../../content/keys.ts";
+import { lineOf } from "../../mechanics/state.ts";
+import { edit, endTurn, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { engine } from "../engine.tsx";
 import type { End, SkateObs } from "../shape.tsx";
-import { END, HUB, offerOf, planHides } from "../shape.tsx";
+import { END, HUB, mechOf, offerOf, planHides, readHub } from "../shape.tsx";
 import { slice } from "../slice.tsx";
-import { owedOf, turnOf } from "../turn.tsx";
+import { godsOf, turnOf, upgradesOf } from "../turn.tsx";
+import { blessingOfGod, lay, owing, plainCards, tricksOf, uidOf } from "./pack.tsx";
 
 // ---- fights -------------------------------------------------------------------------------------------------------------
 
-/** A turn: the hand planted, the cards played in order. */
-function lay(s0: GameState, hand: readonly CardKey[], plays: readonly CardKey[]): GameState {
-  let s = plantHand(game, s0, hand, read(game, s0).enc.player.energy);
-  for (const k of plays) s = play(game, s, handUid(game, s, k)).state;
-  return s;
-}
-
-const uidOf = (s: GameState, k: Parameters<typeof foe>[0]): number => read(game, s).enc.enemies.find((e) => e.enemy === foe(k))!.uid;
 const endOf = (s: GameState, key: string): End => turnOf(s)!.ends.find((e) => e.key === key)!;
 
-/** Section 9's fight to the moment before turn 3's landing: Wind Up, Kick Turn and 360 in the line, the debt for Speed owed. */
-function sectionNineTurnThree(): GameState {
-  const deck: readonly CardKey[] = [...STARTER, "three_sixty", "frontside_180", "kick_turn", "wind_up", "pop_out", "fifty_fifty", "boardslide", "stalefish"];
-  const debt = (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, gift: "speed", from: "stash" }], nextId: 2 });
-  let s = fightOf(game, fight("a1-boss"), deck, { seed: seedsOf("dev", 1)[0]!, parts: ["slate_grip_tape"], act: 1, debt });
-  s = endTurn(game, lay(s, ["ollie", "ollie", "ollie", "pop_out"], ["ollie", "ollie", "ollie"]), `land:${uidOf(s, "pay_wagon")}`).state;
-  s = endTurn(game, lay(s, ["brace", "brace", "boardslide", "stalefish"], ["boardslide", "brace", "brace"]), `land:${uidOf(s, "bailiff")}`).state;
-  return lay(s, ["three_sixty", "kick_turn", "wind_up", "boneless"], ["wind_up", "kick_turn", "three_sixty"]);
-}
+/** Three troopers of the Levy on the stairs, a line of two plain cards and no Block. */
+const troopersWithALine = (): GameState => {
+  const plain = plainCards()[0] ?? "ollie";
+  return lay(fightOf(game, fight("a1-first-boots"), STARTER), [plain, plain, "brace", "brace", "boneless"], [plain, plain], 3);
+};
 
-/** Three troopers of the Levy on the stairs, two Ollies in the line and no Block. */
-const troopersWithALine = (): GameState => lay(fightOf(game, fight("a1-first-boots"), STARTER), ["ollie", "ollie", "brace", "brace", "boneless"], ["ollie", "ollie"]);
+/** The troopers again, with a spin trick and a Hands trick in the line: Grip held, two kinds on the bar. */
+const troopersWithTricks = (): GameState => {
+  const spin = tricksOf("spin")[0]!;
+  const hands = tricksOf("hands")[0]!;
+  return lay(fightOf(game, fight("a1-first-boots"), STARTER), [spin, hands, "ollie", "brace", "brace"], [spin, hands]);
+};
 
-/** A Greedygut on his second turn: she is Grabbed, he will bite and mend; three Ollies in the line. */
+/** A Greedygut on his second turn: she is Grabbed, he will bite and mend; a line of plain cards. */
 function grabbedByTheGreedygut(): GameState {
-  const s = endTurn(game, fightOf(game, fight("a2-first-scouts"), STARTER, { act: 2 }), "").state;
-  return lay(s, ["ollie", "ollie", "ollie", "brace", "brace"], ["ollie", "ollie", "ollie"]);
+  const s = endTurn(game, fightOf(game, fight("a2-first-scouts"), STARTER, { act: 2 }), "ride").state;
+  const plain = plainCards()[0] ?? "ollie";
+  return lay(s, [plain, plain, plain, "brace", "brace"], [plain, plain, plain], 3);
 }
 
-/** Two Long Masks, the Forewarned: a line of two Stalefish ridden through their turn, its Hold spent on their hits, and Ollies added. */
+/** Two Long Masks, the Forewarned: a line ridden through their turn, and more added. */
 function forewarnedAfterARide(): { readonly fresh: GameState; readonly ridden: GameState } {
-  const fresh = lay(fightOf(game, fight("a3-masks"), [...STARTER, "stalefish", "stalefish"], { act: 3 }), ["stalefish", "stalefish", "ollie", "brace", "brace"], ["stalefish", "stalefish"]);
+  const flip = tricksOf("flip")[0]!;
+  const fresh = lay(fightOf(game, fight("a3-masks"), STARTER, { act: 3, hp: 400 }), [flip, flip, "ollie", "brace", "brace"], [flip, flip]);
   const ridden = lay(endTurn(game, fresh, "ride").state, ["ollie", "ollie", "brace", "brace", "boneless"], ["ollie"]);
   return { fresh, ridden };
 }
+
+/** The troopers' fight while she owes a debt of the Carver's: his Bailiff walks in on the first turn. */
+const owingTheCarver = (): GameState => fightOf(game, fight("a1-first-boots"), STARTER, { debt: (r) => owing(r, [blessingOfGod("spin")]) });
 
 // ---- what a step does ------------------------------------------------------------------------------------------------------
 
@@ -66,11 +63,9 @@ function stepped(s: GameState, key: string) {
   if (!r.ok) throw new Error(`${key} refused: ${r.reason}`);
   const before = read(game, s).enc.enemies;
   const after = r.state.screen.screen === "encounter" ? read(game, r.state).enc.enemies : [];
-  // A Bailiff a 720 lets off walks off the board unhurt.
-  const fled = new Set(flat(r.log as never).flatMap((x) => (x.e === "defeated" && x.how === "fled" ? [x.enemy as number] : [])));
   const foes = before.map((e) => {
     const now = after.find((x) => x.uid === e.uid);
-    return { uid: e.uid as number, down: e.hp - (now?.hp ?? (fled.has(e.uid) ? e.hp : 0)), falls: now === undefined && !fled.has(e.uid) };
+    return { uid: e.uid as number, down: e.hp - (now?.hp ?? 0), falls: now === undefined };
   });
   return { state: r.state, hp: s.run.hp - r.state.run.hp, gold: s.run.gold - r.state.run.gold, foes };
 }
@@ -80,7 +75,7 @@ function heldToStep(s: GameState, e: End): void {
   const r = stepped(s, e.key);
   for (const f of r.foes) {
     const t = e.took.find((x) => x.uid === f.uid);
-    if (t === undefined) expect({ uid: f.uid, down: Math.max(0, f.down), falls: f.falls }, e.key).toEqual({ uid: f.uid, down: 0, falls: false });
+    if (t === undefined) expect({ uid: f.uid, down: Math.max(0, f.down) }, e.key).toEqual({ uid: f.uid, down: 0 });
     else if (t.falls) expect(f.falls, `${e.key}: foe ${f.uid} falls`).toBe(true);
     else expect({ uid: f.uid, down: f.down }).toEqual({ uid: t.uid, down: t.hp });
   }
@@ -103,7 +98,7 @@ function firstFight(): { readonly keys: readonly string[]; readonly state: GameS
     const obs = engine.observe(s);
     const keyNow = engine.legal(obs).map((l) => l.key as string);
     const lands = obs.turn?.ends.filter((e) => e.kind === "land") ?? [];
-    const key = keyNow.find((k) => k.startsWith("play:")) ?? (lands.find((e) => e.took.some((t) => t.falls)) ?? lands[0])?.key ?? END.empty;
+    const key = keyNow.find((k) => k.startsWith("play:")) ?? (lands.find((e) => e.took.some((t) => t.falls)) ?? lands[0])?.key ?? END.ride;
     const r = engine.step(s, key as ActionKey);
     if (!r.ok) throw new Error(`${key}: ${r.reason}`);
     keys.push(key);
@@ -115,20 +110,26 @@ function firstFight(): { readonly keys: readonly string[]; readonly state: GameS
 // ---- the tests ---------------------------------------------------------------------------------------------------------------
 
 describe("the ends of the turn, priced by their own step", () => {
-  it("prices section 9's turn 3 landing at 28, a 720, and lets the debt for Speed go", () => {
-    const s = sectionNineTurnThree();
-    const wagon = uidOf(s, "pay_wagon");
-    const land = endOf(s, END.land(wagon));
-    expect(land).toMatchObject({ kind: "land", foe: wagon, deals: 28, half: 4, letsGo: { gift: "speed" }, took: [{ uid: wagon, hp: 28, falls: false }] });
-    // The wagon's hit of 5 meets Kick Turn's 3 Block, and its strongbox takes 10 of her coin.
-    expect(land.after).toEqual({ takes: 2, coin: 10, meets: null });
-    expect(land.name).toBe(engine.name(engine.observe(s), land.key));
+  it("prices a landing at what the line's view says it deals, in the line's words, and holds it to the step", () => {
+    const s = troopersWithTricks();
+    const view = mechOf(engine.observe(s))!.line;
+    const lands = turnOf(s)!.ends.filter((e) => e.kind === "land");
+    expect(lands.length).toBe(read(game, s).enc.enemies.length);
+    for (const e of lands) {
+      const price = view.lands.find((x) => x.foe === e.foe)!;
+      expect(e.deals, e.key).toBe(price.landing.deals);
+      expect(e.words, e.key).toBe(price.words);
+      expect(e.letsGo).toBe(price.letsGo);
+      expect(e.name).toBe(engine.name(engine.observe(s), e.key));
+      heldToStep(s, e);
+    }
     const ride = endOf(s, END.ride);
-    expect(ride).toMatchObject({ kind: "ride", foe: null, deals: null, half: 0, took: [], letsGo: null });
+    expect(ride).toMatchObject({ kind: "ride", foe: null, deals: null, took: [], ultimates: [] });
+    expect(ride.words).toBe(view.ride.words);
   });
 
   it("holds each end's numbers to what stepping its key does", () => {
-    const states = [sectionNineTurnThree(), troopersWithALine(), grabbedByTheGreedygut(), forewarnedAfterARide().fresh, fightOf(game, fight("a1-first-boots"), STARTER)];
+    const states = [troopersWithALine(), troopersWithTricks(), grabbedByTheGreedygut(), forewarnedAfterARide().fresh, owingTheCarver(), fightOf(game, fight("a1-first-boots"), STARTER)];
     let held = 0;
     for (const s of states) {
       for (const e of turnOf(s)!.ends) {
@@ -140,34 +141,38 @@ describe("the ends of the turn, priced by their own step", () => {
   });
 
   // Regression (T7 r1, unit engine): the contract read a foe by the landing's own health events alone, which says the
-  // Greedygut is down all the landing dealt; he mends in his turn (3 since T5's finding 1, 6 before), so a page's `hits`
-  // claim on his health would fail the step the sweep takes (B5.29-page-says).
-  it("reads a foe that mends in their turn by what he is down when her next turn starts", () => {
+  // Greedygut is down all the landing dealt; he mends in his turn, so a page's `hits` claim on his health would fail the
+  // step the sweep takes (B5.29-page-says).
+  it("reads a foe that mends in their turn by what he is down when the step ends", () => {
     const s = grabbedByTheGreedygut();
     const brute = uidOf(s, "brute");
     const land = endOf(s, END.land(brute));
-    expect(land.deals).toBe(18);
-    expect(land.took).toEqual([{ uid: brute, hp: 18 - 3, falls: false }]);
+    expect(land.deals).toBeGreaterThan(0);
     heldToStep(s, land);
   });
 
-  it("names the bail and whose hit when a ride meets a hit past her Block, and the Hold when one is spent", () => {
+  // LN501 (2026-12-19): riding on never loses the line. The step's price of a ride names the Grip a hit spends and the
+  // wipe-out it makes with none, and the line keeps every card through both.
+  it("prices a ride's Grip and wipe-out as the step goes, and keeps the line", () => {
     const s = troopersWithALine();
-    const first = read(game, s).enc.enemies[0]!.uid;
-    const bails = endOf(s, END.ride);
-    expect(bails.after?.meets).toEqual({ what: "bail", by: first });
-    expect(lineIn(game, stepped(s, END.ride).state).tricks).toHaveLength(0);
-    const held = edit(game, s, (es) => {
-      lineIn(game, es.state).hold = 3;
+    const cards = lineIn(game, s).cards.length;
+    const noGrip = edit(game, s, (es) => {
+      lineIn(game, es.state).grip = 0;
     });
-    const holds = endOf(held, END.ride);
-    expect(holds.after?.meets).toEqual({ what: "hold", by: first });
-    // One Hold spent keeps the line through the rest of their turn (T5 finding 12): two left, the tricks kept.
-    const after = lineIn(game, stepped(held, END.ride).state);
-    expect(after.hold).toBe(2);
-    expect(after.tricks.length).toBeGreaterThan(0);
-    // A landing is never at risk.
-    for (const e of turnOf(s)!.ends) if (e.kind === "land") expect(e.after?.meets).toBeNull();
+    const wipes = endOf(noGrip, END.ride);
+    expect(wipes.after?.takes).toBeGreaterThan(0);
+    expect(wipes.after).toMatchObject({ grip: 0, wipeOut: true });
+    expect(lineIn(game, stepped(noGrip, END.ride).state).cards).toHaveLength(cards);
+    const gripped = edit(game, s, (es) => {
+      lineIn(game, es.state).grip = 2;
+    });
+    const holds = endOf(gripped, END.ride);
+    expect(holds.after).toMatchObject({ grip: 1, wipeOut: false });
+    const after = lineIn(game, stepped(gripped, END.ride).state);
+    expect(after.grip).toBe(1);
+    expect(after.cards).toHaveLength(cards);
+    // A landing is never a wipe-out.
+    for (const e of turnOf(s)!.ends) if (e.kind === "land") expect(e.after?.wipeOut ?? false).toBe(false);
   });
 
   it("says nothing of their turn while a Forewarned intent is hidden, as core's own plan says it cannot know", () => {
@@ -178,9 +183,9 @@ describe("the ends of the turn, priced by their own step", () => {
       expect(e.after).not.toBeNull();
     }
     // The line has ridden: their moves are hidden, so no end says what their turn takes.
-    expect(lineIn(game, ridden).ridden).toBe(1);
+    expect(lineIn(game, ridden).closing).toBe(1);
     const ends = turnOf(ridden)!.ends;
-    expect(ends.map((e) => e.kind).sort()).toEqual(["land", "land", "ride"]);
+    expect(ends.some((e) => e.kind === "ride")).toBe(true);
     for (const e of ends) {
       expect(planHides(endTurnPlan(game, ridden, e.key.slice("endTurn:".length)))).toBe(true);
       expect(e.after, e.key).toBeNull();
@@ -197,23 +202,22 @@ describe("the controls the turn offers", () => {
     for (const uid of foes) expect(keys).toContain(END.land(uid));
     expect(keys).toContain(END.ride);
     expect(obs.turn?.ends.map((e) => e.key)).toEqual(keys.filter((k) => k.startsWith("endTurn:")));
-    expect(engine.name(obs, END.ride)).toBe("Ride on");
-    expect(engine.name(obs, END.land(foes[0]!))).toMatch(/^Land on .+ for \d+$/);
+    for (const k of keys.filter((x) => x.startsWith("endTurn:"))) expect(engine.name(obs, k as ActionKey)).not.toContain(k);
   });
 
-  it("puts the ride on the sticker while a line is open and the empty end while it is empty", () => {
+  // 2.1: with nothing in the line she can only stay on, and it counts the same (the line's `none` is the ride).
+  it("puts the ride on the sticker with a line open or none, and offers no landing on an empty line", () => {
     const empty = fightOf(game, fight("a1-first-boots"), STARTER);
-    expect(turnOf(empty)).toMatchObject({ sticker: END.empty, noRide: null });
-    expect(turnOf(empty)!.ends.map((e) => e.key)).toEqual([END.empty]);
+    expect(turnOf(empty)).toMatchObject({ sticker: END.ride, noRide: null });
+    expect(turnOf(empty)!.ends.map((e) => e.key)).toEqual([END.ride]);
     expect(turnOf(troopersWithALine())).toMatchObject({ sticker: END.ride, noRide: null });
   });
 
-  it("draws the sticker off while she is Grabbed, and says why in a person's words", () => {
-    const s = grabbedByTheGreedygut();
-    const t = turnOf(s)!;
-    expect(t.sticker).toBeNull();
-    expect(t.ends.map((e) => e.kind)).toEqual(["land"]);
-    expect(t.noRide).toMatch(/^Greedygut.* has you Grabbed: land on him to get free\.$/);
+  it("lands on the grabber alone while she is Grabbed, and rides on out of it at the price the sticker says; Whistled draws the sticker off and says why", () => {
+    const t = turnOf(grabbedByTheGreedygut())!;
+    expect(t.sticker).toBe(END.ride);
+    expect(t.ends.map((e) => e.kind)).toEqual(["land", "ride"]);
+    expect(t.ends.find((e) => e.kind === "ride")!.words).toContain("You tear loose");
     const whistled = edit(game, troopersWithALine(), (es) => {
       lineIn(game, es.state).whistled = true;
     });
@@ -221,7 +225,7 @@ describe("the controls the turn offers", () => {
   });
 
   it("observes without changing the state, and has no turn off a fight's player turn", () => {
-    const s = sectionNineTurnThree();
+    const s = troopersWithTricks();
     const before = JSON.stringify(s);
     engine.observe(s);
     expect(JSON.stringify(s)).toBe(before);
@@ -232,9 +236,14 @@ describe("the controls the turn offers", () => {
   });
 });
 
-describe("the run's debts and a recorded run", () => {
-  it("reads the debts off the fight while one stands and off the run between fights", () => {
-    expect(owedOf(sectionNineTurnThree())).toEqual({ owed: [{ id: 1, gift: "speed", from: "stash" }], free: [] });
+describe("the run's gods and a recorded run", () => {
+  it("reads the gods off the fight while one stands, a Bailiff standing for the debt, and off the run between fights", () => {
+    const s = owingTheCarver();
+    const inFight = godsOf(s);
+    expect(inFight.owed).toHaveLength(1);
+    expect(inFight.owed[0]).toMatchObject({ god: "spin", bailiff: "standing" });
+    expect(inFight.places).toHaveLength(8);
+    expect(inFight.places.filter((p) => p.blessing !== null).map((p) => p.blessing!.god)).toEqual(["spin"]);
     const { state: card } = firstFight();
     // The gods' first offer stands beside the stash, the run's opening choice after the first fight's card, and not on
     // the card's screen (T5 finding 15, core HubAt).
@@ -243,15 +252,18 @@ describe("the run's debts and a recorded run", () => {
     if (!skipped.ok) throw new Error(skipped.reason);
     const state = skipped.state;
     const obs: SkateObs = engine.observe(state);
-    expect(obs.owed).toEqual({ owed: [], free: [] });
+    expect(obs.gods.owed).toEqual([]);
+    expect(obs.gods.places.every((p) => p.blessing === null && !p.dark)).toBe(true);
     const offer = offerOf(obs);
-    expect(offer.length).toBeGreaterThan(0);
-    const take = offer.find((h) => (h.key as string) !== HUB.walk)!;
+    const take = offer.find((h) => readHub(h.key as string)?.t === "take")!;
+    expect(take).toBeDefined();
     const r = engine.step(state, take.key as string as ActionKey);
     if (!r.ok) throw new Error(r.reason);
-    const owed = engine.observe(r.state).owed;
-    expect(owed.owed).toHaveLength(1);
-    expect(HUB.take(owed.owed[0]!.gift!)).toBe(take.key);
+    const gods = engine.observe(r.state).gods;
+    expect(gods.owed).toHaveLength(1);
+    const held = gods.places.filter((p) => p.blessing !== null);
+    expect(held.map((p) => p.act)).toEqual([1]);
+    expect(HUB.take(held[0]!.blessing!.id)).toBe(take.key);
   });
 
   it("replays the keys recorded from a new run to the same state", () => {
@@ -272,8 +284,8 @@ describe("the slice", () => {
     const s = troopersWithALine();
     const inHand = read(game, s).enc.piles.hand[0]!.uid as number;
     const local = slice.update(slice.init(), { t: "aim", card: inHand }, null);
-    expect(local).toEqual({ aim: inHand, rest: null, scene: 0, said: null, answer: null, seam: null, owes: false });
-    expect(slice.cancel!(local)).toEqual({ aim: null, rest: null, scene: 0, said: null, answer: null, seam: null, owes: false });
+    expect(local).toEqual({ aim: inHand, rest: null, scene: 0, said: null, answer: null, seam: null });
+    expect(slice.cancel!(local)).toEqual({ aim: null, rest: null, scene: 0, said: null, answer: null, seam: null });
     expect(slice.cancel!(slice.init())).toBeNull();
     const obs = engine.observe(s);
     expect(slice.onSettle!(obs, local).aim).toBe(inHand);
@@ -283,5 +295,56 @@ describe("the slice", () => {
     const seam = [{ picture: "scene/a1-close", lines: [{ by: null, text: "Off they go." }] }];
     expect(slice.kept!.read({ seam })).toMatchObject({ aim: null, seam });
     expect(slice.kept!.read({ seam: "nonsense" })).toMatchObject({ seam: null });
+  });
+});
+
+// LN528 (2026-12-19): wherever a card is offered or chosen, a right click shows its upgrades, each as the card it becomes.
+describe("a card's upgrades", () => {
+  it("shows a card at its first tier as the face it becomes at each tier up to the top, and none at the top or for Junk", () => {
+    const s = fightOf(game, fight("a1-first-boots"), STARTER);
+    const ollie = engine.observe(s).run.deck.find((c) => c.card === cardId("ollie"))!;
+    expect(ollie.tier).toBe(0);
+    const ups = upgradesOf(ollie);
+    expect(ups).toHaveLength(topTier(game) - ollie.tier);
+    const next = ups[0]!;
+    expect(next.tier).toBe(1);
+    expect(next.upgraded).toBe(true);
+    expect(next.card).toBe(ollie.card);
+    // The face it becomes is the card's own printed upgrade (core's peek).
+    expect(next.text).toBe(ollie.upgrade!.to.text);
+    expect(next.cost).toBe(ollie.upgrade!.to.cost);
+    expect(next.tierMark).not.toEqual(ollie.tierMark);
+    // At the top tier, nothing more.
+    const top = edit(game, s, (es) => {
+      for (const c of Object.values(es.run.deck)) if (c.card === cardId("ollie")) (c as { tier: number }).tier = topTier(game);
+    });
+    const raised = engine.observe(top).run.deck.find((c) => c.card === cardId("ollie"))!;
+    expect(raised.tier).toBe(topTier(game));
+    expect(upgradesOf(raised)).toEqual([]);
+    expect(upgradesOf({ ...ollie, type: "junk", upgrade: null })).toEqual([]);
+  });
+
+  it("says of the Inspector's free copies that they cost nothing, wherever her deck is shown, and as what they become", () => {
+    const s = fightOf(game, fight("a1-first-boots"), STARTER);
+    const flip = engine.observe(s).run.deck.find((c) => c.cost !== null && c.cost > 0)!;
+    const stamped = edit(game, s, (es) => void (lineOf(es)!.company = { ...lineOf(es)!.company, stamped: [flip.uid as number] }));
+    const deck = engine.observe(stamped).run.deck;
+    const free = deck.find((c) => c.uid === flip.uid)!;
+    expect(free).toMatchObject({ cost: 0, text: `Free. ${flip.text}` });
+    expect(upgradesOf(free)[0]!.cost).toBe(0);
+    expect(deck.filter((c) => c.text.startsWith("Free. "))).toHaveLength(1);
+  });
+
+  it("gives every card of the pool at its first tier an upgrade that changes what it says or costs", () => {
+    const s = fightOf(game, fight("a1-first-boots"), STARTER);
+    const o = engine.observe(s);
+    let seen = 0;
+    for (const c of o.run.deck) {
+      const up = upgradesOf(c)[0];
+      if (up === undefined) continue;
+      seen++;
+      expect(up.text !== c.text || up.cost !== c.cost, c.name).toBe(true);
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });

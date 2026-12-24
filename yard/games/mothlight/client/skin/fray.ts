@@ -1,0 +1,200 @@
+// The blows under way: which cue began each, whom it strikes next and how far along it is. It reads the shell's beats and
+// draws strikes.ts's looks; a beat says when a number shows, and that is when the blow lands.
+
+import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
+import type { Blow } from "./blows.ts";
+import { blowOf, foeBlow } from "./blows.ts";
+import { HORIZON } from "./night.ts";
+import type { Pen } from "./pen.ts";
+import type { Own } from "./rares.ts";
+import { OWNS } from "./rares.ts";
+import type { Spot, Spots, Weather } from "./show.ts";
+import type { Cut, Gift, Look } from "./strikes.ts";
+import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, nailedOn, ripple, soft, splash, splintered, strikeOf, wardOf } from "./strikes.ts";
+
+/** The hero's id on the stage. */
+const HERO = "hero";
+
+type Act = {
+  readonly who: FigureId;
+  readonly look: Look;
+  readonly blow: Pick<Blow, "power" | "marks" | "plan">;
+  readonly at: readonly FigureId[];
+  readonly act: number;
+  left: number;
+  k: number;
+  last: FigureId | null;
+  /** What it does for Pip is drawn already, so the Block it raises adds nothing of its own. */
+  readonly gave: boolean;
+};
+type Live = { readonly t0: number; readonly t1: number; readonly who: FigureId; readonly to: FigureId; readonly last: FigureId | null; readonly blow: Act["blow"]; readonly k: number; readonly amount: number; readonly act: number; readonly draw: (c: Cut, ms: number) => void };
+
+const NONE: Act["blow"] = { power: 0.4, marks: new Set(), plan: "glow" };
+const IDLE: Act = { who: HERO, look: fallen, blow: NONE, at: [], act: 1, left: 0, k: 0, last: null, gave: false };
+const LAND_MS = 520;
+/** With motion off a blow is one still mark, shown at this many ms into it and for this long. */
+const STILL = { at: 70, ms: 240 } as const;
+
+/** The water closes over a foe. */
+const closes: Gift = (c, ms) => {
+  if (ms > 120) splash(c, c.to.x, ms - 120, 0.75 * c.to.size, C.moon);
+  if (ms > 200) ripple(c, c.to.x, ms - 200, 1);
+};
+/** A foe goes down into the sea: what light it had leaves it, upward. */
+const gone: Gift = (c, ms) => {
+  const p = ms / 900, { x, size } = c.to, y = c.spots.ground;
+  closes(c, ms);
+  scatter(c, "star", [x, y + 0.35 * size], ms, { n: 26, far: size * 0.6, size: 0.14, tint: C.foam, up: 2.4, fall: -0.7, life: 1000 });
+  c.pen.put("dot", x, y, size * (1.2 + p), size * 0.34, 0, C.moon, 0.5 * fade(p), 1);
+  shine(c, [x, y + 0.3], 2, 0.9 * fade(p), C.moon);
+};
+/** The lamps the Harbour Master took go up out of the water, one after another, and burn over the quay again. */
+const LAMPS = 8, LAMPS_MS = 6000;
+const givenBack: Gift = (c, ms) => {
+  closes(c, ms);
+  const { ground, half } = c.spots, left = 1 - clamp((ms - LAMPS_MS + 500) / 500);
+  for (let i = 0; i < LAMPS; i++) {
+    const t = ms - 240 - i * 110;
+    if (t < 0) continue;
+    const side = i % 2 === 0 ? 1 : -1, n = i >> 1, u = soft(t / 1300), home: readonly [number, number] = [side * half * (0.2 + 0.205 * n), 0.62 + 0.05 * Math.sin(i * 2.4)];
+    const [x, y] = over([c.to.x + side * (0.3 + 0.24 * n) * c.to.size * 0.5, ground - 0.1], home, u, 0.55), s = 1.25 - 0.5 * u;
+    const burns = left * Math.min(1, t / 160) * (0.9 + 0.1 * Math.sin(ms / 140 + i * 2.1)), z = u < 1 ? 2.4 : -1.6;
+    c.pen.put("dot", x, y, 1.15 * s, 1.15 * s, 0, C.warm, 0.5 * burns, 1, 0, z);
+    c.pen.put("orb", x, y, 0.3 * s, 0.34 * s, 0, C.gold, burns, 1, 0, z);
+    // Its road on the water under the quay.
+    if (u > 0.8) c.pen.put("dot", x, HORIZON - 0.42, 0.13, 0.62, 0, C.warm, 0.5 * burns * (u - 0.8) * 5, 1, 0, -1.6);
+  }
+};
+/** The ones who leave more behind them than their own light, and for how long it is seen. */
+const LEFT: Readonly<Record<string, readonly [Gift, number]>> = { "enemy/moth_1_master": [givenBack, LAMPS_MS] };
+/** The one whose Block is planks. */
+const PLANKED = "enemy/moth_1_wright";
+const arrive: Gift = (c, ms) => splash(c, c.to.x, ms, 0.8 * c.to.size, C.sea);
+/** Flame comes into the lantern. */
+const kindle: Gift = (c, ms) => {
+  const p = ms / 520, [x, y] = c.from;
+  gather(c, [x, y], p, 8 + Math.min(14, c.amount * 3), 1.1, C.warm);
+  if (p > 0.6) c.pen.put("star", x, y, 1.7 * fade((p - 0.6) / 0.8), 0.9 * fade((p - 0.6) / 0.8), 0, C.gold, 0.9);
+  shine(c, [x, y], 1.6, 0.7 * Math.sin(clamp(p) * Math.PI), C.warm);
+};
+
+export function makeFray() {
+  let live: Live[] = [], acts: Act[] = [];
+  const stood = new Map<FigureId, Spot>();
+  const planked = (who: FigureId): boolean => stood.get(who)?.art === PLANKED;
+
+  const add = (a: Act | null, t: number, ms: number, to: FigureId, draw: Live["draw"], amount = 0) =>
+    live.push({ t0: t, t1: t + ms, who: a?.who ?? HERO, to, last: a?.last ?? null, blow: a?.blow ?? NONE, k: a?.k ?? 0, amount, act: a?.act ?? 1, draw });
+  /** `gift` at `t`; one still picture of it with motion off. */
+  const show = (still: boolean, a: Act | null, t: number, ms: number, to: FigureId, draw: Live["draw"], amount = 0) =>
+    still ? add(a, t, STILL.ms, to, (c) => draw(c, STILL.at), amount) : add(a, t, ms, to, draw, amount);
+  const come = (a: Act, t: number, ms: number, to: FigureId, still: boolean) => {
+    if (!still && a.look.come !== undefined && ms > 0) add(a, t, ms, to, (c, x) => a.look.come!(c, clamp(x / ms)));
+  };
+
+  function played(id: string, attack: Extract<Beat, { beat: "attack" }> | undefined, t: number, dur: number, still: boolean) {
+    const blow = blowOf(id), own: Own = OWNS[id] ?? {}, look = own.strike ?? strikeOf(blow);
+    const a: Act = { who: HERO, look, blow, at: attack?.at ?? [], act: 1, left: attack?.hits ?? 0, k: 0, last: null, gave: own.gift !== undefined };
+    acts = [a];
+    if (a.left > 0) come(a, t, dur, a.at[0]!, still);
+    else if (blow.form === "hex") a.at.forEach((to, i) => {
+      const late = still ? 0 : blow.lead + i * 110;
+      come(a, t, late, to, still);
+      show(still, { ...a, k: i }, t + late, look.lasts ?? LAND_MS, to, look.land);
+    });
+    if (own.gift !== undefined) show(still, a, t, GIFT_MS, HERO, own.gift);
+    else if (blow.form === "gift" || blow.form === "omen" || blow.form === "ward") show(still, a, t, GIFT_MS, HERO, gifts(blow));
+    if (blow.marks.has("next") && !still && id !== "moth_vigil") add(a, t + blow.lead, 620, HERO, (c, ms) => rise(c, clamp(ms / 620)));
+  }
+
+  function again(id: string, hits: number, t: number, dur: number, foes: readonly FigureId[], still: boolean) {
+    const blow = blowOf(id), look = OWNS[id]?.again ?? { land: strikeOf({ plan: blow.plan, form: "flurry" }).land };
+    const a: Act = { who: HERO, look, blow: { ...blow, power: Math.max(0.6, blow.power) }, at: foes, act: 1, left: hits, k: 0, last: null, gave: false };
+    acts.push(a);
+    if (hits > 0) { if (foes[0] !== undefined) come(a, t, dur, foes[0], still); }
+    else if (blow.form === "hex") foes.forEach((to, i) => { come(a, t, 200, to, still); show(still, { ...a, k: i }, t + (still ? 0 : 200), look.lasts ?? LAND_MS, to, look.land); });
+    else come(a, t, 620, HERO, still);
+  }
+
+  function foe(who: FigureId, action: string, attack: Extract<Beat, { beat: "attack" }> | undefined, t: number, dur: number, still: boolean) {
+    const b = foeBlow(action);
+    if (b === null) return;
+    const look = foeLooks[b.move], a: Act = { who, look, blow: { power: b.power, marks: new Set(), plan: "glow" }, at: [HERO], act: b.act, left: attack?.hits ?? 0, k: 0, last: null, gave: false };
+    acts = [a];
+    if (a.left > 0) return come(a, t, dur, HERO, still);
+    // A blow that struck nothing is not seen to land.
+    if (b.swing === "blow") return;
+    const late = still || look.come === undefined ? 0 : 260;
+    come(a, t, late, HERO, still);
+    show(still, a, t + late, look.lasts ?? 760, HERO, look.land);
+  }
+
+  function hit(b: Extract<Beat, { beat: "hit" }>, t: number, dur: number, still: boolean) {
+    let a: Act | undefined;
+    for (let i = acts.length - 1; i >= 0 && a === undefined; i--) if (acts[i]!.left > 0 && (acts[i]!.who === HERO) === (b.who !== HERO)) a = acts[i];
+    if (a === undefined) {
+      show(still, null, t, 300, b.who, (c, ms) => burst(c, [c.to.x, c.to.y], ms, 0.7, C.moon), b.amount);
+      return;
+    }
+    const { land } = a.look, way = b.who === HERO ? -1 : 1;
+    show(still, a, t, a.look.lasts ?? LAND_MS, b.who, (c, ms) => {
+      land(c, ms);
+      if (!still && c.power > 0.6) c.sky.knock += 0.05 * way * c.power * fade(ms / 260) * Math.cos(ms * 0.07);
+    }, b.amount);
+    if (b.blocked) show(still, a, t, planked(b.who) ? 760 : 360, b.who, planked(b.who) ? splintered : guarded, b.amount);
+    a.k++;
+    a.left--;
+    a.last = b.who;
+    if (a.left > 0) {
+      const next = a.at[(a.at.indexOf(b.who) + 1) % a.at.length];
+      if (next !== undefined) come(a, t, dur, next, still);
+    }
+  }
+
+  return {
+    clear() { live = []; acts = []; },
+    cue(beats: readonly Beat[], t: number, dur: number, still: boolean) {
+      const attack = beats.find((b) => b.beat === "attack"), pose = beats.find((b) => b.beat === "pose");
+      if (pose !== undefined) {
+        const [kind, id, n] = pose.pose.split(":");
+        if (kind === "again") again(id!, Number(n), t, dur, attack?.at ?? [...stood.keys()].filter((w) => w !== HERO), still);
+        else if (kind === "later") acts = [{ who: HERO, look: fallen, blow: { ...NONE, power: 0.7 }, at: attack?.at ?? [], act: 1, left: Number(n), k: 0, last: null, gave: false }];
+        else if (pose.who !== HERO) foe(pose.who, pose.pose, attack, t, dur, still);
+        else if (id === undefined) played(pose.pose, attack, t, dur, still);
+        if (kind === "later" && acts[0]!.left > 0) come(acts[0]!, t, dur, acts[0]!.at[0]!, still);
+      }
+      for (const b of beats) {
+        const a = acts.at(-1) ?? null;
+        if (b.beat === "hit") hit(b, t, dur, still);
+        else if (b.beat === "guard") {
+          const mine = a?.who === HERO ? a : null;
+          if (b.who !== HERO) show(still, { ...IDLE, who: b.who, act: a?.act ?? 1 }, t, 620, b.who, planked(b.who) ? nailedOn : foeLooks.brace.land, b.amount);
+          else if (mine?.gave !== true) show(still, mine, t, GIFT_MS, HERO, wardOf(mine?.blow.plan ?? "glow"), b.amount);
+        }
+        else if (b.beat === "status" && b.who === HERO && b.glyph === "grit" && b.delta > 0) show(still, null, t, 620, HERO, kindle, b.delta);
+        else if (b.beat === "defeat" && b.how === "fall") {
+          const [leaves, ms] = LEFT[stood.get(b.who)?.art ?? ""] ?? [gone, 1100];
+          show(still, null, t, ms, b.who, leaves);
+        }
+        else if (b.beat === "arrive") show(still, null, t + 200, 900, b.who, arrive);
+      }
+    },
+    moving: (t: number) => live.some((x) => x.t1 > t),
+    draw(t: number, pen: Pen, spots: Spots, sky: Weather) {
+      for (const s of spots.list) stood.set(s.id, s);
+      live = live.filter((x) => x.t1 > t);
+      const pip = stood.get(HERO);
+      if (pip === undefined) return;
+      for (const x of live) {
+        if (x.t0 > t) continue;
+        const to = stood.get(x.to), who = stood.get(x.who);
+        if (to === undefined || who === undefined) continue;
+        const c: Cut = {
+          pen, sky, spots, pip, to, last: x.last === null ? null : stood.get(x.last) ?? null, from: x.who === HERO ? [spots.lamp.x, spots.lamp.y] : [who.x, who.y],
+          power: x.blow.power, k: x.k, amount: x.amount, marks: x.blow.marks, act: x.act,
+        };
+        x.draw(c, t - x.t0);
+      }
+    },
+  };
+}

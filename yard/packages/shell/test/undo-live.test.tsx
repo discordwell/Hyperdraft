@@ -1,0 +1,52 @@
+// UNDO while a replay plays (ui/UndoButton.tsx, app/store.ts `send`; SPEC §6.10). During the player's own play its
+// controls stay live, and a new action first jumps the replay to its end: UNDO is live there, as Ctrl+Z is. During a
+// replay the player did not start, a press on it is that replay's skip, as a press anywhere is.
+// Regression (shell-mend verify, round 1; three games' touch players: "UNDO straight after a play ... need a second
+// tap", in WebKit a third): UNDO was disabled while any replay played, so a tap on it straight after a play found it
+// disabled at the press and live at the release, and the browser gave it no click.
+
+import { createElement } from "react";
+import { describe, expect, it } from "vitest";
+import { UndoButton } from "../src/ui/UndoButton.tsx";
+import { tiny } from "./fixture/game.tsx";
+import { render, tagsWith, testStore } from "./helpers.ts";
+
+/** UNDO's opening tag as drawn now. */
+const undoTag = (store: ReturnType<typeof testStore>["store"]): string => {
+  const tags = tagsWith(render(store, createElement(UndoButton)), { "data-control": "undo" });
+  expect(tags).toHaveLength(1);
+  return tags[0]!;
+};
+const live = (tag: string): boolean => !/\sdisabled=""/.test(tag);
+const play = (store: ReturnType<typeof testStore>["store"]) => store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key;
+
+describe("UNDO while a replay plays", () => {
+  it("is live during the player's own play, and one press takes the play back", () => {
+    const { store } = testStore({ speed: "normal" });
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    expect(live(undoTag(store)), "nothing to take back yet").toBe(false);
+    expect(store.press(play(store))).toBeNull();
+    const before = store.getSnapshot().shell;
+    expect(before.busy, "the play's replay plays").toBe(true);
+    expect(before.replayKind).toBe("own");
+    expect(before.undoDepth).toBe(1);
+    expect(live(undoTag(store)), "UNDO is live while the play's replay plays").toBe(true);
+    expect(store.send({ kind: "undo" })).toBeNull();
+    expect(store.getSnapshot().shell.undoDepth, "taken back by one press").toBe(0);
+    expect(store.getSnapshot().shell.busy).toBe(false);
+  });
+
+  it("during a replay the player did not start, a press on it skips that replay and takes nothing back", () => {
+    // A play the engine counts as not the player's own: its replay is skipped by a press, as the foe's turn is.
+    const { store } = testStore({ speed: "normal", game: { ...tiny, engine: { ...tiny.engine, own: () => false } } });
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    expect(store.press(play(store))).toBeNull();
+    expect(store.getSnapshot().shell.replayKind).toBe("other");
+    expect(live(undoTag(store)), "drawn live, never flipping as the replay ends").toBe(true);
+    expect(store.send({ kind: "undo" })).toBe("skipped");
+    expect(store.getSnapshot().shell.undoDepth, "nothing taken back").toBe(1);
+    store.skipToEnd();
+    expect(store.send({ kind: "undo" })).toBeNull();
+    expect(store.getSnapshot().shell.undoDepth).toBe(0);
+  });
+});

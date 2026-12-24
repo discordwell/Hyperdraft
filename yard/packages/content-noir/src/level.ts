@@ -1,0 +1,172 @@
+// How hard Acts 2 and 3 are, in one place. A fight's file says who is in it and prints his numbers; here they are raised,
+// by the act and by who he is: one of the ordinary people, a hard case's own man, or the act's boss. Act 1 stays as its
+// files print it.
+//
+//   LEVEL  what Hard makes of a man's health, of each of his hits, and of what a step of his case asks
+//   GROWS  the health the days add, for whoever is walked in on late, on both settings (core `CaseDef.grows`)
+//   MEANWHILE  what the man of a hard case hits for, on Hard, with a move that only gets him ready
+//   HARD   what else Hard adds, in every act (economy.ts)
+//
+// Every number a player reads is the raised one: a hit is an effect on Hard (core `hardEffect`), so the figure over his
+// head, his words and the wiki all come from it. A number that a fight's rule says in its line ("8 for each") is the
+// rule's own, in the fight's file, and is not raised here (MEN).
+
+import type { ActionDef, Amount, CaseDef, Economy, Effect, EnemyDef, Growth, NonEmpty, Op, PatternDef, SymbolsGoal } from "@yard/core";
+import { attack } from "./dsl.ts";
+
+/** Times what is printed: his health, each hit, and the symbols each step asks. */
+type Level = { readonly hp: number; readonly hit: number; readonly asks: number };
+type Who = "ordinary" | "hard" | "boss";
+
+export const LEVEL: Readonly<Record<2 | 3, Readonly<Record<Who, Level>>>> = {
+  2: {
+    ordinary: { hp: 1, hit: 1.5, asks: 1.5 },
+    hard: { hp: 1.2, hit: 1.2, asks: 1.2 },
+    boss: { hp: 1.15, hit: 1.2, asks: 1.15 },
+  },
+  3: {
+    ordinary: { hp: 1.28, hit: 1.6, asks: 1.5 },
+    hard: { hp: 1.4, hit: 1.45, asks: 1.25 },
+    boss: { hp: 1.3, hit: 1.15, asks: 1.15 },
+  },
+};
+
+/** A deck is stronger each day, and so is everybody in a case. In a hard case only its own man is; a boss has his day, and no other. */
+export const GROWS: Readonly<Record<2 | 3, Readonly<Partial<Record<Who, Growth>>>>> = {
+  2: { ordinary: { days: [2, 9], healthBps: [12500, 20000] }, hard: { days: [2, 9], healthBps: [10000, 20000] } },
+  3: { ordinary: { days: [2, 9], healthBps: [10000, 14000] }, hard: { days: [2, 9], healthBps: [10000, 14000] } },
+};
+
+export const HARD: Economy["hard"] = { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 9, largestStepExtra: 0, waveEarlier: 1 };
+
+/** A hard case has no free turn in it on Hard: he pours, prays or puts his guard up, and hits for this much with it. A move that brings somebody, and one that is a rest, stays what it is. */
+const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 6, 3: 12 };
+
+/** Times what a room does to you by itself: cold water, a fall. Nobody stands in those rooms, so it is all there is. */
+const ROOM = 1.3;
+
+type Own = Partial<Pick<Level, "hp" | "hit">> & { readonly meanwhile?: number };
+const held = (ids: readonly string[], own: Own): Record<string, Own> => Object.fromEntries(ids.map((id) => [id, own]));
+
+/** People with a level of their own, over their row's. */
+export const MEN: Readonly<Record<string, Own>> = {
+  // The line that is read before the first card says what he hits for, 8 for each you owe.
+  mr_pope: { hit: 1 },
+  // To be kept alive, or not to be hit at all.
+  agnes_bloor: { hp: 1, hit: 1 }, ore_car_man: { hp: 1, hit: 1 }, jimmy_zelenko: { hp: 1, hit: 1 }, miss_vera_toole: { hp: 1, hit: 1 }, old_tuesday: { hp: 1, hit: 1 },
+  // His health is traded for yours.
+  man_in_the_glass: { hp: 1 },
+  // What they gather up as they go, or who comes to them, does the rest.
+  soldier_dace: { hp: 1.1, hit: 1, meanwhile: 0 }, lonnie_pike: { hp: 1.3, hit: 1.25 }, mayor_hale_special: { hp: 1.1, hit: 1.15 }, amos_crale: { hp: 1.3 },
+  // Beaten, he ends his case, and a strong deck needs no more than that: they stand longer, and what they do lands.
+  ezra_lott: { hp: 1.9, hit: 1.35 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 1.6, hit: 1.4 }, the_other_sloane: { hit: 1.35 },
+  // She takes your health herself; her men need not.
+  orderly: { hp: 1, hit: 1 },
+  // Six asleep, and she is the seventh.
+  matron_pruce: { hit: 1.15 },
+  // Alone at the end, or slow to start: a deck has time for them.
+  benny_lusk: { hp: 1.5, hit: 1.2 }, gus: { hp: 1.4, hit: 1.2 }, mayor_hale: { hp: 1.25, hit: 1.25 }, graves: { hit: 1.3 },
+  // Each piece you carried in turns one of his moves into a small one, so the small ones have to count, and so does what he does behind the glass.
+  ashworth: { hit: 1.5, meanwhile: 10 },
+  // Who stands beside a boss: the boss is the fight.
+  ...held(["caspar_lund_masked", "big_sal_masked", "the_conductor", "gallery_guest", "nell_asleep", "doc_asleep", "rosa_asleep", "tuesday_asleep", "ida_asleep"], { hp: 1.1, hit: 1.4 }),
+  // People whose rooms are dear already.
+  ...held(["dedrick_loom", "night_sorter", "guest_on_the_stairs", "mrs_van_alst", "mr_thorne"], { hit: 1.4 }),
+  // The windows mend him, so more health is only more turns: he is sharper instead, and so is the man at the top of the Incline.
+  ashworth_in_court: { hp: 1.1, hit: 1.5 }, ashworth_at_the_top: { hit: 1.4 },
+};
+
+const times = (n: number, k: number): number => (n <= 0 ? n : Math.max(1, Math.round(n * k)));
+
+const whoOf = (e: EnemyDef): Who => (e.role === "boss" ? "boss" : e.role === "elite" ? "hard" : "ordinary");
+
+/** A plain hit is raised. One that counts something ("10, and 6 for every man you've beaten") is the fight's own. */
+const raised = (amount: Amount, k: number): Amount => (typeof amount === "number" ? times(amount, k) : amount);
+
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** What a move does on Hard: its hits raised, and the Block it puts up as his health is. */
+function harder(effect: Effect, hit: number, hp: number): Effect {
+  return effect.map((o): Op => {
+    if (o.op === "attack") return { ...o, amount: raised(o.amount, hit) };
+    if (o.op === "damage" && o.target.sel === "player") return { ...o, amount: raised(o.amount, hit) };
+    if (o.op === "gainBlock") return { ...o, amount: times(o.amount, hp) };
+    if (o.op === "if") return { ...o, then: harder(o.then, hit, hp), else: harder(o.else, hit, hp) };
+    return o;
+  });
+}
+
+/** A move that hits nobody: it makes somebody on his side stronger, or your deck worse. */
+const onlyGetsReady = (effect: Effect): boolean =>
+  effect.length > 0 && effect.every((o) => o.op === "advance" || o.op === "gainBlock" || o.op === "addJunk" || (o.op === "applyStatus" && o.status === "grit"));
+
+function harderMoves(pattern: PatternDef, hit: number, hp: number, meanwhile = 0): PatternDef {
+  const actions = pattern.actions.map((a): ActionDef => {
+    // A move with numbers of its own for Hard keeps them (dsl.ts `onHard`): its fight's line gives them.
+    const raisedMove = harder(a.effect, hit, hp);
+    const effect = a.hardEffect ?? (meanwhile > 0 && onlyGetsReady(a.effect) ? [attack(meanwhile), ...raisedMove] : raisedMove);
+    return same(effect, a.effect) ? a : { ...a, hardEffect: effect };
+  }) as unknown as NonEmpty<ActionDef>;
+  return { ...pattern, actions };
+}
+
+/** One of an act's people at the act's level on Hard; on Regular he is as he is printed. */
+export function levelled(e: EnemyDef, act: 2 | 3): EnemyDef {
+  const who = whoOf(e);
+  const { hp, hit, meanwhile } = { ...LEVEL[act][who], meanwhile: who === "hard" ? MEANWHILE[act] : 0, ...MEN[e.id] };
+  // HARD gives a hard case's man and a boss a tenth more; the table's figure is the whole of it.
+  const whole = who === "ordinary" ? times(e.hp, hp) : Math.max(1, Math.round((e.hp * hp * 10000) / HARD.eliteBossHp));
+  return { ...e, hardBaseHp: whole, pattern: harderMoves(e.pattern, hit, hp, meanwhile) };
+}
+
+/**
+ * Every step in it, and every one that a move of somebody's puts in its place, asks more on Hard. One that asks a single
+ * symbol is a single thing (a knock, a voter), and one that pays men off is paid by the man.
+ */
+function askingMore<T>(x: T, k: number): T {
+  if (Array.isArray(x)) return x.map((y) => askingMore(y as unknown, k)) as T;
+  if (typeof x !== "object" || x === null || "payroll" in x) return x;
+  const goal = x as Partial<SymbolsGoal>;
+  if (goal.goal === "symbols") {
+    const hardCount = goal.count! > 1 ? times(goal.count!, k) : goal.count!;
+    return hardCount === goal.count ? x : { ...x, hardCount };
+  }
+  return Object.fromEntries(Object.entries(x).map(([key, y]) => [key, askingMore(y as unknown, k)])) as T;
+}
+
+const from = (least: number, most: number): Growth => ({ days: [2, 9], healthBps: [least, most] });
+
+/** Cases with a level of their own, over their row's; `grows` too. One symbol more is often one turn more, and in a full room that is the fight. */
+export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { readonly grows?: Growth }>> = {
+  // All in one turn, with a watchman on his rounds. Out of ten cards.
+  the_old_mans_last_box: { asks: 1.17 }, ten_cards: { asks: 1.08 },
+  // A line that lasts one turn. The number is in the line that is read before the first card.
+  the_night_exchange: { asks: 1 }, the_judges_private_bottle: { asks: 1 },
+  // Full rooms: a turn more in them costs a third of your health.
+  rosa_hears_things: { asks: 1.1 }, the_breakwater_light: { asks: 1, grows: from(10000, 15000) }, knock_three_times: { asks: 1.35 }, nobody_move: { asks: 1.15 },
+  down_number_nine: { asks: 1, grows: from(8000, 12000) }, the_wire_chief: { asks: 1.15 },
+  crates_off_the_molly_b: { asks: 1.1 }, the_leagues_free_clinic: { asks: 1 }, forty_men_at_the_pay_window: { asks: 1 }, the_undertaker: { asks: 1.1 },
+  // A strong deck is through these before anybody has swung twice.
+  the_last_car_up_the_hill_act3: { asks: 1.6, grows: from(11500, 15500) },
+  // The store hands you two energy a turn, so its men stand that much longer.
+  on_the_book: { asks: 1.35, grows: from(13000, 20000) },
+  // Dear as they stand, or an act's first case.
+  the_policy_writer_act2: { asks: 1.35 }, the_steward_in_the_footing: { asks: 1.35 }, going_up: { asks: 1.35 }, air: { asks: 1.35 }, the_roxy: { asks: 1.35 }, section_four: { asks: 1.35 },
+  five_chairs: { asks: 1.35 }, the_civic_improvement_ball: { asks: 1.35 }, dead_letter_office: { asks: 1.35 }, lot_thirty_one: { asks: 1.35 },
+  the_dead_cart_act3: { grows: from(11500, 15500) }, grudge_night: { asks: 1.6, grows: from(11500, 15500) },
+  coffee_on_the_picket_line_act2: { grows: from(15000, 23000) },
+  the_powder_shed: { asks: 1.2 }, one_of_each: { asks: 1.25 }, the_funhouse: { asks: 1.5, grows: from(11500, 15500) }, around_the_block: { asks: 1.4 }, the_croupier: { asks: 1.4 },
+  // Five witnesses are turns enough; five sleepers of three symbols each are not.
+  pruitt_against_the_ashworth_trust: { asks: 1.15 }, the_midnight_incline: { asks: 1.3 },
+  // The last fight before each boss comes by itself, to whoever is left: less than its row, so that the boss is met with a hand to play.
+  union_hall_the_last_rally: { asks: 1.35, grows: from(11000, 15000) }, the_reading_room: { asks: 1.35, grows: from(7500, 7500) },
+};
+
+/** One of an act's cases at the act's level: what its steps ask on Hard, and the days' growth unless it names its own. */
+export function levelledCase(c: CaseDef, act: 2 | 3): CaseDef {
+  const who: Who = c.tier === "boss" ? "boss" : c.tier === "elite" ? "hard" : "ordinary";
+  const { grows, asks } = { ...LEVEL[act][who], grows: GROWS[act][who], ...CASES[c.id] };
+  const scene = c.scene.pattern === null ? c.scene : { ...c.scene, pattern: harderMoves(c.scene.pattern, ROOM, 1) };
+  const more = { ...c, scene, beats: askingMore(c.beats, asks) };
+  return grows === undefined ? more : { grows, ...more };
+}

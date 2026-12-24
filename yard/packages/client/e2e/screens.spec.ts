@@ -25,7 +25,7 @@ test("a lost run shows Room 9, then the summary", async ({ page }) => {
     await expect(page.getByText("From the Top")).toBeVisible();
     await expect(page.getByText("Again, from what you signed.", { exact: false })).toBeVisible();
     await shot(page, "room9");
-    await page.locator("[data-control=room9-next]").click();
+    await page.locator("[data-control=statement]").click();
   }
   await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
   await shot(page, "over-lost");

@@ -7,9 +7,7 @@
 //   node packages/sim/bin/text-digest.ts --out /tmp/before.txt          (at the commit before)
 //   node packages/sim/bin/text-digest.ts --against /tmp/before.txt      (at the commit after: exit 1 on any change)
 //
-//   [--sample]                    only the items `pnpm game` holds to test/text/digest.txt; record that file with
-//                                 `--sample --out packages/sim/test/text/digest.txt` when the first game's text changes
-//                                 on purpose
+//   [--sample]                    three quick items only (TEXT_SAMPLE)
 //   [--workers N]                 threads, 2 by default; each plays whole items (the expert's are the slow ones: every
 //                                 item of the first game is about 15 minutes on 2)
 //   [--tuning NAME]               a named tuning of a game that has them; `--tuning path=value` sets one number

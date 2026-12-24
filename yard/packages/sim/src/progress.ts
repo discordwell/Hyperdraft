@@ -1,6 +1,5 @@
-// Where a measure is while it runs (harness unit HW-b, gap 2): a lab tool's pool writes a progress file the runner reads
-// (`pnpm yard status`, STATUS.md, `pnpm yard wait`), and names a chunk far past its fellows as stuck, with the command
-// that plays it alone. On 2026-12-13 the second game's growth measure had 199 of 200 chunks done and its last sat more
+// Where a measure is while it runs (harness unit HW-b, gap 2): a lab tool's pool writes a progress file, for whoever
+// waits on it, and names a chunk far past its fellows as stuck, with the command that plays it alone. On 2026-12-13 the second game's growth measure had 199 of 200 chunks done and its last sat more
 // than five hours in one decision of the measuring player, printing nothing, and its gate stood nine hours.
 //
 // The file (version 1, agreed with builder A in yard/notes/harness-HW-{a,b}.notes.md): `--progress <file>`, else the
@@ -20,7 +19,7 @@
 // The fence is drawn over chunks this process played whole, never over chunks answered from a cache, nor over a chunk
 // that played only the part of its job the cache lacked (harness unit HX-b; ask T5-fence-from-cache). On 2026-12-13 the
 // third game's T5 job drew it over 1,652 finished chunks of a hundredth of a second to a tenth (Q3 0.08 s), named a
-// healthy one-second chunk stuck and set the stop at 5 s, and `pnpm yard wait` woke the session on it every time: a
+// healthy one-second chunk stuck and set the stop at 5 s, and whoever waited on it was called every time: a
 // chunk read from the cache or played in part does less work than a chunk played whole, so it is no fellow of one. And
 // a fence over chunks that short is the machine's scheduling, not the measure's: no chunk is named stuck before it has
 // run STUCK_LEAST_S, nor stopped before STOP_LEAST_S, however short its fellows are. With too few chunks played for a

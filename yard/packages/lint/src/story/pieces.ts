@@ -28,7 +28,8 @@ function introduces(s: Scene): readonly Name[] {
 
 /** What a scene leans on: what it names, everyone who speaks in it, and everyone who introduces someone in it. */
 function leansOn(s: Scene): readonly Name[] {
-  const speakers = linesOf(s).map((l) => l.by).filter((b) => b !== "narrator");
+  // A line said only once the run has done something (`only`) is said by somebody that has been met by then.
+  const speakers = linesOf(s).filter((l) => l.only === undefined).map((l) => l.by).filter((b) => b !== "narrator");
   // The one who makes an introduction is in the scene, as a speaker is (Rosa brings in Coyle at her bar).
   const introducers = (s.meets ?? []).map((m) => m.by).filter((b) => b !== "narrator");
   return [

@@ -102,7 +102,7 @@ static void dove(Model&M,F f,Shot&s){
   for(int i=0;i<4;i++)M.ell(leaf,0,{1.0f+.1f*f+i*.03f,.24f-.035f*i+((i&1)?.08f:-.07f),.06f+.07f*i},{.05f,.085f,.025f},rz((i&1)?-30:200));
   M.gores(5,.02f,0);for(int i=-2;i<=2;i++)M.ell(wing,.03f,{-.86f-.08f*f,-.12f+.02f*fabsf((F)i),i*.13f},{.36f,.055f,.12f},mm(ry(-i*14.f),rz(14)));
   M.sym([&](F z){F r=.34f*b*.8f;for(int i=0;i<6;i++){F a=20+i*19.f;F L=.72f-.055f*i;V d={-sinf((a-38)*D2R)*.75f,cosf((a-38)*D2R)*.80f,(.52f+.05f*i)*z};d=norm(d);V o={.10f-.07f*i,.16f*b,r*z};M.gores(4,.012f);M.cone(wing,.035f,o+d*.08f,o+d*L*1.25f,.075f,.10f-.006f*i);}
-    M.gores();eye(M,{.64f+.1f*f,.41f+.05f*f,.20f*z},{.55f,.2f,.8f*z},.065f,.80f-.3f*f);});
+    M.gores();eye(M,{.66f+.1f*f,.44f+.05f*f,.238f*z},{.50f,.35f,.8f*z},.078f,.80f-.3f*f);});
   s.half=1.10f;s.asp=1.10f;s.cx=.0f;s.cy=.22f;mark(M,s,"rope",{0,-.4f*b,0});
 }
 static void unicorn(Model&M,F f,Shot&s){

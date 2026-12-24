@@ -1,0 +1,23 @@
+# These are kept in git itself: the machine that drew them cannot write to the art server. Take the lines out, and add
+# the files again, from one that can.
+scene.*.webp -filter -diff -merge
+bg.*.webp -filter -diff -merge
+panel.*.webp -filter -diff -merge
+relic.*.webp -filter -diff -merge
+thing.*.webp -filter -diff -merge
+char.*.idle.webp -filter -diff -merge
+card.*.webp -filter -diff -merge
+char.many.attack.webp -filter -diff -merge
+char.many.hit.webp -filter -diff -merge
+char.handful.attack.webp -filter -diff -merge
+char.handful.hit.webp -filter -diff -merge
+char.bedtime.attack.webp -filter -diff -merge
+char.bedtime.hit.webp -filter -diff -merge
+char.quiet.attack.webp -filter -diff -merge
+char.quiet.hit.webp -filter -diff -merge
+char.inspector.attack.webp -filter -diff -merge
+char.inspector.hit.webp -filter -diff -merge
+char.lost.attack.webp -filter -diff -merge
+char.lost.hit.webp -filter -diff -merge
+char.old_no.attack.webp -filter -diff -merge
+char.old_no.hit.webp -filter -diff -merge

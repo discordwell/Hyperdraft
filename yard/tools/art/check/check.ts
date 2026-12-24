@@ -1,7 +1,6 @@
 // `art check`: one verdict for a batch (DESIGN 7.3; BUILD.md M1). It measures the batch's pictures (measure.py),
 // reads them against the game's references and anchors, the game's list of pictures and the finals' manifest, and
-// returns every part's reading and the batch's verdict. `harness/cmd/art.ts` prints it; `harness/checks/art/*`
-// register its parts.
+// returns every part's reading and the batch's verdict. `harness/cmd/art.ts` prints it.
 
 import { existsSync, readFileSync } from "node:fs";
 import { extname } from "node:path";

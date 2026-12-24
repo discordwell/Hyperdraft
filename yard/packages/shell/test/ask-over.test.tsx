@@ -6,11 +6,13 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App, ASK_WORDS } from "../src/app/App.tsx";
 import { PartsContext, StoreContext } from "../src/app/context.tsx";
 import type { GameShape, StageProps } from "../src/game.ts";
 import type { Store } from "../src/app/store.ts";
+import { NO_PAST, withRun } from "../src/session/past.ts";
+import { memoryStore, writePast } from "../src/session/save.ts";
 import { tiny } from "./fixture/game.tsx";
 import { tagsWith, testStore } from "./helpers.ts";
 
@@ -19,16 +21,19 @@ afterEach(() => {
   (globalThis as { window?: unknown }).window = was;
 });
 
-/** The window the app reads (app/viewport.ts), as a phone or a desk's would report it. */
-function windowAt(w: number, h: number): void {
-  (globalThis as { window?: unknown }).window = { innerWidth: w, innerHeight: h, devicePixelRatio: 3 };
+/**
+ * The window the app reads (app/viewport.ts), as a phone or a desk's would report it: `finger`, whether a finger can
+ * touch it (theme/touch.ts `fingerCanTouch`), a phone's by default.
+ */
+function windowAt(w: number, h: number, finger = true): void {
+  (globalThis as { window?: unknown }).window = { innerWidth: w, innerHeight: h, devicePixelRatio: 3, matchMedia: (q: string) => ({ matches: finger && q === "(any-pointer: coarse)" }) };
 }
 
 /** A stage that says it is drawn. */
 const StandIn = (props: StageProps) => createElement("div", { "data-standin-stage": props.form ?? "desk" });
 
-function appAt(store: Store<GameShape>, w: number, h: number): string {
-  windowAt(w, h);
+function appAt(store: Store<GameShape>, w: number, h: number, finger = true): string {
+  windowAt(w, h, finger);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(PartsContext.Provider, { value: { Stage: StandIn } }, createElement(App))));
 }
 
@@ -43,6 +48,19 @@ function inFight(forms: typeof tiny.forms) {
 }
 
 describe("the window's asks", () => {
+  // Regression (shell-mend, 2026-12-20): a phone-form game in a narrow tall desk window said "Turn the phone.".
+  it("asks a desk's window a finger cannot touch, held tall, in the desk's shipped words, and a phone to turn", () => {
+    const store = inFight(["desk", "phone"]);
+    const desk = appAt(store, 600, 1000, false);
+    expect(tagsWith(desk, { "data-region": "landscape", "data-ask": "landscape" })).toHaveLength(1);
+    expect(desk).toContain(ASK_WORDS.landscape);
+    expect(ASK_WORDS.landscape).toBe("Turn the device to landscape, or widen the window.");
+    expect(desk).not.toContain(ASK_WORDS.turn);
+    const phone = appAt(store, 390, 844, true);
+    expect(tagsWith(phone, { "data-region": "turn", "data-ask": "turn" })).toHaveLength(1);
+    expect(phone).toContain(ASK_WORDS.turn);
+  });
+
   it("keeps a phone-form game's fight, its stage and its open drawer drawn under the turn ask while the phone is upright", () => {
     const store = inFight(["desk", "phone"]);
     const flat = appAt(store, 844, 390);
@@ -74,8 +92,27 @@ describe("the window's asks", () => {
     expect(appAt(store, 1440, 900)).toContain('data-form="desk"');
     const small = appAt(store, 500, 300);
     expect(small).toContain('data-region="fight"');
-    expect(tagsWith(small, { "data-region": "landscape" })).toHaveLength(1);
-    expect(small).toContain("Turn the device to landscape, or widen the window.");
+    expect(tagsWith(small, { "data-region": "landscape", "data-ask": "small" })).toHaveLength(1);
+    expect(small).toContain(ASK_WORDS.small);
+  });
+
+  // Regression (the YARD kit, 2026-12-20): the hosted King Below, a desk-only build, said "Turn the device to
+  // landscape, or widen the window." to a phone already held on its side.
+  it.each([[844, 390], [932, 430]])("never tells a phone held on its side at %ix%i to turn, under a desk-only game", (w, h) => {
+    for (const store of [inFight(undefined), inFight(["desk"])]) {
+      const drawn = appAt(store, w, h);
+      expect(tagsWith(drawn, { "data-ask": "small" })).toHaveLength(1);
+      expect(drawn).toContain(ASK_WORDS.small);
+      expect(drawn).not.toContain(ASK_WORDS.landscape);
+      expect(drawn).not.toContain(ASK_WORDS.turn);
+    }
+    expect(ASK_WORDS.small).not.toMatch(/\bturn\b|landscape/i);
+  });
+
+  it("asks a desk game held upright that would fit turned to turn, as it always has", () => {
+    const upright = appAt(inFight(undefined), 500, 900);
+    expect(tagsWith(upright, { "data-region": "landscape", "data-ask": "landscape" })).toHaveLength(1);
+    expect(upright).toContain("Turn the device to landscape, or widen the window.");
   });
 
   it("draws the ask alone on a first load that never fitted", () => {
@@ -84,6 +121,29 @@ describe("the window's asks", () => {
     expect(first).not.toContain('data-region="app"');
     expect(first).not.toContain('data-region="fight"');
     expect(tagsWith(first, { "data-region": "turn" })).toHaveLength(1);
+  });
+
+  // Regression (2026-12-22): the first thing a phone showed of every game was "Turn the phone." on a bare ground.
+  it("shows a phone held upright the game's name and picture, his wins in a row and the way back to the other games, round the words that ask", () => {
+    const storage = memoryStore();
+    writePast(storage, tiny.ns, [..."LWWW"].reduce((p, x) => withRun(p, { won: x === "W", difficulty: "hard", at: null, where: null, by: null }).past, NO_PAST));
+    const { store } = testStore({ game: { ...tiny, forms: ["desk", "phone"], cover: { ground: "bg/lot", figure: "hero" } }, storage });
+    const game = store as unknown as Store<GameShape>;
+    vi.stubEnv("VITE_YARD_HOME", "/roguelike/");
+    const upright = appAt(game, 390, 844);
+    expect(upright).toContain(`>${tiny.words.title}</h1>`);
+    expect(tagsWith(upright, { "data-art": "bg/lot" })).toHaveLength(1);
+    expect(tagsWith(upright, { "data-art": "hero" })).toHaveLength(1);
+    expect(upright).toContain("3 in a row on Hard. Your best.");
+    expect(upright).toContain(ASK_WORDS.turn);
+    const way = tagsWith(upright, { href: "/roguelike/" });
+    expect(way).toHaveLength(1);
+    expect(way[0]).toContain("min-height:44px");
+    // A build whose site names no shelf has no way to offer; a desk's window is asked as it always was.
+    vi.stubEnv("VITE_YARD_HOME", "");
+    expect(appAt(game, 390, 844)).not.toContain('data-control="other-games"');
+    expect(appAt(game, 600, 1000, false)).not.toContain('data-region="upright"');
+    vi.unstubAllEnvs();
   });
 
   it("asks a phone-form game too small either way, in the landscape region", () => {

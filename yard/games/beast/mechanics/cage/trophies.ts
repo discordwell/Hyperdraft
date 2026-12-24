@@ -6,16 +6,19 @@
 //
 // - A fight's start, with its first turn: Old Boombox's big noise, Toolbox's bars, The Tally Wall's bars and Studio
 //   Audience's Hype (these two read the block as the fight begins: the `init` point is given it).
-// - Every turn's start, after the cage's own: Night-Vision Camera shows every hider's intent; Echo Chamber lands the
-//   share of the turn before's big noise it carried; Teleprompter draws for the Hype he holds. The cage's turn start runs
-//   before the turn's deal (core `startPlayerTurn`), so his hand is those cards and the five.
-// - A card's noise: Whistle's bars on a card of the big noise's size; Second Camera's price, an aimed card's Loud more.
+// - Every turn's start, after the cage's own: Echo Chamber lands the share of the turn before's big noise it carried;
+//   Teleprompter draws for the Hype he holds. The cage's turn start runs before the turn's deal (core `startPlayerTurn`),
+//   so his hand is those cards and the five.
+// - A card's noise: The Padded Cage's Block and Whistle's bars on a card of the big noise's size; Second Camera's price,
+//   an aimed card's Loud more.
 // - A card aimed: Prop Box's Fright for each status and mark on the thing, The Seeker's Lamp's Fright (and its price,
 //   the push of a thing aimed at this fight).
-// - A run-in: Clicker's Block, Foam Finger's Hype. A door: Hard Hat's Block, Folding Chairs' bars for each head, and
-//   Turnstile's cards for a door in the middle of a turn. A burst: Catch and Release's Hype for each thing let out. A
-//   calm: Laugh Track's Hype. A cut: Gaffer Tape's share. A held door: Late Checkout's price and its Block.
-// - Hype as a card reads it: Second Camera's twice.
+// - A run-in: Foam Finger's Hype, Night-Vision Camera's bars. A turn's end: Hard Hat's Block for the bars
+//   up. A door: Folding Chairs' bars for each head, and Turnstile's cards for a door in the middle of a turn. A burst:
+//   Catch and Release's Hype for each thing let out. A calm: Laugh Track's Hype. A held door: Late Checkout's price and
+//   its Block.
+// - Hype as he gains it: Double or Nothing's twice, once he has enough. Hype as a card reads it: Second Camera's twice.
+//   The heads in the cage as a card counts them: Clicker's more.
 //
 // Snack Bag, Clipboard, Sticky Note and Reading Glasses act through core's passives (content/relics.ts
 // `TROPHY_PASSIVES`): this family words them from those passives and states no worth for them, for the run policy weighs
@@ -30,10 +33,11 @@ import { andList, faceOf, wordsOf } from "../../../../packages/core/src/index.ts
 import { trophyId } from "../../content/keys.ts";
 import { NOISE_CARRIERS, TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES, carryBpsOf } from "../../content/relics.ts";
 import type { CageState, RuleCtx, TrophyKey } from "../types.ts";
-import { kindId } from "./cards.ts";
 import { cageOps } from "./data.ts";
-import { statusNames, statusesOn } from "./rules.ts";
+import { statusesOn } from "./rules.ts";
 import type { Family, Points, TrophyRule } from "./ops/family.ts";
+import { caughtInRun } from "./ops/build.ts";
+import { creepOf } from "./ops/dread.ts";
 import { famOf } from "./ops/index.ts";
 import { cageTuning } from "./tuning.ts";
 import { BAR, BLOCK, FOE_HP } from "./value.ts";
@@ -90,9 +94,6 @@ function triggerAmount(game: Game, k: TrophyKey, op: "heal" | "draw"): number {
   throw new Error(`${TROPHIES[k].name}'s passives hold no ${op} of a number`);
 }
 
-/** The card A Hundred Days by its name in this game. */
-const hundredName = (game: Game): string => game.content.cards[kindId("hundred_days")]?.name ?? "A Hundred Days";
-
 // ---- worth ------------------------------------------------------------------------------------------------------------
 
 /**
@@ -124,12 +125,9 @@ const FIGHT = {
   aimed: 6,
   /** Prop Box's statuses and marks on an aimed card's thing, on average: Cornered after a burst, a prize, a mask. */
   marked: 0.3,
-  /** Calms a fight with something in the cage (the starter's two Duck), and the panic each takes off. */
+  /** Calms a fight with something in the cage (the starter's two Duck), and the panic each takes off: half of 4 (LN743). */
   calms: 1,
-  panic: 4,
-  /** A guard's cuts a fight, and the bars each cuts (12.1). */
-  cuts: 0.5,
-  cut: 4,
+  panic: 2,
   /** Doors shut in the middle of a turn a fight (Slam the Door, A Hundred Days). */
   midDoors: 0.3,
   /** Cards of the big noise's size a fight, in a deck that drafts them; the best noise reader's Fright a point on each loose thing (Air Horn). */
@@ -138,16 +136,15 @@ const FIGHT = {
   /** A Volume turn's big noise; the Hype a Show deck holds as a turn starts. */
   noise: 4,
   hype: 6,
-  /** Cells on the block that A Hundred Days shut, on average over a run, and the heads of the block's biggest cell. */
-  hundredCells: 1,
+  /** Things shut in by the middle of a run (ops/build.ts prices Tally Marks at the same), and the heads of the block's biggest cell. */
+  caught: 30,
   biggestCell: 3,
   /** Things that run in after another on the same turn, a fight (a door of two or more's second head, and the chain's). */
   chained: 0.7,
   /** Jittery on a thing an aimed card meets, in a deck that makes it (a Peekaboo's), and the share of decks that do. */
   jittery: 3,
-  /** The share of fights a hider is in, and the share of its hit a shown intent spares him. */
-  hiders: 0.3,
-  spared: 0.5,
+  /** Creeped Out on a thing as it runs in, in a deck that makes it (ops/dread.ts `FIGHT.stack`). */
+  creeped: 4,
   /** The share of a door's bars a later door wants (value.ts `LATER`). */
   later: 0.5,
   /** The share of aimed cards played with something in the cage. */
@@ -188,27 +185,38 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => noiseWorth(N.boombox.noise),
   },
   clicker: {
-    text: () => `Each time a thing runs into the cage, gain ${N.clicker.block} Block.`,
-    worth: () => N.clicker.block * FIGHT.runIns * BLOCK,
+    text: () => `Cards that count heads in the cage count ${N.clicker.heads} more.`,
+    // A head is about 3 Fright or 3 Block to a card that counts it, one of which a deck that holds them plays a turn.
+    worth: () => N.clicker.heads * 3 * BLOCK * FIGHT.turns * FIGHT.drawn * FIGHT.reader,
   },
   toolbox: {
     text: () => `Each fight starts with ${barsWord(N.toolbox.bars)} up.`,
     worth: () => N.toolbox.bars * BAR,
   },
   hard_hat: {
-    text: () => `Each time a door shuts, gain ${N.hard_hat.block} Block.`,
-    worth: () => N.hard_hat.block * FIGHT.doors * BLOCK,
+    text: () => `As your turn ends, gain ${N.hard_hat.block} Block for every ${N.hard_hat.per} bars up.`,
+    // A deck that builds its bars ends its turns with about 40 up; a plain one with fewer than 10.
+    worth: () => N.hard_hat.block * Math.floor(40 / N.hard_hat.per) * FIGHT.turns * BLOCK * FIGHT.reader,
   },
   night_vision: {
-    text: () => "Every thing that hides shows its intent.",
-    worth: () => FIGHT.hiders * FIGHT.hit * FIGHT.spared,
+    text: () => `What runs in puts up ${barsWord(N.night_vision.bars)} for each Creeped Out on it.`,
+    worth: () => N.night_vision.bars * FIGHT.creeped * FIGHT.runIns * BAR * FIGHT.reader,
+  },
+  padded: {
+    text: (game) => `Each Loud of ${cageTuning(game).bigLoud} or more gives ${N.padded.times === 1 ? "as much" : `${timesSaid(N.padded.times)} as much`} Block.`,
+    worth: () => N.padded.times * FIGHT.noise * FIGHT.big * BLOCK,
+  },
+  double: {
+    text: () => `At ${N.double.at} Hype or more, you gain ${timesSaid(N.double.times)} as much Hype.`,
+    // From the turn he holds that much on, a turn's Hype once more.
+    worth: () => hypeWorth((N.double.times - 1) * FIGHT.hype) * FIGHT.drawn,
   },
   whistle: {
     text: (game) => `Every card of Loud ${cageTuning(game).bigLoud} or more also puts up ${barsWord(N.whistle.bars)}.`,
     worth: () => N.whistle.bars * FIGHT.big * BAR,
   },
   laugh_track: {
-    text: () => `Each time the cage is calmed, gain ${N.laugh_track.hype} Hype for every ${N.laugh_track.per} panic it took off.`,
+    text: () => `Each time the cage is calmed, gain ${N.laugh_track.hype} Hype for ${N.laugh_track.per === 1 ? "each point of" : `every ${N.laugh_track.per}`} panic it took off.`,
     worth: () => hypeWorth(((FIGHT.calms * FIGHT.panic) / N.laugh_track.per) * N.laugh_track.hype),
   },
   catch_release: {
@@ -223,18 +231,14 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     text: () => `Each door leaves ${barsWord(N.folding_chairs.bars)} standing for each head it shuts on.`,
     worth: () => N.folding_chairs.bars * FIGHT.heads * FIGHT.doors * BAR * FIGHT.later,
   },
-  gaffer: {
-    text: () => `A thing's cut takes ${shareWord(N.gaffer.cutBps)} the bars it would${noRounding(N.gaffer.cutBps) ? "" : ", rounded down"}.`,
-    worth: () => FIGHT.cuts * (FIGHT.cut - share(FIGHT.cut, N.gaffer.cutBps)) * BAR,
-  },
   tally_wall: {
-    text: (game) => `Each fight starts with ${N.tally_wall.block} Block for each cell ${hundredName(game)} shut.`,
-    worth: () => N.tally_wall.block * FIGHT.hundredCells * BLOCK,
+    text: () => `Each fight starts with ${N.tally_wall.block} Block for every ${N.tally_wall.every} things you have shut in this run.`,
+    worth: () => N.tally_wall.block * Math.floor(FIGHT.caught / N.tally_wall.every) * BLOCK,
   },
-  // Prop Box counts and says the statuses and marks Never Seen This Before counts, from the one list the cage keeps of
-  // them (rules.ts `STATUS_LIST`, TT-0.4): a mark the list gains, Prop Box counts and says.
+  // Prop Box counts the marks Never Seen This Before counts, from the one list the cage keeps of them (rules.ts
+  // `statusesOn`, TT-0.4), and says them as it does (2026-12-22).
   prop_box: {
-    text: () => `Each card you aim frightens its thing ${N.prop_box.fright} more for each of these on it: ${andList(statusNames())}.`,
+    text: () => `Each card you aim frightens its thing ${N.prop_box.fright} more for each kind of mark on it.`,
     worth: () => N.prop_box.fright * FIGHT.aimed * FIGHT.marked * FOE_HP,
   },
   teleprompter: {
@@ -322,20 +326,13 @@ function noiseCarrier(r: RuleCtx["r"]): TrophyKey | null {
 const at: Points = {
   init: ({ s, ctx, block }) => {
     const st = own(s);
-    if (ctx.r.tally_wall) st.start.block += N.tally_wall.block * block.filter((c) => c.hundred).length;
+    if (ctx.r.tally_wall) st.start.block += N.tally_wall.block * Math.floor(caughtInRun(s) / N.tally_wall.every);
     // A kept cap (A3 r2 referee, G5): the block's biggest cell, a top over its cells. It pays a run that built one big door
     // (judge-bold B17, no threshold); every cell's heads would pay what every deck makes as it cages (LN297).
     if (ctx.r.studio_audience) st.start.hype += N.studio_audience.hype * Math.max(0, ...block.map((c) => c.heads));
   },
-  turnStart: ({ s, port, ctx, turn }) => {
+  turnStart: ({ s, port, ctx, kit, turn }) => {
     const r = ctx.r;
-    // Night-Vision Camera: every hider on the board shows its intent from this turn, a thing that came in since among them.
-    if (r.night_vision)
-      for (const th of port.things())
-        if (th.hides && !s.found.includes(th.uid)) {
-          s.found.push(th.uid);
-          port.emit("trophies:night_vision", 0, th.uid);
-        }
     if (turn === 1) {
       const st = own(s);
       if (r.boombox) {
@@ -351,10 +348,7 @@ const at: Points = {
         port.emit("trophies:tally_wall", block);
         port.block(block);
       }
-      if (st.start.hype > 0) {
-        s.hype += st.start.hype;
-        port.emit("trophies:studio_audience", st.start.hype);
-      }
+      kit.addHype(st.start.hype, "trophies:studio_audience");
       st.start = { block: 0, hype: 0 };
     }
     if (r.foam_finger) own(s).ran = 0;
@@ -375,7 +369,14 @@ const at: Points = {
       }
     }
   },
-  turnEnd: ({ s, ctx }) => {
+  turnEnd: ({ s, port, ctx }) => {
+    if (ctx.r.hard_hat) {
+      const block = N.hard_hat.block * Math.floor(s.bars / N.hard_hat.per);
+      if (block > 0) {
+        port.emit("trophies:hard_hat", block);
+        port.block(block);
+      }
+    }
     if (s.noise <= 0) return;
     // Feedback Loop carries all of it; Echo Chamber its share. Held together, the biggest share carries.
     const carrier = noiseCarrier(ctx.r);
@@ -384,6 +385,10 @@ const at: Points = {
   loud: ({ ctx, card, n }) => (ctx.r.second_camera && card?.aimed === true ? n + N.second_camera.loud : n),
   afterNoise: ({ s, port, ctx, kit, big, landed }) => {
     if (!big) return;
+    if (ctx.r.padded) {
+      port.emit("trophies:padded", N.padded.times * landed);
+      port.block(N.padded.times * landed);
+    }
     if (ctx.r.whistle) {
       s.bars += N.whistle.bars;
       port.emit("trophies:whistle", N.whistle.bars);
@@ -410,10 +415,11 @@ const at: Points = {
       if (!st.aimed.includes(th.uid)) st.aimed.push(th.uid);
     }
   },
-  ran: ({ s, port, ctx, th }) => {
-    if (ctx.r.clicker) {
-      port.emit("trophies:clicker", N.clicker.block);
-      port.block(N.clicker.block);
+  ran: ({ s, port, ctx, kit, th }) => {
+    const filmed = ctx.r.night_vision ? N.night_vision.bars * creepOf(s, th.uid) : 0;
+    if (filmed > 0) {
+      s.bars += filmed;
+      port.emit("trophies:night_vision", filmed, th.uid);
     }
     // A kept cap (A3 r2 referee, G5): each turn's first run-in pays nothing. It parts the trophy from The Crowd Goes
     // Wild's count, for every thing a won fight cages runs in once (judge-sameness 1.4); the chain after it is the Crowd's
@@ -423,17 +429,16 @@ const at: Points = {
       const before = st.ran ?? 0;
       st.ran = before + 1;
       if (before > 0) {
-        s.hype += N.foam_finger.hype;
-        port.emit("trophies:foam_finger", N.foam_finger.hype, th.uid);
+        kit.addHype(N.foam_finger.hype, "trophies:foam_finger", th.uid);
       }
     }
   },
-  push: ({ s, ctx, th, push }) => (ctx.r.seekers_lamp && (peek(s)?.aimed ?? []).includes(th.uid) ? push + N.seekers_lamp.push : push),
-  door: ({ s, port, ctx, cell, mid }) => {
-    if (ctx.r.hard_hat) {
-      port.emit("trophies:hard_hat", N.hard_hat.block);
-      port.block(N.hard_hat.block);
-    }
+  push: ({ s, ctx, th, push, told }) => {
+    if (!ctx.r.seekers_lamp || !(peek(s)?.aimed ?? []).includes(th.uid)) return push;
+    told?.("seekers_lamp", N.seekers_lamp.push);
+    return push + N.seekers_lamp.push;
+  },
+  door: ({ s, port, ctx, kit, cell, mid }) => {
     if (ctx.r.folding_chairs && cell.heads > 0) {
       const bars = N.folding_chairs.bars * cell.heads;
       s.bars += bars;
@@ -441,28 +446,29 @@ const at: Points = {
     }
     if (ctx.r.turnstile && mid) {
       port.emit("trophies:turnstile", N.turnstile.draw);
-      port.draw(N.turnstile.draw);
+      kit.dig(N.turnstile.draw);
     }
   },
-  burst: ({ s, port, ctx, th }) => {
+  burst: ({ ctx, kit, th }) => {
     if (!ctx.r.catch_release) return;
-    s.hype += N.catch_release.hype;
-    port.emit("trophies:catch_release", N.catch_release.hype, th.uid);
+    kit.addHype(N.catch_release.hype, "trophies:catch_release", th.uid);
   },
-  calmed: ({ s, port, ctx, taken }) => {
+  calmed: ({ ctx, kit, taken }) => {
     if (!ctx.r.laugh_track || N.laugh_track.per <= 0) return;
-    const n = Math.floor(taken / N.laugh_track.per) * N.laugh_track.hype;
-    if (n <= 0) return;
-    s.hype += n;
-    port.emit("trophies:laugh_track", n);
+    kit.addHype(Math.floor(taken / N.laugh_track.per) * N.laugh_track.hype, "trophies:laugh_track");
   },
-  cut: ({ ctx, n }) => (ctx.r.gaffer ? share(n, N.gaffer.cutBps) : n),
   holdPrice: ({ ctx, short, price }) => (ctx.r.late_checkout && short > 0 ? price + N.late_checkout.price : price),
   held: ({ port, ctx, paid }) => {
     if (!ctx.r.late_checkout || paid <= 0) return;
     port.emit("trophies:late_checkout", paid);
     port.block(paid);
   },
+  // It names itself after the gain (`hyped`), which is told whole; a card's face says the doubled number too (now.ts).
+  hypeGiven: ({ s, ctx, n }) => (ctx.r.double && s.hype >= N.double.at ? n * N.double.times : n),
+  hyped: ({ s, port, ctx, n }) => {
+    if (ctx.r.double && s.hype - n >= N.double.at) port.emit("trophies:double", n - Math.floor(n / N.double.times));
+  },
+  headsRead: ({ ctx, n }) => (ctx.r.clicker ? n + N.clicker.heads : n),
   hypeRead: ({ ctx, hype }) => (ctx.r.second_camera ? hype * N.second_camera.times : hype),
 };
 
@@ -474,8 +480,6 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   const name = TROPHIES[k].name;
   const it = names.length > 0 ? andList(names) : "It";
   switch (k) {
-    case "night_vision":
-      return `${name}: ${it} shows its intent.`;
     case "boombox":
       return `${name}: the big noise starts this fight at ${n}.`;
     case "echo_chamber":
@@ -491,7 +495,11 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "catch_release":
     case "laugh_track":
       return `${name}: you gain ${n} Hype.`;
+    case "double":
+      return `${name}: ${n} Hype more.`;
     case "clicker":
+      return `${name}: this card counts ${n} more ${n === 1 ? "head" : "heads"}.`;
+    case "padded":
     case "hard_hat":
     case "late_checkout":
     case "tally_wall":
@@ -499,6 +507,8 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "teleprompter":
     case "turnstile":
       return `${name}: you draw ${cardsWord(n)}.`;
+    case "night_vision":
+      return `${name}: ${it} puts up ${barsWord(n)}.`;
     case "prop_box":
       return `${name}: ${it} takes ${n} Fright more.`;
     default:

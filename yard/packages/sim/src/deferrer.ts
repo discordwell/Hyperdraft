@@ -8,7 +8,8 @@ import type { ActionKey, Game, LegalAction, Observation } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
 import type { RunPolicy } from "./policy.ts";
-import { RUN_POLICY, runChoice } from "./run-policy.ts";
+import { runPolicyFor } from "./own-table.ts";
+import { runChoice } from "./run-policy.ts";
 
 /** The board's leads that never go cold (rules 120, 132): the ones the rules force on their last day. Public: the board says so. */
 export function forcedLeads(obs: Observation): ReadonlySet<string> {
@@ -24,7 +25,7 @@ const follows = (l: LegalAction, leads: ReadonlySet<string>): boolean => l.actio
  * forced lead (another lead, a day off, the beat); null where it has none of its own (another screen, a day a lead must
  * be followed, which the board then allows alone, or a board of forced leads only).
  */
-export function deferredChoice(game: Game, obs: Observation, policy: RunPolicy = RUN_POLICY): ActionKey | null {
+export function deferredChoice(game: Game, obs: Observation, policy: RunPolicy = runPolicyFor(game)): ActionKey | null {
   if (obs.screen.view !== "board" || obs.screen.mustFollow !== null) return null;
   const forced = forcedLeads(obs);
   return runChoice(game, obs, policy).find((s) => !follows(s.legal, forced))?.legal.key ?? null;
@@ -36,7 +37,7 @@ export class DeferrerBot implements Bot {
   private readonly inner: Bot;
   private readonly game: Game;
   private readonly policy: RunPolicy;
-  constructor(game: Game, inner: Bot, policy: RunPolicy = RUN_POLICY) {
+  constructor(game: Game, inner: Bot, policy: RunPolicy = runPolicyFor(game)) {
     this.game = game;
     this.inner = inner;
     this.policy = policy;

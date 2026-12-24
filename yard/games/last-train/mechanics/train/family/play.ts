@@ -1,0 +1,149 @@
+// Playing a card and laying one: what each costs, what may be played, where a card goes once it has been, and how often a
+// laid one activates as it couples. A lay itself is lays.ts.
+//
+// A card costs what is printed on it at its tier, less what `cheaper` holds and what it was made to cost less this turn;
+// never under 0. What it cost is read as its play begins, before that play uses anything up:
+//
+// - It uses up one `cheaper`, whatever it cost: "the next card you play" is this one.
+// - One that cost energy uses up one `comesBack`, and is back in the hand once it is done. Energy she was short of and paid
+//   in health (`oweHealth`) counts: the card cost it.
+// - A Cinder played is a card played: counted, heard, its hits on its target. It does not burn.
+// - A lay is no play. What makes a card cheaper to play leaves its lay as it is, and laying uses up neither.
+
+import type { Act, Hold, TrainCtx } from "../../types.ts";
+import { SCALE_COUNTS } from "../../types.ts";
+import { holding, holdsNow, useUp } from "../holds.ts";
+import type { Family } from "../rows.ts";
+import { aCarriage, alone, clause, numberWord, ordinal, times } from "../say.ts";
+import { dataOfCard } from "../side.ts";
+import { MEANS, ONE_MORE, PRICE } from "../worth.ts";
+
+/** How much less a card in the hand costs to play now. */
+export const costsLess = (ctx: TrainCtx, card: number): number => holding(ctx, "cheaper", 0) + (ctx.s.turn.less[String(card)] ?? 0);
+
+/** A card's play begins: it has been paid for, and left the hand. */
+export function startsPlay(ctx: TrainCtx, card: number): void {
+  const { turn } = ctx.s;
+  const paid = Math.max(0, ctx.port.cost(card) - costsLess(ctx, card));
+  useUp(ctx, "cheaper");
+  turn.back = null;
+  if (paid === 0 || !holdsNow(ctx, "comesBack")) return;
+  turn.back = card;
+  turn.less[String(card)] = (turn.less[String(card)] ?? 0) + holding(ctx, "comesBack", 0);
+  useUp(ctx, "comesBack");
+}
+
+/** What a Cinder deals played now, or null where nothing lets one be. */
+export const cinderHit = (ctx: TrainCtx): number | null => (holdsNow(ctx, "playCinders") ? holding(ctx, "playCinders", 0) : null);
+
+/** What a card does as it is played: its Play side at its tier, or a Cinder's one hit. */
+export function playedActs(ctx: TrainCtx, card: number): readonly Act[] {
+  if (ctx.port.card(card).cinder) {
+    const n = cinderHit(ctx) ?? 0;
+    useUp(ctx, "playCinders");
+    return [{ do: "hit", n }];
+  }
+  const c = dataOfCard(ctx, card);
+  return c === null ? [] : c.data.played[c.tier];
+}
+
+/** Where a card goes once its play is done, or null for the discard pile, as any card. A Cinder is gone for the fight. */
+export const goesTo = (ctx: TrainCtx, card: number): "hand" | "exhausted" | null => (ctx.port.card(card).cinder ? "exhausted" : ctx.s.turn.back === card ? "hand" : null);
+
+/** The health a card takes that costs more energy than she has, `short` of it by so much; null where nothing lets her play it. */
+export const healthFor = (ctx: TrainCtx, short: number): number | null => (holdsNow(ctx, "oweHealth") ? short * holding(ctx, "oweHealth", 0) : null);
+
+/** The cards a rule with a limit is about ("the next two cards you lay this turn", "the first card you play each turn"), and whether that is one; null for a rule with none. */
+function whichCards(a: Hold, verb: "play" | "lay"): { readonly said: string; readonly one: boolean } | null {
+  const [n, which] = a.uses !== undefined ? [a.uses, "next"] : [a.first, "first"];
+  if (n === undefined) return null;
+  const when = a.uses !== undefined ? "this turn" : a.inFight === true ? "each fight" : "each turn";
+  return { said: `the ${which} ${n === 1 ? "card" : `${numberWord(n)} cards`} you ${verb} ${when}`, one: n === 1 };
+}
+
+/** How many cards of a turn a rule is worth: those of its limit, or `most`. */
+const uses = (a: Hold, most: number): number => Math.min(a.uses ?? a.first ?? most, most);
+
+export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "cheaper" | "comesBack" | "oweHealth" | "playCinders" | "freeLays" | "laidTimes" | "swingLay"> = {
+  acts: {},
+  tallies: {
+    cardsPlayed: {
+      reads: (ctx) => ctx.s.turn.count.played ?? 0,
+      each: "card you've played this turn",
+      many: "cards you've played this turn",
+      asks: (least) => `if you've played ${least === 1 ? "a card" : `${numberWord(least)} cards`} this turn`,
+      mean: 2,
+      grows: SCALE_COUNTS.cardsPlayed,
+    },
+    laid: {
+      reads: (ctx) => ctx.s.turn.laid.length,
+      each: "card you've laid this turn",
+      many: "cards you've laid this turn",
+      asks: (least) => `if you've laid ${least === 1 ? "a card" : `${numberWord(least)} cards`} this turn`,
+      mean: 0.8,
+      found: 0.6,
+      grows: SCALE_COUNTS.laid,
+    },
+  },
+  hears: {
+    played: {
+      says: () => "you play a card",
+      opens: (which) => {
+        if (which.every !== undefined) return `every ${ordinal(which.every)} card you play in a turn`;
+        if (which.first === undefined) return "whenever you play a card";
+        return which.first === 1 ? "when you play your first card each turn" : `whenever you play one of your first ${numberWord(which.first)} cards each turn`;
+      },
+      often: 2,
+      grows: SCALE_COUNTS.cardsPlayed,
+    },
+    coupled: {
+      says: (which) => `you couple ${which.who === "others" ? "another card" : "a card"}`,
+      opens: (which) => (which.who === "self" ? `as ${aCarriage("self")} couples` : null),
+      often: 0.8,
+      grows: SCALE_COUNTS.laid,
+    },
+  },
+  holds: {
+    cheaper: {
+      stack: "add",
+      says: (a) => {
+        const which = whichCards(a, "play");
+        if (which === null) return clause(`cards you play cost ${a.n} less${a.till === undefined ? "" : " this turn"}`);
+        return alone(`${which.said} ${which.one ? "costs" : "cost"} ${a.n} less`);
+      },
+      worth: (a) => a.n * PRICE.energy * uses(a, 2),
+    },
+    comesBack: {
+      stack: "add",
+      says: (a) => {
+        const which = whichCards(a, "play");
+        const less = a.n === 0 ? "" : ` and ${which?.one === true ? "costs" : "cost"} ${a.n} less`;
+        if (which === null) return alone(`cards you play that cost energy come back to your hand${less}`);
+        return alone(`${which.said} that ${which.one ? "costs energy comes" : "cost energy come"} back to your hand${less}`);
+      },
+      worth: (a) => (PRICE.draw + a.n * PRICE.energy) * uses(a, 2),
+    },
+    oweHealth: {
+      stack: "least",
+      says: (a) => alone("you can play cards you can't pay for", `lose ${a.n} health for each energy you're short`),
+      worth: (a) => Math.max(1, 2 * PRICE.energy - a.n * PRICE.health),
+    },
+    playCinders: {
+      stack: "most",
+      says: (a) => alone(`${a.till === undefined ? "" : "this turn "}you can play Cinders: each costs 0 and deals ${a.n} damage`),
+      worth: (a) => a.n * MEANS.cinders,
+      grows: SCALE_COUNTS.cinders,
+    },
+    freeLays: {
+      stack: "any",
+      says: (a) => {
+        const which = whichCards(a, "lay");
+        if (which === null) return alone(`laying a card costs nothing${a.till === undefined ? "" : " for the rest of this turn"}`);
+        return alone(`${which.said} ${which.one ? "costs" : "cost"} nothing`);
+      },
+      worth: (a) => uses(a, 2) * 2,
+    },
+    laidTimes: { stack: "most", says: (a) => alone(`cards you lay activate ${times(a.n)} as they couple`), worth: (a) => (a.n - 1) * ONE_MORE },
+    swingLay: { stack: "any", says: () => alone("you may lay a card on a loaded carriage", "the old card comes back to your hand"), worth: () => 1 },
+  },
+};

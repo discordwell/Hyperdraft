@@ -342,8 +342,8 @@ player's choice.
 | The caves | nothing: their dark makes night things Ravenous | | a light settles them |
 
 Six of the pack's foes pick their moves at random: the wolf, the risen stone, the Thaw, the eel, the crawler and the
-lamp-eater (T5 r6 F9). For those, the plate says the move is drawn, and the only answer is a light. That is the cost the
-owner felt on first turns (LN45 (2), LN53). This draft keeps the rule as it stands (LN71) and names the answers. On the
+lamp-eater (T5 r6 F9). For those, the plate says the move is drawn, and the only answer is a light. A first turn must
+cost a newcomer little (LN45 (2), LN53). This draft keeps the rule as it stands (LN71) and names the answers. On the
 meadow the answer is the starter's own Lampstone, or a wall laid before the hits. In the Old Country it is a light. When
 no light is in the hand, the hiding has no answer that turn. A4's first-turn work (LN45 (2), LN52) is where that gets
 paid down.

@@ -1,0 +1,236 @@
+{
+ "unit": "look",
+ "written": "2026-12-19",
+ "rows": [
+  {
+   "id": "look-1",
+   "name": "Subnautica's alien sea seen from a diver's mask",
+   "kind": "look",
+   "owner": "a video game (Subnautica)",
+   "match": [],
+   "look": "first-person from a diver's suit: turquoise shallows, glowing violet and green alien plants, red lava caves, a seabase of round modules and portholes, a many-legged leviathan in the gloom, the game's logo at the top right",
+   "instead": "the real deep's own animals, vents and craft, lit as the references show them, in Pelagic's own drawing; no alien flora palette, no first-person diver's hands, no modular base; a craft, a lamp and a glow are any sea game's",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R36, words mine]."
+  },
+  {
+   "id": "look-2",
+   "name": "Below Zero's icy alien sea and its vehicle cockpits",
+   "kind": "look",
+   "owner": "a video game (Subnautica: Below Zero)",
+   "match": [],
+   "look": "turquoise water under ice, red alien kelp, glowing blue fish, a cockpit dashboard of a small sea vehicle, a frozen surface with a crashed tower",
+   "instead": "the real deep's own animals, vents and craft, lit as the references show them, in Pelagic's own drawing; no ice-capped alien world, no vehicle cockpit framed as Below Zero frames it",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R37, words mine]."
+  },
+  {
+   "id": "look-3",
+   "name": "ABZU's lone diver among vast schools of fish",
+   "kind": "look",
+   "owner": "a video game (ABZU)",
+   "match": [],
+   "look": "a small diver in a white suit swimming through sunlit cyan water among whales and great spiralling schools of flat-shaded fish, shafts of light through kelp, coral in pink and orange",
+   "instead": "the deep, not the sunlit reef; no lone diver in a white suit leading a school; a school of fish is nature and any game's",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R38, words mine]."
+  },
+  {
+   "id": "look-4",
+   "name": "DREDGE's trawler and its grid of a hold",
+   "kind": "interface",
+   "owner": "a video game (DREDGE)",
+   "match": [],
+   "look": "a small fishing boat on a fog-green sea at dusk in soft low-polygon shapes; the cargo hold drawn as a grid in which caught fish are fitted like tiles; aberrant fish and a lighthouse",
+   "instead": "no fishing boat on a fog-green sea, no hold drawn as a grid of tiles; a deck of cards is Pelagic's inventory",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R39, words mine]."
+  },
+  {
+   "id": "look-5",
+   "name": "Iron Lung's windowless rust-red cabin and its grainy photographs",
+   "kind": "look",
+   "owner": "a video game (Iron Lung)",
+   "match": [],
+   "look": "the inside of a tiny riveted submarine with no window, rust-red and near-black, lit by dials; a grainy monochrome photograph of the outside on a small screen; a coordinate chart",
+   "instead": "the craft may be seen from outside, and the deep shown, not withheld; no camera that returns grey stills; a lamp and dials are any submarine's",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R40, words mine]."
+  },
+  {
+   "id": "look-6",
+   "name": "Barotrauma's submarine cutaway and its round sonar",
+   "kind": "look",
+   "owner": "a video game (Barotrauma)",
+   "match": [],
+   "look": "a submarine drawn side-on as a cutaway of rooms with its crew walking the decks, red emergency light inside, a round green sonar screen with returns, a monster's outline outside",
+   "instead": "no side-on cutaway of a crewed submarine's rooms, no green round sonar as the main screen; sonar as an idea is any game's",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R41, words mine]."
+  },
+  {
+   "id": "look-7",
+   "name": "SOMA's drowned research station in teal murk",
+   "kind": "look",
+   "owner": "a video game (SOMA)",
+   "match": [],
+   "look": "a ruined research station on the sea floor seen first-person, teal murk and cables, floodlights in the silt, corridors in near-black",
+   "instead": "no first-person drowned station; the deep's open water and its floor, not a facility's corridors",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R42, words mine]."
+  },
+  {
+   "id": "look-8",
+   "name": "In Other Waters' world drawn as a dive suit's map display",
+   "kind": "interface",
+   "owner": "a video game (In Other Waters)",
+   "match": [],
+   "look": "the whole screen a diving suit's display: a teal field of contour lines, circles and yellow markers, gauges in a row, the creatures read only as text",
+   "instead": "the creatures are drawn and seen; no teal contour-map display standing in for the world",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R43, words mine]."
+  },
+  {
+   "id": "look-9",
+   "name": "SILT's monochrome ink abyss",
+   "kind": "look",
+   "owner": "a video game (SILT)",
+   "match": [],
+   "look": "a world drawn in black ink and white light with no colour: a diver in an old helmet as a silhouette, huge biomechanical creatures and chained structures",
+   "instead": "colour, not black-and-white ink; no helmeted diver silhouette among biomechanical giants; a monochrome print as such is any artist's",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R44, words mine]."
+  },
+  {
+   "id": "look-10",
+   "name": "Beyond Blue's documentary blue ocean and its lab interface",
+   "kind": "look",
+   "owner": "a video game (Beyond Blue)",
+   "match": [],
+   "look": "documentary-real blue open water with sperm whales and a diver, a vent's lights in the dark, a research submersible's round hatch, a scanner interface on a lab screen",
+   "instead": "the real deep drawn in Pelagic's own way, not a documentary rendering; no lab-screen scanner interface",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R45, words mine]."
+  },
+  {
+   "id": "look-11",
+   "name": "Under The Waves' 1970s diver and little yellow submersible",
+   "kind": "look",
+   "owner": "a video game (Under The Waves)",
+   "match": [],
+   "look": "a saturation diver in a 1970s suit beside a small yellow submersible in dark green-blue water; an orange retro interior of a seabed base",
+   "instead": "no 1970s saturation diver and yellow submersible pair; no orange retro base interior",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R46, words mine]."
+  },
+  {
+   "id": "look-12",
+   "name": "Narcosis' view from inside a hard suit's helmet",
+   "kind": "look",
+   "owner": "a video game (Narcosis)",
+   "match": [],
+   "look": "the inside of a heavy diving suit's helmet framing near-black water, a lamp's cone, a crumbling undersea facility",
+   "instead": "no helmet-framed first-person view; a lamp's cone in dark water is any deep-sea picture's",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R47, words mine]."
+  },
+  {
+   "id": "look-13",
+   "name": "Diluvion's brass submarine under a drowned world's ice",
+   "kind": "look",
+   "owner": "a video game (Diluvion: Resubmerged)",
+   "match": [],
+   "look": "a riveted brass submarine cruising a blue drowned world under a ceiling of ice; its crew as painted portraits on the ship's panels",
+   "instead": "no brass storybook submarine under an ice ceiling, no crew portrait panels framed as Diluvion frames them",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R48, words mine]."
+  },
+  {
+   "id": "look-14",
+   "name": "Slay the Spire's fight screen",
+   "kind": "interface",
+   "owner": "a video game (Slay the Spire)",
+   "match": [],
+   "look": "the hero standing at the left facing its foes at the right, an intent icon over each foe's head, a fan of cards along the bottom, an energy orb at the bottom left, the map as a torn parchment",
+   "instead": "Pelagic's own table: its sources, creatures and blocks drawn in its own frame; a hand along the bottom edge is any card game's",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R49, words mine]."
+  },
+  {
+   "id": "look-15",
+   "name": "Inscryption's candlelit table and its captor's eyes",
+   "kind": "look",
+   "owner": "a video game (Inscryption)",
+   "match": [],
+   "look": "cards played on a wooden table in a dark cabin by candlelight, a looming captor's glowing eyes across it, four lanes of card slots, a brass scale for damage",
+   "instead": "Pelagic's own table: its sources, creatures and blocks drawn in its own frame; lanes of slots are any game's, a dark cabin table and a scale for damage are Inscryption's",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R50, words mine]."
+  },
+  {
+   "id": "look-16",
+   "name": "Monster Train 2's stacked floors of a train car",
+   "kind": "look",
+   "owner": "a video game (Monster Train 2)",
+   "match": [],
+   "look": "a train car drawn as three stacked floors of units under a burning heart, angels and demons in gold and violet, a depot town between fights",
+   "instead": "Pelagic's own table: its sources, creatures and blocks drawn in its own frame; no stacked floors and no burning heart to defend",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R51, words mine]."
+  },
+  {
+   "id": "look-17",
+   "name": "Wildfrost's snowy town and its rows of counters",
+   "kind": "look",
+   "owner": "a video game (Wildfrost)",
+   "match": [],
+   "look": "a snowbound town in soft round cartoon; two rows of chubby companions facing two rows of foes, each with a round counter of its own",
+   "instead": "Pelagic's own table: its sources, creatures and blocks drawn in its own frame; no snow-town cartoon and no counter bubble on every unit as Wildfrost draws it",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R52, words mine]."
+  },
+  {
+   "id": "look-18",
+   "name": "Cobalt Core's two pixel ships facing each other",
+   "kind": "look",
+   "owner": "a video game (Cobalt Core)",
+   "match": [],
+   "look": "two small pixel-art ships seen from above, one at the top and one at the bottom, each a row of part tiles; a red or blue starfield; animal crew portraits at the left",
+   "instead": "Pelagic's own table: its sources, creatures and blocks drawn in its own frame; no two pixel ships in columns",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R53, words mine]."
+  },
+  {
+   "id": "look-19",
+   "name": "Eternal's painted arena board",
+   "kind": "look",
+   "owner": "a video game (Eternal Card Game)",
+   "match": [],
+   "look": "a painted round arena board seen from above with cards of painted fantasy portraits in a row across its middle, life in shields at either end, a draft and forge menu over painted heroes",
+   "instead": "Pelagic's own table: its sources, creatures and blocks drawn in its own frame; a row of creatures facing a row is any card game's",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R54, words mine]."
+  },
+  {
+   "id": "look-20",
+   "name": "GWENT's two-row wooden board",
+   "kind": "look",
+   "owner": "a video game (GWENT: The Witcher Card Game)",
+   "match": [],
+   "look": "a long wooden board split into rows on each side, gold-framed cards of gritty medieval art in each row, a leader portrait at the side, fire and smoke over the board",
+   "instead": "Pelagic's own table: its sources, creatures and blocks drawn in its own frame; no long wooden board of rows with gold frames",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R55, words mine]."
+  },
+  {
+   "id": "look-21",
+   "name": "Faeria's hexagon board built tile by tile",
+   "kind": "look",
+   "owner": "a video game (Faeria)",
+   "match": [],
+   "look": "a hexagon board that the players build tile by tile from forest, lake, mountain and desert, creatures standing on the hexes, wells of a resource at the corners",
+   "instead": "Pelagic's own table: its sources, creatures and blocks drawn in its own frame; no board of land hexes built by the players",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R56, words mine]."
+  },
+  {
+   "id": "look-22",
+   "name": "Mythgard's board of slots and its modern-myth comic art",
+   "kind": "look",
+   "owner": "a video game (Mythgard)",
+   "match": [],
+   "look": "a board of card slots in two rows with lanes for enchantments, comic-styled modern-myth art, gem-coloured costs",
+   "instead": "Pelagic's own table: its sources, creatures and blocks drawn in its own frame; no comic modern-myth art",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R57, words mine]."
+  },
+  {
+   "id": "look-23",
+   "name": "Shadowverse: Worlds Beyond's anime board and lobby",
+   "kind": "look",
+   "owner": "a video game (Shadowverse: Worlds Beyond)",
+   "match": [],
+   "look": "bright anime card art and leader portraits, a board of five slots a side with evolve gems, a versus screen, a 3D lobby of small avatars",
+   "instead": "Pelagic's own table: its sources, creatures and blocks drawn in its own frame; no anime leader portraits or evolve gems",
+   "why": "Seen on its store screenshots as listed on 2026-12-19 [read: docs/yard/pelagic/research/look.md R58, words mine]."
+  }
+ ]
+}

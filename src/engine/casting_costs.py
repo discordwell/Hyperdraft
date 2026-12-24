@@ -63,6 +63,7 @@ def add_mana_costs(a: ManaCost, b: ManaCost) -> ManaCost:
     out.x_count = a.x_count + b.x_count
     out.hybrid = list(a.hybrid) + list(b.hybrid)
     out.phyrexian = list(a.phyrexian) + list(b.phyrexian)
+    out.helper, out.helps = a.helper or b.helper, a.helps + b.helps
     return out
 
 

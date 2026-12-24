@@ -1,6 +1,6 @@
 // Delve's beds (DESIGN 7.6; L47: music is CC0): a music bed for each place where the story changes its light, one for
 // the bosses, one for home and one for the ending. Each is a track whose own page states CC0 and nothing else; its file
-// is pinned by sha256 on its first verified download, and build.ts refuses a page or a file that no longer agrees.
+// is pinned by sha256 on its first verified download, and the build refuses a page or a file that no longer agrees.
 //
 // Nothing here is the founder game's music (LN7, LN48; research.md 'Belongs to one game': its composers' music): no
 // track by them, and the sparse ambient piano its music is known for is left out on purpose. The world's music is a
@@ -8,7 +8,8 @@
 //
 // This file is data only: the client reads it for the credits and the beds by page (cues.ts), so it imports nothing,
 // not even a type, from the Node tools. A `DelveBed` is the report's `Bed` (tools/audio/report.ts) and its page and cut
-// are music.ts's `Source` and `Cut`; table.ts and build.ts hand them on, so the typecheck holds the shapes together.
+// are music.ts's `Source` and `Cut`; table.ts holds each to the build's `PinnedBed`, so the typecheck
+// holds the shapes together.
 
 /** Where each bed plays (cues.ts `bedFor`). */
 export type BedId = "home" | "meadow" | "stair" | "old-country" | "boss" | "ending";

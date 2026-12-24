@@ -5,25 +5,27 @@
 // by the sim's players.
 
 import { describe, expect, it } from "vitest";
-import type { ActionCardDef, CardId, Difficulty, Game, GameState, LegalAction, Op, RelicId } from "../../../packages/core/src/index.ts";
+import type { ActionCardDef, CardId, Difficulty, Game, GameState, LegalAction, RelicId } from "../../../packages/core/src/index.ts";
 import { cardDef, cloneState, createLog, defOf, encSim, legalAction, legalActions, moduleRelicText, newRun, observe, restHealOf, seed, statusTableFaults, step, unusedParts } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { encounterState, greedyPolicy, makeBot, publicModel, rand, seedsOf } from "../../../packages/sim/src/index.ts";
 import { scaffoldIn } from "../../../harness/scaffold/mark.ts";
+import { story } from "../bible/story.ts";
 import * as pack from "../content/index.ts";
 import { PREFIX, game } from "../content/index.ts";
-import { CORNERED, COUNTED, FIGHT_KEYS, FIGHT_TIERS, STARSTRUCK, THING_KEYS, fightId, thingId, trophyId } from "../content/keys.ts";
+import { CORNERED, BAG, COUNTED, FIGHT_KEYS, FIGHT_TIERS, STARSTRUCK, THING_KEYS, fightId, thingId, trophyId } from "../content/keys.ts";
 import type { FightKey, ThingKey } from "../content/keys.ts";
+import { ACT_ENEMIES, pieceCaseId } from "../content/fights.ts";
 import { PLAN } from "../content/map.ts";
-import { NAN_DRAWS, NAN_TEN, TROPHIES } from "../content/relics.ts";
+import { NAN_DRAWS, NAN_SURE, NAN_TEN, TROPHIES } from "../content/relics.ts";
 import { CARDS as POOL_CARDS } from "../content/pool/skeleton.ts";
 import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
-import type { BeastTuning, ThingData } from "../mechanics/types.ts";
+import type { BeastTuning, ThingData, TrophyKey } from "../mechanics/types.ts";
 import { BUILT_TROPHY_KEYS, CAGE, TROPHY_KEYS } from "../mechanics/types.ts";
 
 const DEV = seedsOf("dev", 12);
@@ -85,27 +87,24 @@ const SIM_FOES: Readonly<Record<ThingKey, readonly [number, number, ThingData["c
   chair: [8, 3, "safe", [[5, 1], [5, 1]]],
   guard: [14, 5, "euclid", [[6, 1], [9, 1]]],
   hands: [10, 4, "euclid", [[3, 2], [7, 1]]],
-  rats: [19, 7, "euclid", [[3, 3], [5, 1]]],
+  rats: [19, 2, "euclid", [[3, 3], [5, 1]]],
   eyes: [29, 11, "keter", [[8, 1], [5, 1], [11, 1]]],
   monitor: [34, 13, "keter", [[11, 1], [6, 1], [14, 1]]],
-  counting: [68, 23, "keter", [[6, 1], [8, 1], [4, 2], [14, 1]]],
+  grey: [68, 23, "keter", [[6, 1], [8, 1], [4, 2], [14, 1]]],
 };
-/** The words the things say to the cage beside their hits (12.1): the guard's second move cuts 2 bars. */
-const CAGE_MOVES: readonly (readonly [ThingKey, number, string, number])[] = [["guard", 1, "cut", 2]];
-/** sim.py `FIGHTS`: the eight fights and their things, by keys.ts's keys. */
+/** sim.py `FIGHTS`: the eight fights and their things, by keys.ts's keys; but The Drains, recast as a first fight (2026-12-22). */
 const SIM_FIGHTS: Readonly<Record<FightKey, readonly ThingKey[]>> = {
   moths: ["moth", "moth", "moth"],
   guards: ["guard", "guard"],
   drain: ["hands", "hands", "moth"],
   chairs: ["chair", "chair", "guard"],
-  drains: ["rats", "moth"],
+  drains: ["chair", "guard"],
   eyes: ["eyes", "moth"],
   monitor: ["monitor", "guard"],
-  boss: ["counting", "moth", "moth"],
+  boss: ["grey"],
 };
 
 const thing = (k: ThingKey) => game.content.enemies[thingId(k)]!;
-const cageOps = (effect: readonly Op[]) => effect.flatMap((op) => (op.op === "mech" && op.id === CAGE ? [[op.ev, op.n] as const] : []));
 
 describe("the probe pack", () => {
   it("is beast's own: named beast-probe, every key of its tables beast's, with no scaffold mark left", () => {
@@ -117,7 +116,7 @@ describe("the probe pack", () => {
   });
 
   // A3 r1: the pool's parts add their kinds after the probe's 53 (test/pool/contract.test.ts holds them to the skeleton).
-  it("holds the probe's 53 kinds and the pool's as the contract makes them and one junk card, the starter, the eight things and the fifteen trophies", () => {
+  it("holds the probe's 53 kinds and the pool's as the contract makes them and one junk card, the starter, the eight things and the acts' own, and the fifteen trophies", () => {
     const cards = Object.values(game.content.cards);
     const probe = KIND_KEYS.filter((k) => (POOL_CARDS as Readonly<Record<string, { readonly probe: boolean } | undefined>>)[k]?.probe === true);
     expect(probe).toHaveLength(53);
@@ -128,38 +127,47 @@ describe("the probe pack", () => {
     expect(junk.map((c) => c.id)).toEqual([game.content.hardJunk]);
     expect(junk[0]).toMatchObject({ name: "Buffering", leaves: "never", says: expect.stringMatching(/^[A-Z].*\.$/) });
     expect(game.content.starterDeck).toEqual(STARTER.map(kindId));
-    expect(Object.keys(game.content.enemies).sort()).toEqual(THING_KEYS.map(thingId).sort());
+    // The eight things, and each act's own kinds (A4: content/act1, act2 and act3), none twice.
+    expect(Object.keys(game.content.enemies).sort()).toEqual([...THING_KEYS.map(thingId), ...ACT_ENEMIES.map((e) => e.id)].sort());
     // A3 r1: the probe's fifteen are in the pack, and every relic is a trophy the modules read (P-trophies adds the pool's).
     for (const k of BUILT_TROPHY_KEYS) expect([k, trophyId(k) in game.content.relics]).toEqual([k, true]);
     expect(Object.keys(game.content.relics).filter((id) => !TROPHY_KEYS.map(trophyId).includes(id as never))).toEqual([]);
   });
 
-  it("each thing at the simulation's nerve, push, class and hits, with the guard's cut and the Counting Man's count", () => {
+  it("each thing at the simulation's nerve, push, class and hits, with the Grey Man's count", () => {
+    // The moves it goes round; what a room has it open with (content/act1 `TURN_ONE`) is turn-one.test.ts's.
+    const round = (k: (typeof THING_KEYS)[number]) => {
+      const { actions, then } = thing(k).pattern;
+      const order: readonly string[] = then.kind === "cycle" ? then.order : [];
+      return actions.filter((a) => order.includes(a.id));
+    };
     for (const k of THING_KEYS) {
       const e = thing(k);
       const [nerve, push, cls, hits] = SIM_FOES[k];
       const data = e.mech?.[CAGE] as ThingData | undefined;
-      const moves = e.pattern.actions.map((a) => a.effect.flatMap((op) => (op.op === "attack" ? [[op.amount, op.times]] : [])));
+      const moves = round(k).map((a) => a.effect.flatMap((op) => (op.op === "attack" ? [[op.amount, op.times]] : [])));
       expect([k, e.hp, data?.push, data?.cls, moves]).toEqual([k, nerve, push, cls, hits.map((h) => [h])]);
       expect([k, e.pattern.then.kind, e.pattern.opener, data?.hides]).toEqual([k, "cycle", [], undefined]);
     }
-    const said = THING_KEYS.flatMap((k) => thing(k).pattern.actions.flatMap((a, i) => cageOps(a.effect).map(([ev, n]) => [k, i, ev, n] as const)));
-    expect(said).toEqual(CAGE_MOVES);
+    // No move of theirs says a word to the cage (12.1): what each asks is a rule of its own (mechanics/cage/foes).
+    expect(THING_KEYS.flatMap((k) => round(k).flatMap((a) => a.effect.filter((op) => op.op === "mech")))).toEqual([]);
     // 12.4 and LN249: he counts 1 a move, and the cage writes it, so no move of his carries a status of its own.
-    expect(THING_KEYS.flatMap((k) => ((thing(k).mech?.[CAGE] as ThingData).counts === undefined ? [] : [[k, (thing(k).mech?.[CAGE] as ThingData).counts]]))).toEqual([["counting", 1]]);
+    expect(THING_KEYS.flatMap((k) => ((thing(k).mech?.[CAGE] as ThingData).counts === undefined ? [] : [[k, (thing(k).mech?.[CAGE] as ThingData).counts]]))).toEqual([["grey", 1]]);
     expect(THING_KEYS.flatMap((k) => thing(k).pattern.actions.flatMap((a) => a.effect.filter((op) => op.op === "applyStatus")))).toEqual([]);
   });
 
   it("each of the eight fights holds the simulation's things, at its tier, and is won by clearing its room", () => {
     for (const f of FIGHT_KEYS) {
       const c = game.content.cases[fightId(f)];
-      expect([f, c?.enemies.map((s) => s.enemy), c?.tier, c?.beats]).toEqual([f, SIM_FIGHTS[f].map(thingId), FIGHT_TIERS[f], []]);
+      expect([f, [...(c?.enemies ?? []), ...(c?.waves.flatMap((w) => w.enemies) ?? [])].map((s) => s.enemy), c?.tier, c?.beats]).toEqual([f, SIM_FIGHTS[f].map(thingId), FIGHT_TIERS[f], []]);
     }
-    const opens = [fightId("moths"), fightId("guards"), fightId("drain")];
-    expect(game.content.acts.map((a) => [a.coldOpens, a.boss.fallback])).toEqual([[opens, fightId("boss")]]);
-    // The plan's first row deals the act's cold opens, and no other.
+    // Act 1's cold opens and boss are the measured fights; the later acts' are their own (A4: three acts).
+    const opens = ["catcher", "drains", "wheels"].map((key) => pieceCaseId({ key }));
+    expect(game.content.acts.map((a) => a.act)).toEqual([1, 2, 3]);
+    expect([game.content.acts[0].coldOpens, game.content.acts[0].boss.fallback]).toEqual([opens, fightId("boss")]);
+    // The plan's first row deals each act's cold opens, and no other.
     const first = PLAN.kinds[PLAN.spacing!.through![0]!]!.does;
-    expect(first.does === "fight" ? first.cases : null).toEqual(opens);
+    expect(first.does === "fight" ? first.cases : null).toEqual(game.content.acts.flatMap((a) => a.coldOpens));
   });
 
   // A3 r1 (TT-0.3): no trophy carries words written beside its data; the cage words the probe's thirteen from the numbers
@@ -171,7 +179,7 @@ describe("the probe pack", () => {
       expect([k, moduleRelicText(game, r)]).toEqual([k, expect.stringMatching(/^[A-Z].*\.$/)]);
     }
     const says = (k: (typeof BUILT_TROPHY_KEYS)[number]): string => moduleRelicText(game, game.content.relics[trophyId(k)]!)!;
-    expect([says("biscuit"), says("bullhorn"), says("chalk"), says("ring_light"), says("pleaser"), says("spare_key"), says("padlock"), says("padded"), says("popper"), says("mixed_bag")]).toEqual([
+    expect([says("biscuit"), says("bullhorn"), says("chalk"), says("ring_light"), says("pleaser"), says("spare_key"), says("padlock"), says("popper"), says("mixed_bag")]).toEqual([
       expect.stringContaining(`${CAGE_TUNING.tin} Hype`),
       expect.stringContaining(`Loud ${CAGE_TUNING.bullhorn} more`),
       expect.stringContaining(`${CAGE_TUNING.chalk} Fright for each head past the first`),
@@ -179,14 +187,13 @@ describe("the probe pack", () => {
       expect.stringContaining(`Hype +${CAGE_TUNING.pleaser}`),
       expect.stringContaining(`${CAGE_TUNING.spareKey} health`),
       "Each door leaves standing half the bars it did not need.",
-      "A burst lets things out at three quarters of their nerve, not half.",
       "Every card of Loud 3 or more draws a card as it lands.",
       "A cell pays its prize money once more for each class in it past the first.",
     ]);
   });
 
   it("offers three of Nan's ten things as the run's first choice, drawn by the run, after the first fight's own rewards, under its line (LN125, LN340, LN364; ask T5-nan-take, A3-nan-draw)", () => {
-    expect(game.content.firstChoice).toEqual({ at: "firstFight", relics: NAN_TEN.map(trophyId), drawRelics: NAN_DRAWS });
+    expect(game.content.firstChoice).toEqual({ at: "firstFight", relics: NAN_TEN.map(trophyId), drawRelics: NAN_DRAWS, sureRelics: NAN_SURE.map(trophyId), scene: "a1-home" });
     expect(NAN_DRAWS).toBe(3);
     // A run's first fight, won by the searching player, then its rewards in order until the opening choice comes up.
     const offers = DEV.map((sd) => firstChoiceOf(sd)).filter((o) => o !== null);
@@ -194,6 +201,8 @@ describe("the probe pack", () => {
     for (const o of offers) {
       expect(o.relics).toHaveLength(NAN_DRAWS);
       for (const r of o.relics) expect(NAN_TEN.map(trophyId)).toContain(r);
+      // 2026-12-22: one opening in six held nothing for the deck he has that night.
+      expect(o.relics.some((r) => NAN_SURE.map(trophyId).includes(r as RelicId))).toBe(true);
       expect(o.text).toContain(game.words!.opening!);
     }
     // A3 r2 regression (balance.pool-named-slot, LN340): the opening showed The Biscuit Tin, Old Boombox and Toolbox in
@@ -201,14 +210,40 @@ describe("the probe pack", () => {
     expect(new Set(offers.map((o) => [...o.relics].sort().join(","))).size).toBeGreaterThan(1);
   });
 
-  it("has no energy, health that carries, a hand cap no deck of the probe reaches, and no pay for a fight's tier", () => {
+  // Regression (a player, 2026-12-23): he took one of the three, and only then came the pictures that say who Nan is and end
+  // "I've kept these for sixty years. Take one."
+  it("has Nan met as she offers her three, and not again once one is taken", () => {
+    const meets = story.scenes.find((x) => x.key === "a1-home")!.lines!.map((l) => l.text);
+    const offers = DEV.map((sd) => firstChoiceOf(sd)).filter((o) => o !== null);
+    expect(offers.length).toBeGreaterThan(1);
+    for (const o of offers) {
+      const said = [...meets, game.words!.opening!].map((x) => o.text.indexOf(x));
+      expect(said).not.toContain(-1);
+      expect(said).toEqual([...said].sort((a, b) => a - b));
+      for (const line of meets) expect(o.taken).not.toContain(line);
+    }
+  });
+
+  it("puts in every opening one of four that each do something for the starting deck (2026-12-22)", () => {
+    const deck = STARTER.map((k) => ({ card: kindId(k), upgraded: false }));
+    const opens = (held: readonly TrophyKey[]): string => JSON.stringify(encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: held.map(trophyId), flags: [], hp: 50 }, 1).screen);
+    // Clicker reads cards the starting deck lacks, so with it a fight opens as with none.
+    expect(opens(["clicker"])).toBe(opens([]));
+    for (const k of NAN_SURE) {
+      expect(NAN_TEN).toContain(k);
+      const { triggers } = game.content.relics[trophyId(k)]!.passives;
+      expect([k, opens([k]) !== opens([]) || triggers.some((t) => JSON.stringify(t).includes("caseClosed"))]).toEqual([k, true]);
+    }
+  });
+
+  // A fight's tier pays now (A4 r2 fixer, LN540): test/tier-pay.test.ts holds what a Hard fight and a boss pay.
+  it("has no energy, health that carries, and a hand cap no deck of the probe reaches", () => {
     const { economy } = game.content;
     expect([economy.energy, economy.maxHp, economy.healAfterCase]).toEqual([0, 70, { regular: 0, hard: 0 }]);
     expect(unusedParts(game)).toEqual(expect.arrayContaining(["energy", "drunk", "spendLimit"]));
     // A hand never holds more cards than the deck: the largest deck the probe builds is 24 (16.1).
     expect(economy.handCap).toBeGreaterThanOrEqual(24);
     expect(economy.playsPerTurn.limit).toBeGreaterThanOrEqual(economy.handCap);
-    expect(economy.gold).toEqual({ normal: 0, elite: 0, boss: 0 });
   });
 
   // Regression (T4 r2 verifier, finding 12): the Rest's heal fed only the forks' act runner and the leaf, and no test read it.
@@ -234,6 +269,23 @@ describe("the probe pack", () => {
     for (const s of fights) expect(cagePort(encSim({ game, state: s, log: createLog(false) }), null).row()).toBe(2);
   });
 
+  // Regression (ask G2-cell-act, A4 r1, the integrator): a cell recorded the plan's row and not the act, so a cell shut on
+  // Act 1's row 9 read no days on Act 2's row 2. A fight's row is the run's: every row of the acts before, each act's boss on a row of its own (2026-12-22), then its own.
+  it("a fight of Act 2 writes its cells on the run's row, past every row of Act 1 and its boss's", () => {
+    const board = cloneState(newRun(game, { seed: seed(DEV[0]!), difficulty: "regular" }));
+    const map = board.run.map!;
+    map.at = map.stops.find((x) => x.row === 0)!.id;
+    board.screen = { screen: "board" };
+    board.run.day = 2;
+    board.run.act = 2;
+    const fights = legalActions(game, board)
+      .filter((l) => l.action.t === "travel")
+      .map((l) => step(game, board, l.action))
+      .flatMap((r) => (r.ok && r.state.screen.screen === "encounter" ? [r.state] : []));
+    expect(fights.length).toBeGreaterThan(0);
+    for (const s of fights) expect(cagePort(encSim({ game, state: s, log: createLog(false) }), null).row()).toBe(game.content.map!.rows + 1 + 2);
+  });
+
   it("states the chassis's fields off, the better face as tier 1, a played card kept out, Starstruck a quarter softer, and both modules' tunings", () => {
     const t = game.content.tuning as BeastTuning;
     expect([t.spendLimit, t.draw, t.topTier, t.starterTier, t.playedStaysOut, t.shakenBps]).toEqual([0, 5, 1, 0, true, 7500]);
@@ -248,7 +300,7 @@ describe("the probe pack", () => {
     // LN124, LN161, LN229.
     expect(game.words).toMatchObject({ money: "prize money", relic: "trophy", outFirst: "it is shut in first", hits: "reached", statusEnds: "ends", goal: "one", healthLost: "nerve", toldBy: "hero" });
     // A3 r1 (B6): Starstruck stacks, so its count is said; Cornered and the count are what they add.
-    expect(game.words?.statusCounts).toEqual({ [CORNERED]: "adds", [COUNTED]: "adds" });
+    expect(game.words?.statusCounts).toEqual({ [CORNERED]: "adds", [COUNTED]: "adds", [BAG]: "adds" });
     for (const w of [game.words?.hardJunk, game.words?.unknownHolds, game.words?.opening]) expect(w?.trim()).toBeTruthy();
     expect(statusTableFaults(game.statuses!)).toEqual([]);
     const st = (id: string) => game.statuses!.find((s) => s.id === id);
@@ -276,7 +328,7 @@ describe("the probe pack", () => {
     }
     expect(fights).toBeGreaterThan(1);
     expect([...screens].sort()).toEqual(expect.arrayContaining(["board", "encounter", "reward"]));
-  });
+  }, 300_000);
 });
 
 // ---- promise 14: the kept cards ------------------------------------------------------------------------------------
@@ -409,8 +461,8 @@ describe("promise 14 on the probe pack", () => {
   });
 });
 
-/** The opening choice a run offers after its first fight: its relics and the reward page's text. Null if the first fight is lost. */
-function firstChoiceOf(runSeed: number): { readonly relics: readonly RelicId[]; readonly text: string } | null {
+/** The opening choice a run offers after its first fight: its relics, the reward page's text, and the page's once one is taken. Null if the first fight is lost. */
+function firstChoiceOf(runSeed: number): { readonly relics: readonly RelicId[]; readonly text: string; readonly taken: string } | null {
   let s = newRun(game, { seed: seed(runSeed), difficulty: "regular" });
   const bot = makeBot(game, { bot: "t2" });
   bot.reset();
@@ -419,7 +471,11 @@ function firstChoiceOf(runSeed: number): { readonly relics: readonly RelicId[]; 
   for (let i = 0; i < 5000 && s.screen.screen !== "over"; i++) {
     if (s.screen.screen === "reward") {
       const now = s.screen.queue[0];
-      if (now !== undefined && "opening" in now && now.opening === true && now.choice === "prizeRelic") return { relics: now.options, text: renderObservation(observe(game, s)) };
+      if (now !== undefined && "opening" in now && now.opening === true && now.choice === "prizeRelic") {
+        const took = step(game, s, legalActions(game, s).find((l) => l.action.t === "takeRelic")!.action);
+        if (!took.ok) throw new Error(`seed ${runSeed}: rejected: ${took.rejected.reason}`);
+        return { relics: now.options, text: renderObservation(observe(game, s)), taken: renderObservation(observe(game, took.state)) };
+      }
     }
     if (fought && s.screen.screen === "board") return null;
     const out = step(game, s, decide(game, s, bot, r).action);

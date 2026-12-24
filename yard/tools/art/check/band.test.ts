@@ -4,17 +4,17 @@
 // `band_split`), the two add up to the whole, and a fault names each part in points.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { measureScreens } from "./pixels.ts";
 import { referencesFor } from "./check.ts";
 import { screens } from "./rules.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 let dir = "";
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), "yard-band-"));
+  dir = testDir("yard-band-");
   mkdirSync(join(dir, "masks"));
   // A 1920 by 1080 screen: a figure standing to row 600 on a flat ground, and busy furniture from row 700 down.
   const py = `

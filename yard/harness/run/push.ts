@@ -15,7 +15,8 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { GIT_ENV, gitTry, refuseNever, sha } from "./lanes.ts";
+import { atEnd } from "../../packages/tmp/src/index.ts";
+import { GIT_ENV, gitTry, refuseNever } from "./lanes.ts";
 
 export type Timed = { readonly code: number | null; readonly out: string; readonly err: string; readonly hung: boolean; readonly ms: number };
 
@@ -38,14 +39,24 @@ const groupAlive = (pid: number | undefined): boolean => {
   }
 };
 
+/** The groups running now. A group of its own hears nothing of this process being stopped, so this process tells it. */
+const running = new Set<number>();
+const stopRunning = (): void => {
+  for (const pid of running) killGroup(pid, "SIGTERM");
+};
+
 /**
  * Runs a command in a process group of its own. At `limitMs` the whole group is killed and the run is `hung`. When
- * the command ends, whatever it left in its group is killed too: a stage's end leaves no process of its own.
+ * the command ends, whatever it left in its group is killed too: a stage's end leaves no process of its own. Nor does
+ * one that is stopped: a `yard playable` stopped by hand left its browser run holding the machine's one browser slot for
+ * 25 minutes (2026-12-22). `stop` ends it as its limit does.
  */
-export function runTimed(cmd: string, args: readonly string[], cwd: string, limitMs: number, env: NodeJS.ProcessEnv = process.env, credit?: () => number): Promise<Timed> {
+export function runTimed(cmd: string, args: readonly string[], cwd: string, limitMs: number, env: NodeJS.ProcessEnv = process.env, credit?: () => number, stop?: AbortSignal): Promise<Timed> {
   return new Promise((done) => {
     const started = Date.now();
+    atEnd(stopRunning);
     const child = spawn(cmd, [...args], { cwd, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    if (child.pid !== undefined) running.add(child.pid);
     let out = "";
     let err = "";
     let hung = false;
@@ -59,6 +70,7 @@ export function runTimed(cmd: string, args: readonly string[], cwd: string, limi
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      if (child.pid !== undefined) running.delete(child.pid);
       killGroup(child.pid, "SIGKILL");
       const until = Date.now() + 5000;
       const settle = () => {
@@ -77,10 +89,16 @@ export function runTimed(cmd: string, args: readonly string[], cwd: string, limi
         timer = setTimeout(atLimit, more);
         return;
       }
+      end();
+    };
+    const end = (): void => {
+      if (settled) return;
       hung = true;
       killGroup(child.pid, "SIGTERM");
       setTimeout(() => killGroup(child.pid, "SIGKILL"), 2000).unref();
     };
+    if (stop?.aborted === true) end();
+    else stop?.addEventListener("abort", end, { once: true });
     let timer = setTimeout(atLimit, limitMs);
     child.on("error", (e) => {
       err += String(e);
@@ -102,11 +120,11 @@ export function runTimed(cmd: string, args: readonly string[], cwd: string, limi
 export type PushFault = "push.rejected" | "push.hung" | "push.failed" | "push.no-renew" | "push.renew-failed";
 export type PushOut = { readonly ok: true; readonly ms: number; readonly note: string } | { readonly ok: false; readonly code: PushFault; readonly message: string };
 
-const REJECTED = /\[rejected\]|non-fast-forward|fetch first|\(stale info\)|Updates were rejected/;
+const REJECTED = /\[rejected\]|non-fast-forward|fetch first|\(stale info\)|Updates were rejected|cannot lock ref/;
 
-/** `git push <remote> <trunk>`, under a time limit. */
-export async function pushTrunk(repo: string, remote: string, trunk: string, limitS: number): Promise<PushOut> {
-  const args = ["push", "--porcelain", remote, `refs/heads/${trunk}:refs/heads/${trunk}`];
+/** `git push <remote> <trunk>`, under a time limit: the local branch of that name, or `from`, a commit no branch here need hold. */
+export async function pushTrunk(repo: string, remote: string, trunk: string, limitS: number, from = `refs/heads/${trunk}`): Promise<PushOut> {
+  const args = ["push", "--porcelain", remote, `${from}:refs/heads/${trunk}`];
   refuseNever(args);
   const r = await runTimed("git", args, repo, limitS * 1000, GIT_ENV());
   if (r.hung) return { ok: false, code: "push.hung", message: `the push ran past its limit of ${limitS} s and was stopped with every process it started; nothing is known to have reached ${remote}` };
@@ -129,25 +147,10 @@ export async function fetchTrunk(repo: string, remote: string, trunk: string, li
   return { ok: true };
 }
 
-/** A file that is a picture: these travel through the art store (Git LFS) and need its write token. */
-export const PICTURE = /\.(png|jpe?g|webp|gif|avif|bmp|tiff?)$/i;
-
-/** The pictures among what a push of the trunk would send: files changed since the remote's trunk. */
-export function picturesToPush(repo: string, remote: string, trunk: string): readonly string[] {
-  const there = sha(repo, `refs/remotes/${remote}/${trunk}`);
-  const range = there === null ? [trunk] : [`${there}..${trunk}`];
-  const r = gitTry(repo, ["log", "--format=", "--name-only", "--diff-filter=AMRC", ...range]);
-  return [...new Set(r.out.split("\n").filter((f) => PICTURE.test(f)))];
-}
-
 /** The repository's own art store helper, from its root: it wires a git credential helper that mints a token on demand. */
 export const RENEW_SCRIPT = "infra/giftless/scripts/issue-token.sh";
 
-/**
- * The renewal a run uses when lanes.json names none (`renew` absent; null says never): the repository's own helper,
- * installed for the remote's `<owner>/<repo>`, when the repository holds it. Without this a run whose lanes named none
- * never pushed again once a picture was in the trunk (the HD dry run, 2026-12-09), though the helper was there.
- */
+/** The renewal a push uses: the repository's own helper, installed for the remote's `<owner>/<repo>`, when the repository holds it. */
 export function defaultRenew(repo: string, remote: string | null): readonly string[] | null {
   if (remote === null || !existsSync(join(repo, RENEW_SCRIPT))) return null;
   const url = gitTry(repo, ["remote", "get-url", remote]).out.trim();
@@ -155,13 +158,10 @@ export function defaultRenew(repo: string, remote: string | null): readonly stri
   return m === null ? null : [join(repo, RENEW_SCRIPT), "--install", m[1]!];
 }
 
-/** How a run names its renewal, for a stage end that has none. */
-export const RENEW_FIX = "name the command that renews the art store's write token: `pnpm yard stage lanes --renew \"<command>\"`, then `pnpm yard stage end` again pushes";
-
 /** Renews the art store's write token before a push that carries pictures. An expired one loops and neither fails nor ends. */
 export async function renewToken(cmd: readonly string[] | null | undefined, cwd: string, limitS: number): Promise<{ readonly ok: true } | { readonly ok: false; readonly code: PushFault; readonly message: string }> {
   if (cmd === null || cmd === undefined || cmd.length === 0)
-    return { ok: false, code: "push.no-renew", message: `the push carries pictures and lanes.json names no \`renew\` command for the art store's write token, and the repository has no ${RENEW_SCRIPT}; nothing was pushed: ${RENEW_FIX}` };
+    return { ok: false, code: "push.no-renew", message: `the push carries pictures, which need the art store's write token, and the repository has no ${RENEW_SCRIPT} to renew it; nothing was pushed` };
   const r = await runTimed(cmd[0]!, cmd.slice(1), cwd, limitS * 1000);
   if (r.hung || r.code !== 0) return { ok: false, code: "push.renew-failed", message: `renewing the art store's write token ${r.hung ? `ran past ${limitS} s` : `exited ${r.code}`}; nothing was pushed` };
   return { ok: true };

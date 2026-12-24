@@ -1,112 +1,52 @@
-// The train's data on content, read at the boundary (unit `module`): `mech.train` on a card, an enemy and a case
-// (types.ts `CardData`, `FoeData`, `CaseData`), parsed once and held by the module's `check`. Nothing else in the module
-// reads a content definition's `mech` field.
+// The train's data on content, read at the boundary: `mech.train` on a card, an enemy and a case (types.ts `CardData`,
+// `FoeData`, `CaseData`) and a fitting's rules on its relic, parsed once and held by the module's `check`. Nothing else in
+// the module reads a content definition's `mech` field but bolted.ts, for a relic's rules.
 //
-// The check lists, each as a `MechFault`: a card but the Cinder with no train data, or with data that does not parse
-// (an unknown act, a tier missing, a `fire`, `fireAll` or `swap` under an `on` that does not hear `lost`); a card whose
-// chassis face is not the one `play` operation (cards.ts `faceAt`), or whose aim differs from its Played acts (an aimed
-// face with no `hit`, `hitPer`, `blast`, `ram`, `burn` of a hit or `aim`; an act that needs a target on a face with
-// none); an enemy with no train data, or a `town` foe whose model is not an enemy of the game; an enemy move's `mech`
-// operation whose `ev` is no `TrainEnemyEv`; an attack flag that is a `car:` word but no `CarFlag`; a case with no
-// trouble mark; a fitting of content/keys.ts the content lacks.
+// The check lists, each as a `MechFault`: a card but the Cinder with no train data, or with data that does not parse (an
+// act that is not said in the language, a tier missing, a sentence of its own whose numbers are not its acts'); a card
+// whose chassis face is not the one `play` operation (cards.ts `faceAt`), or whose aim differs from its Play side's acts
+// (an aimed face that does nothing to one foe; a Play side that Flags its target on a face with none); a fitting whose
+// rules do not parse; an enemy with no train data, or one that builds, calls or becomes a foe the game lacks; an enemy
+// move's `mech` operation whose `ev` is no `TrainEnemyEv`; an attack flag that names no carriage the train knows; a case
+// with no trouble mark; a fitting of content/keys.ts the content lacks.
+//
+// A word that no row is written for yet (rows.ts) is no fault here: a card may stand in the content before the word it
+// waits for does, and it throws "not built: <name>" where it is read.
 //
 // Junk carries no data (core's junk has no `mech`): the Cinder and the hard setting's junk are the ash's and the
 // chassis's, and the train reads them by their id.
 
-import type { CardDef, CardFace, CaseDef, CaseId, Effect, EnemyDef, EnemyId, Game, Json, MechFault, Op } from "../../../../packages/core/src/index.ts";
-import type { Act, CardData, CarName, CaseData, FoeData, FoeRole, Hears, Tally, TrainEnemyEv } from "../types.ts";
-import { CAR_FLAGS, PAINTS, ROUTES, TRAIN, TROUBLES } from "../types.ts";
+import type { CardDef, CardFace, CaseDef, CaseId, Difficulty, Effect, EnemyDef, EnemyId, Game, Json, MechFault, Op, RelicDef } from "../../../../packages/core/src/index.ts";
 import { FITTING_KEYS } from "../../content/keys.ts";
+import type { CardData, CaseData, FoeData, FoeRole, OwnWords } from "../types.ts";
+import { PAINTS, ROUTES, THROUGH, TRAIN, TROUBLES, flatActs } from "../types.ts";
+import { aimsAtTarget, doneAsPlayed, needsTarget } from "./cards.ts";
+import { isFoeCar } from "./foe-words/cars.ts";
+import { foeWordOf } from "./foe-words/table.ts";
+import { ownProblem } from "./own.ts";
+import { isObj, rulesProblem, sideProblem, whole } from "./shape.ts";
 
-// ---- the words each field may hold, each table exhaustive over its type ----------------------------------------------
+const ROLE: Readonly<Record<FoeRole, true>> = { hangman: true, hook: true, town: true, model: true, devil: true, herd: true };
 
-const TALLY: Readonly<Record<Tally, true>> = { repeatsRun: true, repeatsTurn: true, drawnPast: true, named: true, cinders: true };
-const CAR_NAME: Readonly<Record<CarName, true>> = { ahead: true, behind: true, rear: true, front: true };
-const HEARS: Readonly<Record<Hears, true>> = { carHit: true, thirdDraw: true, thirdPast: true, carHeat: true, lost: true };
-const ROLE: Readonly<Record<FoeRole, true>> = { hangman: true, hook: true, town: true, model: true, devil: true };
-const ENEMY_EV: Readonly<Record<TrainEnemyEv, true>> = { drag: true, "board:rear": true, "board:front": true, "board:third": true, hook: true, pull: true, town: true };
+type Raw = Readonly<Record<string, unknown>>;
+const some = (x: unknown): boolean => whole(x) && x >= 1;
+const optional = (raw: Raw, field: string, ok: (x: unknown) => boolean): boolean => raw[field] === undefined || ok(raw[field]);
 
-const has = <K extends string>(table: Readonly<Record<K, true>>, x: unknown): x is K => typeof x === "string" && Object.hasOwn(table, x);
-const isObj = (x: unknown): x is Readonly<Record<string, unknown>> => typeof x === "object" && x !== null && !Array.isArray(x);
-const whole = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0;
-const amountOk = (x: unknown): boolean => typeof x === "number" && Number.isFinite(x) && x >= 0;
+// ---- a card ----------------------------------------------------------------------------------------------------------
 
-/** Where an act stands: its face, and the `on` it is under (null at the face's top). */
-type ActAt = { readonly face: "played" | "coupled"; readonly under: Hears | null };
-
-/** Why a list of acts does not parse, or null: the first problem, in the train's words. */
-function actsProblem(x: unknown, where: ActAt): string | null {
-  if (!Array.isArray(x)) return "its acts are not a list";
-  for (const a of x) {
-    const p = actProblem(a, where);
-    if (p !== null) return p;
+/** Why a side of a card at both tiers is not said in the language, or its own sentence is not its acts', or null. */
+function byTierProblem(x: unknown, side: "played" | "coupled", own: OwnWords | undefined): string | null {
+  if (!Array.isArray(x) || x.length !== 2) return `its ${side} acts are not given at both tiers`;
+  for (const [tier, acts] of x.entries()) {
+    const problem = sideProblem(acts, side) ?? (own === undefined ? null : ownProblem(typeof own === "string" ? own : own[tier as 0 | 1], acts));
+    if (problem !== null) return problem;
   }
   return null;
 }
 
-/** Why one act does not parse, or null. */
-function actProblem(a: unknown, where: ActAt): string | null {
-  if (!isObj(a)) return "an act is not an object";
-  const k = a["do"];
-  const num = (field: string): string | null => (amountOk(a[field]) ? null : `its ${String(k)}'s ${field} is not a number of 0 or more`);
-  const sub = (field: string, optional: boolean): string | null => (a[field] === undefined && optional ? null : actsProblem(a[field], where));
-  const activation = k === "fire" || k === "fireAll" || k === "swap";
-  if (activation && where.under !== null && where.under !== "lost") return `a ${k} under a car that hears ${where.under}: a fire made by an activation activates nothing (3.3)`;
-  switch (k) {
-    case "hit":
-      return num("n") ?? (a["times"] === undefined || (whole(a["times"]) && a["times"] >= 1) ? null : "its hit's times is not a whole number of 1 or more");
-    case "hitAll":
-    case "block":
-    case "draw":
-    case "energy":
-    case "throw":
-      return num("n");
-    case "hitPer":
-      return num("n") ?? (has(TALLY, a["per"]) ? null : `its hitPer counts ${String(a["per"])}, no tally the train keeps`) ?? (a["all"] === undefined || a["all"] === true ? null : "its hitPer's all is not true");
-    case "blockPer":
-      return num("n") ?? (has(TALLY, a["per"]) ? null : `its blockPer counts ${String(a["per"])}, no tally the train keeps`);
-    case "blast":
-      return a["part"] === "all" || a["part"] === "half" ? num("per") : "its blast spends neither all nor half";
-    case "ram":
-      if (a["lose"] === "all") return num("bps");
-      return whole(a["lose"]) ? num("hit") : "its ram loses neither all nor a whole number of Block";
-    case "heat":
-      if (a["ifAhead"] !== undefined && where.face !== "coupled") return "a heat with ifAhead on a Played face: the car ahead is a coupled car's";
-      return num("n") ?? (a["ifAhead"] === undefined ? null : num("ifAhead"));
-    case "doubleHeat":
-    case "boiler":
-    case "fireAll":
-    case "highball":
-      return null;
-    case "spend":
-      return num("heat") ?? sub("then", false) ?? sub("else", true);
-    case "fire":
-    case "loose":
-      return has(CAR_NAME, a["car"]) ? null : `its ${k} names ${String(a["car"])}, no car the train names`;
-    case "uncouple":
-      if (!has(CAR_NAME, a["car"])) return `its uncouple names ${String(a["car"])}, no car the train names`;
-      return a["to"] === "hand" || a["to"] === "discard" ? sub("then", true) : "its uncouple sends the card neither to the hand nor to the discard pile";
-    case "swap":
-      return (a["which"] === "ends" || a["which"] === "sides") && typeof a["fire"] === "boolean" ? null : "its swap names neither the ends nor the sides, or says no fire";
-    case "aim":
-      return a["at"] === "target" || a["at"] === "weakest" ? null : "its aim is neither the target nor the weakest";
-    case "burn":
-      return a["n"] === 1 || a["n"] === "all" ? (sub("each", false) ?? sub("else", true)) : "its burn burns neither one Cinder nor every one";
-    case "on":
-      if (where.face !== "coupled") return "an on on a Played face: only a coupled car listens";
-      if (where.under !== null) return "an on under an on";
-      if (!has(HEARS, a["hears"])) return `its on hears ${String(a["hears"])}, nothing the train says`;
-      return actsProblem(a["then"], { face: "coupled", under: a["hears"] });
-    default:
-      return `an unknown act ${JSON.stringify(k)}`;
-  }
-}
-
-/** Why a face's acts at both tiers do not parse, or null. */
-function byTierProblem(x: unknown, face: "played" | "coupled"): string | null {
-  if (!Array.isArray(x) || x.length !== 2) return `its ${face} acts are not given at both tiers`;
-  return actsProblem(x[0], { face, under: null }) ?? actsProblem(x[1], { face, under: null });
-}
+/** Whether a card's own sentences are given as sentences: for either side, one or one for each tier. */
+const ownShape = (own: unknown): own is NonNullable<CardData["own"]> =>
+  isObj(own) && Object.entries(own).every(([side, x]) => (side === "played" || side === "coupled") && (typeof x === "string" || (Array.isArray(x) && x.length === 2 && x.every((s) => typeof s === "string"))));
 
 /** Why a card's train data does not parse, or null. */
 function cardDataProblem(raw: Json | undefined): string | null {
@@ -114,9 +54,11 @@ function cardDataProblem(raw: Json | undefined): string | null {
   if (!isObj(raw)) return "its train data is not an object";
   if (typeof raw["key"] !== "string" || raw["key"] === "") return "its train data names no kind (key)";
   if (!PAINTS.includes(raw["paint"] as never)) return `its paint ${String(raw["paint"])} is none of ${PAINTS.join(", ")}`;
-  if (raw["route"] !== undefined && !ROUTES.includes(raw["route"] as never)) return `its route ${String(raw["route"])} is none of ${ROUTES.join(", ")}`;
-  if (raw["owner"] !== undefined && raw["owner"] !== "LN216" && raw["owner"] !== "LN217") return `its owner row ${String(raw["owner"])} is neither LN216 nor LN217`;
-  return byTierProblem(raw["played"], "played") ?? byTierProblem(raw["coupled"], "coupled");
+  if (!optional(raw, "route", (x) => ROUTES.includes(x as never))) return `its route ${String(raw["route"])} is none of ${ROUTES.join(", ")}`;
+  if (!optional(raw, "owner", (x) => x === "LN216" || x === "LN217")) return `its owner row ${String(raw["owner"])} is neither LN216 nor LN217`;
+  const own = raw["own"];
+  if (own !== undefined && !ownShape(own)) return "its own words are not a sentence for a side, or one for each tier";
+  return byTierProblem(raw["played"], "played", own?.played) ?? byTierProblem(raw["coupled"], "coupled", own?.coupled);
 }
 
 const cards = new WeakMap<CardDef, CardData | null>();
@@ -131,39 +73,83 @@ export function cardData(card: CardDef): CardData | null {
   return data;
 }
 
+// ---- a foe -----------------------------------------------------------------------------------------------------------
+
+const TOWN_HARD = (x: unknown): boolean => isObj(x) && some(x["hp"]) && whole(x["step"]) && whole(x["shell"]);
+const TOWN = (x: unknown): boolean => isObj(x) && typeof x["model"] === "string" && TOWN_HARD(x) && optional(x, "harder", whole) && optional(x, "hard", TOWN_HARD);
+/** Another foe a foe brings or becomes: its kind, its health, and on Hard. */
+const OTHER = (x: unknown): boolean => isObj(x) && typeof x["foe"] === "string" && some(x["hp"]) && optional(x, "hard", some) && optional(x, "strength", some);
+
+/** A foe's own words, each with what it must be. */
+const FOE: Readonly<Record<Exclude<keyof FoeData, "at">, readonly [(x: unknown) => boolean, string]>> = {
+  smoke: [(x) => x === true, "true"],
+  inWay: [(x) => x === true, "true"],
+  air: [(x) => x === true, "true"],
+  role: [(x) => typeof x === "string" && Object.hasOwn(ROLE, x), "a boss's part, or herd"],
+  town: [TOWN, "a model, a health of 1 or more, a step and a shell"],
+  pricks: [some, "a health of 1 or more"],
+  mad: [some, "a Strength of 1 or more"],
+  herd: [(x) => isObj(x) && some(x["stampede"]) && some(x["spared"]), "a stampede and the cows that are spared"],
+  calls: [OTHER, "a foe and a health of 1 or more"],
+  then: [OTHER, "a foe and a health of 1 or more"],
+  keeps: [(x) => typeof x === "string", "a foe"],
+  clings: [(x) => x === true, "true"],
+};
+
 /** Why a foe's train data does not parse, or null. */
 function foeDataProblem(raw: Json | undefined): string | null {
   if (raw === undefined) return "it carries no train data (mech.train): every foe stands Ahead, Alongside or Aboard";
   if (!isObj(raw)) return "its train data is not an object";
   if (!TROUBLES.includes(raw["at"] as never)) return `it stands ${String(raw["at"])}, none of ${TROUBLES.join(", ")}`;
-  if (raw["smoke"] !== undefined && raw["smoke"] !== true) return "its smoke is not true";
-  if (raw["role"] !== undefined && !has(ROLE, raw["role"])) return `its part ${String(raw["role"])} is no boss's part`;
-  const town = raw["town"];
-  if (town !== undefined) {
-    if (!isObj(town) || typeof town["model"] !== "string" || !(whole(town["hp"]) && town["hp"] >= 1) || !whole(town["step"]) || !whole(town["shell"])) return "its town is not a model, a health of 1 or more, a step and a shell";
-  }
-  if (raw["role"] === "town" && town === undefined) return "it is the Company Town and says no model to build (town)";
+  for (const [field, [ok, what]] of Object.entries(FOE)) if (!optional(raw, field, ok)) return `its ${field} is ${JSON.stringify(raw[field])}, not ${what}`;
+  const more = Object.keys(raw).find((k) => k !== "at" && !Object.hasOwn(FOE, k));
+  if (more !== undefined) return `it says ${more}, nothing a foe has`;
+  if (raw["role"] === "town" && raw["town"] === undefined) return "it is the Company Town and says no model to build (town)";
+  if ((raw["role"] === "herd") !== (raw["herd"] !== undefined)) return "a herd says its part (role) and what its fall and its sparing do (herd), both";
   return null;
 }
 
-/** An enemy's train data, or null. */
-export function foeData(enemy: EnemyDef): FoeData | null {
-  const raw = enemy.mech?.[TRAIN];
-  return foeDataProblem(raw) === null ? (raw as unknown as FoeData) : null;
+/** An enemy's train data as written, and with its numbers on Hard. */
+type Foes = { readonly regular: FoeData | null; readonly hard: FoeData | null };
+const foes = new WeakMap<EnemyDef, Foes>();
+
+/** Another foe at the health it has on Hard. */
+const onHard = <T extends { readonly hp: number; readonly hard?: number }>(other: T): T => (other.hard === undefined ? other : { ...other, hp: other.hard });
+
+function read(enemy: EnemyDef): Foes {
+  let data = foes.get(enemy);
+  if (data === undefined) {
+    const raw = enemy.mech?.[TRAIN];
+    const regular = foeDataProblem(raw) === null ? (raw as unknown as FoeData) : null;
+    const hard = regular === null ? null : {
+      ...regular,
+      ...(regular.town?.hard === undefined ? {} : { town: { ...regular.town, ...regular.town.hard } }),
+      ...(regular.calls === undefined ? {} : { calls: onHard(regular.calls) }),
+      ...(regular.then === undefined ? {} : { then: onHard(regular.then) }),
+    };
+    foes.set(enemy, (data = { regular, hard }));
+  }
+  return data;
 }
+
+/** An enemy's train data, or null. */
+export const foeData = (enemy: EnemyDef): FoeData | null => read(enemy).regular;
+
+/** An enemy's train data by its id as a fight reads it, its numbers those of the difficulty played, or null for one the game lacks or that carries none. */
+export function foeDataOf(game: Game, enemy: EnemyId, difficulty: Difficulty = "regular"): FoeData | null {
+  const def = game.content.enemies[enemy];
+  if (def === undefined) return null;
+  return read(def)[difficulty === "hard" ? "hard" : "regular"];
+}
+
+// ---- a case ----------------------------------------------------------------------------------------------------------
 
 /** A case's train data, or null. */
 export function caseData(c: CaseDef): CaseData | null {
   const raw = c.mech?.[TRAIN];
   if (!isObj(raw) || !TROUBLES.includes(raw["trouble"] as never)) return null;
-  if (raw["bringsBackCar"] !== undefined && raw["bringsBackCar"] !== true) return null;
+  if (!optional(raw, "bringsBackCar", (x) => x === true)) return null;
   return raw as unknown as CaseData;
-}
-
-/** An enemy's train data by its id, or null for one the game lacks or that carries none. */
-export function foeDataOf(game: Game, enemy: EnemyId): FoeData | null {
-  const def = game.content.enemies[enemy];
-  return def === undefined ? null : foeData(def);
 }
 
 /** A case's train data by its id, or null. */
@@ -194,29 +180,6 @@ export function dataOf(game: Game): (key: string) => CardData | null {
 
 const fault = (code: string, path: string, message: string): MechFault => ({ code: `train.${code}`, path, message });
 
-/** Every act of a list, nested ones included (a spend's, a burn's, an on's, an uncouple's). */
-function flatActs(acts: readonly Act[]): Act[] {
-  return acts.flatMap((a): Act[] => {
-    switch (a.do) {
-      case "spend":
-        return [a, ...flatActs(a.then), ...flatActs(a.else ?? [])];
-      case "burn":
-        return [a, ...flatActs(a.each), ...flatActs(a.else ?? [])];
-      case "on":
-        return [a, ...flatActs(a.then)];
-      case "uncouple":
-        return [a, ...flatActs(a.then ?? [])];
-      default:
-        return [a];
-    }
-  });
-}
-
-/** An act a Played face aims at its target: a hit, a hit for each of a count on one foe, a blast, a ram, or an aim. */
-const aimsAtTarget = (a: Act): boolean => a.do === "hit" || (a.do === "hitPer" && a.all !== true) || a.do === "blast" || a.do === "ram" || a.do === "aim";
-/** An act that needs a target the player picks: a played Semaphore's aim. */
-const needsTarget = (a: Act): boolean => a.do === "aim" && a.at === "target";
-
 /** Whether a chassis face is the one `play` operation that hands the card to the train; and whether it is aimed. */
 function faceShape(face: CardFace): { readonly ok: boolean; readonly aimed: boolean } {
   const [op, ...rest] = face.effect;
@@ -239,12 +202,21 @@ function cardFaults(def: CardDef): MechFault[] {
       out.push(fault("face", `${path}.${name}`, `${def.name}'s ${name} face is not the one operation that hands the card to the train ({ op: "mech", id: "${TRAIN}", ev: "play", n: 0 })`));
       return;
     }
-    const played = flatActs(data.played[tier]);
-    if (shape.aimed && !played.some(aimsAtTarget)) out.push(fault("aim", `${path}.${name}`, `${def.name} is aimed at a foe at tier ${tier}, and its Played face does nothing to the foe it is aimed at`));
-    if (!shape.aimed && played.some(needsTarget)) out.push(fault("aim", `${path}.${name}`, `${def.name}'s Played face at tier ${tier} aims the train at a foe the player picks, and the card is aimed at no one`));
-    if (flatActs(data.coupled[tier]).some(needsTarget)) out.push(fault("aim", `${path}.mech.${TRAIN}.coupled`, `${def.name}'s Coupled face at tier ${tier} aims at a foe the player picks: a car has no target`));
+    const played = doneAsPlayed(data.played[tier]);
+    if (shape.aimed && !played.some(aimsAtTarget)) out.push(fault("aim", `${path}.${name}`, `${def.name} is aimed at a foe at tier ${tier}, and its Play side does nothing to the foe it is aimed at`));
+    if (!shape.aimed && played.some(needsTarget)) out.push(fault("aim", `${path}.${name}`, `${def.name}'s Play side at tier ${tier} does something to a foe the player picks, and the card is aimed at no one`));
   });
   return out;
+}
+
+/** A fitting's faults: its rules, and its own sentence beside them. A Berth has no rules, and its sentence names no number. */
+function relicFaults(def: RelicDef): MechFault[] {
+  if (def.mech === undefined) return [];
+  const path = `relics.${def.id}.mech`;
+  if (!isObj(def.mech)) return [fault("fitting-rules", path, `${def.name}: what it carries for the train is not its rules`)];
+  const { rules, says } = def.mech as { readonly rules?: unknown; readonly says?: unknown };
+  const problem = rulesProblem(rules) ?? (says === undefined || (rules as readonly unknown[]).length === 0 ? null : typeof says === "string" ? ownProblem(says, rules as never) : "its own words are not a sentence");
+  return problem === null ? [] : [fault("fitting-rules", path, `${def.name}: ${problem}`)];
 }
 
 /** Every operation of an effect, those an `if` holds included. */
@@ -252,27 +224,27 @@ function flatOps(effect: Effect): Op[] {
   return effect.flatMap((op): Op[] => (op.op === "if" ? [op, ...flatOps(op.then), ...flatOps(op.else)] : [op]));
 }
 
-/** An enemy's faults: its data, its Company Town's model, and the train's words on each of its moves. */
+/** Whether a word on an attack is the train's own and is none it knows. */
+const strayFlag = (flag: string): boolean => (flag.startsWith("car:") ? !isFoeCar(flag.slice("car:".length)) : flag.startsWith(THROUGH) && flag !== THROUGH);
+
+/** An enemy's faults: its data, the foes it builds, calls or becomes, and the train's words on each of its moves. */
 function enemyFaults(game: Game, def: EnemyDef): MechFault[] {
   const path = `enemies.${def.id}`;
   const out: MechFault[] = [];
   const problem = foeDataProblem(def.mech?.[TRAIN]);
   if (problem !== null) out.push(fault("foe-data", `${path}.mech.${TRAIN}`, `${def.name}: ${problem}`));
   else {
-    const model = foeData(def)!.town?.model;
-    if (model !== undefined && game.content.enemies[model as EnemyId] === undefined) out.push(fault("town-model", `${path}.mech.${TRAIN}.town.model`, `${def.name} builds ${model}, which is no enemy of the game`));
+    const { town, calls, then, keeps } = foeData(def)!;
+    const others = [["town-model", "town.model", town?.model, "builds"], ["foe-other", "calls.foe", calls?.foe, "calls"], ["foe-other", "then.foe", then?.foe, "becomes"], ["foe-other", "keeps", keeps, "keeps carriages for"]] as const;
+    for (const [code, where, foe, does] of others) if (foe !== undefined && game.content.enemies[foe as EnemyId] === undefined) out.push(fault(code, `${path}.mech.${TRAIN}.${where}`, `${def.name} ${does} ${foe}, which is no enemy of the game`));
   }
   for (const action of def.pattern.actions) {
     for (const op of flatOps(action.effect)) {
       if (op.op === "mech" && op.id === TRAIN) {
-        if (!has(ENEMY_EV, op.ev)) out.push(fault("enemy-ev", `${path}.${action.id}`, `${def.name}'s ${action.name} says ${op.ev} to the train, a word it does not hear (${Object.keys(ENEMY_EV).join(", ")})`));
+        if (foeWordOf(op.ev) === null) out.push(fault("enemy-ev", `${path}.${action.id}`, `${def.name}'s ${action.name} says ${op.ev} to the train, a word it does not hear (types.ts TrainEnemyEv)`));
         else if (!whole(op.n)) out.push(fault("enemy-ev", `${path}.${action.id}`, `${def.name}'s ${action.name} says ${op.ev} to the train with ${JSON.stringify(op.n)}, not a whole number`));
       }
-      if (op.op === "attack") {
-        for (const flag of op.flags ?? []) {
-          if (flag.startsWith("car:") && !CAR_FLAGS.includes(flag as never)) out.push(fault("car-flag", `${path}.${action.id}`, `${def.name}'s ${action.name} aims at ${flag}, no car the train names (${CAR_FLAGS.join(", ")})`));
-        }
-      }
+      if (op.op === "attack") for (const flag of op.flags ?? []) if (strayFlag(flag)) out.push(fault("car-flag", `${path}.${action.id}`, `${def.name}'s ${action.name} aims at ${flag}, no carriage the train names`));
     }
   }
   return out;
@@ -291,6 +263,7 @@ export function trainCheck(game: Game): readonly MechFault[] {
     if (first !== undefined) out.push(fault("card-key", `cards.${def.id}.mech.${TRAIN}.key`, `${def.name} and ${first} carry one kind, ${d.key}: the train reads a card by its kind`));
     else keys.set(d.key, def.name);
   }
+  for (const def of Object.values(c.relics)) out.push(...relicFaults(def));
   for (const def of Object.values(c.enemies)) out.push(...enemyFaults(game, def));
   for (const def of Object.values(c.cases)) {
     if (caseData(def) === null) out.push(fault("case-data", `cases.${def.id}.mech.${TRAIN}`, `${def.name} has no trouble mark (mech.train.trouble: ${TROUBLES.join(", ")})`));

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, Condition, EnemyDef, GameState, PieceKind, RunState } from "@yard/core";
-import { caseSteps, runCondition } from "@yard/core";
+import { caseSteps, createLog, encSim, forecastTurn, runCondition } from "@yard/core";
 import { content, noir } from "../src/index.ts";
 import { HOUSE_KINDS, HOUSE_KITS, houseFor, houseId } from "../src/act3/house.ts";
 import type { HouseKind } from "../src/act3/house.ts";
@@ -84,12 +84,12 @@ describe("the ten forms (rules 107, 193)", () => {
 });
 
 describe("the glass opens (rule 183): beat 2 brings Ashworth through it", () => {
-  it("his Ushers go, the glass stands open and does nothing, and he says the table's line in the room", () => {
+  it("his Ushers go, the house takes over from the glass, and he says the table's line in the room", () => {
     const s = end(noir, atTheGlass(["bell", "chant"]), [1]);
     const e = enc(s);
     expect(e.progress.beats[0]!.steps.every((x) => x.filled)).toBe(true);
     expect(e.enemies.map((x) => x.enemy)).toEqual(["ashworth"]);
-    expect(e.scene?.intent?.action ?? null).toBe("the_glass_stands_open");
+    expect(e.scene?.intent?.action ?? null).toBe("the_house_wants_you");
     const def = content.cases[houseId(["bell", "chant"])]!;
     expect(def.beats[1]!.line).toEqual({ who: { by: "enemy", enemy: "ashworth" }, says: "Come in, Mr. Sloane. One of those windows is yours." });
     expect([def.beats[1]!.panel, def.beats[1]!.place?.mirror]).toEqual(["panel.mirror_open", true]);
@@ -106,6 +106,25 @@ describe("the glass opens (rule 183): beat 2 brings Ashworth through it", () => 
       [{ swap: "piece", kind: "candle" }, "Hide in the Dark", "The Candle Finds Him"],
       [{ swap: "piece", kind: "bell" }, "Call a Guest", "The House Is Quiet"],
     ]);
+  });
+});
+
+// The defect this answers (the players' reading of 2ae7125d2): with everybody beaten and one step left, nothing in the room
+// hurt, so a player who put nothing on it stood there for ninety turns.
+describe("the house presses", () => {
+  it("with everybody beaten and nothing spent, every turn costs 4 more than the last", () => {
+    let s = edit(end(noir, atTheGlass(["bell", "candle"]), [1]), (c) => {
+      const e = enc(c);
+      e.enemies.length = 0;
+      for (const st of e.progress.beats[1]!.steps) st.filled = true;
+    });
+    const house: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      const now = forecastTurn(encSim({ game: noir, state: s, log: createLog(false) }));
+      house.push(now.bySource.find((x) => x.actor === null)?.hits ?? 0);
+      s = end(noir, s);
+    }
+    expect(house).toEqual([8, 12, 16]);
   });
 });
 

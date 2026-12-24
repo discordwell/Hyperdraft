@@ -25,19 +25,13 @@ rule("Cloudblazer", etb(_blazer))
 
 
 def _brago(c):
-    chosen = []
-    while True:
-        able = [o.id for o in mine(c.g, c.ctl) if not o.card.land and o.id not in chosen]
-        one = c.pick(able, "Leaves and returns", optional=True) if able else None
-        if one is None:
-            break
-        chosen.append(one)
-    held = [c.exile(i) for i in chosen]
+    held = [c.exile(i) for i in c.tg]
     for h in held:
         c.back(h)
 
 
-rule("Brago, King Eternal", connects(_brago))
+LEAVES = aim(lambda g, s, src, o: o.ctl == s and not o.card.land, "Leaves and returns", good=True, optional=True)
+rule("Brago, King Eternal", connects(_brago, *[LEAVES] * 30))      # "any number"
 # blue black: ninjas
 rule("Ingenious Infiltrator", Trigger("hits player", lambda g, me, e: e["combat"] and e["o"].ctl == me.ctl
                                       and named(e["o"], "Ninja"), draws(1)))
@@ -140,7 +134,7 @@ def _lich(g, o):
 
 def _swamp_and_forest(c):
     for land in ("Swamp", "Forest"):
-        c.sacrifice(lambda o: named(o, land), f"Sacrifice a {land}")
+        c.sacrifice(lambda o: land in o.card.subs, f"Sacrifice a {land}")
 
 
 def _return(c):
@@ -152,7 +146,7 @@ rule("Jarad, Golgari Lich Lord", pt=_lich, acts=(
     Act("{1}{B}{G}", lambda c: c.lose(max(0, c.data.p)), pay=sac_another, can=has_another, stops="end stack",
         label="Sacrifice another creature: they lose life equal to its power"),
     Act("", _return, zone="grave", pay=_swamp_and_forest, label="Sacrifice a Swamp and a Forest: back to your hand",
-        can=lambda g, me, seat: all(any(named(o, land) for o in mine(g, seat)) for land in ("Swamp", "Forest")))))
+        can=lambda g, me, seat: all(any(land in o.card.subs for o in mine(g, seat)) for land in ("Swamp", "Forest")))))
 
 
 # red white: all at once
@@ -248,8 +242,16 @@ rule("Putrefy", **spell(lambda c: c.destroy(c.t(), regenerate=False), aim(
 
 
 rule("Dreg Mangler")
+def _safe(c):
+    for o in mine(c.g, c.ctl):
+        if is_creature(o):
+            c.pump(o.id, 0, 0, "indestructible")
+        else:
+            o.ekw += ("indestructible",)
+
+
 rule("Boros Charm", stops=frozenset(ANYTIME.split()), modes=(
     Mode(lambda c: c.hurt(c.t(), 4), (PLAYER,), label="4 damage"),
-    Mode(lambda c: [c.pump(i, 0, 0, "indestructible") for i in c.team()], label="Yours are indestructible"),
+    Mode(_safe, label="Yours are indestructible"),
     Mode(lambda c: c.pump(c.t(), 0, 0, "double strike"), (GOOD,), label="Double strike")))
 rule("Master Biomancer", makes="strong young")

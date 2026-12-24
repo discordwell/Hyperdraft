@@ -1,0 +1,589 @@
+// The board parts, one row each: the words on it, what it says as it acts, what it is worth to the test player, the wiki's
+// terms it makes and reads, and, for a part that listens as a Style does, its clauses. A part's number is the tuning's
+// (`LineTuning.parts`), which its words and its rule both read; a part made of clauses keeps its numbers in them, and
+// `effects.ts` words and runs those. What a part changes in a rule of the line is read by its key at that rule
+// (`bar.ts` `holds`), and the rule calls `partDid` there, so that the screen shows her which part it was.
+//
+// Its name, rarity and the place it comes from are the pack's (content/parts.ts).
+
+import type { EncSim } from "../../../../packages/core/src/index.ts";
+import { addBlock, capitalize, emitMech } from "../../../../packages/core/src/index.ts";
+import type { CardKey, PartKey } from "../../content/keys.ts";
+import { PART_KEYS, part } from "../../content/keys.ts";
+import type { BlessingId, Clause, Kind, LineTuning } from "../types.ts";
+import { KINDS, LINE, LINE_EV } from "../types.ts";
+import type { PoolCard } from "./cards.ts";
+import { clauseWords, countSaid } from "./effects.ts";
+import { bleeds, burnsBar, falls, fightsCrowds, holdsHand, isOf, isStyle, isTrick, landsAgain, mixes, repeats, rides, speaksOfBefore } from "./kinds-of.ts";
+import { KIND_WORD, figure, numberWord, shareWord } from "./say.ts";
+import { lineTuning } from "./tuning.ts";
+
+/** A usual fight and its prices in her health, from which a row says what a part is worth a fight (value.ts fills it in). */
+export type UsualFight = {
+  readonly turns: number;
+  readonly landings: number;
+  readonly rides: number;
+  /** Tricks a turn, the trick points of a landing, and what a landing multiplies them by. */
+  readonly tricks: number;
+  readonly line: number;
+  readonly times: number;
+  readonly spinsPlayed: number;
+  readonly grindsPlayed: number;
+  readonly ultimates: number;
+  readonly threeKinds: number;
+  readonly ridden: number;
+  readonly blessings: number;
+  readonly wipeOuts: number;
+  /** What the foes hit her for in a turn. */
+  readonly hits: number;
+  /** A point of a foe's health, a Block, a card, an energy, a Grip and a symbol, each in her health. */
+  readonly foe: number;
+  readonly block: number;
+  readonly card: number;
+  readonly energy: number;
+  readonly grip: number;
+  readonly symbol: (k: Kind) => number;
+};
+
+/** A card of a deck as a part reads it, its costs by its tier. */
+export type HeldCard = { readonly key: CardKey; readonly card: PoolCard; readonly tier: 0 | 1 };
+/**
+ * A deck and what else of the run a part may be for: its cards, how many in all, the kinds by how many cards each has, most
+ * first, her coin, what she owes and was blessed with, the parts on her board, how many kinds a fight's bar starts with, and
+ * how many times over the last landing that won a fight could have won all of it (null before one has).
+ */
+export type Held = {
+  readonly cards: readonly HeldCard[]; readonly size: number; readonly kinds: readonly Kind[]; readonly coin: number; readonly debts: number;
+  readonly blessings: readonly BlessingId[]; readonly parts: readonly string[]; readonly startKinds: number; readonly over: number | null;
+};
+
+export type PartRow = {
+  readonly says: (p: LineTuning["parts"], t: LineTuning) => string;
+  /** What stands beside its name as it acts, `n` what it did: "+12", "3 Block". */
+  readonly did: (n: number) => string;
+  /** What it is worth a fight to the test player; `h`: the deck she holds, or null for a usual one. */
+  readonly worth: (w: UsualFight, p: LineTuning["parts"], t: LineTuning, h: Held | null) => number;
+  /** The cards its own words name, for a part that is for a kind of card or of trick: the strip under an offer lights and counts them (client/fit.tsx). */
+  readonly works?: (c: HeldCard, h: Held) => boolean;
+  /** For a part whose words ask nothing of her cards: the cards it goes well with. No screen counts these, since "1 of 15" would say it does nothing for the rest; they only say whether it suits a deck. */
+  readonly suits?: (c: HeldCard, h: Held) => boolean;
+  /** What it would do for her run as it stands, as `did` counts it, for a part that goes by something beside the cards; 0, nothing; null, it can't be said yet. */
+  readonly now?: (h: Held, p: LineTuning["parts"]) => number | null;
+  /** That in words under an offer, where `did` counts it otherwise as it acts, or it is not of now: "Now: +150%", "Last fight: +300 coin". */
+  readonly nowSays?: (n: number, p: LineTuning["parts"]) => string;
+  /** The share of a deck it has to work with to be one for that deck, where most cards of any deck are such cards (`fit.ts` `lineSuits`). */
+  readonly wants?: number;
+  /** It throws cards of any deck away or fixes them, so it is for no kind of deck: never the one of a choice that is there because it suits. */
+  readonly tidies?: true;
+  /** The number `now` has to come to for the part to be one for that run; without it, any at all. */
+  readonly least?: number;
+  readonly makes?: readonly string[];
+  readonly reads?: readonly string[];
+  readonly fx?: readonly Clause[];
+};
+
+const costOf = (c: HeldCard): number => c.card.cost[c.tier];
+const has = (h: Held, k: PartKey): boolean => h.parts.includes(k);
+/** A plain card as she has it: one that a fix gives a symbol is one until it is fixed. */
+const plainNow = (c: HeldCard): boolean => c.card.style !== true && c.card.points !== undefined && KINDS.every((k) => (c.card.symbols?.[c.tier]?.[k] ?? 0) === 0);
+/** A trick as she has it: Locals Only makes one of every plain card. */
+const trickNow = (c: HeldCard, h: Held): boolean => isTrick(c.card) || (has(h, "locals_only") && plainNow(c));
+/** A card of the kind she holds most of; the plain ones too under Locals Only, which are all of one kind wherever she is. */
+const mostHeld = (c: HeldCard, h: Held): boolean => isOf(h.kinds[0]!)(c.card) || (has(h, "locals_only") && plainNow(c));
+/** What she pays for a card by her parts (`cardop.ts` `lineCosts`), before anything makes it cheaper. */
+const paidFor = (c: HeldCard, h: Held): number => (has(h, "razor_tail") && plainNow(c) ? 0 : has(h, "flat_bar") ? 1 : costOf(c));
+const plus = (n: number): string => `+${n}`;
+/** What the Hat on the Ground pays for a landing that could have won the whole fight `over` times: so much for winning it, and more each time over. */
+export const hatPays = (over: number, p: LineTuning["parts"]): number => p.hatWin + p.hatPer * over;
+const blockUp = (n: number): string => `+${n} Block`;
+const some = (n: number, one: string, many = `${one}s`): string => `+${n} ${n === 1 ? one : many}`;
+const fxSays = (fx: readonly Clause[], t: LineTuning): string => fx.map((c) => clauseWords(c, true)).join(" ");
+
+/** The foes lose their turn as a line goes on past them again. */
+const WHISTLE: readonly Clause[] = [{ on: "secondRide", do: [{ act: "flinch", n: 1 }] }];
+
+/** What a hit takes comes back twice over as Block, before the next one of their turn. */
+const KNEE_PADS: readonly Clause[] = [{ on: "hurt", do: [{ act: "block", n: 2, per: "lost" }] }];
+
+/** Grip is a hand of cards. */
+const BALD: readonly Clause[] = [{ on: "gripSpent", do: [{ act: "draw", n: 2 }] }];
+
+/** A fall is a place to hide. */
+const SWELLBOW: readonly Clause[] = [{ on: "wipeOut", do: [{ act: "block", n: 20 }] }];
+
+/** Decay pays. */
+const SAWDUST: readonly Clause[] = [{ on: "shed", do: [{ act: "points", n: 8 }] }];
+
+/** The lap starts the mix. */
+const WORN_IN: readonly Clause[] = [{ on: "shuffle", do: KINDS.map((kind) => ({ act: "put", n: 2, kind })) }];
+
+export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
+  bell_metal_bearings: {
+    works: mostHeld,
+    wants: 0.4,
+    says: (p) => `The second trick of a kind you play in a turn puts ${p.bellMetal === 1 ? "one more symbol" : `${numberWord(p.bellMetal)} more symbols`} of that kind on the bar.`,
+    did: (n) => some(n, "symbol"),
+    // LN663: on about two turns in five, a symbol of the kinds' mean worth, landed in a landing's share of them.
+    worth: (w, p) => w.turns * 0.4 * p.bellMetal * (KINDS.reduce((n, k) => n + w.symbol(k), 0) / KINDS.length) * (w.landings / w.turns),
+    makes: ["spin"],
+    reads: ["trick"],
+  },
+  folded_deck: {
+    suits: (c) => rides(c.card),
+    says: () => "When you ride on, nothing comes off the bar, and what you have most of gets one more.",
+    did: () => "One more",
+    worth: (w) => w.rides * 2.5 * w.symbol("spin"),
+    reads: ["bar", "decay"],
+  },
+  slate_tape: {
+    works: (c) => isOf("hands")(c.card),
+    now: (h, p) => Math.floor(h.cards.filter((c) => isOf("hands")(c.card)).length / p.slatePer),
+    says: (p) => `Start each fight with 1 Grip for every ${numberWord(p.slatePer)} ${KIND_WORD.hands.many} in your deck.`,
+    did: (n) => `+${n} Grip`,
+    worth: (w) => 2 * w.grip,
+    makes: ["grip"],
+  },
+  organ_trucks: {
+    works: (c) => isOf("grind")(c.card),
+    says: (p) => `Gain ${p.organTrucks} Block for each grind you put on the bar.`,
+    did: blockUp,
+    worth: (w, p) => w.grindsPlayed * p.organTrucks * w.block,
+    makes: ["block"],
+    reads: ["grind"],
+  },
+  gods_wheels: {
+    now: (h) => h.blessings.length,
+    nowSays: (n, p) => `Now: +${Math.round(100 * n * p.wheelsShare)}%`,
+    says: (p) => `Every landing deals ${shareWord(p.wheelsShare)} more ${countSaid("blessings")}.`,
+    did: plus,
+    worth: (w, p) => w.landings * w.line * w.times * p.wheelsShare * w.blessings * w.foe,
+    reads: ["land", "blessing"],
+  },
+  cracked_deck: {
+    now: (h, p) => h.blessings.length * p.crackedDeck,
+    nowSays: (n) => `Now: +${n} a trick`,
+    says: (p) => `Every trick adds ${p.crackedDeck} more to the line ${countSaid("blessings")}.`,
+    did: plus,
+    worth: (w, p) => w.turns * w.tricks * p.crackedDeck * w.blessings * w.times * w.foe,
+    makes: ["line"],
+    reads: ["trick", "blessing"],
+  },
+  wire_pads: {
+    // Block that stays leaves her few turns without any.
+    suits: (c, h) => c.card.block === undefined && !has(h, "unbending_plate"),
+    wants: 0.8,
+    says: (p) => `If you end your turn with no Block, gain ${p.wirePads}.`,
+    did: blockUp,
+    worth: (w, p) => 0.25 * w.turns * p.wirePads * w.block,
+    makes: ["block"],
+  },
+  shrine_nose: {
+    works: (c, h) => trickNow(c, h) && costOf(c) >= 1,
+    // Most decks are mostly such tricks.
+    wants: 0.8,
+    says: (p) => `Your first trick each turn adds ${p.shrineNose} more to the line for each energy of its printed cost.`,
+    did: plus,
+    worth: (w, p) => w.turns * 1.4 * p.shrineNose * w.times * w.foe,
+    makes: ["line"],
+    reads: ["trick"],
+  },
+  brass_kicktail: {
+    works: (c) => isOf("spin")(c.card),
+    says: (p) => `Gain ${p.brassKicktail} Block for each spin you put on the bar.`,
+    did: blockUp,
+    worth: (w, p) => w.spinsPlayed * p.brassKicktail * w.block,
+    makes: ["block"],
+    reads: ["spin"],
+  },
+  toe_caps: {
+    now: (h, p) => Math.max(0, p.toeCaps - h.size),
+    least: 8,
+    says: (p) => `Each turn, gain 1 Block for every card your deck is short of ${p.toeCaps}.`,
+    did: blockUp,
+    // A deck of about sixteen, or hers with the few cards she will take on the way.
+    worth: (w, p, _t, h) => w.turns * Math.max(0, p.toeCaps - (h === null ? 16 : h.size + 3)) * w.block,
+    makes: ["block"],
+  },
+  night_wheels: {
+    suits: (c) => rides(c.card),
+    says: (p) => `After you ride on, draw ${p.nightWheels === 1 ? "1 more card" : `${p.nightWheels} more cards`} next turn.`,
+    did: (n) => some(n, "card"),
+    worth: (w, p) => w.rides * p.nightWheels * w.card,
+    reads: ["ride"],
+  },
+  marble_bearings: {
+    suits: mostHeld,
+    wants: 0.4,
+    says: (p) => `Gain ${p.marbleBearings} Block for each Ultimate you land.`,
+    did: blockUp,
+    worth: (w, p) => w.ultimates * p.marbleBearings * w.block,
+    makes: ["block"],
+    reads: ["ultimate"],
+  },
+  patchwork_deck: {
+    suits: (c, h) => isTrick(c.card) && !isOf(h.kinds[0]!)(c.card),
+    wants: 0.5,
+    says: (p) => `Gain ${p.patchworkDeck} Block when you land three kinds, and ${p.patchworkFour} when you land all four.`,
+    did: blockUp,
+    worth: (w, p) => w.threeKinds * p.patchworkDeck * w.block,
+    makes: ["block"],
+    reads: ["land", "bar"],
+  },
+  trench_wheels: {
+    suits: (c) => rides(c.card),
+    says: (p) => `Every landing deals ${p.trenchWheels} more ${countSaid("ridden")}.`,
+    did: plus,
+    worth: (w, p) => w.landings * w.ridden * p.trenchWheels * w.times * w.foe,
+    reads: ["land", "ride"],
+  },
+
+  // ---- the eight a player notices most ------------------------------------------------------------------------------------
+  flat_bar: {
+    works: (c) => costOf(c) >= 2,
+    says: (p) => `Whatever a card costs, you pay ${p.flatCost}.`,
+    did: (n) => `Costs ${n}`,
+    // A hand of dear cards all played: about an energy a turn once she drafts for it.
+    worth: (w) => w.turns * w.energy,
+    reads: ["energy"],
+  },
+  razor_tail: {
+    works: (c) => plainNow(c),
+    says: () => "Your plain cards cost 0 and Snap.",
+    did: () => "Free, and Snap",
+    // The starter's plain cards, free once a fight and then out of the way of the rest.
+    worth: (w) => w.energy + w.card,
+  },
+  strongbox: {
+    now: (h, p) => p.strongbox * Math.max(0, Math.floor((h.coin - p.strongboxOver) / p.strongboxPer)),
+    least: 25,
+    says: (p) => `Every landing deals ${p.strongbox} more for each ${p.strongboxPer} coin you hold over ${p.strongboxOver}.`,
+    did: plus,
+    // Forty past what does nothing, on the mean of a run that shops.
+    worth: (w, p) => w.landings * p.strongbox * Math.floor(40 / p.strongboxPer) * w.foe,
+    reads: ["land", "coin"],
+  },
+  wood_chipper: {
+    tidies: true,
+    says: (p) => `Once a fight you can feed it a card from your hand. ${capitalize(numberWord(p.chips))} copies come out, each good for one free play. The card is gone from your deck for good.`,
+    did: (n) => `${n} come out`,
+    // Free plays of one card in every fight, and a card fewer to draw after it.
+    worth: (w, p) => p.chips * 0.6 * (w.energy + w.card) + w.card,
+    reads: ["energy"],
+  },
+  provosts_whistle: {
+    suits: (c) => rides(c.card),
+    says: (_p, t) => fxSays(WHISTLE, t),
+    did: () => "They lose their turn",
+    worth: (w) => 0.5 * w.hits,
+    reads: ["ride"],
+    fx: WHISTLE,
+  },
+  shopping_cart: {
+    says: () => "You take every card of a reward, or none.",
+    did: () => "All of them",
+    worth: (w) => 1.5 * w.card,
+  },
+  bail_money: {
+    now: (h, p) => Math.floor(h.coin / p.bailPer),
+    least: 50,
+    says: (p) => `When you would die, pay all your coin and get 1 health for every ${p.bailPer}. Nothing hurts you again until your next turn.`,
+    did: (n) => `${n} health`,
+    worth: () => 3,
+    reads: ["coin"],
+  },
+  stencil: {
+    works: (c, h) => c.tier === 0 && h.cards.some((o) => o !== c && o.key === c.key),
+    says: () => "When you fix a card, every copy of it is fixed.",
+    did: (n) => `${n} fixed`,
+    worth: (w) => 0.8 * w.card,
+  },
+
+  // ---- ways to play the turn ----------------------------------------------------------------------------------------------
+  locals_only: {
+    works: (c) => plainNow(c),
+    says: () => "Your plain cards are tricks of this spot's kind.",
+    did: (n) => `Now a ${KIND_WORD[KINDS[n - 1] ?? "spin"].one}`,
+    // Two plain cards a landing: each one more on the multiplier's count, and its points under it.
+    worth: (w) => w.landings * 2 * w.symbol("spin") + w.landings * 8 * (w.times - 1) * w.foe,
+    reads: ["trick", "spot"],
+  },
+  long_ride_home: {
+    suits: (c) => mixes(c.card),
+    says: () => "The bar you win a fight with starts the next one.",
+    did: (n) => `${n} on the bar`,
+    worth: (w) => 4 * w.symbol("spin"),
+    reads: ["bar"],
+  },
+  cargo_shorts: {
+    suits: (c) => holdsHand(c.card),
+    says: (p) => `The cards left in your hand stay there. Draw ${p.cargoFewer} fewer each turn.`,
+    did: (n) => `${n} kept`,
+    worth: (w) => 0.3 * w.turns * w.card,
+  },
+  blood_tape: {
+    suits: (c) => costOf(c) >= 2 || bleeds(c.card),
+    says: (p) => `Out of energy, you can still play cards, for ${p.bloodPer} health for each energy you are short.`,
+    did: (n) => `\u2212${n} health`,
+    worth: (w, p) => w.turns * Math.max(0.1, 1.2 * w.energy - 0.5 * p.bloodPer),
+    reads: ["energy"],
+  },
+  dumpster_key: {
+    tidies: true,
+    says: () => "When you skip a card, throw one of yours away.",
+    did: () => "Thrown away",
+    worth: (w) => 2 * w.card,
+  },
+  sponsors_sticker: {
+    suits: (c) => costOf(c) >= 2,
+    says: (p) => `Each fight takes ${p.stickerCoin} coin from you and gives ${p.stickerEnergy} more energy every turn.`,
+    did: (n) => `\u2212${n} coin`,
+    worth: (w, p) => w.turns * p.stickerEnergy * w.energy - 0.1 * p.stickerCoin,
+    makes: ["energy"],
+    reads: ["coin"],
+  },
+  knee_pads: {
+    suits: (c) => bleeds(c.card),
+    says: (_p, t) => fxSays(KNEE_PADS, t),
+    did: blockUp,
+    worth: (w) => w.hits * w.block,
+    makes: ["block"],
+    fx: KNEE_PADS,
+  },
+  double_set: {
+    suits: (c) => landsAgain(c.card) || (isTrick(c.card) && costOf(c) === 0),
+    says: () => "Your first landing each turn does not end it.",
+    did: () => "Your turn goes on",
+    // A turn's energy goes into two landings where it went into one: the second one's Block, Grip and fells come sooner.
+    worth: (w) => 0.4 * w.turns * w.energy + 0.05 * w.turns * w.hits,
+    reads: ["land"],
+  },
+  bolts: {
+    suits: (c) => repeats(c.card) || (isTrick(c.card) && costOf(c) >= 2),
+    says: (p) => `When you land, your last trick stays in the line with ${p.boltsTimes === 2 ? "twice" : `${numberWord(p.boltsTimes)} times`} its points.`,
+    did: (n) => `${n} still in the line`,
+    worth: (w, p) => Math.max(0, w.landings - 1) * (8 * p.boltsTimes * w.times * w.foe + w.symbol("spin")),
+    reads: ["land", "trick"],
+  },
+  training_wheels: {
+    suits: (c) => rides(c.card),
+    says: (p) => `You can't wipe out. Your multiplier stops at ${p.timesMost}, plus ${p.timesRide} for each ride on this line.`,
+    did: (n) => (n > 1 ? `Stops at \u00d7${n}` : "Still up"),
+    worth: (w) => 0.7 * w.rides,
+    reads: ["wipe-out"],
+  },
+
+  // ---- ways to build the deck ---------------------------------------------------------------------------------------------
+  cleaver: {
+    suits: (c) => landsAgain(c.card),
+    says: (p) => `Each landing in a fight deals ${p.cleaver} more than the one before it.`,
+    did: plus,
+    worth: (w, p) => ((p.cleaver * w.landings * (w.landings + 1)) / 2) * w.foe,
+    reads: ["land"],
+  },
+  grip_tape_halo: {
+    suits: (c) => mixes(c.card),
+    says: (p) => `Each kind on the bar counts as ${p.halo === 1 ? "one" : numberWord(p.halo)} more than you have.`,
+    did: (n) => some(n, "symbol"),
+    // On a bar of two kinds, two more tricks and half the time one more spin.
+    worth: (w, p) => w.landings * w.line * 0.75 * p.halo * w.foe,
+    reads: ["bar", "land"],
+  },
+  thin_soles: {
+    suits: (c) => costOf(c) === 0,
+    says: (p) => `Draw ${p.thinDraw} more cards every turn. Lose ${p.thinHealth} of your most health.`,
+    did: (n) => some(n, "card"),
+    // Its health is spread over the fights that are left.
+    worth: (w, p) => w.turns * p.thinDraw * w.card - p.thinHealth / 10,
+  },
+  bald_grip_tape: {
+    suits: (c) => isOf("hands")(c.card),
+    says: (_p, t) => `Every ride takes a Grip, hurt or not. ${fxSays(BALD, t)}`,
+    did: (n) => some(n, "card"),
+    worth: (w) => w.rides * (2 * w.card - 0.3 * w.grip),
+    reads: ["grip", "ride"],
+    fx: BALD,
+  },
+  best_trick_medal: {
+    suits: (c) => speaksOfBefore(c.card) || (isTrick(c.card) && costOf(c) >= 2),
+    says: () => "When you land, your biggest trick counts twice. “The trick before it” means your biggest trick.",
+    did: plus,
+    worth: (w) => w.landings * 10 * w.times * w.foe,
+    reads: ["trick", "line", "land"],
+  },
+  pit_pass: {
+    suits: (c) => rides(c.card),
+    says: (p) => `When they close in, every foe takes ${p.pitTimes === 2 ? "twice" : `${numberWord(p.pitTimes)} times`} the hit.`,
+    did: (n) => `${n} to every foe`,
+    // Two foes and a first hit or two.
+    worth: (w, p) => w.rides * 2 * 3 * p.pitTimes * w.foe,
+    reads: ["closing-in", "ride"],
+  },
+  swellbow: {
+    suits: (c) => falls(c.card),
+    says: (_p, t) => fxSays(SWELLBOW, t),
+    did: blockUp,
+    worth: (w) => w.wipeOuts * 20 * w.block,
+    makes: ["block"],
+    reads: ["wipe-out"],
+    fx: SWELLBOW,
+  },
+  no_skating_sign: {
+    works: (c, h) => isOf(h.kinds[0]!)(c.card),
+    wants: 0.4,
+    says: () => "You are only offered the kind you hold most of, and cards of no kind.",
+    did: () => "Only those",
+    worth: (w) => 0.8 * w.card,
+  },
+  heavy_wheels: {
+    works: (c, h) => trickNow(c, h) && costOf(c) >= 2,
+    says: (p) => `Your tricks with a printed cost of ${p.heavyCost} or more have ${p.heavyPoints} more points.`,
+    did: plus,
+    // One such trick on half her turns.
+    worth: (w, p) => 0.5 * w.turns * p.heavyPoints * w.times * w.foe,
+    reads: ["trick"],
+  },
+  kicker: {
+    suits: (c) => fightsCrowds(c.card),
+    says: (p) => `What carries on past a foe you fell is ${p.kicker === 2 ? "doubled" : `multiplied by ${p.kicker}`}.`,
+    did: plus,
+    worth: (w, p) => 0.4 * w.landings * 8 * (p.kicker - 1) * w.foe,
+    reads: ["land"],
+  },
+
+  sawdust: {
+    suits: (c) => burnsBar(c.card) || rides(c.card),
+    says: (_p, t) => fxSays(SAWDUST, t),
+    did: (n) => `+${n} to the line`,
+    // A symbol goes on most rides, and more where cards sell the bar.
+    worth: (w) => (w.rides + 0.5) * 8 * w.times * w.foe,
+    makes: ["line"],
+    reads: ["bar", "decay"],
+    fx: SAWDUST,
+  },
+
+  // ---- ways to change the whole run ---------------------------------------------------------------------------------------
+  loose_trucks: {
+    suits: (c) => falls(c.card) || costOf(c) >= 2,
+    says: (p) => `${p.looseEnergy} more energy every turn. Each fight starts with a wipe-out.`,
+    did: (n) => `+${n} energy`,
+    // The first turn's goes on the fall, with its health.
+    worth: (w, p, t) => (w.turns - 1) * p.looseEnergy * w.energy - 0.5 * t.wipeOut.hp,
+    makes: ["energy", "wipe-out"],
+  },
+  twin_tail: {
+    // The first card of a turn costs one less with something Up the Sleeve, so a trick for 1 is one of these too.
+    works: (c, h) => trickNow(c, h) && paidFor(c, h) <= (h.blessings.includes("upTheSleeve") ? 1 : 0),
+    says: () => "Your tricks that cost 0 happen twice.",
+    did: () => "Twice",
+    // One such trick a turn, more once she drafts for it.
+    worth: (w) => w.turns * (4 * w.times * w.foe + w.symbol("spin")),
+    reads: ["trick"],
+  },
+  pro_model: {
+    works: (c) => isStyle(c.card),
+    says: () => "Each fight starts with all your Styles in play.",
+    did: (n) => (n === 1 ? "Out already" : `${n} out already`),
+    worth: (w) => 1.5 * (w.energy + w.card),
+  },
+  crossed_ledger: {
+    now: (h) => h.debts,
+    says: () => "Your Bailiffs hit the other foes, not you, while any stand.",
+    did: (n) => `${n} to them`,
+    worth: (w) => 0.4 * w.hits,
+    reads: ["debt"],
+  },
+  worn_in_deck: {
+    says: (_p, t) => fxSays(WORN_IN, t),
+    did: () => "Two of each",
+    // A lap in most fights of the small deck it is offered to: the four, and the step the kinds make.
+    worth: (w) => 0.7 * (2 * KINDS.reduce((n, k) => n + w.symbol(k), 0) + 0.5 * w.line * w.foe),
+    makes: ["bar"],
+    fx: WORN_IN,
+  },
+  two_tone_deck: {
+    // A fight that starts with three kinds on the bar never lands two.
+    suits: (c, h) => h.startKinds <= 2 && h.kinds.slice(0, 2).some((k) => isOf(k)(c.card)),
+    wants: 0.8,
+    says: (p, t) => `A bar of exactly two kinds adds ${figure(t.adds.kinds[2] + p.twoTone)} to the multiplier, not ${figure(t.adds.kinds[2])}.`,
+    did: (n) => `+${figure(n)} to the multiplier`,
+    worth: (w, p) => 0.5 * w.landings * w.line * p.twoTone * w.foe,
+    reads: ["bar", "land"],
+  },
+  notched_deck: {
+    says: (p) => `The last trick of a landing that fells a foe has ${p.notch} more point${p.notch === 1 ? "" : "s"}, for good.`,
+    did: (n) => `+${n}, for good`,
+    // A foe or two a fight, on a few cards, over the fights still to come.
+    worth: (w, p) => 3 * p.notch * w.times * w.foe,
+    reads: ["land", "trick"],
+  },
+  hat_on_the_ground: {
+    now: (h, p) => (h.over === null ? null : hatPays(h.over, p)),
+    nowSays: (n) => `Last fight: +${n} coin`,
+    says: (p) => `Fights pay no coin. The landing that wins one pays ${p.hatWin}, and ${p.hatPer} more for each time it could have won the whole fight.`,
+    did: (n) => `+${n} coin`,
+    worth: () => 0.5,
+    reads: ["coin", "land"],
+  },
+  unbending_plate: {
+    works: (c) => c.card.block !== undefined,
+    says: () => "Your Block stays from turn to turn.",
+    did: (n) => `${n} Block stays`,
+    worth: (w) => (w.turns - 1) * 4 * w.block,
+    reads: ["block"],
+  },
+  bolt_cutters: {
+    says: () => "On the map, you can go to any stop on the next row.",
+    did: () => "Any stop",
+    worth: (w) => 0.7 * w.card,
+  },
+  all_nighter: {
+    works: (c) => c.tier === 0,
+    tidies: true,
+    says: (p) => `At a Rest you fix ${numberWord(p.allNighter)} card${p.allNighter === 1 ? "" : "s"}. You can't sleep there any more.`,
+    did: (n) => `${n} fixed`,
+    worth: (w) => 0.4 * w.card,
+  },
+
+  // ---- who came up out of the undercity with her (`company.ts`) -------------------------------------------------------------
+  can_of_worms: {
+    suits: (c) => c.card.rarity === "starter",
+    says: () => "It eats the first card you play each fight, for good. Every line starts with all the tricks it has eaten on the bar.",
+    did: (n) => `${n} on the bar`,
+    // Seven tricks at the middle of what is left of the run, on every landing, the later ones worth less than the first; the cards they were are what it costs.
+    worth: (w) => w.landings * 4 * w.symbol("grind") - 2 * w.card,
+    makes: ["bar"],
+  },
+  finders_keepers: {
+    suits: (c) => costOf(c) >= 2,
+    says: () => "Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight, and it goes off once more for each turn it waited.",
+    did: (n) => `${numberWord(n + 1)} times over`,
+    // A card more every turn, and as good again for each turn it waited.
+    worth: (w) => w.turns * w.card + 3 * w.turns * w.symbol("spin"),
+    reads: ["energy"],
+  },
+  stamp_of_approval: {
+    suits: (c) => isTrick(c.card) && costOf(c) >= 2,
+    says: () => "Each landing bigger than the one before turns its first card into a free copy of its last trick, for good. It's in your next hand.",
+    did: (n) => `${n}, stamped`,
+    // Five of her weakest turned into it by the middle of what is left of the run, each in her hand in half the fights, at no energy.
+    worth: (w) => 5 * 0.5 * (9 * w.times * w.foe + 2 * w.symbol("spin") + w.energy),
+    reads: ["land", "energy"],
+  },
+};
+
+/** A part's words by key at a tuning. */
+export const partWords = (key: PartKey, t: LineTuning): string => PART_ROWS[key].says(t.parts, t);
+
+/** The key a relic of the run is a part by, or null for one the line knows nothing of. */
+export const partKey = (relic: string): PartKey | null => (PART_KEYS as readonly string[]).includes(relic) ? (relic as PartKey) : null;
+
+/** A part of hers did something, by `n`: the screen lights it and says so, and the measures count it. A part that did nothing says nothing. */
+export function partDid(es: EncSim, key: PartKey, n: number): void {
+  if (n > 0) emitMech(es, LINE, LINE_EV.fired, n, () => `${es.game.content.relics[part(key)]?.name ?? key}: ${partWords(key, lineTuning(es.game))}`, { relic: part(key) });
+}
+
+/** A part of hers gives her Block, and is seen to. */
+export function partBlock(es: EncSim, key: PartKey, n: number): void {
+  addBlock(es, { unit: "player" }, n);
+  partDid(es, key, n);
+}

@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+"""The half of take-in.ts that reads the painter's rows and looks at pictures (needs Pillow, numpy, scipy, scikit-image).
+
+  take_in.py words ASKS     every row of ASKS/rows/*.json in the words its pictures were painted from, by the kit beside
+                            them (ASKS/kit.py), as the game's art tables take them: one JSON object
+  take_in.py fit JOBS.json  each job {"id", "wheels", "idle", "poses": {pose: file}}: how large each pose was drawn
+                            against its idle, how it is turned and how far off its place it would stand, one line of
+                            JSON a job
+  take_in.py lay JOBS.json  each job {"from", "to", "degrees", "round"}: a painting turned about, or turned round
+  take_in.py stands FINALS FOES.json OUT.json [ID ...]
+                            finds in the finals the wheels of every carriage and of every foe that FOES.json has on
+                            wheels (or takes the ones that row sets by hand), and the boots of every one it has on a
+                            trolley, into OUT.json: for all, or for these and any that FOES.json now says otherwise
+"""
+import json
+import math
+import sys
+
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+
+PAINT = {"blue": "azure", "white": "bone", "black": "ash", "yellow": "lemon", "green": "jade", "pink": "pink"}
+
+
+# ---- the words -----------------------------------------------------------------------------------------------------
+
+
+def words(asks):
+    sys.path.insert(0, str(asks))
+    import kit
+
+    out = {"cards": {}, "foes": {}, "riders": {}, "fittings": {}}
+    for file in sorted((asks / "rows").glob("*.json")):
+        for r in json.loads(file.read_text()):
+            wide = {"wide": True} if r.get("wide") or r.get("like") in ("train", "horseman") else {}
+            if r["kind"] == "card":
+                # The deck's own sentence is the art tables' (ON_DECK).
+                car = kit.carriage(r).replace(kit.foot(r["foot"]) + " ", "")
+                out["cards"][r["id"]] = {"name": r["name"], "paint": PAINT[r["paint"]], "card": kit.card_subject(r), "car": car, "work": kit.filled(r, r["work"])}
+            elif r["kind"] == "icon":
+                out["fittings"][r["id"]] = {"name": r["name"], "object": r["object"]}
+            else:
+                again = {"again": True} if r.get("again") else {}
+                poses = {p: kit.filled(r, r[p]) for p in ("idle", "attack", "hit") if p in r}
+                row = {"name": r["name"], "like": r["like"], **wide, **again, "who": f"{r['name']}, {r['who']}", "look": kit.filled(r, r["look"]), "poses": poses}
+                out["foes" if r["kind"] == "foe" else "riders"][r["id"]] = row
+    return out
+
+
+# ---- what is drawn -------------------------------------------------------------------------------------------------
+
+
+def picture(path):
+    import numpy as np
+    from PIL import Image
+
+    with Image.open(path) as im:
+        return np.asarray(im.convert("RGBA"))
+
+
+def trucks(px):
+    """A carriage's four or six wheels, [x, y, radius] each, all of one size on its lowest row, or None where they are not
+    clear: by the lower arcs of the outline, clear of the springs and the truck's bar."""
+    import numpy as np
+
+    a = px[:, :, 3] > 100
+    bottom = int(np.where(a)[0].max())
+    lift = max(3, round(7 * a.shape[0] / 415))
+    edges = np.diff(np.r_[0, a[bottom - lift].astype(int), 0])
+    found = []
+    for left, right in zip(np.where(edges == 1)[0], np.where(edges == -1)[0]):
+        if right - left < 6:
+            continue
+        x = np.arange(max(0, left - 5), min(a.shape[1], right + 5))
+        y = bottom - a[bottom::-1, x].argmax(axis=0)
+        fit = np.linalg.lstsq(np.stack([2 * x, 2 * y, np.ones_like(x)], 1), x * x + y * y, rcond=None)[0]
+        found.append((float(fit[0]) + 0.5, math.sqrt(max(0, fit[2] + fit[0] ** 2 + fit[1] ** 2))))
+    if len(found) not in (4, 6):
+        return None
+    r = float(np.median([w[1] for w in found]))
+    if any(abs(w[1] - r) > 0.25 * r for w in found):
+        return None
+    return [[round(x), round(bottom + 1 - r), round(r)] for x, _ in found]
+
+
+def circles(px, tall=420, least=0.45):
+    """The middles of the round things in the lower two thirds of a picture, the clearest first."""
+    import numpy as np
+    from PIL import Image
+    from skimage.feature import canny
+    from skimage.transform import hough_circle
+
+    k = tall / px.shape[0]
+    im = np.asarray(Image.fromarray(px).resize((round(px.shape[1] * k), tall), Image.LANCZOS)).astype(float)
+    solid = im[..., 3] / 255
+    edges = canny(((im[..., :3] @ [0.299, 0.587, 0.114]) * solid + 128 * (1 - solid)) / 255, sigma=1.5)
+    edges[: round(0.35 * tall)] = False
+    radii = np.arange(round(0.04 * tall), round(0.2 * tall))
+    seen = hough_circle(edges, radii)
+    out = []
+    while len(out) < 16:
+        i, y, x = np.unravel_index(seen.argmax(), seen.shape)
+        if seen[i, y, x] < least:
+            break
+        out.append((x / k, y / k))
+        m = round(0.8 * radii[i])
+        seen[:, max(0, y - m) : y + m, max(0, x - m) : x + m] = 0
+    return out
+
+
+def rolling(px):
+    """A machine's wheels at rest, [x, y, radius] each: the round things that stand on its lowest row, by its outline."""
+    import numpy as np
+
+    a = px[:, :, 3] > 100
+    tall = a.shape[0]
+    under = np.where(a.any(axis=0), tall - 1 - a[::-1].argmax(axis=0), 0)
+    bottom = int(under.max()) + 1
+    out = []
+    for x, y in circles(px):
+        r = bottom - y
+        if not 0.04 * tall < r < 0.25 * tall:
+            continue
+        # Its outline goes up to each side as a wheel's does, unless something hangs there.
+        sides = [int(x + s * 0.5 * r) for s in (-1, 1)]
+        arc = y + 0.866 * r
+        if abs(under[round(x)] + 1 - bottom) < 0.02 * tall and any(0 <= s < a.shape[1] and abs(under[s] - arc) < 0.12 * r for s in sides):
+            out.append([round(x), round(y), round(r)])
+    return sorted(out)
+
+
+def features(px, most=1000):
+    import numpy as np
+    from PIL import Image
+    from skimage.feature import SIFT
+
+    k = min(1, most / max(px.shape[:2]))
+    if k < 1:
+        px = np.asarray(Image.fromarray(px).resize((round(px.shape[1] * k), round(px.shape[0] * k)), Image.LANCZOS))
+    grey = (px[..., :3].astype(float) @ [0.299, 0.587, 0.114]) / 255
+    grey[px[..., 3] < 128] = 0.5
+    s = SIFT()
+    s.detect_and_extract(grey)
+    y, x = s.keypoints[:, 0].astype(int), s.keypoints[:, 1].astype(int)
+    inside = px[y, x, 3] > 200
+    return s.keypoints[inside][:, ::-1] / k, s.descriptors[inside]
+
+
+def lie(idle, pose):
+    """How a pose lies over its idle: {"ratio", "turn", "dx", "dy", "inliers", "range"}, or None where too little of the
+    one is seen in the other. The turn (degrees) and the shift are of the similarity that takes a point of the idle there."""
+    import numpy as np
+    from skimage.feature import match_descriptors
+    from skimage.measure import ransac
+    from skimage.transform import SimilarityTransform
+
+    (k0, d0), (k1, d1) = idle, pose
+    if len(d0) == 0 or len(d1) == 0:
+        return None
+    m = match_descriptors(d0, d1, max_ratio=0.8, cross_check=True)
+    if len(m) < 8:
+        return None
+    fits = []
+    for seed in range(15):
+        model, inl = ransac((k0[m[:, 0]], k1[m[:, 1]]), SimilarityTransform, min_samples=3, residual_threshold=6, max_trials=2000, rng=seed)
+        if model is not None and inl is not None:
+            fits.append((int(inl.sum()), model))
+    if not fits:
+        return None
+    best = max(n for n, _ in fits)
+    top = [t for n, t in fits if n >= 0.8 * best]
+    scales = sorted(float(t.scale) for t in top)
+    at = min(top, key=lambda t: abs(t.scale - scales[len(scales) // 2]))
+    return {"ratio": round(float(at.scale), 3), "turn": round(math.degrees(float(at.rotation)), 1), "dx": round(float(at.translation[0]), 1), "dy": round(float(at.translation[1]), 1), "inliers": best, "range": [round(scales[0], 3), round(scales[-1], 3)]}
+
+
+def stance(px):
+    """Where the stage takes a picture's feet to be (packages/shell/src/stage/drawing.ts `measure`), its painted part's
+    middle, and how tall it is."""
+    import numpy as np
+
+    a = px[:, :, 3] > 16
+    ys, xs = np.where(a.any(axis=1))[0], np.where(a)[1]
+    tall = int(ys[-1] - ys[0] + 1)
+    band = a[int(ys[-1]) - max(1, round(0.06 * tall)) + 1 : int(ys[-1]) + 1]
+    return {"feet": float(np.where(band)[1].mean()), "x": float(xs.mean()), "y": float(np.where(a)[0].mean()), "tall": tall}
+
+
+def fit(job):
+    out = {"id": job["id"], "poses": {}}
+    idle = picture(job["idle"])
+    if job["wheels"]:
+        rest = trucks(idle)
+        for pose, file in job["poses"].items():
+            work = trucks(picture(file))
+            if rest is None or work is None or len(rest) != len(work):
+                out["poses"][pose] = None
+                continue
+            out["poses"][pose] = {"ratio": round((work[-1][0] - work[0][0]) / (rest[-1][0] - rest[0][0]), 4), "inliers": len(rest)}
+        return out
+    mine = features(idle)
+    rest = stance(idle)
+    for pose, file in job["poses"].items():
+        px = picture(file)
+        by = lie(mine, features(px))
+        if by is not None:
+            # How far the stage draws its body off where it rests, right, as a share of its height: it stands every pose on
+            # the middle of its lowest rows, and a machine thrown back on one wheel stands there on that wheel.
+            turn = math.radians(by["turn"])
+            body = by["ratio"] * (math.cos(turn) * rest["x"] - math.sin(turn) * rest["y"]) + by["dx"]
+            by["off"] = round(((body - stance(px)["feet"]) / by["ratio"] - (rest["x"] - rest["feet"])) / rest["tall"], 3)
+        out["poses"][pose] = by
+    return out
+
+
+def lay(job):
+    """A painting turned round to face the other way, or turned about by some degrees, clockwise."""
+    from PIL import Image
+
+    with Image.open(job["from"]) as im:
+        im = im.convert("RGBA")
+        if job["degrees"]:
+            im = im.rotate(-job["degrees"], Image.Resampling.BICUBIC, expand=True)
+        if job["round"]:
+            im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        im.save(job["to"], compress_level=1)
+    return job["to"]
+
+
+def boots(px):
+    """The middle and the span of what a figure stands on: its lowest tenth of a man's height."""
+    import numpy as np
+
+    a = px[:, :, 3] > 32
+    xs = np.where(a[np.where(a)[0].max() - 44:])[1]
+    return [int(xs.min() + xs.max()) // 2, int(np.ptp(xs))]
+
+
+def moved(wheels, by, px):
+    """Where a pose has the wheels its rest has at `wheels`: by how it lies over its rest, each held to the round thing
+    that is there. One with none there is hidden, or broken off."""
+    turn = math.radians(by["turn"])
+    c, s = by["ratio"] * math.cos(turn), by["ratio"] * math.sin(turn)
+    round_things = circles(px)
+    out = []
+    for x, y, r in wheels:
+        at = (c * x - s * y + by["dx"], s * x + c * y + by["dy"])
+        near = min(round_things, key=lambda p: math.dist(p, at), default=None)
+        if near is not None and math.dist(near, at) < 0.7 * r:
+            out.append([round(near[0]), round(near[1]), round(r * by["ratio"])])
+    return out
+
+
+def placed(wheel, px):
+    """A wheel foes.json sets by hand, in the pixels of the picture."""
+    import numpy as np
+
+    a = px[:, :, 3] > 16
+    ys, xs = np.where(a.any(axis=1))[0], np.where(a.any(axis=0))[0]
+    left, top, wide, tall = int(xs[0]), int(ys[0]), int(xs[-1] + 1 - xs[0]), int(ys[-1] + 1 - ys[0])
+    x, y, r, narrow = wheel
+    return [round(left + x * wide), round(top + y * tall), round(r * tall), narrow]
+
+
+def stand(job):
+    """(id, "wheels" or "boots", {pose: where}, what to say)."""
+    finals, id, how, hand = job
+    poses = {f.name.split(".")[2]: picture(f) for f in sorted(finals.glob(f"char.{id}.*.webp"))}
+    said = []
+    if how == "boots":
+        return id, how, {p: boots(px) for p, px in poses.items()}, said
+    if id.startswith("car_"):
+        at = {p: trucks(px) for p, px in poses.items()}
+        said += [f"char.{id}.{p}: its four or six wheels are not clear, so they do not turn" for p, w in at.items() if w is None]
+        return id, how, {p: w for p, w in at.items() if w is not None}, said
+    if hand:
+        return id, how, {p: [placed(w, poses[p]) for w in at] for p, at in hand.items() if p in poses}, said
+    at = {"idle": rolling(poses["idle"])}
+    if not at["idle"]:
+        return id, how, {}, [f"char.{id}: no wheels are clear on its lowest row, so none turn"]
+    mine = features(poses["idle"])
+    for p, px in poses.items():
+        if p == "idle":
+            continue
+        by = lie(mine, features(px))
+        if by is None or by["inliers"] < 20:
+            said.append(f"char.{id}.{p}: too little of it is as at rest to find its wheels, so they do not turn")
+        else:
+            at[p] = moved(at["idle"], by, px)
+            if len(at[p]) < len(at["idle"]):
+                said.append(f"char.{id}.{p}: {len(at[p])} of its {len(at['idle'])} wheels are seen, and only they turn")
+    return id, how, at, said
+
+
+def stands(finals, foes, out, ids):
+    ways = json.loads(foes.read_text())
+    found = json.loads(out.read_text()) if out.exists() else {"wheels": {}, "boots": {}}
+    jobs = []
+    for file in sorted(finals.glob("char.*.idle.webp")):
+        id = file.name.split(".")[1]
+        way = ways.get(id, {})
+        # What gear.ts draws the wheels of by a rig of its own needs none here.
+        how = None if way.get("rig") else {"wheels": "wheels", "trolley": "boots"}.get("wheels" if id.startswith("car_") else way.get("gait"))
+        # Its picture has not changed, nor how foes.json says it goes. A hand's wheels are laid again each time.
+        same = all((id in rows) == (kind == how) for kind, rows in found.items()) and "wheels" not in way
+        if ids and id not in ids and same:
+            continue
+        for rows in found.values():
+            rows.pop(id, None)
+        if how is not None:
+            jobs.append((finals, id, how, way.get("wheels")))
+    for id, how, at, said in each(stand, jobs, 4):
+        found[how][id] = at
+        for line in said:
+            print(line)
+    rows = lambda d: "{\n" + ",\n".join(f"    {json.dumps(k)}: {json.dumps(d[k])}" for k in sorted(d)) + "\n  }" if d else "{}"
+    out.write_text("{\n" + ",\n".join(f"  {json.dumps(k)}: {rows(v)}" for k, v in found.items()) + "\n}\n")
+
+
+def each(fn, jobs, workers):
+    from concurrent.futures import ProcessPoolExecutor
+
+    if len(jobs) <= 1:
+        yield from map(fn, jobs)
+        return
+    with ProcessPoolExecutor(workers) as ex:
+        yield from ex.map(fn, jobs)
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1]
+    if cmd == "words":
+        print(json.dumps(words(Path(sys.argv[2]).resolve())))
+    elif cmd == "fit":
+        for r in each(fit, json.loads(Path(sys.argv[2]).read_text()), 4):
+            print(json.dumps(r), flush=True)
+    elif cmd == "lay":
+        list(each(lay, json.loads(Path(sys.argv[2]).read_text()), 4))
+    elif cmd == "stands":
+        stands(*map(Path, sys.argv[2:5]), sys.argv[5:])
+    else:
+        raise SystemExit(__doc__)

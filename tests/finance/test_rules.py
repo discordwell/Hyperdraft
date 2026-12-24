@@ -9,7 +9,9 @@ from src.ai.finance.port import PORT, SEATS
 from src.cards.finance.floor import DECKS, deck
 from src.engine import finance_core as C
 from src.engine.finance_core import CARDS
-from src.table.game import table_game
+from src.table import store
+from src.table.game import Setup, table_game
+from src.table.match import Match
 from tests.finance.table import at, attack, capital, do, hand, size, table
 
 
@@ -73,9 +75,74 @@ def test_every_preview_of_capital_and_bill_is_what_comes(name):
                     if capital:
                         assert (told["capital"], told["bill"], told["capital_after_bill"]) == (capital, bill, left), (a.label, who)
                         seen += bill > 0
+                        assert _all(told["bill_takes"]) == capital - left and _all(told.get("fight_takes", ())) == look.seats[seat].capital - capital, (a.label, who)
             made = [a for a in listed if a.kind not in ("end", "back", "unblock")]
             assert PORT.apply(f, rng.choice(made if made and rng.random() < .8 else listed)).ok
     assert seen > 100
+
+
+def _all(parts) -> int:
+    return sum(part["n"] for part in parts)
+
+
+def _of(parts, why: str) -> int:
+    return next((part["n"] for part in parts if part["why"] == why), 0)
+
+
+def _lost(f, *move) -> dict[str, int]:
+    """What seat 1 lost in a move, by what took it, as the move itself tells it."""
+    do(f, *move)
+    return C.takes(f.log, 1)
+
+
+def test_the_strips_of_a_banner_say_what_then_takes_it():
+    """-8 stood on their banner, two were blocked, and nothing came (a critic, 2026-12-23): it is what comes if nobody blocks, and says so;
+    from the first block on it is what the blocks leave."""
+    f = table(["Lone Wolf"], ["Unicorn"])
+    do(f, "send", "Lone Wolf")
+    stands = table_game("finance").board(f, "p0")["attack"]
+    assert stands["may_block"] == {at(f, "Lone Wolf").id: [at(f, "Unicorn").id]}      # so it is not certain
+    assert stands["as_it_stands"]["foe"]["fight_takes"] == [{"why": "attack", "n": 4 + 3}]     # it is stronger alone
+    open_, blocked = f.copied(), f.copied()
+    do(open_, "fight")
+    assert _lost(open_, "done") == {"attack": 7}
+    do(blocked, "fight")
+    do(blocked, "block", "Unicorn", "Lone Wolf")
+    assert table_game("finance").board(blocked, "p0")["attack"]["as_it_stands"]["foe"]["fight_takes"] == [] and _lost(blocked, "done") == {}
+
+
+def test_the_strips_of_a_banner_name_the_debt_of_who_dies_and_what_cards_take():
+    f = table([("Unicorn", 0), "Hare"], [("Fox", 3), "Monopoly"], tape=[0, 2, 0, 0])
+    do(f, "send", "Unicorn")
+    do(f, "send", "Hare")
+    do(f, "fight")
+    do(f, "block", "Fox", "Hare")
+    f.find(f.blocks[at(f, "Hare").id]).damage = 2
+    board = table_game("finance").board(f, "p1")
+    you, foe = (board["attack"]["as_it_stands"][who]["fight_takes"] for who in ("you", "foe"))
+    assert foe == []                                                                    # the rent was paid as they set out
+    assert (_of(you, "attack"), _of(you, "due")) == (2, 3) and _lost(f, "done") == {"attack": 2, "due": 3}
+
+
+def test_a_flag_says_from_which_day_on_the_bills_have_taken_everything():
+    """A bill was marked as the end only if it took everything by itself: with 10 Capital and bills of 6 and 6 no day was."""
+    f = table([("Unicorn", 6)], tape=[1, 1, 0, 1], capital=(12, 30))
+    board = table_game("finance").board(f, "p0")
+    assert [(day["your_bill"], day["you_out"]) for day in board["tape"]] == [(6, False), (6, True), (0, True), (6, True)]
+    for _ in range(3):
+        do(f, "end")
+    assert f.winner == 1
+
+
+def test_an_insured_trader_owes_nothing_if_it_dies():
+    f = table([("Fox", 2)], hand=["Umbrella", "Default"])
+    due = lambda: next(c for c in table_game("finance").board(f, "p0")["cards"].values() if c["name"] == "Fox")["due_if_it_dies"]
+    assert due() == 2
+    do(f, "play", "Umbrella", "Fox")
+    assert due() == 0
+    f.kill(at(f, "Fox"))
+    f.settle()
+    assert at(f, "Fox") and capital(f) == (30, 30)
 
 
 def test_a_blocker_that_dies_takes_its_debt_out_of_the_coming_bill():
@@ -117,6 +184,25 @@ def test_debt_is_repaid_from_the_turn_after():
     do(f, "end")
     do(f, "repay", "Unicorn", 2)
     assert at(f, "Unicorn").debt == 0
+
+
+def test_what_a_trader_that_can_be_taken_up_may_not_do_says_why():
+    """A player's second evening, 2026-12-23: a Debt taken this turn could not be paid back, the table never said so, and
+    the bill of it lost the match."""
+    f = table([("Loan Shark", 2), ("Vulture", 1)], hand=["Hyena"], cash=8)
+    do(f, "play", "Hyena")
+    do(f, "borrow", "Vulture", 1)
+
+    def why(kind, name):
+        return {a.x: a.disabled_reason for a in PORT.legal(f, PORT.decision(f)) if a.kind == kind and a.source == at(f, name).id}
+
+    assert why("repay", "Loan Shark") == {1: None, 2: None}
+    assert why("repay", "Vulture") == {1: None, 2: C.NEW_DEBT}
+    assert why("borrow", "Vulture")[1] and why("repay", "Hyena")[1] and why("send", "Hyena")[None]
+    f.seats[0].cash = 0
+    assert why("repay", "Loan Shark")[1] not in (None, C.NEW_DEBT) and why("repay", "Vulture")[2] == C.NEW_DEBT
+    for a in PORT.legal(f, PORT.decision(f)):
+        assert not a.disabled_reason or not PORT.apply(f.copied(), a).ok, a.label
 
 
 def test_a_dead_traders_debt_falls_due_at_once():
@@ -192,6 +278,16 @@ def test_gear_goes_to_the_discard_with_its_wearer():
     do(f, "play", "Rocket Boots", "Fox")
     do(f, "play", "Forced Sale", "Fox")
     assert sorted(card.name for _, card in f.seats[0].discard) == ["Forced Sale", "Fox", "Rocket Boots"]
+
+
+def test_both_seats_see_the_gear_that_is_put_on():
+    """The other side was told that an Umbrella was put on, and never shown the card."""
+    f = table([("Fox", 2)], hand=["Umbrella"])
+    umbrella = f.seats[0].hand[0][0]
+    do(f, "play", "Umbrella", "Fox")
+    for seat in SEATS:
+        card = table_game("finance").board(f, seat)["cards"][umbrella]
+        assert (card["name"], card["on"]) == ("Umbrella", at(f, "Fox").id)
 
 
 def test_swapping_the_opening_hand():
@@ -300,3 +396,26 @@ def test_the_bot_keeps_a_second_card_that_would_do_nothing_beside_the_first():
                 a = bot.decide(g, PORT.decision(g), PORT)
                 assert a.kind != "play", (level, seed)
                 assert PORT.apply(g, a).ok
+
+
+@pytest.mark.parametrize("begun", [False, True])
+def test_a_match_begun_with_one_cash_on_the_first_turn_goes_on_as_it_began(begun, tmp_path, monkeypatch):
+    """The first turn had 1 Cash until 2026-12-23. ``begun``: you have had yours, and the other side has not."""
+    seed = next(n for n in range(99) if C.new_floor(n, (deck("Bull Run"), deck("Vulture Fund"))).first == 0)
+    with monkeypatch.context() as before:
+        before.setattr(C, "FIRST_CASH", 1)
+        match = Match("0" * 16, Setup("finance", ("Bull Run", "Vulture Fund"), 0, "regular", seed))
+        for kind in ("keep", "end") if begun else ():
+            while match.foe_step():
+                pass
+            assert match.act(next(a.id for a in match.legal() if a.kind == kind)) is None
+        store.save(match, tmp_path)
+    again, _ = store.load(match.id, tmp_path)
+    f, given = again.game.copied(), []
+    f.quiet = True
+    while f.phase == "deal":
+        do(f, "keep")
+    while len(given) < 8:
+        given.append(f.seats[f.active].cash)
+        do(f, "end")
+    assert given == ([1, 2, 2, 3, 3, 4, 4, 5] if begun else [1, 1, 2, 2, 3, 3, 4, 4])

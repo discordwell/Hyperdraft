@@ -4,11 +4,12 @@
 // proved on it first"). A thing's Fright reads as the real port reads it: its nerve less the nerve it has left, plus
 // its panic in the cage's state.
 
+import type { CardUid } from "../../../../packages/core/src/index.ts";
 import { applyCardEv, emptyCage } from "../../mechanics/cage/rules.ts";
 import { CAGE_TUNING } from "../../mechanics/cage/tuning.ts";
 import { KINDS } from "../../mechanics/cage/cards.ts";
 import type { KindKey, KindOp } from "../../mechanics/cage/cards.ts";
-import type { CageEvent, CagePort, CageState, CageTuning, RuleCtx, ThingClass, ThingView, TrophyKey, Trophies } from "../../mechanics/types.ts";
+import type { CageEvent, CagePort, CageState, CageTuning, FoeSign, RuleCtx, ThingClass, ThingView, TrophyKey, Trophies } from "../../mechanics/types.ts";
 import { TROPHY_KEYS, key } from "../../mechanics/types.ts";
 
 /** A thing as a test writes it. `fright` may run past `nerve`: the rest is its panic. `hit` is its shown hit. */
@@ -66,6 +67,8 @@ export type Room = {
   /** The cage's state as each batch was caged: the marks and cells written by then, and who was still in the cage. */
   readonly atCage: Array<{ readonly marks: number; readonly cells: number; readonly inCage: readonly number[] }>;
   readonly events: Emitted[];
+  /** What the things did by their own rules (cage/foes), in order. */
+  readonly signs: FoeSign[];
   /** The thing with this uid, on the board or caged. */
   readonly thing: (uid: number) => FakeThing;
   /** A thing's Fright as the port reads it. */
@@ -76,6 +79,8 @@ export type Room = {
   readonly said: (ev: CageEvent) => Emitted[];
   /** The card being played now (`playKind` sets it), which the port names as its card. */
   readonly playing: { card: import("../../mechanics/types.ts").CardInfo | null };
+  /** Whether the card being played is the turn's first (`CagePort.firstCard`): a test that plays one sets it. */
+  readonly turn: { first: boolean };
 };
 
 /** The draft tuning: `CAGE_TUNING`, with a test's changes over it. */
@@ -122,10 +127,17 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
   const board = [...all];
   // The card `playKind` is playing now, as the real port is made for one card (A3 r1: The Bullhorn reads whether it is aimed).
   const playing: { card: import("../../mechanics/types.ts").CardInfo | null } = { card: null };
+  const turn = { first: false };
   const caged: number[][] = [];
   const atCage: Room["atCage"] = [];
   const events: Emitted[] = [];
+  const signs: FoeSign[] = [];
   const hero: Hero = { health: opts.health ?? 70, block: opts.block ?? 0, hand: 0, pile: opts.pile ?? 30, used: opts.used ?? 0 };
+  const strikeHim = (_by: number, n: number): void => {
+    const stopped = Math.min(n, hero.block);
+    hero.block -= stopped;
+    hero.health -= n - stopped;
+  };
   const thing = (uid: number): FakeThing => {
     const x = all.find((t) => t.uid === uid);
     if (x === undefined) throw new Error(`no thing ${uid}`);
@@ -140,10 +152,13 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     const x = thing(uid);
     return x.nerve - x.left + (s.panic[key(uid)] ?? 0);
   };
-  const view = (x: FakeThing): ThingView => ({
-    uid: x.uid, enemy: x.enemy, nerve: x.nerve, left: x.left, push: x.push, cls: x.cls, hides: x.hides, counts: x.counts,
-    hit: x.hit, times: x.times, star: x.star, stars: x.stars,
-  });
+  const view = (x: FakeThing): ThingView => {
+    const blow = x.hesitating ? 0 : hits(x.uid) * x.times;
+    return {
+      uid: x.uid, enemy: x.enemy, nerve: x.nerve, left: x.left, push: x.push, cls: x.cls, hides: x.hides, counts: x.counts,
+      hit: x.hit, times: x.times, blow: () => blow, bonus: x.cornered + x.count, star: x.star, stars: x.stars,
+    };
+  };
   const port: CagePort = {
     things: () => board.map(view),
     loseNerve: (uid: number, n: number) => {
@@ -173,6 +188,12 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       x.star = true;
       x.stars += 1;
     },
+    resume: (uid: number) => {
+      const x = onBoard(uid);
+      const lost = x.hesitating;
+      x.hesitating = false;
+      return lost;
+    },
     hesitate: (uid: number) => {
       const x = onBoard(uid);
       if (x.hesitating) return false;
@@ -183,6 +204,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       const got = Math.max(0, Math.min(n, hero.pile));
       hero.pile -= got;
       hero.hand += got;
+      s.drawn += got;
       return got;
     },
     block: (n: number) => {
@@ -196,8 +218,13 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     emit: (ev: CageEvent, n: number, foe?: number) => {
       events.push(foe === undefined ? { ev, n } : { ev, n, foe });
     },
+    sign: (sign) => {
+      signs.push(sign);
+    },
+    strikeFlat: strikeHim,
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => playing.card ?? opts.card ?? null,
+    firstCard: () => turn.first,
     loseNerveFrom: (uid: number, n: number) => port.loseNerve(uid, n),
     setStars: (uid: number, n: number) => {
       const x = onBoard(uid);
@@ -217,6 +244,9 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     },
     usedUp: () => hero.used,
     handSize: () => hero.hand,
+    useUpCard: () => {
+      if (playing.card !== null) playing.card = { ...playing.card, usedUp: true };
+    },
     useUpHand: () => {
       const n = hero.hand;
       hero.used += n;
@@ -229,6 +259,25 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       hero.used += got;
       return got;
     },
+    // He answers at once: as many as he may.
+    askHand: (_ev, n: number) => {
+      hero.hand -= Math.min(n, hero.hand);
+    },
+    handToBox: (box) => {
+      box.push(...Array.from({ length: hero.hand }, (_, i) => (900 + i) as unknown as CardUid));
+      hero.hand = 0;
+    },
+    fromBox: (uids) => {
+      hero.hand += uids.length;
+    },
+    showMove: () => undefined,
+    showAgain: () => undefined,
+    cardName: (uid) => `card ${uid}`,
+    hand: () => [],
+    take: () => void (hero.hand -= 1),
+    remake: () => true,
+    give: (cards) => void (hero.hand += cards.length),
+    letOut: () => [],
   };
   const hits = (uid: number): number => {
     const x = thing(uid);
@@ -236,7 +285,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     const d = x.hit + x.cornered + x.count;
     return x.star ? Math.floor(d * 0.75) : d;
   };
-  return { s, port, ctx: opts.ctx ?? ctxOf(), hero, board, caged, atCage, events, thing, fright, hits, said: (ev) => events.filter((e) => e.ev === ev), playing };
+  return { s, port, ctx: opts.ctx ?? ctxOf(), hero, board, caged, atCage, events, signs, thing, fright, hits, said: (ev) => events.filter((e) => e.ev === ev), playing, turn };
 }
 
 /** The rules' card-word act, or a planted copy of it. */
@@ -251,7 +300,7 @@ export function playKind(room: Room, k: KindKey, target: number | null = null, a
   const kind = KINDS[k] as import("../../mechanics/cage/cards.ts").Kind;
   const face = kind[tier];
   const t = kind.aimed ? target : null;
-  room.playing.card = { uid: 0, kind: k, usedUp: kind.usedUp === true, aimed: kind.aimed };
+  room.playing.card = { uid: 0, kind: k, usedUp: kind.usedUp === true && face.again !== true, aimed: kind.aimed, words: (face.ops as readonly KindOp[]).flatMap((o) => ("cage" in o ? [o.cage] : [])) };
   try {
     if (kind.aimed) apply(room.s, room.port, "aimed", 0, t, room.ctx);
     for (const o of face.ops as readonly KindOp[]) {
@@ -275,7 +324,7 @@ export type TestFace = { readonly aimed?: boolean; readonly usedUp?: boolean; re
 export function playFace(room: Room, f: TestFace, target: number | null = null, apply: ApplyFn = applyCardEv): void {
   const aimed = f.aimed === true;
   const t = aimed ? target : null;
-  room.playing.card = { uid: 0, kind: "test", usedUp: f.usedUp === true, aimed };
+  room.playing.card = { uid: 0, kind: "test", usedUp: f.usedUp === true, aimed, words: (f.ops ?? []).map(([ev]) => ev) };
   try {
     if (aimed) apply(room.s, room.port, "aimed", 0, t, room.ctx);
     for (const [ev, n] of f.ops ?? []) apply(room.s, room.port, ev, n, t, room.ctx);
