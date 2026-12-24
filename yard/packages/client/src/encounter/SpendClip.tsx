@@ -364,7 +364,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   // Rule 29: the wilds a step takes of those a bad hand gives are a gain; those that go nowhere are in the held or lost chip with the rest.
   const floorLands = s?.floorPlaced ?? 0;
   const { tuning } = store.game.content;
-  const wild = wildRow({ comes: s?.hunch ?? 0, near: near === null ? null : { ...near, name: cardName(m.faceOf(near.card)!) }, kinds, floor: floorLands > 0, rule: tuning.hunch, floorRule: enc.floorOff ? null : tuning.floor, phone: layout.phone === true });
+  const wild = wildRow({ comes: s?.hunch ?? 0, near: near === null ? null : { ...near, name: cardName(m.faceOf(near.card)!) }, kinds, floor: floorLands > 0, rule: tuning.hunch, floorRule: tuning.floor, phone: layout.phone === true });
   // On a desk the row lies on the clip's own file. On a phone it lies over the room, on paper of its own. Regression
   // (2026-12-24, a first player on a phone): dark symbols on the dark foot of the picture, the game's best rule unread.
   const onFile = wild?.is === "rest" && layout.phone !== true;

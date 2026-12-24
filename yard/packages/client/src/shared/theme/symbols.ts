@@ -619,7 +619,7 @@ export const SYMBOLS = {
     svg: `<path d="M3 13.6C3 8.6 7 4.6 12.4 4.6c2.4 0 4 .6 5.4 1.6l2.6-1.2-.6 2.8c1 1.4 1.6 3 1.6 5 0 5-4 8.6-9.4 8.6-2.4 0-4-.6-5.4-1.6l-2.6 1.2.6-2.8C3.6 16.8 3 15.4 3 13.6Z"/><path d="M7.6 12.8c1.4-2.6 4-3.8 7-3.4" ${CUT(1.6)}/>`,
     name: "Goes sour",
     title: "Goes sour",
-    line: "After its last day it gets harder and pays no card. It stays {days} more days.",
+    line: "After its last day it gets harder, and you choose from 3 cards, not 5. It stays {days} more days.",
   },
   consequence: {
     family: "run",
