@@ -1279,7 +1279,8 @@ function Turns(props: { readonly v: HunterView; readonly turn: number; readonly 
   }, [opened]);
   // A hunt that turned into one without a frenzy has no end to count to.
   if (last === null) return null;
-  const mark = Math.round(size * 1.15);
+  // No bead before it is as big.
+  const mark = Math.round(size * 1.3);
   const gap = Math.max(2, Math.round(size * 0.2));
   const most = Math.max(HARD, ...b.hard.values());
   const wide = (n: number): number => {
@@ -1307,7 +1308,7 @@ function Turns(props: { readonly v: HunterView; readonly turn: number; readonly 
             ? <span key={n} data-bead={n} data-now={n === turn ? "" : undefined} data-hard={b.hard.get(n)} style={look(n, d)} />
             : <span key={n} data-bead={n} data-does={does} data-now={n === turn ? "" : undefined} style={{ display: "inline-flex", borderRadius: 99, ...(n === turn ? { background: "var(--paper)", color: "var(--ink)", boxShadow: "0 0 0 2px var(--paper)" } : { color: "var(--game-hunt)" }) }}><Glyph name={does} size={d} /></span>;
         })}
-        <span data-frenzy="" data-now={turn >= last ? "" : undefined} style={{ ...ROW, height: "1.28em", padding: "0 .3em", ...(turn >= last ? { background: "var(--game-hunt)", color: "var(--ink)" } : {}) }}>
+        <span data-frenzy="" data-now={turn >= last ? "" : undefined} style={{ ...ROW, height: "1.36em", padding: "0 .25em", ...(turn >= last ? { background: "var(--game-hunt)", color: "var(--ink)" } : {}) }}>
           <Glyph name="frenzies" size={mark} />
         </span>
       </span>
