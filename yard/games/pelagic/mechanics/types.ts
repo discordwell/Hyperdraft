@@ -103,6 +103,7 @@ export type How = { readonly way: Way; readonly things: readonly Thing[]; readon
 export type FallAct =
   | { readonly act: "act"; readonly follower: number; readonly target: number | null; readonly things: readonly Thing[] }
   | { readonly act: "rise"; readonly follower: number }
+  // A card that counts as several (Cuttlefish) stands in `cards` as often, or once for all that are missing.
   | { readonly act: "ink"; readonly cards: readonly { readonly card: number; readonly colour?: Colour }[]; readonly places?: readonly number[]; readonly least?: true }
   | { readonly act: "stones"; readonly colours: readonly Colour[] };
 
@@ -116,11 +117,12 @@ export type Cause = { readonly by: "card" | "follower" | "keepsake" | "foe" | "r
 /**
  * Everything that can happen, and be heard by a line (rules 12). The first block is about a creature, the second about her
  * turn; the third serves one card each. `starts` and `ends` are her turn's, and it is the hunter that `bleeds`: from anything, `n` at once.
+ * `reached`: a strike of the hunt's has taken `n` health off Maren, who lives; `foe` made it, and it is `blocked` where a guard stood against it.
  */
 export type What =
   | "joins" | "leaves" | "lifted" | "sinks" | "eats" | "strikes" | "hurts" | "struck" | "kills" | "stung" | "dazzled"
   | "plays" | "trick" | "lays" | "vents" | "drops" | "draws" | "ink" | "starts" | "ends" | "bleeds"
-  | "hostleaves" | "noroom" | "grows" | "survives" | "sourcesinks" | "massstrike" | "guards";
+  | "hostleaves" | "noroom" | "grows" | "survives" | "sourcesinks" | "massstrike" | "guards" | "reached";
 
 /**
  * An event of the queue. `who`: whom it happened to; `foe`: the other side of a blow or a mark, which is `it` in "when it
@@ -609,6 +611,8 @@ export const FALL_EV = {
   strike: "strike", // a striker wounds the hunter; n: damage, also where it has less health left
   blow: "blow", // a striker's blow lands on what blocks it, or a guard's on what it guards against; n: damage
   guard: "guard", // a guard meets a strike in the hunt's turn; n: damage taken
+  trades: "trades", // a strike of the hunter's comes for no more than a follower's power this round: about.foe; `strike` in own says which, and what it showed; n: that power
+  gives: "gives", // Maren gives an arm of hers; n: the health that costs her
   missed: "missed", // a strike of the hunt's misses; n: 0; `who` is the foe
   reaches: "reaches", // a strike of the hunt's reaches Maren; n: how hard, also where she has less health left; about.foe
   rise: "rise", // a follower goes up to her hand by its Rise; n: what its card costs now

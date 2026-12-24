@@ -12,13 +12,13 @@
 import type { ActionDef, EncSim, EnemyState, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
 import { actionText, cloneState, computeHit, createLog, encSim, enemyByUid, enemyDef, evalAmount, hitFactors, opsIn, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
-import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
+import type { BlockWhy, Cause, Ev, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
 import { FALL_EV, payloadText, strikeNth } from "../types.ts";
 import { FALL_SOURCE, HUNTS, acts, fallFoeDeals, hasActed, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
 import { anyStatic, biggest, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeOf, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
 import { countTurn } from "./ledger.ts";
 import { heldArms, ownBites, ownBitten, ownGoesAt, ownHears, ownHeeds, ownHoldsOut, ownParts } from "./own.ts";
-import { isPart } from "./parts.ts";
+import { isPart, partsOf } from "./parts.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTurnEnd, setOut, strikersOf } from "./round.ts";
@@ -231,6 +231,17 @@ export function darkStrikes(es: EncSim, x: ShownStrike): readonly ShownStrike[] 
   return Array.from({ length: most }, (_, i) => ({ ...x, ref: hunterRef(i) }));
 }
 
+/** The flag of a strike of the hunter's that comes for no more than so much this round, by its ref (Trade Teeth); `EVERY` of all it makes. */
+const TEETH = "turn.teeth ";
+const EVERY = "all";
+/** How many strikes of the hunt's are cut down so this round, as far as it is known: the one traded for, and the others together. */
+export const cutShort = (s: FallState): number => Object.keys(s.flags).filter((k) => k.startsWith(TEETH)).length;
+/** What a strike of the hunt's lands for, on the arm she sees and as it comes: half where a Dazzle lies on it, less by the Sting that weakens it, and never more than what one of hers has traded for it. */
+function comesFor(s: FallState, ref: StrikeRef, whole: number, lit: boolean, weak: number): number {
+  const most = Math.min(s.flags[TEETH + ref] ?? Infinity, typeof ref === "string" ? (s.flags[TEETH + EVERY] ?? Infinity) : Infinity);
+  return Math.min(most, Math.max(0, (lit ? Math.floor(whole / 2) : whole) - weak));
+}
+
 /** The strikes the hunt shows now, in the order they come, whole; in its turn, those it has still to make. */
 function coming(es: EncSim, s: FallState): readonly Coming[] {
   const out: Coming[] = [];
@@ -253,8 +264,9 @@ function coming(es: EncSim, s: FallState): readonly Coming[] {
       if (op.op !== "attack") continue;
       const whole = computeHit(fallFoeDeals(es, s, e.uid, evalAmount(es, op.amount, ctx)), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
       if (!kin && i++ < made) continue;
-      const lands = (n: number): number => (misses > 0 ? 0 : Math.max(0, n - weak));
-      out.push({ ref: kin ? (e.uid as number) : hunterRef(i - 1), foe: e.uid, amount: lands(whole), half: lands(Math.floor(whole / 2)), misses: misses > 0, flags: op.flags ?? [] });
+      const ref = kin ? (e.uid as number) : hunterRef(i - 1);
+      const lands = (lit: boolean): number => (misses > 0 ? 0 : comesFor(s, ref, whole, lit, weak));
+      out.push({ ref, foe: e.uid, amount: lands(false), half: lands(true), misses: misses > 0, flags: op.flags ?? [] });
       misses -= 1;
     }
   }
@@ -353,6 +365,35 @@ export function strikesOn(es: EncSim, s: FallState, orders: readonly Order[], li
 /** Which strikes those are, where nothing else is asked: a Dazzle takes none away. */
 export const refsOn = (es: EncSim, s: FallState, orders: readonly Order[]): readonly StrikeRef[] => (ownHeeds(es, s) ? strikesOn(es, s, orders) : shownStrikes(es)).map((x) => x.ref);
 
+/**
+ * The hunter's hardest strike of this round, as it shows with nobody told anything and no Dazzle on it; of two the same the first. Null where it shows none:
+ * it is quiet, or dark. A strike of one of its bodies is its own.
+ */
+export function hardestStrike(es: EncSim, s: FallState): ShownStrike | null {
+  const at = asItHunts(es, s, []);
+  const hunter = theHunter(es);
+  const its = coming(at, fallOf(at)!).filter((x) => x.hidden !== true && x.amount > 0 && (x.foe === hunter || partsOf(es, s).some((e) => e.uid === x.foe)));
+  return its.reduce<Coming | null>((a, b) => (a === null || b.amount > a.amount ? b : a), null);
+}
+
+/**
+ * This follower has the power of the hunter's hardest strike this round, and that strike comes for no more than the follower's; nothing where that is not the
+ * stronger of the two. `all`: each other strike of the hunter's is cut to as much.
+ */
+export function tradeTeeth(es: EncSim, s: FallState, f: Follower, cause: Cause, all: boolean): void {
+  const hard = hardestStrike(es, s);
+  const own = powerOf(es, s, f);
+  if (hard === null || hard.amount <= own) return;
+  const before = coming(es, s);
+  for (const at of [TEETH + hard.ref, ...(all ? [TEETH + EVERY] : [])]) s.flags[at] = Math.min(s.flags[at] ?? Infinity, own);
+  // A slimed one has half of what it is given.
+  pump(es, s, f, (hard.amount - own) * (topOf(s, f).slimed === true ? 2 : 1), 0, cause);
+  for (const x of coming(es, s)) {
+    const was = before.find((y) => y.ref === x.ref)?.amount ?? 0;
+    if (x.amount < was) tell(es, s, FALL_EV.trades, x.amount, { who: { e: x.foe }, cause, strike: { ref: x.ref, n: was } });
+  }
+}
+
 /** What a foe shows, in words, each strike the number `strikesOn` gives it; null for one that shows nothing or is held still. */
 export function turnText(es: EncSim, s: FallState, uid: EnemyUid, orders: readonly Order[], light: readonly StrikeRef[] = []): string | null {
   const at = asItHunts(es, s, orders, light);
@@ -421,6 +462,8 @@ function beckoned(es: EncSim, s: FallState, ref: StrikeRef): readonly Follower[]
 /** The flags that keep how hard the strike that comes now is, before any guard, and how much of it is past them. */
 const COMES = "turn.comes";
 const PAST = "turn.past";
+/** The flag of the strike that came last: a guard stood against it, also one it went past without meeting (a squeeze). */
+const MET = "turn.met";
 /** The strike that comes now, for what is told of it. A kin may have sunk on its guard by then. */
 const strikeOf = (es: EncSim, s: FallState, foe: EnemyUid): { readonly ref: StrikeRef; readonly n: number } => ({ ref: foe === theHunter(es) ? hunterRef((s.flags["turn.strikes"] ?? 1) - 1) : (foe as number), n: s.flags[COMES] ?? 0 });
 
@@ -497,7 +540,7 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   acts(s, e.uid);
   const marks = foeMark(s, e.uid);
   let ref: StrikeRef = e.uid as number;
-  let n = hit.amount;
+  let lit = false;
   if (isKin(es, e)) marks.tapped = true;
   else {
     const i = s.flags["turn.strikes"] ?? 0;
@@ -508,10 +551,10 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
     if (marks.dazzled > 0 && s.lit?.includes(ref) === true) {
       marks.dazzled -= 1;
       showMarks(es, s, e.uid);
-      n = Math.floor(n / 2);
+      lit = true;
     }
   }
-  n = Math.max(0, n - weakBy(s, e.uid));
+  let n = comesFor(s, ref, hit.amount, lit, weakBy(s, e.uid));
   s.flags[COMES] = n;
   const misses = s.flags["turn.miss"] ?? 0;
   if (misses > 0) {
@@ -550,6 +593,7 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   const draws = s.flags["turn.wakedraws"] ?? 0;
   if (met > 0 && n <= 0 && draws > 0) oneThing(es, s, () => draw(es, s, draws, ruleCause("guard")));
   s.flags[PAST] = n;
+  s.flags[MET] = met > 0 || guardsOn(es, s, ref).length > 0 ? 1 : 0;
   return { pass: n, block: true, amount };
 }
 
@@ -561,4 +605,7 @@ export function fallAfterHit(es: EncSim, s: FallState, hit: IncomingHit): void {
   if (hit.source.src !== "enemy") return;
   tell(es, s, FALL_EV.reaches, s.flags[PAST] ?? lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy), strike: strikeOf(es, s, hit.source.enemy) });
   if (hit.source.enemy === theHunter(es)) ownHears(es, s, "reached", lost);
+  if (es.run.hp <= 0) return;
+  const cause = foeCause(es, hit.source.enemy);
+  happen(es, s, { what: "reached", who: null, n: lost, foe: { e: hit.source.enemy }, cause, ...(s.flags[MET] === 1 ? { blocked: true } : {}) });
 }

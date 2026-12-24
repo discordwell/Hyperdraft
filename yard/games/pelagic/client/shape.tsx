@@ -184,6 +184,7 @@ export type StrikeAhead = {
   /** Whom of hers it bites, unguarded, by a rule that has it leave Maren alone. */
   readonly bites: number | null;
   readonly guards: readonly { readonly follower: number; readonly takes: number }[];
+  readonly answers: readonly Answer[];
   /** A Dazzle lies on it: `amount` is what that leaves. */
   readonly lit: boolean;
 };
@@ -243,8 +244,11 @@ export type FoeAfter = {
   readonly eats: number;
 };
 
+/** What one of hers does because a strike has reached Maren: it strikes back, `n` as it lands (0: it does not find that foe), or is hit by it too. */
+export type Answer = { readonly follower: number; readonly does: "strikes" | "hit"; readonly n: number };
+
 /** A strike at Maren in the hunt's turn: which of those shown it is, how hard it comes, what reaches her health, whom it bites in her stead, and who guards and takes what. */
-export type HuntStrike = { readonly ref: StrikeRef; readonly foe: number; readonly lands: number; readonly reaches: number; readonly bites: number | null; readonly guards: readonly { readonly follower: number; readonly takes: number }[] };
+export type HuntStrike = { readonly ref: StrikeRef; readonly foe: number; readonly lands: number; readonly reaches: number; readonly bites: number | null; readonly guards: readonly { readonly follower: number; readonly takes: number }[]; readonly answers: readonly Answer[] };
 
 /** A way a follower may act: the order, its key where it may take it now, and the module's why where it may not. */
 export type Way = { readonly order: OrderChoice; readonly key: ActionKey | null; readonly why: string | null };
@@ -381,7 +385,7 @@ export type PgView = View & { readonly told?: ToldSoFar | undefined; readonly tu
 /** An act that begins on a picture: the first begins on the introduction. */
 export type ActBegun = 2 | 3;
 
-/** A card given to one of Maren's arms: `colour` is the one she picked for a card that has none; `places`, on the last of them, whose places the ghosts of all take on a full floor. */
+/** A card given to one of Maren's arms, one that counts as several to each of theirs: `colour` is the one she picked for a card that has none; `places`, on the last of them, whose places the ghosts of all take on a full floor. */
 export type InkCard = { readonly card: number; readonly colour?: Colour; readonly places?: readonly number[] };
 
 /**

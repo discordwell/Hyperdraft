@@ -50,10 +50,10 @@ import { HurdleSays } from "./stage/Hurdle.tsx";
 import { groundOf, hurdleIn } from "./stage/scene.ts";
 import { ShellAway } from "./stage/NextShell.tsx";
 import { awayAt, roomOf } from "./stage/reach.ts";
-import { Dragged, OVER_A_FOE } from "./hand/Dragged.tsx";
+import { Dragged, OVER_A_FOE, takenUp } from "./hand/Dragged.tsx";
 import { Entry, EntrySlip, HAND_CSS, Inked, phoneNeeds, sumOf, useMeasure } from "./hand/Entry.tsx";
 import type { EntrySpot, Measure } from "./hand/lay.ts";
-import { AGAIN, AT_A_FOE, TIGHT, layEntries, namedTo, slipIn, tooDear } from "./hand/lay.ts";
+import { AGAIN, AT_A_FOE, TIGHT, layDrawn, namedTo, slipIn, tooDear } from "./hand/lay.ts";
 import { MEANS, meansBeside, raisedTo, withComing } from "./hand/raised.ts";
 import { INK } from "./inks.ts";
 import { Slip } from "./stage/Slip.tsx";
@@ -482,7 +482,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // A hand that is being dealt stands from its first card on as it will with its last.
   const laidOut = withComing(held.hand, (encounterOf(m.obs)?.hand ?? []) as unknown as typeof held.hand), faces = laidOut.map((h) => faceOf(h));
   const needs: Needs = (h) => faces.map((f) => phoneNeeds(f, h, letters));
-  const written = phone ? { whole: false, tight: TIGHT, at: phoneSpots(faces.length, l.hand, needs).map((spot): EntrySpot => ({ ...spot, as: { form: "phone" } })) } : layEntries(faces.map((f, i) => ({ title: nameOf(f), text: f.text, sum: sumOf(f), why: (laidOut[i] as { readonly why?: string | null }).why ?? undefined })), { ...l.hand, high: raisedTo(l) }, letters);
+  const saysAt = (f: ReturnType<typeof faceOf>, i: number) => ({ title: nameOf(f), text: f.text, sum: sumOf(f), why: (laidOut[i] as { readonly why?: string | null }).why ?? undefined });
+  const written = phone ? { whole: false, tight: TIGHT, at: phoneSpots(faces.length, l.hand, needs).map((spot): EntrySpot => ({ ...spot, as: { form: "phone" } })) } : layDrawn(faces.map(saysAt), laidOut.map((h, i) => saysAt(grown.get(h.uid)?.face ?? faces[i]!, i)), { ...l.hand, high: raisedTo(l) }, letters);
   // Whole entries can be read as they stand, and while cards are marked to be given a slip over them would hide which are.
   const inPlace = choice !== null && written.whole;
   const spots = held.hand.map((h) => written.at[laidOut.findIndex((x) => x.uid === h.uid)]!).map((s) => (inPlace ? { ...s, lifted: { w: s.w, h: s.h } } : s));
@@ -596,7 +597,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <FigureTip foe={false} name="Dame Gunnora Tull" line={mine.tip ?? ""} own={toldOf(mine)} rect={bodyRect(hero)} />
       <AtFeet plate={mine} name="Dame Gunnora Tull" rect={hero.plate} written={l.written!.get(HERO)!} vellum={phone} />
       {(hers !== undefined || left !== null) && <HerSays took={hers ?? { health: 0, shell: 0 }} gains={left === null ? [] : more(onHer(enc), onHer(left))} hp={hp} shell={v?.block ?? enc.block} at={hero} phone={phone} />}
-      {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} told={o !== m.obs} climb={moulting} peek={wakesAs ?? viewOf(then ?? {})} woken={woken !== null} wakes={theirs ? null : ends?.shell ?? null} named={theirs || beasts?.measure == null ? null : { n: beasts.measure.n, off: ends?.misfit ?? 0 }} onPeek={peeks("moult")} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} wide={l.shell.w} style={{ ...at(l.shell), height: "auto" }} />}
+      {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} told={o !== m.obs} climb={moulting} peek={wakesAs ?? viewOf(then ?? {})} woken={woken !== null} wakes={theirs ? null : ends?.shell ?? null} limbsGo={theirs ? 0 : ends?.limbs ?? 0} named={theirs || beasts?.measure == null ? null : { n: beasts.measure.n, off: ends?.misfit ?? 0 }} onPeek={peeks("moult")} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} wide={l.shell.w} style={{ ...at(l.shell), height: "auto" }} />}
       {hurdle !== null && <HurdleSays at={hurdle} held={heldUid !== null} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} lodger={o.run.relics.some((r) => (r.relic as string) === "lodger" && r.off !== true)} her={hero} under={tagged + tagsTo(habits, phone)} />}
       {enemies.map((e) => {
@@ -710,6 +711,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         // The page is a book: it has no table for a slip to name (a stranger, 2026-12-23).
         table={{ rect: l.ground, says: "the field", ...(picked === undefined ? {} : { line: `Press to play ${nameOf(picked.face)}.` }) }}
         places={choice !== null ? [{ name: GIVEN, says: "the field", rect: l.ground }] : enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) }))}
+        ghost={(card, press, seen) => takenUp(card, spots[cards.findIndex((c) => c.uid === card.uid)] ?? null, press, seen, phone, letters)}
         heldOver={(place) => (/^e\d+$/.test(place) ? OVER_A_FOE : null)}
       />
       {/* The question stands over the button that answers it, clear of every plate. */}

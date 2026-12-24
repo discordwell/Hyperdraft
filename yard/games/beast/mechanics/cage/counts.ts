@@ -36,7 +36,7 @@ import { cageObserve } from "./words.ts";
 export const CORE_MECHANICS = ["the cage", "the show", "used up"] as const;
 export type CoreMechanic = (typeof CORE_MECHANICS)[number];
 
-/** The ids of the counts the cage declares, in the order 2.9 lists them, then Spooked (A3 r1, B7: it stacks, so its number is a count). */
+/** The ids of the counts the cage declares, in the order 2.9 lists them, then Jumpy (A3 r1, B7: it stacks, so its number is a count). */
 export const CAGE_COUNT_IDS = ["fright", "panic", "push", "bars", "hype", "cornered", "noise", "spooked"] as const;
 export type CageCountId = (typeof CAGE_COUNT_IDS)[number];
 
@@ -181,7 +181,9 @@ export function cageCounts(): readonly CountDef[] {
       on: "fight",
       read: (_es, s) => stateOf(s).bars,
       set: (_es, s, n) => void (stateOf(s).bars = whole(n)),
-      says: "If they cover the push as my turn ends, the door shuts on everything in my cage. If not, each bar missing costs me health, or the cage bursts.",
+      // That they stay, and what is left goes with the door (as asked, 2026-12-24: a player with bars up and nobody in
+      // could not tell whether they stay). What missing bars cost, the sign of the missing ones says.
+      says: "They stay up from turn to turn until the door shuts, and what is left of them then goes. It shuts as my turn ends, if they cover the push.",
       // Lowered by Rattle the Bars and a door in the middle of a turn (cards), and by the turn's end (a
       // door, a burst) and a guard's cut. Taken away, a cage they held bursts, and what was in it stays in the fight and
       // hits him; a door he holds costs more.
@@ -199,9 +201,9 @@ export function cageCounts(): readonly CountDef[] {
       // As the plate shows it (words.ts `cageView`): 0 while it is not drawn.
       read: (es, s) => shown(es, stateOf(s)).hype ?? 0,
       set: (_es, s, n) => void (stateOf(s).hype = whole(n)),
-      // A3 r2 (TT-9): Turn It Up draws with it, and Teleprompter, a trophy, reads it.
+      // A3 r2 (TT-9): Trending draws with it, and Teleprompter, a trophy, reads it.
       says: "It stays from turn to turn. The cards and trophies that name it turn it into Fright, bars, Block or cards.",
-      // Spent only by The Big Reveal and Cool Down. Taken away, The Unboxing, The Big Reveal and Megaphone frighten less.
+      // Spent only by The Big Reveal and Cool Down. Taken away, Worth the Hype, The Big Reveal and Star Power frighten less.
       claims: { raisedBy: ["card"], loweredBy: ["card"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the show",
     },
@@ -234,15 +236,15 @@ export function cageCounts(): readonly CountDef[] {
       // A3 r2 referee (G4): the trophies that make a Loud of their own are named from the pack, as a mark's makers are.
       says: `The Loud numbers of the cards I played this turn, added up, for the cards that count it. What ${andList((["boombox", ...LOUD_AGAIN] as const).map((k) => TROPHIES[k].name))} land as a turn starts is in it too, and it is gone when the turn ends.`,
       // Raised by a loud card, and as a turn starts by Echo Chamber (A3 r1 fixer: the reading met it,
-      // content.counts-explained); gone as the next turn starts. Taken away, Air Horn frightens less.
+      // content.counts-explained); gone as the next turn starts. Taken away, Echo frightens less.
       claims: { raisedBy: ["card", "turn"], loweredBy: ["turn"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the cage",
     },
     {
-      // A3 r1 (synthesis 7, B7): Spooked stacks, so the chip carries its number, a count of its own (LN172). It asks for
+      // A3 r1 (synthesis 7, B7): Jumpy stacks, so the chip carries its number, a count of its own (LN172). It asks for
       // loud cards aimed at one thing, where Jittery asks for many aimed cards (LN174).
       id: "spooked",
-      name: "Spooked",
+      name: "Jumpy",
       on: "foe",
       read: (es, s) => {
         const c = stateOf(s);

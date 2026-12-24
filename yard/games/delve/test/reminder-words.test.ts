@@ -67,7 +67,7 @@ describe("A4 r2: every card's words that name a hit hit as they say (LN443, LN44
   });
 });
 
-// A4 r3 integrator (2026-12-19; LN482: the new cards' and trophies' words read against the engine). Round 3 added Spalling
+// A4 r3 integrator (2026-12-19; LN482: the new cards' and trophies' words read against the engine). Round 3 added Cracking
 // Hammer and Wedge Cairn, whose words name a status a foe gains; the census holds every such plain sentence in the pool:
 // "Give 5 Cracks.", "Give every foe 1 Undermined.", read against the statuses each foe holds after the
 // Work (`preview`'s state after), the card laid alone as above. A sentence with a condition or a count ("for each
@@ -93,7 +93,7 @@ describe("A4 r3: every card's words that name a status a foe gains give it as th
   it("the census reads the pool's plain status sentences, the round's new cards among them", () => {
     const names = new Set(rows.map((r) => r.c.name));
     expect(names.size).toBeGreaterThanOrEqual(8);
-    for (const n of ["Spalling Hammer", "Wedge Cairn", "Wedge", "Split the Stone"]) expect(names).toContain(n);
+    for (const n of ["Cracking Hammer", "Wedge Cairn", "Wedge", "Split the Stone"]) expect(names).toContain(n);
   });
 
   it("each such card, laid alone, leaves each foe the statuses its words say, at stone and two tiers up", () => {

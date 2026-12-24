@@ -10,11 +10,13 @@
 
 import type { Acts, CardFace, CardUid, EncSim, EnemyUid, Mechanic, PlayedTo, Plays, PlayWay } from "../../../../packages/core/src/index.ts";
 import { enemyByUid, toDiscard } from "../../../../packages/core/src/index.ts";
+import { ARM } from "../../content/keys.ts";
 import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
 import type { Ask, Cause, Colour, Face, FallAct, FallCard, FallState, Follower, How, Thing, Way } from "../types.ts";
 import { COLOURS, FALL_EV, PLAY } from "../types.ts";
+import { hardestStrike } from "./block.ts";
 import { cardByUid, cardOf, faceAt, wholeCost, wordsOf, youngOf } from "./data.ts";
-import { PULLEY, allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsMost, has, isFoe, isFollower, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
+import { PULLEY, allMine, biggest, byId, cardsOwn, causeOf, floorStatic, floorSum, guestsMost, has, isFoe, isFollower, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
 import type { Aim, Body, CardLine, CardRef, PlaceRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
 import { CAST, castColours, costFree, costNow, pay, payProblem } from "./mana.ts";
@@ -25,9 +27,8 @@ import { castOnce } from "./run.ts";
 import { seen } from "./stand.ts";
 import { actWords, playWords } from "./say.ts";
 import { LOOKED, askLooks, costOf, dearest, handOf, homeOf, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
-import { PLAYED } from "./verbs/index.ts";
 import { lay } from "./verbs/ground.ts";
-import { FREE, INKED, NEXT_FREE, SAILS } from "./verbs/index.ts";
+import { FREE, INKED, NEXT_FREE, PLAYED, SAILS, armSpared } from "./verbs/index.ts";
 import { ROSE_NOW, cheaper, copy, join, leastFirst, rise } from "./verbs/join.ts";
 import { dazzle } from "./verbs/mark.ts";
 import { hit } from "./verbs/strike.ts";
@@ -199,7 +200,8 @@ function missed(es: EncSim, s: FallState, uid: number): number {
     return sourcesOf(s) >= 5 || others > 1 ? 0 : sourcesOf(s) >= 3 || others === 1 ? 1.5 : 4;
   }
   const cost = costOf(es, uid);
-  return 2 + Math.min(cost, 6) * 0.4 - Math.max(0, cost - sourcesOf(s) - 1);
+  // One that fills the ink is worth the more the more that takes.
+  return 2 + Math.min(cost, 6) * 0.4 - Math.max(0, cost - sourcesOf(s) - 1) + (fillsInk(es, s, uid) > 0 ? inkTakes(es, s) - 1 : 0);
 }
 
 const picks = (es: EncSim, s: FallState, ask: Ask | undefined, me: Follower | CardRef, needs: boolean): readonly Pick[] => {
@@ -258,6 +260,12 @@ const YOUNG: Way = { way: "young" };
 export const youngAsked = (es: EncSim, s: FallState, uid: number, card: FallCard, face: Face): boolean =>
   youngOf(face) > 0 && (wholeCost(costNow(es, s, uid, true)) < wholeCost(costNow(es, s, uid)) || wayProblem(es, s, uid, card, face, WHOLE) !== null);
 
+/** Why none of hers can trade with the hunter's hardest strike. */
+function weakerProblem(es: EncSim, s: FallState): string {
+  const hard = hardestStrike(es, s);
+  return hard === null ? "the hunter shows no strike this turn" : `none of yours has less power than its hardest strike, ${hard.amount}`;
+}
+
 /** Why this card cannot be played now in any way, or null. */
 export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face?: CardFace): string | null {
   if (waits(s)) return WAITS;
@@ -267,13 +275,16 @@ export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face?: Card
   const whole = wayProblem(es, s, uid, card.data, face, WHOLE);
   const young = youngOf(face) === 0 ? whole : wayProblem(es, s, uid, card.data, face, YOUNG);
   if (whole !== null && young !== null) return young === whole ? whole : `${young}, even young`;
+  if (!armSpared(es) && wordsOf(es.game, card.key, card.tier).on.cast?.some((l) => l.calls.has("arm")) === true) return `an arm costs Maren ${ARM.health} health, and she has ${es.run.hp}`;
   const { ask } = face;
   if (ask === undefined || leastOf(es, s, uid, card.data, ask) === 0) return null;
   const there = ask.most === 1 ? each(es, s, ask, { uid }).length : sets(es, s, ask, { uid }, ask.least).length;
+  if (there > 0) return null;
+  if (ask.that?.includes("hardest") === true) return weakerProblem(es, s);
   // "A card" would be a lie over a spent pile of tricks and sources.
-  if (there === 0 && ask.of === "place") return noneCloses(es, s);
-  if (there === 0 && ask.of === "home") return NOBODY_HOME;
-  return there > 0 ? null : `there is not ${ask.of === "spent" && ask.that?.includes("follower(") === true ? "a follower in your spent pile" : WANTS[ask.of]}`;
+  if (ask.of === "place") return noneCloses(es, s);
+  if (ask.of === "home") return NOBODY_HOME;
+  return `there is not ${ask.of === "spent" && ask.that?.includes("follower(") === true ? "a follower in your spent pile" : WANTS[ask.of]}`;
 }
 
 export const fallPlays: Plays<FallState> = {
@@ -449,6 +460,8 @@ function itself(es: EncSim, s: FallState, line: CardLine, me: CardRef | Follower
     return hunter === null ? null : enemyByUid(es, hunter);
   }
   const but = isFollower(me) ? me : null;
+  // The biggest of those that will do, where not every one does.
+  if (ask.that !== undefined && line.aimFor === "helps") return thingOf(es, s, each(es, s, ask, me)[0]?.things[0] ?? { t: "f", id: 0 });
   return line.aimFor === "sinks" ? smallest(es, s, but) : biggest(es, s, but);
 }
 
@@ -536,17 +549,33 @@ const NO_STATE = {} as FallState;
 type InkAct = Extract<FallAct, { act: "ink" }>;
 type ActAct = Extract<FallAct, { act: "act" }>;
 
+/** Whether a card counts in the ink as every card still missing, all of one colour (1) or each of its own (2); 0 for any other. */
+export const fillsInk = (es: EncSim, s: FallState, card: number): 0 | 1 | 2 => Math.min(2, cardsOwn(es, s, card, "ink_rest")) as 0 | 1 | 2;
+/** The cards of an ink as they go into the cloud: the last of them as often as cards are missing, where it counts as those. */
+function inCloud(es: EncSim, s: FallState, cards: InkAct["cards"]): InkAct["cards"] {
+  const last = cards.at(-1);
+  if (last === undefined || cards.at(-2)?.card === last.card || fillsInk(es, s, last.card) === 0) return cards;
+  return [...cards, ...Array<typeof last>(Math.max(0, inkTakes(es, s) - cards.length)).fill(last)];
+}
 function inkProblem(es: EncSim, s: FallState, a: InkAct): string | null {
   if (s.ledger.turn.inked > 0) return "you have inked this turn";
   const takes = inkTakes(es, s);
-  if (a.cards.length !== takes) return `this ink takes ${takes === 1 ? "one card" : `${takes} cards`}`;
-  for (const { card, colour } of a.cards) {
+  const given = inCloud(es, s, a.cards);
+  const last = given.at(-1)!;
+  for (const [i, { card, colour }] of given.entries()) {
+    const fills = fillsInk(es, s, card);
+    if (fills > 0 && card !== last.card) return "a card that counts as every one still missing is given last";
+    if (fills === 0 && given[i - 1]?.card === card) return "a card goes into the ink once, in one colour";
+    if (fills === 1 && colour !== last.colour) return "it counts as every card still missing, all in one colour";
+  }
+  if (given.length !== takes) return `this ink takes ${takes === 1 ? "one card" : `${takes} cards`}`;
+  for (const { card, colour } of given) {
     if (!es.enc.piles.hand.some((h) => (h.uid as number) === card)) return "an ink takes cards from your hand";
     const own = cloudsOf(es, card);
     if (own.length === 0 && colour === undefined) return "a card of no colour wants the colour you pick, said after its name: (Glow), (Drift) or (Heat)";
     if (own.length > 0 && colour !== undefined) return "a card with a colour does its own";
   }
-  const [places, want] = [a.places ?? [], placesFor(es, s, a.cards)];
+  const [places, want] = [a.places ?? [], placesFor(es, s, given)];
   if (a.least === true && want > 0) return null;
   if (places.length !== want || a.least === true) return want === 0 ? "its ghosts find room on your floor" : `your floor is full: say whose ${want === 1 ? "place its ghost takes" : `${want} places its ghosts take`}`;
   return places.every((id) => s.followers.some((f) => f.id === id)) ? null : "there is nobody whose place it could take";
@@ -586,13 +615,14 @@ function stonesProblem(s: FallState, colours: readonly Colour[]): string | null 
 /** An ink: the cards go into the cloud, and each does what its colour does. */
 function ink(es: EncSim, s: FallState, a: InkAct): void {
   const { fight, turn } = s.ledger;
+  const given = inCloud(es, s, a.cards);
   turn.inked = 1;
   fight.inks += 1;
-  fight.inkcards += a.cards.length;
+  fight.inkcards += given.length;
   const by: Cause = { by: "rule", key: "ink" };
-  const clouds = a.cards.map(({ card, colour }) => ({ card, colours: colour === undefined ? cloudsOf(es, card) : [colour] }));
+  const clouds = given.map(({ card, colour }) => ({ card, colours: colour === undefined ? cloudsOf(es, card) : [colour] }));
   tell(es, s, FALL_EV.ink, fight.inks, { cause: by });
-  for (const { card } of a.cards) {
+  for (const card of new Set(a.cards.map((c) => c.card))) {
     s.flags[`${INKED}${card}`] = 1;
     toDiscard(es, card as CardUid);
   }
@@ -630,8 +660,8 @@ function cloud(es: EncSim, s: FallState, colour: Colour, cause: Cause, places: n
 /** The inks worth weighing: for each thing the clouds could do together, the two sets of cards she would miss least. */
 function inks(es: EncSim, s: FallState): readonly string[] {
   const n = inkTakes(es, s);
+  if (s.ledger.turn.inked > 0) return [];
   const { hand } = es.enc.piles;
-  if (s.ledger.turn.inked > 0 || hand.length < n) return [];
   type Given = { readonly card: number; readonly colour?: Colour; readonly missed: number };
   // The cards that do the same, the least missed first. One of no colour does any of the three, and stands with each.
   const kinds = new Map<string, Given[]>();
@@ -640,7 +670,8 @@ function inks(es: EncSim, s: FallState): readonly string[] {
     if (of === undefined) kinds.set(does, [g]);
     else of.push(g);
   };
-  const cards = hand.map((h) => ({ card: h.uid as number, missed: missed(es, s, h.uid) })).sort((a, b) => a.missed - b.missed);
+  const all = hand.map((h) => ({ card: h.uid as number, missed: missed(es, s, h.uid) })).sort((a, b) => a.missed - b.missed);
+  const cards = all.filter((c) => fillsInk(es, s, c.card) === 0);
   for (const c of cards) {
     const own = cloudsOf(es, c.card);
     if (own.length > 0) add(own.map((x) => x[0]).sort().join(""), c);
@@ -678,16 +709,27 @@ function inks(es: EncSim, s: FallState): readonly string[] {
     if (i === groups.length - 1) weigh([...counts, left]);
     else for (let k = Math.min(left, groups[i]![1].length); k >= 0; k--) share(i + 1, left - k, [...counts, k]);
   };
-  share(0, n, []);
-  return [...best.values()]
+  if (cards.length >= n) share(0, n, []);
+  // One that counts as every card missing: alone, and, where it is of one colour, after one other of each kind.
+  const filled = unlike(all.filter((c) => fillsInk(es, s, c.card) > 0), alike).flatMap((c): readonly Way[] => {
+    const as = (colours: readonly Colour[]): readonly Given[] => colours.map((colour) => ({ ...c, colour }));
+    if (fillsInk(es, s, c.card) === 2) return mixes(n).map((m) => ({ missed: c.missed, cards: as(m) }));
+    const first = n === 1 ? [] : groups.flatMap(([, [g]]) => (g === undefined ? [] : [g]));
+    return COLOURS.flatMap((colour) => [{ missed: c.missed, cards: as(Array<Colour>(n).fill(colour)) }, ...first.map((g) => ({ missed: g.missed + c.missed, cards: [g, ...as(Array<Colour>(n - 1).fill(colour))] }))]);
+  });
+  const ordinary = [...best.values()]
     .flat()
     .sort((a, b) => a.missed - b.missed)
-    .slice(0, 16)
+    .slice(0, 16);
+  return [...ordinary, ...filled]
     .flatMap((x) => {
       const given = x.cards.map(({ card, colour }) => ({ card, ...(colour === undefined ? {} : { colour }) }));
       return placeSets(es, s, placesFor(es, s, given)).map((places) => actText({ act: "ink", cards: given, places }));
     });
 }
+/** Every way to give `n` clouds their colours, their order aside. */
+const mixes = (n: number): readonly (readonly Colour[])[] =>
+  n === 0 ? [[]] : mixes(n - 1).flatMap((m) => COLOURS.filter((c) => m.length === 0 || COLOURS.indexOf(c) >= COLOURS.indexOf(m.at(-1)!)).map((c) => [...m, c]));
 /** The places worth giving to `n` ghosts: for one, each of hers; for more, those who would be missed least. */
 const placeSets = (es: EncSim, s: FallState, n: number): readonly (readonly number[])[] =>
   n === 0 ? [[]] : n === 1 ? unlike(leastFirst(es, s), looksOf).map((f) => [f.id]) : [leastFirst(es, s).slice(0, n).map((f) => f.id)];

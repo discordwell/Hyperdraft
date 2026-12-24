@@ -88,7 +88,7 @@ it("draws a page for every foe, with the health it has at that difficulty", () =
 
 const pageOf = (id: string, links: readonly string[] = []) => ({ id, kind: id.startsWith("c:") ? ("card" as const) : ("trophy" as const), title: id, text: "", links, questions: terms.questions?.[id] ?? [] });
 
-it("says on a hunter's page what helps against it, whole, and nothing of the kind on a kin's", () => {
+it("says on a foe's page what helps against it, whole, and nothing where no line is written", () => {
   const plain = (markup: string): string => markup.replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'");
   const said = (id: string): string | undefined => /<section data-lore-helps="">.*?<\/section>/s.exec(drawn(FoePage, { id, hard: false }))?.[0];
   expect(FOES.filter((id) => (said(id) === undefined ? undefined : plain(said(id)!)) !== (helps[id] === undefined ? undefined : `What helps${helps[id]}`))).toEqual([]);

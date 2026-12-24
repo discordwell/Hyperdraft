@@ -3,6 +3,9 @@ import { animal, arm, at, band, beams, blob, bubbles, coat, cord, eye, falling, 
   type Scenes } from './kit.ts'
 
 /** The tricks with no colour: Maren's own. */
+/** An arm of hers on its way without her: along the sand on its thick end, the rest of it up, its cups out like fists. */
+const herOwnArm = arm([[850,690],[960,668],[1080,690],[1200,640],[1240,520],[1170,400],[1180,270],[1290,200],[1390,250],[1380,340],[1310,330]],74,20,1) + shape(ring(842,690,44,66),coat(flesh.light,'#e9c3d2'),12) + stroke('M1450 130L1500 80M1490 240L1560 230M1420 90L1430 30',p.foam,18)
+
 export const hers: Scenes = {
   // Something small hangs by its teeth from the hunter's tail, and one bite of the tail is gone already.
   nip: () => scene(['#9fd0d4','#5fa0b4','#2c5f7c'],beams(500,900,5) +
@@ -92,6 +95,13 @@ export const hers: Scenes = {
     const one = at(470,350,glass,-7) + arm([[-70,560],[150,650],[380,650],[560,590],[580,500],[490,470],[390,520],[380,590]],84,18,-1)
     return `<g id="one">${one}</g><use href="#one" x="730"/>`
   })(),'#ffd0a0'),
+  // Seven of her arms say goodbye. The eighth has gone already, and it means it.
+  it_grows_back: () => scene(['#a8dfc8','#5fb39c','#2f7f78'],beams(700,1200,6) + glow(1080,360,640,440,'#fffbe0',.9) + ground(640,'#e9dcb0','#b9a578') +
+    [[90,480,-30,250],[150,560,-70,330],[250,600,40,420],[420,590,470,300],[380,610,560,470],[400,640,520,640]].map(([x,y,u,v],i) => arm([[x!,y!],[(x!+u!)/2+(i<3 ? -50 : 60),(y!+v!)/2+50],[u!,v!],[u!+(i<3 ? 50 : 44),v!-90],[u!+(i<3 ? 100 : -10),v!-80]],46,13,i<3 ? -1 : 1)).join('') +
+    shape('M250 60C390 60 460 160 448 300Q520 420 440 560Q330 690 190 600Q40 540 70 400Q90 330 80 270C74 140 140 60 250 60Z',coat(flesh.back,flesh.light)) + freckles([[170,150],[250,110],[330,170],[210,230],[140,260]],24) + marenEye(280,390,64,4,.16) + marenEye(420,376,56,4,.16) + stroke('M300 500Q352 530 404 494',line(),12) +
+    arm([[330,600],[470,560],[560,420],[560,270],[640,190],[710,230]],52,15,1) + stroke('M476 130Q520 100 560 110M740 120Q780 160 780 210M660 90Q700 80 740 96',p.foam,16,.85) + herOwnArm + stroke('M690 726h70M590 736h50',line(),13,.35)),
+  // The one of hers that went, as it comes at somebody.
+  arm: () => scene(['#a8dfc8','#5fb39c','#2f7f78'],beams(900,1200,6) + glow(820,360,760,460,'#fffbe0',.9) + ground(640,'#e9dcb0','#b9a578') + at(-330,20,herOwnArm) + stroke('M330 724h90M230 736h50',line(),13,.35)),
   // What she leaves behind has eight arms too.
   shape_in_the_ink: () => scene(['#e3ecef','#b9cfd8','#8fb0c0'],(() => {
     const wisps = [[[700,470],[520,520],[380,440],[220,480],[150,390]],[[720,540],[560,650],[380,620],[250,700]],[[770,570],[690,700],[560,780]],[[900,580],[960,720],[1090,770]],[[950,540],[1120,620],[1260,570],[1360,650]],[[960,470],[1130,470],[1240,370],[1370,400],[1420,330]]] as const

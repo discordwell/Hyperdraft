@@ -22,7 +22,9 @@ import { called } from "./meant.ts";
 import { Said, comesMs, goesMs, landed, saidRoom } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import { namesOf } from "./play.ts";
+import type { TurnView } from "./shape.tsx";
 import { DROP } from "./shape.tsx";
+import { offerOf } from "./turn.tsx";
 
 /** What it asks for, over the one that waits. */
 const WHICH: Readonly<Record<AskOf, string>> = { foe: "WHICH FOE?", kin: "WHICH SMALL ONE?", mine: "WHICH FOLLOWER?", any: "WHICH ONE?", spent: "WHICH CARD?", hand: "WHICH CARD?", sources: "WHICH SOURCE?", home: "WHICH CARD?", place: "WHICH PLACE?" };
@@ -50,6 +52,18 @@ export function useWaiter(card: CardHeld | null, name: string | null, stage: Rec
 
 /** The board with the one that waits on it. Over one it may name, the board has it already, with what comes of that. */
 export const withWaiter = (b: Board, waiter: Ghost | null): Board => (waiter === null || b.ghosts.some((g) => !g.late && g.art === waiter.art) ? b : { ...b, ghosts: [waiter, ...b.ghosts] });
+
+/** Of a card that trades one of hers against the hunt (Trade Teeth), held over nobody yet: each it may go to shows what it alone would have, and every strike that would come for less is lit. */
+export function withOffer(b: Board, card: CardHeld | null, t: TurnView | null): Board {
+  if (card === null || t === null || !card.view.trades || card.key !== null) return b;
+  const offer = offerOf(t, new Map(card.view.aims.followers.flatMap((id) => { const key = card.plays.at.get(DROP.follower(id)); return key === undefined ? [] : [[id, key] as const]; })));
+  if (offer === null) return b;
+  return {
+    ...b,
+    fish: b.fish.map((f) => { const body = offer.bodies.get(f.id); return body === undefined ? f : { ...f, then: plateOf(f.view.printed, body, 0) }; }),
+    lanes: b.lanes.map((l) => (offer.less.has(l.ref) ? { ...l, less: true } : l)),
+  };
+}
 
 type Ring = { readonly css: string; readonly lit: boolean };
 const RINGS = "[data-spot][data-control=aim-at],[data-spot][data-control=mark],[data-play-ring]";

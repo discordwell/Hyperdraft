@@ -93,7 +93,7 @@ export const HEAT: Cards = {
   }),
 
   "kitefin-shark": follower({
-    name: "Kitefin Shark", animal: "kitefin shark", rarity: "common", step: 2, builds: ["bones", "rise"],
+    name: "Kitefin Shark", animal: "kitefin shark", rarity: "common", step: 1, builds: ["bones", "rise"],
     cost: cost(2, "heat"), body: [3, 2],
     plain: {
       text: "When it joins, the hunter takes 1 for each follower that sank this fight.",
@@ -449,5 +449,19 @@ export const HEAT: Cards = {
       rule: ["cast: k=sinksources(picked); hit(hunter,3*k); relay(k)"],
       ask: some("sources", 1, "any"),
     },
+  }),
+
+  stargazer: follower({
+    name: "Stargazer", animal: "stargazer", rarity: "rare", step: 6, builds: ["sting", "shoal"],
+    cost: cost(3, "heat"), body: [3, 4],
+    plain: {
+      text: "When a strike nobody guards reaches Maren, all your followers that wait strike that foe.",
+      rule: ["reached if unguarded: waiters(it)"],
+    },
+    practised: {
+      text: "When a strike nobody guards reaches Maren, all your followers that wait strike that foe. Once a turn they grow 1 first.",
+      rule: ["reached if unguarded once: growwaiters(1)", "reached if unguarded: waiters(it)"],
+    },
+    fact: "Buries itself until only its eyes and mouth are out. Some kinds give electric shocks.",
   }),
 };

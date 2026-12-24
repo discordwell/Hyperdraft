@@ -1,5 +1,5 @@
 // What the walls and stones of the cards round change shows on the thing they change, before Work (2026-12-22): the
-// Guard a Standing Stone keeps on Wren's tag, a Buttress's hit back on the foe's, the cards counted over a Counting
+// Guard a Standing Stone keeps on Wren's tag, a Bounce Back's hit back on the foe's, the cards counted over a Counting
 // Stones, a Rocking Stone's count, an arrival put off a turn at the rim, and a wall that comes back.
 // Each is held to what the press then does.
 
@@ -87,7 +87,7 @@ describe("the walls' and stones' marks before Work", () => {
     expect(render(bear(["brace"]).s)).not.toContain("data-after-kept");
   });
 
-  it("the foe's tag draws what a Buttress hits it back for", () => {
+  it("the foe's tag draws what a Bounce Back hits it back for", () => {
     const { s } = bear(["brace"], [["buttress", 0], ["wall", 1, 60]]);
     const back = engine.observe(s).turn!.after.foes[0]!.back;
     expect(back.length).toBeGreaterThan(0);
@@ -214,13 +214,13 @@ describe("the walls' and stones' marks before Work", () => {
     // A wall laid this turn says it over its card, though it stands with what its face shows; a Turf Wall lies flat and stays.
     const { s: bare, hand } = bear(["throughstone", "turf"], [["rebuild", 0]]);
     const fresh = act(bare, KEY.lay(hand[0]!, 1));
-    expect(render(fresh)).toContain("The foes&#x27; hits break it: Through-Stone comes back to your hand next turn, a level higher.");
+    expect(render(fresh)).toContain("The foes&#x27; hits break it: Cairn Wall comes back to your hand next turn, a level higher.");
     expect(engine.observe(act(fresh, KEY.work)).inner.screen).toMatchObject({ hand: expect.arrayContaining([expect.objectContaining({ uid: hand[0] })]) });
     expect(render(act(bare, KEY.lay(hand[1]!, 1)))).not.toContain("Turf Wall comes back to your hand");
   });
 });
 
-// Regression (2026-12-22, a fresh player): Shim laid before Mother Lode, the stairs over it said tier 4 and "The higher the
+// Regression (2026-12-22, a fresh player): Step Up laid before Mother Lode, the stairs over it said tier 4 and "The higher the
 // tier, the bigger its numbers", its face stayed at its own metal's count, and the next Work counted by that.
 describe("a card lifted before it stands", () => {
   const TIER = 3;

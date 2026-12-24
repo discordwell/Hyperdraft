@@ -151,13 +151,26 @@ export function placesTo(view: HandView, takes: (key: ActionKey) => boolean, key
 
 export const inkKey = (cards: readonly InkCard[], places: readonly number[] = []): ActionKey => `mech:${FALL}:${actText({ act: "ink", cards, places })}` as ActionKey;
 
-/** The arms Maren holds out for more cards now; none once she has inked, or where the hand has too few to give. */
+/** The arms Maren holds out for more cards now; none once she has inked, or where the hand has too few to give and none that fills them all. */
 export function armsOut(fall: Pick<FallView, "ink" | "hand">, given: number): number {
-  return fall.ink.done || fall.hand.length < fall.ink.takes ? 0 : Math.max(0, fall.ink.takes - given);
+  return fall.ink.done || (fall.hand.length < fall.ink.takes && !fall.hand.some((h) => h.fills > 0)) ? 0 : Math.max(0, fall.ink.takes - given);
 }
 
-/** The cards in her arms once this one is given; the last she needs makes the ink (`inkOf`). A card of no colour is given the one it is let go on, or none yet. */
-export const giveInk = (view: HandView, arms: readonly InkCard[], colour: Colour | null): readonly InkCard[] => [...arms, view.clouds.length > 0 || colour === null ? { card: view.card } : { card: view.card, colour }];
+/**
+ * The cards in her arms once this one is given; the last she needs makes the ink (`inkOf`). A card of no colour is given the
+ * one it is let go on, or none yet. One that counts as every card still missing stands in every arm that is empty.
+ */
+export function giveInk(fall: Pick<FallView, "ink">, view: HandView, arms: readonly InkCard[], colour: Colour | null): readonly InkCard[] {
+  const one: InkCard = view.clouds.length > 0 || colour === null ? { card: view.card } : { card: view.card, colour };
+  return [...arms, ...Array<InkCard>(view.fills > 0 ? Math.max(1, fall.ink.takes - arms.length) : 1).fill(one)];
+}
+
+/** The same arms, with a colour picked for the card in arm `i`: for that arm alone where each of its card's has its own, or for all that card stands in. */
+export function colourInk(fall: Pick<FallView, "hand">, arms: readonly InkCard[], i: number, colour: Colour): readonly InkCard[] {
+  const { card } = arms[i]!;
+  const each = fall.hand.find((h) => h.card === card)?.fills === 2;
+  return arms.map((c, j) => (j === i || (!each && c.card === card) ? { ...c, colour } : c));
+}
 
 /** Whether a card in her arms has a colour still to be picked: it has none of its own, and she has not said which. */
 export const isOpen = (fall: Pick<FallView, "hand">, c: InkCard): boolean => c.colour === undefined && fall.hand.find((h) => h.card === c.card)?.clouds.length === 0;

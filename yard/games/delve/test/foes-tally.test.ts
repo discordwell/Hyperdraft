@@ -47,7 +47,7 @@ describe("the tally of a Work", () => {
   });
 
   it("gives what Cracks do to the card that laid them, a point of health each and nothing past the foe's last, and to none what lay there before", () => {
-    // Feather and Plug lays Cracks and then doubles them.
+    // Crack It Open lays Cracks and then doubles them.
     const x = worked(["pick", "featherplug"]);
     const laid = Number((read(x.after, game).enc.enemies[0]!.statuses as Readonly<Record<string, number>>)[CRACKS]);
     expect([laid > 0, x.harm(1, 0), tally.at(-1)!.block]).toEqual([true, laid, 1]);

@@ -109,6 +109,8 @@ Whatever happens is finished before the next thing it set off begins. Those that
 
 A card of two colours does both. A card of none does the one you pick. A source counts by its colour. An ink happens at once, in your turn, before any kin has blocked. It costs no mana and no health, it is never forced, and it can be undone.
 
+**A card that counts as every one still missing** (Cuttlefish, 2026-12-24) is given last, and fills every arm that is empty: all in one colour, or, practised, each in the colour you pick. Alone it is the whole ink. It does its thing once for each card it stands for and counts as so many; the card itself goes to the spent pile once, and the next ink takes one card more, as after any.
+
 *On the screen:* pick up a card, and Maren holds out as many arms as this ink still needs. Over her, the card shows what it will do: the flash on every foe, the ghost at her side, the numbers over the kin.
 
 ## 9. Sources and the hunt

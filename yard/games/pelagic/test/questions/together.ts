@@ -7,8 +7,10 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import { cardOf, faceAt, idOf, wholeCost } from "../../mechanics/fall/data.ts";
 import { manaNow } from "../../mechanics/fall/mana.ts";
 import { floorNow } from "../../mechanics/fall/own.ts";
+import { fallView } from "../../mechanics/fall/observe.ts";
 import { FALL_TUNING } from "../../mechanics/fall/tuning.ts";
 import { game } from "../../content/index.ts";
+import { shownStrikes } from "../../mechanics/fall/block.ts";
 import { fallIn, nextFight, packWith, read } from "../helpers/fight.ts";
 import { HUNT, grow, strike, withHunt } from "../helpers/hunt.ts";
 import type { Proofs } from "../helpers/proof.ts";
@@ -349,8 +351,8 @@ export const PROOFS: Proofs = {
   "ink-no-sinking": {
     says: "no",
     plays: [
-      [{ hand: ["krill", "kitefin-shark"] }, (w) => w.ink("krill").cast("kitefin-shark"), { spent: ["krill"], food: 0, dealt: 0 }],
-      [{ floor: ["krill"], hand: ["let-go", "kitefin-shark"] }, (w) => w.cast("let-go", { name: ["krill"] }).cast("kitefin-shark"), { spent: ["krill", "let-go"], food: 1, dealt: 1 + 1 }],
+      [{ hand: ["krill", "old-bones"] }, (w) => { w.ink("krill"); expect([w.spent, w.food]).toEqual([["krill"], 0]); w.cast("old-bones", { name: ["krill"] }); }, { hand: ["krill"], paid: cost("old-bones") }],
+      [{ floor: ["krill"], hand: ["let-go", "old-bones"] }, (w) => w.cast("let-go", { name: ["krill"] }).cast("old-bones", { name: ["krill"] }), { food: 1, paid: LET_GO + cost("old-bones") - 1 }],
     ],
   },
   "shape-one-copy": {
@@ -446,12 +448,55 @@ export const PROOFS: Proofs = {
       [{ stung: 3 }, (w) => w.end(), { dealt: 3, hurt: LIGHT }],
     ],
   },
+  "gazer-let-past": {
+    says: "no",
+    plays: [
+      [{ floor: ["stargazer", "wreckfish", "fry"] }, (w) => w.end([["fry", "g>h"]]), { dealt: 0, hurt: LIGHT - 1 - 1 }],
+      [{ floor: ["stargazer", "wreckfish", "fry"] }, (w) => w.end(), { dealt: 3 + 4 + 1, hurt: LIGHT }],
+    ],
+  },
+  "gazer-first-kills": {
+    says: "no",
+    run: () => {
+      expect(lost({ floor: ["stargazer", "wreckfish"], health: 7 }, (w) => w.end())).toBe(FIRST);
+      expect(lost({ floor: ["stargazer", "wreckfish"] }, (w) => w.end())).toBe(FIRST + SECOND);
+    },
+  },
+  "teeth-dazzled": {
+    says: "fact",
+    run: () => {
+      const w = new Water({ floor: ["fry"], hand: ["krill", "trade-teeth"], hunt: HUNT }, UNLIKE);
+      w.ink("krill");
+      expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([FIRST, Math.floor(SECOND / 2)]);
+      w.cast("trade-teeth", { name: ["fry"] });
+      expect(w.floor).toEqual([`fry ${SECOND}/1`]);
+      expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([Math.floor(FIRST / 2), 1]);
+    },
+  },
+  "arm-guards": {
+    says: "no",
+    plays: [[{ hand: ["it-grows-back"] }, (w) => w.cast("it-grows-back").end([["arm", "g>h"]]), { floor: ["arm 6/6"], hurt: 10 }]],
+  },
+  "arm-sinks": {
+    says: "fact",
+    plays: [
+      [{ hand: ["it-grows-back", "let-go"], health: 6 }, (w) => w.cast("it-grows-back").cast("let-go", { name: ["arm"] }), { hurt: 10 }],
+      [{ hand: ["it-grows-back"], health: 6 }, (w) => w.cast("it-grows-back").end([["arm", "s"]]), { hurt: 0 }],
+    ],
+  },
   "chum-guarded": {
     says: "no",
     plays: [
       // The hunter strikes for 4 with Through: past a 1/1, which stops 1 and loses it 1 for its own, 2 go on to Maren. The 1/1 leaves its own food as it sinks.
       [{ floor: ["wreckfish^3"], hand: ["chum"] }, (w) => w.cast("chum").end([["wreckfish", "g>h"]]), { hurt: 0, food: 0 }],
       [{ floor: ["fry"], hand: ["chum"] }, (w) => w.cast("chum").end([["fry", "g>h"]]), { hurt: 2, food: 2 + 1 }],
+    ],
+  },
+  "cuttle-alone": {
+    says: "yes",
+    plays: [
+      [{ hand: ["cuttlefish"], fight: { inks: 2 } }, (w) => { w.ink("cuttlefish:d"); expect(fallView(w.es, w.s).ink.takes).toBe(4); }, { floor: ["ghost 0/3", "ghost 0/3", "ghost 0/3"], hand: [] }],
+      [{ hand: ["grouper", "cuttlefish"], fight: { inks: 2 } }, (w) => w.ink("grouper", "cuttlefish:h"), { floor: ["ghost 0/3"], dealt: 2 }],
     ],
   },
   "tide-dry-turn": {

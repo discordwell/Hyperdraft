@@ -108,6 +108,9 @@ export const KIT_BODIES: Readonly<Record<KitPiece, number>> = {
   "kit-pigs": 2,
 };
 
+/** An arm of Maren's that fights beside her (It Grows Back): a follower with no card, and the health it is to her, which she gives for it and has back. */
+export const ARM = { key: "arm", health: 10 } as const;
+
 // ---- statuses: what stands on a foe for all to see ---------------------------------------------------------------------------
 
 /** The marks a foe carries, as the pack's status table states them (content/statuses.ts). */

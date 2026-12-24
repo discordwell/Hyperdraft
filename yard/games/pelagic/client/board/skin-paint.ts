@@ -441,16 +441,16 @@ function hook(g: G, x: number, y: number, rot: number, r: number, col: string): 
 }
 export const armOf = (art: string): Arm => (/phantom/.test(art) ? "ribbon" : /brisinga/.test(art) ? "ray" : /thread|jelly|siphon|lantern/.test(art) ? "thread" : /isopod|crab|spider|lobster/.test(art) ? "feeler" : "arm");
 
-/** A dotted way from one place to another, over `lift`, its dots going along it: who goes where, before they do. */
-export function dots(g: G, from: Pt, to: Pt, lift: number, clock: number, ink: string, alpha = 1): void {
+/** A dotted way from one place to another, over `lift`, its dots going along it: who goes where, before they do. `k`: how large the dots are, of the usual ones. */
+export function dots(g: G, from: Pt, to: Pt, lift: number, clock: number, ink: string, alpha = 1, k = 1): void {
   g.save();
   g.lineCap = "round";
-  g.setLineDash([2, 13]);
+  g.setLineDash([2 * k, 13 * k]);
   g.lineDashOffset = -clock * 16;
   g.globalAlpha = alpha;
   for (const [w, col] of [[9, C.ink], [5, ink]] as const) {
     g.strokeStyle = col;
-    g.lineWidth = w;
+    g.lineWidth = w * k;
     g.beginPath();
     g.moveTo(from.x, from.y);
     g.quadraticCurveTo((from.x + to.x) / 2, Math.min(from.y, to.y) - lift, to.x, to.y);

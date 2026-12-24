@@ -368,7 +368,7 @@ export function exprOf(text: string): Fn {
 
 const WHENS: ReadonlySet<string> = new Set<LineWhen>([
   "joins", "leaves", "lifted", "sinks", "eats", "strikes", "hurts", "struck", "kills", "stung", "dazzled", "plays", "trick", "lays", "vents", "drops", "draws", "ink", "starts", "ends", "bleeds",
-  "hostleaves", "noroom", "grows", "survives", "sourcesinks", "massstrike", "guards", "cast", "act", "laid", "fight", "won",
+  "hostleaves", "noroom", "grows", "survives", "sourcesinks", "massstrike", "guards", "reached", "cast", "act", "laid", "fight", "won",
 ]);
 const HEAD = /^(\w+)(?: (me|other|yours|any|kin|fry|host))?(?: if (.+?))?(?: (once|oncefight|each))?$/;
 
