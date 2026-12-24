@@ -2,7 +2,7 @@
 // slow line whoever slid for the first time was not to be seen, and a fight or the page after it stood empty (test/ahead.test.ts).
 
 /** Before a run, the landing of the first floors and the one that stands in for it, and all who move on it, their keys; then the pages after a fight, and the rest. */
-const ORDER = [/^bg\.start/, /^bg\.fight(?:\.low)?$/, /^(?:grand|mover)/, /^foe\.(?:sitter|aunt|boy|crate)/, /^card/, /^foe/, /^bg\.offer/, /^map/, /^bg/, /./];
+const ORDER = [/^bg\.fight(?:\.low)?$/, /^(?:grand|mover)/, /^foe\.(?:sitter|aunt|boy|crate)/, /^card/, /^foe/, /^bg\.offer/, /^map/, /^bg/, /./];
 export const inOrder = (names: readonly string[]): readonly string[] => ((nth) => [...names].sort((a, b) => nth(a) - nth(b)))((name: string) => ORDER.findIndex((r) => r.test(name)));
 
 /** So many at a time, that what the page itself asks for still comes through. */

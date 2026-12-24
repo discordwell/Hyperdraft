@@ -19,11 +19,11 @@ import { glyphs } from "./glyphs.tsx";
 import { lesson } from "./lesson.ts";
 import { audio } from "./music.ts";
 import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, mapOf, pileOf } from "./pages.tsx";
-import { RunCorner, faceOf, uidOf } from "./parts.tsx";
+import { RunCorner, faceOf, floorNow, uidOf } from "./parts.tsx";
 import { SettingsPage } from "./settings.tsx";
 import { skins } from "./skin.tsx";
 import { cueOf } from "./sound.ts";
-import { NewRunPage, TitlePage } from "./title.tsx";
+import { TitlePage } from "./title.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 const id = env["VITE_YARD_GAME"] ?? "ground";
@@ -77,7 +77,7 @@ export default defineGame<Shape>({
   hooks: null,
   upgradesOf: ({ id: card, tier }) => (card === undefined || CARDS[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1)] : []),
   wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)) },
-  runSaid: (obs, end) => ((page) => ({ where: null, by: "at" in page && page.at === "fight" ? { name: GROUP_NAMES[page.group] ?? page.group, foe: null } : null }))((end?.before ?? obs).page),
+  runSaid: (obs, end) => ((o) => ({ where: `on floor ${floorNow(o)}`, by: "at" in o.page && o.page.at === "fight" ? { name: GROUP_NAMES[o.page.group] ?? o.page.group, foe: null } : null }))(end?.before ?? obs),
   slice: {
     init: () => ({ up: null }),
     model: (i): Model => ({ obs: i.shown ?? i.obs, view: i.view, legal: new Set<string>(i.legal.map((l) => l.key)), local: i.local, shell: i.shell }),
@@ -93,7 +93,6 @@ export default defineGame<Shape>({
   facts: { budgets: {}, truth: (o) => ({ health: o.health, gold: o.gold, deck: o.deck.length }), reach: [], pending: ({ page }) => ("ask" in page ? page.ask : null) },
   views: {
     title: TitlePage,
-    newRun: NewRunPage,
     run: MapPage,
     fight: FightPage,
     reward: OfferPage,

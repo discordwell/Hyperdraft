@@ -16,7 +16,7 @@ function painted(picture: string): readonly [number, number] {
   if (kind === "VP8L") return ((n) => [1 + (n & 0x3fff), 1 + ((n >>> 14) & 0x3fff)] as const)(b.readUInt32LE(21));
   return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
 }
-const PAGES = ["bg/title", "bg/start", "bg/fight", "bg/shop", "bg/rest", "bg/won", "bg/lost", "bg/offer", ...Object.keys(EVENTS).map((id) => `stop/${id}`)];
+const PAGES = ["bg/title", "bg/fight", "bg/shop", "bg/rest", "bg/won", "bg/lost", "bg/offer", ...Object.keys(EVENTS).map((id) => `stop/${id}`)];
 
 it.each(PAGES)("%s has a life of its own, told in the px it was painted in, and no two of its pieces keep one beat", (picture) => {
   const place = PLACES[picture]!, [w, h] = painted(picture);
@@ -27,7 +27,7 @@ it.each(PAGES)("%s has a life of its own, told in the px it was painted in, and 
     expect(Math.min(y + bh, h) - Math.max(y, 0)).toBeGreaterThan(bh / 2);
   }
   const beats = place.pieces.map((p) => `${p.how} ${p.ms}`);
-  if (picture !== "bg/start") expect(new Set(beats).size).toBe(beats.length);
+  expect(new Set(beats).size).toBe(beats.length);
 });
 
 it("nothing moves when motion is off", () => {

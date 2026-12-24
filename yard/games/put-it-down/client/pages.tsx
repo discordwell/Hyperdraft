@@ -9,12 +9,13 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { sendOf } from "../../../packages/shell/src/app/store.ts";
 import type { MapFacts, Size } from "../../../packages/shell/src/game.ts";
-import { AgainButton, ChooseButton } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { ListSizes } from "../../../packages/shell/src/ui/CardList.tsx";
 import { fullDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
+import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { Page as RunPage } from "../../../packages/run/src/index.ts";
@@ -440,7 +441,7 @@ export function EndPage(props: Props) {
   const page = placeOf(props.model, "end"), phone = useForm() === "phone";
   const { obs } = props.model;
   if (page === null || obs === null) return null;
-  const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
+  const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty, other = difficulty === "hard" ? "regular" : "hard";
   const send = sendOf(store);
   const floor = floorNow(obs);
   return (
@@ -449,7 +450,7 @@ export function EndPage(props: Props) {
       says={<span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: phone ? "0 8px" : "2px 12px", fontSize: phone ? 17 : 28 }}>{onFloor(floor)}{!page.won && <Beaten phone={phone} at={obs.chart.at} />}{!(phone && !page.won) && <EndLine style={{ flexBasis: "100%", fontSize: phone ? 14 : 20 }} />}</span>}
       items={[
         { id: "again", span: 2, first: true, says: <><span style={{ fontSize: phone ? 19 : 26 }}>{KEYS.again}</span><span>{difficulty}</span></>, button: (on, held) => <AgainButton key="again" label={KEYS.again} difficulty={difficulty} send={send} {...on}>{held}</AgainButton> },
-        { id: "choose-run", span: 2, says: null, button: (on) => <ChooseButton key="choose-run" send={send} className={`${on.className} pid-plain`} style={on.style} /> },
+        press({ control: `new-${other}`, tip: { title: DIFFICULTY_NAME[other], line: `Start a new run on ${DIFFICULTY_NAME[other]} now.` }, says: DIFFICULTY_NAME[other], go: () => send({ kind: "newRun", difficulty: other, variant: null, again: true }), moveOn: "new-run" }),
         press({ control: "to-title", tip: { title: "Title", line: "Back to the title." }, says: "Title", go: () => send({ kind: "title" }), moveOn: "title" }),
       ]}
     >
