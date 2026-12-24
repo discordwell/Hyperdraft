@@ -23,6 +23,8 @@ export type Does =
   | "holds" | "holdsAtMost" | "straps"
   /** She loses n Shell; all of it (`dropped` is what went). No moult: no Might. */
   | "strip" | "stripAll"
+  /** She hands n Shell to the foe that asks for it, for 1 energy (mechanics/beasts/loy.ts `offers`). */
+  | "gives"
   /** She takes off all her Shell until her turn ends. */
   | "hang"
   /** What the card made her lose is her cast now. */

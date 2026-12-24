@@ -14,7 +14,8 @@ import { CUT_OUT } from "./signs/signs.ts";
 import type { EndCost } from "../mechanics/ends.ts";
 import type { BeastsView } from "../mechanics/beasts.ts";
 import { FALL, OVER, PAST, beastsIn } from "../mechanics/beasts.ts";
-import type { NextBlow } from "../mechanics/beasts/own.ts";
+import type { LaterBlow, NextBlow } from "../mechanics/beasts/own.ts";
+import { counted } from "../mechanics/beasts/own.ts";
 import { OPEN } from "../mechanics/beasts/loy.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import type { ThingView } from "../mechanics/things.ts";
@@ -343,7 +344,7 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
   });
 
 /** A beast's live count, and the rule of its own that it is the count of (mechanics/beasts.ts `marks`): they are one mark. */
-const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", ballTo: "ball", pairsLeft: "pairs", named: "measures", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", sewn: "sews", deep: "begs", next: "courses" };
+const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", ballTo: "ball", pairsLeft: "pairs", named: "measures", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", sewn: "sews", deep: "begs", next: "courses", handed: "offers" };
 
 /** The sign a beast's rule has at its feet, by the rule's name or by its count's: over what rises or falls by it stands the same one (beats.tsx `titled`, stage/deeds.ts). */
 export const signOfRule = (id: string): string => ((of) => (of in glyphs ? of : "act"))(COUNTS_OF[id] ?? id);
@@ -359,7 +360,7 @@ export const COUNTERS = {
 export const dragsSays = (long: { readonly from: number; readonly n: number }): string => `From turn ${long.from} every foe gains ${long.n} Might as each turn starts.`;
 
 /** A rule or a state that is not told by another's sign, or by a blow's. */
-export const hasOwnSign = (id: string): boolean => COUNTS_OF[id] === undefined && id !== "next";
+export const hasOwnSign = (id: string): boolean => COUNTS_OF[id] === undefined && id !== "next" && id !== "inTurns";
 
 /** When a blow comes that does not wait for the turn's end: its sign stands over its head beside the blow's. */
 const COMES: ReadonlySet<string> = new Set(["atFirst", "primed"]);
@@ -368,7 +369,7 @@ const COMES: ReadonlySet<string> = new Set(["atFirst", "primed"]);
 export function traitChips(e: Pick<EnemyView, "traits">): StatusChip[] {
   const all = e.traits ?? [];
   // Its orders hang between it and her, and what comes next turn stands over its head (`laterOf`), unless a rule of its own says it.
-  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderNext" && t.id !== "next");
+  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderNext" && t.id !== "next" && t.id !== "inTurns");
   return own.map((t) => {
     const live = all.find((x) => COUNTS_OF[x.id] === t.id);
     const n = (live?.id === "next" ? undefined : live?.n) ?? t.n;
@@ -438,6 +439,8 @@ export const isNext = (p: PartView, traits: EnemyView["traits"]): boolean => p.p
 export const laterOf = (traits: EnemyView["traits"], parts: readonly PartView[]): Intent["chips"] => (traits ?? []).flatMap((t, _i, all): IntentChip[] => {
   // One blow, one sign: the move that draws it back shows it already.
   if (t.id === "next" && t.n !== undefined) return parts.some((p) => isNext(p, traits)) ? [] : [...nextChips(traits)];
+  // One some turns off: how many, and the blow.
+  if (t.id === "inTurns") return (({ n, turns, says }) => [{ glyph: t.id, n: turns, times: 1, tip: `In ${counted(turns, "turn")} a great blow comes.` }, { glyph: "winds", n, times: 1, tip: says }])(t as LaterBlow);
   const glyph = COMES.has(t.id) ? t.id : t.id !== "next" || all.some((r) => r.id === COUNTS_OF["next"]) ? null : "runs";
   return glyph === null ? [] : [{ glyph, n: null, times: 1, tip: `${t.name}: ${t.says}` }];
 });

@@ -11,7 +11,7 @@ import { PEOPLE } from "../content/people.ts";
 import { jarCards, jars } from "../content/potions.ts";
 import type { Begins, RoomData } from "../mechanics/beasts.ts";
 import { moreOf } from "../mechanics/beasts.ts";
-import { CAST, LOYS, MAN, OPEN, SHELLS, YOU, isLoy, shellsOf } from "../mechanics/beasts/loy.ts";
+import { CAST, DRESSED, LOYS, MAN, OFFER, OPEN, SHELLS, SQUIRE, YOU, isLoy, shellsOf } from "../mechanics/beasts/loy.ts";
 import { counted } from "../mechanics/beasts/own.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Cost, EventDef, Gain } from "../mechanics/road.ts";
@@ -101,6 +101,7 @@ function shell(whole: Game, id: string): string[] {
     ...traitLines(d), ...moreOf(d).map((m) => `**${m.name}**: ${m.says}`), ...marksOf(id),
   ];
 }
+const OFFERED = content.cards[OFFER as never]!;
 const end = (): OwnPart => ({
   title: "The last fight, which tells the end", act: 3,
   lines: [
@@ -114,6 +115,9 @@ const end = (): OwnPart => ({
     "**Between two shells** he is in the open.", ...shell(game, OPEN),
     "**If you have left a cast** he takes that first.", ...shell(game, CAST),
     `**${content.cases[LOYS[1] as never]!.name}.** Loy is in your old shell from the start.`, ...shell(game, YOU),
+    `**${content.cases[LOYS[2] as never]!.name}.** Loy begins with nothing on but an apron.`, ...shell(game, SQUIRE),
+    `**${OFFERED.name}**, the card Loy puts into your hand: ${cardTextAt({ game, combat: null }, OFFERED, 0)}`,
+    "**On turn five** Loy puts it all on.", ...shell(game, DRESSED),
   ],
 });
 

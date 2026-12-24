@@ -10,7 +10,7 @@ import { cards, leans } from "./cards/index.ts";
 import { offerWeight } from "./cards/offers.ts";
 import { beasts1, fights1 } from "./foes/act1.ts";
 import { beasts2, fights2, left2 } from "./foes/act2.ts";
-import { beasts3, fights3 } from "./foes/act3.ts";
+import { beasts3, fights3, left3 } from "./foes/act3.ts";
 import { INTRO, SPEAKERS, endingOf, flagsOf, scenesOf } from "./story.ts";
 import { favors, jarCards, jars } from "./potions.ts";
 import { WEDGE, asks, relics } from "./relics.ts";
@@ -23,7 +23,7 @@ import { withThings } from "../mechanics/things.ts";
 
 // ---- fights: content/foes -------------------------------------------------------------------------------------------
 
-const CARDS: CardDef[] = [...cards, ...jarCards, { type: "junk", id: cardId("grit_in"), name: "Grit in the Joint", rarity: "special", leaves: "never" }, ...left2];
+const CARDS: CardDef[] = [...cards, ...jarCards, { type: "junk", id: cardId("grit_in"), name: "Grit in the Joint", rarity: "special", leaves: "never" }, ...left2, ...left3];
 const FOES = [...beasts1, ...beasts2, ...beasts3];
 const FIGHTS = [...fights1, ...fights2, ...fights3];
 

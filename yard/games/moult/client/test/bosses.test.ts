@@ -9,6 +9,7 @@ import { beastsIn } from "../../mechanics/beasts.ts";
 import type { Tried } from "../engine.tsx";
 import { engine } from "../engine.tsx";
 import { STARTS } from "../starts.ts";
+import { intentOf, traitChips } from "../table.tsx";
 
 const enc = (state: GameState) => {
   if (state.screen.screen !== "encounter") throw new Error("the fight is over");
@@ -184,6 +185,26 @@ describe("Loy, card for card", () => {
     const told = page(state).after!(key)!.enemies[0]!.intent;
     expect(told).toEqual(seen(plays(state)).enemies[0]!.intent);
     expect(told).not.toEqual(seen(state).enemies[0]!.intent);
+  });
+});
+
+describe("Loy, your squire", () => {
+  const signs = (e: ReturnType<typeof seen>["enemies"][number]) => intentOf(e.intent, false, e.traits)!.chips.map((c) => `${c.glyph} ${c.n}`);
+  it("how hard turn five will be stands over Loy from the first turn on, and with the card pointed at as it would be then", () => {
+    const state = facing("a3_loy_squire");
+    enc(state).player.block = 60;
+    const key = engine.legal(page(state)).find((l) => l.action.t === "play" && (state.run.deck[l.action.card]!.card as string) === "offer")!.key;
+    const now = signs(seen(state).enemies[0]!), told = page(state).after!(key)!.enemies[0]!;
+    expect(now.slice(-2)[0]).toBe("inTurns 4");
+    expect(signs(told)).toEqual(signs(seen(does(state, key)).enemies[0]!));
+    expect(signs(told).at(-1)).not.toBe(now.at(-1));
+  });
+  it("what she has handed over is one sign at Loy's feet, with its number", () => {
+    const state = facing("a3_loy_squire");
+    enc(state).player.block = 60;
+    const key = engine.legal(page(state)).find((l) => l.action.t === "play" && (state.run.deck[l.action.card]!.card as string) === "offer")!.key;
+    const at = (s: GameState) => traitChips(seen(s).enemies[0]!).filter((c) => c.glyph === "offers").map((c) => c.n), after = does(state, key);
+    expect([at(state), at(after)]).toEqual([[0], [60 - enc(after).player.block]]);
   });
 });
 

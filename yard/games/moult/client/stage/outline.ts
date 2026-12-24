@@ -23,7 +23,7 @@ const SIZES: Readonly<Record<string, number>> = {
   vinegaroon: 1.1, "seam-louse": 0.6, courser: 0.9, doorhead: 1.2, "master-gunner": 1, "barber-surgeon": 1.4, taster: 0.8, headsman: 1.5, petitioner: 0.6,
   "sir-aubrey": 1.2, sac: 0.5, "bet-hannaway": 0.9, stinger: 0.4, "lord-left": 0.8, "lord-right": 0.7, "lord-nape": 0.95, "kings-leg": 3, "kings-tongue": 1.8,
   "dowager-1": 1.2, "dowager-2": 1.8, "dowager-3": 2.4, "dowager-empty-1": 1.2, "dowager-empty-2": 1.8, "king-at-nineteen": 3, "lord-claw": 0.7, "lord-legs": 0.7, "lord-head": 0.7,
-  "loy-king": 3, "loy-number-nine": 1.5, "loy-robber": 1.6, "loy-victualler": 1.5, "loy-stag": 1.4, "loy-wallfish": 1.5, "loy-hornet": 1.25, "loy-dor": 1.35, "loy-forty-legs": 1.25, "loy-upholsterer": 1.35, "loy-her": 1.1, "loy-you": 1.1, "loy-cast": 1, "loy-open": 0.8, loy: 0.55,
+  "loy-king": 3, "loy-number-nine": 1.5, "loy-robber": 1.6, "loy-victualler": 1.5, "loy-stag": 1.4, "loy-wallfish": 1.5, "loy-hornet": 1.25, "loy-dor": 1.35, "loy-forty-legs": 1.25, "loy-upholsterer": 1.35, "loy-her": 1.1, "loy-you": 1.1, "loy-cast": 1, "loy-open": 0.8, "loy-squire": 1, "loy-dressed": 1.03, loy: 0.55,
 };
 /** Those that reach far beyond the place they take: how much of their height they are given before their feet and behind them. */
 const REACH: Readonly<Record<string, readonly [number, number]>> = {

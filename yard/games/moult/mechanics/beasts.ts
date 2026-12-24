@@ -429,7 +429,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       },
     },
     ownOp: {
-      apply: (es, s, ev, n, ctx) => (isDeed(ev) ? doneBy(es, s, ev, n, ctx.source.src === "enemy" ? ctx.source.enemy : null) : CLIMBS.has(ev) && rooted(es, s) !== null ? true : hearing(es, s, CLIMBS.has(ev), () => m.ownOp!.apply(es, s, ev, n, ctx))),
+      apply: (es, s, ev, n, ctx) => (ev === "gives" ? (askAll(es, s, (rule, r, a) => rule.given?.(a, r, n)), true) : isDeed(ev) ? doneBy(es, s, ev, n, ctx.source.src === "enemy" ? ctx.source.enemy : null) : CLIMBS.has(ev) && rooted(es, s) !== null ? true : hearing(es, s, CLIMBS.has(ev), () => m.ownOp!.apply(es, s, ev, n, ctx))),
       // A beast's words are said with the number they come to now (`enemyOp`).
       text: (ev, n) => (isDeed(ev) ? (null as unknown as string) : m.ownOp!.text(ev, n)),
     },
