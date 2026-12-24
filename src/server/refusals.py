@@ -8,10 +8,11 @@ import json
 from typing import Any
 
 from fastapi import FastAPI, Request
-from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as Refused
+
+FIRST = 20  # of what is wrong in one body
 
 
 class Told(JSONResponse):
@@ -24,7 +25,9 @@ async def _refused(_: Request, no: Refused) -> Told:
 
 
 async def _not_understood(_: Request, no: RequestValidationError) -> Told:
-    return Told({"detail": jsonable_encoder(no.errors())}, status_code=422)
+    """What is wrong and where, and not once more what was sent: a body that is no text could not be written back (a 500), and one of
+    two megabytes came back as five (2026-12-24)."""
+    return Told({"detail": [{at: wrong[at] for at in ("type", "loc", "msg")} for wrong in no.errors()[:FIRST]]}, status_code=422)
 
 
 def add_refusals(app: FastAPI) -> None:
