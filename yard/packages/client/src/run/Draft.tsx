@@ -6,7 +6,7 @@ import type { CardFaceView, Observation, RewardView } from "@yard/core";
 import { relicsOffered } from "@yard/core";
 import { witnessOf } from "@yard/content-noir";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import type { Frame } from "../shared/layout/screens.ts";
@@ -16,6 +16,7 @@ import { hisPlaces } from "../shared/layout/his.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { Portrait } from "../shared/ui/Face.tsx";
+import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
@@ -66,6 +67,7 @@ export function Draft(props: { readonly obs: Observation; readonly choice: Choic
   const { act } = obs.run;
   const [picked, setPicked] = useState<readonly number[]>([]);
   const phone = frame.form === "phone";
+  const page = useRef<HTMLDivElement>(null);
   const cards: readonly CardFaceView[] = choice.choice === "card" ? choice.options : [];
   const relics = choice.choice === "card" ? [] : relicsOffered(choice);
   const wanted = choice.picks ?? 1;
@@ -100,7 +102,7 @@ export function Draft(props: { readonly obs: Observation; readonly choice: Choic
             )}
           </div>
         </div>
-        <div className={choice.choice === "card" ? "draft-cards" : "draft-relics"} data-region="options" data-card-list={choice.choice === "card" ? "" : undefined} data-choice={choice.choice} style={{ ["--face-k" as string]: k, ["--across" as string]: choice.choice === "card" ? (phone ? PHONE_ACROSS : PAGE.across) : phone ? 3 : relics.length > 6 ? 5 : 3 }}>
+        <div ref={page} className={choice.choice === "card" ? "draft-cards" : "draft-relics"} data-region="options" data-card-list={choice.choice === "card" ? "" : undefined} data-choice={choice.choice} style={{ ["--face-k" as string]: k, ["--across" as string]: choice.choice === "card" ? (phone ? PHONE_ACROSS : PAGE.across) : phone ? 3 : relics.length > 6 ? 5 : 3 }}>
           {cards.map((c, i) => (
             <Pick key={i} id={c.card} on={picked.includes(i)} full={full} name={cardName(c)} tip={cardWords(c)} className="ware-card" onPress={() => toggle(i)}>
               <Find rarity={c.rarity}>
@@ -122,6 +124,7 @@ export function Draft(props: { readonly obs: Observation; readonly choice: Choic
             </Pick>
           ))}
         </div>
+        {!phone && choice.choice !== "card" && <ScrollMore list={page} name="draft" />}
         <div className="draft-foot">
           <DeckStrip deck={obs.run.deck} ghost={picked.flatMap((i) => cards[i]?.symbols ?? [])} />
           <button type="button" className={ready ? "spot-fill btn-big" : "btn-big"} data-control="draft-take" data-move-on="take" disabled={!ready} onClick={take} style={{ minHeight: PHONE.tap, ...(ready ? { borderColor: "var(--spot)" } : {}) }}>

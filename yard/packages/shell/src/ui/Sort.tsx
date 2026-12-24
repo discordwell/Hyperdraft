@@ -30,6 +30,7 @@ import { useSnap, useStore } from "../app/context.tsx";
 import { ActionButton } from "./Button.tsx";
 import { Card } from "./card/Card.tsx";
 import { titleOf } from "./card/name.ts";
+import { untilTakenAway } from "./taken-away.ts";
 import { TIP_PRESS_MS, focusQuietly, tips, useTip } from "./Tip.tsx";
 import { ATTR, saysAttrs } from "../page.ts";
 import type { SortCardView, SortChoice } from "./sort.ts";
@@ -231,6 +232,21 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
   const [peeking, setPeeking] = useState(false);
   /** A press that ended a drag is no click, nor is one that a finger's release has already taken. */
   const dragged = useRef(false);
+  /** Whether the press now under way has lifted its card, and what ends the watch over that press (ui/taken-away.ts). */
+  const lifts = useRef(false), away = useRef<(() => void) | null>(null);
+  useEffect(() => () => away.current?.(), []);
+  // Escape puts down a card a click has lifted, too.
+  useEffect(() => {
+    if (picked === null) return;
+    const escape = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setPicked(null);
+    };
+    window.addEventListener("keydown", escape, { capture: true });
+    return () => window.removeEventListener("keydown", escape, { capture: true });
+  }, [picked]);
   const slots = useRef(new Map<number, HTMLElement>());
   const done = useRef<HTMLButtonElement>(null);
   const focusOn = useRef<number | null>(null);
@@ -300,10 +316,23 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
     if (dragged.current) dragged.current = false;
     else press(uid);
   };
+  /** The press is over; a card still in the air goes back to its place. */
+  const over = () => {
+    away.current?.();
+    away.current = null;
+    setDrag(null);
+  };
   const onPointerDown = (uid: number) => (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
-    dragged.current = false;
+    // A second finger beside the one that has a card.
+    if (e.isPrimary === false) return;
+    dragged.current = lifts.current = false;
     e.currentTarget.setPointerCapture?.(e.pointerId);
+    away.current?.();
+    away.current = untilTakenAway({ pointerId: e.pointerId, held: () => lifts.current, lost: () => {
+      dragged.current = lifts.current;
+      over();
+    } });
     setDrag({ uid, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, at: e.timeStamp, dx: 0, dy: 0, moved: false, to: null });
     setLaid(null);
   };
@@ -313,7 +342,10 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
     const dy = (e.clientY - drag.y0) / scale;
     const moved = drag.moved || Math.hypot(dx, dy) > DRAG_SLOP;
     // A card picked up is a drag: no hold reads its words, and what is open closes (as a hand's card, ui/drag.ts).
-    if (moved && !drag.moved) tips.lifted(e.pointerId);
+    if (moved && !drag.moved) {
+      tips.lifted(e.pointerId);
+      lifts.current = true;
+    }
     setDrag({ ...drag, dx, dy, moved, to: placeOver({ n: order.length, pitch, ...L.card }, order.indexOf(drag.uid), dx, dy) });
   };
   const onPointerUp = (e: PointerEvent<HTMLButtonElement>) => {
@@ -331,7 +363,7 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
       dragged.current = true;
       if (e.timeStamp - drag.at < TIP_PRESS_MS) press(drag.uid);
     }
-    setDrag(null);
+    over();
   };
   const onKeyDown = (uid: number) => (e: KeyboardEvent<HTMLButtonElement>) => {
     // A key's press is never the click a finger's release already took.
@@ -419,7 +451,6 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
             onPointerDown={onPointerDown(uid)}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
-            onPointerCancel={() => setDrag(null)}
             onClick={() => clicked(uid)}
             onKeyDown={onKeyDown(uid)}
             onToggle={() => toggle(uid)}
@@ -475,7 +506,6 @@ function SortSlot(props: {
   readonly onPointerDown: (e: PointerEvent<HTMLButtonElement>) => void;
   readonly onPointerMove: (e: PointerEvent<HTMLButtonElement>) => void;
   readonly onPointerUp: (e: PointerEvent<HTMLButtonElement>) => void;
-  readonly onPointerCancel: () => void;
   readonly onClick: () => void;
   readonly onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
   readonly onToggle: () => void;
@@ -508,7 +538,7 @@ function SortSlot(props: {
         onPointerDown={both(tip.onPointerDown, props.onPointerDown)}
         onPointerMove={both(tip.onPointerMove, props.onPointerMove)}
         onPointerUp={both(tip.onPointerUp, props.onPointerUp)}
-        onPointerCancel={both(tip.onPointerCancel, props.onPointerCancel)}
+        onPointerCancel={tip.onPointerCancel}
         onClick={props.onClick}
         onKeyDown={props.onKeyDown}
         style={{
