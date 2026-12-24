@@ -74,7 +74,7 @@ function facesOf(stops: readonly SeenStop[], spots: ReadonlyMap<string, At>, way
       const turn = (k / 32) * 2 * Math.PI, put = (d: number): At => ({ x: at.x + Math.cos(turn) * d, y: at.y + Math.sin(turn) * d });
       let d = r; while (into(put(d), at, half) > 0) d += 1;
       for (let step = 0; step < 6; step++) {
-        const c = put(d + step * 4), others = stops.filter((x) => x.id !== s.id).map((x) => [spots.get(x.id) ?? { x: 0, y: 0 }, x.been ? ([10, 10] as const) : halfOf(x)] as const);
+        const c = put(d + step * 4), others = stops.filter((x) => x.id !== s.id).map((x) => [spots.get(x.id) ?? { x: 0, y: 0 }, halfOf(x)] as const);
         const cost = step * 5 + 8 * (1 - Math.cos(turn - best)) + ink.filter((p) => Math.hypot(p.x - c.x, p.y - c.y) < r + 3).length * 12
           + others.filter(([p, h]) => into(c, p, h) > -4).length * 900 + others.filter(([p, h]) => into(c, p, h) > into(c, at, half)).length * 300
           + city.filter((q) => into(c, q, [q.w, q.h]) > -4).length * 900 + [...out.values()].filter((p) => Math.hypot(p.x - c.x, p.y - c.y) < wide + 6).length * 900

@@ -30,7 +30,7 @@ const opened = (state: RunState, hash = old.hash) => {
 /** What it did not remember (2026-12-24): what each ship has cost her, and at which stops those stand who come back; whoever stands at one is promised no more. */
 const unknown = () => ({ cost: expect.any(Object), returns: expect.any(Array), promises: expect.any(Array) });
 /** The same with nobody burning her who does not any more (2026-12-23), and with what it did not remember. */
-const unburnt = (state: RunState): RunState => { const s = structuredClone(state) as any; Object.assign(s, unknown()); for (const f of s.place.fight?.foes ?? []) f.acts = f.acts.filter((a: any) => a.t !== "graze" || KINDS[f.kind]?.does?.["graze"]); return s; };
+const unburnt = (state: RunState): RunState => { const s = structuredClone(state) as any; Object.assign(s, unknown()); for (const f of s.place.fight?.foes ?? []) f.acts = f.acts.filter((a: any) => a.t !== "graze" || KINDS[f.kind]?.does?.["graze"]); /* what is small takes only 1 off a Lyrebird now: it has the share it had left of the hull it has now */ for (const f of s.place.fight?.foes ?? []) if (f.kind === "bouncer") [f.hull, f.max] = [f.hull, f.max].map((n: number) => Math.ceil((n * KINDS["bouncer"]!.hull) / 51)); return s; };
 
 test.each(Object.entries(old.saves))("a run saved by an older build stands where it stood, and goes on: %s", (_what, state) => {
   expect(old.hash).not.toBe(engine.contentHash(null));
@@ -157,7 +157,7 @@ test("a run saved in the second act before ships struck harder there goes on: th
   let s = open({ ...saves["2 fight"]!, place: { ...saves["2 fight"]!.place, fight: { ...fightOf(saves["2 fight"]!), blood: 9999 } } } as RunState), turns = 0;
   for (; turns < 4 && fightOf(s) !== null; turns++) {
     expect(fightOf(s).hits).toBe(before);
-    expect(fightOf(s).foes.map((f: any) => f.max)).toEqual(fightOf(saves["2 fight"]!).foes.map((f: any) => f.max));
+    expect(fightOf(s).foes.map((f: any) => f.max)).toEqual(fightOf(unburnt(saves["2 fight"]!)).foes.map((f: any) => f.max));
     expect(fightOf(s).foes.flatMap((f: any) => f.acts.flatMap((x: any) => (x.t === "shot" ? [x.n] : [])))).toEqual(turns === 0 ? [11, 17] : blows);
     s = press(s, "f:end");
   }

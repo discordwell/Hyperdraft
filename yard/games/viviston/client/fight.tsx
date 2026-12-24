@@ -7,7 +7,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Since } from "../rules/fight-door.ts";
 import type { Fought } from "./engine.ts";
-import { FIGHT } from "./engine.ts";
+import { FIGHT, fightKeys } from "./engine.ts";
 import { fighting } from "./bar.ts";
 import type { Living } from "./fight/board.tsx";
 import { Board, ms, useLifted } from "./fight/board.tsx";
@@ -37,7 +37,7 @@ export type BoardProps = {
   readonly played: { readonly n: number; readonly step: Fought } | null;
   /** Milliseconds since that act began to play; null when nothing plays. */
   readonly clock: () => number | null;
-  /** The fight's keys that can be sent now. */
+  /** The fight's keys that can be sent now and be done in the fight that `see` shows (`fightKeys`). */
   readonly legal: ReadonlySet<string>;
   /** Her acts that can still be taken back, each by itself. */
   readonly since?: Since<unknown> | undefined;
@@ -107,7 +107,7 @@ export function FightPage(props: Props) {
         next={next !== undefined && "at" in next && next.at === "fight" ? next.fight : null}
         played={model.local.played}
         clock={() => { const at = store.replayer.progress(); return at === null ? null : at.t / at.factor; }}
-        legal={new Set([...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length)] : [])))}
+        legal={fightKeys(model)}
         since={page.since}
         act={(key) => send({ kind: "act", key: `${FIGHT}${key}` as ActionKey })}
         box={box}

@@ -77,12 +77,19 @@ export const pigeon = foe({
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });
 
-/** What can't be thrown at? */
+/**
+ * What do you have that is large enough? A plain hand is 3 and a container 7: what has grown, or is thrown harder, is what it asks for. Its first turn only shows the plate:
+ * whoever has the answer is through in two or three, and pays for it once or twice (asked for so, 2026-12-24).
+ */
 export const bouncer = foe({
-  act: 2, blunt: true, hull: 51, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 4.5, bays: 3 },
-  text: "Strikes {bays:word} bays side by side. Sends back whatever you throw at it, until it's caught.",
-  plan: (_f, _turn, roll, n) => row(roll, n.bays, n.hit),
-  on: { thrownAt: (c, f, _n, t) => (t.to === f.id && c.thing(t.id) && !c.caught(f) ? "back" : undefined) },
+  act: 2, blunt: true, hull: 31, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 4.5, bays: 3, least: 12, scratch: 1 }, asks: { icon: "thick", n: 12 },
+  text: "Caught or not, it strikes {bays:word} bays side by side from the second turn on, and what hurts it for less than {least} takes only {scratch} off its hull. Each hand counts alone.",
+  plan: (_f, turn, roll, n) => [...(turn === 1 ? [] : row(roll, n.bays, n.hit).map((a) => ({ ...a, always: true }))), { t: "thick", n: n.least, always: true }],
+  does: { thick: { text: "What hurts it for less than {n} takes only 1 off its hull. Each hand counts alone.", run: () => {} } },
+  on: {
+    squeezed: (_c, _f, n, x) => (x < n.least ? Math.min(n.scratch, x) : x),
+    hurts: (_c, _f, n, x, by, whole) => (by !== "hands" && whole < n.least ? Math.min(n.scratch, x) : x),
+  },
 });
 
 /** Will you spend hands on yourself to hurt it? One of the two that burn (common.ts): it drinks, that is all it does. */
