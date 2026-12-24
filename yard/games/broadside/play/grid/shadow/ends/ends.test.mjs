@@ -28,6 +28,13 @@ test('Free Fall: a torpedo falls a space toward him after its run, and one that 
   const t = match('fall', [0, 14, 1]), low = Math.min(...B.cells({ shape: 'her', at: [t.him.x, t.him.y], face: t.him.face }).map(([, r]) => r)), high = Math.max(...B.cells({ shape: 'her', at: [t.him.x, t.him.y], face: t.him.face }).map(([, r]) => r)); t.torps.push({ id: 901, kind: 'torpedo', card: 'torpedo', mine: 1, x: t.him.x, y: way > 0 ? low - 1 : high + 1, face: t.face, n: 9, run: 0, turns: 0, hull: 1 })
   const hit = quiet(t); assert.ok(!hit.torps.some((q) => q.id === 901)); assert.ok(hit.him.lights < t.him.lights)
 })
+test('Free Fall: a flight that goes away from him gets about half as far, and toward him as far as ever', () => {
+  const reach = (end) => { let s = newFight(3, [], { deck: Array(5).fill('fighters'), captain: { hull: 40, deck: ['gun'], at: [0, 14, 1], stays: 1, end } }); s = quiet(press({ ...s, waits: 0 }, 'card:1.0:0')); const { cell, cells } = rules.see(s).ships.find((q) => q.mine !== false), way = Math.sign(his(s)[1] - cell[1]), off = cells.map(([, y]) => (y - cell[1]) * way); return { nearer: Math.max(...off), away: -Math.min(...off) } }
+  const falls = reach('fall'), free = reach(null); assert.equal(falls.nearer, free.nearer); assert.ok(falls.away * 2 <= free.away, `${falls.away} spaces away from him, ${free.away} without him`)
+})
+test('Free Fall: the sign in his bar says how many spaces it is, and from turn twelve on it is two', () => {
+  let s = match('fall', [6, 16, 1]); const n = () => rules.see(s).him.end.signs[0].n; assert.equal(n(), 1); while (s.turn < 12) s = quiet(s); assert.equal(n(), 2)
+})
 const asleep = (s) => s.him.shut.map((n) => (typeof n === 'number' ? n : 0)), lies = (s) => B.cells({ shape: 'her', at: [s.him.x, s.him.y], face: s.him.face }).map(([x, y]) => String(onBoard(s, x, y))).sort()
 test('Cold Start: every turn one more of his bays is awake, and until all of them are he lies still in more armor; that he goes then is told the turn before', () => {
   let s = match('coldstart', [6, 16, 1]); const stood = his(s), armor = (q) => rules.see(q).him.armor.port.armor, more = armor(s); assert.deepEqual(asleep(s).sort(), [1, 2, 3, 4, 5, 6])

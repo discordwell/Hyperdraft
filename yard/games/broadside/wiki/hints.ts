@@ -111,5 +111,6 @@ export const hints: Hints = {
     "match.closing": "Swing away from him in the first turn, before his mines lie there, and break his Frigates first, because they do most of the damage.", // turn one: 2.3 away, 4.7 straight on. plans: 2.6 and 5.1; Frigates 2.4 of 5.2
     "match.other": other,
     "match.otherLost": other,
+    "match.fall": "Have torpedoes strike him every turn, for he cannot get out of their way and his Bulkheads let only so much through at once. Break his Frigates, and call no flight back from him, for on the way back it gets half as far.", // rules: ends/fall.mjs, `climbs`. forty real decks: torpedoes 16.7 of his 24, his Frigates 1.9 of 6.2. Finished decks of one plan: torpedoes 8.5, escorts 8.8, guns 9.5, flights 10.0, the ram 10.5
   },
 };
