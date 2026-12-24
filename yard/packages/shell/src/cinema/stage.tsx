@@ -37,7 +37,7 @@ const BEHIND = {far:1.6, dark:.46, small:.09, up:.36, over:150};
 const NEARER = {down:.2, large:.05};
 /** How far before the row one that strikes goes, and who stands over one he has struck down: what he holds over them is before them, not behind their knees. */
 const BEFORE = 1.6;
-/** Whoever goes down where he stood comes to lie further up the ground, behind whoever stands or steps in there: so far up the floor, so far on a thing raised on it or on the floor before one (`narrow`; both in fifths of the picture's height), and so far behind. All of him is on the ground after this share of his fall. */
+/** Whoever goes down where he stood comes to lie further up the ground, behind whoever stands or steps in there: so far up the floor, so far on a thing raised on it or on the floor before one (`narrow`), and one who takes all of the ground himself (`Fall.deep`; both in fifths of the picture's height), and so far behind. All of him is on the ground after this share of his fall. */
 const LIES = {up:.22, narrow:.05, far:1.2, lands:.3};
 /** Whoever has ended the fight and rolls on is out of the blow in so long, ms, and what lit it with him. */
 const ROLLS = 260;
@@ -211,7 +211,7 @@ export function makeStage(style:Cinema) {
         const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+rise-director.punchDownAt(stamp))*unit;
         scene.lens(rig.who,rig.who === pointed && act === null,passed);
         // One who goes down lies further up the ground he stood on, all of him over it.
-        const lies = director.liesOn(rig,stamp), further = lies === null ? 0 : (lies.narrow ? LIES.narrow : LIES.up)*lies.down;
+        const lies = director.liesOn(rig,stamp), further = lies === null ? 0 : (lies.narrow || scene.deep(rig.who) ? LIES.narrow : LIES.up)*lies.down;
         const lane = style.clears ? laneOf(rig,stamp) : 0, past = ease.inOut(Math.max(0,-lane)), before = ease.inOut(Math.max(0,lane));
         const does = director.toldOf(rig,stamp);
         const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? (now+rig.seed.phase*OWN_TIME)/1000 : 0,attack,hit,guard,shot === null || shot.who.includes(rig.who) ? pose.alpha : 0,(rig.dark ? .18 : pose.value)*(1-BEHIND.dark*past),act,director.awayAt(rig,stamp),force,does,blow.bend);
