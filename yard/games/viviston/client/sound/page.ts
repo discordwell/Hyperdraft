@@ -56,7 +56,7 @@ export const PAGE = {
    * of it, at 1.215 s, as the light is seen to go. The radio stays open a moment longer, and nobody is there. No blow, no click, and she doesn't answer: there is nothing she could feel.
    */
   day: {
-    bus: "effects", takes: 6, ms: 1700, level: -22,
+    bus: "effects", takes: 6, ms: 1700, level: -29,
     draw: (b, take, out) => {
       const on = radio(b, out), one = b.gain(1, on);
       gust(b, [[0, 0], [0.18, 0.05], [1.35, 0.05], [1.62, 0]], "bandpass", 1100, 0.7, on);

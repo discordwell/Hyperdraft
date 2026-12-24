@@ -60,7 +60,7 @@ import { AboardPage, ArmPage, FurtherPage, HomePage, PartsPage, RoomPage, SeamPa
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
 import { SOUND, begin } from "./sound/index.ts";
-import { sound } from "./sound/mouth.ts";
+import { dims, sound } from "./sound/mouth.ts";
 import { BAR_CSS, TITLE_CSS } from "./spine.ts";
 import { skins } from "./theme.ts";
 import { listen } from "./steps/open.ts";
@@ -179,7 +179,7 @@ export default defineGame<Shape>({
       if (cue.t !== "event") return [];
       // She sails while the days go by.
       if (cue.event.e === "sailed") return [{ beat: "hold", ms: sails(cue.event.days) + staysFor(at.before ?? null, at.obs, cue.event.days) }, ...heard(cue.event, at.before ?? null, at.obs)];
-      if (cue.event.e !== "fought") return [...heard(cue.event, at.before ?? null, at.obs)];
+      if (cue.event.e !== "fought") { const all = heard(cue.event, at.before ?? null, at.obs); for (const b of all) if (b.beat === "sound" && b.sound === "day") dims(b.after); return all; }
       const was = at.before?.page, ms = board.ms(cue.event, was !== undefined && "at" in was && was.at === "fight" ? was.fight : null);
       return ms > 0 ? [{ beat: "hold", ms }] : [];
     },
