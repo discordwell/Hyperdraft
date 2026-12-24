@@ -63,8 +63,8 @@ export const STRIKES = {
 export const BODIES = {
   // All he has in his hands is the crate, and he takes hold of her with it.
   brute: { falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate", looks: 25, top: 1.02, strikes: { blow: "heave", fist: "heave", grab: "heave", [BOOT]: "stomp", guard: "hunch" } },
-  // His hands stay on his rifle: the point of it, or the other end.
-  trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, top: 1.03, strikes: { blow: "lunge", club: "butt", fist: "butt" } },
+  // His hands stay on his rifle: the point of it, or the other end; upright before him, out of the way of his boot.
+  trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, top: 1.03, strikes: { blow: "lunge", club: "butt", fist: "butt", grab: "hitch", order: "rally", [BOOT]: "boot" } },
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
   bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, grown: { "hang-sign": 2.2 }, top: 1.03, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
   // He stands on felt with his scraper before him, and all he does to her he does with that: his boots never come out from under his coat.
@@ -113,7 +113,7 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   trooper: { body: "trooper", tall: 0.98 },
   unpaid: { body: "trooper", tall: 0.98 },
   // He carries nothing on his back; his men do. His coat is the better one.
-  sergeant: { body: "trooper", tall: 1.03, without: ["pack"], coat: 0x95767e, strikes: { guard: "order" } },
+  sergeant: { body: "trooper", tall: 1.03, without: ["pack"], coat: 0x95767e, strikes: { guard: "rally" } },
   front_trooper: { body: "trooper", tall: 0.98 },
   deep_trooper: { body: "trooper", tall: 0.98 },
   bailiff_spin: bailiff("spin"),
@@ -145,7 +145,7 @@ export function topOf(key: string): number | null {
 /** The bodies of all these, by their keys, each once. */
 export const bodiesOf = (keys: Iterable<string>): readonly BodyId[] => [...new Set([...keys].flatMap((key) => whoseBody(key)?.body ?? []))];
 
-/** The bodies the fight on the stage stands its foes in: those that were here as it began. */
+/** The bodies the fight on the stage stands its foes in: those that are here. */
 let standing: ReadonlySet<BodyId> = new Set();
 export const standsIn = (now: Iterable<BodyId>): void => void (standing = new Set(now));
 /** Whether a foe of this fight stands in a body out of a file, so that it goes on legs of its own. */
