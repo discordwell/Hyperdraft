@@ -429,6 +429,8 @@ export class Store {
   private announce: readonly string[] = [];
   private lastEvents: readonly EventBlock[] = [];
   private inertUntil = 0;
+  /** Until when END TURN alone stays shut: his turn has begun, and its hand is still being dealt. */
+  private endsFrom = 0;
   private lastKind: "own" | "other" = "other";
   private inertTimer: ReturnType<typeof setTimeout> | null = null;
   private settings: Settings;
@@ -1054,7 +1056,7 @@ export class Store {
     if (r !== null) return r;
     // One press does both: the day off's own replay ends at once, and its settle leaves the second press live.
     if (this.timeline.busy()) this.timeline.finish();
-    this.inertUntil = 0;
+    this.inertUntil = this.endsFrom = 0;
     return this.send(then);
   }
 
@@ -1314,7 +1316,7 @@ export class Store {
     this.presses++;
     for (const key of keys) {
       this.timeline.finish();
-      this.inertUntil = 0;
+      this.inertUntil = this.endsFrom = 0;
       const refused = this.send(key);
       if (refused !== null) return refused;
     }
@@ -1335,7 +1337,7 @@ export class Store {
       this.skip();
       return "skipped";
     }
-    if (this.isInert()) return "inert";
+    if (this.isInert() || (this.deps.clock.now() < this.endsFrom && key.startsWith("endTurn"))) return "inert";
     if (this.snap.hook) this.hook = false;
     const place = this.place();
     // An action sent while the seam stands (the page's hooks; no control on its screens sends one) follows its pin.
@@ -1434,6 +1436,13 @@ export class Store {
   private onCue(d: Delivered): void {
     const obs = this.session?.obs() ?? null;
     const c = d.cue;
+    // His turn begins: what he takes up is his while the hand is dealt under it. A press meant for the foes' turn still
+    // finds the buttons shut, and END TURN stays so until the hand lies.
+    if (this.lastKind === "other" && !d.snap && this.timeline.kind() === "own") {
+      this.lastKind = "own";
+      this.endsFrom = Number.POSITIVE_INFINITY;
+      this.shutsFor();
+    }
     if (c.t === "beat") {
       // He sleeps from the dark on, and what the rest heals comes with the night's picture. A day with a case of its own
       // has its night at its day's end, and it stays dark until then.
@@ -1535,15 +1544,18 @@ export class Store {
     if (obs.screen.view === "encounter") this.lastEncounterObs = obs.screen;
     if (this.timeline.lastFoldOk === false) this.errors.push(...this.timeline.errors.slice(-1));
     // §6.10: commit buttons stay inert for 300 ms after a replay the player did not start.
-    if (this.lastKind === "other") {
-      this.inertUntil = this.deps.clock.now() + INERT_MS;
-      if (this.inertTimer !== null) clearTimeout(this.inertTimer);
-      this.inertTimer = setTimeout(() => {
-        this.inertTimer = null;
-        this.emit();
-      }, INERT_MS + 10);
-    }
+    if (this.lastKind === "other") this.shutsFor();
+    if (this.endsFrom === Number.POSITIVE_INFINITY) this.endsFrom = this.deps.clock.now() + INERT_MS;
     this.emit();
+  }
+
+  private shutsFor(): void {
+    this.inertUntil = this.deps.clock.now() + INERT_MS;
+    if (this.inertTimer !== null) clearTimeout(this.inertTimer);
+    this.inertTimer = setTimeout(() => {
+      this.inertTimer = null;
+      this.emit();
+    }, INERT_MS + 10);
   }
 
   /** Shows the won run's ending at picture `n` (the graphics loop photographs each); a number past the last shows the account. */
@@ -1908,7 +1920,7 @@ export class Store {
     this.lastEvents = [];
     this.replayAction = null;
     this.caseName = null;
-    this.inertUntil = 0;
+    this.inertUntil = this.endsFrom = 0;
   }
 
   openDrawer(k: DrawerKind | null): void {

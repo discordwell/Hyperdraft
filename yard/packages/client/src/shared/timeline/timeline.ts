@@ -22,7 +22,7 @@ import type { Weight } from "../theme/weight.ts";
 import { AUGIE_HARD, HARD } from "../theme/weight.ts";
 import { sameView } from "./display.ts";
 
-/** "own": the player's play or choice, whose controls stay live (SPEC §6.10). "other": every other replay, where a press skips. */
+/** "own": the player's play or choice, whose controls stay live (SPEC §6.10). "other": every other replay, where a press skips, until his turn begins in it (`hisTurn`). */
 export type ReplayKind = "own" | "other";
 
 export type Replay = {
@@ -304,6 +304,16 @@ function layoutEntries(entries: readonly LogEntry[], within: readonly BlockKind[
   }
 }
 
+/**
+ * The cue his turn begins with, where the replay ends in it: from there on the controls are his, and he takes a card as
+ * it is dealt. Infinity where the turn's start goes on to more, the fight's end or a picture with words.
+ */
+function hisTurn(cues: readonly TimedCue[]): number {
+  const i = cues.findIndex(({ cue: c }) => c.t === "block" && c.block === "turnStart" && c.edge === "start" && c.within.length === 0);
+  const more = cues.slice(i + 1).some(({ cue: c }) => (c.t === "block" && c.edge === "start" && c.within.length === 0) || (c.t === "event" && c.event.e === "beatOpened" && c.event.panel !== undefined));
+  return i === -1 || more ? Number.POSITIVE_INFINITY : i;
+}
+
 /** What lights on a `triggered`: a relic, or a card in play. */
 function lit(c: Cue): string | null {
   if (c.t !== "event" || c.event.e !== "triggered" || c.event.by.src === "enemy") return null;
@@ -358,6 +368,8 @@ export type TimelineOptions = {
 };
 
 export class Timeline {
+  /** The cue from which on the running replay is his (`hisTurn`). */
+  private his = Number.POSITIVE_INFINITY;
   private readonly clock: Clock;
   /** Whether what plays stands still now, the replay and every motion on its clock (stage/clock.ts). */
   readonly waits: () => boolean;
@@ -402,7 +414,7 @@ export class Timeline {
   }
 
   kind(): ReplayKind | null {
-    return this.running ? (this.current?.kind ?? null) : null;
+    return !this.running || this.current === null ? null : this.next > this.his ? "own" : this.current.kind;
   }
 
   replayId(): number {
@@ -475,6 +487,7 @@ export class Timeline {
     this.current = replay;
     const laid = layoutReplay(this.presented, replay.events, replay.beats ?? [], this.speed, replay.marks ?? [], replay.weight, replay.step, replay.dash, replay.holds, this.statuses);
     this.cues = laid.cues;
+    this.his = replay.kind === "own" ? -1 : hisTurn(laid.cues);
     this.total = laid.total;
     this.next = 0;
     this.t = 0;

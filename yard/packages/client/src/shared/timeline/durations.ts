@@ -206,8 +206,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   defeated: (e, c) => (e.how === "fled" ? { dur: 350, gap: 90, runsOn: true } : c.weight?.(e.enemy) === "boss" ? fixed(BOSS_DOWN) : { dur: 1080, gap: goesOn(c.blow) ? 60 : FALL_LANDS_MS, runsOn: true }),
   // A keepsake lights in the moment of what it does (`FLASH`); a man gives a start before it (stage/director.ts `triggered`).
   triggered: (e) => (e.by.src === "enemy" ? fixed(250) : { dur: FLASH, gap: 0, runsOn: true }),
-  // Bubbles flip together: an intent right after another starts with it.
-  intent: (_e, c) => ({ dur: 150, gap: 150, attach: c.prev?.e === "intent" }),
+  // Bubbles flip together: an intent right after another starts with it. They are read while he deals and thinks, and hold up nothing.
+  intent: (_e, c) => ({ dur: 150, gap: 40, attach: c.prev?.e === "intent", runsOn: true }),
   spent: () => fixed(SYMBOL_UP),
   // His own symbols come out of his notebook, the first on its way before the slip that says so has gone.
   hunch: () => ({ dur: 400, gap: 160, runsOn: true }),
