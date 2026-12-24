@@ -18,11 +18,14 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
-import { STARTER, fight as fightKey } from "../../content/keys.ts";
-import { fightOf } from "../../test/helpers/fight.ts";
+import { STARTER, fight as fightKey, foe } from "../../content/keys.ts";
+import type { LineState } from "../../mechanics/types.ts";
+import { BLESSINGS, LINE } from "../../mechanics/types.ts";
+import { edit, fightOf } from "../../test/helpers/fight.ts";
 import { Fight, playsOf } from "../fight.tsx";
 import client from "../index.tsx";
 import { PhoneFight, phoneLayoutFor, skateAt, tapPick } from "../phone/fight.tsx";
+import { saidOn } from "../spot-sign.tsx";
 import { intentRoom, perchOf, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, DRAWN_SHARE, FORMS_LAID, KINDS, mechOf, pageObs } from "../shape.tsx";
@@ -251,8 +254,20 @@ describe("a landing's ring on a phone", () => {
     const l = phoneLayoutFor(storeOf(s).getSnapshot().model, phoneBox(844, 390))!;
     const skate = tagsWith(html, "data-skate");
     expect(skate).toHaveLength(1);
-    const at = skateAt(l);
-    expect(skate[0]!.tag).toContain(`left:${at.x}px`);
-    expect(skate[0]!.tag).toContain(`top:${at.y}px`);
+    expect(skate[0]!.tag).toContain(`left:${skateAt(l).x}px`);
+    expect(skate[0]!.tag).toContain(`top:${skateAt(l).y}px`);
+  });
+
+  // Regression (2026-12-24): while the place's rule was open on its sign, a third of Skate with her lay under that.
+  it("leaves Skate with her free under the place's rule while that is open", () => {
+    const blessings = BLESSINGS.map((id, i) => ({ id, god: KINDS[i % KINDS.length]!, act: 1 + (i >> 1), debt: i + 1 }));
+    const s = edit(game, fightOf(game, fightKey("a4-park"), STARTER, { seed: 7, act: 4, debt: (r) => ({ ...r, blessings, owed: [], letGo: blessings.map((b) => b.debt), nextId: 9 }) }), (es) => {
+      es.enc.enemies.find((e) => e.enemy === foe("velvet"))!.hp = 1;
+      (es.enc.mech![LINE] as LineState).doubled = true;
+    });
+    const box = phoneBox(844, 390), html = fightMarkup(s, PhoneFight, box).html, { model } = storeOf(s).getSnapshot(), skate = tagsWith(html, "data-skate");
+    expect(skate).toHaveLength(1);
+    const rule = saidOn(mechOf(pageObs(model))!.line.spot.trick!, box, phoneLayoutFor(model, box)!);
+    expect(Number(/top:(\d+)px/.exec(skate[0]!.tag)![1])).toBeGreaterThanOrEqual(Math.floor(rule.foot));
   });
 });

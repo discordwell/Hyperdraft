@@ -23,6 +23,20 @@ Every word a card may use is a row of `mechanics/line/effects.ts`: `MOMENTS` (wh
 A Style in play, or a card in the line, lights on the screen when it does something. One that only makes a thing so (Wax,
 Kinetic, Spin Cycle) lights when that changed what happened.
 
+## Three cards that turn the question itself
+
+*Land now or ride on* is asked every turn, and these three each change what it asks. They are the measure for a new card:
+it does something no other does, it may be far too strong for a turn, and what ends it is a thing of the fight and no cap.
+
+| Card | What it does | What ends it |
+|---|---|---|
+| **Lap of Honour** (0) | Everything in the line that says Ride happens now, and it is still her turn; fixed, it happens twice. A lap counts for what counts rides, and is no ride for anything else: no Grip goes, no god trick, nothing comes off the bar, nobody acts. | They close in after it, and that hit doubles, as after a ride. |
+| **Any Second Now** (1) | The next closing-in hit is on the multiplier too, twice over when fixed: the longer the line rides, the more the hit that is coming is worth. | The same hit. She lands before it finds her, and it starts again from the smallest. |
+| **Back to Basics** (1) | The plain cards of the line are multiplied like its tricks, and fixed, each of them adds 1. An Ollie is a card to keep. | The line's own end. |
+
+Played out for 35 turns in all three acts on Hard, riding on was the better answer in 12 of them with a lap in the hand and
+landing in 20, so a lap leaves the question open and needs no price of its own.
+
 ## The four kinds are four ways to play
 
 | Kind | Its god | How it wins | When it lands |
@@ -120,7 +134,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 
 ### Out of the offers now (near-copies)
 Kick Turn, the old Revert, Pivot, Inverted 540, Fakie 360, Fifty-Fifty, Boardslide, Nosegrind, Crooked Grind, Lockdown, Scab
-Over, Tail Grab, Melon, Indy, Madonna, Heelflip, Late Flip, Varial, Hardflip, Casper, Laser Flip, Pressure Flip. They stay in the pack at rarity `special`, which no offer deals, because its test fights and
+Over, Tail Grab, Melon, Indy, Madonna, Heelflip, Late Flip, Varial, Hardflip, Casper, Laser Flip, Pressure Flip, Long Way Round (since Any Second Now). They stay in the pack at rarity `special`, which no offer deals, because its test fights and
 pages use them.
 
 ## Hard edges, decided

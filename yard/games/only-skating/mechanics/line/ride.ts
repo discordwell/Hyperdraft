@@ -22,7 +22,7 @@ import type { LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, barCounted, blessingSize, decayOf, mostOn, rideTrickOf } from "./bar.ts";
 import { rideGrows } from "./boards.ts";
-import { addPoints, fire, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
+import { addPoints, fire, fireLine, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { partNow } from "./fit.ts";
@@ -191,6 +191,24 @@ export function closeInAnyway(es: EncSim, s: LineState): void {
   const hit = closesAnyway(es, s);
   if (hit === 0) return;
   closeIn(es, s, null, hit, LINE_EV.closedIn);
+  pitPays(es, hit);
+}
+
+/**
+ * A lap (Lap of Honour): everything in her line that says Ride happens, as on a ride, and what it gives her next turn comes
+ * next turn. It is no ride of hers: no Style, part or place hears it, no god trick is held, no Grip goes and nothing comes
+ * off the bar. What the rides of a line count, it counts (`bar.ts` `ridesOf`).
+ */
+export function lapRides(es: EncSim, s: LineState): void {
+  if (es.enc.outcome === null) fireLine(es, s, "ride");
+}
+
+/** The lap is done, and they close in, once: with what they would have closed in with had she ridden on, and the next hit is twice that. */
+export function lapEnds(es: EncSim, s: LineState): void {
+  if (es.enc.outcome !== null) return;
+  const hit = closesFor(es, s);
+  if (!allJustIn(es) && s.landedOn.length === 0) s.closing += 1;
+  closeIn(es, s, null, hit, LINE_EV.rode);
   pitPays(es, hit);
 }
 
