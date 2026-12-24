@@ -15,8 +15,6 @@ export const ENCOUNTER_CSS = `
 .enc-file { background: ${MANILA}; box-shadow: 4px 6px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); }
 .enc-on-file { --paper: var(--slip-ink); --spot-on-ink: var(--slip-ink); --cut: var(--manila-edge); --panel: var(--manila-edge); color: var(--slip-ink); }
 .enc-paper-clip { position: absolute; width: 24px; height: auto; fill: none; stroke-linecap: round; overflow: visible; pointer-events: none; z-index: 4; }
-button.enc-undo { background: var(--slip); color: var(--slip-ink); border: none; border-radius: 0; box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); }
-button.enc-undo:hover { background: var(--slip-lit); }
 /* His health, on a slip at his feet; on a phone under the file. */
 .enc-health { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 0.12em; min-width: 2.92em; height: 1.08em; padding: 0 0.2em; background: var(--slip); color: var(--slip-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); font-variant-numeric: tabular-nums; }
 .enc-health b { font-weight: 400; }

@@ -63,6 +63,8 @@ button.his-kept:focus-visible { outline: 3px solid var(--paper); }
 .his-block-at { position: absolute; }
 .his-block { position: relative; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0; border: 0; background-color: transparent; background-size: calc(205 / 200 * 100%) auto; background-repeat: no-repeat; container-type: size; }
 .block-slip { position: absolute; left: 12%; bottom: 7%; min-width: 31cqw; padding: 0 5cqw; box-sizing: border-box; background: var(--slip); color: var(--slip-ink); font-family: var(--font-display); font-size: 23cqw; line-height: 24cqw; text-align: center; letter-spacing: 0.02em; box-shadow: 2px 3px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); }
+button.undo-press { position: absolute; min-width: 0; min-height: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; --cut: var(--slip); background: var(--slip); color: var(--slip-ink); border: none; border-radius: 0; box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); }
+button.undo-press:hover { background: var(--slip-lit); }
 .paper-tabs { position: absolute; top: 0; right: var(--tabs-right); display: flex; gap: var(--tab-gap); }
 .paper-tab { position: relative; flex: none; width: var(--tab-w); height: var(--tab-h); min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: var(--slip-ink); font-family: var(--font-display); font-size: calc(var(--tab-w) * 0.66); line-height: 1; }
 .paper-tab::before, .paper-tab::after { content: ""; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 100% 80%, 86% 100%, 14% 100%, 0 80%); background: var(--slip); }

@@ -615,10 +615,11 @@ END TURN sends the legal `endTurn` whose spend equals the staged set in ascendin
 
 ### 6.9 Undo
 
-- A step is undoable when its action is `play`, `chooseCard` or `doneChoosing`, and its events hold no `cardMoved` out of `unseen`, no move into `revealed`, no `shuffled`, no `intent`, no `arrived`, no `turnStarted`, no `encounterEnded` and no `runEnded`.
-- The client keeps the state before each undoable step. The stack clears at the first step that is not undoable, so undo never crosses a draw, a scry, a shuffle, a new intent, an arrival or the end of a turn.
-- UNDO in the clip shows how many steps it can take back ("UNDO 2"). Z or Ctrl+Z does the same.
-- An undo restores the state, the observation and the journal, rewrites the save, and snaps the drawing back with a 120 ms wipe. It plays nothing in reverse.
+- In a case a step is undoable when its action is `play`, `chooseCard` or `doneChoosing`, and its events hold no `cardMoved` out of `unseen`, no move into `revealed`, no `shuffled`, no `intent`, no `arrived`, no `turnStarted`, no `encounterEnded` and no `runEnded`.
+- The client keeps the state before each undoable step. The stack clears at the first step that is not undoable, so in a case undo never crosses a draw, a scry, a shuffle, a new intent, an arrival or the end of a turn.
+- Between two cases every choice can be taken back until he goes out to the next case, from the map too: what he bought, took, passed, had taken out or made better, a day off, an answer to a caller, with its money and health. The last goes first, and all that one press did goes at once. A step stands only if chance showed something by it that nobody could know: it is run again with all that is hidden drawn anew, and what then comes out otherwise was unknown (`session/undo.ts`). What the new day brings does not count. On HARD a day off is a new stop too, and what was chosen on the day before it stands.
+- UNDO stands left of END TURN, and at that same place on every page between two cases while there is something to take back; its tooltip names it ("Takes back: Kickflip bought"). Z, Ctrl+Z or Command+Z does the same.
+- An undo restores the state, the observation and the journal, rewrites the save, and snaps the drawing back. It plays nothing in reverse. A page between two cases stands as it stood when he chose, still: what it plays as it opens is not played, heard or paid a second time.
 
 Rolls are keyed by what they decide (rule 129), so undoing and replaying a play gives the same result. An undoable step showed only what its preview showed, so undo takes back a misclick and nothing more.
 
