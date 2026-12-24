@@ -17,7 +17,7 @@ import { extentOf, placesOf, type Box, type Places } from './scene/places';
 import { paintFog } from './scene/sky.js';
 import { Face } from './Face';
 import { useFront } from './front';
-import { BREAKS, Stage, fallsFor, inPurse } from './scene/stage';
+import { BREAKS, LAND_MS, Stage, fallsFor, inPurse, shot, type Sent } from './scene/stage';
 import { useCovered } from '../../../turning';
 import { flies } from '../../kit/flies';
 import { fromNow, still, type Lands } from '../../kit/motion';
@@ -656,11 +656,15 @@ const wanted = (board: McBoard) => {
   return !card ? 'a square' : card.kind === 'block' ? 'a block' : 'a mob';
 };
 
-/** What rises from whom an event is played on. */
-const SPELLS: Record<string, number[]> = {
-  Disfigure: [0x6a3a8a, 0x2a1838, 0xb06ad0], Putrefy: [0x9dbf3a, 0x5a7a2a, 0x2e3a1a], 'Glistening Oil': [0x1f1c30, 0x58e0b0, 0x2f2a48],
-  'Goatman\'s Hex': [0xb04aff, 0xff5a7a, 0x6a2ad0], 'Drag to the Dark': [0x0c0a18, 0x241a3a, 0x3a2a5a],
+/** What passes from an event to whom it is played on: the slime of its picture, its oil, its hex, or the thing itself. What drags them down comes along the ground. */
+const SPELLS: Record<string, Sent> = {
+  Disfigure: { colours: [0xb06ad0, 0x6a3a8a, 0x2a1838], arc: 0.6 }, Putrefy: { colours: [0xb8e04a, 0x9dbf3a, 0x5a7a2a], arc: 0.9 }, 'Glistening Oil': { colours: [0x58e0b0, 0x1f1c30, 0x2f2a48], arc: 0.5 },
+  'Goatman\'s Hex': { colours: [0xb04aff, 0xff5a7a, 0x6a2ad0], arc: 0.4 }, 'Drag to the Dark': { colours: [0x7450b0, 0x0c0a18, 0x3a2a5a], arc: 0 },
+  'TNT Blast': { colours: [0xd8402c], arc: 1.1, fig: shot('tnt') },
 };
+const SPELL: Sent = { colours: [0xffffff, 0xffe08a], arc: 0.6 };
+/** What passes from a mob to a player it hurts or heals from where it stands. */
+const SAPS: Sent = { colours: [0x58e0b0, 0x1f1c30, 0xb3162f], arc: 0.35 }, MENDS: Sent = { colours: [0xff8a90, 0xffd45a, 0xffffff], arc: 0.6 };
 
 /** Who breaks a Bed still stands over it while the world stands still. */
 const ONTO_BED = BED_MS.met + BED_MS.flies + 60;
@@ -672,7 +676,7 @@ const ONTO_LAST = LAST_MS.flies + 60;
 
 /** Tells the scene what happens: the opponent's moves come as beats, your own as steps. */
 function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLDivElement>) {
-  const { table } = usePlay<McBoard>();
+  const { table, el } = usePlay<McBoard>();
   const { beat, beatMs, coming, step, board } = table;
   useEffect(() => {
     if (!stage || !beat) return;
@@ -682,7 +686,6 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     const bed = beat.bed as BedAt | undefined;
     const bedAt = bed && bed.q >= 0 ? places.square(bed.who, bed.q) : undefined;
     const ends = beat.ends && !bed ? board?.[beat.ends as Who].id : undefined, spot = typeof beat.into === 'number' && ends ? places.square(beat.ends as Who, beat.into) : undefined;
-    const cast = coming?.kind === 'play' && coming.source ? (board?.cards[coming.source] ?? coming.board.cards[coming.source])?.name : undefined;
     if (typeof beat.tnt === 'string') stage.blast(beat.tnt);
     else if (beat.kind === 'hurt' && coming?.kind === 'play' && coming.source && coming.source in (board?.cards ?? {}) && Object.keys(beat.beside ?? {}).length) stage.wave(coming.source);
     for (const [id, much] of Object.entries((beat.beside ?? {}) as Record<string, number>)) stage.took(id, much);
@@ -692,12 +695,17 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
       else if (ends) stage.nears(ends, beatMs, spot);
     }
     else if (beat.kind === 'swing' && beat.source) stage.strike(beat.source, [], 1, by(beat.source), beatMs);
+    else if (beat.kind === 'cast' && beat.source && own.current) { // from the card, which is held up over the land or lies in your hand
+      const card = document.querySelector(`.t-announce-card[data-card="${CSS.escape(beat.source)}"] .t-announce-face`) ?? el(`thing:${beat.source}`);
+      stage.sends(middle(own.current, card) ?? board![coming?.by ?? 'you'].id, beat.targets!, SPELLS[beat.spell as string] ?? SPELL, beatMs);
+      if (beat.spell === 'Drag to the Dark') stage.leaves(at!, 'down');
+    }
+    else if (beat.kind === 'reaches' && beat.source) stage.sends(beat.source, beat.targets!, beat.good ? MENDS : SAPS, beatMs);
     else if (beat.kind === 'gust' && beat.source) stage.gust(beat.source, beat.blows as string[], beatMs);
     else if (beat.kind === 'hurt' && at) {
       stage.took(at, n);
       if (typeof beat.back === 'number') stage.took(beat.targets![1], beat.back);
       if (beat.falls) stage.drop(at);
-      if (cast && SPELLS[cast]) stage.rise(at, SPELLS[cast]);
     }
     else if (beat.kind === 'burn') for (const id of beat.targets ?? []) stage.rise(id, [0xff9a30, 0xffd868, 0xff5a2a]);
     else if (beat.kind === 'frozen' && at) stage.rise(at, [0xc9f4ff, 0x8fdcf7, 0xffffff]);
@@ -726,16 +734,6 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     return () => { stage.goesOn(); stage.onFar?.(); };
   }, [stage, breaking, coming?.n]);
   useEffect(() => { if (table.lookingBack) stage?.stand(); }, [stage, table.lookingBack]);
-  useEffect(() => {
-    const name = coming?.kind === 'play' && coming.source ? (board?.cards[coming.source] ?? coming.board.cards[coming.source])?.name : undefined;
-    if (!stage || !coming || !name || !SPELLS[name]) return;
-    for (const id of coming.targets) {
-      stage.rise(id, SPELLS[name]);
-      if (name === 'Drag to the Dark') stage.leaves(id, 'down');
-    }
-    // once for each step
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, coming?.n]);
   const dug = (beat?.kind === 'gain' ? coming : step?.by === 'you' ? step : null) ?? null; // theirs is told in a beat, yours is there at once
   useEffect(() => {
     if (!stage || !dug || (dug.kind !== 'mine' && dug.kind !== 'work')) return;
@@ -1013,13 +1011,18 @@ export function World({ board }: BoardProps<McBoard>) {
     if (!stage || !standing || covered || !begins.current) return;
     begins.current = false;
     stage.enter([board.you.id, board.foe.id], false);
+    if (still()) return;
+    LAND_MS.forEach((ms, i) => sound('land', { after: ms / 1000, gain: -1, pan: i ? 0.35 : -0.35 }));
+    const go = () => stage.met(), presses = ['pointerdown', 'keydown'] as const;
+    for (const press of presses) window.addEventListener(press, go, { capture: true, once: true });
+    return () => { for (const press of presses) window.removeEventListener(press, go, true); };
     // once, when the page can be seen
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, standing, covered]);
   useEffect(() => {
     const made = new Stage([skies[0].current!, skies[1].current!], canvas.current!);
     made.onStanding = () => {
-      begins.current = table.step?.n === 0 && !table.coming;
+      begins.current = table.step?.n === 0 && !table.beat; // what they do first may be there already; it waits for the hand
       if (begins.current) made.enter([board.you.id, board.foe.id], true);
       setStanding(true);
     };
