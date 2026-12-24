@@ -33,6 +33,7 @@ import { andList, faceOf, wordsOf } from "../../../../packages/core/src/index.ts
 import { trophyId } from "../../content/keys.ts";
 import { LOUD_AGAIN, PLAIN, TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES } from "../../content/relics.ts";
 import type { CageState, RuleCtx, TrophyKey } from "../types.ts";
+import { cageHears } from "../types.ts";
 import { cageOps } from "./data.ts";
 import { statusesOn } from "./rules.ts";
 import type { Family, Points, TrophyRule } from "./ops/family.ts";
@@ -395,7 +396,7 @@ const at: Points = {
   },
   afterNoise: ({ s, port, ctx, kit, big, landed }) => {
     // Feedback Loop's price, which rules.ts `landNoise` lands, is said once the noise has landed.
-    if (ctx.r.feedback_loop && landed > 0 && !ctx.r.earplugs && kit.caged().length > 0) port.emit("trophies:feedback_price", landed);
+    if (ctx.r.feedback_loop && landed > 0 && cageHears(s, ctx) && kit.caged().length > 0) port.emit("trophies:feedback_price", landed);
     if (!big) return;
     if (ctx.r.padded) {
       port.emit("trophies:padded", N.padded.times * landed);

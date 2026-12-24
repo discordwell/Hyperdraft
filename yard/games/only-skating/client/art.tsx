@@ -25,6 +25,7 @@ import type { Look } from "./shape.tsx";
 import { ART, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
 import { Theatre } from "./skin/site.tsx";
 import { SPANS } from "./spans.ts";
+import { cardMiddle } from "./middles.ts";
 import { figureId, standIn, standInOrMissing } from "./standins.tsx";
 
 // ---- the finals ---------------------------------------------------------------------------------------------------------
@@ -157,7 +158,8 @@ export const art: ArtTable = {
     return (size) => sized(none ? NOTHING : standInOrMissing(key), size);
   },
   // A page is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
-  middle: (key) => (/^(scene|panel)\//.test(key) ? sceneMiddle(key) : null),
+  // A card says where its own is (middles.ts).
+  middle: (key) => (/^(scene|panel)\//.test(key) ? sceneMiddle(key) : key.startsWith("card/") ? cardMiddle(key) : null),
 };
 
 /**
@@ -168,8 +170,8 @@ export const VEILED: Readonly<Record<string, number>> = {};
 export const darkKey = (plate: string): string => plate;
 
 /** The bosses, by their figures' art keys. */
-/** Who was there before her and comes in from nowhere: a tower. */
-const BUILT: ReadonlySet<string> = new Set([ART.foe("town_clock")]);
+/** Who was there before her and comes in from nowhere: a tower, and a man as large as a gate, sat in it. */
+const BUILT: ReadonlySet<string> = new Set([ART.foe("town_clock"), ART.foe("giant")]);
 const BOSSES: ReadonlySet<string> = new Set(Object.values(game.content.cases).flatMap((c) => (c.tier === "boss" ? c.enemies.map((e) => ART.foe(typeof e === "string" ? e : (e as { readonly enemy: string }).enemy)) : [])));
 
 export const stage: StageTable = {

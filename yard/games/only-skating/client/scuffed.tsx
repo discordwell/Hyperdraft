@@ -1,7 +1,8 @@
 // A card that comes round again in one line is seen to be the used one (mechanics/line/stale.ts goes by the card and not by
 // its name, so two of one name may lie side by side in her hand, one fresh and one that counts for half): bits are out of
 // its edge, grip tape holds its corner, and the picture is scraped to the paper; more of it at a quarter, and most at
-// nothing. It says nothing in words: the stamp has the figure (line.tsx `HandStamp`), and the card its own smaller number.
+// nothing. It says nothing in words or figures: the card has its own smaller number, paler (signs.tsx `countingLess`), and why is
+// said under the pointer (fight.tsx `againOf`).
 //
 // The rules are the hand's own (`SCUFFED`, in the fight's page while a card there is worn), so no page before it carries them.
 

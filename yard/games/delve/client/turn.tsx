@@ -9,7 +9,7 @@ import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Obs
 import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import type { Counted, Preview, Struck } from "../mechanics/course/forecast.ts";
-import { foesTurn, forecastWork, preview, startsFire } from "../mechanics/course/forecast.ts";
+import { foesTurn, forecastWork, preview, startsFire, turnSigns } from "../mechanics/course/forecast.ts";
 import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort, ownName } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
@@ -180,7 +180,7 @@ const sameHits = (a: readonly HitPart[], b: readonly HitPart[]): boolean => a.le
 function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview | null, plan: EndTurnPlan | null, payload: string): Outcome {
   const after = f === null ? inner : f.after;
   // What the foes' turn does to them and the walls, and the Guard it leaves Wren (2026-12-22; Bounce Back, Rebuild, Standing Stone, Get Behind the Wall).
-  const then = f === null ? { hits: [], walls: [], guard: 0, bites: [], signs: [] } : foesTurn(game, inner, payload, after);
+  const then = f === null ? { hits: [], walls: [], guard: 0, bites: [], signs: [], past: new Map<number, number>() } : foesTurn(game, inner, payload, after);
   const o = observe(game, after);
   const enc = o.screen.view === "encounter" ? o.screen : null;
   const was = before.screen.view === "encounter" ? before.screen.enemies : [];
@@ -254,7 +254,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // this end, which counts what the Work itself takes. `struck` is what of it the foes' shown hits take past her Guard and walls.
   const struck = won ? 0 : (plan?.afterBlock ?? 0);
   const next = won ? o.run.hp : Math.max(0, before.run.hp - (plan?.lost ?? 0));
-  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came, won, signs: [...(f?.signs ?? []), ...then.signs], walls, edgesUp, honed: course?.honed ?? {}, onFace, sand, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+  return { hero: { was: before.run.hp, hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came, won, signs: turnSigns(f, then), walls, edgesUp, honed: course?.honed ?? {}, onFace, sand, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
 }
 
 /**

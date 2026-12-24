@@ -22,6 +22,7 @@ import { slice } from "../slice.tsx";
 import type { BeastObs, History, KeptPlan, Local, Shape } from "../shape.tsx";
 import { DRAWER, VIDEOS_KEPT } from "../shape.tsx";
 import { game } from "../../content/index.ts";
+import { LOCK } from "../../mechanics/cage/foes/scp_2317.ts";
 import { finished } from "./scripted.ts";
 
 type Step = Parameters<typeof videoOf>[0];
@@ -267,6 +268,10 @@ describe("the drawers", () => {
     const guard = game.content.enemies["beast_guard" as keyof typeof game.content.enemies]!;
     expect(moveLine(movesOf(guard).find((m) => m.name === "Baton")!)).toBe("It hits for 6.");
     expect(moveLine({ name: "Call", hit: 0, times: 0, does: ["calls one more in"] })).toBe("It calls one more in.");
+    // A wind-up is not in it, but for the one the Doorman throws a lock beside, which hits (2026-12-24).
+    const chains = game.content.enemies["beast_a3_gate_chains" as keyof typeof game.content.enemies]!;
+    expect(movesOf(chains).map((m) => m.name)).toContain("The First Lock");
+    expect(moveLine(movesOf(chains).find((m) => m.name === "The First Lock")!)).toBe(`It hits for ${LOCK.regular}.`);
   });
 
   it("draw a past plan with his chalk down every corridor he walked, a tally on every door he shut, his arrow by a hard room walked past", () => {

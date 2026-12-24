@@ -6,6 +6,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
+import { asText } from "../theme/text.ts";
 
 /** Whether a person's name is a name, not what they are ("The desk sergeant", "a footman"). */
 export function isProperName(name: string): boolean {
@@ -35,7 +36,7 @@ export function NameLabel(props: { readonly who: string; readonly name: string; 
       className="name-under display"
       data-name-under={props.who}
       data-thing={props.page}
-      style={{ fontSize: props.size ?? 13, lineHeight: 1.1, letterSpacing: "var(--track-display)", whiteSpace: "nowrap", padding: "1px 6px", background: "var(--paper)", color: "var(--on-paper)", boxShadow: "var(--shadow-hard)", pointerEvents: "none", ...props.style }}
+      style={{ fontSize: asText(props.size ?? 13), lineHeight: 1.1, letterSpacing: "var(--track-display)", whiteSpace: "nowrap", padding: "1px 6px", background: "var(--paper)", color: "var(--on-paper)", boxShadow: "var(--shadow-hard)", pointerEvents: "none", ...props.style }}
     >
       {props.name}
     </span>

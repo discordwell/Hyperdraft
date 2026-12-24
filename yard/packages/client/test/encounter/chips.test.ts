@@ -209,6 +209,12 @@ describe("an intent's chips", () => {
     expect(pick[0]!.tip.line).toBe("1 Sewer Rat arrives, up to 4 Sewer Rats. Nothing this turn.");
   });
 
+  it("says why one rat put down brings two: only so many of them can be here at once", () => {
+    const first = observe(noir, firstTurnState(noir, "wine_cellar")).screen as EncounterView;
+    const comes = intentChips(first.scene.intent!, { actor: null, you: first.statuses, meter: first.meter, steps: [] });
+    expect(comes[0]!.tip.line).toBe("At the end of the enemy turn. They act next turn. Only 4 of them can be here at once, so one you beat makes room for another.");
+  });
+
   // Screen look 1, defect 10: the by-then mark was the status's bare glyph, about 7 px, and did not say which way the
   // status had moved; two Grabs wore the same mark for "your Exposed will be gone" and "will be 2". It is now a small
   // status chip carrying the count by then, struck out when the status will be gone.

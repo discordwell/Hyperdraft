@@ -1,4 +1,4 @@
-// A lost run's page climbs out of her dig (2026-12-23, climb.tsx, skin/climb.ts): every place of the run in its order, with
+// A run's last page climbs out of her dig (2026-12-23, climb.tsx, skin/climb.ts): every place of the run in its order, with
 // whom she felled there, from the fight she fell in up to her house; how long it takes; what a press does meanwhile; what is
 // heard; and the page it comes to, which is whole from its first frame and the same with no climb.
 
@@ -52,7 +52,7 @@ const BOXES = [box(1728, 934, "desk"), box(844, 390, "phone"), box(1024, 900, "d
 /** A page's body over her belt, and its picture's measure. */
 function pageAt(b: DesignBox, dug: Dug) {
   const form = b.form!, body = overBelt(b.size, form), reached = dug.hollows.at(-1)!.act;
-  return { form, body: { ...body, top: 0 }, measure: digFrame(digRoom(body, besideHer(b).from, form, reached, false, false)!, form, b.scale, reached) };
+  return { form, body: { ...body, top: 0 }, measure: digFrame(digRoom(body, besideHer(b).from, form, reached, false, dug.won)!, form, b.scale, reached) };
 }
 const wayOf = (b: DesignBox, dug: Dug, speed: "normal" | "fast" = "normal") => {
   const { form, body, measure } = pageAt(b, dug);
@@ -182,8 +182,8 @@ const storeOf = (s: DelveState, settings: Parameters<Store<Shape>["setSettings"]
 const inStore = (store: Store<Shape>, b: DesignBox, what: ReactElement) => createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b }, what));
 
 /** The last turn of her last fight, with what is painted under it, and then the page that comes of it; `turns` brings that. */
-async function climbing(b: DesignBox, settings: Parameters<Store<Shape>["setSettings"]>[0] = { speed: "normal", motion: "full" }) {
-  const dug = RUNS[2]!, { form, body, measure } = pageAt(b, dug);
+async function climbing(b: DesignBox, settings: Parameters<Store<Shape>["setSettings"]>[0] = { speed: "normal", motion: "full" }, dug = RUNS[2]!) {
+  const { form, body, measure } = pageAt(b, dug);
   let turn = () => {}, now = 0;
   const Fight = () => (useEndingAhead(measure, dug, form), null);
   const Top = () => createElement(Climbs, { climb: useClimb(dug, measure, b, body), measure, children: createElement("b", { "data-words": "" }) });
@@ -309,9 +309,14 @@ describe("the page she comes up to", () => {
     }
   });
 
-  it("is no climb after a won run", () => {
-    expect(pageOf(won, BOXES[0]!, { speed: "normal", motion: "full" })).not.toContain("data-climbs");
-    expect(client.views.whole!(storeOf(won, { speed: "normal" }).getSnapshot().model, BOXES[0]!)).toBe(true);
+  // 2026-12-24, as asked: a won run's page climbs "by the same way as after a lost run and no longer than it".
+  it("is climbed up to after a won run too, and the win is heard once she is up", async () => {
+    const { turns, climbs, page } = await climbing(BOXES[0]!, { speed: "normal", motion: "full" }, whole);
+    paints();
+    await turns();
+    expect([climbs(), wayOf(BOXES[0]!, whole).ms, asked.includes("run.won")]).toEqual([true, climbMs(LONGEST, "normal"), false]);
+    await page.tells("animationend", { animationName: "delve-climb" });
+    expect([climbs(), asked.filter((s) => s === "run.won" || s === "music")]).toEqual([false, ["run.won", "music"]]);
   });
 
   // 2026-12-23, as asked: "DEFEND THE HOUSE AGAIN lights them".

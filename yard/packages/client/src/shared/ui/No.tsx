@@ -10,12 +10,17 @@ import { STAMP_DOWN, pressedOn, shut } from "./pressed.ts";
 
 /** At Normal, ms: the stamp's way down, how far into it the paper goes back, and how long the whole of it takes. */
 const NO = { down: STAMP_DOWN, back: 280, all: 620, still: 500 } as const;
+/** A step a card does not fit shakes its head: how far to each side, design px, and for how long, ms at Normal. */
+const HEAD = { by: 9, all: 360 } as const;
 /** How far the paper is pushed, and how far over a finger the stamp comes down, design px. */
 const PUSH = 11, OVER_A_FINGER = 64;
 /** A press that has gone further than this is a card carried, px: it goes back to the hand by itself. */
 const CARRIED = 8;
 
 type Press = { readonly x: number; readonly y: number; readonly el: HTMLElement | null; readonly touch: boolean };
+
+/** The step of the case under the pointer, a card in the air over it or not. */
+const stepAt = (e: PointerEvent): HTMLElement | null => document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest<HTMLElement>("[data-step-key]")).find((x) => x !== null) ?? null;
 
 export function No() {
   const store = useStore(), pace = usePace();
@@ -28,16 +33,19 @@ export function No() {
       if (box === undefined) return;
       const k = box.width / layer.current!.offsetWidth || 1;
       say((was) => ({ n: (was?.n ?? 0) + 1, x: (p.x - box.left) / k, y: (p.y - box.top) / k - (p.touch ? OVER_A_FINGER : 0) }));
-      if (pace > 0) p.el?.animate([{ translate: "0 0" }, { translate: `0 ${PUSH}px`, offset: 0.3, easing: "ease-out" }, { translate: "0 0" }], { duration: NO.back * pace, delay: NO.down * pace, composite: "add" });
+      if (pace > 0 && p.el?.dataset["stepKey"] !== undefined) {
+        const to = (x: number) => ({ translate: `${x}px 0` });
+        p.el.animate([to(0), to(-HEAD.by), to(HEAD.by), to(-HEAD.by), to(HEAD.by / 2), to(0)], { duration: HEAD.all * pace, delay: NO.down * pace, composite: "add" });
+      } else if (pace > 0) p.el?.animate([{ translate: "0 0" }, { translate: `0 ${PUSH}px`, offset: 0.3, easing: "ease-out" }, { translate: "0 0" }], { duration: NO.back * pace, delay: NO.down * pace, composite: "add" });
     };
     const down = (e: PointerEvent) => {
-      const el = pressedOn(e);
+      const el = stepAt(e) ?? pressedOn(e);
       last = { x: e.clientX, y: e.clientY, el, touch: e.pointerType !== "mouse" };
       if (e.button === 0 && el !== null && shut(el)) refuse(last);
     };
     const up = (e: PointerEvent) => {
       if (last === null || Math.hypot(e.clientX - last.x, e.clientY - last.y) < CARRIED) return;
-      last = { ...last, x: e.clientX, y: e.clientY, el: null };
+      last = { ...last, x: e.clientX, y: e.clientY, el: stepAt(e) };
     };
     const key = () => (last = null);
     // Before a card's own (encounter/drag.ts), which listens from its press on: where it is let go is known when it is refused.

@@ -98,6 +98,9 @@ function useAlive(on: boolean, tall: number, mood: WheelsMood | null) {
   return { host, alive: alive !== null };
 }
 
+/** Up out of her knees as she answers, from the soles. */
+const STARTS = "@keyframes wheels-starts { 0% { scale: 1.012 .975 } 45% { scale: .996 1.008 } 100% { scale: 1 1 } }";
+
 /** Her and her cart, `tall` from her soles to her crown, her soles on the foot of a box as broad as both; named when pointed at, never a control. `turned`: the other way round, and her light with her. */
 export function WheelsStands(props: { readonly page: WheelsPage; readonly tall: number; readonly mood?: WheelsMood | null; readonly turned?: boolean; /** So far from her hand's end she lets a finger through to what she reaches over, px. */ readonly reaches?: number; readonly style?: CSSProperties }): ReactNode {
   const { page, tall, reaches = 0 } = props, store = useStore(), { motion } = useSnap().shell.settings, desk = useForm() !== "phone";
@@ -112,13 +115,15 @@ export function WheelsStands(props: { readonly page: WheelsPage; readonly tall: 
     return () => clearTimeout(t);
   }, []);
   const { host, alive } = useAlive(page === "shop" && desk && levelOf(motion) === "lively" && !still && !sparing(), tall, asked);
-  // Under her as she comes, and gone once she is there: two half clear ones let the page through. One picture goes as the
-  // other comes, and what both show stays whole meanwhile: added up (`plus-lighter`) their two halves make one of her.
-  const over = (shown: boolean): CSSProperties => (alive ? { ...laid, opacity: 0, transition: `opacity 0ms linear ${ALIVE.comes}ms` } : { ...laid, mixBlendMode: "plus-lighter", opacity: shown ? 1 : 0, transition: "opacity calc(var(--way, 200ms) * .6) linear" });
+  // Under her as she comes, and gone once she is there: two half clear ones let the page through. One picture is there the
+  // moment the other is gone, with a small start of hers: while one faded over the other she had three arms.
+  // Regression (seen by somebody new after a purchase, 2026-12-24).
+  const over = (shown: boolean): CSSProperties => (alive ? { ...laid, opacity: 0, transition: `opacity 0ms linear ${ALIVE.comes}ms` } : { ...laid, opacity: shown ? 1 : 0 });
   return (
     <div {...(reaches === 0 ? tip : {})} data-person={WHEELS.id} data-wheels={page} data-mood={(alive ? asked : mood) ?? undefined} data-alive={alive || undefined} style={{ position: "relative", flex: "none", width: tall * WHEELS_BROAD.all, height: tall, pointerEvents: reaches === 0 ? "auto" : "none", ...(props.turned === true ? { transform: "scaleX(-1)" } : {}), ...props.style }}>
       {reaches > 0 && <span {...tip} style={{ position: "absolute", inset: 0, left: reaches, pointerEvents: "auto" }} />}
-      <span ref={host} aria-hidden="true" style={{ position: "absolute", left, bottom: -tall * CANVAS.foot, width: w, height: h, isolation: "isolate", pointerEvents: "none" }}>
+      <style>{STARTS}</style>
+      <span ref={host} aria-hidden="true" style={{ position: "absolute", left, bottom: -tall * CANVAS.foot, width: w, height: h, isolation: "isolate", pointerEvents: "none", transformOrigin: `50% ${100 * (1 - CANVAS.foot / CANVAS.high)}%`, ...(mood === null || alive ? {} : { animation: "wheels-starts calc(var(--way, 200ms) * .9) ease-out" }) }}>
         <Art artKey={wheelsArt(page)} w={w} h={h} fit="contain" style={over(mood === null)} />
         {stands && !still && ANSWERS[page].map((it) => {
           const url = store.game.art.picture(wheelsArt(page, it));
