@@ -56,8 +56,9 @@ function column(heap: Heap, x: number, z: number, low: number, high: number, own
     const out = way > 0 && abs(x) > WIDE, pale: Stuff = way > 0 ? { ...rock, color: out ? "#d9bccb" : "#7d6c74", under: out ? "#6d5668" : "#3d3340" } : rock;
     heap.sheet(pale, 12, 2, (u, v): V3 => { const [a, b] = ring(way > 0 ? u : 1 - u, R * [0.985, 0.93, 0][Math.round(v * 2)]!); return [x + a + lean * y, y + way * [-0.014, 0, 0.008][Math.round(v * 2)]!, z + b]; }, (px) => [px * 0.6 + own * 9, way > 0 ? 3 : y, own], true);
   };
-  // Nor is the top of one that is higher than the eye.
+  // Nor is the top of one that is higher than the eye: there the moon is on its worn edge alone.
   if (ends[1] && high < 1.6) cap(high, 1);
+  else if (ends[1]) heap.sheet({ ...rock, color: "#d9bccb", under: "#6d5668", glow: 0.3 }, 8, 1, (u, v): V3 => { const [a, b] = ring((u * 8 + 8) / 12, R * mix(0.96, 1.0, v)), y = high + 0.012 - 0.05 * v; return [x + a + lean * y, y, z + b]; }, (px, y) => [px * 0.6 + own * 9, y, own]);
   if (ends[0]) cap(low, -1);
 }
 /** Each column of the rows from the face's own, 0, inward. */
