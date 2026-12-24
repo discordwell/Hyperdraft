@@ -64,11 +64,15 @@ export function playsOf(view: HandView, takes: (key: ActionKey) => boolean, mark
     const go = (named: readonly string[]): ActionKey | null => (takes(playKey(card, named)) ? playKey(card, named) : null);
     // As many of her places as can close, and no more: the last stays open.
     const of = last ? marked : asks?.of !== "place" ? names : names.filter((d) => marked.includes(d) || go([...marked, d]) !== null);
+    putDone(at, go(marked));
     return { at, any: { of, most, go } };
   }
   if (view.kind === "source") put(DROP.pool, playKey(card));
   return { at };
 }
+
+/** One that takes several things goes with what it has named where the water says so, as on the open water itself (done.tsx). */
+const putDone = (at: Map<string, ActionKey>, key: ActionKey | null): void => void (key !== null && at.set(DROP.done, key));
 
 /**
  * The same on a full floor, for a follower that must take the place of one of hers. The water takes it nowhere: let go there
@@ -111,6 +115,7 @@ function playsFull(view: HandView, takes: (key: ActionKey) => boolean, marked: r
     const now = split(all);
     return now.place === undefined ? null : key(now.told, now.place);
   };
+  putDone(at, go(marked));
   return { at, any: { of, ...(one ? { most: 1 } : {}), go } };
 }
 

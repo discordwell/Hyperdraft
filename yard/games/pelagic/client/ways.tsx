@@ -37,7 +37,10 @@ export function wayRects(u: Measure, stage: Rect, ways: readonly Way[], pays: bo
   };
 }
 
-const MARK: CSSProperties = { position: "absolute", display: "inline-flex", alignItems: "center", gap: 2, background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--line)", borderRadius: 99, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
+/** Where a card that takes several things goes with those it has: where a Young one comes whole. */
+export const doneRect = (u: Measure, stage: Rect, pays: boolean): Rect => wayRects(u, stage, ["whole"], pays).whole;
+
+export const MARK: CSSProperties = { position: "absolute", display: "inline-flex", alignItems: "center", gap: 2, background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--line)", borderRadius: 99, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
 
 function Cost(props: { readonly cost: ManaCost; readonly size: number }) {
   return (

@@ -39,7 +39,7 @@ import { DROP, mechOf } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { HAND_WORDS } from "./table.tsx";
 import { ahead } from "./turn.tsx";
-import { wayRects } from "./ways.tsx";
+import { doneRect, wayRects } from "./ways.tsx";
 
 /** The card picked up or dragged: what it can do with what it has named, and the play it makes where it is. */
 export type CardHeld = { readonly now: HandNow; readonly view: HandView; readonly plays: Plays; readonly key: ActionKey | null };
@@ -178,6 +178,12 @@ function hollowRect(u: Measure, i: number): Rect {
   return { x: (p.x - r) * u.k, y: (p.y + 6 - r * 0.72) * u.k, w: 2 * r * u.k, h: 1.44 * r * u.k };
 }
 
+/**
+ * Whether the water shows that a card which takes several things is done with those it has: once it is up, and could go so.
+ * Played, 2026-12-24: two places were marked for No Vacancy, and nothing said how to be done but a click on the water, found by trying.
+ */
+export const showsDone = (card: CardHeld | null): card is CardHeld => card !== null && card.plays.at.has(DROP.done) && (card.now.by === "up" || card.now.marked.length > 0) && card.view.young === null;
+
 /** Everything a card may be let go on but the water itself, the last over the first. `planning`: she plans her turn, so Maren may take ink. */
 export function placesOf(o: { readonly board: Board; readonly u: Measure; readonly stage: Rect; readonly fall: FallView; readonly held: CardHeld | null; readonly given: number; readonly planning: boolean; readonly pool: Rect; readonly sources: readonly Laid[]; readonly spent: readonly Laid[] }): readonly Place[] {
   const { board: b, u, stage, fall, held } = o;
@@ -234,6 +240,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     ...b.fish.flatMap((f) => f.riders.filter((g) => named.has(g.id)).flatMap((g) => swims(DROP.follower(g.id), g.name, [g.fig]))),
     ...ways.map((w): Place => ({ name: DROP.way(w), says: w, rect: wayAt[w], line: w === "whole" ? "It comes whole." : `It comes as a 1/1 for ${view?.young?.cost ?? 0} mana, and does nothing its card says until it has eaten ${view?.young?.food ?? 0} food.` })),
     ...hollows,
+    ...(showsDone(held) ? [{ name: DROP.done, says: "done", rect: doneRect(u, stage, b.food.pays.each > 0), line: `Play ${held.view.name} with ${held.now.marked.length === 0 ? "none" : `the ${held.now.marked.length} you marked`}.` }] : []),
     { name: DROP.pool, says: "your sources", rect: o.pool, exact: true },
     ...o.sources.map((s): Place => ({ name: DROP.source(s.uid), says: s.name, rect: s.rect })),
     ...o.spent.map((c): Place => ({ name: DROP.card(c.uid), says: c.name, rect: c.rect })),
@@ -259,12 +266,12 @@ export const RING_COMES = "pg-ring";
 
 /**
  * How the hand lights the places of the card held: a creature by a ring round it, a card by its own corners, in the green of
- * every place that takes what is held (board/skin-paint.ts `pool`), the one the card is over broad and full of light. The open water has an edge, but while Maren would take the card; she, her pearls and the two ways in
+ * every place that takes what is held (board/skin-paint.ts `pool`), the one the card is over broad and full of light. The open water has an edge, but while Maren would take the card; she, her pearls, the two ways in and the place where it is done
  * are lit by what is drawn there.
  */
 export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): CSSProperties => {
   if (place === DROP.stage) return { borderStyle: "none", borderRadius: 0, ...(colourAt(card?.now.over ?? null) === undefined && !(wantsPlace(card) && card!.plays.any?.go(card!.now.marked) == null) ? EDGE : { background: "none", boxShadow: "none" }) };
-  if (colourAt(place) !== undefined || place.startsWith("way:")) return { borderStyle: "none", background: "none", boxShadow: "none" };
+  if (colourAt(place) !== undefined || place.startsWith("way:") || place === DROP.done) return { borderStyle: "none", background: "none", boxShadow: "none" };
   if (place === DROP.pool) return { borderStyle: "dashed", borderColor: "var(--game-glow)", borderRadius: 14, background: "none" };
   // Whose place it may take: her six places are lit for that in the water (board/skin-places.ts).
   if (!lit && card !== null && takesPlace(card.view).some((id) => DROP.follower(id) === place) && !(card.now.marked.length === 0 && namesOf(card.view).includes(place))) return { borderStyle: "none", background: "none" };
@@ -289,7 +296,7 @@ export const heldOver = (card: CardHeld | null, phone: boolean, arm: number) => 
   if (card?.view.aboard.some((id) => DROP.follower(id) === place) === true) return null;
   const { w, h, above, way } = OVER_ONE[phone ? "phone" : "desk"];
   if (colourAt(place) !== undefined) return { w: (arm * w) / h, h: arm };
-  return { w, h, above: place.startsWith("way:") ? way : above };
+  return { w, h, above: place.startsWith("way:") || place === DROP.done ? way : above };
 };
 
 /**
