@@ -189,8 +189,8 @@ export function hers(p, r = 1e3, [x, z] = [0, 0]) {
 const prizes = new Set()
 /** They took it: one sees it become hers, and it goes home by itself, past her and out behind her. It is no piece of the board any more. by: where the pod sits */
 export function prize(p, by) { prizes.add(p); leave(p); p.act = null; p.queue = Promise.resolve(); return play(p, 'home', { by }).then(() => { if (prizes.delete(p)) drop(p) }) }
-/** another board */
-export const clears = () => { for (const p of prizes) drop(p); prizes.clear() }
+/** another board: nothing of what broke on the last one drifts into it. (The wreck of one lesson lay in the next, and was taken for an enemy, 2026-12-24.) */
+export const clears = () => { for (const p of prizes) drop(p); prizes.clear(); for (const e of halves) e.g.removeFromParent(); halves = []; left = []; shots = []; pricks = [] }
 /** a claw comes, goes and breaks in ways of its own (claw.js) */
 const HOOK = { launch: claw.launch, spent: claw.spent, taken: (p, o) => claw.taken(p, o, DO.taken), under: (p, o) => claw.taken(p, { from: [p.at0.x + S, p.at0.z], ...o }, DO.taken) }
 export function play(p, motion, o = {}) { const how = (p.claw && HOOK[motion]) || DO[motion]; if (!how) return Promise.resolve(); p.waits = p.slow = false; return p.queue = p.queue.then(() => new Promise((done) => { p.act = { ...how(p, o), t0: null, done } })) }
