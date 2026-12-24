@@ -28,6 +28,8 @@ type Track = { src: string; networkState: number; readyState: number; error: unk
 /** A line that brings nothing until it is told to, a page that waits for the pictures it is told to, and the pictures of the pages ahead. */
 class Line extends RecordingWorld {
   pictures = 0;
+  /** Those of the page itself, where it waits for others besides. */
+  shown = 0;
   readonly tracks = new Map<string, Track>();
   /** The files asked for, in order, each as often as it was: an element made with its address is touched before it asks. */
   readonly asked: string[] = [];
@@ -35,11 +37,11 @@ class Line extends RecordingWorld {
   /** Whether pictures of the pages ahead are still to come. */
   private more = false;
   /** The page has waited for no picture for a moment. */
-  calm = async (): Promise<void> => {
+  calm = async (shown?: boolean): Promise<void> => {
     do await new Promise((on) => setTimeout(on, 100));
-    while (this.pictures > 0);
+    while (this.busy(shown));
   };
-  busy = (): boolean => this.pictures > 0;
+  busy = (shown?: boolean): boolean => this.shown > 0 || (shown !== true && this.pictures > 0);
   after = (): Promise<void> => (this.more ? new Promise((go) => this.ahead.push(go)) : Promise.resolve());
   /** From now on pictures of the pages ahead are to come, or all of them are here. */
   aheadComes(more: boolean): void {
@@ -181,6 +183,40 @@ describe("the track one stands in", () => {
     expect(p.world.comes()).toEqual(["map.webm"]);
     await after(5000);
     expect(p.world.asked).toEqual(["map.webm"]);
+  });
+});
+
+describe("a small tune that says what comes before it", () => {
+  // Regression (a first visit filmed on a line of 130 KB a second, 2026-12-24): the pictures of a story's next pages and of
+  // the page after it had the line before its tune, and nothing was heard but wheels until 27 s after the page was opened.
+  it("comes after that and after what the page shows, beside what is only fetched ahead", async () => {
+    let first = (): void => {};
+    const before = new Promise<void>((on) => (first = on));
+    const p = await page("home", [], [], { ...TABLE, beds: { ...TABLE.beds, home: { files: ["home.webm"], after: () => before } } });
+    p.world.pictures = 5;
+    p.world.shown = 1;
+    await after(1000);
+    first();
+    await after(1000);
+    expect(p.world.comes(), "a picture of the page is on its way").toEqual([]);
+    p.world.shown = 0;
+    await after(150);
+    expect(p.world.comes()).toEqual(["home.webm"]);
+    // A page that shows more has the line back.
+    p.world.shown = 1;
+    await after(150);
+    expect(p.world.comes()).toEqual([]);
+    p.world.shown = 0;
+    await after(150);
+    await p.world.here("home.webm", "enough");
+    expect(p.heard()).toEqual(["home"]);
+    expect(p.player.probe().errors).toEqual([]);
+  });
+
+  it("does not wait for good for what never comes", async () => {
+    const p = await page("home", [], [], { ...TABLE, beds: { ...TABLE.beds, home: { files: ["home.webm"], after: () => new Promise(() => {}) } } });
+    await after(20_200);
+    expect(p.world.comes()).toEqual(["home.webm"]);
   });
 });
 

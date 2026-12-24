@@ -32,11 +32,12 @@ function nearest(want: number, free: readonly number[]): number | null {
 /**
  * What his pick strikes for in one Work before his statuses, `tiers` up and fired `times` times: one blow, so the most it
  * can be holds for all its fires together (2026-12-22: Double Shift after an Anvil made it 80, and killed from full
- * health on turn 1). His Rise is added after, so the most holds with it in.
+ * health on turn 1). His Rise is added after, so the most holds with it in, and once it is past the most this is below
+ * nothing (2026-12-24: cut at nothing, the pick struck for nothing while his sign said his Rise).
  */
 function struck(x: FoeCtx, tiers: number, times = 1): number {
   const n = (k: keyof typeof MINERS_PICK): number => onEither(MINERS_PICK[k], x.hard ? "hard" : "regular");
-  return Math.max(0, Math.min((n("from") + n("tier") * tiers + x.rise) * times, n("most")) - x.rise);
+  return Math.min((n("from") + n("tier") * tiers + x.rise) * times, n("most")) - x.rise;
 }
 
 const fired = (x: FoeCtx): boolean => x.me.own?.["fired"] === x.es.enc.turn;
@@ -78,8 +79,9 @@ export const household: Foe = {
     const n = struck(x, at.gain + at.edge, at.times);
     me.own = { fired: x.es.enc.turn, n };
     if (under !== undefined && x.c.built.some((b) => b.uid === under)) x.sign("past", { card: under });
-    x.sign("pick", { block: at.block }, x.lands(n));
-    x.strike(n, [], under === undefined ? undefined : [under]);
+    // He makes the move he shows, so his sign and his blow are one number, whatever a keepsake of hers takes off it.
+    x.sign("pick", { block: at.block }, x.lands());
+    x.make(undefined, under === undefined ? undefined : [under]);
   },
   // His head says what his pick will strike for, as raised by the row once the Work is played on the copy.
   blow: (x) => (x.move !== MOVE ? null : { amount: fired(x) ? Number(x.me.own!["n"]) : struck(x, 0), times: 1 }),

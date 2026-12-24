@@ -104,7 +104,7 @@ ${P} .m-margin[data-in="fight"] .m-purse { display: flex; align-items: center; g
 ${P} [data-region="fight"] [data-region="band"] > .row { background: ${INK.chalk}; }
 
 /* A drawer lies on the leaf: her margin and the tabs stay in sight round it. */
-[data-region^="drawer-"]:not([data-region="drawer-settings"], [data-region="drawer-credits"]) { left: var(--f-left, 0px) !important; right: var(--f-right, 0px) !important; width: auto !important; }
+[data-region^="drawer-"]:not([data-region="drawer-settings"], [data-region="drawer-credits"], [data-region="drawer-kept"]) { left: var(--f-left, 0px) !important; right: var(--f-right, 0px) !important; width: auto !important; }
 [data-region="drawer-settings"] { right: var(--f-right, 0px) !important; }
 /* Opened by a key it takes the focus, and has nothing on it to show for that. */
 [data-region^="drawer-"][role="dialog"]:focus-visible { outline: none !important; }

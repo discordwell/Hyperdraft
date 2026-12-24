@@ -15,6 +15,7 @@ import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import { stepsInWords } from "../mechanics/noise/waits.ts";
 import { figureAspect, look } from "./art.tsx";
 import { useFilms, usePace } from "./lively.ts";
+import { useSignPx } from "./sign-px.ts";
 import { FoeHead } from "./heads.tsx";
 import { INK } from "./skin.tsx";
 import { foePage } from "./things.tsx";
@@ -39,19 +40,22 @@ export const Rise = (props: { readonly n: number; readonly size: number }) => (
   </span>
 );
 
+/** The number on a chip of his and the sign beside it, in px. */
+export const CHIP = { px: 12, sign: 11 } as const;
+
 /** His figure `h` tall, and the health he has now, by the heart (as asked, 2026-12-23), on a chip at his feet, or at his side (`beside`) where a small figure would stand behind it. `to`: the health he goes up to. */
 export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: number; readonly to?: number | null; readonly beside?: boolean }) {
   const { h, who } = props;
   const to = props.to ?? null;
-  const art = look.figureArt(who.kind);
+  const art = look.figureArt(who.kind), px = useSignPx()(CHIP.px), sign = (CHIP.sign * px) / CHIP.px;
   const w = Math.round(Math.min(h * 1.15, h * figureAspect(art)));
   return (
     <span data-wait-hp={who.hp} data-wait-to={to ?? undefined} style={{ position: "relative", flex: "none", ...(props.beside === true ? { display: "inline-flex", alignItems: "flex-end", height: h } : { display: "inline-block", width: w, height: h }) }}>
       <Art artKey={art} w={w} h={h} fit="contain" />
-      <span aria-hidden="true" className="small num" style={{ ...(props.beside === true ? { position: "relative", margin: "0 0 2px -3px" } : to !== null ? { position: "absolute", right: -4, bottom: -4 } : { position: "absolute", left: "50%", bottom: -6, transform: "translateX(-50%)" }), display: "inline-flex", alignItems: "center", gap: 2, padding: "0 4px", ...enamel("iron"), lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12 }}>
-        <Glyph name="health" size={11} />
+      <span aria-hidden="true" className="small num" style={{ ...(props.beside === true ? { position: "relative", margin: "0 0 2px -3px" } : to !== null ? { position: "absolute", right: -4, bottom: -4 } : { position: "absolute", left: "50%", bottom: -6, transform: "translateX(-50%)" }), display: "inline-flex", alignItems: "center", gap: 2, padding: "0 4px", ...enamel("iron"), lineHeight: 1.25, whiteSpace: "nowrap", fontSize: px }}>
+        <Glyph name="health" size={sign} />
         {to === null ? who.hp : `${who.hp} → ${to}`}
-        {to === null && who.rise > 0 && <Rise n={who.rise} size={11} />}
+        {to === null && who.rise > 0 && <Rise n={who.rise} size={sign} />}
       </span>
     </span>
   );
@@ -209,7 +213,7 @@ const GROWS_CSS = `@keyframes delve-wait-grows{0%{transform:none}35%{transform:s
 /** He who waits, as `useGrowing` has him: `children` his figure, the one that runs up to him over it, `h` tall, and what he gained over his head (not where he is `bare`). */
 export function GrowingFigure(props: { readonly g: Growing; readonly h: number; readonly bare?: true; readonly children: ReactNode }) {
   const { g, h } = props;
-  const [films] = useState(useFilms());
+  const [films] = useState(useFilms()), px = useSignPx()(CHIP.px), sign = (CHIP.sign * px) / CHIP.px;
   const art = g.runs === null ? null : look.figureArt(g.runs);
   return (
     <span data-wait-grows={g.runs !== null ? "comes" : g.gained !== null ? "grown" : undefined} style={{ position: "relative", display: "inline-flex" }}>
@@ -221,12 +225,12 @@ export function GrowingFigure(props: { readonly g: Growing; readonly h: number; 
         </span>
       )}
       {g.gained !== null && props.bare !== true && (
-        <span aria-hidden="true" data-wait-gains={`${g.gained.hp}/${g.gained.rise}`} className="small num" style={{ position: "absolute", right: -6, bottom: "100%", marginBottom: 1, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 4px", ...enamel("iron"), lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12, ...(films ? { animation: "delve-wait-gained var(--t-slow) ease-out" } : {}) }}>
-          <Glyph name="health" size={11} />
+        <span aria-hidden="true" data-wait-gains={`${g.gained.hp}/${g.gained.rise}`} className="small num" style={{ position: "absolute", right: -6, bottom: "100%", marginBottom: 1, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 4px", ...enamel("iron"), lineHeight: 1.25, whiteSpace: "nowrap", fontSize: px, ...(films ? { animation: "delve-wait-gained var(--t-slow) ease-out" } : {}) }}>
+          <Glyph name="health" size={sign} />
           {`+${g.gained.hp}`}
           {g.gained.rise > 0 && (
             <>
-              <Glyph name="rise" size={11} />
+              <Glyph name="rise" size={sign} />
               {`+${g.gained.rise}`}
             </>
           )}

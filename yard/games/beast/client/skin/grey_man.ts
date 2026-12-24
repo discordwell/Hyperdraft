@@ -371,16 +371,16 @@ function faceMaterial(drag: Dragged) {
   lit.material.onBeforeCompile = (shader, renderer) => {
     base.call(lit.material, shader, renderer);
     Object.assign(shader.uniforms, drag);
-    shader.vertexShader = `varying vec3 seat0; varying float gone;\n${SMEAR}\n${shader.vertexShader}`
+    shader.vertexShader = `varying vec3 seat0; varying float dragged;\n${SMEAR}\n${shader.vertexShader}`
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>${DRAG_VERTEX}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n seat0 = position; transformed = seat; gone = abs(seat.x - position.x);`);
-    shader.fragmentShader = `varying vec3 seat0; varying float gone;\nuniform float drag;\n${FACE}\n${shader.fragmentShader}`
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n seat0 = position; transformed = seat; dragged = abs(seat.x - position.x);`);
+    shader.fragmentShader = `varying vec3 seat0; varying float dragged;\nuniform float drag;\n${FACE}\n${shader.fragmentShader}`
       .replaceAll('vColor.rgb', 'diffuseColor.rgb')
       .replace('#include <color_fragment>', `
-        float leaving = smoothstep(1., 15., gone);
+        float leaving = smoothstep(1., 15., dragged);
         vec3 seen = blurred(seat0);
         diffuseColor.rgb *= seen;
-        diffuseColor.a = 1. - .95 * smoothstep(8., 20., gone);`)
+        diffuseColor.a = 1. - .95 * smoothstep(8., 20., dragged);`)
       .replace('#include <opaque_fragment>', `
         outgoingLight += seen * diffuse * vec3(.55, .85, .95) * (.2 + 4.5 * leaving);
         #include <opaque_fragment>`);
@@ -392,8 +392,8 @@ function faceMaterial(drag: Dragged) {
 
 /** A copy's point and its normal: a head's by the drag, the suit's as its bones hold it. */
 const facingVertex = (drag: Dragged | null) => drag
-  ? `vec3 objectNormal = normal;${DRAG_VERTEX}\n vec3 transformedNormal = normalMatrix * objectNormal; float gone0 = abs(seat.x - position.x); vec3 transformed = seat;`
-  : '#include <begin_vertex>\n float gone0 = 0.;';
+  ? `vec3 objectNormal = normal;${DRAG_VERTEX}\n vec3 transformedNormal = normalMatrix * objectNormal; float dragged0 = abs(seat.x - position.x); vec3 transformed = seat;`
+  : '#include <begin_vertex>\n float dragged0 = 0.;';
 
 /** What a see-through copy is made of: a cool shine at its edges, almost nothing in the middle. */
 function ghostMaterial(opacity: number, drag: Dragged | null) {
@@ -402,14 +402,14 @@ function ghostMaterial(opacity: number, drag: Dragged | null) {
   material.customProgramCacheKey = () => `grey man's copy ${drag === null}`;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { there, flinch }, drag ?? {});
-    shader.vertexShader = `varying vec3 facing, seat0; varying float gone;\n${drag ? SMEAR : ''}\n${shader.vertexShader}`
-      .replace('#include <begin_vertex>', `${facingVertex(drag)}\n facing = normalize(transformedNormal); gone = gone0; seat0 = position;`);
-    shader.fragmentShader = `varying vec3 facing, seat0; varying float gone; uniform float there, flinch;\n${drag ? `uniform float drag;\n${FACE}` : ''}\n${shader.fragmentShader}`
+    shader.vertexShader = `varying vec3 facing, seat0; varying float dragged;\n${drag ? SMEAR : ''}\n${shader.vertexShader}`
+      .replace('#include <begin_vertex>', `${facingVertex(drag)}\n facing = normalize(transformedNormal); dragged = dragged0; seat0 = position;`);
+    shader.fragmentShader = `varying vec3 facing, seat0; varying float dragged; uniform float there, flinch;\n${drag ? `uniform float drag;\n${FACE}` : ''}\n${shader.fragmentShader}`
       .replace('#include <opaque_fragment>', `
         float edge = pow(1. - abs(facing.z), 1.4), lamp = .5 + .5 * dot(facing, normalize(vec3(-.5, .6, .5)));
         outgoingLight = mix(vec3(.2, .34, .42), vec3(.72, .93, 1.), .55 * lamp + .6 * edge) * diffuse;
         ${drag
-          ? 'outgoingLight *= .1 + 1.9 * blurred(seat0).g; diffuseColor.a = there * (1.15 + .25 * edge) * (1. - smoothstep(5., 16., gone));'
+          ? 'outgoingLight *= .1 + 1.9 * blurred(seat0).g; diffuseColor.a = there * (1.15 + .25 * edge) * (1. - smoothstep(5., 16., dragged));'
           : 'diffuseColor.a = there * (.42 + .75 * edge);'}
         outgoingLight = mix(outgoingLight, vec3(1.2), flinch);
         #include <opaque_fragment>`);

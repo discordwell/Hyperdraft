@@ -3,9 +3,10 @@
 // `StartButton`, and a title a game draws itself hangs `way.button` on whatever it has for one, or uses `StartButton` in
 // its own dress. The question a press asks, the double click, Escape and a press elsewhere are all kept here.
 
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, MouseEvent, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { Difficulty } from "../game.ts";
+import { useHeldKey } from "../ui/click.ts";
 import { useEscape } from "../ui/escape.ts";
 import type { TipExtra, TipWords } from "../ui/Tip.tsx";
 import { useTip } from "../ui/Tip.tsx";
@@ -13,7 +14,7 @@ import { useAsLeft } from "./as-left.ts";
 import { useSnap, useStore } from "./context.tsx";
 import { goingOn } from "./going-on.ts";
 import type { Asking, StartId } from "./starts.ts";
-import { START_CONTROL, START_WORD, TUTORIAL_ALONE, TUTORIAL_TIP, beginOn, beside, dealsFirst, difficultyLine, givesUpQuestion, litOf, pressOn, underIt } from "./starts.ts";
+import { START_CONTROL, START_WORD, beginOn, beside, dealsFirst, difficultyLine, givesUpQuestion, litOf, pressOn, tutorialTip, underIt } from "./starts.ts";
 
 /** One way to begin, as it stands now. */
 export type Way = {
@@ -57,12 +58,12 @@ export function useStarts(own: OwnStarts = {}): Starts {
     return () => removeEventListener("pointerdown", elsewhere, true);
   }, [asking !== null]);
 
-  const { going, litNow, gives } = useAsLeft(() => ((on) => ({ going: on, litNow: litOf(store, on?.first === true), gives: store.givesUp() }))(goingOn(save)));
+  const { going, litNow, gives, lesson } = useAsLeft(() => ((on) => ({ going: on, litNow: litOf(store, on?.first === true), gives: store.givesUp(), lesson: tutorialTip(store) }))(goingOn(save)));
   // While a button asks, it is the one that is lit: a title that dresses only the lit one shows the question too.
   const lit = asking?.on ?? litNow;
   const question = gives === null ? null : givesUpQuestion(gives);
 
-  const way = (id: StartId, tip: ReturnType<typeof useTip>, moves: string, rests: string | null, press: (at: number) => void, asks: string | null = null): Way => {
+  const way = (id: StartId, tip: ReturnType<typeof useTip>, moves: string, rests: string | null, press: (e: MouseEvent<HTMLButtonElement>) => void, asks: string | null = null): Way => {
     const asked = asks !== null && asking?.on === id;
     return {
       id,
@@ -79,12 +80,13 @@ export function useStarts(own: OwnStarts = {}): Starts {
         "data-move-on": moves,
         ...(lit === id ? { "data-lit": "" } : {}),
         ...(asked ? { "data-asking": "" } : {}),
-        onClick: (e) => press(e.timeStamp),
+        onClick: press,
       } as ButtonHTMLAttributes<HTMLButtonElement>,
     };
   };
-  const begins = (on: Difficulty) => (at: number) => {
-    const next = pressOn(asking, on, at, question !== null);
+  const held = useHeldKey();
+  const begins = (on: Difficulty) => (e: MouseEvent<HTMLButtonElement>) => {
+    const next = pressOn(asking, on, e.timeStamp, question !== null, held(e));
     if (next !== "begin") return setAsking(next);
     takeBack();
     const begin = () => beginOn(store, on);
@@ -96,7 +98,7 @@ export function useStarts(own: OwnStarts = {}): Starts {
     continue: useTip(going?.words ?? NO_WORDS),
     regular: useTip({ title: START_WORD.regular, line: line(words, "regular") }),
     hard: useTip({ title: START_WORD.hard, line: line(words, "hard"), extra: own.hard }),
-    tutorial: useTip(going?.first === true ? TUTORIAL_TIP : TUTORIAL_ALONE),
+    tutorial: useTip(lesson),
   };
   const goes = going === null ? null : way("continue", tips.continue, "continue", going.at, () => void store.send({ kind: "continue" }));
   return {
