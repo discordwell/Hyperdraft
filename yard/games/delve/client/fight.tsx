@@ -1133,14 +1133,18 @@ export function refuser(set: (f: (r: Refusal | null) => Refusal) => void): (why:
 
 /** How far over the point a card was let go its line stands, in design px: clear of the card flying back from there. */
 const AWAY_LIFT = 44;
+/** How tall they stand at the most: two lines. */
+export const REFUSAL_H = 52;
 
 /**
  * Where a refusal's words stand: over the forecast's row, centred on the block, kept inside the page; a card let go away
- * from every block, over the point it was let go at, kept inside the page and before the corner's stones.
+ * from every block, over the point it was let go at, kept inside the page and before the corner's stones. For one that no
+ * block takes, pressed in the hand, they stand over the forecast's row too. Regression (2026-12-24): "Cairn does not stand
+ * yet." lay over the cards beside the one pressed, which could be laid.
  */
-export function refusalBox(l: FightLayout, r: Refusal): { readonly left: number; readonly top: number; readonly width: number } {
+export function refusalBox(l: Pick<FightLayout, "course" | "size" | "hand">, r: Refusal): { readonly left: number; readonly top: number; readonly width: number } {
   const mid = r.point?.x ?? l.course.x + r.at * (l.course.block + l.course.gap) + l.course.block / 2;
-  const top = r.point === undefined ? l.course.y - 4 : Math.max(8, Math.min(r.point.y - AWAY_LIFT, l.size.h - 48));
+  const by = r.point === undefined ? Infinity : r.point.y - AWAY_LIFT, top = by + REFUSAL_H > l.hand.y ? l.course.y - 4 : Math.max(8, by);
   return { left: Math.max(16, Math.min(mid - REFUSAL_W / 2, l.size.w - STONE.desk.w - 8 - REFUSAL_W)), top, width: REFUSAL_W };
 }
 

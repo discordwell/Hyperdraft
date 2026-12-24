@@ -6,8 +6,9 @@ import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseView } from "./shape.tsx";
 import { POINTS } from "./skin/geode.ts";
 import { HOD_FULL } from "./skin/men.ts";
+import { boardAs } from "./skin/slate.ts";
 
-type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "from" | "under" | "n" | "holds" | "asleep" | "gas">;
+type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "from" | "under" | "closed" | "n" | "holds" | "asleep" | "gas">;
 type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
 export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** The foe a light of hers, or his own shield, is on its way to now. */ readonly carries?: number | undefined; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** It sits on another foe's back as the page stands. */ readonly rides?: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** The ore in the fight's seam now, and how much of it the row will take. */ readonly ore: { readonly left: number; readonly goes: number; /** It stands open: nothing was in it as the turn started, or its lid has fallen back since. */ readonly open: boolean }; /** On how many blocks a stone lies as the turn starts. */ readonly stones: number; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
@@ -45,10 +46,10 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
   if (f?.ask === undefined) return null;
   const said = (list: readonly FoeSign[], kind: FoeSign["kind"]): number => list.filter((s) => s.foe === f.uid && s.kind === kind).length;
   switch (f.ask) {
-    // Shut from the first card it stops until the Work is over. A ring for each on it, one less as each breaks.
+    // Shut from the first card it stops until the Work is over, or from the start of a turn in which none gets in. A ring for each on it, one less as each breaks.
     case "shell": {
       const broke = said(told.done, "ring"), rings = (f.n ?? 0) - broke;
-      const shut = broke + said(told.done, "stops") > 0;
+      const shut = f.closed === true || broke + said(told.done, "stops") > 0;
       return rings > 0 ? `${shut ? "shut" : "rings"}-${rings}` : shut ? "shut" : null;
     }
     case "hornblower": return said(told.will, "calls") > 0 ? "horn" : null;
@@ -56,10 +57,10 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "hod": { const gone = told.stones + said(told.done, "stone"); return gone === 0 ? null : `tower-${Math.max(0, HOD_FULL - gone)}`; }
     // His pick is out of his hand while it lies on her block; as it strikes he has the next out of his fan (2026-12-24, as asked: "the King's Miner takes the next pick out of the fan").
     case "household": return said(told.done, "pick") > 0 ? "drew" : f.at === undefined ? null : "laid";
-    // On the Shell-Beast's back it holds on with every hook it has, and its arm goes up while the Work as laid brings it down on her (2026-12-24).
-    case "climber": return told.rides === true ? (said(told.will, "jumps") > said(told.done, "jumps") ? "rides-grab" : "rides") : told.reaches ? "grab" : null;
+    // On the Shell-Beast's back it holds on with every hook it has, and its arm goes up while the Work as laid brings it down on her, or lets it reach her from there (2026-12-24).
+    case "climber": return told.rides === true ? (told.reaches || said(told.will, "jumps") > said(told.done, "jumps") ? "rides-grab" : "rides") : told.reaches ? "grab" : null;
     case "crawler": return f.at === undefined ? null : "hangs";
-    case "foreman": return f.n === undefined || f.n < 1 || f.n > 5 ? null : `calls-${f.n}`;
+    case "foreman": return f.n === undefined || f.n < 1 || f.n > 5 ? null : boardAs(f.n);
     case "hungry": return said(told.will, "eats") > 0 && said(told.done, "eats") === 0 ? "reach" : null;
     // Those he came with are no card of hers, so the sack is counted by its number: fuller once the light he takes is in it, and no fuller for a wall.
     case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "shakes") + said(told.done.filter((s) => "light" in s.on), "takes") - (told.carries === f.uid ? 1 : 0)))}`;
@@ -190,6 +191,8 @@ export const WREN_FALLS = "wren-falls";
 export const ROW_LANDS = "row-lands";
 /** What her One Last Job lies on has gone its last times (2026-12-24): it leans at them, breaks and is gone. Its beat's `who` is Wren, whose it was. */
 export const JOB_DONE = "job-done";
+/** The Foreman calls another number as her turn starts, `n` of its beat (skin/slate.ts). */
+export const CALLS_ANEW = "calls-anew";
 /** The blow that fells the last foe of a fight, and that he is down and the fight won, `n` ms on (2026-12-23). */
 export const LAST_BLOW = "last-blow";
 export const FIGHT_WON = "fight-won";

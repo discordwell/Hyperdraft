@@ -30,7 +30,7 @@ import { edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
-import { FOE_RULES, asItStrikes, askOf, countsRow, foeLit, foesCount, foesEnter, foesReady, hasOf, hearsCracks, keptOff, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
+import { FOE_RULES, asItStrikes, askOf, countsRow, foeLit, foesCount, foesEnter, foesReady, hasOf, hearsCracks, keptOff, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast, wallsUnmet } from "./foes/index.ts";
 import { blocksRun, shockWords } from "./foes/eel.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { trodden } from "./foes/steps.ts";
@@ -215,7 +215,7 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
   if (rear > 0) emitAbout(es, "behind", rear, { foe: by });
   // Guard first (F2's other way): it takes its share before the walls see the rest.
   const guarded = t.wallsFirst || behind ? 0 : Math.min(Math.max(0, es.enc.player.block - rear), front);
-  const { pass, struck } = strikeWalls(es, c, front - guarded, hit.flags.includes("batter") ? t.batter : 1, hit.flags.includes("reach") && !behind, by);
+  const { pass, struck } = strikeWalls(es, c, front - guarded, hit.flags.includes("batter") ? t.batter : 1, hit.flags.includes("reach") && !behind, by, behind ? [] : wallsUnmet(es, c, by));
   owe(struck);
   return { pass: rear + guarded + pass, block: true };
 }
@@ -277,7 +277,9 @@ function init(es: EncSim): Json {
     const d = cardData(es.game, es.run.deck[u]!.card);
     return d !== null && (d.kind === "stands" || (d.kind === "spike" && d.wall !== undefined)) && !lightsNothing(d) && !morning.includes(u);
   });
-  const first = [...morning, ...stood].slice(0, Math.max(morning.length, t.firstHand));
+  // As asked, 2026-12-24: Keld's Favour beside those, in every fight. Drawn late, it had a won fight go on until it came.
+  const always = pile.filter((u) => cardData(es.game, es.run.deck[u]!.card)?.firstHand === true && !morning.includes(u));
+  const first = [...[...morning, ...stood].slice(0, Math.max(morning.length, t.firstHand)), ...always];
   es.enc.piles.unseen = [...first, ...pile.filter((u) => !first.includes(u))];
   const c: CourseState = {
     place,
@@ -628,7 +630,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.found-draw", text: foundDrawRule() },
   // Round 6 (2.12, promise 20). T5 r9 (looker-first-timer F3): no light that lights nothing. 2026-12-23: and no spike first.
   // A1 (text.rule-sentence): its middle sentence, 62 words, said as five.
-  { id: "course.first-hand", text: "A fight's first hand holds up to two of Wren's cards that stand, the first two in the shuffle's order, Ring Wall among them as a wall. Temper, Light the Room and Struck Lode come as any other card. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. In the run's first fight the two cards the first morning gave come first instead." },
+  { id: "course.first-hand", text: "A fight's first hand holds up to two of Wren's cards that stand, the first two in the shuffle's order, Ring Wall among them as a wall. Temper, Light the Room and Struck Lode come as any other card. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. In the run's first fight the two cards the first morning gave come first instead. A card that says In your first hand is always there as well." },
   { id: "course.used-up", text: "A card that says Once a fight leaves the fight when it activates." },
   // The cards round (2026-12-22): what the cards left in the hand and the blocks left empty do.
   { id: "course.hand-stays", text: "A card left in the hand goes to the discard pile as the turn ends, unless something says it stays. A card that stays is there next turn beside the turn's whole draw. Rubble never stays." },

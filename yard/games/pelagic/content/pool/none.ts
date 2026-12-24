@@ -88,7 +88,7 @@ export const NONE: Cards = {
     practised: {
       text: "Take any number of followers back to your hand. For each, one strike at Maren misses.",
       rule: ["cast: miss(lift_many())"],
-      ask: anyOf("mine"),
+      ask: some("mine", 1, "any"),
     },
   }),
 
@@ -160,7 +160,7 @@ export const NONE: Cards = {
     practised: {
       text: "Take any number of followers back to your hand. They cost 1 less this turn.",
       rule: ["cast: lift_many(off=1)"],
-      ask: anyOf("mine"),
+      ask: some("mine", 1, "any"),
     },
   }),
 
@@ -175,7 +175,7 @@ export const NONE: Cards = {
     practised: {
       text: "Take any of your sources back to your hand. You can lay that many more this turn.",
       rule: ["cast: k=carry(all); morelay(k)"],
-      ask: anyOf("sources"),
+      ask: some("sources", 1, "any"),
     },
     fact: "Octopuses build dens out of stones, and carry shells about to hide in.",
   }),
@@ -375,7 +375,7 @@ export const NONE: Cards = {
       ask: one("kin"),
     },
     practised: {
-      text: "A kin joins you, with every other of its kind. They are yours for the run.",
+      text: "A kin joins you, and every other of its kind with it. They are Quick.",
       rule: ["cast: turnkin(aim,1)"],
       ask: one("kin"),
     },

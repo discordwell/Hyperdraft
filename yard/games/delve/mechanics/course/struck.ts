@@ -30,15 +30,15 @@ export function strikeWall(es: EncSim, c: CourseState, w: Built, amount: number,
 
 /**
  * A hit strikes the walls (2.5, 2.8): the standing wall nearest the foes first; a battering hit strikes them `times` as
- * hard. `past`, a hit that reaches past walls, meets only those a Gatepost stands left of. A wall at no health lies flat
+ * hard. `past`, a hit that reaches past walls, meets only those a Gatepost stands left of, and none meets those of `unmet`. A wall at no health lies flat
  * and keeps its block, or under `wallFlat` "leaves" leaves the course (a spike that is a wall always keeps its block).
  * Returns what passes them, and each wall struck, told once the hit has landed (`tellWalls`); the walls' health and
  * blocks change now, so the hit's next blow meets them as they are.
  */
-export function strikeWalls(es: EncSim, c: CourseState, amount: number, batter: number, past: boolean, by: EnemyUid): { readonly pass: number; readonly struck: readonly WallStruck[] } {
+export function strikeWalls(es: EncSim, c: CourseState, amount: number, batter: number, past: boolean, by: EnemyUid, unmet: readonly number[] = []): { readonly pass: number; readonly struck: readonly WallStruck[] } {
   let pass = amount;
   const struck: WallStruck[] = [];
-  const walls = c.built.filter((b) => onCourse(b) && b.health > 0 && !c.unmet?.includes(b.uid) && cardData(es.game, b.card)?.wall !== undefined).sort((a, b) => b.at - a.at);
+  const walls = c.built.filter((b) => onCourse(b) && b.health > 0 && !c.unmet?.includes(b.uid) && !unmet.includes(b.uid) && cardData(es.game, b.card)?.wall !== undefined).sort((a, b) => b.at - a.at);
   for (const w of walls) {
     if (pass <= 0) break;
     // A3 r1 S19: a Gatepost to its left has a batter hit strike this wall as a plain one, and a hit that reaches past
@@ -70,7 +70,7 @@ function tellStruck(es: EncSim, c: CourseState, w: WallStruck): void {
   if (w.times > 1) emitMech(es, COURSE, "walled", w.took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${w.took}: a battering hit of ${Math.ceil(w.took / w.times)} strikes a wall ${w.times === 2 ? "twice" : `${w.times} times`} as hard.`, { card: w.uid as CardUid, block: w.at });
   else emitAbout(es, "walled", w.took, about);
   if (w.bites !== null) coursePort(es).status(w.by, w.bites.status, w.bites.n, w.uid);
-  if (w.fell === "broke" && !getsUp(es, w)) {
+  if (w.fell === "broke" && !getsUp(es, c, w)) {
     // It leaves: narrated as leaving, never as lying flat (T5 r2 looker-rules F5).
     emitAbout(es, "broke", 1, about);
     falls(c, dataFn(es.game), coursePort(es), { uid: w.uid, card: es.run.deck[w.uid as CardUid]!.card });

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { createLog, encSim } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { FULL, bareTurn, firstHands, leastLost, opening } from "./helpers/first-turn.ts";
+import { FULL, bareTurn, firstHands, leastLost, opening, packsCarried } from "./helpers/first-turn.ts";
 
 /**
  * What a room may cost in its ten first hands, seeds 1 to 10 in every room, each played by the best row the search finds:
@@ -57,5 +57,15 @@ describe("the first turn of a fight on Hard", () => {
     expect(FULL - bareTurn(opening(c.id, { deck: [], relics: [], flags: [] }, 1)).run.hp).toBe(30);
     const over = firstHands(c, 40).map((s) => ({ s, lost: leastLost(s, 300).lost })).filter((h) => h.lost > 10);
     expect(over.length, over.map((h) => `${h.lost} with ${handOf(h.s)}`).join("; ")).toBeLessThanOrEqual(4);
+  });
+
+  // As asked, 2026-12-24: on Hard the Climber grabs past her walls from turn one, and fewer than one first hand in ten may have
+  // nothing that hits it and no Guard. When set, 2 of 384 hands of all the packs lost the whole Grab, and 33 a part of it.
+  it("Shell and Climber: fewer than one first hand in ten of the packs players carried through the act meets the whole Grab", () => {
+    const id = Object.values(game.content.cases).find((c) => c.name === "Shell and Climber")!.id;
+    const grab = FULL - bareTurn(opening(id, { deck: [], relics: [], flags: [] }, 1)).run.hp;
+    const hands = packsCarried().flatMap((b) => [1, 2, 3, 4].map((seed) => leastLost(opening(id, b, seed), 200).lost));
+    expect(grab).toBeGreaterThan(0);
+    expect(hands.filter((lost) => lost >= grab).length).toBeLessThan(hands.length / 10);
   });
 });

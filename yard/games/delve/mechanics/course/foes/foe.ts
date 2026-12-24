@@ -55,6 +55,8 @@ export type FoeCtx = {
   readonly rise: number;
   /** The dark has drawn in on the fight, as this turn started (rule noise.draws-in). */
   readonly drawn: boolean;
+  /** The Rise the dark has given it since, its steps together; 0 where it has not drawn in. */
+  readonly darkRise: number;
   /** Changes the move it shows, by name. */
   readonly show: (move: string) => void;
   /** Makes a move now, in her Work, the one it shows or the one named (`struckInWork`); the walls of `unmet`, by their uids, do not meet its hits. */
@@ -122,6 +124,8 @@ export type Foe = {
   readonly strikesFor?: true;
   /** The same in one sentence, on its hover (as asked, 2026-12-23: "one sentence for what he does next, one for his own rule"); the rest is on its wiki page. Absent where `says` is one sentence. */
   readonly brief?: Foe["says"];
+  /** Of a question asked in one fight in place of a kind's own (types.ts `CourseCaseData.asks`): whoever of the kind is there asks it, one the noise brings too. Absent: the fight's own foes alone. */
+  readonly wholeKind?: true;
   /** The rest of its rule, for its wiki page: what counts and what does not. */
   readonly more?: readonly string[];
   /**
@@ -183,6 +187,10 @@ export type Foe = {
   readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number } | null;
   /** The blow of its move goes past walls by its own rule now, so no part of it comes from behind her (course/behind.ts). */
   readonly past?: (x: FoeCtx) => boolean;
+  /** The blow of its move goes past every wall by its own rule now, whatever its move says: it carries the word of one that reaches past them. */
+  readonly over?: (x: FoeCtx) => boolean;
+  /** The walls of hers that do not meet a blow of its now, by their uids. */
+  readonly unmet?: (x: FoeCtx) => readonly number[];
   /** The light of hers it is to put out as its turn comes, before its blow: that lands in the light there is then (2026-12-24). */
   readonly snuffs?: (x: FoeCtx) => Built | undefined;
   /** Its turn has come: its question before its move, or in place of it (true). */

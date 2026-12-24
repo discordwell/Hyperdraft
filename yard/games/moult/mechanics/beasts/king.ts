@@ -3,7 +3,7 @@
 import type { EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { actionId, addBlock, applyStatus, caseDef, changeStacks, dealHit, defOf, defeatEnemies, enemyByUid, enemyDef, healEnemy, loseBlock, loseHp, moveEnemy, pushEffect, showMove } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
-import { LUNGE } from "../moult.ts";
+import { LUNGE, thrown } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
 import { PAST, PLAYER, SELF, STAYS_DRAWN, breaksBy, cardName, comeIn, comesNext, isRest, mends, nameOf, nextBlow, notBelow, pick, plates, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
 
@@ -23,7 +23,7 @@ export type KingRule =
   | { readonly is: "loads"; readonly on: string; readonly n: number; readonly full: number }
   /** The move it is to fire in; its lunge is one too. */
   | { readonly is: "lit"; readonly on: string; readonly n: number }
-  | { readonly is: "barbers"; readonly heals: number }
+  | { readonly is: "barbers" }
   /** The move in which it sews. */
   | { readonly is: "sews"; readonly on: string }
   | { readonly is: "tastes" }
@@ -155,6 +155,10 @@ const threatens = (a: At, r: { readonly on: string }): boolean => shows(a.e) ===
 /** It has made a move that is a blow, since it came or became what it is. */
 export const hasStruck = (a: At, r: { readonly but?: readonly string[] }): boolean => Object.keys(a.mine.made).some((move) => r.but?.includes(move) !== true);
 
+/** What the Gunner has in the claw with this turn's load of `n`, beside her old shell; and what the Shell in that comes to there. */
+const inClaw = (a: At, n: number): number => n * (a.mine.n + 1) + a.mine.more;
+const asShot = (cast: number): number => Math.floor(cast / 2);
+
 /** What it fires as it falls, statuses and all; 0 in a turn in which it is not to fire. */
 const shotOf = (a: At, r: { readonly on: string }): number => { const move = shows(a.e); return move === r.on || move === LUNGE ? a.hits(move).n : 0; };
 function goesOff(a: At, r: { readonly on: string; readonly n: number }): void {
@@ -164,7 +168,9 @@ function goesOff(a: At, r: { readonly on: string; readonly n: number }): void {
   say(a, "goesOff", n, "Fires as it falls.");
   // One that is off the board already has nothing of its own standing on it any more.
   const here = enemyByUid(a.es, a.e.uid) !== null;
-  dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), PLAYER, r.n * (a.mine.n + 1) + (here ? 0 : a.e.statuses.grit), true);
+  const shot = inClaw(a, r.n) + asShot(a.s.cast);
+  a.s.cast = 0;
+  dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), PLAYER, shot + (here ? 0 : a.e.statuses.grit), true);
 }
 
 /** What no hit takes it below, as a mark of its own. */
@@ -253,17 +259,29 @@ export const KING: Table<KingRule> = {
       return [{ id: "shutDoor", name: "Shut", says: `You cannot hit anybody behind it.${a.mine.flat ? ` No hit takes it below ${quarterOf(a.e)} now.` : ""}`, ...(a.mine.flat ? { n: quarterOf(a.e) } : {}) }, ...nextBlow(a, r.then)];
     },
   },
-  // n: turns it has loaded.
+  // n: turns it has loaded; more: what it has made of her old shells. 2026-12-24: a good deck moulted every turn and was fired at for 20 every
+  // turn, however much it threw off. What she throws off is shot too, and she may use it up first.
   loads: {
-    words: { name: "Loads", says: (r) => `It loads ${r.n} a turn, and fires all of it with ${r.n * r.full} in the claw or when you moult.` },
+    words: { name: "Loads", says: (r) => `Each turn it loads ${r.n}, and your old shell for half its Shell. It fires with ${r.n * r.full} in the claw, or when you moult.` },
     // It has loaded once before she came.
     from: () => 1,
-    put: (a, r) => (a.mine.n >= r.full - 1 ? "fires" : r.on),
-    size: (a, r, move, n) => (move === r.on ? n : r.n * (a.mine.n + 1)),
-    acted: (a, r, move) => void (a.mine.n = move === r.on ? a.mine.n + 1 : 0),
+    put: (a, r) => (inClaw(a, r.n) >= r.n * r.full ? "fires" : r.on),
+    // While it loads it fires if she moults, and then with what she throws off now.
+    size: (a, r, move, n) => (move === r.on ? n : inClaw(a, r.n) + asShot(move === LUNGE && shows(a.e) === r.on ? thrown(a.es, a.s) : a.s.cast)),
+    acted(a, r, move) {
+      if (move === r.on) return void (a.mine.n += 1);
+      Object.assign(a.mine, { n: 0, more: 0 });
+      a.s.cast = 0;
+    },
     // "What it fires if you moult now" had no number, and 20 was read off the rule where 40 came (2026-12-23).
-    marks: (a, r) => [((n) => ({ id: "loaded", name: "In the claw", n, says: shows(a.e) === r.on ? `Moult now and it fires ${n}.` : `It fires ${n} now.` }))(r.n * (a.mine.n + 1)), ...(shows(a.e) === r.on && a.mine.n + 1 === r.full - 1 ? nextBlow(a, "fires", { n: a.mine.n + 1 }) : [])],
-    worth: (a, r) => -0.4 * r.n * a.mine.n,
+    marks(a, r) {
+      const n = inClaw(a, r.n) + asShot(a.s.cast), loads = shows(a.e) === r.on;
+      return [
+        { id: "loaded", name: "In the claw", n, says: loads ? `Moult now and it fires ${inClaw(a, r.n) + asShot(thrown(a.es, a.s))}.` : `It fires ${n} now.` },
+        ...(loads && n + r.n >= r.n * r.full ? nextBlow(a, "fires", { n: a.mine.n + 1 }) : []),
+      ];
+    },
+    worth: (a, r) => -0.4 * (r.n * a.mine.n + a.mine.more),
   },
   // done: it has gone off. 2026-12-23: it was always dead on the turn its shot was to come, so nobody had to ask when to kill it.
   lit: {
@@ -275,10 +293,14 @@ export const KING: Table<KingRule> = {
     fell: goesOff,
     marks: (a, r) => ((n) => (n > 0 ? [{ id: "primed", name: "The match is lit", n, says: `Kill it now and it fires ${n} as it falls.` }] : []))(shotOf(a, r)),
   },
+  // n: limbs of hers it has sewn on. 2026-12-24: it healed her 3 for each, and a good deck grew one back every turn and stayed up to 21 turns for it.
   barbers: {
-    words: { name: "Trims you", says: (r) => `Each turn it takes a limb off you and you heal ${r.heals}. When you have none to spare, it uses the razor.` },
+    words: { name: "Trims you", says: () => "Each turn it sews one of your limbs on itself and hits once more for it. With none to spare, it uses the razor." },
     live: true,
     put: (a) => (spare(a) ? null : "razor"),
+    again: (a, _r, move, times) => (move === "razor" ? times : times + a.mine.n),
+    marks: ({ mine }) => (mine.n > 0 ? [{ id: "sewnOn", name: "Limbs of yours", n: mine.n, says: `${mine.n} sewn on.` }] : []),
+    worth: ({ mine }) => -3 * mine.n,
   },
   // done: it has sewn her up, which it does once; in: she is still sewn. 2026-12-23: strong hands put on Shell on turn 1 and broke the room with one great moult on turn 2, before it had done anything.
   sews: {
@@ -516,12 +538,25 @@ const burstOf = (a: At, r: { readonly bursts: number; readonly ripe: number }): 
 const first = (a: At, of: string): EnemyState | null => others(a, of)[0] ?? null;
 
 export const KING_DEEDS = {
-  loads: { says: (n) => `${n} in the claw`, now: (a, n) => n * (a.mine.n + 1) },
-  trims: {
-    says: (n) => `takes a limb off you (you heal ${n})`,
+  loads: {
+    says: (n) => `${n} in the claw`,
+    now: (a, n) => inClaw(a, n) + asShot(a.s.cast),
     does(a, now) {
+      const { cast } = a.s;
+      // Said, or a turn in which no old shell lies there is shown as one in which it does nothing.
+      say(a, "loads", now, null);
+      if (cast <= 0) return;
+      a.mine.more += asShot(cast);
+      a.s.cast = 0;
+      say(a, "takesCast", cast, "It loads your old shell.");
+    },
+  },
+  trims: {
+    says: () => "takes a limb off you",
+    does(a) {
+      a.mine.n += 1;
       say(a, "trims", 1, "Takes a limb.");
-      pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }, { op: "heal", amount: now }], SELF, null);
+      pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }], SELF, null);
     },
   },
   sews: {

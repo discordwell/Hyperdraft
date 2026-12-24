@@ -7,7 +7,7 @@ import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyD
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
-import { comesForward, drawnIn, workNoise } from "../../noise/index.ts";
+import { comesForward, darkRise, drawnIn, workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
 import { withBehind } from "../behind.ts";
 import { caseData, courseOf, dataFn, inLamplight, workRules } from "../data.ts";
@@ -23,15 +23,18 @@ import { badger } from "./badger.ts";
 import { bear } from "./bear.ts";
 import { bearer } from "./bearer.ts";
 import { climber } from "./climber.ts";
+import { coiled } from "./coiled.ts";
 import { crawler } from "./crawler.ts";
 import { dam } from "./dam.ts";
 import { delver, kingsDelver } from "./delver.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx, Struck } from "./foe.ts";
 import { struckInWork } from "./foe.ts";
+import { flood } from "./flood.ts";
 import { foreman } from "./foreman.ts";
 import { geode } from "./geode.ts";
 import { gnawer } from "./gnawer.ts";
+import { grazer } from "./grazer.ts";
 import { hallminer } from "./hallminer.ts";
 import { hod } from "./hod.ts";
 import { hornblower } from "./hornblower.ts";
@@ -98,6 +101,9 @@ export const FOES: { readonly [key: string]: Foe } = {
   toll,
   watch,
   // What a kind asks in one fight in place of its own (types.ts `CourseCaseData.asks`).
+  coiled,
+  flood,
+  grazer,
   rider,
   veined,
 };
@@ -332,6 +338,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     meets: (amount) => (e === null ? amount : meets(es, c, e, amount)),
     rise: e?.statuses[RISE] ?? 0,
     drawn: drawnIn(es),
+    darkRise: darkRise(es),
     show: (name) => {
       if (e !== null) showMove(es, e.uid, moveIdOf(es.game, e.enemy, name));
     },
@@ -380,8 +387,9 @@ function each<K extends keyof Foe>(es: EncSim, c: CourseState, k: K, ask: (hook:
 function enter(es: EncSim, c: CourseState, uid: FoeRef): void {
   const e = enemyByUid(es, uid as EnemyUid);
   const ask = e === null ? "" : keyOf(e.enemy);
-  // The fight's own foes alone: one the noise brings asks what its kind asks.
-  const as = e === null || !fromList(e) ? undefined : caseData(es.game, es.enc.caseId)?.asks?.[ask];
+  // The fight's own foes alone, but for a question that is the room's: one the noise brings asks what its kind asks.
+  const here = caseData(es.game, es.enc.caseId)?.asks?.[ask];
+  const as = e === null || here === undefined || !(fromList(e) || FOES[here]?.wholeKind === true) ? undefined : here;
   if (FOES[as ?? ask] === undefined || c.foes?.[uid] !== undefined) return;
   (c.foes ??= {})[uid] = { ask, ...(as === undefined ? {} : { as }) };
   const a = asked(es, c, uid)!;
@@ -408,6 +416,12 @@ export function asItStrikes(es: EncSim, c: CourseState, foe: FoeRef): CourseStat
   takeLight(then, a!.x.data, then.built.find((b) => b.uid === light.uid)!);
   return then;
 }
+
+/** The walls of hers that do not meet a foe's blow now, by its own rule (foe.ts `unmet`). */
+export const wallsUnmet = (es: EncSim, c: CourseState, foe: FoeRef): readonly number[] => {
+  const a = asked(es, c, foe);
+  return a?.foe.unmet?.(a.x) ?? [];
+};
 
 /** Whether any foe stops this hit, whichever foe it was for. */
 const stopped = (es: EncSim, c: CourseState, hit: FoeHit): boolean =>
@@ -441,7 +455,8 @@ export const FOE_RULES: FoeRules = {
     const a = asked(es, stateOf(s), foe);
     const struck = a === null ? undefined : struckInWork(a.x);
     const own: SizedAttack | null = struck !== undefined && struck.move === a?.x.move ? { amount: struck.amount, times: struck.times, landed: true } : (a?.foe.blow?.(a.x, as) ?? null);
-    const flags = a?.foe.past?.(a.x) === true ? as.flags : withBehind(es, as.flags);
+    const words = a?.foe.over?.(a.x) === true && !as.flags.includes("reach") ? [...as.flags.filter((f) => f !== "batter"), "reach"] : as.flags;
+    const flags = a?.foe.past?.(a.x) === true ? words : withBehind(es, words);
     return flags === as.flags ? own : { ...(own ?? { amount: as.amount, times: as.times }), flags };
   },
   bleeds: (es, _s, foe, n) => losesOf(es, foe, n),

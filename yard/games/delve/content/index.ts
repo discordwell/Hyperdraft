@@ -190,10 +190,14 @@ const tuning: DelveTuning = {
 };
 
 /**
- * Cards no run is offered any more (2026-12-24), since a card with a job of its own came in the place of each: One Last Job,
- * Elbow Grease and Both Hands. Whoever holds one keeps it, and it plays as ever.
+ * Cards no run is offered any more (2026-12-24). Whoever holds one keeps it, and it plays as ever. The first three left for a card
+ * with a job of its own: One Last Job, Elbow Grease and Both Hands.
  */
-const LEFT = (["findgrain", "luckyfind", "breakguard"] as const).map(kindId);
+const LEFT = ([
+  "findgrain", "luckyfind", "breakguard",
+  // As asked, 2026-12-24: each paid more ore for every turn a won fight was drawn out.
+  "cart", "shake",
+] as const).map(kindId);
 
 const content: Content = {
   name: "delve-probe",

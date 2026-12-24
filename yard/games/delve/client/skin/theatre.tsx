@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { Size, StageProps, StageProbe } from "../../../../packages/shell/src/game.ts";
 import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
+import { keepPainted } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
@@ -80,9 +81,8 @@ function Scenery({ scene, paints, light = 0, wears, of }: { scene: Scene; paints
       if (!w || !h) return;
       if (of === undefined) fitCanvas(el, w, h, 1, form);
       else [el.width, el.height] = [of.w, of.h];
-      const ctx = el.getContext("2d")!;
       rests();
-      rests = live(ctx, of === undefined ? paints(texelsAcross(w, h), ROWS) : paints(of.w, of.h), light, lively);
+      rests = live(el, of === undefined ? paints(texelsAcross(w, h), ROWS) : paints(of.w, of.h), light, lively);
     }
     paint();
     const resize = new ResizeObserver(paint);
@@ -150,9 +150,11 @@ function AtTheGate() {
     };
     const draw = () => life?.draw(stamp, () => ctx.clearRect(0, 0, el.width, el.height), performance.now()-began, lively, left());
     [el.width, el.height] = [MINE.w, MINE.h];
-    ctx.imageSmoothingEnabled = false;
-    life = new TitleLife(MINE.w, MINE.h, mine(MINE.w, MINE.h));
-    draw();
+    const over = keepPainted(el, (pen) => {
+      pen.imageSmoothingEnabled = false;
+      life = new TitleLife(MINE.w, MINE.h, mine(MINE.w, MINE.h));
+      draw();
+    });
     const early = setTimeout(() => lively && life?.isReady === false && groundLater(groundKey("gate", MINE.w, MINE.h), (paints) => void life?.ready(paints)), KNOCK.first/2);
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
@@ -175,6 +177,7 @@ function AtTheGate() {
     }
     return () => {
       gate = null;
+      over();
       stood = { began, seen: performance.now() };
       cancelAnimationFrame(frame);
       clearTimeout(early);
@@ -234,7 +237,7 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
     const { lively, won: { breaks } } = latest.current;
     if (lively && breaks !== null) scene.breaks(performance.now(), breaks.first);
     stage.current = { scene, draw, slow };
-    draw();
+    const over = keepPainted(el, draw);
     const resize = new ResizeObserver(draw);
     resize.observe(el);
     let frame = 0, last = 0;
@@ -247,6 +250,7 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
     };
     frame = requestAnimationFrame(loop);
     return () => {
+      over();
       cancelAnimationFrame(frame);
       resize.disconnect();
       stage.current = null;

@@ -2586,7 +2586,7 @@
    "name": "The Foreman",
    "tier": "elite",
    "act": 2,
-   "beats": "Strike the Foreman, not the Watch he calls: he is the fight. Guard Drive with a Brace.",
+   "beats": "Strike the Foreman, not the Watch he calls: he is the fight. Lay exactly as many cards as he calls (three, two, then four): each one off is a blow more, and on Hard they all go past the walls then. Guard Drive with a Brace.",
    "foes": "Foreman (188 HP): Heft the Hammer (10 block, Rise 3), Drive 22 that batters walls, Sweep 11 x2, Bellow (calls a Watch)",
    "itsTurns": "health taken 404, set-up that came due 20, Block spent 12, a card lost 2, answered (bare it took health, a card or money) 2",
    "reference": {
@@ -2628,7 +2628,7 @@
    "name": "The Mason",
    "tier": "boss",
    "act": 2,
-   "beats": "A long fight: build damage that grows (Cairns and Drive Home, the Fold behind walls) before it, since 375 HP behind 16 to 24 block a turn outlasts plain hits. Guard Break (31) and Spear (passes walls) with Braces.",
+   "beats": "A long fight: build damage that grows (Cairns and Drive Home, the Fold behind walls) before it, since 375 HP behind 16 to 24 block a turn outlasts plain hits. On Hard his First Step gives him Rise 6, so every blow from turn two on is 6 harder: dig before his Break, and end him by turn five. Guard Break and Spear (passes walls) with Braces.",
    "foes": "The Mason (375 HP): Set a Stone (16 block, Rise 3), Spear 14 x2 that passes walls, Call the Watch, Stand and Jab (24 block, Rise 4, 7), Break 31 that batters walls",
    "itsTurns": "health taken 49, answered (bare it took health, a card or money) 22, Block spent 16, nothing 4",
    "reference": {

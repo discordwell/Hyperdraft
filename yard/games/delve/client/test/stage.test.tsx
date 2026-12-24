@@ -13,21 +13,24 @@ import { fightsIn } from "../../content/act2/fights.ts";
 import { stage as table } from "../art.tsx";
 import { numbers } from "../numbers.tsx";
 import { cues } from "../beats.tsx";
+import { haulsHome } from "../blow-sounds.ts";
+import { HAULS } from "../gaits.ts";
 import { engine } from "../engine.tsx";
 import { GOLD } from "../../content/act3/index.ts";
 import { KIT } from "../../content/kit.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_PATCHED } from "../gold-moves.ts";
 import { HOUSE_DRAWS, HOUSE_HELD, HOUSE_KICKS, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "../house-moves.ts";
-import { BOSS_FALLS, handSinksAfter, COMES_UP, TUNNELS, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { BOSS_FALLS, CALLS_ANEW, handSinksAfter, COMES_UP, TUNNELS, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, ZONE, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
 import { GILT, giltAt } from "../skin/gilded.ts";
 import { STEP as BEAT, gutters, heardAt, stooped } from "../skin/hurt.ts";
+import { SLATE, boardAs, boardAt, boardIn } from "../skin/slate.ts";
 import { REST } from "../skin/wren.ts";
 import { takeBeds } from "../skin/quiet.ts";
 import { FightStage } from "../skin/stage.ts";
-import { layoutOfModel, sceneOf } from "../table.tsx";
+import { courseOf, layoutOfModel, sceneOf } from "../table.tsx";
 
 const STEP = 10;
 /** The room The Geode lies in. */
@@ -680,6 +683,53 @@ describe("Wren with little health left", () => {
     expect(new Set(when("hero.lamp").flatMap((n) => [n, n + 1]))).toEqual(new Set(flickers));
     expect(when("hero.lamp", false)).toEqual([]);
     expect(when("hero.breath.in", false)).toEqual(lowest);
+  });
+});
+
+// 2026-12-24, as asked: the Foreman "comes home the same way after his blows. Nobody's turn gets longer".
+describe("the Foreman after his blow", () => {
+  beforeAll(() => {
+    const ctx = { createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: () => {} };
+    vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) });
+  });
+  afterAll(() => void vi.unstubAllGlobals());
+
+  it("goes home once, each thing he does on the way heard once at its moment, and nothing waits for it", () => {
+    const heard: { readonly t: number; readonly sound: string }[] = [], at: { readonly t: number; readonly off: number }[] = [];
+    const f = lay(foeFight([{ key: "foreman" }], ["pick"], { lit: true, len: 4 })), { stage, works, rests } = standing(f), now = () => stage.driver.time.now();
+    let from = NaN;
+    const looks = (s: FightStage) => {
+      const he = s.draw(() => {}, { level: "light", frozen: false } as never).facts.figures.find((x) => x.id !== HERO)!, rig = s.driver.director.rigs.get(he.id)!;
+      from = rig.homeFrom;
+      at.push({ t: now(), off: he.x - rig.slot.final() });
+    };
+    takeBeds({ sink: () => {}, end: () => {}, again: () => {}, play: (a) => void heard.push({ t: now(), sound: a.sound }) });
+    works(f, looks);
+    expect(now()).toBeLessThan(from + HAULS.home.ms);
+    rests(looks);
+    const way = at.filter((x) => x.t >= from);
+    expect(way[0]!.off).toBeLessThan(-300);
+    for (const [i, x] of way.slice(1).entries()) expect(x.off, `${x.t - from}`).toBeGreaterThanOrEqual(way[i]!.off);
+    const home = way.find((x) => x.off > -1)!;
+    expect(Math.abs(home.t - from - HAULS.home.lands)).toBeLessThanOrEqual(3 * STEP);
+    // His board after it, once he stands there (below).
+    expect(heard.map((h) => h.sound)).toEqual([...haulsHome().map((a) => a.sound), "foe.chalk"]);
+    for (const [i, a] of haulsHome().entries()) expect(Math.abs(heard[i]!.t - from - a.after!), a.sound).toBeLessThanOrEqual(2 * STEP);
+  });
+
+  // 2026-12-24, as asked: "The board goes down and comes up with the new number on a knock of chalk, under the deal."
+  it("calls the next number by his board as her turn starts, wiped while it is down, and the replay waits for none of it", () => {
+    const f = lay(foeFight([{ key: "foreman" }], ["pick"], { lit: true, len: 4 })), { state, seen } = played(f, () => {}), n = (s: DelveState) => courseOf(engine.observe(s))!.foes[0]!.n;
+    expect(n(state)).not.toBe(n(f));
+    expect(seen.flatMap((c) => c.beats.filter((b) => b.beat === "own" && b.move === CALLS_ANEW))).toEqual([{ beat: "own", move: CALLS_ANEW, who: expect.anything(), n: n(state), ms: 0 }]);
+    const way = Array.from({ length: SLATE.ms + 1 }, (_, t) => boardIn(boardAt(3, 2, t))!), runs = way.map((x) => x.n).filter((x, i, all) => x !== all[i - 1]);
+    expect(runs).toEqual([3, 0, 2]);
+    expect(way.findIndex((x) => x.n === 2)).toBe(SLATE.knock);
+    expect([way[0]!.low, way.at(-1)!.low]).toEqual([0, 0]);
+    // The number goes and comes where it is lowest.
+    const lowest = Math.max(...way.map((x) => x.low));
+    expect(way.filter((x) => x.n === 0).every((x) => x.low === lowest)).toBe(true);
+    expect(boardAt(3, 2, SLATE.ms)).toBe(boardAs(2));
   });
 });
 
