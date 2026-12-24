@@ -5,6 +5,7 @@ import * as PARTS from "../content/parts/grown-common.ts";
 import { resultOf } from "../fight/door.ts";
 import { forecast, keys as keysOf, step } from "../fight/engine.ts";
 import type { Part, State } from "../fight/types.ts";
+import { tell } from "../fight/words.ts";
 import { allowed, ask, board as lay, type Board, end, K, press, stowKey } from "./board.ts";
 
 type Post = { readonly hull: number; readonly pull: number; readonly shots?: readonly { readonly rib: number; readonly n: number }[] };
@@ -145,6 +146,12 @@ describe("everybodyPull", () => {
   it("has 4 more for each other hand that holds and takes no place, and nothing for the others", () => {
     const s = board({ hand: ["everybodyPull", "pinkie", "palm", "pinkie"], foes: [POST], crates: 3 });
     expect(end(press(s, "grab:a0:f1", "grab:a1:c0", "grab:a2:c1")).foes[0]?.hull).toBe(100 - 1 - 4);
+  });
+  it("says that it is worth nothing with these hands, and never \"+0 now\" where none of them can make it good", () => {
+    const now = (hand: string[], ...keys: string[]): string | undefined => { const s = press(board({ hand, foes: [POST], crates: 3 }), ...keys); return tell(K, s, "a0").now; };
+    expect(now(["everybodyPull", "palm", "palm"], "grab:a1:f1", "grab:a2:f1")).toBe("+0 with your hands.");
+    expect(now(["everybodyPull", "pinkie"])).toBe("+0 now.");
+    expect(now(["everybodyPull", "pinkie"], "grab:a1:f1")).toBe("+4 now.");
   });
   it("own: and 2 more for each other hand on the same thing", () => {
     const s = board({ hand: ["everybodyPull+own", "palm", "pinkie"], foes: [POST], crates: 3 });
