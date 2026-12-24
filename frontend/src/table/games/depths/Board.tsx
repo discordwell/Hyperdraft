@@ -11,13 +11,15 @@ import { copyOf, fromNow, still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
 import { read, write } from '../../memory';
 import { PRESS_MS } from '../../reading';
+import { useCovered } from '../../../turning';
 import { swarms, type DepthsBeat } from './beats';
+import { areDown } from './descent';
 import { DEPTHS, DEPTH_NAMES, canFire, isBoat, sideOf, type Answer, type Card, type DepthsBoard, type Next, type Shot, type Side } from './board-state';
 import { Face, fetchPaintings } from './Face';
 import { dearer, forecast, risks, savedBy, type Risk } from './forecast';
 import { says } from './losses';
 import glassUrl from './paint/glass.webp?url';
-import { LOWEST, covers, spread, tall, type Box, type Tags } from './scene/crowd';
+import { LOWEST, covers, nameAt, spread, tall, type Box, type Tags } from './scene/crowd';
 import { fetchHulls, hullOf, hullUrl, outlineOf } from './scene/hulls';
 import { Berths, lightEdge, measure, type Berth, type Metrics } from './scene/layout';
 import { clamp, mix, type XY } from './scene/maths';
@@ -167,7 +169,10 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const root = useRef<HTMLDivElement>(null);
   const sea = useRef<HTMLCanvasElement>(null);
   const live = useRef<HTMLCanvasElement>(null);
-  const stage = useRef<Stage | null>(null);
+  const stage = useRef<Stage | null>(null), covered = useCovered();
+  useEffect(() => { // the page has turned under what went down from the door
+    if (!covered) areDown();
+  }, [covered]);
   const berths = useRef(new Berths()), spreads = useRef(() => {});
   const aside = useRef(-1), above = useRef(0);
   const { W, H } = useSize(root);
@@ -335,15 +340,15 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       {DEPTHS.map((d) => {
         const top = d === 0 ? 40 : m.band[d] - m.pitch / 2;
         const end = d === 4 ? m.band[4] + m.pitch / 2 : m.band[d + 1] - m.pitch / 2;
-        const berth = held ? laid.get(held.id) : undefined;
+        const flags = (d ? m.band[d] : m.water + 26) - top, beside = m.lead + (m.phone ? 18 : 34), berth = held ? laid.get(held.id) : undefined;
         const why = mine && hold ? refusedAt(table.moves, hold, `place:depth_${d}`) : null; // it could go there, and has not the Sonar for it
         const steps = mine && berth && !held.pulled && (why !== null || play.open(`place:depth_${d}`)), down = !!berth && d > berth.depth, price = down ? held!.card.dive ?? 0 : 0;
         return (
           <Place key={d} name={`depth_${d}`} exact className="dp-depth" label={DEPTH_NAMES[d]} data-poor={why === null ? undefined : ''} data-say={m.phone ? depthSays(board, d) : undefined} style={{ top, height: end - top, width: mine ? m.middle : m.W }}>{/* a mouse rests on open water all the time: it has the pennant for that */}
             <span className="dp-mark" style={{ top: (d ? m.band[d] : m.water) - top, left: m.lead }} role="img" aria-label={DEPTH_NAMES[d]} data-say={depthSays(board, d)} />
             <span className="dp-open" style={{ width: m.W }} />
-            <span className="dp-depth-name" style={{ top: (d ? m.band[d] : m.water + 26) - top, left: m.lead + (m.phone ? 18 : 34) }}>{DEPTH_NAMES[d]}</span>
-            {steps && <span className="dp-step" data-down={down ? '' : undefined} style={{ left: Math.max(berth.x, m.lead + (m.phone ? 116 : 160)), top: (d ? m.band[d] : m.water + 26) - top }}><svg viewBox="0 0 30 20" aria-hidden><path d="M3 16L15 4L27 16" /></svg>{price > 0 && <Plate is="sonar">{price}</Plate>}{taps === 'step' && held!.depth === d && <Again data-say={again!} />}</span>}
+            <span className="dp-depth-name" style={{ top: flags + nameAt(flags + top, beside, m, board.light, laid.values()), left: beside }}>{DEPTH_NAMES[d]}</span>
+            {steps && <span className="dp-step" data-down={down ? '' : undefined} style={{ left: Math.max(berth.x, m.lead + (m.phone ? 116 : 160)), top: flags }}><svg viewBox="0 0 30 20" aria-hidden><path d="M3 16L15 4L27 16" /></svg>{price > 0 && <Plate is="sonar">{price}</Plate>}{taps === 'step' && held!.depth === d && <Again data-say={again!} />}</span>}
           </Place>
         );
       })}
@@ -535,6 +540,7 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn
     if (tags && late && typeof tags.animate === 'function') fromNow(tags.animate([{ opacity: 0 }, { opacity: 0, offset: late / (late + 160) }, { opacity: 1 }], { duration: late + 160 }));
   }, [dark]);
   const spot = !!hold && open(`thing:${id}`);
+  const gives = !!hold && !mine && !spot && open(`place:depth_${b.depth}`); // a boat pulled to that depth goes there, and is not held up by a hull it cannot fire at
   const numbers = b.seen !== 'dark' && typeof card.left === 'number';
   const { now, then: will, went, came } = useArrival(card.left, then === undefined || then === card.left ? null : then, lands), changes = will !== null, comes = will ?? went;
   const lit = b.depth <= (table.board?.light ?? 0);
@@ -549,7 +555,7 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn
       style={{ width: w, height: h, zIndex: usable && table.board?.shot ? 19 : spot ? 18 : (mine ? 14 : dark ? 11 : 12) + (changes ? 4 : 0) }} // who can step in, or be fired at, lies on top
       label={card.name}
     >
-      <i className="dp-shape" style={shape(b, h)} />
+      {!gives && <i className="dp-shape" style={shape(b, h)} />}
       <span className="dp-tags">
         {guards !== undefined && <Guard who={later ? 'later' : guards ? 'can' : 'may'} data-say={guardSays(guards, guards?.hull_left[id] === 0, own, later)} />}
         {stepsIn !== undefined && <Guard key={`${stepsIn}`} who="can" data-goes={stepsIn ? undefined : ''} data-say="It can step in on their turn. Once it has fired, it cannot." />}
