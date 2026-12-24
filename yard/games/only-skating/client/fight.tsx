@@ -55,7 +55,6 @@ import type { Gets, LineChip } from "./kerb-line.tsx";
 import { Line, LineHeld, splitOf } from "./kerb-line.tsx";
 import { Carried, HerLight, inTheAir, stands, teaches } from "./hand-moves.tsx";
 import { laidW } from "./hand-row.ts";
-export { RAISED } from "./hand-moves.tsx";
 import { handCard, useHandKeys } from "./hand-keys.ts";
 import { Chipper, REFUSES, feedOf, mealOf } from "./chipper.tsx";
 import { BoardSign, noLanding } from "./board-sign.tsx";

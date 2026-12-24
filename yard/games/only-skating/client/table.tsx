@@ -617,10 +617,14 @@ const IN_PLAY_H = 30;
 /** Where a line is said with `n` Styles in play: in their row's place (`r`), or under it. */
 export const saidUnder = (r: Rect, n: number, h: number): Rect => ({ ...r, y: n === 0 ? r.y : r.y + IN_PLAY_H + GAP, h });
 
-/** How the desk's hand lies in the layout's `hand` (hand-row.ts); one looked at grows as high as the landing signs hang (land.tsx). */
-export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, sight: 40, gap: 14, lap: 24, grows: 1.2, large: 206 };
+/** How the desk's hand lies in the layout's `hand` (hand-row.ts); one looked at stands from under the landing signs to the page's end (`HAND_HEAD`). */
+export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, sight: 40, gap: 14, lap: 24, grows: 1.15, large: 198 };
 /** A px of the page as drawn, on the page 900 high its cards were laid out on. */
 const SEEN = 900 / 934;
+/** How high LAND hangs from its line, its price with it (land.tsx). */
+const LAND_HIGH = 50;
+/** Where a card looked at has its head, in px of the row from its top: right under LAND's foot. As large as `HAND_ROW` has it, it ends at the page's end. */
+export const HAND_HEAD = (LINES.land + LAND_HIGH - LINES.hand) * SEEN;
 /** How large her hand is drawn on a page `u` px of the drawn one: as it is laid out, on a page 900 high. */
 export const handScale = (l: Pick<FightLayout, "u">): number => l.u / SEEN;
 /** The same in a fight's layout, about the page's middle, and how wide its row is, both in px of a card as it is laid out. */

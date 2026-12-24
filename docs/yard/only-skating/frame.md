@@ -251,7 +251,7 @@ While one of them hides his move, RIDE ON's number is "?", and so is the one in 
 sign there answers in its own words, two sentences for a blow: what it takes by each end ("5 damage, 10 if you ride"), and what sizes it. What
 comes to nothing (Health for one who isn't hurt) has no sign beside what does something, and never a 0. On a phone it
 stands beside his head where the page's corner leaves no room over it. A card that stands whole over a phone's hand lies under LAND: it is lifted for
-what that says.
+what that says, and no LAND that lies on it takes a press. A desk's stands with its head under LAND's foot and reaches to the page's end (`HAND_HEAD`).
 
 ## An explanation
 
