@@ -39,10 +39,11 @@ function gravy(pen: Pen, r: number, line: number): void {
 }
 
 /** A splash of milk on its way, fat fingers of it before and a string of drops behind: no streak, for a line through it made an arrow of it. */
-function milk(pen: Pen, r: number, line: number): void {
-  pen.poly([-3.4 * r, 0.1 * r, -2 * r, -0.6 * r, -0.7 * r, -0.85 * r, 0.2 * r, -1.75 * r, 1 * r, -1.95 * r, 0.8 * r, -1.2 * r, 0.45 * r, -0.6 * r, 1.9 * r, -0.65 * r, 2.2 * r, -0.15 * r, 1.5 * r, 0.1 * r, 0.6 * r, 0.25 * r, 1.4 * r, 1.05 * r, 1.25 * r, 1.6 * r, 0.6 * r, 1.45 * r, -0.4 * r, 0.9 * r, -1.9 * r, 0.7 * r], DRAW.white, line);
-  pen.poly([-2.6 * r, 0.22 * r, -1.2 * r, 0.12 * r, 0.1 * r, 0.3 * r, -0.5 * r, 0.5 * r, -1.8 * r, 0.42 * r], DRAW.wash);
-  for (const [x, y, d] of [[1.75, -1.75, 0.34], [2.7, 0.55, 0.3], [-3, -0.95, 0.26], [-4.2, 0.35, 0.42], [-5.2, -0.4, 0.3], [-6.3, 0.2, 0.2]] as const) pen.dot(x * r, y * r, d * r, DRAW.white, line);
+function milk(pen: Pen, r: number, line: number, k: number): void {
+  const rounds = (of: readonly (readonly [number, number, number])[]) => of.map(([x, y, d]) => [x * r, y * r, d * r] as const);
+  pen.puff(rounds([[-3.5, 0.05, 0.24], [-2.8, -0.08, 0.38], [-1.9, 0.08, 0.58], [-0.9, -0.06, 0.82], [0.1, 0, 0.95], [0.8, -0.8, 0.5], [1.35, -1.3, 0.32], [1.1, 0.02, 0.6], [1.95, 0.05, 0.42], [2.6, 0, 0.26], [0.7, 0.85, 0.46], [1.2, 1.35, 0.3]]), DRAW.white, line / k);
+  pen.poly([-2.4 * r, 0.26 * r, -1 * r, 0.3 * r, 0.3 * r, 0.42 * r, -0.4 * r, 0.62 * r, -1.6 * r, 0.44 * r], DRAW.wash);
+  for (const [x, y, d] of rounds([[2, -1.75, 0.24], [3.4, 0.5, 0.24], [-2.7, -0.95, 0.2], [-4.4, 0.35, 0.28], [-5.4, -0.2, 0.18]])) pen.dot(x, y, d, DRAW.white, line / k);
 }
 
 /**
@@ -52,8 +53,8 @@ function milk(pen: Pen, r: number, line: number): void {
 function fan(pen: Pen, long: number, wide: number, line: number, k: number): void {
   const blade = (to: number, share: number, fat: number): number[] => [-long, 0, -0.4 * long, 0.5 * to * wide - fat * wide, (share - 1) * long, share * to * wide, -0.4 * long, 0.5 * to * wide + fat * wide];
   for (const [to, share] of [[-1, 0.86], [1, 0.86], [-0.5, 0.95], [0.5, 0.95], [0, 1]] as const) pen.poly(blade(to, share, 0.2), DRAW.white, line);
-  for (const to of [-0.4, 0, 0.4]) pen.poly(blade(to, 0.55, 0.07), DRAW.lamp);
-  pen.puff([[-0.1 * long, -0.75 * wide, 0.34 * wide], [0, -0.1 * wide, 0.42 * wide], [-0.08 * long, 0.62 * wide, 0.36 * wide]], DRAW.white, line / k);
+  for (const to of [-0.3, 0, 0.3]) pen.poly(blade(to, 0.3, 0.05), DRAW.lamp);
+  pen.puff([[-0.9, -1, 0.3], [-0.4, -0.72, 0.42], [0.1, -0.25, 0.46], [0.05, 0.3, 0.44], [-0.45, 0.74, 0.4], [-0.95, 1.02, 0.28]].map(([x, y, r]) => [x! * wide, y! * wide, r! * wide] as const), DRAW.white, line / k);
 }
 
 /** A block of ice out of a pair of tongs, its near face, its top and one side. */
@@ -164,7 +165,7 @@ function thing(pen: Pen, kind: Missile, n: Size, k: number, chips: string): void
   } else if (kind === "steam") {
     const r = STEAM[n];
     pen.puff([[-4.6 * r, -0.1 * r, r * 0.3], [-3.6 * r, 0.12 * r, r * 0.44], [-2.5 * r, -0.14 * r, r * 0.62], [-1.4 * r, 0.16 * r, r * 0.82], [-0.2 * r, -0.1 * r, r], [0.8 * r, 0.1 * r, r * 0.78]], DRAW.white, line / k);
-  } else if (kind === "milk") milk(pen, MILK[n], line);
+  } else if (kind === "milk") milk(pen, MILK[n], line, k);
   else if (kind === "slag") slag(pen, EMBER[n], line);
   else if (kind === "gravy") gravy(pen, EMBER[n], line);
   else if (kind === "ice") ice(pen, ICE[n], line);
