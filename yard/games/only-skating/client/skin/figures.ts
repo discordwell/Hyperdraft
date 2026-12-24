@@ -70,22 +70,12 @@ const standing = (id: BodyId, { figure, kit }: Filed): Made => (as, key, drawn) 
   return { ...leaving(kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, away: body.away, grown: body.grown, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: as.foot ?? body.foot, gain: home ? HOME : 0 }]) })), trails: false };
 };
 
-/** Since when a body's file has been asked for that is not here, each by its body, as `performance.now` has it. */
-const asked = new Map<BodyId, number>();
-/** How long the oldest of them has been on the line, ms; 0 while none is. */
-export const onTheLine = (): number => (asked.size === 0 ? 0 : performance.now()-Math.min(...asked.values()));
-
 /** Fetches a body's file and what reads it. */
 export async function fetchBody(id: BodyId): Promise<void> {
   if (here.has(id)) return;
   const url = (small() ? SMALL : FILES)[`./figures/${id}.glb`]!;
   const kit = await import('../../../../packages/shell/src/cinema/figure/index.ts');
-  asked.set(id, performance.now());
-  try {
-    here.set(id, { figure: await kit.readFigure(url, () => asked.delete(id)), kit });
-  } finally {
-    asked.delete(id);
-  }
+  here.set(id, { figure: await kit.readFigure(url), kit });
 }
 
 const standsAmong = (all: ReadonlyMap<BodyId, Filed>) => (key: string, drawn: () => Cast): Cast | null => {
