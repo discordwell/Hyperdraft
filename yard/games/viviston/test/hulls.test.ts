@@ -1,8 +1,9 @@
 import { expect, test, vi } from "vitest";
 import type { Hull } from "../client/fight/hulls-types.ts";
-import { Strikes } from "../client/fight/strikes.ts";
-import { fitsIn } from "../look/hull.ts";
+import { stand, Strikes } from "../client/fight/strikes.ts";
+import { fitsIn, slidOver, turnedBy } from "../look/hull.ts";
 import { SLAPS } from "../look/moves.ts";
+import { shipOf } from "../look/ships.ts";
 import { createHulls, inOrder } from "../ship-painted/hulls.ts";
 
 test("the last ship stays behind its windows while a hand is held over it", () => {
@@ -43,4 +44,14 @@ test("a ship that strikes several bays is told of each of them, and that it reac
   strikes.add({ id: "f1", weapon: "ram", to: bays[0]!, bow: { x: -100, y: 0 }, size: 1, fixed: false, way: SLAPS }, 10, LEAD); bays.slice(1).forEach((to, i) => strikes.goesOn("f1", to, 10, LEAD + APART * (i + 1)));
   expect(strikes.doing("f1", 10.5)!.rows.map((row) => row.to.x)).toEqual([900, 780, 660]);
   expect([0.5, 0.8, 0.9, 1].map((t) => at(10 + t).filter(Boolean).length)).toEqual([0, 1, 2, 3]);
+});
+
+// On a phone, and beside other ships, the comb of the Lyrebird lay over the first of three bays and over two it did not strike (found on 2026-12-24).
+test("the comb of the Lyrebird lies over the bays it slaps, whatever its size, and hardly beyond the first of them", () => {
+  const s = shipOf("bouncer", 0)!, { made } = s; if (made.t !== "fan") throw new Error("it has a comb");
+  for (const [z, r] of [[1, 92], [1, 80], [0.55, 44]] as const) {
+    const APART = 122 * z, k = (r * s.long.far) / s.w, [x, y] = turnedBy([(s.bow[0] - s.mid[0]) * k, (s.bow[1] - s.mid[1]) * k], s.turn ?? 0), first = { x: 900, y: 400 }, home = { x: 760, y: 150 }, d = stand({ weapon: "ram", to: first, bow: { x, y }, size: r / (92 * z), fixed: false, way: SLAPS }, home, z);
+    const [tip] = turnedBy([x, y], d.lean), root = home.x + d.x + tip + (made.neck - made.tip) * k, end = root - (made.neck - made.tip) * k * slidOver(made, (2 * APART) / k);
+    expect([root > first.x, root < first.x + 0.7 * APART, end < first.x - 2 * APART, end > first.x - 2.7 * APART]).toEqual([true, true, true, true]);
+  }
 });
