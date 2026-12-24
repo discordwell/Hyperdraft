@@ -13,12 +13,15 @@ import type { GameShape, ViewProps } from "../../../../packages/shell/src/game.t
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
+import { deedWide } from "../cost.tsx";
 import client from "../index.tsx";
 import { NEW_DIARY } from "../diary.ts";
+import { STANDS, kerbLay } from "../kerb-bar.tsx";
 import { route } from "../laid.tsx";
 import { SceneOver } from "../over.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
-import type { Shape } from "../shape.tsx";
+import type { Shape, SkateObs } from "../shape.tsx";
+import { unitOf } from "../unit.ts";
 import { DESK_PAGES } from "../views.tsx";
 import { tailW } from "../way-on.tsx";
 
@@ -58,6 +61,18 @@ describe("what she has, on the kerb", () => {
       // The map has no way on but its stops.
       for (const id of PAGES) expect(where(id), id).toEqual(id === "run" ? { ...first, tail: [undefined, undefined, undefined, undefined] } : first);
     });
+
+  // Regression (Act 3's reward pages at 1440 by 900 and 1024 by 768, 2026-12-24): with two or three blessings of each god the marks are wider, and the first parts lay on the last of them.
+  it.each([[1024, 768], [1440, 900], [1728, 934]])("has her parts clear of the gods' marks before them, however many each has, at %d by %d", (w, h) => {
+    const box = boxOf("desk", w, h), k = unitOf(box);
+    for (const [gods, each, owed, parts] of [[3, 2, 0, 10], [3, 3, 1, 10], [4, 2, 1, 14], [1, 1, 0, 1]] as const) {
+      const places = (["spin", "grind", "hands", "flip"] as const).slice(0, gods).flatMap((god) => Array.from({ length: each }, (_, i) => ({ blessing: { id: `${god}${i}`, name: god, god }, dark: false })));
+      const lay = kerbLay(box, { places, owed: Array.from({ length: owed }, () => ({ god: "spin", asks: "" })) } as unknown as SkateObs["gods"], parts);
+      const marks = lay.few ? deedWide(28, gods, each > 1 ? 1 : 0) : gods * deedWide(42 * k, 1, each > 1 ? 1 : 0) + 8 * (gods - 1), debts = owed === 0 ? 0 : deedWide(42 * k, 1, 1) + STANDS.desk.parts.clear * k;
+      expect(lay.from, `${gods} gods, ${each} each, ${owed} owed`).toBeGreaterThan(STANDS.desk.gods * k + debts + marks);
+      expect(lay.from + Math.min(lay.wide, 44 * k), `${gods} gods, ${each} each, ${owed} owed`).toBeLessThanOrEqual(lay.end);
+    }
+  });
 });
 
 describe("what is given for nothing", () => {

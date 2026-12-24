@@ -134,8 +134,15 @@ export function copyTrain(s: TrainState): TrainState {
 /** The passes a turn starts with: the most of what holds and what was `promised`, and one with neither. */
 const passesNow = (ctx: TrainCtx, promised = 1): number => Math.max(1, holding(ctx, "startPasses", 1), promised);
 
-/** Whether the coming turn has no hand: that holds, or was promised. */
-export const noHandNext = (ctx: TrainCtx): boolean => ctx.s.next.noHand === true || holdsNow(ctx, "noHand");
+/**
+ * Whether the coming turn has no hand: a card played from the hand said so, which stands whatever is done since; or a carriage
+ * does, by what holds or by a Play line it did, and no Highball has been made. The lead, 24 December 2026: a coupled Look, No
+ * Hooves left no way to mend a train the foes took apart, and each handless turn nothing to choose.
+ */
+export function noHandNext(ctx: TrainCtx): boolean {
+  const { noHand, highballed } = ctx.s.next;
+  return noHand === "card" || (highballed !== true && (noHand === "carriage" || holdsNow(ctx, "noHand")));
+}
 
 /** How many passes the train makes as the coming turn starts: none where that was promised away, else the most that holds or was promised. */
 export const passesNext = (ctx: TrainCtx): number => (ctx.s.next.noPass ? 0 : passesNow(ctx, ctx.s.next.passes));

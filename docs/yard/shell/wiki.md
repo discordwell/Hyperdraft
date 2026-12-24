@@ -116,6 +116,7 @@ A dress of ten lines is a whole one. Copy `games/last-train/client/skin-wiki.tsx
 The shelf is a thing of your world too: call the picture of a section `section/<id>` (`section/cards`, `section/foes`, …) in
 `sections` of your entries, name it in their `drawn`, and draw it in `Pic`. The frame dims it a little and lights the chosen one.
 Under 40 px high draw it simpler: a phone held upright asks for 39 by 30. A section with no such name keeps the picture it has.
+Last Train's shelf is its train, a vehicle for each section on one rail that runs off both edges (`games/last-train/client/shelf.tsx`).
 
 ### What it gets without asking
 
@@ -144,6 +145,7 @@ wiki is open, opens its page.
   leads to its kind. An unknown stop leads to the page with everything that can stand at one. `RunMap` does this by itself. A
   map the game draws asks for the same page: `useTip(words, { page: useStopPage(stop, map.kinds[stop.kind]!) })`, from
   `ui/RunMap.tsx`.
+  A game that hands `RunMap` its own drawing, with sentences in place of the stops' names, says each page itself: `drawn.page`.
 - A word that names a stop opens the stop's page. For that, give the stop its `word` in the entries.
 
 ### The properties

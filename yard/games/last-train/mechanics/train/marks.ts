@@ -11,21 +11,31 @@
 import type { CardUid, EncSim, EnemyUid, Game, GameState } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, cloneState, createLog, encSim, intentHidden, redrawPiles, startCardPlay } from "../../../../packages/core/src/index.ts";
 import type { Act, Hires, Lay, TrainCtx, TrainState } from "../types.ts";
-import { at, carNamed } from "../types.ts";
+import { at, carNamed, flatActs } from "../types.ts";
 import type { Doing } from "./acts.ts";
 import { fromOf, playCard } from "./acts.ts";
 import { staysWith } from "./carry.ts";
 import { aimsAtTarget, doneAsPlayed } from "./cards.ts";
 import { lay, moveCarriage, moveProblem } from "./lays.ts";
 import { carsAimed, ctxOf, trainIn } from "./port.ts";
-import { dataOfCard, isBoxcar } from "./side.ts";
+import { playsDone } from "./family/play.ts";
+import { holding, holdsNow } from "./holds.ts";
+import { dataOfCard, isBoxcar, sideOf } from "./side.ts";
 import { foesOf } from "./strike.ts";
 import { noHandNext, passesNext } from "./turn.ts";
 import { whistle } from "./whistle.ts";
 import { carriages, loadedCars } from "./who.ts";
 
-/** How the player's next turn starts: with a hand or none, and how many passes the train makes. */
-export type NextTurn = { readonly hand: boolean; readonly passes: number };
+/** How a turn of the player's starts: with a hand or none, and how many passes the train makes. */
+type Start = { readonly hand: boolean; readonly passes: number };
+/**
+ * How the player's next turn starts, and the one `after` it while the train stands as it does and no Highball is made;
+ * `dealt`: a card played from the hand has given the next hand away, which no Highball brings back; `keeps`: the carriages
+ * that keep the hand from every turn but one after a Highball, each by itself (Look, No Hooves; Déjà Moo, that does the
+ * line of one played).
+ */
+export type NextTurn = Start & { readonly dealt: boolean; readonly after: Start; readonly keeps: readonly number[] };
+export const AS_EVER: NextTurn = { hand: true, passes: 1, dealt: false, after: { hand: true, passes: 1 }, keeps: [] };
 /**
  * Loaded carriages and empty ones by their numbers, as the train stands while the card is held; foes by their uids.
  * - `hires`: the foes that fall by it and join the train, with what each will deal there and the carriage it takes.
@@ -42,7 +52,26 @@ export const NO_MARKS: Marks = { carriages: [], foes: [], places: [], goes: [], 
 export function nextTurn(ctx: TrainCtx): NextTurn {
   const { s } = ctx;
   const then: TrainCtx = { ...ctx, s: { ...s, cars: { ...loadedCars(ctx) }, lasting: s.lasting.filter((l) => l.till === "fight") } };
-  return { hand: !noHandNext(then), passes: passesNext(then) };
+  // A carriage does the lines of cards played as it couples, and in the pass each turn starts with, where it has one.
+  const laid = promisedBy(then, s.laid.map((l) => l.flatcar));
+  const passes = s.next.noPass || laid.noPass ? 0 : Math.max(passesNext(then), laid.passes);
+  const again = promisedBy(then, passes === 0 ? [] : loadedOn(then));
+  return {
+    hand: !noHandNext(then) && (s.next.highballed === true || !laid.noHand),
+    passes,
+    dealt: s.next.noHand === "card",
+    after: { hand: !holdsNow(then, "noHand") && !again.noHand, passes: again.noPass ? 0 : Math.max(1, holding(then, "startPasses", 1), again.passes) },
+    keeps: keepsHand(then),
+  };
+}
+const loadedOn = (ctx: TrainCtx): readonly number[] => Object.keys(ctx.s.cars).map(Number).sort((a, b) => a - b);
+/** The carriages that keep the hand from every turn but one after a Highball, as this train stands. */
+export const keepsHand = (ctx: TrainCtx): readonly number[] =>
+  loadedOn(ctx).filter((f) => (sideOf(ctx, ctx.s.cars[at(f)]!) ?? []).some((a) => a.do === "while" && a.what === "noHand") || promisedBy(ctx, [f]).noHand);
+/** What the lines of cards played that the carriages on these places do promise the turn after they do them. */
+function promisedBy(ctx: TrainCtx, flatcars: readonly number[]): { readonly noHand: boolean; readonly noPass: boolean; readonly passes: number } {
+  const promised = flatcars.flatMap((f) => playsDone(ctx, ctx.s.cars[at(f)]!, f) ?? []).flatMap((line) => flatActs(dataOfCard(ctx, line.card)?.data.played[line.tier] ?? [])).filter((a) => a.do === "next");
+  return { noHand: promised.some((a) => a.what === "noHand"), noPass: promised.some((a) => a.what === "noPass"), passes: Math.max(1, ...promised.flatMap((a) => (a.what === "passes" ? [a.n] : []))) };
 }
 
 /** What an act can change of a carriage, as it stands at one moment. */
@@ -154,7 +183,7 @@ export function marksOf(ctx: TrainCtx, card: number, on: number | null, target: 
     goes: inOrder(loaded.keys()).flatMap((flatcar) => (hand.includes(loaded.get(flatcar)!) ? [{ card: loaded.get(flatcar)!, flatcar }] : [])),
     hires,
     again: Object.entries(s.again ?? {}).filter(([foe, turns]) => turns !== held[foe]).map(([foe, turns]) => ({ foe: Number(foe), turns })),
-    next: after.hand === before.hand && after.passes === before.passes ? null : after,
+    next: JSON.stringify(after) === JSON.stringify(before) ? null : after,
   };
 }
 

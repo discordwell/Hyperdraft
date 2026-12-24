@@ -1,10 +1,11 @@
 // The Devil in the moon (content/foes/act3.ts `devil_moon`, mechanics/train/foe-words/moon.ts): dark, half, full, a turn
-// each, and what hits him counts nothing, once and twice; what she does not use, energy and cards, she keeps. Every end of a
-// turn here is held to what the page said before it (helpers/ahead.ts), at the notch it is made at.
+// each, and what hits him counts nothing, once and twice; what she does not use, energy and cards, she keeps, and he hits
+// harder for each card. Every end of a turn here is held to what the page said before it (helpers/ahead.ts), at the notch it
+// is made at.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Difficulty, GameState } from "../../../../packages/core/src/index.ts";
-import { cloneState, createCard, createLog, encSim, gainPlace, legalAction, legalActions, step } from "../../../../packages/core/src/index.ts";
+import { cloneState, createCard, createLog, encSim, gainPlace, legalAction, legalActions, observe, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { CINDER, card, fight, fitting } from "../../content/keys.ts";
 import type { CardKey, FittingKey } from "../../content/keys.ts";
@@ -13,6 +14,7 @@ import { givenBy, playAhead, turnAhead } from "../../mechanics/train/forecast.ts
 import { playsNow } from "../../mechanics/train/plays-now.ts";
 import { asNow, foeTraitsSay } from "../../mechanics/train/foe-words/table.ts";
 import { ctxOf, trainIn as trainOf } from "../../mechanics/train/port.ts";
+import { leafOf } from "../../mechanics/train/value.ts";
 import type { FoeData } from "../../mechanics/types.ts";
 import { at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
@@ -21,8 +23,8 @@ import { act, edit, trainIn } from "../helpers/train-fixture.ts";
 
 const HIGHBALL = ":hb";
 const WIDE = ":wo";
-/** His three hits on Hard, and the Strength each move brings him. */
-const [BITE, SHADOW, HIGH, GROWS] = [22, 40, 54, 3];
+/** His three hits on Hard, the Strength each move brings him, and what each card she keeps adds. */
+const [BITE, SHADOW, HIGH, GROWS, KEPT] = [14, 24, 36, 3, 4];
 /** What a Headbutt deals played and coupled, and a carriage as it burns up. */
 const [BUTT, CAR] = [6, 2];
 
@@ -64,6 +66,8 @@ const own = (s: GameState): FoeData => {
 const light = (s: GameState): number | undefined => own(s).moon?.now;
 const signSays = (s: GameState): readonly string[] => foeTraitsSay(own(s), String);
 const energy = (s: GameState): number => encOf(s)!.player.energy;
+/** The same turn with only so many of those cards in her hand. */
+const holding = (s: GameState, n: number): GameState => edit(s, (es) => void es.enc.piles.hand.splice(n), game);
 const held = (s: GameState): readonly number[] => encOf(s)!.piles.hand.map((h) => h.uid as number);
 const plays = (s: GameState, k: string): string => legalActions(game, s).find((l) => l.key.startsWith("play:") && s.run.deck[Number(l.key.split(":")[1]) as never]?.card === k)!.key;
 /** What playing the first such card in her hand deals him. */
@@ -145,8 +149,8 @@ describe("the moon's light", () => {
     expect(him(s).statuses.exposed).toBe(2);
     const shook = playsAsSaid(game, s, plays(s, "rattle_the_rails"));
     expect([him(shook).statuses.shaken, him(shook).hp, deals(shook, "headbutt")]).toEqual([1, 1600, 0]);
-    // Rattled, his bite is a quarter lower.
-    expect(hits(end(shook))).toEqual([Math.floor(BITE * 0.75)]);
+    // Rattled, his bite is a quarter lower, what the card she keeps adds to it too.
+    expect(hits(end(shook))).toEqual([Math.floor((BITE + KEPT) * 0.75)]);
     const full = edit(under(2, [], { hand: ["headbutt"] }), (es) => void (es.enc.enemies[0]!.statuses["exposed" as never] = 1 as never), game);
     expect(deals(full, "headbutt")).toBe(Math.floor(2 * BUTT * 1.5));
   });
@@ -266,12 +270,67 @@ describe("what she does not use, she keeps", () => {
   });
 });
 
+describe("each card she keeps is more on his hit", () => {
+  /** The number over his head as the turn stands. */
+  const sign = (s: GameState): number => {
+    const { screen } = observe(game, s);
+    return screen.view === "encounter" ? screen.enemies[0]!.intent!.parts.flatMap((p) => (p.part === "hit" ? [p.perHit] : []))[0]! : 0;
+  };
+  /** Her hand with that many Headbutts in it, under one of his moons. */
+  const hand = (turns: number, n: number): GameState => under(turns, ["brace"], { hand: Array.from({ length: n }, () => "headbutt" as const), energy: 6 });
+
+  it("4 for each, under every moon, and the number over his head has them in it before the turn ends", () => {
+    // His Strength by then.
+    const plain = [BITE, SHADOW + GROWS, HIGH + 2 * GROWS];
+    for (const [turns, base] of plain.entries())
+      for (const n of [0, 1, 4, 10]) {
+        const s = hand(turns, n);
+        expect([sign(s), hits(end(s))], `moon ${turns}, ${n} kept`).toEqual([base + n * KEPT, [base + n * KEPT]]);
+      }
+  });
+
+  it("one played is 4 less at once, and so is one coupled as the turn ends, whatever the lever does", () => {
+    const s = hand(1, 4);
+    const played = playsAsSaid(game, s, plays(s, "headbutt"));
+    expect(sign(s) - sign(played)).toBe(KEPT);
+    const [a, b] = held(played);
+    for (const lever of ["", HIGHBALL, WIDE]) {
+      const all = [played, played, played].map((x, i) => hits(end(x, `${[`${a}@2`, `${b}@3`].slice(0, i).join(",")}${lever}`))[0]!);
+      expect(all, `the lever at "${lever}"`).toEqual([3, 2, 1].map((n) => SHADOW + GROWS + n * KEPT));
+    }
+  });
+
+  it("a card a Highball draws comes with the next turn, after his hit, and is none of them", () => {
+    // The last is for his bite.
+    const s = night(["mail_car", "brace"]);
+    const drawn = held(end(s, HIGHBALL).state).length - held(end(s).state).length;
+    expect([drawn, hits(end(s)), hits(end(s, HIGHBALL))]).toEqual([1, [BITE], [BITE]]);
+  });
+
+  it("a Cinder is none: it burns as her turn ends", () => {
+    const s = edit(hand(0, 2), (es) => void es.enc.piles.hand.push({ uid: createCard(es.run, CINDER, 0, "encounter", gainPlace(es.state)), paired: false }), game);
+    expect([sign(s), hits(end(s))]).toEqual([BITE + 2 * KEPT, [BITE + 2 * KEPT]]);
+  });
+
+  it("the energy she keeps adds nothing", () => {
+    expect([0, 9].map((n) => hits(end(night([], { energy: n }))))).toEqual([[BITE], [BITE]]);
+  });
+
+  it("the players of our counts read it in the hit that comes", () => {
+    const read = (n: number): number => {
+      const es = encSim({ state: cloneState(hand(1, n)), log: createLog(false), game });
+      return leafOf(es, ctxOf(es, trainOf(es)!)).hits;
+    };
+    expect([0, 1, 4].map(read)).toEqual([0, 1, 4].map((n) => SHADOW + GROWS + n * KEPT));
+  });
+});
+
 describe("his three moves", () => {
-  it("each hits harder than the last, and he grows by 3 Strength and 1 more for each 6 he has", () => {
+  it("with no card kept each hits harder than the last, and he grows by 3 Strength and 1 more for each 6 he has", () => {
     let s = night([]);
     const all: number[] = [];
     for (let i = 0; i < 6; i++) {
-      const t = end(s);
+      const t = end(holding(s, 0));
       all.push(hits(t)[0]!);
       s = t.state;
     }
@@ -285,9 +344,11 @@ describe("his three moves", () => {
     expect(end(night([])).act!.hits[0]!.reached).toBe(BITE);
   });
 
-  it("begins lower on Regular", () => {
+  it("begins lower on Regular, and a card she keeps adds less", () => {
     const s = night([], { difficulty: "regular" });
-    expect([him(s).hp, hits(end(s)), hits(end(end(s).state))]).toEqual([1200, [15], [28 + GROWS]]);
+    const two = end(s).state;
+    expect([him(s).hp, hits(end(s)), hits(end(holding(two, 0))), hits(end(two))]).toEqual([1200, [10], [17 + GROWS], [17 + GROWS + 5 * 3]]);
+    expect(signSays(s).join("\n")).toContain("He hits 3 harder for each card you keep.");
   });
 
   it("ends with the blow that fells him: he does not move after it, and nothing of him comes back", () => {
@@ -316,6 +377,6 @@ describe("what his sign says", () => {
       "Half moon: he takes your damage as it is. Next turn it is full, and he takes double.",
       "Full moon: he takes double damage. Next turn it is dark, and nothing can hurt him.",
     ]);
-    expect(signSays(s).join("\n")).toContain("You keep the energy and the cards you don't use for your next turn.");
+    expect(signSays(s).join("\n")).toContain("You keep the energy and the cards you don't use for your next turn. He hits 4 harder for each card you keep.");
   });
 });

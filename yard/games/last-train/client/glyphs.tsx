@@ -125,6 +125,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   falls: { svg: SKULL, title: "Falls" },
   // An hourglass: what is for next turn (a clock's face is the energy's gauge).
   later: { svg: `${line("M6 2.8h12M6 21.2h12", 2.6)}${line("M7.5 3c0 5 4.5 5.4 4.5 9s-4.5 4-4.5 9M16.5 3c0 5-4.5 5.4-4.5 9s4.5 4 4.5 9", 1.8)}${fill("M8.6 20.5c.6-2.6 2-3.4 3.4-4.6 1.4 1.2 2.8 2 3.4 4.6Z")}`, title: "Next turn" },
+  // An endless loop: what is so in every turn from the next one on.
+  ever: { svg: line("M12 12C9.500 8.200 8 7 6 7a5 5 0 0 0 0 10c2 0 3.500-1.200 6-5s4-5 6-5a5 5 0 0 1 0 10c-2 0-3.500-1.200-6-5Z", 2.8), title: "Every turn" },
   // A carriage does its card's Play line: the upper half of a ticket, over the half it is torn from (ticket.tsx).
   // The cap a foe has on once it works for the train.
   hire: { svg: fill("M5 11.5L6.200 5.500C9.500 3 14.500 3 17.800 5.500L19 11.500ZM4.200 13h15.600v3.200H4.200ZM4.200 17.700h11.300L3.200 21.400C1.400 21 1.600 18.600 4.200 17.700Z"), title: "Joins your train" },

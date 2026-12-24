@@ -231,6 +231,29 @@ describe("a body that goes and falls by itself", () => {
     expect(forgets).toEqual(kept);
   });
 
+  it("is told of its blow where somebody on it gives the order for that, on the stage's own times, and goes on moving as any other", () => {
+    for (const swing of ["shot", "sweep"] as const) {
+      const runs = [{}, { manned: () => true }].map((env) => {
+        const m = mount(CAST, { env });
+        m.play(act("foe", "hero", { amount: 5, swing }));
+        const swings: (NonNullable<Told["swing"]> | undefined)[] = [], leans: number[] = [];
+        for (let t = 0; t < 2400; t += 8) {
+          m.run(8, 8);
+          const r = m.driver.director.rigs.get("foe")!;
+          swings.push(m.driver.director.toldOf(r, m.now())?.swing);
+          leans.push(Math.round(r.lunge.at(m.now()) * 10), Math.round(r.tilt.at(m.now()) * 1000));
+        }
+        return { swings, leans, cues: m.cues.map((c) => Math.round(c.t)) };
+      }), [other, own] = runs as [(typeof runs)[number], (typeof runs)[number]];
+      expect(other.swings.every((s) => s === undefined), swing).toBe(true);
+      expect(own.swings.some((s) => s !== undefined && s.at < 0.5), swing).toBe(true);
+      expect(own.swings.filter((s) => s?.at === 1).length, swing).toBeGreaterThan(4);
+      expect(own.swings.at(-1), swing).toBeUndefined();
+      expect(own.leans, swing).toEqual(other.leans);
+      expect(own.cues, swing).toEqual(other.cues);
+    }
+  });
+
   it("lies at once with motion off, and takes no strides", () => {
     const m = mount(CAST, { env: BODY, motion: "reduced" });
     m.play([...act("foe", "hero", { amount: 5 }), { block: "act", label: "hero", children: [KILL] }]);

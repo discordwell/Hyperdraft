@@ -4,6 +4,7 @@
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
 import { blowsToCome, caseDef, comeBackOnStep, defeatEnemy, drive, endsWith, fireHook, lifeLeaves, lying, lyingLeave, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging, takeAway } from "@yard/core";
 import type { HookEvent } from "@yard/core";
+import { givesWay, renew } from "./lays.ts";
 import { stepComplete, stepDone } from "./progress.ts";
 import { placeHeld } from "./spend.ts";
 import { ruleOf, ruleState } from "./rooms/played.ts";
@@ -100,6 +101,9 @@ export function settle(es: EncSim): void {
   if (es.enc.outcome !== null) return;
   // Whoever lies beaten and is only wanted beaten now stays down (core engine/down.ts), and a Defeat step reads him.
   stayDown(es);
+  // What is laid on the man himself counts against his health as it stands (lays.ts), and may just have reached it.
+  renew(es);
+  if (givesWay(es)) return;
   // fillStep settles again afterwards, so every complete step fills in order, beat after beat as each opens.
   const ready = openSteps(es.enc.progress).find((s) => stepComplete(es, s));
   if (ready !== undefined) fillStep(es, ready.key, false);

@@ -186,6 +186,8 @@ const NIGHT = { Devil: 1 };
 /** The Devil's fight in the moon, with those cards in the first hand and Braces after them, and health enough to be hit for turns. */
 const underMoon = (...hand: Parameters<typeof fightOf>[2]): ExampleSetup => fightOf("a3_devil_moon", NIGHT, [...hand, ...spare(30 - hand.length)], { hp: 900 });
 const MOONS = healthOf("devil_moon");
+/** What his first bite is with no card kept, and what each one adds. */
+const [BITE, KEPT] = [blow("devil_moon", 1), FOES.devil_moon.data.moon!.kept];
 const INSPECTOR = { Inspector: 1 };
 const BULL = { Bull: 1 };
 const GANG = { Gang: 1 };
@@ -1883,6 +1885,14 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "Turns only ended leave her the energy of each and every card of the hand, and once that is ten no other comes.",
     plays: [{ setup: underMoon(c("Head", "headbutt")), script: [now(hand("Head", "Spare1", "Spare2", "Spare3", "Spare4")), end(), now(energy(6), hand("Head", "Spare1", "Spare2", "Spare3", "Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9")), end(), now(energy(9), hand("Head", "Spare1", "Spare2", "Spare3", "Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9"))] }],
+  },
+  "moon-cards": {
+    says: "fact",
+    shows: "With no carriage to take his bite, it costs her as much more as the five cards she keeps come to, and one less with one played. The energy she keeps adds nothing.",
+    plays: [
+      { setup: underMoon(c("Head", "headbutt")), script: [end(), now(energy(6), hp(900 - BITE - 5 * KEPT))] },
+      { setup: underMoon(c("Head", "headbutt")), script: [play("Head", "Devil"), end(), now(energy(5), hp(900 - BITE - 4 * KEPT))] },
+    ],
   },
   "moon-when": {
     says: "fact",

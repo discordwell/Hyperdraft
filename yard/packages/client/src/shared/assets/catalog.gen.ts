@@ -1553,6 +1553,7 @@ const CARD_ROWS: readonly CatalogRow[] = [
   {"key":"card/double_entry","kind":"card","contentId":"double_entry","file":"card.double_entry","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"card/double_shift","kind":"card","contentId":"double_shift","file":"card.double_shift","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"card/dragnet","kind":"card","contentId":"dragnet","file":"card.dragnet","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
+  {"key":"card/drunk_and_disorderly","kind":"card","contentId":"drunk_and_disorderly","file":"card.drunk_and_disorderly","parent":"card/last_call","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"card/duck","kind":"card","contentId":"duck","file":"card.duck","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"card/dutch_courage","kind":"card","contentId":"dutch_courage","file":"card.dutch_courage","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"card/eureka","kind":"card","contentId":"eureka","file":"card.eureka","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},

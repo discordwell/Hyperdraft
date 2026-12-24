@@ -1,5 +1,5 @@
-// What a thing's body does when it is the one something is done to (2026-12-22): a kind of body each, so what has wings,
-// what runs on wheels and what goes on four feet each answer in their own way, and no blow, run or door is the same jolt
+// What a thing's body does when it is the one something is done to (2026-12-22): a kind of body each, so a man, what goes on four
+// feet and a heap each answer in their own way, and no blow, run or door is the same jolt
 // on all of them. A row says where the body goes and how it stands from moment to moment (foe-pose.ts); its
 // limbs are the figure's own (kit.ts `Mood`). No three here.
 
@@ -111,29 +111,6 @@ const THINGS = {
     flinch: (t, far) => ({ ...stung(t), across: 0.13 * far * trip(t, 0, 70, 140, FLINCH), tip: -0.36 * far * trip(t, 0, 70, 110, 270), up: leap(t, 0, 150, 0.07 * far), tall: 1 - 0.14 * swell(t, 0, 35, 170) + 0.05 * swell(t, 180, 230, FLINCH) }),
     shut: waits(0.14, 0.08, 0.07, 0.98, 0.95),
   },
-  // What has wings beats up to the top of the cage and comes down with them shut over it.
-  // A blow blows it up and back, over itself, and it beats its way down again.
-  // Flaps for its life, up and down as it goes, and flies into the bars.
-  // Goes straight up over all of them, wings going, and comes down on its place.
-  wings: {
-    bursts: (t, of) => { const o = outOf(t, of, 0.95), go = loose(t, of); return { ...o, up: o.up + 0.07 * sin(t / 30) * go, tip: -0.4 * go + 0.22 * sin(t / 45) * go, attack: 0.4 * packed(t) + 0.95 * Math.abs(sin(t / 21)) * go }; },
-    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: (0.26 + 0.1 * sin(t / 55)) * go + 0.06 * b, tip: (0.3 + 0.16 * sin(t / 38)) * go - 0.4 * b, attack: 0.95 * sin(t / 17) * max(go, b), wide: 1 - 0.2 * b, tall: 1 + 0.1 * b }; },
-    flinch: (t, far) => ({ ...stung(t), attack: 1.1 * wags(t, 2.5), across: 0.24 * far * trip(t, 0, 90, 130, FLINCH), up: 0.2 * far * trip(t, 0, 90, 130, FLINCH), tip: -0.7 * far * trip(t, 0, 80, 120, 260) + 0.18 * wags(t, 2) }),
-    shut: (t, late) => {
-      const p = waits(0, 0.05, 0.05, 0.95, 1)(t, late), d = p.down!;
-      return { ...p, up: 0.3 * ease(t, 0, 120) * (1 - d) + 0.03 * sin(t / 16) * trip(t, 60, 120, GOES_DOWN, GOES_DOWN + late), attack: 0.9 * swell(t, 0, 70, 180) };
-    },
-  },
-  // What runs on wheels hops round, rolls up to the bars and stands there square to him.
-  // A blow sends it rolling, once round on its foot and tipped off two of its wheels.
-  // Rolls backwards over its own wheels, twice round, and tips up as it hits the bars.
-  // Shoots out along the floor spinning, up on one wheel, and drops on the others.
-  wheels: {
-    bursts: (t, of) => { const o = outOf(t, of, 0.04), go = loose(t, of); return { ...o, spin: -6 * PI * (1 - (1 - ease(t, GIVES - 40, of)) ** 2), tip: 0.42 * go + 0.06 * sin(t / 20) * go - 0.2 * bumps(t, of), attack: 0.5 * go }; },
-    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), spin: 4 * PI * ease(t, 40, of), tip: 0.3 * sin(t / 62) * go + 0.5 * b, up: 0.03 * step(t, 70) * go }; },
-    flinch: (t, far) => ({ ...stung(t), across: 0.32 * far * trip(t, 0, 110, 130, FLINCH), spin: 2 * PI * (1 - (1 - min(1, t / FLINCH)) ** 2), tip: -0.3 * far * swell(t, 0, 70, 230) }),
-    shut: waits(0.2, 0.14, 0, 1, 1, 0.5),
-  },
   // On four feet: straight up off all of them, then low at the bars.
   // A blow has it straight up in the air with its back arched, and down low.
   // Gallops, both ends by turns, and sits down hard.
@@ -164,55 +141,35 @@ const THINGS = {
     flinch: (t, far) => ({ ...stung(t), wide: 1 + 0.36 * far * swell(t, 0, 60, 250), tall: 1 - 0.36 * far * swell(t, 0, 60, 230) + 0.14 * swell(t, 200, 250, FLINCH), across: 0.06 * far * trip(t, 0, 60, 140, FLINCH) }),
     shut: waits(0.1, 0.08, 0.05, 1.06, 0.88),
   },
-  // Arms shoot up straight, and stay up with their hands to him.
-  // A blow whips them back at the wrist, and they whip round again.
-  // Scuttle on their fingers, all over the place, and throw themselves over the rim.
-  // Go hand over hand, right round, and stand up on the end of it.
-  arms: {
-    bursts: (t, of) => { const o = outOf(t, of, 0.2), r = tumbles(t, of, 1); return { ...o, tip: r.tip, across: o.across + r.across, up: o.up + r.up, attack: 0.8 * loose(t, of) + 0.5 * bumps(t, of) }; },
-    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), tip: 0.2 * go + 0.17 * sin(t / 19) * go - 0.2 * b, attack: 0.6 * sin(t / 23) * go + 0.5 * b, up: 0.06 * step(t, 60) * go, tall: 1 - 0.16 * go + 0.08 * b }; },
-    flinch: (t, far) => ({ ...stung(t), attack: -1.1 * far * swell(t, 0, 60, 200) + 0.4 * swell(t, 190, 240, FLINCH), tip: -0.34 * far * trip(t, 0, 70, 90, 220) + 0.1 * swell(t, 190, 240, FLINCH), tall: 1 + 0.16 * swell(t, 0, 50, 150) - 0.1 * swell(t, 160, 200, FLINCH) }),
-    shut: waits(0.05, 0.06, 0.03, 1.02, 0.96),
-  },
-  // A rug of a thing arches, and lies along the foot of the bars.
-  // A blow rucks it up into a hump that runs out of it at the back.
-  // Humps along like a caterpillar in a hurry, and concertinas.
-  // Let go like a spring: squashed flat behind the bars, long and thin in the air, flat again.
-  rug: {
-    bursts: (t, of) => { const o = outOf(t, of, 0.5), go = loose(t, of); return { ...o, tall: o.tall - 0.34 * packed(t) + 0.7 * go - 0.2 * bumps(t, of), wide: o.wide + 0.2 * packed(t) - 0.2 * go, tip: -0.5 * go, attack: 0.5 * go }; },
-    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of), hump = step(t, 150); return { ...scared(t, of), tall: 1 + 0.45 * hump * go + 0.2 * b, wide: 1 - 0.24 * hump * go - 0.2 * b, up: 0.04 * hump * go }; },
-    flinch: (t, far) => ({ ...stung(t), tall: 1 + 0.5 * far * swell(t, 0, 80, 210) - 0.14 * swell(t, 200, 240, FLINCH), wide: 1 - 0.2 * far * swell(t, 0, 80, 210) + 0.08 * swell(t, 200, 240, FLINCH), across: 0.12 * far * trip(t, 0, 80, 140, FLINCH), tip: -0.16 * far * swell(t, 0, 80, 220) }),
-    shut: waits(0.2, 0.1, 0, 0.9, 1.03),
-  },
-  // What stands on long legs leans its height against the bars.
-  // A blow sets it swaying from the foot, with its knees gone.
-  // Goes in great strides from one leg to the other, and has to hold itself up.
-  // Draws itself up to its full height and steps over the lot in two strides.
-  legs: {
-    bursts: (t, of) => { const o = outOf(t, of, 0.16), go = loose(t, of), far = sin(((t - GIVES) / max(1, of - GIVES)) * 2 * PI); return { ...o, tall: o.tall + 0.3 * go, up: o.up + 0.12 * Math.abs(far) * go, tip: 0.3 * far * go, attack: 0.6 * go }; },
-    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), tip: 0.12 * go + 0.24 * sin((t / 170) * PI) * go - 0.22 * b, up: 0.08 * step(t, 170) * go, tall: 1 - 0.12 * (1 - step(t, 170)) * go - 0.08 * b, attack: 0.4 * sin(t / 30) * go }; },
-    flinch: (t, far) => ({ ...stung(t), tip: -0.34 * far * wags(t, 1.5), tall: 1 - 0.14 * far * swell(t, 0, 50, 220), across: 0.05 * far * trip(t, 0, 60, 120, FLINCH) }),
-    shut: waits(0.1, 0.03, 0.1, 0.97, 0.98),
-  },
   // Stone takes no notice, and is only ever seen to have moved: it is rocked on its foot and stands.
   stone: { runs: () => ({}), bursts: () => ({}), flinch: (t, far) => ({ tip: -0.08 * far * wags(t, 1.5) }), shut: (): FoePose => ({}) },
 } as const satisfies Readonly<Record<string, Body>>;
+/**
+ * One of the men (2026-12-24, as asked for: "more like MTF task force"): grown and trained, so nothing of him is squashed
+ * or swells. What his body does for a blow, a run and a door his own bones do (drill.ts); here is only how far it is.
+ */
+const trained: Body = {
+  runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.035 * step(t, 145) * go, tip: 0.07 * go - 0.06 * b }; },
+  bursts: (t, of) => { const o = outOf(t, of, 0.05), go = loose(t, of); return { ...o, tall: 1, wide: 1, up: o.up + 0.035 * step(t, 145) * go, tip: -0.07 * go, attack: 0.3 * packed(t), flees: -go }; },
+  flinch: (t, far) => ({ ...stung(t), across: 0.1 * far * trip(t, 0, 70, 150, FLINCH), tip: -0.09 * far * trip(t, 0, 60, 110, 260) }),
+  shut: (t, late) => ({ up: leap(t, 0, 210, 0.05), spin: 1.35 * trip(t, 20, 100, GOES_DOWN + late, GOES_DOWN + FALLS + late + 60), eyes: 1 + 0.45 * trip(t, 0, 50, GOES_DOWN + late, GOES_DOWN + FALLS + late), down: down(t, late) }),
+};
 /** And the staff's: a person runs, is struck and is let out as whatever stands on two feet, and sulks behind a door. */
-export const BODIES = { ...THINGS, person: { ...THINGS.stands, shut: sits(0.14, 0.8, 1.07, 0.09) } } as const satisfies Readonly<Record<string, Body>>;
+export const BODIES = { ...THINGS, trained, person: { ...THINGS.stands, shut: sits(0.14, 0.8, 1.07, 0.09) } } as const satisfies Readonly<Record<string, Body>>;
 export type BodyKind = keyof typeof BODIES;
 
 /** The kind of body each thing has, by its figure (cast.ts `castKind`), with no act before it; the rest stand on two feet. */
 const HAS: Readonly<Record<string, BodyKind>> = {
-  hall_moth: "wings", big_moth: "wings",
-  office_chair: "wheels", third_chair: "wheels",
-  specimen: "paws", lab_rat: "paws", kennel_dog: "paws", extra_dog: "paws", extra_dog_up: "paws", vents: "paws",
+  // The men, and whoever stands and goes as one (2026-12-24).
+  hall_moth: "trained", office_chair: "trained", chair: "trained", office_guard: "trained", drain_hands: "trained", third_chair: "trained", captain: "trained",
+  security: "trained", clerk: "trained", typewriter: "trained", lab_rat: "trained", specimen: "trained", masked: "trained", head: "trained", white: "trained", patient: "trained", scp_049: "trained",
+  crawler: "trained", big_moth: "trained", storm_arm: "trained", gate_guard: "trained",
+  shoes: "trained", gold: "trained", twin: "trained", quiet: "trained", fence_walker: "trained", pole: "trained", runner: "trained",
+  kennel_dog: "paws", extra_dog: "paws", extra_dog_up: "paws", vents: "paws",
   scp_939: "ears",
-  rat_swarm: "heap", shoes: "heap", shoes_up: "heap", runner: "heap",
-  drain_hands: "arms", storm_arm: "arms",
-  crawler: "rug",
-  fence_walker: "legs", pole: "legs",
-  scp_173: "stone", scp_1471: "stone",
-  office_guard: "person", security: "person", clerk: "person", masked: "person", gate_guard: "person", director: "person",
+  rat_swarm: "heap",
+  scp_173: "stone", scp_1471: "stone", tapper: "stone",
+  director: "person",
 };
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */
 export const flinchOf = (body: BodyKind, ms: number, hard: number): FoePose | null => (ms >= FLINCH ? null : BODIES[body].flinch(ms, farOf(hard)));

@@ -1,7 +1,8 @@
-// The Night Guard (2026-12-23): he has the cage's door in his hand, so bars first and scares after. He shuts it after
+// The Site Security (2026-12-23): he has the cage's door in his hand, so bars first and scares after. He shuts it after
 // each card that leaves anything in the cage, and with too few bars up whatever is in there walks out past him. Before
 // that he cut 2 bars for each thing that ran in, 3 on Hard, and a player who scared first and built last lost none.
 
+import { ajarNow } from "../ops/build.ts";
 import type { Foe } from "./foe.ts";
 import { IS_OUT, WORN_OUT } from "./words.ts";
 
@@ -13,11 +14,12 @@ export const guard: Foe = {
     IS_OUT,
     "Your bars stay up when something walks out, and it's no burst.",
     WORN_OUT,
-    "In the cage he shuts nothing, so once the last guard is in there, the door is yours again.",
+    "In the cage he shuts nothing, so once the last of them is in there, the door is yours again.",
   ],
   done: (x) => {
     const caged = x.kit.caged().map((th) => th.uid);
-    if (x.inside || caged.length === 0) return;
+    // Nor with a foot in the door (2026-12-24).
+    if (x.inside || caged.length === 0 || ajarNow(x.s)) return;
     const short = x.kit.short();
     if (short > 0) {
       for (const uid of caged) x.kit.getOut(uid, { foe: x.uid, kind: "walksOut", n: short });

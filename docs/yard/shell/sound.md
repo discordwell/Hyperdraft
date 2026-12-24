@@ -81,6 +81,11 @@ Nothing is asked for; each line may be turned another way in `GameAudio.mix`.
   done before anybody has pressed, and what sound comes out of is made then too and waits for the press to wake it.
 - **Drawing never holds the hand.** What is asked for is drawn at once. Every other take, and the loop of a page to come, is
   drawn as the page has a moment to spare, one by one, and none while a finger or a button is down.
+- **A take costs 96 KB a second to keep.** It lies in the page as whole numbers of 16 bits and is laid out for the browser as
+  it is played; the last twenty played stay laid out (`audio/fold.ts`, `audio/takes.ts`). A game has nothing to do for it, and
+  the rounding is 98 dB under the take's own peak. Until 2026-12-24 every take stood there as the browser plays it, twice
+  that: 25 MB for one game's 315. A test's own `AudioWorld` that has no `empty` keeps its takes in the buffers they were drawn
+  in, so it may tell one by its buffer.
 - **A whole turn is heard at some -21 LUFS** (`gain.master`, 2 dB), as loud as a game in a browser is played at. A game
   whose own sounds are already loud sets `gain.master` lower.
 - **A drawn bed that is a layer of another** (`layerOf`) joins it wherever it stands. With `enters`, a beat in seconds, it

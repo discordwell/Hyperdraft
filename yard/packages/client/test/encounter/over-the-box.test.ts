@@ -16,7 +16,7 @@ import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { edit, enc as stateOf, end } from "../../../protocol/test/truth/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
-import { assets, enc, frameAt, render, tagsWith } from "./helpers.ts";
+import { assets, enc, frameAt, phoneFrame, render, tagsWith } from "./helpers.ts";
 
 function on(state: GameState): Store {
   const { store, clock } = testStore();
@@ -132,6 +132,33 @@ describe("a card in the air shows the health it leaves everybody it hits", () =>
     });
   }
 });
+
+// Regression (a phone at the Molly B., 2026-12-24): with a card for one man raised, both men's health fell at once until one was
+// picked, as if it hit both.
+for (const [where, frame] of [["a desk", frameAt(1728, 934)], ["a phone", phoneFrame()]] as const)
+  it(`leaves everybody's health standing under a raised card for one man on ${where}, with what it would do to each, and lets it fall on the one picked`, async () => {
+    await assets();
+    const store = on(firstTurnState(noir, "crates_off_the_molly_b", { day: 14, cards: Array<string>(12).fill("haymaker") }));
+    const { uid } = enc(store).hand.find((h) => h.card === "haymaker")!;
+    const plates = () => render(store, frame).split(/(?=data-enemy-uid=")/).slice(1);
+    const bars = () => plates().map((x) => /role="img" aria-label="[^"]* HP [^"]*"[^>]*>.*?<\/span><\/span>/s.exec(x)![0].replace(/aria-label="[^"]*"/, ""));
+    const said = (what: string) => plates().map((x) => new RegExp(`data-hp-${what}="(\\w+)"`).exec(x)?.[1] ?? null);
+    // The crate that hangs over the first of them, until he is asked about.
+    const ends = said("cut");
+    expect(ends[0]).not.toBeNull();
+    expect(said("could")).toEqual(enc(store).enemies.map(() => null));
+    store.select(uid);
+    expect(bars().filter((b) => b.includes("data-preview"))).toEqual([]);
+    expect(said("cut")).toEqual([null, null]);
+    const each = said("could").map(Number);
+    expect(each).toHaveLength(2);
+    enc(store).enemies.forEach((e, i) => expect(each[i]).toBeLessThan(e.hp));
+    const him = enc(store).enemies[1]!.uid;
+    store.aim(uid);
+    store.setAimAt(him);
+    expect(said("could")).toEqual([null, null]);
+    expect(said("cut")).toEqual([ends[0], String(each[1])]);
+  });
 
 // Regression (Crates Off the Molly B., 2026-12-24): a blow held over the man under the hook showed the health the blow leaves
 // him where the crate's had stood, and what the crate takes as the turn ends was gone until the card was let go.

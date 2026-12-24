@@ -87,7 +87,13 @@ describe("a turn that draws no hand, and a foe that joins", () => {
   it("charges a turn with no hand for the plays it goes without, so Look, No Hooves is worth its place behind a long train and not behind a short one", () => {
     const hooves = (cars: readonly CardKey[]): number => worth([...cars, "look_no_hooves"], 300) - worth([...cars, "brace"], 300);
     expect(hooves(["headbutt"])).toBeLessThan(0);
-    expect(hooves(["cowcatcher", "headbutt", "headbutt", "slag_shot", "cowcatcher", "headbutt"])).toBeGreaterThan(0);
+    expect(hooves(["cowcatcher", "headbutt", "headbutt", "slag_shot"])).toBeGreaterThan(0);
+  });
+
+  // Regression (the players' count, 2026-12-24): the player coupled Look, No Hooves behind one or two carriages in 21 fights of
+  // 36: a train that wears its foe down without a hand, however slowly, was charged for nothing.
+  it("charges it for the hand's share of a foe its passes would fell in the end all the same", () => {
+    for (const cars of [["headbutt"], ["headbutt", "headbutt"]] as const) expect(worth([...cars, "look_no_hooves"], 60), cars.join()).toBeLessThan(worth(cars, 60));
   });
 
   it("has a foe that falls ride the coupled You're Hired's train, with its hits on average for its blow", () => {

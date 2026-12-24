@@ -177,8 +177,9 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  *   starts, one more for each Highball and one less for a turn without. At half its health it comes back along the whole of
  *   yours; `back`: it has, on a page (foe-words/beside.ts; the Devil at his table).
  * - `moon`: the moon behind it goes dark, half and full, by the move it shows: a hit on it counts `counts` times, one number
- *   for each move of its order. While it stands, the energy and the cards she does not use are hers in the next turn. `now`:
- *   what a hit counts at the moment, on a page (foe-words/moon.ts; the Devil in the moon).
+ *   for each move of its order. While it stands, the energy and the cards she does not use are hers in the next turn, and
+ *   its every hit is `kept` more for each card she keeps (`hard`: on Hard). `now`: what a hit counts at the moment, on a
+ *   page (foe-words/moon.ts; the Devil in the moon).
  *
  * `bets`: what the Riverboat Queen's word `bet` goes by, which says it, so it wears no badge: her first bet (`hard`: on
  * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At two thirds
@@ -206,7 +207,7 @@ export type FoeData = {
   readonly mends?: true;
   readonly bursts?: { readonly at: number; readonly step: number; readonly per: number };
   readonly beside?: { readonly n: number; readonly back?: true };
-  readonly moon?: { readonly counts: readonly number[]; readonly now?: number };
+  readonly moon?: { readonly counts: readonly number[]; readonly kept: number; readonly hard?: number; readonly now?: number };
   readonly bets?: { readonly first: number; readonly step: number; readonly hard?: number };
   readonly bottles?: readonly (readonly string[])[];
 };
@@ -435,10 +436,12 @@ export type FightTally = {
  * What is there as the next turn starts: cards with its draw, the cards that come back to the hand (`hand`) and those that
  * couple again (`back`, each on the carriage it stood on or the first empty one), energy and Block, and whether the train
  * makes no pass. A card that comes back is off the piles before the draw, so the draw never takes it; one that finds no
- * empty carriage goes back to the discard pile, and one the Hangman's hook holds stays there. `noHand`: no hand is drawn.
+ * empty carriage goes back to the discard pile, and one the Hangman's hook holds stays there. `noHand`: no hand is drawn,
+ * by the word of a card played from the hand (`card`) or of a carriage (`carriage`); `highballed`: a Highball has been
+ * made since the last turn started, so that nothing a carriage says keeps the hand away.
  * `free`: those of `hand` that cost nothing to couple that turn, or to play as well; absent for none. `passes`: how many passes the train makes, absent for the one it always makes.
  */
-export type Promised = { draw: number; energy: number; block: number; hand: number[]; back: Lay[]; noPass: boolean; noHand?: true; passes?: number; free?: Record<string, "couple" | "both"> };
+export type Promised = { draw: number; energy: number; block: number; hand: number[]; back: Lay[]; noPass: boolean; noHand?: "card" | "carriage"; highballed?: true; passes?: number; free?: Record<string, "couple" | "both"> };
 
 /** A foe that joins the train as it falls: what it deals there, null where nobody knows whether it was about to hit (a reading's copy), and the empty carriage it takes, null for the hand. */
 export type Hires = { readonly foe: number; readonly blow: number | null; readonly flatcar: number | null };

@@ -37,10 +37,11 @@ export const TOOLS_CARDS = {
       [{ do: "playLine", who: "played" }],
       [{ do: "playLine", who: "played", n: 2 }],
     ],
-    // 24 December 2026: the words of the order for the card.
+    // 24 December 2026: the words of the order for the card, and what it leaves out: "the last card you played" was untrue
+    // when that was a Déjà Moo.
     own: {
       played: ["Gain {block} Block. What a foe does this turn, it does again next turn.", "Gain {block} Block. What a foe does this turn, it does again for the next {again|word} turns."],
-      coupled: ["Each turn it does the Play line of the last card you played.", "Each turn it does the Play lines of the last {playLine|word} cards you played."],
+      coupled: ["Each turn it does the Play line of the last card you played other than Déjà Moo.", "Each turn it does the Play lines of the last {playLine|word} cards you played other than Déjà Moo."],
     },
   },
   // Déjà Moo has its place in the offers since 24 December 2026.

@@ -102,6 +102,8 @@ export type MapDrawn = {
   readonly look: (stop: MapStopFacts, how: { readonly open: boolean; readonly planned: boolean }) => CSSProperties;
   /** What else of the picture answers as the stop's sign does, pointed at or pressed: whoever stands beside it. */
   readonly reach?: (stop: MapStopFacts) => { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | undefined;
+  /** The page a stop leads to, for a game whose words for its stops are not the names of what stands there. Absent: `useStopPage`. */
+  readonly page?: (stop: MapStopFacts) => string | null;
 };
 
 /** The rest of a stop on a map a game draws (`MapDrawn.reach`), inside its sign, whose left and top are at `x` and `y`. */
@@ -477,7 +479,7 @@ function Stop(props: {
   const says = stopSays(s);
   const what = says === "" ? word : `${word}: ${says}`;
   const { who } = props;
-  const page = useStopPage(who === undefined ? s : { ...s, name: who.name }, word);
+  const named = useStopPage(who === undefined ? s : { ...s, name: who.name }, word), page = props.drawn?.page === undefined ? named : props.drawn.page(s);
   const { name: _, ...unnamed } = s;
   // One whose words are its kind's alone says what such a stop is, as the key does.
   const kind = useKindTerm(word), short = ahead || open ? (says === "" && who === undefined && s.name === undefined ? kind?.short ?? "" : "") : "";

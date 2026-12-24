@@ -35,14 +35,20 @@ export const byName = (a: CardFaceView, b: CardFaceView): number => a.name.local
 /** What is on a card in hand now beside its own words, each drawn as a mark: this turn's draw of a drunk hand, and Paired. */
 export type CardNow = { readonly miss: boolean; readonly dead: boolean; readonly refused: boolean; readonly paired: boolean };
 
+/** How a hand card's counted number is worked out (core `HandCardView.rule`): its face has the number alone, and this is said to whoever points at it. */
+export const ruleOf = (f: CardFaceView | HandCardView): string => ("rule" in f && f.rule !== undefined ? f.rule : "");
+
 /** A card's explanation (the words of a tooltip, ui/Tip.tsx `TipWords`): held, its upgrade stands in it. `now`: the marks on it are explained first. */
 export function cardWords(f: CardFaceView, now?: CardNow) {
   const marks = now === undefined ? [] : [...(now.miss ? ["miss"] : []), ...(now.dead ? ["dead-symbols"] : []), ...(now.refused ? ["drink"] : []), ...(now.paired ? ["paired"] : [])];
-  return { title: cardName(f), line: cardLine(f), page: `c:${f.card}`, card: f, ...(marks.length === 0 ? {} : { marks }) };
+  return { title: cardName(f), line: [ruleOf(f), cardLine(f)].filter((x) => x !== "").join(" "), page: `c:${f.card}`, card: f, ...(marks.length === 0 ? {} : { marks }) };
 }
 
+/** Whether its mark is a miss to be explained: one that hits the whole room instead says so itself (Drunk and Disorderly). */
+export const doesMiss = (miss: HandCardView["miss"]): boolean => miss !== null && miss !== "sweeps";
+
 /** The marks on a hand card's face. */
-export const cardNow = (f: CardView | HandCardView, paired: boolean): CardNow => ("playable" in f ? { miss: f.miss !== null, dead: f.deadSymbols.length > 0, refused: f.refused, paired } : { miss: false, dead: false, refused: false, paired });
+export const cardNow = (f: CardView | HandCardView, paired: boolean): CardNow => ("playable" in f ? { miss: doesMiss(f.miss), dead: f.deadSymbols.length > 0, refused: f.refused, paired } : { miss: false, dead: false, refused: false, paired });
 
 /** The face of a hand card while it is aimed at somebody: its numbers as they land on him (core `HandCardView.against`). */
 export function aimedFace(f: CardView | HandCardView | null, target: number | null): CardView | HandCardView | null {

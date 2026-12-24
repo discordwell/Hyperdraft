@@ -1,4 +1,4 @@
-// The Deep Pool, one of the ways Lord Alabaster fights (mechanics/line/deep-pool.ts): how deep she is counts her landing and
+// The Deep End, one of the ways Lord Alabaster fights (mechanics/line/deep-pool.ts): how deep she is counts her landing and
 // his blow alike, and what the buttons say of either is what then happens.
 
 import { describe, expect, it } from "vitest";
@@ -28,7 +28,7 @@ const BLOW: Readonly<Record<Difficulty, number>> = { hard: DEEP.blow, regular: M
 const SAND: Readonly<Record<Difficulty, number>> = { hard: DEEP.sand, regular: Math.round(DEEP.sand / 2) };
 const whole = (d: Difficulty): number => BLOW[d] + SAND[d];
 
-describe("The Deep Pool", () => {
+describe("The Deep End", () => {
   it("stands him there alone, with all his health in one piece", () => {
     expect([read(game, start()).enc.enemies.length, him(start()).hp, him(start("regular")).hp]).toEqual([1, DEEP.hp, Math.round(DEEP.hp * 0.65)]);
   });

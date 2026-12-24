@@ -124,8 +124,9 @@ export const WORKS_CARDS = {
     ],
     // 24 December 2026: the order for the card, its "passes" in the word every other card has for a train at work.
     own: {
-      played: "Next turn you draw no hand, and your train activates {next#2|word} times.",
-      coupled: "You draw no hand. As each turn starts, your train activates {startPasses|word} times.",
+      played: "Next turn draw no hand, and your train activates {next#2|word} times.",
+      // 24 December 2026, the lead: a Highball brings the hand back, so that each turn asks whether to pay for one.
+      coupled: "You draw a hand only after a Highball. Each turn your train activates {startPasses|word} times.",
     },
   },
   perpetual_mootion: {

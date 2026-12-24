@@ -11,7 +11,7 @@ import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import type { Model } from "../engine.tsx";
 import { SIGNS } from "../signs/signs.ts";
-import { JAR, PEARL, TAKES_MS, pearlsSeen } from "./times.ts";
+import { JAR, PAYS_MS, PEARL, TAKES_MS, pearlsSeen } from "./times.ts";
 
 /** What a duration is multiplied by: 1 at normal speed, less at Fast, 0 where nothing moves. */
 export function usePace(): number {
@@ -128,13 +128,61 @@ export function usePearls(page: RefObject<HTMLElement | null>, pearls: number): 
   }, []);
 }
 
+/** What she has just paid here, `paid` pearls of it, goes from her purse to `to` and drops in there; `falls` as the first of them does. */
+export function usePays(to: RefObject<HTMLElement | null>, paid: number, falls: () => void): void {
+  const pace = usePace(), going = useRef(new Set<() => void>());
+  // They are on their way still when the page has done with what she bought.
+  useEffect(() => { const all = going.current; return () => all.forEach((stop) => stop()); }, []);
+  useLayoutEffect(() => {
+    const end = to.current, on = end?.closest<HTMLElement>(".m-page"), purse = on?.querySelector(BAR.purse);
+    if (end === null || on == null || purse == null || paid <= 0 || pace === 0) return;
+    const p = on.getBoundingClientRect(), k = p.width / on.offsetWidth || 1, a = purse.getBoundingClientRect(), b = end.getBoundingClientRect();
+    const mid = (r: DOMRect): readonly [number, number] => [((r.left + r.right) / 2 - p.left) / k, ((r.top + r.bottom) / 2 - p.top) / k];
+    const [x0, y0] = mid(a), [x1, y1] = mid(b);
+    for (let i = 0; i < pearlsSeen(paid); i++) {
+      const pearl = document.createElement("span"), wide = 0.3 * b.width / k * (((i * 5) % 7) / 3 - 1);
+      pearl.className = "m-lifted m-paid-pearl";
+      pearl.innerHTML = `<svg viewBox="1.5 1.5 21 21">${SIGNS["pearl"]!}</svg>`;
+      pearl.style.cssText = `left:${x0 - 13}px;top:${y0 - 13}px;width:26px;height:26px`;
+      on.append(pearl);
+      // Thrown: up out of the purse, over, and down into it from above.
+      const [x, y] = [x1 - x0 + wide, y1 - y0], over = Math.min(0, y) - 70 - 9 * (i % 3);
+      const flight = pearl.animate([
+        { transform: "translate(0, 0) scale(.6)", easing: "cubic-bezier(.2, .5, .5, 1)" },
+        { transform: `translate(${0.56 * x}px, ${over}px) scale(1.15)`, offset: 0.55, easing: "cubic-bezier(.5, 0, .85, .5)" },
+        { transform: `translate(${x}px, ${y}px) scale(.8)` },
+      ], { duration: PAYS_MS * pace, delay: PEARL.apart * i * pace, fill: "both" });
+      const stop = (): void => { flight.cancel(); pearl.remove(); };
+      going.current.add(stop);
+      flight.onfinish = () => { going.current.delete(stop); stop(); if (i === 0) falls(); };
+    }
+  }, [paid]);
+}
+
+/** What a jar is called, beside the place it has gone to, for as long as one reads it: twice one lay in there that nobody had seen come (player 10, 2026-12-24). */
+function nameJars(on: HTMLElement, jars: readonly HTMLElement[], place: HTMLElement): HTMLElement {
+  const p = on.getBoundingClientRect(), k = p.width / on.offsetWidth || 1, r = place.getBoundingClientRect(), says = document.createElement("span");
+  says.className = "m-jar-name";
+  says.setAttribute("aria-hidden", "true");
+  says.append(...jars.map((jar) => Object.assign(document.createElement("span"), { textContent: jar.dataset["name"] ?? "" })));
+  says.style.cssText = `left:${(r.right - p.left) / k + 8}px;top:${((r.top + r.bottom) / 2 - p.top) / k}px`;
+  on.append(says);
+  says.animate([{ opacity: 0 }, { opacity: 1, offset: 0.04 }, { opacity: 1, offset: 0.93 }, { opacity: 0 }], 6000).onfinish = () => says.remove();
+  return says;
+}
+
 /** The jars a won fight left go from where the page names them to their places on the bar, which stand empty until then. */
 export function useJars(page: RefObject<HTMLElement | null>, n: number): void {
   const pace = usePace();
   useLayoutEffect(() => {
     const on = page.current;
-    if (on === null || n === 0 || pace === 0) return;
-    const named = [...on.querySelectorAll<HTMLElement>('[data-region="paid"] .m-jar')], places = [...on.querySelectorAll<HTMLElement>('[data-region="jars"] > .m-thing:not([data-empty])')].slice(-n);
+    if (on === null || n === 0) return;
+    const named = [...on.querySelectorAll<HTMLElement>('[data-region="paid"] .m-jar')], places = [...on.querySelectorAll<HTMLElement>('[data-region="jars"] > .m-thing:not([data-empty])')].slice(-n), last = places.at(-1);
+    let says: HTMLElement | undefined;
+    if (pace === 0) {
+      if (last !== undefined) says = nameJars(on, named, last);
+      return () => says?.remove();
+    }
     const ends = places.flatMap((place, i) => {
       const jar = named[i];
       if (jar === undefined) return [];
@@ -152,11 +200,12 @@ export function useJars(page: RefObject<HTMLElement | null>, n: number): void {
         flight.onfinish = () => {
           end();
           lands(place, JAR.lands * pace, 1.5);
+          if (place === last) says = nameJars(on, named, last);
           sayTouch("back", { kind: "control", id: "jar-lands" });
         };
       }, (JAR.after + JAR.apart * i) * pace);
       return [() => { clearTimeout(rises); end(); }];
     });
-    return () => ends.forEach((end) => end());
+    return () => { ends.forEach((end) => end()); says?.remove(); };
   }, []);
 }

@@ -25,7 +25,7 @@ import { cageEvents, cageIn, edit, endTurn, fightOf, fixture, frightOf, inHand, 
 const TIERS = [0, 1] as const;
 type Tier = (typeof TIERS)[number];
 
-/** Things of the fixture: a Hall Moth takes 8 Fright and pushes 4, the Eyes 29 and 11, a Night Guard 14 and 5. */
+/** Things of the fixture: a D-Class takes 8 Fright and pushes 4, the Eyes 29 and 11, a Site Security 14 and 5. */
 const MOTH = { nerve: 8, push: 4 } as const;
 const EYES = { nerve: 29, push: 11 } as const;
 

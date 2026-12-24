@@ -1,19 +1,20 @@
 // A card asked of both its sides: the same fight goes on from the same turn with the card played, and with it coupled at
-// the front-most and at the back-most empty carriage, the same player finishing each. Prints what each way ends with, how
-// often coupling is the better one, and what the coupled side gave by itself: what a carriage does as it is moved, and each
+// the front-most and at the back-most empty carriage, and with the card out of the fight, the same player finishing each.
+// Prints what each way ends with, how many fights it loses with two loaded carriages or fewer and with more, how often
+// coupling is the better one, and what the coupled side gave by itself: what a carriage does as it is moved, and each
 // Play line a carriage does. The worth a card's row states (mechanics/train/family) is held against that.
 //
-//   node games/last-train/players/both-ways.ts --card milk_it [--tier 0|1] [--builds firebox,...] [--set act2] [--fights 20] [--from 0] [--bot t2|quick]
+//   node games/last-train/players/both-ways.ts --card milk_it [--tier 0|1] [--builds firebox,...] [--set act2] [--on a2_town,...] [--fights 20] [--from 0] [--bot t2|quick]
 //
 // The turn is the first in which the card is in the hand with energy for either way and an empty carriage. The fights go
-// round the set's own and the builds' decks, the card added to each. A fight lost ends with no health.
+// round the set's own, or those named by --on, and the builds' decks, the card added to each. A fight lost ends with no health.
 
 import { parseArgs } from "node:util";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { flat, hpAfterFight, makeBot, mix, mixString, publicModel } from "../../../packages/sim/src/index.ts";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { legalAction, observe, step } from "../../../packages/core/src/index.ts";
-import type { CardKey } from "../content/keys.ts";
+import { cloneState, legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import type { CardKey, FightKey } from "../content/keys.ts";
 import { card, fight, fitting } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { turnAhead } from "../mechanics/train/forecast.ts";
@@ -22,7 +23,7 @@ import { TRAIN } from "../mechanics/types.ts";
 import { ACT_SETS } from "./act-builds.ts";
 import { TURN_CAP, fightStart, trainOf } from "./record.ts";
 
-const { values: o } = parseArgs({ options: { card: { type: "string" }, tier: { type: "string", default: "0" }, builds: { type: "string" }, set: { type: "string", default: "act2" }, fights: { type: "string", default: "20" }, from: { type: "string", default: "0" }, bot: { type: "string", default: "t2" }, quiet: { type: "boolean", default: false } } });
+const { values: o } = parseArgs({ options: { card: { type: "string" }, tier: { type: "string", default: "0" }, builds: { type: "string" }, set: { type: "string", default: "act2" }, on: { type: "string" }, fights: { type: "string", default: "20" }, from: { type: "string", default: "0" }, bot: { type: "string", default: "t2" }, quiet: { type: "boolean", default: false } } });
 
 /** What a coupled side gave in a fight: the turns it stood, the carriages it had activate as they moved, the Play lines it had done, and what either came to in points of damage (worth.ts `PRICE`). */
 type Gave = { turns: number; moved: number; byMoves: number; lines: number; byLines: number };
@@ -71,16 +72,26 @@ const act = (s: GameState, key: string): GameState | null => {
   return r !== null && r.ok && r.state.screen.screen === "encounter" ? r.state : null;
 };
 
+/** The fight with a card of the hand out of it. */
+function outOf(s: GameState, uid: number): GameState {
+  const c = cloneState(s);
+  const { piles } = enc(c)!;
+  const at = piles.hand.findIndex((h) => (h.uid as number) === uid);
+  piles.exhausted.push(piles.hand.splice(at, 1)[0]!.uid);
+  return c;
+}
+
 const key = o.card as CardKey;
 const set = ACT_SETS[o.set]!;
+const on = (o.on?.split(",") as FightKey[] | undefined) ?? set.fights;
 const builds = o.builds?.split(",") ?? Object.keys(set.builds);
 const bot = makeBot(game, o.bot === "t2" ? { bot: "t2" } : { bot: "t2", t2: { beam: 5, maxNodes: 30, chanceSamples: 1 } });
-const rows: { readonly play: End; readonly front: End; readonly back: End; readonly free: "played" | "coupled" | "held" }[] = [];
+const rows: { readonly play: End; readonly front: End; readonly back: End; readonly none: End; readonly laden: number; readonly free: "played" | "coupled" | "held" }[] = [];
 
 for (let nth = Number(o.from); nth < Number(o.from) + Number(o.fights); nth++) {
   const build = builds[nth % builds.length]!;
   const b = set.builds[build]!;
-  const f = set.fights[nth % set.fights.length]!;
+  const f = on[nth % on.length]!;
   const deck = [...b.deck, key].map((k) => ({ card: card(k.replace("+", "") as CardKey), tier: k === key ? Number(o.tier) : k.endsWith("+") ? 1 : 0 }));
   let s = fightStart(game, { caseId: fight(f), deck, hp: set.hp, maxHp: 80, flatcars: b.flatcars, relics: (b.fittings ?? []).map(fitting), seed: mix(mixString(`both ways ${f}`), nth) >>> 0, difficulty: "hard" });
   const uid = Object.values(s.run.deck).findLast((c) => c.card === card(key))!.uid as number;
@@ -117,14 +128,19 @@ for (let nth = Number(o.from); nth < Number(o.from) + Number(o.fights); nth++) {
     if (free !== "held" || a.t === "endTurn" || !r.ok) break;
     own = r.state;
   }
-  const [play, front, back] = [finish(bot, ways.play, null), finish(bot, ways.lays[0]!, uid), finish(bot, ways.lays[1]!, uid)];
-  rows.push({ play, front, back, free });
-  if (!o.quiet) console.log(JSON.stringify({ card: key, tier: Number(o.tier), nth, build, fight: f, turn: enc(s)?.turn, free, play, front, back }));
+  const laden = Object.keys(trainOf(s)?.cars ?? {}).length;
+  const [play, front, back, none] = [finish(bot, ways.play, null), finish(bot, ways.lays[0]!, uid), finish(bot, ways.lays[1]!, uid), finish(bot, outOf(s, uid), null)];
+  rows.push({ play, front, back, none, laden, free });
+  if (!o.quiet) console.log(JSON.stringify({ card: key, tier: Number(o.tier), nth, build, fight: f, turn: enc(s)?.turn, laden, free, play, front, back, none }));
 }
 
 const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
-const ends = rows.map((r) => ({ play: r.play.hp, one: mean([r.front.hp, r.back.hp]), better: Math.max(r.front.hp, r.back.hp) }));
+const ends = rows.map((r) => ({ play: r.play.hp, none: r.none.hp, one: mean([r.front.hp, r.back.hp]), better: Math.max(r.front.hp, r.back.hp) }));
 const rides = rows.flatMap((r) => [r.front.gave, r.back.gave]);
 const sum = (f: (g: Gave) => number): number => rides.reduce((n, g) => n + f(g), 0);
-console.log(`${key}${o.tier === "1" ? "+" : ""}: ${rows.length} fights. Ends with ${mean(ends.map((x) => x.play)).toFixed(1)} health played, ${mean(ends.map((x) => x.one)).toFixed(1)} coupled (${mean(ends.map((x) => x.better)).toFixed(1)} at the better end); coupling better in ${ends.filter((x) => x.better > x.play).length}, worse in ${ends.filter((x) => x.better < x.play).length}. By itself the player played it ${rows.filter((r) => r.free === "played").length} times and coupled it ${rows.filter((r) => r.free === "coupled").length}.`);
+console.log(`${key}${o.tier === "1" ? "+" : ""}: ${rows.length} fights. Ends with ${mean(ends.map((x) => x.play)).toFixed(1)} health played, ${mean(ends.map((x) => x.one)).toFixed(1)} coupled (${mean(ends.map((x) => x.better)).toFixed(1)} at the better end), ${mean(ends.map((x) => x.none)).toFixed(1)} without it; coupling better in ${ends.filter((x) => x.better > x.play).length}, worse in ${ends.filter((x) => x.better < x.play).length}. By itself the player played it ${rows.filter((r) => r.free === "played").length} times and coupled it ${rows.filter((r) => r.free === "coupled").length}.`);
 console.log(`Coupled it stood ${(sum((g) => g.turns) / Math.max(1, rides.length)).toFixed(1)} turns a fight: ${sum((g) => g.moved)} carriages activated as they moved, ${(sum((g) => g.byMoves) / Math.max(1, sum((g) => g.moved))).toFixed(1)} points each; ${sum((g) => g.lines)} Play lines, ${(sum((g) => g.byLines) / Math.max(1, sum((g) => g.lines))).toFixed(1)} each; ${((sum((g) => g.byMoves) + sum((g) => g.byLines)) / Math.max(1, rides.length)).toFixed(1)} a fight.`);
+for (const [said, some] of [["two loaded carriages or fewer", rows.filter((r) => r.laden <= 2)], ["three or more", rows.filter((r) => r.laden > 2)]] as const) {
+  const lost = (of: (r: (typeof rows)[number]) => End): string => `${some.filter((r) => of(r).hp === 0).length} (${mean(some.map((r) => of(r).hp)).toFixed(1)} health)`;
+  console.log(`With ${said}, ${some.length} fights: lost ${lost((r) => r.play)} played, ${lost((r) => r.front)} coupled at the front, ${lost((r) => r.back)} at the back, ${lost((r) => r.none)} without it. By itself coupled ${some.filter((r) => r.free === "coupled").length}.`);
+}

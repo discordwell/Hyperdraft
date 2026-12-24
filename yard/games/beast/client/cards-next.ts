@@ -1,11 +1,11 @@
 // Which cards the player may see next, so that each has its picture before it is shown (skin/queue.ts draws them in this
 // order): those the newest page holds (a hand; a reward's, while the door that won it is still slamming), then the draw
-// pile, which the next hand comes from, then the rest of his deck, then what the shops ahead on the plan sell. Every
+// pile, which the next hand comes from, then the rest of his deck, then what the shops ahead on the plan sell, or Free Samples would lay out. Every
 // other card of the game comes after them, in moments the page is idle. Before a run, the cards one starts with.
 
 import { useEffect } from "react";
 import { game } from "../content/index.ts";
-import { shopsNext } from "./engine.tsx";
+import { pagesNext } from "./engine.tsx";
 import type { BeastObs, Model } from "./shape.tsx";
 import { keyOf } from "./skin/acts.ts";
 import { drawSoon } from "./skin/site.tsx";
@@ -40,11 +40,11 @@ export function useCardsNext(m: Model): void {
     drawSoon(keys(next), all);
     if (obs === null) return;
     // A shop is stepped into to see what it sells: one in an idle moment.
-    const shops = [...shopsNext(obs)], sold: string[] = [];
-    if (shops.length === 0 || typeof requestIdleCallback !== "function") return;
+    const pages = [...pagesNext(obs)], sold: string[] = [];
+    if (pages.length === 0 || typeof requestIdleCallback !== "function") return;
     let call = 0;
     const one = (): void => {
-      const page = shops.shift()?.();
+      const page = pages.shift()?.();
       if (page === undefined) return;
       if (page !== null) sold.push(...cardsOn(page));
       drawSoon(keys([...next, ...sold]), all);

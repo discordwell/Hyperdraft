@@ -10,7 +10,7 @@
 //
 // - The turns left: the next, then one after another until no foe stands or `HORIZON` of them. Each is the pass, the
 //   hand's damage a turn (`HandRates`), each card it plays heard by the train, and the plain end of the turn
-//   (`whistle.ts` `whistle`). So an alight car fires twice in each pass it has left and then burns up: its burn is dealt,
+//   (`whistle.ts` `whistle`), or a Highball after a turn that drew no hand (`endOf`). So an alight car fires twice in each pass it has left and then burns up: its burn is dealt,
 //   its cows climb on, and its card is back in the hand as the next turn starts. Laying it again takes a play from the
 //   hand, whose damage is counted nowhere here, so it is taken to be worth the play it stands in for: nothing. Only a
 //   card that costs nothing to lay is laid again (`laysForNothing`: Knuckle Coupler, Flying Switch), and the rest are gone
@@ -61,7 +61,7 @@
 // 1 to 1.5 with eight.
 
 import type { CardUid, EncSim, Op, StatusStacks } from "../../../../packages/core/src/index.ts";
-import { computeHit, defOf, faceOf, hitFactors, mechEnemyOpHit, mulBps, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { computeHit, defOf, faceOf, hitFactors, mechEnemyOpHit, mechFoeAttack, mulBps, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { Act, ActOf, CardData, Count, FoeView, HandCard, Lay, TrainCtx, TrainPort, TrainState, TrainTuning } from "../types.ts";
 import { HIRED } from "../../content/keys.ts";
 import { at } from "../types.ts";
@@ -77,6 +77,7 @@ import { noteBlockLeft } from "./hits.ts";
 import { held, holding } from "./holds.ts";
 import { laysCost, moveCarriage, openFlatcars, wouldActivate } from "./lays.ts";
 import { emptyPlaces } from "./places.ts";
+import { highballCost } from "./payload.ts";
 import { ctxOf } from "./port.ts";
 import { newChain } from "./run.ts";
 import { copyTrain, handDrawn, handSize, noHandNext, turnStarts } from "./turn.ts";
@@ -438,12 +439,16 @@ function laysForNothing(c: Copy, back: readonly number[]): readonly Lay[] {
   return lays;
 }
 
-/** The end of a copy's turn, on the turn's tally: the cards laid again couple, the Boiler's burn, the fires, and the Cinders still in the hand. `hits`: what the foes then throw at the Block of the turn, its plays' among it. */
+/**
+ * The end of a copy's turn, on the turn's tally: the cards laid again couple, the Boiler's burn, the fires, and the Cinders still in the hand. `hits`: what the foes then throw at the Block of the turn, its plays' among it.
+ * A turn that drew no hand has its energy over, and Highballs with it: another pass, and the next hand where a carriage keeps it away.
+ */
 function endOf(c: Copy, leaf: Leaf, { turn, hand, back }: ReturnType<typeof passOf>, hits: number): void {
   const lays = laysForNothing(c, back);
   c.at.ran = freshRan();
   if (keepsAll(c.ctx)) c.ctx.port.spendEnergy(c.ctx.port.energy());
-  besideStays(c.s, () => whistle(c.ctx, { lays, lever: "end" }));
+  const lever = hand !== leaf.hand && leaf.energy + turn.energy - added(leaf, hand, turn) * hand.cost >= highballCost(c.ctx) ? "highball" : "end";
+  besideStays(c.s, () => whistle(c.ctx, { lays, lever }));
   for (const k of ["dmg", "felled", "hpLost", "block"] as const) turn[k] += c.at.ran[k];
   c.at.left = Math.max(0, Math.floor(blockOf(leaf, hand, turn) + hand.plays * hand.block - hits));
 }
@@ -555,7 +560,7 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
   };
   const next = foes.length === 0 ? 0 : blockShare(guard(0), leaf.hits, leaf.typicalHits);
   const later = foes.length === 0 ? 0 : blockShare(guard(1), 0, leaf.typicalHits);
-  return { runs, dealt, felled: runs[0]?.felled ?? 0, share: (next + later) / 2, health, missed: { ...missed, dmg: Math.min(missed.dmg, Math.max(0, health - dealt)) } };
+  return { runs, dealt, felled: runs[0]?.felled ?? 0, share: (next + later) / 2, health, missed: { ...missed, dmg: Math.min(missed.dmg, health) } };
 }
 
 /**
@@ -564,7 +569,9 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
  * foes' health, less the health they cost, which is never more than Daisy has (`leaf.hp`): a train that would burn her
  * out costs her the run, which the leaf's loss already prices. The hand's own plays are in no leaf, being the same in each,
  * so a turn that draws no hand (`noHand`) is charged with them while a foe stands (`missed`): what they would have met of
- * the hits the train's Block does not, and what they would have taken of the health these turns leave. Without it the passes of Look, No Hooves cost nothing, however short the train.
+ * the hits the train's Block does not, and what they would have taken of the foes' health. Regression (the players' count, 24
+ * December 2026): they were charged for what the runs left standing alone, so a short train that wore its foe down in ten
+ * turns without a hand was worth more than the same one with a hand beside it in four.
  */
 export function runsWorth(base: TrainCtx, leaf: Leaf): number {
   if (base.port.foes().length === 0) return 0;
@@ -679,7 +686,11 @@ function hitsOf(es: EncSim, e: EncSim["enc"]["enemies"][number]): { readonly sho
   const table = statusTableOf(es.game);
   const landed = (n: number): number => computeHit(n, e.statuses as unknown as StatusStacks, es.enc.player.statuses as unknown as StatusStacks, true, factors, table);
   const hit = (op: Op): number => {
-    if (op.op === "attack" && typeof op.amount === "number") return landed(op.amount) * (typeof op.times === "number" ? op.times : 1);
+    if (op.op === "attack" && typeof op.amount === "number") {
+      const said = { amount: op.amount, times: typeof op.times === "number" ? op.times : 1, flags: op.flags ?? [] };
+      const { amount, times } = mechFoeAttack(es, e.uid, said) ?? said;
+      return landed(amount) * times;
+    }
     // A word to the train that is a hit on her as things stand.
     const word = op.op === "mech" && typeof op.n === "number" ? mechEnemyOpHit(es, op, op.n, e.uid) : null;
     return word !== null && word.now && word.n > 0 ? landed(word.n) : 0;

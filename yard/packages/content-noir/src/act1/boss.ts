@@ -67,7 +67,8 @@ export const act1Boss: readonly EnemyDef[] = [
     // and, read inside his first round, ends his hiding there (the swaps below), so reading is a case choice, never a
     // switch on his teeth. The loft charges interest on top (spine.ts). Measured in notes/teeth.notes.md.
     // Extra loose (2026-12-06, BRIEF 5.11; the one tuning since 2026-12-08): 220, his Grit gains 2 (Call in a Debt's comment).
-    id: RAGMAN, name: "The Ragman", acts: [1], role: "boss", hp: 220,
+    // 240: any symbol goes on him once the rest of his case is full (dsl.ts `defeatOrLay`), and in the same hands that made him the cheaper.
+    id: RAGMAN, name: "The Ragman", acts: [1], role: "boss", hp: 240,
     pattern: cycle([openTheLedger, hookedPole, foreclose, callInADebt], [hookedPole, hookedPole, countItTwice], [
       { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: callInADebt, to: countItTwice },
       { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: foreclose, to: hookedPole },
