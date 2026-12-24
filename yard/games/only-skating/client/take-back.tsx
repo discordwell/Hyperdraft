@@ -19,10 +19,11 @@ const unitHere = (box: Page): number => (box.form === "phone" ? 1 : unitOf(box))
 /** The room it has on the kerb beside the tail. */
 export const undoRoom = (box: Page): number => { const z = UNDO[box.form ?? "desk"]; return (z.w + z.gap) * unitHere(box); };
 
-export function TakeBack() {
+/** `style`: where it stands, on a page with no tail (end.tsx). */
+export function TakeBack(props: { readonly style?: CSSProperties }) {
   const box = useDesignBox(), z = UNDO[useForm()], k = box === null ? 1 : unitHere(box);
   if (useSnap().shell.undoDepth === 0) return null;
-  const at: CSSProperties = { position: "absolute", right: (box === null ? 0 : tailW(box)) + z.gap * k, bottom: z.foot * k, width: z.w * k, height: z.h * k, ...unit(k) };
+  const at: CSSProperties = { position: "absolute", right: (box === null ? 0 : tailW(box)) + z.gap * k, bottom: z.foot * k, width: z.w * k, height: z.h * k, ...unit(k), ...props.style };
   return (
     <UndoPaper sign={z.sign} style={at}>
       <UndoButton style={{ width: "100%", height: "100%", minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, fontSize: z.f * k, letterSpacing: "0.02em" }} />

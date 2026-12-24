@@ -14,7 +14,7 @@ import { leavesAt, outOf, upAt } from "./line.tsx";
 import type { End, LineTurn } from "./shape.tsx";
 import { END, readEnd } from "./shape.tsx";
 import type { EndNumbers, Would } from "./would.ts";
-import { endThen, landsWith, sureOf } from "./would.ts";
+import { endThen, endWith, landsWith, sureOf } from "./would.ts";
 
 /** A number of the bill as it is drawn: `n` null, a move of theirs that is hidden. `pale`: nothing of it is lost by this end. `would`: the card looked at makes it so. */
 export type Seen = { readonly n: N | null; readonly pale: boolean; readonly would: boolean };
@@ -179,7 +179,7 @@ export function leftsOf(turn: LineTurn | null, would: Would | null, asked: strin
     const e = pointed ?? (lands ? ends.find((x) => x.kind === "land" && x.foe === f.uid) : ride);
     const now = e === undefined ? null : leftOf(e, f);
     if (would === null) return now === null ? [] : [[f.uid, now]];
-    const then = landsWith(would, `endTurn:land:${f.uid}`);
+    const then = endWith(would, `endTurn:land:${f.uid}`);
     if (then === null || then.leaves === UNSURE || then.down === UNSURE || then.up === UNSURE || then.goes === UNSURE) return [];
     const is: Left = { hp: f.hp, max: f.max, leaves: then.leaves as number, falls: then.down === true, up: then.down === true ? null : (then.up as number | null), would: false };
     return [[f.uid, { ...is, would: now === null || now.leaves !== is.leaves || now.falls !== is.falls || now.up !== is.up }]];

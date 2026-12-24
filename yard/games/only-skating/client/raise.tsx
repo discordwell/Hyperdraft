@@ -10,7 +10,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAP_WHOLE, TIP_ON, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "./closer-names.ts";
 import { useEscape } from "./escape.ts";
 import { OnTail, Tail } from "./way-on.tsx";
@@ -38,12 +38,12 @@ export function useRaised(): Raised {
 
 /** One of them: how it is lifted and how the others go dark is the page's rule for it (sheet.ts). `line`: what taking it does. */
 export function Raise(props: { readonly k: ActionKey | null; readonly raised: Raised; readonly name: string; readonly line: string; readonly page?: string; readonly moveOn?: string; /** Taking one takes them all: none of them goes dark. */ readonly all?: boolean; /** Where it stands. */ readonly at?: CSSProperties; readonly style?: CSSProperties; readonly children: ReactNode }) {
-  const { k, raised } = props, press = useForm() === "phone" ? "Tap" : "Click";
+  const { k, raised } = props, phone = useForm() === "phone", press = phone ? "Tap" : "Click";
   const store = useStore(), { offered } = useSnap();
   const legal = k !== null && offered.some((l) => l.key === k), up = legal && raised.up === k;
   const tip = useTip({ title: props.name, line: `${props.line} ${up ? `${press} it again to take ${props.all === true ? "them" : "it"}.` : `${press} it to choose it.`}` }, props.page === undefined ? {} : { page: props.page });
   return (
-    <span {...{ [RAISES]: k ?? "" }} {...(up ? { "data-raised": "" } : raised.up !== null && props.all !== true ? { "data-not": "" } : {})} style={{ position: "relative", display: "flex", ...props.at }}>
+    <span {...{ [RAISES]: k ?? "", ...(phone ? { [TIP_ON]: "" } : {}) }} {...(up ? { "data-raised": "" } : raised.up !== null && props.all !== true ? { "data-not": "" } : {})} style={{ position: "relative", display: "flex", ...props.at }}>
       <UiButton
         control={CLOSER.at(k ?? props.name)}
         label={up ? store.nameOf(k) ?? props.name : props.name}

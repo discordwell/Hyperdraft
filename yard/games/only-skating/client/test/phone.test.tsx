@@ -456,6 +456,25 @@ describe("the act's page on a phone", () => {
     }
   });
 
+  // Regression (played by thumb, 2026-12-24): beside the gods' offer the map opened with the ways on in sight and her head cut
+  // off by the box's top, though there was room for all of her under it.
+  it.each([["beside an offer at 844 by 390", 510, 335], ["at 712 by 300", 712, 248]])("opens with all of her in sight %s, wherever the box can hold her with every way on", (_, w, h) => {
+    let held = 0;
+    for (let n = 1; n <= 12; n++) {
+      const stops = newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!.stops, map = { stops, kinds: {}, paths: [] } as unknown as MapFacts;
+      const room = { w, h }, size = zineSize(map, room), g = zineGeometry(map, size.w, size.h, game, true);
+      for (const s of stops.filter((x) => x.to.length > 0)) {
+        const all = [s.id, ...s.to].map((id) => g.at(id).y), top = Math.min(...all) - g.figure.tall, head = Math.max(0, g.at(s.id).y - g.figure.tall), end = Math.max(...all) + g.stop / 2;
+        // What an edge says of the page beyond it takes 30 of the box at each end.
+        if (end - top + 60 > h) continue;
+        held++;
+        const { y } = zineScroll({ ...map, at: s.id }, s.to, size, room);
+        expect([head >= y, g.at(s.id).y + g.stop / 2 <= y + h], `seed ${n}, from ${s.id}`).toEqual([true, true]);
+      }
+    }
+    expect(held).toBeGreaterThan(50);
+  });
+
   // Regression (2026-12-23, a test player's F9): the map opened on day 3 with one of day 4's ways cut off above its box, which
   // says that it goes on below and to the right and never above. The box is lower than any phone's, so that there are places it cannot hold.
   it("opens with none of the ways on cut off above it, from every stop of an act", () => {
