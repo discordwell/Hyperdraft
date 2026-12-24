@@ -7,6 +7,7 @@ import type { GameShape } from "../game.ts";
 import type { Store } from "../app/store.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { FightKept } from "./kept.ts";
+import type { WorkerLike } from "./pool.ts";
 import { think, workersFor } from "./pool.ts";
 import type { Thinking, Told } from "./talk.ts";
 
@@ -21,14 +22,14 @@ const NOT_ASKED: Answer = { thinking: null, told: null, failed: false };
 /** Said until the workers have been fetched. */
 const FETCHING: Thinking = { doing: "Looking at your last fight", n: 0, of: 0 };
 
-class Asking {
-  private readonly make: () => Worker;
+export class Asking {
+  private readonly make: () => WorkerLike;
   private fight: FightKept | null = null;
   private now: Answer = NOT_ASKED;
   private stopThinking: (() => void) | null = null;
   private readonly readers = new Set<() => void>();
 
-  constructor(make: () => Worker) {
+  constructor(make: () => WorkerLike) {
     this.make = make;
   }
 
@@ -74,6 +75,15 @@ class Asking {
 
 const askings = new WeakMap<object, Asking>();
 
+/** The one asking of a page's store; null in a game that does not look back. */
+export function askingOf(store: Store<GameShape>): Asking | null {
+  const { lookback } = store.game;
+  if (lookback === undefined) return null;
+  const asking = askings.get(store) ?? new Asking(lookback);
+  askings.set(store, asking);
+  return asking;
+}
+
 /** What a place that shows the answer has: the fight that was lost, how the asking stands, and `ask`. Null where there is nothing to ask about: a run that goes on, or was won or given up, and a game that does not look back. */
 export type LostFight = { readonly fight: FightKept; readonly answer: Answer; readonly ask: () => void };
 
@@ -82,10 +92,8 @@ export function useLostFight(): LostFight | null {
   const store = useStore() as unknown as Store<GameShape>;
   useSnap();
   const [, drawn] = useReducer((n: number) => n + 1, 0);
-  const { lookback } = store.game, fight = lookback === undefined ? null : store.lostFight();
-  let asking = askings.get(store);
-  if (asking === undefined && lookback !== undefined) askings.set(store, (asking = new Asking(lookback)));
-  const reads = fight === null ? undefined : asking;
+  const asking = askingOf(store), fight = asking === null ? null : store.lostFight();
+  const reads = fight === null ? null : asking;
   useEffect(() => reads?.read(drawn), [reads, fight]);
-  return fight === null || reads === undefined ? null : { fight, answer: reads.of(fight), ask: () => reads.ask(fight) };
+  return fight === null || reads === null ? null : { fight, answer: reads.of(fight), ask: () => reads.ask(fight) };
 }
