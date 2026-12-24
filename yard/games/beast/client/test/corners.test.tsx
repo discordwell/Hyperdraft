@@ -51,11 +51,12 @@ const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w 
 
 describe("the picture's corners on the desk", () => {
   it("keep the words at the left clear of the keys and the counts at the right, with all a run can hold", () => {
+    // Four keys in a fight, and UNDO beside them between fights.
     for (const { size } of SIZES)
-      for (const unsaved of [false, true]) {
-        const head = headOf(size.w, fullest(size.w, unsaved));
-        const keys = corners(size).battery.x - 10 - 4 * (ROW.key + ROW.keyGap);
-        expect(head.first, `the first row at ${size.w}`).toBeLessThanOrEqual(keys);
+      for (const [unsaved, n] of [[false, 4], [true, 4], [false, 5], [true, 5]] as const) {
+        const head = headOf(size.w, fullest(size.w, unsaved), n);
+        const keys = corners(size).battery.x - 10 - n * (ROW.key + ROW.keyGap);
+        expect(head.first, `the first row at ${size.w} with ${n} keys`).toBeLessThanOrEqual(keys);
         expect(head.to + ROW.gap + COUNTS, `the second row at ${size.w}, unsaved ${unsaved}`).toBeLessThanOrEqual(size.w - ROW.edge);
       }
   });

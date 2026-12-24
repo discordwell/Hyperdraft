@@ -122,7 +122,7 @@ function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
             {!folds.has("owed") && <OwedItem o={o} />}
           </>
         }
-        first={<CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />}
+        cells={<CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />}
       />
     </>
   );

@@ -403,7 +403,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     notes: dares,
     hand,
     ends,
-    undo: rightCorner(W).first,
+    undo: rightCorner(W).undo,
     // A choice's prompt ("ON TOP 2", what it does, how to pick) stands where the captions stand, the whole width, while
     // the hand is its choices; DONE stands over the ends' place, never on it (table.tsx `done`: the click that ended a turn).
     choice: caption,

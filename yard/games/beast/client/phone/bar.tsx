@@ -6,8 +6,8 @@
 // deck; then what the run holds now: the trophies (one chip: the first one's picture and "+N"; a tap lists them all with
 // their words), the hard rooms walked past, a forfeit owed, who is watching (a tap says all three counts of
 // his channel), the run's deal, and that the browser keeps no save. At its right the battery, which is his health; before
-// it the settings, the rules and the map, and UNDO in a fight or his cells between fights. How far he is stands on the map
-// itself: it has no room here.
+// it the settings, the rules, the map and UNDO, and between fights his cells. How far he is stands on the map itself: it
+// has no room here.
 // The right side stands at fixed places (`rightCorner`), so the fight's layout knows where UNDO is. The fight's piles
 // stand by the hand they feed (phone/fight.tsx).
 
@@ -46,7 +46,7 @@ export const BAR_GAP = 4;
 
 /** What stands there at the moment. */
 export type BarNeeds = {
-  /** A fight's (UNDO), or a page's between fights (his cells, a forfeit owed). */
+  /** A fight's, or a page's between fights (his cells, a forfeit owed). */
   readonly fight: boolean;
   readonly trophies: number;
   /** Hard rooms walked past, a forfeit owed, his cells: drawn only while there are some. */
@@ -64,10 +64,10 @@ export type BarNeeds = {
 /**
  * What gives way, in order, while the row is wider than the picture: who subscribed and the likes, which the watchers' own
  * words say then; REC's word (its light stays); who is watching, which changes nothing in a run; the deal's mark; the hard
- * rooms walked past (the map marks each); a forfeit owed, which the next fight says as it opens; last, on
- * the narrowest, that the browser keeps no save.
+ * rooms walked past (the map marks each); a forfeit owed, which the next fight says as it opens; on the narrowest his
+ * cells, and last that the browser keeps no save.
  */
-export const FOLDS = ["subscribed", "likes", "rec", "watching", "variant", "behind", "owed", "unsaved"] as const;
+export const FOLDS = ["subscribed", "likes", "rec", "watching", "variant", "behind", "owed", "cells", "unsaved"] as const;
 export type Fold = (typeof FOLDS)[number];
 
 type Name = keyof typeof BAR_ITEM;
@@ -76,8 +76,8 @@ const item = (name: Name, kind: PartKind = "explain"): Item => ({ name, kind });
 /** The width a row of things takes with its gaps. */
 const span = (xs: readonly Item[]): number => xs.reduce((a, x) => a + BAR_ITEM[x.name] + BAR_GAP, 0);
 
-/** Where each thing of the right side stands in a picture `w` wide, whatever the left holds; `first` is UNDO's or the cells' place. */
-export function rightCorner(w: number): { readonly first: Rect; readonly map: Rect; readonly rules: Rect; readonly settings: Rect; readonly health: Rect } {
+/** Where each thing of the right side stands in a picture `w` wide, whatever the left holds. UNDO's place is kept free while there is nothing to take back. */
+export function rightCorner(w: number): { readonly cells: Rect; readonly undo: Rect; readonly map: Rect; readonly rules: Rect; readonly settings: Rect; readonly health: Rect } {
   let x = w - SIDE;
   const next = (width: number): Rect => {
     x -= width;
@@ -85,8 +85,8 @@ export function rightCorner(w: number): { readonly first: Rect; readonly map: Re
     x -= BAR_GAP;
     return r;
   };
-  const health = next(BAR_ITEM.health), settings = next(TAP), rules = next(TAP), map = next(TAP);
-  return { first: next(BAR_ITEM.undo), map, rules, settings, health };
+  const health = next(BAR_ITEM.health), settings = next(TAP), rules = next(TAP), map = next(TAP), undo = next(BAR_ITEM.undo);
+  return { cells: next(BAR_ITEM.cells), undo, map, rules, settings, health };
 }
 
 /** The left side's things after `folds`, from the corner on. */
@@ -110,11 +110,10 @@ function leftOf(need: BarNeeds, folds: ReadonlySet<Fold>): readonly Item[] {
 /** The row along the top edge, folded (`FOLDS`) until it stands inside the picture; `folds` names what gave way. */
 export function phoneBar(size: Size, need: BarNeeds): Page & { readonly folds: readonly Fold[] } {
   const right = rightCorner(size.w);
-  const first = need.fight || need.cells;
-  const room = (first ? right.first : need.map ? right.map : right.rules).x - BAR_GAP - SIDE;
   const made = new Set<Fold>();
+  const cells = (): boolean => !need.fight && need.cells && !made.has("cells");
   for (const f of FOLDS) {
-    if (span(leftOf(need, made)) <= room) break;
+    if (span(leftOf(need, made)) <= (cells() ? right.cells : right.undo).x - BAR_GAP - SIDE) break;
     made.add(f);
   }
   const parts: Part[] = [part("bar", "area", { x: 0, y: 0, w: size.w, h: BAR_H })];
@@ -124,7 +123,8 @@ export function phoneBar(size: Size, need: BarNeeds): Page & { readonly folds: r
     stand(it.name === "bag" ? "deck" : it.name === "light" ? "rec" : it.name, it.kind, { x, y: 0, w: BAR_ITEM[it.name], h: BAR_H });
     x += BAR_ITEM[it.name] + BAR_GAP;
   }
-  if (first) stand(need.fight ? "undo" : "cells", need.fight ? "control" : "explain", right.first);
+  if (cells()) stand("cells", "explain", right.cells);
+  stand("undo", "control", right.undo);
   if (need.map) stand("map", "control", right.map);
   stand("rules", "control", right.rules);
   stand("settings", "control", right.settings);

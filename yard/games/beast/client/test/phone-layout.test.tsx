@@ -140,9 +140,9 @@ describe("the run bar on a phone", () => {
   it("keeps the battery, UNDO and the keys at one place, whatever the left side holds", () => {
     for (const s of SIZES) {
       const at = rightCorner(s.w);
-      for (const need of [FIGHT_BAR, { ...FIGHT_BAR, trophies: 0, behind: false }]) {
+      for (const need of [FIGHT_BAR, { ...FIGHT_BAR, trophies: 0, behind: false }, RUN_BAR]) {
         const bar = phoneBar(s, need);
-        for (const [name, r] of [["undo", at.first], ["map", at.map], ["rules", at.rules], ["settings", at.settings], ["health", at.health]] as const) expect(bar.parts.find((p) => p.name === name)?.r, `${name} at ${s.w}`).toEqual(r);
+        for (const [name, r] of [["undo", at.undo], ["map", at.map], ["rules", at.rules], ["settings", at.settings], ["health", at.health]] as const) expect(bar.parts.find((p) => p.name === name)?.r, `${name} at ${s.w}`).toEqual(r);
       }
     }
   });
