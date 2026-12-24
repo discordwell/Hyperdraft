@@ -173,8 +173,8 @@ function flash({ body, moves }: Rig) {
       const own = slow * 1.3 + i * 2.4, up = s > 0
       j.position.set(20, up ? 12 : 4, up ? 17 : -15)
       const bob = .1 * sin(own) * live
-      const rest = (u: number) => up ? .34 + bob + lerp(-.1, 1.25, ease(u, .12, .62)) - .5 * ease(u, .7, 1) : -.36 - bob + lerp(-.1, .95, ease(u, .2, .75))
-      const guard = (u: number) => up ? .9 + lerp(0, 1.3, ease(u, .1, .6)) : -.5 + lerp(0, 1.7, ease(u, .1, .7))
+      const rest = (u: number) => up ? .3 + bob + lerp(-.1, 1, ease(u, .12, .62)) - .5 * ease(u, .7, 1) : -.38 - bob + lerp(-.1, .8, ease(u, .2, .75))
+      const guard = (u: number) => up ? .7 + lerp(0, 1.1, ease(u, .1, .6)) : -.5 + lerp(0, 1.7, ease(u, .1, .7))
       const thrown = (u: number) => up ? .72 - .5 * u : -.1 - .1 * u
       const way = (u: number) => {
         let a = lerp(rest(u), guard(u), coil)
