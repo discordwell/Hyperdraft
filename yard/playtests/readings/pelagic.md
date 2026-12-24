@@ -1,4 +1,4 @@
-# Pelagic: the new Gloves and the Man o' War in Act 1, 24 December 2026 (the live build be7baf7b8), read by 05:50 UTC
+# Pelagic: the new Gloves and the Man o' War in Act 1, 24 December 2026 (the live build be7baf7b8), read by 05:43 UTC
 
 - **A strong human should win about half the runs on Hard.** Our strongest test player won 9 of 20. On the build before, with the same starts, it won 12.
 - **Somebody who plays by habit wins as often:** 9 of 20. So good play earns nothing over habit here that twenty runs can show.
