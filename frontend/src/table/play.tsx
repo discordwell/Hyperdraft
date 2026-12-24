@@ -45,6 +45,12 @@ const staysLit = (table: Table, made: Move | null): ReadonlySet<string> => {
 
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
 const STILL = 22; // px apart two touches still are one place
+
+/** On the word that hangs over the upper edge of a held thing, or as near below it as a finger lands that means it. */
+const atUpperEdge = (target: Element | null, y: number): boolean => {
+  const box = target?.closest('[data-thing]')?.getBoundingClientRect();
+  return !!box && y < box.top + box.height * 0.22;
+};
 const SLACK = 7; // px a finger or mouse may wander in a tap
 /** px a thing must have come from where it was taken up before letting go of it means anything. */
 const AWAY = { hand: 40, table: 20 };
@@ -710,9 +716,16 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (at - markedAt.current > TWICE_MS) make(twice);
       return;
     }
-    // A word stands at what is held and says what it does now (the board marks that with `data-lets`): touched there it does that, and is not put
-    // back (kindling, 2026-12-24).
-    if (s.by === 'tap' && !s.ways && s.aim !== null && id !== null && id === s.hold?.source && mount?.querySelector('[data-lets]')) {
+    // Pressed, it goes along with what is held, and is not taken up in its place (`game.together`).
+    const all = id === null || !s.board || s.hold?.picked.length || s.asked.spots.has(thing(id)) ? [] : game.together?.(id, s.hold?.source ?? null, s.moves, s.board) ?? [];
+    if (all.length) {
+      usedAt.current = { id, at };
+      all.forEach(make);
+      return;
+    }
+    // A word hangs over the upper edge of what is held and says what it does now (the board marks that with `data-lets`): touched there it does that.
+    // Anywhere else on it puts it back, as in every game, for a tap on a card never spends it (the owner, December 2026).
+    if (s.by === 'tap' && !s.ways && s.aim !== null && id !== null && id === s.hold?.source && mount?.querySelector('[data-lets]') && atUpperEdge(target, y)) {
       if (at - markedAt.current > TWICE_MS) give(s.aim);
       return;
     }
@@ -1149,15 +1162,17 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setPanels(el);
   }, [bind]);
 
+  const { open: could } = table;
+  const going = useMemo(() => [...(made ? [made] : []), ...early.flatMap((e) => (e.as === 'move' && could.find((m) => m.id === e.id)) || [])], [made, early, could]);
   const lit = useMemo(() => (table.yours && !made ? NONE : staysLit(table, made)), [table, made]);
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, raised, looking, readAt, notes, pointer, pressedAt, landed,
+    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, again, beside, marked, fires, gathered, laid, laying, fewer, takeFewer, queued: early.length > 0, going, raised, looking, readAt, notes, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : laying?.as?.has(id) && !laying.going ? 'spot' : standingOf(moves, hold, id, asked) ?? (ledBy(thing(id), asked.spots, hold, board) ? 'spot' : null)) ?? (lit.has(id) ? 'use' : null),
     open: (spot) => !sent && (asked.spots.has(spot) || ledBy(spot, asked.spots, hold, board) !== null || (goal !== null && spot === place(goal))),
     make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, raised, looking, notes, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy]);
+  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, again, beside, marked, fires, goal, gathered, laid, laying, fewer, takeFewer, early, going, raised, looking, notes, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands, ledBy]);
 
   return (
     <Here.Provider value={value}>

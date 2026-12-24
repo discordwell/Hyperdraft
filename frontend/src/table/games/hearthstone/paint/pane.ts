@@ -84,17 +84,30 @@ const border = (x: number, y: number) => {
   return out[2] ? 1 + Math.floor((x + 60) / 280) : out[3] ? 11 + Math.floor((x + 170) / 280) : out[0] ? 21 + Math.floor(y / 260) : 31 + Math.floor((y + 130) / 260);
 };
 
-export function leaded(image: CanvasImageSource, outline: Outline | undefined, shape: Shape, w: number, h: number, edge: Edge, seed: number): Glass {
+/** Which part of the painting a shape shows. */
+function viewOf(outline: Outline | undefined, shape: Shape, w: number, h: number): [number, number, number, number] {
   const form = FORMS[shape], [ax, ay] = outline?.at ?? [500, 380], look = (shape === 'pane' || shape === 'plate') && outline?.look || form.look;
   const tall = w <= h ? look : (look * h) / w, wide = (tall * w) / h;
+  return [clamp(ax - wide / 2, 0, SIDE - wide), clamp(ay - tall * form.down, 0, Math.max(0, SIDE - tall)), wide, tall];
+}
+
+export function leaded(image: CanvasImageSource, outline: Outline | undefined, shape: Shape, w: number, h: number, edge: Edge, seed: number): Glass {
+  const [ax, ay] = outline?.at ?? [500, 380], view = viewOf(outline, shape, w, h);
   const piece = cut.rays(ax, ay, 19, 0.02 + (seed % 7) / 90, [165, 285, 425, 585, 780]);
   const art = new Cartoon(SIDE, SIDE, outline?.d
-    ? { c: outline.sky ?? grounds(image, outline.d, piece, tall), cut: piece, sun: [ax, ay], v: 0.12 }
+    ? { c: outline.sky ?? grounds(image, outline.d, piece, view[3]), cut: piece, sun: [ax, ay], v: 0.12 }
     : { c: '#ffffff', cut: border, sun: [ax, ay], v: 0.1 });
   if (outline?.d) art.s(outline.d, '#fff1d6', { v: 0 });
   art.picture = { image, d: outline?.d || WHOLE };
-  const view: Glazing['view'] = [clamp(ax - wide / 2, 0, SIDE - wide), clamp(ay - tall * form.down, 0, Math.max(0, SIDE - tall)), wide, tall];
-  return glaze(art, w, h, { ...form.glazing(w, edge), view, seed });
+  return glaze(art, w, h, { ...FORMS[shape].glazing(w, edge), view, seed });
+}
+
+/** The figure alone, as a dark shape: what a fire behind the glass does not shine through. */
+export function figure(outline: Outline | undefined, shape: Shape, w: number, h: number): Sheet {
+  const [sheet, x] = canvas(w, h), [vx, vy, vw, vh] = viewOf(outline, shape, w, h);
+  x.setTransform(w / vw, 0, 0, h / vh, (-vx * w) / vw, (-vy * h) / vh);
+  if (outline?.d) x.fill(new Path2D(outline.d));
+  return sheet;
 }
 
 /** Clear glass for a card nobody may see: a trap in their hearth, a card in their hand. */

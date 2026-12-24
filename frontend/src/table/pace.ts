@@ -237,7 +237,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     return { id, fresh, glance: about?.glance };
   };
   // The game says that it only goes on with the last step (the spell just read happens): done on the spot, whomever it falls on, and its card is not held up again.
-  const does = n > 1 && theirs && game.goesOn?.(step, last) === true;
+  const goes = n > 1 && theirs ? game.goesOn?.(step, last, steps) : undefined, does = goes === true || typeof goes === 'number';
   const used = theirs ? usedBefore(steps, n, others) : 0, readable = theirs ? game.reads?.(step) : false;
   const first = used || readable === null || (does && step.source === last.source) ? null : hold(cardOf(step, last.board), last.board, theirs && readable !== false);
   const own = acts && !first?.fresh ? null : first;
@@ -250,7 +250,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   };
   const points = newly(n);
   const onWith = (n: number) => n > 1 && n < steps.length && others(steps[n])
-    && (game.goesOn?.(steps[n], steps[n - 1]) ?? (others(steps[n - 1]) && ANSWERS.test(steps[n].kind)));
+    && ((game.goesOn?.(steps[n], steps[n - 1], steps) ?? (others(steps[n - 1]) && ANSWERS.test(steps[n].kind))) !== false);
   const goesOn = onWith(n) || (theirs && step.targets.length > 0 && !points.length);
   if (step.placement !== null && step.placement in last.board.cards) points.push(step.placement);
   const reads = words.length ? reading(words[0]) * tempo(to.waited, OnYou) * (onWith(n + 1) && ANSWERS.test(steps[n + 1].kind) ? ASKS : 1) : 0;
@@ -287,7 +287,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   // What the step before has left to look at; one with beats has shown it.
   const was = n > 1 && others(last) ? (last.beats.length ? null : fallsOn(steps[n - 2].board, last.board, newly(n - 1), game.dies)) : undefined;
   if (!theirs) { // at once; only a blow of your own waits until what came or fell before it is through
-    return told(step.kind === 'turn' ? Math.max(restsIn(steps, n, game), still) : inside.length ? still : 0, inside.length && others(last) && game.goesOn?.(step, last) !== true ? LEFT[OnThem] : 0);
+    return told(step.kind === 'turn' ? Math.max(restsIn(steps, n, game), still) : inside.length ? still : 0, inside.length && others(last) && game.goesOn?.(step, last, steps) !== true ? LEFT[OnThem] : 0);
   }
 
   // The step itself.
@@ -302,6 +302,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const stands = own?.fresh ? Math.max(reads * 0.6, reads - shown * 0.5)
     : own ? (well ? WELL : own.glance ? GLANCE : KNOWN) * known // a glance is as short as it gets: not `USED` as well
       : bare || quiet || (does && !points.length) ? 0 : (acts ? ACTS : (goesOn && inside.length ? NOTHING : inside.length ? BEGINS : POINTS)[f]) * faster;
+  if (typeof goes === 'number') return { ...told(before, all ? 0 : goes), beats: beats.map((b) => b / all * goes) };
   return told(before, stands);
 }
 
