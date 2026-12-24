@@ -5,8 +5,9 @@ import { defineGame, type BoardProps, type FaceProps } from '../../module';
 import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
 import { introSeen, markIntro } from '../../memory';
 import type { Move, Step, Who } from '../../types';
-import { Asked, lone, modeName, pickWord } from './Asked';
+import { Asked, lone, modeName, pickWord, wordOf } from './Asked';
 import { beat } from './beat';
+import { Choice, useChosen } from './chosen';
 import { BEAD_MS, COMMON_MS, DOWN_MS, ENDS_MS, energyCame, growsFor } from './arrive';
 import { Ending } from './Ending';
 import { HeldUp } from './Evolve';
@@ -15,7 +16,7 @@ import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
 import lesson from './lesson.json';
-import { Mon, Scan, abilityAimed } from './Mon';
+import { AGAIN_MS, Mon, Scan } from './Mon';
 import { lateOf, Stir } from './Meadow';
 import { decksAhead } from './pictures';
 import { platesOf, withSigns } from './manual';
@@ -154,11 +155,17 @@ function Once({ side }: { side: Side }) {
   );
 }
 
-/** The buttons by the hand. While the Active's Ability is pointed out, the big one uses it. */
-function Buttons() {
-  const play = usePlay<PokemonBoard>();
-  const ability = abilityAimed(play);
-  return <Controls>{ability && <button type="button" className="t-button t-end pk-use" onClick={() => play.make(ability)}>{modeName(ability, play.board)}</button>}</Controls>;
+/** The signs of the turn, and the buttons by the hand. While an attack or an Ability is chosen, the big one uses it. */
+function Foot({ side }: { side: Side }) {
+  const { make } = usePlay<PokemonBoard>(), { chosen } = useChosen(), used = useRef(-Infinity);
+  return (
+    <div className="pk-end" onClickCapture={(e) => performance.now() - used.current < AGAIN_MS && e.stopPropagation() /* the second press of a double click, on what has come up in its place */}>
+      <Once side={side} />
+      <Controls>
+        {chosen && <button type="button" className="t-button t-end pk-use" data-move={chosen.id} onClick={() => { used.current = performance.now(); make(chosen); }}>{wordOf(chosen)}</button>}
+      </Controls>
+    </div>
+  );
 }
 
 /** The Stadium card, as the sign of the place. */
@@ -182,6 +189,7 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
   const place = typeof then === 'string' && then !== board.stadium ? then : board.stadium;
   const name = place ? ((preview?.board as PokemonBoard | undefined)?.cards[place] ?? board.cards[place])?.name ?? null : null;
   return (
+    <Choice>
     <div className="pk" data-own-light="" data-own-blow="" data-own-spent={table.step?.kind === 'evolve' ? '' : undefined /* the card goes into the Pokémon: Evolve.tsx */} data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined} data-under={preview && !aimed ? '' : undefined} data-toss={toss ? '' : undefined} data-won={won === null ? undefined : String(won)}>
       <HeldUp board={board} source={table.step?.source ?? null} />
       <Court stadium={name} glad={!!won && !still()} late={lateOf(board)} />
@@ -200,7 +208,7 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
         <Piles who="you" side={board.you} />
       </div>
       <PokemonHand />
-      <div className="pk-end"><Once side={board.you} /><Buttons /></div>
+      <Foot side={board.you} />
       <Asked board={board} />
       <i className="pk-dim" aria-hidden />
       <Lands />
@@ -208,6 +216,7 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
       {toss?.up && <Toss who={toss.who} />}
       {won && table.over?.cause !== 'prizes' && !still() && <Cheer /> /* the last Prize card brings its own */}
     </div>
+    </Choice>
   );
 }
 
