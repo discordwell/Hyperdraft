@@ -32,6 +32,7 @@ import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } fro
 import { trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
+import { CLEARS, pickName, useUpName } from "./ops/giveaway.ts";
 import { heldBack } from "./box.ts";
 import { cageCounts } from "./counts.ts";
 import { comeBack, holdsOne, holdsWholeDeck, neverFirst, nextUp, oneDraw, openTrousers, playedStill, porridgePlay, shutInLast, sleepersOf, stopsHim, trousersDraw } from "./deals.ts";
@@ -48,6 +49,7 @@ import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burs
 import { fieldAfterCard } from "./field.ts";
 import { standsAt } from "./hard-rooms.ts";
 import { cageScales } from "./scales.ts";
+import { leavesAlone } from "./this-turn.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
 import { GATE_ENTER, GATE_WRITTEN, afterDoors, atDoor, gateCleared, gateOf, gateStart, gateTurnEndAfter, gateTurnEndBefore, gateTurnStart, gateView, hangKey, inLine } from "./gate.ts";
 import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, playedIn, staysPut } from "./one-hand.ts";
@@ -362,6 +364,7 @@ const FOE_RULES: FoeRules = {
   },
   attack: (es, s, foe, as) => {
     if (staysPut(es, cageOf(s), foe)) return { amount: 0, times: 1 };
+    if (leavesAlone(cageOf(s), foe)) return { amount: 0, times: 0, flags: [] };
     const a = askedOf(es, s, foe, "blow");
     const own = a?.foe.blow === undefined ? null : a.foe.blow(a.x, as);
     const who = es.enc.enemies.find((e) => e.uid === foe);
@@ -557,13 +560,13 @@ export const cage: Mechanic = {
   },
   // A card a thing on the board gives back to him as it is done (cage/foes; 2026-12-22).
   playedTo: (_es: EncSim, s: Json, card: CardUid) => (foesHandBack(cageOf(s), card) ? "hand" : null),
-  // Cards of his hand a card's word asks for: New Plan's discards, and what goes in the Cardboard Box (ops/turn.ts).
+  // Cards of his hand a card's word asks for: New Plan's discards (ops/turn.ts), and the name Clear the Shelves clears (ops/giveaway.ts).
   handChoice: {
-    take: (es: EncSim, s: Json, ev: string, card: CardUid): void => takeChosen(es, cageOf(s), ev, card),
-    words: (ev: string) => CHOICE_WORDS[ev]!,
-    pick: (es: EncSim, _s: Json, ev: string): CardUid | null => pickChosen(es, ev),
+    take: (es: EncSim, s: Json, ev: string, card: CardUid): void => (ev === CLEARS.ev ? useUpName(es, cageOf(s), card) : takeChosen(es, cageOf(s), ev, card)),
+    words: (ev: string) => (ev === CLEARS.ev ? CLEARS.words : CHOICE_WORDS[ev]!),
+    pick: (es: EncSim, s: Json, ev: string): CardUid | null => (ev === CLEARS.ev ? pickName(es, cageOf(s)) : pickChosen(es, ev)),
   },
-  // Take Cover's Block, and the cards in the Cardboard Box and those things took, which core keeps in the exhausted pile (box.ts).
+  // Take Cover's Block, and the cards in Wait For It's box and those things took, which core keeps in the exhausted pile (box.ts).
   keepsBlock: (es: EncSim, s: Json): number => blockKept(es, cageOf(s)),
   // Enormous Trousers (deals.ts): his deck is his hand, so all of it stays, and a turn draws what he does not hold.
   keepsHand: (es: EncSim) => (holdsWholeDeck(es.game) ? es.enc.piles.hand.map((h) => h.uid) : []),

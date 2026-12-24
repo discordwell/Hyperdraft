@@ -43,7 +43,6 @@ const F = {
   lastOne: { ops: [["runNow", 0]], loud: 0 },
   lastTwo: { ops: [["runNow", 2]], loud: 0 },
   prize: { aimed: true, usedUp: true, ops: [["prize", 0]], loud: 1 },
-  wallOfSound: { ops: [["bars", 6], ["barsByNoise", 3]], loud: 0 },
   encore: { ops: [["draw", 1]], loud: 3 },
   turnItUp: { ops: [["hype", 3], ["drawByHype", 4]], loud: 1 },
   previouslyOn: { aimed: true, ops: [["scare", 4], ["scareByDrawn", 3]], loud: 0 },
@@ -541,30 +540,32 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     expect([r.s.spooked.filter((u) => u === 1).length, r.fright(1) - before]).toEqual([2, 9]);
   });
 
-  it("Louder! counts every Loud number once more the rest of the turn, its own among them, each copy once more again (B3), and the turn's start ends it", () => {
-    const r = fakeRoom([BIG]);
-    applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
-    applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
+  it("Louder! makes one thing hear every Loud number so many times more the rest of the turn, its own among them, copies on it adding (B3), and the turn's start ends it", () => {
+    const r = fakeRoom([BIG, BIG]);
+    const louder = (n: number): void => applyCardEv(r.s, r.port, "louder", n, 1, r.ctx);
+    const loud = (n: number): void => applyCardEv(r.s, r.port, "loud", n, null, r.ctx);
+    louder(1);
+    loud(1);
     expect(r.fright(1)).toBe(2);
-    applyCardEv(r.s, r.port, "loud", 5, null, r.ctx);
+    loud(5);
     expect(r.fright(1)).toBe(2 + 10);
-    applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
-    applyCardEv(r.s, r.port, "loud", 5, null, r.ctx);
-    expect([r.s.louder, r.fright(1)]).toEqual([2, 12 + 15]);
+    louder(1);
+    loud(5);
+    expect([r.s.louder, r.fright(1), r.fright(2)]).toEqual([2, 12 + 15, 0]);
     turnStartRules(r.s, r.port, r.ctx, 2);
-    applyCardEv(r.s, r.port, "loud", 5, null, r.ctx);
-    expect([r.s.louder, r.fright(1)]).toEqual([0, 27 + 5]);
+    loud(5);
+    expect([r.s.louder, r.fright(1), r.fright(2)]).toEqual([0, 27 + 5, 5]);
   });
 
   // TT-0.1 (A3 r1, a built defect): "this turn, every Loud number counts twice" read as though it doubled what landed
-  // before it. Its words now say "for the rest of this turn", and a card before it keeps what it landed: an Encore (Loud
-  // 3) then Louder! leaves the turn's Loud at 3.
+  // before it. A card before it keeps what it landed: an Encore (Loud 3) then
+  // Louder! leaves the turn's Loud at 3.
   it("TT-0.1: Louder! after a big card leaves its noise as it landed, as its words say", () => {
     const r = fakeRoom([BIG]);
     playFace(r, { loud: 3 });
-    applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
-    expect(r.s.noise).toBe(3);
-    expect(cageOpText("louder", 1, () => "")).toBe("for the rest of this turn, every Loud lands once more");
+    applyCardEv(r.s, r.port, "louder", 2, 1, r.ctx);
+    expect([r.s.noise, r.fright(1)]).toEqual([3, 3]);
+    expect(cageOpText("louder", 2, () => "")).toBe("this turn, only this thing hears your noise, three times over");
   });
 
   it("every card adds its Loud to the turn's, once however often it lands; Make Some Noise! adds a landing to only those of 3 or more for each copy (B2); the turn's start empties it", () => {
@@ -583,13 +584,6 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     turnStartRules(r.s, r.port, r.ctx, 2);
     expect(r.s.noise).toBe(0);
     expect(r.s.powers.amp).toBe(2);
-  });
-
-  it("Wall of Sound counts this turn's Loud: 6 and 3 for each", () => {
-    const r = fakeRoom([BIG]);
-    playFace(r, F.lightsOut, null);
-    playFace(r, F.wallOfSound, null);
-    expect(r.s.bars).toBe(6 + 3 * 5);
   });
 
   it("The Bullhorn lifts every loud card by 1 and no quiet one (2026-12-24); Indoor Voice makes a card of Loud 1 quiet; Earplugs keep it out of the cage; Party Popper draws on every card of Loud 3 or more (B8)", () => {

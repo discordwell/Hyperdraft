@@ -4,7 +4,7 @@
 // number, set high so tuning comes down from strong. The family's words are mechanics/cage/ops/build.ts.
 //
 // The count is "your bars". Every door takes every bar (promise 5), so the count's height comes from the keepers the
-// player arranges (F5): Scaffolding keeps the bars for the fight, No Bar Wasted for the turn, and Not You and Brace
+// player arranges (F5): Scaffolding keeps the bars for the fight, No Bar Wasted past one door that needs them all, and Not You and Brace
 // Yourself keep a short cage's door from taking them all in a burst. Double Up and Deluxe Cage multiply them; Behind the
 // Bars reads them; Rattle the Bars and Barricade spend one coin for another. Check the Locks reads the doors shut, and Cage Match
 // makes the push in the cage fight itself.
@@ -32,8 +32,9 @@ export const BUILD_KINDS = {
   check_locks: { name: "Check the Locks", ...route, role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("drawByCells", 1), c("barsByDrew", 3)), upgraded: face(0, c("drawByCells", 1), c("barsByDrawn", 5)) },
   // Synthesis 5.8 (d2 384): rare to uncommon, the Build's keeper for the fight. Its copies stack (B5) in ops/build.ts.
   scaffolding: { name: "Scaffolding", ...route, role: "maker", aimed: false, usedUp: true, power: true, rarity: "uncommon", base: face(0, c("scaffold"), c("bars", 4)), upgraded: face(0, c("scaffold"), c("bars", 10)) },
-  // The keeper for a turn (d2 379; takes d1 Spare Parts 205); its better face keeps half of what the door did need too.
-  measure: { name: "No Bar Wasted", ...route, role: "maker", aimed: false, rarity: "common", base: face(0, c("bars", 5), c("spareTurn")), upgraded: face(0, c("bars", 5), c("spareHalf", 50)) },
+  // 2026-12-24: a door brought to the very number of his bars costs none of them; better, one bar may be over. It kept the
+  // bars a door did not need for a turn, which is Scaffolding's act.
+  measure: { name: "No Bar Wasted", ...route, role: "maker", aimed: false, rarity: "common", base: face(0, c("bars", 5), c("spareExact")), upgraded: face(0, c("bars", 5), c("spareExact", 1)) },
   // A held door this turn at a bar's price of 1 (d2 387; takes d1 Lean on It's re-face 197), or 1 for every two.
   brace: { name: "Brace Yourself", ...route, role: "maker", aimed: false, rarity: "uncommon", base: face(0, block(6), c("cheapHold", 1)), upgraded: face(0, block(6), c("halfHold", 2)) },
   // The fixer's F7: the least pusher goes back out at half its nerve, not Cornered and no burst (d2 388). Better, it is out

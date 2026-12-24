@@ -376,50 +376,49 @@ const unboxingFloor: ModuleExample = {
 
 // ---- cage.loud: the numbers on the cards of a turn, added up -------------------------------------------------------
 
-/** Jump Scare on a thing (its Fright, splash and Loud), beside it (its splash and Loud); Wall of Sound after it. */
-const JUMP_BESIDE = n("jump_scare", "scareLoose") + loudOf("jump_scare");
-const JUMP = n("jump_scare", "scare") + JUMP_BESIDE;
-/** Wall of Sound's bars after so much Loud. */
-const wall = (loud: number): number => n("wall_of_sound", "bars") + n("wall_of_sound", "barsByNoise") * loud;
-const SOFT = loudOf("surprise");
+/** Surprise! and Hello, Everybody!, the turn's two loud cards, and what Hello, Everybody! frightens each loose thing in all. */
+const SOFT = loudOf("surprise"), HELLO_LOUD = loudOf("hello"), HELLO_ALL = n("hello", "scareLoose") + HELLO_LOUD;
+/** Stage Dive's Fright after so much Loud. */
+const dive = (loud: number): number => n("stage_dive", "scare") + n("stage_dive", "aimByNoise") * loud;
+const DIVE = (i: number): DeckEntry => card(`Dive${i}`, "stage_dive");
 
+// 2026-12-24: read by Stage Dive, where Wall of Sound read them; that one turns the Loud after it into bars now.
 const loudAdds: ModuleExample = {
   id: "loud-adds",
-  title: `Surprise! (Loud ${SOFT}) and Jump Scare (Loud ${loudOf("jump_scare")}) make this turn's Loud ${SOFT + loudOf("jump_scare")}, and Wall of Sound puts up ${n("wall_of_sound", "bars")} bars and ${n("wall_of_sound", "barsByNoise")} for each, ${wall(SOFT + loudOf("jump_scare"))}; the next turn starts at 0`,
+  title: `Surprise! (Loud ${SOFT}) and Hello, Everybody! (Loud ${HELLO_LOUD}) make this turn's Loud ${SOFT + HELLO_LOUD}, and Stage Dive frightens its thing ${n("stage_dive", "scare")} and ${n("stage_dive", "aimByNoise")} for each, ${dive(SOFT + HELLO_LOUD)}; the next turn starts at 0`,
   teaches: [],
-  setup: room("room_1048", [S(1), card("Jump", "jump_scare"), card("Wall1", "wall_of_sound"), B(1), D(1), card("Wall2", "wall_of_sound"), S(2), D(2), B(2), S(3)], { Builder: 1, Bear: 2 }),
+  setup: room("room_1048", [S(1), card("Hello", "hello"), DIVE(1), B(1), D(1), DIVE(2), S(2), D(2), B(2), S(3)], { Builder: 1, Bear: 2 }),
   script: [
     expect(shown("noise", 0)),
     play("Surprise1", "Builder"),
     expect(shown("noise", SOFT), left("Builder", BUILDER - 6), left("Bear", LITTLE - 1)),
-    play("Jump", "Builder"),
-    expect(shown("noise", SOFT + loudOf("jump_scare")), left("Builder", BUILDER - 6 - JUMP), left("Bear", LITTLE - 1 - JUMP_BESIDE)),
-    play("Wall1"),
-    expect(shown("bars", wall(SOFT + loudOf("jump_scare")))),
+    play("Hello"),
+    expect(shown("noise", SOFT + HELLO_LOUD), left("Builder", BUILDER - 6 - HELLO_ALL), left("Bear", LITTLE - 1 - HELLO_ALL)),
+    play("Dive1", "Builder"),
+    expect(left("Builder", BUILDER - 6 - HELLO_ALL - dive(SOFT + HELLO_LOUD))),
     play("Duck1"),
-    // SCP-1048 builds another bear, and the first one's Squeeze 3 stops at 5 Block; the empty cage keeps its bars.
+    // SCP-1048 builds another bear, and the first one's Squeeze 3 stops at 5 Block.
     end(),
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, shown("noise", 0), shown("bars", wall(SOFT + loudOf("jump_scare")))),
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, shown("noise", 0)),
+    play("Dive2", "Builder"),
+    expect(left("Builder", BUILDER - 6 - HELLO_ALL - dive(SOFT + HELLO_LOUD) - dive(0))),
   ],
 };
 
 const loudAddsTwice: ModuleExample = {
   id: "loud-adds-twice",
-  title: `Two loud cards add up: after Jump Scare's ${loudOf("jump_scare")} a Wall of Sound puts up ${wall(loudOf("jump_scare"))} bars, and after Hype Man's ${loudOf("hype_man")} more the next one puts up ${wall(loudOf("jump_scare") + loudOf("hype_man"))}`,
+  title: `Loud cards add up: after Hello, Everybody!'s ${HELLO_LOUD} a Stage Dive frightens ${dive(HELLO_LOUD)}, and after Surprise!'s ${SOFT} more the next one frightens ${dive(HELLO_LOUD + SOFT)}`,
   teaches: [],
-  // A3 r1: on two big things, whom two big cards and Jump Scare's splash do not run in. A4 r1 (the integrator,
-  // 2026-12-19): the probe's pair of Rat Swarms (nerve 19) is the Same Thing twice in the act's Side by Side, which they
-  // would run in. 2026-12-22: two of the Yard's three Floodlight Moths, since an Office Security's net takes the fifth card.
-  setup: room("a3_floodlights", [card("Jump", "jump_scare"), card("HypeMan", "hype_man"), card("Wall1", "wall_of_sound"), card("Wall2", "wall_of_sound"), D(1), S(1), S(2), B(1), B(2), D(2)], { Moth1: 1, Moth2: 2, Moth3: 3 }, { act: 3 }),
+  setup: room("a3_floodlights", [card("Hello", "hello"), DIVE(1), S(1), DIVE(2), D(1), S(2), S(3), B(1), B(2), D(2)], { Moth1: 1, Moth2: 2, Moth3: 3 }, { act: 3 }),
   script: [
-    play("Jump", "Moth1"),
-    expect(shown("noise", loudOf("jump_scare")), left("Moth1", BIG_MOTH - n("jump_scare", "scare") - JUMP_BESIDE), left("Moth2", BIG_MOTH - JUMP_BESIDE)),
-    play("Wall1"),
-    expect(shown("bars", wall(loudOf("jump_scare")))),
-    play("HypeMan"),
-    expect(shown("noise", loudOf("jump_scare") + loudOf("hype_man")), left("Moth1", BIG_MOTH - n("jump_scare", "scare") - JUMP_BESIDE - loudOf("hype_man")), left("Moth2", BIG_MOTH - JUMP_BESIDE - loudOf("hype_man"))),
-    play("Wall2"),
-    expect(shown("bars", wall(loudOf("jump_scare")) + wall(loudOf("jump_scare") + loudOf("hype_man")))),
+    play("Hello"),
+    expect(shown("noise", HELLO_LOUD), left("Moth1", BIG_MOTH - HELLO_ALL), left("Moth2", BIG_MOTH - HELLO_ALL)),
+    play("Dive1", "Moth1"),
+    expect(left("Moth1", BIG_MOTH - HELLO_ALL - dive(HELLO_LOUD))),
+    play("Surprise1", "Moth1"),
+    expect(shown("noise", HELLO_LOUD + SOFT), left("Moth2", BIG_MOTH - HELLO_ALL - SOFT)),
+    play("Dive2", "Moth2"),
+    expect(left("Moth2", BIG_MOTH - HELLO_ALL - SOFT - dive(HELLO_LOUD + SOFT))),
   ],
 };
 

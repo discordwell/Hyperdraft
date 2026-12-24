@@ -201,16 +201,18 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       const before = cageIn(down).bars;
       return { before, now: view(down).door, after: cageIn(endTurn(down, "press").state).bars };
     };
-    it("No Bar Wasted: the plain one keeps what the door did not need, the better one half of what it did as well", () => {
-      expect(left([["measure", 0]], 0)).toMatchObject({ before: 5, after: 1 });
-      expect(left([["measure", 1]], 0)).toMatchObject({ before: 5, after: 1 + 2 });
+    it("No Bar Wasted: a door that needs every bar takes none, the better one's with one to spare as well, and any other takes them all", () => {
+      // Its own 5 on a push of 4: one to spare.
+      expect(left([["measure", 0]], 0)).toMatchObject({ before: 5, after: 0 });
+      expect(left([["measure", 1]], 0)).toMatchObject({ before: 5, after: 5 });
+      expect(left([["measure", 1]], 1)).toMatchObject({ before: 6, after: 0 });
     });
     it("Scaffolding: every bar the door did not need stays, of 4 more or, with the better one, of 10", () => {
       expect(left([["scaffolding", 0]], 3)).toMatchObject({ before: 7, after: 3 });
       expect(left([["scaffolding", 1]], 3)).toMatchObject({ before: 13, after: 9 });
     });
-    it("both better ones down together: every bar not needed and half of those needed", () => {
-      expect(left([["measure", 1], ["scaffolding", 1]], 0)).toMatchObject({ before: 15, after: 11 + 2 });
+    it("with Scaffolding, a door with more to spare still leaves what it did not need", () => {
+      expect(left([["measure", 1], ["scaffolding", 1]], 0)).toMatchObject({ before: 15, after: 11 });
     });
   });
 

@@ -142,7 +142,7 @@ describe("a card's words, read from its operations", () => {
     expect(textAt("creepy_mask", 1)).toBe(`Frighten a thing ${num("creepy_mask", 1, "scare") + 3}. Make it Jumpy twice. Loud 1.`);
     expect(textAt("prize", 0)).toBe("Give a thing a prize: it loses its next move. Used up. Loud 1.");
     expect(textAt("double_take", 0)).toBe("Double a thing's Fright. Loud 1.");
-    for (const k of KEYS) if (KINDS[k].aimed) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier).split(/\ba thing\b(?! needs)/i).length - 1]).toEqual([k, tier, 1]);
+    for (const k of KEYS) if (KINDS[k].aimed) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier).split(/\b(?:a|only this) thing\b(?! needs)/i).length - 1]).toEqual([k, tier, 1]);
   });
 
   // The coordinator, 2026-12-22: "A word with a popout of its own is not explained again on the card", so what a mark does
@@ -163,9 +163,8 @@ describe("a card's words, read from its operations", () => {
   it("a reader with a floor reads as one clause: the floor, and so much more for each point of what it reads", () => {
     expect(textAt("unboxing", 0)).toBe(`Frighten a thing ${num("unboxing", 0, "scare") + faceOf("unboxing", 0).loud}, +${num("unboxing", 0, "scareByHype")} for each Hype. ${loudSaid(faceOf("unboxing", 0).loud)}`);
     expect(textAt("crowd_barrier", 1)).toBe(`Put up ${num("crowd_barrier", 1, "bars")} bars, +${num("crowd_barrier", 1, "barsByHype")} for each Hype. ${loudSaid(faceOf("crowd_barrier", 1).loud)}`);
-    // A3 r1 (synthesis 9.6): Echo and Wall of Sound stay in hand, and say so before their Loud.
+    // A3 r1 (synthesis 9.6): Echo stays in hand, and says so before its Loud.
     expect(textAt("air_horn", 0)).toBe(`Frighten every loose thing ${num("air_horn", 0, "scareLoose")}, +${num("air_horn", 0, "scareByNoise")} for each Loud this turn. Stays until played. Quiet.`);
-    expect(textAt("wall_of_sound", 0)).toBe(`Put up ${num("wall_of_sound", 0, "bars")} bars, +${num("wall_of_sound", 0, "barsByNoise")} for each Loud this turn. Stays until played. Quiet.`);
   });
 
   it("the cage's words follow the card's data: a number moved on a face moves in its words (engine.text-from-data)", () => {
@@ -531,10 +530,10 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
     const s = cageWith({ hype: 0, noise: 4 });
     const none = cageView([], new Map(), s, board([]), ctx(), new Set(["scare", "bars", "hype", "wild", "hypeByPanic"]));
     expect([none.hype, none.noise]).toEqual([null, null]);
-    const both = cageView([], new Map(), s, board([]), ctx(), new Set(["scareByHype", "barsByNoise"]));
+    const both = cageView([], new Map(), s, board([]), ctx(), new Set(["scareByHype", "hypeByNoise"]));
     expect([both.hype, both.noise]).toEqual([0, 4]);
     // T5 r6: a reader in the deck and none in his hand: the noise does nothing this turn, so it is not shown (LN172).
-    const drawPile = cageView([], new Map(), s, board([]), ctx(), new Set(["scareByHype", "barsByNoise"]), new Set(["scare", "bars"]));
+    const drawPile = cageView([], new Map(), s, board([]), ctx(), new Set(["scareByHype", "hypeByNoise"]), new Set(["scare", "bars"]));
     expect([drawPile.hype, drawPile.noise]).toEqual([0, null]);
     // T5 r5 triage F8: a trophy's Hype with no card that names it stays off the screen.
     expect(cageView([], new Map(), cageWith({ hype: 3 }), board([]), ctx(), new Set()).hype).toBeNull();

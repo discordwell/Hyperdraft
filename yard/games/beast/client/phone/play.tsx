@@ -1075,7 +1075,9 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
     holding.current = null;
   };
   useEffect(() => stop, []);
-  const loud = loudNow(props.o, h);
+  // While Clear the Shelves waits for his pick, a tab says what its name uses up and the Block of it.
+  const gone = props.o?.byName?.[h.uid];
+  const loud = gone === undefined ? loudNow(props.o, h) : null;
   const dead = props.chosen === null && !props.can ? deadLine(h, gameAt(props.o)) : null;
   const picture = useCardPicture(h.card as string);
   const paper = props.picked ? "color-mix(in srgb, var(--focus) 30%, var(--card, var(--paper)))" : "var(--card, var(--paper))";
@@ -1122,7 +1124,7 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
         <span style={says ? strip : undefined}><RowName set={name} /></span>
       </span>
       <span style={{ paddingRight: marked }}>
-        <TabMarks numbers={says ? handNumbers(props.o, h) : []} loud={loud !== null && loud > 0 ? loud : null} w={r.w - TAB_IN - marked} most={2} paper={strip} />
+        <TabMarks numbers={gone !== undefined ? [{ glyph: "exhausted", n: gone.cards }, { glyph: "block", n: gone.block }] : says ? handNumbers(props.o, h) : []} loud={loud !== null && loud > 0 ? loud : null} w={r.w - TAB_IN - marked} most={2} paper={strip} />
       </span>
       {picture !== null && (
         <span aria-hidden="true" data-tab-picture="" style={{ position: "absolute", inset: 0, top: sky, overflow: "hidden", zIndex: -1 }}>

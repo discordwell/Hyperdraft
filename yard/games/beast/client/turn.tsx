@@ -18,8 +18,8 @@ import { doorsAhead, hearDoors } from "../mechanics/cage/gate.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { READS_USED } from "../mechanics/cage/box.ts";
 import { frightIn } from "../mechanics/cage/lands.ts";
-import type { CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf, WithNone } from "./shape.tsx";
-import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy, worksOf } from "./shape.tsx";
+import type { ByName, CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf, WithNone } from "./shape.tsx";
+import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy, namesAll, worksOf } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
 export function waits(state: GameState): boolean {
@@ -158,7 +158,7 @@ export function endsOf(game: Game, state: GameState, o: Observation, cage: CageV
 }
 
 /** The words that give a thing, as Fright, all its move would hit for (mechanics/cage/ops/aims.ts). */
-const GIVES_BACK: ReadonlySet<string> = new Set(["prizeBack", "prizeAllBack"]);
+const GIVES_BACK: ReadonlySet<string> = new Set(["prizeBack", "prizeAllBack", "scareByBlow"]);
 
 /** A card's face at its tier, or null for one never played. */
 function faceIn(game: Game, state: GameState, card: number): CardFace | null {
@@ -267,6 +267,25 @@ export function withNone(game: Game, state: GameState): WithNone | null {
   if (glyph === "hype") return { glyph, n: (cageStateOf(r.state)?.hype ?? 0) - (cageStateOf(state)?.hype ?? 0) };
   const on = frame!.ctx.target as unknown as number | null;
   return { glyph, n: flat(r.events).reduce((n, e) => { const got = frightIn(e); return got !== null && got.on === on ? n + got.n : n; }, 0) };
+}
+
+/** The cards used up in a fight's state, and his Block. */
+const goneAndBlock = (state: GameState): ByName => (state.screen.screen === "encounter" ? { cards: state.screen.enc.piles.exhausted.length, block: state.screen.enc.player.block } : { cards: 0, block: 0 });
+
+/** What picking each card of his hand uses up, and the Block of it, while a card waits for a name (`BeastObs.byName`): each pick stepped on a copy. */
+export function byName(game: Game, state: GameState, legal: readonly LegalAction[]): Readonly<Record<number, ByName>> | null {
+  const by = state.screen.screen === "encounter" ? state.screen.enc.pending?.choice : undefined;
+  if (by?.choice !== "exhaustFromHand" || !namesAll(by.by?.ev)) return null;
+  const now = goneAndBlock(state);
+  return Object.fromEntries(
+    legal.flatMap((l) => {
+      if (l.action.t !== "chooseCard") return [];
+      const r = step(game, state, l.action);
+      if (!r.ok) return [];
+      const then = goneAndBlock(r.state);
+      return [[l.action.card as unknown as number, { cards: then.cards - now.cards, block: then.block - now.block }] as const];
+    }),
+  );
 }
 
 /** The signs among some events, in order. */

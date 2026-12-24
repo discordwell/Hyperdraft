@@ -12,7 +12,7 @@ export const VOLUME_KINDS = {
   // B2 (synthesis 3): a big card itself, so the turn it goes down is not a dead place, and a draw for its floor (draft-1
   // 146). 2026-12-24: its better face lands every Loud of 2 or more again. Copies stack: `amp` is P-rules' (rules.ts).
   make_noise: { name: "Make Some Noise!", group: "volume", route: "volume", role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(3, c("amp"), c("draw", 1)), upgraded: face(3, c("amp", 2), c("draw", 1)) },
-  // 2026-12-24: it, Wall of Sound and Stage Dive count every Loud of the turn, where they counted cards of Loud 3 or more
+  // 2026-12-24: it and Stage Dive count every Loud of the turn, where they counted cards of Loud 3 or more
   // (a player played Stage Dive a whole run for its bare 4). Read in 268 recorded fights on Hard: 3.5 to 4.3 Loud at the
   // moment each was played, where 3.0 to 4.3 had counted, so a Loud gives one less than it did (Stage Dive+ two less).
   // T5 r7 (LN354): quiet, so its Fright reaches only what is loose. At Loud 2 it panicked a cage the big cards had
@@ -20,12 +20,13 @@ export const VOLUME_KINDS = {
   // not afford to play. A3 r1 (synthesis 9.6, draft-1 142): it stays in hand at the turn's end (core `pocket`), so it is
   // held for the loud turn.
   air_horn: { name: "Echo", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("scareLoose", 3), c("scareByNoise", 3)), upgraded: face(0, c("scareLoose", 3), c("scareByNoise", 4)) },
-  // A3 r1 (synthesis 9.6, draft-1 143): stays in hand, as Echo does.
-  wall_of_sound: { name: "Wall of Sound", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByNoise", 2)), upgraded: face(0, c("bars", 6), c("barsByNoise", 3)) },
-  // B3, TT-0.1 (synthesis 3, 10): copies stack. `louder` is P-rules' (rules.ts). 2026-12-22 (the cards round): copies of it
-  // and of Make Some Noise! add and never multiply, and its better face counts twice more: two of them make a Loud 3 land
-  // as 15, where multiplied it was 27.
-  louder: { name: "Louder!", group: "volume", route: "volume", role: "multiplier", aimed: false, rarity: "uncommon", base: face(1, c("louder", 1)), upgraded: face(1, c("louder", 2)) },
+  // 2026-12-24: played before the loud cards, where it was one more reader played after them: this turn their noise pays the
+  // cage's bill in place of raising it.
+  wall_of_sound: { name: "Wall of Sound", group: "volume", route: "volume", role: "converter", aimed: false, rarity: "uncommon", base: face(0, c("wall", 1)), upgraded: face(0, c("wall", 2)) },
+  // B3, TT-0.1 (synthesis 3, 10): copies on one thing stack, and with Make Some Noise! they add and never multiply. `louder`
+  // is P-rules' (rules.ts). 2026-12-24: aimed. The rest of the turn's noise lands on that one thing alone, so the room or the
+  // big one is his to choose, and the cage keeps still where it is loose.
+  louder: { name: "Louder!", group: "volume", route: "volume", role: "multiplier", aimed: true, rarity: "uncommon", base: face(1, c("louder", 2)), upgraded: face(1, c("louder", 3)) },
   // 2026-12-22 (the cards round): its better face is as loud as the loudest card before it, as printed, so it cannot chain.
   // Its count is read before its draw: a face says no number past a draw it cannot know (core text/hand.ts `playParts`).
   encore: { name: "Encore", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "common", base: face(3, c("draw", 1)), upgraded: face(3, c("loudAsTop", 1), c("draw", 1)) },

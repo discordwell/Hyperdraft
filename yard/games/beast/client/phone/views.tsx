@@ -842,7 +842,7 @@ export function PhonePileDrawer(props: { readonly model: Model; readonly pile: "
   );
 }
 
-/** The cards used up this fight (not the ones in the Cardboard Box), as the replay has folded them, each faced as the deck faces it. */
+/** The cards used up this fight (not the ones in Wait For It's box), as the replay has folded them, each faced as the deck faces it. */
 function usedCards(m: Model): readonly (CardFaceView & { readonly uid: number })[] {
   const v = m.view?.encounter ?? null;
   const o = m.obs ?? m.shown;

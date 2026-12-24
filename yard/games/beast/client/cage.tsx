@@ -957,10 +957,10 @@ export const RUN_ENDS = "That takes all your health, and the run ends.";
 
 /**
  * What the cell a door shuts takes of the bars, and why, as the module's own turn end on a copy splits them
- * (`EndOffer.barsLeft`, `cellBars`): every bar; only those it needs (Scaffolding, No Bar Wasted), when it leaves every
- * bar it did not need; fewer still with No Bar Wasted made better, said as their number; or half of those it did not need under The Old Padlock (`padlock`, the view's; A3 r1: every door, no first). Then
+ * (`EndOffer.barsLeft`, `cellBars`): every bar; only those it needs (Scaffolding), when it leaves every
+ * bar it did not need; none under No Bar Wasted where it needs them all, said as their number; or half of those it did not need under The Old Padlock (`padlock`, the view's; A3 r1: every door, no first). Then
  * any that go up as the door shuts (Folding Fence, Scaffolding past the first). Regression (A3 r2, the verifier): the
- * reason was read from the Padlock alone, so with No Bar Wasted it named the Padlock for every spare bar left, and it
+ * reason was read from the Padlock alone, so with another card that left the bars it named the Padlock for every one, and it
  * said the cell took only what it needed of bars Folding Fence put up.
  */
 export function cellBarsLine(o: Pick<EndOffer, "barsLeft" | "cellBars">, padlock = false, it: "cell" | "door" = "cell"): string {
@@ -969,7 +969,9 @@ export function cellBarsLine(o: Pick<EndOffer, "barsLeft" | "cellBars">, padlock
     kept <= 0
       ? `The ${it} takes every bar`
       : kept > spare
-        ? `The ${it} takes only ${taken} ${bars(taken)}`
+        ? taken === 0
+          ? `The ${it} takes no bar`
+          : `The ${it} takes only ${taken} ${bars(taken)}`
         : kept === spare
           ? `The ${it} takes only the bars it needs`
           : padlock

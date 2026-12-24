@@ -1063,7 +1063,7 @@ const greyMan = (at: At): FigureId | null => {
 /** Whether a thing is SCP-106, whose cards are in the hole in his chest (behind.tsx `Sunk`; 2026-12-23). */
 const isInWall = (uid: number, at: At): boolean => at.before?.turn?.cage.things.find((x) => x.uid === uid)?.foe?.ask === "scp_106";
 
-/** Cardboard Box's cards lie in the chassis's exhausted zone (cage/box.ts): one put there with the box's word after it flies to the box, and only the box gives one back. */
+/** The cards in Wait For It's box lie in the chassis's exhausted zone (cage/box.ts): one put there with the box's word after it flies to the box, and only the box gives one back. */
 function boxFlight(e: Of<"cardMoved">, cue: EventCue, at: At): { readonly from: string | undefined; readonly to: string | undefined } {
   const { list, i } = placeOf(cue);
   // One a thing takes or gives back is on that thing's line, whose number changes: it flies to no pile (2026-12-22).

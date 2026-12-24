@@ -139,7 +139,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   doubleHype: { makes: [T.hype], reads: [T.hype] },
   hypeByPanic: { makes: [T.hype], reads: [T.panic] },
   scareByNoise: scare(T.loud),
-  barsByNoise: { makes: [T.bars], reads: [T.loud] },
   double: { makes: [T.bars], reads: [T.bars] },
   rattle: scare(T.bars),
   blockByBars: { makes: [T.block], reads: [T.bars] },
@@ -180,6 +179,8 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   loudUp: NONE,
   calmAfter: { clears: [T.panic], reads: [T.panic] },
   loudAsTop: NONE,
+  // The noise of the cards after it, as bars.
+  wall: { later: [T.bars], reads: [T.loud] },
   creep: CREEP,
   creepLoose: CREEP,
   doubleCreep: { makes: [T.creeped], reads: [T.creeped] },
@@ -202,7 +203,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   hypeByHeads: { makes: [T.hype], reads: [T.guest] },
   barsByHeads: { makes: [T.bars], reads: [T.guest] },
   barsOnRun: { later: [T.bars], reads: [T.push] },
-  scareByHeads: scare(T.guest),
   scareClass: scare(T.cls),
   passOn: scare(T.fright),
   passBoth: scare(T.fright),
@@ -222,8 +222,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   soothe: { reads: [T.panic, T.push] },
   sootheRoom: { reads: [T.panic, T.push] },
   edge: { reads: [T.fright] },
-  spareTurn: NONE,
-  spareHalf: NONE,
+  spareExact: { reads: [T.bars, T.push] },
   cheapHold: NONE,
   halfHold: NONE,
   releaseOne: { reads: [T.push] },
@@ -245,6 +244,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   giveaway: { later: [T.fright], reads: [T.used] },
   blockByUsed: { makes: [T.block], reads: [T.used] },
   drawByGiven: NONE,
+  clearName: { makes: [T.used, T.block] },
   // Its Loud is by what it gives away, so its face's own is none: the noise lands all the same.
   scareByTurns: SCARE,
   scareFirst: SCARE,
@@ -258,11 +258,11 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   quietTwice: NONE,
   trade: NONE,
   drawTraded: NONE,
-  box: NONE,
   leftBack: NONE,
   hypeByLeft: { later: [T.hype] },
   blockByLeft: { later: [T.block] },
   creepByQuiet: CREEP,
+  leftAlone: { reads: [T.fright] },
   // The next hit is one more card aimed at it: what answers it is the thing's Jittery and a trophy's, not the card's own.
   aimAgain: NONE,
   scareByAims: SCARE,
@@ -273,10 +273,11 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   scareByStars: scare(T.starstruck),
   unstarLoose: { reads: [T.starstruck] },
   blockByLoose: { makes: [T.block], reads: [T.loose] },
+  scareByBlow: scare(T.intent),
 };
 
-/** The words, core's and the cage's, that ask the player a choice before the card goes on: put a card back, use one up from the hand, look at the pile, discard some, put one in the box. */
-const CHOICES: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry", "trade", "box"]);
+/** The words, core's and the cage's, that ask the player a choice before the card goes on: put a card back, use one up from the hand, look at the pile, discard some, name the cards to use up. */
+const CHOICES: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry", "trade", "clearName"]);
 const asksOf = (o: { readonly op: string; readonly ev?: string }): boolean => CHOICES.has(o.op === "mech" ? (o.ev ?? "") : o.op);
 
 /** When a card makes a term: in its play before any choice it asks, after that choice (the act's end, its own use-up), or later in the fight (a power). */

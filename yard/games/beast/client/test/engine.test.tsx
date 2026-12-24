@@ -253,19 +253,19 @@ describe("each end's offer is what its press does", () => {
       const cut = mechOf(a.log, CAGE, "cut").reduce((n, e) => n + (e as { n: number }).n, 0);
       return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, spare: turn.cage.bars - turn.cage.push, line: endLine(press, turn.cage) };
     };
-    // No Bar Wasted played under the Padlock, 8 bars to spare: every one stays, and the line says the cell took only what
-    // it needed.
+    // No Bar Wasted played under the Padlock, and the push at the number of the bars: every one stays, and the line says
+    // the cell took none. With 8 to spare the Padlock leaves its half, as it would without it.
     const m0 = fightOf("chairs", [...STARTER, "measure"], ["surprise", "surprise", "hello", "put_up_bars", "measure"], 4, "regular", ["padlock"]);
     let m = act(m0, playKey(m0, "surprise", thing(m0, "chair", 0))).state;
     m = act(m, playKey(m, "surprise", thing(m, "chair", 1))).state;
     m = act(m, playKey(m, "hello")).state;
     m = act(m, playKey(m, "put_up_bars")).state;
     m = act(m, playKey(m, "measure")).state;
-    const measured = shut(m, 8);
-    expect(measured.spare).toBe(8);
-    expect(measured).toMatchObject({ said: measured.spare, stood: measured.spare });
-    expect(measured.line).toContain(`The cell takes only the bars it needs, so ${measured.spare} bars stay up`);
-    expect(measured.line).not.toContain("Old Padlock");
+    const exact = shut(m), pushed = engine.observe(m).turn!.cage.push;
+    expect(exact).toMatchObject({ said: pushed, stood: pushed, spare: 0 });
+    expect(exact.line).toContain(`The cell takes no bar, so ${pushed} bars stay up`);
+    expect(exact.line).not.toContain("Old Padlock");
+    expect(shut(m, 8)).toMatchObject({ said: 4, stood: 4 });
     // Folding Fence: the cell takes every bar, and two go up for each of the two heads it shuts on.
     const chairs = shut(twoChairs(["folding_chairs"]));
     expect(chairs).toMatchObject({ said: 4, stood: 4 });

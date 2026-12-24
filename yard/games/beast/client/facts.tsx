@@ -51,7 +51,7 @@ import type { BeastObs, BeastState, CageView, Composed, DareView, GlyphName, His
 import { BEHIND } from "../mechanics/cage/foes/scp_1471.ts";
 import { stepsOf } from "./from-far.ts";
 import { heldNow } from "./table.tsx";
-import { barsDrawn, COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
+import { barsDrawn, COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, namesAll, sceneTag, thingFigure } from "./shape.tsx";
 import { endingPagesOf, paidAll } from "./views.tsx";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
@@ -186,7 +186,7 @@ export const facts: FactsTable<Shape> = {
     const e = fightOf(o);
     if (e === null) return t;
     // The draw pile (the cards put back on top, core's window, and the unseen ones), the cards out this turn (in the
-    // observation's discard pile until the turn ends), the discard pile without them, the cards used up, and those in the Cardboard Box
+    // observation's discard pile until the turn ends), the discard pile without them, the cards used up, and those in Wait For It's box
     // (in the observation's exhausted pile, named by `standing`). The cards out are the turn's (`CageTurn.played`), which is null while the hand
     // waits on a choice: then which of the discard pile are out cannot be told, and neither count is given.
     // Those a thing took lie there too, and its line says them (mechanics/cage/foes; 2026-12-22).
@@ -195,7 +195,7 @@ export const facts: FactsTable<Shape> = {
     const toPlay = playsLeft(gameAt(o), e);
     Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - back, [VALUE.box]: boxed });
     // While the game waits on a choice from the hand, no card can be played and the page counts none: a count of 0 there
-    // would say that ending the choice frees four cards (Cardboard Box's DONE, 2026-12-22).
+    // would say that ending the choice frees four cards (a choice's DONE, 2026-12-22).
     if (e.pending === null && o.turn?.cage.next === undefined) t[VALUE.free] = freeNow(e.hand, toPlay);
     if (toPlay !== null) t[VALUE.playsLeft] = toPlay.left;
     if (o.turn !== null) {
@@ -203,7 +203,7 @@ export const facts: FactsTable<Shape> = {
       const played = e.discard.filter((c) => out.has(uidOf(c.uid))).length;
       Object.assign(t, { [VALUE.discard]: e.discard.length - played, [VALUE.played]: played });
     }
-    if (e.pending !== null && e.pending.choice !== "scryPlace") t["choice-left"] = e.pending.remaining;
+    if (e.pending !== null && e.pending.choice !== "scryPlace" && !namesAll(e.pending.own?.ev)) t["choice-left"] = e.pending.remaining;
     for (const x of e.enemies) {
       const fig = thingFigure(uidOf(x.uid));
       Object.assign(t, { [valueField.hp(fig)]: x.hp, [valueField.maxHp(fig)]: x.maxHp, [valueField.block(fig)]: x.block });
@@ -228,7 +228,7 @@ export const facts: FactsTable<Shape> = {
     return t;
   },
   // Where each thing a claim of the page's names stands (page.ts `Says`; LN116, the template's `where`): a card in the
-  // hand, out this turn, in the discard pile, used up, in the Cardboard Box or shown by a look; a thing loose, in the cage, or shut in a cell. From the
+  // hand, out this turn, in the discard pile, used up, in Wait For It's box or shown by a look; a thing loose, in the cage, or shut in a cell. From the
   // observation alone: the generated sweep holds the page's claims to where things are before and after the step.
   where: (o) => {
     const e = fightOf(o);
@@ -1165,14 +1165,14 @@ export function script(variant: string | null = null): { readonly frames: readon
     if (fightOf(packObs(t))?.pending?.choice !== "topdeck") throw new Missed("Give It Away opened no choice");
     push("fight-choice", t);
   });
-  // Cardboard Box (2026-12-22): the cage's own choice from the hand, then a card in the box, in none of his piles.
-  moment("a card in the box", () => {
-    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "cardboard_box"] }, ["Cardboard Box", "Duck"]);
-    const asked = play(s, "Cardboard Box");
-    push("fight-box", asked);
+  // Clear the Shelves (2026-12-24): the cage's own choice from the hand, each card with what its name uses up.
+  moment("a name to use up", () => {
+    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "clear_shelves"] }, ["Clear the Shelves", "Duck"]);
+    const asked = play(s, "Clear the Shelves");
+    push("fight-name", asked);
     const t = press(asked, chooseKey(asked, "Duck"));
-    if (fightOf(packObs(t))?.standing?.length !== 1) throw new Missed("no card went in the box");
-    push("fight-boxed", t);
+    if ((fightOf(packObs(t))?.exhausted.length ?? 0) < 2) throw new Missed("no name was used up");
+    push("fight-named", t);
   });
 
   // Sneak Peek: a look at the top of the draw pile, the shared look the shell draws (ui/Sort.tsx) over the fight while

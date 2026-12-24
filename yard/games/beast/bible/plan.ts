@@ -88,7 +88,7 @@ const SCALES_SAID = {
   // not your Hype; Going Live and Ringing Ears read a share of the turn's Loud. 2026-12-23, fewer words on a face: shares as
   // the faces' chips write them, and each count in the short words its card has now.
   "your Hype": /\bfor each Hype\b|\bspend all your Hype\b|\bby your Hype\b|\bdouble your Hype\b|\bfor every \d+ Hype\b/i,
-  "this turn's Loud": /\bfor each Loud this turn\b|(?:\bhalf|\btwice|\b1½ times|\bplus|¾ of|⅓ of|¼ of) this turn's Loud\b/i,
+  "this turn's Loud": /\bfor each Loud(?: this turn)?\b|(?:\bhalf|\btwice|\b1½ times|\bplus|¾ of|⅓ of|¼ of) this turn's Loud\b/i,
   "loud cards of 3 or more": /\bLoud of [23] or more lands\b|\beach Loud of 3 or more\b/i,
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:¼|¾|\d+%) of your bars)\b|\bfor every \d+ bars\b(?! short)|\bfor each bar up\b/i,
   // 2026-12-22: Double Dare counts by it, and Cage Match pays the smaller of two pushes.
@@ -133,7 +133,7 @@ const SCALES_SAID = {
   "aims at it this turn": "for each card already aimed at it this turn",
   "points its hits lose": "for each point lost",
   "Starstruck on what is loose": "for each Starstruck on any loose thing",
-  "what its move would have hit for": "its lost hits frighten it",
+  "what its move would have hit for": /\bits lost hits frighten it\b|\bas much as it is about to hit you for\b/i,
 } as const;
 
 /**

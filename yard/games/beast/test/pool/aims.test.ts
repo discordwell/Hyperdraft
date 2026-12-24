@@ -434,3 +434,37 @@ describe("no loop", () => {
     }
   });
 });
+
+// 2026-12-24: it counted its thing's Chills. The number is over the thing's head already.
+describe("Boo!: a thing is frightened by as much as it is about to hit him for", () => {
+  it("every hit of its move, twice that on the better face, and no other thing", () => {
+    for (const tier of TIERS) {
+      const r = room([{ nerve: 200, push: 5, hit: 4, times: 3 }, BIG]);
+      on(r, "boo", 1, tier);
+      expect([r.fright(1), r.fright(2)]).toEqual([(1 + tier) * 12, 0]);
+    }
+  });
+
+  it("nothing where it makes no hit, and says so", () => {
+    const r = room([{ nerve: 200, push: 5, hit: 0 }]);
+    on(r, "boo", 1);
+    expect([r.fright(1), events(r, "aims:noBlow")]).toEqual([0, 1]);
+  });
+
+  it("in a fight it is the number on the thing's sign: a move that hits, one that a prize took, and one he sees no number of", () => {
+    const f = foeFight(["monitor"], ["boo", "prize", "boo"]);
+    const him = f.things[0]!;
+    const { screen } = observe(f.game, f.s);
+    if (screen.view !== "encounter") throw new Error("no fight");
+    const hits = (screen.enemies[0]!.intent?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
+    expect(hits).toBeGreaterThan(0);
+    const once = play(f.s, f.hand[0]!, him as EnemyUid, f.game).state;
+    expect(frightOf(once, him as EnemyUid, f.game)).toBe(hits);
+    const prized = play(once, f.hand[1]!, him as EnemyUid, f.game).state;
+    expect(frightOf(play(prized, f.hand[2]!, him as EnemyUid, f.game).state, him as EnemyUid, f.game)).toBe(frightOf(prized, him as EnemyUid, f.game));
+  });
+
+  it("says it", () => {
+    expect(([0, 1] as const).map((t) => face("boo", t))).toEqual(["Frighten a thing by as much as it is about to hit you for. Quiet.", "Frighten a thing by twice as much as it is about to hit you for. Quiet."]);
+  });
+});

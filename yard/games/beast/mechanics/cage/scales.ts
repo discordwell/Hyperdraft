@@ -4,7 +4,7 @@
 // unit "words": the signature is the architect's.
 //
 // By card word: `scareByHype`, `barsByHype`, `reveal`, `cooldown`, `megaphone`, `doubleHype`: "your Hype".
-// `scareByNoise`, `barsByNoise`: "this turn's Loud". `amp`: "loud cards of 3 or more". `double`, `rattle`,
+// `scareByNoise`: "this turn's Loud". `amp`: "loud cards of 3 or more". `double`, `rattle`,
 // `blockByBars`: "your bars". `scareByPush`, `barsByPush`: "the push in the cage". `drawByHeads`: "heads in
 // the cage" (A3 r1, synthesis 9.2: a Special Guest counts more than one). `barsByClasses`: "classes in the cage".
 // `hypeByPanic`, `barsByCalm`, `drawByCalm`: "panic in the cage" (a calm's pay is counted by the panic it takes off).
@@ -25,7 +25,6 @@ export const GROWS_WITH: Readonly<Record<string, ScalesCount>> = {
   megaphone: "your Hype",
   doubleHype: "your Hype",
   scareByNoise: "this turn's Loud",
-  barsByNoise: "this turn's Loud",
   amp: "loud cards of 3 or more",
   double: "your bars",
   rattle: "your bars",

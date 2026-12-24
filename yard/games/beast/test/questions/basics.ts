@@ -346,12 +346,12 @@ export const PROOFS: Proofs = {
   },
   "loud-three": {
     says: "fact",
-    shows: "Hype Man's Loud 3 and three Loud 1 cards each put 3 on both Night Guards, and Echo and Wall of Sound give the same after either. Under Speaker Stack Hype Man's puts up 3 bars and the three none; under Make Some Noise! his lands twice and theirs once.",
+    shows: "Hype Man's Loud 3 and three Loud 1 cards each put 3 on both Night Guards, and Echo gives the same after either. Under Speaker Stack Hype Man's puts up 3 bars and the three none; under Make Some Noise! his lands twice and theirs once.",
     plays: [
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Loud", "hype_man"), card("Wall", "wall_of_sound"), card("Horn", "air_horn"), ...many(2, "Duck", "duck")]), script: [play("Loud"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Wall"), now(seen("bars", 6 + 2 * 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))] },
+      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Loud", "hype_man"), card("Horn", "air_horn"), ...many(3, "Duck", "duck")]), script: [play("Loud"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))] },
       {
-        setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [...many(3, "Soft", "turn_it_up"), card("Wall", "wall_of_sound"), card("Horn", "air_horn"), ...many(5, "Duck", "duck")]),
-        script: [play("Soft1"), play("Soft2"), play("Soft3"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Wall"), now(seen("bars", 6 + 2 * 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))],
+        setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [...many(3, "Soft", "turn_it_up"), card("Horn", "air_horn"), ...many(6, "Duck", "duck")]),
+        script: [play("Soft1"), play("Soft2"), play("Soft3"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))],
       },
       ...([["speaker_stack", 2, [4 + 3, 4], [2 + 3, 2 + 3]], ["make_noise", 6, [0, 0], [6 + 6, 6 + 3]]] as const).flatMap(([power, own, bars, fright]) => [
         { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Power", power), card("Loud", "hype_man"), ...many(8, "Duck", "duck")]), script: [play("Power"), now(...thing(0, { fright: own })), play("Loud"), now(...thing(0, { fright: fright[0] }), seen("bars", bars[0]))] },

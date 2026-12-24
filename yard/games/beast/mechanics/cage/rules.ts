@@ -31,6 +31,7 @@ import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
 import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
 import { asleepIn } from "./deals.ts";
+import { hearsCards, sleepersHear } from "./this-turn.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -227,8 +228,6 @@ export function spareShare(s: CageState, ctx: RuleCtx): number {
   return ctx.r.padlock ? 50 : 0;
 }
 
-/** Whether the next door leaves any of the bars it did not need standing. */
-export const keepsSpare = (s: CageState, ctx: RuleCtx): boolean => spareShare(s, ctx) > 0;
 
 /**
  * The bars a door leaves standing of `before` for a push of `push` (2.5; A3 r1): a held door none, a door that keeps its
@@ -455,7 +454,7 @@ export function loudOf(s: CageState, ctx: RuleCtx, card: CardInfo | null, printe
  * Set!, Superfan), which sets the card's Loud as printed. The Bullhorn: a card that is loud is Loud `bullhorn` more.
  * Indoor Voice: a card that is then Loud 1 makes no noise. What lands: once, once more for each Make Some Noise! down on a card of
  * Loud 3 or more (B2), and once more for each count of Louder! this turn (B3: "for the rest of this turn"), its own
- * card's Loud among them. The counts add and never multiply (2026-12-22, the cards round's critic: two Louder!+ made a
+ * card's Loud among them, on the one thing that hears it then (`CageState.ear`, 2026-12-24). The counts add and never multiply (2026-12-22, the cards round's critic: two Louder!+ made a
  * Scream in the Dark+ land 63 and an Echo+ after it 318). It lands on everything not shut in, once more on a Jumpy thing for each Jumpy on it wherever it stands
  * (B7), once more in the cage under Feedback Loop, and not in the cage under Earplugs. Every loud card adds the number on its
  * speaker to the turn's Loud, once however often it lands (2026-12-24: only a Loud of 3 or more did, as it landed, and a
@@ -498,7 +497,8 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
 
 /**
  * A noise lands on everything not shut in: once more on a Jumpy thing for each Jumpy on it, once more in the cage
- * under Feedback Loop (its price), not in the cage under Earplugs, and as each thing's own rule hears it (cage/foes; 2026-12-22). `rough`: the part of it that may panic a thing;
+ * under Feedback Loop (its price), not in the cage under Earplugs, a card's own only on what hears his cards this turn
+ * (this-turn.ts `hearsCards`), and as each thing's own rule hears it (cage/foes; 2026-12-22). `rough`: the part of it that may panic a thing;
  * the rest frightens it as far as its nerve; what its own rule or another's adds as it hears it is of the same kind. `each`: the Loud it lands with each time. `stray`: it is no card's own. Returns who heard it, by uid.
  */
 function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, each = landed, stray = false }: { readonly landed: number; readonly rough: number; readonly each?: number; readonly stray?: boolean }): readonly number[] {
@@ -507,7 +507,7 @@ function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, 
     // As it is now: one before it in the row may have sent Fright on to it.
     const th = viewOf(port, uid)!;
     const caged = inCage(s, th.uid);
-    if ((ctx.r.earplugs && caged) || foeStays(s, uid)) continue;
+    if ((ctx.r.earplugs && caged) || foeStays(s, uid) || (!stray && !hearsCards(s, uid, caged))) continue;
     const times = 1 + spookedOn(s, th.uid) + (ctx.r.feedback_loop && caged ? 1 : 0);
     const heard = acts("hears") ? at.hears({ s, ctx, th }, landed * times) : landed * times;
     if (heard > 0 && (stray || !cardMisses(s, uid))) who.push(uid);
@@ -977,7 +977,6 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     case "scareByPush":
       if (aim === undefined) return;
       if (s.inCage.length === 0) idle(port, "emptyCage");
-      // Half the push rounded up, as `sim.py` plays Peer Pressure (`(boxPush + 1) // 2`).
       frighten(s, port, ctx, aim.uid, Math.ceil((cagePush(s, port, ctx) * n) / 100));
       return;
     case "scareByStatuses":
@@ -1003,7 +1002,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
         frightenLoose(s, port, ctx, chalk, true);
       }
       const landed = noise(s, port, own, ctx);
-      if (s.stored?.awake === false && landed >= STORAGE.loud) {
+      if (s.stored?.awake === false && landed >= STORAGE.loud && sleepersHear(s)) {
         s.stored.awake = true;
         port.emit("woken", asleepIn(s));
       }
@@ -1068,9 +1067,11 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       port.emit("megaphone", 0);
       return;
     case "louder":
-      // B3: the times more each Loud number counts this turn, every copy's added.
-      s.louder += n;
-      port.emit("louder", n);
+      // B3: the times more each Loud number counts this turn, every copy's added; on another thing, that one hears him instead.
+      if (aim === undefined) return;
+      s.louder = (s.ear === aim.uid ? s.louder : 0) + n;
+      s.ear = aim.uid;
+      port.emit("louder", s.louder, aim.uid);
       return;
     case "barsByHype":
       addBars(s, port, ctx, n * hypeRead(s, ctx));
@@ -1095,9 +1096,6 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     }
     case "scareByNoise":
       frightenLoose(s, port, ctx, n * s.noise);
-      return;
-    case "barsByNoise":
-      addBars(s, port, ctx, n * s.noise);
       return;
     case "double":
       if (s.bars === 0) idle(port, "noBars");
@@ -1252,6 +1250,8 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   if (turn === 1 && ctx.r.biscuit && s.hype > 0) port.emit("tinHype", s.hype);
   s.noise = 0;
   s.louder = 0;
+  delete s.ear;
+  delete s.leftAlone;
   s.megaphone = 0;
   // Clipboard's cards come before the first deal. Regression (2026-12-24): Extra! Extra! did not count them.
   s.drawn = turn === 1 ? port.handSize() : 0;

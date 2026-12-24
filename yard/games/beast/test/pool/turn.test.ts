@@ -1,6 +1,7 @@
 // The Turn family's cards (the cards round's Part 2a, 2026-12-22), each played in a fight at both its faces and the board
 // read: what counts this turn and this hand (Found You!, Jump Scare, Extra! Extra!, Lean on It, Cold Spot, Wait For It),
-// what comes with the next turn (Steel Bars, Take Cover, Cardboard Box), and the hand traded in (New Plan).
+// what comes with the next turn (Steel Bars, Take Cover), who leaves him alone (Cardboard Box), and the hand traded in
+// (New Plan).
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
@@ -10,7 +11,8 @@ import { handChoice } from "../../../../packages/sim/src/turn-search.ts";
 import { PLAIN } from "../../content/relics.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { boxed, usedUp } from "../../mechanics/cage/box.ts";
+import { boxed, putInBox, usedUp } from "../../mechanics/cage/box.ts";
+import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { creepOf } from "../../mechanics/cage/ops/dread.ts";
 import { cagePort } from "../../mechanics/cage/port.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
@@ -303,12 +305,64 @@ describe("New Plan: a bad hand traded in", () => {
   });
 });
 
-describe("Cardboard Box: a card saved for its moment", () => {
+// 2026-12-24: it put a card of his hand by for the next turn.
+describe("Cardboard Box: this turn, what he does not frighten does not hit him", () => {
+  /** What the things' signs say they hit him for, front to back. */
+  const signs = (s: GameState): readonly number[] => {
+    const { screen } = observe(fixture, s);
+    if (screen.view !== "encounter") throw new Error("no fight");
+    return screen.enemies.map((e) => (e.intent?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0));
+  };
+  const lost = (s: GameState): number => s.run.hp - endTurn(s, "press").state.run.hp;
+
+  it.each(TIERS)("tier %i: nothing hits him, and the signs say 0 before he ends the turn", (tier) => {
+    const s = fight([["cardboard_box", tier], "surprise", "duck"]);
+    expect(lost(s)).toBeGreaterThan(0);
+    const boxed = cast(s, "cardboard_box");
+    expect([signs(boxed), lost(boxed), cageIn(boxed).bars, read(boxed).enc.piles.exhausted.length]).toEqual([[0, 0], 0, [0, 5][tier]!, 1]);
+    // The turn after it they hit him as ever.
+    expect(signs(endTurn(boxed, "press").state).some((n) => n > 0)).toBe(true);
+  });
+
+  it("one he frightens hits him, before the box or after it, and by its noise alone too", () => {
+    const s = fight(["cardboard_box", "surprise", "selfie"]);
+    const [eyes, moth] = signs(s) as [number, number];
+    // Surprise!'s Loud 1 reaches both.
+    expect(signs(cast(cast(s, "cardboard_box"), "surprise", 0))).toEqual([eyes, moth]);
+    // Selfie is quiet: the one it is aimed at is Starstruck for it, and the other leaves him alone.
+    for (const after of [cast(cast(s, "cardboard_box"), "selfie", 0), cast(cast(s, "selfie", 0), "cardboard_box")]) {
+      const [him, other] = signs(after) as [number, number];
+      expect([him > 0, other]).toEqual([true, 0]);
+      expect(lost(after)).toBe(him);
+    }
+  });
+
+  it("Chills that land are no card of his", () => {
+    const s = edit(fight(["cardboard_box"]), (es, c) => void (famOf(c, "dread").creep[String(es.enc.enemies[0]!.uid)] = { "-": 3 }));
+    const boxed = cast(s, "cardboard_box");
+    expect([frightOf(boxed, thingAt(s, 0)), signs(boxed)]).toEqual([3, [0, 0]]);
+  });
+
+  it("a second one in the same turn is refused: it would do nothing", () => {
+    const s = cast(fight(["cardboard_box", "cardboard_box", "duck"]), "cardboard_box");
+    const can = (k: KindKey): boolean => legalActions(fixture, s).some((l) => l.action.t === "play" && inHand(s, k).includes(l.action.card));
+    expect([can("cardboard_box"), can("duck")]).toEqual([false, true]);
+  });
+
+  it("says it", () => {
+    const s = fight(["cardboard_box"]), better = fight([["cardboard_box", 1]]);
+    expect([faceOf(s, "cardboard_box"), faceOf(better, "cardboard_box")]).toEqual(["This turn, what you do not frighten does not hit you. Used up. Quiet.", "This turn, what you do not frighten does not hit you. Put up 5 bars. Used up. Quiet."]);
+  });
+});
+
+// Wait For It's hand waits in it from the turn's end to the next one's start. A fight saved while Cardboard Box still put
+// cards by (until 2026-12-24) holds one in it during his turn, and goes on.
+describe("a card in the box", () => {
+  const boxIn = (s: GameState, ks: readonly KindKey[]): GameState => edit(s, (es, c) => ks.forEach((k) => putInBox(es, famOf(c, "turn").box, inHand(s, k)[0]!)));
   const put = (tier: number): { readonly s: GameState; readonly in: readonly CardUid[] } => {
-    const asked = cast(fight([["cardboard_box", tier], "jump_scare", "surprise", "duck"]), "cardboard_box");
-    expect(cageIn(asked).bars).toBe(4);
-    const picks = [inHand(asked, "jump_scare")[0]!, inHand(asked, "surprise")[0]!].slice(0, tier + 1);
-    return { s: picks.reduce(choose, asked), in: picks };
+    const s = fight(["jump_scare", "surprise", "duck"]);
+    const ks = (["jump_scare", "surprise"] as const).slice(0, tier + 1);
+    return { s: boxIn(s, ks), in: ks.map((k) => inHand(s, k)[0]!) };
   };
 
   it.each(TIERS)("tier %i: it is in no pile, and comes back besides the five", (tier) => {
@@ -334,35 +388,35 @@ describe("Cardboard Box: a card saved for its moment", () => {
   // Regression (2026-12-24): its own words said so, and Extra! Extra! did not count it.
   it("what comes back is an extra card, and the hand Wait For It keeps is none", () => {
     const extra = (t: GameState): number => cageIn(endTurn(quiet(t), "press").state).drawn;
-    const held = fight([["cardboard_box", 1], "wait_for_it", "duck", "surprise", "selfie"]);
-    const boxedTwo = (["duck", "surprise"] as const).reduce((t, k) => choose(t, inHand(t, k)[0]!), cast(held, "cardboard_box"));
+    const held = fight(["wait_for_it", "duck", "surprise", "selfie"]);
+    const boxedTwo = boxIn(held, ["duck", "surprise"]);
     expect([extra(boxedTwo), extra(cast(held, "wait_for_it")), extra(cast(boxedTwo, "wait_for_it"))]).toEqual([2, 0, 2]);
   });
 
   it("a boxed card is not used up for the cards that count those, and no trophy that hears one hears it", () => {
-    const s = fight(["cardboard_box", "surprise", "bargain_bin"]);
-    const done = choose(cast(s, "cardboard_box"), inHand(s, "surprise")[0]!);
+    const s = fight(["surprise", "bargain_bin"]);
+    const done = boxIn(s, ["surprise"]);
     // Bargain Bin asks for a card first; he gives none.
     const by = (t: GameState): number => {
       const asked = cast(t, "bargain_bin", 0);
       return frightOf(choosing(asked) === null ? asked : act(asked, "doneChoosing").state, thingAt(t, 0));
     };
     expect(by(done)).toBe(by(s));
-    const blockWith = (trophies: readonly ["gift_bag"] | readonly []): number => {
-      const f = fightOf("eyes", ["cardboard_box", "duck", "duck", "duck", "duck"], { trophies });
-      return blockOf(choose(cast(f, "cardboard_box"), inHand(f, "duck")[0]!));
-    };
-    expect(blockWith(["gift_bag"])).toBe(PLAIN.gift_bag.block + blockWith([]));
+    const f = fightOf("eyes", ["duck", "duck", "duck", "duck", "duck"], { trophies: ["gift_bag"] });
+    expect(blockOf(boxIn(f, ["duck"]))).toBe(blockOf(f));
   });
 
-  it("a save in the middle of the choice, and one with a card in the box, play on alike", () => {
-    const asked = cast(fight([["cardboard_box", 1], "jump_scare", "duck"]), "cardboard_box");
-    const saved = (t: GameState): GameState => JSON.parse(JSON.stringify(t)) as GameState;
+  it("a fight saved as he picked one for it goes on: the card goes in, and comes back with the next turn", () => {
+    const s = fight(["read_rules", "jump_scare"]);
+    const asked = edit(cast(s, "read_rules"), (es) => {
+      const choice = es.enc.pending!.choice as { by: { id: string; ev: string } };
+      choice.by = { ...choice.by, ev: "box" };
+    });
     const card = inHand(asked, "jump_scare")[0]!;
-    const on = (t: GameState): GameState => endTurn(quiet(act(choose(t, card), "doneChoosing").state), "press").state;
-    expect(on(saved(asked))).toEqual(on(asked));
-    const one = act(choose(asked, card), "doneChoosing").state;
-    expect(endTurn(quiet(saved(one)), "press").state).toEqual(endTurn(quiet(one), "press").state);
+    const on = (t: GameState): GameState => choose(JSON.parse(JSON.stringify(t)) as GameState, card);
+    expect(boxed(read(on(asked)))).toEqual([card]);
+    const next = endTurn(quiet(on(asked)), "press").state;
+    expect(read(next).enc.piles.hand.map((h) => h.uid)).toContain(card);
   });
 
   it("a fight that ends with a card in the box ends with the deck whole", () => {
@@ -382,11 +436,9 @@ describe("Cardboard Box: a card saved for its moment", () => {
 });
 
 describe("the test players' answers", () => {
-  it("New Plan lets go what a draw betters and keeps the rest; the box takes the best card left", () => {
+  it("New Plan lets go what a draw betters and keeps the rest", () => {
     const s = cast(fight([["read_rules", 1], "put_up_bars", "jump_scare"]), "read_rules");
     const first = handChoice(read(s));
     expect(first).toEqual({ t: "chooseCard", card: inHand(s, "put_up_bars")[0]! });
-    const b = cast(fight(["cardboard_box", "put_up_bars", "jump_scare"]), "cardboard_box");
-    expect(handChoice(read(b))).toEqual({ t: "chooseCard", card: deckOf(b, "jump_scare")[0]! });
   });
 });

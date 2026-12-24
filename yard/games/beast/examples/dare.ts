@@ -449,10 +449,10 @@ const DARE_LAST_FIGHT: ModuleExample = {
     act: 3,
     hp: 8,
     deck: [
+      // Bars for the two loud cards after it (Steel Bars gave them, until it came in two parts).
+      card("Wall", "wall_of_sound", true),
       card("Lights", "lights_out"),
       card("Hello", "hello"),
-      // Bars that hold him after two loud cards (Steel Bars did, until it came in two parts).
-      card("Wall", "wall_of_sound"),
       card("Selfie", "selfie"),
       card("TakeA", "double_take", true),
       card("LtL", "last_to_leave"),
@@ -461,8 +461,8 @@ const DARE_LAST_FIGHT: ModuleExample = {
       card("BigBars", "put_up_bars", true),
       card("Bars", "put_up_bars"),
     ],
-    shuffles: [["Lights", "Hello", "Wall", "Selfie", "TakeA", "LtL", "TakeB", "LastIn", "BigBars", "Bars"]],
-    // The field's picks (cage/field.ts), each a place in the hand by uid: Selfie of Wall, Selfie, TakeA; Put Up Bars of
+    shuffles: [["Wall", "Lights", "Hello", "Selfie", "TakeA", "LtL", "TakeB", "LastIn", "BigBars", "Bars"]],
+    // The field's picks (cage/field.ts), each a place in the hand by uid: Selfie of Hello, Selfie, TakeA; Put Up Bars of
     // LastIn, BigBars, Bars.
     rolls: [
       { key: "handPick/{enc}/1/2", index: 1 },
@@ -470,10 +470,10 @@ const DARE_LAST_FIGHT: ModuleExample = {
     ],
   },
   script: [
-    { act: { do: "play", card: "Lights", target: null } },
-    { act: { do: "play", card: "Hello", target: null } },
-    { expect: [{ check: "events", id: "cage", are: ["field:1/Selfie"] }] },
     { act: { do: "play", card: "Wall", target: null } },
+    { act: { do: "play", card: "Lights", target: null } },
+    { expect: [{ check: "events", id: "cage", are: ["volume:walled:10/Lights", "barsUp:10/Lights", "field:1/Selfie"] }] },
+    { act: { do: "play", card: "Hello", target: null } },
     { act: { do: "play", card: "TakeA", target: "C" } },
     { act: { do: "endTurn", payload: "press" } },
     { act: { do: "play", card: "LtL", target: null } },

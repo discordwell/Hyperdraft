@@ -8,6 +8,7 @@ import { applyCardEv } from "../../mechanics/cage/rules.ts";
 import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
 import { cardId, cardTextAt, legalAction, moduleRelicText, observe, relicId, step, toExhausted } from "../../../../packages/core/src/index.ts";
 import { countRefs, movesOf, withCount } from "../../../../packages/sim/src/index.ts";
+import { handChoice } from "../../../../packages/sim/src/turn-search.ts";
 import { GIVEAWAY_TROPHIES } from "../../mechanics/cage/ops/giveaway.ts";
 import { PREFIX } from "../../mechanics/cage/cards.ts";
 import { cage } from "../../mechanics/cage/index.ts";
@@ -435,5 +436,65 @@ describe("P-giveaway: words and worth", () => {
     const c = cageIn(s) as CageState;
     expect(c.fam?.giveaway?.giveaway).toBe(3);
     expect(cage.value!(read(s), read(s).enc.mech![CAGE]!, 1)).toBeGreaterThan(before);
+  });
+});
+
+// 2026-12-24: it used up any two cards of the hand for 8 Block.
+describe("Clear the Shelves: he picks a card of his hand, and every card of that name is used up", () => {
+  const DECK: readonly Entry[] = ["clear_shelves", "duck", ["duck", 1], "surprise", "duck", "duck", "surprise", "clear_shelves"];
+  /** Its first five in his hand, one Duck in the discard pile and the rest to draw. */
+  const dealt = (tier: 0 | 1 = 0): GameState =>
+    edit(fightOf("eyes", tier === 0 ? DECK : [["clear_shelves", 1], ...DECK.slice(1)]), (es) => {
+      const p = es.enc.piles;
+      for (const h of p.hand.splice(0)) p.unseen.push(h.uid);
+      p.unseen.push(...p.window.splice(0), ...p.discard.splice(0));
+      p.unseen.sort((a, b) => a - b);
+      for (const uid of p.unseen.slice(0, 4)) toHand(es, uid);
+      p.discard.push(p.unseen.splice(p.unseen.indexOf(5 as CardUid), 1)[0]!);
+    });
+  const cast = (s: GameState): GameState => play(s, inHand(s, "clear_shelves")[0]!).state;
+  const names = (s: GameState): string[] => read(s).enc.piles.exhausted.map((uid) => s.run.deck[uid]!.card.slice(PREFIX.length)).sort();
+  const block = (s: GameState): number => read(s).enc.player.block;
+
+  it("in his hand, his draw pile and his discard pile, better ones too, and gives its Block for each", () => {
+    for (const tier of [0, 1] as const) {
+      const asked = cast(dealt(tier));
+      const done = act(asked, `chooseCard:${inHand(asked, "duck")[0]!}`).state;
+      expect([names(done), block(done)]).toEqual([["duck", "duck", "duck", "duck"], 4 * [4, 6][tier]!]);
+      expect([...read(done).enc.piles.hand.map((h) => h.uid), ...read(done).enc.piles.unseen, ...read(done).enc.piles.discard]).toHaveLength(4);
+    }
+  });
+
+  it("picking another of its own name uses up the one just played too", () => {
+    const both = edit(dealt(), (es) => toHand(es, 8 as CardUid));
+    const asked = play(both, 1 as CardUid).state;
+    const done = act(asked, "chooseCard:8").state;
+    expect([names(done), block(done)]).toEqual([["clear_shelves", "clear_shelves"], 8]);
+  });
+
+  it("he has to pick one, the choice says so, and an empty hand asks nothing", () => {
+    const asked = cast(dealt());
+    const obs = observe(fixture, asked);
+    expect(obs.legal.map((l) => l.action.t)).toEqual(["chooseCard", "chooseCard", "chooseCard"]);
+    expect(obs.screen).toMatchObject({ pending: { choice: "exhaustFromHand", remaining: 1, must: true, own: { ev: "clearName", pick: "use up every" } } });
+    const alone = edit(dealt(), (es) => void es.enc.piles.discard.push(...es.enc.piles.hand.splice(0).map((h) => h.uid)));
+    const done = play(edit(alone, (es) => toHand(es, 1 as CardUid)), 1 as CardUid).state;
+    expect([read(done).enc.pending, block(done), names(done)]).toEqual([null, 0, []]);
+  });
+
+  it("a save in the middle of the choice plays on alike, and each trophy that hears a card used up hears them all", () => {
+    const asked = cast(dealt());
+    const key = `chooseCard:${inHand(asked, "duck")[0]!}`;
+    expect(act(JSON.parse(JSON.stringify(asked)) as GameState, key).state).toEqual(act(asked, key).state);
+  });
+
+  it("the test players answer it with a card of the hand", () => {
+    const asked = cast(dealt());
+    const a = handChoice(read(asked));
+    expect(a.t === "chooseCard" && read(asked).enc.piles.hand.some((h) => h.uid === a.card)).toBe(true);
+  });
+
+  it("says it", () => {
+    expect([0, 1].map((t) => cardTextAt({ game, combat: null }, game.content.cards[cardId(`${PREFIX}clear_shelves`)]!, t))).toEqual(["Pick a card in your hand: every card of that name is used up. Gain 4 Block for each. Quiet.", "Pick a card in your hand: every card of that name is used up. Gain 6 Block for each. Quiet."]);
   });
 });

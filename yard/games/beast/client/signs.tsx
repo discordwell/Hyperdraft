@@ -17,7 +17,7 @@ import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { EVEN, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
 import { BarOff } from "./black-bar.tsx";
 import { ZONE, dueOf, handUp, lostBy, worksOf, thingFigure } from "./shape.tsx";
-import type { CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
+import type { ByName, CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { rod } from "./skin/cage.ts";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
@@ -710,6 +710,20 @@ export function SeenMark() {
   return (
     <span {...tip} data-seen="" role="img" aria-label={SEEN_SAYS} className="display" style={slipOnCard(PALETTE.cream)}>
       <Glyph name="seen" size={20} />
+    </span>
+  );
+}
+/** On a card of the hand, at its top edge, while Clear the Shelves waits for his pick: how many cards its name uses up, and the Block of them all. */
+export function AllGone(props: { readonly all: ByName; readonly name: string }) {
+  const { cards, block } = props.all;
+  const title = `Uses up ${cards === 1 ? "1 card" : `${cards} cards`}: ${block} Block`;
+  const tip = useTip({ title, line: `Every ${props.name} in your hand, your draw pile and your discard pile, better ones too.` }, { focusable: false });
+  return (
+    <span {...tip} data-all-gone={cards} data-preview="" role="img" aria-label={`${props.name}: ${title}`} className="display" style={slipOnCard(PALETTE.cream)}>
+      <Glyph name="exhausted" size={16} />
+      {cards}
+      <Glyph name="block" size={16} style={{ marginLeft: 4 }} />
+      {block}
     </span>
   );
 }

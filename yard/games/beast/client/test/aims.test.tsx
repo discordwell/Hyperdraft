@@ -103,7 +103,7 @@ describe("three hits are seen as three", () => {
   });
 });
 
-const CARDS: readonly KindKey[] = ["over_shoulder", "peekaboo", "got_you", "shout_out", "creepy_mask", "never_seen", "prize", "house", "last_one", "lose_count", "selfie", "short_circuit", "free_samples"];
+const CARDS: readonly KindKey[] = ["over_shoulder", "peekaboo", "got_you", "shout_out", "creepy_mask", "never_seen", "prize", "house", "last_one", "lose_count", "selfie", "short_circuit", "free_samples", "boo", "peer_pressure", "louder"];
 
 describe("what the page shows before a play is what the play does", () => {
   it.each(CARDS.flatMap((k) => ([0, 1] as const).map((t) => [(KINDS[k] as Kind).name + (t > 0 ? "+" : ""), k, t] as const)))("%s, on each thing, after two cards aimed at it, with marks on the room", (_name, k, tier) => {

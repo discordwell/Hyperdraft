@@ -173,7 +173,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     // The turn's Loud is set as it stands, and read only while a card in his hand reads it (T5 r6).
     expect(count(set("noise", 4), "noise")).toBe(0);
     expect(cageIn(set("noise", 4)).noise).toBe(4);
-    const loudDeck = edit(handOf(fightOf("moths", [...STARTER_DECK, "wall_of_sound"]), ["wall_of_sound"]), (es, c) => def("noise").set(es, c as unknown as Json, 4));
+    const loudDeck = edit(handOf(fightOf("moths", [...STARTER_DECK, "air_horn"]), ["air_horn"]), (es, c) => def("noise").set(es, c as unknown as Json, 4));
     expect(count(loudDeck, "noise")).toBe(4);
   });
 

@@ -41,8 +41,9 @@ export const PLAIN_KINDS = {
   // A3 r1 (draft-1 102; ask T7-name-five: no name past four words): a floor of 3, then 6 for each kind of mark on it.
   never_seen: { name: "One More Thing", group: "plain", aimed: true, rarity: "uncommon", base: face(1, c("scare", 3), c("scareByStatuses", 6)), upgraded: face(1, c("scare", 3), c("scareByStatuses", 9)) },
   // ---- A3 r1's new plain finds (synthesis 5.1) ----
-  // 2026-12-22 (the cards round, 2a): a card saved for its moment.
-  cardboard_box: { name: "Cardboard Box", group: "plain", aimed: false, rarity: "common", base: face(0, c("bars", 4), c("box", 1)), upgraded: face(0, c("bars", 4), c("box", 2)) },
+  // 2026-12-24: he sits in it. A turn for bars, Hype and Block with nothing frightened, or for one thing alone; used up, or
+  // two of them would sit out a fight. It put a card of his hand by for a turn, which Wait For It does for all of them.
+  cardboard_box: { name: "Cardboard Box", group: "plain", aimed: false, usedUp: true, rarity: "common", base: face(0, c("leftAlone")), upgraded: face(0, c("leftAlone"), c("bars", 5)) },
   // 2026-12-22 (the owner: "one multi-hit guy"): each hit is a card aimed at its thing.
   over_shoulder: { name: "Over Your Shoulder", group: "plain", aimed: true, rarity: "common", base: face(1, ...hits(2, c("scare", 4))), upgraded: face(1, ...hits(3, c("scare", 4))) },
   // Draft-2 154 (Behind the Scenes, draft-1 104): a look at the top of the draw pile, then a card.

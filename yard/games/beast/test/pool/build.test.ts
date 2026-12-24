@@ -85,12 +85,13 @@ describe("P-build: the Build's rules, played", () => {
     expect([end.shut, end.out, r.caged]).toEqual([[2], [], [[2]]]);
   });
 
-  it("No Bar Wasted: this turn's door leaves standing the bars it did not need, and the next turn's takes every bar", () => {
-    const r = fakeRoom([IN(4), { nerve: 10, push: 4, hit: 4 }], { inside: [1], s: { bars: 6 } });
+  // 2026-12-24: it kept the bars past the push; now a door that needs them all takes none.
+  it("No Bar Wasted: the next door that needs every bar takes none, this turn or later, and the one after it takes them", () => {
+    const r = fakeRoom([IN(11), { nerve: 10, push: 11, hit: 4 }], { inside: [1], s: { bars: 6 } });
     playKind(r, "measure", null);
     expect(r.s.bars).toBe(11);
     endOfTurn(r.s, r.port, "press", r.ctx);
-    expect(r.s.bars).toBe(11 - 4);
+    expect([r.s.bars, r.caged, r.said("build:noneTaken").length]).toEqual([11, [[1]], 1]);
     turnStartRules(r.s, r.port, r.ctx, 2);
     r.thing(2).left = 0;
     r.s.inCage.push(2);
@@ -98,21 +99,38 @@ describe("P-build: the Build's rules, played", () => {
     expect(r.s.bars).toBe(0);
   });
 
-  // Promise 10: what the screen says the door does is what it does, No Bar Wasted's kept bars too (words.ts
-  // `doorForecast` folds the families' `barsLeft` as rules.ts `door` does, through `barsLeftBy`).
-  it("No Bar Wasted: the door's forecast says the cell takes only the push, as the door then does", () => {
-    const r = fakeRoom([IN(4)], { inside: [1], s: { bars: 6 } });
+  it("No Bar Wasted waits past a turn with no door, and is gone with a door that had bars to spare", () => {
+    const r = fakeRoom([{ nerve: 10, push: 5 }, { nerve: 10, push: 4, hit: 4 }, { nerve: 10, push: 3 }], {});
     playKind(r, "measure", null);
-    const said = doorForecast(r.s, r.port, r.ctx).takes;
     endOfTurn(r.s, r.port, "press", r.ctx);
-    expect(said).toBe(11 - r.s.bars);
+    turnStartRules(r.s, r.port, r.ctx, 2);
+    const later = structuredClone(r.s);
+    expect(later.fam!.build!.exact).toBe(0);
+    r.s.inCage.push(1);
+    r.thing(1).left = 0;
+    endOfTurn(r.s, r.port, "press", r.ctx);
+    expect(r.s.bars).toBe(5);
+    const spare = fakeRoom([IN(4), { nerve: 10, push: 5 }], { inside: [1] });
+    playKind(spare, "measure", null);
+    endOfTurn(spare.s, spare.port, "press", spare.ctx);
+    expect([spare.s.bars, spare.s.fam!.build!.exact]).toEqual([0, undefined]);
   });
 
-  it("No Bar Wasted keeps nothing on a held door: the hold has used every bar", () => {
+  // Promise 10: what the screen says the door does is what it does, No Bar Wasted's kept bars too (words.ts
+  // `doorForecast` folds the families' `barsLeft` as rules.ts `door` does, through `barsLeftBy`).
+  it("No Bar Wasted: the door's forecast says the cell takes no bar, as the door then does", () => {
+    const r = fakeRoom([IN(11)], { inside: [1], s: { bars: 6 } });
+    playKind(r, "measure", null);
+    expect(doorForecast(r.s, r.port, r.ctx).takes).toBe(0);
+    endOfTurn(r.s, r.port, "press", r.ctx);
+    expect(r.s.bars).toBe(11);
+  });
+
+  it("No Bar Wasted: a held door needs every bar, so it takes none either", () => {
     const r = fakeRoom([IN(10)], { inside: [1], s: { bars: 4 } });
     playKind(r, "measure", null);
-    endOfTurn(r.s, r.port, "hold", r.ctx);
-    expect([r.s.bars, r.caged]).toEqual([0, [[1]]]);
+    const end = endOfTurn(r.s, r.port, "hold", r.ctx);
+    expect([end.paid, r.s.bars, r.caged]).toEqual([1 * r.ctx.t.doorPrice, 9, [[1]]]);
   });
 
   it("Brace Yourself: a held door this turn costs 1 a bar short, and the next turn's the door's price again", () => {
@@ -231,7 +249,7 @@ describe("P-build: the Build's rules, played", () => {
 describe("P-build: the words", () => {
   it("each card says what it does at both faces, Not You in the fixer's F7 words", () => {
     expect(Object.fromEntries(cardsOf("P-build").map((k) => [k, [textOf(k, 0), textOf(k, 1)]]))).toMatchObject({
-      measure: ["Put up 5 bars. This turn, bars a door does not need stay up. Quiet.", "Put up 5 bars. This turn, doors take only half the bars they need. Quiet."],
+      measure: ["Put up 5 bars. If your next door needs every bar that is up, it takes none. Quiet.", "Put up 5 bars. If your next door needs every bar that is up, or all but 1, it takes none. Quiet."],
       brace: ["Gain 6 Block. This turn, holding the door costs 1 health a bar. Quiet.", "Gain 6 Block. This turn, holding the door costs 1 health for every 2 bars short. Quiet."],
       not_you: ["Whatever pushes least gets out, halfway to breaking. Put up 4 bars, plus its push. Quiet.", "Whatever pushes least gets out, 1 short of breaking. Put up 4 bars, plus its push. Quiet."],
       carry_set: ["Put up 7 bars. Turn half your Block into bars. Loud 1.", "Put up 7 bars. Turn all your Block into bars. Loud 1."],
@@ -261,7 +279,7 @@ describe("P-build: the words", () => {
   });
 
   it("each event the family tells has a line", () => {
-    const evs = ["build:spare", "build:cheap", "build:released", "build:noneOut", "build:noBlock", "build:blockToBars", "build:holdOff", "build:half", "build:halfHold", "build:brawl", "build:noBrawl", "build:releasedNear"];
+    const evs = ["build:exact", "build:noneTaken", "build:cheap", "build:released", "build:noneOut", "build:noBlock", "build:blockToBars", "build:holdOff", "build:halfHold", "build:brawl", "build:noBrawl", "build:releasedNear"];
     expect(evs.filter((ev) => cageLine(ev, 1, ["Hall Moth 2"]) === null)).toEqual([]);
     expect(cageLine("build:released", 1, ["Hall Moth 2"])).toBe("Hall Moth 2 goes back out of the cage, halfway to breaking.");
   });
@@ -304,14 +322,14 @@ describe("P-build: each new card played through the engine at both faces (P6)", 
   for (const tier of [0, 1] as const) {
     const bars = (k: string) => (tier === 0 ? KINDS[k as "measure"].base : KINDS[k as "measure"].upgraded).ops.flatMap((o) => ("cage" in o && o.cage === "bars" ? [o.n] : []))[0]!;
 
-    it(`No Bar Wasted${tier ? "+" : ""}: its bars go up, and the turn's door takes ${tier ? "half" : "only"} the moth's push`, () => {
-      const { s, uid } = opening("moths", ["measure", tier], (es, c) => {
+    it(`No Bar Wasted${tier ? "+" : ""}: its bars go up, and a door they fit${tier ? " with one to spare" : ""} takes none`, () => {
+      const { s, uid } = opening("eyes", ["measure", tier], (es, c) => {
         putIn(es, c, es.enc.enemies[0]!.uid);
-        c.bars = 10;
+        c.bars = 6 + tier;
       });
       const after = play(s, uid).state;
-      expect(cageIn(after).bars).toBe(10 + bars("measure"));
-      expect(cageIn(endTurn(after, "press").state).bars).toBe(10 + bars("measure") - (tier === 0 ? 4 : 2));
+      expect(cageIn(after).bars).toBe(11 + tier);
+      expect(cageIn(endTurn(after, "press").state).bars).toBe(11 + tier);
     });
 
     it(`Brace Yourself${tier ? "+" : ""}: its Block, and the hold at 1 health ${tier ? "for every 2 bars" : "a bar"} short`, () => {

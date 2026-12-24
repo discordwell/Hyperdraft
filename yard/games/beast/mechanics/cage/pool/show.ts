@@ -44,7 +44,7 @@ export const SHOW_KINDS = {
   like_sub: { name: "Like and Subscribe", group: "show", route: "show", role: "maker", aimed: false, rarity: "uncommon", base: face(2, c("onCameraLoose", 1)), upgraded: face(2, c("onCameraLoose", 1), c("hypeByLoose", 1)) },
   // A3 r1 (synthesis 5.4, d2 197): the bridge from the Volume, this turn's Loud as Hype. A3 r2 (judge-bold B18;
   // content.dud-census: +0.00, played on a quiet turn for 1 Hype and half a noise of 0): it stays in the hand until the
-  // loud turn, as Echo and Wall of Sound do, and reads all the noise. Beside Superfan the Show makes its own loud
+  // loud turn, as Echo does, and reads all the noise. Beside Superfan the Show makes its own loud
   // turns, and Going Live feeds Go Viral and Premiere Night from it (LN238: no card names that).
   // Its better face draws the card it holds the place of (LN88).
   // The cards round, 2026-12-22: its better face read one and a half times the noise, and two of them under the better

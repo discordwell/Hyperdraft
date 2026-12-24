@@ -24,7 +24,7 @@
 //   each turn gives every loose thing n too.
 // - `tickNow n`: every loose thing takes n percent of its Creeped Out as Fright now, each stack's share credited to its
 //   card, and has none after (Lights Flicker, B9: a converter, it spends what it reads).
-// - `scareByCreep n` (aimed): frighten it n percent of its Creeped Out; the stacks stay (Boo!).
+// - `scareByCreep n` (aimed): frighten it n percent of its Creeped Out; the stacks stay (Under the Bed's better face).
 // - `creepByFright n`: every loose thing gains n percent of its Fright as Creeped Out (Ghost Story).
 // - `blockByCreep n`: Block of n percent of the Creeped Out on every loose thing, added up; the stacks stay (Under the
 //   Covers).

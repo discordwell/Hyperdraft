@@ -20,6 +20,7 @@ import { cardSaid } from "./named.ts";
 import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
 import { cageTuning, corneredBy } from "./tuning.ts";
 import { ringAhead } from "./ring.ts";
+import { inTurnsToCome, leavesAlone } from "./this-turn.ts";
 import { SIGN, signText } from "./foes/words.ts";
 import { biggestOn, cageSay, thingName } from "./words.ts";
 
@@ -96,7 +97,8 @@ export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): nu
   const d = thingDataOf(es.game, e.enemy);
   const keys = d?.ring === undefined ? 0 : ringAhead(d.ring, (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.gate, turns);
   const counts = (d?.counts ?? 0) * turns + keys;
-  return comesTo(es, e, turns, counts) || n + gotOut(es, e, n) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts + hardBlowOn(es, e.enemy, { amount: n, times: 1, flags: [] }, turns);
+  const comes = inTurnsToCome(es.enc.mech?.[CAGE] as unknown as CageState | undefined, () => comesTo(es, e, turns, counts));
+  return comes || n + gotOut(es, e, n) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts + hardBlowOn(es, e.enemy, { amount: n, times: 1, flags: [] }, turns);
 }
 
 /**
@@ -451,7 +453,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     // No attack to core, so no status adds to it or takes from it (core `computeHit`).
     strikeFlat: (uid, amount) => {
-      if (amount > 0 && find(uid) !== undefined) dealHit(es, { src: "enemy", enemy: asUid(uid) }, enemyUnit(uid), PLAYER, amount, false);
+      if (amount > 0 && find(uid) !== undefined && !leavesAlone(cage(), uid)) dealHit(es, { src: "enemy", enemy: asUid(uid) }, enemyUnit(uid), PLAYER, amount, false);
     },
     lands: (uid, amount) => {
       const e = find(uid);
@@ -486,7 +488,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       for (const uid of gone) toExhausted(es, uid);
       return gone.length;
     },
-    askHand: (ev, n) => beginModuleChoice(es, { id: CAGE, ev }, n),
+    askHand: (ev, n, must) => beginModuleChoice(es, { id: CAGE, ev }, n, must),
     showMove: (uid, name) => void showMove(es, asUid(uid), moveNamed(es, asUid(uid), name)),
     calls: (round, pool) => rollFrom(es.run, rngKeys.calls(es.enc.key, round), pool, String)!,
     cardName,

@@ -93,12 +93,12 @@ import { Fingers, Rot, behindAt } from "./behind.tsx";
 import { FitsMark, fitsSlip } from "./slip.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { CageTold, BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, Over, PlayPreview, Shape, ThingAfter, ThingStand, WithNone } from "./shape.tsx";
-import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure, rodsOf } from "./shape.tsx";
+import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, namesAll, thingFigure, rodsOf } from "./shape.tsx";
 import { BarOff, StripEnd } from "./black-bar.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
 import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
-import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
+import { AllGone, CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
 import { wordsSize } from "./reads.ts";
 import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, loudOf, noiseInOf, useRead, withoutLoud } from "./skin.tsx";
 import { GLASS, KEY_FACE, MAIN_KEY } from "./keys.ts";
@@ -563,6 +563,8 @@ const CHOICE_SAYS: Readonly<Record<string, { readonly asks: string; readonly und
   topdeck: { asks: "ON TOP", under: "First card next turn", title: "Put a card back on top", line: "Pick a card from your hand. It goes on top of your draw pile, so it's the first card you draw next turn." },
   exhaustFromHand: { asks: "USE UP", title: "Use a card up", line: "Pick a card from your hand to use up for this fight, or DONE to stop." },
   trade: { asks: "DISCARD", under: "Then draw that and one", title: "Trade cards in", line: "Pick a card to discard, or DONE to stop. Then you draw as many as you discarded, and one more." },
+  clearName: { asks: "USE UP ALL", under: "Of the card you pick", title: "Use up every card of a name", line: "Pick a card from your hand. Every card of its name in your hand, your draw pile and your discard pile is used up for this fight, and each gives you Block." },
+  // Cardboard Box asked it until 2026-12-24, and a fight saved then may wait on it.
   box: { asks: "IN THE BOX", under: "Back next turn", title: "Put a card in the box", line: "Pick a card, or DONE to stop. It comes back as your next turn starts, besides your five." },
 };
 
@@ -603,7 +605,7 @@ function PickPrompt(props: { readonly choice: HandChoice; readonly none: WithNon
         {upTo && <span>{says.asks}</span>}
         <span>
           {upTo ? (props.choice.remaining > 1 ? "AT MOST " : "") : `${says.asks} `}
-          <span data-value-of="choice-left">{props.choice.remaining}</span>
+          {!namesAll(props.choice.own?.ev) && <span data-value-of="choice-left">{props.choice.remaining}</span>}
           {upTo && props.choice.remaining === 1 && " OR NONE"}
         </span>
         {props.none !== null && (
@@ -1743,7 +1745,7 @@ export function NumbersOf(props: { readonly figure: string; readonly box: Rect }
   );
 }
 
-/** Where the Cardboard Box stands: on the floor at his feet, between him and the cage. */
+/** Where Wait For It's box stands: on the floor at his feet, between him and the cage. */
 export function boxSpot(l: Pick<FightLayout, "heroPlate" | "ground">, phone: boolean): Rect {
   const { w, h } = phone ? { w: 36, h: 36 } : { w: 62, h: 60 };
   return { x: l.heroPlate.x + l.heroPlate.w - w, y: l.ground + 2 - h, w, h };
@@ -1755,7 +1757,7 @@ export function countsBeside(counts: Rect, spot: Rect, stands: boolean): Rect {
 }
 
 /**
- * The Cardboard Box (2026-12-22): the cards in it stand out of it by his feet until they fly back to his hand. Wait For It
+ * Wait For It's box (2026-12-22): the cards in it stand out of it by his feet until they fly back to his hand. The card
  * sets it down open before anything is in it, and while cards wait to come back it says how many he starts his next turn
  * with (`next`, the cage's `nextHand`). With neither, only its place is there, for the first card to fly to.
  */
@@ -2107,7 +2109,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const upAt = (inAir !== null && aiming === null) || back !== null || won ? -1 : inSlot.findIndex((x) => x !== undefined && x.uid === (aiming ?? peek ?? aim));
   const aside = goAside(inHand, upAt < 0 ? -1 : inHand.indexOf(slots[upAt]!), manners.wide, manners.room, upAt >= 0 && inSlot[upAt]?.uid === row.on ? row.x ?? undefined : undefined);
   const asideBy = (i: number): number => (i === upAt ? aside.x - slots[i]!.x : (aside.by[inHand.indexOf(slots[i]!)] ?? 0));
-  // A choice from the hand the engine waits on (Give It Away's put-back, Cardboard Box's card): the hand's cards answer it.
+  // A choice from the hand the engine waits on (Give It Away's put-back, Clear the Shelves' name): the hand's cards answer it.
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
   // The card its arrow goes from: the one aimed, or, taken up by a key, the one that is up; and where it stands.
@@ -2501,6 +2503,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                     {wish !== null && <WishMark wish={wish} name={cardLabel(h)} />}
                     {again !== null && wish === null && <TimesOver kind={again} name={cardLabel(h)} />}
                     {cage?.seen?.includes(h.uid) === true && <SeenMark />}
+                    {m.obs?.byName?.[h.uid] !== undefined && <AllGone all={m.obs.byName[h.uid]!} name={cardLabel(h)} />}
                   </span>
                   {fitsSlip(would) && <FitsMark name={cardLabel(h)} />}
                   {types?.card === h.uid && <TypedKey n={types.n} times={types.times} size={covered ? 28 : 44} style={{ left: covered ? 0 : 6, top: covered ? size.h * 0.5 : size.h * 0.51 - 46 }} />}

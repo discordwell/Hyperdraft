@@ -465,16 +465,15 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
       return fright(n * k.noise) * f.loose;
     case "megaphone":
       return fright(k.hype) * k.aimed;
+    // The rest of the hand's noise on one thing, so many times more; the others hear none of it, nor does the cage.
     case "louder":
-      return fright(k.loudAfter * n) * f.loose;
+      return fright(k.loudAfter * (n + 1)) - fright(k.loudAfter) * f.loose + BAR * k.loudAfter * k.caged;
     case "bars":
       return bars(n);
     case "double":
       return bars(k.bars);
     case "barsByHype":
       return bars(n * k.hype);
-    case "barsByNoise":
-      return bars(n * k.noise);
     case "barsByPush":
       return bars(share(k.push)) * k.caged;
     case "barsByClasses":

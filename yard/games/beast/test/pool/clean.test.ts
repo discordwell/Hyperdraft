@@ -84,7 +84,7 @@ describe("P-clean", () => {
 const LOUD_UP: Readonly<Record<string, { readonly down: (es: EncSim, c: CageState) => void; readonly quiet: number }>> = {
   "nothing down": { down: () => {}, quiet: 0 },
   "Make Some Noise! down": { down: (_es, c) => void (c.powers.amp = 1), quiet: 0 },
-  "Louder! played": { down: (_es, c) => void (c.louder = 1), quiet: 0 },
+  "Louder! played on it": { down: (es, c) => void ((c.louder = 1), (c.ear = es.enc.enemies[0]!.uid)), quiet: 0 },
   // It makes a quiet card Loud 3, and what stood in the cage hears that as it hears any noise.
   "Turn It Up down": { down: (_es, c) => void (famOf(c, "volume").loudUp = 3), quiet: 3 },
   "every one of them": {

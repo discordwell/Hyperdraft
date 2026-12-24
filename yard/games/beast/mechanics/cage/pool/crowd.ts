@@ -30,10 +30,9 @@ export const CROWD_KINDS = {
   // which stays (page.look-alike; the contract's skeleton, A3 r1 p1).
   squeeze_in: { name: "Squeeze In", ...crowd, role: "reader", aimed: false, usedUp: true, rarity: "uncommon", base: face(0, c("barsByPush", 100), c("bars", 3)), upgraded: again(face(0, c("barsByPush", 100), c("bars", 3), c("usedUpOn", 2))) },
   mixed_company: { name: "Mixed Company", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("bars", 3), c("barsByClasses", 6)), upgraded: face(0, c("bars", 3), c("barsByClasses", 9)) },
-  // A3 r2 (judge-bold B21, judge-sameness 1.2): the heads in the cage onto one thing. On the room by the push in the
-  // cage it was Shake It Off's act, and at a lone big thing (the Eyes, the boss) the Crowd had no reader of its own count to
-  // land there: the round-1 fixer's cause of its clearing no act. Aimed, it lands every head on the thing it is aimed at.
-  peer_pressure: { name: "Peer Pressure", ...crowd, role: "reader", aimed: true, rarity: "uncommon", base: face(0, c("scare", 2), c("scareByHeads", 3)), upgraded: face(0, c("scare", 2), c("scareByHeads", 5)) },
+  // 2026-12-24: the push in the cage onto one thing, so the fuller and the louder the cage, the more it frightens, and what
+  // he dreads at the door is what he wants here. Aimed, so a lone big thing has the whole of it (A3 r2, judge-bold B21).
+  peer_pressure: { name: "Peer Pressure", ...crowd, role: "reader", aimed: true, rarity: "uncommon", base: face(0, c("scareByPush", 100)), upgraded: face(0, c("scareByPush", 150)) },
   // The bridge from heads into Hype, the Show's count.
   group_photo: { name: "Group Photo", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(1, c("hype", 1), c("hypeByHeads", 2)), upgraded: face(1, c("hype", 1), c("hypeByHeads", 3)) },
   // A maker by class: a room of one class runs in together.

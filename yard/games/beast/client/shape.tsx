@@ -105,10 +105,10 @@ export type EndOffer = {
   /**
    * What the cell takes of the bars standing as the door shuts (`does: "shut"`; none otherwise), so its line gives the
    * reason the rules give: `spare`, the bars past the push, which the cell did not need; `kept`, those of the standing
-   * bars it leaves (none, all of `spare` under Scaffolding or No Bar Wasted, half of them under The Old Padlock, more
-   * than `spare` with No Bar Wasted made better, which leaves half of those it needed too); `taken`, the rest of them. The
+   * bars it leaves (none, all of `spare` under Scaffolding, half of them under The Old Padlock, every bar under No Bar
+   * Wasted where the door needs them all); `taken`, the rest of them. The
    * rest of `barsLeft` went up as the door shut. Regression (A3 r2, the verifier): the line named The Old Padlock while
-   * No Bar Wasted left every spare bar, and said the cell took only what it needed of bars Folding Fence put up.
+   * another card left the bars, and said the cell took only what it needed of bars Folding Fence put up.
    */
   readonly cellBars: { readonly spare: number; readonly kept: number; readonly taken: number };
   /** What this end does to the Doorman by his own doors (mechanics/cage/gate.ts `doorsAhead`; 2026-12-22); null with nothing. */
@@ -298,6 +298,8 @@ export type BeastObs = Observation & {
   readonly numbers?: Readonly<Record<string, readonly AmountNow[]>>;
   /** What a card that counts the cards used up gives where he uses up no more, while it waits for his pick (turn.tsx `withNone`); absent elsewhere. */
   readonly withNone?: WithNone;
+  /** What picking each card of his hand uses up, by card, while Clear the Shelves waits for his pick (turn.tsx `byName`); absent elsewhere. */
+  readonly byName?: Readonly<Record<number, ByName>>;
   /** What the fight just won paid for its cells, on the reward pages after it (engine.tsx `paidOf`); absent elsewhere. */
   readonly paid?: Paid;
   /**
@@ -306,6 +308,11 @@ export type BeastObs = Observation & {
    */
   readonly bonusTaken?: { readonly name: string; readonly gave: number };
 };
+
+/** The cards one name uses up, and the Block of them all. */
+export type ByName = { readonly cards: number; readonly block: number };
+/** Whether a choice takes every card of the picked one's name, so no count of picks is said (Clear the Shelves). */
+export const namesAll = (ev: string | undefined): boolean => ev === "clearName";
 
 /** The Fright on the thing the card was played on, or the Hype, by its glyph. */
 export type WithNone = { readonly glyph: "scare" | "hype"; readonly n: number };
@@ -620,7 +627,7 @@ export const ZONE = {
   played: "played",
   /** Cards used up this fight (core `exhaust`: "Used up."). */
   exhausted: "exhausted",
-  /** The Cardboard Box (core `standing`): a card in it comes back to his hand as his next turn starts. */
+  /** Wait For It's box (core `standing`): a card in it comes back to his hand as his next turn starts. */
   box: "box",
   /** The hole in SCP-106's chest: a card he takes sinks into it (behind.tsx `Sunk`). */
   wall: "wall",
@@ -692,7 +699,7 @@ export const VALUE = {
   /** The cards he can still play this turn, under a deal that sets how many (fight.tsx `playsLeft`). */
   playsLeft: "plays-left",
   exhausted: "exhausted",
-  /** Cards in the Cardboard Box until his next turn, and the cards he starts that turn with. */
+  /** Cards in Wait For It's box until his next turn, and the cards he starts that turn with. */
   box: "box",
   nextHand: "next-hand",
   /** The cage (2.4, 2.9): its bars, what everything in it pushes with, the bars short; Hype; the turn's Loud; the Stick of Chalk. */
@@ -1105,7 +1112,7 @@ export type Look = {
   tally(n: number): Drawn;
   /** His camera set down in the room and pointed at him (packet section 2; LN18, LN26), drawn on a fight's floor. */
   camera: Drawn;
-  /** The Cardboard Box's front, over the cards in it, on a fight's floor by him. */
+  /** The box's front, over Wait For It's cards in it, on a fight's floor by him. */
   cardBox: Drawn;
 };
 
