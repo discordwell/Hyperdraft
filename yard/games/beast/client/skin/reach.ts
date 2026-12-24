@@ -28,7 +28,7 @@ export const FIRST_REACH: Readonly<Record<string, number>> = {
 
 export const CAST_REACH: Readonly<Record<string, number>> = {
   // Fourteen more numbers (2026-12-24; scps/), as their stand-ins measure.
-  "enemy/beast_squonk": 0.74,
+  "enemy/beast_squonk": 0.739,
   "enemy/beast_a2_robot": 0.454,
   "enemy/beast_a2_brass": 0.36,
   "enemy/beast_a2_ink": 0.377,

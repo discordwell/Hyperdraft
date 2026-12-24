@@ -141,8 +141,24 @@ const WIPES: Stand<P> = { ...SITS, withers: [-7.4, 21.6, 0], nape: [-13.6, 26, 0
 /** Up on all fours over it, that foot in the air. */
 const STAMPS: Stand<P> = { ...REST, hip: [13, 14, 0], waist: [3, 19, 0], withers: [-6.4, 28, 0], nape: [-11, 34.6, 0], shN: [-7.4, 22, 8], elN: [-15, 18, 11], anN: [-22, 23, 12], toN: [-29, 29, 12.6], shF: [-7, 22, -7.6], elF: [-8, 12, -9.4], thN: [14, 13, 8], thF: [14, 13, -8] };
 const SLAPS: Stand<P> = { ...REST, hip: [13, 13.4, 0], waist: [2, 14.6, 0], withers: [-10.4, 18.6, 0], nape: [-17, 22.4, 0], shN: [-12, 14, 8.4], elN: [-18.4, 8, 11], anN: [-25.4, 2.6, 12], toN: [-34, .9, 12.6], shF: [-11, 14, -7.6], elF: [-9.6, 9, -9.4] };
+/** The second: a foot over one eye as it howls; low over its puddle, that foot out to the side; and full with its head hung, about to be sick with it. */
+const HIDES: Stand<P> = { ...SITS, withers: [-5, 24.6, 0], nape: [-9, 31, 0], shN: [-7, 19, 8.6], elN: [-14, 15, 13.6], anN: [-19, 23, 13], toN: [-21.6, 31, 11.4] };
+const CREEPS: Stand<P> = { ...REST, hip: [14, 15, 0], waist: [3, 17, 0], withers: [-9, 19.4, 0], nape: [-15.4, 23.6, 0], shN: [-10, 15, 8.4], elN: [-11, 13, 16], anN: [-17, 14, 22], toN: [-24, 15, 25], shF: [-10, 15, -7.6], elF: [-9.6, 9, -9.4], thN: [15, 13.6, 8], thF: [15, 13.6, -8] };
+const HANGS: Stand<P> = { ...SITS, hip: [13, 13.6, 0], waist: [3, 19.4, 0], withers: [-7.6, 25.6, 0], nape: [-14.6, 28.4, 0], shN: [-9.4, 19, 8.4], elN: [-7.4, 10.6, 12.6], shF: [-9.4, 19, -8.4], elF: [-8.4, 10.6, -12], thN: [14, 12.4, 9], thF: [14, 12.4, -9] };
+/** The third: down on its elbows with its snout straight up; its hoof in the air and not its web; and sat back on its behind, its belly out. */
+const BEGS: Stand<P> = { ...REST, hip: [13, 13.4, 0], waist: [2, 14.6, 0], withers: [-9, 17, 0], nape: [-14.6, 22, 0], shN: [-10.4, 13, 8], elN: [-12, 6, 12], anN: [-20, 2.8, 12.6], toN: [-28.4, 1, 14], shF: [-10.4, 13, -8], elF: [-12.6, 6, -11.4], anF: [-20, 2.8, -11.6], toF: [-25.6, 1, -12] };
+const HOOFS_UP: Stand<P> = { ...STAMPS, withers: [-6.4, 27, 0], nape: [-11.6, 33, 0], elN: [-6.6, 11, 9.6], anN: [-9.4, 3, 10.4], toN: [-18, 1, 11.6], elF: [-15, 19, -10], anF: [-22.6, 23, -9], toF: [-27.6, 27, -8.4] };
+const SITS_BACK: Stand<P> = { ...SITS, hip: [12, 11.6, 0], waist: [6, 18, 0], withers: [-1, 27.4, 0], nape: [-4.6, 34.4, 0], shN: [-3, 21.6, 8.4], elN: [-8.4, 13.6, 12], anN: [-15.4, 9.6, 11], toN: [-23, 8.6, 10.4], shF: [-3, 21.6, -8.4], elF: [-8.4, 13.6, -11], anF: [-15, 9.6, -9.6], toF: [-20, 8.8, -9], haN: [4.4, 3, 15], hoN: [-4, 2, 17.6], haF: [4.4, 3, -15], hoF: [-1.4, 2, -16.6] };
 /** Full, on its toes. */
 const FULL: Stand<P> = { ...SITS, hip: [13, 13, 0], waist: [3, 18, 0], withers: [-6, 27, 0], nape: [-10, 33.6, 0], shN: [-7.4, 21, 8.4], elN: [-7.4, 11.4, 11], shF: [-7.4, 21, -8.4], elF: [-8.4, 11.4, -10.4], thN: [14, 12, 8.6], thF: [14, 12, -8.6] };
+/** Which of them it is: as what it stands before each of its three blows, how far up its head is then and turned to the lens, its colour, and how full its skin is. */
+type Way = { readonly stands: Stand<P>; readonly nods: number; readonly turns: number };
+type Pig = { readonly sobs: Way; readonly stamps: Way; readonly fills: Way; readonly tint: Rgb; readonly fat: number };
+const PIGS: readonly Pig[] = [
+  { sobs: { stands: SITS, nods: .47, turns: .36 }, stamps: { stands: STAMPS, nods: .1, turns: .2 }, fills: { stands: FULL, nods: .3, turns: .3 }, tint: [1, 1, 1], fat: 0 },
+  { sobs: { stands: HIDES, nods: .2, turns: .8 }, stamps: { stands: CREEPS, nods: .3, turns: .6 }, fills: { stands: HANGS, nods: -.24, turns: .7 }, tint: [.84, .93, 1.04], fat: 1 },
+  { sobs: { stands: BEGS, nods: .74, turns: .2 }, stamps: { stands: HOOFS_UP, nods: .34, turns: .5 }, fills: { stands: SITS_BACK, nods: .5, turns: .5 }, tint: [.95, .83, .78], fat: -.7 },
+];
 /** And all of it out. */
 const POURS: Stand<P> = { ...SITS, hip: [12, 12, 0], waist: [1, 15, 0], withers: [-11, 21, 0], nape: [-18.4, 25, 0], shN: [-11, 15.4, 8], elN: [-10, 9, 11], anN: [-15.4, 3, 12], toN: [-23.6, 1, 14], elF: [-14, 9.6, -9.6], anF: [-19, 3.2, -9.6], toF: [-24.4, 1.2, -10] };
 /** Its forehead at the bars, both front feet round one of them. */
@@ -205,9 +221,9 @@ const white = coat(0xe9ddcf, .1, .05), pupil = coat(0x1a0d0c, .35, .02), glint =
 const THREADS = `.6 * pow(1. - abs(2. * fleshCloud(vec3(vRest.x * .34, vRest.y * .13 + clock4 * .5, vRest.z * .2)) - 1.), 14.) + .5 * pow(1. - abs(2. * fleshCloud(vec3(vRest.x * .8 + 9., vRest.y * .3 + clock4 * .8, vRest.z * .4)) - 1.), 16.)`;
 
 export const squonk: Build = kit => {
-  const { mood } = kit, TURN = .42, bones = new Bones(kit, REST, BONES), { stage } = bones, geometry = shape(), other = kit.who % 2;
+  const { mood } = kit, TURN = .42, bones = new Bones(kit, REST, BONES), { stage } = bones, geometry = shape(), pig = PIGS[kit.who % PIGS.length]!;
   kit.turn(TURN);
-  const melts = { fill: { value: 0 }, melt: { value: 0 }, squash: { value: 0 }, clock4: { value: 0 }, tint4: { value: new THREE.Color(...(other === 1 ? [.84, .93, 1.04] as const : [1, 1, 1] as const)) } };
+  const melts = { fill: { value: 0 }, melt: { value: 0 }, squash: { value: 0 }, clock4: { value: 0 }, tint4: { value: new THREE.Color(...pig.tint) } };
   const { material } = wet(kit, 'squonk', { pores: 2.6, fine: .11, shine: 1.15 }, {
     uniforms: melts,
     head: 'attribute vec3 goes; uniform vec3 tint4; uniform float fill, melt, squash, clock4; varying float vWater; float waters = 0.;',
@@ -265,9 +281,9 @@ export const squonk: Build = kit => {
     let mouth = howls, shutEyes = .2 + .75 * max(howls, sob);
     const as = (to: Stand<P>, head: Head, k: number): void => { if (k > 0) so = between(so, headed(to, { ...head, swing: head.swing + swing }), k); };
     // Before it sobs at him it has begun to: its head thrown back, its mouth wide.
-    as(moved(SITS, { nape: [.3 * quivers, .3 * quivers, 0], withers: [0, .8 * max(0, sin(t * 6)), 0] }), { nods: .47 + .06 * sin(t * 8), turns: .36, jaw: .42 + .13 * sin(t * 12), swing: .2 * sin(t * 8) }, first);
-    as(moved(STAMPS, { anN: [0, .5 * quivers, 0], toN: [0, .7 * quivers, 0] }), { nods: .1, turns: .2, jaw: .16, swing: 0 }, second);
-    as(moved(FULL, { nape: [.24 * quivers, 0, .2 * quivers] }), { nods: .3, turns: .3, jaw: -.2, swing: .1 }, third);
+    as(moved(pig.sobs.stands, { nape: [.3 * quivers, .3 * quivers, 0], withers: [0, .8 * max(0, sin(t * 6)), 0] }), { nods: pig.sobs.nods + .06 * sin(t * 8), turns: pig.sobs.turns, jaw: .42 + .13 * sin(t * 12), swing: .2 * sin(t * 8) }, first);
+    as(moved(pig.stamps.stands, { anN: [0, .5 * quivers, 0], toN: [0, .7 * quivers, 0] }), { nods: pig.stamps.nods, turns: pig.stamps.turns, jaw: .16, swing: 0 }, second);
+    as(moved(pig.fills.stands, { nape: [.24 * quivers, 0, .2 * quivers] }), { nods: pig.fills.nods, turns: pig.fills.turns, jaw: -.2, swing: .1 }, third);
     as(w2 > .3 && ready < .99 ? SLAPS : w3 > .3 ? POURS : moved(POURS, { nape: [2, 2, 0] }), { nods: w2 > .3 ? -.1 : .1, turns: .1, jaw: .56, swing: 0 }, blow);
     as(moved(LEANS, { nape: [0, .9 * sob, 0], withers: [0, .7 * sob, 0] }), { nods: -.5 + .7 * howls, turns: .3, jaw: .05 + .3 * howls, swing: 0 }, penned);
     const h = heave(time * 1000);
@@ -279,12 +295,12 @@ export const squonk: Build = kit => {
     if (lens > 0) as(so, { nods: .05, turns: .95, jaw: .1, swing: 0 }, lens * (1 - waters) * (1 - down));
     // It fills as it gets ready, and is empty once it has let go.
     const fill = max(.12 * first, third, .35 * second) * (1 - blow) + .5 * hit * (1 - waters);
-    melts.fill.value = max(fill * (1 + .05 * quivers), .55 * waters, .24 * other);
+    melts.fill.value = max(fill * (1 + .05 * quivers), .55 * waters, .24 * pig.fat);
     const melted = max(waters, .29 + .05 * sin(t * .8) - .3 * max(second, third, blow * .7) - .2 * max(shoves, out) - .1 * hit + .08 * howls);
     melts.melt.value = melted; melts.squash.value = smooth(waters, .25, 1); melts.clock4.value = time === 0 ? 0 : t;
     if (w3 > .3 && blow > .6) wept = time;
-    // The second of two is the fatter one, with the longer ears.
-    bones.stand(so, n => (n < 3 ? 1 + .022 * sin(t * 2.1) + .05 * sob + .05 * other : n > 5 && n < 10 ? 1 + .16 * other : 1));
+    // The second is the fattest, with the longest ears.
+    bones.stand(so, n => (n < 3 ? 1 + .022 * sin(t * 2.1) + .05 * sob + .05 * pig.fat : n > 5 && n < 10 ? 1 + .16 * pig.fat : 1));
     // Round to the lens, seen a little from above; what runs goes along the floor, and out of a burst cage the other way.
     bones.steady(TURN * (1 - lens) * (1 - out) + PI * out * .92, .24);
     stage.position.set(-2 * blow, flees * .6 + (w2 > .3 ? 0 : 1.6 * second), 0);
