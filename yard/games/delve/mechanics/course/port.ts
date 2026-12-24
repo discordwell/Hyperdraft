@@ -244,6 +244,13 @@ export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit)
   }
 }
 
+/** A thing a foe pushed off the end, which rolls (Runaway Cart, 2026-12-24): it hits every foe for `hits`, from the block it left. */
+export function rollsOff(es: EncSim, c: CourseState, thing: { readonly uid: number; readonly width: number }, from: number, hits: number): void {
+  emitAbout(es, "rolledOff", hits, { card: thing.uid, block: from });
+  coursePort(es).toppled(thing.uid);
+  for (const foe of es.enc.enemies.map((e) => e.uid as number)) if (es.enc.enemies.some((e) => e.uid === foe)) hitOutside(es, c, foe, { card: thing.uid, block: from, width: thing.width, laid: false, edge: false, amount: hits });
+}
+
 /** Get Behind the Wall (2026-12-22): as Wren's next turn starts, the Guard the foes left her hits the front foe (ops/row.ts `behindHits`). The foes' turn shown before Work ends with the same hits (forecast.ts `foesTurn`). */
 export function strikeFromBehind(es: EncSim, c: CourseState): void {
   for (const h of behindHits(c)) {

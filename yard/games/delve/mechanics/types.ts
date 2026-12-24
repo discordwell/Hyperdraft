@@ -379,6 +379,8 @@ export type PoolOp =
   | { readonly op: "pair"; readonly n: Whole }
   /** 2026-12-24: until her next turn no hit reaches her, and each foe is hit for `size` the first time it is stopped so; once the Work is done, the block it lies on is gone for the fight (Burn That Bridge). */
   | { readonly op: "burnBlock"; readonly size: Size }
+  /** 2026-12-24: once the Work is done its thing goes on to the next block it can stand on, and off the end hits every foe for `per` a block it has gone, those it jumped too, and is gone (Runaway Cart). */
+  | { readonly op: "roll"; readonly per: Size }
   // ---- the noise (family `noise`, part P-noise: S36, S42, S43) ----
   /**
    * S36: the card there fires once more for each of `count` (Deep Echo: the dark's marks this fight). With `climb`, each
@@ -540,7 +542,7 @@ export type Built = {
    * A spike's number: Light the Room's and Struck Lode's, grown by one a fire; Temper's, the tiers it gives the edges of
    * this Work (`temperTiers`, set as it fires). The Fold reads its count live (`foldGives`), so its `n` stays 0. Keld's
    * Mark's (2026-12-22), the tiers it has given every edge this fight. Counting Stones' cards counted since the last that
-   * fired more (`countLaid`). 0 for anything else.
+   * fired more (`countLaid`). A Runaway Cart's blocks gone so far (2026-12-24). 0 for anything else.
    */
   n: number;
   /**
@@ -1217,6 +1219,8 @@ export const COURSE_EVENTS = {
   hushed: "the fight's noise fell (n: the noise)",
   bridged: "a foe's hit fell into the gap of a burnt block, and struck neither Wren nor a wall (n: what it was for; about: the foe, the card that burnt the block, and the block)",
   gone: "a burnt block is gone, and the course has closed up over it (n: 1; about: the card that burnt it, and the block it was)",
+  rolled: "a thing that rolls went on to its next block (n: the blocks it has gone so far; about: the thing, and the block it stands on now)",
+  rolledOff: "a thing that rolls left the course by its end, and is about to hit every foe (n: what it hits each for; about: the thing, and the block it left)",
   // 2026-12-22, the foes' round.
   sign: "a foe did what its own rule does to something of Wren's (n: the number of it, or 1; about: the foe and the card or block, `own` the whole of it, `FoeSign`)",
   raised: "a card gained a tier for the rest of the run (n: the tiers; about: that card)",

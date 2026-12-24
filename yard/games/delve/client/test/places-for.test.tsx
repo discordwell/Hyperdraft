@@ -23,7 +23,8 @@ import { heldPlaces } from "../held-places.tsx";
 import client from "../index.tsx";
 import { handChips, orderIn } from "../left.tsx";
 import { liftingOf } from "../lifts.tsx";
-import type { DelveState, Model, Shape } from "../shape.tsx";
+import { rolledBy } from "../table.tsx";
+import type { DelveEvent, DelveState, Model, Shape } from "../shape.tsx";
 import { DROP, KEY, ZONE } from "../shape.tsx";
 
 afterEach(() => drags.set(null));
@@ -197,6 +198,47 @@ describe("Burn That Bridge in the air", () => {
     const { s, hand: [bridge] } = turn(["pick", null, null], ["bridge"], { before: (_, c) => void (c.len = 3) }), o = engine.observe(s);
     expect(pressCard(o.turn, null, bridge!)).toEqual({ why: "Your row needs these three." });
     for (const form of ["desk", "phone"] as const) expect(page(s, form, null).split('data-hand-card="').slice(1).map((x) => x.includes("data-pale")), form).toEqual([true]);
+  });
+});
+
+describe("Runaway Cart in the air", () => {
+  const says = (s: DelveState, uid: number) => held(s, uid).gains.map((g) => [g.at, g.says, g.short]);
+
+  it("says on every free block when it is off the end and what it hits every foe for then", () => {
+    const { s, hand: [cart] } = turn([], ["runaway"]);
+    expect(says(s, cart!)).toEqual([6, 5, 4, 3, 2, 1].map((n, at) => [at, `${n} ${n === 1 ? "turn" : "turns"}, ${10 * n}`, `${10 * n} in ${n}`]));
+    // What stands is jumped, and counts; and once it is past the Cairn that lifts it, so it hits harder from every place.
+    const jumps = turn([null, { stands: "wall" }, { stands: "wall" }, null, { stands: "cairn" }], ["runaway"]);
+    expect(says(jumps.s, jumps.hand[0]!)).toEqual([[0, "3 turns, 96", "96 in 3"], [3, "2 turns, 48", "48 in 2"], [5, "1 turn, 16", "16 in 1"]]);
+    for (const form of ["desk", "phone"] as const) {
+      const none = page(s, form, cart!), over = page(s, form, cart!, 2);
+      expect([all(none, "data-gains"), takes(none), all(none, "data-rolls")], form).toEqual([[0, 1, 2, 3, 4, 5], 6, []]);
+      expect(all(over, "data-gains"), form).toContain(2);
+    }
+  });
+
+  it("standing or laid, shows its next block and the same two numbers, by what the row laid puts in its way", () => {
+    const moves = (html: string) => [...html.matchAll(/data-moves="([0-9a-z-]+)"/g)].map((m) => m[1]);
+    const of = (row: Row) => ((t) => ({ rolls: engine.observe(t.s).turn!.after.rolls?.map(({ uid: _uid, ...x }) => x), html: (["desk", "phone"] as const).map((form) => page(t.s, form, null)) }))(turn(row, []));
+    const on = of([null, { stands: "runaway" }]);
+    expect([on.rolls, on.html.map(moves)]).toEqual([[{ at: 1, to: 2, turns: 5, hits: 50 }], [["1-2"], ["1-2"]]]);
+    expect(on.html[0]).toContain("5 turns, 50");
+    const over = of([null, { stands: "runaway" }, "cairn"]);
+    expect([over.rolls, over.html.map(moves)]).toEqual([[{ at: 1, to: 3, turns: 4, hits: 80 }], [["1-3"], ["1-3"]]]);
+    const off = of([null, null, null, null, null, "runaway"]);
+    expect([off.rolls, off.html.map(moves)]).toEqual([[{ at: 5, to: null, turns: 1, hits: 10 }], [["5-off"], ["5-off"]]]);
+    expect(of(["brace"]).rolls).toBeUndefined();
+  });
+
+  it("is where the replay has rolled it, and gone once it is off the end", () => {
+    const rows: readonly (readonly [Row, number, { readonly by: number; readonly off: boolean }])[] = [[[{ stands: "runaway" }, { stands: "wall" }], 0, { by: 2, off: false }], [[null, null, null, null, null, "runaway"], 5, { by: 1, off: true }]];
+    for (const [row, at, goes] of rows) {
+      const { s, on } = turn(row, []), r = engine.step(s, KEY.work);
+      if (!r.ok) throw new Error(r.reason);
+      const flat = (x: (typeof r.log)[number]): readonly DelveEvent[] => ("block" in x ? x.children.flatMap(flat) : [x]);
+      const m = modelOf(s), rolls = r.log.flatMap(flat).find((e) => e.e === "mech" && (e.ev === "rolled" || e.ev === "rolledOff"))!;
+      expect([...rolledBy({ ...m, view: engine.fold(m.view!, rolls) })]).toEqual([[on[at], goes]]);
+    }
   });
 });
 

@@ -44,14 +44,14 @@ import { OVER_ROW } from "./plan.ts";
 import { unitOf } from "./skin/rooms.ts";
 import { emptyChips, sandWords } from "./left.tsx";
 import type { Raised } from "./lifts.tsx";
-import { Betweens, Burnt, Gains, OreLeft, frameOf, useHeldPlaces } from "./held-places.tsx";
+import { Betweens, Burnt, Gains, OreLeft, Rolling, frameOf, useHeldPlaces } from "./held-places.tsx";
 import { GivesTag, Ledges, RAISED, liftingOf } from "./lifts.tsx";
 import { AdderRow, liesOn, piecesOn } from "./adder.tsx";
 import { CREEPS, STIRS, STIRS_CSS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, holesIn, doneTo, goesBy, headsOver, movedBy, overStanding, riseOver, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
 import { INK } from "./skin.tsx";
 import { capsEms } from "./type.ts";
-import { HAND_WIDEST, READ, NOBODY, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
+import { rolledBy, HAND_WIDEST, READ, NOBODY, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
 import { GasOnBlocks, gasOn } from "./gas.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -1392,7 +1392,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // The Adder lies over the row: over a block with a thing, a card or marks on it, its piece there lifts.
   const lying = course.foes.find(liesOn), pieces = lying === undefined ? [] : piecesOn(m, lying);
   const full = new Set([...under, ...rowAt, ...course.blocks.flatMap((b) => (b.stands !== null || (b.face && course.seam.ore > 0) ? [b.at] : []))]);
-  const did = stillDone(m), done = doneTo(did, wallsHit(m), wallsThrew(m));
+  const did = stillDone(m), done = doneTo(did, wallsHit(m), wallsThrew(m), rolledBy(m));
   const dugOut = did.filter((s) => s.kind === "digs").length;
   // The room the course's window has after its last block, where the course ends short of it and does not scroll.
   const tail = isPhone(l) && !l.phone.scrolls && l.phone.blocks === course.len ? l.phone.courseView.x + l.phone.courseView.w - (l.course.x + course.len * (l.course.block + l.course.gap) - l.course.gap) : 0;
@@ -1427,7 +1427,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     <div data-region="course">
       {phone && <style>{PHONE_MARKS_CSS}</style>}
       {bearers.some((b) => b.struck === true) && <style>{STOPPED_CSS}</style>}
-      {(did.length > 0 || Object.keys({ ...done.walls, ...done.threw }).length > 0) && <style>{MOVED_CSS}</style>}
+      {(did.length > 0 || done.rolls.size > 0 || Object.keys({ ...done.walls, ...done.threw }).length > 0) && <style>{MOVED_CSS}</style>}
       {phone && named && <style>{PHONE_QUIET_CSS}</style>}
       {cracked.size > 0 && held !== null && <style>{STIRS_CSS}</style>}
       <CourseWindow l={l}>
@@ -1491,6 +1491,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {lying !== undefined && <AdderRow pieces={pieces} was={lying.pieces} full={full} l={l} front dark={standsDark(m, lying.uid)} />}
       <SignMarks on={signs} names={names} course={l.course} bearers={bearers} air={dragged} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} holes={holes} picked={held === null ? null : turn?.holders[held] === undefined ? "other" : { left: turn.holders[held] }} slides={isPhone(l) && l.phone.scrolls} />
       {fired === 0 && shownTurn?.burns !== undefined && <Burnt burns={shownTurn.burns} course={l.course} phone={phone} />}
+      {fired === 0 && <Rolling rolls={(shownTurn?.after.rolls ?? []).filter((x) => x.uid !== held)} course={l.course} phone={phone} />}
       {held !== null && <Betweens between={places.between} over={row === lies ? null : (row.laid.find((x) => x.uid === held)?.at ?? null)} course={l.course} />}
       {held !== null && <Gains gains={places.gains} lies={lands === undefined ? null : { at: lands.at, width: widthOf(lands.uid) }} course={l.course} phone={phone} />}
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the

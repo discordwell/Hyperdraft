@@ -688,6 +688,10 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return "A burnt block is gone for the fight.";
     case "bridged":
       return `A hit of ${n} falls into the gap.`;
+    case "rolled":
+      return "A thing that stands rolls on.";
+    case "rolledOff":
+      return `A thing that stood rolls off the end and hits every foe for ${n}.`;
     case "widened":
       return n === 1 ? "You gain a block." : `You gain ${n} blocks.`;
     case "shied":
@@ -820,6 +824,10 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
   switch (ev) {
     case "built":
       return `${card} stands${at}.`;
+    case "rolled":
+      return `${card} rolls on${a.block === undefined ? "" : ` to block ${a.block + 1}`}.`;
+    case "rolledOff":
+      return `${card} rolls off the end and hits every foe for ${n}.`;
     // The noise line says what the dark heard; the dig said it too (T5 r4 looker-first-timer F3).
     case "dug":
       return `${card} digs ${n} ore from the seam.`;

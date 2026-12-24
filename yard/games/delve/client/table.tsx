@@ -59,6 +59,7 @@ import { REACH, THEN, WHO } from "./ops/line.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, HitPart, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
 import { DROP, HERO, KEY, foeFigure, isBlow, toldFigure } from "./shape.tsx";
+import type { DoneTo } from "./foe-things.tsx";
 import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import { byStruck } from "../mechanics/course/forecast.ts";
 import type { BossKey, BossSeen, CourseScene, Hour } from "./plan.ts";
@@ -100,6 +101,15 @@ export function wallsHit(m: Pick<Model, "obs" | "shown" | "view">): WallsHit {
 export function wallsThrew(m: Pick<Model, "obs" | "shown" | "view">): Readonly<Record<number, number>> {
   const threw = m.view?.wallHits;
   return threw !== undefined && threw.turn === encounterOf(pageObs(m)?.inner ?? null)?.turn ? threw.n : {};
+}
+/** How many blocks each thing that rolls has gone in the page's own turn, as far as its replay has come, and whether it is off the end. */
+export function rolledBy(m: Pick<Model, "obs" | "shown" | "view">): DoneTo["rolls"] {
+  const o = pageObs(m), rolled = m.view?.rolled, course = courseOf(o);
+  if (rolled === undefined || course === null || rolled.turn !== encounterOf(o?.inner ?? null)?.turn) return new Map();
+  return new Map(Object.entries(rolled.to).flatMap(([key, to]) => {
+    const uid = Number(key), at = course.blocks.find((b) => b.stands?.uid === uid)?.at ?? (m.view?.row.length ? m.view.row : (o?.row ?? [])).find((l) => l.uid === uid)?.at;
+    return at === undefined ? [] : [[uid, { by: (to ?? course.len) - at, off: to === null }] as const];
+  }));
 }
 /** The course as the page's own turn has it, its seam as far down, and each wall's health as far up or down, as the replay has come. */
 export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView | null {

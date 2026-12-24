@@ -152,10 +152,10 @@ function stonesNow(course: Pick<CourseView, "blocks">, signs: readonly FoeSign[]
 }
 
 /** What the foes have done so far to her things and her blocks: how far the Mason has pushed each thing, what is taken or eaten or stuck in one of them, what is thrown down, and the blocks carried off. */
-export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number>; /** What a rock rolls into: it jolts as the rock gets there. */ readonly rolledAt: ReadonlySet<number>; /** What a Root Gnawer has brought down. */ readonly gnawn: ReadonlySet<number>; /** The blocks frozen for her next turn. */ readonly frozen: ReadonlySet<number>; /** Her walls a blow has landed on, each cracked or down. */ readonly walls: WallsHit; /** How often each of her walls has hit a foe. */ readonly threw: Readonly<Record<number, number>> };
+export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number>; /** What a rock rolls into: it jolts as the rock gets there. */ readonly rolledAt: ReadonlySet<number>; /** What a Root Gnawer has brought down. */ readonly gnawn: ReadonlySet<number>; /** The blocks frozen for her next turn. */ readonly frozen: ReadonlySet<number>; /** Her walls a blow has landed on, each cracked or down. */ readonly walls: WallsHit; /** How often each of her walls has hit a foe. */ readonly threw: Readonly<Record<number, number>>; /** How many blocks each thing that rolls has gone, and whether it is off the end (Runaway Cart). */ readonly rolls: ReadonlyMap<number, { readonly by: number; readonly off: boolean }> };
 
-export function doneTo(signs: readonly FoeSign[], walls: WallsHit = {}, threw: DoneTo["threw"] = {}): DoneTo {
-  const pushed = new Map<number, number>(), gone = new Set<number>(), thrown = new Set<number>(), blocks = new Set<number>(), rolledAt = new Set<number>(), gnawn = new Set<number>(), frozen = new Set<number>();
+export function doneTo(signs: readonly FoeSign[], walls: WallsHit = {}, threw: DoneTo["threw"] = {}, rolls: DoneTo["rolls"] = new Map()): DoneTo {
+  const pushed = new Map<number, number>([...rolls].map(([uid, r]) => [uid, r.by])), gone = new Set<number>(), thrown = new Set<number>(), blocks = new Set<number>(), rolledAt = new Set<number>(), gnawn = new Set<number>(), frozen = new Set<number>();
   for (const { kind, on } of signs) {
     if (kind === "pushes" && "card" in on) pushed.set(on.card, (pushed.get(on.card) ?? 0) + 1);
     if (kind === "throws" && "card" in on) thrown.add(on.card);
@@ -167,7 +167,7 @@ export function doneTo(signs: readonly FoeSign[], walls: WallsHit = {}, threw: D
     if ("light" in on) gone.add(on.light);
     if ("block" in on) blocks.add(on.block);
   }
-  return { pushed, gone, thrown, blocks, rolledAt, gnawn, frozen, walls, threw };
+  return { pushed, gone, thrown, blocks, rolledAt, gnawn, frozen, walls, threw, rolls };
 }
 
 /** Two names for one motion, so that a wall that hits again heaves again. */
@@ -203,7 +203,7 @@ export const STIRS_CSS = "@keyframes delve-stirs{0%,100%{transform:none}22%{tran
 export const LEAVES: CSSProperties = { opacity: 0, transform: "translate(180%, -260%) scale(.7)", animation: "delve-ore var(--t-slow) ease-out" };
 /** What the foes have done so far to one thing of hers, `step` px from block to block; null while it stands as it was. */
 export const goesBy = (done: DoneTo, uid: number, step: number): CSSProperties | null =>
-  done.thrown.has(uid) ? THROWN : done.gnawn.has(uid) ? GNAWN : done.gone.has(uid) ? GONE : done.pushed.has(uid) ? movedBy(done.pushed.get(uid)! * step) : done.rolledAt.has(uid) ? JOLTED : null;
+  done.rolls.get(uid)?.off === true ? { ...movedBy(done.rolls.get(uid)!.by * step), opacity: 0 } : done.thrown.has(uid) ? THROWN : done.gnawn.has(uid) ? GNAWN : done.gone.has(uid) ? GONE : done.pushed.has(uid) ? movedBy(done.pushed.get(uid)! * step) : done.rolledAt.has(uid) ? JOLTED : null;
 
 /** Where a blow has split a wall, over its three courses of stone. */
 const SPLIT = "M52 6L43 24L55 36L38 55L50 68L41 92M55 36L70 45M38 55L22 62";

@@ -252,6 +252,7 @@ const OP_SAYS: OpSays = {
   lastJob: () => ({ makes: [T.thrown] }),
   pair: () => NONE,
   burnBlock: () => NONE,
+  roll: () => NONE,
   repeat: (o) => ({ reads: countTerms(o.count) }),
   noise: () => ({ makes: [T.noise] }),
   hush: () => ({ reads: [T.noise] }),

@@ -35,6 +35,7 @@ import { keptData } from "./keepsakes.ts";
 import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
 import { revealed } from "./ops/lights.ts";
+import { rollOf, rollsLeft } from "./ops/roll.ts";
 import { behindHits, handStays } from "./ops/row.ts";
 import { statusAtLeaf } from "./ops/status.ts";
 import { STATUS_ID } from "../../content/statuses.ts";
@@ -463,7 +464,7 @@ const burstOp = (cd: CourseCardData | null) => cd?.ops.find((o): o is Extract<Co
 const looseOf = (cd: CourseCardData | null, tier: Tier): number => (cd?.ops ?? []).reduce((n, o) => (o.op === "loose" ? n + stepsAt(o.n, tier) : n), 0);
 
 /** The ops that take a foe's health. */
-export const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "robWalls", "stone", "oreHits", "cairnfall"]);
+export const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "robWalls", "stone", "oreHits", "cairnfall", "roll"]);
 
 /** Whether the card of deck uid `uid` takes a foe's health when it fires (a Pick, Drive Home), so a tier it keeps lifts a hit. */
 function hitsAFoe(es: EncSim, uid: string, data: (card: string) => CourseCardData): boolean {
@@ -635,7 +636,9 @@ export function courseValue(es: EncSim, was: CourseState, oreShare = 1, leaf: Le
   if (c.built.length === 0) return paid;
   // A thing a foe will have down has the Works until then (2026-12-22).
   const down = worksLeft(es, c);
-  const left = (x: Built): number => (down !== null && onCourse(x) ? Math.min(HORIZON, down(x)) : HORIZON);
+  // And one that rolls has those until it is off the end (Runaway Cart).
+  const rolls = (x: Built): number => (rollOf(data(x.card)) === undefined ? HORIZON : Math.min(HORIZON, rollsLeft(c, x.at)));
+  const left = (x: Built): number => (down !== null && onCourse(x) ? Math.min(rolls(x), down(x)) : rolls(x));
   const works = (...of: readonly Built[]): number => Math.min(horizon, Math.max(...of.map(left)));
   let stands = 0;
   for (const thing of c.built) {

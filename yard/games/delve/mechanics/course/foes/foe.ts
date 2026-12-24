@@ -57,6 +57,8 @@ export type FoeCtx = {
   readonly make: (move?: string, unmet?: readonly number[]) => void;
   /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so, by its own sign where it has one. */
   readonly throwDown: (uid: number, as?: "throws" | "gnaws") => void;
+  /** Pushes a thing of hers one block right, and off the end throws it down; one that rolls (Runaway Cart) has gone one block more, and off the end hits every foe. */
+  readonly pushes: (uid: number) => void;
   /** Brings the blow of the move it shows, or one hit of `amount`, down on one wall of hers and nothing else, wherever it stands: a hit as any other, but what passes that wall is lost. */
   readonly strikeWall: (uid: number, amount?: number) => void;
   /** It falls now, whatever health it has left. */

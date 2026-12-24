@@ -86,5 +86,7 @@ export const NEUTRAL_KINDS = {
   putback: { name: "Put It Back", width: 1, type: "skill", rarity: "common", course: { kind: "move", usedUp: true, ops: [{ op: "putBack", size: s(1) }] } },
   // 2026-12-24: which turn, and which block, is worth a block for the rest of the fight.
   bridge: { name: "Burn That Bridge", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "burnBlock", size: s(2) }] } },
+  // 2026-12-24: where it is laid is how long she waits, and what stands to its right it jumps.
+  runaway: { name: "Runaway Cart", width: 1, type: "attack", rarity: "uncommon", course: { kind: "stands", ops: [{ op: "roll", per: s(2) }] } },
   breakguard: { name: "Break Guard", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "strip", who: "front", what: "guard" }, { op: "hit", who: "front", size: s(1) }] } },
 } as const satisfies Record<string, Kind>;
