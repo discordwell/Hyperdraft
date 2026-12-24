@@ -13,6 +13,9 @@ export type KingComes = {
   readonly says: string;
 };
 
+/** How he comes, behind his name: "The King in gold". */
+export const HE_COMES: Readonly<Record<KingsWay, string>> = { men: "behind his men", house: "in his house", gold: "in gold" };
+
 /**
  * THE WAYS A NEW RUN DRAWS FROM. A way stands in this list from the day its fight plays. Until then only its own page
  * opens it (`?variant=king-house`, `?variant=king-gold`).
