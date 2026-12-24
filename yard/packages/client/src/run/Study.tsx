@@ -16,7 +16,7 @@ import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
-import { cardWords } from "../shared/ui/card/words.ts";
+import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -61,7 +61,7 @@ function Done(props: { readonly actionKey: string | null; readonly left: number 
 
 /** A card Study can upgrade: its upgraded face with the changes marked, pressed to pick it up. */
 function Upgrade(props: { readonly now: CardView; readonly up: CardView; readonly actionKey: string | null; readonly act: number; readonly textFloor: number | undefined }) {
-  const tip = useTip({ ...cardWords(props.now), title: `Upgrade ${props.now.name}` });
+  const tip = useTip({ ...cardWords(props.now), title: `Upgrade ${cardName(props.now)}` });
   return (
     <PickTile actionKey={props.actionKey} tip={tip}>
       <ScaledCard face={props.up} was={props.now} act={props.act} tips={false} tip={false} textFloor={props.textFloor} />
@@ -120,7 +120,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
     return of === undefined ? [] : [{ id: String(c.uid), uid: c.uid, now: c, up: of.up, n: of.n, key: of.key }];
   });
   const picked = snap.pickedUp === null ? undefined : cards.find((x): x is typeof x & { key: string } => x.key === snap.pickedUp);
-  const label = picked === undefined ? undefined : `Upgrade ${picked.now.name}`;
+  const label = picked === undefined ? undefined : `Upgrade ${cardName(picked.now)}`;
   return (
     <RunScreen
       region="study"

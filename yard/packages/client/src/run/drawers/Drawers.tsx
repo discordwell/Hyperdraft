@@ -24,8 +24,10 @@ import { Settings } from "../Settings.tsx";
 import { Credits } from "../Credits.tsx";
 import { SYMBOL_ORDER } from "../parts.tsx";
 import { SpeakerFace, StoryLines, useHold } from "../hub/parts.tsx";
+import { MapOver } from "../hub/MapOver.tsx";
 import { Casebook } from "./Casebook.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
+import { byName } from "../../shared/ui/card/words.ts";
 
 type Sort = "symbol" | "type" | "cost";
 
@@ -40,7 +42,7 @@ function rank<T>(order: readonly T[], v: T | undefined): number {
 export function sortedDeck(cards: readonly CardView[], by: Sort): CardView[] {
   const key = (c: CardView): number =>
     by === "type" ? rank(TYPE_ORDER, c.type) : by === "cost" ? (c.cost ?? 99) : rank<CardSymbol>(SYMBOL_ORDER, c.symbols[0]);
-  return [...cards].sort((a, b) => key(a) - key(b) || a.name.localeCompare(b.name) || Number(a.upgraded) - Number(b.upgraded) || a.uid - b.uid);
+  return [...cards].sort((a, b) => key(a) - key(b) || byName(a, b) || a.uid - b.uid);
 }
 
 /** Cards of a drawer, equal ones once; `each`, where their order is told, every one by itself. */
@@ -165,6 +167,8 @@ function DrawerOf(props: { readonly kind: DrawerKind }) {
           </div>
         </Drawer>
       );
+    case "map":
+      return <MapOver />;
     case "casebook":
       return <Casebook obs={obs} />;
     case "log":
@@ -175,7 +179,7 @@ function DrawerOf(props: { readonly kind: DrawerKind }) {
     case "draw": {
       if (enc === null) return null;
       const shown = new Set<number>([...enc.hand, ...enc.window, ...enc.discard, ...enc.exhausted, ...enc.habits].map((c) => c.uid));
-      const unseen = obs.run.deck.filter((c) => !shown.has(c.uid)).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      const unseen = obs.run.deck.filter((c) => !shown.has(c.uid)).sort(byName);
       return (
         <CardDrawer
           title={`DRAW ${enc.window.length + enc.unseenCount}`}
@@ -307,8 +311,9 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["N", "names: print each symbol's name under it, or stop (also in the menu)"],
   ["Space", "skip a replay; again to jump to its end"],
   ["Esc", "cancel, close a panel, or jump to a replay's end"],
-  ["D X K C L", "draw pile, discard, deck, casebook, log"],
-  ["Between cases: M F N", "the map, the case file, the notebook"],
+  ["M K", "the map, your deck: on any page, and again to go back"],
+  ["D X C L", "draw pile, discard, casebook, log"],
+  ["Between cases: D F N", "your deck, the case file, the notebook"],
   ["Board: 1 to 6, Enter", "focus a lead's FOLLOW, then press it; Left or Right moves between them"],
   ["R S F", "rest, study, the shop"],
   ["Reward: 1 to 3, Enter; N", "take a card or relic; skip"],

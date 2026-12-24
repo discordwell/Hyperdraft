@@ -22,7 +22,7 @@ import { designPoint, dragOf } from "./drag.ts";
 import { HandCard } from "./HandCard.tsx";
 import { handTags } from "./Holds.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
-import { useTip } from "../shared/ui/Tip.tsx";
+import { tips, useTip } from "../shared/ui/Tip.tsx";
 import { useVeil } from "./veil.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -132,7 +132,12 @@ export function Hand(props: { readonly m: EncounterModel }) {
   const carried = dragOf(store).get() !== null;
   const chosen = useSnap().selected;
   // Chosen by a key, a card stands up though the pointer rests on another.
-  useEffect(() => places.yields(chosen !== null && chosen !== places.pointed()), [chosen]);
+  useEffect(() => {
+    const yields = chosen !== null && chosen !== places.pointed();
+    places.yields(yields);
+    // What the pointed one says would lie on the chosen one's cost and name (played, 2026-12-24).
+    if (yields && tips.get()?.pinned !== true) tips.clear();
+  }, [chosen]);
   const lifted = m.hand.find((h) => h.uid === (pointed ?? chosen));
   const up = carried || lifted === undefined || lifted.staged ? null : lifted.uid;
   const boxes = places.drawn(up);

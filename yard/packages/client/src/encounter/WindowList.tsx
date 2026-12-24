@@ -16,7 +16,7 @@ import { words } from "../shared/theme/symbols.ts";
 import { Symbols } from "../shared/ui/Glyph.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { cardWords } from "../shared/ui/card/words.ts";
+import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { PHONE } from "../shared/layout/phone.ts";
 import type { EncounterModel } from "./model.ts";
@@ -28,7 +28,7 @@ function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonl
   const f = m.faceOf(uid);
   const staged = snap.staging.spend.includes(uid as CardUid);
   const canSpend = i === 0 && store.spendable().has(uid) && !staged;
-  const name = f?.name ?? "A card";
+  const name = f === null ? "A card" : cardName(f);
   // On a phone the chip is a tap's size, and the front card's chip spends it when tapped (its words on a hold): a spend
   // glyph inside a column 56 px wide could not be a tap's size beside the card (DESIGN 1.1 sizes; unit hermark-phone).
   const phone = m.layout.phone === true;
@@ -107,7 +107,7 @@ export function WindowList(props: { readonly m: EncounterModel; readonly reduced
   });
   if (rows.length === 0) return null;
   return (
-    <div ref={box} data-region="window" data-shown={n} style={{ flex: "1 1 0", display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", gap: 4 * u, minHeight: 0, overflow: "hidden", ...(phone ? { flex: "1 0 auto", minHeight: PHONE.tap, maxHeight: 2 * PHONE.tap + 4 } : {}) }}>
+    <div ref={box} data-region="window" data-shown={n} style={{ pointerEvents: "auto", flex: "1 1 0", display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", gap: 4 * u, minHeight: 0, overflow: "hidden", ...(phone ? { flex: "1 0 auto", minHeight: PHONE.tap, maxHeight: 2 * PHONE.tap + 4 } : {}) }}>
       <span {...eye} role="img" aria-label={`${words("eye", { n: rows.length }).title}. ${words("eye", { n: rows.length }).line}`} style={{ ...eyePad.style, display: "inline-flex", alignItems: "center", gap: 2 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 20 * u), lineHeight: 1 }}>
         <Sym name="eye" size={Math.max(12, 22 * u)} />
         {rows.length}

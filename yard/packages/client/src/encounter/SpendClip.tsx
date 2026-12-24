@@ -32,7 +32,7 @@ import { Sym, chipColours } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
-import { cardWords } from "../shared/ui/card/words.ts";
+import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { useFontsIn } from "../shared/ui/fonts.ts";
 import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
@@ -213,7 +213,7 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
       data-staged="true"
       data-slot={props.i}
       data-waste={props.waste === null ? undefined : "true"}
-      aria-label={`${face.name} is in a spend slot (${face.symbols.join(" ")}). ${props.waste === null ? "" : `${why} `}Press to take it back.`}
+      aria-label={`${cardName(face)} is in a spend slot (${face.symbols.join(" ")}). ${props.waste === null ? "" : `${why} `}Press to take it back.`}
       onClick={() => {
         if (drag.swallowClick) return;
         store.unstage(uid);
@@ -342,7 +342,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   // Rule 29: the wilds a step takes of those a bad hand gives are a gain; those that go nowhere are in the held or lost chip with the rest.
   const floorLands = s?.floorPlaced ?? 0;
   const { tuning } = store.game.content;
-  const wild = wildRow({ comes: s?.hunch ?? 0, near: near === null ? null : { ...near, name: m.faceOf(near.card)!.name }, kinds, floor: floorLands > 0, rule: tuning.hunch, floorRule: enc.floorOff ? null : tuning.floor, phone: layout.phone === true });
+  const wild = wildRow({ comes: s?.hunch ?? 0, near: near === null ? null : { ...near, name: cardName(m.faceOf(near.card)!) }, kinds, floor: floorLands > 0, rule: tuning.hunch, floorRule: enc.floorOff ? null : tuning.floor, phone: layout.phone === true });
   const last = slots[slots.length - 1];
   const rowsTop = last === undefined ? layout.clip.y + 8 : last.y + last.h + 6 * u;
   // On the phone the clip is one row beside END TURN: what it holds, gains and loses stands over it, from its foot up.
@@ -391,7 +391,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         {/* Who is coming in stands where a phone has its rule, so what this turn costs him stands by END TURN there too. */}
         {layout.phone === true && !asking && <GoneNow m={m} closes={closes} />}
         {enc.bothSpends.map((b) => (
-          <Part key={b.uid} tip={{ page: "t:both", title: `${b.name}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
+          <Part key={b.uid} tip={{ page: "t:both", title: `${cardName(b)}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
             <Sym name="link" size={sym} />
             {b.symbols.map((x, k) => (struck.on.get(b.uid)?.has(k) === true ? <StruckSym key={k} sym={x} size={sym} color="currentColor" /> : <Sym key={k} name={CARD_SYMBOL[x]} size={sym} />))}
           </Part>
