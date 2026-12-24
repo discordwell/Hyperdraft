@@ -2,12 +2,16 @@
 // asked for so): the rock with its beds of stone, sheets of enamel on iron for what is read (enamel.ts), her yellow for
 // what is pressed, and paper for what is written. It comes with the wiki and not before it (index.tsx).
 
+import type { ComponentProps } from "react";
+import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import type { WikiFrame } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { look } from "./art.tsx";
+import { Card, Still } from "./card.tsx";
 import { Drawing } from "./course.tsx";
 import { GROUND, INK, tone } from "./skin.tsx";
+import { SMALL, sectionThing } from "./skin/wiki-things.ts";
 import { lookOfData } from "./table.tsx";
 
 const { rock } = GROUND;
@@ -58,4 +62,12 @@ function Placed(props: { readonly card: string }) {
   );
 }
 
-export const DRESS: WikiFrame = { css: CSS, Placed };
+/** A card's own picture, and the thing of a section; the rest is the frame's. */
+function Pic(props: ComponentProps<NonNullable<WikiFrame["Pic"]>>) {
+  const { pic, w, h, otherwise } = props;
+  if (pic.startsWith("c:")) return <Still card={pic.slice(2)} w={w} h={h} sign={otherwise} />;
+  const thing = pic.startsWith("section/") ? sectionThing(pic.slice("section/".length), h < SMALL) : null;
+  return thing === null ? otherwise : <img alt="" draggable={false} src={svgUrl(thing.svg({ w, h }, "xMidYMid meet"))} style={{ display: "block", width: "100%", height: "100%" }} />;
+}
+
+export const DRESS: WikiFrame = { css: CSS, Placed, Card, Pic };

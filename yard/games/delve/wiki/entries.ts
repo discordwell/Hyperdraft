@@ -16,6 +16,7 @@ import type { CourseState } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import { stops } from "./events.ts";
+import { HOW } from "./hints.ts";
 import { RUN_PAGES } from "./run.ts";
 import { T, reading } from "./terms.ts";
 
@@ -220,6 +221,18 @@ const SHOWS: Readonly<Record<string, Address>> = {
 /** The ground of each act's fights. */
 const GROUND: readonly string[] = ["bg/meadow/night", "bg/caves/stair", "bg/oldcountry/hall"];
 
+/** Each section by the thing it is about, so nobody has to read to know which it is (client/skin/wiki-things.ts; as asked, 2026-12-24). */
+const SECTIONS = {
+  how: { pic: "section/how" },
+  cards: { pic: "section/cards" },
+  foes: { pic: "section/foes" },
+  relics: { name: "Keepsakes", pic: "section/relics" },
+  events: { pic: "section/events" },
+  words: { pic: "section/words" },
+  hints: { pic: "section/hints" },
+  plan: { pic: "section/plan" },
+} as const satisfies OwnEntries["sections"];
+
 export const entries: OwnEntries = {
   say: {
     relic: ["keepsake", "keepsakes"], upgraded: "Raised", money: "gold",
@@ -228,16 +241,9 @@ export const entries: OwnEntries = {
     // Who says the hints: she does, by the light of her lamp (asked for so, 2026-12-24).
     helper: { name: "Wren", pic: "hero" },
   },
-  sections: {
-    how: { pic: "hero" },
-    cards: { pic: "c:delve_hammer" },
-    foes: { pic: "e:delve_wolf" },
-    relics: { name: "Keepsakes", pic: "r:delve_gloves" },
-    events: { pic: "event/bench" },
-    words: { pic: "glyph:lamp" },
-    hints: { pic: "c:delve_cairn" },
-    plan: { pic: "glyph:boss" },
-  },
+  sections: SECTIONS,
+  drawn: Object.values(SECTIONS).map((x) => x.pic),
+  how: HOW,
   plain: PLAIN,
   shows: SHOWS,
   first: FIRST,
