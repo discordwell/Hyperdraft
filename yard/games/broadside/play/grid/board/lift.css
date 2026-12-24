@@ -50,7 +50,7 @@
 .lift.welded .wall::before{content:'';position:absolute;inset:-3px -2px -30px;border:8px solid transparent;border-image:var(--bead) 8 round;border-image-width:7px}.phone .lift.welded .wall::before{inset:-2px -1px -30px;border-image-width:4.5px}.lift.welded.off .wall::before{filter:brightness(.5)}
 /* the thing in a hand, on its way to its place: the lift stays */
 .tb-ghost .card.lift{pointer-events:none;transform-origin:var(--gx,50%) var(--gy,50%);transform:translate(var(--sx,0),var(--sy,0)) rotate(var(--lean,0deg)) scale(var(--small,1));transition:transform .13s cubic-bezier(.2,.8,.3,1)}.tb-ghost .card.lift{padding:0;height:var(--high)}.tb-ghost .card.lift .thing{top:0}
-.tb-hand .away{opacity:1}.tb-hand .away .thing{visibility:hidden}
+.tb-ghost.lies .thing{visibility:hidden}.tb-hand .away{opacity:1}.tb-hand .away .thing{visibility:hidden}
 /* what a mark means on it is said round the wall */
 .lift.as .wall{outline:2px dashed #3f6fa8;outline-offset:-2px}.lift.as .wall .brief{color:#cfe4ff}.lift.stops .wall{outline:4px solid var(--does);outline-offset:1px}.lift.takes .wall{outline:2px dashed var(--does);outline-offset:1px}.card.lift:is(.stops,.takes,.as){outline:0}
 /* what lies below deck: a plate at the end of its edge */

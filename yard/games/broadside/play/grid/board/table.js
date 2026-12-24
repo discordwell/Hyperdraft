@@ -70,7 +70,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     his = null // what the state says: a fight taken up again after he had given his orders stood with "0" at his name (23 December)
     const ran = road?.begins() ? road.had() : null; if (ran) trip = null
     losses = []; away = []; least = 0
-    choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = closing = lastly = null; cardsOf.anew(); line = {}; root.classList.remove('ended', 'alone', 'leads', 'enters'); root.querySelector('.tb-holds')?.remove()
+    choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = closing = lastly = null; tried = false; cardsOf.anew(); line = {}; root.classList.remove('ended', 'alone', 'leads', 'enters'); root.querySelector('.tb-holds')?.remove()
     if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
     rowOf = null /* another fight has its own places in the hand: the one card of the first lesson stood in the second of five */; lane = null; S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false; root.classList.remove('playing'); ahead = guide || rules.see(S).turn > 1 ? null : rules.dread?.(S)
     if (!guide) tape = [{ key: null, state: S }]; if (!guide && ran?.length) recall(ran)
@@ -144,13 +144,14 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let ahead = null // what a toy says of the fight as a whole, on its first turn
   let laid = null // the card of the last order, until the hand is drawn
   let went = null // the ship that was sent last: where it will lie when the turn is over stands until the next thing is done
+  let tried = false // what is carried or chosen lies already where it will lie when it is let go, and the hand is empty (draw)
   let carried = null // where the thing on a card was let go, as a rectangle on the glass: from there it goes to its place
   function press(key, led = false) {
     const a = (led ? rules.legal(S) : legal).find((k) => k.key === key) ?? sending(key, led); if (!a) return
     if (gaze !== null) { look3(null); cool = true }
     during = V.turn; sc.drops(a.kind === 'send'); went = a.kind === 'send' ? a.ship : null; sc.sound(a.kind === 'end' ? 'turn' : 'laid')
     if (road && !road.plays(key)) return // who holds the run plays it first
-    if (a.card) { const t = spots(a.card).find((q) => q.key === key); cardsOf.goes(a.card, { from: carried, to: t?.cells?.length ? sc.px(mid(t.cells), t.own ? sc.UP : 0) : null }) } carried = null
+    if (a.card) { const t = spots(a.card).find((q) => q.key === key); cardsOf.goes(a.card, { from: carried, to: t?.cells?.length && !tried /* it is there */ ? sc.px(mid(t.cells), t.own ? sc.UP : 0) : null }) } else if (tried) tries(null); carried = null
     const end = a.kind === 'end', before = bodies(V), { state, events } = rules.step(S, key); if (end) least = events.some((e) => e.t === 'holds' && e.id === 'me') ? 1 : 0; if (least) sc.voice.holds() // it waits for his end
     if (end) { sc.falls(V.falls); past = []; losses.push(...lostTo(events, before, V.turn)); away = rules.why?.(state) === 'late' ? escaped(rules.see(state).foes, events) : [] } else past.push({ S, row, text: name(a), ship: a.ship })
     if (events.some((e) => e.t === 'draw')) past = [] // what has been seen cannot be unseen
@@ -320,6 +321,11 @@ export function mountTable(root, toy, words = {}, given = {}) {
     say.innerHTML = d ? `<b>${d.wheel === null ? 'Next turn' : ['The turn after, if she swings to port', 'The turn after, if she goes straight on', 'The turn after, if she swings to starboard'][d.wheel + 1]}</b>${phone ? `<ul>${six.says(d, 99, D)}</ul>` : ''}` : V.last && !held ? words.last ?? '' : V.turn === 1 && !held && !guide && words.first ? [!trip?.leg && words.first, !trip?.leg && !F?.turns[0]?.shots.some((s) => !s.mine) && words.calm, ahead && words.dread?.(ahead)].filter(Boolean).join(' ') : ''
     say.classList.toggle('future', !!d); const opens = !d && V.turn === 1, ask = (opens || d && !phone) && top.querySelector('[data-do=how]')?.getBoundingClientRect(); say.classList.toggle('opens', opens); say.style.left = ask ? `${Math.round(ask.right + (phone ? 6 : 20))}px` : ''; root.classList.toggle('gazing', !!d); root.classList.remove('plays')
   }
+  /** What a card that is held over its place would put on the board lies there already: in a bay of hers, in her tube, or out there. seen: what one sees when it is let go there; null: it is over nothing. */
+  function tries(seen) {
+    const real = new Set(bodies(V).map((b) => b.id)), out = seen ? bodies(seen).filter((b) => !real.has(b.id)) : [], bays = (v) => [...v.me.bays ?? [], v.me.tube]
+    sc.tries((seen ?? V).me, out, real); tried = !!seen && (out.length > 0 || bays(seen).some((c, i) => c?.holds && !bays(V)[i]?.holds)); ghost.classList.toggle('lies', tried)
+  }
   /** Shows a whole future on the board; null brings the present back. */
   let cool = false // a card was just put to the wheel from its row: the present stands until the pointer has left the rows
   function look3(i) { if (i === gaze || busy || (cool && i !== null)) return; gaze = i; focus = null; frame(i === null ? V : D[i].V, i === null ? F : D[i].F, 0.3); sc.settle(bodies(i === null ? V : D[i].V), 0.3); left.querySelectorAll('.deal').forEach((e) => e.classList.toggle('seen', e.dataset.deal === String(i))); about(); draw() }
@@ -336,7 +342,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     root.classList.toggle('fell', fell()); beat.stir(); hold(); grounded(); if (!busy) sc.falls(V.falls)
     { const uid = drag?.uid ?? lifted; if (uid !== handles.uid) handles = { uid, all: uid ? signed(uid) : [] } }
     const { low, high } = sc; low.clear(); high.clear(); tags.querySelectorAll('.tag:not(.fly)').forEach((e) => e.remove()); root.classList.toggle('carrying', !!(drag || lifted)); root.classList.toggle('sending', !!ship(drag?.uid ?? lifted))
-    if (!drag && !lifted) sc.lift(null)
+    if (!drag && !lifted) sc.lift(null); const lay = !busy && peek && !ship(drag?.uid ?? lifted) && legal.some((k) => k.key === peek.key && k.card) ? peek.F.seen : null; if (lay || tried) tries(lay)
     if (V.me.sides) { if (busy) { say.innerHTML = ''; root.classList.add('plays'); deck() } else { drawSix(); apart() } low.done(); high.done(); return }
     if ((busy || giving()) && !drag && !lifted && (!peek || swings)) { options.marks?.(api, null); low.done(); high.done(); return }
     const f = peek?.F ?? F
