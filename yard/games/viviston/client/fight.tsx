@@ -12,7 +12,7 @@ import { fighting } from "./bar.ts";
 import type { Living } from "./fight/board.tsx";
 import { Board, ms, useLifted } from "./fight/board.tsx";
 import { useSetDown } from "../look/brings.ts";
-import { brings } from "../look/needs.ts";
+import { brings, hasCome } from "../look/needs.ts";
 import { wanted } from "../look/wanted.ts";
 import { drowns } from "./fight/entry.ts";
 import { Onward, STANDS } from "./fight/onward.ts";
@@ -27,6 +27,7 @@ import { Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
 import { Page, isPhone } from "./parts.tsx";
 import type { Will } from "./point.ts";
+import { stands } from "./move/pace.ts";
 import { FIGHT as WORDS } from "./words.ts";
 
 export type BoardProps = {
@@ -71,7 +72,7 @@ const SEEN = 260;
 /** As a fight begins she comes out of the dark with the doors of her back open, and they fall shut; one that goes on has them shut (asked for so, 2026-12-23). The great one of the last act comes in a sound of its own. */
 function useDoors(fight: Fight | null, up: boolean, busy: boolean, won: boolean | null): Pick<Told, "open" | "swings"> {
   const since = useRef(0); useEffect(() => { if (up) since.current = performance.now(); }, [up]);
-  const [[begins, ends]] = useState(() => [fight !== null && untouched(fight), fight !== null && ["take", "in"].includes(rules.over(fight) ?? "")] as const), [shut, falls] = useState(!begins);
+  const [[begins, ends]] = useState(() => [fight !== null && untouched(fight) && !stands(), fight !== null && ["take", "in"].includes(rules.over(fight) ?? "")] as const), [shut, falls] = useState(!begins);
   // Nothing is carried through a door that falls: while an arm still sets her last container down they wait.
   useEffect(() => { if (!up || shut || busy) return; const t = setTimeout(() => falls(true), Math.max(0, SEEN - (performance.now() - since.current))); return () => clearTimeout(t); }, [up, shut, busy]);
   // They rise while the last ship still drifts, and are shut at once where that is taken back (asked for so, 2026-12-23).
@@ -89,7 +90,7 @@ function useOnward(step: Fought | null, fight: Fight | null, rests: boolean, end
   }, [on]);
   useEffect(() => {
     on.plays(step);
-    if (!rests || !on.goes(fight)) return;
+    if (!rests || stands() || !on.goes(fight)) return;
     const t = setTimeout(() => { if (on.goes(fight)) end(); }, STANDS);
     return () => clearTimeout(t);
   }, [on, step, rests]);
@@ -106,7 +107,7 @@ export function FightPage(props: Props) {
   // No hand has an order left but to let go or to be pulled elsewhere, which costs nothing: the button is what comes next (asked for so by the lead, 2026-12-23).
   const orders = [...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length).split(":")[0] ?? ""] : [])), spent = over === null && orders.includes("end") && orders.every((verb) => ["end", "drop", "put", "sit"].includes(verb));
   const end = useTip({ ...words, ...(dims ? { line: WORDS.dims.line((fight.city ?? 0) > 0) } : {}), key: "Space" });
-  const /* between two steps of the lesson she stays where she is, and all of them was fetched before the first (asked for so, 2026-12-23) */ [up, clears] = useState(() => leads() && (fight?.turn ?? 1) > 1), [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null);
+  const /* between two steps of the lesson she stays where she is, and all of them was fetched before the first (asked for so, 2026-12-23) */ [up, clears] = useState(() => (leads() && (fight?.turn ?? 1) > 1) || (stands() && fight !== null && hasCome(fight))), [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null);
   const [lifted, lift] = useLifted(), { gone: down, busy } = useSetDown(fight, model.obs?.containers ?? 0, isPhone(box), up), doors = useDoors(fight, up, busy, live?.now.won ?? null);
   useOnward(model.local.played?.step ?? null, over === null ? fight : null, !model.shell.busy && !model.shell.inert, () => send({ kind: "act", key: `${FIGHT}end` as ActionKey }));
   // What the board shows at this moment, and what will be different when the turn ends: the bar goes by it while she fights.

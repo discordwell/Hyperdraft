@@ -13,6 +13,7 @@ import { belongs, pictureGoes, pictured } from "./first/stands.ts";
 import type { Body } from "./her.ts";
 import { boxPart, partsOf, withMaybe } from "./her.ts";
 import { wanted } from "../look/wanted.ts";
+import { opening } from "./move/pace.ts";
 import { point, usePoint } from "./point.ts";
 import { tendon } from "./shapes.ts";
 import { armsOpen } from "../ship-painted/ahead.ts";
@@ -210,7 +211,7 @@ function HerHere({ deck, people, arms, containers, racks, far, wounds = [], size
   // Until she is there her picture lies where she will. It shows her with her doors open, and stands on no other page.
   useLayoutEffect(() => { if (!pictured()) return; if (away || dead || !opens) pictureGoes(); else pictureLies(inWindow(box, view), view.w * box.scale); }, [away, dead, opens, box, view.x, view.y, view.w]);
   // Who is dead lies as the fight left her: with her back shut.
-  useLayoutEffect(() => { if (!away) bear({ open: opens && !dead, swings, hold: racks }); }, [opens, dead, swings, racks, away]);
+  useLayoutEffect(() => { if (!away) bear({ open: opens && !dead, swings: opening() > 0 && swings, hold: racks }); }, [opens, dead, swings, racks, away]);
   useEffect(() => { if (!away) bear({ dead: dead ? "lies" : null }); }, [dead, away]);
   // A light lies on the part that is pointed at (`move/css.ts`), and the rest of her is a little darker: whole as she is, it would be too small to be found.
   const part = maybe !== null ? withMaybe(body, maybe).look : lit;

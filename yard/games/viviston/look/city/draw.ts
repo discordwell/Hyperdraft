@@ -14,6 +14,8 @@ export type Sheet = Spot & { readonly w: number; readonly h: number };
 type G = CanvasRenderingContext2D;
 
 const tall = (near: Nearness): number => (BOXES[near][3] * 1000) / BOXES[near][2], down = (near: Nearness): number => (CITY * 1000 - tall(near)) / 2;
+/** How far below the top of its box the city ends, for a city 1 wide. */
+export const footOf = (near: Nearness): number => (down(near) + tall(near)) / 1000;
 const had = new Map<Nearness, readonly (readonly Light[])[]>();
 /** The forty quarters of the city as it is from so far off, by the number of their light; the first of each is its great window. */
 export function quarters(near: Nearness): readonly (readonly Light[])[] {

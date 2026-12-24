@@ -7,6 +7,7 @@ import type { StopKind } from "../../rules/types.ts";
 import type { Shape } from "../engine.ts";
 import type { Fight } from "../fight/seam.ts";
 import { meets } from "../fight/seam.ts";
+import { stands } from "../move/pace.ts";
 import { peopleOf } from "../peoples.ts";
 import { browserWorld } from "../../../../packages/shell/src/audio/player.ts";
 import { RATE, TAIL, stops } from "./band.ts";
@@ -201,7 +202,7 @@ export const SOUND: GameAudio<Shape> = {
     if (at.joins === true) void joins();
     if (at.last !== undefined && (at.near ?? NEAR.start) >= NEAR.journey) void boss(at.last);
     // To a boss she comes in silence. The shell asks here and then begins its music at once, seconds before the page is another where the chart is slow to go: that moment it is over again, until the board says that the boss comes (`fight/voice.ts`, "pushes"; asked for so, 2026-12-23).
-    if (at.awaits === true && !awaited) queueMicrotask(() => hand?.end(0));
+    if (at.awaits === true && !awaited) queueMicrotask(() => { if (!stands()) hand?.end(0); });
     awaited = at.awaits === true;
     return (at.next ?? []).map((x) => named(x, at.step ?? 0));
   },

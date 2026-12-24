@@ -24,8 +24,8 @@ import { LessonPage, useLesson } from "./lesson/page.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { answers } from "./move/answer.ts";
 import { MOVE_CSS } from "./move/css.ts";
-import { softly } from "./move/leave.ts";
-import { sails, turns } from "./move/pace.ts";
+import { softly, useFinished } from "./move/leave.ts";
+import { cameBy, sails, turns } from "./move/pace.ts";
 import { DOCK_CSS } from "./dock-css.ts";
 import { SHORT_CSS } from "./short.tsx";
 import { ENDING_CSS } from "./ending-css.ts";
@@ -102,6 +102,8 @@ const styled = (page: View<Shape>): View<Shape> => {
   return (props) => {
     if (import.meta.env.SSR) return <Of {...props} />;
     dress();
+    cameBy(props.model.shell);
+    useFinished(props.model.shell.jump);
     // A scene takes her canvas, and before the new look what is opened does so too: the page under them is not drawn meanwhile.
     const lies = useLesson(), { drawer } = props.model.shell, opened = drawer === "her" || drawer === "map" ? drawer : null;
     useDocksAhead(wanted ? props.model.obs : null); useNeeds(wanted ? props.model.newest : null);
@@ -123,7 +125,7 @@ const REWARDS = ["wrecks", "parts", "arm"];
 function route({ obs }: Model): Route {
   const page = obs?.page;
   if (page === undefined) return { view: "run" };
-  if ("ask" in page) return REWARDS.includes(page.ask) ? { view: "reward" } : { view: "service", service: page.ask };
+  if ("ask" in page) return REWARDS.includes(page.ask) ? { view: "reward", part: page.ask } : { view: "service", service: page.ask };
   return page.at === "chart" ? { view: "run" } : page.at === "fight" ? { view: "fight" } : page.at === "end" ? { view: "ending" } : { view: "service", service: page.at };
 }
 const Reward: View<Shape> = (props) => {
