@@ -15,8 +15,9 @@ For the hands that build. Nothing here is ever printed in the game: if a thing o
   - *Ice between the stops, the ways are the cracks in it:* the others thread them, for they are narrow.
   - *A black lane behind her, as wide as she is:* she does not thread anything. Where she has been the way is open, and it stays open.
   - *Freighters, each with one yellow lamp:* whoever uses the ways. At the stops ahead they sit fast in a crack; those she has come to go behind her, toward the planet. That is what the ways are for.
-  - *The other ship, far off before the planet, from act 1 on:* he pushes a plate into the last gap each time she goes on, one for every stop of the run. So the gap is as far shut as the run is long.
-  - *At the end of an act* the freighters go by her and out through the gap that she has opened. After The Other One all of them go. When she is beaten he shuts it.
+  - *The other ship, far off before the planet, from act 1 on:* he pushes a plate into the last gap each time she goes on, one for every stop of the run. So the gap is as far shut as the run is long. The first plates are the widest, so that one sees it within two or three stops. In a run in which he lets everything fall (Free Fall) he pushes nothing: he lies still behind the gap, and the plates and all loose ice fall to him.
+  - *What she leaves lying* flies to him over the whole map as she goes on, for he has it from then on.
+  - *At the end of an act* the freighters go by her and out through the gap that she has opened. Whoever held it lies broken on both sides of her way, so that one sees that she went through. After The Other One all of them go. When she is beaten he shuts it.
 - **The first card of a run** is what stands ready on her deck when she gets under way.
 - **After a fight** there are wrecks. What one takes is what was in them: flights from a carrier, torpedoes from a launcher. That is why the chart can show what a fight gives. One hold is free, so one thing is taken, or none.
 - **A hard fight** is a ship with something worth having bolted to its deck, and one sees it from afar.
