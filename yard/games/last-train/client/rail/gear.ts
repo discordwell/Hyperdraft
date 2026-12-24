@@ -265,7 +265,7 @@ function bootsOf(id: string, at: Standing, share: number, feet: number, turned: 
 
 /** A rider's horse at the gallop: whole, its own drawing left out, while it does nothing but run. */
 function rider(id: string, sheet: Texture, group: Container, bare: boolean): Run {
-  const stand = horse(id, sheet, group, { fires: true, rim: !bare });
+  const stand = horse(id, sheet, group, !bare);
   return (g, at, pose) => {
     group.visible = pose === "idle";
     if (group.visible) stand((g.stride / BOUND + saltOf(at.id)) % 1, g.rush);
