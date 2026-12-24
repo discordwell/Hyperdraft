@@ -2,9 +2,9 @@
 import { memo, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { still } from '../../kit/motion';
 import { moves } from './act';
-import { FIRST, STEPS, useBaked, type Job } from './bake';
+import { FIRST, STEPS, useBaked, type Baked, type Job } from './bake';
 import { PlainCat, PlainHead } from './Plain';
-import { HEADBOX, frameOf, type Mood } from './paint/cat';
+import { HEADBOX, frameOf, type Face, type Mood } from './paint/cat';
 import type { PoseName } from './paint/poses';
 import { SIGN_BOX, type Sign } from './paint/signs';
 import type { Box } from './paint/tools';
@@ -86,6 +86,8 @@ export interface CatProps {
   flip?: boolean;
   /** It may stir, when its turn comes. */
   live?: boolean;
+  /** For a while its face is another one, on the head it has. */
+  face?: Face | null;
   /** Painted before the others. */
   first?: boolean;
   className?: string;
@@ -95,8 +97,14 @@ export interface CatProps {
 /** The picture a cat needs, to have it painted before it is wanted. */
 export const catJob = (k: string, pose: PoseName, u: number, mood: Mood = 'up') => ({ what: 'cat', key: k, pose, mood, px: pxFor(u) }) as const;
 
+type Canvas = Baked['open'] | undefined;
+/** The face it makes, once that is painted; until then the one it had. */
+function Made({ k, pose, face, u, plain, style }: { k: string; pose: PoseName; face: Face; u: number; plain: Canvas; style: CSSProperties }) {
+  return <Sheet of={useBaked({ what: 'face', key: k, pose, face, px: pxFor(u) })?.out.body ?? plain} className="cats-face" style={style} />;
+}
+
 /** A cat, its feet where `style` puts the element. */
-export const Cat = memo(function Cat({ k, pose, mood = 'up', u, flip = false, live = true, first = false, className = '', style }: CatProps) {
+export const Cat = memo(function Cat({ k, pose, mood = 'up', u, flip = false, live = true, face = null, first = false, className = '', style }: CatProps) {
   const hung = useBaked(catJob(k, pose, u, mood), first ? FIRST : undefined), baked = hung?.out, came = useCame(!!baked);
   const f = hung ? frameOf(hung.job.key, hung.job.pose, hung.job.mood) : frameOf(k, pose, mood), z = u * f.size;
   const [hx, hy, turn, size] = f.head, [x, y] = f.box;
@@ -113,8 +121,8 @@ export const Cat = memo(function Cat({ k, pose, mood = 'up', u, flip = false, li
         {f.tail.front ? [body, tail] : [tail, body]}
         <span className="cats-head" style={{ left: hx * z, top: hy * z, transform: `rotate(${turn}rad)` }}>
           <span className="cats-nod">
-            <Sheet of={baked?.open} className="cats-face" style={at(HEADBOX, z * size)} />
-            {f.blinks && baked?.shut && <Sheet of={baked.shut} className="cats-face cats-shut" style={at(HEADBOX, z * size)} />}
+            {face ? <Made k={k} pose={pose} face={face} u={u} plain={baked?.open} style={at(HEADBOX, z * size)} /> : <Sheet of={baked?.open} className="cats-face" style={at(HEADBOX, z * size)} />}
+            {f.blinks && !face && baked?.shut && <Sheet of={baked.shut} className="cats-face cats-shut" style={at(HEADBOX, z * size)} />}
           </span>
         </span>
       </span>
@@ -123,11 +131,11 @@ export const Cat = memo(function Cat({ k, pose, mood = 'up', u, flip = false, li
 });
 
 /** Only the head of a cat, `u` pixels to a unit whatever its size, its middle where `style` puts the element. */
-export function Head({ k, u, className = '', style }: { k: string; u: number; className?: string; style?: CSSProperties }) {
+export function Head({ k, u, face = null, className = '', style }: { k: string; u: number; face?: Face | null; className?: string; style?: CSSProperties }) {
   const baked = useBaked(catJob(k, 'sit', u))?.out;
   return (
     <span className={`cats-at ${className}`} style={style}>
-      {baked ? <Sheet of={baked.open} className="cats-face" style={at(HEADBOX, u)} /> : <PlainHead k={k} z={u} />}
+      {baked ? (face ? <Made k={k} pose="sit" face={face} u={u} plain={baked.open} style={at(HEADBOX, u)} /> : <Sheet of={baked.open} className="cats-face" style={at(HEADBOX, u)} />) : <PlainHead k={k} z={u} />}
     </span>
   );
 }

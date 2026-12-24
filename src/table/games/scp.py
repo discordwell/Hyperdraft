@@ -358,7 +358,7 @@ class SCP(TableGame):
             return None
         seat, kind, c, options = s.asks[-1]
         picks = []
-        if seat == me and kind != "heat":
+        if seat == me and kind not in ("heat", "press"):  # those choose a cell, or between showing and paying (2026-12-24: two cards out of nowhere went with it)
             for x in options:
                 x = x[0] if isinstance(x, tuple) else x
                 if isinstance(x, int) and x >= 0:
