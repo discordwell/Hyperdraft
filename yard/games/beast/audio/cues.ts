@@ -330,6 +330,28 @@ export const BOSS_FIRST: Readonly<Record<string, SoundAsk & { readonly sound: Be
 /** The common arrival, so many ms after that. SCP-1471's is the quietest of all: it is only an app on somebody's phone (2026-12-24, as asked). */
 export const bossStands = (id: string): SoundAsk & { readonly sound: BeastSound } => ({ sound: "thing.arrive.boss", after: 330, ...(id === `${PREFIX}a2_scp_1471` ? { gain: -6 } : {}) });
 
+/**
+ * What a boss sets out for a blow with, by its enemy id, over the lunge every one of them had alone (2026-12-24, as asked:
+ * "each body's own sound before the common one"): a lamp's contact for the Grey Man, the flap of SCP-2006's sheet as it
+ * leaps, O-5's soles, SCP-3199's beak and the Doorman's keys. SCP-939 and SCP-1471 have whole blows of their own.
+ */
+export const BOSS_LUNGES: Readonly<Record<string, SoundAsk & { readonly sound: BeastSound; readonly rate: number; readonly gain: number }>> = {
+  [thingId("grey")]: { sound: "lamps.contact", rate: 1, gain: 0 },
+  [`${PREFIX}scp_2006`]: { sound: "comes.rug", rate: 1.45, gain: -1.5 },
+  [`${PREFIX}a2_director`]: { sound: "comes.person", rate: 1.4, gain: 0 },
+  [`${PREFIX}a2_scp_3199`]: { sound: "lens.knock", rate: 2, gain: 4 },
+  ...Object.fromEntries(["one", "two", "chains", "fire"].map((form) => [`${PREFIX}a3_gate_${form}`, { sound: "keys.clink", rate: 1, gain: 0 }] as const)),
+};
+/** The setting out for a blow, whoever's: the heavier the blow to come (`force`, client/beats.tsx `blowForce`), the lower and louder. */
+export const setsOut = (sound: BeastSound, force: number): SoundAsk & { readonly sound: BeastSound } => ({ sound, rate: 1.12 - 0.3 * force, gain: 4 * (force - 1) });
+/** A boss's: his own sound at once, and the lunge behind it and under it. Null for one who has none. */
+export function bossLunge(id: string, force: number): readonly (SoundAsk & { readonly sound: BeastSound })[] | null {
+  const own = BOSS_LUNGES[id], common = setsOut("thing.lunge", force);
+  return own === undefined ? null : [{ ...own, rate: own.rate * common.rate!, gain: own.gain + common.gain! }, { ...common, after: 50, gain: common.gain! - 3 }];
+}
+/** SCP-2317 goes at the cage it hung in: a lunge lower than anybody's, and then the bars (2026-12-24). */
+export const BREAKS_IN = { sound: "thing.lunge", rate: 0.6, gain: 2 } as const satisfies SoundAsk & { readonly sound: BeastSound };
+
 /** Its blow (2026-12-24, as asked: the heaviest it has, and silence right after it): the music is gone from the moment its arms come down until it has long been far away again. */
 export const FOLLOWS_STRIKES = { sound: "follows.strikes", dip: 40, dipFor: 2400 } as const satisfies SoundAsk & { readonly sound: BeastSound };
 
