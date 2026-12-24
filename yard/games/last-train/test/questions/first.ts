@@ -107,7 +107,7 @@ export const PROOFS: Proofs = {
     ],
   },
   "wide-lose": {
-    says: "yes",
+    says: "fact",
     shows: `Two Braces go Wide open. As the next turn ends both burn up, for ${t.burnUp} each to Model One. The turn after that both are in the hand beside the five it draws.`,
     plays: [
       {
