@@ -152,7 +152,7 @@ export function keyAt(c: Signed): { readonly in: "pays" | "ways"; readonly i: nu
 /** The button a price becomes once its thing is taken up: the action it takes, and the word for it ("Dig", "Climb"); `Give` or `Risk` where none is said. */
 export type Keyed = { readonly action: ActionKey; readonly word?: string };
 /** Where it grows to from its sign: over none of the signs beside it. */
-const GROWS = { left: { right: 0, translate: "0 -50%" }, right: { left: 0, translate: "0 -50%" }, both: { left: "50%", translate: "-50% -50%" } } as const satisfies Record<string, CSSProperties>;
+const GROWS = { left: { right: 0, translate: "0 -50%" }, right: { left: 0, translate: "0 -50%" }, both: { left: "50%", translate: "-50% -50%" }, /** Over the price and the road's press after it, and the point its tag ends in, lit under the pointer. */ road: { left: -4, translate: "0 -50%" } } as const satisfies Record<string, CSSProperties>;
 
 /**
  * That button, over the sign it was, and as high at the least. As asked, 2026-12-24: "the sign that hangs on the thing becomes
@@ -187,7 +187,7 @@ function Line(props: { readonly c: Signed; readonly w: number; readonly s: Measu
             {isCard(x) ? small(x, props.card) : <Much of={x} px={s.px} gives={false} />}
           </span>
           {stake?.(highOf(x))}
-          {at?.in === "pays" && at.i === i && <PayKey by={keyed!} word="Give" grows={c.walk ? "right" : "left"} s={s} card={isCard(x)} over={c.walk ? s.gap + roadWide(s.high) : 0}>{isCard(x) ? small(x, props.card) : <Much of={x} px={s.px} gives={false} />}</PayKey>}
+          {at?.in === "pays" && at.i === i && <PayKey by={keyed!} word="Give" grows={c.walk ? "road" : "left"} s={s} card={isCard(x)} over={c.walk ? s.gap + roadWide(s.high) + 4 : 0}>{isCard(x) ? small(x, props.card) : <Much of={x} px={s.px} gives={false} />}</PayKey>}
         </span>
       ))}
       {c.walk && (
