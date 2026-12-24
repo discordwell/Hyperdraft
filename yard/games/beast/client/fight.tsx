@@ -102,7 +102,7 @@ import { asWho } from "./who.ts";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { Row } from "../../../packages/shell/src/ui/hand/row.ts";
 import { goAside, placeAt } from "../../../packages/shell/src/ui/hand/row.ts";
-import { KeptRow } from "../../../packages/shell/src/ui/hand/use-row.ts";
+import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import type { CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
 import { INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder } from "./table.tsx";
 import { NOW_MARK } from "./phone/marks.tsx";
@@ -1503,10 +1503,11 @@ export function stillPointed(el: { matches(q: string): boolean; querySelector(q:
   return el !== undefined && ((hovers && el.matches(":hover")) || el.querySelector(":focus-visible") !== null);
 }
 
-/** Reads a pointed card again at each move of the pointer, once the browser has moved its hover (`later`): `clear` when it is no longer pointed at. Returns the stop. */
+/** Reads a pointed card again at each move of the pointer of its own (`moved`), once the browser has moved its hover (`later`): `clear` when it is no longer pointed at. Returns the stop. */
 export function watchPointed(win: Pick<EventTarget, "addEventListener" | "removeEventListener">, pointedNow: () => boolean, clear: () => void, later: (f: () => void) => () => void): () => void {
   let cancel = (): void => {};
-  const read = (): void => {
+  const read = (e: Event): void => {
+    if ((e as PointerEvent).pointerType === "mouse" && !moved(e as PointerEvent)) return;
     cancel();
     cancel = later(() => {
       if (!pointedNow()) clear();
@@ -2319,10 +2320,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <style>{HUNG_CSS}</style>
         <div ref={handRef} data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x - l.window.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}
           onPointerMove={(e) => {
-            if (e.pointerType !== "mouse") return;
+            // A browser says a move, and a leave, of a mouse at rest too, where a card has moved from under it: only its own
+            // moves are read, and the next one elsewhere ends the reading (`watchPointed`).
+            if (e.pointerType !== "mouse" || !moved(e)) return;
             pointerAt(designPoint(e.clientX, e.clientY).x - l.hand.x);
           }}
-          onPointerLeave={(e) => e.pointerType === "mouse" && pointerAt(null)}>
+          onPointerLeave={(e) => e.pointerType === "mouse" && (row.on === null || moved(e)) && pointerAt(null)}>
           {inHand.length > 0 && <div {...{ [TIP_SPARE]: "" }} aria-hidden="true" style={{ position: "absolute", left: inHand[0]!.x, top: inHand[0]!.y, width: inHand.at(-1)!.x + inHand.at(-1)!.w - inHand[0]!.x, height: inHand[0]!.h, pointerEvents: "none" }} />}
           {slots.map((r, i) => {
             const h = inSlot[i];
