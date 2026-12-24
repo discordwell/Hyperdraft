@@ -54,7 +54,7 @@ export const ACT2_FOES = {
   // Block meets the bag first. grown: 50; 10, 11
   bailiff: {
     name: "Bailiff", role: "regular", hp: 54, data: { at: "alongside" },
-    cycle: [move("Pass the Bag", "reach", [hit(12), word("rob", 1)], 1), move("Strong Arm", "fist", [hit(15)], 1)],
+    cycle: [move("Pass the Bag", "reach", [hit(12), word("rob", 2)], 1), move("Strong Arm", "fist", [hit(15)], 1)],
   },
   // It sets a carriage alight, the one that hit hardest or the front one, and hits. Two of them make both on turn 1.
   slag_ladle: {
