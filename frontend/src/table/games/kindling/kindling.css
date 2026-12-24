@@ -590,7 +590,7 @@
 .kin-crack svg { display: block; width: 100%; height: 100%; overflow: visible; }
 @keyframes kin-crack { 0% { scale: .3; opacity: 1; } 18% { scale: 1; animation-timing-function: linear; } 48% { scale: 1.03; opacity: 1; animation-timing-function: ease-in; } 100% { scale: .82; opacity: 0; } }
 .kin-scrap { position: absolute; width: var(--s); height: calc(var(--s) * .8); animation: kin-scrap .7s both; }
-@keyframes kin-scrap { 0% { transform: none; animation-timing-function: cubic-bezier(.1, .7, .5, 1); } 36% { transform: translate(calc(var(--x) * .6), var(--up)) rotateX(140deg) rotateZ(calc(var(--r) * .5)); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 82% { transform: translate(var(--x), var(--down)) rotateX(420deg) rotateZ(var(--r)); opacity: 1; } 100% { transform: translate(var(--x), var(--down)) rotateX(420deg) rotateZ(var(--r)); opacity: 0; } }
+@keyframes kin-scrap { 0% { transform: none; opacity: 0; animation-timing-function: cubic-bezier(.1, .7, .5, 1); } 2% { opacity: 1; } 36% { transform: translate(calc(var(--x) * .6), var(--up)) rotateX(140deg) rotateZ(calc(var(--r) * .5)); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 82% { transform: translate(var(--x), var(--down)) rotateX(420deg) rotateZ(var(--r)); opacity: 1; } 100% { transform: translate(var(--x), var(--down)) rotateX(420deg) rotateZ(var(--r)); opacity: 0; } }
 .kin-spark { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, #fffdf0 30%, var(--l) 55%, transparent); opacity: 0; animation: kin-spark .7s both cubic-bezier(.2, .6, .5, 1); }
 @keyframes kin-spark { 0% { opacity: 0; transform: none; } 10% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.35); } }
 .kin-dust { position: absolute; width: var(--s); height: calc(var(--s) * .5); margin: calc(var(--s) * -.3) 0 0 calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, #f3ead8d0, #e6d9cf80 50%, transparent); opacity: 0; animation: kin-dust .55s both cubic-bezier(.15, .7, .4, 1); }
@@ -612,9 +612,10 @@
 .t-announce-card[data-burns] .t-announce-face { -webkit-mask: var(--kin-burnt) 0 0 / 100% 250%; mask: var(--kin-burnt) 0 0 / 100% 250%; animation: kin-burns .5s var(--after) both linear; }
 .t-announce-card[data-burns] .t-announce-face::after { content: ''; position: absolute; inset: 0; background: var(--kin-glows) 0 0 / 100% 250% no-repeat; animation: kin-edge .5s var(--after) both linear; }
 .t-announce-card[data-burns] .t-announce-words { animation: kin-fades .25s var(--after) both; }
-.kin-swallowed { position: absolute; animation: kin-swallowed .38s both cubic-bezier(.6, 0, .8, .5); }
+.kin-swallowed { position: absolute; transform-origin: 50% 100%; animation: kin-swallowed .28s both; }
 .kin-swallowed > span { position: absolute; inset: 0; }
-@keyframes kin-swallowed { to { translate: var(--dx) var(--dy); scale: .1; opacity: .4; rotate: 50deg; } }
+@keyframes kin-swallowed { 45% { transform: none; } 75% { transform: scale(1.06, .84); } 100% { transform: scale(1.02, .74); } } /* it ducks, and is gone with the bite */
+.kin-being[data-swallowed] { visibility: hidden; } /* the jaws have it, and its stand is empty */
 .kin-lighter { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50% 50% 50% 50% / 70% 70% 40% 40%; background: radial-gradient(closest-side, #fffbe0, #ffd23a 45%, #ff7a2a99 70%, transparent); animation: kin-lighter .24s both cubic-bezier(.4, 0, .5, 1); }
 @keyframes kin-lighter { from { translate: var(--dx) var(--dy); scale: .3; } 25% { scale: 1.1; } 70% { opacity: 1; } to { opacity: 0; scale: 1.5; } }
 .kin-wick { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, #ffe08a, #ff6b2c 50%, transparent); opacity: 0; animation: kin-wick 1.3s both; }

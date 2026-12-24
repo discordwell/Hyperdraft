@@ -6,7 +6,7 @@ import { leapMs, still } from '../../kit/motion';
 import type { Beat, Who } from '../../types';
 import { EATS, STANDS_UP, force, givesWay, strikes, strikesAgain, thrown, type Deep } from './acts';
 import { burning, flight, quickness, risesFor } from './beat';
-import { BLOWS, PLAIN } from './blows';
+import { BLOWS, JAWS, PLAIN } from './blows';
 import { beside, measure, paper, shade, shadow, smoke, turned } from './figures';
 import { usePlan } from './layout';
 import { COLOURS, StateSign } from './signs';
@@ -582,11 +582,19 @@ function show(beat: Beat, s: Stage) {
       for (const e of s.all('.kin-frame')) run(e, [{ rotate: '0deg' }, { rotate: '-7deg' }, { rotate: '5deg' }, { rotate: '-2.5deg' }, { rotate: '1deg' }, { rotate: '0deg' }], { duration: 1400, delay: 400, easing: 'ease-in-out' });
       return;
     }
-    case 'swallow': {
-      const gone = s.was(b.id);
-      const by = s.thing(b.by);
-      if (gone?.body && by) s.add(<Again of={gone.body} at={gone} className="kin-swallowed" style={{ '--dx': px(by.x - gone.x), '--dy': px(by.y - gone.y) } as CSSProperties} />, 420);
-      if (b.by) run(bodyOf(s.el(b.by)), EATS(towards(sideOf(b.by))), { duration: 700 });
+    case 'swallow': { // the jaws that close over an enemy, over one of its own: at the stand, and that is empty then
+      const gone = s.was(b.id), by = s.thing(b.by);
+      if (!gone?.body || !by || !b.by) return;
+      const bites = 280 * quick, d = Math.sign(gone.x - by.x) || 1, tall = Math.min(by.h, 360 * unit), swallower = s.el(b.by);
+      const moved = strikes('charge', gone.x - by.x, gone.y + gone.h / 2 - (by.y + by.h / 2), tall, d, bites, 0.6, by.behind);
+      run(bodyOf(swallower), moved.frames, { duration: moved.ms });
+      run(swallower?.closest('.kin-spot'), [{ zIndex: 6 }, { zIndex: 6 }], { duration: moved.ms });
+      s.add(<Again of={gone.body} at={gone} className="kin-swallowed" style={{ animationDuration: `${bites}ms` } as CSSProperties} />, bites);
+      s.add(<>
+        <Throw t={JAWS} from={by} to={gone} unit={unit} d={d} lands={bites} />
+        <Scraps x={gone.x} y={gone.y} floor={gone.y + gone.h / 2} d={-d * 0.5} n={11} reach={120 * unit} size={14 * unit} colours={[BLANK, '#fffaf0', COLOURS[cardOf(b.by)?.gives?.[0] ?? 'leaf']]} delay={bites} />
+        <span className="kin-belly" style={{ left: px(by.x), top: px(by.y + by.h * 0.1), '--s': px(Math.min(by.w, by.h) * 0.9), '--l': '#ffe9a0', animationDelay: `${moved.ms - 60}ms` } as CSSProperties} />
+      </>, bites + 1100);
       return;
     }
     case 'sleep':

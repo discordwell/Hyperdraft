@@ -382,7 +382,7 @@ const OF: Partial<Record<Sprite, string>> = {
 /** By the kind of a beat; what needs more than its kind is told in `hears`. */
 const BY_KIND: Record<string, string> = {
   eat: 'eat', shrink: 'shrink', heal: 'heal', relight: 'relight', fall: 'fall', charm: 'charm', place: 'place', sleep: 'sleep', hold: 'hold', burn: 'burn',
-  guard: 'block', rage: 'rage', power: 'power', swallow: 'gulp', home: 'back', back: 'hush', gone: 'hush', unlight: 'dim',
+  guard: 'block', rage: 'rage', power: 'power', home: 'back', back: 'hush', gone: 'hush', unlight: 'dim',
 };
 
 type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' | 'foe'; n?: number; force?: number; on?: string | null; lights?: Light[]; comes?: boolean; how?: string; struck?: boolean; benched?: boolean };
@@ -405,6 +405,7 @@ function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard
       const came = Math.min(4, Math.max(1, Math.abs(after.you.hand_size - before.you.hand_size) + Math.abs(after.foe.hand_size - before.foe.hand_size)));
       return Array.from({ length: came }, (_, i) => ({ voice: 'draw', after: i * 0.07, gain: theirs ? -4 : 0 }));
     }
+    case 'swallow': return [{ voice: 'leap', pan }, { voice: 'tear', after: 0.25, gain: -2, pan }, { voice: 'gulp', after: 0.34, pan }];
     case 'lay': return [{ voice: 'lay', pan, touch: b.id, after: 0.17 }];
     case 'front': return [b.comes ? { voice: 'lay', pan, touch: b.id, after: 0.17 } : { voice: 'walk', pan }];
     case 'feed': return [{ voice: 'feed', pan }, ...notes(0.5)];
