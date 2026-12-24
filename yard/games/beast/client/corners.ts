@@ -2,6 +2,7 @@
 // 2026-12-23: "NO STRIP ON TOP. The four corners of a viewfinder"). finder.tsx draws them; a phone's are laid in phone/bar.tsx. Pure.
 
 import type { DesignBox, DressItem, Rect, Size } from "../../../packages/shell/src/game.ts";
+import { LOUD_FS, SPARE, widthOf } from "./letters.ts";
 
 /** How far the bright angles stand in from the picture's edge, how long each arm is, and how thick. */
 export const ANGLE = { inset: 8, arm: 38, w: 3 } as const;
@@ -76,14 +77,11 @@ export function countsEnd(size: Size, to: number): number {
 
 // ---- the words at the top ---------------------------------------------------------------------------------------------
 
-/**
- * How wide words stand at most, in design px, `px` high: the display face in capitals, by the widest face of its stack
- * (Arial's; DIN Alternate is narrower), the tracking in it.
- */
-export const wordsWide = (s: string, px = 16): number => ([...s].reduce((a, c) => a + (c === " " ? 5 : /[\p{L}&]/u.test(c) ? 12 : 9.5), 0) * px) / 16;
+/** How wide words stand at most, in design px, `px` high, in the loud face. */
+export const wordsWide = (s: string, px: number = LOUD_FS.md): number => widthOf(s, px, "loud") * SPARE;
 
 /** The rows' own measures: from the picture's edge, the gap between two things of a row, a sign before its number, a key of the camera and its gap. */
-export const ROW = { edge: 24, gap: 14, sign: 23, key: 44, keyGap: 8, chapter: 20, words: 16 } as const;
+export const ROW = { edge: 24, gap: 14, sign: 23, key: 44, keyGap: 8, chapter: LOUD_FS.lg, words: LOUD_FS.md } as const;
 
 /** What the words at the top left say now. */
 export type HeadNeeds = {
@@ -95,8 +93,8 @@ export type HeadNeeds = {
   /** The browser will not keep the save, which the second row says. */
   readonly unsaved: boolean;
 };
-/** What is said of a save the browser will not keep. */
-export const NOT_SAVING = "Not saving: this browser blocked storage.";
+/** What is said of a save the browser will not keep, and its size. */
+export const NOT_SAVING = "Not saving: this browser blocked storage.", UNSAVED_PX = 16;
 
 /**
  * How the words at the top left give way in a picture `w` wide: a deal's name folds into its mark where it would reach
@@ -106,7 +104,7 @@ export function headOf(w: number, need: HeadNeeds): { readonly dealNamed: boolea
   const keys = corners({ w, h: 768 }).battery.x - 10 - 4 * (ROW.key + ROW.keyGap) - ROW.keyGap;
   const chapter = need.chapter === "" ? 0 : ROW.gap + wordsWide(need.chapter, ROW.chapter);
   const first = (named: boolean): number => ROW.edge + ROW.sign + wordsWide("REC", ROW.chapter) + chapter + (need.deal === null ? 0 : ROW.gap + ROW.sign + (named ? wordsWide(need.deal, ROW.chapter) : 0));
-  const to = ROW.edge + need.items.reduce((a, it) => a + ROW.gap + ROW.sign + wordsWide(String(it.n)), 0) + (need.unsaved ? ROW.gap + wordsWide(NOT_SAVING) : 0);
+  const to = ROW.edge + need.items.reduce((a, it) => a + ROW.gap + ROW.sign + wordsWide(String(it.n)), 0) + (need.unsaved ? ROW.gap + widthOf(NOT_SAVING, UNSAVED_PX) * SPARE : 0);
   const dealNamed = first(true) <= keys;
   return { dealNamed, first: first(dealNamed), to };
 }

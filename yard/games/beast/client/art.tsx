@@ -642,6 +642,8 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
     beast_scp_2006: [1.25, PALETTE.ink, PALETTE.night, PALETTE.creamLight],
     // At a man and a half's height, as it stands right behind him; from how far it comes is from-far.ts's.
     beast_a2_scp_1471: [1.2, PALETTE.ink, PALETTE.night, PALETTE.creamLight],
+    // The first of them: each it lays half of itself into stands smaller (table.tsx `HALVED`).
+    beast_a2_scp_3199: [1.1, PALETTE.ink, PALETTE.night, PALETTE.creamLight],
     beast_a2_scp_914: [1.14, PALETTE.lemon, PALETTE.steelDark, PALETTE.paper],
     beast_a2_scp_049: [0.94, PALETTE.night, PALETTE.ink, PALETTE.creamLight],
     beast_a2_patient: [0.72, PALETTE.steel, PALETTE.grey, PALETTE.paper],

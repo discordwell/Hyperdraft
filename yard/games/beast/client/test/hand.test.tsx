@@ -210,7 +210,7 @@ describe("a card's Loud mark", () => {
 
   it("goes with a number that is another now, and leaves a Loud that counts in the words", () => {
     const face = (text: string, loud: number | null, quiet = false): BeastFace => ({ ...(cardFace(kindId("encore")) as BeastFace), text, loud, quiet });
-    const said = (f: BeastFace): string => readsAt(f, hand.w, hand.h)!.text;
+    const said = (f: BeastFace): string => readsAt(f, hand.w, hand.h)!.text!;
     expect(said(face("Draw a card. Loud 3 (5 now).", 5))).toBe("Draw a card.");
     expect(said(face("Draw a card. Loud 3 (quiet now).", null, true))).toBe("Draw a card.");
     expect(said(face("Draw a card. Quiet (Loud 2 now).", 2))).toBe("Draw a card.");

@@ -6,6 +6,7 @@
 // the rule does lands `FOE_LEAD` in, all the page waits for it (beats.tsx `HOLD.foe`). None is played with motion off.
 // No three here: the beats read the table too. test/foe-acts.test.ts holds every sign to a row.
 
+import type { Weight } from "../../../../packages/shell/src/game.ts";
 import type { SignKind } from "../../mechanics/types.ts";
 import { BODIES, type BodyKind, NEXT_DOWN } from "./foe-bodies.ts";
 import { ease, type FoePose, heave, leap, swell, trip } from "./foe-pose.ts";
@@ -46,6 +47,9 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   },
   // SCP-1471 draws itself up right behind him and comes down on him with both arms.
   strikes: { ms: 720, aim: "him", at: (t, to) => ({ across: short(to, 0.5, 0) * trip(t, 60, L, L + 80, 720), tall: 1 + 0.16 * swell(t, 0, 160, L), tip: 0.34 * trip(t, 150, L, L + 90, 620), attack: trip(t, 150, L, L + 90, 640) }) },
+  // SCP-3199 squats, shakes, and is up again beside its egg; and an egg jumps as what is in it comes out.
+  lays: { ms: 620, aim: "none", at: (t) => ({ tall: 1 - 0.26 * trip(t, 0, 200, L + 40, 560) + 0.1 * swell(t, L + 60, 480, 620), wide: 1 + 0.16 * trip(t, 0, 200, L + 40, 560), across: 0.02 * sin(t / 11) * trip(t, 80, 160, L, 420), tip: -0.08 * trip(t, 0, 200, L + 40, 560) }) },
+  hatches: { ms: 560, aim: "none", at: (t) => ({ up: leap(t, 0, 220, 0.1) + leap(t, 230, 420, 0.07), tall: 1 + 0.2 * swell(t, 160, L, 520), wide: 1 - 0.08 * swell(t, 160, L, 520), tip: 0.09 * sin(t / 20) * trip(t, 0, 80, 200, 340) }) },
   // The Office Chair gives a full turn and rolls against the next one in the row.
   rolls: {
     ms: 760, aim: "on",
@@ -202,6 +206,9 @@ const unlocks: FoeAct = {
   at: (t) => ({ tall: 0.52 + 0.48 * ease(t, 60, 720) + 0.13 * swell(t, 620, 780, 1020), wide: 0.42 + 0.58 * ease(t, 100, 760) + 0.12 * swell(t, 660, 820, 1060), tip: 0.05 * sin(t / 38) * trip(t, 40, 200, 560, 800), attack: trip(t, 440, 740, 880, CHANGES) }),
 };
 
+/** How heavy one moves that has halved so many times (mechanics/cage/foes/scp_3199.ts): each half a class lighter, so eight of them are quick. */
+export const halvedWeight = (whole: Weight, halved = 0): Weight => (halved === 0 ? whole : (["heavy", "medium", "small"] as const)[Math.min(halved, 3) - 1]!);
+
 /** SCP-914 on any setting but 1:1. */
 const satDown = (t: number): FoePose => ({ tall: 1 - 0.035 * ease(t, 0, 300) });
 
@@ -279,6 +286,9 @@ export const STANCES = {
 
   // SCP-1471 right behind him, and on a phone a step beside him: nothing of it moves but its two hands, onto his shoulders (scp_1471.ts's).
   lays: ofItsBody, lays_by: ofItsBody,
+
+  // SCP-3199 still in its egg (scp_3199.ts's), its next turn's hatching ahead of it.
+  egg: ofItsBody,
 
   // ---- before a blow on him (`READY`, 2026-12-22): held, so what is not ready is what moves. Each is the first of the blow
   // that follows, its limbs drawn back from where that blow throws them (`attack` under 0), one for a kind of body.
@@ -433,6 +443,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   scp_939: "crouches",
   scp_2006: { "Say Boo": "boos", "Drop the Sheet": "gathers" },
   scp_1471: "lays",
+  scp_3199: "tilts",
   masked: "cocks",
   head: "cocks",
   vents: "crouches",

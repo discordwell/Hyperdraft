@@ -445,6 +445,15 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "folded up in the cage with its knees at its ears and its skull held still between the bars, looking out",
     fits: TALL_CAGE,
   }),
+  beast_a2_scp_3199: actThing({
+    name: "SCP-3199", act: 2, height: 1.1, noun: "thing",
+    kind: "SCP-3199, a bald wet thing between an ape and a chick just out of its egg, which lays an egg of its own every turn",
+    look: "A big bird-like figure a little taller than the Beast, standing on two thin scaly legs with three long toes. Its belly is round, its skin bare, pale and wrinkled, with wet down stuck to it in a few places. Two short arms hang where wings would be. A long bent neck carries a small round head with a short open beak and two large round eyes",
+    idle: `standing with its knees bent and its neck in a curve, its head turned to one side and its beak a little open, ${LEFT}`,
+    contact: `its long neck shot straight out and its beak coming down to peck, ${LEFT}`,
+    caged: "squatting in the cage with its legs folded under it and its neck bent round, its beak between two bars",
+    fits: TALL_CAGE,
+  }),
   // Act 3 (story 7.3).
   beast_a3_kennel_dog: { ...KENNEL_DOG, poses: { ...KENNEL_DOG.poses, defeat: CAGED("sitting up in the cage on its back legs, quite still, its small dull eyes on whoever looks", TALL_CAGE) } },
   beast_a3_crawler: actThing({
