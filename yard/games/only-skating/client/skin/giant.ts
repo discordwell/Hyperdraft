@@ -26,7 +26,7 @@ const DYE = { stone: 0x6d675f, pale: 0x857c6f, dark: 0x4d4843, core: 0x191716, m
 
 /** One way he sits: his hips, how far he is bent to the front, over to his left and round, his head, his two fists, the left one on the page first, and how the hammer in each lies: 0 upright, and over to the left. */
 type Stand = { readonly hips: Pt; readonly bow: number; readonly lean: number; readonly turn: number; readonly head: number; readonly fists: readonly [Pt, Pt]; readonly shafts: readonly [number, number] };
-const WAITS: Stand = { hips: [0, 63, 0], bow: .2, lean: 0, turn: -.16, head: .1, fists: [[-85, 94, 36], [85, 94, 36]], shafts: [.1, -.1] };
+const WAITS: Stand = { hips: [0, 63, 0], bow: .2, lean: 0, turn: -.16, head: .1, fists: [[-85, 91, 36], [85, 91, 36]], shafts: [.1, -.1] };
 /** With one of them drawn back over him, and as it comes down before him: the left one, and the right one, which has to come all the way across. */
 const DRAWN: readonly [Stand, Stand] = [
   { hips: [6, 67, 0], bow: -.06, lean: -.12, turn: .1, head: -.02, fists: [[-66, 128, 22], [82, 88, 30]], shafts: [-.62, -.2] },
@@ -180,7 +180,7 @@ export function giantRig(key: string) {
       if (reach.length() > most) v(shoulder).add(reach.setLength(most)).toArray().forEach((n_, j) => { fist[j] = n_; });
       const elbow = bend(shoulder, fist, ARM, [s*8, -9, 3]);
       lay(sleeve, shoulder, elbow); lay(fore, elbow, fist);
-      hammer.position.set(...fist); hammer.rotation.set(.04, 0, one.shafts[i]!+(-.1*s*Math.max(0, rise)+.02*Math.sin(t*.9+i))*calm+.1*h*s);
+      hammer.position.set(...fist); hammer.rotation.set(.04, 0, one.shafts[i]!+(-.06*s*Math.max(0, rise)+.02*Math.sin(t*.9+i))*calm+.1*h*s);
       knob.scale.setScalar(big); knob.position.y = TOP-20*big;
       writes[i]!(u > .25 ? 0 : n, rise);
     });

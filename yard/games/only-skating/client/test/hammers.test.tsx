@@ -21,7 +21,7 @@ const boxAt = ([w, h]: readonly [number, number]) => {
   return b.box;
 };
 /** How high the number on a hammer is, from its middle to its edge, as a share of the head it is on. */
-const NUMBER = 0.5;
+const NUMBER = 0.65;
 describe("the Giant's hammers", () => {
   it("have their numbers clear of the signs at the page's corner on every size, lifted too, and stand on the page whole", () => {
     for (const box of [...SIZE_GRID, ...PHONE_GRID].map(boxAt)) {

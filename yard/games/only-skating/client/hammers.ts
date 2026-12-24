@@ -7,7 +7,7 @@ import type { FightLayout } from "./shape.tsx";
 import { DRAWN_SHARE, FEET_DROP } from "./shape.tsx";
 
 /** The middle of a head, from between his feet: to its side, and up; how far it is from there to its edges, across and up and down; and how much higher it goes as she points at the end it is for. All in shares of his height. */
-export const HEAD = { x: 0.55, y: 0.9, wide: 0.19, high: 0.14, up: 0.085 } as const;
+export const HEAD = { x: 0.55, y: 0.885, wide: 0.19, high: 0.14, up: 0.06 } as const;
 
 /** Whoever has nothing over his head: what he will do stands on what he holds. */
 export const bareHead = (enemy: string): boolean => enemy === "giant";
