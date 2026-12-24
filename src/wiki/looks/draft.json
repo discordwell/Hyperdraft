@@ -10,7 +10,7 @@
   "{T}": ["", "the round arrow", "the bent arrow", "the curved arrow on a card", "the arrow in a grey circle"],
   "{later:2:down}": ["The life that will be left.", "the red number beside a flag", "the number next to my life"],
   "{later:20:up}": ["The life there will be, more than now.", "the green number beside a flag"],
-  "{snail}": ["It came this turn and cannot attack yet. It can in your next turn.", "the snail", "the little snail on a creature", "the orange snail"],
+  "{snail}": ["It came this turn and cannot attack yet. It can in your next turn.", "the snail", "the little snail on a creature", "a snail next to my creature why cant it attack", "the orange snail"],
   "{isFlying}": ["", "the feather on a creature", "the feather", "the wing", "the flying sign", "a cloud under a creature", "why is there a cloud under that dragon"],
   "{isReach}": ["", "the figure with arms up", "the little archer"],
   "{isDoubleStrike}": ["", "the crossed swords on a creature"],
