@@ -85,6 +85,7 @@ const WORDS: [RegExp, string][] = [
   [/^Discard .*: (\d+) more$/, 'Discard it: +$1'],
   [/^Put .+ on the Bench$/, 'Bench it'],
   [/^(Take|Shuffle) back .+$/, '$1 it back'],
+  [/^Take from .+$/, 'Take them'], // the counters stand on whom they come from
   [/^(Take|Discard|Attach|Move) (?!from |to |it ).+$/, '$1 it'],
 ];
 export const pickWord = ({ label, kind }: Move, { ask }: PokemonBoard) => {
