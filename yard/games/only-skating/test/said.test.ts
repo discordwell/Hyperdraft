@@ -9,6 +9,7 @@ import { game } from "../content/index.ts";
 import { FIGHT_KEYS, STARTER } from "../content/keys.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { lineAmountNow } from "../mechanics/line/observe.ts";
+import { FOE_EV } from "../mechanics/line/foes.ts";
 import { closesAnyway } from "../mechanics/line/ride.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { LINE_EV } from "../mechanics/types.ts";
@@ -209,6 +210,25 @@ it("who steps in is said to take his coin out of what this landing leaves in her
   expect(l.words).toMatch(/A (high five|fist bump) and 20 coin\./);
   expect(state.run.gold).toBe(20 - each * read(game, state).enc.enemies.length);
   expect(state.run.hp).toBe(s.run.hp);
+});
+
+it("a trick is said to go on the wall only if it is still there to be hung", () => {
+  const at = edit(game, tricksFor(unhurt(spotFight("a3-hook")), [[40, "spin"]]), (es) => {
+    es.enc.enemies = es.enc.enemies.slice(0, 1);
+    es.enc.enemies[0]!.hp = 5;
+  });
+  // One of the Wood Chipper's copies is gone for this fight once it is played.
+  const gone = edit(game, at, (es) => {
+    const p = es.enc.piles, uid = lineIn(game, es.state).cards[0]!.uid;
+    p.hand = p.hand.filter((h) => (h.uid as number) !== uid);
+    for (const k of ["unseen", "window", "discard"] as const) p[k] = p[k].filter((u) => (u as number) !== uid);
+    p.exhausted.push(uid as (typeof p.exhausted)[number]);
+  });
+  for (const [s, hung] of [[at, true], [gone, false]] as const) {
+    const { uid } = read(game, s).enc.enemies[0]!;
+    expect(/ hangs .+ on the wall/.test(landsOn(s, uid as number))).toBe(hung);
+    expect(mechEvents(endTurn(game, s, `land:${uid}`).events).some((e) => e.ev === FOE_EV.seized)).toBe(hung);
+  }
 });
 
 it("whoever has only just come in and gets up again still sits their turn out, as is said of him", () => {

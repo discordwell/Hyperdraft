@@ -194,7 +194,8 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   // Who steps in takes his coin out of her purse as this landing leaves it, with what the golden hand gave her for it.
   const next = cleared && !landing.endsFight ? nextIn(withPurse(es, run().purse), s, landing) : null;
   if (next !== null && (next.nextSays !== null || next.nextSwing > 0)) words.push(next.nextSays ?? `Who steps in hits you for ${next.nextSwing}.`);
-  const does = next?.nextDoes ?? null, lets = does?.does === "collect" ? takesBlock(goesOn ? null : run().collected) : does;
+  // The trick he would hang may be gone by the time he does (what the Stamp of Approval turns into another).
+  const does = next?.nextDoes ?? null, lets = does?.does === "collect" ? takesBlock(goesOn ? null : run().collected) : does?.does === "frame" && !goesOn && !run().heard.some((h) => h.ev === FOE_EV.seized) ? null : does;
   if (lets !== null && lets.says !== "") words.push(lets.says);
   if (anyway > 0) words.push(`They close in for ${anyway} all the same${closed?.n === 0 ? `: that's ${anyway * hangs(es, s)} points on your line, and nothing off you` : ", and no Block stops it"}.`);
   if (goesOn) words.push("Your turn goes on.");
