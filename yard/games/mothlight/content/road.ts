@@ -7,17 +7,17 @@ import { enemies, fights } from "./coasts.ts";
 // ---- the chart ---------------------------------------------------------------------------------------------------
 
 const ROWS = 9;
-/** The first row, by act, a fight of its heavier half may stand on: the first few find a run with ten weak cards, in Act 1 the first five (2026-12-24). */
+/** The first row, by act and counted from 0, a fight of its heavier half may stand on: the first few find a run with ten weak cards, in Act 1 the first five (2026-12-24). */
 const HEAVY_FROM: Readonly<Record<ActNo, number>> = { 1: 5, 2: 3, 3: 3, 4: 3 };
 
 /**
- * Rooms of the lighter half that wait all the same, and the first row each may stand on. Act 2 opens on The Drowned Choir, The Porch or The Cistern:
+ * Rooms of the lighter half that wait all the same, and the first row each may stand on, counted from 0. Act 2 opens on The Drowned Choir, The Porch or The Cistern:
  * over 200 of a beginner's runs its first two rooms ended 72 of 152 meetings, 40 of 96 in the first, and there these three ended 2 of 26, The Long
  * Stair, The Nave and Weathercock 13 of 31. The other five ended 42 of 65 wherever they stood. Whoever knows the game loses 8 to 10 health in either
  * room and nobody falls there (`players`, 2026-12-24).
  */
 const WAITS: Readonly<Record<string, number>> = {
-  moth_2_stair: 2, moth_2_nave: 2, moth_2_mast: 2, moth_2_pool: 3, moth_2_pier: 3, moth_2_stoup: 3, moth_2_pulpit: 3, moth_2_rafters: 3,
+  moth_2_stair: 1, moth_2_nave: 1, moth_2_mast: 1, moth_2_pool: 3, moth_2_pier: 3, moth_2_stoup: 3, moth_2_pulpit: 3, moth_2_rafters: 3,
 };
 
 const weight = (kase: (typeof fights)[number]): number =>
