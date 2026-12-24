@@ -149,16 +149,16 @@ const LANDED_CSS = `
  * The landing where the fight was, after it: the two sit against the piano as the fight left them, and whoever was sent home looks out of his
  * door or back from the stairs. It begins just as the fight's page ended, and goes up as the keys come up under it.
  */
-function Landed(props: { readonly model: Model; readonly size: Size; readonly gained: string | null; readonly high: number }) {
-  const { model: { obs: o, view }, size: { w, h } } = props, phone = useForm() === "phone", pace = usePace(1), seen = useLastFight(o?.chart.at);
+function Landed(props: { readonly model: Model; readonly size: Size; /** The group that was sent home. */ readonly sent: string; readonly gained: string | null; readonly high: number }) {
+  const { model: { obs: o }, size: { w, h } } = props, phone = useForm() === "phone", pace = usePace(1), seen = useLastFight(o?.chart.at);
   if (o === null) return null;
   const cut = cutOf(h, phone, "won"), top = h - cut.keys - cut.board, on = phone ? phoneFight({ w, h }) : null, k = on?.fit.k ?? 1;
   // The board of the fight's page (fight.tsx), so that nothing jumps.
   const bed = on?.bed ?? h - 288, l = layIn(on?.rect ?? { x: 16, y: BAR_H + 12, w: w - 32, h: h - 286 - BAR_H - 24 });
   const up = top - SEAT * k - l.floor * k, wide = w / k, tall = wide / PAINTED.wide, long = l.x[1] - l.x[0], foot = l.floor - PAINTED.from * tall;
   const picture = landingOf({ floor: floorNow(o), kind: o.chart.stops.find((s) => s.id === o.chart.at)?.kind }, (x) => whole(x.replaceAll("/", ".")) !== null);
-  const group = view?.sent, met = [...(seen?.who.values() ?? [])];
-  const who = (met.length > 0 ? met : (GROUPS[group ?? ""]?.foes ?? [])).filter((id) => KINDS[id]?.way !== "lift").slice(0, 4);
+  const met = [...(seen?.who.values() ?? [])];
+  const who = (met.length > 0 ? met : (GROUPS[props.sent]?.foes ?? [])).filter((id) => KINDS[id]?.way !== "lift").slice(0, 4);
   const homes = HOMES[picture] ?? ASIDE, lid = o.artifacts.map((a) => a.id).filter((id) => id !== props.gained), lies = l.floor - LEG - THICK;
   const url = whole(picture.replaceAll("/", ".")), moves = (name: string, ms: number, after: number): string | undefined => (pace === 0 ? undefined : `${name} ${ms * pace}ms cubic-bezier(.35, .05, .2, 1) ${after * pace}ms both`);
   return (
@@ -207,6 +207,8 @@ function Landed(props: { readonly model: Model; readonly size: Size; readonly ga
           {props.gained !== null && !phone && <div style={{ position: "absolute", left: l.x[0], width: long - 12, bottom: h / k - lies - 10, display: "flex", justifyContent: "flex-end" }}><Standing id={props.gained} h={props.high} over={54} /></div>}
         </div>
       </div>
+      {/* What the bar says at its two ends is read on a dark ground; between them they look over the lid. */}
+      {phone && <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: PHONE_BAR + 6, background: "linear-gradient(180deg, rgb(23 22 27 / .92) 0, rgb(23 22 27 / .74) 60%, transparent 100%)", maskImage: "linear-gradient(90deg, #000 0, #000 36%, transparent 43%, transparent 69%, #000 73%)" }} />}
     </div>
   );
 }
@@ -224,8 +226,15 @@ export const standsHigh = ({ w, h }: Size, keys: "found" | "cards", n: number, p
 /** `between`: keys with nothing on them among them. */
 const spread = (items: readonly Item[]): readonly (Item | null)[] => items.flatMap((x, i) => (i === 0 ? [x] : [null, x]));
 
+/** The group whose fight this offer follows. A key taken, the run knows of no offer any more while the page still stands: it stays as it was till the page turns. */
+function useSent({ obs, view }: Model): string | undefined {
+  const was = useRef({ obs, sent: view?.sent });
+  if (was.current.obs !== obs || view?.sent !== undefined) was.current = { obs, sent: view?.sent };
+  return was.current.sent;
+}
+
 export function OfferPage(props: Props) {
-  const page = askOf(props.model, "offer");
+  const page = askOf(props.model, "offer"), sent = useSent(props.model), won = sent !== undefined;
   if (page === null) return null;
   const { cards, artifacts, gained, gold } = page;
   const { size } = props.box, phone = useForm() === "phone";
@@ -241,11 +250,10 @@ export function OfferPage(props: Props) {
       />
     );
   }
-  const won = props.model.view?.sent !== undefined;
   return (
     <Page
       {...props} at="reward" picture="bg/offer" title={BOARD.offer} keys={won ? "won" : "cards"} region="options"
-      {...(won ? { scene: <Landed model={props.model} size={size} gained={gained} high={Math.min(140, Math.round(size.h * 0.155))} /> } : {})}
+      {...(won ? { scene: <Landed model={props.model} size={size} sent={sent} gained={gained} high={Math.min(140, Math.round(size.h * 0.155))} /> } : {})}
       says={gold > 0 ? <Minutes n={gold} plus /> : undefined}
       {...(gained === null || (won && !phone) ? {} : { stands: <Standing id={gained} h={high("cards", 1)} /> })}
       items={((all: readonly Item[], none: Item) => (phone ? [...all, none] : [null, null, ...spread(all), none, null]))(cards.map((c, i) => cardKey({ id: c.id, level: c.level, at: `card:${c.id}`, uid: 1000 + i, zone: "reward" })), act({ at: "pass", says: KEYS.none, tells: { title: KEYS.none, line: TELLS.none }, moveOn: "leave" }))}
