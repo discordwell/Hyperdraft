@@ -346,9 +346,9 @@ const QUEEN: Way = {
 };
 
 /**
- * The Copy Works: its arm flies round and knocks on its own roof, so it casts that too. A smaller Copy Works in iron grows up
- * there, and is too heavy: the house goes down under it to its eaves, and the great wheel is knocked off its wagon and rolls
- * over all of it and away ahead of her, both oxen in it. What it had cast is let go behind it (copies.ts `LETS_GO`).
+ * The Copy Works: the iron of all it had cast has run back into it (copies.ts `RECALLS`), and it casts once more: its arm
+ * flies round and knocks on its own roof. A smaller Copy Works grows up there, and is too heavy: the house goes down under it
+ * to its eaves, and the great wheel is knocked off its wagon and rolls over all of it and away ahead of her, both oxen in it.
  */
 const WORKS_AT = [1950, 2600] as const;
 const COPY_WORKS: Way = {

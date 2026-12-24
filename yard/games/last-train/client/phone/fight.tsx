@@ -433,11 +433,14 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const inRow = [heroPlate, ...rowPlate.values(), ...rowChip.values()];
   /** Beside the column: spread evenly from the lever back, the open ground left at the counts' side; a lone one where one alongside stands on every phone. */
   const stood = !column || n === 0 ? null : (() => {
+    // One who goes under her train stands clear of its first wagon, what it means to do beside her plate where that is over its
+    // head. Regression (a stranger's look, 2026-12-24): at 844 by 390 it stood right of that plate, over the first copy.
+    if (n === 1 && goesUnder(ground[0]!.kind)) return [underEngine(engine.box, groundW[0]!, groundFrom)];
     const room = groundW.map((w) => Math.max(w, meantW));
     const past = heroPlate.x + heroPlate.w + PLATE_GAP;
     const gap = (to - past - room.reduce((a, b) => a + b, 0)) / n;
     let x = past + gap;
-    const wish = n === 1 ? [goesUnder(ground[0]!.kind) ? underEngine(engine.box, groundW[0]!, groundFrom) : (ALONG_FROM * W + to) / 2] : room.map((w) => ((x += w + gap), x - gap - w / 2));
+    const wish = n === 1 ? [(ALONG_FROM * W + to) / 2] : room.map((w) => ((x += w + gap), x - gap - w / 2));
     return standRow({ wish, wide: groundW, meant: meantW, whole: way.column !== undefined && way.whole, taken: inRow, step: FOE_PLATE.least + PLATE_GAP, lo: groundFrom, hi: to });
   })();
   const alongCentres: readonly number[] = stood ?? (() => {

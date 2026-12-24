@@ -33,7 +33,7 @@ export class River {
   /** Before them. */
   readonly front = new Graphics();
   private berth: Berth | null = null;
-  /** The land's clock while it comes in: from when, and how long it takes across the page. */
+  /** The stage's time it comes in at, and how long it takes across the page. */
   private comes: { readonly at: number; readonly ms: number } | null = null;
   /** The stage's time she fell at, the train's way as the last frame of that was drawn, and how far the land has taken her since. */
   private fell: { readonly at: number; way: number; far: number } | null = null;
@@ -42,9 +42,9 @@ export class River {
   private past = false;
 
   /** The scene stands her at `berth`, null: nobody is on the water. `comes`: she is on her way, and there so many ms from now. The river stays under one who falls. */
-  place(berth: Berth | null, comes: number | null, clock: number): void {
+  place(berth: Berth | null, comes: number | null, t: number): void {
     if (berth === null) return;
-    if (this.berth === null && comes !== null) this.comes = { at: clock, ms: 0.46 * comes };
+    if (this.berth === null && comes !== null) this.comes = { at: t, ms: 0.46 * comes };
     else if (comes === null) this.comes = null;
     this.berth = berth;
   }
@@ -87,7 +87,7 @@ export class River {
     const pen = new Pen(back);
     let [from, to] = [g.view.left - 80, g.view.right + 80];
     if (this.comes !== null && g.moving) {
-      const u = over(g.clock, this.comes.at, this.comes.ms);
+      const u = over(t, this.comes.at, this.comes.ms);
       to = from + (to - from) * u;
       if (u >= 1) this.comes = null;
     }
