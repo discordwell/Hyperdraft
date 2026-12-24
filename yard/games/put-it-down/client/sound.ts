@@ -19,6 +19,8 @@ import { CLOSING, closes, isOnTheWay } from "./music/closing.ts";
 export const FLIES_MS = 350, CLOCK_MS = 500;
 /** A hand is dealt from left to right, a key to an eighth of the fight's beat (82 to the minute, music/states.ts), and each is heard as it lands in the row (key.tsx) and goes down. */
 export const DEALT = { gap: 92, sounds: 215 } as const;
+/** A key that was played is seen to lie on its pile after so long, and what it does begins. */
+const LIES_MS = 160;
 /** A key that was tuned stays where it is until its note has come right. */
 const TUNED_MS = 380;
 
@@ -300,9 +302,12 @@ export function cueOf(e: PageEvent, before: ObsOf<Shape> | null, level: MotionLe
   // They climb to the next stop, the page turns to it, and the hand comes as a run up the keys, and goes with the felt.
   if (e.e === "climbs") return level === "off" ? [] : [{ beat: "hold", ms: CLIMBS_MS }, ...said(steps(5, 30, 96, 2))];
   if (e.e === "opens") return [{ beat: "cut" }];
+  // The shell has a card that is let go fly from under the pointer, as large as it lies in the hand. Held over somebody it is half as large and
+  // hangs below him, so it sprang up to twice that, half of it over the page's edge (filmed 2026-12-24). A frame later it goes from its place.
+  if (e.e === "played") return level === "off" ? [] : [{ beat: "hold", ms: 16 }];
   if (e.e === "key") {
     if (e.goes === "in") return [{ beat: "card", uid: uidOf(e.uid), from: "draw", to: "hand", gap: DEALT.gap }, ...said([{ ...dealtAt(e.shown.fight, e.uid, e.deals ?? e.shown.fight.hand.length), ...(level === "off" ? {} : { after: DEALT.sounds }) }])];
-    return [{ beat: "card", uid: uidOf(e.uid), from: "hand", to: e.shown.fight.gone.includes(e.uid) ? "discard" : "spent", gap: 34, behind: true }, ...said([{ sound: "felt" }])];
+    return [{ beat: "card", uid: uidOf(e.uid), from: "hand", to: e.shown.fight.gone.includes(e.uid) ? "discard" : "spent", gap: e.does === true ? LIES_MS : 34, behind: true }, ...said([{ sound: "felt" }])];
   }
   // A cue without a beat would begin with the last moment of the fight and wipe it off the board: these wait till it is over.
   const after: Beat = { beat: "hold", ms: 0 };

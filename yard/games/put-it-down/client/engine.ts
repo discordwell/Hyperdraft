@@ -42,8 +42,10 @@ export type PageEvent =
   | { readonly e: "flies"; readonly flies: Flies }
   /** The landing they have come to, the hand still empty. */
   | { readonly e: "opens"; readonly shown: Shown; readonly deals: number }
-  /** One key goes: out of the hand, or from the pile into it. `shown`: the fight with that done. */
-  | { readonly e: "key"; readonly uid: string; readonly goes: "in" | "out"; readonly shown: Shown; readonly deals?: number }
+  /** A key was played, and lies in its place in the hand once more before it goes. */
+  | { readonly e: "played" }
+  /** One key goes: out of the hand, or from the pile into it. `shown`: the fight with that done. `does`: it was played, and what it does begins as it lies on its pile. */
+  | { readonly e: "key"; readonly uid: string; readonly goes: "in" | "out"; readonly shown: Shown; readonly deals?: number; readonly does?: boolean }
   | { readonly e: "now"; readonly view: View; readonly reveals: boolean };
 
 export type Local = { /** The key of the hand that is picked up. */ readonly up: number | null };
@@ -104,11 +106,11 @@ function withKeys(was: Fight | null, now: Fight | null, turned: boolean, log: re
   const first = log.find((e) => e.e === "moment"), holds = (e: PageEvent | undefined, uid: string): boolean => e?.e === "moment" && e.shown.fight.hand.includes(uid);
   const outs = was === null ? [] : pitched(was, was.hand.filter((uid) => turned || !(holds(first, uid) || now?.hand.includes(uid) === true)));
   const ins = now === null ? [] : pitched(now, now.hand.filter((uid) => was === null || turned || !was.hand.includes(uid))), dealt = new Set(ins);
-  const goes = outs.map((uid, i): PageEvent => ((left) => ({ e: "key", uid, goes: "out", shown: seen({ ...was!, hand: was!.hand.filter((x) => !left.includes(x)), gone: [...was!.gone, ...left] }) }))(outs.slice(0, i + 1)));
+  const goes = outs.map((uid, i): PageEvent => ((left) => ({ e: "key", uid, goes: "out", does: !turned && i === outs.length - 1, shown: seen({ ...was!, hand: was!.hand.filter((x) => !left.includes(x)), gone: [...was!.gone, ...left] }) }))(outs.slice(0, i + 1)));
   const waits = (f: Fight): Fight => ({ ...f, hand: f.hand.filter((x) => !dealt.has(x)), draw: [...f.draw, ...ins.filter((x) => !f.draw.includes(x))] });
   const moments = turned || ins.length === 0 ? log : log.map((e) => (e.e === "moment" ? { ...e, shown: { ...e.shown, fight: waits(e.shown.fight) } } : e));
   const comes = ins.map((uid, i): PageEvent => ((ahead) => ({ e: "key", uid, goes: "in", deals: now!.hand.length, shown: seen({ ...now!, hand: now!.hand.filter((x) => !ahead.includes(x)), draw: [...now!.draw, ...ahead] }) }))(ins.slice(i + 1)));
-  return [...goes, ...moments, ...(was === null && now !== null ? [{ e: "opens", deals: now.hand.length, shown: seen(waits(now)) } as const] : []), ...comes];
+  return [...(turned || outs.length === 0 ? [] : [{ e: "played" } as const]), ...goes, ...moments, ...(was === null && now !== null ? [{ e: "opens", deals: now.hand.length, shown: seen(waits(now)) } as const] : []), ...comes];
 }
 
 /** What an act of a page gives, from its key; nothing for one of the map or of a fight, whose page shows it itself. */

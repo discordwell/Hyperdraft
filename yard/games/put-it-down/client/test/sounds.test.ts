@@ -43,3 +43,16 @@ test("a hand is dealt as one run up the keys, whatever its cards are, and a curs
     if (n < 5) expect(notes.at(-1)).toBeCloseTo(523.25, 0);
   }
 });
+
+test("a key that is played goes from its place in the hand, and what it does begins as it lies on its pile", () => {
+  const stands = lesson.run(lesson.steps()[2]!.state as Fight), key = engine.legal(engine.observe(stands)).map((a) => String(a.key)).find((k) => k.startsWith(`${FIGHT}play:`))!;
+  const r = engine.step(stands, key as never);
+  if (!r.ok) throw new Error(r.reason);
+  const log = r.log as readonly PageEvent[];
+  expect(log.slice(0, 3).map((e) => e.e)).toEqual(["played", "key", "moment"]);
+  expect(cueOf(log[0]!, null)).toEqual([{ beat: "hold", ms: 16 }]);
+  const flight = cueOf(log[1]!, null).find((b) => b.beat === "card")!;
+  expect(flight).toMatchObject({ from: "hand", behind: true });
+  expect(flight.beat === "card" && flight.gap).toBeGreaterThan(150);
+  expect(log.slice(0, 2).flatMap((e) => cueOf(e, null, "off")).filter((b) => b.beat === "hold")).toEqual([]);
+});
