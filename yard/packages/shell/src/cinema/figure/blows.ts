@@ -7,8 +7,8 @@
 
 /** Where a hand is, from its shoulder: the angle of its arm over level ahead (90 up, 180 behind him), how much of the arm's length it is out, how far to the outside of the shoulder, and how much higher than all that. */
 export type Hand = { readonly at: number; readonly out: number; readonly aside: number; readonly up: number };
-/** A foot: how far ahead, how high its sole, and how far its heel is up over its toes. */
-export type Foot = { readonly ahead: number; readonly up: number; readonly heel: number };
+/** A foot: how far ahead, how high its sole, and how far its heel is up over its toes; and for one who sits, how far out it is to the one who plays, and how far its sole is turned to him, degrees. */
+export type Foot = { readonly ahead: number; readonly up: number; readonly heel: number; readonly out?: number; readonly sole?: number };
 export type Pose = {
   /** The pelvis: ahead of where it stands at rest, down from there, and which way it faces: 0 at whom he strikes, 90 at the one who plays. */
   readonly hips: { readonly ahead: number; readonly down: number; readonly faces: number };
@@ -30,9 +30,10 @@ export type Pose = {
 /**
  * How he has a thing in his other hand that is as large as he is and stands on the floor round him, a frame, a door
  * (joints.ts `bearsIn`): how far ahead of its place at rest, how high over that, and how far its top leans ahead, degrees.
- * It stays in its plane however he turns, his hand stays on it, and it never goes into the floor.
+ * It stays in its plane however he turns, his hand stays on it, and it never goes into the floor. One he can lift, a lid, is
+ * besides that so far out to the one who plays, and its top leans so far to him, degrees: -90, and it lies on its face.
  */
-export type Borne = { readonly ahead: number; readonly up: number; readonly tips: number };
+export type Borne = { readonly ahead: number; readonly up: number; readonly tips: number; readonly out?: number; readonly leans?: number };
 /** What is added to a pose, part by part. */
 export type Sinks = { readonly [K in keyof Pose]?: Required<Pose>[K] extends number ? number : { readonly [N in keyof Required<Pose>[K]]?: number } };
 
@@ -42,8 +43,10 @@ export type Blow = {
   readonly lands: Pose;
   /** What more of it there is by the end of the time he is held in it. */
   readonly hangs: Sinks;
-  /** What ends in whom he strikes; absent, what he carries. A blow with none of him in it ends nowhere. */
-  readonly ends?: "head" | "hands" | "foot" | "nothing";
+  /** What ends in whom he strikes; absent, what he carries; `borne`, what he has in his other hand. A blow with none of him in it ends nowhere. */
+  readonly ends?: "head" | "hands" | "foot" | "borne" | "nothing";
+  /** The face he makes for it, by its name in his file (joints.ts `Looks`). */
+  readonly face?: string;
   /** The other hand lets go of what he carries for it. */
   readonly frees?: true;
   /** How far what he carries runs back through his hand by the time it lands, in his heights: a long thing ends where he strikes and not behind it. */
@@ -59,7 +62,7 @@ export type Blow = {
   /** What he carries is two things on a hinge (hinge.ts): how far that stands open, degrees more than in his file, as he is drawn back, and as it lands. It stays open nearly all the way there and shuts at the very end, once, and stays so till he is home. */
   readonly jaws?: { readonly drawn: number; readonly lands: number; };
   /** How he stands while it is what he will do next (`Told.ready`): where his joints are then, and how far what is on a hinge stands open, degrees more than in his file. Absent: as ever. */
-  readonly waits?: { readonly pose: Pose; readonly open: number };
+  readonly waits?: { readonly pose: Pose; readonly open: number; readonly face?: string };
   /** The other hand goes to this thing that hangs on him, by its joint's name (joints.ts `Hangs`), and hitches it up as the blow lands. */
   readonly takes?: string;
   /** This thing that hangs on him (as `takes`) has left his other hand as the blow lands; that hand is here by the end of the time he is held in it, and comes home with the next one. */
@@ -246,6 +249,36 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.08, down: 0.03, faces: 44 }, trunk: { bent: -11, turned: -6 }, head: { faces: 26, down: 10 }, front: foot(0.47, -40, 0.22), back: foot(0), hand: hand(-116, 0.92, 0.04), holds: -120, other: hand(6, 0.95), bears: { ahead: 0.1, up: 0.04, tips: -17 } },
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: -3 } },
     ends: "foot", frees: true, drags: 0.6,
+  },
+  /** A cleaver as broad as a door, from behind his ear over the top and down through whoever it is; the lid in his other hand goes out behind him against it. */
+  cleave: {
+    drawn: { hips: { ahead: -0.07, down: 0.02, faces: 50 }, trunk: { bent: -14, turned: -26 }, head: { faces: 28, down: -4 }, front: foot(0.15), back: foot(-0.17), hand: hand(108, 1), holds: 172, other: hand(-30, 0.9), bears: { ahead: 0.02, up: 0.05, tips: 12, out: 0, leans: 0 } },
+    lands: { hips: { ahead: 0.07, down: 0.12, faces: 42 }, trunk: { bent: 32, turned: 30 }, head: { faces: 22, down: -6 }, front: foot(0.24), back: foot(0, 30), hand: hand(-2, 1), holds: 8, other: hand(-150, 0.9), bears: { ahead: -0.07, up: 0.13, tips: -26, out: 0, leans: 0 } },
+    hangs: { hips: { ahead: 0.02, down: 0.03 }, trunk: { bent: 6 }, hand: { at: -10 }, holds: -16, bears: { up: 0.02 } },
+    face: "roar",
+  },
+  /** The lid: up beside him with its hollow to her till then and the cleaver down out of its way; over her head and down on her like on a pot. */
+  clap: {
+    drawn: { hips: { ahead: -0.07, down: 0.02, faces: 62 }, trunk: { bent: -12, turned: 12 }, head: { faces: 30, down: 2 }, front: foot(0.14), back: foot(-0.16), hand: hand(-104, 0.9, 0.05), holds: -96, other: hand(30, 0.9), bears: { ahead: 0.3, up: 0.5, tips: -60, out: 0.42, leans: -30 } },
+    lands: { hips: { ahead: 0.09, down: 0.1, faces: 24 }, trunk: { bent: 26, turned: -34 }, head: { faces: 20, down: 2 }, front: foot(0.24), back: foot(0, 30), hand: hand(-134, 0.88, 0.06), holds: -120, other: hand(4, 1), bears: { ahead: 1.1, up: 0.32, tips: -92, out: 0.34, leans: -84 } },
+    hangs: { hips: { ahead: 0.02, down: 0.03 }, trunk: { bent: 5 }, bears: { up: -0.04 } },
+    ends: "borne", hooks: 0.2, at: 0.9, face: "roar",
+    waits: { pose: { hips: { ahead: -0.02, down: 0.02, faces: 58 }, trunk: { bent: -4, turned: 4 }, head: { faces: 34, down: 4 }, front: foot(0.14), back: foot(-0.14), hand: hand(-74, 0.94, 0.03), holds: -78, other: hand(20, 0.9), bears: { ahead: 0.02, up: 0.3, tips: -30, out: 0.16, leans: -24 } }, open: 0 },
+  },
+  /** The same lid off a pot on the boil: he has it over that at arm's length till then, his face away from what will come out; and has it off, and leans away from it himself. */
+  dips: {
+    drawn: { hips: { ahead: -0.02, down: 0.03, faces: 50 }, trunk: { bent: 10, turned: -14 }, head: { faces: 92, down: 6 }, front: foot(0.16), back: foot(-0.15), hand: hand(-104, 0.9, 0.05), holds: -96, other: hand(0, 1), bears: { ahead: 0.6, up: 0.12, tips: -92, out: 0.28, leans: -80 } },
+    lands: { hips: { ahead: -0.04, down: 0.02, faces: 60 }, trunk: { bent: -10, turned: 8 }, head: { faces: 118, down: -6 }, front: foot(0.17), back: foot(-0.16), hand: hand(-112, 0.9, 0.05), holds: -100, other: hand(40, 1), bears: { ahead: 0.42, up: 0.5, tips: -40, out: 0.2, leans: -30 } },
+    hangs: { trunk: { bent: -5 }, bears: { up: 0.04 } },
+    ends: "nothing", face: "worry",
+    waits: { pose: { hips: { ahead: 0.01, down: 0.03, faces: 48 }, trunk: { bent: 9, turned: -16 }, head: { faces: 104, down: 0 }, front: foot(0.17), back: foot(-0.14), hand: hand(-92, 0.92, 0.04), holds: -88, other: hand(-10, 1), bears: { ahead: 0.6, up: 0.06, tips: -92, out: 0.28, leans: -80 } }, open: 0, face: "worry" },
+  },
+  /** What calls the next one to him, and strikes nobody: the lid held up before him by its handle, and the flat of what is in his other hand against the rim of it. */
+  gongs: {
+    drawn: { hips: { ahead: -0.03, down: 0.02, faces: 34 }, trunk: { bent: -8, turned: -30 }, head: { faces: 24, down: -6 }, front: foot(0.15), back: foot(-0.15), hand: hand(112, 0.9), holds: 128, other: hand(10, 1), bears: { ahead: 1, up: 0.36, tips: -62, out: 0.26, leans: 0 } },
+    lands: { hips: { ahead: 0.02, down: 0.04, faces: 28 }, trunk: { bent: 6, turned: -30 }, head: { faces: 24, down: -2 }, front: foot(0.16), back: foot(-0.15), hand: hand(44, 0.6, 0.1), holds: 6, other: hand(10, 1), bears: { ahead: 1, up: 0.3, tips: -72, out: 0.26, leans: 0 } },
+    hangs: { trunk: { bent: -4 }, holds: 34, bears: { tips: -12 } },
+    ends: "nothing", face: "roar",
   },
   /** Something thrown: the arm far behind, and the whole of him over his front foot after it. */
   throw: {
