@@ -631,8 +631,12 @@ function country(act: Act, images: Images, program: GlProgram, aloft: Container)
   };
 }
 
-/** How long the land takes to come over the painting that stood in for it, ms, where that has been looked at for `seen` ms on the same page: before that it is there at once. */
-const COMES = { ms: 550, seen: 250 } as const;
+/**
+ * How long the land takes to come over the painting that stood in for it, ms, where that has been looked at for `seen` ms:
+ * before that it is there at once. `turn`: as a page opens, which shows more of the same strip, the painting's own fence
+ * and track under it, lower than the land's. They are gone before the hole in the page that goes is wide enough to show them.
+ */
+const COMES = { ms: 550, turn: 150, seen: 250 } as const;
 
 /** `aloft`: what stands in its sky, before the clouds and behind the country (heaven.ts). */
 export function makeLand(_art: ArtTable, aloft: Container): Land {
@@ -644,8 +648,10 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
   let loaded = false;
   let pending: Promise<void>[] = [];
   let asks = 0;
-  /** The page it was last drawn on, how long the painting has stood there in its place, ms, and how much of the land has come over that, of 1. */
+  /** The page it was last drawn on, and for how long, ms. */
   let page: Going["page"] | null = null;
+  let here = 0;
+  /** How long the painting has stood in its place, ms, on whatever page, for the strip over the chart is the fight's own, and how much of the land has come over that, of 1. */
   let bare = 0;
   let come = 1;
   /** Gives up what is asked for again. */
@@ -706,9 +712,10 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
     },
     ready: () => showing !== null && loaded && come === 1,
     draw(g) {
-      if (g.page !== page) [page, bare, come] = [g.page, 0, 1];
+      if (g.page !== page) [page, here] = [g.page, 0];
+      here += g.dt;
       if (showing === null) bare += g.dt;
-      else come = g.moving ? Math.min(1, come + g.dt / COMES.ms) : 1;
+      else come = g.moving ? Math.min(1, come + g.dt / (here > COMES.seen ? COMES.ms : COMES.turn)) : 1;
       back.alpha = front.alpha = come * come * (3 - 2 * come);
       showing?.draw(g);
     },

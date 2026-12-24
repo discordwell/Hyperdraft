@@ -245,6 +245,8 @@ export class Store<G extends GameShape> {
   stageApi: StageApi | null = null;
   /** Whether the stage that stands there now has said that it draws, or that it does not (app/whole.ts). */
   stageSays = false;
+  /** Whether nobody sees that stage: something he reads first lies over it, or its scene draws nothing (app/whole.ts). */
+  stageCovered = false;
   /**
    * A step held at its moment of action (hooks.ts, a frame's `moment:` tag): on a frozen page its moves play on the held
    * clock instead of snapping to their end. Cleared when the next save is loaded.
