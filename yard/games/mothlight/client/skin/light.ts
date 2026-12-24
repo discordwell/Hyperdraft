@@ -4,6 +4,7 @@
 import type { Observation, View } from "../../../../packages/core/src/index.ts";
 import type { Lantern } from "../../mechanics/wick.ts";
 import { flameOf } from "../../mechanics/wick.ts";
+import type { Deed, Part } from "../road/deed.ts";
 import { game } from "../../content/index.ts";
 
 /** One energy left: the wick catches. */
@@ -16,7 +17,13 @@ export const PAGE = { fight: 0, open: 1, covered: 2 } as const;
 export const AHEAD = "ahead", PLACES = "places";
 /** Its words for this page's own place (places.ts), what Pip does there, whether a night has been slept in its warm bed, and how long all that takes (pace.ts). */
 export const AT = "at", DOES = "does", WARMED = "warmed", PACE = "pace";
-export type Does = "sits" | "sleeps" | "works";
+/** In a cove he sits, sleeps or works; before what is in the dark water he stands. */
+export type Does = "sits" | "sleeps" | "works" | "stands";
+/** Its word for the answer just given there (road/deed.ts), as `doneSaid` has it. */
+export const DEED = "deed";
+export type Done = Pick<Deed, "answer" | "ends"> & { readonly parts: readonly Pick<Part, "kind" | "n" | "gives" | "at">[] };
+export const doneSaid = ({ answer, ends, parts }: Done): string => JSON.stringify({ answer, ends, parts: parts.map(({ kind, n, gives, at }) => ({ kind, n, gives, at })) });
+export const doneIn = (said: string): Done => JSON.parse(said) as Done;
 
 export type Mood = {
   /** One of `PAGE`. */

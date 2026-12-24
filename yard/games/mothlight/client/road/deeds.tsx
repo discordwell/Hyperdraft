@@ -1,6 +1,7 @@
 // An answer to the dark water, seen before the chart comes (deed.ts has its order and its times): a heart drops into the
 // water, coins sink, a card burns or goes under; then a flame hops into Pip's lantern, a card goes to the deck, a relic
-// to its row, gold to the purse. It is drawn in a layer over the page, so that what flies gets to the boat and the line; the layer
+// to its row, gold to the purse. Where the place itself stands on the stage, what is done in it is the stage's to show
+// (skin/scenes/scene.ts), and only what flies is drawn here, between the points the stage says. It is drawn in a layer over the page, so that what flies gets to the boat and the line; the layer
 // is gone with the replay, which a press ends at once. What is left of it, a light more or a light less, stays in the
 // picture until the picture goes.
 
@@ -20,6 +21,8 @@ import { LIGHT_MS } from "./deed.ts";
 import { HIGH, OUT_W, RelicPicture, livesIn, paintedNow, pictureOf } from "./place.tsx";
 import type { DeedPicture } from "./skin/deeds.ts";
 import { DEED, deedStyle, rimOf } from "./skin/deeds.ts";
+import type { Marks } from "./marks.ts";
+import { marksNow } from "./marks.ts";
 import type { Into, Spot, Spots } from "./spots.ts";
 import { PLAIN, SPOTS } from "./spots.ts";
 
@@ -61,6 +64,8 @@ class Scene {
   private readonly layer: HTMLElement;
   private readonly page: HTMLElement;
   private readonly at0: Spot;
+  /** The points of the place on the stage, in the layer's px; null over a painting. */
+  readonly staged: Marks | null;
   constructor(layer: HTMLElement, page: HTMLElement, deed: Deed, act: number, pace: number) {
     this.layer = layer; this.page = page; this.pace = pace;
     const picture = page.querySelector(".road-picture") ?? page, r = this.box(picture);
@@ -69,10 +74,26 @@ class Scene {
     // As `.road-picture canvas` lies: over the whole page, from its left edge, as much cut off above as below.
     this.at0 = { x: r.x, y: r.y + r.h / 2 - 449 * this.k };
     this.spots = SPOTS[deed.choice] ?? PLAIN;
-    this.without = this.spots.out?.includes(deed.answer) === true ? paintedNow(pictureOf(deed.choice, act, true)) : null;
+    this.staged = page.dataset["overSea"] === undefined && page.dataset["sea"] === undefined ? null : this.inLayer(marksNow());
+    this.without = this.staged === null && this.spots.out?.includes(deed.answer) === true ? paintedNow(pictureOf(deed.choice, act, true)) : null;
     const pip = livesIn(`${deed.choice}-${act}`)?.pip ?? { x: 206, y: 700, h: 118, lamp: { x: 236, y: 660 } };
-    this.pip = this.on({ x: pip.x, y: pip.y - pip.h * 0.42 });
-    this.lamp = this.on(pip.lamp);
+    this.pip = this.staged?.pip ?? this.on({ x: pip.x, y: pip.y - pip.h * 0.42 });
+    this.lamp = this.staged?.lamp ?? this.on(pip.lamp);
+  }
+  private inLayer(all: Marks | null): Marks | null {
+    if (all === null) return null;
+    const on = ({ x, y }: Spot): Spot => { const at = this.box(new DOMRect(x, y, 0, 0)); return { x: at.x, y: at.y }; }, { takes, ...rest } = all;
+    return { ...Object.fromEntries(Object.entries(rest).map(([name, at]) => [name, on(at)])) as Omit<Marks, "takes">, ...(takes === undefined ? {} : { takes: Object.fromEntries(Object.entries(takes).map(([id, at]) => [id, on(at)])) }) };
+  }
+  /** Where what is given goes and what is got comes from. */
+  mark(name: "gives" | "from" | "burns" | "flame"): Spot {
+    const { spots, staged } = this, other = name === "burns" ? "gives" : name === "flame" ? "from" : name;
+    return staged === null ? this.on(spots[name] ?? spots[other]!) : staged[name] ?? staged[other]!;
+  }
+  /** Who gets the light an answer gives away, if anybody does. */
+  taker(answer: string): Spot | undefined {
+    const at = this.staged === null ? this.spots.takes?.[answer] : this.staged.takes?.[answer];
+    return at === undefined || this.staged !== null ? at : this.on(at);
   }
   /** A place in the picture, in the layer's px. */
   on({ x, y }: Spot): Spot { return { x: this.at0.x + x * this.k, y: this.at0.y + y * this.k }; }
@@ -130,7 +151,8 @@ class Scene {
   }
   /** The water shuts over something. */
   splash(at: Spot, big: number, from: number): void {
-    for (const [i, late] of [0, 90].entries()) {
+    // On the stage the water itself has them.
+    if (this.staged === null) for (const [i, late] of [0, 90].entries()) {
       const p = this.piece("deed-ring", { x: at.x, y: at.y + 4 * this.s }, 170 * big * this.s, 40 * big * this.s);
       this.play(p.outer, [{ opacity: 0 }, { opacity: 0.95 - i * 0.25, offset: 0.08 }, { opacity: 0 }], from + late, 460);
       this.play(p.inner, [{ scale: 0.12 }, { scale: 1 - i * 0.28 }], from + late, 460, "cubic-bezier(0.1, 0.6, 0.4, 1)");
@@ -212,9 +234,9 @@ const LOTS = 12;
 const HEALTH = `[data-value-of="${valueField.hp(HERO)}"]`;
 
 function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
-  const { s, pip, lamp, spots } = z, gives = z.on(spots.gives), from = z.on(spots.from), taken = pickedAt();
+  const { s, pip, lamp, spots } = z, gives = z.mark("gives"), from = z.mark("from"), taken = pickedAt();
   /** When a light given that gets there at `t` has left Pip's lantern: it flies to who is given it, or gutters out. */
-  const gone = (t: number): number => t - (spots.takes?.[deed.answer] === undefined ? 40 : 320);
+  const gone = (t: number): number => t - (z.taker(deed.answer) === undefined ? 40 : 320);
   const over = (at: Spot, up: number): Spot => ({ x: at.x, y: at.y - up * s });
   deed.parts.forEach((part, i) => {
     const t = part.at;
@@ -277,7 +299,7 @@ function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
       }
       case "light":
         if (part.n > 0) {
-          const source = z.on(spots.flame ?? spots.from);
+          const source = z.mark("flame");
           for (let j = 0; j < part.n; j++) {
             const at = t + j * LIGHT_MS - 400;
             z.answers(z.find(LANTERN), at + 400);
@@ -293,16 +315,16 @@ function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
           z.stays("lit", lamp, 520 * z.k, t - 10, 260);
           z.goesOut(t - 360 + (part.n - 1) * LIGHT_MS);
         } else {
-          const to = spots.takes?.[deed.answer], p = z.piece("flame", lamp, 44 * s);
+          const to = z.taker(deed.answer), p = z.piece("flame", lamp, 44 * s);
           p.inner.className = "deed-lit";
           if (to === undefined) {
             // It gutters, and is smoke.
             z.play(p.outer, [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 0.45, offset: 0.3 }, { opacity: 1, offset: 0.42 }, { opacity: 0.35, offset: 0.66 }, { opacity: 0.8, offset: 0.76 }, { opacity: 0 }], t - 340, 340);
             z.play(p.inner, [{ scale: 0.7 }, { scale: 1.1, offset: 0.12 }, { scale: 0.7, offset: 0.32 }, { scale: 0.96, offset: 0.44 }, { scale: 0.42, offset: 0.7 }, { scale: 0.6, offset: 0.78 }, { scale: 0.05 }], t - 340, 340);
           } else {
-            z.throw(p, { from: lamp, to: z.on(to), up: 70 * s, at: t - 360, ms: 380, size: [0.6, 1] });
+            z.throw(p, { from: lamp, to, up: 70 * s, at: t - 360, ms: 380, size: [0.6, 1] });
             z.sinks(p, t + 20, 0, 160);
-            z.bloom(z.on(to), 300 * s, t, 460);
+            z.bloom(to, 300 * s, t, 460);
           }
           const goes = gone(t);
           for (let j = 0; j < 3; j++) {
@@ -317,7 +339,7 @@ function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
       case "burn": {
         const p = z.drawn(i)[0];
         if (p === undefined) break;
-        const where = spots.burns ?? spots.gives, to = z.on(where), r = taken === null ? null : z.box(taken), a = r === null ? over(pip, 120) : { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+        const where = spots.burns ?? spots.gives, to = z.mark("burns"), r = taken === null ? null : z.box(taken), a = r === null ? over(pip, 120) : { x: r.x + r.w / 2, y: r.y + r.h / 2 };
         // From where it lay as it was pressed, up beside what takes it, clear of Pip; and then in.
         const held = { x: to.x + 70 * s, y: Math.max(130 * s, to.y - 250 * s) }, up = t * 0.48, size = 0.9 * s;
         z.put(p, a);
@@ -372,9 +394,9 @@ function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
         break;
       }
       case "sail": {
-        // A wake of light, out from Pip and over the edge of the sea.
-        const a = z.on({ x: spots.gives.x, y: spots.gives.y }), b = z.on({ x: 1250, y: 540 });
-        for (let j = 0; j < 14; j++) {
+        // A wake of light, out from Pip and over the edge of the sea; on the stage he is seen to go.
+        const a = gives, b = z.on({ x: 1250, y: 540 });
+        if (z.staged === null) for (let j = 0; j < 14; j++) {
           const f = j / 13, p = z.piece("deed-streak", { x: a.x + (b.x - a.x) * f + (((j * 37) % 11) - 5) * 6 * s * (1 - f), y: a.y + (b.y - a.y) * f }, (120 - 104 * f) * s, Math.max(1.5, 4 * s * (1 - f * 0.6)));
           z.play(p.outer, [{ opacity: 0 }, { opacity: 1 - f * 0.3, offset: 0.25 }, { opacity: 0 }], t - 420 + j * 26, 420);
           z.play(p.inner, [{ scale: "0.2 1" }, { scale: "1 1" }], t - 420 + j * 26, 200, "ease-out");
