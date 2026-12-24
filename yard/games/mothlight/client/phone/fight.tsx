@@ -40,7 +40,7 @@ import { AIMED_LOOK, PlayHere, PlayRing, aims, draggedFromHand, playAt, playsOf,
 import { Boat } from "../boat.tsx";
 import { LightString } from "../string.tsx";
 import { installPhoneCss, scaled } from "../skin/phone.ts";
-import { KeeperNames, isComing } from "../keeper.tsx";
+import { KeeperNames, NAME_H, isComing, namesOf } from "../keeper.tsx";
 import { signOf } from "../sign.ts";
 
 installPhoneCss();
@@ -181,9 +181,9 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         return (
           <div key={id} data-at-once="" data-column="" data-coming={e === undefined ? undefined : isComing(m, e.uid)}>
             {e !== undefined && <div data-drop={id} aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />}
-            {e !== undefined && <IntentRow figure={id} intent={then} u={0.86} joined={NO_PRESS} named style={{ ...signOf(m.acted, id), ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}), position: "absolute", left: f.intent.x, top: Math.max(f.intent.y, intentsFrom), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", minHeight: 0, margin: 0 }} />}
+            {e !== undefined && <IntentRow figure={id} intent={then} u={0.86} joined={NO_PRESS} named style={{ ...signOf(m.acted, id, plate.hp), ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}), position: "absolute", left: f.intent.x, top: Math.max(f.intent.y, intentsFrom), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", minHeight: 0, margin: 0 }} />}
             <PhonePlate plate={plate} name={name} rect={f.plate} more={id !== HERO ? null : <SetChips habits={enc.habits.length} next={enc.nextTurn.length} />} />
-            {id === HERO ? <Loss at={{ ...f, plate: { ...f.plate, x: f.plate.x + f.plate.w * 0.3, y: f.plate.y + 28 } }} lost={yours === null || yours.you === 0 ? null : yours.you} gets={yours?.gets ?? []} /> : taken != null && <Loss at={dragged === null ? f : { ...f, plate: { ...f.plate, y: f.intent.y + OVER_THUMB } }} {...taken} />}
+            {id === HERO ? <Loss at={{ ...f, plate: { ...f.plate, x: f.plate.x + f.plate.w * 0.3, y: f.plate.y + 28 } }} lost={yours === null || yours.you === 0 ? null : yours.you} gets={yours?.gets ?? []} /> : taken != null && <Loss over={dragged === null && e !== undefined && namesOf(enemies).includes(e) ? NAME_H.phone : 0} at={dragged === null ? f : { ...f, plate: { ...f.plate, y: f.intent.y + OVER_THUMB } }} {...taken} />}
             <Column figure={id} name={name} line={`Health ${plate.hp} of ${plate.maxHp}.`} rows={id === HERO ? [...rowsOf(plate), ...set] : rowsOf(plate)} rect={r} plays={takes ?? onSea} ringed={e !== undefined && goes.some((x) => x.target === e.uid)} lit={dragged !== null && over === id} over={id === HERO ? "foes" : enemies.length === 1 ? "pip and more" : "pip"} />
           </div>
         );

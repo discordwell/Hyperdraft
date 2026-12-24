@@ -97,6 +97,8 @@ const CSS = `
 .lamp-flare { width: 540%; aspect-ratio: 1; opacity: 0; background: radial-gradient(closest-side, #fffdf0, rgba(255, 244, 206, 0.95) 17%, rgba(255, 220, 142, 0.62) 28%, rgba(${LAMP}, 0.24) 54%, transparent); }
 .string-lamp:hover .lamp-light, .string-lamp:focus-visible .lamp-light { background: radial-gradient(closest-side, rgba(255, 250, 230, 0.95), rgba(${LAMP}, 0.62) 30%, rgba(${LAMP}, 0.2) 62%, transparent); }
 .string-lamp:focus-visible { outline: none; }
+.lamp-says { position: absolute; left: 50%; translate: -50%; opacity: 0; font-size: 24px; line-height: 1; white-space: nowrap; color: rgb(${LAMP}); text-shadow: 0 1px 2px rgba(${NIGHT}, 0.95), 0 0 4px rgba(${NIGHT}, 0.95), 0 0 8px rgba(${NIGHT}, 0.9); pointer-events: none; }
+[data-form="phone"] .lamp-says { font-size: 17px; }
 /* A hook with nothing on it yet: a bulb of dark glass. */
 .string-bulb { position: absolute; }
 .string-bulb::before { content: ""; position: absolute; left: calc(50% - 3.5px); top: 0; width: 7px; height: 9px; border-radius: 45% 45% 50% 50%; background: radial-gradient(circle at 34% 30%, rgba(${MOON}, 0.75) 0 12%, rgba(38, 60, 98, 0.95) 34%, rgba(16, 28, 56, 0.95)); box-shadow: 0 -2px 0 -1px #6b5a48; }

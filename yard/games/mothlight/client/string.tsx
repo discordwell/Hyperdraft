@@ -76,10 +76,11 @@ function useStirs(line: Line, loads: readonly number[], gust: Gust | null, pace:
 function useFlares(n: number, pace: number) {
   const el = useRef<HTMLSpanElement>(null), was = useRef(n);
   useEffect(() => {
-    const more = n > was.current, [flare, picture] = [el.current?.querySelector(".lamp-flare"), el.current?.querySelector(".lamp-picture")];
+    const more = n > was.current, [flare, picture, says] = [el.current?.querySelector(".lamp-flare"), el.current?.querySelector(".lamp-picture"), el.current?.querySelector(".lamp-says")];
     was.current = n;
     if (!more || pace === 0 || typeof flare?.animate !== "function" || picture == null) return;
     const all = [
+      ...(says == null ? [] : [says.animate([{ opacity: 0, scale: 0.4, translate: "-50% -14px" }, { opacity: 1, scale: 1.35, translate: "-50% 0", offset: 0.14, easing: "ease-out" }, { opacity: 1, scale: 1, translate: "-50% 0", offset: 0.3 }, { opacity: 1, scale: 1, translate: "-50% 0", offset: 0.78 }, { opacity: 0, scale: 0.9, translate: "-50% 4px" }], { duration: 1100 * pace })]),
       flare.animate([{ opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, offset: 0.16, easing: "ease-out" }, { opacity: 0.75, scale: 0.8, offset: 0.4 }, { opacity: 0, scale: 0.9 }], { duration: 900 * pace }),
       picture.animate([{ scale: 1, rotate: "0deg", filter: "brightness(1)" }, { scale: 1.42, rotate: "-9deg", filter: "brightness(1.5)", offset: 0.16, easing: "ease-out" }, { scale: 1.16, rotate: "7deg", filter: "brightness(1.2)", offset: 0.42 }, { scale: 1, rotate: "-3deg", filter: "brightness(1)", offset: 0.7 }, { scale: 1, rotate: "0deg", filter: "brightness(1)" }], { duration: 1000 * pace }),
     ];
@@ -90,12 +91,16 @@ function useFlares(n: number, pace: number) {
 
 type Lamp = { readonly relic: Relic; readonly at: Hook; readonly size: number; readonly flares: number; /** It is on its way here. */ readonly comes: boolean; readonly pace: number };
 
+/** What a relic does to a card as it does it, said under its lamp for a moment. */
+const DOES: Readonly<Record<string, string>> = { moth_candle: "×2" };
+
 const Hung = ({ relic, size, thread }: { readonly relic: Relic; readonly size: number; readonly thread: number }) => (
   <>
     <i className="lamp-light" />
     <i className="lamp-flare" />
     <svg width={size} height={size} aria-hidden="true"><path d={`M${size * 0.2} ${thread + size * 0.5}L${size / 2} ${thread}V${-size * 0.03}V${thread}L${size * 0.8} ${thread + size * 0.5}`} fill="none" stroke={THREAD} strokeWidth={size > 30 ? 1.6 : 1.1} /></svg>
     <span className="lamp-picture" style={{ left: 0, top: thread + size * (LAMP_H - 1), width: size, height: size }}><Art artKey={`relic/${relic.relic}`} w={size} h={size} fit="contain" /></span>
+    {DOES[relic.relic] !== undefined && <b className="lamp-says" aria-hidden="true" style={{ top: thread + size * LAMP_H - 4 }}>{DOES[relic.relic]}</b>}
   </>
 );
 

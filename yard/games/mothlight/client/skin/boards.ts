@@ -179,7 +179,7 @@ ${buttons(PLAINS, ONES)}
 .planked:is(:hover, :focus-visible, [data-picked], [data-given]):not(:disabled) .plank-lit { opacity: 1; }
 .planked:not(:disabled) { transition: translate 90ms ease-out, filter 90ms ease-out, opacity 150ms; }
 .planked:is(:hover, :focus-visible):not(:disabled) { translate: 0 -2px; outline: none; }
-.planked:is(:hover, :focus-visible, [data-picked], [data-given]):not(:disabled) .display { color: #ffd994; }
+.planked:is(:hover, :focus-visible, [data-picked], [data-given]):not(:disabled) .display:not([data-card] *) { color: #ffd994; }
 .planked:is(:active, [data-down]):not(:disabled) { translate: 0 3px; filter: brightness(0.88); transition-duration: 0s; }
 :root[data-input="keys"] .planked:focus-visible { outline: 3px solid rgb(${LAMP}); outline-offset: 5px; }
 .posts { position: absolute; pointer-events: none; }

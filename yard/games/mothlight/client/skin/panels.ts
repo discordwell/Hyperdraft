@@ -6,7 +6,7 @@ const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
 const MOON = "214, 236, 246";
 
-export const PANEL = `:is([data-region^="drawer-"]:not(.lamp-room), [data-region="wiki"] > [role="dialog"])`;
+export const PANEL = `:is([data-region^="drawer-"]:not(.lamp-room, [data-spread]), [data-region="wiki"] > [role="dialog"])`;
 const WORDS = `${PANEL} :is(h2, h3, legend, button:not(.wiki-row, .kw-link, [data-wiki-body] *, .deck *))`;
 /** A sign alone: close, back, and the question mark that opens the rules. */
 export const SIGN = `[data-control="drawer-close"], [data-wiki-close], [data-wiki-back], [data-control="rules"]`;

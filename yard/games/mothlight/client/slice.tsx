@@ -101,9 +101,11 @@ export const slice: Slice<Shape> = {
     if (locks !== local.locks) return { ...local, locks };
     const burnt = burntBy(cue.event, local.burnt);
     if (burnt !== local.burnt) return { ...local, burnt };
+    // One that works by a rule of its own says so too: the Black Candle hung still while a card happened twice (filmed 2026-12-24).
+    const relic = cue.event.e === "mech" ? cue.event.about?.relic : cue.event.e === "triggered" && cue.event.by.src === "relic" ? cue.event.by.relic : undefined;
+    if (relic !== undefined) return { ...local, flares: { ...local.flares, [relic]: (local.flares[relic] ?? 0) + 1 } };
     if (cue.event.e !== "triggered") return local;
     const { by } = cue.event;
-    if (by.src === "relic") return { ...local, flares: { ...local.flares, [by.relic]: (local.flares[by.relic] ?? 0) + 1 } };
     if (by.src !== "habit") return local;
     return { ...local, fired: { uid: by.card as number, n: (local.fired?.n ?? 0) + 1 } };
   },

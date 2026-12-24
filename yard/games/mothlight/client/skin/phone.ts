@@ -274,7 +274,7 @@ const CSS = `
 /* The shell's own layers, out to the window's edges */
 [data-form="phone"] [data-wiki-scrim] { ${OVER("var(--ground)")} }
 [data-form="phone"] [data-control="rules"]:not(.string-quay *) { min-width: 48px !important; min-height: 48px !important; }
-[data-form="phone"] [data-region^="drawer-"] { box-shadow: ${PAST}px 0 0 var(--ink), 0 ${PAST}px 0 var(--ink), 0 -${PAST}px 0 var(--ink), ${PAST}px ${PAST}px 0 var(--ink), ${PAST}px -${PAST}px 0 var(--ink), -8px 0 24px var(--shadow) !important; border-radius: 0; border-left-color: transparent !important; }
+[data-form="phone"] [data-region^="drawer-"]:not([data-spread]) { box-shadow: ${PAST}px 0 0 var(--ink), 0 ${PAST}px 0 var(--ink), 0 -${PAST}px 0 var(--ink), ${PAST}px ${PAST}px 0 var(--ink), ${PAST}px -${PAST}px 0 var(--ink), -8px 0 24px var(--shadow) !important; border-radius: 0; border-left-color: transparent !important; }
 
 /* What a press says */
 /* What the words of a card mean, beside the card: its rule is there to read. */
