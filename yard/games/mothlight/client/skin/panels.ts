@@ -12,7 +12,7 @@ const WORDS = `${PANEL} :is(h2, h3, legend, button:not(.kw-link, .deck *))`;
 export const SIGN = `[data-control="drawer-close"], [data-control="rules"]`;
 export const PRESS = `${PANEL} button:not(.kw-link, .deck *, ${SIGN})`;
 /** What an explanation asks to be pressed. */
-export const TIP_PRESS = ".tip button:not(.kw-link, [data-tip-close], [data-tip-back], [data-card], [data-card] *)";
+export const TIP_PRESS = ".tip button:not(.kw-link, [data-tip-close], [data-tip-back], [data-way], [data-card], [data-card] *)";
 
 export const PANEL_CSS = `
 ${PANEL} { background: linear-gradient(200deg, #12294c, rgb(${NIGHT}) 70%); border-left: none !important; border-radius: 0; box-shadow: 0 0 60px 20px rgba(${NIGHT}, 0.8) !important; }

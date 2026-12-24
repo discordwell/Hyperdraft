@@ -14,7 +14,7 @@ import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
+import { UndoButton, undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
 import type { Shape, Stood } from "../engine.tsx";
 import { useHome, useSea } from "../sea.tsx";
@@ -41,7 +41,7 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
   const over = sea && !won ? named(lostBy(props.box, props.stood!, foe), props.box) : stands ? { ...ABOVE, top: 76 } : ABOVE;
   const offer = useEndingOffer(won, run.difficulty);
   const wide = wideOf(props.box);
-  const comes = useArrival(), back = useSnap().shell.undoDepth > 0;
+  const comes = useArrival(), back = undoStands(useSnap());
   // What the ways on leave the relics is measured: a deal, a language or a font moves it.
   const between = useRef<HTMLSpanElement>(null), [room, setRoom] = useState(wide - 128 - (offer ? 1180 : back ? 860 : 700));
   useLayoutEffect(() => { if (between.current !== null && between.current.offsetWidth > 0) setRoom(between.current.offsetWidth); }, [wide, offer, back]);
