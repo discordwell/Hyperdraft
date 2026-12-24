@@ -5,12 +5,13 @@
 import { Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, FigureId, StageFigure } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, FallHow, FigureId, StageFigure } from "../../../../packages/shell/src/game.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
 import type { Carry, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
-import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
+import { createReplayer, layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
 import { card, fight as fightId } from "../../content/keys.ts";
@@ -33,13 +34,27 @@ class RunningClock extends ManualClock {
   }
 }
 
-/** A page on a fight of its own, every foe left with `foeHp`. */
-function fought(key: FightKey, o: { readonly foeHp?: number; readonly hp?: number } = {}) {
+/** A fight as it begins, every foe left with `foeHp`. */
+function startOf(key: FightKey, o: { readonly foeHp?: number; readonly hp?: number }): GameState {
   const deck: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"];
   const inner = structuredClone(fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: [], hp: o.hp ?? 80, maxHp: 80, flatcars: 5, seed: 3 })) as GameState;
   if (o.foeHp !== undefined && inner.screen.screen === "encounter") for (const e of inner.screen.enc.enemies) (e as { hp: number }).hp = o.foeHp;
+  return inner;
+}
+
+/** A replay as a stage has it, whose falls go with their blows (`Replayer.setGoing`). */
+const GOING = (_who: FigureId, _how: FallHow, kill: number | null): number => 400 + (kill ?? 0);
+const staged: typeof createReplayer = (deps) => {
+  const r = createReplayer(deps);
+  r.setGoing(GOING);
+  return r;
+};
+
+/** A page on a fight of its own. */
+function fought(key: FightKey, o: { readonly foeHp?: number; readonly hp?: number } = {}) {
+  const inner = startOf(key, o);
   const clock = new RunningClock();
-  const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: createReplayer });
+  const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: staged });
   store.loadFixture({ inner, seam: [] });
   const model = () => store.getSnapshot().model;
   return {
@@ -113,7 +128,7 @@ describe("an act's boss goes", () => {
     await f.until(() => f.foes() < 2);
     expect(f.foes()).toBe(0);
     const turns = await f.until(() => f.model().shown === null);
-    expect(turns).toBeGreaterThanOrEqual(1200);
+    expect(turns).toBeGreaterThanOrEqual(750);
     expect(turns).toBeLessThan(1500);
   });
 
@@ -145,6 +160,46 @@ describe("an act's boss goes", () => {
     expect(hurriesFall(f.model(), open)).toBe(true);
     f.store.skip();
     expect(await f.until(() => f.model().shown === null)).toBeLessThan(400);
+  });
+});
+
+/** What a card that fells the boss of `key` plays, on a stage that has a fall go with its blow. */
+function felledBy(key: FightKey): { readonly blow: Laid<Shape>; readonly page: number } {
+  const { engine } = client;
+  const s = { inner: startOf(key, { foeHp: 3 }), seam: [] };
+  const before = engine.observe(s);
+  const r = engine.step(s, fought(key, { foeHp: 3 }).store.getSnapshot().legal.find((x) => (x.key as string).startsWith("play:"))!.key as ActionKey);
+  if (!r.ok) throw new Error(r.reason);
+  const obs = engine.observe(r.state);
+  const { cues } = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, obs), panels: [] }, { engine, cues: client.cues, obs, before, timing: { level: "light", reach: () => 0, going: GOING } }, "normal");
+  const over = cues.find((c) => c.cue.t === "event" && c.cue.event.e === "encounterEnded")!;
+  return { blow: cues.find((c) => c.beats.some((b) => b.beat === "hit"))!, page: over.at };
+}
+
+// Regression (films, 2026-12-24): felled, a boss stood whole again with his book in his hand under the number that had killed
+// him, and only then left the rails: his fall waited for the blow to be over, and was drawn from the picture of him unhurt.
+describe("the fall of a boss a card fells", () => {
+  for (const key of ["a1_hangman", "a2_town"] as const)
+    it(`begins out of the blow's own picture, with all that is his (${key})`, () => {
+      const { blow } = felledBy(key);
+      const goes = blow.beats.filter((b) => b.beat === "defeat");
+      expect(goes.map((b) => b.who)).toEqual(key === "a1_hangman" ? ["e1", "e2"] : ["e1"]);
+      for (const b of goes) expect(b.after).toBeLessThan(220);
+      expect(FALLS[ART.foe(key === "a1_hangman" ? "hangman" : "company_town")]!.pose).toBe("hit");
+    });
+
+  // Regression (a film, 2026-12-24): the page turned to what the Company Town paid 40 ms before its boiler burst, and the
+  // burst, the case closed and her whistle were one noise.
+  it("has burst, and been heard to, before the page turns", () => {
+    for (const key of ["a1_hangman", "a2_town"] as const) {
+      const { blow, page } = felledBy(key);
+      const begins = blow.at + blow.beats.find((b) => b.beat === "defeat")!.after!;
+      const way = FALLS[ART.foe(key === "a1_hangman" ? "hangman" : "company_town")]!;
+      const big = [...way.bursts!].sort((a, b) => b.r - a.r)[0]!;
+      const heard = blow.falls![0]!.beats.flatMap((b) => (b.beat === "sound" && b.sound === "goes.bursts" ? [b.after] : []));
+      expect(heard, key).toEqual([big.t]);
+      expect(page - begins - big.t, key).toBeGreaterThanOrEqual(300);
+    }
   });
 });
 

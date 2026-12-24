@@ -285,7 +285,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       else if (f !== undefined && n === null) bearing.struck(b, f, t);
     } else if (b.beat === "defeat") {
       bearing.falls(b.who);
-      if (b.by !== undefined) falls.start(b.who, arts.get(b.who) ?? "", false, t, railNow());
+      if (b.by !== undefined) falls.goes(b.who, arts.get(b.who) ?? "", t + (b.after ?? 0), railNow());
     } else if (b.beat === "arrive" && b.by !== undefined) thrown.set(b.who, t);
     else if (b.beat === "guard" || b.beat === "heal") pass.shown(t);
     else if (b.beat === "status") {

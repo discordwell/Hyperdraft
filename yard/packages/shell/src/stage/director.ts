@@ -1496,8 +1496,10 @@ export class Director {
         this.arrive(b.who, b.from, t, b.out, b.by);
         return;
       case "defeat": {
-        // One that goes with the blow in this cue falls by that blow's moment, a ripple's own.
-        const at = b.after === undefined ? t : (this.rigs.get(b.who)?.took?.t ?? t);
+        // One that goes with the blow in this cue falls by that blow's moment, a ripple's own; one whom it did not strike, or
+        // who has a move of its own to go by, as that blow's pause ends.
+        const blow = this.rigs.get(b.who)?.took?.t;
+        const at = b.after === undefined ? t : b.by === undefined && blow !== undefined && blow >= t ? blow : t + b.after;
         const goes = b.own === undefined ? null : this.ownGoing(b.who, b.own, at, dur);
         if (goes === null) this.defeat(b.who, b.how, at, b.by);
         this.jolt(b.who, at, b.force ?? 0);

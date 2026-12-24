@@ -130,10 +130,10 @@ type GoesBy = { readonly lies: Sound; readonly parts: readonly (readonly [sound:
  * where the page stands still and he only lies there. The music stops with the Devil's horse, and comes back with his hat.
  */
 const GOES_BY: Readonly<Record<string, GoesBy>> = {
-  hangman: { lies: "goes.bursts", parts: [["goes.bell", 0, { dip: 14 }], ["goes.screams", 200], ["goes.ploughs", 467, { dip: 10 }], ["goes.bursts", 890, { dip: 18 }]] },
-  hook_car: { lies: "falls.machine", parts: [["train.couple", 560, { rate: 0.8 }], ["falls.machine", 860]] },
-  company_town: { lies: "goes.bursts", parts: [["goes.screams", 200, { dip: 14, rate: 0.86, gain: -3 }], ["goes.house", 540, { dip: 8 }], ["goes.house", 800, { rate: 0.92, dip: 8 }], ["goes.ploughs", 1030, { gain: -2 }], ["goes.bursts", 1240, { rate: 0.94, dip: 18 }]] },
-  bessemer: { lies: "goes.bursts", parts: [["goes.screams", 0, { dip: 14, rate: 0.7, gain: -2 }], ["goes.house", 430, { rate: 0.8, dip: 8 }], ["goes.bursts", 760, { rate: 0.86, dip: 18 }], ["goes.ploughs", 860, { gain: -2 }], ["train.couple", 980, { rate: 0.7 }]] },
+  hangman: { lies: "goes.bursts", parts: [["goes.bell", 0, { dip: 14 }], ["goes.screams", 60], ["goes.ploughs", 217, { dip: 10 }], ["goes.bursts", 640, { dip: 18 }]] },
+  hook_car: { lies: "falls.machine", parts: [["train.couple", 310, { rate: 0.8 }], ["falls.machine", 610]] },
+  company_town: { lies: "goes.bursts", parts: [["goes.screams", 0, { dip: 14, rate: 0.86, gain: -3 }], ["goes.house", 340, { dip: 8 }], ["goes.house", 600, { rate: 0.92, dip: 8 }], ["goes.ploughs", 820, { gain: -2 }], ["goes.bursts", 1000, { rate: 0.94, dip: 18 }]] },
+  bessemer: { lies: "goes.bursts", parts: [["goes.screams", 0, { dip: 14, rate: 0.7, gain: -2 }], ["goes.house", 60, { rate: 0.8, dip: 8 }], ["goes.bursts", 360, { rate: 0.86, dip: 18 }], ["goes.ploughs", 460, { gain: -2 }], ["train.couple", 580, { rate: 0.7 }]] },
   devil: { lies: "goes.horse", parts: [["goes.horse", 0, { alone: UP_AGAIN_MS + 250 }], ["goes.thrown", 480], ["goes.hat", UP_AGAIN_MS]] },
   devil_aboard: { lies: "goes.devil", parts: [["falls.devil", 0, { dip: 14 }], ["goes.devil", 700, { dip: 18 }], ["whistle.long", 1050, { gain: -5 }]] },
 } satisfies Partial<Record<FoeKey, GoesBy>>;
