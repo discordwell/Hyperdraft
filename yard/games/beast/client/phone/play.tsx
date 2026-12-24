@@ -69,8 +69,8 @@ import type { LineChip } from "./marks.tsx";
 import { TabMarks, chipRows, lineChips } from "./marks.tsx";
 import type { Drawn, Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, drawnIn, listedWords, signAt } from "./parts.tsx";
-import { holdPress, holdReads } from "./press.ts";
 import type { HeldRead } from "./press.ts";
+import { holdReads, opensPage } from "./press.ts";
 import { TAP, lineH } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
 import { Fingers, Rot, SinksTab, Sunk, behindAt } from "../behind.tsx";
@@ -93,7 +93,9 @@ import { landsAt, plateUnder, roomOf, thingAt } from "../aim.ts";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
 import { RoomLight } from "../room-light.tsx";
+import { HisLights } from "../his-lights.tsx";
 import { Lamps } from "../lamps.tsx";
+import { Palm } from "../palm.tsx";
 import { awaited, useAwaited } from "../quiet.ts";
 import type { Come } from "../first-use.ts";
 import { unlessCome } from "../first-use.ts";
@@ -251,7 +253,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   // The one picked stands read already: held, it opens its sheet.
   const readHeld = (h: HandCard): TabRead => {
     const was = aim ?? reading;
-    if (h.uid === was) return { show: openSheet, along: () => {}, done: () => {} };
+    if (h.uid === was) return { ...holdsPicked, along: () => {} };
     let now = was;
     const along = (uid: number): void => {
       setHeldOn(uid);
@@ -310,6 +312,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
     heldOpen.current = true;
     setSheet(picked?.uid ?? null);
   };
+  const holdsPicked = opensPage(openSheet, () => setSheet(null));
   // The corner holds the notes (a rest's heal, a dare forfeited) over the dares when both are drawn.
   const noted = m.rest !== null || b.landed !== null || b.ahead !== null;
   const notesR: Rect = noted && b.dare !== null ? { ...l.notes, h: 24 } : l.notes;
@@ -379,6 +382,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         )}
       </div>
       {b.theatre && <InFront stage={l.stage} />}
+      <HisLights m={m} l={l} />
       {b.dealt && b.cage !== null && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
           {!shutting && door !== "there" && <CagePay pays={b.cage.pays} preview={b.preview} rect={l.cage} tight={b.tight} burst={b.burst} over={b.inCage === 0 && b.cage.stored?.who.length === 0} />}
@@ -440,6 +444,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <GateSays m={m} l={l} px={14} w={230} />
       <RoomLight m={m} l={l} />
       <Lamps m={m} l={l} />
+      <Palm m={m} l={l} />
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: l.phone.rail.y + 3, pointerEvents: "none", zIndex: 1 }}><Rail w={l.phone.rail.w} h={10} /></div>
       <Tape m={m} kase={enc.case.id as string} />
       {/* The columns a tap reads, and plays a picked card on. */}
@@ -458,12 +463,12 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         </>
       ) : (
         b.dealt &&
-        b.shownTurn !== null && m.told?.gate !== "leaves" && <PhoneEnds ends={ends} waits={awaited(m, b.enc.case.id as string, b.things)} room={b.cage?.oneHand} noHold={b.cage == null ? null : heldOffLine(b.cage.door)} free={holdsOne(gameAt(o)) ? 0 : freeNow(b.held.hand, playsLeft(gameAt(o), encounterOf(o)))} lit={nothingLeft(b.held.hand, b.m.shell.replayKind === "other")} l={l} held={aim !== null} />
+        b.shownTurn !== null && m.told?.gate !== "leaves" && <PhoneEnds ends={ends} waits={awaited(m, b.enc.case.id as string, b.things)} room={b.cage?.oneHand} noHold={b.cage == null ? null : heldOffLine(b.cage.door)} free={holdsOne(gameAt(o)) ? 0 : freeNow(b.held.hand, playsLeft(gameAt(o), encounterOf(o)))} lit={nothingLeft(b.held.hand, b.m.shell.replayKind === "other", ends)} l={l} held={aim !== null} />
       )}
       <ForfeitFlies landed={m.told?.forfeits ?? []} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.45 }} />
       <ComesBack cards={givenBack(m)} from={{ x: l.cage.x + l.cage.w / 2, y: l.cage.y + l.cage.h * 0.55 }} pile={{ x: l.window.x, y: l.window.y + l.window.h, w: 40, h: 10 }} small={b.small} stage={l.stage} rate={levelOf(m.shell.settings.motion) === "off" ? 0 : speedFactor[m.shell.settings.speed]} u={0.5} />
       {picked === null && b.choice === null && <DoorWay ends={ends} box={openDoorBox(b.things, l, b.played)} />}
-      {read !== null && <HeldFace key={read.uid} card={read} o={o} at={heldFace(l)} dead={b.choice === null ? dead(read) : null} press={heldCard === null ? { tap: () => (aim !== null && b.freeAim !== null ? act(b.freeAim.key) : drop()), hold: openSheet } : null} />}
+      {read !== null && <HeldFace key={read.uid} card={read} o={o} at={heldFace(l)} dead={b.choice === null ? dead(read) : null} press={heldCard === null ? { tap: () => (aim !== null && b.freeAim !== null ? act(b.freeAim.key) : drop()), hold: holdsPicked } : null} />}
       {sheetCard !== null && <FightSheet bits={b} card={sheetCard} dead={dead(sheetCard)} now={aim === sheetCard.uid && b.freeAim !== null ? playNow(b.cage, b.pick, b.preview) : null} close={() => setSheet(null)} />}
       <DragLayer
         faceOf={(uid) => {
@@ -1119,7 +1124,7 @@ function saysOf(s: NonNullable<ReturnType<typeof playSays>>): Readonly<Record<st
  * the one a finger is held on, for as long as it is down (as asked, 2026-12-23), or the one picked, whose `press` is a tap
  * as the stage under it takes one, and a hold.
  */
-function HeldFace(props: { readonly card: HandCard; readonly o: BeastObs; readonly at: Rect; readonly dead: string | null; readonly press: { readonly tap: () => void; readonly hold: () => void } | null }) {
+function HeldFace(props: { readonly card: HandCard; readonly o: BeastObs; readonly at: Rect; readonly dead: string | null; readonly press: { readonly tap: () => void; readonly hold: HeldRead } | null }) {
   const { at, press } = props;
   const holding = useRef<(() => void) | null>(null), held = useRef(false);
   const stop = () => {
@@ -1127,19 +1132,25 @@ function HeldFace(props: { readonly card: HandCard; readonly o: BeastObs; readon
     holding.current = null;
   };
   useEffect(() => stop, []);
-  const hold = () => {
-    held.current = true;
-    press?.hold();
-  };
   const handlers = press === null ? {} : {
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       stop();
       held.current = false;
-      if (e.button === 0) holding.current = holdPress(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, hold);
+      if (e.button !== 0) return;
+      const show = () => {
+        held.current = true;
+        press.hold.show();
+      };
+      const done = (stood: boolean) => {
+        held.current = stood;
+        press.hold.done(stood);
+      };
+      holding.current = holdReads(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, () => true, { show, done });
     },
     onContextMenu: (e: { preventDefault(): void }) => {
       e.preventDefault();
-      hold();
+      held.current = true;
+      press.hold.show();
     },
     onClick: () => void (held.current || press.tap()),
   };

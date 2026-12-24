@@ -484,7 +484,7 @@ const DARE_SLAM_CLEARS: ModuleExample = {
 // two. Its forfeit of 7 finds the Beast at 2 and takes 1.
 const DARE_LAST_FIGHT: ModuleExample = {
   id: "dare-last-fight",
-  title: "A dare lost as the run's last room clears lands at once, and never takes his last health: a forfeit of 7 at 2 health leaves 1",
+  title: "A dare lost as the run's last room clears lands at once, and never takes your last health: a forfeit of 7 at 2 health leaves 1",
   teaches: [],
   setup: {
     ...BOSS,

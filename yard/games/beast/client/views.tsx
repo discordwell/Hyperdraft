@@ -51,6 +51,7 @@ import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -74,9 +75,9 @@ import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
 import { CHALK, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
 import { aheadLine } from "./cage.tsx";
-import { Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
+import { Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
-import { BagLine, bagMatters, bagWords, deckSays } from "./bag.tsx";
+import { BagLine, bagMatters, deckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { HEAD, corners, underCorners, underWords, wholePicture } from "./corners.ts";
 import { gateAsked, gateStartOf } from "./gate.ts";
@@ -491,7 +492,7 @@ export const cardsWord = (n: number): string => `${numberWord(n)} ${n === 1 ? "c
 export const studyLabel = (n: number): string => `Make ${cardsWord(n)} better`;
 
 /** What a page says, on the Rest room's choice and on his own reading's picture. */
-export const studyTip = (n: number): { readonly title: string; readonly line: string } => ({ title: studyLabel(n), line: `Pick ${cardsWord(n)} of your deck, one at a time.` });
+export const studyTip = (n: number): { readonly title: string; readonly line: string } => ({ title: studyLabel(n), line: `Pick ${cardsWord(n)} of your deck${n === 1 ? "" : ", one at a time"}.` });
 
 /** The field a Rest's heal is drawn under, as the client template's run layer and the facts name it. */
 export const REST_HEAL = "rest-heal";
@@ -514,19 +515,13 @@ export function Wall(props: { readonly model: Model; readonly w: number; readonl
 function Run(props: Dressed) {
   const rest = props.model.rest;
   const heal = rest?.heal ?? null;
-  const words = healedWords(rest?.by ?? "other");
   const choice = choiceParts(props.model);
   return (
     <Page {...props} region={rest?.by === "rest" ? "rest" : "run"} style={{ isolation: "isolate" }}>
       {(room) => {
         const over = (heal !== null || choice.plain.length > 0) && (
           <>
-            {heal !== null && (
-              <span role="img" aria-label={words.chip(heal)} className="display" style={{ ...RESTED_CHIP, gap: 10, height: 48, padding: "0 16px", fontSize: 36, lineHeight: 1, pointerEvents: "none" }}>
-                <Glyph name={words.glyph} size={34} />
-                <span>+{heal}</span>
-              </span>
-            )}
+            <RestedNote heal={rest} glyph={34} style={{ gap: 10, height: 48, padding: "0 16px", fontSize: 36, lineHeight: 1 }} />
             <Plain legal={choice.plain} />
           </>
         );
@@ -665,16 +660,26 @@ export function StoryLine(props: { readonly line: { readonly by: string; readonl
   );
 }
 
+/** A page's heading: its mark and its words, how far he is with what they say, and what pointing at it tells. */
+export type PageHead = { readonly glyph: GlyphName; readonly words: string; readonly gone?: string; readonly tip?: TipWords };
+export function useHeadTip(words: TipWords | undefined): Partial<ReturnType<typeof useSaid>> {
+  const tip = useSaid(words ?? { title: "", line: "" });
+  return words === undefined ? {} : tip;
+}
+export const HeadGone = (props: { readonly gone: string | undefined }) => (props.gone === undefined ? null : <span data-gone={props.gone} style={{ fontSize: "0.75em", opacity: 0.8 }}>{props.gone}</span>);
+
 /**
  * A page between fights' heading: what the page is, in a few plain words, by its kind's mark. Regression (the
  * first-timer, T7 r2, 2026-12-11): the reward pages had no heading, and the Stores' trophy, with no name, read as a
  * bonus for the fight before it.
  */
-export function Heading(props: { readonly glyph: GlyphName; readonly words: string }) {
+export function Heading(props: PageHead) {
+  const tip = useHeadTip(props.tip);
   return (
-    <h2 data-heading="" className="display" style={{ margin: 0, flex: "none", display: "inline-flex", alignItems: "center", gap: 10, fontSize: "var(--fs-xl)", fontWeight: "normal" }}>
+    <h2 data-heading="" {...tip} className="display" style={{ margin: 0, flex: "none", display: "inline-flex", alignItems: "center", gap: 10, fontSize: "var(--fs-xl)", fontWeight: "normal" }}>
       <Glyph name={props.glyph} size={30} />
       <span>{props.words}</span>
+      <HeadGone gone={props.gone} />
     </h2>
   );
 }
@@ -749,16 +754,18 @@ export function paidTitle(p: Paid): string {
 }
 
 /**
- * The pay's sentence behind its hover: what a cell pays (as words.ts `cageLine` says it), what each here paid, and the tier's pay:
+ * The pay's sentence behind its hover: what a cell pays (as words.ts `cageLine` says it), the fullest here as the
+ * example (the row draws what each paid), and the tier's pay:
  * its range, and what this fight drew of it (LN540).
  */
 export function paidLine(p: Paid): string {
   if (p.rungs === true) return cageLine("paidRungs", p.pay)!;
-  const each = p.cells.map((c) => `a cell of ${c.heads} pays ${c.pays}`).join(", ");
+  const fullest = [...p.cells].sort((a, b) => b.heads - a.heads || b.pays - a.pays)[0];
+  const each = fullest === undefined ? "" : `: a cell of ${fullest.heads} pays ${fullest.pays}`;
   const why = p.mixed ? ", and once more for each class past its first" : "";
   const t = p.tier;
   const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of].said} pays ${t.n} more.` : ` A ${TIER_SAID[t.of].said} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
-  return `A cell pays the square of how many are in it${why}: ${each}.${tier}`;
+  return `A cell pays the square of how many are in it${why}${each}.${tier}`;
 }
 
 /** How large what a fight paid in all is drawn, with its glyph: the first number the page is read for (end-screen.tsx). */
@@ -1147,7 +1154,7 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
     <div style={{ ...IN_THE_DARK, borderRadius: props.radius ?? 0 }}>
       <TakeOut
         cards={cards}
-        words={{ ...TAKE_OUT_WORDS, gone: takeOutMeans(o) }}
+        words={{ ...TAKE_OUT_WORDS, gone: <BagLine o={o} by={-1} style={{ fontSize: "inherit" }} /> }}
         price={<Price n={parts.removal ?? 0} />}
         zone="remove"
         top={props.top}
@@ -1164,15 +1171,9 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
   );
 }
 
-/** What taking out the card picked means: it is gone, and what the Doorman's bag counts then. */
-export function takeOutMeans(o: Observation): string {
-  return [TAKE_OUT_WORDS.gone, bagWords(o, -1)].filter((x) => x !== null).join(" ");
-}
-
-/** What the take-out says over his opened deck: what to do, why some of it is grey, and what taking the card picked means. */
+/** What the take-out says over his opened deck: what to do. What taking the card picked makes of his deck is its count (`BagLine`). */
 export const TAKE_OUT_WORDS = {
   ask: "Pick the card to take out.",
-  gone: "It's gone for good.",
   take: "Take it out",
   // Why some of it is grey each of those says for itself, pressed or pointed at (`keptWhy`; LN169 (1), LN185 (2)): "Greyed
   // cards stay in." stood here too until 2026-12-23, a sentence for what is seen.
@@ -1299,6 +1300,7 @@ function Study(props: Dressed) {
   const parts = useStood(props.model, studyParts(props.model));
   const stop = stopNow(props.model);
   const places = useStudyPlaces(parts.cards, pageObs(props.model));
+  const all = useStudyAll(pageObs(props.model));
   return (
     <Page {...props} region="study">
       {(room, o) => {
@@ -1307,10 +1309,10 @@ function Study(props: Dressed) {
         const lies = { w: room.w, h: room.h - 44 - 40 - 2 * GAP - (reading === null ? 0 : reading.h + GAP) };
         return (
           <>
-            {reading !== null && <Reading w={reading.w} h={reading.h} n={studyAll(o)} />}
-            <Heading glyph={PAGE_WORK[work].glyph} words={studyHeading(studyLeft(o), studyAll(o), work)} />
+            {reading !== null && <Reading w={reading.w} h={reading.h} n={all} />}
+            <Heading {...studyHead(o, all)} />
             <StudyCards places={places} o={o} now={props.model.obs} room={lies} at={stop?.on === "betters" || stop?.on === "tears" ? stop.card : null} />
-            <Plain legal={parts.plain} back={o.screen.view === "study" && o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o), work)} />
+            <Plain legal={parts.plain} back={o.screen.view === "study" && o.screen.back === true} finish={finishWords(studyLeft(o), all, work)} />
             <InHerHands stop={stop} o={o} better={betterOf(stop, parts.cards)} {...studyLay(lies, work === "upgrade").large} />
           </>
         );
@@ -1323,14 +1325,27 @@ function Study(props: Dressed) {
 export const studyLeft = (o: Observation): number => (o.screen.view === "study" ? o.screen.left : 0);
 
 /** How many the page makes in all: the pack's (economy `studyUpgrades`), or more where a trophy gave more; the one a room paid. */
-export const studyAll = (o: Observation): number => (o.screen.view === "study" && o.screen.paid === true ? studyLeft(o) : Math.max(studyLeft(o), studyCount(o)));
+export const studyAll = (o: Observation): number => (o.screen.view === "study" && (o.screen.paid === true || workOf(o) !== "upgrade") ? studyLeft(o) : Math.max(studyLeft(o), studyCount(o)));
+
+/** `studyAll` as the page opened: one that a room paid says only how many are left. */
+export function useStudyAll(o: Observation | null): number {
+  const [first] = useState(() => (o === null ? 0 : studyLeft(o)));
+  return o === null ? first : Math.max(first, studyAll(o));
+}
 
 /**
- * Ruth's page's heading: how many cards she makes better, then how many are left. Regression (G2 r1 p1, the looker-rules
- * and the first-timer, 2026-12-17): the page said "Make one card better" all three times, so a player who believed it
- * pressed SKIP after the first and gave up two. `work`: a page a room paid may do another thing (`workOf`).
+ * Ruth's page's heading: what is done there and to how many, how far he is beside it once he has begun, and the sentence
+ * behind the pointer (as asked, 2026-12-23: "TAKE 3 OUT", with "1 of 3" beside it as it goes). Regression (G2 r1 p1, the
+ * looker-rules and the first-timer, 2026-12-17): the page said "Make one card better" all three times, so a player who
+ * believed it pressed SKIP after the first and gave up two.
  */
-export const studyHeading = (left: number, all: number, work: DeckWork = "upgrade"): string => (work === "remove" ? `Take ${cardsWord(left)} out of your deck` : work === "copy" ? "Take a second one of this card" : left >= all ? `Make ${cardsWord(all)} better` : `Make ${numberWord(left)} more better`);
+export const studyHeading = (all: number, work: DeckWork = "upgrade"): string => (work === "copy" ? "Take a second one" : work === "remove" ? `Take ${all} out` : `Make ${all} better`);
+
+/** The heading's parts, for the desk's and the phone's. */
+export function studyHead(o: Observation, all: number): PageHead {
+  const left = studyLeft(o), work = workOf(o), words = studyHeading(all, work);
+  return { glyph: PAGE_WORK[work].glyph, words, tip: { title: words, line: studyTip(all).line }, ...(left < all ? { gone: `${all - left} of ${all}` } : {}) };
+}
 
 /**
  * What the page's finish says once a card is made better: it gives up the rest. Null while none is made, where it is the
@@ -1339,7 +1354,7 @@ export const studyHeading = (left: number, all: number, work: DeckWork = "upgrad
  */
 export function finishWords(left: number, all: number, work: DeckWork = "upgrade"): { readonly label: string; readonly tip: { readonly title: string; readonly line: string } } | null {
   if (work === "copy") return { label: "ONE IS ENOUGH", tip: { title: "One is enough", line: "Go on with your deck as it is." } };
-  if (work === "remove") return { label: "KEEP THEM ALL", tip: { title: "Keep them all", line: "" } };
+  if (work === "remove") return left < all ? { label: "KEEP THE REST", tip: { title: "Keep the rest", line: "" } } : { label: "KEEP THEM ALL", tip: { title: "Keep them all", line: "" } };
   if (left >= all) return null;
   return { label: "SKIP THE REST", tip: { title: "Skip the rest", line: `Go on without making the last ${left === 1 ? "one" : numberWord(left)} better.` } };
 }
@@ -1853,6 +1868,9 @@ function SceneOver(props: Dressed) {
 
 // ---- the pages ----------------------------------------------------------------------------------------------------------
 
+/** Ruth's page for one piece of work: the next one's is a page of its own, and holds nothing of this one's places, count or card taken up. */
+const byWork = (One: (p: Dressed) => ReactNode) => (p: Dressed) => <One key={workOf(pageObs(p.model))} {...p} />;
+
 /** Where the model says the page is: the presented observation's screen, and the Rest room until one of its things is taken (one just slept in is the run page, `Run`). */
 export function route(m: Model): Route {
   const o = pageObs(m);
@@ -1866,7 +1884,8 @@ export function route(m: Model): Route {
     }
     case "fence":
     case "study":
-      return { view: "service", service: v };
+      // What is done to the cards is a part of the page: from one list to the next it turns, and never jumps (filmed, 2026-12-23).
+      return { view: "service", service: v, ...(v === "study" ? { part: workOf(o) } : {}) };
     case "over":
       return { view: "ending", ...(tapeNow(m) === null ? {} : { part: LOST_PART }) };
     default:
@@ -1988,7 +2007,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     },
     reward: inPlace(Reward, PhoneReward),
     rest: inPlace(RestPage, PhoneRest),
-    services: { fence: inPlace(Shop, PhoneShop), study: inPlace(Study, PhoneStudy) },
+    services: { fence: inPlace(Shop, PhoneShop), study: inPlace(byWork(Study), byWork(PhoneStudy)) },
     ending: at(Ending),
     deals: DEALS_DRESS,
     // G2: past videos and the Site's book, opened from the cover (history.tsx).

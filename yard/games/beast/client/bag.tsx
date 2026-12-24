@@ -20,18 +20,11 @@ export function bagOf(o: RunSeen | null, g: Game = gameAt(o)): Bag | null {
   return o === null || free === null ? null : { cards: o.run.deck.length, free, over: bagOver(o.run.deck.length, free) };
 }
 
-/** What so many cards more (`by` 1, or a tray's 2) or one less (-1) do, or how it stands (0): the free ones it uses or gives back, and past them his hits. */
-export function bagStep(b: Bag, by: number): string {
-  const to = b.cards + by;
-  if (by === 0) return b.over === 0 ? `${b.cards} of ${b.free} free` : `Doorman's hits +${b.over}`;
-  return Math.max(b.cards, to) <= b.free ? `${b.cards} → ${to} of ${b.free} free` : `Doorman's hits +${b.over} → +${bagOver(to, b.free)}`;
-}
-
-/** The same where the page has the room for how many cards that is. */
-export const bagStepLong = (b: Bag, by: number): string => (Math.max(b.cards, b.cards + by) <= b.free ? bagStep(b, by) : `${b.cards} cards, ${b.free} free. ${bagStep(b, by)}`);
-
 /** The deck's own count: "22/25" while the free ones last, then "28 +3". */
 export const bagCount = (b: Bag): string => (b.over === 0 ? `${b.cards}/${b.free}` : `${b.cards} +${b.over}`);
+
+/** What so many cards more (`by` 1, or a tray's 2) or one less (-1) make of that count: the same sign before and after. */
+export const bagStep = (b: Bag, by: number): string => `${bagCount(b)} → ${bagCount({ ...b, cards: b.cards + by, over: bagOver(b.cards + by, b.free) })}`;
 
 /** The rule in a sentence, with where the deck stands: every bag figure's hover. */
 export function bagTip(b: Bag): { readonly title: string; readonly line: string } {
@@ -65,17 +58,20 @@ export function deckSays(o: RunSeen, fight = false): { readonly count: string; r
 /** The words of a `BagLine`, for the phone's layouts too, which keep them their room. */
 export function bagWords(o: RunSeen | null, by: number): string | null {
   const b = bagOf(o);
-  return b === null ? null : bagStepLong(b, by);
+  return b === null ? null : bagStep(b, by);
 }
 
-/** What a card taken, bought or taken out does to the bag, written once beside the cards. The rule itself is under the pointer (`bagTip`). */
+/**
+ * What a card taken, bought or taken out makes of the deck's count, beside the cards. With none in hand (`by` 0) it keeps
+ * its room and is not seen: the bar's count says how it stands. The rule itself is under the pointer (`bagTip`).
+ */
 export function BagLine(props: { readonly o: RunSeen; readonly by: number; readonly style?: CSSProperties }) {
   const b = bagOf(props.o);
-  const words = bagWords(props.o, props.by);
+  const words = bagWords(props.o, props.by === 0 ? 1 : props.by);
   const tip = useTip(b === null ? { title: "", line: "" } : bagTip(b), { focusable: false });
   if (words === null) return null;
   return (
-    <span {...tip} data-bag-line="" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-md)", lineHeight: 1.25, ...props.style }}>
+    <span {...tip} data-bag-line="" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-md)", lineHeight: 1.25, whiteSpace: "nowrap", ...(props.by === 0 ? { visibility: "hidden" } : {}), ...props.style }}>
       <Glyph name="deck" size={18} />
       <span>{words}</span>
     </span>
@@ -85,5 +81,11 @@ export function BagLine(props: { readonly o: RunSeen; readonly by: number; reado
 /** The same in the button that takes the card on a phone, whose sheet covers the page. */
 export function BagInButton(props: { readonly o: RunSeen; readonly by?: number }) {
   const b = bagOf(props.o);
-  return b === null ? null : <span data-bag-line="" style={{ fontSize: 12, lineHeight: 1.2, letterSpacing: 0, textTransform: "none", whiteSpace: "nowrap" }}>{bagStep(b, props.by ?? 1)}</span>;
+  if (b === null) return null;
+  return (
+    <span data-bag-line="" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, lineHeight: 1.2, letterSpacing: 0, textTransform: "none", whiteSpace: "nowrap" }}>
+      <Glyph name="deck" size={12} />
+      {bagStep(b, props.by ?? 1)}
+    </span>
+  );
 }

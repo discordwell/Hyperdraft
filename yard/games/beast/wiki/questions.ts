@@ -18,7 +18,7 @@
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { trophyId } from "../content/keys.ts";
 import { COMMENTARY } from "../mechanics/cage/ops/show.ts";
-import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardMore, hardNerve, hardPays, hardTrophies, healsAFight, inSomeActs, manyHits, numberWord, readMakes, removal, restHeals, share } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardPrices, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardMore, hardNerve, hardPays, hardTrophies, healsAFight, inSomeActs, manyHits, numberWord, ownMarkup, readMakes, removal, restHeals, share, trophyPrices } from "./pack.ts";
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
 const SOME_FRIGHT = 10;
@@ -99,7 +99,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hits-count",
       q: "Does a card that frightens a thing three times count as three cards?",
-      a: "Each time counts as a card you aim at it, so what it takes more when aimed at, Megaphone and On Camera answer each time, and Got You Again counts them all. It is still one card, so its Loud lands once.",
+      a: "Each time counts as a card you aim at it. So the more Fright it takes when aimed at, Megaphone's Fright and On Camera's Hype come each time, and Got You Again counts each time too. Its Loud lands once.",
       also: ["Does Over Your Shoulder count twice?", "Does Peekaboo count as three cards?", "Does more Fright when aimed at work on each hit?", "Does Megaphone work on every hit of a card?", "What does each time counts as a card you aim at it mean?"],
     },
   ],
@@ -315,6 +315,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:shop": [
     {
+      id: "tray-price",
+      q: "What does a tray in the Shop cost?",
+      a: `A tray costs what the dearer of its two things costs, and one tray is at half price. Cards cost ${cardPrices} by rarity, the Shop's own ${ownMarkup} more, and trophies ${trophyPrices}.`,
+      also: ["How much does a trophy cost?", "How much is a card in the Shop?", "Is anything on sale?"],
+    },
+    {
       id: "removal-price",
       q: "Does taking a card out of my deck cost more each time?",
       a: `Taking a card out costs ${removal.base} prize money the first time in a run, and ${removal.step} more each time after that. The Shop takes out one card a visit.`,
@@ -325,8 +331,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "red-ring",
       q: "What does a red ring on the map mean?",
-      a: `A red ring on the map is a Hard fight, and the number on its door is the SCP inside. It pays a trophy, one of ${hardTrophies}, and ${hardPays} more prize money. Each act has ${hardAnAct}.`,
-      also: ["What is a Hard fight?", "Is a Hard fight worth it?", "What does a Hard fight pay?"],
+      a: `A red ring on the map is a Hard fight, and the number on its door is the SCP inside. It pays a trophy, one of ${hardTrophies}, and ${hardPays} more prize money. Each act has ${hardAnAct}. Take another stop on its row, and its thing waits for you at the last boss.`,
+      also: ["What is a Hard fight?", "What happens if I skip a Hard fight?", "Is a Hard fight worth it?", "What does a Hard fight pay?"],
     },
     {
       // The last act stays the wiki's secret (packages/wiki/src/ask.ts `hiddenAct`): its number is said and its name is not.

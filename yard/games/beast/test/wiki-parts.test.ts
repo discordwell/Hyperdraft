@@ -7,9 +7,10 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { caseSlots, fenceActions, newRun, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
+import { moduleRules, shellAskFile } from "../../../packages/wiki/src/ask.ts";
 import { describeWaves } from "../../../packages/wiki/src/cases.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
-import { ONE_HAND } from "../content/fights.ts";
+import { KINDS, ONE_HAND } from "../content/fights.ts";
 import { HARD_PUSH, hardBlowOf } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { caseDataOf, thingDataOf } from "../mechanics/cage/data.ts";
@@ -18,6 +19,7 @@ import { hardBlowIn } from "../mechanics/cage/port.ts";
 import { cageOffer } from "../mechanics/cage/pays.ts";
 import type { RungPay } from "../mechanics/types.ts";
 import { CREDITS } from "../client/credits.ts";
+import { examples as EXAMPLES } from "../examples/index.ts";
 import { creditLines } from "../../../packages/protocol/src/credits.ts";
 import { dare, hardMore } from "../wiki/pack.ts";
 import { caseParts, enemyParts, oneHandPays, runParts } from "../wiki/parts.ts";
@@ -53,7 +55,7 @@ describe("Hype's words", () => {
     expect([...kinds].sort()).toEqual([T.block, T.bars, T.fright].sort());
     expect(words.some((w) => w.makes === undefined && w.later === undefined)).toBe(true);
     const row = terms.terms.find((t) => t.id === T.hype)!;
-    for (const text of [row.short, row.page.join(" ")]) for (const k of [...kinds, "draw"]) expect(text, k).toMatch(said[k]!);
+    for (const k of [...kinds, "draw"]) expect(row.short, k).toMatch(said[k]!);
   });
 });
 
@@ -148,8 +150,8 @@ it("says of the dares every kind of bet the pack's cards make, and what each pay
   const said: Readonly<Record<string, readonly string[]>> = {
     bet: ["a number of things or more", `${dare.paysPerHead} prize money for each thing`],
     betAhead: [`Some also put ${dare.aheadBars} bars up`],
-    betTight: ["only a few to spare", `${dare.tightPays} for a bet on bars to spare`],
-    betClean: ["no extra push is in the cage", `${dare.cleanPays} for one on no extra push`],
+    betTight: ["only a few to spare", `A bet on bars to spare pays ${dare.tightPays}`],
+    betClean: ["no extra push is in the cage", `one on no extra push ${dare.cleanPays}`],
   };
   expect([...bets].map((b) => said[b] === undefined ? `${b} is told nowhere` : said[b].filter((x) => !page.includes(x)))).toEqual([...bets].map(() => []));
 });
@@ -173,7 +175,53 @@ describe("what waits at the end of a run", () => {
   });
 });
 
+/** The words of a sentence that say something, each cut to its stem. */
+const LITTLE = new Set("a an the it its is are be was and or of in on at to for as by if with that this what which who you your so from once until when where while there then than not no more much one each every has have had do does did will would can may up out over under into all any some them they him he she her his".split(" "));
+const told = (s: string): ReadonlySet<string> => new Set((s.toLowerCase().match(/[a-z0-9']+/g) ?? []).filter((w) => !LITTLE.has(w)).map((w) => w.replace(/'s$/, "").replace(/(?:ing|ed|es|s)$/, "")));
+const cut = (s: string): string[] => s.split(/(?<=[.!?:;])\s+/).filter((x) => x !== "");
+/** The sentences of a page that another of its texts says whole: the bold line over them, or an answer under them. */
+const again = (page: readonly string[], others: readonly string[]): string[] =>
+  page.flatMap(cut).filter((s) => others.flatMap(cut).some((o) => { const [a, b] = [told(s), told(o)]; return a.size >= 4 && b.size >= 4 && [...a].filter((w) => b.has(w)).length === Math.min(a.size, b.size); }));
+
+// Regressions (2026-12-23), from the wiki read as a whole.
+describe("a word's page", () => {
+  it("says a thing once: no line of it is its bold line again, or one of its answers", () => {
+    expect(again(["A Starstruck thing's hits are a quarter softer until a door shuts on it."], ["Its hits are a quarter softer until a door shuts on it."])).toHaveLength(1);
+    const twice = terms.terms.flatMap((t) => again(t.page.filter((l) => l !== t.short), [t.short, ...(QUESTIONS[`t:${t.id}`] ?? []).map((x) => x.a)]).map((s) => `${t.name}: ${s}`));
+    expect(twice).toEqual([]);
+  });
+
+  it("leads to every rule, and lists the cards that give a prize or count classes", () => {
+    const { pages } = shellAskFile(game, "beast", "Everybody Back In", terms);
+    const led = new Set(pages.filter((p) => p.kind === "term").flatMap((p) => p.links));
+    // No word of the game leads to these: the search finds the first two by their names, and SCP-173's and SCP-096's own pages say theirs.
+    const byName = ["u:cage.hand", "u:cage.put-back", "u:cage.still", "u:cage.shy"];
+    expect(pages.filter((p) => p.kind === "rule" && !led.has(p.id)).map((p) => p.id)).toEqual(byName);
+    const of = (id: string) => pages.find((p) => p.id === `t:${id}`)!;
+    expect(of(T.prize).makes).toContain("c:beast_prize");
+    expect(of(T.cls).reads).toContain("r:beast_mixed_bag");
+  });
+});
+
+it("says of the two Hard rooms' things that no map deals that a run never meets them, and of no other", () => {
+  const never = Object.values(game.content.enemies).filter((e) => enemyParts(game, e.id).some((p) => p.lines.some((l) => l.includes("a run never meets it")))).map((e) => e.id);
+  expect(never.sort()).toEqual(["beast_eyes", "beast_monitor"]);
+  for (const id of never) for (const c of cases.filter((x) => x.enemies.some((e) => e.enemy === id))) expect(KINDS.hard, c.name).not.toContain(c.id);
+});
+
 describe("the pages' words", () => {
+  it("name nothing by a word the screen has dropped", () => {
+    const dropped = /\b(?:nerve|panics?|Cornered|Jittery|Creeped Out|Special Guests?|hourglass|spiky)\b/;
+    const said = [
+      ...EXAMPLES.map((e) => e.title),
+      ...terms.terms.flatMap((t) => [t.name, t.short, ...t.page]),
+      ...Object.values(QUESTIONS).flatMap((qs) => qs.flatMap((q) => [q.q, q.a])),
+      ...runParts(game).flatMap((p) => p.lines),
+      ...moduleRules(game).map((r) => r.text),
+    ];
+    expect(said.filter((s) => dropped.test(s))).toEqual([]);
+  });
+
   it("say what happens and give no advice", () => {
     const advice = /\bpays to\b|\bworth (?:it|that)\b|\bso (?:play|have|take|keep|put|make)\b|\byour best\b|^(?:Skip|Hold|Calm) .*\bwhen\b/;
     const said = [...Object.values(FOES).flatMap((f) => f.more ?? []), ...Object.values(QUESTIONS).flatMap((qs) => qs.map((q) => q.a))];

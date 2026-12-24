@@ -4,7 +4,7 @@
 // motion off it is a mark that stands still beside the plate's number while that changes.
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import type { FigureId, GlyphSet, Travelled } from "../../game.ts";
+import type { DrawnAt, FigureId, GlyphSet, Travelled } from "../../game.ts";
 import { CardBack } from "../../ui/card/Card.tsx";
 import type { Effects, Item } from "./fx.ts";
 import type { NumberLook } from "./numbers.ts";
@@ -19,7 +19,7 @@ export type FxLayerProps = {
   /** How far the picture they lie on has gone (game.ts `StageApi.travelled`): they go with it. */
   readonly travelled?: () => Travelled | null;
   /** Where a figure is drawn now (game.ts `StageApi.drawnAt`). */
-  readonly drawnAt?: (who: FigureId) => Spot | null;
+  readonly drawnAt?: (who: FigureId) => DrawnAt | null;
 };
 type Spot = { readonly x: number; readonly y: number };
 
@@ -27,7 +27,7 @@ type Spot = { readonly x: number; readonly y: number };
 const LOOSE = 20;
 /**
  * How far a number has gone with the figure it is on, which stood at `was` as it landed. Regression (filmed, 2026-12-23): he
- * leapt back from the door and a moth flew at the cage, and what they had taken hung over the empty floor for half a second and more.
+ * leapt back from the door, and what it had taken of him hung in the empty air for half a second.
  */
 export function goneWith(was: Spot, now: Spot): Spot {
   const x = now.x - was.x, y = now.y - was.y, far = Math.hypot(x, y), k = far <= LOOSE ? 0 : 1 - LOOSE / far;
@@ -117,7 +117,7 @@ export function FxLayer(props: FxLayerProps) {
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const items = fx.active(), factor = fx.factor();
   /** Where whoever each number is on was drawn as it landed, and last. */
-  const landed = useRef(new Map<string, { readonly was: Spot; readonly last: Spot }>());
+  const landed = useRef(new Map<string, { readonly was: DrawnAt; readonly last: DrawnAt }>());
   for (const id of landed.current.keys()) if (!items.some((it) => it.id === id)) landed.current.delete(id);
   if (items.length === 0) return null;
   const gone = props.travelled?.() ?? null;
@@ -165,7 +165,9 @@ export function FxLayer(props: FxLayerProps) {
           const { r, pace } = it.own, { Draw } = props.numbers;
           const on = landed.current.get(it.id), now = it.still ? null : (props.drawnAt?.(it.who) ?? on?.last ?? null);
           if (now !== null) landed.current.set(it.id, { was: on?.was ?? now, last: now });
-          const goes = now === null ? null : goneWith(on?.was ?? now, now);
+          const was = on?.was ?? now;
+          // One laid by the plate of somebody who is elsewhere stays by that plate: a moth's in a cage that burst flew beside it over another (filmed, 2026-12-23).
+          const goes = now === null || was === null || Math.abs(r.x + r.w / 2 - was.x) > (was.w + r.w) / 2 ? null : goneWith(was, now);
           return (
             <div key={it.id} data-fx="pop" data-fx-of={it.of} data-fx-who={it.who} data-fx-still={it.still ? "true" : undefined} style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, ...(goes === null ? {} : { translate: `${goes.x}px ${goes.y}px` }) }}>
               <Draw who={it.who} of={it.of} n={it.n} w={r.w} h={r.h} age={(t - it.from) / pace} left={(it.until - t) / pace} still={it.still} />

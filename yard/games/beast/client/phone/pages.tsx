@@ -342,7 +342,7 @@ export type ShopNeeds = { readonly bar: BarNeeds; readonly trays: number };
 /**
  * The Shop: the machine across the page (machine.tsx), a tray in each of its hatches (a tap raises its two things whole,
  * with BUY) and TAKE A CARD OUT in its chute (which opens the deck to pick from, the shell's `TakeOut`); under it the
- * page's name, what the bag holds, and LEAVE.
+ * page's name and LEAVE.
  */
 export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly thing: { readonly w: number; readonly h: number } } {
   const col = column(size);
@@ -356,7 +356,6 @@ export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly 
   for (const [k, r] of at.hatches.entries()) parts.push(part(`tray ${k + 1}`, "control", on(r), { in: "machine", px: 12 }));
   parts.push(part("take out", "control", on(at.chute), { in: "machine", px: 12 }));
   parts.push(part("heading", "words", { x: c.x, y: ways.top, w: HEADING_SHOP_W, h: TAP }, { px: 18 }));
-  parts.push(part("bag", "words", { x: c.x + HEADING_SHOP_W + GAP, y: ways.top, w: c.w - HEADING_SHOP_W - GAP, h: TAP }, { px: 12 }));
   return { size, parts, thing: { w: Math.floor((hatch.w - 2 * TRAY.pad - TRAY.gap) / 2), h: hatch.h - 2 * TRAY.pad - TRAY.tag } };
 }
 
