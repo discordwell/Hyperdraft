@@ -18,7 +18,7 @@
 
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { FoeTrait } from "../../../../packages/core/src/index.ts";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ComponentProps, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
@@ -85,7 +85,7 @@ import { Carried, HerLight, inTheAir, teaches } from "../hand-moves.tsx";
 import type { Lifts } from "../hand-on.ts";
 import { HAND_PLACE, liftedFrom, useHandOn } from "../hand-on.ts";
 import { SlimFace } from "../hand-slim.tsx";
-import type { FightLayout, LineView, Shape, SkateObs } from "../shape.tsx";
+import type { Fallen, FightLayout, LineView, Shape, SkateObs } from "../shape.tsx";
 import { DROP, END, ZONE, mechOf, pageObs } from "../shape.tsx";
 import { endsOnTheCook } from "../stop-figure.tsx";
 import { FightEnds } from "../last.tsx";
@@ -320,6 +320,14 @@ function roomBefore(l: Pick<FightLayout, "hero" | "foes" | "kerb">, f: FightLayo
   return { to: from - f.plate.x, room: from - Math.max(...[l.hero, ...l.foes].filter((o) => o.feet.x < f.feet.x).map((o) => body(o).x + body(o).w)) };
 }
 
+/** Where the words over a foe that fell stand, `size` large: over his signs, and before one who gets up on legs of his own, who is no higher than they are while he kneels. */
+function besideFallen(l: FightLayout, fallen: Fallen | null, size: number): ComponentProps<typeof FallenWords>["at"] {
+  const at = overFallen(l, fallen, { signs: l.kerb.iron + MARK_H.phone, size });
+  if (at === null || fallen?.ms === undefined) return at;
+  const f = placeOf(l, fallen.uid);
+  return { ...at, x: figureRect(f.feet, f.height, l.kerb.y).x, ends: true };
+}
+
 /** How wide the ring at a foe's feet is while what is held can go on him, in px. */
 const AIM_RING = 46;
 
@@ -536,7 +544,7 @@ export function PhoneFight(props: Props) {
       <CarriedCard taken={m.taken ?? null} layout={l} />
       <SignAnswers draws={m.draws ?? null} />
       <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} phone />
-      <FallenWords fallen={m.fallen ?? null} short={shortOf(trick)} at={overFallen(l, m.fallen ?? null, { signs: l.kerb.iron + MARK_H.phone, size: 20 })} size={20} wide={box.size.w} />
+      <FallenWords fallen={m.fallen ?? null} short={shortOf(trick)} at={besideFallen(l, m.fallen ?? null, 20)} size={20} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
       <Stopped fired={m.fired ?? null} faces={held.inPlay} />
       <MakesRoom landed={counted.landed} obs={counted.obs}>
