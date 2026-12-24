@@ -14,7 +14,7 @@ import { WhoBlocks } from './does';
 import { foresee, NOTHING } from './foresee';
 import { grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Homes, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
-import { fetchForMatch, fetchPrograms } from './pictures';
+import { fetchForMatch, fetchPhotographs } from './pictures';
 import { Smash } from './Smash';
 import { isShot } from './strike';
 import { isDead, shopOf, type Clankers, type Robot } from './types';
@@ -169,7 +169,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   }, []);
   const known = useRef(0), { steps } = table; // and what comes with a step that is still to be told
   useEffect(() => {
-    fetchPrograms(steps.slice(known.current ? known.current : -1).map((step) => step.board));
+    fetchPhotographs(steps.slice(known.current ? known.current : -1).flatMap((step) => Object.values(step.board.cards)));
     known.current = steps.length;
   }, [steps]);
   // Who strikes in this beat and who stands in the way, at the contact; and those of a crowd who are on their way meanwhile. As it stood when the beat began.

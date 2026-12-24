@@ -402,7 +402,22 @@ def test_hard_turns_nothing_up_only_to_be_struck():
         assert bot.think(s.d.copy(), 0, random.Random(n), bot.HARD) == bot.END
 
 
+def test_hard_turns_nothing_up_to_be_struck_by_whoever_comes_next():
+    """Match 849b613fb2b34b80, step 13 (2026-12-24): with nobody on the other side it turned Kuriboh (300) up after its battle, and lost 1200 through it."""
+    s = Scene(mine=["Mystic Tomato", "Kuriboh/set"], hand=["Gravekeeper's Guard"], backs=["Soul Exchange", "Compulsory Evacuation Device"],
+              their_hand=["Blade Knight", "Dekoichi the Battlechanted Locomotive", "D.D. Warrior Lady", "Snatch Steal", "Premature Burial"],
+              their_grave=["Breaker the Magical Warrior"], turn=3, plain=False)
+    s.d.phase, s.d.summoned = "after", True
+    assert s.can("flip", "Kuriboh")
+    for n in range(4):
+        assert bot.think(s.d.copy(), 0, random.Random(n), bot.HARD) == bot.END
+
+
 @pytest.mark.parametrize("scene, move, open_", [
+    (dict(hand=["Kuriboh"], their_hand=["Sangan"], turn=1), "summon", True),  # nobody there yet, and nobody attacks on the first turn
+    (dict(hand=["Kuriboh"], turn=1), "summon", False),  # nobody who could come
+    (dict(hand=["Kuriboh"], their_hand=["Sangan"]), "summon", False),  # it can strike their life
+    (dict(hand=["Luster Dragon"], their_hand=["Sangan"], turn=1), "summon", False),
     (dict(hand=["Sangan"], theirs=["Luster Dragon"]), "summon", True),
     (dict(hand=["Sangan"], theirs=["Luster Dragon"]), "set", False),
     (dict(hand=["Sangan"], theirs=["Luster Dragon"], their_backs=["Mirror Force"]), "summon", True),

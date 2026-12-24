@@ -57,7 +57,8 @@ export interface Play<B extends Board = Board> {
   /** The move that letting go now would make. */
   aimed: Move | null;
   /** What the move that is looked at would do; let go, what it will do, until that has been seen to happen (`kit/foreseen.ts`). */
-  preview: Preview | null;
+  /** `from`: the board it was asked on; another than the one that stands, once its move has been made. */
+  preview: (Preview & { from?: Board }) | null;
   /** How long the blow this board has come with is still on its way, in ms: what comes of it is seen then. Null: the board does not
    * follow from the one before (one looks back), and all of it is there at once. */
   lands: number | null;

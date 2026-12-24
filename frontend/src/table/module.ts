@@ -19,6 +19,8 @@ export interface DoorTopProps {
   onLearn?: () => void;
   /** The tutorial is being dealt. */
   busy: boolean;
+  /** While a deck that is ready is picked it lies aside, small, and this brings it back. */
+  back?: () => void;
 }
 
 export type CardOf<B extends Board> = B['cards'][string];
@@ -147,8 +149,8 @@ export interface GameModule<B extends Board = Board> {
    * then the page does without them. What they are, in a few words. */
   seasoned?: { kinds: readonly string[]; are: string };
 
-  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. `going`: a match has been asked for and is on its way. */
-  Picture?: ComponentType<{ you: string; foe: string; going?: boolean }>;
+  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. `going`: a match has been asked for and is on its way. `picks`: the decks lie there to be picked, and not only a `DoorTop`. */
+  Picture?: ComponentType<{ you: string; foe: string; going?: boolean; picks?: boolean }>;
   /** Paints that picture ahead, where the game draws it itself: the shelf stands until it is done, and the box that was pressed opens into the
    * picture and not into the ground. Whoever pressed waits for it: end it yourself when it takes long. */
   paints?: () => Promise<unknown>;
@@ -233,7 +235,8 @@ export interface GameModule<B extends Board = Board> {
   /** It deals the first hand itself, for the eye and for the ear (`deal`, which the frame lets be heard 0.45 s after the match has begun). Default: the
    * frame deals it out of `zone:you.library` or `zone:you.deck`, a card at a time, each heard as it lies down (`dealt`). */
   dealsItself?: boolean;
-  /** So many ms a match begins with something of the game's own, before the first hand leaves its deck; a press or a key ends the wait. Together with the deal it is over in about two seconds. */
+  /** So many ms a match begins with something of the game's own, before the first hand leaves its deck; a press or a key ends the wait. Together with the deal it is over in about two seconds.
+   * With `dealsItself` its own deal is in it: they do not begin, and you are not called, before it is over. */
   opening?: number;
 
   /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
