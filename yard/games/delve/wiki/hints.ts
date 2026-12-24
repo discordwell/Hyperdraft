@@ -115,8 +115,8 @@ export const hints: Hints = {
     delve_ringstone: "The stone you hit goes to the back. Use hits on every foe, which move none, or cards that hit the last foe: that one stays where it is.",
     delve_tor: "Set a wall before your first hit, or it snaps back at each one. When it is about to Batter, lay Guard: that blow breaks walls twice as fast.",
     delve_adder: "Lay a weak card under the tail and your hardest under the neck, and leave no block empty: each piece that falls is one bite less.",
-    // foes/badger.ts: he strikes before he digs in; a hit or any noise wakes him, and he strikes that same turn.
-    delve_badger: "He strikes before he digs in, so have a wall at each notch too. Then lay a wall and your heaviest hits in one turn: the first hit or noise wakes him, and he strikes back that same turn. Don't wait long for them, because he heals each turn he sleeps.",
+    // foes/badger.ts: he strikes before he digs in; a hit or any noise wakes him, and he comes up past her walls that same turn.
+    delve_badger: "He strikes before he digs in, so have a wall at each notch too. Asleep he strikes nobody, and the first hit or noise brings him up past your walls that same turn. That blow is weaker the longer he has slept, but he heals each turn: with Guard and heavy hits in hand wake him now, without them let him sleep a turn.",
     // ---- Act 2
     delve_eel: "On the turn it will Shock, leave a block empty in the middle. The Shock hits you for each block in your longest unbroken stretch.",
     delve_shell: "Lay your strongest hit first, as only that one gets in. Each other card that hits it makes its next blow weaker.",

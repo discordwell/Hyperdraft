@@ -34,7 +34,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
+import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { OF_HOUSE, houseBeats } from "./house-beats.ts";
@@ -110,6 +110,8 @@ const HOLD = {
   /** The Badger digs himself in; and is up, before the next card (2026-12-24). */
   beds: 820,
   wakes: 300,
+  /** He is down again, up through her block, and stands there. */
+  tunnels: 940,
   /** From one of the things a foe's act opens with to the next (2026-12-22). */
   next: 70,
   /** The Thaw has drawn breath and blown, and its cold is on the blocks (2026-12-22). */
@@ -331,7 +333,7 @@ function signsOf(act: Block<DelveEvent>): readonly FoeSign[] {
 /**
  * What a foe's own rule has it do in its act before any blow (2026-12-22): a rock rolls to the block it faces, into what
  * stands there, a Digger digs the seam, a Root Gnawer goes for what has stood longest, the Great Digger comes up through
- * the block it cracked, the Thaw blows cold on the blocks that struck it, and The King takes what hurt him most (he winds up with it in his arm: his blow hung in the air for 0.7 s while it was taken); and the Mason drags the course to him, whose blow hung so while it slid. The sign itself comes as it is done, so what the page shows of it does too. Null for a foe whose act starts with its blow.
+ * the block it cracked and the Badger, woken, through the one he was woken from, the Thaw blows cold on the blocks that struck it, and The King takes what hurt him most (he winds up with it in his arm: his blow hung in the air for 0.7 s while it was taken); and the Mason drags the course to him, whose blow hung so while it slid. The sign itself comes as it is done, so what the page shows of it does too. Null for a foe whose act starts with its blow.
  */
 function goesFirst(act: Block<DelveEvent>, at: At): readonly Beat[] | null {
   if ("level" in at && at.level === "off") return null;
@@ -349,6 +351,7 @@ function goesFirst(act: Block<DelveEvent>, at: At): readonly Beat[] | null {
     if (kind === "digs" && "block" in on) return [{ beat: "own", move: DIGS_SEAM, who, n: on.block, ms: HOLD.digs }];
     if (kind === "rolls" && "card" in on) return [{ beat: "own", move: ROLLS_INTO, who, n: facedBy(foe, at), ms: HOLD.rolls }];
     if (kind === "bursts" && "block" in on) return [{ beat: "own", move: COMES_UP, who, n: on.block, ms: HOLD.comesUp }];
+    if (kind === "tunnels" && "block" in on) return [{ beat: "own", move: TUNNELS, who, n: on.block, ms: HOLD.tunnels }];
     if (kind === "gnaws" && "card" in on) return [{ beat: "own", move: GNAWS, who, ...where(standsAt(on.card, at)), ms: HOLD.gnaws }];
     if (kind === "frost") return [{ beat: "own", move: FREEZES, who, ms: HOLD.freezes }, ...signs.flatMap((s): Beat[] => (s.kind === "frost" && "block" in s.on ? [{ beat: "own", move: COLD_TO, who, n: s.on.block, ms: HOLD.freezes }] : []))];
   }
@@ -369,7 +372,7 @@ function heaveBeat({ kind, foe, on, by }: FoeSign, act: Block<DelveEvent>): read
   return [{ beat: "own", move: through ? KING_HEAVES : KING_HELD, who: foeFigure(foe), ...("block" in on ? { n: on.block } : {}), ms: HOLD.heaves }];
 }
 /** The signs a foe's act opens with, after which it strikes; a thing thrown down and a stone left where the Great Digger comes up are among them. */
-const OPENS: ReadonlySet<string> = new Set(["digs", "frost", "gnaws", "bursts", "throws", "pushes", "stone", ...KING_FIRST]);
+const OPENS: ReadonlySet<string> = new Set(["digs", "frost", "gnaws", "bursts", "tunnels", "throws", "pushes", "stone", ...KING_FIRST]);
 /** The signs an act opens with, in order. The Mason lays his steps once he has struck, so his stones are none of them. */
 const openersOf = (act: Block<DelveEvent>, at: At): readonly FoeSign[] => signsOf(act).filter((s) => OPENS.has(s.kind) && !(s.kind === "stone" && actDef(s.foe, act, at)?.id === MASON));
 const opens = (act: Block<DelveEvent>, at: At): boolean => {

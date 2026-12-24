@@ -118,7 +118,9 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "up":
       return `${foe} has slept enough and is up.`;
     case "wakes":
-      return `${foe} is woken by ${"card" in on ? at : "the noise"}, and hits ${n} harder from now on.`;
+      return `${foe} is woken by ${"card" in on ? at : "the noise"}, and his Claw hits ${n} harder from now on.`;
+    case "tunnels":
+      return `${foe} comes up from below at ${at}${for_}, past your walls.`;
     case "stomps":
       return `${foe}'s house steps on ${at}${for_}.`;
     case "trips":

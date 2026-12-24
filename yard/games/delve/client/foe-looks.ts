@@ -125,6 +125,8 @@ export const SLEEPS = "sleeps";
 /** His own moves: he digs himself in, and lies there; and up out of it, woken. */
 export const DIGS_IN = "digs-in";
 export const WOKEN_UP = "woken-up";
+/** Woken, in his own turn: down into the ground at his place, and up through the block `n` her card woke him from, before he strikes. */
+export const TUNNELS = "tunnels";
 /** What a foe's art says while a Mender stands beside it: as it falls it lies there, and is not gone (art.tsx `stage.looks`). It changes nothing else of the figure. */
 export const LIES = "lies";
 /** The beat a fallen foe gets up on where it lies (beats.tsx, skin/stage.ts). */

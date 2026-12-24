@@ -46,7 +46,7 @@ const MENDER = (f: Foe): Rule | null => ((f.n ?? 0) > 0 ? { glyph: "got-up", tit
 const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | undefined } = {
   // How often it bites stands over its head, and what each piece has left on the piece.
   adder: () => ({ glyph: "over", title: "Lies over your blocks" }),
-  badger: () => ({ glyph: "wakes", n: BADGER.angrier, title: `Woken, hits ${BADGER.angrier} harder` }),
+  badger: () => ({ glyph: "wakes", n: BADGER.angrier, title: `Woken, his Claw hits ${BADGER.angrier} harder` }),
   bear: () => ({ glyph: "hears", title: "Hears you" }),
   bearer: () => ({ glyph: "stopped", title: "His shield" }),
   climber: () => ({ glyph: "must-hit", title: "Must be hit" }),

@@ -683,8 +683,10 @@ export type FoeSign = {
     | "sets"
     /** A hit on the piece of it over this block leaves the piece `n` health; 0, the piece falls. */
     | "piece"
-    /** The Badger digs in and falls asleep; is up by himself; or this card of hers, or her noise, wakes him, and each blow of his gains `n` for good. */
+    /** The Badger digs in and falls asleep; is up by himself; or this card of hers, or her noise, wakes him, and his Claw gains `n` for good. */
     | "beds" | "up" | "wakes"
+    /** Woken, he comes up from below through this block of hers and strikes past her walls (`n`: what it lands for). The block is as it was. */
+    | "tunnels"
     /** As he falls he goes over onto the foe behind him. */
     | "topples"
     /**

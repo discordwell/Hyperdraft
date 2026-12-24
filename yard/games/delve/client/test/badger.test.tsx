@@ -21,14 +21,14 @@ import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 
-const CLAW = 21, FULL = 400;
+const CLAW = 18, FULL = 400;
 const BOXES = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } } as const;
 
 /** The Badger past his first notch, asleep or up, with the row of the hand's cards laid. */
-function fight(row: Row, sleeping: boolean, hp = 260): DelveState {
+function fight(row: Row, sleeping: boolean, hp = 260, turns: number = BADGER.sleeps): DelveState {
   const f = foeFight([{ key: "badger", full: FULL, hp, ...(sleeping ? { move: "Sleep" } : {}) }], row, {
     meadow: true,
-    before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { own: { dug: 1 }, ...(sleeping ? { asleep: { heals: BADGER.heals, turns: BADGER.sleeps, woken: 0 } } : {}) }),
+    before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { own: { dug: 1 }, ...(sleeping ? { asleep: { heals: BADGER.heals, turns, woken: 0 } } : {}) }),
   });
   let s: DelveState = { inner: f.s, row: [] };
   for (const pair of f.payload.split(",").filter(Boolean)) {
@@ -55,11 +55,18 @@ function head(state: DelveState, form: keyof typeof BOXES) {
 
 describe.each(["desk", "phone"] as const)("The Badger's head on a %s", (form) => {
   // The one asleep in the rock by the seam wears his health and the same sleep: the plus tells what this one gains from it.
-  it("asleep says what he heals with the sleep on one sign, what he hits for if woken now on the second, and his turns", () => {
-    expect(head(fight(["wall"], true), form)).toMatchObject({ chips: [["health", `+${BADGER.heals}`, "asleep"], ["hit-later", `${CLAW + BADGER.angrier}`, null]], turns: [String(BADGER.sleeps), `${BADGER.sleeps} turns`] });
+  // 2026-12-24, as asked: "the dashed blow with the arc of a blow past walls and its number, so that it is seen before the Work that it comes, that walls do not help, and how hard".
+  it("asleep says what he heals with the sleep on one sign, what he comes up past her walls for if woken now on the second, and his turns", () => {
+    expect(head(fight(["wall"], true), form)).toMatchObject({ chips: [["health", `+${BADGER.heals}`, "asleep"], ["reach-later", `${BADGER.up}`, null]], turns: [String(BADGER.sleeps), `${BADGER.sleeps} turns`] });
+  });
+  // 2026-12-24, as asked: "the number of THIS turn, so she sees it fall from 13 to 8 to 3", and the sentence behind it.
+  it("asleep has the number of this turn, smaller for each he has slept, and says why", () => {
+    const heads = [3, 2, 1].map((turns) => head(fight(["wall"], true, 260, turns), form));
+    expect(heads.map((h) => h.chips[1])).toEqual([["reach-later", "13", null], ["reach-later", "8", null], ["reach-later", "3", null]]);
+    expect(heads.every((h) => h.page.includes("The longer he has slept, the weaker it is."))).toBe(true);
   });
   it("has his whole blow alone once the row laid wakes him, and while he is up", () => {
-    expect(head(fight(["pick"], true), form)).toMatchObject({ chips: [["hit", `${CLAW + BADGER.angrier}`, null]], turns: null });
+    expect(head(fight(["pick"], true), form)).toMatchObject({ chips: [["reach", `${BADGER.up}`, null]], turns: null });
     expect(head(fight(["wall"], false), form)).toMatchObject({ chips: [["hit", `${CLAW}`, null]], turns: null });
   });
   // 2026-12-24, as asked: "before the press his page shows the blow and beside it the small zZ that says he goes to sleep after it".

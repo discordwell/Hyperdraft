@@ -1404,7 +1404,7 @@ export function withSnaps(over: Intent | null, snaps: readonly HitPart[] = []): 
  */
 export function asleepHead(over: Intent | null, asleep: { readonly woken: number } | undefined): Intent | null {
   if (asleep === undefined || over === null || over.unread || !over.chips.every((c) => c.glyph === "health")) return over;
-  return { ...over, chips: [...over.chips.map((c): IntentChip => ({ ...c, plus: true, ends: "asleep", tip: `Asleep. ${c.tip}` })), { glyph: "hit-later", n: asleep.woken, times: 1, later: true, tip: `A hit or any noise wakes him, and he hits you for ${asleep.woken} this turn.` }] };
+  return { ...over, chips: [...over.chips.map((c): IntentChip => ({ ...c, plus: true, ends: "asleep", tip: `Asleep. ${c.tip}` })), { glyph: "reach-later", n: asleep.woken, times: 1, later: true, tip: `Woken now, he hits you for ${asleep.woken} past your walls. The longer he has slept, the weaker it is.` }] };
 }
 /** The head of a foe who goes to sleep once he has struck: beside his blow, the sign of it (2026-12-24, as asked: "the blow and beside it the small zZ that says he goes to sleep after it"). */
 export function dozesHead(over: Intent | null, signs: readonly { readonly kind: string }[] = []): Intent | null {
