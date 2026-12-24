@@ -24,6 +24,7 @@ export const ICONS = {
   // what a turn brings
   coming: { name: 'Hull, next turn', says: 'What is on its way already takes so much from her hull next turn, if nothing is done about it.' },
   breaks: { name: 'Breaks', says: 'As things stand, it is gone when this turn is over.' },
+  torn: { name: 'Lost', says: 'One of hers, gone when this turn is over.' },
   sinkable: { name: 'Can be broken now', says: 'All that she has out, brought to one side of him, would break him this turn.' },
   held: { name: 'Held', says: 'She does not go and does not swing.' },
   ram: { name: 'Ram', says: 'A bow goes into the other great ship, past any armor. Whoever rams lies still for a turn.' },
@@ -105,7 +106,7 @@ export const told = (id, { n = null, turns = null, says = '', more = '', name = 
 export const word = (text) => Object.keys(WORDS).filter((id) => WORDS[id].word /* Load has none: it was found in every text, and stood under every box */).map((id) => [text.search(WORDS[id].word), id]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null
 const under = (id) => id ? `<p class="also"><b>${esc(WORDS[id].name)}.</b> ${esc(WORDS[id].says)}</p>` : ''
 /** What the signs that stand on a thing say in the box of that thing: a line each. */
-export const saysOf = (all) => all.map(({ id, says }) => `<p class="does">${drawn(id)} ${named(says || ICONS[id].says)}</p>`).join('')
+export const saysOf = (all) => all.map(({ id, says, harm }) => `<p class="does${harm ? ' harm' : ''}">${drawn(id)} ${named(says || ICONS[id].says)}</p>`).join('')
 /** What the box says of these signs. */
 export function box(all) {
   const texts = all.map(({ id, says, more, turns }) => [says || ALL[id]?.says || '', more, turns != null && !says /* what is said here says when */ ? (turns > 1 ? `In ${turns} turns: this one is the first.` : 'At the end of this turn.') : ''].filter(Boolean))
