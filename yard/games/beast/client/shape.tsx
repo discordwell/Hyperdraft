@@ -1083,9 +1083,10 @@ export type Seam = { readonly ended: number; readonly began: number; readonly na
 /**
  * One act's plan as he left it (story 6.1, "The record": "At the end of a run the three plans are its history"): the
  * act, and its map as the run page drew it at the act's end, the rooms he went through `been: "taken"` (each a door he
- * shut and chalked) and the rooms walked past `been: "passed"`.
+ * shut and chalked) and the rooms walked past `been: "passed"`. `last`: the case its act ended on; absent on one kept
+ * before 2026-12-24, when every act had one.
  */
-export type KeptPlan = { readonly act: number; readonly map: MapFacts };
+export type KeptPlan = { readonly act: number; readonly map: MapFacts; readonly last?: string };
 
 /**
  * A past video: one finished run on this device (screens.json "Run history and compendium": "Past runs are his past

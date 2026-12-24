@@ -576,6 +576,7 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_scp_173": ["SCP 173", "173"],
   "e:beast_scp_096": ["SCP 096", "096"],
   "e:beast_scp_1048": ["SCP 1048", "1048"],
+  "e:beast_scp_939": ["SCP 939", "939", "blind"],
   "e:beast_a2_scp_914": ["SCP 914", "914"],
   "e:beast_a2_scp_049": ["SCP 049", "049"],
   "e:beast_a2_scp_106": ["SCP 106", "106"],

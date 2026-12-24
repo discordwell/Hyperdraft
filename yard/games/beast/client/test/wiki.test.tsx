@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Action, ActionKey as CoreKey, GameState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, cardTextAt, cloneState, goldText, legalActions, newRun, relicText, seed, step, topTier } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, bossesOf, cardTextAt, cloneState, goldText, legalActions, newRun, relicText, seed, step, topTier } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape, TutorialSeen } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { NewRun } from "../../../../packages/shell/src/app/NewRun.tsx";
@@ -37,6 +37,8 @@ import { QUESTIONS } from "../../wiki/questions.ts";
 import { T, terms } from "../../wiki/terms.ts";
 import { bagTip } from "../bag.tsx";
 import { likes, watching } from "../dress.tsx";
+import { lastCaseOf } from "../behind.ts";
+import { engine } from "../engine.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
@@ -214,7 +216,10 @@ describe("a thing's wiki page", () => {
     }
     expect(foePage("beast_nothing")).toBeNull();
     // The boss stop of each act names its boss's page.
-    for (const a of game.content.acts) expect(open.has(bossThing(game, a.act)!) || later.get(bossThing(game, a.act)!) === a.act, `act ${a.act}`).toBe(true);
+    for (const a of game.content.acts) for (const b of bossesOf(a)) {
+      const page = bossThing(game, game.content.cases[b.fallback])!;
+      expect(open.has(page) || later.get(page) === a.act, `act ${a.act}: ${b.fallback}`).toBe(true);
+    }
   });
 
   // Regression (beast-wiki verify r1, 2026-12-20): on a phone a thing's column carried no page and its popout no way to
@@ -399,7 +404,7 @@ describe("the popouts that open the run's own pages", () => {
 
   it("opens the map's page from a room's sign, and Rest's, the Shop's and the boss's own from theirs", () => {
     expect(held.has("t:map")).toBe(true);
-    const boss = bossThing(game, 1);
+    const boss = bossThing(game, lastCaseOf(game, engine.observe(between() as BeastState)));
     expect(boss).not.toBeNull();
     const own: Readonly<Record<string, string>> = { rest: "t:rest", shop: "t:shop", [LAST_STOP]: boss! };
     for (const [on, markup] of drawnOn(between())) {

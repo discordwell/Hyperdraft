@@ -22,7 +22,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
-import type { ActionDef, AttackOp, EnemyDef, Game, GameState } from "../../../packages/core/src/index.ts";
+import type { ActionDef, AttackOp, CaseId, EnemyDef, Game, GameState } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, andList } from "../../../packages/core/src/index.ts";
 import type { Committed, Deal, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
@@ -38,12 +38,12 @@ import type { ThingClass, ThingData } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { enemyOpText } from "../mechanics/cage/words.ts";
 import { art, look } from "./art.tsx";
-import { behindTip } from "./behind.ts";
+import { behindTip, lastCaseOf } from "./behind.ts";
 import { Count } from "./cage.tsx";
 import { engine } from "./engine.tsx";
 import { gameAt } from "./acts.ts";
 import { Sticker } from "./deals.tsx";
-import { BossSlip, ChalkWay, MARKS, Ways, mapGlyphs, paperOf, planOf } from "./grid.tsx";
+import { BossSlip, ChalkWay, MARKS, Ways, mapGlyphs, paperOf, planLast, planOf } from "./grid.tsx";
 import type { PlanGeometry } from "./plan-lies.ts";
 import { corridorsOf, deskPlanGeometry, rowsOf, sheetOf } from "./plan-lies.ts";
 import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, PastVideo, Shape } from "./shape.tsx";
@@ -85,7 +85,8 @@ export function keepPlan(o: BeastObs | null): KeptPlan | null {
   if (o === null) return null;
   const map = planOf(o, gameAt(o));
   if (map === null) return null;
-  return { act: o.run.act, map: { stops: map.stops.map(keptStop), paths: map.paths.map(([a, b]) => [a, b] as const), kinds: { ...map.kinds }, at: map.at } };
+  const last = lastCaseOf(gameAt(o), o)?.id;
+  return { act: o.run.act, ...(last === undefined ? {} : { last }), map: { stops: map.stops.map(keptStop), paths: map.paths.map(([a, b]) => [a, b] as const), kinds: { ...map.kinds }, at: map.at } };
 }
 
 /** `plans` with `plan` in place of any kept for its act, Act 1 first. */
@@ -191,7 +192,7 @@ function readMap(x: unknown): MapFacts | null {
 export function readPlan(x: unknown): KeptPlan | null {
   if (!isObj(x) || !isNat(x["act"]) || x["act"] < 1) return null;
   const map = readMap(x["map"]);
-  return map === null ? null : { act: x["act"], map };
+  return map === null ? null : { act: x["act"], ...(isStr(x["last"]) ? { last: x["last"] } : {}), map };
 }
 
 /** The plans a save kept (`Slice.kept`): each readable plan, one an act, Act 1 first; none where they do not read as a list. */
@@ -323,7 +324,7 @@ export function PastPlan(props: { readonly plan: KeptPlan; readonly result: Past
         return <PastRoom key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "fight"} box={room.box} unit={sheet.unit} shut={shut} endedHere={endedHere} />;
       })}
       {/* The boss's page stays pinned over the last stop, as it hung on the wall. */}
-      <BossSlip map={map} sheet={sheet} g={g} act={act} />
+      <BossSlip map={map} sheet={sheet} g={g} kase={g.content.cases[props.plan.last as CaseId] ?? planLast(map, g, act)} />
     </div>
   );
 }

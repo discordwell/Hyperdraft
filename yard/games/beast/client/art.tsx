@@ -637,6 +637,7 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
     beast_scp_096: [0.92, PALETTE.paper, PALETTE.steel, PALETTE.ink],
     beast_scp_1048: [0.5, PALETTE.cream, PALETTE.wallDark, PALETTE.ink],
     beast_bear: [0.34, PALETTE.cream, PALETTE.wall, PALETTE.ink],
+    beast_scp_939: [0.62, PALETTE.ink, PALETTE.night, PALETTE.creamLight],
     beast_a2_scp_914: [1.14, PALETTE.lemon, PALETTE.steelDark, PALETTE.paper],
     beast_a2_scp_049: [0.94, PALETTE.night, PALETTE.ink, PALETTE.creamLight],
     beast_a2_patient: [0.72, PALETTE.steel, PALETTE.grey, PALETTE.paper],
@@ -1740,6 +1741,7 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a2_mid: "spare_room",
   beast_a2_department: "no_department",
   beast_a3_kept: "scanner",
+  beast_boss: "last_wall",
   // 2026-12-23: the wing at the end of the block, for the thing that has been in it ten thousand years.
   beast_years: "old_wing",
   // 2026-12-23, asked for so: the Offices' fights that are told in a place of their own.

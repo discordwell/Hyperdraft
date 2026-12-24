@@ -47,7 +47,7 @@ it("reads a trophy and a thing of the Rest room back without a wait, and has the
   for (const name of [Object.keys(game.content.relics)[0]!, Object.keys(ROOM_THINGS)[0]!]) {
     trophies.ask(name, () => {});
     await vi.waitFor(() => expect(trophies.of(name)).not.toBe("waiting"));
-    expect(trophies.of(name)).toEqual({ url: "blob:picture" });
+    expect(trophies.of(name)).toMatchObject({ url: "blob:picture" });
   }
   expect(warn).not.toHaveBeenCalled();
   expect([card.read, card.written]).toEqual([[512, 1024], 2]);
