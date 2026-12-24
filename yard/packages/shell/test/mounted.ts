@@ -65,6 +65,7 @@ class Knot {
   querySelector(what: string) { return this.all().slice(1).find((k) => (k.attrs.get("class") ?? "").split(" ").includes(what.slice(1))) ?? null; }
   querySelectorAll() { return []; }
   focus() {}
+  scrollIntoView() {}
   /** Of the selectors a page asks up the tree for: tags, and attributes with their values or without (`button, [data-x="1"]`). */
   closest(what: string): Knot | null {
     const is = what.split(",").some((one) => {
@@ -105,7 +106,7 @@ export async function mounted(node: ReactNode) {
   vi.stubGlobal("document", doc);
   vi.stubGlobal("Element", Knot);
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
-  vi.stubGlobal("getComputedStyle", () => ({}));
+  vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const root = createRoot(body as unknown as HTMLElement);
   leave = () => act(async () => root.unmount());

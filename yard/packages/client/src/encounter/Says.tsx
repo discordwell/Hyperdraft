@@ -8,6 +8,7 @@ import type { CaseView } from "@yard/mechanics";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { EncounterModel } from "./model.ts";
 import { Fact } from "../run/parts.tsx";
+import { overThePage } from "../shared/ui/Beside.tsx";
 import { ofTheCorner } from "../shared/ui/Corner.tsx";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { paced } from "../shared/app/pace.ts";
@@ -93,7 +94,7 @@ function useSlip(m: EncounterModel): { readonly line: string; readonly out: bool
     if (!out || !m.live) return;
     const press = (e: PointerEvent | KeyboardEvent) => {
       // A look at his deck or the map is no press on the fight: the slip lies as it lay when he comes back.
-      if (ofTheCorner(e)) return;
+      if (ofTheCorner(e) || overThePage(e.target)) return;
       if ("key" in e ? !NO_PRESS.has(e.key) : e.button === 0) setFolded(m.enc.case.id);
     };
     window.addEventListener("pointerdown", press, { capture: true });
