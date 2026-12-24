@@ -3,11 +3,13 @@
 // rarity mark takes kept free at its right end (ask T7-rarity-pin: a tag pinned at a narrow face's top right stood over
 // the end of "A Prize Nobody Asked For").
 
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { CardFace, CardSlots } from "../src/game.ts";
-import { titleRoom } from "../src/ui/card/Card.tsx";
+import { Card, titleRoom } from "../src/ui/card/Card.tsx";
 import { nameBox, nameSteps } from "../src/ui/card/name.ts";
 import { rarityCornerRoom } from "../src/ui/card/rarity.tsx";
+import { render, testStore } from "./helpers.ts";
 
 const FACE: CardFace = { uid: 1, title: "A Prize Nobody Asked For", text: "Gain 3.", kind: "Skill", rarity: "common", art: null, glyph: null, cost: 1, upgraded: false };
 
@@ -21,5 +23,13 @@ describe("a card's title bar", () => {
     expect(titleRoom(FACE, 120, tag)).toBe(26);
     expect(titleRoom({ ...FACE, rarity: "rare" }, 120, undefined)).toBe(rarityCornerRoom("rare", 120));
     expect(titleRoom(FACE, 120, undefined)).toBe(0);
+  });
+
+  // Regression (a game's shop, 2026-12-24): on a card three places wide the corner grew with the width, to a third of the face.
+  it("keeps no more of a face wider than tall for the corner than of one as wide as that is tall", () => {
+    const rare = { ...FACE, rarity: "rare" as const }, legOn = (w: number, h: number) => /data-rarity-mark="rare"[^>]*style="[^"]*?width:(\d+)px/.exec(render(testStore().store, createElement(Card, { face: rare, w, h, zone: "shop" })))?.[1];
+    expect(legOn(420, 180)).toBeDefined();
+    expect(legOn(420, 180)).toBe(legOn(180, 252));
+    expect(titleRoom(rare, 420, undefined, 180)).toBe(titleRoom(rare, 180, undefined, 252));
   });
 });
