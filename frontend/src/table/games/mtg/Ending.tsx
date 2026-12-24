@@ -5,7 +5,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { EndingProps } from '../../module';
 import type { Step, Who } from '../../types';
-import type { MagicBoard } from '../../magic';
+import { lastSaid, type MagicBoard } from '../../magic';
 import { Grain, Ribs, u } from './Cloth';
 import { CREAM, LAND, mix, type Dye } from './cloth/dye';
 import { dyesOf, sizeOf } from './cut';
@@ -46,7 +46,7 @@ function Words({ l, won, words, dye }: { l: Layout; won: boolean | null; words: 
 }
 
 function Hung({ l, won, words, cause, told, did, record, again, decks, back, table }: EndingProps<MagicBoard> & { l: Layout }) {
-  const page = table.page!, dye = dyesOf(page.decks.you.id)[0];
+  const page = table.page!, dye = dyesOf(page.decks.you.id)[0], line = lastSaid(table.steps as Step<MagicBoard>[], won) ?? told;
   const card = did?.card.name && did.card.art ? did.card : null, by: Who = won ? 'you' : 'foe', size = card && sizeOf(card), tall = l.phone ? 84 : 158;
   const k = size ? Math.min(tall / size.h, (l.phone ? 92 : 190) / size.w) : 1;
   return (
@@ -55,7 +55,7 @@ function Hung({ l, won, words, cause, told, did, record, again, decks, back, tab
       <div className="ty-end-band">
         <div className="ty-end-cloth"><Ribs /></div>
         {card && size && <span className="ty-end-did" title={card.name} style={{ width: u(size.w * k), height: u(size.h * k) }}><Body card={card} dyes={dyesOf(page.decks[by].id)} /></span>}
-        <div className="ty-end-why"><p>{cause}</p>{told && <p>{told}</p>}{record}</div>
+        <div className="ty-end-why"><p>{cause}</p>{line && <p>{line}</p>}{record}</div>
         <div className="ty-end-ways">{again}<span>{decks}{back}</span></div>
       </div>
     </div>
