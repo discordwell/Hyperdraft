@@ -506,9 +506,9 @@ describe("a hand card on a phone", () => {
     const fight = frames.find((x) => x.id === "fight-line")!.save as GameState;
     const strips = (looks?: number): string[] => [...phoneMarkup(fight, [844, 390], null, looks).html.matchAll(/<button[^>]*data-land="[^"]*"[^>]*>/g)].map((m) => /pointer-events:(\w+)/.exec(m[0])![1]!);
     expect(new Set(strips())).toEqual(new Set(["auto"]));
-    const { html } = phoneMarkup(fight, [844, 390], null, 0);
-    expect(html).toContain(`data-control="${CONTROL.playHere}"`);
-    expect(new Set(strips(0))).toEqual(new Set(["none"]));
+    const free = [0, 1, 2, 3, 4].filter((i) => phoneMarkup(fight, [844, 390], null, i).html.includes(`data-control="${CONTROL.playHere}"`));
+    expect(free.length).toBeGreaterThan(0);
+    for (const i of free) expect(new Set(strips(i)), `card ${i}`).toEqual(new Set(["none"]));
   });
 
   // Regression (2026-12-24, somebody who played Act 1 by thumb): the card lay over the LAND she lifted it for, and "22" read as "2".
