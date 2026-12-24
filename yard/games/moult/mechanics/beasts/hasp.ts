@@ -7,7 +7,7 @@ import {
 import type { Rule as FightRule } from "../kinds.ts";
 import { MOULT, ONCE } from "../kinds.ts";
 import type { ThingRule } from "../things.ts";
-import { LUNGE, holdsNow, movesNow } from "../moult.ts";
+import { LUNGE, holdsNow, movesNow, throughSet } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
 import { BANG, NEXT, PLAYER, SELF, becomes, cardName, comeIn, counted, nameOf, pick, say, shows, soft, unit, yourTurn } from "./own.ts";
 
@@ -246,7 +246,7 @@ export const HASP: Table<HaspRule> = {
       if (as === null || !as.flags.includes(BANG)) return n;
       if (a.mine.done) return a.mine.flat ? 2 * n : n;
       const fist = a.hits(move).n, shell = a.es.enc.player.block;
-      return shell > 0 && shell <= fist && a.s.stand === null && a.s.slip === 0 ? 2 * n : n;
+      return shell > 0 && shell <= throughSet(a.es, a.s, fist) && a.s.stand === null && a.s.slip === 0 ? 2 * n : n;
     },
     landed(a, r, hit) {
       if (hit.flags.includes(BANG)) {

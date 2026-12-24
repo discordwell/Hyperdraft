@@ -298,7 +298,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   if ((favor || es.game.rules.mechanics.defining.plays === undefined) && needsTarget(face) && targetsOf(es, uid, face).length === 0) {
     if (enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;
     if (favor) return "there is nobody here he can take";
-    // Whoever names whom the card may aim at (`aimable`) may know why it is nobody now: beast's Switcheroo with an empty cage.
+    // The game's own reason first: "No foe has any Block." says more than that nobody can be aimed at (mothlight's Moth-Eaten, 2026-12-24).
     return mechRefusal(es, uid, face) ?? "it needs a target, and none can be aimed at now";
   }
   if (favor && enc.tier === "boss" && face.effect.some((op) => op.op === "getOut")) return "nobody can get you out of this one";

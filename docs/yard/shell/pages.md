@@ -209,8 +209,16 @@ where the row, the open table and the places stand, and keeps which card is up i
   it starts and which places take the card, and draws itself as the pointer moves. A card that a click picks up and the mouse
   takes along has it from `carry({ aims: true, ... })`. Where the open table sends a card on to its one foe, `sent` says where
   on that foe the arrow's point stands.
+- **What is carried is put where its own middle is** (brief 5.148, the owner, 2026-12-24), wherever it was taken hold of, in every
+  game and with nothing to switch on. A card, a thing out of a bag and a stop's ware all go by it (`src/ui/drag.ts`):
+  the place under its middle takes it, then the nearest that takes it within half its shorter side, and one that refuses it is no place.
+  Under a finger a small thing hangs over the finger, so that it is seen, and the finger's own height counts too. A place that goes by the pointer all
+  the same, a line in a list or a gap between two cards, says so with `data-drop-by="pointer"`.
 - `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
-  there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there.
+  there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there. `ghost` is how large
+  it is as it is lifted, or its whole box by where the press is, and `carries` the game's own drawing of a thing that is no card.
+- Every place that takes the held card has a ring while it is held, and the one it is over a stronger one: `ring` is how they look, and
+  `mark(place, lit, over)` what stands in each: what the card puts on a foe, what the foe would then hit for.
 - A card that can't be played has its reason in `why`, and it is said when the card comes back.
 - `gives` and `onGive` let a place hold a card before anything is sent: the first of two that are combined.
 - `draw` puts the game's own face in the row, `look` its own drawing of the card being read.
@@ -304,8 +312,13 @@ A game does nothing for all this. It loses it where its title cannot be drawn in
 - No picture is sent larger than it is drawn: twice its widest at 1728 by 934. `sent` names a game's own rows, by how its
   pictures' names begin (`src/art/sent.ts`). `node gfx/drawn.ts --game <id>` measures what is drawn.
 - `nextPictures(obs)` lists what the player meets next, nearest first. The shell fetches it behind the page, one at a time.
+  Absent: the introduction, the cards he carries or begins with, then the wiki's cards, trophies and foes. In a fight, what
+  the fight is drawn with comes before the stories of the stops after it.
 - Until a picture is here its frame shows the drawing in code that stands in for it (`ArtTable.standIn`).
-- What only a fight needs (a 3D stage, a library) comes behind the title: `src/app/later.ts`.
+- What only a fight needs (a 3D stage, a library) comes behind the title: `src/app/later.ts`. A stage that stands on the title
+  has its canvas behind the title's own pictures.
+- The end of a build says what the title is drawn with, in KB as the site sends them, and names its largest pictures where that
+  is over 1000: 3.3 seconds of a line of 300 KB a second (`node/weigh.ts`). It is advice. What a first fight fetches is not in it.
 - `needs(page, obs)` is what the page he goes to can't stand without yet. Until it is here the page he goes from stays, with
   `data-waits` on the root for the game's sheet (`src/app/turn.ts`). Absent: a fight still on its way says so on a bare page.
 - `comesIn: true` has a run's first fight come in as any later one does, its foes and then its cards, from how the engine
@@ -315,7 +328,8 @@ A game does nothing for all this. It loses it where its title cannot be drawn in
 
 `index.html?hooks=1&motion=off` gives `window.__yard`: `frames()` lists every page the game can be put on, `loadSave` and `place`
 open one, `act(key)` plays. Browser tests are `gfx/input/*.spec.ts` for the mouse and `*.touch.spec.ts` for a finger in both
-engines.
+engines. A script that drags asks `holding(page, to)` (`gfx/holding.ts`) where the pointer has to be for what it holds to lie over the
+point `to`: a card taken by its corner has its middle elsewhere.
 
 `pnpm yard hand --game <id>` reads the hand and every list of cards as a pointer meets them, in three windows at once, in a
 minute or two (`gfx/card-manners.ts` says what is asked of them). For a page that is open already, `cardManners(page)` there
