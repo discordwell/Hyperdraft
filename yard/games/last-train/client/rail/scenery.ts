@@ -717,7 +717,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       night = Math.max(fires.draw(going, light), wide.draw(going, light));
       cows.draw(going, (card) => fires.hotOf(card));
       light.draw(going, night);
-      smoke.draw(going);
+      // He stands in the sky: nothing of the ground's is stirred up under him.
+      smoke.draw(running.moon === undefined ? going : { ...going, standing: going.standing.filter((s) => !lamp.has(s.id)) });
       arrival.draw(going, view.height);
       falls.draw(going, stage);
       house.draw(going, stage, all.find((s) => isHouse(s.art) && !falls.has(s.id)) ?? null);

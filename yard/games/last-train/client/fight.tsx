@@ -1024,6 +1024,8 @@ export function Fight(props: Props) {
   const several = (shownFoes?.filter((f) => f.hp > 0) ?? enc.enemies).length > 1;
   /** She is lost: whoever beat her goes on without her, and his plates with him. */
   const lost = m.land !== undefined && m.land.fell === null;
+  /** What the turn leaves for the next one, which nobody has who is lost. */
+  const next = lost ? null : (turn?.next ?? null);
   /** Whether it is on the ground, or a house on its way to it: its plate and its signs stand where that comes down. */
   const stands = (uid: number): boolean => present === null || present.has(FIG.foe(uid)) || isUp(m.view, uid);
   const openingOver = useOpeningOver(caseId, run.day, v, (uid) => foes.get(uid)?.name ?? "");
@@ -1230,7 +1232,8 @@ export function Fight(props: Props) {
           </div>
         );
       })}
-      {fight !== null && v !== null && <TrainCount glyph="heat" n={v.turn === 0 ? 0 : fight.train.heat} valueOf={VALUE.heat} rect={l.heat} style={trainIn} after={turn === null ? null : countAfter(fight.train.heat, turn.heat)} ink="var(--game-heat)" title="Heat" line={HEAT_LINE} />}
+      {/* As he in the moon goes, her engine leaves its place (rail/lamp.ts), and its Heat would stand there alone. */}
+      {fight !== null && v !== null && !(l.moon !== undefined && v.enemies.every((e) => e.hp <= 0)) && <TrainCount glyph="heat" n={v.turn === 0 ? 0 : fight.train.heat} valueOf={VALUE.heat} rect={l.heat} style={trainIn} after={turn === null ? null : countAfter(fight.train.heat, turn.heat)} ink="var(--game-heat)" title="Heat" line={HEAT_LINE} />}
       {phone !== null && aim !== null && aimPlays.some((x) => x.target !== null) && <style>{HELD_AT_RULE}</style>}
       {fight !== null && v !== null && (fight.train.drag > 0 || (turn !== null && turn.drag > 0)) && <TrainCount glyph="drag" n={fight.train.drag} valueOf={VALUE.drag} rect={l.drag} style={trainIn} after={turn === null ? null : countAfter(fight.train.drag, { n: turn.drag, sure: !turn.daisy.unseen })} ink="var(--game-drag)" title="Drag" line={DRAG_LINE} />}
       {phone !== null && (
@@ -1243,7 +1246,7 @@ export function Fight(props: Props) {
           pan={panShown}
           choice={choice}
           done={done}
-          next={turn?.next ?? null}
+          next={next}
           comes={details ? comes : null}
           onDetails={() => send({ kind: "local", msg: { t: "details", on: false } })}
         />
@@ -1255,7 +1258,7 @@ export function Fight(props: Props) {
         <div className="col" style={{ position: "absolute", left: 14, top: 4, gap: 0 }}>
           <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
             <Gauge n={energy} full={enc.energyPerTurn} />
-            {left !== null ? <EnergyLeft n={left} /> : turn !== null && <NextTurn of="energy" n={turn.next.energy} />}
+            {left !== null ? <EnergyLeft n={left} /> : next !== null && <NextTurn of="energy" n={next.energy} />}
           </span>
           {/* Over the draw pile, which it is emptied into. */}
           <Pan {...panShown} />
@@ -1263,7 +1266,7 @@ export function Fight(props: Props) {
               2026-12-24): beside it, it pushed the discard pile's number under a hand of six. */}
           <span className="row" style={{ position: "relative", gap: 8, alignItems: "center", flexWrap: "nowrap", lineHeight: 1 }}>
             <DrawPile n={held.draw} />
-            {turn !== null && <span style={{ position: "absolute", left: 0, top: "100%", display: "flex" }}><NextTurn of="draw" n={turn.next.draw} back={turn.next.back} /></span>}
+            {next !== null && <span style={{ position: "absolute", left: 0, top: "100%", display: "flex" }}><NextTurn of="draw" n={next.draw} back={next.back} /></span>}
             <Counter glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>
         </div>

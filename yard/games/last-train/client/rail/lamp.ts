@@ -10,6 +10,7 @@
 
 import { Container, Graphics, Rectangle, Sprite, Texture } from "pixi.js";
 import type { ArtTable, FigureId } from "../../../../packages/shell/src/game.ts";
+import type { PoseArt } from "../../../../packages/shell/src/stage/actors.ts";
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import { ART, FIG } from "../shape.tsx";
 import { DRAW, INK } from "../skin.tsx";
@@ -33,8 +34,8 @@ const TURNS = { ms: 260, pull: 420, down: 0.035 } as const;
 /** How dark the land is by the light, and how much of her train's own colour that leaves. */
 const DUSK = [0.9, 0.4, 0] as const;
 const DIM = 0.26;
-/** The dark side of the moon is seen, so that he has a place to stand in. */
-const EARTHSHINE = 0.2;
+/** The dark side of the moon is seen, and its rim, so that he has a place to stand in; and how much of his own colour he has left in the dark. */
+const EARTHSHINE = { side: 0.6, rim: 0.32, his: 0.5 } as const;
 /** He comes: the moon is up by this share of the time, he sets out into it from its right rim then, and stands as it ends. */
 const RISES = { up: 0.62, from: 0.56 } as const;
 
@@ -60,6 +61,23 @@ const mix = (a: number, b: number, u: number): number => a + (b - a) * u;
 
 type Bite = { readonly at: number; readonly lands: number; readonly light: Light; readonly to: () => { readonly x: number; readonly y: number; readonly w: number } | null };
 
+/** The picture of his two hands with the sleeves thinned out to nothing from the wrists on: what is thrown on her train is a head, and no arm. */
+function thinned(art: PoseArt): Texture {
+  const from = art.texture.source.resource as HTMLCanvasElement;
+  const c = document.createElement("canvas");
+  c.width = from.width;
+  c.height = from.height;
+  const g = c.getContext("2d")!;
+  g.drawImage(from, 0, 0);
+  const thin = g.createLinearGradient(mix(art.left, art.right, 0.52), 0, art.right, 0);
+  thin.addColorStop(0, INK.plumDeep);
+  thin.addColorStop(1, "transparent");
+  g.globalCompositeOperation = "destination-in";
+  g.fillStyle = thin;
+  g.fillRect(0, 0, c.width, c.height);
+  return Texture.from(c);
+}
+
 export class Lamp {
   /** Behind her train: the moon, and he in it. */
   readonly back = new Container();
@@ -83,6 +101,7 @@ export class Lamp {
   private readonly eyes = new Graphics();
   private readonly cord = new Graphics();
   private readonly dog = new Sprite(Texture.EMPTY);
+  private hands: Texture | null = null;
   private readonly dogsEyes = new Graphics();
   private readonly freed = new Container();
   private readonly loose = new Sprite(Texture.EMPTY);
@@ -323,10 +342,11 @@ export class Lamp {
     this.moon.position.set(x, y);
     this.moon.rotation = roll;
     for (const s of [this.dark, this.bright]) s.width = s.height = 2 * r;
-    this.dark.alpha = EARTHSHINE + 0.25 * Math.min(1, shining);
+    this.dark.alpha = EARTHSHINE.side;
     // The light goes over it from the left.
     this.lit.clear().rect(-r, -r, Math.max(0.001, r * shining), 2 * r).fill({ color: 0xffffff });
     this.halo.clear();
+    if (shining < 2) this.halo.circle(0, 0, 1.008 * r).stroke({ color: INK.lime, alpha: EARTHSHINE.rim * (1 - shining / 2), width: Math.max(1.5, 0.012 * r) });
     if (shining > 1.5) this.halo.circle(0, 0, 1.16 * r).fill({ color: INK.lime, alpha: 0.1 }).circle(0, 0, 1.07 * r).fill({ color: INK.lime, alpha: 0.14 });
     const two = fell !== null && fell >= LEAPS.down;
     this.print.visible = this.round.visible = two;
@@ -368,6 +388,7 @@ export class Lamp {
     this.shade.there(there);
     if (at === null) return;
     const light = g.moving ? this.shining(t) : this.light.to;
+    this.shade.dims(this.rise !== null ? 1 : mix(EARTHSHINE.his, 1, Math.min(1, light)));
     const pulled = g.moving ? Math.sin(Math.PI * over(t, this.light.at, TURNS.pull)) : 0;
     if (pose === "idle" && this.rise === null) {
       const fist = at(FIST.idle);
@@ -411,7 +432,7 @@ export class Lamp {
     const nose = dark ? at.x - 0.42 * wide : mix(start, at.x - 0.1 * wide, u * u * (1.6 - 0.6 * u));
     const lope = dark ? 0 : Math.abs(Math.sin(u * 5 * Math.PI)) * 0.07 * tall * (1 - u);
     const open = 1 - 0.34 * smooth(over(t, b.lands - 90, 90)) + 0.2 * smooth(3 * gone);
-    this.dog.texture = o.art.texture;
+    this.dog.texture = this.hands ??= thinned(o.art);
     this.dog.pivot.set(left, 0);
     this.dog.anchor.set(0, 0);
     this.dog.scale.set(k, k * open);
@@ -461,5 +482,6 @@ export class Lamp {
     this.back.destroy({ children: true });
     this.front.destroy({ children: true });
     this.bright.texture.destroy(true);
+    this.hands?.destroy(true);
   }
 }

@@ -25,9 +25,10 @@ const fragment = `
   uniform vec4 uInk;
   uniform vec2 uFade;
   uniform float uThere;
+  uniform float uDim;
   void main() {
     vec4 c = texture(uTexture, vTextureCoord);
-    vec3 ink = uInk.rgb * c.a + uInk.a * dot(c.rgb, vec3(.2126, .7152, .0722));
+    vec3 ink = uDim * uInk.rgb * c.a + uInk.a * dot(c.rgb, vec3(.2126, .7152, .0722));
     finalColor = vec4(ink, c.a) * uThere * clamp((uFade.y - vDown) / (uFade.y - uFade.x), 0., 1.);
   }
 `;
@@ -38,13 +39,15 @@ export type Shade = {
   fades(from: number, to: number): void;
   /** How much of him is there, 0 to 1. */
   there(share: number): void;
+  /** How much of his own plum he has, 1 with a light behind him: in the dark he is darker than the sky. */
+  dims(share: number): void;
 };
 
 export function makeShade(): Shade {
   const fade = new Float32Array([1e6, 2e6]);
   const filter = new Filter({
     glProgram: GlProgram.from({ vertex, fragment, name: "devil-shadow" }),
-    resources: { shadow: { uInk: { value: new Float32Array(SHADOW.ink), type: "vec4<f32>" }, uFade: { value: fade, type: "vec2<f32>" }, uThere: { value: 1, type: "f32" } } },
+    resources: { shadow: { uInk: { value: new Float32Array(SHADOW.ink), type: "vec4<f32>" }, uFade: { value: fade, type: "vec2<f32>" }, uThere: { value: 1, type: "f32" }, uDim: { value: 1, type: "f32" } } },
   });
   return {
     filter,
@@ -54,6 +57,9 @@ export function makeShade(): Shade {
     },
     there(share) {
       filter.resources["shadow"].uniforms.uThere = share;
+    },
+    dims(share) {
+      filter.resources["shadow"].uniforms.uDim = share;
     },
   };
 }
