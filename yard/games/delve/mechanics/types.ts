@@ -726,7 +726,7 @@ export type FoeSign = {
     /**
      * The Gas Toad's gas (2026-12-24). It spreads over a block; a light burns its block clean (`by`: the light); a card or
      * thing of hers sets all of it off; it has every block and will go off by itself in the toad's next turn; or it does.
-     * `n`: what the blast strikes her for from then on, and the toad for twice that.
+     * `n`: what the blast strikes her for from then on, and the toad for three times that.
      */
     | "spreads" | "burns" | "sparks" | "looms" | "blows";
 
