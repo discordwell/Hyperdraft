@@ -386,6 +386,8 @@ export type MapFacts = {
   readonly at: string | null;
   /** The stops the player may go to next, where the run says (a map open over a fight draws them too). */
   readonly next?: readonly string[];
+  /** The stops open once the choice of the stop the player stands at is made, while it waits on that (core `MapView.after`): for a map only looked at. */
+  readonly after?: readonly string[];
   /**
    * The roads closed this act (a party across a road; ask only-skating T6-map-shut): each by its two stops, the word
    * drawn across it, and what it means in the game's words, its tooltip. The map draws the mark on the road, and the
