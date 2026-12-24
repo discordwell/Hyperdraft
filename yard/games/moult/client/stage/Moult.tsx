@@ -14,6 +14,7 @@ import type { MoultView } from "../../mechanics/moult.ts";
 import type { Range } from "../../mechanics/ends.ts";
 import { healthLost, wakesWith } from "../ends.tsx";
 import type { Shape } from "../engine.tsx";
+import { MOULT_ON } from "../pages/tabkeys.ts";
 import { paintOf } from "../signs/signs.ts";
 import { useCounted, usePace } from "../pages/goes.tsx";
 import { castNow, climbs } from "./castnow.ts";
@@ -57,11 +58,11 @@ export function climbWords(v: MoultView, { then, hit }: Climb): string {
   ].filter((x) => x !== false).join(" ");
 }
 
-/** M climbs out, as the control does, when nothing lies over the page and no field is being typed in. */
+/** It climbs out as the control does, when nothing lies over the page and no field is being typed in. */
 function useMoultKey(ref: { readonly current: HTMLElement | null }): void {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== "m" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.toLowerCase() !== MOULT_ON.toLowerCase() || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.target instanceof HTMLElement && e.target.closest("input,textarea,select") !== null) return;
       if (document.body.hasAttribute("data-page-over")) return;
       ref.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.click();
@@ -78,7 +79,7 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
   const can = props.legal.some((l) => l.key === MOULT_KEY);
   // Its reason is the rule's own; while a step plays there is none, and it only waits.
   const why = v.moult.why ?? undefined, counts = useCounted(props.pays, props.pays, 0, props.hardened ? PARTS.waits : 0, props.hardened ? PARTS.ms : 1), pays = props.hardened ? counts : props.pays, { cord } = props;
-  const tip = useTip({ title: "Moult", line: climbWords(v, props.climb), key: "M" });
+  const tip = useTip({ title: "Moult", line: climbWords(v, props.climb), key: MOULT_ON });
   const off = () => onPeek(false);
   // Where it cannot be pressed it is grey, and its note says why.
   return (

@@ -74,7 +74,7 @@ export function Takes(props: { readonly box: Props["box"]; readonly deck: readon
       <Hers deck={deck} could={could === null ? null : as(could.of)} writes={took !== null} laid={look.hers} h={look.h} k={look.k} narrow={phone} onNear={(f) => setNear(changed(f, props.relics))} says={phone && told !== null && took === null} />
       <div className="m-could" data-zone="reward">
         <header style={{ height: look.head }}><h1 className="m-rubric">Take a card</h1>{props.paid}</header>
-        {cards.map((c, i) => <Could key={c.of.card} card={c.of} uid={1000 + i} k={c.k} look={look} relics={props.relics} phone={phone} on={could === c} onAim={(on) => { setAim(one(c.of.card, on)); if (on) setNear(changed(faceOf(c.of, 0), props.relics)); }} onTold={(on) => { if (phone) setTold(one(c.of.card, on)); }} />)}
+        {cards.map((c, i) => <Could key={c.of.card} card={c.of} uid={1000 + i} k={c.k} look={look} relics={props.relics} phone={phone} on={could === c} onAim={(on) => { setAim(one(c.of.card, on)); if (on) setNear(changed(faceOf(c.of, 0), props.relics)); }} onTold={(on) => setTold(one(c.of.card, on))} />)}
         <div className="m-foot" style={{ height: look.foot }}>{props.none}</div>
       </div>
     </div>
@@ -86,15 +86,16 @@ const TAPS_MS = 120;
 
 /** One that could be written in. What points at it opens its place, a finger as it comes down; its press takes it. */
 function Could(props: { readonly card: Offered; readonly uid: number; readonly k: ActionKey | null; readonly look: Look; readonly relics: readonly string[]; readonly phone: boolean; readonly on: boolean; readonly onAim: (on: boolean) => void; readonly onTold: (on: boolean) => void }) {
-  const { k, look, onAim, onTold } = props, face = faceOf(props.card, props.uid), store = useStore();
-  const tip = useTipOn({ title: (k === null ? undefined : store.nameOf(k)) ?? face.title, line: "", held: "", beside: { key: nameOf(face), node: <Becomes face={face} relics={props.relics} /> } }, face.text), told = tip["aria-describedby"] !== undefined;
+  const { k, look, onAim, onTold, phone } = props, face = faceOf(props.card, props.uid), store = useStore();
+  // On a desk the strip over them says it of the one pointed at, so only a right click opens it here.
+  const tip = useTipOn({ title: (k === null ? undefined : store.nameOf(k)) ?? face.title, line: "", held: "", beside: { key: nameOf(face), node: <Becomes face={face} relics={props.relics} /> } }, face.text, { hovers: phone }), told = tip["aria-describedby"] !== undefined;
   useLayoutEffect(() => { onTold(told); }, [told]);
   return (
     <div data-tip-clear="others"
       className="m-one" data-on={props.on ? "" : undefined} onPointerEnter={() => onAim(true)} onPointerDown={() => onAim(true)} onPointerLeave={(e) => void (e.pointerType === "mouse" ? onAim(false) : setTimeout(() => onAim(false), TAPS_MS))}
       onFocus={(e) => { if (e.target.matches(":focus-visible")) onAim(true); }} onBlur={() => onAim(false)}
     >
-      <ActionButton actionKey={k} className="m-card" tip={props.phone ? tip : null}><EntryFace face={face} h={look.each} e={look.e} k={Math.max(0.5, look.k)} /></ActionButton>
+      <ActionButton actionKey={k} className="m-card" tip={tip}><EntryFace face={face} h={look.each} e={look.e} k={Math.max(0.5, look.k)} /></ActionButton>
     </div>
   );
 }

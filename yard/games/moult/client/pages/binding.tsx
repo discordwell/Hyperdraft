@@ -27,6 +27,7 @@ import type { Tab } from "./leather.ts";
 import { useTipOn } from "./meaning.tsx";
 import { moreOf } from "./more.ts";
 import { SewnOn } from "./sewn.tsx";
+import { TAB_KEYS } from "./tabkeys.ts";
 import { PEARL, SLEEPS, TRADES } from "./times.ts";
 import { tradeOf, tradedAt } from "./trade.ts";
 import { Waiting, marksOf } from "./waiting.tsx";
@@ -69,8 +70,8 @@ export function Binding(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> 
         }
         right={
           <>
-            <Tabbed tab="deck" word="Deck" n={run.deck.length} onClick={opens("deck")} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "" }} />
-            {run.map !== undefined && <Tabbed tab="map" word="Map" open={props.map === true} {...(props.map === true ? {} : { onClick: opens("map") })} tip={{ title: "The map", line: "" }} />}
+            <Tabbed tab="deck" word="Deck" n={run.deck.length} onClick={opens("deck")} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "", key: TAB_KEYS.deck }} />
+            {run.map !== undefined && <Tabbed tab="map" word="Map" open={props.map === true} {...(props.map === true ? {} : { onClick: opens("map") })} tip={{ title: "The map", line: "", key: TAB_KEYS.map }} />}
           </>
         }
         variant={run.tuning?.name ?? null}
@@ -191,8 +192,8 @@ export function TabsOver(props: { readonly box: Box; readonly open: string; read
   const store = useStore(), go = (name: string) => () => store.openDrawer(name);
   return (
     <nav className="m-tabs-over" data-region="run-bar">
-      <Tabbed tab="deck" word="Deck" n={props.deck} open={props.open === "deck"} onClick={go("deck")} tip={{ title: "Your deck", line: "" }} />
-      <Tabbed tab="map" word="Map" open={props.open === "map"} onClick={go("map")} tip={{ title: "The map", line: "" }} />
+      <Tabbed tab="deck" word="Deck" n={props.deck} open={props.open === "deck"} onClick={go("deck")} tip={{ title: "Your deck", line: "", key: TAB_KEYS.deck }} />
+      <Tabbed tab="map" word="Map" open={props.open === "map"} onClick={go("map")} tip={{ title: "The map", line: "", key: TAB_KEYS.map }} />
       <Tabbed tab="rules" word="Rules" onClick={() => openWiki()} tip={RULES_TIP} />
       <Tabbed tab="settings" word="Settings" onClick={go(SETTINGS_DRAWER)} tip={SETTINGS_TIP} />
     </nav>

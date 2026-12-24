@@ -40,8 +40,8 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
   const offer = useEndingOffer(won, run.difficulty);
   const wide = wideOf(props.box);
   const comes = useArrival();
-  // What was carried stands left of the ways on, as large as leaves them their room.
-  const relic = Math.min(54, (wide - 128 - (offer ? 1180 : run.tuning !== undefined ? 1170 : 830)) / Math.max(1, run.relics.length) - 14);
+  const kept = keptAt(wide - 128 - (offer ? 1180 : run.tuning !== undefined ? 1170 : 830), run.relics.length);
+  const relics = run.relics.map(r => <Relic key={r.relic} relic={r} size={kept.size} />);
   return (
     <Place box={props.box} open={sea} region="ending" over={won && <FerryIn wide={props.box.size.w} high={props.box.size.h} />} goes={late ? gone : null} {...(sea && !(won && late) ? {} : { picture: pictureOf(won ? "won" : lostTo(foe), run.act) })} shade={`linear-gradient(180deg, transparent 48%, ${night(0.55)} 66%, ${night(0.9)} 88%)`}>
       <style>{roadStyle + wayStyle}</style>
@@ -63,6 +63,7 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
                 {endedWords(won, run)}
               </p>
             </div>
+            {kept.over && <span data-region="kept" style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 12, maxWidth: Math.ceil(run.relics.length / 2) * (kept.size + 12) }}>{relics}</span>}
             <div style={{ display: "grid", justifyItems: "end", gap: 6, fontSize: 18 }}>
               <RunDeal />
               <EndLine />
@@ -71,7 +72,7 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
           </header>
           <footer style={{ display: "flex", alignItems: "center", gap: 18, whiteSpace: "nowrap" }}>
             <DeckPack cards={run.deck.length} send={props.send} className="road-quiet" />
-            <span style={{ flex: 1, display: "flex", gap: 14 }}>{run.relics.map(r => <Relic key={r.relic} relic={r} size={relic} />)}</span>
+            <span style={{ flex: 1, display: "flex", gap: 14 }}>{!kept.over && relics}</span>
             <Quiet name="Title" control="to-title" moveOn="title" onClick={() => props.send({ kind: "title" })} />
             <ChooseButton<Shape> send={props.send} deals={!offer} className="road-quiet" />
             {offer && <DealMarks send={props.send} />}
@@ -82,6 +83,15 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
     </Place>
   );
 }
+
+/**
+ * Where the relics of a run stand on its last page: left of the ways on, as large as those leave them room, or, where that
+ * is too little, over the ways in two rows. In a window of 1440 by 900 seven were dots of 4 px (2026-12-24).
+ */
+export const keptAt = (room: number, relics: number): { readonly size: number; readonly over: boolean } => {
+  const size = Math.min(54, room / Math.max(1, relics) - 14);
+  return size < 40 ? { size: 44, over: true } : { size, over: false };
+};
 
 /** The last page's picture of a run that was lost: with the foe that ended it over Pip, where it is drawn. */
 export const lostTo = (foe: string | null): string => (standsOver(foe) ? `lost:${foe}` : "lost");

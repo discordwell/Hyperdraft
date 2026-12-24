@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, WAIT_WORDS } from "../src/app/App.tsx";
 import { PartsContext, StoreContext } from "../src/app/context.tsx";
-import { behind, later } from "../src/app/later.ts";
+import { behind, behindTitle, later } from "../src/app/later.ts";
 import type { Store } from "../src/app/store.ts";
 import { installTurns } from "../src/app/turn.ts";
 import { NOTHING, awaited, drawnEarly, forgetComing, letGo } from "../src/art/coming.ts";
@@ -88,6 +88,28 @@ describe("a part that comes later", () => {
     still();
     await turns();
     expect(two.asks).toHaveLength(1);
+  });
+
+  // Regression (2026-12-23): on the owner's line the wiki stood in the way of the first fight's own pictures for a second.
+  it("lets the page he has gone on to have its pictures first: only the stage comes at once", async () => {
+    let still = () => {};
+    const [stage, wiki] = [byHand(), byHand()];
+    let done = false;
+    void behindTitle(later(stage.fetch), [later(wiki.fetch)], Promise.resolve(), () => new Promise<void>((r) => (still = r))).then(() => (done = true));
+    await turns();
+    expect(stage.asks).toHaveLength(1);
+    stage.asks[0]!.come("the stage");
+    await turns();
+    expect(wiki.asks).toHaveLength(0);
+    still();
+    await turns();
+    expect(wiki.asks).toHaveLength(1);
+    wiki.asks[0]!.come("the wiki");
+    await turns();
+    expect(done).toBe(false);
+    still();
+    await turns();
+    expect(done).toBe(true);
   });
 
   it("has the line to itself: the pictures of a page that is gone are let go, those of the page on screen are not", () => {
