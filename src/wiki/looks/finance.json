@@ -28,7 +28,7 @@
   "{crate}": ["The cards left in a library.", "the crate with balls", "the box with fruit"],
   "{scraps}": ["The cards of a discard.", "the grey scraps", "the torn paper"],
   "{balloon}": ["A card in their hand.", "the blue balloon", "the balloons"],
-  "{envelope}": ["A face-down order. Something you do may set it off.", "the envelope with a red dot", "the letter", "the envelope"],
+  "{envelope}": ["A face-down order. Something you do may set it off.", "the envelope with a red dot", "the letter", "the envelope", "what are those envelopes on the right", "envelopes next to their cards"],
   "{bet}": ["Who bet against whom.", "the dotted line between traders", "the purple dotted line"]
  },
  "called": {
