@@ -18,8 +18,8 @@ import { saysAttrs } from "../../page.ts";
 import { useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { inputKind, useInputKind } from "../../app/input.ts";
-import type { AimDraw } from "../AimLayer.tsx";
-import { AimLayer } from "../AimLayer.tsx";
+import type { AimInks } from "../AimLayer.tsx";
+import { AimLayer, BESIDE } from "../AimLayer.tsx";
 import { ActionButton, UiButton } from "../Button.tsx";
 import { Card, useFlying } from "../card/Card.tsx";
 import { lastPress, swallowAgain } from "../click.ts";
@@ -76,11 +76,11 @@ export type HandProps = {
    */
   readonly heldOver?: (place: string) => HeldSize | null;
   /**
-   * The arrow of a card that is aimed (`HandCard.aims`). `draw`: how the game draws it; absent, a plain one in the skin's
-   * colours. `in`: the element of the page it is drawn in, as large as the page, where it lies under something of the
+   * The arrow of a card that is aimed (`HandCard.aims`), one shape for every game (AimLayer.tsx). `ink`, `on`: its colour,
+   * and the one it has over somebody the card can go to; absent, the skin's. `in`: the element of the page it is drawn in, as large as the page, where it lies under something of the
    * game's (the plates' numbers); absent, it lies over the table and under the hand's cards.
    */
-  readonly arrow?: { readonly draw?: AimDraw; readonly in?: HTMLElement | null };
+  readonly arrow?: AimInks & { readonly in?: HTMLElement | null };
   /** False where the digits are the game's own keys: they pick no card, and no card shows one. */
   readonly digits?: boolean;
   /** The question the hand is asked now ("Exhaust 2 cards"), said on the row's top edge: its cards answer it (`HandCard.answer`). */
@@ -347,7 +347,7 @@ function CantMark(props: { readonly narrow: boolean; readonly ink: string }) {
 type More = { readonly left: boolean; readonly right: boolean };
 
 /** One place of the card that is up: a press there plays the card or marks the place. */
-function SpotControl(props: { readonly spot: Spot; readonly card: HandCard; readonly lit: boolean; readonly look: Pick<HandProps, "ring" | "mark">; readonly onPress: () => void; readonly onAt: (on: boolean) => void }) {
+function SpotControl(props: { readonly spot: Spot; readonly card: HandCard; readonly lit: boolean; readonly look: Pick<HandProps, "ring" | "mark">; readonly onPress: () => void; readonly onAt: (on: boolean, mouse: Point | null) => void }) {
   const { spot, card } = props;
   const marked = spot.does.t === "mark" && spot.does.marked;
   const press = useInputKind() === "touch" ? "Tap" : "Press";
@@ -366,7 +366,7 @@ function SpotControl(props: { readonly spot: Spot; readonly card: HandCard; read
   return (
     // The card is played and its places are gone with the press: the second of two quick ones presses nothing that stood
     // under them. Regression (by finger, 2026-12-23): it opened the page of the foe the card was played on.
-    <span style={{ display: "contents" }} onClickCapture={(e) => e.detail !== 0 && swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp })} onPointerEnter={() => props.onAt(true)} onPointerLeave={() => props.onAt(false)} onFocus={() => props.onAt(true)} onBlur={() => props.onAt(false)}>
+    <span style={{ display: "contents" }} onClickCapture={(e) => e.detail !== 0 && swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp })} onPointerEnter={(e) => props.onAt(true, e.pointerType === "mouse" ? designPoint(e.clientX, e.clientY) : null)} onPointerLeave={() => props.onAt(false, null)} onFocus={() => props.onAt(true, null)} onBlur={() => props.onAt(false, null)}>
       {key !== null ? (
         <ActionButton actionKey={key} tip={tip} control={control} attrs={attrs} style={style}>
           {words}
@@ -402,6 +402,8 @@ export function Hand(props: HandProps) {
   /** A card that can go nowhere, tapped, or slid where the game has a look of its own: read until the next press. */
   const [pinned, setPinned] = useState<number | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
+  /** Where the mouse came onto that place, for the arrow that goes on with it from there; null for one a key chose. */
+  const [mouseAt, setMouseAt] = useState<Point | null>(null);
   const [more, setMore] = useState<More>({ left: false, right: false });
   const upWas = useRef<number | null>(null);
   const [marks, setMarks] = useState<Marks>(NO_MARKS);
@@ -854,14 +856,19 @@ export function Hand(props: HandProps) {
   const goes = moves === null ? undefined : `translate ${raised === null ? moves.back : moves.grows}ms cubic-bezier(.2, .7, .2, 1)`;
   const by = (i: number): CSSProperties => ({ ...(aside(i) === 0 ? {} : { translate: `${aside(i)}px 0px` }), ...(goes === undefined ? {} : { transition: goes }) });
   const lit = held === null ? null : aimedSpot(held, spots, dragged ? dragOver : pointed, dragged);
+  /** The place under the mouse or the keys, or no longer. A press puts the page's focus where the mouse is already: that is no key's choice. */
+  const pointsAt = (id: string, on: boolean, mouse: Point | null): void => {
+    setPointed((p) => (on ? id : p === id ? null : p));
+    if (on && (mouse !== null || pointed !== id)) setMouseAt(mouse);
+  };
   /** Where a card that is up or aimed is seen, on the page. */
   const seenAt = (uid: number): Rect => {
     if (raisedRect !== null && cards[raisedAt]?.uid === uid) return raisedRect;
     const r = rectOf(uid);
     return { ...r, x: r.x - (zone.current?.scrollLeft ?? 0), y: r.y - (stands(uid) ? LIFT : 0) };
   };
-  // A card that is up and waits for a press shows its arrow, standing still, to the place the pointer or the keys are on, and
-  // none over the open table: it would lie across the page while somebody only reads there.
+  // A card that is up and waits for a press shows its arrow to the pointer while that is on a place, or standing still to the
+  // one the keys are on, and none over the open table: it would lie across the page while somebody only reads there.
   const points = aimed ?? (!dragged && up !== null && aims(up) && lit?.does.t === "play" && lit.name !== TABLE ? up.uid : null);
   const only = onlySaid(open);
   const ask = props.askAt ?? { x: row.x, y: row.y - ASK_H - 12, w: row.w };
@@ -882,13 +889,14 @@ export function Hand(props: HandProps) {
   const arrow = (): ReactNode => {
     if (points === null || props.arrow?.in === null) return null;
     const card = seenAt(points), from: Point = { x: card.x + card.w / 2, y: card.y };
-    /** What it takes hold of on a place that takes the card; a part of one by its middle. */
-    const hold = (over: string): Rect | null => {
+    /** Its point on a place that takes the card, chosen with no drag: under what is said of the blow there, or in the middle. */
+    const on = (over: string): Point | null => {
       const s = spots.find((x) => x.id === over);
       if (s === undefined || s.does.t === "shut" || s.name === TABLE) return null;
-      return (s.id === s.name ? s.holds : undefined) ?? { x: s.rect.x + s.rect.w / 2, y: s.rect.y + s.rect.h / 2, w: 0, h: 0 };
+      const said = s.id === s.name ? s.told : undefined;
+      return said === undefined ? { x: s.rect.x + s.rect.w / 2, y: s.rect.y + s.rect.h / 2 } : { x: said.x + said.w / 2, y: said.y + said.h + BESIDE };
     };
-    const drawn = <AimLayer uid={points} from={from} at={hold} rests={aimed === null ? (lit?.id ?? null) : null} small={phone} {...(props.arrow?.draw === undefined ? {} : { draw: props.arrow.draw })} />;
+    const drawn = <AimLayer uid={points} from={from} on={on} rests={aimed === null ? (lit?.id ?? null) : null} mouse={mouseAt} small={phone} inks={props.arrow ?? {}} />;
     return props.arrow?.in === undefined ? <div style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>{drawn}</div> : createPortal(drawn, props.arrow.in);
   };
 
@@ -917,7 +925,7 @@ export function Hand(props: HandProps) {
                 {spotWords(s)}
               </div>
             ) : (
-              <SpotControl key={s.id} spot={s} card={held} lit={lit?.id === s.id} look={props} onPress={() => settle(held.uid, pressSpot(held, s, marked))} onAt={(on) => setPointed((p) => (on ? s.id : p === s.id ? null : p))} />
+              <SpotControl key={s.id} spot={s} card={held} lit={lit?.id === s.id} look={props} onPress={() => settle(held.uid, pressSpot(held, s, marked))} onAt={(on, mouse) => pointsAt(s.id, on, mouse)} />
             ),
           )}
         </div>

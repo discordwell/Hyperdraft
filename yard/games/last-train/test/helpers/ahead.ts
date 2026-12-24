@@ -50,10 +50,10 @@ const lostIn = (xs: readonly LogEntry[]): number[] =>
 export function done(game: Game, before: GameState, payload: string) {
   const r = step(game, before, { t: "endTurn", payload });
   if (!r.ok) throw new Error(`the engine refuses endTurn:${payload}`);
-  /** The events in order, "act" where a foe begins to act. */
-  const told = (xs: readonly LogEntry[]): (GameEvent | "act")[] => xs.flatMap((x) => ("block" in x ? [...(x.block === "enemyAct" ? ["act" as const] : []), ...told(x.children)] : [x]));
+  /** The events in order, "foes" where their turn begins and "act" where one of them begins to act. */
+  const told = (xs: readonly LogEntry[]): (GameEvent | "act" | "foes")[] => xs.flatMap((x) => ("block" in x ? [...(x.block === "enemyAct" ? ["act" as const] : x.block === "enemyTurn" ? ["foes" as const] : []), ...told(x.children)] : [x]));
   const all = told(r.events);
-  const end = all.findIndex((e) => e !== "act" && e.e === "encounterEnded");
+  const end = all.findIndex((e) => typeof e !== "string" && e.e === "encounterEnded");
   const fightEvents = end < 0 ? all : all.slice(0, end);
   const hp = new Map(encOf(before)!.enemies.map((e) => [e.uid as number, e.hp]));
   let daisy = before.run.hp;
@@ -63,7 +63,20 @@ export function done(game: Game, before: GameState, payload: string) {
   const acted = new Set<number>();
   const felled = new Map<number, "before" | "after">();
   const came = new Map<number, number>();
+  /** As the foes begin to act, or the fight is over: the health taken of them so far, and Daisy's Block; and how many carriages the lever set alight. */
+  const by = { damage: 0, block: encOf(before)!.player.block };
+  let theirs = false;
+  let lit = 0;
   for (const e of fightEvents) {
+    if (e === "foes") {
+      theirs = true;
+      continue;
+    }
+    if (e !== "act" && !theirs) {
+      if (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0) by.damage -= e.delta;
+      if (e.e === "block" && e.unit.unit === "player") by.block = e.after;
+      if (e.e === "mech" && e.by === TRAIN && e.ev === "wide") lit = e.n;
+    }
     if (e === "act") {
       while (row.length > 0 && hp.get(row[0]!) === 0) row.shift();
       if (row.length > 0) acted.add(row.shift()!);
@@ -82,8 +95,8 @@ export function done(game: Game, before: GameState, payload: string) {
   }
   const after = encOf(r.state);
   const ended = all[end];
-  const result = ended !== undefined && ended !== "act" && ended.e === "encounterEnded" ? ended.result : null;
-  return { events: r.events, state: r.state, lost: lostIn(r.events), hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), pan: ashOf(r.state)?.pan ?? null, tips: flat(r.events).some((e) => e.e === "mech" && e.by === ASH && e.ev === "tipped"), won: result === "victory", falls: result === "loss" };
+  const result = typeof ended === "object" && ended.e === "encounterEnded" ? ended.result : null;
+  return { events: r.events, state: r.state, by, lit, lost: lostIn(r.events), hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), pan: ashOf(r.state)?.pan ?? null, tips: flat(r.events).some((e) => e.e === "mech" && e.by === ASH && e.ev === "tipped"), won: result === "victory", falls: result === "loss" };
 }
 
 /** Holds a reading to what was done; returns whether every number of it was sure. */
@@ -100,6 +113,12 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
     else expect(hp, `${where}: foe ${uid} at most ${f.n}`).toBeLessThanOrEqual(f.n);
     sure &&= f.sure;
   }
+  for (const [k, n] of Object.entries(d.by) as ["damage" | "block", number][]) {
+    const f = a.byFoes[k];
+    if (f.sure) expect(`${where}: by the foes' turn ${k} ${n}`).toBe(`${where}: by the foes' turn ${k} ${f.n}`);
+    else expect(n, `${where}: by the foes' turn ${k} at least ${f.n}`).toBeGreaterThanOrEqual(f.n);
+  }
+  expect(`${where}: set alight ${d.lit}`).toBe(`${where}: set alight ${a.lit}`);
   // One that came in by the card played first stood there as the turn was ended.
   if (sure) expect(`${where}: came ${JSON.stringify([...d.came])}`).toBe(`${where}: came ${JSON.stringify(a.arrives.filter((x) => !d.hp.has(x.foe)).map((x) => [x.foe, x.hp]))}`);
   if (a.daisy.sure) expect(`${where}: Daisy ${d.daisy}, stood up with ${d.stands}`).toBe(`${where}: Daisy ${a.daisy.n}, stood up with ${a.daisy.stands?.n ?? null}`);
