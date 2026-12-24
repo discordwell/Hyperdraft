@@ -23,16 +23,17 @@ import type { CSSProperties, ComponentType, ReactNode } from "react";
 import { createElement, memo, useMemo, useState } from "react";
 import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, DesignBox, GameClient, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, DesignBox, GameClient, GameShape, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
-import { Title } from "../../../packages/shell/src/app/Title.tsx";
-import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
-import { Descent, Garden, firstStyle, minePhoneStyle, mineStyle, nameStyle, newRunStyle } from "./skin/theatre.tsx";
+import { stoodAt } from "../../../packages/shell/src/session/stood.ts";
+import { Descent, Garden, mineStyle, nameStyle, wagersStyle } from "./skin/theatre.tsx";
+import { titleSheet } from "./skin/title-page.ts";
+import { TitlePage, WagersPage } from "./title.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, OtherButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -53,7 +54,6 @@ import { OPENED } from "./turns.ts";
 import { Named, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
 import { PLACE_NAMES } from "../content/fights.ts";
-import { HARD_SAYS } from "../content/second.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { BELT, LIP, WALL, overBelt } from "./frame/room.ts";
 import { Herself, besideHer, hersIn, inCorner, narrowIn } from "./frame/herself.tsx";
@@ -65,8 +65,8 @@ import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { FORGE_W, Forge, onLedge } from "./forge.tsx";
 import type { ForgeLay } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { RunCorner } from "./frame/corner.tsx";
-import { ActMap, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
+import { LastCorner, RunCorner } from "./frame/corner.tsx";
+import { ActMap, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { HillPicture, deskPlaces, isRockWhole, useHillCell } from "./hillmap.tsx";
@@ -577,6 +577,7 @@ export function Page(props: Props & { readonly region: string; readonly body?: C
         {her !== null && <Herself model={props.model} hers={phone ? narrowIn(box) : hersIn(box)} phone={phone} {...her} />}
       </div>
       <Frame model={props.model} send={props.send} size={box.size} />
+      {props.region === "ending" && <LastCorner />}
     </>
   );
 }
@@ -977,6 +978,19 @@ export const goesOn: NonNullable<GameClient<Shape>["goesOn"]> = (o) => {
   return `Act ${act}${row === undefined ? "" : `, stop ${row + 1}`}, ${hp} health`;
 };
 
+/**
+ * Where a moment of a run stood, for UNDO to say where it leads and for the way back's lines (2026-12-24, as asked: every
+ * line in the game's own words): a turn of a fight, an event by its name, the trader, a night's rest. Her map, where she may
+ * raise a card before she goes on, has no line of its own.
+ */
+export const stood: NonNullable<GameClient<Shape>["stood"]> = (o) => {
+  const { screen } = o.inner;
+  if (screen.view === "reward" && screen.opening === true) return { stop: "the start", before: "you chose your first cards" };
+  if (screen.view === "board" && o.event === undefined && !atBunk(o)) return { stop: "the map", chart: true };
+  const at = stoodAt<GameShape>({ stopGlyphs: mapGlyphs }, o.inner);
+  return at === null || o.event === undefined || "turn" in at ? at : { ...at, stop: o.event.name };
+};
+
 /** A picture filling the page over her belt, behind what the page draws on it. */
 export function Backdrop(props: { readonly artKey: string; readonly box: Props["box"] }) {
   const { w, h } = props.box.size;
@@ -1032,7 +1046,7 @@ function FightPage(props: Props) {
  * where a flat panel over a wood said "1, 3, 7". Its words stand in the sky and its ways on along the foot, never over a
  * hollow, and none of them waits for the picture. Its last line is the owner's (2026-12-13, through Codex): "Your house is
  * still standing." or "The King's miners got through.", with no pictures played before it. Each page starts the next run
- * in one press (AGAIN_WORDS); the page that says how hard, the credits and the title stand quieter beside it.
+ * in one press (AGAIN_WORDS); the credits and the title, where the other difficulty is, stand quieter beside it.
  */
 function Ending(props: Props) {
   const m = props.model;
@@ -1058,7 +1072,7 @@ function Ending(props: Props) {
       ) : (
         <>
           <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={won ? props.send : send} noDeal={offer} style={again} />
-          <ChooseButton send={props.send} deals={!offer} style={quiet} />
+          <OtherButton difficulty={o.inner.run.difficulty} style={quiet} />
         </>
       )}
       {credits && (
@@ -1126,9 +1140,12 @@ function Ending(props: Props) {
   // The credits are the title page's too: a phone's one row of ways under the wagers leaves them there.
   const credits = won && !(offer && phone);
   const ending = { "data-ending": won ? "won" : "lost" } as const;
+  // Three wagers side by side take a phone's whole width. Regression (a phone's pages looked through, 2026-12-24): at 667 by
+  // 331 her plate lay on the first one's rule.
+  const wide = phone && offer;
   if (dug === null || room === null || measure === null)
     return (
-      <Page {...props} region="ending" body={pastPlate} her={{ plateOnly: true }}>
+      <Page {...props} region="ending" {...(wide ? { her: null } : { body: pastPlate, her: { plateOnly: true } })}>
         <Backdrop artKey={HOUSE_ART} box={props.box} />
         <div {...ending} data-low="" style={slab}>
           {words}
@@ -1163,7 +1180,7 @@ export const SMALL = { w: 112, h: 157 } as const;
 /**
  * The size a small card is laid out at before it is drawn at its own: a hand card's at its widest (table.tsx
  * `HAND_WIDEST`), as the fight lays out every card it draws, so a face's marks and its picture fit as they do in the
- * hand (G2 r2, LN191, with Names on: laid out at 96 px, Temper's and Raise the Fold's names took three and four lines,
+ * hand (G2 r2, LN191, with Names on: laid out at 96 px, Temper's and Ring Wall's names took three and four lines,
  * and a face whose words stood at the edge of the shell's last two picture steps never came to rest, which blanks the
  * page). Regression (a fresh player's pack at the trader's, 2026-12-22): with Names off it was `SMALL`, where one card in
  * eight gave some of its picture to its words and Landslide gave it all (client/test/face-room.test.tsx).
@@ -1436,12 +1453,12 @@ const byForm =
   );
 
 /** The mine entrance (skin/theatre.tsx `Descent`), with a page of the shell's over its left half. */
-function AtTheEntrance(props: { readonly children: ReactNode; readonly model: Model; readonly box: Props["box"] }) {
-  const phone = useForm() === "phone", { size } = props.box, { w, h } = size, { hook } = useStore().game.words;
+function AtTheEntrance(props: { readonly children: ReactNode; readonly model: Model; readonly box: Props["box"]; readonly empty?: boolean }) {
+  const phone = useForm() === "phone", { size } = props.box, { w, h } = size;
   useFirstPictures(size);
   return <div className="mine-title" data-lively={useLively() ? "" : undefined}>
-    <style>{(phone ? minePhoneStyle : mineStyle) + nameStyle(w, h, phone) + firstStyle(phone) + newRunStyle(w, h, phone, (hook ?? "").replaceAll("*", ""))}</style>
-    <Descent />
+    <style>{mineStyle(phone) + nameStyle(w, h, phone) + titleSheet(phone) + wagersStyle(h, phone)}</style>
+    <Descent empty={props.empty === true} />
     <div style={{ position:"absolute", inset:"0 50% 0 0" }}>{props.children}</div>
     <DrawnFirst model={props.model} box={props.box} />
   </div>;
@@ -1451,19 +1468,11 @@ function AtTheEntrance(props: { readonly children: ReactNode; readonly model: Mo
 function Entrance(props: Props) {
   const [boss, setBoss] = useState(bossAsked);
   if (boss !== null) return <BossPacks box={props.box} boss={boss} send={props.send} onTitle={() => (leaveBoss(), setBoss(null))} />;
-  return <AtTheEntrance {...props}><Title /></AtTheEntrance>;
+  return <AtTheEntrance {...props}><TitlePage box={props.box} /></AtTheEntrance>;
 }
-
-/** What stands under HARD on the page behind NEW RUN; nothing stands under REGULAR. */
-const UNDER_HARD = { hard: HARD_SAYS };
 
 export const views: Views<Shape> = {
   title: Entrance,
-  // ADDENDUM 10 item 6b (2026-12-19): the difficulty page is dressed as the title is, in the entrance's voxel scene and
-  // its palette, with the shell's own choice of Regular or Hard over it.
-  // 2026-12-23, as asked: it "says in a line of its own what Hard does, without pointing at anything", whichever is picked.
-  // 2026-12-24, as asked: that sentence stands under HARD's own button and nowhere else.
-  newRun: (props) => <AtTheEntrance {...props}><NewRun says={UNDER_HARD} /></AtTheEntrance>,
   run: byForm(Run, PhoneRun),
   layer: layerOf,
   fight: byForm(FightPage, FightPage),
@@ -1471,7 +1480,8 @@ export const views: Views<Shape> = {
   rest: byForm(Rest, PhoneRest),
   services: { fence: byForm(Trader, PhoneTrader), event: byForm(EventPage, PhoneEvent) },
   ending: Ending,
-  deals: DEALS_DRESS,
+  // As asked, 2026-12-24: no page stands behind the title but the wagers', the first of a run on Hard. In the entrance's scene, as the title (ADDENDUM 10 item 6b).
+  deals: { ...DEALS_DRESS, Page: (props: Props) => <AtTheEntrance {...props} empty><WagersPage box={props.box} /></AtTheEntrance> },
   // G2 (the architect, 2026-12-12): the statistics drawer is stats.tsx's, opened at the rock's edge (DRAWER.stats).
   drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.map]: inDrawer(MapOver), [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },
   // The act's map lies where it says itself (map-over.tsx), on a desk at one side of the page.

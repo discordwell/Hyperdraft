@@ -5,7 +5,7 @@
 import type { EncSim, FlagId } from "@yard/core";
 import { openBeatIndex, openNextBeat, setFlag } from "@yard/core";
 import { checkVictory, closeNow } from "../../steps.ts";
-import { keep, roomOf } from "../rule.ts";
+import { keep, roomOf, saysLeft } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
 /** The lines it matters to leave ringing, the flag each then sets, and what is said by END TURN while one is lit. */
@@ -40,7 +40,8 @@ export const linesRule: RoomRule<Left | null> = {
   observe: (es) => {
     const turns = es.enc.progress.beats.length;
     const warns = lit(es).flatMap((x) => dataOf(es).warns[x.key] ?? [])[0];
-    return { ...(warns === undefined ? {} : { short: warns }), left: { n: turns - es.enc.turn + 1, of: turns } };
+    const n = turns - es.enc.turn + 1;
+    return { ...(warns === undefined ? {} : { short: warns }), left: { n, of: turns, says: n === 1 ? "The last turn" : `${n} turns left, this one counted` } };
   },
-  narrate: (now) => [`${(now as { readonly left: { readonly n: number } }).left.n} turns until five in the morning, this one counted.`],
+  narrate: saysLeft,
 };

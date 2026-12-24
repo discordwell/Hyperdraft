@@ -344,6 +344,14 @@ export class Timeline {
     this.lastFoldOk = true;
   }
 
+  /** Snaps to `view` with the running replay's rest untold: the step it tells was taken back. */
+  drop(view: View): void {
+    this.running = false;
+    this.stopped = false;
+    this.current = null;
+    this.reset(view);
+  }
+
   /** Starts a replay from the presented View. A replay still running jumps to its end first. */
   play(replay: Replay): void {
     this.end();

@@ -26,7 +26,7 @@ import { titleOf } from "../card/name.ts";
 import { lastPress, swallowAgain } from "../click.ts";
 import { DragLayer } from "../DragLayer.tsx";
 import type { HeldSize } from "../drag.ts";
-import { designPoint, designRect, drags, startDrag } from "../drag.ts";
+import { designPoint, designRect, drags, pressFor, startDrag } from "../drag.ts";
 import { whereItGoes } from "./words.ts";
 import { at } from "../place.ts";
 import { OVER_FINGER, refusals } from "../refused.ts";
@@ -35,7 +35,7 @@ import { TAP_WHOLE, focusQuietly, tips, useTip } from "../Tip.tsx";
 import { levelOf } from "../../stage/level.ts";
 import { readByFinger, rowAt } from "./finger.ts";
 import type { HandSpot } from "./lay.ts";
-import { RAISED } from "./lay.ts";
+import { RAISED, reachOf } from "./lay.ts";
 import { movesOf } from "./moves.ts";
 import { NarrowFace } from "./NarrowFace.tsx";
 import type { HandKey, HandNow } from "./now.ts";
@@ -76,6 +76,8 @@ export type HandProps = {
    * there: null leaves it as it is.
    */
   readonly heldOver?: (place: string) => HeldSize | null;
+  /** The place of a card that goes with the pointer is told by the card's own middle (drag.ts `startDrag`, `middle`). An arrow's is where its point is. */
+  readonly byMiddle?: boolean;
   /**
    * The arrow of a card that is aimed (`HandCard.aims`), one shape for every game (AimLayer.tsx). `ink`, `on`: its colour,
    * and the one it has over somebody the card can go to; absent, the skin's. `in`: the element of the page it is drawn in, as large as the page, where it lies under something of the
@@ -528,6 +530,7 @@ export function Hand(props: HandProps) {
       away: true,
       blocked: () => latest.current.blocked,
       aims: aims(held),
+      middle: props.byMiddle === true && !aims(held),
       over: (x, y) => latest.current.under(uid, x, y),
       onDrop: (_, over, held) => latest.current.drop(uid, over, held),
       onLost: () => latest.current.lost(uid),
@@ -658,6 +661,16 @@ export function Hand(props: HandProps) {
     if (solid) kept.reads(uid, x, -aside(i));
     else kept.reads(e.target instanceof Element && e.target.closest("[data-raised]") !== null ? uid : kept.whose(uid, x), x);
   };
+  /**
+   * The card a press of the mouse on this one's face is for: the one whose place that is, as a move there reads it (`point`).
+   * Regression (2026-12-24): after two quick moves along the hand the press came before the page was drawn again. The face
+   * of the card read before still lay over its neighbour's place, and that card was lifted.
+   */
+  const meant = (card: HandCard, e: { readonly target: EventTarget | null; readonly clientX: number; readonly clientY: number; readonly pointerType: string }): HandCard => {
+    if (e.pointerType !== "mouse" || solid || drag !== null || (ownLook && !beside) || (e.target instanceof Element && e.target.closest("[data-raised]") !== null)) return card;
+    const uid = kept.whose(card.uid, across(e));
+    return cards.find((c) => c.uid === uid) ?? card;
+  };
   const leave = (e: Press<HTMLDivElement>): void => void (e.pointerType === "mouse" && drag === null && (kept.on === null || moved(e)) && kept.left());
   // Where what was under the mouse has left the page the browser says no leave, and where that has only moved from under it
   // none is meant: the next move elsewhere on the page is one.
@@ -699,11 +712,12 @@ export function Hand(props: HandProps) {
     const [from, p] = [designRect(large), designPoint(e.clientX, e.clientY)];
     return { x: p.x - ((p.x - from.x) / from.w) * s.w, y: p.y - ((p.y - from.y) / from.h) * s.h, w: s.w, h: s.h };
   };
-  const press = (card: HandCard) => (e: Press<HTMLDivElement>) => {
+  const press = (pressed: HandCard) => (e: Press<HTMLDivElement>) => {
+    const card = meant(pressed, e);
     const large = raisedEl(card.uid);
     // It is aimed from where it stands under the press, wherever the row would have it as the pointer goes.
     taken.current = aims(card) ? { uid: card.uid, of: laid, stand, raised: cards[raisedAt]?.uid === card.uid ? raised : null } : null;
-    const lifted = (): void => void ((card.answer === undefined || lifts(card)) && lift(card.uid, e.nativeEvent, holdOf(card.uid, e, large)));
+    const lifted = (): void => void ((card.answer === undefined || lifts(card)) && lift(card.uid, card === pressed ? e.nativeEvent : pressFor(e.nativeEvent), holdOf(card.uid, e, large)));
     if (e.pointerType === "mouse" || !e.isPrimary || large !== null) return lifted();
     // Asked before the drag at each of the finger's moves: one that comes after the hold's time is no drag.
     readByFinger({
@@ -740,7 +754,10 @@ export function Hand(props: HandProps) {
     const by = Math.max(1, row.w - Math.max(...stand.map((s) => s.w)));
     zone.current?.scrollBy({ left: side === "left" ? -by : by, behavior: still ? "instant" : "smooth" });
   };
-  const click = (card: HandCard) => (e: MouseEvent) => {
+  const click = (pressed: HandCard) => (e: MouseEvent) => {
+    // A key's click has no place of its own. One the page makes for a press (`clickFor`) does not say what made it.
+    const by = (e.nativeEvent as Partial<PointerEvent>).pointerType || (inputKind() === "touch" ? "touch" : "mouse");
+    const card = e.detail === 0 ? pressed : meant(pressed, { target: e.target, clientX: e.clientX, clientY: e.clientY, pointerType: by });
     if (card.answer !== undefined) {
       // The row closes up as the card leaves it. Regression (2026-12-22): a double press to pick one card of two picked
       // the next one too, which had come under the pointer between the presses.
@@ -999,7 +1016,7 @@ export function Hand(props: HandProps) {
       )}
       <div ref={setHost} style={{ display: "contents" }} />
       {/* What stands in the row is no place for a note while a card is raised over it: the note goes beside the card. */}
-      {raised !== null && <div data-tip-clear="" aria-hidden="true" style={at(row)} />}
+      {raised !== null && <div data-tip-clear="" aria-hidden="true" style={at(reachOf(row, stand))} />}
       {hintOver !== null && (!ownLook || beside) && (
         <div data-where-it-goes="" data-words="prompt" style={{ position: "absolute", left: Math.max(4, Math.min(page.w - HINT.w - 4, hintOver.x + hintOver.w / 2 - HINT.w / 2)), top: hintOver.y - HINT.h - (input === "keys" && lookRect === null && raisedRect === null ? 16 : 6), width: HINT.w, height: HINT.h, zIndex: "calc(var(--z-live) + 3)", display: "grid", placeItems: "center" }}>
           <span style={{ padding: "0 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--focus)", borderRadius: "var(--radius)", fontSize: 15, lineHeight: "22px", whiteSpace: "nowrap" }}>{whereItGoes(input, only)}</span>

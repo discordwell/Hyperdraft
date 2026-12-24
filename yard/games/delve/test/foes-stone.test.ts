@@ -36,8 +36,8 @@ describe("a stone on a block", () => {
   it("a card that digs breaks it and fires; any other breaks it and is spent, and what it does for the next card is lost with it", () => {
     const f = foeFight([STILL], ["pick", "swing", "pick"], stones([1, 2]));
     const turn = asShown(f);
-    expect(turn.hits, "the Swing Through would have activated the last Pick twice").toEqual([[f.foes[0], 5], [f.foes[0], 5]]);
-    expect(turn.said).toEqual(["The stone on block 1 breaks.", "The stone on block 2 breaks.", "Swing Through is spent on the stone and does not activate."]);
+    expect(turn.hits, "the Once More would have activated the last Pick twice").toEqual([[f.foes[0], 5], [f.foes[0], 5]]);
+    expect(turn.said).toEqual(["The stone on block 1 breaks.", "The stone on block 2 breaks.", "Once More is spent on the stone and does not activate."]);
     expect(left(turn.next)).toEqual([]);
   });
 

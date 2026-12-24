@@ -1,5 +1,6 @@
 // The log's line for each thing a foe does to something of Wren's (types.ts `FoeSign`): one line a kind.
 
+import { NOISE_TUNING, noiseNumber } from "../../noise/tuning.ts";
 import type { FoeSign } from "../../types.ts";
 
 /** What a sign says as it happens. `foe` is who does it; `thing` and `other` name a card or light and another foe. */
@@ -94,6 +95,12 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} splits along the vein.`;
     case "crumbles":
       return `${foe} falls to dust, and the ore in it is gone.`;
+    case "knocks":
+      return `${foe} is shut: ${at} knocks ${n} ore out of it, and does it no harm.`;
+    case "empties":
+      return `${foe} falls open: ${at} has the last ore out of it.`;
+    case "fills":
+      return `${foe} shuts, with ${n} ore in it.`;
     case "topples":
       return `${foe} goes over onto ${at}${for_}.`;
     case "calls":
@@ -118,7 +125,11 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "up":
       return `${foe} has slept enough and is up.`;
     case "wakes":
-      return `${foe} is woken by ${"card" in on ? at : "the noise"}, and hits ${n} harder from now on.`;
+      return `${foe} is woken by ${"card" in on ? at : "the noise"}, and his Claw hits ${n} harder from now on.`;
+    case "stirs":
+      return `${foe} has heard ${noiseNumber(n)} of ${NOISE_TUNING.mark} noise.`;
+    case "tunnels":
+      return `${foe} comes up from below at ${at}${for_}, past your walls.`;
     case "stomps":
       return `${foe}'s house steps on ${at}${for_}.`;
     case "trips":

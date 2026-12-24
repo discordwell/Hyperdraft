@@ -11,7 +11,7 @@ import type { FoeSign } from "../../mechanics/types.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HURLS, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
+import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HURLS, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, TUNNELS, WOKEN_UP, doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
 import { CHIPS_H, FoeThings, doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -164,7 +164,7 @@ describe("what the foes have on the course", () => {
 });
 
 describe("what a foe holds or does on the stage", () => {
-  const told = { will: [], done: [], reaches: false, blows: 0 } as const;
+  const told = { will: [], done: [], reaches: false, blows: 0, ore: { left: 0, goes: 0, open: false } } as const;
   const sign = (kind: FoeSign["kind"], foe = 7): FoeSign => ({ foe, kind, on: { block: 0 } });
   const does = (f: object, t: object = {}): string | null => doingOf({ uid: 7, ...f } as never, { ...told, ...t });
 
@@ -318,6 +318,15 @@ describe("what a foe holds or does on the stage", () => {
     expect(does({ ask: key, under: true })).toBe("under");
     expect(does({ ask: key, under: true }, { done: [sign(key === "delver" ? "bursts" : "erupts")] })).toBeNull();
     expect(seen(course([{ uid: 7, ask: key }]), none, [{ foe: 7, kind: "cracks", on: { block: 1 } }])).toEqual([["crack", 1, "front"]]);
+  });
+
+  // 2026-12-24, as asked: "let him come up under the block whose card woke him".
+  it("has the Badger up as a card wakes him, and in his own turn down again and up at that card's block before he strikes", () => {
+    const f = foeFight([{ key: "badger", move: "Sleep" }], ["wall", "pick"], { meadow: true, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { own: { dug: 1 }, asleep: { heals: 10, turns: 3, woken: 0 } }) }), who = foeFigure(f.foes[0]!);
+    const { laid, beats } = flights({ inner: f.s, row: f.uids.flatMap((uid, at) => (uid === null ? [] : [{ uid: uid as unknown as number, at }])) });
+    expect(beats.flatMap((b): unknown[] => (b.beat === "own" && b.who === who ? [[b.move, b.n]] : b.beat === "attack" && b.who === who ? ["strikes"] : []))).toEqual([[WOKEN_UP, undefined], [TUNNELS, 1], "strikes"]);
+    const down = laid.find((c) => c.beats.some((b) => b.beat === "own" && b.move === TUNNELS))!, strikes = laid.find((c) => c.beats.some((b) => b.beat === "attack" && b.who === who))!;
+    expect(strikes.at - down.at).toBeGreaterThanOrEqual(down.dur);
   });
 
   // The coordinator, 2026-12-22: "They happen as the foe falls, so the fall and the act must be one movement, and the player

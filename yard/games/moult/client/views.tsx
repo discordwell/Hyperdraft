@@ -107,8 +107,6 @@ const CAME = bound(After);
 
 export const views: Views<Shape> = withLesson({
   title: Title,
-  // The shell begins a run on a page of its own: here that is the title (the owner, 2026-12-24).
-  newRun: Title,
   run: bound(Run),
   layer: layerOf,
   fight: Fight,

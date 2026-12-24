@@ -25,7 +25,7 @@ import { andList, blockWord, emitMech, faceOf, toDiscard, toExhausted, wordsOf }
 import type { CageState, PoolCardEv, RuleCtx } from "../../types.ts";
 import { CAGE, POOL_WORDS } from "../../types.ts";
 import { PLAIN } from "../../../content/relics.ts";
-import { usedUp } from "../box.ts";
+import { READS_USED, usedUp } from "../box.ts";
 import { KINDS } from "../cards.ts";
 import { plainSaid } from "../plain.ts";
 import type { CardFight } from "../value.ts";
@@ -130,12 +130,13 @@ function apply(ev: PoolCardEv, w: WordAct): void {
   }
 }
 
-/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
-function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
-  return fight !== null && READS_USED.has(ev) ? n * usedOf(fight) : null;
+/**
+ * What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`), the cards
+ * its own card may use up before it counted as used up (as asked, 2026-12-24: Bury the Tape said "0 now" with one to give).
+ */
+function now(ev: PoolCardEv, n: number, { fight, may }: WordNow): number | null {
+  return fight !== null && READS_USED.has(ev) ? n * (usedOf(fight) + may * countsAs(fight.ctx.r)) : null;
 }
-/** Its words that count the cards used up this fight. */
-const READS_USED: ReadonlySet<PoolCardEv> = new Set(["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "blockByUsed"]);
 
 // ---- hearing a card used up -----------------------------------------------------------------------------------------
 

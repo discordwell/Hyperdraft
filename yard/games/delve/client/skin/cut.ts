@@ -6,7 +6,7 @@ import type { Place } from "../shape.tsx";
 import { GROUND, INK as I, tone } from "../skin.tsx";
 import { eventThings, knownEvent } from "./cards.ts";
 import { onGrid, tallOf } from "./cast.ts";
-import { remainsOf } from "./remains.ts";
+import { ownSeat, remainsOf } from "./remains.ts";
 import { Raster, noise } from "./voxels.ts";
 
 /** Each act's place, and its ground's three beds of rock from the top down. */
@@ -115,12 +115,12 @@ export const cellsOf = (key: string, s: Seat, boss: boolean): number => Math.max
 
 /** The foes of a stop: the felled along its floor, lying as the fight lays them; whoever felled her on his feet over them. */
 export function foes(r: Raster, s: Seat, o: { readonly stop: Stop; readonly felled: readonly string[]; readonly stood: readonly string[] }, seated: boolean) {
-  const boss = o.stop === "boss", lie = o.felled.slice(-7), left = s.x + 2, wide = s.w - 4;
-  // Along the whole floor; before the King's empty seat, he on one side of it and his folk on the other; behind whoever stands, at the back.
-  const last = lie.length - 1, spot = (i: number): number => (last === 0 ? (o.stood.length > 0 ? 0.05 : seated ? 1 : 0.5) : seated && i < last ? (0.2 * i) / last : i / last);
-  const room = seated ? wide * 0.31 : lie.length === 1 ? wide * 0.9 : (wide / lie.length) * 1.3;
+  const boss = o.stop === "boss", lie = o.felled.slice(-7), left = s.x + 2, wide = s.w - 4, own = seated && ownSeat(lie);
+  // Along the whole floor; before the King's empty seat, he on one side of it and his folk on the other, and where what is left of his own lies, that in the middle or beside them; behind whoever stands, at the back.
+  const last = lie.length - 1, spot = (i: number): number => (last === 0 ? (o.stood.length > 0 ? 0.05 : seated && !own ? 1 : 0.5) : seated && i < last ? (0.2 * i) / last : i / last);
+  const roomOf = (i: number): number => (own && i === last ? wide * (last === 0 ? 0.9 : 0.64) : seated ? wide * 0.31 : lie.length === 1 ? wide * 0.9 : (wide / lie.length) * 1.3);
   lie.forEach((key, i) => {
-    const cells = cellsOf(key, s, boss), lying = (tall: number) => remainsOf(key, tall / tallOf(key)) ?? onGrid(`${key}+${LIES}`, "defeat", tall);
+    const room = roomOf(i), cells = cellsOf(key, s, boss), lying = (tall: number) => remainsOf(key, tall / tallOf(key))?.raster ?? onGrid(`${key}+${LIES}`, "defeat", tall);
     let pic = lying(cells);
     if (pic.w > room) pic = lying(Math.max(8, Math.floor((cells * room) / pic.w)));
     stamp(r, pic, left + (wide - pic.w) * spot(i), s.y + 1 + (lie.length > 3 ? (1 - (i % 2)) * 4 : 0), darker(1));

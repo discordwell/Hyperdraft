@@ -1,12 +1,41 @@
-// Undo (SPEC §6.9): a play, an answer, a hand choice or Done is undoable when its events
-// revealed nothing: no card out of the unseen pile or into `revealed`, no
-// shuffle, no intent, no arrival, no new turn, no end of the encounter or the
-// run. Rolls are keyed by what they decide (rule 129), so undoing and redoing
-// such a step gives the same result, and undo takes back a misclick and
-// nothing a preview did not show.
+// Undo: which steps he can take back, and what is kept of each until he can no longer.
+//
+// The owner, 2026-12-24: "I would like undo to be *much* more generous in regular mode, basically all the way up to the
+// last act boss! It should also let you undo shopping decisions and choices when you haven't moved on yet"
+//
+// Rolls are keyed by what they decide (rule 129), so a step taken back and taken again comes out as it did. What must
+// stand is a step that showed him what nobody could know before it: with that known he would only be choosing better.
+//   In a case (SPEC §6.9) the events say so: a card out of the unseen pile, a shuffle, an intent, an arrival, a new turn.
+//   Between two cases chance says so: the step is run again with all that is hidden drawn anew, and what comes out
+//   otherwise there was not to be known. No kind of stop is named here, so one added to the game falls under it by itself.
+// The day a choice ends shows what it brings, and that does not hold the choice: he has not moved on yet. He has once he
+// goes out to a case.
 
-import type { Action, EventBlock, Game, GameEvent, LogEntry } from "@yard/core";
-import { isPlayAct } from "@yard/core";
+import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
+import { isPlayAct, lookOffDuty, observe, publicSample, seed, step } from "@yard/core";
+import type { Told } from "@yard/content-noir";
+import type { Place } from "../app/store.ts";
+import type { CaseReceipt } from "./receipt.ts";
+
+/** One action he can take back, and the run as it stood before it. */
+export type Step = {
+  readonly state: GameState;
+  readonly obs: Observation;
+  /** The state before that one (Session.prior). */
+  readonly prior: GameState | null;
+  readonly journal: number;
+  readonly receipt: CaseReceipt | null;
+  readonly told: { readonly told: Told; readonly place: string | null } | null;
+  readonly guideAt: number;
+  /** The stop it was taken at, a day of the run, and in a case the turn. */
+  readonly at: { readonly act: number; readonly day: number; readonly turn: number | null };
+  /** The press that took it: what one press did goes back by one. */
+  readonly press: number;
+  /** What UNDO says it takes back (takes.ts `takenBack`). */
+  readonly takes: string;
+  /** Where on the page he stood as he took it. */
+  readonly place: Place | null;
+};
 
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "answer", "chooseCard", "doneChoosing"]);
 
@@ -38,7 +67,52 @@ function anyEvent(entries: readonly LogEntry[], test: (e: GameEvent) => boolean)
   return false;
 }
 
-/** Reads the engine's raw events, so a hidden roll (an intent the screen does not show) still blocks undo. */
-export function isUndoable(game: Game, action: Action, events: readonly EventBlock[]): boolean {
+const isDay = (x: LogEntry): boolean => !("block" in x) && x.e === "day";
+
+/** Whether the step turned the day. */
+export const turnsDay = (events: readonly LogEntry[]): boolean => anyEvent(events, (e) => e.e === "day");
+
+/** What a step told less what the new day told, its own case included: all that the choice itself did. */
+function ofChoice(events: readonly LogEntry[], after: GameState): LogEntry[] {
+  let begun = false;
+  const less = (entries: readonly LogEntry[]): LogEntry[] =>
+    entries.flatMap((x): LogEntry[] => {
+      if (begun) return [];
+      if (!("block" in x)) return [x];
+      if (!x.children.some(isDay)) return [{ ...x, children: less(x.children) }];
+      // What the day began of its own is all that follows; days a caller took are followed by what he gave for them.
+      begun = after.screen.screen === "encounter";
+      return [];
+    });
+  return less(events);
+}
+
+/** How often what is hidden is drawn anew: a choice between two things comes out one way every time once in 256. */
+const OTHERS = 8;
+
+/** What a step between two cases shows of itself, to be held against the same step with other luck. */
+function shown(game: Game, after: GameState, events: readonly EventBlock[]): string {
+  // The day it ended has brought its own leads and callers, or its own case: only what the choice did is read then.
+  return JSON.stringify(turnsDay(events) ? ofChoice(events, after) : [events, observe(game, after)]);
+}
+
+/** Whether a step between two cases showed him what nobody could know before it. */
+function showed(game: Game, before: GameState, action: Action, after: GameState, events: readonly EventBlock[]): boolean {
+  if (after.screen.screen === "over") return true;
+  // A case he goes out to. The day's own (the boss's, a late one) waits for him at his door (Session.setOut).
+  if (after.screen.screen === "encounter" && !turnsDay(events)) return true;
+  // A day off's place can be looked at before the day is taken (the owner, 2026-12-06), and shows then what it shows after.
+  if (action.t === "offDuty" && action.what !== "rest" && JSON.stringify(lookOffDuty(game, before, action.what)) === JSON.stringify(observe(game, after))) return false;
+  const here = shown(game, after, events);
+  for (let k = 1; k <= OTHERS; k++) {
+    const r = step(game, publicSample(game, before, seed(k)), action);
+    if (!r.ok || shown(game, r.state, r.events) !== here) return true;
+  }
+  return false;
+}
+
+/** Whether a step can be taken back. It reads the engine's raw events, so a hidden roll (an intent the screen does not show) still blocks undo. */
+export function isUndoable(game: Game, before: GameState, action: Action, after: GameState, events: readonly EventBlock[]): boolean {
+  if (before.screen.screen !== "encounter") return !showed(game, before, action, after, events);
   return (UNDOABLE.has(action.t) || isPlayAct(game, action)) && !anyEvent(events, reveals);
 }

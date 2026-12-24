@@ -3,7 +3,7 @@
 // covered covers everybody else. One that does neither only looks at you. Back away from the glass, and it is over.
 
 import type { CardUid, EncSim, Json, StepKey } from "@yard/core";
-import { addBlock, dealHit, defOf, emitMech, progressSteps, turned } from "@yard/core";
+import { addBlock, cardSaid, dealHit, emitMech, progressSteps, turned } from "@yard/core";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
@@ -23,8 +23,8 @@ export const mirrorRule: RoomRule = {
     turnEnd: (es, s) => {
       const { shows } = glassOf(s);
       if (shows === null || !looking(es) || es.run.deck[shows] === undefined) return;
-      emitMech(es, "case", "mirror", 1, () => `In the mirror you play ${defOf(es.game, es.run, shows).name}.`);
-      for (const t of turned(es, shows, 0)) {
+      emitMech(es, "case", "mirror", 1, () => `In the mirror you play ${cardSaid(es.game, es.run, shows)}.`);
+      for (const t of turned(es, shows, 0, undefined, es.enc.player.statuses.grit)) {
         if (t.does === "block") for (const e of es.enc.enemies) addBlock(es, { unit: "enemy", uid: e.uid }, t.amount);
         else for (let i = 0; i < t.times && es.enc.outcome === null; i++) dealHit(es, { src: "case" }, null, { unit: "player" }, t.amount, true);
       }
@@ -33,7 +33,7 @@ export const mirrorRule: RoomRule = {
   observe: (es, s) => {
     const { shows, next } = glassOf(s);
     if (!looking(es)) return { short: "The glass is dark", sign: { off: true } };
-    const name = (uid: CardUid): string => defOf(es.game, es.run, uid).name;
+    const name = (uid: CardUid): string => cardSaid(es.game, es.run, uid);
     return { short: shows !== null ? `In the mirror: ${name(shows)}` : next !== null ? `In the mirror next turn: ${name(next)}` : "The mirror is a turn late", ...(shows ?? next) === null ? {} : { sign: { word: name((shows ?? next)!) } } };
   },
 };

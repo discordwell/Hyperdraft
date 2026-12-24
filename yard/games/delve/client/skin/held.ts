@@ -6,10 +6,10 @@ import { tool, type Tool } from "./tools.ts";
 import type { Model } from "./voxels.ts";
 
 export type Held = Tool | "stone" | "ore" | "wedge" | "whetstone" | "spade" | "door" | "timber" | "jar" | "moonstone" | "mirror"
-  | "pail" | "bread" | "cloth" | "drill" | "iron" | "mallet" | "tally" | "sack" | "blade" | "coin" | "anvil" | "cart" | "hurdle" | "turf" | "spike" | "flask" | "slab" | "post" | "crest" | "plank" | "board" | "barrow" | "gap";
+  | "pail" | "bread" | "cloth" | "drill" | "iron" | "mallet" | "tally" | "sack" | "blade" | "coin" | "anvil" | "cart" | "hurdle" | "turf" | "spike" | "flask" | "slab" | "post" | "crest" | "plank" | "steps" | "barrow" | "gap";
 export type Item = { readonly kind: Held; readonly size?: number; readonly ink?: string };
 
-const TOOLS: ReadonlySet<string> = new Set<Tool>(["pick","maul","trowel","mattock","chisel","horn","shield","lamp","staff","spear","adze","bar","hatchet","rod","hammer"]);
+const TOOLS: ReadonlySet<string> = new Set<Tool>(["pick","maul","trowel","mattock","chisel","horn","shield","lamp","staff","spear","adze","bar","hatchet","hammer"]);
 
 /** A light stands on her palm, so that it is over her hand and not before her face. */
 const UNDER: ReadonlySet<Held> = new Set<Held>(["lamp", "jar", "moonstone"]);
@@ -91,8 +91,8 @@ function thing(m: Model, kind: Thing, ink?: string) {
       for (const y of [-8,7]) b(I.iron,-3,y,-7, 2,3,16, "steel");
       return;
     case "hurdle":
-      for (let i = 0; i < 4; i++) b(I.bark,-1,-10,-6+i*4, 2,20,2, "grain");
-      for (let i = 0; i < 6; i++) b(i%2 ? I.wood : I.oak, -1.5+(i%2),-8+i*3,-7, 2,2,17, "grain");
+      for (const z of [-8,6]) b(I.bark,-1,-10,z, 3,20,3, "grain");
+      for (let i = 0; i < 4; i++) b(i%2 ? I.wood : I.ash, -1,-7+i*5,-6, 2,3,13, "grain");
       return;
     case "timber":
       b(I.wood,-1,-14,-1, 5,30,5, "grain");
@@ -161,10 +161,9 @@ function thing(m: Model, kind: Thing, ink?: string) {
       b(I.iron,-2,-4,-2, 6,3,6, "steel");
       b(I.iron,-8,-1,-3, 18,5,8, "steel");
       return;
-    // A split board on its edge, the grain in it climbing to the right.
-    case "board":
-      b(I.wood,-13,-9,-2, 28,19,4, "end");
-      for (const [x,y] of [[8,-6],[8,-1],[8,4]] as const) for (let i = 0; i < 4; i++) b(I.bark,x-i*7,y+(i > 1 ? 2 : 0)+(i > 2 ? 2 : 0),-3, 7,2,1, "grain");
+    // Three steps up toward the foe.
+    case "steps":
+      for (const [i, step] of [I.slate, I.stone, I.crown].entries()) b(step,6-i*8,-9,-4, 8,6+i*6,9);
       return;
     case "barrow":
       b(I.wood,-9,-4,-5, 17,8,11, "grain");

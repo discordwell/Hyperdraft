@@ -7,34 +7,38 @@
 // Regression (shell-mend verify, round 1; three games' touch players): disabled while any replay played, a tap on it
 // straight after a play found it disabled at the press and live at the release, and the browser gave it no click.
 
-import type { CSSProperties } from "react";
-import { useLayoutEffect, useSyncExternalStore } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, HTMLAttributes, MouseEvent, PointerEvent, ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { undoKey } from "../app/machine.ts";
-import type { Snapshot } from "../app/store.ts";
-import type { GameShape } from "../game.ts";
+import { undoStands } from "../game.ts";
 import type { Leads } from "../session/stood.ts";
 import { PHONE } from "../theme/css.ts";
-import { useTip } from "./Tip.tsx";
+import { whenHeld } from "./hold.ts";
+import type { TipOpts } from "./Tip.tsx";
+import { tips, useTip } from "./Tip.tsx";
 
 /**
- * What the button's tooltip says (docs/yard/harness/WORDS.md): where one press leads (the owner, 2026-12-24: "Back to
- * turn 3: before Brace"), or why there is none, in words a player would be told. Regression (ask T7-undo-start, the second
+ * What the button's tooltip says (docs/yard/harness/WORDS.md): where one press leads ("Back to turn 3: before you played
+ * Brace"), or why there is none, in words a player would be told. Regression (ask T7-undo-start, the second
  * game's slice, 2026-12-09): at every fight's start it read "Nothing to take back: the last step showed something new.",
  * where nothing had been played, and the reason was the engine's.
  */
-export function undoLine(leads: Leads | null, why: "yet" | "kept" | "boss"): string {
+export function undoLine(leads: Leads | null, why: "yet" | "kept" | "boss" | "changed" | "end"): string {
   if (leads !== null) {
-    const { to, before } = leads;
-    return to === null ? `Back to before ${before}.` : `Back to ${"turn" in to ? `turn ${to.turn}` : to.stop}: before ${before}.`;
+    // What a step costs and gives is left out of what was done (session/did.ts); a card's name may end its sentence itself.
+    const { to } = leads, before = /[.!?]$/.test(leads.before) ? leads.before : `${leads.before}.`;
+    return to === null ? `Back to before ${before}` : `Back to ${"turn" in to ? `turn ${to.turn}` : to.stop}: before ${before}`;
   }
   if (why === "boss") return "This is as far back as you can go: the last boss stays beaten.";
+  if (why === "changed") return "This is as far back as you can go: the game has changed since.";
+  if (why === "end") return "This is as far back as you can go.";
   return why === "kept" ? "You can't take back your last move, because it showed you something you hadn't seen." : "Nothing to undo yet.";
 }
 
-/** Whether UNDO has a place on this page: on Regular it stays, grey where the way back begins, and on Hard it is there while something can go back. */
-export const undoStands = (snap: Pick<Snapshot<GameShape>, "shell">): boolean => snap.shell.undoDepth > 0 || snap.shell.free === true;
+// Where a game asks whether to put its own UNDO on a page.
+export { undoStands };
 
 /** How many UNDOs the game itself has on the page now. */
 let own = 0;
@@ -59,17 +63,109 @@ export function useOwnUndo(): void {
 /** The arrow over the word. */
 const LOOK: CSSProperties = { display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, padding: "2px 4px", lineHeight: 1 };
 
-function Plain(props: { readonly style?: CSSProperties }) {
+/** How long a press stands on UNDO before the way back opens (ui/WayBack.tsx), and how far it may move meanwhile. */
+const HOLD_MS = 350, SLOP = 10;
+
+/** Opens the way back by a hold, a right click, the small arrow in the button's corner, or an arrow key on the button; a short press is UNDO's own. */
+function useWayBack(on: boolean): Pick<HTMLAttributes<HTMLButtonElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onPointerLeave" | "onContextMenu" | "onKeyDown"> & { /** Whether the press this click ends has opened it. */ readonly opened: () => boolean; readonly open: (by: HTMLElement) => void } {
   const store = useStore();
-  const snap = useSnap();
+  const press = useRef<{ readonly x: number; readonly y: number; readonly off: () => void } | null>(null);
+  const did = useRef(false);
+  const drop = (): void => {
+    press.current?.off();
+    press.current = null;
+  };
+  useEffect(() => drop, []);
+  const open = (by: HTMLElement): void => {
+    drop();
+    tips.clear();
+    did.current = store.openWay(by);
+  };
+  return {
+    open,
+    opened: () => did.current,
+    onPointerDown: (e) => {
+      did.current = false;
+      drop();
+      if (!on || e.button !== 0) return;
+      const by = e.currentTarget;
+      press.current = { x: e.clientX, y: e.clientY, off: whenHeld(e.timeStamp, HOLD_MS, () => open(by)) };
+    },
+    onPointerMove: (e) => {
+      if (press.current !== null && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > SLOP) drop();
+    },
+    onPointerUp: drop,
+    onPointerCancel: drop,
+    onPointerLeave: drop,
+    onContextMenu: (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (on && !did.current) open(e.currentTarget);
+    },
+    onKeyDown: (e) => {
+      if (!on || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      open(e.currentTarget);
+    },
+  };
+}
+
+/** The small arrow, in the button's lower right corner, where it takes no room of the button's: a press on it opens the way back. */
+const ARROW = 14;
+
+/** What makes a button an UNDO: spread `button` on it and draw `arrow` last in it. `on`: a press does something; `none`: nothing goes back any more. */
+export type UndoPress = { readonly on: boolean; readonly none: boolean; readonly button: ButtonHTMLAttributes<HTMLButtonElement>; readonly arrow: (style?: CSSProperties) => ReactNode };
+
+/**
+ * `line`: what its tooltip says where the game has words of its own; else where one press leads (`undoLine`). `first`: a
+ * press takes back something the game holds that is no step of the run (its own `undo` in `Local`), so it is on without one.
+ */
+type OwnUndo = { readonly line?: string | undefined; readonly first?: boolean; readonly tip?: TipOpts };
+
+function usePress({ line, first = false, tip: opts = {} }: OwnUndo = {}): UndoPress {
+  const store = useStore();
+  const { shell } = useSnap();
   const phone = useForm() === "phone";
-  const tip = useTip({ title: "Undo", line: undoLine(store.undoLeads(), store.nothingToUndo()), key: undoKey() });
+  const none = shell.undoDepth === 0 && !first, way = shell.undoDepth > 0 || (shell.aheadDepth ?? 0) > 0, on = way || first;
+  const { opened, open, ...hold } = useWayBack(way);
+  const tip = useTip({ title: "Undo", line: line ?? undoLine(store.undoLeads(), store.nothingToUndo()), key: undoKey(), ...(way ? { opens: "Hold it for the whole way back." } : {}) }, opts);
+  const onClick = (e: MouseEvent<HTMLButtonElement>): void => {
+    if (opened()) return;
+    const r = e.currentTarget.getBoundingClientRect(), k = r.width / Math.max(1, e.currentTarget.offsetWidth);
+    const small = way && e.detail > 0 && !phone && r.right - e.clientX < ARROW * k && r.bottom - e.clientY < ARROW * k;
+    if (none || small) open(e.currentTarget);
+    else store.send({ kind: "undo" });
+  };
+  // A finger's hold opens the way back in place of the words, which it says itself; with nothing to go to, the words say why.
+  const held = way ? { ...hold, onPointerLeave: (e: PointerEvent<HTMLButtonElement>) => (hold.onPointerLeave?.(e), tip.onPointerLeave(e)), onPointerMove: (e: PointerEvent<HTMLButtonElement>) => (hold.onPointerMove?.(e), e.pointerType === "mouse" && tip.onPointerMove(e)) } : {};
+  const button = { type: "button", ...tip, ...held, "data-control": "undo", disabled: !on, "aria-label": "Undo", "aria-haspopup": way ? "menu" : undefined, "aria-expanded": way ? shell.way === true : undefined, onClick } as const;
+  // Drawn by its edges and no `<svg>`: a game that puts a sign of its own in place of the button's drawing (a hand, seen 2026-12-24) had it here a second time.
+  const arrow = (style?: CSSProperties): ReactNode => way && <i aria-hidden="true" data-way-arrow="" style={{ position: "absolute", right: 2, bottom: 2, width: 0, height: 0, border: "solid transparent", borderWidth: "5px 3.5px 0", borderTopColor: "currentColor", pointerEvents: "none", ...style }} />;
+  return { on, none, button, arrow };
+}
+
+/** The style a button needs for a finger's hold to be the button's. */
+export const HELD: CSSProperties = { touchAction: "manipulation", WebkitTouchCallout: "none", userSelect: "none" };
+
+/** For an UNDO that a game draws itself: all the shell's own does, by a press, a hold, a right click, the small arrow and the keys. */
+export function useUndoPress(own?: OwnUndo): UndoPress {
+  useOwnUndo();
+  return usePress(own);
+}
+
+function Plain(props: { readonly style?: CSSProperties }) {
+  const phone = useForm() === "phone";
+  const { on, none, button, arrow } = usePress();
+  // Nothing goes back any more, and the way forward is still open.
+  const grey: CSSProperties = none && on ? { opacity: 0.45 } : {};
   return (
-    <button type="button" {...tip} data-control="undo" disabled={snap.shell.undoDepth === 0} aria-label="Undo" onClick={() => store.send({ kind: "undo" })} style={{ ...LOOK, fontSize: phone ? 12 : 13, ...props.style }}>
-      <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none" }}>
+    <button {...button} style={{ position: "relative", ...LOOK, fontSize: phone ? 12 : 13, ...HELD, ...props.style }}>
+      <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", ...grey }}>
         <path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" }} />
       </svg>
-      <span>UNDO</span>
+      <span style={grey}>UNDO</span>
+      {arrow()}
     </button>
   );
 }

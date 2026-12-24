@@ -89,7 +89,10 @@ export const reachedNow = (): Reached => ({ act: reached, met: new Set([...stood
 /** The pages of the entries every game's frame is filled with: all of them but the ones nobody is told of yet. */
 export function entryPages(e: Entries, at: Reached): Pages {
   const all = allEntries(e).filter(({ it }) => it.waits?.unsaid !== true || isOpen(it.waits, at));
-  return { ids: new Set(all.map(({ to }) => to)), cards: new Map(e.cards.map((c) => [c.name.toLowerCase(), `c:${c.id}`])) };
+  const ids = new Set<string>(all.map(({ to }) => to));
+  // Regression (2026-12-24): a sign that led to a page another entry tells now ("Hits a carriage", once a rule's) had no way to the wiki.
+  for (const [was, to] of Object.entries(e.moved)) if (to !== undefined && ids.has(to)) ids.add(was);
+  return { ids, cards: new Map(e.cards.map((c) => [c.name.toLowerCase(), `c:${c.id}`])) };
 }
 
 /** A run has come to this act: its pages open, and those of the acts before it. */
@@ -131,10 +134,17 @@ export function setGameTerms(next: GameTerms | undefined, gameTitle?: string): v
   emit();
 }
 
-/** Whether the game has the frame every game's wiki has, handed in with its terms. */
+let unheard: () => void = () => {};
+/**
+ * Whether the game has the frame every game's wiki has, handed in with its terms. Its pages are known as the entries come,
+ * whoever asked for them. Regression (2026-12-24): they were read only where this file had asked, and of a page of offered
+ * cards the wiki lit the money and the health and none of the cards.
+ */
 export function setFramed(on: boolean): void {
   if (on === framed) return;
   framed = on;
+  unheard();
+  unheard = on ? ENTRIES.subscribe(emit) : () => {};
   emit();
 }
 
@@ -143,7 +153,7 @@ export function setFramed(on: boolean): void {
  * terms has no file beside its page (packages/shell/bin/build.ts `writeShellAsk`), so none is asked for.
  */
 export function wantPages(): void {
-  if (framed && typeof fetch === "function") return void (ENTRIES.now().it === null && ENTRIES.want().then((came) => came && emit()));
+  if (framed && typeof fetch === "function") return void ENTRIES.want();
   if (file !== null || asking || terms === undefined || typeof fetch !== "function") return;
   asking = true;
   void askFile().then((f) => {

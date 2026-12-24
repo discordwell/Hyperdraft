@@ -13,9 +13,7 @@ import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { undoLine } from "../../../packages/shell/src/ui/UndoButton.tsx";
-import { undoKey } from "../../../packages/shell/src/app/machine.ts";
+import { HELD, useUndoPress } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { VERB } from "./engine.tsx";
 import type { ClientKey, GlyphName, Kept } from "./shape.tsx";
@@ -87,13 +85,16 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   const key = session?.undoKey() ?? null;
   const face = given !== null ? { who: given, did: null } : key === null || name === null ? null : undoFace(key, name);
   const kept = depth === 0 && props.kept !== null && props.kept !== "turn" ? props.kept : null;
-  // A tap is UNDO's own, on or off, and a hold reads it. Regression (the undo check, 2026-12-21): on a phone one press
-  // too many opened its card, and that card took the next touch, a card's drag or END TURN.
-  const tip = useTip({ title: "Undo", line: given !== null ? `Takes ${given} back out of her arms.` : snap.shell.free === true ? undoLine(store.undoLeads(), store.nothingToUndo()) : undoWords(depth, key, name, kept), key: undoKey() }, { acts: true });
+  const line = given !== null ? `Takes ${given} back out of her arms.` : snap.shell.free === true ? undefined : undoWords(depth, key, name, kept);
+  // A tap is UNDO's own, on or off: a hold opens the way back, and reads it where there is none. Regression (the undo
+  // check, 2026-12-21): on a phone one press too many opened its card, and that card took the next touch, a card's drag
+  // or END TURN.
+  const { on, button, arrow } = useUndoPress({ line, first: given !== null, tip: { acts: true } });
   const { phone } = props;
   const nothing = depth === 0 && kept === null;
   const style: CSSProperties = {
     ...at(props.rect),
+    ...HELD,
     minWidth: 0,
     minHeight: 0,
     padding: phone ? 2 : 0,
@@ -110,7 +111,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
     borderRadius: 12,
     lineHeight: 1,
     textTransform: "none",
-    cursor: depth > 0 ? "pointer" : "default",
+    cursor: on ? "pointer" : "default",
     opacity: 1,
     zIndex: 13,
   };
@@ -123,7 +124,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   const did = face?.did == null ? null : <Glyph name={face.did} size={phone ? 12 : 16} style={{ flex: "none" }} />;
   const small: CSSProperties = { fontSize: phone ? 11 : 16, maxWidth: props.rect.w - 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textTransform: "none", letterSpacing: 0 };
   return (
-    <button type="button" {...tip} className="display" data-control="undo" data-kept={kept ?? undefined} disabled={depth === 0} aria-label={kept === null ? "Undo" : `Can't undo: ${KEPT_WORDS[kept].short}`} onClick={() => store.send({ kind: "undo" })} style={style}>
+    <button {...button} className="display" data-kept={kept ?? undefined} aria-label={kept === null ? "Undo" : `Can't undo: ${KEPT_WORDS[kept].short}`} style={style}>
       {kept === null ? (
         <>
           {!long && (
@@ -152,6 +153,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
           </span>
         </>
       )}
+      {arrow({ right: 5, bottom: 5 })}
     </button>
   );
 }

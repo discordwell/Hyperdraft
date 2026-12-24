@@ -44,6 +44,8 @@ class Knot {
   hasAttribute(name: string) { return this.attrs.has(name); }
   toggleAttribute(name: string, on: boolean) { on ? this.attrs.set(name, "") : this.attrs.delete(name); }
   appendChild(k: Knot) { return this.insertBefore(k, null); }
+  prepend(k: Knot) { this.insertBefore(k, this.firstChild); }
+  remove() { this.parentNode?.removeChild(this); }
   insertBefore(k: Knot, before: Knot | null) {
     k.parentNode?.removeChild(k);
     k.parentNode = this;
@@ -95,6 +97,11 @@ export async function mounted(node: ReactNode) {
   };
   Object.assign(doc, { body, documentElement: body, head: new Knot(doc, 1, "head"), activeElement: body, defaultView: win });
   vi.stubGlobal("window", win);
+  // A test that hears the page's keys itself has put its own there.
+  if (!("addEventListener" in globalThis)) {
+    vi.stubGlobal("addEventListener", win.addEventListener);
+    vi.stubGlobal("removeEventListener", win.removeEventListener);
+  }
   vi.stubGlobal("document", doc);
   vi.stubGlobal("Element", Knot);
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
@@ -119,8 +126,8 @@ export async function mounted(node: ReactNode) {
       await fire("pointerout", from, under);
       if (from === null) await fire("pointerover", under, null);
     },
-    /** It clicks where it is. */
-    click: () => fire("click", under, null, { down: true }),
+    /** It clicks where it is, `how`: what else the browser says of it. */
+    click: (how: object = {}) => fire("click", under, null, { down: true, ...how }),
     /** A pointer goes down on the first element with this attribute, `how`: what the browser says of it. */
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** The style each element with this attribute has now. */

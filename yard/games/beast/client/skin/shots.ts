@@ -95,13 +95,16 @@ export const ACROSS: Readonly<Record<string, number>> = {
   air_horn: 0.42, musical_chairs: 0.4, previously_on: 0.68, cut_to_black: 0.55, short_circuit: 0.36, across_hall: 0.76, carry_set: 0.42, front_row: 0.34,
 };
 
+/** A shot taken from a place of its own. */
+export function stagedShot(staged: Staged): Shot {
+  const { kind, tone = 0, middle, burst = middle, marks = [], crowd = "before", edge, floor } = staged;
+  return { ...PLAIN, kind, tone, face: middle, burst, marks, crowd, staged, ...(edge === undefined ? {} : { edge }), ...(floor === undefined ? {} : { floor }) };
+}
+
 /** How a card's picture is taken, by its key in the pool; a card with no row yet is a scare. */
 export function shotOf(card: string): Shot {
   const staged = STAGED[card];
-  if (staged !== undefined) {
-    const { kind, tone = 0, middle, burst = middle, marks = [], crowd = "before", edge, floor } = staged;
-    return { ...PLAIN, kind, tone, face: middle, burst, marks, crowd, staged, ...(edge === undefined ? {} : { edge }), ...(floor === undefined ? {} : { floor }) };
-  }
+  if (staged !== undefined) return stagedShot(staged);
   const [kind, own] = SHOTS[card] ?? ["scare"];
   return { kind, ...PLAIN, ...KINDS[kind], ...own };
 }

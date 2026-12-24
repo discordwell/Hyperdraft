@@ -241,7 +241,7 @@ export function historyOf(ended: readonly Finished[]): History {
 
 // ---- the words ------------------------------------------------------------------------------------------------------------
 
-/** The setting a run was played on, as the new-run page names it. */
+/** The setting a run was played on, as the title names it. */
 const SETTING: Readonly<Record<PastVideo["difficulty"], string>> = { regular: "Regular", hard: "Hard" };
 const ENDED: Readonly<Record<PastVideo["result"], string>> = { won: "Won", lost: "Lost" };
 

@@ -1,7 +1,7 @@
 // Family `walls` (A3 r1; part P-mason; the cards round of 2026-12-22): the mason's ops (synthesis 12.2 S17 to S19), and
 // what happens to a wall or a Cairn that leaves the course broken or thrown down (`falls`). The Fold's `foldMend`, Topple,
 // a wall's own fire and S16's wall fields (`WallData` `fall`, `bites`, `guards`, `healthPer`) stay in work.ts, P-roads's.
-// Gatepost's `unbatter` and Buttress's `hitBack` are read where a foe's hit meets the walls (course/index.ts), through
+// Gatepost's `unbatter` and Bounce Back's `hitBack` are read where a foe's hit meets the walls (course/index.ts), through
 // `unbattered` and `hitBacks` here.
 //
 // Health a card gives a wall, by these ops or by being laid to its left under a Fold (work.ts `liftWalls`), is one gain
@@ -132,7 +132,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     worth: () => 0,
     scales: () => [],
   },
-  // Buttress (2026-12-22): its fire does nothing; the course hits back once it has told the walls a foe's hit struck
+  // Bounce Back (2026-12-22): its fire does nothing; the course hits back once it has told the walls a foe's hit struck
   // (`hitBacks`, index.ts `afterHit`).
   hitBack: {
     part: "P-mason",
@@ -143,7 +143,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     worth: (op, _n, thing, r) => (wallsAt(op.at, thing, r).length === 0 ? 0 : FOE_HP_AT_LEAF * sizeAt(r.t, op.size, thing.tier) * r.b.foes),
     scales: () => [],
   },
-  // Turf Wall and Gate Hurdle (2026-12-22): its fire does nothing; the Work reads it once a card laid has hit (`strikesOff`).
+  // Turf Wall and Swinging Gate (2026-12-22): its fire does nothing; the Work reads it once a card laid has hit (`strikesOff`).
   strikeOff: {
     part: "P-mason",
     fields: {},
@@ -177,7 +177,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     },
     scales: () => [],
   },
-  // Staggered Stones (2026-12-22): each wall reads the one before it as it stands then, so what the first passes on is
+  // Wall on Wall (2026-12-22): each wall reads the one before it as it stands then, so what the first passes on is
   // passed on again.
   stagger: {
     part: "P-mason",
@@ -212,7 +212,7 @@ export function unbattered(c: CourseState, data: (card: string) => CourseCardDat
 }
 
 /**
- * What hits back at a foe whose one hit the walls at blocks `took` took: each Buttress standing to the left of one of
+ * What hits back at a foe whose one hit the walls at blocks `took` took: each Bounce Back standing to the left of one of
  * them, once, left to right, at the tier it last fired at (tiers.ts `standingTier`).
  */
 export function hitBacks(c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning, took: readonly number[]): FoeHit[] {

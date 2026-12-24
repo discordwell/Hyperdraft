@@ -11,10 +11,10 @@ type Kind = keyof Book["initial"];
 type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
 
 const url = (svg: string): string => `url("data:image/svg+xml,${svg.replace(/"/g, "'").replace(/[%#<>{}]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`)}")`;
-const at = (l: Laid): string => `url("${l.url}") 0 0 / ${l.px}px`;
+export const at = (l: Laid): string => `url("${l.url}") 0 0 / ${l.px}px`;
 
 /** A frame of lines one inside the other, from the outside in, as a border-image: it takes no room, and its lines are as thick on every size. */
-function frame(lines: readonly (readonly [colour: string, px: number])[], out = 0): string {
+export function frame(lines: readonly (readonly [colour: string, px: number])[], out = 0): string {
   const all = lines.reduce((n, l) => n + l[1], 0), side = Math.ceil(all) * 2 + 8, cut = Math.ceil(all);
   let x = 0;
   const rects = lines.map(([colour, px]) => { const r = `<rect x="${x + px / 2}" y="${x + px / 2}" width="${side - 2 * x - px}" height="${side - 2 * x - px}" fill="none" stroke="${colour}" stroke-width="${px}"/>`; x += px; return colour === "none" ? "" : r; }).join("");
@@ -42,7 +42,7 @@ export function bookCss(b: Book): string {
     ...(Object.keys(behind) as Rarity[]).map((r) => `.card.card.card[data-card-kind="${k}"][data-rarity="${r}"]::after { background: ${at(b.vellum)}; }`),
   ]).join("\n");
 
-  const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-out, .m-large, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"]';
+  const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-out, .m-large, [data-region^="drawer-"], [data-region="take-out"]';
   /** The one way on of a page. */
   const MAIN = ".m-way.m-main, .m-take.m-take:not(:disabled), .m-start[data-lit] > .m-start-name";
   return `
@@ -111,7 +111,7 @@ button[data-control="end-turn"][data-spent]:not(:disabled) { border-image: ${fra
 [data-held] { border: none !important; border-radius: 0 !important; overflow: visible !important; }
 
 /* A page's name begins with a painted letter. */
-.m-page h1::first-letter, [data-region^="drawer-"] h2::first-letter, [data-region="wiki"] [role="dialog"] h2::first-letter { background: ${b.initial.skill}; color: ${lit}; padding: .02em .13em .06em; margin-right: .08em; box-shadow: inset 0 0 0 .035em ${ink}, inset 0 0 0 .075em ${gold}; }
+.m-page h1::first-letter, [data-region^="drawer-"] h2::first-letter { background: ${b.initial.skill}; color: ${lit}; padding: .02em .13em .06em; margin-right: .08em; box-shadow: inset 0 0 0 .035em ${ink}, inset 0 0 0 .075em ${gold}; }
 /* A card is a small leaf: its cost a painted initial, its miniature in a frame, and as much gold as it is rare. */
 .card.card.card { --head: none; --from: 0px; }
 .card.card.card::before, .card.card.card > div::before { display: none; }

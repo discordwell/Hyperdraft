@@ -14,3 +14,13 @@ export function movedPages(pages: readonly { readonly id: string; readonly title
     return to === undefined ? [] : [[`u:${p.id}`, to] as const];
   }));
 }
+
+/**
+ * By a rule's address, that of the word it tells of: of several, the one with the fewest rules beside it, which is the one
+ * it is about. The wiki had a page for each rule once, and a game's signs lead there: "Hits a carriage" is a rule.
+ */
+export function ruledPages(words: readonly { readonly id: string; readonly rules: readonly string[] }[]): ReadonlyMap<Address, Address> {
+  const by = new Map<Address, Address>();
+  for (const { id, rules } of [...words].sort((a, b) => a.rules.length - b.rules.length)) for (const rule of rules) if (!by.has(`u:${rule}`)) by.set(`u:${rule}`, `t:${id}`);
+  return by;
+}

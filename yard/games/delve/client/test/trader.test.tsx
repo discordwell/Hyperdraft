@@ -522,7 +522,7 @@ describe("a trade by presses", () => {
 // 2026-12-23, as asked: the trader's stop is a stall nobody stands at. Its cart, its honesty box and its crusher are drawn in
 // code from the voxel parts, on the act's own ground (skin/world.ts `roadside`, skin/stall.ts), and the page's wares stand on
 // the painted shelves. It stands under the wares and the pack, and keeps LN9 as the difficulty page's scene does
-// (new-run.test.tsx).
+// (starts.test.tsx).
 /** The sizes the game is played at. */
 const SIZES = [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1728, 934], [1920, 1080]] as const;
 
@@ -864,4 +864,14 @@ describe("her shop stays open until the player leaves (ADDENDUM-15 item 3)", () 
     expect(engine.observe(after).inner.run.gold).toBe(0);
     leftOpen(starters(after));
   });
+});
+
+// Regression (a phone's pages looked through by finger, 2026-12-24): the rock she stands on had come over the crusher, so on
+// a phone nobody saw that a card could be taken out there, nor its price.
+it("draws the crusher before the rock she stands on, on a phone, in a box that keeps no finger from her plate", () => {
+  const page = onPhone(storeOf(withGold(frame(FRAME.trader), 200))), tag = (attr: string): string => new RegExp(`<div[^>]*${attr}[^>]*>`).exec(page)![0], layer = (attr: string): number => Number(/z-index:(\d+)/.exec(tag(attr))?.[1] ?? 0);
+  expect(page.indexOf('data-removal="open"')).toBeGreaterThan(page.indexOf('data-before-rock=""'));
+  expect(page.indexOf('data-before-rock=""')).toBeGreaterThan(page.indexOf('data-region="herself"'));
+  expect(layer('data-before-rock=""')).toBeGreaterThanOrEqual(layer('data-region="herself"'));
+  expect(tag('data-before-rock=""')).not.toMatch(/inset|width|height|right|bottom/);
 });
