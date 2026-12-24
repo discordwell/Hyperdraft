@@ -131,6 +131,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   delve_tailings: ["gather", "block", in_("spade"), null, wall(2, I.bark), dust],
   delve_rebuild: ["build", "block", in_("stone"), in_("trowel"), wall(4)],
   delve_raisecourse: ["stack", "block", in_("stone", 1.05), null, wall(4)],
+  delve_isthatall: ["stack", "block", in_("stone", 1.05), null, wall(4)],
   delve_staggered: ["build", "block", in_("stone", 1.1), null, wall(2), along],
   delve_topple: ["topple", "block", null, null, { of: "fall", what: "wall" }, dust],
   delve_behindwall: ["throw", "block", in_("stone", 1.2), null, { of: "throw", item: in_("stone", 1.2), spin: 1 }, wall(3)],
@@ -188,6 +189,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   // Never laid: she does this before the first blow of a card that has dug (plan.ts `by`), whose tool stays in her hand.
   delve_grease: ["rub", "here", null, in_("ore", .5, I.gold), { of: "sparks", ink: I.gold }],
   delve_lastjob: ["pat", "block", null, null, { of: "job" }],
+  delve_putback: ["stack", "face", in_("stone", 1), null, dust],
   delve_bothhands: ["both", "foe", in_("pick", 1.3), in_("pick", 1.3), { of: "sparks", ink: I.rime }],
   delve_findgrain: ["pry", "block", in_("spade", 1.2), null, crack],
   delve_gap: ["look", "block", in_("staff", 1.3), null, { of: "prop", item: in_("gap") }, along],

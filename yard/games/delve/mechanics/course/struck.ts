@@ -9,7 +9,8 @@ import { COURSE } from "../types.ts";
 import { cardData, dataFn } from "./data.ts";
 import { getsUp } from "./deals.ts";
 import { onCourse } from "./ops/counts.ts";
-import { falls, hitBacks, unbattered } from "./ops/walls.ts";
+import { rowMarks } from "./ops/marks.ts";
+import { falls, gained, hitBacks, unbattered } from "./ops/walls.ts";
 import { cardName, coursePort, emitAbout, hitOutside } from "./port.ts";
 import { sizeAt, standingTier } from "./tiers.ts";
 import { courseTuning } from "./tuning.ts";
@@ -19,13 +20,15 @@ export function strikeWall(es: EncSim, c: CourseState, w: Built, amount: number,
   const t = courseTuning(es.game);
   const d = dataFn(es.game)(w.card);
   const took = Math.min(w.health, amount * times);
-  w.health -= took;
+  // Is That All? (2026-12-24): what the hit would take is what the wall gains, and none is taken.
+  const gains = took * (rowMarks(c).packs ?? 0);
+  w.health += gains > 0 ? gains : -took;
   // A3 r1 S16 `bites` (Swinging Gate): the foe whose hit the wall takes gains the status, sized at the tier the wall last fired at.
   const bites = d.wall!.bites !== undefined && took > 0 ? { status: d.wall!.bites.status, n: sizeAt(t, d.wall!.bites.stacks, standingTier(w)) } : null;
   const fell = w.health > 0 ? null : wallLeaves(d, t) ? "broke" : "flat";
   if (fell !== null) w.flat = true;
   if (fell === "broke") c.built = c.built.filter((b) => b !== w);
-  return { uid: w.uid, at: w.at, took, times, by, bites, fell };
+  return { uid: w.uid, at: w.at, took, times, by, bites, fell, gains };
 }
 
 /**
@@ -64,10 +67,12 @@ export function tellWalls(es: EncSim, c: CourseState, struck: readonly WallStruc
 
 function tellStruck(es: EncSim, c: CourseState, w: WallStruck): void {
   const about = { card: w.uid, block: w.at };
+  const wall = w.gains > 0 ? c.built.find((b) => b.uid === w.uid) : undefined;
   // A battered wall says why it took more than the hit line's share for the walls (T5 r4 looker-screen S28: "takes 24"
   // beside "12 taken by your walls").
   // It carries its about as every other wall event does (LN38), so a screen knows which wall took the batter.
-  if (w.times > 1) emitMech(es, COURSE, "walled", w.took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${w.took}: a battering hit of ${Math.ceil(w.took / w.times)} strikes a wall ${w.times === 2 ? "twice" : `${w.times} times`} as hard.`, { card: w.uid as CardUid, block: w.at });
+  if (wall !== undefined) gained(c, dataFn(es.game), coursePort(es), wall, w.gains);
+  else if (w.times > 1) emitMech(es, COURSE, "walled", w.took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${w.took}: a battering hit of ${Math.ceil(w.took / w.times)} strikes a wall ${w.times === 2 ? "twice" : `${w.times} times`} as hard.`, { card: w.uid as CardUid, block: w.at });
   else emitAbout(es, "walled", w.took, about);
   if (w.bites !== null) coursePort(es).status(w.by, w.bites.status, w.bites.n, w.uid);
   if (w.fell === "broke" && !getsUp(es, w)) {

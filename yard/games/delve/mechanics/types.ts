@@ -609,6 +609,8 @@ export type CourseState = {
   extra?: number;
   /** 2026-12-22 (Burst the Vein): the ore dug this fight that went up in its blast (ops/dig.ts `burnOre`): paid no more. Absent: none. */
   burnt?: number;
+  /** 2026-12-24 (Put It Back): the ore dug this fight that she put back in the seam (ops/dig.ts `putBack`): paid no more, unless it is dug again. Absent: none. */
+  putBack?: number;
   /**
    * 2026-12-22: the foes that have fallen this fight, what a light with `fallen` counts (Glowworm Jar). The Work adds each
    * as it falls, and the course sets it to the fight's own list where a foe falls outside one. Absent: none.
@@ -866,7 +868,8 @@ export type CourseDue = { readonly walls: readonly WallStruck[] };
 
 /**
  * A wall a foe's hit struck: what it took, how many times as hard (a battering hit's), the status it gives the foe
- * (`bites`, Swinging Gate's and Shale Wall's), and what it did at no health ("broke": to the discard pile).
+ * (`bites`, Swinging Gate's and Shale Wall's), what it did at no health ("broke": to the discard pile), and what it gained
+ * in the place of losing what it took (Is That All?).
  */
 export type WallStruck = {
   readonly uid: number;
@@ -876,6 +879,7 @@ export type WallStruck = {
   readonly by: FoeRef;
   readonly bites: { readonly status: StatusWord; readonly n: number } | null;
   readonly fell: "flat" | "broke" | null;
+  readonly gains: number;
 };
 
 /**
@@ -1193,6 +1197,7 @@ export const COURSE_EVENTS = {
   barred: "a door is braced: who the noise woke comes in a turn later (n: 1)",
   thrown: "Cairns were thrown down and went to the discard pile (n: how many)",
   seamed: "the seam gained ore (n: the ore)",
+  putBack: "ore dug this fight lies in the seam again, and is paid no more (n: the ore; about: the card and its block)",
   thawed: "frozen blocks thawed (n: how many)",
   sanded: "blocks were sanded for next turn (n: how many)",
   gapped: "a card counted the empty blocks to its right, up to the next card (n: how many; about: the card and its block)",

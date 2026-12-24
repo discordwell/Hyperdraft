@@ -143,6 +143,32 @@ describe("what a run by mouse found (2026-12-24)", () => {
   });
 });
 
+// 2026-12-24: every block takes them, and each is quiet where what they are for is not there.
+describe("Is That All? and Put It Back in the air", () => {
+  it("with no wall every block is quiet and says so; with one, none is, and the wall says what the foes' hits leave it at", () => {
+    const bare = turn([], ["isthatall"]), quiet = held(bare.s, bare.hand[0]!).idle;
+    expect([quiet.size, new Set([...quiet.values()].map((w) => w.line))]).toEqual([LEN, new Set(["You have no wall."])]);
+    for (const form of ["desk", "phone"] as const) expect([...page(bare.s, form, bare.hand[0]!).matchAll(/data-aimed-idle/g)], form).toHaveLength(LEN);
+    const { s, hand: [card] } = turn([{ stands: { kind: "wall", health: 40 } }], ["isthatall"]);
+    expect(held(s, card!).idle.size).toBe(0);
+    const left = (x: DelveState) => engine.observe(x).turn!.after.walls.map((w) => [w.health, w.left]);
+    const [[now, then]] = left(s) as [[number, number]], [[health, fed]] = left(go(s, KEY.lay(card!, 2))) as [[number, number]];
+    expect(then).toBeLessThan(now);
+    expect([health, fed - health]).toEqual([now, now - then]);
+    // Laid in the same row, a wall is one.
+    expect(held(turn(["wall"], ["isthatall"]).s, turn(["wall"], ["isthatall"]).hand[0]!).idle.size).toBe(0);
+  });
+
+  it("with no ore dug every block is quiet and says so; with ore dug the ore's own block says what will lie there again", () => {
+    const bare = turn([], ["putback"]), quiet = held(bare.s, bare.hand[0]!);
+    expect([quiet.idle.size, new Set([...quiet.idle.values()].map((w) => w.line)), quiet.leaves]).toEqual([LEN, new Set(["You have dug no ore yet."]), null]);
+    // Dug out, the seam has no number of its own on the page.
+    const { s, hand: [card] } = turn([], ["putback"], { before: (_, c) => void Object.assign(c, { dug: 4, seam: { ...c.seam, ore: 0 } }) });
+    expect([held(s, card!).idle.size, held(s, card!).leaves]).toEqual([0, 4]);
+    for (const form of ["desk", "phone"] as const) expect(all(page(s, form, card!), "data-ore-left"), form).toEqual([4]);
+  });
+});
+
 describe("Both Hands in the air", () => {
   it("has a free block between two of the same card marked strongest and the two thinner, those that stand too", () => {
     for (const twin of ["pick", { stands: "cairn" }] as const) {

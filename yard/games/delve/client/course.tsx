@@ -228,12 +228,12 @@ function Block(props: {
           <Chip glyph="tier" lead={<span aria-hidden="true">+</span>} n={sand} tip={sandWords(sand)} style={{ position: "absolute", left: 4, top: face.y + 4, ...(phone ? { pointerEvents: "none" as const } : {}) }} />
         </span>
       )}
-      {seamHere !== null && props.seamOver !== true && (
+      {(seamHere !== null || props.leaves !== null) && props.seamOver !== true && (
         // On a phone the seam's chip stands in the marks' row over its block, under the foes' plates: 30 px over the face,
         // as on the desk, it stood over the first foe's plate (delve-merge, 2026-12-20; the second touch player). Under a
         // thing standing on the face it stands in that row's marks (Course `seamOver`). Over the gas (gas.tsx).
         <div data-seam-row={b.at} aria-hidden={phone || undefined} {...seamQuiet} className="row" style={{ position: "absolute", right: 2, zIndex: 1, ...(phone && s === null ? { top: -c.marks } : seamRowPlace(s !== null, face)), gap: 4, alignItems: "center", flexWrap: "nowrap", ...(phone ? { pointerEvents: "none" } : {}) }}>
-          <SeamChip course={course} cover={b.face || s === null ? null : { name: s.name, now: true }} floor={props.floor} diggers={props.diggers} />
+          {seamHere !== null && <SeamChip course={course} cover={b.face || s === null ? null : { name: s.name, now: true }} floor={props.floor} diggers={props.diggers} />}
           <SeamTaken n={props.taken} />
           {props.leaves !== null && <OreLeft n={props.leaves} />}
         </div>
@@ -782,6 +782,7 @@ export const IDLE_WORDS: Readonly<Record<Idle["why"], TipWords>> = {
   unfired: { title: "Never activates", line: "The fight is over before the cards to its left are done, so this card does nothing." },
   // T7 r6 fixer, 2026-12-09 (looker-first-timer F4): Burst the Vein laid with no ore dug.
   empty: { title: "Changes nothing", line: "There is nothing for it to count, so it does nothing." },
+  wants: { title: "Changes nothing", line: "What it is for is not there, so it does nothing." },
   // One Last Job on what holds while it stands (2026-12-24, the words as they were asked for).
   falls: { title: "Changes nothing", line: "Going again changes nothing. It only falls." },
   short: { title: "Changes nothing", line: "Your pack holds too little ore for it to spend, so it does nothing. Ore dug this fight reaches your pack once you win." },
@@ -799,6 +800,8 @@ const EMPTY_LINES: Readonly<Partial<Record<Count | CourseOp["op"], string>>> = {
   hand: "No card is left in your hand as it activates, so it hits for nothing.",
   fireHand: "No light is lit, or no card that hits is left in your hand, so nothing activates from it.",
   edgesFromHand: "No tool lies just right of it, or no tool is left in your hand, so nothing activates from it.",
+  packWalls: "You have no wall.",
+  putBack: "You have dug no ore yet.",
   lost: "Last turn took nothing from you or your walls, so it heals nothing and hits for nothing.",
 };
 
@@ -807,7 +810,7 @@ const EMPTY_LINES: Readonly<Partial<Record<Count | CourseOp["op"], string>>> = {
  * T5-alone-line); with cards there it does not change, it says that, and Temper names the edges it raises.
  */
 export function idleWords(idle: Idle, data: CourseCardData | null): TipWords {
-  if (idle.why === "empty") {
+  if (idle.why === "empty" || idle.why === "wants") {
     if (data?.wall?.healthPer?.count === "oreDug") return { title: IDLE_WORDS.empty.title, line: "No ore is dug in this fight yet, so it has no health, and it breaks after this Work." };
     const line = data?.ops.map((x) => ("count" in x ? EMPTY_LINES[x.count] : EMPTY_LINES[x.op])).find((x) => x !== undefined);
     const kind = data?.ops.map(kindNamed).find((k) => k !== null) ?? null;

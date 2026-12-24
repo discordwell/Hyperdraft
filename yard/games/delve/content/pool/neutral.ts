@@ -82,5 +82,7 @@ export const NEUTRAL_KINDS = {
   lastjob: { name: "One Last Job", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", on: "standing", ops: [{ op: "lastJob", n: [3, 3, 4, 5, 7] }] } },
   // 2026-12-24: it asks for two copies in one row.
   bothhands: { name: "Both Hands", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "pair", n: [1, 1, 2, 3, 4] }] } },
+  // 2026-12-24: ore tonight or Guard now. Once a fight: with an Ore Cart and a Muffle it gave Guard and ore every turn, silently and for ever.
+  putback: { name: "Put It Back", width: 1, type: "skill", rarity: "common", course: { kind: "move", usedUp: true, ops: [{ op: "putBack", size: s(1) }] } },
   breakguard: { name: "Break Guard", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "strip", who: "front", what: "guard" }, { op: "hit", who: "front", size: s(1) }] } },
 } as const satisfies Record<string, Kind>;

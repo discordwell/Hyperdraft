@@ -12,10 +12,11 @@ import type { Built, CourseCardData, CourseState, CourseTuning, FoeHit, FoeRef, 
 import type { ScaleWord } from "../scales.ts";
 import { sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
-import { freeBeside, guardsNow, isCairn, isWall, onCourse } from "./counts.ts";
-import { is, reachesBlock, stub } from "./family.ts";
+import { freeBeside, guardsNow, isCairn, isWall, onCourse, timesWord } from "./counts.ts";
+import { is, reachesBlock } from "./family.ts";
 import { levels } from "../who.ts";
 import type { Family, WorkCtx } from "./family.ts";
+import { mark, rowMarks } from "./marks.ts";
 
 // Written out and typed, as the other families write them: a value import of scales.ts or value.ts from a family closes
 // a cycle through data.ts and ops/index.ts that leaves this family undefined when a graph is entered here.
@@ -35,8 +36,13 @@ const stands = (b: Built, data: (card: string) => CourseCardData): boolean => on
 export function gain(x: WorkCtx, w: Built, amount: number): void {
   if (amount <= 0) return;
   w.health += amount;
-  x.port.emit("mended", amount, { card: w.uid, block: w.at });
-  if (guardsNow(x.c, x.r.data, w)) x.port.guard(amount);
+  gained(x.c, x.r.data, x.port, w, amount);
+}
+
+/** A standing wall has gained `amount` health, in the Work or by a foe's blow (struck.ts): said, and guarded for by a Rampart. */
+export function gained(c: CourseState, data: (card: string) => CourseCardData, port: Pick<WorkPort, "emit" | "guard">, w: Built, amount: number): void {
+  port.emit("mended", amount, { card: w.uid, block: w.at });
+  if (guardsNow(c, data, w)) port.guard(amount);
 }
 
 /** Under a Fold a wall hits `who` for `amount`, for a card laid to its right: every foe where the wall is the card after a Cast the Light. It keeps its health. */
@@ -199,7 +205,17 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     worth: () => 0,
     scales: () => [WALLS_SCALE],
   },
-  packWalls: stub("P-mason", "packWalls", { n: is.whole }),
+  // Is That All? (2026-12-24): a mark until her next turn, which the course reads as a foe's hit meets a wall (struck.ts
+  // `strikeWall`): the wall stops as much of it as ever, and gains that much in the place of losing it.
+  packWalls: {
+    part: "P-mason",
+    fields: { n: is.whole },
+    fire: (op, x) => mark(x.c, { packs: (rowMarks(x.c).packs ?? 0) + stepsAt(op.n, x.s.tier) }),
+    words: (op, s) => `this turn, your walls gain ${s.n(op.n) === 1 ? "" : `${timesWord(s.n(op.n))} `}the health that hits would take from them`,
+    // What it gives is the walls' health after the foes' turn, which the leaf reads as it stands.
+    worth: () => 0,
+    scales: () => [WALLS_SCALE],
+  },
 };
 
 /** The thickest wall: of the walls standing, the one with the most health, of two as thick the one further right. */

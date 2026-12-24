@@ -226,10 +226,10 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
  */
 function afterHit(es: EncSim, s: Json, hit: LandedOnYou): void {
   const c = st(s);
-  guardLeft(c, es.enc.player.block);
   const struck = c.due?.walls ?? [];
   delete c.due;
   tellWalls(es, c, struck);
+  guardLeft(c, es.enc.player.block);
   sendBack(es, c, hit, struck);
 }
 
@@ -303,7 +303,7 @@ function init(es: EncSim): Json {
  */
 function paid(c: CourseState, t: CourseTuning): number {
   const seam = t.seamPays === "by-ore" || (c.seam.ore === 0 && c.seam.start > 0) ? c.dug : 0;
-  return Math.max(0, seam + c.loose + (c.extra ?? 0) - (c.burnt ?? 0));
+  return Math.max(0, seam + c.loose + (c.extra ?? 0) - (c.burnt ?? 0) - (c.putBack ?? 0));
 }
 
 /**
@@ -419,6 +419,7 @@ function observe(es: EncSim, s: Json): Json {
     loose: c.loose,
     extra: c.extra ?? 0,
     burnt: c.burnt ?? 0,
+    ...(c.putBack === undefined ? {} : { putBack: c.putBack }),
     lost: c.lost ?? 0,
     wallsLost: c.wallsLost ?? 0,
     // A3 r1 (LN167 R5): the ore beyond the seam's own, Burst the Vein's count.

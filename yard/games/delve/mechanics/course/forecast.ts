@@ -306,8 +306,8 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       if (e.e === "hp" && e.unit.unit === "enemy" && e.cause === "bleeding") bites.push({ foe: e.unit.uid as number, n: -e.delta });
       if (e.e === "block" && e.unit.unit === "player") guard = e.after;
       const wall = e.e === "mech" && e.by === COURSE ? walls.get(e.about?.card ?? -1) : undefined;
-      if (e.e !== "mech" || wall === undefined || (e.ev !== "walled" && e.ev !== "rebuilt")) return;
-      walls.set(wall.uid, e.ev === "walled" ? { ...wall, health: wall.health - e.n } : { ...wall, back: e.n });
+      if (e.e !== "mech" || wall === undefined || (e.ev !== "walled" && e.ev !== "mended" && e.ev !== "rebuilt")) return;
+      walls.set(wall.uid, e.ev === "rebuilt" ? { ...wall, back: e.n } : { ...wall, health: wall.health + (e.ev === "mended" ? e.n : -e.n) });
       struck.add(wall.uid);
     },
     after: (es) => {

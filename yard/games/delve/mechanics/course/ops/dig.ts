@@ -29,9 +29,10 @@
 import type { RelicId } from "../../../../../packages/core/src/index.ts";
 import type { About, CourseCardData, CourseOp, CourseState, CourseTuning, Tier, WorkRules } from "../../types.ts";
 import { placeIndex } from "../../types.ts";
+import type { ScaleWord } from "../scales.ts";
 import { leftInHand, timesWord, works } from "./counts.ts";
 import type { Family, FireCtx, WorkCtx } from "./family.ts";
-import { is, stub } from "./family.ts";
+import { is } from "./family.ts";
 import { atPoint, keepsakeId } from "../keepsakes.ts";
 import { digAt, reachesSeam, sizeAt, standingTier, stepsAt } from "../tiers.ts";
 
@@ -51,7 +52,11 @@ export const oreDugOf = (c: CourseState): number => c.dug + c.loose;
 export const oreCountedOf = (c: CourseState): number => oreDugOf(c) + (c.again ?? 0);
 
 /** The ore this fight has won so far, paid as it is won: the seam's, the loose, and what a card put beside it. */
-export const oreWonOf = (c: { readonly dug: number; readonly loose: number; readonly extra?: number; readonly burnt?: number }): number => c.dug + c.loose + (c.extra ?? 0) - (c.burnt ?? 0);
+export const oreWonOf = (c: OreBooks & { readonly extra?: number }): number => oreKeptOf(c) + (c.extra ?? 0);
+
+type OreBooks = { readonly dug: number; readonly loose: number; readonly burnt?: number; readonly putBack?: number };
+/** Of the ore dug and shaken loose this fight, what is still hers: less what went up in a blast, and what she put back in the seam. */
+export const oreKeptOf = (c: OreBooks): number => c.dug + c.loose - (c.burnt ?? 0) - (c.putBack ?? 0);
 
 /**
  * Half the ore dug and shaken loose in a Work with Burst the Vein, rounded up, goes up in its blast. A second blast of the
@@ -61,14 +66,15 @@ export const oreWonOf = (c: { readonly dug: number; readonly loose: number; read
  */
 export function burnOre(x: FireCtx): void {
   const { c } = x, { ore, burnt } = x.w.before;
-  const n = Math.ceil((oreDugOf(c) - ore) / 2) - ((c.burnt ?? 0) - burnt);
+  // Ore that lies in the seam again (Put It Back) burns no more, though the blast counts it.
+  const n = Math.min(oreKeptOf(c), Math.ceil((oreDugOf(c) - ore) / 2) - ((c.burnt ?? 0) - burnt));
   if (n <= 0) return;
   c.burnt = (c.burnt ?? 0) + n;
   x.port.emit("burnt", n, x.b < 0 ? { card: x.s.uid } : { card: x.s.uid, block: x.b });
 }
 
 /** What an event of the course adds to it as the Work plays (`take`, `shakeLoose`, `packOre`). */
-export const oreWonBy = (ev: string, n: number): number => (ev === "dug" || ev === "quiet" || ev === "loosed" || ev === "packed" ? n : ev === "burnt" ? -n : 0);
+export const oreWonBy = (ev: string, n: number): number => (ev === "dug" || ev === "quiet" || ev === "loosed" || ev === "packed" ? n : ev === "burnt" || ev === "putBack" ? -n : 0);
 
 // ---- who digs, and where -------------------------------------------------------------------------------------------
 
@@ -234,6 +240,9 @@ export function lodeTerm(c: CourseState, t: CourseTuning, data: (card: string) =
 
 // ---- the ops --------------------------------------------------------------------------------------------------------
 
+/** What Put It Back grows with (scales.ts `SCALES.oreDug`, written out as walls.ts writes its own). */
+const ORE_DUG_SCALE: ScaleWord = "course:ore dug this fight";
+
 /** Ore as the card says it ("3 ore"). */
 const ore = (n: number): string => `${n} ore`;
 
@@ -343,7 +352,24 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     worth: () => 0,
     scales: () => [],
   },
-  putBack: stub("P-lode", "putBack", { size: is.size }),
+  // Put It Back (2026-12-24): what is still hers of the ore dug this fight lies in the seam again, to be dug once more, and
+  // Guard for each. Ore Cart's ore was never in the seam and stays in the pack.
+  putBack: {
+    part: "P-lode",
+    fields: { size: is.size },
+    fire: (op, x) => {
+      const n = oreKeptOf(x.c);
+      if (n <= 0) return;
+      x.c.seam.ore += n;
+      x.c.putBack = (x.c.putBack ?? 0) + n;
+      x.port.emit("putBack", n, x.b < 0 ? { card: x.s.uid } : { card: x.s.uid, block: x.b });
+      x.port.guard(n * sizeAt(x.r.t, op.size, x.tier));
+    },
+    words: (op, s) => `put the ore you dug this fight back in the seam. Guard ${s.n(op.size)} for each`,
+    // The Guard it gives and the ore it takes are in the state the leaf reads.
+    worth: () => 0,
+    scales: () => [ORE_DUG_SCALE],
+  },
 };
 
 /**

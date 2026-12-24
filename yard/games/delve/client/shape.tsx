@@ -294,7 +294,7 @@ export type Outcome = {
  * thing makes its noise again each time.
  */
 export type Idle =
-  | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" }
+  | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" | "wants" }
   | { readonly at: number; readonly uid: number; readonly why: "alone"; readonly right: number }
   | { readonly at: number; readonly uid: number; readonly why: "short"; readonly held: number }
   | { readonly at: number; readonly uid: number; readonly why: "falls"; readonly rings: boolean };
@@ -403,6 +403,8 @@ export type CourseTurn = {
    * 2026-12-19, LN446). A card absent fires no dig.
    */
   readonly dug: Readonly<Record<number, readonly number[]>>;
+  /** The ore the Work as laid puts back in the seam (Put It Back, 2026-12-24). */
+  readonly putBack: number;
   /**
    * The lights lit as each fire of the Work as laid is done, by the fire's index in `fires`: the one count of light
    * (ops/counts.ts `lightsLit`), read off the preview's own turn end (course/forecast.ts `Preview.lit`; A4 r3 fixer,

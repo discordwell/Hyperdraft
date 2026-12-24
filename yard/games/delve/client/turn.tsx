@@ -344,10 +344,15 @@ function countsNothing(data: CourseCardData, counted: Counted | undefined): bool
 function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
   const out: Idle[] = [];
   const { lost = 0, wallsLost = 0 } = courseOf(encSim({ game, state: inner, log: createLog(false) }));
+  const walled = p !== null && p.after.screen.screen === "encounter" && courseOf(encSim({ game, state: p.after, log: createLog(false) })).built.some((b) => b.at >= 0 && b.health > 0 && cardData(game, b.card)?.wall !== undefined);
   for (const x of p?.fires ?? []) {
     const id = inner.run.deck[x.uid as keyof GameState["run"]["deck"]]?.card;
     const data = id === undefined ? null : cardData(game, id);
     if (data === null || out.some((i) => i.at === x.at)) continue;
+    if (wantsMore(data, x.uid, p!, walled)) {
+      out.push({ at: x.at, uid: x.uid, why: "wants" });
+      continue;
+    }
     // Crust of Bread with nothing to mend, and Bright as Day or Edge on Edge with nothing to throw (2026-12-22): laid, each does nothing.
     const spent = data.ops.some((op) => op.op === "mend") && lost + wallsLost === 0;
     const throws = data.ops.some((op) => op.op === "fireHand" || op.op === "edgesFromHand") && !p!.fires.some((y) => y.at === FROM_HAND);
@@ -355,6 +360,17 @@ function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
   }
   return out;
 }
+
+/**
+ * Whether what a card is for is not there at all in the Work as laid (2026-12-24): no wall stands for the foes' hits to feed
+ * (Is That All?), or no ore was dug that is still hers to put back (Put It Back).
+ */
+function wantsMore(data: CourseCardData, uid: number, p: Preview, walled: boolean): boolean {
+  return data.ops.some((op) => (op.op === "packWalls" && !walled) || (op.op === "putBack" && !flat(p.events).some((e) => e.e === "mech" && e.by === COURSE && e.ev === "putBack" && (e.about?.card as unknown as number) === uid)));
+}
+
+/** The ore the Work as laid puts back in the seam (Put It Back, 2026-12-24). */
+const putBackIn = (p: Preview | null): number => (p === null ? 0 : flat(p.events).reduce((n, e) => n + (e.e === "mech" && e.by === COURSE && e.ev === "putBack" ? e.n : 0), 0));
 
 /** Each card laid on a thing that stands and gains nothing by going again (One Last Job, 2026-12-24): all it does is throw it down. */
 function fallsOf(game: Game, inner: GameState, p: Preview | null, row: readonly Laid[]): Idle[] {
@@ -639,6 +655,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     pairs: said?.pairs ?? [],
     guards: guardsOf(said),
     dug: dugOf(said),
+    putBack: putBackIn(said),
     lit: said?.lit ?? [],
     beside: besideOf(inner, course, fires),
     scales: scalesOf(game, inner, payload),
