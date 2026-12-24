@@ -28,8 +28,8 @@ import { pilot, play } from "./run.ts";
 import { columns } from "./table.ts";
 import { tryOut } from "./try.ts";
 
-const WHO = ["none", "palms", "chance", "looks", "known"] as const;
-type Who = (typeof WHO)[number];
+export const WHO = ["none", "palms", "chance", "looks", "known"] as const;
+export type Who = (typeof WHO)[number];
 const starter = (id: string): boolean => CARDS[id]?.rarity === "starter";
 
 /** Rules on trial, by name. */
@@ -66,7 +66,7 @@ type Row = { readonly who: Who; readonly seed: number; readonly won: boolean; re
 
 /** A fight that is lost took all she had, and this much more. */
 const SUNK = 25;
-function one(who: Who, seed: number, difficulty: Difficulty, head: Fighter): Row {
+export function one(who: Who, seed: number, difficulty: Difficulty, head: Fighter): Row {
   const habits = { ...HABITS, taste: who === "looks" ? "looks" : "known" } as const;
   const saves = SAVES as Record<string, readonly [number, number, number]>;
   const was = { ...saves };

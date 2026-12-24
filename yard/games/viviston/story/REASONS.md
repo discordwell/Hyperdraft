@@ -234,7 +234,7 @@ Why it fights the way it does. What it does exactly stands in `content/foes/`.
 | Albatross | Two ships on one line that passes strength from the healthy to the hurt one. |
 | Adjutant | An officer who beats time: on his signal the others strike twice. |
 | Shrike | Shears for tendons; it goes for the hand that does most. |
-| Peregrine | A lance that falls: each turn nobody holds it, it climbs, and comes down from twice as high. |
+| Peregrine | A lance that falls: until it is caught it climbs each turn, and comes down from twice as high. |
 | Rookery | A carrier: it launches one a turn, and when it breaks the rest get out at once. |
 | Rook | One pilot, one small lance. |
 | Lyrebird | Its whole front is a sprung dish, and throws back what lands on it. |
