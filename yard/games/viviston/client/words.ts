@@ -142,9 +142,9 @@ export const CHART = {
   each: "Each wreck you hold",
   /** Where somebody aboard keeps the smallest, with their face after it; and where there is no other (reported 2026-12-24). */
   but: "but the smallest", only: "This ship leaves only one.",
-  // Asked for by the lead, 2026-12-23, in these words. `feasts`: eating it strips it as well.
-  gives: ({ shows, eat, strip, feasts }: { readonly shows: number; readonly eat: number; readonly strip: number; readonly feasts: boolean }): readonly [string, string, string] =>
-    feasts ? [`graft one of ${shows} parts,`, `or eat it for ${eat} blood`, `and strip it for ${boxes(strip)}`] : [`graft one of ${shows} parts,`, `eat it for ${eat} blood,`, `or strip it for ${boxes(strip)}`],
+  // Asked for by the lead, 2026-12-23, in these words. `feasts`: eating it strips it as well. `shows`: "2 or 3" where a ship calls others that show fewer; the number is true, the words stay (asked for so, 2026-12-24).
+  gives: ({ shows, eat, strip, feasts }: { readonly shows: readonly number[]; readonly eat: number; readonly strip: number; readonly feasts: boolean }): readonly [string, string, string] =>
+    feasts ? [`graft one of ${shows.join(" or ")} parts,`, `or eat it for ${eat} blood`, `and strip it for ${boxes(strip)}`] : [`graft one of ${shows.join(" or ")} parts,`, `eat it for ${eat} blood,`, `or strip it for ${boxes(strip)}`],
   person: "Somebody asks to come aboard.",
   // Asked for by the lead, 2026-12-23: where nobody is left to meet, only what lies there instead.
   instead: (n: number): string => boxes(n),

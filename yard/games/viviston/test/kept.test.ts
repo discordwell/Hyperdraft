@@ -45,6 +45,15 @@ describe("on the map", () => {
   });
 });
 
+describe("how many parts a wreck shows", () => {
+  // The map said 3 for each wreck at the way out, and a ship that the great one had called showed 2 (found 2026-12-24).
+  test.each([["usualChannels", "clerk"], ["properDistance", "porter"], ["capstan", null]] as const)("at %s the map gives the numbers that its wrecks show", (great, called) => {
+    const [ask] = press(fighting(great, [], { hand: ["palm", "palm"], foes: [], things: [{ kind: "wreck", n: 9, of: great, in: "a0" }, ...(called === null ? [] : [{ kind: "wreck", n: 4, of: called, in: "a1" } as const])] }), "f:end").asks;
+    if (ask?.ask !== "wrecks") throw new Error("no wrecks");
+    expect(ahead(before(great, [])).pays?.shows).toEqual(ask.wrecks.map((w) => w.parts.length).sort((a, b) => a - b));
+  });
+});
+
 describe("after the fight", () => {
   test("a prison ship alone pays nothing with her aboard, as the map said, and no page comes on which there is nothing to choose", () => {
     const won = (people: readonly string[]): RunState => press(fighting("seenAndNotHeard", people, { hand: ["palm"], foes: [LAST], on: { a0: "f1" } }), "f:end");

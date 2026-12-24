@@ -8,7 +8,7 @@ import { rollAt } from "./dice.ts";
 import { asked, backIn, choiceNo, daysCost, daysMore, eatOf, fedBy, furtherable, freeRacks, grafted, healOf, homeFor, joinedParts, liftOf, meetingOf, pickable, relitAt, rulesOf } from "./reckon.ts";
 import { comingBy } from "./returns.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
-import { prisoner } from "./stock.ts";
+import { prisoner, showsIn } from "./stock.ts";
 import type { Act, Ask, Begin, Came, CardInDeck, CardOffer, Coming, ComesBack, Deal, Difficulty, Fate, Goods, Held, KeptWreck, Passed, Place, Prisoner, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
 
 /** Why something cannot be done now. */
@@ -38,7 +38,8 @@ export type Can = { readonly open: boolean; readonly why: No | null };
 /** What fighting there pays for each wreck she holds at the end. */
 export type Pay = {
   /** How many of its parts a wreck shows. */
-  readonly shows: number;
+  /** How many parts a wreck shows, the least first: a ship that is called shows fewer than the great one that calls it (2026-12-24). */
+  readonly shows: readonly number[];
   /** Blood for eating it, containers for stripping it. */
   readonly eat: number;
   readonly strip: number;
@@ -249,7 +250,7 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
       days: j?.days ?? 0, way: j?.way ?? [], open, halts: j?.halts ?? null,
       after: then,
       foes: foesOf(book, x.group), ...(x.group === null ? {} : backIn(book, s, book.groups[x.group])),
-      pays: rank === null || last ? null : { shows: book.numbers.shows[rank] + rules.shown, eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, kept: keptOf(book, s, x.group), person: x.group === null ? null : prisoner(book, s, rank, x.group), arm: rank === "boss" },
+      pays: rank === null || last ? null : { shows: showsIn(book, x.group, rank).map((n) => n + rules.shown), eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, kept: keptOf(book, s, x.group), person: x.group === null ? null : prisoner(book, s, rank, x.group), arm: rank === "boss" },
       meets: open && rank !== null && x.group !== null ? meetingOf(book, s, rank, x.group, { ...then, day: s.day + (j?.days ?? 0) }) : null,
       told: toldOf(s, rules, x),
       returns: s.returns.find((r) => r.stop === x.id)?.id ?? null,
