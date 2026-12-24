@@ -11,7 +11,7 @@ import type { Ground } from "../rearrange.ts";
 import { putInto } from "../rearrange.ts";
 import type { CourseTurn, DelveObs, DelveState, Laid } from "../shape.tsx";
 import { DROP, KEY } from "../shape.tsx";
-import { letGo } from "../table.tsx";
+import { letGo, nearBlock } from "../table.tsx";
 import { waits } from "../turn.tsx";
 import { script } from "./scripted.ts";
 
@@ -203,8 +203,31 @@ describe("letting go of a card", () => {
     expect(letGo(turn, held(3, null))).toBeNull();
   });
 
-  it("says why a block refuses it", () => {
-    expect(letGo(turn, held(1, DROP.block(4)))).toEqual({ why: "Block 5 is frozen.", at: 4 });
+  // As asked, 2026-12-23: "A card let go near a block lands on it. From the top of the blocks down to the hand, the
+  // nearest free block takes it."
+  it("goes to the nearest block that takes it, from one that refuses it, and says why only where none does", () => {
+    expect(letGo(turn, held(1, DROP.block(4)))).toMatchObject({ key: KEY.move(1, 3) });
+    expect(letGo(turn, held(3, DROP.block(4)))).toMatchObject({ key: KEY.lay(3, 1) });
+    const shut = { widths: { 3: 1 }, spots: { 3: [{ why: "Block 1 is frozen." }, { why: "Block 2 is frozen." }] }, moves: {} } as unknown as CourseTurn;
+    expect(letGo(shut, held(3, DROP.block(1)))).toEqual({ why: "Block 2 is frozen.", at: 1 });
+    expect(letGo(shut, held(3, DROP.near(0)))).toEqual({ why: "Block 1 is frozen.", at: 0 });
+  });
+
+  it("near a block and not on it takes the nearest free one, and on a block that can make room, that one", () => {
+    expect(letGo(turn, held(3, DROP.block(0)))).toMatchObject({ key: KEY.move(3, 0) });
+    expect(letGo(turn, held(3, DROP.near(0)))).toEqual(lay(3, 1));
+    expect(letGo(turn, held(3, DROP.near(3)))).toEqual(lay(3, 1));
+    // A laid card by its own block stays there.
+    expect(letGo(turn, held(1, DROP.near(0)))).toBeNull();
+  });
+
+  it("is near a block from the top of the blocks down to the hand, however far to a side, and nowhere else", () => {
+    const blocks = [0, 1, 2].map((at) => ({ name: DROP.block(at), rect: { x: 100 + 110 * at, y: 400, w: 100, h: 140 } }));
+    const hand = { x: 0, y: 640, w: 800, h: 200 };
+    const near = (x: number, y: number) => nearBlock([{ name: "trade:Pick", rect: { x: 0, y: 0, w: 9, h: 9 } }, ...blocks], { x, y }, hand)?.name ?? null;
+    expect([near(20, 420), near(150, 600), near(215, 639), near(700, 400)]).toEqual([DROP.near(0), DROP.near(0), DROP.near(1), DROP.near(2)]);
+    expect([near(150, 399), near(150, 640), near(150, 900)]).toEqual([null, null, null]);
+    expect(nearBlock([], { x: 150, y: 600 }, hand)).toBeNull();
   });
 
   it("places a wide laid card by the half it is held by", () => {
@@ -229,7 +252,7 @@ describe("letting go of a card", () => {
     expect(letGo(free, held(4, DROP.block(4), 100, 0.9))).toEqual(lay(4, 3));
     const frozen = { ...free, spots: { 4: [lay(4, 0), { why: "Block 3 is frozen." }, { why: "Block 3 is frozen." }, lay(4, 3), { why: "It runs past the end." }] } } as unknown as Parameters<typeof letGo>[0];
     expect(letGo(frozen, held(4, DROP.block(1), 100, 0.9))).toEqual(lay(4, 0));
-    expect(letGo(frozen, held(4, DROP.block(2), 100, 0.5))).toEqual({ why: "Block 3 is frozen.", at: 2 });
+    expect(letGo(frozen, held(4, DROP.block(2), 100, 0.5))).toEqual(lay(4, 3));
   });
 
   it("is nothing a page of another moment answers", () => {

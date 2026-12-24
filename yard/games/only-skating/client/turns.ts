@@ -118,13 +118,14 @@ html[data-turn-from^="drawer:"]::view-transition-old(skate-drawer) { animation: 
 /**
  * A page that stays until the fight after it can stand there whole (first.ts; the shell's `data-waits`): she goes on rolling
  * where she is, in the ring on the map and in the still on the title, and once it is longer than a moment a chalk line is drawn along the page's foot, over and over.
+ * Both are only moved, never painted anew: the graphics card's work until then is what the stage would wait for.
  */
 const LONGER = 400;
 const waits = `
 html[data-waits] :is([data-rides] > img, [data-cover-still]) { animation: skate-rolls 520ms ease-in-out infinite alternate; }
 @keyframes skate-rolls { from { translate: -4px 0; } to { translate: 7px 0; } }
-html[data-waits] body::after { content: ""; position: fixed; inset: auto 0 0; height: 6px; background: var(--hot); mask: linear-gradient(to right, transparent 34%, black 48% 52%, transparent 66%) 0 0 / 300% 100% no-repeat; animation: skate-on-its-way 1300ms linear ${LONGER}ms infinite both; pointer-events: none; }
-@keyframes skate-on-its-way { from { mask-position: 100% 0; } to { mask-position: 0 0; } }
+html[data-waits] body::after { content: ""; position: fixed; inset: auto auto 0 0; width: 300vw; height: 6px; background: linear-gradient(to right, transparent 34%, var(--hot) 48% 52%, transparent 66%); will-change: translate; animation: skate-on-its-way 1300ms linear ${LONGER}ms infinite both; pointer-events: none; }
+@keyframes skate-on-its-way { from { translate: -200vw 0; } to { translate: 0 0; } }
 `;
 
 export const TURNS = `

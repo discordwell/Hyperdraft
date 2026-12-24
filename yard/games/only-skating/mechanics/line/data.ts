@@ -4,11 +4,12 @@
 // place, so a card's data is parsed once per definition and the search's many landings read it cheaply.
 
 import type { CardDef, CardFace, CardId, CaseId, EnemyId, Game, Json, MechFault, RelicId, RunState } from "../../../../packages/core/src/index.ts";
+import { fact } from "../../../../packages/core/src/index.ts";
 import { parties } from "../../bible/story.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import { part } from "../../content/keys.ts";
 import { debtRunOf } from "../state.ts";
-import type { Bar, CardFx, CardLine, CaseLine, FoeLine, Kind, LineTuning, Notches, SpotShape } from "../types.ts";
+import type { Bar, BarRead, CardFx, CardLine, CaseLine, FoeLine, Kind, LineTuning, Notches, SpotShape } from "../types.ts";
 import { CARD_ACTS, HABIT_KEYS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
 import { countedLine, countsTimes } from "./boards.ts";
 import { POOL } from "./cards.ts";
@@ -160,10 +161,12 @@ function foeLineProblem(raw: Json | undefined): string | null {
   return null;
 }
 
+const foeLineSound = fact((raw: object): boolean => foeLineProblem(raw as Json) === null);
+
 /** A foe's line data, or null. */
 export function foeLineOf(game: Game, enemy: EnemyId): FoeLine | null {
   const raw = game.content.enemies[enemy]?.mech?.[LINE];
-  return raw === undefined || foeLineProblem(raw) !== null ? null : (raw as unknown as FoeLine);
+  return typeof raw !== "object" || raw === null || !foeLineSound(raw) ? null : (raw as unknown as FoeLine);
 }
 
 /** Why a case's line data does not parse, or null. */
@@ -178,10 +181,12 @@ function caseLineProblem(raw: Json | undefined): string | null {
   return null;
 }
 
+const caseLineSound = fact((raw: object): boolean => caseLineProblem(raw as Json) === null);
+
 /** A case's line data, or null for a case with none (a test's plain fight: a floor of spin). */
 export function caseLineOf(game: Game, kase: CaseId): CaseLine | null {
   const raw = game.content.cases[kase]?.mech?.[LINE];
-  return raw === undefined || caseLineProblem(raw) !== null ? null : (raw as unknown as CaseLine);
+  return typeof raw !== "object" || raw === null || !caseLineSound(raw) ? null : (raw as unknown as CaseLine);
 }
 
 /** A tier's index into a `ByTier`: 0 for the starting tier, 1 for a fixed card. */
@@ -198,7 +203,7 @@ export function isPlain(d: Pick<CardLine, "symbols">, tier: number): boolean {
 }
 
 /** What changes a card of hers: the parts she holds, the first kind the ground she is on favours (null off a fight), and the points each of her cards has for good. */
-export type Her = { readonly relics: readonly string[]; readonly spot: Kind | null; readonly notches: Notches; /** The energy she holds, in a fight. */ readonly energy?: number; /** How much of itself each card of her hand counts for, by uid, where that is less than the whole (`stale.ts`). */ readonly worn?: Readonly<Record<string, number>> };
+export type Her = { readonly relics: readonly string[]; readonly spot: Kind | null; readonly notches: Notches; /** The energy she holds, her coin, what is on her bar and the flips of this turn, in a fight. */ readonly energy?: number; readonly coin?: number; readonly bar?: BarRead; readonly flipsThisTurn?: number; /** How much of itself each card of her hand counts for, by uid, where that is less than the whole (`stale.ts`). */ readonly worn?: Readonly<Record<string, number>> };
 /** Nobody's: a card as it is printed. */
 export const PRINTED: Her = { relics: [], spot: null, notches: {} };
 

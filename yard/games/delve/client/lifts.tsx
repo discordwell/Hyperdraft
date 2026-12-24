@@ -6,6 +6,7 @@
 // to is on the same colour on its face (`CardFace.was`), or, on a phone, whose blocks hold no words, on its picture.
 
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
 import type { CourseTurn } from "./shape.tsx";
 import type { Bearer } from "./signs.tsx";
@@ -33,6 +34,21 @@ export const GivesTag = (props: { readonly uid: number; readonly n: number; read
   </span>
 );
 
+/** What a lifter's own number says: which card it raises, or how many, and by how much (as asked, 2026-12-23: each mark has its words). */
+export function givesWords(uid: number, lifts: CourseTurn["lifts"], nameOf: (uid: number) => string): { readonly title: string; readonly line: string } {
+  const mine = lifts.filter((l) => l.by === uid), levels = [...new Set(mine.map((l) => l.n))].sort((a, b) => b - a);
+  const said = levels.map((n) => {
+    const to = mine.filter((l) => l.n === n);
+    return `${to.length === 1 ? nameOf(to[0]!.to) : `${to.length} cards`} by ${n} level${n === 1 ? "" : "s"}`;
+  });
+  return { title: nameOf(uid), line: `It raises ${said.join(" and ")} this Work.` };
+}
+/** That number at the joint, with its words; without them while a card is held. */
+function Gives(props: Parameters<typeof GivesTag>[0] & { readonly says: ReturnType<typeof givesWords>; readonly quiet: boolean }) {
+  const { says, quiet, ...tag } = props, tip = useTip(says, { focusable: false });
+  return <span {...(quiet ? {} : tip)} style={{ display: "inline-flex", pointerEvents: quiet ? "none" : "auto" }}><GivesTag {...tag} /></span>;
+}
+
 /** The number of a card that the row raises, and the word its sentence begins with ("Hit 15"). */
 export type Raised = { readonly word: string | null; readonly n: string };
 
@@ -48,7 +64,7 @@ export function RaisedNumber(props: { readonly raised: Raised; readonly w: numbe
 }
 
 /** The ledges what is lifted stands on, each reaching back over the gap to what lies before it, and each lifter's own number where its ledge begins. */
-export function Ledges(props: { readonly lifting: Lifting; readonly bearers: readonly Bearer[]; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
+export function Ledges(props: { readonly lifting: Lifting; readonly lifts: CourseTurn["lifts"]; readonly nameOf: (uid: number) => string; /** A card is held: no mark takes its press. */ readonly quiet: boolean; readonly bearers: readonly Bearer[]; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
   const { course, phone } = props;
   const up = RAISED[phone ? "phone" : "desk"];
   const on = (b: Bearer) => cellAt(course, b.at, b.width);
@@ -61,8 +77,9 @@ export function Ledges(props: { readonly lifting: Lifting; readonly bearers: rea
       {props.bearers.flatMap((b) => {
         const n = props.lifting.by.get(b.uid), r = on(b);
         return n === undefined ? [] : [
-          <span key={`gives-${b.uid}`} style={{ ...place({ x: r.x + r.w + course.gap / 2, y: r.y + r.h - up / 2, w: 0, h: 0 }), display: "grid", placeItems: "center", overflow: "visible", zIndex: 4, pointerEvents: "none" }}>
-            <GivesTag uid={b.uid} n={n} phone={phone} />
+          // On a phone it stands on the joint, half over the two blocks: hung under it, as on a desk, it lay under the hand's cards (2026-12-23).
+          <span key={`gives-${b.uid}`} style={{ ...place({ x: r.x + r.w + course.gap / 2, y: r.y + r.h - up / 2, w: 0, h: 0 }), display: "grid", placeItems: "center", ...(phone ? { placeContent: "center" } : {}), overflow: "visible", zIndex: 4, pointerEvents: "none" }}>
+            <Gives uid={b.uid} n={n} phone={phone} says={givesWords(b.uid, props.lifts, props.nameOf)} quiet={props.quiet} />
           </span>,
         ];
       })}

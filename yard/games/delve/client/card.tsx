@@ -5,8 +5,10 @@
 import type { CSSProperties, ComponentProps, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useDesignBox } from "../../../packages/shell/src/app/box.ts";
+import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card as ShellCard } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { plusesOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { glyphs } from "./glyphs.tsx";
 import type { GlyphName } from "./shape.tsx";
 import { INK, tone } from "./skin.tsx";
@@ -30,7 +32,7 @@ const under = ([sky, low, far, floor]: (typeof BEHIND)[Job]): string => `linear-
 
 /**
  * Every still in whole cells, cut as it was set (still.ts `UNDER`), on the pages the shell draws too (the wiki, a card
- * held in a drag). The run bar's page states it.
+ * held in a drag). The frame states it (frame/frame.tsx).
  */
 export const STILL_CSS = `[data-art^="card/"] { image-rendering: pixelated; object-position: 50% ${100 * (1 - UNDER)}%; }
 .card-window > [data-art^="card/"] { position: absolute; inset: 0; }
@@ -43,6 +45,10 @@ ${(Object.keys(BEHIND) as Job[]).map((job) => `[data-still-job="${job}"] .card-w
 /** A card's sign as its window wears it over that ground (`STILL_CSS`), by its glyph's name. */
 const signOf = cached(80, (glyph) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" color="${INK.paper}">${glyphs[glyph as GlyphName].svg}</svg>`)}")`);
 
+/** A raised card's pluses behind its name, wherever that stands off a whole face (the shell's `CardFace.plus`), in the ink every one has (`PLUS_CSS`): a forge's red, for the corner beside it has its rarity's. */
+export const PLUS_CSS = `[data-plus] { color: ${INK.dress}; }`;
+export const Pluses = (props: { readonly of: Pick<CardFace, "upgraded" | "plus">; readonly px?: number }): ReactNode => (plusesOf(props.of) === "" ? null : <span data-plus="true" style={props.px === undefined ? undefined : { fontSize: props.px, lineHeight: 0 }}>{plusesOf(props.of)}</span>);
+
 /** The least a window is cut to by its card's words and still holds a picture, in px. */
 const LEAST = 14;
 
@@ -51,6 +57,8 @@ type Pictured = { readonly art: string | null; readonly attrs: Readonly<Record<s
 
 /** The screen's own pixels to one of the page's. */
 export const usePixels = (): number => pixelsOf(useDesignBox());
+/** A cell of what the frame round every page is drawn in (frame/frame.tsx), whole pixels of the screen. */
+export const frameCell = (px: number, phone: boolean): number => Math.max(1, Math.round((phone ? 1.35 : 1.9) * px)) / px;
 export const pixelsOf = (box: { readonly scale: number } | null): number => (box?.scale ?? 1) * (typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
 
 /** `card`'s picture for a window `w` by `h` of the page's px, null before it is laid out: the last one made of the card at another size until its own is there. `ahead`: cards to draw at this size once there is time. */

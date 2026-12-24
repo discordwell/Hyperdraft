@@ -177,7 +177,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const { s, uid } = one("eyes", "creepy_mask", t);
     const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
     const after = play(s, uid, eyes).state;
-    // Spooked before its own noise, twice on its better face: its Loud lands on the eyes once, and once more for each.
+    // Jumpy before its own noise, twice on its better face: its Loud lands on the eyes once, and once more for each.
     const spooks = 1 + t;
     expect([moved(s, after, eyes), moved(s, after, moth), cageIn(after).spooked]).toEqual([num("creepy_mask", t, "scare") + (1 + spooks) * loud("creepy_mask", t), loud("creepy_mask", t), Array(spooks).fill(eyes)]);
     // A3 r1 (B7): a second mask stacks.
@@ -212,7 +212,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
       c.spooked.push(es.enc.enemies[1]!.uid);
     });
     const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
-    // Starstruck and a prize on the eyes: two different statuses. The moth's Spooked is the moth's.
+    // Starstruck and a prize on the eyes: two different statuses. The moth's Jumpy is the moth's.
     const after = play(s, uid, eyes).state;
     expect([moved(s, after, eyes), moved(s, after, moth)]).toEqual([opt("never_seen", t, "scare") + 2 * num("never_seen", t, "scareByStatuses") + loud("never_seen", t), 2 * loud("never_seen", t)]);
   },
@@ -405,7 +405,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const { s, uids } = opening("eyes_alone", [["make_noise", t], ["lights_out", 0], ["hello", 0]]);
     const after = play(s, uids[0]!).state;
     expect([cageIn(after).powers.amp, cageIn(after).powers.ampFrom, exhausted(after, uids[0]!)]).toEqual(t === 0 ? [1, undefined, true] : [0, [2], true]);
-    // Lights Out's 5 is a Loud of 3 or more: it lands twice. Hello, Everybody!'s Loud 2 is under it (T5 r9): once,
+    // Scream in the Dark's 5 is a Loud of 3 or more: it lands twice. Hello, Everybody!'s Loud 2 is under it (T5 r9): once,
     // beside its Fright on every loose thing. The better face counts from Loud 2 on (2026-12-24): Hello's lands twice too.
     const eyes = thingAt(s, 0);
     const lit = play(after, uids[1]!).state;
@@ -500,7 +500,7 @@ function noiseOnly(k: KindKey, t: number): void {
   const { s, uid } = one("mixed", k, t, inCage([2, 0]));
   const after = play(s, uid).state;
   const n = loud(k, t);
-  // Lights Out's better face makes no panic (2026-12-22): the thing in the cage stands as it stood.
+  // Scream in the Dark's better face makes no panic (2026-12-22): the thing in the cage stands as it stood.
   const soft = faceAt(k, t).ops.some((o) => "cage" in o && o.cage === "softNoise");
   expect([moved(s, after, thingAt(s, 0)), moved(s, after, thingAt(s, 1)), cageIn(after).panic[String(thingAt(s, 2))] ?? 0]).toEqual([n, n, soft ? 0 : n]);
 }
@@ -603,7 +603,7 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
     expect([at([]), at(["padlock"])]).toEqual([0, 3]);
   });
 
-  it("Spare Key: holding the door costs its price a bar short", () => {
+  it("Doorstop: holding the door costs its price a bar short", () => {
     const held = (trophies: readonly TrophyKey[]) => {
       const s = edit(fightOf("moths", ["duck", "duck", "duck", "duck", "duck"], { trophies }), (es, c) => {
         putIn(es, c, es.enc.enemies[0]!.uid);

@@ -28,7 +28,9 @@ const peek = (s: CageState): PlainState | undefined => s.fam?.plain;
 /** A trophy's plain use, where it has one here. */
 const useOf = (k: TrophyKey): PlainUse | undefined => (PLAIN as Partial<Readonly<Record<TrophyKey, PlainUse>>>)[k];
 const USES = Object.entries(PLAIN) as readonly (readonly [TrophyKey, PlainUse])[];
-const heldOn = (r: RuleCtx["r"], on: PlainUse["on"]): typeof USES => USES.filter(([k, u]) => u.on === on && r[k]);
+const usesOn = new Map<PlainUse["on"], typeof USES>();
+for (const [, { on }] of USES) if (!usesOn.has(on)) usesOn.set(on, USES.filter(([, u]) => u.on === on));
+const heldOn = (r: RuleCtx["r"], on: PlainUse["on"]): typeof USES => (usesOn.get(on) ?? []).filter(([k]) => r[k]);
 
 /** The loose thing with the most nerve, the first on the board on a tie. */
 const hardest = (all: readonly ThingView[]): readonly ThingView[] => all.reduce<readonly ThingView[]>((best, th) => (best[0] === undefined || th.nerve > best[0].nerve ? [th] : best), []);
@@ -164,7 +166,7 @@ export function plainSaid(k: keyof typeof PLAIN): string {
   switch (u.on) {
     case "fight":
       if (u.loud !== undefined) return `Each fight starts with Loud ${u.loud}.`;
-      if (u.spook !== undefined) return "Each fight starts with one thing Spooked.";
+      if (u.spook !== undefined) return "Each fight starts with one thing Jumpy.";
       if (u.creep !== undefined) return `Each fight starts with ${u.creep} ${u.creep === 1 ? "Chill" : "Chills"} on every thing.`;
       if (u.hype !== undefined) return `Each fight starts with ${u.block} Block, ${u.bars} bars and ${u.hype} Hype.`;
       return `Each fight starts with ${u.block} Block${u.each === "loose" ? " for each loose thing" : ""}.`;
@@ -205,7 +207,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   if (u.heal !== undefined) return `${name}: you heal ${n} health.`;
   if (u.calm !== undefined) return `${name}: ${it} runs in with ${n} extra push less.`;
   if (u.money !== undefined) return `${name}: ${n} prize money more.`;
-  if (u.spook !== undefined) return `${name}: ${it} is Spooked.`;
+  if (u.spook !== undefined) return `${name}: ${it} is Jumpy.`;
   if (u.loud !== undefined) return `${name}: Loud ${n}.`;
   if (u.fright !== undefined) return u.to === "it" ? `${name}: ${it} takes ${n} Fright more.` : `${name}: every loose thing takes ${n} Fright.`;
   return null;

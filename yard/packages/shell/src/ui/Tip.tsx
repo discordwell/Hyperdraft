@@ -41,11 +41,13 @@ import { useTerms } from "../wiki/terms.ts";
 import type { InputKind } from "../app/input.ts";
 import { inputKind, useInputKind } from "../app/input.ts";
 import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
-import { cardPage, hasPage, pagesNow, setGameTerms, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
+import { cardPage, hasPage, pagesNow, setGameTerms, setFramed, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
 import { followActs } from "../wiki/reached.ts";
 import { cardFaceOf, wordsOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { METRICS, PHONE } from "../theme/css.ts";
+import type { TipExtra } from "./tip-extra.ts";
+export type { TipExtra };
 
 /**
  * A tooltip's words: a title, one line (broken where it holds a line break, for two things said apart), a small line of arithmetic, and the key that presses its part (a keycap after
@@ -67,13 +69,6 @@ const isNameOnly = (w: TipWords): boolean => w.line === "" && !w.math && w.extra
 export type TipMore = { readonly label: string; readonly go: () => void };
 
 /**
- * Drawn under a tooltip's words (a pattern as glyphs, a list). `key` says when it changed, so an open tooltip redraws it.
- * `wide`: how wide the explanation may stand for it, where its rows want a line each and the words' own width breaks them,
- * in px at a sentence of 14 (`asWide`).
- */
-export type TipExtra = { readonly key: string; readonly node: ReactNode; readonly wide?: number };
-
-/**
  * A tooltip speaks to a player: it names no rule ("(rule 28)") and no key in its words; a key is its `key`, a keycap a
  * touch player never sees (screen look 2, defect 11). Checked on every tooltip as it is drawn, in development and tests.
  */
@@ -89,10 +84,11 @@ const TIP_ID = "yard-tip";
 
 /**
  * An open explanation. `from`: the element the mouse was over when a hover opened it (the anchor itself, or a figure
- * whose tooltip stands by its plate). `pinned`: held (a finger's, a right click's, the hold key's), so it stays until a
- * press outside the chain, and the pointer can go into it. `page`: the wiki page of what it explains, or null. `by`:
- * the input that held it. `depth`: 1 for the explanation of a thing or a word on the page, 2 and 3 for those opened
- * inside it (`Tips.goIn`), whose `el` is the word that opened them.
+ * whose tooltip stands by its plate), or the one the keyboard is on. `pinned`: held (a finger's, a right click's, the
+ * hold key's), so it stays until a press outside the chain, and the pointer can go into it. `page`: the wiki page of what
+ * it explains, or null. `by`: the input that held it, and `keys` where the keyboard's focus opened it. `depth`: 1 for the
+ * explanation of a thing or a word on the page, 2 and 3 for those opened inside it (`Tips.goIn`), whose `el` is the word
+ * that opened them.
  */
 export type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly pinned: boolean; readonly from?: HTMLElement; readonly page?: string | null; readonly by?: InputKind; readonly depth?: number };
 
@@ -912,11 +908,11 @@ let quietFocus: Element | null = null;
  * opened it, and a tooltip opened by that focus would stand over the page the player went back to (ask G2-tip-escape:
  * after Escape closed the settings, the Settings button's tooltip stayed over the third foe's intent).
  */
-export function focusQuietly(el: HTMLElement | null): void {
+export function focusQuietly(el: HTMLElement | null, how?: FocusOptions): void {
   if (el === null || typeof el.focus !== "function") return;
   quietFocus = el;
   try {
-    el.focus();
+    el.focus(how);
   } finally {
     quietFocus = null;
   }
@@ -1113,7 +1109,8 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // Focus from the keyboard opens it at once; a click's focus leaves it to the pointer, and focus given back by a
       // closing layer opens nothing (`focusQuietly`).
       if (quietFocus === e.currentTarget) return;
-      if (opts.focusOpens !== false && opts.hovers !== false && e.currentTarget.matches(":focus-visible")) tips.show(id.current, wordsRef.current, e.currentTarget, false);
+      const el = e.currentTarget;
+      if (opts.focusOpens !== false && opts.hovers !== false && el.matches(":focus-visible")) tips.show(id.current, wordsRef.current, opts.anchor?.() ?? el, false, el, { by: "keys" });
     },
     onBlur: () => {
       if (tips.get()?.pinned !== true) tips.hide(id.current);
@@ -1433,11 +1430,23 @@ function hasHeld(store: { deviceStore(): KeyValueStore | null; readonly game: { 
  */
 const mayTeach = (el: Element): boolean => el.closest('[data-region="run-bar"]') === null;
 
-/** Remembers the first explanation the mouse holds, as it is held (`TipLayer`, for its life). A store that refuses is remembered for this page alone. */
+/** How many explanations a mouse opens on a page before how to hold one has been said often enough, though none was held. */
+const SAID_ENOUGH = 12;
+
+/**
+ * Remembers the first explanation the mouse holds, as it is held, and one who has read a dozen and held none, as the last
+ * of them closes (`TipLayer`, for its life). A store that refuses is remembered for this page alone.
+ */
 export function rememberHeld(store: { deviceStore(): KeyValueStore | null; readonly game: { readonly ns: Namespace } }): () => void {
+  let [said, open]: [number, string | null] = [0, null];
   return tips.subscribe(() => {
     const first = tips.chain()[0];
-    if (heldHere || first?.pinned !== true || first.by !== "mouse") return;
+    if (heldHere) return;
+    const id = first === undefined ? null : String(first.id);
+    if (id !== null && id !== open && first?.by === "mouse") said++;
+    open = id;
+    const holds = first?.pinned === true && first.by === "mouse";
+    if (!holds && !(id === null && said >= SAID_ENOUGH)) return;
     heldHere = true;
     try {
       store.deviceStore()?.setItem(heldKey(store.game.ns), "1");
@@ -1547,8 +1556,16 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
 const PAD = { y: 7, x: 10 } as const;
 /** What a note says of itself (that it can be held, that what follows are upgrades), smaller than what it is about. */
 const HINT = "min(var(--fs-xs), 14px)";
-/** Whether a held explanation has more below its foot than shows. */
-export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > 4;
+/**
+ * How far past its foot a held explanation may reach with nothing to read there: a marked word on its last line is 14 px
+ * deeper to a finger than its letters (Words.tsx, `.kw-in`), and `PAD.y` holds half of that. A line is 17 px at the least.
+ */
+const REACH = 10;
+/**
+ * Whether a held explanation has more below its foot than shows. Regression (Delve! on a phone, 2026-12-24): at 4 px a
+ * marked word on the last line counted as more, so "Tap a card, then this block, to lay it" lay under the fade.
+ */
+export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > REACH;
 
 /** How tall the fade at a held explanation's foot is: its last line's height. */
 const FADE_H = 26;
@@ -1622,7 +1639,7 @@ function Explanation(props: {
   // A finger's explanation is touchable, its controls a finger wide (on the phone form a design px is a CSS px).
   const finger = props.phone || props.input === "touch" || o.by === "touch";
   // A hover is the mouse's whatever was used last: after Escape it is not told the key that holds it (2026-12-22).
-  const reads = props.input === "keys" && o.from !== undefined ? "mouse" : props.input;
+  const reads = props.input === "keys" && o.by !== "keys" ? "mouse" : props.input;
   const tap = finger ? TOUCH_MIN : 28;
   const page = pageOfOpen(o);
   const toWiki = held && hasPage(page);
@@ -1822,6 +1839,7 @@ export function TipLayer() {
   const input = useInputKind();
   useEffect(() => {
     setThingPages(store?.game.wiki?.thingPage);
+    setFramed(store?.game.wiki?.frame !== undefined);
     setGameTerms(store?.game.words.terms, store?.game.words.title);
     return store === null ? undefined : followActs(store);
   }, [store]);

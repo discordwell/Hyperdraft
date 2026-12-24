@@ -207,9 +207,9 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["grenadier"], hand: ["cleaner-shrimp+"] }, (w) => w.cast("cleaner-shrimp+", { name: ["grenadier"] }).end([["grenadier", "s>h"]]), { dealt: 4 }]],
   },
   "comb-jelly": {
-    // When it joins, gain 1 mana of any colour for each that joined this turn. (Two fry, a jelly: 3. The run costs 2, she costs 2.)
+    // When it joins, gain 1 mana of any colour for each that joined this turn, counting itself. (Two fry, a jelly: 3. The run costs 2, she costs 2.)
     plain: [[{ hand: ["spawning-run", "comb-jelly"] }, (w) => w.cast("spawning-run").cast("comb-jelly"), { paid: 2 + 2 - 3 }]],
-    // When it joins, gain 1 mana of any colour for each follower that joined or sank this turn. (One fry sank for 2 mana.)
+    // When it joins, gain 1 mana of any colour for each follower that joined or sank this turn, counting itself. (One fry sank for 2 mana.)
     practised: [[{ floor: ["fry"], hand: ["let-go", "comb-jelly+"] }, (w) => w.cast("let-go", { name: ["fry"] }).cast("comb-jelly+"), { paid: 2 + 2 - 2 }]],
   },
   "spawn-and-die": {
@@ -275,18 +275,18 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
   },
   barreleye: {
-    // Every third strike of yours in a turn draws you a card. (She draws two after.)
+    // Every second strike of yours in a turn draws you a card. (She draws two after.)
     plain: [
-      [{ floor: ["barreleye", "moray", "grenadier"] }, (w) => w.end([["barreleye", "s"], ["moray", "s"], ["grenadier", "s"]]), { hand: HAND(1 + 2) }],
-      [{ floor: ["barreleye", "moray", "grenadier"] }, (w) => w.end([["barreleye", "s"], ["moray", "s"]]), { hand: HAND(2) }],
+      [{ floor: ["barreleye", "moray"] }, (w) => w.end([["barreleye", "s"], ["moray", "s"]]), { hand: HAND(1 + 2) }],
+      [{ floor: ["barreleye", "moray"] }, (w) => w.end([["moray", "s"]]), { hand: HAND(2) }],
       [{ floor: ["barreleye", "frilled-shark"] }, (w) => w.end([["frilled-shark", "s"]]), { hand: HAND(1 + 2) }],
       // A strike made now is one of them.
-      [{ floor: ["barreleye", "moray"], hand: ["punch"] }, (w) => w.cast("punch", { name: ["moray"] }).end([["barreleye", "s"], ["moray", "s"]]), { hand: HAND(1 + 2) }],
+      [{ floor: ["barreleye", "moray"], hand: ["punch"] }, (w) => w.cast("punch", { name: ["moray"] }).end([["barreleye", "s"]]), { hand: HAND(1 + 2) }],
     ],
-    // Every second strike of yours in a turn draws you a card.
+    // Every second strike of yours in a turn draws you a card, and this grows 1.
     practised: [
-      [{ floor: ["barreleye+", "moray", "grenadier", "rockfish"] }, (w) => w.end([["barreleye+", "s"], ["moray", "s"], ["grenadier", "s"], ["rockfish", "s"]]), { hand: HAND(2 + 2) }],
-      [{ floor: ["barreleye+", "moray", "grenadier"] }, (w) => w.end([["barreleye+", "s"], ["moray", "s"], ["grenadier", "s"]]), { hand: HAND(1 + 2) }],
+      [{ floor: ["barreleye+", "moray", "grenadier", "rockfish"] }, (w) => w.end([["barreleye+", "s"], ["moray", "s"], ["grenadier", "s"], ["rockfish", "s"]]), { hand: HAND(2 + 2), floor: ["barreleye 4/5", "moray 3/2", "grenadier 2/1", "rockfish 2/2"] }],
+      [{ floor: ["barreleye+", "moray", "grenadier"] }, (w) => w.end([["barreleye+", "s"], ["moray", "s"], ["grenadier", "s"]]), { hand: HAND(1 + 2), floor: ["barreleye 3/4", "moray 3/2", "grenadier 2/1"] }],
     ],
   },
   "strawberry-squid": {
@@ -1269,7 +1269,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["krill", "rockfish"], hand: ["megamouth"] }, (w) => w.cast("megamouth"), { floor: ["krill 2/2", "rockfish 3/3", "megamouth 4/5"], paid: 5 }],
       [{ floor: ["krill"], hand: ["megamouth"] }, (w) => w.cast("megamouth", { young: true }), { floor: ["krill 1/1", "megamouth 1/1"], paid: 1 }],
     ],
-    // Young 3. When it joins, your others each grow 1 for each that joined this turn. (It joined too.)
+    // Young 3. When it joins, your others each grow 1 for each that joined this turn, counting itself. (It joined too.)
     practised: [[{ floor: ["rockfish"], hand: ["megamouth+"], turn: { joined: 2 } }, (w) => w.cast("megamouth+"), { floor: ["rockfish 5/5", "megamouth 4/5"] }]],
   },
   "sixgill-shark": {
@@ -1682,11 +1682,11 @@ const SOURCES: Readonly<Record<string, readonly Row[]>> = {
   "source-glow": [[{ hand: ["source-glow"] }, (w) => w.cast("source-glow"), { paid: -1, sources: 1 }]],
   "source-drift": [[{ hand: ["source-drift"] }, (w) => w.cast("source-drift"), { paid: -1, sources: 1 }]],
   "source-heat": [[{ hand: ["source-heat"] }, (w) => w.cast("source-heat"), { paid: -1, sources: 1 }]],
-  // Glow, from next turn. As you lay it, a fry joins.
+  // As you lay it, a fry joins. From next turn it gives Glow.
   "reef-edge": [[{ hand: ["reef-edge"] }, (w) => w.cast("reef-edge"), { paid: 0, sources: 1, floor: ["fry 1/1"] }]],
-  // Drift, from next turn. As you lay it, drop 2 food.
+  // As you lay it, drop 2 food. From next turn it gives Drift.
   "drop-off": [[{ hand: ["drop-off"] }, (w) => w.cast("drop-off"), { paid: 0, sources: 1, food: 2 }]],
-  // Heat, from next turn. As you lay it, Vent 2.
+  // As you lay it, Vent 2. From next turn it gives Heat.
   "hot-seep": [
     [{ hand: ["hot-seep"], food: 3 }, (w) => w.cast("hot-seep"), { paid: 0, sources: 1, dealt: 6, food: 1 }],
     [{ hand: ["hot-seep"] }, (w) => w.cast("hot-seep"), { sources: 1, dealt: 0 }],
@@ -1696,23 +1696,23 @@ const SOURCES: Readonly<Record<string, readonly Row[]>> = {
     [{ hand: ["dim-water", "rockfish"] }, (w) => w.cast("rockfish").cast("dim-water", { name: ["rockfish"] }).cast("rockfish"), { floor: ["rockfish 2/2"], paid: 2 + 1 }],
     [{ hand: ["dim-water"], floor: ["rockfish"] }, (w) => w.cast("dim-water"), { floor: ["rockfish 2/2"], hand: [] }],
   ],
-  // Drift or Heat, from next turn. As you lay it, you can sink a follower to draw a card.
+  // As you lay it, you can sink a follower to draw a card. From next turn it gives Drift or Heat.
   "warm-silt": [
     [{ hand: ["warm-silt"], floor: ["fry", "moray"] }, (w) => w.cast("warm-silt", { name: ["fry"] }), { paid: 0, floor: ["moray 3/2"], hand: HAND(1) }],
     [{ hand: ["warm-silt"], floor: ["fry"] }, (w) => w.cast("warm-silt"), { floor: ["fry 1/1"], hand: [] }],
   ],
-  // Any colour, from next turn. You can lay one more source this turn.
+  // You can lay one more source this turn. From next turn it gives any colour.
   "nodule-field": [[{ hand: ["nodule-field", "source-glow"] }, (w) => w.cast("nodule-field").cast("source-glow"), { paid: -1, sources: 2 }]],
-  // Glow, from next turn. As you lay it, what your newest follower did as it joined happens again.
+  // As you lay it, what your newest follower did as it joined happens again. From next turn it gives Glow.
   "octopus-garden": [[{ hand: ["octopus-garden", "wreckfish"] }, (w) => w.cast("wreckfish").cast("octopus-garden"), { food: 4, paid: 4 }]],
-  // Glow or Heat, from next turn. As you lay it, a foe is Stung 2.
+  // As you lay it, a foe is Stung 2. From next turn it gives Glow or Heat.
   "warm-shallows": [[{ hand: ["warm-shallows"], kin: ["kin-squid-1"] }, (w) => w.cast("warm-shallows", { at: "kin-squid-1" }), { paid: 0, sources: 1, also: stung({ hunter: 0, "kin-squid-1": 2 }) }]],
-  // Heat. It also stands on your floor as a 0/3 that can guard. (It says nothing of its mana: that comes at once.)
+  // Gives 1 Heat mana each turn. It also stands on your floor as a 0/3 that can guard.
   "mussel-bed": [
     [{ hand: ["mussel-bed"] }, (w) => w.cast("mussel-bed"), { paid: -1, sources: 1, floor: ["mussel-bed 0/3"] }],
     [{ hand: ["mussel-bed"] }, (w) => w.cast("mussel-bed").end([["mussel-bed", "g>h"]]), { hurt: 0, dealt: 0 }],
   ],
-  // Any colour, and 1 more mana each time a follower sinks in your turn. (It says nothing of the turn it is laid: its mana comes at once.)
+  // Gives 1 mana of any colour each turn. Each follower that sinks in your turn gives 1 more.
   "whale-ribs": [
     [{ hand: ["whale-ribs"] }, (w) => w.cast("whale-ribs"), { paid: -1, sources: 1 }],
     [{ floor: ["fry", "krill"], hand: ["sinking", "sinking"], sources: ["whale-ribs"] }, (w) => w.cast("sinking", { name: ["fry"] }).cast("sinking", { name: ["krill"] }), { paid: 1 - 1 + 1 - 1 }],
@@ -1738,6 +1738,13 @@ describe("the pool's lines", () => {
   it("every Act has a word for its button, and nothing else has", () => {
     const wrong = Object.entries(NAMED_CARDS).flatMap(([k, c]) => c.data.faces.flatMap((f) => (f.rule.some((l) => l.startsWith("act:")) === (actWord(f) !== null) ? [] : [k])));
     expect(wrong).toEqual([]);
+  });
+
+  it("a source says that it gives from next turn on where it gives nothing the turn it is laid, and no other does", () => {
+    // Regression (a stranger's play, 2026-12-23): Whale Ribs said "from next turn", was left in the hand as worth nothing yet, and gives as it is laid.
+    const says = Object.entries(NAMED_CARDS).flatMap(([k, c]) => (c.data.source === undefined ? [] : [[k, c.data.faces[0].text.includes("rom next turn"), c.data.source.rested === true] as const]));
+    expect(says.filter(([, said, rested]) => said !== rested)).toEqual([]);
+    expect(says.filter(([, , rested]) => rested).length).toBeGreaterThan(5);
   });
 
   it("so does every keepsake in the offers", () => {
@@ -1774,7 +1781,7 @@ describe("a count beside its words", () => {
       return mechTextNow(w.es, uid, game.rules.mechanics.defining.cardText!(game, def, 0)!);
     });
     expect(said).toEqual([
-      "When it joins, gain 1 mana of any colour for each that joined this turn (3 now).",
+      "When it joins, gain 1 mana of any colour for each that joined this turn (3 now), counting itself.",
       "Rise. When it joins, draw a card for each time it joined this fight (1 now).",
     ]);
   });

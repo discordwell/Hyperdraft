@@ -16,7 +16,7 @@ export const BROOD = { lays: "Peck and Lay", pecks: "Peck", hatchesAndLays: "Hat
 export const halvedOf = (me: FoeSelf["me"]): number => me.halved ?? 0;
 
 export const scp3199: Foe = {
-  says: () => "Each turn it lays an egg. Each of the two then breaks at half as much and pushes half as hard.",
+  says: () => "Each turn it lays an egg. Both then break at half as much and push half as hard.",
   // Two sentences each at most, and the egg's says what happens next (asked for 2026-12-24).
   stands: (me, move) => {
     const small = halvedOf(me) >= HALVES;

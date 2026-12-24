@@ -13,8 +13,9 @@ import type { One } from "./whole.tsx";
 import { Whole } from "./whole.tsx";
 
 /** The card with her relics as it is, and as it would be, what is new on it marked. */
-function oneOf(c: Owned, n: number, relics: readonly string[]): One {
-  const plain = cardFace(c.card), { uid } = c;
+function oneOf(c: Owned, relics: readonly string[]): One {
+  // One is made better at a time: "Cut+ ×4" was read as all four of them (a stranger, 2026-12-23).
+  const plain = cardFace(c.card), { uid } = c, n = 1;
   if (plain === null) return { uid, n, face: faceOf(c) };
   const now = { ...underRelics(plain, relics).face, uid }, up = betterWith(plain, relics);
   return { uid, n, now, face: up === undefined ? now : { ...faceOf(c), text: up.text, cost: up.cost, was: { text: now.text, cost: now.cost } } };
@@ -37,7 +38,7 @@ export function Study(props: Props) {
   return (
     <Page {...props} region="study" className="m-study">
       <Whole
-        box={box} cards={pilesOf(upgrades as unknown as readonly Owned[]).map(({ card, n }) => oneOf(card, n, relics))} zone="study" relics={relics} next="better"
+        box={box} cards={pilesOf(upgrades as unknown as readonly Owned[]).map(({ card }) => oneOf(card, relics))} zone="study" relics={relics} next="better"
         title={left === 1 ? "Upgrade a card" : `Upgrade ${left} cards`}
         way={finish !== null && <Way k={finish} on={back === true ? "back" : "done"}>{back === true ? "Back" : "Done"}</Way>}
         deed={{ ask: upgrade, control: seeBetter, label: (name) => `${name}: see it upgraded`, how: "mends", done: madeOf(model, upgrades) }}

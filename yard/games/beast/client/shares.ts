@@ -1,5 +1,5 @@
 import type { Rect } from "../../../packages/shell/src/game.ts";
-import type { LayoutInput, Stand } from "./table.tsx";
+import type { FigureSize, LayoutInput, Stand } from "./table.tsx";
 import { roomDoorAt } from "./room-door.ts";
 import { thingFigure } from "./shape.tsx";
 
@@ -206,6 +206,10 @@ export function gapStand(i: Pick<LayoutInput, "stands" | "pairs" | "gap">, cage:
   const x = cage.x + cage.w;
   return { uid, stand: { id: thingFigure(uid), feet: { x, y: cage.y + cage.h * 0.76 }, height: Math.min(tall(uid), cage.h * 0.62), intent: { x, y: cage.y - 6 } } };
 }
+
+/** The least the cage stands beside the Beast; and while one is on the board that lies in there with its ears out over the top (SCP-939), all fight. */
+const CAGE_LEAST = 0.5, CAGE_LOW = 0.32;
+export const cageLeast = (roster: readonly number[], size: (uid: number) => Pick<FigureSize, "lies">): number => (roster.some((uid) => size(uid).lies !== undefined) ? CAGE_LOW : CAGE_LEAST);
 
 /**
  * The things in the cage in the order they stand, the measure they are all shrunk by, and how far from the cage's inside

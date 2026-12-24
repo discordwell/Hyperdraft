@@ -35,6 +35,7 @@ export const ACT2_EVENTS = {
   },
   "a2-union": {
     act: 2,
+    boss: "a2_town",
     choices: [
       { key: "feed", name: "Feed them", steps: [{ do: "pay", n: 70 }, { do: "owe", what: "downed_tools", for: "act" }] },
       { key: "borrow", name: "Borrow a hammer", steps: [{ do: "owe", what: "slow_gangs", for: "act" }, { do: "work", work: "upgrade", n: 2 }] },

@@ -1,10 +1,10 @@
 // The words the foes are written in. A foe is its moves, the order they come in, the lunge it makes when it smells a
 // moult (mechanics/moult.ts), and the one rule it has of its own (mechanics/beasts.ts).
 
-import type { ActionDef, CaseDef, CaseTier, EnemyDef, Json, Op, PatternDef, TraitDef } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, CaseDef, CaseTier, EnemyDef, EnemySlot, Json, Op, PatternDef, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { BeastData, Begins, RoomData, Rule } from "../../mechanics/beasts.ts";
-import { ASIDE, BANG, FALL, GUARDS, OVER, PAST, does, drawsBack, traitsOf } from "../../mechanics/beasts.ts";
+import { ASIDE, BALL, BANG, FALL, GUARDS, OVER, PAST, does, drawsBack, smellsSays, traitsOf } from "../../mechanics/beasts.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
 
 export const strikes = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
@@ -16,6 +16,8 @@ export const over = (amount: number, times = 1): Op => ({ op: "attack", amount, 
 export const aside = (amount: number, ...flags: string[]): Op => ({ op: "attack", amount, times: 1, flags: [...flags, OVER, ASIDE] });
 /** The bang that follows a fist: double where the fist broke her Shell. */
 export const bang = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [BANG] });
+/** The ball getting to her: its weight, whatever that is by then. */
+export const ball = (): Op => ({ op: "attack", amount: 0, times: 1, flags: [BALL] });
 /** The guards, who come with its move when she has broken an order. */
 export const guards = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [GUARDS] });
 export const plates = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
@@ -55,10 +57,8 @@ type Beast = {
 function nose(b: Beast): TraitDef[] {
   const op = b.lunge?.effect.find((o) => o.op === "attack");
   if (b.lunge === undefined || op === undefined || op.op !== "attack") return [];
-  const times = typeof op.times === "number" && op.times > 1 ? (op.times === 2 ? ", twice" : `, ${op.times} times`) : "";
   const more = b.grows?.["lunge"] !== undefined || b.rules?.some((r) => r.is === "waits" || r.is === "buries" || r.is === "loads") === true;
-  const past = op.flags?.includes(PAST) === true ? ", past Shell" : "";
-  return [{ id: "smells_moult", name: "Smells a moult", says: `Moult while it is not attacking, and it comes for you: ${b.lunge.name}, ${op.amount}${more ? " or more" : ""}${times}${past}.` }];
+  return [{ id: "smells_moult", name: "Smells a moult", says: smellsSays(b.lunge.name, `${op.amount}${more ? " or more" : ""}`, typeof op.times === "number" ? op.times : 1, op.flags?.includes(PAST) === true) }];
 }
 
 /** The lunge. That of a foe which draws a blow back shows the blow that is still to come: whatever else it does that is no attack, it cannot smell her in. */
@@ -92,11 +92,13 @@ function placed(foe: string): { readonly enemy: EnemyDef["id"]; readonly at: str
   return { enemy: enemyId(who!), at };
 }
 
+const slot = (foe: string): EnemySlot => { const { enemy, at } = placed(foe); return { enemy, cast: null, ownStep: null, ...(at === undefined ? {} : { opensOn: actionId(at) }) }; };
+
 /** A fight: who stands there, each as `placed` reads it. */
 export const fight = (act: CaseDef["act"], id: string, name: string, tier: CaseTier, ...foes: string[]): CaseDef => ({
   id: caseId(id), name, act, tier, street: false,
   place: { plate: `bg/act/${act}`, mirror: false, ways: [] },
-  enemies: foes.map(placed).map(({ enemy, at }) => ({ enemy, cast: null, ownStep: null, ...(at === undefined ? {} : { opensOn: actionId(at) }) })),
+  enemies: foes.map(slot),
   opening: null, people: [], waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null, onClose: [], followUps: [],
 });
 
@@ -106,4 +108,29 @@ export function or(room: CaseDef, ...foes: string[]): CaseDef {
   if (other.map((f) => f.enemy).join() !== room.enemies.map((e) => e.enemy).join()) throw new Error(`${room.id} opens on the same foes either way`);
   const data: RoomData = { or: other.map(({ at }): Begins => (at === undefined ? null : at === "0" ? 0 : actionId(at))) };
   return { ...room, mech: { [MOULT]: data as unknown as Json } };
+}
+
+/**
+ * From this stop of an act on she has a deck, and on Hard somebody more comes into its ordinary rooms, or they open otherwise (`late`).
+ * 2026-12-23: 24 of 25 rooms there cost a knowing hand nothing in the wood, and 15 of 21 in Hasp and in the King.
+ */
+export const DEEP = 7;
+
+/**
+ * What the room is on Hard from the act's stop `from` on (`RoomData.late`). `comes`: they come in as turn 2 ends, or as turn `after`
+ * does, even if everybody is dead by then. `opens`: those of its foes who begin elsewhere than they do before, each in its place, "" for one who does not;
+ * "sexton@buries", a move no order names: already at it.
+ */
+export function late(room: CaseDef, from: number, { comes = [], after = 2, opens, strikes }: { readonly comes?: readonly string[]; readonly after?: 1 | 2; readonly opens?: readonly string[]; readonly strikes?: true }): CaseDef {
+  const [first, ...others] = comes.map(slot), begins = opens?.flatMap((foe, i): (readonly [number, Begins])[] => {
+    if (foe === "") return [];
+    const { enemy, at } = placed(foe);
+    if (enemy !== room.enemies[i]?.enemy) throw new Error(`${room.id} has no ${foe} in place ${i + 1}`);
+    return [[i, at === undefined ? null : actionId(at)]];
+  });
+  return {
+    ...room,
+    ...(first === undefined ? {} : { hardWaves: [{ enemies: [first, ...others], turn: after + 1, onItsTurn: true }] }),
+    mech: { [MOULT]: { ...(room.mech?.[MOULT] as object | undefined), late: { from, ...(strikes === undefined ? {} : { strikes }), ...(begins === undefined ? {} : { opens: Object.fromEntries(begins) }) } } as unknown as Json },
+  };
 }

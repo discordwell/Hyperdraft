@@ -9,16 +9,19 @@
 import type { CardFaceView, EncounterView, EnemyView, IntentView, Observation, PartView, Statuses } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Intent, IntentChip, Rect, StageFigure, StageScene, StatusChip } from "../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { TIGHT } from "../../../packages/shell/src/ui/hand/row.ts";
 import { NARROW_UNDER } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
+import { hitsYou, meantOf } from "../../../packages/wiki/src/meant.ts";
+import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
-import { EAT_GONE, eatShown } from "../mechanics/fall/words.ts";
 import { figureOf } from "../skin/roster.ts";
 import { LINE_W } from "./frame.ts";
 import { boardOf } from "./board/board.ts";
 import { measureOf } from "./board/measure.ts";
+import { tallOf } from "./board/size.ts";
 import { restOf } from "./board/stand.ts";
 import { isBoss, isHunter, statusLine, termShort, weightOf } from "./foes.ts";
 import type { FightLayout, Model, PgObs } from "./shape.tsx";
@@ -103,10 +106,16 @@ export function layoutFor(m: Pick<Model, "obs" | "shown">, box: DesignBox, windo
 /** The narrowest a card is drawn whole: past it its rules are read in the look; and the narrowest it is drawn, a finger's width. */
 const WHOLE = 118;
 const SLOT_LEAST = PHONE.tap;
-/** The narrowest a desk's cards are drawn before they lie over one another. */
-const ROOMY = 146;
-/** How far one of them lies over the one before it: over its frame and the room inside that, and no word. */
-const CLOSE = 8;
+/** A card of a desk's hand raised (raised.tsx): how large, the least wide it is where the others need the room, and how high it is where the hand itself is low. */
+const RAISED = { w: 236, h: 330, least: 188, low: 290 } as const;
+/**
+ * How large a card of this hand comes up, where it has the room. The same however many she holds, for the yard's hand lays
+ * its row anew with another, whatever the pointer is on. `under`: how far over the row it may reach, where something is asked there.
+ */
+export function raisedSize(hand: Pick<Rect, "h">, under = Number.POSITIVE_INFINITY): { readonly w: number; readonly h: number } {
+  const h = Math.min(hand.h + under, Math.max(RAISED.low, Math.min(RAISED.h, Math.round(hand.h * 1.41))));
+  return { w: Math.round((RAISED.w * h) / RAISED.h), h };
+}
 
 /**
  * The least size the words of a card so large are drawn at: 14 where it is narrow, for which the shell has no name in
@@ -118,20 +127,20 @@ const LOW_CARD = 200;
 /**
  * The hand's slots for `n` cards inside the layout's hand: side by side, as wide as leaves each its room, so every card
  * shows its picture and a fish its numbers however many are held (Pelagic's screen, 2026-12-22: past eight on a desk the
- * row was laid as a fan, and all but the last card were white strips). A desk's cards come closer first, then narrower,
- * and before they are too narrow for words of `HAND_WORDS` the next lies over the edge of each, by no more than `CLOSE`.
- * A desk's row keeps `least` slots' places, so a card played moves few of the others. Past a finger's width each, the
+ * row was laid as a fan, and all but the last card were white strips). None lies over another: a desk's cards leave free
+ * what one of them needs to come up among them (the owner, 2026-12-23), and past that they are drawn with no words, which
+ * the raised card says. A desk's row keeps `least` slots' places, so a card played moves few of the others. Past a finger's width each, the
  * row scrolls along, and says so.
  */
 export function slotsOf(box: DesignBox, l: Pick<FightLayout, "hand">, n: number): readonly HandSpot[] {
   const z = sizesOf(box);
   const phone = formOf(box) === "phone";
   const k = phone ? Math.max(1, n) : Math.max(1, n, z.least);
-  /** As wide as `k` cards are with `gap` between each two. */
-  const fit = (gap: number): number => Math.floor((l.hand.w - gap * (k - 1)) / k);
-  const closed = phone ? SLOT_LEAST : Math.max(SLOT_LEAST, Math.min(ROOMY, fit(-CLOSE)));
-  const w = Math.min(z.card.w, Math.max(fit(4), closed));
-  const between = k < 2 ? 0 : Math.max(phone ? 4 : -CLOSE, Math.min(z.gap, (l.hand.w - w * k) / (k - 1)));
+  /** As wide as `cards` of the `k` are, close to one another, where `free` px more are left. */
+  const fit = (cards: number, free = 0): number => Math.floor((l.hand.w - free - TIGHT * (k - 1)) / cards);
+  const beside = phone || k < 2 ? fit(k) : Math.min(fit(k), Math.max(fit(k - 1, RAISED.w), Math.min(WHOLE, fit(k - 1, RAISED.least))));
+  const w = Math.min(z.card.w, Math.max(beside, SLOT_LEAST));
+  const between = k < 2 ? 0 : Math.max(TIGHT, Math.min(z.gap, (l.hand.w - w * k) / (k - 1)));
   const x0 = phone ? 0 : Math.max(0, (l.hand.w - w * k - between * (k - 1)) / 2);
   return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * (w + between)), y: 0, w, h: z.card.h, narrow: phone || w < WHOLE, inSight: w }));
 }
@@ -183,7 +192,7 @@ function chipsOf(p: PartView, i: IntentView): IntentChip[] {
       return [strike, ...marks];
     }
     case "mech":
-      if (p.ev === "eat") return [{ glyph: "eat", n: p.n, times: 1, tip: `${said(p.text)} ${eatShown("It")} ${EAT_GONE}` }];
+      if (p.ev === "eat") return [{ glyph: "eat", n: p.n, times: 1, tip: `${said(p.text)} With the food gone by then, it does nothing in its place.` }];
       if (p.ev === "grow") return [{ glyph: "grow", n: p.n, times: 1, tip: said(p.text) }];
       // A kin that waits has her followers' own mark for a wait (one mark a thing, LN2088), its line the term's.
       if (p.ev === "wait") return [{ glyph: "wait", n: null, times: 1, tip: termShort(TERM.waitIntent) }];
@@ -214,6 +223,17 @@ export function foeIntent(e: EnemyView): Intent | null {
   const i = e.intent;
   if (i === null || i.hesitate) return null;
   return { chips: i.parts.flatMap((p) => chipsOf(p, i)), unread: false };
+}
+
+/**
+ * The signs of a foe's next move, each with its sentence without the move's name: a row of the wiki's table of turns (shell
+ * `WikiParts.meant`). A strike is said as every game's wiki says a hit, and one that is spent before it lands (Carmine eats
+ * the kin first) as none. None while it is dark.
+ */
+export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
+  const e = encounterOf(o)?.enemies.find((x) => (x.uid as unknown as number) === foe);
+  const shown = e === undefined ? null : foeIntent(e);
+  return shown === null || shown.unread ? null : meantOf(shown.chips, e!.intent!.name, (c) => (c.glyph !== "strike" ? {} : c.n === 0 ? { say: "It takes nothing off you." } : { hurts: "you", tone: "hurts", say: hitsYou(c.n!, c.times) }));
 }
 
 /** What the water draws of a hunter's move beside its strike, which is its lane: an Eat, a Grow, a Call, a Wait, food it stirs up. A kin's is where it stands. */
@@ -294,7 +314,7 @@ export function sceneOf(m: Model, box: DesignBox, window?: Rect): StageScene | n
   const o = pageObs(m);
   const board = boardOf(m);
   if (l === null || o === null || board === null) return null;
-  const u = measureOf(l.stage, formOf(box) === "phone");
+  const u = measureOf(l.stage, formOf(box) === "phone", tallOf(board.hunter));
   const rest = restOf(board, u, new Map());
   const art = new Map<string, string>([["hero", ART.hero], ...board.fish.map((f) => [f.fig, f.art] as const), ...board.kin.map((k) => [k.fig, k.art] as const), ...(board.hunter === null ? [] : [[board.hunter.fig, board.hunter.art] as const])]);
   const figures = [...rest.figures].map(([id, p]): StageFigure => ({ id, art: art.get(id) ?? ART.hero, faces: id.startsWith("e") ? "left" : "right", feet: { x: p.x * u.k, y: (p.y + p.h / 2) * u.k }, height: p.h * u.k, weight: id === "hero" ? "medium" : id === board.hunter?.fig ? weightOf(board.hunter.foe.enemy as string) : "small", kind: "fighter", dark: false }));

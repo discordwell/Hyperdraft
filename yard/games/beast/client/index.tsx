@@ -35,6 +35,7 @@ import { slice } from "./slice.tsx";
 import { faceOf, playedGame } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
 import { coached } from "./lesson.ts";
+import { meantBy } from "./meant.ts";
 import { cardFace, tipPage, tutorial, upgradesFor, why } from "./wiki.tsx";
 import { T, terms } from "../wiki/terms.ts";
 import { turn } from "./turns.ts";
@@ -48,7 +49,7 @@ const id = env["VITE_YARD_GAME"] ?? "beast";
 /** The words the cards and trophies say, each by the term that explains it (wiki/terms.ts). */
 const WORDS: Readonly<Record<string, string>> = {
   Frighten: T.fright, Fright: T.fright, "extra push": T.panic, push: T.push, bar: T.bars, cage: T.cage, door: T.door, cell: T.cell, burst: T.burst, calm: T.calm,
-  loose: T.loose, class: T.cls, Loud: T.loud, Quiet: T.quiet, Hype: T.hype, Block: T.block, Chill: T.creeped, Spooked: T.spooked, Starstruck: T.starstruck,
+  loose: T.loose, class: T.cls, Loud: T.loud, Quiet: T.quiet, Hype: T.hype, Block: T.block, Chill: T.creeped, Jumpy: T.spooked, Starstruck: T.starstruck,
   mark: T.mark, prize: T.prize, "prize money": T.money, "Used up": T.used, dare: T.dare,
 };
 
@@ -131,7 +132,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   words: { ...words, terms },
   // The in-game wiki's cards and foes drawn as the game draws them, the fight a refused action's Why sends, the page of a
   // tooltip the shell draws from the game's words, and the first fight's guide (wiki.tsx).
-  wiki: { cardFace, why, thingPage: tipPage, foes: { stills, key: look.figureArt } },
+  wiki: { cardFace, meant: meantBy, why, thingPage: tipPage, foes: { stills, key: look.figureArt } },
   // A card offered shows its upgrades in the shell's held explanation (the explanation grammar's rule 7; wiki.tsx).
   upgradesOf: (face, m) => upgradesFor(face, m?.obs == null ? game : playedGame(m.obs)),
   tutorial,

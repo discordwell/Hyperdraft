@@ -99,7 +99,7 @@ function walk(game: Game, atEnd: (s: GameState, ends: readonly string[], r: () =
 
 // ---- promise 1 -----------------------------------------------------------------------------------------------------
 
-/** A moth frightened far past its nerve (three Lights Out: Loud 5 each) stays on the board until the end of the turn; the shut door cages it; the check is clean. */
+/** A moth frightened far past its nerve (three Scream in the Dark: Loud 5 each) stays on the board until the end of the turn; the shut door cages it; the check is clean. */
 function promise1(game: Game): void {
   const s0 = edit(fightOf("moth", ["lights_out", "lights_out", "lights_out", "lights_out", "lights_out"], { game }), (_es, c) => void (c.bars = 30), game);
   const moth = thingAt(s0, 0, game);
@@ -367,7 +367,7 @@ function promise12Draw(game: Game): void {
   }
 }
 
-/** Give It Away played, with nothing given away: it draws two and asks for one to put back (Read Me the Rules' face until 2026-12-22). */
+/** Give It Away played, with nothing given away: it draws two and asks for one to put back (New Plan's face until 2026-12-22). */
 function giveNone(s: GameState, uid: CardUid, game: Game): GameState {
   const asked = play(s, uid, null, game).state;
   // With no other card in his hand it asks nothing.
@@ -476,7 +476,7 @@ describe("promise 13: the first hand of a fight holds a quiet Block card when th
 // ---- promise 15 ----------------------------------------------------------------------------------------------------
 
 describe("promise 15: a hider's intent shows from the moment a card is aimed at it", () => {
-  it("promise 15: Lights Out leaves the coat rack hidden; Selfie on it shows its intent, and it stays shown", () => {
+  it("promise 15: Scream in the Dark leaves the coat rack hidden; Selfie on it shows its intent, and it stays shown", () => {
     const deck: Entry[] = ["lights_out", "selfie", "duck", "duck", "duck", "duck"];
     const s0 = fightOf("rack", deck);
     let s = edit(s0, (es) => {
@@ -498,8 +498,8 @@ describe("promise 15: a hider's intent shows from the moment a card is aimed at 
 // ---- promise 16 ----------------------------------------------------------------------------------------------------
 
 /**
- * Megaphone at Hype 5: this turn Surprise! frightens its target 5 more and Put Up Bars frightens nothing; next turn
- * Surprise! frightens its own 5, and Megaphone was never used up. Ten turns with no Hype card leave Hype as it was.
+ * Star Power at Hype 5: this turn Surprise! frightens its target 5 more and Put Up Bars frightens nothing; next turn
+ * Surprise! frightens its own 5, and Star Power was never used up. Ten turns with no Hype card leave Hype as it was.
  */
 function promise16(game: Game): void {
   const deck: Entry[] = ["megaphone", "surprise", "surprise", "put_up_bars", "duck", "duck", "duck"];
@@ -533,10 +533,10 @@ function promise16(game: Game): void {
   expect(cageIn(quiet, game).hype).toBe(5);
 }
 
-describe("promise 16: Megaphone lasts its turn, works only through an aimed card, and is not used up; Hype never falls by itself", () => {
-  it("promise 16: Megaphone at Hype 5 lifts Surprise! by 5 this turn and Put Up Bars not at all; next turn Surprise! is 5; Hype holds over ten turns", () => promise16(fixture));
+describe("promise 16: Star Power lasts its turn, works only through an aimed card, and is not used up; Hype never falls by itself", () => {
+  it("promise 16: Star Power at Hype 5 lifts Surprise! by 5 this turn and Put Up Bars not at all; next turn Surprise! is 5; Hype holds over ten turns", () => promise16(fixture));
 
-  it("break: Megaphone firing on a card with no target, caught by promise 16", () => {
+  it("break: Star Power firing on a card with no target, caught by promise 16", () => {
     const anyCard: Mechanic = {
       ...cage,
       cardOp: {
@@ -554,7 +554,7 @@ describe("promise 16: Megaphone lasts its turn, works only through an aimed card
     expect(() => promise16(withCage(anyCard))).toThrow();
   });
 
-  it("break: Megaphone lasting past its turn, caught by promise 16", () => {
+  it("break: Star Power lasting past its turn, caught by promise 16", () => {
     const lasts: Mechanic = {
       ...cage,
       hooks: {
@@ -844,7 +844,7 @@ describe("the cage through the engine's own port", () => {
     expect(lost.map((e) => (e.e === "hp" ? [e.delta, e.by] : null))).toEqual([[-5, { src: "card", card, attack: false }], [-1, { src: "card", card, attack: false }]]);
   });
 
-  it("Previously On through the engine frightens more for each card a card has drawn this turn (L26)", () => {
+  it("Extra! Extra! through the engine frightens more for each card a card has drawn this turn (L26)", () => {
     const deck: readonly Entry[] = ["encore", "previously_on", ...DUCKS, ...DUCKS];
     const s = edit(fightOf("eyes_alone", deck), (es) => {
       for (const k of ["encore", "previously_on"] as const) toHand(es, deckOf(fightOf("eyes_alone", deck), k)[0]!);

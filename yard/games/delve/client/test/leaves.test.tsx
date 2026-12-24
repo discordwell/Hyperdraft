@@ -126,14 +126,12 @@ function turning(store: Store<Shape>): { change: (() => void) | null } {
 
 type Read = { readonly page: string; readonly moves: readonly string[]; readonly buttons: readonly string[]; readonly words: readonly string[] };
 const wordsIn = (markup: string): readonly string[] => markup.replace(/<style[^>]*>.*?<\/style>/gs, "").split(/<[^>]*>/).map((x) => x.trim()).filter((x) => x !== "");
-/** The count of the signs a foe's line leaves out, "+1" (fight.tsx `FoldedSigns`), read as what it counts: a reward's "+1" is ore. */
-const foldsSaid = (markup: string): string => markup.replace(/( data-folded="[^"]*"[^>]*><span[^>]*>\+\d+)</g, "$1 signs<");
 /** What stands on the glass: the moves that can be made there, every button, and its words. */
 function read(store: Store<Shape>, [w, h]: (typeof FORMS)[number]): Read {
   const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(w, h) })));
   const attr = (tag: string, name: string): string | undefined => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
   const buttons = [...markup.matchAll(/<button([^>]*)>(.*?)<\/button>/gs)].map((m) => ({ key: attr(m[1]!, "data-action-key"), name: attr(m[1]!, "data-control") ?? attr(m[1]!, "aria-label") ?? wordsIn(m[2]!).join(" "), off: m[1]!.includes(' disabled=""') }));
-  return { page: pageAt(store.page.getSnapshot()), moves: buttons.flatMap((b) => (b.key === undefined ? [] : [b.key])), buttons: buttons.map((b) => `${b.key ?? b.name}${b.off ? " (dead)" : ""}`), words: wordsIn(foldsSaid(markup)) };
+  return { page: pageAt(store.page.getSnapshot()), moves: buttons.flatMap((b) => (b.key === undefined ? [] : [b.key])), buttons: buttons.map((b) => `${b.key ?? b.name}${b.off ? " (dead)" : ""}`), words: wordsIn(markup) };
 }
 
 /** Leaves the page: what stood on it, what stands on it at each second while it is left and as its picture is taken, and the page after it. */
@@ -177,6 +175,8 @@ add("rest once she has slept, on", { from: NIGHT.from, first: [NIGHT.leaves], le
 
 /** What a page tells of itself as it is left is its own: a night, on the page that stays; and as a fight ends, her health falls there as the blow lands, and the end of the run says the same. */
 const HEALTH = /^\d+\/\d+$/;
+/** How many signs a foe has besides those under its feet: it changes with the last blow, and a won room says what ore came by the same words. */
+const MORE = /^\+\d+$/;
 /** Whether a move is the lift of a card that stays: once it is worked it stands built on its block, and there is nothing to lift. */
 const builds = (s: DelveState | null, key: string): boolean => {
   const card = Object.entries(s?.inner.run.deck ?? {}).find(([uid]) => KEY.lift(Number(uid)) === key)?.[1];
@@ -204,7 +204,7 @@ describe("a page that is left", () => {
         expect(now.page).toBe(was.page);
         expect(now.moves, "its own moves, and none of the next page's").toEqual(was.moves.filter((x) => now.moves.includes(x) || !builds(way.from, x)));
         expect(now.buttons.filter((x) => !was.buttons.includes(x) && !PILES.includes(x)), "a button that was not there, or is dead now").toEqual([]);
-        const told = (x: string): boolean => next.page === was.page || (was.page === "fight" && HEALTH.test(x));
+        const told = (x: string): boolean => next.page === was.page || (was.page === "fight" && (HEALTH.test(x) || MORE.test(x)));
         expect(now.words.filter((x) => !was.words.includes(x) && next.words.includes(x) && !told(x)), "words of the next page").toEqual([]);
       }
     }

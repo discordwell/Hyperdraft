@@ -11,15 +11,15 @@ import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { CURVE, PACE } from "./pace.ts";
 import type { Ends } from "./shape.tsx";
 
-/** How far anything of hers is from the bottom edge at most, px of the page; and the board from the top one. */
+/** How far anything of hers is from the bottom edge at most, px of the page; and the place's sign from the top one. */
 const OFF = { down: 420, up: -200 } as const;
 /** The light goes in to her over this long, ms at Normal. */
 const GOES_IN = 600;
 
 /** What goes, and how: the hand's band and every plate, and whatever bears `data-goes`; what stands over a head (`out`), or on the place (`all-out`, whatever is in it), is too far up to leave by an edge, and goes out where it is. */
-const GOING = { foot: '[data-region="kerb"]', down: ':is([data-region="band"], .plate, [data-goes=""])', up: '[data-region="spot-board"]', out: ':is([data-goes="out"], [data-goes="all-out"] > *)' } as const;
+const GOING = { foot: '[data-region="kerb"]', down: ':is([data-region="band"], .plate, [data-goes=""])', up: '[data-region="place-sign"]', out: ':is([data-goes="out"], [data-goes="all-out"] > *)' } as const;
 
-export function FightEnds(props: { readonly ends: Ends | null; readonly hero: { readonly feet: Point; readonly height: number }; /** How far the kerb comes down (kerb.tsx `kerbFalls`). */ readonly falls: number }) {
+export function FightEnds(props: { readonly ends: Ends | null; /** Where she fell (table.tsx `herPlaceAtTheEnd`): she lies on her back behind it. */ readonly hero: { readonly feet: Point; readonly height: number }; /** How far the kerb comes down (kerb.tsx `kerbFalls`). */ readonly falls: number }) {
   const { speed, motion } = useSnap().shell.settings;
   const { ends, hero, falls } = props;
   if (ends === null || levelOf(motion) === "off") return null;
@@ -35,7 +35,7 @@ export function FightEnds(props: { readonly ends: Ends | null; readonly hero: { 
 ${(["foot", "down", "up", "out"] as const).map(goes).join("\n")}`}</style>
       {ends.how === "lost" && (
         <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-          <div style={{ position: "absolute", left: hero.feet.x - h * 0.75, top: hero.feet.y - h * 0.85, width: h * 1.5, height: h * 1.1, borderRadius: "50%", boxShadow: `0 0 ${h * 0.5}px 2400px rgb(4 5 12 / .82), inset 0 0 ${h * 0.4}px ${h * 0.12}px rgb(4 5 12 / .82)`, animation: `skate-light-in ${GOES_IN * k}ms ${CURVE.ride} both` }} />
+          <div style={{ position: "absolute", left: hero.feet.x - h * 0.95, top: hero.feet.y - h * 0.67, width: h * 1.5, height: h * 1.1, borderRadius: "50%", boxShadow: `0 0 ${h * 0.5}px 2400px rgb(4 5 12 / .82), inset 0 0 ${h * 0.4}px ${h * 0.12}px rgb(4 5 12 / .82)`, animation: `skate-light-in ${GOES_IN * k}ms ${CURVE.ride} both` }} />
         </div>
       )}
     </>

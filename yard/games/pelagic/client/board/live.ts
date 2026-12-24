@@ -12,6 +12,7 @@ import { givenBy } from "./blows.ts";
 import type { Board } from "./board.ts";
 import { sameHunt } from "./board.ts";
 import { isIn } from "./looms.ts";
+import { WRITTEN, comeIn, setsOut } from "./onward.ts";
 import type { Measure, Pt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
 import { livePins } from "./pins.ts";
@@ -107,6 +108,12 @@ const LAID_MS = 400;
 /** From a card gone into her ink until what is left of it is with the spent ones, at the most. */
 const GONE_MS = 700;
 
+/** What ends the quiet while somebody swims in, and what was said of the move before. */
+const PRESSES = ["pointerdown", "keydown"] as const;
+/** How long what is written takes to come up after it (../fight.tsx `SWIMS`), in ms; and how long some of the hunt take to swim in, in seconds. */
+const RISES_MS = 450;
+const COME_IN = 0.9;
+
 class Live {
   scene: Scene | null = null;
   readonly spots = new Map<number, Spot>();
@@ -132,11 +139,52 @@ class Live {
   }
   private looks(): void {
     const L = this.scene?.looms ?? null;
+    if (this.mute !== null && this.scene !== null && (this.scene.calm || (this.mute.till !== null && this.scene.clock > this.mute.till))) this.speaks();
     const now = L !== null ? (isIn(L, this.scene!.clock) ? "in" : "dark") : this.scene !== null && this.scene.dusks !== null && !this.scene.calm ? "dark" : null;
+    if (this.risen !== 0 && performance.now() > this.risen) {
+      this.risen = 0;
+      this.told();
+    }
     if (now === this.coming) return;
     this.coming = now;
     this.told();
   }
+
+  /**
+   * Somebody is still swimming in, and what he will do is not said before he is there (the lesson, lesson/look.tsx): `all`,
+   * she herself is on her way, and nothing at all is written. `till`, by the scene's clock, once that has the board. Any
+   * press ends it.
+   */
+  private mute: { readonly all: boolean; readonly secs: number; till: number | null } | null = null;
+  /** Till when what is written comes up, by the page's clock; 0 when all of it stands there. */
+  private risen = 0;
+  quiet = (): boolean => this.mute !== null;
+  /** She is on her way and nothing is written; or it all comes up, now that she is there (../fight.tsx `SWIMS`). */
+  swims = (): "on" | "up" | null => (this.mute?.all === true ? "on" : this.risen !== 0 ? "up" : null);
+  private hushes(all: boolean, secs: number): void {
+    if (this.mute === null) for (const e of PRESSES) globalThis.window?.addEventListener(e, this.speaks, true);
+    this.mute = { all, secs, till: null };
+    this.told();
+  }
+  private readonly speaks = (): void => {
+    if (this.mute === null) return;
+    for (const e of PRESSES) globalThis.window?.removeEventListener(e, this.speaks, true);
+    if (this.mute.all) this.risen = performance.now() + RISES_MS;
+    this.mute = null;
+    if (this.scene !== null) this.scene.quiet = false;
+    this.told();
+  };
+  /** The next board has more of the hunt in this same water: they swim in before it is said what they do. */
+  more(): void {
+    this.hushes(false, COME_IN);
+  }
+  /** The next board is a water further on: she swims there, and this one goes by (onward.ts). */
+  onward(): void {
+    this.anew();
+    this.on = this.was !== null;
+    this.hushes(true, WRITTEN);
+  }
+  private on = false;
 
   subscribe = (fn: () => void): (() => void) => {
     this.pages.add(fn);
@@ -183,13 +231,20 @@ class Live {
     this.told();
   }
 
-  /** Says a few words at a place for a moment: why a card or a fish was refused (Pelagic's screen, 2026-12-22: both went back without one). */
+  /**
+   * Says a few words at a place: why a card or a fish was refused (Pelagic's screen, 2026-12-22: both went back without one). It answers one
+   * move, so it goes with the next press or key, and by itself after a moment. `stays`: for as long as she holds it there.
+   */
   say(text: string, on: Word["on"], p: Pt, stays = false): void {
-    const id = ++this.words;
-    this.word = { id, text, on, x: p.x, y: p.y };
+    this.hush();
+    this.word = { id: ++this.words, text, on, x: p.x, y: p.y };
     this.told();
-    if (!stays) setTimeout(() => this.word?.id === id && this.hush(), WORD_MS);
+    if (stays) return;
+    this.later = setTimeout(this.hush, WORD_MS);
+    for (const e of PRESSES) globalThis.window?.addEventListener(e, this.hush, true);
   }
+  /** What is said still, or is about to be. */
+  private later: ReturnType<typeof setTimeout> | undefined;
   /** Says why she may not let go what she holds where it is: `stays` for as long as it is held there. */
   private refuses(s: Scene, h: Hand, stays: boolean): void {
     if (h.refused === null) return;
@@ -229,10 +284,19 @@ class Live {
     }, secs * 1000 + GONE_MS);
   }
 
-  hush(): void {
+  hush = (): void => {
+    clearTimeout(this.later);
+    for (const e of PRESSES) globalThis.window?.removeEventListener(e, this.hush, true);
     if (this.word === null) return;
     this.word = null;
     this.told();
+  };
+  /** What she holds is refused no longer where it is, or no longer held: what was said of it there goes. */
+  private forgives(h: Hand): void {
+    if (h.refused === null) return;
+    h.refused = null;
+    h.no = 0;
+    this.hush();
   }
 
   /** The water the lesson has just let go of: who is in the next one too comes from where it was there. */
@@ -282,16 +346,21 @@ class Live {
       s.springs = (p) => this.sprung(p);
       s.owes = () => this.told();
       s.settle();
-      if (!atOnce && diving()) {
+      if (!atOnce && this.on && this.was !== null) {
+        setsOut(s, this.was);
+        this.was = null;
+      } else if (!atOnce && diving()) {
         s.dive();
         // The dark a boss comes out of falls with the page, under the picture of the one that goes: no bright water before it.
         if (board.nears) s.dusks = s.clock;
       }
     } else {
-      if (s.m.W !== m.W || s.m.H !== m.H || s.m.k !== m.k) s.measure(m);
+      if (s.m.W !== m.W || s.m.H !== m.H || s.m.k !== m.k || s.m.hunter.y !== m.hunter.y) s.measure(m);
       else s.m = m;
       if (s.board !== board) {
+        const had = new Set(s.actors.keys());
         s.set(board);
+        if (this.mute?.till === null && !atOnce) comeIn(s, had);
         if (atOnce && s.hand === null) s.settle();
       }
     }
@@ -303,9 +372,18 @@ class Live {
     // After those that swim in: the rest come from where they were.
     if (!atOnce && this.was !== null) s.ebb(this.was);
     this.was = null;
+    this.on = false;
+    if (this.mute !== null) {
+      this.mute.till ??= s.clock + this.mute.secs;
+      if (atOnce) this.speaks();
+    }
+    const quiet = this.mute?.all === true;
+    if (quiet && !s.quiet) s.hush = 1;
+    s.quiet = quiet;
     this.looks();
     s.may = may;
     if (s.hand !== null && (!board.planning || !board.fish.some((f) => f.id === s.hand!.id))) {
+      this.forgives(s.hand);
       s.hand = null;
       tips.quiet(false);
     }
@@ -316,11 +394,13 @@ class Live {
   leave(): void {
     if (this.scene?.hand != null) tips.quiet(false);
     this.scene = null;
+    this.speaks();
+    this.risen = 0;
     this.coming = null;
     this.awaited = false;
     this.card = null;
     this.spots.clear();
-    this.word = null;
+    this.hush();
   }
 
   /** An element of the page that rides on the stage at the pin named `key`. */
@@ -382,7 +462,7 @@ class Live {
     const a = f === undefined ? undefined : s?.actor(f.fig);
     if (s === null || s === undefined || f === undefined || a === undefined || !s.board.planning) return;
     const at = p ?? { x: a.x, y: a.y - 14 };
-    this.word = null;
+    this.hush();
     s.hand = { id, x: at.x, y: at.y, order: f.order, does: null, told: f.order, side: this.spots.get(id)?.side ?? 1, no: 0, refused: null, since: s.clock, touch: o.touch, stuck: o.stuck };
     s.hover = null;
     s.touched = s.clock;
@@ -414,22 +494,18 @@ class Live {
       h.order = now.order;
       h.side = now.side;
     }
-    if (h.refused !== null) {
-      // From one place it may not go straight into another, each with its own reason: a new one led over the seabed down to the
-      // hand said nothing there (a stranger, 2026-12-23: "she stays, no message").
-      const other = why !== null && why !== h.refused;
-      if (other) this.hush();
-      if (h.no === 0 || other) {
-        h.no = 1;
+    // From one place it may not go straight into another, each with its own reason: a new one led over the seabed down to the
+    // hand said nothing there (a stranger, 2026-12-23: "she stays, no message"). And by the reason, not by how far it is
+    // shaken still (`no`, which runs out in half a second): what was said over the food stood on for good (another, the same day).
+    if (h.refused !== why) {
+      this.hush();
+      h.no = h.refused === null ? 0 : 1;
+      if (h.refused !== null) {
         carries(s, h);
         // Held there it is said before it is let go, and not to one only on its way across (a stranger's whole run,
         // 2026-12-23, of a new fish and of a ghost led to the food: "goes back; no word").
-        const { refused } = h;
-        setTimeout(() => s.hand === h && h.refused === refused && this.refuses(s, h, true), HELD_MS);
+        this.later = setTimeout(() => this.refuses(s, h, true), HELD_MS);
       }
-    } else if (h.no === 1) {
-      h.no = 0;
-      this.hush();
     }
     if (h.does !== did || (now !== null && (now.order.kind !== was.kind || now.order.guards !== was.guards))) this.told();
     this.draw();
@@ -444,7 +520,7 @@ class Live {
     const order = to === "rise" ? h.told : to;
     const p = to === "rise" ? s.places.get("rise") : [...s.places.values()].find((q) => (order.kind === "g" ? q.key === `g>${order.guards}` : order.kind === "e" ? q.key === "bed" : q.key === order.kind));
     h.order = order;
-    h.refused = null;
+    this.forgives(h);
     if (p !== undefined && !(h.does === null && h.order.kind === "s" && s.fish(h.id)?.order.kind === "s")) {
       h.x = p.cx + (h.does === null && order.kind === "e" ? -90 : 0);
       h.y = p.cy;
@@ -460,7 +536,7 @@ class Live {
     if (s === null || h === null) return null;
     s.hand = null;
     tips.quiet(false);
-    if (back && h.no === 1) this.hush();
+    if (back) this.forgives(h);
     const a = s.actor(`f${h.id}`);
     if (!back) {
       if (h.refused !== null) {

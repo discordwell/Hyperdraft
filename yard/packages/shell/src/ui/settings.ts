@@ -12,7 +12,7 @@ import { LESSON_TIP as PLAYED, askLesson, lessonTip } from "../lesson/play.ts";
 import { openWiki } from "../wiki/store.ts";
 import { guideAgain } from "../wiki/taught.ts";
 import { CREDITS_DRAWER, CREDITS_TIP } from "./Credits.tsx";
-import { RULES_TIP } from "./RunBar.tsx";
+import { rulesTip } from "./RunBar.tsx";
 
 /** One choice of a row: its value, its name, and what it does in a sentence. */
 export type SettingOption = { readonly v: string; readonly label: string; readonly line: string };
@@ -114,7 +114,7 @@ export function useSettings(): { readonly rows: readonly SettingRow[]; readonly 
   const opens = { lesson: () => askLesson(store), boards: () => store.send({ kind: "boards", open: true }), coached: () => store.openCoached() };
   const run = shell.mode === "run";
   const ways: SettingWay[] = [
-    ...(game.words.terms === undefined ? [] : [{ id: "rules" as const, ...RULES_TIP, go: () => openWiki() }]),
+    ...(game.words.terms === undefined ? [] : [{ id: "rules" as const, ...rulesTip(game), go: () => openWiki() }]),
     ...(first === null || shell.coached !== null ? [] : [{ id: "lesson" as const, ...(first === "lesson" ? lessonTip(store) : LESSON_WAY[first]), go: opens[first] }]),
     ...(guided ? [{ id: "guide-again" as const, title: "Show the guide again", line: "The next fight shows the first steps again.", go: () => (guideAgain(store.deviceStore(), game.ns), store.tellAgain(), store.openDrawer(null)) }] : []),
     ...((game.words.credits ?? []).length === 0 ? [] : [{ id: "credits" as const, ...CREDITS_TIP, go: () => store.openDrawer(CREDITS_DRAWER) }]),

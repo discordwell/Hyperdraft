@@ -1,19 +1,21 @@
-// What ending the turn takes off her health by the time the next one is hers, whatever takes it: the number that is written on End
-// turn, on her bar and in the words of the moult. A player could not tell at a glance what End turn would cost (2026-12-23).
+// What ending the turn takes off her health by the time the next one is hers, whatever takes it, and the Shell she then has on: the
+// numbers that are written on End turn, on her bars and in the words of the moult. A player could not tell at a glance what End turn
+// would cost, and another had 27 Shell, thought to keep 20 and woke with 9 (2026-12-23).
 //
 // The turn is played to its end on a copy that knows no more than she does (core `forecastTurn`). Two things hang on what she cannot know,
 // and are told as the least and the most: which of the big claws is empty, and whether a grub is among the cards she then draws.
 
 import type { ActionKey, CardUid, EncSim, GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, forecastTurn, legalAction, legalActions, observe, redrawPiles, seed, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, forecastTurn, legalAction, legalActions, observe, redrawPiles, seed, startPlayerTurn, step } from "../../../packages/core/src/index.ts";
 import type { BeastData } from "./beasts.ts";
 import { GRUB, biteOf } from "./beasts.ts";
 import type { Beasts } from "./beasts/own.ts";
 import { MOULT } from "./kinds.ts";
 import type { MoultView } from "./moult.ts";
 
-/** Below 0 she ends up with more than she has. `dies`: it kills her, or it may. `might`: how much of her Might is gone by then, at the least and at the most, where the foes' turn takes any. */
-export type EndCost = { readonly least: number; readonly most: number; readonly dies: "yes" | "maybe" | null; readonly might?: { readonly least: number; readonly most: number } };
+export type Range = { readonly least: number; readonly most: number };
+/** Below 0 she ends up with more than she has. `dies`: it kills her, or it may. `might`: how much of her Might is gone by then, at the least and at the most, where the foes' turn takes any. `shell`: what she wears as the next turn is hers, with all that takes or gives it till then; none where she does not live to wear it, or the fight is over. */
+export type EndCost = Range & { readonly dies: "yes" | "maybe" | null; readonly might?: Range; readonly shell?: Range; /** Of it, what the Upholsterer takes for the Shell she named (mechanics/beasts/hasp.ts `measures`). */ readonly misfit?: number };
 type Events = readonly LogEntry[];
 type Game = EncSim["game"];
 type Fighting = GameState & { readonly screen: Extract<GameState["screen"], { readonly screen: "encounter" }> };
@@ -21,8 +23,8 @@ type Fighting = GameState & { readonly screen: Extract<GameState["screen"], { re
 /** One of these, she does not know which. */
 export function oneOf(all: readonly EndCost[]): EndCost | null {
   if (all.length === 0) return null;
-  const same = all.every((c) => c.dies === "yes"), might = all.map((c) => c.might ?? { least: 0, most: 0 }), most = Math.max(...might.map((m) => m.most));
-  return { ...(most > 0 ? { might: { least: Math.min(...might.map((m) => m.least)), most } } : {}), least: Math.min(...all.map((c) => c.least)), most: Math.max(...all.map((c) => c.most)), dies: same ? "yes" : all.some((c) => c.dies !== null) ? "maybe" : null };
+  const same = all.every((c) => c.dies === "yes"), might = all.map((c) => c.might ?? { least: 0, most: 0 }), most = Math.max(...might.map((m) => m.most)), shell = all.flatMap((c) => c.shell ?? []);
+  return { ...(shell.length > 0 ? { shell: { least: Math.min(...shell.map((x) => x.least)), most: Math.max(...shell.map((x) => x.most)) } } : {}), ...((misfit) => (misfit > 0 ? { misfit } : {}))(Math.max(...all.map((c) => c.misfit ?? 0))), ...(most > 0 ? { might: { least: Math.min(...might.map((m) => m.least)), most } } : {}), least: Math.min(...all.map((c) => c.least)), most: Math.max(...all.map((c) => c.most)), dies: same ? "yes" : all.some((c) => c.dies !== null) ? "maybe" : null };
 }
 
 const fighting = (state: GameState): state is Fighting => state.screen.screen === "encounter";
@@ -61,19 +63,47 @@ function bitesIn(game: Game, state: Fighting, then: EncSim): readonly [number, n
   return [(top + rest[0] + again[0]) * each, (top + rest[1] + again[1]) * each];
 }
 
-/** What it costs her to end her turn now; null outside a fight. */
-export function endCost(game: Game, state: GameState): EndCost | null {
-  if (!fighting(state) || state.screen.enc.outcome !== null) return null;
-  return oneOf(clawsEither(game, state).map((s): EndCost => {
-    let bites: readonly [number, number] = [0, 0], might = 0;
-    const f = forecastTurn(simOf(game, s), {
-      listen: (e, theirs) => { if (theirs && e.e === "status" && e.unit.unit === "player" && e.status === "grit") might -= e.delta; },
-      after: (es) => { bites = bitesIn(game, s, es); },
-    });
-    const [least, most] = bites.map((n) => f.lost + n) as [number, number];
-    return { ...(might > 0 ? { might: { least: might, most: might } } : {}), least, most, dies: f.falls || (bites[0] > 0 && least >= s.run.hp) ? "yes" : bites[1] > 0 && most >= s.run.hp ? "maybe" : null };
-  }));
+/**
+ * The fight as her next turn is hers, `then` being as the foes' turn leaves it: what she put off till then has come, and she has drawn.
+ * What she draws is not hers to know, and nothing of it changes her but grubs: they lie on top once, and once at the bottom.
+ */
+function wakings(game: Game, then: GameState): readonly Fighting[] {
+  if (!fighting(then)) return [];
+  const isGrub = (uid: CardUid): boolean => (then.run.deck[uid]?.card as string) === GRUB, { unseen, discard } = then.screen.enc.piles;
+  const ways = [...unseen, ...discard].some(isGrub) ? [1, 2].flatMap((n) => [1, -1].map((first) => ({ n, first }))) : [null];
+  return ways.flatMap((way) => {
+    const copy = cloneState(then) as Fighting, { enc } = copy.screen;
+    if (way !== null) {
+      redrawPiles(copy, seed(way.n));
+      enc.piles.unseen = [...enc.piles.unseen].sort((a, b) => way.first * (Number(isGrub(b)) - Number(isGrub(a))));
+    }
+    startPlayerTurn(simOf(game, copy));
+    return enc.outcome === null ? [copy] : [];
+  });
 }
+
+/** Each way the end of her turn may go, as far as she can know: what it costs her, and how she wakes. */
+type End = { readonly cost: EndCost; readonly wakes: readonly Fighting[] };
+function endsIn(game: Game, state: GameState): readonly End[] {
+  if (!fighting(state) || state.screen.enc.outcome !== null) return [];
+  return clawsEither(game, state).map((s): End => {
+    let bites: readonly [number, number] = [0, 0], might = 0, misfit = 0, then: GameState | null = null;
+    const f = forecastTurn(simOf(game, s), {
+      listen: (e, theirs) => { if (e.e === "mech" && e.ev === "misfit") misfit += e.n; if (theirs && e.e === "status" && e.unit.unit === "player" && e.status === "grit") might -= e.delta; },
+      after: (es) => { then = cloneState(es.state); bites = bitesIn(game, s, es); },
+    });
+    const [least, most] = bites.map((n) => f.lost + n) as [number, number], dies = f.falls || (bites[0] > 0 && least >= s.run.hp) ? "yes" : bites[1] > 0 && most >= s.run.hp ? "maybe" : null;
+    const wakes = dies === "yes" || then === null ? [] : wakings(game, then), wears = wakes.map((w) => w.screen.enc.player.block);
+    return { wakes, cost: { ...(misfit > 0 ? { misfit } : {}), ...(might > 0 ? { might: { least: might, most: might } } : {}), ...(wears.length > 0 ? { shell: { least: Math.min(...wears), most: Math.max(...wears) } } : {}), least, most, dies } };
+  });
+}
+
+/** What it costs her to end her turn now; null outside a fight. */
+export const endCost = (game: Game, state: GameState): EndCost | null => oneOf(endsIn(game, state).map((e) => e.cost));
+
+/** The fight as she wakes to it if she ends her turn now, at the worst: with the least Shell, and of those with the least health. Null where she does not, or where nobody is left to fight. */
+export const wokenIn = (game: Game, state: GameState): GameState | null =>
+  [...endsIn(game, state).flatMap((e) => e.wakes)].sort((a, b) => a.screen.enc.player.block - b.screen.enc.player.block || a.run.hp - b.run.hp)[0] ?? null;
 
 /** The health a moult will cost her next turn by a foe that sews her up as this one ends (mechanics/beasts/king.ts `sews`), if she ends it now. */
 export function seamAfter(game: Game, state: GameState): number {

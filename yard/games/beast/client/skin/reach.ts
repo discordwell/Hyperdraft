@@ -48,8 +48,8 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_scp_096": 0.244,
   "enemy/beast_scp_1048": 0.436,
   "enemy/beast_scp_173": 0.343,
-  "enemy/beast_scp_2006": 0.452,
-  "enemy/beast_scp_939": 1.297,
+  "enemy/beast_scp_2006": 0.621,
+  "enemy/beast_scp_939": 0.888,
   "enemy/beast_shoes": 0.758,
   "enemy/beast_tapper": 0.322,
   "enemy/beast_third_chair": 0.319,
@@ -66,6 +66,12 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
  * the row it stands that much further left, its feet over its plate (2026-12-23). The Night Guard's net is as wide as he is.
  */
 export const CAST_FEET: Readonly<Record<string, number>> = { "enemy/beast_guard": 0.2 };
+
+/**
+ * One that lies in the cage with its ears out over the top (SCP-939, 2026-12-24): how far to either side of its place its
+ * body lies between the bars, its snout out through them, and how high it is there under its ears, in its own heights.
+ */
+export const CAST_LIES: Readonly<Record<string, { readonly reach: number; readonly low: number }>> = { "enemy/beast_scp_939": { reach: 0.5, low: 0.42 } };
 
 /**
  * How far right of its place in the row each is drawn at the most, in its own heights, however its rule or its next move has
@@ -119,8 +125,8 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_scp_096": 0.48,
   "enemy/beast_scp_1048": 0.46,
   "enemy/beast_scp_173": 0.35,
-  "enemy/beast_scp_2006": 0.52,
-  "enemy/beast_scp_939": 1.49,
+  "enemy/beast_scp_2006": 0.65,
+  "enemy/beast_scp_939": 0.91,
   "enemy/beast_shoes": 0.97,
   "enemy/beast_tapper": 0.64,
   "enemy/beast_third_chair": 0.63,

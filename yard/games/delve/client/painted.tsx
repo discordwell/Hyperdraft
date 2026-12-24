@@ -5,7 +5,8 @@
 import type { ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useLively } from "./lively.ts";
-import { live } from "./skin/alive.ts";
+import { aliveIn, live } from "./skin/alive.ts";
+import { surface } from "./skin/paint.ts";
 import type { Raster } from "./skin/voxels.ts";
 
 /** On a page that is never idle the next part comes after so long all the same: for a picture its page waits for, and for one painted ahead of its page, under a replay. The parts drawn at once take so long, and those drawn as a page comes with its picture (`Painted`), a press being answered at once. All in ms. */
@@ -18,6 +19,20 @@ const making = new Map<string, { readonly of: string; late: number; stop: () => 
 
 export type Picture = { readonly region: string; readonly of: string; readonly parts: () => Generator<void, Raster> };
 
+/**
+ * All of a picture that its page's first frame takes: its cells, them as a canvas, and what lives in it as it is in the
+ * second from now. Regression (2026-12-23): the last two were made as the page came, 60 to 120 ms of it for the act's map.
+ */
+function* whole(parts: Generator<void, Raster>): Generator<void, Raster> {
+  const raster = yield* parts;
+  if (typeof HTMLCanvasElement === "undefined") return raster;
+  yield;
+  surface(raster);
+  yield;
+  yield* aliveIn(raster).ready(performance.now());
+  return raster;
+}
+
 /** Draws a picture in idle moments, or goes on with it where it is on its way; one of something else in its region is given up. */
 function draw({ region, of, parts }: Picture, late: number) {
   const had = making.get(region);
@@ -26,7 +41,7 @@ function draw({ region, of, parts }: Picture, late: number) {
     return had;
   }
   had?.stop();
-  const now = { of, late, stop: () => {}, on: (ms: number) => (now.stop(), parted(performance.now() + ms)), waits: new Set<(r: Raster) => void>() }, steps = parts();
+  const now = { of, late, stop: () => {}, on: (ms: number) => (now.stop(), parted(performance.now() + ms)), waits: new Set<(r: Raster) => void>() }, steps = whole(parts());
   const next = () => {
     if (typeof requestIdleCallback === "function") {
       const id = requestIdleCallback(work, { timeout: now.late });
@@ -130,7 +145,7 @@ export function Painted(props: { readonly region: string; readonly w: number; re
 }
 
 /** A small picture already drawn, each cell of it `cell` design px, and what lives in it. */
-export function Cells(props: { readonly of: Raster; readonly cell: number; readonly flip?: boolean }) {
+export function Cells(props: { readonly of: Raster; readonly cell: number }) {
   const { of, cell } = props, canvas = useRef<HTMLCanvasElement>(null);
   const lively = useLively();
   useLayoutEffect(() => {
@@ -139,5 +154,5 @@ export function Cells(props: { readonly of: Raster; readonly cell: number; reado
     ctx.clearRect(0, 0, of.w, of.h);
     return live(ctx, of, 0, lively);
   }, [of, lively]);
-  return <canvas ref={canvas} width={of.w} height={of.h} style={{ display: "block", width: of.w * cell, height: of.h * cell, imageRendering: "pixelated", transform: props.flip ? "scaleX(-1)" : undefined }} />;
+  return <canvas ref={canvas} width={of.w} height={of.h} style={{ display: "block", width: of.w * cell, height: of.h * cell, imageRendering: "pixelated" }} />;
 }

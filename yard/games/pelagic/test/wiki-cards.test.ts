@@ -6,6 +6,8 @@ import { DECK_CARDS } from "../content/index.ts";
 import { NAMED_CARDS } from "../content/cards.ts";
 import { STEPS_IN } from "../content/pool.ts";
 import { fallRunOf } from "../mechanics/state.ts";
+import { NAMED_KEEPSAKES } from "../content/keepsakes.ts";
+import { KEEPSAKE_WITH } from "../wiki/keepsakes.ts";
 import { GOOD_WITH } from "../wiki/cards.ts";
 import { packWith } from "./helpers/fight.ts";
 import type { Row } from "./helpers/water.ts";
@@ -416,6 +418,11 @@ describe("what each card is good with", () => {
       return away!.filter((name) => new RegExp(`\\b${name}\\b`).test(rest)).map((name) => `${k}: ${name}`);
     });
     expect(missed).toEqual([]);
+  });
+
+  it("and each keepsake's are cards on offer, none twice", () => {
+    expect(Object.keys(KEEPSAKE_WITH).filter((k) => NAMED_KEEPSAKES[k] === undefined)).toEqual([]);
+    expect(Object.entries(KEEPSAKE_WITH).filter(([, cards]) => cards.length === 0 || cards.length > 4 || new Set(cards).size < cards.length || cards.some((c) => DECK_CARDS[c] === undefined)).map(([k]) => k)).toEqual([]);
   });
 
   for (const [key, rows] of Object.entries(PLAYS))

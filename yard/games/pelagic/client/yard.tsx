@@ -13,12 +13,11 @@ import type { ActionKey, DesignBox, Send, Settings, Size } from "../../../packag
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { besideThe, faceOf, upgradesOf } from "./cards.tsx";
 import { DECK_WORDS, StaysHome, inOrder } from "./deck.tsx";
-import { called } from "./gathered.tsx";
+import { CARD_SHAPE, DRAWN, Face } from "./large.tsx";
 import { DRAWINGS } from "./later.tsx";
-import { useCardTip } from "./meant.ts";
+import { called, useCardTip } from "./meant.ts";
 import { paceOf } from "./pace.ts";
 import type { Model, PgFace, Shape } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
@@ -57,9 +56,6 @@ export function kindsOf(all: readonly Learner[], deck: readonly CardView[], home
   return [...kinds].map(([kind, x]) => ({ ...x, n: has.filter((k) => k === kind).length })).sort((a, b) => inOrder(a.was, b.was));
 }
 
-/** A desk's face is laid out at this share of the size it is drawn at, so that its words are larger than the shell's largest. */
-const DRAWN = 1.25;
-const CARD_SHAPE = 152 / 212;
 /** How wide a stone is wanted, and at the most; from one to the next, and how high most of them are. */
 const STONE = { wide: 400, most: 460, gap: 8, high: 118 } as const;
 /** The two cards at the largest and the least, the hoop between them as a share of their height, and the water between them and the stones. */
@@ -118,22 +114,10 @@ const CSS = `
 
 const vars = (o: Readonly<Record<string, string>>): CSSProperties => o as CSSProperties;
 
-/** A card's face `high` px high, its words `DRAWN` times the shell's. */
-export function Face(props: { readonly face: PgFace; readonly high: number; readonly zone?: string; readonly drawn: number }) {
-  const w = Math.round((props.high * CARD_SHAPE) / props.drawn), h = Math.round(props.high / props.drawn);
-  return (
-    <span data-drawn={props.drawn} style={{ position: "relative", display: "block", flex: "none", width: w * props.drawn, height: h * props.drawn }}>
-      <span style={{ position: "absolute", left: 0, top: 0, width: w, height: h, transformOrigin: "0 0", transform: `scale(${props.drawn})` }}>
-        <Card face={props.face} w={w} h={h} {...(props.zone === undefined ? {} : { zone: props.zone })} tips={props.drawn > 1} kindWord={false} />
-      </span>
-    </span>
-  );
-}
-
 /** One of a desk's two cards, saying what its own words mean; a press on it is the pair's. */
 function Side(props: { readonly name: "was" | "becomes"; readonly of: Learner; readonly text: string; readonly children: ReactNode }) {
   const { was } = props.of;
-  const tip = useCardTip({ card: was.card, name: was.name, text: props.text }, { acts: true, focusable: false });
+  const tip = useCardTip({ card: was.card, name: was.name, tier: props.name === "was" ? was.tier : was.tier + 1, text: props.text }, { acts: true, focusable: false });
   return <span {...tip} {...{ [`data-${props.name}`]: "" }} style={{ position: "relative", display: "flex" }}>{props.children}</span>;
 }
 
@@ -182,7 +166,7 @@ export function YardPage(props: YardPage) {
   // The sand at the page's foot, where she is asked who stays home, covers none of them.
   const stones = (l: StopLayout, over: number) => {
     const sand = Math.max(0, footTaken(m, box) - (box.size.h - l.body.y - l.body.h));
-    const room = { w: l.body.w - 2 * (l.pad + l.side), h: l.body.h - 2 * l.pad - over - sand };
+    const room = { w: l.body.w - 2 * (l.pad + l.side), h: l.list.h - 2 * l.pad - over - sand };
     return all.length > 0 && <Stones all={all} zone={zone} act={act} room={room} sand={sand} settings={m.shell.settings} phone={box.form === "phone"} />;
   };
   if (box.form !== "phone") {

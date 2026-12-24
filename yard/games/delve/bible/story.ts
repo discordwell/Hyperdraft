@@ -155,6 +155,17 @@ const act1: Scene[] = [
     lines: [say("player", "You're not walking over my house.")],
     close: n("It cracks down the middle."),
   },
+  // A run ends its first act on one of its bosses (2026-12-24).
+  {
+    key: "a1.boss.adder", act: 1, day: 12, slot: "boss", title: "The Adder", fight: true, names: HOUSE,
+    opening: n("What you took for a root lies across all your blocks, and it lifts its head."),
+    close: n("The last piece of it lies still."),
+  },
+  {
+    key: "a1.boss.badger", act: 1, day: 12, slot: "boss", title: "The Badger", fight: true, names: HOUSE,
+    opening: n("The hole in the mountain is somebody's sett, and he is home."),
+    close: n("He rolls over and doesn't get up."),
+  },
   // 8: the closing. One picture, three lines.
   {
     key: "a1.close", act: 1, day: 13, slot: "cutscene", title: "Rubble", names: { people: ["boss-1", "surveyor", "villain"] },

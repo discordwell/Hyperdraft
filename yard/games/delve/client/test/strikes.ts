@@ -2,6 +2,7 @@
 // preview to the fight (preview-is-the-fight.test.tsx, later-fires.test.tsx).
 
 import type { Struck } from "../../mechanics/course/forecast.ts";
+import { byStruck } from "../../mechanics/course/forecast.ts";
 
 type Said = { readonly first?: string | undefined; readonly text: string };
 
@@ -13,18 +14,16 @@ function hitOf(face: Said): { readonly n: number; readonly times: number } | nul
 /** What a face says one foe takes of it. */
 export const saidHit = (face: Said): number | null => ((hit) => (hit === null ? null : hit.n * hit.times))(hitOf(face));
 
-/** What the hits come to on the foe that takes the most of them. */
+/** What the hits come to on the foe, or the piece of one, that takes the most of them. */
 export function mostOnOneFoe(hits: readonly Struck[]): number {
-  const by = new Map<number, number>();
-  for (const h of hits) by.set(h.foe, (by.get(h.foe) ?? 0) + h.amount);
-  return Math.max(0, ...by.values());
+  return Math.max(0, ...byStruck(hits).map((all) => all.reduce((n, h) => n + h.amount, 0)));
 }
 
 /** What is wrong with a laid card's face against the hits it deals: null where it says them, or opens on something else. A digger that hits nobody has dug, and says its words. */
 export function wrongHit(face: Said, hits: readonly Struck[], digs: boolean): string | null {
   const said = hitOf(face), deals = mostOnOneFoe(hits);
   if (said === null) return face.first === "" && deals > 0 ? `says no number and deals ${deals}` : null;
-  // Of two hits the first may fell its foe: the second lands on the next one, or on nobody.
-  const cut = hits.length > 0 && hits.length <= said.times && hits.every((h) => h.amount === said.n);
+  // Of two hits the first may fell its foe: the second lands on the next one, or on nobody. Every foe may fall to the first of a hit on all of them.
+  const cut = hits.length > 0 && byStruck(hits).every((all) => all.length <= said.times) && hits.every((h) => h.amount === said.n);
   return said.n * said.times === deals || cut || (deals === 0 && digs) ? null : `says ${said.n * said.times} ("${face.first} ${face.text.split("\n")[0]}") and deals ${deals}`;
 }

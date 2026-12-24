@@ -5,17 +5,23 @@
 
 import type { LoomSound } from "../audio/cues.ts";
 
-/** Broadbill is one line; Gloves is in no hurry; of Auntie Glim there is a light first; Mother Holdfast hauls herself up; Carmine shoots past. */
-export type Way = "darts" | "cruises" | "lamp" | "unfolds" | "jets";
+/** Broadbill is one line; Gloves is in no hurry; of Auntie Glim there is a light first; Mother Holdfast hauls herself up; Carmine shoots past; the Bull Sea Lion rolls over in front of her and barks; of the Flasher there is her flash, and then another; the Man o' War sets her sail and is blown in; the Fire Body lights up from its mouth to its tail. */
+export type Way = "darts" | "cruises" | "lamp" | "unfolds" | "jets" | "rolls" | "flashes" | "sails" | "kindles";
 /** `comes`: when it comes in, and `secs` how long that takes it, both in seconds of the page; `named`: how much of that is behind it as all that is written of it comes up; `light`: the side the light comes back from. */
 export type Coming = { readonly way: Way; readonly comes: number; readonly secs: number; readonly named: number; readonly light: "left" | "right" | "all" };
 
 const COMINGS: Readonly<Record<string, Coming>> = {
   hunter_boss_1: { way: "darts", comes: 1.3, secs: 0.75, named: 0.35, light: "right" },
   hunter_boss_1b: { way: "cruises", comes: 1.35, secs: 1.05, named: 0.4, light: "right" },
+  hunter_boss_1c: { way: "rolls", comes: 1.25, secs: 1.15, named: 0.55, light: "right" },
+  hunter_boss_1d: { way: "sails", comes: 1.3, secs: 1.2, named: 0.5, light: "right" },
   hunter_boss_2: { way: "lamp", comes: 1.4, secs: 0.7, named: 0.4, light: "all" },
   hunter_boss_2b: { way: "unfolds", comes: 1.3, secs: 1, named: 0.62, light: "right" },
+  hunter_boss_2c: { way: "flashes", comes: 1.35, secs: 0.95, named: 0.5, light: "all" },
+  hunter_boss_2d: { way: "kindles", comes: 1.4, secs: 1.1, named: 0.5, light: "right" },
   hunter_boss_3: { way: "jets", comes: 1.2, secs: 0.75, named: 0.4, light: "left" },
+  hunter_boss_3b: { way: "jets", comes: 1.2, secs: 0.75, named: 0.4, light: "left" },
+  hunter_boss_3c: { way: "jets", comes: 1.2, secs: 0.75, named: 0.4, light: "left" },
 };
 /** How the boss with this key of the engine's comes in. */
 export const comingOf = (foe: string): Coming => COMINGS[foe] ?? COMINGS["hunter_boss_1"]!;

@@ -10,6 +10,7 @@ import { browserStore } from "../../shell/src/session/save.ts";
 import { Door, savedRun } from "./run/Door.tsx";
 import type { Press } from "./run/TitlePage.tsx";
 import { trackInput } from "./shared/app/input.ts";
+import { watchFaces, watchPictures } from "./shared/assets/retry.ts";
 import { firstPast } from "./shared/session/past.ts";
 import { SAVE_KEY } from "./shared/session/keys.ts";
 import { installSkin, setSpotAct } from "./shared/theme/css.ts";
@@ -19,6 +20,8 @@ import { installTouchPage } from "./shared/theme/touch.ts";
 installSkin(skin);
 setSpotAct(1);
 trackInput();
+watchPictures(document);
+watchFaces(document);
 // Inside the game a pinch zooms nothing (the YARD kit's touch rules, DESIGN 1.1 rule 5; theme/touch.ts).
 installTouchPage();
 

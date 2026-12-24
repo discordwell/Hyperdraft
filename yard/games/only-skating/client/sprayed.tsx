@@ -23,6 +23,24 @@ const LETTERS = {
   D: { wide: 0.74, strokes: [[[0.01, 0], [0, 1]], [[-0.04, 0.01], [0.4, 0.04], [0.72, 0.32], [0.7, 0.7], [0.4, 0.98], [-0.03, 1]]] },
   R: { wide: 0.7, strokes: [[[0, 0], [0.02, 1.01]], [[-0.03, 0.01], [0.42, 0], [0.64, 0.2], [0.5, 0.46], [0.04, 0.52]], [[0.3, 0.52], [0.72, 1.02]]] },
   P: { wide: 0.68, strokes: [[[0, 0], [0.02, 1.02]], [[-0.03, 0.01], [0.42, 0], [0.66, 0.24], [0.46, 0.53], [0.04, 0.55]]] },
+  // Small ones, as high as .6 over the line they stand on.
+  a: { wide: 0.48, strokes: [[[0.44, 0.52], [0.24, 0.4], [0.04, 0.58], [0.05, 0.86], [0.22, 1.01], [0.43, 0.84]], [[0.45, 0.4], [0.47, 1.01]]] },
+  c: { wide: 0.43, strokes: [[[0.42, 0.5], [0.24, 0.4], [0.03, 0.58], [0.04, 0.87], [0.24, 1.01], [0.44, 0.9]]] },
+  e: { wide: 0.48, strokes: [[[0.04, 0.72], [0.46, 0.67], [0.42, 0.46], [0.22, 0.4], [0.03, 0.6], [0.06, 0.9], [0.26, 1.01], [0.48, 0.89]]] },
+  f: { wide: 0.32, strokes: [[[0.38, 0.05], [0.21, -0.01], [0.12, 0.16], [0.12, 1.01]], [[-0.02, 0.43], [0.31, 0.41]]] },
+  h: { wide: 0.44, strokes: [[[0, -0.02], [0.01, 1.01]], [[0.01, 0.62], [0.21, 0.41], [0.41, 0.53], [0.43, 1.01]]] },
+  l: { wide: 0.06, strokes: [[[0.01, -0.02], [0.03, 1.01]]] },
+  n: { wide: 0.44, strokes: [[[0, 0.42], [0.01, 1.01]], [[0.01, 0.62], [0.21, 0.41], [0.41, 0.53], [0.43, 1.01]]] },
+  o: { wide: 0.48, strokes: [Array.from({ length: 15 }, (_, i): Point => [0.24 + 0.23 * Math.cos(-1.1 - i * 0.47), 0.7 + 0.3 * Math.sin(-1.1 - i * 0.47)])] },
+  p: { wide: 0.46, strokes: [[[0, 0.42], [0.01, 1.36]], [[0.01, 0.56], [0.22, 0.4], [0.45, 0.6], [0.42, 0.88], [0.2, 1.01], [0.01, 0.86]]] },
+  q: { wide: 0.48, strokes: [[[0.44, 0.52], [0.24, 0.4], [0.04, 0.58], [0.05, 0.86], [0.22, 1.01], [0.43, 0.84]], [[0.45, 0.4], [0.47, 1.36]]] },
+  r: { wide: 0.3, strokes: [[[0, 0.42], [0.01, 1.01]], [[0.01, 0.64], [0.14, 0.45], [0.33, 0.43]]] },
+  s: { wide: 0.4, strokes: [[[0.38, 0.48], [0.2, 0.4], [0.04, 0.5], [0.1, 0.66], [0.32, 0.74], [0.39, 0.88], [0.2, 1.01], [-0.01, 0.92]]] },
+  t: { wide: 0.32, strokes: [[[0.12, 0.12], [0.13, 0.86], [0.21, 1], [0.35, 0.95]], [[-0.02, 0.43], [0.32, 0.41]]] },
+  u: { wide: 0.45, strokes: [[[0, 0.42], [0.02, 0.87], [0.2, 1.01], [0.42, 0.82]], [[0.43, 0.42], [0.45, 1.01]]] },
+  y: { wide: 0.46, strokes: [[[0, 0.42], [0.23, 0.98]], [[0.46, 0.41], [0.22, 1.12], [0, 1.36]]] },
+  ",": { wide: 0.1, strokes: [[[0.08, 0.95], [0.08, 1.04], [0, 1.2]]] },
+  ".": { wide: 0.06, strokes: [[[0.02, 0.98], [0.05, 1]]] },
   G: { wide: 0.74, strokes: [[[0.69, 0.14], [0.4, 0], [0.1, 0.2], [0.02, 0.55], [0.18, 0.92], [0.46, 1.01], [0.71, 0.85], [0.72, 0.57]], [[0.73, 0.57], [0.42, 0.58]]] },
 } as const satisfies Record<string, Letter>;
 
@@ -46,7 +64,7 @@ function through(p: readonly Point[]): string {
 }
 
 /** A word from its first letter's top left corner, `high` high and `gap` of that between two letters. */
-function word(text: string, x: number, y: number, high: number, gap: number): string {
+export function word(text: string, x: number, y: number, high: number, gap: number): string {
   let d = "";
   for (const c of text) {
     if (c === " ") {
@@ -105,10 +123,10 @@ export function SprayedName(props: { readonly scale: number; readonly style?: CS
 /** What a run lost has sprayed over it (glass.tsx): each stroke of the can, and how wide it is. */
 type Strokes = readonly (readonly [wide: number, d: string])[];
 /** A drawing of the can's as a picture of its own, `w` by `h`: printed once by the browser, and moved or uncovered as one. */
-function picture(w: number, h: number, soft: number, mist: number, strokes: Strokes): string {
+export function picture(w: number, h: number, soft: number, mist: number, strokes: Strokes, paint: string = PALETTE.spray): string {
   const m = `values='${WHITE} 0 0 0`;
   const can = `<filter id='c' x='-8%' y='-20%' width='116%' height='140%' color-interpolation-filters='sRGB'><feGaussianBlur in='SourceGraphic' stdDeviation='${soft}' result='s'/><feTurbulence type='fractalNoise' baseFrequency='.5 .9' numOctaves='2' seed='4'/><feColorMatrix ${m} -9 7.4' result='p'/><feComposite in='s' in2='p' operator='in' result='paint'/><feGaussianBlur in='SourceGraphic' stdDeviation='${mist}' result='w'/><feTurbulence type='fractalNoise' baseFrequency='.28' numOctaves='1' seed='11'/><feColorMatrix ${m} 26 -17.6' result='d'/><feComposite in='w' in2='d' operator='in' result='m'/><feMerge><feMergeNode in='m'/><feMergeNode in='m'/><feMergeNode in='paint'/></feMerge></filter>`;
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'>${can}<g fill='none' stroke='${PALETTE.spray}' stroke-linecap='round' stroke-linejoin='round' filter='url(#c)'>${strokes.map(([wide, d]) => `<path stroke-width='${wide}' d='${d}'/>`).join("")}</g></svg>`;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'>${can}<g fill='none' stroke='${paint}' stroke-linecap='round' stroke-linejoin='round' filter='url(#c)'>${strokes.map(([wide, d]) => `<path stroke-width='${wide}' d='${d}'/>`).join("")}</g></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 /** Her paint across his glass, from under her board down to the way on, on a desk's page and on a phone's. */

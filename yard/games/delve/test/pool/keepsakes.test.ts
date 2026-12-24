@@ -286,17 +286,15 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     expect([atPoint("past", held(["oldapron"])), atPoint("past", held([]))]).toEqual([KEEP.oldapron.times, 0]);
   });
 
-  it("snap, stay, foeHit, foeSize: Leather Apron takes 3 off a snap and off a hit that reaches past walls; Salt Pouch has one card stay; Hard Hat meets the dark with Guard, and takes 3 off each hit from it and 1 off any other; Pocket Mirror 3 off a hit of the first turn", () => {
+  it("snap, stay, foeSize: Leather Apron takes 3 off a snap and off a hit that reaches past walls; Salt Pouch has one card stay; Hard Hat takes 3 off each hit from the dark and 1 off any other; Pocket Mirror 3 off a hit of the first turn", () => {
     expect([7, 1].map((n) => atPoint("snap", held(["apron"], { n })))).toEqual([7 - KEEP.apron.less, 0]);
     expect([atPoint("stay", held(["saltpouch"])), atPoint("stay", held([]))]).toEqual([KEEP.saltpouch.cards, 0]);
-    expect((["fell", "salt", "hall"] as const).map((place) => atPoint("foeHit", held(["hardhat"], { c: courseOf(place), n: 1 })))).toEqual([0, 0, 0]);
     const size = (keys: readonly CourseKeepsake[], unlit: boolean, past: boolean) => atPoint("foeSize", held(keys, { n: 10, unlit, past }));
     expect([size([], true, true), size(["hardhat"], true, false), size(["hardhat"], false, true), size(["apron"], true, false), size(["apron"], false, true)]).toEqual([10, 10 - KEEP.hardhat.less, 10 - KEEP.hardhat.every, 10, 10 - KEEP.apron.less]);
     const mirror = esOf(fightWith(4, ["pocketmirror"]));
     const first = atPoint("foeSize", { es: mirror, c: null, n: 10 });
     mirror.enc.turn = KEEP.pocketmirror.turns + 1;
     expect([first, atPoint("foeSize", { es: mirror, c: null, n: 10 })]).toEqual([10 - KEEP.pocketmirror.less, 10]);
-    expect(atPoint("foeHit", held([], { c: courseOf("fell"), n: 1 }))).toBe(1);
   });
 
   it("face, foldFrom: Mossy Cairn leaves the face open under a Cairn; Mason's Plumb counts the Fold from the first wall", () => {
@@ -567,7 +565,7 @@ describe("P-keepsakes: the course's calls, played through a Work", () => {
     expect([ore(kept) - ore(bare), rubble(kept) - rubble(bare)]).toEqual([KEEP.oresack.quiet, KEEP.heavypack.rubble]);
   });
 
-  it("foeHit (index.ts beforeBlock, P-rules): with Hard Hat the meadow's foes in the dark meet Wren's Guard", () => {
+  it("foeSize (index.ts, P-rules): with Hard Hat the meadow's foes take less health, from the dark too", () => {
     // A seed on which a foe behind the front bites on the first turn, so the dark's hit is read.
     const seed = [1, 2, 3, 4, 5, 6, 7, 8].find((n) => esOf(fightWith(5, ["vest"], { seed: n })).enc.enemies.slice(1).some((e) => e.intent?.action !== "howl" && e.intent !== null))!;
     const hp = (keys: readonly CourseKeepsake[]): number => endTurn(fightWith(5, keys, { seed }), "").state.run.hp;

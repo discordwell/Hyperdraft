@@ -21,6 +21,7 @@ import type { CameAt, Told } from "../../mechanics/road.ts";
 import type { Fall, Foe } from "./foes.ts";
 import { FALLS, GREAT, STUFF, foeOf } from "./foes.ts";
 import type { SoundName } from "./table.ts";
+import { comersOf, toldMove } from "../stage/comers.ts";
 
 /** A sound asked for by a name the table has. */
 export type Ask = SoundAsk & { readonly sound: SoundName };
@@ -127,9 +128,9 @@ function actor(within: Within, cue: Block<GameEvent> | null, at: At): { readonly
   const turn = cue?.block === "enemyAct" ? within.at(-1) : inside(within, "enemyTurn");
   if (act === null || turn === null || turn === undefined) return null;
   const k = turn.children.filter((c) => "children" in c && c.block === "enemyAct").indexOf(act);
-  const row = fightOf(at.before)?.enemies ?? [];
+  const was = fightOf(at.before), row = was === null ? [] : [...was.enemies, ...comersOf(was)];
   const e = row[Math.max(0, k)] ?? row.at(-1);
-  return e === undefined ? null : { foe: foeOf(e.enemy), uid: e.uid, move: e.intent?.action ?? "" };
+  return e === undefined ? null : { foe: foeOf(e.enemy), uid: e.uid, move: toldMove(was, e.uid) ?? "" };
 }
 
 /** A hit on her: how it came, then what it did to her. What her shell stops is a knock; what it does not is not. */

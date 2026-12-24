@@ -40,7 +40,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "It's like the game is choosing for me instead of doing things to me." (12-21, of a forced ability)
 - "Taking unavoidable T1 damage feels bad." (12-21) New foes "should not attack right away". (12-06)
 - Against stalling, one plain clause: "Maybe after N turns fish start scaling?" (12-21) Never punish attacking.
-- A boss "has to do things to threaten you, the player". (12-11) "Bosses are supposed to be hard." (12-12, to Codex)
+- A boss "has to do things to threaten you, the player". (12-11) "Bosses are supposed to be hard." (12-12, to Codex) They
+  "are often just kinda there": an act gets several, "to give players some variety". (12-23)
 - "Ordinary hallway fights should cost health and often can cost a lot of health." (12-04)
 - A deck that plays fifteen cards a turn needs a foe that minds: "some sort of a time eater". (12-12, to Codex)
 
@@ -54,10 +55,23 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "Too many words. I want the combat to be visual." (12-04) "Having a lot of text becomes annoying when you've played the game a bit, you have an
   idea of how most things work; an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki is good". That
   one learns what a creature does only by pointing at it "is fine because it's expected for new players". (12-23)
+- "Every game should have a wiki button and help", next to the menu, the same in all: how to play, lists of cards and events, a search. "If it provides
+  gameplay hints I think that's actually good." (12-24)
+- "You should always have a map button that you can pull up because sometimes when you're taking a card, you have to decide on the map." On every page of a
+  run the corner holds deck, map, wiki, menu, in this order; M opens the map over the page, whole, and shuts it, D the deck. (12-24)
 - Of the hand, in all games, one card raised over its neighbours; and "there are a few games where seeing the list of cards (e.g. when to
   upgrade) just doesn't work very well". (12-23) What both do instead: [BAR.md](BAR.md), **hand**, **pointing** and **card-list**.
 - Borrow a mechanic if the game teaches it: "just give me a refresher on how they work before playing the game". (12-22) Of the battleship's six
   steps on the real board: "ohh I like the tutorial". (12-23)
+- "General rule [...] every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on." (12-24) One
+  press starts, with no page and no second START behind it. Over a saved run CONTINUE comes first and largest, and the two ask once more, in their
+  own place. The tutorial has that name, never opens by itself, and is the lit one for whoever has never played.
+- "I really don't understand how "sand the rails" reduces drag." (12-24) One name, which said the opposite of what the card does to anybody
+  who is no railwayman. Only such a name is changed, or one whose word hardly anybody knows and whose picture does not show it either. A name is no
+  rules text: it shows something, an object, a deed, a joke ("Whale Fall", "Butter Dish"), and what the thing does stands below it. The real words
+  of a game's own world stay.
+- "Cards should show if they have an upgrade or not. Little + next to the card title!" (12-24) Wherever the card or its name stands, at the size of the
+  hand, outside what shrinks; ++ for the second. Any other mark may stand beside it. So with whatever a game upgrades that is no card.
 - Say a game's odd rule at the start, with its number: it "felt very good". (12-12, to Codex)
 - A preview is "as accurate as actual combat". (12-18) A summary always, the working on a toggle or a hover. (12-21)
 - Never have a keyword and then the same thing spelled out. (12-21) Rules pages: "You only write about the end result." (12-06)
@@ -80,10 +94,21 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - Of two games: "There are a lot of words and they just mean nothing." (12-23) No line whose only work is to sound.
 - "There's a concept of having an explanation for something and not needing to say it." (12-23) Of a person who only hands out the first
   relic: "What is she doing?" It is "fine if you pick one up from a low-security area". Where there is no reason, the thing changes, not the text.
+- "It's something that exists and it informs decisions but it's not thrust upon the player. [...] You can just enjoy it, jump in, start battling." And games
+  "become significantly stronger where the story, aesthetics, and gameplay all match". (12-23)
+- Of an agent whose idea went further than he had asked: "giving agents creativity for this is a good thing and I'm going to say yes". (12-23)
+- "Referencing the final boss from the beginning is generally good, in the way that villains work. People only really have enough mental capacity for
+  one major villain." (12-24) Of the boss of an earlier act: "It just doesn't exist before Act Two. It doesn't exist after Act Two." Nor does it need
+  "a whole story" about the bad things it does.
+- A twelve-foot skeleton as a boss in a store: "it's fine because that's an actual thing." Of a number that gives no size: "I don't care if it's 11 or 100
+  or 2." (12-23)
 - "Go very light on essential story beats." (12-02)
 - Of the detective game: "You're kind of like a dungeon master and whatever track the players went on ends up being the right one." (12-07)
 - Of the detective game too: between acts, a scene "to cap off the previous act and to provide motivation for the new act". (12-07) Of any: "I kinda skip through it to get straight to the gameplay." (12-20)
 - A pitch is one sentence a person would say, not "like a freshman writing his resume". (12-19) His name for the other kind is "claudeslop".
+  Of six of ours: "I don't know how that's supposed to play. [...] It feels like you're trying too hard to compress too much." (12-23)
+- So in all we write: first what happens in a turn. Then the plain fact: "a surprise storm came and a bunch of hikers were unprepared", where we
+  had put them "in town shoes". A number only if the player needs it or can picture it. Of each detail: "What does that add to anything?" (12-23)
 
 *Held by code, now or soon, and so not above:* the map ahead, right-click upgrades, explanations, UNDO,
 putting a card back, sound, phones, streaks.
