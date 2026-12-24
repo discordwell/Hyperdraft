@@ -50,7 +50,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'A part says why it does not fit', at: '2026-12-24T02:21:28Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'On their cards, “you” means you', at: '2026-12-23T23:02:59Z' } },
+    news: { said: 'Attack: half the way is enough', at: '2026-12-24T03:11:26Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
