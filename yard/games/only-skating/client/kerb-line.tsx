@@ -21,7 +21,7 @@ import { homeward } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { staleLine } from "../mechanics/line/stale.ts";
@@ -360,7 +360,9 @@ function useKnock(cards: number): { readonly current: HTMLDivElement | null } {
   return row;
 }
 
-/** The line in words, for a finger that holds it and for whoever hears the page: what it comes to, what is in it and what can be done with it. */
+/** What the line comes to, in two sentences: what is said of its total. */
+export const totalWords = (v: LineView, tally: Tally): TipWords => ({ title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${ultimateWords(v.bar)}` });
+/** The line in words, for whoever hears the page, and for a finger that has read the total's and asks for more: what it comes to, what is in it and what can be done with it. */
 export function lineWords(v: LineView, cards: readonly LineChip[], tally: Tally, lands: boolean, each: boolean): TipWords {
   if (v.cards.length === 0) return { title: "Your line", line: "Every card you play goes in here. Nothing hits until you land it." };
   const how = `${lands ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn."}${ultimateWords(v.bar)}`;
@@ -387,8 +389,11 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   const takes = Math.max(totalOf(then?.total ?? tally.total, bar, ground).wide, sumWide(then ?? { ...sumOf(v), ...tally }, bare, ground)) + 12;
   const { pile, rest } = piled(cards, long, ground, takes), piles = pile.length > 0 ? 1 : 0, n = held + piles + rest.length;
   const { step, seen } = lieIn(n + (waits ? 1 : 0), long, ground, takes), next = lieIn(n + 1, long, ground, takes);
-  const terms = useTerms(), words = lineWords(v, cards, tally, ends.size > 0, phone);
-  const tip = useTip({ ...words, ...(terms?.byId.has(TERM.line) === true ? { more: { label: "More", go: () => openWiki(termPage(TERM.line)) } } : {}) });
+  const terms = useTerms(), words = lineWords(v, cards, tally, ends.size > 0, phone), paged = terms?.byId.has(TERM.line) === true;
+  // A finger that holds it reads what the desk's total says, and the rest of it behind MORE. Regression (2026-12-24): all of
+  // it at once was a slip 288 high on a page 390 high, over the first foe, his LAND and two cards.
+  const all = (): void => void (row.current !== null && tips.show(tips.id(), words, row.current, true, undefined, { by: "touch", ...(paged ? { page: termPage(TERM.line) } : {}) }));
+  const tip = useTip(phone && v.cards.length > 0 ? { ...totalWords(v, tally), more: { label: "More", go: all } } : { ...words, ...(paged ? { more: { label: "More", go: () => openWiki(termPage(TERM.line)) } } : {}) }, paged ? { page: termPage(TERM.line) } : {});
   const air = inAir(v, cards, null, phone, k);
   const lift = (e: ReactPointerEvent<HTMLDivElement>) => {
     tip.onPointerDown(e);
@@ -453,7 +458,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
         {props.dealt && (
           <span style={{ position: "absolute", right: 0, bottom: u(below), width: 0, height: 0, zIndex: 40, ...(lifted ? LIFTED : LIES_THERE) }}>
             {phone ? <Comes line={v} tally={tally} then={then} ground={ground} empty={empty} bar={bar} /> : (
-              <TotalTold words={{ title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${ultimateWords(v.bar)}` }}>
+              <TotalTold words={totalWords(v, tally)}>
                 <Comes line={v} tally={tally} then={then} ground={ground} empty={empty} bar={bar} />
               </TotalTold>
             )}
