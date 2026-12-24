@@ -6,7 +6,7 @@ import { C } from "./ink.ts";
 
 /** Seconds: until the notches that were still open are filled, for the run round it, and until its glow is gone. */
 const FILLS = 0.2, RUNS = 0.45, GLOWS = 0.4;
-const TOP = -Math.PI / 2, WHOLE = 2 * Math.PI, WHITE = "#fffaf0", OPEN = "rgba(235,228,216,.34)", DARK = "rgba(4,6,10,.62)";
+const TOP = -Math.PI / 2, WHOLE = 2 * Math.PI, WHITE = "#fffaf0", OPEN = "rgba(235,228,216,.34)", DARK = "rgba(4,6,10,.62)", SHADE = "rgba(4,6,10,.4)";
 
 export type Ring = {
   /** Its notches, those that are filled by now, those that hands hold, and those they will hold with what is dragged. */
@@ -34,7 +34,8 @@ export function ringed(t: CanvasRenderingContext2D, at: Spot, r: number, z: numb
     else if (i < filled) { const fresh = fills && i >= filled - 1.5; notch(i, fresh ? 16 : 10, fresh ? WHITE : C.flesh); }
     // What the hand that is dragged would fill.
     else if (i < will) { t.save(); t.globalAlpha *= 0.5; notch(i, 10, C.flesh); t.restore(); }
-    else line(i * step + gap, (i + 1) * step - gap, 4.5, OPEN);
+    // Before pale stone an open one was lost: a shade lies round it.
+    else { line(i * step + gap, (i + 1) * step - gap, 8, SHADE); line(i * step + gap, (i + 1) * step - gap, 4.5, OPEN); }
   }
   if (run > 0) {
     line(0, to, 13, DARK); line(0, to, 9 + 5 * (run < 1 ? 0 : glow), C.lamp);

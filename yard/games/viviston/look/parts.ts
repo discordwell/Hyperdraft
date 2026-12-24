@@ -14,7 +14,7 @@ export const LIKE = { high: 620, knuckles: 145 } as const;
 const PICTURE: Readonly<Record<string, string>> = {
   coatHooks: 'hook', readingLamp: 'magnet', frontDoor: 'ram-plate', sorryGun: 'rib-hammer', jackInTheBox: 'ring', goodBoots: 'engine',
   coldHands: 'jaw', tinOpener: 'shears', letterbox: 'shutter', looseOne: 'second-lance', bootScraper: 'ram-head', bigLoudOne: 'stoop',
-  doorstop: 'keeper', hatStand: 'perch', longNose: 'long-lance', bagOfBolts: 'net', dogLead: 'keel-line', bilgePump: 'garden-heart', paperweight: 'hull-iron', politeCough: 'quick-spur', fishSlice: 'breakers-saw', kettleLid: 'interdict',
+  doorstop: 'keeper', wrongWayUp: 'wound-plug', hatStand: 'perch', longNose: 'long-lance', bagOfBolts: 'net', dogLead: 'keel-line', bilgePump: 'garden-heart', paperweight: 'hull-iron', politeCough: 'quick-spur', fishSlice: 'breakers-saw', kettleLid: 'interdict',
   niceGun: 'wreck-lance', stillTicking: 'slow-fuse',
   teaUrn: 'sap-press', sundayBest: 'rebuttal', oneWithButtons: 'command', captainsChair: 'override', goodSilver: 'flaying-edge', thickSkin: 'arm-bone-plate',
   everybodyPull: 'arm-shared-tendon', raw: 'arm-pain-reflex', itchyPalm: 'arm-training-fibre', whip: 'arm-lash', goodRiddance: 'arm-relay-muscle', cork: 'arm-clot',

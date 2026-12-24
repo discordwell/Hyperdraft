@@ -100,6 +100,8 @@ export interface Rules {
   blunt(f: Fight, foe: Foe, act?: Act): boolean;
   /** What a blow does that nothing stops: in a sentence. */
   gets(blunt: boolean): string;
+  /** The ship with the least hull, as the rules have it; undefined: none has a hull. */
+  weakest(f: Fight): Foe | undefined;
   /** How many hands at once haul it away, where that is what it asks for and no grip; null: every other ship. */
   haulers(kind: string): number | null;
   /** What an icon at a ship says that stands there all the time, in one or two sentences. `a`: the blow it speaks of. */

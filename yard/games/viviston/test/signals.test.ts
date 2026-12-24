@@ -1,5 +1,5 @@
 // Every signal and every choice, taken once by a ship that can pay for it: it costs and gives what its verbs say, and the
-// run goes on to its end. Then those that come back, and what she is told of what lies ahead.
+// run goes on to its end. Then what she is told of what lies ahead. Those that come back: `returns.test.ts`.
 
 import { describe, expect, test } from "vitest";
 import { book } from "../content/index.ts";
@@ -40,27 +40,6 @@ function answer(s: RunState, seen: Page[] = []): RunState {
   }
   return now;
 }
-/** Sails to the next signal of this act, making the stops on the way that she must. */
-function toSignal(s: RunState): RunState {
-  let now = s;
-  for (let i = 0; i < 40; i++) {
-    if (now.place.at === "signal") return now;
-    if (now.asks.length > 0 || now.place.at === "fight") now = answer(now);
-    else if (now.place.at === "chart") {
-      const next = quick.observe(now).chart.stops.filter((x) => x.kind === "signal" && !x.been).sort((a, b) => a.days - b.days)[0];
-      now = press(now, `go:${next?.halts ?? next?.id}`);
-    } else now = press(now, quick.legal(now).some((a) => a.key === "leave") ? "leave" : "done");
-  }
-  throw new Error("no signal in this act");
-}
-/** The id of the next signal of this act, or "" where the stop has none left to show. */
-function toSignalOrNot(s: RunState): string {
-  const stop = s.chart.stops.find((x) => x.kind === "signal") as RunState["chart"]["stops"][number];
-  const lane = (s.chart.stops.find((x) => x.id === stop.lanes[0]?.to)?.id ?? "") as string;
-  const there = press({ ...s, at: lane, been: [...s.been, lane], place: { at: "chart" } }, `go:${stop.id}`);
-  return there.place.at === "signal" ? there.place.id : "";
-}
-const nextAct = (s: RunState): RunState => press({ ...s, place: { at: "seam" }, asks: [] }, "on");
 
 describe("signals", () => {
   // The new ones are pressed in `tales.test.ts`.
@@ -107,58 +86,6 @@ describe("signals", () => {
       expect(quick.ended(wander(7, () => undefined, after))).toBe("won");
     });
   }
-
-  // It said "We will hear of this again", and nobody could tell when or what of. (Asked for so, 2026-12-23.)
-  test("a promise says when, that you choose, and what each choice there gives", () => {
-    const said = Object.values(book.signals).flatMap((x) => x.choices.flatMap((c) => c.gain)).filter((u) => u.v === "promise").map((u) => [String(u["id"]), book.tongue.words([u])] as const);
-    expect(said.length).toBeGreaterThan(5);
-    for (const [id, words] of said) {
-      expect(words).toMatch(/^At the first signal of the next act you choose: .+, or .+\.$/);
-      for (const u of book.signals[id]?.choices.flatMap((c) => c.gain) ?? []) {
-        if (u.v === "next") expect(u["how"]).toBe("unseen");
-        const what = u.v === "gain" || u.v === "card" ? book.tongue.name(String(u["id"])) : u["n"] !== undefined ? String(u["n"]) : { person: "somebody", further: "better", next: "first turn", parts: "rare", promise: "one act later" }[u.v];
-        expect(words, `${id}, ${u.v}`).toContain(what);
-      }
-    }
-  });
-  test("a promise is kept at the first signal of the next act, and in the last act none can be made", () => {
-    for (const [id, signal] of Object.entries(book.signals)) for (const c of signal.choices) {
-      const promised = c.gain.find((u) => u.v === "promise")?.["id"];
-      if (promised === undefined) continue;
-      const made = answer(press(meets(opens(actOf(id)), id), `choose:${c.id}`));
-      expect(toSignal(nextAct(made)).place).toEqual({ at: "signal", id: promised });
-      if (c.gain.every((u) => u.v === "promise")) expect(pageOf(meets(opens(3), id))).toMatchObject({ choices: expect.arrayContaining([expect.objectContaining({ id: c.id, open: false, why: "nothing" })]) });
-    }
-  });
-
-  const port = { ...opens(1), place: { at: "port", deals: [], home: true } } as RunState;
-  const gone = press(port, "home", `home:${port.deck[0]?.uid}`, "leave");
-  const idOf = (s: RunState): string => (s.place.at === "signal" ? s.place.id : "");
-
-  // A postcard came first in act 2 in four runs of five, and the stories of acts 2 and 3 were hardly ever met.
-  test("the first to go home writes from the next act on, in turn with the other signals", () => {
-    const first = Array.from({ length: 60 }, (_, i) => idOf(toSignal(nextAct({ ...gone, dice: { ...gone.dice, seed: i + 1 } }))));
-    const letters = first.filter((id) => id === "wilfWrites").length;
-    expect(letters).toBeGreaterThan(0);
-    expect(letters).toBeLessThan(20);
-    expect(first.filter((id) => book.signals[id]?.acts?.join() === "2").length).toBeGreaterThan(15);
-    // Not in the act they left in, though no other signal is left there.
-    const heard = Object.keys(book.signals).filter((id) => id !== "wilfWrites");
-    expect(toSignalOrNot({ ...gone, shown: { ...gone.shown, signals: heard } })).toBe("");
-    // Sent on purpose, by the choice that says we will hear of it, he comes before any other, though he waited his turn before.
-    const sent = { ...gone, promises: gone.promises.filter((p) => p.id !== "wilfWrites") }, asked = quick.legal(meets(sent, "sister")).map((a) => a.key);
-    expect(asked).toContain("choose:wilf");
-    for (const s of [sent, gone]) expect(idOf(toSignal(nextAct(answer(press(meets(s, "sister"), "choose:wilf")))))).toBe("wilfWrites");
-  });
-
-  test("whoever wrote can come back in the act after", () => {
-    const heard = Object.keys(book.signals).filter((id) => id !== "wilfWrites");
-    const letter = toSignal(nextAct({ ...gone, shown: { ...gone.shown, signals: heard.filter((id) => id !== "wilfBack") } }));
-    expect(letter.place).toEqual({ at: "signal", id: "wilfWrites" });
-    const back = toSignal(nextAct(press({ ...letter, containers: 3 }, "choose:write")));
-    expect(back.place).toEqual({ at: "signal", id: "wilfBack" });
-    expect(answer(press(back, "choose:place")).people.map((p) => p.id)).toContain("wilf");
-  });
 });
 
 describe("what she is told", () => {

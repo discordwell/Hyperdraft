@@ -1,6 +1,7 @@
 // A signal in the new look: who or what has come is over her, and each answer stands at the thing it is done to. What is a deed of hers is done with her hand on that thing: pulled there, or pressed (asked for so, 2026-12-23).
 import type { CSSProperties, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { Backs } from '../client/back.tsx';
 import { Does, Grip } from '../client/card.tsx';
 import type { Observation } from '../rules/observe.ts';
 import { faceOf, named } from '../client/face.ts';
@@ -116,7 +117,7 @@ function Called(props: Props) {
             <Choice key={c.id} k={`choose:${c.id}`} short={short?.of} className="lk-answer" control={`choose-${c.id}`} can={c} will={c.after ?? {}} {...(card === undefined ? {} : { card })} {...(who === undefined ? {} : { who })} send={send} style={{ left: x, top: y, width: w, ...(right === true ? { textAlign: 'right' } : {}) }}>
               {thing !== undefined && <i className="lk-zone" style={{ left: thing[0] - x, top: thing[1] - y, width: thing[2], height: thing[3], rotate: `${thing[4]}deg` } as CSSProperties} />}
               <b><Named>{words.choice(c.id)}</Named></b>
-              {c.price !== '' && <em className="hf-bad">{c.price}</em>}{c.gain !== '' && <em className="hf-good">{c.gain}</em>}
+              {c.price !== '' && <em className="hf-bad">{c.price}</em>}{c.gain !== '' && <em className="hf-good">{c.gain}</em>}<Backs of={c.brings} phone={phone} />
               {face !== null && <span className="lk-brings"><Grip face={face} size={phone ? 17 : 32} /><span><Does face={face} /></span></span>}
             </Choice>
           );

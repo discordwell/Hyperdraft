@@ -39,3 +39,17 @@ test("on Hard a choice that showed new parts stands, and what is chosen after it
   s.undo(); s.undo();
   expect([seen(s), s.undo()]).toEqual([shown, false]);
 });
+
+// Whoever has come back is met before the fight at the same stop, so what is chosen there is the last press before it.
+test("on Regular a choice at a meeting before a fight goes back out of that fight, as long as nothing was done in it that shows more; on Hard it stands", () => {
+  const chart = find((x) => x.act === 2 && x.place.at === "chart" && x.asks.length === 0 && x.been.length === 1 && x.chart.stops.some((k) => k.kind === "fight" && k.lanes.some((l) => l.to === x.at)));
+  const stop = chart.chart.stops.find((k) => k.kind === "fight" && k.lanes.some((l) => l.to === chart.at))!.id;
+  for (const difficulty of ["regular", "hard"] as const) {
+    const s = at({ ...chart, returns: [{ id: "blanketBack", stop }] }, difficulty);
+    s.act(`go:${stop}`);
+    const met = seen(s), choice = s.legal().map((l) => l.key).find((k) => k.startsWith("choose:"))!;
+    expect(s.act(choice).ok).toBe(true);
+    expect(s.obs()?.page).toMatchObject({ at: "fight" });
+    expect([s.undo(), seen(s) === met]).toEqual(difficulty === "regular" ? [true, true] : [false, false]);
+  }
+});
