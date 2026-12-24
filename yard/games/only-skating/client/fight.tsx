@@ -692,7 +692,7 @@ export function Fight(props: Props) {
   const crowd = mech?.line.crowd ?? null;
   const chipper = mech?.line.chipper ?? null;
   const opening = openingLines(enc, mech?.line ?? null, boardLine(o, deal));
-  const name = (uid: number): string => laid.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
+  const name = (uid: number): string => ((e) => e?.cast ?? e?.name ?? "one of them")(laid.enemies.find((e) => (e.uid as number) === uid));
   const act = (key: ActionKey) => send({ kind: "act", key });
   const openPile = (drawer: string) => send({ kind: "drawer", open: drawer });
   const blocked = () => m.shell.replayKind === "other";

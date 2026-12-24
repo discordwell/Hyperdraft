@@ -72,13 +72,14 @@ const blowsBy = (w: Way, uid: number): Blows => ({ n: w.bill.blows.has(uid) ? w.
 /**
  * What stands over each while she points at no end: what he does to her if she lands and he is still there, the most of it
  * where that hangs on whom she lands on, and what riding makes of it. One number where riding is no other than a landing, and
- * the ride's where no landing leaves him his turn to have: he falls by it, or she has nothing to land.
+ * the ride's where no landing leaves him his turn to have (he falls by it, or she has nothing to land), and where he hits
+ * her after a landing on one of them and not after one on another: LAND on each says that.
  */
 function restOf(ride: Way | undefined, lands: readonly Way[]): ReadonlyMap<number, Blows & { readonly ride?: Blows }> {
   const much = (x: Blows): number => (typeof x.n === "number" ? x.n : Infinity);
   return new Map([...new Set([...(ride === undefined ? [] : [ride]), ...lands].flatMap((w) => [...w.bill.blows.keys()]))].map((uid) => {
     const rides = ride === undefined ? undefined : blowsBy(ride, uid), there = lands.filter((w) => w.theirs && (w.bill.blows.has(uid) || !w.out(uid))).map((w) => blowsBy(w, uid));
-    if (rides !== undefined && (there.length === 0 || there.some((x) => x.n === rides.n))) return [uid, rides];
+    if (rides !== undefined && (there.length === 0 || there.some((x) => x.n === rides.n || (x.n === 0 && there.some((y) => y.n !== 0))))) return [uid, rides];
     const most = there.reduce<Blows>((a, b) => (much(b) > much(a) ? b : a), there[0] ?? { n: 0, held: false });
     return [uid, rides === undefined ? most : { ...most, ride: rides }];
   }));

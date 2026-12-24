@@ -169,10 +169,10 @@ const punch = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => PUNCH
 /**
  * Two of one size on the two ends of a plank over a barrel, and one blow a turn between them, on Regular and on Hard: who
  * has more health left stands on the ground, and he is the one who hits; for `level` while they are level, and 1 more for
- * each so many health he has more than the other. `each` is the one to turn for a harder or a kinder fight: 35 has the last
- * of them hit for 63 where his brother falls to one landing.
+ * each so many health he has more than the other. A landing stops at the one it is on, so the great one that fells the first of
+ * them leaves the other whole, and he hits for 52 on Hard. `each` is the one to turn for a harder or a kinder fight.
  */
-export const PLANK = { level: [6, 12], each: [45, 35] } as const;
+export const PLANK = { level: [6, 12], each: [40, 30] } as const;
 type Swing = { readonly uid: number; readonly n: number };
 /** What each of them has left, left to right, as things stand or once `landing` is over; one who is down has none and is not among them. */
 const brothersLeft = ({ es }: Pick<SpotAt, "es">, landing?: Landing): readonly { readonly uid: number; readonly hp: number }[] =>
@@ -402,8 +402,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // goes under their plank. Their two places are the fight's own first two, so it is known which end is empty.
   "a2-plank": {
     says: (hard) => `Whoever has more health left hits you: ${PLANK.level[+hard]}, plus 1 for each ${PLANK.each[+hard]} he has more.`,
-    rule: (hard) => `As your turn ends one of the two hits you: whoever has more health left, for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has more than his brother. The other does nothing. While they are level it is the left one, for ${PLANK.level[+hard]}. With one of them down, the other has all he has left more. Block stops it. It is over when both are down.`,
-    more: "The other does nothing. Block stops it, and with one of them down all the other has left is more.",
+    rule: (hard) => `As your turn ends one of the two hits you: whoever has more health left, for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has more than his brother. The other does nothing. While they are level it is the left one, for ${PLANK.level[+hard]}. A landing hits the one it is on and goes no further, whatever is left of it. With one of them down, the other has all he has left more. Block stops it. It is over when both are down.`,
+    more: "The other does nothing, and a landing hits only the one you land on. Block stops the blow, and with one of them down all the other has left is more.",
     name: "Level them",
     thing: "plank",
     sign: (h, at) => {
@@ -412,6 +412,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     pays: [],
     place: true,
+    stopsAtOne: true,
     allFight: true,
     again: true,
     boss: "brother",

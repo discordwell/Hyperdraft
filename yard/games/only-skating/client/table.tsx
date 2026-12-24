@@ -1144,6 +1144,9 @@ const givesNothing = (p: PartView): boolean => (p.part === "block" || p.part ===
 /** What his move does, part by part: a part that comes to nothing isn't said beside one that does something, and where nothing does, the move is said once. */
 const partsOf = (i: IntentView): readonly PartView[] => (i.parts.every(givesNothing) ? i.parts.slice(0, 1) : i.parts.filter((p) => !givesNothing(p)));
 
+/** Whether an end of the turn has him hit her though he doesn't as things stand: the lighter of the Two Brothers, once she lands on the other. */
+const comesAll = (over: Over | undefined): boolean => over !== undefined && (over.n !== 0 || (over.ride !== undefined && over.ride.n !== 0));
+
 /** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'; a hit's with what sizes it (`SIZES`) after it. */
 function chipOf(p: PartView, i: IntentView, e: Pick<EnemyView, "traits">, over: Over | undefined, spare: number): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
@@ -1153,9 +1156,9 @@ function chipOf(p: PartView, i: IntentView, e: Pick<EnemyView, "traits">, over: 
       const flags = p.flags ?? [];
       const traits = traitWords(e, SIZES);
       // A place that holds his hit back for a turn sizes it at none (Lord Alabaster under his collection, the lighter of the Two Brothers).
-      if (p.hits === 0) return { glyph: "spares", n: null, times: 1, tip: `${said(NO_HIT)}${traits === "" ? "" : ` ${traits}`}` };
+      if (p.hits === 0 && !comesAll(over)) return { glyph: "spares", n: null, times: 1, tip: `${said(NO_HIT)}${traits === "" ? "" : ` ${traits}`}` };
       const tricks = i.parts.reduce((n, x) => n + (x.part === "mech" && x.ev === "penance" ? x.n : 0), 0), line = said(hitLine(p, over, tricks));
-      return { glyph: hitGlyphOf(flags), n: p.perHit, times: p.hits, tip: traits === "" || (over?.n === 0 && !over.ride) ? line : `${line} ${traits}`, ...(flags.includes("cue") && cueIn(p) === 0 ? { later: true as const } : {}) };
+      return { glyph: hitGlyphOf(flags), n: p.perHit, times: Math.max(1, p.hits), tip: traits === "" || p.hits === 0 || (over?.n === 0 && !over.ride) ? line : `${line} ${traits}`, ...(flags.includes("cue") && cueIn(p) === 0 ? { later: true as const } : {}) };
     }
     case "block":
       return { glyph: "armour", n: p.amount, plus: true, times: 1, tip: said("name" in p ? `gives ${p.amount} Block to ${p.name}` : p.to === "self" ? `gains ${p.amount} Block` : `gives ${p.amount} Block to the one on its left`) };
@@ -1386,8 +1389,8 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
   };
 }
 
-/** Who he is under the pointer: a man of Lord Alabaster's by whose he is as well, which the map says of him too; anybody else by his name. */
-export const whoHeIs = (e: Pick<EnemyView, "enemy" | "name">): string => (partyOf(e.enemy as string) === "keepers" && weightOf(e.enemy as string) !== "boss" ? `${castName("boss-3")}'s ${e.name}` : e.name);
+/** Who he is under the pointer: a man of Lord Alabaster's by whose he is as well, which the map says of him too; anybody else by his name, his own where two of a kind have one each. */
+export const whoHeIs = (e: Pick<EnemyView, "enemy" | "name" | "cast">): string => (partyOf(e.enemy as string) === "keepers" && weightOf(e.enemy as string) !== "boss" ? `${castName("boss-3")}'s ${e.name}` : (e.cast ?? e.name));
 
 /**
  * A foe's wiki page (the wiki's `e:<foe id>`): a click on its plate or its figure opens it (LN496; T7 r5 p1, looker-rules

@@ -512,7 +512,8 @@ describe("the Two Brothers", () => {
       [900, 700, 200, 1, `Then his brother hits you for ${after(400)}.`],
       [900, 700, 300, 0, `Then his brother hits you for ${after(100)}.`],
       [900, 700, 900, 0, `Then his brother hits you for ${after(700)}.`],
-      [900, 700, 1100, 0, `Then his brother hits you for ${after(500)}.`],
+      // What is left of a landing goes no further than the one it is on.
+      [900, 700, 1100, 0, `Then his brother hits you for ${after(700)}.`],
     ] as const) {
       const s = at(left, right, points), n = Number(/(\d+)\.$/.exec(says)![1]);
       const { trick } = landOn(s, on).landing;
@@ -520,13 +521,13 @@ describe("the Two Brothers", () => {
       expect(90 - landed(s, on).run.hp, `${left} ${right}, ${points} on ${on}`).toBe(n);
     }
   });
-  it("is over when both are down and not with the first of them, and the landing that fells both costs nothing", () => {
-    const one = landed(at(900, 700, 900), 0);
+  it("is over when both are down and not with the first of them, however large the landing, and the one that fells the last costs nothing", () => {
+    const one = landed(at(900, 700, 5000), 0);
     expect([one.run.lastEncounter?.result, foes(one, "brother").map((e) => e.hp)]).toEqual([undefined, [700]]);
-    const s = at(900, 700, 1600);
+    const s = having(one, 0, 700);
     expect([landOn(s, 0).landing.endsFight, landOn(s, 0).landing.trick?.mark]).toEqual([true, undefined]);
     const won = landed(s, 0);
-    expect([won.run.lastEncounter?.result, won.run.hp]).toEqual(["victory", 90]);
+    expect([won.run.lastEncounter?.result, won.run.hp]).toEqual(["victory", one.run.hp]);
   });
   it("settles who hits as her turn ends: what he loses while he hits her doesn't have his brother hit her too", () => {
     const s = at(900, 899), [left] = foes(s, "brother");
