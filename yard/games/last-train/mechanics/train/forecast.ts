@@ -89,10 +89,11 @@ export type FoeHit = { readonly struck: number | null; readonly amount: number; 
  * `bet`: the bet it settles, as it stood then. Absent for none.
  * `loses`: the cards of the carriages destroyed in it, by its hits or by its move.
  * `bursts`: it bursts in place of its move, and the health it loses by it; absent for one that makes its move.
+ * `casts`: the cards it casts a copy of. `gives`: what each copy adds to its hit, by the card it is of.
  * `grows`: the status its move ends by giving it (content/foes.ts `effectOf`) and how much of it that is, which turns on
  * what it has by then; null for a move that gives it none.
  */
-export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly gained?: number; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean; readonly bursts?: number; readonly bet?: Bet; readonly grows: { readonly status: string; readonly n: number } | null };
+export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly gained?: number; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean; readonly bursts?: number; readonly casts: readonly number[]; readonly gives: Readonly<Record<string, number>>; readonly bet?: Bet; readonly grows: { readonly status: string; readonly n: number } | null };
 
 /** Cows that climb aboard a card's carriage, or into the cab (`card` null). Those whose carriage goes climb again. */
 export type CowsClimb = { readonly when: When; readonly card: number | null; readonly flatcar: number | null; readonly n: number };
@@ -483,6 +484,12 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       case "turned":
         if (act !== null) act.turns = true;
         return;
+      case "cast":
+        act?.casts.push(card!);
+        return;
+      case "gives":
+        if (act !== null) act.gives = { ...act.gives, [String(card)]: e.n };
+        return;
       case "bursts":
         if (act !== null) act.bursts = e.n;
         return;
@@ -627,7 +634,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       let uid = row.shift();
       while (uid !== undefined && (hp.get(uid) ?? 0) <= 0) uid = row.shift();
       acted = uid ?? null;
-      if (uid !== undefined) acts.push((act = { foe: uid, move: again ? intentNow(es, uid as EnemyUid) : null, hits: [], drag: 0, boards: null, takes: null, wears: null, loses: [], lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false, grows: null }));
+      if (uid !== undefined) acts.push((act = { foe: uid, move: again ? intentNow(es, uid as EnemyUid) : null, hits: [], drag: 0, boards: null, takes: null, wears: null, loses: [], lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false, casts: [], gives: {}, grows: null }));
       again = false;
     }
   };

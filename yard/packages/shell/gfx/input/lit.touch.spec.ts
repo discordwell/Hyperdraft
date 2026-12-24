@@ -16,14 +16,15 @@ test.beforeAll(async () => {
 test.use({ viewport: { width: 750, height: 340 } });
 
 type Win = { Lit: typeof import("./lit-page.ts") };
-async function read(page: Page, named: boolean): Promise<readonly Read[]> {
+async function read(page: Page, up: boolean | "map"): Promise<readonly Read[]> {
   await page.setContent("<!doctype html><title>A phone's fight</title>");
   await page.addScriptTag({ content: `${code}\nwindow.Lit = Lit;` });
-  return page.evaluate((named) => {
+  return page.evaluate((up) => {
     const { Lit } = window as unknown as Win;
-    Lit.putUp(named);
+    if (up === "map") Lit.putUpMap();
+    else Lit.putUp(up);
     return Lit.read();
-  }, named);
+  }, up);
 }
 const foes = (read: readonly Read[]): readonly (string | null)[] => read.filter((t) => t.to === "e:model").map((t) => t.who);
 
@@ -45,4 +46,8 @@ test("a name that its plate says is read as said, for the figure too", async ({ 
 // flies by itself is marked so; either kept the whole hand dark.
 test("a phone's hand has its cards, the undrawn face and the mark of flying or not", async ({ page }) => {
   expect((await read(page, false)).filter((t) => t.to.startsWith("c:")).map((t) => t.to).sort()).toEqual(["c:brace", "c:graze"]);
+});
+
+test("two stops of one kind that stand close on a map are two, each with its own marks", async ({ page }) => {
+  expect((await read(page, "map")).map((t) => [t.to, t.parts])).toEqual([["s:fight", 1], ["s:fight", 2]]);
 });

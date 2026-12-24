@@ -18,7 +18,7 @@ import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CreditPage } from "../../../packages/shell/src/ui/Credits.tsx";
 import { CLOSE_TIP } from "../../../packages/shell/src/ui/Drawer.tsx";
-import { RULES_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { WIKI_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { Slider } from "../../../packages/shell/src/ui/Settings.tsx";
 import { closes } from "../../../packages/shell/src/ui/click.ts";
@@ -253,8 +253,8 @@ export function CreditsBoard({ box }: ViewProps<Shape>) {
       name="Credits"
       dialog={useDrawer(CREDITS_DRAWER, "CREDITS")}
       head={
-        <TipButton className="lt-pick" words={RULES_TIP} data-control="rules" onClick={() => openWiki()} style={{ marginLeft: "auto" }}>
-          {RULES_TIP.title}
+        <TipButton className="lt-pick" words={WIKI_TIP} data-control="rules" onClick={() => openWiki()} style={{ marginLeft: "auto" }}>
+          {WIKI_TIP.title}
         </TipButton>
       }
       shut={<Shut />}

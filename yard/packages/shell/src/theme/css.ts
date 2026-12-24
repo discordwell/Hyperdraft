@@ -199,12 +199,11 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 [data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }
 /* Laid out here and not in its own style, which would outdo the \`display: none\` under it. */
 [data-region="page-rules"] { display: flex; gap: 8px; }
-/* An ending the game draws with the run bar has the Rules control there, so the page's own (ui/RunBar.tsx \`PageRules\`)
-   stands down. Regression (2026-12-21): it stood over the bar's Rules and Settings controls; and again (2026-12-22),
-   once its own style laid it out (gfx/input/wiki.spec.ts holds both). So it does on a title page with a Rules control of
-   its own, and so does the Tutorial there. */
-body[data-page-kind="ending"]:has([data-region="run-bar"]) [data-region="page-rules"],
-body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="rules"],
+/* A title or an ending that draws a Rules control of its own, in a run bar or elsewhere, has no need of the page's
+   (ui/RunBar.tsx \`PageRules\`), nor a title with a Tutorial of its own of that. Regression (2026-12-21): on an ending with
+   a run bar it stood over the bar's Rules and Settings controls; and again (2026-12-22), once its own style laid it out;
+   then any run bar took it away, also one with no such control (2026-12-24; gfx/input/wiki.spec.ts holds all three). */
+body:is([data-page-kind="ending"], [data-page-kind="title"]):has([data-control="rules"]:not([data-region="page-rules"] *, [data-region^="drawer-"] *)) [data-region="page-rules"] [data-control="rules"],
 body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="lesson"] { display: none; }
 .paper { background: var(--paper); color: var(--on-paper); }
 .ink { background: var(--ink); color: var(--paper); }

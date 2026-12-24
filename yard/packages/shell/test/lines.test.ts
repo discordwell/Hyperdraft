@@ -37,6 +37,11 @@ describe("the way back's lines", () => {
     expect(said([steer(1), steer(2), steer(1), steer(2), null], 4)).toEqual(["4 here Now", "3 behind Turn 2", "2 behind Turn 1", "0 behind The Bum Steer: from its start"]);
   });
 
+  it("are the game's own words where it has better ones for a fight or a stop", () => {
+    const own: readonly Stood[] = [{ stop: "the yard", line: "The yard: before the hull was laid" }, { ...steer(1), line: "The Bum Steer: from the first shot" }, shop];
+    expect(said(own, 2)).toEqual(["2 here The shop: before you bought anything", "1 behind The Bum Steer: from the first shot", "0 behind The yard: before the hull was laid"]);
+  });
+
   it("are a step each on Hard, each to before it was taken", () => {
     expect(stepLines(["you played Brace", "you played Headbutt"], 1).map((l) => `${l.at} ${l.where} ${l.says}`)).toEqual(["2 ahead Where you were", "1 here Before you played Headbutt", "0 behind Before you played Brace"]);
   });
@@ -64,6 +69,8 @@ describe("the list a run opens", () => {
     expect(store.press("end"), "a page only shown takes no action").not.toBeNull();
     store.peek(null);
     expect(store.getSnapshot().obs).toEqual(now.obs);
+    // Regression (2026-12-24): the page looked away from opened once more, as one come to for the first time.
+    expect([now.shell.back, store.getSnapshot().shell.back]).toEqual([false, true]);
     store.peek(0);
     store.closeWay();
     expect(store.getSnapshot().obs).toEqual(now.obs);
