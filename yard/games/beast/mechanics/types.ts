@@ -709,6 +709,8 @@ export type CageState = {
   opened?: readonly number[];
   /** Who has moved out of this fight and waits for him in the next (You Won a House!; cage/house.ts). Absent: nobody. */
   movedOut?: Housed[];
+  /** What number each of them had in this fight, in the same order: whoever stays keeps the name he had beside them (cage/words.ts `thingName`). */
+  movedUids?: number[];
   /** Who came along from the fight before. Absent: nobody. */
   cameAlong?: readonly { readonly uid: number; readonly enemy: string; /** It came for a pizza in the fight it moved out of (`Housed.free`). */ readonly free?: true }[];
   /** One of the room's own has moved out: a room's bonus that asks for all of them is lost (cage/steps.ts). */

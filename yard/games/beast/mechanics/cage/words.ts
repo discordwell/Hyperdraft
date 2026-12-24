@@ -1154,8 +1154,10 @@ export function thingName(es: EncSim, uid: number): string {
   if (e === undefined) return `thing ${uid}`;
   if (wordsOf(es.game).foeNumbers !== "twins") return `${e.name} ${uid}`;
   if (!all.some((x) => x.uid !== e.uid && x.name === e.name)) return e.name;
-  // One that ran off for good has no uid here; it came before, and the others keep the numbers they had beside it.
-  const gone = es.enc.defeated.filter((d) => d.caged === undefined && nameOf(d) === e.name).length;
+  // One that ran off for good has no uid here; it came before, and the others keep the numbers they had beside it. One that
+  // moved out (You Won a House!) may have come after.
+  const s = stateOf(es), after = (s?.movedOut ?? []).filter((x, i) => (s!.movedUids?.[i] ?? 0) > uid && nameOf({ enemy: x.enemy, cast: null }) === e.name).length;
+  const gone = es.enc.defeated.filter((d) => d.caged === undefined && nameOf(d) === e.name).length - after;
   return `${e.name} ${1 + gone + all.filter((x) => x.name === e.name && x.uid < e.uid).length}`;
 }
 

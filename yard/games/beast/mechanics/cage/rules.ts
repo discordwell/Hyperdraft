@@ -706,6 +706,7 @@ function moveOut(s: CageState, port: CagePort, uid: number, caged: boolean): voi
   if (th === undefined) return;
   const free = isLetIn(s, uid);
   (s.movedOut ??= []).push({ enemy: th.enemy, ...(caged ? { caged } : {}), ...(free ? { free } : {}) });
+  (s.movedUids ??= []).push(uid);
   s.written -= 1;
   if (cameWith(s, uid)) s.cameAlong = s.cameAlong!.filter((x) => x.uid !== uid);
   else if (!free) s.ownMoved = true;

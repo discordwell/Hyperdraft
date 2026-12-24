@@ -95,6 +95,13 @@ describe("FREE PIZZA! and You Won a House!", () => {
     expect([won(last.s), money(last).at(-1), bonusPaid(last), waiting(last)]).toEqual([true, 9, true, undefined]);
   });
 
+  // Regression (seen in the first fight played with both cards, 2026-12-24): as number 4 moved out, 1, 2 and 3 were called 2, 3 and 4.
+  it("whoever stays keeps his number, whoever moves out", () => {
+    const f = cast(at("moths", [PIZZA, "house"]), PIZZA), names = (g: FoeFight): string[] => viewOf(g).things.map((x) => x.name), all = names(f);
+    expect(all).toEqual([1, 2, 3, 4, 5].map((n) => `D-Class ${n}`));
+    for (const [i, uid] of uids(f).entries()) expect(names(cast(f, "house", uid))).toEqual(all.filter((_, j) => j !== i));
+  });
+
   it("he is told from one of the room's own of his kind, whoever is shut in first", () => {
     const next = at("moths", ["group_photo", "house"], [{ enemy: thingId("moth"), free: true }]), came = next.things.at(-1)!, own = next.things.slice(0, -1);
     for (const [one, two] of [[own, [came]], [[came], own]] as const) {
