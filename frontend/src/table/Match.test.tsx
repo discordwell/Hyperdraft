@@ -905,6 +905,27 @@ describe('a match in the page', () => {
       expect(moves()).toEqual([]);
     });
 
+    // Depths' shields stand only while a boat is taken up, and no mouse could ask them (depths-9 and cats-9, 2026-12-24).
+    it('asked by a mouse at rest with a card taken up by a click, it is told, and nothing else is', async () => {
+      await sit();
+      const bolt = screen.getByLabelText('Bolt'), lamp = document.querySelector('.lamp')!, imp = screen.getByLabelText('Imp');
+      const rest = async (el: Element, x: number, y: number) => {
+        under(el);
+        point('pointermove', el, x, y);
+        await act(() => new Promise((done) => { setTimeout(done, 330); }));
+      };
+      under(bolt);
+      point('pointerdown', bolt, 510, 120);
+      point('pointerup', bolt, 510, 120);
+      expect(bolt.dataset.held).toBe('click');
+      await rest(lamp, 320, 120);
+      expect(sheet()).toHaveTextContent('It goes out without oil.');
+      await rest(imp, 560, 120);
+      expect(sheet()).toBeNull();
+      expect(bolt.dataset.held).toBe('click');
+      expect(moves()).toEqual([]);
+    });
+
     // "Whatever lies under it, and whether or not it had something to explain" (the lead, 2026-12-23).
     it('a finger that has rested plays, answers and presses nothing when it is lifted: on a place that takes the card, a sign without words, the big button', async () => {
       first = page([step(0, board())], { moves: [move('bolt-fire', { source: 'bolt', placement: 'fire' }), MOVES[2]] });
