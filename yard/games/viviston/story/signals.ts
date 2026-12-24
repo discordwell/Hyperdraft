@@ -91,7 +91,7 @@ export const SIGNALS = {
     says: ["A Melk sentry has fallen asleep at his lance.", "Nobody has come to relieve him for days."],
     choices: [
       { id: "blanket", label: "Leave him a container of food and blankets", price: [{ v: "pay", n: 1 }], gain: [{ v: "promise", id: "blanketBack" }] },
-      { id: "gun", label: "Spend the night unbolting his lance", price: [{ v: "next", how: "tired" }], gain: [{ v: "card", id: "nightWatchman" }] },
+      { id: "gun", label: "Spend a day unbolting his lance", price: [{ v: "days", n: 1 }], gain: [{ v: "card", id: "nightWatchman" }] },
     ],
   },
 
@@ -101,7 +101,7 @@ export const SIGNALS = {
     picture: "A dock master with a clipboard, looking at your hand.",
     says: ["The crane of this dock is broken.", "The dock master wants to hire one of your arms."],
     choices: [
-      { id: "hire", label: "Lend him an arm for some days", price: [{ v: "next", how: "tired" }], gain: [{ v: "containers", n: 2 }, { v: "promise", id: "armBack" }] },
+      { id: "hire", label: "Lend him an arm for some days", price: [{ v: "away", days: 3, whose: "strongest" }], gain: [{ v: "containers", n: 2 }, { v: "promise", id: "armBack" }] },
       { id: "along", label: "Do two days' lifting; it builds muscle", price: [{ v: "days", n: 2 }], gain: [{ v: "further" }] },
     ],
   },
@@ -128,7 +128,7 @@ export const SIGNALS = {
     picture: "A pilot in a space suit, holding on to one of your fingers.",
     says: ["The pilot who put two holes in you has lost his ship, and is holding on to your finger.", "He says that others are still in the wreck."],
     choices: [
-      { id: "keep", label: "Search the wreck all night for the others", price: [{ v: "next", how: "tired" }], gain: [{ v: "person" }] },
+      { id: "keep", label: "Stay a day and search the wreck", price: [{ v: "days", n: 1 }], gain: [{ v: "person" }] },
       { id: "box", label: "Give him a container for what he knows", price: [{ v: "pay", n: 1 }], gain: [{ v: "know", what: "graveyard" }] },
     ],
   },
@@ -160,7 +160,7 @@ export const SIGNALS = {
     choices: [
       { id: "sixty", label: "Take in all sixty, and their blood", price: [{ v: "racks", n: -2 }], gain: [{ v: "bloodMax", n: 16 }, { v: "heal", n: 16 }] },
       { id: "lend", label: "Swap one of your arms for hers", price: [{ v: "home" }, { v: "pay", n: 2 }], gain: [{ v: "parts", family: "grown", rarity: "rare" }] },
-      { id: "pump", label: "Pump her heart all night for dock news", price: [{ v: "next", how: "tired" }], gain: [{ v: "know", what: "ports" }] },
+      { id: "pump", label: "Give her some blood for dock news", price: [{ v: "hurt", n: 6 }], gain: [{ v: "know", what: "ports" }] },
     ],
   },
   directions: {
@@ -179,7 +179,7 @@ export const SIGNALS = {
     says: ["A school ship of the Court is adrift with a dead engine.", "The children have never seen a body like yours."],
     choices: [
       { id: "wave", label: "Wave to them, in sight of their escort", price: [{ v: "next", how: "seen" }], gain: [{ v: "promise", id: "register" }] },
-      { id: "all", label: "Push them home all night, for food", price: [{ v: "next", how: "tired" }], gain: [{ v: "heal", n: 16 }] },
+      { id: "all", label: "Let a hand push them home, for food", price: [{ v: "away", days: 3, whose: "chosen" }], gain: [{ v: "heal", n: 16 }] },
     ],
   },
 
@@ -256,7 +256,7 @@ export const SIGNALS = {
     says: ["Low Fever, the Court officer you let stop you, has deserted.", "He is on his way to Viviston."],
     choices: [
       { id: "door", label: "Turn a cubicle into a cabin for him", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "usher" }] },
-      { id: "row", label: "Lend him an arm to open six mirrors", price: [{ v: "next", how: "tired" }], gain: [{ v: "lights", n: 6 }] },
+      { id: "row", label: "Lend him an arm to open six mirrors", price: [{ v: "away", days: 4, whose: "strongest" }], gain: [{ v: "lights", n: 6 }] },
     ],
   },
   supperPaid: {
@@ -283,7 +283,7 @@ export const SIGNALS = {
     says: ["The dock master who hired your arm wants it again.", "He has brought his surgeon."],
     choices: [
       { id: "work", label: "Let his surgeon rebuild an arm; it bleeds", price: [{ v: "hurt", n: 8 }], gain: [{ v: "further" }] },
-      { id: "sell", label: "Lend him the arm again, for more", price: [{ v: "next", how: "tired" }], gain: [{ v: "containers", n: 3 }] },
+      { id: "sell", label: "Lend him the arm again, for more", price: [{ v: "away", days: 3, whose: "strongest" }], gain: [{ v: "containers", n: 3 }] },
     ],
   },
   register: {
