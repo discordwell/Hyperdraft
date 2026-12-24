@@ -9,6 +9,7 @@ const great = (w, more = '') => svg(w, 64, `<g class="foe"><path class="dim" d="
 const DRAW = {
   fight: () => svg(64, 64, `<g class="foe">${small(36, 16, 1.05)}${small(23, 33, 1.05)}${small(44, 49, 1.05)}</g>`),
   captain: ({ pic }) => `${great(100)}${pic ? port(pic) : ''}`,
+  she: () => `<svg class="mark" viewBox="0 0 100 64" aria-hidden="true"><path class="dim" d="M2 32H98L66 46L60 51H20L16 46H4V32Z"/><path class="lit" d="M4 32V24L16 18H66L98 32Z"/><path class="open" d="M15 47h9v4h-9zM31 47h9v4h-9zM47 47h9v4h-9z"/></svg>`, // she herself, on the flat map over a fight: her bow to the right
   signal: () => svg(64, 64, '<g class="call"><path d="M19 19a18 18 0 0 0 0 26M45 19a18 18 0 0 1 0 26"/><path d="M10 10a31 31 0 0 0 0 44M54 10a31 31 0 0 1 0 44"/></g><path class="lit" d="M32 21L42 32H22Z"/><path class="dim" d="M32 43L42 32H22Z"/>'),
   yard: () => svg(64, 64, '<path class="lit" d="M6 9H58L54 20H10Z"/><path class="dim" d="M10 20H24V54L10 48ZM54 20H40V54L54 48Z"/><path class="shade" d="M26 22H38V46H26Z"/><circle class="haul" cx="32" cy="31" r="5.500"/>'), // its lamp is that of the freighters, for here they are built (the lead, 2026-12-24)
   /** One like her, with her blunt bow the way she goes, broken in two: it has kept this way open before her. (The lead, 2026-12-24.) */
@@ -18,6 +19,8 @@ const DRAW = {
 /** Who holds the end of an act, by his id, for an act may have several (the owner, 2026-12-23); one who is not here is a great ship with nothing more: a carrier with its hangar open down the middle, one who sends everything at once, and one as large as she is. */
 const LAST = { carrier: '<path class="open" d="M40 30H92V34H40Z"/>', salvo: '<path class="open" d="M40 23h6v5h-6zM54 23h6v5h-6zM68 23h6v5h-6zM82 23h6v5h-6z"/>', other: '<path class="lit" d="M2 32L22 14L30 20ZM2 32L22 50L30 46Z"/>' }
 LAST.otherLost = LAST.other // the same ship
+LAST.onecable = '<path class="open" d="M58 32a8 8 0 1 0 16 0a8 8 0 1 0-16 0zM74 30H104V34H74z"/>' // the drum, and the cable that runs off it
+LAST.coldstart = '<path class="open" d="M36 24h10v4H36zM36 36h10v4H36zM60 24h10v4H60zM60 36h10v4H60zM84 24h10v4H84zM84 36h10v4H84z"/>' // six bays, all of them shut
 DRAW.end = ({ id }) => great(116, LAST[id])
 /** q: a stop of the map, with `pic` for the part it carries or what lies in it. */
 export const mark = (q) => DRAW[q.kind]?.(q) ?? ''

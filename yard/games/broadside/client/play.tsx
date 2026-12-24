@@ -11,6 +11,7 @@ import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Run } from "../play/run/road.mjs";
+import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { plate } from "../play/grid/pieces/plate.js";
 import type { Shape } from "./engine.ts";
 import { savedRun } from "./saved.ts";
@@ -99,6 +100,7 @@ export function Game(props: ViewProps<Shape>) {
       // After one that was opened by itself the same one again, and never a run: that would take the place of the saved one.
       again: () => void store.send(host.trial() ? { kind: "start", name: new URLSearchParams(location.search).get("start") ?? "" } : { kind: "newRun", difficulty: now().hard, variant: null, again: true }),
       menu: () => void store.send({ kind: "drawer", open: MENU }),
+      wiki: () => openWiki(),
       loud: () => store.getSnapshot().shell.settings.sound,
       sound: (on) => void store.send({ kind: "settings", patch: { sound: on } }),
       tuned: () => tunedOf(store.getSnapshot().shell.settings),
