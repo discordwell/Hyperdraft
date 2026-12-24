@@ -1,7 +1,7 @@
-import type { Way } from '../alive.ts'
+import type { Deed, Way } from '../alive.ts'
 import { rising } from '../story/water.ts'
 import { actor, again, asleep, bubbles, coat, cos, define, faint, fine, food, glow, gradient, ledge, octopus, oval, p, path, PI, ring, round, sequence, shape, sin, stroke, trail, use, type Picture } from './kit.ts'
-import { breathes, falls, her, hers, hung, lots, near, open, pulses, who, whole } from './living.ts'
+import { becomes, breathes, comes, does, fades, falls, goes, gulps, had, her, hers, hung, lights, lots, near, open, pulses, who, whole } from './living.ts'
 
 /** What falls here, small and slow, over everything. */
 function snow(n: number, seed: number) {
@@ -29,12 +29,16 @@ export const bottom: Readonly<Record<string,Picture>> = {
     return [...open('bottom',{ pool: [760,560,900,300], far: ['fight',.5], foot: .35, top: 1, shine: .5, light: pale }), ...falling(60,3), whole(ledge('bottom',[[-20,560],[420,540],[900,548],[1400,530],[1990,560]]) +
       salt + gradient('lake-water',['#dff0b8','#7fb8ae','#3c6f86','#33456e']) + path(ring(X,Y,A,B),'url(#lake-water)','#4d4a6a',8)),
       whole(define('shore',again(shore,'lake')) + inLake(faint(`<g transform="translate(0 1290) scale(1 -1)">${use('shore',0,0)}</g>`,.36)),[100,540,1280,400],waves(2900,4)),
-      whole(inLake(glow(820,800,210,90,'#ffd86a',.95) + path('M820 752L834 790L880 800L834 810L820 848L806 810L760 800L806 790Z','#fff3b8')),[600,700,440,200],pulses(.35,3700)),
+      does([whole(inLake(glow(820,800,210,90,'#ffd86a',.95) + path('M820 752L834 790L880 800L834 810L820 848L806 810L760 800L806 790Z','#fff3b8')),[600,700,440,200],pulses(.35,3700))],{ 0: fades(0,160,300) }),
       whole(inLake(stroke('M250 700Q500 650 700 690M930 660Q1100 660 1240 716M420 860Q560 900 700 890',p.foam,7,.55)),[100,540,1280,400],waves(5300,16)), whole(mussel() + rim),
       whole(stroke('M604 740a44 12 0 1 0 88 0a44 12 0 1 0 -88 0M570 742a78 22 0 1 0 156 0a78 22 0 1 0 -156 0',p.foam,5,.8),[540,700,220,90],{ ms: 3300, ease: 'ease-out', about: [648,741], steps: [{ size: .45, seen: 0 },{ at: .12, size: .55, seen: 1 },{ size: 1.4, seen: 0 }] }),
+      // In to the elbow, and the lake goes round it in rings.
+      ...[0,1,2].map(i => comes([whole(stroke(ring(748,764,64,18),p.foam,7),[660,730,180,70])],{ 0: { at: 130+110*i, ms: 640, about: [748,764], ease: 'ease-out', steps: [{ size: .4, seen: 0 },{ at: .1, size: .7, seen: .95 },{ size: 5.4-1.1*i, seen: 0 }] } })),
+      ...[[700,750,-46,70],[728,744,-20,120],[766,742,22,130],[796,752,52,76]].map(([x,y,u,v]) => comes([whole(oval(x!,y!,11,14,p.foam) + oval(x!+14,y!+10,6,7,p.foam),near(x!,y!,40))],{ 0: { at: 130, ms: 460, about: [x!,y!], ease: 'ease-out', steps: [{ seen: 0 },{ at: .06, seen: 1 },{ at: .45, x: .6*u!, y: -v!, seen: 1 },{ x: u!, y: 0, size: .5, seen: 0 }] } })),
       // These two do not move any more.
       whole(actor('isopod','bottom',1180,560,260,{ angle: 180 }),near(1180,560,170)), whole(actor('kit_first','bottom',1260,850,170),near(1260,850,130)),
-      who('whisk','bottom',760,500,250,{ angle: 34 },{ by: [5,7], ms: 2700 }), who('bosun','bottom',560,400,360,{ angle: 24 },{ by: [3,5], ms: 3900 }), her('bottom',250,520,400,{ arms: { 5: { to: [[380,560],[500,540],[600,600],[640,690],[648,734]] } } })]
+      who('whisk','bottom',760,500,250,{ angle: 34 },{ by: [5,7], ms: 2700 }), who('bosun','bottom',560,400,360,{ angle: 24 },{ by: [3,5], ms: 3900 }), ...becomes([her('bottom',250,520,400,{ arms: { 5: { to: [[380,560],[500,540],[600,600],[640,690],[648,734]] } } })],[250,660],{ 0: [her('bottom',262,528,400,{ angle: 5, arms: { 5: { to: [[400,570],[540,540],[670,590],[738,680],[748,762,13]] } } })] }).map(piece => does([piece],{ 1: gulps([250,660],420) })),
+      ...[[270,830,120],[352,862,170],[212,790,230],[446,884,280]].map(([x,y,t],i) => comes([whole(mussel() + use('mussel',x!,y!,1.05,40*i-60),near(x!,y!,60))],{ 1: had(x!,y!,[322,600],330,t,60) }))]
   },
   // Bosun has found the best place on the whole sea floor, and he is not coming out of it.
   'a3-warm': () => {
@@ -62,13 +66,15 @@ export const bottom: Readonly<Record<string,Picture>> = {
     const one = define('shrimp',actor('vent_shrimp','bottom',0,0,150))
     // Always a few of them just moving over.
     const shuffles = (i: number): readonly Way[] => [{ ms: 3300+770*i, from: 1100*i, ease: 'ease-in-out', about: [830,900], steps: [{},{ at: .38 },{ at: .44, x: 4-2*i, y: -5, turn: .4 },{ at: .5, x: 7-4*i, y: -1 },{ at: .78, x: 7-4*i, y: -1 },{ at: .84, x: 3-i, y: -5 },{ at: .9 },{}] }]
-    return [...open('bottom',{ pool: [830,420,800,520], far: ['fight',.85], foot: .3, top: 1, shine: .75, light: warm }), ...falling(34,8), whole(glow(830,300,330,330,'#ffe9c0',.8),near(830,300,340),pulses(.7,2900)),
+    return [...open('bottom',{ pool: [830,420,800,520], far: ['fight',.85], foot: .3, top: 1, shine: .75, light: warm }), ...falling(34,8), whole(glow(830,300,330,330,'#ffe9c0',.8),near(830,300,340),pulses(.7,2900)), comes([whole(glow(640,560,560,420,warm,.95),[60,120,1160,880])],{ 0: lights(1,460,60), 2: lights(.8,460,60) }),
       ...shimmer(830,420,460,46,8,26,3100), who('tube_worms','bottom',1120,760,190,{},{ by: [0,0], turn: 0, limbs: 7900 }), whole(vent,[1090,690,180,170]), ...shimmer(1173,706,250,20,3,14,2700), whole(chimney,[540,370,580,540]), whole(ledge('bottom',[[-20,830],[420,846],[900,850],[1400,836],[1990,820]])),
       // He sleeps on his back, and those on his belly go up and down with it.
       whole(one + actor('bosun','bottom',...bosun,{ flip: true, angle: 180 }) + asleep('bosun','bottom',...bosun,'#87a196',{ flip: true, angle: 180 }) + use('shrimp',800,176,.8,-4) + use('shrimp',918,196,.62,8,true) + use('shrimp',700,196,.56,10,true),[540,100,590,370],breathes(830,430,4300,.02)),
-      ...rising((x,y,k) => bubbles([x,y,k]),[[1096,214,15],[1122,160,22],[1108,92,30]],{ up: 230, ms: 8600 }), ...lots(one,crust,5,shuffles,[240,420,1220,580]),
+      ...rising((x,y,k) => bubbles([x,y,k]),[[1096,214,15],[1122,160,22],[1108,92,30]],{ up: 230, ms: 8600 }), ...lots(one,crust,5,shuffles,[240,420,1220,580]).map((piece,i) => does([piece],{ 1: { at: 40+36*i, ms: 460, about: [830,900], steps: [{},{ at: .35, x: 14-7*i, y: -54-9*i, turn: .8-.4*i },{ at: .8, x: 20-10*i, y: 4 },{ x: 20-10*i }] } })),
       whole(actor('eelpout','bottom',1010,892,330,{ flip: true }) + asleep('eelpout','bottom',1010,892,330,'#837a8f',{ flip: true }),near(1010,892,210),breathes(1010,940,5700,.02)),
-      her('bottom',480,600,430,{ arms: { 5: { to: [[610,610],[740,560],[870,560],[950,600]], front: true }, 6: { to: [[600,720],[740,740],[880,720],[976,740]], front: true }, 2: { to: [[400,470],[360,400],[384,340]] } } }), whole(one+use('shrimp',400,316,.9,-30),near(400,316,90),hers(480,600,430)),
+      // Closer to it still; or a few of them that jump come down in her mouth.
+      does([her('bottom',480,600,430,{ arms: { 5: { to: [[610,610],[740,560],[870,560],[950,600]], front: true }, 6: { to: [[600,720],[740,740],[880,720],[976,740]], front: true }, 2: { to: [[400,470],[360,400],[384,340]] } } }), whole(one+use('shrimp',400,316,.9,-30),near(400,316,90),hers(480,600,430))],{ 0: { ms: 620, about: [480,745], steps: [{},{ at: .2, tall: .95, x: -6 },{ at: .6, x: 84, y: -6, turn: 5, tall: 1.03 },{ x: 78, turn: 4 }] }, 1: gulps([480,745],400) }),
+      ...[[760,560,120],[812,650,170],[700,700,210],[868,590,250]].map(([x,y,t],i) => comes([whole(one+use('shrimp',x!,y!,.62,-20*i,true),near(x!,y!,70))],{ 1: had(x!,y!,[556,662],330,t,90) })),
       who('whisk','bottom',1218,560,230,{ flip: true, angle: -30, recoil: .8 },{ by: [6,7], ms: 2500 })]
   },
   // They have, and Whisk has gone underneath to count them.
@@ -77,10 +83,12 @@ export const bottom: Readonly<Record<string,Picture>> = {
     const steps = trail([[-60,930],[300,905],[760,900]],26).map((s,i) => oval(s.x,s.y+(i%2 ? 16 : -16),15,6,'#6c5f80',.55)).join('') + trail([[-60,835],[200,805],[420,800]],18).map((s,i) => oval(s.x,s.y+(i%2 ? 10 : -10),10,4,'#6c5f80',.5)).join('')
     /** On the way since before anybody asked: a step, and a rest, and a step. */
     const trudges = (i: number): readonly Way[] => [{ ms: 2300+410*i, from: 800*i, ease: 'ease-in-out', steps: [{},{ at: .3, x: 5, y: -4 },{ at: .5, x: 7 },{ at: .8, x: 3, y: -3 },{}] }]
+    const trots = (far: number, n: number, ms: number, at = 0): Deed => ({ at, ms, ease: 'linear', steps: [{},...Array.from({ length: 2*n },(_,i) => ({ at: (i+1)/(2*n), x: round(far*(1-(1-(i+1)/(2*n))**1.6)), y: i%2 ? 0 : -13 }))] })
     return [...open('bottom',{ pool: [900,520,900,330], far: ['passage',.6], foot: .3, top: 1, shine: .55, light: pale }), whole(glow(1560,470,420,170,warm,.7),[1130,290,830,360],pulses(.6,4300)), ...falling(60,8), whole(ledge('bottom',[[-20,560],[420,540],[900,530],[1400,510],[1990,500]])),
       ...lots(define('herd',again(actor('kit_pigs','bottom',0,0,300),'herd')),herd,3,trudges,[-140,380,2000,260]), whole(steps), who('tripod_fish','bottom',300,466,260,{},{ by: [0,1], ms: 4700, turn: .5 }),
-      who('bosun','bottom',160,650,310,{ recoil: .3 },{ by: [3,6], ms: 3700 }), whole(oval(1000,878,220,24,'#4a3f66',.4) + oval(672,762,140,16,'#4a3f66',.4) + oval(372,796,104,13,'#4a3f66',.4),[250,740,1000,180]), who('sea_pigs','bottom',760,630,1080,{},{ by: [7,1], ms: 4900, turn: .15, limbs: 6100 }),
-      her('bottom',950,368,400,{ arms: { 5: { to: [[1070,424],[1140,440],[1184,410],[1160,372]], front: true } } }), who('whisk','bottom',600,878,290,{ angle: 180, flip: true },{ by: [14,3], ms: 3900 }),
-      whole(food(1330,880,30) + food(1400,915,24) + food(1276,930,22),[1220,830,240,150])]
+      who('bosun','bottom',160,650,310,{ recoil: .3 },{ by: [3,6], ms: 3700 }), does([whole(oval(1000,878,220,24,'#4a3f66',.4) + oval(672,762,140,16,'#4a3f66',.4) + oval(372,796,104,13,'#4a3f66',.4),[250,740,1000,180])],{ 1: goes(46,0,620,60), 2: goes(130,0,980,40) }), does([who('sea_pigs','bottom',760,630,1080,{},{ by: [7,1], ms: 4900, turn: .15, limbs: 6100 })],{ 1: trots(46,2,620), 2: trots(130,5,980) }),
+      does([her('bottom',950,368,400,{ arms: { 5: { to: [[1070,424],[1140,440],[1184,410],[1160,372]], front: true } } })],{ 0: gulps([950,504],440), 1: trots(46,2,620,30), 2: trots(130,5,980,40) }), who('whisk','bottom',600,878,290,{ angle: 180, flip: true },{ by: [14,3], ms: 3900 }),
+      // What the pigs turn up goes up to her; or they set off, and she sits.
+      ...[[1330,880,30,60],[1400,915,24,150],[1276,930,22,230]].map(([x,y,r,t]) => does([whole(food(x!,y!,r!),near(x!,y!,50))],{ 0: { at: t!, ms: 340, about: [x!,y!], ease: 'ease-in-out', steps: [{ seen: 1 },{ at: .4, x: .15*(1040-x!), y: .5*(450-y!), seen: 1 },{ at: .94, x: 1040-x!, y: 450-y!, size: .8, seen: 1 },{ x: 1040-x!, y: 450-y!, size: .2, seen: 0 }] } }))]
   },
 }

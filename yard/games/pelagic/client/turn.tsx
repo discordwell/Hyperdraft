@@ -16,7 +16,7 @@ import type { EncSim, EnemyUid, Game, GameState, Observation } from "../../../pa
 import { createLog, encSim, gameForRun, legalAction, mechHidesIntent, payloadsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { ahead as runAhead } from "../mechanics/fall/ahead.ts";
+import { ahead as runAhead, hardAhead } from "../mechanics/fall/ahead.ts";
 import { kinBlocks, strikesAhead, strikesOn } from "../mechanics/fall/block.ts";
 import { has, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
 import { partsOf } from "../mechanics/fall/parts.ts";
@@ -222,9 +222,17 @@ export function turnOf(inner: GameState, s: Pick<PgState, "draft" | "spending">)
  * would do. With a look at the deck waiting (`turnOf` null) the fish stay where she put them.
  */
 export function planned(inner: GameState, draft: FallPayload | null, t: TurnView | null): PgObs["plan"] {
-  if (t !== null) return { draft: t.draft, blocks: t.blocks, outcome: t.outcome };
+  if (t !== null) return { draft: t.draft, blocks: t.blocks, outcome: t.outcome, hard: hardOf(inner) };
   if (draft === null || !drafting(inner)) return null;
-  return { draft, blocks: blocksOf(inner, draft), outcome: outcomeOf(inner, draft) };
+  return { draft, blocks: blocksOf(inner, draft), outcome: outcomeOf(inner, draft), hard: hardOf(inner) };
+}
+
+/** Of each state once: an order changes nothing of it. */
+const hards = new WeakMap<GameState, readonly number[]>();
+function hardOf(inner: GameState): readonly number[] {
+  const was = hards.get(inner) ?? hardAhead(played(inner), inner);
+  hards.set(inner, was);
+  return was;
 }
 
 /** The pack's state each turn view was read from: what `ahead` asks, and nothing the page can read. */
@@ -444,6 +452,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     arrivals: end?.arrivals ?? [],
     eats: end?.eats ?? [],
     reaches: end?.reaches ?? 0,
+    next: a.next,
     after: withDoubt(read, hidden, new Set(s1.followers.filter((f) => !f.tapped).map((f) => f.id))),
   };
 }

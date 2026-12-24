@@ -19,6 +19,7 @@ import type { BotKind } from "../../../../packages/sim/src/index.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
+import { strikesOn } from "../../mechanics/fall/block.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
@@ -807,6 +808,19 @@ describe("where everyone stands", () => {
       expect([row.match(/data-bead=/g)!.length, /data-bead="(\d+)"(?: data-does="\w+")? data-now/.exec(row)?.[1] ?? null, /data-region="grown".*?\+(\d+)/s.exec(html)![1]], `turn ${turn}`).toEqual([last - 1, turn < last ? String(turn) : null, String((w.es.enc.enemies[0]!.statuses as Record<string, number>)["grown"])]);
       w.end();
     }
+  });
+
+  // A stranger, 2026-12-24, had a first turn on which nothing struck and beads that were all alike, and did not see the hard second one coming.
+  it.each(["a1-tiger", "a1-mackerel", "a1-gannets"])("%s: on a turn that has no strikes the next one's stand in the water, as hard as they come, and its bead is empty", (hunt) => {
+    const w = new Water({ hunt, first: "dealt", health: 80 });
+    const page = (): string => { const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false }); return htmlOf(store.getSnapshot().model, store); };
+    const said = (html: string): readonly string[] => [...html.matchAll(/data-next="[^"]*"[^>]*>(\d+)/g)].map((x) => x[1]!);
+    const hard = (html: string, turn: number): string | undefined => new RegExp(`data-bead="${turn}"[^>]*data-hard="(\\d+)"`).exec(html)?.[1];
+    const first = page();
+    w.end();
+    const comes = strikesOn(w.es, w.s, []).map((x) => x.amount);
+    expect([said(first).map(Number).sort(), hard(first, 1), hard(first, 2)]).toEqual([[...comes].sort(), "0", String(comes.reduce((a, b) => a + b, 0))]);
+    expect(said(page())).toEqual([]);
   });
 
   it("says of a kin that grows on a phone what it is, which is its strike: with what it comes to beside it the numbers lay over the whole of it", () => {

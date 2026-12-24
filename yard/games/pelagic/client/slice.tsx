@@ -14,6 +14,7 @@
 // - `went`: who went home and who came back by themselves, told under the bar until she travels on (deck.tsx).
 // - `brought`: what the newest step between two hunts brought her, seen home as the page after it is drawn (homing.tsx).
 // - `slept`: the newest step was a rest (rest.tsx `Slept`).
+// - `took`: the way she has taken at an Unknown, kept over the steps it asks for (answer.tsx).
 // - `pick`: a follower picked up by a tap or a key and waiting for its place. A step lets go of it, and so does Escape.
 // - `asked`, `asks`, `stirs`: the seahorse's words (stirs.ts); this device keeps the first.
 // - `met`: the hunters whose own rule has been said here in words, on the first turn a player ever had with each; this device
@@ -23,7 +24,7 @@
 
 import type { LogEntry } from "../../../packages/core/src/index.ts";
 import type { Slice } from "../../../packages/shell/src/game.ts";
-import { broughtBy, wentAfter } from "./brought.ts";
+import { broughtBy, tookAfter, wentAfter } from "./brought.ts";
 import { keptBy } from "./engine.tsx";
 import { inkStirs, stirIn } from "./stirs.ts";
 import { TERM } from "../content/term-ids.ts";
@@ -92,7 +93,7 @@ export const slice: Slice<Shape> = {
   onStep: (c, local) => {
     const why = keptBy(c.action, c.shown as unknown as readonly LogEntry[]);
     // What she stirred for is to be asked until the turn is over.
-    return { ...NONE, asked: local.asked, met: local.met ?? [], greeted: greetedIn(c), asks: why === "turn" ? null : local.asks, stirs: stirIn(c, local.asked), scene: begun(c.before.run.act, c.after.run.act), arms: why === "turn" ? [] : local.arms, kept: keptAfter(local.kept ?? null, why), went: wentAfter(local.went, c), brought: broughtBy(c), slept: c.action.t === "pack" && c.action.action.t === "offDuty" && c.action.action.what === "rest" && c.after.run.hp > c.before.run.hp };
+    return { ...NONE, asked: local.asked, met: local.met ?? [], greeted: greetedIn(c), asks: why === "turn" ? null : local.asks, stirs: stirIn(c, local.asked), scene: begun(c.before.run.act, c.after.run.act), arms: why === "turn" ? [] : local.arms, kept: keptAfter(local.kept ?? null, why), went: wentAfter(local.went, c), brought: broughtBy(c), took: tookAfter(local.took ?? null, c), slept: c.action.t === "pack" && c.action.action.t === "offDuty" && c.action.action.what === "rest" && c.after.run.hp > c.before.run.hp };
   },
   onCue: ({ cue }, local) => (local.stirs !== null && cue.t === "event" && cue.event === local.stirs.event ? stirred(local, local.stirs.word) : local),
   onSettle: (obs, was) => {

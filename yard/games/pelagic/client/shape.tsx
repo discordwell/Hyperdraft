@@ -32,7 +32,7 @@ import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealVi
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { WayView } from "../mechanics/fall/gang.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
-import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
+import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, NextStrike, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
 import { FALL, FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
 
 export type { Body, CardKind, Colour, EatView, FallPayload, FallView, StrikePart, FollowerView, KinBlock, KinView, ManaCost, OrderKind, PlayWay, StrikerAhead, StrikeRef, Thing, Told };
@@ -155,6 +155,8 @@ export type Outcome = {
   readonly eats: readonly EatView[];
   /** What the hunt's strikes that show take from Maren, all together. */
   readonly reaches: number;
+  /** The strikes the hunt shows as her next turn starts, if this one ends so; none where the fight is over by then. */
+  readonly next: readonly NextStrike[];
   /** What END TURN does to each figure on the board, the page's numbers where each thing happens (`After`). */
   readonly after: After;
 };
@@ -335,7 +337,7 @@ export type GangView = { readonly settings: readonly SettingView[] };
 export type PgObs = Observation & {
   readonly turn: TurnView | null;
   /** The turn as she has planned it, a look at the deck waiting or not; null off her turn (turn.tsx `planned`). */
-  readonly plan: { readonly draft: FallPayload; readonly blocks: readonly KinBlock[]; readonly outcome: Outcome | null } | null;
+  readonly plan: { readonly draft: FallPayload; readonly blocks: readonly KinBlock[]; readonly outcome: Outcome | null; /** What all strikes come to on each turn from the next to the first of its frenzy, if she did nothing (mechanics/fall/ahead.ts `hardAhead`). */ readonly hard: readonly number[] } | null;
   readonly gang: GangView | null;
   /** Her cards, who goes down and who stays home (mechanics/fall/home.ts `deckView`), on every page of a run; null for an observation read with no run beside it. */
   readonly deck: DeckView | null;
@@ -395,6 +397,8 @@ export type Local = {
   readonly went: Went | null;
   /** Whether the newest step was a night's sleep at a Rest, whose den stands over the slope a moment (rest.tsx `Slept`). */
   readonly slept?: boolean;
+  /** The way she has taken at an Unknown, till the picture has answered it (answer.tsx). */
+  readonly took?: Took | null;
   /** What the newest step brought her between two hunts, seen home once (homing.tsx). */
   readonly brought?: Brought | null;
   /** The words the seahorse has stirred for on this device (stirs.ts), the one RULES opens at now, and the one still to be seen in the step that is told. */
@@ -405,6 +409,9 @@ export type Local = {
   readonly met?: readonly string[];
   readonly greeted?: string | null;
 };
+
+/** A way taken at an Unknown: of which piece, and its number there. `lost`: how much of her arms was without strength as she took it. `left`: the card she has left behind for it. */
+export type Took = { readonly piece: string; readonly way: number; readonly lost: number; readonly left?: string };
 
 /**
  * The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid. `act` and

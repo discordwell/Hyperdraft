@@ -59,7 +59,7 @@ export function ruleFoot(b: Pick<Board, "hunter">, m: Measure): number {
   const said = own === null || !boss ? null : plateOf(own);
   const rule = own === null ? 0
     : said !== null ? size * (1.2 * (lines(said.says) + lines(said.later) + (own.count === null || own.count.what === "health to go" ? 0 : 1)) + (own.later === null ? 0.9 : 1.6))
-    : greets ? size * (1.2 * lines(own.says) + 0.9) : letter(m, 16, 11.5) * 1.7;
+    : letter(m, 16, 11.5) * 1.7 + (greets ? 4 + size * (1.2 * lines(own.says) + 0.9) : 0);
   return (stagesAt(m).b + 6 + rule + (b.hunter?.view?.second == null ? 0 : size * 1.7)) / m.k;
 }
 
@@ -529,6 +529,18 @@ export function laneWays(b: Pick<Board, "lanes" | "hunter">, at: ReadonlyMap<num
       return [lane.ref, { lane, way, wide: width(lane.hidden ? 5 : lane.lands > 0 ? lane.lands : lane.amount, rows), gx: lerp(E.x, m.front - 74, 0.5) + (rows < 2 ? 10 : m.phone ? (row % 2 === 1 ? 92 : -72) : row % 2 === 1 ? 58 : -34), row, rows }];
     }),
   );
+}
+
+/**
+ * Whether the next turn's strikes stand in the water: while she looks at them (live.ts `glance`), and all through a turn that has none of
+ * its own, so that she sees what she sets up for (a stranger, 2026-12-24, took the first turn for a quiet hunt and was hit by the next).
+ */
+export const nextSeen = (b: Pick<Board, "lanes" | "playing">, looked: boolean): boolean => b.lanes.length === 0 || (looked && !b.playing);
+
+/** Where the next turn's strikes will come from: whoever throws one stands where it stands now, and one still to come is at the edge it comes in by. */
+export function nextWays(b: Pick<Board, "next" | "hunter">, at: ReadonlyMap<number, Pt>, m: Measure): ReadonlyMap<StrikeRef, LaneWay> {
+  const late = [...new Set(b.next.filter((l) => !byHunter(l.ref) && !at.has(l.foe)).map((l) => l.foe))];
+  return laneWays({ lanes: b.next, hunter: b.hunter }, new Map([...at, ...late.map((foe, i): [number, Pt] => [foe, { x: m.W + 20, y: m.y(420 + 84 * i) }])]), m);
 }
 
 /** How far along its lane the hunter's strike says what it is: clear of his life, which a small screen writes wider toward it. */
