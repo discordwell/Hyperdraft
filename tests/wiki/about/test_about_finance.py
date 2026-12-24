@@ -63,6 +63,16 @@ def test_what_is_said_to_beat_a_trader_does(card):
     assert ("no Credit" in SAID[card.name, f"What does {card.name} do, and when can it attack?"]) == (not can(f, "borrow", card.name))
 
 
+@pytest.mark.parametrize("card", [c for c in SERVED if c.kind == C.TRADER], ids=lambda c: c.name)
+def test_how_strong_a_trader_is_with_all_its_debt(card):
+    f = table([card.name], cash=0)
+    me, said = at(f, card.name), SAID[card.name, f"How strong is {card.name}?"]
+    assert f"It has {f.attack(me)} Attack and {f.health(me)} Health" in said
+    while can(f, "borrow", card.name):
+        do(f, "borrow", me, 1)
+    assert (f"it has {f.attack(me)} Attack" in said) == (me.debt > 0) != ("no Debt" in said)
+
+
 @pytest.mark.parametrize("card", [c for c in SERVED if c.kind == C.HIDDEN], ids=lambda c: c.name)
 def test_a_face_down_order_is_got_past_as_the_wiki_says(card):
     small = {"attack": lambda f: strike(f, "Day Trader"), "comes": lambda f: do(f, "play", "Hare"), "borrow": lambda f: do(f, "borrow", "Day Trader", 1)}[card.springs]

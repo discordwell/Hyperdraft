@@ -92,12 +92,9 @@ describe.each(['mouse', 'touch'])('with a %s', (by) => {
     await waitFor(() => expect(sent).toEqual(['attack:Elemental HERO Stratos:their Spirit Reaper']));
   });
 
-  it('one that would give itself up instead of striking is asked first', async () => {
+  it('one that cannot strike any more, and could give itself up instead, does that and does not ask which', async () => {
     await sit('over');
     draw(thing('Exiled Force'), THEIRS['a monster of theirs'], by);
-    expect(await screen.findByText('Attack with Exiled Force')).toBeTruthy();
-    expect(sent).toEqual([]);
-    fireEvent.click(screen.getByText('Use Exiled Force on Spirit Reaper'));
     await waitFor(() => expect(sent).toEqual(['use:Exiled Force:their Spirit Reaper']));
   });
 
@@ -185,5 +182,25 @@ describe('the card of theirs that you answer', () => {
     point('pointerup', window, 700, 200, 'mouse');
     await waitFor(() => expect(sent).toEqual(['answer:Mystical Space Typhoon:their Sakuretsu Armor']));
     expect(!!large()).toBe(true);
+  });
+});
+
+/** 2026-12-24: a monster that could only be turned up took two presses, and Undo lays it down again. */
+describe('a face-down monster that can only be turned up', () => {
+  const press = (by: string) => {
+    lies = thing('Sangan');
+    point('pointerdown', lies, 800, 600, by);
+    point('pointerup', window, 800, 600, by);
+  };
+  it('is turned up by one click of a mouse', async () => {
+    await sit('turns');
+    press('mouse');
+    await waitFor(() => expect(sent).toEqual(['flip:Sangan:']));
+  });
+  it('is shown to a finger first', async () => {
+    await sit('turns');
+    press('touch');
+    await later(500);
+    expect(sent).toEqual([]);
   });
 });

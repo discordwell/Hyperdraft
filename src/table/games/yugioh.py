@@ -8,7 +8,7 @@ from math import comb
 from typing import Any, Optional, Sequence
 
 from src.ai.core.fork import fork_for_seat
-from src.ai.core.port import Action, Result
+from src.ai.core.port import Action, Decision, Result
 from src.ai.yugioh import guide, judge, registry, sense
 from src.ai.yugioh.port import HAND, PORT, SEATS, DuelGame, heard, move_id
 from src.cards.yugioh.core_decks import DECKS
@@ -21,6 +21,7 @@ from src.table.games._ladder import deal_from
 
 
 LINES = 8  # looked at for one glance
+TRIED = 100  # answers made on copies before a question is taken to be a real one: five that must go are found so (80), and it takes 15 ms at the most
 
 # What a card answers, in words: the board says them (`signs.tsx`), the wiki, and what a visiting AI reads.
 MOMENTS = {
@@ -55,6 +56,65 @@ def _let_be(d: Duel, me: int, chain: bool = False) -> bool:
     return sure
 
 
+def _seen_from(d: Duel, me: int) -> tuple[Any, ...]:
+    """All that the match goes on from, as ``me`` can tell it: two copies of a card in the same state are one (and both sides know of both,
+    or of neither), a card ``me`` does not know is itself. A question answered by this tells nothing that is hidden."""
+    foe, stand = 1 - me, {x.id: x for s in (0, 1) for x in (*d.mons(s), *d.backs(s))}
+    secret = {c for c in (*d.hand[foe], *d.deck[foe], *(m.id for m in d.mons(foe) if m.pos == SET), *(b.id for b in d.backs(foe) if not b.up)) if c not in d.known}
+
+    def called(cid: str) -> Any:
+        return cid if cid in secret else (d.name[cid], cid in d.known)
+
+    def what(v: Any) -> Any:
+        if isinstance(v, str):
+            x = stand.get(v)
+            if x is None:
+                return called(v) if v in d.name else v
+            on = tuple(sorted(str(called(b.id)) for s in (0, 1) for b in d.backs(s) if b.on == v))
+            marks = tuple(sorted((k[0], n) for k, n in d.flags.items() if k[1] == v))
+            state = [n for n in x.__slots__ if n not in ("id", "card", "on")]
+            return (d.side(v), called(v), on, called(x.on) if isinstance(x, Y.Back) and x.on in stand else "", marks, *(getattr(x, n) for n in state))
+        return tuple([what(x) for x in v]) if isinstance(v, (list, tuple)) else v
+
+    def pile(row: Any) -> tuple[Any, ...]:
+        return tuple(sorted((what(c) for c in row), key=repr))
+
+    return (d.turn, d.active, d.phase, d.summoned, d.over, tuple(d.lp), d.seed, pile(stand), *(pile(z[s]) for z in (d.hand, d.grave, d.gone, d.extra) for s in (0, 1)),
+            what(d.deck), what(d.todo), what(d.chain), what(d.waiting), what(d.moment), what(d.attack), pile(d.spent), what(d.standing),
+            tuple(sorted(((k[0], what(k[1]), n) for k, n in d.flags.items()), key=repr)),
+            d.ask and (d.ask.seat, d.ask.kind, what(d.ask.about)))
+
+
+def _all_one(d: Duel) -> Optional[Y.Move]:
+    """An answer to what a card asks, where the same comes of every answer: nobody has to give it. None where two differ, or it takes too long to tell."""
+    ask = d.ask
+    if d.over is not None or ask is None or ask.kind != "choice":
+        return None
+    seen: dict[Any, frozenset] = {}
+    left = TRIED
+
+    def ends(before: Duel, move: Y.Move) -> frozenset:
+        """What can come of this answer by the time the card asks no more."""
+        nonlocal left
+        left -= 1
+        if left < 0:
+            raise OverflowError
+        now = before.copy()
+        Y.take(now, move)
+        a, here = now.ask, _seen_from(now, ask.seat)
+        if here not in seen:
+            goes_on = now.over is None and a is not None and a.kind == "choice" and (a.seat, a.about[0]) == (ask.seat, ask.about[0])
+            seen[here] = frozenset().union(*(ends(now, m) for m in Y.moves(now))) if goes_on else frozenset([here])
+        return seen[here]
+
+    one, *others = Y.moves(d)
+    try:
+        same = ends(d, one)
+        return one if all(ends(d, m) == same for m in others) else None
+    except OverflowError:
+        return None
+
+
 # What is left of a monster that another holds in its place: none of its own words work any more.
 SWALLOWED = "Swallowed by {it}, which has its ATK and DEF now. When a battle would destroy that one, this card goes instead."
 
@@ -77,6 +137,7 @@ class Yugioh(TableGame):
     id, name, port, hand = "yugioh", "Yu-Gi-Oh!", PORT, HAND
     lets = frozenset({"pass"})
     enough = 3000
+    tells = True
     passing = {"Duel.log": None}
 
     def decks(self) -> list[Deck]:
@@ -109,6 +170,11 @@ class Yugioh(TableGame):
             game.settled.shown = d.shown
             sure = _let_be(game.settled, me, chain=True) and sure
         return result, sure
+
+    def forced(self, game: Any, decision: Decision, moves: list[Action]) -> Optional[Action]:
+        """What a card asks for and the same comes of every answer: both of two that must go, one of two alike. The rules ask all the same."""
+        one = _all_one(game.duel)
+        return None if one is None else next(m for m in moves if m.id == move_id(one))
 
     def shows(self, before: Any, after: Any, seat: str, action: Action) -> bool:
         return (after.settled or after.duel).shown
@@ -387,7 +453,7 @@ class Yugioh(TableGame):
     @staticmethod
     def _asks(d: Duel, me: int, face: Any) -> Optional[dict[str, Any]]:
         """A card that wants something picked: which card, for what, and where the choices lie."""
-        if d.over is not None or d.ask is None or d.ask.kind != "choice":
+        if d.over is not None or d.ask is None or d.ask.kind != "choice" or _all_one(d) is not None:
             return None
         cid, what = d.ask.about[:2]
         if d.ask.seat != me:
