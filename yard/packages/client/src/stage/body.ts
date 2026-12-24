@@ -14,6 +14,7 @@ import { HANGS, JOINTS, unpack } from "./body-file.ts";
 import type { Lying } from "./lying.ts";
 import { liftAt, lying, yielding } from "./lying.ts";
 import { MADE } from "./made.ts";
+import { untilTold } from "../shared/app/opening-first.ts";
 import { loadRelief } from "./relief.ts";
 import type { Bends, Stride } from "./rig.ts";
 import { goneBack, REELS, smooth } from "./rig.ts";
@@ -81,6 +82,8 @@ async function fetchBlows(): Promise<void> {
   await Promise.resolve();
   await rests;
   await ahead.settled();
+  // Nobody strikes under the run's opening: its pictures go first.
+  await untilTold();
   const rank = (file: string): number => {
     const i = OFTEN.indexOf(file.split(".").slice(2).join("."));
     return i >= 0 ? i : OFTEN.length + (file.startsWith("things/") ? 1 : 0);
@@ -143,7 +146,7 @@ export function loadThing(path: string): Promise<Body | null> {
  * The folds of a resting body's cloth (relief.ts), asked for once everybody stands: until they have come his own round
  * shape is lit without them. A blow's come with its body, which is fetched after everybody's rest as it is.
  */
-export const loadFolds = (file: string): Promise<unknown> => ahead.settled().then(() => loadRelief(file));
+export const loadFolds = (file: string): Promise<unknown> => (isRest(file) ? ahead.settled().then(() => loadRelief(file)) : Promise.resolve());
 
 /** Until it has come he is an outline in the dark. */
 async function fetchBody(file: string, feet: Feet): Promise<Body> {
