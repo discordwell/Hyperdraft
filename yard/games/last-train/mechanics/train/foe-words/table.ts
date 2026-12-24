@@ -4,6 +4,7 @@
 import type { FoeCar, FoeData } from "../../types.ts";
 import { isFoeCar } from "./cars.ts";
 import { BURST_TRAITS, BURST_WORDS } from "./bursts.ts";
+import { COPY_WORDS } from "./copies.ts";
 import { FIRST_TRAITS, FIRST_WORDS } from "./first.ts";
 import { HIT_WORDS, HURT_TRAITS } from "./hurt.ts";
 import { MOVE_WORDS } from "./move.ts";
@@ -19,10 +20,11 @@ const families = () => ({
   guard: { trait: HURT_TRAITS, hit: HIT_WORDS },
   load: { foe: WRECK_WORDS, trait: WRECK_TRAITS },
   ash: { foe: BURST_WORDS, trait: BURST_TRAITS },
+  copy: { foe: COPY_WORDS },
 });
 
 let joined: { readonly words: Readonly<Record<FoeWord, FoeWordRow>>; readonly traits: Readonly<Record<FoeTrait, FoeTraitRow>> } | null = null;
-const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BURST_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS, ...BURST_TRAITS } });
+const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BURST_WORDS, ...COPY_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS, ...BURST_TRAITS } });
 
 export const foeWordRow = (word: FoeWord): FoeWordRow => table().words[word];
 

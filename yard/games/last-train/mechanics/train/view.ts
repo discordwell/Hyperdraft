@@ -5,6 +5,7 @@ import type { Paint, TrainCtx, TrainState } from "../types.ts";
 import { at, countOf } from "../types.ts";
 import { dataOf } from "./data.ts";
 import { standsWith } from "./family/load.ts";
+import { isCopied } from "./foe-words/copies.ts";
 import { holderOf } from "./foes.ts";
 import { holding, holdsNow, wear } from "./holds.ts";
 import type { Place } from "./rows.ts";
@@ -33,6 +34,8 @@ export type FlatcarView = {
   readonly alight: number | null;
   /** Whether that fire goes out then, and the carriage stays. */
   readonly goesOut: boolean;
+  /** A foe has a copy of it (foe-words/copies.ts); absent for one with none. */
+  readonly copied?: true;
   /** The damage this carriage dealt in the last whole pass (count `hardest`: the Devil's Reach takes the most). */
   readonly last: number;
 };
@@ -131,7 +134,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const does = c === undefined ? null : doesNow(game, ctx, uid, c, place);
     const taken = ctx === null ? 0 : wear(ctx, f).worn;
     const chip = `${sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0, place.goesOut)}` : (does ?? `A dead carriage.${aflame(alight, 0, place.goesOut)}`)}${taken > 0 ? ` It has taken ${taken} damage.` : ""}`;
-    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0 });
+    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0, ...(isCopied(s, uid) ? { copied: true as const } : {}) });
   }
   const view: TrainView = {
     heat: s.heat,

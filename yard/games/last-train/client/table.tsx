@@ -358,6 +358,8 @@ export function trainLine(ev: string, n: number, text: string, holds: Holds | nu
   if (said?.word === "hook") return hookLine(said.car!, holds);
   // From the front carriage, and with none under it, it does something else, and shows it (`chipOf`; the core's hit).
   if (ev === "kick") return "destroys the carriage it stands on and climbs aboard the one ahead";
+  // Once it has cast your train it casts only what has been coupled since.
+  if (ev === "cast" && n > 0) return text.replace("each of your carriages", n === 1 ? "1 carriage" : `${n} carriages`);
   if (ev === "rob") return `takes ${n} money if any of its damage reaches you`;
   return text;
 }
@@ -395,6 +397,7 @@ function comesOfWord(ev: string, act: FoeWork): number | null {
     case "light": return does(act.lights !== null);
     case "freeze": return does(act.rests !== null);
     case "turn": return does(act.turns);
+    case "cast": return act.casts.length;
     case "hook":
     case "pull":
     case "tip":
@@ -510,16 +513,18 @@ function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, model:
 
 /**
  * A move's parts with each hit at the number it lands for in the turn shown, which the lever can change: every Cinder a
- * Highball drops is 1 Strength more for Old Bessemer. A move that lands fewer hits than it has, or more, keeps its own.
+ * Highball drops is 1 Strength more for Old Bessemer, and what a Highball makes your carriages deal comes back from their
+ * copies. A move that lands fewer hits than it has, or more, keeps its own.
  */
 export function asItLands(parts: readonly PartView[], act: FoeWork | null): readonly PartView[] {
   const hits = parts.reduce((n, p) => n + (p.part === "hit" ? p.hits : 0), 0);
   if (act === null || act.hits.length !== hits) return parts;
   let i = 0;
   return parts.map((p) => {
-    if (p.part !== "hit" || p.text !== undefined) return p;
+    if (p.part !== "hit") return p;
     i += p.hits;
-    return { ...p, perHit: act.hits[i - 1]?.amount ?? p.perHit };
+    const perHit = act.hits[i - 1]?.amount ?? p.perHit;
+    return { ...p, perHit, ...(p.text === undefined ? {} : { text: p.text.replace(NOW, ` (${perHit} now)`) }) };
   });
 }
 
@@ -565,6 +570,7 @@ function meantIn(i: IntentView, enemy: string, town: number | null | undefined):
     const car = p.part === "mech" ? p.ev.split(":")[1] : p.part === "hit" ? p.flags?.find((f) => f.startsWith("car:"))?.slice("car:".length) : undefined;
     return chips.map(({ glyph, n, times, tip }): Meant => {
       if (word?.ev === "kick") return { glyph: foeSign(word.ev)!.glyph, n: null, times: 1, say: only(tip) };
+      if (word?.ev === "copies") return { glyph, n: typeof word.n === "number" ? word.n : null, times: 1, say: only(tip).replace(NOW, ""), tone: "hurts" };
       if (word?.ev === "bill") return { glyph, n: typeof word.n === "number" ? word.n : null, times: 1, at: "each loaded carriage", say: only(tip).replace(NOW, ""), tone: "hurts" };
       const at = car !== undefined && isFoeCar(car) ? FOE_CAR[car] : glyph === "car-hit" ? FOE_CAR.rear : p.part === "status" && p.on === "enemies" ? "every foe" : undefined;
       const tone = glyph === "hit" || glyph === "car-hit" ? "hurts" : p.part === "status" || p.part === "block" ? "quiet" : undefined;

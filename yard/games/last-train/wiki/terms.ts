@@ -1070,6 +1070,7 @@ export const terms: GameTerms = {
     "e:hangman": ["hangman"],
     "e:company_town": ["the town"],
     "e:bessemer": ["bessemer", "furnace"],
+    "e:copy_works": ["copies", "the copies", "copy", "iron copy"],
     "e:town_model": ["model t", "t-bone", "t bone"],
   },
 };

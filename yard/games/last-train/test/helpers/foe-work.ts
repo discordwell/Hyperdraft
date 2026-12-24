@@ -50,6 +50,7 @@ const told = (w: FoeWork): string =>
     ...(w.lets === 0 ? [] : [`${w.lets} Heat gone`]),
     ...(w.robs === 0 ? [] : [`${w.robs} money`]),
     ...(w.builds ? ["builds"] : []),
+    ...(w.casts.length === 0 ? [] : [`casts ${w.casts.length}`]),
     ...(w.bursts === undefined ? [] : [`bursts for ${w.bursts}`]),
     ...w.hits.map((h) => `${h.amount}${h.cars.length === 0 ? "" : ` on ${h.cars.map((c) => c.flatcar).join(", ")}`}`),
   ].join(", ");
