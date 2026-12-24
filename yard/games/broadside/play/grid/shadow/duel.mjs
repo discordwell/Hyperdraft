@@ -2,12 +2,12 @@
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
 import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, bound, cell, chants, clone, course, deal, dragged, drawn, fill, drives, follow, gripped, gunsOf, her, inMass, lasting, longOf, loses, lying, moved, pace, quick, reached, say, scrapes, shoots, shuffle, swings, torpedoes, under, wake } from './core.mjs'
-import { along, bays, budge, fights, hurt, lose, mayOut, mines, out, rails, rehang, rel, rounds, settled, shipIn } from './ships.mjs'
+import { along, bays, budge, fights, hurt, lose, mayOut, mines, out, rails, rehang, rel, rounds, scraps, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 import { rule } from './ends/index.mjs'
 
 /** What each of the two has for itself. Everything else is there once. */
-export const SIDE = ['x', 'y', 'face', 'lights', 'lightsMax', 'parts', 'speed', 'dash', 'rung', 'orders', 'crew', 'still', 'helm', 'fire', 'bays', 'tube', 'guns', 'shut', 'shuts', 'ships', 'gone', 'dead', 'hand', 'deck', 'pile', 'again', 'rerun', 'tugged', 'stuck', 'took', 'worn', 'seal', 'aim', 'aimed', 'grip', 'bound']
+export const SIDE = ['x', 'y', 'face', 'lights', 'lightsMax', 'parts', 'speed', 'dash', 'rung', 'orders', 'crew', 'still', 'helm', 'fire', 'bays', 'tube', 'guns', 'shut', 'shuts', 'ships', 'gone', 'dead', 'hand', 'deck', 'pile', 'again', 'rerun', 'thrown', 'tugged', 'stuck', 'took', 'worn', 'seal', 'aim', 'aimed', 'grip', 'bound']
 export function swap(s) {
   const h = s.him; let v // every name of SIDE, one by one and not in a loop: whoever looks ahead does this all the time, and the loop was a quarter of a captain's thinking
   v = s.x; s.x = h.x; h.x = v; v = s.y; s.y = h.y; h.y = v; v = s.face; s.face = h.face; h.face = v; v = s.lights; s.lights = h.lights; h.lights = v;
@@ -16,14 +16,14 @@ export function swap(s) {
   v = s.fire; s.fire = h.fire; h.fire = v; v = s.bays; s.bays = h.bays; h.bays = v; v = s.tube; s.tube = h.tube; h.tube = v; v = s.guns; s.guns = h.guns; h.guns = v; v = s.shut; s.shut = h.shut; h.shut = v; v = s.shuts; s.shuts = h.shuts; h.shuts = v;
   v = s.ships; s.ships = h.ships; h.ships = v; v = s.gone; s.gone = h.gone; h.gone = v; v = s.dead; s.dead = h.dead; h.dead = v;
   v = s.hand; s.hand = h.hand; h.hand = v; v = s.deck; s.deck = h.deck; h.deck = v; v = s.pile; s.pile = h.pile; h.pile = v; v = s.again; s.again = h.again; h.again = v;
-  v = s.rerun; s.rerun = h.rerun; h.rerun = v; v = s.tugged; s.tugged = h.tugged; h.tugged = v; v = s.stuck; s.stuck = h.stuck; h.stuck = v; v = s.took; s.took = h.took; h.took = v; v = s.worn; s.worn = h.worn; h.worn = v; v = s.seal; s.seal = h.seal; h.seal = v;
+  v = s.rerun; s.rerun = h.rerun; h.rerun = v; v = s.thrown; s.thrown = h.thrown; h.thrown = v; v = s.tugged; s.tugged = h.tugged; h.tugged = v; v = s.stuck; s.stuck = h.stuck; h.stuck = v; v = s.took; s.took = h.took; h.took = v; v = s.worn; s.worn = h.worn; h.worn = v; v = s.seal; s.seal = h.seal; h.seal = v;
   v = s.aim; s.aim = h.aim; h.aim = v; v = s.aimed; s.aimed = h.aimed; h.aimed = v; v = s.crew; s.crew = h.crew; h.crew = v; v = s.still; s.still = h.still; h.still = v; v = s.grip; s.grip = h.grip; h.grip = v; v = s.bound; s.bound = h.bound; h.bound = v;
   const f = s.foes; s.foes = s.mates; s.mates = f; for (const p of s.torps) p.mine = p.mine ? 0 : 1 // small foes are his friends: in his chair they only lie in the way
   s.chair ^= 1; if (s.over === 'won' || s.over === 'lost') s.over = s.over === 'won' ? 'lost' : 'won'
   return s
 }
 /** What a fight that an earlier build saved does not know, for her and for him: none of it had happened yet. The same state back when it lacks nothing. Whoever gives SIDE a new name that is read before a turn has ended puts it here. */
-const LATER = { guns: () => Array(6).fill(null), worn: () => 0, grip: () => 0, tube: () => null, bound: () => null }
+const LATER = { guns: () => Array(6).fill(null), worn: () => 0, grip: () => 0, tube: () => null, bound: () => null, thrown: () => null }
 /** Until 2026-12-23 a ship came aboard when the turn ended and lay in a bay till then: in such a save it is aboard. */
 const docked = (q) => { const all = q.ships.filter((p) => p.bay != null); return all.length ? { ships: q.ships.filter((p) => p.bay == null), bays: q.bays.map((c, b) => (all.some((p) => p.bay === b) ? null : c)), hand: [...q.hand, ...all.map((p) => ({ uid: `h${p.id}.h0`, id: p.card, home: 1, free: 0 }))] } : {} }
 export function whole(s) {
@@ -43,7 +43,7 @@ export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; cons
 /** He takes his place. far: so many turns he looks ahead. at: [ahead of her, to her starboard, face against hers]; m, a: how the seed has turned and moved everything that is there (`stand`), him with it. */
 export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', who = '', great = '', form = 1, stays = 0, far = 3, last = null, then = null, chase = null, later = null, end = null, orders = RULES.orders }) {
   const [t, o, f] = at, [x, y] = cell(s, t, o * m + a), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
-  s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), tube: null, guns: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {}, worn: 0, grip: 0, bound: null }
+  s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), tube: null, guns: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, thrown: null, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {}, worn: 0, grip: 0, bound: null }
   s.mates = []; s.chair = 0; s.captain = { name, who, great, form, temper, stays, far, last, then, chase, later, ...(end && { end }), deck: deck.slice() }; s.waits = 1
   them(s, () => fill(s))
 }
@@ -82,7 +82,7 @@ export function match(s, weigh) {
   both(s, () => { if (s.helm && !gripped(s)) { s.helm.in--; say({ t: 'order', is: s.helm.in ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in }) } })
   rule(s).swings?.(s)
   for (let i = 0, n = Math.max(rounds(s), rounds(s.him)); i <= n; i++) fights(s, i)
-  both(s, rails); both(s, drawn); torpedoes(s); both(s, mines); tight(s); theyFire(s); if (captainOf(s).lights <= 0 && judge(s)) return s // he is lost before his guns go off; she, lost by now, still goes and fires: all of a turn is at once
+  both(s, rails); both(s, drawn); both(s, scraps); torpedoes(s); both(s, mines); tight(s); theyFire(s); if (captainOf(s).lights <= 0 && judge(s)) return s // he is lost before his guns go off; she, lost by now, still goes and fires: all of a turn is at once
   theyGo(s); go(s); if (judge(s)) return s
   moved(s); both(s, bays); if (judge(s)) return s // out of a tube a torpedo hits at once when their bows touch
   come(s)

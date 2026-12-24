@@ -495,6 +495,36 @@ export function bays(s) {
   tube(s)
   for (const p of s.ships) { p.away = 0; p.sent = 0; p.back = null; p.over = null; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; hooked(p); p.guard = CARDS[p.card].guards ?? 0; }
 }
+// ---------------------------------------------------------------- what she throws overboard
+/** The spaces out of one side of her that it flies through, lane by lane, the middle one first. way: that side against her face, 0 ahead, 1 starboard, 2 astern, 3 port. */
+export function lanes(s, way) {
+  const [aft, fore] = longOf(s), mid = (aft + fore) / 2, rows = way % 2 ? Array.from({ length: fore - aft + 1 }, (_, i) => aft + i).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid)) : [0, -1, 1]
+  return rows.map((r) => Array.from({ length: CARDS.jettison.within }, (_, i) => (way === 0 ? cell(s, fore + 1 + i, r) : way === 2 ? cell(s, aft - 1 - i, r) : cell(s, r, (way === 1 ? 1 : -1) * (2 + i)))).filter(([x, y]) => IN(x, y)))
+}
+/** Somebody of hers: one of her ships, or a small foe that is his friend. */
+const hers = (v) => v === 1 || v === 4 || (v >= 40 && v < 55)
+/** The lane the next piece takes: the one in which a foe comes first and is nearest, or with nobody there the middle one. { cells: those it comes through, v: what stands on the last (core.mjs, grid) }. One in which somebody of hers comes first is none, and null: there is no other. Her own torpedoes it flies past. */
+export function laneOf(s, way) {
+  const g = grid(s), at = ([x, y]) => { const v = g[y * W + x]; return v >= 70 && s.torps[v - 70].mine ? 0 : v }
+  const all = lanes(s, way).map((cells) => { const i = cells.findIndex(at); return i < 0 ? { cells, v: 0 } : { cells: cells.slice(0, i + 1), v: at(cells[i]) } }).filter((l) => !hers(l.v)), foe = (l) => (l.v === 3 || l.v >= 10) && !blocked(s, ...l.cells.at(-1))
+  return all.filter(foe).sort((a, b) => a.cells.length - b.cells.length)[0] ?? all[0] ?? null
+}
+/** Jettison: one card after another flies out of her, and each looks for its foe anew. What stops a torpedo stops it: rubble, which loses that block, and a gun of his that watches that side. */
+export function scraps(s) {
+  if (!s.thrown) return
+  const { way, n } = s.thrown, face = (s.face + way) % 4, [dx, dy] = D[face], { hits } = CARDS.jettison; s.thrown = null
+  for (let i = 0; i < n && !s.over; i++) {
+    const { cells, v } = laneOf(s, way) ?? { cells: [] }; if (!cells.length) return // hers have come to lie there since
+    const from = [cells[0][0] - dx, cells[0][1] - dy], [x, y] = cells.at(-1), near = [x - dx, y - dy], c = v === 3 ? them(s, () => parry(s, bayHit(s, x, y, face), [near])) : -1
+    say({ t: 'scrap', id: 'me', i, from, at: c < 0 ? [x, y] : near, face, ...(c >= 0 && { stopped: 1 }) })
+    if (c >= 0) them(s, () => parries(s, c, near))
+    else if (blocked(s, x, y)) breaks(s, (k) => k === y * W + x)
+    else if (v === 3) them(s, () => hitHer(s, x, y, face, hits, 'jettison'))
+    else if (v >= 70) struck(s, s.torps[v - 70])
+    else if (v >= 55) them(s, () => hurt(s, s.ships[v - 55], hits, 'jettison'))
+    else if (v >= 10) reach(s, s.foes[v - 10], hits, 'jettison', [x, y])
+  }
+}
 /** Which way torpedo p flies on from here when it can still turn toward the other great ship: straight on when that brings it there, or when no turn does; else to the side on which it is there soonest. He is taken to go on straight, for a swing he has ordered is sealed. left: so many spaces it still runs this turn. gone: so many turns he has gone on since s. */
 /** What stands on a place of the grid is a torpedo of p's own side: they fly past one another. (Two of a Spread turned in the same turn, and the one behind ran into the one before it: 23 December.) */
 const fellow = (s, p, v) => { const q = v >= 70 ? s.torps[v - 70] : null; return q?.kind === 'torpedo' && !!q.mine === !!p.mine }
