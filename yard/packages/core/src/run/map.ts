@@ -747,7 +747,7 @@ export function stopAt(map: Pick<MapState, "stops" | "at">): MapStop | null {
 
 /** The act's scenes that play as the run comes to its day's row (content `MapRules.scenes`), in the order listed: the first choice's own plays with it (`playOpening`). */
 export const rowScenes = (game: Game, run: RunState): RowScene[] =>
-  (mapRulesOf(game)?.scenes ?? []).filter((x) => x.act === run.act && x.row === run.day - 1 && x.id !== game.content.firstChoice?.scene && (x.when ?? []).every((c) => runCondition(run, c)));
+  (mapRulesOf(game)?.scenes ?? []).filter((x) => x.act === run.act && x.row === run.day - 1 && x.id !== game.content.firstChoice?.scene && (x.when ?? []).every((c) => runCondition(game, run, c)));
 
 /**
  * The scenes of the row a day comes to (its row is the day less one), whatever stop is then taken: each one's pictures
