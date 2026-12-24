@@ -2,16 +2,17 @@
 // he goes over backward into his own hole. All the earth he threw out of it comes down on him, and what is left is a mound
 // with his nose and his claws out of it. Drawn from the stage's own clock; nothing here holds the replay.
 //
-// All else he does (he digs in, is woken, strikes) he does as any other foe of the page.
+// All else he does (he digs in, strikes) he does as any other foe of the page. Woken he throws the earth off him (badger-wakes.ts).
 
-import { SLEEPS } from "../foe-looks.ts";
+import { SLEEPS, WOKEN_UP } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
-import { Boss, burst, corner, part, put, sprite, turned, type Body, type Hall, type Rests, type Sprite, type Stands, type Thrown } from "./boss.ts";
+import { Boss, burst, corner, part, put, sprite, turned, type Body, type Doing, type Hall, type Rests, type Sprite, type Stands, type Thrown } from "./boss.ts";
+import { SHED_MS, sheds } from "./badger-wakes.ts";
 import { modelOf, plain, tallOf } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
 import { poseAt, type Motion } from "./motions.ts";
 import { surface } from "./paint.ts";
-import { chance, chip } from "./pieces.ts";
+import { chance, chip, type View } from "./pieces.ts";
 import { Model, Raster, cached } from "./voxels.ts";
 
 /** His fall from its start (ms): he is up on his hind legs, the ground opens under him and gives, his back is in the hole, the first and the last of the earth is on him, his paw goes down, and he lies still. */
@@ -117,6 +118,9 @@ const seen = (p: Pic): Sprite => ({ img: surface(p.raster), x: p.x, y: p.raster.
 /** The hole he slept in, behind him and before him. */
 const bed = cached(2, k => [seen(behind(`4:${k}`)), seen(rim(`4:${k}`))] as const);
 
+/** As he is woken the hole closes a quarter in so long (ms). */
+const CLOSES = 70;
+
 /** What is left of him, for the room he was felled in (rock.ts) and the pictures of a run (cut.ts): the mound he lies under, its middle over the picture's and its foot at the picture's, `k` cells to one of his own. */
 export const grave = cached(6, (key): Pic => {
   const k = Number(key), p = fallsAt(FALL.all, "enemy/delve_badger", k, false), { w, h, pixels } = p.raster, mid = p.x+Math.round((MID+1)*k), wide = Math.ceil(33*k), foot = p.y-Math.ceil(9*k), r = new Raster(2*wide, Math.ceil(40*k));
@@ -134,6 +138,24 @@ export class Badger extends Boss {
   }
   /** Struck dead in his sleep he goes up out of his hole as himself: asleep his picture has the earth round him in it, which went up with him. */
   private slept = false;
+  /** When he was woken. */
+  private woken = -Infinity;
+  protected override clear() {
+    super.clear();
+    this.woken = -Infinity;
+  }
+  override does({ move, t }: Doing) { if (move === WOKEN_UP) this.woken = t; }
+  override moving(now: number): boolean { return super.moving(now) || now < this.woken+SHED_MS; }
+  private shed(v: View, home: number, y: number, front: boolean) {
+    const e = v.t-this.woken, art = "enemy/delve_badger", foot = corner(art, this.cell);
+    if (e < SHED_MS && this.cell > 0) sheds(v, e, home+foot.x*v.unit, y-foot.up*v.unit, this.cell, front);
+  }
+  override behind(v: View, home: number, y: number) {
+    const e = v.t-this.woken, open = 4-Math.floor(e/CLOSES), foot = corner("enemy/delve_badger", this.cell || 1);
+    if (this.cell > 0 && open > 0 && open <= 4) put(v, seen(behind(`${open}:${this.cell}`)), home+foot.x*v.unit, y-foot.up*v.unit);
+    this.shed(v, home, y, false);
+  }
+  override before(v: View, home: number, y: number) { this.shed(v, home, y, true); }
   override goesDown(body: Body, t: number) {
     const parts = body.art.split("+");
     this.slept = parts.includes(SLEEPS);

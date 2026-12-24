@@ -53,12 +53,19 @@ export function badger(m: Model, s: Held, woken: number, about: Turn) {
   });
 }
 
-/** Asleep in his hole. The lattice's floor falls to the right as it is seen, so what is to lie level rises with it. */
+/** The lattice's floor falls to the right as it is seen, so what is to lie level rises with it. */
+const level = (x: number): number => x/4;
+type Clod = { readonly ink: string; readonly x: number; readonly y: number; readonly z: number; readonly w: number; readonly h: number; readonly d: number; readonly light: number };
+/** The earth round the hole he sleeps in: its far rim, its two ends, and its near rim, higher, so that he is in it and not on it. It flies as he is woken (badger-wakes.ts). */
+export const CLODS: readonly Clod[] = [
+  ...Array.from({ length: 8 }, (_, i): Clod => ({ ink: i%2 ? I.peat : I.furDeep, x: i*5, y: level(i*5)-1, z: 12, w: 5.4, h: 4+(i*7)%3, d: 4, light: -2 })),
+  ...[3,8].flatMap((z): Clod[] => [{ ink: I.peat, x: -7, y: level(-7)-1, z, w: 5, h: 4, d: 5, light: -1 }, { ink: I.furDeep, x: 39, y: level(39)-2, z: z-3, w: 5, h: 6, d: 5, light: 0 }]),
+  ...Array.from({ length: 11 }, (_, i): Clod => { const u = (i+.5)/11*2-1; return { ink: i%3 === 1 ? I.furDeep : I.peat, x: -10+i*5, y: level(-10+i*5)-2, z: -7+(i%2), w: 5.4, h: 3.6+2.4*(1-u*u)+[0,2.6,.8][i%3]!, d: 5, light: (i*5)%3-1 }; }),
+];
+/** Asleep in his hole. */
 export function asleep(m: Model, about: Turn) {
-  const b = m.add.bind(m), level = (x: number): number => x/4;
-  // The far rim of the hole and its two ends, and its dark.
-  for (let i = 0; i < 8; i++) b(i%2 ? I.peat : I.furDeep, i*5,level(i*5)-1,12, 5.4,4+(i*7)%3,4, "rock", -2);
-  for (const z of [3,8]) { b(I.peat, -7,level(-7)-1,z, 5,4,5, "rock", -1); b(I.furDeep, 39,level(39)-2,z-3, 5,6,5, "rock"); }
+  const b = m.add.bind(m), earth = (near: boolean) => { for (const c of CLODS) if (c.z < 0 === near) b(c.ink, c.x,c.y,c.z, c.w,c.h,c.d, "rock", c.light); };
+  earth(false);
   for (let i = 0; i < 7; i++) b(I.coal, -2+i*6,level(-2+i*6)-1,1, 6,2,12, "rock");
   about(m, 20,4, -11, () => {
     b(HIDE, 7,2,1, 27,9,13, "hide");
@@ -70,7 +77,6 @@ export function asleep(m: Model, about: Turn) {
     b(DARK, -8,1.4,-3, 12,3.4,5, "hide");
     for (let i = 0; i < 3; i++) b(PALE, -14,1.4,-3+i*1.8, 7,1.6,1.4, "steel");
   });
-  // The near rim, higher, so that he is in it and not on it.
-  for (let i = 0; i < 11; i++) { const u = (i+.5)/11*2-1; b(i%3 === 1 ? I.furDeep : I.peat, -10+i*5,level(-10+i*5)-2,-7+(i%2), 5.4,3.6+2.4*(1-u*u)+[0,2.6,.8][i%3]!,5, "rock", (i*5)%3-1); }
+  earth(true);
   for (const [x,z,n] of [[-15,-3,2.4],[46,-4,2.8],[-13,3,1.8]] as const) b(I.furDeep, x,level(x),z, n,n,n, "rock");
 }

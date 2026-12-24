@@ -188,6 +188,8 @@ const BLOWS = {
 
   /** What strikes at no one: a call with the head thrown up, a roar on the hind legs, and a stand taken. */
   howl: { keys: [[0,STILL],[.18,{nod:-14,low:2}],[.42,{nod:58,rise:3,jaw:4,low:0,tilt:9},out],[.72,{nod:62,jaw:5}],[1,STILL]] },
+  /** Out of the hole he lay in, and up on his hind legs with the last of it off him. */
+  rouses: { keys: [[0,{low:9,nod:14}],[.12,{low:9,nod:14,tilt:-3}],[.4,{tilt:66,low:0,nod:-22,jaw:5,stride:44},out],[.74,{tilt:60,nod:-30,jaw:6,stride:30}],[1,STILL]] },
   roar: { keys: [[0,STILL],[.18,{low:3}],[.42,{tilt:64,low:0,nod:-22,jaw:5,stride:44},out],[.74,{tilt:60,nod:-30,jaw:6,stride:30}],[1,STILL]] },
   stand: { keys: [[0,STILL],[.25,{up:4,tilt:6,arm:24,bend:12},out],[.42,{up:0,low:3,tilt:-6,stride:16,arm:-6,bend:-10},fall],[.76,{low:3,tilt:-5,stride:16,bend:-8}],[1,STILL]] },
 } as const satisfies Record<string, Motion<Blow>>;
@@ -262,7 +264,7 @@ export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; reado
   [DIGS_IN]: { blow: "scrape", held: 1 },
   [GEODE_OPENS]: { blow: "gapes", held: .5 },
   [GEODE_FILLS]: { blow: "fills", held: 1, ms: 420 },
-  [WOKEN_UP]: { blow: "roar", held: 1, ms: 520 },
+  [WOKEN_UP]: { blow: "rouses", held: 1, ms: 520 },
   [FREEZES]: { blow: "breathe", held: .8 },
   [DIGS_SEAM]: { blow: "dig", held: .66, short: .55 },
 };
