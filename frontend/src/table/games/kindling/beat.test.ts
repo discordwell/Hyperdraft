@@ -1,5 +1,6 @@
 /** How long what happens in a match has to be seen, late in a long turn of theirs, when all goes faster. */
 import { expect, it } from 'vitest';
+import { played } from '../../beats';
 import { tellingOf } from '../../pace';
 import type { Beat, Step } from '../../types';
 import { beat, flight } from './beat';
@@ -71,4 +72,12 @@ it('burns a card of theirs on whoever of theirs it is for, or where it leaves it
   expect(burnsOn('foe', 1, { kind: 'unlight', id: 'b2', lights: ['leaf'] }, light('b1')), 'Harvest: from one to the other').toEqual(['b2', 'b1']);
   expect(burnsOn('foe', 1, { kind: 'unlight', id: 'a1', lights: ['leaf'] }, light('b1')), 'Light Fingers takes from you').toBeUndefined();
   expect(burnsOn('you', 1, { kind: 'rage', id: 'a1', n: 3 }), 'yours burns where you let go of it').toBeUndefined();
+});
+
+it('leaves the stand of who is swallowed empty until the jaws are gone, and then the others close up', () => {
+  const now = { ...board('a1', 3), you: { ...side('a1', 3), bench: ['a2', 'a3'] }, cards: { a1: card, a2: card, a3: card, b1: card } } as unknown as KinBoard;
+  const beats = [{ kind: 'power', id: 'a1' }, { kind: 'swallow', id: 'a2', by: 'a1' }, { kind: 'heal', id: 'a1', n: 4 }];
+  const step = { n: 1, by: 'you', kind: 'power', label: '', source: 'a1', targets: ['a2'], placement: null, beats, undoes: null, board: { ...now, you: { ...now.you, bench: ['a3'] } } } as unknown as Step<KinBoard>;
+  expect(played(step, now, beat).map(({ beat: { kind }, board: b }) => [kind, b.you.bench, !!b.cards.a2.swallowed])).toEqual([
+    ['power', ['a2', 'a3'], false], ['swallow', ['a2', 'a3'], true], ['heal', ['a3'], true]]);
 });

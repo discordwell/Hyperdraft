@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { MoveButton, Place, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import type { Who } from '../../types';
-import { measure, paper, shadow, turned } from './figures';
+import { measure, paper, shade, shadow, turned } from './figures';
 import { at, u, usePlan } from './layout';
 import { Cup, Heart, Paw } from './signs';
 import type { Points } from './Kin';
@@ -93,9 +93,7 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
   const wants = wantsOf(needs, short, lights);
   const missed = (list(was?.short_of) ?? short).length;
   const [cx, height, free] = spot;
-  const width = height * s.r;
-  const wide = Math.min(width, aside ? (plan.wide ? 172 : 70) : plan.wide ? 440 : 196);
-  const tall = (wide / width) * height;
+  const { wide, tall } = shade(b.form, height, plan.widest[aside ? 'aside' : 'shadows']);
   const move = who === 'you' ? play.table.moves.find((o) => o.kind === 'grow' && o.source === id && o.placement === `form_${b.form}`) : undefined;
   // Let go over it, the shadow keeps its face until the creature steps in.
   const aimed = play.aimed ?? (play.sent ? play.preview?.move : null);

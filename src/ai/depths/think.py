@@ -53,6 +53,13 @@ def value(sea: Sea, me: int) -> float:
 
 
 # ------------------------------------------------------------------ looking
+def weighed(sea: Sea) -> list[Move]:
+    """What a turn may go on with: one move of each kind, and none that takes the Flagship up once its torpedo is spent. It cannot guard
+    then nor fire, higher up it is only seen the sooner, and before its next shot it can still rise."""
+    flag = sea.flagship(sea.active)
+    return different(sea, [m for m in moves(sea) if flag.loaded or m.kind != "rise" or m.source != flag.id])
+
+
 def answered(sea: Sea) -> Sea:
     """The position once the other side has answered the shot under way as well as it can see to."""
     while sea.shot is not None and sea.winner is None:
@@ -276,7 +283,7 @@ class Thinker:
             for _, line, sea in front:
                 if late():
                     break
-                for move in different(sea, moves(sea)):
+                for move in weighed(sea):
                     if move.kind == "end":
                         continue
                     after = sea.copy()
@@ -307,7 +314,7 @@ class Thinker:
         at each of its shots until the card is played that loads the boats again: no beam keeps it to its end."""
         at, line, first = root.copy(), [], self.rng.randint(1, 5)
         while at.winner is None and len(line) < LONGEST:
-            listed = [m for m in different(at, moves(at)) if m.kind != "end"]
+            listed = [m for m in weighed(at) if m.kind != "end"]
             if listed and len(line) < first and self.rng.random() < 0.8:
                 move = self.rng.choice([m for m in listed if m.kind == "fire"] or listed)
             else:
@@ -344,7 +351,7 @@ class Thinker:
 def quick_move(sea: Sea) -> Move:
     """The best next move by the look of the position right after it."""
     me = to_move(sea)
-    listed = different(sea, moves(sea)) if sea.shot is None else moves(sea)
+    listed = weighed(sea) if sea.shot is None else moves(sea)
     now, best = value(sea, me) + EAGER, None
     for move in listed:
         if move.kind == "end":
