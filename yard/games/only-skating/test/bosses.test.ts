@@ -529,7 +529,7 @@ describe("the Two Brothers", () => {
   });
   it("settles who hits as her turn ends: what he loses while he hits her doesn't have his brother hit her too", () => {
     const s = at(900, 899), [left] = foes(s, "brother");
-    const thorny = edit(game, s, (es) => void ((es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).spot.trick!.on = [left!.uid]));
+    const thorny = edit(game, s, (es) => void ((es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).spot.trick!.n = left!.uid as number));
     const tipped = edit(game, thorny, (es) => void (es.enc.enemies[0]!.hp = 500));
     expect(shown(tipped)).toEqual([level, 0]);
   });

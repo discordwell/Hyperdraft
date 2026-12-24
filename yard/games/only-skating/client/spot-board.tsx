@@ -28,7 +28,7 @@ import { figure } from "./sum.tsx";
 import type { FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
-import { type Chalk, asked, chalk, play, run, strike } from "./spot-play.ts";
+import { type Chalk, type Where, asked, chalk, play, run, strike } from "./spot-play.ts";
 import { signOf, spotOfFight } from "./spots.ts";
 import type { Takes } from "./takes.tsx";
 import { TakesRing } from "./takes.tsx";
@@ -156,9 +156,9 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   const { stage, foes } = props.l;
   const own = rowOf(trick.key)?.thing ?? null;
   /** Where each of them stands, as shares of the stage: who has left it is still found where he stood. */
-  const stood = useRef(new Map<number, Share>());
-  for (const f of foes) stood.current.set(f.uid, { x: (f.feet.x - stage.x) / stage.w, y: (f.feet.y - stage.y) / stage.h });
-  const where = (uid: number | null): Share | undefined => (uid === null ? undefined : stood.current.get(uid));
+  const stood = useRef(new Map<number, Where>());
+  for (const f of foes) stood.current.set(f.uid, { x: (f.feet.x - stage.x) / stage.w, y: (f.feet.y - stage.y) / stage.h, high: f.height / stage.h });
+  const where = (uid: number | null): Where | undefined => (uid === null ? undefined : stood.current.get(uid));
   /** Whom the place's own thing is at, each with one of his own: the second one's is called as the first's, with a 2. */
   const at = trick.who.map(where), places = JSON.stringify(at);
   const things = JSON.stringify(trick.things);
@@ -256,7 +256,7 @@ function NewNumber(props: { readonly paid: Paid; readonly stage: Rect; /** The t
   );
 }
 
-/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, on the thing under the cloth and on the floor of the Deep End. */
+/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, under the Two Brothers' plank, on the thing under the cloth and on the floor of the Deep End. */
 const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. */ readonly near?: Share })[]>> = {
   "a1-bells": [
     { x: 0.56, y: 0.21, near: { x: 0.56, y: 0.07 } },
@@ -268,6 +268,7 @@ const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. *
     { x: 0.272, y: 0.585 },
     { x: 0.447, y: 0.715 },
   ],
+  "a2-plank": [{ x: 0.735, y: 0.8 }],
   "a2-road": [{ x: 0.398, y: 0.4 }],
   "a3-oath": [{ x: 0.424, y: 0.443 }],
   "a3-boss": [{ x: 0.398, y: 0.72 }],

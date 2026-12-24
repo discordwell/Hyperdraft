@@ -27,6 +27,8 @@ const FINAL = join(ROOT, "art-runs/yard-only-skating/final/vigil"), OUT = join(F
 
 /** Whose figure a foe is, where he is another's by name (client/art.tsx `SAME_FIGURE`). */
 const SAME: Readonly<Record<string, string>> = { velvet: "villain" };
+/** One who stands there twice is cut out as the two of them. */
+const PAIRS: Readonly<Record<string, string>> = { brother: "thing.brothers" };
 const figureOf = (foe: string): string => SAME[foe] ?? (foe.includes("bailiff") ? "bailiff" : looksLike(foe));
 
 const FIGHTS = Object.keys(game.content.cases).map((id) => id.replaceAll("_", "-"));
@@ -127,7 +129,7 @@ if (foes.length > 0)
     for (const foe of foes) {
       if (foe === FRONT) { keep(FRONT, await webp(cut, readFileSync(join(FINAL, `${FIRST_PICTURE}.webp`)), "webp", WHOLE, false)); continue; }
       if (asked === "signs") { await keepFoe(cut, foe, readFileSync(join(OUT, `${nameOf(foe)}.webp`))); continue; }
-      const id = `char.${foe}.idle`, final = join(FINAL, `${id}.webp`), shot = shots.find((s) => s.id === id);
+      const id = PAIRS[foe] ?? `char.${foe}.idle`, final = join(FINAL, `${id}.webp`), shot = shots.find((s) => s.id === id);
       if (existsSync(final)) { await keepFoe(cut, foe, await webp(cut, readFileSync(final), "webp", FOE, true)); continue; }
       if (shot === undefined) throw new Error(`nobody draws ${foe} (render/page.ts)`);
       await page.setViewportSize({ width: shot.width, height: shot.height });

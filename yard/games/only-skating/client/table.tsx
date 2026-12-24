@@ -56,10 +56,12 @@ import { topOf, whoseBody } from "./bodies.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import { thingGlyph } from "./place-marks.ts";
 import type { Span } from "./spans.ts";
+import { NO_HIT } from "../mechanics/line/spots.ts";
 import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
 import { SPANS } from "./spans.ts";
 import { REACHES } from "./reaches.ts";
+import { RISE, headOn, upOf } from "./plank.ts";
 import { headAt, uprightOf } from "./stands.ts";
 import { figureId } from "./standins.tsx";
 import type { HandRules } from "./hand-row.ts";
@@ -179,6 +181,7 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
   town_clock: inScuffs(2.1),
   lord: inScuffs(1.38),
   prizefighter: inScuffs(2.05),
+  brother: inScuffs(1.5),
   velvet: inScuffs(1.14),
   receiver: inScuffs(1.95),
   swarm_mother: inScuffs(1.1),
@@ -240,6 +243,8 @@ export function spanOf(art: string): Reach {
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
 export function crestOf(enemy: string): number {
   const top = topOf(look.figureArt(enemy));
+  // One of the Two Brothers with his end of the plank all the way up.
+  if (enemy === "brother") return 1 + RISE;
   return top === null ? uprightOf(looksLike(enemy)) : top / DRAWN_SHARE;
 }
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
@@ -655,11 +660,17 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
   return { ...page, enemies };
 }
 
+/** How high a foe holds his head as he stands now, as a share of the highest he ever does. */
+const headOf = (e: EnemyView, foes: readonly EnemyView[]): number => ((up) => (up === null ? headAt(e) : headOn(up)))(upOf(e, foes));
+
+/** The figure a foe is drawn as: his kind's, and of the Two Brothers the right one is another man. */
+const drawnAs = (e: EnemyView): string => (e.cast === "The Right Brother" ? "brother_right" : (e.enemy as string));
+
 /** The foes of a page as a layout stands them, each with how many chips its plate starts from (its statuses, and what a boss's own rule puts there), and whether it is he who asks a debt back. */
 export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
   const mech = enc.mech as Partial<FightMech> | undefined, rules = mech?.line?.management, owed = mech?.debt?.owed ?? [];
   const ruled = (uid: number): number => (rules === undefined ? 0 : [rules.seen, rules.fat, rules.getsUp].filter((of) => of.some((x) => x.uid === uid)).length);
-  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...((e.traits ?? []).some((t) => t.id === SET_APART) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}), ...(headAt(e) < 1 ? { head: headAt(e) } : {}) }));
+  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...((e.traits ?? []).some((t) => t.id === SET_APART) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}), ...((h) => (h < 1 ? { head: h } : {}))(headOf(e, enc.enemies)), ...(drawnAs(e) === (e.enemy as string) ? {} : { drawn: drawnAs(e) }) }));
 }
 
 /**
@@ -753,7 +764,7 @@ export const sceneOf: SceneOf = (m, box) => {
       hero,
       ...foes.map((e): StageFigure => {
         const f = placeOf(l, e.uid as number);
-        const figure = look.figureArt(e.enemy as string);
+        const figure = look.figureArt(drawnAs(e));
         const ready = heldNow(e, m.view) ? HELD : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
         const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...lifts(figure) };
@@ -1105,7 +1116,7 @@ function hitLine(p: Hit, over?: Over, tricks = 0): string {
   const n = typeof over?.n === "number" ? over.n : null, rides = typeof over?.ride?.n === "number" ? over.ride.n : null, cue = cueIn(p), cues = (p.flags ?? []).includes("cue"), counted = byThenWords(p);
   const whole = (k: number): string => (p.hits > 1 ? `${k} damage in all` : `${k} damage`);
   const own = p.hits > 1 ? `${p.perHit} damage, ${p.hits === 2 ? "twice" : `${p.hits} times`}` : `${p.perHit} damage`;
-  if (n === 0 && !rides) return "doesn't hit you this turn";
+  if (n === 0 && !rides) return NO_HIT;
   const dmg = n === 0 ? `doesn't hit you if you land, ${whole(rides!)} if you ride`
     : n !== null && rides !== null ? `${whole(n)}, ${rides === 0 ? "none" : rides} if you ride`
     : cue > 0 ? `${whole((p.perHit - cue) * p.hits)}, ${p.perHit * p.hits} if you ride`
@@ -1117,7 +1128,7 @@ function hitLine(p: Hit, over?: Over, tricks = 0): string {
 }
 
 /** The traits that size a hit and have no sign of their own beside it (`growsChip`, `STANDS`): what the blow says of him besides itself, and the rest is on his plate and in the wiki. */
-const SIZES: ReadonlySet<string> = new Set(["levy", "up_late", "sworn", "sent_home"]);
+const SIZES: ReadonlySet<string> = new Set(["levy", "up_late", "sworn", "sent_home", "up_in_the_air"]);
 /**
  * A foe's traits as a person reads them ("The Levy: its hits are 1 more for each other Trooper standing."), or "" for a
  * foe with none. Core gives each foe its kind's traits from the first turn (rule 188, `EnemyView.traits`), and a hit
@@ -1140,9 +1151,10 @@ function chipOf(p: PartView, i: IntentView, e: Pick<EnemyView, "traits">, over: 
   switch (p.part) {
     case "hit": {
       const flags = p.flags ?? [];
-      // A place that holds his hit back for a turn sizes it at none (Lord Alabaster under his collection).
-      if (p.hits === 0) return { glyph: "spares", n: null, times: 1, tip: said("doesn't hit you this turn") };
-      const traits = traitWords(e, SIZES), tricks = i.parts.reduce((n, x) => n + (x.part === "mech" && x.ev === "penance" ? x.n : 0), 0), line = said(hitLine(p, over, tricks));
+      const traits = traitWords(e, SIZES);
+      // A place that holds his hit back for a turn sizes it at none (Lord Alabaster under his collection, the lighter of the Two Brothers).
+      if (p.hits === 0) return { glyph: "spares", n: null, times: 1, tip: `${said(NO_HIT)}${traits === "" ? "" : ` ${traits}`}` };
+      const tricks = i.parts.reduce((n, x) => n + (x.part === "mech" && x.ev === "penance" ? x.n : 0), 0), line = said(hitLine(p, over, tricks));
       return { glyph: hitGlyphOf(flags), n: p.perHit, times: p.hits, tip: traits === "" || (over?.n === 0 && !over.ride) ? line : `${line} ${traits}`, ...(flags.includes("cue") && cueIn(p) === 0 ? { later: true as const } : {}) };
     }
     case "block":

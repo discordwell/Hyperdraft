@@ -27,7 +27,7 @@ import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
 import type { Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { LICENCE_TRAIT, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, placeHits, placeHitsHer, stepped, useMark, waits, walkOff } from "./spot-verbs.ts";
+import { LICENCE_TRAIT, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, placeHits, placeHitsHer, showing, stepped, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
@@ -393,6 +393,11 @@ export const spotAttack = (es: EncSim, s: LineState, uid: EnemyUid, as: FoeAttac
   const his = share === 1 ? as : { ...as, amount: Math.round(as.amount * share) };
   return at?.row.attack?.(at, uid as number, his) ?? (share === 1 ? null : his);
 };
+
+/** What is said of a move that does nothing this turn, because the place holds its hit back: his sign's words are the same (client/table.tsx `chipOf`). */
+export const NO_HIT = "doesn't hit you this turn";
+export const spotIntentText = (es: EncSim, s: LineState, uid: EnemyUid): string | null =>
+  spotAttack(es, s, uid, { amount: 1, times: 1, flags: [] })?.times === 0 ? `${showing(es, uid as number)}: ${NO_HIT}` : null;
 
 /** The men she sent home (Pressed Men) who have been at the act's boss, as his fight opens. */
 const atTheGate = (es: EncSim, s: LineState): number => (es.enc.turn === 1 && caseDef(es.game.content, es.enc.caseId).tier === "boss" ? holdsMark(s, "home") : 0);

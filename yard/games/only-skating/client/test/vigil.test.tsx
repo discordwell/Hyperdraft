@@ -52,7 +52,7 @@ const ROOT = join(import.meta.dirname, "../../../../..");
 const STYLE = "vigil";
 const ENEMIES = Object.keys(game.content.enemies);
 /** Those a figure is built for in code, by the cast's own names; whoever has a body out of a file (bodies.ts) has none. */
-const BUILT = ["scuff", "wheels", "levy", "unbending", "attendant", "pay_wagon", "town_clock", "receiver", "prizefighter", ...BELOW_IDS];
+const BUILT = ["scuff", "wheels", "levy", "unbending", "attendant", "pay_wagon", "town_clock", "receiver", "prizefighter", "brother", ...BELOW_IDS];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
 const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "bought", "privateer", "huntsman", "seer"];
 
