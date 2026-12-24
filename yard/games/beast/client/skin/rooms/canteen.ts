@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, twitch } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk, placed } from "./strokes.ts";
 
@@ -97,20 +97,12 @@ export const canteen: Room = {
     color += shine(pos, vec2(.02,.07)) * .16;
     return color * (.94+.1*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const W = 156, H = 133, shakes = patch({ x: CASE.x - W / 2, y: COUNTER - 23 - H, w: W, h: H }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(300, 255, (pen) => { pen.scale(1.5, 1.5); placed(pen, 100, 158, 0, 1, () => pudding(brush(pen, ROOM_INKS.canteen), pen)); }) }));
+  moves: [
+    // Something heavy has taken a step somewhere: it shakes, and comes to rest, and shakes.
+    { w: 156, h: 133, at: [CASE.x, COUNTER - 23], hold: [78, 133], fine: 1.92, does: twitch({ turn: 0.05, tall: 0.05, wide: -0.04, every: 7.5, times: 4, about: true }), paint(pen) { pen.scale(0.78, 0.78); placed(pen, 100, 158, 0, 1, () => pudding(brush(pen, ROOM_INKS.canteen), pen)); } },
     // The glass over it, that it may stand inside.
-    patch({ x: CASE.x - CASE.half + 8, y: CASE.top + 8, w: CASE.half * 2 - 16, h: COUNTER - CASE.top - 22 }, 2.5, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(228, 150, (pen) => { const b = brush(pen, ROOM_INKS.canteen); b.shape("#ffffff4c", [30, 0], [72, 0], [22, 150], [0, 150], [0, 90]); b.shape("#ffffff30", [92, 0], [106, 0], [56, 150], [42, 150]); }) }));
-    const glow = patch({ x: CASE.x - 420, y: 40, w: 840, h: 600 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      // Something heavy has taken a step somewhere: it shakes, and comes to rest, and shakes.
-      const t = (time * 0.42) % 1, s = Math.exp(-3.2 * t) * Math.sin(t * 46);
-      shakes.rotation.z = 0.05 * s;
-      shakes.position.x = (CASE.x - 4 * s) / 100;
-      shakes.scale.set((W / 100) * (1 - 0.05 * s), (H / 100) * (1 + 0.05 * s), 1);
-      shakes.position.y = (540 - (COUNTER - 23) + (H * (1 + 0.05 * s)) / 2) / 100;
-      // The tube is an old one.
-      glow.material.opacity = 0.1 - (Math.sin(time * 13) * Math.sin(time * 2.3) > 0.93 ? 0.05 : 0);
-    };
-  },
+    { w: CASE.half * 2 - 16, h: COUNTER - CASE.top - 22, at: [CASE.x, (CASE.top + COUNTER) / 2 - 3], fine: 0.5, paint(pen) { pen.scale(2, 2); const b = brush(pen, ROOM_INKS.canteen); b.shape("#ffffff4c", [30, 0], [72, 0], [22, 150], [0, 150], [0, 90]); b.shape("#ffffff30", [92, 0], [106, 0], [56, 150], [42, 150]); } },
+    // The tube is an old one.
+    { w: 840, h: 600, at: [CASE.x, 340], color: signal, lit: true, does: shines({ seen: 0.1, by: 0.008, every: 4.7, dips: 15 }) },
+  ],
 };

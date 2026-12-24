@@ -210,7 +210,7 @@ export type CardPick = "runNow" | "runTwo" | "lockOne" | "brawl" | "brawlOn" | "
 
 /** The fight's turn while it waits on the player (null during a pending choice from the hand): what the fight page draws. */
 export type CageTurn = {
-  /** The cage's view (`observation.screen.mech.cage`, cage `observe`): bars over push, each thing, Hype, the big noise, the picks. */
+  /** The cage's view (`observation.screen.mech.cage`, cage `observe`): bars over push, each thing, Hype, the turn's Loud, the picks. */
   readonly cage: CageView;
   /** The dare's view (`observation.screen.mech.dare`): open dares as chips with their bet, forfeit and pay. */
   readonly dare: DareView;
@@ -636,6 +636,8 @@ export const CONTROL = {
   /** That door itself, which goes in too when it is pressed (2026-12-23). */
   openDoor: "open-door",
   deck: "deck",
+  /** The deck's sign in the corner, before the map's (finder.tsx). */
+  deckKey: "deck-key",
   map: "map",
   toTitle: "to-title",
   draw: "draw-pile",
@@ -671,7 +673,7 @@ export const VALUE = {
   /** Cards in the Cardboard Box until his next turn, and the cards he starts that turn with. */
   box: "box",
   nextHand: "next-hand",
-  /** The cage (2.4, 2.9): its bars, what everything in it pushes with, the bars short; Hype; the big noise; the Stick of Chalk. */
+  /** The cage (2.4, 2.9): its bars, what everything in it pushes with, the bars short; Hype; the turn's Loud; the Stick of Chalk. */
   bars: "bars",
   push: "push",
   short: "short",
@@ -731,7 +733,7 @@ export const GLYPHS = [
   "watching", "liked", "subscribed", "play",
   // a card and the turn: its Loud (a speaker), quiet, Block, bars put up, a scare
   "loud", "quiet", "block", "bars", "scare",
-  // the cage: the cage, the push, the bars short, Hype, the big noise, the Stick of Chalk, the powers down, the ends, and
+  // the cage: the cage, the push, the bars short, Hype, the turn's Loud, the Stick of Chalk, the powers down, the ends, and
   // the calm (Hold Still takes the panic off everything in the cage, Duck half of it; LN153's answer, asked by the look unit)
   "cage", "push", "short", "hype", "noise", "chalk", "power", "hold", "shut", "burst", "calm",
   // 2026-12-22: the end that takes the last of his health
@@ -754,6 +756,8 @@ export const GLYPHS = [
   "mend",
   // a thing that holds some of his cards
   "net",
+  // 2026-12-24: an antimemetic field, as the next card costs one of his hand and as it costs none
+  "takes", "takesNone",
   // 2026-12-22, A Cell for Two: a thing in the cage with someone, and one left over
   "paired", "leftOver",
   // 2026-12-22: a thing that winds up, with what its next move hits for
@@ -1019,7 +1023,7 @@ export type ThingLineProps = {
  */
 export type EndsProps = { readonly ends: readonly EndOffer[]; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit?: boolean; /** Whom what the end costs waits for (quiet.ts). */ readonly waits?: Awaited; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
 
-/** The counts by his plate that a card brings (2.9): Hype once a card names it, the big noise on the speaker, the Stick of Chalk. */
+/** The counts by his plate that a card brings (2.9): Hype once a card names it, the turn's Loud on the speaker, the Stick of Chalk. */
 export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null; readonly held?: number | undefined };
 
 /** A dare the replay has told judged: won and what it paid, or lost and its forfeit. */

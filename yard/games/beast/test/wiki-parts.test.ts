@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { caseSlots, fenceActions, newRun, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
+import { cardTextAt, caseSlots, fenceActions, newRun, relicText, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
 import { moduleRules, shellAskFile } from "../../../packages/wiki/src/ask.ts";
 import { describeWaves } from "../../../packages/wiki/src/cases.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
@@ -18,6 +18,7 @@ import { caseDataOf, thingDataOf } from "../mechanics/cage/data.ts";
 import { FOES, saysOf } from "../mechanics/cage/foes/index.ts";
 import { hardBlowIn } from "../mechanics/cage/port.ts";
 import { cageOffer } from "../mechanics/cage/pays.ts";
+import { CAGE_RULES } from "../mechanics/cage/words.ts";
 import type { RungPay } from "../mechanics/types.ts";
 import { CREDITS } from "../client/credits.ts";
 import { examples as EXAMPLES } from "../examples/index.ts";
@@ -49,7 +50,7 @@ describe("a room one hand long, on its page", () => {
 // Regression (a fresh player on Hard, 2026-12-22, shot 0042): Hype's words said that some cards use it, and never for what.
 describe("Hype's words", () => {
   it("name every kind of thing the pack's cards get more of for the Hype he has", () => {
-    const said: Readonly<Record<string, RegExp>> = { [T.fright]: /frighten a thing/, [T.bars]: /put up bars/, [T.block]: /Block/, draw: /draw cards/ };
+    const said: Readonly<Record<string, RegExp>> = { [T.fright]: /more Fright/, [T.bars]: /bars/, [T.block]: /Block/, draw: /cards some cards give/ };
     const words = Object.values(CARD_WORDS).filter((w) => w.reads?.includes(T.hype) === true);
     // Fright past a nerve is panic: the card frightens. One that makes Hype of Hype gives more of the count itself.
     const kinds = new Set(words.flatMap((w) => [...(w.makes ?? []), ...(w.later ?? [])].filter((t) => t !== T.panic && t !== T.hype)));
@@ -58,6 +59,20 @@ describe("Hype's words", () => {
     const row = terms.terms.find((t) => t.id === T.hype)!;
     for (const k of [...kinds, "draw"]) expect(row.short, k).toMatch(said[k]!);
   });
+});
+
+// Regression (a fresh player on Hard, 2026-12-24): "Big noise" and "On Camera" were two words more to learn, and he could say
+// of neither what it did; "point of" was a third. No card, trophy or rule says them now.
+it("no card, trophy or rule says a word that was taken out", () => {
+  const texts = [
+    ...Object.values(game.content.cards).flatMap((c) => [0, 1].map((t) => [c.name, cardTextAt({ game, combat: null }, c, t)])),
+    ...Object.values(game.content.relics).map((r) => [r.name, relicText({ game, combat: null }, r)]),
+    ...CAGE_RULES.map((r) => [r.id, r.text]),
+    ...terms.terms.map((t) => [t.name, [t.short, ...t.page].join(" ")]),
+  ];
+  expect(texts.filter(([, x]) => /big noise|On Camera/i.test(x!))).toEqual([]);
+  // Fright past a thing's number is the table's to say, on the bars and the thing: no card or trophy names it.
+  expect(texts.slice(0, -CAGE_RULES.length - terms.terms.length).filter(([, x]) => /extra push|point of/i.test(x!))).toEqual([]);
 });
 
 // Regression (a player, 2026-12-22): the Office Chair of Room for One More does not roll its Fright on, as its own page says it does.
@@ -152,7 +167,7 @@ it("says of the dares every kind of bet the pack's cards make, and what each pay
     bet: ["a number of things or more", `${dare.paysPerHead} prize money for each thing`],
     betAhead: [`Some also put ${dare.aheadBars} bars up`],
     betTight: ["only a few to spare", `A bet on bars to spare pays ${dare.tightPays}`],
-    betClean: ["no extra push is in the cage", `one on no extra push ${dare.cleanPays}`],
+    betClean: ["that the cage is calm", `one on a calm cage ${dare.cleanPays}`],
   };
   expect([...bets].map((b) => said[b] === undefined ? `${b} is told nowhere` : said[b].filter((x) => !page.includes(x)))).toEqual([...bets].map(() => []));
 });

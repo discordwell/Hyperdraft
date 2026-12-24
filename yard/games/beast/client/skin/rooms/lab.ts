@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, shown, steam, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, disc, dusk } from "./strokes.ts";
 
@@ -142,20 +142,15 @@ const of = (after: boolean): Room => ({
     color += lamp * (.12*pool + .16*exp(-from*from*.09)) * .8;
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const glow = patch({ x: LIT.x - 420, y: LIT.foot - 470, w: 840, h: 760 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    if (after) return (time) => { glow.material.opacity = 0.16 + 0.05 * Math.sin(time * 1.7) * Math.sin(time * 11); };
-    // The water runs: bright places going down the stream, and bubbles up through what is left.
-    const run = [0, 0.5].map((late) => ({ late, mesh: patch({ x: LIT.x + HOLE.dx + 10, y: 0, w: 20, h: 90 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: "#ffffff", transparent: true, depthWrite: false })) }));
-    const dot = picture(32, 32, (pen) => { disc(pen, 16, 16, 14, "#eaffe4"); disc(pen, 17, 17, 10, "#6fe096"); pen.strokeStyle = "#ffffff"; pen.lineWidth = 2; pen.beginPath(); pen.arc(16, 16, 9, 3.4, 3.4 + TAU / 5); pen.stroke(); });
-    const up = [[-40, 9, 0], [-80, 6, 0.37], [66, 8, 0.7]].map(([dx, r, late]) => ({ dx: dx!, late: late!, mesh: patch({ x: LIT.x + dx! - r!, y: 0, w: 2 * r!, h: 2 * r! }, 3, new THREE.MeshBasicMaterial({ map: dot, transparent: true, depthWrite: false })) }));
-    const place = (mesh: THREE.Mesh, x: number, y: number): void => void mesh.position.set(x / 100, (540 - y) / 100, mesh.position.z);
-    return (time) => {
-      glow.material.opacity = 0.17 + 0.02 * Math.sin(time * 1.7);
-      for (const { late, mesh } of run) { const u = (time * 1.5 + late) % 1; place(mesh, LIT.x + HOLE.dx + 20, LIT.foot + 10 + u * u * (FLOOR - LIT.foot - 50)); mesh.material.opacity = 0.75 * Math.sin(Math.PI * u); }
-      for (const { dx, late, mesh } of up) { const u = (time / 3.1 + late) % 1; place(mesh, LIT.x + dx + 4 * Math.sin(u * 19), LIT.foot - 34 - u * (LIT.foot - 40 - LIT.water)); mesh.material.opacity = Math.min(1, 6 * u, 8 * (1 - u)); }
-    };
-  },
+  moves: [
+    { w: 840, h: 760, at: [LIT.x, LIT.foot - 90], color: light, lit: true, does: shines({ seen: 0.165, by: after ? 0.035 : 0.02, every: 4.3 }) },
+    // The water runs: bright places going down the stream; and then bubbles, up through what is left.
+    ...(after ? [] : [0, 0.5]).map((late): Part => ({ w: 20, h: 90, at: [LIT.x + HOLE.dx + 20, LIT.foot + 10], does: shown({ every: 17, from: 0, to: 8.8 }, steam({ up: LIT.foot + 50 - FLOOR, sways: 0, every: 2.6, late, seen: 0.75, grows: 0 })) })),
+    ...(after ? [] : [[-40, 9, 0], [-80, 6, 0.37], [66, 8, 0.7]]).map(([dx, r, late]): Part => ({
+      w: 2 * r!, h: 2 * r!, at: [LIT.x + dx!, LIT.foot - 34], fine: 2, does: shown({ every: 17, from: 8.6, to: 17 }, steam({ up: LIT.foot - 40 - LIT.water, sways: 4, every: 4.4, late: late!, seen: 1, grows: 0.2 })),
+      paint(pen) { pen.scale(r! / 16, r! / 16); disc(pen, 16, 16, 14, "#eaffe4"); disc(pen, 17, 17, 10, "#6fe096"); pen.strokeStyle = "#ffffff"; pen.lineWidth = 2; pen.beginPath(); pen.arc(16, 16, 9, 3.4, 3.4 + TAU / 5); pen.stroke(); },
+    })),
+  ],
 });
 export const lab: Room = of(false);
 export const lab_last: Room = of(true);

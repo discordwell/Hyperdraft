@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, twitch } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
@@ -130,22 +130,17 @@ export const own_cell: Room = {
     color += moon * .05 * exp(-over*over*.2);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
+  moves: [
     // Clouds go over the moon; and something under the floor has the blanket by its end, and pulls.
-    const cloud = patch({ x: MOON.x - 60, y: MOON.y - 90, w: 560, h: 560 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const w = 330, h = 250, { x1, y } = BED;
-    const blanket = patch({ x: x1 - 190, y: y - 44, w, h }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => {
-      const b = brush(pen, ROOM_INKS.own_cell);
-      b.form("#07101a80", "M18 40C70 20 150 6 196 10C214 60 214 120 250 170C280 206 310 226 328 246H200C170 216 160 180 140 150C104 128 60 96 18 40Z", 6, 6, 1);
-      b.form(b.shade(0, 250, "#c06a9e", "#97357a", "#451848"), "M18 34C70 16 150 0 196 6C214 56 214 116 250 166C280 202 306 226 326 250H196C170 212 160 176 140 146C104 124 60 92 18 34Z", 0, 0, 1);
-      for (const [a, c, d, e] of [[[60, 24], [96, 70], [152, 104], [190, 170]], [[112, 12], [142, 60], [186, 110], [226, 190]], [[158, 6], [180, 60], [204, 116], [262, 200]]] as const) b.stroke("#d9a3c4", 7, a, c, d, e);
-    }) }));
-    const still = blanket.position.clone(), flat = blanket.scale.clone();
-    return (time) => {
-      cloud.material.opacity = 0.09 + 0.05 * Math.sin(time * 0.37) * Math.sin(time * 0.23 + 1);
-      const t = time % 7.6, tug = t > 5 ? Math.exp(-(t - 5) * 3.2) * Math.abs(Math.sin((t - 5) * 9)) : 0;
-      blanket.position.set(still.x + 0.05 * tug, still.y - 0.05 * tug, still.z);
-      blanket.scale.set(flat.x * (1 + 0.03 * tug), flat.y * (1 + 0.04 * tug), 1);
-    };
-  },
+    {
+      w: 330, h: 250, at: [BED.x1 - 170, BED.y - 14], hold: [20, 30], does: twitch({ down: 5, wide: 0.03, tall: 0.05, every: 8, times: 2 }),
+      paint(pen) {
+        const b = brush(pen, ROOM_INKS.own_cell);
+        b.form("#07101a80", "M18 40C70 20 150 6 196 10C214 60 214 120 250 170C280 206 310 226 328 246H200C170 216 160 180 140 150C104 128 60 96 18 40Z", 6, 6, 1);
+        b.form(b.shade(0, 250, "#c06a9e", "#97357a", "#451848"), "M18 34C70 16 150 0 196 6C214 56 214 116 250 166C280 202 306 226 326 250H196C170 212 160 176 140 146C104 124 60 92 18 34Z", 0, 0, 1);
+        for (const [a, c, d, e] of [[[60, 24], [96, 70], [152, 104], [190, 170]], [[112, 12], [142, 60], [186, 110], [226, 190]], [[158, 6], [180, 60], [204, 116], [262, 200]]] as const) b.stroke("#d9a3c4", 7, a, c, d, e);
+      },
+    },
+    { w: 560, h: 560, at: [MOON.x + 220, MOON.y + 190], color: light, lit: true, does: shines({ seen: 0.09, by: 0.05, every: 17 }) },
+  ],
 };

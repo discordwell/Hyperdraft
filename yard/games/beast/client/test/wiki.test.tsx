@@ -313,7 +313,7 @@ describe("the signs the answers name, as the pages draw them", () => {
   });
 
   it("winds-up: the hollow fist has beside it what the thing then hits for on the next turn", () => {
-    const s = roomWith("guards", FIVE("put_up_bars"));
+    const s = roomWith("showers", FIVE("put_up_bars"));
     const r = step(game, s, legalActions(game, s).find((l) => l.key === ("endTurn:press" as CoreKey))!.action, { events: false });
     if (!r.ok) throw new Error("the turn did not end");
     const next = drawnOn(r.state);
@@ -531,8 +531,7 @@ describe("the first fight's guide", () => {
     expect(names("data-region")).toContain("cage");
     expect(names("data-open-cage")).toHaveLength(1);
     expect(names("data-pile-count")).toHaveLength(3);
-    for (const s of tutorial) for (const part of ["[data-figure-tip]", "[data-plate-of]", "[data-intent-of]", '[data-region="cage"]', "[data-pile-count]"]) expect(s.clear, s.id).toContain(part);
-    expect(tutorial.find((x) => x.id === "door")!.clear).toContain("[data-open-cage]");
+    for (const s of tutorial) for (const part of ["[data-open-cage]", "[data-figure-tip]", "[data-plate-of]", "[data-intent-of]", '[data-region="cage"]', "[data-pile-count]"]) expect(s.clear, s.id).toContain(part);
   });
 
   // The owner, 2026-12-22 (BRIEF 5.99): every card is free, and "a short reminder stays by the button".

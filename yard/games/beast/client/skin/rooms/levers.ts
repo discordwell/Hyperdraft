@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { creep, light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk, placed } from "./strokes.ts";
 
@@ -11,12 +11,15 @@ const { deep, light, signal } = ROOM_INKS.levers;
 
 /** One lever's place, and the lit one's; where they turn, how long they are, how a pulled one leans and one at rest. */
 const STEP = 164, AT = 864, FIRST = AT - 18 * STEP, FOOT = 446, LONG = 206, PULLED = -0.66, REST = 0.17;
+/** How far the one that moves is pulled, and in what time. */
+const BY = 0.4, PULLS = { every: 11, pushes: 3 } as const;
 /** A hatch over a lever: how wide and high, and its hinge. */
 const HATCH = { w: 104, h: 84, hinge: 162 } as const;
 /** What they are painted; the lit one is the first. */
 const PAINTS = [["#b8fff0", "#38c8b4", "#126860"], ["#fff6e0", "#d8c8a4", "#7a6a50"], ["#a8c8ff", "#4a78d0", "#1c3270"], ["#b8fff0", "#38c8b4", "#126860"], ["#4a4650", "#2a2832", "#16141c"]] as const;
 /** The top of a lever that leans by `a`, where the lead is tied. */
 const top = (x: number, a: number): readonly [x: number, y: number] => [x + Math.sin(a) * (LONG - 46), FOOT - Math.cos(a) * (LONG - 46)];
+const TIED = top(AT - STEP, PULLED), TO = top(AT, REST);
 
 /** A lever that stands upright on 0,0. */
 function lever(b: Brush, paint: readonly string[]): void {
@@ -106,28 +109,15 @@ export const levers: Room = {
     color += shine(pos, vec2(.03,.05)) * .1;
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const paper = (w: number, h: number, draw: (b: Brush, pen: Pen) => void) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => draw(brush(pen, ROOM_INKS.levers), pen)) });
-    const { w, h, hinge } = HATCH;
-    const cover = patch({ x: AT - w / 2, y: hinge - h, w, h }, 1, paper(w, h, (b, pen) => placed(pen, w / 2, h, 0, 1, () => lid(b, w, h))));
-    const size = LONG + 12, bar = patch({ x: AT - 32, y: FOOT - size, w: 64, h: size }, 3, paper(64, size, (b, pen) => placed(pen, 32, size, 0, 1, () => { lever(b, PAINTS[0]); turns(b); })));
-    const taut = patch({ x: AT - STEP, y: 300, w: 100, h: 9 }, 2, paper(100, 9, (b) => { b.rect(0, 0, 100, 9, "#1c0e0e"); b.rect(0, 2, 100, 5, "#e8dfc4"); }));
-    const pool = patch({ x: AT - 250, y: 90, w: 500, h: 420 }, 1.5, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.1 }));
-    const tied = top(AT - STEP, PULLED);
-    return (time) => {
-      // Three pulls, each further than the last; then it slips back.
-      const t = (time * 0.22) % 1, pull = t < 0.8 ? (Math.floor(t * 3.75) + Math.min(1, ((t * 3.75) % 1) * 5)) / 3 : 1 - (t - 0.8) / 0.2;
-      const a = REST - 0.4 * pull + 0.006 * Math.sin(time * 41) * pull, [x, y] = top(AT, a);
-      bar.rotation.z = -a;
-      bar.position.set((AT + Math.sin(a) * (size / 2)) / 100, (540 - FOOT + Math.cos(a) * (size / 2)) / 100, bar.position.z);
-      const dx = x - tied[0], dy = y - tied[1], long = Math.hypot(dx, dy);
-      taut.scale.x = long / 100;
-      taut.rotation.z = -Math.atan2(dy, dx);
-      taut.position.set((tied[0] + dx / 2) / 100, (540 - tied[1] - dy / 2) / 100, taut.position.z);
-      const open = 1 - 0.42 * pull;
-      cover.scale.y = (h * open) / 100;
-      cover.position.y = (540 - hinge + (h * open) / 2) / 100;
-      pool.material.opacity = 0.08 + 0.03 * pull;
-    };
-  },
+  moves: [
+    // Three pulls, each further than the last; then it slips back. The hatch over it opens as it goes, and shuts.
+    { w: HATCH.w, h: HATCH.h, at: [AT, HATCH.hinge], hold: [HATCH.w / 2, HATCH.h], does: creep({ tall: -0.42, ...PULLS }), paint: (pen) => placed(pen, HATCH.w / 2, HATCH.h, 0, 1, () => lid(brush(pen, ROOM_INKS.levers), HATCH.w, HATCH.h)) },
+    { w: 500, h: 420, at: [AT, 300], color: signal, lit: true, does: shines({ seen: 0.095, by: 0.015, every: 4.5 }) },
+    // The rope, from the top of the last one that was pulled to the top of this one.
+    {
+      w: TO[0] - TIED[0], h: 60, at: TIED, hold: [0, 50], does: creep({ wide: (top(AT, REST - BY)[0] - TO[0]) / (TO[0] - TIED[0]), ...PULLS }),
+      paint(pen) { const b = brush(pen, ROOM_INKS.levers), end = [TO[0] - TIED[0], 50 + TO[1] - TIED[1]] as const; b.stroke("#1c0e0e", 9, [0, 50], end); b.stroke("#e8dfc4", 5, [0, 50], end); },
+    },
+    { w: 160, h: LONG + 20, at: [AT, FOOT], hold: [60, LONG + 16], does: creep({ turn: -BY, ...PULLS }), paint: (pen) => placed(pen, 60, LONG + 16, REST, 1, () => { const b = brush(pen, ROOM_INKS.levers); lever(b, PAINTS[0]); turns(b); }) },
+  ],
 };

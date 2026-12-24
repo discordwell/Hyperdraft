@@ -111,7 +111,7 @@ const betsOn = (d: Pick<OpenDare, "bet" | "tight" | "clean">, door: string, catc
  * are the longest, and say the door in fewer words.
  */
 function betShort(d: Pick<OpenDare, "bet" | "tight" | "clean" | "ahead">): string {
-  if (d.clean !== undefined) return d.clean.perHead > 0 ? "shut with no extra push" : "your next door shuts with no extra push in the cage";
+  if (d.clean !== undefined) return d.clean.perHead > 0 ? "shut a calm cage" : "your next door shuts on a calm cage";
   if (d.tight === true) return `your next door holds by ${d.bet} bars or fewer`;
   return `${d.ahead === undefined ? "your " : ""}next door shuts on ${d.bet} or more`;
 }
@@ -437,8 +437,8 @@ const END_SAID: Readonly<Record<Exclude<DareEnd, null>, string>> = {
 
 /** What the two ends say of a dare on a clean break, where a door loses it by the panic in the cage. */
 const CLEAN_END_SAID: Partial<typeof END_SAID> = {
-  lost: "The door at this turn's end shuts with extra push in the cage, and loses it.",
-  either: "The turn's end loses it either way: a held door shuts with extra push in the cage, and a burst loses it too.",
+  lost: "The door at this turn's end shuts on a cage that is not calm, and loses it.",
+  either: "The turn's end loses it either way: a held door shuts on a cage that is not calm, and a burst loses it too.",
 };
 const endSaid = (d: DareSeen): string => (d.end === undefined || d.end === null ? "" : ` ${(d.clean !== undefined ? CLEAN_END_SAID : d.tight === true ? TIGHT_END_SAID : END_SAID)[d.end] ?? END_SAID[d.end]}`);
 
@@ -548,10 +548,10 @@ const T = DARE_TUNING;
  * `dare.step`'s alone).
  */
 const RULES: readonly MechRule[] = [
-  { id: "dare.bet", text: "A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that no extra push is in the cage as it shuts. It is used up when played." },
+  { id: "dare.bet", text: "A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that the cage is calm as it shuts: no extra push in it. It is used up when played." },
   { id: "dare.door", text: "A dare is judged by the first door that shuts after you take it, held or not, in the middle of a turn or at its end. A Hundred Days' door takes no bars, so it never wins a bet on bars to spare." },
   { id: "dare.burst", text: "A burst before its door loses it. A turn that ends with the cage empty judges nothing, and the dare stays open." },
-  { id: "dare.won", text: `Won, a dare pays ${T.paysPerHead} ${MONEY} for each thing it bets on, ${T.tightPays} for a bet on bars to spare, or ${T.cleanPays} for a bet on no extra push. Some also put ${T.aheadBars} bars up as your next fight starts.` },
+  { id: "dare.won", text: `Won, a dare pays ${T.paysPerHead} ${MONEY} for each thing it bets on, ${T.tightPays} for a bet on bars to spare, or ${T.cleanPays} for a bet on a calm cage. Some also put ${T.aheadBars} bars up as your next fight starts.` },
   { id: "dare.lost", text: "Lost, its forfeit of health lands on you at the start of the next turn." },
   { id: "dare.step", text: `A dare's forfeit is ${T.forfeit} health, and ${T.step} more for each dare still open when you take it. Nothing refuses a dare.` },
   { id: "dare.cleared", text: "As the room clears, the door that cleared it judges every dare still open. Lost then, its forfeit is owed and lands at the start of your next fight's first turn; in the run's last fight it lands at once, but never takes your last health. Nothing forgives a forfeit." },

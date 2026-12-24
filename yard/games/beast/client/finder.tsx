@@ -8,6 +8,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { CORNER_KEYS } from "../../../packages/shell/src/app/keys.ts";
 import type { DressItem, PlateModel, Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
@@ -232,6 +233,8 @@ export function Finder(props: {
         {unsaved && <span style={{ textTransform: "none" }}>{NOT_SAVING}</span>}
       </div>
       <div style={{ position: "absolute", right: size.w - place.battery.x + 10, top: place.battery.y, height: place.battery.h, display: "flex", alignItems: "center", gap: 8, pointerEvents: "auto", zIndex: "var(--z-live)" }}>
+        {/* The four signs of the corner, in this order on every page of a run of every game (asked for so, 2026-12-24): deck, map, wiki, menu. */}
+        <DeckKey {...props.deck} />
         {props.map !== null && <MapKey {...props.map} />}
         <RulesButton style={KEY} />
         <SettingsButton style={KEY} />
@@ -255,8 +258,18 @@ export function Finder(props: {
   );
 }
 
+/** His deck's sign beside the map's: a second way to it, with no number. The tapes at the lower left keep that, and are where a card flies to. */
+function DeckKey(props: { readonly label: string; readonly tip: TipWords; readonly open: () => void }) {
+  const tip = useTip({ ...props.tip, key: CORNER_KEYS.deck });
+  return (
+    <button type="button" {...tip} {...OPENS_ONLY} data-control={CONTROL.deckKey} aria-label={props.label} onClick={props.open} style={KEY}>
+      <Glyph name="deck" size={22} />
+    </button>
+  );
+}
+
 function MapKey(props: { readonly tip: TipWords; readonly here: boolean; readonly open: () => void; readonly style?: CSSProperties }) {
-  const tip = useTip(props.tip);
+  const tip = useTip(props.here ? props.tip : { ...props.tip, key: CORNER_KEYS.map });
   return (
     <button type="button" {...tip} data-control={CONTROL.map} aria-label="Map" {...(props.here ? { "aria-pressed": true } : { ...OPENS_ONLY, onClick: props.open })} style={{ ...KEY, ...props.style, ...(props.here ? { background: PALETTE.paper, color: PALETTE.ink } : {}) }}>
       <Glyph name="map" size={22} />

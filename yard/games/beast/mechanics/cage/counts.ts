@@ -8,7 +8,7 @@
 // a count, and its sum in the cage is.
 //
 // Each count reads what the screen shows (words.ts `cageView`): a thing's Fright with its panic in it, as the bar runs
-// past its nerve; Hype and the big noise only where the screen draws them. Each `set` changes the state as a card
+// past its nerve; Hype and the turn's Loud only where the screen draws them. Each `set` changes the state as a card
 // or a rule would, so the state stays one the rules can reach: a thing under its nerve is not in the cage, a thing with
 // panic is at its nerve, and Cornered's stacks are sized from the times it got out. The push in the cage is the things'
 // own push, which nothing moves, and their panic: `set` moves it through the panic alone, and no lower than their own.
@@ -224,7 +224,7 @@ export function cageCounts(): readonly CountDef[] {
     },
     {
       id: "noise",
-      name: "big noise",
+      name: "Loud this turn",
       on: "fight",
       // Shown only while a card in his hand reads it and can use it now (2.9; words.ts `cageView`, T5 r6 and r7): 0 while
       // not shown.
@@ -233,8 +233,8 @@ export function cageCounts(): readonly CountDef[] {
       // TT-0.4 (A3 r1): the cards that read it are named by what they say, not listed here.
       // A3 r2 referee (G4): the trophies that carry it are named from the pack (`NOISE_CARRIERS`), as a mark's makers are,
       // so the sentence stays true under Feedback Loop, which carries all of it.
-      says: `The Loud of my big cards this turn, the ones of 3 or more, added up, for the cards that name it. It is gone when the turn ends, but for what ${andList(NOISE_CARRIERS.map((k) => TROPHIES[k].name))} ${NOISE_CARRIERS.length === 1 ? "carries" : "carry"} over.`,
-      // Raised by a card of Loud 3 or more, and as a turn starts by Echo Chamber's carry (A3 r1 fixer: the reading met it,
+      says: `The Loud numbers of the cards I played this turn, added up, for the cards that count it. It is gone when the turn ends, but for what ${andList(NOISE_CARRIERS.map((k) => TROPHIES[k].name))} ${NOISE_CARRIERS.length === 1 ? "carries" : "carry"} over.`,
+      // Raised by a loud card, and as a turn starts by Echo Chamber's carry (A3 r1 fixer: the reading met it,
       // content.counts-explained); gone as the next turn starts. Taken away, Air Horn frightens less.
       claims: { raisedBy: ["card", "turn"], loweredBy: ["turn"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the cage",

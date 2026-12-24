@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, twitch } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk, placed } from "./strokes.ts";
 
@@ -113,14 +113,8 @@ export const post_room: Room = {
     color += shine(pos, vec2(.02,.07)) * .07;
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const W = 220, H = 210, OX = 24, OY = 52, wags = patch({ x: TAIL.x - OX, y: TAIL.y - OY, w: W, h: H }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(W, H, (pen) => placed(pen, OX, OY, 0, 1, () => tail(brush(pen, ROOM_INKS.post_room), pen))) }));
-    const glow = patch({ x: BOX.x - 380, y: 90, w: 760, h: 620 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const a = 0.1 * Math.sin(time * 1.5) + 0.07 * Math.sin(time * 4.3) * Math.max(0, Math.sin(time * 0.6)), dx = W / 2 - OX, dy = H / 2 - OY;
-      wags.rotation.z = -a;
-      wags.position.set((TAIL.x + dx * Math.cos(a) - dy * Math.sin(a)) / 100, (540 - TAIL.y - dx * Math.sin(a) - dy * Math.cos(a)) / 100, wags.position.z);
-      glow.material.opacity = 0.09 + 0.012 * Math.sin(time * 1.4);
-    };
-  },
+  moves: [
+    { w: 220, h: 210, at: [TAIL.x, TAIL.y], hold: [24, 52], does: twitch({ turn: 0.13, every: 7, times: 3, about: true }), paint: (pen) => placed(pen, 24, 52, 0, 1, () => tail(brush(pen, ROOM_INKS.post_room), pen)) },
+    { w: 760, h: 620, at: [BOX.x, 400], color: signal, lit: true, does: shines({ seen: 0.09, by: 0.012, every: 4.5 }) },
+  ],
 };

@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, spell, swing, turn } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk, placed } from "./strokes.ts";
 
@@ -116,19 +116,13 @@ export const clockworks: Room = {
     color += shine(pos, vec2(.02,.04)) * .1;
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const ink = (w: number, h: number, draw: (b: Brush, pen: Pen) => void) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => draw(brush(pen, ROOM_INKS.clockworks), pen)) });
-    const side = TURNS.r * 2 + 40, turns = patch({ x: TURNS.x - side / 2, y: TURNS.y - side / 2, w: side, h: side }, 1, ink(side, side, (_, pen) => placed(pen, side / 2, side / 2, 0, 1, () => { wheel(pen, TURNS.r, TURNS.teeth, 5, BRASS); pen.fillStyle = "#050f0b9c"; pen.beginPath(); pen.arc(0, 0, TURNS.r + 14, 0, TAU); pen.fill(); })));
-    const W = 320, H = 370, hangs = patch({ x: HOOK.x - 140, y: HOOK.y - 26, w: W, h: H }, 2, ink(W, H, (b, pen) => placed(pen, 140, 26, 0, 1, () => overall(b, pen))));
-    const glow = patch({ x: HATCH.x - 380, y: 0, w: 760, h: 620 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      // The wheel goes by a tooth at a time.
-      const t = time * 0.9, tooth = Math.floor(t) + Math.min(1, (t % 1) * 5);
-      turns.rotation.z = (tooth * TAU) / TURNS.teeth;
-      const a = 0.045 * Math.sin(time * 1.3) + 0.03 * Math.exp(-6 * (t % 1)) * Math.sin((t % 1) * 30), dx = W / 2 - 140, dy = H / 2 - 26;
-      hangs.rotation.z = a;
-      hangs.position.set((HOOK.x + dx * Math.cos(a) + dy * Math.sin(a)) / 100, (540 - HOOK.y + dx * Math.sin(a) - dy * Math.cos(a)) / 100, hangs.position.z);
-      glow.material.opacity = 0.1 + 0.02 * Math.exp(-6 * (t % 1));
-    };
-  },
+  moves: [
+    // The wheel goes by a tooth at a time, stops, and what hangs in the hatch has felt it.
+    {
+      w: TURNS.r * 2 + 40, h: TURNS.r * 2 + 40, at: [TURNS.x, TURNS.y], does: spell({ every: 17, from: 0.1, to: 9.1 }, turn({ every: 36, teeth: TURNS.teeth })),
+      paint: (pen) => placed(pen, TURNS.r + 20, TURNS.r + 20, 0, 1, () => { wheel(pen, TURNS.r, TURNS.teeth, 5, BRASS); pen.fillStyle = "#050f0b9c"; pen.beginPath(); pen.arc(0, 0, TURNS.r + 14, 0, TAU); pen.fill(); }),
+    },
+    { w: 320, h: 370, at: [HOOK.x, HOOK.y], hold: [140, 26], does: spell({ every: 17, from: 9.1, to: 16.7 }, swing({ by: 0.045, every: 3.8 })), paint: (pen) => placed(pen, 140, 26, 0, 1, () => overall(brush(pen, ROOM_INKS.clockworks), pen)) },
+    { w: 760, h: 620, at: [HATCH.x, 310], color: signal, lit: true, does: shines({ seen: 0.105, by: 0.012, every: 5.1 }) },
+  ],
 };

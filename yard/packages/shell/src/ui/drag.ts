@@ -208,6 +208,8 @@ export class DragStore {
   private back: DragBack | null = null;
   private backs = 0;
   private laid: DragState | null = null;
+  /** How far over where the pointer holds it the card is drawn (DragLayer.tsx `foot`). */
+  private hung = 0;
   private readonly listeners = new Set<() => void>();
 
   subscribe = (fn: () => void): (() => void) => {
@@ -222,8 +224,13 @@ export class DragStore {
   /** Where the pointer let this card go, in the drop that is being answered, or has it now where a press plays it (`carry`); null for any other card and at any other time. */
   letGo = (uid: number): Rect | null => {
     const s = this.laid ?? (this.state?.carried === true ? this.state : null);
-    return s?.uid === uid ? { x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h } : null;
+    return s?.uid === uid ? { x: s.x - s.grab.x, y: s.y - s.grab.y - this.hung, w: s.w, h: s.h } : null;
   };
+
+  /** Told by what draws it. */
+  hangs(over: number): void {
+    this.hung = over;
+  }
 
   /** Asks what a drop does, with where it was known to what it sets off (`letGo`). */
   drop(held: DragState, ask: () => DropResult): DropResult {
@@ -242,7 +249,7 @@ export class DragStore {
 
   /** The card let go at `s` springs back to its place, and is gone when it lands. */
   springBack(s: DragState, refused = false): void {
-    this.fly({ uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h, refused, ms: BACK_MS, begins: 1, home: placeOf(s) });
+    this.fly({ uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y - this.hung, w: s.w, h: s.h, refused, ms: BACK_MS, begins: 1, home: placeOf(s) });
   }
 
   /** A card that lay at `lay` and is in the hand now goes home from there, as large as it lay. False where the hand has it not. */

@@ -124,7 +124,7 @@ describe("each hit of a card that hits more than once is a card aimed at its thi
     expect(answered(r)).toBe(3 * (TROPHY_NUMBERS.prop_box.base + TROPHY_NUMBERS.prop_box.fright) + 1);
   });
 
-  it("On Camera pays Hype for every hit, and a card that hits once still pays once", () => {
+  it("a thing that gives Hype pays for every hit, and a card that hits once still pays once", () => {
     const r = room();
     on(r, "thumbnail", 1);
     const camera = onCameraOf(r.s, 1);

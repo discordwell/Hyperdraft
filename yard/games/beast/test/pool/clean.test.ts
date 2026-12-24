@@ -202,7 +202,7 @@ describe("Surprise!+: what is past its nerve lands on the loose thing furthest f
     expect([cagedOf(after), frights(after)]).toEqual([{ 1: 0 }, [12 + 8 - 1 + 1, 8]]);
   });
 
-  it("its noise is still noise: under Up to Eleven its Loud 4 is in the big noise and frightens what is loose", () => {
+  it("its noise is still noise: under Up to Eleven its Loud 4 is in the turn's Loud and frightens what is loose", () => {
     const s = stand("eyes", [["surprise", 1]], { caged: { 1: 0 }, change: (_es, c) => void (famOf(c, "volume").loudUp = 3) });
     const after = put(s, "surprise", thingAt(s, 0)).state;
     expect([cageIn(after).noise, frights(after)]).toEqual([4, [8 + 4, 8]]);
@@ -232,13 +232,13 @@ describe("Put Up Bars+ and Duck+ read the cage as it stands", () => {
       return enc.hand.find((c) => c.uid === uidOf(s, i))!.text;
     };
     const s = stand("mixed", [["put_up_bars", 1], ["duck", 1]], { caged: { 0: 0, 1: 0, 2: 7 } });
-    expect(said(s, 0)).toBe("Put up 6 bars, +3 for each caged thing with no extra push (12 now). Quiet.");
+    expect(said(s, 0)).toBe("Put up 6 bars, +3 for each calm thing in the cage (12 now). Quiet.");
     expect(cageIn(play(s, uidOf(s, 0)).state).bars).toBe(12);
     // Duck leaves 3 of the 7, so it calms 4.
     expect(said(s, 1)).toContain("Gain 5 Block, +2 for each push calmed (13 now).");
     expect(blockIn(play(s, uidOf(s, 1)).state)).toBe(13);
     const dive = stand("eyes_alone", [["stage_dive", 0]], { change: (_es, c) => void (c.noise = 5) });
-    expect(said(dive, 0)).toBe("Frighten a thing 4, +4 for each point of big noise (24 now). It makes no extra push. Quiet.");
+    expect(said(dive, 0)).toBe("Frighten a thing 4, +3 for each Loud this turn (19 now), never more than it needs. Quiet.");
   });
 
   it("a clean break is worth more bars than a panicked one: a Duck first makes the same Put Up Bars+ pay for a thing at 1 panic", () => {
@@ -391,12 +391,12 @@ describe("Cut to Black: the cliffhanger", () => {
   });
 });
 
-describe("Stage Dive: the big noise's clean finish", () => {
-  it("frightens a thing 4, and 4 (6) more for each point of big noise, as far as its nerve", () => {
-    for (const [tier, each] of [[0, 4], [1, 6]] as const) {
+describe("Stage Dive: the loud turn's clean finish", () => {
+  it("frightens a thing 4, and 3 (4) more for each Loud this turn, as far as its nerve", () => {
+    for (const [tier, each] of [[0, 3], [1, 4]] as const) {
       const s = stand("eyes_alone", [["stage_dive", tier]], { change: (_es, c) => void (c.noise = 3) });
       expect(frights(put(s, "stage_dive", thingAt(s, 0)).state)).toEqual([4 + 3 * each]);
-      const loud = stand("eyes_alone", [["stage_dive", tier]], { change: (_es, c) => void (c.noise = 9) });
+      const loud = stand("eyes_alone", [["stage_dive", tier]], { change: (_es, c) => void (c.noise = 30) });
       const after = put(loud, "stage_dive", thingAt(loud, 0)).state;
       expect([cagedOf(after), pushIn(after)]).toEqual([{ 0: 0 }, EYES.push]);
     }
@@ -404,7 +404,7 @@ describe("Stage Dive: the big noise's clean finish", () => {
 });
 
 describe("a noise that makes no panic is still noise", () => {
-  it("Lights Out+ is Loud 7: it counts in the big noise, frightens what is loose as far as its nerve, and leaves the cage as it was", () => {
+  it("Lights Out+ is Loud 7: it counts in the turn's Loud, frightens what is loose as far as its nerve, and leaves the cage as it was", () => {
     const s = stand("mixed", [["lights_out", 1]], { loose: { 0: 0, 1: 10 }, caged: { 2: 3 } });
     const after = put(s, "lights_out").state;
     expect([cagedOf(after), frights(after), cageIn(after).noise]).toEqual([{ 1: 0, 2: 3 }, [7, 14, 11], 7]);
@@ -428,7 +428,7 @@ describe("a noise that makes no panic is still noise", () => {
         c.noise = 0;
       });
       const after = put(down, "lights_out").state;
-      expect([frights(after), cageIn(after).noise]).toEqual([[10, 10, 8 + panic], 10]);
+      expect([frights(after), cageIn(after).noise]).toEqual([[10, 10, 8 + panic], 5]);
       // A guard 7 from its nerve: 10 land, and only what is past its nerve of the card's own 5 is panic: none.
       const near = edit(down, (es) => void (es.enc.enemies[1]!.hp = 7));
       expect(cagedOf(put(near, "lights_out").state)[1]).toBe(tier === 0 ? 3 : 0);
@@ -439,17 +439,17 @@ describe("a noise that makes no panic is still noise", () => {
     const s = stand("mixed", ["lights_out"], { caged: { 2: 0 }, change: (_es, c) => void ((c.powers.amp = 2), (famOf(c, "clean").soft = 1)) });
     const after = put(s, "lights_out").state;
     // The guard takes 14 of the 15, runs in, and has no panic; the moth that stood there has 5 of the card and 5 of the plain copy.
-    expect([cagedOf(after), frights(after)[0], cageIn(after).noise]).toEqual([{ 1: 0, 2: 10 }, 15, 15]);
+    expect([cagedOf(after), frights(after)[0], cageIn(after).noise]).toEqual([{ 1: 0, 2: 10 }, 15, 5]);
   });
 
   it("Louder! beside a better one adds its counts, and they panic as the card's own Loud does", () => {
     const s = stand("mixed", ["lights_out"], { caged: { 2: 0 }, change: (_es, c) => void ((c.powers.amp = 1), (c.louder = 2), (famOf(c, "clean").soft = 1)) });
     const after = put(s, "lights_out").state;
     // Loud 5 lands four times, 20: the card's own and Louder!'s two are 15 of it.
-    expect([cagedOf(after)[2], cageIn(after).noise]).toEqual([15, 20]);
+    expect([cagedOf(after)[2], cageIn(after).noise]).toEqual([15, 5]);
   });
 
-  it("its own Loud 3 is of the big noise's size, so it counts once more already, and the extra makes no panic", () => {
+  it("its own Loud 3 is one of 3 or more, so it lands once more already, and the extra makes no panic", () => {
     const at = (tier: Tier) => cagedOf(put(stand("mixed", [["make_noise", tier]], { caged: { 2: 0 } }), "make_noise").state);
     expect([at(0), at(1)]).toEqual([{ 2: 6 }, { 2: 3 }]);
   });

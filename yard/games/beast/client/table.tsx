@@ -294,9 +294,14 @@ export function wonByThisStep(m: Pick<Model, "obs" | "shown">): boolean {
   return encounterOf(pageObs(m)) !== null && now !== null && now.view !== "encounter" && !(now.view === "over" && now.result === "lost");
 }
 
+/** Whether the blow that ends the run has landed on him, in the step that is told and on the page it comes to (`Local.lost`). */
+export const fell = (m: Pick<Model, "obs" | "view" | "lost">): boolean => m.lost != null && (m.view?.hp ?? m.obs?.run.hp ?? 1) <= 0;
+
 /** The door that wins the fight (last-door.ts), from its slam until the stillness after it is over; null at any other time. */
 export const lastShut = (m: Pick<Model, "obs" | "shown" | "view" | "told">): LastDoor | null =>
   wonByThisStep(m) && m.told?.won !== true && cagedOf(m).length > (encounterOf(pageObs(m))?.caged?.length ?? 0) ? lastDoor(pageObs(m)) : null;
+/** Whether the door that wins the fight has slammed, until the page turns: there is nothing left to play. */
+export const fightWon = (m: Pick<Model, "obs" | "shown" | "view" | "told">): boolean => lastShut(m) !== null || (wonByThisStep(m) && m.told?.won === true);
 /** Whether a boss's fight is won and still, so that the cell the last door shut is on its way to its place. */
 export const carriedOff = (m: Pick<Model, "obs" | "shown" | "told">): boolean => m.told?.won === true && lastDoor(pageObs(m)) === "boss";
 
@@ -539,7 +544,7 @@ export type FightLayout = Layout & {
   readonly signs: ReadonlyMap<number, Feet>;
   /** The cells shut this fight, each the figures standing in it (`cellGroups`): one door's things stand in one cell. */
   readonly cells: readonly (readonly FigureId[])[];
-  /** By his plate, from the plate up: the counts a card brings (Hype, the big noise, the chalk), his dares, a note. */
+  /** By his plate, from the plate up: the counts a card brings (Hype, the turn's Loud, the chalk), his dares, a note. */
   readonly counts: Rect;
   readonly dares: Rect;
   readonly notes: Rect;
@@ -1108,6 +1113,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const cage = (turn?.cage ?? cageOf(o))!;
       const row = cage.things;
       switch (keyOf(enemy)) {
+        // The next card costs one of the hand, and his field takes it into his palm (palm.tsx).
+        case "grey":
+          return turn?.field?.by === uid && turn.field.next ? "asks" : null;
         // The script's last turn, from its close on: they are hardly there any more, and make no move.
         case "spider":
           return ((cage.gate?.stage === "script" && cage.gate.turn === LAST_TURN) || scriptNow(m)?.turn === LAST_TURN) && !inTheCage(m, uid) ? "thins" : null;
@@ -1332,7 +1340,9 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   for (const c of (m.obs ?? m.shown)!.run.deck) faces.set(c.uid as unknown as number, c as CardFaceView & { readonly uid: number });
   for (const h of page.hand) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
   for (const h of newest?.hand ?? []) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
-  const playable = new Map((newest?.hand ?? []).map((h) => [h.uid as unknown as number, { ok: h.playable, why: h.why }]));
+  // One on its way out of the hand is not in the newest any more, and goes as it stood there. Regression (filmed, 2026-12-23):
+  // at END TURN the cards left went grey at once, and each came back in its colours as it was put away.
+  const playable = new Map([...page.hand, ...(newest?.hand ?? [])].map((h) => [h.uid as unknown as number, { ok: h.playable, why: h.why }]));
   // Until the replay has folded the fight's start in, nothing is dealt.
   const uids = v === null ? [] : v.hand.map((h) => h.uid as unknown as number);
   const hand = uids.flatMap((uid) => {
@@ -1487,7 +1497,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   blockByBars: { glyph: "block", per: "bars", as: "every" },
   cooldown: { glyph: "block", per: "hype" },
   hype: { glyph: "hype" },
-  // A loose thing and On Camera have no glyph to count by: their number shows where it is known, in a fight.
+  // A loose thing and one that gives Hype have no glyph to count by: their number shows where it is known, in a fight.
   hypeByLoose: { glyph: "hype", per: "loose" },
   hypeByCamera: { glyph: "hype", bare: true },
   hypeByPush: { glyph: "hype", per: "push", as: "every" },
@@ -1889,7 +1899,9 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
     case "mech":
       // A4 r3 (LN715): a spider entity's Derealizing says so, with its own glyph.
       if (p.ev === "fade") return [{ glyph: "fade", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
-      if (p.ev === "winds" || p.ev === "windsLong") return [{ glyph: "winds", n: p.n, times: 1, later: true, tip: said(p.text.replace(/\.$/, "")) }];
+      // One that strikes a turn later still (`windsLong`) has no fist over it yet, and its hover says when (`strikesLater`):
+      // the dashed fist is a hit next turn, and both guards of a room wore it (as asked, 2026-12-24).
+      if (p.ev === "winds") return [{ glyph: "winds", n: p.n, times: 1, later: true, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "burn") return [{ glyph: "burst", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "swing") return [{ glyph: "swing", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "open") return waiting.length === 0 ? [] : [{ glyph: "call", n: null, times: 1, tip: said(`${waiting[0]!} comes in, unless ${numberWord(p.n)} things are out already`) }];
@@ -1932,18 +1944,19 @@ export function signAfter(e: EnemyView, move: ThingAfter["move"], lost: LostBy):
 }
 
 /**
- * The sign over a thing with an antimemetic field while the next card he plays also costs him one from his hand, beside
- * its move: a card and 1. With a card held or pointed at, it says what that card costs, so none over a card that costs
- * nothing. Regression (the fresh player, 2026-12-22): under the Grey Man every second card took one from the hand, and
- * nothing on him or on the hand said the next card was that one. The Block a taken card is worth to him stands beside it
- * (SCP-3125's part, 2026-12-22).
+ * The sign over a thing with an antimemetic field, beside its move: a palm with a card's empty place while the next card costs nothing, and a
+ * card in it, and how many, while it costs him one from his hand. With a card held or pointed at, it says so of that card.
+ * Asked for so (2026-12-24), in both states and with "The next card you play costs you a card from your hand.": until then
+ * it stood there only for the card that cost, and a player had to count. The Block a taken card is worth to him stands
+ * beside it (SCP-3125's part, 2026-12-22).
  */
 export function withTaken(i: Intent | null, turn: Pick<CageTurn, "field"> | null, uid: number, pv: Pick<PlayPreview, "takes"> | null): Intent | null {
   const field = turn?.field?.by === uid ? turn.field : null;
-  const n = field === null ? 0 : pv === null ? Number(field.next) : pv.takes;
-  if (n === 0) return i;
-  const chip = { glyph: "discard", n, times: 1, tip: pv === null ? "The next card you play also puts a random card from your hand in your discard pile." : "This card also puts a random card from your hand in your discard pile." };
-  const block = (field?.block ?? 0) * n;
+  if (field === null) return i;
+  const n = pv === null ? Number(field.next) : pv.takes;
+  const costs = `${pv === null ? "The next card you play" : "This card"} costs you ${n === 0 ? "no other card" : `${n === 1 ? "a card" : `${n} cards`} from your hand`}.`;
+  const chip = n === 0 ? { glyph: "takesNone", n: null, times: 1, tip: costs } : { glyph: "takes", n, times: 1, tip: costs };
+  const block = field.block * n;
   const pays = block === 0 ? [] : [{ glyph: "block", n: block, times: 1, tip: `The card it takes gives you ${block} Block.` }];
   return { chips: [...(i?.chips ?? []), chip, ...pays], unread: i?.unread ?? false };
 }
@@ -2016,6 +2029,12 @@ const HOVER_WORDS = 40;
 /** Whether a thing's words are few enough for its hover, and stand in its lines. */
 export const hoverHolds = (words: string): boolean => words.split(" ").length <= HOVER_WORDS && wrap(words, HOVER.px, HOVER.w).lines <= HOVER_LINES - 2;
 
+/** When a thing strikes that shows no fist yet, for its hover: one that winds up for two turns (as asked, 2026-12-24). Null for any other. */
+function strikesLater(name: string, next: IntentView | null): string | null {
+  const p = next === null || next.hesitate ? undefined : next.parts.find((x) => x.part === "mech" && x.ev === "windsLong");
+  return p?.part === "mech" ? asWho(name, `It hits you for ${p.n} the turn after next.`) : null;
+}
+
 /**
  * What a thing's hover says of it, in the lines it has (`HOVER_LINES`): what its kind does (`stands`, fight.tsx
  * `figureLine`, which opens with what it asks of him), then its moves in order, or where they don't fit the next three;
@@ -2037,7 +2056,8 @@ export function hoverSays(t: { readonly enemy: string; readonly stands: string; 
   const order = ahead !== null && now !== undefined && moves?.includes(now) !== true ? ahead : moves;
   const rule = first === undefined ? null : `${first.name}: ${/[.!?]["”]?$/.test(first.says) ? first.says : `${first.says}.`}`;
   const short = first === undefined ? null : `${first.name}: ${firstSentence(first.says)}`;
-  const ways = [[rule, order], [rule, ahead], [short, ahead], [short, null]].map(([r, m]) => whole([t.also ?? null, r ?? null, t.stands, m ?? null]));
+  const strikes = t.caught === true ? null : strikesLater(def.name, next);
+  const ways = [[rule, order], [rule, ahead], [short, ahead], [short, null]].map(([r, m]) => whole([t.also ?? null, strikes, r ?? null, t.stands, m ?? null]));
   return ways.find(hoverHolds) ?? ways.at(-1)!;
 }
 
