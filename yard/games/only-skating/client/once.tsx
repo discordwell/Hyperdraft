@@ -9,6 +9,7 @@
 import type { MouseEvent, ReactNode } from "react";
 import { swallowAgain } from "../../../packages/shell/src/ui/click.ts";
 import { TAKES_CLICKS } from "../../../packages/shell/src/ui/Tip.tsx";
+import { usePageCame } from "./pointed.ts";
 
 /** What makes a move when it is pressed: a control of one, and whatever stands over the stage while the stage waits for a card. */
 const MAKES = `[data-action-key], [${TAKES_CLICKS}]`;
@@ -18,9 +19,12 @@ export function once(e: Pick<MouseEvent, "detail" | "clientX" | "clientY" | "tim
   swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp }, on);
 }
 
-/** A page of the game whose moves are each made once. */
-export const Once = (props: { readonly children: ReactNode }): ReactNode => (
-  <div style={{ display: "contents" }} onClickCapture={(e) => once(e)}>
-    {props.children}
-  </div>
-);
+/** A page of the game: its moves are each made once, and as it comes nobody points at what lies under the mouse (pointed.ts). */
+export function Once(props: { readonly children: ReactNode }): ReactNode {
+  usePageCame();
+  return (
+    <div style={{ display: "contents" }} onClickCapture={(e) => once(e)}>
+      {props.children}
+    </div>
+  );
+}
