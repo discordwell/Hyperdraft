@@ -197,7 +197,7 @@ function unhidden(s: GameState): GameState {
   if (s.screen.screen !== "encounter") return s;
   const { enc } = s.screen, course = enc.mech?.[COURSE] as unknown as CourseState | undefined;
   if (course === undefined) return s;
-  const seen: CourseState = { ...course, revealed: true };
+  const seen: CourseState & { readonly revealed: true } = { ...course, revealed: true };
   return { ...s, screen: { ...s.screen, enc: { ...enc, mech: { ...enc.mech, [COURSE]: seen as unknown as NonNullable<typeof enc.mech>[string] } } } };
 }
 
