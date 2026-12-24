@@ -118,7 +118,8 @@ const FUSE = 38;
 const TAKEN = 6;
 const BEGIN: Readonly<Record<Begin, number>> = { seen: -8, tired: -7, wounded: -5, unseen: 10, rested: 10, weak: 12 };
 const KNOW: Readonly<Record<Known, number>> = { lifeboat: 12, ports: 8, graveyard: 5, weak: 12 };
-const PROMISE = 30;
+/** What the best choice is worth once they are back, by how often a test player meets them: 16, and four of five are met (measured over 300 runs, 2026-12-24). */
+const PROMISE = 13;
 const LEADS = 16;
 
 /** The part she took off a wreck last, of those she still has. */
@@ -184,7 +185,7 @@ export const runVerbs = (say: RunWords) => ({
   fight: verb<{ readonly rank: "fight" | "hard" }, Hands>({ run: (c, p) => c.fight(p.rank), words: (p) => say.fight(p.rank), worth: (p, at) => (p.rank === "hard" ? 50 : 18) - (p.rank === "hard" ? 24 : 10) * dear(at) ** 2 }),
   next: verb<{ readonly how: Begin }, Hands>({ run: (c, p) => c.next(p.how), words: (p, _, came) => say.next(p.how, came), worth: (p, at) => BEGIN[p.how] * (BEGIN[p.how] < 0 ? dear(at) : 1) }),
   know: verb<{ readonly what: Known }, Hands>({ run: (c, p) => c.know(p.what), idle: (at, p) => !at.knowable.includes(p.what), words: (p) => say.know(p.what), worth: (p) => KNOW[p.what] }),
-  promise: verb<{ readonly id: string }, Hands>({ run: (c, p) => c.promise(p.id), idle: (at) => at.act >= at.acts, words: (p) => say.promise(p.id), worth: () => PROMISE }),
+  promise: verb<{ readonly id: string }, Hands>({ run: (c, p) => c.promise(p.id), idle: (at, p) => !at.comes(p.id), words: (p) => say.promise(p.id), worth: () => PROMISE }),
 
   // What stands as long as a person is aboard, or an arm is hers.
   shown: verb<N>({ rule: (r, p) => void (r.shown += p.n), words: (p) => say.shown(p.n), worth: (p) => p.n * 25 }),

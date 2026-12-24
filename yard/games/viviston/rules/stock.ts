@@ -4,6 +4,7 @@
 import type { Book, Range } from "./book.ts";
 import { type Die, die, pick, some, whole } from "./dice.ts";
 import { comesTo } from "./reckon.ts";
+import { isOpen } from "./returns.ts";
 import type { Asker, CardOffer, Deal, DealKind, Family, Goods, Prisoner, Rank, RunState, Shown, Signal, Thing, Wreck } from "./types.ts";
 
 const SHOWN: readonly Shown[] = ["common", "uncommon", "rare"];
@@ -125,7 +126,7 @@ export function anySignal(book: Book, s: RunState): string | null {
   const fresh = Object.entries(book.signals).filter(([, x]) => x.after === undefined && x.inside === undefined && comesTo(book, s, x)).map(([id]) => id).filter((id) => !s.shown.signals.includes(id));
   const here = fresh.filter((id) => (book.signals[id]?.acts ?? [s.act]).includes(s.act));
   const whole = (ids: readonly string[]): string[] => ids.filter((id) => !bringsBack(book, id));
-  const pools = s.promises.some((p) => p.act === s.act) ? [whole(here), whole(fresh), here] : [here];
+  const pools = isOpen(s) ? [whole(here), whole(fresh), here] : [here];
   const pool = pools.find((ids) => ids.length > 0);
   return pool === undefined ? null : pick(die(s.dice, "signals"), pool);
 }
