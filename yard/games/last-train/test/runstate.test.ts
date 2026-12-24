@@ -16,7 +16,7 @@ import { bolted, fittingHolds } from "./helpers/fake-port.ts";
 import { SECTION_9, edit, fightOf, fixture, flat, nextFight, play, read, trainIn, trainRunOf, uidsOf, withTuning } from "./helpers/train-fixture.ts";
 
 const t = TRAIN_TUNING;
-const fresh: TrainRun = { flatcars: t.startFlatcars, backCar: "home", berths: {} };
+const fresh: TrainRun = { flatcars: t.startFlatcars, backCar: "home", berths: {}, byFive: true };
 /** The carriages Long Siding adds to a fight's train. */
 const SIDING = fittingHolds("long_siding", "boxcars");
 
@@ -38,7 +38,7 @@ function win(s: GameState, game: Game = fixture): GameState {
 describe("the train in the run", () => {
   it("starts a run with three carriages, the back carriage home and no Berth", () => {
     const s = fightOf("first");
-    expect(trainRunOf(s)).toEqual({ flatcars: t.startFlatcars, backCar: "home", berths: {} });
+    expect(trainRunOf(s)).toEqual(fresh);
     expect(trainCarried(fixture, trainRunOf(s), s.run)).toBe(`train: ${t.startFlatcars} of ${t.cap} carriages`);
   });
 
@@ -77,7 +77,7 @@ describe("the train in the run", () => {
 
   it("carries the carriages out of a fight as they were, and nothing the fight built", () => {
     const s = fightOf("first", SECTION_9, { run: (r) => ({ ...r, flatcars: 6 }) });
-    expect(trainRunOf(win(s))).toEqual({ flatcars: 6, backCar: "home", berths: {} });
+    expect(trainRunOf(win(s))).toEqual({ ...fresh, flatcars: 6 });
   });
 });
 

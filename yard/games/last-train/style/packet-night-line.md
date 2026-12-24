@@ -215,7 +215,7 @@ By its own outline and by one paint.
   pictures has a slit of background about 3 px tall under it, 412 to 2,532 clear pixels. On Over the Moon's pale rim
   that slit cost Headbutt's car its outline (G1 r2, r3).
 - A number under each car gives its place in the firing order, 1 nearest the locomotive. Over each car a chip says
-  what it will do when its turn comes, a glyph and a number. The next to fire is ringed in lemon.
+  what it will do when its turn comes, a glyph and a number.
 - A car at work is its own picture: the hammer down, the coal blazing, the shed's door flung open, the windows bright.
   It is the car's attack pose.
 - Every card's car is painted at rest, and every card whose car fires has its car at work too (the pose plan's

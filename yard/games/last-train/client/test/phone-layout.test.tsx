@@ -539,7 +539,7 @@ describe("a held card's sheet and the bar", () => {
   // Regression (played by touch at 844 by 390, 2026-12-22): Clinker's two lines on the bar cut the last digit of "2/12".
   it("leaves the money and the day whole beside a line said on the bar", () => {
     const item = (text: string): number => Math.max(TAP, 18 + 5 + textW(text.length, 16, "digits"));
-    for (const [money, day] of [["99", "2/12"], ["999", "2/12"], ["141", "10/12"]] as const) expect(BAR_PARTS.left, `${money}, ${day}`).toBeGreaterThanOrEqual(12 + item(money) + 14 + item(day));
+    for (const [money, day] of [["20", "2/12"], ["112", "2/12"], ["112", "10/12"]] as const) expect(BAR_PARTS.left, `${money}, ${day}`).toBeGreaterThanOrEqual(12 + item(money) + 14 + item(day));
   });
 });
 

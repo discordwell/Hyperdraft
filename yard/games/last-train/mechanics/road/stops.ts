@@ -14,7 +14,7 @@ import { OFFERS } from "../../content/events/offers.ts";
 import type { Choice } from "../../content/events/rows.ts";
 import { WRECK } from "../../content/events/wreck.ts";
 import type { RiderKey } from "../../content/riders.ts";
-import { isRider } from "../../content/riders.ts";
+import { EZRA_PAYS, isRider } from "../../content/riders.ts";
 import type { TrainRun } from "../types.ts";
 import { ASK_ROWS } from "./ask.ts";
 import type { Bill } from "./bills.ts";
@@ -32,8 +32,6 @@ import { AS_IT_IS, weighed } from "./worth.ts";
 /** The payloads begin so. */
 export const ROAD_ACT = "road:";
 const ON = "on";
-/** What Ezra's knowing the works is worth at each Unknown stop. */
-export const EZRA_PAYS = 15;
 
 /** One choice as a page shows it. `asks`: "5 health", or "" for nothing. `can`: whether it can be taken now; one that can't has what it asks still said, and `short`, why not. `bill`: what the Devil would nail a bill of sale to; absent: nothing. */
 export type Way = WayWords & { readonly payload: string; readonly worth: number };
