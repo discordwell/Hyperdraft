@@ -4,7 +4,7 @@ import { insideOf } from '../../Log';
 import { PACE_MS, tellingOf } from '../../pace';
 import type { Step } from '../../types';
 import { beat, inOrder } from './beat';
-import { bangsOf } from './blow';
+import { bangsOf, takenAt } from './blow';
 import finance from './index';
 import sound from './sound';
 import type { FinanceBoard } from './types';

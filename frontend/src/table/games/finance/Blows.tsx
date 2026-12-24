@@ -6,7 +6,7 @@ import { fromNow, still } from '../../kit/motion';
 import { picture, sprite } from './art';
 import { fly, spray } from './bits';
 import { letsLoose } from './Breath';
-import { blowOf, FLIES_MS, SWELLS, gives, landsIn, letGo, path, takenAt, wayOf, type Way } from './blow';
+import { blowOf, FLIES_MS, SWELLS, gives, landsIn, letGo, path, wayOf, type Way } from './blow';
 import { Slip, Star } from './signs';
 import type { Burst, Stood } from './Sky';
 import { list, type FinanceBoard } from './types';
@@ -110,7 +110,7 @@ export function Throws() {
  *  one that bursts, larger the more it owed. They end by themselves: a slip lands as the next beat takes the Capital off. Of a whole string of
  *  bangs each is higher and harder than the last, the slips of all of them gather in the air and go into the banner together, and the last is the
  *  greatest thing that is heard in a match. */
-export function Dues({ stood, burst }: { stood: MutableRefObject<Map<string, Stood>>; burst: Burst | null }) {
+export function Dues({ stood, burst, taken }: { stood: MutableRefObject<Map<string, Stood>>; burst: Burst | null; taken: Map<string, number> }) {
   const { table: { beat, beats, beatMs, coming }, el } = usePlay<FinanceBoard>();
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -118,8 +118,7 @@ export function Dues({ stood, burst }: { stood: MutableRefObject<Map<string, Sto
     if (!beat) return;
     const paid = (Array.isArray(beat.owes) ? beat.owes : []) as { id: string; n: number; to?: string }[], due = Math.min(6, paid.reduce((sum, o) => sum + o.n, 0));
     const side = beat.to === 'you' ? -0.55 : 0.55, flight = Math.max(170, Math.min(470, beatMs * 0.8)), apart = Math.min(240, beatMs * 0.35); // the first is there before the Capital goes, at any pace
-    const ids = burst?.ids ?? [], last = ids.length - 1, string = last > 0 && beat.kind === 'burst' && beat.pair !== true, water = beat.water !== undefined, taken = takenAt(beat, beatMs, (id) => { const at = stood.current.get(id); return at ? at.x + at.w / 2 : 0; }), // when each of them goes
-      bangs = burst?.at ?? [], wide = base?.width || 1;
+    const ids = burst?.ids ?? [], last = ids.length - 1, string = last > 0 && beat.kind === 'burst' && beat.pair !== true, water = beat.water !== undefined, bangs = burst?.at ?? [], wide = base?.width || 1;
     ids.forEach((id, i) => { // the more it owed, the louder
       const at = stood.current.get(id), owed = at?.debt ?? 0, after = (still() ? bangs[i] - SWELLS : bangs[i]) / 1000, pan = string && at ? ((at.x + at.w / 2) / wide - 0.5) * 1.2 : side / 2;
       if (string && i === last) say('boom', { after, pan: pan / 2, gain: Math.min(3, ids.length - 3) });

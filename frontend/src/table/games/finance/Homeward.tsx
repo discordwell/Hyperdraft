@@ -6,7 +6,7 @@ import { usePlay } from '../../kit';
 import { copyOf, still } from '../../kit/motion';
 import { imageOf, sprite } from './art';
 import { fly, spray } from './bits';
-import { CRASHES, hasteOf, HEAVES, takenAt } from './blow';
+import { CRASHES, hasteOf, HEAVES } from './blow';
 import { cheer, letsGo, shakes } from './Blows';
 import { Slip } from './signs';
 import type { Burst, Stood } from './Sky';
@@ -75,42 +75,42 @@ function falls(box: HTMLElement, it: HTMLElement, from: { x: number; y: number }
   ], { duration: ms, delay: wait, fill: 'both' });
 }
 
-export function Homeward({ stood, burst }: { stood: MutableRefObject<Map<string, Stood>>; burst: Burst | null }) {
+export function Homeward({ stood, burst, taken }: { stood: MutableRefObject<Map<string, Stood>>; burst: Burst | null; taken: Map<string, number> }) {
   const { table: { beat, beats, beatMs, coming }, board, el } = usePlay<FinanceBoard>();
-  const own = useRef<HTMLDivElement>(null);
+  const own = useRef<HTMLDivElement>(null), stones = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const box = own.current, street = box?.closest<HTMLElement>('.fi');
-    if (!beat || !box || !street || !/^(home|burst|insured)$/.test(beat.kind)) return;
+    const box = own.current, floor = stones.current, street = box?.closest<HTMLElement>('.fi');
+    if (!beat || !box || !floor || !street || !/^(home|burst|insured)$/.test(beat.kind)) return;
     const middle = (id: string) => { const at = stood.current.get(id); return at ? at.x + at.w / 2 : 0; };
-    const taken = takenAt(beat, beatMs, middle), back = [...taken].filter(([id]) => list(beat.targets).includes(id)), order = [...taken.values()], moves = !still() && typeof box.animate === 'function';
+    const back = [...taken].filter(([id]) => list(beat.targets).includes(id)), order = [...taken.values()], moves = !still() && typeof box.animate === 'function';
     const wide = street.offsetWidth || 1, pan = (id: string) => (middle(id) / wide - 0.5) * 1.2, k = hasteOf(beat, beatMs), wave = beat.water === 'wave';
     if (wave) {
       say('surge', { pan: pan(String(beat.sends)) / 2 });
       say('wash', { after: CRASHES * k / 1000, gain: Math.min(3, taken.size - 3) });
-    } else if (beat.water) say('rises', { pan: pan(back[0]?.[0] ?? '') });
+    } else if (beat.water) say('rises', { pan: pan([...taken.keys()][0] ?? '') });
     if (beat.water) [...taken].forEach(([id, at], i) => say('splash', { after: (moves ? at : 0) / 1000, pan: pan(id), pitch: wave ? Math.min(8, i * 1.4) : -5, gain: wave ? 0 : 4 }));
     if (!moves) return;
-    const u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1, base = box.getBoundingClientRect(), side = back.length > 1 || wave ? (order.length > 1 ? Math.sign(middle([...taken.keys()][taken.size - 1]) - middle([...taken.keys()][0])) || 1 : middle(String(beat.sends)) > middle([...taken.keys()][0]) ? -1 : 1) as 1 | -1 : 1;
-    const all = [...taken.keys()].flatMap((id) => stood.current.get(id) ?? []), feet = 24 * u, ground = Math.max(...all.map((at) => at.y + at.h)) + feet, tallest = Math.max(...all.map((at) => at.h));
+    const u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1, base = box.getBoundingClientRect(), sends = wave ? el(`thing:${String(beat.sends)}`) : undefined, stands = sends?.getBoundingClientRect();
+    const ids = [...taken.keys()], first = middle(ids[0]), side: 1 | -1 = !wave ? 1 : ids.length > 1 ? (middle(ids[ids.length - 1]) < first ? -1 : 1) : stands && stands.left + stands.width / 2 - base.left > first ? -1 : 1;
+    const all = ids.flatMap((id) => stood.current.get(id) ?? []), feet = 24 * u, ground = Math.max(...all.map((at) => at.y + at.h)) + feet, tallest = Math.max(...all.map((at) => at.h));
     // Whoever is still to be taken stands there until then, with his numbers and all he wears.
     for (const [id, at] of taken) {
       const was = stood.current.get(id);
       if (!was?.el || !was.box) continue;
       const stays = copyOf(was.el), held = Math.max(0.1, 1 - 90 / at);
       for (const mark of ['data-gone', 'data-to', 'data-own-way']) stays.removeAttribute(mark);
+      stays.querySelectorAll('.t-fate, .t-chosen').forEach((sign) => sign.remove());
       Object.assign(stays.style, { position: 'absolute', left: `${was.box.x}px`, top: `${was.box.y}px`, width: `${was.box.w}px`, height: `${was.box.h}px`, margin: '0', transform: 'none', zIndex: '0' });
       fly(box, stays, [{ translate: '0 0', rotate: '0deg' }, { translate: '0 0', rotate: '0deg', offset: held, easing: 'ease-out' }, { translate: px(side * 9 * u, 0), rotate: `${side * 6}deg` }], { duration: at });
     }
     if (wave && all.length) {
-      const sends = el(`thing:${String(beat.sends)}`);
       if (sends) heaves(sends, Math.max(tallest, ...[...stood.current.values()].map((at) => at.h)), side, u, k, Math.max(...order) + 120);
       runs(box, [...taken].map(([id, at]) => ({ x: middle(id), at })), ground, Math.max(tallest * 1.45, (ground - Math.min(...all.map((at) => at.y))) * 1.2), side, k);
       shakes(street, 0, 1, 12 * u, CRASHES * k);
       cheer(street, CRASHES * k, 2);
-      const from = sends?.getBoundingClientRect();
-      if (from) for (const way of [-1, 1]) spray(box, 'foam', { x: from.left + from.width / 2 - base.left, y: from.bottom - base.top - 20 * u, dx: way, dy: -0.8, spread: 0.6, n: 8, size: 26 * u, speed: 620 * u, wait: CRASHES * k, ms: 640 });
+      if (stands) for (const way of [-1, 1]) spray(box, 'foam', { x: stands.left + stands.width / 2 - base.left, y: stands.bottom - base.top - 20 * u, dx: way, dy: -0.8, spread: 0.6, n: 8, size: 26 * u, speed: 620 * u, wait: CRASHES * k, ms: 640 });
     } else if (beat.water && all.length) {
-      rises(box, middle([...taken.keys()][0]), ground, tallest * 1.6, 1, order[0]);
+      rises(box, first, ground, tallest * 1.6, 1, order[0]);
       shakes(street, 0, 1, 8 * u, order[0]);
       cheer(street, order[0], 1);
     }
@@ -139,28 +139,28 @@ export function Homeward({ stood, burst }: { stood: MutableRefObject<Map<string,
       say('back', { after: lands / 1000, pan: mine ? 0 : 0.6, pitch: Math.min(8, i * 1.4), gain: theirs.length + back.length > 1 ? 0 : 2 });
       if (!ashes) letsGo(box, { x: from.x, y: was.y + was.h * 0.8 }, was.h, u, at);
     });
-    // What he wore, and what he owed and nobody pays, comes down where he stood.
+    // What he wore, and what he owed and nobody pays, comes down on the stones he is tied to, behind whoever stands before him.
     const [slip] = [...box.children] as HTMLElement[];
-    for (const id of new Set([...taken.keys(), ...list(beat.burst), ...(beat.kind === 'insured' ? list(beat.targets) : [])])) {
+    for (const id of new Set([...ids, ...list(beat.burst), ...(beat.kind === 'insured' ? list(beat.targets) : [])])) {
       const was = stood.current.get(id), at = taken.get(id) ?? (burst?.ids.includes(id) ? bangs(id) : beatMs * 0.3);
       if (!was) continue;
-      const kept = beat.kind === 'insured' ? (board.cards[id]?.gear ?? []).map((g) => g.draw) : [], foot = was.y + was.h + feet * 0.6;
+      const kept = beat.kind === 'insured' ? (board.cards[id]?.gear ?? []).map((g) => g.draw) : [], foot = was.who === 'you' ? street.querySelector<HTMLElement>('.fi-ledge')!.offsetTop - 4 * u : was.y + was.h + 128 * u;
       (was.gear ?? []).forEach((g, i) => {
         if (kept.includes(g.draw)) return void kept.splice(kept.indexOf(g.draw), 1);
         const it = imageOf(g.draw).cloneNode() as HTMLImageElement, out = i % 2 ? 1 : -1;
         Object.assign(it.style, { width: `${g.w}px`, height: `${g.h}px`, margin: `${-g.h / 2}px 0 0 ${-g.w / 2}px`, objectFit: 'contain' });
-        falls(box, it, { x: g.x + g.w / 2, y: g.y + g.h / 2 }, { x: was.x + was.w / 2 + out * (30 + 26 * i) * u, y: foot - g.h * 0.32 }, u, at + i * 45, out * (70 + 20 * i));
+        falls(floor, it, { x: g.x + g.w / 2, y: g.y + g.h / 2 }, { x: was.x + was.w / 2 + out * (30 + 26 * i) * u, y: foot - g.h * 0.32 }, u, at + i * 45, out * (70 + 20 * i));
         say('down', { after: (at + i * 45 + 330) / 1000, gain: -7, pan: pan(id), pitch: 5 - i * 2 });
       });
       const owed = ((beat.drops ?? []) as { id: string; n: number }[]).find((d) => d.id === id)?.n ?? 0;
       for (let i = 0; i < Math.min(7, owed); i++) {
         const it = slip.cloneNode(true) as HTMLElement, out = (i - (Math.min(7, owed) - 1) / 2) * 24;
         it.hidden = false;
-        falls(box, it, { x: was.x + was.w * (0.35 + 0.3 * ((i * 0.38) % 1)), y: was.y + was.h * 0.8 }, { x: was.x + was.w / 2 + out * u, y: foot }, u, at + i * 22, ((i * 53) % 90) - 45);
+        falls(floor, it, { x: was.x + was.w * (0.35 + 0.3 * ((i * 0.38) % 1)), y: was.y + was.h * 0.8 }, { x: was.x + was.w / 2 + out * u, y: foot }, u, at + i * 22, ((i * 53) % 90) - 45);
         if (i < 4) say('slip', { after: (at + i * 40 + 300) / 1000, gain: -4 - i, pan: pan(id) });
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat && `${coming?.n}.${beats.length}`]);
-  return <div ref={own} className="fi-homeward" aria-hidden><span hidden><Slip /></span></div>;
+  return <><div ref={stones} className="fi-homeward fi-fallen" aria-hidden /><div ref={own} className="fi-homeward" aria-hidden><span hidden><Slip /></span></div></>;
 }

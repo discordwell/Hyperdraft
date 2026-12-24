@@ -118,12 +118,15 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const { beat, coming } = table;
   // Where each balloon stood last: its scraps fly from there. A string of them goes off from the left to the right.
   const stood = useRef(new Map<string, Stood>());
+  const stand = useRef<{ lay: typeof lay; places: Map<string, Spot> } | null>(null); // the places all had a moment ago
+  // Who goes back to a hand, and when: by the place each has, and the one who sends them.
+  const taken = useMemo(() => takenAt(beat, table.beatMs, (id) => stand.current?.places.get(id)?.x ?? 0), [beat, table.beatMs]);
   const burst = useMemo((): Burst | null => {
     if (!beat || !Array.isArray(beat.burst)) return null;
     const middle = (id: string) => { const at = stood.current.get(id); return at ? at.x + at.w / 2 : 0; };
-    const taken = takenAt(beat, table.beatMs, middle), ids = list(beat.burst).sort((a, b) => middle(a) - middle(b)); // a token that is sent home bursts as it is taken
+    const ids = list(beat.burst).sort((a, b) => middle(a) - middle(b)); // a token that is sent home bursts as it is taken
     return { ids, at: beat.kind === 'home' ? ids.map((id) => taken.get(id) ?? 0) : bangsOf(beat, table.beatMs), n: table.beats.length };
-  }, [beat, table.beatMs, table.beats.length]);
+  }, [beat, taken, table.beatMs, table.beats.length]);
   const [rung, ring] = useState(0);
   const [charged, charge] = useState(-1); // on the board with this number Attack was pressed
   const wasOver = useRef(!!table.over), out = board.you.capital <= 0 || board.foe.capital <= 0;
@@ -131,7 +134,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const blocks = blocksIn(board.attack, coming), fights = Object.keys(blocks).length > 0;
   const floors = ([foe, you]: typeof rows) => ({ foe: foe.zone.map(({ id, ghost }) => ({ id, ghost, card: drawn(play.card(id)) })), you: you.zone.map(({ id, ghost }) => ({ id, ghost, card: drawn(play.card(id)) })) });
   /** While the blows fall, while a string of them goes off, and while two become one, everybody keeps the place he had as it began: nobody closes up behind one who has burst in the middle of it, or been taken in. */
-  const stand = useRef<{ lay: typeof lay; places: Map<string, Spot> } | null>(null), kept = beat && (fights || beat.kind === 'join' || beat.kind === 'home' || beat.joined || (burst && burst.ids.length > 1)) && stand.current?.lay === lay ? stand.current.places : null;
+  const kept = beat && (fights || beat.kind === 'join' || beat.kind === 'home' || beat.joined || (burst && burst.ids.length > 1)) && stand.current?.lay === lay ? stand.current.places : null;
   const places = new Map([...street(lay, floors(rows), blocks, board.active), ...kept ?? []]);
   useLayoutEffect(() => { if (!kept) stand.current = { lay, places }; });
   useEffect(() => {
@@ -246,8 +249,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Throws />
       <Joins />
       <Numbers />
-      <Homeward stood={stood} burst={burst} />
-      <Dues stood={stood} burst={burst} />
+      <Homeward stood={stood} burst={burst} taken={taken} />
+      <Dues stood={stood} burst={burst} taken={taken} />
       <Crash burst={burst} u={lay.u} />
     </div>
     </Here.Provider>
