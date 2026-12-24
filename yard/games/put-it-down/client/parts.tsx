@@ -308,11 +308,11 @@ export function Standing(props: { readonly id: string; readonly h: number; reado
   return <span data-offer={thing.picture} data-at={props.at} style={{ display: "flex" }}><ActionButton actionKey={props.at} reason={props.shut} tip={props.shut === undefined ? tip : undefined} className="pid-stands">{held}</ActionButton></span>;
 }
 
-/** Of a list: one key for all that are like it, and how many they are on its front edge. */
+/** Of a list: one key for all that are like it, and how many they are between the black keys at its back. On its front edge it lay over the last word of a long one. */
 export const Copies = (props: { readonly n: number; readonly children: ReactNode }) => (
   <span data-copies={props.n} style={{ position: "relative", display: "inline-flex" }}>
     {props.children}
-    {props.n > 1 && <b className="display" style={{ position: "absolute", right: 5, bottom: 5, padding: "0 8px", borderRadius: 6, background: INK.lacquer, color: INK.ivory, fontSize: 19, lineHeight: 1.3 }}>×{props.n}</b>}
+    {props.n > 1 && <b className="display" style={{ position: "absolute", left: "50%", top: 0, transform: "translateX(-50%)", padding: "1px 8px 2px", borderRadius: "0 0 6px 6px", background: INK.lacquer, color: INK.ivory, fontSize: 19, lineHeight: 1.3 }}>×{props.n}</b>}
   </span>
 );
 

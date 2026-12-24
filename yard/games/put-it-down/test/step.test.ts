@@ -54,10 +54,15 @@ describe("the last square", () => {
     const g = act({ ...act(caged([["sitter", 8, 400], ["night", 7, 400]], CAGE.squares - 1), "lift:1=6"), reach: [1, 0] }, "end");
     expect([door.over(g), people(g), door.health(g).you]).toEqual(["won", [], 1]);
   });
-  test("wins in the middle of a key as well, and the rest of the key is not played", () => {
-    const f = act(caged([["sitter", 7, 400]], CAGE.squares - 2, ["aswere", "brace"]), "lift:1=5"), r = door.step(f, door.read(f, "play:c1")!);
-    expect(door.over(r.state)).toBe("won");
+  // A stranger had all of them lit and waited a quarter of a minute for something to happen (12-24).
+  test("wins as soon as her end hangs low enough, with no turn to end, and not one rung sooner", () => {
+    const f = caged([["sitter", 8, 400], ["night", 7, 400]], CAGE.squares - 2);
+    expect(door.over(act(f, "lift:1=6"))).toBeNull();
+    const r = door.step(f, door.read(f, "lift:1=5")!);
+    expect([door.over(r.state), people(r.state), r.state.cage!.lit]).toEqual(["won", [], CAGE.squares]);
     expect((r.events.at(-1) as { readonly ev: unknown }).ev).toMatchObject({ t: "go", last: true });
+    // And where the throw moves nobody.
+    expect(door.over(act(caged([], CAGE.squares - 2), "lift:1=5"))).toBe("won");
   });
   test("and nothing else does: with all of them home it goes on", () => {
     const f = act(caged([["sitter", 7, 4]]), "lift:1=5");

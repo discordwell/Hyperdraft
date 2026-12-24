@@ -3,7 +3,9 @@
 import { expect, test } from "vitest";
 import { type RunState, rulesOf } from "../../../packages/run/src/index.ts";
 import { type Mine, book, game } from "../content/index.ts";
+import { engine } from "../client/engine.ts";
 import { EVENTS } from "../content/events.ts";
+import type { Fight } from "../fight/beam.ts";
 import { door } from "../fight/door.ts";
 import { GROUPS } from "../fight/foes.ts";
 
@@ -35,7 +37,17 @@ test("tuning a key takes 30 minutes and comes back to the same floor", () => {
 test("what there is no time for, or no need of, can't be done, and the page says which", () => {
   const shut = (s: RunState<Mine>) => ((p) => ("at" in p && p.at === "rest" && "offers" in p ? p.offers.map((x) => x.shut) : null))(rules.observe(s).page);
   expect(shut(home(25, 16))).toEqual(["heal", "pay"]);
-  expect(keys(home(10, 5))).toEqual(["leave"]);
+  expect(keys(home(10, 16))).toEqual(["leave"]);
+});
+
+// A stranger's last floor before the lift was a page with nothing to do on it, his minutes being spent (12-24).
+test("with no time left to put it down they stand still for a breath, once, for 2 rungs and no minute, and go on", () => {
+  for (const gold of [0, 19]) {
+    expect(keys(home(gold, 5))).toEqual(["rest:breath", "leave"]);
+    const s = after(home(gold, 5), "rest:breath");
+    expect([s.gold, s.health, s.place]).toEqual([gold, 7, { at: "chart" }]);
+  }
+  expect(keys(home(20, 5))).toEqual(["rest:down", "leave"]);
 });
 
 test("a morning spent to its last minute where nobody is home is as gone as one spent in a fight", () => {
@@ -93,4 +105,21 @@ test("every trade at every stop can be made by whoever has its price, and gives 
       expect.soft({ id: `${id}:${choice.id}`, minutes: to.gold < from.gold, rungs: to.health < from.health, more: to.health > from.health, keys: to.deck.length > from.deck.length, things: to.artifacts.length > from.artifacts.length, asks: to.asks.length > 0 })
         .toEqual({ id: `${id}:${choice.id}`, minutes: pays.has("pay"), rungs: pays.has("hurt"), more: gives.has("heal"), keys: gives.has("card") || pays.has("card"), things: gives.has("gain"), asks: ["upgrade", "remove", "copy", "artifact"].some((v) => gives.has(v)) });
     }
+});
+
+// A stranger won the hardest floor and was handed the one thing that did nothing for his deck (12-24).
+test("a hard floor and a landing lay out two things for the lid, and one of them or none is taken up", () => {
+  const start = rules.newRun({ seed: 1, difficulty: "hard" }), group = Object.keys(GROUPS).find((id) => GROUPS[id]!.rank === "hard")!;
+  const s: RunState<Mine> = { ...start, path: [start.chart.stops[0]!.id], place: { at: "fight", rank: "hard", group, then: [], fight: door.start({ seed: 1, act: 1, rank: "hard", group, foes: GROUPS[group]!.foes, deck: start.deck, artifacts: [], health: 16, healthMax: 16, rules: { mends: 0, price: 1, rest: 1, foeHits: 1, ...book.numbers.rules } as never }) } };
+  // The last of them wants nothing more, and goes as the turn ends.
+  const f = (s.place as unknown as { fight: Fight }).fight;
+  Object.assign(f, { waits: [], who: f.who.slice(0, 1).map((w) => ({ ...w, place: 4, want: 1 })), stay: { ...f.stay, tune: 5 }, arms: [30, 30] });
+  const won = after(s, "f:end"), two = after(won, "pass"), ask = two.asks[0] as { readonly artifacts: readonly string[] };
+  expect([won.artifacts, won.asks.length, ask.artifacts.length]).toEqual([[], 2, 2]);
+  expect(keys(two)).toEqual([...ask.artifacts.map((id) => `artifact:${id}`), "decline"]);
+  expect(after(two, `artifact:${ask.artifacts[1]}`).artifacts.map((a) => a.id)).toEqual([ask.artifacts[1]]);
+  expect(after(two, "decline").artifacts).toEqual([]);
+});
+test("the map says of a hard floor that it gives a thing for the lid", () => {
+  for (let seed = 1; seed < 9; seed++) for (const x of engine.observe(engine.newRun({ seed, difficulty: "hard", variant: null }, engine.profiles.fresh)).chart.stops) expect([x.kind, x.pays?.artifact ?? false]).toEqual([x.kind, x.kind === "hard"]);
 });

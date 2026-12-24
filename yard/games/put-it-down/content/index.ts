@@ -24,7 +24,9 @@ const WEDDING = 7, TABLE = 12;
 /** Who gives in to the first thing one tries: an act's first stop, and never a later one. */
 const SOFT = Object.keys(GROUPS).filter((id) => GROUPS[id]!.soft);
 /** What can be done where nobody is home: the cake is handed in on one floor alone, by whoever still has it. */
-const offeredAt = (book: Book<Mine>, s: RunState<Mine>) => restsOf(book, s).filter((r) => r.id !== "cake" || (s.path.length === TABLE && s.artifacts.some((a) => a.id === "cake")));
+const offeredAt = (book: Book<Mine>, s: RunState<Mine>) => restsOf(book, s).filter((r) => (r.id === "cake" ? s.path.length === TABLE && s.artifacts.some((a) => a.id === "cake") : r.id === "breath" ? s.gold < DOWN : r.id !== "down" || s.gold >= DOWN));
+/** What it takes to put it down where nobody is home, in minutes. With fewer left they only stand still for a breath, once, and go on: a stranger came to the last floor before the lift with his minutes spent and found a page on which nothing could be done (12-24). */
+const DOWN = 20;
 
 export const book: Book<Mine> = {
   tongue: words, cards: CARDS, groups: GROUPS, door,
@@ -45,7 +47,9 @@ export const book: Book<Mine> = {
   },
   gold: { start: MORNING, won: { fight: [0, 0], hard: [0, 0], boss: [0, 0] } },
   own: () => ({ late: false, floor: 0 }),
-  won(w, { result }) {
+  won(w, { rank, result }) {
+    // One of two, as on a landing: a single one was handed over, and was often of no use to the deck (a stranger, 12-24: "no use at all to my deck, no choice").
+    if (rank === "hard") w.offerArtifact("find");
     w.spend("events", Math.min(w.s.gold, result.turns * TURN_MINUTES));
     w.s.own.late = w.s.gold === 0;
     // The cake slid off.
@@ -65,9 +69,9 @@ export const book: Book<Mine> = {
     price: { card: { common: 20, uncommon: 30, rare: 45 }, artifact: 50, vary: 0.1, sale: 0.5 },
     shelf: { common: 2, uncommon: 2, rare: 1, artifacts: 1, build: { n: 1, odds: { common: 1, uncommon: 1 } } }, removal: { price: 20, more: 10 },
   },
-  artifacts: ARTIFACTS, prizes: { find: 1, hard: true, instead: [{ v: "gold", n: 30 }] },
+  artifacts: ARTIFACTS, prizes: { find: 2, instead: [{ v: "gold", n: 30 }] },
   // Nobody home. What is done there takes its minutes and can be done as often as the morning lasts: only going on leaves.
-  rest: [{ id: "down", does: [{ v: "pay", n: 20 }, { v: "heal", n: 3 }] }, { id: "tune", does: [{ v: "pay", n: 30 }, { v: "upgrade", n: 1 }] }, { id: "cake", does: [{ v: "upgrade", n: 3 }] }],
+  rest: [{ id: "down", does: [{ v: "pay", n: DOWN }, { v: "heal", n: 3 }] }, { id: "breath", does: [{ v: "heal", n: 2 }] }, { id: "tune", does: [{ v: "pay", n: 30 }, { v: "upgrade", n: 1 }] }, { id: "cake", does: [{ v: "upgrade", n: 3 }] }],
   places: {
     rest: {
       legal: (book, s) => [...offeredAt(book, s).filter((r) => book.tongue.can(r.does, lookOf(book, s))).map((r) => ({ key: `rest:${r.id}`, do: "rest", id: r.id }) as const), { key: "leave", do: "leave" }],
@@ -76,6 +80,7 @@ export const book: Book<Mine> = {
         if (a.id === "cake") w.s.artifacts = w.s.artifacts.filter((x) => x.id !== "cake");
         w.say(restsOf(w.book, w.s).find((r) => r.id === a.id)!.does);
         w.s.own.late = w.s.gold === 0;
+        if (a.id === "breath") w.leave();
       },
       see: (book, s, _at, can) => ({
         at: "rest",

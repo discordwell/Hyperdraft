@@ -20,7 +20,7 @@ import { HUE, INK } from "./skin.tsx";
 
 /** The words of a key step down through these until they stand whole: how large, and what share of the key its picture keeps. */
 type Step = { readonly size: number; readonly back: number };
-const PAGE: readonly Step[] = [...[24, 22, 21, 20, 19, 18, 17, 16].map((size) => ({ size, back: 0.44 })), { size: 17, back: 0.36 }, { size: 16, back: 0.36 }, { size: 16, back: 0.3 }];
+const PAGE: readonly Step[] = [...[24, 22, 21, 20, 19, 18, 17, 16].map((size) => ({ size, back: 0.44 })), { size: 17, back: 0.36 }, { size: 16, back: 0.36 }, { size: 16, back: 0.3 }, { size: 15, back: 0.3 }, { size: 15, back: 0.27 }];
 const HAND: readonly Step[] = [...PAGE, ...[15, 14, 13, 12].map((size) => ({ size, back: 0.3 }))];
 /** On a phone, where a key is as wide as a thumb's length and no more. */
 const PHONE: readonly Step[] = [...[17, 16, 15, 14].map((size) => ({ size, back: 0.42 })), ...[15, 14, 13].map((size) => ({ size, back: 0.32 })), { size: 13, back: 0.26 }, { size: 12, back: 0.26 }, { size: 12, back: 0.2 }];

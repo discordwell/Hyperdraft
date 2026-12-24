@@ -589,6 +589,9 @@ export function pull(f: Fight, low: End, to: number, log: Log): boolean {
   f.made.swing += swings;
   slide(f, log, hop);
   leave(f, log);
+  // The last squares of the cage's sign light as soon as her end hangs low enough: it takes the piano then and does not wait for the turn's end
+  // (a stranger had all of them lit, saw nothing happen for a quarter of a minute and thought it had stopped, 12-24).
+  if (f.cage !== undefined && f.cage.lit + lights(f) >= CAGE.squares) return levels(f, log), true;
   if (lies(f) === was) {
     f.made.swing -= swings;
     return false;

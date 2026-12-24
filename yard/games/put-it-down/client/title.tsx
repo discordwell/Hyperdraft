@@ -76,8 +76,8 @@ export function TitlePage({ box: { size } }: Props) {
   ];
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "clip", background: INK.lacquer }}>
-      <Front size={size} picture="bg/title" title={words.title} says={asks === null ? <>{words.hook}<RecordNotice style={{ margin: "4px auto 0", fontSize: phone ? 13 : 16, color: INK.bone }} /></> : <GivesUp />} items={items} sinks={phone ? 46 : 0} />
-      <div data-region="past" style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 8 : 20, color: INK.ivory }}>{store.past.last.length > 0 && <><StreakLine /><LastRuns /></>}{shell.save.kind === "stale" && <SaveRefused save={shell.save} />}</div>
+      <Front size={size} picture="bg/title" title={words.title} says={asks === null ? <>{words.hook}<RecordNotice style={{ margin: phone ? "10px auto 0" : "4px auto 0", fontSize: phone ? 13 : 16, color: INK.bone }} /></> : <GivesUp />} items={items} beside />
+      <div data-region="past" style={{ position: "absolute", ...(phone ? { right: 10, top: 8 } : { left: 24, top: 20 }), color: INK.ivory }}>{store.past.last.length > 0 && <><StreakLine /><LastRuns /></>}{shell.save.kind === "stale" && <SaveRefused save={shell.save} />}</div>
     </div>
   );
 }

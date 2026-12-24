@@ -258,7 +258,7 @@ export function OfferPage(props: Props) {
   if (page === null) return null;
   const { cards, artifacts, gained, gold } = page;
   const { size } = props.box, phone = useForm() === "phone";
-  const high = (keys: "found" | "cards", n: number): number => standsHigh(size, keys, n, phone, besideHand(size, keys, phone));
+  const high = (keys: "found" | "cards", n: number): number => (n > 1 ? standsHigh(size, keys, n, phone) : standsHigh(size, keys, n, phone, besideHand(size, keys, phone)));
   if (cards === null) {
     // One thing has a key of its own beside LEAVE IT, and is pressed itself as well.
     const one = artifacts?.length === 1 ? artifacts[0] : undefined;
@@ -324,6 +324,8 @@ export function PickPage(props: Props) {
   const page = askOf(props.model, "pick");
   const { obs, legal } = props.model, phone = useForm() === "phone";
   if (page === null || obs === null) return null;
+  /** Those that can be tuned: one that is tuned already has no better face to be shown beside its own. */
+  const better = new Set(page.why === "upgrade" ? obs.deck.filter((c) => page.cards.includes(c.uid)).map((c) => `${c.id}+${c.level}`) : []);
   return (
     <>
       <Behind pale picture={page.why === "remove" ? "bg/room" : "bg/rest"} w={props.box.size.w} h={props.box.size.h} />
@@ -338,7 +340,7 @@ export function PickPage(props: Props) {
         onBack={() => props.send(legal.has("back") ? { kind: "act", key: key("back") } : { kind: "undo" })}
         cards={obs.deck.map((c) => ({ uid: uidOf(c.uid), copy: `${c.id}+${c.level}`, face: faceOf(c.id, c.level, uidOf(c.uid)), key: page.cards.includes(c.uid) ? key(`pick:${c.uid}`) : null, why: page.why === "upgrade" ? "It is tuned already." : null }))}
         {...(phone ? {} : { list: { sizes: LISTED, tabLeast: 0, tab: () => null } })}
-        draw={({ face }, at) => <Copies n={at.n ?? 1}><Key face={at.large && page.why === "upgrade" ? { ...faceOf(face.id!, face.tier! + 1, face.uid), was: face } : face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} tips sight={phone && !at.large ? at.w : undefined} /></Copies>}
+        draw={({ face }, at) => <Copies n={at.n ?? 1}><Key face={at.large && better.has(`${face.id}+${face.tier ?? 0}`) ? { ...faceOf(face.id!, face.tier! + 1, face.uid), was: face } : face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} tips sight={phone && !at.large ? at.w : undefined} /></Copies>}
       />
       <Flights {...props} />
     </>

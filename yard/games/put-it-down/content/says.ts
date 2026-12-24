@@ -24,7 +24,7 @@ export const cameDown = (it: { readonly end: 0 | 1; readonly weight: number; rea
 export const NOTE = "Yours, if they put it down here. 39th floor";
 
 /** What can be done where nobody is home, by the id of the Book's `rest`. */
-export const RESTS: Readonly<Record<string, string>> = { down: "Put it down", tune: "Tune one key", cake: "Hand the cake in, tune 3 keys" };
+export const RESTS: Readonly<Record<string, string>> = { down: "Put it down", breath: "Stand still for a breath", tune: "Tune one key", cake: "Hand the cake in, tune 3 keys" };
 
 export const minutes = (n: number): string => (n === 1 ? "1 minute" : `${n} minutes`);
 export const tillNoon = (n: number): string => (n === 0 ? "It is noon" : `${minutes(n)} till noon`);

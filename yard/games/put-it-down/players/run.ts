@@ -44,7 +44,7 @@ function looksRoad(s: S, acts: readonly Act<Mine>[], d: () => number): string {
       case "take": return 10 + 10 * RARE.indexOf(CARDS[a.card]!.rarity) + (CARDS[a.card]!.cost ?? 0) + d();
       case "hold": return 10 + d();
       case "go": return (hurt ? ["hard", "fight", "unknown", "find", "shop", "rest"] : ["rest", "fight", "hard", "unknown", "shop", "find"]).indexOf(kind(a)) + d();
-      case "rest": return a.id === "cake" ? 9 : a.id === "down" ? (s.health * 4 < s.healthMax * 3 ? 8 : 0) : s.gold > 90 ? 5 : 0;
+      case "rest": return a.id === "cake" ? 9 : a.id === "breath" ? (s.health < s.healthMax ? 9 : 0) : a.id === "down" ? (s.health * 4 < s.healthMax * 3 ? 8 : 0) : s.gold > 90 ? 5 : 0;
       case "buy": return a.ware === "artifacts" ? 6 : s.gold > 120 ? 4 + d() : 0;
       case "choose": return 2 + d();
       case "pick": return 1 + d();
