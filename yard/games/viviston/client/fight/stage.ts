@@ -965,7 +965,7 @@ export class Stage {
     for (const [id, { until, x, y }] of this.waits) if (until <= this.now || !at.has(id) || this.drags(id)) this.waits.delete(id); else at.set(id, { x, y });
     if (this.going !== null) {
       let i = 0;
-      for (const q of v.things) if (q.home === null) { const p = this.p(q.id), r = this.rib([1, 2, 0, 3, 4][i % 5]!); at.set(q.id, this.going.ids.has(q.id) ? { x: r.x + 40 * this.k, y: r.y - 66 * this.k } : { x: this.w + 200 * this.z, y: p.y - 30 * this.k }); if (this.going.ids.has(q.id)) i++; }
+      for (const q of v.things) if (q.home === null) { const p = this.p(q.id), r = this.rib([1, 2, 0, 3, 4][i % 5]!), loose = this.fruits.fell(q.id, this.z, this.now), gone = this.now - this.going.from; at.set(q.id, /* what fell off the Orchard and found no cubicle is seen to drift off (asked for so, 2026-12-24) */ loose !== null && !this.going.ids.has(q.id) ? { x: loose.x + (70 + 60 * gone) * gone * this.z, y: loose.y - 55 * gone * this.z } : this.going.ids.has(q.id) ? { x: r.x + 40 * this.k, y: r.y - 66 * this.k } : { x: this.w + 200 * this.z, y: p.y - 30 * this.k }); if (this.going.ids.has(q.id)) i++; }
     }
     for (let r = 0; r < RIBS; r++) { const p = this.woundAt(r); at.set(`w${r}`, { x: p.x, y: p.y }); }
     // Her hands: the empty ones hang under her, the others are at what they hold.
@@ -2840,6 +2840,7 @@ export class Stage {
     else if (q.kind === "plate") plate(g, 50 * z);
     else if (this.hulls === null || q.kind !== "wreck") wreck(g, q.of ?? "pike", 54 * z);
     g.restore();
+    if (!stowed && this.going !== null && !this.going.ids.has(q.id) && this.fruits.fell(q.id, z, this.now) !== null) write(t, q.n, p.x + j.x, p.y + j.y, 34 * z, "#ffb3a5");
     if (stowed || this.going !== null) return;
     t.save(); t.globalAlpha = Math.max(0.5, alpha) * this.plainly(q.id);
     const left = end === null || typeof q.land === "number" ? q.n : (thingOf(end, q.id)?.n ?? 0);
