@@ -50,13 +50,15 @@ import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
-import { rideLines, sumWords } from "../line.tsx";
+import { rideLines } from "../bill-words.ts";
+import { sumWords } from "../line.tsx";
 import { DEBT_MEANS } from "../gods.ts";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
 import { godsOfRun } from "../turn.tsx";
 import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, lineData, owing as owingRun, tricksOf } from "./pack.tsx";
 import { saidAt } from "../slice.tsx";
+import { HITS } from "../foe-signs.ts";
 import { JUST_IN, WAITS_CHIP, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
 import { viewsOf } from "../laid.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
@@ -249,11 +251,12 @@ describe("the sticker", () => {
     expect(ride.words).toBe(mechOf(engine.observe(s))!.line.ride.words);
     expect(ride.after!.wipeOut).toBe(true);
     const t = sticker(page(s));
-    const lines = rideLines(ride, s.run.hp);
+    const lines = rideLines(ride, s.run.hp, read(game, s).enc.player.block);
     expect(lines.some((x) => x.startsWith("You wipe out: "))).toBe(true);
     for (const x of lines) expect(t.tag.replaceAll("&#x27;", "'")).toContain(x);
     expect(t.inner).toContain(`−${ride.after!.takes}<`);
-    expect(t.inner.replace(/<[^>]*>/g, " ").match(/−/g)).toHaveLength(1);
+    // The price, and on the fall's own sign the energy her next turn is short of.
+    expect(t.inner.replace(/<[^>]*>/g, " ").match(/−/g)).toHaveLength(2);
   });
 });
 
@@ -297,7 +300,7 @@ describe("a foe's intent", () => {
     expect(first).toEqual(WAITS_CHIP);
     expect(client.glyphs[WAITS_CHIP.glyph]).toBeDefined();
     expect(rest.length).toBe(base().intent!.parts.length);
-    for (const c of rest) expect(c.tip.startsWith(JUST_IN)).toBe(true);
+    for (const c of rest) expect(c.tip.startsWith(HITS.has(c.glyph) ? `Next turn it hits for ${c.n}.` : JUST_IN), c.tip).toBe(true);
     for (const c of intentOf(base(), { intentsHidden: false })!.chips) {
       expect(c.glyph).not.toBe(WAITS_CHIP.glyph);
       expect(c.tip.startsWith(JUST_IN)).toBe(false);
