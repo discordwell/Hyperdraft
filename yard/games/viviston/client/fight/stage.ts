@@ -33,7 +33,7 @@ import type { Hull, Hulls } from "./hulls-types.ts";
 import { makeHulls, piece } from "./hulls.ts";
 import { columnsOf, type Free, SIGN, type Stood } from "./blow-column.ts";
 import { HAND, fine, fromUnder, hidden, inRing, noted as notes } from "./finger.ts";
-import { C, OWED, dark, type Face, NAMES, NAMES_PHONE, UNDER, drop, even, fold, font, grounded, named, palm, pitch, plated, quote, speech, standing, under, wiped, write } from "./ink.ts";
+import { C, OWED, dark, type Face, NAMES, NAMES_PHONE, TAKES, UNDER, drop, even, fold, font, grounded, named, palm, pitch, plated, quote, speech, standing, under, wiped, write } from "./ink.ts";
 import { city, ray } from "./city.ts";
 import type { PutsCity } from "../../look/city/on-board.ts";
 import { among, type Grasp, grasp, PLACED, sized, strewn } from "./grasp.ts";
@@ -240,8 +240,6 @@ const HELD = 150;
 const ROWED = 0.48, MOST = 1.1;
 /** For so many seconds a ship is still taken hold of where it lay before it moved. */
 const REMEMBERED = 3;
-/** The one light of all that takes what is carried: a bay, a cubicle, a ship. `bright` and `edge`: where a blow comes down. */
-const TAKES = { fill: "rgba(255,226,190,.09)", bright: "rgba(255,226,190,.2)", line: "rgba(255,226,190,.55)", edge: "rgba(255,226,190,.95)" } as const;
 /** So far from its plates a ship still gets the hand that is let go of there. */
 const REACHES = 190;
 /** So far beside what is seen of a ship it is still that ship that is meant. */
@@ -2451,8 +2449,8 @@ export class Stage {
   /** Where something stands that has no place of its own. */
   get middle(): Spot { return { x: this.w * 0.5, y: this.bar + 250 * this.k }; }
   front(rib: number): Spot { return this.frontOf(rib); }
-  /** Where a blunt blow meets her that nothing stops: on the leaf of armour beside that rib (asked for so, 2026-12-23). */
-  dents(rib: number): Spot { const r = this.rib(rib, true); if (!this.trial) return r; const x = (r.x + this.frontOf(rib, true).x) / 2; return { x, y: this.o.her.under(x)?.y ?? r.y }; }
+  /** Where a blunt blow meets her that nothing stops: on the leaf of armour beside that rib (asked for so, 2026-12-23). What comes out of Absolute comes down with its light, in the middle of the bay (asked for so, 2026-12-24). */
+  dents(rib: number): Spot { const r = this.rib(rib, true); if (!this.trial) return r; const front = this.frontOf(rib, true).x, x = gated(this.view as Fight) ? front : (r.x + front) / 2; return { x, y: this.o.her.under(x)?.y ?? r.y }; }
   /** Where a blow meets what is held in front of a rib. */
   stops(rib: number): Spot { const p = this.frontOf(rib, true); return { x: p.x, y: p.y - 26 * this.z }; }
 
@@ -2817,12 +2815,14 @@ export class Stage {
     const { z, u } = this, most = Math.max(18, 25 * z), apart = 9 * z; t.font = font(100);
     const wide = all.map((q) => t.measureText(q.text).width / 100 + (q.dots === undefined ? 0 : 0.2 + 0.4 * q.dots) + MARKED), ribs = this.rib(1).x - this.rib(0).x;
     return all.map((q, i) => {
-      const here = all.flatMap((o, n) => (o.rib === q.rib ? [n] : [])), sum = here.reduce((n, o) => n + wide[o]!, 0), px = Math.max(16, Math.min(most, (Math.abs(ribs) - 14 * z - apart * (here.length - 1)) / sum)), at = this.metAt(q.rib as number), before = here.slice(0, here.indexOf(i)).reduce((n, o) => n + wide[o]! * px + apart, 0), left = at.x - (sum * px + apart * (here.length - 1)) / 2 + before, own = t.measureText(q.text).width / 100;
+      const here = all.flatMap((o, n) => (o.rib === q.rib ? [n] : [])), sum = here.reduce((n, o) => n + wide[o]!, 0), px = Math.max(16, Math.min(most, (Math.abs(ribs) - 14 * z - apart * (here.length - 1)) / sum)), at = this.countsAt(q.rib as number), before = here.slice(0, here.indexOf(i)).reduce((n, o) => n + wide[o]! * px + apart, 0), left = at.x - (sum * px + apart * (here.length - 1)) / 2 + before, own = t.measureText(q.text).width / 100;
       return { x: left + (MARKED + own / 2) * px, y: (this.o.her.under(at.x)?.y ?? at.y - 100 * u) + 14 * u, px };
     });
   }
+  /** The numbers of the blows at this bay stand about here on her armour: before Absolute in the light that falls there (asked for so, 2026-12-24). */
+  private countsAt(rib: number): Spot { const met = this.metAt(rib); return gated(this.view as Fight) ? { ...met, x: this.frontOf(rib).x } : met; }
   /** Where a number that stands on her armour over this bay is in the frame over that, a little larger. */
-  private inFrame(rib: number, at: Spot): Spot { const p = this.frontOf(rib); return { x: p.x + LARGER * (at.x - this.metAt(rib).x), y: p.y }; }
+  private inFrame(rib: number, at: Spot): Spot { const p = this.frontOf(rib); return { x: p.x + LARGER * (at.x - this.countsAt(rib).x), y: p.y }; }
   /** Its mark, before the number of a blow. */
   private beforeIt(t: CanvasRenderingContext2D, as: Struck, text: string, at: Spot, px: number, color: string): void { t.font = font(px); icon(t, as, at.x - t.measureText(text).width / 2 - (0.16 + 0.55 + 0.55) * px, at.y, 1.1 * px, color); }
   /** What a ship strikes with this turn: one of a kind for each, and at how many bays. `of`: the first of them. */
@@ -3707,7 +3707,7 @@ export class Stage {
   /** `shy`: it is only shown where it covers no number. Whether it is shown. */
   private speak(v: Fight, { at: id, text, spot }: Line & { readonly spot?: Spot }, shy = false): boolean {
     // About a rib it stands above her back: her side is where she is looked at (asked for by the lead, 2026-12-23). In the new look it speaks of the blow that ends there, and stands beside its way (`notes`).
-    const rib = isWound(id) && spot === undefined, at = spot ?? (id === END ? this.button() : this.p(id)), p = !rib ? at : this.trial ? this.metAt(Number(id.slice(1))) : { x: at.x, y: at.y - BACK * this.k };
+    const rib = isWound(id) && spot === undefined, at = spot ?? (id === END ? this.button() : this.p(id)), p = !rib ? at : this.trial ? this.countsAt(Number(id.slice(1))) : { x: at.x, y: at.y - BACK * this.k };
     return this.o.note({ text, shy, turn: v.turn, acts: this.played, moving: this.moving(), at: { x: p.x, y: p.y, ...(rib ? { rib: Number(id.slice(1)) } : {}), r: id === END ? this.button().r : rib ? 6 * this.z : isWound(id) ? 58 * this.z : handOf(v, id) !== undefined ? 40 * this.z : this.radius(id) + 20 * this.z } }) !== false;
   }
   /** Whether a loose thing is still on its way to where it will drift. */

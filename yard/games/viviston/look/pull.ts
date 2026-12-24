@@ -16,8 +16,10 @@ import { clamp } from './art.ts';
 /** `far`: how far it is on its way, 0 to 1. `by`: while it is pulled, how far the pointer has gone with it on the screen. */
 export type Held = { readonly id: string; readonly far: number; readonly is: 'pulled' | 'lifted' | 'done'; readonly by?: Spot };
 /** One that can be pulled: how far and which way on the screen until it is what it becomes, and what is told of it while it is pulled. */
-export type Pulled = { readonly open: boolean; /** Undo cannot bring back what it does: one press only picks it, a mouse's too. */ readonly kept?: boolean; /** She becomes more by it: her skin is heard to give. */ readonly skin?: boolean; readonly way: () => Spot; readonly tells: Partial<Pointing> };
+export type Pulled = { readonly open: boolean; /** Undo cannot bring back what it does: one press only picks it, a mouse's too. */ readonly kept?: boolean; /** She becomes more by it: her skin is heard to give. */ readonly skin?: boolean; readonly way: () => Spot; /** Let go of here it is done as well, however far it has come: the place that takes it (asked for so, 2026-12-24). */ readonly into?: (p: Spot) => boolean; readonly tells: Partial<Pointing> };
 
+/** So far on the way it is done when it is let go of. */
+export const meant = (held: Held | null): boolean => held !== null && (held.is === 'done' || (held.is === 'pulled' && held.far >= MEANT));
 /** From where on a pull is meant; how far a press lifts it; and how long, in ms, it takes from there until it is done, and it stays as it became if the page does. */
 const MEANT = 0.66, LIFTS = 0.34, DONE = 320, STAYS = 1700;
 const stop = (e: Event): void => { e.preventDefault(); e.stopPropagation(); };
@@ -52,7 +54,7 @@ export function usePull({ model, send }: Pick<Props, 'model' | 'send'>, root: Re
       const move = (m: PointerEvent): void => {
         const by = { x: m.clientX - from.x, y: m.clientY - from.y }; if (m.pointerId !== finger || (!up && Math.hypot(by.x, by.y) < 9)) return;
         if (!up) { up = true; tips.lifted(finger); shut(); taken(); el.setPointerCapture(finger); } /* what is told of a word would lie over it */
-        const was = id; share = -1; for (const w of ways) { const s = w.begins + (by.x * w.x + by.y * w.y) / (w.x * w.x + w.y * w.y); if (s > share) { share = s; id = w.id; } } share = clamp(share);
+        const was = id; share = -1; for (const w of ways) { const s = w.begins + (by.x * w.x + by.y * w.y) / (w.x * w.x + w.y * w.y); if (s > share) { share = s; id = w.id; } } const place = ways.find((w) => all[w.id]?.into?.({ x: m.clientX, y: m.clientY }) === true); if (place !== undefined) { id = place.id; share = 1; } share = clamp(share);
         // A captured pointer has left what it was over: what it would come to stays on the bar all the same.
         if (was !== id || point.get().el === null) tells(id);
         gives(id, share); hold({ id, far: Math.round(share * 60) / 60, is: 'pulled', by });
