@@ -68,10 +68,12 @@ export function answeringCards(es: EncSim, a: Answer): CardUid[] {
     .map((h) => h.uid);
 }
 
-/** How often he can still be held by any card spent on him (the `bribe` rule): 0 for one just in, one who Hesitates and one nothing of yours reaches. */
+/** How often he can still be held by any card spent on him (the `bribe` rule): 0 for one just in, one who Hesitates, one nothing of yours reaches, and one who takes any card for something of his own. */
 export function bribesLeft(es: EncSim, e: EnemyState): number {
   const times = staticsOf(es, "bribe").reduce((n, s) => n + s.times, 0);
   if (times === 0 || e.intent === null || e.intent.hesitate || e.justIn || !touchable(es).includes(e)) return 0;
+  const own = answerOf(es, e);
+  if (own !== null && !("gold" in own) && own.symbol === "wild") return 0;
   return Math.max(0, times - (es.enc.bribed?.[e.uid] ?? 0));
 }
 

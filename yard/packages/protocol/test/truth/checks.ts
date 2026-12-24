@@ -137,7 +137,9 @@ function promises(sentence: string): Expect[] | "none" | null {
   if (/^Still in your hand when your turn ends: |^Gone when your turn ends\.$/.test(s)) return "none";
   if (/^Owe \d+\.$|^The others swing at him, not at you\.$|^Captain Royce holds back one blow this turn\.$/.test(s)) return "none";
   // Sentences with no number to keep, or whose number is a rule ("equal to", "for each"), a choice or a later turn.
-  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Shake off your |^Take (?:all of the target's|every enemy's) Grit|^Exhaust any number|^You may |^The next card|^Every card you play this turn has Both|^Cards you draw this turn are Paired|^The cards left in your hand stay|^Never misses|^No card in your hand misses|^The target bleeds at once|^This goes (?:back to your hand|on top of your draw pile)|^(?:Next|Each of your next \d+) turns?|^The cards you spent last turn come back| comes? back to your hand, Paired|^Every symbol in your hand is wild|^Your Block stays next turn|^Has Both\.$|^Pocket\.$|^Exhaust\.$|^Once a turn\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw (?:cards )?until |^Add a |^Its attack lands |^Take any number of symbols off |^They go back\.$/.test(s)) return "none";
+  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Shake off your |^Take (?:all of the target's|every enemy's) Grit|^Exhaust any number|^You may |^The next card|^Every card you play this turn has Both|^Cards you draw this turn are Paired|^The cards left in your hand stay|^Never misses|^No card in your hand misses|^The target bleeds at once|^This goes (?:back to your hand|on top of your draw pile)|^(?:Next|Each of your next \d+) turns?|^The cards you spent last turn come back| comes? back to your hand, Paired|^Every symbol in your hand is wild|^Your Block stays next turn|^Has Both\.$|^Pocket\.$|^Exhaust\.$|^Once a turn\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw (?:cards )?until |^Add a |^Its attack lands |^Take any number of symbols off |^They go back\.$|^The next wave comes in now\.$|^Every enemy about to do something else attacks you| next turn counts? twice\.$/.test(s)) return "none";
+  // Come On In: whom it hits is whoever came in with it.
+  if (/^Deal \d+ damage to each of them\.$/.test(s)) return "none";
   return null;
 }
 
@@ -165,6 +167,7 @@ export function promisesOf(game: Game, card: HandCardView): { expects: Expect[];
     if (/^Double |^Put the target's /.test(body)) unchecked.add("status");
     // How many it takes to show the symbols is not known, so the card's draws are not all shown.
     if (/^Draw (?:cards )?until /.test(body)) unchecked.add("draw");
+    if (/ to each of them\.$/.test(body)) unchecked.add("hit");
     if (p === null) {
       unread.push(sentence);
       continue;
@@ -275,7 +278,9 @@ export function checkPlay(on: Instrumented, seen: Observation, card: HandCardVie
         const met = (t: Tagged & { e: Extract<GameEvent, { e: "hit" }> }): Statuses | null | undefined =>
           front != null && t.e.target.unit === "enemy" && t.e.target.uid === front && seen.screen.view === "encounter" ? seen.screen.enemies.find((e) => e.uid === front)?.statuses : t.at?.target;
         const shows = (n: number, t: Tagged & { e: Extract<GameEvent, { e: "hit" }> }, listed: boolean) => (listed ? t.e.amount === n : lands(n, t.e.amount, t.at?.you ?? noStatuses(), met(t) ?? noStatuses()));
-        const onTarget = hits.filter((t) => t.e.target.unit === "enemy" && (t.e.target.uid === target || t.e.target.uid === front));
+        // Under Drunk and Disorderly a card that will miss is aimed at him and hits everybody, as it says.
+        const sweeps = card.miss === "sweeps";
+        const onTarget = hits.filter((t) => !sweeps && t.e.target.unit === "enemy" && (t.e.target.uid === target || t.e.target.uid === front));
         // The target may fall to anything on the way, a trigger included (Con Artist on Sucker Punch's own Exposed).
         const fell = events.some((t) => t.e.e === "defeated" && (t.e.enemy === target || t.e.enemy === front));
         if (onTarget.length !== aimed.length && !(fell && onTarget.length < aimed.length)) say(`${onTarget.length} hits on the target, shown ${aimed.length}`);

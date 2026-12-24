@@ -51,6 +51,7 @@ test("a lost Hard run: Room 9, its last day, and AGAIN on Hard", async ({ page }
   // 2026-12-20: it is told every run; regression, 2026-12-24: a run begun from here never told it).
   const hook = page.locator("[data-region=hook]");
   await expect(hook).toHaveText(noirStory.opening.line);
+  await expect(page.locator("[data-region=margin-note]")).toHaveCount(0); // a first note waits for the press too
   await page.locator(".enc-hand-card").first().click();
   await expect(hook).toHaveCount(0);
   expect(errors).toEqual([]);

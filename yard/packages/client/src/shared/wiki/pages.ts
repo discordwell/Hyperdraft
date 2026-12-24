@@ -53,8 +53,8 @@ export function cardsLeft(id: string): readonly string[] {
  * Of an offered card's words those that are new to him, a term's id each; null where nothing on it is, nor any card it
  * leaves in his deck.
  */
-export function newOn(offered: CardFaceView, deck: readonly CardFaceView[]): readonly string[] | null {
-  const terms = newTerms(offered, deck);
+export function newOn(offered: CardFaceView, deck: readonly CardFaceView[], taught: readonly string[]): readonly string[] | null {
+  const terms = newTerms(offered, deck, taught);
   return terms.length === 0 && cardsLeft(offered.card).every((c) => deck.some((d) => d.card === c)) ? null : terms;
 }
 
