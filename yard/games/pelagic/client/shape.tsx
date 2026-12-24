@@ -359,8 +359,8 @@ export type PgObs = Observation & {
   readonly undoable: readonly ActionKey[];
 };
 
-/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts); and the cards a look nobody was asked about has turned up (turned.ts). */
-export type PgView = View & { readonly told?: ToldSoFar | undefined; readonly turned?: Turned | undefined };
+/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts); and the cards a look nobody was asked about has turned up (turned.ts). `foundNone`: how many looks have found her deck empty. */
+export type PgView = View & { readonly told?: ToldSoFar | undefined; readonly turned?: Turned | undefined; readonly foundNone?: number };
 
 // ---- the slice (slice.tsx) ----------------------------------------------------------------------------------------------
 
@@ -397,6 +397,8 @@ export type Local = {
   readonly went: Went | null;
   /** Whether the newest step was a night's sleep at a Rest, whose den stands over the slope a moment (rest.tsx `Slept`). */
   readonly slept?: boolean;
+  /** The way she has taken at an Unknown, till the picture has answered it (answer.tsx). */
+  readonly took?: Took | null;
   /** What the newest step brought her between two hunts, seen home once (homing.tsx). */
   readonly brought?: Brought | null;
   /** The words the seahorse has stirred for on this device (stirs.ts), the one RULES opens at now, and the one still to be seen in the step that is told. */
@@ -407,6 +409,9 @@ export type Local = {
   readonly met?: readonly string[];
   readonly greeted?: string | null;
 };
+
+/** A way taken at an Unknown: of which piece, and its number there. `lost`: how much of her arms was without strength as she took it. `left`: the card she has left behind for it. */
+export type Took = { readonly piece: string; readonly way: number; readonly lost: number; readonly left?: string };
 
 /**
  * The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid. `act` and
@@ -698,7 +703,7 @@ export const VALUE = {
  */
 export const GLYPHS = [
   // mana and the bar
-  "glow", "drift", "heat", "generic", "source", "health", "catch", "keepsake", "depth", "gang", "map",
+  "glow", "drift", "heat", "glow-drift", "glow-heat", "drift-heat", "any-colour", "generic", "source", "health", "catch", "keepsake", "depth", "gang", "map",
   // orders (3.1) and the round
   "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies",
   // the hunt's intents and marks (3.2 step 3), and the hunter's three stages

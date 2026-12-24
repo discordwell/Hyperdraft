@@ -67,7 +67,7 @@ describe("the page under a finger", () => {
     const hovering = css.media.filter((m) => m.body.includes(":hover"));
     expect(hovering.length).toBeGreaterThan(0);
     for (const m of hovering) expect(m.when).toBe("(hover: hover)");
-    expect(hovering.map((m) => m.body.trim())).toContain("button:hover:not(:disabled) { outline: 2px solid var(--focus); }");
+    expect(hovering.map((m) => m.body.trim())).toContain(`button:hover:not(:disabled, [data-outline="own"], :has([data-outline="here"])) { outline: 2px solid var(--focus); }`);
   });
 
   it("draws no frame round a place in the hand whose card is still on its way", () => {

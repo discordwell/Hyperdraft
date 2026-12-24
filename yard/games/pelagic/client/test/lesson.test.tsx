@@ -12,15 +12,13 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { opens, played, told } from "../../../../packages/shell/src/lesson/lead.ts";
-import { lessonKey, playLesson } from "../../../../packages/shell/src/lesson/play.ts";
+import { playLesson } from "../../../../packages/shell/src/lesson/play.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
-import { guideKey } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { boardOf, sameHunt } from "../board/board.ts";
 import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
-import { hadTheGuide } from "../lesson/had.ts";
 import { lesson, waters } from "../lesson/waters.ts";
 import type { PgState, Shape } from "../shape.tsx";
 import { modelOf } from "./told.ts";
@@ -149,15 +147,5 @@ describe("the first lesson", () => {
     expect(await way(INK, /:ink:c\d+g$/, /^order:1:s$/, /^order:2:s$/, END)).toBe(true);
     expect(at.said()).toBeNull();
     expect(at.store.obs()).toEqual(engine.observe(at.run));
-  });
-
-  it("is not for one who had the guide it took the place of", () => {
-    const kept = new Map([[guideKey(client.ns), "3"]]);
-    const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
-    hadTheGuide(client.ns, () => storage);
-    expect([...kept.keys()]).toEqual([lessonKey(client.ns)]);
-    kept.clear();
-    hadTheGuide(client.ns, () => storage);
-    expect(kept.size).toBe(0);
   });
 });

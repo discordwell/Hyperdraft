@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { B, newFight, W } from '../core.mjs'
 import { turned } from '../duel.mjs'
 import * as rules from '../rules.mjs'
+import { RULE as RAKE } from './rake.mjs'
 
 const press = (s, ...keys) => keys.reduce((q, key) => rules.step(q, key).state, s)
 const DECK = ['torpedo', 'torpedo', 'torpedo', 'fighters', 'corvette', 'gun', 'slow', 'tug', 'grapple', 'mine']
@@ -81,6 +82,15 @@ test('One Cable: it cuts every small ship between the two, three spaces wide, he
   const far = Math.sign(s.him.y - s.y); ship(s, 801, s.x, s.y + 6 * far); ship(s, 802, s.x + 2, s.y + 6 * far); ship(s.him, 803, s.him.x - 1, s.him.y - 5 * far); ship(s.him, 804, s.him.x - 2, s.him.y - 5 * far); for (const [q, l] of [[s, s.ships], [s.him, s.him.ships]]) for (const p of l) { const [dx, dy] = B.dirs[q.face], a = p.x - q.x, b = p.y - q.y; p.keep = [a * dx + b * dy, b * dx - a * dy] }
   const { state, events } = rules.step(s, 'end'); assert.deepEqual(events.filter((e) => e.t === 'gone').map((e) => [e.id, e.why]).sort(), [['s801', 'cut'], ['s803', 'cut']]); assert.deepEqual([state.ships.map((p) => p.id), state.him.ships.map((p) => p.id)], [[802], [804]])
 })
+test('One Cable: from turn six he draws it in, a space for each whenever a turn ends; the count, the way and where he will lie are told before', () => {
+  let s = match('onecable', [2, -18, 0]), before = null
+  for (let turn = 1; turn <= 8; turn++) {
+    const { signs, way } = rules.see(s).him.end, { state, events } = rules.step(s, 'end'), next = { ...state, waits: 0 }; assert.deepEqual(signs, [turn < 6 ? { id: 'winds', turns: 7 - turn } : { id: 'winds', n: 1 }])
+    const drawn = events.filter((e) => e.t === 'shove' && e.by === 'cable').map((e) => e.id); assert.deepEqual(drawn, turn < 6 ? [] : ['me', 'him'], `turn ${turn}`); assert.equal(!!way, turn >= 6)
+    if (before) assert.ok(before.includes(lies(next).join()), `where he lies after turn ${turn} is among the ways that were told a turn before`)
+    before = rules.see(s).him.cone.map((w) => w.cells.map(String).sort().join()); s = next
+  }
+})
 /** A Corvette of hers that lies there, t spaces to his bow and o to his starboard, and works on him. */
 const beside = (s, id, t, o, card = 'corvette') => { const [dx, dy] = B.dirs[s.him.face]; s.ships.push({ id, kind: card, card, x: s.him.x + t * dx - o * dy, y: s.him.y + t * dy + o * dx, face: s.face, hull: 2, of: 2, go: 3, fuel: null, load: 0, guard: 0, sent: 0, on: 'him', keep: [t, o], bay: null, prey: null, boarded: 0, age: 0, struck: 0 }) }
 const raked = (hits = {}) => { const s = match('rake', [6, 16, 1]); for (const [side, n] of Object.entries(hits)) { const o = side === 'port' ? -1 : 1, [dx, dy] = B.dirs[s.him.face]; s.torps.push({ id: 700 + o, kind: 'torpedo', card: 'torpedo', mine: 1, x: s.him.x - 2 * o * dy, y: s.him.y + 2 * o * dx, face: (s.him.face + (o > 0 ? 3 : 1)) % 4, n, run: 3, turns: 0, hull: 1 }) } return s }
@@ -89,6 +99,11 @@ test('The Rake: whoever lies under an arm strikes once and is crushed as he goes
   const s = raked(); for (const [id, t, o] of [[1, 2, 2], [2, -1, -2], [3, -3, 2], [4, 4, 0], [5, 0, 2, 'fighters']]) beside(s, 800 + id, t, o, id === 5 ? 'fighters' : 'corvette')
   const told = rules.see(s), { state, events } = rules.step(s, 'end'), lost = ['s801', 's802', 's805'], sweeps = new Set(told.him.end.sweeps.map(String)); assert.deepEqual(events.filter((e) => e.t === 'gone' && e.why === 'crushed').map((e) => e.id).sort(), lost); assert.deepEqual(state.ships.map((p) => p.id), [803, 804])
   assert.deepEqual(told.ships.filter((q) => q.ends === 'crushed').map((q) => q.id).sort(), lost); for (const q of told.ships) assert.equal(sweeps.has(String(q.cell)), lost.includes(q.id), q.id); assert.ok(events.some((e) => e.t === 'hit' && e.by === 's801' && e.to === 'him'))
+})
+test('The Rake: an arm that goes over her great ship takes hull, once a turn and past her armor, and it is told; where he lies still or the arm is gone it takes nothing', () => {
+  const near = (hits) => { const s = raked(hits), [dx, dy] = B.dirs[s.him.face], [x, y] = [s.him.x + 3 * dx - 4 * dy, s.him.y + 3 * dy + 4 * dx]; Object.assign(s, { x, y, face: s.him.face, still: 1 }); return s } // she lies beside him, under his starboard arm
+  const arms = (s) => rules.step(s, 'end').events.filter((e) => e.t === 'hit' && e.by === 'arm'), s = near(), [hit, ...more] = arms(s); assert.deepEqual([hit.to, hit.dmg, more.length], ['me', RAKE.takes, 0]); assert.equal(rules.falls(s), RAKE.takes); assert.deepEqual(rules.losses(s, 1)[0].sides[0].by, ['arm']); assert.equal(rules.step(s, 'end').state.lights, s.lights - RAKE.takes)
+  const lies = near(); lies.him.still = 1; assert.equal(arms(lies).length, 0); const off = near(); off.him.bound = { arms: [1, 0], by: [-1] }; assert.equal(arms(off).length, 0)
 })
 test('The Rake: while he lies still nobody is crushed', () => { const s = raked(); s.him.still = 1; beside(s, 801, 2, 2); assert.deepEqual(rules.see(s).him.end.sweeps, []); assert.equal(quiet(s).ships.length, 1) })
 test('The Rake: eight on one side in one turn breaks that arm, seven do not; then he turns to that side only, and with both gone to either', () => {
@@ -103,5 +118,30 @@ test('The Rake: a swing to the other side that he had ordered does not come when
 test('The Rake: a full side that breaks the arm takes the swing with it as well, and the match goes on', () => {
   const s = match('rake', [0, 6, 0]), side = rules.see(s).him.at[1] > her(s)[1] ? 3 : 0; for (const b of [0, 1, 2]) s.bays[side + b] = { card: 'gun', what: 'gun', hull: 1 }; s.fire = 1
   for (const by of [-1, 1]) { const t = { ...s, him: { ...s.him, helm: { by, in: 1 } } }, { state } = rules.step(t, 'end'), broke = state.him.bound.arms.indexOf(0); assert.ok(broke >= 0); assert.equal(state.him.face !== t.him.face, by === (broke ? 1 : -1)) }
+})
+/** The same at his side as he goes: a torpedo of hers that takes so much. */
+const blow = (s, n, id = 700) => { const [dx, dy] = B.dirs[s.him.face]; s.torps.push({ id, kind: 'torpedo', card: 'torpedo', mine: 1, x: s.him.x + 2 * dy, y: s.him.y - 2 * dx, face: (s.him.face + 1) % 4, n, run: 3, turns: 0, hull: 1 }); return s }
+const halved = (at = [4, -14, 0]) => quiet(blow(match('halves', at, { hull: 16 }), 40)), backOf = (s) => rules.see(s).foes.find((f) => f.kind === 'half')
+test('The Halves: the blow that takes him to half his hull ends there, and each half has as much as he had left', () => {
+  const s = blow(match('halves', [4, -14, 0], { hull: 16 }), 7); assert.equal(rules.see(s).him.end.breaks, 8); assert.equal(backOf(quiet(s)), undefined)
+  const { state, events } = rules.step(blow(match('halves', [4, -14, 0], { hull: 16 }), 40), 'end'), next = { ...state, waits: 0 }; assert.equal(events.filter((e) => e.t === 'parts').length, 1); assert.deepEqual([next.him.lights, backOf(next).hull, rules.over(next)], [8, 8, null])
+  const him = B.cells({ shape: 'front', at: [next.him.x, next.him.y], face: next.him.face }).map(([x, y]) => String(onBoard(next, x, y))); assert.ok(!backOf(next).cells.some((c) => him.includes(String(c))), 'the two halves lie clear of each other')
+})
+test('The Halves: where she lies close behind him as he breaks the front goes a space ahead, and nobody lies in anybody', () => {
+  const s = blow(match('halves', [4, -14, 0], { hull: 16 }), 40), [dx, dy] = B.dirs[s.him.face], [cx, cy] = [s.him.x - 7 * dx, s.him.y - 7 * dy]; Object.assign(s, { x: cx, y: cy, face: s.him.face, still: 1 }); s.him.still = 1
+  const next = quiet(s), cells = (shape, g) => B.cells({ shape, at: [g.x, g.y], face: g.face }).map(([x, y]) => String(onBoard(next, x, y))), all = [...cells('her', next), ...cells('front', next.him), ...backOf(next).cells.map(String)]; assert.equal(new Set(all).size, all.length)
+})
+test('The Halves: the back runs where it was told a turn before, and whoever is in its way is rammed', () => {
+  let s = halved(), rams = 0, runs = 0; for (let i = 0; i < 24 && !rules.over(s); i++) {
+    const { end, id = end.back } = rules.see(s).him, lane = new Set(end.sweeps.map(String)), { state, events } = rules.step(s, 'end'), went = events.filter((e) => e.t === 'go' && e.id === id && Array.isArray(e.at))
+    if (end.in === 1) { runs++; const now = rules.see(state).foes.find((f) => f.kind === 'half'); if (now) for (const c of now.cells) assert.ok(lane.has(String(c)) || backOf(s).cells.some((q) => String(q) === String(c)), `turn ${s.turn}`) }
+    const hit = events.filter((e) => e.t === 'ram' && e.by === end.back && e.to === 'me'); if (hit.length) { assert.equal(end.in, 1, 'it rams on its way and at no other time'); rams += hit.length }
+    s = { ...state, lights: 12, waits: 0 }
+  }
+  assert.ok(runs >= 3, `${runs} runs`); assert.ok(rams, 'a ship that gives no order is met')
+})
+test('The Halves: when the front is gone first he is the back, and the match is won with both gone and not before', () => {
+  const s = halved(), back = backOf(s), next = { ...s, him: { ...s.him, lights: 1 } }, then = quiet(blow(next, 4)), told = rules.see(then); assert.equal(rules.over(then), null); assert.equal(backOf(then), undefined); assert.deepEqual([told.him.hull, told.him.hullMax, told.him.end.back], [back.hull, back.hull, 'him'])
+  let last = then; for (let i = 0; i < 12 && !rules.over(last); i++) last = quiet(blow({ ...last, lights: 12 }, 4, 710 + i)); assert.equal(rules.over(last), 'won')
 })
 test('a match without such a rule knows nothing of it', () => { const s = match(null, [17, 5, 2]); assert.equal(rules.see(s).him.end, null); assert.equal(s.him.bound, null) })

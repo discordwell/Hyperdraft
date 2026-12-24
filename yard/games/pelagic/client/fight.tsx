@@ -41,7 +41,7 @@ import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { unwritten } from "./board/onward.ts";
 import { seenAt } from "./board/pins.ts";
-import { winCosts, winSaid } from "./board/said.ts";
+import { turnCosts, winCosts, winSaid } from "./board/said.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { tallOf } from "./board/size.ts";
 import { homes, kinSize, restOf } from "./board/stand.ts";
@@ -51,7 +51,7 @@ import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
-import { Backs, Names, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
+import { Backs, NARROW_PRICES, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { Loot, TakesIt, lootNow, thiefOf } from "./loot.tsx";
@@ -101,6 +101,13 @@ export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
 const PILE_SAID: Record<PileKind, string> = { unseen: "still to draw", spent: "in the spent pile", out: "on the floor" };
 
 const saidOf = (kind: PileKind, n: number): string => `${n} ${n === 1 ? "card" : "cards"} ${PILE_SAID[kind]}`;
+
+/** Her deck as a look finds it empty (`data-finds-none`): it shakes, and a word stands beside it for a moment. */
+const FINDS_NONE = `
+[data-finds-none] { animation: yard-refused 130ms linear 3; }
+[data-finds-none]::after { content: "empty"; position: absolute; left: calc(100% + 8px); top: 50%; translate: 0 -50%; padding: 3px 9px; border-radius: 9px; background: var(--ink); color: var(--paper); font-size: 16px; line-height: 20px; animation: pg-finds-none 1600ms both; }
+@keyframes pg-finds-none { from, to { opacity: 0; } 8%, 80% { opacity: 1; } }
+`;
 
 /** A pile of cards, drawn as its own mark and its count; with `onOpen`, a press opens its cards (piles.tsx). */
 function Pile(props: { readonly kind: PileKind; readonly zone: string; readonly n: number | null; readonly title: string; readonly line: string; readonly size: number; readonly thing?: string; readonly onOpen?: () => void }) {
@@ -169,13 +176,18 @@ const VERDICT = {
   wins: { words: "YOU WIN", line: winSaid, look: { background: "var(--game-glow)", color: "var(--ink)", borderColor: "var(--paper)" } },
 } as const;
 
-/** What winning costs, on YOU WIN itself: an arm of hers and the health that goes, so one sees that the turn can still be made better. Nothing where it is free. */
-function Price(props: { readonly n: number; readonly size: number; /** Where it hangs, on what has no room for it inside. */ readonly hangs?: CSSProperties }) {
-  const { n, size, hangs } = props;
+/**
+ * What ending the turn costs: an arm of hers and the health that goes, so one sees where the press is made that the turn can
+ * still be made better ("17 health lost by my own haste", a stranger, 2026-12-24). It hangs on END TURN, and on YOU WIN
+ * where that stands beside it. Nothing where it is free.
+ */
+function Price(props: { readonly n: number; readonly size: number; /** A dark strike may make it more. */ readonly doubt?: boolean; /** Where it hangs, on what has no room for it inside. */ readonly hangs?: CSSProperties }) {
+  const { n, size, doubt, hangs } = props;
   if (n <= 0) return null;
   return (
     <span data-price={n} className="display" style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.18), height: Math.round(size * 1.4), padding: `0 ${Math.round(size * 0.42)}px`, boxSizing: "border-box", borderRadius: size, border: "2px solid var(--ink)", background: LOSS, color: "var(--ink)", fontSize: size, fontWeight: 850, lineHeight: 1, letterSpacing: 0, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", ...(hangs === undefined ? {} : { position: "absolute", ...hangs }) }}>
       <Glyph name="health" size={Math.round(size * 0.86)} />−{n}
+      {doubt && <Glyph name="hidden" size={Math.round(size * 0.86)} />}
     </span>
   );
 }
@@ -220,7 +232,7 @@ const END_TURN_CSS = `
 :root[data-input="keys"] [data-control="${CONTROL.endTurn}"]:focus-visible { outline: none; }
 :root[data-input="keys"] [data-control="${CONTROL.endTurn}"]:focus-visible [data-shell] { outline: 3px solid var(--focus); outline-offset: 3px; }
 `;
-function EndTurnFace(props: { readonly words: string; readonly phone: boolean; readonly verdict: Board["verdict"]; readonly costs: number }) {
+function EndTurnFace(props: { readonly words: string; readonly phone: boolean; readonly verdict: Board["verdict"]; readonly costs: number; readonly doubt: boolean }) {
   const { phone, verdict } = props;
   const v = verdict === null ? null : VERDICT[verdict];
   const doomed = verdict === "dies";
@@ -234,9 +246,10 @@ function EndTurnFace(props: { readonly words: string; readonly phone: boolean; r
             {v.words}
           </span>
         )}
-        {phone && <Price n={props.costs} size={16} hangs={{ right: -3, bottom: "calc(100% - 5px)" }} />}
+        {phone && <Price n={props.costs} doubt={props.doubt} size={16} hangs={{ right: -3, bottom: "calc(100% - 5px)" }} />}
         {props.words}
       </span>
+      {!phone && v === null && <Price n={props.costs} doubt={props.doubt} size={20} hangs={{ left: -8, top: 0 }} />}
     </span>
   );
 }
@@ -260,10 +273,12 @@ function armsHome(m: Model, send: Send<Shape>): void {
 
 function EndTurnButton(props: { readonly actionKey: ActionKey | null; /** What she has to do before it takes a press. */ readonly first: string | null; readonly spend: boolean; readonly words: string; readonly phone: boolean; /** The board, once nothing is told: what the turn comes to. */ readonly board: Board | null }) {
   const verdict = props.board?.verdict ?? null;
-  const tip = useTip({ title: props.words === "DONE" ? "Done" : "End turn", line: props.first !== null ? props.first : props.board !== null && verdict !== null ? VERDICT[verdict].line(props.board) : props.spend ? END_TURN_LINE.spend : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
+  const costs = props.board === null ? 0 : turnCosts(props.board);
+  const doubt = props.board?.doubt === true;
+  const tip = useTip({ title: props.words === "DONE" ? "Done" : "End turn", line: props.first !== null ? props.first : props.board !== null && verdict !== null ? VERDICT[verdict].line(props.board) : props.spend ? END_TURN_LINE.spend : costs > 0 ? `${END_TURN_LINE.end} This turn costs you ${costs} health${doubt ? " or more" : ""}.` : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} reason={props.actionKey === null ? (props.first ?? "Not now.") : undefined} moveOn="end-turn" control={CONTROL.endTurn} style={{ width: "100%", height: "100%", padding: 0, background: "transparent", border: "none", boxShadow: "none" }}>
-      <EndTurnFace words={props.words} phone={props.phone} verdict={verdict} costs={props.board === null ? 0 : winCosts(props.board)} />
+      <EndTurnFace words={props.words} phone={props.phone} verdict={verdict} costs={costs} doubt={doubt} />
     </ActionButton>
   );
 }
@@ -471,6 +486,16 @@ function Hunt(props: Props) {
   const openPiles = (): void => void send({ kind: "drawer", open: GANG_DRAWER });
   const [draw, spent] = [hands.draw === null ? null : hands.draw - away.draw, hands.discard === null ? null : hands.discard - away.spent];
   const pileSize = 20;
+  // A look that finds her deck empty is answered there: it gives to both sides, and says so.
+  const foundNone = m.view?.foundNone ?? 0;
+  const none = useRef(foundNone);
+  useEffect(() => {
+    const pile = foundNone > none.current ? document.querySelector(`[data-zone="${ZONE.draw}"]`) : null;
+    none.current = foundNone;
+    pile?.setAttribute("data-finds-none", "");
+    const t = setTimeout(() => pile?.removeAttribute("data-finds-none"), 1600);
+    return () => clearTimeout(t);
+  }, [foundNone]);
   const limit = (style: CSSProperties): ReactNode => (
     <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={style}>
       <span aria-hidden="true">≤</span>
@@ -489,7 +514,7 @@ function Hunt(props: Props) {
 
   return (
     <div data-region="fight" data-looms={looming ?? undefined} data-swims={swims ?? undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : fallen(board) ? { "data-won": phone ? "phone" : "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...({ "--pace": paceOf(m.shell.settings) / (store.replayer.progress()?.rate ?? 1), "--sinks": `${box.size.h - l.hand.y}px` } as CSSProperties) }}>
-      <style>{LOST + WON}</style>
+      <style>{LOST + WON + FINDS_NONE}</style>
       {looming !== null && <style>{LOOMS}</style>}
       {swims !== null && <style>{SWIMS}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} deedsThen={board.deeds} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />
@@ -543,7 +568,7 @@ function Hunt(props: Props) {
       {card !== null && <WhileHeld card={card} />}
       <Sand backdrop={backdrop} phone={phone} stands={askew} cards={cards.map((c, i) => ({ uid: c.uid, out: outs[i]!, rest: askew ? riseOf(c.uid, phone) : 0 }))} />
       {!phone && <style>{ROW_SHEET}</style>}
-      {phone ? <PhoneFaces w={laid[0]?.w ?? 0} /> : <Names w={laid[0]?.w ?? 0} least={wordsAt(laid[0])} />}
+      {phone ? <PhoneFaces w={laid[0]?.w ?? 0} /> : <style>{NARROW_PRICES}</style>}
       {/* No card of words lies over a card of the hand where there is any other place for it. */}
       {laid.slice(0, cards.length).map((s, i) => <span key={cards[i]!.uid} {...SPARED} aria-hidden="true" style={{ ...at({ ...s, x: l.hand.x + s.x, y: l.hand.y + s.y - outs[i]! }), pointerEvents: "none" }} />)}
       <Hand

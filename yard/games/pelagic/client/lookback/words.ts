@@ -7,6 +7,7 @@ import { didOf } from "../../../../packages/lookback/src/words.ts";
 import { strikesOn } from "../../mechanics/fall/block.ts";
 import { followerName } from "../../mechanics/fall/payload.ts";
 import { isRefused, parseAct } from "../../mechanics/how.ts";
+import { withPlus } from "../../mechanics/fall/say.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import type { StrikeRef } from "../../mechanics/types.ts";
 import { VERB } from "../engine.tsx";
@@ -97,4 +98,4 @@ function tellOf(key: string, on: Looked): Did | null {
   return { do: `have ${who} act${acts}`, did: `had ${who} act${acts}`, done: `had ${who} act${acts}`, who };
 }
 
-export const words: Words<LookShape> = { step: tellOf, together };
+export const words: Words<LookShape> = { step: tellOf, card: (c) => withPlus(c.name, c.tier), together };

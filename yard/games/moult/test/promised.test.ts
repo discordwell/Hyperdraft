@@ -88,7 +88,7 @@ describe("what the map promises", () => {
   }
 });
 
-// Under the Slip-Away Grease a Brace still promised Shell, and It'll Scab Over read "and you the next hit on you misses" (2026-12-23).
+// Under the Pot of Axle Grease a Brace still promised Shell, and It'll Scab Over read "and you the next hit on you misses" (2026-12-23).
 it("no card promises Shell to one who greased hers", () => {
   const says = modulesOf(game).find((m) => m.cardText !== undefined)!.cardText!;
   const wrong = Object.values(game.content.cards).flatMap((c) => ([0, 1] as const).map((tier) => says(game, c, tier, [relicId("grease")]) ?? ""))
@@ -96,7 +96,7 @@ it("no card promises Shell to one who greased hers", () => {
   expect(wrong).toEqual([]);
 });
 
-// With the Hungry Snail's Tongue a Plate read "Gain 7 Shell.", took its energy and gave nothing (2026-12-23).
+// With the Wallfish's Tongue a Plate read "Gain 7 Shell.", took its energy and gave nothing (2026-12-23).
 it("with the Rasp a card says it gives no Shell, and one that gives nothing else is refused", () => {
   const says = modulesOf(game).find((m) => m.cardText !== undefined)!.cardText!;
   expect(says(game, game.content.cards[cardId("show")]!, 0, [relicId("rasp")])).toBe("A foe is Numb 1. Gain 0 Shell.");
@@ -203,7 +203,7 @@ describe("the Dowager lands a hit within 20 turns on her who", () => {
 });
 
 // The Hinge paid for turns in which she did nothing, and against the King a player stood still on 3 of 8 (2026-12-23).
-describe("Lid to Hide Under, which holds once a fight on her who ends a turn with 2 energy left,", () => {
+describe("Number Nine's Lid, which holds once a fight on her who ends a turn with 2 energy left,", () => {
   /** Ten turns against the Dowager, `cuts` played in each: of the turns in which she strikes, which of the blows reach her; what the sign says as each turn ends. */
   function tenTurns(cuts: number): { readonly lands: readonly boolean[]; readonly signs: readonly unknown[] } {
     let state = newRun(game, { seed: seed(3), difficulty: "hard", relics: [relicId("hinge")], deck: Array.from({ length: 12 }, () => ({ card: cardId("cut"), upgraded: false })) });
@@ -244,7 +244,7 @@ describe("Lid to Hide Under, which holds once a fight on her who ends a turn wit
   });
 });
 
-// Burning Powder that ended the fight was still on the belt after it, twice (two hand runs, 2026-12-23).
+// Quicklime that ended the fight was still on the belt after it, twice (two hand runs, 2026-12-23).
 describe("a jar is gone once it is used", () => {
   const JARS = Object.values(game.content.cards).filter((c) => "favor" in c && c.favor === true).map((c) => (c.id as string).replace("jar_", ""));
   /** The first fight, its foes at 1 health, with this jar on the belt; Burst Out of It is down, so a jar that is a moult kills too. */
@@ -275,7 +275,7 @@ describe("a jar is gone once it is used", () => {
 });
 
 // With every attack doubled, and all it did beside the blow, four hand players of four ended the fight on turn 1 (2026-12-23).
-it("with the Trap That Bites Twice only the blow of an attack comes twice, and once after a moult that turn", () => {
+it("with the Gin Trap only the blow of an attack comes twice, and once after a moult that turn", () => {
   const foe = (state: GameState) => { if (state.screen.screen !== "encounter") throw new Error("the fight is over"); return state.screen.enc.enemies[0]!; };
   const said = (state: GameState): string[] => { const { screen } = observe(game, state); return screen.view === "encounter" ? screen.hand.map((c) => c.text) : []; };
   const plays = (state: GameState, card: string): GameState => press(state, (k) => Object.values(state.run.deck).some((c) => c.card === card && k.startsWith(`play:${c.uid}`)));

@@ -10,6 +10,8 @@ export type Turned = { readonly uids: readonly number[]; readonly up: boolean; r
 
 const laid = (e: GameEvent): number | null => (e.e === "cardMoved" && e.from === "unseen" && e.to === "discard" ? (e.card as number) : null);
 const looks = (e: GameEvent): boolean => e.e === "mech" && e.by === FALL && e.ev === FALL_EV.look;
+/** A look that found her deck empty. */
+export const findsNone = (e: GameEvent): boolean => e.e === "mech" && e.by === FALL && e.ev === FALL_EV.look && e.n === 0;
 
 /** What of them is up after an event. */
 export function turnedBy(was: Turned | undefined, e: GameEvent): Turned | undefined {

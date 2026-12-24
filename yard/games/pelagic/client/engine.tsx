@@ -37,7 +37,7 @@ import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape, Tur
 import { KEY, draftOf, mechOf, moveKey, readKey } from "./shape.tsx";
 import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
 import { TRIAL } from "./trying.ts";
-import { turnedBy } from "./turned.ts";
+import { findsNone, turnedBy } from "./turned.ts";
 import type { TurnKeys } from "./turn.tsx";
 import { NO_DRAFT, drafting, gangOf, goesByName, handUids, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
 
@@ -482,7 +482,7 @@ export const engine: Engine<Shape> = {
   step: stepOf,
   present: (s) => playerView(s.inner),
   // The game's own statuses: a fight's start and a foe coming in hold each of them at 0, as the engine gives them (X4c).
-  fold: ({ told, turned, ...view }, event) => ({ ...foldPlayerEvents(view, [{ block: "play", label: "", children: [event] }], STATUSES), told: (event.e === "mech" ? toldBy(event.about) : null) ?? told, turned: turnedBy(turned, event) }),
+  fold: ({ told, turned, foundNone, ...view }, event) => ({ ...foldPlayerEvents(view, [{ block: "play", label: "", children: [event] }], STATUSES), told: (event.e === "mech" ? toldBy(event.about) : null) ?? told, turned: turnedBy(turned, event), ...(findsNone(event) ? { foundNone: (foundNone ?? 0) + 1 } : foundNone === undefined ? {} : { foundNone }) }),
   differ: (a, b) => {
     const keys = (Object.keys(b) as (keyof View)[]).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;

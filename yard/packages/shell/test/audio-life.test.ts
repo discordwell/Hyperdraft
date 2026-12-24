@@ -31,7 +31,7 @@ const flush = async () => {
 type El = HTMLMediaElement & { readonly loads: number };
 
 function page(world = new RecordingWorld(), table: GameAudio<TinyShape> = TABLE) {
-  const { store } = testStore({ game: table === TABLE ? heard : ({ ...tiny, audio: table } as GameClient<TinyShape>) });
+  const { store } = testStore({ game: table === TABLE ? heard : ({ ...tiny, audio: table, views: { ...tiny.views, newRun: () => null } } as GameClient<TinyShape>) });
   let press: (() => void) | null = null;
   let show: ((on: boolean) => void) | null = null;
   const player = installAudio(
