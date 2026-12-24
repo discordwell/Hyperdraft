@@ -2,6 +2,9 @@
 
 import { expect, test } from "vitest";
 import { book, run } from "../content/index.ts";
+import { beforeRect } from "../look/city/before.ts";
+import { CITY, lampOf } from "../look/city/draw.ts";
+import { GREAT, staysOf } from "../look/city/order.ts";
 import { drawChart } from "../rules/chart.ts";
 import { die, newDice } from "../rules/dice.ts";
 import type { RunState } from "../rules/types.ts";
@@ -32,4 +35,16 @@ test("a run saved before that knows of nobody until its last act, and draws one 
   expect(quick.observe(old).last).toBeNull();
   const there = atLast(old);
   expect(LAST).toContain(endOf(there)); expect(quick.observe(there).last).toBeNull();
+});
+test("a light that the ship before the city hides goes out after all that are in sight, but for the six great ones", () => {
+  const hidden = new Set<number>();
+  for (const id of LAST) for (const near of ["far", "middle"] as const) {
+    const at = beforeRect(id, { x: 500, y: 500 * CITY, w: 1000, near } as Parameters<typeof beforeRect>[1])!;
+    for (let q = 0; q < 40; q++) { const lamp = lampOf(near, q); if (Math.abs(lamp.x - at.x) < at.w && Math.abs(lamp.y - at.y) < at.h && !GREAT.has(q)) hidden.add(q); }
+  }
+  expect(hidden.size).toBeGreaterThan(0);
+  for (const city of [1, 2, 3, 77]) {
+    const stays = staysOf(city, 40), seen = stays.filter((_, q) => !GREAT.has(q) && !hidden.has(q));
+    for (const q of hidden) expect(stays[q]).toBeLessThan(Math.min(...seen));
+  }
 });

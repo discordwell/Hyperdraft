@@ -23,6 +23,7 @@ import { Craft, turnedBy } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { faceOf, linesOf } from "./face.ts";
 import { calm, under, useSea } from "./her-layer.tsx";
+import { numbers } from "./move/numbers.ts";
 import { along, pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { astray, mouseAt, moved } from "./mouse.ts";
@@ -35,6 +36,7 @@ import type { Props } from "./parts.tsx";
 import { Choice, Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
 import type { People } from "./peoples.ts";
 import { lightAtStop } from "../look/city/before.ts";
+import { burns } from "../look/city/burns.ts";
 import { CityOnMap } from "../look/city/map.tsx";
 import { Icon } from "../look/icon.tsx";
 import { theShips } from "../look/late.ts";
@@ -213,7 +215,13 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
       if (t < 1) frame = requestAnimationFrame(go);
     };
     frame = requestAnimationFrame(go);
-    return () => { cancelAnimationFrame(frame); under().her.style.translate = ""; };
+    // One press ends the way, the days and their lights, but the second of two quick ones that sent her does not, nor one on the bar (asked for so, 2026-12-24).
+    const ends = (e: Event): void => {
+      if (performance.now() - t0 < 300 || (e.target instanceof Element && e.target.closest(".hf-bar") !== null) || (e instanceof KeyboardEvent && (e.repeat || !["Enter", " "].includes(e.key)))) return;
+      burns.ends(); numbers.settle(); send({ kind: "skip" });
+    };
+    for (const what of ["pointerdown", "keydown"]) window.addEventListener(what, ends, true);
+    return () => { cancelAnimationFrame(frame); under().her.style.translate = ""; for (const what of ["pointerdown", "keydown"]) window.removeEventListener(what, ends, true); };
   }, [sails]);
   const live = seen !== undefined || !model.shell.busy;
   // A page that closed over a stop leaves the mouse lying on it: its card opens when the mouse has moved.

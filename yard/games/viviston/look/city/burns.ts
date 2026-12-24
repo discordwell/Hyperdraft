@@ -38,7 +38,7 @@ export function sailing(was: number, is: number, days: number): Plan & { readonl
 
 let said: number | null = null, turns: readonly Turn[] = [], goal = 0, until = 0;
 /** The clock: its own time at `real`, and how much of it goes by in one real ms. A first press hurries it as the shell hurries the page, a second ends it. */
-let zero = { real: 0, own: 0, rate: 1 }, frame = 0, once = false;
+let zero = { real: 0, own: 0, rate: 1 }, frame = 0, way = false;
 const HURRY = 4;
 const now = (): number => zero.own + (performance.now() - zero.real) * zero.rate;
 const hears = new Set<() => void>(), begins = new Set<() => void>();
@@ -69,7 +69,7 @@ export const burns = {
   /** From as many as there are: `out` of them go, one after another, and then `on` come on: as `sails` has it on a journey, and one press ends all of that (asked for so, 2026-12-24). */
   go(out: number, on: number, sails?: Plan): void {
     if (said === null) return;
-    const from = goal, { goes, comes, ends } = sails ?? lying(out, on), k = quick(); once = sails !== undefined;
+    const from = goal, { goes, comes, ends } = sails ?? lying(out, on), k = quick(); way = sails !== undefined;
     // What is still on its way is done at once: nobody waits for yesterday's light.
     cancelAnimationFrame(frame); turns = []; says(from); burns.first = from; goal = from - out + on; until = ends;
     turns = [...goes.map((at, i): Turn => ({ nth: from - 1 - i, on: false, at })), ...comes.map((at, i): Turn => ({ nth: from - out + i, on: true, at }))];
@@ -96,7 +96,9 @@ export const burns = {
   },
   /** How far all that is lit is swelled now that the last one has come, 0 to 1. */
   hails(): number { const last = turns.findLast((turn) => turn.on); if (last === undefined) return 0; const q = (now() - last.at - CAME - HAILS.after) / HAILS.long; return q <= 0 || q >= 1 ? 0 : q < 0.3 ? Math.sin((q / 0.3) * (Math.PI / 2)) : Math.cos(((q - 0.3) / 0.7) * (Math.PI / 2)) ** 2; },
-  press(): void { if (turns.length === 0) return; if (once || zero.rate * quick() >= HURRY) return burns.set(goal); zero = { real: performance.now(), own: now(), rate: HURRY / quick() }; },
+  ends(): void { if (turns.length > 0) burns.set(goal); },
+  /** Whoever presses wants to go on, but on a journey it is the way itself that is ended (`client/chart.tsx`). */
+  press(): void { if (turns.length === 0 || way) return; if (zero.rate * quick() >= HURRY) return burns.set(goal); zero = { real: performance.now(), own: now(), rate: HURRY / quick() }; },
 };
 if (typeof window !== 'undefined') for (const what of ['pointerdown', 'keydown'] as const) window.addEventListener(what, () => burns.press(), true);
 

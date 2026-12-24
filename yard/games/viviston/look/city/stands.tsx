@@ -24,7 +24,7 @@ function paint(c: HTMLCanvasElement, im: HTMLImageElement, of: Before, k: number
   e.drawImage(whole, 0, 0); e.globalCompositeOperation = 'destination-out'; e.drawImage(whole, -thick, thick); e.globalCompositeOperation = 'source-in'; e.fillStyle = warm; e.fillRect(0, 0, ...all);
   over('source-over', () => { g.globalAlpha = glows; g.drawImage(edge, 0, 0); g.globalAlpha = 1; });
   // Its own light is never out.
-  const at = lightOf(of, { x: ROUND + w / 2, y: ROUND + h / 2, w: w / 2, h: h / 2 }); g.setTransform(k, 0, 0, k, 0, 0); door(g, at, Math.max(1.5, h / 26));
+  const at = lightOf(of, { x: ROUND + w / 2, y: ROUND + h / 2, w: w / 2, h: h / 2 }); g.setTransform(k, 0, 0, k, 0, 0); door(g, at, Math.max(1.15, h / 26));
 }
 function Shape({ of, near, w, h, shown, glows }: { readonly of: Before; readonly near: CityHangs['near']; readonly w: number; readonly h: number; readonly shown: number; readonly glows: number }): ReactNode {
   const ref = useRef<HTMLCanvasElement>(null), [im, setIm] = useState<HTMLImageElement | null>(null), k = Math.min(2, devicePixelRatio) * shown;
