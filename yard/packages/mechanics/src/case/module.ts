@@ -4,9 +4,9 @@
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
 import type { CardUid, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@yard/core";
-import { activeTriggers, closerCounts, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, openSteps, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf } from "@yard/core";
+import { activeTriggers, closerCounts, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, openSteps, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf, takersOf } from "@yard/core";
 import { symbolGoalOf } from "./place.ts";
-import { endTurnSpend, pickToSpend, pitchNow, stepsFor } from "./spend.ts";
+import { endTurnSpend, giveOver, pickToSpend, pitchNow, stepsFor } from "./spend.ts";
 import { TEAR, blowSum, pickToTear, tearOff } from "./tear.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
@@ -265,8 +265,9 @@ export const caseModule: Mechanic = {
   },
   // The cards it asks for of the hand are spent now (spend.ts SPEND_NOW); its other word takes symbols off the case (tear.ts TEAR).
   handChoice: {
-    take: (es, _s, _ev, card, on) => pitchNow(es, card, { on: on ?? null }),
+    take: (es, _s, _ev, card, on, to) => (to === undefined ? pitchNow(es, card, { on: on ?? null }) : giveOver(es, card, to)),
     steps: (es, _s, _ev, card) => stepsFor(es, card),
+    foes: (es, _s, _ev, card) => takersOf(es, card),
     takeOff: (es, _s, _ev, step) => tearOff(es, step),
     words: (ev) => (ev === TEAR ? { pick: "take", done: "take no more" } : { pick: "spend", done: "spend no more" }),
     pick: (es) => pickToSpend(es),
