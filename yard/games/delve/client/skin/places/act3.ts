@@ -30,4 +30,7 @@ export const COUNTRY: Readonly<Record<string, PlaceArt>> = {
   delve_fight_307: gallery,
   delve_fight_19: shields,
   delve_fight_20: hall,
+  // His other two ways (content/act3/ways.ts), in the same hall until each has a place of its own.
+  delve_fight_308: hall,
+  delve_fight_309: hall,
 };

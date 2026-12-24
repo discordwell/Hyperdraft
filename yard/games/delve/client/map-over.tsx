@@ -11,14 +11,14 @@ import type { Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { CLOSE_TIP } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { closes } from "../../../packages/shell/src/ui/click.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { usePixels } from "./card.tsx";
-import { cellAt } from "./frame/cell.ts";
+import { frameCell, usePixels } from "./card.tsx";
 import { Stones } from "./frame/corner.tsx";
 import { Depth } from "./frame/frame.tsx";
 import { STONE, WALL, overBelt } from "./frame/room.ts";
 import { layerOf, waysAhead } from "./grid.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { HillPicture, deskPlaces, phonePlaces } from "./hillmap.tsx";
+import { KingSign } from "./king-sign.tsx";
 import { usePace } from "./lively.ts";
 import { PhoneMap, acrossCentres } from "./phone/map.tsx";
 import type { Model, Shape } from "./shape.tsx";
@@ -67,7 +67,8 @@ export function MapOver({ box, model }: ViewProps<Shape>) {
           <RunHead o={o.inner} x={room.w / 2 - (phone ? STONE.phone.w / 2 : 0)} to={room.w - (phone ? STONE.phone.w : 0)} />
         </div>
       )}
-      {phone && o !== null && <Depth o={o} size={box.size} phone cell={cellAt(px, true)} to={H} fight={false} open={() => store.openDrawer(DRAWER.stats)} />}
+      {phone && o !== null && <Depth o={o} size={box.size} phone cell={frameCell(px, true)} to={H} fight={false} open={() => store.openDrawer(DRAWER.stats)} />}
+      {o?.king !== undefined && <KingSign comes={o.king} size={box.size} {...(phone ? { phone } : {})} />}
       <Stones w={W} phone={phone} open={{ name: "map", shuts: shut }} />
       {phone && (
         <button type="button" {...tip} data-control="drawer-close" aria-label="Close" onClick={close} className="display" style={{ position: "absolute", left: 4, top: 4, width: STONE.phone.w, height: STONE.phone.h, minHeight: 0, padding: 0, background: "none", border: 0, boxShadow: "none", color: "var(--paper)", fontSize: 20, textShadow: `0 1px 0 ${INK.coal}, 0 0 4px ${INK.coal}` }}>

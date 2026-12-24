@@ -135,10 +135,10 @@ export function hillOf(map: MapFacts, open: Open, act: number, dug: readonly Dug
   const w = Math.ceil(room.w / cell), h = Math.ceil(room.h / cell), at = new Map(map.stops.map((s, i) => [s.id, i])), states = roomStates(map, open);
   const about = (r: Rect): About => ({ x: Math.round((r.x + r.w / 2) / cell), y: Math.round((room.h - r.y - r.h / 2) / cell), w: Math.round(r.w / cell), h: Math.round(r.h / cell) });
   const rooms = map.stops.map((s): Room => {
-    const been = s.been === "taken" ? dug.find((x) => x.row === s.row) : undefined, box = places.rooms.get(s.id)!, who = heads[s.id]?.foe, stands = standsAt(places, s);
+    const been = s.been === "taken" ? dug.find((x) => x.row === s.row) : undefined, box = places.rooms.get(s.id)!, who = heads[s.id], stands = standsAt(places, s);
     return {
       ...about(box), stop: stopOf(been ?? s), state: states.get(s.id)!, felled: (been?.felled ?? []).map(artOf), ...(been?.event === undefined ? {} : { event: been.event }),
-      ...(who === undefined || stands === undefined ? {} : { waits: { art: artOf(who), box: about(stands) } }),
+      ...(who === undefined || stands === undefined ? {} : { waits: { art: artOf(who.foe), box: about(stands), ...(who.comes === undefined ? {} : { way: who.comes.way }) } }),
     };
   });
   const ways = map.paths.map(([a, b]) => {

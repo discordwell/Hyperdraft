@@ -8,7 +8,7 @@ import { CLOSE_TIP } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { OPENS_ONLY, RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { type TipWords, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { usePixels } from "../card.tsx";
+import { frameCell, usePixels } from "../card.tsx";
 import { Cells } from "../painted.tsx";
 import type { Send } from "../../../../packages/shell/src/game.ts";
 import type { Shape } from "../shape.tsx";
@@ -16,7 +16,6 @@ import { CONTROL, DRAWER } from "../shape.tsx";
 import { INK } from "../skin.tsx";
 import { stone } from "./draw.ts";
 import { CORNER, STONE, type Corner } from "./room.ts";
-import { cellAt } from "./cell.ts";
 
 const DECK: TipWords = { title: "Your deck", line: "Every card you own. D opens it." };
 const MAP: TipWords = { title: "The map", line: "This act, and the ways still open to you. M opens it." };
@@ -61,7 +60,7 @@ const Shuts = (props: { readonly name: Corner; readonly shuts: () => void; reado
 
 /** The four stones. `open`: which of them has its page open now, over which they are drawn again, and what shuts it; `here`: the page is the map itself. */
 export function Stones(props: { readonly w: number; readonly phone: boolean; readonly here?: boolean; readonly open?: { readonly name: Corner; readonly shuts: () => void } }) {
-  const { phone, open, here = false } = props, cell = cellAt(usePixels(), phone), { w, h } = STONE[phone ? "phone" : "desk"], cells = (d: number) => Math.round(d / cell);
+  const { phone, open, here = false } = props, cell = frameCell(usePixels(), phone), { w, h } = STONE[phone ? "phone" : "desk"], cells = (d: number) => Math.round(d / cell);
   const look: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", minHeight: 0, minWidth: 0, padding: 0, background: "none", border: 0, boxShadow: "none", color: INK.text };
   return CORNER.map((name, i) => {
     const { sign, opens: Button } = SIGNS[name], lit = open?.name === name || (here && name === "map");

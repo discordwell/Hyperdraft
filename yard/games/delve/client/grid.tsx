@@ -25,7 +25,7 @@ import { game } from "../content/index.ts";
 import { PLACES, TIER_NAMES } from "../mechanics/types.ts";
 import { metalInk } from "./bar.tsx";
 import type { AtBoss, AtNext, GlyphName, MapHeads, Model, Place, Shape, WalkEvent } from "./shape.tsx";
-import { mapWho } from "./heads.tsx";
+import { mapWho, whoSaid } from "./heads.tsx";
 import type { HillPlaces } from "./hillmap.tsx";
 import { edgeOf } from "./answers.ts";
 import { HereSpot, reachOf, roomStates, signLook } from "./hillmap.tsx";
@@ -133,7 +133,7 @@ export function wayWords(stop: MapFacts["stops"][number], word: string, who?: st
 }
 
 /** The act's map as the shell's `RunMap` is told it: each stop's one line (`wayWords`) in the place of its title's own words. */
-const mapSaid = (map: MapFacts, heads: MapHeads | undefined): MapFacts => ({ ...map, stops: map.stops.map((s) => ({ ...s, says: "", name: wayWords(s, map.kinds[s.kind] ?? s.kind, heads?.[s.id]?.name).line })) });
+const mapSaid = (map: MapFacts, heads: MapHeads | undefined): MapFacts => ({ ...map, stops: map.stops.map((s) => ({ ...s, says: "", name: wayWords(s, map.kinds[s.kind] ?? s.kind, whoSaid(heads?.[s.id])).line })) });
 
 /** The tag of the ore a plain fight pays: its glyph in its metal's ink and a number. */
 export const OreTag = (props: { readonly pay: StopPay; readonly big?: boolean }) => (
@@ -273,7 +273,7 @@ export function ActMap(props: { readonly map: MapFacts; readonly place: Place; r
       {paysAhead(map).map((s) => {
         const c = signs.get(s.id);
         if (c === undefined) return null;
-        return <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={props.heads?.[s.id]?.name} x={c.x} y={c.y} size={props.open[s.id] === undefined ? size : size * 1.12} high={markH(size)} faint={states.get(s.id) === "passed"} />;
+        return <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={whoSaid(props.heads?.[s.id])} x={c.x} y={c.y} size={props.open[s.id] === undefined ? size : size * 1.12} high={markH(size)} faint={states.get(s.id) === "passed"} />;
       })}
     </div>
   );

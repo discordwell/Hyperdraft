@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
+import { KING_COMES } from "../../content/act3/ways.ts";
 import { game } from "../../content/index.ts";
 import { room } from "../skin/land.ts";
 import { PLACES } from "../skin/places/index.ts";
@@ -18,7 +19,9 @@ const drawn = (fight: string, [w, h]: readonly [number, number]) => { const plac
 
 describe("the places of the fights", () => {
   it("are each one fight's own, of the acts under the hill", () => {
-    expect(new Set(Object.values(PLACES)).size).toBe(Object.keys(PLACES).length);
+    // The King's hall is his whichever way he comes (content/act3/ways.ts).
+    const others = KING_COMES.slice(1).map((k) => k.fight as string), own = Object.entries(PLACES).filter(([fight]) => !others.includes(fight)).map(([, place]) => place);
+    expect(new Set(own).size).toBe(own.length);
     for (const fight of Object.keys(PLACES)) expect(actOf(fight), fight).toBeGreaterThan(1);
   });
 
