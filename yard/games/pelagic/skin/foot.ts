@@ -1,6 +1,7 @@
 import { alive, hangs, moves, type Piece } from './alive.ts'
 import { p, type Act } from './palette.ts'
 import { YOLK } from './pool/holdfast.ts'
+import { FOAM, PLEATS } from './pool/man_o_war.ts'
 import { GOLD, WHISKER } from './pool/sea_lion.ts'
 import { placement, portrait, profile, type Held } from './profile.ts'
 import { at, band, blob, type At } from './scenes/kit.ts'
@@ -80,10 +81,72 @@ const winks: Who = (act, { x, y, k }) => {
   ]
 }
 
+/** Four shapes that hang from one another: the sail with the foam about it, and under it, each on its stalk, a trumpet, a spring and a bunch. */
+const colony: Who = (act, { x, y, k }) => {
+  // Of the sail the pleats are seen, and the foam.
+  const sail = profile('war_sail',act,false), kept = [[FOAM,FOAM],...PLEATS] as const
+  const inked = sail.body.replace(/(fill|stroke)="(?!none)([^"]*)"/g, (_, role, color: string) => `${role}="${kept.find(([k]) => color === k || color.startsWith('url(#coat'+k.slice(1)))?.[1] ?? p.ink}"`)
+  const under = ([['war_brood',104,74,-3],['war_sting',12,86,0],['war_mouth',-86,76,2]] as const).map(([id,u,v,turn],i) => {
+    const art = profile(id,act,false), X = x+u*k, Y = y+v*k
+    return moves(`<g transform="${placement(art,X,Y,150*k,206*k,true,turn)}">${art.shadow(p.ink)}</g>`,[X-110*k,Y-120*k,220*k,250*k],hangs(3*k,2*k,2600+500*i,700*i,4,[X,Y-100*k]))
+  })
+  return [...under, moves(`<g transform="${placement(sail,x,y-92*k,390*k,214*k,true)}">${inked}</g>`,[x-230*k,y-220*k,460*k,260*k],hangs(7*k,5*k,3400,0,2.4,[x,y-60*k]))]
+}
+/** The round one looks into, alight, far off in the dark; and along what lies behind it one light after another. */
+const tunnel: Who = (act, { x, y, k }) => {
+  const all = profile('fire_body',act,false), dark = '#271539', X = x-152*k, Y = y+26*k, sways = hangs(11*k,7*k,4200,0,2,[x,y])
+  const lights = ([[-84,30,17],[-42,34,16],[2,28,15],[44,8,14],[86,-18,13],[126,-42,10],[158,-50,8]] as const).map(([u,v,r],i) => {
+    const a = x+u*k, b = y+v*k, at = (n: number) => (n+i*.09)%1
+    const steps = [{ at: 0, seen: .1 },{ at: .04+at(.05)*.9, seen: .1 },{ at: .12+at(.05)*.86, seen: 1 },{ at: .3+at(.05)*.7, seen: .1 },{ at: 1, seen: .1 }]
+    return moves(([-1.5,-.5,.5,1.5] as const).map((n,j) => oval(a+(j%2 ? 7 : -5)*k,b+n*1.22*r*k,r*.62*k,r*.6*k,i%2 ? '#ffb65a' : '#ffe08a')).join(''),[a-40*k,b-60*k,80*k,120*k],sways,{ ms: 3600, ease: 'linear', steps })
+  })
+  const ring = (r: number, color: string, u = 0) => oval(X-u*k,Y,r*.8*k,r*k,color)
+  return [
+    moves(light(X-10*k,Y,230*k,200*k),[X-250*k,Y-210*k,500*k,420*k],sways,{ ms: 2900, back: true, ease: 'ease-in-out', about: [X,Y], steps: [{ seen: .7, size: .95 },{ seen: 1, size: 1.05 }] }),
+    moves(`<g transform="${placement(all,x,y,450*k,240*k,true)}">${all.shadow(dark)}</g>`,[x-250*k,y-140*k,500*k,280*k],sways),
+    ...lights,
+    moves(ring(47,'#ff9f3f')+ring(39,'#6a1c50',2)+ring(30,'#ffd35f',4)+ring(22,'#3b1040',6)+oval(X-10*k,Y-5*k,5*k,6*k,'#fff2a6'),[X-60*k,Y-60*k,120*k,120*k],sways),
+  ]
+}
+
+/** The same Carmine at the foot of Act 3 each time, and with him how he will fight: his small ones before his arms; his arms full of whale; his black cloud, and in it what it has covered. */
+const carmine = shape('carmine')
+const herds: Who = (act, at) => [
+  ...([[-176,-86,132,18],[-236,2,150,-4],[-166,90,126,-20]] as const).map(([u,v,w,angle],i) => {
+    const X = at.x+u*at.k, Y = at.y+v*at.k, z = w*at.k, r = .7*z
+    // Of them an eye is seen: they look back.
+    return moves(`${portrait('pack_squid',act,X,Y,z,90*at.k,true,angle,p.ink)}<g transform="rotate(${angle} ${X} ${Y})">${oval(X-.12*z,Y,.058*z,.058*z,p.foam)}${oval(X-.106*z,Y,.03*z,.032*z,p.ink)}</g>`,[X-r,Y-r,2*r,2*r],hangs((8+3*i)*at.k,(5+2*i)*at.k,1500+300*i,500*i,4,[X,Y]))
+  }),
+  ...carmine(act,{ ...at, x: at.x+52*at.k }),
+]
+const feasts: Who = (act, at) => {
+  const { x, y, k } = at
+  const meat = (u: number, v: number, size: number, turn: number, i: number) => {
+    const X = x+u*k, Y = y+v*k
+    return moves(`<g transform="translate(${X} ${Y}) rotate(${turn}) scale(${size*k})">${path('M-46 -22Q-20 -40 14 -34Q24 -20 38 -26Q50 -8 42 6Q52 20 30 32Q4 26 -12 36Q-34 34 -44 18Q-54 0 -46 -22Z','#b9576c',p.ink,6)}${path('M-46 -22Q-20 -40 14 -34Q18 -28 24 -26Q-8 -30 -36 -10Q-46 -8 -50 0Q-54 -10 -46 -22Z','#f4e4d6')}${path('M-28 10Q-2 -8 26 2M-22 24Q0 10 22 18','none','#8c3450',5)}</g>`,[X-80*k,Y-70*k,160*k,140*k],hangs(9*k,5*k,3400,0,1.2,[x,y]),hangs(1.5*k,2*k,900+200*i,300*i,5,[X,Y]))
+  }
+  return [meat(-128,-74,.86,-24,0),...carmine(act,at),meat(-168,-12,1.16,8,1),meat(-150,62,.94,-12,2)]
+}
+const blackens: Who = (act, at) => {
+  const { x, y, k } = at, ink = '#141a33'
+  // A billow: rounds that lie in one another, a paler one in each where the light comes from.
+  const puff = (u: number, v: number, r: number, i: number) => {
+    const X = x+u*k, Y = y+v*k, R = r*k, n = 7, about = Array.from({ length: n },(_,j) => { const a = j*2*Math.PI/n+i*.7, q = R*(.44+.1*Math.sin(j*2.4+i)); return [X+R*.66*Math.cos(a),Y+R*.56*Math.sin(a),q] as const })
+    return moves(oval(X,Y,R*.8,R*.7,ink)+about.map(([a,b,q]) => oval(a,b,q,q,ink)).join('')+about.filter((_,j) => j%2 === i%2).map(([a,b,q]) => oval(a-q*.2,b-q*.24,q*.66,q*.58,'#1d2548')).join(''),[X-1.4*R,Y-1.4*R,2.8*R,2.8*R],
+      { ms: 3600+450*i, from: 900*i, back: true, ease: 'ease-in-out', about: [X,Y], steps: [{ size: .94, turn: -6 },{ size: 1.08, turn: 7, x: -7*k }] })
+  }
+  const card = (u: number, v: number, turn: number, i: number) => {
+    const X = x+u*k, Y = y+v*k
+    return moves(`<g transform="translate(${X} ${Y}) rotate(${turn}) scale(${1.15*k})">${path('M-24 -34H24V34H-24Z',p.foam,p.ink,7)}${path('M-12 4Q0 -14 14 0L21 -8V10L14 4Q0 16 -12 4Z',p.ink)}</g>`,[X-60*k,Y-60*k,120*k,120*k],hangs(6*k,4*k,3000+400*i,600*i,5,[X,Y]))
+  }
+  return [puff(96,-94,58,0),puff(-20,-104,66,1),puff(-128,-86,74,2),...carmine(act,{ ...at, x: at.x+30*k }),puff(-236,-34,78,3),card(-196,14,-14,0),card(-140,64,9,1),puff(-250,64,66,4),puff(-176,116,70,5),puff(-84,122,46,6)]
+}
+
 const waiting: Readonly<Record<string,Who>> = {
   'boss-1': shape('broadbill'),
   'boss-1b': following,
   'boss-1c': thief,
+  'boss-1d': colony,
   // As Whisk sees her from above: her light alone.
   'boss-2': (_, { x, y, k }) => [
     moves(light(x-41*k,y+26*k,150*k,120*k),[x-191*k,y-94*k,300*k,240*k],{ ms: 2700, back: true, ease: 'ease-in-out', about: [x-41*k,y+26*k], steps: [{ seen: .74, size: .9 },{ seen: 1, size: 1.08 }] },hangs(10*k,6*k,4300,0)),
@@ -97,7 +160,10 @@ const waiting: Readonly<Record<string,Who>> = {
     ]
   },
   'boss-2c': winks,
-  'boss-3': shape('carmine'),
+  'boss-2d': tunnel,
+  'boss-3': herds,
+  'boss-3b': feasts,
+  'boss-3c': blackens,
 }
 
 /** The one at the foot of an act's slope, about `x` and `y`, `k` times its size; one nobody has drawn there stands as the act's first. */

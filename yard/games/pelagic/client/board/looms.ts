@@ -59,6 +59,21 @@ const WAYS: Readonly<Record<Way, (t: number, q: In) => Pose>> = {
     const e = 0.56 * smooth(0, 0.44, u) + 0.44 * smooth(0.46, 0.94, u);
     return { x: q.to.x + 210 * (1 - e), y: q.to.y + (q.H * 0.55 + q.h * 0.6) * (1 - e), rot: 0.42 * (1 - e), s: 1, f: -1, shape: 1 - smooth(0.2, 0.8, u), coil: 1 - smooth(0.5, 1, u) };
   },
+  // Before the wind, over on her side; and she rights herself where she will be, and rocks.
+  sails: (t, q) => {
+    if (t < q.comes) return by(t, q, q.comes - 0.05);
+    const u = (t - q.comes) / q.secs;
+    const e = slows(clamp(u / 0.7));
+    const rocks = Math.sin(TAU * 1.5 * clamp((u - 0.5) / 0.5)) * (1 - smooth(0.6, 1, u));
+    return { x: lerp(q.W + q.w * 0.6, q.to.x, e), y: q.to.y - 16 * Math.sin(Math.PI * 3 * u) * (1 - u), rot: -0.34 * smooth(0, 0.12, u) * (1 - smooth(0.34, 0.6, u)) + 0.09 * rocks, s: 1, f: -1, shape: 1 - smooth(0.08, 0.5, u), coil: 0.8 * (1 - smooth(0.4, 0.7, u)) };
+  },
+  // It goes by, all of it, for it is long; comes about; and is alight.
+  kindles: (t, q) => {
+    if (t < q.comes) return by(t, q, q.comes);
+    const u = (t - q.comes) / q.secs;
+    const e = slows(clamp(u / 0.86));
+    return { x: lerp(q.W + q.w * 0.6, q.to.x, e) - 24 * Math.sin(Math.PI * u), y: q.to.y + 60 * (1 - e) * Math.cos(u * 5), rot: 0.14 * Math.sin(TAU * 0.8 * u) * (1 - u), s: 1, f: -1, shape: 1 - smooth(0.3, 0.8, u), coil: 0.6 * smooth(0.36, 0.56, u) * (1 - smooth(0.56, 0.62, u)), strike: 0.75 * smooth(0.58, 0.68, u) * (1 - smooth(0.74, 1, u)) };
+  },
   // She has hung there in the dark all the while: one flash shows no more than her black against it, and with the next she is there.
   flashes: (t, q) => {
     if (t < q.comes - 0.3) return by(t, q, q.comes - 0.35);
@@ -113,6 +128,8 @@ export function looms(s: Scene, how: Coming): void {
     pushed(SHOWS + 0.2, 12, -1);
     pushed(how.comes + 0.08, 30, -1);
   }
+  if (how.way === "sails") for (const u of [0.1, 0.3, 0.5]) pushed(how.comes + u * how.secs, 10, 1);
+  if (how.way === "kindles") pushed(how.comes + 0.62 * how.secs, 26, -1);
   if (how.way === "flashes") pushed(how.comes + 0.42 * how.secs, 18, -1);
   if (how.way === "rolls") for (const u of [0.12, 0.36, 0.68]) pushed(how.comes + u * how.secs, 14, -1);
   if (how.way === "unfolds") for (const u of [0.2, 0.62]) pushed(how.comes + u * how.secs, 14, 1);

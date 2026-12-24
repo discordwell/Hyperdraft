@@ -11,7 +11,11 @@ import type { Made } from './make.ts'
 
 const { sin, cos, max, abs, PI } = Math
 const { lerp, clamp, smoothstep: ease } = T.MathUtils
-const GLASS = '#8db4f0', DEEP = '#4453c8', NIGHT = '#28318c', ROSE = '#ef6ba6', PINK = '#ffb3cf', LILAC = '#c3a8f2', FOAM = '#f1fff4', CREAM = '#fff0c2'
+const GLASS = '#8db4f0', DEEP = '#4453c8', NIGHT = '#28318c', ROSE = '#ef6ba6', PINK = '#ffb3cf', LILAC = '#c3a8f2', CREAM = '#fff0c2'
+/** The foam where she lies in the water: skin/foot.ts leaves it white. */
+export const FOAM = '#f1fff4'
+/** The colours of the sail, and what they are there. */
+export const PLEATS = [[ROSE, '#b84a80'], ['#d9529a', '#94376b'], [PINK, '#e58bb0']] as const
 
 /** Its lids shut on it: a clear eye with a dark middle, as large as `r`, that looks where it is told. */
 function look(j: Joint, r: number, skin: string, iris: string, near = true) {

@@ -371,6 +371,28 @@ const LOOM: { readonly [K in LoomSound]: Patch } = {
     s.rush(0.86, 1, 1300, 150, 0.8, 0.14, 0.6);
     for (const [f, a] of [[D2, 1], [up(D2, 7), 0.6], [up(D2, 13), 0.35]] as const) s.voice(0.7, 1.5, f * 0.94, f, a, 11, 0.35);
   }, 1, 0.55, 1.1),
+  // Wind, and cloth that fills with it; and as she comes to rest a string of glass under her, each lower than the last.
+  "boss.sails": fx(2600, -3, (s) => {
+    s.rush(0, 0.85, 500, 2100, 1, 0.55, 0.6);
+    s.rush(0.1, 1.3, 180, 420, 0.8, 0.4, 0.7);
+    for (let i = 0; i < 7; i++) s.burst({ at: 0.2 + i * 0.075, dur: 0.06, type: "lowpass", freq: 900 - 70 * i, to: 240, q: 0.6, attack: 0.002, peak: 0.6 - 0.05 * i });
+    s.boom(0.62, 58, 0.6, 1, 0.4);
+    for (const [i, st] of [19, 15, 12, 7, 3, 0].entries()) s.glass(0.8 + i * 0.13, up(D4, st), 0.9, 0.42 - i * 0.03);
+    s.bubbles(0.6, 1.1, 18, 230, 1100, 0.45);
+    s.voice(0.7, 1.6, D2, D2, 0.8, 6, 0.4);
+  }, 1, 0.65, 1.1),
+  // Thousands that take the light from one another, ever higher; and it has drawn its breath and lets it go at her.
+  "boss.kindles": fx(2500, -3, (s) => {
+    s.voice(0, 1.1, D2 * 0.94, D2, 0.9, 7, 0.8);
+    for (let i = 0; i < 26; i++) s.shell(0.05 + 0.6 * (i / 26) ** 0.8, up(D4, (i * 24) / 26), 0.08, 0.25 + 0.014 * i);
+    s.grains({ at: 0.05, span: 0.65, count: 70, dur: [0.003, 0.01], freq: [1200, 4600], q: 3, db: [-24, -10] });
+    s.rush(0.36, 0.34, 700, 180, 0.7, 0.8, 0.8);
+    s.boom(0.7, 50, 0.8, 1.2, 0.5);
+    s.press(0.7, 0.8, 0.6);
+    s.rush(0.7, 1, 260, 1500, 1, 0.16, 0.7);
+    for (const [st, a] of [[0, 1], [7, 0.6], [14, 0.4], [21, 0.2]] as const) s.voice(0.72, 1.5, up(D2, st) * 0.97, up(D2, st), a, 9, 0.2);
+    s.bubbles(0.75, 0.9, 20, 200, 1000, 0.5);
+  }, 1, 0.55, 1.2),
   // Two lids snap, twice, and at each a light so bright that it rings; the second one stays.
   "boss.flashes": fx(2300, -3, (s) => {
     for (const [at, k] of [[0, 0.6], [0.38, 1]] as const) {
