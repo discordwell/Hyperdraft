@@ -24,7 +24,7 @@ export type StepFacts = {
   readonly text: string;
   /** Rule 138: what happens the moment it fills, as the screen prints it ("When it fills, every Debtor flees."), or null. */
   readonly onFill: string | null;
-  /** On Hard, that in place of `onFill` (core StepDef `hardOnFill`); absent, the same. */
+  /** On Hard, that in place of `onFill`; absent, the same. */
   readonly hardOnFill?: string;
   /** Rule 141: "starts with 1 if the cufflink was pocketed". */
   readonly startsWith: readonly string[];
@@ -524,19 +524,23 @@ export function caseFacts(game: Game): CaseFacts[] {
   return Object.values(content.cases).map((c): CaseFacts => {
     const opening = openingView(game, c);
     const shown = opening.beats.flatMap((b) => b.steps);
-    const shownOnHard = c.hardBeats !== undefined || caseSteps(c).some((s) => s.hardOnFill !== undefined) ? openingView(game, c, "hard").beats.flatMap((b) => b.steps) : [];
+    const shownOnHard = openingView(game, c, "hard").beats.flatMap((b) => b.steps);
     const steps = everyBeat(c).flatMap((b, bi) =>
-      b.steps.map((s) => ({
-        key: s.key,
-        name: s.name,
-        text: symbolsDealt(c) ? game.rules.goals.describeStep(game, s).replace(/ of .+$/, " of the symbol it is dealt as the fight opens") : game.rules.goals.describeStep(game, s),
-        onFill: (bi < c.beats.length ? shown : shownOnHard).find((v) => v.key === s.key)!.onFill,
-        ...(s.hardOnFill === undefined ? {} : { hardOnFill: shownOnHard.find((v) => v.key === s.key)!.onFill ?? "When it fills, nothing else happens." }),
-        startsWith: [...s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`), ...(s.startFrom ?? []).map((from) => startFromText(game, from))],
-        together: b.steps.filter((o) => o.key !== s.key).map((o) => o.name),
-        any: b.any === true,
-        ...((says) => (says === "" ? {} : { opens: says }))(opensSaid(c, bi)),
-      })),
+      b.steps.map((s) => {
+        const does = (views: typeof shown): string | null => views.find((v) => v.key === s.key)!.onFill;
+        const onHard = does(shownOnHard), onFill = bi < c.beats.length ? does(shown) : onHard;
+        return {
+          key: s.key,
+          name: s.name,
+          text: symbolsDealt(c) ? game.rules.goals.describeStep(game, s).replace(/ of .+$/, " of the symbol it is dealt as the fight opens") : game.rules.goals.describeStep(game, s),
+          onFill,
+          ...(onHard === onFill ? {} : { hardOnFill: onHard ?? "When it fills, nothing else happens." }),
+          startsWith: [...s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`), ...(s.startFrom ?? []).map((from) => startFromText(game, from))],
+          together: b.steps.filter((o) => o.key !== s.key).map((o) => o.name),
+          any: b.any === true,
+          ...((says) => (says === "" ? {} : { opens: says }))(opensSaid(c, bi)),
+        };
+      }),
     );
     const enemies = c.enemies.map((slot) => {
       const name = enemyName(game, slot.enemy);

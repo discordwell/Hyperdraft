@@ -862,13 +862,12 @@ With none eligible, Strand reads back one true line from the dead run (story sec
 
 ### 7.9 The title and a new run
 
-- The Act 1 plate, still, with rain drawn in code.
-- "HYPERDRAFT YARD" in small capitals over the title, "Four Dollars", and "Harrow, 1931" under it. The title is a theme token **(owner: HYPERDRAFT in capitals)**.
-- CONTINUE, when a save loads, with that save's act, day and HP.
-- NEW RUN, then REGULAR or HARD. HARD notes "The rules are on the wiki's difficulty page." with the link.
-- THE WINE CELLAR, GUIDED, with "5 minutes. The rules beside you." It sits first on the very first launch.
-- WIKI opens the wiki in a new tab, at the relative link `wiki/index.html` (a theme token).
-- SETTINGS and CREDITS.
+What starts a run is the same on every game's title (`docs/yard/shell/starts.md`: the words, the order, what is lit, what a press asks); Harrow draws it by itself.
+
+- "HYPERDRAFT YARD" in small capitals over "Harrow, 1931". The title is a theme token **(owner: HYPERDRAFT in capitals)**.
+- CONTINUE, when a save loads, with that save's day and HP.
+- REGULAR, HARD and TUTORIAL, each one press. Over a saved run REGULAR and HARD first ask in their own place: "You have a run in act 2 on Hard. Press again to give it up". While a button asks, it alone is lit.
+- THE LAST RUN after a run that is over, WIKI, SETTINGS and CREDITS, small.
 
 The first press anywhere on the title starts the audio context.
 
