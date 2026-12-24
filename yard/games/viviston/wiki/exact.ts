@@ -219,7 +219,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   inTow: {
     as: "In Tow has to hold, but not that ship: on something else it takes its own place. The places are free at once, and new hands come at the next draw. As the turn ends your hands tire first. If the ship isn't caught after that it comes loose, and they all take their places again.",
-    own: "One for each such hand, however many ships are caught there.",
+    own: "Only the hand that throws it has had its act, so each hand on it can throw it once a turn. The ship loses its hull as by any throw. If it breaks, its wreck stays in the strongest of them.",
     metal: "On a ship in front of either of the two bays.",
   },
   hatStand: {
