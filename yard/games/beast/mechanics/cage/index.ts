@@ -36,7 +36,7 @@ import { firstPick, pickBest, pickLays, pickList, pickRefused, pickTake, pickWor
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
 import { heldBack, inHandAnew } from "./box.ts";
 import { cageCounts } from "./counts.ts";
-import { comeBack, holdsOne, holdsWholeDeck, neverFirst, nextUp, oneDraw, openTrousers, playedStill, porridgePlay, shutInLast, sleepersOf, stopsHim, trousersDraw } from "./deals.ts";
+import { comeBack, holdsOne, holdsWholeDeck, neverFirst, nextUp, oneDraw, openTrousers, porridgePlay, shutInLast, sleepersOf, stopsHim, trousersDraw } from "./deals.ts";
 import { OPEN_MOST, cageCheck, cageOps, cardDataOf, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
 import { madeFace, madeOf, unmake } from "./made.ts";
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, foeStays, putsOf } from "./foes/index.ts";
@@ -529,7 +529,6 @@ export const cage: Mechanic = {
         cells: [...blockOf(r).cells, ...cells],
         ...(owed === undefined ? {} : { owed }),
         ...(extra.length === 0 ? {} : { extra }),
-        ...playedStill(es),
         ...shutInLast(es, cells),
         ...((better ?? 0) > 0 ? { better: better! } : {}),
       } satisfies CageRun;
@@ -557,7 +556,7 @@ export const cage: Mechanic = {
         es.enc.outcome = "victory";
         return;
       }
-      if (es.enc.turn === 1) openTrousers(es, keptOf(es));
+      if (es.enc.turn === 1) openTrousers(es);
       const back = comeBack(es);
       if (back > 0) cagePort(es, null).emit("back", back);
       neverFirst(es);

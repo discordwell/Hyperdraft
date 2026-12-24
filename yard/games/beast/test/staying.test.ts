@@ -21,7 +21,6 @@ const COVERS: ReadonlySet<string> = new Set([...MORE, "put_up_bars", "duck"].map
 
 /** What may be better or worse after ten turns more, each with why. Whoever mends one takes it off, and this test holds it from then on. */
 const EXCUSED: Readonly<Record<string, string>> = {
-  "enormous-trousers": "What he has played stays played in the next fight, so he plays his hand out first to have it all there.",
   "same-again-porridge": "Each found card makes one starter better whenever it is played, and is gone, so waiting brings nothing that would not come.",
 };
 
