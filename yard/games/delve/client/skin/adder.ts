@@ -23,12 +23,19 @@ const ZIGZAG = [.75, .35, .05, .35];
 /** A link of it is so long. */
 export const LINK = 2.2;
 
+/** The middle of its body lies so deep. */
+const MIDDLE = 4;
+/** How far over (radians) it is rolled where it goes in the direction `a`: not at all until it goes up and back, and all the way where it goes back level. */
+export const rolled = (a: number): number => { const u = Math.min(1, Math.max(0, ((a < 0 ? a + 2 * Math.PI : a) - 1.9) / .8)); return a < 0 && a > -Math.PI / 2 ? 0 : Math.PI * u * u * (3 - 2 * u); };
+
 /** Its body along a line through `way`: a dark zigzag on its back, a pale belly. */
 function body(put: Put, way: readonly Along[], z = 0) {
   const line: Along[] = [];
   way.slice(1).forEach((to, i) => {
     const from = way[i]!, before = way[Math.max(0, i - 1)]!, after = way[Math.min(way.length - 1, i + 2)]!;
-    for (let t = 0; t < 1; t += .05) line.push([0, 1, 2].map((k) => .5 * (2 * from[k]! + (to[k]! - before[k]!) * t + (2 * before[k]! - 5 * from[k]! + 4 * to[k]! - after[k]!) * t * t + (3 * from[k]! - before[k]! - 3 * to[k]! + after[k]!) * t ** 3)) as unknown as Along);
+    // As close as its links are, however far the neck is stretched.
+    const step = Math.min(.05, LINK / 1.5 / Math.hypot(to[0] - from[0], to[1] - from[1]));
+    for (let t = 0; t < 1; t += step) line.push([0, 1, 2].map((k) => .5 * (2 * from[k]! + (to[k]! - before[k]!) * t + (2 * before[k]! - 5 * from[k]! + 4 * to[k]! - after[k]!) * t * t + (3 * from[k]! - before[k]! - 3 * to[k]! + after[k]!) * t ** 3)) as unknown as Along);
   });
   line.push(way.at(-1)!);
   let walked = LINK, n = 0;
@@ -38,10 +45,12 @@ function body(put: Put, way: readonly Along[], z = 0) {
     if (walked < LINK) continue;
     walked = 0;
     const [ahead, behind] = [line[Math.min(line.length - 1, i + 1)]!, line[Math.max(0, i - 1)]!], a = Math.atan2(ahead[1] - behind[1], ahead[0] - behind[0]), c = Math.cos(a), s = Math.sin(a);
-    const axes: Frame["axes"] = [[c, s, 0], [-s, c, 0], [0, 0, 1]], over = (part: number, deep: number): V3 => [x - s * r * part, y + c * r * part, z + deep];
+    // Where it goes back toward her it rolls over on the way, so that its back is up there too.
+    const roll = rolled(a), on = Math.cos(roll), by = Math.sin(roll), axes: Frame["axes"] = [[c, s, 0], [-s * on, c * on, -by], [-s * by, c * by, on]];
+    const over = (part: number, deep: number): V3 => { const p = r * part * on + (deep - MIDDLE) * by; return [x - s * p, y + c * p, z + MIDDLE + (deep - MIDDLE) * on - r * part * by]; };
     put(over(0, 4), axes, [LINK * .87, r, 3.4], I.jade, "hide");
     put(over(-.62, 3.9), axes, [LINK * .87, r * .4, 3.6], I.beard, "bed");
-    if (r > 1.6) put(over(ZIGZAG[n % ZIGZAG.length]!, .6), axes, [LINK * .87, r * .27, 1], I.coal, "hide");
+    if (r > 1.6) put(over(ZIGZAG[n % ZIGZAG.length]!, roll === 0 ? .6 : MIDDLE), axes, [LINK * .87, r * .27, roll === 0 ? 1 : MIDDLE], I.coal, "hide");
     n++;
   }
 }
@@ -69,13 +78,20 @@ export function pieceOver(i: number, n: number, w: number, y: number, ends: read
 /** Its neck from the end of the row at (0, 0) to the foot of its figure, `dx` right and `dy` up. */
 export const neckTo = (dx: number, dy: number, dark: boolean): Drawn => along([[0, 0, THICK * .8], [2, 0, THICK], [dx * .32, .2, THICK + .4], [dx * .74, dy * .28, THICK + .6], [dx, dy * .92, THICK + .6], [dx, dy + 3, THICK + .5]], dark);
 
-type Stance = Blow & { readonly down: boolean; readonly hit: boolean; readonly lift: boolean; readonly strike: boolean };
+type Stance = Blow & { readonly doing: string; readonly down: boolean; readonly hit: boolean; readonly lift: boolean; readonly strike: boolean };
 /** Its neck from the foot of its figure on, as it stands, and where its head is on it. */
 const NECK: readonly Along[] = [[0, 0, 5.1], [-1, 8, 4.9], [2, 16, 4.6], [11, 22, 4.6], [24, 24, 4.6]];
 export const HEAD = [21, 23] as const;
 /** The same once it is felled: the neck along the ground, and the head flat on it. */
 const NECK_LIES: readonly Along[] = [[0, 0, 5.1], [5, 5, 4.9], [12, 5.4, 4.6], [19, 5, 4.6], [26, 4.8, 4.6]];
 const HEAD_LIES = [20, 6.4] as const;
+/** Its head so far (cells) out of its place toward her, and so far up, as it bites her: its art key's `+` (adder-bites.ts). */
+export const outBy = (far: number, up: number): string => `out${Math.round(far)}_${Math.round(up)}`;
+const outOf = (doing: string): readonly [far: number, up: number] => { const m = /^out(\d+)_(-?\d+)$/.exec(doing); return m === null ? [0, 0] : [Number(m[1]), Number(m[2])]; };
+/** How much of the bow of its neck is gone with its head so far out. */
+export const straight = (far: number): number => 1 - (1 - Math.min(1, far / 60)) ** 2;
+/** Its neck stretched to a head at (`x`, `y`): up out of the ground, low over it, and into the head from behind. */
+const stretched = (x: number, y: number): readonly (readonly [number, number])[] => [[0, 0], [x * .06 - 1, 9], [x * .34, 13], [x * .7, 10 + y * .2], [x + 3, y + 1]];
 /** What its bends turn about. */
 const FOOT = [3, 4] as const;
 
@@ -104,8 +120,9 @@ export function adder(m: Model, s: Stance) {
     const k = Math.min(1, Math.max(0, y / 24)), a = (-(s.bend * .34 + s.tilt * .6) * k * Math.PI) / 180, [dx, dy] = [x - FOOT[0], y - FOOT[1]];
     return [FOOT[0] + dx * Math.cos(a) - dy * Math.sin(a) + s.reach * 1.4 * k, Math.max(4, FOOT[1] + dx * Math.sin(a) + dy * Math.cos(a) + (s.rise - s.low) * k)];
   };
-  body((middle, axes, [w, h, d], ink, grain) => m.turn({ o: middle, axes }, () => m.add(ink, -w, -h, -d, 2 * w, 2 * h, 2 * d, grain)), NECK.map(([x, y, r], i): Along => { const [u, v] = i === 0 ? [x, y] : bent([x, y]), down = NECK_LIES[i]!; return [to(u, down[0]), to(v, down[1]), r]; }), 6);
+  const [far, up] = outOf(s.doing), on = straight(far), out = stretched(HEAD[0] - far, HEAD[1] + up), goes = (a: number, b: number): number => a + (b - a) * on;
+  body((middle, axes, [w, h, d], ink, grain) => m.turn({ o: middle, axes }, () => m.add(ink, -w, -h, -d, 2 * w, 2 * h, 2 * d, grain)), NECK.map(([x, y, r], i): Along => { const [u, v] = i === 0 ? [x, y] : bent([x, y]), down = NECK_LIES[i]!, [a, b] = out[i]!; return [to(goes(u, a), down[0]), to(goes(v, b), down[1]), r]; }), 6);
   // Its head goes with the bend of its neck: down as it strikes, up as it draws back.
-  const [hx, hy] = bent(HEAD), [x, y] = [to(hx, HEAD_LIES[0]), to(hy, HEAD_LIES[1])], a = to((-(s.bend * .4 + s.nod * .25) * Math.PI) / 180, 0), open = 3 + s.jaw * 1.3;
-  headOf(m, { x, y, z: 0, a, open, eyes: !s.hit && !s.down, tongue: s.jaw < 4 ? 1 : 0 });
+  const [bx, by] = bent(HEAD), hx = goes(bx, HEAD[0]) - far, hy = goes(by, HEAD[1]) + up, [x, y] = [to(hx, HEAD_LIES[0]), to(hy, HEAD_LIES[1])], a = to((-(s.bend * .4 * (1 - on) + s.nod * .25) * Math.PI) / 180, 0), open = 3 + s.jaw * 1.3;
+  headOf(m, { x, y, z: 0, a, open, eyes: !s.hit && !s.down, tongue: s.jaw < 4 && far === 0 ? 1 : 0 });
 }

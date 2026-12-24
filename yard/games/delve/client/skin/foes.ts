@@ -68,6 +68,8 @@ const BLOWS = {
   shove: { keys: [[0,STILL],[.3,{hand:5,tilt:12,low:2,stride:-10},out],[.5,{hand:-8,tilt:-24,stride:36,low:1},fall],[.66,{hand:-6,tilt:-20}],[1,STILL]], backs: { hand: 4, tilt: 0 } },
   /** The neck goes back like a bow, and lets go. */
   lash: { keys: [[0,STILL],[.34,{bend:52,nod:-26,jaw:1},out],[.44,{jaw:4}],[.5,{bend:-84,nod:48,jaw:2},fall],[.64,{bend:-78,nod:40,jaw:0}],[1,STILL]], backs: { bend: 24, nod: -8, jaw: 4 } },
+  /** The Adder's: its head goes back on its neck, its mouth is as wide open as it goes on the way to her (adder-bites.ts), and shuts on her. */
+  darts: { keys: [[0,STILL],[.34,{bend:52,nod:-26,jaw:2},out],[.4,{jaw:7}],[.48,{bend:0,nod:0,jaw:9}],[.5,{jaw:0,nod:10},fall],[.6,{nod:4}],[1,STILL]], backs: { nod: -6, jaw: 8 } },
   /** The head goes in, the shell comes up, and down. */
   drop: { keys: [[0,STILL],[.34,{reach:8,tilt:36,low:0},out],[.5,{reach:2,tilt:-8,low:1},fall],[.6,{reach:-4,tilt:-3}],[1,STILL]], backs: { tilt: 26, reach: 7 } },
   /** Its front legs go up, and both points come down. */
@@ -200,12 +202,12 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   noonman: ["hew", "stand"], delver: ["fells", "stand"], delver2: ["fells", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["sweeps", "stand"],
   hod: ["tips", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"], kinggold: ["fist", "dons"], kinghouse: ["drop", "stand"],
   household: ["draws", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
-  eel: ["lash", "stand"], serpent: ["lash", "stand"], adder: ["lash", "stand"],
+  eel: ["lash", "stand"], serpent: ["lash", "stand"], adder: ["darts", "stand"],
   shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["hooks", "stand"], toad: ["gulp", "stand"],
 };
 
 /** How each takes a blow of hers, by how it strikes: what bites is a beast, what lashes has a neck to whip. */
-const TAKES: Readonly<Partial<Record<BlowName, BlowName>>> = { bite: "yelp", nip: "yelp", gulp: "yelp", gore: "yelp", snatch: "yelp", maul: "yelp", slam: "rock", leans: "rock", snap: "rock", roll: "rock", lash: "whip", drop: "tuck", stab: "tuck" };
+const TAKES: Readonly<Partial<Record<BlowName, BlowName>>> = { bite: "yelp", nip: "yelp", gulp: "yelp", gore: "yelp", snatch: "yelp", maul: "yelp", slam: "rock", leans: "rock", snap: "rock", roll: "rock", lash: "whip", darts: "whip", drop: "tuck", stab: "tuck" };
 /** The motion of a foe struck for `amount` (none of it where its Guard or a wall takes all), how far it goes (0 to 1) and for how long, ms. */
 export function takesBlow(strikes: BlowName, amount: number, blocked: boolean): { readonly blow: BlowName; readonly much: number; readonly ms: number } {
   if (blocked || amount <= 0) return { blow: "jar", much: 1, ms: 260 };

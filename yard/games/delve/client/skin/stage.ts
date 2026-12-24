@@ -430,6 +430,7 @@ export class FightStage {
       if (b.beat === "attack") {
         const own = d.beats.flatMap(x => x.beat === "own" && x.who === b.who ? [BOSS_BLOWS[x.move]] : [])[0];
         this.foes.begin(rig.who, own ?? blowsOf(rig.art), landsOf(b.who), t);
+        if (this.boss.is(rig.who) && hero !== undefined) this.boss.strikes(b.hits > 0 ? landsOf(b.who) : [], { who: rig.who, art: rig.art, x: rig.slot.final(), y: rig.feetY, height: rig.height, her: hero.slot.final() }, { x: actor.busy(t) ? actor.x(t) : hero.slot.final(), y: hero.feetY, tall: hero.height }, unitOf(this.scene.rect));
         if (b.hits > 0) actor.clearWay(t);
       }
       else if ([...this.lasts.values()].some(l => l.onto?.who === rig.who && Math.abs(t-l.lands) < STRUCK)) this.foes.takes(rig.who, REELS.blow, t, REELS.ms);
@@ -466,6 +467,7 @@ export class FightStage {
     if (away) hero!.slot.place(actor.x(t));
     driver.onCue(d);
     if (away) hero!.slot.place(home);
+    if (this.boss.rooted) for (const r of director.rigs.values()) if (this.boss.is(r.who)) for (const c of [r.lunge, r.tilt, r.squash]) c.reset();
     // Her body is the act's, or the blow's: what the director had her do besides is put by.
     const put = () => { for (const c of [hero!.lunge, hero!.knock, hero!.lift, hero!.squash, hero!.tilt, hero!.spin]) c.reset(); };
     if ((this.hurt?.t === t || this.fallen?.t === t) && hero !== undefined) put();

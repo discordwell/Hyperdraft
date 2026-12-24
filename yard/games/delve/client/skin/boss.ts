@@ -122,6 +122,9 @@ export class Boss {
   }
 
   does(_: Doing) {}
+  /** His blows at her from where he stands (`him`) land at `lands`; and whether he stays rooted there through them, whatever the director would have him lean. */
+  strikes(_lands: readonly number[], _him: Body, _her: { readonly x: number; readonly y: number; readonly tall: number }, _unit: number) {}
+  readonly rooted: boolean = false;
   /** The page has a new place for him, `off` px from where he is: he goes there, and his plate goes with him. */
   yields(off: number, t: number) { this.aside = { from: off+this.off(t), to: 0, t0: t, ms: YIELDS }; }
   off(now: number): number { return this.aside.from*(1-both(clamp((now-this.aside.t0)/this.aside.ms))); }
