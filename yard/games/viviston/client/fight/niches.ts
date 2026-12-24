@@ -140,7 +140,7 @@ export class Niches {
       s.globalAlpha = seen; if (falls) breaks(); else { s.drawImage(im, -HEAD.w, 0, HEAD.w, HEAD.h); for (const { line } of HEADS_) tears(s, line, cracks, breaks); }
       s.translate(-HEAD.w, 0); s.save(); this.opening(s, DOORWAY); s.clip(); const wide = ease(t / END.opens), lit = t < END.dark ? 1 : 0; s.fillStyle = DARK; s.fillRect(0, 0, HEAD.w, HEAD.h); s.fillStyle = `rgba(196,201,214,${0.8 * lit})`; s.fillRect(0, 0, HEAD.w, HEAD.h);
       for (const side of [-1, 1]) { const x = side < 0 ? DOOR.x - DOOR.half : DOOR.x; s.drawImage(im, x * (im.naturalWidth / HEAD.w), 0, DOOR.half * (im.naturalWidth / HEAD.w), im.naturalHeight, x + side * DOOR.half * wide, 0, DOOR.half, HEAD.h); } s.restore(); s.translate(HEAD.w, 0);
-    }, unlit = (from: number, to: number): void => { if (t < END.dark) return; s.globalCompositeOperation = "source-atop"; s.globalAlpha = 0.3; s.fillStyle = DARK; s.fillRect(from, 0, to - from, WALL.h); s.globalCompositeOperation = "source-over"; };
+    }, unlit = (/** A third with its torn sides; below 0 the head. */ i: number): void => { if (t < END.dark) return; const [from, to] = i < 0 ? [-HEAD.w - 60, 0] : [i === 0 ? 0 : THIRDS[i]![0] - 20, THIRDS[i]![1] + 20]; s.globalCompositeOperation = "source-atop"; s.globalAlpha = 0.3; s.fillStyle = DARK; s.fillRect(from, 0, to - from, WALL.h); s.globalCompositeOperation = "source-over"; };
     const joint = (seen: number): void => {
       const { top: y, low, back: [x, deep] } = JOINT, shade = s.createLinearGradient(0, 0, x, 0); shade.addColorStop(0, "#666970"); shade.addColorStop(1, "#262833"); s.globalAlpha = seen;
       for (const [line, tone] of [[[[0, low], [x, low + deep], [0, low + deep]], "#2c3440"], [[[0, y], [0, low], [x, low + deep], [x, y + deep]], shade]] as const) { s.fillStyle = tone; s.beginPath(); path(s, line); s.fill(); }
@@ -154,12 +154,12 @@ export class Niches {
     }
     if (this.ended !== null && t < lets(9) + SEEN && !calm) {
       const goes = this.at.flatMap(({ last }, i) => (last ? [i] : [])), from = goes.map((i) => NICHES[i]!.x)[0] ?? 0, all = [...HEADS_.map((q) => ({ ...q, of: -1 })), ...goes.flatMap((i) => WALLS_[i]!.map((q) => ({ ...q, of: i })))].toSorted((a, b) => Math.abs(a.mid[0] - from) - Math.abs(b.mid[0] - from));
-      if (!falls) { piece([0, 0], still, () => { head(1); unlit(-HEAD.w, 0); }); for (const i of goes) piece([0, 0], still, () => { this.outline(s, i, now); s.clip(); s.save(); third(i, 1); s.restore(); unlit(THIRDS[i]![0], THIRDS[i]![1]); }); }
+      if (!falls) { piece([0, 0], still, () => { head(1); unlit(-1); }); for (const i of goes) piece([0, 0], still, () => { this.outline(s, i, now); s.clip(); s.save(); third(i, 1); s.restore(); unlit(i); }); }
       else all.forEach((q, n) => {
         const u = t - lets(n), far = drifts(u, 0.14), x = q.mid[0] - from, y = q.mid[1] - WALL.h / 2, long = Math.hypot(x, y) + 60, seen = fades(u), spin = chance(q.mid[0], q.mid[1]) - 0.5; if (seen <= 0) return;
         piece(q.mid, { x: (64 * x * far) / long, y: (56 * y * far) / long - 9 * far, turn: 0.13 * spin * far, far: 0.02 * far }, () => {
           s.beginPath(); path(s, q.line); s.clip(); if (q.of < 0) head(seen); else { s.save(); this.outline(s, q.of, now); s.clip(); third(q.of, seen); s.restore(); }
-          unlit(-HEAD.w - 60, WALL.w);
+          unlit(q.of);
         });
       });
     } else if (!calm && this.ended === null) for (const [i, { is, last }] of this.at.entries()) if (is === "broken" && last) piece([0, 0], still, () => { this.outline(s, i, now); s.clip(); third(i, 1); });
