@@ -17,7 +17,7 @@ import { marksOf } from "./pins.ts";
 import { byHunter } from "./stand.ts";
 
 type Names = (id: number) => string;
-const capital = (s: string): string => s.replace(/^./, (c) => c.toUpperCase());
+export const capital = (s: string): string => s.replace(/^./, (c) => c.toUpperCase());
 /** One or two sentences; what is over that goes unsaid, so the first are what matters most. */
 const said = (...lines: readonly (string | null)[]): string => lines.filter((x): x is string => x !== null && x !== "").slice(0, 2).join(" ");
 const afterOf = (b: Board): After | null => b.outcome?.after ?? null;

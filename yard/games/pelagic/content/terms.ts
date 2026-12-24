@@ -339,7 +339,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.heat, "Heat", "term", ["Heat"], `The colour of damage that passes the hunter's kin. In the ink it scalds each of them for ${t.ink.kin} and the hunter for ${t.ink.hunter}.`, [], "ink-heat"),
     row(TERM.ink, "Ink", "term", ["inks?", "inked", "inking", "Ink"], "Once a turn, give Maren cards: Glow stops the hunter's kin, Heat burns them, Drift makes a guard.", [
       "The first ink of a fight takes one card, the second two, and so on.",
-      "Two cards of one colour do what it does twice.",
+      "Two cards of one colour in an ink do twice what that colour does.",
       "The cards you ink with go to your spent pile.",
       "A card of no colour does in the ink what the colour you pick does.",
     ], "ink ink-colours"),
