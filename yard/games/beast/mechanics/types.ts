@@ -462,18 +462,19 @@ export const POWER_EVS: readonly CageCardEv[] = [
  * his bars the door swings back on the thing, and it takes n Fright; at the last of its nerve the door shuts on it
  * (index.ts `swing`). `burn` (the Fire Eater, 2026-12-22): the last cell shut comes open (rules.ts `openCell`). `winds` (2026-12-22):
  * it does nothing, and says the n its next move hits for (content/things.ts `windUpOf`). `windsLong`: the same, for the
- * blow a turn later still. `lays` and `hatches` (SCP-3199, 2026-12-24): half of the thing goes into an egg beside it, and an
+ * blow a turn later still. `throws` (the Doorman at the Chains, 2026-12-24): the lock that sprang open as this turn started
+ * hits him for n, whatever else has made the thing's hits harder or softer (foes/scp_2317.ts `throwLock`). `lays` and `hatches` (SCP-3199, 2026-12-24): half of the thing goes into an egg beside it, and an
  * egg is one of them from then on (port.ts `layEgg`); their n is read by nobody.
  */
-export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" | "burn" | "winds" | "windsLong" | "lays" | "hatches";
-export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "lays", "hatches"];
+export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" | "burn" | "winds" | "windsLong" | "throws" | "lays" | "hatches";
+export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "throws", "lays", "hatches"];
 /**
  * The enemy words built: T4's `cut` and `call`, A4's `open` and `forget` (`cage.check` refuses any other), and A4 r3's
  * `fade` (the act-three author, 2026-12-21; LN711): a spider entity's Derealizing on the script's last turn, which does
  * nothing at its move, as the gate takes every loose spider away when that turn ends (cage/gate.ts). Its intent is the
  * move's icon and words.
  */
-export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "lays", "hatches"];
+export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "throws", "lays", "hatches"];
 
 /**
  * A card's word to the dare (6, 13.2), each one bet. `bet` n: the next door shuts on n heads or more. `betTight` n: the next door shuts, not held, with n bars to spare or fewer
@@ -1006,8 +1007,12 @@ export type FoeState = {
   egg?: true;
   /** The slip he holds out (cage/foes/scp_049.ts). */
   slip?: Slip;
-  /** The chains it hangs on (cage/foes/scp_2317.ts): how many are off, of how many, and how much harder it pushes for each. */
-  chains?: { readonly off: number; readonly of: number; readonly each: number };
+  /**
+   * The chains it hangs on (cage/foes/scp_2317.ts): how many are off, of how many, and how much harder it pushes for each.
+   * `sprung`: which of them came off as this turn started, counted from 0, null for none; absent in a fight saved before
+   * its lock was thrown. `thrown`: whose locks the Doorman has thrown.
+   */
+  chains?: { readonly off: number; readonly of: number; readonly each: number; readonly sprung?: number | null; readonly thrown?: readonly number[] };
   /** The fire he feeds with his cards (cage/foes/gate_fire.ts), from his first turn with it on. */
   fire?: Fire;
   /** It slips a door in this room (`CaseData.slips`). */
@@ -1075,6 +1080,7 @@ export const ACT_KINDS = [
   "hatches",
   "learns",
   "chainOff",
+  "throws",
   "leans",
   "breaksIn",
 ] as const;

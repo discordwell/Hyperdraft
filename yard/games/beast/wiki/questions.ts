@@ -292,7 +292,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "winds-up",
       q: "What does the hollow fist over a thing mean?",
-      a: "The thing is winding up. It hits nobody this turn, and the number beside the hollow fist is what it hits for next turn. One that strikes a turn later still has nothing over it yet: point at it, and it says when. A thing shut in before then never lands it, and Block takes it as any hit.",
+      a: "The thing is winding up, and the number beside the hollow fist is what it hits for next turn. It hits nobody this turn, unless a full fist stands beside the hollow one. One that strikes a turn later still has nothing over it yet: point at it, and it says when. A thing shut in before then never lands it, and Block takes it as any hit.",
       also: ["Why does a thing do nothing on the first turn?", "What does winds up mean?", "Why is its next hit so big?"],
     },
     {
@@ -680,7 +680,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "prize-windup",
       q: "If I give a prize to a thing that winds up, does the big hit still come?",
-      a: "Yes. The prize takes the wind-up, which hits nobody, and the big hit still comes on its turn. Given on the turn of the hit, a prize takes the hit, and it doesn't come later.",
+      a: "Yes. The prize takes the wind-up, with anything it throws that turn, and the big hit still comes on its turn. Given on the turn of the hit, a prize takes the hit, and it doesn't come later.",
       also: ["Does the big hit come after a prize took the wind-up?", "What happens when a thing loses its winding up move?", "When does a prize stop the big hit?", "Is the hollow fist still coming after a prize?"],
     },
     {
@@ -1034,7 +1034,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "extra-card",
       q: "What counts as an extra card?",
-      a: `Every card that comes to your hand in a turn beyond the ${numberWord(game.content.tuning.draw)} you are dealt, whatever brings it: a card that draws, or ${trophy("clipboard")} in your first turn. The hand ${cardName("wait_for_it")} keeps doesn't count.`,
+      a: `Every card that comes to your hand in a turn beyond the ${numberWord(game.content.tuning.draw)} you are dealt, whatever brings it: a card that draws, or ${trophy("clipboard")} in your first turn. The hand ${cardName("wait_for_it")} keeps doesn't count, and neither does a card that comes back to your hand once you have played it.`,
       also: ["Which cards are extra cards?", `Does ${trophy("clipboard")} count for ${cardName("previously_on")}?`, `What does ${cardName("previously_on")} count?`],
     },
   ],

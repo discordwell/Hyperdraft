@@ -19,7 +19,7 @@ import { GEODE } from "../../mechanics/course/foes/geode.ts";
 import type { Row, Thing } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
-import { engine } from "../engine.tsx";
+import { engine, whatIf } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { HERO, KEY, VALUE, foeFigure } from "../shape.tsx";
@@ -30,7 +30,7 @@ import { sceneOf } from "../table.tsx";
 
 const BOXES = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } } as const;
 const ROOM = fightsIn("boss").find((f) => f.foes.includes("geode"))!.id, [, EACH] = GEODE.throws, [, SNAP] = GEODE.snaps;
-const FULL = 100 * GEODE.parts, [, OUT] = GEODE.out;
+const FULL = 100 * GEODE.parts, [, DUG] = GEODE.dug, [, KNOCKED] = GEODE.knocked;
 const pick: Thing = { kind: "pick", tier: 2 };
 
 /** The Geode on Hard with `ore` in it, and the row of the hand's cards laid. */
@@ -77,7 +77,7 @@ describe.each(["desk", "phone"] as const)("The Geode on a %s", (form) => {
   });
 
   it("shows at its notch the ore it will grow by, for a row that takes its health past one, and nothing for one that does not", () => {
-    const at = (over: number) => seen(fight([pick], 3, FULL - 100 + 3 * OUT + over).state, form).notch;
+    const at = (over: number) => seen(fight([pick], 3, FULL - 100 + 3 * DUG + over).state, form).notch;
     expect([at(0), at(1)]).toEqual(["1", undefined]);
   });
 
@@ -89,8 +89,8 @@ describe.each(["desk", "phone"] as const)("The Geode on a %s", (form) => {
   });
 });
 
-// As asked (2026-12-24): "every ore that comes out takes the same off its health, dug or knocked out". Regression, found with
-// it: a hit on the shut stone had no swing and no blow, and its ore fell out as the card lit up.
+// As asked (2026-12-24): each ore that comes out takes some of its health, and one a hit knocks out more. Regression, found with
+// the first of it: a hit on the shut stone had no swing and no blow, and its ore fell out as the card lit up.
 describe("What an ore takes of its health", () => {
   /** The step Work makes of a fight: each blow told, the swings, and the health it has left. */
   const work = (state: DelveState, level: "lively" | "off" = "lively") => {
@@ -107,8 +107,8 @@ describe("What an ore takes of its health", () => {
     };
   };
   const rows: readonly (readonly [string, Row, number, readonly number[]])[] = [
-    ["two hits and a dig", ["drive", "drive", pick], 5, [OUT, OUT, 3 * OUT]],
-    ["a hit that opens it, and one that goes in", ["drive", "drive"], 1, [OUT, 5]],
+    ["two hits and a dig", ["drive", "drive", pick], 5, [KNOCKED, KNOCKED, 3 * DUG]],
+    ["a hit that opens it, and one that goes in", ["drive", "drive"], 1, [KNOCKED, 5]],
   ];
   it.each(rows)("flies off it with the ore, and is on its bar before Work: %s", (_, row, ore, off) => {
     const { state } = fight(row, ore), played = work(state);
@@ -116,6 +116,12 @@ describe("What an ore takes of its health", () => {
     expect(played.left).toBe(FULL - off.reduce((a, b) => a + b, 0));
     for (const form of ["desk", "phone"] as const) expect(seen(state, form).left).toBe(played.left);
     expect(work(state, "off").off).toEqual(off);
+  });
+
+  it("is said of a card held over the row as well, the one that hits and the one that digs", () => {
+    const f = foeFight([{ key: "geode", full: FULL }], ["drive", pick], { hard: true, room: ROOM, before: (_, c) => void (c.seam.ore = 5) });
+    const o = engine.observe({ inner: f.s, row: [] }), left = f.uids.map((uid) => whatIf(o, KEY.lay(uid!, 0))!.turn!.after.foes[0]!.hp);
+    expect(left).toEqual([FULL - KNOCKED, FULL - 3 * DUG]);
   });
 
   it("comes with her swing at the shut stone, as any blow of hers does", () => {

@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, GameState, LogEntry, Mechanic, Op } from "../../../packages/core/src/index.ts";
 import { CHASSIS_WORDS, NEW_PROFILE, cardTextAt, carriedOf, createLog, encSim, legalActions, newRun, observe, relicText, seed, step, topTier } from "../../../packages/core/src/index.ts";
+import { renderObservation } from "../../../packages/protocol/src/text.ts";
 import { encounterState } from "../../../packages/sim/src/bot.ts";
 import { TARGETS } from "../../../harness/targets.ts";
 import { cardWords } from "../../../packages/lint/src/card-words.ts";
@@ -602,6 +603,28 @@ describe("the text game's lines for the view", () => {
   it("The Stick of Chalk's Fright waiting for his next card is said while it waits (T5 r6)", () => {
     expect(cageNarrate(view({ chalk: 3 }) as never, CHASSIS_WORDS)).toContain("  The Stick of Chalk: your next card also gives every loose thing 3 Fright.");
     expect(cageNarrate(view({}) as never, CHASSIS_WORDS).some((l) => l.includes("Chalk"))).toBe(false);
+  });
+
+  // Regression (found in a playthrough, 2026-12-24): the list had Little Bear 2 and 3, by which a command names them, and
+  // the cage's lines Little Bear 1 and 2.
+  it("numbers those of one name as the text game's own list does, in every room", () => {
+    let offset = 0;
+    for (const { id } of Object.values(pack.content.cases)) {
+      const s = encounterState(pack, { caseId: id, difficulty: "regular", soured: false, deck: Array.from({ length: 6 }, () => ({ card: kindId("duck"), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);
+      const o = observe(pack, s), text = renderObservation(o);
+      if (o.screen.view !== "encounter") throw new Error(`${id} is no fight`);
+      const list = text.slice(text.indexOf("Enemies:"));
+      const listed = [...list.matchAll(/^ {2}([^:\n]+): /gm)].map((m) => m[1]!);
+      const caged = [...text.matchAll(/^ {2}(\S.*?) \(class (?:Safe|Euclid|Keter)\): Fright /gm)].map((m) => m[1]!);
+      expect([id, caged.length]).toEqual([id, o.screen.enemies.length]);
+      expect([id, caged.filter((x) => !listed.includes(x))]).toEqual([id, []]);
+      const seen = new Map<string, number>();
+      for (const e of o.screen.enemies) {
+        seen.set(e.name, (seen.get(e.name) ?? 0) + 1);
+        if (seen.get(e.name)! > 1 && e.uid !== seen.get(e.name)) offset++;
+      }
+    }
+    expect(offset).toBeGreaterThan(0);
   });
 
   // T5 r7, looker-first-timer F1: a door takes every bar, and the forecast said only "the door shuts on one".

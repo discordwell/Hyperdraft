@@ -915,7 +915,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   // names nothing met after Act 1.
   { id: "cage.count", text: "Some things hit harder with each move they make, even one a prize takes. Others count only what their own words say." },
   { id: "cage.hype", text: "Hype stays from turn to turn, and falls only when a card spends it. Only the cards and trophies that name it use it." },
-  { id: "cage.winds", text: "A thing that winds up hits nobody that turn. Its sign says what it will hit for, and its words say when: next turn or the turn after next." },
+  { id: "cage.winds", text: "A thing that winds up holds that hit back for a turn. Its sign says what it will hit for, and its words say when: next turn or the turn after next." },
   { id: "cage.hider", text: "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it." },
   // A4 r3 (the act-one author; LN703, LN716): each famous SCP keeps what it is known for as its rule.
   { id: "cage.still", text: "SCP-173 cannot move while you look at it, and you look at it while the last card you played this turn was aimed at it. Play anything else, and it has its move back. A card's Loud alone is not a look." },
@@ -1908,7 +1908,19 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, what it asks and pays, or where it stands.
   if (v.step !== undefined) lines.push(`  ${stepLine(v.step)}`);
   if (v.oneHand !== undefined) lines.push(...oneHandLines(v.oneHand, name));
-  return lines;
+  return asListed(lines, v.things);
+}
+
+/**
+ * Lines with each of several of a name numbered as the text game's own list and its commands number it, by its uid.
+ * Regression (found in a playthrough, 2026-12-24): the list had Little Bear 2 and 3 and the cage's lines Little Bear 1
+ * and 2, so "Little Bear 2" was two of them.
+ */
+function asListed(lines: readonly string[], things: CageView["things"]): readonly string[] {
+  const listed = new Map(things.filter((x) => / \d+$/.test(x.name)).map((x) => [x.name, x.name.replace(/\d+$/, String(x.uid))]));
+  if (listed.size === 0) return lines;
+  const any = new RegExp(`(?:${[...listed.keys()].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?!\\d)`, "g");
+  return lines.map((line) => line.replace(any, (n) => listed.get(n)!));
 }
 
 /** What a rung of a one-hand room pays, in words. */
@@ -1943,7 +1955,7 @@ function oneHandLines(v: OneHandView, name: (uid: number) => string): string[] {
   const now = (r: RungView): string => (r.now === "got" ? " Yours." : r.now === "held" ? " Yours if the door shuts." : "");
   return [
     `  One hand, and the room is over.${v.asleep.length === 0 ? "" : ` Asleep, and hitting nobody unless a card of yours frightens them: ${nameList(v.asleep.map(name))}.`}`,
-    ...(v.behind.length === 0 ? [] : [`  Awake, but only the hardest of those left outside hits you: ${nameList(v.behind.map(name))}.`]),
+    ...(v.behind.length === 0 ? [] : [`  Awake: ${nameList(v.behind.map(name))}. Of those left outside, only the one that hits hardest hits you.`]),
     ...v.rungs.map((r) => {
       const asks = r.push !== undefined ? `Shut the door on a push of ${r.push}` : r.heads === undefined ? (r.on === null || r.on === undefined ? "Shut in" : `Shut in ${name(r.on)}`) : `Shut in ${numberWord(r.heads)}`;
       return `  ${asks}: ${rungPays(r)}.${now(r)}`;
@@ -1989,6 +2001,8 @@ export function enemyOpText(ev: string, n: number): string {
       return `winds up, and hits for ${n} next turn`;
     case "windsLong":
       return `winds up, and hits for ${n} the turn after next`;
+    case "throws":
+      return n === 0 ? "throws no lock this turn" : `throws a lock at you for ${n}`;
     case "lays":
       return "lays an egg, with half of itself in it";
     case "hatches":
