@@ -43,6 +43,7 @@ import { unwritten } from "./board/onward.ts";
 import { seenAt } from "./board/pins.ts";
 import { winCosts, winSaid } from "./board/said.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
+import { tallOf } from "./board/size.ts";
 import { homes, kinSize, restOf } from "./board/stand.ts";
 import { Water, fallen, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
@@ -383,7 +384,7 @@ function Hunt(props: Props) {
   const z = sizesOf(box);
   const phone = box.form === "phone";
   const tap = phone ? PHONE.tap : 40;
-  const u = measureOf(l.stage, phone, board.hunter?.boss === true);
+  const u = measureOf(l.stage, phone, tallOf(board.hunter));
   const backdrop = backdropOf(o, enc.enemies);
   // The turn the controls set: the newest observation's (the legal actions are its), drawn while it is her turn.
   const t = board.playing ? null : ((m.obs as PgObs | null)?.turn ?? null);

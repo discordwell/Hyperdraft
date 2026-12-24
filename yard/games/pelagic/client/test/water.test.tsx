@@ -28,6 +28,7 @@ import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
 import { cornerRoom } from "../frame.ts";
 import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt } from "../board/measure.ts";
+import { tallOf } from "../board/size.ts";
 import { restPins, seenAt } from "../board/pins.ts";
 import { COLOURS, signsAt } from "../board/ink/painter.ts";
 import { slotsAt, slotsBox } from "../board/ink/skin-arms.ts";
@@ -87,7 +88,7 @@ const htmlOf = (m: Model, store: Store<Shape>, box = DESK): string => renderToSt
 /** The board as the page draws it at a box, with its measures. */
 function at(m: Model, box = DESK): { readonly b: Board; readonly u: Measure } {
   const b = boardOf(m)!;
-  return { b, u: measureOf(layoutFor(m, box)!.stage, box.form === "phone", b.hunter?.boss === true) };
+  return { b, u: measureOf(layoutFor(m, box)!.stage, box.form === "phone", tallOf(b.hunter)) };
 }
 
 const FISH = ["grouper", "rockfish", "moray", "krill", "sea-cucumber", "goatfish"];

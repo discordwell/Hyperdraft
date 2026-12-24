@@ -53,12 +53,14 @@ export type Measure = {
 
 /**
  * How far under the run's four signs (client/corner.tsx) the middle of a hunter is at the least, and of a boss, in units: half
- * of what the highest is. On a phone the water has no room for that, and the back or the fin of the highest goes under them.
+ * of what the highest is. On a phone the water has no room for that, and the back or the fin of the highest goes under them,
+ * but not the head of a boss who holds it up: no sign lies over a face.
  */
-const HALF = { desk: { hunter: 106, boss: 150 }, phone: { hunter: 88, boss: 108 } } as const;
+const HALF = { desk: { hunter: 106, boss: 150, upright: 150 }, phone: { hunter: 88, boss: 100, upright: 146 } } as const;
+export type Tall = keyof (typeof HALF)["desk"];
 
-/** `boss`: it is a boss's hunt; he is larger, and he and his life lie lower for it. */
-export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean, boss = false): Measure {
+/** `tall`: how high whoever hunts here stands (size.ts `tallOf`): he and his life lie lower for it. */
+export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean, tall: Tall = "hunter"): Measure {
   const k = Math.max(0.05, Math.min(stage.w / LEAST.w, stage.h / LEAST.h));
   const W = stage.w / k;
   const H = stage.h / k;
@@ -69,7 +71,7 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean, boss = f
   const left = lineW(phone) / k;
   const wide = left + 2 * col;
   const front = W - 498;
-  const hunter = { x: W - 236, y: Math.max(y(158), cornerRoom(phone).foot / k + HALF[phone ? "phone" : "desk"][boss ? "boss" : "hunter"]) };
+  const hunter = { x: W - 236, y: Math.max(y(158), cornerRoom(phone).foot / k + HALF[phone ? "phone" : "desk"][tall]) };
   const l = wide + 10;
   const zone = { l, t: y(24), r: Math.min(l + (phone ? 744 : 614), front - 200), b: y(262) };
   const life = Math.max(320 * k, letterOf(k, 27, 15) * 9.4) / 2 / k;

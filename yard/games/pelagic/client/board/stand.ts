@@ -82,7 +82,7 @@ export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "co
   const pitch = n < 2 ? 0 : Math.min(Math.max(92, tall), 216 / (n - 1));
   // Where the hunter lies lower than the water would have him (measure.ts), those at the front do too, the last of them where it was.
   // On a phone a little less, so that their numbers and the marks beside them keep clear of who waits behind.
-  const low = (i: number): number => (m.phone ? 0.8 : 1) * (n < 2 ? m.low / 2 : m.low * (1 - i / (n - 1)));
+  const low = (i: number): number => (m.phone ? 0.7 : 1) * (n < 2 ? m.low / 2 : m.low * (1 - i / (n - 1)));
   strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : under ? 14 : 176) : deep && under ? -100 : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) + low(i) }));
   // Eaters along the seabed, a second row over the first past three of them, its place under who strikes taken last.
   const eat = m.phone ? 208 : 178;
@@ -92,7 +92,7 @@ export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "co
   const dark = b.comes?.some((c) => c.kin.some(bites)) === true;
   const right = dark ? W - 336 : W - 62;
   const near = dark && n === 0 ? m.front - 300 : deep ? m.front + (m.phone ? 336 : under ? 150 : 300) : n > 0 ? m.front + 150 : m.front - 110;
-  const high = { x: right, y: 412 + (m.phone ? (m.low / 2) * (694 / m.H) : 0), to: near };
+  const high = { x: right, y: 412 + (m.phone ? (0.35 * m.low * 694) / m.H : 0), to: near };
   const deeper = { x: right, y: under ? Math.max(540, ((ruleFoot(b, m) + 58) * 694) / m.H) : deep ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * eat : near };
   const rows = under ? [deeper, high] : [high, deeper];
   // No closer than their numbers are wide, which a small phone writes large beside them.
