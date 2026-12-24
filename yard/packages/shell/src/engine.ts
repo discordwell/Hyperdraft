@@ -137,6 +137,8 @@ export type Engine<G extends GameShape> = {
   shown(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): Log<EventOf<G>>;
   /** An action's name, for a control's label or tooltip and for the log. */
   name(obs: ObsOf<G>, key: ActionKey): string;
+  /** An act as one tells it, for the way back on Hard after "Before" (session/lines.ts): "you buy Brace". Absent: its name. */
+  tells?(obs: ObsOf<G>, key: ActionKey): string;
   /** The step told in lines, for the log drawer and the live region. */
   narrate(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): readonly string[];
   /** Whether a step's replay is the player's own (their play): a press during it finishes it; any other replay a press skips. */
