@@ -410,6 +410,7 @@ const coupledActs = (ctx: TrainCtx, uid: number): readonly Act[] => {
 
 /** The carriages a turn moves for what they do by it (language.ts `moves`), the best first; each is left where it stands. */
 function movesFirst(ctx: TrainCtx): void {
+  if (!held(ctx, "moves").some((h) => h.rule.activate !== undefined)) return;
   // What it does as it activates: a rule it holds, or what it answers to, does nothing then.
   const does = (uid: number): number => actsWorth(coupledActs(ctx, uid).filter((a) => a.do !== "while" && a.do !== "on"));
   for (;;) {
