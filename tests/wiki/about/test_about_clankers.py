@@ -712,7 +712,7 @@ def test_what_happens_when_parts_come_off():
     assert any(m[0] == "yard" for m in C.moves(count.s))
 
 
-@plays("clankers", "How strong is Counterweight Walker?", "Does Riot Baton help in an attack?", "Can Vault Bracer go on a full robot?", "Does Bunker Cradle protect the workshop?")
+@plays("clankers", "How much power does Counterweight Walker have?", "Does Riot Baton help in an attack?", "Can Vault Bracer go on a full robot?", "Does Bunker Cradle protect the workshop?")
 def test_bulwarks_parts():
     at = At("Counterweight Walker", "Counterweight Walker: Bunker Cradle")
     assert [at.power(r) for r in at.mine] == [6, 11]

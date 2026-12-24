@@ -14,10 +14,10 @@ import { fileURLToPath } from 'node:url';
 const KIT = join(dirname(fileURLToPath(import.meta.url)), 'src/wiki/kit');
 const { outputFiles: [made] } = await build({
   stdin: {
-    contents: `export { resultsOf } from './shell/src/wiki/frame/Found.tsx'; export { madeOf } from './shell/src/wiki/frame/made.ts'; export { ALL_SEEN, readEntries } from './wiki/src/entries.ts';`,
+    contents: `export { resultsOf } from './shell/src/wiki/frame/Found.tsx'; export { madeOf } from './shell/src/wiki/frame/made.ts'; export { ALL_SEEN, readEntries } from '../entries.ts';`,
     resolveDir: KIT,
   },
-  bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'error', external: ['react', 'react-dom'],
+  alias: { '@kit': KIT }, bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'error', external: ['react', 'react-dom'],
 });
 const search = { exports: {} };
 new Function('module', 'exports', 'require', made.text)(search, search.exports, createRequire(import.meta.url));

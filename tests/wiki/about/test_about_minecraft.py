@@ -706,7 +706,7 @@ def test_the_raid_goes_on():
     assert [C.night(late.w)] + [C.night(late.end().w) for _ in range(4)] == [True, True, True, True, False]
 
 
-@plays("minecraft", "How strong is Compleated Steve?", "Which mobs count for Sangromancer?", "What can strike Glissa without being destroyed?", "What does Putrefy not destroy?", "What if I have some of every material with Phyrexian Arena?", "Do my own mobs count for Mycosynth Garden?", "Why can I not take this mob with Glistening Oil?", "Do I lose health for the card of my turn with Sheoldred?", "Should I play Vorinclex before I mine?", "Which materials count for Atraxa?", "Should I destroy Compleated Villager?")
+@plays("minecraft", "How does Compleated Steve grow?", "Which mobs count for Sangromancer?", "What can strike Glissa without being destroyed?", "What does Putrefy not destroy?", "What if I have some of every material with Phyrexian Arena?", "Do my own mobs count for Mycosynth Garden?", "Why can I not take this mob with Glistening Oil?", "Do I lose health for the card of my turn with Sheoldred?", "Should I play Vorinclex before I mine?", "Which materials count for Atraxa?", "Should I destroy Compleated Villager?")
 def test_the_compleated():
     steve = At("Compleated Steve lane0")
     steve.w.seats[FOE].oil = 4
