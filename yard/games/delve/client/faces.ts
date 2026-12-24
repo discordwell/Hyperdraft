@@ -45,8 +45,15 @@ const share = (n: number, wide = 1): string => `${Math.round((1000 * n) / wide) 
 
 export const FAMILIES = { names: `"${NAMES}", "${NAMES} Late", sans-serif`, words: `"${WORDS}", "${WORDS} Late", sans-serif` } as const;
 
-/** The family's own rules in the skin's sheet: how close its letters stand, and a card's name in small letters, which stands on one line on every card (as asked, 2026-12-24). */
+/**
+ * The families' own rules in the skin's sheet: how close their letters stand; each letter as wide as its file says, where a
+ * system fits it to its own grid and a name of 13 px came out a fifth wider than its tab (seen on a phone's hand, 2026-12-24; a
+ * button asks for it by itself, for a browser takes it from it); a sentence in a button in the quiet letters; and a card's name
+ * in small letters, which stands on one line on every card (as asked, 2026-12-24).
+ */
 export const TYPE_CSS = `:root { --track-display: ${TRACK}em; }
+:root, button, input, select, textarea { text-rendering: geometricPrecision; }
+:where(button) :where([data-words="rules"], [data-words="story"]) { font-family: var(--font-body); letter-spacing: normal; }
 :is(.card-bar .display, [data-small-name], [data-tab-name], [data-tile-name]) { text-transform: none; }
 [data-tile-name] { white-space: nowrap; }
 `;

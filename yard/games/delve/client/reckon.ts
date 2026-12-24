@@ -73,6 +73,6 @@ function wordsOn({ first, rest }: Pick<Printed, "first" | "rest">, across: numbe
 export function shared(c: Printed, size: Size, short?: "first" | "sentences", reads: Reads = readsAt(size.w, size.h)) {
   const { w, h } = size, pad = padOf(w), narrow = w < 136, bar = Math.max(narrow ? 22 : 26, (NAME_LINE + 2 * NAME_INK) * titleOn(c, size, reads).px);
   const room = h - 2 * pad - bar - 2 * (narrow ? 2 : 3), words = wordsOn(c, w - 2 * pad, reads.first / reads.words);
-  const at = shareFace(words, h, room, pictureMost(w, h), reads.words, short, reads.level, true);
+  const at = shareFace(words, h, room, pictureMost(w, h), reads.words, short, true);
   return { ...at, past: Math.round((words.at(at.px, at.lines)?.tall ?? 0) + at.high - room) };
 }

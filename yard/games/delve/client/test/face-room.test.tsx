@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { pictureMost } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { cardData, cardWidth } from "../../mechanics/course/data.ts";
@@ -144,15 +145,13 @@ describe("the hand at 1728 by 934", () => {
     }
   });
 
-  // As asked, 2026-12-24: a card with more to say gives up picture and not letters, and no other card's gets lower for it.
-  it("has its pictures on one level, lower on the cards with more to say alone, and at most two lines white under any words", () => {
+  // As asked, 2026-12-24: a card with more to say gives up picture and not letters, and a picture takes what the words leave: Drystone
+  // Wall, Mattock and Build Higher ended in a white field of three lines.
+  it("gives each picture all that its own card's words leave: at most two lines white under any words, and none under a lower picture", () => {
     for (const n of [5, 9, 12]) {
-      const { words } = handReads(DESK.l, n), at = PRINTED.filter((c) => c.wide === 1).map((c) => ({ c, at: dealt(c, n) }));
-      // A px or two apart by how high a card's name stands, and no eye tells them.
-      const most = Math.max(...at.map((x) => x.at.high)), level = at.filter((x) => x.at.high > most - 6);
-      expect(level.length / at.length, `${n} blocks`).toBeGreaterThan(0.55);
-      expect(at.filter((x) => x.at.high <= most - 6 && x.at.high > 0 && -x.at.past > 1.1 * words).map((x) => x.c.k), "lower than its words need").toEqual([]);
-      expect(at.filter((x) => x.c.first !== "" && -x.at.past > 2.2 * words + 2).map((x) => x.c.k), "white").toEqual([]);
+      const { words } = handReads(DESK.l, n), size = inHand(n), at = PRINTED.filter((c) => c.wide === 1 && c.first !== "").map((c) => ({ c, at: dealt(c, n) }));
+      expect(at.filter((x) => -x.at.past > 2.6 * words).map((x) => x.c.k), `white in ${n} blocks`).toEqual([]);
+      expect(at.filter((x) => x.at.high > 0 && x.at.high < pictureMost(size.w, size.h) - 1 && -x.at.past > 0.6 * words).map((x) => x.c.k), `lower than its words need in ${n} blocks`).toEqual([]);
     }
   });
 
