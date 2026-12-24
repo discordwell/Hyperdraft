@@ -7,7 +7,7 @@ import type { CaseId, EncounterView, EnemyView } from "../../../../packages/core
 import { createLog, legalActions, newRun, observe, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { Tried } from "../engine.tsx";
-import { deedGlyph, encounterOf, enemyPlate, foeShown, heroPlate, intentOf, landing, signOfRule, signsOn, toldOf, traitChips } from "../table.tsx";
+import { deedGlyph, encounterOf, enemyPlate, foeShown, heroPlate, intentOf, landing, plateShown, signOfRule, signsOn, toldOf, traitChips } from "../table.tsx";
 import { beastsIn } from "../../mechanics/beasts.ts";
 import { LOYS } from "../../mechanics/beasts/loy.ts";
 import { glyphs } from "../glyphs.tsx";
@@ -32,7 +32,7 @@ describe("a sign", () => {
   it("is no other's, but where the two are one thing", () => {
     const same = new Map<string, string[]>();
     for (const id of new Set([...MARKED, "lies", "winds", "still", "busy", "hit", "grit", "exposed", "shaken", "bleeding", "slip", "soft", "guard", "cast", "stand", "limb", "arrive", "flee"])) same.set(paintOf(id), [...(same.get(paintOf(id)) ?? []), id]);
-    expect([...same.values()].filter((ids) => ids.length > 1).map((ids) => ids.sort().join(" ")).sort()).toEqual(["limbs nips", "sours squirts"]);
+    expect([...same.values()].filter((ids) => ids.length > 1).map((ids) => ids.sort().join(" ")).sort()).toEqual(["limbs nips"]);
   });
   it("is the same for every blow of the turn after", () => {
     expect(new Set(["winds", "steps", "coming", "out", "looks", "behind", "ropes", "feelers"].map((ev) => deedGlyph(ev, "")))).toEqual(new Set(["winds"]));
@@ -184,6 +184,21 @@ it("while the moult is pointed at, over every foe stands what stands there after
     if (enc.enemies.some((e) => JSON.stringify(over(e, enc)) !== JSON.stringify(over(foeShown(e, then), then)))) looked += 1;
   }
   expect(looked).toBeGreaterThan(5);
+});
+
+// Pointing at Moult showed the Last in the Queue in the next suit at the health it had, 18 of 35, and it gets into it whole (2026-12-24).
+it("while the moult is pointed at, every foe has the health it has after it", () => {
+  const state = newRun(game, { seed: seed(1), difficulty: "hard" } as never);
+  Object.assign(state.run, { act: 2, hp: 200, maxHp: 200 });
+  startEncounter({ game, state, log: createLog(false) }, { caseId: "a2_queue" as CaseId, soured: false, street: null });
+  const o = client.engine.observe(state) as Tried, enc = encounterOf(o)!, went = client.engine.step(state, MOULT_KEY as never);
+  if (!went.ok) throw new Error("no moult");
+  const last = enc.enemies.at(-1)!, after = encounterOf(client.engine.observe(went.state))!.enemies.find((x) => x.uid === last.uid)!;
+  // The replay stands where she is, before the moult.
+  const plate = (then: EncounterView | null) => (({ hp, maxHp }) => ({ hp, maxHp }))(plateShown(last, then, { enemies: enc.enemies } as never, enc, [], false));
+  expect(plate(null)).toEqual({ hp: last.hp, maxHp: last.maxHp });
+  expect(plate(o.climb!)).toEqual({ hp: after.hp, maxHp: after.maxHp });
+  expect(after.hp).toBeGreaterThan(last.maxHp);
 });
 
 // "What it fires if you moult now" had no number beside it, and a player read the rule's 20 where 40 came (2026-12-23).
