@@ -67,11 +67,10 @@ const BARE = new Set(['shared-tendon', 'relay-muscle', 'clot', 'callus', 'bleedi
 /** The name of the picture of the hand that is this part, empty; null: it is a plain one, or it keeps a part that was taken. */
 export function ownOf(part: string | undefined): string | null { const name = part === undefined ? null : partOf(part); if (name === null || !name.startsWith('arm-')) return null; const it = name.slice('arm-'.length); return has(`fight-${it}`) ? `fight-${it}` : BARE.has(it) && has(name) ? name : null; }
 /** Such a hand, its forearm coming from the left as with the others. `knuckles`: how wide it is over them. */
-export type Own = Pick<Held, 'wrist' | 'whole' | 'heel' | 'set'> & { readonly knuckles: number; /** Its colour is what it is known by, and it is not brought to her skin. */ readonly coloured: boolean };
-const COLOURED = new Set(['arm-pain-reflex']);
+export type Own = Pick<Held, 'wrist' | 'whole' | 'heel' | 'set'> & { readonly knuckles: number };
 export async function ownIn(part: string): Promise<{ readonly picture: HTMLCanvasElement; readonly held: Own }> {
   const { hand } = partIn(part)!, { ends, whole } = cutOf(hand), { h, wrist, half, heel, knuckles } = hand;
-  return laidFlat<Own>(await picture(ownOf(part)!), { wrist: [h - ends, wrist.x, half], whole: [h - whole, wrist.x, half], heel: [h - Math.min(heel, whole - 10), wrist.x], knuckles, coloured: COLOURED.has(partOf(part)!), ...(hand.set === true ? { set: true } : {}) });
+  return laidFlat<Own>(await picture(ownOf(part)!), { wrist: [h - ends, wrist.x, half], whole: [h - whole, wrist.x, half], heel: [h - Math.min(heel, whole - 10), wrist.x], knuckles, ...(hand.set === true ? { set: true } : {}) });
 }
 /** On a phone a hand that holds is so much larger than one at rest (`arms.ts`). */
 export const HOLDS = 1.12;

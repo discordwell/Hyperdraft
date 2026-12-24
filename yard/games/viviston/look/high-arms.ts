@@ -18,7 +18,7 @@ const HANDS = {
 } as const;
 /** Where the upper edge of a thing lies in `hand-hold`. */
 const WEB = [427, 236] as const;
-export type Grip = { readonly wrist: readonly [number, number, number]; readonly whole: readonly [number, number, number]; readonly palm: readonly [number, number]; readonly wide: number; readonly hand: number; /** Its part, and what that does to a hull. */ readonly keeps?: Held; /** It is a part itself, one of those she grows. */ readonly own?: true; /** It keeps the colour it is painted in. */ readonly coloured?: boolean };
+export type Grip = { readonly wrist: readonly [number, number, number]; readonly whole: readonly [number, number, number]; readonly palm: readonly [number, number]; readonly wide: number; readonly hand: number; /** Its part, and what that does to a hull. */ readonly keeps?: Held; /** It is a part itself, one of those she grows. */ readonly own?: true; };
 
 /** How far a hand hangs from the level that has a part and nothing to do, how far from straight down one that is on her wound, how much one that holds something up leans to the side its arm comes from, and how one lies on her back. In radians. */
 const KEEPS = 0.72, ASLANT = 0.3, UPHOLDS = 0.1, LIES = 0.26;
@@ -62,7 +62,7 @@ type Shaped = { readonly c: HTMLImageElement | HTMLCanvasElement; readonly tones
 const made = new Map<HTMLImageElement | HTMLCanvasElement, Shaped>();
 /** Half as wide as an arm ends, in dots of a hand that is so wide over its knuckles. */
 const half = (wide: number): number => (0.5 * THICK.wrist * wide) / KNUCKLES;
-const shaped = (im: HTMLImageElement | HTMLCanvasElement, grip: Grip): Shaped => { let it = made.get(im); if (it === undefined) { const c = slender(grip.coloured === true ? im : inSkin(im, TONES.pale), grip.wrist, grip.whole, half(grip.wide), grip.hand, grip.keeps?.set); made.set(im, (it = { c, tones: coloursAt(c, grip.whole, half(grip.wide)), dots: dotsOf(c) })); } return it; };
+const shaped = (im: HTMLImageElement | HTMLCanvasElement, grip: Grip): Shaped => { let it = made.get(im); if (it === undefined) { const c = slender(inSkin(im, TONES.pale, grip.own), grip.wrist, grip.whole, half(grip.wide), grip.hand, grip.keeps?.set); made.set(im, (it = { c, tones: coloursAt(c, grip.whole, half(grip.wide)), dots: dotsOf(c) })); } return it; };
 /** Her empty hands made slender ahead, one after the other: all at once they held up the first page that needs them. */
 export async function shapes(): Promise<void> {
   const all = await Promise.all((Object.keys(HANDS) as (keyof typeof HANDS)[]).map(async (n) => [await picture(n), HANDS[n]] as const));
@@ -74,7 +74,7 @@ const FROM_WRIST = 1.1, LONGEST = 3.4, BROADEST = 3.2, SMALLEST = 0.5;
 /** A hand that is a part itself (`grips.ts`), as large as the others or a little smaller. */
 function itself(c: HTMLCanvasElement, g: Own): Grip {
   const dots = dotsOf(c).filter(([x]) => x > g.whole[0]), ys = dots.map(([, y]) => y), far = Math.max(...dots.map(([x]) => x)) - g.whole[0], across = Math.max(...ys) - Math.min(...ys), less = Math.max(SMALLEST, Math.min(1, (LONGEST * g.knuckles) / far, (BROADEST * g.knuckles) / across)), wide = g.knuckles / less;
-  return { wrist: g.wrist, whole: g.whole, palm: [g.whole[0] + FROM_WRIST * wide, g.whole[1]], wide, hand: Math.max(g.whole[0] + 30, g.heel[0]), own: true, coloured: g.coloured };
+  return { wrist: g.wrist, whole: g.whole, palm: [g.whole[0] + FROM_WRIST * wide, g.whole[1]], wide, hand: Math.max(g.whole[0] + 30, g.heel[0]), own: true };
 }
 /** The hand an arm of hers ends in, with this part or, where no hand is painted with it, empty: for a page that draws her arms itself (`limbs.ts`). */
 export type Ends = Shaped & { readonly grip: Grip };
@@ -118,7 +118,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   function spanOf(part: string, size: number, down: number, room: number): { readonly left: number; readonly right: number; readonly number: number } | null {
     const its = gripOf(part) ?? ownOf(part), name = its !== null && grips[its] !== undefined ? its : 'hand-rest', H = grips[name]!, all = dots.get(name); if (its !== null) wants(part, its); if (all === undefined) return null;
     const key = `${name} ${[size, down, room].map((v) => Math.round(v)).join(' ')}`, had = spans.get(key); if (had !== undefined) return had;
-    const { keeps } = H, flip = keeps !== undefined && keeps.lean > 0 ? -1 : 1, p = { hand: name, aim: Math.PI / 2 - givesOf(keeps, size, down, room), s: (2 * size) / H.wide, palm: { x: 0, y: 0 }, flip } as const; let left = 0, right = 0, by = 0;
+    const { keeps } = H, flip = H.own === true || (keeps !== undefined && keeps.lean > 0) ? -1 : 1, p = { hand: name, aim: Math.PI / 2 - givesOf(keeps, size, down, room), s: (2 * size) / H.wide, palm: { x: 0, y: 0 }, flip } as const; let left = 0, right = 0, by = 0;
     for (const [x, y] of all) { const q = onHand(p, x, y); left = Math.min(left, q.x); right = Math.max(right, q.x); if (Math.abs(q.y - BESIDE.down * size) < 0.7 * size) by = Math.min(by, q.x); }
     const it = { left: -left, right, number: Math.max(BESIDE.off * size, -by + 0.78 * size) }; spans.set(key, it); return it;
   }
