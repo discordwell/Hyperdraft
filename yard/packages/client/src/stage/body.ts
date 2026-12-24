@@ -65,7 +65,7 @@ let rests: Promise<unknown> = Promise.resolve();
 /** The blows' bodies still to fetch. */
 const blows: { readonly file: string; readonly go: () => Promise<unknown> }[] = [];
 /** The poses most turns come to, which go first: a blow struck, a guard, a blow taken. */
-const OFTEN: readonly string[] = ["boot", "guard", "hurt"];
+const OFTEN: readonly string[] = ["boot", "guard", "hurt", "boot.left"];
 let fetching = false;
 
 /**
@@ -463,6 +463,20 @@ const round = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 /** The furthest a limb is turned from where it is painted, at each joint: past it a sleeve shows where it was cut. A blow needs more of an arm than the way home does. */
 const BEND = { blow: { up: 1.3, lo: 1.3, hand: 0.7 }, home: { up: 0.4, lo: 0.55, hand: 0.3 } } as const;
 
+const backs = new WeakMap<Body, Body>();
+
+/** Somebody's body as it stands seen the other way round, for what comes out of it to be carried over from (`carriedOver`). */
+export function reversed(b: Body): Body {
+  let r = backs.get(b);
+  if (r === undefined) {
+    const across = (j: Joint): Joint => j.replace(/[AB]$/, (s) => (s === "A" ? "B" : "A")) as Joint;
+    const points = Object.fromEntries(Object.entries(b.points).map(([j, a]) => [across(j as Joint), round(Math.PI - a)]));
+    const joints = JOINTS.map((j) => b.joints[JOINTS.indexOf(across(j))]!).map((v) => new THREE.Vector3(-v.x, v.y, v.z));
+    backs.set(b, (r = { ...b, points, joints, holds: b.holds === "" ? "" : b.holds === "A" ? "B" : "A" }));
+  }
+  return r;
+}
+
 /**
  * What puts `to`'s limbs where `from`'s were: each turned to point the way his did, his hips where they stood. Into a blow
  * the arm that holds his weapon follows the one that held it, so the blow comes out of where the weapon was.
@@ -645,13 +659,12 @@ export function pose(body: Body, turns: Pose, out: THREE.Matrix4[]): void {
 type At = { readonly x: number; readonly up: number };
 /**
  * How far a body reaches from its feet in a pose, in the painting's pixels: to each side and how high up there, the top of
- * his head, and to each side what he strikes with: his hands and what they hold, his boots where the blow is a kick, and
- * where none of these is ahead of his feet, as far as he reaches.
+ * his head, and to each side what he strikes with: his hands and what they hold, and where these are not ahead of his feet,
+ * as far as he reaches.
  */
 export type Reach = { readonly left: number; readonly leftUp: number; readonly right: number; readonly rightUp: number; readonly head: At; readonly strikes: { readonly left: At; readonly right: At } };
 
 const HANDS: ReadonlySet<Joint> = new Set<Joint>(["loA", "handA", "loB", "handB"]);
-const BOOTS: ReadonlySet<Joint> = new Set<Joint>(["shinA", "shinB"]);
 
 const reaches = new WeakMap<Body, Map<string, Reach>>();
 
@@ -671,13 +684,13 @@ export function reachIn(body: Body, does: string, side: 1 | -1, painted = false)
     const v = new THREE.Vector3();
     const q = new THREE.Vector3();
     const o = { left: 0, leftUp: 0, right: 0, rightUp: 0, x: 0, up: 0 };
-    const strikes: { left: At | null; right: At | null } = { left: null, right: null }, limbs = does === "boot" ? BOOTS : HANDS;
+    const strikes: { left: At | null; right: At | null } = { left: null, right: null };
     for (let i = 0; i < p.count; i++) {
       q.set(0, 0, 0);
       for (let k = 0; k < 3; k++) if (weight.getComponent(i, k) > 0) q.addScaledVector(v.fromBufferAttribute(p, i).applyMatrix4(at[bone.getComponent(i, k)]!), weight.getComponent(i, k));
       if (q.x < o.left) [o.left, o.leftUp] = [q.x, q.y];
       if (q.x > o.right) [o.right, o.rightUp] = [q.x, q.y];
-      if (limbs.has(JOINTS[bone.getX(i)]!)) {
+      if (HANDS.has(JOINTS[bone.getX(i)]!)) {
         if (q.x < (strikes.left?.x ?? 0)) strikes.left = { x: q.x, up: q.y };
         if (q.x > (strikes.right?.x ?? 0)) strikes.right = { x: q.x, up: q.y };
       }
