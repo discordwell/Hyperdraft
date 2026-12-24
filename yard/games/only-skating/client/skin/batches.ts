@@ -36,6 +36,8 @@ export function batches(root:T.Group, joints:T.Object3D[] = [], rig=false) {
     const buckets=new Map<T.Material,T.BufferGeometry[]>();
     function visit(o:T.Object3D) {
       if (o!==joint && fixed.has(o)) return;
+      // Many in one draw already, and each where its own matrix has it.
+      if (o instanceof T.InstancedMesh) return;
       if (o instanceof T.Mesh && o.material instanceof T.ShaderMaterial && (o.material.uniforms['distant'] || o.material.userData['rigid'])) {
         const shaded=rig && !o.material.userData['rigid'];
         if(shaded && !batch) {
