@@ -7,10 +7,9 @@ import type { ReactNode } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { looksLike } from "../content/keys.ts";
-import { cutOut } from "./art.tsx";
 import type { Beaten, SeamPicture } from "./shape.tsx";
 
-/** The bosses painted with all that is round them as they lie (`felled.<foe>`), so wide for their height; any other is painted alone, or not at all. */
+/** The bosses painted with all that is round them as they lie (`felled.<foe>`), so wide for their height; any other is cut out. */
 export const PRINTS: ReadonlySet<string> = new Set(["town_clock", "pay_wagon", "giant"]);
 const PRINT_WIDE = 3 / 2;
 
@@ -23,20 +22,20 @@ export const fallOf = (boss: Beaten): SeamPicture => ({ picture: `${FELLED}${loo
 /** Whose fall a picture of the story is, or null. */
 export const whoFell = (p: Pick<ScenePicture, "picture">): string | null => (p.picture?.startsWith(FELLED) === true ? p.picture.slice(FELLED.length) : null);
 
-/** A page of the story as it is drawn: a boss's print whole in its own shape, one painted alone on the ground of his place (`plate`); any other as it is. */
+/** A page of the story as it is drawn: a boss's print whole in its own shape, one cut out on the ground of his place (`plate`); any other as it is. */
 export function drawnAs(p: ScenePicture, plate: string): ScenePicture & { readonly wide?: number } {
   const who = whoFell(p);
   return who === null ? p : PRINTS.has(who) ? { ...p, wide: PRINT_WIDE } : { ...p, picture: plate, front: <LiesThere who={who} /> };
 }
 
-/** On the ground of his place: him painted as he lies, or knocked off his feet as he is cut out for the map. */
+/** On the ground of his place: him as he lies. */
 function LiesThere(props: { readonly who: string }): ReactNode {
-  const { picture } = useStore().game.art, painted = picture(`${FELLED}${props.who}`), url = painted ?? picture(cutOut(props.who));
+  const url = useStore().game.art.picture(`${FELLED}${props.who}`);
   if (url === null) return null;
   return (
     <span aria-hidden="true" data-felled={props.who} style={{ position: "absolute", left: "14%", right: "14%", top: "26%", bottom: "5%", pointerEvents: "none" }}>
       <span style={{ position: "absolute", left: "10%", right: "10%", bottom: "-3%", height: "13%", background: "radial-gradient(closest-side, rgba(0,0,0,.72), transparent)" }} />
-      <img src={url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", ...(painted === null ? { rotate: "172deg", objectPosition: "50% 0" } : { objectPosition: "50% 100%" }) }} />
+      <img src={url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", objectPosition: "50% 100%" }} />
     </span>
   );
 }
