@@ -32,7 +32,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Ask the wiki whether a card is better in the hearth or on the table, what beats it, and what two cards do together', at: '2026-12-24T13:08:38Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'The Tutorial says how you win', at: '2026-12-24T12:50:37Z' } },
+    news: { said: 'See which creature a card would tap to pay', at: '2026-12-24T13:46:59Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'The tutorial stays until your first creature is out', at: '2026-12-24T13:30:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
@@ -48,9 +48,9 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'Ask the wiki how to get past a door, or how to spot a lie', at: '2026-12-24T13:29:57Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'The Tutorial says when a robot can block', at: '2026-12-24T12:50:37Z' } },
+    news: { said: 'Ask the wiki where a part belongs, or how to beat a deck', at: '2026-12-24T13:46:48Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'Ask the wiki about any Trader, or two together', at: '2026-12-24T12:52:50Z' } },
+    news: { said: 'An alarm clock wakes a Trader to attack again', at: '2026-12-24T13:41:17Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
