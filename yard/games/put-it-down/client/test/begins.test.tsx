@@ -1,7 +1,8 @@
 // A run begins before the lift that is out of order; nobody sees it again in the middle of one.
 
-import { expect, test } from "vitest";
-import { BEGINS, CLEARS } from "../begins.tsx";
+import { afterEach, expect, test, vi } from "vitest";
+import { WAITS } from "../ahead.ts";
+import { BEGINS, CLEARS, streetComes } from "../begins.tsx";
 import { engine } from "../engine.ts";
 import { MapPage } from "../pages.tsx";
 import { RUN, drawn } from "./drawn.tsx";
@@ -28,4 +29,23 @@ test("the street of a first run is drawn before the map under it", () => {
   const html = drawn({ w: 1440, h: 800 }, "desk", (props) => <MapPage {...props} />, {}, RUN.chart());
   expect([html.includes('data-region="begins"'), html.includes('data-action-key="go:')]).toEqual([true, false]);
   expect(drawn({ w: 1440, h: 800 }, "desk", (props) => <MapPage {...props} />, { motion: "reduced" }, RUN.chart())).toContain('data-action-key="go:');
+});
+
+// Regression (12-24, a slow line): the street began at the press, and for six seconds one saw a black slab and a yellow box.
+test("a run waits for the pictures of its street, five seconds and no longer, and begins on its map where they do not come", async () => {
+  afterEach(() => (vi.useRealTimers(), void vi.unstubAllGlobals()));
+  vi.useFakeTimers();
+  const asked: { src: string; onload: () => void }[] = [];
+  vi.stubGlobal("Image", class { src = ""; onload = (): void => {}; constructor() { asked.push(this); } decode = (): Promise<void> => Promise.resolve(); });
+  const seen = (): boolean => drawn({ w: 1440, h: 800 }, "desk", (props) => <MapPage {...props} />, {}, RUN.chart()).includes('data-region="begins"');
+  const SETS = { motion: "full", speed: "normal" } as never;
+  let goes = false;
+  void streetComes(true, SETS).then(() => (goes = true));
+  await vi.advanceTimersByTimeAsync(WAITS - 100);
+  expect([asked.length, goes, seen()]).toEqual([5, false, false]);
+  await vi.advanceTimersByTimeAsync(200);
+  expect([goes, seen()]).toEqual([true, false]);
+  asked.forEach((im) => im.onload());
+  await vi.advanceTimersByTimeAsync(1);
+  expect(seen()).toBe(true);
 });

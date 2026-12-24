@@ -15,6 +15,7 @@ import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Pa
 import { RULES_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { streetComes } from "./begins.tsx";
 import { Front, type Item, press } from "./front.tsx";
 import type { Props } from "./parts.tsx";
 import { INK } from "./skin.tsx";
@@ -56,12 +57,12 @@ export function TitlePage({ box: { size } }: Props) {
   /**
    * The page after this one is worked out and drawn before anything of it is seen, for a tenth of a second on a quick machine and a whole one on a
    * phone, and this one stands still meanwhile: the browser holds it. So the key that was pressed stays down with its lamp lit, and only when that is
-   * on the glass does the run begin.
+   * on the glass does the run begin, and a new one only once its street has come (begins.tsx `streetComes`).
    */
-  const leaves = (by: string, go: () => void): void => {
+  const leaves = (by: string, go: () => void, waits: Promise<void> = Promise.resolve()): void => {
     if (goesBy !== null) return;
     goBy(by);
-    onceSeen(() => (go(), setTimeout(() => goBy(null), 1500)));
+    onceSeen(() => void waits.then(() => (go(), setTimeout(() => goBy(null), 1500))));
   };
   const onward: readonly Item[] = going === null ? [] : [press({ control: "continue", span: goes ? (phone ? 2 : 3) : wide, tip: going.words, says: large(<>{going.label}<GoesOn going={going} style={{ display: "block", fontSize: "0.72em", textTransform: "none" }} /></>), go: () => leaves("continue", () => store.send({ kind: "continue" })), down: goesBy === "continue", first: goes && asks === null, moveOn: "continue" })];
   const start = (v: Difficulty): Item => press({
@@ -71,7 +72,7 @@ export function TitlePage({ box: { size } }: Props) {
       if (asks !== v && store.givesUp() !== null) return ask(v);
       // The second half of a double click is no answer.
       if (asks === v && e.detail > 1) return;
-      leaves(`new-${v}`, () => store.send({ kind: "newRun", difficulty: v, variant: shell.variant }));
+      leaves(`new-${v}`, () => store.send({ kind: "newRun", difficulty: v, variant: shell.variant }), streetComes(store.past.last.length === 0, shell.settings));
     },
   });
   const items: readonly Item[] = [
@@ -79,8 +80,8 @@ export function TitlePage({ box: { size } }: Props) {
     ...DIFFICULTIES.map(start),
     press({ control: "lesson", span: wide, tip: { title: "Tutorial", line: "How it is played, one thing at a time, with your own hands. Stop whenever you like." }, says: under("Tutorial", words.starts?.tutorial), go: () => leaves("lesson", () => store.openTutorial()), down: goesBy === "lesson", first: !goes && fresh }),
     ...(goes ? [] : onward),
-    press({ control: "settings", tip: SETTINGS_TIP, says: "Settings", go: () => store.send({ kind: "drawer", open: SETTINGS_DRAWER }) }),
-    press({ control: "rules", tip: RULES_TIP, says: "Rules", go: () => openWiki() }),
+    press({ control: "settings", tip: SETTINGS_TIP, says: "Settings", go: () => goesBy === null && store.send({ kind: "drawer", open: SETTINGS_DRAWER }) }),
+    press({ control: "rules", tip: RULES_TIP, says: "Rules", go: () => goesBy === null && openWiki() }),
   ];
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "clip", background: INK.lacquer }}>
