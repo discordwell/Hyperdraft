@@ -1,6 +1,7 @@
 /** What each thing that happens inside a move changes on the board there and then (`beats` in `src/table/games/yugioh.py`). */
 import type { Beat, Step } from '../../types';
 import { isHeld, isThere } from './held';
+import { lifting } from './lift';
 import { great } from './towers';
 import { weatherOf } from './weather';
 import { SIDES, other, type Card, type DuelBoard, type Side } from './types';
@@ -156,10 +157,13 @@ export function inSight(all: readonly Happened[]): readonly Happened[] {
 /** They had something face-down and let your card come: that is told by a mark on what lies there, and nobody waits for it. */
 export const letGo = (step: Step<DuelBoard> | undefined): boolean => step?.by === 'foe' && step.kind === 'pass' && !step.beats.length;
 
-/** Your own last card still falls while the court is yours again: nothing of theirs begins, and no turn is called, before it lies there. */
-export function leaves({ by, beats, board }: Step<DuelBoard>, before: DuelBoard, next?: Step<DuelBoard>): number {
+/** Your own last card still falls while the court is yours again: nothing of theirs begins, and no turn is called, before it lies there. And
+ *  before they go on the row that they have lifted is seen to rise. */
+export function leaves(step: Step<DuelBoard>, before: DuelBoard, next?: Step<DuelBoard>): number {
+  const { by, beats, board } = step;
+  if (by === 'foe') return lifting(step, before);
   const last = beats[beats.length - 1] as unknown as Happened | undefined;
-  if (by !== 'you' || next?.by === 'you' || letGo(next) || before.chain.length || !last || !['land', 'lay'].includes(last.what)) return 0;
+  if (next?.by === 'you' || letGo(next) || before.chain.length || !last || !['land', 'lay'].includes(last.what)) return 0;
   return great(board.cards[last.card!]) ? 0.5 : 0.3;
 }
 

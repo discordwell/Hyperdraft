@@ -9,7 +9,7 @@ import { Gem, Numeral } from './Gem';
 import { at } from './Hearth';
 import type { Layout } from './layout';
 import { Pane, Picture, useScale } from './Pane';
-import { chosenPower, useSecondClick } from './Power';
+import { chosenPower, useForeseen, useSecondClick } from './Power';
 import { JEWELS, Mark, lasting } from './signs';
 import { arrived, known, type Hearthstone, type Side } from './types';
 
@@ -31,7 +31,7 @@ export const Iron = () => (
 
 export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; who: Who; size: [number, number] }) {
   const { card: find, preview, board } = usePlay<Hearthstone>();
-  const found = find(id), late = useLate(id), acts = useLate(`lit:${id}`), comes = useComes(id);
+  const found = useSettled(find(id), useLate(`as:${id}`)), late = useLate(id), acts = useLate(`lit:${id}`), comes = useComes(id);
   const hurt = useSettled(known(found) ? (found.max_health ?? 0) - (found.health ?? 0) : 0, late);
   const light = ghost || (known(found) && board.active === who && (who === 'you' ? !!found.can_attack : found.can_attack || !found.new)), lit = useSettled(light, acts);
   const cold = useSettled(known(found) && !!found.frozen, late); // white when what freezes it is there
@@ -98,7 +98,7 @@ export function dealing(side: Side, who: Who, next: boolean, kills: boolean, nam
 }
 
 export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layout }) {
-  const play = usePlay<Hearthstone>(), { card, table, preview, board } = play, again = useSecondClick(), chosen = who === 'you' && chosenPower(play) !== null;
+  const play = usePlay<Hearthstone>(), { card, table, preview, board } = play, again = useSecondClick(), foreseen = useForeseen(), chosen = who === 'you' && chosenPower(play) !== null;
   const hero = card(side.hero), power = card(side.power), weapon = side.weapon ? card(side.weapon) : undefined, box = layout.hero[who];
   const can = (id: string) => table.moves.some((m) => m.source === id && m.why_not === null), now = board.active === who;
   const lands = useLate(side.hero);
@@ -126,7 +126,8 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
       </Thing>
       <div className="hs-arms" data-who={who} style={at(layout.arms[who])}>
         <Thing id={side.power} className="hs-power" data-lit={(who === 'you' ? can(side.power) : !side.power_used) ? '' : undefined} data-used={side.power_used ? '' : undefined} data-out={table.shows?.id === side.power ? '' : undefined}
-          data-again={chosen ? '' : undefined} data-own-touch={who === 'you' && again ? '' : undefined} onClick={who === 'you' ? again : undefined}>
+          data-again={chosen ? '' : undefined} data-own-touch={who === 'you' && again ? '' : undefined} onClick={who === 'you' ? again : undefined} {...(who === 'you' ? foreseen.over : {})}>
+          {who === 'you' && foreseen.shows}
           <Pane art={power.art} shape="round" edge={edgeOf(who)} size={layout.phone ? [54, 54] : [100, 100]} />
           <Gem kind="mana" n={power.power_cost} className="hs-cost" label="Mana" />
         </Thing>

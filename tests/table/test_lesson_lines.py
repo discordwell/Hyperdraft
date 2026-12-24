@@ -93,7 +93,7 @@ SAYS: dict[str, Says] = {
         "Spend that mana on your hero power.": lambda o: o.all("power"),
         "You have mana left, so play another card.": lambda o: o.all("play") and all(m.placement == "table" for m in o.lit),
         "You have mana left, so use your hero power.": lambda o: o.all("power"),
-        "Your minion can attack now, so point it at their hero.": lambda o: o.all("attack") and all(o.foe["hero"] in m.targets for m in o.lit),
+        "Attack their hero with {card}, because you win when its health is 0.": lambda o: o.all("attack") and all(o.foe["hero"] in m.targets for m in o.lit),
         "You burn or take back one card a turn, so end your turn.": _hearth_done,
         "Take {card} back, because it got 1 cheaper every turn.": lambda o: o.all("take") and all(o.card(m)["cost"] <= o.card(m)["printed_cost"] - 3 and o.then(m, "play") for m in o.lit),
         "Its mana is gone, so play {card} now.": lambda o: o.all("play"),

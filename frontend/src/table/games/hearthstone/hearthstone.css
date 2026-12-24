@@ -272,6 +272,9 @@
 .hs-stone { position: absolute; border-radius: 0; container-type: inline-size; --day: 0; transition: transform .2s; }
 .hs-stone[data-lit] { --day: 1; }
 .hs-stone > .hs-glass > .hs-on { transition: opacity .3s var(--waits, 0s); }
+.hs-stone[data-kindles] > .hs-glass > .hs-on { transition-duration: .12s; }
+.hs-stone[data-kindles] > .hs-glass::before { animation: hs-kindles .12s var(--waits) backwards; }
+@keyframes hs-kindles { from { opacity: 0; } }
 .hs-stone[data-lit]:not([data-dim], [data-falls]) > .hs-glass::before { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' preserveAspectRatio='none'%3E%3Cpath d='M1 0L2 1 1 2 0 1Z' fill='%23ffd678' fill-opacity='.8'/%3E%3C/svg%3E") 0 0 / 100% 100%; filter: blur(calc(7 * var(--u))); }
 .hs-trough[data-who=foe] .hs-stone[data-lit]:not([data-dim], [data-falls]) > .hs-glass::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' preserveAspectRatio='none'%3E%3Cpath d='M1 0L2 1 1 2 0 1Z' fill='%23aad6ff' fill-opacity='.8'/%3E%3C/svg%3E") 0 0 / 100% 100%; filter: blur(calc(6 * var(--u))); }
 .hs-stone[data-spends] { animation: hs-spend .6s infinite alternate ease-in-out; }

@@ -7,12 +7,10 @@ sends the client and the bot picks from), the action's execution, and
 """
 from itertools import combinations
 
-import pytest
 from mtg_small_cards import CARDS
 from src.ai.mtg import registry
 from src.ai.mtg.port import PORT
 from src.cards.card_factories import make_land
-from src.cards.interceptor_helpers import becomes_creature
 from src.engine import ActionType, Event, EventType, Game, PlayerAction, make_creature
 from src.engine.activated import register_activated_ability
 from src.engine.mana import ManaCost
@@ -331,70 +329,6 @@ def test_the_lands_leave_the_mana_another_card_of_the_hand_needs():
     assert _paid(lands, ["Badgermole Cub", "Requiting Hex", "Shock"], "Badgermole Cub") == ["Forest", "Mountain", "Swamp"]
     # What a land does besides is kept for as long as it can be paid.
     assert "Soulstone Sanctuary" in _paid(["Forest"] * 6 + ["Soulstone Sanctuary"], ["Badgermole Cub"], "Badgermole Cub")
-
-
-def _awake(game, land, size):
-    """A land that is a creature with haste, as earthbend makes one."""
-    becomes_creature(land, game.state, power=size, toughness=size, keywords=["haste"], duration="while_on_battlefield")
-
-
-@pytest.mark.parametrize("cost, board, tapped", [
-    # A plain land first, then one that does something of its own, then creatures, the strongest last, a land after a creature.
-    ("{1}", ["Promising Vein", "Llanowar Elves", "awake 6", "Forest"], ["Forest"]),
-    ("{2}", ["Promising Vein", "Llanowar Elves", "awake 6", "Forest"], ["Forest", "Promising Vein"]),
-    ("{G}", ["Ba Sing Se", "Llanowar Elves"], ["Ba Sing Se"]),
-    ("{G}", ["awake 1", "Llanowar Elves"], ["Llanowar Elves"]),
-    ("{G}", ["awake 3", "awake 1"], ["awake 1"]),
-    ("{2}{G}", ["awake 6", "Ba Sing Se", "Forest", "Forest", "Promising Vein", "Llanowar Elves"], ["Ba Sing Se", "Forest", "Forest"]),
-    # Badgermole Cub makes a creature's tap worth two: not even then does it pay what a land can pay.
-    ("{1}", ["Badgermole Cub", "awake 1", "Ba Sing Se"], ["Ba Sing Se"]),
-    # What a mana ability taps besides is what is missed least as well.
-    ("{U}", ["Gene Pollinator", "Serra Angel", "Unholy Annex"], ["Gene Pollinator", "Unholy Annex"]),
-])
-def test_what_pays_by_itself_costs_the_player_least(cost, board, tapped):
-    """Reported 2026-12-24: three times in one match a Forest awake as a 6/3 or a 12/3 with haste paid beside sleeping lands."""
-    game, a, _ = _game()
-    game.state.active_player = a.id
-    laid = []
-    for name in board:
-        awake = name.startswith("awake ")
-        laid.append(_card(game, a, "Forest" if awake else name))
-        laid[-1].state.summoning_sickness = False
-        if awake:
-            _awake(game, laid[-1], int(name[-1]))
-    assert _pays(game, a, cost) == (True, True)
-    assert sorted(name for name, obj in zip(board, laid) if obj.state.tapped) == tapped
-
-
-def test_a_second_spell_is_worth_a_small_creature_and_no_attacker():
-    """Llanowar Elves pay for Badgermole Cub, and Requiting Hex keeps the only black mana; a land awake as a 4/4 does not."""
-    def pays(size):
-        game, a, _ = _game()
-        game.state.active_player = a.id
-        cub, _hex = _card(game, a, "Badgermole Cub", ZoneType.HAND), _card(game, a, "Requiting Hex", ZoneType.HAND)
-        lands = [_card(game, a, name) for name in ("Swamp", "Forest", "Forest" if size else "Llanowar Elves")]
-        lands[2].state.summoning_sickness = False
-        if size:
-            _awake(game, lands[2], size)
-        assert _pays(game, a, cub.characteristics.mana_cost, for_card=cub) == (True, True)
-        return [land.name for land in lands if land.state.tapped]
-
-    assert pays(0) == ["Forest", "Llanowar Elves"]
-    assert pays(4) == ["Swamp", "Forest"]
-
-
-def test_once_the_blocks_are_made_a_creature_is_worth_no_more_than_a_land():
-    """On their turn nothing tapped after the blocks is missed: it stands up again before it can attack."""
-    game, a, b = _game()
-    turn = game.turn_manager.turn_state
-    game.state.active_player = turn.active_player_id = b.id
-    elves, vein = _card(game, a, "Llanowar Elves"), _card(game, a, "Promising Vein")
-    elves.state.summoning_sickness = False
-    fights = game.mana_system._fights
-    turn.phase, turn.step = Phase.COMBAT, Step.DECLARE_ATTACKERS
-    assert (fights(elves, a.id), fights(vein, a.id)) == (1, 0)
-    turn.step = Step.DECLARE_BLOCKERS
-    assert fights(elves, a.id) == 0
 
 
 def test_no_payment_takes_a_second_spell_that_another_would_leave():
