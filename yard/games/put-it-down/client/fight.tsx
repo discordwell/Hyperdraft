@@ -1,7 +1,7 @@
 // The fight's page: the landing (../fight/board.tsx), the hand under it, and END TURN, which says what your health will be
 // before it is pressed. While a card is held or a rung pointed at, both show the turn with it done.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent, ReactNode } from "react";
 import type { Rect, Size } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -17,12 +17,13 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Board, endsOf, placesOf, playOf, tried } from "../fight/board.tsx";
 import type { Observation } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
-import { ENDS, over } from "../fight/beam.ts";
-import type { End } from "../fight/beam.ts";
+import { ENDS, over, people } from "../fight/beam.ts";
+import type { End, Shown } from "../fight/beam.ts";
 import type { Fight } from "../fight/door.ts";
 import { landingOf } from "../fight/landings.ts";
 import { BREATH, cardOf, costNow, whyNot } from "../fight/door.ts";
 import { pitch } from "../fight/cards.ts";
+import { setsDown } from "../fight/times.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { pageTakenBy } from "../../../packages/shell/src/app/keys.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
@@ -80,11 +81,13 @@ function Raised(props: { readonly uid: number; readonly up: boolean; readonly at
 }
 
 /** In the lesson: what the step speaks of is ringed, and an end that is to be dragged shows which way. */
-function Points() {
+function Points({ phone }: { readonly phone: boolean }) {
   const said = useStore().lesson();
   const it = said === null ? undefined : pointsAt(said.at);
   if (it === undefined) return null;
-  const hides = it.hides === undefined ? "" : `:is(${it.hides}) { visibility: hidden; }`;
+  // On a phone the words lie on the piano's front, and go aside for the black keys once a step speaks of them.
+  const pays = phone && it.hides?.includes("[data-breath]") !== true;
+  const hides = `${it.hides === undefined ? "" : `:is(${it.hides}) { visibility: hidden; }`}${pays ? `[data-region="lesson"][data-form="phone"] { left: 56px !important; }` : ""}`;
   if (said!.waits === null) return <style>{hides}</style>;
   const s = said!.waits === "end" ? '[data-control="end-turn"]' : it.points;
   const go = it.pull === "down" ? 1 : -1;
@@ -97,6 +100,17 @@ ${it.pull === undefined ? "" : `@keyframes pid-pull { from { transform: translat
 :is(${s})::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 4px solid var(--focus); animation: pid-pull 1.5s ease-in-out infinite; pointer-events: none; }`}
 `}</style>
   );
+}
+
+/**
+ * What stands on the page. When the last of them has gone home the piano lies on the floor and the two sit against it, until another page comes:
+ * the lesson has none and goes on with an empty landing, so there the moment in which they put it down stays (it was in their hands again, and
+ * aslant, while the answer was read). With no motion nothing brings it down, and it is drawn there.
+ */
+export function standsOn(now: Shown | null, last: Shown | null, glides: boolean): Shown | null {
+  const at = now !== null && now.ev === null && people(now.fight).length === 0 && setsDown(last?.ev ?? null) !== null ? last : (now ?? last);
+  if (glides || at === null || at === last || setsDown(at.ev) === null) return at;
+  return { ...at, fight: { ...at.fight, h: [0, 0] } };
 }
 
 /** What his keys, or hers, are paid with this turn: black keys, lit as long as they are left. */
@@ -142,9 +156,10 @@ export function FightPage(props: Props) {
   const { model: m, send, box: { size: { w, h } } } = props;
   const held = useHandNow((n) => (n === null || n.by === "read" ? null : (n.key as string | null)));
   // The act that ends a fight leaves no moment behind it: the last one stands until the next page comes.
-  const last = useRef(m.view?.moment ?? null);
+  const last = useRef<Shown | null>(null);
+  const glides = levelOf(m.shell.settings.motion) !== "off";
   const [look, setLook] = useState<string | null>(null);
-  const shown = m.view?.moment ?? last.current;
+  const shown = useMemo(() => standsOn(m.view?.moment ?? null, last.current, glides), [m.view?.moment, glides]);
   last.current = shown;
   // While a step plays, the floor shows its moments; once the player can act, the turn as it would end now.
   const now = !m.shell.busy && m.legal.size > 0;
@@ -190,12 +205,12 @@ export function FightPage(props: Props) {
   const pile = (glyph: string, n: number, title: string, line: string, drawer: string, at?: Rect) => <Counter at={at} zone={drawer === "gone" ? "discard" : drawer} glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
-      <Points />
+      <Points phone={on !== null} />
       <Behind picture={picture} w={w} h={h} />
       <Bar {...props} clear={on !== null} />
-      <Board shown={shown} then={then} rect={board} picture={picture} glides={levelOf(m.shell.settings.motion) !== "off"} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
+      <Board shown={shown} then={then} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
       <Bed top={top - 2 + (f.lesson && on === null ? 100 : 0)} phone={on !== null} />
-      {!(f.lesson && on !== null) && ENDS.map((e) => <Breath key={e} e={e} left={(then?.fight ?? f).breath[e]} at={on?.breath[e]} />)}
+      {ENDS.map((e) => <Breath key={e} e={e} left={(then?.fight ?? f).breath[e]} at={on?.breath[e]} />)}
       {on !== null && laid !== null && now && <Rungs f={f} e={laid} size={{ w, h }} legal={m.legal} close={() => setLaid(null)} />}
       <div className="col" style={on !== null ? { position: "absolute", left: 0, top: 0, visibility: f.lesson ? "hidden" : undefined } : { position: "absolute", left: 24, bottom: 24, gap: 10, alignItems: "flex-start" }}>
         {pile("draw", f.draw.length, "Draw pile", "Keys still to draw.", "draw", on?.piles[0])}

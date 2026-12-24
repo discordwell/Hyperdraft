@@ -33,7 +33,7 @@ const steps = (): readonly Told[] => [
   {
     over: "What you are here for",
     state: landing([{ id: "sitter", place: 5, want: 8 }]),
-    points: '[data-end="1"]', pull: "down", hides: "[data-scale], [data-breath]",
+    points: '[data-end="1"]', pull: "down", hides: "[data-scale], [data-breath], [data-rungs-of]",
     // Either end: a pull that shows him going home and then does nothing is a trap (12-24).
     moves: /^lift:[01]=[1-7]$/,
     given: gone,
@@ -45,7 +45,7 @@ const steps = (): readonly Told[] => [
   {
     over: "The long way",
     state: landing([{ id: "sitter", place: 2, want: 28 }]),
-    points: "[data-end]", pull: "down", hides: "[data-scale], [data-pale], [data-breath]",
+    points: "[data-end]", pull: "down", hides: "[data-scale], [data-pale], [data-breath], [data-rungs-of]",
     moves: /^lift:[01]=[1-7]$/,
     given: (now) => now.tips === 0,
     asks: "Each place he slides takes off as much as the piano slopes. Which way do you send him, and how steep?",
@@ -57,7 +57,7 @@ const steps = (): readonly Told[] => [
   {
     over: "First a key, then the piano",
     state: landing([{ id: "sitter", place: 3, want: 40 }], ["shove"]),
-    points: "[data-card-uid], [data-end]", hides: "[data-scale], [data-pale], [data-breath]",
+    points: "[data-card-uid], [data-end]", hides: "[data-scale], [data-pale], [data-breath], [data-rungs-of]",
     moves: /^(?:play:c1.*|lift:[01]=[1-7])$/,
     given: (now) => now.tips === 0,
     asks: "From the middle no way is long. SHOVE him along to her end first. Then pull the red end down.",
@@ -69,13 +69,14 @@ const steps = (): readonly Told[] => [
   {
     over: "Carrying",
     state: landing([{ id: "sitter", place: 7, want: 90 }], ["brace"]),
-    points: '[data-scale="0"], [data-end="0"], [data-breath="0"], [data-card-uid]',
+    // Only the red end is open here, so only that one has a grip.
+    points: '[data-scale="0"], [data-end="0"], [data-breath="0"], [data-card-uid]', hides: '[data-end="1"]',
     moves: /^(?:play:c1|lift:0=[1-7])/,
     given: (now) => now.hold[0] > 0 && now.tips === 0,
     asks: "Each square and each arrow needs a dot, or a rung breaks. Pull the red end down 4 rungs, then play BRACE.",
-    then: [(now) => (START - now.h[0] > 4 ? "An arrow without a dot breaks a rung. Press END TURN and see." : "Now all of it has a dot. Press END TURN.")],
+    then: [(now) => (START - now.h[0] > 4 ? "An arrow without a dot breaks a rung. Press END TURN and see." : "BRACE cost him one of his 2 black keys. Now all of it has a dot: press END TURN.")],
     good: (now, was) => health(now) === health(was),
-    answer: "Nothing broke: rungs are your health. BRACE cost one of the 2 black keys he has each turn. Whoever fell off gets on again: throw them until they all go home.",
+    answer: "Nothing broke: rungs are your health. Whoever fell off gets on again. Throw them until they all go home.",
     wrong: () => "It hung too low for his strength, and that broke a rung. Pull it down 4 rungs at most.",
   },
 ];
