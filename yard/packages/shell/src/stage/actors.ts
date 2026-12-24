@@ -639,7 +639,7 @@ export class ActorView {
     const h = (art.bottom - art.top) * k;
     const keep = h * (1 - drain);
     // The hole is within it, however far past the drawing that reaches. Regression (a film, 2026-12-24): what struck him was
-    // painted up to the drawing's edge, and a sliver of its rim stayed in the air over him.
+    // drawn up to the drawing's edge, and a sliver of its rim stayed in the air over him.
     const over = cut === undefined || drain > 0 ? 0 : art.height * k;
     this.drainMask.clear().rect(-art.width * k, -keep - over, art.width * k * 2, keep + over + 4).fill({ color: 0xffffff });
     // The hole goes with the drawing, however that is pressed as it lands.
