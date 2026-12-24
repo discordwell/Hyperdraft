@@ -3,9 +3,9 @@
 // It makes a sheet of them all as well, to be looked at. By hand; it advises. What each does as its turn is played is held in
 // clear.test.tsx, vertex by vertex. On a page served by `pnpm yard play --game pelagic --live --port 5301` or on a built one, from yard/:
 //   node games/pelagic/client/test/clear.browser.ts [--url http://127.0.0.1:5301/] [--phone] [--only a3-spider] [--out DIR]
-// With --film a2-cookies:5 it presses END TURN on that turn instead, and makes a sheet of the whole page as that is played.
+// With --film a2-cookies:2 it takes END TURN on that turn instead, and makes a sheet of the whole page every tenth of a second of that.
 
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { launch } from "../../../../packages/shell/gfx/browser.ts";
@@ -15,6 +15,7 @@ import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import type { GameClient } from "../../../../packages/shell/src/game.ts";
 import type { ShellHooks } from "../../../../packages/shell/src/page.ts";
 import { FIGHTS } from "../../content/keys.ts";
+import { payloadText } from "../../mechanics/types.ts";
 import type { PgState, Shape } from "../shape.tsx";
 import { turnsOf } from "./every-hunt.ts";
 
@@ -71,15 +72,22 @@ const load = async (state: PgState): Promise<void> => {
 const films: { readonly name: string; readonly shots: readonly Shot[] }[] = [];
 for (const film of o.film ?? []) {
   const [key, turn] = film.split(":") as [string, string];
-  await load(turnsOf(key)[Number(turn) - 1]!);
+  const state = turnsOf(key)[Number(turn) - 1]!;
+  await load(state);
   await page.waitForTimeout(1200);
   const shots = [await shot(`${film} planned`)];
-  const from = Date.now();
-  await page.evaluate(() => document.querySelector<HTMLElement>("[data-control='end-turn']")!.click());
-  while (shots.length < 36 && Date.now() - from < 14_000) {
-    await page.waitForTimeout(60);
-    shots.push(await shot(`${((Date.now() - from) / 1000).toFixed(1)} s, ${await under()} px under`));
+  await page.evaluate(async (k) => {
+    const { clock, press } = (window as unknown as Win).__yard;
+    clock.freeze();
+    await press(k);
+  }, `endTurn:${payloadText({ orders: [], spend: [] })}`);
+  for (let at = 0; at < 60 && !(await page.evaluate(() => (window as unknown as Win).__yard.idle())); at++) {
+    await page.evaluate(() => (window as unknown as Win).__yard.clock.advance(100));
+    const px = await under();
+    if (px > 0 && !o.phone) faults++;
+    shots.push(await shot(`${((at + 1) / 10).toFixed(1)} s${px > 0 ? `: ${px} px under` : ""}`));
   }
+  await page.evaluate(() => (window as unknown as Win).__yard.clock.release());
   films.push({ name: film.replace(":", "-"), shots });
 }
 for (const { key } of o.film === undefined ? FIGHTS : []) {
@@ -94,7 +102,8 @@ for (const { key } of o.film === undefined ? FIGHTS : []) {
       most = Math.max(most, await under());
     }
     const name = `${key} turn ${i + 1}`;
-    if (most > 0) faults++;
+    // On a phone a back or a fin goes there: its face is what clear.test.tsx holds, and one looks at the sheet.
+    if (most > 0 && !o.phone) faults++;
     console.log(most > 0 ? "UNDER" : "clear", name, most);
     sheet.push(await shot(`${name}${most > 0 ? `: ${most} px under` : ""}`, crop));
   }
@@ -106,6 +115,10 @@ const lay = async (name: string, shots: readonly Shot[], across: number): Promis
 };
 const EACH = 30;
 for (let i = 0; i < sheet.length; i += EACH) await lay(String(i / EACH + 1), sheet.slice(i, i + EACH), 6);
-for (const { name, shots } of films) await lay(name, shots, 4);
+for (const { name, shots } of films) {
+  await lay(name, shots, 5);
+  // The plan as large as the page is, for its lines and numbers.
+  writeFileSync(join(o.out, `${o.phone ? "phone" : "desk"}-${name}-planned.jpg`), Buffer.from(shots[0]!.jpg, "base64"));
+}
 await browser.close();
 console.log(faults === 0 ? "clear" : `${faults} FAULTS`);
