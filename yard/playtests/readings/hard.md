@@ -2,12 +2,12 @@
 
 Whole runs on Hard, 24 December 2026, 17:23 UTC. Renewed whenever a game is counted again.
 
-**A first run by a beginner:** Hold Fast: 0 of 96 won, 86 ended in Act 1. PONDEROUS: 1 of 40 won, 14 ended in Act 1. Put It Down: 0 of 96 won, floors 4 to 7: 74, floors 9 to 11: 22.
+**A first run by a beginner:** Harrow: 1 of 40 won, 15 ended in Act 1. Hold Fast: 0 of 96 won, 86 ended in Act 1. PONDEROUS: 1 of 40 won, 14 ended in Act 1. Put It Down: 0 of 96 won, floors 4 to 7: 74, floors 9 to 11: 22.
 
 | Game | Strongest | By habit | Beginner | Build and day |
 |---|---|---|---|---|
 | Last Train | 14 of 20 (0 / 1 / 5) | 10 of 20 (2 / 7 / 1) | not yet | `f489b6751` (strongest), 24 Dec; `1168b7b11` (by habit), 24 Dec |
-| Harrow | 10 of 20 (0 / 2 / 8) | 9 of 20 (1 / 3 / 7) | not yet | `339ec23b7`, 24 Dec |
+| Harrow | 10 of 20 (0 / 2 / 8) | 9 of 20 (1 / 3 / 7) | 1 of 40 (15 / 17 / 7) | `339ec23b7` (strongest, by habit), 24 Dec; `8920fcf48` (beginner), 24 Dec |
 | Pelagic | 9 of 20 (1 / 2 / 8) | 7 of 20 (2 / 7 / 4) | not yet | `aa7fa108f`, 24 Dec |
 | Mothlight | 4 of 20 (1 / 6 / 9) | not yet | not yet | `54451fff8`, 24 Dec |
 | Only Skating | 16 of 20 (0 / 1 / 3) | not yet | not yet | `ab75af653`, 24 Dec |
