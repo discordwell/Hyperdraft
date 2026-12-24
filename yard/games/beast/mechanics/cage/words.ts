@@ -726,6 +726,13 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
 const AGAIN: ReadonlySet<string> = new Set(["scareRun", "scareRunUp"]);
 
 /**
+ * The words whose Fright is the thing's own, and waits for the one the card is aimed at: what doubling comes to, and what a thing is
+ * about to hit him for. Regression (2026-12-24, played by mouse): with three loose Boo! said "0 now" of the first, which wound up, over
+ * two that were about to hit him.
+ */
+const WAITS: ReadonlySet<string> = new Set(["doubleFright", "scareByBlow"]);
+
+/**
  * The numbers a card's words make now, in their order, played on `on`; with none named, on a thing with nothing on it,
  * or the only loose one (lands.ts). One that stands in a printed number's place (`was`): the Fright of a plain clause, a
  * card's Loud, its bars and its Hype. A clause that counts makes the whole it gives, beside its rule.
@@ -753,8 +760,8 @@ function numbersNow(game: Game, card: CardDef, tier: number, held: readonly stri
       if (b.ev === "scareClass") return [...put(main, it), ...put(b.op, other)];
       if (b.op === main) return put(main, it === null ? null : it - spent);
       if (b.ev === "scareLoose") return put(b.op, other);
-      // Double Take's better face keeps its first number; what its doubling comes to waits for the thing it is aimed at.
-      if (it === null || b.ev === "scare" || (b.ev === "doubleFright" && !known)) return [];
+      // Double Take's better face keeps its first number.
+      if (it === null || b.ev === "scare" || (WAITS.has(b.ev) && !known)) return [];
       const prints = b.sum ?? (b.floor !== null ? numberAt(shown, b.floor) : AGAIN.has(b.ev) ? numberAt(shown, b.op) : null);
       return it === prints ? [] : [{ op: b.op, floor: b.floor, n: it }];
     }),
