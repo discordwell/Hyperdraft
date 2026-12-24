@@ -134,7 +134,7 @@ export function nowOf(f: Fight, uid: string): Now | null {
 /** The signs of those that stay for the whole fight and count the deck. */
 const PAID: Readonly<Record<string, string>> = { rock: "far", longway: "crate", tune: "note", worn: "arms" };
 
-/** The seats from which a slide counts three times: `n` as the key has it, 1 for the middle one and 2 for those beside it too. */
+/** The seats from which a slide counts more often (`Stay.seat`): with 2 the middle one and those right beside it. */
 const seatsWith = (n: number): readonly number[] => Array.from({ length: PLACES }, (_, p) => p).filter((p) => Math.abs(p - MID) < n);
 /** The seats that count for as long as something holds, or lies in the hand: the best ones in the house, and the one under which the lid can open. */
 export const seatsHeld = (f: Fight): readonly number[] => [...new Set([...seatsWith(f.stay.seat), ...(inHand(f, "inside") ? [MID] : [])])];

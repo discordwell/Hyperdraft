@@ -51,7 +51,7 @@ export const Shuts = ({ spot }: { readonly spot: Spot }) => <div aria-hidden="tr
 
 /**
  * The nine seats, as thin marks on the lid, and gold where one counts (asked for so by the owner, 2026-12-24). `marks`: the ones that count, while a key is held that
- * speaks of seats; null while none is. `held`: those that count for as long as something holds, which are gold all the time; `best`: from how many of them a slide counts three times.
+ * speaks of seats; null while none is. `held`: those that count for as long as something holds, which are gold all the time; `best`: from how many of them a slide counts so many times.
  */
 export function Seats({ l, h, marks, held, best, q }: { readonly l: Lay; readonly h: Two; readonly marks: readonly number[] | null; readonly held: readonly number[]; readonly best: (place: number) => boolean; readonly q: number }) {
   const gold = new Set([...held, ...(marks ?? [])]), wide = ((l.x[1] - l.x[0]) / PLACES) * 0.74, high = 13;

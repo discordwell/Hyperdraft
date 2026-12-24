@@ -406,7 +406,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
     }
   }
   if (ev.t === "stay" && now.stay.seat > was.stay.seat) {
-    // The seats from which it counts three times light up, the middle one first.
+    // The seats from which it counts more often light up, the middle one first.
     for (const el of root.querySelectorAll<HTMLElement>("[data-seat][data-counts]")) under.add(el.animate([{ scale: ".2", opacity: 0 }, { scale: "1.5 2.1", opacity: 1, offset: 0.45 }, { scale: "1", opacity: 1 }], { duration: 460 / rate, delay: (Math.abs(Number(el.dataset["seat"]) - (PLACES - 1) / 2) * 110) / rate, fill: "backwards" }));
   }
 

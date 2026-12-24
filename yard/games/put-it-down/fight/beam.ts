@@ -77,7 +77,7 @@ export type Count = "swing" | "crate" | "music" | "rung";
 /**
  * What holds for the whole fight. `far`, `fro`: every slide counts so many places more.
  * `tune`: what the end of a turn takes off everybody on it. `hit`: what a crate takes more.
- * one that has fallen. `seat`: every slide that begins on the middle seat counts three times, and with 2 one that begins right beside it too. `slick`: nobody holds on at any slope. `worn`: both carry so much more, and as much again for each rung a key broke.
+ * one that has fallen. `seat`: every slide that begins on the middle seat or right beside it counts four times: how far from it the first seat is that does not. `slick`: nobody holds on at any slope. `worn`: both carry so much more, and as much again for each rung a key broke.
  */
 export type Stay = "far" | "fro" | "straps" | "round" | "tune" | "hit" | "slick" | "seat";
 /**
@@ -295,7 +295,7 @@ export const furtherNow = (f: Pick<Fight, "just" | "stay" | "slid" | "arms" | "h
 /** His strength, or hers, without what a crate carries there. */
 export const strengthOf = (f: Pick<Fight, "stay" | "arms" | "hold">, e: End): number => f.arms[e] + f.hold[e] + f.stay.straps;
 /** How many times what it comes to a slide counts that begins there: the best seat in the house. */
-export const SEAT = 3;
+export const SEAT = 4;
 export const timesFrom = (f: Pick<Fight, "stay">, place: number): number => (Math.abs(place - MID) < f.stay.seat ? SEAT : 1);
 
 /** Who fell off, and what he does about it when the turn ends: the caretaker hangs from that end and pulls, the boy runs round to the other one, and the rest get on where they fell. */

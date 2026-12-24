@@ -49,15 +49,15 @@ describe("In You Go", () => {
 
 describe("Best Seat in the House", () => {
   const takes = (from: number, ...keys: readonly string[]): number => ((f) => 200 - wants(act(f, "lift:1=5"))["sitter"]!)(keys.reduce((f, _, i) => act(f, `play:c${i + 1}`), hand([["sitter", from, 200]], ...keys)));
-  test("a slide that begins on the middle seat counts three times, and one from beside it does not", () => {
-    expect([takes(MID, "bestseat") / takes(MID), takes(MID + 1, "bestseat") / takes(MID + 1), takes(MID - 1, "bestseat") / takes(MID - 1)]).toEqual([3, 1, 1]);
+  test("a slide that begins on the middle seat or right beside it counts four times, and none from further out", () => {
+    expect([MID, MID + 1, MID - 1, MID + 2, MID - 2].map((p) => takes(p, "bestseat") / takes(p))).toEqual([4, 4, 4, 1, 1]);
   });
-  test("tuned, the seats right beside it count too, and no further one", () => {
-    expect([MID, MID + 1, MID - 1, MID + 2, MID - 2].map((p) => takes(p, "bestseat+") / takes(p))).toEqual([3, 3, 3, 1, 1]);
+  test("whoever got on at an end is on one of its seats after a Shove", () => {
+    for (const from of [0, 1, 7, 8]) expect(seatsHeld(act(hand([["sitter", from, 200]], "bestseat"), "play:c1"))).toContain(place(act(hand([["sitter", from, 200]], "shove"), "play:c1@w1"), "sitter"));
   });
-  test("a second one that says no more can't be played, and the tuned one after the other can", () => {
+  test("a second one can't be played while the first one holds, a tuned one neither", () => {
     const f = act(hand([["sitter", 1, 90]], "bestseat", "bestseat", "bestseat+"), "play:c1");
-    expect([whyNot(f, "c2"), whyNot(f, "c3")]).toEqual(["It holds already.", null]);
+    expect([whyNot(f, "c2"), whyNot(f, "c3")]).toEqual(["It holds already.", "It holds already."]);
   });
 });
 
@@ -85,7 +85,7 @@ describe("the nine seats", () => {
   });
   test("those of the Best Seat hold for the fight, and the middle one while In You Go lies in the hand", () => {
     const f = hand([["sitter", 1, 90]], "bestseat", "inyougo");
-    expect([seatsHeld(f), seatsHeld({ ...f, hand: ["c1"] }), seatsHeld({ ...act(f, "play:c1"), hand: [] })]).toEqual([[MID], [], [MID]]);
+    expect([seatsHeld(f), seatsHeld({ ...f, hand: ["c1"] }), seatsHeld({ ...act(f, "play:c1"), hand: [] })]).toEqual([[MID], [], [MID - 1, MID, MID + 1]]);
   });
 });
 
