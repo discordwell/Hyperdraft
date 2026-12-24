@@ -7,7 +7,10 @@ export async function feats(yard: string, game: any) {
   const { enemyDef, opsIn } = core;
   const C = game.content, ids = new Map<string, number>();
   // The nets know each thing by its place in ids.json, as they were taught (build f2b15f751). On a build with other cards or foes those they know keep their places, and the new ones come after, unknown to them.
-  const kept = new URL("ids.json", import.meta.url); if (existsSync(kept)) for (const k of JSON.parse(readFileSync(kept, "utf8")) as string[]) ids.set(k, ids.size);
+  const kept = new URL("ids.json", import.meta.url);
+  // Without the file every name after the first new one is read as its neighbour, and it still plays: 21 of 40 for 26 (2026-12-24). TEACH: names are given anew, for a net about to be taught.
+  if (!existsSync(kept) && process.env.TEACH === undefined) throw new Error("feat.ts: ids.json is missing, and the nets do not know what they read without it");
+  if (existsSync(kept)) for (const k of JSON.parse(readFileSync(kept, "utf8")) as string[]) ids.set(k, ids.size);
   const id = (k: string): void => { if (!ids.has(k)) ids.set(k, ids.size); };
   for (const e of Object.values(C.enemies) as any[]) { id(`foe ${e.id}`); for (const a of e.pattern.actions) id(`does ${e.id} ${a.id}`); }
   for (const r of Object.keys(C.relics)) id(`relic ${r}`);

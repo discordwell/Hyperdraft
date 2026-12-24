@@ -2456,6 +2456,14 @@ export type GameClient<G extends GameShape> = {
    */
   readonly needs?: (page: string, obs: ObsOf<G> | null) => Needs;
   /**
+   * The files of script a run's first page cannot do without that no import of the page's own script brings: a table that is a
+   * script of its own in a frame, a worker that has to answer before anything stands. By the addresses `?worker&url` gives,
+   * the most important first: `() => import("./page.ts").then(({ pageUrl }) => [pageUrl])`. The build asks it once
+   * (node/first-files.ts), and the page never. They are fetched while the title stands, behind the page's own script, and the
+   * button he presses there counts them. Absent: the page fetches such a file as it comes to it.
+   */
+  readonly firstFiles?: () => Promise<readonly string[]>;
+  /**
    * A run that begins in a fight comes to it as the way over the map comes to any other (`Engine.begins`): its foes come in
    * and its cards are dealt once the page is seen. Absent: they stand there, but after the lesson of a game that has `coached`.
    */

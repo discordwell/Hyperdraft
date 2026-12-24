@@ -16,6 +16,10 @@ export function textOf(file: string): string {
 }
 
 export const NOTHING_WRITTEN = "nothing in the picture is written or an interface: no words, letters or numbers, no buttons, bars or panels.";
+/** The end of every order. It is not in the name of its file: what was painted before it stood here is not painted again. */
+export const NOTHING_ADDED = "What stands or lies about in it belongs to this very place, and somebody there uses it. Nothing is added to fill a shelf, a sill, a table or the air.";
+/** He counted too many teakettles in our games (2026-12-24). Painters and writers put one in wherever something had to stand. */
+const KETTLE = /\b(?:tea|coffee)?[ -]?kettles?\b|\b(?:tea|coffee)[ -]?pots?\b|\bsamovars?\b/i;
 
 const COLUMNS = ["name", "is", "does", "eye", "distance", "moment", "light", "format", "brush"] as const;
 type Column = (typeof COLUMNS)[number];
@@ -38,6 +42,8 @@ export function tableOf(file: string): Table {
   if (under.length === 0) return refuse(`${file} has no row`);
   const rows = under.map((r): Row => {
     const row = Object.fromEntries(COLUMNS.map((c) => [c, r[head.indexOf(c)] ?? ""])) as Row;
+    const kettle = KETTLE.exec(Object.values(row).join(" | "));
+    if (kettle !== null) return refuse(`${row.name} has a ${kettle[0].trim()} in it, and no game of ours has one: put there what only this place would have, or nothing`);
     const empty = COLUMNS.filter((c) => row[c] === "");
     return empty.length === 0 ? row : refuse(`${row.name || `row ${under.indexOf(r) + 1}`} does not say ${empty.map((c) => `"${c}"`).join(", ")}${empty.includes("does") ? ": the best picture of anybody is what they do in the game" : ""}`);
   });
@@ -79,5 +85,5 @@ export const setJobs = (table: Table, folder: string, key: Buffer): readonly Set
       `The format: ${stop(r.format)} In all of it, ${NOTHING_WRITTEN}`,
     ].join("\n\n");
     const name = createHash("sha256").update(prompt).update(key).digest("hex").slice(0, 8);
-    return { row: r.name, prompt, out: `${folder}/${slug(r.name)}-${name}.png`, ...(cut ? { transparent: true } : {}) };
+    return { row: r.name, prompt: `${prompt} ${NOTHING_ADDED}`, out: `${folder}/${slug(r.name)}-${name}.png`, ...(cut ? { transparent: true } : {}) };
   });
